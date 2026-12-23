@@ -19,7 +19,6 @@ use crate::text::{CopyLine, Says};
 mod look;
 use look::ICON;
 
-pub const NAME: &str = ours::BRONZE_SCALE;
 pub const SCALE: &ItemName = ours::name::BRONZE_SCALE;
 /// Its pause menu model, the Silver Scale's showing the copy's.
 const PREVIEW: &str = "Pouch_Rando_BronzeScale";
@@ -97,11 +96,11 @@ fn scale(t: &ounce_formats::Texture) -> Vec<usize> {
 /// Scale's: a slot shows the first actor it lists that Link owns, and the
 /// game lists the scales highest first.
 fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
-    copies::with_menu_row(bytes, LIKE.get(), NAME, true, Some(PREVIEW))
+    copies::with_menu_row(bytes, LIKE.get(), SCALE, true, Some(PREVIEW))
 }
 
 fn icon_path() -> String {
-    crate::paths::icon_path(NAME)
+    crate::paths::icon_path(SCALE)
 }
 
 fn model() -> String {
@@ -111,7 +110,7 @@ fn model() -> String {
 /// The copy's files: the Silver Scale's, as [`copied`] makes them, with
 /// no GameParameterTable (its dive depth).
 fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {
-    let mut files = copied(template, NAME, model)?;
+    let mut files = copied(template, SCALE, model)?;
     let (_, actor, _) = files.first_mut().context("no actor")?;
     let mut param = actor.root.as_map()?.clone();
     let mut refs = components(&param)?;
@@ -123,26 +122,26 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
 
 /// The Bronze Scale's pack, if `item` is it, built as [`write`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
-    if item != NAME {
+    if item != SCALE {
         return Ok(None);
     }
     let template = ActorPack::load(romfs, LIKE)?;
-    clone_pack(&template, NAME, files(&template, &model())?).map(Some)
+    clone_pack(&template, SCALE, files(&template, &model())?).map(Some)
 }
 
 /// Its `IsGet` and pouch count, as the Silver Scale's.
 fn game_data(root: &mut Byml) -> Result<()> {
-    gamedata::copy_item(root, LIKE.get(), NAME)
+    gamedata::copy_item(root, LIKE, SCALE)
 }
 
 /// Its rows: the Silver Scale's, with no dive depth.
 fn rows(tables: &mut Tables) -> Result<()> {
-    tables.copy_item(NAME, LIKE)?;
-    tables.name_itself(NAME)?;
-    tables.show(NAME, LIKE, &model())?;
+    tables.copy_item(SCALE, LIKE)?;
+    tables.name_itself(SCALE)?;
+    tables.show(SCALE, LIKE, &model())?;
     let rows = tables.edit_pouch(|row| {
         let id = row.text(crate::rsdb::ROW_ID);
-        if id != Some(NAME) {
+        if id != Some(SCALE.get()) {
             return false;
         }
         for f in DIVE_FIELDS {
@@ -160,7 +159,7 @@ fn rows(tables: &mut Tables) -> Result<()> {
 fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let model = Host::read(romfs, &LOOK)?.paint_with(builder, 1, &paint)?;
     let template = ActorPack::load(romfs, LIKE)?;
-    write_clone(builder, &template, NAME, files(&template, &model)?)?;
+    write_clone(builder, &template, SCALE, files(&template, &model)?)?;
     rows(tables)?;
     let table = builder.read(crate::game::POUCH_TABLE)?;
     let table = menu_row(&table)?;
@@ -178,7 +177,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
 /// Its name and get lines are `starter_bags`' `GET_TEXT`.
 pub fn text() -> CopyLine {
     CopyLine {
-        label: format!("{NAME}_Caption"),
+        label: format!("{SCALE}_Caption"),
         sources: vec![format!("{LIKE}_Caption")],
         says: Says::Text("A small Zora scale that lets you swim in deep water.".into()),
     }
@@ -186,8 +185,8 @@ pub fn text() -> CopyLine {
 
 /// The Bronze Scale, in every seed as the Power Bracelet is.
 pub static OURS: Made = Made {
-    names: || vec![NAME],
-    in_seed: |_, _| vec![NAME],
+    items: || vec![*SCALE],
+    in_seed: |_, _| vec![*SCALE],
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
@@ -206,7 +205,7 @@ mod tests {
     #[test]
     fn it_is_ours_and_its_model_as_long_as_the_silver_scales() {
         needs_names!();
-        assert!(NAME.starts_with(MADE));
+        assert!(SCALE.starts_with(MADE));
         assert_eq!(model().len(), LIKE.get().len());
     }
 
@@ -214,7 +213,7 @@ mod tests {
     #[test]
     fn the_hook_asks_for_it_by_name() {
         let hook = include_str!("../../../zootr-hook/src/game/swim.rs");
-        assert!(hook.contains(&format!("b\"{NAME}\\0\"")));
+        assert!(hook.contains(&format!("b\"{SCALE}\\0\"")));
     }
 
     /// No dive depth rides on the copy's pack: the Silver Scale's
@@ -244,7 +243,7 @@ mod tests {
             .edit_pouch(|row| {
                 let id = row.text(crate::rsdb::ROW_ID);
                 let has = |f: &Name| row.get(f.get()).is_some();
-                if id == Some(NAME) {
+                if id == Some(SCALE.get()) {
                     seen += 1;
                     assert!(!DIVE_FIELDS.iter().any(|f| has(f)));
                 }
@@ -274,7 +273,7 @@ mod tests {
             .iter()
             .filter_map(|r| crate::copies::row_name(r))
             .collect();
-        let at = names.iter().position(|n| *n == NAME).unwrap();
+        let at = names.iter().position(|n| *n == SCALE).unwrap();
         assert_eq!(names[at - 1], LIKE.get());
         // Its menu model is its own, not the Silver Scale's.
         let preview = rows[at].get(field::POUCH_ACTOR_SHORT.get());

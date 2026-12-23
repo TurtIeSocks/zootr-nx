@@ -21,8 +21,8 @@ const SONGS: [(&ItemName, &str); 12] = [
 ];
 
 /// The notes of the song `item` teaches, as in `item::MELODY_FIRE_BOLERO`.
-pub fn notes(item: &str) -> Option<impl Iterator<Item = &'static str>> {
-    let (_, notes) = SONGS.iter().find(|(name, _)| *name == item)?;
+pub fn notes(item: &ItemName) -> Option<impl Iterator<Item = &'static str>> {
+    let (_, notes) = SONGS.iter().find(|(song, _)| *song == item)?;
     Some(notes.split(' '))
 }
 
@@ -36,12 +36,10 @@ mod tests {
         needs_names!();
         let nocturne: Vec<_> = notes(item::MELODY_SHADOW_NOCTURNE).unwrap().collect();
         assert_eq!(nocturne, ["Y", "A", "A", "L", "Y", "A", "R"]);
-        assert!(notes("Item_A").is_none());
+        assert!(notes(&ItemName::of("Item_A")).is_none());
         for song in zootr_logic::logic::WARP_SONGS {
-            assert!(
-                notes(&format!("{}{song}", item::MELODY_FIRE_BOLERO.stem())).is_some(),
-                "{song}"
-            );
+            let item = ItemName::of(&format!("{}{song}", item::MELODY_FIRE_BOLERO.stem()));
+            assert!(notes(&item).is_some(), "{song}");
         }
     }
 }

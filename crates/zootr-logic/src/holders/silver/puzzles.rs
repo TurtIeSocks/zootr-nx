@@ -179,7 +179,7 @@ const POUCH: &str = "SilverPouch";
 
 /// The puzzle whose rupee or pouch copy `item` is, by its number, and
 /// whether it's the pouch.
-pub fn copy_of(item: &str) -> Option<(usize, bool)> {
+pub fn copy_of(item: &ItemName) -> Option<(usize, bool)> {
     let rest = item.strip_prefix(MADE)?;
     let (pouch, nn) = match rest.strip_prefix(RUPEE) {
         Some(nn) => (false, nn),
@@ -201,7 +201,7 @@ pub fn full_name(puzzle: &Puzzle, is_pouch: bool) -> Result<String> {
 }
 
 /// The English name of `item`'s get, if it's a silver copy.
-pub fn english_name(item: &str) -> Option<String> {
+pub fn english_name(item: &ItemName) -> Option<String> {
     let (nn, is_pouch) = copy_of(item)?;
     full_name(&PUZZLES[nn - 1], is_pouch).ok()
 }
@@ -217,7 +217,7 @@ pub fn dealt(mode: SilverRupees) -> Vec<ItemName> {
 }
 
 /// Whether `item` is a silver rupee or pouch copy.
-pub fn is_copy(item: &str) -> bool {
+pub fn is_copy(item: &ItemName) -> bool {
     copy_of(item).is_some()
 }
 
@@ -294,7 +294,7 @@ mod tests {
             "Item_Rando_KeyRing01",
             actor::OBJ_RUPEE_TOKEN_SILVER.get(),
         ] {
-            assert!(!is_copy(other), "{other}");
+            assert!(!is_copy(&ItemName::of(other)), "{other}");
         }
     }
 }

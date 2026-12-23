@@ -85,7 +85,7 @@ pub(super) fn write_icon(romfs: &Romfs, builder: &mut ModBuilder, at: usize) -> 
     let like = ICONS[at];
     let data = romfs.read(like)?;
     let painted = painted_icon(romfs, at)?;
-    let own = like.replace(BOMB_BAGS[at].get(), super::BAGS[at]);
+    let own = like.replace(BOMB_BAGS[at].get(), super::BAGS[at].get());
     let data = redraw(&data, &painted.rgba, |_, _| false)?;
     (builder.add(&own, &data, like)).with_context(|| format!("{}'s icon", super::BAGS[at]))
 }

@@ -103,8 +103,8 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
         let Some(icon) = made.icon else {
             continue;
         };
-        for name in (made.names)().into_iter().filter(|n| wanted.contains(n)) {
-            write(part, name, Some(&icon(romfs, name)?))?;
+        for item in (made.items)().iter().filter(|i| wanted.contains(i.get())) {
+            write(part, item, Some(&icon(romfs, item)?))?;
         }
     }
     let renamed = |tex: &str| LAYOUT_ICONS.iter().find(|(t, _)| *t == tex).map(|r| r.1);

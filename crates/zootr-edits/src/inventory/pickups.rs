@@ -168,7 +168,7 @@ pub(crate) fn icons() -> impl Iterator<Item = &'static str> {
 
 /// Where a pickup comes in the pickups' own order (rupees, then ammo,
 /// then refills), for what the Items page doesn't show.
-pub fn order(actor: &str) -> Option<usize> {
+pub fn order(actor: &ItemName) -> Option<usize> {
     (JUNK.iter().flat_map(|j| j.0)).position(|&a| a == actor)
 }
 

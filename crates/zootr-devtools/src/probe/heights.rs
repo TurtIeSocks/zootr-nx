@@ -40,7 +40,7 @@ type Writer = fn(&Romfs, &mut ModBuilder, &mut Tables) -> Result<()>;
 fn another_game() -> Foreign {
     Foreign {
         actor: zootr_content::foreign::actor(1),
-        shows: zootr_content::foreign::STAND_IN.to_string(),
+        shows: *zootr_content::foreign::STAND_IN,
         model: Some(zootr_content::foreign::class_model("filler")),
         owner: Owner::Player {
             item: "Item".into(),
@@ -83,9 +83,9 @@ fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<ItemName>> {
         .try_for_each(|write| write(romfs, &mut builder, tables));
     std::fs::remove_dir_all(&dir).ok();
     wrote?;
-    Ok((zootr_game::known::ours().map(ItemName::of))
+    Ok((zootr_game::known::ours())
         .chain([zootr_edits::silver::rupee(1), zootr_edits::silver::pouch(1)])
-        .chain([ItemName::of(&another_game().actor)])
+        .chain([another_game().actor])
         .collect())
 }
 
@@ -106,10 +106,10 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
         .iter()
         .map(|t| ActorPack::load(romfs, t))
         .collect::<Result<_>>()?;
-    let goods: Vec<ActorPack> = (slots.iter().map(|s| s.goods.as_str()))
+    let goods: Vec<ActorPack> = (slots.iter().map(|s| s.goods))
         .collect::<BTreeSet<_>>()
         .into_iter()
-        .map(|g| ActorPack::load(romfs, g))
+        .map(|g| ActorPack::load(romfs, &g))
         .collect::<Result<_>>()?;
     let mut out = BTreeMap::new();
     let mut add = |shown: Shown, row: &str| {
@@ -166,8 +166,8 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
                 row,
             );
         }
-        let vanilla = standins::vanilla_pose(&tables.actor, row)?;
-        let lean = standins::lean_pose(&tables.actor, row, true)?;
+        let vanilla = standins::vanilla_pose(&tables.actor, item)?;
+        let lean = standins::lean_pose(&tables.actor, item, true)?;
         for pose in [
             vanilla,
             standins::stand_pose(),

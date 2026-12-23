@@ -78,7 +78,7 @@ pub fn audit(romfs: &Romfs, graph: &Graph, book: &Book) -> Result<Report> {
             None => format!("check {} {} {}", check.holder, check.area, check.hash),
         };
         let gates = match zootr_edits::gifts::of(&check) {
-            Some(gift) => graph.gates_of_grant(gift.flow.get(), gift.item.get()),
+            Some(gift) => graph.gates_of_grant(gift.flow.get(), gift.item),
             None => Some(graph.gates_of_placement(check.hash)),
         };
         let rule = entry.map_or(&always, |e| &e.needs);
@@ -216,9 +216,7 @@ mod tests {
                 .find(|c| c.hash == hash)
                 .unwrap();
             let gift = zootr_edits::gifts::of(&check).unwrap();
-            let gates = graph
-                .gates_of_grant(gift.flow.get(), gift.item.get())
-                .unwrap();
+            let gates = graph.gates_of_grant(gift.flow.get(), gift.item).unwrap();
             assert!(!gates.is_empty(), "{name} waits on the quest");
             assert!(
                 met(&graph, &book, &gates, &entry.needs),

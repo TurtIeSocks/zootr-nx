@@ -60,16 +60,16 @@ impl Checks {
                         .collect()
                 }
                 Effect::Capacity(bag) => {
-                    let group = (pouch.group(bag.get()))
+                    let group = (pouch.group(bag))
                         .with_context(|| format!("{bag} is no bag the pouch table caps"))?;
                     vec![Pouch::expansion(group)]
                 }
                 Effect::Ammo(counted) => {
-                    let stock = gamedata::stock(gd, counted.get())?;
+                    let stock = gamedata::stock(gd, counted)?;
                     vec![stock.with_context(|| format!("{counted} has no count"))?]
                 }
                 Effect::Level => (progressive::line(&item).into_iter().flatten())
-                    .filter(|(_, pouch)| gamedata::has_flag(gd, pouch.get()))
+                    .filter(|(_, pouch)| gamedata::has_flag(gd, pouch))
                     .map(|(_, pouch)| live::hash(&got_flag(pouch)))
                     .collect::<Result<_>>()?,
             };

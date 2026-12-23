@@ -9,6 +9,7 @@ use ounce_formats::murmur3;
 
 use zootr_edits::carpenters::{CARD, CLEARED, guards};
 use zootr_edits::inventory::{Intent, Inventory, Move};
+use zootr_game::known::ItemName;
 use zootr_ids::pouch::Pouch;
 use zootr_ids::steps;
 use zootr_services::save_editor::{self, ItemsView};
@@ -45,13 +46,13 @@ impl<M: Memory> Dev<M> {
         );
         for change in loaded.moves(at, &edits) {
             match change {
-                Move::Give(actor) => {
-                    self.grant(vec![Grant::Game(actor.get().into(), false)], false)?;
-                    if actor == CARD {
+                Move::Give(item) => {
+                    self.grant(vec![Grant::Game(*item, false)], false)?;
+                    if item == CARD {
                         self.card_follows()?;
                     }
                 }
-                Move::Take(actor) => self.take_item(actor.get())?,
+                Move::Take(item) => self.take_item(item)?,
             }
         }
         for edit in edits {
@@ -60,10 +61,10 @@ impl<M: Memory> Dev<M> {
         self.items(inv, pouch)
     }
 
-    /// Take one of `actor` from Link with the game's own take, and wait for
+    /// Take one of `item` from Link with the game's own take, and wait for
     /// its event to end.
-    pub fn take_item(&self, actor: &str) -> Result<()> {
-        self.ask(&Request::Take(actor.into()))?;
+    pub fn take_item(&self, item: &ItemName) -> Result<()> {
+        self.ask(&Request::Take(item.to_string()))?;
         self.settle()
     }
 

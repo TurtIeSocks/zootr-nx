@@ -90,7 +90,7 @@ pub(super) fn cut(
         }) if !is_local(flow, flowchart) => Some((flowchart.clone(), entry_point.clone())),
         _ => None,
     };
-    let reward = only_call(flow, REWARD, Some(&**then.unwrap_or(gift)))?;
+    let reward = only_call(flow, REWARD, Some(then.unwrap_or(gift)))?;
     let mut given = flow.events[reward as usize].kind.clone();
     flows::set(params_mut(&mut given), NAME, string(item))?;
     let then = then.map(|_| flow.events[reward as usize].kind.clone());

@@ -24,6 +24,7 @@ use super::room_state::Watch;
 pub use super::room_state::{Elsewhere, RoomHints};
 use super::trouble::{Source, Troubles};
 use super::{ApSeed, GAME};
+use zootr_game::known::ItemName;
 pub use zootr_seed::tracker::RoomHint;
 
 /// The seed's AP ids: each free check's location, each item's actor.
@@ -32,7 +33,7 @@ pub struct Book {
     locations: HashMap<u64, i64>,
     /// Its reverse: each location's check.
     spots: HashMap<i64, u64>,
-    actors: HashMap<i64, String>,
+    actors: HashMap<i64, ItemName>,
     death_link: bool,
 }
 
@@ -47,7 +48,7 @@ impl Book {
             .collect::<Result<_>>()?;
         let actors = (dealt.any_by_id(&ids)?)
             .into_iter()
-            .map(|(i, a)| Ok((id(i)?, a.to_string())))
+            .map(|(i, a)| Ok((id(i)?, a)))
             .collect::<Result<_>>()?;
         let spots = locations.iter().map(|(&h, &l)| (l, h)).collect();
         Ok(Self {
@@ -138,7 +139,7 @@ fn give_next(
     book: &Book,
     received: &[i64],
     uncounted: &mut Option<usize>,
-) -> Result<Option<(usize, String)>> {
+) -> Result<Option<(usize, ItemName)>> {
     // Forgotten when the save can't be read or reads otherwise: the game
     // may have gone back to a save without the item.
     if let Some(count) = uncounted.take()
@@ -158,11 +159,10 @@ fn give_next(
         );
         return Ok(None);
     };
-    let actor =
-        (book.actors.get(&id)).with_context(|| format!("no item of ours has AP id {id}"))?;
+    let item = (book.actors.get(&id)).with_context(|| format!("no item of ours has AP id {id}"))?;
     // A give that reached Link counts, even when what came after it
     // failed: else every pass gives it again.
-    let got = game.give(actor);
+    let got = game.give(item);
     let landed = got.as_ref().map_or_else(|e| e.is::<Landed>(), |_| true);
     if landed && game.count(given + 1).is_err() {
         *uncounted = Some(given + 1);
@@ -522,7 +522,9 @@ mod tests {
         Book {
             locations: [(10, 100), (20, 200)].into(),
             spots: [(100, 10), (200, 20)].into(),
-            actors: [(1, "Item_FakeBow".into()), (2, "Item_FakeHook".into())].into(),
+            actors: [(1, "Item_FakeBow"), (2, "Item_FakeHook")]
+                .map(|(id, item)| (id, ItemName::of(item)))
+                .into(),
             death_link: false,
         }
     }
@@ -657,7 +659,7 @@ mod tests {
         let (mut game, book) = (Fake::default(), book());
         give_next(&mut game, &book, &[1], &mut None).unwrap();
         let gave = give_next(&mut game, &book, &[1, 2], &mut None).unwrap();
-        assert_eq!(gave, Some((1, "Item_FakeHook".into())));
+        assert_eq!(gave, Some((1, ItemName::of("Item_FakeHook"))));
         assert_eq!(game.given.len(), 2);
     }
 
@@ -708,7 +710,7 @@ mod tests {
         let seed = ApSeed::from_zip(zootr_seed::ap_seed::SAMPLE).unwrap();
         let book = Book::new(&romfs, &seed).unwrap();
         // The fixture deals no medallions.
-        let medal = zootr_game::known::item::MEDAL_LIGHT.get();
+        let medal = zootr_game::known::item::MEDAL_LIGHT;
         let id = Ids::load().unwrap().item_id(medal).unwrap() as i64;
         let mut game = Fake::default();
         give_next(&mut game, &book, &[id], &mut None).unwrap();

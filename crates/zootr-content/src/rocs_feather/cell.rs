@@ -10,7 +10,7 @@ use ounce_formats::layout::{Tree, add_part, move_pane};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, replace_every};
 use ounce_romfs::ModBuilder;
 
-use super::{LIKE, NAME};
+use super::{FEATHER, LIKE};
 use crate::game::POUCH_TABLE;
 use crate::known::{field, pane};
 use crate::paths::COMMON_UI;
@@ -78,9 +78,12 @@ fn entry(root: &mut Byml) -> Result<()> {
     let mut actor = stone.as_map()?[field::ACTOR.get()].as_array()?[0]
         .as_map()?
         .clone();
-    actor.insert(field::ACTOR_SHORT.get().into(), Byml::String(NAME.into()));
+    actor.insert(
+        field::ACTOR_SHORT.get().into(),
+        Byml::String(FEATHER.get().into()),
+    );
     ensure!(
-        !list.iter().any(|row| names(row, NAME)),
+        !list.iter().any(|row| names(row, FEATHER)),
         "the feather has a cell already"
     );
     let mut row = BymlMap::default();
@@ -248,7 +251,7 @@ mod tests {
             .as_array()
             .unwrap();
         let last = list.last().unwrap();
-        assert!(names(last, NAME));
+        assert!(names(last, FEATHER));
         let row = last.as_map().unwrap();
         assert_eq!(row[field::BTN_NAME.get()], Byml::String(part_name().into()));
         assert_eq!(row.len(), 2, "no page-edge jumps of its own");

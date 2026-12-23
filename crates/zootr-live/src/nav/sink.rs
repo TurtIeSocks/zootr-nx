@@ -67,7 +67,7 @@ pub fn touch_under<M: Memory, I: Input>(
     let at = holder.pose.at;
     let deep = link[1] + graph.float - at[1];
     if act::act_of(holder)? == Act::Over && deep <= limits().dive.gold_scale.value {
-        drive.sense.give(gd, item::SCALE_GOLD, 1)?;
+        drive.sense.give_item(gd, item::SCALE_GOLD, 1)?;
         drive.sense.warp([at[0], link[1], at[2]])?;
         let wait = std::mem::replace(&mut drive.wait, DRIFT);
         let used = drive.hold_on(holder, "A", DIVING, shot);

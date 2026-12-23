@@ -64,7 +64,7 @@ fn capping(bombchus: Bombchus) -> Option<fn(&mut BymlMap)> {
 
 /// `pouch` as `bombchus` caps them, as [`write`] writes the table.
 pub fn seed(pouch: &mut crate::pouch::Pouch, bombchus: Bombchus) {
-    let chus = item::BOMBCHU.get();
+    let chus = *item::BOMBCHU;
     match bombchus {
         Bombchus::BombBag => {}
         Bombchus::Free => pouch.fix(chus, CAP),

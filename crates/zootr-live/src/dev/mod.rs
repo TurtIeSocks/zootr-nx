@@ -70,7 +70,7 @@ pub use arrivals::{Arrival, arrivals};
 pub use common::{Common, CommonGroup, CommonName, common};
 pub use event::Started;
 pub use give::Ungiven;
-use give::{Grant, KeyCounter, gift, grants, key_counter};
+use give::{Grant, KeyCounter, Named, grants, key_counter, levels, named, plan_give};
 pub use hide::Near;
 pub use land::NEVER_LANDED;
 pub use place::{Place, UnknownPlace, known, nearest_first, other_age, places, spots, twin};
@@ -567,25 +567,30 @@ impl<M: Memory> Dev<M> {
         Ok(done)
     }
 
-    /// Give Link `count` of an item, as `zootr give` does: the game's own
-    /// grant once, then the count written over its stock. The Scarecrow's
-    /// Song comes with a melody and its take ([`ocarina::tune`]).
-    /// A dungeon key given in its dungeon is also counted there, as a
-    /// chest's would be ([`give::key_counter`]). A line's id
-    /// (`Rando_Progressive_Hookshot`) or word gives `count` levels, each the
-    /// one Link needs next, and a start word the item it stands for.
-    pub fn give(&self, gd: &GameData, actor: &str, count: i32) -> Result<()> {
-        let gift = gift(gd, actor, count)?;
-        if gift.level {
-            // A line gives the level Link needs next, as a chest does.
-            return self.grant(gift.grants, true).map(drop);
+    /// Give Link `count` of what `word` names, as `zootr give` does. A
+    /// line's id (`Rando_Progressive_Hookshot`) or word gives `count`
+    /// levels, each the one Link needs next as a chest does, and a start
+    /// word the item it stands for ([`Dev::give_item`]).
+    pub fn give(&self, gd: &GameData, word: &str, count: i32) -> Result<()> {
+        match named(word)? {
+            Named::Line(line) => self.grant(levels(line, count)?, true).map(drop),
+            Named::Item(item) => self.give_item(gd, &item, count),
         }
-        let counter = key_counter(&self.state()?.map, actor);
+    }
+
+    /// Give Link `count` of `item`: the game's own grant once, then the
+    /// count written over its stock. The Scarecrow's Song comes with a
+    /// melody and its take ([`ocarina::tune`]). A dungeon key given in its
+    /// dungeon is also counted there, as a chest's would be
+    /// ([`give::key_counter`]).
+    pub fn give_item(&self, gd: &GameData, item: &ItemName, count: i32) -> Result<()> {
+        let grants = plan_give(gd, item, count)?;
+        let counter = key_counter(&self.state()?.map, item);
         let before = match &counter {
             Some(KeyCounter::Small(name)) => self.int(name)?,
             _ => 0,
         };
-        self.grant(gift.grants, false)?;
+        self.grant(grants, false)?;
         let (name, value) = match counter {
             None => return Ok(()),
             Some(KeyCounter::Boss(name)) => (name, "true".to_owned()),
@@ -606,14 +611,14 @@ impl<M: Memory> Dev<M> {
     /// owns what fires it. The deal vouches for the item, so unlike
     /// [`Dev::give`] it isn't checked against the pouch. Says what Link
     /// got: the level, or the swap's item.
-    pub fn give_level(&self, actor: &str) -> Result<String> {
-        let got = self.grant(grants(actor), true)?;
-        Ok(got.unwrap_or_else(|| actor.to_owned()))
+    pub fn give_level(&self, item: &ItemName) -> Result<ItemName> {
+        let got = self.grant(grants(item), true)?;
+        Ok(got.unwrap_or(*item))
     }
 
     /// Run `jobs`, and say what the first game grant gave. An error after
     /// one reached Link is marked [`Landed`].
-    fn grant(&self, jobs: Vec<Grant>, level: bool) -> Result<Option<String>> {
+    fn grant(&self, jobs: Vec<Grant>, level: bool) -> Result<Option<ItemName>> {
         let (mut got, mut landed) = (None, false);
         let ran = (jobs.into_iter())
             .try_for_each(|job| self.grant_one(job, level, &mut got, &mut landed));
@@ -628,11 +633,11 @@ impl<M: Memory> Dev<M> {
         &self,
         job: Grant,
         level: bool,
-        got: &mut Option<String>,
+        got: &mut Option<ItemName>,
         landed: &mut bool,
     ) -> Result<()> {
-        let (actor, equip) = match job {
-            Grant::Game(actor, equip) => (actor, equip),
+        let (item, equip) = match job {
+            Grant::Game(item, equip) => (item, equip),
             Grant::Stock(hash, count) => {
                 return live::set(&self.game, self.global, hash, &count.to_string());
             }
@@ -640,16 +645,16 @@ impl<M: Memory> Dev<M> {
         let leveled = level && !equip;
         let request = match leveled {
             true => {
-                let swap = ammo::swap(&ItemName::of(&actor), Default::default());
-                Request::GiveLevel(actor.clone(), swap)
+                let swap = ammo::swap(&item, Default::default());
+                Request::GiveLevel(item.to_string(), swap)
             }
-            false => Request::Give(actor.clone(), equip),
+            false => Request::Give(item.to_string(), equip),
         };
         self.ask(&request)?;
         *landed = true;
         // Every path that gives the Scarecrow's Song records its melody,
         // and the take the card replays.
-        if actor == item::MELODY_SCARECROW_SONG.get() {
+        if item == *item::MELODY_SCARECROW_SONG {
             use zootr_game::saved::{SCARECROW_MELODY, SCARECROW_TAKE};
             live::set(
                 &self.game,
@@ -668,17 +673,17 @@ impl<M: Memory> Dev<M> {
             true => self.given()?,
             false => None,
         };
-        got.get_or_insert(given.unwrap_or(actor));
+        got.get_or_insert(given.unwrap_or(item));
         self.settle()
     }
 
     /// The item a level give gave, as the hook wrote it back, or `None`
     /// when it wrote nothing (a hook from before the write-back).
-    fn given(&self) -> Result<Option<String>> {
+    fn given(&self) -> Result<Option<ItemName>> {
         let at = self.mailbox() + offset_of!(Mailbox, arrive) as u64;
         let raw = self.game.read(at, NAME)?;
         let name = raw.split(|&b| b == 0).next().unwrap_or_default();
-        Ok((!name.is_empty()).then(|| String::from_utf8_lossy(name).into_owned()))
+        Ok((!name.is_empty()).then(|| ItemName::of(&String::from_utf8_lossy(name))))
     }
 
     /// Show `shown`'s banner: write the GameData its words read, then ask
@@ -687,7 +692,7 @@ impl<M: Memory> Dev<M> {
         for (name, value) in shown.gamedata() {
             live::set(&self.game, self.global, live::hash(name)?, &value)?;
         }
-        self.ask(&Request::Notice(shown.item.clone(), shown.kind))
+        self.ask(&Request::Notice(shown.item_text(), shown.kind))
             .map(drop)
     }
 
@@ -875,8 +880,8 @@ pub(crate) mod tests {
     #[test]
     fn an_error_after_a_grant_runs_says_it_landed() {
         let dev = hooked();
-        let err =
-            (dev.grant(vec![Grant::Game("Item_FakeSword".into(), false)], false)).unwrap_err();
+        let sword = ItemName::of("Item_FakeSword");
+        let err = (dev.grant(vec![Grant::Game(sword, false)], false)).unwrap_err();
         assert!(err.is::<Landed>(), "{err:#}");
     }
 

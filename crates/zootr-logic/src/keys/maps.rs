@@ -59,7 +59,7 @@ pub fn copies() -> impl Iterator<Item = ItemName> {
 }
 
 /// Whether `item` is a map or compass copy.
-pub fn is_copy(item: &str) -> bool {
+pub fn is_copy(item: &ItemName) -> bool {
     COPIES.iter().any(|(c, ..)| c == item)
 }
 
@@ -73,7 +73,7 @@ pub fn pooled(check: &ItemCheck) -> Option<&'static ItemName> {
 }
 
 /// The game's item `item` copies, if it's a copy.
-pub fn template(item: &str) -> Option<&'static ItemName> {
+pub fn template(item: &ItemName) -> Option<&'static ItemName> {
     COPIES
         .iter()
         .find(|(c, ..)| c == item)
@@ -81,12 +81,12 @@ pub fn template(item: &str) -> Option<&'static ItemName> {
 }
 
 /// The dungeon copy `item` belongs to. `None` for any other item.
-pub fn dungeon(item: &str) -> Option<Dungeon> {
+pub fn dungeon(item: &ItemName) -> Option<Dungeon> {
     COPIES.iter().find(|(c, ..)| c == item).map(|(_, _, d)| *d)
 }
 
 /// A copy's name after its dungeon's, `area` naming one by its id.
-pub fn copy_name(item: &str, area: impl Fn(&str) -> String) -> Option<String> {
+pub fn copy_name(item: &ItemName, area: impl Fn(&str) -> String) -> Option<String> {
     let (_, k, d) = COPIES.iter().find(|(c, ..)| c == item)?;
     Some(format!("{} {}", area(d.name()), k.part()))
 }

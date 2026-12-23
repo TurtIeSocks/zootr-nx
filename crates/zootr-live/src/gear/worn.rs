@@ -27,49 +27,45 @@ pub fn worn<M: Memory>(dev: &Dev<M>) -> Result<(bool, String)> {
     Ok((iron(dev)?, dev.read(TUNIC)?))
 }
 
-/// The pair of boots Link wears now, empty for his own.
-pub(super) fn boots<M: Memory>(dev: &Dev<M>) -> Result<String> {
-    Ok(pair(dev.read(BOOTS_ON)?, dev.read(BOOTS)?))
+/// The pair of boots Link wears now, none for his own.
+pub(super) fn boots<M: Memory>(dev: &Dev<M>) -> Result<Option<ItemName>> {
+    Ok(pair(dev.read(BOOTS_ON)?, &dev.read(BOOTS)?))
 }
 
 /// Whether Link wears the Iron Boots: he sinks.
 pub fn iron<M: Memory>(dev: &Dev<M>) -> Result<bool> {
-    Ok(boots(dev)? == **item::ARMOR_ADULT_HEAVY_BOOT)
+    Ok(boots(dev)? == Some(*item::ARMOR_ADULT_HEAVY_BOOT))
 }
 
-/// The pair worn, empty for his own, given whether one from the menu is
+/// The pair worn, none for his own, given whether one from the menu is
 /// `on` and the `last` one put on there. On with none ever put on is a
 /// setup's write, which wears the Iron Boots.
-fn pair(on: bool, last: String) -> String {
-    match (on, last.is_empty()) {
-        (false, _) => String::new(),
-        (true, true) => item::ARMOR_ADULT_HEAVY_BOOT.to_string(),
-        (true, false) => last,
-    }
+fn pair(on: bool, last: &str) -> Option<ItemName> {
+    on.then(|| match last.is_empty() {
+        true => *item::ARMOR_ADULT_HEAVY_BOOT,
+        false => ItemName::of(last),
+    })
 }
 
 /// Whether `names` (an item call's) are boots.
-pub(super) fn is_boots(names: &[String]) -> bool {
-    names.iter().any(|n| PAIRS.iter().any(|p| p.get() == n))
+pub(super) fn is_boots(names: &[ItemName]) -> bool {
+    names.iter().any(|n| PAIRS.contains(&n))
 }
 
 /// The pair to press so Link wears what an item call asks, given the pair
-/// he wears (`worn`, empty for his own): `own` for [`KOKIRI_BOOTS`], else
+/// he wears (`worn`, none for his own): `own` for [`KOKIRI_BOOTS`], else
 /// the first of `names`. None when he wears it already, as a second A
 /// would take them off.
-pub(super) fn press(own: bool, names: &[String], worn: &str) -> Option<String> {
+pub(super) fn press(own: bool, names: &[ItemName], worn: Option<ItemName>) -> Option<ItemName> {
     match own {
-        true => (!worn.is_empty()).then(|| worn.to_owned()),
-        false => names.first().filter(|n| *n != worn).cloned(),
+        true => worn,
+        false => names.first().copied().filter(|&n| worn != Some(n)),
     }
 }
 
 /// How an answer names the pair worn: his own by their name.
-pub(super) fn shown(worn: &str) -> &str {
-    match worn.is_empty() {
-        true => OWN,
-        false => worn,
-    }
+pub(super) fn shown(worn: Option<ItemName>) -> &'static str {
+    worn.map_or(OWN, |pair| pair.get())
 }
 
 /// The gear to put on or take off from the menu to `sink` or not, given
@@ -142,37 +138,30 @@ mod tests {
     /// he wore them already.
     #[test]
     fn a_pair_taken_off_isnt_worn_and_the_hover_boots_arent_the_iron_ones() {
-        let iron = item::ARMOR_ADULT_HEAVY_BOOT.to_string();
-        let hover = item::ARMOR_ADULT_HOVER_BOOT.to_string();
-        assert_eq!(pair(false, hover.clone()), "", "taken off");
-        assert_eq!(pair(false, String::new()), "", "never worn");
-        assert_eq!(pair(true, hover.clone()), hover);
-        assert_eq!(pair(true, iron.clone()), iron);
-        assert_eq!(pair(true, String::new()), iron, "a setup's write");
-        let asked = [hover.clone()];
-        assert_eq!(
-            press(false, &asked, &pair(false, hover.clone())),
-            Some(hover)
-        );
+        let (iron, hover) = (item::ARMOR_ADULT_HEAVY_BOOT, item::ARMOR_ADULT_HOVER_BOOT);
+        assert_eq!(pair(false, hover), None, "taken off");
+        assert_eq!(pair(false, ""), None, "never worn");
+        assert_eq!(pair(true, hover), Some(*hover));
+        assert_eq!(pair(true, iron), Some(*iron));
+        assert_eq!(pair(true, ""), Some(*iron), "a setup's write");
+        assert_eq!(press(false, &[*hover], pair(false, hover)), Some(*hover));
     }
 
     /// A toggles, so a pair is pressed only to change what Link wears: a
     /// run's second `iron-boots` took them off while saying "equipped".
     #[test]
     fn boots_are_pressed_only_to_change_the_pair_worn() {
-        let iron = item::ARMOR_ADULT_HEAVY_BOOT.get();
-        let hover = item::ARMOR_ADULT_HOVER_BOOT.get();
-        let pairs: Vec<String> = PAIRS.iter().map(|p| p.get().to_owned()).collect();
-        let asked = |n: &str| vec![n.to_owned()];
-        assert_eq!(press(false, &asked(iron), ""), Some(iron.into()));
-        assert_eq!(press(false, &asked(iron), iron), None, "on already");
-        assert_eq!(press(false, &asked(hover), iron), Some(hover.into()));
-        assert_eq!(press(true, &pairs, iron), Some(iron.into()), "off");
-        assert_eq!(press(true, &pairs, hover), Some(hover.into()), "off");
-        assert_eq!(press(true, &pairs, ""), None, "his own on already");
-        assert!(is_boots(&pairs) && is_boots(&asked(iron)));
-        assert!(!is_boots(&asked(item::ARMOR_ADULT_ZORA.get())));
-        assert_eq!(shown(""), "Kokiri Boots");
-        assert_eq!(shown(iron), iron);
+        let (iron, hover) = (*item::ARMOR_ADULT_HEAVY_BOOT, *item::ARMOR_ADULT_HOVER_BOOT);
+        let pairs = PAIRS.map(|p| *p);
+        assert_eq!(press(false, &[iron], None), Some(iron));
+        assert_eq!(press(false, &[iron], Some(iron)), None, "on already");
+        assert_eq!(press(false, &[hover], Some(iron)), Some(hover));
+        assert_eq!(press(true, &pairs, Some(iron)), Some(iron), "off");
+        assert_eq!(press(true, &pairs, Some(hover)), Some(hover), "off");
+        assert_eq!(press(true, &pairs, None), None, "his own on already");
+        assert!(is_boots(&pairs) && is_boots(&[iron]));
+        assert!(!is_boots(&[*item::ARMOR_ADULT_ZORA]));
+        assert_eq!(shown(None), "Kokiri Boots");
+        assert_eq!(shown(Some(iron)), iron.get());
     }
 }

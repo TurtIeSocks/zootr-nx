@@ -13,6 +13,7 @@ use ounce_romfs::Romfs;
 use super::{Hint, Kind, Place, STONES, area, barren};
 use crate::check_names;
 use crate::generate::Spot;
+use crate::known::ItemName;
 use crate::rng::Rng;
 use crate::settings::{HintClarity, HintDistribution};
 
@@ -27,7 +28,7 @@ pub struct Pick<'a> {
     /// Every item a rule names (`World::items`).
     pub wanted: &'a BTreeSet<&'a str>,
     /// The items a [`super::Dedicated`] hint already names.
-    pub named: &'a BTreeSet<&'a str>,
+    pub named: &'a BTreeSet<&'a ItemName>,
     /// How many stones name a barren area.
     pub barren: usize,
     /// The entrance hints the stones tell too ([`super::door::drawn`]).
@@ -74,7 +75,7 @@ impl Pick<'_> {
         most: usize,
     ) -> Vec<Hint> {
         let mut found: Vec<&Spot> = (self.spots.iter())
-            .filter(|s| self.draws(s) && !self.named.contains(s.item.as_str()))
+            .filter(|s| self.draws(s) && !self.named.contains(&&ItemName::of(&s.item)))
             .collect();
         found.sort_by_key(|s| s.hash);
         Rng::new(self.seed ^ DRAW).shuffle(&mut found);
@@ -103,7 +104,7 @@ impl Pick<'_> {
                             name: at.to_owned(),
                         },
                     },
-                    item: s.item.clone(),
+                    item: Some(ItemName::of(&s.item)),
                     hash: Some(s.hash),
                 })
             })
@@ -221,7 +222,7 @@ pub(super) mod tests {
     fn pick<'a>(
         spots: &'a [Spot],
         wanted: &'a BTreeSet<&'a str>,
-        named: &'a BTreeSet<&'a str>,
+        named: &'a BTreeSet<&'a ItemName>,
     ) -> Pick<'a> {
         Pick {
             spots,
@@ -254,12 +255,12 @@ pub(super) mod tests {
         let asked = pick(&spots, &wanted, &none);
         let hints = items(&asked);
         assert_eq!(hints.len(), 30);
-        assert!(hints.iter().all(|h| h.item == item::HOOKSHOT));
+        assert!(hints.iter().all(|h| h.item == Some(*item::HOOKSHOT)));
         assert!(hints.iter().all(|h| h.hash.is_some_and(|h| h % 2 == 0)));
         assert_eq!(hints, items(&asked));
         assert_ne!(hints, items(&Pick { seed: 8, ..asked }));
         // An item a dedicated hint already named stays off the stones.
-        let named = BTreeSet::from([item::HOOKSHOT.get()]);
+        let named = BTreeSet::from([item::HOOKSHOT]);
         assert!(items(&pick(&spots, &wanted, &named)).is_empty());
     }
 
@@ -295,7 +296,7 @@ pub(super) mod tests {
         let asked = pick(&spots, &wanted, &none);
         let said = |hints: &[Hint]| -> BTreeSet<String> {
             (hints.iter())
-                .map(|h| format!("{:?} {}", h.place, h.item))
+                .map(|h| format!("{:?} {:?}", h.place, h.item))
                 .collect()
         };
         let hints = items(&asked);
@@ -415,7 +416,7 @@ pub(super) mod tests {
         let hint = |area: &str| Hint {
             kind: Kind::Item,
             place: Place::Area(area.into()),
-            item: "Item_A".into(),
+            item: Some(ItemName::of("Item_A")),
             hash: None,
         };
         let at = |areas: &[&str]| -> Vec<Option<String>> {

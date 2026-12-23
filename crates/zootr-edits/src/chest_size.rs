@@ -11,11 +11,11 @@ use crate::known::{ItemName, item};
 use crate::settings::{ChestSize, NewGame};
 
 /// The size a chest of `size` dropping `drop` takes in `new_game`'s seed.
-pub fn resized(new_game: &NewGame, foreign: &[Foreign], size: Size, drop: &str) -> Size {
+pub fn resized(new_game: &NewGame, foreign: &[Foreign], size: Size, drop: &ItemName) -> Size {
     match new_game.chest_size {
         ChestSize::Vanilla => size,
         ChestSize::Small => checks::shrunk(size, drop),
-        ChestSize::Matches => of(new_game, foreign, &ItemName::of(drop)),
+        ChestSize::Matches => of(new_game, foreign, drop),
         ChestSize::Big => match size {
             Size::Small => Size::Big,
             other => other,
@@ -29,7 +29,7 @@ pub fn resized(new_game: &NewGame, foreign: &[Foreign], size: Size, drop: &str) 
 pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName) -> Size {
     if let Some(copy) = foreign.iter().find(|f| f.actor == item) {
         return match &copy.owner {
-            Owner::Trap { .. } => of(new_game, foreign, &ItemName::of(&copy.shows)),
+            Owner::Trap { .. } => of(new_game, foreign, &copy.shows),
             Owner::Player { progression, .. } => big_if(*progression),
         };
     }
@@ -38,7 +38,7 @@ pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName) -> Size {
     } else if keys::is_small(item) || item == item::TOKEN_GOLD {
         Size::Small
     } else {
-        big_if(new_game.major.contains(item.get()))
+        big_if(new_game.major.contains(item))
     }
 }
 
@@ -55,10 +55,10 @@ mod tests {
     use crate::dungeon::Dungeon;
     use crate::foreign::Foreign;
 
-    fn copy(actor: &str, shows: &str, owner: Owner) -> Foreign {
+    fn copy(actor: &str, shows: &ItemName, owner: Owner) -> Foreign {
         Foreign {
-            actor: actor.into(),
-            shows: shows.into(),
+            actor: ItemName::of(actor),
+            shows: *shows,
             model: None,
             owner,
         }
@@ -80,14 +80,14 @@ mod tests {
         };
         let new_game = NewGame {
             chest_size: ChestSize::Matches,
-            major: needed.iter().map(|i| i.to_string()).collect(),
+            major: needed.map(|i| *i).into(),
             ..NewGame::default()
         };
         let foreign = vec![
             copy("FakeTrap_Hook", item::HOOKSHOT, trap.clone()),
             copy("FakeTrap_Rupee", item::T_BOX_RUPEE_RED, trap),
-            copy("FakeCopy_Prog", "", player(true)),
-            copy("FakeCopy_Fill", "", player(false)),
+            copy("FakeCopy_Prog", item::HOOKSHOT, player(true)),
+            copy("FakeCopy_Fill", item::HOOKSHOT, player(false)),
         ];
         (new_game, foreign)
     }
@@ -145,7 +145,7 @@ mod tests {
     fn only_matches_contents_reads_the_drop() {
         needs_names!();
         let (mut seed, foreign) = seed();
-        let hookshot = item::HOOKSHOT.get();
+        let hookshot = item::HOOKSHOT;
         assert_eq!(resized(&seed, &foreign, Size::Small, hookshot), Size::Big);
         seed.chest_size = ChestSize::Small;
         assert_eq!(resized(&seed, &foreign, Size::Big, hookshot), Size::Small);

@@ -18,6 +18,7 @@ use super::sides::{Reach, Term, terms};
 use super::{Graph, Kind, Link, Sides};
 use crate::flows::{reachable_avoiding, reachable_from};
 use crate::gamedata::GameData;
+use crate::known::ItemName;
 use crate::steps::SAVED;
 
 /// How far up from a giver the walk looks for a gate.
@@ -104,9 +105,9 @@ impl Graph {
 
     /// The gates before flow `flow` gives `item`: from every entry point
     /// that reaches an event naming it. None when no event names it.
-    pub fn gates_of_grant(&self, flow: &str, item: &str) -> Option<Vec<Gate>> {
+    pub fn gates_of_grant(&self, flow: &str, item: &ItemName) -> Option<Vec<Gate>> {
         let chart = self.flows.as_ref()?.charts.get(flow)?;
-        let quoted = format!("{item:?}");
+        let quoted = format!("{:?}", item.get());
         let grants: Vec<u16> = chart.matching(|e| {
             crate::flows::params_of(e).is_some_and(|p| crate::flows::params(p).contains(&quoted))
         });

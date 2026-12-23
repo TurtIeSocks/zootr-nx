@@ -7,7 +7,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use super::{BOSS_LOOK, copy, key_color, uncounted};
 use crate::actors::Tables;
 use crate::dungeon::Dungeon;
-use crate::keys::{BOSS, KeyPlace};
+use crate::keys::{BOSS, KeyPlace, boss};
 use crate::paint::Host;
 
 /// Ganon's Castle's boss key copy alone, for its goal to give
@@ -15,13 +15,13 @@ use crate::paint::Host;
 pub fn write_castle(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let castle = KeyPlace::from(Dungeon::GanonsCastle);
     let tint = key_color(castle).context("no color for Ganon's Castle")?;
-    let name = Host::read(romfs, &BOSS_LOOK)?.paint(builder, castle.number(), tint)?;
+    let model = Host::read(romfs, &BOSS_LOOK)?.paint(builder, castle.number(), tint)?;
     copy(
         builder,
         tables,
         &ActorPack::load(romfs, BOSS)?,
-        &name,
-        &name,
+        &boss(Dungeon::GanonsCastle),
+        &model,
         true,
     )?;
     uncounted(tables, Bosses::Castle, false, false)

@@ -21,7 +21,6 @@ mod model;
 mod outline;
 use look::{FEATHER_TEXTURE, ICON};
 
-pub const NAME: &str = ours::ROCS_FEATHER;
 pub const FEATHER: &ItemName = ours::name::ROCS_FEATHER;
 
 /// The item whose pack, rows and model the copy takes: one that does
@@ -47,7 +46,7 @@ fn model_name() -> String {
 }
 
 fn icon_path() -> String {
-    crate::paths::icon_path(NAME)
+    crate::paths::icon_path(FEATHER)
 }
 
 /// The copy's icon, decoded: the feather on the Stone of Agony's canvas.
@@ -60,16 +59,21 @@ fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
 
 /// Roc's Feather's pack, if `item` is it, built as [`write`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
-    if item != NAME {
+    if item != FEATHER {
         return Ok(None);
     }
     let template = ActorPack::load(romfs, LIKE)?;
-    clone_pack(&template, NAME, copied(&template, NAME, &model_name())?).map(Some)
+    clone_pack(
+        &template,
+        FEATHER,
+        copied(&template, FEATHER, &model_name())?,
+    )
+    .map(Some)
 }
 
 /// Its `IsGet` and pouch count, as the Stone of Agony's.
 fn game_data(root: &mut Byml) -> Result<()> {
-    gamedata::copy_item(root, LIKE.get(), NAME)
+    gamedata::copy_item(root, LIKE, FEATHER)
 }
 
 /// Its rows: the Stone of Agony's, under its own name. The pouch row drops
@@ -77,11 +81,11 @@ fn game_data(root: &mut Byml) -> Result<()> {
 /// only while Link held the Stone, and what the Stone wears: equipping
 /// the feather put the Stone on Link's head.
 fn rows(tables: &mut Tables) -> Result<()> {
-    tables.copy_item(NAME, LIKE)?;
-    tables.name_itself(NAME)?;
+    tables.copy_item(FEATHER, LIKE)?;
+    tables.name_itself(FEATHER)?;
     tables.plain_deal(&[*FEATHER])?;
-    tables.wear_nothing(NAME)?;
-    tables.show(NAME, LIKE, &model_name())
+    tables.wear_nothing(FEATHER)?;
+    tables.show(FEATHER, LIKE, &model_name())
 }
 
 /// Its model, icon, pack, rows and pause menu cell. Every seed has it, as the Bronze
@@ -97,7 +101,12 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     let name = model_name();
     host.write_with(builder, &name, &mesh, &albedo, None)?;
     let template = ActorPack::load(romfs, LIKE)?;
-    write_clone(builder, &template, NAME, copied(&template, NAME, &name)?)?;
+    write_clone(
+        builder,
+        &template,
+        FEATHER,
+        copied(&template, FEATHER, &name)?,
+    )?;
     rows(tables)?;
     cell::write(builder)?;
     let data = romfs.read(ICON)?;
@@ -122,7 +131,7 @@ fn mesh(romfs: &Romfs, host: &Host) -> Result<Vec<u8>> {
 /// Its name and get lines are `starter_bags`' `GET_TEXT`.
 pub fn text() -> CopyLine {
     CopyLine {
-        label: format!("{NAME}_Caption"),
+        label: format!("{FEATHER}_Caption"),
         sources: vec![format!("{LIKE}_Caption")],
         says: Says::Text("Lets you jump over small walls or gaps.".into()),
     }
@@ -130,8 +139,8 @@ pub fn text() -> CopyLine {
 
 /// Roc's Feather, in every seed as the Power Bracelet is.
 pub static OURS: Made = Made {
-    names: || vec![NAME],
-    in_seed: |_, _| vec![NAME],
+    items: || vec![*FEATHER],
+    in_seed: |_, _| vec![*FEATHER],
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
@@ -155,7 +164,7 @@ mod tests {
         };
         let mut tables = Tables::load(&romfs).unwrap();
         rows(&mut tables).unwrap();
-        let row = crate::actors::row(&tables.pouch, NAME).unwrap();
+        let row = crate::actors::row(&tables.pouch, FEATHER).unwrap();
         let deal = row.get(crate::known::field::POUCH_SPECIAL_DEAL.get());
         let deal = deal.unwrap().as_string().unwrap();
         assert_eq!(deal, crate::actors::PLAIN_DEAL);
@@ -173,14 +182,14 @@ mod tests {
         let worn = [ACTION_GUIDE_TYPE, ADULT_EQUIPMENT, CHILD_EQUIPMENT];
         assert!(worn.iter().all(|k| stone.contains_key(k.get())));
         rows(&mut tables).unwrap();
-        let row = crate::actors::row(&tables.pouch, NAME).unwrap();
+        let row = crate::actors::row(&tables.pouch, FEATHER).unwrap();
         assert!(worn.iter().all(|k| !row.contains_key(k.get())));
     }
 
     #[test]
     fn it_is_ours_and_its_model_as_long_as_the_stones() {
         needs_names!();
-        assert!(NAME.starts_with(MADE));
+        assert!(FEATHER.starts_with(MADE));
         assert_eq!(model_name().len(), LIKE.get().len());
     }
 

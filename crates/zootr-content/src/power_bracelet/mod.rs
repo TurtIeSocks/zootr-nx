@@ -24,7 +24,6 @@ mod look;
 mod push;
 use look::ICON;
 
-pub const NAME: &str = ours::POWER_BRACELET;
 pub const BRACELET: &ItemName = ours::name::POWER_BRACELET;
 /// Its pause menu model, the Goron Bracelet's showing the copy's.
 const PREVIEW: &str = "Pouch_Rando_PowerBracelet";
@@ -86,7 +85,7 @@ fn emblem(px: &[u8]) -> bool {
 }
 
 fn icon_path() -> String {
-    crate::paths::icon_path(NAME)
+    crate::paths::icon_path(BRACELET)
 }
 
 fn model() -> String {
@@ -99,7 +98,7 @@ fn model() -> String {
 /// puts it on a child's wrist when he gets it. The deal raises no grade:
 /// that's the table's.
 fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {
-    let mut files = copied(template, NAME, model)?;
+    let mut files = copied(template, BRACELET, model)?;
     let (_, actor, _) = files.first_mut().context("no actor")?;
     let mut param = actor.root.as_map()?.clone();
     let mut refs = components(&param)?;
@@ -107,7 +106,7 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
     param.insert(COMPONENTS.into(), Byml::Map(refs));
     *actor = doc(param, actor);
     let pouch_at = path_of(template, POUCH)?;
-    let pouch_at = crate::actors::renamed(&pouch_at, NAME);
+    let pouch_at = crate::actors::renamed(&pouch_at, BRACELET);
     let (_, pouch, _) = (files.iter_mut())
         .find(|(at, ..)| *at == pouch_at)
         .context("no pouch content")?;
@@ -121,26 +120,26 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
 /// The Power Bracelet's pack, if `item` is it, built as [`write`] writes
 /// it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
-    if item != NAME {
+    if item != BRACELET {
         return Ok(None);
     }
     let template = ActorPack::load(romfs, LIKE)?;
-    clone_pack(&template, NAME, files(&template, &model())?).map(Some)
+    clone_pack(&template, BRACELET, files(&template, &model())?).map(Some)
 }
 
 /// Its `IsGet` and pouch count, as the Goron Bracelet's.
 fn game_data(root: &mut Byml) -> Result<()> {
-    gamedata::copy_item(root, WORN.get(), NAME)
+    gamedata::copy_item(root, WORN, BRACELET)
 }
 
 /// Its rows: the Goron Bracelet's, deal and all, with no lift grade.
 fn rows(tables: &mut Tables) -> Result<()> {
-    tables.copy_item(NAME, LIKE)?;
-    tables.name_itself(NAME)?;
-    tables.show(NAME, LIKE, &model())?;
+    tables.copy_item(BRACELET, LIKE)?;
+    tables.name_itself(BRACELET)?;
+    tables.show(BRACELET, LIKE, &model())?;
     let rows = tables.edit_pouch(|row| {
         let id = row.text(crate::rsdb::ROW_ID);
-        if id != Some(NAME) {
+        if id != Some(BRACELET.get()) {
             return false;
         }
         for f in GRADE_FIELDS {
@@ -159,10 +158,10 @@ fn rows(tables: &mut Tables) -> Result<()> {
 /// the bracelets the child's alone, an adult holding both saw the Power
 /// Bracelet. Either Link lifts with either one, as logic has it.
 fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
-    let bytes = copies::with_menu_row(bytes, WORN.get(), NAME, true, Some(PREVIEW))?;
+    let bytes = copies::with_menu_row(bytes, WORN.get(), BRACELET, true, Some(PREVIEW))?;
     let mut doc = BymlDoc::parse(&bytes)?;
     for row in crate::ageless::rows(&mut doc.root)? {
-        if [WORN.get(), NAME].contains(&crate::copies::row_name(row).unwrap_or_default()) {
+        if [WORN.get(), BRACELET].contains(&crate::copies::row_name(row).unwrap_or_default()) {
             crate::ageless::open(row);
         }
     }
@@ -175,7 +174,7 @@ fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
 fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let model = Host::read(romfs, &LOOK)?.paint_with(builder, 1, &paint)?;
     let template = ActorPack::load(romfs, LIKE)?;
-    write_clone(builder, &template, NAME, files(&template, &model)?)?;
+    write_clone(builder, &template, BRACELET, files(&template, &model)?)?;
     rows(tables)?;
     let table = builder.read(crate::game::POUCH_TABLE)?;
     let table = menu_row(&table)?;
@@ -194,7 +193,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
 /// Its name and get lines are `starter_bags`' `GET_TEXT`.
 pub fn text() -> CopyLine {
     CopyLine {
-        label: format!("{NAME}_Caption"),
+        label: format!("{BRACELET}_Caption"),
         sources: vec![format!("{WORN}_Caption")],
         says: Says::Text("A sturdy bracelet that lets you lift pots and rocks.".into()),
     }
@@ -203,8 +202,8 @@ pub fn text() -> CopyLine {
 /// The Power Bracelet. Every seed has it, so the hook patch never differs by
 /// seed.
 pub static OURS: Made = Made {
-    names: || vec![NAME],
-    in_seed: |_, _| vec![NAME],
+    items: || vec![*BRACELET],
+    in_seed: |_, _| vec![*BRACELET],
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
@@ -222,7 +221,7 @@ mod tests {
     #[test]
     fn it_is_ours_and_its_model_as_long_as_the_goron_bracelets() {
         needs_names!();
-        assert!(NAME.starts_with(MADE));
+        assert!(BRACELET.starts_with(MADE));
         assert_eq!(model().len(), LIKE.get().len());
     }
 
@@ -270,7 +269,7 @@ mod tests {
         tables
             .edit_pouch(|row| {
                 let id = row.text(crate::rsdb::ROW_ID);
-                if id == Some(NAME) {
+                if id == Some(BRACELET.get()) {
                     seen += 1;
                     assert!(GRADE_FIELDS.iter().all(|f| row.get(f.get()).is_none()));
                 }
@@ -296,7 +295,7 @@ mod tests {
             .iter()
             .filter_map(|r| crate::copies::row_name(r))
             .collect();
-        let at = names.iter().position(|n| *n == NAME).unwrap();
+        let at = names.iter().position(|n| *n == BRACELET).unwrap();
         assert_eq!(names[at - 1], WORN.get());
         // Its menu model is its own, not the Goron Bracelet's.
         let preview = rows[at].get(field::POUCH_ACTOR_SHORT.get());
@@ -319,7 +318,7 @@ mod tests {
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let bracelets: Vec<_> = (rows.into_iter())
-            .filter(|r| [WORN.get(), NAME].contains(&crate::copies::row_name(r).unwrap_or("")))
+            .filter(|r| [WORN.get(), BRACELET].contains(&crate::copies::row_name(r).unwrap_or("")))
             .collect();
         assert_eq!(bracelets.len(), 2);
         for row in bracelets {

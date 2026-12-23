@@ -7,10 +7,10 @@ use crate::known::ItemName;
 use crate::names::Names;
 
 /// The key `item` copies and whose it is.
-pub fn copied_as(item: &str) -> Option<(&'static ItemName, KeyPlace)> {
+pub fn copied_as(item: &ItemName) -> Option<(&'static ItemName, KeyPlace)> {
     KeyPlace::all().find_map(|place| match place {
-        _ if item == ring(place) => Some((SMALL, place)),
-        KeyPlace::Dungeon(d) if d.boss_key() && item == boss(d) => Some((BOSS, place)),
+        _ if *item == ring(place) => Some((SMALL, place)),
+        KeyPlace::Dungeon(d) if d.boss_key() && *item == boss(d) => Some((BOSS, place)),
         _ => None,
     })
 }
@@ -26,7 +26,7 @@ pub fn copy_text(template: &ItemName, place: KeyPlace, modes: &KeyModes) -> &'st
 
 /// The place whose keys copy `item` is, and the English name its get
 /// shows as its dungeon's mode deals it, `{}` the place's name.
-pub fn english_name(item: &str, modes: &KeyModes) -> Option<(KeyPlace, &'static str)> {
+pub fn english_name(item: &ItemName, modes: &KeyModes) -> Option<(KeyPlace, &'static str)> {
     let (template, place) = copied_as(item)?;
     Some((place, copy_text(template, place, modes)[0].0?))
 }
@@ -54,21 +54,25 @@ const BOSS_TEXT: CopyText = [
 /// A ring's, small key's or boss key copy's name, after its dungeon's:
 /// `area` names one by its id. The ring copy is a single small key where
 /// its dungeon's keys come one at a time.
-pub fn copy_name(actor: &str, area: impl Fn(&str) -> String, modes: &KeyModes) -> Option<String> {
-    if let Some(name) = super::maps::copy_name(actor, &area) {
+pub fn copy_name(
+    item: &ItemName,
+    area: impl Fn(&str) -> String,
+    modes: &KeyModes,
+) -> Option<String> {
+    if let Some(name) = super::maps::copy_name(item, &area) {
         return Some(name);
     }
-    if let Some(name) = silver::english_name(actor) {
+    if let Some(name) = silver::english_name(item) {
         return Some(name);
     }
-    let (place, english) = english_name(actor, modes)?;
+    let (place, english) = english_name(item, modes)?;
     Some(english.replace("{}", &area(place.name())))
 }
 
-/// `actor`'s name: a key's or another dungeon item's copy by its dungeon
+/// `item`'s name: a key's or another dungeon item's copy by its dungeon
 /// ([`copy_name`]), any other item as the game's text has it.
-pub fn name_of(names: &Names, actor: &str, modes: &KeyModes) -> String {
-    copy_name(actor, |id| names.area(id), modes).unwrap_or_else(|| names.item(actor))
+pub fn name_of(names: &Names, item: &ItemName, modes: &KeyModes) -> String {
+    copy_name(item, |id| names.area(id), modes).unwrap_or_else(|| names.item(item))
 }
 
 #[cfg(test)]

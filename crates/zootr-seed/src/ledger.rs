@@ -273,10 +273,7 @@ pub fn build(
     let book = Book::load()?;
     let ctx = crate::rules::Ctx::unrolled(&new_game);
     let world = World::build(romfs, &book, &ctx, &dealt)?;
-    let held = rows
-        .iter()
-        .map(|(c, _)| c.item.get())
-        .filter(|i| !i.is_empty());
+    let held = rows.iter().map(|(c, _)| &c.item).filter(|i| !i.is_empty());
     let names = crate::seed_names::SeedNames::load(romfs, held)?;
     let mut spots: Vec<Spot> = (rows.iter())
         .map(|(check, _)| {
@@ -536,7 +533,7 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
             .find(|c| c.hash == hash)
             .ok_or(NoCheck(hash))?,
     };
-    let held = [check.item.get()].into_iter().filter(|i| !i.is_empty());
+    let held = [&check.item].into_iter().filter(|i| !i.is_empty());
     let names = crate::seed_names::SeedNames::load(romfs, held)?;
     let placement = Placement {
         check: &check,
@@ -548,7 +545,7 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
 /// Every check that holds one of `items` in a vanilla game, as a spot
 /// holding it, so the tracker reads what each sets once done.
 pub(crate) fn holding(romfs: &Romfs, items: &[&ItemName]) -> Result<Vec<Spot>> {
-    let wanted = |c: &ItemCheck| items.iter().any(|i| c.item == i.get());
+    let wanted = |c: &ItemCheck| items.contains(&&c.item);
     let new_game = crate::start_edits::new_game(&settings::every_shuffle())?;
     // What no setting deals comes after, as a pickup placed as itself. A
     // check is listed once, though each age's map has a copy.
@@ -562,7 +559,7 @@ pub(crate) fn holding(romfs: &Romfs, items: &[&ItemName]) -> Result<Vec<Spot>> {
             found.push(c);
         }
     }
-    let names = crate::seed_names::SeedNames::load(romfs, items.iter().map(|i| i.get()))?;
+    let names = crate::seed_names::SeedNames::load(romfs, items.iter().copied())?;
     let spot = |check: &ItemCheck| {
         let placement = Placement {
             check,
@@ -729,7 +726,7 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let skulltula = &pickups::SKULLTULAS.checks(&romfs).unwrap()[0];
         let rupee = item::T_BOX_RUPEE_RED;
-        let names = crate::seed_names::SeedNames::load(&romfs, [rupee.get()]).unwrap();
+        let names = crate::seed_names::SeedNames::load(&romfs, [rupee]).unwrap();
         let placement = Placement {
             check: skulltula,
             item: *rupee,
@@ -761,9 +758,7 @@ mod tests {
         for seed in 0..3 {
             let deal = shuffle::deal(&dealt, &fixed, &new_game).unwrap();
             let placements = shuffle::scatter(deal, seed, &new_game).unwrap();
-            let held = placements
-                .iter()
-                .flat_map(|p| [p.check.item.get(), p.item.get()]);
+            let held = placements.iter().flat_map(|p| [&p.check.item, &p.item]);
             let names = crate::seed_names::SeedNames::load(&romfs, held).unwrap();
             let spots: Vec<Spot> = placements.iter().map(|p| Spot::new(p, &names)).collect();
             let tracker = Tracker::new(&gd, &spots).unwrap();

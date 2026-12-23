@@ -13,7 +13,7 @@ use ounce_romfs::Romfs;
 
 use crate::flows::{self, Bools, Rewrites, string};
 use crate::gamedata::got_flag;
-use crate::known::{entry, flow, item};
+use crate::known::{ItemName, entry, flow, item};
 
 /// The return code for goods the shop cannot add, which sends the talk to
 /// the keeper's refusal.
@@ -46,7 +46,7 @@ fn gate(flow: &mut Flowchart, sticks: bool, nuts: bool) -> Result<()> {
     let reject = flow.case(proceed, CANNOT_ADD)?;
 
     let bools = Bools::load(flow)?;
-    let mut goods: Vec<(&str, u16)> = Vec::new();
+    let mut goods: Vec<(&ItemName, u16)> = Vec::new();
     if sticks {
         let bag = bools.ask(
             flow,
@@ -55,8 +55,8 @@ fn gate(flow: &mut Flowchart, sticks: bool, nuts: bool) -> Result<()> {
             reject,
         )?;
         goods.extend([
-            (item::DEKU_STICK.get(), bag),
-            (item::SHOP_DEKU_STICK_BUNDLE_MEDIUM.get(), bag),
+            (item::DEKU_STICK, bag),
+            (item::SHOP_DEKU_STICK_BUNDLE_MEDIUM, bag),
         ]);
     }
     if nuts {
@@ -67,8 +67,8 @@ fn gate(flow: &mut Flowchart, sticks: bool, nuts: bool) -> Result<()> {
             reject,
         )?;
         goods.extend([
-            (item::SHOP_DEKU_NUT_BUNDLE_01.get(), bag),
-            (item::SHOP_DEKU_NUT_BUNDLE_02.get(), bag),
+            (item::SHOP_DEKU_NUT_BUNDLE_01, bag),
+            (item::SHOP_DEKU_NUT_BUNDLE_02, bag),
         ]);
     }
 

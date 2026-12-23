@@ -27,35 +27,35 @@ impl Ids {
         take(&mut self.locations, hash.to_string())
     }
 
-    pub fn item(&mut self, actor: &str) -> u64 {
-        self.item_as(actor, false)
+    pub fn item(&mut self, item: &ItemName) -> u64 {
+        self.item_as(item, false)
     }
 
-    /// `actor`'s id, or with `plain` its second: a line's first level goes
+    /// `item`'s id, or with `plain` its second: a line's first level goes
     /// by its line's name with progressive items on and its own with them
     /// off (`names::levels`), and a name keeps one id. The Magic Meter's two
     /// are the other way round: a release shipped its plain name under the
     /// first id (`ap::released`).
-    pub fn item_as(&mut self, actor: &str, plain: bool) -> u64 {
-        take(&mut self.items, item_key(actor, plain_form(plain)))
+    pub fn item_as(&mut self, item: &ItemName, plain: bool) -> u64 {
+        take(&mut self.items, item_key(item, plain_form(plain)))
     }
 
-    /// Ring copy `actor`'s second id, for its name where its keys come as
+    /// Ring copy `item`'s second id, for its name where its keys come as
     /// a ring (`names::ring_name`).
-    pub fn ring(&mut self, actor: &str) -> u64 {
-        take(&mut self.items, item_key(actor, RING))
+    pub fn ring(&mut self, item: &ItemName) -> u64 {
+        take(&mut self.items, item_key(item, RING))
     }
 
     pub fn location_id(&self, hash: u64) -> Option<u64> {
         self.locations.get(&hash.to_string()).copied()
     }
 
-    pub fn item_id(&self, actor: &str) -> Option<u64> {
-        self.id_as(actor, "")
+    pub fn item_id(&self, item: &ItemName) -> Option<u64> {
+        self.id_as(item, "")
     }
 
-    fn id_as(&self, actor: &str, form: &str) -> Option<u64> {
-        self.items.get(&item_key(actor, form)).copied()
+    fn id_as(&self, item: &ItemName, form: &str) -> Option<u64> {
+        self.items.get(&item_key(item, form)).copied()
     }
 
     /// Each of `actors` the table has an id for, by that id, every id of
@@ -82,8 +82,8 @@ fn plain_form(plain: bool) -> &'static str {
     if plain { PLAIN } else { "" }
 }
 
-fn item_key(actor: &str, form: &str) -> String {
-    format!("{:016x}{form}", crate::known::hash(actor))
+fn item_key(item: &ItemName, form: &str) -> String {
+    format!("{:016x}{form}", item.0.0)
 }
 
 /// `key`'s id, or the next one after every id the table has given.
@@ -108,28 +108,21 @@ mod tests {
     #[test]
     fn an_item_s_plain_id_is_its_second_and_both_find_it() {
         let mut ids = Ids::default();
-        let (id, plain) = (
-            ids.item("Item_FakeLine"),
-            ids.item_as("Item_FakeLine", true),
-        );
+        let line = ItemName::of("Item_FakeLine");
+        let (id, plain) = (ids.item(&line), ids.item_as(&line, true));
         assert_ne!(id, plain);
-        let actors = ids.actors([ItemName::of("Item_FakeLine")]);
-        assert_eq!(
-            (actors[&id].get(), actors[&plain].get()),
-            ("Item_FakeLine", "Item_FakeLine")
-        );
+        let actors = ids.actors([line]);
+        assert_eq!((actors[&id], actors[&plain]), (line, line));
     }
 
     #[test]
     fn a_ring_copy_s_ring_id_is_its_own_and_finds_it() {
         let mut ids = Ids::default();
-        let (id, ring) = (ids.item("Item_FakeRing"), ids.ring("Item_FakeRing"));
+        let copy = ItemName::of("Item_FakeRing");
+        let (id, ring) = (ids.item(&copy), ids.ring(&copy));
         assert_ne!(id, ring);
-        let actors = ids.actors([ItemName::of("Item_FakeRing")]);
-        assert_eq!(
-            (actors[&id].get(), actors[&ring].get()),
-            ("Item_FakeRing", "Item_FakeRing")
-        );
+        let actors = ids.actors([copy]);
+        assert_eq!((actors[&id], actors[&ring]), (copy, copy));
     }
 
     #[test]

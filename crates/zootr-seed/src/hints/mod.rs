@@ -85,8 +85,8 @@ impl Kind {
 pub struct Hint {
     pub kind: Kind,
     pub place: Place,
-    /// Empty for any hint but a [`Kind::Item`] one.
-    pub item: String,
+    /// None for any hint but a [`Kind::Item`] one.
+    pub item: Option<ItemName>,
     /// The hinted spot, when it's in this seed.
     pub hash: Option<u64>,
 }
@@ -138,7 +138,7 @@ pub fn on_stones(
     names: &[String],
     hints: &[Hint],
     area: impl Fn(&str) -> String,
-    item: impl Fn(&str) -> String,
+    item: impl Fn(&ItemName) -> String,
 ) -> Vec<StoneHint> {
     (names.iter().zip(hints.iter().cycle()))
         .map(|(name, hint)| {
@@ -146,10 +146,6 @@ pub fn on_stones(
                 (_, Some(a)) => (a.to_owned(), area(a)),
                 (Place::Words(words), _) => (words.clone(), words.clone()),
                 (_, None) => Default::default(),
-            };
-            let item_name = match hint.kind {
-                Kind::Item => item(&hint.item),
-                Kind::Barren | Kind::Door => String::new(),
             };
             StoneHint {
                 kind: hint.kind,
@@ -160,8 +156,8 @@ pub fn on_stones(
                     Place::Check { name, .. } => name.clone(),
                     _ => String::new(),
                 },
-                item: hint.item.clone(),
-                item_name,
+                item: hint.item.map_or_else(String::new, |i| i.to_string()),
+                item_name: hint.item.as_ref().map_or_else(String::new, &item),
                 hash: hint.hash,
                 way: match &hint.place {
                     Place::Way(way) => Some(StoneWay {
@@ -329,11 +325,8 @@ pub fn last<'a>(
     if hints.is_empty() && spoken.is_empty() {
         return None;
     }
-    // A barren hint names no item.
-    let named = hints.iter().filter(|h| h.kind == Kind::Item);
-    let names = (named.map(|h| &h.item))
-        .chain(spoken.iter().map(|h| &h.item))
-        .map(|i| ItemName::of(i))
+    let names = (hints.iter().filter_map(|h| h.item))
+        .chain(spoken.iter().map(|h| h.item))
         .collect();
     let write = move |mut data: Vec<u8>, rel: &str, labels: &HashMap<ItemName, String>| {
         if !hints.is_empty() {
@@ -376,13 +369,13 @@ pub(crate) fn language(
     for (stone, hint) in stones.iter().zip(hints.iter().cycle()) {
         let named = |a: &str| word(&areas, a).unwrap_or_else(|| pretty(a));
         let item = || {
-            let held = ItemName::of(&hint.item);
-            match progressive.label(&held) {
-                Some(line) => line.to_owned(),
-                None => (labels.get(&held))
-                    .and_then(|l| word(&pouch, l))
-                    .unwrap_or_else(|| pretty(&held)),
-            }
+            hint.item
+                .map_or_else(String::new, |held| match progressive.label(&held) {
+                    Some(line) => line.to_owned(),
+                    None => (labels.get(&held))
+                        .and_then(|l| word(&pouch, l))
+                        .unwrap_or_else(|| pretty(&held)),
+                })
         };
         let said = match (&hint.place, hint.kind) {
             (Place::Way(way), _) => {
@@ -581,7 +574,7 @@ mod tests {
         let hint = |place| Hint {
             kind: Kind::Item,
             place,
-            item: item::HAMMER.to_string(),
+            item: Some(*item::HAMMER),
             hash: None,
         };
         let hints = [
@@ -658,7 +651,7 @@ mod tests {
         let hints = [Hint {
             kind: Kind::Item,
             place: Place::Area(map::KOKIRI_FOREST.to_string()),
-            item: bracelet.to_string(),
+            item: Some(*bracelet),
             hash: None,
         }];
         let label = crate::names::name_label(&romfs, bracelet).unwrap();
@@ -704,13 +697,13 @@ mod tests {
             Hint {
                 kind: Kind::Barren,
                 place: Place::Area(map::FIRE_TEMPLE.to_string()),
-                item: String::new(),
+                item: None,
                 hash: None,
             },
             Hint {
                 kind: Kind::Item,
                 place: Place::Area(map::KOKIRI_FOREST.to_string()),
-                item: item::HAMMER.to_string(),
+                item: Some(*item::HAMMER),
                 hash: None,
             },
         ];
@@ -749,13 +742,13 @@ mod tests {
             Hint {
                 kind: Kind::Barren,
                 place: Place::Area("FakeLake".into()),
-                item: String::new(),
+                item: None,
                 hash: None,
             },
             Hint {
                 kind: Kind::Item,
                 place: Place::Area("FakeField".into()),
-                item: "Item_FakeHook".into(),
+                item: Some(ItemName::of("Item_FakeHook")),
                 hash: Some(7),
             },
         ];
@@ -763,10 +756,7 @@ mod tests {
             &names,
             &hints,
             |a| format!("named {a}"),
-            |i| {
-                assert!(!i.is_empty(), "a barren hint named an item");
-                format!("named {i}")
-            },
+            |i| format!("named {i}"),
         );
         let kinds: Vec<_> = stones.iter().map(|s| s.kind).collect();
         assert_eq!(kinds, [Kind::Barren, Kind::Item, Kind::Barren]);
@@ -795,7 +785,7 @@ mod tests {
         let hints = [Hint {
             kind: Kind::Item,
             place: Place::Words(place.clone()),
-            item: item::HAMMER.to_string(),
+            item: Some(*item::HAMMER),
             hash: None,
         }];
         let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
@@ -853,7 +843,7 @@ mod tests {
         let hint = |place, item: &str, hash| Hint {
             kind: Kind::Item,
             place,
-            item: item.into(),
+            item: Some(ItemName::of(item)),
             hash,
         };
         let hints = [
@@ -865,7 +855,7 @@ mod tests {
             ),
         ];
         let named = |s: &str| format!("named {s}");
-        let stones = on_stones(&names, &hints, named, named);
+        let stones = on_stones(&names, &hints, named, |i| named(i));
         let got: Vec<_> = (stones.iter())
             .map(|s| {
                 (
@@ -884,7 +874,10 @@ mod tests {
         assert_eq!(got, want);
         assert_eq!(stones[0].area, "FakeField");
         assert_eq!(stones[2].item, "Item_FakeHook");
-        assert!(on_stones(&names, &[], named, named).is_empty(), "hints off");
+        assert!(
+            on_stones(&names, &[], named, |i| named(i)).is_empty(),
+            "hints off"
+        );
     }
 
     #[test]

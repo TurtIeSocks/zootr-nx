@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use zootr_game::known::ItemName;
 use zootr_game::names::Names;
 use zootr_ids::settings::Settings;
 use zootr_logic::area_volumes::Regions;
@@ -22,8 +23,7 @@ pub(super) fn barren(
     base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
-    let names =
-        zootr_content::seed_names::SeedNames::load(romfs, checks.iter().map(|c| c.item.get()))?;
+    let names = zootr_content::seed_names::SeedNames::load(romfs, checks.iter().map(|c| &c.item))?;
     for seed in 1..=seeds {
         let dir = std::env::temp_dir().join(format!("zootr-probe-barren-{}", std::process::id()));
         let report = zootr_seed::generate::shuffle(
@@ -52,7 +52,7 @@ pub(super) fn barren(
         }
         let held: Vec<String> = held
             .iter()
-            .map(|(i, n)| format!("{}x{n}", names.item(i)))
+            .map(|(i, n)| format!("{}x{n}", names.item(&ItemName::of(i))))
             .collect();
         println!("  Way of the Hero items placed: {}", held.join(", "));
         println!("  {:<22} {:<28} spots shuffled on-way", "area", "name");

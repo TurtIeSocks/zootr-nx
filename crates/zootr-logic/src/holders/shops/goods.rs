@@ -69,14 +69,14 @@ const AMMO: [(&ItemName, &[(i32, &ItemName)]); 6] = [
 
 /// Each good's row in `PouchActorInfo`, as the pool reads it.
 enum Row {
-    /// A bundle: the actor and how many.
-    Bundle(String, i32),
+    /// A bundle: the item and how many.
+    Bundle(ItemName, i32),
     /// A bottle's contents, sold to fill one (`BottleItem` set).
     Refill,
 }
 
 /// The goods' rows.
-pub struct Bundles(HashMap<String, Row>);
+pub struct Bundles(HashMap<ItemName, Row>);
 
 impl Bundles {
     pub fn load(romfs: &Romfs) -> Result<Self> {
@@ -91,16 +91,16 @@ impl Bundles {
             let refill = map.contains_key(field::BOTTLE_ITEM.get());
             let row_of = match (actor, num) {
                 _ if refill => Row::Refill,
-                (Some(actor), Some(num)) => Row::Bundle(actor.to_owned(), num),
+                (Some(actor), Some(num)) => Row::Bundle(ItemName::of(actor), num),
                 _ => continue,
             };
-            out.insert(row_id(row).to_owned(), row_of);
+            out.insert(ItemName::of(row_id(row)), row_of);
         }
         Ok(Self(out))
     }
 
     /// What `goods` bring to the pool, and whether the count was rounded.
-    pub fn pool_item(&self, goods: &str) -> Result<(&'static ItemName, bool)> {
+    pub fn pool_item(&self, goods: &ItemName) -> Result<(&'static ItemName, bool)> {
         if let Some((_, brings)) = SINGLE.iter().find(|(g, _)| *g == goods) {
             return Ok((brings, false));
         }
@@ -110,7 +110,7 @@ impl Bundles {
             None => anyhow::bail!("{goods} is neither a bundle, a refill nor a single good"),
         };
         let (_, forms) = (AMMO.iter())
-            .find(|(a, _)| *a == actor.as_str())
+            .find(|(a, _)| *a == actor)
             .with_context(|| format!("{goods} bundles {actor}, which no pool item holds"))?;
         let under = forms.iter().rev().find(|(n, _)| n <= num);
         let &(n, form) = under.unwrap_or(&forms[0]);

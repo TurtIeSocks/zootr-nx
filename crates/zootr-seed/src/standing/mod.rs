@@ -926,7 +926,7 @@ mod tests {
         // No gauntlets either: those lift what it does.
         let strength = crate::progressive::levels(bracelet);
         let kept: HashSet<u32> = (s.keys.iter())
-            .filter(|(a, _)| !strength.contains(&a.get()))
+            .filter(|(a, _)| !strength.contains(a))
             .map(|(_, k)| *k)
             .collect();
         let mut held = |saved: &[u32]| {

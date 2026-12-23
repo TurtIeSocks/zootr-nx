@@ -139,8 +139,9 @@ mod tests {
         let known: std::collections::BTreeSet<String> = crate::items::scan(&romfs)
             .unwrap()
             .into_iter()
-            .map(|i| i.actor)
-            .chain(crate::known::ours().map(String::from))
+            .map(|i| i.item)
+            .chain(crate::known::ours())
+            .map(|i| i.to_string())
             .collect();
         let book = crate::rules::Book::load().unwrap();
         let c = super::super::tests::ctx(true, &[]);

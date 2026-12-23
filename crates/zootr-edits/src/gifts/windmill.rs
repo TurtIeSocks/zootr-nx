@@ -38,7 +38,7 @@ fn asks(flow: &Flowchart, name: &str) -> Vec<u16> {
 /// is unset and never once it's set: the check gives once, with whatever the
 /// seed dealt there. His talk keeps asking for the song, which is what it's
 /// for.
-fn until_taught(flow: &mut Flowchart, scene: &str, song: &str) -> Result<()> {
+fn until_taught(flow: &mut Flowchart, scene: &str, song: &ItemName) -> Result<()> {
     let asked = got_flag(song);
     let (plays, sets) = scene_marks(flow, scene);
     ensure!(

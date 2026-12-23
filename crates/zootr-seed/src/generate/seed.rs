@@ -132,7 +132,7 @@ pub(super) fn shuffle_from(
             &hints::names(romfs)?,
             &hints,
             |a| names.area(a),
-            |i| names.dealt(&ItemName::of(i)),
+            |i| names.dealt(i),
         ),
     };
     crate::pickups::taken::put(&mut spots, &written.stand_ins);
@@ -188,12 +188,13 @@ pub(super) fn spotted(romfs: &Romfs, dealt: &mut Dealt) -> Result<Spotted> {
         foreign,
         ..new_game.clone()
     };
-    new_game.major = major.into_iter().map(|i| i.to_string()).collect();
+    new_game.major = major.into_iter().copied().collect();
     let have = held::start(&new_game);
-    let actors = (dealt.placements.iter())
-        .flat_map(|p| [p.check.item.get(), p.item.get()])
-        .chain(have.items.keys().map(String::as_str));
-    let names = (SeedNames::load(romfs, actors)?)
+    let held: Vec<ItemName> = have.items.keys().map(|i| ItemName::of(i)).collect();
+    let items = (dealt.placements.iter())
+        .flat_map(|p| [&p.check.item, &p.item])
+        .chain(&held);
+    let names = (SeedNames::load(romfs, items)?)
         .packs(&new_game.packs)?
         .progressive(crate::progressive::Lines::of(&new_game))
         .keys(KeyModes::of(&new_game))
@@ -202,9 +203,9 @@ pub(super) fn spotted(romfs: &Romfs, dealt: &mut Dealt) -> Result<Spotted> {
         .map(|p| Spot::new(p, &names))
         .collect();
     let given = gifts::pocket(&new_game.on);
-    let shown = |item: &str| ice_traps::shows(&new_game.foreign, item);
-    spots.iter_mut().for_each(|s| {
-        s.passes_for = shown(&s.item).map_or_else(String::new, |i| names.dealt(&ItemName::of(i)));
+    spots.iter_mut().zip(&dealt.placements).for_each(|(s, p)| {
+        let shows = ice_traps::shows(&new_game.foreign, &p.item);
+        s.passes_for = shows.map_or_else(String::new, |i| names.dealt(i));
         s.excluded = dealt.excluded.contains(&s.hash);
         s.given = given.contains(&s.hash);
         s.kept = dealt.kept.contains(&s.hash);
@@ -497,7 +498,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     }
     new_game.defaults.extend(extras.defaults.iter().cloned());
     new_game.fields.extend(extras.fields.iter().cloned());
-    new_game.give.extend(extras.give.iter().cloned());
+    (new_game.give).extend(extras.give.iter().map(|g| ItemName::of(g)));
     Ok(Rolled {
         course: crate::course::Course::of(
             extras.course.as_deref(),
@@ -650,7 +651,7 @@ pub(super) fn prepare(
             .map(|s| s.players.clone())
             .unwrap_or_default();
         new_game.ints.push(crate::ap_seed::RECEIVED.into());
-        new_game.give.extend(ap.give.iter().cloned());
+        new_game.give.extend(&ap.give);
     }
     if let Some(report) = frozen {
         super::frozen::pin(romfs, &mut new_game, report)?;

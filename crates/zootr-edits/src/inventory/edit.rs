@@ -36,7 +36,7 @@ impl Inventory {
     pub fn caps(&self, pouch: &Pouch, save: &impl Texts) -> Vec<Option<i32>> {
         let grid = GRID
             .iter()
-            .map(|s| s.count.and_then(|a| pouch.cap(a.get(), save)));
+            .map(|s| s.count.and_then(|a| pouch.cap(a, save)));
         grid.chain(self.dungeons.iter().map(|_| None)).collect()
     }
 
@@ -53,7 +53,7 @@ impl Inventory {
             let keys: Vec<u32> = actors().filter_map(|a| self.keys.get(a).copied()).collect();
             let flags = keys.iter().filter_map(|k| self.owned.get(k).copied());
             let caps = actors()
-                .filter_map(|a| pouch.bag(a.get()))
+                .filter_map(|a| pouch.bag(a))
                 .map(|(group, _)| Pouch::expansion(group));
             let more: Vec<u32> = flags.chain(caps).collect();
             [keys, more].concat()
@@ -85,7 +85,7 @@ impl Inventory {
     /// count, and each group's cap named after the biggest bag held.
     pub fn holding(&self, pouch: &Pouch, held: &[(&ItemName, i32)]) -> Result<Vec<Edit>> {
         let mut out = Vec::new();
-        let mut bags: HashMap<&str, (&str, i32)> = HashMap::new();
+        let mut bags: HashMap<&str, (&ItemName, i32)> = HashMap::new();
         for &(actor, n) in held {
             let key = *self
                 .keys
@@ -98,16 +98,16 @@ impl Inventory {
             if let Some(&flag) = self.owned.get(&key) {
                 out.push(Edit::new(flag, "true"));
             }
-            if let Some((group, cap)) = pouch.bag(actor.get()) {
-                let biggest = bags.entry(group).or_insert(("", 0));
+            if let Some((group, cap)) = pouch.bag(actor) {
+                let biggest = bags.entry(group).or_insert((actor, cap));
                 if cap > biggest.1 {
-                    *biggest = (actor.get(), cap);
+                    *biggest = (actor, cap);
                 }
             }
         }
         let caps = bags
             .into_iter()
-            .map(|(group, (bag, _))| Edit::new(Pouch::expansion(group), bag));
+            .map(|(group, (bag, _))| Edit::new(Pouch::expansion(group), bag.get()));
         out.extend(caps);
         Ok(out)
     }
@@ -175,13 +175,13 @@ impl Inventory {
             _ if tier >= high => low,
             _ => tier + 1,
         };
-        let dealt = |i: usize| pouch.deals(slot.tiers[i].get());
+        let dealt = |i: usize| pouch.deals(slot.tiers[i]);
         let next = match intent {
             Intent::Count(c) => {
                 let actor = slot
                     .count
                     .with_context(|| format!("{} isn't counted", slot.label))?;
-                let cap = pouch.cap(actor.get(), save).unwrap_or(i32::MAX);
+                let cap = pouch.cap(actor, save).unwrap_or(i32::MAX);
                 return Ok(vec![Edit::new(key(actor), c.clamp(0, cap).to_string())]);
             }
             // Past a tier the seed lacks, to none at the last.
@@ -209,19 +209,20 @@ impl Inventory {
             .iter()
             .enumerate()
             .map(|(i, &a)| (i, self.seat(a)))
-            .filter_map(|(i, a)| Some((i, a, pouch.bag(a.get())?)));
-        let mut groups: HashMap<&str, (&str, i32)> = HashMap::new();
+            .filter_map(|(i, a)| Some((i, a, pouch.bag(a)?)));
+        let mut groups: HashMap<&str, (Option<&ItemName>, i32)> = HashMap::new();
         for (i, a, (group, cap)) in bags {
-            let entry = groups.entry(group).or_insert(("", 0));
+            let entry = groups.entry(group).or_insert((None, 0));
             if held(i) {
-                *entry = (a.get(), cap);
+                *entry = (Some(a), cap);
             }
         }
         for (&group, &(bag, cap)) in &groups {
-            if Pouch::bag_in(save, group).as_deref() != Some(bag) {
-                out.push(Edit::new(Pouch::expansion(group), bag));
+            let (expansion, bag) = (Pouch::expansion(group), bag.map_or("", |b| b.get()));
+            if save.text(expansion).as_deref() != Some(bag) {
+                out.push(Edit::new(expansion, bag));
             }
-            let capped = |a: &&ItemName| pouch.cap_from(a.get()) == Some(&Cap::Bag(group.into()));
+            let capped = |a: &&ItemName| pouch.cap_from(a) == Some(&Cap::Bag(group.into()));
             if let Some(actor) = slot.count.filter(capped)
                 && self.value(actor) > cap
             {
@@ -250,10 +251,10 @@ impl Inventory {
         pouch: &Pouch,
         save: &impl Texts,
         actor: &ItemName,
-        held: &HashMap<&str, (&str, i32)>,
+        held: &HashMap<&str, (Option<&ItemName>, i32)>,
     ) -> Vec<Edit> {
         let count = |n: i32| Edit::new(self.keys[actor], n.to_string());
-        let group = match pouch.cap_from(actor.get()) {
+        let group = match pouch.cap_from(actor) {
             Some(Cap::Fixed(n)) => return vec![count(*n)],
             Some(Cap::Bag(group)) => group.as_str(),
             None => return Vec::new(),
@@ -265,9 +266,9 @@ impl Inventory {
         let Some((bag, cap)) = pouch.smallest(group) else {
             return Vec::new();
         };
-        let has = (self.keys.iter()).find(|(a, _)| a.get() == bag);
-        let mut out: Vec<Edit> = has.map(|(_, &k)| Edit::new(k, "1")).into_iter().collect();
-        out.push(Edit::new(Pouch::expansion(group), bag));
+        let has = self.keys.get(bag);
+        let mut out: Vec<Edit> = has.map(|&k| Edit::new(k, "1")).into_iter().collect();
+        out.push(Edit::new(Pouch::expansion(group), bag.get()));
         out.push(count(cap));
         out
     }

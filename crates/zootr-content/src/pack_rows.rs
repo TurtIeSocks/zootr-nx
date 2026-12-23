@@ -257,8 +257,7 @@ mod tests {
         };
         let name = |packs: &Packs, of: &ItemName| {
             let names =
-                crate::seed_names::SeedNames::load(&romfs, AMMO.iter().map(|a| a.pack.get()))
-                    .unwrap();
+                crate::seed_names::SeedNames::load(&romfs, AMMO.iter().map(|a| a.pack)).unwrap();
             names.packs(packs).unwrap().item(of)
         };
         let bombs = item::BOMB_BUNDLE_SMALL;

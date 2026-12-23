@@ -19,6 +19,7 @@ use crate::generate::Spot;
 use crate::gifts::{GIFTS, Gift};
 use crate::hints::{self, Hint};
 use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_flag};
+use crate::known::ItemName;
 use crate::packs::Packs;
 use crate::seed_names::SeedNames;
 use crate::settings::DungeonRewards;
@@ -39,10 +40,9 @@ pub fn lines(
     let tracker = Tracker::new(gd, spots)?;
     let (folders, _) = data::folders(spots);
     let rewards = || Dungeon::ALL.iter().map(|&d| reward(d));
-    // A barren hint names no item.
-    let items = hints.iter().filter(|h| h.kind == hints::Kind::Item);
-    let actors = (items.map(|h| h.item.as_str())).chain(rewards().flatten().map(|g| g.item.get()));
-    let names = SeedNames::load(romfs, actors)?.packs(packs)?;
+    let items =
+        (hints.iter().filter_map(|h| h.item.as_ref())).chain(rewards().flatten().map(|g| g.item));
+    let names = SeedNames::load(romfs, items)?.packs(packs)?;
 
     let mut lines = vec![];
     let mut dungeons = String::new();
@@ -53,7 +53,7 @@ pub fn lines(
             Some(g) => match spots.iter().find(|s| s.hash == g.hash()) {
                 // Dealt: whatever the seed put at the boss's check.
                 Some(spot) => (ticks(&tracker, spot.hash), spot.item_name.clone()),
-                None => (vec![bool(&got_flag(g.item))], names.item(g.item.get())),
+                None => (vec![bool(&got_flag(g.item))], names.item(g.item)),
             },
             None => (vec![], String::new()),
         };
@@ -86,7 +86,7 @@ pub fn lines(
     let mut text = String::new();
     // A hinted item is named as its check deals it: a progressive line's
     // level by its line.
-    let dealt = |i: &str| match spots
+    let dealt = |i: &ItemName| match spots
         .iter()
         .find(|s| s.item == i && !s.item_name.is_empty())
     {
@@ -203,7 +203,7 @@ mod tests {
         let hints = [Hint {
             kind: Kind::Item,
             place: Place::Area(forest.into()),
-            item: item::HOOKSHOT.get().into(),
+            item: Some(*item::HOOKSHOT),
             hash: Some(1),
         }];
         let lines: BTreeMap<String, String> = lines(&romfs, &gd, &spots, &hints, &Packs::default())
@@ -255,7 +255,7 @@ mod tests {
         let hints = [Hint {
             kind: Kind::Item,
             place: Place::Area(forest.into()),
-            item: item::HOOKSHOT.get().into(),
+            item: Some(*item::HOOKSHOT),
             hash: Some(1),
         }];
         let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints, &Packs::default())

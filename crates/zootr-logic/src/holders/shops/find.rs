@@ -45,15 +45,15 @@ const TOWNS: [(&MapName, &str); 5] = [
 ];
 
 /// The item `goods` is the vanilla source of, if any.
-fn source_of(goods: &str) -> Option<&'static str> {
+fn source_of(goods: &ItemName) -> Option<&'static ItemName> {
     SOURCES
         .iter()
         .find(|(g, _)| *g == goods)
-        .map(|(_, item)| item.get())
+        .map(|(_, item)| *item)
 }
 
 /// The shop selling `goods` in `area`.
-fn shop_name(area: &str, goods: &[&str]) -> Result<&'static str> {
+fn shop_name(area: &str, goods: &[&ItemName]) -> Result<&'static str> {
     let (_, town) = TOWNS
         .iter()
         .find(|(a, _)| *a == area)
@@ -63,7 +63,7 @@ fn shop_name(area: &str, goods: &[&str]) -> Result<&'static str> {
         "Bombchu Shop".to_owned()
     } else if all("Shop_Bottle_") {
         format!("{town} Potion Shop")
-    } else if goods.iter().any(|g| *g == item::SHOP_WEAPON_SHIELD_HYLIAN) {
+    } else if goods.contains(&item::SHOP_WEAPON_SHIELD_HYLIAN) {
         format!("{town} Bazaar")
     } else {
         format!("{town} Shop")
@@ -79,7 +79,7 @@ struct Found {
     /// False on child maps, so they sort first.
     adult: bool,
     area: String,
-    goods: String,
+    goods: ItemName,
     hash: u64,
     pos: [f32; 3],
     rotate: Option<[f32; 3]>,
@@ -150,7 +150,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
             found.push(Found {
                 adult,
                 area: area.to_owned(),
-                goods: goods.to_owned(),
+                goods: ItemName::of(goods),
                 hash: hash_of(actor).context("a shelf actor without Hash")?,
                 pos: vec3(actor, "Translate").context("a shelf actor without Translate")?,
                 rotate: vec3(actor, "Rotate"),
@@ -166,7 +166,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
     }
     let mut out = Vec::new();
     for mut group in by_shop(merge(found)) {
-        let goods: Vec<&str> = group.iter().map(|s| s.goods.as_str()).collect();
+        let goods: Vec<_> = group.iter().map(|s| &s.goods).collect();
         let shop = shop_name(&group[0].area, &goods)?;
         let mut keepers: Vec<String> = (npcs.iter())
             .filter(|(area, _, pos)| {

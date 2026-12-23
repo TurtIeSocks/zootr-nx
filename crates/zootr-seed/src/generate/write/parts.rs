@@ -33,7 +33,7 @@ pub(super) struct Parts<'a> {
     /// The scrubs that leave once they've sold.
     pub(super) gone: Vec<(u64, String)>,
     /// The Red Rupee copies dealt.
-    pub(super) rupees: Vec<String>,
+    pub(super) rupees: Vec<ItemName>,
     /// Each enemy placement's drawn kind, when enemies shuffle.
     pub(super) enemies: crate::enemies::shuffle::EnemyMap,
 }
@@ -111,7 +111,7 @@ impl<'a> Parts<'a> {
             dealt,
             twins,
             gone,
-            rupees: ammo::copies(drops.values().map(|d| d.item.get())),
+            rupees: ammo::copies(drops.values().map(|d| &d.item)),
             enemies: crate::enemies::shuffle::draw(romfs, new_game)?,
         })
     }
@@ -263,13 +263,12 @@ impl<'a> Parts<'a> {
         for (copy, template, _) in
             &key_tints::made(KeyModes::of(new_game).copies(), copies, fortress)
         {
-            let names = [copy.to_string()];
-            gamedata::join_structs(root, template.get(), &names)?;
+            gamedata::join_structs(root, template, &[*copy])?;
         }
         // The file keeps the order they're added in, with three of the
         // seed's own between two of our items.
         let made = Wanted::in_seed(new_game, given(new_game, self.drops));
-        let (first, rest) = made.split_at(bronze_scale::NAME);
+        let (first, rest) = made.split_at(bronze_scale::SCALE);
         first.game_data(root)?;
         crate::rescue::game_data(root)?;
         if new_game.returns() {
@@ -277,8 +276,8 @@ impl<'a> Parts<'a> {
         }
         crate::znx_menu::game_data(root)?;
         rest.game_data(root)?;
-        let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
-        gamedata::join_structs(root, keys::SMALL.get(), &names)?;
+        let copies: Vec<ItemName> = new_game.foreign.iter().map(|f| f.actor).collect();
+        gamedata::join_structs(root, keys::SMALL, &copies)?;
         if let Some(goal) = Gate::Bridge.goal(new_game) {
             bridge::need_goal(root, ours, &goal)?;
         }

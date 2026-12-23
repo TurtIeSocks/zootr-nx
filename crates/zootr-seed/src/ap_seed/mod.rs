@@ -186,8 +186,8 @@ pub struct ForeignItem {
 pub struct Resolved {
     pub fixed: Fixed,
     pub foreign: Vec<Foreign>,
-    /// The start inventory, by actor.
-    pub give: Vec<String>,
+    /// The start inventory.
+    pub give: Vec<ItemName>,
     pub hints: Vec<Hint>,
     /// The dedicated hints' answers, as [`ApSeed::dedicated`].
     pub dedicated: Vec<Hint>,
@@ -319,8 +319,8 @@ impl ApSeed {
         let theirs = |id| by_id(&ours, id);
 
         let mut fixed = Fixed::new();
-        type Copy = (String, Option<String>, String, String, bool);
-        let mut copies: BTreeMap<Copy, String> = BTreeMap::new();
+        type Copy = (ItemName, Option<String>, String, String, bool);
+        let mut copies: BTreeMap<Copy, ItemName> = BTreeMap::new();
         for (&hash, placed) in &self.placements {
             let item = match placed {
                 Placed::Own(id) => actor(*id)?,
@@ -328,10 +328,7 @@ impl ApSeed {
                     // Another slot's trap shows as any game's trap does.
                     let (shows, model) = match (f.game == GAME, f.id) {
                         (true, Some(id)) if f.class != TRAP => (theirs(id)?, None),
-                        _ => (
-                            foreign::STAND_IN.get().to_owned(),
-                            Some(foreign::class_model(&f.class)),
-                        ),
+                        _ => (*foreign::STAND_IN, Some(foreign::class_model(&f.class))),
                     };
                     let progression = f.class == PROGRESSION;
                     let key = (
@@ -342,10 +339,10 @@ impl ApSeed {
                         progression,
                     );
                     let next = foreign::actor(copies.len() + 1);
-                    copies.entry(key).or_insert(next).clone()
+                    *copies.entry(key).or_insert(next)
                 }
             };
-            fixed.insert(hash, item);
+            fixed.insert(hash, item.to_string());
         }
         let mut foreign: Vec<Foreign> = copies
             .into_iter()
@@ -386,7 +383,7 @@ impl ApSeed {
             Ok(Hint {
                 kind: Kind::Item,
                 place,
-                item: actor(*item)?,
+                item: Some(actor(*item)?),
                 hash,
             })
         };
@@ -401,10 +398,10 @@ impl ApSeed {
     }
 }
 
-/// The actor `table` gives AP id `id`.
-fn by_id(table: &HashMap<u64, ItemName>, id: u64) -> Result<String> {
+/// The item `table` gives AP id `id`.
+fn by_id(table: &HashMap<u64, ItemName>, id: u64) -> Result<ItemName> {
     match table.get(&id) {
-        Some(a) => Ok(a.to_string()),
+        Some(a) => Ok(*a),
         None => bail!("no item has AP id {id}"),
     }
 }
@@ -598,7 +595,8 @@ mod tests {
         let resolved = seed.resolve(&romfs).unwrap();
         assert!(resolved.fixed.keys().eq(seed.placements.keys()));
         let copies: BTreeSet<_> = (resolved.fixed.values())
-            .filter(|i| foreign::is_foreign(i))
+            .map(|i| ItemName::of(i))
+            .filter(foreign::is_foreign)
             .collect();
         assert_eq!(copies.len(), resolved.foreign.len());
         assert!(
@@ -612,7 +610,7 @@ mod tests {
             resolved
                 .foreign
                 .iter()
-                .all(|f| f.shows != foreign::STAND_IN.get())
+                .all(|f| f.shows != foreign::STAND_IN)
         );
         assert!(resolved.foreign.iter().all(|f| f.model.is_none()));
     }
@@ -622,7 +620,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut seed = two_slots();
         // The fixture deals no medallions: only another slot's settings could.
-        let medal = crate::known::item::MEDAL_LIGHT.get();
+        let medal = crate::known::item::MEDAL_LIGHT;
         let id = Ids::load().unwrap().item_id(medal).unwrap();
         *seed.placements.values_mut().next().unwrap() = Placed::Foreign(ForeignItem {
             player: 2,
@@ -677,12 +675,12 @@ mod tests {
             .unwrap()
             .area
             .clone();
-        let item = resolved.fixed[&own].clone();
+        let item = Some(ItemName::of(&resolved.fixed[&own]));
         let words = Place::Words("Fake Pot 3 (Zelda)".into());
         let want = [(Place::Area(area), Some(own)), (words, None)].map(|(place, hash)| Hint {
             kind: Kind::Item,
             place,
-            item: item.clone(),
+            item,
             hash,
         });
         assert_eq!(resolved.hints, want);
@@ -711,7 +709,7 @@ mod tests {
                 .iter()
                 .find(|f| matches!(&f.owner, Owner::Player { item, .. } if *item == format!("Fake {class}")));
             let f = f.unwrap();
-            assert_eq!(f.shows, foreign::STAND_IN.get());
+            assert_eq!(f.shows, foreign::STAND_IN);
             f.model.clone().unwrap()
         };
         let filler = foreign::class_model("filler");
@@ -725,7 +723,7 @@ mod tests {
     fn a_seed_with_traps_holds_link_s_own_and_gives_the_room_s() {
         let Some(romfs) = dev_dump() else { return };
         let mut seed = two_slots();
-        let trap = crate::ice_traps::POOLED;
+        let trap = &crate::ice_traps::pooled();
         let without = seed.resolve(&romfs).unwrap();
         assert!(!without.foreign.iter().any(|f| f.actor == trap));
         let id = Ids::load().unwrap().item_id(trap).unwrap();
@@ -746,7 +744,7 @@ mod tests {
         let received = resolved.foreign.iter().find(|f| f.actor == trap).unwrap();
         assert!(matches!(received.owner, Owner::Trap { .. }));
         // The received notice names it: the trap's own name, not a disguise.
-        let named = crate::copies::label(&crate::ice_traps::pooled());
+        let named = crate::copies::label(trap);
         let captions = foreign::captions(&resolved.foreign);
         let name = captions.new.iter().find(|l| l.label == named).unwrap();
         assert!(matches!(&name.says, crate::text::Says::Text(t) if t == crate::ice_traps::NAME));
@@ -771,7 +769,7 @@ mod tests {
         let report = installed(&romfs, ap.seed, &extras);
         assert_eq!(report, installed(&romfs, ap.seed, &extras));
         let others = (report.spots.iter())
-            .filter(|s| foreign::is_foreign(&s.item))
+            .filter(|s| foreign::is_foreign(&ItemName::of(&s.item)))
             .count();
         let foreign = (ap.placements.values())
             .filter(|p| matches!(p, Placed::Foreign(_)))
@@ -873,9 +871,9 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut seed = two_slots();
         // The fixture deals no medallions: only AP's start inventory could.
-        let medal = crate::known::item::MEDAL_LIGHT.get();
+        let medal = crate::known::item::MEDAL_LIGHT;
         seed.start = vec![Ids::load().unwrap().item_id(medal).unwrap()];
-        assert_eq!(seed.resolve(&romfs).unwrap().give, [medal]);
+        assert_eq!(seed.resolve(&romfs).unwrap().give, [*medal]);
     }
 
     #[test]

@@ -42,9 +42,10 @@ const SELECTED: &FlagName = flag::SHOP_SELECT_ITEM_NAME;
 /// `flow`: each goes to its event, any other to `other`. Returns the first.
 fn selected<'a>(
     flow: &mut Flowchart,
-    goods: impl IntoIterator<Item = (&'a str, u16), IntoIter: DoubleEndedIterator>,
+    goods: impl IntoIterator<Item = (&'a ItemName, u16), IntoIter: DoubleEndedIterator>,
     other: u16,
 ) -> Result<u16> {
+    let goods = goods.into_iter().map(|(item, to)| (item.get(), to));
     Model::first(flow, IS_STRING)?.match_string(flow, SELECTED, goods, other)
 }
 
@@ -112,13 +113,13 @@ pub fn write(
 /// goods it named, and the stand-in it names now.
 struct Kept<'a> {
     index: i32,
-    goods: &'a str,
+    goods: &'a ItemName,
     actor: String,
 }
 
 impl<'a> Kept<'a> {
     fn of(slot: &'a Slot) -> Self {
-        let (index, goods, actor) = (slot.goods_index, slot.goods.as_str(), slot.actor());
+        let (index, goods, actor) = (slot.goods_index, &slot.goods, slot.actor());
         Self {
             index,
             goods,

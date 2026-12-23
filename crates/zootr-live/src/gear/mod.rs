@@ -113,10 +113,10 @@ const EQUIPMENT: [&ItemName; 26] = [
 
 /// The page `item` sits on, by the game's own table.
 /// Matched by name, not prefix: without a dump (CI) a name reads as its hash.
-fn page(item: &str) -> Page {
-    match COLLECTION.iter().any(|g| g.get() == item) {
+fn page(item: &ItemName) -> Page {
+    match COLLECTION.contains(&item) {
         true => Page::Collection,
-        false => match EQUIPMENT.iter().any(|g| g.get() == item) {
+        false => match EQUIPMENT.contains(&item) {
             true => Page::Equipment,
             false => Page::Items,
         },
@@ -127,7 +127,7 @@ fn page(item: &str) -> Page {
 /// on: open the menu, step to its page, where the cursor is on the newest
 /// item, and A puts a ZR item on ZR or gear on or off. The item ring never
 /// selected a bottle (12 pushes).
-fn steps(item: &str) -> Vec<(&'static str, Duration)> {
+fn steps(item: &ItemName) -> Vec<(&'static str, Duration)> {
     let step = Duration::from_millis(600);
     let mut steps = vec![("Plus", Duration::from_millis(2500))];
     steps.extend([("L", step); 3]);
@@ -139,11 +139,11 @@ fn steps(item: &str) -> Vec<(&'static str, Duration)> {
     steps
 }
 
-/// The game's name for `item`, which may be a `--start` word
-/// (`deku-shield`, `master-sword`).
-pub fn named(item: &str) -> &str {
-    let slot = Item::from_word(item).and_then(Item::slot);
-    slot.map_or(item, |actor| actor.get())
+/// The item `word` names, by its name or a `--start` word (`deku-shield`,
+/// `master-sword`).
+pub fn named(word: &str) -> ItemName {
+    let slot = Item::from_word(word).and_then(Item::slot);
+    slot.copied().unwrap_or_else(|| ItemName::of(word))
 }
 
 /// The menu's name for what ZR holds at Link's age now (`SlingShot`,
@@ -157,13 +157,12 @@ pub fn on_zr<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<String> {
     Ok(gd.name(dev.read(zr)?))
 }
 
-/// Give `item` (a name `give` takes or a `--start` word) and press it in
-/// the menu: a ZR item goes on ZR, and gear goes on or comes off.
+/// Give `item` and press it in the menu: a ZR item goes on ZR, and gear goes on or comes off.
 pub fn equip<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    item: &str,
+    item: &ItemName,
 ) -> Result<()> {
     put_on(dev, gd, input, item, false)
 }
@@ -174,15 +173,16 @@ pub(crate) fn put_on<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    item: &str,
+    item: &ItemName,
     keep: bool,
 ) -> Result<()> {
-    let item = named(item);
     let stock = match keep {
         true => zootr_game::gamedata::stock(gd, item)?,
         false => None,
     };
-    keeping(dev.game(), dev.global(), stock, || dev.give(gd, item, 1))?;
+    keeping(dev.game(), dev.global(), stock, || {
+        dev.give_item(gd, item, 1)
+    })?;
     for (button, wait) in steps(item) {
         input.press(button)?;
         sleep(wait);
@@ -229,14 +229,13 @@ impl fmt::Display for Equipped {
 }
 
 /// What [`equip`] of `item` came to.
-pub fn equipped<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Equipped> {
-    let item = named(item);
+pub fn equipped<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &ItemName) -> Result<Equipped> {
     let zr = match page(item) {
         Page::Items => Some(on_zr(dev, gd)?),
         Page::Equipment | Page::Collection => None,
     };
     Ok(Equipped {
-        item: item.into(),
+        item: item.to_string(),
         zr,
     })
 }
@@ -247,7 +246,7 @@ pub fn equip_item<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    item: &str,
+    item: &ItemName,
 ) -> Result<Equipped> {
     wield(dev, gd, input, item, false)
 }
@@ -257,7 +256,7 @@ fn wield<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    item: &str,
+    item: &ItemName,
     keep: bool,
 ) -> Result<Equipped> {
     match aim::weapon(item) {
@@ -286,14 +285,14 @@ fn tops(cells: &[Vec<&'static ItemName>], held: &[bool]) -> Vec<&'static ItemNam
 pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static ItemName>> {
     let key = zootr_game::gamedata::held_key(gd)?;
     let cells = zootr_edits::inventory::menu();
-    let keys: Vec<_> = cells.iter().flatten().map(|a| key(a.get())).collect();
+    let keys: Vec<_> = cells.iter().flatten().map(|a| key(a)).collect();
     let on = live::nonzero(dev.game(), dev.global(), &keys)?;
     Ok(tops(&cells, &on))
 }
 
 /// The hash of Link's count of `item` and its value as read: `None` for
 /// what has no count.
-fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<(u32, String)>> {
+fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &ItemName) -> Result<Option<(u32, String)>> {
     let Some(hash) = zootr_game::gamedata::stock(gd, item)? else {
         return Ok(None);
     };
@@ -304,7 +303,11 @@ fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<(u
 }
 
 /// How many of `item` Link holds: `None` for what has no count.
-pub(crate) fn count<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<i32>> {
+pub(crate) fn count<M: Memory>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    item: &ItemName,
+) -> Result<Option<i32>> {
     let Some((_, n)) = stock(dev, gd, item)? else {
         return Ok(None);
     };
@@ -322,10 +325,10 @@ pub fn equip_held<M: Memory, I: Input>(
     gd: &GameData,
     input: &mut I,
     typed: &str,
-    names: &[String],
+    names: &[ItemName],
 ) -> Result<Equipped> {
     let item = check_held(typed, names, &menu_held(dev, gd)?)?;
-    wield(dev, gd, input, item.get(), true)
+    wield(dev, gd, input, item, true)
 }
 
 /// What an item call came to.
@@ -384,8 +387,12 @@ pub fn item<M: Memory, I: Input>(
     };
     let on = already_on(&names, ring);
     let item = match on {
-        Some(w) => w.item().get().to_owned(),
-        None => equip_held(dev, gd, input, name, &names)?.item,
+        Some(w) => *w.item(),
+        None => {
+            let held = check_held(name, &names, &menu_held(dev, gd)?)?;
+            wield(dev, gd, input, held, true)?;
+            *held
+        }
     };
     // Whatever ZR holds now: nothing left to equip, so nothing to give.
     let aimed = match at {
@@ -412,16 +419,16 @@ fn boots<M: Memory, I: Input>(
     gd: &GameData,
     input: &mut I,
     name: &str,
-    names: &[String],
+    names: &[ItemName],
 ) -> Result<Wielded> {
     let own = spelled(name) == KOKIRI_BOOTS;
-    let pressed = worn::press(own, names, &worn::boots(dev)?);
+    let pressed = worn::press(own, names, worn::boots(dev)?);
     if let Some(pair) = &pressed {
         equip_held(dev, gd, input, name, std::slice::from_ref(pair))?;
     }
-    let now = worn::shown(&worn::boots(dev)?).to_owned();
+    let now = worn::shown(worn::boots(dev)?).to_owned();
     Ok(Wielded {
-        item: pressed.clone().unwrap_or_else(|| now.clone()),
+        item: pressed.map_or_else(|| now.clone(), |pair| pair.to_string()),
         equipped: pressed.is_some(),
         zr: None,
         boots: Some(now),
@@ -437,7 +444,7 @@ mod tests {
     use super::*;
     use zootr_game::known::{Name, field};
 
-    fn buttons(item: &str) -> Vec<&str> {
+    fn buttons(item: &ItemName) -> Vec<&'static str> {
         steps(item).into_iter().map(|(b, _)| b).collect()
     }
 
@@ -496,7 +503,7 @@ mod tests {
         };
         let ours = |want: Page| {
             let mut names: Vec<_> = (COLLECTION.iter().chain(EQUIPMENT.iter()))
-                .filter(|n| page(n.get()) == want)
+                .filter(|n| page(n) == want)
                 .map(|n| n.get().to_owned())
                 .collect();
             names.sort();
@@ -527,9 +534,9 @@ mod tests {
 
     #[test]
     fn start_words_name_the_item() {
-        assert_eq!(named("deku-shield"), item::WEAPON_SHIELD_DEKU.get());
-        assert_eq!(named("master-sword"), item::WEAPON_SWORD_MASTER.get());
-        assert_eq!(named(item::HOOKSHOT.get()), item::HOOKSHOT.get());
+        assert_eq!(named("deku-shield"), *item::WEAPON_SHIELD_DEKU);
+        assert_eq!(named("master-sword"), *item::WEAPON_SWORD_MASTER);
+        assert_eq!(named(item::HOOKSHOT.get()), *item::HOOKSHOT);
     }
 
     #[test]

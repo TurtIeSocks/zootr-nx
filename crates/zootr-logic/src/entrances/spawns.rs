@@ -437,7 +437,7 @@ mod tests {
         let doors = crate::entrances::Entrances::default();
         let kept = |give: &[&ItemName]| {
             let new_game = NewGame {
-                give: give.iter().map(|n| n.get().to_owned()).collect(),
+                give: give.iter().map(|&&n| n).collect(),
                 ..NewGame::from_settings(&settings).unwrap()
             };
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
@@ -503,7 +503,7 @@ mod tests {
                 .into(),
             );
             let new_game = NewGame {
-                give: give.iter().map(|n| n.get().to_owned()).collect(),
+                give: give.iter().map(|&&n| n).collect(),
                 ..NewGame::from_settings(&settings).unwrap()
             };
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();

@@ -10,6 +10,7 @@ use zootr_hook::Spot;
 use super::{Parts, key_copies};
 use crate::checks::{self, Drop, Watched};
 use crate::events::Flows;
+use crate::known::ItemName;
 use crate::settings::{AdultJabu, Setting};
 use crate::{
     adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_door,
@@ -215,7 +216,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         };
         changed.extend(checks::set_drops(root, &self.chest_drops, shows_off)?);
         let resize =
-            |size, drop: &str| chest_size::resized(new_game, &new_game.foreign, size, drop);
+            |size, drop: &ItemName| chest_size::resized(new_game, &new_game.foreign, size, drop);
         let resized = checks::resize_chests(root, resize)? > 0;
         // The game's own chests each open by the event they name.
         let resizes =

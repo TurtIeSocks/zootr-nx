@@ -57,7 +57,9 @@ pub(super) fn at(gd: &GameData, chests: &impl Fn(u64) -> Option<u32>, spot: &Spo
         .or_else(|| crate::signs::flag_at(&spot.holder, spot.hash))
         .or_else(|| crate::fairies::flag_at(&spot.holder, spot.hash))
         .or_else(|| goron_pot::flag_at(spot.hash))
-        .or_else(|| crate::carpenters::keys::got(&spot.vanilla, &ItemName::of(&spot.item)))
+        .or_else(|| {
+            crate::carpenters::keys::got(&ItemName::of(&spot.vanilla), &ItemName::of(&spot.item))
+        })
         .or_else(|| picked::flag_at(spot))
         .or_else(|| prize_flag(spot.hash))
         .or_else(|| keys::loose_taken(spot.hash).map(str::to_owned))
@@ -304,9 +306,9 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         for s in &scrubs::SCRUBS {
-            for item in [s.item.to_string(), crate::foreign::actor(1)] {
+            for item in [*s.item, crate::foreign::actor(1)] {
                 let spot = Spot {
-                    item: item.clone(),
+                    item: item.to_string(),
                     ..spot(s.hash())
                 };
                 let t = Tracker::new(&gd, &[spot]).unwrap();

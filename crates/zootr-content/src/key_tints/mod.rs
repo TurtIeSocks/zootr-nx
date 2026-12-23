@@ -245,7 +245,7 @@ pub fn write(
     fortress: bool,
 ) -> Result<()> {
     let small = Host::read(romfs, &SMALL_LOOK)?;
-    let boss = Host::read(romfs, &BOSS_LOOK)?;
+    let boss_look = Host::read(romfs, &BOSS_LOOK)?;
     let floor = ActorPack::load(romfs, SMALL_LOOK.host)?;
     let chest = ActorPack::load(romfs, SMALL)?;
     let boss_chest = ActorPack::load(romfs, BOSS)?;
@@ -264,14 +264,14 @@ pub fn write(
         let tint = key_color(place).with_context(|| format!("no color for {d}"))?;
         let name = small.paint(builder, place.number(), tint)?;
         copy(builder, tables, &chest, &chest_key(d), &name, false)?;
-        copy(builder, tables, &floor, &name, &name, false)?;
+        copy(builder, tables, &floor, &ItemName::of(&name), &name, false)?;
         let model = ring_of(builder, place, tint)?;
         if modes.copies() {
             copy(builder, tables, &chest, &ring(d), &model, true)?;
         }
         if bosses.has(d) {
-            let name = boss.paint(builder, place.number(), tint)?;
-            copy(builder, tables, &boss_chest, &name, &name, true)?;
+            let model = boss_look.paint(builder, place.number(), tint)?;
+            copy(builder, tables, &boss_chest, &boss(d), &model, true)?;
         }
     }
     let place = KeyPlace::Fortress;
@@ -375,9 +375,9 @@ mod tests {
         assert_eq!(label(&ring), Some(format!("{ring}_Name")));
         let boss = super::boss(Dungeon::ForestTemple);
         assert_eq!(label(&boss), Some(format!("{boss}_Name")));
-        for item in crate::known::ours::ours().filter(|i| *i != crate::known::ours::MAGIC_BEANS) {
-            let item = &ItemName::of(item);
-            assert_eq!(label(item), Some(format!("{item}_Name")));
+        let beans = crate::known::ours::name::MAGIC_BEANS;
+        for item in crate::known::ours().filter(|i| i != beans) {
+            assert_eq!(label(&item), Some(format!("{item}_Name")));
         }
     }
 

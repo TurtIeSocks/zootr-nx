@@ -158,7 +158,7 @@ fn reads(
     english: bool,
 ) -> String {
     let item = (hint.named.clone())
-        .or_else(|| (labels.get(&ItemName::of(&hint.item))).and_then(|l| word(pouch, l)))
+        .or_else(|| (labels.get(&hint.item)).and_then(|l| word(pouch, l)))
         .unwrap_or_else(|| pretty(&hint.item));
     let place = match (&hint.place, english) {
         // A dedicated hint never tells of a way: one reads as its area.
@@ -300,7 +300,7 @@ mod tests {
                 let hint = Dedicated {
                     spec,
                     line,
-                    item: item::ARROW_LIGHT.to_string(),
+                    item: *item::ARROW_LIGHT,
                     named: Some("Progressive Ocarina".into()),
                     place: Place::Words(place.into()),
                     hash: None,

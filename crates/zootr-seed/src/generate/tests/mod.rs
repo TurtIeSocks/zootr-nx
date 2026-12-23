@@ -800,7 +800,7 @@ fn hints_fill_every_stone_only_with_the_option_on() {
     let hint = hints::Hint {
         kind: hints::Kind::Item,
         place: words,
-        item: item::HAMMER.to_string(),
+        item: Some(*item::HAMMER),
         hash: None,
     };
     let (read, kept) = given(vec![hint], "c");

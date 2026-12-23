@@ -17,7 +17,7 @@ use crate::buildings::{BUILDINGS, Building, building_of};
 use crate::gamedata::got_flag;
 use crate::gates::{path, wiring};
 use crate::graphs::logic;
-use crate::known::{Name, field};
+use crate::known::{ItemName, Name, field};
 
 /// A flag question's output, and an inverter's.
 const BOOL: &str = "Bool";
@@ -116,7 +116,7 @@ impl Parts {
 
     /// `module`'s door node `at`, opening from outside only with the key
     /// `actor`.
-    fn locked(&self, module: &[u8], at: usize, actor: &str) -> Result<Vec<u8>> {
+    fn locked(&self, module: &[u8], at: usize, actor: &ItemName) -> Result<Vec<u8>> {
         let graph = Graph::parse(module)?;
         let node = graph.nodes.get(at).context("no such door")?;
         if node.name == field::ACTOR_LOGIC_DOOR.get() {
@@ -143,7 +143,13 @@ impl Parts {
 
     /// `module` with its plain door node `at` replaced by the one door node
     /// of `lockable`, opening from outside with the key `actor`.
-    fn swapped(&self, module: &[u8], at: usize, actor: &str, lockable: &File) -> Result<Vec<u8>> {
+    fn swapped(
+        &self,
+        module: &[u8],
+        at: usize,
+        actor: &ItemName,
+        lockable: &File,
+    ) -> Result<Vec<u8>> {
         let graph = Graph::parse(module)?;
         let mut f = File::parse(module)?;
         let instance: &str = field::INSTANCE_NAME;
@@ -225,7 +231,7 @@ impl Parts {
     }
 
     /// The question in `f` whether Link holds the key `actor`.
-    fn key(&self, f: &mut File, actor: &str) -> Result<usize> {
+    fn key(&self, f: &mut File, actor: &ItemName) -> Result<usize> {
         let key = self.ask(f, field::HOLD_GAME_DATA_GET_BOOL_SIMPLE)?;
         let held = Value::String(got_flag(actor));
         f.set_input(key, field::GAME_DATA_NAME_BOOL, &held)?;
@@ -266,7 +272,7 @@ mod tests {
 
     /// The door `name` in `module` asks `actor`'s key from outside, keeps
     /// characters out without it, and opens from inside as `before` did.
-    fn asks_its_key(module: &[u8], name: &str, actor: &str, inside: Option<&Node>) {
+    fn asks_its_key(module: &[u8], name: &str, actor: &ItemName, inside: Option<&Node>) {
         let g = Graph::parse(module).unwrap();
         let at = (g.nodes.iter())
             .position(|n| n.str(field::INSTANCE_NAME) == Some(name))

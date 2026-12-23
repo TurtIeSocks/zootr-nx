@@ -456,12 +456,12 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         Ok(())
     }
 
-    /// One `actor`, pressing A through any event that holds it off: a new
+    /// One `item`, pressing A through any event that holds it off: a new
     /// file's opening talk begins a moment after play does.
-    fn give(&mut self, dev: &Dev, actor: &str) -> Result<()> {
+    fn give(&mut self, dev: &Dev, item: &ItemName) -> Result<()> {
         let start = Instant::now();
         loop {
-            match dev.give(self.gd, actor, 1) {
+            match dev.give_item(self.gd, item, 1) {
                 Ok(()) => return Ok(()),
                 Err(_) if start.elapsed() < CALM => {
                     self.input.press("A")?;

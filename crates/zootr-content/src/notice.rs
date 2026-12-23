@@ -111,21 +111,21 @@ pub fn sender(slot: u32) -> String {
     format!("{MADE}From{slot}")
 }
 
-/// One notice: which banner, the item actor Link got (for an item), who
+/// One notice: which banner, the item Link got (for an item), who
 /// sent it (a slot, [`SERVER`] for the server) and a summary's count.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Shown {
     pub kind: Notice,
-    pub item: String,
+    pub item: Option<ItemName>,
     pub sender: u32,
     pub count: usize,
 }
 
 impl Shown {
-    pub fn item(item: &str, sender: u32) -> Self {
+    pub fn item(item: &ItemName, sender: u32) -> Self {
         Self {
             kind: Notice::Item,
-            item: item.to_owned(),
+            item: Some(*item),
             sender,
             count: 1,
         }
@@ -135,16 +135,21 @@ impl Shown {
     pub fn summary(sender: Option<u32>, count: usize) -> Self {
         Self {
             kind: sender.map_or(Notice::Mixed, |_| Notice::Summary),
-            item: String::new(),
+            item: None,
             sender: sender.unwrap_or(SERVER),
             count,
         }
     }
 
+    /// The item's text, empty where there's none.
+    pub fn item_text(&self) -> String {
+        self.item.map_or_else(String::new, |item| item.to_string())
+    }
+
     /// The GameData the banner reads, by name, and each value.
     pub fn gamedata(&self) -> [(&'static str, String); 3] {
         [
-            (ITEM.get(), self.item.clone()),
+            (ITEM.get(), self.item_text()),
             (SENDER.get(), sender(self.sender)),
             (COUNT.get(), self.count.to_string()),
         ]
@@ -300,6 +305,6 @@ mod tests {
 
     #[test]
     fn a_stand_in_is_never_a_foreign_copy() {
-        assert!(!crate::foreign::is_foreign(&sender(3)));
+        assert!(!crate::foreign::is_foreign(&ItemName::of(&sender(3))));
     }
 }

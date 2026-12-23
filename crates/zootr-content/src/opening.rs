@@ -131,7 +131,7 @@ fn chain(flow: &mut Flowchart, template: &Flowchart, wait: &Model, grants: &[Gra
     for g in grants {
         let mut params = granting(
             params,
-            Value::String(vec![g.actor.clone()]),
+            Value::String(vec![g.item.to_string()]),
             Value::Bool(vec![g.equip]),
         )?;
         flows::set(&mut params, flows::NUM, Value::Int(vec![g.num]))?;
@@ -164,8 +164,7 @@ const GAUGE: [(&ActorName, &EntryName); 3] = [
 /// [`GAUGE`]'s calls, copied from the get flow, when `grants` holds a
 /// heart container. None otherwise.
 fn redraw(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
-    let container = item::OBJ_HEART_CONTAINER.get();
-    if !grants.iter().any(|g| g.actor == container) {
+    if !grants.iter().any(|g| g.item == item::OBJ_HEART_CONTAINER) {
         return Ok(Vec::new());
     }
     let get = flows::timeline(romfs, scene::SY_GET)?;
@@ -182,8 +181,8 @@ pub fn grant(romfs: &Romfs, rewrites: &mut Rewrites, grants: &[Grant]) -> Result
         return Ok(());
     }
     for g in grants {
-        if items::get(romfs, &g.actor)?.is_none() && !crate::known::is_ours(&g.actor) {
-            bail!("{} isn't a pouch item. `zootr items` lists them", g.actor);
+        if items::get(romfs, &g.item)?.is_none() && !crate::known::is_ours(&g.item) {
+            bail!("{} isn't a pouch item. `zootr items` lists them", g.item);
         }
     }
     let (template, pouch) = inline::Models::load(romfs)?;
@@ -239,7 +238,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{item, scene};
+    use crate::known::{ItemName, item, scene};
     use crate::starting::{Start, with_gives};
     use crate::steps::{PROGRESS, moves_to, named};
     use crate::vocab::Item;
@@ -366,7 +365,7 @@ mod tests {
         let err = grant(
             &romfs,
             &mut Rewrites::new(),
-            &with_gives(vec![], &["Item_A".into()]),
+            &with_gives(vec![], &[ItemName::of("Item_A")]),
         )
         .unwrap_err();
         assert!(err.to_string().contains("Item_A"), "{err}");
@@ -374,7 +373,7 @@ mod tests {
         grant(
             &romfs,
             &mut rewrites,
-            &with_gives(vec![], &[item::GLASS_TRUTH.to_string()]),
+            &with_gives(vec![], &[*item::GLASS_TRUTH]),
         )
         .unwrap();
         assert!(rewrites.contains_key(&flows::rel(OPENING)));

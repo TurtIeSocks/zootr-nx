@@ -62,6 +62,7 @@ pub fn fit(
     plank: Option<f32>,
 ) -> Result<Fit> {
     let place = heights::euler(turn);
+    let name = &ItemName::of(&item.name);
     // Over a plank it hovers, which leaves that much less room above.
     let hover = plank.map_or(0.0, |_| HOVER);
     let anchor = seat(tables, goods, turn, plank)? + hover;
@@ -69,18 +70,13 @@ pub fn fit(
     let hull = |pose: &str| -> Result<Hull> {
         heights::shown(goods, item, Role::Shelf, Some(pose))?.hull(&tables.actor, &item.name)
     };
-    let pose = match lean_pose(&tables.actor, &item.name, true)? {
+    let pose = match lean_pose(&tables.actor, name, true)? {
         Some(lean) => lean,
-        None => standing(
-            tables,
-            goods,
-            item,
-            vanilla_pose(&tables.actor, &item.name)?,
-        )?,
+        None => standing(tables, goods, item, vanilla_pose(&tables.actor, name)?)?,
     };
     let shown = hull(&pose)?;
     let [height, width] = SHELF_BOX;
-    let height = if long(&tables.actor, &item.name)? {
+    let height = if long(&tables.actor, name)? {
         f32::INFINITY
     } else {
         height
@@ -102,7 +98,7 @@ pub fn fit(
 /// (the maintainer, 2026-12-06). Its width bounds it. [`SHELF_LEANERS`]
 /// aren't long: by width alone the Mirror Shield and the Light Arrows
 /// grew to about 0.58 m tall.
-pub fn long(actor: &BymlDoc, item: &str) -> Result<bool> {
+pub fn long(actor: &BymlDoc, item: &ItemName) -> Result<bool> {
     Ok(lean_pose(actor, item, false)?.is_some() || shelf_own(actor, item)?)
 }
 
@@ -139,15 +135,16 @@ fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) 
 /// lies as that pose leaves it, spinning about up: a tipped spin would
 /// tumble (the maintainer, 2026-11-28).
 pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
-    if let Some(lean) = lean_pose(actor, &item.name, false)? {
+    let name = &ItemName::of(&item.name);
+    if let Some(lean) = lean_pose(actor, name, false)? {
         return Ok(lean);
     }
     // The song's own pack names no animations: its medallion's are lent
     // at write time, so the token's would lay it flat.
-    if notes::note(&item.name).is_some() {
+    if notes::note(name).is_some() {
         return Ok(notes::pose());
     }
-    if let Some(own) = crate::held::pose(actor, &item.name)? {
+    if let Some(own) = crate::held::pose(actor, name)? {
         return Ok(own);
     }
     let played = heights::shown(template, item, Role::Rest, None)?.archives;
@@ -180,7 +177,7 @@ const SHELF_LEANERS: [&ItemName; 2] = [item::ARROW_LIGHT, item::WEAPON_SHIELD_MI
 /// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`], or
 /// on a `shelf` one of [`SHELF_LEANERS`]. An item the seed makes has no
 /// row until it's written, and none of them leans.
-pub fn lean_pose(actor: &BymlDoc, item: &str, shelf: bool) -> Result<Option<String>> {
+pub fn lean_pose(actor: &BymlDoc, item: &ItemName, shelf: bool) -> Result<Option<String>> {
     if row(actor, item).is_err() {
         return Ok(None);
     }
@@ -236,14 +233,14 @@ pub fn stand_pose() -> String {
 const SHELF_OWN: [&ItemName; 1] = [item::HAMMER];
 
 /// Whether `item`'s model is one of [`SHELF_OWN`].
-fn shelf_own(actor: &BymlDoc, item: &str) -> Result<bool> {
+fn shelf_own(actor: &BymlDoc, item: &ItemName) -> Result<bool> {
     Ok(model(actor, item)?.is_some_and(|m| SHELF_OWN.iter().any(|o| m == o.get())))
 }
 
 /// The pose `item` plays before any flat model stands up: its own if a
 /// vanilla shop sells it in one or it's one of [`SHELF_OWN`], else the
 /// token's.
-pub fn vanilla_pose(actor: &BymlDoc, item: &str) -> Result<String> {
+pub fn vanilla_pose(actor: &BymlDoc, item: &ItemName) -> Result<String> {
     let Some(model) = model(actor, item)? else {
         return Ok(TOKEN_POSE.to_string());
     };

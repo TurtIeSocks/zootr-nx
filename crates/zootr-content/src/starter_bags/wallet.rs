@@ -26,7 +26,6 @@ use crate::opening;
 use crate::settings::Setting;
 use crate::text::{CopyLine, Says};
 
-pub const NAME: &str = ours::KOKIRI_WALLET;
 pub const WALLET: &ItemName = ours::name::KOKIRI_WALLET;
 
 /// The wallet whose pack, rows and get the copy takes.
@@ -94,7 +93,7 @@ fn shows() -> Shows<'static> {
 /// info and pouch content, as [`copies::copied_showing`] makes them, and a
 /// GameParameterTable naming an expansion of its own that holds 200.
 fn files(medium: &ActorPack) -> Result<Vec<(String, BymlDoc, String)>> {
-    let mut files = copies::copied_showing(medium, NAME, &shows())?;
+    let mut files = copies::copied_showing(medium, WALLET, &shows())?;
     let parse = |at: &str| -> Result<(BymlDoc, BymlMap)> {
         let d = BymlDoc::parse(&raw(medium, at)?)?;
         let m = d.root.as_map()?.clone();
@@ -105,14 +104,14 @@ fn files(medium: &ActorPack) -> Result<Vec<(String, BymlDoc, String)>> {
     let cap_like = expansion(&table)?;
     let (cap_doc, mut cap) = parse(&cap_like)?;
     cap.insert(field::MAX_NUM.get().into(), Byml::I32(CAP));
-    let cap_at = renamed(&cap_like, NAME);
+    let cap_at = renamed(&cap_like, WALLET);
     let mut refs = components(&table)?;
     refs.insert(
         field::EXPANSION_MAX_NUM_ACTOR.get().into(),
         reference(&cap_at),
     );
     table.insert(COMPONENTS.into(), Byml::Map(refs));
-    let table_at = renamed(&table_like, NAME);
+    let table_at = renamed(&table_like, WALLET);
     let (_, actor, _) = files.first_mut().context("no actor")?;
     *actor = doc(with_ref(actor.root.as_map()?, TABLE, &table_at)?, actor);
     files.extend([
@@ -130,28 +129,23 @@ fn expansion(table: &BymlMap) -> Result<String> {
     ))
 }
 
-/// Whether `item` is the Kokiri Wallet, whose pack the seed writes.
-pub fn is_wallet(item: &str) -> bool {
-    item == NAME
-}
-
 /// `item`'s pack if it's the Kokiri Wallet, as [`write`] builds it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
-    if !is_wallet(item) {
+    if item != WALLET {
         return Ok(None);
     }
     let medium = ActorPack::load(romfs, LIKE)?;
-    clone_pack(&medium, NAME, files(&medium)?).map(Some)
+    clone_pack(&medium, WALLET, files(&medium)?).map(Some)
 }
 
 /// Its `IsGet` and pouch count, as the Adult's Wallet's.
 fn game_data(root: &mut Byml) -> Result<()> {
-    gamedata::copy_item(root, LIKE.get(), NAME)
+    gamedata::copy_item(root, LIKE, WALLET)
 }
 
 /// The icon the copy shows, the Kokiri Wallet's, and where it goes.
 fn icons() -> [String; 2] {
-    let own = crate::paths::icon_path(NAME);
+    let own = crate::paths::icon_path(WALLET);
     [crate::paths::icon_path(item::WALLET_SMALL), own]
 }
 
@@ -160,9 +154,10 @@ fn icons() -> [String; 2] {
 /// rupees. The opening's half is [`take_in_opening`].
 fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let medium = ActorPack::load(romfs, LIKE)?;
-    write_clone(builder, &medium, NAME, files(&medium)?)?;
+    write_clone(builder, &medium, WALLET, files(&medium)?)?;
     rows(tables)?;
-    let table = copies::with_menu_row(&builder.read(POUCH_TABLE)?, SHOWS.get(), NAME, true, None)?;
+    let table =
+        copies::with_menu_row(&builder.read(POUCH_TABLE)?, SHOWS.get(), WALLET, true, None)?;
     builder.write(POUCH_TABLE, &table)?;
     let [like, own] = icons();
     builder
@@ -174,7 +169,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
 /// every language. Its get lines are `starter_bags`' `GET_TEXT`.
 pub fn text() -> [CopyLine; 2] {
     ["_Name", "_Caption"].map(|part| CopyLine {
-        label: format!("{NAME}{part}"),
+        label: format!("{WALLET}{part}"),
         sources: vec![format!("{SHOWS}{part}")],
         says: Says::Source,
     })
@@ -183,14 +178,14 @@ pub fn text() -> [CopyLine; 2] {
 /// The copy's rows, the Adult's Wallet's showing the Kokiri Wallet and
 /// holding 200, and the game's Kokiri Wallet row holding nothing.
 fn rows(tables: &mut Tables) -> Result<()> {
-    tables.copy_item(NAME, LIKE)?;
-    tables.name_itself(NAME)?;
+    tables.copy_item(WALLET, LIKE)?;
+    tables.name_itself(WALLET)?;
     let shows = shows();
-    tables.show_at(NAME, shows.like, &shows.project, &shows.fmdb)?;
+    tables.show_at(WALLET, shows.like, &shows.project, &shows.fmdb)?;
     let rows = tables.edit_pouch(|row| {
         let id = row.text(crate::rsdb::ROW_ID);
         let cap = match id {
-            Some(NAME) => CAP,
+            Some(id) if id == WALLET.get() => CAP,
             Some(id) if id == SHOWS.get() => 0,
             _ => return false,
         };
@@ -203,10 +198,10 @@ fn rows(tables: &mut Tables) -> Result<()> {
 
 /// The Kokiri Wallet, where it's shuffled.
 pub static OURS: Made = Made {
-    names: || vec![NAME],
+    items: || vec![*WALLET],
     in_seed: |new_game, _| {
         let on = new_game.on.has(Setting::ShuffleKokiriWallet);
-        on.then_some(NAME).into_iter().collect()
+        on.then_some(*WALLET).into_iter().collect()
     },
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
@@ -247,7 +242,7 @@ mod tests {
 
     #[test]
     fn the_copy_is_named_as_the_seed_names_its_own() {
-        assert!(NAME.starts_with(MADE));
+        assert!(WALLET.starts_with(MADE));
     }
 
     #[test]
@@ -275,7 +270,7 @@ mod tests {
             return;
         };
         let table = romfs.read(POUCH_TABLE).unwrap();
-        let table = copies::with_menu_row(&table, SHOWS.get(), NAME, true, None).unwrap();
+        let table = copies::with_menu_row(&table, SHOWS.get(), WALLET, true, None).unwrap();
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
@@ -283,6 +278,6 @@ mod tests {
             .filter_map(|r| crate::copies::row_name(r))
             .collect();
         let at = names.iter().position(|n| *n == SHOWS.get()).unwrap();
-        assert_eq!(names[at + 1], NAME);
+        assert_eq!(names[at + 1], WALLET);
     }
 }

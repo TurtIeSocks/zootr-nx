@@ -8,7 +8,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_ref, pack_file, pack_path}
 use roead::sarc::SarcWriter;
 pub use zootr_raw::params::COMPONENTS;
 
-use crate::known::{Name, field};
+use crate::known::{ItemName, Name, field};
 
 mod clone;
 mod tables;
@@ -80,7 +80,7 @@ pub fn component_path(kind: &Name, name: &str) -> String {
 }
 
 /// The model `item` shows, from its `ActorInfo` row.
-pub fn model(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
+pub fn model(actor: &BymlDoc, item: &ItemName) -> Result<Option<String>> {
     let item_row = row(actor, item)?;
     Ok((item_row.text(ARCHIVE)).map(|m| m.to_string()))
 }

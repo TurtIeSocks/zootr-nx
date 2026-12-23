@@ -41,7 +41,7 @@ fn silver_rupees_deal_as_their_mode_says_and_never_behind_their_door() {
         );
         let mut dealt = vec![0; PUZZLES.len()];
         for spot in &report.spots {
-            let Some((nn, pouch)) = copy_of(&spot.item) else {
+            let Some((nn, pouch)) = copy_of(&ItemName::of(&spot.item)) else {
                 continue;
             };
             assert_eq!(pouch, mode == SilverRupees::Pouches, "{}", spot.item);
@@ -68,7 +68,7 @@ fn silver_rupees_deal_as_their_mode_says_and_never_behind_their_door() {
         !none
             .spots
             .iter()
-            .any(|s| spots.contains(&s.hash) || copy_of(&s.item).is_some())
+            .any(|s| spots.contains(&s.hash) || copy_of(&ItemName::of(&s.item)).is_some())
     );
 }
 
@@ -87,9 +87,9 @@ fn a_pouches_pool_holds_68_more_red_rupees_than_a_shuffled_one() {
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
-        let count = |f: &dyn Fn(&str) -> bool| deal.items.iter().filter(|i| f(i)).count();
+        let count = |f: &dyn Fn(&ItemName) -> bool| deal.items.iter().filter(|i| f(i)).count();
         (
-            count(&|i| i == keys::INSTEAD.get()),
+            count(&|i| i == keys::INSTEAD),
             count(&|i| copy_of(i).is_some()),
         )
     };

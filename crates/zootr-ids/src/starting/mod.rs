@@ -25,16 +25,16 @@ pub fn navi_guide() -> String {
 /// `grants`, then each of `give` (by the name [`chest_item`] says) they
 /// don't hold already: a second bottle is given beside one, a second bow
 /// never.
-pub fn with_gives(mut grants: Vec<Grant>, give: &[String]) -> Vec<Grant> {
+pub fn with_gives(mut grants: Vec<Grant>, give: &[ItemName]) -> Vec<Grant> {
     for (at, g) in give.iter().enumerate() {
-        let held: i32 = grants.iter().filter(|o| &o.actor == g).map(|o| o.num).sum();
-        let asked = match item::BOTTLE == g {
+        let held: i32 = grants.iter().filter(|o| o.item == *g).map(|o| o.num).sum();
+        let asked = match g == item::BOTTLE {
             true => give[..=at].iter().filter(|o| *o == g).count() as i32,
             false => 1,
         };
         if held < asked {
             grants.push(Grant {
-                actor: g.clone(),
+                item: *g,
                 num: 1,
                 equip: false,
             });
@@ -128,12 +128,13 @@ mod tests {
             let words: Vec<String> = words.iter().map(|w| w.to_string()).collect();
             seed_gives(&words).unwrap()
         };
-        let names = |start: Vec<Grant>, give: &[&str]| -> Vec<String> {
-            let all = with_gives(start, &gives(give));
-            all.into_iter().map(|g| g.actor).collect()
+        let names = |start: Vec<Grant>, give: &[&str]| -> Vec<ItemName> {
+            let give: Vec<_> = gives(give).iter().map(|g| ItemName::of(g)).collect();
+            let all = with_gives(start, &give);
+            all.into_iter().map(|g| g.item).collect()
         };
         let bow = starting(&[Item::Bow]);
-        let alone: Vec<_> = bow.iter().map(|g| g.actor.clone()).collect();
+        let alone: Vec<_> = bow.iter().map(|g| g.item).collect();
         assert_eq!(names(bow, &["bow"]), alone, "once");
         assert_eq!(gives(&["bottle-1"]), [item::BOTTLE.get()]);
         let two = [item::BOTTLE.get(); 2];
@@ -145,7 +146,7 @@ mod tests {
         needs_names!();
         let actors: Vec<_> = starting(&[Item::Slingshot])
             .into_iter()
-            .map(|g| g.actor)
+            .map(|g| g.item)
             .collect();
         assert_eq!(
             actors,
@@ -156,15 +157,15 @@ mod tests {
     #[test]
     fn given_items_come_after_the_starting_ones_once_and_unequipped() {
         needs_names!();
-        let give = ["Item_A".to_owned(), item::RANGE_SLING_SHOT.to_string()];
+        let give = [ItemName::of("Item_A"), *item::RANGE_SLING_SHOT];
         let actors: Vec<_> = (with_gives(starting(&[Item::Slingshot]), &give).into_iter())
-            .map(|g| (g.actor, g.equip))
+            .map(|g| (g.item, g.equip))
             .collect();
         let want = [
-            (item::RANGE_SLING_SHOT.get(), false),
-            (item::BULLET_BAG_SMALL.get(), false),
-            ("Item_A", false),
+            (*item::RANGE_SLING_SHOT, false),
+            (*item::BULLET_BAG_SMALL, false),
+            (ItemName::of("Item_A"), false),
         ];
-        assert_eq!(actors, want.map(|(a, e)| (a.to_owned(), e)));
+        assert_eq!(actors, want);
     }
 }

@@ -141,7 +141,7 @@ pub struct NewGame {
     /// Placement fields set by hand for a test, as `HASH.PATH=VALUE`.
     pub fields: Vec<String>,
     /// Pouch items a new game is handed, by actor, beyond `start`.
-    pub give: Vec<String>,
+    pub give: Vec<ItemName>,
     /// Quest steps the opening moves on, as `(challenge, step)`.
     pub progress: Vec<(String, String)>,
     /// Ints the seed adds, at 0 and kept in the save.
@@ -149,7 +149,7 @@ pub struct NewGame {
     /// The items a chest grows for when its size matches its contents:
     /// what logic needs, or with no logic what isn't junk. Set once the
     /// items are placed (`ice_traps::wanted`).
-    pub major: BTreeSet<String>,
+    pub major: BTreeSet<ItemName>,
     /// The code patch leaves the − menu's Randomizer tab out.
     pub no_randomizer_tab: bool,
 }
@@ -208,11 +208,7 @@ mod tests {
     fn a_shuffled_ability_is_found_not_handed_over() {
         let on = |id: Setting| Settings::from([(id, true.into())]);
         let game = NewGame::from_settings(&on(Setting::ShuffleLift)).unwrap();
-        assert!(
-            !game
-                .give
-                .contains(&crate::known::ours::name::POWER_BRACELET.to_string())
-        );
+        assert!(!game.give.contains(crate::known::ours::name::POWER_BRACELET));
         assert_eq!(game.give.len(), 2);
     }
 

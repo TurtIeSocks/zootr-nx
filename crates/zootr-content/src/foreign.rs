@@ -30,9 +30,9 @@ use crate::text::{Copies, CopyLine, Says};
 #[derive(Clone, Debug, PartialEq)]
 pub struct Foreign {
     /// The copy's actor, from [`actor`] or `ice_traps`.
-    pub actor: String,
+    pub actor: ItemName,
     /// The item it's a copy of: the item itself when it's ours.
-    pub shows: String,
+    pub shows: ItemName,
     /// The model it shows instead of `shows`' own: its class's, when the
     /// item is another game's.
     pub model: Option<String>,
@@ -125,19 +125,19 @@ pub(crate) fn write_spirit(
 const AP: &str = "Ap";
 
 /// The `n`th copy's actor.
-pub fn actor(n: usize) -> String {
-    format!("{MADE}{AP}{n:04}")
+pub fn actor(n: usize) -> ItemName {
+    ItemName::of(&format!("{MADE}{AP}{n:04}"))
 }
 
 /// Whether `item` is a copy for another player.
-pub fn is_foreign(item: &str) -> bool {
+pub fn is_foreign(item: &ItemName) -> bool {
     item.strip_prefix(MADE)
         .is_some_and(|rest| rest.starts_with(AP))
 }
 
 /// Whether `item` is a copy this module writes: for another player, or an
 /// ice trap.
-pub fn is_copy(item: &str) -> bool {
+pub fn is_copy(item: &ItemName) -> bool {
     is_foreign(item) || crate::ice_traps::is_trap(item)
 }
 
@@ -164,7 +164,7 @@ pub fn printable(name: &str) -> String {
 impl Foreign {
     /// What the item list and spoiler call it, `shown` naming the item it
     /// shows.
-    pub fn name(&self, shown: impl FnOnce(&str) -> String) -> String {
+    pub fn name(&self, shown: impl FnOnce(&ItemName) -> String) -> String {
         match &self.owner {
             Owner::Player { item, player, .. } => format!("{} for {}", clean(item), clean(player)),
             Owner::Trap { .. } => format!("{} (as {})", ice_traps::NAME, shown(&self.shows)),
@@ -212,10 +212,10 @@ impl Foreign {
 
 /// The name label of the item `item` passes for, when it's a trap in
 /// disguise: what a shelf captions it as.
-pub fn disguise<'a>(foreign: &'a [Foreign], item: &str) -> Option<&'a str> {
+pub fn disguise<'a>(foreign: &'a [Foreign], item: &ItemName) -> Option<&'a str> {
     let trap = foreign
         .iter()
-        .find(|f| f.actor == item && f.actor != ice_traps::POOLED);
+        .find(|f| f.actor == *item && f.actor != ice_traps::POOLED);
     match &trap?.owner {
         Owner::Trap { label, .. } => Some(label),
         Owner::Player { .. } => None,
@@ -245,7 +245,7 @@ pub fn pack(
     foreign: &[Foreign],
     modes: &KeyModes,
 ) -> Result<Option<ActorPack>> {
-    let Some(f) = foreign.iter().find(|f| f.actor == item) else {
+    let Some(f) = foreign.iter().find(|f| f.actor == *item) else {
         return Ok(None);
     };
     f.copied().pack(romfs, modes).map(Some)
@@ -255,8 +255,8 @@ pub fn pack(
 /// it shows instead of that item's.
 #[derive(Clone, Copy)]
 pub(crate) struct Copied<'a> {
-    pub(crate) name: &'a str,
-    pub(crate) shows: &'a str,
+    pub(crate) name: &'a ItemName,
+    pub(crate) shows: &'a ItemName,
     pub(crate) model: Option<&'a str>,
 }
 
@@ -346,7 +346,7 @@ impl<'a> Built<'a> {
         key: &'a ActorPack,
         modes: &KeyModes,
     ) -> Result<Self> {
-        let shown = match made_pack(romfs, &ItemName::of(copied.shows), modes)? {
+        let shown = match made_pack(romfs, copied.shows, modes)? {
             Some(made) => made,
             None => ActorPack::load(romfs, copied.shows)?,
         };
@@ -456,7 +456,7 @@ mod tests {
     fn hookshot_for(player: &str) -> Foreign {
         Foreign {
             actor: actor(1),
-            shows: item::HOOKSHOT.to_string(),
+            shows: *item::HOOKSHOT,
             model: None,
             owner: Owner::Player {
                 item: "Hookshot".into(),
@@ -532,13 +532,13 @@ mod tests {
     #[test]
     fn a_name_loses_control_characters_and_is_cut_to_fit() {
         assert_eq!(
-            hookshot_for("Player\n2").name(str::to_owned),
+            hookshot_for("Player\n2").name(ItemName::to_string),
             "Hookshot for Player2"
         );
         let long = "x".repeat(40);
         let cut = format!("{}…", "x".repeat(LONGEST - 1));
         assert_eq!(
-            hookshot_for(&long).name(str::to_owned),
+            hookshot_for(&long).name(ItemName::to_string),
             format!("Hookshot for {cut}")
         );
     }
@@ -596,7 +596,7 @@ mod tests {
         let made = [*crate::magic::meter::METER, boss];
         let foreign: Vec<Foreign> = (made.into_iter().enumerate())
             .map(|(n, shows)| Foreign {
-                shows: shows.to_string(),
+                shows,
                 actor: actor(n + 1),
                 ..hookshot_for("Player2")
             })
@@ -613,12 +613,8 @@ mod tests {
             info.get(field::FMDB_NAME.get()).unwrap().clone()
         };
         for f in &foreign {
-            let built = pack(&romfs, &ItemName::of(&f.actor), &foreign, &keys)
-                .unwrap()
-                .unwrap();
-            let made = made_pack(&romfs, &ItemName::of(&f.shows), &keys)
-                .unwrap()
-                .unwrap();
+            let built = pack(&romfs, &f.actor, &foreign, &keys).unwrap().unwrap();
+            let made = made_pack(&romfs, &f.shows, &keys).unwrap().unwrap();
             assert_eq!(shows(&built), shows(&made), "{}", f.shows);
         }
     }

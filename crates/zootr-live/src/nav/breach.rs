@@ -204,11 +204,11 @@ fn bomb<M: Memory, I: Input>(
     wall: &Wall,
 ) -> Result<Came> {
     let gd = GameData::load(romfs)?;
-    let bombs = item::BOMB.get();
+    let bombs = item::BOMB;
     if gear::count(dev, &gd, bombs)?.is_none_or(|n| n < 1) {
         return Ok(Came::NoBombs);
     }
-    let on = gear::equip_held(dev, &gd, input, bombs, &[bombs.to_owned()])?.zr;
+    let on = gear::equip_held(dev, &gd, input, bombs, &[*bombs])?.zr;
     ensure!(
         on.as_deref() == Some(ON_ZR),
         "the menu put {} on ZR, not a bomb",

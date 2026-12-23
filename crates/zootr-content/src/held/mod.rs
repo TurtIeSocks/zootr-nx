@@ -84,8 +84,8 @@ const PRIORITY: &str = "CalcPriority";
 /// own, as its actor plays it here. Its pack names no animations, so a
 /// copy a holder drops played its template's and lay flat, on the ground
 /// and in its get ([`rest_pose`](crate::standins::rest_pose), #912).
-pub fn pose(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
-    if !UNBOUND.iter().any(|u| **u == *item) {
+pub fn pose(actor: &BymlDoc, item: &ItemName) -> Result<Option<String>> {
+    if !UNBOUND.contains(&item) {
         return Ok(None);
     }
     let model = actors::model(actor, item)?.with_context(|| format!("{item} shows no model"))?;
@@ -155,7 +155,7 @@ fn animations(
     builder: &mut ModBuilder,
     writer: &mut roead::sarc::SarcWriter,
     lender: &ActorPack,
-    name: &str,
+    name: &ItemName,
     tables: &Tables,
 ) -> Result<(String, String)> {
     let like = actors::path_of(lender, ANIMATION)?;

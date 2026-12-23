@@ -171,7 +171,7 @@ pub fn copy(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     template: &ActorPack,
-    name: &str,
+    name: &ItemName,
     model: &str,
     own: bool,
 ) -> Result<()> {
@@ -190,7 +190,7 @@ pub fn copy_showing(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     template: &ActorPack,
-    name: &str,
+    name: &ItemName,
     shows: &Shows,
     own: bool,
 ) -> Result<()> {
@@ -199,7 +199,7 @@ pub fn copy_showing(
         false => pointed_showing(template, name, shows)?,
     };
     write_clone(builder, template, name, files)?;
-    tables.copy_item(name, &template.name)?;
+    tables.copy_item(name, &ItemName::of(&template.name))?;
     if own {
         tables.name_itself(name)?;
     }

@@ -78,26 +78,26 @@ pub fn cell_actor(item: &ItemName) -> Option<&'static ItemName> {
 /// One grant in the opening.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Grant {
-    pub actor: String,
+    pub item: ItemName,
     pub num: i32,
     pub equip: bool,
 }
 
 impl Grant {
-    pub(super) fn new(actor: &str, num: i32) -> Self {
+    pub(super) fn new(item: &ItemName, num: i32) -> Self {
         Self {
-            actor: actor.to_owned(),
+            item: *item,
             num,
-            equip: EQUIPPED.iter().any(|e| e.get() == actor),
+            equip: EQUIPPED.contains(&item),
         }
     }
 }
 
-/// What giving `actor` grants: the actor, equipped if a child carries it,
+/// What giving `item` grants: the item, equipped if a child carries it,
 /// then what comes with it.
-pub fn granted(actor: &str, num: i32) -> Vec<Grant> {
-    let with = WITH.iter().filter(|(a, _)| a.get() == actor);
-    let mut out = vec![Grant::new(actor, num)];
+pub fn granted(item: &ItemName, num: i32) -> Vec<Grant> {
+    let with = WITH.iter().filter(|(a, _)| *a == item);
+    let mut out = vec![Grant::new(item, num)];
     out.extend(with.map(|(_, w)| Grant::new(w, 1)));
     out
 }

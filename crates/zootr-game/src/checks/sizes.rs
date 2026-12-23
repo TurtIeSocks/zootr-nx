@@ -7,7 +7,7 @@ use ounce_formats::Byml;
 
 use super::{DROP_ACTOR, DYNAMIC, GYAML, actors_mut, str_field};
 use crate::copies::letter_of;
-use crate::known::{ActorName, actor};
+use crate::known::{ActorName, ItemName, actor};
 
 /// Each chest family by size ([`Size`] order), the `_NoBake` one apart.
 /// The line ammo, Lens of Truth and iron chests have no other size.
@@ -84,7 +84,7 @@ pub fn is_big(holder: &str) -> bool {
 /// Swap each chest that comes in more than one size for the size `to`
 /// gives from its own size and its drop, keeping what it holds. Returns how
 /// many changed.
-pub fn resize_chests(root: &mut Byml, to: impl Fn(Size, &str) -> Size) -> Result<usize> {
+pub fn resize_chests(root: &mut Byml, to: impl Fn(Size, &ItemName) -> Size) -> Result<usize> {
     let mut resized = 0;
     for actor in actors_mut(root)? {
         let Some((family, size)) = str_field(actor, GYAML).and_then(family_of) else {
@@ -94,7 +94,7 @@ pub fn resize_chests(root: &mut Byml, to: impl Fn(Size, &str) -> Size) -> Result
         let Some(drop) = dynamic.and_then(|d| str_field(d, DROP_ACTOR)) else {
             continue;
         };
-        let new = to(size, drop);
+        let new = to(size, &ItemName::of(drop));
         if new != size {
             let gyaml = FAMILIES[family][new as usize];
             actor.as_mut_map()?.insert(GYAML.into(), gyaml.get().into());
@@ -105,7 +105,7 @@ pub fn resize_chests(root: &mut Byml, to: impl Fn(Size, &str) -> Size) -> Result
 }
 
 /// All small's resize: every big chest small, the boss key chests kept.
-pub fn shrunk(size: Size, _drop: &str) -> Size {
+pub fn shrunk(size: Size, _drop: &ItemName) -> Size {
     match size {
         Size::Big => Size::Small,
         other => other,
@@ -208,7 +208,7 @@ mod tests {
             .as_mut_array()
             .unwrap()
             .push(gyaml);
-        let big_for_hookshot = |_, drop: &str| match drop == item::HOOKSHOT.get() {
+        let big_for_hookshot = |_, drop: &ItemName| match drop == item::HOOKSHOT {
             true => Size::Big,
             false => Size::Small,
         };

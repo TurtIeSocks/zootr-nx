@@ -6,7 +6,7 @@ use ounce_formats::{BymlMap, par_map};
 use ounce_romfs::{ActorPack, Romfs, files_with_suffix};
 pub use zootr_raw::params::{component, follow, plain, scalar, show};
 
-use crate::known::field;
+use crate::known::{ItemName, field};
 
 const DIR: &str = "Pack/Actor";
 const SUFFIX: &str = ".pack.zs";
@@ -27,7 +27,7 @@ const CATEGORIES: &[(u32, &str)] = &[
 ];
 
 pub struct Item {
-    pub actor: String,
+    pub item: ItemName,
     pub pouch: BymlMap,
     /// Set for items that go on a button.
     pub assignable: Option<BymlMap>,
@@ -49,8 +49,8 @@ impl Item {
     }
 }
 
-fn load(romfs: &Romfs, actor: &str) -> Result<Option<Item>> {
-    let pack = ActorPack::load(romfs, actor)?;
+fn load(romfs: &Romfs, item: &ItemName) -> Result<Option<Item>> {
+    let pack = ActorPack::load(romfs, item)?;
     let Some(param) = pack.actor_param()? else {
         return Ok(None);
     };
@@ -62,7 +62,7 @@ fn load(romfs: &Romfs, actor: &str) -> Result<Option<Item>> {
         None => None,
     };
     Ok(Some(Item {
-        actor: actor.to_owned(),
+        item: *item,
         pouch,
         assignable,
     }))
@@ -77,21 +77,17 @@ pub fn scan(romfs: &Romfs) -> Result<Vec<Item>> {
             Ok(actor.trim_end_matches(SUFFIX).to_owned())
         })
         .collect::<Result<Vec<_>>>()?;
-    let mut items = (par_map(&actors, |actor| load(romfs, actor)).into_iter())
+    let mut items = (par_map(&actors, |actor| load(romfs, &ItemName::of(actor))).into_iter())
         .filter_map(Result::transpose)
         .collect::<Result<Vec<_>>>()?;
-    items.sort_by(|a, b| a.actor.cmp(&b.actor));
+    items.sort_by_key(|i| i.item);
     Ok(items)
 }
 
-/// `actor` as a pouch item, `None` when it's no actor or not one.
-pub fn get(romfs: &Romfs, actor: &str) -> Result<Option<Item>> {
-    match romfs
-        .root()
-        .join(format!("{DIR}/{actor}{SUFFIX}"))
-        .is_file()
-    {
-        true => load(romfs, actor),
+/// `item` as a pouch item, `None` when it's no actor or not one.
+pub fn get(romfs: &Romfs, item: &ItemName) -> Result<Option<Item>> {
+    match romfs.root().join(format!("{DIR}/{item}{SUFFIX}")).is_file() {
+        true => load(romfs, item),
         false => Ok(None),
     }
 }

@@ -8,6 +8,7 @@ use ounce_formats::{Byml, BymlMap, murmur3};
 
 use super::*;
 use crate::checks::hash_of;
+use crate::known::ItemName;
 
 mod exp;
 mod unsaved;
@@ -265,7 +266,7 @@ fn bump(v: &mut Byml, by: i64) -> Result<()> {
 /// game names one ([`got_flag`]), any other after its Struct's hash. Only
 /// Bool values are copied: a Struct whose value for `like` is a count (the
 /// bomb bags are in two) is left alone.
-pub fn join_structs(root: &mut Byml, like: &str, names: &[String]) -> Result<()> {
+pub fn join_structs(root: &mut Byml, like: &ItemName, names: &[ItemName]) -> Result<()> {
     if names.is_empty() {
         return Ok(());
     }
@@ -306,8 +307,8 @@ pub fn join_structs(root: &mut Byml, like: &str, names: &[String]) -> Result<()>
 
 /// An item of our own, `name`, saved as `like` is: its `IsGet` and the
 /// rest of `like`'s Bool entries, and its pouch count.
-pub fn copy_item(root: &mut Byml, like: &str, name: &str) -> Result<()> {
-    join_structs(root, like, &[name.to_owned()])?;
+pub fn copy_item(root: &mut Byml, like: &ItemName, name: &ItemName) -> Result<()> {
+    join_structs(root, like, &[*name])?;
     copy_member(
         root,
         crate::saved::POUCH_COUNTS.id(),
@@ -607,8 +608,8 @@ mod tests {
     #[test]
     fn a_joined_item_is_in_every_struct_its_like_is_with_bools_of_its_own() {
         let Some(mut doc) = dump() else { return };
-        let like = crate::known::item::DUNGEON_SMALL_KEY.get();
-        let name = "Item_A".to_string();
+        let like = crate::known::item::DUNGEON_SMALL_KEY;
+        let name = ItemName::of("Item_A");
         join_structs(&mut doc.root, like, std::slice::from_ref(&name)).unwrap();
         let members = |root: &mut Byml, item: &str| {
             let hash = murmur3(item);

@@ -11,13 +11,13 @@ use ounce_formats::{Byml, Texture, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::buildings::{ACTORS, BUILDINGS, NAMES, is_key};
+use crate::buildings::{ACTORS, BUILDINGS, is_key};
 use crate::copies;
 use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
 use crate::keys::SMALL;
 use crate::known::ItemName;
-use crate::made::{Made, items, owned};
+use crate::made::Made;
 use crate::paint::{self, Color, Host, Look};
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
@@ -55,10 +55,10 @@ pub fn lacked(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + u
 
 /// The keys a seed writes: all with the doors locked, and any among
 /// `items`, what its checks give or show.
-fn made(new_game: &NewGame, items: &[&str]) -> Vec<&'static str> {
+fn made(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
     let on = locked(new_game);
-    (NAMES.into_iter())
-        .filter(|n| on || items.contains(n))
+    (ACTORS.into_iter().copied())
+        .filter(|key| on || items.contains(key))
         .collect()
 }
 
@@ -71,24 +71,24 @@ fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     copies::own_pack(&key, item, &LOOK.name(1)).map(Some)
 }
 
-/// Writes the model, and the pack and rows of each key of `names`.
+/// Writes the model, and the pack and rows of each of `keys`.
 fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    names: &[&str],
+    keys: &[ItemName],
 ) -> Result<()> {
     let model = Host::read(romfs, &LOOK)?.paint(builder, 1, BRASS)?;
     let key = ActorPack::load(romfs, SMALL)?;
-    for name in names {
-        copies::copy(builder, tables, &key, name, &model, true)?;
+    for item in keys {
+        copies::copy(builder, tables, &key, item, &model, true)?;
     }
-    tables.plain_deal(&items(names))
+    tables.plain_deal(keys)
 }
 
-/// Each key of `names`, saved as a small key's copy is: its `IsGet`.
-fn game_data(root: &mut Byml, names: &[&str]) -> Result<()> {
-    gamedata::join_structs(root, SMALL.get(), &owned(names))
+/// Each of `keys`, saved as a small key's copy is: its `IsGet`.
+fn game_data(root: &mut Byml, keys: &[ItemName]) -> Result<()> {
+    gamedata::join_structs(root, SMALL, keys)
 }
 
 /// Every key's icon: the small key's, in brass.
@@ -128,10 +128,10 @@ pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml, new_game: &NewGame) -> R
     Ok(locked(new_game) && locks::place(romfs, rel, root)?)
 }
 
-/// The text each key of `names` shows, in the small key's lines' places.
-fn captions(names: &[&str]) -> Copies<'static> {
-    let keys = BUILDINGS.iter().filter(|b| names.contains(&b.actor));
-    let new = keys.flat_map(|b| {
+/// The text each of `keys` shows, in the small key's lines' places.
+fn captions(keys: &[ItemName]) -> Copies<'static> {
+    let buildings = BUILDINGS.iter().filter(|b| keys.contains(b.actor));
+    let new = buildings.flat_map(|b| {
         let lines = [
             b.english.to_owned(),
             format!("You got {}!", b.called()),
@@ -144,12 +144,12 @@ fn captions(names: &[&str]) -> Copies<'static> {
 
 /// The buildings' keys.
 pub static OURS: Made = Made {
-    names: || NAMES.to_vec(),
+    items: || ACTORS.map(|key| *key).to_vec(),
     in_seed: made,
     pack: |romfs, item, _| copy_pack(romfs, item),
     write,
     game_data: Some(game_data),
-    captions: Some(|_, names| captions(names)),
+    captions: Some(|_, keys| captions(keys)),
     icon: Some(|romfs, _| icon(romfs)),
     models: None,
     looks: &[(&LOOK, None)],
@@ -178,17 +178,17 @@ mod tests {
         needs_names!();
         let off = game(false);
         assert!((OURS.in_seed)(&off, &[]).is_empty());
-        let placed = (OURS.in_seed)(&off, &[NAMES[3], "Item_Fake"]);
-        assert_eq!(placed, [NAMES[3]]);
-        assert_eq!((OURS.in_seed)(&game(true), &[NAMES[3]]).len(), COUNT);
+        let key = *ACTORS[3];
+        let placed = (OURS.in_seed)(&off, &[key, ItemName::of("Item_Fake")]);
+        assert_eq!(placed, [key]);
+        assert_eq!((OURS.in_seed)(&game(true), &[key]).len(), COUNT);
     }
 
     #[test]
     fn every_key_is_ours_and_its_model_as_long_as_the_small_keys() {
         needs_names!();
-        for (b, actor) in BUILDINGS.iter().zip(ACTORS) {
-            assert!(is_ours(b.actor) && b.actor.starts_with(MADE));
-            assert_eq!(actor.get(), b.actor);
+        for key in ACTORS {
+            assert!(is_ours(key) && key.starts_with(MADE));
         }
         assert_eq!(LOOK.name(1).len(), LOOK.host.get().len());
     }
@@ -199,7 +199,7 @@ mod tests {
         let dir = scratch::dir("zootr-door-keys");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        write(&romfs, &mut builder, &mut tables, &NAMES).unwrap();
+        write(&romfs, &mut builder, &mut tables, &(OURS.items)()).unwrap();
         builder.finish().unwrap();
         for name in ACTORS {
             let pack = made_pack(&romfs, name, &Default::default()).unwrap();

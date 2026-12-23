@@ -54,11 +54,11 @@ impl Deref for Items<'_> {
     }
 }
 
-/// Writes our items `names` into a mod, with their rows in the tables.
-pub type Write = fn(&Romfs, &mut ModBuilder, &mut Tables, names: &[&str]) -> Result<()>;
+/// Writes our `items` into a mod, with their rows in the tables.
+pub type Write = fn(&Romfs, &mut ModBuilder, &mut Tables, items: &[ItemName]) -> Result<()>;
 
-/// Adds what the save keeps our items `names` under to the game data.
-pub type Save = fn(&mut Byml, names: &[&str]) -> Result<()>;
+/// Adds what the save keeps our `items` under to the game data.
+pub type Save = fn(&mut Byml, items: &[ItemName]) -> Result<()>;
 
 /// Models as a seed writes them: each one's name and bytes.
 pub type Models = fn(&Romfs) -> Result<Vec<(String, Vec<u8>)>>;
@@ -66,22 +66,22 @@ pub type Models = fn(&Romfs) -> Result<Vec<(String, Vec<u8>)>>;
 /// An item of our own, or a family of them, that no dump holds. Each is
 /// described in its own module, and [`OURS`] lists them.
 pub struct Made {
-    /// Every name of [`crate::known::ours`] it answers for.
-    pub names: fn() -> Vec<&'static str>,
+    /// Every one of [`crate::known::ours`] it answers for.
+    pub items: fn() -> Vec<ItemName>,
     /// The ones a seed of this new game writes, where its checks give or
     /// show `items`.
-    pub in_seed: fn(new_game: &NewGame, items: &[&str]) -> Vec<&'static str>,
+    pub in_seed: fn(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName>,
     /// `item`'s pack, if it's one of these, built as `write` writes it.
     pub pack: fn(&Romfs, item: &ItemName, &KeyModes) -> Result<Option<ActorPack>>,
-    /// Writes the packs, models and icons of these names, and their rows.
+    /// Writes the packs, models and icons of these items, and their rows.
     pub write: Write,
-    /// The entries the save keeps these names under.
+    /// The entries the save keeps these items under.
     pub game_data: Option<Save>,
-    /// What the game says of these names, where a seed of this new game
+    /// What the game says of these items, where a seed of this new game
     /// has them.
-    pub captions: Option<fn(&NewGame, names: &[&str]) -> Copies<'static>>,
+    pub captions: Option<fn(&NewGame, items: &[ItemName]) -> Copies<'static>>,
     /// `item`'s icon, where it's painted.
-    pub icon: Option<fn(&Romfs, item: &str) -> Result<Texture>>,
+    pub icon: Option<fn(&Romfs, item: &ItemName) -> Result<Texture>>,
     /// The models with a mesh of their own, as the seed writes them.
     pub models: Option<Models>,
     /// The looks that keep their host's mesh ([`measured_as`]).
@@ -107,39 +107,29 @@ pub static OURS: [&Made; 10] = [
     &door_keys::OURS,
 ];
 
-/// `names`, each its own text.
-pub(crate) fn owned(names: &[&str]) -> Vec<String> {
-    names.iter().map(|n| (*n).to_owned()).collect()
-}
-
-/// `names` as the items they name.
-pub(crate) fn items(names: &[&str]) -> Vec<ItemName> {
-    names.iter().map(|n| ItemName::of(n)).collect()
-}
-
-/// Some of our items, each with the names it's wanted for.
-pub struct Wanted(Vec<(&'static Made, Vec<&'static str>)>);
+/// Some of our items, each family with the ones wanted of it.
+pub struct Wanted(Vec<(&'static Made, Vec<ItemName>)>);
 
 impl Wanted {
-    fn new(names: impl Fn(&Made) -> Vec<&'static str>) -> Self {
-        let all = OURS.iter().map(|m| (*m, names(m)));
-        Self(all.filter(|(_, names)| !names.is_empty()).collect())
+    fn new(wanted: impl Fn(&Made) -> Vec<ItemName>) -> Self {
+        let all = OURS.iter().map(|m| (*m, wanted(m)));
+        Self(all.filter(|(_, items)| !items.is_empty()).collect())
     }
 
     /// Every item of ours.
     pub fn every() -> Self {
-        Self::new(|m| (m.names)())
+        Self::new(|m| (m.items)())
     }
 
     /// The ones a seed writes, where its checks give or show `items`.
-    pub fn in_seed<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Self {
-        let items: Vec<&str> = items.collect();
+    pub fn in_seed<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a ItemName>) -> Self {
+        let items: Vec<_> = items.copied().collect();
         Self::new(|m| (m.in_seed)(new_game, &items))
     }
 
-    /// These up to `name`'s item, and the rest from it on.
-    pub fn split_at(mut self, name: &str) -> (Self, Self) {
-        let at = self.0.iter().position(|(_, names)| names.contains(&name));
+    /// These up to `item`'s family, and the rest from it on.
+    pub fn split_at(mut self, item: &ItemName) -> (Self, Self) {
+        let at = self.0.iter().position(|(_, items)| items.contains(item));
         let rest = self.0.split_off(at.unwrap_or(self.0.len()));
         (self, Self(rest))
     }
@@ -151,19 +141,19 @@ impl Wanted {
         builder: &mut ModBuilder,
         tables: &mut Tables,
     ) -> Result<()> {
-        (self.0.iter()).try_for_each(|(m, names)| (m.write)(romfs, builder, tables, names))
+        (self.0.iter()).try_for_each(|(m, items)| (m.write)(romfs, builder, tables, items))
     }
 
     /// What a seed of `new_game` says of them.
     pub fn captions(&self, new_game: &NewGame) -> impl Iterator<Item = Copies<'static>> {
-        (self.0.iter()).filter_map(move |(m, names)| Some(m.captions?(new_game, names)))
+        (self.0.iter()).filter_map(move |(m, items)| Some(m.captions?(new_game, items)))
     }
 
     /// Adds what the save keeps them under to the game data `root`.
     pub fn game_data(&self, root: &mut Byml) -> Result<()> {
         (self.0.iter())
-            .filter_map(|(m, names)| Some((m.game_data?, names)))
-            .try_for_each(|(add, names)| add(root, names))
+            .filter_map(|(m, items)| Some((m.game_data?, items)))
+            .try_for_each(|(add, items)| add(root, items))
     }
 }
 
@@ -230,7 +220,7 @@ mod tests {
     /// pack, no rows and no entry in the save.
     #[test]
     fn every_item_of_ours_is_listed_once() {
-        let mut listed: Vec<_> = OURS.iter().flat_map(|m| (m.names)()).collect();
+        let mut listed: Vec<_> = OURS.iter().flat_map(|m| (m.items)()).collect();
         let mut ours: Vec<_> = crate::known::ours().collect();
         listed.sort_unstable();
         ours.sort_unstable();

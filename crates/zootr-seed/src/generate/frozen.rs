@@ -82,7 +82,7 @@ fn hints(stones: &[StoneHint]) -> Vec<Hint> {
                     name: name.to_owned(),
                 },
             },
-            item: s.item.clone(),
+            item: (!s.item.is_empty()).then(|| ItemName::of(&s.item)),
             hash: s.hash,
         })
         .collect()
@@ -111,9 +111,10 @@ pub(super) fn placements<'a>(
             ));
             continue;
         };
-        let item = match ice_traps::is_trap(&s.item) {
+        let held = ItemName::of(&s.item);
+        let item = match ice_traps::is_trap(&held) {
             true => ice_traps::pooled(),
-            false => ItemName::of(&s.item),
+            false => held,
         };
         placements.push(Placement { check, item });
     }
@@ -313,7 +314,7 @@ mod tests {
         let kinds: Vec<_> = got.iter().map(|h| h.kind).collect();
         assert_eq!(kinds, [Kind::Barren, Kind::Item, Kind::Barren]);
         assert_eq!(got[0].place, Place::Area("FakeLake".into()));
-        assert!(got[0].item.is_empty() && got[0].hash.is_none());
+        assert!(got[0].item.is_none() && got[0].hash.is_none());
     }
 
     #[test]
@@ -329,7 +330,7 @@ mod tests {
         let hint = Hint {
             kind: Kind::Door,
             place: Place::Way(way),
-            item: String::new(),
+            item: None,
             hash: None,
         };
         let names = vec!["FakeStone1".to_owned()];
@@ -337,7 +338,7 @@ mod tests {
             &names,
             std::slice::from_ref(&hint),
             crate::names::pretty,
-            str::to_owned,
+            |i| i.to_string(),
         );
         assert_eq!(stones[0].area, "FakeHill");
         assert_eq!(stones[0].way.as_ref().unwrap().to_name, "Fake Field");
@@ -403,13 +404,17 @@ mod tests {
         let made = generate(&romfs, &dir.join("a"), 1, &settings, &extras, &run).unwrap();
         assert!(made.spots.iter().any(|s| s.excluded));
         assert!(!made.entrances.is_empty() && !made.stones.is_empty());
-        assert!(made.spots.iter().any(|s| ice_traps::is_trap(&s.item)));
+        assert!(
+            made.spots
+                .iter()
+                .any(|s| ice_traps::is_trap(&ItemName::of(&s.item)))
+        );
         let drawn = generate(&romfs, &dir.join("b"), 2, &settings, &extras, &run).unwrap();
         // A trap's disguise is drawn again, from the seed: it stays a trap.
-        let items = |r: &Report| -> Vec<(u64, String)> {
-            let item = |s: &Spot| match ice_traps::is_trap(&s.item) {
-                true => ice_traps::POOLED.to_owned(),
-                false => s.item.clone(),
+        let items = |r: &Report| -> Vec<(u64, ItemName)> {
+            let item = |s: &Spot| match ItemName::of(&s.item) {
+                held if ice_traps::is_trap(&held) => ice_traps::pooled(),
+                held => held,
             };
             let mut at: Vec<_> = r.spots.iter().map(|s| (s.hash, item(s))).collect();
             at.sort();

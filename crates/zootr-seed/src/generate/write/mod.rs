@@ -330,7 +330,7 @@ fn deals(
     picked::delete_letter(romfs, rewrites, &picked::holders(&reads.pieces, drops))?;
     if ice_traps::springs(&new_game.foreign) {
         ice_traps::flow(romfs, rewrites)?;
-        let traps: Vec<&str> = ice_traps::actors(&new_game.foreign).collect();
+        let traps: Vec<_> = ice_traps::actors(&new_game.foreign).copied().collect();
         ice_traps::one_page(romfs, rewrites, &traps)?;
     }
     // Shuffled doors turn the adult Deku Tree on, so this covers them too.
@@ -669,9 +669,12 @@ fn write_text(
 }
 
 /// What `drops` give, and what another player's items show.
-fn given<'a>(new_game: &'a Rolled, drops: &'a HashMap<u64, Drop>) -> impl Iterator<Item = &'a str> {
-    let shown = new_game.foreign.iter().map(|f| f.shows.as_str());
-    drops.values().map(|d| d.item.get()).chain(shown)
+fn given<'a>(
+    new_game: &'a Rolled,
+    drops: &'a HashMap<u64, Drop>,
+) -> impl Iterator<Item = &'a ItemName> {
+    let shown = new_game.foreign.iter().map(|f| &f.shows);
+    drops.values().map(|d| &d.item).chain(shown)
 }
 
 /// Whether the seed's keys are each dungeon's own copies: with Keys in
@@ -683,7 +686,7 @@ fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
     new_game.on.has(Setting::KeyColors)
         || KeyModes::of(new_game).copies()
         || new_game.fortress_keys.copies()
-        || items.any(|i| key_tints::key_place(&ItemName::of(i)).is_some())
+        || items.any(|i| key_tints::key_place(i).is_some())
 }
 
 /// Which boss key copies the seed makes: every one with [`key_copies`],

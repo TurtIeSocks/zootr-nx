@@ -12,9 +12,7 @@ use serde::Serialize;
 
 pub use zootr_raw::gamedata::{PATH, document, int, raw_values};
 
-#[cfg(any(test, feature = "fixture"))]
-use crate::known::ItemName;
-use crate::known::{Name, field};
+use crate::known::{ItemName, Name, field};
 use crate::value;
 pub use crate::value::Input;
 
@@ -417,10 +415,10 @@ pub fn stock_keys(gd: &GameData) -> Result<Vec<(u32, u32)>> {
     Ok(keys)
 }
 
-/// The hash of `actor`'s pouch count, when it has one. Songs and the like
+/// The hash of `item`'s pouch count, when it has one. Songs and the like
 /// are owned by their `IsGet` alone.
-pub fn stock(gd: &GameData, actor: &str) -> Result<Option<u32>> {
-    let hash = murmur3(actor);
+pub fn stock(gd: &GameData, item: &ItemName) -> Result<Option<u32>> {
+    let hash = murmur3(item);
     Ok((stock_keys(gd)?.into_iter()).find_map(|(a, s)| (a == hash).then_some(s)))
 }
 
@@ -439,9 +437,9 @@ pub fn got_item(name: &str) -> Option<&str> {
     name.strip_prefix(IS_GET)?.strip_prefix('.')
 }
 
-/// Whether the game has an `IsGet` flag for `actor`.
-pub fn has_flag(gd: &GameData, actor: &str) -> bool {
-    gd.kind(got_key(actor)).is_some()
+/// Whether the game has an `IsGet` flag for `item`.
+pub fn has_flag(gd: &GameData, item: &ItemName) -> bool {
+    gd.kind(got_key(item)).is_some()
 }
 
 /// `gd` with a pouch of no stocks and an `IsGet` flag for each of
