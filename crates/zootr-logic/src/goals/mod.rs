@@ -396,6 +396,12 @@ fn check(word: &str) -> Result<()> {
     if lang::group(word).is_some() {
         bail!("`{word}` is a group: count it, as `N of {word}`");
     }
+    if let Some((_, n)) = word.split_once('*') {
+        ensure!(
+            n.parse::<u16>().is_ok_and(|n| n > 0),
+            "`{word}` has a bad count"
+        );
+    }
     if counted::counted(word).is_some() {
         return Ok(());
     }
@@ -629,6 +635,24 @@ mod tests {
             Ok(u8::from(beaten.iter().any(|w| hash(w) == h)).to_string())
         };
         Goal::parse(goal).unwrap().progress(term, read)
+    }
+
+    /// A count of none would be met from the start, and one past what the
+    /// game stores wraps round.
+    #[test]
+    fn a_count_of_none_or_past_all_is_refused() {
+        let words = [
+            counted::HEARTS,
+            crate::settings::PIECE_WORD,
+            "item:gold-skulltula-token",
+        ];
+        for word in words {
+            assert!(Goal::parse(&format!("{word}*3")).is_ok(), "{word}");
+            for n in ["0", "-1", "1000000000", "", "three"] {
+                let text = format!("{word}*{n}");
+                assert!(Goal::parse(&text).is_err(), "{text}");
+            }
+        }
     }
 
     #[test]

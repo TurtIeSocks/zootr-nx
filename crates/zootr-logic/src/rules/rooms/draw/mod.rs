@@ -164,7 +164,7 @@ fn load(dir: &Path) -> Result<(Files, Book)> {
 }
 
 /// `needs` as `room`'s files keep it: each switch named by its hash.
-fn kept(book: &Book, room: &Room, needs: &str) -> Result<String> {
+pub(super) fn kept(book: &Book, room: &Room, needs: &str) -> Result<String> {
     let place = book.places.iter().find(|p| p.holds(&room.node));
     Switches::of(book, place).store(needs)
 }

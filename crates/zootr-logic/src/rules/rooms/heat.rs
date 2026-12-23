@@ -23,7 +23,9 @@ fn names(expr: &Expr) -> bool {
 }
 
 /// Each link into a hot room from another room asks [`TUNIC`] on top of
-/// its own needs, once confirmed entries are laid over the baseline.
+/// its own needs, once confirmed entries are laid over the baseline. Its
+/// `needs` stays as its file has it: the editor writes that text, and pairs
+/// a link with the one back by it.
 pub(super) fn ask(rooms: &mut BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()> {
     let hot: BTreeSet<(String, u32)> = (rooms.iter())
         .filter(|(_, (file, _))| file.hot)
@@ -36,12 +38,12 @@ pub(super) fn ask(rooms: &mut BTreeMap<(String, u32), (RoomFile, Spots)>) -> Res
             .iter_mut()
             .filter(|l| !l.off && into(l.to) && !names(&l.expr))
         {
-            l.needs = match &l.expr {
+            let asked = match &l.expr {
                 _ if l.needs == crate::rules::ALWAYS => TUNIC.to_string(),
                 Expr::Any(_) => format!("({}) and {TUNIC}", l.needs),
                 _ => format!("{} and {TUNIC}", l.needs),
             };
-            l.expr = rule(&l.needs).with_context(|| format!("{node} room {n}"))?;
+            l.expr = rule(&asked).with_context(|| format!("{node} room {n}"))?;
         }
     }
     Ok(())
@@ -125,10 +127,16 @@ mod tests {
         needs_names!();
         let files = tree(&[(1, true, COOL), (2, true, HOT), (3, true, HOT_AGAIN)]);
         let (rooms, _) = load(&pairs(&files)).unwrap();
-        let needs = |room: u32| -> Vec<&str> {
-            let r = rooms.iter().find(|r| r.file.room == room).unwrap();
-            r.file.link.iter().map(|l| l.needs.as_str()).collect()
+        let links = |room: u32| {
+            &rooms
+                .iter()
+                .find(|r| r.file.room == room)
+                .unwrap()
+                .file
+                .link
         };
+        let needs =
+            |room: u32| -> Vec<String> { links(room).iter().map(|l| l.expr.to_string()).collect() };
         // From the cool hall: into the furnace asks it, into the kiln
         // (hot too) as well; brackets keep an `or` whole.
         assert_eq!(
@@ -144,6 +152,10 @@ mod tests {
         assert_eq!(needs(2), ["hookshot", "always"]);
         // Already naming the tunic: left alone, no second word.
         assert_eq!(needs(3), ["goron-tunic or hover-boots"]);
+        // Each link's own text stays as its file has it: the editor writes
+        // it, and pairs a link with the one back by it.
+        let written: Vec<&str> = links(1).iter().map(|l| l.needs.as_str()).collect();
+        assert_eq!(written, ["always", "hookshot or bow", "always"]);
     }
 
     /// Heat's rule doesn't open a link switched off.

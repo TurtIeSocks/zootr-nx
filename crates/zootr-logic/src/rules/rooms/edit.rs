@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 
 use super::write::{append, fresh, link_over};
-use super::{Key, MAIN, Room, Via, draw, pins, tree};
+use super::{Key, MAIN, Room, Via, draw, part_of, pins, tree};
 use crate::rules::set::{block, file_at, quote, set_at, set_in, write_checked};
 use crate::rules::{Book, data};
 
@@ -46,6 +46,7 @@ pub fn set_link(dir: &Path, at: &LinkAt, needs: &str) -> Result<PathBuf> {
     let mut files = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&files))?;
     let room = room_at(&book, at.leaf)?;
+    let needs = &draw::kept(&book, room, needs)?;
     let key = (at.from, at.to, at.to_part, at.via);
     let link = (room.file.link.iter())
         .find(|l| (l.from, l.to, l.to_part, l.via) == key)
@@ -82,7 +83,8 @@ pub fn set_link(dir: &Path, at: &LinkAt, needs: &str) -> Result<PathBuf> {
 /// derived check, which keeps the derived need and why `edit` doesn't set
 /// (with no evidence, a guess). A check moved off its room's main part
 /// names its new part's spot. In a moved place the drawn entry itself
-/// takes the change ([`draw::set_checks`]). All or nothing. Returns the
+/// takes the change ([`draw::set_checks`]). A check in two parts of its
+/// room is refused: it has a rule in each. All or nothing. Returns the
 /// files written.
 pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Result<Vec<PathBuf>> {
     ensure!(
@@ -98,6 +100,15 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
         moved.len() < 2,
         "only some of these checks are in a moved place: write them apart"
     );
+    for (leaf, hash) in checks {
+        let copies = (room_at(&book, leaf)?.file.check.iter()).filter(|c| c.hash == *hash);
+        let parts: Vec<String> = copies.map(|c| part_of(c.part).to_string()).collect();
+        ensure!(
+            parts.len() < 2,
+            "{leaf}: check {hash} stands in parts {}, each with its own rule: set it from its card",
+            parts.join(" and ")
+        );
+    }
     if moved.contains(&true) {
         return draw::set_checks(dir, files, &book, checks, edit);
     }
@@ -109,12 +120,15 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
             .find(|c| c.hash == *hash)
             .with_context(|| format!("{leaf} has no check {hash}"))?;
         let mut fields = vec![];
+        let needs = (edit.needs.as_deref())
+            .map(|n| draw::kept(&book, room, n))
+            .transpose()?;
         let kept = |set: &Option<String>, derived: &str| match (set, check.confirmed) {
             (Some(s), _) => Some(quote(s)),
             (None, false) => Some(quote(derived)),
             (None, true) => None,
         };
-        fields.extend(kept(&edit.needs, &check.needs).map(|n| ("needs", n)));
+        fields.extend(kept(&needs, &check.needs).map(|n| ("needs", n)));
         fields.extend(kept(&edit.why, &check.why).map(|w| ("why", w)));
         if let Some(part) = edit.part {
             fields.push(("part", quote(&part.to_string())));
@@ -208,6 +222,7 @@ pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<Pa
 mod tests {
     use super::super::write::{derived_scratch, scratch};
     use super::*;
+    use crate::rules::switches::Switches;
 
     /// A live room's leaf and a derived check of it on its main part, and
     /// one on another part, with that part's key.
@@ -266,6 +281,66 @@ mod tests {
                 ("bow", "from the ledge")
             );
         }
+    }
+
+    /// The rule box offers a switch by its short name: a file keeps its hash,
+    /// in a place not moved too.
+    #[test]
+    fn a_switch_typed_by_name_is_kept_by_its_hash() {
+        needs_names!();
+        let dir = derived_scratch("set-switch");
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, check, ..) = two_checks(&book);
+        let room = room_at(&book, &leaf).unwrap();
+        let place = book.places.iter().find(|p| p.holds(&room.node));
+        let switches = Switches::of(&book, place);
+        let (flag, name) = switches.names().next().unwrap();
+        let (typed, stored) = (format!("switch:{name}"), format!("flag:#{flag:08x}"));
+        let edit = CheckEdit {
+            needs: Some(typed.clone()),
+            ..Default::default()
+        };
+        set_checks(&dir, &[(leaf.clone(), check)], &edit).unwrap();
+        let link = room.file.link.first().unwrap();
+        let at = LinkAt {
+            leaf: &leaf,
+            from: link.from,
+            to: link.to,
+            to_part: link.to_part,
+            via: link.via,
+        };
+        set_link(&dir, &at, &typed).unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        let file = &room_at(&book, &leaf).unwrap().file;
+        let kept = file.check.iter().find(|c| c.hash == check).unwrap();
+        assert_eq!(kept.needs, stored);
+        assert!(file.link.iter().any(|l| l.needs == stored));
+    }
+
+    /// A check in two parts of a room has a rule in each, and a selection
+    /// says only which check: neither rule is written over by guess.
+    #[test]
+    fn a_check_in_two_parts_is_left_to_its_own_card() {
+        needs_names!();
+        let dir = scratch("set-two-parts");
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, hash) = (book.rooms.iter())
+            .find_map(|r| {
+                let checks = &r.file.check;
+                let twice = |h| checks.iter().filter(|c| c.hash == h).count() > 1;
+                let c = checks.iter().find(|c| twice(c.hash))?;
+                Some((r.leaf.clone(), c.hash))
+            })
+            .expect("a check in two parts of one room");
+        let before = data::read(&dir).unwrap();
+        let edit = CheckEdit {
+            needs: Some("bow".into()),
+            why: Some("Fake shot".into()),
+            ..Default::default()
+        };
+        let err = set_checks(&dir, &[(leaf, hash)], &edit).unwrap_err();
+        assert!(err.to_string().contains("in parts"), "{err}");
+        assert!(data::read(&dir).unwrap() == before, "nothing written");
     }
 
     #[test]

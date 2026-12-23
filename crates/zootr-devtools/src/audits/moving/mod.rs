@@ -229,7 +229,7 @@ fn shape(r: &Room) -> Shape {
             from: l.from,
             to: l.to,
             to_part: l.to_part,
-            free: !l.off && l.needs.trim() == ALWAYS && l.via.tool().is_none(),
+            free: !l.off && l.expr.to_string() == ALWAYS && l.via.tool().is_none(),
         })
         .collect();
     Shape {
