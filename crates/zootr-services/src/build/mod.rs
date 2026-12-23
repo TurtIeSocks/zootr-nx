@@ -9,7 +9,7 @@ mod trust;
 
 use ounce_formats::paths;
 use std::io::{BufRead, BufReader, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ExitStatus, Stdio};
 use std::sync::Mutex;
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -151,20 +151,21 @@ fn built(target: &Target) -> Option<Status> {
     })
 }
 
-/// The targets being rebuilt, by name.
-static REBUILDING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// The builds being rebuilt, by patch list: slots can share one.
+static REBUILDING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
-/// A target's place in [`REBUILDING`], given up on drop.
-struct Held(String);
+/// A build's place in [`REBUILDING`], given up on drop.
+struct Held(PathBuf);
 
 impl Held {
-    fn take(name: &str) -> Result<Held> {
-        let mut names = REBUILDING.lock().unwrap();
-        if names.iter().any(|n| n == name) {
-            bail!("{name} is already being rebuilt");
+    fn take(target: &Target) -> Result<Held> {
+        let build = (target.manifest()).unwrap_or_else(|| target.mod_dir.clone());
+        let mut builds = REBUILDING.lock().unwrap();
+        if builds.contains(&build) {
+            bail!("{} is already being rebuilt", target.name);
         }
-        names.push(name.to_owned());
-        Ok(Held(name.to_owned()))
+        builds.push(build.clone());
+        Ok(Held(build))
     }
 }
 
@@ -211,7 +212,7 @@ fn rebuild_among(
         "{name}'s exefs patch carries a seed's table, so every seed would rebuild it: \
          install seeds through install::install (zootr shuffle, the app), which splits it out"
     );
-    let _held = Held::take(name)?;
+    let _held = Held::take(target)?;
     run.step(Step::Rebuilding)?;
     let (program, rest) = args.split_first().context("an empty rebuild command")?;
     let mut command = zootr_game::platform::command(program);
@@ -811,11 +812,20 @@ mod tests {
     }
 
     #[test]
-    fn one_rebuild_per_target_at_a_time() {
-        let held = Held::take("FakeHeld").unwrap();
-        assert!(Held::take("FakeHeld").is_err());
-        let other = Held::take("FakeOther").unwrap();
+    fn one_rebuild_per_build_at_a_time() {
+        let dir = game("held");
+        let one = target(&dir);
+        // Another slot of the same build: its rebuild writes the same files.
+        let slot = Target {
+            name: "FakeSlot".into(),
+            ..one.clone()
+        };
+        let apart = target(&game("held-apart"));
+        let held = Held::take(&one).unwrap();
+        assert!(Held::take(&one).is_err());
+        assert!(Held::take(&slot).is_err());
+        let other = Held::take(&apart).unwrap();
         drop((held, other));
-        assert!(Held::take("FakeHeld").is_ok());
+        assert!(Held::take(&slot).is_ok());
     }
 }
