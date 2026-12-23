@@ -76,7 +76,7 @@ const SAME_SHOP: f32 = 5.0;
 pub const SOURCES: [(&Name, &Name); 1] =
     [(actor::SHOP_WEAPON_SHIELD_DEKU, actor::T_BOX_SHIELD_DEKU)];
 /// Every shop, in spoiler order.
-pub const SHOPS: [&str; 8] = [
+pub const SHOPS: [&str; crate::settings::SHOPS] = [
     "Kokiri Shop",
     "Market Bazaar",
     "Market Potion Shop",

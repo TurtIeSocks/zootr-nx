@@ -16,7 +16,7 @@
 
 use anyhow::{Context, Result};
 
-use super::{CELLS, CLEARED, Cell, card_in_hand, jailed};
+use super::{CELLS, CLEARED, Cell, card_in_hand};
 use crate::gamedata::GameData;
 use crate::known::{Name, field, flag};
 use crate::presets::all;
@@ -31,7 +31,7 @@ const LEFT: &Name = field::GERUDO_FORTRESS_MEET_FOUR_CARPENTER_NUM_OF_CARPENTER_
 /// counts, and under Freed the clear event's results and the head
 /// carpenter's intro. Nothing under Normal.
 pub fn edits(gd: &GameData, mode: GerudoFortress) -> Result<Vec<String>> {
-    let freed: Vec<&Cell> = CELLS.iter().filter(|c| !jailed(mode, c)).collect();
+    let freed: Vec<&Cell> = CELLS.iter().filter(|c| !mode.jails(c.n)).collect();
     if freed.is_empty() {
         return Ok(Vec::new());
     }
@@ -131,7 +131,7 @@ mod tests {
         let edits = edits(&gd, GerudoFortress::Fast).unwrap();
         for cell in &CELLS {
             let freed = edits.contains(&format!("{}=true", cell.saved));
-            assert_eq!(freed, !jailed(GerudoFortress::Fast, cell), "{}", cell.n);
+            assert_eq!(freed, !GerudoFortress::Fast.jails(cell.n), "{}", cell.n);
         }
         assert!(edits.contains(&format!("{HELPED}=3")));
         assert!(edits.contains(&format!("{LEFT}=1")));

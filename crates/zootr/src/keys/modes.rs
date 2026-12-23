@@ -3,29 +3,7 @@
 //! Fortress's keys after them.
 
 use super::*;
-use crate::settings::picks;
-
-picks! {
-    /// How one dungeon's small keys come: as its ring, or one key at a time.
-    KeyMode {
-        /// One copy, which fills the dungeon's counter at once
-        Rings = "rings";
-        /// One copy for each key, each adding one to the counter. Keys left in
-        /// their chests or held from the start ask the same counts.
-        #[default]
-        Singles = "singles";
-    }
-}
-
-impl KeyMode {
-    /// How many copies `keys` stands for: one ring, or that many keys.
-    pub(crate) fn count(self, keys: u32) -> u32 {
-        match self {
-            Self::Rings => 1,
-            Self::Singles => keys,
-        }
-    }
-}
+use crate::settings::{KeyMode, NewGame};
 
 /// Each dungeon's [`KeyMode`], as a seed deals its keys, and the Gerudo
 /// Fortress's after them ([`FORTRESS_N`]). `mixed` rolls one per dungeon
@@ -47,6 +25,22 @@ pub struct KeyModes {
 }
 
 impl KeyModes {
+    /// How each dungeon's small keys come in `new_game`, its keys setting
+    /// read with the mixed roll done off its seed. A pure function of the
+    /// two, so a seed always deals the same keys and a door reroll can't
+    /// shift them.
+    pub fn of(new_game: &NewGame) -> Self {
+        Self::roll(new_game.keys, new_game.seed)
+            .with_parts(&new_game.key_parts)
+            .with_bosses(new_game.boss_keys)
+            .with_ganon_goal(new_game.ganons_boss_key.preset().is_some())
+            .with_fortress(
+                new_game.fortress_keys,
+                new_game.gerudo_fortress.jailed(),
+                new_game.seed,
+            )
+    }
+
     /// Every dungeon dealing a ring, for naming a copy before any seed's
     /// own roll is known.
     pub fn unrolled() -> Self {

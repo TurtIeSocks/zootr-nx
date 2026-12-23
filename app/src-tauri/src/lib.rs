@@ -144,7 +144,7 @@ async fn set_config(app: AppHandle, config: Config) -> Res<Vec<String>> {
             settings_version: zootr::settings::SettingsVersion::CURRENT,
             ..config
         };
-        favorites::check(&config.favorites)?;
+        zootr::config::favorites::check(&config.favorites)?;
         let mut notes = config.fix_mods_roots();
         notes.extend(zootr::settings::fit_bottles(&mut config.draft.settings)?);
         if let Some(game) = config

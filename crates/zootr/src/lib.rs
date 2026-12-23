@@ -24,6 +24,7 @@ pub mod ap;
 #[cfg(test)]
 mod api_lock;
 pub mod arrivals;
+pub mod asked;
 pub mod audio;
 pub mod autosave;
 pub mod beans;

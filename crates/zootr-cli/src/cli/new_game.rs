@@ -1,11 +1,13 @@
 //! The flags for how a new save starts, shared by the commands that make
 //! one: the library's, by the names the commands here call them.
 
-pub(super) use crate::settings::Asked as NewGame;
+pub(super) use crate::asked::Asked as NewGame;
 
 #[cfg(test)]
+use crate::asked::setting;
+#[cfg(test)]
 use crate::settings::{
-    At, Bridge, DoorOfTime, GerudoFortress, OpenForest, Setting, Settings, Trials, setting,
+    At, Bridge, DoorOfTime, GerudoFortress, OpenForest, Setting, Settings, Trials,
 };
 #[cfg(test)]
 use crate::{presets, settings};

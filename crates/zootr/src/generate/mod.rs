@@ -5,7 +5,6 @@
 //! targets in `install`, and one seed built and put where it goes in
 //! `place`.
 
-mod args;
 mod bench;
 mod deal;
 pub mod exclude;
@@ -27,7 +26,6 @@ mod write;
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub use args::SeedArgs;
 pub use bench::{Bench, bench};
 pub use extras::{Drafts, Extras};
 pub use frozen::spend_sim;

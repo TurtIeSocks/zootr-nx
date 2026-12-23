@@ -5,14 +5,14 @@ use serde_json::Value;
 
 use super::difficulty::Percent;
 use super::{
-    Beans, Bombchus, BossKeys, Bridge, DoorOfTime, DungeonKeys, DungeonRewards, Enemies, Frogs,
-    GerudoFortress, MapsCompasses, OpenForest, Pick, Scrubs, Settings, Sizes, StoneHints, Trials,
+    BIG_POES, Beans, Bombchus, BossKeys, Bridge, CUCCOS, DoorOfTime, DungeonKeys, DungeonRewards,
+    Enemies, Frogs, GerudoFortress, MapsCompasses, OpenForest, Pick, Scrubs, Settings, Sizes,
+    StoneHints, Trials,
 };
 
 use crate::prices::{Mode, Part, Seller};
 use crate::settings::Setting;
 use crate::starting::{self, Start};
-use crate::time_savers;
 use crate::vocab::Item;
 
 /// The one price every Business Scrub asked, and every merchant check
@@ -201,14 +201,8 @@ fn became(old: &str, on: bool) -> Option<(Setting, Value)> {
         (QUIET_ENEMIES, false) => chose(Enemies::Vanilla.pick()),
         (MAGIC_WITH_FIRST_ITEM, on) => Some((Setting::ShuffleMagicMeter, (!on).into())),
         (BUNNY_HOOD, on) => Some((Setting::BunnyHoodSpeed, if on { 150 } else { 100 }.into())),
-        (ONE_BIG_POE, on) => Some((
-            Setting::BigPoeCount,
-            if on { 1 } else { time_savers::BIG_POES }.into(),
-        )),
-        (ANJU_ONE_CUCCO, on) => Some((
-            Setting::AnjuCuccoCount,
-            if on { 1 } else { time_savers::CUCCOS }.into(),
-        )),
+        (ONE_BIG_POE, on) => Some((Setting::BigPoeCount, if on { 1 } else { BIG_POES }.into())),
+        (ANJU_ONE_CUCCO, on) => Some((Setting::AnjuCuccoCount, if on { 1 } else { CUCCOS }.into())),
         _ => None,
     }
 }

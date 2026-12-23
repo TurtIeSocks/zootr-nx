@@ -417,7 +417,7 @@ mod tests {
         (rooms[DODONGO], rooms[FOREST], rooms[BARINADE]) = (FOREST, BARINADE, DODONGO);
         // The warp is on there, and the Door of Time open, for adult Link to
         // clear the temple's way first.
-        let mut settings = settings::favorite("randomizer").unwrap();
+        let mut settings = settings::favorites::randomizer();
         settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let (_, doors) = led(&romfs, rooms);

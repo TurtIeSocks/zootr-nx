@@ -20,10 +20,8 @@ use super::{Runs, SET_INT, revalue, reworded};
 use crate::flows::{self, Rewrites};
 use crate::graphs::logic;
 use crate::known::{Name, actor, field, flag, flow, map};
+use crate::settings::CUCCOS as ALL;
 use crate::text::Copies;
-
-/// The game's count: every cucco of hers.
-pub(crate) const ALL: i32 = 7;
 
 /// Her count and her "none in yet" question start from `n`.
 pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites, n: i32) -> Result<()> {

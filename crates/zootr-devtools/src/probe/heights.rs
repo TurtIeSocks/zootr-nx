@@ -68,7 +68,7 @@ const WRITERS: [Writer; 13] = [
     crate::bronze_scale::write,
     crate::rocs_feather::write,
     |romfs, builder, tables| {
-        let hunt = crate::hunt::Hunt::new(1, 1)?;
+        let hunt = crate::settings::Hunt::new(1, 1)?;
         crate::hunt::piece::write(romfs, builder, tables, Some(hunt))
     },
     crate::souls::write_all,

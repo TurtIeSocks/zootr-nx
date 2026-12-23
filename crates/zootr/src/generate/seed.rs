@@ -13,6 +13,7 @@ use crate::entrances::{
     DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, grottos, interiors, reveal,
 };
 use crate::gamedata::got_flag;
+use crate::keys::KeyModes;
 use crate::logic::{Got, World};
 use crate::progress::{Run, Step};
 use crate::rules::{self, Book, Have};
@@ -197,7 +198,7 @@ pub(super) fn spotted(
     let names = (SeedNames::load(romfs, actors)?)
         .packs(&new_game.packs)?
         .progressive(crate::progressive::Lines::of(&new_game))
-        .keys(new_game.key_modes())
+        .keys(KeyModes::of(&new_game))
         .foreign(&new_game.foreign);
     let mut spots: Vec<Spot> = (dealt.placements.iter())
         .map(|p| Spot::new(p, &names))
@@ -246,8 +247,7 @@ pub(super) fn walked(
 /// Each dungeon whose small keys come as a ring, by name. Only a mixed
 /// seed mixes, so every other setting names none.
 fn key_rings(new_game: &NewGame, names: &SeedNames) -> Vec<String> {
-    new_game
-        .key_modes()
+    KeyModes::of(new_game)
         .rings()
         .into_iter()
         .map(|dungeon| names.area(dungeon.get()))
@@ -779,10 +779,9 @@ mod tests {
             held[0]
         };
         let of = |id: Setting, value: serde_json::Value| Settings::from([(id, value)]);
-        let favorite = |id: &str| settings::favorites::find(id, &[]).unwrap();
         assert!(!runs(&Settings::new(), 0));
-        assert!(!runs(&favorite("vanilla-plus"), 0));
-        assert!(runs(&favorite("randomizer"), 0));
+        assert!(!runs(&settings::favorites::vanilla_plus(), 0));
+        assert!(runs(&settings::favorites::randomizer(), 0));
         assert!(runs(&of(Setting::OpenForest, OpenForest::Open.into()), 0));
         assert!(runs(&of(Setting::Chests, true.into()), 0));
         assert!(!runs(&of(Setting::Chests, false.into()), 0));

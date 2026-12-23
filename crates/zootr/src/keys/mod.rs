@@ -13,13 +13,13 @@ use crate::map_copies;
 use crate::names::Names;
 use crate::rng::Rng;
 use crate::rules::{Ctx, Need};
-use crate::settings::{BossKeys, DungeonKeys, FortressKeys, Id, Setting};
+use crate::settings::{self, BossKeys, DungeonKeys, FortressKeys, Id, KeyMode, Setting};
 use crate::{key_rooms, key_tints};
 
 pub mod doors;
 mod modes;
 pub mod worst;
-pub use modes::{KeyMode, KeyModes};
+pub use modes::KeyModes;
 
 pub const SMALL: &Name = item::DUNGEON_SMALL_KEY;
 pub const BOSS: &Name = item::DUNGEON_BOSS_KEY;
@@ -46,7 +46,7 @@ impl Dungeon {
 }
 
 /// Each dungeon with keys.
-pub const DUNGEONS: [Dungeon; 8] = [
+pub const DUNGEONS: [Dungeon; settings::KEYED] = [
     Dungeon::new(flow::BOTTOM_OF_THE_WELL, 2, None),
     Dungeon::new(flag::FOREST_TEMPLE, 5, Some(map::PHANTOM_GANON_STAGE)),
     Dungeon::new(flag::FIRE_TEMPLE, 8, Some(map::VOLVAGIA_STAGE)),

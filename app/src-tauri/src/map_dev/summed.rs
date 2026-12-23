@@ -11,6 +11,7 @@ use serde::Serialize;
 use specta::Type;
 use zootr::generate::Rolled;
 use zootr::history::History;
+use zootr::keys::KeyModes;
 use zootr::logic::World;
 use zootr::logic::sets::{KEEP, Sets};
 use zootr::rules::Book;
@@ -103,7 +104,7 @@ pub(crate) fn summed(romfs: &Romfs, book: &Book, seed: &Seed) -> anyhow::Result<
     let sets = Sets::new(&world, &start, &pool, KEEP);
     let reached = (seed.label.is_some()).then(|| world.play(&start, &held).reached);
     // An event has no actor to name it by: it reads as its id made readable.
-    let names = SeedNames::load(romfs, pool.keys().copied())?.keys(seed.new_game.key_modes());
+    let names = SeedNames::load(romfs, pool.keys().copied())?.keys(KeyModes::of(&seed.new_game));
     Ok(Summed {
         sets,
         names,

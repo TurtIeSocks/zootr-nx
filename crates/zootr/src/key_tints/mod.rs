@@ -28,11 +28,12 @@ use crate::colors::paint::Color;
 use crate::copies::as_credits;
 use crate::copies::{MADE, Sets, copy, own_pack, pointed};
 use crate::keys::{
-    BOSS, DUNGEONS, Dungeon, FORTRESS, FORTRESS_KEY, FORTRESS_N, KeyMode, KeyModes, SMALL,
-    boss_flag, dungeon, dungeon_of, has_boss, small_flag,
+    BOSS, DUNGEONS, Dungeon, FORTRESS, FORTRESS_KEY, FORTRESS_N, KeyModes, SMALL, boss_flag,
+    dungeon, dungeon_of, has_boss, small_flag,
 };
 use crate::known::{Name, actor, flag, flow, item};
 use crate::notes;
+use crate::settings::KeyMode;
 use crate::text::{Copies, CopyLine, Named, Says};
 pub use bosses::{Bosses, write_castle};
 use paint::{Host, Look};

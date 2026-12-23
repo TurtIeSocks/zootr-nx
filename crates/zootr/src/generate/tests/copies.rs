@@ -108,15 +108,15 @@ fn a_mixed_seed_deals_one_copy_for_its_ring_dungeons_and_one_for_every_other_key
         let copy = crate::key_tints::ring(n);
         let dealt = report.spots.iter().filter(|s| s.item == copy).count() as u32;
         let want = match modes.mode(n) {
-            crate::keys::KeyMode::Rings => 1,
-            crate::keys::KeyMode::Singles => keys::copies_of(n),
+            crate::settings::KeyMode::Rings => 1,
+            crate::settings::KeyMode::Singles => keys::copies_of(n),
         };
         assert_eq!(
             dealt,
             want,
             "{}: {}",
             d.name,
-            modes.mode(n) == crate::keys::KeyMode::Rings
+            modes.mode(n) == crate::settings::KeyMode::Rings
         );
     }
 }

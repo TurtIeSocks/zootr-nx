@@ -35,7 +35,7 @@ impl NewGame {
         };
         let hunt = match chosen::<WinCondition>(settings, Setting::WinCondition) {
             WinCondition::DefeatGanon => None,
-            WinCondition::TriforceHunt => Some(crate::hunt::Hunt::new(
+            WinCondition::TriforceHunt => Some(Hunt::new(
                 number_of(&schema, settings, Setting::TriforcePieces),
                 number_of(&schema, settings, Setting::TriforcePiecesNeeded),
             )?),
@@ -98,7 +98,7 @@ impl NewGame {
                 keys,
                 boss_keys,
                 match fortress_keys {
-                    FortressKeys::Start => crate::carpenters::jailed_count(gerudo_fortress),
+                    FortressKeys::Start => gerudo_fortress.jailed(),
                     _ => 0,
                 },
                 ganons_boss_key.preset().is_some(),

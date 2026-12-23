@@ -114,6 +114,31 @@ impl DungeonKeys {
     }
 }
 
+/// The dungeons with small keys.
+pub const KEYED: usize = 8;
+
+picks! {
+    /// How one dungeon's small keys come: as its ring, or one key at a time.
+    KeyMode {
+        /// One copy, which fills the dungeon's counter at once
+        Rings = "rings";
+        /// One copy for each key, each adding one to the counter. Keys left in
+        /// their chests or held from the start ask the same counts.
+        #[default]
+        Singles = "singles";
+    }
+}
+
+impl KeyMode {
+    /// How many copies `keys` stands for: one ring, or that many keys.
+    pub fn count(self, keys: u32) -> u32 {
+        match self {
+            Self::Rings => 1,
+            Self::Singles => keys,
+        }
+    }
+}
+
 picks! {
     /// Where the temples' boss keys are: as [`DungeonKeys`], or each copy at any
     /// check.
@@ -217,6 +242,9 @@ picks! {
         Random = "random": "Random (1-8 each shop)";
     }
 }
+
+/// The shops whose slots can be checks.
+pub const SHOPS: usize = 8;
 
 impl ShopSlots {
     /// How many check slots shop number `shop` has on seed `seed`.

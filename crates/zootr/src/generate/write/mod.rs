@@ -25,7 +25,9 @@ use crate::events::Flows;
 use crate::flows::Rewrites;
 use crate::game::Release;
 use crate::gamedata::{GameData, Op};
+use crate::goals::Gate;
 use crate::hints::{Dedicated, Hint};
+use crate::keys::KeyModes;
 use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
@@ -228,7 +230,7 @@ fn opening(
     opening::hold(romfs, &mut rewrites, all, &progress)?;
     hook_event::dev_branch(romfs, &mut rewrites)?;
     crate::return_start::branch(romfs, &mut rewrites, new_game.returns())?;
-    if new_game.key_goal().is_some() {
+    if Gate::GanonsBossKey.goal(new_game).is_some() {
         crate::goal_key::entry(romfs, &mut rewrites)?;
     }
     if new_game.hunt.is_some() {
@@ -598,7 +600,7 @@ fn write_text(
     lines.extend(scrubs::sold_out(drops, new_game.scrubs));
     let fortress = new_game.fortress_keys.copies();
     let mut key_lines = key_tints::captions(
-        &new_game.key_modes(),
+        &KeyModes::of(new_game),
         boss_copies(new_game, drops),
         fortress,
     );
@@ -669,7 +671,7 @@ fn given<'a>(new_game: &'a Rolled, drops: &'a HashMap<u64, Drop>) -> impl Iterat
 fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
     let mut items = given(new_game, drops);
     new_game.on.has(Setting::KeyColors)
-        || new_game.key_modes().copies()
+        || KeyModes::of(new_game).copies()
         || new_game.fortress_keys.copies()
         || items.any(|i| key_tints::key_dungeon(i).is_some())
 }
@@ -679,7 +681,7 @@ fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
 pub(super) fn boss_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> key_tints::Bosses {
     match key_copies(new_game, drops) {
         true => key_tints::Bosses::All,
-        false if new_game.key_goal().is_some() => key_tints::Bosses::Castle,
+        false if Gate::GanonsBossKey.goal(new_game).is_some() => key_tints::Bosses::Castle,
         false => key_tints::Bosses::None,
     }
 }
@@ -708,7 +710,7 @@ fn sets(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::co
     let fortress = new_game.fortress_keys.copies();
     let mut sets = key_tints::sets(
         boss_copies(new_game, drops),
-        &new_game.key_modes(),
+        &KeyModes::of(new_game),
         fortress,
     );
     if maps_move(new_game).dealt() {
