@@ -48,6 +48,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result, ensure};
+use oot_api::Check;
 use ounce_formats::ainb::Patch;
 use ounce_formats::{Byml, murmur3};
 use ounce_romfs::Romfs;
@@ -351,9 +352,10 @@ pub fn pairs(holders: &[Holder]) -> Vec<(u64, u64)> {
 /// set, not once Link has the letter. Nothing when it isn't among
 /// `holders`.
 pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder]) -> Result<()> {
-    let Some(letter) = holders.iter().find(|h| h.after == After::Deleted) else {
+    let letter = Check::LHUnderwaterItem.hash();
+    if !holders.iter().any(|h| h.hash == letter) {
         return Ok(());
-    };
+    }
     let rel = logic(map::HYRULE_FIELD_LAKE_HYLIA_CHILD_PREFAB_9E98);
     let mut patch = Patch::new(romfs.read(&rel)?)?;
     let key = (
@@ -368,7 +370,7 @@ pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder])
         .collect();
     ensure!(!reads.is_empty(), "{rel} never reads {got}");
     for i in reads {
-        patch.set_str(i, key.1, &flag(letter.hash))?;
+        patch.set_str(i, key.1, &flag(letter))?;
     }
     rewrites.insert(rel, patch.into_bytes());
     Ok(())
@@ -467,8 +469,6 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
-
-    use oot_api::Check;
 
     use zootr_hook::Spot;
 
@@ -899,12 +899,21 @@ mod tests {
         assert_eq!(spots[0].name, Spot::name_hash(b"Obj_FakeStandIn_001"));
     }
 
+    /// The Blue Rupee tree goes by its own module too, and leaves the
+    /// letter's alone.
     #[test]
     fn no_letter_no_rewrite() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        delete_letter(&romfs, &mut rewrites, &[]).unwrap();
-        assert!(rewrites.is_empty());
+        let trees = crate::pickups::TREES.checks(&romfs).unwrap();
+        let tree: Vec<Holder> = (holders(&trees, &moved(&trees)).into_iter())
+            .filter(|h| h.after == After::Deleted)
+            .collect();
+        assert_eq!(tree.len(), 1);
+        for holders in [&[][..], &tree] {
+            let mut rewrites = Rewrites::new();
+            delete_letter(&romfs, &mut rewrites, holders).unwrap();
+            assert!(rewrites.is_empty());
+        }
     }
 
     #[test]
