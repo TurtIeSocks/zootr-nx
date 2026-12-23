@@ -24,6 +24,7 @@ mod lines;
 mod seed;
 mod silver;
 mod skips;
+mod table;
 mod twins;
 mod vanilla;
 
