@@ -33,6 +33,7 @@ pub mod silver;
 pub mod switches;
 mod wallet;
 pub mod waterfall;
+mod whole;
 mod words;
 
 pub use set::quote;
