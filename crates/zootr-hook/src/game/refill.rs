@@ -6,6 +6,8 @@ use core::sync::atomic::Ordering;
 use super::dev::{player, single};
 use super::{at, shared};
 use crate::Table;
+use crate::layout::At;
+use crate::layout::actor::Actor;
 use crate::switches::{
     COUNT, Cap, ENTRIES, HEARTS, INT, LIFE, MAP, MAP_SIZE, STRING64, STRING64_SIZE, TABLE, bag_cap,
     held, index, meter, take_kill, top_up,
@@ -13,7 +15,7 @@ use crate::switches::{
 
 /// Top each value a switch that is on holds up to its cap. A value at its
 /// cap, or one GameData doesn't hold yet, is left alone.
-pub unsafe fn refill(main: usize, table: &Table, actor: usize) {
+pub unsafe fn refill(main: usize, table: &Table, actor: At<Actor>) {
     let word = shared(main).switches.load(Ordering::Relaxed);
     if word == 0 {
         return;

@@ -3,8 +3,10 @@
 use core::sync::atomic::Ordering;
 
 use super::dev::{clock, player, playing, start};
-use super::{at, shared};
-use crate::traps::{BAD_CONDITIONS, COMPONENTS, END, EVENT, ON, spring, unmake};
+use super::shared;
+use crate::layout::At;
+use crate::layout::actor::{Actor, BadConditions, Components};
+use crate::traps::{END, EVENT, spring, unmake};
 use crate::{Outcome, Table};
 
 /// Start the trap event for the next trap waiting, while no event plays
@@ -14,7 +16,7 @@ use crate::{Outcome, Table};
 /// # Safety
 /// `actor` is the actor whose update is hooked, and the table's offsets
 /// are this build's.
-pub unsafe fn freeze(main: usize, table: &Table, actor: usize) {
+pub unsafe fn freeze(main: usize, table: &Table, actor: At<Actor>) {
     let o = table.offsets;
     let shared = shared(main);
     let out = shared.sensing.load(Ordering::Relaxed) != 0;
@@ -25,11 +27,10 @@ pub unsafe fn freeze(main: usize, table: &Table, actor: usize) {
     {
         return;
     }
-    let Some(conditions) = (unsafe { at(actor, COMPONENTS).and_then(|c| at(c, BAD_CONDITIONS)) })
-    else {
+    let Some(conditions) = (unsafe { actor.part(Components::BAD_CONDITIONS) }) else {
         return;
     };
-    let on = unsafe { *((conditions + ON) as *const u32) };
+    let on = unsafe { conditions.get(BadConditions::ON) };
     let (now, rate) = clock();
     let last = shared.sprung.load(Ordering::Relaxed);
     let since = (last != 0).then(|| now.wrapping_sub(last));

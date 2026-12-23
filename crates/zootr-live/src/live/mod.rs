@@ -11,6 +11,7 @@ use anyhow::{Result, bail};
 
 use ounce_formats::KEYED;
 use zootr_hook::keys::{KEY_STRIDE, KEY_VALUE, KEYS, find};
+use zootr_hook::layout::{At, Field, Path, Plain};
 
 use crate::gamedata::GameData;
 use crate::known::field;
@@ -107,6 +108,25 @@ pub trait Memory {
 
     fn u64(&self, at: u64) -> Result<u64> {
         Ok(u64::from_le_bytes(self.read(at, 8)?.try_into().unwrap()))
+    }
+
+    /// The value at `field` of the `T` at `of`, in one read.
+    fn get<T, V: Plain>(&self, of: At<T>, field: Field<T, V>) -> Result<V> {
+        let (at, len) = field.span(of);
+        Ok(V::from_bytes(&self.read(at, len)?))
+    }
+
+    fn set<T, V: Plain>(&self, of: At<T>, field: Field<T, V>, value: V) -> Result<()> {
+        self.write(field.span(of).0, &value.bytes())
+    }
+
+    /// What `path` leads to from the `T` at `of`, a read for each step.
+    fn along<T, U, const N: usize>(&self, of: At<T>, path: Path<T, U, N>) -> Result<At<U>> {
+        let mut at = of.addr();
+        for step in path.steps() {
+            at = self.u64(at + step as u64)?;
+        }
+        Ok(at.into())
     }
 }
 
@@ -499,6 +519,33 @@ pub(crate) mod tests {
 
     fn put(b: &mut [u8], at: usize, v: &[u8]) {
         b[at..at + v.len()].copy_from_slice(v);
+    }
+
+    #[test]
+    fn a_field_reads_and_writes_at_its_struct() {
+        use zootr_hook::layout::actor::{Actor, Components, Controller};
+        let (link, parts) = (At::<Actor>::new(0x1000), At::<Components>::new(0x2000));
+        let mem = Fake::new(vec![(0x1000, vec![0; 0x400]), (0x2000, vec![0; 0x100])]);
+        mem.set(link, Actor::COMPONENTS, parts).unwrap();
+        mem.set(link, Actor::POSITION, [1.0, 2.0, 3.0]).unwrap();
+        assert_eq!(mem.u64(0x1000 + 0x270).unwrap(), 0x2000);
+        assert_eq!(mem.get(link, Actor::COMPONENTS).unwrap(), parts);
+        assert_eq!(mem.get(link, Actor::POSITION).unwrap(), [1.0, 2.0, 3.0]);
+        // A pointer at each step's place, each back into the same block.
+        for (from, to) in [
+            (0x50, 0x2060),
+            (0x80, 0x2090),
+            (0xa0, 0x20b0),
+            (0xb8, 0x20f0),
+        ] {
+            mem.write(0x2000 + from, &u64::to_le_bytes(to)).unwrap();
+        }
+        let controller: At<Controller> = mem.along(parts, Components::CONTROLLER).unwrap();
+        assert_eq!(controller.addr(), 0x20f0);
+        assert!(
+            mem.get(controller, Controller::FALLING).is_err(),
+            "unmapped"
+        );
     }
 
     /// A game whose tables hold these entries. Each map lists its entries

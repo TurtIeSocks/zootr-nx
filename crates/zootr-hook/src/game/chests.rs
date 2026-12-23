@@ -3,9 +3,10 @@
 
 use core::ffi::CStr;
 
-use super::{ACTOR, Hash, MAX, at, dev, dream, func, name, shared};
+use super::{Hash, MAX, at, dev, dream, func, name, shared};
+use crate::layout::At;
+use crate::layout::actor::{Actor, AiActor, Components, DropRead, Holder, Node, Placed};
 use crate::low::LOW;
-use crate::traps::COMPONENTS;
 use crate::{CHESTS, Chest, IF, List, Offsets, Table, after_grant, give, pick};
 
 /// The pouch count of a name.
@@ -38,11 +39,11 @@ pub(super) unsafe fn record(main: usize, table: &Table, node: usize) -> Option<(
     let file = unsafe { name(*(input(0x38)? as *const *const u8)) }?;
     let (line, _, level) = table.find(file)?;
     let index = unsafe { *(input(0x30)? as *const u32) };
-    let actor = unsafe { at(at(node, 8)?, 8)? };
+    let actor = unsafe { At::<Node>::new(node).actor()? };
     let holder = unsafe { holder(actor)? };
     let chest = Chest {
-        actor,
-        holder,
+        actor: actor.0,
+        holder: holder.0,
         name: level.drop.as_ptr() as usize,
         index,
         line,
@@ -61,8 +62,8 @@ pub(super) unsafe fn record(main: usize, table: &Table, node: usize) -> Option<(
 ///
 /// # Safety
 /// `actor` is a live actor's.
-pub(super) unsafe fn holder(actor: usize) -> Option<usize> {
-    unsafe { at(at(at(actor, ACTOR)?, COMPONENTS)?, 0x110) }
+pub(super) unsafe fn holder(actor: At<AiActor>) -> Option<At<Holder>> {
+    unsafe { actor.to(AiActor::ACTOR)?.part(Components::HOLDER) }
 }
 
 /// Recreate the content of every closed chest of `added`'s lines as the
@@ -198,15 +199,25 @@ unsafe fn slot(main: usize, o: &Offsets, chest: &Chest, key: u32) -> Option<usiz
     (vtable == main + o.slot_vtable as usize).then_some(slot)
 }
 
-/// The game actor of the drop reader's placement argument.
-const PLACED: usize = 0x40;
+/// The actor the drop reader's `placement` argument places.
+///
+/// # Safety
+/// As [`drop_value`].
+unsafe fn placed(placement: usize) -> Option<At<Actor>> {
+    unsafe { At::<DropRead>::new(placement).to(DropRead::ACTOR) }
+}
 
 /// The placement's `Drop__DropActor` string.
 ///
 /// # Safety
 /// `placement` is the reader's placement argument.
 pub(super) unsafe fn drop_value(placement: usize) -> Option<*mut u8> {
-    let list = unsafe { at(at(at(at(placement, PLACED)?, COMPONENTS)?, 0)?, 0x10)? };
+    let list = unsafe {
+        placed(placement)?
+            .part(Components::PLACED)?
+            .to(Placed::PARAMS)?
+            .0
+    };
     let count = unsafe { *(list as *const i32) };
     if !(0..=PARAMS).contains(&count) {
         return None;
@@ -228,8 +239,7 @@ pub(super) unsafe fn drop_value(placement: usize) -> Option<*mut u8> {
 /// `placement` is the reader's placement argument, `value` its param's
 /// string buffer.
 pub(super) unsafe fn rewrite(main: usize, table: &Table, placement: usize, value: *mut u8) {
-    let actor = unsafe { at(placement, PLACED) };
-    let give = actor
+    let give = (unsafe { placed(placement) })
         .and_then(|a| unsafe { dream::given(main, table, a) })
         .or_else(|| {
             // A supply stays out of the placement: its name wouldn't say

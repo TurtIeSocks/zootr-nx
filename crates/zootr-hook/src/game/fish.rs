@@ -5,11 +5,10 @@
 //! `Landed` Bool is set here, and the flow's gate gives its item. A seed
 //! without fishsanity writes no fish spots, so none matches.
 
-use super::{at, dev, func, main, table};
+use super::{dev, func, main, table};
 use crate::OFFSETS;
-
-/// A component's actor.
-const OWNER: usize = 0x18;
+use crate::layout::At;
+use crate::layout::actor::Component;
 
 /// The size read: a pointer to the fish's component, its size in cm.
 type Size = unsafe extern "C" fn(*const usize) -> i32;
@@ -20,11 +19,11 @@ type Size = unsafe extern "C" fn(*const usize) -> i32;
 /// Only the game calls this, from the rewritten call site, with `fish`
 /// pointing at the landed fish's component.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn fish_size(fish: *const usize) -> i32 {
+pub unsafe extern "C" fn fish_size(fish: *const At<Component>) -> i32 {
     unsafe {
         land(*fish);
         let size: Size = func(main(), OFFSETS.funcs.fish_size);
-        size(fish)
+        size(fish.cast())
     }
 }
 
@@ -33,7 +32,7 @@ pub unsafe extern "C" fn fish_size(fish: *const usize) -> i32 {
 ///
 /// # Safety
 /// `component` is null or a live component.
-unsafe fn land(component: usize) {
+unsafe fn land(component: At<Component>) {
     unsafe {
         let (Some(placed), Some((main, table))) = (placement(component), table()) else {
             return;
@@ -59,6 +58,6 @@ unsafe fn land(component: usize) {
 ///
 /// # Safety
 /// `component` is null or a live component.
-unsafe fn placement(component: usize) -> Option<u64> {
-    unsafe { super::dream::placed(at(component, OWNER)?) }
+unsafe fn placement(component: At<Component>) -> Option<u64> {
+    unsafe { super::dream::placed(component.to(Component::ACTOR)?) }
 }

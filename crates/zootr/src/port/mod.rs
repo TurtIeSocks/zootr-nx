@@ -625,7 +625,7 @@ impl Port {
             self.fields.len()
         );
         for f in unconfirmed {
-            let _ = writeln!(w, "  {:<20} {:>#7x}  {}", f.name, f.value, f.file);
+            let _ = writeln!(w, "  {:<30} {:>#7x}  {}", f.name, f.value, f.file);
         }
         out
     }

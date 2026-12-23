@@ -6,45 +6,39 @@
 //! comes back with the rest, its effect (a Heart Container's heart)
 //! included. See `docs/research/dream-world-pouch-swap.md`.
 
-use super::{ACTOR, at, dev, name, shared};
+use super::{at, dev, name, shared};
 use crate::dream::{find, swapping};
+use crate::layout::actor::{Actor, AiActor, Placement};
+use crate::layout::pouch::{Pouch, StashNode, StashRow};
+use crate::layout::{At, InRows};
 use crate::shared::DreamGet;
 use crate::table::fnv;
 use crate::{Offsets, Table};
 
-/// The stash, on the pouch system: its node count, how many nodes it has
-/// room for, the node pointers, and the first free node, each free node's
-/// first word the next.
-const COUNT: usize = 0xb28;
-const ROOM: usize = 0xb2c;
-const NODES: usize = 0xb30;
-const FREE: usize = 0xb38;
-/// A node: a pointer to its name, the name's room, the name, the count.
-const NAME_ROOM: usize = 0x8;
-const NAME: usize = 0xc;
+/// A stash node's room for its name.
 const ROOM_FOR_NAME: usize = 0x40;
-const HELD: usize = 0x50;
 /// More nodes than the stash makes room for, so a bad count stops here.
 const MOST: u32 = 1024;
-/// An actor's placement record, and where the record keeps its hash.
-const PLACEMENT: usize = 0x3d8;
-const HASH: usize = 0x88;
 
 /// The placement hash of `actor`.
 ///
 /// # Safety
-/// `actor` is null or a live game actor (`[ai + ACTOR]`).
-pub(super) unsafe fn placed(actor: usize) -> Option<u64> {
-    unsafe { at(actor, PLACEMENT).map(|record| *((record + HASH) as *const u64)) }
+/// `actor` is null or a live game actor ([`AiActor::ACTOR`]).
+pub(super) unsafe fn placed(actor: At<Actor>) -> Option<u64> {
+    unsafe {
+        actor
+            .to(Actor::PLACEMENT)
+            .map(|record| record.get(Placement::HASH))
+    }
 }
 
 /// The pouch system, while the swap holds Link's own pouch in its stash.
 ///
 /// # Safety
 /// The offsets are this build's.
-pub(super) unsafe fn stash(main: usize, o: &Offsets) -> Option<usize> {
-    let pouch = unsafe { at(main, o.manager as usize) }?;
-    let n = unsafe { *((pouch + COUNT) as *const u32) };
+pub(super) unsafe fn stash(main: usize, o: &Offsets) -> Option<At<Pouch>> {
+    let pouch = At::new(unsafe { at(main, o.manager as usize) }?);
+    let n = unsafe { pouch.get(Pouch::STASHED) };
     (n > 0 && n <= MOST).then_some(pouch)
 }
 
@@ -52,14 +46,14 @@ pub(super) unsafe fn stash(main: usize, o: &Offsets) -> Option<usize> {
 ///
 /// # Safety
 /// `pouch` is what [`stash`] answered.
-unsafe fn node(pouch: usize, item: &[u8]) -> Option<usize> {
-    let n = unsafe { *((pouch + COUNT) as *const u32) }.min(MOST) as usize;
-    let nodes = unsafe { at(pouch, NODES) }?;
+unsafe fn node(pouch: At<Pouch>, item: &[u8]) -> Option<At<StashNode>> {
+    let n = unsafe { pouch.get(Pouch::STASHED) }.min(MOST) as usize;
+    let rows = unsafe { pouch.to(Pouch::STASH) }?;
     let mut i = 0;
     while i < n {
-        let node = unsafe { at(nodes, i * 8) };
+        let node = unsafe { rows.to(StashRow::NODE.nth(i, StashRow::SIZE)) };
         if let Some(node) = node
-            && unsafe { name((node + NAME) as *const u8) } == Some(item)
+            && unsafe { name(node.within(StashNode::NAME).chars()) } == Some(item)
         {
             return Some(node);
         }
@@ -72,7 +66,7 @@ unsafe fn node(pouch: usize, item: &[u8]) -> Option<usize> {
 ///
 /// # Safety
 /// `pouch` is what [`stash`] answered.
-pub(super) unsafe fn stashed(pouch: usize, item: &[u8]) -> bool {
+pub(super) unsafe fn stashed(pouch: At<Pouch>, item: &[u8]) -> bool {
     unsafe { node(pouch, item) }.is_some()
 }
 
@@ -81,30 +75,31 @@ pub(super) unsafe fn stashed(pouch: usize, item: &[u8]) -> bool {
 ///
 /// # Safety
 /// `pouch` is what [`stash`] answered.
-unsafe fn bank(pouch: usize, item: &[u8], count: i32) -> bool {
+unsafe fn bank(pouch: At<Pouch>, item: &[u8], count: i32) -> bool {
     unsafe {
         if let Some(node) = node(pouch, item) {
             // Under 1 is owned with no stock (its `IsGet` alone).
-            let held = (node + HELD) as *mut i32;
-            *held = (*held).max(0) + count;
+            let held = node.get(StashNode::HELD).max(0) + count;
+            node.set(StashNode::HELD, held);
             return true;
         }
-        let n = *((pouch + COUNT) as *const u32);
-        let (Some(nodes), Some(free)) = (at(pouch, NODES), at(pouch, FREE)) else {
+        let n = pouch.get(Pouch::STASHED);
+        let (Some(rows), Some(free)) = (pouch.to(Pouch::STASH), pouch.to(Pouch::STASH_FREE)) else {
             return false;
         };
-        if n >= *((pouch + ROOM) as *const u32) || item.len() >= ROOM_FOR_NAME {
+        if n >= pouch.get(Pouch::STASH_ROOM) || item.len() >= ROOM_FOR_NAME {
             return false;
         }
-        *((pouch + FREE) as *mut usize) = *(free as *const usize);
-        *(free as *mut usize) = free + NAME;
-        *((free + NAME_ROOM) as *mut i32) = ROOM_FOR_NAME as i32;
-        let to = (free + NAME) as *mut u8;
+        let text = free.within(StashNode::NAME);
+        pouch.set(Pouch::STASH_FREE, free.get(StashNode::NEXT));
+        free.set(StashNode::NAMED, text);
+        free.set(StashNode::NAME_ROOM, ROOM_FOR_NAME as i32);
+        let to = text.0 as *mut u8;
         core::ptr::copy_nonoverlapping(item.as_ptr(), to, item.len());
         *to.add(item.len()) = 0;
-        *((free + HELD) as *mut i32) = count;
-        *((nodes + n as usize * 8) as *mut usize) = free;
-        *((pouch + COUNT) as *mut u32) = n + 1;
+        free.set(StashNode::HELD, count);
+        rows.nth(n as usize).set(StashRow::NODE, free);
+        pouch.set(Pouch::STASHED, n + 1);
         true
     }
 }
@@ -132,10 +127,10 @@ unsafe fn check<'a>(main: usize, table: &Table<'a>, placed: u64) -> Option<(u32,
 pub(super) unsafe fn opening<'a>(
     main: usize,
     table: &Table<'a>,
-    ai: usize,
+    ai: At<AiActor>,
     give: Option<&[u8]>,
 ) -> Option<&'a [u8]> {
-    let placed = unsafe { placed(at(ai, ACTOR)?) }?;
+    let placed = unsafe { placed(ai.to(AiActor::ACTOR)?) }?;
     let (flag, vanilla, given) = unsafe { check(main, table, placed) }?;
     if given {
         return Some(vanilla);
@@ -153,7 +148,11 @@ pub(super) unsafe fn opening<'a>(
 ///
 /// # Safety
 /// The table's offsets are this build's, `actor` a live game actor.
-pub(super) unsafe fn given<'a>(main: usize, table: &Table<'a>, actor: usize) -> Option<&'a [u8]> {
+pub(super) unsafe fn given<'a>(
+    main: usize,
+    table: &Table<'a>,
+    actor: At<Actor>,
+) -> Option<&'a [u8]> {
     let placed = unsafe { placed(actor) }?;
     match unsafe { check(main, table, placed) }? {
         (_, vanilla, true) => Some(vanilla),

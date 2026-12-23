@@ -7,7 +7,9 @@
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::chests::owned;
-use super::{ACTOR_NAME, Childhood, OWNER, at, func, main, name, shared, table};
+use super::{Childhood, func, main, name, shared, table};
+use crate::layout::At;
+use crate::layout::actor::{Actor, Component};
 use crate::{CHILD_GOLDEN, CHILD_SILVER, GORON_WORN, OFFSETS, SHUFFLED_LIFT, fnv};
 
 /// The Power Bracelet's pouch name. The strength line's higher levels
@@ -29,16 +31,17 @@ const MIDDLE: i32 = 2;
 /// # Safety
 /// Only the game calls this, from the hooked getter's entry.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn lift_grade(grade: i32, lifter: usize) -> i32 {
+unsafe extern "C" fn lift_grade(grade: i32, lifter: At<Component>) -> i32 {
     let Some((main, table)) = table() else {
         return grade;
     };
     if grade == MIDDLE && table.flags & (CHILD_GOLDEN | CHILD_SILVER) == CHILD_GOLDEN {
-        // SAFETY: a component keeps its actor at `OWNER`, and this one's is
-        // Link.
+        // SAFETY: a component leads to its actor, and this one's is Link.
         let child = unsafe {
             let child: Childhood = func(main, OFFSETS.funcs.childhood);
-            at(lifter, OWNER).is_some_and(|link| child(link))
+            lifter
+                .to(Component::ACTOR)
+                .is_some_and(|link| child(link.0))
         };
         return if child { LOW } else { grade };
     }
@@ -70,14 +73,14 @@ type Grade = unsafe extern "C" fn(*const usize) -> i32;
 /// Only the game calls this, from the rewritten call sites, with
 /// `component` pointing at the target's liftable component.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn lift_target(component: *const usize) -> i32 {
+unsafe extern "C" fn lift_target(component: *const At<Component>) -> i32 {
     unsafe {
         let grade: Grade = func(main(), OFFSETS.funcs.lift_target);
-        let grade = grade(component);
+        let grade = grade(component.cast());
         let shuffled = table().is_some_and(|(_, t)| t.flags & SHUFFLED_LIFT != 0);
-        let bomb = at(*component, OWNER)
-            .and_then(|actor| at(actor, ACTOR_NAME))
-            .and_then(|p| name(p as *const u8))
+        let bomb = ((*component).to(Component::ACTOR))
+            .and_then(|actor| actor.to(Actor::NAME))
+            .and_then(|n| name(n.chars()))
             .is_some_and(|n| fnv(n) == BAG_BOMB);
         if shuffled && bomb { -1 } else { grade }
     }

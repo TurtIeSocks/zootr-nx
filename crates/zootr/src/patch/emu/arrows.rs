@@ -1,34 +1,43 @@
 //! The out of ammo handler's hook over faked game memory: the Bow node,
 //! the steps from it to Link, and his components.
 
-use super::swap::{FAKE, games, u64s};
+use zootr_hook::layout::At;
+use zootr_hook::layout::actor::{
+    Actor, AiActor, AiRun, Components, EquipmentUser, Node, PlayerComponent,
+};
+
+use super::points;
+use super::swap::{FAKE, games};
 
 /// Where the test's own pages are mapped: past the swap's fake memory, so
 /// nothing of the swap's shares them.
 const PAGES: u64 = FAKE + 0x1_0000;
 const PAGES_LEN: u64 = 0x2000;
-/// The player component: its flags word lands at +0xe38, on the page.
-const PLAYER: u64 = PAGES;
+/// Link's own component, first so its flags land on the page.
+const PLAYER: At<PlayerComponent> = page(0);
 /// The Bow node and each pointer the hook follows from it to Link's
-/// components: where each one is written, and what it holds.
-const NODE: u64 = PAGES + 0x1100;
-const OWNER: u64 = PAGES + 0x1200;
-const ACTOR: u64 = PAGES + 0x1300;
-const LINK: u64 = PAGES + 0x1500;
-const PARTS: u64 = PAGES + 0x1800;
-const USER: u64 = PAGES + 0x1c00;
+/// components.
+const NODE: At<Node> = page(0x1100);
+const RUN: At<AiRun> = page(0x1200);
+const ACTOR: At<AiActor> = page(0x1300);
+const LINK: At<Actor> = page(0x1500);
+const PARTS: At<Components> = page(0x1800);
+const USER: At<EquipmentUser> = page(0x1c00);
 const STEPS: [(u64, u64); 6] = [
-    (NODE + 8, OWNER),
-    (OWNER + 8, ACTOR),
-    (ACTOR + 0x1f0, LINK),
-    (LINK + 0x270, PARTS),
-    (PARTS + 0x200, USER),
-    (PARTS + 0x358, PLAYER),
+    points(NODE, Node::RUN, RUN),
+    points(RUN, AiRun::ACTOR, ACTOR),
+    points(ACTOR, AiActor::ACTOR, LINK),
+    points(LINK, Actor::COMPONENTS, PARTS),
+    points(PARTS, Components::EQUIPMENT_USER, USER),
+    points(PARTS, Components::PLAYER, PLAYER),
 ];
-/// The player component's flags word, and the empty messages in it.
-const FLAGS: u64 = PLAYER + 0xe38;
+/// The empty messages among the player component's flags.
 const NO_ARROWS: u32 = 1 << 27;
 const NO_SEEDS: u32 = 1 << 29;
+
+const fn page<T>(from: u64) -> At<T> {
+    At::new((PAGES + from) as usize)
+}
 
 /// A Deku Seed bow drawn with the age's arrows message raised: with every
 /// pointer intact the hook swaps it for the seeds message, so with a null
@@ -41,11 +50,12 @@ fn an_empty_bow_with_a_null_on_the_way_to_link_leaves_the_game_alone() {
         let emptied = g.build().entries.emptied;
         let mut run = |broken: Option<usize>| {
             for (i, &(at, to)) in STEPS.iter().enumerate() {
-                g.write(at, &u64s(&[if Some(i) == broken { 0 } else { to }]));
+                let to = if Some(i) == broken { 0 } else { to };
+                g.write(at, &to.to_le_bytes());
             }
-            g.write(FLAGS, &NO_ARROWS.to_le_bytes());
-            g.call(emptied, NODE);
-            g.u64(FLAGS) as u32
+            g.set(PLAYER, PlayerComponent::FLAGS, NO_ARROWS);
+            g.call(emptied, NODE.addr());
+            g.get(PLAYER, PlayerComponent::FLAGS)
         };
         assert_eq!(run(None), NO_SEEDS, "every pointer intact");
         for broken in 0..STEPS.len() {

@@ -2,6 +2,8 @@
 //! which the hook keeps topped up on Link's update. See
 //! `docs/superpowers/specs/2026-11-13-dev-switches-design.md`.
 
+use crate::layout::At;
+use crate::layout::actor::{Gauge, Player};
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use crate::{LIST, Shared};
@@ -28,9 +30,9 @@ pub const NO_MINIMAP: u32 = 0x9a4d_d779;
 /// ref the player points at, MaxLife's after it.
 pub const HEARTS: u32 = 0x31ab_5580;
 pub const LIFE: Meter = Meter {
-    via: Some(0x1cd8),
-    value: 8,
-    hash: 12,
+    via: Some(Player::LIFE.at()),
+    value: Gauge::VALUE.at(),
+    hash: Gauge::HASH.at(),
 };
 
 /// Where a value's cap comes from: another Int, or the bag a
@@ -140,11 +142,11 @@ pub const REFILLS: [Refill; 9] = [
         switch: MAGIC,
         value: 0x76b1_8200,
         cap: Cap::Int(MP_MAX),
-        // In the player itself, after the MP, MPMax and one more hash.
+        // In the player itself.
         meter: Some(Meter {
             via: None,
-            value: 0x3afc,
-            hash: 0x3af0,
+            value: Player::MAGIC.at(),
+            hash: Player::MAGIC_HASH.at(),
         }),
     },
     // Each PouchData.<item>.StockNum to its CurrentExpansionActor_<kind>.
@@ -170,10 +172,10 @@ pub const REFILLS: [Refill; 9] = [
 /// # Safety
 ///
 /// `owner` must be Link's player object, or memory laid out like one.
-pub unsafe fn meter(owner: usize, m: Meter, hash: u32) -> Option<usize> {
+pub unsafe fn meter(owner: At<Player>, m: Meter, hash: u32) -> Option<usize> {
     let base = match m.via {
-        Some(off) => unsafe { *((owner + off) as *const usize) },
-        None => owner,
+        Some(off) => unsafe { *((owner.0 + off) as *const usize) },
+        None => owner.0,
     };
     let named = base != 0 && unsafe { *((base + m.hash) as *const u32) } == hash;
     named.then_some(base + m.value)
@@ -321,7 +323,7 @@ mod tests {
         put(mp.1.value, 40);
         let via = life.1.via.unwrap();
         unsafe { *((base + via) as *mut usize) = life_ref.as_ptr() as usize };
-        let read = |m, hash| unsafe { meter(base, m, hash).map(|at| *(at as *const i32)) };
+        let read = |m, hash| unsafe { meter(At::new(base), m, hash).map(|at| *(at as *const i32)) };
         assert_eq!(read(life.1, life.0), Some(9));
         assert_eq!(read(mp.1, mp.0), Some(40));
         assert_eq!(read(mp.1, life.0), None, "another value's hash");

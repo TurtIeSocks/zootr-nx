@@ -1,6 +1,7 @@
 //! A pickup Link takes: the flag of the twinned holder it dropped from.
 
 use super::{break_together, dev, hooked, key_entries, pickup, pot, shared};
+use crate::layout::actor::Actor;
 use crate::{List, Spot, Table, keys, nearest};
 
 /// Link takes a pickup into the pouch, window or not: set the flag of the
@@ -57,7 +58,7 @@ unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
         let Some((actor, name)) = pickup(pouched) else {
             return;
         };
-        let lies = *((actor + dev::POSITION) as *const [f32; 3]);
+        let lies = actor.get(Actor::POSITION);
         break_together(main, table);
         let Some(gd) = dev::single(main, table.offsets.gamedata) else {
             return;
