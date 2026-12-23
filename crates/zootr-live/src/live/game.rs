@@ -299,6 +299,13 @@ impl Game {
     }
 }
 
+/// Whether an attach that failed with `e` always will: a build that isn't
+/// signed for it, or a target with no way in. Any other failure may pass
+/// once the game is further on.
+pub fn never_attaches(e: &anyhow::Error) -> bool {
+    e.is::<NotSigned>() || e.is::<Unsupported>()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

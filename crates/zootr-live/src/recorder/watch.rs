@@ -10,7 +10,7 @@ use std::time::Duration;
 use anyhow::Result;
 
 use super::{Event, Hub, LiveStatus, Pick, Recorder, WATCH, why};
-use crate::live::{self, Game, NotSigned, Poll, Unsupported};
+use crate::live::{self, Game, Poll};
 use zootr_game::gamedata::GameData;
 use zootr_services::config::Target;
 
@@ -36,7 +36,7 @@ pub const NO_LIVE: &str =
 pub fn decide<G>(attach: Result<G>, saves: Option<PathBuf>) -> Next<G> {
     match attach {
         Ok(g) => Next::Record(Pick::Live(g), None),
-        Err(e) if e.is::<NotSigned>() || e.is::<Unsupported>() => match saves {
+        Err(e) if live::never_attaches(&e) => match saves {
             Some(dir) => Next::Record(Pick::Saves(dir), Some(AUTOSAVES.into())),
             None => Next::Wait(NO_LIVE.into()),
         },
@@ -148,6 +148,8 @@ impl Watch {
                             hub.send(Event::Status { status });
                         }
                     }
+                    // A session goes on without it, and keeps its status.
+                    (Some(_), Err(_)) if rec.as_ref().is_some_and(|r| !r.finished()) => {}
                     (Some(_), Err(e)) => hub.send(waiting(e)),
                 }
                 let mut slept = Duration::ZERO;
@@ -176,6 +178,7 @@ impl Drop for Watch {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::live::{NotSigned, Unsupported};
     use zootr_game::known::field;
 
     fn unsigned() -> Result<u8> {

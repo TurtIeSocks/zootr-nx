@@ -11,7 +11,7 @@ use super::report::{Done, Report, Stalled};
 use super::script::{Kind, Script, Step};
 use super::watch::{self, Stall, Wait};
 use crate::dev::{Dev, Request};
-use crate::live::{self, Memory, NotSigned, Poll, Unsupported};
+use crate::live::{self, Memory, Poll};
 use zootr_game::gamedata::GameData;
 use zootr_services::config::TestSetup;
 
@@ -38,7 +38,7 @@ pub fn session<T>(
     let game = loop {
         match connect() {
             Ok(game) => break game,
-            Err(e) if e.is::<NotSigned>() || e.is::<Unsupported>() => return Err(e),
+            Err(e) if live::never_attaches(&e) => return Err(e),
             Err(e) if start.elapsed() > limit => {
                 return Err(e.context("the game started but Live never attached"));
             }
@@ -68,13 +68,16 @@ struct Watch<'a, M: Memory> {
     stall: Stall,
     limit: Duration,
     changes: Vec<(Duration, zootr_game::savefile::Change)>,
+    /// The values that change too often, left out of `changes` from then on.
+    muted: Vec<u32>,
     stalled: Option<Stalled>,
 }
 
 impl<M: Memory> Watch<'_, M> {
     /// One look. False once the game has stalled.
     fn tick(&mut self) -> Result<bool> {
-        let (changes, _) = self.poll.next(self.gd, false, |_| true)?;
+        let (changes, muted) = self.poll.next(self.gd, false, |_| true)?;
+        self.muted.extend(muted);
         let at = self.start.elapsed();
         let changed = !changes.is_empty();
         self.changes.extend(changes.into_iter().map(|c| (at, c)));
@@ -179,10 +182,16 @@ fn steps<M: Memory>(
         stall: Stall::new(run.stall),
         limit: run.stall,
         changes: Vec::new(),
+        muted: Vec::new(),
         stalled: None,
     };
     each(&mut watch, input, run, report);
     report.changes = std::mem::take(&mut watch.changes);
+    let muted = |&hash: &u32| {
+        let name = gd.name(hash);
+        format!("{name} changes too often: its changes stop here")
+    };
+    report.notes.extend(watch.muted.iter().map(muted));
     report.stall = watch.stalled.take();
     Ok(())
 }
@@ -270,6 +279,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::live::NotSigned;
 
     /// A game that's running or not, and starts when launched.
     #[derive(Default)]

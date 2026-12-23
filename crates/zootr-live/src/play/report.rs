@@ -13,7 +13,7 @@ use zootr_game::savefile::Change;
 
 /// The raw change log's file name.
 pub const CHANGES: &str = "changes.log";
-/// The most changes `report.md` lists. The log has them all.
+/// The most changes `report.md` lists. The log has the rest.
 const SHOWN: usize = 300;
 
 #[derive(Debug, Default)]
@@ -27,7 +27,8 @@ pub struct Report {
     /// What the test start did.
     pub setup: Vec<String>,
     pub steps: Vec<Done>,
-    /// Every GameData change, by time since the run began.
+    /// Each GameData change, by time since the run began, but for a value
+    /// that changes too often: `notes` names it.
     pub changes: Vec<(Duration, Change)>,
     pub stall: Option<Stalled>,
     /// Screenshot file names, in the report's folder.
