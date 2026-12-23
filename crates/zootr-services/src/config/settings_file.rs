@@ -124,10 +124,9 @@ impl SettingsFile {
             .lines()
             .filter(|l| !keys.iter().any(|k| l.starts_with(k)));
         let lines: Vec<_> = kept.map(str::to_owned).chain(add).collect();
-        if let Some(dir) = self.file.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        std::fs::write(&self.file, lines.join("\n") + "\n")
+        // A link stays one: what it points to is replaced.
+        let file = std::fs::canonicalize(&self.file).unwrap_or_else(|_| self.file.clone());
+        zootr_game::durable::replace(&file, lines.join("\n") + "\n")
             .with_context(|| format!("writing {}", self.file.display()))
     }
 }
