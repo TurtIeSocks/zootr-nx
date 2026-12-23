@@ -12,6 +12,7 @@ use toml::Spanned;
 use super::data::{self, Lines, Origin};
 use super::rooms::tree::AREAS;
 use super::{Book, CheckEntry, Ctx, Expr, PartRule, friendly, halves, kinds, parse, rooms};
+use crate::entrances::warps::OWLS;
 use crate::settings;
 use crate::vocab;
 use crate::world::Era;
@@ -361,6 +362,10 @@ impl Book {
             let node = |word: &str| vocab::node(word).with_context(|| origin.to_string());
             ride.from = node(&ride.from)?;
             ride.to = node(&ride.to)?;
+            if let Some(owl) = &ride.owl {
+                let known = OWLS.iter().any(|o| o.ride == owl);
+                ensure!(known, "{origin}: no owl is called `{owl}`");
+            }
             ride.expr = need(&ride.needs, &origin)?;
             ride.origin = origin;
             self.rides.push(ride);
@@ -675,6 +680,21 @@ mod tests {
             format!("{err:#}").contains("no place `fake-hill`"),
             "{err:#}"
         );
+    }
+
+    /// A misspelt owl would keep its ride where the game lands it, with
+    /// Shuffle Owl Drops on.
+    #[test]
+    fn a_ride_names_an_owl_there_is() {
+        let ride = |owl: &str| {
+            let text = format!(
+                "[[ride]]\nfrom = \"deku-tree\"\nto = \"deku-tree\"\nlands = \"fake\"\nowl = \"{owl}\"\nneeds = \"always\"\n"
+            );
+            Book::from_files(&[(ABILITIES, ""), ("a.toml", &text)]).err()
+        };
+        assert!(ride("summit").is_none());
+        let err = format!("{:#}", ride("sumit").unwrap());
+        assert!(err.contains("`sumit`"), "{err}");
     }
 
     #[test]
