@@ -14,12 +14,19 @@ pub use zootr_game::{
     names, nearest, per_dump, placed, plain, platform, progress, rails, rng, rsdb, savefile, value,
     vision, warp, world,
 };
-use zootr_game::{copies, durable, foliage, joined, per_seed, prune, start_pos, zip};
+use zootr_game::{copies, durable, foliage, per_seed, prune, start_pos, zip};
+
+// What moved down to `zootr-ids`.
+
+pub use zootr_ids::{
+    ammo, buildings, dungeon, grid, packs, pouch, prices, progressive, settings, starting, steps,
+    vocab,
+};
+use zootr_ids::{bottles, low, shows};
 
 pub mod adult_jabu;
 mod ageless;
 pub mod ageless_items;
-pub mod ammo;
 pub mod ap;
 #[cfg(test)]
 mod api_lock;
@@ -35,12 +42,10 @@ mod bombchus;
 mod bombs;
 pub mod boots;
 mod boss_rewards;
-mod bottles;
 mod bow_ring;
 mod bridge;
 pub mod bronze_scale;
 pub mod build;
-pub mod buildings;
 mod bushes;
 pub mod carpenters;
 pub mod check_names;
@@ -63,7 +68,6 @@ mod door;
 pub mod door_keys;
 mod dream;
 mod drops;
-pub mod dungeon;
 pub mod enemies;
 pub mod entrances;
 pub mod fairies;
@@ -86,7 +90,6 @@ pub mod goals;
 mod goron_door;
 mod goron_pot;
 mod grant;
-pub mod grid;
 pub mod hearts;
 pub mod heights;
 mod held;
@@ -110,7 +113,6 @@ mod lake;
 pub mod ledger;
 mod lizalfos;
 pub mod logic;
-mod low;
 pub mod made;
 pub mod magic;
 pub mod map;
@@ -126,18 +128,14 @@ pub mod notice;
 mod opening;
 pub mod overlay;
 mod pack_rows;
-pub mod packs;
 pub mod patch;
 mod picked;
 pub mod pickups;
 pub mod places;
 pub mod playthroughs;
 pub mod port;
-pub mod pouch;
 pub mod power_bracelet;
 pub mod presets;
-pub mod prices;
-pub mod progressive;
 pub mod report_bundle;
 pub mod rescue;
 mod retry;
@@ -150,13 +148,11 @@ pub mod save_editor;
 mod scrub_drops;
 pub mod scrubs;
 pub mod seed_names;
-pub mod settings;
 pub mod shape;
 pub mod share;
 mod sheik_crater;
 pub mod shops;
 mod shortcuts;
-mod shows;
 pub mod shuffle;
 pub mod signs;
 pub mod silver;
@@ -170,8 +166,6 @@ pub mod standins;
 mod start_card;
 pub mod start_edits;
 pub mod starter_bags;
-pub mod starting;
-pub mod steps;
 pub mod text;
 mod thaw;
 mod time_savers;
@@ -181,8 +175,6 @@ mod trade_chain;
 mod trap_chests;
 pub mod turn;
 mod twins;
-mod typed;
-pub mod vocab;
 mod water_temple;
 mod woods_tunnel;
 mod wrapper;

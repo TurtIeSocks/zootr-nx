@@ -1,10 +1,22 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** The zootr crate's sources, from the app folder tests run in. */
-const SRC = join(process.cwd(), "..", "crates", "zootr", "src");
+/** Every crate's folder, from the app folder tests run in. */
+const CRATES = join(process.cwd(), "..", "crates");
 
-/** A source file of the zootr crate, without its tests, for tests that
- * hold the app to what the Rust code does. */
+/** Where `path` is under a crate's `src`. A module moves from crate to crate,
+ * so each is looked in, and one of them has it. */
+const find = (path: string) => {
+  const found = readdirSync(CRATES)
+    .map((name) => join(CRATES, name, "src", path))
+    .filter((file) => existsSync(file));
+  const [file] = found;
+  if (!file || found.length > 1)
+    throw new Error(`${found.length} crates have a src/${path}, not one`);
+  return file;
+};
+
+/** A Rust source file, by its path in its crate's `src`, without its tests,
+ * for tests that hold the app to what the Rust code does. */
 export const rust = (path: string) =>
-  readFileSync(join(SRC, path), "utf8").split("#[cfg(test)]")[0] ?? "";
+  readFileSync(find(path), "utf8").split("#[cfg(test)]")[0] ?? "";

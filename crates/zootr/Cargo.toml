@@ -35,6 +35,7 @@ specta = { workspace = true, optional = true }
 scratch = { workspace = true, optional = true }
 zootr-game.workspace = true
 zootr-hook.workspace = true
+zootr-ids.workspace = true
 zootr-logic.workspace = true
 zstd.workspace = true
 archipelago_rs = { version = "3.0.1", default-features = false, features = ["rustls"] }
@@ -59,13 +60,14 @@ yaxpeax-arm.workspace = true
 oot-dump.workspace = true
 scratch.workspace = true
 zootr-game = { workspace = true, features = ["fixture"] }
+zootr-ids = { workspace = true, features = ["fixture"] }
 # Validates every logic file against its schema, with no tool outside cargo.
 jsonschema = { version = "0.60", default-features = false }
 
 [features]
 # The test helpers the crates above use in their own tests
-fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-game/fixture"]
+fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-game/fixture", "zootr-ids/fixture"]
 # `specta::Type` on the API types, for the app's generated TypeScript
-specta = ["dep:specta", "zootr-game/specta"]
+specta = ["dep:specta", "zootr-game/specta", "zootr-ids/specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn
 emu = ["dep:unicorn-engine"]
