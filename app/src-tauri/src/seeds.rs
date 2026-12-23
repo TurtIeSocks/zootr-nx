@@ -19,7 +19,8 @@ use zootr_services::install::{Job, Place};
 use zootr_services::playthroughs::Scope;
 
 use crate::generating::Generating;
-use crate::{Res, archipelago, blocking, items, text};
+use crate::runs::changed;
+use crate::{Res, blocking, text};
 
 /// Generate a seed with the current settings and test setup, and install
 /// it when `install`, else only add it to History. A blank seed is random.
@@ -115,8 +116,7 @@ pub(crate) fn record(
     });
     // A stopped install that took the mod off changed it too.
     if install {
-        app.state::<archipelago::Ap>().reset(app);
-        app.state::<items::Items>().emit(app);
+        changed(app);
     }
     summary
 }
@@ -171,8 +171,7 @@ fn reinstall(app: &AppHandle, steps: Channel<progress::StepEvent>, id: u32) -> a
         })
     });
     // A stopped install that took the mod off changed it too.
-    app.state::<archipelago::Ap>().reset(app);
-    app.state::<items::Items>().emit(app);
+    changed(app);
     done
 }
 
@@ -195,12 +194,11 @@ pub(crate) async fn rebuild(
 pub(crate) async fn uninstall(app: AppHandle) -> Res<()> {
     blocking(move || {
         let off = || {
-            app.state::<archipelago::Ap>().reset(&app);
             let forgot = History::edit(|history| {
                 history.install(None);
                 Ok(())
             });
-            app.state::<items::Items>().emit(&app);
+            changed(&app);
             forgot
         };
         zootr_services::install::uninstall(&Config::load()?.targets, off)?;

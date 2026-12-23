@@ -298,7 +298,7 @@ fn building<T>(
 
 /// Tells the views the installed seed changed. A stopped install that took
 /// the mod off changed it too.
-fn changed(app: &AppHandle) {
+pub(crate) fn changed(app: &AppHandle) {
     app.state::<archipelago::Ap>().reset(app);
     app.state::<items::Items>().emit(app);
 }
