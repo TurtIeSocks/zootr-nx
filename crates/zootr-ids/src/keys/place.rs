@@ -37,7 +37,7 @@ impl KeyPlace {
     /// Its number in its copies' and models' names, from 1: a dungeon's in
     /// [`DUNGEONS`], the Fortress's after them. A dungeon without keys has
     /// none, and panics.
-    pub(crate) fn number(self) -> usize {
+    pub fn number(self) -> usize {
         1 + match self {
             Self::Dungeon(d) => (DUNGEONS.iter().position(|k| *k == d))
                 .unwrap_or_else(|| panic!("{} has no keys", d.label())),

@@ -537,7 +537,7 @@ mod tests {
             "its map's dungeon"
         );
         assert_eq!(
-            look(&key_tints::ring(Dungeon::ForestTemple)),
+            look(&keys::ring(Dungeon::ForestTemple)),
             key(Dungeon::ForestTemple),
             "its own dungeon"
         );

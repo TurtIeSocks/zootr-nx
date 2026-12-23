@@ -42,7 +42,6 @@ goals/grid.rs souls
 goals/mod.rs inventory
 inventory/art.rs save_editor
 inventory/pickups.rs tracker
-keys/mod.rs key_tints
 keys/mod.rs map_copies
 keys/mod.rs silver
 logic/added.rs carpenters
@@ -88,7 +87,9 @@ rules/quest_gates.rs ledger
 rules/quest_gates.rs roster
 rules/schema/values.rs ap
 rules/words/mod.rs key_tints
+rules/words/mod.rs seed_names
 rules/words/places.rs ledger
+seed_names.rs silver
 silver/items.rs ap
 souls/mini.rs fish
 standing/mod.rs generate

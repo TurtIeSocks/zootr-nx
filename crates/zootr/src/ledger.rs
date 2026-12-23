@@ -838,7 +838,7 @@ mod tests {
         };
         let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
-        let rings = crate::keys::DUNGEONS.map(|d| (d, crate::key_tints::ring(d)));
+        let rings = crate::keys::DUNGEONS.map(|d| (d, crate::keys::ring(d)));
         const KINDS: [&str; 8] = [
             "chest", "pickup", "gift", "scrub", "shop", "cow", "fish", "prize",
         ];

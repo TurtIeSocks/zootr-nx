@@ -212,7 +212,7 @@ mod tests {
         };
         let book = crate::rules::Book::load().unwrap();
         let mut have = holding(&CLIMB);
-        have.add(&crate::key_tints::boss(Dungeon::GanonsCastle));
+        have.add(&crate::keys::boss(Dungeon::GanonsCastle));
         let beaten = |setting: Setting, have: &Have| {
             let settings = crate::settings::Settings::new()
                 .with(setting, true)
@@ -254,10 +254,7 @@ mod tests {
             world.goal.iter().any(|(_, n)| n.met(&have, Era::Adult))
         };
         let castle = Dungeon::GanonsCastle;
-        let (boss, ring) = (
-            crate::key_tints::boss(castle),
-            crate::key_tints::ring(castle),
-        );
+        let (boss, ring) = (crate::keys::boss(castle), crate::keys::ring(castle));
         assert!(beaten(&[boss.clone(), ring.clone()]));
         assert!(!beaten(&[ring]), "the tower's boss key door");
         // The castle's one small key opens the Light Trial's door, which

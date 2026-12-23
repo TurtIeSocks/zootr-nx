@@ -19,7 +19,7 @@ use crate::steps::{BANC, arg};
 /// Add [`EVENT`] to the map change flow: Link holds up the castle's boss
 /// key copy, as a gift with no giver does ([`grant::held`]).
 pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    let key = crate::key_tints::boss(Dungeon::GanonsCastle);
+    let key = crate::keys::boss(Dungeon::GanonsCastle);
     let call = grant::holding(&grant::held(romfs)?, &key, None)?;
     flows::edit(romfs, rewrites, BANC, |flow| {
         let main = flow.push(call);

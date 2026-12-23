@@ -9,14 +9,14 @@ use ounce_romfs::Romfs;
 
 use crate::checks::ItemCheck;
 use crate::generate::Spot;
-use crate::keys::{self, KeyModes, KeyPlace};
+use crate::keys::{KeyModes, KeyPlace};
 use crate::known::{Name, actor, flag, flow, item, map, ours};
 use crate::progressive::{Level, Lines};
 use crate::settings::DungeonKeys;
 use crate::settings::KeyMode;
 use crate::{
-    check_names, cows, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs, shops,
-    silver,
+    check_names, cows, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs, seed_names,
+    shops, silver,
 };
 
 /// Each area by its folder.
@@ -323,7 +323,7 @@ fn key_copies(rings: bool) -> impl Iterator<Item = (String, KeyPlace, String)> {
             let name = match place {
                 // Its area isn't a folder.
                 KeyPlace::Fortress => fortress.to_owned(),
-                _ => keys::copy_name(&copy, area, &modes).expect("a key copy names itself"),
+                _ => seed_names::copy_name(&copy, area, &modes).expect("a key copy names itself"),
             };
             (copy, place, name)
         })
@@ -707,7 +707,7 @@ mod tests {
     fn a_ring_copy_goes_by_its_ring_s_name_only_where_its_keys_come_as_a_ring() {
         needs_names!();
         let forest = Dungeon::ForestTemple;
-        let (ring, boss) = (key_tints::ring(forest), key_tints::boss(forest));
+        let (ring, boss) = (crate::keys::ring(forest), crate::keys::boss(forest));
         let dealt = |a: &str, keys| dealt(a, false, &KeyModes::fixed(keys)).unwrap();
         assert_eq!(dealt(&ring, DungeonKeys::Rings), "Forest Temple Key Ring");
         assert_eq!(
@@ -718,7 +718,7 @@ mod tests {
         // A boss key goes by one name either way.
         assert_eq!(ring_name(&boss), None);
         assert_eq!(dealt(&boss, DungeonKeys::Rings), "Forest Temple Boss Key");
-        let fortress = key_tints::fortress();
+        let fortress = crate::keys::fortress();
         assert_eq!(
             item(&fortress, false).unwrap(),
             "Gerudo's Fortress Small Key"

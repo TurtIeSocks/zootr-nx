@@ -231,8 +231,7 @@ mod tests {
         for k in 0..=most {
             let mut have = all.clone();
             for d in dungeons {
-                have.items
-                    .insert(crate::key_tints::ring(d), k.min(d.keys()));
+                have.items.insert(crate::keys::ring(d), k.min(d.keys()));
             }
             let have = world.play(&have, &HashMap::new()).have;
             let (seen, gate) = (world.seen(&have), sim.gate(&have));
@@ -268,7 +267,7 @@ mod tests {
         let mut book = Book::load().unwrap();
         let world = world_of(&book);
         let sim = Sim::new(&world, &book, &ctx).unwrap();
-        let ring = crate::key_tints::ring(crate::dungeon::Dungeon::BottomOfTheWell);
+        let ring = crate::keys::ring(crate::dungeon::Dungeon::BottomOfTheWell);
         let pool = every.iter().map(crate::keys::held);
         let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
         all.items.remove(&ring);

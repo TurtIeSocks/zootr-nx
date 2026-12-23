@@ -104,7 +104,7 @@ fn a_mixed_seed_deals_one_copy_for_its_ring_dungeons_and_one_for_every_other_key
     assert!(report.spots.iter().all(|s| !keys::is_key(&s.item)));
     // Each dungeon holds as many copies as its mode deals.
     for d in keys::DUNGEONS {
-        let copy = crate::key_tints::ring(d);
+        let copy = crate::keys::ring(d);
         let dealt = report.spots.iter().filter(|s| s.item == copy).count() as u32;
         let mode = modes.mode(d);
         let want = match mode {
@@ -216,7 +216,7 @@ fn fortress_keysanity_writes_its_copy_and_deals_one_for_every_thief() {
     )]));
     let new_game = crate::start_edits::new_game(&settings).unwrap();
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
-    let copy = crate::key_tints::fortress();
+    let copy = crate::keys::fortress();
     let dealt = report.spots.iter().filter(|s| s.item == copy).count();
     assert_eq!(dealt, 4);
     let thieves = report.spots.iter().filter(|s| s.holder == pickups::THIEF);
@@ -237,7 +237,7 @@ fn the_fortress_deals_a_thief_and_a_key_for_each_jailed_cell() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let copy = crate::key_tints::fortress();
+    let copy = crate::keys::fortress();
     for (mode, keys, thieves, copies) in [
         (GerudoFortress::Fast, FortressKeys::Singles, 1, 1),
         (GerudoFortress::Freed, FortressKeys::Singles, 0, 0),

@@ -27,7 +27,8 @@ use crate::copies::as_credits;
 use crate::copies::{MADE, Sets, copy, own_pack, pointed};
 use crate::dungeon::Dungeon;
 use crate::keys::{
-    BOSS, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss_flag, dungeon_of, small_flag,
+    BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss, boss_flag,
+    dungeon_of, fortress, ring, small_flag,
 };
 use crate::known::{Name, actor, flag, item};
 use crate::notes;
@@ -55,7 +56,7 @@ pub(crate) const BOSS_LOOK: Look = Look {
     material: None,
     kinds: &["Alb", "AO", "Emc", "Inner_Nrm", "Mtl", "Nrm", "Rgh"],
     others: &[],
-    copy: "Item_Rando_BossKey",
+    copy: BOSS_COPY,
     matte: false,
     glows: false,
     flat: false,
@@ -115,12 +116,6 @@ pub(crate) fn chest_key(dungeon: Dungeon) -> String {
     format!("{MADE}SmallKey{:02}", KeyPlace::from(dungeon).number())
 }
 
-/// `place`'s key ring: its small key as a chest's content, but one the
-/// game neither stores nor counts. The hook sets the counter.
-pub fn ring(place: impl Into<KeyPlace>) -> String {
-    format!("{MADE}KeyRing{:02}", place.into().number())
-}
-
 /// The model `place`'s ring copy shows as its mode deals it: the ring of
 /// its keys, or where its keys come one at a time its single tinted key.
 fn ring_model(place: KeyPlace, mode: KeyMode) -> String {
@@ -128,18 +123,6 @@ fn ring_model(place: KeyPlace, mode: KeyMode) -> String {
         KeyMode::Rings => RING_LOOK.name(place.number()),
         KeyMode::Singles => SMALL_LOOK.name(place.number()),
     }
-}
-
-/// `dungeon`'s boss key copy.
-pub fn boss(dungeon: Dungeon) -> String {
-    BOSS_LOOK.name(KeyPlace::from(dungeon).number())
-}
-
-/// The Gerudo Fortress's key copy: a small key as a chest's content the
-/// game neither stores nor counts, showing the Fortress's ring or its key
-/// as its mode deals it. The hook fills the Fortress counter or adds one.
-pub fn fortress() -> String {
-    ring(KeyPlace::Fortress)
 }
 
 /// The pack a ring or boss key copy is built as, the same as [`write`]

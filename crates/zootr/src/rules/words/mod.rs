@@ -80,14 +80,14 @@ impl Words {
         let names = crate::names::Names::load(romfs, actors.iter().copied())?;
         // A key copy reads as its dungeon's small key in every key mode.
         let labels = (actors.iter())
-            .map(
-                |a| match crate::keys::name_of(&names, a, &crate::keys::KeyModes::unrolled()) {
+            .map(|a| {
+                match crate::seed_names::name_of(&names, a, &crate::keys::KeyModes::unrolled()) {
                     name if keys_of(a).is_some() || name == crate::names::pretty(a) => {
                         (a.to_string(), unnamed(a))
                     }
                     name => (a.to_string(), name),
-                },
-            )
+                }
+            })
             .collect();
         let mut flags: HashMap<u32, (String, Expr)> = HashMap::new();
         let room_flags = book.rooms.iter().flat_map(|r| &r.file.flag);
@@ -586,9 +586,8 @@ fn keys_word(word: &str) -> Option<String> {
 
 /// The dungeon whose small key or key ring copy `actor` is, by name.
 fn keys_of(actor: &str) -> Option<&'static str> {
-    let here = |d: &Dungeon| {
-        actor == crate::key_tints::ring(*d) || actor == crate::key_tints::chest_key(*d)
-    };
+    let here =
+        |d: &Dungeon| actor == crate::keys::ring(*d) || actor == crate::key_tints::chest_key(*d);
     crate::keys::DUNGEONS
         .iter()
         .find(|d| here(d))

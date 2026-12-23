@@ -54,7 +54,6 @@ mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
     use crate::foreign::Foreign;
-    use crate::key_tints;
     use crate::known::actor;
 
     fn copy(actor: &str, shows: &str, owner: Owner) -> Foreign {
@@ -108,18 +107,14 @@ mod tests {
         );
         assert_eq!(size(keys::SMALL), Size::Small, "a small key, though needed");
         assert_eq!(
-            size(&key_tints::ring(Dungeon::ForestTemple)),
+            size(&keys::ring(Dungeon::ForestTemple)),
             Size::Small,
             "a key ring"
         );
-        assert_eq!(
-            size(&key_tints::fortress()),
-            Size::Small,
-            "a Fortress key copy"
-        );
+        assert_eq!(size(&keys::fortress()), Size::Small, "a Fortress key copy");
         assert_eq!(size(keys::BOSS), Size::Boss);
         assert_eq!(
-            size(&key_tints::boss(Dungeon::ForestTemple)),
+            size(&keys::boss(Dungeon::ForestTemple)),
             Size::Boss,
             "a boss key copy"
         );

@@ -414,7 +414,7 @@ pub(crate) mod tests {
     fn key_and_silver_copies_go_in_chests_and_every_gift() {
         needs_names!();
         let copies = [
-            crate::key_tints::ring(Dungeon::BottomOfTheWell),
+            crate::keys::ring(Dungeon::BottomOfTheWell),
             crate::silver::rupee(1),
             crate::silver::pouch(1),
         ];
