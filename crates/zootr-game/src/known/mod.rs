@@ -8,15 +8,11 @@ use std::sync::OnceLock;
 
 use ounce_formats::{Byml, BymlMap};
 use ounce_romfs::Romfs;
+pub use zootr_raw::filter::BOOTUP;
+pub use zootr_raw::heat::ENV_PACK;
 use zootr_raw::key::Field;
 pub use zootr_raw::key::hash;
 
-/// The pack holding the rooms' environment files, which say the rooms a
-/// dungeon heats.
-pub const ENV_PACK: &str = "Pack/DungeonRoomEnvParam.pack.zs";
-/// The pack holding the collision filter's config, by the stem of its
-/// file (named for its platform).
-pub const BOOTUP: &str = "Pack/Bootup.";
 /// The pack of AI graphs no actor carries itself, like the drop graph.
 pub const GLOBAL_AI: &str = "Pack/AI.Global.Product.111.pack.zs";
 /// Every actor's sounds, by sound user.

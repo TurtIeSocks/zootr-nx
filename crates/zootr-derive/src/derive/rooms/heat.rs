@@ -5,13 +5,8 @@
 
 use std::collections::BTreeSet;
 
-use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Fields};
+use anyhow::Result;
 use ounce_romfs::Romfs;
-use roead::sarc::Sarc;
-
-use zootr_game::checks::str_field;
-use zootr_game::known::{ENV_PACK, field};
 
 /// Scorching rooms a play found cool, by dungeon folder and room, with the
 /// play as evidence: derive leaves them unmarked. None yet. Play, a slot,
@@ -21,36 +16,12 @@ use zootr_game::known::{ENV_PACK, field};
 /// from the first frame; room 7 at 44.4,98.0,-8.0 lost none.
 const COOL: &[(&str, u32, &str)] = &[];
 
-/// Whether the environment file `path` (as a `DungeonParam` names it) is
-/// scorching.
-fn scorching(pack: &Sarc, path: &str) -> Result<bool> {
-    let member = (path.strip_prefix("Work/").unwrap_or(path)).replace(".gyml", ".bgyml");
-    let data = (pack.get_data(&member)).with_context(|| format!("{ENV_PACK} has no {member}"))?;
-    let doc = BymlDoc::parse(data)?;
-    Ok(doc.root.as_map()?.flag(field::IS_ENV_SCORCHING) == Some(true))
-}
-
 /// The rooms of the dungeon at `node` its data heats, less [`COOL`]'s.
 pub(super) fn hot_rooms(romfs: &Romfs, node: &str) -> Result<BTreeSet<u32>> {
-    let param = field::DUNGEON_PARAM.get();
-    let rel = format!("Scene/Component/{param}/{node}.game__scene__{param}.bgyml");
-    let doc = BymlDoc::parse(&romfs.read(&rel)?)?;
-    let pack = romfs.read(ENV_PACK)?;
-    let pack = Sarc::new(&pack)?;
-    let rooms = doc.root.as_map()?.get(field::ROOM_PARAM.get());
-    let rooms = rooms.map(Byml::as_array).transpose()?.unwrap_or_default();
     let folder = zootr_logic::rules::rooms::folder(node);
-    let mut out = BTreeSet::new();
-    for (room, param) in (0..).zip(rooms) {
-        let Some(env) = str_field(param, field::ENV_PARAM_FILE).filter(|e| !e.is_empty()) else {
-            continue;
-        };
-        let cool = COOL.iter().any(|&(f, r, _)| f == folder && r == room);
-        if !cool && scorching(&pack, env).with_context(|| format!("{rel} room {room}"))? {
-            out.insert(room);
-        }
-    }
-    Ok(out)
+    let mut hot = zootr_raw::heat::hot_rooms(romfs, node)?;
+    hot.retain(|&room| !COOL.iter().any(|&(f, r, _)| f == folder && r == room));
+    Ok(hot)
 }
 
 #[cfg(test)]
