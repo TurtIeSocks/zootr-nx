@@ -45,6 +45,8 @@ pub fn parse_field(arg: &str) -> Result<FieldEdit<'_>> {
 /// Set each of `fields` on the actor it names, making any map on its path,
 /// or a missing [`SCALE`] as none, `[1, 1, 1]`.
 /// A number in an array goes by its index (`Translate.1` is the height).
+/// A value keeps the kind of the one it replaces, and is text where there
+/// was none.
 /// `HASH.PATH+=AMOUNT` raises a number already there instead. Returns the
 /// hashes changed in this document.
 pub fn set_fields(root: &mut Byml, fields: &[String]) -> Result<Vec<u64>> {
@@ -81,15 +83,15 @@ pub fn set_fields(root: &mut Byml, fields: &[String]) -> Result<Vec<u64>> {
                 Byml::Array(items) => {
                     let slot = items.get_mut(last.parse::<usize>()?);
                     let slot = slot.with_context(|| format!("{hash} has no {}", path.join(".")))?;
-                    let number = value.parse();
-                    *slot = Byml::Float(number.with_context(|| format!("{value} isn't a number"))?);
+                    *slot = like(slot, value)
+                        .with_context(|| format!("{hash}.{}: {value}", path.join(".")))?;
                 }
                 map => {
                     let map = map.as_mut_map()?;
-                    // A true or false there stays one.
                     let value = match map.get(*last) {
-                        Some(Byml::Bool(_)) => Byml::Bool(value.parse()?),
-                        _ => Byml::String((*value).into()),
+                        Some(old) => like(old, value)
+                            .with_context(|| format!("{hash}.{}: {value}", path.join(".")))?,
+                        None => Byml::String((*value).into()),
                     };
                     map.insert((*last).into(), value);
                 }
@@ -98,6 +100,21 @@ pub fn set_fields(root: &mut Byml, fields: &[String]) -> Result<Vec<u64>> {
         }
     }
     Ok(changed)
+}
+
+/// `value` as the kind `old` is, text when that's neither a number nor a
+/// true or false.
+fn like(old: &Byml, value: &str) -> Result<Byml> {
+    Ok(match old {
+        Byml::Bool(_) => Byml::Bool(value.parse()?),
+        Byml::I32(_) => Byml::I32(value.parse()?),
+        Byml::U32(_) => Byml::U32(value.parse()?),
+        Byml::I64(_) => Byml::I64(value.parse()?),
+        Byml::U64(_) => Byml::U64(value.parse()?),
+        Byml::Float(_) => Byml::Float(value.parse()?),
+        Byml::Double(_) => Byml::Double(value.parse()?),
+        _ => Byml::String(value.into()),
+    })
 }
 
 /// Raise the number at `path` in `at` by `by`.
@@ -184,6 +201,53 @@ mod tests {
             str_field(dynamic, DROP_ACTOR),
             Some(item::OBJ_HEART_PIECE.get())
         );
+    }
+
+    /// The game reads a value by its kind: `"3"` where a 3 was is no number.
+    #[test]
+    fn a_value_keeps_the_kind_it_replaces() {
+        let fake = Byml::from_iter([
+            ("FakeCount", Byml::I32(1)),
+            ("FakeId", Byml::U64(1)),
+            ("FakeOn", Byml::Bool(false)),
+            ("FakeRate", Byml::Float(1.0)),
+            ("FakeWord", Byml::String("one".into())),
+            (
+                "FakeList",
+                Byml::Array(vec![Byml::I32(1), Byml::Float(1.0)]),
+            ),
+        ]);
+        let actor = Byml::from_iter([("Hash", Byml::from(1u64)), (DYNAMIC, fake)]);
+        let mut root = Byml::from_iter([("Actors", Byml::Array(vec![actor]))]);
+        let fields = [
+            "FakeCount=-3",
+            "FakeId=18446744073709551615",
+            "FakeOn=true",
+            "FakeRate=0.5",
+            "FakeWord=2",
+            "FakeList.0=4",
+            "FakeList.1=4",
+            "FakeNew=5",
+        ]
+        .map(|f| format!("1.{DYNAMIC}.{f}"));
+        set_fields(&mut root, &fields).unwrap();
+        let set = &actors_mut(&mut root).unwrap()[0].as_map().unwrap()[DYNAMIC];
+        let is = |key: &str, want: Byml| assert_eq!(set.as_map().unwrap()[key], want, "{key}");
+        is("FakeCount", Byml::I32(-3));
+        is("FakeId", Byml::U64(u64::MAX));
+        is("FakeOn", Byml::Bool(true));
+        is("FakeRate", Byml::Float(0.5));
+        is("FakeWord", Byml::String("2".into()));
+        is(
+            "FakeList",
+            Byml::Array(vec![Byml::I32(4), Byml::Float(4.0)]),
+        );
+        // Nothing there to take the kind from.
+        is("FakeNew", Byml::String("5".into()));
+
+        let wrong = [format!("1.{DYNAMIC}.FakeCount=many")];
+        let err = format!("{:#}", set_fields(&mut root, &wrong).unwrap_err());
+        assert!(err.contains("FakeCount") && err.contains("many"), "{err}");
     }
 
     #[test]
