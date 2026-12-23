@@ -209,7 +209,7 @@ impl Build<'_> {
 /// `rule` with each `switch:<actor>` swapped for what the actor's pack
 /// says hits it, or `always`.
 fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
-    let spaced = rule.replace('(', " ( ").replace(')', " ) ");
+    let spaced = crate::lang::spaced(rule);
     let mut out = Vec::new();
     for word in spaced.split_whitespace() {
         out.push(match word.strip_prefix("switch:") {

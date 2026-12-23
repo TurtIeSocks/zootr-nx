@@ -354,7 +354,7 @@ pub fn parse(text: &str) -> Result<Expr> {
 
 /// `text` as any [`Tree`].
 pub fn parse_as<T: Tree>(text: &str) -> Result<T> {
-    let spaced = (text.replace('(', " ( ").replace(')', " ) ")).replace(',', " , ");
+    let spaced = spaced(text);
     let tokens: Vec<&str> = spaced.split_whitespace().collect();
     let mut at = 0;
     let expr = or(&tokens, &mut at).with_context(|| format!("rule `{text}`"))?;
@@ -364,6 +364,11 @@ pub fn parse_as<T: Tree>(text: &str) -> Result<T> {
         tokens[at]
     );
     Ok(expr)
+}
+
+/// `rule` with its brackets and commas set apart, to split into words.
+pub(crate) fn spaced(rule: &str) -> String {
+    (rule.replace('(', " ( ").replace(')', " ) ")).replace(',', " , ")
 }
 
 fn or<T: Tree>(tokens: &[&str], at: &mut usize) -> Result<T> {
