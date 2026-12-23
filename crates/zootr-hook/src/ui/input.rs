@@ -34,6 +34,10 @@ impl Buttons {
     pub const LEFT: Self = Self(Self::D_LEFT.0 | Self::STICK_LEFT.0);
     /// Right on the D-pad or the left stick.
     pub const RIGHT: Self = Self(Self::D_RIGHT.0 | Self::STICK_RIGHT.0);
+    /// Up on the D-pad or the left stick.
+    pub const UP: Self = Self(Self::D_UP.0 | Self::STICK_UP.0);
+    /// Down on the D-pad or the left stick.
+    pub const DOWN: Self = Self(Self::D_DOWN.0 | Self::STICK_DOWN.0);
 
     /// Whether any of `these` is in the set.
     pub const fn any(self, these: Self) -> bool {
@@ -44,6 +48,16 @@ impl Buttons {
     pub const fn all(self, these: Self) -> bool {
         self.0 & these.0 == these.0
     }
+}
+
+/// UI frames a move key is held before it repeats, then between repeats.
+pub(crate) const REPEAT_AFTER: u16 = 10;
+pub(crate) const REPEAT_EVERY: u16 = 2;
+
+/// Whether a direction held for `frames`, its press's among them, repeats
+/// on this one.
+pub fn repeats(frames: u16) -> bool {
+    frames > REPEAT_AFTER && (frames - REPEAT_AFTER).is_multiple_of(REPEAT_EVERY)
 }
 
 /// How far the stick leans before it counts as a direction: half its
