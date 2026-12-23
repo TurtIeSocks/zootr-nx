@@ -37,8 +37,7 @@ pub(super) unsafe fn when_due(main: usize, table: &Table, actor: At<Actor>) {
         };
         let free = due.is_some() && idle(main, o).is_ok();
         let ui = &shared(main).ui;
-        if let Some(event) = due
-            && ui.with(|s| s.asks.step(free, now()))
+        if let Some(event) = ui.with(|s| s.asks.due(due, free, now()))
             && matches!(
                 request_event(main, o, actor, event, &[], &[]),
                 Outcome::Done

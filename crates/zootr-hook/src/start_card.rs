@@ -22,6 +22,13 @@ impl Settle {
         }
         false
     }
+
+    /// `event`, once Link has been free long enough to run it. Called on
+    /// every update: one with nothing due starts the wait over.
+    pub fn due<T>(&mut self, event: Option<T>, free: bool, ms: u64) -> Option<T> {
+        let ready = self.step(free && event.is_some(), ms);
+        event.filter(|_| ready)
+    }
 }
 
 #[cfg(test)]
@@ -40,5 +47,18 @@ mod tests {
         assert!(!settle.step(true, 5001));
         assert!(!settle.step(true, 5000 + SETTLE_MS));
         assert!(settle.step(true, 5001 + SETTLE_MS));
+    }
+
+    #[test]
+    fn a_wait_starts_over_once_nothing_is_due() {
+        let mut settle = Settle::default();
+        assert_eq!(settle.due(Some("key"), true, 10), None);
+        // Another file is loaded, with nothing due in it.
+        assert_eq!(settle.due(None::<&str>, true, 20), None);
+        assert_eq!(settle.due(Some("key"), true, 10 + SETTLE_MS), None);
+        assert_eq!(
+            settle.due(Some("key"), true, 10 + 2 * SETTLE_MS),
+            Some("key")
+        );
     }
 }
