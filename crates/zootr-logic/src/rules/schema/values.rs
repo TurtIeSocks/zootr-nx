@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use super::super::files::{self, Ability};
 use super::super::{ALWAYS, Book, kinds, rooms};
+use crate::logic::regions::bare_map;
 use crate::vocab::{Beat, Deed, Event, Item, Place, place_word};
 
 /// A field's values, each with its hover, in order.
@@ -183,11 +184,7 @@ pub(super) fn bare_maps(book: &Book) -> Values {
     let mut seen = BTreeMap::new();
     for map in Place::ALL {
         let word = map.word();
-        let bare = ["-adult-alternative", "-adult", "-child"]
-            .iter()
-            .find_map(|age| word.strip_suffix(age))
-            .unwrap_or(word);
-        seen.entry(bare.to_owned())
+        seen.entry(bare_map(word).to_owned())
             .or_insert_with(|| place_name(book, map.name().get()));
     }
     let mut out = Values::default();

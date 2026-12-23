@@ -18,6 +18,7 @@ use serde::Deserialize;
 
 use super::RoomFile;
 use super::spots::Top;
+use crate::logic::regions::bare_map;
 use crate::rules::data::{Lines, Origin};
 use crate::vocab;
 
@@ -242,12 +243,8 @@ impl Place {
         }
         let mut maps = vec![];
         for (dir, w) in &raw.maps {
-            let bare = ["-adult-alternative", "-adult", "-child"]
-                .iter()
-                .find_map(|age| w.strip_suffix(age))
-                .unwrap_or(w);
             ensure!(
-                bare == folder,
+                bare_map(w) == folder,
                 "{origin}: map `{w}` isn't one of `{folder}`'s"
             );
             let dir = if dir == "." { "" } else { dir.as_str() };

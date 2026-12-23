@@ -3,7 +3,7 @@
 
 use super::super::rooms::place_of;
 use super::{Words, title};
-use crate::logic::regions::map_of;
+use crate::logic::regions::{bare_map, map_of};
 use crate::vocab::Deed;
 
 impl Words {
@@ -64,7 +64,7 @@ impl Words {
             return Some(place.name.clone());
         }
         let id = crate::vocab::place_name(map);
-        let folder = id.trim_end_matches("-adult").trim_end_matches("-child");
+        let folder = bare_map(&id);
         (self.book.places.iter())
             .find(|p| p.folder == folder)
             .map(|p| p.name.clone())
