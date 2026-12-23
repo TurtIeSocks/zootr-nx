@@ -87,12 +87,12 @@ unsafe fn book(main: usize, table: &Table, ocarina: At<Ocarina>) -> Book {
     }
 }
 
-/// 1 if Link has `song`.
+/// Whether Link has `song`.
 ///
 /// # Safety
 /// As [`book`].
-unsafe fn owns(ocarina: At<Ocarina>, song: Song) -> u8 {
-    unsafe { ocarina.get(Ocarina::OWNED.nth(song as usize, 1)) }
+unsafe fn owns(ocarina: At<Ocarina>, song: Song) -> bool {
+    unsafe { ocarina.get(Ocarina::OWNED.nth(song as usize, 1)) == 1 }
 }
 
 /// The notes of the song the cursor is on, if Link has it.
@@ -103,8 +103,7 @@ unsafe fn hovered(main: usize, table: &Table, ocarina: At<Ocarina>) -> Option<No
     let gd = unsafe { single(main, table.offsets.gamedata)? };
     let index = unsafe { get_int(gd, HOVERED_SONG)? };
     let song = Song::from_index(usize::try_from(index).ok()?)?;
-    let owned = unsafe { owns(ocarina, song) };
-    if owned != 1 {
+    if !unsafe { owns(ocarina, song) } {
         return None;
     }
     song.notes().or_else(|| unsafe { scarecrow(gd) })
@@ -128,8 +127,7 @@ unsafe fn scarecrow(gd: At<GameData>) -> Option<Notes> {
 /// # Safety
 /// `ocarina` is the game's ocarina.
 unsafe fn teach_scarecrow(main: usize, table: &Table, ocarina: At<Ocarina>) {
-    let owned = unsafe { owns(ocarina, Song::Scarecrow) };
-    if owned != 1 {
+    if !unsafe { owns(ocarina, Song::Scarecrow) } {
         return;
     }
     let Some(gd) = (unsafe { single(main, table.offsets.gamedata) }) else {
