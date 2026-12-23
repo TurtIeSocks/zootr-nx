@@ -611,14 +611,14 @@ pub(crate) async fn checks_read_stone(
 /// What a check of `source`'s seed `id` lacks, by logic.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn checks_details(
+pub(crate) async fn checks_details(
     app: AppHandle,
     source: Source,
     id: u32,
     hash: String,
 ) -> Res<Details> {
     let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
-    Ok(app.state::<Checks>().details(&source, id, hash))
+    blocking(move || Ok(app.state::<Checks>().details(&source, id, hash))).await
 }
 
 #[cfg(test)]

@@ -214,28 +214,32 @@ struct Spoiler {
 
 #[tauri::command]
 #[specta::specta]
-fn spoiler(id: u32) -> Res<Spoiler> {
-    let history = History::load().map_err(text)?;
-    let report = history.report(id).map_err(text)?;
-    Ok(Spoiler {
-        spots: report.spots,
-        events: report.events,
-        unprovable: report.unprovable,
-        start: report.start.listed(),
-        entrances: report.entrances,
+async fn spoiler(id: u32) -> Res<Spoiler> {
+    blocking(move || {
+        let report = History::load()?.report(id)?;
+        Ok(Spoiler {
+            spots: report.spots,
+            events: report.events,
+            unprovable: report.unprovable,
+            start: report.start.listed(),
+            entrances: report.entrances,
+        })
     })
+    .await
 }
 
 #[tauri::command]
 #[specta::specta]
-fn play(target: String) -> Res<()> {
-    let (opened, launching) =
-        zootr_services::playthroughs::boot(&target, game_gate).map_err(text)?;
-    std::thread::spawn(move || {
-        zootr_services::turn::quits(|| opened.game_up());
-        drop(launching);
-    });
-    Ok(())
+async fn play(target: String) -> Res<()> {
+    blocking(move || {
+        let (opened, launching) = zootr_services::playthroughs::boot(&target, game_gate)?;
+        std::thread::spawn(move || {
+            zootr_services::turn::quits(|| opened.game_up());
+            drop(launching);
+        });
+        Ok(())
+    })
+    .await
 }
 
 /// Serves `<icon>.png` from the icons built out of the dump, at

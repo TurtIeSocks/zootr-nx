@@ -193,7 +193,7 @@ impl Held {
 
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn ap_state(app: AppHandle) -> ApState {
+pub(crate) async fn ap_state(app: AppHandle) -> ApState {
     app.state::<Ap>().0.lock().unwrap().state.clone()
 }
 
@@ -264,7 +264,7 @@ fn playing(config: &Config, run: Option<&str>) -> anyhow::Result<(Target, u32)> 
 
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn ap_disconnect(app: AppHandle) {
+pub(crate) async fn ap_disconnect(app: AppHandle) {
     // Dropping the sender stops the client at its next look.
     app.state::<Ap>().0.lock().unwrap().stop = None;
 }
