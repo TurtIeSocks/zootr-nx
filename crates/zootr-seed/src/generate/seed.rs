@@ -664,10 +664,8 @@ pub(super) fn prepare(
     for name in &excluded.unknown {
         log::warn!("the exclusion list names {name}, which no check is called: dropped");
     }
-    let place = ap.as_ref().map_or(&extras.place, |ap| &ap.fixed);
-    super::exclude::refuse_pins(&excluded, place)?;
     new_game.excluded = excluded.hashes.clone();
-    Ok(Prepared {
+    let prepared = Prepared {
         new_game,
         ap,
         excluded,
