@@ -59,7 +59,7 @@ impl fmt::Display for FrameHeaderError {
                 got,
                 crate::common::MIN_WINDOW_SIZE
             ),
-            Self::FrameDescriptorError(e) => write!(f, "{e:?}"),
+            Self::FrameDescriptorError(e) => write!(f, "{e}"),
             Self::DictIdTooSmall { got, expected } => write!(
                 f,
                 "Not enough bytes in dict_id. Is: {got}, Should be: {expected}"
@@ -114,7 +114,7 @@ impl fmt::Display for ReadFrameHeaderError {
             Self::FrameDescriptorReadError(e) => {
                 write!(f, "Error while reading frame descriptor: {e}")
             }
-            Self::InvalidFrameDescriptor(e) => write!(f, "{e:?}"),
+            Self::InvalidFrameDescriptor(e) => write!(f, "{e}"),
             Self::WindowDescriptorReadError(e) => {
                 write!(f, "Error while reading window descriptor: {e}")
             }
@@ -305,11 +305,11 @@ impl core::fmt::Display for DecompressBlockError {
             DecompressBlockError::DecompressedSizeTooLarge { max, at_least } => {
                 write!(f, "Malformed block wanted to generate {at_least} bytes of decompressed content, maximun is: {max}")
             }
-            DecompressBlockError::DecompressLiteralsError(e) => write!(f, "{e:?}"),
-            DecompressBlockError::LiteralsSectionParseError(e) => write!(f, "{e:?}"),
-            DecompressBlockError::SequencesHeaderParseError(e) => write!(f, "{e:?}"),
-            DecompressBlockError::DecodeSequenceError(e) => write!(f, "{e:?}"),
-            DecompressBlockError::ExecuteSequencesError(e) => write!(f, "{e:?}"),
+            DecompressBlockError::DecompressLiteralsError(e) => write!(f, "{e}"),
+            DecompressBlockError::LiteralsSectionParseError(e) => write!(f, "{e}"),
+            DecompressBlockError::SequencesHeaderParseError(e) => write!(f, "{e}"),
+            DecompressBlockError::DecodeSequenceError(e) => write!(f, "{e}"),
+            DecompressBlockError::ExecuteSequencesError(e) => write!(f, "{e}"),
         }
     }
 }
@@ -387,7 +387,7 @@ impl core::fmt::Display for DecodeBlockContentError {
             DecodeBlockContentError::ReadError { step, source } => {
                 write!(f, "Error while reading bytes for {step}: {source}",)
             }
-            DecodeBlockContentError::DecompressBlockError(e) => write!(f, "{e:?}"),
+            DecodeBlockContentError::DecompressBlockError(e) => write!(f, "{e}"),
         }
     }
 }
@@ -459,8 +459,8 @@ impl core::fmt::Display for DictionaryDecodeError {
                     crate::decoding::dictionary::MAGIC_NUM,
                 )
             }
-            DictionaryDecodeError::FSETableError(e) => write!(f, "{e:?}"),
-            DictionaryDecodeError::HuffmanTableError(e) => write!(f, "{e:?}"),
+            DictionaryDecodeError::FSETableError(e) => write!(f, "{e}"),
+            DictionaryDecodeError::HuffmanTableError(e) => write!(f, "{e}"),
         }
     }
 }
@@ -516,10 +516,10 @@ impl core::fmt::Display for FrameDecoderError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         match self {
             FrameDecoderError::ReadFrameHeaderError(e) => {
-                write!(f, "{e:?}")
+                write!(f, "{e}")
             }
             FrameDecoderError::FrameHeaderError(e) => {
-                write!(f, "{e:?}")
+                write!(f, "{e}")
             }
             FrameDecoderError::WindowSizeTooBig { requested, max } => {
                 write!(
@@ -528,7 +528,7 @@ impl core::fmt::Display for FrameDecoderError {
                 )
             }
             FrameDecoderError::DictionaryDecodeError(e) => {
-                write!(f, "{e:?}")
+                write!(f, "{e}")
             }
             FrameDecoderError::FailedToReadBlockHeader(e) => {
                 write!(f, "Failed to parse block header: {e}")
@@ -631,9 +631,9 @@ impl core::fmt::Display for DecompressLiteralsError {
                     "num_streams was none even though it must be set to something (1 or 4) for compressed literals",
                 )
             }
-            DecompressLiteralsError::GetBitsError(e) => write!(f, "{e:?}"),
-            DecompressLiteralsError::HuffmanTableError(e) => write!(f, "{e:?}"),
-            DecompressLiteralsError::HuffmanDecoderError(e) => write!(f, "{e:?}"),
+            DecompressLiteralsError::GetBitsError(e) => write!(f, "{e}"),
+            DecompressLiteralsError::HuffmanTableError(e) => write!(f, "{e}"),
+            DecompressLiteralsError::HuffmanDecoderError(e) => write!(f, "{e}"),
             DecompressLiteralsError::UninitializedHuffmanTable => {
                 write!(
                     f,
@@ -701,7 +701,7 @@ impl core::fmt::Display for ExecuteSequencesError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             ExecuteSequencesError::DecodebufferError(e) => {
-                write!(f, "{e:?}")
+                write!(f, "{e}")
             }
             ExecuteSequencesError::NotEnoughBytesForSequence { wanted, have } => {
                 write!(
@@ -771,9 +771,9 @@ impl std::error::Error for DecodeSequenceError {
 impl core::fmt::Display for DecodeSequenceError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            DecodeSequenceError::GetBitsError(e) => write!(f, "{e:?}"),
-            DecodeSequenceError::FSEDecoderError(e) => write!(f, "{e:?}"),
-            DecodeSequenceError::FSETableError(e) => write!(f, "{e:?}"),
+            DecodeSequenceError::GetBitsError(e) => write!(f, "{e}"),
+            DecodeSequenceError::FSEDecoderError(e) => write!(f, "{e}"),
+            DecodeSequenceError::FSETableError(e) => write!(f, "{e}"),
             DecodeSequenceError::ExtraPadding { skipped_bits } => {
                 write!(f,
                     "Padding at the end of the sequence_section was more than a byte long: {skipped_bits} bits. Probably caused by data corruption",
@@ -858,7 +858,7 @@ impl core::fmt::Display for LiteralsSectionParseError {
                     "Illegal literalssectiontype. Is: {got}, must be in: 0, 1, 2, 3"
                 )
             }
-            LiteralsSectionParseError::GetBitsError(e) => write!(f, "{e:?}"),
+            LiteralsSectionParseError::GetBitsError(e) => write!(f, "{e}"),
             LiteralsSectionParseError::NotEnoughBytes { have, need } => {
                 write!(
                     f,
@@ -948,7 +948,7 @@ impl core::fmt::Display for FSETableError {
                     "Found FSE acc_log: {got} bigger than allowed maximum in this case: {max}"
                 )
             }
-            FSETableError::GetBitsError(e) => write!(f, "{e:?}"),
+            FSETableError::GetBitsError(e) => write!(f, "{e}"),
             FSETableError::ProbabilityCounterMismatch {
                 got,
                 expected_sum,
@@ -995,7 +995,7 @@ impl std::error::Error for FSEDecoderError {
 impl core::fmt::Display for FSEDecoderError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            FSEDecoderError::GetBitsError(e) => write!(f, "{e:?}"),
+            FSEDecoderError::GetBitsError(e) => write!(f, "{e}"),
             FSEDecoderError::TableIsUninitialized => {
                 write!(f, "Tried to use an uninitialized table!")
             }
@@ -1065,9 +1065,9 @@ impl StdError for HuffmanTableError {
 impl core::fmt::Display for HuffmanTableError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         match self {
-            HuffmanTableError::GetBitsError(e) => write!(f, "{e:?}"),
-            HuffmanTableError::FSEDecoderError(e) => write!(f, "{e:?}"),
-            HuffmanTableError::FSETableError(e) => write!(f, "{e:?}"),
+            HuffmanTableError::GetBitsError(e) => write!(f, "{e}"),
+            HuffmanTableError::FSEDecoderError(e) => write!(f, "{e}"),
+            HuffmanTableError::FSETableError(e) => write!(f, "{e}"),
             HuffmanTableError::SourceIsEmpty => write!(f, "Source needs to have at least one byte"),
             HuffmanTableError::NotEnoughBytesForWeights {
                 got_bytes,
@@ -1156,7 +1156,7 @@ pub enum HuffmanDecoderError {
 impl core::fmt::Display for HuffmanDecoderError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            HuffmanDecoderError::GetBitsError(e) => write!(f, "{e:?}"),
+            HuffmanDecoderError::GetBitsError(e) => write!(f, "{e}"),
         }
     }
 }
@@ -1173,5 +1173,20 @@ impl StdError for HuffmanDecoderError {
 impl From<GetBitsError> for HuffmanDecoderError {
     fn from(val: GetBitsError) -> Self {
         Self::GetBitsError(val)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::string::ToString;
+
+    #[test]
+    fn an_inner_error_keeps_its_own_words() {
+        let table = DecodeSequenceError::from(FSETableError::Zbic("empty header"));
+        let block = DecompressBlockError::from(table);
+        assert!(block
+            .to_string()
+            .contains("Bad ZBIC table header: empty header"));
     }
 }
