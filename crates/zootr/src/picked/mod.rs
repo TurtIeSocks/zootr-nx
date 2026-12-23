@@ -227,7 +227,7 @@ fn keeps_token(skulltula: bool, vanilla: &str, item: &str) -> bool {
 
 /// The flag a spot ticks by, when its holder stands until picked or is
 /// a shop slot (`shops::sold`).
-pub fn flag_at(spot: &crate::generate::Spot) -> Option<String> {
+pub fn flag_at(spot: &crate::spots::Spot) -> Option<String> {
     let holder = spot.holder.as_str();
     let kept = keeps_token(SKULLTULAS.places(holder), &spot.vanilla, &spot.item);
     let lies = LYING.iter().any(|k| k.places(holder));
@@ -476,11 +476,11 @@ mod tests {
     use crate::checks::GYAML;
     use crate::game::dev_dump;
     use crate::gamedata;
-    use crate::generate::Spot as Row;
     use crate::known::Name;
     use crate::known::{actor, item};
     use crate::pickups;
     use crate::settings::{NewGame, Setting, Words};
+    use crate::spots::Spot as Row;
     use crate::world::presence_of;
 
     /// Kokiri Forest's rock.

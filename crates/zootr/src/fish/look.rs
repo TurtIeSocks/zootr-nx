@@ -382,7 +382,7 @@ pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
     // What settings add (masks, bottle contents) and the copies a seed
     // makes (keys, maps, silver pouches): no check holds them as its own.
     // A trap shows the item it passes for, never itself.
-    let held = crate::ap::names::named().filter(|i| *i != crate::ice_traps::POOLED);
+    let held = crate::item_names::named().filter(|i| *i != crate::ice_traps::POOLED);
     items.extend(held.map(str::to_owned));
     let levels = crate::progressive::LINES.iter().flat_map(|l| l.iter());
     items.extend(levels.map(|(level, _)| level.to_string()));
@@ -662,7 +662,7 @@ mod tests {
     fn every_item_a_seed_can_hold_has_a_look() {
         let Some(romfs) = dev_dump() else { return };
         let items = items(&romfs).unwrap();
-        let missing: Vec<&str> = (crate::ap::names::named())
+        let missing: Vec<&str> = (crate::item_names::named())
             .filter(|i| notes::note(i).is_none() && *i != crate::ice_traps::POOLED)
             .filter(|i| !items.iter().any(|have| have == i))
             .collect();

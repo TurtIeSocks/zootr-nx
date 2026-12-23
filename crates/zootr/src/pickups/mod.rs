@@ -67,7 +67,7 @@ mod tests {
         assert_eq!(loose.len(), 192);
         assert!(loose.iter().all(|c| c.item == c.holder));
         let deals = |on: bool| {
-            let mut settings = crate::ledger::every_shuffle();
+            let mut settings = crate::settings::every_shuffle();
             settings.set(Setting::LooseItems, on);
             let new_game = crate::start_edits::new_game(&settings).unwrap();
             let dealt = dealt(&romfs, &new_game).unwrap();
@@ -89,7 +89,7 @@ mod tests {
         assert!(drops.contains(&Placement::DekuTree2FScrubHeart.hash()));
         let every = every(&romfs).unwrap();
         assert!(every.iter().all(|c| !drops.contains(&c.hash)));
-        let mut settings = crate::ledger::every_shuffle();
+        let mut settings = crate::settings::every_shuffle();
         settings.set(Setting::LooseItems, true);
         let new_game = crate::start_edits::new_game(&settings).unwrap();
         let dealt = dealt(&romfs, &new_game).unwrap();

@@ -197,7 +197,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
         println!("{:4} {map}: {}", names.len(), names.join(", "));
     }
     // The checks no map places at all: gifts given in a flow, shop sales.
-    let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
+    let new_game = crate::start_edits::new_game(&crate::settings::every_shuffle())?;
     let dealt = crate::holders::roster::dealt(romfs, &new_game)?;
     let pinned: std::collections::HashSet<u64> =
         (with_plans::pins(romfs, game, &pins::every_check(romfs)?)?)

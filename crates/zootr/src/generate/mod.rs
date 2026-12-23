@@ -11,7 +11,6 @@ pub mod exclude;
 mod extras;
 mod frozen;
 mod install;
-pub mod kind;
 mod log;
 mod need;
 mod place;
@@ -34,13 +33,13 @@ pub use install::INSTALLS;
 pub use install::{install, install_stamped, refresh, running, throwaway, uninstall};
 pub use log::About;
 pub use place::{Out, Placed, Put, place, place_warned};
-pub use report::u64_text;
 pub use report::{
-    Door, DoorKind, Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Spot, Start, StoneHint,
-    StoneWay, Written,
+    Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Start, StoneHint, StoneWay, Written,
 };
 pub use rolled::Rolled;
 pub(crate) use seed::world_of;
 pub use seed::{frozen, generate, known_game, shuffle};
 pub use stamp::{Stamp, VERSION, keeps, seed_key, seed_stamp, stamped_seed};
 pub use write::write_mod;
+
+pub use crate::spots::{Door, DoorKind, Spot, kind, u64_text};

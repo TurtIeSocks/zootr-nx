@@ -10,12 +10,12 @@ use crate::known::{FlagName, Name, actor, field, flag, flow, scene};
 /// The placed actor every Business Scrub check is.
 pub const ACTOR: &Name = actor::ENEMY_SCRUB_BUSINESS;
 /// Copies the placement's items into `TEMP`, then dispatches on it.
-const ROOT: &Name = flow::SIMPLE_SHOP_ROOT_ENEMY_SCRUB_BUSINESS_POUCH;
+pub(crate) const ROOT: &Name = flow::SIMPLE_SHOP_ROOT_ENEMY_SCRUB_BUSINESS_POUCH;
 const SECRET: &str = "Secret";
 /// Takes the rupees, grants `ActorName` and sends the scrub off.
 const ONE_TIME: &Name = flow::SIMPLE_SHOP_SUB_SCRUB_BUSINESS_ONE_TIME;
 /// `ONE_TIME` with the get event swapped for the plain grant.
-const PLAIN_ONE_TIME: &str = "Rando_ScrubPlainOneTime";
+pub(crate) const PLAIN_ONE_TIME: &str = "Rando_ScrubPlainOneTime";
 /// The vanilla get event, which shows the item in Link's hands.
 const SHOW: &Name = flow::GET_IN_EVENT_NOT_TURN_2_D_SHOP;
 const SHOW_FLOW: &Name = scene::SY_GET_IN_EVENT;

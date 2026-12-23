@@ -1,9 +1,6 @@
 //! Which flag ticks each spot: a chest's opened flag, a gift's or scrub's
 //! Bool, a placement's own key, or a Bool the seed or hook sets.
 
-use std::collections::HashMap;
-
-use anyhow::Result;
 use oot_api::Check;
 use ounce_formats::murmur3;
 
@@ -12,17 +9,6 @@ use crate::generate::Spot;
 use crate::gifts::{GIFTS, How};
 use crate::known::{actor, flag};
 use crate::{cows, goron_pot, keys, picked, scrubs, trap_chests};
-
-/// Struct whose members are named by a chest's placement hash in decimal
-/// and hold its opened flag.
-pub(crate) const CHESTS: u32 = 0xce0c4dfe;
-
-/// Each chest's opened flag, a Bool known only by its hash, by the chest's
-/// placement hash.
-pub(crate) fn chest_flags(gd: &GameData) -> Result<impl Fn(u64) -> Option<u32>> {
-    let chests: HashMap<u32, u32> = gd.members(CHESTS)?.into_iter().collect();
-    Ok(move |hash: u64| chests.get(&murmur3(hash.to_string())).copied())
-}
 
 /// What's set once a spot is checked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use zootr_hook::rescue::{CHILD, COUNT, FAILED};
 
 use crate::entrances::Table;
-use crate::generate::Door;
 use crate::savefile::Change;
+use crate::spots::Door;
 use crate::world::Era;
 
 /// Where Link got stuck: the arrival's map and point, and his age.

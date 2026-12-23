@@ -411,38 +411,6 @@ fn a_heart_piece_sale_beside_a_plain_item_writes() {
 }
 
 #[test]
-fn a_mod_with_plain_items_at_scrubs_generates() {
-    let Some(romfs) = dev_dump() else { return };
-    let at = [
-        (LW_NUTS, SONG),
-        (HF_HEART, MEDAL),
-        (HF_BOMBS, STONE),
-        (KOKIRI, item::HAMMER),
-    ];
-    let dir = scratch::dir("zootr-plain-scrubs");
-    let new_game = crate::settings::NewGame {
-        scrubs: crate::settings::Scrubs::All,
-        ..Default::default()
-    };
-    crate::generate::write_mod(
-        &romfs,
-        &dir,
-        &drops(&at),
-        &new_game.into(),
-        &[],
-        &[],
-        &[],
-        &crate::progress::Run::silent(),
-    )
-    .unwrap();
-    let rel = flows::rel(FLOW);
-    let data = crate::game::read_built(&romfs, &dir, &rel);
-    let flow = Flowchart::parse(&data).unwrap().unwrap();
-    assert!(flow.entry(PLAIN_ONE_TIME).is_some());
-    assert!(!reachable(&flow, ROOT).unwrap().is_empty());
-}
-
-#[test]
 fn an_edited_spot_with_an_attack_entry_takes_it_over_too() {
     needs_names!();
     let dm = SCRUBS

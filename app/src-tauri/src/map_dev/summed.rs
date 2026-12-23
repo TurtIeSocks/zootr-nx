@@ -41,7 +41,7 @@ pub(crate) fn seed(romfs: &Romfs, id: Option<u32>) -> anyhow::Result<Seed> {
     let Some(id) = id else {
         return Ok(Seed {
             label: None,
-            new_game: zootr::start_edits::new_game(&zootr::ledger::every_shuffle())?.into(),
+            new_game: zootr::start_edits::new_game(&zootr::settings::every_shuffle())?.into(),
             placed: HashMap::new(),
         });
     };
@@ -177,7 +177,7 @@ mod tests {
     }
 
     fn every_shuffle(label: Option<SeedLabel>, romfs: &Romfs) -> Seed {
-        let new_game = zootr::start_edits::new_game(&zootr::ledger::every_shuffle()).unwrap();
+        let new_game = zootr::start_edits::new_game(&zootr::settings::every_shuffle()).unwrap();
         let placed = (zootr::holders::roster::dealt(romfs, &new_game)
             .unwrap()
             .iter())

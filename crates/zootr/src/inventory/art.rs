@@ -1,15 +1,32 @@
 //! Where the Items page draws what an actor gives: its icon and its
 //! place, for the lists and timelines that draw items outside the grid.
 
+use serde::Serialize;
+
 use super::{GRID, Glyph, KEPT, Section, Slot, pickups};
 use crate::keys;
-use crate::known::item;
+use crate::known::{Name, actor, item};
+use crate::starting::LIFE_PER_HEART;
+
+/// Each stat's label, icon, glyph and `per`, in the order a row shows
+/// them. Max life counts quarters of a heart.
+pub(crate) const STATS: [(&str, &Name, Glyph, i32); 4] = [
+    (
+        "Hearts",
+        actor::OBJ_HEART_CONTAINER,
+        Glyph::Heart,
+        LIFE_PER_HEART,
+    ),
+    ("Songs", item::OCARINA_TIME, Glyph::Song, 1),
+    ("Gold Skulltulas", item::TOKEN_GOLD, Glyph::Skulltula, 1),
+    ("Rupees", actor::OBJ_RUPEE_GREEN, Glyph::Rupee, 1),
+];
 
 /// Every icon name a cell can carry, for UIs that draw their own.
 pub fn icons() -> impl Iterator<Item = &'static str> {
     (GRID.iter().flat_map(|s| s.icons()).copied())
         .chain(KEPT.map(|k| k.1))
-        .chain(crate::save_editor::STATS.map(|s| s.1))
+        .chain(STATS.map(|s| s.1))
         .map(|icon| icon.get())
         .chain(pickups::icons())
         .chain([super::KEY_RING])
@@ -64,6 +81,36 @@ pub fn place(actor: &str) -> Option<(Section, usize)> {
     own_cell(actor)
         .or_else(bottle)
         .map(|(at, s)| (s.section, at))
+}
+
+/// What Link got at a spot, as the map draws it once it's checked.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Got {
+    /// An item the Items grid draws, with its cell's art.
+    Item { icon: String, glyph: Glyph },
+    /// An ice trap.
+    Trap,
+    /// Another player's item.
+    Elsewhere,
+}
+
+impl Got {
+    /// None for what the grid has no art for.
+    pub fn of(item: &str) -> Option<Self> {
+        if crate::ice_traps::is_trap(item) {
+            return Some(Self::Trap);
+        }
+        if crate::foreign::is_foreign(item) {
+            return Some(Self::Elsewhere);
+        }
+        let (icon, glyph) = art(item)?;
+        Some(Self::Item {
+            icon: icon.into(),
+            glyph,
+        })
+    }
 }
 
 #[cfg(test)]

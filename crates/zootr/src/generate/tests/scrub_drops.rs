@@ -1,16 +1,18 @@
-//! What a seed leaves of the Deku Tree scrubs' drops.
+//! What a seed writes of the scrubs: their sales, and the Deku Tree scrubs'
+//! drops left as the game has them.
 
 use std::collections::HashMap;
 
 use ounce_formats::{BymlDoc, EventKind, Fields, Flowchart};
 use ounce_romfs::Romfs;
 
-use crate::checks::{DYNAMIC, actors, banc_files, load_banc, str_field};
+use crate::checks::{DYNAMIC, Drop, actors, banc_files, load_banc, str_field};
 use crate::generate::shuffle;
-use crate::known::{field, flow};
+use crate::known::{Name, field, flow, item, map};
 use crate::pickups::scrub_drops::{dropped, flag_of, flags};
 use crate::progress::Run;
-use crate::settings::{Setting, Skip};
+use crate::scrubs::{self as sales, SCRUBS};
+use crate::settings::{NewGame, Scrubs, Setting, Skip};
 use crate::shuffle::Fixed;
 
 /// What a seed wrote at `rel`, or the game's own file where it wrote
@@ -136,7 +138,7 @@ fn a_seed_leaves_the_scrubs_and_their_drops_vanilla() {
         .filter(|f| !f.starts_with(crate::pickups::REMIX))
         .find(|f| !flags(actors(&load_banc(&romfs, f).unwrap().root).unwrap()).is_empty())
         .unwrap();
-    let mut settings = crate::ledger::every_shuffle();
+    let mut settings = crate::settings::every_shuffle();
     // The cutscene skips rewrite the talk's flow too.
     settings.set(Setting::Skip(Skip::All), true);
     assert!(settings.has(Setting::LooseItems));
@@ -162,4 +164,44 @@ fn a_seed_leaves_the_scrubs_and_their_drops_vanilla() {
     let game = crate::flows::timeline(&romfs, name).unwrap();
     let seed = crate::flows::parse(name, &built(&romfs, &dir, &rel)).unwrap();
     assert_eq!(shape(&seed, &talks), shape(&game, &talks));
+}
+
+/// A plain item at a scrub's sale writes the shared one-time entry, with
+/// every event still in the flow run from its start.
+#[test]
+fn a_mod_with_plain_items_at_scrubs_generates() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let sells = |map, name: &str, item: &Name| {
+        let spot = SCRUBS.iter().find(|s| s.area == map && s.name == name);
+        (spot.unwrap().hash(), Drop::from(item.get().to_owned()))
+    };
+    let drops = HashMap::from([
+        sells(map::LOST_WOOD, "nuts", item::MELODY_SUN_SONG),
+        sells(map::HYRULE_FIELD, "heart piece", item::MEDAL_WATER),
+        sells(map::HYRULE_FIELD, "bombs", item::STONE_FIRE),
+        sells(map::KOKIRI_FOREST, "sticks", item::HAMMER),
+    ]);
+    let dir = scratch::dir("zootr-plain-scrubs");
+    let new_game = NewGame {
+        scrubs: Scrubs::All,
+        ..Default::default()
+    };
+    crate::generate::write_mod(
+        &romfs,
+        &dir,
+        &drops,
+        &new_game.into(),
+        &[],
+        &[],
+        &[],
+        &Run::silent(),
+    )
+    .unwrap();
+    let data = crate::game::read_built(&romfs, &dir, &crate::flows::rel(sales::FLOW));
+    let flow = Flowchart::parse(&data).unwrap().unwrap();
+    assert!(flow.entry(sales::PLAIN_ONE_TIME).is_some());
+    let reached = crate::flows::reachable(&flow, sales::ROOT.get()).unwrap();
+    assert!(!reached.is_empty());
 }

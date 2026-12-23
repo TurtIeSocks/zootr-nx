@@ -464,7 +464,7 @@ mod tests {
         let picked = Op::Exp(murmur3(picked::got(PIECE)));
         assert!(exp(&steps, &gate).ends_with(&[picked, Op::Not, Op::And]));
         assert_eq!(spots.len(), 2);
-        let row = crate::generate::Spot {
+        let row = crate::spots::Spot {
             hash: PIECE,
             holder: crate::known::actor::OBJ_HEART_PIECE.get().into(),
             item: item::HOOKSHOT.get().into(),

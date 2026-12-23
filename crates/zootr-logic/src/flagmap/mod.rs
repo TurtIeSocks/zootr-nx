@@ -31,7 +31,7 @@ mod quests;
 mod scene;
 mod tables;
 
-pub(crate) use scene::reads as graph_reads;
+pub use scene::reads as graph_reads;
 
 pub use effects::Effects;
 pub use query::*;

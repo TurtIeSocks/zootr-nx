@@ -16,10 +16,9 @@ use serde::Serialize;
 use crate::ap::client::RoomHint;
 use crate::dungeon::Dungeon;
 use crate::entrances::reveal;
-use crate::gamedata::GameData;
+use crate::gamedata::{self, GameData};
 use crate::generate::{Door, DoorKind, Report, Spot};
 use crate::history::{Entry, Mark};
-use crate::inventory::Glyph;
 use crate::savefile::Change;
 use crate::standing::{Age, CheckStatus, Standing};
 
@@ -27,7 +26,8 @@ mod flags;
 pub mod stones;
 
 pub use flags::Flag;
-pub(crate) use flags::{CHESTS, chest_flags};
+
+pub use crate::inventory::Got;
 
 #[derive(Default)]
 pub struct Tracker {
@@ -128,36 +128,6 @@ pub enum By {
     Hand,
 }
 
-/// What Link got at a spot, as the map draws it once it's checked.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Got {
-    /// An item the Items grid draws, with its cell's art.
-    Item { icon: String, glyph: Glyph },
-    /// An ice trap.
-    Trap,
-    /// Another player's item.
-    Elsewhere,
-}
-
-impl Got {
-    /// None for what the grid has no art for.
-    pub fn of(item: &str) -> Option<Self> {
-        if crate::ice_traps::is_trap(item) {
-            return Some(Self::Trap);
-        }
-        if crate::foreign::is_foreign(item) {
-            return Some(Self::Elsewhere);
-        }
-        let (icon, glyph) = crate::inventory::art(item)?;
-        Some(Self::Item {
-            icon: icon.into(),
-            glyph,
-        })
-    }
-}
-
 /// One row of the Checks tab.
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -193,7 +163,7 @@ pub struct Row {
 impl Tracker {
     /// Spots with no known flag are left out, never checked.
     pub fn new(gd: &GameData, spots: &[Spot]) -> Result<Self> {
-        let chests = chest_flags(gd)?;
+        let chests = gamedata::chest_flags(gd)?;
         let flags = spots
             .iter()
             .filter_map(|s| Some((s.hash, flags::at(gd, &chests, s)?)))
@@ -513,6 +483,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
+    use crate::inventory::Glyph;
     use crate::known::{actor, item};
 
     /// Mido's House, front left to far right, and each chest's flag.

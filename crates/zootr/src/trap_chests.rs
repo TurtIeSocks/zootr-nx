@@ -12,7 +12,7 @@ use oot_api::{Check, Holds};
 use ounce_formats::Byml;
 
 use crate::checks::{Drop, untrapped};
-use crate::{gamedata, tracker};
+use crate::gamedata;
 
 /// The six trap chests: the Water Trial's, the Light Trial's three, the
 /// Spirit Temple's and the Gerudo Training Ground's.
@@ -58,7 +58,7 @@ pub fn game_data(root: &mut Byml, drops: &HashMap<u64, Drop>) -> Result<()> {
         let name = untrapped(h).to_string();
         gamedata::copy_member(
             root,
-            tracker::CHESTS,
+            gamedata::CHESTS,
             &LIKE.hash().to_string(),
             &name,
             &opened(h),

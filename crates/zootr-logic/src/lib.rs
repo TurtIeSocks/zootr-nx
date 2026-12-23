@@ -17,11 +17,9 @@
 #[macro_use]
 extern crate zootr_game;
 
-#[cfg(test)]
-use zootr_game::game;
 use zootr_game::{
-    actors, breakables, checks, copies, flags, flows, gamedata, graphs, items, known, n, names,
-    ocarina, per_dump, per_seed, placed, rng, rsdb, savefile, start_pos, world,
+    actors, breakables, checks, copies, events, flags, flows, game, gamedata, graphs, items, known,
+    n, names, ocarina, per_dump, per_seed, placed, rng, rsdb, savefile, start_pos, world,
 };
 #[cfg(test)]
 use zootr_ids::{ammo, buildings};
@@ -37,6 +35,7 @@ pub mod data;
 pub mod engine;
 pub mod entrances;
 pub mod files;
+pub mod flagmap;
 pub mod gates;
 pub mod goals;
 pub mod holders;

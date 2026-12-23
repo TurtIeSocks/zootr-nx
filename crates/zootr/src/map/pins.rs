@@ -306,7 +306,7 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
 /// Every check a seed can shuffle, as the spots a seed's report lists:
 /// for dump tests and probes that pin them all.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
-    let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
+    let new_game = crate::start_edits::new_game(&crate::settings::every_shuffle())?;
     Ok(
         (crate::holders::roster::dealt(romfs, &new_game)?.into_iter())
             .map(|c| Spot {
