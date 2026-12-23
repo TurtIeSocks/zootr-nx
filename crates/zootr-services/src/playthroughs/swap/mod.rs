@@ -166,8 +166,8 @@ impl Runs {
         let target = config.named(&run.target).ok();
         if let Some((target, folder)) = target.and_then(|t| Some((t, swapped(t)?))) {
             let loans = Loans::read(&self.dir)?;
-            let sharing = (config.targets.iter()).filter(|t| t.save_dir == target.save_dir);
-            let mut held = sharing.filter_map(|t| loans.get(&t.name));
+            let all = std::iter::once(target).chain(sharing(config, target));
+            let mut held = all.filter_map(|t| loans.get(&t.name));
             if held.any(|l| l.run == run.id && l.holds(folder)) {
                 return Ok(folder.to_owned());
             }
@@ -302,11 +302,8 @@ impl Runs {
         if stale {
             self.stranded(&target.name, &mut loans)?;
         }
-        let sharing = (config.targets.iter())
-            .filter(|t| t.name != target.name && t.save_dir.is_some())
-            .filter(|t| t.save_dir == target.save_dir)
-            .map(|t| t.name.as_str());
-        let merged = loans.take_over(&target.name, folder, sharing);
+        let shared = sharing(config, target).map(|t| t.name.as_str());
+        let merged = loans.take_over(&target.name, folder, shared);
         if stale && loans.get(&target.name).is_none() {
             loans.set(&target.name, Loan::new(NO_RUN, folder, now(), true));
         }
@@ -409,15 +406,21 @@ pub(super) fn swapped(target: &Target) -> Option<&Path> {
         .flatten()
 }
 
+/// The other targets whose game plays from `target`'s save folder.
+fn sharing<'a>(config: &'a Config, target: &'a Target) -> impl Iterator<Item = &'a Target> {
+    (config.targets.iter())
+        .filter(|t| t.name != target.name && t.save_dir.is_some() && t.save_dir == target.save_dir)
+}
+
 /// The running game, `target`'s or one sharing its save folder.
 pub(super) fn busy<'a>(
     config: &'a Config,
     target: &'a Target,
     running: &impl Fn(&Target) -> bool,
 ) -> Option<&'a Target> {
-    let sharing = (config.targets.iter())
-        .filter(|t| t.name != target.name && t.save_dir.is_some() && t.save_dir == target.save_dir);
-    std::iter::once(target).chain(sharing).find(|t| running(t))
+    std::iter::once(target)
+        .chain(sharing(config, target))
+        .find(|t| running(t))
 }
 
 /// After a failed fill: the folder made what it held again from `back`,
