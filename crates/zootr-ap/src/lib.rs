@@ -10,6 +10,7 @@ use anyhow::{Context, Result};
 use oot_api::{DefeatGanon, Step};
 use ounce_romfs::Romfs;
 
+use zootr_game::progress::Run;
 use zootr_ids::settings::Setting;
 
 pub mod bench;
@@ -39,6 +40,7 @@ pub use compat::write as write_compat;
 pub use zootr_seed::ap_seed::options::*;
 pub use zootr_seed::ap_seed::{AP_COMPAT, ApSeed, GAME, Placed, RECEIVED, Resolved, check_room};
 use zootr_seed::ap_seed::{deal, ids};
+use zootr_seed::generate::{self, Extras, Report};
 
 /// The step Ganon's defeat reaches once his last fight is over.
 pub const GOAL_DONE: Step = DefeatGanon::Complete;
@@ -112,6 +114,13 @@ pub fn write(romfs: &Romfs, dir: &Path) -> Result<()> {
         std::fs::write(dir.join(name), text)?;
     }
     Ok(())
+}
+
+/// What `seed`'s slot makes of the game, its mod written nowhere for good.
+fn opened(romfs: &Romfs, seed: &ApSeed) -> Result<Report> {
+    let (settings, extras) = (seed.full_settings(), Extras::ap(seed.clone()));
+    let run = Run::silent();
+    generate::throwaway(|dir| generate::generate(romfs, dir, seed.seed, &settings, &extras, &run))
 }
 
 /// The ids `dir` already gave out, or for a folder without them the ones

@@ -10,8 +10,6 @@ use ounce_romfs::Romfs;
 use super::ApSeed;
 use super::room::{Archipelago, git};
 use super::there::There;
-use zootr_game::progress::Run;
-use zootr_seed::generate::{self, Extras};
 use zootr_seed::tracker::{Flag, Tracker};
 
 /// How many passes a pass metric times.
@@ -68,9 +66,6 @@ fn timed<T>(f: impl FnOnce() -> Result<T>) -> Result<(T, Duration)> {
 /// The export, which every preset shares: it writes every option's rows.
 pub fn export(romfs: &Romfs, work: &Path) -> Result<Sample> {
     let dir = work.join("export");
-    std::fs::create_dir_all(&dir)?;
-    let ids = super::data_dir().join("ids.json");
-    std::fs::copy(&ids, dir.join("ids.json")).with_context(|| format!("{}", ids.display()))?;
     let ((), took) = timed(|| super::write(romfs, &dir))?;
     Ok(Sample::once("export", took))
 }
@@ -89,12 +84,7 @@ pub fn offline(
 
     let slot = ApSeed::read(&generated.slots[0])?;
     let locations = slot.placements.len();
-    let (report, open) = timed(|| {
-        let extras = Extras::ap(slot.clone());
-        let settings = slot.full_settings();
-        let run = Run::silent();
-        generate::throwaway(|d| generate::generate(romfs, d, slot.seed, &settings, &extras, &run))
-    })?;
+    let (report, open) = timed(|| super::opened(romfs, &slot))?;
 
     let gd = zootr_game::gamedata::GameData::named(romfs)?;
     let mut tracker = Tracker::new(&gd, &report.spots)?;

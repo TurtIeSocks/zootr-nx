@@ -28,11 +28,9 @@ use super::ids::Ids;
 use super::{AP_COMPAT, ApSeed, GOAL_DONE, OPTIONS, RECEIVED, goal, names};
 use zootr_game::gamedata::{GameData, hash};
 use zootr_game::known::ItemName;
-use zootr_game::progress::Run;
 use zootr_game::saved::DEATHS;
 use zootr_ids::settings::{Kind, def};
 use zootr_seed::ap_seed::SAMPLE;
-use zootr_seed::generate::{self, Extras};
 use zootr_seed::tracker::Tracker;
 
 /// Where the contract is kept, in the source tree.
@@ -152,10 +150,7 @@ fn checks(romfs: &Romfs) -> Result<BTreeMap<u64, String>> {
         compat: Some(AP_COMPAT),
         ..ApSeed::from_zip(SAMPLE)?
     };
-    let (settings, extras) = (seed.full_settings(), Extras::ap(seed.clone()));
-    let run = Run::silent();
-    let report =
-        generate::throwaway(|d| generate::generate(romfs, d, seed.seed, &settings, &extras, &run))?;
+    let report = super::opened(romfs, &seed)?;
     let tracker = Tracker::new(&GameData::named(romfs)?, &report.spots)?;
     let ids = Ids::load()?;
     Ok((report.spots.iter())
