@@ -11,32 +11,130 @@ pub type Color = [u8; 3];
 /// last wraps through red: `(0.92, 0.06)` is the reds either side of 0.
 pub type Hues = (f32, f32);
 
-/// A band of hues and the hue, saturation and value its texels move to.
-pub struct Band {
-    pub hues: Hues,
-    pub to: (f32, f32, f32),
-}
-
 /// Below this a texel is too grey to count as its hue (a chain, a seam).
 const BAND_SATURATION: f32 = 0.25;
 
-/// A texel's hue, saturation and value, when it's colored and its hue is
-/// in `hues`. A wrapping band's hues past red come back above 1, so a
-/// band's hues average and subtract without the seam.
-pub fn in_band(px: &[u8], (lo, hi): Hues) -> Option<(f32, f32, f32)> {
-    let (h, s, v) = hsv([px[0], px[1], px[2]]);
-    let h = match lo <= hi {
-        true => (lo..=hi).contains(&h).then_some(h),
-        false if h >= lo => Some(h),
-        false => (h <= hi).then_some(h + 1.0),
-    };
-    (s > BAND_SATURATION).then_some((h?, s, v))
+/// The texels of a texture a paint takes. A band of hues is one, and an
+/// icon narrows it: a picture of the whole item, lit, has the part's hue
+/// in other places too (the blade reflects the hilt).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Part {
+    hues: Hues,
+    /// Past the first, up to the second.
+    saturation: (f32, f32),
+    /// From the first to the second, as shares of the height, from the top.
+    rows: (f32, f32),
+    /// Whether it leaves out the clear texels around a picture.
+    drawn: bool,
 }
 
-/// The average hue, saturation and value of `rgba`'s texels in `hues`. A
+impl Part {
+    pub const ALL: Part = Part {
+        hues: (0.0, 1.0),
+        saturation: (-1.0, 1.0),
+        rows: (0.0, 1.0),
+        drawn: false,
+    };
+
+    /// The colored texels in a band of hues.
+    pub const fn hues(hues: Hues) -> Part {
+        Part {
+            hues,
+            ..Part::ALL.over(BAND_SATURATION)
+        }
+    }
+
+    /// Only those more saturated than `floor`.
+    pub const fn over(mut self, floor: f32) -> Part {
+        self.saturation.0 = floor;
+        self
+    }
+
+    /// Only those no more saturated than `top`: the greys.
+    pub const fn under(mut self, top: f32) -> Part {
+        self.saturation.1 = top;
+        self
+    }
+
+    /// Only those between two heights, shares of the whole from the top.
+    pub const fn rows(self, from: f32, to: f32) -> Part {
+        Part {
+            rows: (from, to),
+            ..self
+        }
+    }
+
+    /// Only those that show.
+    pub const fn drawn(self) -> Part {
+        Part {
+            drawn: true,
+            ..self
+        }
+    }
+
+    /// Whether no texel is in both, by saturation alone.
+    pub fn apart(&self, other: &Part) -> bool {
+        self.saturation.1 <= other.saturation.0 || other.saturation.1 <= self.saturation.0
+    }
+
+    /// The hue, saturation and value of texel `px`, `at` that share of
+    /// the height, when it's one of these. A wrapping band's hues past red
+    /// come back above 1, so a band's hues average and subtract without
+    /// the seam.
+    pub fn take(&self, px: &[u8], at: f32) -> Option<(f32, f32, f32)> {
+        let (h, s, v) = hsv([px[0], px[1], px[2]]);
+        let (lo, hi) = self.hues;
+        let h = match lo <= hi {
+            true => (lo..=hi).contains(&h).then_some(h),
+            false if h >= lo => Some(h),
+            false => (h <= hi).then_some(h + 1.0),
+        }?;
+        let here = s > self.saturation.0
+            && s <= self.saturation.1
+            && (self.rows.0..=self.rows.1).contains(&at)
+            && !(self.drawn && px[3] == 0);
+        here.then_some((h, s, v))
+    }
+
+    /// Each of `rgba`'s texels that is one of these.
+    pub fn texels(self, rgba: &[u8]) -> impl Iterator<Item = &[u8]> {
+        let texels = heights(rgba.len()).zip(rgba.chunks(4));
+        texels.filter_map(move |(at, px)| self.take(px, at).map(|_| px))
+    }
+}
+
+impl From<Hues> for Part {
+    fn from(hues: Hues) -> Part {
+        Part::hues(hues)
+    }
+}
+
+/// How far down its texture each texel of `len` bytes is, 0 to 1. Texels
+/// go row by row, so a texel's place in the file is its height, to within
+/// a row.
+pub fn heights(len: usize) -> impl Iterator<Item = f32> {
+    let n = len / 4;
+    (0..n).map(move |i| i as f32 / n as f32)
+}
+
+/// A part and the hue, saturation and value its texels move to.
+pub struct Band {
+    pub part: Part,
+    pub to: (f32, f32, f32),
+}
+
+/// A texel's hue, saturation and value, when it's colored and its hue is
+/// in `hues` ([`Part::take`]).
+pub fn in_band(px: &[u8], hues: Hues) -> Option<(f32, f32, f32)> {
+    Part::hues(hues).take(px, 0.0)
+}
+
+/// The average hue, saturation and value of `rgba`'s texels in `part`. A
 /// wrapping band's hue may come back above 1.
-pub fn mean(rgba: &[u8], hues: Hues) -> Option<(f32, f32, f32)> {
-    let texels: Vec<_> = rgba.chunks(4).filter_map(|px| in_band(px, hues)).collect();
+pub fn mean(rgba: &[u8], part: impl Into<Part>) -> Option<(f32, f32, f32)> {
+    let part = part.into();
+    let texels = heights(rgba.len()).zip(rgba.chunks(4));
+    let texels: Vec<_> = texels.filter_map(|(at, px)| part.take(px, at)).collect();
     let n = texels.len() as f32;
     let sum = |f: fn(&(f32, f32, f32)) -> f32| texels.iter().map(f).sum::<f32>() / n;
     (!texels.is_empty()).then(|| (sum(|t| t.0), sum(|t| t.1), sum(|t| t.2)))
@@ -48,10 +146,10 @@ pub fn mean(rgba: &[u8], hues: Hues) -> Option<(f32, f32, f32)> {
 /// reads the texels as they were, so one band's new color never falls
 /// into the next.
 pub fn shift(rgba: &mut [u8], bands: &[Band]) {
-    let from: Vec<_> = bands.iter().map(|b| mean(rgba, b.hues)).collect();
-    for px in rgba.chunks_mut(4) {
+    let from: Vec<_> = bands.iter().map(|b| mean(rgba, b.part)).collect();
+    for (at, px) in heights(rgba.len()).zip(rgba.chunks_mut(4)) {
         let moved = bands.iter().zip(&from).find_map(|(band, from)| {
-            let (h, s, v) = in_band(px, band.hues)?;
+            let (h, s, v) = band.part.take(px, at)?;
             let ((fh, fs, fv), (th, ts, tv)) = ((*from)?, band.to);
             Some(rgb(
                 h - fh + th,
@@ -77,11 +175,24 @@ pub fn copy(rgba: &mut [u8], from: &[u8], hues: Hues) {
 /// Each texel in `color`, scaled by its brightness, so a colored
 /// albedo (the boss key's gold) takes the color as cleanly as a grey one.
 pub fn tint(rgba: &mut [u8], color: Color) {
-    for px in rgba.chunks_mut(4) {
-        let luma = luma(px);
-        for (c, tint) in px.iter_mut().zip(color) {
-            *c = ((luma * tint as u32 + 127) / 255) as u8;
+    rgba.chunks_mut(4).for_each(|px| tint_texel(px, color));
+}
+
+/// [`tint`] on the texels that are in `part` in `was`, `rgba` before any
+/// other paint: a texel another part turned grey isn't tinted too.
+pub fn tint_part(rgba: &mut [u8], was: &[u8], part: Part, color: Color) {
+    let texels = rgba.chunks_mut(4).zip(was.chunks(4));
+    for (at, (px, was)) in heights(was.len()).zip(texels) {
+        if part.take(was, at).is_some() {
+            tint_texel(px, color);
         }
+    }
+}
+
+fn tint_texel(px: &mut [u8], color: Color) {
+    let luma = luma(px);
+    for (c, tint) in px.iter_mut().zip(color) {
+        *c = ((luma * tint as u32 + 127) / 255) as u8;
     }
 }
 
@@ -199,7 +310,7 @@ mod tests {
         shift(
             &mut rgba,
             &[Band {
-                hues: tan,
+                part: tan.into(),
                 to: navy,
             }],
         );
@@ -230,7 +341,7 @@ mod tests {
         shift(
             &mut rgba,
             &[Band {
-                hues: reds,
+                part: reds.into(),
                 to: green,
             }],
         );
@@ -239,6 +350,46 @@ mod tests {
             assert!((h - green.0).abs() < 0.05, "both reds turned green: {h}");
         }
         assert_eq!(rgba[8..11], [220, 180, 40], "the gold is out of the band");
+    }
+
+    #[test]
+    fn a_part_takes_only_its_rows() {
+        let brown = [90, 60, 40, 255];
+        let mut rgba = [brown; 4].concat();
+        let hilt = Part::hues((0.02, 0.14)).rows(0.5, 1.0);
+        let to = hsv([40, 60, 200]);
+        shift(&mut rgba, &[Band { part: hilt, to }]);
+        assert_eq!(rgba[..8], [brown; 2].concat(), "the blade keeps its brown");
+        assert!(rgba[8..].chunks(4).all(|px| px[2] > px[0]), "{rgba:?}");
+    }
+
+    #[test]
+    fn a_part_can_take_a_green_too_pale_for_a_band() {
+        let shine = [100, 120, 100, 255];
+        let green = (0.2, 0.5);
+        assert!(mean(&shine, green).is_none());
+        assert!(mean(&shine, Part::hues(green).over(0.1)).is_some());
+    }
+
+    #[test]
+    fn a_drawn_part_averages_only_what_shows() {
+        let rgba = [[100, 50, 50, 255], [255, 255, 255, 0]].concat();
+        let shown: Vec<_> = Part::ALL.drawn().texels(&rgba).collect();
+        assert_eq!(shown, [&[100, 50, 50, 255]]);
+        assert_eq!(Part::ALL.texels(&rgba).count(), 2);
+    }
+
+    #[test]
+    fn a_grey_part_tints_the_metal_and_not_the_glove_or_a_part_turned_grey() {
+        let (metal, glove, gem) = ([128, 128, 128, 255], [90, 60, 40, 255], [200, 20, 40, 255]);
+        let was = [metal, glove, gem].concat();
+        let mut rgba = [metal, glove, [90, 90, 90, 255]].concat();
+        let greys = Part::ALL.under(0.2);
+        tint_part(&mut rgba, &was, greys, [60, 220, 60]);
+        assert_eq!(rgba[..4], [30, 110, 30, 255]);
+        assert_eq!(rgba[4..], [glove, [90, 90, 90, 255]].concat());
+        assert!(greys.apart(&Part::hues((0.9, 0.05)).over(0.6)));
+        assert!(!Part::ALL.apart(&greys));
     }
 
     #[test]

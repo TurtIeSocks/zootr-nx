@@ -168,8 +168,8 @@ fn painted(data: &[u8], path: &str, mark: u8, color: Color) -> Result<(String, V
     let copy = marked(name, mark)?;
     let data = ounce_formats::rename(data, name, &copy)?;
     let mut top = ounce_formats::top_level(&data)?;
-    let to = paint::hsv(color);
-    paint::shift(&mut top.rgba, &[Band { hues: GREEN, to }]);
+    let (part, to) = (GREEN.into(), paint::hsv(color));
+    paint::shift(&mut top.rgba, &[Band { part, to }]);
     let drawn = ounce_formats::redraw(&data, &top.rgba, |_, _| false)?;
     Ok((format!("Tex/{copy}.bntx.zs"), drawn))
 }

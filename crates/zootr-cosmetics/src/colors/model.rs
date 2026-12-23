@@ -330,11 +330,11 @@ mod tests {
         assert!(has(&files::GORON_VEST));
         // The groups its ArmorParam names: his vest, cap and belts go.
         for his in [&files::ADULT_VEST, &files::ADULT_CAP, &files::ADULT_LEATHER] {
-            assert!(!has(his), "{}", his.path);
+            assert!(!has(his), "{}", his.path());
         }
         // His gloves and boots stay.
         for his in [&files::ADULT_GLOVE, &files::ADULT_BOOTS] {
-            assert!(has(his), "{}", his.path);
+            assert!(has(his), "{}", his.path());
         }
     }
 }

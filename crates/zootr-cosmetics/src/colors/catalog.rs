@@ -4,7 +4,7 @@
 use serde::Serialize;
 
 use super::files::*;
-use super::paint::{Color, Hues};
+use super::paint::{Color, Hues, Part};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -44,22 +44,26 @@ impl Palette {
 pub struct Write {
     pub slot: usize,
     pub kind: Kind,
+    /// The model's color for the part, where an icon's art draws it in
+    /// another: what the part follows its slot by, in place of its own.
+    pub like: Option<Color>,
 }
 
 /// What a write changes. Each holds what the dump has there, so a newer
 /// dump fails the build instead of being painted wrong.
 pub enum Kind {
-    /// The texels in a band of hues moved to the color, keeping their
-    /// grain. `vanilla` is the band's average color.
+    /// The texels in a part (a band of hues) moved to the color, keeping
+    /// their grain. `vanilla` is the part's average color.
     Band {
         texture: &'static Tex,
-        hues: Hues,
+        part: Part,
         vanilla: Color,
     },
-    /// Every texel the color, by its brightness. `vanilla` is the
-    /// texture's average color.
+    /// Every texel in a part (most often all of them) the color, by its
+    /// brightness. `vanilla` is the part's average color.
     Tint {
         texture: &'static Tex,
+        part: Part,
         vanilla: Color,
     },
     /// A four-float color in every material named `material` in each of
@@ -119,6 +123,19 @@ impl Write {
         }
     }
 
+    /// The color its part follows its slot by.
+    pub fn follows(&self) -> Option<Color> {
+        self.like.or(self.vanilla())
+    }
+
+    /// The same write, landing where the model's part of color `like` does.
+    const fn like(self, like: Color) -> Write {
+        Write {
+            like: Some(like),
+            ..self
+        }
+    }
+
     /// The same write, following slot `slot`.
     const fn at(self, slot: usize) -> Write {
         Write { slot, ..self }
@@ -135,7 +152,12 @@ const C3: u64 = 0x9613_83b7_9667_f911;
 const fn tint(texture: &'static Tex, vanilla: Color) -> Write {
     Write {
         slot: 0,
-        kind: Kind::Tint { texture, vanilla },
+        like: None,
+        kind: Kind::Tint {
+            texture,
+            part: Part::ALL,
+            vanilla,
+        },
     }
 }
 
@@ -147,6 +169,7 @@ const fn param(
 ) -> Write {
     Write {
         slot: 0,
+        like: None,
         kind: Kind::Param {
             models,
             material,
@@ -159,6 +182,7 @@ const fn param(
 const fn vfx(bundle: &'static str, esets: &'static [&'static str], sum: u32) -> Write {
     Write {
         slot: 0,
+        like: None,
         kind: Kind::Vfx { bundle, esets, sum },
     }
 }
@@ -171,6 +195,7 @@ const fn layout(
 ) -> Write {
     Write {
         slot: 0,
+        like: None,
         kind: Kind::Layout {
             archive,
             prefix,
@@ -183,15 +208,48 @@ const fn layout(
 const fn band(texture: &'static Tex, hues: Hues, vanilla: Color) -> Write {
     Write {
         slot: 0,
+        like: None,
         kind: Kind::Band {
             texture,
-            hues,
+            part: Part::hues(hues),
             vanilla,
         },
     }
 }
 
 pub use crate::ageless::files::GREEN;
+
+/// A [`band`] on an item's icon, over `part` of what it draws.
+const fn band_icon(texture: &'static Tex, part: Part, vanilla: Color) -> Write {
+    Write {
+        slot: 0,
+        like: None,
+        kind: Kind::Band {
+            texture,
+            part: part.drawn(),
+            vanilla,
+        },
+    }
+}
+
+/// A [`tint`] on an item's icon, over `part` of what it draws.
+const fn tint_icon(texture: &'static Tex, part: Part, vanilla: Color) -> Write {
+    Write {
+        slot: 0,
+        like: None,
+        kind: Kind::Tint {
+            texture,
+            part: part.drawn(),
+            vanilla,
+        },
+    }
+}
+
+/// A tunic icon's belt, by its hues: the vest has them too, higher up.
+const fn belt(hues: Hues, floor: f32) -> Part {
+    Part::hues(hues).over(floor).rows(0.73, 0.94)
+}
+
 /// The Goron Tunic's red, either side of 0. Its tan trim stays.
 const RED: Hues = (0.9, 0.06);
 const BLUE: Hues = (0.5, 0.75);
@@ -201,6 +259,13 @@ const BROWN: Hues = (0.02, 0.14);
 const HEART: Hues = (0.95, 0.12);
 /// A part wholly wood or clay, its reds and yellows with it.
 const WOOD: Hues = (0.95, 0.2);
+
+/// The Kokiri Tunic's green on its icons, whose vest shines nearly grey.
+const VEST: Part = Part::hues((0.15, 0.55)).over(0.08);
+/// The bow's red on its icons, clear of its orange wood.
+const BOW_RED: Part = Part::hues((0.93, 0.035)).over(0.5);
+/// A gauntlet's gem on its icon, clear of the leather.
+const ICON_GEM: Part = Part::hues((0.93, 0.02)).over(0.6);
 
 /// The UI's text color, cream.
 const CREAM: Color = [255, 252, 198];
@@ -226,6 +291,8 @@ pub const PALETTES: &[Palette] = &[
             band(&CHILD_PANTS, GREEN, [51, 66, 34]),
             band(&CHILD_PARTS, GREEN, [74, 87, 44]),
             band(&CHILD_LEATHER, GREEN, [52, 52, 26]),
+            band_icon(&icon::KOKIRI_TUNIC, VEST, [63, 78, 45]),
+            band_icon(&icon::CHILD_TUNIC, VEST, [68, 86, 50]),
         ],
     },
     Palette {
@@ -238,6 +305,11 @@ pub const PALETTES: &[Palette] = &[
             band(&GORON_CLOTH, RED, [91, 25, 26]),
             band(&GORON_VEST, RED, [53, 30, 32]),
             band(&GORON_INNER, RED, [65, 47, 53]),
+            band_icon(
+                &icon::GORON_TUNIC,
+                Part::hues((0.94, 0.03)).over(0.45).rows(0.0, 0.72),
+                [108, 23, 25],
+            ),
         ],
     },
     Palette {
@@ -252,6 +324,11 @@ pub const PALETTES: &[Palette] = &[
             band(&ZORA_CAP, BLUE, [48, 60, 94]),
             band(&ZORA_PARTS, BLUE, [90, 124, 151]),
             band(&ZORA_FEATHER, BLUE, [99, 128, 149]),
+            band_icon(
+                &icon::ZORA_TUNIC,
+                Part::hues(BLUE).over(0.12),
+                [50, 70, 106],
+            ),
         ],
     },
     Palette {
@@ -268,6 +345,11 @@ pub const PALETTES: &[Palette] = &[
             band(&CHILD_LEATHER, BROWN, [81, 61, 42]),
             band(&GORON_LEATHER, BROWN, [115, 86, 62]),
             band(&ZORA_LEATHER, BROWN, [117, 94, 77]),
+            band_icon(&icon::KOKIRI_TUNIC, belt((0.95, 0.06), 0.35), [87, 29, 21])
+                .like([111, 86, 65]),
+            band_icon(&icon::CHILD_TUNIC, belt((0.95, 0.12), 0.2), [81, 52, 43]).like([81, 61, 42]),
+            band_icon(&icon::GORON_TUNIC, belt((0.03, 0.14), 0.3), [89, 61, 37]),
+            band_icon(&icon::ZORA_TUNIC, belt((0.76, 0.1), 0.1), [80, 43, 56]).like([117, 94, 77]),
         ],
     },
     Palette {
@@ -348,6 +430,12 @@ pub const PALETTES: &[Palette] = &[
         writes: &[
             band(&KOKIRI_SWORD, BROWN, [87, 67, 48]),
             band(&KOKIRI_SWORD, (0.92, 0.02), [128, 57, 55]),
+            band_icon(
+                &icon::KOKIRI_SWORD,
+                Part::hues((0.92, 0.14)).rows(0.56, 1.0),
+                [95, 67, 44],
+            )
+            .like([87, 67, 48]),
         ],
     },
     Palette {
@@ -356,7 +444,19 @@ pub const PALETTES: &[Palette] = &[
         group: Group::Gear,
         vanilla: &[[53, 80, 148]],
         names: &[],
-        writes: &[band(&BIGGORON_SWORD, BLUE, [53, 80, 148])],
+        writes: &[
+            band(&BIGGORON_SWORD, BLUE, [53, 80, 148]),
+            band_icon(
+                &icon::BIGGORON_SWORD,
+                Part::hues(BLUE).over(0.3),
+                [73, 104, 177],
+            ),
+            band_icon(
+                &icon::BROKEN_SWORD,
+                Part::hues(BLUE).over(0.3),
+                [63, 99, 178],
+            ),
+        ],
     },
     Palette {
         id: "deku-shield",
@@ -364,7 +464,14 @@ pub const PALETTES: &[Palette] = &[
         group: Group::Gear,
         vanilla: &[[110, 86, 59]],
         names: &[],
-        writes: &[band(&DEKU_SHIELD, WOOD, [110, 86, 59])],
+        writes: &[
+            band(&DEKU_SHIELD, WOOD, [110, 86, 59]),
+            band_icon(
+                &icon::DEKU_SHIELD,
+                Part::hues(WOOD).over(0.15),
+                [124, 92, 56],
+            ),
+        ],
     },
     Palette {
         id: "hylian-shield",
@@ -372,7 +479,14 @@ pub const PALETTES: &[Palette] = &[
         group: Group::Gear,
         vanilla: &[[41, 45, 90]],
         names: &[],
-        writes: &[band(&HYLIAN_SHIELD, BLUE, [41, 45, 90])],
+        writes: &[
+            band(&HYLIAN_SHIELD, BLUE, [41, 45, 90]),
+            band_icon(
+                &icon::HYLIAN_SHIELD,
+                Part::hues((0.58, 0.75)),
+                [46, 49, 113],
+            ),
+        ],
     },
     Palette {
         id: "mirror-shield",
@@ -380,7 +494,14 @@ pub const PALETTES: &[Palette] = &[
         group: Group::Gear,
         vanilla: &[[109, 43, 31]],
         names: &[],
-        writes: &[band(&MIRROR_SHIELD, (0.92, 0.04), [109, 43, 31])],
+        writes: &[
+            band(&MIRROR_SHIELD, (0.92, 0.04), [109, 43, 31]),
+            band_icon(
+                &icon::MIRROR_SHIELD,
+                Part::hues((0.92, 0.04)),
+                [130, 35, 25],
+            ),
+        ],
     },
     Palette {
         id: "iron-boots",
@@ -388,7 +509,10 @@ pub const PALETTES: &[Palette] = &[
         group: Group::Gear,
         vanilla: &[[115, 104, 97]],
         names: &[],
-        writes: &[tint(&IRON_BOOTS, [115, 104, 97])],
+        writes: &[
+            tint(&IRON_BOOTS, [115, 104, 97]),
+            tint_icon(&icon::IRON_BOOTS, Part::ALL, [122, 110, 98]),
+        ],
     },
     Palette {
         id: "hammer",
@@ -396,7 +520,11 @@ pub const PALETTES: &[Palette] = &[
         group: Group::Gear,
         vanilla: &[[130, 120, 107]],
         names: &[],
-        writes: &[tint(&HAMMER, [130, 120, 107])],
+        writes: &[
+            tint(&HAMMER, [130, 120, 107]),
+            tint_icon(&icon::HAMMER, Part::ALL, [99, 88, 73]).like([130, 120, 107]),
+            tint_icon(&icon::HAMMER_POUCH, Part::ALL, [100, 89, 74]).like([130, 120, 107]),
+        ],
     },
     Palette {
         id: "bow",
@@ -407,6 +535,14 @@ pub const PALETTES: &[Palette] = &[
         writes: &[
             band(&BOW, (0.93, 0.035), [140, 38, 21]),
             band(&BOW, (0.6, 0.72), [47, 49, 92]),
+            band_icon(&icon::BOW, BOW_RED, [147, 35, 21]),
+            band_icon(&icon::BOW, Part::hues((0.6, 0.72)), [51, 53, 119]),
+            band_icon(&icon::FIRE_BOW, BOW_RED.rows(0.3, 1.0), [209, 36, 16]),
+            band_icon(&icon::FIRE_BOW, Part::hues((0.6, 0.72)), [71, 59, 125]),
+            band_icon(&icon::ICE_BOW, BOW_RED, [150, 35, 21]),
+            band_icon(&icon::ICE_BOW, Part::hues((0.6, 0.72)), [65, 87, 138]).like([47, 49, 92]),
+            band_icon(&icon::LIGHT_BOW, BOW_RED, [148, 35, 21]),
+            band_icon(&icon::LIGHT_BOW, Part::hues((0.6, 0.72)), [73, 66, 123]),
         ],
     },
     Palette {
@@ -415,7 +551,14 @@ pub const PALETTES: &[Palette] = &[
         group: Group::Gear,
         vanilla: &[[152, 108, 71]],
         names: &[],
-        writes: &[band(&SLINGSHOT, WOOD, [152, 108, 71])],
+        writes: &[
+            band(&SLINGSHOT, WOOD, [152, 108, 71]),
+            band_icon(
+                &icon::SLINGSHOT,
+                Part::hues((0.95, 0.115)).over(0.3),
+                [158, 103, 59],
+            ),
+        ],
     },
     Palette {
         id: "hookshot",
@@ -429,6 +572,14 @@ pub const PALETTES: &[Palette] = &[
             // by HSV hue (which lands a gold pick's trim on lime).
             band(&HOOKSHOT, (0.84, 0.95), [110, 46, 91]),
             band(&HOOKSHOT, (0.5, 0.66), [75, 95, 130]),
+            band_icon(&icon::HOOKSHOT, Part::hues((0.5, 0.75)), [59, 67, 113]),
+            band_icon(&icon::LONGSHOT, Part::hues((0.5, 0.72)), [59, 69, 113]),
+            band_icon(
+                &icon::LONGSHOT,
+                Part::hues((0.72, 0.95)).over(0.2),
+                [133, 59, 116],
+            )
+            .like([110, 57, 128]),
         ],
     },
     Palette {
@@ -440,6 +591,11 @@ pub const PALETTES: &[Palette] = &[
         writes: &[
             band(&FAIRY_OCARINA[0], (0.03, 0.2), [139, 111, 69]),
             band(&FAIRY_OCARINA[1], (0.03, 0.2), [139, 111, 69]),
+            band_icon(
+                &icon::FAIRY_OCARINA,
+                Part::hues((0.03, 0.2)).over(0.2),
+                [163, 128, 69],
+            ),
         ],
     },
     Palette {
@@ -448,7 +604,19 @@ pub const PALETTES: &[Palette] = &[
         group: Group::Gear,
         vanilla: &[[33, 66, 95]],
         names: &[],
-        writes: &[band(&OCARINA_OF_TIME, (0.5, 0.7), [33, 66, 95])],
+        writes: &[
+            band(&OCARINA_OF_TIME, (0.5, 0.7), [33, 66, 95]),
+            band_icon(
+                &icon::OCARINA_OF_TIME,
+                Part::hues((0.5, 0.7)).over(0.12),
+                [40, 76, 114],
+            ),
+            band_icon(
+                &icon::OCARINA_OF_TIME_POUCH,
+                Part::hues((0.5, 0.7)).over(0.12),
+                [37, 72, 107],
+            ),
+        ],
     },
     Palette {
         id: "master-sword",
@@ -478,6 +646,11 @@ pub const PALETTES: &[Palette] = &[
             )
             .at(2),
             param(&[MASTER, MASTER_PEDESTAL], SWORD_SHEEN, C2, [1.0, 1.0, 0.0]).at(3),
+            band_icon(
+                &icon::MASTER_SWORD,
+                Part::hues((0.55, 0.8)).rows(0.55, 1.0),
+                [61, 58, 95],
+            ),
         ],
     },
     Palette {
@@ -491,6 +664,13 @@ pub const PALETTES: &[Palette] = &[
             param(&[SILVER], JEWELRY, C0, [0.448, 0.1005, 0.1005]).at(1),
             param(&[SILVER], JEWELRY, C1, [0.0597, 0.0, 0.0245]).at(1),
             param(&[SILVER], JEWELRY, C2, [1.0, 0.0546, 0.0]).at(1),
+            tint_icon(
+                &icon::SILVER_GAUNTLETS,
+                Part::ALL.under(0.2),
+                [175, 171, 161],
+            )
+            .like([148, 141, 134]),
+            band_icon(&icon::SILVER_GAUNTLETS, ICON_GEM, [74, 18, 19]).at(1),
         ],
     },
     Palette {
@@ -504,6 +684,17 @@ pub const PALETTES: &[Palette] = &[
             param(&[GOLD], JEWELRY, C0, [0.448, 0.1005, 0.1005]).at(1),
             param(&[GOLD], JEWELRY, C1, [0.0597, 0.0, 0.0245]).at(1),
             param(&[GOLD], JEWELRY, C2, [1.0, 0.0546, 0.0]).at(1),
+            band_icon(
+                &icon::GOLD_GAUNTLETS,
+                Part::hues((0.09, 0.18)),
+                [149, 123, 71],
+            ),
+            band_icon(
+                &icon::GOLD_GAUNTLETS,
+                ICON_GEM.rows(0.0, 0.5),
+                [103, 21, 25],
+            )
+            .at(1),
         ],
     },
     Palette {
@@ -517,6 +708,17 @@ pub const PALETTES: &[Palette] = &[
             param(&[BRACELET], BRACELET_GLASS, C0, [1.0, 0.0039, 0.0]).at(1),
             param(&[BRACELET], BRACELET_GLASS, C1, [0.1329, 0.0, 0.0331]).at(1),
             param(&[BRACELET], BRACELET_GLASS, C2, [0.6921, 0.0946, 0.1511]).at(1),
+            band_icon(
+                &icon::GORON_BRACELET,
+                Part::hues((0.07, 0.18)),
+                [176, 139, 61],
+            ),
+            band_icon(
+                &icon::GORON_BRACELET,
+                Part::hues((0.9, 0.05)).over(0.3),
+                [219, 100, 116],
+            )
+            .at(1),
         ],
     },
     Palette {
@@ -529,6 +731,7 @@ pub const PALETTES: &[Palette] = &[
             band(&HOVER_BOOTS, (0.09, 0.18), [172, 151, 85]),
             param(&[HOVER], BOOTS_GLASS, C0, [0.1329, 0.1233, 0.0637]).at(1),
             param(&[HOVER], BOOTS_GLASS, C1, [0.9533, 1.0, 0.5225]).at(1),
+            band_icon(&icon::HOVER_BOOTS, Part::hues((0.11, 0.18)), [182, 157, 64]),
         ],
     },
     Palette {
@@ -621,6 +824,14 @@ pub const PALETTES: &[Palette] = &[
             .at(3),
             param(&[BOOMERANG_MODEL], BOOMERANG_TILE_3, C2, [0.22, 0.19, 0.2]).at(3),
             param(&[BOOMERANG_MODEL], BOOMERANG_TILE_3, C3, [0.06, 0.54, 0.28]).at(3),
+            band_icon(&icon::BOOMERANG, Part::hues((0.01, 0.08)), [128, 78, 51]),
+            band_icon(
+                &icon::BOOMERANG,
+                Part::hues((0.95, 0.01)).over(0.6),
+                [163, 10, 10],
+            )
+            .at(1),
+            band_icon(&icon::BOOMERANG, Part::hues((0.3, 0.45)), [56, 134, 80]).at(2),
         ],
     },
     Palette {
