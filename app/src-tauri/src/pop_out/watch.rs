@@ -24,6 +24,7 @@ use zootr_services::config::Config;
 
 use super::dock::{self, DockSide};
 use super::overlay::{self, OnGame, OverlayShape, Show, Toggle};
+use super::{DEV, MINIMAP};
 
 /// How often the game's window is read.
 const TICK: Duration = Duration::from_millis(100);
@@ -36,10 +37,6 @@ const LAST_FRAME: &str = "gameFrame";
 /// How long the cursor rests on an overlay before it's no longer hovered,
 /// as when the game is played with a controller.
 const RESTS: Duration = Duration::from_secs(2);
-/// The pop out that stands in for the game's minimap.
-pub(crate) const MINIMAP: &str = "minimap";
-/// The dev panel's label: the overlay the controller can drive.
-pub(crate) const DEV: &str = "dev";
 /// Whether the game's minimap is hidden, as the app last asked.
 static HID_MINIMAP: AtomicBool = AtomicBool::new(false);
 

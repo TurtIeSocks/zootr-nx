@@ -19,7 +19,7 @@ use crate::{Res, blocking, text};
 /// The part every window reads.
 const SHARED: &str = "shared";
 /// The window that writes the whole shared part.
-const MAIN: &str = "main";
+use crate::pop_out::MAIN;
 
 /// Held while `ui.json` is read and rewritten, so windows saving at once
 /// don't drop each other's parts.

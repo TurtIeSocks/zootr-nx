@@ -686,7 +686,7 @@ pub fn run() -> tauri::Result<()> {
 /// Brings the main window to the front.
 #[cfg_attr(debug_assertions, allow(dead_code))]
 fn show_main(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = app.get_webview_window(pop_out::MAIN) else {
         return;
     };
     for shown in [window.unminimize(), window.show(), window.set_focus()] {

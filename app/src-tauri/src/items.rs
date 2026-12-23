@@ -18,6 +18,7 @@ use zootr_services::history::History;
 use zootr_services::playthroughs::Tracked;
 
 use crate::live_tab::Live;
+use crate::pop_out::TRACKER;
 use crate::tracked::{self, Source};
 use crate::{Res, blocking, game_art};
 
@@ -202,9 +203,6 @@ pub(crate) async fn items_options(app: AppHandle, options: TrackerOptions) -> Re
     })
     .await
 }
-
-/// The window OBS captures: the whole grid, from `tauri.conf.json`.
-const TRACKER: &str = "tracker";
 
 /// The label of a section's own window.
 pub(crate) fn section_label(section: Section) -> String {
