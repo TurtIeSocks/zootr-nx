@@ -47,7 +47,8 @@ pub mod io_nostd;
 #[cfg(not(feature = "std"))]
 pub use io_nostd as io;
 
-/// Decodes the ZBIC frames in `src`, which hold `size` bytes in all.
+/// Decodes the ZBIC frames in `src`, which hold at most `size` bytes in
+/// all. The result is as long as what decoded.
 pub fn decode(
     src: &[u8],
     size: usize,
