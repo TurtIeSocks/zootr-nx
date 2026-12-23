@@ -13,8 +13,8 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use crate::dev::Dev;
 use crate::dev::timing::timed;
+use crate::dev::{Dev, State};
 use crate::live::Memory;
 use zootr_derive::nav::bounds::{Reader, Verdict, Where};
 use zootr_derive::nav::{Level, kept, kinds};
@@ -74,7 +74,16 @@ fn live_set(flags: &[&str], read: Result<Vec<bool>>) -> BTreeMap<String, bool> {
 /// [`level`] with its collision floors ([`Level::with_floors`]),
 /// built once per map, age and waters.
 pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Arc<Level>> {
-    let state = dev.state()?;
+    floored_in(dev, &dev.state()?, romfs, game)
+}
+
+/// [`floored`], for the map and age in `state`, read before.
+pub fn floored_in<M: Memory>(
+    dev: &Dev<M>,
+    state: &State,
+    romfs: &Romfs,
+    game: &Path,
+) -> Result<Arc<Level>> {
     let read = || placed::placements_in(romfs, &state.map);
     let placed = timed("placements", || kept::placements(game, &state.map, read))?;
     let flags = timed("water flags", || water_flags(dev, &placed));
@@ -109,9 +118,23 @@ pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Where
 /// [`read`], with what `reader` read before.
 pub fn judged<M: Memory>(dev: &Dev<M>, reader: &Reader) -> Result<Where> {
     let at = settled(dev)?;
-    let state = dev.state()?;
-    let have = held(dev, reader)?;
-    reader.judged(&state.map, state.child, &have, at)
+    judged_at(dev, reader, &dev.state()?, &held(dev, reader)?, at)
+}
+
+/// The verdict on Link at `at` holding `have`, in the map and at the age
+/// `state` says. Its
+/// waters are the ones the game's flags show now: the pool in Zora's Domain
+/// is there only with one set.
+pub fn judged_at<M: Memory>(
+    dev: &Dev<M>,
+    reader: &Reader,
+    state: &State,
+    have: &Have,
+    at: [f32; 3],
+) -> Result<Where> {
+    let (romfs, game) = reader.files();
+    let level = floored_in(dev, state, romfs, game)?;
+    reader.judged(&level, have, at)
 }
 
 /// Where Link stands once he's still: a warp sets him down over the

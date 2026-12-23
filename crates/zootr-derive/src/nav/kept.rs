@@ -5,9 +5,8 @@
 //! warps there again and again.
 //!
 //! The verdict after a warp (`zootr-live`'s `nav::here`) reads the same map's
-//! level, so it asks for it here too: a map whose water flags all read off
-//! is keyed as one with no flag at all ([`floored_off`]), and the verdict
-//! judges the level the warp just built instead of building its own.
+//! level by the same live flags, so it asks for it here too, and judges the
+//! level the warp just built instead of building its own.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -115,10 +114,7 @@ pub fn floored(
 }
 
 /// [`floored`] for `map` as a child or not, every water flag taken as not
-/// set: the level a verdict reads, kept under the same key a warp beside a
-/// check used when none of that map's water flags was set. So the verdict
-/// after a warp judges the level the warp just built, instead of building
-/// it again.
+/// set: what a probe reads with no game running.
 pub fn floored_off(romfs: &Romfs, game: &Path, map: &str, child: bool) -> Result<Arc<Level>> {
     floored(romfs, game, map, child, BTreeMap::new())
 }

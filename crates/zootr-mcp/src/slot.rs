@@ -307,9 +307,7 @@ impl Play for Live {
             }
         };
         let have = part("held", || here::held(dev, reader))?;
-        part("verdict", || {
-            reader.judged(&state.map, state.child, &have, at)
-        })
+        part("verdict", || here::judged_at(dev, reader, state, &have, at))
     }
 
     fn busy(&mut self) -> Result<bool> {
