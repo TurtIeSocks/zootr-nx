@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 use super::attacks::{Landed, attacks, land};
 use super::{Table, table};
 use crate::breakables::{BUSHES, CRATES, GRASS, POTS, ROCKS};
-use crate::known::{Name, actor};
+use crate::known::{ActorName, actor};
 use crate::rules::files;
 use crate::rules::{ALWAYS, quote};
 
@@ -51,7 +51,7 @@ const VARIANTS: [&str; 3] = ["Respawn", "Dream", "DropFixed"];
 /// which play doesn't say (`HIVES` keeps its hand word). Din's Fire breaks
 /// small rocks, as the model says (played, 2026-12-05), and leaves bushes
 /// standing, which it doesn't (`damage::UNBURNT`).
-pub fn holders() -> impl Iterator<Item = &'static Name> {
+pub fn holders() -> impl Iterator<Item = &'static ActorName> {
     let kinds = [POTS, CRATES, ROCKS, GRASS, BUSHES].into_iter();
     let large = std::iter::once(actor::OBJ_GORON_CITY_LARGE_POT_A_01);
     kinds.flat_map(|k| k.iter().copied()).chain(large)
@@ -549,7 +549,7 @@ mod tests {
 
         /// `item`'s `kind` against `gyaml`: how each of its hits breaks it,
         /// its impact last.
-        fn tried(romfs: &Romfs, gyaml: &Name, item: &str, kind: &str) -> Vec<Breaks> {
+        fn tried(romfs: &Romfs, gyaml: &ActorName, item: &str, kind: &str) -> Vec<Breaks> {
             let t = table(romfs, gyaml).unwrap().unwrap();
             let a = (attacks().attack.iter())
                 .find(|a| a.item == item && a.kind == kind)
@@ -561,7 +561,7 @@ mod tests {
                 .collect()
         }
 
-        fn grass() -> &'static Name {
+        fn grass() -> &'static ActorName {
             actor::OBJ_PLANT_GRASS_A_01
         }
 

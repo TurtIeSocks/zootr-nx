@@ -14,7 +14,7 @@ use zootr_hook::switches::BOMBS;
 
 use super::table::{Kind, LISTS, rows};
 use crate::actors::Tables;
-use crate::known::{Name, actor, field};
+use crate::known::{Name, field, item};
 use crate::rsdb;
 
 /// Whether `path`, a pack's file, is a supply table's rows.
@@ -28,7 +28,7 @@ pub(super) fn supply(path: &str) -> bool {
 pub fn write_loose(tables: &mut Tables) -> Result<()> {
     let edited = tables.edit_pouch(|row| {
         let id = row.get(rsdb::ROW_ID).and_then(|v| v.as_string().ok());
-        let loose = id.is_some_and(|id| **id == **actor::OBJ_BOMBCHU);
+        let loose = id.is_some_and(|id| **id == **item::OBJ_BOMBCHU);
         if loose {
             row.insert(field::BUNDLE_ACTOR_NUM.get().into(), Byml::I32(1));
         }

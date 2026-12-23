@@ -393,7 +393,7 @@ mod tests {
         // Each boss heart but Morpha's stands on its boss's own flag or quest
         // BoolExp, so its copies need no node of their own.
         let hearts: Vec<u64> = (every.iter())
-            .filter(|c| c.gyaml == crate::known::actor::OBJ_HEART_CONTAINER.get())
+            .filter(|c| c.gyaml == crate::known::item::OBJ_HEART_CONTAINER.get())
             .filter(|c| !c.quiet)
             .map(|c| c.hash)
             .collect();

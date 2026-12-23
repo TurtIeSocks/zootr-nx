@@ -432,7 +432,7 @@ fn naming(line: Vec<Part>, named: &Named, rel: &str, places: &Msbt) -> Result<Ve
 
 #[cfg(test)]
 mod tests {
-    use crate::known::{actor, field, item};
+    use crate::known::{field, item};
 
     use super::*;
     use crate::game::dev_dump;
@@ -453,8 +453,8 @@ mod tests {
                     sources(item::MELODY_FIRE_BOLERO, &["Caption", field::GET_CAPTION]),
                 ),
                 CopyLine::plain(
-                    actor::OBJ_HEART_SHOP_CAPTION.to_string(),
-                    sources(actor::OBJ_HEART, &[field::GET_CAPTION]),
+                    field::OBJ_HEART_SHOP_CAPTION.to_string(),
+                    sources(item::OBJ_HEART, &[field::GET_CAPTION]),
                 ),
             ],
         };
@@ -475,8 +475,8 @@ mod tests {
             line(&old, &format!("{}_GetCaption", item::MELODY_FIRE_BOLERO))
         );
         assert_eq!(
-            line(&new, actor::OBJ_HEART_SHOP_CAPTION),
-            line(&old, actor::OBJ_HEART_SHOP_CAPTION)
+            line(&new, field::OBJ_HEART_SHOP_CAPTION),
+            line(&old, field::OBJ_HEART_SHOP_CAPTION)
         );
     }
 }

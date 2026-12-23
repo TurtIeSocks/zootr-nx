@@ -2,12 +2,13 @@
 //! and the flow that starts it grants the item right after.
 
 use super::*;
+use crate::known::ActorName;
 use crate::settings::Words;
 
 /// An event that does nothing and ends a branch, which the game's cues
 /// already run beside their real work.
-const NOTHING: (&Name, &Name) = (
-    field::DEVELOP_EVENT_SYSTEM_ACTOR,
+const NOTHING: (&ActorName, &Name) = (
+    actor::DEVELOP_EVENT_SYSTEM_ACTOR,
     flow::EVENT_DEMO_PRODUCT_SUPPORT_COMMENT,
 );
 
@@ -161,7 +162,7 @@ mod tests {
     use crate::cutscenes::played_set;
     use crate::gifts::tests::*;
     use crate::holders::gifts::SKIPPED_IN;
-    use crate::known::{actor, field, flow, item, scene};
+    use crate::known::{ItemName, actor, field, flow, item, scene};
     use crate::settings::Skip;
     use oot_api::{DoorOfTime, GotoHyruleCastle};
 
@@ -235,7 +236,7 @@ mod tests {
             ))
         });
         let (hop, to) = lines[at].split_once(" -> ").unwrap();
-        assert!(hop.contains(&**item::MEDAL_FIRE));
+        assert!(hop.contains(item::MEDAL_FIRE.get()));
         let hop = before_it.unwrap().rsplit_once(" -> ").unwrap().1;
         assert!(
             lines[at].starts_with(&format!("{} ", hop)),
@@ -272,7 +273,7 @@ mod tests {
         // only the scene's own get went quiet.
         let prop = |r: &str| {
             r.lines()
-                .filter(|l| l.starts_with('#') && l.contains(&**darunia.item))
+                .filter(|l| l.starts_with('#') && l.contains(darunia.item.get()))
                 .count()
         };
         assert!(prop(&scene) > 0, "the bracelet prop went missing");
@@ -342,9 +343,9 @@ mod tests {
 
     const MEET: &Name = flow::GOTO_HYRULE_CASTLE_MEET_ZELDA;
 
-    const LETTER: &Name = item::ZELDA_LETTER;
+    const LETTER: &ItemName = item::ZELDA_LETTER;
 
-    fn zeldas_chain_is_flags_and_one_grant(item: &str, dealt: Option<(&Name, &Name)>) {
+    fn zeldas_chain_is_flags_and_one_grant(item: &str, dealt: Option<(&Name, &ItemName)>) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -451,9 +452,9 @@ mod tests {
 
     const SEND_OFF: &Name = field::DOOR_OF_TIME_SEND_OFF;
 
-    const LULLABY: &Name = item::MELODY_ZELDA_LULLABY;
+    const LULLABY: &ItemName = item::MELODY_ZELDA_LULLABY;
 
-    fn impa_is_a_flag_a_grant_and_the_banc_change(item: &str, dealt: Option<(&Name, &Name)>) {
+    fn impa_is_a_flag_a_grant_and_the_banc_change(item: &str, dealt: Option<(&Name, &ItemName)>) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };

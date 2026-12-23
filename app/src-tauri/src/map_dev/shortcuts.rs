@@ -66,7 +66,7 @@ pub(crate) async fn dev_take_shortcut(app: AppHandle, label: String) -> Res<dev:
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_game::known::{Name, map};
+    use zootr_game::known::{MapName, map};
     use zootr_services::config::TestSetup;
 
     fn area(name: &str, maps: [Option<String>; 2]) -> Area {
@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn a_shortcut_is_listed_under_each_area_holding_one_of_its_maps() {
-        let both = |m: &Name| [Some(m.to_string()), Some(m.to_string())];
+        let both = |m: &MapName| [Some(m.to_string()), Some(m.to_string())];
         let areas = [
             area("FakeField", [Some("FakeField_Child".into()), None]),
             area("FakeCastle", both(map::GANON_CASTLE)),

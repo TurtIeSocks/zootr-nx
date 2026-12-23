@@ -24,7 +24,7 @@ use crate::actors::{
 };
 use crate::checks::{self, Drop, GYAML, TRANSLATE, actors_mut, copy_hash, hash_of, triple};
 use crate::gamedata::Op;
-use crate::known::Name;
+use crate::known::ActorName;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::made::Items;
 use crate::progressive::Lines;
@@ -244,7 +244,7 @@ impl Display {
     }
 
     /// Each look's actor, by the fish it copies.
-    pub fn looks(&self) -> Vec<(&'static Name, &str)> {
+    pub fn looks(&self) -> Vec<(&'static ActorName, &str)> {
         (self.clones.iter())
             .map(|c| (c.host.actor, c.actor.as_str()))
             .collect()
@@ -437,7 +437,7 @@ mod tests {
     #[test]
     fn a_fairy_clone_refuses_the_bottle() {
         let Some(romfs) = dev_dump() else { return };
-        let fairy = ActorPack::load(&romfs, actor::OBJ_FAIRY).unwrap();
+        let fairy = ActorPack::load(&romfs, item::OBJ_FAIRY).unwrap();
         let [(table_at, table, _), (assign_at, assign, _)] =
             unbottled(&fairy, "FakeFairy_Rando").unwrap().unwrap();
         assert!(table_at.contains("FakeFairy_Rando") && assign_at.contains("FakeFairy_Rando"));

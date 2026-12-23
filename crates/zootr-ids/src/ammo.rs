@@ -12,7 +12,7 @@ use crate::actors::{Tables, actor_path, raw, write_clone};
 use crate::checks::Swap;
 use crate::gamedata::Op;
 use crate::known::ours::name::{BOMBCHU_BAG_SMALL, MAGIC_METER as METER};
-use crate::known::{Name, actor, item, ours};
+use crate::known::{ItemName, item, ours};
 use crate::progressive::{self, Lines};
 use crate::settings::Bombchus;
 use crate::shows;
@@ -24,37 +24,37 @@ use crate::shows;
 /// caps Bombchus in the seed ([`caps_bombchus`]). A chest's
 /// bundle and the loose one a pot, crate or grass drops are apart: each
 /// needs its row.
-pub const NEEDS: [(&Name, &Name); 18] = [
+pub const NEEDS: [(&ItemName, &ItemName); 18] = [
     (item::BOMB_BUNDLE_SMALL, item::BOMB_BAG_SMALL),
-    (actor::T_BOX_ARROW_BUNDLE_SMALL, item::RANGE_BOW),
-    (actor::T_BOX_ARROW_BUNDLE_MEDIUM, item::RANGE_BOW),
-    (actor::T_BOX_ARROW_BUNDLE_LARGE, item::RANGE_BOW),
-    (actor::OBJ_ARROW_BUNDLE_SMALL, item::RANGE_BOW),
-    (actor::T_BOX_DEKU_SEED_BUNDLE, item::RANGE_SLING_SHOT),
-    (actor::OBJ_DEKU_SEED, item::RANGE_SLING_SHOT),
-    (actor::T_BOX_DEKU_NUT_BUNDLE, item::NUT_BAG_SMALL),
-    (actor::OBJ_DEKU_NUT, item::NUT_BAG_SMALL),
+    (item::T_BOX_ARROW_BUNDLE_SMALL, item::RANGE_BOW),
+    (item::T_BOX_ARROW_BUNDLE_MEDIUM, item::RANGE_BOW),
+    (item::T_BOX_ARROW_BUNDLE_LARGE, item::RANGE_BOW),
+    (item::OBJ_ARROW_BUNDLE_SMALL, item::RANGE_BOW),
+    (item::T_BOX_DEKU_SEED_BUNDLE, item::RANGE_SLING_SHOT),
+    (item::OBJ_DEKU_SEED, item::RANGE_SLING_SHOT),
+    (item::T_BOX_DEKU_NUT_BUNDLE, item::NUT_BAG_SMALL),
+    (item::OBJ_DEKU_NUT, item::NUT_BAG_SMALL),
     (item::DEKU_STICK_BUNDLE_SMALL, item::STICK_BAG_SMALL),
-    (actor::OBJ_DEKU_STICK, item::STICK_BAG_SMALL),
+    (item::OBJ_DEKU_STICK, item::STICK_BAG_SMALL),
     (item::BOMBCHU_BUNDLE_SMALL, BOMBCHU_BAG_SMALL),
     (item::BOMBCHU_BUNDLE_MEDIUM, BOMBCHU_BAG_SMALL),
     (item::BOMBCHU_BUNDLE_LARGE, BOMBCHU_BAG_SMALL),
-    (actor::OBJ_BOMB, item::BOMB_BAG_SMALL),
-    (actor::OBJ_MAGIC_JAR_SMALL, METER),
-    (actor::OBJ_MAGIC_JAR_LARGE, METER),
-    (actor::TBOX_MAGIC_JAR_LARGE, METER),
+    (item::OBJ_BOMB, item::BOMB_BAG_SMALL),
+    (item::OBJ_MAGIC_JAR_SMALL, METER),
+    (item::OBJ_MAGIC_JAR_LARGE, METER),
+    (item::TBOX_MAGIC_JAR_LARGE, METER),
 ];
 
 /// Given instead until then, when no supply stands in: the seed's rupee,
 /// a Red one as the Gerudo Training Ground's chests give, unless the player
 /// picks another.
-pub fn without(lines: Lines) -> &'static Name {
+pub fn without(lines: Lines) -> &'static ItemName {
     lines.rupee.actor()
 }
 
 /// `item`'s row, if it's a resource `lines`' seed holds back: one whose
 /// firing item the seed has ([`Lines::has`]), or a magic jar.
-pub fn need(item: &str, lines: Lines) -> Option<(&'static Name, &'static Name)> {
+pub fn need(item: &str, lines: Lines) -> Option<(&'static ItemName, &'static ItemName)> {
     let &(ammo, fires) = NEEDS.iter().find(|(i, _)| *i == item)?;
     let fires = match fires == BOMBCHU_BAG_SMALL {
         true => caps_bombchus(lines.bombchus)?,
@@ -67,26 +67,26 @@ pub fn need(item: &str, lines: Lines) -> Option<(&'static Name, &'static Name)> 
 /// `IsGet` names: with magic apart the Magic Meter and Doubled Magic. The
 /// Magic Meter is in every seed's GameData, so it stays in the list where
 /// the pool lacks it.
-const APART: [&Name; 2] = [METER, item::FAIRY_BLESS_MP_DOUBLE];
+const APART: [&ItemName; 2] = [METER, item::FAIRY_BLESS_MP_DOUBLE];
 /// [`APART`] and every item whose pouch row raises the meter, where magic
 /// comes with the first magic item. The rows without an `IsGet` Bool are
 /// twins of one of these (a spell's `Pouch_` row, the Lens's age
 /// variants), and a bow-and-arrow row comes only with its arrow.
-const WITH_FIRST_ITEM: [&Name; 10] = [
+const WITH_FIRST_ITEM: [&ItemName; 10] = [
     METER,
     item::FAIRY_BLESS_MP_DOUBLE,
     item::FAIRY_BLESS_MP,
     item::DIN_FIRE,
     item::FARORE_WIND,
     item::NAYRU_LOVE,
-    actor::ARMOR_GLASS_TRUTH,
+    item::ARMOR_GLASS_TRUTH,
     item::ARROW_FIRE,
     item::ARROW_ICE,
     item::ARROW_LIGHT,
 ];
 
 /// The items that turn the meter on, by whether magic is `apart`.
-pub fn givers(apart: bool) -> &'static [&'static Name] {
+pub fn givers(apart: bool) -> &'static [&'static ItemName] {
     match apart {
         true => &APART,
         false => &WITH_FIRST_ITEM,
@@ -94,13 +94,13 @@ pub fn givers(apart: bool) -> &'static [&'static Name] {
 }
 
 /// Whether a row naming `fires` waits for any item that turns magic on.
-fn by_magic(fires: &Name) -> bool {
+fn by_magic(fires: &ItemName) -> bool {
     *fires == *METER
 }
 
 /// Whether a chest gives a row naming `fires` through the hook: the game's
 /// swap checks one item, and knows one stand-in.
-fn by_hook(fires: &Name, lines: Lines) -> bool {
+fn by_hook(fires: &ItemName, lines: Lines) -> bool {
     by_magic(fires) || lines.stand_ins
 }
 
@@ -125,7 +125,7 @@ pub fn chest_copy(item: &str, lines: Lines) -> Option<String> {
 /// The pouch names owning any of which means owning `fires` in a seed with
 /// `lines`: its line's, every item that turns magic on for the Magic
 /// Meter's rows, or `fires` itself outside every line.
-pub fn pouches(fires: &'static Name, lines: Lines) -> Vec<&'static Name> {
+pub fn pouches(fires: &'static ItemName, lines: Lines) -> Vec<&'static ItemName> {
     if by_magic(fires) {
         return givers(lines.magic_apart).to_vec();
     }
@@ -171,7 +171,7 @@ pub fn line(item: &str, lines: Lines) -> Option<Vec<(String, String)>> {
 
 /// The BoolExp true once Link owns any of `fires`' [`pouches`], which the
 /// hook asks: listing them on every line would overflow its table.
-pub fn any(fires: &Name) -> String {
+pub fn any(fires: &ItemName) -> String {
     let row = NEEDS.iter().position(|(_, f)| *f == fires);
     format!("{IF}{}", row.expect("a row names what fires it"))
 }
@@ -185,7 +185,7 @@ pub fn exps(lines: Lines) -> BTreeMap<String, Vec<Op>> {
 }
 
 /// True once Link owns any pouch name that means owning `fires`.
-pub fn owns(fires: &'static Name, lines: Lines) -> Vec<Op> {
+pub fn owns(fires: &'static ItemName, lines: Lines) -> Vec<Op> {
     let pouches = pouches(fires, lines);
     shows::any(pouches.iter().map(|p| shows::owned(p.get())))
 }
@@ -240,7 +240,7 @@ pub const BOMBCHU_BAGS: [&str; 3] = [
 /// What Link owns before a holder gives Bombchus in a seed with
 /// `bombchus`: whatever caps them. Until then it gives a Red Rupee
 /// ([`NEEDS`]). Free Bombchus need nothing.
-fn caps_bombchus(bombchus: Bombchus) -> Option<&'static Name> {
+fn caps_bombchus(bombchus: Bombchus) -> Option<&'static ItemName> {
     match bombchus {
         Bombchus::BombBag => Some(item::BOMB_BAG_SMALL),
         Bombchus::Free => None,
@@ -253,7 +253,7 @@ mod tests {
     use super::*;
 
     /// [`pouches`], as names.
-    fn names(fires: &'static Name, lines: Lines) -> Vec<&'static str> {
+    fn names(fires: &'static ItemName, lines: Lines) -> Vec<&'static str> {
         pouches(fires, lines).iter().map(|p| p.get()).collect()
     }
 
@@ -281,7 +281,7 @@ mod tests {
         let Some(_) = crate::game::dev_dump() else {
             return;
         };
-        let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL.get();
+        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL.get();
         let line = line(arrows, Lines::default()).unwrap();
         let fires = any(item::RANGE_BOW);
         let want = [("2", "2"), (arrows, fires.as_str())];
@@ -298,9 +298,9 @@ mod tests {
     fn a_bags_ammo_waits_for_the_bag_only_where_the_bag_is_shuffled() {
         needs_names!();
         let rows = [
-            (actor::T_BOX_DEKU_NUT_BUNDLE, item::NUT_BAG_SMALL),
+            (item::T_BOX_DEKU_NUT_BUNDLE, item::NUT_BAG_SMALL),
             (item::DEKU_STICK_BUNDLE_SMALL, item::STICK_BAG_SMALL),
-            (actor::OBJ_DEKU_NUT, item::NUT_BAG_SMALL),
+            (item::OBJ_DEKU_NUT, item::NUT_BAG_SMALL),
         ];
         for (ammo, bag) in rows {
             assert_eq!(need(ammo, Lines::default()), None, "{ammo}");
@@ -312,16 +312,16 @@ mod tests {
         };
         assert!(need(rows[0].0, nuts).is_some() && need(rows[1].0, nuts).is_none());
         // Arrows wait for the bow in every seed.
-        assert!(need(actor::T_BOX_ARROW_BUNDLE_SMALL, Lines::default()).is_some());
+        assert!(need(item::T_BOX_ARROW_BUNDLE_SMALL, Lines::default()).is_some());
     }
 
     #[test]
     fn magic_jars_wait_for_any_item_that_turns_magic_on() {
         needs_names!();
         let jars = [
-            actor::OBJ_MAGIC_JAR_SMALL,
-            actor::OBJ_MAGIC_JAR_LARGE,
-            actor::TBOX_MAGIC_JAR_LARGE,
+            item::OBJ_MAGIC_JAR_SMALL,
+            item::OBJ_MAGIC_JAR_LARGE,
+            item::TBOX_MAGIC_JAR_LARGE,
         ];
         let lines = |magic_meter, magic_apart, progressive| Lines {
             magic_meter,
@@ -346,7 +346,7 @@ mod tests {
             }
         }
         // Other ammo keeps the swap.
-        let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL;
+        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL;
         assert!(swap(arrows, Lines::default()).is_some());
         assert_eq!(chest_copy(arrows, Lines::default()), None);
     }

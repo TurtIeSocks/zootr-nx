@@ -13,7 +13,7 @@ use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors_mut, hash_of, str_field, take_out};
-use crate::known::{Name, actor};
+use crate::known::{ActorName, actor};
 
 pub mod shuffle;
 
@@ -21,7 +21,7 @@ pub mod shuffle;
 /// checks carry no placement of theirs: a gift's, a Business Scrub's leaf,
 /// or the Gerudo thieves', whose keys the carpenters' flow moves to each
 /// thief once beaten (`fortress`).
-const KEPT: [&Name; 6] = [
+const KEPT: [&ActorName; 6] = [
     actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF,
     actor::ENEMY_POE_BIG,
     actor::ENEMY_SCRUB_BUSINESS,
@@ -32,8 +32,8 @@ const KEPT: [&Name; 6] = [
 
 /// Whether the actor named `gyaml` is an enemy of no kind kept whole.
 pub fn quiet(gyaml: &str) -> bool {
-    let kept = |k: &&Name| {
-        (gyaml.strip_prefix(&***k)).is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
+    let kept = |k: &&ActorName| {
+        (gyaml.strip_prefix(k.get())).is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
     };
     gyaml.starts_with(crate::actors::ENEMY) && !KEPT.iter().any(kept)
 }
@@ -76,7 +76,7 @@ mod tests {
 
     use super::*;
     use crate::checks::{NEVER, actors, gate, load_banc};
-    use crate::known::{field, map};
+    use crate::known::{Name, field, map};
 
     fn room(gyamls: &[&str]) -> Byml {
         let placed = gyamls
@@ -89,14 +89,14 @@ mod tests {
     #[test]
     fn plain_enemies_wait_on_the_flag_and_the_rest_stay() {
         needs_names!();
-        let thief = format!("{}_03", &**actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF);
+        let thief = format!("{}_03", actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF.get());
         let mut root = room(&[
             "Enemy_FakeOcto",
             &thief,
-            &**actor::ENEMY_SCRUB_BUSINESS_LEAF,
+            actor::ENEMY_SCRUB_BUSINESS_LEAF.get(),
             // A check, or one a gate reads, though an enemy.
-            &**actor::ENEMY_FLYING_POT_SPIRIT_TEMPLE,
-            &**actor::ENEMY_SKULLTULA,
+            actor::ENEMY_FLYING_POT_SPIRIT_TEMPLE.get(),
+            actor::ENEMY_SKULLTULA.get(),
             "Obj_FakeCrate",
         ]);
         let checks = HashSet::from([3]);
@@ -129,9 +129,9 @@ mod tests {
     #[test]
     fn a_kept_kind_s_prefix_is_a_whole_word() {
         needs_names!();
-        let near = format!("{}Fake", &**actor::ENEMY_POE_BIG);
+        let near = format!("{}Fake", actor::ENEMY_POE_BIG.get());
         assert!(quiet(&near));
-        assert!(!quiet(&format!("{}_FakeLeaf", &**actor::ENEMY_POE_BIG)));
+        assert!(!quiet(&format!("{}_FakeLeaf", actor::ENEMY_POE_BIG.get())));
     }
 
     #[test]
@@ -183,7 +183,7 @@ mod tests {
             let hidden: HashSet<u64> = hide(&mut root, &kept).unwrap().into_iter().collect();
             for a in actors(&root).unwrap() {
                 let thief = str_field(a, GYAML)
-                    .is_some_and(|g| g.starts_with(&**actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF));
+                    .is_some_and(|g| g.starts_with(actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF.get()));
                 if thief {
                     thieves += 1;
                     assert!(!hidden.contains(&hash_of(a).unwrap()));

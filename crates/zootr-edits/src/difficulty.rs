@@ -19,11 +19,11 @@ use roead::byml::Map;
 
 use crate::actors::COMPONENTS;
 use crate::actors::ENEMY;
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, actor, field};
 use crate::settings::Difficulty;
 
 /// Link's packs, each with a copy of his damage table.
-const LINK: [&Name; 3] = [actor::PLAYER_BASE, actor::PLAYER_CHILD, actor::PLAYER_ADULT];
+const LINK: [&ActorName; 3] = [actor::PLAYER_BASE, actor::PLAYER_CHILD, actor::PLAYER_ADULT];
 
 /// Link's damage table, by its path in the pack.
 const LINK_HURT: &str = "Life/DamageParameters/Player.game__life__DamageParameters.bgyml";
@@ -36,7 +36,7 @@ const BOSS: &str = "DungeonBoss";
 /// pots and false doors break like objects, Meg's copies are illusions, and
 /// Dark Link takes Link's own health as the fight starts. Phantom Ganon's
 /// horse keeps its boss's pace.
-const LEFT: [&Name; 6] = [
+const LEFT: [&ActorName; 6] = [
     actor::ENEMY_FLYING_POT,
     actor::ENEMY_MIDDLE_BOSS_DARK_LINK,
     actor::ENEMY_MIDDLE_BOSS_POE_MEG_DUMMY,
@@ -61,7 +61,9 @@ pub fn write(builder: &mut ModBuilder, difficulty: Difficulty) -> Result<()> {
     } = difficulty;
     let (damage, health, speed) = (damage.factor(), health.factor(), speed.factor());
     if damage != 1.0 {
-        change(builder, &LINK.map(|p| &**p), LINK_HURT, |m| hurt(m, damage))?;
+        change(builder, &LINK.map(|p| p.get()), LINK_HURT, |m| {
+            hurt(m, damage)
+        })?;
     }
     if health == 1.0 && speed == 1.0 {
         return Ok(());

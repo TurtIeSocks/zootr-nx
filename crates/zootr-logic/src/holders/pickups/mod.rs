@@ -19,7 +19,7 @@ use crate::checks::{
     self, DROP_ACTOR, Filler, GYAML, ItemCheck, Watched, actors, banc_files, each_banc, hash_of,
     room_of, str_field,
 };
-use crate::known::{Name, actor, field as fields, item};
+use crate::known::{ActorName, ItemName, actor, field as fields, item};
 use crate::per_dump::PerDump;
 use crate::settings::{NewGame, Setting};
 use crate::world::presence_of;
@@ -38,9 +38,9 @@ pub use trees::{RUPEE_TREE, TREES};
 #[derive(PartialEq)]
 pub struct Kind {
     /// The placed actors.
-    pub actors: &'static [&'static Name],
+    pub actors: &'static [&'static ActorName],
     /// What each brings to the pool, or none for what `field` holds.
-    pub item: Option<&'static Name>,
+    pub item: Option<&'static ItemName>,
     /// Its row, when `item` is our choice rather than the game's.
     pub filler: Option<Filler>,
     /// The placement field that names what's there.
@@ -62,8 +62,11 @@ pub struct Named {
 /// The 14 heart pieces lying in the world. A piece's `Gyaml` is the pickup.
 /// The Gerudo Valley one is its own actor.
 pub const FREESTANDING: Kind = Kind {
-    actors: &[actor::OBJ_HEART_PIECE, actor::OBJ_GERUDO_VALLEY_HEART_PIECE],
-    item: Some(actor::OBJ_HEART_PIECE),
+    actors: &[
+        item::OBJ_HEART_PIECE.actor(),
+        item::OBJ_GERUDO_VALLEY_HEART_PIECE.actor(),
+    ],
+    item: Some(item::OBJ_HEART_PIECE),
     filler: None,
     field: GYAML,
     needs: None,
@@ -86,8 +89,8 @@ pub const SKULLTULAS: Kind = Kind {
 /// The 8 boss heart containers, placed in each dungeon's boss room.
 /// Each boss room's rule under `areas/` puts it past its boss door.
 pub const BOSS_HEARTS: Kind = Kind {
-    actors: &[actor::OBJ_HEART_CONTAINER],
-    item: Some(actor::OBJ_HEART_CONTAINER),
+    actors: &[item::OBJ_HEART_CONTAINER.actor()],
+    item: Some(item::OBJ_HEART_CONTAINER),
     filler: None,
     field: GYAML,
     needs: None,
@@ -152,7 +155,7 @@ pub const GRASS: Kind = Kind {
 /// area's countdown, as grass does: the seed gives each one a key.
 pub const BUSHES: Kind = Kind {
     actors: breakables::BUSHES,
-    item: Some(actor::OBJ_RUPEE_GREEN),
+    item: Some(item::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Plants),
     field: DROP,
     needs: None,
@@ -193,7 +196,7 @@ pub const HIVES: Kind = Kind {
 /// once its drop is picked up.
 pub const BUTTERFLIES: Kind = Kind {
     actors: &[actor::ANIMAL_BUTTERFLY_TO_FAIRY],
-    item: Some(actor::OBJ_FAIRY),
+    item: Some(item::OBJ_FAIRY),
     filler: None,
     field: DROP,
     needs: Some(Ability::Sticks.word()),
@@ -205,10 +208,10 @@ pub const BUTTERFLIES: Kind = Kind {
 /// Fortress, for an adult.
 pub const FORTRESS_KEYS: Kind = Kind {
     actors: &[
-        actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01,
-        actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02,
-        actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03,
-        actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04,
+        item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01.actor(),
+        item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02.actor(),
+        item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03.actor(),
+        item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04.actor(),
     ],
     item: None,
     filler: None,
@@ -223,7 +226,7 @@ pub const FORTRESS_KEYS: Kind = Kind {
 /// The two small keys lying in the open, Bottom of the Well's and the
 /// Shadow Temple's, checks whenever keys move as the key chests are.
 pub const LOOSE_KEYS: Kind = Kind {
-    actors: &[actor::OBJ_DUNGEON_SMALL_KEY],
+    actors: &[item::OBJ_DUNGEON_SMALL_KEY.actor()],
     item: Some(item::DUNGEON_SMALL_KEY),
     filler: None,
     field: GYAML,
@@ -235,7 +238,7 @@ pub const LOOSE_KEYS: Kind = Kind {
 /// sun is shot. `areas/hyrule-field/checks.toml` puts them past the bow and
 /// Morpha.
 pub const FIRE_ARROWS: Kind = Kind {
-    actors: &[actor::OBJ_ARROW_FIRE],
+    actors: &[item::OBJ_ARROW_FIRE.actor()],
     item: Some(item::ARROW_FIRE),
     filler: None,
     field: GYAML,
@@ -247,7 +250,7 @@ pub const FIRE_ARROWS: Kind = Kind {
 /// the challenge for the Water stone is set. `areas/hyrule-field/checks.toml`
 /// puts it past the Silver Scale.
 pub const RUTOS_LETTER: Kind = Kind {
-    actors: &[actor::OBJ_BOTTLE_LETTER],
+    actors: &[item::OBJ_BOTTLE_LETTER.actor()],
     item: Some(item::BOTTLE_LETTER),
     filler: None,
     field: GYAML,
@@ -263,15 +266,15 @@ pub const RUTOS_LETTER: Kind = Kind {
 /// heart and rupee aren't among them ([`scrub_drops`]).
 pub const LOOSE: Kind = Kind {
     actors: &[
-        actor::OBJ_RUPEE_GREEN,
-        actor::OBJ_RUPEE_BLUE,
-        actor::OBJ_RUPEE_RED,
-        actor::OBJ_RUPEE_PURPLE,
-        actor::OBJ_HEART,
-        actor::OBJ_HEART_IN_WATER,
-        actor::OBJ_DEKU_NUT,
-        actor::OBJ_DEKU_SEED,
-        actor::OBJ_DEKU_STICK,
+        item::OBJ_RUPEE_GREEN.actor(),
+        item::OBJ_RUPEE_BLUE.actor(),
+        item::OBJ_RUPEE_RED.actor(),
+        item::OBJ_RUPEE_PURPLE.actor(),
+        item::OBJ_HEART.actor(),
+        item::OBJ_HEART_IN_WATER.actor(),
+        item::OBJ_DEKU_NUT.actor(),
+        item::OBJ_DEKU_SEED.actor(),
+        item::OBJ_DEKU_STICK.actor(),
     ],
     item: None,
     filler: None,

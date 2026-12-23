@@ -18,7 +18,7 @@ use crate::checks::swap_strings;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, Op};
 use crate::graphs::logic;
-use crate::known::{FlagName, MapName, Name, actor, field, flag, map};
+use crate::known::{ActorName, FlagName, MapName, actor, field, flag, map};
 use crate::settings::{Setting, Words};
 
 const WATER: &FlagName = flag::ZORA_DOMAIN_EXIST_WATER;
@@ -43,7 +43,7 @@ const BANC_READS: usize = 171;
 const WEATHER: [&MapName; 2] = [map::ZORA_FOUNTAIN_ADULT, map::ZORA_RIVER_ADULT];
 
 /// The Zoras whose day asks for [`SAGE`].
-const ZORAS: [&Name; 9] = [
+const ZORAS: [&ActorName; 9] = [
     actor::NPC_ZORA_001_ADULT,
     actor::NPC_ZORA_002_ADULT,
     actor::NPC_ZORA_003_ADULT,
@@ -57,7 +57,7 @@ const ZORAS: [&Name; 9] = [
 
 /// The Zoras whose talk does. The King's asks it too, but only over what's
 /// shown to him, where he takes it either way.
-const TALKS: [&Name; 2] = [actor::NPC_ZORA_010_ADULT, actor::NPC_ZORA_011_SHOP_ADULT];
+const TALKS: [&ActorName; 2] = [actor::NPC_ZORA_010_ADULT, actor::NPC_ZORA_011_SHOP_ADULT];
 
 /// The graphs that ask for [`SAGE`] or [`REMARKS`].
 const GRAPHS: [&MapName; 7] = [

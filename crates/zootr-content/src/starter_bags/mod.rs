@@ -10,7 +10,7 @@ use crate::actors::{Tables, actor_path, component, doc, path_of, raw, renamed, w
 use crate::bombchu_bags;
 use crate::checks::swap_strings;
 use crate::copies::TEXT_PARTS;
-use crate::known::{Name, actor, field, item};
+use crate::known::{ItemName, Name, field, item};
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
@@ -25,18 +25,18 @@ pub use wallet::{
 /// the packs carrying a copy of it.
 struct Ammo {
     slot: &'static str,
-    param: &'static Name,
-    packs: &'static [&'static Name],
+    param: &'static ItemName,
+    packs: &'static [&'static ItemName],
     /// The Small bag, which has no get of its own, then the bags whose
     /// packs carry its param as their parent's: the Medium, whose get it
     /// takes, and the Large.
-    bags: [&'static Name; 3],
+    bags: [&'static ItemName; 3],
 }
 
 const NUTS: Ammo = Ammo {
     slot: "DekuNut",
     param: item::DEKU_NUT,
-    packs: &[item::DEKU_NUT, actor::OBJ_DEKU_NUT, actor::POUCH_DEKU_NUT],
+    packs: &[item::DEKU_NUT, item::OBJ_DEKU_NUT, item::POUCH_DEKU_NUT],
     bags: [
         item::NUT_BAG_SMALL,
         item::NUT_BAG_MEDIUM,
@@ -45,13 +45,13 @@ const NUTS: Ammo = Ammo {
 };
 const STICKS: Ammo = Ammo {
     slot: "DekuStick",
-    param: actor::OBJ_DEKU_STICK,
+    param: item::OBJ_DEKU_STICK,
     packs: &[
         item::DEKU_STICK,
-        actor::OBJ_DEKU_STICK,
-        actor::POUCH_DEKU_STICK,
-        actor::SHOP_DEKU_STICK,
-        actor::WEAPON_DEKU_STICK,
+        item::OBJ_DEKU_STICK,
+        item::POUCH_DEKU_STICK,
+        item::SHOP_DEKU_STICK,
+        item::WEAPON_DEKU_STICK,
     ],
     bags: [
         item::STICK_BAG_SMALL,
@@ -174,7 +174,7 @@ impl Ammo {
             hit
         })?;
         ensure!(rows > 0, "no {} row hands over its bag", self.slot);
-        let packs: Vec<&str> = self.packs.iter().map(|p| &***p).collect();
+        let packs: Vec<&str> = self.packs.iter().map(|p| p.get()).collect();
         builder.edit_param(&packs, &pouch_param(self.param), |param| {
             let mut doc = BymlDoc::parse(param)?;
             let map = doc.root.as_mut_map()?;
@@ -260,7 +260,11 @@ pub fn write(
 /// the bag whose lines it's copied from in every language and its own
 /// lines: name (none keeps the game's, or the copy's own, `wallet::text`),
 /// get and caption.
-type GetText = (&'static Name, &'static Name, [Option<&'static str>; 3]);
+type GetText = (
+    &'static ItemName,
+    &'static ItemName,
+    [Option<&'static str>; 3],
+);
 const GET_TEXT: [GetText; 10] = [
     (
         item::NUT_BAG_SMALL,
@@ -536,7 +540,7 @@ mod tests {
             .filter(|f| f.name().is_some_and(|n| n.ends_with(".msbt")))
             .flat_map(|f| ounce_formats::messages(f.data()).unwrap().into_keys())
             .collect();
-        let written = |drop: &Name| GET_TEXT.iter().any(|t| t.0 == drop);
+        let written = |drop: &ItemName| GET_TEXT.iter().any(|t| t.0 == drop);
         let levels = crate::progressive::LINES.iter().flat_map(|l| l.iter());
         for &(drop, pouch) in levels.filter(|(d, _)| !written(d)) {
             let has = |name: &str| ids.contains(&format!("{name}_GetMessage"));

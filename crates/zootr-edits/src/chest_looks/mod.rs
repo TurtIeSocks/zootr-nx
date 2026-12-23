@@ -23,7 +23,7 @@ use crate::copies::pointed_at;
 use crate::foreign::{Foreign, Owner};
 use crate::key_tints;
 use crate::keys::{self, DUNGEONS, KeyPlace};
-use crate::known::{Name, actor, field, item, texture};
+use crate::known::{ActorName, ItemName, Name, actor, field, item, texture};
 use crate::marks::paint::{Canvas, GOLD, sample};
 use crate::marks::texture_file;
 use crate::paint::Color;
@@ -55,7 +55,7 @@ const SKULL_STAIN: Color = [48, 40, 36];
 const HEART_TINT: Color = [235, 120, 150];
 
 /// What the heart look holds.
-const HEARTS: [&Name; 2] = [actor::OBJ_HEART_PIECE, actor::OBJ_HEART_CONTAINER];
+const HEARTS: [&ItemName; 2] = [item::OBJ_HEART_PIECE, item::OBJ_HEART_CONTAINER];
 
 /// The part of a chest a look paints.
 #[derive(Clone, Copy)]
@@ -169,14 +169,14 @@ impl Emblems {
 }
 
 /// Both chest models' project.
-const PROJECT: &Name = actor::OBJ_T_BOX_A;
+const PROJECT: &Name = field::OBJ_T_BOX_A;
 
 /// The small chest's model and the big chest's. The big chest's color
 /// animation swaps in a second albedo (`.01`) at frame 1, which only the
 /// Treasure Chest Game's chests play, so a look paints the first.
 const MODELS: [Model; 2] = [
     Model {
-        fmdb: actor::OBJ_T_BOX_A_01,
+        fmdb: actor::OBJ_T_BOX_A_01.name(),
         albedo: texture::MT_OBJ_T_BOX_A_01_ALB,
         metal: texture::MT_OBJ_T_BOX_A_01_MTL,
         // The lid's front plank, each side of the lock.
@@ -188,7 +188,7 @@ const MODELS: [Model; 2] = [
         },
     },
     Model {
-        fmdb: actor::OBJ_T_BOX_A_02,
+        fmdb: actor::OBJ_T_BOX_A_02.name(),
         albedo: texture::MT_OBJ_T_BOX_A_02_ALB_00,
         metal: texture::MT_OBJ_T_BOX_A_02_MTL,
         // The crest fills the lid's front plank, so the three above it,
@@ -204,7 +204,7 @@ const MODELS: [Model; 2] = [
 
 /// Each chest that takes a look, and its model in [`MODELS`]. The boss key
 /// chest has a model of its own, and keeps it.
-const HOSTS: [(&Name, usize); 4] = [
+const HOSTS: [(&ActorName, usize); 4] = [
     (LOOKED[0], 0),
     (LOOKED[1], 0),
     (LOOKED[2], 1),
@@ -447,7 +447,7 @@ mod tests {
     const FOREST: &str = "Banc/ForestTemple/FakeRoom.bcett.byml.zs";
 
     fn seed() -> (NewGame, Vec<Foreign>) {
-        let trap = |shows: &Name| Foreign {
+        let trap = |shows: &ItemName| Foreign {
             actor: format!("FakeTrap_{}", shows.get()),
             shows: shows.to_string(),
             model: None,
@@ -528,8 +528,8 @@ mod tests {
         let look = |item: &str| of(&seed, &foreign, item, FOREST);
         assert_eq!(look(item::HOOKSHOT), Some(Look::Gold));
         assert_eq!(look(item::TOKEN_GOLD), Some(Look::Skull));
-        assert_eq!(look(actor::OBJ_HEART_PIECE), Some(Look::Heart));
-        assert_eq!(look(actor::T_BOX_RUPEE_RED), None, "junk stays vanilla");
+        assert_eq!(look(item::OBJ_HEART_PIECE), Some(Look::Heart));
+        assert_eq!(look(item::T_BOX_RUPEE_RED), None, "junk stays vanilla");
         let key = |d: Dungeon| Some(Look::Key(d.into()));
         assert_eq!(
             look(keys::SMALL),
@@ -681,7 +681,7 @@ mod tests {
     #[test]
     fn a_chest_takes_its_look_only_with_looks_on() {
         needs_names!();
-        let chest = |gyaml: &Name| {
+        let chest = |gyaml: &ActorName| {
             let dynamic = Byml::from_iter([(DROP_ACTOR.get(), item::HOOKSHOT.to_string().into())]);
             Byml::from_iter([(GYAML, gyaml.to_string().into()), (DYNAMIC, dynamic)])
         };

@@ -4,7 +4,7 @@
 use oot_api::{Holds, Placement};
 
 use crate::checks::copy_hash;
-use crate::known::{Name, hash, ours};
+use crate::known::{ItemName, Name, hash, ours};
 use crate::vocab::Item;
 
 /// What a door the game keeps shut asks.
@@ -289,18 +289,18 @@ pub const BUILDINGS: [Building; 23] = [
     },
 ];
 
-static HASHES: [Name; COUNT] = {
-    let mut names = [Name(0); COUNT];
+static HASHES: [ItemName; COUNT] = {
+    let mut names = [ItemName(Name(0)); COUNT];
     let mut i = 0;
     while i < COUNT {
-        names[i] = Name(hash(BUILDINGS[i].actor));
+        names[i] = ItemName(Name(hash(BUILDINGS[i].actor)));
         i += 1;
     }
     names
 };
 
 /// Each key's actor, in [`BUILDINGS`]' order.
-pub const ACTORS: [&Name; COUNT] = {
+pub const ACTORS: [&ItemName; COUNT] = {
     let mut actors = [&HASHES[0]; COUNT];
     let mut i = 0;
     while i < COUNT {
@@ -311,7 +311,7 @@ pub const ACTORS: [&Name; COUNT] = {
 };
 
 /// [`ACTORS`] as each key's only tier.
-pub static TIERS: [[&Name; 1]; COUNT] = {
+pub static TIERS: [[&ItemName; 1]; COUNT] = {
     let mut tiers = [[ACTORS[0]]; COUNT];
     let mut i = 0;
     while i < COUNT {
@@ -440,7 +440,7 @@ mod tests {
     #[test]
     fn the_rules_ask_for_the_key_each_building_makes() {
         for b in &BUILDINGS {
-            let asked = b.item.held().map(|n| n.0);
+            let asked = b.item.held().map(|n| n.name().0);
             assert_eq!(asked, Some(crate::known::hash(b.actor)), "{}", b.item);
         }
     }

@@ -14,15 +14,15 @@ use ounce_romfs::Romfs;
 use crate::check_names;
 use crate::checks::{GYAML, actors, area_of, bancs, hash_of, str_field, vec3};
 use crate::generate::Spot;
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, Name, actor, field};
 use crate::per_dump::PerDump;
 
 /// House models and the house each one is, in OoTR's words.
-const HOUSES: [(&Name, &str); 1] = [(actor::LAND_KOKIRI_HOUSE_INSIDE_E_03, "Mido's House")];
+const HOUSES: [(&ActorName, &str); 1] = [(actor::LAND_KOKIRI_HOUSE_INSIDE_E_03, "Mido's House")];
 /// How far from its house model a house's chests sit.
 const HOUSE_REACH: f32 = 6.0;
 /// Only dungeons place these, for the map screen.
-const DUNGEON: &Name = field::DUNGEON_ROOM_CENTER_ANCHOR;
+const DUNGEON: &ActorName = actor::DUNGEON_ROOM_CENTER_ANCHOR;
 const ENTRANCE: &Name = field::ENTRANCE_POS;
 const ROOM: &Name = field::DEFAULT_DUNGEON_ROOM_INDEX;
 /// Height off the entrance that reads as another floor.

@@ -12,11 +12,11 @@ use ounce_formats::Byml;
 
 use crate::checks;
 use crate::gamedata::{GameData, Op};
-use crate::known::{Name, actor, flag};
+use crate::known::{ActorName, actor, flag};
 use crate::settings::AdultJabu;
 
 /// The game's air wall for Link alone that isn't baked.
-pub const LIVE: &Name = actor::FLD_OBJ_AIR_WALL_PLAYER_GENERATE_NAV_MESH_DYNAMIC;
+pub const LIVE: &ActorName = actor::FLD_OBJ_AIR_WALL_PLAYER_GENERATE_NAV_MESH_DYNAMIC;
 
 /// How wide [`LIVE`]'s cube is. It stands on its spot.
 const CUBE: f32 = 4.0;
@@ -77,6 +77,7 @@ mod tests {
 
     use super::*;
     use crate::actors::resolved;
+    use crate::known::Name;
 
     /// It reaches as far as the game's own wall, to his nose and across his
     /// jaws, and [`CUBE`] is how the game made ours.

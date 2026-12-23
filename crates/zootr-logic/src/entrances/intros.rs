@@ -20,7 +20,7 @@ use crate::checks::{DYNAMIC, actors_mut};
 use crate::dungeon::Dungeon;
 use crate::flags::played_flag;
 use crate::flows::{self, Model, Rewrites};
-use crate::known::{Name, actor, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 use crate::rsdb::Runs;
 
 /// A fight its boss door starts.
@@ -31,7 +31,7 @@ struct Intro {
     /// What its dungeon's other doors play as they open.
     plain: &'static Name,
     /// The last of its first half.
-    door_ends: (&'static Name, &'static Name),
+    door_ends: (&'static ActorName, &'static Name),
 }
 
 const INTROS: [Intro; 2] = [
@@ -39,13 +39,13 @@ const INTROS: [Intro; 2] = [
         dungeon: Dungeon::JabuJabu,
         event: scene::BARINADE_APPEAR,
         plain: scene::OPEN_JABU_SHUTTER,
-        door_ends: (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT),
+        door_ends: (actor::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT),
     },
     Intro {
         dungeon: Dungeon::SpiritTemple,
         event: scene::IRON_KNUCKLE_NABOORU_START,
         plain: scene::OPEN_BOSS_LOCK,
-        door_ends: (field::DOOR_SHUTTER_EVENT_STARTER, flow::EVENT_DOOR_CLOSE),
+        door_ends: (actor::DOOR_SHUTTER_EVENT_STARTER, flow::EVENT_DOOR_CLOSE),
     },
 ];
 
@@ -59,10 +59,10 @@ const DOOR_EVENTS: [&Name; 4] = [
 ];
 
 /// The query whether this is the boss rush.
-const IS_DREAM: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_QUERY_IS_DREAM_WORLD);
+const IS_DREAM: (&ActorName, &Name) = (actor::GAME_SYSTEM_ACTOR, flow::EVENT_QUERY_IS_DREAM_WORLD);
 
 /// What puts Link on his mark.
-const STAND: (&Name, &Name) = (
+const STAND: (&ActorName, &Name) = (
     actor::PLAYER_EVENT,
     flow::EVENT_PLAYER_WARP_TO_TARGET_POS_AND_ROT,
 );
@@ -156,7 +156,7 @@ fn stand_past_the_way_out(
 /// what follows its door, with everyone in it who joins along the way.
 fn past_door(flow: &mut Flowchart, whole: u16, intro: &Intro) -> Result<u16> {
     let runs = flows::runs_itself(flow, Some(whole));
-    let does = |what: (&Name, &Name)| -> Vec<u16> {
+    let does = |what: (&ActorName, &Name)| -> Vec<u16> {
         let all = flows::running(flow, what);
         all.into_iter().filter(|e| runs.contains(e)).collect()
     };
@@ -231,7 +231,7 @@ mod tests {
             // What each half runs: the door's end, then the quest's step.
             let runs = |start| {
                 let all = flows::runs_itself(&flow, Some(start));
-                [intro.door_ends, (field::CHALLENGE_SYSTEM_ACTOR, step)].map(|what| {
+                [intro.door_ends, (actor::CHALLENGE_SYSTEM_ACTOR, step)].map(|what| {
                     let does = flows::running(&flow, what);
                     does.iter().filter(|e| all.contains(e)).count()
                 })

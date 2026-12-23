@@ -344,7 +344,7 @@ pub mod icon {
     use std::sync::OnceLock;
 
     use super::Tex;
-    use crate::known::{actor, item};
+    use crate::known::item;
     use crate::paths::ICONS;
 
     macro_rules! icons {
@@ -365,34 +365,34 @@ pub mod icon {
     }
 
     icons! {
-        KOKIRI_TUNIC = actor::ARMOR_ADULT_NORMAL,
-        CHILD_TUNIC = actor::OBJ_ARMOR_CHILD_NORMAL,
-        GORON_TUNIC = actor::ARMOR_ADULT_GORON,
-        ZORA_TUNIC = actor::ARMOR_ADULT_ZORA,
-        KOKIRI_SWORD = actor::WEAPON_SWORD_KOKIRI,
-        MASTER_SWORD = actor::WEAPON_SWORD_MASTER,
-        BIGGORON_SWORD = actor::WEAPON_SWORD_BIGGORON,
+        KOKIRI_TUNIC = item::ARMOR_ADULT_NORMAL,
+        CHILD_TUNIC = item::OBJ_ARMOR_CHILD_NORMAL,
+        GORON_TUNIC = item::ARMOR_ADULT_GORON,
+        ZORA_TUNIC = item::ARMOR_ADULT_ZORA,
+        KOKIRI_SWORD = item::WEAPON_SWORD_KOKIRI,
+        MASTER_SWORD = item::WEAPON_SWORD_MASTER,
+        BIGGORON_SWORD = item::WEAPON_SWORD_BIGGORON,
         BROKEN_SWORD = item::BROKEN_SWORD,
-        DEKU_SHIELD = actor::WEAPON_SHIELD_DEKU,
-        HYLIAN_SHIELD = actor::WEAPON_SHIELD_HYLIAN,
-        MIRROR_SHIELD = actor::WEAPON_SHIELD_MIRROR,
-        IRON_BOOTS = actor::ARMOR_ADULT_HEAVY_BOOT,
-        HOVER_BOOTS = actor::ARMOR_ADULT_HOVER_BOOT,
+        DEKU_SHIELD = item::WEAPON_SHIELD_DEKU,
+        HYLIAN_SHIELD = item::WEAPON_SHIELD_HYLIAN,
+        MIRROR_SHIELD = item::WEAPON_SHIELD_MIRROR,
+        IRON_BOOTS = item::ARMOR_ADULT_HEAVY_BOOT,
+        HOVER_BOOTS = item::ARMOR_ADULT_HOVER_BOOT,
         HAMMER = item::HAMMER,
         HAMMER_POUCH = item::HAMMER; "_PouchIcon",
-        BOW = actor::WEAPON_RANGE_BOW,
-        FIRE_BOW = actor::POUCH_RANGE_BOW_AND_ARROW_FIRE,
-        ICE_BOW = actor::POUCH_RANGE_BOW_AND_ARROW_ICE,
-        LIGHT_BOW = actor::POUCH_RANGE_BOW_AND_ARROW_LIGHT,
-        SLINGSHOT = actor::WEAPON_RANGE_SLING_SHOT,
+        BOW = item::WEAPON_RANGE_BOW,
+        FIRE_BOW = item::POUCH_RANGE_BOW_AND_ARROW_FIRE,
+        ICE_BOW = item::POUCH_RANGE_BOW_AND_ARROW_ICE,
+        LIGHT_BOW = item::POUCH_RANGE_BOW_AND_ARROW_LIGHT,
+        SLINGSHOT = item::WEAPON_RANGE_SLING_SHOT,
         HOOKSHOT = item::HOOKSHOT,
         LONGSHOT = item::LONGSHOT,
         FAIRY_OCARINA = item::OCARINA_FAIRY,
         OCARINA_OF_TIME = item::OCARINA_TIME,
         OCARINA_OF_TIME_POUCH = item::OCARINA_TIME; "_PouchIcon",
-        SILVER_GAUNTLETS = actor::ARMOR_ADULT_GAUNTLET_SILVER,
-        GOLD_GAUNTLETS = actor::ARMOR_ADULT_GAUNTLET_GOLD,
-        GORON_BRACELET = actor::ARMOR_CHILD_GAUNTLET_GORON,
+        SILVER_GAUNTLETS = item::ARMOR_ADULT_GAUNTLET_SILVER,
+        GOLD_GAUNTLETS = item::ARMOR_ADULT_GAUNTLET_GOLD,
+        GORON_BRACELET = item::ARMOR_CHILD_GAUNTLET_GORON,
         BOOMERANG = item::BOOMERANG,
     }
 }

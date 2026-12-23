@@ -10,22 +10,23 @@
 use super::later::models;
 use super::*;
 use crate::holders::gifts::givers::granny::*;
-use crate::known::FlagName;
+use crate::known::{ActorName, FlagName};
 
 /// The shop's rupee count, which opens before her offer.
-const SHOWN: (&Name, &Name) = (
-    field::UI_SYSTEM_ACTOR,
+const SHOWN: (&ActorName, &Name) = (
+    actor::UI_SYSTEM_ACTOR,
     flow::EVENT_OPEN_NUM_DISPLAY_FOR_SHOP,
 );
 /// The rupee count settling after a sum is taken.
-const WAIT_PAID: (&Name, &Name) = (field::UI_SYSTEM_ACTOR, flow::EVENT_WAIT_STABLE_NUM_DISPLAY);
+const WAIT_PAID: (&ActorName, &Name) =
+    (actor::UI_SYSTEM_ACTOR, flow::EVENT_WAIT_STABLE_NUM_DISPLAY);
 /// Taking a GameData Int's rupees.
-const PAY: (&Name, &Name) = (
-    field::POUCH_SYSTEM_ACTOR,
+const PAY: (&ActorName, &Name) = (
+    actor::POUCH_SYSTEM_ACTOR,
     flow::EVENT_TRIGGER_ADD_GAME_DATA_INT_TO_RUPEE,
 );
-const SET_INT: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
+const SET_INT: (&ActorName, &Name) = (
+    actor::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
 );
 /// The price a shop line's tag shows, which her vanilla sale sets too.
@@ -141,7 +142,7 @@ fn priced(params: &mut Params, price: i32) -> Result<()> {
 /// A new action `what` with `params`, then `next`.
 fn action(
     flow: &mut Flowchart,
-    (actor, name): (&Name, &Name),
+    (actor, name): (&ActorName, &Name),
     next: Option<u16>,
     params: Params,
 ) -> Result<u16> {

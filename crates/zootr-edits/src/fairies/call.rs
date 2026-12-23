@@ -24,7 +24,7 @@ use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, param, string};
 use crate::gamedata::{GameData, Op};
-use crate::known::{FlagName, Name, field, flag, flow};
+use crate::known::{ActorName, FlagName, Name, actor, flag, flow};
 use crate::rsdb::{self, Events};
 use crate::shows::{and, by_name};
 use crate::song_events::{self, clone, event_of, target};
@@ -32,7 +32,7 @@ use crate::song_events::{self, clone, event_of, target};
 /// Where a song entry calls a spirit up: the one question asking `query`
 /// (of Bool `bool`, when it's a Bool question), and the case that does.
 struct Rises {
-    query: (&'static Name, &'static Name),
+    query: (&'static ActorName, &'static Name),
     bool: Option<&'static FlagName>,
     case: u32,
 }
@@ -46,7 +46,7 @@ const AT_STONE: Rises = Rises {
 /// A song spot calls its spirit on its own song.
 const AT_SPOT: Rises = Rises {
     query: (
-        field::GAME_SYSTEM_ACTOR,
+        actor::GAME_SYSTEM_ACTOR,
         flow::EVENT_QUERY_IS_RECOMMENDED_MELODY,
     ),
     bool: None,
@@ -60,7 +60,7 @@ const AT_SOIL: Rises = Rises {
 };
 
 /// Each actor a song calls a spirit up at, and where its entry does.
-static CALLERS: [(&Name, Rises); 3] = [
+static CALLERS: [(&ActorName, Rises); 3] = [
     (STONE, AT_STONE),
     (SUN_SPOT, AT_SPOT),
     (STORM_SPOT, AT_SPOT),
@@ -109,7 +109,7 @@ pub fn calls<'a>(fairies: &'a [Fairy], drops: &HashMap<u64, Drop>) -> Vec<Call<'
 }
 
 /// The calls whose caller is `actor`.
-fn at<'a, 'b>(calls: &'b [Call<'a>], actor: &'b Name) -> impl Iterator<Item = &'b Call<'a>> {
+fn at<'a, 'b>(calls: &'b [Call<'a>], actor: &'b ActorName) -> impl Iterator<Item = &'b Call<'a>> {
     (calls.iter()).filter(move |c| c.fairy.caller.is_some_and(|k| k.actor == actor))
 }
 

@@ -12,7 +12,7 @@ use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ModBuilder, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, Name, field, item};
 use crate::packs::Packs;
 use crate::settings::{DropPick, Drops, Sizes, Source};
 use packs::Family;
@@ -38,7 +38,7 @@ impl Pass<'_> {
     }
 
     /// Every pack with a table this seed changes, the game's own.
-    fn packs(&self) -> impl Iterator<Item = &'static Name> {
+    fn packs(&self) -> impl Iterator<Item = &'static ActorName> {
         let changes = |source: &Source| self.sized() || source.pick != DropPick::Vanilla;
         [
             (
@@ -108,7 +108,7 @@ impl Pass<'_> {
             *part(lottery, field::ARROW_ACTOR_MID)? = small;
         }
         if self.drops.sizes.sizes == Sizes::Plentiful {
-            let large = Byml::String(reference(actor::OBJ_MAGIC_JAR_LARGE).into());
+            let large = Byml::String(reference(item::OBJ_MAGIC_JAR_LARGE).into());
             let lottery = part(root, field::DROP_LOTTERY_MASTER_DATA)?.as_mut_map()?;
             *part(lottery, field::MP_ACTOR)? = large;
             let unlocks = part(lottery, field::DROP_UNLOCK_CONDITION)?.as_mut_array()?;
@@ -132,7 +132,7 @@ fn part<'a>(map: &'a mut BymlMap, key: &Name) -> Result<&'a mut Byml> {
 /// Gives the large magic jar the row of `rows` that names the small one at
 /// `key`: what unlocks it, or how many the game keeps ready.
 fn add_large_jar(rows: &mut Vec<Byml>, key: &Name) -> Result<()> {
-    let small = reference(actor::OBJ_MAGIC_JAR_SMALL);
+    let small = reference(item::OBJ_MAGIC_JAR_SMALL);
     let named = |row: &&Byml| {
         let name = row.as_map().ok().and_then(|r| r.get(key.get()));
         matches!(name, Some(Byml::String(n)) if **n == *small)
@@ -141,7 +141,7 @@ fn add_large_jar(rows: &mut Vec<Byml>, key: &Name) -> Result<()> {
         .context("the drop globals have no small magic jar")?
         .as_map()?
         .clone();
-    let large = reference(actor::OBJ_MAGIC_JAR_LARGE);
+    let large = reference(item::OBJ_MAGIC_JAR_LARGE);
     row.insert(key.get().into(), Byml::String(large.into()));
     rows.push(Byml::Map(row));
     Ok(())
@@ -161,7 +161,7 @@ fn keep_ready(rows: &mut [Byml], sizes: &Packs) -> Result<()> {
     for row in rows.iter_mut() {
         let row = row.as_mut_map()?;
         let ammo = Kind::ALL.into_iter().find(|kind| {
-            let named = |n: &str| kind.ammo().iter().any(|a| *reference(a) == *n);
+            let named = |n: &str| kind.ammo().iter().any(|a| reference(a) == n);
             matches!(row.get(field::ACTOR_NAME.get()), Some(Byml::String(n)) if named(n))
         });
         let need = ammo
@@ -269,6 +269,7 @@ mod tests {
     use super::*;
     use crate::flags::pack_actors;
     use crate::game::{dev_dump, read_built};
+    use crate::known::actor;
     use ounce_romfs::Romfs;
 
     /// The drop sub-tables of the pack at `rel`, by path.
@@ -496,12 +497,12 @@ mod tests {
             let num = |r: &BymlMap| r[field::NUM.get()].as_i32().unwrap();
             assert!(rows.clone().map(num).sum::<i32>() <= READY);
             [
-                actor::OBJ_BOMB,
-                actor::OBJ_BOMBCHU,
-                actor::OBJ_ARROW_BUNDLE_SMALL,
-                actor::OBJ_DEKU_SEED,
-                actor::OBJ_DEKU_NUT,
-                actor::OBJ_DEKU_STICK,
+                item::OBJ_BOMB,
+                item::OBJ_BOMBCHU,
+                item::OBJ_ARROW_BUNDLE_SMALL,
+                item::OBJ_DEKU_SEED,
+                item::OBJ_DEKU_NUT,
+                item::OBJ_DEKU_STICK,
             ]
             .map(|actor| {
                 let name = Byml::String(reference(actor).into());
@@ -549,7 +550,7 @@ mod tests {
             let lottery = root[field::DROP_LOTTERY_MASTER_DATA.get()]
                 .as_map()
                 .unwrap();
-            let large = Byml::String(reference(actor::OBJ_MAGIC_JAR_LARGE).into());
+            let large = Byml::String(reference(item::OBJ_MAGIC_JAR_LARGE).into());
             let named = |rows: &Byml, key: &Name| {
                 let rows = rows.as_array().unwrap().iter();
                 rows.filter(|r| r.as_map().unwrap()[key.get()] == large)

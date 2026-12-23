@@ -10,7 +10,7 @@ use zootr_logic::lang;
 use super::{ItemsView, new_game};
 use zootr_edits::inventory::{Cell, Glyph, Intent, Inventory, Placement};
 use zootr_game::gamedata::GameData;
-use zootr_game::known::actor;
+use zootr_game::known::item;
 use zootr_ids::grid;
 use zootr_ids::grid::Section;
 use zootr_ids::pouch::Pouch;
@@ -139,7 +139,7 @@ fn bottle_slot(at: usize) -> Option<usize> {
 /// Whether grid cell `at` is the heart containers', which a card counts
 /// as hearts.
 fn hearts_cell(at: usize) -> bool {
-    grid::tiers_at(at)[..] == [actor::OBJ_HEART_CONTAINER]
+    grid::tiers_at(at)[..] == [item::OBJ_HEART_CONTAINER]
 }
 
 /// `card` asking for `n` of `group`, none at 0.

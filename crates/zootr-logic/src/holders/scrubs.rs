@@ -5,7 +5,7 @@ use oot_api::{Check, Placement};
 
 use crate::checks::{self, Filler, ItemCheck};
 use crate::flows;
-use crate::known::{FlagName, MapName, Name, actor, flag, flow, item, map};
+use crate::known::{FlagName, ItemName, MapName, Name, flag, flow, item, map};
 use crate::settings::Scrubs;
 
 /// The flow they all sell through.
@@ -36,7 +36,7 @@ pub struct Scrub {
     /// The adult's, where he has his own.
     pub copy: Option<Placement>,
     pub branch: Branch,
-    pub item: &'static Name,
+    pub item: &'static ItemName,
     /// The Bool the vanilla sale sets, which spots may share. A repeat spot
     /// sells forever and has none.
     pub sold: Option<&'static FlagName>,
@@ -52,7 +52,7 @@ pub struct Scrub {
 const NO_TALK: &Name = &crate::n!(0xcbf29ce484222325);
 /// What a repeat spot brings to the pool, since its ammo can't sit in a
 /// chest unguarded.
-pub const RED: &Name = actor::T_BOX_RUPEE_RED;
+pub const RED: &ItemName = item::T_BOX_RUPEE_RED;
 
 const fn shop(area: &'static MapName, name: &'static str, check: Check, attacked: bool) -> Scrub {
     Scrub {
@@ -74,7 +74,7 @@ const fn pouch(
     name: &'static str,
     check: Check,
     talk: &'static Name,
-    item: &'static Name,
+    item: &'static ItemName,
     sold: &'static FlagName,
     attacked: bool,
 ) -> Scrub {
@@ -158,8 +158,8 @@ pub const SCRUBS: [Scrub; 15] = [
         map::DEATH_MOUNTAIN_CRATER,
         "heart piece",
         Check::DMCDekuScrub,
-        actor::ENEMY_SCRUB_BUSINESS_HEART_02,
-        actor::OBJ_HEART_PIECE,
+        flow::ENEMY_SCRUB_BUSINESS_HEART_02,
+        item::OBJ_HEART_PIECE,
         flag::DEATH_MOUNTAIN_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01,
         true,
     )
@@ -171,7 +171,7 @@ pub const SCRUBS: [Scrub; 15] = [
         check: Check::HFDrawbridgeGrottoDekuScrub,
         copy: Some(Placement::HFDrawbridgeGrottoDekuScrubAdult),
         branch: Branch::Secret,
-        item: actor::OBJ_HEART_PIECE,
+        item: item::OBJ_HEART_PIECE,
         sold: Some(flag::HYRULE_FIELD_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01),
         attacked: false,
         vanilla: 100,

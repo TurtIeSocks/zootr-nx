@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{SpawnPool, Spawns, Start};
 
-use crate::known::{Name, field, flow};
+use crate::known::{Name, actor, field};
 use crate::rng::Rng;
 use crate::world::Era;
 
@@ -25,12 +25,12 @@ pub struct Owl {
 /// The summit's ride, then the lake's.
 pub const OWLS: [Owl; 2] = [
     Owl {
-        flow: flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL,
+        flow: actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow(),
         ride: "summit",
         label: "Death Mountain owl",
     },
     Owl {
-        flow: flow::NPC_KAEPORA_LAKE_HYLIA,
+        flow: actor::NPC_KAEPORA_LAKE_HYLIA.flow(),
         ride: "lake",
         label: "Lake Hylia owl",
     },

@@ -403,7 +403,7 @@ impl Config {
 pub(crate) mod tests {
     use super::*;
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
-    use zootr_game::known::{actor, field, item, map, scene};
+    use zootr_game::known::{field, item, map, scene};
     use zootr_ids::settings::Setting;
 
     /// The one custom files folder from before reads as one mod, on; the
@@ -507,7 +507,7 @@ pub(crate) mod tests {
                 zootr_ids::steps::line(GotoHyruleCastle::Step02),
             ],
             hour: Some(18),
-            near: Some(actor::NPC_POE.to_string()),
+            near: Some(field::NPC_POE.to_string()),
             side: Some(zootr_game::warp::Side::Back),
             arrive: Some(scene::SY_BANC_CHANGE_ARRIVE.to_string()),
             goals: vec!["B=true".into()],

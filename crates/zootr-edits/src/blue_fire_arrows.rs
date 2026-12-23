@@ -21,7 +21,7 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, Name, actor, field, item};
 
 /// The name the ice arrow's attack takes. Nothing in the game asks for it.
 const ATTACK: &str = "Rando_IceArrow";
@@ -30,7 +30,7 @@ const ELEMENT: &str = "Frozen";
 
 /// Every red ice with a graph, one graph between them. `A_03`, the frozen
 /// Zora shop's, has none and never melts: it leaves with its map.
-const ICE: [&Name; 7] = [
+const ICE: [&ActorName; 7] = [
     actor::OBJ_RED_ICE_A_01,
     actor::OBJ_RED_ICE_A_02,
     actor::OBJ_RED_ICE_A_04,
@@ -44,7 +44,7 @@ const ICE: [&Name; 7] = [
 fn attacks() -> String {
     format!(
         "GameBalance/AttackParam/{}.game__gamebalance__AttackParam.bgyml",
-        actor::NORMAL_ARROW
+        item::NORMAL_ARROW
     )
 }
 
@@ -55,13 +55,15 @@ fn graph(name: &Name) -> String {
 /// Writes the arrow's pack with its ice attack named, and each red ice's
 /// with the branch that answers to it.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    builder.edit_param(&[actor::NORMAL_ARROW], &attacks(), named)?;
+    builder.edit_param(&[item::NORMAL_ARROW], &attacks(), named)?;
     let rock = Sarc::new(romfs.read(&pack_file(actor::OBJ_LIFT_ROCK_A_01))?)?;
     let asks = rock.get_data(&graph(field::OBJ_LIFT_ROCK));
     let asks = File::parse(asks.context("no lift rock graph")?)?;
-    builder.edit_param(&ICE.map(|i| &**i), &graph(actor::OBJ_RED_ICE_A_01), |ice| {
-        melted(ice, &asks)
-    })
+    builder.edit_param(
+        &ICE.map(|i| i.get()),
+        &graph(actor::OBJ_RED_ICE_A_01),
+        |ice| melted(ice, &asks),
+    )
 }
 
 /// The arrow's attacks with the ice one named [`ATTACK`].
@@ -148,7 +150,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::item;
+    use crate::known::{ItemName, item};
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{NewGame, Setting, Words};
     use crate::world::Era;
@@ -156,7 +158,7 @@ mod tests {
 
     /// The ice graph before and after, and the rock's it borrows from.
     fn graphs(romfs: &Romfs) -> (Vec<u8>, Vec<u8>) {
-        let pack = |name: &Name| Sarc::new(romfs.read(&pack_file(name)).unwrap()).unwrap();
+        let pack = |name: &ActorName| Sarc::new(romfs.read(&pack_file(name)).unwrap()).unwrap();
         let rock = pack(actor::OBJ_LIFT_ROCK_A_01);
         let asks = rock.get_data(&graph(field::OBJ_LIFT_ROCK)).unwrap();
         let ice = pack(actor::OBJ_RED_ICE_A_01);
@@ -209,7 +211,7 @@ mod tests {
     #[test]
     fn only_the_ice_attack_takes_the_name() {
         let Some(romfs) = dev_dump() else { return };
-        let pack = Sarc::new(romfs.read(&pack_file(actor::NORMAL_ARROW)).unwrap()).unwrap();
+        let pack = Sarc::new(romfs.read(&pack_file(item::NORMAL_ARROW)).unwrap()).unwrap();
         let bytes = named(pack.get_data(&attacks()).unwrap()).unwrap();
         let doc = BymlDoc::parse(&bytes).unwrap();
         let root = doc.root.as_map().unwrap();
@@ -263,17 +265,14 @@ mod tests {
             });
             book.resolve(Ability::BlueFire, &ctx).unwrap()
         };
-        let have = |items: &[&Name]| {
+        let have = |items: &[&ItemName]| {
             let mut have = Have::default();
             items.iter().for_each(|i| have.add(i));
             have
         };
         let (with, vanilla) = (at(&[Setting::BlueFireArrows]), at(&[]));
         let (ice, bow, magic) = (item::ARROW_ICE, item::RANGE_BOW, crate::magic::meter::METER);
-        let (arrows, bottle) = (
-            have(&[ice, bow, magic]),
-            have(&[actor::ITEM_BOTTLE_BLUE_FIRE]),
-        );
+        let (arrows, bottle) = (have(&[ice, bow, magic]), have(&[item::BOTTLE_BLUE_FIRE]));
         assert!(with.met(&arrows, Era::Adult));
         assert!(!vanilla.met(&arrows, Era::Adult), "off is vanilla");
         for era in [Era::Child, Era::Adult] {

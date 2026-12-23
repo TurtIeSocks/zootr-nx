@@ -3,7 +3,7 @@
 use super::call::{FAIRY, FISHING, GET, GET_QUIETLY, HAND_OVER, POUCH_GRANT, call, get, local};
 use super::givers::*;
 use super::{Call, Gift, How, Merchant, Payer, Song};
-use crate::known::{FlagName, MapName, Name, actor, flag, flow, item, map, scene};
+use crate::known::{FlagName, ItemName, MapName, Name, actor, flag, flow, item, map, scene};
 use crate::settings::{At, Beans, DungeonRewards, Frogs, LinksPocket, Setting};
 
 /// An NPC's gift the game marks `found` for.
@@ -11,7 +11,7 @@ const fn npc(
     flow: &'static Name,
     area: &'static MapName,
     giver: &'static str,
-    item: &'static Name,
+    item: &'static ItemName,
     call: &'static [Call],
     found: &'static FlagName,
 ) -> Gift {
@@ -29,7 +29,7 @@ const fn unmarked(
     flow: &'static Name,
     area: &'static MapName,
     giver: &'static str,
-    item: &'static Name,
+    item: &'static ItemName,
     call: &'static [Call],
 ) -> Gift {
     Gift {
@@ -65,7 +65,7 @@ const fn frogs(giver: &'static str, song: Song) -> Gift {
         flow: flow::MINI_GAME_FROG_TENORS,
         area: map::ZORA_RIVER,
         giver,
-        item: actor::OBJ_RUPEE_PURPLE,
+        item: item::OBJ_RUPEE_PURPLE,
         how: How::Frogs { song },
         setting: Some(Frogs::All.at()),
     }
@@ -76,7 +76,7 @@ const fn trade(
     flow: &'static Name,
     area: &'static MapName,
     giver: &'static str,
-    item: &'static Name,
+    item: &'static ItemName,
     call: &'static [Call],
 ) -> Gift {
     Gift {
@@ -91,7 +91,7 @@ const fn song(
     flow: &'static Name,
     area: &'static MapName,
     giver: &'static str,
-    item: &'static Name,
+    item: &'static ItemName,
 ) -> Gift {
     Gift {
         flow,
@@ -109,7 +109,7 @@ const fn reward(
     flow: &'static Name,
     area: &'static MapName,
     giver: &'static str,
-    item: &'static Name,
+    item: &'static ItemName,
     found: &'static FlagName,
 ) -> Gift {
     Gift {
@@ -145,7 +145,7 @@ pub const GIFTS: [Gift; 98] = [
         setting: None,
     },
     npc(
-        actor::NPC_SKULL_KID_CHILD,
+        actor::NPC_SKULL_KID_CHILD.flow(),
         map::LOST_WOOD,
         "Skull Kid",
         HEART,
@@ -153,7 +153,7 @@ pub const GIFTS: [Gift; 98] = [
         flag::NPC_SKULL_KID_CHILD_IS_GET_HEART_PIECE,
     ),
     npc(
-        actor::NPC_SKULL_KID_CHILD_02,
+        actor::NPC_SKULL_KID_CHILD_02.flow(),
         map::LOST_WOOD,
         "Skull Kid's Memory Game",
         HEART,
@@ -205,7 +205,7 @@ pub const GIFTS: [Gift; 98] = [
         flag::SUB_EVENT_FIND_RICHARD_GET_HEART_PIECE,
     ),
     unmarked(
-        actor::NPC_HYLIA_048_BOTTLE_SHOP,
+        actor::NPC_HYLIA_048_BOTTLE_SHOP.flow(),
         map::MARKET,
         "Poe collector",
         item::BOTTLE,
@@ -216,29 +216,29 @@ pub const GIFTS: [Gift; 98] = [
     // exactly 10 Big Poes, each with its own cleared flag, so 1000 is reached
     // once and this call runs once.
     unmarked(
-        actor::NPC_HYLIA_048_BOTTLE_SHOP,
+        actor::NPC_HYLIA_048_BOTTLE_SHOP.flow(),
         map::MARKET,
         "Poe collector: 1000 points",
-        actor::OBJ_RUPEE_GOLD,
+        item::OBJ_RUPEE_GOLD,
         &[get(flow::GET_IN_EVENT_POESHOP)],
     ),
     // A Kokiri kid pays a Blue Rupee once Link has broken the ring of
     // rocks around him, then sets his paid Bool.
     npc(
-        actor::NPC_KOKIRI_008_CHILD,
+        actor::NPC_KOKIRI_008_CHILD.flow(),
         map::KOKIRI_FOREST,
         "Kokiri rock clearing",
-        actor::OBJ_RUPEE_BLUE,
+        item::OBJ_RUPEE_BLUE,
         &[get(flow::GET_IN_EVENT_NOT_TURN)],
         flag::KOKIRI_FOREST_NPC_KOKIRI_008_CHILD_ALREADY_PAID,
     ),
     // Another pays a Blue Rupee for clearing the grass in his yard, on
     // either of his talks, each setting the same Bool.
     npc(
-        actor::NPC_KOKIRI_005_CHILD,
+        actor::NPC_KOKIRI_005_CHILD.flow(),
         map::KOKIRI_FOREST,
         "Kokiri yard weeding",
-        actor::OBJ_RUPEE_BLUE,
+        item::OBJ_RUPEE_BLUE,
         &[get(flow::GET_IN_EVENT_NOT_TURN)],
         flag::HAVE_TALKED_SPECIAL_NPC_KOKIRI_005_CHILD_TALK_EVENT35,
     ),
@@ -246,10 +246,10 @@ pub const GIFTS: [Gift; 98] = [
     // the clear Bool. Every later win pays a Red Rupee through the same
     // call, which names its own rupee, so it stays vanilla.
     Gift {
-        flow: actor::NPC_HYLIA_RUNNING_MAN_ADULT,
+        flow: actor::NPC_HYLIA_RUNNING_MAN_ADULT.flow(),
         area: map::GERUDO_VALLEY,
         giver: "Running man's race",
-        item: actor::OBJ_RUPEE_PURPLE,
+        item: item::OBJ_RUPEE_PURPLE,
         how: How::Calls {
             call: &[get(flow::GET_IN_EVENT_NOT_TURN_FOR_POS_CAMERA)],
             found: Some(
@@ -267,7 +267,7 @@ pub const GIFTS: [Gift; 98] = [
         potion::CLEARED,
     ),
     npc(
-        actor::NPC_HYLIA_001_ADULT,
+        actor::NPC_HYLIA_001_ADULT.flow(),
         map::KAKARIKO_VILLAGE,
         "Man on the Roof",
         HEART,
@@ -275,7 +275,7 @@ pub const GIFTS: [Gift; 98] = [
         flag::NPC_HYLIA_001_IS_GET_HEART_PIECE,
     ),
     npc(
-        actor::NPC_HYLIA_045_CHILD,
+        actor::NPC_HYLIA_045_CHILD.flow(),
         map::HYRULE_FIELD,
         "Lake Scientist",
         HEART,
@@ -371,7 +371,7 @@ pub const GIFTS: [Gift; 98] = [
         flow::SAGE_OF_FIRE,
         map::GORON_CITY,
         "Link the Goron",
-        actor::OBJ_ARMOR_GORON,
+        item::OBJ_ARMOR_GORON,
         &[get(flow::GET_IN_EVENT_NOT_TURN)],
         flag::SAGE_OF_FIRE_STEP02_DARUNIA_JR_FIRST_TALKED,
     ),
@@ -381,7 +381,7 @@ pub const GIFTS: [Gift; 98] = [
         kokiri_shop::FLOW,
         map::KOKIRI_FOREST,
         "Kokiri Shopkeeper",
-        actor::OBJ_SHIELD_DEKU,
+        item::OBJ_SHIELD_DEKU,
         &kokiri_shop::CALL,
     ),
     // King Zora, thawed. The grant is in the melt, which happens once.
@@ -389,7 +389,7 @@ pub const GIFTS: [Gift; 98] = [
         flow::SAGE_OF_WATER,
         map::ZORA_DOMAIN,
         "King Zora",
-        actor::OBJ_ARMOR_ZORA,
+        item::OBJ_ARMOR_ZORA,
         &[get(flow::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
     ),
     // The rolling Goron as a child. He picks the bag by the one Link
@@ -463,7 +463,7 @@ pub const GIFTS: [Gift; 98] = [
         flow: pedestal::FLOW,
         area: map::MARKET,
         giver: "Master Sword pedestal",
-        item: actor::WEAPON_SWORD_MASTER,
+        item: item::WEAPON_SWORD_MASTER,
         how: How::Pedestal,
         setting: Some(At::On(Setting::MasterSwordShuffle)),
     },
@@ -511,7 +511,7 @@ pub const GIFTS: [Gift; 98] = [
         flow::GATHERING_TOKEN_GOLD,
         map::KAKARIKO_VILLAGE,
         "House of Skulltula: 100",
-        actor::OBJ_RUPEE_GOLD,
+        item::OBJ_RUPEE_GOLD,
         &[local(flow::TAKEN_REWARD_COMMON_EVENT_200_RUPEE)],
         flag::GATHERING_TOKEN_GOLD_FATHER_BACKTO_HUMAN,
     ),
@@ -556,7 +556,7 @@ pub const GIFTS: [Gift; 98] = [
     // The dug-up piece is only for show: the flow deletes it and grants
     // by this call.
     npc(
-        actor::NPC_HYLIA_DAMPE_001,
+        actor::NPC_HYLIA_DAMPE_001.flow(),
         map::GRAVEYARD,
         "Dampe's dig",
         HEART,
@@ -621,66 +621,66 @@ pub const GIFTS: [Gift; 98] = [
     ),
     // The adult trade chain, each giver by what Link shows them.
     trade(
-        actor::NPC_HYLIA_049_ADULT,
+        actor::NPC_HYLIA_049_ADULT.flow(),
         map::KAKARIKO_VILLAGE,
         "Anju as adult",
         item::POCKET_EGG,
         &[HAND_OVER],
     ),
     Gift {
-        flow: actor::NPC_HYLIA_TALON_ADULT_KAKARIKO,
+        flow: actor::NPC_HYLIA_TALON_ADULT_KAKARIKO.flow(),
         area: map::KAKARIKO_VILLAGE,
         giver: "Talon: Pocket Cucco",
         item: item::COJIRO_CUCCO,
         how: How::Added {
-            also: &[actor::NPC_HYLIA_TALON_ADULT],
+            also: &[actor::NPC_HYLIA_TALON_ADULT.flow()],
         },
         setting: Some(At::On(Setting::TradeChain)),
     },
     trade(
-        actor::NPC_HYLIA_017_ADULT,
+        actor::NPC_HYLIA_017_ADULT.flow(),
         map::LOST_WOOD,
         "Grog: Cojiro",
         item::ODD_MUSHROOM,
         &[HAND_OVER],
     ),
     trade(
-        actor::NPC_HYLIA_053_ADULT,
+        actor::NPC_HYLIA_053_ADULT.flow(),
         map::KAKARIKO_VILLAGE,
         "Granny: Odd Mushroom",
         item::ODD_POWDER,
         &[HAND_OVER],
     ),
     trade(
-        actor::NPC_KOKIRI_FADO_ADULT,
+        actor::NPC_KOKIRI_FADO_ADULT.flow(),
         map::LOST_WOOD,
         "Fado: Odd Powder",
         item::POACHER_SAW,
         &[get(flow::GET_IN_EVENT_NOT_TURN_FADO)],
     ),
     trade(
-        actor::NPC_HYLIA_012_ADULT,
+        actor::NPC_HYLIA_012_ADULT.flow(),
         map::GERUDO_VALLEY,
         "Carpenter boss: Poacher's Saw",
         item::BROKEN_SWORD,
         &[HAND_OVER],
     ),
     trade(
-        BIGGORON,
+        BIGGORON.flow(),
         map::DEATH_MOUNTAIN_TRAIL,
         "Biggoron: Broken Sword",
         item::PRESCRIPTION,
         &[get(flow::GET_IN_EVENT_NOT_TURN_FOR_POS_CAMERA_BIG_GORON)],
     ),
     trade(
-        actor::NPC_ZORA_KING_ZORA_ADULT,
+        actor::NPC_ZORA_KING_ZORA_ADULT.flow(),
         map::ZORA_DOMAIN,
         "King Zora: Prescription",
         item::EYEBALL_FROG,
         &[get(flow::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
     ),
     trade(
-        actor::NPC_HYLIA_045_ADULT,
+        actor::NPC_HYLIA_045_ADULT.flow(),
         map::HYRULE_FIELD,
         "Lake Scientist: Eyeball Frog",
         item::EYE_DROP,
@@ -694,20 +694,20 @@ pub const GIFTS: [Gift; 98] = [
         &[get(flow::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
     ),
     unmarked(
-        BIGGORON,
+        BIGGORON.flow(),
         map::DEATH_MOUNTAIN_TRAIL,
         "Biggoron",
         item::SWORD_BIGGORON,
         &[get(flow::GET_IN_EVENT_ITEM_SWORD_BIGGORON)],
     ),
     Gift {
-        flow: MEDIGORON,
+        flow: MEDIGORON.flow(),
         area: map::GORON_CITY,
         giver: "Medigoron",
         item: item::SWORD_GIANT,
         how: How::Sale {
             call: &[MEDIGORON_SALE],
-            sold: actor::SHOP_SWORD_GIANT,
+            sold: item::SHOP_SWORD_GIANT,
             price: 200,
             found: None,
             by: Merchant::Medigoron,
@@ -715,7 +715,7 @@ pub const GIFTS: [Gift; 98] = [
         setting: Some(At::On(Setting::Merchants)),
     },
     Gift {
-        flow: BEAN_SELLER,
+        flow: BEAN_SELLER.flow(),
         area: map::ZORA_RIVER,
         giver: "Bean seller",
         item: item::MAGIC_BEAN,
@@ -729,7 +729,7 @@ pub const GIFTS: [Gift; 98] = [
         setting: Some(Beans::Shuffled.at()),
     },
     Gift {
-        flow: CARPET_MERCHANT,
+        flow: CARPET_MERCHANT.flow(),
         area: map::HOUNTED_WASTELAND,
         giver: "Carpet merchant",
         item: item::BOMBCHU_BUNDLE_MEDIUM,
@@ -867,7 +867,7 @@ pub const GIFTS: [Gift; 98] = [
     // grant marks itself with no Bool the game names, so the seed adds its
     // own and sets it right after the grant.
     Gift {
-        flow: actor::NPC_BONOORU,
+        flow: actor::NPC_BONOORU.flow(),
         area: map::HYRULE_FIELD,
         giver: "Bonooru",
         item: item::MELODY_SCARECROW_SONG,
@@ -881,10 +881,10 @@ pub const GIFTS: [Gift; 98] = [
     // and the fishing pond owner thanks Link for his hat: Ship's checks,
     // each a Purple Rupee in the pool, its pay in Ship.
     Gift {
-        flow: actor::NPC_HYLIA_046_BOTTLE_SHOP_CHILD,
+        flow: actor::NPC_HYLIA_046_BOTTLE_SHOP_CHILD.flow(),
         area: map::MARKET,
         giver: "Beggar",
-        item: actor::OBJ_RUPEE_PURPLE,
+        item: item::OBJ_RUPEE_PURPLE,
         how: How::Reward { by: Payer::Beggar },
         setting: Some(At::On(Setting::Beggar)),
     },
@@ -892,7 +892,7 @@ pub const GIFTS: [Gift; 98] = [
         flow: flow::MINI_GAME_FISHING_SUB,
         area: map::HYRULE_FIELD,
         giver: "Fisherman's Hat",
-        item: actor::OBJ_RUPEE_PURPLE,
+        item: item::OBJ_RUPEE_PURPLE,
         how: How::Reward {
             by: Payer::FishingPond,
         },
@@ -908,7 +908,7 @@ pub const GIFTS: [Gift; 98] = [
         flow: flow::OPENING_EVENT,
         area: map::KOKIRI_FOREST,
         giver: "Link's Pocket",
-        item: actor::OBJ_RUPEE_BLUE,
+        item: item::OBJ_RUPEE_BLUE,
         how: How::Opening,
         setting: Some(LinksPocket::Anything.at()),
     },

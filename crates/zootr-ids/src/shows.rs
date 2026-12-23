@@ -220,7 +220,7 @@ fn actors(root: &mut Byml) -> Result<Option<&mut Vec<Byml>>> {
 mod tests {
     use super::*;
     use crate::gamedata::{GameData, got_key};
-    use crate::known::{actor, item};
+    use crate::known::item;
 
     fn read(program: &[Op]) -> String {
         let name = |h: u32| {
@@ -273,9 +273,9 @@ mod tests {
             ]
         );
         let [bracelet, silver, gold] = [
-            actor::ARMOR_CHILD_GAUNTLET_GORON,
-            actor::ARMOR_ADULT_GAUNTLET_SILVER,
-            actor::ARMOR_ADULT_GAUNTLET_GOLD,
+            item::ARMOR_CHILD_GAUNTLET_GORON,
+            item::ARMOR_ADULT_GAUNTLET_SILVER,
+            item::ARMOR_ADULT_GAUNTLET_GOLD,
         ];
         let strength = shown(item::GAUNTLET_SILVER.get(), true);
         let shows: Vec<_> = strength.iter().map(|(s, _)| *s).collect();
@@ -304,11 +304,11 @@ mod tests {
         let Some(_) = crate::game::dev_dump() else {
             return;
         };
-        let bow = actor::WEAPON_RANGE_BOW.get();
+        let bow = item::WEAPON_RANGE_BOW.get();
         let (medium, large) = (item::QUIVER_MEDIUM.get(), item::QUIVER_LARGE.get());
         let owns = format!("(({bow} | {medium}) | {large})");
         for progressive in [false, true] {
-            let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL.get();
+            let arrows = item::T_BOX_ARROW_BUNDLE_SMALL.get();
             assert_eq!(
                 shown(arrows, progressive),
                 [
@@ -326,11 +326,11 @@ mod tests {
         let Some(_) = crate::game::dev_dump() else {
             return;
         };
-        let jar = actor::OBJ_MAGIC_JAR_SMALL.get();
+        let jar = item::OBJ_MAGIC_JAR_SMALL.get();
         let shown = shown(jar, false);
         let steps: Vec<_> = shown.iter().map(|(s, _)| *s).collect();
         assert_eq!(steps, [ammo::without(Default::default()).get(), jar]);
-        let made = |g: &&&crate::known::Name| !crate::known::is_ours(g.get());
+        let made = |g: &&&crate::known::ItemName| !crate::known::is_ours(g.get());
         for giver in crate::ammo::givers(false).iter().filter(made) {
             assert!(shown[1].1.contains(giver.get()), "{giver}: {}", shown[1].1);
         }

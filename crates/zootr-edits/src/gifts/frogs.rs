@@ -38,10 +38,10 @@ fn which_song(flow: &Flowchart) -> Result<u16> {
 mod tests {
     use super::*;
     use crate::gifts::tests::{grants, written};
-    use crate::known::FlagName;
+    use crate::known::{FlagName, ItemName};
     use crate::settings::{Frogs, Words};
 
-    const SONGS: [(Song, &FlagName, &Name); 5] = [
+    const SONGS: [(Song, &FlagName, &ItemName); 5] = [
         (
             Song::Lullaby,
             flag::MINI_GAME_FROG_TENORS_ZELDA_LULLABY,
@@ -165,7 +165,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let item = actor::OBJ_MAGIC_JAR_SMALL.get();
+        let item = item::OBJ_MAGIC_JAR_SMALL.get();
         let ours = GIFTS
             .iter()
             .filter(|g| g.flow == flow::MINI_GAME_FROG_TENORS);

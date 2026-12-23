@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, ItemName, Name, actor, field, item};
 use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
@@ -37,20 +37,20 @@ pub const CHECK_ACTOR: &Name = field::DROP_CHECK_ACTOR;
 pub const SUBSTITUTE: &Name = field::DROP_DROP_ACTOR_SUBSTITUTE;
 /// The only chest whose params declare `CHECK_ACTOR` and `SUBSTITUTE`. Every
 /// other chest ignores them. It's small: there's no big one.
-const SUBSTITUTE_CHEST: &Name = actor::OBJ_T_BOX_A_06;
+const SUBSTITUTE_CHEST: &ActorName = actor::OBJ_T_BOX_A_06;
 /// The small chest a `SUBSTITUTE_CHEST` is built on.
-const PLAIN_CHEST: &Name = actor::OBJ_T_BOX_A_01;
+const PLAIN_CHEST: &ActorName = actor::OBJ_T_BOX_A_01;
 const NO_BAKE: &str = "_NoBake";
 /// The scrub that sells, and how each one's actor name starts.
-const SCRUB: &Name = actor::ENEMY_SCRUB_BUSINESS;
+const SCRUB: &ActorName = actor::ENEMY_SCRUB_BUSINESS;
 /// The prefix every chest's actor name starts with.
 pub const CHEST: &str = "Obj_TBox_";
 /// What a chest placed with no `DROP_ACTOR` gives: seen live in Gerudo
 /// Training Ground's lobby and hammer room (2026-11-25). Three such chests.
-const BARE_CHEST_DROP: &Name = actor::T_BOX_RUPEE_RED;
+const BARE_CHEST_DROP: &ItemName = item::T_BOX_RUPEE_RED;
 /// The ice-trap chest: it breathes ice on Link and breaks, never opening.
 /// Placed with no `DROP_ACTOR`. Dealt, it becomes a [`PLAIN_CHEST`].
-pub const TRAP_CHEST: &Name = actor::OBJ_T_BOX_A_04;
+pub const TRAP_CHEST: &ActorName = actor::OBJ_T_BOX_A_04;
 
 /// A placed actor that hands out an item, or a gift.
 #[derive(Clone)]
@@ -138,7 +138,7 @@ pub fn is_chest(holder: &str) -> bool {
 /// What placed `holder` drops when its params name nothing: a chest gives
 /// [`BARE_CHEST_DROP`], anything else isn't a check.
 fn bare_drop(holder: &str) -> Option<&'static str> {
-    is_chest(holder).then(|| &**BARE_CHEST_DROP)
+    is_chest(holder).then(|| BARE_CHEST_DROP.get())
 }
 
 /// Every check a placed actor makes.
@@ -166,7 +166,7 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
             };
             let holder = str_field(actor, GYAML).unwrap_or_default();
             let Some(drop) = str_field(dynamic, DROP_ACTOR).or_else(|| bare_drop(holder)) else {
-                let scrub = hash_of(actor).filter(|_| holder.starts_with(&**SCRUB));
+                let scrub = hash_of(actor).filter(|_| holder.starts_with(SCRUB.get()));
                 if let (Some(hash), Some(room)) = (scrub, room_of(actor)) {
                     rooms.insert(hash, room);
                 }
@@ -251,8 +251,8 @@ pub fn set_drops(
             ""
         };
         // Both swap for the plain chest when they hold an item of their own.
-        let trap = gyaml == &**TRAP_CHEST;
-        let guarded = gyaml.starts_with(&**SUBSTITUTE_CHEST) || trap;
+        let trap = gyaml == TRAP_CHEST.get();
+        let guarded = gyaml.starts_with(SUBSTITUTE_CHEST.get()) || trap;
         let bare = bare_drop(gyaml).is_some();
         // A chest drops the get copy of an item its own actor can't turn.
         let dropped = if is_chest(gyaml) {
@@ -428,7 +428,7 @@ mod tests {
     #[test]
     fn a_chest_dealt_the_master_sword_drops_its_get_copy_and_a_pot_the_sword() {
         needs_names!();
-        let sword = actor::WEAPON_SWORD_MASTER.get();
+        let sword = item::WEAPON_SWORD_MASTER.get();
         let dropped = |gyaml: &str| {
             let mut root = chest_in(gyaml, [(DROP_ACTOR, "Item_A")]);
             let drops = HashMap::from([(1, Drop::from(sword.to_owned()))]);
@@ -531,11 +531,11 @@ mod tests {
         let gerudo = checks
             .iter()
             .find(|c| c.hash == Check::GerudoTrainingGroundMazeRightSideChest);
-        assert_eq!(gerudo.unwrap().item, actor::T_BOX_ARROW_BUNDLE_SMALL);
+        assert_eq!(gerudo.unwrap().item, item::T_BOX_ARROW_BUNDLE_SMALL);
         let shield = checks
             .iter()
             .find(|c| c.hash == Check::BotWB1FireKeeseChest);
-        assert_eq!(shield.unwrap().item, actor::T_BOX_SHIELD_DEKU);
+        assert_eq!(shield.unwrap().item, item::T_BOX_SHIELD_DEKU);
     }
 
     #[test]
@@ -550,7 +550,7 @@ mod tests {
                 .find(|c| c.hash == hash)
                 .map(|c| c.item.clone())
         };
-        let red = Some(actor::T_BOX_RUPEE_RED.to_string());
+        let red = Some(item::T_BOX_RUPEE_RED.to_string());
         // Gerudo Training Ground's lobby left chest and the Forest Temple's
         // falling ceiling room chest.
         assert_eq!(
@@ -565,7 +565,7 @@ mod tests {
         // The hammer room's clear chest gives arrows once Link has a bow.
         assert_eq!(
             item(Check::GerudoTrainingGroundHammerRoomClearChest.hash()),
-            Some(actor::T_BOX_ARROW_BUNDLE_MEDIUM.to_string())
+            Some(item::T_BOX_ARROW_BUNDLE_MEDIUM.to_string())
         );
         // The six ice-trap chests: their break drops rupees.
         let traps = checks
@@ -573,7 +573,7 @@ mod tests {
             .filter(|c| c.holder == **actor::OBJ_T_BOX_A_04);
         assert_eq!(
             traps.map(|c| c.item.as_str()).collect::<Vec<_>>(),
-            [&**actor::T_BOX_RUPEE_RED; 6]
+            [item::T_BOX_RUPEE_RED.get(); 6]
         );
     }
 
@@ -591,7 +591,7 @@ mod tests {
                 if str_field(dynamic, SUBSTITUTE).is_some() {
                     assert!(str_field(dynamic, CHECK_ACTOR).is_some(), "{rel}");
                     let chest = str_field(actor, GYAML).unwrap();
-                    assert!(chest.starts_with(&**SUBSTITUTE_CHEST), "{rel}: {chest}");
+                    assert!(chest.starts_with(SUBSTITUTE_CHEST.get()), "{rel}: {chest}");
                     subs += 1;
                 }
             }

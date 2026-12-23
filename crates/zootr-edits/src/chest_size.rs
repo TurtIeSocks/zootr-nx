@@ -54,7 +54,6 @@ mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
     use crate::foreign::Foreign;
-    use crate::known::actor;
 
     fn copy(actor: &str, shows: &str, owner: Owner) -> Foreign {
         Foreign {
@@ -86,7 +85,7 @@ mod tests {
         };
         let foreign = vec![
             copy("FakeTrap_Hook", item::HOOKSHOT, trap.clone()),
-            copy("FakeTrap_Rupee", actor::T_BOX_RUPEE_RED, trap),
+            copy("FakeTrap_Rupee", item::T_BOX_RUPEE_RED, trap),
             copy("FakeCopy_Prog", "", player(true)),
             copy("FakeCopy_Fill", "", player(false)),
         ];
@@ -99,7 +98,7 @@ mod tests {
         let (seed, foreign) = seed();
         let size = |i: &str| of(&seed, &foreign, i);
         assert_eq!(size(item::HOOKSHOT), Size::Big, "needed");
-        assert_eq!(size(actor::T_BOX_RUPEE_RED), Size::Small, "not needed");
+        assert_eq!(size(item::T_BOX_RUPEE_RED), Size::Small, "not needed");
         assert_eq!(
             size(item::TOKEN_GOLD),
             Size::Small,

@@ -343,7 +343,7 @@ mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
     use crate::entrances::fixture::pool;
-    use crate::known::Name;
+    use crate::known::{ItemName, Name};
     use crate::settings::{Setting, StartingAge};
 
     fn has_map(pool: &Pool, era: Era, map: &str) -> bool {
@@ -435,7 +435,7 @@ mod tests {
         let book = Book::load().unwrap();
         let settings = favorites::randomizer_and([(Setting::ShuffleSpawns, true.into())].into());
         let doors = crate::entrances::Entrances::default();
-        let kept = |give: &[&Name]| {
+        let kept = |give: &[&ItemName]| {
             let new_game = NewGame {
                 give: give.iter().map(|n| n.get().to_owned()).collect(),
                 ..NewGame::from_settings(&settings).unwrap()
@@ -493,7 +493,7 @@ mod tests {
             .collect();
         assert_eq!(past.len(), 4, "the meadow's three and the woods' far end");
         let doors = crate::entrances::Entrances::default();
-        let kept = |open: bool, give: &[&Name]| {
+        let kept = |open: bool, give: &[&ItemName]| {
             let settings = favorites::randomizer_and(
                 [
                     (Setting::ShuffleSpawns, true.into()),

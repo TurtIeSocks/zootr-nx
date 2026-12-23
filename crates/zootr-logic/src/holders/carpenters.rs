@@ -9,11 +9,11 @@ use oot_api::{Check, Placement, SageOfSpirit, Step};
 
 use crate::checks::ItemCheck;
 use crate::keys;
-use crate::known::{FlagName, Name, actor, field, flag, flow, item};
+use crate::known::{ActorName, FlagName, ItemName, Name, actor, field, flag, flow, item};
 use crate::settings::{self, GerudoFortress, NewGame, Setting, Words};
 
 /// What the Gerudo give.
-pub const CARD: &Name = item::TOKEN_GERUDO;
+pub const CARD: &ItemName = item::TOKEN_GERUDO;
 
 /// One cell: its carpenter, his thief and her key, the door and what lies
 /// inside, and the flags the rescue sets.
@@ -22,7 +22,7 @@ pub struct Cell {
     pub n: usize,
     /// The carpenter jailed here, and his placement in the cell (which
     /// the table's test checks every other placement against).
-    pub carpenter: &'static Name,
+    pub carpenter: &'static ActorName,
     #[cfg_attr(not(test), allow(dead_code))]
     pub placement: Placement,
     /// The thief guarding him, by placement, and the flow entry that runs
@@ -33,7 +33,7 @@ pub struct Cell {
     /// keys clears, so the one key she gives is the seed's.
     pub carries: bool,
     /// The key she carries, by actor.
-    pub key: &'static Name,
+    pub key: &'static ItemName,
     /// The door's shutter, whose placement keys the cell's door Bool in
     /// [`flag::IS_CHAIN_LOCK_DOOR_OPEN`].
     pub shutter: Placement,
@@ -72,7 +72,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
         thief: Placement::GFCell1Thief,
         thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF01,
         carries: true,
-        key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01,
+        key: item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01,
         shutter: Placement::GFCell1Shutter,
         pot: Check::GFHideout2TorchJailPot3,
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_013_ADULT,
@@ -87,7 +87,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
         thief: Placement::GFCell2Thief,
         thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF02,
         carries: true,
-        key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02,
+        key: item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02,
         shutter: Placement::GFCell2Shutter,
         pot: Check::GFHideout3TorchJailPot,
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_014_ADULT,
@@ -102,7 +102,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
         thief: Placement::GFCell3Thief,
         thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF03,
         carries: false,
-        key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03,
+        key: item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03,
         shutter: Placement::GFCell3Shutter,
         pot: Check::GFHideout1TorchJailPot3,
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_015_ADULT,
@@ -117,7 +117,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
         thief: Placement::GFCell4Thief,
         thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF04,
         carries: true,
-        key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04,
+        key: item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04,
         shutter: Placement::GFCell4Shutter,
         pot: Check::GFHideout4TorchJailPot1,
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_016_ADULT,
@@ -209,7 +209,7 @@ mod tests {
 
     #[test]
     fn each_mode_jails_its_cells() {
-        let carpenters = |mode: GerudoFortress| -> Vec<&Name> {
+        let carpenters = |mode: GerudoFortress| -> Vec<&ActorName> {
             CELLS
                 .iter()
                 .filter(|c| mode.jails(c.n))

@@ -1,7 +1,7 @@
 //! Items a new game starts with, swapped out of the shuffle pool. The
 //! `opening` grants them.
 
-use crate::known::{Name, actor, flag};
+use crate::known::{ItemName, flag, item};
 
 mod inventory;
 pub use inventory::{
@@ -14,7 +14,7 @@ pub use inventory::{
 };
 
 /// What a starting item's chest holds instead.
-pub const FILLER: &Name = actor::T_BOX_RUPEE_BLUE;
+pub const FILLER: &ItemName = item::T_BOX_RUPEE_BLUE;
 
 /// Navi's tutorial on first entering the Deku Tree sets this, and the D-pad
 /// HUD and calling Navi stay off until it does.

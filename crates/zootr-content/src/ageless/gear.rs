@@ -12,11 +12,11 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use super::tunics;
 use crate::actors;
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, ItemName, Name, actor, field};
 
 /// The child's packs that carry his base equipment user file: his own and
 /// the menu's model of him.
-const PACKS: [&Name; 2] = [actor::PLAYER_CHILD, actor::POUCH_PLAYER_CHILD];
+const PACKS: [&ActorName; 2] = [actor::PLAYER_CHILD, actor::POUCH_PLAYER_CHILD];
 /// The groups the gear's armor hides on him, each with his materials it
 /// covers: the boots' his fur boots, then the tunics'.
 const GROUPS: [(&Name, &[&Name]); 3] = [
@@ -33,7 +33,7 @@ fn user_path() -> String {
     let param = field::EQUIPMENT_USER_PARAM;
     format!(
         "Component/{param}/{}.game__component__{param}.bgyml",
-        actor::PLAYER
+        field::PLAYER
     )
 }
 
@@ -73,7 +73,7 @@ fn grouped(param: &[u8]) -> Result<Vec<u8>> {
 /// Give the pouch table's row of each of `boots` the adult's armor for a
 /// child too, so the D-pad's boots shortcut offers them to him. Returns how
 /// many rows changed.
-pub fn shortcut(tables: &mut actors::Tables, boots: &[&Name]) -> Result<usize> {
+pub fn shortcut(tables: &mut actors::Tables, boots: &[&ItemName]) -> Result<usize> {
     let changed = tables.edit_pouch(|row| {
         let text = |key: &Name| row.text(key);
         let id = row.text(crate::rsdb::ROW_ID);
@@ -102,7 +102,7 @@ pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut actors::Tables,
-    tunics: &[&Name],
+    tunics: &[&ItemName],
     cloth: tunics::Cloth,
 ) -> Result<()> {
     let path = user_path();

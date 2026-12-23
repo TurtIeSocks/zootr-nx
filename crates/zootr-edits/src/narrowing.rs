@@ -6,7 +6,7 @@
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
 use crate::gifts::levels;
-use crate::known::{Name, actor, item};
+use crate::known::{ItemName, actor, item};
 use crate::settings::{MapsCompasses, NewGame};
 use crate::{cows, dampe, gifts, keys, map_copies, pickups, scrubs, shops};
 use oot_api::Holds;
@@ -49,7 +49,7 @@ pub enum LeftOut {
 
 /// The game's maps and compasses, which move as their dungeon's copies
 /// (`map_copies`).
-pub const MAPS_COMPASSES: [&Name; 2] = [item::DUNGEON_MAP, item::DUNGEON_COMPASS];
+pub const MAPS_COMPASSES: [&ItemName; 2] = [item::DUNGEON_MAP, item::DUNGEON_COMPASS];
 
 /// Where `new_game` deals maps and compasses, as copies. On a vanilla seed
 /// each stays in the chest that held it, and a seed with its chests kept
@@ -123,7 +123,7 @@ pub fn left_out(c: &ItemCheck, open: Let) -> Option<LeftOut> {
 /// grants at one node on his adult path and nowhere a check could stand
 /// (issue #1402, EIE row 26).
 pub fn stays_vanilla(c: &ItemCheck) -> bool {
-    gifts::of(c).is_some_and(|g| g.flow == actor::NPC_BONOORU)
+    gifts::of(c).is_some_and(|g| g.flow == actor::NPC_BONOORU.flow())
 }
 
 /// Whether `c` holds a dungeon key its setting moves: a small key with

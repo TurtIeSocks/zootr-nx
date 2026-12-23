@@ -9,15 +9,15 @@ use zootr_hook::Spot;
 use crate::checks::{
     self, Filler, GYAML, ItemCheck, actors, area_of, hash_of, load_bancs, str_field, vec3,
 };
-use crate::known::{Name, actor, map};
+use crate::known::{ActorName, ItemName, actor, item, map};
 use crate::per_dump::PerDump;
 
 /// The pond's fish: its bass, and its one loach.
-pub const BASS: &Name = actor::ANIMAL_FISH_BASS;
-pub const LOACH: &Name = actor::ANIMAL_FISH_LOACH;
+pub const BASS: &ActorName = actor::ANIMAL_FISH_BASS;
+pub const LOACH: &ActorName = actor::ANIMAL_FISH_LOACH;
 /// What a fish brings to the pool: the pond gives nothing of its own for a
 /// fish, so a rupee, the cheapest junk but one.
-pub const VANILLA: &Name = actor::T_BOX_RUPEE_BLUE;
+pub const VANILLA: &ItemName = item::T_BOX_RUPEE_BLUE;
 pub const HOLDER: &str = "Pond Bass";
 pub const LOACH_HOLDER: &str = "Pond Loach";
 
@@ -172,7 +172,7 @@ mod tests {
         Some((romfs, fish))
     }
 
-    fn at(actor: &Name, file: &str, hash: u64) -> Fish {
+    fn at(actor: &ActorName, file: &str, hash: u64) -> Fish {
         Fish {
             actor: actor.get().to_owned(),
             file: file.into(),

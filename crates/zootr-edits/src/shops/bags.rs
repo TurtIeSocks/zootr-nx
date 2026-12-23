@@ -13,7 +13,7 @@ use ounce_romfs::Romfs;
 
 use crate::flows::{self, Bools, Rewrites, string};
 use crate::gamedata::got_flag;
-use crate::known::{actor, flow, item};
+use crate::known::{flow, item};
 
 /// The return code for goods the shop cannot add, which sends the talk to
 /// the keeper's refusal.
@@ -56,7 +56,7 @@ fn gate(flow: &mut Flowchart, sticks: bool, nuts: bool) -> Result<()> {
         )?;
         goods.extend([
             (item::DEKU_STICK.get(), bag),
-            (actor::SHOP_DEKU_STICK_BUNDLE_MEDIUM.get(), bag),
+            (item::SHOP_DEKU_STICK_BUNDLE_MEDIUM.get(), bag),
         ]);
     }
     if nuts {
@@ -67,8 +67,8 @@ fn gate(flow: &mut Flowchart, sticks: bool, nuts: bool) -> Result<()> {
             reject,
         )?;
         goods.extend([
-            (actor::SHOP_DEKU_NUT_BUNDLE_01.get(), bag),
-            (actor::SHOP_DEKU_NUT_BUNDLE_02.get(), bag),
+            (item::SHOP_DEKU_NUT_BUNDLE_01.get(), bag),
+            (item::SHOP_DEKU_NUT_BUNDLE_02.get(), bag),
         ]);
     }
 
@@ -137,9 +137,9 @@ mod tests {
             goods_of(&compares),
             [
                 item::DEKU_STICK.get(),
-                actor::SHOP_DEKU_STICK_BUNDLE_MEDIUM.get(),
-                actor::SHOP_DEKU_NUT_BUNDLE_01.get(),
-                actor::SHOP_DEKU_NUT_BUNDLE_02.get(),
+                item::SHOP_DEKU_STICK_BUNDLE_MEDIUM.get(),
+                item::SHOP_DEKU_NUT_BUNDLE_01.get(),
+                item::SHOP_DEKU_NUT_BUNDLE_02.get(),
             ]
         );
 
@@ -160,8 +160,8 @@ mod tests {
             let EventKind::Switch { params, cases, .. } = &flow.events[bag as usize].kind else {
                 panic!("{good}'s bag check is not a switch");
             };
-            let is_nut = good == actor::SHOP_DEKU_NUT_BUNDLE_01.get()
-                || good == actor::SHOP_DEKU_NUT_BUNDLE_02.get();
+            let is_nut = good == item::SHOP_DEKU_NUT_BUNDLE_01.get()
+                || good == item::SHOP_DEKU_NUT_BUNDLE_02.get();
             let want = got_flag(if is_nut {
                 item::NUT_BAG_SMALL
             } else {
@@ -188,11 +188,11 @@ mod tests {
             goods,
             [
                 item::DEKU_STICK.get(),
-                actor::SHOP_DEKU_STICK_BUNDLE_MEDIUM.get(),
+                item::SHOP_DEKU_STICK_BUNDLE_MEDIUM.get(),
             ]
         );
         assert!(
-            !goods.contains(&actor::SHOP_DEKU_NUT_BUNDLE_01.get().to_owned()),
+            !goods.contains(&item::SHOP_DEKU_NUT_BUNDLE_01.get().to_owned()),
             "the nut goods are left alone"
         );
     }

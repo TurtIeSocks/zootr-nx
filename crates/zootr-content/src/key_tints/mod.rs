@@ -31,7 +31,7 @@ use crate::keys::{
     BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss, boss_flag, chest_key,
     dungeon_of, fortress, ring, small_flag,
 };
-use crate::known::{Name, actor, item, map};
+use crate::known::{ItemName, item, map};
 use crate::notes;
 use crate::paint::{Color, Host, Look};
 use crate::settings::KeyMode;
@@ -40,7 +40,7 @@ pub use bosses::{Bosses, write_castle};
 
 /// The small key's, named like the floor key that shows it.
 pub(crate) const SMALL_LOOK: Look = Look {
-    host: actor::OBJ_DUNGEON_SMALL_KEY,
+    host: item::OBJ_DUNGEON_SMALL_KEY,
     material: None,
     kinds: &["Alb", "AO", "Mtl", "Nrm", "Rgh"],
     others: &[],
@@ -71,7 +71,7 @@ pub(crate) const RING_LOOK: Look = Look {
 };
 
 /// A temple's color: its medallion song's.
-const SONGS: [(Dungeon, &Name); 5] = [
+const SONGS: [(Dungeon, &ItemName); 5] = [
     (Dungeon::ForestTemple, item::MELODY_FOREST_MINUET),
     (Dungeon::FireTemple, item::MELODY_FIRE_BOLERO),
     (Dungeon::WaterTemple, item::MELODY_WATER_SERENADE),
@@ -133,7 +133,7 @@ pub fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<A
 
 /// The key `item` copies and the model it shows as its place's mode deals
 /// it.
-fn copy_of(item: &str, modes: &KeyModes) -> Option<(&'static Name, String)> {
+fn copy_of(item: &str, modes: &KeyModes) -> Option<(&'static ItemName, String)> {
     let (template, place) = copied_as(item)?;
     let model = match place {
         KeyPlace::Dungeon(d) if template == BOSS => boss(d),
@@ -176,7 +176,11 @@ fn label(place: KeyPlace) -> &'static str {
 /// Each ring (with `rings`), boss key copy (with `bosses`) and the
 /// Fortress key copy (with `fortress`) the seed makes, with the game's key
 /// it copies and whose it is.
-pub fn made(rings: bool, bosses: Bosses, fortress: bool) -> Vec<(String, &'static Name, KeyPlace)> {
+pub fn made(
+    rings: bool,
+    bosses: Bosses,
+    fortress: bool,
+) -> Vec<(String, &'static ItemName, KeyPlace)> {
     let mut made = Vec::new();
     for d in DUNGEONS {
         if rings {
@@ -357,7 +361,7 @@ mod tests {
     use crate::copies::POUCH_TEXT;
     use crate::game::dev_dump;
     use crate::keys::copies::english_name;
-    use crate::known::field;
+    use crate::known::{Name, field};
     use crate::settings::DungeonKeys;
 
     #[test]
@@ -693,7 +697,7 @@ mod tests {
     fn a_shelved_copy_measures_as_the_key_it_copies() {
         use crate::heights::{self, Role, UPRIGHT};
         let Some(romfs) = dev_dump() else { return };
-        let goods = ActorPack::load(&romfs, actor::SHOP_DEKU_STICK).unwrap();
+        let goods = ActorPack::load(&romfs, item::SHOP_DEKU_STICK).unwrap();
         let pose = crate::standins::TOKEN_POSE.to_string();
         let forest = Dungeon::ForestTemple;
         let hosts = [

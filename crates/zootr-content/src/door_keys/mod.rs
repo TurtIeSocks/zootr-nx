@@ -16,7 +16,7 @@ use crate::copies;
 use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
 use crate::keys::SMALL;
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::made::{Made, owned};
 use crate::paint::{self, Color, Host, Look};
 use crate::rsdb::Tags;
@@ -48,7 +48,7 @@ pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> 
 }
 
 /// The keys `new_game` has no door for.
-pub fn lacked(new_game: &NewGame) -> impl Iterator<Item = &'static Name> + use<> {
+pub fn lacked(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<> {
     let off = !locked(new_game);
     ACTORS.into_iter().filter(move |_| off)
 }

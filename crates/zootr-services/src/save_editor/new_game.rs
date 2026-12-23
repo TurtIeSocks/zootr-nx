@@ -10,7 +10,7 @@ use ounce_formats::Save;
 use super::{ItemsView, Opened};
 use zootr_edits::inventory::{Cell, Glyph, Intent, Inventory};
 use zootr_game::gamedata::{GameData, LIFE, MAX_LIFE, RUPEES};
-use zootr_game::known::{Name, actor, field, item};
+use zootr_game::known::{ItemName, field, item};
 use zootr_game::savefile::{self, Edit};
 use zootr_game::value;
 use zootr_ids::grid::{self, Section};
@@ -52,7 +52,7 @@ fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
         entries.push((hash, kind, bytes));
     }
     let mut save = Save::build(&entries)?;
-    let always: Vec<(&Name, i32)> = (pouch.new_game_holds().into_iter())
+    let always: Vec<(&ItemName, i32)> = (pouch.new_game_holds().into_iter())
         .map(|a| (a, 1))
         .collect();
     savefile::apply(gd, &mut save, &inv.holding(pouch, &always)?)?;
@@ -113,7 +113,7 @@ pub fn onto(
 /// game starts with that no pouch item holds.
 struct Extra {
     label: &'static str,
-    icon: &'static Name,
+    icon: &'static ItemName,
     glyph: Glyph,
     word: &'static str,
     /// What a click adds or takes, none for the whole cap at once.
@@ -123,14 +123,14 @@ struct Extra {
 const EXTRAS: [Extra; 2] = [
     Extra {
         label: "Heart Containers",
-        icon: actor::OBJ_HEART_CONTAINER,
+        icon: item::OBJ_HEART_CONTAINER,
         glyph: Glyph::Heart,
         word: HEARTS,
         step: Some(1),
     },
     Extra {
         label: "Rupees",
-        icon: actor::OBJ_RUPEE_GREEN,
+        icon: item::OBJ_RUPEE_GREEN,
         glyph: Glyph::Rupee,
         word: RUPEE_WORD,
         step: None,

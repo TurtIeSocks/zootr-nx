@@ -9,7 +9,7 @@ use anyhow::Result;
 use ounce_formats::{Byml, BymlDoc, murmur3};
 use ounce_romfs::ModBuilder;
 
-use crate::known::{Name, actor, field, item};
+use crate::known::{ItemName, Name, field, item};
 
 /// The bomb's liftable param, by its path in the pack.
 fn param() -> String {
@@ -23,12 +23,12 @@ fn param() -> String {
 const GRADE: &Name = field::LIFT_GRADE;
 /// Every pack carrying a copy of the param. Each gets the edit, so it holds
 /// whichever pack loads first.
-const PACKS: [&Name; 5] = [
+const PACKS: [&ItemName; 5] = [
     item::BOMB,
-    actor::NPC_HYLIA_IMPERIAL_SOLDIER_BOMB,
-    actor::OBJ_BOMB_FLOWER_A_01,
-    actor::OBJ_BOMB_FLOWER_A_04,
-    actor::OBJ_BOMB_FLOWER_FRUIT_FOR_BREAK_OBJ_DEATH_MT_TRAIL_BROKEN_ROCK_A_01,
+    item::NPC_HYLIA_IMPERIAL_SOLDIER_BOMB,
+    item::OBJ_BOMB_FLOWER_A_01,
+    item::OBJ_BOMB_FLOWER_A_04,
+    item::OBJ_BOMB_FLOWER_FRUIT_FOR_BREAK_OBJ_DEATH_MT_TRAIL_BROKEN_ROCK_A_01,
 ];
 
 fn grade(name: &str) -> Byml {
@@ -46,7 +46,7 @@ fn freed(param: &[u8]) -> Result<Vec<u8>> {
 
 /// Write every pack with the freed param.
 pub fn write(builder: &mut ModBuilder) -> Result<()> {
-    builder.edit_param(&PACKS.map(|p| &**p), &param(), freed)
+    builder.edit_param(&PACKS.map(|p| p.get()), &param(), freed)
 }
 
 #[cfg(test)]
@@ -60,7 +60,7 @@ mod tests {
         format!(
             "Component/{}/{}_Fruit.game__component__{}.bgyml",
             field::LIFTABLE_PARAM,
-            actor::OBJ_BOMB_FLOWER_A_01.trim_end_matches("_A_01"),
+            item::OBJ_BOMB_FLOWER_A_01.trim_end_matches("_A_01"),
             field::LIFTABLE_PARAM
         )
     }

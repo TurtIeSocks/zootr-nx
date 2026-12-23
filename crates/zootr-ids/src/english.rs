@@ -2,10 +2,10 @@
 //! classic words where the remake's differ.
 
 use crate::buildings;
-use crate::known::{Name, actor, item, ours};
+use crate::known::{ItemName, item, ours};
 
 /// Each item by its actor. An upgrade line's levels are named one by one.
-pub const ITEMS: &[(&Name, &str)] = &[
+pub const ITEMS: &[(&ItemName, &str)] = &[
     (item::AGONY_STONE, "Stone of Agony"),
     (item::ALARM_CUCCO, "Cucco"),
     (item::ARROW_FIRE, "Fire Arrows"),
@@ -33,7 +33,7 @@ pub const ITEMS: &[(&Name, &str)] = &[
     (item::BOTTLE_BUG, "Bottle with Bugs"),
     (item::BOTTLE_POE, "Bottle with Poe"),
     (item::BOTTLE_BIG_POE, "Bottle with Big Poe"),
-    (actor::ITEM_BOTTLE_BLUE_FIRE, "Bottle with Blue Fire"),
+    (item::BOTTLE_BLUE_FIRE, "Bottle with Blue Fire"),
     (item::BROKEN_SWORD, "Broken Goron's Sword"),
     (item::BULLET_BAG_MEDIUM, "Big Bullet Bag"),
     (item::BULLET_BAG_LARGE, "Biggest Bullet Bag"),
@@ -136,51 +136,48 @@ pub const ITEMS: &[(&Name, &str)] = &[
     (item::WALLET_LARGE, "Giant's Wallet"),
     (item::WEIRD_EGG, "Weird Egg"),
     (item::ZELDA_LETTER, "Zelda's Letter"),
-    (actor::OBJ_ARMOR_GORON, "Goron Tunic"),
-    (actor::OBJ_ARMOR_ZORA, "Zora Tunic"),
-    (actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01, "Small Key"),
-    (actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02, "Small Key"),
-    (actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03, "Small Key"),
-    (actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04, "Small Key"),
-    (actor::OBJ_HEART_CONTAINER, "Heart Container"),
-    (actor::OBJ_HEART_PIECE, "Piece of Heart"),
-    (actor::TBOX_MAGIC_JAR_LARGE, "Magic Jar"),
-    (actor::OBJ_MAGIC_JAR_SMALL, "Small Magic Jar"),
-    (actor::OBJ_HEART, "Recovery Heart"),
-    (actor::OBJ_FAIRY, "Fairy"),
-    (actor::OBJ_BOMB, "Bomb"),
-    (actor::OBJ_DEKU_STICK, "Deku Stick"),
-    (actor::OBJ_DEKU_NUT, "Deku Nut"),
-    (actor::OBJ_DEKU_SEED, "Deku Seeds (3)"),
-    (actor::T_BOX_ARROW_BUNDLE_SMALL, "Arrows (3)"),
-    (actor::T_BOX_ARROW_BUNDLE_MEDIUM, "Arrows (5)"),
-    (actor::T_BOX_ARROW_BUNDLE_LARGE, "Arrows (10)"),
-    (actor::T_BOX_DEKU_NUT_BUNDLE, "Deku Nuts (3)"),
-    (actor::T_BOX_DEKU_SEED_BUNDLE, "Deku Seeds (5)"),
-    (actor::T_BOX_RUPEE_GREEN, "Green Rupee (1)"),
-    (actor::T_BOX_RUPEE_BLUE, "Blue Rupee (5)"),
-    (actor::T_BOX_RUPEE_RED, "Red Rupee (20)"),
-    (actor::T_BOX_RUPEE_PURPLE, "Purple Rupee (50)"),
-    (actor::T_BOX_RUPEE_GOLD, "Gold Rupee (200)"),
-    (actor::T_BOX_SHIELD_DEKU, "Deku Shield"),
-    (actor::T_BOX_SHIELD_HYLIAN, "Hylian Shield"),
-    (actor::WEAPON_SWORD_MASTER, "Master Sword"),
+    (item::OBJ_ARMOR_GORON, "Goron Tunic"),
+    (item::OBJ_ARMOR_ZORA, "Zora Tunic"),
+    (item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01, "Small Key"),
+    (item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02, "Small Key"),
+    (item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03, "Small Key"),
+    (item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04, "Small Key"),
+    (item::OBJ_HEART_CONTAINER, "Heart Container"),
+    (item::OBJ_HEART_PIECE, "Piece of Heart"),
+    (item::TBOX_MAGIC_JAR_LARGE, "Magic Jar"),
+    (item::OBJ_MAGIC_JAR_SMALL, "Small Magic Jar"),
+    (item::OBJ_HEART, "Recovery Heart"),
+    (item::OBJ_FAIRY, "Fairy"),
+    (item::OBJ_BOMB, "Bomb"),
+    (item::OBJ_DEKU_STICK, "Deku Stick"),
+    (item::OBJ_DEKU_NUT, "Deku Nut"),
+    (item::OBJ_DEKU_SEED, "Deku Seeds (3)"),
+    (item::T_BOX_ARROW_BUNDLE_SMALL, "Arrows (3)"),
+    (item::T_BOX_ARROW_BUNDLE_MEDIUM, "Arrows (5)"),
+    (item::T_BOX_ARROW_BUNDLE_LARGE, "Arrows (10)"),
+    (item::T_BOX_DEKU_NUT_BUNDLE, "Deku Nuts (3)"),
+    (item::T_BOX_DEKU_SEED_BUNDLE, "Deku Seeds (5)"),
+    (item::T_BOX_RUPEE_GREEN, "Green Rupee (1)"),
+    (item::T_BOX_RUPEE_BLUE, "Blue Rupee (5)"),
+    (item::T_BOX_RUPEE_RED, "Red Rupee (20)"),
+    (item::T_BOX_RUPEE_PURPLE, "Purple Rupee (50)"),
+    (item::T_BOX_RUPEE_GOLD, "Gold Rupee (200)"),
+    (item::T_BOX_SHIELD_DEKU, "Deku Shield"),
+    (item::T_BOX_SHIELD_HYLIAN, "Hylian Shield"),
+    (item::WEAPON_SWORD_MASTER, "Master Sword"),
 ];
 
 /// Items that go by another's name, which gives the same: a gift's rupee pays
 /// what a chest's does.
-const SAME: &[(&Name, &Name)] = &[
-    (actor::OBJ_RUPEE_GREEN, actor::T_BOX_RUPEE_GREEN),
-    (actor::OBJ_RUPEE_BLUE, actor::T_BOX_RUPEE_BLUE),
-    (actor::OBJ_RUPEE_RED, actor::T_BOX_RUPEE_RED),
-    (actor::OBJ_RUPEE_PURPLE, actor::T_BOX_RUPEE_PURPLE),
-    (actor::OBJ_RUPEE_GOLD, actor::T_BOX_RUPEE_GOLD),
-    (actor::OBJ_HEART_IN_WATER, actor::OBJ_HEART),
-    (actor::OBJ_SHIELD_DEKU, actor::T_BOX_SHIELD_DEKU),
-    (
-        actor::OBJ_ARROW_BUNDLE_SMALL,
-        actor::T_BOX_ARROW_BUNDLE_SMALL,
-    ),
+const SAME: &[(&ItemName, &ItemName)] = &[
+    (item::OBJ_RUPEE_GREEN, item::T_BOX_RUPEE_GREEN),
+    (item::OBJ_RUPEE_BLUE, item::T_BOX_RUPEE_BLUE),
+    (item::OBJ_RUPEE_RED, item::T_BOX_RUPEE_RED),
+    (item::OBJ_RUPEE_PURPLE, item::T_BOX_RUPEE_PURPLE),
+    (item::OBJ_RUPEE_GOLD, item::T_BOX_RUPEE_GOLD),
+    (item::OBJ_HEART_IN_WATER, item::OBJ_HEART),
+    (item::OBJ_SHIELD_DEKU, item::T_BOX_SHIELD_DEKU),
+    (item::OBJ_ARROW_BUNDLE_SMALL, item::T_BOX_ARROW_BUNDLE_SMALL),
 ];
 
 /// The item `actor` is counted as, and named for.

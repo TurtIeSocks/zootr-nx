@@ -61,7 +61,7 @@ mod tests {
     use crate::actors::{OWN_POSE, own_pose};
     use crate::game::dev_dump;
     use crate::heights::{Hull, Role, Turn};
-    use crate::known::{Name, actor, item};
+    use crate::known::{ActorName, ItemName, actor, item};
     use crate::standins::fit::{Fit, HOVER, MIN_SCALE, SHELF_BOX, fit, lean_pose, long};
 
     /// At each shop slot, named, its turn and gap, and how each of `items`
@@ -91,7 +91,7 @@ mod tests {
             .collect()
     }
 
-    fn packs(romfs: &Romfs, names: &[&Name]) -> Vec<ActorPack> {
+    fn packs(romfs: &Romfs, names: &[&ActorName]) -> Vec<ActorPack> {
         (names.iter())
             .map(|n| ActorPack::load(romfs, n).unwrap())
             .collect()
@@ -135,10 +135,10 @@ mod tests {
     fn the_big_items_shrink_and_the_two_keys_come_out_one_size() {
         let Some(romfs) = dev_dump() else { return };
         let items = [
-            actor::OBJ_HEART_CONTAINER,
+            item::OBJ_HEART_CONTAINER.actor(),
             actor::OBJ_RUPEE_SILVER,
-            actor::OBJ_DUNGEON_SMALL_KEY,
-            item::DUNGEON_BOSS_KEY,
+            item::OBJ_DUNGEON_SMALL_KEY.actor(),
+            item::DUNGEON_BOSS_KEY.actor(),
         ];
         for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
             let heights: Vec<f32> = (fits.iter())
@@ -163,7 +163,7 @@ mod tests {
     #[test]
     fn biggorons_sword_and_the_hammer_shrink_to_the_box() {
         let Some(romfs) = dev_dump() else { return };
-        let items = [item::SWORD_BIGGORON, item::HAMMER];
+        let items = [item::SWORD_BIGGORON, item::HAMMER].map(|i| i.actor());
         for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
             for ((fit, _), name) in fits.iter().zip(items) {
                 assert!(fit.scale < 1.0, "{slot} {name}: {}", fit.scale);
@@ -177,7 +177,7 @@ mod tests {
     #[test]
     fn the_hammer_spins_as_wide_as_the_box() {
         let Some(romfs) = dev_dump() else { return };
-        let items = [item::HAMMER, item::SWORD_BIGGORON];
+        let items = [item::HAMMER, item::SWORD_BIGGORON].map(|i| i.actor());
         for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
             for ((fit, hull), name) in fits.iter().zip(items) {
                 let width = hull.scaled(fit.scale).size().1;
@@ -195,7 +195,7 @@ mod tests {
         let tables = Tables::load(&romfs).unwrap();
         let slots = slots(&romfs).unwrap();
         let gaps = gaps(&romfs, &tables, &slots).unwrap();
-        let heart = ActorPack::load(&romfs, actor::OBJ_HEART_CONTAINER).unwrap();
+        let heart = ActorPack::load(&romfs, item::OBJ_HEART_CONTAINER).unwrap();
         for slot in &slots {
             let Some(plank) = heights::plank(slot.hash()) else {
                 continue;
@@ -224,7 +224,7 @@ mod tests {
     fn the_hammer_stands_angled_in_its_own_pose_on_every_shelf() {
         let Some(romfs) = dev_dump() else { return };
         let own = format!("{}{OWN_POSE}", item::HAMMER);
-        let hammer = packs(&romfs, &[item::HAMMER]);
+        let hammer = packs(&romfs, &[item::HAMMER.actor()]);
         for (slot, _, _, fits) in at_every_slot(&romfs, &hammer) {
             assert_eq!(fits[0].0.pose, own, "{slot}");
         }
@@ -234,9 +234,9 @@ mod tests {
     fn the_swords_and_the_bow_lean_in_biggorons_pose_and_spin() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let lean = |i: &Name| lean_pose(&tables.actor, i, false).unwrap();
-        let biggoron = Some(own_pose(actor::WEAPON_SWORD_BIGGORON));
-        assert_eq!(lean(actor::WEAPON_SWORD_MASTER), biggoron);
+        let lean = |i: &ItemName| lean_pose(&tables.actor, i, false).unwrap();
+        let biggoron = Some(own_pose(item::WEAPON_SWORD_BIGGORON));
+        assert_eq!(lean(item::WEAPON_SWORD_MASTER), biggoron);
         assert_eq!(lean(item::RANGE_BOW), biggoron);
         assert_eq!(lean(item::MEDAL_FIRE), None);
         // Each spins leaned on every shelf, as on the ground: the Kokiri
@@ -245,9 +245,9 @@ mod tests {
         let slots = slots(&romfs).unwrap();
         let gaps = gaps(&romfs, &tables, &slots).unwrap();
         let swords = [
-            actor::WEAPON_SWORD_MASTER,
+            item::WEAPON_SWORD_MASTER,
             item::RANGE_BOW,
-            actor::WEAPON_SWORD_KOKIRI,
+            item::WEAPON_SWORD_KOKIRI,
         ];
         for slot in &slots {
             let goods = ActorPack::load(&romfs, &slot.goods).unwrap();
@@ -271,7 +271,7 @@ mod tests {
     fn the_light_arrows_and_mirror_shield_lean_and_spin_on_every_shelf_alone() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let biggoron = own_pose(actor::WEAPON_SWORD_BIGGORON);
+        let biggoron = own_pose(item::WEAPON_SWORD_BIGGORON);
         let shelved = [item::ARROW_LIGHT, item::SHIELD_MIRROR];
         for name in shelved {
             assert_eq!(

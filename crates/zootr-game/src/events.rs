@@ -10,7 +10,7 @@ use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Params, Value, par_map};
 use ounce_romfs::Romfs;
 
-use crate::known::{Name, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 use crate::{flows, rsdb};
 
 /// Actions worth reporting, by their name in the flow.
@@ -32,10 +32,10 @@ const CHEST: &Name = scene::SY_TREASUREBOX;
 /// How Link's warps' action names start.
 pub const PLAYER_WARP: &str = "EventPlayerWarp";
 /// Actors whose `EventTrigger*` and `EventGet*` actions change the save.
-const STATE_ACTORS: [&Name; 3] = [
-    field::GAME_DATA_ACTOR,
-    field::POUCH_SYSTEM_ACTOR,
-    flow::EVENT_REQUEST_ACTOR,
+const STATE_ACTORS: [&ActorName; 3] = [
+    actor::GAME_DATA_ACTOR,
+    actor::POUCH_SYSTEM_ACTOR,
+    actor::EVENT_REQUEST_ACTOR,
 ];
 /// Actions that move Link or change the world, by part of their name. NPCs,
 /// Navi and the camera warp too, but only into place for the shot.

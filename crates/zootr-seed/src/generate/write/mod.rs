@@ -734,7 +734,7 @@ fn credits(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(String, zootr_
 mod tests {
     use super::*;
     use crate::entrances::{Spawns, Start};
-    use crate::known::actor;
+    use crate::known::item;
     use crate::settings::NewGame;
     use crate::settings::StartingAge;
 
@@ -842,7 +842,7 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let sword = actor::WEAPON_SWORD_MASTER.get();
+        let sword = item::WEAPON_SWORD_MASTER.get();
         let opening = |start: serde_json::Value| {
             let settings = crate::settings::Settings::from([
                 (Setting::StartingAge, StartingAge::Adult.into()),

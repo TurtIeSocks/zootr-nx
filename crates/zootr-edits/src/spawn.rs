@@ -10,7 +10,9 @@ use crate::arrivals;
 use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
-use crate::known::{FlagName, MapName, Name, actor, field, flag, flow, map, scene};
+use crate::known::{
+    ActorName, FlagName, ItemName, MapName, Name, actor, field, flag, flow, item, map, scene,
+};
 use crate::opening::{self, GEAR, OPENING, event};
 use crate::world;
 
@@ -19,12 +21,12 @@ const FIRST: &MapName = map::KOKIRI_FOREST_CHILD;
 
 /// The opening's events set in Kokiri Forest: its terrain, and the
 /// camera's and Navi's spots there.
-const KOKIRI: [(&Name, &Name); 4] = [
+const KOKIRI: [(&ActorName, &Name); 4] = [
     (
-        field::TERRAIN_SYSTEM_ACTOR,
+        actor::TERRAIN_SYSTEM_ACTOR,
         flow::EVENT_TERRAIN_PIN_RESOURCE,
     ),
-    (flow::EVENT_CAMERA, flow::EVENT_MOVE_TO_TARGET_POS_CAMERA),
+    (actor::EVENT_CAMERA, flow::EVENT_MOVE_TO_TARGET_POS_CAMERA),
     (actor::NPC_NAVI, flow::EVENT_WARP_TO_TARGET_POS_AND_ROT),
     (
         actor::NPC_NAVI,
@@ -59,7 +61,7 @@ fn adult_gear(
     // Adult Link never equips child gear, so a grant can't fill the slots.
     // The start inventory names each item as it drops, a give and the slots
     // as held.
-    let first = |names: &[&'static Name]| {
+    let first = |names: &[&'static ItemName]| {
         let held = names.iter().find(|&&n| {
             owned.contains(&crate::starting::chest_item(n).get())
                 || give.iter().any(|g| g == n.get())
@@ -69,18 +71,18 @@ fn adult_gear(
     let slots = [
         (
             flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_WEAPON,
-            first(&[actor::WEAPON_SWORD_KOKIRI]),
+            first(&[item::WEAPON_SWORD_KOKIRI]),
         ),
         (
             flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_SHIELD,
-            first(&[actor::WEAPON_SHIELD_DEKU, actor::WEAPON_SHIELD_HYLIAN]),
+            first(&[item::WEAPON_SHIELD_DEKU, item::WEAPON_SHIELD_HYLIAN]),
         ),
         (
             flag::PLAYER_STATUS_EQUIP_WEAPON,
             first(&[
-                actor::WEAPON_SWORD_BIGGORON,
-                actor::WEAPON_SWORD_GIANT,
-                actor::WEAPON_SWORD_MASTER,
+                item::WEAPON_SWORD_BIGGORON,
+                item::WEAPON_SWORD_GIANT,
+                item::WEAPON_SWORD_MASTER,
             ]),
         ),
         (flag::PLAYER_STATUS_EQUIP_SHIELD, ""),
@@ -282,7 +284,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let opening = |owned: &[&'static Name], give: &[&'static Name]| {
+        let opening = |owned: &[&'static ItemName], give: &[&'static ItemName]| {
             let owned: Vec<_> = owned
                 .iter()
                 .map(|&n| crate::starting::chest_item(n).get())
@@ -327,33 +329,33 @@ mod tests {
         assert_eq!(next, None);
         let geared = opening(
             &[
-                actor::WEAPON_SWORD_KOKIRI,
-                actor::WEAPON_SHIELD_HYLIAN,
-                actor::WEAPON_SHIELD_DEKU,
-                actor::WEAPON_SWORD_MASTER,
+                item::WEAPON_SWORD_KOKIRI,
+                item::WEAPON_SHIELD_HYLIAN,
+                item::WEAPON_SHIELD_DEKU,
+                item::WEAPON_SWORD_MASTER,
             ],
             &[],
         );
         let held = [
-            actor::WEAPON_SWORD_KOKIRI.get(),
-            actor::WEAPON_SHIELD_DEKU.get(),
-            actor::WEAPON_SWORD_MASTER.get(),
+            item::WEAPON_SWORD_KOKIRI.get(),
+            item::WEAPON_SHIELD_DEKU.get(),
+            item::WEAPON_SWORD_MASTER.get(),
             "",
         ];
         assert_eq!(slots(&geared), held);
         // A sword the opening hands him is held too, the best one in his
         // hand: the Master Sword given with a child's gear kept as it was.
-        let kept = [actor::WEAPON_SWORD_KOKIRI, actor::WEAPON_SHIELD_DEKU];
-        let given = opening(&kept, &[actor::WEAPON_SWORD_MASTER]);
+        let kept = [item::WEAPON_SWORD_KOKIRI, item::WEAPON_SHIELD_DEKU];
+        let given = opening(&kept, &[item::WEAPON_SWORD_MASTER]);
         assert_eq!(slots(&given), held);
         let given = opening(
             &kept,
-            &[actor::WEAPON_SWORD_MASTER, actor::WEAPON_SWORD_BIGGORON],
+            &[item::WEAPON_SWORD_MASTER, item::WEAPON_SWORD_BIGGORON],
         );
-        let best = actor::WEAPON_SWORD_BIGGORON.get();
+        let best = item::WEAPON_SWORD_BIGGORON.get();
         assert_eq!(slots(&given)[2], best);
         // Biggoron's Sword in the start inventory outranks the Master Sword.
-        let both = [actor::WEAPON_SWORD_MASTER, actor::WEAPON_SWORD_BIGGORON];
+        let both = [item::WEAPON_SWORD_MASTER, item::WEAPON_SWORD_BIGGORON];
         assert_eq!(slots(&opening(&both, &[]))[2], best);
     }
 

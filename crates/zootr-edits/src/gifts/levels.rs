@@ -7,7 +7,7 @@
 use super::*;
 use crate::flows::Model;
 use crate::gamedata::got_flag;
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::progressive::Lines;
 use crate::{ammo, low};
 
@@ -90,9 +90,9 @@ pub(crate) fn steps(item: &str, lines: Lines) -> impl Iterator<Item = &'static s
 /// grant gives. A line's level gives the next level. Ammo steps from
 /// [`ammo::without`] through each supply Link can be low on to itself, once
 /// per level of what fires it, and gives the highest step.
-fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static Name, &'static str)>, usize)> {
+fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static ItemName, &'static str)>, usize)> {
     let Some((ammo, fires)) = ammo::need(item, lines) else {
-        let level = |&(drop, pouch): &(&'static Name, &'static Name)| (drop, pouch.get());
+        let level = |&(drop, pouch): &crate::progressive::Level| (drop, pouch.get());
         return lines.line(item).map(|l| (l.iter().map(level).collect(), 1));
     };
     let steps = ammo::pouches(fires, lines)
@@ -113,7 +113,7 @@ pub(crate) fn owned_level<'a>(item: &'a str, owned: &BTreeSet<String>, lines: Li
     let Some((ladder, next)) = ladder(item, lines) else {
         return item;
     };
-    let has = |(_, own): &(&Name, &str)| owned.contains(*own);
+    let has = |(_, own): &(&ItemName, &str)| owned.contains(*own);
     let at = ladder.iter().rposition(has).map_or(0, |i| i + next);
     ladder[at.min(ladder.len() - 1)].0.get()
 }
@@ -215,7 +215,7 @@ fn params(kind: &EventKind) -> &Params {
 fn chain(
     flow: &mut Flowchart,
     model: &Asks,
-    line: &[(&Name, &str)],
+    line: &[(&ItemName, &str)],
     at: u16,
     after: usize,
     item: &str,
@@ -279,7 +279,7 @@ mod tests {
     #[test]
     fn an_owned_level_is_the_next_one_up_to_the_top() {
         needs_names!();
-        let owned = |names: &[&Name]| names.iter().map(|n| n.to_string()).collect();
+        let owned = |names: &[&ItemName]| names.iter().map(|n| n.to_string()).collect();
         let (hook, long) = (item::HOOKSHOT, item::LONGSHOT);
         assert_eq!(
             owned_level(hook, &owned(&[]), Lines::climbing()),
@@ -362,7 +362,7 @@ mod tests {
     #[test]
     fn a_gift_dealt_a_magic_jar_gives_it_once_link_owns_any_magic() {
         needs_names!();
-        let jar = crate::known::actor::OBJ_MAGIC_JAR_SMALL;
+        let jar = crate::known::item::OBJ_MAGIC_JAR_SMALL;
         for apart in [false, true] {
             let lines = Lines {
                 magic_apart: apart,
@@ -379,10 +379,10 @@ mod tests {
 
     #[test]
     fn a_gift_of_each_kind_dealt_arrows_gives_a_red_rupee_without_the_bow() {
-        let arrows = crate::known::actor::T_BOX_ARROW_BUNDLE_SMALL;
+        let arrows = crate::known::item::T_BOX_ARROW_BUNDLE_SMALL;
         asks_then_gives(
             arrows,
-            crate::known::actor::WEAPON_RANGE_BOW,
+            crate::known::item::WEAPON_RANGE_BOW,
             ammo::without(Lines::default()),
         );
     }
@@ -539,7 +539,7 @@ mod tests {
         };
         assert_eq!(dealt.len(), 2);
         let flow = flows::render(&dealt[0].1);
-        assert!(flow.contains(&**item::BOMB_BAG_LARGE));
+        assert!(flow.contains(item::BOMB_BAG_LARGE.get()));
     }
 
     /// Whether `program` is true for a Link who owns `owned`.

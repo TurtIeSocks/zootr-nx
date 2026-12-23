@@ -185,7 +185,7 @@ mod tests {
     use crate::actors::*;
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
-    use crate::known::{Name, actor, item};
+    use crate::known::{ItemName, item};
     use crate::settings::DungeonKeys;
     use crate::settings::NewGame;
     use crate::standins::*;
@@ -197,7 +197,7 @@ mod tests {
     fn a_shield_stands_up_on_a_shelf_and_the_rupee_lies_as_its_vertices_say() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let span = |item: &Name| {
+        let span = |item: &ItemName| {
             let pack = ActorPack::load(&romfs, item).unwrap();
             let pose = vanilla_pose(&tables.actor, item).unwrap();
             let shown = heights::shown(&pack, &pack, heights::Role::Shelf, Some(&pose)).unwrap();
@@ -208,12 +208,12 @@ mod tests {
         };
         // Posed in their own shop poses, they stand on their rims at the
         // placement, which sits on its plank's collision to 3 cm.
-        for shield in [actor::T_BOX_SHIELD_DEKU, actor::T_BOX_SHIELD_HYLIAN] {
+        for shield in [item::T_BOX_SHIELD_DEKU, item::T_BOX_SHIELD_HYLIAN] {
             let (lo, _) = span(shield);
             assert!(lo.abs() < 0.03, "{shield:?}: {lo}");
         }
         // The token's pose leaves the rupee centred on its origin.
-        let (lo, hi) = span(actor::T_BOX_RUPEE_RED);
+        let (lo, hi) = span(item::T_BOX_RUPEE_RED);
         assert!(lo < -0.05 && (lo + hi).abs() < 0.02, "{lo} {hi}");
     }
 
@@ -384,7 +384,10 @@ mod tests {
             .collect();
         assert_eq!(
             archives,
-            [item::COMMON_ANIMATION, actor::OBJ_TOKEN_GOLD_ANIMATION]
+            [
+                field::ITEM_COMMON_ANIMATION,
+                field::OBJ_TOKEN_GOLD_ANIMATION
+            ]
         );
         let pouch = param(&refs(POUCH));
         assert_eq!(
@@ -472,7 +475,7 @@ mod tests {
         let slots = slots(&romfs).unwrap();
         let slot = slots.iter().find(|s| !s.signs.is_empty()).unwrap();
         let &sign = slot.signs.values().next().unwrap();
-        let drops = HashMap::from([(slot.hash(), Drop::from(actor::T_BOX_RUPEE_RED.to_string()))]);
+        let drops = HashMap::from([(slot.hash(), Drop::from(item::T_BOX_RUPEE_RED.to_string()))]);
         let dir = scratch::dir("zootr-signs");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();

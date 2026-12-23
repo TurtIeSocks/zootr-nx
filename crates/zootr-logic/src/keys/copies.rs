@@ -3,11 +3,11 @@
 
 use super::{BOSS, KeyMode, KeyModes, KeyPlace, SMALL, boss, ring};
 use crate::holders::silver;
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::names::Names;
 
 /// The key `item` copies and whose it is.
-pub fn copied_as(item: &str) -> Option<(&'static Name, KeyPlace)> {
+pub fn copied_as(item: &str) -> Option<(&'static ItemName, KeyPlace)> {
     KeyPlace::all().find_map(|place| match place {
         _ if item == ring(place) => Some((SMALL, place)),
         KeyPlace::Dungeon(d) if d.boss_key() && item == boss(d) => Some((BOSS, place)),
@@ -16,7 +16,7 @@ pub fn copied_as(item: &str) -> Option<(&'static Name, KeyPlace)> {
 }
 
 /// The lines a copy of `template` for `place` reads as its mode deals it.
-pub fn copy_text(template: &Name, place: KeyPlace, modes: &KeyModes) -> &'static CopyText {
+pub fn copy_text(template: &ItemName, place: KeyPlace, modes: &KeyModes) -> &'static CopyText {
     match template == BOSS {
         true => &BOSS_TEXT,
         false if modes.mode(place) == KeyMode::Singles => &SINGLE_TEXT,

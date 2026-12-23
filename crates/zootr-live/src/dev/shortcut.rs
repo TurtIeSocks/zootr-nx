@@ -4,7 +4,7 @@
 
 use oot_api::{DefeatGanon, EscapeFromCrumblingGanonCastle};
 
-use zootr_game::known::{MapName, actor, field, flag, item, map, scene};
+use zootr_game::known::{MapName, field, flag, item, map, scene};
 use zootr_ids::steps;
 use zootr_services::config::TestSetup;
 
@@ -50,7 +50,7 @@ fn tower_escape() -> Shortcut {
                 field::CRUMBLING_GANON_CASTLE_START_POS
             )),
             give: vec![
-                actor::WEAPON_SWORD_MASTER.to_string(),
+                item::WEAPON_SWORD_MASTER.to_string(),
                 item::LONGSHOT.to_string(),
             ],
             defaults: vec![

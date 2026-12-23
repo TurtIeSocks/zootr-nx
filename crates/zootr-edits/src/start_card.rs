@@ -12,7 +12,7 @@ use roead::sarc::{Sarc, SarcWriter};
 use zootr_hook::start_card::{EVENT, SHOWN};
 
 use crate::flows::{self, Model};
-use crate::known::{self, Name, field, flow};
+use crate::known::{self, ActorName, Name, actor, field, flow};
 use crate::rsdb;
 use crate::steps::{BANC, arg};
 use crate::text::{Copies, CopyLine, Says};
@@ -27,8 +27,8 @@ const TITLE: &str = "Warp (N64)";
 const SAYS: &str = "Stuck? Return to your start, or to the\nentrance of the dungeon you're in.";
 const BUTTON: &str = "System Menu";
 
-const OPEN: (&Name, &Name) = (
-    field::UI_SYSTEM_ACTOR,
+const OPEN: (&ActorName, &Name) = (
+    actor::UI_SYSTEM_ACTOR,
     flow::EVENT_TRIGGER_REQUEST_OPEN_ACTION_GUIDE,
 );
 

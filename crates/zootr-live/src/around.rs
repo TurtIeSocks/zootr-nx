@@ -337,7 +337,7 @@ impl fmt::Display for Surveyed {
 #[cfg(test)]
 mod tests {
     use std::f32::consts::FRAC_PI_2;
-    use zootr_game::known::{actor, map};
+    use zootr_game::known::{actor, field, map};
 
     use super::*;
     use zootr_game::game::dev_dump;
@@ -567,7 +567,7 @@ mod tests {
         assert!(
             placed
                 .iter()
-                .any(|p| p.name.starts_with(&**actor::NPC_GORON))
+                .any(|p| p.name.starts_with(field::NPC_GORON.get()))
         );
         let hashes: Vec<_> = placed.iter().filter_map(|p| p.hash).collect();
         let unique: std::collections::HashSet<_> = hashes.iter().collect();

@@ -294,7 +294,7 @@ fn held(old: &[u8]) -> Result<Vec<u8>> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{actor, item};
+    use crate::known::item;
     use crate::settings::{NewGame, Setting, Words};
 
     #[test]
@@ -387,7 +387,7 @@ mod tests {
         for (item, steps) in [
             (item::HOOKSHOT, 2),
             (item::BOMB_BAG_SMALL, 3),
-            (actor::T_BOX_ARROW_BUNDLE_SMALL, 2),
+            (item::T_BOX_ARROW_BUNDLE_SMALL, 2),
         ] {
             let flow = scene(&romfs, item);
             let asks = flows::running(&flow, flows::IS_EXP);
@@ -519,7 +519,7 @@ mod tests {
             assert_eq!(held(dealt, &[long]), stand_in(1));
             assert_eq!(exps(&deal(dealt), Lines::climbing()).len(), 1);
         }
-        let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL.get();
+        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL.get();
         assert_eq!(held(arrows, &[]), NEW);
         assert_eq!(held(arrows, &[&ammo::any(item::RANGE_BOW)]), stand_in(1));
     }

@@ -9,7 +9,7 @@ use ounce_formats::{Byml, Fields};
 
 use crate::checks::{self, DYNAMIC, actors_mut, str_field};
 use crate::dungeon::Dungeon;
-use crate::known::{Name, field};
+use crate::known::{ActorName, Name, actor, field};
 use crate::settings::DungeonEntrances;
 use crate::world::node_of;
 
@@ -42,7 +42,7 @@ use table::block_of;
 pub use table::{Block, Exit, Kind, Table, folder, kebab, public};
 pub use warps::{Landing, OWLS, Warps};
 
-const DOOR_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
+const DOOR_ACTOR: &ActorName = actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 
 /// The fields that say where a door leads. A moved door takes all of them
 /// from the door it stands in for, and drops any that one lacks. The init

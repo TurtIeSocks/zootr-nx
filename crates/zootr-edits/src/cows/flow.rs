@@ -21,14 +21,14 @@ use crate::checks::Drop;
 use crate::flows::{self, ACTOR, Rewrites, set, string};
 use crate::gifts::levels::Level;
 use crate::grant;
-use crate::known::{Name, field, flow};
+use crate::known::{ActorName, Name, actor, flow};
 use crate::rsdb;
 use crate::song_events::{self, event_of, target};
 
 /// Whether the melody just played was the one the event asked for. Case 0
 /// is the right one.
-pub(super) const MELODY: (&Name, &Name) = (
-    field::GAME_SYSTEM_ACTOR,
+pub(super) const MELODY: (&ActorName, &Name) = (
+    actor::GAME_SYSTEM_ACTOR,
     flow::EVENT_QUERY_IS_RECOMMENDED_MELODY,
 );
 /// The arguments a cow's call passes the gate.

@@ -20,7 +20,7 @@ use crate::gifts::{GIFTS, How};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
 use crate::holders::gifts::givers::TALON_GAVE;
-use crate::known::{FlagName, MapName, Name, actor, field, flag, flow, item, map};
+use crate::known::{ActorName, FlagName, MapName, Name, actor, field, flag, flow, item, map};
 use crate::settings::{Setting, Words};
 
 /// The flow holding the chain's shared entries, the countdowns among them.
@@ -79,7 +79,7 @@ pub fn never_counting(root: &mut Byml) -> Result<()> {
 }
 
 /// Anju, who hands over the Pocket Egg, then Cojiro once Talon is awake.
-const ANJU: &Name = actor::NPC_HYLIA_049_ADULT;
+const ANJU: &ActorName = actor::NPC_HYLIA_049_ADULT;
 /// The call every trade giver but four hands its item over through.
 const HAND_OVER: (&Name, &Name) = (
     flow::NPC_COMMON,
@@ -87,7 +87,7 @@ const HAND_OVER: (&Name, &Name) = (
 );
 /// Talon in Kakariko, then at the ranch once Epona is won. Showing either
 /// one the Pocket Cucco gives the Cojiro check, once.
-const TALONS: [(&Name, &Name); 2] = [
+const TALONS: [(&ActorName, &Name); 2] = [
     (
         actor::NPC_HYLIA_TALON_ADULT_KAKARIKO,
         flow::NPC_HYLIA_TALON_ADULT_SHOW_POCKET_CUCCO,

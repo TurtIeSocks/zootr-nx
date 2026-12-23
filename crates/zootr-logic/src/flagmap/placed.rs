@@ -128,7 +128,7 @@ mod tests {
             return;
         };
         let mark = Placement::SpiritTempleCompassRoomMark.hash();
-        let id = format!("placement:{} {mark}", &**actor::OBJ_TRI_FORCE_POINT_A_07);
+        let id = format!("placement:{} {mark}", actor::OBJ_TRI_FORCE_POINT_A_07.get());
         let plays = g.around(g.find(&id).unwrap(), None);
         assert!(
             plays.edges.iter().any(|l| l.link == Link::Plays),

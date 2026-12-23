@@ -10,7 +10,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::Tables;
 use crate::checks;
 use crate::flows;
-use crate::known::Name;
+use crate::known::ActorName;
 use crate::made::Items;
 use crate::progressive::Lines;
 use crate::shows;
@@ -19,7 +19,7 @@ use crate::standins::{self, StandIn};
 /// A prop showing a gift's vanilla item.
 pub(super) struct Prop {
     /// The prop's actor.
-    pub actor: &'static Name,
+    pub actor: &'static ActorName,
     /// Its placement.
     pub hash: u64,
     /// The stand-in that stands there for whatever the seed deals the gift.

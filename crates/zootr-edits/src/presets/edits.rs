@@ -9,7 +9,7 @@ use oot_api::{DoorOfTime, GotoHyruleCastle, Placement};
 use super::MIDO_LET_BY;
 use crate::cutscenes::played_set;
 use crate::gamedata::got_flag;
-use crate::known::{Name, actor, field, flag, flow, map};
+use crate::known::{ItemName, field, flag, flow, item, map};
 use crate::settings::{OpenForest, Setting};
 use crate::steps;
 
@@ -130,8 +130,8 @@ static GUIDES: LazyLock<[&str; 53]> = LazyLock::new(|| {
         "Thrust",
         field::TIME_TRAIL,
         field::VERTICAL_SLASH,
-        actor::WEAPON_SHIELD_HYLIAN,
-        actor::WEAPON_SHIELD_MIRROR,
+        item::WEAPON_SHIELD_HYLIAN,
+        item::WEAPON_SHIELD_MIRROR,
         field::ZELDA_LETTER,
     ]
 });
@@ -160,20 +160,20 @@ pub(super) fn no_tutorials() -> Vec<String> {
 /// recovery heart!"). Each one's `IsGet` only marks that text shown: the
 /// `Item_` drops (a Deku nut, a bomb) are left out, as theirs is owning
 /// the item.
-pub(super) const PICKUPS: [&Name; 13] = [
-    actor::OBJ_HEART,
-    actor::OBJ_FAIRY,
-    actor::OBJ_RUPEE_GREEN,
-    actor::OBJ_RUPEE_BLUE,
-    actor::OBJ_RUPEE_RED,
-    actor::OBJ_RUPEE_PURPLE,
-    actor::OBJ_RUPEE_GOLD,
-    actor::OBJ_MAGIC_JAR_SMALL,
-    actor::OBJ_MAGIC_JAR_LARGE,
-    actor::OBJ_ARROW_BUNDLE_SMALL,
-    actor::OBJ_ARROW_BUNDLE_MEDIUM,
-    actor::OBJ_ARROW_BUNDLE_LARGE,
-    actor::OBJ_DEKU_SEED,
+pub(super) const PICKUPS: [&ItemName; 13] = [
+    item::OBJ_HEART,
+    item::OBJ_FAIRY,
+    item::OBJ_RUPEE_GREEN,
+    item::OBJ_RUPEE_BLUE,
+    item::OBJ_RUPEE_RED,
+    item::OBJ_RUPEE_PURPLE,
+    item::OBJ_RUPEE_GOLD,
+    item::OBJ_MAGIC_JAR_SMALL,
+    item::OBJ_MAGIC_JAR_LARGE,
+    item::OBJ_ARROW_BUNDLE_SMALL,
+    item::OBJ_ARROW_BUNDLE_MEDIUM,
+    item::OBJ_ARROW_BUNDLE_LARGE,
+    item::OBJ_DEKU_SEED,
 ];
 
 /// Whether `item` is a drop whose `IsGet` only marks its text shown.
@@ -276,6 +276,7 @@ mod tests {
 
     use super::*;
     use crate::gamedata::GameData;
+    use crate::known::Name;
     use crate::presets::{apply, expand, fields, for_save, progress};
 
     #[test]
@@ -340,7 +341,7 @@ mod tests {
     fn the_pickup_preset_marks_each_drop_got_and_no_item() {
         let edits = expand(&[Setting::NoPickupTexts], &[]);
         assert_eq!(edits.len(), PICKUPS.len());
-        assert!(edits.contains(&format!("{}=true", got_flag(actor::OBJ_HEART))));
+        assert!(edits.contains(&format!("{}=true", got_flag(item::OBJ_HEART))));
         assert!(edits.iter().all(|e| !e.contains("Item_")));
     }
 

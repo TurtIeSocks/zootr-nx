@@ -82,10 +82,10 @@ mod tests {
     use super::*;
     use crate::flows::{self, param};
     use crate::holders::gifts::Call;
-    use crate::known::{Name, flow};
-    use crate::known::{actor, field};
+    use crate::known::field;
+    use crate::known::{ItemName, flow, item};
 
-    const HEART: &Name = actor::OBJ_HEART_PIECE;
+    const HEART: &ItemName = item::OBJ_HEART_PIECE;
 
     /// The item each call to `call` names, in event order.
     fn named(flow: &Flowchart, call: &[Call]) -> Vec<String> {

@@ -9,7 +9,7 @@ use super::quest::{quests, step_of};
 use super::{Planner, Ready, Steps, Trigger};
 use zootr_edits::gifts;
 use zootr_edits::scrubs;
-use zootr_game::known::{FlagName, Name, actor, field, flag};
+use zootr_game::known::{ActorName, FlagName, actor, flag};
 use zootr_game::placed::{self, Placement};
 use zootr_game::warp::{self, Side};
 use zootr_game::world::Presence;
@@ -22,7 +22,7 @@ const KEEPER: &str = "_Shop_";
 /// the market Bombchu shop's background music, stands nearer its shelf than its keeper.
 const PERSON: &str = "Npc_";
 /// The anchor a keeper links where his customers stand.
-const CUSTOMER: &Name = field::DESTINATION_ANCHOR;
+const CUSTOMER: &ActorName = actor::DESTINATION_ANCHOR;
 /// How far a [`CUSTOMER`] spot may be from its keeper, in m: A reached the
 /// Goron keeper from 2.2 (live, 2026-11-14), his spot is 2.0 off. The
 /// Kokiri keeper's link, 5.4 off, is something else.
@@ -39,7 +39,7 @@ const PASSWORD: &FlagName = flag::ENEMY_SCRUB_BUSINESS_SECRET_SUCCESS;
 /// comes near, and until it's done his talk is about the bug, never the
 /// shop (live, 2026-11-15). The tutorial's own check is a gift, planned
 /// elsewhere.
-const POTION_KEEPER: &Name = actor::NPC_HYLIA_020_SHOP_CHILD;
+const POTION_KEEPER: &ActorName = actor::NPC_HYLIA_020_SHOP_CHILD;
 
 impl Planner<'_> {
     /// A shop slot: talk to the keeper behind its shelf, and the judge

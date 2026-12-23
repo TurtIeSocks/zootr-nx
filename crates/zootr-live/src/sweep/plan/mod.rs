@@ -15,7 +15,7 @@ use zootr_edits::gifts::GIFTS;
 use zootr_edits::{pickups, scrubs, shops};
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{FlagName, Name, actor};
+use zootr_game::known::{ActorName, FlagName, actor, item};
 use zootr_game::placed::{self, Pose};
 use zootr_game::rsdb;
 use zootr_game::warp::{self, Side};
@@ -236,7 +236,7 @@ const NPC: &str = "Npc_";
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Halt {
     /// His actor, to find his placement by.
-    pub actor: &'static Name,
+    pub actor: &'static ActorName,
     pub passing: &'static FlagName,
     pub hit: &'static FlagName,
 }
@@ -297,7 +297,7 @@ struct Planner<'a> {
     /// The actors each gated chest's graph reads, by placement hash: a
     /// switch a pillar may pin down. Filled with `appear` by
     /// [`Planner::appear`], which [`Planner::wield`] needs run first.
-    drivers: HashMap<u64, Vec<Name>>,
+    drivers: HashMap<u64, Vec<ActorName>>,
     /// The enemy placements each gated chest waits on, when beating them
     /// is all it waits on, by placement hash. Filled with `appear` by
     /// [`Planner::appear`].
@@ -356,7 +356,7 @@ impl Planner<'_> {
                 || spot.holder.starts_with(scrubs::HOLDER)
                 || pickups::within_reach(&spot.holder)
                 // Ruto's bottle on the lake bed: a dive onto it takes it.
-                || spot.holder == **actor::OBJ_BOTTLE_LETTER =>
+                || spot.holder == **item::OBJ_BOTTLE_LETTER =>
             {
                 self.placed(spot)?
             }
@@ -496,7 +496,7 @@ impl Planner<'_> {
             event,
             steps: vec![],
             ready: vec![],
-            melody: Some(&**cows::MELODY),
+            melody: Some(cows::MELODY.get()),
             at: None,
         };
         Ok((trigger, child))
@@ -657,7 +657,7 @@ mod tests {
                 panic!("{:?}", p.trigger);
             };
             assert!(steps.is_empty());
-            assert_eq!(*melody, Some(&**cows::MELODY));
+            assert_eq!(*melody, Some(cows::MELODY.get()));
             let map = map.as_deref().unwrap();
             assert!(map.starts_with(&p.spot.area), "{map}");
             assert_eq!(p.child, placed::era(map));
@@ -759,7 +759,7 @@ mod tests {
             ),
             at(
                 Check::DMCWallFreestandingPoH.hash(),
-                actor::OBJ_HEART_PIECE,
+                item::OBJ_HEART_PIECE,
                 map::DEATH_MOUNTAIN_CRATER,
             ),
         ];

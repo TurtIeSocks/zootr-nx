@@ -333,7 +333,7 @@ mod tests {
         if crate::game::no_names() {
             return;
         }
-        let name = crate::known::actor::SHOOTABLE_DEKU_SEED.get();
+        let name = crate::known::item::SHOOTABLE_DEKU_SEED.get();
         assert_eq!(ounce_formats::murmur3(name), zootr_hook::DEKU_SEED);
     }
 

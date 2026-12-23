@@ -11,11 +11,11 @@ use ounce_romfs::Romfs;
 
 use crate::actors::{POUCH_ACTOR_INFO, row_id};
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, field, flow};
+use crate::known::{ActorName, Name, actor, field, flow};
 
 /// Whether the item a shop sale gives fits Link's pouch.
-const FITS: (&Name, &Name) = (
-    field::POUCH_SYSTEM_ACTOR,
+const FITS: (&ActorName, &Name) = (
+    actor::POUCH_SYSTEM_ACTOR,
     flow::EVENT_QUERY_CAN_ADD_TO_PORCH_BY_GAME_DATA,
 );
 /// The pouch category of every rupee.
@@ -60,13 +60,13 @@ mod tests {
     use super::*;
     use crate::flows::param;
     use crate::game::dev_dump;
-    use crate::known::actor;
+    use crate::known::item;
 
     #[test]
     fn a_rupee_sale_passes_the_pouch_question_as_fitting() {
         let Some(romfs) = dev_dump() else { return };
         let rupees = rupees(&romfs).unwrap();
-        assert!(rupees.iter().any(|r| r == actor::OBJ_RUPEE_RED.get()));
+        assert!(rupees.iter().any(|r| r == item::OBJ_RUPEE_RED.get()));
         let mut rewrites = Rewrites::default();
         write(&romfs, &mut rewrites).unwrap();
         let flow = flows::current(&romfs, &rewrites, flow::DISPLAY_SHOP).unwrap();

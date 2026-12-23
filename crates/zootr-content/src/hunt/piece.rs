@@ -15,19 +15,19 @@ use super::model;
 use crate::actors::Tables;
 use crate::copies::{self, Sets, Shows};
 use crate::keys::SMALL;
-use crate::known::{Name, item, ours};
+use crate::known::{ActorName, ItemName, actor, item, ours};
 use crate::made::Made;
 use crate::paint::{Host, Look};
 use crate::settings::{Hunt, NewGame};
 use crate::text::{Copies, CopyLine, Says};
 
 pub const NAME: &str = ours::TRIFORCE_PIECE;
-pub const PIECE: &Name = ours::name::TRIFORCE_PIECE;
+pub const PIECE: &ItemName = ours::name::TRIFORCE_PIECE;
 /// The model the piece's is made from.
-pub(super) const SHOWS: &Name = item::MEDAL_LIGHT;
+pub(super) const SHOWS: &ItemName = item::MEDAL_LIGHT;
 /// The actor the piece is posed as: the pause menu's medallion, which
 /// plays the item spin the get's medallion doesn't.
-const POSED: &Name = item::MEDAL_LIGHT_IMPORTANT_MENU;
+const POSED: &ActorName = actor::ITEM_MEDAL_LIGHT_IMPORTANT_MENU;
 /// The piece's metal and roughness: half metal, so the gold shows in a
 /// dark room, and rough enough that a face catches more than one view.
 const SHINE: [u8; 2] = [128, 110];
@@ -144,6 +144,7 @@ pub static OURS: Made = Made {
 mod tests {
     use super::*;
     use crate::copies::TEXT_PARTS;
+    use crate::known::field;
 
     fn hunt() -> Option<Hunt> {
         Some(Hunt::new(12, 9).unwrap())
@@ -178,7 +179,10 @@ mod tests {
         let path = crate::actors::path_of(&pack, crate::actors::ANIMATION).unwrap();
         let archives = crate::actors::resolved(&pack, &path).unwrap();
         let archives = format!("{archives:?}");
-        assert!(archives.contains(&**item::COMMON_ANIMATION), "{archives}");
+        assert!(
+            archives.contains(field::ITEM_COMMON_ANIMATION.get()),
+            "{archives}"
+        );
     }
 
     #[test]

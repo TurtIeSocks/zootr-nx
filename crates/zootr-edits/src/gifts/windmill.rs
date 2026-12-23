@@ -5,10 +5,11 @@
 
 use super::*;
 use crate::gamedata::got_flag;
+use crate::known::ActorName;
 use crate::settings::{Setting, Words};
 
 /// The man in the windmill, whose own flow starts his song's scene.
-const MAN: &Name = actor::NPC_HYLIA_009_ADULT;
+const MAN: &ActorName = actor::NPC_HYLIA_009_ADULT;
 
 /// With the songs shuffled, the windmill man asks his own scene's played flag
 /// where he asked for the song he teaches. Left vanilla his check isn't one,

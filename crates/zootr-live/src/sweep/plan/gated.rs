@@ -8,15 +8,15 @@ use super::{NPC, Planner, Raise, Ready, in_map, lazy};
 use crate::sweep::wield::{self, Wield};
 use zootr_game::events::{Effect, Flows};
 use zootr_game::flags;
-use zootr_game::known::{Name, field, flow};
+use zootr_game::known::{ActorName, Name, field, flow};
 use zootr_game::placed;
 use zootr_logic::gates;
 use zootr_seed::generate::Spot;
 
 /// The actors `expr` reads, by name: a switch, an enemy beaten.
-fn drivers(expr: &gates::Expr) -> Vec<Name> {
+fn drivers(expr: &gates::Expr) -> Vec<ActorName> {
     let actor = |a: &gates::Atom| match a {
-        gates::Atom::Actor { name, .. } => Some(Name(zootr_game::known::hash(name))),
+        gates::Atom::Actor { name, .. } => Some(ActorName(Name(zootr_game::known::hash(name)))),
         _ => None,
     };
     expr.atoms().into_iter().filter_map(actor).collect()
@@ -61,7 +61,7 @@ impl Planner<'_> {
         let Some(drivers) = self.drivers.get(&spot.hash) else {
             return Ok(None);
         };
-        let drivers: Vec<&Name> = drivers.iter().collect();
+        let drivers: Vec<&ActorName> = drivers.iter().collect();
         let switches = placed::spots_in(self.romfs, &spot.area, &drivers)?;
         let switches = switches.get(map).map_or(&[][..], Vec::as_slice);
         Ok(wield::pound(of(&self.pillars), switches))
@@ -115,7 +115,7 @@ mod tests {
     use super::super::{Trigger, plan};
     use super::*;
     use oot_api::{Check, SageOfSpirit, SageOfWater};
-    use zootr_game::known::{actor, flag};
+    use zootr_game::known::{actor, flag, item};
     use zootr_ids::steps;
 
     #[test]
@@ -198,7 +198,7 @@ mod tests {
             return;
         };
         let frozen: BTreeSet<u64> = (planned.iter())
-            .filter(|p| matches!(&p.trigger, Trigger::Open { wield: Some(w), .. } if w.item == actor::ITEM_BOTTLE_BLUE_FIRE))
+            .filter(|p| matches!(&p.trigger, Trigger::Open { wield: Some(w), .. } if w.item == item::BOTTLE_BLUE_FIRE))
             .map(|p| p.spot.hash)
             .collect();
         // The Ice Cavern's two pots and its map chest.

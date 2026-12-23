@@ -29,7 +29,7 @@ mod tests {
     use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::{actor, item};
+    use crate::known::item;
     use crate::settings::Setting;
 
     /// What the owner gives for a kept fish weighing 1, of `items`, to a
@@ -50,7 +50,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (heart, scale) = (actor::OBJ_HEART_PIECE.get(), item::SCALE_GOLD.get());
+        let (heart, scale) = (item::OBJ_HEART_PIECE.get(), item::SCALE_GOLD.get());
         let items = [heart, scale];
         let flow = written(
             &romfs,

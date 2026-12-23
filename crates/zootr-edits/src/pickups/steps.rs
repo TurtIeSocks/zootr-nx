@@ -208,7 +208,7 @@ mod tests {
     use crate::checks::{self, hash_of};
     use crate::game::dev_dump;
     use crate::known::item;
-    use crate::known::{actor, field, flag};
+    use crate::known::{field, flag};
     use crate::pickups::{BUSHES, FORTRESS_KEYS, FREESTANDING, Kind, POTS, ROCKS, SKULLTULAS};
     use crate::world::presence_of;
 
@@ -396,7 +396,7 @@ mod tests {
         let drop = "Dynamic.Drop__DropActor";
         let (_, rupee) = at(&root, POT, drop);
         let (_, bundle) = at(&root, copy_hash(POT, 1), drop);
-        assert_eq!(rupee, crate::known::actor::OBJ_RUPEE_RED.get());
+        assert_eq!(rupee, crate::known::item::OBJ_RUPEE_RED.get());
         assert!(bundle.starts_with(stale::STEP));
         // Only a built stand-in reads a BoolExp of its own.
         assert!(!steps.exps.iter().any(|(n, _)| *n == stale::exp(&rupee)));
@@ -410,7 +410,7 @@ mod tests {
         };
         // A Gold Skulltula in the Deku Tree.
         let skulltula = Check::DekuTreeB1GSBasementBackRoom.hash();
-        let arrows = actor::OBJ_ARROW_BUNDLE_SMALL.get();
+        let arrows = item::OBJ_ARROW_BUNDLE_SMALL.get();
         let checks: Vec<ItemCheck> = (SKULLTULAS.checks(&romfs).unwrap().into_iter())
             .filter(|c| c.hash == skulltula)
             .collect();
@@ -436,11 +436,11 @@ mod tests {
             Check::KFRockCircleChildRock3.hash(),
             Placement::DMTAboveSignpostsLateRock2.hash(),
         ] {
-            let (_, root, _) = placed(&ROCKS, rock, actor::OBJ_BOMB);
+            let (_, root, _) = placed(&ROCKS, rock, item::OBJ_BOMB);
             let (_, rupee) = at(&root, rock, super::super::DROP);
             let (_, bomb) = at(&root, copy_hash(rock, 1), super::super::DROP);
-            assert_eq!(rupee, actor::OBJ_RUPEE_RED.get());
-            assert_eq!(bomb, actor::OBJ_BOMB.get());
+            assert_eq!(rupee, item::OBJ_RUPEE_RED.get());
+            assert_eq!(bomb, item::OBJ_BOMB.get());
         }
     }
 
@@ -466,7 +466,7 @@ mod tests {
         assert_eq!(spots.len(), 2);
         let row = crate::spots::Spot {
             hash: PIECE,
-            holder: crate::known::actor::OBJ_HEART_PIECE.get().into(),
+            holder: crate::known::item::OBJ_HEART_PIECE.get().into(),
             item: item::HOOKSHOT.get().into(),
             ..Default::default()
         };

@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 
 use zootr_edits::arrivals::{self, Skip};
 use zootr_game::checks::{DYNAMIC, GYAML, actors, area_of, bancs, hash_of, str_field};
-use zootr_game::known::{Name, field, flow, scene};
+use zootr_game::known::{Name, actor, field, flow, scene};
 use zootr_ids::steps::SAVED;
 use zootr_logic::flagmap::{Effects, Graph};
 
@@ -138,7 +138,7 @@ fn rows<'a>(romfs: &Romfs, graph: &'a Graph, all: bool) -> Result<Vec<Row<'a>>> 
         let doc = doc?;
         for actor in actors(&doc.root)? {
             if str_field(actor, GYAML)
-                != Some(field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get())
+                != Some(actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get())
             {
                 continue;
             }

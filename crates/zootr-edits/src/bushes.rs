@@ -26,7 +26,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use crate::actors::{Tables, actor_path, path_of, raw, with_ref};
 use crate::checks;
 use crate::gamedata::GameData;
-use crate::known::{actor, field};
+use crate::known::{ActorName, actor, field};
 use crate::pickups::BUSHES;
 use crate::standins::chain;
 
@@ -34,7 +34,7 @@ use crate::standins::chain;
 const PARENT: &str = "$parent";
 
 /// The pack lending its drop param and respawn setting: a grass tuft's.
-const LENDER: &crate::known::Name = actor::OBJ_PLANT_GRASS_A_01;
+const LENDER: &ActorName = actor::OBJ_PLANT_GRASS_A_01;
 
 /// The file `reference` names inside a pack.
 fn named(reference: &Byml) -> Option<String> {

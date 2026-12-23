@@ -16,24 +16,24 @@ use crate::actors::{
 pub use crate::ammo::BOMBCHU_BAGS as BAGS;
 use crate::copies;
 use crate::gamedata;
-use crate::known::{Name, field, item, ours};
+use crate::known::{ItemName, field, item, ours};
 use crate::made::Made;
 use crate::rsdb;
 use crate::settings::{Bombchus, NewGame};
 
-pub const SMALL: &Name = ours::name::BOMBCHU_BAG_SMALL;
-pub const MEDIUM: &Name = ours::name::BOMBCHU_BAG_MEDIUM;
-pub const LARGE: &Name = ours::name::BOMBCHU_BAG_LARGE;
+pub const SMALL: &ItemName = ours::name::BOMBCHU_BAG_SMALL;
+pub const MEDIUM: &ItemName = ours::name::BOMBCHU_BAG_MEDIUM;
+pub const LARGE: &ItemName = ours::name::BOMBCHU_BAG_LARGE;
 
 /// The bomb bag each bag copies, by size.
-const BOMB_BAGS: [&Name; 3] = [
+const BOMB_BAGS: [&ItemName; 3] = [
     item::BOMB_BAG_SMALL,
     item::BOMB_BAG_MEDIUM,
     item::BOMB_BAG_LARGE,
 ];
 
 /// Each bag with the bomb bag it copies, smallest first.
-pub fn copies() -> [(&'static str, &'static Name); 3] {
+pub fn copies() -> [(&'static str, &'static ItemName); 3] {
     [0, 1, 2].map(|i| (BAGS[i], BOMB_BAGS[i]))
 }
 

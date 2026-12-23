@@ -476,8 +476,7 @@ mod tests {
     use crate::checks::GYAML;
     use crate::game::dev_dump;
     use crate::gamedata;
-    use crate::known::Name;
-    use crate::known::{actor, item};
+    use crate::known::{ActorName, actor, item};
     use crate::pickups;
     use crate::settings::{NewGame, Setting, Words};
     use crate::spots::Spot as Row;
@@ -497,7 +496,7 @@ mod tests {
         pieces.iter().map(|c| (c.hash, other(c))).collect()
     }
 
-    fn at(holder: &Name, hash: u64) -> Row {
+    fn at(holder: &ActorName, hash: u64) -> Row {
         Row {
             hash,
             holder: holder.get().into(),
@@ -875,7 +874,7 @@ mod tests {
             (holders[0].hash, &holders[0].after),
             (LETTER, &After::Deleted)
         );
-        let letter = at(actor::OBJ_BOTTLE_LETTER, LETTER);
+        let letter = at(item::OBJ_BOTTLE_LETTER.actor(), LETTER);
         assert_eq!(flag_at(&letter), Some(flag(LETTER)));
         assert!(pairs(&holders).is_empty());
         let mut rewrites = Rewrites::new();
@@ -927,10 +926,10 @@ mod tests {
         // A breakable's break and a pickup lying in the open's reach mark a
         // check known.
         assert!(known_at(actor::OBJ_POT_A_01.get()));
-        assert!(known_at(actor::OBJ_HEART_PIECE.get()));
-        assert!(known_at(actor::OBJ_RUPEE_GREEN.get()));
+        assert!(known_at(item::OBJ_HEART_PIECE.get()));
+        assert!(known_at(item::OBJ_RUPEE_GREEN.get()));
         // Ruto's letter, a Gold Skulltula and a boulder's seat are not.
-        assert!(!known_at(actor::OBJ_BOTTLE_LETTER.get()));
+        assert!(!known_at(item::OBJ_BOTTLE_LETTER.get()));
         assert!(!known_at(actor::ENEMY_SKULLTULA_GOLD.get()));
         assert!(!known_at(actor::OBJ_BROKEN_ROCK_A_01.get()));
     }

@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::holders::gifts::{OFFERINGS, Offering};
-use crate::known::{field, flow, scene};
+use crate::known::{actor, field, flow, scene};
 use crate::prices::Asking;
 
 /// Each Great Fairy's offering on this seed, where it isn't her own.
@@ -38,7 +38,7 @@ pub fn defaults(asking: &Asking) -> Vec<String> {
 
 /// Ask `to` rupees where `f` asks and takes `from`.
 fn reprice(f: &mut Flowchart, from: i32, to: i32) -> Result<()> {
-    let asks = flows::running(f, (field::POUCH_SYSTEM_ACTOR, field::EVENT_QUERY_HAS_RUPPE));
+    let asks = flows::running(f, (actor::POUCH_SYSTEM_ACTOR, field::EVENT_QUERY_HAS_RUPPE));
     let pays = paying(f);
     ensure!(
         asks.len() == 1 && pays.len() == 1,

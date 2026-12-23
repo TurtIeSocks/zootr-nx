@@ -15,7 +15,7 @@ use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, Rewrites, param, set, string};
 use crate::gamedata::{GameData, Op};
 use crate::graphs::logic;
-use crate::known::{FlagName, Name, actor, field, flag, flow, map};
+use crate::known::{ActorName, FlagName, actor, field, flag, flow, map};
 
 /// True once all four carpenters are free.
 pub const FREED: &str = "Rando_CarpentersFreed_Exp";
@@ -26,7 +26,7 @@ const PAST_FIRST: &FlagName = flag::SAGE_OF_SPIRIT_IS_AFTER_STEP01_EXP;
 const CAPTURE: &str = "Game/MapCaptureInfo/MapCaptureInfo.game__MapCaptureInfo.bgyml";
 /// Each flow that asks for the bridge, and how many queries it has: the
 /// running man's race, the head carpenter, and Saburo once freed.
-const FLOWS: [(&Name, usize); 3] = [
+const FLOWS: [(&ActorName, usize); 3] = [
     (actor::NPC_HYLIA_RUNNING_MAN_ADULT, 2),
     (actor::NPC_HYLIA_012_ADULT, 4),
     (actor::NPC_HYLIA_015_ADULT, 1),
@@ -130,7 +130,7 @@ fn bridge(module: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// `actor`'s default schedule.
-pub(crate) fn schedule(actor: &Name) -> String {
+pub(crate) fn schedule(actor: &ActorName) -> String {
     format!("Component/AIScheduleParam/{actor}.game__component__AIScheduleParam.bgyml")
 }
 

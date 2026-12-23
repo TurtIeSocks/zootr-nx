@@ -8,7 +8,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use self::skip::AREAS;
-use crate::known::Name;
 use crate::starting;
 use crate::vocab::{Item, MASKS};
 
@@ -35,6 +34,7 @@ mod schema;
 pub mod skip;
 mod upgrade;
 pub mod words;
+use crate::known::ItemName;
 pub use access::past_rauru;
 pub use access::{AdultJabu, CELLS, DoorOfTime, GerudoFortress, OpenForest};
 pub use ammo::{Sizes, StandInRupee, UnusableAmmo};
@@ -489,7 +489,7 @@ pub const ABILITIES: [(Setting, Item); 3] = [
 
 /// The items of the abilities a seed whose setting words are `on`
 /// ([`toggles_on`]) leaves unshuffled, which a randomizer's new game holds.
-pub fn unshuffled(on: &Words) -> Vec<&'static Name> {
+pub fn unshuffled(on: &Words) -> Vec<&'static ItemName> {
     (ABILITIES.iter())
         .filter(|(id, _)| on.has(At::Off(*id)))
         .filter_map(|(_, item)| item.slot())

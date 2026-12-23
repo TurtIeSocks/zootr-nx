@@ -17,7 +17,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, actor, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 use crate::prune::{bypass, remove};
 
 /// The fountains' flows. Din's comes first: it holds the parts the others
@@ -32,7 +32,7 @@ pub const FOUNTAINS: [&Name; 6] = [
 ];
 
 /// Each fountain's fairy.
-const FAIRIES: [&Name; 6] = [
+const FAIRIES: [&ActorName; 6] = [
     actor::NPC_GREAT_FAIRY_001,
     actor::NPC_GREAT_FAIRY_002,
     actor::NPC_GREAT_FAIRY_003,
@@ -42,11 +42,11 @@ const FAIRIES: [&Name; 6] = [
 ];
 
 /// Actors that only stage the scene: whatever they do goes.
-const STAGING: [&Name; 7] = [
-    flow::EVENT_CAMERA,
-    field::POST_PROCESSING_ACTOR,
-    field::DEVELOP_EVENT_SYSTEM_ACTOR,
-    flow::EVENT_WORLD_MANAGER_CONTROLLER,
+const STAGING: [&ActorName; 7] = [
+    actor::EVENT_CAMERA,
+    actor::POST_PROCESSING_ACTOR,
+    actor::DEVELOP_EVENT_SYSTEM_ACTOR,
+    actor::EVENT_WORLD_MANAGER_CONTROLLER,
     actor::LOCATOR,
     actor::NPC_NAVI,
     actor::PLAYER_EVENT,

@@ -10,13 +10,13 @@ use ounce_romfs::Romfs;
 
 use crate::gamedata::{GameData, MAX_LIFE};
 use crate::generate::{Held, Spot};
-use crate::known::{Name, actor};
+use crate::known::{ItemName, item};
 use crate::savefile::Change;
 use crate::starting::{BASE_HEARTS, LIFE_PER_HEART, PER_HEART};
 use crate::tracker::{Flag, Tracker};
 
 /// What the counts are of.
-pub const ITEMS: [&Name; 2] = [actor::OBJ_HEART_PIECE, actor::OBJ_HEART_CONTAINER];
+pub const ITEMS: [&ItemName; 2] = [item::OBJ_HEART_PIECE, item::OBJ_HEART_CONTAINER];
 
 /// Every check that holds an [`ITEMS`] item in a vanilla game, as a spot.
 /// Built from the dump alone, so once per dump does for every seed.
@@ -28,9 +28,9 @@ pub fn vanilla(romfs: &Romfs) -> Result<Vec<Spot>> {
 pub struct Hearts {
     tracker: Tracker,
     /// What each check gives, by hash.
-    gives: HashMap<u64, &'static Name>,
+    gives: HashMap<u64, &'static ItemName>,
     /// What the seed starts Link with.
-    start: HashMap<&'static Name, i32>,
+    start: HashMap<&'static ItemName, i32>,
     /// Max life in quarters, to check the counts against.
     max_life: Option<i32>,
 }
@@ -92,12 +92,12 @@ impl Hearts {
     }
 
     /// Each [`ITEMS`] item and how many Link has.
-    pub fn counts(&self) -> [(&'static Name, i32); 2] {
+    pub fn counts(&self) -> [(&'static ItemName, i32); 2] {
         ITEMS.map(|i| (i, self.count(i)))
     }
 
     /// How many of `item` Link has collected, starting ones included.
-    pub fn count(&self, item: &Name) -> i32 {
+    pub fn count(&self, item: &ItemName) -> i32 {
         let done = self.tracker.checked().iter();
         let found = done
             .filter(|h| self.gives.get(h).is_some_and(|&g| g == item))
@@ -140,7 +140,7 @@ mod tests {
                 s.chest_name
             );
         }
-        let of = |i: &Name| spots.iter().filter(|s| s.item == i.get()).count();
+        let of = |i: &ItemName| spots.iter().filter(|s| s.item == i.get()).count();
         assert_eq!(ITEMS.map(of), [36, 8]);
     }
 
@@ -149,22 +149,22 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         let vanilla = vanilla(&romfs).unwrap();
-        let first = |i: &Name| vanilla.iter().find(|s| s.item == i.get()).unwrap();
+        let first = |i: &ItemName| vanilla.iter().find(|s| s.item == i.get()).unwrap();
         let [piece, container] = ITEMS.map(first);
         // The seed deals the piece's check a rupee and the container's a
         // piece, and starts Link with two containers.
         let dealt = [
             Spot {
-                item: actor::OBJ_RUPEE_GREEN.to_string(),
+                item: item::OBJ_RUPEE_GREEN.to_string(),
                 ..piece.clone()
             },
             Spot {
-                item: actor::OBJ_HEART_PIECE.to_string(),
+                item: item::OBJ_HEART_PIECE.to_string(),
                 ..container.clone()
             },
         ];
         let start = [Held {
-            item: actor::OBJ_HEART_CONTAINER.to_string(),
+            item: item::OBJ_HEART_CONTAINER.to_string(),
             name: "Heart Container".into(),
             count: 2,
             from: vec![],

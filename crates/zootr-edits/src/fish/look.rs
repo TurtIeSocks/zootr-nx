@@ -18,7 +18,7 @@ use ounce_formats::{
 use ounce_romfs::{ActorPack, Romfs};
 
 use crate::bombchu_bags;
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, ItemName, Name, actor, field, item};
 use crate::made::Items;
 use crate::magic::meter;
 use crate::notes;
@@ -30,12 +30,12 @@ use crate::textures;
 /// A model a look draws an item into: the actor's, its one body shape and
 /// that shape's material, the maps it samples, and where the item stands.
 pub struct Host {
-    pub(crate) actor: &'static Name,
+    pub(crate) actor: &'static ActorName,
     /// Its model, named for its project: the actor's own, or one it shares.
-    pub(crate) model: &'static Name,
+    pub(crate) model: &'static ActorName,
     /// The name its maps are named for: its own, or the actor's whose maps
     /// it samples.
-    stem: &'static Name,
+    stem: &'static ActorName,
     material: &'static Name,
     /// The maps the body samples, each the stem's file renamed, and what a
     /// tile holds where the item has no map of that kind.
@@ -62,11 +62,11 @@ pub static HOSTS: [&Host; 4] = [&BASS, &LOACH, &FAIRY, &SPIRIT];
 
 /// The loose fairy: an oasis's, and a fountain's drawing another item,
 /// as its own respawns unkeyed ([`crate::fairies::keyed`]).
-pub static FAIRY: Host = obj_fairy(actor::OBJ_FAIRY);
+pub static FAIRY: Host = obj_fairy(item::OBJ_FAIRY.actor());
 /// A fairy a song calls up: a body alone, sampling the loose fairy's maps.
-pub static SPIRIT: Host = fairy(actor::OBJ_FAIRY_SPIRIT);
+pub static SPIRIT: Host = fairy(item::OBJ_FAIRY_SPIRIT.actor());
 
-const fn fish(actor: &'static Name) -> Host {
+const fn fish(actor: &'static ActorName) -> Host {
     Host {
         actor,
         model: actor,
@@ -82,11 +82,11 @@ const fn fish(actor: &'static Name) -> Host {
 
 /// A fairy is about 8 cm across, and its glow hides anything inside it:
 /// the item stands well past the glow, to read from Link's camera.
-const fn fairy(actor: &'static Name) -> Host {
+const fn fairy(actor: &'static ActorName) -> Host {
     Host {
         actor,
         model: actor,
-        stem: actor::OBJ_FAIRY,
+        stem: item::OBJ_FAIRY.actor(),
         material: field::MT_BODY,
         kinds: &FAIRY_KINDS,
         hides: &[],
@@ -97,11 +97,11 @@ const fn fairy(actor: &'static Name) -> Host {
 }
 
 /// The loose fairy's model: its wings sample its body's maps.
-const fn obj_fairy(actor: &'static Name) -> Host {
+const fn obj_fairy(actor: &'static ActorName) -> Host {
     Host {
         hides: &[field::MT_WINGS],
         kept: &["Mtl", "Emc"],
-        model: actor::OBJ_FAIRY,
+        model: item::OBJ_FAIRY.actor(),
         ..fairy(actor)
     }
 }
@@ -336,7 +336,7 @@ impl Host {
 /// The game actor a level of our own wears: the model and the pose it shows
 /// are that one's, so a holder showing it measures against it. `None` for a
 /// level the game ships.
-fn worn(level: &str) -> Option<&'static Name> {
+fn worn(level: &str) -> Option<&'static ItemName> {
     (bombchu_bags::copies().into_iter())
         .find(|(bag, _)| *bag == level)
         .map(|(_, bag)| bag)
@@ -393,10 +393,10 @@ pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
 }
 
 /// The rupees a pool fills with, which no check holds as its own.
-const RUPEES: [&Name; 3] = [
-    actor::T_BOX_RUPEE_BLUE,
-    actor::T_BOX_RUPEE_GREEN,
-    actor::T_BOX_RUPEE_RED,
+const RUPEES: [&ItemName; 3] = [
+    item::T_BOX_RUPEE_BLUE,
+    item::T_BOX_RUPEE_GREEN,
+    item::T_BOX_RUPEE_RED,
 ];
 
 /// A map's kind, as its texture's name ends: one a host's material samples.
@@ -680,7 +680,7 @@ mod tests {
             .map(|c| c.item)
             .collect();
         let more: Vec<&String> = items.iter().filter(|i| !all.contains(*i)).collect();
-        assert!(items.iter().any(|i| i == actor::OBJ_HEART_CONTAINER.get()));
+        assert!(items.iter().any(|i| i == item::OBJ_HEART_CONTAINER.get()));
         assert!(more.len() > RUPEES.len(), "only {more:?} beyond the checks");
     }
 
@@ -689,7 +689,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let read = |p: &str| romfs.read(p);
         let new_game = NewGame::default();
-        let hidden = |item: &Name| {
+        let hidden = |item: &ItemName| {
             let shown = shown(&romfs, item.get(), &Items::new(&new_game, &[])).unwrap();
             shown.hidden(&read).unwrap()
         };
@@ -700,7 +700,7 @@ mod tests {
     #[test]
     fn a_blue_rupee_bakes_its_color_variation() {
         let Some(romfs) = dev_dump() else { return };
-        let pack = ActorPack::load(&romfs, actor::OBJ_RUPEE_BLUE.get()).unwrap();
+        let pack = ActorPack::load(&romfs, item::OBJ_RUPEE_BLUE.get()).unwrap();
         let shown = Shown::of(&pack).unwrap();
         let color = Variation {
             project: field::OBJ_RUPEE.get().to_owned(),
@@ -724,7 +724,7 @@ mod tests {
     #[test]
     fn a_heart_piece_shows_its_red_heart_not_its_glass() {
         let Some(romfs) = dev_dump() else { return };
-        let pack = ActorPack::load(&romfs, actor::OBJ_HEART_PIECE.get()).unwrap();
+        let pack = ActorPack::load(&romfs, item::OBJ_HEART_PIECE.get()).unwrap();
         let data = romfs.read(&Shown::of(&pack).unwrap().model()).unwrap();
         let mats = materials(&data).unwrap();
         assert_eq!(mats.iter().filter(|m| m.see_through).count(), 1);
@@ -739,7 +739,7 @@ mod tests {
     #[test]
     fn a_look_draws_the_item_on_the_fishs_bone() {
         let Some(romfs) = dev_dump() else { return };
-        let pack = ActorPack::load(&romfs, actor::OBJ_RUPEE_BLUE.get()).unwrap();
+        let pack = ActorPack::load(&romfs, item::OBJ_RUPEE_BLUE.get()).unwrap();
         let shown = Shown::of(&pack).unwrap();
         let name = BASS.look_name(1).unwrap();
         let files = BASS.build(&|p| romfs.read(p), &shown, 1).unwrap();
@@ -786,7 +786,7 @@ mod tests {
     #[test]
     fn a_fairy_look_draws_the_item_in_its_glow_its_wings_hidden() {
         let Some(romfs) = dev_dump() else { return };
-        let pack = ActorPack::load(&romfs, actor::OBJ_RUPEE_BLUE.get()).unwrap();
+        let pack = ActorPack::load(&romfs, item::OBJ_RUPEE_BLUE.get()).unwrap();
         let shown = Shown::of(&pack).unwrap();
         for (n, host) in [&FAIRY, &SPIRIT].into_iter().enumerate() {
             let files = host.build(&|p| romfs.read(p), &shown, n + 1).unwrap();

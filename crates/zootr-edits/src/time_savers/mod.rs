@@ -10,7 +10,7 @@ use ounce_formats::{Flowchart, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
-use crate::known::{FlagName, Name, actor, field, flow};
+use crate::known::{ActorName, FlagName, Name, actor, field, flow};
 use crate::opening;
 use crate::settings::{NewGame, Setting, Words};
 use crate::steps;
@@ -28,8 +28,8 @@ mod talon;
 mod walk;
 
 /// The setter of a GameData Int.
-const SET_INT: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
+const SET_INT: (&ActorName, &Name) = (
+    actor::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
 );
 
@@ -152,7 +152,7 @@ pub fn flags(game: &NewGame) -> Result<Vec<String>> {
 
 /// The events of `flow` running `what` on GameData `name` with `Value`
 /// `value`.
-fn valued(flow: &Flowchart, what: (&Name, &Name), name: &FlagName, value: i32) -> Vec<u16> {
+fn valued(flow: &Flowchart, what: (&ActorName, &Name), name: &FlagName, value: i32) -> Vec<u16> {
     let at = |p: &ounce_formats::Params| {
         flows::param(p, GAME_DATA) == Some(name.get()) && flows::int(p, field::VALUE) == Some(value)
     };
@@ -166,7 +166,7 @@ fn valued(flow: &Flowchart, what: (&Name, &Name), name: &FlagName, value: i32) -
 /// `Value` `from` to `to`.
 fn revalue(
     flow: &mut Flowchart,
-    what: (&Name, &Name),
+    what: (&ActorName, &Name),
     name: &FlagName,
     from: i32,
     to: i32,
@@ -276,7 +276,7 @@ mod tests {
         opening(&romfs, &mut rewrites, &on(&[Setting::SkipEponaRace]).on).unwrap();
         let flow = flows::current(&romfs, &rewrites, opening::OPENING).unwrap();
         let set = (
-            field::GAME_DATA_ACTOR,
+            actor::GAME_DATA_ACTOR,
             flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
         );
         let save = flows::only(&flow, opening::AUTOSAVE).unwrap();
@@ -304,20 +304,17 @@ mod tests {
         flows(&romfs, &mut rewrites, &on(&[])).unwrap();
         assert!(rewrites.is_empty());
         let named = [
-            (
-                Setting::DampeFirstDig,
-                crate::known::actor::NPC_HYLIA_DAMPE_001,
-            ),
+            (Setting::DampeFirstDig, actor::NPC_HYLIA_DAMPE_001.flow()),
             (Setting::BowlingAllPrizes, flow::MINI_GAME_BOMBCHU_BOWLING),
             (
                 Setting::MemoryGameOneRound,
-                crate::known::actor::NPC_SKULL_KID_CHILD_02,
+                actor::NPC_SKULL_KID_CHILD_02.flow(),
             ),
             (Setting::FishingAnySize, flow::MINI_GAME_FISHING),
             (Setting::TalonOneCucco, flow::MINIGAME_FIND_OUT_CUCCO),
             (
                 Setting::OwlAlwaysFlies,
-                flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL,
+                actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow(),
             ),
         ];
         for (id, name) in named {

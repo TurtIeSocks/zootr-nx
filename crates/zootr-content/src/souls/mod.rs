@@ -15,7 +15,7 @@ use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::ours::name;
-use crate::known::{Name, actor};
+use crate::known::{ActorName, ItemName, actor};
 use crate::made::{Made, owned};
 use crate::paint::{self, Color};
 use crate::settings::{NewGame, Setting};
@@ -28,14 +28,14 @@ use look::ICON;
 
 /// One soul.
 pub struct Soul {
-    pub name: &'static Name,
+    pub name: &'static ItemName,
     /// What the item list calls it.
     pub english: &'static str,
     /// Its get's second line: who waits where.
     caption: &'static str,
     color: Color,
     /// Its boss as the enemy dictionary shows it ([`mini`]).
-    shown: &'static Name,
+    shown: &'static ActorName,
     /// What stands only once it's found ([`gate`]): the boss, its parts, and
     /// the box that starts its intro.
     waits: &'static [Placement],
@@ -165,7 +165,7 @@ pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> 
 }
 
 /// The souls `new_game` doesn't shuffle: each boss is there without one.
-pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static Name> + use<> {
+pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<> {
     let off = SOULS.map(|s| (!new_game.on.has(s.setting)).then_some(s.name));
     off.into_iter().flatten()
 }

@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 use super::{Gift, NAME, item_at, later, levels};
 use crate::checks::Drop;
 use crate::flows::{self, Rewrites, param, params_mut, string};
-use crate::known::{Name, field, flow};
+use crate::known::{ItemName, Name, field, flow};
 use crate::text::Lines;
 use crate::{progressive, scrubs};
 use table::{From, NAMED};
@@ -35,7 +35,7 @@ struct Dealt<'a> {
     gift: Option<&'static Gift>,
     file: &'static str,
     line: &'static str,
-    named: &'static Name,
+    named: &'static ItemName,
     item: &'a str,
     after: bool,
     in_place: bool,
@@ -299,7 +299,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let said = says(&goron_gives(actor::OBJ_HEART_PIECE));
+        let said = says(&goron_gives(item::OBJ_HEART_PIECE));
         let (file, line) = (&NAMED[0].file, NAMED[0].line);
         assert!(
             said.contains(&format!("{file}:{line}_Obj_Heart_Piece")),
@@ -364,7 +364,7 @@ mod tests {
             "{paid:?}"
         );
         assert!(
-            paid.contains(&(actor::SHOP_BOMBCHU_BUNDLE_01, &thanks)),
+            paid.contains(&(item::SHOP_BOMBCHU_BUNDLE_01, &thanks)),
             "{paid:?}"
         );
     }
@@ -612,7 +612,7 @@ mod tests {
     /// Anju's flow as adult after the gift pass, her check dealt `item`.
     fn anju_adult_after(item: &str) -> (HashMap<u64, Drop>, Flowchart) {
         let flow = actor::NPC_HYLIA_049_ADULT;
-        let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+        let gift = GIFTS.iter().find(|g| g.flow == flow.flow()).unwrap();
         flow_after(flow, gift.hash(), item, false)
     }
 
@@ -759,7 +759,9 @@ mod tests {
     /// line's words, and its copy's.
     fn anju_adult_offers() -> Vec<(String, String)> {
         let romfs = dev_dump().unwrap();
-        let anju = GIFTS.iter().find(|g| g.flow == actor::NPC_HYLIA_049_ADULT);
+        let anju = GIFTS
+            .iter()
+            .find(|g| g.flow == actor::NPC_HYLIA_049_ADULT.flow());
         let hash = anju.unwrap().hash();
         let drops = HashMap::from([(hash, Drop::from(item::HAMMER.to_string()))]);
         let lines = lines(&drops, Default::default());

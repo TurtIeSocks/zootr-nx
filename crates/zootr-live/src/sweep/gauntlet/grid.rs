@@ -12,7 +12,7 @@ use serde::Serialize;
 
 use super::loads;
 use zootr_content::ice_traps;
-use zootr_game::known::{Name, actor, item};
+use zootr_game::known::{ItemName, item};
 use zootr_ids::dungeon::Dungeon;
 use zootr_logic::keys;
 
@@ -122,9 +122,9 @@ pub enum Effect {
     /// The item, or the gear it's owned as, reads got.
     Owned,
     /// Its group's cap comes from this bag.
-    Capacity(&'static Name),
+    Capacity(&'static ItemName),
     /// Link holds some of this counted item.
-    Ammo(&'static Name),
+    Ammo(&'static ItemName),
     /// Its progressive line stands one level higher than before.
     Level,
 }
@@ -209,7 +209,7 @@ pub const ITEMS: [ItemKind; 21] = [
     kind(
         "equipment",
         (Group::Gear, false),
-        || actor::OBJ_ARMOR_ZORA.to_string(),
+        || item::OBJ_ARMOR_ZORA.to_string(),
         OWNED,
     ),
     kind(
@@ -285,19 +285,19 @@ pub const ITEMS: [ItemKind; 21] = [
     kind(
         "heart-piece",
         (Group::Health, true),
-        || actor::OBJ_HEART_PIECE.to_string(),
+        || item::OBJ_HEART_PIECE.to_string(),
         OWNED,
     ),
     kind(
         "heart-container",
         (Group::Health, false),
-        || actor::OBJ_HEART_CONTAINER.to_string(),
+        || item::OBJ_HEART_CONTAINER.to_string(),
         OWNED,
     ),
     kind(
         "rupees",
         (Group::Filler, false),
-        || actor::OBJ_RUPEE_RED.to_string(),
+        || item::OBJ_RUPEE_RED.to_string(),
         OWNED,
     ),
     kind(

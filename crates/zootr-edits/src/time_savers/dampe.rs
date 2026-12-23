@@ -17,26 +17,26 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, actors_mut, str_field};
 use crate::flows::{self, Bools, GAME_DATA, IS_BOOL, Rewrites};
-use crate::known::{FlagName, Name, actor, field, flag, flow, map};
+use crate::known::{ActorName, FlagName, Name, actor, field, flag, flow, item, map};
 
 /// Dampé's flow.
-const DAMPE: &Name = actor::NPC_HYLIA_DAMPE_001;
+const DAMPE: &ActorName = actor::NPC_HYLIA_DAMPE_001;
 /// Set by the demo once the piece is dug up.
 const FOUND: &FlagName = flag::GRAVE_YARD_DIGGING_HOLE_TOUR_DROP_HEART_PIECE;
 /// What a dig asks of the soil Link picked.
-const LOTTERY: (&Name, &Name) = (DAMPE, flow::EVENT_QUERY_MINI_GAME_DIGGING_HOLE_LOTTERY);
+const LOTTERY: (&ActorName, &Name) = (DAMPE, flow::EVENT_QUERY_MINI_GAME_DIGGING_HOLE_LOTTERY);
 /// The extra fee he asks once a soil holds the piece.
-const FEE: (&Name, &Name) = (
+const FEE: (&ActorName, &Name) = (
     DAMPE,
     flow::EVENT_QUERY_MINI_GAME_DIGGING_STORED_RANDOM_CHOICE3,
 );
 /// Dampé digging the soil Link picked.
-const DIG_OUT: (&Name, &Name) = (DAMPE, flow::EVENT_MINI_GAME_DIGGING_HOLE_DIG_OUT);
+const DIG_OUT: (&ActorName, &Name) = (DAMPE, flow::EVENT_MINI_GAME_DIGGING_HOLE_DIG_OUT);
 /// Closing the rupee count the dig shows.
-const CLOSE_RUPEES: (&Name, &Name) = (field::UI_SYSTEM_ACTOR, flow::EVENT_CLOSE_RUPEE_DISPLAY);
+const CLOSE_RUPEES: (&ActorName, &Name) = (actor::UI_SYSTEM_ACTOR, flow::EVENT_CLOSE_RUPEE_DISPLAY);
 
 /// The dig soils, all one actor.
-const SOIL: &Name = actor::OBJ_GRAVEYARD_DIGGING_HOLE_SOIL_A_01;
+const SOIL: &ActorName = actor::OBJ_GRAVEYARD_DIGGING_HOLE_SOIL_A_01;
 /// The soil type that can hold the piece: the three soils by the demo's
 /// camera locators.
 const BIG_HIT: i32 = 2;
@@ -62,8 +62,7 @@ fn demo(f: &Flowchart) -> Result<u16> {
         } => {
             flows::is_local(f, flowchart)
                 && entry_point == flow::DIGGING_HOLE_TOUR_DEMO.get()
-                && flows::param(params, field::DROP_ACTOR_NAME)
-                    == Some(actor::OBJ_HEART_PIECE.get())
+                && flows::param(params, field::DROP_ACTOR_NAME) == Some(item::OBJ_HEART_PIECE.get())
         }
         _ => false,
     };

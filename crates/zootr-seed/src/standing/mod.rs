@@ -456,7 +456,7 @@ mod tests {
     /// The Kokiri Sword and the Deku Shield, as test seeds start: with the
     /// forest shut, the Deku Tree wants both.
     fn kit() -> [Held; 2] {
-        let shield = crate::known::actor::T_BOX_SHIELD_DEKU.get().into();
+        let shield = crate::known::item::T_BOX_SHIELD_DEKU.get().into();
         [
             sword(),
             Held {
@@ -902,7 +902,7 @@ mod tests {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
-        let sword = crate::known::actor::WEAPON_SWORD_MASTER.get();
+        let sword = crate::known::item::WEAPON_SWORD_MASTER.get();
         s.update(&[], &[], &BTreeSet::new());
         assert!(s.needs.values().flatten().any(|i| i == sword));
         holding_all_but(&mut s, sword);
@@ -919,7 +919,7 @@ mod tests {
             return;
         };
         let bracelet = crate::known::item::GAUNTLET_GORON.get();
-        let worn = got_key(crate::known::actor::ARMOR_CHILD_GAUNTLET_GORON.get());
+        let worn = got_key(crate::known::item::ARMOR_CHILD_GAUNTLET_GORON.get());
         // No gauntlets either: those lift what it does.
         let strength = crate::progressive::levels(bracelet);
         let kept: HashSet<u32> = (s.keys.iter())

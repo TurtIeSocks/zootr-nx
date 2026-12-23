@@ -165,9 +165,9 @@ impl<'a> Dealer<'a, '_> {
             for i in all
                 .items
                 .iter_mut()
-                .filter(|i| **i == &**item::BOTTLE_LETTER)
+                .filter(|i| **i == item::BOTTLE_LETTER.get())
             {
-                *i = &**item::BOTTLE;
+                *i = item::BOTTLE.get();
             }
         }
         let mut items = all.items.split_off(kept.len());

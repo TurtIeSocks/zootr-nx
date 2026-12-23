@@ -104,7 +104,7 @@ mod tests {
     #[test]
     fn only_a_chest_takes_a_swap() {
         needs_names!();
-        let arrows = crate::known::actor::T_BOX_ARROW_BUNDLE_SMALL;
+        let arrows = crate::known::item::T_BOX_ARROW_BUNDLE_SMALL;
         let pot = ItemCheck {
             holder: "Obj_Pot_FakeDream".into(),
             ..chest(1, arrows)
@@ -138,7 +138,7 @@ mod tests {
     #[test]
     fn a_chest_holding_a_magic_jar_drops_its_copy() {
         needs_names!();
-        let jar = crate::known::actor::OBJ_MAGIC_JAR_SMALL;
+        let jar = crate::known::item::OBJ_MAGIC_JAR_SMALL;
         let box_ = chest(1, "Item_A");
         for lines in [Lines::default(), Lines::widest(false)] {
             let placed = [Placement {

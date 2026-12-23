@@ -7,11 +7,11 @@ use ounce_formats::Byml;
 
 use super::{DROP_ACTOR, DYNAMIC, GYAML, actors_mut, str_field};
 use crate::copies::letter_of;
-use crate::known::{Name, actor};
+use crate::known::{ActorName, actor};
 
 /// Each chest family by size ([`Size`] order), the `_NoBake` one apart.
 /// The line ammo, Lens of Truth and iron chests have no other size.
-const FAMILIES: [[&Name; 3]; 2] = [
+const FAMILIES: [[&ActorName; 3]; 2] = [
     [
         actor::OBJ_T_BOX_A_01,
         actor::OBJ_T_BOX_A_02,
@@ -25,7 +25,7 @@ const FAMILIES: [[&Name; 3]; 2] = [
 ];
 /// The chests our own copies are made of, one for each look
 /// (`chest_looks`). The boss key chest keeps the look it has.
-pub const LOOKED: [&Name; 4] = [
+pub const LOOKED: [&ActorName; 4] = [
     actor::OBJ_T_BOX_A_01,
     actor::OBJ_T_BOX_A_01_NO_BAKE,
     actor::OBJ_T_BOX_A_02,
@@ -49,14 +49,14 @@ impl Size {
 }
 
 /// The plain chest of `size`, not `_NoBake`.
-pub fn plain(size: Size) -> &'static Name {
+pub fn plain(size: Size) -> &'static ActorName {
     FAMILIES[0][size as usize]
 }
 
 /// The chest a look's copy `name` copies, or `name` itself when it isn't
 /// one. Whatever reads a chest's size or kind reads it through this.
 pub fn host(name: &str) -> Cow<'_, str> {
-    let copies = |h: &&&Name| letter_of(name, h).is_some_and(|l| LOOKS.contains(&l));
+    let copies = |h: &&&ActorName| letter_of(name, h).is_some_and(|l| LOOKS.contains(&l));
     match LOOKED.iter().find(copies) {
         Some(h) => Cow::Owned(h.to_string()),
         None => Cow::Borrowed(name),
@@ -116,7 +116,7 @@ pub fn shrunk(size: Size, _drop: &str) -> Size {
 mod tests {
     use super::*;
     use crate::checks::tests::gyamls;
-    use crate::known::item;
+    use crate::known::{Name, item};
 
     /// Actors of each `gyaml`, every one dropping `drop`.
     fn placed(gyamls: &[&str], drop: &str) -> Byml {
@@ -132,13 +132,13 @@ mod tests {
         needs_names!();
         let mut root = placed(
             &[
-                &**actor::OBJ_T_BOX_A_02,
-                &**actor::OBJ_T_BOX_A_02_NO_BAKE,
-                &**actor::OBJ_T_BOX_A_03,
+                actor::OBJ_T_BOX_A_02.get(),
+                actor::OBJ_T_BOX_A_02_NO_BAKE.get(),
+                actor::OBJ_T_BOX_A_03.get(),
                 // Not a word of the dump's name tables.
                 "Thing_A",
             ],
-            actor::OBJ_HEART_PIECE.get(),
+            item::OBJ_HEART_PIECE.get(),
         );
         assert_eq!(resize_chests(&mut root, shrunk).unwrap(), 2);
         assert_eq!(
@@ -164,7 +164,7 @@ mod tests {
         ];
         let sized = |size: Size| {
             let chests = chests.map(|g| g.get());
-            let mut root = placed(&chests, actor::OBJ_HEART_PIECE.get());
+            let mut root = placed(&chests, item::OBJ_HEART_PIECE.get());
             resize_chests(&mut root, |_, _| size).unwrap();
             gyamls(&root)
                 .into_iter()

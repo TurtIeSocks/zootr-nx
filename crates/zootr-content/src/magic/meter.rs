@@ -9,7 +9,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::{PLAIN_DEAL, Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
-use crate::known::{Name, field, item, ours};
+use crate::known::{ItemName, field, item, ours};
 use crate::made::Made;
 use crate::paint::{self, Band, Host, Hues, Look};
 
@@ -17,10 +17,10 @@ use super::SIZE;
 use super::look::ICON;
 
 pub const NAME: &str = ours::MAGIC_METER;
-pub const METER: &Name = ours::name::MAGIC_METER;
+pub const METER: &ItemName = ours::name::MAGIC_METER;
 
 /// The item it's copied from, whose model and icon it wears.
-pub const LIKE: &Name = item::FAIRY_BLESS_MP_DOUBLE;
+pub const LIKE: &ItemName = item::FAIRY_BLESS_MP_DOUBLE;
 /// The single meter's size, in the row's units (tenths of the saved max).
 const SINGLE: i32 = 24;
 

@@ -19,13 +19,13 @@ use crate::actors::row_id;
 use crate::checks::str_field;
 use crate::flows::{self, Model, running, set};
 use crate::gamedata::GameData;
-use crate::known::{Name, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 use crate::rsdb;
 
 /// The flow with the quest's own progress event, to copy.
 pub const TEMPLATE: &Name = flow::SAGE_OF_SPIRIT;
-pub const PROGRESS: (&Name, &Name) = (
-    field::CHALLENGE_SYSTEM_ACTOR,
+pub const PROGRESS: (&ActorName, &Name) = (
+    actor::CHALLENGE_SYSTEM_ACTOR,
     flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
 );
 /// Hides the quest progress banner.
@@ -34,7 +34,7 @@ pub const QUIET: &Name = field::IS_IGNORE_CHALLENGE_PROGRESS_UI;
 /// game starts when a request names none.
 pub const BANC: &Name = scene::SY_BANC_CHANGE_GO;
 pub const ENTRY: &Name = flow::ENTRY_POINT0;
-pub const IS_BOOL: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_BOOL);
+pub const IS_BOOL: (&ActorName, &Name) = (actor::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_BOOL);
 /// The challenge's saved step, an Enum whose values are its steps.
 pub const SAVED: &str = "Step_";
 

@@ -54,7 +54,7 @@ pub(super) fn neighbour(romfs: &Romfs, near: &[String], other: &Other) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_game::known::actor;
+    use zootr_game::known::item;
 
     #[test]
     fn the_search_passes_within_a_step_of_every_spot_around_the_break() {
@@ -83,13 +83,13 @@ mod tests {
             return;
         };
         let near = vec![
-            actor::OBJ_RUPEE_RED.to_string(),
-            actor::OBJ_ARMOR_GORON.to_string(),
+            item::OBJ_RUPEE_RED.to_string(),
+            item::OBJ_ARMOR_GORON.to_string(),
         ];
         let got = |item: &str| Other::Flag(item.to_owned());
-        let found = neighbour(&romfs, &near, &got(actor::OBJ_ARMOR_GORON));
-        assert_eq!(found.as_deref(), Some(actor::OBJ_ARMOR_GORON.get()));
-        let gear = got(actor::ARMOR_ADULT_GORON);
+        let found = neighbour(&romfs, &near, &got(item::OBJ_ARMOR_GORON));
+        assert_eq!(found.as_deref(), Some(item::OBJ_ARMOR_GORON.get()));
+        let gear = got(item::ARMOR_ADULT_GORON);
         assert_eq!(neighbour(&romfs, &near, &gear).as_deref(), found.as_deref());
         assert_eq!(neighbour(&romfs, &near, &got("Item_A")), None);
         assert_eq!(neighbour(&romfs, &[], &gear), None);

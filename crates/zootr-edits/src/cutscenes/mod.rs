@@ -22,7 +22,7 @@ use crate::events::Flows;
 use crate::flags::{PLAYED, played_flag, played_name};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::gamedata::GameData;
-use crate::known::{Name, actor, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 use crate::settings::skip::{AREAS, WHOLE};
 use crate::settings::{Skip, Skips};
 use crate::{arrivals, checks, cut, fountain, gifts};
@@ -33,7 +33,7 @@ const POSED: [&Name; 1] = [scene::TIME_TEMPLE_0000];
 /// Map actors whose read of a played flag is only the area intro's "once"
 /// guard: the entrance that boots the intro on the way in, and the area name
 /// banner, held back until the intro has played.
-const INTRO_GUARDS: [&Name; 2] = [arrivals::ENTRANCE, actor::LOCATION_AREA];
+const INTRO_GUARDS: [&ActorName; 2] = [arrivals::ENTRANCE, actor::LOCATION_AREA];
 
 /// Skipped cutscenes whose played flag gates a map trigger that starts a flow
 /// doing more than play them: `scene::HRL_FIELD_0010` is the end of the
@@ -97,8 +97,8 @@ const FIELD_ARRIVAL_TIME: [i32; 2] = [7, 30];
 /// The owl's scene on the field's first entry, whose played flag stops the
 /// line past the bridge starting that entry.
 const FIELD_OWL: &Name = scene::HRL_FIELD_0010;
-const WORLD: (&Name, &Name) = (
-    flow::EVENT_WORLD_MANAGER_CONTROLLER,
+const WORLD: (&ActorName, &Name) = (
+    actor::EVENT_WORLD_MANAGER_CONTROLLER,
     flow::EVENT_TRIGGER_SET_TIME,
 );
 

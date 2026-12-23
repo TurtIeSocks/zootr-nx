@@ -38,7 +38,7 @@ use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::actors::{Edit, component_edited};
-use crate::known::{Name, actor, field, item};
+use crate::known::{ActorName, ItemName, Name, actor, field, item};
 
 mod aim;
 mod fska;
@@ -72,10 +72,10 @@ enum Word {
 
 /// What one Link borrows from the other.
 struct Link {
-    who: &'static Name,
-    from: &'static Name,
+    who: &'static ActorName,
+    from: &'static ActorName,
     /// The other Link's holder rows, by key.
-    holds: &'static [&'static Name],
+    holds: &'static [&'static ItemName],
     /// The words the borrowed items' clips carry in their names: the long
     /// roll with the hook is the plain long roll's name with `_Hook` added,
     /// with a two-handed sword `_LSword`.
@@ -90,7 +90,7 @@ const CHILD: Link = Link {
         item::HAMMER,
         item::HOOKSHOT,
         item::LONGSHOT,
-        actor::WEAPON_RANGE_BOW,
+        item::WEAPON_RANGE_BOW,
     ],
     words: &["Hook", "Hammer", "Bow", "LSword"],
     // Every one of the adult's: a held item's clips are spread over all
@@ -138,7 +138,7 @@ const CHILD: Link = Link {
 const ADULT: Link = Link {
     who: actor::PLAYER_ADULT,
     from: actor::PLAYER_CHILD,
-    holds: &[item::DEKU_STICK, actor::WEAPON_RANGE_SLING_SHOT],
+    holds: &[item::DEKU_STICK, item::WEAPON_RANGE_SLING_SHOT],
     words: &["DekuStick", "Boomerang", "Sling"],
     // Every one of the child's, as for the child.
     archives: &[
@@ -181,7 +181,7 @@ fn events(archive: &str) -> String {
 }
 
 /// A Link's age word: `Child` from child Link's name.
-fn age(link: &Name) -> &'static str {
+fn age(link: &ActorName) -> &'static str {
     &link.get()[link.stem().len()..]
 }
 

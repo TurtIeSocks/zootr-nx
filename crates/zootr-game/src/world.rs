@@ -13,11 +13,11 @@ use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::checks::{self, actors, bancs, str_field};
 use crate::flows;
-use crate::known::{Name, field, flow};
+use crate::known::{ActorName, Name, actor, field, flow};
 use crate::per_dump::PerDump;
 use crate::placed;
 
-const EXIT_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
+const EXIT_ACTOR: &ActorName = actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 
 #[derive(
     Clone,

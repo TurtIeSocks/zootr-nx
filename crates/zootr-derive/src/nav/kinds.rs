@@ -272,7 +272,7 @@ pub fn label(name: &str) -> Option<String> {
 mod tests {
     use super::*;
     use zootr_content::marks::{MARKED, SHRUBS, marked};
-    use zootr_game::known::actor;
+    use zootr_game::known::{actor, item};
 
     #[test]
     fn a_marked_copy_keeps_its_hosts_kind_for_the_player() {
@@ -295,7 +295,7 @@ mod tests {
             (actor::LAND_KOKIRI_DEKU_TREE_A_01, "tree"),
             (actor::OBJ_T_BOX_A_01, "chest"),
             (actor::OBJ_KOKIRI_DOOR_A_02, "door"),
-            (actor::NPC_MIDO, "person"),
+            (field::NPC_MIDO, "person"),
             (actor::ENEMY_DEKUBABA_WITHERED, "enemy"),
             (actor::ENEMY_SCRUB_BUSINESS, "scrub"),
             (actor::LAND_KOKIRI_INTERIOR_A_01, "house"),
@@ -341,7 +341,7 @@ mod tests {
         needs_names!();
         let act = |name| kind_of(name).and_then(|k| k.act);
         assert_eq!(act(actor::OBJ_T_BOX_A_01), Some(Act::Face { stand: 0.8 }));
-        assert_eq!(act(actor::NPC_MIDO), Some(Act::Face { stand: 1.2 }));
+        assert_eq!(act(field::NPC_MIDO), Some(Act::Face { stand: 1.2 }));
         let lock = Some(Act::Face { stand: 0.6 });
         assert_eq!(act(actor::OBJ_DOOR_CHAIN_LOCK_A_01), lock);
         assert_eq!(act(actor::OBJ_POT_A_01), Some(SLASH));
@@ -370,7 +370,7 @@ mod tests {
             Some(Act::Through { stand: 1.0 })
         );
         assert_eq!(act("Item_G"), Some(Act::Over));
-        assert_eq!(act(actor::OBJ_BOTTLE_LETTER), Some(Act::Over));
+        assert_eq!(act(item::OBJ_BOTTLE_LETTER), Some(Act::Over));
         assert_eq!(act("Tree_FakeKokiri"), None);
     }
 

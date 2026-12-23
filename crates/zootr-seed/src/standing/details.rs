@@ -423,7 +423,7 @@ mod tests {
         let Some(mut s) = standing(&gate, &[]) else {
             return;
         };
-        let held = |item: &crate::known::Name| crate::generate::Held {
+        let held = |item: &crate::known::ItemName| crate::generate::Held {
             item: item.get().into(),
             ..sword()
         };
@@ -690,7 +690,7 @@ mod tests {
         let Some(mut s) = standing(&closed, &[]) else {
             return;
         };
-        let held = |item: &crate::known::Name| crate::generate::Held {
+        let held = |item: &crate::known::ItemName| crate::generate::Held {
             item: item.get().into(),
             ..sword()
         };

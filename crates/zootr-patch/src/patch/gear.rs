@@ -69,7 +69,7 @@ pub(super) const fn sites(b: &Build) -> [(u32, u32); 12] {
 /// and the `ccmp` are the words the hook entries stand in for.
 #[cfg(test)]
 pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
-    use crate::known::actor;
+    use zootr_game::known::item;
     let word = |at: u32| u32::from_le_bytes(main[at as usize..][..4].try_into().unwrap());
     let call = |at: u32, to: u32| u32::from_le_bytes(super::branch(at, to, true));
     let (at, to) = boots(b);
@@ -80,8 +80,8 @@ pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
         assert_eq!(word(at), 0x3957_0108, "ldrb w8, [x8, #0x5c0]");
     }
     for (at, name) in [
-        (f.gauntlets_silver, actor::ARMOR_ADULT_GAUNTLET_SILVER),
-        (f.gauntlets_golden, actor::ARMOR_ADULT_GAUNTLET_GOLD),
+        (f.gauntlets_silver, item::ARMOR_ADULT_GAUNTLET_SILVER),
+        (f.gauntlets_golden, item::ARMOR_ADULT_GAUNTLET_GOLD),
     ] {
         let found = main[at as usize..].split(|&b| b == 0).next().unwrap();
         assert_eq!(found, name.get().as_bytes(), "{at:#x}");

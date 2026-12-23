@@ -18,7 +18,7 @@ use ounce_romfs::Romfs;
 use crate::flows::{self, IS_EXP, Model, Rewrites};
 use crate::gamedata;
 use crate::graphs::{logic, node, relink};
-use crate::known::{FlagName, MapName, Name, field, flag, flow, map};
+use crate::known::{ActorName, FlagName, MapName, Name, actor, field, flag, flow, map};
 use crate::opening;
 use crate::settings::DoorOfTime as Setting;
 
@@ -58,7 +58,7 @@ const CHILD_TO_ADULT: &Name = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
 /// True once the forest sage's quest has reached Step01.
 const FOREST_STARTED: &FlagName = flag::SAGE_OF_FOREST_IS_AFTER_STEP01_EXP;
 /// The swap's one Bool: Link is no longer a child.
-const SETS_ADULT: (&Name, &Name) = (field::GAME_DATA_ACTOR, SET_BOOL);
+const SETS_ADULT: (&ActorName, &Name) = (actor::GAME_DATA_ACTOR, SET_BOOL);
 /// Runs once Link has met Rauru and woken in the temple.
 const FIRST_ADULT: (&Name, &Name) = (flow::ALL_SAGE, field::MARKET_ADULT_ALL_SAGE_START);
 
@@ -158,7 +158,7 @@ fn song(flow: &mut Flowchart) -> Result<()> {
     };
     let asks = one(flow, IS_EXP)?;
     flow.settle(asks, EventKind::YES)?;
-    let step = one(flow, (field::CHALLENGE_SYSTEM_ACTOR, PROGRESS))?;
+    let step = one(flow, (actor::CHALLENGE_SYSTEM_ACTOR, PROGRESS))?;
     flows::step_over(flow, step)
 }
 
@@ -297,13 +297,13 @@ mod tests {
             let on = flows::running(flow, what).into_iter();
             on.filter(|e| run.contains(e)).count()
         };
-        let step = (field::CHALLENGE_SYSTEM_ACTOR, PROGRESS);
+        let step = (actor::CHALLENGE_SYSTEM_ACTOR, PROGRESS);
         assert_eq!((run(&flow, IS_EXP), run(&flow, step)), (1, 1));
         song(&mut flow).unwrap();
         assert_eq!((run(&flow, IS_EXP), run(&flow, step)), (0, 0));
         assert_eq!(run(&flow, flows::SET_BOOL), 1, "it still opens the door");
         let melody = (
-            field::GAME_SYSTEM_ACTOR,
+            actor::GAME_SYSTEM_ACTOR,
             flow::EVENT_QUERY_IS_RECOMMENDED_MELODY,
         );
         assert_eq!(run(&flow, melody), 1, "it still asks for the song");
@@ -346,7 +346,7 @@ mod tests {
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(opening::OPENING)])
             .unwrap()
             .unwrap();
-        let steps: Vec<_> = flows::running(&flow, (field::CHALLENGE_SYSTEM_ACTOR, PROGRESS))
+        let steps: Vec<_> = flows::running(&flow, (actor::CHALLENGE_SYSTEM_ACTOR, PROGRESS))
             .into_iter()
             .filter_map(|e| match &flow.events[e as usize].kind {
                 EventKind::Action { params, .. } => Some((

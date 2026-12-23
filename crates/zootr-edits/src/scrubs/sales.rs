@@ -24,7 +24,7 @@ use crate::flows::{
 };
 use crate::gifts::levels::Level;
 use crate::known::field::VALUE;
-use crate::known::{actor, field};
+use crate::known::{field, item};
 use crate::prices::Asking;
 use crate::settings::Scrubs;
 
@@ -170,9 +170,9 @@ fn open(flow: &mut Flowchart, opens: &[u16], shown: u16, sale: u16) -> Result<u1
     let item = param(params, field::ACTOR_NAME)
         .context("a sale names no item")?
         .to_owned();
-    let hearts = [actor::OBJ_HEART_PIECE, actor::OBJ_HEART_CONTAINER]
+    let hearts = [item::OBJ_HEART_PIECE, item::OBJ_HEART_CONTAINER]
         .iter()
-        .any(|h| &***h == item.as_str());
+        .any(|h| h.get() == item.as_str());
     let gauges: Vec<u16> = events(flow, HEART_GAUGE)
         .into_iter()
         .map(|(e, _)| e)

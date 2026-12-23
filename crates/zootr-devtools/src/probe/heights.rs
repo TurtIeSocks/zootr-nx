@@ -15,7 +15,7 @@ use zootr_content::notes;
 use zootr_content::standins::{self};
 use zootr_game::actors;
 use zootr_game::actors::Tables;
-use zootr_game::known::{actor, field, hash};
+use zootr_game::known::{ItemName, field, hash, item};
 use zootr_ids::progressive;
 use zootr_ids::settings::SilverRupees;
 use zootr_logic::keys::KeyModes;
@@ -26,10 +26,10 @@ const MODEL: &str = ".bfres.zs";
 /// The bone every pose moves, and the one under it.
 const ROOT: &str = "Root";
 /// Rupees aren't in the pool as their chest forms, but stand in for it.
-const RUPEES: [&zootr_game::known::Name; 3] = [
-    actor::T_BOX_RUPEE_BLUE,
-    actor::T_BOX_RUPEE_GREEN,
-    actor::T_BOX_RUPEE_RED,
+const RUPEES: [&ItemName; 3] = [
+    item::T_BOX_RUPEE_BLUE,
+    item::T_BOX_RUPEE_GREEN,
+    item::T_BOX_RUPEE_RED,
 ];
 /// Frames closer than this, in every term, are one.
 const SAME: f32 = 1e-4;

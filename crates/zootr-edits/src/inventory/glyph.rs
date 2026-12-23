@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use crate::known::{Name, actor, item, ours};
+use crate::known::{ItemName, item, ours};
 
 /// What a cell draws when the game's art is off. Tiers share one, as the
 /// swords and the three wallets do.
@@ -80,7 +80,7 @@ pub enum Glyph {
 }
 
 /// Each icon a cell can carry, with its glyph.
-const GLYPHS: &[(&Name, Glyph)] = &[
+const GLYPHS: &[(&ItemName, Glyph)] = &[
     (item::DEKU_STICK, Glyph::Sticks),
     (item::STICK_BAG_SMALL, Glyph::Sticks),
     (item::STICK_BAG_MEDIUM, Glyph::Sticks),
@@ -94,8 +94,8 @@ const GLYPHS: &[(&Name, Glyph)] = &[
     (crate::bombchu_bags::SMALL, Glyph::Bombchus),
     (crate::bombchu_bags::MEDIUM, Glyph::Bombchus),
     (crate::bombchu_bags::LARGE, Glyph::Bombchus),
-    (actor::WEAPON_RANGE_BOW, Glyph::Bow),
-    (actor::WEAPON_RANGE_SLING_SHOT, Glyph::Slingshot),
+    (item::WEAPON_RANGE_BOW, Glyph::Bow),
+    (item::WEAPON_RANGE_SLING_SHOT, Glyph::Slingshot),
     (item::OCARINA_FAIRY, Glyph::Ocarina),
     (item::OCARINA_TIME, Glyph::Ocarina),
     (item::HOOKSHOT, Glyph::Hookshot),
@@ -103,7 +103,7 @@ const GLYPHS: &[(&Name, Glyph)] = &[
     (item::BOOMERANG, Glyph::Boomerang),
     (item::MAGIC_BEAN, Glyph::Beans),
     (item::SCRUB_BUSINESS_SEED, Glyph::ScrubSeeds),
-    (actor::ARMOR_GLASS_TRUTH, Glyph::Lens),
+    (item::ARMOR_GLASS_TRUTH, Glyph::Lens),
     (item::HAMMER, Glyph::Hammer),
     (item::ARROW_FIRE, Glyph::FireArrow),
     (item::MEDAL_FIRE, Glyph::FireMedallion),
@@ -120,39 +120,39 @@ const GLYPHS: &[(&Name, Glyph)] = &[
     (item::POCKET_CUCCO, Glyph::Cucco),
     (item::COJIRO_CUCCO, Glyph::Cucco),
     (item::ZELDA_LETTER, Glyph::Letter),
-    (actor::ARMOR_CHILD_MASK_KEATON, Glyph::Mask),
-    (actor::ARMOR_CHILD_MASK_SKULL, Glyph::Mask),
-    (actor::ARMOR_CHILD_MASK_SPOOKY, Glyph::Mask),
-    (actor::ARMOR_CHILD_MASK_BUNNY, Glyph::Mask),
-    (actor::ARMOR_CHILD_MASK_GORON, Glyph::Mask),
-    (actor::ARMOR_CHILD_MASK_ZORA, Glyph::Mask),
-    (actor::ARMOR_CHILD_MASK_GERUDO, Glyph::Mask),
-    (actor::ARMOR_CHILD_MASK_TRUTH, Glyph::TruthMask),
+    (item::ARMOR_CHILD_MASK_KEATON, Glyph::Mask),
+    (item::ARMOR_CHILD_MASK_SKULL, Glyph::Mask),
+    (item::ARMOR_CHILD_MASK_SPOOKY, Glyph::Mask),
+    (item::ARMOR_CHILD_MASK_BUNNY, Glyph::Mask),
+    (item::ARMOR_CHILD_MASK_GORON, Glyph::Mask),
+    (item::ARMOR_CHILD_MASK_ZORA, Glyph::Mask),
+    (item::ARMOR_CHILD_MASK_GERUDO, Glyph::Mask),
+    (item::ARMOR_CHILD_MASK_TRUTH, Glyph::TruthMask),
     (item::ODD_MUSHROOM, Glyph::Mushroom),
     (item::ODD_POWDER, Glyph::Mushroom),
     (item::POACHER_SAW, Glyph::Saw),
     (item::BROKEN_SWORD, Glyph::Sword),
-    (actor::WEAPON_SWORD_KOKIRI, Glyph::Sword),
-    (actor::WEAPON_SWORD_MASTER, Glyph::Sword),
-    (actor::WEAPON_SWORD_GIANT, Glyph::Sword),
-    (actor::WEAPON_SWORD_BIGGORON, Glyph::Sword),
+    (item::WEAPON_SWORD_KOKIRI, Glyph::Sword),
+    (item::WEAPON_SWORD_MASTER, Glyph::Sword),
+    (item::WEAPON_SWORD_GIANT, Glyph::Sword),
+    (item::WEAPON_SWORD_BIGGORON, Glyph::Sword),
     (item::PRESCRIPTION, Glyph::Prescription),
     (item::EYEBALL_FROG, Glyph::Frog),
     (item::EYE_DROP, Glyph::EyeDrops),
     (item::CLAIM_CHECK, Glyph::ClaimCheck),
-    (actor::WEAPON_SHIELD_DEKU, Glyph::Shield),
-    (actor::WEAPON_SHIELD_HYLIAN, Glyph::Shield),
-    (actor::WEAPON_SHIELD_MIRROR, Glyph::Shield),
-    (actor::ARMOR_ADULT_NORMAL, Glyph::Tunic),
-    (actor::ARMOR_ADULT_GORON, Glyph::Tunic),
-    (actor::ARMOR_ADULT_ZORA, Glyph::Tunic),
-    (actor::ARMOR_ADULT_HEAVY_BOOT, Glyph::IronBoots),
-    (actor::ARMOR_ADULT_HOVER_BOOT, Glyph::HoverBoots),
+    (item::WEAPON_SHIELD_DEKU, Glyph::Shield),
+    (item::WEAPON_SHIELD_HYLIAN, Glyph::Shield),
+    (item::WEAPON_SHIELD_MIRROR, Glyph::Shield),
+    (item::ARMOR_ADULT_NORMAL, Glyph::Tunic),
+    (item::ARMOR_ADULT_GORON, Glyph::Tunic),
+    (item::ARMOR_ADULT_ZORA, Glyph::Tunic),
+    (item::ARMOR_ADULT_HEAVY_BOOT, Glyph::IronBoots),
+    (item::ARMOR_ADULT_HOVER_BOOT, Glyph::HoverBoots),
     (crate::rocs_feather::FEATHER, Glyph::RocsFeather),
     (crate::power_bracelet::BRACELET, Glyph::Gauntlets),
-    (actor::ARMOR_CHILD_GAUNTLET_GORON, Glyph::Gauntlets),
-    (actor::ARMOR_ADULT_GAUNTLET_SILVER, Glyph::Gauntlets),
-    (actor::ARMOR_ADULT_GAUNTLET_GOLD, Glyph::Gauntlets),
+    (item::ARMOR_CHILD_GAUNTLET_GORON, Glyph::Gauntlets),
+    (item::ARMOR_ADULT_GAUNTLET_SILVER, Glyph::Gauntlets),
+    (item::ARMOR_ADULT_GAUNTLET_GOLD, Glyph::Gauntlets),
     (crate::bronze_scale::SCALE, Glyph::Scale),
     (item::SCALE_SILVER, Glyph::Scale),
     (item::SCALE_GOLD, Glyph::Scale),
@@ -169,8 +169,8 @@ const GLYPHS: &[(&Name, Glyph)] = &[
     (item::BULLET_BAG_SMALL, Glyph::BulletBag),
     (item::BULLET_BAG_MEDIUM, Glyph::BulletBag),
     (item::BULLET_BAG_LARGE, Glyph::BulletBag),
-    (actor::OBJ_HEART_PIECE, Glyph::HeartPiece),
-    (actor::OBJ_HEART_CONTAINER, Glyph::Heart),
+    (item::OBJ_HEART_PIECE, Glyph::HeartPiece),
+    (item::OBJ_HEART_CONTAINER, Glyph::Heart),
     (crate::magic::meter::METER, Glyph::Magic),
     (item::FAIRY_BLESS_MP_DOUBLE, Glyph::Magic),
     (item::FAIRY_BLESS_MP, Glyph::Spin),
@@ -215,7 +215,7 @@ const GLYPHS: &[(&Name, Glyph)] = &[
 
 impl Glyph {
     /// The glyph for the icon `name`, or `Unknown` for one the table lacks.
-    pub fn of(name: &Name) -> Glyph {
+    pub fn of(name: &ItemName) -> Glyph {
         if crate::buildings::ACTORS.contains(&name) {
             return Glyph::SmallKey;
         }
@@ -258,7 +258,7 @@ mod tests {
     fn tiers_share_a_glyph_and_a_stranger_is_unknown() {
         assert_eq!(Glyph::of(item::HOOKSHOT), Glyph::of(item::LONGSHOT));
         assert_ne!(Glyph::of(item::HOOKSHOT), Glyph::of(item::BOMB));
-        assert_eq!(Glyph::of(&Name(0)), Glyph::Unknown);
+        assert_eq!(Glyph::of(&ItemName(crate::known::Name(0))), Glyph::Unknown);
     }
 
     #[test]

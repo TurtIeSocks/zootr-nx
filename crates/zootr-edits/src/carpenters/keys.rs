@@ -159,7 +159,7 @@ fn rename(flow: &mut Flowchart, at: u16, actor: &str, k: usize) -> Result<()> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{actor, field, flag, item};
+    use crate::known::{field, flag, item};
 
     #[test]
     fn a_moved_key_is_called_by_its_new_actor_and_sets_its_bool() {
@@ -212,7 +212,7 @@ mod tests {
         let Some(Value::ActorId { name, .. }) = flows::held(params, KEY) else {
             panic!("an actor")
         };
-        assert_eq!(name, actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02);
+        assert_eq!(name, item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02);
         assert!(
             flows::undeclared(&flow).is_empty(),
             "{:?}",

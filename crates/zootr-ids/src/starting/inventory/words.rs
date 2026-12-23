@@ -5,7 +5,7 @@ use anyhow::{Context, Result, bail};
 
 use super::{ARSENAL, HEARTS, NONE, RUPEE_WORD, Start};
 use crate::grid::{self, Section};
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::vocab::Item;
 
 /// Grid sections a new game can't start holding: too much of the game
@@ -53,7 +53,7 @@ pub enum Given<'a> {
     /// A progressive line, by its id or word.
     Line(&'static crate::progressive::Line),
     /// A start's word: the pouch actor it stands for.
-    Pouch(&'static Name),
+    Pouch(&'static ItemName),
     /// A word that is no item.
     Instead(NotAnItem<'a>),
     /// Any other name, an actor's as it is.
@@ -109,7 +109,7 @@ pub fn words() -> String {
 
 /// Whether grid actor `a` is a stone or medallion, which no new game
 /// starts with.
-pub(super) fn barred(a: &Name) -> bool {
+pub(super) fn barred(a: &ItemName) -> bool {
     grid::section(a).is_some_and(|s| BARRED.contains(&s))
 }
 
@@ -126,14 +126,14 @@ pub fn startable(word: &str) -> Result<Item> {
 
 /// The grid actor `word` names, none for a heart or rupee count. Fails on
 /// a word `--start` doesn't take.
-pub(super) fn actor_of(word: &str) -> Result<Option<&'static Name>> {
+pub(super) fn actor_of(word: &str) -> Result<Option<&'static ItemName>> {
     match word {
         HEARTS | RUPEE_WORD => Ok(None),
         _ => Ok(startable(word)?.slot()),
     }
 }
 
-pub fn item_of(actor: &Name) -> Result<Item> {
+pub fn item_of(actor: &ItemName) -> Result<Item> {
     Item::from_slot(actor).with_context(|| format!("{actor} has no word"))
 }
 

@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 use crate::checks::{
     self, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field, vec3,
 };
-use crate::known::{Name, actor, field, flow};
+use crate::known::{ActorName, actor, field};
 use crate::world::{Presence, presence_of};
 
 /// Where a placed actor stands, its `Rotate` angles in radians, and its
@@ -48,7 +48,7 @@ pub fn requested(romfs: &Romfs, event: &str) -> Result<BTreeMap<String, (Option<
 }
 
 /// The actor that starts an event its placement names.
-const REQUEST: &Name = flow::EVENT_REQUEST_ACTOR;
+const REQUEST: &ActorName = actor::EVENT_REQUEST_ACTOR;
 
 /// Each map with a placement `pick` takes, with the first one's hash and
 /// pose.
@@ -226,7 +226,7 @@ pub fn poses_in(romfs: &Romfs, area: &str) -> Result<BTreeMap<String, HashMap<u6
 pub fn spots_in(
     romfs: &Romfs,
     area: &str,
-    actors: &[&Name],
+    actors: &[&ActorName],
 ) -> Result<BTreeMap<String, Vec<[f32; 3]>>> {
     spots_where(romfs, area, |p| actors.iter().any(|a| **a == p.name))
 }

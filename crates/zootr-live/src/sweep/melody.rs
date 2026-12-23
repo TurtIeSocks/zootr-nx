@@ -1,11 +1,11 @@
 //! Each song's notes on the Switch buttons, for a song lesson's "Play the
 //! ..." prompt, which only the song itself passes.
 
-use zootr_game::known::{Name, item};
+use zootr_game::known::{ItemName, item};
 
 /// The ocarina's notes are L, R, A, Y and X (the N64's A, C-down, C-right,
 /// C-left and C-up), named by the song item.
-const SONGS: [(&Name, &str); 12] = [
+const SONGS: [(&ItemName, &str); 12] = [
     (item::MELODY_ZELDA_LULLABY, "Y X A Y X A"),
     (item::MELODY_EPONA_SONG, "X Y A X Y A"),
     (item::MELODY_SARIA_SONG, "R A Y R A Y"),

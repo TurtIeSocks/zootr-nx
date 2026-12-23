@@ -10,7 +10,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::{Hit, Table, damage, file, hash, hashes};
-use crate::known::{Name, actor};
+use crate::known::{ActorName, Name, actor};
 
 /// The attacks file, by its path under the data root.
 pub const FILE: &str = "player/attacks.toml";
@@ -240,7 +240,7 @@ pub fn land<'a>(romfs: &Romfs, attacks: &'a [Attack]) -> Result<Vec<Landed<'a>>>
         ("child", actor::PLAYER_CHILD),
         ("adult", actor::PLAYER_ADULT),
     ];
-    let link: Vec<(&str, &Name, ActorPack)> = (ages.into_iter())
+    let link: Vec<(&str, &ActorName, ActorPack)> = (ages.into_iter())
         .map(|(age, n)| {
             Ok((
                 age,

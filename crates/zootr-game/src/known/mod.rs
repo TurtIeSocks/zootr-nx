@@ -24,7 +24,7 @@ pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs
 
 /// A game name by its [`hash`]. Derefs to the name read from the dump. One
 /// that could be taken for another kind has a type saying its own:
-/// [`FlagName`] or [`MapName`].
+/// [`ActorName`], [`FlagName`], [`ItemName`] or [`MapName`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Name(pub u64);
 
@@ -53,7 +53,7 @@ pub mod pane;
 pub mod scene;
 pub mod texture;
 
-pub use kinds::{FlagName, MapName};
+pub use kinds::{ActorName, FlagName, ItemName, MapName};
 pub use ours::{is_ours, ours};
 
 /// The dump the names come from.
@@ -129,13 +129,24 @@ pub fn is_dump_name(text: &str) -> bool {
 /// Whether the open dump's names can be read. [`is_dump_name`] says `false`
 /// to every word when they can't, which a guard must not take for clean.
 pub fn names_loaded() -> bool {
-    lookup(item::BOMB.0).is_some()
+    lookup(item::BOMB.0.0).is_some()
 }
 
 impl Name {
-    /// Whether `text` is this name, which needs no dump.
+    /// Whether `text` is this name, which needs no dump. In tests, what
+    /// [`Name::get`] makes up without one is the name too.
     fn is(self, text: &str) -> bool {
+        #[cfg(any(test, feature = "fixture"))]
+        if text.starts_with('#') && text == self.placeholder() {
+            return true;
+        }
         hash(text) == self.0
+    }
+
+    /// What a test reads for a name the dump lacks: its hash in hex.
+    #[cfg(any(test, feature = "fixture"))]
+    fn placeholder(self) -> String {
+        format!("#{:016x}", self.0)
     }
 
     /// The name up to and including its last `_`, for matching a family of
@@ -155,25 +166,23 @@ impl Name {
     /// lacks it. Outside tests, and in [`unopened`], either is a bug, and
     /// panics: the name would reach the game as its hash.
     pub fn get(self) -> &'static str {
+        #[cfg(any(test, feature = "fixture"))]
         static MISSING: OnceLock<std::sync::Mutex<HashMap<u64, &'static str>>> = OnceLock::new();
         if let Some(name) = lookup(self.0) {
             return name;
         }
         #[cfg(any(test, feature = "fixture"))]
-        let placeholder = !UNOPENED.get();
-        #[cfg(not(any(test, feature = "fixture")))]
-        let placeholder = false;
-        if !placeholder {
-            let at = ROMFS.get().map_or(" (none open yet)".into(), |r| {
-                format!(" at {}", r.root().display())
-            });
-            panic!("game name #{:016x} is not in the dump{at}", self.0);
+        if !UNOPENED.get() {
+            let missing = MISSING.get_or_init(Default::default);
+            let mut missing = missing.lock().unwrap_or_else(|e| e.into_inner());
+            return missing
+                .entry(self.0)
+                .or_insert_with(|| self.placeholder().leak());
         }
-        let missing = MISSING.get_or_init(Default::default);
-        let mut missing = missing.lock().unwrap_or_else(|e| e.into_inner());
-        missing
-            .entry(self.0)
-            .or_insert_with(|| format!("#{:016x}", self.0).leak())
+        let at = ROMFS.get().map_or(" (none open yet)".into(), |r| {
+            format!(" at {}", r.root().display())
+        });
+        panic!("game name #{:016x} is not in the dump{at}", self.0);
     }
 }
 
@@ -209,7 +218,7 @@ mod tests {
     /// The lists that sort names by what the game has them for.
     const SORTED: [&str; 6] = ["actor", "flag", "flow", "item", "map", "scene"];
     /// Those of [`SORTED`] whose names have a type of their own.
-    const TYPED: [&str; 2] = ["flag", "map"];
+    const TYPED: [&str; 4] = ["actor", "flag", "item", "map"];
 
     /// What `lists` hold, each as its list, its const and its hash.
     fn all_of(
@@ -266,8 +275,8 @@ mod tests {
             })
             .collect();
         // A part of a map has no file under its own name.
-        let actor =
-            |hash| lookup(hash).is_some_and(|n| romfs.has(&format!("Pack/Actor/{n}.pack.zs")));
+        let actors = actors(&romfs);
+        let actor = |hash| actors.contains(&hash);
         let map = |hash| maps.contains(&hash);
         sorted_right("map", map, |hash| !map(hash) && actor(hash));
     }
@@ -281,6 +290,44 @@ mod tests {
         let flag = |hash| lookup(hash).is_some_and(|n| gd.table(n).is_some());
         // Two are spelled in the dump only in parts, so nothing reads them here.
         sorted_right("flag", flag, |hash| lookup(hash).is_some() && !flag(hash));
+    }
+
+    /// Every actor's hash, by its pack. Listed, since a Mac finds a file asked
+    /// for in the wrong case, and a model can differ from its actor by that.
+    fn actors(romfs: &Romfs) -> BTreeSet<u64> {
+        let packs = romfs.files("Pack/Actor").unwrap();
+        let name = |rel: &String| hash(rel.rsplit('/').next()?.strip_suffix(".pack.zs")?).into();
+        packs.iter().filter_map(name).collect()
+    }
+
+    /// Every item's hash: the rows of the game's own item table.
+    fn items(romfs: &Romfs) -> BTreeSet<u64> {
+        let table = romfs.read(crate::actors::POUCH_ACTOR_INFO).unwrap();
+        let doc = ounce_formats::BymlDoc::parse(&table).unwrap();
+        (doc.root.as_array().unwrap().iter())
+            .map(|row| hash(crate::actors::row_id(row)))
+            .collect()
+    }
+
+    #[test]
+    fn an_item_is_in_the_item_list() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let items = items(&romfs);
+        let item = |hash| items.contains(&hash);
+        sorted_right("item", item, |hash| !item(hash));
+    }
+
+    #[test]
+    fn an_actor_is_in_the_actor_list() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (actors, items) = (actors(&romfs), items(&romfs));
+        // Most items are actors too, and those sit with the items.
+        let actor = |hash| actors.contains(&hash) && !items.contains(&hash);
+        sorted_right("actor", actor, |hash| !actor(hash));
     }
 
     // The two tests below spell names out on purpose: they check the hash and

@@ -9,14 +9,14 @@ use ounce_formats::murmur3;
 
 use super::{GRID, Inventory};
 use crate::grid::{OCARINAS, SCALES, STRENGTH};
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::savefile::Edit;
 
 /// A change of what Link owns, made by the game's own give or take.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Move {
-    Give(&'static Name),
-    Take(&'static Name),
+    Give(&'static ItemName),
+    Take(&'static ItemName),
 }
 
 const LIFT_GRADE: &str = "PlayerStatus.LiftGrade";
@@ -36,7 +36,7 @@ const NO_OCARINA: [&str; 1] = [""];
 /// The entry a line's top tier held writes past its counts, if any, and
 /// its value by how many tiers are held. A number past the values writes
 /// nothing.
-fn follower(tiers: &[&Name]) -> Option<(u32, &'static [&'static str])> {
+fn follower(tiers: &[&ItemName]) -> Option<(u32, &'static [&'static str])> {
     let (name, values): (&str, &[&str]) = match tiers {
         STRENGTH => (LIFT_GRADE, &GRADES),
         SCALES => (DIVE_DEPTH, &DEPTHS),
@@ -92,11 +92,13 @@ impl Inventory {
         let Some((entry, values)) = follower(slot.tiers) else {
             return Vec::new();
         };
-        let held =
-            |a: &&'static Name| match edits.iter().find(|e| e.hash == self.keys[self.seat(a)]) {
-                Some(e) => e.value != "0",
-                None => self.value(a) > 0,
-            };
+        let held = |a: &&'static ItemName| match edits
+            .iter()
+            .find(|e| e.hash == self.keys[self.seat(a)])
+        {
+            Some(e) => e.value != "0",
+            None => self.value(a) > 0,
+        };
         let top = (slot.tiers.iter()).rposition(held).map_or(0, |i| i + 1);
         (values.get(top).into_iter())
             .map(|value| Edit::new(entry, *value))
@@ -122,14 +124,14 @@ mod tests {
 
     use super::super::tests::{cell_at, inventory, inventory_of};
     use super::*;
-    use crate::known::{actor, item};
+    use crate::known::{ItemName, item};
 
-    fn h(a: &Name) -> u32 {
+    fn h(a: &ItemName) -> u32 {
         murmur3(a)
     }
 
     /// The grid holding `held`, each a pouch count with an `IsGet`.
-    fn holding(held: &[&'static Name]) -> Inventory {
+    fn holding(held: &[&'static ItemName]) -> Inventory {
         let mut inv = inventory();
         let actors = GRID.iter().flat_map(|s| s.tiers.iter());
         inv.owned = actors.map(|&a| (h(a), h(a) ^ 1)).collect();
@@ -137,7 +139,7 @@ mod tests {
         inv
     }
 
-    fn edit(a: &Name, value: &str) -> Edit {
+    fn edit(a: &ItemName, value: &str) -> Edit {
         Edit::new(h(a), value)
     }
 
@@ -197,17 +199,17 @@ mod tests {
     #[test]
     fn strength_writes_the_grade_its_top_tier_lifts_at() {
         needs_names!();
-        let grade = |held: &[&'static Name], edits: &[Edit]| {
+        let grade = |held: &[&'static ItemName], edits: &[Edit]| {
             let inv = holding(held);
             let at = cell_at(&inv.cells(), "Strength");
             inv.follows(at, edits)
         };
         let lift = |v: &str| vec![Edit::new(murmur3(LIFT_GRADE), v)];
-        let silver = actor::ARMOR_ADULT_GAUNTLET_SILVER;
-        let goron = actor::ARMOR_CHILD_GAUNTLET_GORON;
+        let silver = item::ARMOR_ADULT_GAUNTLET_SILVER;
+        let goron = item::ARMOR_CHILD_GAUNTLET_GORON;
         assert_eq!(grade(&[goron, silver], &[edit(silver, "0")]), lift("Low"));
         assert_eq!(grade(&[goron], &[edit(goron, "0")]), lift("None"));
-        let gold = actor::ARMOR_ADULT_GAUNTLET_GOLD;
+        let gold = item::ARMOR_ADULT_GAUNTLET_GOLD;
         assert_eq!(grade(&[goron, silver], &[edit(gold, "1")]), lift("High"));
     }
 

@@ -62,16 +62,16 @@ use crate::actors;
 use crate::actors::{ANIMATION, COMPONENTS, Tables};
 use crate::checks::swap_strings;
 use crate::copies::{UNTURNED, get_copy};
-use crate::known::{Name, item};
+use crate::known::{ItemName, item};
 use crate::standins::{Stand, StandIn};
 
 #[cfg(test)]
 pub(crate) mod fixture;
 
 /// The items the game leaves out of Link's hands.
-pub(crate) const UNBOUND: [&Name; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
+pub(crate) const UNBOUND: [&ItemName; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
 /// Whose actor each becomes.
-const LENDER: &Name = item::HOOKSHOT;
+const LENDER: &ItemName = item::HOOKSHOT;
 const PERFORMER: &str = "EventPerformerRef";
 const SETTING: &str = "SystemSetting";
 /// The item's own parts that give way to the lender's: what binds it to
@@ -182,7 +182,6 @@ mod tests {
     use crate::checks;
     use crate::copies::chest_drop;
     use crate::game::dev_dump;
-    use crate::known::actor;
     use crate::known::field;
     use crate::standins;
 
@@ -232,12 +231,12 @@ mod tests {
                 &row(&tables.actor, &dropped).unwrap()[crate::known::field::ACTOR_NAME.get()];
             assert_eq!(named.as_string().unwrap().as_str(), unturned.get());
         }
-        let sword = pack_in(&romfs, &dir, &chest_drop(actor::WEAPON_SWORD_MASTER));
-        let lean = actors::own_pose(actor::WEAPON_SWORD_BIGGORON);
+        let sword = pack_in(&romfs, &dir, &chest_drop(item::WEAPON_SWORD_MASTER));
+        let lean = actors::own_pose(item::WEAPON_SWORD_BIGGORON);
         assert_eq!(archives(&sword), [standins::SPIN.to_string(), lean]);
         assert_eq!(chest_drop(item::HOOKSHOT), item::HOOKSHOT.get());
         assert_eq!(
-            get_copy(actor::WEAPON_SWORD_MASTER),
+            get_copy(item::WEAPON_SWORD_MASTER),
             "Item_Rando_SwordMaster"
         );
     }
@@ -331,7 +330,7 @@ mod tests {
     /// What a chest may be dealt that isn't held up to turn: the
     /// Scarecrow's Song never reaches the pool (#1402), and bugs (a bush's
     /// drop) are a critter that flies off, not an item held up.
-    const NOT_HELD: [&Name; 2] = [item::MELODY_SCARECROW_SONG, actor::ANIMAL_INSECT];
+    const NOT_HELD: [&ItemName; 2] = [item::MELODY_SCARECROW_SONG, item::ANIMAL_INSECT];
 
     /// Whatever a chest is dealt, what it drops turns in the get: the
     /// item's own actor, or its get copy (#912, #1692).

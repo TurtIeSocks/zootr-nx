@@ -161,7 +161,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use zootr_game::known::{actor, map};
+    use zootr_game::known::{actor, field, map};
 
     #[test]
     fn earlier_nights_give_each_spot_its_age_and_whether_it_gave_its_item() {
@@ -217,7 +217,7 @@ mod tests {
         ];
         let mut known = Known::default();
         learn(&mut known, &rows.join("\n"));
-        let kinds = HashSet::from([actor::OBJ_POT_A.to_string(), "Kokiri Shop".to_owned()]);
+        let kinds = HashSet::from([field::OBJ_POT_A.to_string(), "Kokiri Shop".to_owned()]);
         assert_eq!(known.kinds, kinds);
         assert_eq!(
             holder_kind(actor::OBJ_T_BOX_A_02_NO_BAKE),

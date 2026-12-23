@@ -10,7 +10,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::{Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
-use crate::known::{Name, item, ours};
+use crate::known::{ItemName, item, ours};
 use crate::made::Made;
 use crate::paint::{Host, Look};
 use crate::text::{CopyLine, Says};
@@ -22,11 +22,11 @@ mod outline;
 use look::{FEATHER_TEXTURE, ICON};
 
 pub const NAME: &str = ours::ROCS_FEATHER;
-pub const FEATHER: &Name = ours::name::ROCS_FEATHER;
+pub const FEATHER: &ItemName = ours::name::ROCS_FEATHER;
 
 /// The item whose pack, rows and model the copy takes: one that does
 /// nothing by being owned under another name.
-pub(crate) const LIKE: &Name = item::AGONY_STONE;
+pub(crate) const LIKE: &ItemName = item::AGONY_STONE;
 
 /// The copy's model: the Stone of Agony's, named as long, its maps made
 /// flat (the feather's UVs don't fit them).

@@ -35,7 +35,7 @@ pub const NO_RESPAWN: &str =
 pub const POUCH_ACTOR: &Name = field::POUCH_ACTOR;
 pub const PRICE: &Name = field::PRICE_PARAM;
 /// On in every item's pouch content and off in every field drop's
-/// (`actor::OBJ_ARROW_FIRE`). A pickup stand-in with it on opened its get window
+/// (`item::OBJ_ARROW_FIRE`). A pickup stand-in with it on opened its get window
 /// and gave nothing. Off, the Fire Arrow and Hookshot reached the
 /// pouch (Mac, 2026-11-15). A shop grants by name, and keeps the item's.
 pub const COUNT_CHECK: &Name = field::IS_COUNT_CHECK_ON_FIRST_GET;

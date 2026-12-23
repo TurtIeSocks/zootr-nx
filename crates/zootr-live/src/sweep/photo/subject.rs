@@ -259,7 +259,7 @@ pub(super) fn by_hand(line: Line) -> Line {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_game::known::actor;
+    use zootr_game::known::{actor, item};
 
     #[test]
     fn a_hand_shot_says_so_and_has_no_side() {
@@ -352,10 +352,10 @@ mod tests {
     #[test]
     fn hob_looks_for_what_the_holder_is() {
         needs_names!();
-        let gold = format!("{}_01", &**actor::ENEMY_SKULLTULA_GOLD);
+        let gold = format!("{}_01", actor::ENEMY_SKULLTULA_GOLD.get());
         assert_eq!(what(&gold, "Gold Skulltula"), "Gold Skulltula");
         assert_eq!(what(actor::OBJ_T_BOX_A_01, "Small Key"), "chest");
-        let heart = what(actor::OBJ_HEART_CONTAINER, "Heart container");
+        let heart = what(item::OBJ_HEART_CONTAINER, "Heart container");
         assert_eq!(heart, "heart container");
     }
 

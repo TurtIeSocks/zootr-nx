@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 use crate::foreign::Foreign;
 use crate::keys::KeyModes;
 use crate::keys::copies::name_of;
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::names::Names;
 use crate::pack_rows;
 use crate::packs::Packs;
@@ -20,7 +20,7 @@ pub struct SeedNames {
     /// What this seed calls an item in place of the game's text.
     own: HashMap<String, String>,
     /// One of each ammo, by its pack ([`Self::packs`]).
-    singles: Vec<(&'static Name, String)>,
+    singles: Vec<(&'static ItemName, String)>,
     /// The seed's lines, with progressive items on: [`Self::dealt`] names
     /// a level of a line they climb by its line.
     progressive: Option<Lines>,

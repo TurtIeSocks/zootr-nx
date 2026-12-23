@@ -25,15 +25,15 @@ const MARKED: &[(&Name, &[&Name])] = &[
     ),
     (
         flow::LOST_WOOD_SCRUB_FOREST_STAGE_ELDER_SKULL_MASK_FIRST,
-        &[actor::ENEMY_SCRUB_FOREST_STAGE_ELDER],
+        &[actor::ENEMY_SCRUB_FOREST_STAGE_ELDER.name()],
     ),
     (
         flow::LOST_WOOD_SCRUB_FOREST_STAGE_ELDER_TRUE_MASK_FIRST,
-        &[actor::ENEMY_SCRUB_FOREST_STAGE_ELDER],
+        &[actor::ENEMY_SCRUB_FOREST_STAGE_ELDER.name()],
     ),
     (
         flow::MINI_GAME_FROG_TENORS,
-        &[actor::OCARINA_POINT_MINI_GAME_FROG_TENORS],
+        &[actor::OCARINA_POINT_MINI_GAME_FROG_TENORS.name()],
     ),
     // Richard's owner stands by the fountain by day; Link hands him back
     // south of it, at the hexagonal tower.
@@ -41,106 +41,139 @@ const MARKED: &[(&Name, &[&Name])] = &[
         flow::SUB_EVENT_FIND_RICHARD,
         &[field::SUB_EVENT_FIND_RICHARD_LINK_STAY],
     ),
-    (flow::MINIGAME_CATCH_CUCCO, &[actor::NPC_HYLIA_049_CHILD]),
+    (
+        flow::MINIGAME_CATCH_CUCCO,
+        &[actor::NPC_HYLIA_049_CHILD.name()],
+    ),
     (
         flow::MINIGAME_FIND_OUT_CUCCO,
-        &[actor::NPC_HYLIA_TALON_CHILD],
+        &[actor::NPC_HYLIA_TALON_CHILD.name()],
     ),
     // Each Great Fairy rises where Link plays to her.
     (
         scene::FAIRY_FOUNTAIN_POWER,
-        &[actor::OBJ_TRI_FORCE_POINT_A_01],
+        &[actor::OBJ_TRI_FORCE_POINT_A_01.name()],
     ),
     (
         scene::FAIRY_FOUNTAIN_DIN,
-        &[actor::OBJ_TRI_FORCE_POINT_A_02],
+        &[actor::OBJ_TRI_FORCE_POINT_A_02.name()],
     ),
     (
         scene::FAIRY_FOUNTAIN_FRORE,
-        &[actor::OBJ_TRI_FORCE_POINT_A_03],
+        &[actor::OBJ_TRI_FORCE_POINT_A_03.name()],
     ),
     (
         scene::FAIRY_FOUNTAIN_WISDOM,
-        &[actor::OBJ_TRI_FORCE_POINT_A_04],
+        &[actor::OBJ_TRI_FORCE_POINT_A_04.name()],
     ),
     (
         scene::FAIRY_FOUNTAIN_NAYRU,
-        &[actor::OBJ_TRI_FORCE_POINT_A_05],
+        &[actor::OBJ_TRI_FORCE_POINT_A_05.name()],
     ),
     (
         scene::FAIRY_FOUNTAIN_COURAGE,
-        &[actor::OBJ_TRI_FORCE_POINT_A_06],
+        &[actor::OBJ_TRI_FORCE_POINT_A_06.name()],
     ),
-    (scene::GORON_0030, &[actor::NPC_GORON_DARUNIA_CHILD]),
-    (flow::SAGE_OF_FIRE, &[actor::NPC_GORON_DARUNIA_JR_ADULT]),
-    (flow::SAGE_OF_WATER, &[actor::NPC_ZORA_KING_ZORA_ADULT]),
-    (scene::KOKIRI_0130, &[actor::ENEMY_DUNGEON_BOSS_GOHMA]),
+    (scene::GORON_0030, &[actor::NPC_GORON_DARUNIA_CHILD.name()]),
+    (
+        flow::SAGE_OF_FIRE,
+        &[actor::NPC_GORON_DARUNIA_JR_ADULT.name()],
+    ),
+    (
+        flow::SAGE_OF_WATER,
+        &[actor::NPC_ZORA_KING_ZORA_ADULT.name()],
+    ),
+    (
+        scene::KOKIRI_0130,
+        &[actor::ENEMY_DUNGEON_BOSS_GOHMA.name()],
+    ),
     (
         scene::DEATH_MT_TRAIL_0025,
-        &[actor::ENEMY_DUNGEON_BOSS_DODONGO],
+        &[actor::ENEMY_DUNGEON_BOSS_DODONGO.name()],
     ),
     (
         scene::ZORA_FOUNTAIN_0030,
-        &[actor::ENEMY_DUNGEON_BOSS_BARINADE],
+        &[actor::ENEMY_DUNGEON_BOSS_BARINADE.name()],
     ),
     (
         scene::AWAKE_FOREST_GET,
-        &[actor::ENEMY_DUNGEON_BOSS_PHANTOM_GANON],
+        &[actor::ENEMY_DUNGEON_BOSS_PHANTOM_GANON.name()],
     ),
-    (scene::AWAKE_FIRE_GET, &[actor::ENEMY_DUNGEON_BOSS_VOLVAGIA]),
-    (scene::AWAKE_WATER_GET, &[actor::ENEMY_DUNGEON_BOSS_MORPHA]),
+    (
+        scene::AWAKE_FIRE_GET,
+        &[actor::ENEMY_DUNGEON_BOSS_VOLVAGIA.name()],
+    ),
+    (
+        scene::AWAKE_WATER_GET,
+        &[actor::ENEMY_DUNGEON_BOSS_MORPHA.name()],
+    ),
     (
         scene::AWAKE_SHADOW_GET,
-        &[actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO],
+        &[actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO.name()],
     ),
     (
         scene::AWAKE_SPIRIT_GET,
-        &[actor::ENEMY_DUNGEON_BOSS_TWINROVA],
+        &[actor::ENEMY_DUNGEON_BOSS_TWINROVA.name()],
     ),
     // Rauru's medallion waits behind the Master Sword.
     (
         scene::SAGE_ROOM_0005,
-        &[actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01],
+        &[actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01.name()],
     ),
-    (flow::GATHERING_TOKEN_GOLD, &[actor::NPC_SKULL_DAD]),
-    (scene::HRL_CASTLE_0050, &[actor::NPC_HYLIA_ZELDA_CHILD]),
-    (flow::GOTO_HYRULE_CASTLE, &[actor::NPC_HYLIA_MALON_CHILD]),
+    (flow::GATHERING_TOKEN_GOLD, &[actor::NPC_SKULL_DAD.name()]),
+    (
+        scene::HRL_CASTLE_0050,
+        &[actor::NPC_HYLIA_ZELDA_CHILD.name()],
+    ),
+    (
+        flow::GOTO_HYRULE_CASTLE,
+        &[actor::NPC_HYLIA_MALON_CHILD.name()],
+    ),
     (
         scene::TIME_TEMPLE_0130,
         &[flow::MARKET_ADULT_FIELD_GET_ARROW_LIGHT],
     ),
-    (scene::GERUDO_0025, &[actor::NPC_GERUDO_006]),
+    (scene::GERUDO_0025, &[actor::NPC_GERUDO_006.name()]),
     (
         flow::MINI_GAME_FISHING,
         &[
-            actor::NPC_HYLIA_FISHMAN_001_CHILD,
-            actor::NPC_HYLIA_FISHMAN_001_ADULT,
+            actor::NPC_HYLIA_FISHMAN_001_CHILD.name(),
+            actor::NPC_HYLIA_FISHMAN_001_ADULT.name(),
         ],
     ),
     // The Fisherman's Hat is an adult's check.
     (
         flow::MINI_GAME_FISHING_SUB,
-        &[actor::NPC_HYLIA_FISHMAN_001_ADULT],
+        &[actor::NPC_HYLIA_FISHMAN_001_ADULT.name()],
     ),
-    (flow::MINIGAME_HORSEBACK_ARCHERY, &[actor::NPC_GERUDO_008]),
-    (flow::MINI_GAME_DIVING, &[actor::MINI_GAME_SUPPORTER]),
+    (
+        flow::MINIGAME_HORSEBACK_ARCHERY,
+        &[actor::NPC_GERUDO_008.name()],
+    ),
+    (flow::MINI_GAME_DIVING, &[actor::MINI_GAME_SUPPORTER.name()]),
     (
         flow::MINI_GAME_BOMBCHU_BOWLING,
-        &[actor::NPC_HYLIA_067_SHOP_CHILD],
+        &[actor::NPC_HYLIA_067_SHOP_CHILD.name()],
     ),
     (
         scene::DEATH_MT_TRAIL_0050,
-        &[actor::NPC_GORON_BIGGORON_ADULT],
+        &[actor::NPC_GORON_BIGGORON_ADULT.name()],
     ),
     (
         flow::MINI_GAME_HIT_TARGET,
-        &[actor::MINI_GAME_HIT_TARGET_MANAGER],
+        &[actor::MINI_GAME_HIT_TARGET_MANAGER.name()],
     ),
-    (scene::MELODY_GET_ZELDA, &[actor::NPC_HYLIA_IMPA_CHILD]),
-    (scene::MELODY_GET_EPONA, &[actor::NPC_HYLIA_MALON_CHILD]),
+    (
+        scene::MELODY_GET_ZELDA,
+        &[actor::NPC_HYLIA_IMPA_CHILD.name()],
+    ),
+    (
+        scene::MELODY_GET_EPONA,
+        &[actor::NPC_HYLIA_MALON_CHILD.name()],
+    ),
     (
         scene::MELODY_GET_SARIA,
-        &[actor::NPC_KOKIRI_SARIA_CHILD_SACRED_FOREST_MEADOW],
+        &[actor::NPC_KOKIRI_SARIA_CHILD_SACRED_FOREST_MEADOW.name()],
     ),
     (
         scene::MELODY_GET_FOREST,
@@ -160,9 +193,12 @@ const MARKED: &[(&Name, &[&Name])] = &[
         &[flow::MARKET_ADULT_FIELD_GET_LIGHT_PRELUDE],
     ),
     // The Royal Family's Tomb opens where Link plays at its Triforce.
-    (scene::MELODY_GET_SUN_03, &[actor::OBJ_TRI_FORCE_POINT_A_11]),
+    (
+        scene::MELODY_GET_SUN_03,
+        &[actor::OBJ_TRI_FORCE_POINT_A_11.name()],
+    ),
     // Link's Pocket is given as he wakes, by his own bed.
-    (opening::OPENING, &[actor::OBJ_KOKIRI_BED_A_01]),
+    (opening::OPENING, &[actor::OBJ_KOKIRI_BED_A_01.name()]),
 ];
 
 /// Each gift's givers, by gift hash: in the gift's area, the placements

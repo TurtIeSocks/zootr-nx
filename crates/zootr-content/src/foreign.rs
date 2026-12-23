@@ -21,7 +21,7 @@ use crate::actors::{
 use crate::copies::{MADE, TEXT_PARTS, pointed};
 use crate::ice_traps;
 use crate::keys::{KeyModes, SMALL};
-use crate::known::{Name, actor, field, item};
+use crate::known::{ItemName, field, item};
 use crate::made::made_pack;
 use crate::paint::{Color, Host, Look};
 use crate::text::{Copies, CopyLine, Says};
@@ -59,7 +59,7 @@ pub enum Owner {
 
 /// The item another game's item is a copy of, showing its class's model:
 /// one Link gets once, so it reads as a get of its own.
-pub const STAND_IN: &Name = item::TOKEN_GERUDO;
+pub const STAND_IN: &ItemName = item::TOKEN_GERUDO;
 
 /// The model another game's item shows: a Poe's spirit, a flame Link
 /// never gets loose, its body tinted and its glow colored by the item's
@@ -69,7 +69,7 @@ pub(crate) const CLASS_LOOK: Look = spirit("Obj_RandoAp_");
 /// A Poe's spirit to tint, its copies named after `copy`.
 pub(crate) const fn spirit(copy: &'static str) -> Look {
     Look {
-        host: actor::OBJ_SPIRIT_POE,
+        host: item::OBJ_SPIRIT_POE,
         material: Some(field::MT_BODY),
         kinds: &["Alb", "AO", "Emm", "Gn0", "Nrm", "Rgh"],
         others: &["{}_Body_Gn0"],

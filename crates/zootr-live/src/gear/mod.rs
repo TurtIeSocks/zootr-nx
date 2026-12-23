@@ -18,7 +18,7 @@ use crate::live::{self, Memory};
 use crate::play::Input;
 use crate::target::Target;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{Name, actor, item};
+use zootr_game::known::{ItemName, item};
 use zootr_ids::vocab::Item;
 
 mod names;
@@ -52,15 +52,15 @@ enum Page {
 /// The Collection page, as the game's own `UI/Pouch/PouchTable` lists it on
 /// `CollectArray`: the bags, quivers and wallets, the tokens, the fairy
 /// blessings, the scales, and the gauntlets — which are not on Equipment.
-const COLLECTION: [&Name; 28] = [
+const COLLECTION: [&ItemName; 28] = [
     item::TOKEN_GOLD,
     item::TOKEN_GERUDO,
     item::FAIRY_BLESS_MP,
     item::FAIRY_BLESS_MP_DOUBLE,
     item::FAIRY_BLESS_DEFENSE_DOUBLE,
-    actor::ARMOR_ADULT_GAUNTLET_GOLD,
-    actor::ARMOR_ADULT_GAUNTLET_SILVER,
-    actor::ARMOR_CHILD_GAUNTLET_GORON,
+    item::ARMOR_ADULT_GAUNTLET_GOLD,
+    item::ARMOR_ADULT_GAUNTLET_SILVER,
+    item::ARMOR_CHILD_GAUNTLET_GORON,
     item::SCALE_GOLD,
     item::SCALE_SILVER,
     item::WALLET_LARGE,
@@ -87,33 +87,33 @@ const COLLECTION: [&Name; 28] = [
 /// Link wears or holds out in his free hand, every mask, the Stone of Agony
 /// and the Lens of Truth. The Megaton Hammer (`item::HAMMER`) is not here:
 /// its row sits on the Items page with every other ZR item.
-const EQUIPMENT: [&Name; 26] = [
-    actor::WEAPON_SWORD_BIGGORON,
-    actor::WEAPON_SWORD_GIANT,
-    actor::WEAPON_SWORD_BROKEN_GIANT,
-    actor::WEAPON_SWORD_MASTER,
-    actor::WEAPON_SWORD_KOKIRI,
-    actor::WEAPON_SHIELD_MIRROR,
-    actor::WEAPON_SHIELD_HYLIAN,
-    actor::WEAPON_SHIELD_DEKU,
-    actor::ARMOR_ADULT_ZORA,
-    actor::ARMOR_ADULT_GORON,
-    actor::OBJ_ARMOR_CHILD_NORMAL,
-    actor::ARMOR_ADULT_NORMAL,
+const EQUIPMENT: [&ItemName; 26] = [
+    item::WEAPON_SWORD_BIGGORON,
+    item::WEAPON_SWORD_GIANT,
+    item::WEAPON_SWORD_BROKEN_GIANT,
+    item::WEAPON_SWORD_MASTER,
+    item::WEAPON_SWORD_KOKIRI,
+    item::WEAPON_SHIELD_MIRROR,
+    item::WEAPON_SHIELD_HYLIAN,
+    item::WEAPON_SHIELD_DEKU,
+    item::ARMOR_ADULT_ZORA,
+    item::ARMOR_ADULT_GORON,
+    item::OBJ_ARMOR_CHILD_NORMAL,
+    item::ARMOR_ADULT_NORMAL,
     item::AGONY_STONE,
-    actor::ARMOR_GLASS_TRUTH,
-    actor::ARMOR_CHILD_MASK_AMIIBO_0,
-    actor::ARMOR_CHILD_MASK_AMIIBO_1,
-    actor::ARMOR_CHILD_MASK_TRUTH,
-    actor::ARMOR_CHILD_MASK_GORON,
-    actor::ARMOR_CHILD_MASK_ZORA,
-    actor::ARMOR_CHILD_MASK_GERUDO,
-    actor::ARMOR_CHILD_MASK_BUNNY,
-    actor::ARMOR_CHILD_MASK_SPOOKY,
-    actor::ARMOR_CHILD_MASK_SKULL,
-    actor::ARMOR_CHILD_MASK_KEATON,
-    actor::ARMOR_ADULT_HOVER_BOOT,
-    actor::ARMOR_ADULT_HEAVY_BOOT,
+    item::ARMOR_GLASS_TRUTH,
+    item::ARMOR_CHILD_MASK_AMIIBO_0,
+    item::ARMOR_CHILD_MASK_AMIIBO_1,
+    item::ARMOR_CHILD_MASK_TRUTH,
+    item::ARMOR_CHILD_MASK_GORON,
+    item::ARMOR_CHILD_MASK_ZORA,
+    item::ARMOR_CHILD_MASK_GERUDO,
+    item::ARMOR_CHILD_MASK_BUNNY,
+    item::ARMOR_CHILD_MASK_SPOOKY,
+    item::ARMOR_CHILD_MASK_SKULL,
+    item::ARMOR_CHILD_MASK_KEATON,
+    item::ARMOR_ADULT_HOVER_BOOT,
+    item::ARMOR_ADULT_HEAVY_BOOT,
 ];
 
 /// The page `item` sits on, by the game's own table.
@@ -272,7 +272,7 @@ fn wield<M: Memory, I: Input>(
 
 /// The top tier held of each of `cells`, given whether each tier is held,
 /// cell by cell.
-fn tops(cells: &[Vec<&'static Name>], held: &[bool]) -> Vec<&'static Name> {
+fn tops(cells: &[Vec<&'static ItemName>], held: &[bool]) -> Vec<&'static ItemName> {
     let mut held = held.iter().copied();
     (cells.iter())
         .filter_map(|cell| {
@@ -286,7 +286,7 @@ fn tops(cells: &[Vec<&'static Name>], held: &[bool]) -> Vec<&'static Name> {
 
 /// What Link holds that the menu puts on, each cell's top tier, read in
 /// one request.
-pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static Name>> {
+pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static ItemName>> {
     let key = zootr_game::gamedata::held_key(gd)?;
     let cells = zootr_edits::inventory::menu();
     let keys: Vec<_> = cells.iter().flatten().map(|a| key(a.get())).collect();
@@ -438,7 +438,7 @@ mod tests {
     use ounce_formats::{Byml, BymlDoc};
 
     use super::*;
-    use zootr_game::known::field;
+    use zootr_game::known::{Name, field};
 
     fn buttons(item: &str) -> Vec<&str> {
         steps(item).into_iter().map(|(b, _)| b).collect()
@@ -451,22 +451,22 @@ mod tests {
         for zr in [
             item::RANGE_SLING_SHOT,
             item::HOOKSHOT,
-            actor::WEAPON_RANGE_BOW,
+            item::WEAPON_RANGE_BOW,
             item::HAMMER,
         ] {
             assert_eq!(buttons(zr), [&first[..], &["R", "R", "A", "Plus"]].concat());
         }
         for gear in [
-            actor::ARMOR_ADULT_HEAVY_BOOT,
-            actor::WEAPON_SHIELD_DEKU,
-            actor::ARMOR_CHILD_MASK_BUNNY,
+            item::ARMOR_ADULT_HEAVY_BOOT,
+            item::WEAPON_SHIELD_DEKU,
+            item::ARMOR_CHILD_MASK_BUNNY,
             item::AGONY_STONE,
         ] {
             assert_eq!(buttons(gear), [&first[..], &["R", "A", "Plus"]].concat());
         }
         // The menu opens on the Collection page, so it takes no step.
         for held in [
-            actor::ARMOR_ADULT_GAUNTLET_SILVER,
+            item::ARMOR_ADULT_GAUNTLET_SILVER,
             item::SCALE_GOLD,
             item::QUIVER_LARGE,
         ] {
@@ -530,8 +530,8 @@ mod tests {
 
     #[test]
     fn start_words_name_the_item() {
-        assert_eq!(named("deku-shield"), actor::WEAPON_SHIELD_DEKU.get());
-        assert_eq!(named("master-sword"), actor::WEAPON_SWORD_MASTER.get());
+        assert_eq!(named("deku-shield"), item::WEAPON_SHIELD_DEKU.get());
+        assert_eq!(named("master-sword"), item::WEAPON_SWORD_MASTER.get());
         assert_eq!(named(item::HOOKSHOT.get()), item::HOOKSHOT.get());
     }
 
@@ -607,7 +607,7 @@ mod tests {
 
     #[test]
     fn wielded_boots_say_the_pair_link_wears_after() {
-        let iron = actor::ARMOR_ADULT_HEAVY_BOOT.get();
+        let iron = item::ARMOR_ADULT_HEAVY_BOOT.get();
         let off = Wielded {
             item: iron.into(),
             equipped: true,
@@ -641,12 +641,12 @@ mod tests {
             format!("equipped {}: ZR holds Longshot", item::HOOKSHOT.get())
         );
         let gear = Equipped {
-            item: actor::WEAPON_SHIELD_DEKU.get().into(),
+            item: item::WEAPON_SHIELD_DEKU.get().into(),
             zr: None,
         };
         assert_eq!(
             gear.to_string(),
-            format!("equipped {}", actor::WEAPON_SHIELD_DEKU.get())
+            format!("equipped {}", item::WEAPON_SHIELD_DEKU.get())
         );
     }
 }

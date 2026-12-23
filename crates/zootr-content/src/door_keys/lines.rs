@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 use crate::buildings::{BUILDINGS, Building};
 use crate::flows::{self, Bools, Model, Rewrites, string};
 use crate::gamedata::got_flag;
-use crate::known::{Name, actor, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 use crate::ocarina::Models;
 use crate::text::{Copies, CopyLine, Says};
 use crate::vocab::Item;
@@ -31,32 +31,32 @@ use Doors::{Ages, One};
 /// of its doors.
 const REFUSALS: [(&Name, &Name, Doors); 9] = [
     (
-        flow::NPC_HYLIA_018_SHOP_CHILD,
+        actor::NPC_HYLIA_018_SHOP_CHILD.flow(),
         flow::CHECK_RESTRICTED_DOOR,
         One(Item::MarketBazaarKey),
     ),
     (
-        flow::NPC_HYLIA_020_SHOP_CHILD,
+        actor::NPC_HYLIA_020_SHOP_CHILD.flow(),
         flow::CHECK_RESTRICTED_DOOR,
         One(Item::MarketPotionShopKey),
     ),
     (
-        flow::NPC_HYLIA_021_SHOP_CHILD,
+        actor::NPC_HYLIA_021_SHOP_CHILD.flow(),
         flow::CHECK_RESTRICTED_DOOR,
         One(Item::BombchuShopKey),
     ),
     (
-        flow::NPC_HYLIA_023_SHOP_CHILD,
+        actor::NPC_HYLIA_023_SHOP_CHILD.flow(),
         flow::CHECK_RESTRICTED_DOOR,
         One(Item::MaskShopKey),
     ),
     (
-        flow::NPC_HYLIA_018_SHOP_ADULT,
+        actor::NPC_HYLIA_018_SHOP_ADULT.flow(),
         flow::CHECK_RESTRICTED_DOOR,
         One(Item::KakarikoBazaarKey),
     ),
     (
-        flow::NPC_HYLIA_020_SHOP_ADULT,
+        actor::NPC_HYLIA_020_SHOP_ADULT.flow(),
         flow::CHECK_RESTRICTED_DOOR_ADULT,
         One(Item::KakarikoPotionShopKey),
     ),
@@ -80,7 +80,7 @@ const REFUSALS: [(&Name, &Name, Doors); 9] = [
     ),
 ];
 
-const IS_CHILD: (&Name, &Name) = (actor::PLAYER_EVENT, flow::EVENT_QUERY_PLAYER_IS_CHILD);
+const IS_CHILD: (&ActorName, &Name) = (actor::PLAYER_EVENT, flow::EVENT_QUERY_PLAYER_IS_CHILD);
 
 /// The line `building`'s doors say locked.
 pub(super) fn label(building: &Building) -> String {

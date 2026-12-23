@@ -18,7 +18,7 @@ use crate::nav::graph::{Graph, Via};
 use crate::nav::route::{Route, plan};
 use crate::nav::shape::Solid;
 use zootr_game::items::follow;
-use zootr_game::known::{actor, field};
+use zootr_game::known::{field, item};
 use zootr_game::placed::Placement;
 use zootr_logic::rules::kinds::{Kind, Sets};
 
@@ -98,7 +98,7 @@ pub(super) fn nearest<'f>(
 /// How far a child carries a lit Deku Stick before it burns out, in m:
 /// its wood's burn time (`FixedBurningDuration`, in frames) at his run.
 pub(super) fn stick_reach(romfs: &Romfs) -> Result<f32> {
-    let stick = actor::WEAPON_DEKU_STICK.get();
+    let stick = item::WEAPON_DEKU_STICK.get();
     let frames = (chemistry(romfs, stick)?.iter())
         .find_map(|o| number(o.get(&**field::FIXED_BURNING_DURATION)?))
         .with_context(|| format!("{stick} names no burn time"))?;

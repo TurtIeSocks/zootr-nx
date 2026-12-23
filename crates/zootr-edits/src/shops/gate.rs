@@ -11,18 +11,15 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{Slot, slots};
 use crate::gamedata::Op;
-use crate::known::{Name, actor, field};
+use crate::known::{ItemName, field, item};
 use crate::shows::owned;
 
 /// Each gated goods actor and the item whose `IsGet` opens it.
-const GATED: [(&Name, &Name); 4] = [
-    (actor::SHOP_WEAPON_SHIELD_DEKU, actor::WEAPON_SHIELD_DEKU),
-    (
-        actor::SHOP_WEAPON_SHIELD_HYLIAN,
-        actor::WEAPON_SHIELD_HYLIAN,
-    ),
-    (actor::SHOP_ARMOR_GORON, actor::ARMOR_ADULT_GORON),
-    (actor::SHOP_ARMOR_ZORA, actor::ARMOR_ADULT_ZORA),
+const GATED: [(&ItemName, &ItemName); 4] = [
+    (item::SHOP_WEAPON_SHIELD_DEKU, item::WEAPON_SHIELD_DEKU),
+    (item::SHOP_WEAPON_SHIELD_HYLIAN, item::WEAPON_SHIELD_HYLIAN),
+    (item::SHOP_ARMOR_GORON, item::ARMOR_ADULT_GORON),
+    (item::SHOP_ARMOR_ZORA, item::ARMOR_ADULT_ZORA),
 ];
 
 /// The BoolExp that opens goods selling `item`.
@@ -110,6 +107,7 @@ fn gated(data: &[u8], dealt: &BTreeSet<i32>) -> Result<Option<Vec<u8>>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::Name;
 
     /// Every shield and tunic a keeper sells waits on its BoolExp, and a
     /// dealt index keeps selling its check.

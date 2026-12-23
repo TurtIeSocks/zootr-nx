@@ -92,7 +92,7 @@ mod tests {
         };
         let find = |id: String| g.find(&id).unwrap_or_else(|e| panic!("{e:#}"));
         let path = |a: usize, b: usize| !g.trace(a, b).paths.is_empty();
-        let gold = &**actor::ENEMY_SKULLTULA_GOLD;
+        let gold = actor::ENEMY_SKULLTULA_GOLD.get();
         let skulltula = find(format!("actor:{gold}"));
         let night = map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get();
         let night = find(format!("graph:{night}.logic.module"));

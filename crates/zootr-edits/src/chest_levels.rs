@@ -294,7 +294,7 @@ mod tests {
     fn hookshot(romfs: &Romfs) -> Levels {
         let mut drops = HashMap::from([
             (1, Drop::from(item::HOOKSHOT.to_string())),
-            (2, Drop::from(actor::OBJ_RUPEE_RED.to_string())),
+            (2, Drop::from(item::OBJ_RUPEE_RED.to_string())),
         ]);
         for (n, (key, _)) in (3..).zip(keys()) {
             drops.insert(n, Drop::from(key));
@@ -465,7 +465,7 @@ mod tests {
                 chest(small, item::HOOKSHOT, None),
                 chest(small, item::HOOKSHOT, Some(&mido)),
                 chest(small, item::HOOKSHOT, Some("FakeScene_Open")),
-                chest(small, actor::OBJ_RUPEE_RED, None),
+                chest(small, item::OBJ_RUPEE_RED, None),
                 placed(crate::dream::CHESTS[0].hash(), small, item::HOOKSHOT, None),
             ]),
         )]);

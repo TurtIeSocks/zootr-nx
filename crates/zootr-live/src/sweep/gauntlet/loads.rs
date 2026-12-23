@@ -146,7 +146,7 @@ mod tests {
         let holders = holders(&romfs, &settings, &places).unwrap();
         let new_game = zootr_edits::start_edits::new_game(&settings).unwrap();
         let dealt = zootr_logic::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let heart = zootr_game::known::actor::OBJ_HEART_CONTAINER.to_string();
+        let heart = zootr_game::known::item::OBJ_HEART_CONTAINER.to_string();
         let hearts: Vec<u64> = (dealt.iter())
             .filter(|c| c.holder == heart)
             .map(|c| c.hash)

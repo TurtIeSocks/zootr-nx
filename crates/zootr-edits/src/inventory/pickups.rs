@@ -5,13 +5,13 @@
 use ounce_formats::Texture;
 
 use super::{Glyph, Got};
-use crate::known::{Name, actor, item};
+use crate::known::{ItemName, item};
 
 /// What a pickup shows.
 #[derive(Clone, Copy)]
 enum Icon {
     /// A dump icon, by its name.
-    Dump(&'static Name),
+    Dump(&'static ItemName),
     /// One painted here (`painted`), by our own name.
     Painted(&'static str),
     /// None: the dump has none (a magic jar), so the glyph draws.
@@ -26,7 +26,7 @@ const SILVER_POUCH: &str = "silver-pouch";
 
 /// The bottles the grid draws empty (its cells hold any), which show
 /// their own icon here.
-const BOTTLED: [&Name; 11] = [
+const BOTTLED: [&ItemName; 11] = [
     item::BOTTLE_MILK,
     item::BOTTLE_RED_POTION,
     item::BOTTLE_GREEN_POTION,
@@ -36,83 +36,83 @@ const BOTTLED: [&Name; 11] = [
     item::BOTTLE_BUG,
     item::BOTTLE_POE,
     item::BOTTLE_BIG_POE,
-    actor::ITEM_BOTTLE_BLUE_FIRE,
+    item::BOTTLE_BLUE_FIRE,
     item::BOTTLE_LETTER,
 ];
 
 /// Each pickup, by the icon it shows and its glyph, in the pickups' own
 /// order ([`order`]).
-const JUNK: [(&[&Name], Icon, Glyph); 19] = [
+const JUNK: [(&[&ItemName], Icon, Glyph); 19] = [
     (
-        &[actor::OBJ_RUPEE_GREEN],
-        Icon::Dump(actor::OBJ_RUPEE_GREEN),
+        &[item::OBJ_RUPEE_GREEN],
+        Icon::Dump(item::OBJ_RUPEE_GREEN),
         Glyph::Rupee,
     ),
     (
-        &[actor::OBJ_RUPEE_BLUE],
-        Icon::Dump(actor::OBJ_RUPEE_BLUE),
+        &[item::OBJ_RUPEE_BLUE],
+        Icon::Dump(item::OBJ_RUPEE_BLUE),
         Glyph::Rupee,
     ),
     (
-        &[actor::OBJ_RUPEE_RED],
-        Icon::Dump(actor::OBJ_RUPEE_RED),
+        &[item::OBJ_RUPEE_RED],
+        Icon::Dump(item::OBJ_RUPEE_RED),
         Glyph::Rupee,
     ),
     (
-        &[actor::OBJ_RUPEE_PURPLE],
-        Icon::Dump(actor::OBJ_RUPEE_PURPLE),
+        &[item::OBJ_RUPEE_PURPLE],
+        Icon::Dump(item::OBJ_RUPEE_PURPLE),
         Glyph::Rupee,
     ),
     (
-        &[actor::OBJ_RUPEE_GOLD],
-        Icon::Dump(actor::OBJ_RUPEE_GOLD),
+        &[item::OBJ_RUPEE_GOLD],
+        Icon::Dump(item::OBJ_RUPEE_GOLD),
         Glyph::Rupee,
     ),
     (
-        &[actor::T_BOX_RUPEE_GREEN],
-        Icon::Dump(actor::OBJ_RUPEE_GREEN),
+        &[item::T_BOX_RUPEE_GREEN],
+        Icon::Dump(item::OBJ_RUPEE_GREEN),
         Glyph::Rupee,
     ),
     (
-        &[actor::T_BOX_RUPEE_BLUE],
-        Icon::Dump(actor::OBJ_RUPEE_BLUE),
+        &[item::T_BOX_RUPEE_BLUE],
+        Icon::Dump(item::OBJ_RUPEE_BLUE),
         Glyph::Rupee,
     ),
     (
-        &[actor::T_BOX_RUPEE_RED],
-        Icon::Dump(actor::OBJ_RUPEE_RED),
+        &[item::T_BOX_RUPEE_RED],
+        Icon::Dump(item::OBJ_RUPEE_RED),
         Glyph::Rupee,
     ),
     (
-        &[actor::T_BOX_RUPEE_PURPLE],
-        Icon::Dump(actor::OBJ_RUPEE_PURPLE),
+        &[item::T_BOX_RUPEE_PURPLE],
+        Icon::Dump(item::OBJ_RUPEE_PURPLE),
         Glyph::Rupee,
     ),
     (
-        &[actor::T_BOX_RUPEE_GOLD],
-        Icon::Dump(actor::OBJ_RUPEE_GOLD),
+        &[item::T_BOX_RUPEE_GOLD],
+        Icon::Dump(item::OBJ_RUPEE_GOLD),
         Glyph::Rupee,
     ),
     (
         &[
-            actor::OBJ_ARROW_BUNDLE_SMALL,
-            actor::OBJ_ARROW_BUNDLE_MEDIUM,
-            actor::OBJ_ARROW_BUNDLE_LARGE,
-            actor::T_BOX_ARROW_BUNDLE_SMALL,
-            actor::T_BOX_ARROW_BUNDLE_MEDIUM,
-            actor::T_BOX_ARROW_BUNDLE_LARGE,
+            item::OBJ_ARROW_BUNDLE_SMALL,
+            item::OBJ_ARROW_BUNDLE_MEDIUM,
+            item::OBJ_ARROW_BUNDLE_LARGE,
+            item::T_BOX_ARROW_BUNDLE_SMALL,
+            item::T_BOX_ARROW_BUNDLE_MEDIUM,
+            item::T_BOX_ARROW_BUNDLE_LARGE,
         ],
         Icon::Dump(item::ARROW_NORMAL),
         Glyph::Quiver,
     ),
     (
-        &[actor::OBJ_BOMB, item::BOMB_BUNDLE_SMALL],
+        &[item::OBJ_BOMB, item::BOMB_BUNDLE_SMALL],
         Icon::Dump(item::BOMB),
         Glyph::Bombs,
     ),
     (
         &[
-            actor::OBJ_BOMBCHU,
+            item::OBJ_BOMBCHU,
             item::BOMBCHU_BUNDLE_SMALL,
             item::BOMBCHU_BUNDLE_MEDIUM,
             item::BOMBCHU_BUNDLE_LARGE,
@@ -121,35 +121,35 @@ const JUNK: [(&[&Name], Icon, Glyph); 19] = [
         Glyph::Bombchus,
     ),
     (
-        &[actor::OBJ_DEKU_NUT, actor::T_BOX_DEKU_NUT_BUNDLE],
+        &[item::OBJ_DEKU_NUT, item::T_BOX_DEKU_NUT_BUNDLE],
         Icon::Dump(item::DEKU_NUT),
         Glyph::Nuts,
     ),
     (
-        &[actor::OBJ_DEKU_SEED, actor::T_BOX_DEKU_SEED_BUNDLE],
+        &[item::OBJ_DEKU_SEED, item::T_BOX_DEKU_SEED_BUNDLE],
         Icon::Dump(item::DEKU_SEED),
         Glyph::Slingshot,
     ),
     (
-        &[actor::OBJ_DEKU_STICK, item::DEKU_STICK_BUNDLE_SMALL],
+        &[item::OBJ_DEKU_STICK, item::DEKU_STICK_BUNDLE_SMALL],
         Icon::Dump(item::DEKU_STICK),
         Glyph::Sticks,
     ),
     (
-        &[actor::OBJ_HEART, actor::OBJ_HEART_IN_WATER],
-        Icon::Dump(actor::OBJ_HEART_CONTAINER),
+        &[item::OBJ_HEART, item::OBJ_HEART_IN_WATER],
+        Icon::Dump(item::OBJ_HEART_CONTAINER),
         Glyph::Heart,
     ),
     (
-        &[actor::OBJ_FAIRY],
-        Icon::Dump(actor::OBJ_FAIRY),
+        &[item::OBJ_FAIRY],
+        Icon::Dump(item::OBJ_FAIRY),
         Glyph::Heart,
     ),
     (
         &[
-            actor::OBJ_MAGIC_JAR_SMALL,
-            actor::OBJ_MAGIC_JAR_LARGE,
-            actor::TBOX_MAGIC_JAR_LARGE,
+            item::OBJ_MAGIC_JAR_SMALL,
+            item::OBJ_MAGIC_JAR_LARGE,
+            item::TBOX_MAGIC_JAR_LARGE,
         ],
         Icon::None,
         Glyph::Magic,
@@ -176,7 +176,7 @@ pub fn order(actor: &str) -> Option<usize> {
 /// silver rupee and its pouch, in the seed's silver.
 pub(crate) fn painted(name: &str, t: &Texture) -> Option<(&'static str, Texture)> {
     let to = match name {
-        n if actor::OBJ_RUPEE_GREEN == n => SILVER_RUPEE,
+        n if item::OBJ_RUPEE_GREEN == n => SILVER_RUPEE,
         n if item::WALLET_SMALL == n => SILVER_POUCH,
         _ => return None,
     };

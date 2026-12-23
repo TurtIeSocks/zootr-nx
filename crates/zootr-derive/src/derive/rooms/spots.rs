@@ -11,7 +11,7 @@ use super::inputs::{Scope, Whole};
 use super::tuning::NEAR;
 use crate::derive::words;
 use crate::nav::Level;
-use zootr_game::known::{actor, field, map as maps};
+use zootr_game::known::{actor, map as maps};
 use zootr_game::placed::Placement;
 use zootr_game::world::NO_START_POS;
 use zootr_logic::rules::Book;
@@ -29,7 +29,7 @@ pub(super) type Spots = BTreeMap<(u32, &'static str), BTreeMap<u32, String>>;
 pub(crate) fn exit_markers<'p>(placed: &[&'p Placement], label: &str) -> Vec<&'p Placement> {
     let is = |p: &&Placement, name: &zootr_game::known::Name| p.name == name.get();
     let trigger = (placed.iter().copied())
-        .filter(|p| is(p, field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR))
+        .filter(|p| is(p, actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR))
         .find(|p| p.label.as_deref() == Some(label));
     let Some(trigger) = trigger else {
         return vec![];

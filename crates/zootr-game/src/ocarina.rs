@@ -6,11 +6,11 @@ use anyhow::{Context, Result};
 use ounce_formats::{Flowchart, Params, Value};
 
 use crate::flows::{self, BANC_CHANGE, Model, events};
-use crate::known::{Name, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 
 const OCARINA: &Name = scene::SY_OCARINA;
-const TALK: (&Name, &Name) = (field::SYSTEM_TEXT_NPC, flow::EVENT_TALK);
-const CHOICE: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_QUERY_TALK_CHOICE2);
+const TALK: (&ActorName, &Name) = (actor::SYSTEM_TEXT_NPC, flow::EVENT_TALK);
+const CHOICE: (&ActorName, &Name) = (actor::GAME_SYSTEM_ACTOR, flow::EVENT_QUERY_TALK_CHOICE2);
 
 /// The flow's message file.
 pub static TEXT: LazyLock<String> = LazyLock::new(|| format!("EventFlowMsg/{}", OCARINA.get()));

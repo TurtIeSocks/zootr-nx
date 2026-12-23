@@ -11,7 +11,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::Tables;
 use crate::foreign::Foreign;
 use crate::keys::KeyModes;
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::paint::Look;
 use crate::settings::NewGame;
 use crate::text::Copies;
@@ -205,7 +205,7 @@ fn looks() -> impl Iterator<Item = &'static Painted> {
 
 /// The model a copy's model `model` measures as: the host it paints,
 /// whose mesh it keeps. `None` for any other model.
-pub(crate) fn measured_as(model: &str) -> Option<&'static Name> {
+pub(crate) fn measured_as(model: &str) -> Option<&'static ItemName> {
     let numbered = |n: &str| n.len() == 2 && n.bytes().all(|b| b.is_ascii_digit());
     looks()
         .find(|(look, only)| match only {

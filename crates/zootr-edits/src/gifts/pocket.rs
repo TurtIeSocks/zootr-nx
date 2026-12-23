@@ -50,7 +50,7 @@ mod tests {
     use crate::gifts::tests::written;
     use crate::grant;
     use crate::holders::gifts::givers::{IMPA, MALON, RAURU, ZELDA};
-    use crate::known::item;
+    use crate::known::{ItemName, item};
     use crate::settings::{At, DoorOfTime, DungeonRewards, LinksPocket, Words};
     use crate::vocab::Item;
     use oot_api::Check;
@@ -73,7 +73,7 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let opening = |ids: &[At], dealt: Option<&Name>| {
+        let opening = |ids: &[At], dealt: Option<&ItemName>| {
             let drops = (dealt.into_iter())
                 .map(|i| (rauru().hash(), Drop::from(i.to_string())))
                 .collect();
@@ -94,7 +94,7 @@ mod tests {
                 .then(|| written(&rewrites, crate::opening::OPENING))
         };
         // The grant's window, then the autosave.
-        let granted_before_save = |flow: &Flowchart, item: &Name| {
+        let granted_before_save = |flow: &Flowchart, item: &ItemName| {
             let save = only(flow, crate::opening::AUTOSAVE).unwrap();
             let render = flows::render(flow);
             let window = &grant::GET_LINES[1];

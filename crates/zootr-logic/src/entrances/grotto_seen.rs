@@ -12,16 +12,16 @@ use ounce_romfs::Romfs;
 
 use super::{Entrances, Role, Table, grottos, reveal};
 use crate::flows::{self, Model, Rewrites, string};
-use crate::known::{Name, actor, field, flow};
+use crate::known::{ActorName, Name, actor, field, flow};
 
-const WARP: (&Name, &Name) = (
+const WARP: (&ActorName, &Name) = (
     actor::PLAYER_EVENT,
     flow::EVENT_PLAYER_WARP_TO_STARTER_LINK_ANCHOR,
 );
 
 /// Asks whether Link is near an anchor.
-const NEAR: (&Name, &Name) = (
-    field::GAME_SYSTEM_ACTOR,
+const NEAR: (&ActorName, &Name) = (
+    actor::GAME_SYSTEM_ACTOR,
     flow::EVENT_QUERY_IS_DISTANCE_BETWEEN_ACTORS_CLOSE,
 );
 
@@ -204,7 +204,7 @@ mod tests {
             let all = actors(&doc.root).unwrap();
             let anchors = |name: &str| {
                 (all.iter())
-                    .filter(|a| str_field(a, GYAML) == Some(field::DESTINATION_ANCHOR.get()))
+                    .filter(|a| str_field(a, GYAML) == Some(actor::DESTINATION_ANCHOR.get()))
                     .filter(|a| str_field(a, "Name") == Some(name))
                     .map(|a| vec3(a, "Translate").unwrap())
                     .collect::<Vec<_>>()

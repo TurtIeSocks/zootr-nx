@@ -5,7 +5,7 @@ use oot_api::{Ability, Placement};
 
 use super::{GYAML, Kind};
 use crate::checks::{Filler, ItemCheck};
-use crate::known::actor;
+use crate::known::{actor, item};
 
 /// The boulders bombs or the hammer break. Each drops a Green Rupee from
 /// its pack's table, unless its placement names none.
@@ -14,7 +14,7 @@ pub const BOULDERS: Kind = Kind {
         actor::OBJ_BROKEN_ROCK_A_01,
         actor::OBJ_GORON_BROKEN_ROCK_A_01,
     ],
-    item: Some(actor::OBJ_RUPEE_GREEN),
+    item: Some(item::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Rocks),
     field: GYAML,
     needs: Some(Ability::Smash.word()),
@@ -26,7 +26,7 @@ pub const BOULDERS: Kind = Kind {
 /// the hammer's tier. Same table as the other boulders.
 pub const RED_BOULDERS: Kind = Kind {
     actors: &[actor::OBJ_BROKEN_ROCK_A_02],
-    item: Some(actor::OBJ_RUPEE_GREEN),
+    item: Some(item::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Rocks),
     field: GYAML,
     needs: Some(Ability::Hammer.word()),
@@ -38,7 +38,7 @@ pub const RED_BOULDERS: Kind = Kind {
 /// does.
 pub const SILVER_ROCKS: Kind = Kind {
     actors: &[actor::OBJ_LIFT_ROCK_B_01],
-    item: Some(actor::OBJ_RUPEE_GREEN),
+    item: Some(item::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Rocks),
     field: GYAML,
     needs: Some(Ability::SilverGauntlets.word()),

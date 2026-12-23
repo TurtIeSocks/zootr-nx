@@ -11,12 +11,12 @@ use anyhow::Result;
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::ModBuilder;
 
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, actor, field};
 
 /// Each pond fish's param, by whose it is, and every pack holding a copy:
 /// each copy gets the edit, so it holds whichever pack loads first. The
 /// loach's pack carries the bass's param too.
-const PARAMS: [(&Name, &[&Name]); 2] = [
+const PARAMS: [(&ActorName, &[&ActorName]); 2] = [
     (
         actor::ANIMAL_FISH_BASS,
         &[actor::ANIMAL_FISH_BASS, actor::ANIMAL_FISH_LOACH],
@@ -60,7 +60,7 @@ const TUNE: [(&str, f32); 19] = [
 ];
 
 /// The fish's param, by its path in the pack.
-fn param(fish: &Name) -> String {
+fn param(fish: &ActorName) -> String {
     let kind = field::FISH_PARAM;
     format!("Component/{kind}/{fish}.game__component__{kind}.bgyml")
 }
@@ -93,12 +93,12 @@ fn fast(param: &[u8]) -> Result<Vec<u8>> {
 /// `copies` (a fishsanity look, by the fish it copies): a copy's pack
 /// carries its fish's params at the same paths, so a fish drawn as a
 /// copy reads them from there.
-pub fn write_fast(builder: &mut ModBuilder, copies: &[(&Name, &str)]) -> Result<()> {
+pub fn write_fast(builder: &mut ModBuilder, copies: &[(&ActorName, &str)]) -> Result<()> {
     PARAMS.iter().try_for_each(|(whose, packs)| {
         let copied = (copies.iter())
             .filter(|(of, _)| packs.contains(of))
             .map(|(_, copy)| *copy);
-        let packs: Vec<&str> = packs.iter().map(|p| &***p).chain(copied).collect();
+        let packs: Vec<&str> = packs.iter().map(|p| p.get()).chain(copied).collect();
         builder.edit_param(&packs, &param(whose), fast)
     })
 }
@@ -183,7 +183,7 @@ mod tests {
             return;
         };
         for (whose, packs) in PARAMS {
-            let packs: Vec<&str> = packs.iter().map(|p| &***p).collect();
+            let packs: Vec<&str> = packs.iter().map(|p| p.get()).collect();
             assert_eq!(crate::game::packs_holding(&romfs, &param(whose)), packs);
         }
     }
@@ -204,7 +204,7 @@ mod tests {
         builder.finish().unwrap();
         for (whose, packs) in PARAMS {
             let copied = packs.contains(&bass).then_some(copy);
-            for pack in packs.iter().map(|p| &***p).chain(copied) {
+            for pack in packs.iter().map(|p| p.get()).chain(copied) {
                 let data = crate::game::read_built(&romfs, &dir, &ounce_romfs::pack_file(pack));
                 let sarc = roead::sarc::Sarc::new(data).unwrap();
                 let param = sarc.get_data(&param(whose)).unwrap();

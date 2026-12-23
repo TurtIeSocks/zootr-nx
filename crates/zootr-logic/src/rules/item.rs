@@ -4,7 +4,7 @@
 use anyhow::{Context, Result, ensure};
 
 use super::Need;
-use crate::known::Name;
+use crate::known::{ItemName, Name};
 use crate::progressive::Lines;
 use crate::vocab::{ITEM_PREFIXES, held};
 
@@ -20,7 +20,7 @@ pub fn holding(items: &[crate::vocab::Item]) -> super::Have {
 
 /// The six medallions, in the order the old Six Medallions program read them.
 #[cfg(any(test, feature = "fixture"))]
-pub const MEDALLIONS: [&crate::known::Name; 6] = {
+pub const MEDALLIONS: [&ItemName; 6] = {
     use crate::known::item;
     [
         item::MEDAL_FOREST,
@@ -60,7 +60,7 @@ pub(crate) fn item(word: &str, progressive: bool, lines: Lines) -> Result<Need> 
         return Ok(Need::Always);
     }
     // A name is its hash, so the actor is hashed once, not once a level.
-    let named = Name(crate::known::hash(actor));
+    let named = ItemName(Name(crate::known::hash(actor)));
     let Some((line, at)) = lines.all().find_map(|l| {
         l.iter()
             .position(|&(drop, _)| *drop == named)

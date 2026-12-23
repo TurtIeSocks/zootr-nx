@@ -9,10 +9,10 @@ use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart};
 
 use crate::flows::{ask_bool, is_local, set_true};
-use crate::known::{actor, field, flag};
+use crate::known::{Name, actor, field, flag};
 
 /// The rock circle Kokiri's flow.
-pub(super) const FLOW: &crate::known::Name = actor::NPC_KOKIRI_008_CHILD;
+pub(super) const FLOW: &Name = actor::NPC_KOKIRI_008_CHILD.flow();
 
 /// `flow`'s talk asks Bool `paid`, then whether the circle is clear, and
 /// pays once through the reward talk while it's unpaid and clear.

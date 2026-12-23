@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use crate::areas::area;
 use crate::english::{self, same};
 use crate::keys::{KeyModes, KeyPlace, copies};
-use crate::known::{Name, item};
+use crate::known::{ItemName, item};
 use crate::progressive::{Level, Lines};
 use crate::settings::{DungeonKeys, KeyMode};
 use crate::{ice_traps, key_tints, silver};
@@ -18,7 +18,7 @@ use crate::{ice_traps, key_tints, silver};
 /// The level whose id each upgrade line's name keeps with progressive items
 /// on: its first before the starter bags and the Magic Meter's setting
 /// joined AP. The name is the line's label ([`crate::progressive::NAMED`]).
-const PROGRESSIVE: &[&Name] = &[
+const PROGRESSIVE: &[&ItemName] = &[
     item::HOOKSHOT,
     item::GAUNTLET_GORON,
     item::OCARINA_FAIRY,
@@ -180,7 +180,6 @@ mod tests {
 
     use super::*;
     use crate::dungeon::Dungeon;
-    use crate::known::actor;
 
     /// The starter bags and the Magic Meter included, so a level a
     /// setting adds never goes by a name of its own.
@@ -237,11 +236,8 @@ mod tests {
 
     #[test]
     fn the_running_man_s_purple_rupee_is_a_chest_s_to_ap() {
-        let race = item(actor::OBJ_RUPEE_PURPLE, false).unwrap();
-        assert_eq!(race, item(actor::T_BOX_RUPEE_PURPLE, false).unwrap());
-        assert_eq!(
-            same(actor::OBJ_RUPEE_PURPLE),
-            actor::T_BOX_RUPEE_PURPLE.get()
-        );
+        let race = item(item::OBJ_RUPEE_PURPLE, false).unwrap();
+        assert_eq!(race, item(item::T_BOX_RUPEE_PURPLE, false).unwrap());
+        assert_eq!(same(item::OBJ_RUPEE_PURPLE), item::T_BOX_RUPEE_PURPLE.get());
     }
 }

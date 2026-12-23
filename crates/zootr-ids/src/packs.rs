@@ -3,28 +3,28 @@
 //! and every other form a check holds is dealt as it ([`given`]). At
 //! Vanilla each check brings what the game put there.
 
-use crate::known::{Name, actor, item};
+use crate::known::{ItemName, item};
 use crate::settings::Sizes;
 
 /// One kind of ammo.
 pub struct Ammo {
     /// The one form a seed deals. Nothing outside the checks gives it but
     /// the bomb scrub (`pack_rows::scrubs`), so its count and words are the seed's.
-    pub pack: &'static Name,
+    pub pack: &'static ItemName,
     /// The other forms a check can hold.
-    forms: &'static [&'static Name],
+    forms: &'static [&'static ItemName],
     /// What the pack gives in the game.
     pub vanilla: i32,
     /// What it gives at Sparse, Normal and Plentiful.
     scale: [i32; 3],
     /// Whose lines name the pack.
-    pub text: &'static Name,
+    pub text: &'static ItemName,
     /// Whose lines name one of the ammo.
-    pub one: &'static Name,
+    pub one: &'static ItemName,
     /// Lines naming two to four of it and five or more, each with its count.
     /// Polish and Russian decline the two apart.
-    pub few: (&'static Name, i32),
-    pub many: (&'static Name, i32),
+    pub few: (&'static ItemName, i32),
+    pub many: (&'static ItemName, i32),
     /// Whether the pack's caption counts it.
     pub counts: bool,
 }
@@ -36,7 +36,7 @@ pub const KINDS: usize = 6;
 pub const AMMO: [Ammo; KINDS] = [
     Ammo {
         pack: item::BOMB_BUNDLE_SMALL,
-        forms: &[actor::OBJ_BOMB],
+        forms: &[item::OBJ_BOMB],
         vanilla: 5,
         scale: [1, 3, 5],
         text: item::BOMB_BUNDLE_SMALL,
@@ -53,60 +53,60 @@ pub const AMMO: [Ammo; KINDS] = [
         scale: [1, 3, 5],
         text: item::BOMBCHU_BUNDLE_SMALL,
         one: item::BOMBCHU,
-        few: (actor::SHOP_BOMBCHU_BUNDLE_04, 3),
+        few: (item::SHOP_BOMBCHU_BUNDLE_04, 3),
         many: (item::BOMBCHU_BUNDLE_SMALL, 5),
         counts: true,
     },
     // A chest's three and five share their words with the loose ones enemies
     // drop, which keep the game's count. Nothing drops the ten.
     Ammo {
-        pack: actor::T_BOX_ARROW_BUNDLE_LARGE,
+        pack: item::T_BOX_ARROW_BUNDLE_LARGE,
         forms: &[
-            actor::T_BOX_ARROW_BUNDLE_SMALL,
-            actor::T_BOX_ARROW_BUNDLE_MEDIUM,
-            actor::OBJ_ARROW_BUNDLE_SMALL,
-            actor::OBJ_ARROW_BUNDLE_MEDIUM,
-            actor::OBJ_ARROW_BUNDLE_LARGE,
+            item::T_BOX_ARROW_BUNDLE_SMALL,
+            item::T_BOX_ARROW_BUNDLE_MEDIUM,
+            item::OBJ_ARROW_BUNDLE_SMALL,
+            item::OBJ_ARROW_BUNDLE_MEDIUM,
+            item::OBJ_ARROW_BUNDLE_LARGE,
         ],
         vanilla: 10,
         scale: [3, 6, 9],
-        text: actor::OBJ_ARROW_BUNDLE_LARGE,
+        text: item::OBJ_ARROW_BUNDLE_LARGE,
         one: item::ARROW_NORMAL,
-        few: (actor::OBJ_ARROW_BUNDLE_SMALL, 3),
-        many: (actor::OBJ_ARROW_BUNDLE_LARGE, 10),
+        few: (item::OBJ_ARROW_BUNDLE_SMALL, 3),
+        many: (item::OBJ_ARROW_BUNDLE_LARGE, 10),
         counts: false,
     },
     Ammo {
-        pack: actor::T_BOX_DEKU_SEED_BUNDLE,
-        forms: &[actor::OBJ_DEKU_SEED],
+        pack: item::T_BOX_DEKU_SEED_BUNDLE,
+        forms: &[item::OBJ_DEKU_SEED],
         vanilla: 5,
         scale: [3, 6, 9],
-        text: actor::T_BOX_DEKU_SEED_BUNDLE,
+        text: item::T_BOX_DEKU_SEED_BUNDLE,
         one: item::DEKU_SEED,
-        few: (actor::OBJ_DEKU_SEED, 3),
-        many: (actor::T_BOX_DEKU_SEED_BUNDLE, 5),
+        few: (item::OBJ_DEKU_SEED, 3),
+        many: (item::T_BOX_DEKU_SEED_BUNDLE, 5),
         counts: false,
     },
     Ammo {
-        pack: actor::T_BOX_DEKU_NUT_BUNDLE,
-        forms: &[actor::OBJ_DEKU_NUT],
+        pack: item::T_BOX_DEKU_NUT_BUNDLE,
+        forms: &[item::OBJ_DEKU_NUT],
         vanilla: 3,
         scale: [1, 2, 3],
-        text: actor::T_BOX_DEKU_NUT_BUNDLE,
+        text: item::T_BOX_DEKU_NUT_BUNDLE,
         one: item::DEKU_NUT,
-        few: (actor::T_BOX_DEKU_NUT_BUNDLE, 3),
-        many: (actor::SHOP_DEKU_NUT_BUNDLE_01, 5),
+        few: (item::T_BOX_DEKU_NUT_BUNDLE, 3),
+        many: (item::SHOP_DEKU_NUT_BUNDLE_01, 5),
         counts: false,
     },
     Ammo {
         pack: item::DEKU_STICK_BUNDLE_SMALL,
-        forms: &[actor::OBJ_DEKU_STICK],
+        forms: &[item::OBJ_DEKU_STICK],
         vanilla: 3,
         scale: [1, 2, 3],
         text: item::DEKU_STICK_BUNDLE_SMALL,
         one: item::DEKU_STICK,
         few: (item::DEKU_STICK_BUNDLE_SMALL, 3),
-        many: (actor::SHOP_DEKU_STICK_BUNDLE_MEDIUM, 5),
+        many: (item::SHOP_DEKU_STICK_BUNDLE_MEDIUM, 5),
         counts: true,
     },
 ];
@@ -168,15 +168,15 @@ impl Packs {
 /// The pack a pool at `sizes` deals for `item`, or `None` where it deals
 /// `item` as it is. Magic comes in jars, small until Plentiful. Custom
 /// numbers no jar, so each stays as the game has it.
-pub fn given(sizes: Sizes, item: &str) -> Option<&'static Name> {
-    let large = [actor::OBJ_MAGIC_JAR_LARGE, actor::TBOX_MAGIC_JAR_LARGE];
+pub fn given(sizes: Sizes, item: &str) -> Option<&'static ItemName> {
+    let large = [item::OBJ_MAGIC_JAR_LARGE, item::TBOX_MAGIC_JAR_LARGE];
     match sizes {
         Sizes::Vanilla => return None,
         Sizes::Sparse | Sizes::Normal if large.iter().any(|j| **j == *item) => {
-            return Some(actor::OBJ_MAGIC_JAR_SMALL);
+            return Some(item::OBJ_MAGIC_JAR_SMALL);
         }
-        Sizes::Plentiful if *actor::OBJ_MAGIC_JAR_SMALL == *item => {
-            return Some(actor::OBJ_MAGIC_JAR_LARGE);
+        Sizes::Plentiful if *item::OBJ_MAGIC_JAR_SMALL == *item => {
+            return Some(item::OBJ_MAGIC_JAR_LARGE);
         }
         _ => {}
     }
@@ -211,8 +211,8 @@ mod tests {
             assert!(AMMO.iter().all(|a| dealt.contains(&a.pack)));
         }
         assert!(forms().all(|a| given(Sizes::Vanilla, a).is_none()));
-        let jar = |sizes| given(sizes, actor::TBOX_MAGIC_JAR_LARGE.get());
-        assert_eq!(jar(Sizes::Normal), Some(actor::OBJ_MAGIC_JAR_SMALL));
+        let jar = |sizes| given(sizes, item::TBOX_MAGIC_JAR_LARGE.get());
+        assert_eq!(jar(Sizes::Normal), Some(item::OBJ_MAGIC_JAR_SMALL));
         assert_eq!(jar(Sizes::Plentiful), None);
         assert_eq!(jar(Sizes::Custom), None);
     }

@@ -35,7 +35,7 @@ use crate::checks::Drop;
 use crate::flows::SET_BOOL;
 use crate::flows::{self, GAME_DATA, param};
 use crate::holders::gifts::givers::potion::*;
-use crate::known::{FlagName, Name, actor, field, flag, item};
+use crate::known::{FlagName, Name, field, flag, item};
 use crate::made::Items;
 use crate::steps;
 
@@ -92,7 +92,7 @@ pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
 /// The bottle standing in the shop, which the keeper hands over and the quest
 /// ends with, in the Market's dynamic file.
 pub(super) const PROP: Prop = Prop {
-    actor: actor::WEAPON_BOTTLE,
+    actor: item::WEAPON_BOTTLE.actor(),
     hash: Placement::MarketPotionShopBottle.hash(),
     stand_in: "Obj_Rando_PotionGift",
 };
@@ -162,8 +162,8 @@ mod tests {
     use super::super::{GIFTS, give_all};
     use super::*;
     use crate::checks;
-    use crate::known::flow;
     use crate::known::map;
+    use crate::known::{ItemName, flow};
 
     /// Every event the tutorial's talk runs, in the order it can run them.
     fn runs(flow: &Flowchart, entry: &Name) -> Vec<u16> {
@@ -208,7 +208,7 @@ mod tests {
 
     /// The tutorial's talk, as `give_all` writes it with its gift dealt
     /// `dealt`: its flow, and every event it runs, in order.
-    fn talk(romfs: &Romfs, dealt: &Name) -> (Flowchart, Vec<u16>) {
+    fn talk(romfs: &Romfs, dealt: &ItemName) -> (Flowchart, Vec<u16>) {
         let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
         let flows = crate::events::Flows::shared(romfs).unwrap();
         let drops = HashMap::from([(
@@ -234,7 +234,7 @@ mod tests {
     }
 
     /// Something a seed can deal the gift in place of its bottle.
-    const DEALT: &Name = item::DEKU_NUT;
+    const DEALT: &ItemName = item::DEKU_NUT;
 
     #[test]
     fn the_bottles_own_tutorial_is_the_games() {

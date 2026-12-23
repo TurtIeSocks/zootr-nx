@@ -492,7 +492,7 @@ fn mark(root: &mut Byml, own: u64, grotto: &Grotto, to: Role<usize>, name: &str)
         End::Leaf => grotto.out,
     };
     let anchor = placement(
-        field::DESTINATION_ANCHOR.get(),
+        actor::DESTINATION_ANCHOR.get(),
         hash,
         triple(spot.at),
         triple(spot.turn),
@@ -531,7 +531,7 @@ fn make_door(
     ));
     door.insert(DYNAMIC.into(), Byml::from_iter(dynamic));
     let mouth = grotto.mouth;
-    let anchor = field::DESTINATION_ANCHOR.get();
+    let anchor = actor::DESTINATION_ANCHOR.get();
     let named = |n: &str| vec![("Name", Byml::from(n))];
     let placed = [
         placement(

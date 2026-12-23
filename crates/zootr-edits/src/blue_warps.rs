@@ -9,14 +9,14 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, actor, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 use crate::placed::{ADULT, CHILD};
 
 /// The flow every boss's warp leaves through.
 pub const FLOW: &Name = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 
 /// The age query, as Dodongo's warp asks it. Case 0 is child.
-const IS_CHILD: (&Name, &Name) = (actor::PLAYER_EVENT, flow::EVENT_QUERY_PLAYER_IS_CHILD);
+const IS_CHILD: (&ActorName, &Name) = (actor::PLAYER_EVENT, flow::EVENT_QUERY_PLAYER_IS_CHILD);
 
 /// Arrival points only one era's copy of a map has, each with where the
 /// other copy lands instead.

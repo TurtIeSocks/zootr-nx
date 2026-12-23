@@ -26,7 +26,7 @@ use ounce_romfs::Romfs;
 use super::{Runs, revalue, reworded, valued};
 use crate::flows::{self, IS_INT, LESS, Rewrites};
 use crate::gifts::{GIFTS, Gift};
-use crate::known::{Name, actor, field, flag, item};
+use crate::known::{ItemName, Name, actor, field, flag, item};
 use crate::settings::BIG_POES as ALL;
 use crate::text::Copies;
 
@@ -170,7 +170,9 @@ pub(super) fn captions(n: i32) -> Copies<'static> {
 /// The Gold Rupee gift: its once-flag is the one asked.
 fn gold_gift() -> Result<&'static Gift> {
     (GIFTS.iter())
-        .find(|g| g.flow == actor::NPC_HYLIA_048_BOTTLE_SHOP && g.item == actor::OBJ_RUPEE_GOLD)
+        .find(|g| {
+            g.flow == actor::NPC_HYLIA_048_BOTTLE_SHOP.flow() && g.item == item::OBJ_RUPEE_GOLD
+        })
         .context("no gift is the Poe collector's Gold Rupee")
 }
 
@@ -196,7 +198,7 @@ fn once(f: &mut Flowchart, gave: &str) -> Result<u16> {
     let golds = valued(f, IS_INT, flag::GHOST_SHOP_COUPON_NUM, GOLD);
     let golds = flows::one(f, golds, format_args!("questions on {GOLD} points"))?;
     let plain = f.case(golds, LESS)?;
-    let gold = grant(f, actor::OBJ_RUPEE_GOLD)?;
+    let gold = grant(f, item::OBJ_RUPEE_GOLD)?;
     flows::set_true_after(f, gold, gave)?;
     let before = f.links_to(golds);
     let asks = flows::Bools::load(f)?.ask(f, flows::string(gave), plain, golds)?;
@@ -222,7 +224,7 @@ fn both(f: &mut Flowchart, gold: u16, n: i32) -> Result<()> {
 }
 
 /// The one call that hands over `what`.
-fn grant(f: &Flowchart, what: &Name) -> Result<u16> {
+fn grant(f: &Flowchart, what: &ItemName) -> Result<u16> {
     let grants = f.matching(|e| match e {
         EventKind::SubFlow { params, .. } => {
             flows::param(params, field::ACTOR_NAME) == Some(what.get())
@@ -319,7 +321,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (bottle, gold) = (item::BOTTLE.get(), actor::OBJ_RUPEE_GOLD.get());
+        let (bottle, gold) = (item::BOTTLE.get(), item::OBJ_RUPEE_GOLD.get());
         let items = [bottle, gold];
         let name = actor::NPC_HYLIA_048_BOTTLE_SHOP;
         for n in 1..=ALL {
@@ -368,7 +370,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let gold = actor::OBJ_RUPEE_GOLD.get();
+        let gold = item::OBJ_RUPEE_GOLD.get();
         let name = actor::NPC_HYLIA_048_BOTTLE_SHOP;
         let flow = written(&romfs, &takes(1), name);
         let points = flag::GHOST_SHOP_COUPON_NUM.get();

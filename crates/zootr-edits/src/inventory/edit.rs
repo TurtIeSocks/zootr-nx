@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Inventory;
 use crate::grid::{GRID, STAND_INS, Slot};
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::pouch::{Cap, Pouch, Texts};
 use crate::savefile::Edit;
 use crate::settings::NewGame;
@@ -83,7 +83,7 @@ impl Inventory {
     /// The edits that leave a fresh save holding `held`, each grid actor at
     /// its count: the count or `IsGet` itself, the `IsGet` that owns a
     /// count, and each group's cap named after the biggest bag held.
-    pub fn holding(&self, pouch: &Pouch, held: &[(&Name, i32)]) -> Result<Vec<Edit>> {
+    pub fn holding(&self, pouch: &Pouch, held: &[(&ItemName, i32)]) -> Result<Vec<Edit>> {
         let mut out = Vec::new();
         let mut bags: HashMap<&str, (&str, i32)> = HashMap::new();
         for &(actor, n) in held {
@@ -113,7 +113,7 @@ impl Inventory {
     }
 
     /// Every grid actor's count or `IsGet`, as the grid was last loaded.
-    pub fn values(&self) -> HashMap<&'static Name, i32> {
+    pub fn values(&self) -> HashMap<&'static ItemName, i32> {
         self.keys.keys().map(|&a| (a, self.value(a))).collect()
     }
 
@@ -166,7 +166,7 @@ impl Inventory {
         slot: &Slot,
         intent: Intent,
     ) -> Result<Vec<Edit>> {
-        let key = |a: &'static Name| self.keys[self.seat(a)];
+        let key = |a: &'static ItemName| self.keys[self.seat(a)];
         // A line every new game holds has no none to click to.
         let (low, high) = (usize::from(pouch.floors(slot.tiers)), slot.tiers.len());
         let from = |tier: usize| match intent {
@@ -221,7 +221,7 @@ impl Inventory {
             if Pouch::bag_in(save, group).as_deref() != Some(bag) {
                 out.push(Edit::new(Pouch::expansion(group), bag));
             }
-            let capped = |a: &&Name| pouch.cap_from(a.get()) == Some(&Cap::Bag(group.into()));
+            let capped = |a: &&ItemName| pouch.cap_from(a.get()) == Some(&Cap::Bag(group.into()));
             if let Some(actor) = slot.count.filter(capped)
                 && self.value(actor) > cap
             {
@@ -249,7 +249,7 @@ impl Inventory {
         &self,
         pouch: &Pouch,
         save: &impl Texts,
-        actor: &Name,
+        actor: &ItemName,
         held: &HashMap<&str, (&str, i32)>,
     ) -> Vec<Edit> {
         let count = |n: i32| Edit::new(self.keys[actor], n.to_string());
@@ -296,7 +296,7 @@ mod tests {
 
     /// A save holding `scalars` and, as a String64, `bomb_bag` as the bomb
     /// group's bag.
-    fn save_of(scalars: &[(&Name, u32)], bomb_bag: &str) -> Save {
+    fn save_of(scalars: &[(&ItemName, u32)], bomb_bag: &str) -> Save {
         let mut pairs = vec![(0, 2)];
         pairs.extend(scalars.iter().map(|&(a, v)| (murmur3(a), v)));
         pairs.push((0, 16));
@@ -316,7 +316,7 @@ mod tests {
         edits.into_iter().map(|e| (e.hash, e.value)).collect()
     }
 
-    fn h(a: &Name) -> u32 {
+    fn h(a: &ItemName) -> u32 {
         murmur3(a)
     }
 

@@ -12,7 +12,7 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML, hash_of, linked, load_banc, str_field};
-use crate::known::{Name, actor, field, flow, map};
+use crate::known::{Name, field, flow, item, map};
 
 /// The miss chest of each room, first to last.
 pub(super) const MISSES: [Placement; 5] = [
@@ -52,7 +52,7 @@ fn dynamic<'a>(chest: &'a Byml, key: &str) -> Option<&'a str> {
 fn hits(actors: &[Byml]) -> Result<Vec<String>> {
     let placed = |h: u64| actors.iter().find(|a| hash_of(a) == Some(h));
     let miss = flow::MINIGAME_CHOICE_TREASURE_OPEN_MISS_TREASURE_BOX.get();
-    let key = actor::OBJ_MINI_GAME_SMALL_KEY.get();
+    let key = item::OBJ_MINI_GAME_SMALL_KEY.get();
     let mut out = Vec::new();
     for hash in MISSES.map(|p| p.hash()) {
         let chest = placed(hash).with_context(|| format!("no chest game chest {hash}"))?;
@@ -86,6 +86,7 @@ mod tests {
 
     use super::super::tests::on;
     use super::*;
+    use crate::known::actor;
     use crate::settings::Setting;
 
     /// The prize chest, the game's check.
@@ -114,7 +115,7 @@ mod tests {
             flow::MINIGAME_CHOICE_TREASURE_OPEN_HIT_TREASURE_BOX.get(),
             flow::MINIGAME_CHOICE_TREASURE_OPEN_LAST_HIT_TREASURE_BOX.get(),
         );
-        let key = actor::OBJ_MINI_GAME_SMALL_KEY.get();
+        let key = item::OBJ_MINI_GAME_SMALL_KEY.get();
         for chest in &chests {
             let event = dynamic(chest, field::GET_EVENT_NAME.get());
             assert!(event == Some(hit) || event == Some(last), "{event:?}");

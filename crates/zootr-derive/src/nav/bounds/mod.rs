@@ -17,7 +17,7 @@ use super::floors::Round;
 use super::graph::Graph;
 use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{Name, actor};
+use zootr_game::known::{ActorName, actor};
 use zootr_game::placed::Placement;
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
@@ -99,7 +99,7 @@ impl Obstacle {
 }
 
 /// The abyss box: a void filler under a pit.
-const ABYSS: &Name = actor::OBJ_ABYSS_A_01;
+const ABYSS: &ActorName = actor::OBJ_ABYSS_A_01;
 /// An abyss box in its own space: a 100 m square, all of it under its
 /// placement. Its physics is a dummy, so no shape says so: its model's
 /// bounds do (the atlas's reading of its pack).

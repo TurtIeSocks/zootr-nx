@@ -777,7 +777,7 @@ mod tests {
             item::HOOKSHOT.get(),
             &trap,
             &crate::foreign::actor(1),
-            actor::OBJ_RUPEE_GREEN.get(),
+            item::OBJ_RUPEE_GREEN.get(),
         ];
         let spots = (items.iter().enumerate())
             .map(|(n, item)| Spot {

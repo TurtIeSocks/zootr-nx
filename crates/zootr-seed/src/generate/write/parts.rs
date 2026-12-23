@@ -491,7 +491,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::known::actor;
+    use crate::known::item;
     use crate::pickups::{BOSS_HEARTS, FORTRESS_KEYS};
 
     /// A thief dealt ammo keeps its node, and a boss heart dealt the same
@@ -503,7 +503,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL.get();
+        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL.get();
         let heart = Check::DekuTreeB2QueenGohmaHeart.hash();
         let keys: Vec<ItemCheck> = FORTRESS_KEYS.checks(&romfs).unwrap();
         let mut pieces: Vec<ItemCheck> = keys.clone();

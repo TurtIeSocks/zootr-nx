@@ -3,9 +3,10 @@
 
 use super::*;
 use crate::gamedata::got_flag;
+use crate::known::{ActorName, ItemName};
 
 /// Moves Link to where a cutscene left him.
-const WARP: (&Name, &str) = (actor::PLAYER_EVENT, "EventPlayerWarpTo");
+const WARP: (&ActorName, &str) = (actor::PLAYER_EVENT, "EventPlayerWarpTo");
 
 /// Start `entry` past a warp it opens with, since a cut cutscene leaves
 /// Link where he was. Zelda's would put him back on the drawbridge.
@@ -75,14 +76,14 @@ pub(crate) fn kept(flow: &Flowchart, flows: &Flows, items: &[&str]) -> Result<Ve
 pub(super) fn cut(
     flow: &mut Flowchart,
     flows: &Flows,
-    gift: &Name,
+    gift: &ItemName,
     item: &str,
-    then: Option<&Name>,
+    then: Option<&ItemName>,
 ) -> Result<(Option<(String, String)>, u16)> {
     let items: Vec<&str> = [Some(gift), then]
         .into_iter()
         .flatten()
-        .map(|n| &**n)
+        .map(|n| n.get())
         .collect();
     let kept = kept(flow, flows, &items)?;
     let back = match kept.last().map(|&e| &flow.events[e as usize].kind) {
@@ -116,7 +117,7 @@ pub(super) fn cut(
 mod tests {
     use super::*;
     use crate::gifts::tests::*;
-    use crate::known::{field, flag, flow, item, scene};
+    use crate::known::{ItemName, field, flag, flow, item, scene};
     use crate::settings::{At, Setting, Skip};
     use oot_api::GetStoneOfFire;
 
@@ -166,7 +167,7 @@ mod tests {
                 ),
                 &format!(
                     r#"{}.{}({}="{}" Index=-1 Value=true)"#,
-                    field::GAME_DATA_ACTOR,
+                    actor::GAME_DATA_ACTOR,
                     flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
                     field::GAME_DATA_NAME,
                     flag::MELODY_GET_TIME_END_CONVERSATION_WITH_ZELDA
@@ -216,7 +217,7 @@ mod tests {
                 gift.flow
             );
             for line in &ran {
-                assert!(!line.contains(&**gift.item), "{}: {line}", gift.flow);
+                assert!(!line.contains(gift.item.get()), "{}: {line}", gift.flow);
                 assert!(!line.contains(&**LESSON), "{}: {line}", gift.flow);
             }
         }
@@ -224,12 +225,12 @@ mod tests {
 
     const STONE: &Name = flow::GET_STONE_OF_FIRE;
 
-    const BRACELET: &Name = item::GAUNTLET_GORON;
+    const BRACELET: &ItemName = item::GAUNTLET_GORON;
 
     fn darunia_asks_for_the_tune_then_gives_the_bracelet_and_opens_dodongos(
         skips: &crate::settings::Skips,
         item: &str,
-        dealt: Option<(&Name, &Name)>,
+        dealt: Option<(&Name, &ItemName)>,
     ) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;

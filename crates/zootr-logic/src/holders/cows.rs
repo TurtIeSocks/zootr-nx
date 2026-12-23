@@ -14,22 +14,22 @@ use crate::checks::{
     self, GYAML, ItemCheck, actors, area_of, bancs, hash_of, is_child, str_field, vec3,
 };
 use crate::flows;
-use crate::known::{Name, actor, item};
+use crate::known::{ActorName, ItemName, Name, actor, item};
 use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
 /// Every cow actor's name starts with this, the plain one's whole name.
-pub const PLAIN: &Name = actor::ANIMAL_COW;
+pub const PLAIN: &ActorName = actor::ANIMAL_COW;
 /// The flow every cow's milk runs through.
-pub const FLOW: &Name = actor::ANIMAL_COW;
+pub const FLOW: &Name = actor::ANIMAL_COW.flow();
 /// How far apart, measured flat, two files may place the same cow.
 const NEAR: f32 = 1.0;
 /// What a cow brings to the pool: its milk, which goes in a chest as a new
 /// bottle.
-pub const VANILLA: &Name = item::BOTTLE_MILK;
+pub const VANILLA: &ItemName = item::BOTTLE_MILK;
 pub const HOLDER: &str = "Cow";
 /// The song a cow wants played to it.
-pub const MELODY: &Name = item::MELODY_EPONA_SONG;
+pub const MELODY: &ItemName = item::MELODY_EPONA_SONG;
 /// Names for the cows that share an area with another, or stand somewhere
 /// worth naming, by check hash. Any other cow is plain `HOLDER`, its area
 /// enough to tell it apart.
@@ -192,7 +192,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Cow>> {
     for (file, doc) in bancs(romfs)? {
         let doc = doc?;
         for a in actors(&doc.root)? {
-            let Some(actor) = str_field(a, GYAML).filter(|g| g.starts_with(&**PLAIN)) else {
+            let Some(actor) = str_field(a, GYAML).filter(|g| g.starts_with(PLAIN.get())) else {
                 continue;
             };
             placed.push(Placement {

@@ -3,10 +3,10 @@
 use anyhow::Result;
 use ounce_formats::Texture;
 
-use crate::known::{Name, actor, field, item};
+use crate::known::{ItemName, Name, field, item};
 
 /// Layout textures and the grid icon each one is, matched by eye.
-pub const LAYOUT_ICONS: [(&Name, &Name); 25] = [
+pub const LAYOUT_ICONS: [(&Name, &ItemName); 25] = [
     (field::OCARINA_MELODY_ICON_00, item::MELODY_ZELDA_LULLABY),
     (field::OCARINA_MELODY_ICON_01, item::MELODY_EPONA_SONG),
     (field::OCARINA_MELODY_ICON_02, item::MELODY_SARIA_SONG),
@@ -29,10 +29,10 @@ pub const LAYOUT_ICONS: [(&Name, &Name); 25] = [
     (field::DATA_FILE_IMPORTANT_ICON_06, item::MEDAL_WATER),
     (field::DATA_FILE_IMPORTANT_ICON_07, item::MEDAL_SPIRIT),
     (field::DATA_FILE_IMPORTANT_ICON_08, item::MEDAL_SHADOW),
-    (field::COLLECT_HEART_PIECE_00, actor::OBJ_HEART_PIECE),
-    (field::HEART_W_00_ASTC4X4, actor::OBJ_HEART_CONTAINER),
+    (field::COLLECT_HEART_PIECE_00, item::OBJ_HEART_PIECE),
+    (field::HEART_W_00_ASTC4X4, item::OBJ_HEART_CONTAINER),
     // Navi, in the HUD: the dump's only fairy drawn alone.
-    (field::HUD_NAVI_ICON_BODY_00, actor::OBJ_FAIRY),
+    (field::HUD_NAVI_ICON_BODY_00, item::OBJ_FAIRY),
 ];
 
 /// An 8-bit PNG, `width` by `height`, of `samples` laid out as `color`.

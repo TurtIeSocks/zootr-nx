@@ -10,7 +10,7 @@ use anyhow::{Result, ensure};
 
 use crate::actors::{Tables, pouch_actor};
 use crate::bombchu_bags;
-use crate::known::{Name, actor, field, item};
+use crate::known::{ItemName, field, item};
 use crate::rsdb;
 use crate::settings::Bombchus;
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
@@ -18,18 +18,18 @@ use ounce_romfs::ModBuilder;
 
 /// Every pack carrying a copy of the param. Each gets the edit, so it holds
 /// whichever pack loads first.
-const PACKS: [&Name; 11] = [
+const PACKS: [&ItemName; 11] = [
     item::BOMBCHU,
-    actor::OBJ_BOMBCHU,
-    actor::POUCH_BOMBCHU,
-    actor::SHOP_BOMBCHU_BUNDLE_01,
-    actor::SHOP_BOMBCHU_BUNDLE_02,
-    actor::SHOP_BOMBCHU_BUNDLE_03,
-    actor::SHOP_BOMBCHU_BUNDLE_04,
-    actor::SHOP_BOMBCHU_BUNDLE_05,
-    actor::SHOP_BOMBCHU_BUNDLE_06,
-    actor::SHOP_BOMBCHU_BUNDLE_07,
-    actor::SHOP_BOMBCHU_BUNDLE_08,
+    item::OBJ_BOMBCHU,
+    item::POUCH_BOMBCHU,
+    item::SHOP_BOMBCHU_BUNDLE_01,
+    item::SHOP_BOMBCHU_BUNDLE_02,
+    item::SHOP_BOMBCHU_BUNDLE_03,
+    item::SHOP_BOMBCHU_BUNDLE_04,
+    item::SHOP_BOMBCHU_BUNDLE_05,
+    item::SHOP_BOMBCHU_BUNDLE_06,
+    item::SHOP_BOMBCHU_BUNDLE_07,
+    item::SHOP_BOMBCHU_BUNDLE_08,
 ];
 /// The bundle's actor param, by its path in the pack.
 fn actor_param() -> String {
@@ -127,14 +127,14 @@ pub fn write(builder: &mut ModBuilder, tables: &mut Tables, bombchus: Bombchus) 
         recap_rows(tables, edit)? > 0,
         "no bombchu row in the pouch table is capped by the bomb bag"
     );
-    builder.edit_param(&PACKS.map(|p| &**p), &pouch_param(), |p| recap(p, edit))
+    builder.edit_param(&PACKS.map(|p| p.get()), &pouch_param(), |p| recap(p, edit))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::actors::POUCH_ACTOR_INFO;
-    use crate::known::{actor, field, item};
+    use crate::known::{field, item};
     use ounce_romfs::{Romfs, pack_file};
     use roead::sarc::Sarc;
     fn param(romfs: &Romfs, pack: &str) -> Option<Vec<u8>> {
@@ -245,7 +245,7 @@ mod tests {
             map.remove(&**field::FIXED_MAX_NUM);
             assert_eq!(rest, map, "{id}");
         }
-        assert_eq!(freed, [item::BOMBCHU, actor::SHOP_BOMBCHU_BUNDLE_03]);
+        assert_eq!(freed, [item::BOMBCHU, item::SHOP_BOMBCHU_BUNDLE_03]);
         // The bomb and the bags keep their cap.
         let bomb = new.iter().find(|(id, _)| id == item::BOMB).unwrap();
         assert!(

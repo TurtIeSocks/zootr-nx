@@ -7,10 +7,11 @@
 use super::*;
 use crate::flows::Model;
 use crate::gamedata::got_flag;
+use crate::known::ItemName;
 use crate::settings::{At, Setting};
 
 /// Either ocarina will do for a lesson.
-const OCARINAS: [&Name; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
+const OCARINAS: [&ItemName; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
 
 /// Fit each song scene's lesson to what `drops` put there.
 pub(super) fn settle(
@@ -62,7 +63,7 @@ fn without(flow: &Flowchart, at: u16) -> Result<EventKind> {
 
 /// The scene with no lesson in it, and nothing marking `song` as got:
 /// Bolero's scene sets its flag by hand.
-fn untaught(flow: &mut Flowchart, song: &Name) -> Result<()> {
+fn untaught(flow: &mut Flowchart, song: &ItemName) -> Result<()> {
     for at in steps(flow)? {
         flow.events[at as usize].kind = without(flow, at)?;
     }

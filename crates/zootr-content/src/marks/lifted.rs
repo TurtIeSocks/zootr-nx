@@ -20,12 +20,12 @@ use ounce_romfs::{ActorPack, pack_path};
 
 use crate::actors::{actor_path, component, doc, raw, renamed, resolved, with_ref, work};
 use crate::checks::{self, DYNAMIC, GYAML};
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, actor, field};
 use crate::standins::chain::each_row;
 
 /// The hosts that drop as they're lifted. A test holds it to the game's
 /// data.
-const LIFTERS: [&Name; 2] = [actor::OBJ_LIFT_ROCK_A_03, actor::OBJ_PLANT_GRASS_A_03];
+const LIFTERS: [&ActorName; 2] = [actor::OBJ_LIFT_ROCK_A_03, actor::OBJ_PLANT_GRASS_A_03];
 
 /// The placement field that names a lifter's drop.
 pub const TABLE: &str = "Dynamic.Drop__DropTable";

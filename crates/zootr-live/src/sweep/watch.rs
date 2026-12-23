@@ -10,7 +10,7 @@ use crate::live;
 use zootr_game::actors;
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag, got_item};
-use zootr_game::known::{FlagName, Name, field, flag};
+use zootr_game::known::{FlagName, ItemName, Name, field, flag};
 use zootr_game::savefile::Change;
 use zootr_ids::progressive;
 
@@ -51,7 +51,7 @@ pub(super) fn named(changes: &[Change]) -> Option<String> {
 
 /// Whether `c` is the harness's own `item`, given to wield: its get flag,
 /// or the get window naming it.
-pub(super) fn wielded(c: &Change, item: &Name) -> bool {
+pub(super) fn wielded(c: &Change, item: &ItemName) -> bool {
     let item = item.get();
     c.name == got_flag(item) || (c.name == MESSAGE && target(&c.change) == item)
 }
@@ -201,7 +201,7 @@ impl Watch {
 mod tests {
     use super::*;
     use ounce_formats::BOOL;
-    use zootr_game::known::{actor, flag, item};
+    use zootr_game::known::{flag, item};
 
     /// A change as the save reports it: an `IsGet` flag is a Bool.
     fn change(name: &str, change: &str) -> Change {
@@ -218,8 +218,8 @@ mod tests {
     fn a_chest_item_is_watched_with_its_field_twin() {
         needs_names!();
         assert_eq!(
-            twins(actor::T_BOX_RUPEE_RED),
-            [actor::T_BOX_RUPEE_RED, actor::OBJ_RUPEE_RED]
+            twins(item::T_BOX_RUPEE_RED),
+            [item::T_BOX_RUPEE_RED, item::OBJ_RUPEE_RED]
         );
         assert_eq!(twins("Item_A"), ["Item_A"]);
     }
@@ -230,7 +230,7 @@ mod tests {
         let names = twins(item::RANGE_BOW);
         assert_eq!(names[0], item::RANGE_BOW);
         for n in [
-            actor::WEAPON_RANGE_BOW,
+            item::WEAPON_RANGE_BOW,
             item::QUIVER_MEDIUM,
             item::QUIVER_LARGE,
         ] {
@@ -251,8 +251,8 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let names = owned_as(&romfs, actor::OBJ_ARMOR_GORON).unwrap();
-        assert_eq!(names, [actor::OBJ_ARMOR_GORON, actor::ARMOR_ADULT_GORON]);
+        let names = owned_as(&romfs, item::OBJ_ARMOR_GORON).unwrap();
+        assert_eq!(names, [item::OBJ_ARMOR_GORON, item::ARMOR_ADULT_GORON]);
         assert_eq!(owned_as(&romfs, "Item_A").unwrap(), ["Item_A"]);
     }
 
@@ -261,7 +261,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let obj = |i: &Name| format!("Obj_{}", i.get().strip_prefix("Item_").unwrap());
+        let obj = |i: &ItemName| format!("Obj_{}", i.get().strip_prefix("Item_").unwrap());
         for i in [item::DEKU_STICK, item::DEKU_NUT, item::BOMB] {
             let names = owned_as(&romfs, &obj(i)).unwrap();
             assert!(names.iter().any(|n| n == i.get()), "{names:?}");
@@ -271,16 +271,16 @@ mod tests {
     #[test]
     fn the_harness_blue_fire_is_told_apart() {
         needs_names!();
-        let fire = actor::ITEM_BOTTLE_BLUE_FIRE;
+        let fire = item::BOTTLE_BLUE_FIRE;
         assert!(wielded(&change(&got_flag(fire), "false -> true"), fire));
         assert!(wielded(
             &change(MESSAGE, &format!(r#""" -> "{fire}""#)),
             fire
         ));
-        let chest = format!(r#""{fire}" -> "{}""#, actor::T_BOX_RUPEE_BLUE);
+        let chest = format!(r#""{fire}" -> "{}""#, item::T_BOX_RUPEE_BLUE);
         assert!(!wielded(&change(MESSAGE, &chest), fire));
         assert!(!wielded(
-            &change(&got_flag(actor::OBJ_RUPEE_RED), "false -> true"),
+            &change(&got_flag(item::OBJ_RUPEE_RED), "false -> true"),
             fire
         ));
     }
@@ -289,20 +289,20 @@ mod tests {
     fn a_get_message_names_its_item() {
         needs_names!();
         let got = [
-            change(&got_flag(actor::OBJ_RUPEE_RED), "false -> true"),
+            change(&got_flag(item::OBJ_RUPEE_RED), "false -> true"),
             change(
                 MESSAGE,
                 &format!(
                     r#""{}" -> "{}""#,
-                    actor::OBJ_HEART_CONTAINER,
-                    actor::T_BOX_RUPEE_BLUE
+                    item::OBJ_HEART_CONTAINER,
+                    item::T_BOX_RUPEE_BLUE
                 ),
             ),
         ];
-        assert_eq!(named(&got).as_deref(), Some(actor::T_BOX_RUPEE_BLUE.get()));
+        assert_eq!(named(&got).as_deref(), Some(item::T_BOX_RUPEE_BLUE.get()));
         let cleared = [change(
             MESSAGE,
-            &format!(r#""{}" -> """#, actor::T_BOX_RUPEE_BLUE),
+            &format!(r#""{}" -> """#, item::T_BOX_RUPEE_BLUE),
         )];
         assert_eq!(named(&cleared), None);
         assert_eq!(named(&got[..1]), None);
@@ -312,7 +312,7 @@ mod tests {
     fn only_a_flag_turned_on_is_another_get() {
         let wanted = [got_flag(item::HOVER_BOOT)];
         let lost = [change(
-            &got_flag(actor::OBJ_HEART_CONTAINER),
+            &got_flag(item::OBJ_HEART_CONTAINER),
             "true -> false",
         )];
         assert_eq!(got_other(&lost, &wanted, false), None);
@@ -342,10 +342,10 @@ mod tests {
     #[test]
     fn another_get_is_told_to_be_an_items_by_its_names() {
         needs_names!();
-        let names = twins(actor::T_BOX_RUPEE_RED);
-        let flag = Other::Flag(actor::OBJ_RUPEE_RED.to_string());
+        let names = twins(item::T_BOX_RUPEE_RED);
+        let flag = Other::Flag(item::OBJ_RUPEE_RED.to_string());
         assert!(lands_as(&flag, &names));
-        let window = Other::Window(actor::T_BOX_RUPEE_RED.to_string());
+        let window = Other::Window(item::T_BOX_RUPEE_RED.to_string());
         assert!(lands_as(&window, &names));
         assert!(!lands_as(&Other::Flag("Item_A".into()), &names));
     }
@@ -355,18 +355,18 @@ mod tests {
         needs_names!();
         let wanted = [got_flag(item::NUT_BAG_MEDIUM)];
         let floor = [
-            change(&got_flag(actor::OBJ_RUPEE_GREEN), "false -> true"),
-            change(MESSAGE, &format!(r#""" -> "{}""#, actor::OBJ_RUPEE_GREEN)),
+            change(&got_flag(item::OBJ_RUPEE_GREEN), "false -> true"),
+            change(MESSAGE, &format!(r#""" -> "{}""#, item::OBJ_RUPEE_GREEN)),
         ];
         assert_eq!(got_other(&floor, &wanted, false), None);
         let chest = [
-            change(&got_flag(actor::OBJ_RUPEE_GREEN), "false -> true"),
-            change(MESSAGE, &format!(r#""" -> "{}""#, actor::T_BOX_RUPEE_GREEN)),
+            change(&got_flag(item::OBJ_RUPEE_GREEN), "false -> true"),
+            change(MESSAGE, &format!(r#""" -> "{}""#, item::T_BOX_RUPEE_GREEN)),
         ];
         let got = got_other(&chest, &wanted, false);
         assert_eq!(
             got,
-            Some(Other::Window(actor::T_BOX_RUPEE_GREEN.to_string()))
+            Some(Other::Window(item::T_BOX_RUPEE_GREEN.to_string()))
         );
         assert_eq!(
             got.map(|o| o.to_string()).as_deref(),
@@ -374,7 +374,7 @@ mod tests {
                 format!(
                     "{} {}",
                     flag::UI_MESSAGE_TARGET_ACTOR_NAME,
-                    actor::T_BOX_RUPEE_GREEN
+                    item::T_BOX_RUPEE_GREEN
                 )
                 .as_str()
             )
@@ -385,10 +385,10 @@ mod tests {
     fn arrows_without_a_bow_come_as_a_rupee() {
         needs_names!();
         assert!(swapped(
-            actor::T_BOX_ARROW_BUNDLE_MEDIUM,
-            actor::T_BOX_RUPEE_RED
+            item::T_BOX_ARROW_BUNDLE_MEDIUM,
+            item::T_BOX_RUPEE_RED
         ));
-        assert!(!swapped(actor::T_BOX_ARROW_BUNDLE_MEDIUM, "Item_A"));
-        assert!(!swapped(actor::T_BOX_RUPEE_BLUE, actor::T_BOX_RUPEE_RED));
+        assert!(!swapped(item::T_BOX_ARROW_BUNDLE_MEDIUM, "Item_A"));
+        assert!(!swapped(item::T_BOX_RUPEE_BLUE, item::T_BOX_RUPEE_RED));
     }
 }

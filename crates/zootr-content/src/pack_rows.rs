@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 use crate::actors::Tables;
 use crate::copies::TEXT_PARTS;
 use crate::flows::{self, Rewrites, param, params_mut, params_of, string};
-use crate::known::{Name, actor, field, flow, item};
+use crate::known::{ItemName, Name, actor, field, flow, item};
 use crate::packs::{AMMO, Ammo, Packs};
 use crate::rsdb;
 use crate::text::{Copies, CopyLine, Count, Says};
@@ -24,7 +24,7 @@ fn is_few(n: i32) -> bool {
 
 /// How the lines of [`Ammo::few`] or [`Ammo::many`] are recounted to
 /// `n`, and whose they are.
-fn recount(ammo: &Ammo, n: i32) -> (&'static Name, Count) {
+fn recount(ammo: &Ammo, n: i32) -> (&'static ItemName, Count) {
     let (source, from) = if is_few(n) { ammo.few } else { ammo.many };
     let lacks = is_few(n) && !is_few(from);
     let declined = if lacks { FEW_BOMBS } else { &[] };
@@ -38,7 +38,7 @@ fn recount(ammo: &Ammo, n: i32) -> (&'static Name, Count) {
 
 /// The pack's `part` of [`TEXT_PARTS`] with `n` in it.
 fn line(ammo: &Ammo, part: usize, n: i32) -> Option<CopyLine> {
-    let label = |name: &Name| format!("{name}{}", TEXT_PARTS[part]);
+    let label = |name: &ItemName| format!("{name}{}", TEXT_PARTS[part]);
     // A caption counts in words of its own, which one's leaves out.
     let (source, says) = match part == 2 || n == 1 {
         true if part == 2 && !ammo.counts => return None,
@@ -86,7 +86,7 @@ pub fn captions(packs: &Packs) -> Copies<'static> {
 const SCRUBS: [&Name; 3] = [
     flow::ENEMY_SCRUB_BUSINESS_COMMON,
     flow::ENEMY_SCRUB_BUSINESS_DREAM,
-    flow::ENEMY_SCRUB_BUSINESS_SEED,
+    actor::ENEMY_SCRUB_BUSINESS_SEED.flow(),
 ];
 
 /// Has the bomb scrubs sell the shop's five bombs, where they sold the
@@ -104,7 +104,7 @@ pub fn scrubs(romfs: &Romfs, rewrites: &mut Rewrites, packs: &Packs) -> Result<(
                 .collect();
             ensure!(!sales.is_empty(), "no scrub sells {pack}");
             for sale in sales {
-                let five = string(actor::SHOP_BOMB_BUNDLE_01.get());
+                let five = string(item::SHOP_BOMB_BUNDLE_01.get());
                 flows::set(params_mut(&mut sale.kind), SOLD, five)?;
             }
             Ok(())
@@ -114,7 +114,7 @@ pub fn scrubs(romfs: &Romfs, rewrites: &mut Rewrites, packs: &Packs) -> Result<(
 }
 
 /// The game's English name for one of each kind, from its item text.
-pub(crate) fn singles(text: impl Fn(&str) -> Option<String>) -> Vec<(&'static Name, String)> {
+pub(crate) fn singles(text: impl Fn(&str) -> Option<String>) -> Vec<(&'static ItemName, String)> {
     let one = |a: &Ammo| Some((a.pack, text(&format!("{}{}", a.one, TEXT_PARTS[0]))?));
     AMMO.iter().filter_map(one).collect()
 }
@@ -219,7 +219,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let said = |code: &str, n: i32, name: &Name, part: usize| {
+        let said = |code: &str, n: i32, name: &ItemName, part: usize| {
             let rels = crate::text::archives(&romfs).unwrap();
             let rel = rels.iter().find(|r| r.contains(&format!("{code}.Product")));
             let rel = rel.unwrap();
@@ -233,19 +233,19 @@ mod tests {
         assert_eq!(said("USen", 1, bombs, 1), "You got a bomb!");
         assert!(!said("USen", 3, bombs, 2).contains("five"));
         assert_eq!(
-            said("USen", 6, actor::OBJ_ARROW_BUNDLE_LARGE, 0),
+            said("USen", 6, item::OBJ_ARROW_BUNDLE_LARGE, 0),
             "Six Arrows"
         );
         assert_eq!(said("EUpl", 3, bombs, 0), "3 bomby");
         assert_eq!(said("EUpl", 6, bombs, 0), "6 bomb");
         assert_eq!(said("EUru", 3, bombs, 0), "3 бомбы");
         assert_eq!(
-            said("EUru", 2, actor::T_BOX_DEKU_NUT_BUNDLE, 0),
+            said("EUru", 2, item::T_BOX_DEKU_NUT_BUNDLE, 0),
             "2 ореха деку"
         );
         // The loose arrows enemies drop keep their words.
         assert_eq!(
-            said("USen", 6, actor::OBJ_ARROW_BUNDLE_SMALL, 0),
+            said("USen", 6, item::OBJ_ARROW_BUNDLE_SMALL, 0),
             "Three Arrows"
         );
     }
@@ -255,7 +255,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let name = |packs: &Packs, of: &Name| {
+        let name = |packs: &Packs, of: &ItemName| {
             let names =
                 crate::seed_names::SeedNames::load(&romfs, AMMO.iter().map(|a| a.pack.get()))
                     .unwrap();
@@ -265,7 +265,7 @@ mod tests {
         assert_eq!(name(&Packs::at(Sizes::Vanilla), bombs), "Five Bombs");
         assert_eq!(name(&Packs::at(Sizes::Normal), bombs), "Three Bombs");
         assert_eq!(name(&Packs::at(Sizes::Sparse), bombs), "Bomb");
-        let arrows = actor::T_BOX_ARROW_BUNDLE_LARGE;
+        let arrows = item::T_BOX_ARROW_BUNDLE_LARGE;
         assert_eq!(name(&Packs::at(Sizes::Plentiful), arrows), "Nine Arrows");
     }
 

@@ -394,7 +394,7 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{Name, actor, map};
+    use crate::known::{Name, item, map};
     use crate::presets::edits::JABU_MOUTH;
     use crate::settings::Settings;
 
@@ -407,7 +407,7 @@ mod tests {
 
     #[test]
     fn a_drop_the_pickup_preset_marks_names_it_only_while_it_is_on() {
-        let heart = actor::OBJ_HEART.get();
+        let heart = item::OBJ_HEART.get();
         let on = Words::of([Setting::NoPickupTexts]);
         assert_eq!(holding(&on, heart), Some(Setting::NoPickupTexts));
         assert_eq!(holding(&Words::default(), heart), None);
@@ -611,7 +611,7 @@ mod tests {
             let doc = load_banc(&romfs, &rel).unwrap();
             for actor in actors(&doc.root).unwrap() {
                 let hash = hash_of(actor).unwrap();
-                if str_field(actor, GYAML) == Some(actor::OBJ_DUNGEON_SMALL_KEY) {
+                if str_field(actor, GYAML) == Some(item::OBJ_DUNGEON_SMALL_KEY) {
                     lying.insert((area.clone(), hash));
                 }
                 let item = actor.as_map().unwrap().get(crate::checks::DYNAMIC);

@@ -3,7 +3,7 @@
 
 use super::{StandInRupee, picks};
 use crate::checks::Filler;
-use crate::known::{Name, actor};
+use crate::known::{ItemName, item};
 
 picks! {
     /// What a source's checks bring to the pool.
@@ -22,14 +22,14 @@ picks! {
 
 impl Brings {
     /// The item, or `None` for ammo, which is rolled for each check.
-    pub fn item(self) -> Option<&'static Name> {
+    pub fn item(self) -> Option<&'static ItemName> {
         let rupee = match self {
             Self::Green => StandInRupee::Green,
             Self::Blue => StandInRupee::Blue,
             Self::Red => StandInRupee::Red,
             Self::Purple => StandInRupee::Purple,
             Self::Gold => StandInRupee::Gold,
-            Self::RecoveryHeart => return Some(actor::OBJ_HEART),
+            Self::RecoveryHeart => return Some(item::OBJ_HEART),
             Self::Ammo => return None,
         };
         Some(rupee.actor())

@@ -1,6 +1,6 @@
 use super::*;
 use crate::gamedata::got_key;
-use crate::known::{actor, item};
+use crate::known::item;
 use ounce_formats::murmur3;
 use zootr_hook::layout::data::STRING64;
 
@@ -14,13 +14,13 @@ const CELL: u64 = SCRATCH + 0x6000;
 fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
     let gifts = [
         (
-            actor::WEAPON_RANGE_SLING_SHOT,
+            item::WEAPON_RANGE_SLING_SHOT,
             item::RANGE_SLING_SHOT,
             "DekuSeed",
             item::BULLET_BAG_SMALL,
         ),
         (
-            actor::WEAPON_RANGE_BOW,
+            item::WEAPON_RANGE_BOW,
             item::RANGE_BOW,
             "Arrow",
             item::QUIVER_SMALL,

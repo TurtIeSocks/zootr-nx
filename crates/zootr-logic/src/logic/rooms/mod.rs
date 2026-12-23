@@ -603,7 +603,7 @@ mod tests {
             return;
         };
         let book = crate::rules::Book::load().unwrap();
-        use crate::known::actor::{ARMOR_ADULT_GORON, OBJ_ARMOR_GORON};
+        use crate::known::item::{ARMOR_ADULT_GORON, OBJ_ARMOR_GORON};
         let tunics = [ARMOR_ADULT_GORON.get(), OBJ_ARMOR_GORON.get()];
         // The Statue Room's eye statue chest, and the Underwater Room's
         // chest past the Lava Room's silver rupees.
@@ -663,13 +663,13 @@ mod tests {
         let hive = (world.locations.iter())
             .find(|l| l.hash == Check::KakSkulltulaHouseGrottoChildBeehive1);
         let hive = hive.unwrap();
-        let have = |items: &[&crate::known::Name]| {
+        let have = |items: &[&crate::known::ItemName]| {
             let mut have = crate::rules::Have::default();
             items.iter().for_each(|i| have.add(i.get()));
             have
         };
         use crate::known::item::{BOMB_BAG_SMALL, BOOMERANG};
-        let met = |items: &[&crate::known::Name]| hive.need.met(&have(items), Era::Child);
+        let met = |items: &[&crate::known::ItemName]| hive.need.met(&have(items), Era::Child);
         assert!(met(&[BOOMERANG]));
         assert!(!met(&[BOMB_BAG_SMALL]));
         // It hangs in the grotto's part, which the village's floor falls
@@ -689,7 +689,7 @@ mod tests {
     fn eras_getting_without(
         area: Area,
         hash: u64,
-        lacking: &[&crate::known::Name],
+        lacking: &[&crate::known::ItemName],
     ) -> BTreeSet<Era> {
         let Some(romfs) = crate::game::dev_dump() else {
             return BTreeSet::new();
@@ -796,7 +796,7 @@ mod tests {
             let ctx = crate::rules::Ctx::new(&new_game, &doors);
             let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
             let village = (village.to_string(), era);
-            let reached = |items: &[&crate::known::Name]| {
+            let reached = |items: &[&crate::known::ItemName]| {
                 let mut have = crate::logic::held::start(&new_game);
                 items.iter().for_each(|i| have.add(i.get()));
                 world.reach(&have).contains(&village)
@@ -848,7 +848,7 @@ mod tests {
             Check::ZRFrogsOcarinaGame,
             Check::ZRMagicBeanSalesman,
         ];
-        let got = |from: usize, more: &[&crate::known::Name]| {
+        let got = |from: usize, more: &[&crate::known::ItemName]| {
             let mut have = crate::logic::held::start(&Default::default());
             kit.iter().chain(more).for_each(|i| have.add(i.get()));
             let play = world.play_in(&[from], &in_river, &|_| true, &have, &HashMap::new());
@@ -903,7 +903,7 @@ mod tests {
             Check::ZRFrogsOcarinaGame,
             Check::ZRMagicBeanSalesman,
         ];
-        let got = |more: &[&crate::known::Name]| {
+        let got = |more: &[&crate::known::ItemName]| {
             let mut have = crate::logic::held::start(&Default::default());
             kit.iter().chain(more).for_each(|i| have.add(i.get()));
             let play = world.play_in(&[woods], &inside, &|_| true, &have, &HashMap::new());
@@ -940,7 +940,7 @@ mod tests {
         let floor = from(map::DEATH_MOUNTAIN_TRAIL_CHILD);
         let crater = from(map::DEATH_MOUNTAIN_CRATER_CHILD);
         let joy = Check::GCDaruniasJoy.hash();
-        let got = |from: usize, more: &[&crate::known::Name]| {
+        let got = |from: usize, more: &[&crate::known::ItemName]| {
             let mut have = crate::logic::held::start(&Default::default());
             let kit = [
                 item::OCARINA_FAIRY,

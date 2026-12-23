@@ -6,21 +6,23 @@
 
 use anyhow::{Result, ensure};
 
-use crate::known::{Name, actor, field, item};
+use crate::known::{ItemName, field, item};
 use crate::rng::Rng;
 use crate::starting;
 
 /// The bottle slots, `bottle-1` to `bottle-5` as starting words name them.
-pub const FIELDS: [&Name; 5] = [
-    field::BOTTLE_A,
-    field::BOTTLE_B,
-    field::BOTTLE_C,
-    field::BOTTLE_D,
-    field::BOTTLE_E,
+/// The grid and a new game name a bottle by its slot, so each is held as an
+/// item, though the game's item table has no row for one.
+pub const FIELDS: [&ItemName; 5] = [
+    &ItemName(*field::BOTTLE_A),
+    &ItemName(*field::BOTTLE_B),
+    &ItemName(*field::BOTTLE_C),
+    &ItemName(*field::BOTTLE_D),
+    &ItemName(*field::BOTTLE_E),
 ];
 
 /// What a slot bottle may hold: Ship's normal bottles.
-pub const CONTENTS: [&Name; 11] = [
+pub const CONTENTS: [&ItemName; 11] = [
     item::BOTTLE,
     item::BOTTLE_MILK,
     item::BOTTLE_RED_POTION,
@@ -31,11 +33,11 @@ pub const CONTENTS: [&Name; 11] = [
     item::BOTTLE_BUG,
     item::BOTTLE_POE,
     item::BOTTLE_BIG_POE,
-    actor::ITEM_BOTTLE_BLUE_FIRE,
+    item::BOTTLE_BLUE_FIRE,
 ];
 
 /// What a cow brings to the pool in place of its milk.
-pub const COW: &Name = actor::T_BOX_RUPEE_RED;
+pub const COW: &ItemName = item::T_BOX_RUPEE_RED;
 
 /// Salt for the contents' roll, so it doesn't follow the deal's.
 const SALT: u64 = 0xb0771e5;
@@ -53,7 +55,7 @@ pub fn check_start(started: usize, king_zora_moved: bool) -> Result<()> {
 /// Whether `item` takes a bottle slot: an empty or filled bottle, or the
 /// letter.
 pub fn is_bottle(item: &str) -> bool {
-    item.starts_with(&**item::BOTTLE)
+    item.starts_with(item::BOTTLE.get())
 }
 
 /// How the pool's bottles are dealt.
@@ -92,7 +94,7 @@ impl Deal {
             self.started
         );
         let mut room = room - fixed;
-        let letter = |i: &str| self.letter && i == &**item::BOTTLE_LETTER;
+        let letter = |i: &str| self.letter && i == item::BOTTLE_LETTER.get();
         // The letter claims its slot first, then the others in pool order.
         let order: Vec<usize> = (0..items.len())
             .filter(|&i| letter(items[i]))

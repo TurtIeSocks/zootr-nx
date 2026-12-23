@@ -49,16 +49,16 @@ const NAMED: [&str; 3] = ["Model", "Tex", "UI"];
 /// The models the second tier reads as well, for their materials, their
 /// bones and their clips.
 const MODELS: [&Name; 9] = [
-    actor::PLAYER_CHILD,
+    actor::PLAYER_CHILD.name(),
     field::PLAYER_ADULT_02_ANIMATION,
-    item::HOOKSHOT,
+    item::HOOKSHOT.name(),
     // The Hookshot's clips.
     &crate::n!(0x0bbaec72e3086989),
-    item::BOTTLE_FAIRY,
-    item::MEDAL_FOREST,
-    actor::OBJ_DUNGEON_SMALL_KEY,
-    actor::OBJ_HEART_PIECE,
-    actor::OBJ_T_BOX_A,
+    item::BOTTLE_FAIRY.name(),
+    item::MEDAL_FOREST.name(),
+    item::OBJ_DUNGEON_SMALL_KEY.name(),
+    item::OBJ_HEART_PIECE.name(),
+    field::OBJ_T_BOX_A,
 ];
 
 /// Tier `tier`'s names by hash. Read from the dump the first time, which

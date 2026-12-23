@@ -20,20 +20,20 @@ use crate::copies::{self, Shows};
 use crate::flows::{self, Rewrites};
 use crate::game::POUCH_TABLE;
 use crate::gamedata;
-use crate::known::{Name, field, flag, flow, item, ours};
+use crate::known::{ItemName, field, flag, flow, item, ours};
 use crate::made::Made;
 use crate::opening;
 use crate::settings::Setting;
 use crate::text::{CopyLine, Says};
 
 pub const NAME: &str = ours::KOKIRI_WALLET;
-pub const WALLET: &Name = ours::name::KOKIRI_WALLET;
+pub const WALLET: &ItemName = ours::name::KOKIRI_WALLET;
 
 /// The wallet whose pack, rows and get the copy takes.
-const LIKE: &Name = item::WALLET_MEDIUM;
+const LIKE: &ItemName = item::WALLET_MEDIUM;
 /// The game's Kokiri Wallet: the model, icon and row the copy shows, and
 /// the save entries a new game fills.
-const SHOWS: &Name = item::WALLET_SMALL;
+const SHOWS: &ItemName = item::WALLET_SMALL;
 
 /// The pouch slot rupees are capped by.
 pub const SLOT: &str = "Rupee";

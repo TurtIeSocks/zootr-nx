@@ -28,7 +28,7 @@ use crate::checks::Drop;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, string};
 use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
-use crate::known::{FlagName, MapName, Name, actor, flag, flow, map, scene};
+use crate::known::{FlagName, ItemName, MapName, Name, actor, flag, flow, map, scene};
 use crate::steps;
 
 /// The quest the guards read.
@@ -39,7 +39,7 @@ const FIRST: Step = SageOfSpirit::Step01;
 /// opens.
 pub const GATE: &FlagName = flag::GERUDO_PHANTOMDESERT_GATE;
 /// The head carpenter's flow, named for him.
-const HEAD_CARPENTER: &Name = actor::NPC_HYLIA_012_ADULT;
+const HEAD_CARPENTER: &Name = actor::NPC_HYLIA_012_ADULT.flow();
 /// The Banc folders the guards watch.
 const GUARDED: [&MapName; 2] = [map::GERUDO_FORTRESS, map::GERUDO_TRAINING_GROUND];
 /// True while the quest is past its first step.
@@ -56,7 +56,7 @@ const GRANTERS: [&Name; 3] = [
 /// The card a spot in `area` needs where the guards watch, unless its own
 /// `steps` move their quest: holding it stands them down at the next map
 /// change, as in a seed. They never read the quest's save copy.
-pub fn guard_card(area: &str, steps: &[(String, String)]) -> Option<&'static Name> {
+pub fn guard_card(area: &str, steps: &[(String, String)]) -> Option<&'static ItemName> {
     let own = steps.iter().any(|(c, _)| *c == **CHALLENGE);
     (!own && GUARDED.iter().any(|g| **g == *area)).then_some(CARD)
 }

@@ -234,7 +234,7 @@ fn life_files(pack: &ActorPack, actor: &str) -> Result<(Option<String>, Option<S
 /// Kinds whose material says fire kills them, which play says it doesn't:
 /// the bushes stood through Din's Fire cast beside them, while a grass
 /// tuft burnt away from the same cast (2026-12-18).
-const UNBURNT: &[&crate::known::Name] = crate::breakables::BUSHES;
+const UNBURNT: &[&crate::known::ActorName] = crate::breakables::BUSHES;
 
 pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
     let pack = ActorPack::load(romfs, actor).with_context(|| actor.to_owned())?;

@@ -11,7 +11,7 @@ use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{actor, field, item};
+use crate::known::{field, item};
 use crate::rsdb;
 use crate::song_events::target;
 use crate::song_events::{EVENT_NAME, REPLACE};
@@ -129,7 +129,7 @@ fn every_cow_passes_its_own_bool_and_item_to_its_milk() {
     let mut rewrites = Rewrites::new();
     give_all(&romfs, &mut rewrites, &cows, &drops(&cows), false);
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
-    let (plain_flow, _) = target(&events, actor::ANIMAL_COW_GIVE_MILK).unwrap();
+    let (plain_flow, _) = target(&events, crate::known::flow::ANIMAL_COW_GIVE_MILK).unwrap();
     let mut flags = BTreeSet::new();
     for cow in &cows {
         let (name, entry) = match cow.plain() {
@@ -211,7 +211,7 @@ fn every_cow_dealt_passes(dealt: &str, progressive: bool, passes: &[&str]) {
     let mut rewrites = Rewrites::new();
     give_all(&romfs, &mut rewrites, &cows, &drops, progressive);
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
-    let (plain_flow, _) = target(&events, actor::ANIMAL_COW_GIVE_MILK).unwrap();
+    let (plain_flow, _) = target(&events, crate::known::flow::ANIMAL_COW_GIVE_MILK).unwrap();
     for cow in &cows {
         let (name, entry) = match cow.plain() {
             true => (plain_flow.clone(), cow.event.clone()),
@@ -237,7 +237,7 @@ fn a_cow_dealt_a_line_item_passes_the_level_link_needs() {
 
 #[test]
 fn a_cow_dealt_arrows_passes_a_red_rupee_until_link_has_the_bow() {
-    let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL;
+    let arrows = item::T_BOX_ARROW_BUNDLE_SMALL;
     every_cow_dealt_passes(
         arrows,
         false,
@@ -335,9 +335,9 @@ fn each_plain_cow_gets_a_pack_rows_and_an_event_of_its_own() {
     let (dir, tables) = built(&romfs, &cows, "zootr-cows");
     let read = |rel: &str| crate::game::read_built(&romfs, &dir, rel);
     let events = BymlDoc::parse(&read(&rsdb::path(rsdb::EVENTS))).unwrap();
-    let template = row(&events, actor::ANIMAL_COW_GIVE_MILK).unwrap();
+    let template = row(&events, crate::known::flow::ANIMAL_COW_GIVE_MILK).unwrap();
     let analyzed = BymlDoc::parse(&read(&rsdb::path(rsdb::ANALYZED))).unwrap();
-    let mut info = row(&analyzed, actor::ANIMAL_COW_GIVE_MILK).unwrap();
+    let mut info = row(&analyzed, crate::known::flow::ANIMAL_COW_GIVE_MILK).unwrap();
     let mut names = BTreeSet::new();
     for cow in cows.iter().filter(|c| c.plain()) {
         let name = cow.clone_name();
