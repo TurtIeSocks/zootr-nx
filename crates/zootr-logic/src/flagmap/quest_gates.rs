@@ -156,11 +156,12 @@ impl Graph {
             let mut seen = BTreeSet::from([node]);
             self.nearest(cmps, node, target, DEPTH, &mut seen)
         });
-        every(ways)
+        every(ways).unwrap_or_default()
     }
 
     /// The nearest gates up from `node` on every path: its own, or the ones
-    /// all of whatever starts it have.
+    /// all of whatever starts it have. None when only what the walk came
+    /// through starts it, so this is no way to the check of its own.
     fn nearest(
         &self,
         cmps: &HashMap<usize, Vec<Cmp>>,
@@ -168,22 +169,24 @@ impl Graph {
         target: Option<u16>,
         depth: usize,
         seen: &mut BTreeSet<usize>,
-    ) -> Vec<Gate> {
+    ) -> Option<Vec<Gate>> {
         let own = self.own(cmps, node, target);
         if !own.is_empty() || depth == 0 {
-            return own;
+            return Some(own);
         }
         let starts: Vec<(usize, Option<u16>)> = (self.ins[node].iter())
             .map(|&e| &self.edges[e])
-            .filter(|e| STARTS.contains(&e.link) && !seen.contains(&e.from))
+            .filter(|e| STARTS.contains(&e.link))
             .map(|e| (e.from, e.at))
             .collect();
         if starts.is_empty() {
-            return Vec::new();
+            return Some(Vec::new());
         }
-        let ways: Vec<Vec<Gate>> = (starts.into_iter())
+        let ways: Vec<Option<Vec<Gate>>> = (starts.into_iter())
             .map(|(from, at)| {
-                seen.insert(from);
+                if !seen.insert(from) {
+                    return None;
+                }
                 let gates = self.nearest(cmps, from, at, depth - 1, seen);
                 seen.remove(&from);
                 gates
@@ -410,12 +413,9 @@ impl Graph {
 }
 
 /// The gates every way has: what the check needs whichever way Link takes.
-fn every(ways: impl IntoIterator<Item = Vec<Gate>>) -> Vec<Gate> {
-    let mut ways = ways.into_iter();
-    let Some(first) = ways.next() else {
-        return Vec::new();
-    };
-    ways.fold(first, |kept, way| {
+/// None when none of them is a way.
+fn every(ways: impl IntoIterator<Item = Option<Vec<Gate>>>) -> Option<Vec<Gate>> {
+    ways.into_iter().flatten().reduce(|kept, way| {
         (kept.into_iter())
             .filter(|g| way.iter().any(|w| w.ask() == g.ask()))
             .collect()
@@ -455,7 +455,7 @@ fn flow_side(cmp: &Cmp, chart: &Flowchart, entry: &str, q: u16, t: u16) -> Optio
 
 #[cfg(test)]
 mod tests {
-    use super::super::Sides;
+    use super::super::{Graph, Kind, Link, Sides};
     use super::{Cmp, Gate, Reach, every};
 
     fn gate(step: &str, side: Sides, by: &str) -> Gate {
@@ -471,17 +471,20 @@ mod tests {
     #[test]
     fn a_gate_holds_only_when_every_way_to_the_check_has_it() {
         let ways = [
-            vec![
+            Some(vec![
                 gate("Step02", Sides::AFTER, "event:FakeA"),
                 gate("Step01", Sides::AFTER, "event:FakeA"),
-            ],
-            vec![gate("Step02", Sides::AFTER, "graph:FakeB")],
+            ]),
+            Some(vec![gate("Step02", Sides::AFTER, "graph:FakeB")]),
         ];
-        let kept = every(ways);
+        let kept = every(ways).unwrap();
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0].step, "Step02");
-        let ungated = [vec![gate("Step02", Sides::AFTER, "event:FakeA")], vec![]];
-        assert!(every(ungated).is_empty());
+        let ungated = [
+            Some(vec![gate("Step02", Sides::AFTER, "event:FakeA")]),
+            Some(vec![]),
+        ];
+        assert!(every(ungated).unwrap().is_empty());
     }
 
     /// `Step == Ready || FakeFlag` may be true with the quest anywhere, and
@@ -500,6 +503,36 @@ mod tests {
         let both = waits(true, false);
         assert_eq!(both.on(true), Some(Sides::EQUAL));
         assert_eq!(both.on(false), None);
+    }
+
+    /// A talk and its answer start each other. Going round isn't a way in,
+    /// so the gate before the talk stands.
+    #[test]
+    fn a_way_round_in_a_circle_doesnt_drop_the_gate() {
+        let mut g = Graph::default();
+        let mut node = |kind, name: &str| g.node(kind, name, || None);
+        let (talk, answer) = (
+            node(Kind::Event, "FakeFlow/Talk"),
+            node(Kind::Event, "FakeFlow/Answer"),
+        );
+        let (level, step) = (
+            node(Kind::Graph, "FakeLevel"),
+            node(Kind::State, "FakeStep"),
+        );
+        g.edge(answer, talk, Link::Runs, "calls".into(), "FakeFlow", None);
+        g.edge(talk, answer, Link::Runs, "calls".into(), "FakeFlow", None);
+        g.edge(level, talk, Link::Runs, String::new(), "FakeLevel", None);
+        g.edge(step, level, Link::Reads, String::new(), "FakeLevel", None);
+        let waits = Cmp {
+            quest: "FakeSage".into(),
+            asks: Some(Sides::AFTER),
+            step: Some("Step02".into()),
+            reach: Reach::BOTH,
+        };
+        let _ = g.step_reads.set([(step, vec![waits])].into());
+        let gates = g.gates(vec![(talk, None)]);
+        assert_eq!(gates.len(), 1, "{gates:?}");
+        assert_eq!(gates[0].by, "graph:FakeLevel");
     }
 
     #[test]
