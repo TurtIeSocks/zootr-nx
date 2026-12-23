@@ -26,15 +26,12 @@ use serde_json::{Value, json};
 
 use super::ids::Ids;
 use super::{AP_COMPAT, ApSeed, DEATHS, GOAL_DONE, OPTIONS, RECEIVED, goal, names};
+use crate::ap_seed::SAMPLE;
 use crate::gamedata::{GameData, hash};
 use crate::generate::{self, Extras};
 use crate::progress::Run;
 use crate::settings::{Kind, schema};
 use crate::tracker::Tracker;
-
-/// The seed the checks part is taken from: slot 1 of a two-slot znx
-/// multiworld from AP's `Generate.py`.
-const FIXTURE: &[u8] = include_bytes!("testdata/two_slots.apznx");
 
 /// Where the contract is kept, in the source tree.
 fn snapshot() -> PathBuf {
@@ -94,7 +91,7 @@ impl Contract {
         );
         ensure!(
             now.compat > released,
-            "the AP contract changed: bump AP_COMPAT in ap/mod.rs past {released}, the last release's, first"
+            "the AP contract changed: bump AP_COMPAT in ap_seed/mod.rs past {released}, the last release's, first"
         );
         Ok(Some(now))
     }
@@ -152,7 +149,7 @@ fn save() -> Result<BTreeMap<String, String>> {
 fn checks(romfs: &Romfs) -> Result<BTreeMap<u64, String>> {
     let seed = ApSeed {
         compat: Some(AP_COMPAT),
-        ..ApSeed::from_zip(FIXTURE)?
+        ..ApSeed::from_zip(SAMPLE)?
     };
     let (settings, extras) = (seed.full_settings(), Extras::ap(seed.clone()));
     let run = Run::silent();
@@ -201,7 +198,7 @@ mod tests {
     use crate::game::dev_dump;
 
     const CHANGED: &str =
-        "the AP contract changed: bump AP_COMPAT in ap/mod.rs, then `zootr ap compat --write`";
+        "the AP contract changed: bump AP_COMPAT in ap_seed/mod.rs, then `zootr ap compat --write`";
 
     fn kept() -> Contract {
         serde_json::from_str(include_str!("testdata/compat.json")).unwrap()

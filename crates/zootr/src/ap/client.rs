@@ -14,13 +14,13 @@ use anyhow::{Context, Result, ensure};
 use archipelago_rs::{self as ap, ClientStatus, ConnectionOptions, ConnectionState, ItemHandling};
 use ounce_romfs::Romfs;
 
+use super::deal::Dealt;
 use super::death::{Death, Deaths, Done};
 pub use super::game::{Game, Landed};
 use super::ids::Ids;
 use super::notice::Notices;
 use super::room_state::Watch;
 pub use super::room_state::{Elsewhere, RoomHints};
-use super::seed::Dealt;
 use super::trouble::{Source, Troubles};
 use super::{ApSeed, GAME};
 pub use crate::tracker::RoomHint;
@@ -736,7 +736,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let seed = ApSeed::from_zip(include_bytes!("testdata/two_slots.apznx")).unwrap();
+        let seed = ApSeed::from_zip(crate::ap_seed::SAMPLE).unwrap();
         let book = Book::new(&romfs, &seed).unwrap();
         // The fixture deals no medallions.
         let medal = crate::known::item::MEDAL_LIGHT.get();
@@ -776,7 +776,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let seed = ApSeed::from_zip(include_bytes!("testdata/two_slots.apznx")).unwrap();
+        let seed = ApSeed::from_zip(crate::ap_seed::SAMPLE).unwrap();
         let book = Book::new(&romfs, &seed).unwrap();
         let ours: Vec<i64> = (seed.placements.values())
             .filter_map(|p| match p {

@@ -10,7 +10,7 @@ use super::seed::Seed;
 use crate::checks::ItemCheck;
 use crate::holders::gifts;
 use crate::logic::added::sale;
-use crate::prices::{Part, Seller, TIERS};
+use crate::prices::{Seller, TIERS};
 use crate::settings::{NewGame, Setting};
 use crate::shops::Slot;
 
@@ -42,13 +42,8 @@ pub(super) fn table(slots: &[Slot], seeds: &[&Seed]) -> Value {
             (hash.to_string(), sale)
         })
         .collect();
-    let settings: Vec<Setting> = settings().collect();
+    let settings: Vec<Setting> = super::price_settings().collect();
     json!({ "tiers": TIERS, "sales": sales, "settings": settings })
-}
-
-/// Every price block's settings, which only the world's draw reads.
-pub(super) fn settings() -> impl Iterator<Item = Setting> {
-    (Seller::ALL.iter()).flat_map(|s| Part::ALL.iter().map(|p| s.id(*p)))
 }
 
 /// What each check of `checks` someone sells asks on `new_game`, by hash:

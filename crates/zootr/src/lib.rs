@@ -70,6 +70,7 @@ pub use zootr_ids::{
 use zootr_ids::{bottles, english, low};
 
 pub mod ap;
+pub mod ap_seed;
 #[cfg(test)]
 mod api_lock;
 pub mod asked;

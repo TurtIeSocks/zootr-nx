@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ap::ApSeed;
+use crate::ap_seed::ApSeed;
 use crate::game::Release;
 use crate::shuffle::Fixed;
 
