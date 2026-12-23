@@ -59,7 +59,7 @@ pub trait Play: Send {
     /// The spot beside `setup`'s `near`, on its spawn's map or Link's.
     fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>>;
 
-    /// Press A while the screen is busy, up to a dozen times.
+    /// Press A while the screen is busy, up to 24 times.
     fn dismiss(&mut self) -> Result<Dismissed>;
 
     /// The game and its files as a tool's verb in `zootr-live` takes them.

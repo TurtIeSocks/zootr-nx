@@ -92,7 +92,7 @@ enum Asked {
 #[tool_router(router = writes, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "Write a start's setup to the game: values, items, quest steps, the hour, then a teleport to SPAWN and a warp beside NEAR. The one tool that writes. Every name and value is checked first, and a setup with one bad line writes nothing and is refused with every bad line. Says what it did, and which goals held before it; goals alone are read, not written. A write that fails part way says what it wrote, the job that failed and those it never reached."
+        description = "Write a start's setup to the game: values, items, quest steps, the hour, then a teleport to SPAWN and a warp beside NEAR. Every name and value is checked first, and a setup with one bad line writes nothing and is refused with every bad line. Says what it did, and which goals held before it; goals alone are read, not written. A write that fails part way says what it wrote, the job that failed and those it never reached."
     )]
     async fn apply(
         &self,
@@ -159,7 +159,8 @@ fn refusals(known: &Known, setup: &TestSetup) -> Vec<String> {
             anyhow::bail!("the game's files aren't here to find a spot beside {near}")
         }
     };
-    let bad = dev::refused(&known.gd, &checked, spawn, near);
+    let mut bad = dev::refused(&known.gd, &checked, spawn, near);
+    bad.extend(crate::start::beside(setup.near.as_deref(), setup.side).err());
     let worded = |e: &anyhow::Error| Said::refusal(e).map_or_else(|| format!("{e:#}"), |s| s.why);
     bad.iter().map(worded).collect()
 }
@@ -317,6 +318,7 @@ mod tests {
             (json!({ "progress": ["FakeQuest"] }), "bad setup"),
             (json!({ "hour": 24 }), "bad setup"),
             (json!({ "goals": ["FakeFlag_Gone=true"] }), "bad setup"),
+            (json!({ "side": "back", "hour": 3 }), "bad setup"),
             (
                 json!({ "spawn": "FakeHill_Child/FakeSpot", "near": "FakeSign" }),
                 "bad setup",

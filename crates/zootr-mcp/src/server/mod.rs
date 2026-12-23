@@ -76,7 +76,7 @@ const STATE: Tool = played!(state, Role::Sense, None);
 const SEE: Tool = played!(see, Role::Sense, None);
 const FRAME: Tool = played!(frame, Role::Sense, None);
 const ANSWER: Tool = played!(answer, Role::Neither, None);
-// A dozen presses of A with their waits.
+// Every press of A it may take, with their waits.
 const DISMISS: Tool = played!(dismiss, Role::Clears, Some(Duration::from_secs(30)));
 
 /// The tools on the run's game. `start` and `finish` run alone.
@@ -488,10 +488,7 @@ impl Server {
     ) -> CallToolResult {
         let ready = |runner: &Runner, _: &Known, framing: Framing| {
             let name = &framing.name;
-            let id = name
-                .strip_prefix('f')
-                .is_some_and(|n| n.parse::<u32>().is_ok());
-            if !zootr_services::kept::plain(name) || id {
+            if !zootr_services::kept::plain(name) || crate::shots::is_id(name) {
                 let why =
                     format!("an evidence name is one plain word, not a frame's id: not {name:?}");
                 return Err(Said::refused("bad name", why).into());
@@ -523,14 +520,9 @@ impl Server {
     async fn dismiss(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         let verb = |game: &mut dyn Play, _: &Runner, _| {
             let dismissed = game.dismiss()?;
-            let said = match dismissed.quiet {
-                true => Said::done("quiet", dismissed.to_string()),
-                false => Said::gave_up("still busy", dismissed.to_string()),
-            };
-            Ok(Said {
-                evidence: Some(json!(dismissed)),
-                ..said
-            })
+            let (quiet, why) = (dismissed.quiet, dismissed.to_string());
+            let outcome = if quiet { "quiet" } else { "still busy" };
+            Ok(told(quiet, outcome, why, &dismissed))
         };
         self.played(DISMISS, Nothing {}, &context, |_, _, _| Ok(()), verb)
             .await

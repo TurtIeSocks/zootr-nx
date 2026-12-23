@@ -47,7 +47,8 @@ pub struct Files {
     pub build: Build,
 }
 
-/// An evidence frame: its file, and its copy's once mirrored.
+/// An evidence frame: its file, and where its copy goes when the run has a
+/// mirror.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Evidenced {
     pub frame: String,
@@ -65,6 +66,14 @@ struct Taken {
     landed: BTreeSet<String>,
     /// Evidence by frame id.
     evidence: BTreeMap<String, Evidenced>,
+}
+
+impl Taken {
+    /// The evidence called `name`.
+    fn named(&self, name: &str) -> Option<&Evidenced> {
+        let file = format!("{name}.jpg");
+        (self.evidence.values()).find(|e| e.path.file_name() == Some(file.as_ref()))
+    }
 }
 
 /// A run's frames and evidence.
@@ -126,7 +135,12 @@ impl Shots {
             .open(dir.join(LOCK))
             .with_context(|| format!("opening {}", dir.join(LOCK).display()))?;
         match lock.try_lock() {
-            Ok(()) => *claimed = Some(lock),
+            // A folder an earlier run left is the newest again.
+            Ok(()) => {
+                lock.set_modified(std::time::SystemTime::now())
+                    .with_context(|| format!("dating {}", dir.join(LOCK).display()))?;
+                *claimed = Some(lock);
+            }
             Err(TryLockError::WouldBlock) => {
                 bail!("{} is another server's run folder", dir.display())
             }
@@ -141,11 +155,7 @@ impl Shots {
 
     /// The evidence folder, made, once the run's folder is claimed.
     pub fn made(&self) -> Result<PathBuf> {
-        let claimed = self.claimed.lock().unwrap_or_else(|e| e.into_inner());
-        ensure!(
-            claimed.is_some(),
-            "the run has no folder until it has a slot"
-        );
+        ensure!(self.claimed(), "the run has no folder until it has a slot");
         let dir = self.evidence_dir();
         std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
         Ok(dir)
@@ -170,7 +180,7 @@ impl Shots {
         let id = {
             let mut taken = self.taken();
             taken.count += 1;
-            format!("f{:03}", taken.count)
+            id(taken.count)
         };
         let path = self.png(&id);
         match std::fs::remove_file(&path) {
@@ -186,7 +196,7 @@ impl Shots {
 
     /// `said` with the frame saved as an act ended, or why there's none:
     /// none once a read was `spent`, failed for good. A frame the act saved
-    /// itself is kept.
+    /// itself is kept, and one it lost is said beside this one.
     pub fn framed(&self, game: &mut dyn Play, said: Said, spent: &mut bool) -> Said {
         if said.frame.is_some() {
             return said;
@@ -196,9 +206,21 @@ impl Shots {
             self.take(game)
                 .inspect_err(|e| why = Some(format!("{e:#}")))
         });
+        let none = why.or_else(|| spent.then(|| "the game stopped answering".into()));
+        let unframed = match (said.unframed.as_ref(), &taken) {
+            (Some(lost), Some(_)) => Some(format!("{lost}; this frame was taken after")),
+            (Some(lost), None) => Some(
+                [Some(lost.clone()), none]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join("; "),
+            ),
+            (None, _) => none,
+        };
         Said {
             frame: taken,
-            unframed: why.or_else(|| spent.then(|| "the game stopped answering".into())),
+            unframed,
             ..said
         }
     }
@@ -214,10 +236,7 @@ impl Shots {
         if self.has(cited) {
             return Ok(cited.into());
         }
-        let file = format!("{cited}.jpg");
-        let taken = self.taken();
-        let named = (taken.evidence.values()).find(|e| e.path.file_name() == Some(file.as_ref()));
-        match named {
+        match self.taken().named(cited) {
             Some(evidenced) => Ok(evidenced.frame.clone()),
             None => {
                 let why = format!("{cited} is no frame of this run, by id or by name");
@@ -241,12 +260,7 @@ impl Shots {
 
     /// Whether evidence is already called `name`.
     pub fn named(&self, name: &str) -> bool {
-        let file = format!("{name}.jpg");
-        let taken = self.taken();
-        taken
-            .evidence
-            .values()
-            .any(|e| e.path.file_name() == Some(file.as_ref()))
+        self.taken().named(name).is_some()
     }
 
     /// Frame `id` as evidence called `name`, with `caption` beside it:
@@ -287,6 +301,33 @@ impl Shots {
     }
 }
 
+/// `said` with the frame its act saved on the way, or why that failed: the
+/// frame [`Shots::framed`] takes then is of what came after.
+pub(crate) fn kept(turn: Option<Result<String>>, said: Said) -> Said {
+    let lost = |e| format!("the picture of the moment itself failed: {e:#}");
+    match turn {
+        None => said,
+        Some(Ok(frame)) => Said {
+            frame: Some(frame),
+            ..said
+        },
+        Some(Err(e)) => Said {
+            unframed: Some(lost(e)),
+            ..said
+        },
+    }
+}
+
+/// The id of a run's `n`th frame.
+fn id(n: u32) -> String {
+    format!("f{n:03}")
+}
+
+/// Whether `name` reads as a frame's id.
+pub(crate) fn is_id(name: &str) -> bool {
+    (name.strip_prefix('f')).is_some_and(|n| n.parse::<u32>().is_ok())
+}
+
 /// `png` as a JPEG no side of which passes [`SIDE`].
 fn jpeg(png: &[u8]) -> Result<Vec<u8>> {
     let image = image::load_from_memory(png)?;
@@ -324,7 +365,7 @@ pub(crate) fn landed(path: &Path, deadline: &Deadline) -> Result<()> {
 }
 
 /// Remove all but the newest [`RUNS`] run folders in `plays`, by when
-/// each last changed. Only a run's folder (one with a [`LOCK`]) is ever
+/// each was last claimed. Only a run's folder (one with a [`LOCK`]) is ever
 /// removed, never one whose lock is held, nor one whose time can't be
 /// read.
 fn prune(plays: &Path) -> Result<()> {
@@ -332,8 +373,9 @@ fn prune(plays: &Path) -> Result<()> {
         .map(|e| e.path())
         .filter(|path| path.join(LOCK).is_file())
         .filter_map(|path| {
-            let changed = path.metadata().and_then(|m| m.modified()).ok()?;
-            Some((changed, path))
+            let lock = path.join(LOCK).metadata();
+            let claimed = lock.and_then(|m| m.modified()).ok()?;
+            Some((claimed, path))
         })
         .collect();
     runs.sort();
@@ -369,15 +411,36 @@ mod tests {
     /// A run's shots under scratch folder `name`, claimed, and the folder.
     fn claimed(name: &str) -> (scratch::Scratch, Shots) {
         let dir = scratch::dir(name);
-        let shots = Shots::new(Files {
-            plays: dir.to_path_buf(),
+        let shots = shots(&dir);
+        shots.claim().unwrap();
+        (dir, shots)
+    }
+
+    /// `FakeRun`'s shots in `plays`, not yet claimed.
+    fn shots(plays: &Path) -> Shots {
+        Shots::new(Files {
+            plays: plays.to_path_buf(),
             run: "FakeRun".into(),
             session: "FakeSession".into(),
             mirror: None,
             build: Build::default(),
-        });
-        shots.claim().unwrap();
-        (dir, shots)
+        })
+    }
+
+    #[test]
+    fn a_frame_the_act_lost_is_said_beside_the_one_taken_after() {
+        let (_dir, shots) = claimed("zootr-mcp-lost");
+        let (_, fakes) = crate::fake::Fakes::run([]);
+        let mut game = fakes.reach()(&Deadline::default()).unwrap();
+        let lost = kept(
+            Some(Err(anyhow::anyhow!("FakeShot shows nothing"))),
+            Said::done("opened", "FakeChest opened"),
+        );
+        let said = shots.framed(&mut *game, lost, &mut false);
+        assert_eq!(said.frame.as_deref(), Some("f001"));
+        let unframed = said.unframed.unwrap();
+        assert!(unframed.contains("FakeShot shows nothing"), "{unframed}");
+        assert!(unframed.contains("after"), "{unframed}");
     }
 
     #[test]
@@ -430,9 +493,8 @@ mod tests {
         assert_eq!((jpeg.width(), jpeg.height()), (900, 506));
     }
 
-    /// A run's folder `name` in `plays`, last changed `n` thousand
-    /// seconds after the epoch, whatever the file system's grain.
-    #[cfg(unix)]
+    /// A run's folder `name` in `plays`, last claimed `n` thousand
+    /// seconds after the epoch.
     fn run(plays: &Path, name: &str, n: u64, lock: bool) -> PathBuf {
         let dir = plays.join(name);
         std::fs::create_dir_all(&dir).unwrap();
@@ -440,12 +502,13 @@ mod tests {
             File::create(dir.join(LOCK)).unwrap();
         }
         let changed = std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(1_000 * n);
-        File::open(&dir).unwrap().set_modified(changed).unwrap();
+        if let Ok(lock) = File::options().write(true).open(dir.join(LOCK)) {
+            lock.set_modified(changed).unwrap();
+        }
         dir
     }
 
-    #[cfg(unix)]
-    fn kept(plays: &Path) -> Vec<String> {
+    fn left(plays: &Path) -> Vec<String> {
         let mut kept: Vec<_> = (std::fs::read_dir(plays).unwrap())
             .map(|e| e.unwrap().file_name().into_string().unwrap())
             .collect();
@@ -453,8 +516,6 @@ mod tests {
         kept
     }
 
-    // Windows opens no folder as a file, to date it.
-    #[cfg(unix)]
     #[test]
     fn only_the_newest_runs_are_kept() {
         let plays = scratch::dir("zootr-mcp-prune");
@@ -462,12 +523,27 @@ mod tests {
             run(&plays, &format!("run-{n:02}"), n + 1, true);
         }
         prune(&plays).unwrap();
-        let kept = kept(&plays);
+        let kept = left(&plays);
         assert_eq!(kept.len(), RUNS);
         assert_eq!(kept[0], "run-02");
     }
 
-    #[cfg(unix)]
+    #[test]
+    fn a_run_whose_folder_is_claimed_again_is_the_newest() {
+        let plays = scratch::dir("zootr-mcp-prune-again");
+        run(&plays, "FakeRun", 1, true);
+        for n in 0..RUNS as u64 {
+            run(&plays, &format!("run-{n:02}"), n + 2, true);
+        }
+        let shots = shots(&plays);
+        shots.claim().unwrap();
+        drop(shots);
+        prune(&plays).unwrap();
+        let kept = left(&plays);
+        assert!(kept.contains(&"FakeRun".to_owned()), "{kept:?}");
+        assert!(!kept.contains(&"run-00".to_owned()), "{kept:?}");
+    }
+
     #[test]
     fn a_live_run_and_a_strangers_folder_outlive_newer_runs() {
         let plays = scratch::dir("zootr-mcp-prune-live");
@@ -479,7 +555,7 @@ mod tests {
             run(&plays, &format!("run-{n:02}"), n + 2, true);
         }
         prune(&plays).unwrap();
-        let kept = kept(&plays);
+        let kept = left(&plays);
         assert!(kept.contains(&"live".to_owned()), "{kept:?}");
         assert!(kept.contains(&"stranger".to_owned()), "{kept:?}");
         assert!(!kept.contains(&"run-00".to_owned()), "{kept:?}");

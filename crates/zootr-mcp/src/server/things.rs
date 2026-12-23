@@ -116,22 +116,14 @@ impl Server {
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         let ready = |_: &Runner, _: &Known, climbing: Climbing| {
-            let target = targeted("target", &climbing.target)?;
-            if target.point().is_some() {
-                let why = format!(
-                    "{} is a point: this takes a placement's hash or a name",
-                    climbing.target
-                );
-                return Err(Said::refused("bad target", why).into());
-            }
-            Ok((target, climbing.way))
+            Ok((placed(&climbing.target, NAMED)?, climbing.way))
         };
         self.reaching(CLIMB, climbing, &context, ready, climbed)
             .await
     }
 
     #[tool(
-        description = "Beat enemies for real, so each runs its own death (its drop, its token, its defeat event): the one a placement's hash names, every one of a name, or every one near Link, within 30 m. A name no enemy of the game has is refused, and so is a call with no enemy in reach, before anything is written. Says each enemy and what became of it: died, felled, never woke or out of time. A slain Deku Baba drops nothing: slay can't settle a question about its drop."
+        description = "Beat enemies for real, so each runs its own death (its drop, its token, its defeat event): the one a placement's hash names, every one of a name, or every one near Link, within 30 m (in a dungeon, only those in his room). A name no enemy of the game has is refused, and so is a call with no enemy in reach, before anything is written. Says each enemy and what became of it: died, felled, never woke or out of time. A slain Deku Baba drops nothing: slay can't settle a question about its drop."
     )]
     async fn slay(
         &self,
@@ -142,10 +134,7 @@ impl Server {
             let Some(text) = slaying.target else {
                 return Ok(None);
             };
-            if targeted("target", &text)?.point().is_some() {
-                let why = format!("{text} is a point: this takes a placement's hash or a name");
-                return Err(Said::refused("bad target", why).into());
-            }
+            placed(&text, NAMED)?;
             let quarry = Quarry::parse(&text);
             if let Quarry::Name(name) = &quarry {
                 dev::hunted(name, &known.enemies).map_err(typed)?;
@@ -164,7 +153,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Land a pond fish by its placement's hash, as `dev fish` does: Link rents the rod from the fishman when he holds none (10 rupees), then casts from the shore toward the fish, strikes on a bite and reels it in, cast after cast, for up to `minutes`. It can take most of them. Any fish that bites is landed, so the one landed may not be the one asked for: the answer names it. Says landed, landed another (a fish with a check of its own, not the one asked for), no fish (no live fish has that placement), no bite, escaped (hooked, then lost) or event. After a landing the get, then the fishman's tips, keep the screen busy: dismiss them."
+        description = "Land a pond fish by its placement's hash: Link rents the rod from the fishman when he holds none (10 rupees), then casts from the shore toward the fish, strikes on a bite and reels it in, cast after cast, for up to `minutes`. It can take most of them. Any fish that bites is landed, so the one landed may not be the one asked for: the answer names it. Says landed, landed another (a fish with a check of its own, not the one asked for), no fish (no live fish has that placement), no bite, escaped (hooked, then lost) or event. After a landing the get, then the fishman's tips, keep the screen busy: dismiss them."
     )]
     async fn fish(
         &self,
@@ -172,14 +161,25 @@ impl Server {
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         let ready = |_: &Runner, _: &Known, fishing: Fishing| {
-            let target = targeted("target", &fishing.target)?;
-            if target.point().is_some() {
-                let why = format!("{} is a point: this takes a fish's hash", fishing.target);
-                return Err(Said::refused("bad target", why).into());
-            }
+            let target = placed(&fishing.target, "a fish's hash")?;
             Ok((target, argued("minutes", cast_for(fishing.minutes))?))
         };
         self.reaching(FISH, fishing, &context, ready, fished).await
+    }
+}
+
+/// What a verb on one thing of the map takes as its target.
+const NAMED: &str = "a placement's hash or a name";
+
+/// The target `text` names, a point refused: the verb `takes` a thing.
+fn placed(text: &str, takes: &str) -> Result<Target, Box<Said>> {
+    let target = targeted("target", text)?;
+    match target.point() {
+        None => Ok(target),
+        Some(_) => {
+            let why = format!("{text} is a point: this takes {takes}");
+            Err(Said::refused("bad target", why).into())
+        }
     }
 }
 
@@ -314,10 +314,7 @@ mod tests {
     use super::*;
     use crate::fake_world::call;
     use crate::said::Kind;
-    use crate::server::played::{gated, playing, unread};
-
-    /// A placement hash past what a client reads as a number exactly.
-    const HASH: u64 = 0xfa4e_0000_0000_0001;
+    use crate::server::played::{HASH, gated, playing, unread};
 
     /// Each act once, as a game with no parts takes it.
     fn acts() -> Vec<(&'static str, Value)> {

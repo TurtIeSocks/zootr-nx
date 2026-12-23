@@ -5,7 +5,9 @@ use std::process::{Command, Output};
 
 /// The dev dump, from the repository's root, when there is one.
 fn dump() -> Option<PathBuf> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../dump/oot.nup");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(zootr_game::game::DEV_DUMP);
     path.exists().then_some(path)
 }
 
@@ -69,13 +71,11 @@ fn a_good_start_exits_zero_and_prints_itself() {
 
 #[test]
 fn a_start_for_another_build_exits_non_zero_with_its_line() {
-    let Some(dump) = dump() else {
-        return;
-    };
     let text = format!(
         "build = \"fake-other\"\nnote = \"a fake start\"\n[setup]\ngive = [\"Item_FakeHammer\"]\n{QUESTION}"
     );
-    let out = check(&dump, "fake-away", &text);
+    // Refused before the game's files are opened, so any path does.
+    let out = check(Path::new("fake.nup"), "fake-away", &text);
     let said = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success(), "{said}");
     let line = "start fake-away is for build fake-other and this server is main's: \

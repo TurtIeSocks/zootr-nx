@@ -6,6 +6,9 @@ use rmcp::model::CallToolRequestParams;
 
 use super::*;
 
+/// A placement hash past what a client reads as a number exactly.
+pub(super) const HASH: u64 = 0xfa4e_0000_0000_0001;
+
 /// A served fake run, in play.
 pub(super) async fn playing() -> (crate::fake_world::Client, crate::fake_world::FakeWorld) {
     let (server, world) =
