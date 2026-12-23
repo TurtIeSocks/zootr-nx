@@ -3,17 +3,13 @@
 
 use core::ffi::CStr;
 
-use super::{Hash, MAX, at, dev, dream, func, name, shared};
+use super::{MAX, at, dev, dream, name, shared};
 use crate::layout::actor::{Actor, AiActor, Buffer, Components, DropRead, Placed, Text};
 use crate::layout::chest::{ContentNode, Holder, HolderName, HolderSlot, Params};
+use crate::layout::data::GameData;
 use crate::layout::{At, Field, Pointers};
 use crate::low::LOW;
 use crate::{CHESTS, Chest, IF, List, Offsets, Table, after_grant, give, pick};
-
-/// The pouch count of a name.
-pub(super) type Count = unsafe extern "C" fn(usize, *const *const u8, u32, u32) -> i32;
-type Delete = unsafe extern "C" fn(usize, usize) -> bool;
-type Create = unsafe extern "C" fn(usize, usize, *const usize, usize) -> bool;
 
 /// The placement param a chest's drop is bound from as the room loads.
 const DROP: &[u8] = b"Drop__DropActor";
@@ -176,15 +172,15 @@ unsafe fn swap(
     let slot = unsafe { slot(main, o, chest, key)? };
     let owner = unsafe { At::<Holder>::new(chest.holder).to(Holder::OWNER)? };
     unsafe {
-        let delete: Delete = func(main, o.delete);
-        let create: Create = func(main, o.create);
-        delete(0, slot.0);
+        let delete = o.delete.of(main);
+        let create = o.create.of(main);
+        delete(0, slot);
         // Create waits for the old actor to die unless the slot's
         // request id is cleared.
         let id = slot.within(HolderSlot::REQUEST).ptr();
         let old = *id;
         *id = -1;
-        let made = create(slot.0, owner.0, name, 0);
+        let made = create(slot, owner, name, 0);
         if !made && *id == -1 {
             *id = old;
         }
@@ -281,9 +277,9 @@ pub(super) unsafe fn rewrite(main: usize, table: &Table, placement: usize, value
 /// # Safety
 /// The offsets are this build's.
 pub(super) unsafe fn owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) -> bool> {
-    let manager = unsafe { at(main, o.manager as usize) }?;
-    let count: Count = unsafe { func(main, o.count) };
-    Some(move |pouch: &[u8]| unsafe { count(manager, &pouch.as_ptr(), 0, 0) } > 0)
+    let pouch = unsafe { o.manager.of(main) }?;
+    let count = unsafe { o.count.of(main) };
+    Some(move |item: &[u8]| unsafe { count(pouch, &item.as_ptr(), 0, 0) } > 0)
 }
 
 /// A stand-in can set a level's ownership flag and capacity without adding
@@ -302,8 +298,8 @@ pub(super) unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl 
     Some(move |pouch: &[u8]| match stash {
         // The table's names end with a 0.
         _ if pouch.starts_with(IF.as_bytes()) => gd.is_some_and(|gd| unsafe {
-            let hash: Hash = func(main, o.hash);
-            dev::get_bool_exp(main, o, gd, hash(pouch.as_ptr(), 0)) == Some(true)
+            let hash = o.hash.of(main)(pouch.as_ptr(), 0);
+            dev::get_bool_exp(main, o, gd, hash) == Some(true)
         }),
         _ if pouch.starts_with(LOW.as_bytes()) => flagged(pouch),
         Some(stash) => unsafe { dream::stashed(stash, pouch) },
@@ -313,7 +309,7 @@ pub(super) unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl 
 
 /// # Safety
 /// The GameData manager and offsets are this build's.
-unsafe fn owns_flag(main: usize, o: &Offsets, gd: usize, pouch: &[u8]) -> bool {
+unsafe fn owns_flag(main: usize, o: &Offsets, gd: At<GameData>, pouch: &[u8]) -> bool {
     const PREFIX: &[u8] = b"IsGet.";
     let mut key = [0; PREFIX.len() + MAX + 1];
     if pouch.len() > MAX {
@@ -328,8 +324,7 @@ unsafe fn owns_flag(main: usize, o: &Offsets, gd: usize, pouch: &[u8]) -> bool {
             pouch.len(),
         );
     }
-    let hash: Hash = unsafe { func(main, o.hash) };
-    let hash = unsafe { hash(key.as_ptr(), 0) };
+    let hash = unsafe { o.hash.of(main)(key.as_ptr(), 0) };
     unsafe { dev::get_bool(main, o, gd, hash) == Some(true) }
 }
 

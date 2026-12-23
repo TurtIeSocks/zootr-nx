@@ -5,8 +5,9 @@
 //! each slot's cell show what the store says, on the menu's own thread.
 //! See `docs/research/in-game-ui.md`.
 
-use super::{at, chests, dev, func, hooked, name, shared, songbook, table};
+use super::{chests, dev, hooked, name, shared, songbook, table};
 use crate::Table;
+use crate::build::Func;
 use crate::layout::actor::Text;
 use crate::layout::menu::{
     Animation, AnimationControl, Button, Cell, CellLayout, Material, MenuPage, PadState, Pane,
@@ -62,14 +63,6 @@ const ON_BUTTON: f32 = 2.0;
 /// The border while Link cycles the slot, and as the game draws it.
 const CYCLING: [f32; 4] = [0.2, 0.6, 1.0, 1.0];
 const PLAIN: [f32; 4] = [1.0; 4];
-
-type CellSet = unsafe extern "C" fn(usize, *const *const u8, i32, i32, i32);
-type Focus = unsafe extern "C" fn(usize, usize, usize, usize);
-type AnimFrame = unsafe extern "C" fn(usize, f32);
-type Equipped = unsafe extern "C" fn(usize, u8, u32) -> i32;
-type Worn = unsafe extern "C" fn(usize, *const *const u8) -> u32;
-type Redraw = unsafe extern "C" fn(usize, u32);
-type Icon = unsafe extern "C" fn(usize, *const *const u8, u32, u32);
 
 /// Called after each of the controller device's `GetNpadStates` calls,
 /// with the states it wrote and their count, which it hands back. The
@@ -257,8 +250,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         // The wheel equips a trade item without the page: it's the pick.
         let worn = match slot.page {
             Page::Items => {
-                let equipped: Equipped = func(main, o.equipped);
-                let kind = equipped(at(main, o.manager as usize)?, child.into(), 1);
+                let kind = o.equipped.of(main)(o.manager.of(main)?, child.into(), 1);
                 (0..slot.actors.ages.len())
                     .find(|&i| slot.actor(i).is_some_and(|(_, k)| i32::from(k) == kind))
             }
@@ -326,10 +318,9 @@ unsafe fn draw(
     unsafe {
         let on_button = match page {
             Page::Items => {
-                let set: CellSet = func(main, o.cell_set);
-                set(cell.0, &actor.as_ptr(), i32::from(kind), 0, 1);
-                let equipped: Equipped = func(main, o.equipped);
-                equipped(at(main, o.manager as usize)?, child.into(), 1) == i32::from(kind)
+                o.cell_set.of(main)(cell, &actor.as_ptr(), i32::from(kind), 0, 1);
+                let shown = o.equipped.of(main)(o.manager.of(main)?, child.into(), 1);
+                shown == i32::from(kind)
             }
             Page::Equipment => {
                 let size = cell.get(Cell::EQUIPMENT_NAME_ROOM) as usize;
@@ -340,12 +331,11 @@ unsafe fn draw(
                     core::ptr::copy_nonoverlapping(actor.as_ptr(), to, n);
                     *to.add(n) = 0;
                     // The picture is a texture loaded by name, so only on a change.
-                    let icon: Icon = func(main, o.icon);
-                    icon(cell.to(Cell::EQUIPMENT_PICTURE)?.0, &to.cast_const(), 0, 0);
+                    let picture = cell.to(Cell::EQUIPMENT_PICTURE)?;
+                    o.icon.of(main)(picture, &to.cast_const(), 0, 0);
                 }
                 seek(main, o, cell, Cell::EQUIPMENT_ICON, f32::from(kind))?;
-                let worn: Worn = func(main, o.worn);
-                worn(dev::single(main, o.pouch_menu)?, &to.cast_const()) & 1 != 0
+                o.worn.of(main)(dev::single(main, o.pouch_menu)?, &to.cast_const())
             }
         };
         seek(
@@ -357,12 +347,14 @@ unsafe fn draw(
         )?;
         if page == Page::Equipment {
             // The Equipment page's own refresh applies the new frames so.
-            func::<Redraw>(main, o.redraw)(cell.0, 0);
+            o.redraw.of(main)(cell, 0);
         }
         let button = cell.to(l.button)?;
         if focused(button) {
-            for refresh in [o.unfocus, o.focus] {
-                func::<Focus>(main, refresh)(button.0, 0, 0, 0);
+            // Over the numbers, as a loop over the functions unrolls and grows.
+            type Refresh = unsafe extern "C" fn(At<Button>, usize, usize, usize);
+            for refresh in [o.unfocus.at(), o.focus.at()] {
+                Func::<Refresh>::new(refresh).of(main)(button, 0, 0, 0);
             }
         }
     }
@@ -383,7 +375,7 @@ unsafe fn seek(
     unsafe {
         let anim = cell.to(anim)?;
         if anim.to(Animation::CONTROL)?.get(AnimationControl::FRAME) != frame {
-            func::<AnimFrame>(main, o.anim_frame)(anim.0, frame);
+            o.anim_frame.of(main)(anim, frame);
         }
     }
     Some(())

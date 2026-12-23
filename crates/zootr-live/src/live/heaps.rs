@@ -56,7 +56,7 @@ pub struct Heap {
 
 /// Every heap from the root down, each parent before its children.
 pub fn heaps(mem: &impl Memory, main: Main) -> Result<Vec<Heap>> {
-    let system = At::from(mem.u64(mem.u64(main.at(main.build.got.actors))?)?);
+    let system = At::from(mem.u64(mem.u64(main.at(main.build.got.actors.at()))?)?);
     let kind_of = |vtable: usize| (vtable as u64).wrapping_sub(main.base);
     // The way into the tree.
     let mut root = mem.get(system, ActorSystem::HEAP)?;

@@ -29,9 +29,9 @@ pub unsafe fn fit(main: usize, table: &Table) {
     if (written.load(Ordering::Relaxed) != 0) == child {
         return;
     }
-    let system = unsafe { at(main, o.effects as usize) };
+    let system = unsafe { o.effects.of(main) };
     const PATH: [usize; 4] = Effects::FIELDS.steps();
-    let found = system.and_then(|s| PATH.iter().try_fold(s, |p, &off| unsafe { at(p, off) }));
+    let found = system.and_then(|s| PATH.iter().try_fold(s.0, |p, &off| unsafe { at(p, off) }));
     let Some(fields) = found else {
         return;
     };

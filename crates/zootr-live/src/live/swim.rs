@@ -135,7 +135,7 @@ mod tests {
         ]);
         let word = |at, v: u64| mem.write(at, &v.to_le_bytes()).unwrap();
         word(main.at(bss.actors_capacity), 1);
-        word(main.at(bss.actors_table), TABLE.addr());
+        word(main.at(bss.actors_table.at()), TABLE.addr());
         let slot: At<ActorSlot> = TABLE.within(ActorTable::SLOTS);
         mem.set(slot, ActorSlot::ACTOR, LINK).unwrap();
         let vtable = main.at(main.build.vtables.player) as usize;

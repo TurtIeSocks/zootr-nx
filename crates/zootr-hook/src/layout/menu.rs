@@ -102,6 +102,9 @@ super::layout! {
     /// Where a layout's panes are found from.
     LayoutRoot {}
 
+    /// What the menu asks about the pouch.
+    PouchMenu {}
+
     /// The pouch's items of one kind, as the menu lists them.
     ItemList {
         COUNT: i32 = 0x8,

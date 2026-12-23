@@ -138,8 +138,8 @@ impl Game {
         g.write(RESOURCE.within(Resource::NAME).addr(), b"Player\0");
         // GameData and the events (none playing) through main's globals.
         g.write(CELLS, &[GAMEDATA, EVENTS].bytes());
-        g.write(at(o.got.gamedata), &CELLS.bytes());
-        g.write(at(o.got.events), &(CELLS + 8).bytes());
+        g.write(at(o.got.gamedata.at()), &CELLS.bytes());
+        g.write(at(o.got.events.at()), &(CELLS + 8).bytes());
         Some(g)
     }
 
@@ -252,17 +252,17 @@ impl Game {
         let x = |r| self.m.uc.reg_read(r).unwrap();
         let (x0, x1, x2) = (x(R::X0), x(R::X1), x(R::X2));
         match offset {
-            _ if offset == o.funcs.get_bool || offset == o.funcs.get_bool_exp => {
+            _ if offset == o.funcs.get_bool.at() || offset == o.funcs.get_bool_exp.at() => {
                 let value = self.bools.get(&(x2 as u32));
                 self.write(x1, &[value.copied().unwrap_or(false) as u8]);
                 1
             }
-            _ if offset == o.funcs.set_bool => {
+            _ if offset == o.funcs.set_bool.at() => {
                 self.bools.insert(x2 as u32, x1 & 1 == 1);
                 self.calls.push(Call::SetBool(x2 as u32, x1 & 1 == 1));
                 0
             }
-            _ if offset == o.entries.resident_create => {
+            _ if offset == o.entries.resident_create.at() => {
                 let made = if self.creates.is_empty() {
                     1
                 } else {
@@ -271,20 +271,20 @@ impl Game {
                 self.calls.push(Call::Create(x0.into(), x1));
                 made
             }
-            _ if offset == o.funcs.cancel_sleep => {
+            _ if offset == o.funcs.cancel_sleep.at() => {
                 let followed = self.get(CAMERA_COMPONENT, CameraComponent::FOLLOWED);
                 let (position, rotation) = (self.value(x1), self.value(x2));
                 self.calls
                     .push(Call::Wake(x0.into(), position, rotation, followed));
                 1
             }
-            _ if offset == o.funcs.request_pause || offset == o.funcs.release_pause => {
+            _ if offset == o.funcs.request_pause.at() || offset == o.funcs.release_pause.at() => {
                 let name: u64 = self.value(self.value(x0 + 0x20));
                 let text: Vec<u8> = (0..)
                     .map(|i| self.read::<1>(name + i)[0])
                     .take_while(|&b| b != 0)
                     .collect();
-                let what = if offset == o.funcs.request_pause {
+                let what = if offset == o.funcs.request_pause.at() {
                     "request"
                 } else {
                     "release"
@@ -295,21 +295,21 @@ impl Game {
             }
             // A drawn bow is any word but 0, and its projectile's name one
             // letter, whose hash is `projectile`.
-            _ if offset == o.funcs.drawn_bow => self.projectile.is_some() as u64,
-            _ if offset == o.funcs.shootable => 1,
-            _ if offset == o.funcs.name_copy => {
+            _ if offset == o.funcs.drawn_bow.at() => self.projectile.is_some() as u64,
+            _ if offset == o.funcs.shootable.at() => 1,
+            _ if offset == o.funcs.name_copy.at() => {
                 let text = self.value(x0);
                 self.write(text, b"x\0");
                 0
             }
-            _ if offset == o.funcs.hash => self.projectile.map_or(0, u64::from),
+            _ if offset == o.funcs.hash.at() => self.projectile.map_or(0, u64::from),
             _ => panic!("the hook ran the game's code at {offset:#x}"),
         }
     }
 
     /// The game makes the residents: the hook keeps the manager.
     fn area_loaded(&mut self) {
-        self.call(self.build().entries.resident_create, MANAGER.addr());
+        self.call(self.build().entries.resident_create.at(), MANAGER.addr());
         self.calls.clear();
     }
 

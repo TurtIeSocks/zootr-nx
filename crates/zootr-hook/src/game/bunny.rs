@@ -6,17 +6,13 @@
 //! as far as the run carries. Backflips and side hops ask from other calls
 //! and stay as they are.
 
-use super::{func, main, table};
+use super::{main, table};
 use crate::OFFSETS;
 use crate::layout::At;
 use crate::layout::actor::{Components, MoveState, PlayerComponent};
 
 /// The Bunny Hood, as the mask Link shows ([`PlayerComponent::MASK`]).
 const BUNNY: u32 = 5;
-
-/// The speed setter: Player's move state, the direction to move in, and
-/// metres a frame. It reads no other register.
-type Setter = unsafe extern "C" fn(usize, *const f32, f32);
 
 /// Called in place of each of those speed requests, with its arguments.
 ///
@@ -30,10 +26,7 @@ pub unsafe extern "C" fn hood_speed(state: At<MoveState>, dir: *const f32, speed
         false => speed,
     };
     // SAFETY: the offset was found in this build of `main`.
-    unsafe {
-        let setter: Setter = func(main(), OFFSETS.funcs.run_setter);
-        setter(state.0, dir, speed)
-    }
+    unsafe { OFFSETS.funcs.run_setter.of(main())(state, dir, speed) }
 }
 
 /// Whether the actor moving by `state` shows the hood.

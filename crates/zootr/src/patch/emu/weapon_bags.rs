@@ -88,7 +88,7 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
                 while let Some(call) = m.next_call(resume) {
                     resume = m.uc.reg_read(R::X30).unwrap();
                     match call {
-                        call if call == b.funcs.get_bool => {
+                        call if call == b.funcs.get_bool.at() => {
                             let out = m.uc.reg_read(R::X1).unwrap();
                             let hash = m.uc.reg_read(R::X2).unwrap() as u32;
                             m.uc.mem_write(out, &[u8::from(has_weapon && hash == owned)])

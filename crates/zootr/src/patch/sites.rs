@@ -120,7 +120,7 @@ pub(super) const fn hooks(b: &Build) -> [(u32, u32); 17] {
         (e.emptied, entry::EMPTIED),
         (e.equipment_built, entry::EQUIPMENT_BUILT),
         (e.equipment_left, entry::EQUIPMENT_LEFT),
-        (e.resident_create, entry::RESIDENT_MADE),
+        (e.resident_create.at(), entry::RESIDENT_MADE),
         (e.ocarina_input, entry::OCARINA_INPUT),
         (e.lift_grade, entry::LIFT_GRADE),
         (e.guides_set, entry::GUIDES_SET),

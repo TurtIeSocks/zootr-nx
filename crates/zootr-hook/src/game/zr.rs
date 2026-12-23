@@ -6,27 +6,23 @@
 //! the setter for kind -1: the first item the age's usable flags allow,
 //! or none.
 
-use super::{func, main, table};
+use super::{main, table};
 use crate::OFFSETS;
+use crate::layout::At;
+use crate::layout::pouch::Pouch;
 
 /// Pick the first usable item.
 const FIRST_USABLE: i32 = -1;
-
-/// The ZR setter: the manager, age, kind, reason and flag.
-type Setter = unsafe extern "C" fn(usize, usize, i32, u32, u32);
 
 /// Called in place of the pouch add's first pick, with its arguments.
 ///
 /// # Safety
 /// Only the game calls this, from the rewritten call site.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn zr_first(manager: usize, age: usize, kind: i32, reason: u32, flag: u32) {
+pub unsafe extern "C" fn zr_first(pouch: At<Pouch>, age: usize, kind: i32, reason: u32, flag: u32) {
     let kind = match table() {
         Some(_) => FIRST_USABLE,
         None => kind,
     };
-    unsafe {
-        let set: Setter = func(main(), OFFSETS.funcs.zr_set);
-        set(manager, age, kind, reason, flag)
-    }
+    unsafe { OFFSETS.funcs.zr_set.of(main())(pouch, age, kind, reason, flag) }
 }
