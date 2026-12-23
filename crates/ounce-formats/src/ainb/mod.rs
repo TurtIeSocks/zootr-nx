@@ -437,7 +437,9 @@ impl Patch {
         self.data
     }
 
-    /// Feed source `i` of `node`'s input `input` from `from`'s `output`.
+    /// Feed source `i` of the module output `node`'s input `input` from
+    /// `from`'s `output`. Any other node's plug names its source too:
+    /// [`File::swap_source`] moves both.
     pub fn relink(
         &mut self,
         node: usize,
@@ -447,8 +449,10 @@ impl Patch {
         output: &str,
     ) -> Result<()> {
         let nodes = &self.graph.nodes;
-        let found = nodes.get(node).and_then(|n| n.input(input));
-        let input = found.ok_or_else(|| anyhow::anyhow!("node {node} has no input {input}"))?;
+        let reader = nodes.get(node).filter(|n| n.kind == NodeKind::ModuleOutput);
+        let found = reader.and_then(|n| n.input(input));
+        let input =
+            found.ok_or_else(|| anyhow::anyhow!("node {node} is no module output with {input}"))?;
         let Some(&at) = input.sources_at.get(i) else {
             bail!("node {node}'s {} has no source {i}", input.name);
         };
@@ -824,7 +828,7 @@ mod tests {
             flag("Flag_A"),
             flag("Flag_B"),
             Spec {
-                kind: 0,
+                kind: 200,
                 name: "OperateAND",
                 module: false,
                 props: &[("InstanceName", "And_1")],
@@ -851,6 +855,11 @@ mod tests {
         let mut patch = Patch::new(bytes).unwrap();
         assert!(patch.relink(2, "BoolMulti", 2, 1, "Bool").is_err());
         assert!(patch.relink(2, "BoolMulti", 0, 1, "Nope").is_err());
+        let mut data = data;
+        // The reader as a plain node.
+        data[COMMANDS + 2 * NODE_LEN] = 0;
+        let mut patch = Patch::new(data).unwrap();
+        assert!(patch.relink(2, "BoolMulti", 1, 1, "Bool").is_err());
     }
 
     #[test]

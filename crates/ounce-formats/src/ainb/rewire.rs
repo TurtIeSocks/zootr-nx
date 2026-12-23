@@ -272,4 +272,12 @@ mod tests {
         assert_eq!(plug(&f, 2), 1);
         assert!(f.add_source(0, "InstanceName", 1, "Dead").is_err());
     }
+
+    #[test]
+    fn a_linked_input_takes_no_second_link() {
+        let mut f = rocks();
+        let was = f.clone();
+        assert!(f.link(2, "BoolMulti", 1, "Dead").is_err());
+        assert_eq!(f, was);
+    }
 }
