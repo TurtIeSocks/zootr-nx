@@ -112,14 +112,15 @@ pub fn spots(romfs: &Romfs, map: &str) -> Result<HashMap<String, [f32; 3]>> {
         .collect())
 }
 
-/// The other age's version of `map`, when it has one.
+/// The other age's version of `map`, when it has one. An alternative map has
+/// its plain one's.
 pub fn twin(map: &str, child: bool) -> Option<String> {
     let (from, to) = if child {
         (CHILD, ADULT)
     } else {
         (ADULT, CHILD)
     };
-    map.strip_suffix(from).map(|base| format!("{base}{to}"))
+    (world::plain_map(map).strip_suffix(from)).map(|base| format!("{base}{to}"))
 }
 
 /// Where switching age from `map` lands: the arrival point of its [`twin`]
@@ -285,6 +286,10 @@ mod tests {
                 field::KAKARIKO_WELL_SIDE
             )))
         );
+        // An alternative map has its plain one's twin.
+        let child = twin("FakeField_Adult_Alternative", false);
+        assert_eq!(child.as_deref(), Some("FakeField_Child"));
+        assert_eq!(twin("FakeKeep_Alternative", false), None);
         let none = HashMap::new();
         // A twin with no arrival point listed, and a map with no twin.
         let lone = |map, child| other_age(map, child, &places, [0.0; 3], &none);

@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use zootr_game::known::ItemName;
 use zootr_game::names::Names;
-use zootr_game::placed;
+use zootr_game::{placed, world};
 use zootr_seed::generate::{Report, Spot};
 use zootr_seed::standing::Age;
 use zootr_seed::tracker::Got;
@@ -90,7 +90,7 @@ pub fn timeline(
 
 /// The age a map is of, when it has one.
 fn age_of(map: &str) -> Option<Age> {
-    placed::era(map).map(|child| if child { Age::Child } else { Age::Adult })
+    placed::era(world::plain_map(map)).map(|child| if child { Age::Child } else { Age::Adult })
 }
 
 /// [`timeline`] with `area` naming each map: its area's id, and its name.
@@ -166,6 +166,7 @@ mod tests {
 
     use super::*;
     use zootr_game::known::{MapName, item, map};
+    use zootr_game::world::alternative_map;
     use zootr_ids::settings::Settings;
     use zootr_seed::generate::Extras;
     use zootr_services::history::{History, Label, Mark};
@@ -327,7 +328,8 @@ mod tests {
         visit(&mut history, "FakeHill2_Child", 20);
         visit(&mut history, "FakeHill_Child", 30);
         visit(&mut history, "FakeDale_Child", 40);
-        visit(&mut history, "FakeHill_Adult", 50);
+        visit(&mut history, "FakeHill_Adult_Alternative", 50);
+        visit(&mut history, "FakeHill_Adult", 52);
         visit(&mut history, "FakeCave", 55);
         // A map the game has no area for.
         visit(&mut history, "FakeNowhere_Child", 60);
@@ -351,6 +353,8 @@ mod tests {
         let (mut history, report) = seed(&[]);
         visit(&mut history, map::KOKIRI_FOREST_CHILD.get(), 10);
         visit(&mut history, map::FIRE_TEMPLE.get(), 20);
+        let alternative = alternative_map(map::KAKARIKO_VILLAGE_ADULT);
+        visit(&mut history, &alternative, 30);
         let entry = history.get(1).unwrap();
         let t = timeline(entry, &report, &BTreeSet::new(), &romfs).unwrap();
         let names = Names::load(&romfs, std::iter::empty()).unwrap();
@@ -366,6 +370,7 @@ mod tests {
             [
                 (area(map::KOKIRI_FOREST_CHILD), Some(Age::Child)),
                 (area(map::FIRE_TEMPLE), None),
+                (area(map::KAKARIKO_VILLAGE_ADULT), Some(Age::Adult)),
             ]
         );
         assert!(ages.iter().all(|(name, _)| !name.is_empty()));
