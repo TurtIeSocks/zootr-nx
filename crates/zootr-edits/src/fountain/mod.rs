@@ -98,12 +98,8 @@ fn cut(f: &mut Flowchart, empty: &mut BTreeSet<(String, String)>) -> Result<()> 
                     entry_point,
                     ..
                 } => {
-                    let callee = if flowchart.is_empty() {
-                        &name
-                    } else {
-                        flowchart
-                    };
-                    if !empty.contains(&(callee.clone(), entry_point.clone())) {
+                    let callee = flows::callee(&name, flowchart).to_owned();
+                    if !empty.contains(&(callee, entry_point.clone())) {
                         continue;
                     }
                     remove(f, e)?;

@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use oot_api::Ability;
 use ounce_formats::{EventKind, Flowchart, Params, Value};
 
+use super::effects::{CALL, PLAY};
 use super::{Graph, Kind, Link, quests};
 use crate::events::{FOLLOW, Flows};
 use crate::flags::played_flag;
@@ -38,7 +39,7 @@ pub(super) fn add(g: &mut Graph, flows: &Flows, gd: &GameData) {
             .flat_map(|c| &c.entry_points);
         for ep in eps.filter(|e| entry.as_ref().is_none_or(|n| *n == e.name)) {
             let to = g.event(flow, &ep.name);
-            g.edge(ev, to, Link::Runs, "plays".into(), &setting, None);
+            g.edge(ev, to, Link::Runs, PLAY.into(), &setting, None);
         }
     }
     let mut names: Vec<&String> = flows.charts.keys().collect();
@@ -136,12 +137,8 @@ fn calls(flows: &Flows) -> Calls {
                 ..
             } = &e.kind
             {
-                let callee = if flowchart.is_empty() {
-                    name
-                } else {
-                    flowchart
-                };
-                let key = (callee.clone(), entry_point.clone());
+                let callee = flows::callee(name, flowchart).to_owned();
+                let key = (callee, entry_point.clone());
                 calls.entry(key).or_default().push(params.clone());
             }
         }
@@ -233,13 +230,8 @@ fn step(
             entry_point,
             ..
         } => {
-            let callee = if flowchart.is_empty() {
-                &chart.name
-            } else {
-                flowchart
-            };
-            let to = g.event(callee, entry_point);
-            edge(g, ev, to, Link::Runs, "calls".into());
+            let to = g.event(flows::callee(&chart.name, flowchart), entry_point);
+            edge(g, ev, to, Link::Runs, CALL.into());
         }
         _ => {}
     }

@@ -70,14 +70,7 @@ fn paying(f: &Flowchart) -> Vec<u16> {
             flowchart,
             entry_point,
             ..
-        } => {
-            let callee = if flowchart.is_empty() {
-                &f.name
-            } else {
-                flowchart
-            };
-            callee == din && *entry::PAY == *entry_point
-        }
+        } => flows::callee(&f.name, flowchart) == din && *entry::PAY == *entry_point,
         _ => false,
     })
 }
