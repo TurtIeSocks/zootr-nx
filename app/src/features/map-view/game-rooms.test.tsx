@@ -115,7 +115,10 @@ test("the layer draws a dot where each link crosses, a pit's lettered and openin
   ).toBeTruthy();
   const pit = screen.getByRole("button", { name: "A: Down to B1" });
   expect(pit.getAttribute("data-via")).toBe("drop");
-  expect(pit.textContent).toBe("⬇️A");
+  expect(pit.querySelector("[data-glyph]")?.getAttribute("data-glyph")).toBe(
+    "⬇️",
+  );
+  expect(pit.textContent).toBe("A");
   expect(screen.getByRole("button", { name: "B: Up from B1" })).toBeTruthy();
   fireEvent.click(pit);
   expect(onLevel).toHaveBeenCalledWith({ ...level, floor: "B1" });

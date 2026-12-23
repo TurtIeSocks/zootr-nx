@@ -1,5 +1,6 @@
 import { type LinkMark, linkMarks } from "@/features/map-view/game-link-marks";
 import { useGameLinks } from "@/features/map-view/game-links-data";
+import { Glyph } from "@/features/map-view/glyph";
 import { markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { VIA_COLOR } from "@/features/map-view/rooms";
@@ -98,15 +99,7 @@ function LinkDot({ mark, map, r, level, onLevel }: LinkDotProps) {
         stroke={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
         strokeWidth={r * 0.3}
       />
-      <text
-        x={mark.at[0]}
-        y={mark.at[1]}
-        fontSize={r * 1.1}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {mark.glyph}
-      </text>
+      <Glyph glyph={mark.glyph} x={mark.at[0]} y={mark.at[1]} size={r * 1.1} />
       {mark.letter && (
         <>
           <circle
