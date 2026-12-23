@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use clap::Subcommand;
 
-use super::{Filter, guard, map, warp_spots};
+use super::{Filter, guard, map, stands, warp_spots};
 
 #[derive(Subcommand)]
 pub enum Probe {
@@ -550,6 +550,8 @@ pub enum Probe {
     Guard(guard::Probe),
     #[command(flatten)]
     WarpSpots(warp_spots::Probe),
+    #[command(flatten)]
+    Where(stands::Probe),
     /// Draft names for one area's checks, as `[[check]]` entries for its
     /// place's `checks.toml`: each check the world has a location for, by
     /// room and position, its current name, and its rule's name and
