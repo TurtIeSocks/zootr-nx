@@ -75,6 +75,28 @@ static ROMFS: OnceLock<Romfs> = OnceLock::new();
 static TABLES: [OnceLock<HashMap<u64, &'static str>>; dump::TIERS] =
     [const { OnceLock::new() }; dump::TIERS];
 
+#[cfg(any(test, feature = "fixture"))]
+thread_local! {
+    /// Whether this thread is in [`unopened`].
+    static UNOPENED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` as a real build runs before a dump is open: a name read in it
+/// panics, where a test elsewhere gets its hash.
+#[cfg(any(test, feature = "fixture"))]
+pub fn unopened<T>(f: impl FnOnce() -> T) -> T {
+    /// Lets names be read again, also when `f` panics.
+    struct Reopen;
+    impl Drop for Reopen {
+        fn drop(&mut self) {
+            UNOPENED.set(false);
+        }
+    }
+    UNOPENED.set(true);
+    let _reopen = Reopen;
+    f()
+}
+
 /// Names come from `romfs`, once it has opened. The first call wins: one
 /// dump per process.
 pub fn found(romfs: &Romfs) {
@@ -91,6 +113,10 @@ fn lookup(hash: u64) -> Option<&'static str> {
     }
     if let Some(ours) = ours::hashed(hash) {
         return Some(ours);
+    }
+    #[cfg(any(test, feature = "fixture"))]
+    if UNOPENED.get() {
+        return None;
     }
     #[cfg(any(test, feature = "fixture"))]
     if ROMFS.get().is_none() {
@@ -139,14 +165,18 @@ impl Name {
     }
 
     /// The name. In tests, its hash in hex when there's no dump or the dump
-    /// lacks it. Outside tests either is a bug, and panics: the name would
-    /// reach the game as its hash.
+    /// lacks it. Outside tests, and in [`unopened`], either is a bug, and
+    /// panics: the name would reach the game as its hash.
     pub fn get(self) -> &'static str {
         static MISSING: OnceLock<std::sync::Mutex<HashMap<u64, &'static str>>> = OnceLock::new();
         if let Some(name) = lookup(self.0) {
             return name;
         }
-        if !cfg!(any(test, feature = "fixture")) {
+        #[cfg(any(test, feature = "fixture"))]
+        let placeholder = !UNOPENED.get();
+        #[cfg(not(any(test, feature = "fixture")))]
+        let placeholder = false;
+        if !placeholder {
             let at = ROMFS.get().map_or(" (none open yet)".into(), |r| {
                 format!(" at {}", r.root().display())
             });
