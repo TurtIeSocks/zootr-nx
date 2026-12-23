@@ -260,7 +260,7 @@ pub fn build(
     romfs: &Romfs,
     sweep: impl FnOnce(&[Spot]) -> Result<BTreeMap<u64, String>>,
 ) -> Result<Ledger> {
-    let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&every_shuffle())?;
     let dealt = crate::roster::dealt(romfs, &new_game)?;
     let fixed = Fixed::new();
     let deal = shuffle::deal(&dealt, &fixed, &new_game)?;
@@ -560,7 +560,7 @@ impl std::error::Error for NoCheck {}
 /// as the Checks tab does. `None` when it has no known flag, [`NoCheck`]
 /// when it's no check.
 pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
-    let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&every_shuffle())?;
     let dealt = crate::roster::dealt(romfs, &new_game)?;
     let check = match dealt.into_iter().find(|c| c.hash == hash) {
         Some(c) => c,
@@ -581,7 +581,7 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
 /// holding it, so the tracker reads what each sets once done.
 pub(crate) fn holding(romfs: &Romfs, items: &[&Name]) -> Result<Vec<Spot>> {
     let wanted = |c: &ItemCheck| items.iter().any(|i| c.item == i.get());
-    let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&every_shuffle())?;
     // What no setting deals comes after, as a pickup placed as itself. A
     // check is listed once, though each age's map has a copy.
     let census = census(romfs, &breakables(romfs)?)?;
@@ -787,7 +787,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let new_game = NewGame::from_settings(&every_shuffle(), &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&every_shuffle()).unwrap();
         let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         for seed in 0..3 {
@@ -819,7 +819,7 @@ mod tests {
     /// both show what every shuffle deals.
     #[test]
     fn every_shuffle_sells_every_shop_slot() {
-        let new_game = NewGame::from_settings(&every_shuffle(), &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&every_shuffle()).unwrap();
         assert_eq!(new_game.shop_slots, Some(settings::ShopSlots::Eight));
     }
 
@@ -833,7 +833,7 @@ mod tests {
         };
         let new_game = NewGame {
             logic: settings::Logic::NoLogic,
-            ..NewGame::from_settings(&every_shuffle(), &[]).unwrap()
+            ..crate::start_edits::new_game(&every_shuffle()).unwrap()
         };
         let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();

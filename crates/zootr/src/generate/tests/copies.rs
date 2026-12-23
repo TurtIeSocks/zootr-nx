@@ -214,7 +214,7 @@ fn fortress_keysanity_writes_its_copy_and_deals_one_for_every_thief() {
         Setting::FortressKeys,
         FortressKeys::Singles.into(),
     )]));
-    let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+    let new_game = crate::start_edits::new_game(&settings).unwrap();
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
     let copy = crate::key_tints::fortress();
     let dealt = report.spots.iter().filter(|s| s.item == copy).count();
@@ -249,7 +249,7 @@ fn the_fortress_deals_a_thief_and_a_key_for_each_jailed_cell() {
             .with(Setting::FortressKeys, keys)
             .with(Setting::GerudoFortress, mode);
         let settings = crate::settings::favorites::randomizer_and(settings);
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
         let held = report.spots.iter().filter(|s| s.holder == pickups::THIEF);
         assert_eq!(held.count(), thieves, "{named}");
@@ -288,7 +288,7 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
             (Setting::MapsCompasses, pick.into()),
             (Setting::Logic, logic.into()),
         ]));
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent())
             .with_context(|| format!("{logic:?} {pick:?}"))
             .unwrap();
@@ -357,7 +357,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
         (Setting::MapsCompasses, anywhere.into()),
         (Setting::Pots, true.into()),
     ]));
-    let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+    let new_game = crate::start_edits::new_game(&settings).unwrap();
     let copies = crate::map_copies::sets().into_iter().map(|(c, _)| c);
     let compass = copies.into_iter().find(|c| c.contains("Compass")).unwrap();
     let fixed = Fixed::from([(POT, compass.clone())]);

@@ -20,7 +20,6 @@ use zootr::impossible::{self, Mark};
 use zootr::rules::rooms::write;
 use zootr::rules::waterfall::{self, At, Rule, Waterfall};
 use zootr::rules::{Book, Ctx, LOGIC_DIR, data};
-use zootr::settings::NewGame;
 use zootr::shops;
 
 use crate::{Res, blocking, editor, romfs};
@@ -303,7 +302,7 @@ impl Game {
     /// Every check, dealt with every shuffle on or not, so a check no seed
     /// deals still has a card.
     fn read(romfs: &ounce_romfs::Romfs) -> anyhow::Result<Self> {
-        let every = NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?;
+        let every = zootr::start_edits::new_game(&zootr::ledger::every_shuffle())?;
         let checks = (zootr::roster::dealt(romfs, &every)?.into_iter())
             .chain(zootr::roster::all(romfs)?)
             .collect();
@@ -504,6 +503,7 @@ pub(crate) async fn dev_override_link(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr::settings::NewGame;
 
     fn files() -> Vec<(String, String)> {
         vec![

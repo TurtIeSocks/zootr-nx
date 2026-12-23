@@ -285,14 +285,14 @@ mod tests {
 
     #[test]
     fn a_goal_that_doesnt_read_still_deals_the_grid() {
-        use crate::settings::NewGame;
+        use crate::start_edits::new_game;
         let settings: Settings = [
             (Setting::RainbowBridge, Bridge::Custom.into()),
             (Setting::BridgeGoal, "\"".into()),
         ]
         .into();
-        assert!(NewGame::from_settings(&settings, &[]).is_err());
-        NewGame::from_settings(&dealing(&settings), &[]).unwrap();
+        assert!(new_game(&settings).is_err());
+        new_game(&dealing(&settings)).unwrap();
     }
 
     #[test]

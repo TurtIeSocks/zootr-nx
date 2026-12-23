@@ -330,7 +330,7 @@ pub(crate) mod tests {
     pub(crate) fn seeds_fill_and(settings: &Settings, each: impl Fn(&Filled) + Sync) {
         let Some(romfs) = dev_dump() else { return };
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
@@ -398,7 +398,7 @@ pub(crate) mod tests {
         let start = serde_json::to_value(Start::of(items)).unwrap();
         let mut settings = crate::settings::favorites::randomizer_and(settings);
         settings.set(Setting::StartInventory, start);
-        let mut new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let mut new_game = NewGame::from_settings(&settings).unwrap();
         let pouch = crate::inventory::seeded(Pouch::load(romfs).unwrap(), &new_game);
         new_game.settle_start(&pouch);
         new_game
@@ -465,7 +465,7 @@ pub(crate) mod tests {
     fn the_way_is_every_check_ganondorf_needs_and_holds_the_bow() {
         let Some(romfs) = dev_dump() else { return };
         let settings = crate::settings::favorites::randomizer();
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
@@ -507,7 +507,7 @@ pub(crate) mod tests {
     fn a_stop_between_tries_ends_the_fill_with_stopped() {
         let Some(romfs) = dev_dump() else { return };
         // Nothing joins the pool, and the defaults hold no junk.
-        let new_game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+        let new_game = NewGame::from_settings(&Settings::new()).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
@@ -545,7 +545,7 @@ pub(crate) mod tests {
             (Setting::Crates, true.into()),
             (Setting::Rocks, true.into()),
         ]));
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
@@ -621,7 +621,7 @@ pub(crate) mod tests {
     /// The Randomizer favorite's new game, its checks and its world.
     fn randomizer(romfs: &Romfs) -> (NewGame, Vec<crate::checks::ItemCheck>, World) {
         let settings = crate::settings::favorites::randomizer();
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();

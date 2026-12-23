@@ -19,7 +19,7 @@ use zootr::save_editor::{
     self as editor, FlagQuery, FlagsView, ItemsView, Opened, Pending, SlotRow, Staged, new_game,
 };
 use zootr::savefile::Edit;
-use zootr::settings::{NewGame, Settings};
+use zootr::settings::Settings;
 use zootr::starting::{self, Start};
 
 use crate::{Live, Res, blocking, cached, game_gate, romfs};
@@ -243,7 +243,7 @@ pub(crate) async fn start_click(
 
 /// The pouch table as a seed with `settings` writes it.
 pub(crate) fn seeded(pouch: &Pouch, settings: &Settings) -> anyhow::Result<Pouch> {
-    let new_game = NewGame::from_settings(settings, &[])?;
+    let new_game = zootr::start_edits::new_game(settings)?;
     Ok(inventory::seeded(pouch.clone(), &new_game))
 }
 

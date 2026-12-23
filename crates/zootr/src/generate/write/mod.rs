@@ -845,7 +845,7 @@ mod tests {
                 (Setting::StartingAge, StartingAge::Adult.into()),
                 (Setting::StartInventory, start),
             ]);
-            let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+            let new_game = crate::start_edits::new_game(&settings).unwrap();
             let (rewrites, _) =
                 flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap();
             let rendered = |name: &crate::known::Name| {

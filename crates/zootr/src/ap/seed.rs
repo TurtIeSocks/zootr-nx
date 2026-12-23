@@ -134,7 +134,7 @@ impl Dealt {
         // whatever NPC Gifts says.
         let new_game = NewGame {
             keep_gifts: false,
-            ..NewGame::from_settings(settings, &[])?
+            ..crate::start_edits::new_game(settings)?
         };
         let checks = crate::roster::dealt_of(romfs, all, &new_game)?;
         let fixed = Fixed::new();

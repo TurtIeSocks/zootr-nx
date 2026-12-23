@@ -233,7 +233,7 @@ mod tests {
             return;
         };
         let settings = crate::settings::Settings::from([(Setting::Pots, true.into())]);
-        let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::settings::NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let well = |c: &&ItemCheck| c.area == flow::BOTTOM_OF_THE_WELL.get();
         let by_hash = |hash| checks.iter().find(|c| c.hash == hash).unwrap();

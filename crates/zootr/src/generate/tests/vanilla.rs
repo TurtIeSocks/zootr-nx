@@ -86,7 +86,7 @@ fn a_vanilla_game_drops_bombchus_only_with_the_setting() {
     let stocked = |on: bool| {
         let dir = dir.join(on.to_string());
         let settings = Settings::from([(Setting::BombchuDrops, on.into())]);
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         assert!(!new_game.randomized);
         shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
         let globals = dir.join("romfs").join(crate::bombchu_drops::GLOBALS);
@@ -113,7 +113,7 @@ fn every_setting_off_leaves_the_games_own_world_flags_and_flows() {
         return;
     };
     let dir = scratch::dir("all-off");
-    let new_game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+    let new_game = crate::start_edits::new_game(&Settings::new()).unwrap();
     assert!(!new_game.randomized);
     shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
     let mut seen = HashSet::new();

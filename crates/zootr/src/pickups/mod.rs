@@ -815,7 +815,7 @@ mod tests {
         let deals = |on: bool| {
             let mut settings = crate::ledger::every_shuffle();
             settings.set(Setting::LooseItems, on);
-            let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+            let new_game = crate::start_edits::new_game(&settings).unwrap();
             let dealt = dealt(&romfs, &new_game).unwrap();
             dealt.iter().filter(|c| LOOSE.holds(c)).count()
         };
@@ -837,7 +837,7 @@ mod tests {
         assert!(every.iter().all(|c| !drops.contains(&c.hash)));
         let mut settings = crate::ledger::every_shuffle();
         settings.set(Setting::LooseItems, true);
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let dealt = dealt(&romfs, &new_game).unwrap();
         assert!(dealt.iter().all(|c| !drops.contains(&c.hash)));
     }

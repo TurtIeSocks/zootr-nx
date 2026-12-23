@@ -37,7 +37,7 @@ pub fn show(romfs: &Romfs, book: &Book, folder: &str, room: Option<u32>) -> Resu
     let items: HashMap<u64, ItemCheck> = (every_check(romfs)?.into_iter())
         .map(|c| (c.hash, c))
         .collect();
-    let ctx = Ctx::unrolled(&NewGame::from_settings(&nothing::settings(), &[])?);
+    let ctx = Ctx::unrolled(&NewGame::from_settings(&nothing::settings())?);
     let said = Said {
         book,
         ctx: &ctx,

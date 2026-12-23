@@ -198,7 +198,7 @@ pub(super) mod tests {
     use super::*;
     use crate::generate::Report;
     use crate::known::item;
-    use crate::settings::{DungeonEntrances, NewGame, Setting, StoneHints, favorites};
+    use crate::settings::{DungeonEntrances, Setting, StoneHints, favorites};
     use scratch::Scratch;
 
     #[test]
@@ -471,7 +471,7 @@ pub(super) mod tests {
         let mut settings = favorites::randomizer();
         settings.set(Setting::Hints, StoneHints::Always);
         settings.extend(more.iter().cloned());
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let dir = scratch::dir(name);
         let fixed = crate::shuffle::Fixed::new();
         let run = crate::progress::Run::silent();

@@ -774,7 +774,7 @@ mod tests {
         word: impl AsRef<str>,
     ) -> BTreeSet<String> {
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
-        let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let need = (s.words.book())
             .resolve(word, &crate::rules::Ctx::unrolled(&new_game))
             .unwrap();

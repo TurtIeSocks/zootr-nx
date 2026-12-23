@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 
 use super::grid::ITEMS;
 use crate::dev::Place;
-use crate::settings::{NewGame, Settings};
+use crate::settings::Settings;
 use crate::{gates, placed};
 
 /// The item kinds a load deals, one a risk class: lines, gear, quest,
@@ -56,7 +56,7 @@ pub fn holders(
     let made: HashSet<u64> = (wiring.placed.iter())
         .flat_map(|p| p.actors.iter().map(|&(_, hash, _)| hash))
         .collect();
-    let new_game = NewGame::from_settings(settings, &[])?;
+    let new_game = crate::start_edits::new_game(settings)?;
     let mut areas = HashMap::new();
     let mut out = vec![];
     for c in crate::roster::dealt(romfs, &new_game)?
@@ -143,7 +143,7 @@ mod tests {
         let settings = super::super::settings().unwrap();
         let places = crate::dev::places(&romfs).unwrap();
         let holders = holders(&romfs, &settings, &places).unwrap();
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let heart = crate::known::actor::OBJ_HEART_CONTAINER.to_string();
         let hearts: Vec<u64> = (dealt.iter())

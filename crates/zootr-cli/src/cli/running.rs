@@ -149,13 +149,12 @@ pub(super) fn click(romfs: &Romfs, label: &str, down: bool) -> Result<()> {
     use zootr::history::History;
     use zootr::inventory::{Intent, Inventory};
     use zootr::pouch::Pouch;
-    use zootr::settings::NewGame;
 
     let inv = Inventory::new(romfs)?;
     let settings = History::load()?.installed_entry()?.settings.clone();
     let pouch = zootr::inventory::seeded(
         Pouch::load(romfs)?,
-        &NewGame::from_settings(&settings, &[])?,
+        &crate::start_edits::new_game(&settings)?,
     );
     let at = (inv.cells().iter())
         .position(|c| c.label == label)

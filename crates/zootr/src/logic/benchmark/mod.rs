@@ -134,7 +134,7 @@ impl Row {
 /// The ctx the benchmark resolves needs with: the always list's settings,
 /// with the kinds the draw leaves standing for `defeat`.
 pub fn ctx(romfs: &Romfs) -> Result<Ctx> {
-    let ctx = Ctx::unrolled(&NewGame::from_settings(&nothing::settings(), &[])?);
+    let ctx = Ctx::unrolled(&NewGame::from_settings(&nothing::settings())?);
     Ok(ctx.with_defeats(romfs)?.unwrap_or(ctx))
 }
 

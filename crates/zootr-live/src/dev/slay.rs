@@ -165,7 +165,7 @@ fn installed_draw(romfs: &Romfs) -> Result<EnemyMap> {
     };
     let new_game = crate::settings::NewGame {
         seed: entry.brief.seed,
-        ..crate::settings::NewGame::from_settings(&entry.settings, &[])?
+        ..crate::start_edits::new_game(&entry.settings)?
     };
     crate::enemies::shuffle::draw(romfs, &new_game)
 }

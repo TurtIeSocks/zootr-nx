@@ -188,7 +188,7 @@ mod tests {
             assert!(waits(&schema, &plain, d), "{}", d.id);
             assert!(!waits(&schema, &random, d), "{}", d.id);
         }
-        let rupee = |s: &Settings| NewGame::from_settings(s, &[]).unwrap().stand_in_rupee;
+        let rupee = |s: &Settings| NewGame::from_settings(s).unwrap().stand_in_rupee;
         assert_eq!(rupee(&plain), StandInRupee::Red);
         assert_eq!(rupee(&random), StandInRupee::Gold);
     }
@@ -200,7 +200,7 @@ mod tests {
                 (Setting::UnusableAmmo, pick.into()),
                 (Setting::Chests, true.into()),
             ]);
-            let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+            let new_game = NewGame::from_settings(&settings).unwrap();
             crate::progressive::Lines::of(&new_game).stand_ins
         };
         assert!(stand_ins("as-needed"));
@@ -211,7 +211,7 @@ mod tests {
     fn bombchu_drops_is_a_choice_until_a_seed_shuffles() {
         let drops = |settings: &[(Setting, bool)]| {
             let settings = (settings.iter()).map(|&(id, on)| (id, on.into()));
-            let new_game = NewGame::from_settings(&settings.collect(), &[]).unwrap();
+            let new_game = NewGame::from_settings(&settings.collect()).unwrap();
             new_game.on.has(Setting::BombchuDrops)
         };
         assert!(!drops(&[]));

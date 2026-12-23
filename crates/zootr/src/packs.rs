@@ -230,9 +230,9 @@ mod tests {
         let mut settings = crate::ledger::every_shuffle();
         settings.set(Setting::PackSizes, Sizes::Custom);
         settings.set(PACKS[2], 12);
-        let packs = NewGame::from_settings(&settings, &[]).unwrap().packs;
+        let packs = NewGame::from_settings(&settings).unwrap().packs;
         assert_eq!(packs.counts(), [3, 3, 12, 6, 2, 2]);
-        let plain = NewGame::from_settings(&Default::default(), &[]).unwrap();
+        let plain = NewGame::from_settings(&Default::default()).unwrap();
         assert_eq!(plain.packs, Packs::default());
     }
 }

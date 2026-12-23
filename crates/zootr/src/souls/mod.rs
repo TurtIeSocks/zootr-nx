@@ -369,7 +369,7 @@ mod tests {
     /// A new game with each of `on` turned on.
     fn game(on: &[Setting]) -> NewGame {
         let settings: Settings = (on.iter()).map(|&id| (id, true.into())).collect();
-        NewGame::from_settings(&settings, &[]).unwrap()
+        NewGame::from_settings(&settings).unwrap()
     }
 
     fn souls(new_game: &NewGame) -> Vec<&'static str> {

@@ -111,7 +111,7 @@ mod tests {
     use crate::gamedata::{self, GameData};
     use crate::known::{field, flag, flow};
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{Bombchus, NewGame, Setting, Settings};
+    use crate::settings::{Bombchus, Setting, Settings};
     use crate::world::Era;
 
     /// The program Six Medallions wrote before goals: each medallion's
@@ -208,7 +208,7 @@ mod tests {
                 (Setting::GanonsTrials, trials.into()),
                 (Setting::Bombchus, Bombchus::Free.into()),
             ]);
-            Ctx::unrolled(&NewGame::from_settings(&settings, &[]).unwrap())
+            Ctx::unrolled(&crate::start_edits::new_game(&settings).unwrap())
         };
         let all_six = context("all-six");
         let done = context("done");

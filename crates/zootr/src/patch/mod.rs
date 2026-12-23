@@ -287,7 +287,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use crate::progressive;
-    use crate::settings::{NewGame, Sizes};
+    use crate::settings::Sizes;
     use zootr_hook::{FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
@@ -375,7 +375,7 @@ mod tests {
             packs: sizes,
             ..crate::progressive::Lines::widest(false)
         };
-        let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle()).unwrap();
         let own: BTreeSet<_> = (crate::roster::dealt(&romfs, &new_game).unwrap().into_iter())
             .filter(|c| crate::checks::is_chest(&c.holder))
             .flat_map(|c| [Some(c.item), c.substitute])

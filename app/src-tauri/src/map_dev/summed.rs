@@ -16,7 +16,6 @@ use zootr::logic::World;
 use zootr::logic::sets::{KEEP, Sets};
 use zootr::rules::Book;
 use zootr::seed_names::SeedNames;
-use zootr::settings::NewGame;
 
 /// The installed seed, as a card names it.
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
@@ -42,7 +41,7 @@ pub(crate) fn seed(romfs: &Romfs, id: Option<u32>) -> anyhow::Result<Seed> {
     let Some(id) = id else {
         return Ok(Seed {
             label: None,
-            new_game: NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?.into(),
+            new_game: zootr::start_edits::new_game(&zootr::ledger::every_shuffle())?.into(),
             placed: HashMap::new(),
         });
     };
@@ -178,7 +177,7 @@ mod tests {
     }
 
     fn every_shuffle(label: Option<SeedLabel>, romfs: &Romfs) -> Seed {
-        let new_game = NewGame::from_settings(&zootr::ledger::every_shuffle(), &[]).unwrap();
+        let new_game = zootr::start_edits::new_game(&zootr::ledger::every_shuffle()).unwrap();
         let placed = (zootr::roster::dealt(romfs, &new_game).unwrap().iter())
             .map(|c| (c.hash, zootr::keys::held(c).to_owned()))
             .collect();

@@ -443,7 +443,7 @@ mod tests {
         // clear the temple's way first.
         let mut settings = settings::favorites::randomizer();
         settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let (_, doors) = led(&romfs, &moved);
         let world = built(&romfs, &new_game, &doors);
         assert!(beats(&world, &new_game, Dungeon::DodongosCavern, &[]));

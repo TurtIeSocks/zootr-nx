@@ -61,7 +61,7 @@ pub struct Bare {
 
 impl Bare {
     pub fn build(romfs: &Romfs, book: &Book) -> Result<Self> {
-        let new_game = NewGame::from_settings(&settings(), &[])?;
+        let new_game = NewGame::from_settings(&settings())?;
         let ctx = Ctx::unrolled(&new_game);
         let every = every_check(romfs)?;
         let mut data = Data::read(romfs, &every)?;
@@ -248,7 +248,7 @@ mod tests {
 
     #[test]
     fn nothing_held_shuffles_every_ability() {
-        let new_game = NewGame::from_settings(&settings(), &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings()).unwrap();
         assert!(new_game.shuffle_lift && new_game.shuffle_swim && new_game.shuffle_jump);
         assert!(new_game.shuffle_nut_bag && new_game.shuffle_stick_bag);
         assert!(new_game.shuffle_kokiri_wallet);

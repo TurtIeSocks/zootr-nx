@@ -607,7 +607,7 @@ pub fn every(
     let bare = super::nothing::Bare::build(romfs, book)?;
     let mut opened = super::nothing::settings();
     opened.extend([(OPEN, true.into())]);
-    let open = Ctx::unrolled(&NewGame::from_settings(&opened, &[])?);
+    let open = Ctx::unrolled(&NewGame::from_settings(&opened)?);
     let mut out = Vec::new();
     for d in counted() {
         if only.is_some_and(|o| o != d.word()) {
@@ -674,7 +674,7 @@ mod tests {
         let ctx = |on: bool| {
             let mut settings = crate::logic::nothing::settings();
             settings.extend([(OPEN, on.into())]);
-            Ctx::unrolled(&NewGame::from_settings(&settings, &[]).unwrap())
+            Ctx::unrolled(&NewGame::from_settings(&settings).unwrap())
         };
         let (shut, open) = (ctx(false), ctx(true));
         let one = Expr::Word("keys:shadow-temple:1".into());

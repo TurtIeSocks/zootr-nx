@@ -218,7 +218,6 @@ pub(super) fn entrances(
     placed: bool,
 ) -> Result<()> {
     use crate::entrances::{Entrances, Shuffle, Table};
-    use crate::settings::NewGame;
     let table = Table::read(romfs)?;
     if ids {
         let data = crate::logic::Data::read(romfs, &[])?;
@@ -248,7 +247,7 @@ pub(super) fn entrances(
     if !shuffles.iter().any(|id| settings.has(*id)) {
         settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::On);
     }
-    let new_game = NewGame::from_settings(&settings, &[])?;
+    let new_game = crate::start_edits::new_game(&settings)?;
     let shuffle = Shuffle::of(&new_game);
     // Nothing shuffled rolls the vanilla layout: what `--why` reads as a
     // baseline.
@@ -335,7 +334,7 @@ pub(super) fn spheres(
 ) -> Result<()> {
     use std::collections::BTreeMap;
     base.lay(Settings::spelled(settings.iter().cloned()));
-    let new_game = crate::settings::NewGame::from_settings(&base, &[])?;
+    let new_game = crate::start_edits::new_game(&base)?;
     let checks = crate::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
     let ctx = crate::rules::Ctx::unrolled(&new_game);
@@ -420,9 +419,8 @@ pub(super) fn seeds(
     mut base: Settings,
     settings: &[(String, serde_json::Value)],
 ) -> Result<()> {
-    use crate::settings::NewGame;
     base.lay(Settings::spelled(settings.iter().cloned()));
-    let new_game = NewGame::from_settings(&base, &[])?;
+    let new_game = crate::start_edits::new_game(&base)?;
     if !new_game.fills() {
         println!("no fill runs: logic is off, so a seed places items without one");
         return Ok(());
@@ -483,8 +481,7 @@ pub(super) fn checks(
     never: bool,
 ) -> Result<()> {
     use crate::generate::Spot;
-    use crate::settings::NewGame;
-    let new_game = NewGame::from_settings(&Settings::spelled(settings.iter().cloned()), &[])?;
+    let new_game = crate::start_edits::new_game(&Settings::spelled(settings.iter().cloned()))?;
     let all = crate::roster::dealt(romfs, &new_game)?;
     let fixed = crate::shuffle::Fixed::new();
     let deal = crate::shuffle::deal(&all, &fixed, &new_game)?;

@@ -260,7 +260,7 @@ mod tests {
         let done = Setting::MaskQuestDone;
         // The masks a seed's pool is left with.
         let left = |ids: &[Setting]| {
-            let game = NewGame::from_settings(&settings(ids), &[]).unwrap();
+            let game = crate::start_edits::new_game(&settings(ids)).unwrap();
             let (added, owned) = (pooled(&game), game.start.owned());
             let added = crate::starter_bags::less_owned(added, owned, |i| i).0;
             (added.len(), super::kept(&game))

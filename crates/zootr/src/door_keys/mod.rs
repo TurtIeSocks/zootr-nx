@@ -190,7 +190,7 @@ mod tests {
 
     fn game(on: bool) -> NewGame {
         let settings = Settings::from([(Setting::LockOverworldDoors, on.into())]);
-        NewGame::from_settings(&settings, &[]).unwrap()
+        NewGame::from_settings(&settings).unwrap()
     }
 
     #[test]
@@ -200,7 +200,7 @@ mod tests {
             let added = crate::starter_bags::added(g);
             added.into_iter().filter(|i| is_key(i)).count()
         };
-        let vanilla = NewGame::from_settings(&Settings::default(), &[]).unwrap();
+        let vanilla = NewGame::from_settings(&Settings::default()).unwrap();
         assert_eq!(keys(&vanilla), 0);
         assert_eq!(keys(&game(false)), 0);
         assert_eq!(keys(&game(true)), COUNT);

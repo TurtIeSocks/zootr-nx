@@ -9,7 +9,7 @@ use crate::hints::{area, barren};
 use crate::map::pins;
 use crate::map::regions::Regions;
 use crate::names::Names;
-use crate::settings::{NewGame, Settings};
+use crate::settings::Settings;
 
 /// First every check's area, then each seed's tallies.
 pub(super) fn barren(
@@ -20,7 +20,7 @@ pub(super) fn barren(
 ) -> Result<()> {
     coverage(romfs)?;
     base.lay(Settings::spelled(settings.iter().cloned()));
-    let new_game = NewGame::from_settings(&base, &[])?;
+    let new_game = crate::start_edits::new_game(&base)?;
     let checks = crate::roster::dealt(romfs, &new_game)?;
     let names = crate::seed_names::SeedNames::load(romfs, checks.iter().map(|c| c.item.as_str()))?;
     for seed in 1..=seeds {

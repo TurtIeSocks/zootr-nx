@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn a_hunt_pools_its_pieces_each_one_more_on_the_count() {
-        let mut new_game = NewGame::from_settings(&Default::default(), &[]).unwrap();
+        let mut new_game = NewGame::from_settings(&Default::default()).unwrap();
         assert_eq!(pooled(&new_game).count(), 0);
         new_game.hunt = hunt();
         assert_eq!(pooled(&new_game).count(), 12);

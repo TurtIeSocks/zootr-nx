@@ -32,7 +32,7 @@ use crate::fill;
 use crate::logic::{Edge, World};
 use crate::narrowing::{allowed, is_dungeon};
 use crate::rules::{Have, Need};
-use crate::settings::{Id, NewGame, Setting, Settings};
+use crate::settings::{Id, Setting, Settings};
 use crate::world::Era;
 pub(super) use namer::Namer;
 
@@ -317,7 +317,7 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
     for overlay in values()? {
         let mut s = base.clone();
         s.lay(overlay.clone());
-        let start = fill::start(&NewGame::from_settings(&s, &[])?);
+        let start = fill::start(&crate::start_edits::new_game(&s)?);
         let words = overlay
             .known()
             .map(|(id, v)| json!({ "setting": word(id, v) }));
