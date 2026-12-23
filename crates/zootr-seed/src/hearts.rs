@@ -11,6 +11,7 @@ use ounce_romfs::Romfs;
 use crate::gamedata::GameData;
 use crate::generate::{Held, Spot};
 use crate::known::{ItemName, item};
+use crate::per_dump::PerDump;
 use crate::saved::MAX_HEARTS;
 use crate::savefile::Change;
 use crate::starting::{BASE_HEARTS, LIFE_PER_HEART, PER_HEART};
@@ -20,9 +21,10 @@ use crate::tracker::{Flag, Tracker};
 pub const ITEMS: [&ItemName; 2] = [item::OBJ_HEART_PIECE, item::OBJ_HEART_CONTAINER];
 
 /// Every check that holds an [`ITEMS`] item in a vanilla game, as a spot.
-/// Built from the dump alone, so once per dump does for every seed.
+/// Built from the dump alone, so it's found once per dump.
 pub fn vanilla(romfs: &Romfs) -> Result<Vec<Spot>> {
-    crate::ledger::holding(romfs, &ITEMS)
+    static KEPT: PerDump<Vec<Spot>> = PerDump::new();
+    KEPT.get(romfs, || crate::ledger::holding(romfs, &ITEMS))
 }
 
 /// The checks that give hearts in one seed, and which are done.
