@@ -99,6 +99,14 @@ pub fn text(cards: &[GoalCard]) -> Result<String> {
 /// One card's words: its groups, then its items in the grid's order, each
 /// line by its top tier, then its bosses.
 fn card_text(card: &GoalCard) -> Result<String> {
+    for (g, &n) in &card.groups {
+        let known = STEPPED.contains(&g.as_str());
+        ensure!(n == 0 || known, "a goal can't ask for {g}");
+    }
+    for (w, &n) in &card.items {
+        let known = Item::all_slots().any(|(i, _)| i.word() == w);
+        ensure!(n <= 0 || known, "a goal can't ask for {w}");
+    }
     let groups = (STEPPED.iter()).filter_map(|g| {
         card.groups
             .get(*g)
@@ -349,6 +357,19 @@ mod tests {
     #[test]
     fn an_empty_card_is_refused() {
         assert!(text(&[GoalCard::default()]).is_err());
+    }
+
+    #[test]
+    fn a_count_the_words_cant_say_is_refused() {
+        let card = |groups: &[(&str, u32)], items: &[(&str, i32)]| GoalCard {
+            groups: groups.iter().map(|&(g, n)| (g.into(), n)).collect(),
+            items: items.iter().map(|&(w, n)| (w.into(), n)).collect(),
+            hearts: 3,
+            ..Default::default()
+        };
+        assert!(text(&[card(&[("dungeons", 2)], &[])]).is_err());
+        assert!(text(&[card(&[], &[("fake-item", 1)])]).is_err());
+        assert!(text(&[card(&[("dungeons", 0)], &[("fake-item", 0)])]).is_ok());
     }
 
     #[test]
