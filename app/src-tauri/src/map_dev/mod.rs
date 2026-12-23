@@ -250,9 +250,7 @@ pub(crate) async fn dev_check_card(
 ) -> Res<DevCard> {
     use tauri::Manager;
     blocking(move || {
-        let hash: u64 = hash
-            .parse()
-            .with_context(|| format!("{hash} isn't a check"))?;
+        let hash = crate::check_hash(&hash)?;
         card(&app.state::<DevLogics>(), hash, seed)
     })
     .await
@@ -270,9 +268,7 @@ pub(crate) async fn dev_check_sets(
 ) -> Res<DevSets> {
     use tauri::Manager;
     blocking(move || {
-        let hash: u64 = hash
-            .parse()
-            .with_context(|| format!("{hash} isn't a check"))?;
+        let hash = crate::check_hash(&hash)?;
         Ok(app.state::<DevLogics>().summed(seed)?.of(hash))
     })
     .await
@@ -302,9 +298,7 @@ pub(crate) async fn dev_open(path: String, line: u32, code: bool) -> Res<()> {
 #[specta::specta]
 pub(crate) async fn dev_override_check(hash: String, leaf: String) -> Res<()> {
     blocking(move || {
-        let hash: u64 = hash
-            .parse()
-            .with_context(|| format!("{hash} isn't a check"))?;
+        let hash = crate::check_hash(&hash)?;
         let (file, line) = write::override_check(&checkout()?, &leaf, hash)?;
         editor::open(&Config::load()?.editor, &file, line)
     })

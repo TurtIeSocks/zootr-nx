@@ -6,7 +6,6 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -308,13 +307,7 @@ pub(crate) async fn dev_set_checks(
 ) -> Res<()> {
     blocking(move || {
         let checks = (checks.into_iter())
-            .map(|c| {
-                let hash = c
-                    .hash
-                    .parse()
-                    .with_context(|| format!("{} isn't a check", c.hash))?;
-                Ok((c.leaf, hash))
-            })
+            .map(|c| Ok((c.leaf, crate::check_hash(&c.hash)?)))
             .collect::<anyhow::Result<Vec<_>>>()?;
         let edit = CheckEdit {
             needs: given(needs),

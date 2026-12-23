@@ -544,9 +544,9 @@ pub(crate) async fn checks_mark(
     hash: String,
     mark: Option<Mark>,
 ) -> Res<()> {
-    let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
     let got = mark == Some(Mark::Got);
     blocking(move || {
+        let hash = crate::check_hash(&hash)?;
         History::edit(|h| h.mark(id, hash, mark))?;
         app.state::<Checks>().hand(&app, id, hash, got);
         Ok(())
@@ -601,8 +601,11 @@ pub(crate) async fn checks_details(
     id: u32,
     hash: String,
 ) -> Res<Details> {
-    let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
-    blocking(move || Ok(app.state::<Checks>().details(&source, id, hash))).await
+    blocking(move || {
+        let hash = crate::check_hash(&hash)?;
+        Ok(app.state::<Checks>().details(&source, id, hash))
+    })
+    .await
 }
 
 #[cfg(test)]

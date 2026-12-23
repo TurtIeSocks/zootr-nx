@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use anyhow::bail;
+use anyhow::{Context, bail};
 use baked::Icons;
 use generating::Generating;
 use live_tab::Live;
@@ -155,6 +155,12 @@ fn lock_fresh<T: Default>(held: &Mutex<T>) -> MutexGuard<'_, T> {
 /// nothing could build again, so a poisoned one is taken as it is.
 fn lock_kept<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
     held.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The check hash `s` writes, as the pages send one: a JavaScript number
+/// can't hold a u64.
+fn check_hash(s: &str) -> anyhow::Result<u64> {
+    s.parse().with_context(|| format!("{s} isn't a check"))
 }
 
 /// What `slot` holds for `key` (the dump it was read from, so a changed one

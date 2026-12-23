@@ -599,7 +599,7 @@ pub(crate) async fn map_unseen(app: AppHandle) -> Res<Unseen> {
 #[specta::specta]
 pub(crate) async fn dev_warp_check(app: AppHandle, hash: String, spot: Spot) -> Res<String> {
     blocking(move || {
-        let hash: u64 = (hash.parse()).with_context(|| format!("{hash} isn't a check"))?;
+        let hash = crate::check_hash(&hash)?;
         let config = Config::load()?;
         let romfs = config.romfs()?;
         let every = app.state::<Maps>().plando(&app)?;
