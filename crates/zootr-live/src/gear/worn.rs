@@ -10,17 +10,7 @@ use crate::live::{self, Memory};
 use crate::play::Input;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, item};
-
-/// The tunic Link wears, by its armor's name (a String64).
-const TUNIC: &str = "#008d7f0c";
-/// The last pair of boots Link put on from the menu, by its armor's name
-/// (a String64), empty before the first. It stays when they come off:
-/// [`BOOTS_ON`] says whether he wears them.
-const BOOTS: &str = "#d107a85d";
-/// Whether Link wears a pair from the menu (a Bool), the Iron or the Hover
-/// Boots alike. A member of `PlayerStatus` no name table names, found by
-/// putting them on from the menu (2026-11-17, both pairs 2026-12-23).
-const BOOTS_ON: &str = "#a6719419";
+use zootr_game::saved::{BOOTS, BOOTS_ON, Saved, String64, TUNIC};
 
 /// The word for Link's own boots: an item call of it takes off the pair he
 /// wears.
@@ -33,8 +23,8 @@ pub(super) const PAIRS: [&ItemName; 2] =
     [item::ARMOR_ADULT_HEAVY_BOOT, item::ARMOR_ADULT_HOVER_BOOT];
 
 /// A String64 of `PlayerStatus`, up to its first zero.
-fn string64<M: Memory>(dev: &Dev<M>, name: &str) -> Result<String> {
-    let (_, at, len) = live::locate(dev.game(), dev.global(), live::hash(name)?)?;
+fn string64<M: Memory>(dev: &Dev<M>, id: Saved<String64>) -> Result<String> {
+    let (_, at, len) = live::locate(dev.game(), dev.global(), id.id())?;
     let bytes = dev.game().read(at, len)?;
     let bytes = bytes.split(|&b| b == 0).next().unwrap_or_default();
     Ok(String::from_utf8_lossy(bytes).into_owned())
@@ -47,7 +37,10 @@ pub fn worn<M: Memory>(dev: &Dev<M>) -> Result<(bool, String)> {
 
 /// The pair of boots Link wears now, empty for his own.
 pub(super) fn boots<M: Memory>(dev: &Dev<M>) -> Result<String> {
-    Ok(pair(dev.flag(BOOTS_ON)?, string64(dev, BOOTS)?))
+    Ok(pair(
+        dev.flag(&BOOTS_ON.to_string())?,
+        string64(dev, BOOTS)?,
+    ))
 }
 
 /// Whether Link wears the Iron Boots: he sinks.

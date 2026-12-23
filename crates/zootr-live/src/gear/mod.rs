@@ -19,6 +19,7 @@ use crate::play::Input;
 use crate::target::Target;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, item};
+use zootr_game::saved::{ZR_ADULT, ZR_CHILD};
 use zootr_ids::vocab::Item;
 
 mod names;
@@ -30,12 +31,6 @@ pub use worn::{KOKIRI_BOOTS, iron, toggles, wear, worn};
 /// How long an [`item()`] call takes at most: the menu's walk to put it on,
 /// then an aim's turns and its shot's flight.
 pub const BUDGET: Duration = Duration::from_secs(60);
-
-/// The item on ZR, an Enum of the menu's item names, at each age: the
-/// `AssignableItem` Struct's `Child` and `Adult` members. The child's ZR
-/// never shows in the adult's (other machine, 2026-12-02).
-const ZR_CHILD: &str = "#a0029837";
-const ZR_ADULT: &str = "#bc32ce24";
 
 /// The menu's pages, left to right from the first: Collection, Equipment,
 /// Items, System. Plus opens on the first. L and R step a page and stop at
@@ -159,7 +154,7 @@ pub fn on_zr<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<String> {
     } else {
         ZR_ADULT
     };
-    live::read(dev.game(), gd, dev.global(), live::hash(zr)?)
+    live::read(dev.game(), gd, dev.global(), zr.id())
 }
 
 /// Give `item` (a name `give` takes or a `--start` word) and press it in
@@ -524,8 +519,8 @@ mod tests {
             let m = live::hash(m).unwrap();
             members.iter().find(|&&(k, _)| k == m).map(|&(_, v)| v)
         };
-        assert_eq!(member("Child"), Some(live::hash(ZR_CHILD).unwrap()));
-        assert_eq!(member("Adult"), Some(live::hash(ZR_ADULT).unwrap()));
+        assert_eq!(member("Child"), Some(ZR_CHILD.id()));
+        assert_eq!(member("Adult"), Some(ZR_ADULT.id()));
     }
 
     #[test]

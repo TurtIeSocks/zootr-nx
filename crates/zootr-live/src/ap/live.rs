@@ -11,9 +11,10 @@ use crate::dev::Dev;
 use crate::live::{self, Game as Target};
 use zootr_ap::client::{Book, Game};
 use zootr_ap::death::Count;
-use zootr_ap::{DEATHS, GOAL_DONE, RECEIVED, goal};
+use zootr_ap::{GOAL_DONE, RECEIVED, goal};
 use zootr_content::notice::Shown;
 use zootr_game::gamedata::GameData;
+use zootr_game::saved::{DEATHS, SCREEN};
 use zootr_seed::generate::Spot;
 use zootr_seed::tracker::{Flag, Tracker};
 
@@ -77,13 +78,10 @@ impl Live {
 
     /// [`SCREEN`] reads `name`.
     fn screen_is(&self, name: &str) -> Result<bool> {
-        Ok(self.get(SCREEN)? == self.gd.name(live::hash(name)?))
+        Ok(self.get(SCREEN.id())? == self.gd.name(live::hash(name)?))
     }
 }
 
-/// The screen the game shows (GameData, an unnamed Enum): play, a menu,
-/// the title, Game Over, or [`SCREEN_LOADING`].
-const SCREEN: u32 = 0x578d_41e1;
 /// [`SCREEN`] while a save loads, and on a reload after Game Over.
 const SCREEN_LOADING: &str = "Loading";
 /// [`SCREEN`] while Link is in play: no menu, title or load.
@@ -136,7 +134,7 @@ impl Game for Live {
 
     fn died(&mut self) -> Result<bool> {
         let loading = self.screen_is(SCREEN_LOADING)?;
-        Ok(self.deaths.died(self.get(DEATHS)?.parse()?, loading))
+        Ok(self.deaths.died(self.get(DEATHS.id())?.parse()?, loading))
     }
 
     fn kill(&mut self) -> Result<()> {
@@ -170,7 +168,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let choices = gd.info(&format!("#{SCREEN:08x}")).unwrap().choices;
+        let choices = gd.info(&SCREEN.to_string()).unwrap().choices;
         for name in [SCREEN_PLAY, SCREEN_LOADING] {
             assert!(choices.iter().any(|c| c == name), "{name} in {choices:?}");
         }

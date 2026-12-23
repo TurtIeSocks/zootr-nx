@@ -40,10 +40,6 @@ pub use zootr_seed::ap_seed::options::*;
 pub use zootr_seed::ap_seed::{AP_COMPAT, ApSeed, GAME, Placed, RECEIVED, Resolved, check_room};
 use zootr_seed::ap_seed::{deal, ids};
 
-/// Link's deaths in the save (GameData, unnamed). It counts the moment his
-/// hearts run out, and a fairy's save doesn't count.
-pub const DEATHS: u32 = 0xd30c_8e29;
-
 /// The step Ganon's defeat reaches once his last fight is over.
 pub const GOAL_DONE: Step = DefeatGanon::Complete;
 

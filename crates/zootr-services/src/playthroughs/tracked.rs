@@ -120,7 +120,8 @@ mod tests {
     use super::*;
     use crate::boots::Record;
     use crate::history::Mark;
-    use crate::playthroughs::{Kind, PLAY_TIME, stamp_of};
+    use crate::playthroughs::{Kind, stamp_of};
+    use zootr_game::saved::PLAY_TIME;
 
     /// A config with one target whose mod and save folders are in `dir`.
     fn config(dir: &std::path::Path) -> Config {
@@ -198,13 +199,13 @@ mod tests {
         for (n, secs) in [(3, 7000), (0, 7100)] {
             let slot = savefile::slot_file(&own, n);
             std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
-            std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME, secs)])).unwrap();
+            std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME.id(), secs)])).unwrap();
             std::thread::sleep(std::time::Duration::from_millis(1_100));
         }
         let read = |view: Option<u8>| {
             let shown = runs.tracked(&config, &history, Some(&a), |_| false, |_| view);
             let (_, save) = shown.unwrap().unwrap().last_save().unwrap().unwrap();
-            save.scalar(save.get(PLAY_TIME).unwrap())
+            save.scalar(save.get(PLAY_TIME.id()).unwrap())
         };
         assert_eq!(read(None), Some(7100));
         assert_eq!(read(Some(3)), Some(7000));
@@ -223,7 +224,7 @@ mod tests {
         for (n, secs) in [(3, 7000), (0, 7100)] {
             let slot = savefile::slot_file(&save, n);
             std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
-            std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME, secs)])).unwrap();
+            std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME.id(), secs)])).unwrap();
             std::thread::sleep(std::time::Duration::from_millis(1_100));
         }
         let boot = |seed| Boot {
@@ -241,7 +242,7 @@ mod tests {
         assert!(!shown.playing);
         assert_eq!(shown.seed, Some(seed));
         let (_, read) = shown.last_save().unwrap().unwrap();
-        assert_eq!(read.scalar(read.get(PLAY_TIME).unwrap()), Some(7100));
+        assert_eq!(read.scalar(read.get(PLAY_TIME.id()).unwrap()), Some(7100));
         let entry = shown.entry(&history, seed).unwrap();
         assert!(entry.marks.is_empty() && entry.ticks.is_empty());
         assert!(entry.picks.is_empty() && entry.read.is_empty());

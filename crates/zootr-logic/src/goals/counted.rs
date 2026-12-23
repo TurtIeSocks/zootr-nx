@@ -7,7 +7,7 @@ use anyhow::Result;
 
 use super::Term;
 use crate::bottles;
-use crate::gamedata::{GameData, MAX_LIFE};
+use crate::gamedata::GameData;
 use crate::known::item;
 use crate::rules::Need;
 use crate::starting::{BASE_HEARTS, CONTAINERS, LIFE_PER_HEART, MAX_PIECES, PER_HEART};
@@ -51,7 +51,7 @@ impl Counted {
         match self {
             Self::Slot(i) => super::held_term(gd, word, bottles::FIELDS[i].get(), 1),
             Self::Hearts(n) => Ok(Term {
-                hash: MAX_LIFE,
+                hash: crate::saved::MAX_HEARTS.id(),
                 above: Some(i64::from(n * LIFE_PER_HEART - 1)),
             }),
             Self::Pieces(n) => Ok(Term {

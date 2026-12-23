@@ -8,9 +8,10 @@ use std::collections::HashMap;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::gamedata::{GameData, MAX_LIFE};
+use crate::gamedata::GameData;
 use crate::generate::{Held, Spot};
 use crate::known::{ItemName, item};
+use crate::saved::MAX_HEARTS;
 use crate::savefile::Change;
 use crate::starting::{BASE_HEARTS, LIFE_PER_HEART, PER_HEART};
 use crate::tracker::{Flag, Tracker};
@@ -72,13 +73,13 @@ impl Hearts {
     /// Takes every flag and the max life from a save or values read live.
     pub fn load(&mut self, flag: impl Fn(Flag) -> bool, value: impl Fn(u32) -> Option<u32>) {
         self.tracker.load(flag);
-        self.max_life = value(MAX_LIFE).map(|v| v as i32);
+        self.max_life = value(MAX_HEARTS.id()).map(|v| v as i32);
         self.check();
     }
 
     /// Takes one change the watcher saw. True when a count changed.
     pub fn change(&mut self, c: &Change) -> bool {
-        if c.hash == MAX_LIFE {
+        if c.hash == MAX_HEARTS.id() {
             self.max_life = (c.change.rsplit_once("-> ")).and_then(|(_, n)| n.parse().ok());
             self.check();
             return false;

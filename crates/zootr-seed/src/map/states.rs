@@ -9,34 +9,21 @@ use serde::{Deserialize, Serialize};
 
 use super::art::{DungeonFloors, Floor, level};
 use crate::known::{MapName, map};
-
-/// The Water Temple's water level, an Int: 0 to 2 for the map's L1 to L3.
-pub const WATER_LEVEL: u32 = 0xbeb09982;
-/// Set by the Water Temple's Stinger Block Room (room 14) floor switch.
-const STINGER_ROOM: u32 = 0xde971aa8;
-/// The two Bools the Deku Tree's map reads, unnamed in the dump: the
-/// second wins over the first.
-const DEKU_FIRST: u32 = 0xa356fb4c;
-const DEKU_SECOND: u32 = 0xc0cd8da8;
-/// The Fire Temple's dropped pillar (room 10).
-const FIRE_PILLAR: u32 = 0xedb96a4c;
-/// The Forest Temple's two twisted corridors, each set while twisted.
-const CORRIDOR_ONE: u32 = 0x98c5e49d;
-const CORRIDOR_TWO: u32 = 0x8f83a5b8;
-/// The Shadow Temple's scene 0015 played.
-const SHADOW_SCENE: u32 = 0xe9235fd3;
-/// Bottom of the Well's room 1, unnamed in the dump.
-const WELL_ROOM: u32 = 0x5d3edb04;
+use crate::saved::{
+    Bool, DEKU_TREE_ROOM_A_CLEARED, DEKU_TREE_ROOM_E, FIRE_TEMPLE_PILLAR,
+    FOREST_TEMPLE_CORRIDOR_ONE, FOREST_TEMPLE_CORRIDOR_TWO, SHADOW_TEMPLE_SCENE, Saved,
+    WATER_TEMPLE_LEVEL, WATER_TEMPLE_STINGER_ROOM, WELL_ROOM,
+};
 
 /// Every Bool a [`Dungeon`] reads, to read in one go.
-pub const BOOLS: [u32; 8] = [
-    STINGER_ROOM,
-    DEKU_FIRST,
-    DEKU_SECOND,
-    FIRE_PILLAR,
-    CORRIDOR_ONE,
-    CORRIDOR_TWO,
-    SHADOW_SCENE,
+pub const BOOLS: [Saved<Bool>; 8] = [
+    WATER_TEMPLE_STINGER_ROOM,
+    DEKU_TREE_ROOM_A_CLEARED,
+    DEKU_TREE_ROOM_E,
+    FIRE_TEMPLE_PILLAR,
+    FOREST_TEMPLE_CORRIDOR_ONE,
+    FOREST_TEMPLE_CORRIDOR_TWO,
+    SHADOW_TEMPLE_SCENE,
     WELL_ROOM,
 ];
 
@@ -87,33 +74,35 @@ impl Dungeon {
     pub fn pick(self, floor: i32, read: impl Fn(u32) -> i64) -> Option<Drawn> {
         // The loader counts from 1F as 0, B1 as -1.
         let at = if floor > 0 { floor - 1 } else { floor };
-        let on = |hash| read(hash) != 0;
-        let state = |hash| Some(on(hash) as u32);
-        let only = |floors: &[i32], hash| floors.contains(&at).then(|| state(hash)).flatten();
+        let on = |id: Saved<Bool>| read(id.id()) != 0;
+        let state = |id| Some(on(id) as u32);
+        let only = |floors: &[i32], id| floors.contains(&at).then(|| state(id)).flatten();
         let drawn = match self {
             Dungeon::Water => {
-                let water = read(WATER_LEVEL);
+                let water = read(WATER_TEMPLE_LEVEL.id());
                 return (0..3).contains(&water).then(|| Drawn {
                     water: Some(water as u32 + 1),
-                    state: (at == 0).then(|| on(STINGER_ROOM) as u32),
+                    state: (at == 0).then(|| on(WATER_TEMPLE_STINGER_ROOM) as u32),
                 });
             }
             Dungeon::Deku => {
-                let first = !on(DEKU_SECOND) && at != -2 && (at < 0 || !on(DEKU_FIRST));
+                let first =
+                    !on(DEKU_TREE_ROOM_E) && at != -2 && (at < 0 || !on(DEKU_TREE_ROOM_A_CLEARED));
                 Some(first as u32)
             }
-            Dungeon::Fire => only(&[0, 1], FIRE_PILLAR),
-            Dungeon::Forest => {
-                [1, 2]
-                    .contains(&at)
-                    .then(|| match (on(CORRIDOR_ONE), on(CORRIDOR_TWO)) {
-                        (false, true) => 0,
-                        (true, true) => 1,
-                        (false, false) => 2,
-                        (true, false) => 3,
-                    })
-            }
-            Dungeon::Shadow => only(&[-4], SHADOW_SCENE),
+            Dungeon::Fire => only(&[0, 1], FIRE_TEMPLE_PILLAR),
+            Dungeon::Forest => [1, 2].contains(&at).then(|| {
+                match (
+                    on(FOREST_TEMPLE_CORRIDOR_ONE),
+                    on(FOREST_TEMPLE_CORRIDOR_TWO),
+                ) {
+                    (false, true) => 0,
+                    (true, true) => 1,
+                    (false, false) => 2,
+                    (true, false) => 3,
+                }
+            }),
+            Dungeon::Shadow => only(&[-4], SHADOW_TEMPLE_SCENE),
             Dungeon::Well => only(&[-1], WELL_ROOM),
         };
         drawn.map(|state| Drawn {
@@ -179,11 +168,17 @@ mod tests {
     /// switch 1F's state alone.
     #[test]
     fn water_follows_its_level_and_the_stinger_room() {
-        let set = [(WATER_LEVEL, 2), (STINGER_ROOM, 1)];
+        let set = [
+            (WATER_TEMPLE_LEVEL.id(), 2),
+            (WATER_TEMPLE_STINGER_ROOM.id(), 1),
+        ];
         assert_eq!(pick(Dungeon::Water, "1F", &set), Some((Some(3), Some(1))));
         assert_eq!(pick(Dungeon::Water, "B1", &set), Some((Some(3), None)));
         assert_eq!(pick(Dungeon::Water, "1F", &[]), Some((Some(1), Some(0))));
-        assert_eq!(pick(Dungeon::Water, "1F", &[(WATER_LEVEL, -1)]), None);
+        assert_eq!(
+            pick(Dungeon::Water, "1F", &[(WATER_TEMPLE_LEVEL.id(), -1)]),
+            None
+        );
     }
 
     /// The second Bool draws every floor State00. Without it, a basement
@@ -195,15 +190,15 @@ mod tests {
         assert_eq!(s("B1", &[]), Some(1));
         assert_eq!(s("B2", &[]), Some(0));
         assert_eq!(s("1F", &[]), Some(1));
-        assert_eq!(s("1F", &[(DEKU_FIRST, 1)]), Some(0));
-        assert_eq!(s("B1", &[(DEKU_FIRST, 1)]), Some(1));
-        assert_eq!(s("B1", &[(DEKU_SECOND, 1)]), Some(0));
+        assert_eq!(s("1F", &[(DEKU_TREE_ROOM_A_CLEARED.id(), 1)]), Some(0));
+        assert_eq!(s("B1", &[(DEKU_TREE_ROOM_A_CLEARED.id(), 1)]), Some(1));
+        assert_eq!(s("B1", &[(DEKU_TREE_ROOM_E.id(), 1)]), Some(0));
     }
 
     /// The pillar draws 1F and 2F. 5F picks by a call not read yet.
     #[test]
     fn fire_follows_its_pillar_on_two_floors() {
-        let set = [(FIRE_PILLAR, 1)];
+        let set = [(FIRE_TEMPLE_PILLAR.id(), 1)];
         assert_eq!(pick(Dungeon::Fire, "1F", &set), Some((None, Some(1))));
         assert_eq!(pick(Dungeon::Fire, "2F", &[]), Some((None, Some(0))));
         assert_eq!(pick(Dungeon::Fire, "5F", &set), None);
@@ -213,10 +208,16 @@ mod tests {
     #[test]
     fn forest_follows_its_corridors() {
         let s = |set: &[(u32, i64)]| pick(Dungeon::Forest, "2F", set).unwrap().1;
-        assert_eq!(s(&[(CORRIDOR_TWO, 1)]), Some(0));
-        assert_eq!(s(&[(CORRIDOR_ONE, 1), (CORRIDOR_TWO, 1)]), Some(1));
+        assert_eq!(s(&[(FOREST_TEMPLE_CORRIDOR_TWO.id(), 1)]), Some(0));
+        assert_eq!(
+            s(&[
+                (FOREST_TEMPLE_CORRIDOR_ONE.id(), 1),
+                (FOREST_TEMPLE_CORRIDOR_TWO.id(), 1)
+            ]),
+            Some(1)
+        );
         assert_eq!(s(&[]), Some(2));
-        assert_eq!(s(&[(CORRIDOR_ONE, 1)]), Some(3));
+        assert_eq!(s(&[(FOREST_TEMPLE_CORRIDOR_ONE.id(), 1)]), Some(3));
         assert_eq!(pick(Dungeon::Forest, "3F", &[]), Some((None, Some(2))));
         assert_eq!(pick(Dungeon::Forest, "1F", &[]), None);
     }
@@ -224,10 +225,10 @@ mod tests {
     /// One floor each.
     #[test]
     fn shadow_and_the_well_follow_one_floor() {
-        let shadow = [(SHADOW_SCENE, 1)];
+        let shadow = [(SHADOW_TEMPLE_SCENE.id(), 1)];
         assert_eq!(pick(Dungeon::Shadow, "B4", &shadow), Some((None, Some(1))));
         assert_eq!(pick(Dungeon::Shadow, "B3", &shadow), None);
-        let well = [(WELL_ROOM, 1)];
+        let well = [(WELL_ROOM.id(), 1)];
         assert_eq!(pick(Dungeon::Well, "B1", &well), Some((None, Some(1))));
         assert_eq!(pick(Dungeon::Well, "B2", &well), None);
     }
@@ -240,7 +241,10 @@ mod tests {
             .chain(["FakeKeep_2F_Main".into()])
             .collect();
         let fl = floors("FakeKeep", names.iter().map(String::as_str));
-        let set = [(WATER_LEVEL, 2), (STINGER_ROOM, 1)];
+        let set = [
+            (WATER_TEMPLE_LEVEL.id(), 2),
+            (WATER_TEMPLE_STINGER_ROOM.id(), 1),
+        ];
         let want = Drawn {
             water: Some(3),
             state: Some(1),
@@ -274,9 +278,9 @@ mod tests {
                 let mut any = false;
                 for bits in 0..1u32 << BOOLS.len() {
                     for water in 0..3 {
-                        let read = |h: u32| match BOOLS.iter().position(|b| *b == h) {
+                        let read = |h: u32| match BOOLS.iter().position(|b| b.id() == h) {
                             Some(i) => i64::from(bits >> i & 1),
-                            None if h == WATER_LEVEL => water,
+                            None if h == WATER_TEMPLE_LEVEL.id() => water,
                             None => 0,
                         };
                         let Some(want) = d.pick(level(&f.label).unwrap(), read) else {

@@ -58,7 +58,7 @@ pub fn game_data(root: &mut Byml, drops: &HashMap<u64, Drop>) -> Result<()> {
         let name = untrapped(h).to_string();
         gamedata::copy_member(
             root,
-            gamedata::CHESTS,
+            crate::saved::OPENED_CHESTS.id(),
             &LIKE.hash().to_string(),
             &name,
             &opened(h),

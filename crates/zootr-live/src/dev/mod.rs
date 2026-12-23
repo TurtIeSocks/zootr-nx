@@ -20,6 +20,7 @@ use zootr_game::checks::Swap;
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{FlagName, FlowName, flag, item, scene};
+use zootr_game::saved;
 use zootr_ids::ammo;
 use zootr_patch::patch;
 
@@ -86,8 +87,6 @@ pub use zootr_ap::client::Landed;
 
 /// The arrival event a teleport plays. Some areas may want their own.
 const ARRIVE: &FlowName = scene::SY_BANC_CHANGE_ARRIVE;
-/// Link's yaw (GameData, unnamed).
-const LINK_YAW: u32 = 0x1ea93bd8;
 /// How long Link has to pick a request up.
 const WAIT: Duration = Duration::from_secs(3);
 /// How long a played event has to start before it's reported as not.
@@ -292,7 +291,7 @@ impl<M: Memory> Dev<M> {
 
     /// Link's yaw in radians: he faces `(sin, 0, cos)` of it.
     pub fn yaw(&self) -> Result<f32> {
-        let bytes = self.value_of(LINK_YAW)?;
+        let bytes = self.value_of(saved::YAW.id())?;
         ensure!(bytes.len() == 4, "Link's yaw is {} bytes", bytes.len());
         Ok(floats::<1>(&bytes)[0])
     }

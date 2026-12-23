@@ -14,6 +14,7 @@ use ounce_romfs::ModBuilder;
 use crate::graphs::{logic, node, nodes_made};
 use crate::known::{FlagName, MapName, Name, field, flag, map};
 use crate::presets::all;
+use crate::saved::FIRE_TEMPLE_BOSS_PILLAR;
 
 /// What each dungeon keeps once its way is open.
 const FLAGS: [&FlagName; 22] = [
@@ -31,7 +32,7 @@ const FLAGS: [&FlagName; 22] = [
     flag::FOREST_TEMPLE_ROOM17_SWITCH_ON_02,
     flag::FOREST_TEMPLE_ELEVATOR_BEFORE_DM0010,
     // Set once the pillar before the boss door has fallen, beside
-    // [`PILLAR`].
+    // [`FIRE_TEMPLE_BOSS_PILLAR`].
     flag::FIRE_TEMPLE_DROP_PILLAR_03,
     // The truth spinner turned, and the pillar by the boss door, fallen.
     flag::SHADOW_TEMPLE_LEVEL_ROOM_01_CLEAR_A,
@@ -51,14 +52,10 @@ const FLAGS: [&FlagName; 22] = [
     flag::SPIRIT_TEMPLE_ROOM20_MOVABLE_BOX_FIT_02,
 ];
 
-/// The Fire Temple's pillar before the boss door, fallen: a flag its graph
-/// makes for itself, so it has no name to go by.
-const PILLAR: &str = "#a82cc7a2";
-
 /// The new game's flags.
 pub fn flags() -> Vec<String> {
     let mut on = all(FLAGS, "true");
-    on.push(format!("{PILLAR}=true"));
+    on.push(format!("{FIRE_TEMPLE_BOSS_PILLAR}=true"));
     // The block at the boat: its first stop clears the lift, its second is
     // the foot of the dock.
     on.push(format!(

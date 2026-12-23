@@ -557,7 +557,7 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
             SCRATCH + 0x5000,
         );
         // The Forest Temple's key counter, holding 5.
-        let counter: u32 = 0x9023_7092;
+        let counter = zootr_hook::saved::FOREST_TEMPLE_KEYS.id();
         let mut write =
             |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
         for (address, value) in gamedata(m.h, [cell, gd, map, entries], &INT, 1) {
