@@ -34,8 +34,13 @@ pub const DEV: u32 = 16;
 /// The header's flag for a seed whose bombchus need a Bombchu Bag, which
 /// sets their own expansion value.
 pub const BOMBCHU_BAG: u32 = 32;
+/// The header's flag for a seed where child Link wears the boots and
+/// tunics: the equipment slots' child test lets their slots through
+/// ([`crate::gear_through`]) and he wears the seed's armor for a tunic
+/// ([`crate::child_armor`]).
+pub const CHILD_GEAR: u32 = 64;
 /// The header's flag for a seed where A on a songbook song plays it
-/// (`ui::songs`). 64 is [`crate::CHILD_GEAR`].
+/// (`ui::songs`).
 pub const ONE_TAP_SONGS: u32 = 128;
 /// The seed shuffles these bags, so a Baba's ammo needs its bag first.
 pub const SHUFFLED_NUT_BAG: u32 = 256;

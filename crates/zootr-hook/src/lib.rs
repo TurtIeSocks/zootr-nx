@@ -101,9 +101,9 @@ pub use build::{
 };
 pub use cursors::{CURSOR_REACH, Cursor, moved};
 pub use gear::{
-    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, GORON_WORN, Gauntlets,
-    HANDS_SLOT, MENU_ARMOR, child_armor, child_gauntlets, every_kokiri_worn, gear_through,
-    hud_child, kokiri_worn, menu_category,
+    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, GORON_WORN, Gauntlets, HANDS_SLOT,
+    MENU_ARMOR, child_armor, child_gauntlets, every_kokiri_worn, gear_through, hud_child,
+    kokiri_worn, menu_category,
 };
 pub use mailbox::{
     ARG_ACTOR, ARG_ASK, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
@@ -117,10 +117,10 @@ pub use slots::SlotSpec;
 pub use spots::{ANYWHERE, REACH, Spot, break_together, look, nearest};
 pub use switches::SWITCHES;
 pub use table::{
-    AMMO_COPY, BOMBCHU_BAG, CHILD_GOLDEN, CHILD_SILVER, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS,
-    Found, GORON_POT, HEADER, Header, ICE_TRAPS, IF, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO,
-    ONE_TAP_SONGS, RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG,
-    SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Table, WARP, after_grant, fnv, give, pick,
+    AMMO_COPY, BOMBCHU_BAG, CHILD_GEAR, CHILD_GOLDEN, CHILD_SILVER, Credit, DEV, FREE_BOMBCHUS,
+    FULL_WALLETS, Found, GORON_POT, HEADER, Header, ICE_TRAPS, IF, Level, Levels, MAGIC,
+    MENU_CYCLE, ONE_HIT_KO, ONE_TAP_SONGS, RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT,
+    SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Table, WARP, after_grant, fnv, give, pick,
 };
 #[cfg(not(target_os = "none"))]
 pub use table::{TableSpec, encode};
