@@ -242,7 +242,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before the rewrite, which points a grotto made a door.
         let grottoed = match (&parts.reads.doors, shuffle.grottos) {
             (Some(d), true) => {
-                entrances::grottos::place(&rel, root, &d.table, &new_game.entrances)?
+                entrances::grottos::place(&rel, root, &d.table, &new_game.entrances, &d.flags)?
                     | entrances::grottos::land_in(romfs, &rel, root)?
             }
             _ => false,

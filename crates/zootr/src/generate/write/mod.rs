@@ -345,6 +345,13 @@ fn deals(
         }
         if entrances::Shuffle::of(new_game).grottos {
             entrances::grotto_door::flows(romfs, rewrites)?;
+            entrances::grotto_seen::flows(
+                romfs,
+                rewrites,
+                &d.table,
+                &new_game.entrances,
+                &d.flags,
+            )?;
         }
         entrances::reveal::flows(romfs, rewrites, &runs, &d.arrivals)?;
         entrances::landing::flows(romfs, rewrites, &runs, &d.fallbacks)?;
