@@ -127,9 +127,9 @@ pub(super) fn chest_events(romfs: &Romfs) -> Result<()> {
 }
 
 pub(super) fn items(romfs: &Romfs) -> Result<()> {
-    let mut drops = HashMap::<String, usize>::new();
+    let mut drops = HashMap::<&str, usize>::new();
     for c in checks::scan(romfs)? {
-        *drops.entry(c.item).or_default() += 1;
+        *drops.entry(c.item.get()).or_default() += 1;
     }
     let mut items = items::scan(romfs)?;
     items.sort_by_cached_key(|i| (i.category(), i.actor.clone()));
@@ -140,7 +140,7 @@ pub(super) fn items(romfs: &Romfs) -> Result<()> {
             i.field(field::GET_TYPE),
             i.field(field::TAB_CATEGORY),
             if i.assignable.is_some() { "btn" } else { "-" },
-            drops.get(&i.actor).copied().unwrap_or(0),
+            drops.get(i.actor.as_str()).copied().unwrap_or(0),
             i.actor,
         );
     }

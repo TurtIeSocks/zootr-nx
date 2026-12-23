@@ -236,7 +236,7 @@ fn grant(f: &Flowchart, what: &ItemName) -> Result<u16> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, line, written};
+    use super::super::tests::{dealt, fake, line, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::known::{FlagName, entry};
@@ -276,7 +276,7 @@ mod tests {
 
     /// One sale: what it gives of `items`, the points after, and whether
     /// it pays the plain price.
-    fn sell(walk: &mut Walk, items: &[&str]) -> (Vec<String>, i32, bool) {
+    fn sell(walk: &mut Walk, items: &[&ItemName]) -> (Vec<ItemName>, i32, bool) {
         walk.ran.clear();
         walk.run(entry::SELL);
         let flow = walk.flow;
@@ -294,13 +294,17 @@ mod tests {
         }
         let given = items.iter().filter(|i| !walk.given(i).is_empty());
         let points = walk.ints.get(flag::GHOST_SHOP_COUPON_NUM.get());
-        let given = given.map(|i| (*i).to_owned()).collect();
+        let given = given.map(|i| **i).collect();
         (given, points.copied().unwrap_or_default(), paid)
     }
 
     /// What each of `sales` Big Poes sold gives, of `items`, and the points
     /// after.
-    fn sold(flow: &Flowchart, sales: usize, items: &[&str]) -> Vec<(Vec<String>, i32, bool)> {
+    fn sold(
+        flow: &Flowchart,
+        sales: usize,
+        items: &[&ItemName],
+    ) -> Vec<(Vec<ItemName>, i32, bool)> {
         let mut walk = walk(flow);
         (0..sales).map(|_| sell(&mut walk, items)).collect()
     }
@@ -322,7 +326,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (bottle, gold) = (item::BOTTLE.get(), item::OBJ_RUPEE_GOLD.get());
+        let (bottle, gold) = (item::BOTTLE, item::OBJ_RUPEE_GOLD);
         let items = [bottle, gold];
         let name = actor::NPC_HYLIA_048_BOTTLE_SHOP;
         for n in 1..=ALL {
@@ -333,8 +337,8 @@ mod tests {
             // The game has no Big Poe left to sell after the tenth.
             let sales = (n + 2).min(ALL) as usize;
             let mut want = vec![Vec::new(); sales];
-            want[n.min(FIRST) as usize - 1].push(bottle.to_owned());
-            want[n as usize - 1].push(gold.to_owned());
+            want[n.min(FIRST) as usize - 1].push(*bottle);
+            want[n as usize - 1].push(*gold);
             let sold = sold(&flow, sales, &items);
             let given: Vec<_> = sold.iter().map(|s| s.0.clone()).collect();
             assert_eq!(given, want, "{n}");
@@ -350,20 +354,20 @@ mod tests {
         ] {
             for n in [1, 3] {
                 let flow = dealt(&romfs, &takes(n), giver);
-                let sold = sold(&flow, n as usize + 1, &[FAKE, other]);
+                let sold = sold(&flow, n as usize + 1, &[&fake(), other]);
                 let given = &sold[n as usize - 1].0;
                 assert_eq!(given.len(), 2, "{giver} {n}: {given:?}");
-                assert!(given.contains(&FAKE.to_owned()), "{giver} {n}");
+                assert!(given.contains(&fake()), "{giver} {n}");
                 let others = sold.iter().filter(|s| !s.0.is_empty()).count();
                 assert_eq!(others, 1, "{giver} {n}");
             }
         }
         let flow = dealt(&romfs, &takes(7), "Poe collector: 1000 points");
-        let given: Vec<_> = (sold(&flow, 8, &[FAKE, bottle]).into_iter())
+        let given: Vec<_> = (sold(&flow, 8, &[&fake(), bottle]).into_iter())
             .map(|s| s.0)
             .collect();
         assert_eq!(given[4], [bottle]);
-        assert_eq!(given[6], [FAKE]);
+        assert_eq!(given[6], [fake()]);
     }
 
     #[test]
@@ -371,7 +375,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let gold = item::OBJ_RUPEE_GOLD.get();
+        let gold = item::OBJ_RUPEE_GOLD;
         let name = actor::NPC_HYLIA_048_BOTTLE_SHOP;
         let flow = written(&romfs, &takes(1), name);
         let points = flag::GHOST_SHOP_COUPON_NUM.get();

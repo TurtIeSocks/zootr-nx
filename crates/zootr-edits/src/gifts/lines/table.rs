@@ -398,7 +398,7 @@ mod tests {
         }
         for giver in RED {
             let gift = given_by(giver);
-            let drops = HashMap::from([(gift.hash(), Drop::from(gift.item.to_string()))]);
+            let drops = HashMap::from([(gift.hash(), Drop::from(gift.item))]);
             let lines = lines(&drops, crate::progressive::Lines::climbing());
             assert!(lines.is_empty(), "{giver}: {}", lines.len());
         }

@@ -93,7 +93,12 @@ fn played<'a>(
     let mut at: HashMap<u64, &str> = (checks.iter())
         .map(|c| (c.hash, crate::keys::held(c)))
         .collect();
-    at.extend(dealt.placements.iter().map(|p| (p.check.hash, p.item)));
+    at.extend(
+        dealt
+            .placements
+            .iter()
+            .map(|p| (p.check.hash, p.item.get())),
+    );
     let filled = Filled {
         placements: dealt.placements.clone(),
         unprovable: vec![],

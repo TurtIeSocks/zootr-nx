@@ -7,7 +7,7 @@ use oot_api::Check;
 use super::{GIFTS, Gift};
 use crate::checks::{Filler, ItemCheck, event_check};
 use crate::flows;
-use crate::known::item;
+use crate::known::{ItemName, item};
 use crate::settings::{At, Frogs, Setting};
 
 /// The settings of the gifts whose pay is a [`Filler`].
@@ -83,8 +83,8 @@ pub fn weird_egg() -> &'static Gift {
 
 /// The item `check` holds in play when it's Weird Egg ✅: the cucco. Her
 /// check is only in play with NPC gifts on, where nothing hatches.
-pub fn in_play(check: &ItemCheck) -> Option<&'static str> {
-    (check.hash == weird_egg().hash()).then(|| item::ALARM_CUCCO.get())
+pub fn in_play(check: &ItemCheck) -> Option<&'static ItemName> {
+    (check.hash == weird_egg().hash()).then_some(item::ALARM_CUCCO)
 }
 
 /// Whether `gift` is Weird Egg ✅.

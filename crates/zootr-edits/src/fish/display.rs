@@ -24,8 +24,8 @@ use crate::actors::{
 };
 use crate::checks::{self, Drop, GYAML, TRANSLATE, actors_mut, copy_hash, hash_of, triple};
 use crate::gamedata::Op;
-use crate::known::ActorName;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
+use crate::known::{ActorName, ItemName};
 use crate::made::Items;
 use crate::progressive::Lines;
 use crate::shown::Shown;
@@ -106,7 +106,7 @@ impl Display {
         romfs: &Romfs,
         (host, plain): (&'static Host, &str),
         hash: u64,
-        item: &str,
+        item: &ItemName,
         got: &str,
         items: &Items,
         spot: impl Fn(&str) -> Spot,
@@ -128,7 +128,7 @@ impl Display {
         romfs: &Romfs,
         (host, plain): (&'static Host, &str),
         hash: u64,
-        item: &str,
+        item: &ItemName,
         (got, call): (&str, Vec<Op>),
         at: [f32; 3],
         items: &Items,
@@ -151,7 +151,7 @@ impl Display {
         romfs: &Romfs,
         host: &'static Host,
         (hash, from): (u64, usize),
-        item: &str,
+        item: &ItemName,
         stand: &[Op],
         items: &Items,
         spot: &impl Fn(&str) -> Spot,
@@ -358,8 +358,8 @@ mod tests {
             .find(|f| f.actor == **actor::ANIMAL_FISH_LOACH)
             .unwrap();
         let drops = HashMap::from([
-            (bass.hash, Drop::from(item::HOOKSHOT.get().to_string())),
-            (loach.hash, Drop::from(item::HOOKSHOT.get().to_string())),
+            (bass.hash, Drop::from(item::HOOKSHOT)),
+            (loach.hash, Drop::from(item::HOOKSHOT)),
         ]);
         let new_game = NewGame {
             on: Words::of([Setting::ProgressiveItems]),

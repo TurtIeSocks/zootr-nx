@@ -14,7 +14,7 @@ use crate::events::Flows;
 use crate::events::{PLAYER_WARP, lasting};
 use crate::flows::{self, ACTOR, GRANT, param};
 use crate::gamedata::got_item;
-use crate::known::{EntryName, FlowName, entry, field, scene};
+use crate::known::{EntryName, FlowName, ItemName, entry, field, scene};
 use crate::{arrivals, fountain, gifts};
 
 /// A scene's entry point, which every call into its sub-flows comes from.
@@ -167,7 +167,7 @@ fn lasts(actor: &str, action: &str) -> bool {
 }
 
 /// What event `e` of `flow` does, given the `items` the scene's gifts grant.
-fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
+fn effect(flow: &Flowchart, flows: &Flows, items: &[&ItemName], e: u16) -> Fx {
     match &flow.events[e as usize].kind {
         EventKind::Action {
             actor,
@@ -188,7 +188,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
             } else if actor.name == GRANT.0 && action == GRANT.1 {
                 let num = flows::int(params, flows::NUM);
                 match name {
-                    Some(n) if items.contains(&n) => Fx::Grant,
+                    Some(n) if items.iter().any(|i| **i == n) => Fx::Grant,
                     Some(n) if num.is_none_or(|n| n > 0) => Fx::Block(format!("grants {n}")),
                     _ if has_argument(params) => Fx::Block("takes an argument".into()),
                     _ => Fx::Copy(copy()),
@@ -197,7 +197,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
                 // The grant sets its own `IsGet` flag.
                 let got = param(params, flows::GAME_DATA)
                     .and_then(got_item)
-                    .is_some_and(|i| items.contains(&i));
+                    .is_some_and(|got| items.iter().any(|i| **i == got));
                 if got {
                     Fx::Nothing
                 } else if has_argument(params) {
@@ -217,7 +217,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
             params,
             ..
         } if !flows::is_local(flow, flowchart) => {
-            let names = |k: &str| param(params, k).is_some_and(|n| items.contains(&n));
+            let names = |k: &str| param(params, k).is_some_and(|n| items.iter().any(|i| **i == n));
             if [
                 field::ACTOR_NAME,
                 field::REVEIVE_ITEM,
@@ -286,7 +286,7 @@ pub(crate) fn plan(
     flow: &Flowchart,
     entry: Option<&str>,
     flows: &Flows,
-    items: &[&str],
+    items: &[&ItemName],
 ) -> std::result::Result<Plan, String> {
     let main = flow.entry(entry.unwrap_or(ENTRY));
     let starts: Vec<Option<u16>> = match main {
@@ -357,7 +357,7 @@ pub(crate) fn plan(
 pub(crate) fn copies(
     all: &Flows,
     name: &str,
-    items: &[&str],
+    items: &[&ItemName],
 ) -> std::result::Result<Vec<Copy>, String> {
     match all.resolve(name).as_slice() {
         [] => Ok(Vec::new()),
@@ -404,7 +404,7 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
     if gifts.len() > 1 {
         return kept("hands over more than one check");
     }
-    let items: Vec<&str> = gifts.iter().flat_map(|g| g.items()).collect();
+    let items: Vec<&ItemName> = gifts.iter().flat_map(|g| g.items()).collect();
     let copies = match copies(all, &c.name, &items) {
         Ok(copies) => copies,
         Err(why) => return Verdict::Kept(why),

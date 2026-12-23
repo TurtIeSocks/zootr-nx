@@ -325,8 +325,8 @@ impl Lines {
     }
 
     /// The first level of `actor`'s line, or `actor` outside every line.
-    pub fn first(self, actor: &str) -> &str {
-        self.line(actor).map_or(actor, |l| l[0].0.get())
+    pub fn first(self, actor: &ItemName) -> &ItemName {
+        self.line(actor).map_or(actor, |l| l[0].0)
     }
 
     /// Whether `actor` is a level of some line.
@@ -497,7 +497,7 @@ mod tests {
     #[test]
     fn the_scale_line_starts_at_the_bronze_scale_only_with_swimming_shuffled() {
         needs_names!();
-        let (bronze, silver) = (crate::known::ours::BRONZE_SCALE, item::SCALE_SILVER.get());
+        let (bronze, silver) = (crate::known::ours::name::BRONZE_SCALE, item::SCALE_SILVER);
         let off = Lines::default();
         assert_eq!(off.first(silver), silver);
         assert!(off.held_from_start(bronze));

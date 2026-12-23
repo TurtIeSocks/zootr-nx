@@ -60,7 +60,7 @@ use crate::holders::gifts::givers::BIGGORON;
 #[cfg(test)]
 use crate::holders::gifts::givers::HEART;
 use crate::known::{
-    EntryName, FlagName, FlowName, Name, actor, entry, field, flag, flow, item, scene,
+    EntryName, FlagName, FlowName, ItemName, Name, actor, entry, field, flag, flow, item, scene,
 };
 use crate::prices::Asking;
 use crate::settings::{Setting, past_rauru};
@@ -302,7 +302,7 @@ fn give(
     flows: &Flows,
     rewrites: &mut Rewrites,
     gift: &Gift,
-    item: &str,
+    item: &ItemName,
     taken: &BTreeSet<u16>,
     placement: Placement,
     rules: Rules,
@@ -540,7 +540,7 @@ mod tests {
         "UISystemActor.EventEventFadeIn(Length=1 IsWaitEnd=true IsNoPlayAnime=false Color=0)";
 
     /// The grant, then the get window's two lines.
-    pub(super) fn granted(item: &str) -> Vec<String> {
+    pub(super) fn granted(item: &ItemName) -> Vec<String> {
         let talk = |id: &str| {
             format!(
                 r#"{}.{}({}=true {}=true {}=0 {}="" {}=false {}=false {}=0 {}=0 {}=0 {}=0 {}=0 {}=0 {}=0 {}=false {}=false {}=false {}=false {}=false {}=true {}=4 {}="{id}" {}=0)"#,
@@ -578,7 +578,7 @@ mod tests {
 
     pub(super) const GRANT_PREFIX: &str = "PouchSystemActor.EventTriggerAddOrRemovePouchContent(";
 
-    pub(super) fn granting(item: &str) -> String {
+    pub(super) fn granting(item: &ItemName) -> String {
         format!(
             r#"{}.{}(Num=1 {}=false {}=true Actor="{item}" {}=false)"#,
             actor::POUCH_SYSTEM_ACTOR,
@@ -614,7 +614,7 @@ mod tests {
             .map(|(flow, item)| {
                 let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
                 let drop = Drop {
-                    item: item.to_string(),
+                    item: *item,
                     swap: None,
                 };
                 (gift.hash(), drop)
@@ -647,9 +647,9 @@ mod tests {
     }
 
     /// `flow` as `give_all` writes it with each gift dealt its item.
-    fn dealt_flow(romfs: &Romfs, all: &Flows, deal: &[(&Gift, String)]) -> String {
+    fn dealt_flow(romfs: &Romfs, all: &Flows, deal: &[(&Gift, ItemName)]) -> String {
         let drops = (deal.iter())
-            .map(|(g, item)| (g.hash(), Drop::from(item.clone())))
+            .map(|(g, item)| (g.hash(), Drop::from(item)))
             .collect();
         let mut rewrites = Rewrites::default();
         give_all(
@@ -677,22 +677,22 @@ mod tests {
             // item that asks the pouch (Bombchus waiting on the bomb bag)
             // gets a chain in front of its grant, which a made-up item
             // never does, so it can't mark where the grant belongs.
-            let next = |i: usize| gifts[(i + 1) % gifts.len()].item.to_string();
+            let next = |i: usize| gifts[(i + 1) % gifts.len()].item;
             let lines = crate::progressive::Lines::default();
             let held: Vec<(usize, &Gift)> = (gifts.iter().copied().enumerate())
-                .filter(|&(i, g)| next(i) != **g.item && !levels::asks(&next(i), lines))
+                .filter(|&(i, g)| next(i) != g.item && !levels::asks(next(i), lines))
                 .collect();
             if held.is_empty() {
                 continue;
             }
             // Made-up items clash with nothing, so they mark where each
             // gift's grant belongs.
-            let fake = |i: usize| format!("Item_Fake{i:02}");
+            let fake = |i: usize| ItemName::of(&format!("Item_Fake{i:02}"));
             let marked: Vec<_> = held.iter().map(|&(i, g)| (g, fake(i))).collect();
-            let traded: Vec<_> = held.iter().map(|&(i, g)| (g, next(i))).collect();
+            let traded: Vec<_> = held.iter().map(|&(i, g)| (g, *next(i))).collect();
             let mut want = dealt_flow(&romfs, &all, &marked);
             for &(i, _) in &held {
-                want = want.replace(&fake(i), &next(i));
+                want = want.replace(fake(i).get(), next(i));
             }
             if dealt_flow(&romfs, &all, &traded) != want {
                 wrong.push(gifts[0].flow.to_string());
@@ -717,13 +717,13 @@ mod tests {
         assert!(!race.dealt(&on(&[Setting::NpcGifts])));
         let all = Flows::shared(&romfs).unwrap();
         let before = flows::render(&flows::load(&romfs, race.flow).unwrap().unwrap());
-        let after = dealt_flow(&romfs, &all, &[(race, "Item_Fake00".into())]);
+        let after = dealt_flow(&romfs, &all, &[(race, ItemName::of("Item_Fake00"))]);
         let changed = changed(&before, &after);
-        let actor = |item: &str| format!("\"{item}\"");
+        let actor = |item: &ItemName| format!("\"{item}\"");
         assert_eq!(changed.len(), 1, "{changed:?}");
         let (was, now) = changed[0];
         assert!(was.contains(&actor(item::OBJ_RUPEE_PURPLE)), "{was}");
-        assert!(now.contains(&actor("Item_Fake00")), "{now}");
+        assert!(now.contains(&actor(&ItemName::of("Item_Fake00"))), "{now}");
         assert!(after.contains(&actor(item::OBJ_RUPEE_RED)));
     }
 
@@ -733,7 +733,7 @@ mod tests {
     }
 
     /// How many times `flow` grants `item` through the reward call.
-    pub(super) fn grants(flow: &Flowchart, item: &str) -> usize {
+    pub(super) fn grants(flow: &Flowchart, item: &ItemName) -> usize {
         flows::render(flow).matches(&granting(item)).count()
     }
 }

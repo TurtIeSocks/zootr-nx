@@ -12,20 +12,23 @@ use super::{ACTOR, ATTACKED, HEART, ITEM, LIKE, NEUTRAL, PRICED, SOLD_OUT, TALK,
 use super::{Branch, Scrub};
 use crate::checks::{self, Drop, GYAML, TRANSLATE};
 use crate::gifts::levels;
-use crate::known::actor;
+use crate::known::{ItemName, actor};
 use crate::rsdb::Events;
 use crate::settings::Scrubs;
 use crate::text::Lines;
 
 /// The entry point `s` runs when talked to, while it sells `item`, and the
 /// event of the same name that runs it.
-pub(super) fn sells(s: &Scrub, item: &str) -> String {
+pub(super) fn sells(s: &Scrub, item: &ItemName) -> String {
     format!("{ACTOR}_Sells_{}_{item}", s.hash())
 }
 
 /// The edited spots whose talk is their own entry: all but the riddle one,
 /// which keeps its vanilla sold flag.
-fn own(drops: &HashMap<u64, Drop>, which: Scrubs) -> impl Iterator<Item = (&'static Scrub, &str)> {
+fn own(
+    drops: &HashMap<u64, Drop>,
+    which: Scrubs,
+) -> impl Iterator<Item = (&'static Scrub, &ItemName)> {
     edits(drops, which).filter(|(s, _)| s.branch != Branch::Secret)
 }
 
@@ -80,14 +83,14 @@ pub(super) fn seller(item: &str) -> String {
 
 /// The seller lines the edited scrubs need, one per item and per step a
 /// sale of it can give by what Link owns.
-pub fn lines(
-    drops: &HashMap<u64, Drop>,
+pub fn lines<'a>(
+    drops: &'a HashMap<u64, Drop>,
     which: Scrubs,
     seed: crate::progressive::Lines,
-) -> Lines<'_> {
-    let mut new: Vec<(String, &str)> = Vec::new();
-    let mut add = |item| {
-        if new.iter().all(|(_, i)| *i != item) {
+) -> Lines<'a> {
+    let mut new = Vec::new();
+    let mut add = |item: &'a ItemName| {
+        if new.iter().all(|&(_, i)| i != item) {
             new.push((line(item), item));
         }
     };
@@ -106,7 +109,7 @@ pub fn lines(
 }
 
 /// The label of vanilla line `like` naming `item` instead.
-pub(super) fn naming(like: &str, item: &str) -> String {
+pub(super) fn naming(like: &str, item: &ItemName) -> String {
     format!("{like}_{item}")
 }
 
@@ -114,7 +117,7 @@ pub(super) fn naming(like: &str, item: &str) -> String {
 /// the heart piece.
 pub fn sold_out(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<Lines<'_>> {
     let riddle =
-        edits(drops, which).filter(|(s, item)| s.branch == Branch::Secret && **item != **HEART);
+        edits(drops, which).filter(|(s, item)| s.branch == Branch::Secret && *item != HEART);
     riddle
         .flat_map(|(_, item)| {
             SOLD_OUT.iter().map(move |like| Lines {

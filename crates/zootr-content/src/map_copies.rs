@@ -11,6 +11,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::Tables;
 use crate::copies::{self, Sets};
 use crate::keys;
+use crate::known::ItemName;
 use crate::settings::MapsCompasses;
 use crate::text::{CopyLine, Named, Says};
 
@@ -43,14 +44,9 @@ fn text(kind: Kind) -> CopyText {
 }
 
 /// What each copy sets as it's found: its dungeon's flag.
-pub fn sets() -> Vec<(String, Sets)> {
+pub fn sets() -> Vec<(ItemName, Sets)> {
     (COPIES.iter())
-        .map(|(c, k, d)| {
-            (
-                c.clone(),
-                Sets::Bool(keys::dungeon_flag(d.name(), field(*k))),
-            )
-        })
+        .map(|(c, k, d)| (*c, Sets::Bool(keys::dungeon_flag(d.name(), field(*k)))))
         .collect()
 }
 
@@ -89,7 +85,7 @@ pub fn captions() -> Vec<CopyLine> {
 
 /// The pack a copy is built as, as [`write`] writes it, for a holder that
 /// stands in for it. `None` for any other item.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+pub fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     let Some(template) = template(item) else {
         return Ok(None);
     };

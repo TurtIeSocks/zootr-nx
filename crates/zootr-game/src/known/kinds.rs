@@ -2,10 +2,11 @@
 //! over for another doesn't compile. A name's list gives it its kind: an
 //! area is in [`map`](super::map), which makes it a [`MapName`].
 
+use std::cmp::Ordering;
 use std::fmt;
 use std::ops::Deref;
 
-use super::Name;
+use super::{Name, made};
 
 /// What every name does, whatever its kind: it reads as its text, and
 /// compares with text by hash, which needs no dump.
@@ -50,6 +51,12 @@ macro_rules! text {
             }
         }
 
+        impl PartialEq<&str> for $Kind {
+            fn eq(&self, other: &&str) -> bool {
+                self.is(other)
+            }
+        }
+
         impl PartialEq<$Kind> for str {
             fn eq(&self, other: &$Kind) -> bool {
                 other.is(self)
@@ -87,7 +94,7 @@ macro_rules! text {
 macro_rules! kinds {
     ($($(#[$doc:meta])* $Kind:ident;)*) => {$(
         $(#[$doc])*
-        #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[derive(Clone, Copy, PartialEq, Eq, Hash)]
         #[repr(transparent)]
         pub struct $Kind(pub Name);
 
@@ -103,6 +110,13 @@ macro_rules! kinds {
             type Target = Name;
             fn deref(&self) -> &Name {
                 &self.0
+            }
+        }
+
+        /// `held == item::X`, a name kept against a constant.
+        impl PartialEq<&$Kind> for $Kind {
+            fn eq(&self, other: &&$Kind) -> bool {
+                self == *other
             }
         }
 
@@ -126,6 +140,28 @@ kinds! {
     ItemName;
     /// An area, one of its maps, or a part of a map with logic of its own.
     MapName;
+}
+
+impl ItemName {
+    /// The item called `text`: one read from the game's files, or one made up
+    /// as the seed is built. It doesn't ask whether the game has it.
+    pub fn of(text: &str) -> Self {
+        Self(made::name(text))
+    }
+}
+
+/// By its text, as a seed's items have always been sorted: by hash they'd be
+/// dealt another way.
+impl Ord for ItemName {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.get().cmp(other.get())
+    }
+}
+
+impl PartialOrd for ItemName {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
 }
 
 /// The names the game uses for two things, each said as the other.
@@ -156,7 +192,7 @@ also! {
 
 #[cfg(test)]
 mod tests {
-    use crate::known::{ActorName, ItemName, MapName, Name, hash};
+    use crate::known::{ActorName, ItemName, MapName, Name, hash, is_dump_name, item, ours};
 
     const HILL: &MapName = &MapName(Name(hash("FakeHill")));
 
@@ -191,5 +227,41 @@ mod tests {
         assert!(HILL.get().starts_with('#'));
         assert!(*HILL == *HILL.get() && **HILL == HILL.to_string());
         assert!(*HILL != *Name(hash("FakeDale")).get());
+    }
+
+    #[test]
+    fn an_item_made_from_text_reads_back() {
+        let made = ItemName::of("FakeMade_7");
+        assert_eq!(made.get(), "FakeMade_7");
+        assert_eq!(made, ItemName::of(made.as_ref()));
+        assert_eq!(ItemName::of("").get(), "");
+        assert!(!is_dump_name("FakeMade_7") && made.find().is_none());
+    }
+
+    #[test]
+    fn an_item_of_text_is_the_constant_with_that_name() {
+        const SWORD: &ItemName = &ItemName(Name(hash("FakeSword")));
+        assert!(ItemName::of("FakeSword") == SWORD);
+        // One of ours, and one of the game's, which has no text without a dump.
+        for item in [ours::name::MAGIC_BEANS, item::BOMB] {
+            assert_eq!(ItemName::of(item), *item);
+        }
+    }
+
+    // A seed's order is its items' text order, so theirs can't be another.
+    #[test]
+    fn items_sort_as_their_text_does() {
+        let mut text = [
+            "b",
+            "FakeMade_7",
+            "a",
+            "Z",
+            ours::MAGIC_BEANS,
+            "FakeMade_10",
+        ];
+        let mut items = text.map(ItemName::of);
+        text.sort();
+        items.sort();
+        assert_eq!(items.map(|i| i.get()), text);
     }
 }

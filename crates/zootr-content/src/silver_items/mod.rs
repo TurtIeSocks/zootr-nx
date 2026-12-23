@@ -13,7 +13,7 @@ use crate::holders::silver::{
     PER_PUZZLE, PUZZLES, Puzzle, copy_of, count, full_name, numbered, pouch, rupee,
 };
 use crate::keys::SMALL;
-use crate::known::{actor, item};
+use crate::known::{ItemName, actor, item};
 use crate::paint::{Color, Host, Look};
 use crate::settings::SilverRupees;
 use crate::text::{Copies, CopyLine, Says};
@@ -35,7 +35,7 @@ pub const SILVER: Color = [228, 232, 242];
 
 /// The copies `mode` makes, each with its puzzle's number and whether
 /// it's the pouch.
-fn made(mode: SilverRupees) -> Vec<(String, usize, bool)> {
+fn made(mode: SilverRupees) -> Vec<(ItemName, usize, bool)> {
     let pouches = match mode {
         SilverRupees::Vanilla => return Vec::new(),
         SilverRupees::Shuffled => false,
@@ -83,13 +83,13 @@ pub fn write(
         let shows = shows(&token, item::WALLET_SMALL.get(), *is_pouch)?;
         copies::copy_showing(builder, tables, &chest, name, &shows, true)?;
     }
-    let names: Vec<String> = copies.into_iter().map(|(c, ..)| c).collect();
+    let names: Vec<_> = copies.into_iter().map(|(c, ..)| c).collect();
     tables.plain_deal(&names)
 }
 
 /// The pack a copy is built as, the same as [`write`] writes it, for a
 /// holder that stands in for it. `None` for any other item.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+pub fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     let Some((_, is_pouch)) = copy_of(item) else {
         return Ok(None);
     };
@@ -130,7 +130,7 @@ pub fn captions(mode: SilverRupees) -> Result<Copies<'static>> {
 
 /// What each copy sets as it's found: a rupee one more on its puzzle's
 /// count, a pouch the count full.
-pub fn sets(mode: SilverRupees) -> Vec<(String, Sets)> {
+pub fn sets(mode: SilverRupees) -> Vec<(ItemName, Sets)> {
     (made(mode).into_iter())
         .map(|(copy, nn, is_pouch)| {
             let sets = match is_pouch {

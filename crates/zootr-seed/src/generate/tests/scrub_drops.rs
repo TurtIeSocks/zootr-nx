@@ -175,7 +175,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
     };
     let sells = |map, name: &str, item: &ItemName| {
         let spot = SCRUBS.iter().find(|s| s.area == map && s.name == name);
-        (spot.unwrap().hash(), Drop::from(item.get().to_owned()))
+        (spot.unwrap().hash(), Drop::from(item))
     };
     let drops = HashMap::from([
         sells(map::LOST_WOOD, "nuts", item::MELODY_SUN_SONG),

@@ -10,6 +10,7 @@ use zootr_hook::{Credit, Spot};
 
 use super::{Hook, Patch, table_writes};
 use crate::game::Release;
+use crate::known::ItemName;
 use crate::progressive;
 
 /// The engine's limit on one cheat's opcode words.
@@ -196,7 +197,7 @@ pub struct SeedTable<'a> {
     pub progressive: progressive::Lines,
     pub keyed: &'a [Vec<(String, String)>],
     pub flags: u32,
-    pub credits: &'a [(String, Credit)],
+    pub credits: &'a [(ItemName, Credit)],
     pub spots: &'a [Spot],
     pub look: Option<&'a LookSpec>,
     pub starts: &'a [u8],
@@ -227,9 +228,7 @@ impl Built {
             true => table.progressive.all().collect(),
             false => Vec::new(),
         };
-        let credits: Vec<_> = (table.credits.iter())
-            .map(|(n, c)| (n.as_str(), *c))
-            .collect();
+        let credits: Vec<_> = (table.credits.iter()).map(|(n, c)| (n.get(), *c)).collect();
         let hook = Hook::of(release);
         let patches = hook.patches(
             &lines,

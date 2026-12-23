@@ -220,15 +220,12 @@ impl Gift {
 
     /// The items its scene grants: the gift's own, and the one a cut
     /// `then` hands over after it.
-    pub fn items(&self) -> Vec<&'static str> {
+    pub fn items(&self) -> Vec<&'static ItemName> {
         let then = match self.how {
             How::Cut { then } => then,
             _ => None,
         };
-        std::iter::once(self.item)
-            .chain(then)
-            .map(|n| n.get())
-            .collect()
+        std::iter::once(self.item).chain(then).collect()
     }
 
     /// What its sale asks in the vanilla game, if it's a sale: what

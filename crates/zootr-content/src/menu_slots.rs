@@ -162,7 +162,7 @@ fn several(new_game: &NewGame) -> bool {
 /// for good.
 fn starts_with(new_game: &NewGame, slot: &MenuSlot) -> bool {
     let owned = new_game.start.owned();
-    (slot.items.iter()).any(|(i, _)| owned.contains(&chest_item(i).get()))
+    (slot.items.iter()).any(|(i, _)| owned.contains(chest_item(i)))
 }
 
 impl Default for Cycled {

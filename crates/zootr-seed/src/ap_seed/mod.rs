@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::foreign::{self, Foreign, Owner};
 use crate::hints::{Hint, Kind, Place};
 use crate::ice_traps;
+use crate::known::ItemName;
 use crate::settings::{IceTraps, Settings};
 use crate::shuffle::Fixed;
 
@@ -401,7 +402,7 @@ impl ApSeed {
 }
 
 /// The actor `table` gives AP id `id`.
-fn by_id(table: &HashMap<u64, &str>, id: u64) -> Result<String> {
+fn by_id(table: &HashMap<u64, ItemName>, id: u64) -> Result<String> {
     match table.get(&id) {
         Some(a) => Ok(a.to_string()),
         None => bail!("no item has AP id {id}"),
@@ -745,7 +746,7 @@ mod tests {
         let received = resolved.foreign.iter().find(|f| f.actor == trap).unwrap();
         assert!(matches!(received.owner, Owner::Trap { .. }));
         // The received notice names it: the trap's own name, not a disguise.
-        let named = crate::copies::label(trap);
+        let named = crate::copies::label(&crate::ice_traps::pooled());
         let captions = foreign::captions(&resolved.foreign);
         let name = captions.new.iter().find(|l| l.label == named).unwrap();
         assert!(matches!(&name.says, crate::text::Says::Text(t) if t == crate::ice_traps::NAME));
@@ -793,13 +794,18 @@ mod tests {
         let free = Dealt::new(&romfs, &ap.full_settings()).unwrap().free;
         ap.placements = (shuffled.spots.iter())
             .filter(|s| free.contains(&s.hash))
-            .map(|s| (s.hash, Placed::Own(ids.item_id(same(&s.item)).unwrap())))
+            .map(|s| {
+                (
+                    s.hash,
+                    Placed::Own(ids.item_id(same(&ItemName::of(&s.item))).unwrap()),
+                )
+            })
             .collect();
         ap.start.clear();
         let from_ap = installed(&romfs, 7, &Extras::ap(ap));
         let items = |r: &crate::generate::Report| {
             (r.spots.iter())
-                .map(|s| (s.hash, same(&s.item).to_owned()))
+                .map(|s| (s.hash, *same(&ItemName::of(&s.item))))
                 .collect::<BTreeMap<_, _>>()
         };
         assert_eq!(items(&from_ap), items(&shuffled));

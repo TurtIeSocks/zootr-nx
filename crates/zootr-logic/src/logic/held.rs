@@ -12,7 +12,7 @@ use crate::settings::NewGame;
 /// own or set.
 pub fn start(new_game: &NewGame) -> Have {
     let mut have = Have::default();
-    new_game.start.owned().into_iter().for_each(|i| have.add(i));
+    new_game.start.owned().iter().for_each(|i| have.add(i));
     KeyModes::of(new_game)
         .started()
         .iter()

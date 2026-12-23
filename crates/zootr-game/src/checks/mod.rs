@@ -66,13 +66,13 @@ pub struct ItemCheck {
     /// The item it adds to the pool, e.g. the Kokiri Sword's actor: its drop, or
     /// its substitute when it checks for something else, as the Gerudo
     /// Training Ground's arrow chests do with a Red Rupee stand-in.
-    pub item: String,
+    pub item: ItemName,
     /// What chose `item`, when the game puts nothing the pool can hold here.
     pub filler: Option<Filler>,
     /// Event played on opening, when the holder names one.
     pub get_event: Option<String>,
     /// Dropped instead when Link already has `Drop__CheckActor`.
-    pub substitute: Option<String>,
+    pub substitute: Option<ItemName>,
     /// The flag the holder needs to exist at all, if any.
     pub presence: Option<Presence>,
     /// Whether a logic module makes the placement appear or watches it.
@@ -83,13 +83,19 @@ pub struct ItemCheck {
 }
 
 /// A check an event hands out, rather than a placed actor.
-pub fn event_check(file: String, area: &str, hash: u64, holder: String, item: &str) -> ItemCheck {
+pub fn event_check(
+    file: String,
+    area: &str,
+    hash: u64,
+    holder: String,
+    item: &ItemName,
+) -> ItemCheck {
     ItemCheck {
         file,
         area: area.into(),
         hash,
         holder,
-        item: item.to_string(),
+        item: *item,
         filler: None,
         get_event: None,
         substitute: None,
@@ -101,7 +107,7 @@ pub fn event_check(file: String, area: &str, hash: u64, holder: String, item: &s
 
 /// A plain chest holding `item`, as tests deal to.
 #[cfg(any(test, feature = "fixture"))]
-pub fn chest(hash: u64, item: &str) -> ItemCheck {
+pub fn chest(hash: u64, item: &ItemName) -> ItemCheck {
     let holder = crate::known::actor::OBJ_T_BOX_A_02.to_string();
     event_check(
         "Banc/Area/Map.bcett.byml.zs".into(),
@@ -177,10 +183,10 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
                 area: area_of(&file).to_owned(),
                 hash: hash_of(actor).context("actor without Hash")?,
                 holder: holder.to_owned(),
-                item: item.to_owned(),
+                item: ItemName::of(item),
                 filler: None,
                 get_event: str_field(dynamic, GET_EVENT).map(str::to_owned),
-                substitute: substitute.map(str::to_owned),
+                substitute: substitute.map(ItemName::of),
                 presence: presence_of(actor),
                 watched: Watched::No,
                 room: room_of(actor),
@@ -199,26 +205,36 @@ pub fn untrapped(hash: u64) -> u64 {
 /// What a placed actor drops.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Drop {
-    pub item: String,
+    pub item: ItemName,
     pub swap: Option<Swap>,
 }
 
 /// Once Link has `check`, drop `then` instead.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Swap {
-    pub check: &'static str,
-    pub then: &'static str,
+    pub check: ItemName,
+    pub then: ItemName,
 }
 
-impl From<String> for Drop {
-    fn from(item: String) -> Self {
+impl From<ItemName> for Drop {
+    fn from(item: ItemName) -> Self {
         Self { item, swap: None }
     }
 }
 
+impl From<&ItemName> for Drop {
+    fn from(item: &ItemName) -> Self {
+        Self::from(*item)
+    }
+}
+
 /// The item the seed puts at `hash`, else `vanilla`.
-pub fn item_at<'a>(drops: &'a HashMap<u64, Drop>, hash: u64, vanilla: &'a str) -> &'a str {
-    drops.get(&hash).map_or(vanilla, |d| d.item.as_str())
+pub fn item_at<'a>(
+    drops: &'a HashMap<u64, Drop>,
+    hash: u64,
+    vanilla: &'a ItemName,
+) -> &'a ItemName {
+    drops.get(&hash).map_or(vanilla, |d| &d.item)
 }
 
 /// Point each actor whose hash is in `drops` at its new item. A moved item
@@ -253,7 +269,7 @@ pub fn set_drops(
         let dropped = if is_chest(gyaml) {
             crate::copies::chest_drop(item)
         } else {
-            item.clone()
+            *item
         };
         let Some(dynamic) = actor.as_mut_map()?.get_mut(DYNAMIC) else {
             continue;
@@ -261,17 +277,17 @@ pub fn set_drops(
         if str_field(dynamic, DROP_ACTOR).is_none() && !bare {
             continue;
         }
-        let posed = str_field(dynamic, DROP_ACTOR) != Some(item.as_str())
+        let posed = str_field(dynamic, DROP_ACTOR) != Some(item.get())
             && str_field(dynamic, GET_EVENT).is_some_and(&mut shows_off);
         let dynamic = dynamic.as_mut_map()?;
         if posed {
             dynamic.remove(&**GET_EVENT);
         }
-        dynamic.insert(DROP_ACTOR.get().into(), Byml::String(dropped.into()));
+        dynamic.insert(DROP_ACTOR.get().into(), Byml::String(dropped.get().into()));
         let chest = match swap {
             Some(Swap { check, then }) => {
-                dynamic.insert(CHECK_ACTOR.get().into(), Byml::String((*check).into()));
-                dynamic.insert(SUBSTITUTE.get().into(), Byml::String((*then).into()));
+                dynamic.insert(CHECK_ACTOR.get().into(), Byml::String(check.get().into()));
+                dynamic.insert(SUBSTITUTE.get().into(), Byml::String(then.get().into()));
                 Some(SUBSTITUTE_CHEST)
             }
             None => {
@@ -399,11 +415,12 @@ mod tests {
     }
 
     fn event_after(item: &str, event: &str, new: &str) -> Option<String> {
+        let new = ItemName::of(new);
         let mut root = chest(item, event);
-        let drops = HashMap::from([(1, Drop::from(new.to_owned()))]);
+        let drops = HashMap::from([(1, Drop::from(new))]);
         assert_eq!(set_drops(&mut root, &drops, |e| e == "Pose").unwrap(), [1]);
         let dynamic = params(&root);
-        assert_eq!(str_field(dynamic, DROP_ACTOR), Some(new));
+        assert_eq!(str_field(dynamic, DROP_ACTOR), Some(new.get()));
         str_field(dynamic, GET_EVENT).map(str::to_owned)
     }
 
@@ -423,19 +440,19 @@ mod tests {
     #[test]
     fn a_chest_dealt_the_master_sword_drops_its_get_copy_and_a_pot_the_sword() {
         needs_names!();
-        let sword = item::WEAPON_SWORD_MASTER.get();
+        let sword = item::WEAPON_SWORD_MASTER;
         let dropped = |gyaml: &str| {
             let mut root = chest_in(gyaml, [(DROP_ACTOR, "Item_A")]);
-            let drops = HashMap::from([(1, Drop::from(sword.to_owned()))]);
+            let drops = HashMap::from([(1, Drop::from(sword))]);
             set_drops(&mut root, &drops, |_| false).unwrap();
             let dynamic = params(&root);
-            str_field(dynamic, DROP_ACTOR).map(str::to_owned)
+            str_field(dynamic, DROP_ACTOR).map(ItemName::of)
         };
         let get = Some(crate::copies::chest_drop(sword));
-        assert_ne!(get.as_deref(), Some(sword));
+        assert_ne!(get, Some(*sword));
         assert_eq!(dropped(actor::OBJ_T_BOX_A_02_NO_BAKE), get);
         let pot = actor::OBJ_GORON_CITY_LARGE_POT_A_01;
-        assert_eq!(dropped(pot).as_deref(), Some(sword));
+        assert_eq!(dropped(pot), Some(*sword));
     }
 
     #[test]
@@ -444,7 +461,7 @@ mod tests {
         let fields = |swap| {
             let mut root = chest("Item_A", "Flag");
             let drop = Drop {
-                item: "Item_B".into(),
+                item: ItemName::of("Item_B"),
                 swap,
             };
             set_drops(&mut root, &HashMap::from([(1, drop)]), |_| false).unwrap();
@@ -462,8 +479,8 @@ mod tests {
             [Some(actor::OBJ_T_BOX_A_02_NO_BAKE.to_string()), None, None]
         );
         let swap = Swap {
-            check: "Item_D",
-            then: "Item_C",
+            check: ItemName::of("Item_D"),
+            then: ItemName::of("Item_C"),
         };
         assert_eq!(
             fields(Some(swap)),
@@ -486,7 +503,7 @@ mod tests {
                 (SUBSTITUTE, "Item_B"),
             ],
         );
-        let drops = HashMap::from([(1, Drop::from("Item_C".to_owned()))]);
+        let drops = HashMap::from([(1, Drop::from(ItemName::of("Item_C")))]);
         set_drops(&mut root, &drops, |_| false).unwrap();
         let dynamic = params(&root);
         assert_eq!(gyamls(&root), [actor::OBJ_T_BOX_A_01_NO_BAKE]);
@@ -499,7 +516,7 @@ mod tests {
     #[test]
     fn a_chest_placed_without_a_drop_takes_one_and_a_trap_chest_turns_plain_elsewhere() {
         needs_names!();
-        let drops = HashMap::from([(1, Drop::from("Item_A".to_owned()))]);
+        let drops = HashMap::from([(1, Drop::from(ItemName::of("Item_A")))]);
         let set = |gyaml| {
             let mut root = chest_in(gyaml, [("DefaultDungeonRoomIndex", "0")]);
             let changed = set_drops(&mut root, &drops, |_| false).unwrap();
@@ -539,13 +556,8 @@ mod tests {
             return;
         };
         let checks = scan(&romfs).unwrap();
-        let item = |hash| {
-            checks
-                .iter()
-                .find(|c| c.hash == hash)
-                .map(|c| c.item.clone())
-        };
-        let red = Some(item::T_BOX_RUPEE_RED.to_string());
+        let item = |hash| checks.iter().find(|c| c.hash == hash).map(|c| c.item);
+        let red = Some(*item::T_BOX_RUPEE_RED);
         // Gerudo Training Ground's lobby left chest and the Forest Temple's
         // falling ceiling room chest.
         assert_eq!(
@@ -555,20 +567,20 @@ mod tests {
             ]
             .map(|p| p.hash())
             .map(item),
-            [red.clone(), red]
+            [red, red]
         );
         // The hammer room's clear chest gives arrows once Link has a bow.
         assert_eq!(
             item(Check::GerudoTrainingGroundHammerRoomClearChest.hash()),
-            Some(item::T_BOX_ARROW_BUNDLE_MEDIUM.to_string())
+            Some(*item::T_BOX_ARROW_BUNDLE_MEDIUM)
         );
         // The six ice-trap chests: their break drops rupees.
         let traps = checks
             .iter()
             .filter(|c| c.holder == **actor::OBJ_T_BOX_A_04);
         assert_eq!(
-            traps.map(|c| c.item.as_str()).collect::<Vec<_>>(),
-            [item::T_BOX_RUPEE_RED.get(); 6]
+            traps.map(|c| c.item).collect::<Vec<_>>(),
+            [*item::T_BOX_RUPEE_RED; 6]
         );
     }
 

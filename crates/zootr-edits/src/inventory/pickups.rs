@@ -187,7 +187,7 @@ pub(crate) fn painted(name: &str, t: &Texture) -> Option<(&'static str, Texture)
 
 /// `actor`'s art: the grid's for an item it has a cell for, under any of
 /// its names, else the pickup's own. None for a pickup this doesn't know.
-pub fn art(actor: &str) -> Option<Got> {
+pub fn art(actor: &ItemName) -> Option<Got> {
     let silver = crate::silver::copy_of(actor).map(|(_, pouch)| match pouch {
         true => (Icon::Painted(SILVER_POUCH), Glyph::Wallet),
         false => (Icon::Painted(SILVER_RUPEE), Glyph::Rupee),
@@ -198,7 +198,7 @@ pub fn art(actor: &str) -> Option<Got> {
     };
     let junk = || {
         (JUNK.iter())
-            .find(|j| j.0.iter().any(|&a| a == actor))
+            .find(|j| j.0.contains(&actor))
             .map(|j| (j.1, j.2))
     };
     let pickup = |(icon, glyph)| {

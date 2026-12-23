@@ -132,7 +132,7 @@ fn card_text(card: &GoalCard) -> Result<String> {
 pub fn rule_item(item: Item) -> Option<Item> {
     let slot = item.slot()?;
     let known = item.held().map(|_| item);
-    let fills = |n: &ItemName| n == slot || crate::starting::cell_actor(n.get()) == Some(slot);
+    let fills = |n: &ItemName| n == slot || crate::starting::cell_actor(n) == Some(slot);
     let filled = || Item::all_held().find(|(_, n)| fills(n)).map(|(i, _)| i);
     // An item the rules don't know goes by its own word, which a goal
     // reads by its slot.
@@ -146,7 +146,7 @@ fn start_item(rule: Item) -> Option<Item> {
         return Some(rule);
     }
     let name = rule.held()?;
-    Item::from_slot(crate::starting::cell_actor(name.get()).unwrap_or(name))
+    Item::from_slot(crate::starting::cell_actor(name).unwrap_or(name))
 }
 
 /// `part` as an `or` of cards, each an `and`.

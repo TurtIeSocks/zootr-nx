@@ -77,9 +77,9 @@ mod tests {
 
     /// The shopkeeper's flow as `give_all` writes it with his gift dealt
     /// `item`, rendered, beside vanilla's.
-    fn given(romfs: &Romfs, item: &str) -> (String, String) {
+    fn given(romfs: &Romfs, item: &ItemName) -> (String, String) {
         let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(item.to_owned()))]);
+        let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
         let mut rewrites = Rewrites::default();
         give_all(
             romfs,
@@ -111,7 +111,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (_, after) = given(&romfs, "Item_A");
+        let (_, after) = given(&romfs, &ItemName::of("Item_A"));
         let asks: Vec<&str> = (after.lines())
             .filter(|l| l.contains(GIVEN) && l.contains("IsGameDataBool"))
             .collect();

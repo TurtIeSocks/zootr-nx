@@ -168,7 +168,7 @@ impl Packs {
 /// The pack a pool at `sizes` deals for `item`, or `None` where it deals
 /// `item` as it is. Magic comes in jars, small until Plentiful. Custom
 /// numbers no jar, so each stays as the game has it.
-pub fn given(sizes: Sizes, item: &str) -> Option<&'static ItemName> {
+pub fn given(sizes: Sizes, item: &ItemName) -> Option<&'static ItemName> {
     let large = [item::OBJ_MAGIC_JAR_LARGE, item::TBOX_MAGIC_JAR_LARGE];
     match sizes {
         Sizes::Vanilla => return None,
@@ -185,7 +185,7 @@ pub fn given(sizes: Sizes, item: &str) -> Option<&'static ItemName> {
 }
 
 /// Whether `item` is ammo, as a pack or in any form a check holds.
-pub fn is_ammo(item: &str) -> bool {
+pub fn is_ammo(item: &ItemName) -> bool {
     let forms = |a: &Ammo| *a.pack == *item || a.forms.iter().any(|f| **f == *item);
     AMMO.iter().any(forms)
 }
@@ -211,7 +211,7 @@ mod tests {
             assert!(AMMO.iter().all(|a| dealt.contains(&a.pack)));
         }
         assert!(forms().all(|a| given(Sizes::Vanilla, a).is_none()));
-        let jar = |sizes| given(sizes, item::TBOX_MAGIC_JAR_LARGE.get());
+        let jar = |sizes| given(sizes, item::TBOX_MAGIC_JAR_LARGE);
         assert_eq!(jar(Sizes::Normal), Some(item::OBJ_MAGIC_JAR_SMALL));
         assert_eq!(jar(Sizes::Plentiful), None);
         assert_eq!(jar(Sizes::Custom), None);

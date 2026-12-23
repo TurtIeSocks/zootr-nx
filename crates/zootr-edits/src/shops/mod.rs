@@ -26,7 +26,7 @@ use crate::actors::{Tables, pouch_actor};
 use crate::checks::{self, Drop, GYAML};
 use crate::flows::{IS_STRING, Model};
 use crate::heights;
-use crate::known::{FlagName, field, flag};
+use crate::known::{FlagName, ItemName, field, flag};
 use crate::made::Items;
 use crate::standins::{Stand, StandIn};
 
@@ -53,7 +53,7 @@ fn sells<'a>(
     slots: &'a [Slot],
     counts: Counts,
     drops: &'a HashMap<u64, Drop>,
-) -> impl Iterator<Item = (&'a Slot, &'a str)> {
+) -> impl Iterator<Item = (&'a Slot, &'a ItemName)> {
     let open = dealt(slots, counts);
     open.map(|s| (s, checks::item_at(drops, s.hash(), s.vanilla())))
 }
@@ -269,7 +269,7 @@ mod tests {
         // Every first slot sells the plain item: one left out would sell its
         // own goods, which may have steps.
         let drops: HashMap<_, _> = (slots.iter().filter(|s| s.number == 1))
-            .map(|s| (s.hash(), Drop::from(item::HOOKSHOT.to_string())))
+            .map(|s| (s.hash(), Drop::from(item::HOOKSHOT)))
             .collect();
         let dir = scratch::dir("zootr-shops");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
@@ -475,7 +475,7 @@ mod tests {
         let slots = slots(&romfs).unwrap();
         let slot = slots.iter().find(|s| !s.signs.is_empty()).unwrap();
         let &sign = slot.signs.values().next().unwrap();
-        let drops = HashMap::from([(slot.hash(), Drop::from(item::T_BOX_RUPEE_RED.to_string()))]);
+        let drops = HashMap::from([(slot.hash(), Drop::from(item::T_BOX_RUPEE_RED))]);
         let dir = scratch::dir("zootr-signs");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();

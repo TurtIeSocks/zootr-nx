@@ -104,7 +104,7 @@ mod tests {
         let fairies = super::super::find(&romfs).unwrap();
         let dealt = &fairies[..2];
         let drops: HashMap<u64, Drop> = (dealt.iter())
-            .map(|f| (f.hash, Drop::from(item::HOOKSHOT.get().to_string())))
+            .map(|f| (f.hash, Drop::from(item::HOOKSHOT)))
             .collect();
         let model = levels::model(&crate::events::Flows::shared(&romfs).unwrap()).unwrap();
         let level = Level {

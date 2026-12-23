@@ -49,17 +49,17 @@ fn fullest_lines(romfs: &Romfs, sizes: Sizes) -> Vec<Vec<(String, String)>> {
         .flat_map(|c| [Some(c.item), c.substitute])
         .flatten()
         .collect();
-    let forms = || ammo::NEEDS.iter().map(|(a, _)| a.get());
-    let packed = |a| packs::given(sizes, a).map_or(a, |pack| pack.get());
+    let forms = || ammo::NEEDS.iter().map(|(a, _)| *a);
+    let packed = |a| packs::given(sizes, a).map_or(a, |pack| pack);
     let dealt: BTreeSet<_> = forms().map(packed).collect();
     let held = forms().filter(|&a| own.contains(a) || dealt.contains(a));
     let ammo = held.map(|a| ammo::line(a, lines).unwrap());
     let size =
         |l: &Vec<(String, String)>| -> usize { l.iter().map(|(a, b)| a.len() + b.len()).sum() };
     // Dealt any item shown a step at a time.
-    let steps = (progressive::LINES.iter()).map(|l| l[0].0.get());
+    let steps = (progressive::LINES.iter()).map(|l| l[0].0);
     let pot = steps.chain(dealt.iter().copied()).filter_map(|i| {
-        let dealt = Drop::from(i.to_owned());
+        let dealt = Drop::from(i);
         let drops = [(goron_pot::HASH.hash(), dealt)].into();
         goron_pot::line(&drops, lines)
     });
@@ -111,7 +111,7 @@ fn the_fullest_table_fits() {
             credits.extend(as_credits(silver_items::sets(rupees)));
             let pieces = Hunt::new(1, 1).unwrap();
             credits.extend(as_credits(hunt::piece::sets(Some(pieces))));
-            let credits: Vec<_> = credits.iter().map(|(n, c)| (n.as_str(), *c)).collect();
+            let credits: Vec<_> = credits.iter().map(|(n, c)| (n.get(), *c)).collect();
             for (packs, keyed) in &fullest {
                 let p = h.patches(
                     &progressive::LINES,

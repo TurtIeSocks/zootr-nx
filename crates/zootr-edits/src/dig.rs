@@ -32,7 +32,7 @@ struct Model {
 }
 
 /// The model `item`'s own actor is drawn with.
-fn model(romfs: &Romfs, item: &str, items: &Items) -> Result<Model> {
+fn model(romfs: &Romfs, item: &ItemName, items: &Items) -> Result<Model> {
     let pack = items.pack(romfs, item)?;
     let param = pack.param()?;
     let reference = param
@@ -117,7 +117,7 @@ mod tests {
         let gift = GIFTS.iter().find(|g| g.flow == DAMPE.flow()).unwrap();
         let dir = scratch::dir(&format!("zootr-dig-{prize}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(prize.to_string()))]);
+        let drops = HashMap::from([(gift.hash(), Drop::from(prize))]);
         write(romfs, &mut builder, &drops, items).unwrap();
         let files = builder.finish().unwrap();
         let data = crate::game::read_built(romfs, &dir, &pack_file(PIECE));

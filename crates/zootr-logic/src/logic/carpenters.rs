@@ -113,7 +113,7 @@ fn reach(book: &Book, ctx: &Ctx, cell: &Cell) -> Result<Need> {
 /// word ([`Ctx::each_open`]).
 fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
     let copies = |count| Need::Items {
-        actors: vec![keys::fortress()],
+        actors: vec![keys::fortress().to_string()],
         count,
     };
     let ask = |keys| match keys {
@@ -239,7 +239,7 @@ mod tests {
         let each = [Keys::Vanilla, Keys::Rings, Keys::Singles].map(pot);
         assert!(each.iter().all(|n| *n == each[0]));
         let need = each[0].as_ref().unwrap().to_string();
-        assert!(need.contains(&*Keys::Rings.at().word()) && need.contains(&keys::fortress()));
+        assert!(need.contains(&*Keys::Rings.at().word()) && need.contains(keys::fortress().get()));
     }
 
     #[test]

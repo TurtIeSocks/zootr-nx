@@ -61,28 +61,28 @@ pub const UNTURNED: [(&ItemName, &ItemName); 10] = [
     (item::STONE_WATER, item::AGONY_STONE),
 ];
 /// The get copy of `item`: the Master Sword's is `Item_Rando_SwordMaster`.
-pub fn get_copy(item: &str) -> String {
-    let rest = item.split_once('_').map_or(item, |(_, rest)| rest);
-    format!("{MADE}{}", rest.replace('_', ""))
+pub fn get_copy(item: &ItemName) -> ItemName {
+    let rest = item.split_once('_').map_or(item.get(), |(_, rest)| rest);
+    ItemName::of(&format!("{MADE}{}", rest.replace('_', "")))
 }
 
 /// What a chest dealt `item` drops: its get copy when its own actor has no
 /// get turn, else the item.
-pub fn chest_drop(item: &str) -> String {
-    match UNTURNED.iter().any(|(u, _)| **u == *item) {
+pub fn chest_drop(item: &ItemName) -> ItemName {
+    match UNTURNED.iter().any(|(u, _)| *u == item) {
         true => get_copy(item),
-        false => item.to_owned(),
+        false => *item,
     }
 }
 
 /// `template`'s pack as an own copy named `item` showing `model`, as
 /// [`copy`] writes it.
-pub fn own_pack(template: &ActorPack, item: &str, model: &str) -> Result<ActorPack> {
+pub fn own_pack(template: &ActorPack, item: &ItemName, model: &str) -> Result<ActorPack> {
     own_pack_showing(template, item, &Shows::own(template, model))
 }
 
 /// [`own_pack`] showing `shows`.
-pub fn own_pack_showing(template: &ActorPack, item: &str, shows: &Shows) -> Result<ActorPack> {
+pub fn own_pack_showing(template: &ActorPack, item: &ItemName, shows: &Shows) -> Result<ActorPack> {
     clone_pack(template, item, copied_showing(template, item, shows)?)
 }
 
@@ -133,7 +133,7 @@ impl<'a> Shows<'a> {
 pub const TEXT_PARTS: [&str; 3] = ["_Name", "_GetMessage", "_GetCaption"];
 
 /// The label of `item`'s name line, the first of its [`TEXT_PARTS`].
-pub fn label(item: &str) -> String {
+pub fn label(item: &ItemName) -> String {
     format!("{item}{}", TEXT_PARTS[0])
 }
 
@@ -150,7 +150,7 @@ pub enum Sets {
 }
 
 /// `sets` as the hook's table names it.
-pub fn as_credits(sets: Vec<(String, Sets)>) -> Vec<(String, Credit)> {
+pub fn as_credits(sets: Vec<(ItemName, Sets)>) -> Vec<(ItemName, Credit)> {
     let hash = |name: &str| murmur3(name);
     // The counts credits set (keys, silver rupees) are small.
     let small = |n: i32| i16::try_from(n).expect("a credit's value fits in two bytes");

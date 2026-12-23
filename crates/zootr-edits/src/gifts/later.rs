@@ -2,7 +2,7 @@
 //! and the flow that starts it grants the item right after.
 
 use super::*;
-use crate::known::{ActorName, EntryName, FlowName, entry};
+use crate::known::{ActorName, EntryName, FlowName, ItemName, entry};
 use crate::settings::Words;
 
 /// An event that does nothing and ends a branch, which the game's cues
@@ -15,7 +15,7 @@ const NOTHING: (&ActorName, &EntryName) = (
 /// Empty every call to `call` naming `item`, at least one, so the scene
 /// holding them grants nothing. Each becomes the flow's `NOTHING`, since a
 /// fork branch can't be unlinked.
-pub(super) fn silence_calls(flow: &mut Flowchart, call: &[Call], item: &str) -> Result<()> {
+pub(super) fn silence_calls(flow: &mut Flowchart, call: &[Call], item: &ItemName) -> Result<()> {
     let named = |kind: &EventKind| match kind {
         EventKind::SubFlow { params, .. } => names_item(params, &[item]),
         _ => false,
@@ -79,7 +79,7 @@ pub(super) fn grant_after(
     flow: &mut Flowchart,
     flows: &Flows,
     scene: &str,
-    item: &str,
+    item: &ItemName,
 ) -> Result<()> {
     grant_after_unless(flow, flows, scene, item, None)
 }
@@ -90,7 +90,7 @@ pub(super) fn grant_after_unless(
     flow: &mut Flowchart,
     flows: &Flows,
     scene: &str,
-    item: &str,
+    item: &ItemName,
     given: Option<&str>,
 ) -> Result<()> {
     let (plays, swapped) = scene_marks(flow, scene);
@@ -167,7 +167,7 @@ mod tests {
     use oot_api::{DoorOfTime, GotoHyruleCastle};
 
     /// `gift` giving `item`, its scene played.
-    fn in_scene(romfs: &Romfs, all: &Flows, gift: &Gift, item: &str) -> Rewrites {
+    fn in_scene(romfs: &Romfs, all: &Flows, gift: &Gift, item: &ItemName) -> Rewrites {
         let mut rewrites = Rewrites::new();
         give(
             romfs,
@@ -345,7 +345,7 @@ mod tests {
 
     const LETTER: &ItemName = item::ZELDA_LETTER;
 
-    fn zeldas_chain_is_flags_and_one_grant(item: &str, dealt: Option<(&FlowName, &ItemName)>) {
+    fn zeldas_chain_is_flags_and_one_grant(item: &ItemName, dealt: Option<(&FlowName, &ItemName)>) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -455,7 +455,7 @@ mod tests {
     const LULLABY: &ItemName = item::MELODY_ZELDA_LULLABY;
 
     fn impa_is_a_flag_a_grant_and_the_banc_change(
-        item: &str,
+        item: &ItemName,
         dealt: Option<(&FlowName, &ItemName)>,
     ) {
         let Some(romfs) = crate::game::dev_dump() else {

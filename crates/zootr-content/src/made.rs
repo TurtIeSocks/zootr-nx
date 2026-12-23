@@ -34,7 +34,7 @@ impl<'a> Items<'a> {
 
     /// `item`'s pack, for a holder that shows or stands in for it: a key
     /// copy or another player's item the seed builds, or the dump's.
-    pub fn pack(&self, romfs: &Romfs, item: &str) -> Result<ActorPack> {
+    pub fn pack(&self, romfs: &Romfs, item: &ItemName) -> Result<ActorPack> {
         let modes = KeyModes::of(self);
         if let Some(pack) = made_pack(romfs, item, &modes)? {
             return Ok(pack);
@@ -72,7 +72,7 @@ pub struct Made {
     /// show `items`.
     pub in_seed: fn(new_game: &NewGame, items: &[&str]) -> Vec<&'static str>,
     /// `item`'s pack, if it's one of these, built as `write` writes it.
-    pub pack: fn(&Romfs, item: &str, &KeyModes) -> Result<Option<ActorPack>>,
+    pub pack: fn(&Romfs, item: &ItemName, &KeyModes) -> Result<Option<ActorPack>>,
     /// Writes the packs, models and icons of these names, and their rows.
     pub write: Write,
     /// The entries the save keeps these names under.
@@ -110,6 +110,11 @@ pub static OURS: [&Made; 10] = [
 /// `names`, each its own text.
 pub(crate) fn owned(names: &[&str]) -> Vec<String> {
     names.iter().map(|n| (*n).to_owned()).collect()
+}
+
+/// `names` as the items they name.
+pub(crate) fn items(names: &[&str]) -> Vec<ItemName> {
+    names.iter().map(|n| ItemName::of(n)).collect()
 }
 
 /// Some of our items, each with the names it's wanted for.
@@ -164,7 +169,7 @@ impl Wanted {
 
 /// `item`'s pack as the seed writes it, if the seed builds it: one of
 /// [`OURS`], or a key, map or silver rupee copy. The dump doesn't have it.
-pub fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<ActorPack>> {
+pub fn made_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Option<ActorPack>> {
     if let Some(pack) = key_tints::copy_pack(romfs, item, modes)? {
         return Ok(Some(pack));
     }

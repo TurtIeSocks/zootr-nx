@@ -547,7 +547,7 @@ type Pin = (u64, usize);
 /// keep one pin a holder.
 fn plando(pins: &[Pin]) -> Extras {
     let place: zootr_seed::shuffle::Fixed = (pins.iter())
-        .map(|&(holder, kind)| (holder, ITEMS[kind].item()))
+        .map(|&(holder, kind)| (holder, ITEMS[kind].item().to_string()))
         .collect();
     debug_assert_eq!(place.len(), pins.len(), "two pins at one holder");
     Extras {
@@ -670,7 +670,7 @@ mod tests {
         assert_eq!(extras.place.len(), placed.len());
         assert_eq!(
             extras.place[&cells[0].holder],
-            ITEMS[cells[0].item_kind].item()
+            ITEMS[cells[0].item_kind].item().get()
         );
     }
 

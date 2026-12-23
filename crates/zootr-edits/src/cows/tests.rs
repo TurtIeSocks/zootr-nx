@@ -11,7 +11,7 @@ use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{field, item};
+use crate::known::{ItemName, field, item};
 use crate::rsdb;
 use crate::song_events::target;
 use crate::song_events::{EVENT_NAME, REPLACE};
@@ -29,7 +29,12 @@ fn parse(data: &[u8]) -> Flowchart {
 
 fn drops(cows: &[Cow]) -> HashMap<u64, Drop> {
     cows.iter()
-        .map(|c| (c.hash(), Drop::from(format!("Item_Test_{:02}", c.index))))
+        .map(|c| {
+            (
+                c.hash(),
+                Drop::from(ItemName::of(&format!("Item_Test_{:02}", c.index))),
+            )
+        })
         .collect()
 }
 
@@ -204,9 +209,9 @@ fn give_all(
 
 /// Every cow dealt `dealt` passes each of `passes` to its milk, by what
 /// Link owns.
-fn every_cow_dealt_passes(dealt: &str, progressive: bool, passes: &[&str]) {
+fn every_cow_dealt_passes(dealt: &ItemName, progressive: bool, passes: &[&str]) {
     let Some((romfs, cows)) = cows() else { return };
-    let dealt = |c: &Cow| (c.hash(), Drop::from(dealt.to_string()));
+    let dealt = |c: &Cow| (c.hash(), Drop::from(dealt));
     let drops: HashMap<u64, Drop> = cows.iter().map(dealt).collect();
     let mut rewrites = Rewrites::new();
     give_all(&romfs, &mut rewrites, &cows, &drops, progressive);

@@ -12,6 +12,7 @@ use super::when::{Domain, Variant};
 use super::{JOINT, exposed, offered, rolls, split_at, world_reads};
 use zootr_content::ice_traps;
 use zootr_game::checks::ItemCheck;
+use zootr_game::known::ItemName;
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
     At, Bombchus, BossEntrances, DungeonEntrances, Id, Kind, NewGame, Setting, Settings, Words,
@@ -56,7 +57,7 @@ pub(super) struct Seed {
     pub world: World,
     /// The items of the deal's pool, before and after its trade, a trap
     /// may take (`ice_traps::junk`).
-    pub trappable: BTreeSet<String>,
+    pub trappable: BTreeSet<ItemName>,
 }
 
 /// `new_game`'s upgrade lines, each a setting in `open` can lengthen at
@@ -186,9 +187,9 @@ impl Seed {
         let needed = world.items();
         // Before the trade too: the export labels the untraded pool, and a
         // kind the added items took whole is still junk a trap may take.
-        let pool = (dealt.before.iter()).chain(&dealt.pool).map(String::as_str);
+        let pool = (dealt.before.iter()).chain(&dealt.pool);
         let trappable = ice_traps::junk(romfs, pool, &needed)?;
-        let trappable = trappable.into_iter().map(str::to_owned).collect();
+        let trappable = trappable.into_iter().copied().collect();
         Ok(Self {
             dealt,
             start,
@@ -201,7 +202,7 @@ impl Seed {
     /// counts them.
     #[cfg(test)]
     pub fn traps(&self, romfs: &Romfs) -> usize {
-        let mut items: Vec<&str> = self.dealt.pool.iter().map(String::as_str).collect();
+        let mut items = self.dealt.pool.clone();
         let (needed, how) = (self.world.items(), self.dealt.new_game.ice_traps);
         ice_traps::swap(romfs, &mut items, &needed, how, 0).unwrap();
         items.iter().filter(|i| ice_traps::is_trap(i)).count()

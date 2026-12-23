@@ -16,7 +16,7 @@ use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::ours::name;
 use crate::known::{ActorName, ItemName, actor};
-use crate::made::{Made, owned};
+use crate::made::{Made, items, owned};
 use crate::paint::{self, Color};
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
@@ -159,8 +159,8 @@ pub fn is_soul(item: &str) -> bool {
 }
 
 /// The souls `new_game` adds to the pool.
-pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> {
-    let on = SOULS.map(|s| new_game.on.has(s.setting).then_some(s.name.get()));
+pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<> {
+    let on = SOULS.map(|s| new_game.on.has(s.setting).then_some(s.name));
     on.into_iter().flatten()
 }
 
@@ -189,7 +189,7 @@ fn copied<'a>(soul: &'a Soul, model: &'a str) -> Copied<'a> {
 }
 
 /// `item`'s pack, if it's a soul, built as [`write`] writes it.
-fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Option<ActorPack>> {
     let Some((n, soul)) = numbered(item) else {
         return Ok(None);
     };
@@ -217,7 +217,7 @@ fn write(
         let path = crate::paths::icon_path(soul.name);
         builder.add(&path, &icon, ICON)?;
     }
-    tables.plain_deal(&owned(names))
+    tables.plain_deal(&items(names))
 }
 
 /// Every soul's model, as the seed writes it: its name and bytes.

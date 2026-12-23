@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::checks::ItemCheck;
+use crate::known::ItemName;
 use crate::names::pretty;
 use crate::seed_names::SeedNames;
 use crate::{checks, gifts, shops};
@@ -16,7 +17,7 @@ pub mod u64_text;
 #[derive(Clone, Copy)]
 pub struct Placement<'a> {
     pub check: &'a ItemCheck,
-    pub item: &'a str,
+    pub item: ItemName,
 }
 
 /// One chest in a seed.
@@ -113,11 +114,11 @@ impl Spot {
             hash: p.check.hash,
             area: area.to_owned(),
             holder: p.check.holder.clone(),
-            vanilla: p.check.item.clone(),
-            item: p.item.to_owned(),
+            vanilla: p.check.item.to_string(),
+            item: p.item.to_string(),
             area_name: names.area(area),
             chest_name: chest_name(names.item(&p.check.item), &p.check.holder),
-            item_name: names.dealt(p.item),
+            item_name: names.dealt(&p.item),
             kind: Some(kind::of(p.check)),
             ..Default::default()
         }

@@ -33,15 +33,15 @@ const RETIRED: [(&ItemName, &str); 1] = [(item::WEIRD_EGG, "progression")];
 pub(super) struct Counted<'s> {
     /// Keyed by name, whether the trade may take it (a chest's rupee, not
     /// a pot's, though both share a name) and whether a trap may.
-    counts: BTreeMap<(&'s str, bool, bool), (Vec<u32>, &'s str)>,
+    counts: BTreeMap<(&'s str, bool, bool), (Vec<u32>, ItemName)>,
     /// In `pool::added`'s order, the order the world trades them.
-    added: Vec<(&'s str, (Vec<u32>, &'s str))>,
+    added: Vec<(&'s str, (Vec<u32>, ItemName))>,
 }
 
 impl<'s> Counted<'s> {
     /// The counts in `seeds`, built with `settings`.
     pub(super) fn new(seeds: &[&'s Seed], settings: &[Settings]) -> Result<Self> {
-        let junk_actor = |a: &str| pool::JUNK.iter().any(|j| j.get() == a);
+        let junk_actor = |a: &ItemName| pool::JUNK.contains(&a);
         // A seed with progressive items on deals each line's first level, so
         // its pool reads from its twin with them off, which deals each check's
         // own item: the world names a line by it (`names::line`).
@@ -60,8 +60,8 @@ impl<'s> Counted<'s> {
             let seed = twin(n)?;
             let modes = KeyModes::of(&seed.dealt.new_game);
             let before = (seed.dealt.before.iter()).map(|raw| {
-                let actor = names::same(raw);
-                let name = names::dealt(actor, false, &modes)?;
+                let actor = *names::same(raw);
+                let name = names::dealt(&actor, false, &modes)?;
                 Ok(((name, junk_actor(raw), seed.trappable.contains(raw)), actor))
             });
             // Added items follow the seed's own settings, not the twin's:
@@ -69,8 +69,8 @@ impl<'s> Counted<'s> {
             // magic coming from the first magic item, so its row reads
             // `progressive-items`.
             let added = (seeds[n].dealt.added.iter()).map(|a| {
-                let actor = names::same(a);
-                Ok((names::item(actor, false)?, actor))
+                let actor = *names::same(a);
+                Ok((names::item(&actor, false)?, actor))
             });
             Ok((
                 before.collect::<Result<_>>()?,
@@ -126,7 +126,7 @@ impl<'s> Counted<'s> {
             };
             sums(cx.domains, cx.variants, &counts)
         });
-        let mut keys: BTreeMap<&str, &str> = BTreeMap::new();
+        let mut keys: BTreeMap<&str, &ItemName> = BTreeMap::new();
         let class = |name: &str| match () {
             _ if used.contains(name) => "progression",
             _ if USEFUL.contains(&name) => "useful",
@@ -137,7 +137,7 @@ impl<'s> Counted<'s> {
             if !items.iter().any(|i| i["name"] == name) {
                 // A line's key level keeps its first id for the line's name.
                 let line = names::line(actor)?;
-                let plain = line.is_some_and(|(_, key)| key == *actor);
+                let plain = line.is_some_and(|(_, key)| key == actor);
                 let id = match names::ring_name(actor) == Some(name) {
                     true => ids.ring(actor),
                     false => ids.item_as(actor, plain),
@@ -174,9 +174,9 @@ impl<'s> Counted<'s> {
             items.push(json!({ "id": ids.item(key), "name": line, "class": class(line) }));
         }
         // The traps the world swaps in for its trappable items.
-        let trap = ice_traps::POOLED;
-        let name = cx.names.item(trap)?;
-        items.push(json!({ "id": ids.item(trap), "name": name, "class": "trap" }));
+        let trap = ice_traps::pooled();
+        let name = cx.names.item(&trap)?;
+        items.push(json!({ "id": ids.item(&trap), "name": name, "class": "trap" }));
         for (actor, class) in RETIRED {
             let name = cx.names.item(actor)?;
             items.push(json!({ "id": ids.item(actor), "name": name, "class": class }));
@@ -197,7 +197,7 @@ impl<'s> Counted<'s> {
                     .map(|(_, c)| c);
                 if let Some((_, actor)) = pooled.or(added) {
                     ensure!(
-                        *actor == s.item,
+                        actor.get() == s.item,
                         "{} names both an item and another's event",
                         s.name
                     );
@@ -214,7 +214,7 @@ pub(super) fn kept(cx: &Ctx, seeds: &[&Seed]) -> Result<Vec<Vec<Value>>> {
     let lines: Vec<Lines> = (seeds.iter())
         .map(|s| Lines::of(&s.dealt.new_game))
         .collect();
-    let when = |actor: &str| {
+    let when = |actor: &ItemName| {
         let counts: Vec<u32> = lines.iter().map(|l| u32::from(l.in_line(actor))).collect();
         let counts = Counts {
             base: counts[0],
@@ -253,8 +253,8 @@ pub(super) fn pool_json(
         .map(|&v| (choice_id(v), json!(v.share())))
         .collect();
     let junk: Vec<&str> = (pool::JUNK.iter())
-        .map(|j| names.item(names::same(j.get())))
+        .map(|j| names.item(names::same(j)))
         .collect::<Result<_>>()?;
-    let trap = names.item(ice_traps::POOLED)?;
+    let trap = names.item(&ice_traps::pooled())?;
     Ok(json!({ "junk": junk, "rows": rows, "trap": trap, "shares": shares, "levels": levels }))
 }

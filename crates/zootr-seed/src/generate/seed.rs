@@ -14,6 +14,7 @@ use crate::entrances::{
 };
 use crate::gamedata::got_flag;
 use crate::keys::KeyModes;
+use crate::known::ItemName;
 use crate::logic::{Got, World, held};
 use crate::progress::{Run, Step};
 use crate::rules::{self, Book, Have};
@@ -181,16 +182,16 @@ pub(super) fn spotted(romfs: &Romfs, dealt: &mut Dealt) -> Result<Spotted> {
     let mut items: Vec<_> = dealt.placements.iter_mut().map(|p| &mut p.item).collect();
     let traps = ice_traps::disguise(romfs, &mut items, needed.as_ref(), how, seed)?;
     let foreign = [new_game.foreign.clone(), traps].concat();
-    let placed = dealt.placements.iter().map(|p| p.item);
+    let placed = dealt.placements.iter().map(|p| &p.item);
     let major = ice_traps::wanted(romfs, placed, needed.as_ref())?;
     let mut new_game = Rolled {
         foreign,
         ..new_game.clone()
     };
-    new_game.major = major.into_iter().map(str::to_owned).collect();
+    new_game.major = major.into_iter().map(|i| i.to_string()).collect();
     let have = held::start(&new_game);
     let actors = (dealt.placements.iter())
-        .flat_map(|p| [p.check.item.as_str(), p.item])
+        .flat_map(|p| [p.check.item.get(), p.item.get()])
         .chain(have.items.keys().map(String::as_str));
     let names = (SeedNames::load(romfs, actors)?)
         .packs(&new_game.packs)?
@@ -346,18 +347,19 @@ fn room_sides(kind: Kind, way: Role<usize>, area: String) -> [String; 2] {
 /// What logic starts Link with, named: `have`'s items, each with where
 /// it came from (`started`, the checks whose pool slots starting items
 /// left), and the settings its rules read that are on.
-fn start(have: &Have, new_game: &NewGame, names: &SeedNames, started: &[(&str, u64)]) -> Start {
+fn start(have: &Have, new_game: &NewGame, names: &SeedNames, started: &[(ItemName, u64)]) -> Start {
     let mut items: Vec<Held> = (have.items.iter())
         .map(|(item, &count)| {
             let from: Vec<u64> = (started.iter())
-                .filter(|(i, _)| i == item)
+                .filter(|(i, _)| i.get() == item)
                 .map(|&(_, hash)| hash)
                 .collect();
             Held {
                 item: item.clone(),
                 name: names.dealt(item),
                 count,
-                via: (from.len() < count as usize).then(|| via(item, new_game).to_owned()),
+                via: (from.len() < count as usize)
+                    .then(|| via(&ItemName::of(item), new_game).to_owned()),
                 from,
             }
         })
@@ -387,8 +389,8 @@ fn changed(def: &settings::SettingDef, on: &Words) -> Option<String> {
 
 /// Where a starting item that left no pool slot came from: the preset
 /// that marks it held, else the starting inventory, else an edit.
-fn via(item: &str, new_game: &NewGame) -> &'static str {
-    let inventory = new_game.start.owned().contains(&item)
+fn via(item: &ItemName, new_game: &NewGame) -> &'static str {
+    let inventory = new_game.start.owned().contains(item)
         || new_game
             .start
             .defaults()

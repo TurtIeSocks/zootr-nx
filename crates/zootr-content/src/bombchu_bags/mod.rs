@@ -134,7 +134,7 @@ fn files(template: &ActorPack, name: &str, model: &str) -> Result<Vec<(String, B
 }
 
 /// `item`'s pack if it's a Bombchu Bag, built as [`write`] writes it.
-fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     let Some(at) = BAGS.iter().position(|b| *b == item) else {
         return Ok(None);
     };
@@ -228,9 +228,9 @@ fn icon(romfs: &Romfs, item: &str) -> Result<Texture> {
 }
 
 /// The bags `new_game` adds to the pool.
-pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> {
+pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = ItemName> + use<> {
     let on = new_game.bombchus == Bombchus::Bag;
-    BAGS.into_iter().filter(move |_| on)
+    BAGS.map(ItemName::of).into_iter().filter(move |_| on)
 }
 
 /// The three bags, where Bombchus come in one.
@@ -314,7 +314,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let pack = copy_pack(&romfs, BAGS[1]).unwrap().unwrap();
+        let pack = copy_pack(&romfs, &ItemName::of(BAGS[1])).unwrap().unwrap();
         assert_eq!(pack.name, BAGS[1]);
         assert!(copy_pack(&romfs, item::BOMB_BAG_SMALL).unwrap().is_none());
     }

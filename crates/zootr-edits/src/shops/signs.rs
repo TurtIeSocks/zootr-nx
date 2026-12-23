@@ -13,7 +13,7 @@ use ounce_formats::Byml;
 use crate::actors::{Tables, row};
 use crate::checks::dst;
 use crate::holders::shops::is_sign;
-use crate::known::field;
+use crate::known::{ItemName, field};
 
 /// The signs that say a count, by the count, two digits.
 pub(super) const COUNTED: &str = "Shop_Board_Bundle_";
@@ -52,7 +52,7 @@ pub(super) fn relink(actor: &mut Byml, from: u64, to: u64) -> Result<bool> {
 
 /// The sign that says how many of `item` a sale gives, or nothing when no
 /// board says its count.
-pub(super) fn sign(tables: &Tables, item: &str) -> Option<String> {
+pub(super) fn sign(tables: &Tables, item: &ItemName) -> Option<String> {
     let count = row(&tables.pouch, item)
         .ok()
         .and_then(|r| r.get(field::BUNDLE_ACTOR_NUM.get())?.as_int::<i64>().ok())
@@ -74,7 +74,7 @@ mod tests {
     fn a_sign_says_the_count_a_sale_gives_or_nothing() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let sign = |i: &str| sign(&tables, i);
+        let sign = |i: &str| sign(&tables, &ItemName::of(i));
         assert_eq!(
             sign(item::DEKU_STICK_BUNDLE_SMALL),
             Some(format!("{COUNTED}03"))

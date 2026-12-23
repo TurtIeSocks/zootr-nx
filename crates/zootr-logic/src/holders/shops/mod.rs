@@ -51,7 +51,7 @@ pub struct Slot {
     pub goods: String,
     /// What the slot brings to the pool as a check: its goods as the pool
     /// holds them (`goods`).
-    brings: &'static str,
+    brings: ItemName,
     /// Every placement, child maps first. The first is the check's id.
     pub placements: Vec<u64>,
     /// The placements standing only on a flag, with it.
@@ -88,8 +88,8 @@ impl Slot {
     }
 
     /// What the check adds to the pool.
-    pub fn vanilla(&self) -> &'static str {
-        self.brings
+    pub fn vanilla(&self) -> &ItemName {
+        &self.brings
     }
 
     /// The new actor selling the seed's item here.
@@ -114,7 +114,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
 pub fn checks(slots: &[Slot], counts: Counts) -> Vec<ItemCheck> {
     dealt(slots, counts)
         .map(|s| ItemCheck {
-            filler: (*goods::REFILL == *s.vanilla()).then_some(Filler::Refills),
+            filler: (goods::REFILL == s.vanilla()).then_some(Filler::Refills),
             ..checks::event_check(FILE.into(), &s.area, s.hash(), s.holder(), s.vanilla())
         })
         .collect()

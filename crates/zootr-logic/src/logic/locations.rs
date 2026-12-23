@@ -413,11 +413,11 @@ mod tests {
         };
         let (sheik, spikes) = asks(SilverRupees::Shuffled);
         assert!(
-            sheik.contains(&crate::holders::silver::rupee(3)),
+            sheik.contains(crate::holders::silver::rupee(3).get()),
             "{sheik:?}"
         );
         assert!(
-            spikes.contains(&crate::holders::silver::rupee(5)),
+            spikes.contains(crate::holders::silver::rupee(5).get()),
             "{spikes:?}"
         );
         let (sheik, spikes) = asks(SilverRupees::Vanilla);
@@ -446,7 +446,7 @@ mod tests {
         let mut items = BTreeSet::new();
         serenade.need.items(&mut items);
         assert!(
-            items.contains(crate::holders::silver::rupee(3).as_str()),
+            items.contains(crate::holders::silver::rupee(3).get()),
             "{items:?}"
         );
     }

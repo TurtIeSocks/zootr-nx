@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use anyhow::{Context, Result, bail};
 
 use super::{Dealer, Placement};
+use crate::known::ItemName;
 use crate::narrowing::shuffleable;
 use crate::settings::Setting;
 use crate::{gifts, progressive};
@@ -14,9 +15,9 @@ impl<'a> Dealer<'a, '_> {
     /// A pinned item at the level the pool holds it. A line's id
     /// (`Rando_Progressive_Hookshot`) pins the line, which only a seed with
     /// progressive items deals.
-    fn pinned(&self, item: &'a str) -> Result<&'a str> {
+    fn pinned(&self, item: &str) -> Result<ItemName> {
         let Some(line) = progressive::by_id(item) else {
-            return Ok(self.level(self.packed(item)));
+            return Ok(self.level(&self.packed(&ItemName::of(item))));
         };
         if !self.new_game.on.has(Setting::ProgressiveItems) {
             let levels: Vec<_> = line.levels.iter().map(|(d, _)| d.get()).collect();
@@ -27,7 +28,7 @@ impl<'a> Dealer<'a, '_> {
         }
         let levels = self.lines.climbs(line.top());
         let levels = levels.with_context(|| format!("this seed has no {}", line.label))?;
-        Ok(levels[0].0.get())
+        Ok(*levels[0].0)
     }
 
     /// Plando's placements, each at the level the pool holds it.
@@ -52,7 +53,7 @@ impl<'a> Dealer<'a, '_> {
     pub(super) fn pin_story(&self, placed: &mut Vec<Placement<'a>>) -> Result<()> {
         for (hash, item) in gifts::pinned(&self.new_game.on) {
             match self.fixed.get(&hash) {
-                Some(own) if own == item => continue,
+                Some(own) if own == item.get() => continue,
                 Some(own) => {
                     bail!("check {hash} holds {item} with this game's settings, not {own}")
                 }
@@ -60,7 +61,7 @@ impl<'a> Dealer<'a, '_> {
             }
             let check = (self.checks.iter()).find(|c| c.hash == hash && shuffleable(c, self.open));
             if let Some(check) = check {
-                placed.push(Placement { check, item });
+                placed.push(Placement { check, item: *item });
             }
         }
         Ok(())
@@ -72,7 +73,7 @@ mod tests {
     use super::super::tests::{game, holding};
     use super::super::{Fixed, shuffle};
     use crate::checks::chest;
-    use crate::known::item;
+    use crate::known::{ItemName, item};
     use crate::settings::{NewGame, Setting, Words};
     use crate::vocab::Item;
     use crate::{pool, progressive};
@@ -80,7 +81,11 @@ mod tests {
     #[test]
     fn plando_takes_its_item_out_of_the_pool() {
         needs_names!();
-        let checks = [chest(1, "Item_A"), chest(2, "Item_B"), chest(3, "Item_C")];
+        let checks = [
+            chest(1, &ItemName::of("Item_A")),
+            chest(2, &ItemName::of("Item_B")),
+            chest(3, &ItemName::of("Item_C")),
+        ];
         let fixed = Fixed::from([(1, "Item_C".into())]);
         let p = shuffle(&checks, 7, &fixed, &game(false, &[])).unwrap();
         assert_eq!(p.len(), 3);
@@ -94,8 +99,8 @@ mod tests {
     fn a_lines_id_pins_its_first_level_with_progressive_items_alone() {
         needs_names!();
         // A rupee for the Magic Meter progressive items add.
-        let green = pool::JUNK[0].get();
-        let checks = [chest(1, "Item_A"), chest(2, green)];
+        let green = pool::JUNK[0];
+        let checks = [chest(1, &ItemName::of("Item_A")), chest(2, green)];
         let hookshot = progressive::named(item::HOOKSHOT.get()).unwrap();
         let fixed = Fixed::from([(1, hookshot.id())]);
         let on = NewGame {
@@ -121,7 +126,10 @@ mod tests {
         let (hook, long) = (item::HOOKSHOT.get(), item::LONGSHOT.get());
         // A rupee for the Magic Meter progressive items add.
         let held = [hook, long, "Item_A", "Item_B", pool::JUNK[0].get()];
-        let checks: Vec<_> = (1..).zip(held).map(|(h, item)| chest(h, item)).collect();
+        let checks: Vec<_> = (1..)
+            .zip(held)
+            .map(|(h, item)| chest(h, &ItemName::of(item)))
+            .collect();
         let fixed = Fixed::from([(3, hook.into()), (4, long.into())]);
         let on = NewGame {
             on: Words::of([Setting::ProgressiveItems]),
@@ -140,11 +148,11 @@ mod tests {
     #[test]
     fn plando_still_places_a_starting_item() {
         needs_names!();
-        let sword = item::SWORD_KOKIRI.get();
-        let checks = [chest(1, sword), chest(2, "Item_B")];
+        let sword = item::SWORD_KOKIRI;
+        let checks = [chest(1, sword), chest(2, &ItemName::of("Item_B"))];
         let fixed = Fixed::from([(2, sword.to_string())]);
         let p = shuffle(&checks, 7, &fixed, &game(false, &[Item::KokiriSword])).unwrap();
-        assert_eq!(holding(&p, 2), sword);
+        assert_eq!(holding(&p, 2), sword.get());
         assert_eq!(holding(&p, 1), "Item_B");
     }
 }

@@ -11,6 +11,7 @@ use super::ids::Ids;
 use super::options::{SPLIT, exposed};
 use crate::checks::ItemCheck;
 use crate::english::same;
+use crate::known::ItemName;
 use crate::settings::{
     IceTraps, Id, Kind, NewGame, Pick, Scrubs, Setting, Settings, Sizes, schema,
 };
@@ -18,8 +19,8 @@ use crate::shuffle::{self, Fixed};
 use crate::{ice_traps, item_names};
 
 /// Every item the world names, by its AP ids.
-pub fn named_by_id(ids: &Ids) -> HashMap<u64, &'static str> {
-    ids.actors(item_names::named().map(same))
+pub fn named_by_id(ids: &Ids) -> HashMap<u64, ItemName> {
+    ids.actors(item_names::named().map(|i| *same(&i)))
 }
 
 /// One seed's deal as the export sees it: the checks AP places, and the
@@ -31,22 +32,22 @@ pub struct Dealt {
     pub free: BTreeSet<u64>,
     /// The item each other check keeps.
     pub kept: HashMap<u64, String>,
-    pub pool: Vec<String>,
+    pub pool: Vec<ItemName>,
     /// The pool before settings' added items took their rupees: `pool`
     /// with each traded one turned back. What the world sums before it
     /// trades them in, as `pool::swap_in` does.
-    pub before: Vec<String>,
+    pub before: Vec<ItemName>,
     /// What settings add to the pool, in `pool::added`'s order, at
     /// the level the pool holds each.
-    pub added: Vec<String>,
+    pub added: Vec<ItemName>,
 }
 
 impl Dealt {
     /// The actors AP ids can name for this slot: the pool's, and the trap
     /// the room may send when the seed has traps.
-    pub fn actors(&self) -> Vec<&str> {
-        let pool = self.pool.iter().map(|a| same(a));
-        let trap = (self.new_game.ice_traps != IceTraps::Off).then_some(ice_traps::POOLED);
+    pub fn actors(&self) -> Vec<ItemName> {
+        let pool = self.pool.iter().map(|a| *same(a));
+        let trap = (self.new_game.ice_traps != IceTraps::Off).then(ice_traps::pooled);
         pool.chain(trap).collect()
     }
 
@@ -56,13 +57,13 @@ impl Dealt {
     /// of it, which the hook climbs from: the Nut Bag (20) with its shuffle
     /// on, the (30) without, Double Magic alone with magic from the first
     /// magic item.
-    pub fn by_id(&self, ids: &Ids) -> Result<HashMap<u64, &str>> {
+    pub fn by_id(&self, ids: &Ids) -> Result<HashMap<u64, ItemName>> {
         let mut out = ids.actors(self.actors());
         if !self.new_game.on.has(Setting::ProgressiveItems) {
             return Ok(out);
         }
         for actor in self.actors() {
-            if let Some((_, key)) = item_names::line(actor)?
+            if let Some((_, key)) = item_names::line(&actor)?
                 && let Some(id) = ids.item_id(key)
             {
                 out.insert(id, actor);
@@ -74,8 +75,8 @@ impl Dealt {
     /// [`Dealt::by_id`] over every item the world names: the room can
     /// send one this slot never deals (a host's `/send`, AP's start
     /// inventory), and Link gets it as itself.
-    pub fn any_by_id(&self, ids: &Ids) -> Result<HashMap<u64, &str>> {
-        let mut out: HashMap<u64, &str> = named_by_id(ids);
+    pub fn any_by_id(&self, ids: &Ids) -> Result<HashMap<u64, ItemName>> {
+        let mut out = named_by_id(ids);
         out.extend(self.by_id(ids)?);
         Ok(out)
     }
@@ -95,17 +96,17 @@ impl Dealt {
         let checks = crate::holders::roster::dealt_of(romfs, all, &new_game)?;
         let fixed = Fixed::new();
         let deal = shuffle::deal(&checks, &fixed, &new_game)?;
-        let pool: Vec<String> = deal.items.iter().map(|i| i.to_string()).collect();
+        let pool = deal.items;
         let mut before = pool.clone();
         for (item, rupee) in &deal.traded {
             let at = before.iter().position(|i| i == item);
             let at = at.with_context(|| format!("{item} was traded in but isn't dealt"))?;
-            before[at] = rupee.to_string();
+            before[at] = *rupee;
         }
-        let added = deal.added.iter().map(|i| i.to_string()).collect();
+        let added = deal.added;
         let free: BTreeSet<u64> = deal.free.iter().map(|c| c.hash).collect();
         let mut kept: HashMap<u64, String> = (deal.placed.iter())
-            .map(|p| (p.check.hash, p.item.to_owned()))
+            .map(|p| (p.check.hash, p.item.to_string()))
             .collect();
         for c in checks.iter().filter(|c| !free.contains(&c.hash)) {
             kept.entry(c.hash)
@@ -192,17 +193,14 @@ mod tests {
             }
             let dealt = Dealt::new(&romfs, &settings).unwrap();
             let id = ids.item_id(key.get()).unwrap();
-            dealt.by_id(&ids).unwrap()[&id].to_owned()
+            dealt.by_id(&ids).unwrap()[&id]
         };
         let (nuts, meter) = (item::NUT_BAG_MEDIUM, crate::magic::meter::METER);
-        assert_eq!(gives(&[], nuts), nuts.get());
-        assert_eq!(
-            gives(&[Setting::ShuffleNutBag], nuts),
-            item::NUT_BAG_SMALL.get()
-        );
-        assert_eq!(gives(&[], meter), meter.get());
+        assert_eq!(gives(&[], nuts), *nuts);
+        assert_eq!(gives(&[Setting::ShuffleNutBag], nuts), *item::NUT_BAG_SMALL);
+        assert_eq!(gives(&[], meter), *meter);
         // Progressive items keep the meter in the line even with the
         // setting on, so the line's first level is the meter.
-        assert_eq!(gives(&[Setting::ShuffleMagicMeter], meter), meter.get());
+        assert_eq!(gives(&[Setting::ShuffleMagicMeter], meter), *meter);
     }
 }

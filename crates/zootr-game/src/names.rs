@@ -51,7 +51,7 @@ impl Names {
         let mut items = HashMap::new();
         for actor in actors {
             if !items.contains_key(actor)
-                && let Some(label) = name_label(romfs, actor)?
+                && let Some(label) = name_label(romfs, &ItemName::of(actor))?
                 && let Some(name) = pouch.get(&label).cloned()
             {
                 items.insert(actor.to_owned(), name);
@@ -129,19 +129,19 @@ pub fn slug(name: &str) -> String {
         .join("-")
 }
 
-/// The label naming an actor in `ITEMS`, through the `ActorName` its param
+/// The label naming `item` in `ITEMS`, through the `ActorName` its param
 /// points at: `?ActorSystem/ActorName/<stem>.engine__actor__ActorName.bgyml`
 /// is named by `<stem>_Name`. An item the seed makes is named by its own
 /// lines, but the beans' pack: a clone of the bean's, it reads as the bean.
-pub fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
-    let actor = match actor == ours::MAGIC_BEANS {
-        true => item::MAGIC_BEAN.get(),
-        false => actor,
+pub fn name_label(romfs: &Romfs, item: &ItemName) -> Result<Option<String>> {
+    let item = match item == ours::name::MAGIC_BEANS {
+        true => item::MAGIC_BEAN,
+        false => item,
     };
-    if actor.starts_with(MADE) {
-        return Ok(Some(copies::label(actor)));
+    if item.starts_with(MADE) {
+        return Ok(Some(copies::label(item)));
     }
-    let Some(param) = ActorPack::load(romfs, actor)?.actor_param()? else {
+    let Some(param) = ActorPack::load(romfs, item)?.actor_param()? else {
         return Ok(None);
     };
     let label =
@@ -160,7 +160,7 @@ mod tests {
             return;
         };
         let checks = crate::checks::scan(&romfs).unwrap();
-        let names = Names::load(&romfs, checks.iter().map(|c| c.item.as_str())).unwrap();
+        let names = Names::load(&romfs, checks.iter().map(|c| c.item.get())).unwrap();
         let mut missing: Vec<&str> = checks
             .iter()
             .flat_map(|c| [crate::checks::area_of(&c.file), &c.item])
@@ -208,10 +208,10 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let label = |a: &str| name_label(&romfs, a).unwrap();
-        let bean = label(crate::known::item::MAGIC_BEAN.get());
+        let label = |item| name_label(&romfs, item).unwrap();
+        let bean = label(item::MAGIC_BEAN);
         assert!(bean.is_some());
-        assert_eq!(label(ours::MAGIC_BEANS), bean);
+        assert_eq!(label(ours::name::MAGIC_BEANS), bean);
     }
 
     #[test]

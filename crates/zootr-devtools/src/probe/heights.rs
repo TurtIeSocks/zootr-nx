@@ -69,7 +69,7 @@ const WRITERS: [Writer; 4] = [
 /// mod as a seed writes them so `tables` holds their rows: our own, the
 /// first silver rupee and pouch (every puzzle's show alike) and another
 /// game's item.
-fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<String>> {
+fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<ItemName>> {
     // One folder a call: tests build the universe side by side.
     static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -83,9 +83,9 @@ fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<String>> {
         .try_for_each(|write| write(romfs, &mut builder, tables));
     std::fs::remove_dir_all(&dir).ok();
     wrote?;
-    Ok((zootr_game::known::ours().map(String::from))
+    Ok((zootr_game::known::ours().map(ItemName::of))
         .chain([zootr_edits::silver::rupee(1), zootr_edits::silver::pouch(1)])
-        .chain([another_game().actor])
+        .chain([ItemName::of(&another_game().actor)])
         .collect())
 }
 
@@ -95,10 +95,10 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
     let made = made(romfs, tables)?;
     let checks = zootr_logic::holders::roster::all(romfs)?;
     let slots = zootr_edits::shops::slots(romfs)?;
-    let mut items: Vec<String> = checks.iter().map(|c| c.item.clone()).collect();
-    items.extend(RUPEES.map(|r| r.to_string()));
+    let mut items: Vec<ItemName> = checks.iter().map(|c| c.item).collect();
+    items.extend(RUPEES);
     let levels = progressive::LINES.iter().flat_map(|l| l.iter());
-    items.extend(levels.map(|(level, _)| level.to_string()));
+    items.extend(levels.map(|(level, _)| *level));
     items.extend(made);
     items.sort();
     items.dedup();
@@ -154,20 +154,20 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
             },
         };
         let pack = made.map_or_else(|| ActorPack::load(romfs, item), Ok)?;
-        let row = item.clone();
+        let row = item.get();
         // On each template: as its own archives play (the key an item
         // placed as its own actor shares), and as a stand-in plays the spin
         // and its pose.
         for template in &templates {
-            add(heights::shown(template, &pack, Role::Rest, None)?, &row);
+            add(heights::shown(template, &pack, Role::Rest, None)?, row);
             let pose = standins::rest_pose(&tables.actor, template, &pack)?;
             add(
                 heights::shown(template, &pack, Role::Rest, Some(&pose))?,
-                &row,
+                row,
             );
         }
-        let vanilla = standins::vanilla_pose(&tables.actor, &row)?;
-        let lean = standins::lean_pose(&tables.actor, &row, true)?;
+        let vanilla = standins::vanilla_pose(&tables.actor, row)?;
+        let lean = standins::lean_pose(&tables.actor, row, true)?;
         for pose in [
             vanilla,
             standins::stand_pose(),
@@ -178,7 +178,7 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
         {
             add(
                 heights::shown(&goods[0], &pack, Role::Shelf, Some(&pose))?,
-                &row,
+                row,
             );
         }
     }
@@ -666,7 +666,7 @@ mod tests {
         let made = made(&romfs, &mut Tables::load(&romfs).unwrap()).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let boxed: Vec<String> = (universe(&romfs, &mut tables).unwrap().into_iter())
-            .filter(|(_, row)| made.contains(row))
+            .filter(|(_, row)| made.contains(&ItemName::of(row)))
             .filter(|(s, _)| !matches!(heights::rows(s).0, Some(Kind::Mesh | Kind::Skinned)))
             .map(|(s, row)| format!("{row}: {} {:?}", s.model, heights::rows(&s)))
             .collect();

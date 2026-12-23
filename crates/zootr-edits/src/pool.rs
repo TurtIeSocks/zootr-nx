@@ -10,14 +10,14 @@ use crate::settings::{NewGame, Setting};
 /// the bags, wallet, bracelet, scale and feather it shuffles, the Magic Meter
 /// when magic doesn't come with the first magic item or progressive items
 /// climb the magic line, and what each other feature adds.
-pub fn added(new_game: &NewGame) -> Vec<&'static str> {
-    let dealt = |id: Setting, name| new_game.on.has(id).then_some(name);
-    let bracelet = dealt(Setting::ShuffleLift, crate::power_bracelet::NAME);
-    let scale = dealt(Setting::ShuffleSwim, crate::bronze_scale::NAME);
-    let feather = dealt(Setting::ShuffleJump, crate::rocs_feather::NAME);
+pub fn added(new_game: &NewGame) -> Vec<ItemName> {
+    let dealt = |id: Setting, name: &ItemName| new_game.on.has(id).then_some(*name);
+    let bracelet = dealt(Setting::ShuffleLift, crate::power_bracelet::BRACELET);
+    let scale = dealt(Setting::ShuffleSwim, crate::bronze_scale::SCALE);
+    let feather = dealt(Setting::ShuffleJump, crate::rocs_feather::FEATHER);
     let meter = crate::progressive::Lines::of(new_game)
         .magic_meter
-        .then_some(crate::magic::meter::NAME);
+        .then_some(*crate::magic::meter::METER);
     crate::starter_bags::pooled(new_game)
         .chain(bracelet)
         .chain(scale)
@@ -25,10 +25,10 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .chain(crate::bombchu_bags::pooled(new_game))
         .chain(meter)
         .chain(crate::masks::pooled(new_game))
-        .chain(crate::souls::pooled(new_game))
-        .chain(crate::door_keys::pooled(new_game))
-        .chain(crate::carpenters::pooled(&new_game.on))
-        .chain(crate::hunt::piece::pooled(new_game))
+        .chain(crate::souls::pooled(new_game).copied())
+        .chain(crate::door_keys::pooled(new_game).copied())
+        .chain(crate::carpenters::pooled(&new_game.on).copied())
+        .chain(crate::hunt::piece::pooled(new_game).copied())
         .collect()
 }
 
@@ -43,9 +43,9 @@ pub const JUNK: [&ItemName; 4] = [
 /// Where `pool` holds what an added item takes with no [`JUNK`] left: a
 /// Recovery Heart, then ammo. The last pack of a kind stays, since a check
 /// can need it.
-fn spare(pool: &[&str]) -> Option<usize> {
-    let heart = pool.iter().position(|i| *item::OBJ_HEART == **i);
-    let twice = |i: &&&str| pool.iter().filter(|o| o == i).count() > 1;
+fn spare(pool: &[ItemName]) -> Option<usize> {
+    let heart = pool.iter().position(|i| i == item::OBJ_HEART);
+    let twice = |i: &&ItemName| pool.iter().filter(|o| o == i).count() > 1;
     heart.or_else(|| {
         let mut slots = pool.iter().enumerate();
         slots.find_map(|(at, i)| (crate::packs::is_ammo(i) && twice(&i)).then_some(at))
@@ -58,13 +58,13 @@ fn spare(pool: &[&str]) -> Option<usize> {
 /// would never come.
 /// An empty pool trades nothing: plando placed every check (an
 /// Archipelago seed's world traded before it did).
-pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a str, &'a str)>> {
+pub fn swap_in(pool: &mut [ItemName], added: &[ItemName]) -> Result<Vec<(ItemName, ItemName)>> {
     let mut traded = Vec::new();
     let mut left = Vec::new();
     for &item in added {
         let at = JUNK
             .iter()
-            .find_map(|j| pool.iter().position(|i| *i == j.get()))
+            .find_map(|j| pool.iter().position(|i| i == *j))
             .or_else(|| spare(pool));
         match at {
             Some(at) => {
@@ -80,8 +80,8 @@ pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a s
     }
     let left: Vec<String> = (left.into_iter())
         .map(|(item, n)| match n {
-            1 => crate::names::pretty(item),
-            n => format!("{n} × {}", crate::names::pretty(item)),
+            1 => crate::names::pretty(&item),
+            n => format!("{n} × {}", crate::names::pretty(&item)),
         })
         .collect();
     ensure!(
@@ -96,11 +96,11 @@ pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a s
 /// `added` less what Link starts with, and `owned` less those: each of
 /// `owned` that `added` holds, as itself or its `level`, leaves both. An
 /// added item Link owns never joins the pool, so it takes no junk rupee.
-pub fn less_owned<'a>(
-    mut added: Vec<&'a str>,
-    owned: Vec<&'static str>,
-    level: impl Fn(&'a str) -> &'a str,
-) -> (Vec<&'a str>, Vec<&'static str>) {
+pub fn less_owned(
+    mut added: Vec<ItemName>,
+    owned: Vec<ItemName>,
+    level: impl Fn(&ItemName) -> ItemName,
+) -> (Vec<ItemName>, Vec<ItemName>) {
     let slots = crate::starting::swap_out(&mut added, &owned, level);
     let added = (added.into_iter().enumerate())
         .filter(|(at, _)| !slots.contains(&Some(*at)))
@@ -130,15 +130,16 @@ mod tests {
     #[test]
     fn an_added_item_link_starts_with_leaves_both_lists() {
         needs_names!();
-        let meter = crate::magic::meter::NAME;
-        let added = vec![bombchu_bags::BAGS[0], bombchu_bags::BAGS[2], meter];
+        let meter = *crate::magic::meter::METER;
+        let bags = bombchu_bags::BAGS.map(ItemName::of);
+        let added = vec![bags[0], bags[2], meter];
         // Progressive items hold Double Magic at the meter's level.
-        let double = item::FAIRY_BLESS_MP_DOUBLE.get();
-        let owned = vec![bombchu_bags::BAGS[0], double, item::SWORD_KOKIRI.get()];
-        let level = |i| if i == double { meter } else { i };
+        let double = *item::FAIRY_BLESS_MP_DOUBLE;
+        let owned = vec![bags[0], double, *item::SWORD_KOKIRI];
+        let level = |i: &ItemName| if *i == double { meter } else { *i };
         let (added, owned) = less_owned(added, owned, level);
-        assert_eq!(added, [bombchu_bags::BAGS[2]]);
-        assert_eq!(owned, [item::SWORD_KOKIRI.get()]);
+        assert_eq!(added, [bags[2]]);
+        assert_eq!(owned, [*item::SWORD_KOKIRI]);
     }
 
     #[test]
@@ -179,64 +180,49 @@ mod tests {
         assert_eq!(added(&all), want);
     }
 
+    const BAGS: [&str; 3] = ["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"];
+
     #[test]
     fn a_bag_takes_the_cheapest_rupee() {
         needs_names!();
-        let (red, green) = (item::T_BOX_RUPEE_RED.get(), item::T_BOX_RUPEE_GREEN.get());
-        let mut pool = [red, "Item_A", green, green];
-        let traded = swap_in(
-            &mut pool,
-            &["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"],
-        )
-        .unwrap();
-        assert_eq!(
-            pool,
-            ["Item_FakeBag3", "Item_A", "Item_FakeBag", "Item_FakeBag2"]
-        );
-        assert_eq!(
-            traded,
-            [
-                ("Item_FakeBag", green),
-                ("Item_FakeBag2", green),
-                ("Item_FakeBag3", red)
-            ]
-        );
+        let (red, green) = (*item::T_BOX_RUPEE_RED, *item::T_BOX_RUPEE_GREEN);
+        let mut pool = [red, ItemName::of("Item_A"), green, green];
+        let bags = BAGS.map(ItemName::of);
+        let traded = swap_in(&mut pool, &bags).unwrap();
+        assert_eq!(pool, [BAGS[2], "Item_A", BAGS[0], BAGS[1]]);
+        assert_eq!(traded, [(bags[0], green), (bags[1], green), (bags[2], red)]);
     }
 
     #[test]
     fn a_bag_takes_a_heart_then_ammo_once_the_rupees_are_gone() {
         needs_names!();
-        let green = item::T_BOX_RUPEE_GREEN.get();
-        let heart = item::OBJ_HEART.get();
-        let [bombs, chus] = [0, 1].map(|n| crate::packs::AMMO[n].pack.get());
-        let mut pool = [chus, bombs, bombs, heart, green];
-        let bags = ["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"];
+        let green = *item::T_BOX_RUPEE_GREEN;
+        let heart = *item::OBJ_HEART;
+        let [bombs, chus] = [0, 1].map(|n| crate::packs::AMMO[n].pack);
+        let mut pool = [*chus, *bombs, *bombs, heart, green];
+        let bags = BAGS.map(ItemName::of);
         let traded = swap_in(&mut pool, &bags).unwrap();
         assert_eq!(
             traded,
-            [(bags[0], green), (bags[1], heart), (bags[2], bombs)]
+            [(bags[0], green), (bags[1], heart), (bags[2], *bombs)]
         );
         // The last pack of a kind stays: a check can need it.
-        assert_eq!(pool, [chus, bags[2], bombs, bags[1], bags[0]]);
+        assert_eq!(pool, [*chus, bags[2], *bombs, bags[1], bags[0]]);
         assert!(swap_in(&mut pool, &bags[..1]).is_err());
     }
 
     #[test]
     fn a_bag_with_no_rupee_left_refuses_the_seed() {
         needs_names!();
-        let green = item::T_BOX_RUPEE_GREEN.get();
-        let mut pool = [green, "Item_A"];
-        let err = swap_in(
-            &mut pool,
-            &["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"],
-        )
-        .unwrap_err()
-        .to_string();
+        let green = *item::T_BOX_RUPEE_GREEN;
+        let mut pool = [green, ItemName::of("Item_A")];
+        let bags = BAGS.map(ItemName::of);
+        let err = swap_in(&mut pool, &bags).unwrap_err().to_string();
         assert!(err.contains("for Fake Bag2, Fake Bag3:"), "{err}");
-        assert_eq!(swap_in(&mut [], &["Item_FakeBag"]).unwrap(), []);
+        assert_eq!(swap_in(&mut [], &bags[..1]).unwrap(), []);
         // Many of one item name it once, with how many found no rupee.
         let mut pool = [green];
-        let err = swap_in(&mut pool, &["Item_FakePiece"; 4]).unwrap_err();
+        let err = swap_in(&mut pool, &[ItemName::of("Item_FakePiece"); 4]).unwrap_err();
         assert!(err.to_string().contains("for 3 × Fake Piece:"), "{err}");
     }
 
@@ -245,10 +231,7 @@ mod tests {
         needs_names!();
         let keys = |g: &NewGame| {
             let added = crate::pool::added(g);
-            added
-                .into_iter()
-                .filter(|i| crate::buildings::is_key(i))
-                .count()
+            added.into_iter().filter(crate::buildings::is_key).count()
         };
         let vanilla = NewGame::from_settings(&Settings::default()).unwrap();
         assert_eq!(keys(&vanilla), 0);
@@ -260,7 +243,7 @@ mod tests {
         assert!(vanilla.on.has(At::Off(Setting::LockOverworldDoors)));
     }
 
-    fn souls(new_game: &NewGame) -> Vec<&'static str> {
+    fn souls(new_game: &NewGame) -> Vec<ItemName> {
         let added = crate::pool::added(new_game);
         added
             .into_iter()
@@ -271,11 +254,11 @@ mod tests {
     #[test]
     fn each_setting_pools_its_own_souls_and_neither_is_on_by_default() {
         needs_names!();
-        assert_eq!(souls(&game(&[])), Vec::<&str>::new());
+        assert!(souls(&game(&[])).is_empty());
         assert_eq!(souls(&game(&[Setting::ShuffleBossSouls])).len(), 8);
         assert_eq!(
             souls(&game(&[Setting::ShuffleGanonsSoul])),
-            [name::SOUL_GANON.get()]
+            [*name::SOUL_GANON]
         );
         assert_eq!(
             souls(&game(&[

@@ -14,6 +14,7 @@ use zootr_ap::death::Count;
 use zootr_ap::{GOAL_DONE, RECEIVED, goal};
 use zootr_content::notice::Shown;
 use zootr_game::gamedata::GameData;
+use zootr_game::known::ItemName;
 use zootr_game::saved::{DEATHS, SCREEN};
 use zootr_seed::generate::Spot;
 use zootr_seed::tracker::{Flag, Tracker};
@@ -143,7 +144,8 @@ impl Game for Live {
 
     fn give(&mut self, actor: &str) -> Result<String> {
         // A bean comes only with Beans shuffled, as the pack of ten.
-        self.dev.give_level(zootr_content::beans::given(actor))
+        let item = zootr_content::beans::given(&ItemName::of(actor)).get();
+        self.dev.give_level(item)
     }
 
     fn count(&mut self, given: usize) -> Result<()> {

@@ -93,7 +93,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::map;
+    use crate::known::{ItemName, map};
 
     #[test]
     fn a_check_is_behind_a_puzzle_by_its_room_or_its_hash() {
@@ -104,7 +104,7 @@ mod tests {
             area: area.into(),
             room,
             hash,
-            ..crate::checks::chest(hash, "Fake_Item")
+            ..crate::checks::chest(hash, &ItemName::of("Fake_Item"))
         };
         let castle = map::INSIDE_GANON_CASTLE.get();
         assert!(core.behind(&check(castle, Some(4), 1)));

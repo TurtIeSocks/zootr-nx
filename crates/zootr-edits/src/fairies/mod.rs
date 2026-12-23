@@ -153,7 +153,7 @@ mod tests {
         let spirit = first(item::OBJ_FAIRY_SPIRIT);
         let fountain = first(item::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN);
         let oasis = first(item::OBJ_FAIRY);
-        let hookshot = || Drop::from(item::HOOKSHOT.get().to_string());
+        let hookshot = || Drop::from(item::HOOKSHOT);
         let drops = HashMap::from([(spirit.hash, hookshot()), (fountain.hash, hookshot())]);
         let new_game = NewGame {
             on: Words::of([Setting::ProgressiveItems]),
@@ -199,7 +199,7 @@ mod tests {
             .iter()
             .find(|f| f.caller.is_some_and(|c| c.actor == STONE))
             .unwrap();
-        let drops = HashMap::from([(spirit.hash, Drop::from(item::HOOKSHOT.get().to_string()))]);
+        let drops = HashMap::from([(spirit.hash, Drop::from(item::HOOKSHOT))]);
         let new_game = NewGame {
             on: Words::of([Setting::ProgressiveItems]),
             ..Default::default()

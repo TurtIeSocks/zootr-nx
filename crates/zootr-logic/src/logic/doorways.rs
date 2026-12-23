@@ -246,7 +246,7 @@ mod tests {
     use super::*;
     use crate::entrances::{Entrances, Shuffle, Table};
     use crate::keys;
-    use crate::known::item;
+    use crate::known::{ItemName, item};
     use crate::logic::{World, held};
     use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame, Setting};
     use crate::vocab::{Beat, Item};
@@ -312,7 +312,7 @@ mod tests {
         let (_, boss) = (BOSSES.iter()).find(|(of, _)| *of == d).unwrap();
         let mut have = held::start(new_game);
         let items = || Item::all_held().map(|(_, actor)| actor.get());
-        let pool: Vec<&str> = (keys::SINGLES.iter().copied())
+        let pool: Vec<&str> = (keys::SINGLES.iter().map(|k| k.get()))
             .chain((0..3).flat_map(|_| items()))
             .filter(|i| !without.contains(i))
             .collect();
@@ -322,7 +322,7 @@ mod tests {
     }
 
     /// `d`'s small key and boss key.
-    fn keys_of(d: Dungeon) -> [String; 2] {
+    fn keys_of(d: Dungeon) -> [ItemName; 2] {
         [keys::ring(d), keys::boss(d)]
     }
 
@@ -340,7 +340,7 @@ mod tests {
             }
             for key in keys_of(d) {
                 // The Hover Boots cross to Volvagia's door with no small key.
-                let without = [&*key, item::HOVER_BOOT.get()];
+                let without = [key.get(), item::HOVER_BOOT.get()];
                 assert!(!beats(&world, &new_game, d, &without), "{key}");
             }
         }
@@ -363,10 +363,10 @@ mod tests {
                 &world,
                 &new_game,
                 boss,
-                &keys_of(boss).each_ref().map(|k| &**k)
+                &keys_of(boss).map(|k| k.get())
             ));
             for key in keys_of(door) {
-                let without = [&*key, item::HOVER_BOOT.get()];
+                let without = [key.get(), item::HOVER_BOOT.get()];
                 assert!(!beats(&world, &new_game, boss, &without), "{key}");
             }
         }

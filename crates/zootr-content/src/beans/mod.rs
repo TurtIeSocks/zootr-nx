@@ -39,9 +39,9 @@ const BUNDLE: &ItemName = item::DEKU_STICK_BUNDLE_SMALL;
 
 /// The actor a placed or received `item` is given as: the pack for the
 /// bean.
-pub fn given(item: &str) -> &str {
-    match item == item::MAGIC_BEAN.get() {
-        true => PACK_ACTOR,
+pub fn given(item: &ItemName) -> &ItemName {
+    match item == item::MAGIC_BEAN {
+        true => ours::name::MAGIC_BEANS,
         false => item,
     }
 }
@@ -53,7 +53,7 @@ fn made(beans: Beans, items: &[&str]) -> bool {
 }
 
 /// The pack's pack, if `item` is it, built as [`write`] writes it.
-fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != PACK_ACTOR {
         return Ok(None);
     }
@@ -279,14 +279,18 @@ mod tests {
             Some(pouch_actor(bean)),
         );
         assert_eq!(rows[1], pack);
-        assert!(copy_pack(&romfs, PACK_ACTOR).unwrap().is_some());
-        assert!(copy_pack(&romfs, "Item_A").unwrap().is_none());
+        assert!(
+            copy_pack(&romfs, ours::name::MAGIC_BEANS)
+                .unwrap()
+                .is_some()
+        );
+        assert!(copy_pack(&romfs, item::HOOKSHOT).unwrap().is_none());
     }
 
     #[test]
     fn a_bean_is_given_as_the_pack_and_written_when_it_can_come() {
-        assert_eq!(given(item::MAGIC_BEAN.get()), PACK_ACTOR);
-        assert_eq!(given("Item_A"), "Item_A");
+        assert_eq!(given(item::MAGIC_BEAN), PACK_ACTOR);
+        assert_eq!(given(item::BOMB), item::BOMB);
         assert!(made(Beans::Shuffled, &[]));
         assert!(made(Beans::Vanilla, &[PACK_ACTOR]));
         assert!(!made(Beans::Vanilla, &["Item_A"]));

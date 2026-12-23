@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::holders::gifts::givers::*;
-use crate::known::{ActorName, EntryName, FlagName, FlowName, entry};
+use crate::known::{ActorName, EntryName, FlagName, FlowName, ItemName, entry};
 
 /// The Bool every plain sale sets. Only he calls it, so it is his own, but
 /// it's unsaved: it clears on the next map load.
@@ -29,7 +29,7 @@ pub(super) fn sell(
     call: &[Call],
     sold: &str,
     price: i32,
-    item: &str,
+    item: &ItemName,
 ) -> Result<()> {
     let mut sells = 0;
     for i in calls_to(flow, call) {
@@ -66,7 +66,7 @@ const SET_INT: (&ActorName, &EntryName) = (
 /// for the merchant's own goods sold after the check.
 pub(super) fn reprice(
     flow: &mut Flowchart,
-    item: &str,
+    item: &ItemName,
     price: i32,
     to: i32,
     kept: Option<&str>,
@@ -122,7 +122,7 @@ fn param_int(params: &Params, key: &str) -> Option<i32> {
 pub(super) const DISPLAY: &Name = field::DISPLAY_ITEM_ACTOR;
 
 /// Show `item` in the sale at `at`, if the sale shows its item.
-pub(super) fn show(flow: &mut Flowchart, at: u16, item: &str) -> Result<()> {
+pub(super) fn show(flow: &mut Flowchart, at: u16, item: &ItemName) -> Result<()> {
     match flows::held_at(flow, at, DISPLAY).is_some() {
         true => flows::rename_actor(flow, at, DISPLAY, item, str::to_owned),
         false => Ok(()),
@@ -355,7 +355,7 @@ mod tests {
             };
             assert!(found.is_none());
             let (before, after) = edited(&romfs, gift.flow, |f| {
-                rename_calls(f, call, gift.item, "Item_A")
+                rename_calls(f, call, gift.item, &ItemName::of("Item_A"))
             });
             let lines = changed(&before, &after);
             assert_eq!(lines.len(), 1, "{} {lines:#?}", gift.giver);
@@ -474,7 +474,7 @@ mod tests {
         let (gift, call, sold, price) = sale(MEDIGORON);
         let (gate, shop) = edits_of(gift);
         let (before, after) = edited(&romfs, MEDIGORON, |f| {
-            sell(f, call, sold, price, "Item_A")?;
+            sell(f, call, sold, price, &ItemName::of("Item_A"))?;
             gate.unwrap()(f)
         });
         // The sale's call, and the gate in front of the talk.
@@ -534,7 +534,7 @@ mod tests {
         let (gift, call, sold, price) = sale(CARPET_MERCHANT);
         let (gate, shop) = edits_of(gift);
         let (before, after) = edited(&romfs, CARPET_MERCHANT, |f| {
-            sell(f, call, sold, price, "Item_A")?;
+            sell(f, call, sold, price, &ItemName::of("Item_A"))?;
             gate.unwrap()(f)
         });
         let line = |at: &str| {
@@ -612,7 +612,7 @@ mod tests {
         let (gate, shop) = edits_of(gift);
         assert!(gate.is_none());
         let (before, after) = edited(&romfs, BEAN_SELLER, |f| {
-            sell(f, call, sold, price, "Item_A")
+            sell(f, call, sold, price, &ItemName::of("Item_A"))
         });
         let lines = changed(&before, &after);
         assert_eq!(lines.len(), 1, "{lines:#?}");

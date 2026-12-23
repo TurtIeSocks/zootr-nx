@@ -14,7 +14,7 @@ use crate::actors::{
     pouch_actor, raw, reference, renamed, resolved, work,
 };
 use crate::heights::{self, Role, UPRIGHT};
-use crate::known::{Name, field};
+use crate::known::{ItemName, Name, field};
 use crate::notes;
 
 pub mod chain;
@@ -342,7 +342,7 @@ impl StandIn<'_> {
         let pack = pack_file(name);
         builder.add(&pack, &writer.to_binary(), &pack_file(&template.name))?;
 
-        tables.add(name, &template.name, &item.name, self.price)?;
+        tables.add(name, &template.name, &ItemName::of(&item.name), self.price)?;
         let users: Vec<_> = links.iter().map(|&(_, user)| user).collect();
         tables.take(name, &item.name, &users)?;
         if drop_ai.is_some() {

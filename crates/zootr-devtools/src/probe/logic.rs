@@ -351,7 +351,7 @@ pub(super) fn spheres(
             // shuffled over the free checks.
             zootr_game::rng::Rng::new(seed).shuffle(&mut items);
             let n = items.len() * seed as usize / (seeds as usize + 1);
-            items.drain(..n).for_each(|i| held.add(i));
+            items.drain(..n).for_each(|i| held.add(&i));
         }
         let mut at = zootr_seed::fill::fixed(&checks, &deal);
         match seed {
@@ -360,7 +360,12 @@ pub(super) fn spheres(
                     .iter()
                     .map(|c| (c.hash, zootr_logic::keys::held(c))),
             ),
-            _ => at.extend(deal.free.iter().map(|c| c.hash).zip(items)),
+            _ => at.extend(
+                deal.free
+                    .iter()
+                    .map(|c| c.hash)
+                    .zip(items.iter().map(|i| i.get())),
+            ),
         }
         let play = world.play(&held, &at);
         // A check's copies in one era (a dungeon's rooms) take the earliest.
@@ -467,7 +472,11 @@ fn pool(
     let deal = zootr_seed::shuffle::deal_keeping(checks, fixed, new_game, &gone)?;
     let provable = zootr_seed::fill::provable(world, checks, &deal, &start).len();
     let mentioned = world.items();
-    let important = deal.items.iter().filter(|i| mentioned.contains(*i)).count();
+    let important = deal
+        .items
+        .iter()
+        .filter(|i| mentioned.contains(i.get()))
+        .count();
     let filler = deal.items.len() - important;
     let spare = provable.saturating_sub(important);
     println!(
@@ -499,16 +508,14 @@ pub(super) fn checks(
         .iter()
         .filter(|c| area.is_none_or(|a| c.area.contains(a)))
         .filter(|c| !never || world.never(c.hash));
-    let names = zootr_content::seed_names::SeedNames::load(
-        romfs,
-        deal.free.iter().map(|c| c.item.as_str()),
-    )?;
+    let names =
+        zootr_content::seed_names::SeedNames::load(romfs, deal.free.iter().map(|c| c.item.get()))?;
     let mut spots: Vec<Spot> = free
         .map(|&check| {
             Spot::new(
                 &zootr_seed::shuffle::Placement {
                     check,
-                    item: &check.item,
+                    item: check.item,
                 },
                 &names,
             )
@@ -583,7 +590,7 @@ fn unreached(
     deal: &zootr_seed::shuffle::Deal,
     start: &zootr_logic::rules::Have,
 ) {
-    let all = zootr_logic::logic::held::everything(start, deal.items.iter().copied());
+    let all = zootr_logic::logic::held::everything(start, deal.items.iter().map(|i| i.get()));
     let at = zootr_seed::fill::fixed(checks, deal);
     let play = world.play(&all, &at);
     let asked = world.items();

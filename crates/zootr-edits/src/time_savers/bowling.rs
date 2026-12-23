@@ -82,7 +82,7 @@ fn all_prizes(f: &mut Flowchart) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, on, written};
+    use super::super::tests::{dealt, fake, on, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::known::{ItemName, entry, item};
@@ -96,7 +96,7 @@ mod tests {
     ];
 
     /// What each of `wins` hands over, by item, in order, with no bomb bag.
-    fn prizes(flow: &Flowchart, wins: usize, items: &[&str]) -> Vec<Vec<String>> {
+    fn prizes(flow: &Flowchart, wins: usize, items: &[&ItemName]) -> Vec<Vec<ItemName>> {
         prizes_holding(flow, wins, items, false)
     }
 
@@ -105,9 +105,9 @@ mod tests {
     fn prizes_holding(
         flow: &Flowchart,
         wins: usize,
-        items: &[&str],
+        items: &[&ItemName],
         bag: bool,
-    ) -> Vec<Vec<String>> {
+    ) -> Vec<Vec<ItemName>> {
         let mut walk = Walk::new(flow);
         let held = entry::EVENT_QUERY_IS_EXIST_IN_POUCH.get();
         walk.answers.push((held, EventKind::answer(bag)));
@@ -115,18 +115,18 @@ mod tests {
             .map(|_| {
                 walk.ran.clear();
                 walk.run(entry::MINI_GAME_BOMBCHU_BOWLING_GET_PRISE);
-                let mut given: Vec<(u16, &str)> = (items.iter())
+                let mut given: Vec<(u16, &ItemName)> = (items.iter())
                     .flat_map(|&i| walk.given(i).into_iter().map(move |at| (at, i)))
                     .collect();
                 let order = |at: u16| walk.ran.iter().position(|&e| e == at);
                 given.sort_by_key(|&(at, _)| order(at));
-                given.into_iter().map(|(_, i)| i.to_owned()).collect()
+                given.into_iter().map(|(_, i)| *i).collect()
             })
             .collect()
     }
 
-    fn names(names: &[&ItemName]) -> Vec<String> {
-        names.iter().map(|n| n.get().to_owned()).collect()
+    fn names(names: &[&ItemName]) -> Vec<ItemName> {
+        names.iter().map(|n| **n).collect()
     }
 
     #[test]
@@ -134,8 +134,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut items: Vec<&str> = PRIZES.iter().map(|p| p.get()).collect();
-        items.push(item::OBJ_RUPEE_RED.get());
+        let mut items = PRIZES.to_vec();
+        items.push(item::OBJ_RUPEE_RED);
         let red = names(&[item::OBJ_RUPEE_RED]);
         let flow = written(
             &romfs,
@@ -147,7 +147,7 @@ mod tests {
             [names(&PRIZES), red.clone(), red.clone()]
         );
         let vanilla = flows::timeline(&romfs, flow::MINI_GAME_BOMBCHU_BOWLING).unwrap();
-        let one_each: Vec<Vec<String>> = PRIZES.iter().map(|p| names(&[p])).collect();
+        let one_each: Vec<Vec<ItemName>> = PRIZES.iter().map(|p| names(&[p])).collect();
         assert_eq!(prizes(&vanilla, 3, &items), one_each, "one a win");
     }
 
@@ -157,8 +157,8 @@ mod tests {
             return;
         };
         let large = item::BOMB_BAG_LARGE;
-        let mut items: Vec<&str> = PRIZES.iter().map(|p| p.get()).collect();
-        items.push(large.get());
+        let mut items = PRIZES.to_vec();
+        items.push(large);
         let flow = written(
             &romfs,
             &on(&[Setting::BowlingAllPrizes]),
@@ -182,7 +182,7 @@ mod tests {
             "Bombchu bowling: third prize",
         ] {
             let flow = dealt(&romfs, &on(&[Setting::BowlingAllPrizes]), giver);
-            assert_eq!(prizes(&flow, 1, &[FAKE]), [[FAKE]], "{giver}");
+            assert_eq!(prizes(&flow, 1, &[&fake()]), [[fake()]], "{giver}");
         }
     }
 }

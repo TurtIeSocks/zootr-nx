@@ -35,7 +35,7 @@ use crate::checks::Drop;
 use crate::flows::SET_BOOL;
 use crate::flows::{self, GAME_DATA, param};
 use crate::holders::gifts::givers::potion::*;
-use crate::known::{FlagName, Name, field, flag, item};
+use crate::known::{FlagName, ItemName, Name, field, flag, item};
 use crate::made::Items;
 use crate::steps;
 
@@ -98,7 +98,7 @@ pub(super) const PROP: Prop = Prop {
 };
 
 /// What the gift's check holds: its vanilla item when the seed leaves it.
-fn dealt(drops: &HashMap<u64, Drop>) -> &str {
+fn dealt(drops: &HashMap<u64, Drop>) -> &ItemName {
     let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
     item_at(drops, gift.hash(), gift.item)
 }
@@ -113,7 +113,7 @@ pub fn write(
     items: &Items,
 ) -> Result<Vec<String>> {
     match dealt(drops) {
-        item if item == item::BOTTLE.get() => Ok(Vec::new()),
+        item if item == item::BOTTLE => Ok(Vec::new()),
         item => PROP.write(romfs, builder, tables, item, items),
     }
 }
@@ -162,7 +162,6 @@ mod tests {
     use super::super::{GIFTS, give_all};
     use super::*;
     use crate::checks;
-    use crate::known::ItemName;
     use crate::known::{EntryName, entry, map};
 
     /// Every event the tutorial's talk runs, in the order it can run them.
@@ -211,10 +210,7 @@ mod tests {
     fn talk(romfs: &Romfs, dealt: &ItemName) -> (Flowchart, Vec<u16>) {
         let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
         let flows = crate::events::Flows::shared(romfs).unwrap();
-        let drops = HashMap::from([(
-            gift.hash(),
-            crate::checks::Drop::from(dealt.get().to_owned()),
-        )]);
+        let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(dealt))]);
         let mut rewrites = flows::Rewrites::default();
         give_all(
             romfs,

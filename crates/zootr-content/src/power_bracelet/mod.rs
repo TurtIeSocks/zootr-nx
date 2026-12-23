@@ -120,7 +120,7 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
 
 /// The Power Bracelet's pack, if `item` is it, built as [`write`] writes
 /// it.
-fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != NAME {
         return Ok(None);
     }
@@ -233,8 +233,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let pack = copy_pack(&romfs, NAME).unwrap().unwrap();
-        assert!(copy_pack(&romfs, LIKE.get()).unwrap().is_none());
+        let pack = copy_pack(&romfs, BRACELET).unwrap().unwrap();
+        assert!(copy_pack(&romfs, LIKE).unwrap().is_none());
         assert!(path_of(&pack, TABLE).is_err());
         let pouch = pack.resolve(&path_of(&pack, POUCH).unwrap());
         let pouch = pouch.unwrap().unwrap();

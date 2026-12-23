@@ -217,7 +217,7 @@ pub(crate) fn big_hit_soils(rel: &str, root: &mut Byml) -> Result<usize> {
 mod tests {
     use ounce_formats::BymlDoc;
 
-    use super::super::tests::{FAKE, dealt, on, written};
+    use super::super::tests::{dealt, fake, on, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::settings::Setting;
@@ -268,7 +268,7 @@ mod tests {
         assert!(all.len() > 2, "{all:?}");
         for outcome in all {
             let walk = dig(&f, outcome, false);
-            assert_eq!(walk.given(FAKE).len(), 1, "outcome {outcome}");
+            assert_eq!(walk.given(&fake()).len(), 1, "outcome {outcome}");
             assert!(!asked_fee(&f, &walk), "outcome {outcome}");
             assert!(walk.bools.contains(FOUND.get()), "outcome {outcome}");
         }
@@ -329,7 +329,7 @@ mod tests {
         };
         let f = dealt(&romfs, &on(&[]), GIVER);
         let prized: Vec<u32> = (outcomes(&f).into_iter())
-            .filter(|&o| !dig(&f, o, false).given(FAKE).is_empty())
+            .filter(|&o| !dig(&f, o, false).given(&fake()).is_empty())
             .collect();
         let [heart] = prized[..] else {
             panic!("outcomes {prized:?} give the prize");

@@ -166,7 +166,7 @@ pub fn freed_thief(check: &ItemCheck, mode: GerudoFortress) -> bool {
 /// start. Otherwise the four and the card come together, and the fortress
 /// and the valley are the game's own.
 pub fn apart(new_game: &NewGame) -> bool {
-    new_game.randomized || new_game.start.owned().contains(&CARD.get())
+    new_game.randomized || new_game.start.owned().contains(CARD)
 }
 
 /// Whether a new game with `on` starts with the card in hand: every cell
@@ -178,8 +178,8 @@ pub fn card_in_hand(on: &Words) -> bool {
 
 /// The card, when `on` shuffles it with no clear event to check: an item of
 /// the pool with no check of its own.
-pub fn pooled(on: &Words) -> Option<&'static str> {
-    (on.has(GerudoFortress::Freed) && on.has(Setting::NpcGifts)).then(|| CARD.get())
+pub fn pooled(on: &Words) -> Option<&'static ItemName> {
+    (on.has(GerudoFortress::Freed) && on.has(Setting::NpcGifts)).then_some(CARD)
 }
 
 #[cfg(test)]
@@ -288,7 +288,7 @@ mod tests {
             assert!(c.presence.is_none() && keys::is_key(&c.item));
             assert!(pickups::is_pickup(c));
         }
-        let mut items: Vec<_> = found.iter().map(|c| c.item.as_str()).collect();
+        let mut items: Vec<_> = found.iter().map(|c| c.item).collect();
         items.sort();
         items.dedup();
         assert_eq!(items.len(), 4);

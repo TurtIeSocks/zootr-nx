@@ -64,18 +64,18 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     let key = ActorPack::load(romfs, SMALL)?;
     let shows = ActorPack::load(romfs, POSED)?;
     copies::copy_showing(builder, tables, &key, NAME, &own(&shows)?, true)?;
-    tables.plain_deal(&[NAME.to_owned()])
+    tables.plain_deal(&[*PIECE])
 }
 
 /// The piece's pack, the same as [`write`] writes it, for a holder that
 /// stands in for it. `None` for any other item.
-fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != NAME {
         return Ok(None);
     }
     let key = ActorPack::load(romfs, SMALL)?;
     let shows = ActorPack::load(romfs, POSED)?;
-    copies::own_pack_showing(&key, NAME, &own(&shows)?).map(Some)
+    copies::own_pack_showing(&key, PIECE, &own(&shows)?).map(Some)
 }
 
 /// The piece's own model, posed as [`POSED`].
@@ -110,8 +110,8 @@ fn captions(hunt: Option<Hunt>) -> Copies<'static> {
 }
 
 /// What the piece sets as it's found: one more on the count.
-pub fn sets(hunt: Option<Hunt>) -> Vec<(String, Sets)> {
-    let each = hunt.map(|_| (NAME.to_owned(), Sets::Add(TRIFORCE_PIECES.name().into(), 1)));
+pub fn sets(hunt: Option<Hunt>) -> Vec<(ItemName, Sets)> {
+    let each = hunt.map(|_| (*PIECE, Sets::Add(TRIFORCE_PIECES.name().into(), 1)));
     each.into_iter().collect()
 }
 
@@ -122,9 +122,9 @@ pub fn ints(hunt: Option<Hunt>) -> Vec<(String, i64)> {
 }
 
 /// The pieces `new_game` adds to the pool.
-pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> {
+pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<> {
     let total = new_game.hunt.map_or(0, |h| h.total as usize);
-    std::iter::repeat_n(NAME, total)
+    std::iter::repeat_n(PIECE, total)
 }
 
 /// The Triforce Piece, where the seed hunts.
@@ -158,7 +158,7 @@ mod tests {
         assert_eq!(pooled(&new_game).count(), 12);
         assert_eq!(
             sets(hunt()),
-            [(NAME.into(), Sets::Add(TRIFORCE_PIECES.name().into(), 1))]
+            [(*PIECE, Sets::Add(TRIFORCE_PIECES.name().into(), 1))]
         );
         assert!(sets(None).is_empty() && ints(None).is_empty());
     }
@@ -178,7 +178,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let pack = copy_pack(&romfs, NAME).unwrap().unwrap();
+        let pack = copy_pack(&romfs, PIECE).unwrap().unwrap();
         let path = crate::actors::path_of(&pack, crate::actors::ANIMATION).unwrap();
         let archives = crate::actors::resolved(&pack, &path).unwrap();
         let archives = format!("{archives:?}");

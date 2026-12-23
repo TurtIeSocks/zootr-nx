@@ -29,6 +29,7 @@ use sweep_args::{SweepArgs, SweepReport};
 use target::target_command;
 use turn::turn;
 use zootr_devtools::selftest::selftest;
+use zootr_game::known::ItemName;
 use zootr_game::progress::Run;
 use zootr_game::{events, flows, game, world};
 use zootr_seed::generate;
@@ -249,7 +250,7 @@ pub fn run() -> Result<()> {
             new_game,
             out,
         } => {
-            let drops = HashMap::from([(hash, item.into())]);
+            let drops = HashMap::from([(hash, ItemName::of(&item).into())]);
             let new_game = new_game.resolve()?.into();
             let (romfs, run) = (romfs()?, Run::silent());
             let release = zootr_game::game::Release::of(romfs.root());

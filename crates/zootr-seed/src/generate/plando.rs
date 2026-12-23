@@ -10,6 +10,7 @@ use serde_json::Value;
 use super::Spot;
 use crate::checks::ItemCheck;
 use crate::grid::Section;
+use crate::known::ItemName;
 use crate::map::pins::{self, Floors, LEFT_OUT, Pin};
 use crate::progressive::{self, Line, Lines};
 use crate::seed_names::SeedNames;
@@ -59,7 +60,7 @@ pub struct PlandoItem {
 }
 
 impl PlandoItem {
-    fn new(actor: &str, name: String, levels: Vec<String>) -> Self {
+    fn new(actor: &ItemName, name: String, levels: Vec<String>) -> Self {
         let place = crate::inventory::place(actor);
         let section = place.map(|(s, _)| s);
         let rank = |s| Section::ALL.iter().position(|&a| a == s).unwrap_or(0);
@@ -70,7 +71,7 @@ impl PlandoItem {
             (None, None) => (Section::ALL.len() + 1, 0),
         };
         Self {
-            actor: actor.to_owned(),
+            actor: actor.to_string(),
             name,
             levels,
             got: crate::inventory::pickups::art(actor),
@@ -144,7 +145,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     // pool is its line's, which the pool holds or lists once outside.
     let line = |a: &str| lines.progressive.then(|| progressive::named(a)).flatten();
     let mut lined: Vec<&Line> = pool.iter().filter_map(|a| line(a)).collect();
-    let outside: BTreeMap<String, Outside> =
+    let outside: BTreeMap<ItemName, Outside> =
         (dealt_pool(romfs, &every, &crate::settings::every_shuffle())?.into_iter())
             .filter(|a| !pool.contains(a))
             .filter(|a| match line(a) {
@@ -168,15 +169,15 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         .iter()
         .flat_map(|l| l.iter())
         .map(|(d, _)| d.get());
-    let actors = (listed.iter().map(|c| c.item.as_str()))
-        .chain(pool.iter().chain(outside.keys()).map(String::as_str))
+    let actors = (listed.iter().map(|c| c.item.get()))
+        .chain(pool.iter().chain(outside.keys()).map(|i| i.get()))
         .chain(levels);
     let names = SeedNames::load(romfs, actors)?
         .packs(&new_game.packs)?
         .progressive(lines);
     let at = |c| Placement {
         check: c,
-        item: keys::pooled(c),
+        item: *keys::pooled(c),
     };
     let mut spots: Vec<Spot> = listed.iter().map(|c| Spot::new(&at(c), &names)).collect();
     places::fill(romfs, &mut spots)?;
@@ -191,12 +192,12 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         })
         .collect();
     checks.sort_by(|a, b| (&a.area, &a.place, a.hash).cmp(&(&b.area, &b.place, b.hash)));
-    let pooled = |actor: &str| {
+    let pooled = |actor: &ItemName| {
         let line = lines.climbs(actor).and_then(|_| line(actor));
         pool_item(&names, lines, line, actor)
     };
-    let item = |actor: &str| pool_item(&names, lines, line(actor), actor);
-    let mut items: Vec<PlandoItem> = pool.iter().map(|a| pooled(a)).collect();
+    let item = |actor: &ItemName| pool_item(&names, lines, line(actor), actor);
+    let mut items: Vec<PlandoItem> = pool.iter().map(pooled).collect();
     items.sort_by(|a, b| a.key().cmp(&b.key()));
     let mut outside: Vec<OutsideItem> = (outside.iter())
         .map(|(a, &why)| OutsideItem { item: item(a), why })
@@ -234,12 +235,12 @@ pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPin
     let unique: Vec<_> = (every.filter(|c| seen.insert(c.hash)))
         .filter(pinnable)
         .collect();
-    let names = SeedNames::load(romfs, unique.iter().map(|c| c.item.as_str()))?;
+    let names = SeedNames::load(romfs, unique.iter().map(|c| c.item.get()))?;
     let mut spots: Vec<Spot> = (unique.iter())
         .map(|c| {
             let at = Placement {
                 check: c,
-                item: keys::pooled(c),
+                item: *keys::pooled(c),
             };
             Spot::new(&at, &names)
         })
@@ -258,14 +259,18 @@ fn pinnable(c: &ItemCheck) -> bool {
 }
 
 /// The items `new_game` deals over `dealt` with nothing pinned, once each.
-fn pool_of(dealt: &[ItemCheck], new_game: &NewGame) -> Result<BTreeSet<String>> {
+fn pool_of(dealt: &[ItemCheck], new_game: &NewGame) -> Result<BTreeSet<ItemName>> {
     let free = Fixed::new();
     let deal = shuffle::deal(dealt, &free, new_game)?;
-    Ok(deal.items.into_iter().map(str::to_owned).collect())
+    Ok(deal.items.into_iter().collect())
 }
 
 /// [`pool_of`] what `settings` deal of `every`.
-fn dealt_pool(romfs: &Romfs, every: &[ItemCheck], settings: &Settings) -> Result<BTreeSet<String>> {
+fn dealt_pool(
+    romfs: &Romfs,
+    every: &[ItemCheck],
+    settings: &Settings,
+) -> Result<BTreeSet<ItemName>> {
     let new_game = crate::start_edits::new_game(settings)?;
     pool_of(
         &crate::holders::roster::dealt_of(romfs, every.to_vec(), &new_game)?,
@@ -275,7 +280,7 @@ fn dealt_pool(romfs: &Romfs, every: &[ItemCheck], settings: &Settings) -> Result
 
 /// `actor` in the picker: as its `line`'s label, naming each level the
 /// seed's line gives, or as itself.
-fn pool_item(names: &SeedNames, lines: Lines, line: Option<&Line>, actor: &str) -> PlandoItem {
+fn pool_item(names: &SeedNames, lines: Lines, line: Option<&Line>, actor: &ItemName) -> PlandoItem {
     let Some(line) = line else {
         return PlandoItem::new(actor, names.item(actor), vec![]);
     };

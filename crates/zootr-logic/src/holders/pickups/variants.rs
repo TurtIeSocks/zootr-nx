@@ -101,7 +101,7 @@ pub fn drops(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> HashMap<u64, D
             let item = drops
                 .get(&main.hash())
                 .cloned()
-                .unwrap_or_else(|| Drop::from(original.item.clone()));
+                .unwrap_or_else(|| Drop::from(original.item));
             out.insert(alternate.hash(), item);
         }
     }

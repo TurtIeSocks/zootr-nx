@@ -2,6 +2,7 @@
 
 use super::{Ctx, Need};
 use crate::holders::silver::{PER_PUZZLE, Puzzle, numbered, pouch, rupee};
+use crate::known::ItemName;
 use crate::settings::{Setting, SilverRupees};
 
 /// What puzzle `nn`'s door asks for as `ctx` deals its rupees, `taken`
@@ -18,8 +19,8 @@ pub fn need(nn: usize, ctx: &Ctx, taken: &[String]) -> Need {
 /// placed they lie in the room before the door, so reaching it reaches
 /// them.
 fn asks(nn: usize, mode: SilverRupees, taken: &[String]) -> Need {
-    let items = |actor, count| Need::Items {
-        actors: vec![actor],
+    let items = |item: ItemName, count| Need::Items {
+        actors: vec![item.to_string()],
         count,
     };
     match mode {

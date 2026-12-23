@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use super::{Deal, Placement};
 use crate::boss_rewards;
 use crate::checks::ItemCheck;
+use crate::known::ItemName;
 use crate::narrowing::{Let, holds};
 use crate::rng::Rng;
 use crate::settings::NewGame;
@@ -51,18 +52,18 @@ pub fn keep_off(
     new_game: &NewGame,
 ) -> Result<()> {
     let open = Let::of(new_game);
-    let may = |p: &Placement, item| holds(p.check, item, open);
+    let may = |p: &Placement, item: &ItemName| holds(p.check, item, open);
     let excluded = |p: &Placement| new_game.excluded.contains(&p.check.hash);
     let n = placed.len();
     for g in 0..n {
         let (at, item) = (&placed[g], placed[g].item);
-        if !excluded(at) || !free.contains(&at.check.hash) || !needed.contains(item) {
+        if !excluded(at) || !free.contains(&at.check.hash) || !needed.contains(item.get()) {
             continue;
         }
         let takes = |j: &usize| {
             let p = &placed[*j];
-            let filler = !excluded(p) && !needed.contains(p.item);
-            filler && free.contains(&p.check.hash) && may(at, p.item) && may(p, item)
+            let filler = !excluded(p) && !needed.contains(p.item.get());
+            filler && free.contains(&p.check.hash) && may(at, &p.item) && may(p, &item)
         };
         let to = (1..n).map(|k| (g + k) % n).find(takes);
         let to = to.with_context(|| {
@@ -81,12 +82,12 @@ pub fn keep_off(
 /// medallion out of the shuffled `items` for it, while both last.
 fn seat<'a>(
     free: &mut Vec<&'a ItemCheck>,
-    items: &mut Vec<&'a str>,
+    items: &mut Vec<ItemName>,
     seats: impl Fn(&ItemCheck) -> bool,
 ) -> Vec<Placement<'a>> {
     let mut seated = Vec::new();
     while let Some(at) = free.iter().position(|c| seats(c))
-        && let Some(i) = items.iter().position(|i| boss_rewards::is_reward(i))
+        && let Some(i) = items.iter().position(boss_rewards::is_reward)
     {
         let (check, item) = (free.remove(at), items.remove(i));
         seated.push(Placement { check, item });
@@ -99,13 +100,13 @@ fn seat<'a>(
 /// it can't give, or a map or compass outside where the pick lets it land.
 fn trade(dealt: &mut [Placement], open: Let) -> Result<()> {
     let n = dealt.len();
-    let may = |p: &Placement, item| holds(p.check, item, open);
+    let may = |p: &Placement, item: &ItemName| holds(p.check, item, open);
     for g in 0..n {
         let item = dealt[g].item;
-        if may(&dealt[g], item) {
+        if may(&dealt[g], &item) {
             continue;
         }
-        let fits = |j: &usize| may(&dealt[g], dealt[*j].item) && may(&dealt[*j], item);
+        let fits = |j: &usize| may(&dealt[g], &dealt[*j].item) && may(&dealt[*j], &item);
         let to = (1..n).map(|k| (g + k) % n).find(fits);
         let to = to.with_context(|| format!("no check left to trade {item} to"))?;
         dealt[g].item = dealt[to].item;

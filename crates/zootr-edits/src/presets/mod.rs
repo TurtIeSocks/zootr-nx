@@ -12,7 +12,7 @@ use ounce_formats::Byml;
 
 use crate::checks::hash_of;
 use crate::gamedata::{GameData, got_flag};
-use crate::known::{field, flag};
+use crate::known::{ItemName, field, flag};
 use crate::savefile;
 use crate::settings::{Setting, Words, def};
 use crate::starting::Start;
@@ -296,11 +296,11 @@ pub fn expand(presets: &[Setting], edits: &[String]) -> Vec<String> {
 }
 
 /// The preset in `on` that hands a new game `item` or marks it held.
-pub fn holding(on: &Words, item: &str) -> Option<Setting> {
+pub fn holding(on: &Words, item: &ItemName) -> Option<Setting> {
     let held = format!("{}=true", got_flag(item));
     (PRESETS.iter())
         .filter(|p| on.contains(p.name.word()))
-        .find(|p| Start::of(p.give).owned().contains(&item) || (p.edits)().contains(&held))
+        .find(|p| Start::of(p.give).owned().contains(item) || (p.edits)().contains(&held))
         .map(|p| p.name)
 }
 
@@ -407,11 +407,11 @@ mod tests {
 
     #[test]
     fn a_drop_the_pickup_preset_marks_names_it_only_while_it_is_on() {
-        let heart = item::OBJ_HEART.get();
+        let heart = item::OBJ_HEART;
         let on = Words::of([Setting::NoPickupTexts]);
         assert_eq!(holding(&on, heart), Some(Setting::NoPickupTexts));
         assert_eq!(holding(&Words::default(), heart), None);
-        assert_eq!(holding(&on, "Item_FakeSword"), None);
+        assert_eq!(holding(&on, &ItemName::of("Item_FakeSword")), None);
     }
 
     #[test]
@@ -533,7 +533,7 @@ mod tests {
         give(&done, &mut start).unwrap();
         assert_eq!(start, Start::of(&MASKS));
         let on = Words::of(done);
-        let bunny = crate::known::item::MASK_BUNNY.get();
+        let bunny = crate::known::item::MASK_BUNNY;
         assert_eq!(holding(&on, bunny), Some(Setting::MaskQuestDone));
         let refused = for_save(&[Setting::MaskQuestDone.word().into()], &[]).unwrap_err();
         assert!(
@@ -622,7 +622,7 @@ mod tests {
                 }
                 let item = actor.as_map().unwrap().get(crate::checks::DYNAMIC);
                 let item = item.and_then(|d| str_field(d, crate::checks::DROP_ACTOR));
-                if let Some(item) = item.filter(|i| is_dungeon_key(i)) {
+                if let Some(item) = item.filter(|i| is_dungeon_key(&ItemName::of(i))) {
                     held.insert((area.clone(), item.to_owned(), hash));
                 }
             }

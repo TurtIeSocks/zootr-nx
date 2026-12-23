@@ -42,20 +42,20 @@ impl Kind {
 }
 
 /// The copy of `kind` for dungeon `n` of [`dungeons`], counting from 1.
-fn name(kind: Kind, n: usize) -> String {
-    format!("{MADE}{}{n:02}", kind.part())
+fn name(kind: Kind, n: usize) -> ItemName {
+    ItemName::of(&format!("{MADE}{}{n:02}", kind.part()))
 }
 
 /// Every copy, with its kind and its dungeon.
-pub static COPIES: LazyLock<Vec<(String, Kind, Dungeon)>> = LazyLock::new(|| {
+pub static COPIES: LazyLock<Vec<(ItemName, Kind, Dungeon)>> = LazyLock::new(|| {
     (dungeons().zip(1..))
         .flat_map(|(d, n)| Kind::ALL.map(|k| (name(k, n), k, d)))
         .collect()
 });
 
 /// Every copy, by actor.
-pub fn copies() -> impl Iterator<Item = String> {
-    COPIES.iter().map(|(c, ..)| c.clone())
+pub fn copies() -> impl Iterator<Item = ItemName> {
+    COPIES.iter().map(|(c, ..)| *c)
 }
 
 /// Whether `item` is a map or compass copy.
@@ -65,11 +65,11 @@ pub fn is_copy(item: &str) -> bool {
 
 /// The copy `check`, a map or compass chest, brings to the pool: its own
 /// dungeon's. `None` for any other check.
-pub fn pooled(check: &ItemCheck) -> Option<&'static str> {
+pub fn pooled(check: &ItemCheck) -> Option<&'static ItemName> {
     COPIES
         .iter()
-        .find(|(_, k, d)| *d.name() == *check.area && *k.template() == *check.item)
-        .map(|(c, ..)| c.as_str())
+        .find(|(_, k, d)| *d.name() == *check.area && *k.template() == check.item)
+        .map(|(c, ..)| c)
 }
 
 /// The game's item `item` copies, if it's a copy.

@@ -71,6 +71,7 @@ pub fn game_data(root: &mut Byml, drops: &HashMap<u64, Drop>) -> Result<()> {
 mod tests {
     use super::*;
     use crate::checks::{self, TRAP_CHEST};
+    use crate::known::ItemName;
 
     #[test]
     fn the_six_are_every_trap_chest_placed() {
@@ -93,7 +94,7 @@ mod tests {
         let drops = HashMap::from([(
             trap,
             Drop {
-                item: "Item_A".into(),
+                item: ItemName::of("Item_A"),
                 swap: None,
             },
         )]);

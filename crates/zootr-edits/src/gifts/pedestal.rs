@@ -42,7 +42,7 @@ fn granting(
     flow: &mut Flowchart,
     flows: &Flows,
     setter: &Model,
-    item: &str,
+    item: &ItemName,
     next: Option<u16>,
 ) -> Result<u16> {
     let set = setter.mark(flow, string(GOT), next)?;
@@ -55,7 +55,7 @@ pub(super) fn in_draw(
     romfs: &Romfs,
     flow: &mut Flowchart,
     flows: &Flows,
-    item: &str,
+    item: &ItemName,
 ) -> Result<u16> {
     let at = flows::running_on(flow, GRANT, ACTOR, SWORD);
     let at = flows::one(flow, at, format_args!("grants of {SWORD}"))?;
@@ -77,7 +77,7 @@ pub(super) fn in_swap(
     romfs: &Romfs,
     flow: &mut Flowchart,
     flows: &Flows,
-    item: &str,
+    item: &ItemName,
 ) -> Result<()> {
     let gear = calls_to(flow, &[call(GEAR, GEAR.entry())]);
     let gear = flows::one(flow, gear, format_args!("calls to {GEAR}"))?;
@@ -178,7 +178,7 @@ mod tests {
         let romfs = crate::game::dev_dump()?;
         let all = Flows::shared(&romfs).unwrap();
         let drops = (dealt.into_iter())
-            .map(|i| (pedestal().hash(), Drop::from(i.to_string())))
+            .map(|i| (pedestal().hash(), Drop::from(i)))
             .collect();
         let mut rewrites = Rewrites::default();
         give_all(

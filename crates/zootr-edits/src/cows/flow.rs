@@ -21,7 +21,7 @@ use crate::checks::Drop;
 use crate::flows::{self, ACTOR, Rewrites, set, string};
 use crate::gifts::levels::Level;
 use crate::grant;
-use crate::known::{ActorName, EntryName, actor, entry};
+use crate::known::{ActorName, EntryName, ItemName, actor, entry};
 use crate::rsdb;
 use crate::song_events::{self, event_of, target};
 
@@ -47,7 +47,7 @@ struct Call<'a> {
     copy: Option<CopyOf>,
     flag: String,
     held: String,
-    item: &'a str,
+    item: &'a ItemName,
 }
 
 struct CopyOf {

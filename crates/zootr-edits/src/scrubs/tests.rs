@@ -50,7 +50,7 @@ fn the_test_spots_are_the_ones_named() {
 
 fn drops(at: &[(usize, impl AsRef<str>)]) -> HashMap<u64, Drop> {
     at.iter()
-        .map(|(s, item)| (SCRUBS[*s].hash(), Drop::from(item.as_ref().to_owned())))
+        .map(|(s, item)| (SCRUBS[*s].hash(), Drop::from(ItemName::of(item.as_ref()))))
         .collect()
 }
 
@@ -88,7 +88,7 @@ fn head(flow: &Flowchart) -> u16 {
 }
 
 /// What the pouch root's chain sells `item` as: the call's item and price.
-fn branch(flow: &Flowchart, item: &str) -> Option<String> {
+fn branch(flow: &Flowchart, item: &ItemName) -> Option<String> {
     let compares = running_on(flow, IS_STRING, GAME_DATA, TEMP);
     let root = reachable(flow, ROOT).unwrap();
     let hit = running_on(flow, IS_STRING, VALUE, item)
@@ -105,7 +105,7 @@ fn branch(flow: &Flowchart, item: &str) -> Option<String> {
 }
 
 /// The price spot `spot`'s talk passes the pouch root, selling `item`.
-fn passed(flow: &Flowchart, spot: usize, item: &str) -> Option<Value> {
+fn passed(flow: &Flowchart, spot: usize, item: &ItemName) -> Option<Value> {
     let entry = reachable(flow, &sells(&SCRUBS[spot], item)).unwrap();
     entry
         .into_iter()
@@ -184,7 +184,7 @@ fn called(flow: &Flowchart, entry: &str) -> Vec<String> {
 }
 
 /// Where the pouch root's compare for `item` goes on a match.
-fn sale(flow: &Flowchart, item: &str) -> u16 {
+fn sale(flow: &Flowchart, item: &ItemName) -> u16 {
     let compares = running_on(flow, IS_STRING, GAME_DATA, TEMP);
     let root = reachable(flow, ROOT).unwrap();
     let hit = running_on(flow, IS_STRING, VALUE, item)
@@ -212,7 +212,7 @@ fn sales_from(flow: &Flowchart, at: u16) -> Vec<(String, String)> {
 }
 
 /// Whether `e` asks the pouch for `item`.
-fn asks_for(flow: &Flowchart, e: u16, item: &str) -> bool {
+fn asks_for(flow: &Flowchart, e: u16, item: &ItemName) -> bool {
     let asks = events(flow, IN_POUCH).into_iter().any(|(at, _)| at == e);
     asks && held_at(flow, e, ACTOR_PARAM).and_then(Value::as_str) == Some(item)
 }
@@ -506,7 +506,7 @@ fn songs_medallions_and_stones_are_plain() {
         .chain(medals.map(|m| format!("Item_Medal_{m}")))
         .chain(stones.map(|s| format!("Item_Stone_{s}")));
     for item in items {
-        assert!(plain(&item), "{item}");
+        assert!(plain(&ItemName::of(&item)), "{item}");
     }
     for item in [
         item::HAMMER,
@@ -514,7 +514,7 @@ fn songs_medallions_and_stones_are_plain() {
         item::WEAPON_SHIELD_DEKU,
         item::OBJ_HEART_PIECE,
     ] {
-        assert!(!plain(item), "{item}");
+        assert!(!plain(&ItemName::of(item)), "{item}");
     }
 }
 
@@ -585,7 +585,7 @@ fn every_copy_of_a_spot_takes_the_item_its_entry_and_its_sold_flag() {
 }
 
 /// The riddle scrub's flow dealt `item`, or `None` without a dump.
-fn riddle(item: &str) -> Option<Flowchart> {
+fn riddle(item: &ItemName) -> Option<Flowchart> {
     let romfs = dev_dump()?;
     let data = romfs.read(&flows::rel(FLOW)).unwrap();
     let mut flow = Flowchart::parse(&data).unwrap().unwrap();
@@ -685,7 +685,7 @@ fn each_item_sold_gets_one_line() {
     ];
     let drops = drops(&at);
     let lines = lines(&drops, ALL, Default::default());
-    let items: Vec<&str> = lines.new.iter().map(|(_, i)| *i).collect();
+    let items: Vec<&ItemName> = lines.new.iter().map(|(_, i)| *i).collect();
     let once = |item| items.iter().filter(|i| **i == item).count() == 1;
     assert!(
         ["Item_L", item::HAMMER, RED].into_iter().all(once),
@@ -696,14 +696,11 @@ fn each_item_sold_gets_one_line() {
     assert_eq!(format!("{}:{hammer}", *TEXT), seller(item::HAMMER));
     // Every spot keeping its own item sells it at its own price too.
     let none = HashMap::new();
-    let own: Vec<&str> = (super::lines(&none, ALL, Default::default()).new)
+    let own: Vec<&ItemName> = (super::lines(&none, ALL, Default::default()).new)
         .iter()
         .map(|(_, i)| *i)
         .collect();
-    assert!(
-        SCRUBS.iter().all(|s| own.contains(&s.item.as_ref())),
-        "{own:?}"
-    );
+    assert!(SCRUBS.iter().all(|s| own.contains(&s.item)), "{own:?}");
 }
 
 /// Every talk a seed points a scrub at has its event rows, or the game

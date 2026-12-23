@@ -10,7 +10,7 @@ use serde::Deserialize;
 
 use crate::checks::ItemCheck;
 use crate::copies::MADE;
-use crate::known::{MapName, map};
+use crate::known::{ItemName, MapName, map};
 use crate::names::slug;
 use crate::settings::SilverRupees;
 
@@ -165,13 +165,13 @@ pub fn count(nn: usize) -> String {
 }
 
 /// The copy logic counts for puzzle `nn`'s door: one of its five rupees.
-pub fn rupee(nn: usize) -> String {
-    format!("{MADE}{RUPEE}{nn:02}")
+pub fn rupee(nn: usize) -> ItemName {
+    ItemName::of(&format!("{MADE}{RUPEE}{nn:02}"))
 }
 
 /// The pouch holding all of puzzle `nn`'s rupees at once.
-pub fn pouch(nn: usize) -> String {
-    format!("{MADE}{POUCH}{nn:02}")
+pub fn pouch(nn: usize) -> ItemName {
+    ItemName::of(&format!("{MADE}{POUCH}{nn:02}"))
 }
 
 const RUPEE: &str = "SilverRupee";
@@ -207,18 +207,13 @@ pub fn english_name(item: &str) -> Option<String> {
 }
 
 /// The copies `mode` deals: five rupees a puzzle, or one pouch.
-pub fn dealt(mode: SilverRupees) -> Vec<&'static str> {
-    static RUPEES: LazyLock<Vec<String>> = LazyLock::new(|| {
-        (numbered().flat_map(|(nn, _)| std::iter::repeat_n(rupee(nn), PER_PUZZLE))).collect()
-    });
-    static POUCHES: LazyLock<Vec<String>> =
-        LazyLock::new(|| numbered().map(|(nn, _)| pouch(nn)).collect());
-    let copies: &[String] = match mode {
-        SilverRupees::Vanilla => &[],
-        SilverRupees::Shuffled => &RUPEES,
-        SilverRupees::Pouches => &POUCHES,
-    };
-    copies.iter().map(String::as_str).collect()
+pub fn dealt(mode: SilverRupees) -> Vec<ItemName> {
+    let rupees = |nn| std::iter::repeat_n(rupee(nn), PER_PUZZLE);
+    match mode {
+        SilverRupees::Vanilla => Vec::new(),
+        SilverRupees::Shuffled => numbered().flat_map(|(nn, _)| rupees(nn)).collect(),
+        SilverRupees::Pouches => numbered().map(|(nn, _)| pouch(nn)).collect(),
+    }
 }
 
 /// Whether `item` is a silver rupee or pouch copy.
@@ -290,7 +285,7 @@ mod tests {
     #[test]
     fn a_copy_names_its_puzzle_and_nothing_else_reads_as_one() {
         needs_names!();
-        assert_eq!(rupee(3), "Item_Rando_SilverRupee03");
+        assert_eq!(rupee(3).get(), "Item_Rando_SilverRupee03");
         assert_eq!(copy_of(&rupee(3)), Some((3, false)));
         assert_eq!(copy_of(&pouch(17)), Some((17, true)));
         for other in [

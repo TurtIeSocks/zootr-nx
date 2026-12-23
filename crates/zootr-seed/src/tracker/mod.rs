@@ -17,6 +17,7 @@ use crate::dungeon::Dungeon;
 use crate::entrances::reveal;
 use crate::gamedata::{self, GameData};
 use crate::generate::{Door, DoorKind, Report, Spot};
+use crate::known::ItemName;
 use crate::savefile::Change;
 use crate::standing::{Age, CheckStatus, Standing};
 
@@ -166,7 +167,7 @@ impl Row {
     /// The row of a check no tracker follows, unchecked, in `status`.
     pub fn untracked(spot: Spot, status: CheckStatus) -> Self {
         Self {
-            got: Got::of(&spot.item),
+            got: Got::of(&ItemName::of(&spot.item)),
             spot,
             status,
             checked: false,
@@ -427,7 +428,7 @@ impl Tracker {
                 hint: (!checked)
                     .then(|| self.hints.get(&spot.hash).cloned())
                     .flatten(),
-                got: Got::of(&spot.item),
+                got: Got::of(&ItemName::of(&spot.item)),
             }
         };
         // A check generation left as impossible is no row.

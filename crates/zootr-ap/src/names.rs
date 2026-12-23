@@ -31,8 +31,8 @@ pub fn asked() -> Result<BTreeMap<&'static str, Vec<BTreeSet<&'static str>>>> {
             let levels = zootr_seed::hints::levels(wanted).iter().map(|l| l.0);
             let mut names = BTreeSet::new();
             for actor in std::iter::once(wanted).chain(levels) {
-                names.insert(item(actor.get(), false)?);
-                names.insert(item(actor.get(), true)?);
+                names.insert(item(actor, false)?);
+                names.insert(item(actor, true)?);
             }
             if !lines.contains(&names) {
                 lines.push(names);
@@ -56,7 +56,7 @@ pub fn locations(romfs: &Romfs, checks: &[ItemCheck]) -> Result<BTreeMap<u64, St
             hash: c.hash,
             area: c.area.clone(),
             holder: c.holder.clone(),
-            vanilla: c.item.clone(),
+            vanilla: c.item.to_string(),
             chest_name: item(&c.item, false)?.to_owned(),
             ..Default::default()
         });

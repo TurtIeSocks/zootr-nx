@@ -15,6 +15,7 @@ use super::{Counts, Slot, sells, sold};
 use crate::actors::Tables;
 use crate::checks::{Drop, copy_hash, dst, hash_of, links};
 use crate::gamedata::{GameData, Op};
+use crate::known::ItemName;
 use crate::settings::NewGame;
 use crate::shows::{and, by_name, copy_in, gate, not, or, steps, within};
 
@@ -23,7 +24,7 @@ pub struct Stand<'a> {
     pub slot: &'a Slot,
     pub actor: String,
     /// What it shows and sells.
-    pub item: &'a str,
+    pub item: &'a ItemName,
     pub placements: Vec<u64>,
     /// The sign under each placement that has one.
     pub signs: Vec<u64>,
@@ -270,7 +271,7 @@ mod tests {
             .find(|s| s.number == 1 && !s.presence.is_empty())
             .unwrap();
         let (of, own) = slot.presence.iter().next().unwrap();
-        let drops = HashMap::from([(slot.hash(), Drop::from(item::HOOKSHOT.to_string()))]);
+        let drops = HashMap::from([(slot.hash(), Drop::from(item::HOOKSHOT))]);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::One),
             on: Words::of([Setting::ProgressiveItems]),
@@ -285,8 +286,8 @@ mod tests {
         assert_eq!(
             mine,
             [
-                (actor.as_str(), item::HOOKSHOT.get()),
-                (format!("{actor}_1").as_str(), item::LONGSHOT.get())
+                (actor.as_str(), item::HOOKSHOT),
+                (format!("{actor}_1").as_str(), item::LONGSHOT)
             ]
         );
         let copy = copy_hash(*of, 1);
@@ -357,7 +358,7 @@ mod tests {
         let slots = super::super::slots(&romfs).unwrap();
         let slot = slots.iter().find(|s| !s.signs.is_empty()).unwrap();
         let (&of, &sign) = slot.signs.iter().next().unwrap();
-        let drops = HashMap::from([(slot.hash(), Drop::from(item::HOOKSHOT.to_string()))]);
+        let drops = HashMap::from([(slot.hash(), Drop::from(item::HOOKSHOT))]);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
             on: Words::of([Setting::ProgressiveItems]),
@@ -412,7 +413,7 @@ mod tests {
         let slots = super::super::slots(&romfs).unwrap();
         let slot = slots.iter().find(|s| !s.signs.is_empty()).unwrap();
         let &sign = slot.signs.values().next().unwrap();
-        let drops = HashMap::from([(slot.hash(), Drop::from(item::T_BOX_RUPEE_RED.to_string()))]);
+        let drops = HashMap::from([(slot.hash(), Drop::from(item::T_BOX_RUPEE_RED))]);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
             ..NewGame::default()

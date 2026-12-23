@@ -148,14 +148,14 @@ pub struct ItemKind {
     pub group: Group,
     /// The one `quick` runs from its group.
     pub quick: bool,
-    item: fn() -> String,
+    item: fn() -> ItemName,
     /// What its get changes, none for the trap, which gives nothing.
     pub effects: &'static [Effect],
 }
 
 impl ItemKind {
     /// The item as the pool names it.
-    pub fn item(&self) -> String {
+    pub fn item(&self) -> ItemName {
         (self.item)()
     }
 }
@@ -163,7 +163,7 @@ impl ItemKind {
 const fn kind(
     name: &'static str,
     (group, quick): (Group, bool),
-    item: fn() -> String,
+    item: fn() -> ItemName,
     effects: &'static [Effect],
 ) -> ItemKind {
     ItemKind {
@@ -187,19 +187,14 @@ pub const ITEMS: [ItemKind; 21] = [
     kind(
         "progressive",
         (Group::Gear, true),
-        || item::HOOKSHOT.to_string(),
+        || *item::HOOKSHOT,
         &[Effect::Owned, Effect::Level],
     ),
-    kind(
-        "major",
-        (Group::Gear, false),
-        || item::BOOMERANG.to_string(),
-        OWNED,
-    ),
+    kind("major", (Group::Gear, false), || *item::BOOMERANG, OWNED),
     kind(
         "slingshot",
         (Group::Gear, false),
-        || item::RANGE_SLING_SHOT.to_string(),
+        || *item::RANGE_SLING_SHOT,
         &[
             Effect::Owned,
             Effect::Capacity(item::BULLET_BAG_SMALL),
@@ -209,13 +204,13 @@ pub const ITEMS: [ItemKind; 21] = [
     kind(
         "equipment",
         (Group::Gear, false),
-        || item::OBJ_ARMOR_ZORA.to_string(),
+        || *item::OBJ_ARMOR_ZORA,
         OWNED,
     ),
     kind(
         "capacity",
         (Group::Gear, false),
-        || item::WALLET_MEDIUM.to_string(),
+        || *item::WALLET_MEDIUM,
         &[
             Effect::Owned,
             Effect::Capacity(item::WALLET_MEDIUM),
@@ -225,45 +220,25 @@ pub const ITEMS: [ItemKind; 21] = [
     kind(
         "magic",
         (Group::Gear, false),
-        || item::FAIRY_BLESS_MP.to_string(),
+        || *item::FAIRY_BLESS_MP,
         OWNED,
     ),
-    kind(
-        "bottle",
-        (Group::Gear, false),
-        || item::BOTTLE.to_string(),
-        OWNED,
-    ),
-    kind(
-        "mask",
-        (Group::Gear, false),
-        || item::MASK_KEATON.to_string(),
-        OWNED,
-    ),
+    kind("bottle", (Group::Gear, false), || *item::BOTTLE, OWNED),
+    kind("mask", (Group::Gear, false), || *item::MASK_KEATON, OWNED),
     kind(
         "song",
         (Group::Quest, true),
-        || item::MELODY_ZELDA_LULLABY.to_string(),
+        || *item::MELODY_ZELDA_LULLABY,
         OWNED,
     ),
     kind(
         "dungeon-reward",
         (Group::Quest, false),
-        || item::MEDAL_FOREST.to_string(),
+        || *item::MEDAL_FOREST,
         OWNED,
     ),
-    kind(
-        "trade",
-        (Group::Quest, false),
-        || item::POCKET_EGG.to_string(),
-        OWNED,
-    ),
-    kind(
-        "token",
-        (Group::Quest, false),
-        || item::TOKEN_GOLD.to_string(),
-        OWNED,
-    ),
+    kind("trade", (Group::Quest, false), || *item::POCKET_EGG, OWNED),
+    kind("token", (Group::Quest, false), || *item::TOKEN_GOLD, OWNED),
     kind(
         "small-key",
         (Group::Dungeon, true),
@@ -276,49 +251,39 @@ pub const ITEMS: [ItemKind; 21] = [
         || keys::boss(KEYS_OF),
         OWNED,
     ),
-    kind(
-        "map",
-        (Group::Dungeon, false),
-        || item::DUNGEON_MAP.to_string(),
-        OWNED,
-    ),
+    kind("map", (Group::Dungeon, false), || *item::DUNGEON_MAP, OWNED),
     kind(
         "heart-piece",
         (Group::Health, true),
-        || item::OBJ_HEART_PIECE.to_string(),
+        || *item::OBJ_HEART_PIECE,
         OWNED,
     ),
     kind(
         "heart-container",
         (Group::Health, false),
-        || item::OBJ_HEART_CONTAINER.to_string(),
+        || *item::OBJ_HEART_CONTAINER,
         OWNED,
     ),
     kind(
         "rupees",
         (Group::Filler, false),
-        || item::OBJ_RUPEE_RED.to_string(),
+        || *item::OBJ_RUPEE_RED,
         OWNED,
     ),
     kind(
         "ammo",
         (Group::Filler, false),
-        || item::BOMB_BUNDLE_SMALL.to_string(),
+        || *item::BOMB_BUNDLE_SMALL,
         // The bundle sets no flag of its own: it lands as bombs.
         &[Effect::Ammo(item::BOMB)],
     ),
     kind(
         "bombchus",
         (Group::Filler, false),
-        || item::BOMBCHU_BUNDLE_SMALL.to_string(),
+        || *item::BOMBCHU_BUNDLE_SMALL,
         &[Effect::Owned, Effect::Ammo(item::BOMBCHU)],
     ),
-    kind(
-        ICE_TRAP,
-        (Group::Filler, true),
-        || ice_traps::POOLED.to_string(),
-        &[],
-    ),
+    kind(ICE_TRAP, (Group::Filler, true), ice_traps::pooled, &[]),
 ];
 
 /// One item kind at one holder.

@@ -221,7 +221,7 @@ mod tests {
     }
 
     fn card_at(hash: u64) -> HashMap<u64, Drop> {
-        HashMap::from([(hash, Drop::from(CARD.to_string()))])
+        HashMap::from([(hash, Drop::from(CARD))])
     }
 
     #[test]
@@ -231,7 +231,7 @@ mod tests {
         assert!(moved(&card_at(ELSEWHERE)));
         assert!(!moved(&card_at(own)));
         assert!(!moved(&HashMap::new()));
-        let other = HashMap::from([(ELSEWHERE, Drop::from(item::BOTTLE.to_string()))]);
+        let other = HashMap::from([(ELSEWHERE, Drop::from(item::BOTTLE))]);
         assert!(!moved(&other));
     }
 

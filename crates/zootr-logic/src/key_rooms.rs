@@ -165,7 +165,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::known::map;
+    use crate::known::{ItemName, map};
     use crate::settings::Setting;
 
     fn at(dungeon: &str, room: Option<u32>) -> ItemCheck {
@@ -173,7 +173,7 @@ mod tests {
             file: crate::placed::dynamic_file(dungeon, dungeon),
             area: dungeon.into(),
             room,
-            ..crate::checks::chest(1, "Fake_Item")
+            ..crate::checks::chest(1, &ItemName::of("Fake_Item"))
         }
     }
 

@@ -55,7 +55,7 @@ fn away(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 fn adult_gear(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
-    owned: &[&str],
+    owned: &[ItemName],
     give: &[String],
 ) -> Result<()> {
     let gear = flows::timeline(romfs, GEAR)?;
@@ -64,8 +64,7 @@ fn adult_gear(
     // as held.
     let first = |names: &[&'static ItemName]| {
         let held = names.iter().find(|&&n| {
-            owned.contains(&crate::starting::chest_item(n).get())
-                || give.iter().any(|g| g == n.get())
+            owned.contains(crate::starting::chest_item(n)) || give.iter().any(|g| g == n.get())
         });
         held.map_or("", |n| n.get())
     };
@@ -171,7 +170,7 @@ pub fn boot(
     rewrites: &mut Rewrites,
     spawn: &str,
     adult: bool,
-    owned: &[&str],
+    owned: &[ItemName],
     give: &[String],
 ) -> Result<Vec<String>> {
     let (map, spot) = spawn.split_once('/').context("a spawn is MAP/SPOT")?;
@@ -226,7 +225,7 @@ mod tests {
     fn booted(
         romfs: &Romfs,
         spawn: &str,
-        owned: &[&str],
+        owned: &[ItemName],
         give: &[String],
     ) -> (Rewrites, Vec<String>) {
         let mut rewrites = Rewrites::new();
@@ -288,7 +287,7 @@ mod tests {
         let opening = |owned: &[&'static ItemName], give: &[&'static ItemName]| {
             let owned: Vec<_> = owned
                 .iter()
-                .map(|&n| crate::starting::chest_item(n).get())
+                .map(|&n| *crate::starting::chest_item(n))
                 .collect();
             let give: Vec<_> = give.iter().map(|n| n.get().to_string()).collect();
             let (rewrites, flags) = booted(&romfs, &adult_start(), &owned, &give);

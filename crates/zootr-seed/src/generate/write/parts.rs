@@ -111,7 +111,7 @@ impl<'a> Parts<'a> {
             dealt,
             twins,
             gone,
-            rupees: ammo::copies(drops.values().map(|d| d.item.as_str())),
+            rupees: ammo::copies(drops.values().map(|d| d.item.get())),
             enemies: crate::enemies::shuffle::draw(romfs, new_game)?,
         })
     }
@@ -263,7 +263,7 @@ impl<'a> Parts<'a> {
         for (copy, template, _) in
             &key_tints::made(KeyModes::of(new_game).copies(), copies, fortress)
         {
-            let names = [copy.clone()];
+            let names = [copy.to_string()];
             gamedata::join_structs(root, template.get(), &names)?;
         }
         // The file keeps the order they're added in, with three of the
@@ -503,7 +503,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL.get();
+        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL;
         let heart = Check::DekuTreeB2QueenGohmaHeart.hash();
         let keys: Vec<ItemCheck> = FORTRESS_KEYS.checks(&romfs).unwrap();
         let mut pieces: Vec<ItemCheck> = keys.clone();
@@ -515,7 +515,7 @@ mod tests {
                 .filter(|c| c.hash == heart),
         );
         let drops: HashMap<u64, Drop> = (pieces.iter())
-            .map(|c| (c.hash, Drop::from(arrows.to_owned())))
+            .map(|c| (c.hash, Drop::from(arrows)))
             .collect();
         let picked = picked::holders(&pieces, &drops);
         let gates = module_gates(&romfs, &gd, &pieces, &picked).unwrap();

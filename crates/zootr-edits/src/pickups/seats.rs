@@ -176,7 +176,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let drops = HashMap::from([(BOULDER, Drop::from(item::SHIELD_MIRROR.to_string()))]);
+        let drops = HashMap::from([(BOULDER, Drop::from(item::SHIELD_MIRROR))]);
         let (root, spots, _) = placed(BOULDER, &drops, Lines::climbing());
         let (boulder, lies) = (one(&root, BOULDER), one(&root, seat(BOULDER, 0)));
         // The boulder stays itself, minus its drop.
@@ -228,7 +228,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let drops = HashMap::from([(BOULDER, Drop::from(item::HOOKSHOT.to_string()))]);
+        let drops = HashMap::from([(BOULDER, Drop::from(item::HOOKSHOT))]);
         let (root, spots, steps) = placed(BOULDER, &drops, Lines::climbing());
         assert!(steps.copies.is_empty(), "the seats copy the boulder");
         for k in 0..2 {

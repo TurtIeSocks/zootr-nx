@@ -24,7 +24,7 @@ use crate::flows::{
 };
 use crate::gifts::levels::Level;
 use crate::known::field::VALUE;
-use crate::known::{field, item};
+use crate::known::{ItemName, field, item};
 use crate::prices::Asking;
 use crate::settings::Scrubs;
 
@@ -47,7 +47,7 @@ pub fn write(
         if edits.iter().any(|(_, item)| plain(item)) {
             plain_sale(flow)?;
         }
-        let mut sales: Vec<&str> = Vec::new();
+        let mut sales: Vec<&ItemName> = Vec::new();
         for &(s, item) in &edits {
             match s.branch {
                 Branch::Secret => {
@@ -71,7 +71,12 @@ pub fn write(
 /// Hyrule Field's sale, the step Link gets picked before its shop opens:
 /// each step opens its own copy of the shop, naming that step and showing
 /// the hearts only for a heart, as the pouch root's sales do.
-pub(super) fn secret(flow: &mut Flowchart, item: &str, price: Value, level: Level) -> Result<()> {
+pub(super) fn secret(
+    flow: &mut Flowchart,
+    item: &ItemName,
+    price: Value,
+    level: Level,
+) -> Result<()> {
     let talk = reachable(flow, SECRET)?;
     let only = |mut found: Vec<u16>, what| {
         found.retain(|e| talk.contains(e));
@@ -83,7 +88,7 @@ pub(super) fn secret(flow: &mut Flowchart, item: &str, price: Value, level: Leve
         "secret item shows",
     )?;
     set_sale(&mut flow.events[sale as usize].kind, item, price)?;
-    if *item != **HEART {
+    if item != HEART {
         sold_out(flow, item)?;
     }
     let opens = run_into(flow, sale);
@@ -119,7 +124,7 @@ pub(super) fn secret(flow: &mut Flowchart, item: &str, price: Value, level: Leve
 
 /// Make `ONE_TIME` call `sale` sell `item` at `price`, through
 /// `PLAIN_ONE_TIME` for a plain item.
-fn set_sale(sale: &mut EventKind, item: &str, price: Value) -> Result<()> {
+fn set_sale(sale: &mut EventKind, item: &ItemName, price: Value) -> Result<()> {
     if let EventKind::SubFlow { entry_point, .. } = sale
         && plain(item)
     {
@@ -132,7 +137,7 @@ fn set_sale(sale: &mut EventKind, item: &str, price: Value) -> Result<()> {
 }
 
 /// Point the riddle scrub's sold-out talks at their lines naming `item`.
-fn sold_out(flow: &mut Flowchart, item: &str) -> Result<()> {
+fn sold_out(flow: &mut Flowchart, item: &ItemName) -> Result<()> {
     for like in SOLD_OUT {
         let id = |label: &str| format!("{}:{label}", *TEXT);
         let talks = flows::talking(flow, |said| said == id(like));
@@ -197,7 +202,7 @@ fn open(flow: &mut Flowchart, opens: &[u16], shown: u16, sale: u16) -> Result<u1
 /// Put a compare for each of `sales` in front of the vanilla chain. A match
 /// sells the item at the price the spot's talk passed, the step Link owns
 /// for one that asks.
-fn sell(flow: &mut Flowchart, sales: &[&str], level: Level) -> Result<()> {
+fn sell(flow: &mut Flowchart, sales: &[&ItemName], level: Level) -> Result<()> {
     if sales.is_empty() {
         return Ok(());
     }
@@ -305,7 +310,7 @@ fn plain_sale(flow: &mut Flowchart) -> Result<()> {
 /// After the talk reads the placement's item, swap in `SELECTED`'s item if
 /// a plain spot's entry left one there, and clear it. Anyone else's talk
 /// finds it empty and carries on.
-fn hook(flow: &mut Flowchart, items: &[&str]) -> Result<()> {
+fn hook(flow: &mut Flowchart, items: &[&ItemName]) -> Result<()> {
     let root = reachable(flow, ROOT)?;
     let mut reads = flows::running(flow, WRITE_ITEM);
     reads.retain(|e| root.contains(e));
@@ -340,11 +345,11 @@ fn hook(flow: &mut Flowchart, items: &[&str]) -> Result<()> {
 /// sell, runs what the spot's talk ran before with the spot's price, then
 /// sets the spot's own Bool once Link pays. Never the vanilla sold Bool,
 /// which spots share.
-fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> Result<()> {
+fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &ItemName)], scrubs: Asking) -> Result<()> {
     if spots.is_empty() {
         return Ok(());
     }
-    let mut items: Vec<&str> = (spots.iter().map(|(_, item)| *item))
+    let mut items: Vec<&ItemName> = (spots.iter().map(|(_, item)| *item))
         .filter(|i| plain(i))
         .collect();
     items.sort();

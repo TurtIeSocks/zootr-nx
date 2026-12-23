@@ -347,7 +347,7 @@ fn worn(level: &str) -> Option<&'static ItemName> {
 /// What a holder dealt `item` shows, as a stand-in does: a song's
 /// medallion, a worn item's own actor, a copy the seed makes (a key, a
 /// trap passing for something), else the item's pack.
-pub(crate) fn shown(romfs: &Romfs, item: &str, items: &Items) -> Result<Shown> {
+pub(crate) fn shown(romfs: &Romfs, item: &ItemName, items: &Items) -> Result<Shown> {
     if let Some(medal) = notes::note(item) {
         return Ok(Shown {
             project: medal.to_owned(),
@@ -367,23 +367,23 @@ pub(crate) fn shown(romfs: &Romfs, item: &str, items: &Items) -> Result<Shown> {
 /// slot and the cows too, not just [`crate::holders::roster::all`]), the rupees a
 /// pool fills with, and each level of a progressive line. A song shows its
 /// medallion, which the seed makes.
-pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
+pub fn items(romfs: &Romfs) -> Result<Vec<ItemName>> {
     let shops = crate::shops::checks(&crate::shops::slots(romfs)?, crate::shops::Counts::EVERY);
-    let mut items: Vec<String> = (crate::holders::roster::all(romfs)?.into_iter())
+    let mut items: Vec<ItemName> = (crate::holders::roster::all(romfs)?.into_iter())
         .chain(crate::pickups::every(romfs)?)
         .chain(shops)
         .chain(crate::cows::dealt(romfs, true)?)
         .chain(crate::signs::dealt(romfs, true)?)
         .map(|c| c.item)
         .collect();
-    items.extend(RUPEES.map(|r| r.to_string()));
+    items.extend(RUPEES);
     // What settings add (masks, bottle contents) and the copies a seed
     // makes (keys, maps, silver pouches): no check holds them as its own.
     // A trap shows the item it passes for, never itself.
     let held = crate::item_names::named().filter(|i| *i != crate::ice_traps::POOLED);
-    items.extend(held.map(str::to_owned));
+    items.extend(held);
     let levels = crate::progressive::LINES.iter().flat_map(|l| l.iter());
-    items.extend(levels.map(|(level, _)| level.to_string()));
+    items.extend(levels.map(|(level, _)| *level));
     items.retain(|i| notes::note(i).is_none());
     items.sort();
     items.dedup();
@@ -675,7 +675,7 @@ mod tests {
     fn every_item_a_seed_can_hold_has_a_look() {
         let Some(romfs) = dev_dump() else { return };
         let items = items(&romfs).unwrap();
-        let missing: Vec<&str> = (crate::item_names::named())
+        let missing: Vec<ItemName> = (crate::item_names::named())
             .filter(|i| notes::note(i).is_none() && *i != crate::ice_traps::POOLED)
             .filter(|i| !items.iter().any(|have| have == i))
             .collect();
@@ -689,10 +689,10 @@ mod tests {
     fn the_items_hold_pickups_shop_wares_and_milk() {
         let Some(romfs) = dev_dump() else { return };
         let items = items(&romfs).unwrap();
-        let all: BTreeSet<String> = (crate::holders::roster::all(&romfs).unwrap().into_iter())
+        let all: BTreeSet<ItemName> = (crate::holders::roster::all(&romfs).unwrap().into_iter())
             .map(|c| c.item)
             .collect();
-        let more: Vec<&String> = items.iter().filter(|i| !all.contains(*i)).collect();
+        let more: Vec<&ItemName> = items.iter().filter(|i| !all.contains(*i)).collect();
         assert!(items.iter().any(|i| i == item::OBJ_HEART_CONTAINER.get()));
         assert!(more.len() > RUPEES.len(), "only {more:?} beyond the checks");
     }
@@ -703,7 +703,7 @@ mod tests {
         let read = |p: &str| romfs.read(p);
         let new_game = NewGame::default();
         let hidden = |item: &ItemName| {
-            let shown = shown(&romfs, item.get(), &Items::new(&new_game, &[])).unwrap();
+            let shown = shown(&romfs, item, &Items::new(&new_game, &[])).unwrap();
             shown.hidden(&read).unwrap()
         };
         assert!(hidden(crate::known::item::LONGSHOT).contains(field::TIP_HOOK_SHOT.get()));
@@ -828,7 +828,7 @@ mod tests {
             .chain(notes::normal_maps(&romfs).unwrap())
             .collect();
         let read = |p: &str| made.get(p).cloned().map_or_else(|| romfs.read(p), Ok);
-        let song = crate::known::item::MELODY_STORM_SONG.get();
+        let song = crate::known::item::MELODY_STORM_SONG;
         let shown = shown(&romfs, song, &Items::new(&NewGame::default(), &[])).unwrap();
         let files = BASS.build(&read, &shown, 1).unwrap();
         let (lo, hi) = bounds(positions(&files[0].1, &BASS.body(&files[0].1).unwrap()).unwrap());

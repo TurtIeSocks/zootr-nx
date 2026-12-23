@@ -166,7 +166,7 @@ mod tests {
     use ounce_formats::Value;
 
     fn moved(hash: u64) -> HashMap<u64, Drop> {
-        HashMap::from([(hash, Drop::from(item::BOTTLE.to_string()))])
+        HashMap::from([(hash, Drop::from(item::BOTTLE))])
     }
 
     fn written(drops: &HashMap<u64, Drop>) -> Flowchart {

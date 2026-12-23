@@ -20,7 +20,7 @@ use crate::checks::Drop;
 use crate::flows::{self, Bools, Rewrites, string};
 use crate::gifts::levels::Level;
 use crate::grant;
-use crate::known::{ActorName, EntryName, FlowName, actor, entry, flow};
+use crate::known::{ActorName, EntryName, FlowName, ItemName, actor, entry, flow};
 use crate::rsdb;
 
 /// A sign's read: its talk naming its placement's own text.
@@ -227,7 +227,7 @@ fn after(
     held: &EventKind,
     at: u16,
     flag: &str,
-    item: &str,
+    item: &ItemName,
     level: Level,
 ) -> Result<()> {
     let EventKind::Action { next, .. } = flow.events[at as usize].kind else {

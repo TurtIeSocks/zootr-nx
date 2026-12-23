@@ -10,7 +10,7 @@ use crate::actors;
 use crate::checks::{self, Drop};
 use crate::events::Flows;
 use crate::flows::Rewrites;
-use crate::known::{actor, flow, item};
+use crate::known::{ItemName, actor, flow, item};
 use crate::progress::{Run, Step, StepEvent};
 use crate::settings::{At, DungeonRewards, NewGame, Setting, Settings, Words};
 use crate::shuffle::Fixed;
@@ -169,7 +169,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
         progress: vec![crate::steps::named(SageOfSpirit::Step02)],
         ..Default::default()
     };
-    let card = HashMap::from([(1, Drop::from(crate::carpenters::CARD.to_string()))]);
+    let card = HashMap::from([(1, Drop::from(crate::carpenters::CARD))]);
     let all = Flows::shared(&romfs).unwrap();
     let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &card).unwrap();
     for name in [opening::OPENING, flow::GET_POUCH_CONTENT, flow::NPC_COMMON] {
@@ -326,7 +326,9 @@ fn fish_are_checks_bools_and_spots_only_with_fishsanity_on() {
     let lines = crate::progressive::Lines::of(&NewGame::default());
     let placements: usize = (on_report.spots.iter())
         .filter(|s| crate::fish::is_holder(&s.holder))
-        .map(|s| crate::shows::steps(&s.item, lines).map_or(1, |steps| steps.len()) + 1)
+        .map(|s| {
+            crate::shows::steps(&ItemName::of(&s.item), lines).map_or(1, |steps| steps.len()) + 1
+        })
         .sum();
     let words = zootr_hook::Spot::WORDS as usize;
     assert_eq!(

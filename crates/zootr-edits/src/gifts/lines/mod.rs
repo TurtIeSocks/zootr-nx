@@ -36,7 +36,7 @@ struct Dealt<'a> {
     file: &'static str,
     line: &'static str,
     named: &'static ItemName,
-    item: &'a str,
+    item: &'a ItemName,
     after: bool,
     in_place: bool,
 }
@@ -70,17 +70,17 @@ fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
 }
 
 /// The label of `line`'s copy naming `item`.
-fn label(line: &str, item: &str) -> String {
+fn label(line: &str, item: &ItemName) -> String {
     format!("{line}_{item}")
 }
 
 /// The full name of `line`'s copy in `file` naming `item`, as a talk says it.
-fn copy(file: &str, line: &str, item: &str) -> String {
+fn copy(file: &str, line: &str, item: &ItemName) -> String {
     format!("{file}:{}", label(line, item))
 }
 
 /// The line copy naming `item` that `message` is, as its file and line.
-fn copy_of<'a>(message: &str, item: &str) -> Option<(&'a str, &'a str)> {
+fn copy_of<'a>(message: &str, item: &ItemName) -> Option<(&'a str, &'a str)> {
     NAMED
         .iter()
         .map(|n| (n.file.as_str(), n.line))
@@ -89,7 +89,7 @@ fn copy_of<'a>(message: &str, item: &str) -> Option<(&'a str, &'a str)> {
 
 /// Point a talk or a sale's paid line, a copy naming `from`, at the copy
 /// naming `to`. A chain by level gives `to` instead.
-pub(super) fn repoint(params: &mut Params, from: &str, to: &str) -> Result<()> {
+pub(super) fn repoint(params: &mut Params, from: &ItemName, to: &ItemName) -> Result<()> {
     for key in [MESSAGE, PAID] {
         let named = param(params, key).and_then(|m| copy_of(m, from));
         if let Some((file, line)) = named {
@@ -101,7 +101,7 @@ pub(super) fn repoint(params: &mut Params, from: &str, to: &str) -> Result<()> {
 
 /// The talks of `flow` saying a line copy naming `item`. Each is said
 /// before the grant, so a chain by level puts one in front of each too.
-pub(super) fn talks(flow: &Flowchart, item: &str) -> Vec<u16> {
+pub(super) fn talks(flow: &Flowchart, item: &ItemName) -> Vec<u16> {
     flows::talking(flow, |m| copy_of(m, item).is_some())
 }
 
@@ -137,7 +137,7 @@ pub fn lines(drops: &HashMap<u64, Drop>, progressive: progressive::Lines) -> Vec
                 .then(|| levels::steps(d.item, progressive))
                 .into_iter()
                 .flatten();
-            let mut items: Vec<&str> = steps.collect();
+            let mut items: Vec<&ItemName> = steps.collect();
             if !items.contains(&d.item) {
                 items.push(d.item);
             }
@@ -182,7 +182,7 @@ pub(super) fn retalk(
 /// item dealt and the line's copy naming it.
 pub(super) struct Leveled<'a> {
     pub flow: &'static FlowName,
-    pub item: &'a str,
+    pub item: &'a ItemName,
     pub says: String,
     pub after: bool,
 }
@@ -207,7 +207,7 @@ pub(super) fn leveled(
 /// The events of `flow` saying `from`, each by the param saying it: a
 /// talk, or a sale of `item` once paid. A sale of anything else keeps its
 /// line.
-fn sayers(flow: &Flowchart, from: &str, item: &str) -> Vec<(usize, &'static Name)> {
+fn sayers(flow: &Flowchart, from: &str, item: &ItemName) -> Vec<(usize, &'static Name)> {
     let says = |e: &Event| match &e.kind {
         EventKind::Action { params, .. } => {
             (param(params, MESSAGE) == Some(from)).then_some(MESSAGE)
@@ -225,7 +225,7 @@ fn sayers(flow: &Flowchart, from: &str, item: &str) -> Vec<(usize, &'static Name
 
 /// Swap `from` for `to` in every event of `flow` saying it ([`sayers`]),
 /// at least one.
-fn point(flow: &mut Flowchart, from: &str, to: &str, item: &str) -> Result<()> {
+fn point(flow: &mut Flowchart, from: &str, to: &str, item: &ItemName) -> Result<()> {
     let sayers = sayers(flow, from, item);
     ensure!(!sayers.is_empty(), "{} never says {from}", flow.name);
     for (at, key) in sayers {
@@ -253,10 +253,10 @@ mod tests {
         flow
     }
 
-    fn goron_gives(item: &str) -> HashMap<u64, Drop> {
+    fn goron_gives(item: &ItemName) -> HashMap<u64, Drop> {
         let gift = (GIFTS.iter()).find(|g| g.flow == gift_flow(&NAMED[0]));
         let gift = gift.unwrap();
-        HashMap::from([(gift.hash(), Drop::from(item.to_owned()))])
+        HashMap::from([(gift.hash(), Drop::from(item))])
     }
 
     /// Every `MessageId` Link the Goron's flow says, after `drops`.
@@ -323,8 +323,8 @@ mod tests {
             assert!(said.contains(&copy), "{copy} not in {said:?}");
         }
         let written = &lines(&drops, crate::progressive::Lines::climbing())[0].new;
-        let named: Vec<&str> = written.iter().map(|(_, i)| *i).collect();
-        assert_eq!(named, [item::HOOKSHOT.get(), item::LONGSHOT.get()]);
+        let named: Vec<&ItemName> = written.iter().map(|(_, i)| *i).collect();
+        assert_eq!(named, [item::HOOKSHOT, item::LONGSHOT]);
     }
 
     #[test]
@@ -336,7 +336,7 @@ mod tests {
         let (flow, file, line) = (gift_flow(n), &n.file, n.line);
         let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
         let mut rewrites = Rewrites::default();
-        let drops = HashMap::from([(gift.hash(), Drop::from("Item_A".to_owned()))]);
+        let drops = HashMap::from([(gift.hash(), Drop::from(ItemName::of("Item_A")))]);
         super::super::give_all(
             &romfs,
             &Flows::shared(&romfs).unwrap(),
@@ -381,7 +381,7 @@ mod tests {
 
     /// Dampe's race flow after the gift pass, his Hookshot chest dealt
     /// `item`.
-    fn race_after(item: &str, progressive: bool) -> (HashMap<u64, Drop>, Flowchart) {
+    fn race_after(item: &ItemName, progressive: bool) -> (HashMap<u64, Drop>, Flowchart) {
         let flow = flow::MINI_GAME_DAMPE_RACE;
         flow_after(flow, dampe::HOOKSHOT_CHEST.hash(), item, progressive)
     }
@@ -390,11 +390,11 @@ mod tests {
     pub(super) fn flow_after(
         flow: &FlowName,
         hash: u64,
-        item: &str,
+        item: &ItemName,
         progressive: bool,
     ) -> (HashMap<u64, Drop>, Flowchart) {
         let romfs = dev_dump().unwrap();
-        let drops = HashMap::from([(hash, Drop::from(item.to_owned()))]);
+        let drops = HashMap::from([(hash, Drop::from(item))]);
         let mut rewrites = Rewrites::default();
         super::super::give_all(
             &romfs,
@@ -450,7 +450,7 @@ mod tests {
         assert_eq!(dampe.len(), 3);
         for l in dampe {
             assert_eq!(l.like.1, item::HOOKSHOT.get());
-            assert_eq!(l.new, [(label(l.like.0, item::HAMMER), item::HAMMER.get())]);
+            assert_eq!(l.new, [(label(l.like.0, item::HAMMER), item::HAMMER)]);
         }
     }
 
@@ -505,8 +505,8 @@ mod tests {
         }
         let lines = lines(&drops, crate::progressive::Lines::climbing());
         for l in lines.iter().filter(|l| l.file == file) {
-            let named: Vec<&str> = l.new.iter().map(|(_, i)| *i).collect();
-            assert_eq!(named, levels.map(|l| l.get()));
+            let named: Vec<&ItemName> = l.new.iter().map(|(_, i)| *i).collect();
+            assert_eq!(named, levels);
         }
     }
 
@@ -542,18 +542,18 @@ mod tests {
         let dampe: Vec<_> = lines.iter().filter(|l| l.file == file).collect();
         assert_eq!(dampe.len(), 3);
         for l in dampe {
-            let named: Vec<&str> = l.new.iter().map(|(_, i)| *i).collect();
-            assert!(!named.contains(&copy.as_str()), "{named:?}");
+            let named: Vec<&ItemName> = l.new.iter().map(|(_, i)| *i).collect();
+            assert!(!named.contains(&&copy), "{named:?}");
             assert!(
-                named.contains(&crate::ammo::without(Default::default()).get()),
+                named.contains(&crate::ammo::without(Default::default())),
                 "{named:?}"
             );
-            assert!(named.contains(&ammo.get()), "{named:?}");
+            assert!(named.contains(&ammo), "{named:?}");
         }
     }
 
     /// Anju's flow after the gift pass, her check dealt `item`.
-    fn anju_after(item: &str) -> (HashMap<u64, Drop>, Flowchart) {
+    fn anju_after(item: &ItemName) -> (HashMap<u64, Drop>, Flowchart) {
         let flow = flow::MINIGAME_CATCH_CUCCO;
         let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
         flow_after(flow, gift.hash(), item, false)
@@ -589,7 +589,7 @@ mod tests {
         assert_eq!(labels, ANJU_PROMISES.map(|(_, l)| l.get()));
         for l in anju {
             assert_eq!(l.like.1, item::BOTTLE.get());
-            let named = [(label(l.like.0, item::HAMMER), item::HAMMER.get())];
+            let named = [(label(l.like.0, item::HAMMER), item::HAMMER)];
             assert_eq!(l.new, named);
         }
     }
@@ -610,7 +610,7 @@ mod tests {
     }
 
     /// Anju's flow as adult after the gift pass, her check dealt `item`.
-    fn anju_adult_after(item: &str) -> (HashMap<u64, Drop>, Flowchart) {
+    fn anju_adult_after(item: &ItemName) -> (HashMap<u64, Drop>, Flowchart) {
         let flow = actor::NPC_HYLIA_049_ADULT.flow();
         let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
         flow_after(flow, gift.hash(), item, false)
@@ -647,7 +647,7 @@ mod tests {
         assert_eq!(labels, ANJU_ADULT_OFFERS.map(|(_, l)| l.get()));
         for l in anju {
             assert_eq!(l.like.1, item::POCKET_CUCCO.get());
-            let named = [(label(l.like.0, item::HAMMER), item::HAMMER.get())];
+            let named = [(label(l.like.0, item::HAMMER), item::HAMMER)];
             assert_eq!(l.new, named);
         }
     }
@@ -678,7 +678,7 @@ mod tests {
     fn dampe_names_his_chest_s_item_in_english() {
         let Some(romfs) = dev_dump() else { return };
         let chest = dampe::HOOKSHOT_CHEST;
-        let drops = HashMap::from([(chest.hash(), Drop::from(item::HAMMER.to_string()))]);
+        let drops = HashMap::from([(chest.hash(), Drop::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());
         let line = in_english(&romfs, &[], &lines, lines[0].file);
         assert_eq!(lines.len(), 3);
@@ -707,7 +707,7 @@ mod tests {
         let flow = crate::known::flow::MINIGAME_CATCH_CUCCO;
         let anju = GIFTS.iter().find(|g| g.flow == flow);
         let hash = anju.unwrap().hash();
-        let drops = HashMap::from([(hash, Drop::from(item::HAMMER.to_string()))]);
+        let drops = HashMap::from([(hash, Drop::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());
         let copies = crate::time_savers::captions(&crate::settings::NewGame {
             anju_cuccos: cuccos,
@@ -763,7 +763,7 @@ mod tests {
             .iter()
             .find(|g| g.flow == actor::NPC_HYLIA_049_ADULT.flow());
         let hash = anju.unwrap().hash();
-        let drops = HashMap::from([(hash, Drop::from(item::HAMMER.to_string()))]);
+        let drops = HashMap::from([(hash, Drop::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());
         let file = format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_ADULT);
         let line = in_english(&romfs, &[], &lines, &file);
@@ -796,7 +796,7 @@ mod tests {
     fn dealt_the_hammer(giver: &str, file: &Name, line: &Name) -> (String, String) {
         let romfs = dev_dump().unwrap();
         let gift = GIFTS.iter().find(|g| g.giver == giver);
-        let drops = HashMap::from([(gift.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
+        let drops = HashMap::from([(gift.unwrap().hash(), Drop::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());
         let file = format!("{}/{file}", field::EVENT_FLOW_MSG);
         let said = in_english(&romfs, &[], &lines, &file);

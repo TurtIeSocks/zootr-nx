@@ -7,6 +7,7 @@ use anyhow::{Result, bail};
 use crate::checks::ItemCheck;
 use crate::gifts;
 use crate::keys;
+use crate::known::ItemName;
 use crate::narrowing::{Let, shuffleable};
 use crate::pool;
 use crate::progressive::Lines;
@@ -46,14 +47,14 @@ fn unique_chests(checks: &[ItemCheck], open: Let) -> Result<Vec<&ItemCheck>> {
 pub type Fixed = BTreeMap<u64, String>;
 
 /// The pool's items, each with the check (by hash) its slot came from.
-struct Pool<'a> {
-    items: Vec<&'a str>,
+struct Pool {
+    items: Vec<ItemName>,
     from: Vec<u64>,
 }
 
-impl<'a> Pool<'a> {
+impl Pool {
     /// One slot per check of `checks`, holding what `item` gives for it.
-    fn of(checks: &[&'a ItemCheck], item: impl Fn(&'a ItemCheck) -> &'a str) -> Self {
+    fn of(checks: &[&ItemCheck], item: impl Fn(&ItemCheck) -> ItemName) -> Self {
         Self {
             items: checks.iter().map(|&c| item(c)).collect(),
             from: checks.iter().map(|c| c.hash).collect(),
@@ -65,12 +66,12 @@ impl<'a> Pool<'a> {
     /// A key copy needs a Red Rupee stand-in ([`keys::deal_copies`]), so
     /// a fallback that is one goes last: a pinned key chest whose item the
     /// pool has no more of leaves its stand-in to the keys.
-    fn take(&mut self, item: &str, fallback: &str) {
-        let stand_in = |i: &str| *keys::INSTEAD == *i;
-        let first = |want: &str| self.items.iter().position(|&i| i == want);
+    fn take(&mut self, item: &ItemName, fallback: &ItemName) {
+        let stand_in = |i: &ItemName| i == keys::INSTEAD;
+        let first = |want: &ItemName| self.items.iter().position(|i| i == want);
         let at = (first(item))
             .or_else(|| first(fallback).filter(|_| !stand_in(fallback)))
-            .or_else(|| self.items.iter().rposition(|&i| !stand_in(i)));
+            .or_else(|| self.items.iter().rposition(|i| !stand_in(i)));
         if let Some(at) = at.or(self.items.len().checked_sub(1)) {
             self.items.swap_remove(at);
             self.from.swap_remove(at);
@@ -80,7 +81,7 @@ impl<'a> Pool<'a> {
 
 /// Each starting item that left the pool, with the check (by hash) whose
 /// slot it left.
-pub type Started<'a> = Vec<(&'a str, u64)>;
+pub type Started = Vec<(ItemName, u64)>;
 
 /// What a seed deals out.
 pub struct Deal<'a> {
@@ -91,16 +92,16 @@ pub struct Deal<'a> {
     /// One item per free check: each free check's own in vanilla mode, else
     /// the pool. Each starting item leaves it for a filler, and progressive
     /// lines hold their first level.
-    pub items: Vec<&'a str>,
+    pub items: Vec<ItemName>,
     /// Each starting item that left the pool, with the check (by hash)
     /// whose slot it left, for the spoiler's Start column.
-    pub started: Started<'a>,
+    pub started: Started,
     /// What settings add to the pool (`pool::added`), at the
     /// level the pool holds each.
-    pub added: Vec<&'a str>,
+    pub added: Vec<ItemName>,
     /// Each of `added` with the rupee it took. One that finds none
     /// refuses the deal.
-    pub traded: Vec<(&'a str, &'a str)>,
+    pub traded: Vec<(ItemName, ItemName)>,
     /// The checks that hold their own item without a shuffle, by hash: the
     /// ones a setting keeps (`pool`), and in vanilla mode every free one.
     pub kept: Vec<u64>,
@@ -173,7 +174,7 @@ pub fn unshuffled<'a>(checks: &'a [ItemCheck], new_game: &NewGame) -> Result<Vec
 
 /// `check`'s own item as the pool holds it: Weird Egg ✅ holds the cucco
 /// (`gifts::egg`).
-fn pooled(check: &ItemCheck) -> &str {
+fn pooled(check: &ItemCheck) -> &ItemName {
     gifts::in_play(check).unwrap_or_else(|| keys::pooled(check))
 }
 
@@ -216,20 +217,23 @@ mod tests {
         }
     }
 
-    pub(super) fn holding<'a>(placements: &'a [Placement], hash: u64) -> &'a str {
+    pub(super) fn holding(placements: &[Placement], hash: u64) -> &'static str {
         placements
             .iter()
             .find(|p| p.check.hash == hash)
             .unwrap()
             .item
+            .get()
     }
 
     #[test]
     fn maps_and_compasses_move_as_their_dungeon_s_copies_to_any_chest() {
         needs_names!();
-        let mut checks: Vec<_> = (1..=40).map(|h| chest(h, "Item_A")).collect();
-        checks[0].item = MAPS_COMPASSES[0].to_string();
-        checks[1].item = MAPS_COMPASSES[1].to_string();
+        let mut checks: Vec<_> = (1..=40)
+            .map(|h| chest(h, &ItemName::of("Item_A")))
+            .collect();
+        checks[0].item = ItemName::of(MAPS_COMPASSES[0]);
+        checks[1].item = ItemName::of(MAPS_COMPASSES[1]);
         checks[..2]
             .iter_mut()
             .for_each(|c| c.area = crate::known::map::FOREST_TEMPLE.to_string());
@@ -254,7 +258,7 @@ mod tests {
             }
             assert!(
                 p.iter()
-                    .all(|p| !MAPS_COMPASSES.iter().any(|m| **m == *p.item))
+                    .all(|p| !MAPS_COMPASSES.iter().any(|m| m.get() == p.item.get()))
             );
         }
         assert!(moved);
@@ -265,8 +269,8 @@ mod tests {
     /// Two plain chests and a key chest of each kind.
     pub(super) fn with_keys() -> Vec<ItemCheck> {
         vec![
-            chest(1, "Item_A"),
-            chest(2, "Item_B"),
+            chest(1, &ItemName::of("Item_A")),
+            chest(2, &ItemName::of("Item_B")),
             chest(3, keys::SMALL),
             chest(4, keys::BOSS),
         ]
@@ -306,24 +310,28 @@ mod tests {
     #[test]
     fn a_pin_the_pool_lacks_leaves_the_key_stand_ins() {
         needs_names!();
-        let red = keys::INSTEAD.get();
+        let red = keys::INSTEAD;
+        let [a, fake] = ["Item_A", "Item_Fake"].map(ItemName::of);
         let mut pool = Pool {
-            items: vec!["Item_A", red, "Item_B", red],
+            items: vec![a, *red, ItemName::of("Item_B"), *red],
             from: vec![1, 2, 3, 4],
         };
-        pool.take("Item_Fake", red);
-        assert_eq!(pool.items, ["Item_A", red, red]);
-        pool.take("Item_A", red);
+        pool.take(&fake, red);
+        assert_eq!(pool.items, [&a, red, red]);
+        pool.take(&a, red);
         assert_eq!(pool.items, [red, red]);
         // With only stand-ins left, one goes.
-        pool.take("Item_Fake", red);
+        pool.take(&fake, red);
         assert_eq!(pool.items, [red]);
     }
 
     #[test]
     fn vanilla_leaves_unplaced_chests_alone() {
         needs_names!();
-        let checks = [chest(1, "Item_A"), chest(2, "Item_B")];
+        let checks = [
+            chest(1, &ItemName::of("Item_A")),
+            chest(2, &ItemName::of("Item_B")),
+        ];
         let fixed = Fixed::from([(1, item::HOOKSHOT.to_string())]);
         let p = shuffle(&checks, 7, &fixed, &game(true, &[])).unwrap();
         assert_eq!(
@@ -344,8 +352,8 @@ mod tests {
     #[test]
     fn a_starting_item_leaves_the_pool_for_a_filler() {
         needs_names!();
-        let sword = item::SWORD_KOKIRI.get();
-        let checks = [chest(1, sword), chest(2, "Item_B")];
+        let sword = item::SWORD_KOKIRI;
+        let checks = [chest(1, sword), chest(2, &ItemName::of("Item_B"))];
         let none = Fixed::new();
         for vanilla in [false, true] {
             let p = shuffle(&checks, 7, &none, &game(vanilla, &[Item::KokiriSword])).unwrap();
@@ -360,20 +368,27 @@ mod tests {
     #[test]
     fn a_starting_item_names_the_check_whose_slot_it_left() {
         needs_names!();
-        let sword = item::SWORD_KOKIRI.get();
-        let checks = [chest(1, "Item_A"), chest(2, sword), chest(3, "Item_C")];
+        let sword = item::SWORD_KOKIRI;
+        let checks = [
+            chest(1, &ItemName::of("Item_A")),
+            chest(2, sword),
+            chest(3, &ItemName::of("Item_C")),
+        ];
         // Plando takes chest 1's slot, which moves the slots after it.
         let fixed = Fixed::from([(1, "Item_B".to_string())]);
         for vanilla in [false, true] {
             let deal = deal(&checks, &fixed, &game(vanilla, &[Item::KokiriSword])).unwrap();
-            assert_eq!(deal.started, [(sword, 2)], "vanilla {vanilla}");
+            assert_eq!(deal.started, [(*sword, 2)], "vanilla {vanilla}");
         }
     }
 
     #[test]
     fn a_starting_item_outside_the_pool_changes_nothing() {
         needs_names!();
-        let checks = [chest(1, "Item_A"), chest(2, "Item_B")];
+        let checks = [
+            chest(1, &ItemName::of("Item_A")),
+            chest(2, &ItemName::of("Item_B")),
+        ];
         let none = Fixed::new();
         let p = shuffle(&checks, 7, &none, &game(true, &[Item::DekuShield])).unwrap();
         assert_eq!((holding(&p, 1), holding(&p, 2)), ("Item_A", "Item_B"));
@@ -386,11 +401,11 @@ mod tests {
         needs_names!();
         let ([(hook, _), (long, _)], none) = (line(0), Fixed::new());
         // A rupee for the Magic Meter progressive items add.
-        let green = pool::JUNK[0].get();
+        let green = pool::JUNK[0];
         let checks = [
             chest(1, hook),
             chest(2, long),
-            chest(3, "Item_B"),
+            chest(3, &ItemName::of("Item_B")),
             chest(4, green),
         ];
         // The scale line's Bronze Scale is held from the start, swimming
@@ -405,20 +420,19 @@ mod tests {
             let p = shuffle(&checks, 7, &none, &new_game).unwrap();
             let mut all = [1, 2, 3, 4].map(|h| holding(&p, h));
             all.sort();
-            let mut want = ["Item_B", hook, hook, crate::magic::meter::NAME];
+            let mut want = ["Item_B", hook.get(), hook.get(), crate::magic::meter::NAME];
             want.sort();
             assert_eq!(all, want);
             let p = shuffle(&checks, 7, &fixed, &new_game).unwrap();
             assert_eq!(holding(&p, 3), silver);
         }
         let p = shuffle(&checks, 7, &none, &game(true, &[])).unwrap();
-        assert_eq!((holding(&p, 1), holding(&p, 2)), (hook, long));
+        assert_eq!((holding(&p, 1), holding(&p, 2)), (hook.get(), long.get()));
     }
 
     /// A two level line from `progressive::LINES`.
-    pub(super) fn line(i: usize) -> [(&'static str, &'static str); 2] {
-        let [(a, b), (c, d)] = <[_; 2]>::try_from(progressive::LINES[i]).unwrap();
-        [(a.get(), b.get()), (c.get(), d.get())]
+    pub(super) fn line(i: usize) -> [(&'static ItemName, &'static ItemName); 2] {
+        progressive::LINES[i].try_into().unwrap()
     }
 
     /// Two plain chests, a line, bombs, both gifts, and a rupee for the
@@ -426,16 +440,16 @@ mod tests {
     fn with_gifts() -> Vec<ItemCheck> {
         let [(hook, _), (long, _)] = line(0);
         let mut checks = vec![
-            chest(1, "Item_A"),
-            chest(2, "Item_B"),
+            chest(1, &ItemName::of("Item_A")),
+            chest(2, &ItemName::of("Item_B")),
             chest(3, hook),
             chest(4, long),
             chest(5, ammo::NEEDS[0].0),
         ];
-        checks.extend((6..10).map(|n| chest(n, "Item_A")));
+        checks.extend((6..10).map(|n| chest(n, &ItemName::of("Item_A"))));
         // Room for the gifts that give a bag or a quiver's first level.
-        checks.extend((1000..1010).map(|n| chest(n, "Item_A")));
-        checks.push(chest(1010, pool::JUNK[0].get()));
+        checks.extend((1000..1010).map(|n| chest(n, &ItemName::of("Item_A"))));
+        checks.push(chest(1010, pool::JUNK[0]));
         checks.extend(gifts::checks());
         checks
     }
@@ -444,7 +458,7 @@ mod tests {
     /// hold.
     fn with_scrubs() -> Vec<ItemCheck> {
         let mut checks = with_gifts();
-        checks.extend((10..40).map(|h| chest(h, &format!("Item_{h}"))));
+        checks.extend((10..40).map(|h| chest(h, &ItemName::of(&format!("Item_{h}")))));
         checks.extend(crate::scrubs::checks());
         checks
     }
@@ -460,8 +474,8 @@ mod tests {
     fn a_placed_added_item_is_dealt_once() {
         needs_names!();
         let bracelet = crate::power_bracelet::NAME;
-        let mut checks: Vec<_> = (1..5).map(|n| chest(n, "Item_A")).collect();
-        checks.extend((5..10).map(|n| chest(n, pool::JUNK[0].get())));
+        let mut checks: Vec<_> = (1..5).map(|n| chest(n, &ItemName::of("Item_A"))).collect();
+        checks.extend((5..10).map(|n| chest(n, pool::JUNK[0])));
         let game = NewGame {
             on: Words::of([Setting::ShuffleLift]),
             ..game(false, &[])
@@ -480,9 +494,9 @@ mod tests {
         let (checks, none) = (with_scrubs(), Fixed::new());
         let game = progressive(false, &[]);
         // A slot bottle's contents are rolled, so any bottle reads as one.
-        let plain = |i: &str| match bottles::is_bottle(i) && i != item::BOTTLE_LETTER.get() {
-            true => item::BOTTLE.to_string(),
-            false => i.to_owned(),
+        let plain = |i: &ItemName| match bottles::is_bottle(i) && i != item::BOTTLE_LETTER {
+            true => *item::BOTTLE,
+            false => *i,
         };
         // The pool as this seed holds it: each check's item at the seed's
         // line level, and each added item traded in for a rupee. With
@@ -496,15 +510,15 @@ mod tests {
         for item in pool::added(&game) {
             if let Some(at) = pool::JUNK
                 .iter()
-                .find_map(|j| pool.iter().position(|i| *i == j.get()))
+                .find_map(|j| pool.iter().position(|i| i == *j))
             {
-                pool[at] = item.to_owned();
+                pool[at] = item;
             }
         }
         pool.sort();
         for seed in 0..200 {
             let p = shuffle(&checks, seed, &none, &game).unwrap();
-            let mut dealt: Vec<_> = p.iter().map(|p| plain(p.item)).collect();
+            let mut dealt: Vec<_> = p.iter().map(|p| plain(&p.item)).collect();
             dealt.sort();
             assert_eq!(dealt, pool);
         }
@@ -575,7 +589,7 @@ mod tests {
     #[test]
     fn kept_chests_hold_their_own_item_and_the_rest_still_deal() {
         needs_names!();
-        let sword = item::SWORD_KOKIRI.get();
+        let sword = item::SWORD_KOKIRI;
         let mut checks = with_gifts();
         checks.push(chest(20, sword));
         let new_game = NewGame {
@@ -587,7 +601,10 @@ mod tests {
         assert!(!d.free.is_empty() && d.free.iter().all(|c| gifts::is_gift(c)));
         assert_eq!(d.items.len(), d.free.len());
         let held = |h| d.placed.iter().find(|p| p.check.hash == h).unwrap().item;
-        assert_eq!((held(2), held(20)), ("Item_B", starting::FILLER.get()));
+        assert_eq!(
+            (held(2), held(20)),
+            (ItemName::of("Item_B"), *starting::FILLER)
+        );
     }
 
     /// The deal names the checks it kept, so the report can tell a kept
@@ -596,7 +613,7 @@ mod tests {
     #[test]
     fn the_deal_names_the_checks_it_kept() {
         needs_names!();
-        let sword = item::SWORD_KOKIRI.get();
+        let sword = item::SWORD_KOKIRI;
         let mut checks = with_gifts();
         checks.push(chest(20, sword));
         let none = Fixed::new();
@@ -629,7 +646,7 @@ mod tests {
     #[test]
     fn the_song_stays_with_bonooru_whatever_the_picks_say() {
         needs_names!();
-        let song = item::MELODY_SCARECROW_SONG.get();
+        let song = item::MELODY_SCARECROW_SONG;
         let hash = gifts::GIFTS
             .iter()
             .find(|g| *g.item == *item::MELODY_SCARECROW_SONG)
@@ -645,7 +662,7 @@ mod tests {
                 };
                 let d = deal(&checks, &none, &new_game).unwrap();
                 assert!(d.kept.contains(&hash), "{keep_chests} {keep_gifts}");
-                assert!(!d.items.contains(&song), "{keep_chests} {keep_gifts}");
+                assert!(!d.items.contains(song), "{keep_chests} {keep_gifts}");
             }
         }
     }
@@ -679,10 +696,13 @@ mod tests {
             ..Default::default()
         };
         let none = Fixed::new();
-        let bare = [chest(1, "Item_A"), chest(2, "Item_B")];
+        let bare = [
+            chest(1, &ItemName::of("Item_A")),
+            chest(2, &ItemName::of("Item_B")),
+        ];
         let err = deal(&bare, &none, &magic).err().unwrap();
         assert!(err.to_string().contains("for Magic Meter:"), "{err}");
-        let roomy = [chest(1, "Item_A"), chest(2, pool::JUNK[0].get())];
+        let roomy = [chest(1, &ItemName::of("Item_A")), chest(2, pool::JUNK[0])];
         let dealt = deal(&roomy, &none, &magic).unwrap();
         assert_eq!(dealt.traded.len(), 1);
     }
@@ -774,9 +794,8 @@ mod tests {
         NewGame::from_settings(&settings).unwrap()
     }
 
-    fn count(items: &[&str], of: &[&ItemName]) -> usize {
-        let is = |i: &&&str| of.iter().any(|n| **n == ***i);
-        items.iter().filter(is).count()
+    fn count(items: &[ItemName], of: &[&ItemName]) -> usize {
+        items.iter().filter(|i| of.contains(i)).count()
     }
 
     /// How many checks each source fills with everything shuffled.
@@ -807,7 +826,7 @@ mod tests {
             (Filler::Thanks, item::OBJ_RUPEE_PURPLE, 7),
             (Filler::Refills, item::T_BOX_RUPEE_RED, 20),
         ];
-        let want = want.map(|(f, item, n)| ((f, item.get().to_owned()), n));
+        let want = want.map(|(f, item, n)| ((f, *item), n));
         assert_eq!(counts, want.into());
     }
 
@@ -828,13 +847,7 @@ mod tests {
         let usual = everything(&[]);
         let checks = crate::holders::roster::dealt(&romfs, &usual).unwrap();
         let none = Fixed::new();
-        let pool = |g: &NewGame| -> Vec<String> {
-            let items = deal(&checks, &none, g).unwrap().items;
-            items.into_iter().map(str::to_owned).collect()
-        };
-        let texts = |p: &[String], of: &[&ItemName]| {
-            count(&p.iter().map(String::as_str).collect::<Vec<_>>(), of)
-        };
+        let pool = |g: &NewGame| deal(&checks, &none, g).unwrap().items;
         let before = pool(&usual);
         for (row, n) in [
             (Setting::FillerSigns, 114),
@@ -846,12 +859,12 @@ mod tests {
             assert_eq!(after.len(), before.len());
             let moved = before.iter().zip(&after).filter(|(a, b)| a != b).count();
             assert_eq!(moved, n, "{row}");
-            assert_eq!(texts(&after, &gold), texts(&before, &gold) + n, "{row}");
+            assert_eq!(count(&after, &gold), count(&before, &gold) + n, "{row}");
         }
         let traded = pool(&everything(&[(Setting::RupeesForAmmo, 100.into())]));
-        let left = |p: &[String]| p.iter().filter(|i| i.contains("Rupee")).count();
-        assert_eq!(left(&traded), texts(&traded, &rich));
-        assert_eq!(texts(&traded, &rich), texts(&before, &rich));
+        let left = |p: &[ItemName]| p.iter().filter(|i| i.contains("Rupee")).count();
+        assert_eq!(left(&traded), count(&traded, &rich));
+        assert_eq!(count(&traded, &rich), count(&before, &rich));
     }
 
     /// A seed deals packs alone, a pinned loose bomb as one too, and a check
@@ -868,15 +881,15 @@ mod tests {
         };
         let normal = new_game(Sizes::Normal);
         let dealt = crate::holders::roster::dealt(&romfs, &normal).unwrap();
-        let loose = |item: &str| given(Sizes::Normal, item).is_some();
+        let loose = |item: &ItemName| given(Sizes::Normal, item).is_some();
         let own = dealt.iter().find(|c| loose(&c.item)).unwrap().hash;
         let pin = Fixed::from([(own, item::OBJ_BOMB.to_string())]);
         let packed = deal(&dealt, &pin, &normal).unwrap();
         assert_eq!(packed.placed[0].item, item::BOMB_BUNDLE_SMALL.get());
-        assert!(!packed.items.iter().any(|i| loose(i)));
+        assert!(!packed.items.iter().any(&loose));
         let none = Fixed::new();
         let vanilla = deal(&dealt, &none, &new_game(Sizes::Vanilla)).unwrap();
-        assert!(vanilla.items.iter().any(|i| loose(i)));
+        assert!(vanilla.items.iter().any(loose));
         let left = [own].into();
         let kept = crate::shuffle::deal_keeping(&dealt, &none, &normal, &left).unwrap();
         let held = kept.placed.iter().find(|p| p.check.hash == own).unwrap();

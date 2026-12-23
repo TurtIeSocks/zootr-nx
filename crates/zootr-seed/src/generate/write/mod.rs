@@ -27,6 +27,7 @@ use crate::gamedata::{GameData, Op};
 use crate::goals::Gate;
 use crate::hints::{Dedicated, Hint};
 use crate::keys::KeyModes;
+use crate::known::ItemName;
 use crate::made::Wanted;
 use crate::narrowing::maps_move;
 use crate::progress::Run;
@@ -578,7 +579,7 @@ fn check_drops(romfs: &Romfs, drops: &HashMap<u64, Drop>) -> Result<()> {
     if let Some(item) = drops
         .values()
         .flat_map(|d| {
-            [d.item.as_str()]
+            [d.item]
                 .into_iter()
                 .chain(d.swap.iter().flat_map(|s| [s.check, s.then]))
         })
@@ -670,7 +671,7 @@ fn write_text(
 /// What `drops` give, and what another player's items show.
 fn given<'a>(new_game: &'a Rolled, drops: &'a HashMap<u64, Drop>) -> impl Iterator<Item = &'a str> {
     let shown = new_game.foreign.iter().map(|f| f.shows.as_str());
-    drops.values().map(|d| d.item.as_str()).chain(shown)
+    drops.values().map(|d| d.item.get()).chain(shown)
 }
 
 /// Whether the seed's keys are each dungeon's own copies: with Keys in
@@ -682,7 +683,7 @@ fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
     new_game.on.has(Setting::KeyColors)
         || KeyModes::of(new_game).copies()
         || new_game.fortress_keys.copies()
-        || items.any(|i| key_tints::key_place(i).is_some())
+        || items.any(|i| key_tints::key_place(&ItemName::of(i)).is_some())
 }
 
 /// Which boss key copies the seed makes: every one with [`key_copies`],
@@ -715,7 +716,7 @@ fn levels(
 /// with maps and compasses moving theirs, its silver rupees' and its
 /// Triforce pieces'. A soul
 /// sets nothing: the game's own grant turns its owned flag on.
-fn sets(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::copies::Sets)> {
+fn sets(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(ItemName, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
     let mut sets = key_tints::sets(
         boss_copies(new_game, drops),
@@ -732,7 +733,7 @@ fn sets(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::co
 
 /// [`sets`] as the hook's table names it. Traps need none: the hook
 /// freezes Link for any of them by name.
-fn credits(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(String, zootr_hook::Credit)> {
+fn credits(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(ItemName, zootr_hook::Credit)> {
     crate::copies::as_credits(sets(new_game, drops))
 }
 

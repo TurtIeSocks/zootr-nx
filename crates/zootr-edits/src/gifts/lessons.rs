@@ -118,7 +118,7 @@ mod tests {
                     && (g.setting == Some(At::On(Setting::Songs))
                         || matches!(g.how, How::Cut { .. }))
             })
-            .map(|g| (g.hash(), Drop::from(item::BOTTLE.to_string())))
+            .map(|g| (g.hash(), Drop::from(item::BOTTLE)))
             .collect();
         let on = match randomized {
             true => Words::of([Setting::Songs]),

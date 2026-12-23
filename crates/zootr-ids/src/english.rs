@@ -181,16 +181,16 @@ const SAME: &[(&ItemName, &ItemName)] = &[
 ];
 
 /// The item `actor` is counted as, and named for.
-pub fn same(actor: &str) -> &str {
+pub fn same(actor: &ItemName) -> &ItemName {
     SAME.iter()
-        .find(|(a, _)| a.get() == actor)
-        .map_or(actor, |(_, to)| to.get())
+        .find(|(a, _)| *a == actor)
+        .map_or(actor, |(_, to)| to)
 }
 
 /// What `actor` is called, a building's key too.
-pub fn item(actor: &str) -> Option<&'static str> {
+pub fn item(actor: &ItemName) -> Option<&'static str> {
     let actor = same(actor);
-    let named = ITEMS.iter().find(|(n, _)| n.get() == actor);
+    let named = ITEMS.iter().find(|(n, _)| *n == actor);
     named
         .map(|(_, english)| *english)
         .or_else(|| buildings::english(actor))

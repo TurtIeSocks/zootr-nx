@@ -159,7 +159,7 @@ mod tests {
         let missing: Vec<_> = used
             .iter()
             .filter(|a| !known.contains(**a) && !held(a))
-            .filter(|a| !crate::keys::is_shuffled(a))
+            .filter(|a| !crate::keys::is_shuffled(&ItemName::of(a)))
             .collect();
         assert!(missing.is_empty(), "not items: {missing:?}");
     }

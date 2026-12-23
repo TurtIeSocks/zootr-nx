@@ -241,7 +241,7 @@ pub fn captions(foreign: &[Foreign]) -> Copies<'static> {
 /// `modes` is the seed's, which a key copy it shows is built with.
 pub fn pack(
     romfs: &Romfs,
-    item: &str,
+    item: &ItemName,
     foreign: &[Foreign],
     modes: &KeyModes,
 ) -> Result<Option<ActorPack>> {
@@ -346,7 +346,7 @@ impl<'a> Built<'a> {
         key: &'a ActorPack,
         modes: &KeyModes,
     ) -> Result<Self> {
-        let shown = match made_pack(romfs, copied.shows, modes)? {
+        let shown = match made_pack(romfs, &ItemName::of(copied.shows), modes)? {
             Some(made) => made,
             None => ActorPack::load(romfs, copied.shows)?,
         };
@@ -436,7 +436,7 @@ pub fn write(
     for f in foreign {
         f.copied().write(romfs, builder, tables, &key, modes)?;
     }
-    let names: Vec<String> = foreign.iter().map(|f| f.actor.clone()).collect();
+    let names: Vec<_> = foreign.iter().map(|f| ItemName::of(&f.actor)).collect();
     tables.plain_deal(&names)
 }
 
@@ -512,9 +512,14 @@ mod tests {
             .collect();
         assert_eq!(painted, [true; 3]);
 
-        let built = pack(&romfs, &foreign[0].actor, &foreign, &KeyModes::default())
-            .unwrap()
-            .unwrap();
+        let built = pack(
+            &romfs,
+            &ItemName::of(&foreign[0].actor),
+            &foreign,
+            &KeyModes::default(),
+        )
+        .unwrap()
+        .unwrap();
         let info = path_of(&built, crate::actors::MODEL).unwrap();
         let info = resolved(&built, &info).unwrap();
         let shows = info.get(field::FMDB_NAME.get()).unwrap();
@@ -559,7 +564,7 @@ mod tests {
         )
         .unwrap();
         builder.finish().unwrap();
-        let copy = &foreign[0].actor;
+        let copy = &ItemName::of(&foreign[0].actor);
 
         let rel = pack_file(copy);
         let bytes = crate::game::read_built(&romfs, &dir, &rel);
@@ -580,7 +585,7 @@ mod tests {
         assert_eq!(deal.as_string().unwrap(), PLAIN_DEAL);
         let actor = row(&tables.actor, copy).unwrap();
         let called = actor.get(field::ACTOR_NAME.get()).unwrap();
-        assert_eq!(called.as_string().unwrap(), copy);
+        assert_eq!(called.as_string().unwrap(), copy.get());
     }
 
     #[test]
@@ -588,10 +593,10 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let keys = KeyModes::default();
         let boss = crate::keys::boss(Dungeon::ForestTemple);
-        let made = [crate::magic::meter::NAME.to_owned(), boss];
+        let made = [*crate::magic::meter::METER, boss];
         let foreign: Vec<Foreign> = (made.into_iter().enumerate())
             .map(|(n, shows)| Foreign {
-                shows,
+                shows: shows.to_string(),
                 actor: actor(n + 1),
                 ..hookshot_for("Player2")
             })
@@ -608,8 +613,12 @@ mod tests {
             info.get(field::FMDB_NAME.get()).unwrap().clone()
         };
         for f in &foreign {
-            let built = pack(&romfs, &f.actor, &foreign, &keys).unwrap().unwrap();
-            let made = made_pack(&romfs, &f.shows, &keys).unwrap().unwrap();
+            let built = pack(&romfs, &ItemName::of(&f.actor), &foreign, &keys)
+                .unwrap()
+                .unwrap();
+            let made = made_pack(&romfs, &ItemName::of(&f.shows), &keys)
+                .unwrap()
+                .unwrap();
             assert_eq!(shows(&built), shows(&made), "{}", f.shows);
         }
     }
