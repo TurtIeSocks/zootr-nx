@@ -1,13 +1,19 @@
 //! A check's entry in the book: what it needs beyond reaching its place,
 //! and how its kind's need joins that.
 
+use super::rooms::Key;
 use super::{Expr, Origin};
 use crate::world::Era;
 
 /// What a check needs beyond reaching its place.
 pub struct CheckEntry {
     pub name: String,
+    /// Its rule wherever it's got, one of [`Self::parts`]' where they
+    /// differ.
     pub needs: Expr,
+    /// Each part's own rule, where the live parts it's taken from don't
+    /// share one.
+    pub parts: Vec<PartRule>,
     /// Set for checks that aren't placed actors.
     pub place: Option<(String, Era)>,
     /// The region of its map it stands in, when the map has regions and
@@ -23,6 +29,15 @@ pub struct CheckEntry {
     pub quest_gate_ok: Option<String>,
     /// Its `[[check]]`: the hand rule's, or the live room file's.
     pub origin: Origin,
+}
+
+/// A check's rule in one part of a live map.
+pub struct PartRule {
+    /// The map's node.
+    pub node: String,
+    /// Its room and part.
+    pub part: (u32, Key),
+    pub needs: Expr,
 }
 
 /// How a check's kind's need joins its rule (hand-owned places spec, A1).

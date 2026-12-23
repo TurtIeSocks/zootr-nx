@@ -41,7 +41,7 @@ pub use set::{Edit, Way, set, set_way};
 pub use crate::engine::{Have, Need, texts};
 pub use crate::files::{ALWAYS, NEVER, always};
 pub use crate::lang::{Expr, flag_hash, parse};
-pub use check::{CheckEntry, Takes};
+pub use check::{CheckEntry, PartRule, Takes};
 pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
