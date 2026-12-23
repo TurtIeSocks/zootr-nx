@@ -38,7 +38,7 @@ impl Queue {
         let crowded = self.taken(m, &unclaimed) > 1 || full;
         let g = self.game(game)?;
         let other = g.sweep.as_ref().is_some_and(|s| s.name != name);
-        if g.holder.is_some() || g.maintainer || !idle || crowded || other {
+        if g.busy() || !idle || crowded || other {
             return Ok(false);
         }
         g.sweep = Some(Sweep {
