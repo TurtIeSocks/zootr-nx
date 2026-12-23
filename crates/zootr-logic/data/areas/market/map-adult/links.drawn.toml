@@ -85,11 +85,3 @@ needs = "always"
 via = "door"
 why = "door 1882832869998369268"
 guess = true
-
-[[link]]
-from = "m"
-to = "f"
-needs = "always"
-via = "drop"
-why = "drop 4.9 to 5.0 m"
-guess = true
