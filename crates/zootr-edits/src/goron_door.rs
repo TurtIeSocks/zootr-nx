@@ -86,7 +86,7 @@ pub mod fixture {
     use super::*;
     use crate::checks::{DYNAMIC, actors, banc_files, hash_of, load_banc, str_field};
     use crate::entrances::goron::{DOORS, SCENES};
-    use crate::known::{Name, map};
+    use crate::known::{Name, entry, map};
     use crate::world::node_of;
 
     /// Whether `flow`'s trail Goron talk moves the Stone of Fire quest to
@@ -94,7 +94,7 @@ pub mod fixture {
     /// before.
     pub fn talk_skips_the_arrival(flow: &Flowchart) -> bool {
         let [from, to] = TALK;
-        let talk = flows::reachable(flow, flow::DEATH_MT_TRAIL_NPC_NPC_GORON_007_CHILD_TALK);
+        let talk = flows::reachable(flow, entry::DEATH_MT_TRAIL_NPC_NPC_GORON_007_CHILD_TALK);
         let talk = talk.unwrap();
         steps::moves_to(flow, from).is_empty()
             && (steps::moves_to(flow, to).iter()).any(|e| talk.contains(e))
@@ -144,7 +144,7 @@ pub mod fixture {
         };
         let dynamic = door.as_map().unwrap().get(DYNAMIC).unwrap();
         let read = |k: &Name| str_field(dynamic, k);
-        read(field::FIRST_EVENT_NAME) == Some(&**scene::SY_BANC_CHANGE_GO)
+        read(field::FIRST_EVENT_NAME) == Some(scene::SY_BANC_CHANGE_GO.get())
             && SCENES.iter().all(|k| read(k).is_none())
             && read(field::NEXT_EVENT_NAME).is_some()
             && read(field::NEXT_START_POS_NAME).is_some()

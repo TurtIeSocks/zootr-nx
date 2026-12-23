@@ -11,16 +11,16 @@
 
 use super::*;
 use crate::holders::gifts::givers::zora::*;
-use crate::known::ActorName;
+use crate::known::{ActorName, FlowName, entry};
 
-pub(super) const FLOW: &Name = flow::SAGE_OF_WATER;
+pub(super) const FLOW: &FlowName = flow::SAGE_OF_WATER;
 /// The melt's grant.
-const MELT: [Call; 1] = [get(flow::GET_IN_EVENT_NOT_TURN_POS_CAMERA)];
+const MELT: [Call; 1] = [get(entry::GET_IN_EVENT_NOT_TURN_POS_CAMERA)];
 /// The King, thawed, who asks after the tunic.
 const KING: &ActorName = actor::NPC_ZORA_KING_ZORA_ADULT;
 /// The Zora shopkeeper, and her grant of the tunic.
 const SHOP: &ActorName = actor::NPC_ZORA_011_SHOP_ADULT;
-const SHOP_GET: [Call; 1] = [get(flow::GET_IN_EVENT_MASK)];
+const SHOP_GET: [Call; 1] = [get(entry::GET_IN_EVENT_MASK)];
 
 /// Deal `item` as the King's gift through the melt, the King and the shop.
 pub(super) fn deal(romfs: &Romfs, rewrites: &mut Rewrites, item: &str) -> Result<()> {
@@ -112,7 +112,7 @@ mod tests {
         assert_eq!(lines.len(), 1, "{lines:#?}");
         let (was, now) = lines[0];
         assert!(
-            was.starts_with("#64 ") && was.contains(&format!("::{}(", flow::GET_IN_EVENT_MASK))
+            was.starts_with("#64 ") && was.contains(&format!("::{}(", entry::GET_IN_EVENT_MASK))
         );
         assert!(
             now.contains(&format!("::{PLAIN}(ActorName=\"Item_A\")")),
@@ -128,7 +128,7 @@ mod tests {
             return;
         };
         let rewrites = given(&romfs, item::OBJ_ARMOR_ZORA);
-        for name in [FLOW, KING, SHOP] {
+        for name in [FLOW, KING.flow(), SHOP.flow()] {
             assert!(!rewrites.contains_key(&flows::rel(name)), "{name}");
         }
     }

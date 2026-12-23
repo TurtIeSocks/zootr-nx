@@ -138,7 +138,7 @@ pub fn event_in(pack: &ActorPack, key: &str) -> Result<String> {
     let table = resolved(pack, &path_of(pack, TABLE)?)?;
     let param = component(&table, key).with_context(|| format!("{} has no {key}", pack.name))?;
     let param = resolved(pack, &pack_path(&param))?;
-    let name = (param.get(crate::known::flow::EVENT_NAME.get()))
+    let name = (param.get(crate::known::field::EVENT_NAME.get()))
         .and_then(|n| n.as_string().ok())
         .with_context(|| format!("{} names no event", pack.name))?;
     Ok(paths::stem(name).to_owned())

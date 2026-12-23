@@ -10,24 +10,24 @@
 use super::later::models;
 use super::*;
 use crate::holders::gifts::givers::granny::*;
-use crate::known::{ActorName, FlagName};
+use crate::known::{ActorName, EntryName, FlagName, entry};
 
 /// The shop's rupee count, which opens before her offer.
-const SHOWN: (&ActorName, &Name) = (
+const SHOWN: (&ActorName, &EntryName) = (
     actor::UI_SYSTEM_ACTOR,
-    flow::EVENT_OPEN_NUM_DISPLAY_FOR_SHOP,
+    entry::EVENT_OPEN_NUM_DISPLAY_FOR_SHOP,
 );
 /// The rupee count settling after a sum is taken.
-const WAIT_PAID: (&ActorName, &Name) =
-    (actor::UI_SYSTEM_ACTOR, flow::EVENT_WAIT_STABLE_NUM_DISPLAY);
+const WAIT_PAID: (&ActorName, &EntryName) =
+    (actor::UI_SYSTEM_ACTOR, entry::EVENT_WAIT_STABLE_NUM_DISPLAY);
 /// Taking a GameData Int's rupees.
-const PAY: (&ActorName, &Name) = (
+const PAY: (&ActorName, &EntryName) = (
     actor::POUCH_SYSTEM_ACTOR,
-    flow::EVENT_TRIGGER_ADD_GAME_DATA_INT_TO_RUPEE,
+    entry::EVENT_TRIGGER_ADD_GAME_DATA_INT_TO_RUPEE,
 );
-const SET_INT: (&ActorName, &Name) = (
+const SET_INT: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
 );
 /// The price a shop line's tag shows, which her vanilla sale sets too.
 const PRICE_INT: &FlagName = flag::SIMPLE_SHOP_PRICE;
@@ -109,8 +109,8 @@ const MESSAGE: &Name = field::MESSAGE_ID;
 
 /// Her talk runs her shop, skipping the trade chain's lines.
 fn straight_to_the_shop(flow: &mut Flowchart) -> Result<()> {
-    let talk = flow.start(field::TALK)?;
-    let buy = flows::calls(flow, flow::BUY_BLUE_POTION);
+    let talk = flow.start(entry::TALK)?;
+    let buy = flows::calls(flow, entry::BUY_BLUE_POTION);
     let buy = flows::one(flow, buy, "calls to its shop")?;
     flow.link(Link::Next(talk), Some(buy))
 }
@@ -142,7 +142,7 @@ fn priced(params: &mut Params, price: i32) -> Result<()> {
 /// A new action `what` with `params`, then `next`.
 fn action(
     flow: &mut Flowchart,
-    (actor, name): (&ActorName, &Name),
+    (actor, name): (&ActorName, &EntryName),
     next: Option<u16>,
     params: Params,
 ) -> Result<u16> {

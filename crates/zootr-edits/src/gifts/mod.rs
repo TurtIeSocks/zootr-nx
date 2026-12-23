@@ -59,7 +59,9 @@ use crate::holders::gifts::call::*;
 use crate::holders::gifts::givers::BIGGORON;
 #[cfg(test)]
 use crate::holders::gifts::givers::HEART;
-use crate::known::{FlagName, Name, actor, field, flag, flow, item, scene};
+use crate::known::{
+    EntryName, FlagName, FlowName, Name, actor, entry, field, flag, flow, item, scene,
+};
 use crate::prices::Asking;
 use crate::settings::{Setting, past_rauru};
 use crate::{cows, pickups, scrubs, shops};
@@ -68,54 +70,54 @@ use crate::{cows, pickups, scrubs, shops};
 type Edit = fn(&mut Flowchart) -> Result<()>;
 
 /// The weeding Kokiri's flow (`weeding`).
-pub(crate) const WEEDING: &Name = actor::NPC_KOKIRI_005_CHILD.flow();
+pub(crate) const WEEDING: &FlowName = actor::NPC_KOKIRI_005_CHILD.flow();
 
 /// The query for how long since a wait began. Case 0 is "long enough".
-const ELAPSED: &Name = flow::EVENT_QUERY_CHECK_ELAPSED_TIME;
+const ELAPSED: &EntryName = entry::EVENT_QUERY_CHECK_ELAPSED_TIME;
 
 /// The flow every Great Fairy fountain's ocarina melody runs through.
-const FOUNTAIN: &Name = flow::TRI_FORCE_POINT;
+const FOUNTAIN: &FlowName = flow::TRI_FORCE_POINT;
 
-const FOUNTAIN_ENTRY: &Name = flow::SUB_PLAY_OCARINA_SEQUENCE_FAIRY_FOUNTAIN;
+const FOUNTAIN_ENTRY: &EntryName = entry::SUB_PLAY_OCARINA_SEQUENCE_FAIRY_FOUNTAIN;
 
 /// The Bool the game checks before any fountain but Din's opens.
 const DIN_FIRE: &FlagName = flag::IS_GET_ITEM_DIN_FIRE;
 
 /// The "You got" window.
-const WINDOW: &Name = flow::DISPLAY_GET_BY_ACTOR_NAME;
+const WINDOW: &EntryName = entry::DISPLAY_GET_BY_ACTOR_NAME;
 
 /// An NPC's reward: the grant and its window.
-const REWARD: &Name = flow::GET_POUCH_CONTENT_BY_ACTOR_NAME;
+const REWARD: &EntryName = entry::GET_POUCH_CONTENT_BY_ACTOR_NAME;
 
 /// The param a pouch call names its item by.
 const NAME: &Name = field::ACTOR_NAME;
 
 /// The song lesson, which needs an ocarina.
-const LESSON: &Name = scene::SY_OCARINA;
+const LESSON: &FlowName = scene::SY_OCARINA;
 
-const ENTRY: &Name = flow::ENTRY_POINT0;
+const ENTRY: &EntryName = entry::ENTRY_POINT0;
 
 /// Windows in another flow that show a gift's item before it's given, as
 /// the gift's flow, then the window's flow and call. Ruto shows the Zora
 /// Sapphire in Jabu-Jabu, and the fountain scene grants it.
-const FORETOLD: [(&Name, &Name, &[Call]); 1] = [(
+const FORETOLD: [(&FlowName, &FlowName, &[Call]); 1] = [(
     scene::ZORA_FOUNTAIN_0030,
     scene::INSIDE_JABU_JABU_0030,
     &[call(
         flow::GET_POUCH_CONTENT,
-        flow::DISPLAY_RUTO_GET_BY_ACTOR_NAME,
+        entry::DISPLAY_RUTO_GET_BY_ACTOR_NAME,
     )],
 )];
 
 /// Lessons in another flow that teach a gift's song again, as the gift's
 /// flow, then the lesson's. The lesson flow is emptied when the item changes.
-const TAUGHT: [(&Name, &Name); 1] = [(scene::MELODY_GET_SUN_03, scene::MELODY_GET_SUN)];
+const TAUGHT: [(&FlowName, &FlowName); 1] = [(scene::MELODY_GET_SUN_03, scene::MELODY_GET_SUN)];
 
 /// Flows a dealt gift would leave stuck, each with the edit that frees it.
 /// The potion shop's bottle tutorial ends with its gift, so Link never
 /// chases the bug with no bottle and its keeper never goes back to talking
 /// about it (#911).
-const UNSTUCK: [(&Name, Edit); 3] = [
+const UNSTUCK: [(&FlowName, Edit); 3] = [
     (egg::FLOW, egg::unhatched),
     (
         actor::NPC_HYLIA_048_BOTTLE_SHOP.flow(),
@@ -412,7 +414,7 @@ mod tests {
 
     /// Sheik's songs whose scene the rule keeps: each calls `AllSage`, which
     /// the event that plays it doesn't bind, so it plays with its own grant.
-    pub(super) const UNBOUND: [&Name; 3] = [
+    pub(super) const UNBOUND: [&FlowName; 3] = [
         scene::MELODY_GET_FOREST,
         scene::MELODY_GET_FIRE,
         scene::MELODY_GET_WATER,
@@ -540,7 +542,7 @@ mod tests {
         line.starts_with(&format!(
             "{}.{}",
             actor::GAME_DATA_ACTOR,
-            flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL
+            entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL
         )) && line.contains(&sets(scene))
     }
 
@@ -554,7 +556,7 @@ mod tests {
             format!(
                 r#"{}.{}({}=true {}=true {}=0 {}="" {}=false {}=false {}=0 {}=0 {}=0 {}=0 {}=0 {}=0 {}=0 {}=false {}=false {}=false {}=false {}=false {}=true {}=4 {}="{id}" {}=0)"#,
                 actor::SYSTEM_TEXT_NPC,
-                flow::EVENT_TALK,
+                entry::EVENT_TALK,
                 field::IS_WAIT_END,
                 field::IS_CLOSE_DIALOG,
                 field::END_DIALOG_OPTION,
@@ -591,7 +593,7 @@ mod tests {
         format!(
             r#"{}.{}(Num=1 {}=false {}=true Actor="{item}" {}=false)"#,
             actor::POUCH_SYSTEM_ACTOR,
-            flow::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT,
+            entry::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT,
             field::IS_EQUIP_D_IRECT,
             field::IS_SET_MESSAGE_TARGET_ACTOR_NAME,
             field::IS_GET_EVENT
@@ -614,7 +616,7 @@ mod tests {
     pub(super) fn seed(
         romfs: &Romfs,
         skips: &crate::settings::Skips,
-        dealt: Option<(&Name, &ItemName)>,
+        dealt: Option<(&FlowName, &ItemName)>,
     ) -> (Rewrites, Vec<String>) {
         let all = Flows::shared(romfs).unwrap();
         let (mut rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();

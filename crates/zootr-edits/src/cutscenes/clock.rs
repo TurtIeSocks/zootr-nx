@@ -1,10 +1,10 @@
 //! The clock the skipped field arrival leaves behind.
 
 use super::*;
-use crate::known::ActorName;
+use crate::known::{ActorName, EntryName, entry};
 
 /// A wait of one frame, which the field's own flow has.
-pub(super) const WAIT: (&ActorName, &Name) = (actor::EVENT_SYSTEM_ACTOR, flow::EVENT_WAIT);
+pub(super) const WAIT: (&ActorName, &EntryName) = (actor::EVENT_SYSTEM_ACTOR, entry::EVENT_WAIT);
 
 /// Put a wait ahead of the time the skipped field arrival sets. The flag
 /// just before it starts the game's clock, at 6:00, and the clock comes up

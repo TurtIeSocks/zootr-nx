@@ -3,14 +3,14 @@
 
 use super::*;
 use crate::holders::gifts::givers::*;
-use crate::known::{ActorName, FlagName};
+use crate::known::{ActorName, EntryName, FlagName, FlowName, entry};
 
 /// The Bool every plain sale sets. Only he calls it, so it is his own, but
 /// it's unsaved: it clears on the next map load.
 const CARPET_BOUGHT: &FlagName = flag::NPC_HYLIA_044_BUY;
 
 /// The flow every simple sale goes through.
-pub(super) const SIMPLE_SHOP: &Name = flow::SIMPLE_SHOP;
+pub(super) const SIMPLE_SHOP: &FlowName = flow::SIMPLE_SHOP;
 
 /// What a sale by `by` needs around its item: an edit to the seller's own
 /// flow, if any, and one to the shop flow.
@@ -54,9 +54,9 @@ pub(super) fn sell(
 /// What a sale's call asks, and what it takes from the wallet.
 const PRICE: &Name = field::PRICE;
 const MINUS: &Name = field::MINUS_RUPEE_VALUE;
-const SET_INT: (&ActorName, &Name) = (
+const SET_INT: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
 );
 
 /// Make the sale of `item` at `price` ask and take `to` rupees (Merchant
@@ -119,7 +119,7 @@ fn param_int(params: &Params, key: &str) -> Option<i32> {
 }
 
 /// The param a sale shows its item by.
-pub(super) const DISPLAY: &Name = flow::DISPLAY_ITEM_ACTOR;
+pub(super) const DISPLAY: &Name = field::DISPLAY_ITEM_ACTOR;
 
 /// Show `item` in the sale at `at`, if the sale shows its item.
 pub(super) fn show(flow: &mut Flowchart, at: u16, item: &str) -> Result<()> {
@@ -138,7 +138,7 @@ pub(super) fn ask_medigorons_bool(flow: &mut Flowchart) -> Result<()> {
 /// The sale Medigoron's call leads to hands over `ActorName` plainly and sets
 /// his Bool right after.
 pub(super) fn set_medigorons_bool(flow: &mut Flowchart) -> Result<()> {
-    let knife = [get(flow::GET_IN_EVENT_ITEM_SWORD_MEDIGORON)];
+    let knife = [get(entry::GET_IN_EVENT_ITEM_SWORD_MEDIGORON)];
     set_own_bool(flow, &knife, MEDIGORON_SOLD)?;
     buys_into_a_full_pouch(flow)
 }
@@ -158,7 +158,7 @@ fn buys_into_a_full_pouch(flow: &mut Flowchart) -> Result<()> {
 /// yet completes the quest: a dealt item there was lost for good, and a
 /// full wallet is where the sweep sells from. Every answer rewards.
 pub(super) fn rewards_into_a_full_wallet(flow: &mut Flowchart) -> Result<()> {
-    let rewards = calls_to(flow, &[get(flow::GET_IN_EVENT_POESHOP)]);
+    let rewards = calls_to(flow, &[get(entry::GET_IN_EVENT_POESHOP)]);
     let before: Vec<u16> = (rewards.into_iter())
         .flat_map(|r| flow.links_to(r))
         .filter_map(|l| match l {
@@ -185,9 +185,9 @@ pub(super) fn rewards_into_a_full_wallet(flow: &mut Flowchart) -> Result<()> {
 }
 
 /// The query whether Link's wallet takes a sum without losing any.
-const WALLET_TAKES: (&ActorName, &Name) = (
+const WALLET_TAKES: (&ActorName, &EntryName) = (
     actor::POUCH_SYSTEM_ACTOR,
-    flow::EVENT_QUERY_CHECK_LOSE_MONEY_IF_SELL_SOME,
+    entry::EVENT_QUERY_CHECK_LOSE_MONEY_IF_SELL_SOME,
 );
 
 /// What [`FITS_POUCH`] answers for an item that fits, and for a full pouch.
@@ -236,7 +236,7 @@ pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
 }
 
 /// The param a hand-over names its item by.
-const GIVEN: &Name = flow::REVEIVE_ITEM;
+const GIVEN: &Name = field::REVEIVE_ITEM;
 
 /// The bean seller's one count of a sale adds all his stock, not one bean.
 fn sell_out_at_once(flow: &mut Flowchart) -> Result<()> {
@@ -247,9 +247,9 @@ fn sell_out_at_once(flow: &mut Flowchart) -> Result<()> {
 }
 
 /// The action adding its `Value` to a GameData Int.
-const ADD_INT: (&ActorName, &Name) = (
+const ADD_INT: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
+    entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
 );
 
 /// The carpet merchant's one sale, now of the dealt item, runs only until
@@ -286,7 +286,7 @@ fn buys_while_unsold(flow: &mut Flowchart) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, field, flag, flow, item};
+    use crate::known::{actor, field, flag, item};
     use crate::settings::{At, Beans, Setting, Words};
 
     fn sale(flow: &str) -> (&'static Gift, &'static [Call], &'static str, i32) {
@@ -318,7 +318,7 @@ mod tests {
         let lines = changed(&before, &after);
         assert_eq!(lines.len(), 1, "{lines:#?}");
         let (was, now) = lines[0];
-        let ask = &**flow::EVENT_QUERY_CHECK_LOSE_MONEY_IF_SELL_SOME;
+        let ask = entry::EVENT_QUERY_CHECK_LOSE_MONEY_IF_SELL_SOME.get();
         assert!(was.contains(ask), "{was}");
         let to = |line: &str| -> Vec<String> {
             let cases = line.rsplit_once("? ").unwrap().1;
@@ -484,7 +484,7 @@ mod tests {
         assert!(was.starts_with("#2 ") && now.starts_with("#2 "), "{now}");
         assert!(was.contains("IsExistInPouch") && was.ends_with("? 0:#35 1:#3"));
         assert!(
-            now.contains(&format!("{}(", flow::EVENT_QUERY_IS_GAME_DATA_BOOL))
+            now.contains(&format!("{}(", entry::EVENT_QUERY_IS_GAME_DATA_BOOL))
                 && now.contains(MEDIGORON_SOLD)
         );
         assert!(now.ends_with("? 0:#35 1:#3"), "{now}");
@@ -493,7 +493,8 @@ mod tests {
             now.starts_with("#6 ") && now.contains(&format!("{}=\"Item_A\"", field::ACTOR_NAME))
         );
         assert!(
-            now.contains(&format!("{}=<Item_A >", flow::DISPLAY_ITEM_ACTOR)) && !now.contains(sold)
+            now.contains(&format!("{}=<Item_A >", field::DISPLAY_ITEM_ACTOR))
+                && !now.contains(sold)
         );
         // The shop buys whether or not the item fits the pouch, hands it
         // over plainly, then sets the Bool.
@@ -505,13 +506,13 @@ mod tests {
         assert!(was.contains(" #13") && !now.contains(" #13"), "{now}");
         let (was, now) = lines[1];
         assert!(
-            was.contains(&format!("{}(", flow::EVENT_QUERY_CAN_ADD_TO_PORCH))
+            was.contains(&format!("{}(", entry::EVENT_QUERY_CAN_ADD_TO_PORCH))
                 && was.ends_with("? 0:#18 1:#16 2:#13")
         );
         assert!(now.ends_with("? 0:#18 1:#18 2:#18"), "{now}");
         let (was, now) = lines[2];
         assert!(
-            was.contains(&format!("::{}(", flow::GET_IN_EVENT_ITEM_SWORD_MEDIGORON))
+            was.contains(&format!("::{}(", entry::GET_IN_EVENT_ITEM_SWORD_MEDIGORON))
                 && was.starts_with("#112 ")
         );
         assert!(now.contains(&format!("::{PLAIN}(")) && now.starts_with("#112 "));
@@ -519,7 +520,7 @@ mod tests {
         let at = set.split(' ').next().unwrap();
         assert!(now.ends_with(&format!("-> {at}")), "{now}");
         assert!(
-            set.contains(&format!("{}(", flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL))
+            set.contains(&format!("{}(", entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL))
                 && set.contains("Value=true")
         );
         assert!(set.ends_with(&was[was.rfind("-> ").unwrap()..]), "{set}");
@@ -575,7 +576,7 @@ mod tests {
         );
         assert!(
             line(set).contains("Price=90 ")
-                && line(set).contains(&format!("::{}(", flow::SIMPLE_SHOP_ROOT))
+                && line(set).contains(&format!("::{}(", entry::SIMPLE_SHOP_ROOT))
         );
         // The plain sale sets his Bool beside the game's, and its full
         // pouch buys until he has sold.
@@ -638,7 +639,7 @@ mod tests {
         assert_eq!(was.replace("Value=1 ", &ten), now);
         let (was, now) = lines[1];
         assert!(
-            was.contains(&format!("{}=\"{}\"", flow::REVEIVE_ITEM, item::MAGIC_BEAN)),
+            was.contains(&format!("{}=\"{}\"", field::REVEIVE_ITEM, item::MAGIC_BEAN)),
             "{was}"
         );
         let (was, now) = sets_after(&after, was, now, BEAN_SELLER_SOLD);

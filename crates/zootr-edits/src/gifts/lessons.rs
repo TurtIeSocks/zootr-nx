@@ -96,7 +96,7 @@ mod tests {
     use crate::gifts::tests::written;
     use crate::settings::Words;
 
-    fn scenes() -> Vec<&'static Name> {
+    fn scenes() -> Vec<&'static FlowName> {
         (GIFTS
             .iter()
             .filter(|g| g.setting == Some(At::On(Setting::Songs))))

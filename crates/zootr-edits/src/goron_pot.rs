@@ -28,7 +28,7 @@ use crate::actors::Tables;
 use crate::checks::{self, Drop};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, string};
 use crate::gamedata::Op;
-use crate::known::{Name, field, flow, scene};
+use crate::known::{FlowName, entry, field, scene};
 use crate::made::Items;
 use crate::progressive::Lines;
 use crate::standins::{self, StandIn};
@@ -37,13 +37,13 @@ use crate::{ammo, low, shows};
 pub use crate::holders::goron_pot::*;
 
 /// The scene that drops the piece, binding it by name.
-const DROP: &Name = scene::GORON_0045;
+const DROP: &FlowName = scene::GORON_0045;
 /// How a scene finds an actor it names, and the way that uses the one in
 /// the world and makes none, as it finds Link's ocarina, whichever he has.
 const MEMBER: &str = "EventMemberCreateMethod";
 const IF_THERE: i32 = 3;
 /// A flow asking a Bool, as the scene's gates are asked.
-const ASKS: &Name = crate::steps::BANC;
+const ASKS: &FlowName = crate::steps::BANC;
 /// The scene's string params naming an actor.
 const ACTOR_NAME: &str = "ActorName";
 /// The scene's param for the spot it sets the piece down on.
@@ -190,7 +190,7 @@ pub fn rename(
 fn bind(flow: &mut Flowchart, asks: &Model, rises: &[f32]) -> Result<()> {
     let piece = (flow.actors.iter()).position(|a| a.name == **PIECE);
     let piece = piece.with_context(|| format!("{} has no {PIECE}", flow.name))?;
-    let first = flows::only(flow, (PIECE, flow::EVENT_WARP_TO_TARGET_POS_AND_ROT))?;
+    let first = flows::only(flow, (PIECE, entry::EVENT_WARP_TO_TARGET_POS_AND_ROT))?;
     let into = flow.links_to(first);
     let mut head = first;
     if rises.len() > 1 {

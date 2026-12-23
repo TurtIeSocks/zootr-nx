@@ -14,7 +14,7 @@ use super::{Graph, Kind, Link};
 use crate::checks::{GYAML, actors, banc_files, hash_of, str_field};
 use crate::events::Flows;
 use crate::items::follow;
-use crate::known::{field, flow};
+use crate::known::field;
 
 /// The end of every param key that names an event.
 const EVENT_NAME: &str = "EventName";
@@ -63,7 +63,7 @@ pub(super) fn replaced(actor: &str, sarc: &Sarc, data: &[u8]) -> Result<Option<S
     let Some(row) = follow(&pack, &table, replace)? else {
         return Ok(None);
     };
-    let path = row.text(flow::EVENT_NAME);
+    let path = row.text(field::EVENT_NAME);
     Ok(path.map(|p| paths::stem(p).to_owned()))
 }
 

@@ -27,7 +27,7 @@ use crate::checks::{self, DYNAMIC, GYAML, Size, str_field};
 use crate::chest_levels;
 use crate::flags::played_flag;
 use crate::flows::{self, Model, Rewrites};
-use crate::known::{field, flow};
+use crate::known::{entry, field};
 use crate::rsdb::{self, Events, Runs};
 
 /// What a chest of one size runs when its placement names no event.
@@ -48,10 +48,10 @@ fn get_call(f: &Flowchart, entry: &str) -> Result<(String, Params)> {
             entry_point,
             params,
             ..
-        } if *entry_point == **flow::SUCCESS_ => Some((entry_point.clone(), params.clone())),
+        } if *entry_point == **entry::SUCCESS_ => Some((entry_point.clone(), params.clone())),
         _ => None,
     });
-    call.with_context(|| format!("{entry} never calls {}", flow::SUCCESS_.get()))
+    call.with_context(|| format!("{entry} never calls {}", entry::SUCCESS_.get()))
 }
 
 /// Each size's [`Opening`], in [`Size::ALL`] order.
@@ -396,8 +396,8 @@ fn transition<'a>(f: &Flowchart, kind: &'a EventKind) -> Option<&'a str> {
             action,
             params,
             ..
-        } if f.actor_of(*actor).actions[*action as usize] == **flow::EVENT_TRANSITION => {
-            flows::param(params, flow::EVENT_NAME)
+        } if f.actor_of(*actor).actions[*action as usize] == **entry::EVENT_TRANSITION => {
+            flows::param(params, field::EVENT_NAME)
         }
         _ => None,
     }
@@ -502,12 +502,12 @@ fn point(
                 };
             }
             (EventKind::Action { params, .. }, Ref::Event(_)) => {
-                flows::set(params, flow::EVENT_NAME, flows::string(&opening.event))?;
+                flows::set(params, field::EVENT_NAME, flows::string(&opening.event))?;
             }
             // A scene that opens this size already keeps its own event.
             (EventKind::Action { params, .. }, r @ Ref::Scene(_)) => {
                 if let Some(twin) = known.scene_twin(&r, opening) {
-                    flows::set(params, flow::EVENT_NAME, flows::string(&twin.name()))?;
+                    flows::set(params, field::EVENT_NAME, flows::string(&twin.name()))?;
                 }
             }
             (
@@ -558,13 +558,13 @@ fn setters(f: &Flowchart, entry: &str) -> Result<Vec<Model>> {
                 setters.push(flows::model(f, flows::SET_BOOL, e)?);
                 next = *n;
             }
-            EventKind::SubFlow { entry_point, .. } if *entry_point == **flow::SUCCESS_ => {
+            EventKind::SubFlow { entry_point, .. } if *entry_point == **entry::SUCCESS_ => {
                 return Ok(setters);
             }
             _ => bail!("{entry} runs event {e} before its get, not a setter"),
         }
     }
-    bail!("{entry} never calls {}", flow::SUCCESS_.get())
+    bail!("{entry} never calls {}", entry::SUCCESS_.get())
 }
 
 /// Run `setters` first in `f`'s entry `name`.
@@ -579,7 +579,7 @@ fn prepend(f: &mut Flowchart, name: &str, setters: &[Model]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, item};
+    use crate::known::{actor, flow, item, scene};
 
     fn twins(romfs: &Romfs) -> Twins {
         Twins::load(romfs).unwrap()
@@ -607,10 +607,10 @@ mod tests {
         };
         let twins = twins(&romfs);
         let [small, big, _] = &twins.openings;
-        assert_eq!(small.flow, flow::SY_TREASUREBOX_SMALL.get());
-        assert_eq!(big.flow, flow::SY_TREASUREBOX.get());
-        assert_eq!(small.entry, flow::SUCCESS.get());
-        assert_eq!(big.entry, flow::SUCCESS.get());
+        assert_eq!(small.flow, scene::SY_TREASUREBOX_SMALL.get());
+        assert_eq!(big.flow, scene::SY_TREASUREBOX.get());
+        assert_eq!(small.entry, entry::SUCCESS.get());
+        assert_eq!(big.entry, entry::SUCCESS.get());
     }
 
     #[test]
@@ -620,10 +620,10 @@ mod tests {
         };
         let twins = twins(&romfs);
         let mido = mido(&twins);
-        assert_eq!(mido.base_flow, flow::SY_TREASUREBOX_SMALL.get());
+        assert_eq!(mido.base_flow, scene::SY_TREASUREBOX_SMALL.get());
         assert!(mido.sizes.contains(&Size::Big), "{mido:?}");
-        assert_eq!(mido.flow(), flow::SY_TREASUREBOX.get());
-        assert!(mido.name().starts_with(flow::SUCCESS_.get()));
+        assert_eq!(mido.flow(), scene::SY_TREASUREBOX.get());
+        assert!(mido.name().starts_with(entry::SUCCESS_.get()));
     }
 
     #[test]
@@ -680,7 +680,7 @@ mod tests {
                     let ran = flows::reachable(&f, &name).unwrap();
                     let gets = ran.iter().any(|&e| {
                         matches!(&f.events[e as usize].kind,
-                            EventKind::SubFlow { entry_point, .. } if *entry_point == **flow::SUCCESS_)
+                            EventKind::SubFlow { entry_point, .. } if *entry_point == **entry::SUCCESS_)
                     });
                     assert!(gets, "{name} never gets");
                 }
@@ -868,9 +868,9 @@ mod tests {
         let twins = twins(&romfs);
         let ruto = of(
             &twins,
-            field::INSIDE_JABU_JABU_BELLY_TREASURE_BOX_WITH_RUTO12.get(),
+            flow::INSIDE_JABU_JABU_BELLY_TREASURE_BOX_WITH_RUTO12.get(),
         );
-        let chat = of(&twins, field::INSIDE_JABU_JABU_BELLY_GET_COMPASS.get());
+        let chat = of(&twins, flow::INSIDE_JABU_JABU_BELLY_GET_COMPASS.get());
         assert!(!ruto.is_empty() && !chat.is_empty(), "{ruto:?} {chat:?}");
         let small = (ruto.iter())
             .find(|t| t.sizes.contains(&Size::Small))

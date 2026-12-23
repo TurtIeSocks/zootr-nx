@@ -10,7 +10,7 @@ use anyhow::Result;
 use oot_api::{DoorOfTime, Step};
 use ounce_romfs::Romfs;
 
-use zootr_game::known::{Name, field, flow};
+use zootr_game::known::{EntryName, FlowName, entry, flow};
 use zootr_ids::steps;
 use zootr_ids::vocab::{IMPLIES, Place};
 use zootr_logic::flagmap::{Gate, Graph};
@@ -18,10 +18,10 @@ use zootr_logic::rules::{Book, Expr, always};
 
 /// The hand exits a flow opens, by the step that flow moves its quest to
 /// as it opens them.
-const EXIT_GIVERS: &[(Place, Place, (&Name, &Name), Step)] = &[(
+const EXIT_GIVERS: &[(Place, Place, (&FlowName, &EntryName), Step)] = &[(
     Place::MarketChild,
     Place::MarketAdult,
-    (flow::DOOR_OF_TIME, field::DOOR_OF_TIME_OPEN_DOOR),
+    (flow::DOOR_OF_TIME, entry::DOOR_OF_TIME_OPEN_DOOR),
     DoorOfTime::Step06,
 )];
 

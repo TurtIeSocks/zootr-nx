@@ -11,7 +11,7 @@ use anyhow::Result;
 use ounce_formats::Flowchart;
 
 use crate::flows::{self, BANC_CHANGE, Rewrites};
-use crate::known::flow;
+use crate::known::entry;
 use crate::rsdb;
 use crate::steps::BANC;
 
@@ -24,7 +24,7 @@ pub fn flows(romfs: &ounce_romfs::Romfs, rewrites: &mut Rewrites) -> Result<()> 
 }
 
 fn entry(flow: &mut Flowchart) -> Result<()> {
-    let copies = flows::copy_entry(flow, flow::ENTRY_POINT0.get(), EVENT)?;
+    let copies = flows::copy_entry(flow, entry::ENTRY_POINT0.get(), EVENT)?;
     let reserves = flows::running(flow, BANC_CHANGE);
     let mine: Vec<u16> = (copies.values().copied())
         .filter(|e| reserves.contains(e))
@@ -52,13 +52,13 @@ mod tests {
         let before = flows::running(&flow, BANC_CHANGE);
         entry(&mut flow).unwrap();
         let door = flow.entry(EVENT).unwrap();
-        let change = flow.entry(flow::ENTRY_POINT0).unwrap();
+        let change = flow.entry(entry::ENTRY_POINT0).unwrap();
         assert_eq!(door.vars, change.vars);
         let starter = |e: &u16| {
             let params = flows::params_of(&flow.events[*e as usize].kind).unwrap();
             param(params, field::EVENT_STARTER_NAME.get()).map(str::to_owned)
         };
-        let theirs = flows::reachable(&flow, flow::ENTRY_POINT0.get()).unwrap();
+        let theirs = flows::reachable(&flow, entry::ENTRY_POINT0.get()).unwrap();
         let mine = flows::reachable(&flow, EVENT).unwrap();
         let after = flows::running(&flow, BANC_CHANGE);
         // Its own reserves name no starter, and the vanilla ones are as they were.

@@ -14,14 +14,14 @@ use crate::checks::{
     self, GYAML, ItemCheck, actors, area_of, bancs, hash_of, is_child, str_field, vec3,
 };
 use crate::flows;
-use crate::known::{ActorName, ItemName, Name, actor, item};
+use crate::known::{ActorName, FlowName, ItemName, actor, item};
 use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
 /// Every cow actor's name starts with this, the plain one's whole name.
 pub const PLAIN: &ActorName = actor::ANIMAL_COW;
 /// The flow every cow's milk runs through.
-pub const FLOW: &Name = actor::ANIMAL_COW.flow();
+pub const FLOW: &FlowName = actor::ANIMAL_COW.flow();
 /// How far apart, measured flat, two files may place the same cow.
 const NEAR: f32 = 1.0;
 /// What a cow brings to the pool: its milk, which goes in a chest as a new

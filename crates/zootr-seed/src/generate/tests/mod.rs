@@ -574,13 +574,13 @@ fn the_merchants_sell_their_checks_only_with_merchants_and_beans_on() {
     };
     let written = |dir: &Path, rel: &str| dir.join("romfs").join(rel).is_file();
     let rels = [
-        &**flow::SIMPLE_SHOP,
+        flow::SIMPLE_SHOP,
         sales[0].flow,
         sales[1].flow,
         sales[2].flow,
         sales[3].flow,
     ]
-    .map(crate::flows::rel);
+    .map(|f| crate::flows::rel(f));
     let on = NewGame {
         on: Words::of([At::On(Setting::Merchants), Beans::Shuffled.at()]),
         beans: Beans::Shuffled,

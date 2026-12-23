@@ -15,7 +15,7 @@ use ounce_romfs::Romfs;
 
 use crate::actors::Tables;
 use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS, Rewrites};
-use crate::known::{flag, flow, scene};
+use crate::known::{FlowName, flag, flow, scene};
 
 /// A pouch row's ability, and the value that raises the meter.
 const ABILITY: &str = "ExpansionAvility";
@@ -60,9 +60,9 @@ pub fn strip(tables: &mut Tables) -> Result<Vec<String>> {
 /// magic item is about to give Link one: the spells' get window ("Your
 /// magic power has been unleashed!"), a chest's and a gift's meter-born
 /// animation, and Din's fountain, which plays it around Din's Fire.
-const ASK_EMPTY: [&crate::known::Name; 3] = [
+const ASK_EMPTY: [&FlowName; 3] = [
     flow::GET_POUCH_CONTENT,
-    flow::SY_GET,
+    scene::SY_GET,
     scene::FAIRY_FOUNTAIN_DIN,
 ];
 

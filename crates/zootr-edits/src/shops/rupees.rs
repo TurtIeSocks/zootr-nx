@@ -11,12 +11,12 @@ use ounce_romfs::Romfs;
 
 use crate::actors::{POUCH_ACTOR_INFO, row_id};
 use crate::flows::{self, Rewrites};
-use crate::known::{ActorName, Name, actor, field, flow};
+use crate::known::{ActorName, EntryName, actor, entry, field, flow};
 
 /// Whether the item a shop sale gives fits Link's pouch.
-const FITS: (&ActorName, &Name) = (
+const FITS: (&ActorName, &EntryName) = (
     actor::POUCH_SYSTEM_ACTOR,
-    flow::EVENT_QUERY_CAN_ADD_TO_PORCH_BY_GAME_DATA,
+    entry::EVENT_QUERY_CAN_ADD_TO_PORCH_BY_GAME_DATA,
 );
 /// The pouch category of every rupee.
 const RUPEE: &str = "Rupee";

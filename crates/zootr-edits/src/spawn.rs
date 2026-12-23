@@ -11,7 +11,8 @@ use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
 use crate::known::{
-    ActorName, FlagName, ItemName, MapName, Name, actor, field, flag, flow, item, map, scene,
+    ActorName, EntryName, FlagName, ItemName, MapName, Name, actor, entry, field, flag, item, map,
+    scene,
 };
 use crate::opening::{self, GEAR, OPENING, event};
 use crate::world;
@@ -21,16 +22,16 @@ const FIRST: &MapName = map::KOKIRI_FOREST_CHILD;
 
 /// The opening's events set in Kokiri Forest: its terrain, and the
 /// camera's and Navi's spots there.
-const KOKIRI: [(&ActorName, &Name); 4] = [
+const KOKIRI: [(&ActorName, &EntryName); 4] = [
     (
         actor::TERRAIN_SYSTEM_ACTOR,
-        flow::EVENT_TERRAIN_PIN_RESOURCE,
+        entry::EVENT_TERRAIN_PIN_RESOURCE,
     ),
-    (actor::EVENT_CAMERA, flow::EVENT_MOVE_TO_TARGET_POS_CAMERA),
-    (actor::NPC_NAVI, flow::EVENT_WARP_TO_TARGET_POS_AND_ROT),
+    (actor::EVENT_CAMERA, entry::EVENT_MOVE_TO_TARGET_POS_CAMERA),
+    (actor::NPC_NAVI, entry::EVENT_WARP_TO_TARGET_POS_AND_ROT),
     (
         actor::NPC_NAVI,
-        flow::EVENT_TRIGGER_NAVI_WARP_TO_TARGET_POS_AND_ROT,
+        entry::EVENT_TRIGGER_NAVI_WARP_TO_TARGET_POS_AND_ROT,
     ),
 ];
 
@@ -90,7 +91,7 @@ fn adult_gear(
     let set = |(name, value): (&FlagName, &str)| -> Result<_> {
         let (actor, action, mut params) = event(
             &gear,
-            flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
+            entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
             (
                 field::GAME_DATA_NAME,
                 flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_WEAPON.get(),

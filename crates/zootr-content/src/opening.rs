@@ -11,24 +11,26 @@ use crate::flows::{self, GRANT, Model, Rewrites, only};
 use crate::gamedata::GameData;
 use crate::grant::{self as inline, grant_event, granting};
 use crate::items;
-use crate::known::{ActorName, Name, actor, field, flag, flow, item};
+use crate::known::{
+    ActorName, EntryName, FlowName, Name, actor, entry, field, flag, flow, item, scene,
+};
 use crate::starting::Grant;
 use crate::steps::{self, quiet_end, rewinds, saved};
 
-pub const OPENING: &Name = flow::OPENING_EVENT;
+pub const OPENING: &FlowName = flow::OPENING_EVENT;
 
-pub const AUTOSAVE: (&ActorName, &Name) = (
+pub const AUTOSAVE: (&ActorName, &EntryName) = (
     actor::GAME_SYSTEM_ACTOR,
-    flow::EVENT_TRIGGER_REQUEST_AUTO_SAVE,
+    entry::EVENT_TRIGGER_REQUEST_AUTO_SAVE,
 );
 
 /// The swap's trade of each age's weapon and shield.
-pub const GEAR: &Name = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
+pub const GEAR: &FlowName = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
 
 /// `flow`'s first `action` whose `key` reads `value`, as a copy.
 pub fn event<'a>(
     flow: &'a Flowchart,
-    action: &Name,
+    action: &EntryName,
     (key, value): (&Name, &str),
 ) -> Result<(&'a Actor, &'a str, Params)> {
     flow.events
@@ -81,7 +83,7 @@ pub fn write_data(
     let gear = flows::timeline(romfs, GEAR)?;
     let (actor, _, params) = event(
         &gear,
-        flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
+        entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
         (
             field::GAME_DATA_NAME,
             flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_WEAPON.get(),
@@ -144,18 +146,18 @@ fn chain(flow: &mut Flowchart, template: &Flowchart, wait: &Model, grants: &[Gra
 /// container raises max health and health but leaves the hearts it added
 /// drawn empty (live, 2026-11-23: twenty hearts drew as three and the
 /// last), so the opening runs these after its grants.
-const GAUGE: [(&ActorName, &Name); 3] = [
+const GAUGE: [(&ActorName, &EntryName); 3] = [
     (
         actor::UI_SYSTEM_ACTOR,
-        flow::EVENT_TRIGGER_RESERVE_RECOVER_OR_ADD_HEART_GAUGE,
+        entry::EVENT_TRIGGER_RESERVE_RECOVER_OR_ADD_HEART_GAUGE,
     ),
     (
         actor::UI_SYSTEM_ACTOR,
-        flow::EVENT_TRIGGER_SET_DISPLAY_HEART_GAUGE,
+        entry::EVENT_TRIGGER_SET_DISPLAY_HEART_GAUGE,
     ),
     (
         actor::UI_SYSTEM_ACTOR,
-        flow::EVENT_START_RECOVER_OR_ADD_HEART_GAUGE,
+        entry::EVENT_START_RECOVER_OR_ADD_HEART_GAUGE,
     ),
 ];
 
@@ -166,7 +168,7 @@ fn redraw(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
     if !grants.iter().any(|g| g.actor == container) {
         return Ok(Vec::new());
     }
-    let get = flows::timeline(romfs, flow::SY_GET)?;
+    let get = flows::timeline(romfs, scene::SY_GET)?;
     (GAUGE.iter())
         .map(|&what| Model::first(&get, what))
         .collect()
@@ -441,7 +443,7 @@ mod tests {
         let [ounce_formats::Link::Next(first)] = flow.links_to(last)[..] else {
             panic!("the first step runs the second")
         };
-        assert_eq!(named(first).0.as_deref(), Some(&**flow::SAGE_OF_SPIRIT));
+        assert_eq!(named(first).0.as_deref(), Some(flow::SAGE_OF_SPIRIT.get()));
     }
 
     #[test]
@@ -461,7 +463,7 @@ mod tests {
             (steps.iter().flat_map(|&s| moves_to(flow, s))).any(|e| reached.contains(&e))
         };
         // Impa's send-off moved it back before.
-        assert!(sets(&all.charts[&**flow::DOOR_OF_TIME], &earlier));
+        assert!(sets(&all.charts[flow::DOOR_OF_TIME.get()], &earlier));
         let after = |name: &str| flows::current(&romfs, &rewrites, name).unwrap();
         for name in all.charts.keys() {
             assert!(!sets(&after(name), &earlier), "{name} still moves it back");
@@ -495,8 +497,8 @@ mod tests {
             (rewinds(flow, &epona, earlier).iter()).any(|e| reached.contains(e))
         };
         // Malon's song, and the grown Malon, whose flow has no quiet end.
-        for name in [scene::MELODY_GET_EPONA, actor::NPC_HYLIA_MALON_ADULT] {
-            assert!(moves(&all.charts[&**name]), "{name}");
+        for name in [scene::MELODY_GET_EPONA, actor::NPC_HYLIA_MALON_ADULT.flow()] {
+            assert!(moves(&all.charts[name.get()]), "{name}");
         }
         for name in all.charts.keys() {
             let flow = flows::current(&romfs, &rewrites, name).unwrap();

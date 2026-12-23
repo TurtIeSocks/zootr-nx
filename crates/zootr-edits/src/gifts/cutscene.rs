@@ -117,7 +117,7 @@ pub(super) fn cut(
 mod tests {
     use super::*;
     use crate::gifts::tests::*;
-    use crate::known::{ItemName, field, flag, flow, item, scene};
+    use crate::known::{FlowName, ItemName, entry, field, flag, flow, item, scene};
     use crate::settings::{At, Setting, Skip};
     use oot_api::GetStoneOfFire;
 
@@ -136,7 +136,7 @@ mod tests {
             back,
             Some((
                 flow::DOOR_OF_TIME.to_string(),
-                scene::MELODY_GET_TIME_AFTER.to_string()
+                entry::MELODY_GET_TIME_AFTER.to_string()
             ))
         );
         // The song's own gift renames the copied grant.
@@ -156,26 +156,26 @@ mod tests {
                 &format!(
                     r#"call {}::{}({}="Item_A")"#,
                     flow::GET_POUCH_CONTENT,
-                    flow::GET_POUCH_CONTENT_BY_ACTOR_NAME,
+                    entry::GET_POUCH_CONTENT_BY_ACTOR_NAME,
                     field::ACTOR_NAME
                 ),
                 &format!(
                     r#"call {}::{}({}="Item_B")"#,
                     flow::GET_POUCH_CONTENT,
-                    flow::GET_POUCH_CONTENT_BY_ACTOR_NAME,
+                    entry::GET_POUCH_CONTENT_BY_ACTOR_NAME,
                     field::ACTOR_NAME
                 ),
                 &format!(
                     r#"{}.{}({}="{}" Index=-1 Value=true)"#,
                     actor::GAME_DATA_ACTOR,
-                    flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
+                    entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
                     field::GAME_DATA_NAME,
                     flag::MELODY_GET_TIME_END_CONVERSATION_WITH_ZELDA
                 ),
                 &format!(
                     "call {}::{}()",
                     flow::DOOR_OF_TIME,
-                    scene::MELODY_GET_TIME_AFTER
+                    entry::MELODY_GET_TIME_AFTER
                 ),
             ]
         );
@@ -188,13 +188,13 @@ mod tests {
         };
         let mut flow = flows::load(&romfs, flow::DOOR_OF_TIME).unwrap().unwrap();
         let first = |f: &Flowchart| {
-            let at = f.start(scene::MELODY_GET_TIME_AFTER).unwrap();
+            let at = f.start(entry::MELODY_GET_TIME_AFTER).unwrap();
             let lines = flows::render(f);
             let line = lines.lines().find(|l| l.starts_with(&format!("#{at} ")));
             line.unwrap().to_owned()
         };
         assert!(first(&flow).contains(WARP.1));
-        stay(&mut flow, scene::MELODY_GET_TIME_AFTER).unwrap();
+        stay(&mut flow, entry::MELODY_GET_TIME_AFTER).unwrap();
         let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
         assert!(!first(&flow).contains(WARP.1), "{}", first(&flow));
     }
@@ -218,46 +218,46 @@ mod tests {
             );
             for line in &ran {
                 assert!(!line.contains(gift.item.get()), "{}: {line}", gift.flow);
-                assert!(!line.contains(&**LESSON), "{}: {line}", gift.flow);
+                assert!(!line.contains(LESSON.get()), "{}: {line}", gift.flow);
             }
         }
     }
 
-    const STONE: &Name = flow::GET_STONE_OF_FIRE;
+    const STONE: &FlowName = flow::GET_STONE_OF_FIRE;
 
     const BRACELET: &ItemName = item::GAUNTLET_GORON;
 
     fn darunia_asks_for_the_tune_then_gives_the_bracelet_and_opens_dodongos(
         skips: &crate::settings::Skips,
         item: &str,
-        dealt: Option<(&Name, &ItemName)>,
+        dealt: Option<(&FlowName, &ItemName)>,
     ) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let (rewrites, _) = seed(&romfs, skips, dealt);
         let flow = written(&rewrites, STONE);
-        let ran = run(&flow, field::GET_STONE_OF_FIRE_PLAY_OCARINA);
+        let ran = run(&flow, entry::GET_STONE_OF_FIRE_PLAY_OCARINA);
         let at = |what: &dyn Fn(&str) -> bool| ran.iter().position(|l| what(l));
         // The prompt stays, and so does the wrong tune's scene.
         assert!(
             at(&|l| l.contains(&format!(
                 "{}::{}",
                 scene::SY_OCARINA,
-                field::PLAY_OCARINA_FREE
+                entry::PLAY_OCARINA_FREE
             )))
             .is_some(),
             "{ran:?}"
         );
         assert!(
-            at(&|l| l.contains(&format!(r#"{}="{}""#, flow::EVENT_NAME, scene::GORON_0028)))
+            at(&|l| l.contains(&format!(r#"{}="{}""#, field::EVENT_NAME, scene::GORON_0028)))
                 .is_some()
         );
         // The dance and his gift are flags, and no scene plays.
         for scene in [scene::GORON_0025, scene::GORON_0030] {
             assert!(
                 !ran.iter()
-                    .any(|l| l.contains(&format!(r#"{}="{scene}""#, flow::EVENT_NAME)))
+                    .any(|l| l.contains(&format!(r#"{}="{scene}""#, field::EVENT_NAME)))
             );
             assert!(at(&|l| is_set(l, scene)).is_some(), "{scene}");
         }
@@ -279,7 +279,7 @@ mod tests {
             l.contains(&format!(
                 "{}::{}",
                 scene::SY_OCARINA,
-                field::PLAY_OCARINA_FREE
+                entry::PLAY_OCARINA_FREE
             ))
         })
         .unwrap();

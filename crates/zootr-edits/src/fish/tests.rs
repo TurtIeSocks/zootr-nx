@@ -9,7 +9,7 @@ use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, held, param};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{field, flow};
+use crate::known::{entry, field, flow};
 
 /// The game's fish, or `None` without a dump.
 fn fish() -> Option<(Romfs, Vec<Fish>)> {
@@ -90,7 +90,7 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
         (0u16..).zip(&f.events).find_map(|(i, e)| match &e.kind {
             EventKind::SubFlow {
                 entry_point, next, ..
-            } if entry_point == flow::SET_FISH_SIZE => Some((i, *next)),
+            } if entry_point == entry::SET_FISH_SIZE => Some((i, *next)),
             _ => None,
         })
     };
@@ -164,7 +164,7 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
         else {
             panic!("after the get window, {line:?} isn't the let-go")
         };
-        assert_eq!(entry_point, flow::RELEASE.get());
+        assert_eq!(entry_point, entry::RELEASE.get());
         assert_eq!(
             params, talk_args,
             "the let-go takes the size talk's fishman"

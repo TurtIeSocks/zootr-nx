@@ -10,23 +10,23 @@
 use super::*;
 use crate::flows::Model;
 use crate::holders::gifts::givers::pedestal::*;
-use crate::known::{ActorName, ItemName};
+use crate::known::{ActorName, EntryName, FlowName, ItemName, entry};
 use crate::settings::{Setting, Words};
 use later::models;
 
 /// The equipment swap every pull runs.
-const GEAR: &Name = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
+const GEAR: &FlowName = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
 const SWORD: &ItemName = item::WEAPON_SWORD_MASTER;
 const KOKIRI: &ItemName = item::WEAPON_SWORD_KOKIRI;
 /// The wake-up scene after a pull to adult.
-const WAKE: &Name = scene::TIME_TEMPLE_0085;
-const POSE: (&ActorName, &Name) = (
+const WAKE: &FlowName = scene::TIME_TEMPLE_0085;
+const POSE: (&ActorName, &EntryName) = (
     actor::PLAYER_EVENT,
-    flow::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_NO_RELATION_POUCH,
+    entry::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_NO_RELATION_POUCH,
 );
-const SET_STRING: (&ActorName, &Name) = (
+const SET_STRING: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
 );
 
 /// `GOT`, when a new game with `on` writes the pedestal's gift: dealt, or
@@ -80,7 +80,7 @@ pub(super) fn in_swap(
     flows: &Flows,
     item: &str,
 ) -> Result<()> {
-    let gear = calls_to(flow, &[call(GEAR, GEAR)]);
+    let gear = calls_to(flow, &[call(GEAR, GEAR.entry())]);
     let gear = flows::one(flow, gear, format_args!("calls to {GEAR}"))?;
     let callers = flow.links_to(gear);
     let grant = granting(
@@ -196,7 +196,7 @@ mod tests {
         Some(rewrites)
     }
 
-    fn has(rewrites: &Rewrites, flow: &Name, text: &str) -> bool {
+    fn has(rewrites: &Rewrites, flow: &FlowName, text: &str) -> bool {
         rewrites.contains_key(&flows::rel(flow))
             && flows::render(&written(rewrites, flow)).contains(text)
     }

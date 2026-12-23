@@ -13,7 +13,7 @@ use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::checks::{self, actors, bancs, str_field};
 use crate::flows;
-use crate::known::{ActorName, Name, actor, field, flow};
+use crate::known::{ActorName, Name, actor, field};
 use crate::per_dump::PerDump;
 use crate::placed;
 
@@ -203,7 +203,7 @@ pub fn destinations(romfs: &Romfs) -> Result<BTreeSet<String>> {
             let Some(spot) = flows::literal(params, field::NEXT_START_POS) else {
                 continue;
             };
-            let maps = [field::NEXT_BANC, flow::CHILD_BANC, flow::ADULT_BANC];
+            let maps = [field::NEXT_BANC, field::CHILD_BANC, field::ADULT_BANC];
             for map in maps.into_iter().filter_map(|k| flows::literal(params, k)) {
                 out.insert(format!("{map}/{spot}"));
             }

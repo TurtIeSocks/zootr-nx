@@ -11,7 +11,7 @@ use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
 use crate::generate::{StoneHint, StoneWay};
-use crate::known::{ActorName, Name, actor, field, flow, item};
+use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, flow, item};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::progressive::Lines;
 use crate::settings::StoneHints;
@@ -29,24 +29,24 @@ pub use pick::{Pick, given};
 
 /// The stones' message file, without `.msbt`.
 pub const FILE: &str = "EventFlowMsg/GossipStone";
-const FLOW: &Name = flow::GOSSIP_STONE;
+const FLOW: &FlowName = flow::GOSSIP_STONE;
 /// Every stone's line is labelled with its instance name, `GOSSIP_<AREA>_NN`.
 const STONE: &str = "GOSSIP_";
 /// The two lines a stone may add after its own, also `GOSSIP_` labels.
 const RUMOR: &str = "GOSSIP_RumorCommon_";
 pub const STONES: usize = 40;
 /// The stone's own line, read by the placed actor's instance name.
-const READ: (&ActorName, &Name) = (
+const READ: (&ActorName, &EntryName) = (
     actor::NPC_EVENT_STARTER,
-    flow::EVENT_TALK_WITH_INSTANCE_NAME_LABEL,
+    entry::EVENT_TALK_WITH_INSTANCE_NAME_LABEL,
 );
 /// The call that turns Link to the stone before the reading.
-const INIT: (&Name, &Name) = (flow::INIT_TALK, flow::INIT_TALK_GOSSIP_STONE);
+const INIT: (&FlowName, &EntryName) = (flow::INIT_TALK, entry::INIT_TALK_GOSSIP_STONE);
 /// The query which stone is talking: its place in [`names`]' order, or
 /// [`STONES`] for a stone with no name.
-const WHICH: (&ActorName, &Name) = (
+const WHICH: (&ActorName, &EntryName) = (
     actor::NPC_EVENT_STARTER,
-    flow::EVENT_QUERY_GOSSIP_STONE_CHECK_INSTANCE_NAME,
+    entry::EVENT_QUERY_GOSSIP_STONE_CHECK_INSTANCE_NAME,
 );
 
 /// The Bool set once stone `name` is read in the game. A stone in both
@@ -273,7 +273,7 @@ pub fn quiet(
         flow.link(Link::Next(read), None)?;
         match gate {
             // The stone speaks as soon as he reads it.
-            StoneHints::Always => flow.set_start(field::TALK, Some(init))?,
+            StoneHints::Always => flow.set_start(entry::TALK, Some(init))?,
             // The flow's own gate stands: its Mask of Truth query sends a
             // stone without the mask to Navi, and one wearing it to `init`.
             StoneHints::MaskTruth => {}
@@ -287,7 +287,7 @@ pub fn quiet(
                     flows::string(item::AGONY_STONE.get()),
                 )?;
                 flow.reroute(asked, EventKind::YES, init)?;
-                flow.set_start(field::TALK, Some(asked))?;
+                flow.set_start(entry::TALK, Some(asked))?;
             }
             StoneHints::Off => unreachable!("checked by `on`"),
         }
@@ -499,7 +499,7 @@ mod tests {
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
-        let init = flow.start(field::TALK).unwrap();
+        let init = flow.start(entry::TALK).unwrap();
         let read = flows::only(&flow, READ).unwrap();
         let which = flow.next(init).unwrap();
         assert_eq!(flows::only(&flow, WHICH).unwrap(), which);
@@ -897,7 +897,7 @@ mod tests {
 
     /// The event `flow`'s `Talk` entry starts at.
     fn talk(flow: &Flowchart) -> u16 {
-        flow.start(field::TALK).unwrap()
+        flow.start(entry::TALK).unwrap()
     }
 
     /// Whether event `at` is the call that talks instead, for a stone that

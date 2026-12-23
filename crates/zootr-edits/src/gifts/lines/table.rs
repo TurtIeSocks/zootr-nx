@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use crate::dampe;
 use crate::holders::gifts::givers::{BEAN_SELLER, BIGGORON, HEART, cucco, granny, kokiri_shop};
 use crate::holders::gifts::{GIFTS, Gift};
-use crate::known::{ActorName, ItemName, Name, actor, field, flow, item, scene};
+use crate::known::{ActorName, FlowName, ItemName, Name, actor, field, flow, item, scene};
 use crate::scrubs;
 
 /// Where a line's item comes from.
@@ -14,13 +14,13 @@ pub(super) enum From {
     /// The gift saying it in its flow, by its flow and giver: a flow can
     /// hold several gifts (the galleries, bowling's three prizes).
     Gift {
-        flow: &'static Name,
+        flow: &'static FlowName,
         giver: &'static str,
     },
     /// A check that isn't a gift, by its placement hash, its line said in
     /// `flow` before Link gets its item, or after (`after`).
     Check {
-        flow: &'static Name,
+        flow: &'static FlowName,
         hash: u64,
         after: bool,
     },
@@ -54,13 +54,13 @@ pub(super) struct Named {
 }
 
 /// The gift in `flow` that `giver` hands over.
-fn gift(flow: &'static Name, giver: &'static str) -> From {
+fn gift(flow: &'static FlowName, giver: &'static str) -> From {
     From::Gift { flow, giver }
 }
 
-/// A line of the message file of `flow`, a speaker's own.
-fn own(from: From, flow: &Name, line: &'static Name, named: &'static ItemName) -> Named {
-    let file = format!("{}/{flow}", field::EVENT_FLOW_MSG);
+/// A line of the message file named for `speaker`.
+fn own(from: From, speaker: &Name, line: &'static Name, named: &'static ItemName) -> Named {
+    let file = format!("{}/{speaker}", field::EVENT_FLOW_MSG);
     Named {
         from,
         file,
@@ -73,7 +73,7 @@ fn own(from: From, flow: &Name, line: &'static Name, named: &'static ItemName) -
 
 /// A line of the gift's own giver, in the message file named for its flow.
 fn giver(
-    flow: &'static Name,
+    flow: &'static FlowName,
     giver: &'static str,
     line: &'static Name,
     named: &'static ItemName,
@@ -87,7 +87,7 @@ fn giver(
 fn bean_seller(line: &'static str) -> Named {
     let file = format!("{}/{BEAN_SELLER}", field::EVENT_FLOW_MSG);
     Named {
-        from: gift(BEAN_SELLER, "Bean seller"),
+        from: gift(BEAN_SELLER.flow(), "Bean seller"),
         file,
         line,
         named: item::MAGIC_BEAN,
@@ -116,7 +116,7 @@ fn anju(line: &'static Name) -> Named {
 /// cucco rather than the egg her check hands over.
 fn anju_adult(line: &'static Name) -> Named {
     giver(
-        actor::NPC_HYLIA_049_ADULT,
+        actor::NPC_HYLIA_049_ADULT.flow(),
         "Anju as adult",
         line,
         item::POCKET_CUCCO,
@@ -159,7 +159,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
         ),
         // The carpet merchant's thanks: "...were Bombchus!"
         giver(
-            actor::NPC_HYLIA_044_ADULT,
+            actor::NPC_HYLIA_044_ADULT.flow(),
             "Carpet merchant",
             field::TALK_03,
             item::BOMBCHU,
@@ -301,7 +301,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
         // Biggoron handing over his prescription. Its other red words name
         // the next trade.
         own(
-            gift(BIGGORON, "Biggoron: Broken Sword"),
+            gift(BIGGORON.flow(), "Biggoron: Broken Sword"),
             actor::NPC_GORON_BIGGORON_ADULT,
             field::TALK_111,
             item::PRESCRIPTION,

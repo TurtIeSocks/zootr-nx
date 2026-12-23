@@ -37,7 +37,7 @@ mod tests {
     use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::{actor, flow, item};
+    use crate::known::{actor, entry, item};
     use crate::settings::Setting;
     use ounce_formats::EventKind;
 
@@ -48,11 +48,11 @@ mod tests {
         walk.ints.insert(notes.get().into(), 5);
         // No to "play again?": the next session is the next walk's.
         walk.answers
-            .push((flow::EVENT_QUERY_TALK_CHOICE2.get(), EventKind::NO));
+            .push((entry::EVENT_QUERY_TALK_CHOICE2.get(), EventKind::NO));
         (0..wins)
             .map(|_| {
                 walk.ran.clear();
-                walk.run(flow::SESSION_START);
+                walk.run(entry::SESSION_START);
                 let given = items.iter().filter(|i| !walk.given(i).is_empty());
                 given.map(|i| (*i).to_owned()).collect()
             })

@@ -19,7 +19,7 @@ use ounce_romfs::Romfs;
 use zootr_hook::hunt::{EVENT, SAVE};
 
 use crate::flows::{self, Rewrites};
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, flow, scene};
 use crate::rsdb;
 use crate::steps::arg;
 
@@ -40,16 +40,16 @@ pub fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 /// [`SAVE`]'s and [`EVENT`]'s event rows.
 pub fn event(events: &mut rsdb::Events) -> Result<()> {
-    const LIKE: &Name = flow::INSIDE_GANON_CASTLE_DUNGEON_STAFF_ROLL_HYRULE_CASTLE;
+    const LIKE: &FlowName = flow::INSIDE_GANON_CASTLE_DUNGEON_STAFF_ROLL_HYRULE_CASTLE;
     events.copy(&arg(SAVE), LIKE)?;
     let plays = [scene::ENDING_0000, scene::STAFF_CREDIT_0000].map(|s| s.to_string());
     events.copy_binding(&arg(EVENT), LIKE, &[], &plays)
 }
 
 /// The load of the credits' names.
-const NAMES: (&ActorName, &Name) = (
+const NAMES: (&ActorName, &EntryName) = (
     actor::UI_SYSTEM_ACTOR,
-    flow::EVENT_TRIGGER_REQUEST_LOAD_STAFF_ROLL_TABLE,
+    entry::EVENT_TRIGGER_REQUEST_LOAD_STAFF_ROLL_TABLE,
 );
 
 /// A copy of action `e` that goes on to `next`, or ends.

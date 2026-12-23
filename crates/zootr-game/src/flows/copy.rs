@@ -89,7 +89,7 @@ pub fn copy_entry(flow: &mut Flowchart, entry: &str, name: &str) -> Result<BTree
 mod tests {
     use super::*;
     use crate::flows::*;
-    use crate::known::flow;
+    use crate::known::{entry, flow};
     use std::collections::BTreeSet;
 
     #[test]
@@ -100,7 +100,7 @@ mod tests {
         let mut flow = load(&romfs, flow::ENEMY_SCRUB_BUSINESS_COMMON)
             .unwrap()
             .unwrap();
-        let one_time = flow::SIMPLE_SHOP_SUB_SCRUB_BUSINESS_ONE_TIME;
+        let one_time = entry::SIMPLE_SHOP_SUB_SCRUB_BUSINESS_ONE_TIME;
         let before = reachable(&flow, one_time).unwrap();
         let events = flow.events.len();
         let map = copy_entry(&mut flow, one_time, "Copy").unwrap();

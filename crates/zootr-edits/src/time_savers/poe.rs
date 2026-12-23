@@ -239,7 +239,7 @@ mod tests {
     use super::super::tests::{FAKE, dealt, line, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::{FlagName, flow};
+    use crate::known::{FlagName, entry};
     use crate::settings::{NewGame, Setting, Settings};
     use oot_api::SubEventGhostShop;
 
@@ -257,16 +257,17 @@ mod tests {
         walk.exps.insert(bottles.get().into(), true);
         walk.exps.insert(COMPLETED.get().into(), false);
         // The Big Poe, of the three a bottle can hold.
-        walk.answers.push((flow::EVENT_QUERY_TALK_CHOICE3.get(), 1));
-        let poe = flow::EVENT_QUERY_IS_GHOST_SHOP_SELL_BY_BOTTLE_CONTENT;
+        walk.answers
+            .push((entry::EVENT_QUERY_TALK_CHOICE3.get(), 1));
+        let poe = entry::EVENT_QUERY_IS_GHOST_SHOP_SELL_BY_BOTTLE_CONTENT;
         walk.answers.push((poe.get(), 1));
         // A wallet with room for the Gold Rupee's 200.
-        let room = flow::EVENT_QUERY_CHECK_LOSE_MONEY_IF_SELL_SOME;
+        let room = entry::EVENT_QUERY_CHECK_LOSE_MONEY_IF_SELL_SOME;
         walk.answers.push((room.get(), 2));
         // Back to his menu or on to another sale, the next sale is the
         // next walk's.
         walk.ends
-            .extend([flow::BACKTO_CHOICE.get(), flow::SELL_INPUT_RETURN2.get()]);
+            .extend([entry::BACKTO_CHOICE.get(), entry::SELL_INPUT_RETURN2.get()]);
         walk
     }
 
@@ -277,11 +278,11 @@ mod tests {
     /// it pays the plain price.
     fn sell(walk: &mut Walk, items: &[&str]) -> (Vec<String>, i32, bool) {
         walk.ran.clear();
-        walk.run(flow::SELL);
+        walk.run(entry::SELL);
         let flow = walk.flow;
         let paid = (walk.ran.iter()).any(|&e| {
             matches!(&flow.events[e as usize].kind, EventKind::Action { actor, action, .. }
-                if flow.actor_of(*actor).actions[*action as usize] == flow::EVENT_TRIGGER_INCREASE_RUPEE_BY_SELL.get())
+                if flow.actor_of(*actor).actions[*action as usize] == entry::EVENT_TRIGGER_INCREASE_RUPEE_BY_SELL.get())
         });
         let done = (walk.ran.iter()).any(|&e| {
             flows::params_of(&flow.events[e as usize].kind)

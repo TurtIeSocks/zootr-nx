@@ -5,11 +5,11 @@ use oot_api::{Check, Placement};
 
 use crate::checks::{self, Filler, ItemCheck};
 use crate::flows;
-use crate::known::{FlagName, ItemName, MapName, Name, flag, flow, item, map};
+use crate::known::{EntryName, FlagName, FlowName, ItemName, MapName, flag, flow, item, map};
 use crate::settings::Scrubs;
 
 /// The flow they all sell through.
-pub const FLOW: &Name = flow::ENEMY_SCRUB_BUSINESS_COMMON;
+pub const FLOW: &FlowName = flow::ENEMY_SCRUB_BUSINESS_COMMON;
 pub const HOLDER: &str = "Business Scrub";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -26,7 +26,7 @@ pub enum Branch {
 pub struct Scrub {
     /// The entry point the placement's vanilla talk runs, for a one-time
     /// scrub.
-    pub talk: &'static Name,
+    pub talk: &'static EntryName,
     /// Banc folder, for the spoiler.
     pub area: &'static MapName,
     /// Tells the scrubs of one area apart.
@@ -49,7 +49,7 @@ pub struct Scrub {
 }
 
 /// The empty name, which no entry point has: a scrub that talks to no one.
-const NO_TALK: &Name = &crate::n!(0xcbf29ce484222325);
+const NO_TALK: &EntryName = &EntryName(crate::n!(0xcbf29ce484222325));
 /// What a repeat spot brings to the pool, since its ammo can't sit in a
 /// chest unguarded.
 pub const RED: &ItemName = item::T_BOX_RUPEE_RED;
@@ -73,7 +73,7 @@ const fn pouch(
     area: &'static MapName,
     name: &'static str,
     check: Check,
-    talk: &'static Name,
+    talk: &'static EntryName,
     item: &'static ItemName,
     sold: &'static FlagName,
     attacked: bool,
@@ -125,7 +125,7 @@ pub const SCRUBS: [Scrub; 15] = [
         map::KOKIRI_FOREST,
         "sticks",
         Check::KFDekuScrubNearBridge,
-        flow::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
+        flow::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01.entry(),
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
@@ -136,7 +136,7 @@ pub const SCRUBS: [Scrub; 15] = [
         map::LOST_WOOD,
         "sticks",
         Check::LWDekuScrubNearBridge,
-        flow::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
+        flow::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01.entry(),
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
@@ -147,7 +147,7 @@ pub const SCRUBS: [Scrub; 15] = [
         map::LOST_WOOD,
         "nuts",
         Check::LWDekuScrubGrottoFront,
-        flow::ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
+        flow::ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01.entry(),
         item::NUT_BAG_MEDIUM,
         flag::LOSTWOOD_ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
         false,
@@ -158,7 +158,7 @@ pub const SCRUBS: [Scrub; 15] = [
         map::DEATH_MOUNTAIN_CRATER,
         "heart piece",
         Check::DMCDekuScrub,
-        flow::ENEMY_SCRUB_BUSINESS_HEART_02,
+        flow::ENEMY_SCRUB_BUSINESS_HEART_02.entry(),
         item::OBJ_HEART_PIECE,
         flag::DEATH_MOUNTAIN_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01,
         true,

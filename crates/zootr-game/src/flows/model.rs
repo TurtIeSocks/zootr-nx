@@ -5,12 +5,12 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{Actor, EventKind, Flowchart, Link, Params, Value};
 
 use super::{running, set, string};
-use crate::known::{ActorName, Name, actor, field, flow};
+use crate::known::{ActorName, EntryName, Name, actor, entry, field};
 
 /// Adds or removes a pouch item, e.g. Saria's ocarina.
-pub const GRANT: (&ActorName, &Name) = (
+pub const GRANT: (&ActorName, &EntryName) = (
     actor::POUCH_SYSTEM_ACTOR,
-    flow::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT,
+    entry::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT,
 );
 
 /// The item a `GRANT` adds.
@@ -23,25 +23,25 @@ pub const NUM: &str = "Num";
 pub const GAME_DATA: &Name = field::GAME_DATA_NAME;
 
 /// The query whether a GameData Bool is set.
-pub const IS_BOOL: (&ActorName, &Name) =
-    (actor::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_GAME_DATA_BOOL);
+pub const IS_BOOL: (&ActorName, &EntryName) =
+    (actor::GAME_DATA_ACTOR, entry::EVENT_QUERY_IS_GAME_DATA_BOOL);
 
 /// The query reading a GameData BoolExp.
-pub const IS_EXP: (&ActorName, &Name) = (
+pub const IS_EXP: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_QUERY_IS_GAME_DATA_BOOL_EXP,
+    entry::EVENT_QUERY_IS_GAME_DATA_BOOL_EXP,
 );
 
 /// The query whether a GameData String64 is its `Value`.
-pub const IS_STRING: (&ActorName, &Name) = (
+pub const IS_STRING: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_QUERY_IS_GAME_DATA_STRING64,
+    entry::EVENT_QUERY_IS_GAME_DATA_STRING64,
 );
 
 /// The query comparing a GameData Int with its `Value`: [`LESS`], [`EQUAL`]
 /// or [`GREATER`].
-pub const IS_INT: (&ActorName, &Name) =
-    (actor::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_GAME_DATA_INT);
+pub const IS_INT: (&ActorName, &EntryName) =
+    (actor::GAME_DATA_ACTOR, entry::EVENT_QUERY_IS_GAME_DATA_INT);
 
 /// [`IS_INT`]'s answer when the entry is under its `Value`.
 pub const LESS: u32 = 0;
@@ -53,24 +53,24 @@ pub const EQUAL: u32 = 1;
 pub const GREATER: u32 = 2;
 
 /// A change of map, as a talk or a warp ends on it.
-pub const BANC_CHANGE: (&ActorName, &Name) =
-    (actor::GAME_SYSTEM_ACTOR, flow::EVENT_RESERVE_BANC_CHANGE);
+pub const BANC_CHANGE: (&ActorName, &EntryName) =
+    (actor::GAME_SYSTEM_ACTOR, entry::EVENT_RESERVE_BANC_CHANGE);
 
-pub const SET_BOOL: (&ActorName, &Name) = (
+pub const SET_BOOL: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
 );
 
 /// The query whether Link holds an `Actor`.
-pub const IN_POUCH: (&ActorName, &Name) = (
+pub const IN_POUCH: (&ActorName, &EntryName) = (
     actor::POUCH_SYSTEM_ACTOR,
-    flow::EVENT_QUERY_IS_EXIST_IN_POUCH,
+    entry::EVENT_QUERY_IS_EXIST_IN_POUCH,
 );
 
 /// The query whether an `Actor` fits Link's pouch.
-pub const FITS_POUCH: (&ActorName, &Name) = (
+pub const FITS_POUCH: (&ActorName, &EntryName) = (
     actor::POUCH_SYSTEM_ACTOR,
-    flow::EVENT_QUERY_CAN_ADD_TO_PORCH,
+    entry::EVENT_QUERY_CAN_ADD_TO_PORCH,
 );
 
 /// Run `setter`, a copy of a GameData setter, setting `name` to `value`
@@ -127,7 +127,7 @@ pub struct Model {
 
 impl Model {
     /// A copy of the first event of `flow` that runs `what`.
-    pub fn first(flow: &Flowchart, what: (&ActorName, &Name)) -> Result<Self> {
+    pub fn first(flow: &Flowchart, what: (&ActorName, &EntryName)) -> Result<Self> {
         let at = running(flow, what).first().copied();
         let at = at.with_context(|| format!("{} never runs {}.{}", flow.name, what.0, what.1))?;
         model(flow, what, at)
@@ -208,7 +208,7 @@ impl Model {
     }
 
     /// The same actor's `query` instead, which takes the same params.
-    pub fn asking(&self, (_, query): (&ActorName, &Name)) -> Self {
+    pub fn asking(&self, (_, query): (&ActorName, &EntryName)) -> Self {
         Self {
             name: query.get(),
             ..self.clone()
@@ -224,12 +224,12 @@ impl Model {
 
 /// A call's actor and name as text, to compare with a flow's own.
 #[cfg(any(test, feature = "fixture"))]
-pub fn said((actor, name): (&ActorName, &Name)) -> (&'static str, &'static str) {
+pub fn said((actor, name): (&ActorName, &EntryName)) -> (&'static str, &'static str) {
     (actor.get(), name.get())
 }
 
 /// A copy of the call at event `e` of `flow`, which runs `(actor, name)`.
-pub fn model(flow: &Flowchart, (actor, name): (&ActorName, &Name), e: u16) -> Result<Model> {
+pub fn model(flow: &Flowchart, (actor, name): (&ActorName, &EntryName), e: u16) -> Result<Model> {
     let (a, params) = match &flow.events[e as usize].kind {
         EventKind::Action { actor, params, .. } | EventKind::Switch { actor, params, .. } => {
             (flow.actor_of(*actor).clone(), params.clone())
@@ -282,6 +282,7 @@ impl Bools {
 mod tests {
     use super::*;
     use crate::flows::*;
+    use crate::known::flow;
 
     /// The shop's flow compares a String64 with a name, to copy.
     #[test]
@@ -323,7 +324,7 @@ mod tests {
         assert_eq!(events(&flow, IS_STRING).last().unwrap().0, asked);
         assert_eq!(flow.events[asked as usize].kind.cases(), [(0, 2), (1, 3)]);
         let never =
-            Model::first(&flow, (actor::GAME_DATA_ACTOR, flow::EVENT_EVENT_FADE_IN)).unwrap_err();
+            Model::first(&flow, (actor::GAME_DATA_ACTOR, entry::EVENT_EVENT_FADE_IN)).unwrap_err();
         assert!(never.to_string().contains("never runs"), "{never}");
     }
 }

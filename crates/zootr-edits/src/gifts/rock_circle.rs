@@ -9,16 +9,16 @@ use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart};
 
 use crate::flows::{ask_bool, is_local, set_true};
-use crate::known::{Name, actor, field, flag};
+use crate::known::{FlowName, actor, entry, flag};
 
 /// The rock circle Kokiri's flow.
-pub(super) const FLOW: &Name = actor::NPC_KOKIRI_008_CHILD.flow();
+pub(super) const FLOW: &FlowName = actor::NPC_KOKIRI_008_CHILD.flow();
 
 /// `flow`'s talk asks Bool `paid`, then whether the circle is clear, and
 /// pays once through the reward talk while it's unpaid and clear.
 pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> {
-    let first = flow.start(field::TALK)?;
-    let reward = field::LIFT_ROCK_ALL_BROKEN_TALK.get();
+    let first = flow.start(entry::TALK)?;
+    let reward = entry::LIFT_ROCK_ALL_BROKEN_TALK.get();
     let calls_reward = |e: &EventKind| {
         matches!(e, EventKind::SubFlow { flowchart, entry_point, .. }
             if is_local(flow, flowchart) && entry_point == reward)
@@ -34,7 +34,7 @@ pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> 
     let clear = flag::KOKIRI_FOREST_NPC_KOKIRI_008_CHILD_LIFT_ROCK_ALL_BROKEN.get();
     let clear = ask_bool(flow, clear, call, first)?;
     let ask = ask_bool(flow, paid, first, clear)?;
-    flow.set_start(field::TALK, Some(ask))
+    flow.set_start(entry::TALK, Some(ask))
 }
 
 #[cfg(test)]
@@ -61,7 +61,7 @@ mod tests {
             .and_then(|g| g.found())
             .unwrap();
         let mut flow = flows::load(&romfs, FLOW).unwrap().unwrap();
-        let talk = |f: &Flowchart| f.start(field::TALK).unwrap();
+        let talk = |f: &Flowchart| f.start(entry::TALK).unwrap();
         let was = talk(&flow);
         paid_once_cleared(&mut flow, &paid).unwrap();
 
@@ -81,7 +81,7 @@ mod tests {
         else {
             panic!("a clear circle runs no call");
         };
-        assert_eq!(entry_point, field::LIFT_ROCK_ALL_BROKEN_TALK.get());
+        assert_eq!(entry_point, entry::LIFT_ROCK_ALL_BROKEN_TALK.get());
         let EventKind::Action { params, next, .. } = &flow.events[next.unwrap() as usize].kind
         else {
             panic!("the reward sets nothing after");

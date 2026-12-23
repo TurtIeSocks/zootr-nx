@@ -15,7 +15,7 @@ use crate::checks::banc_area;
 use crate::dungeon::Dungeon;
 use crate::generate::Spot;
 use crate::gifts::GIFTS;
-use crate::known::{Name, actor, scene};
+use crate::known::{FlowName, actor, scene};
 
 /// Each dungeon map's floors: the base game's, not the DLC's copy.
 const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
@@ -28,7 +28,7 @@ pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
 /// Checks standing in a room their area's picture leaves out, by name,
 /// each pinned where the gift given in that room is: the Royal Family's
 /// Tomb's Sun's Song fairies at its Triforce, beside the song's check.
-const BESIDE: [(&str, &Name); 2] = [
+const BESIDE: [(&str, &FlowName); 2] = [
     ("Graveyard Suns Song Adult Fairy", scene::MELODY_GET_SUN_03),
     ("Graveyard Suns Song Child Fairy", scene::MELODY_GET_SUN_03),
 ];

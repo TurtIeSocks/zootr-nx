@@ -10,24 +10,25 @@ use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Params, Value, par_map};
 use ounce_romfs::Romfs;
 
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, scene};
 use crate::{flows, rsdb};
 
 /// Actions worth reporting, by their name in the flow.
-const EFFECTS: &[&Name] = &[
-    flow::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT,
-    flow::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_NO_RELATION_POUCH,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
-    flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
-    flow::EVENT_RESERVE_BANC_CHANGE,
-    flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
+const EFFECTS: &[&EntryName] = &[
+    entry::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT,
+    entry::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_NO_RELATION_POUCH,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
+    entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
+    entry::EVENT_RESERVE_BANC_CHANGE,
+    entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
 ];
 
 /// A chest event giving Link a sword or such to pose with, not to keep.
-const PROP: &Name = flow::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_NO_RELATION_POUCH;
+const PROP: &EntryName =
+    entry::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_NO_RELATION_POUCH;
 /// What a chest with no event of its own plays.
-const CHEST: &Name = scene::SY_TREASUREBOX;
+const CHEST: &FlowName = scene::SY_TREASUREBOX;
 
 /// How Link's warps' action names start.
 pub const PLAYER_WARP: &str = "EventPlayerWarp";
@@ -75,9 +76,9 @@ pub fn lasting(actor: &str, action: &str) -> bool {
 }
 
 /// Params on these actions name other flows to run.
-pub const FOLLOW: &[(&Name, &Name)] = &[
-    (flow::EVENT_TRANSITION, flow::EVENT_NAME),
-    (flow::EVENT_RESERVE_BANC_CHANGE, field::BOOT_EVENT_NAME),
+pub const FOLLOW: &[(&EntryName, &Name)] = &[
+    (entry::EVENT_TRANSITION, field::EVENT_NAME),
+    (entry::EVENT_RESERVE_BANC_CHANGE, field::BOOT_EVENT_NAME),
 ];
 
 /// One save-changing action, with `$arguments` filled in where known.
@@ -351,7 +352,7 @@ impl Walk<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::field;
+    use crate::known::flow;
 
     #[test]
     fn only_posing_chest_events_show_off() {
@@ -359,9 +360,9 @@ mod tests {
             return;
         };
         let flows = Flows::shared(&romfs).unwrap();
-        assert!(flows.shows_off(field::GET_STONE_OF_FOREST_GET_SWORD));
-        assert!(flows.shows_off(field::SAGE_OF_SHDAWO_GET_HOVER_BOOTS));
-        assert!(!flows.shows_off(field::SAGE_OF_SPIRIT_NABOOR_IS_TAKEN_AWAY));
-        assert!(!flows.shows_off(field::SAGE_OF_WATER_MELODY_GET_WATER));
+        assert!(flows.shows_off(flow::GET_STONE_OF_FOREST_GET_SWORD));
+        assert!(flows.shows_off(flow::SAGE_OF_SHDAWO_GET_HOVER_BOOTS));
+        assert!(!flows.shows_off(flow::SAGE_OF_SPIRIT_NABOOR_IS_TAKEN_AWAY));
+        assert!(!flows.shows_off(flow::SAGE_OF_WATER_MELODY_GET_WATER));
     }
 }

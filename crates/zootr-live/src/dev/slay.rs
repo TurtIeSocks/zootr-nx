@@ -28,7 +28,7 @@ use crate::live::actors::{self, Actor, Life};
 use crate::target::Refused::Unplaced;
 use zootr_edits::enemies::shuffle::EnemyMap;
 use zootr_game::actors::ENEMY;
-use zootr_game::known::{Name, field, flow};
+use zootr_game::known::{Name, field};
 use zootr_game::per_dump::PerDump;
 use zootr_game::placed;
 
@@ -746,7 +746,7 @@ fn entry<'a>(map: &'a BymlMap, key: &Name) -> Option<&'a ounce_formats::Byml> {
 fn died(param: &BymlMap) -> Option<String> {
     let at = |map: &BymlMap, key: &Name| entry(map, key)?.as_map().ok().cloned();
     let die = at(&at(param, field::EVENT_START_PARAMETERS)?, field::DIE)?;
-    let path = entry(&die, flow::EVENT_NAME)?.as_string().ok()?;
+    let path = entry(&die, field::EVENT_NAME)?.as_string().ok()?;
     Some(paths::stem(path).to_owned())
 }
 

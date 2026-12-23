@@ -15,7 +15,7 @@ use crate::actors::{
     raw, reference, renamed, resolved,
 };
 use crate::flows::{self, Model, Rewrites, string};
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, scene};
 use crate::rsdb::Events;
 
 /// The sensor a trap's event makes is the Song of the Sun's, remade.
@@ -34,16 +34,16 @@ const ENEMY_ATTACK: &Name = field::ENEMY_ATTACK;
 
 /// The flow the event runs from: the map change flow, whose event the
 /// hook already starts, gains an entry point named for the event.
-const FLOW: &Name = scene::SY_BANC_CHANGE_GO;
+const FLOW: &FlowName = scene::SY_BANC_CHANGE_GO;
 /// The flow with the call that makes a sensor, to copy.
-const SONGS: &Name = scene::SY_OCARINA;
-const MAKE: (&ActorName, &Name) = (
+const SONGS: &FlowName = scene::SY_OCARINA;
+const MAKE: (&ActorName, &EntryName) = (
     actor::GAME_SYSTEM_ACTOR,
-    flow::EVENT_TRIGGER_REQUEST_CREATE_CONDITION_SENSOR,
+    entry::EVENT_TRIGGER_REQUEST_CREATE_CONDITION_SENSOR,
 );
 /// The call that takes the sensor away. The system holds one condition
 /// sensor, so it names none.
-const UNMAKE: &Name = flow::EVENT_TRIGGER_REQUEST_DELETE_CONDITION_SENSOR;
+const UNMAKE: &EntryName = entry::EVENT_TRIGGER_REQUEST_DELETE_CONDITION_SENSOR;
 
 /// Keys of a controller set, each an array of `{FilePath, Name}`.
 const CCOL_SENSORS: &Name = field::C_COL_SENSOR_NAME_PATH_ARY;

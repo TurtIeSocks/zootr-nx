@@ -20,12 +20,12 @@ use crate::copies::Sets;
 use crate::events::Flows;
 use crate::flows::{self, Model, Rewrites};
 use crate::gifts::levels;
-use crate::known::{Name, field, flow};
+use crate::known::{EntryName, FlowName, entry, field, scene};
 use crate::progressive::Lines;
 use crate::rsdb::{self, Events, Runs};
 
 /// The chest flows.
-const FLOWS: [&Name; 2] = [flow::SY_TREASUREBOX, flow::SY_TREASUREBOX_SMALL];
+const FLOWS: [&FlowName; 2] = [scene::SY_TREASUREBOX, scene::SY_TREASUREBOX_SMALL];
 
 /// The event, and the entry it runs, standing in for `base` to give `item`
 /// by level.
@@ -46,7 +46,8 @@ pub(crate) struct Base {
 /// named for it (`Success_` and a suffix, as Mido's), not the shared `Success_` itself.
 pub(crate) fn bases(runs: &BTreeMap<String, Runs>) -> Vec<Base> {
     let success = |e: &str| {
-        e == flow::SUCCESS.get() || e.starts_with(&**flow::SUCCESS_) && e != flow::SUCCESS_.get()
+        e == entry::SUCCESS.get()
+            || e.starts_with(entry::SUCCESS_.get()) && e != entry::SUCCESS_.get()
     };
     let chest = |f: &str| FLOWS.iter().any(|c| ***c == *f);
     (runs.iter())
@@ -220,7 +221,7 @@ struct Models {
 
 /// The small chest flow's GameData Bool setter (Mido's Navi flag).
 pub(crate) fn setter(romfs: &Romfs) -> Result<Model> {
-    let small = flows::timeline(romfs, flow::SY_TREASUREBOX_SMALL)?;
+    let small = flows::timeline(romfs, scene::SY_TREASUREBOX_SMALL)?;
     Model::first(&small, flows::SET_BOOL)
 }
 
@@ -238,23 +239,23 @@ fn entry(
     let copied = flows::copy_entry(f, &base.entry, &event(&base.event, item))?;
     let mut calls = copied.into_values().filter(|&e| {
         matches!(&f.events[e as usize].kind, EventKind::SubFlow { entry_point, .. }
-            if *entry_point == **flow::SUCCESS_)
+            if *entry_point == **entry::SUCCESS_)
     });
     let at = calls.next().context("never calls Success_")?;
     ensure!(calls.next().is_none(), "calls Success_ twice");
     let call = flows::params_mut(&mut f.events[at as usize].kind);
-    flows::set(call, flow::CONTENT_NAME, flows::string(item))?;
+    flows::set(call, field::CONTENT_NAME, flows::string(item))?;
     match gives {
         Gives::Level => levels::by_level_at(f, &models.level, item, at, lines),
         Gives::Credit(Sets::Bool(name)) => {
             flows::set_after(f, &models.set_bool, at, name, Value::Bool(vec![true]))
         }
         Gives::Credit(Sets::Int(name, value)) => {
-            let set = int_setter(models, flow::EVENT_TRIGGER_SET_GAME_DATA_INT);
+            let set = int_setter(models, entry::EVENT_TRIGGER_SET_GAME_DATA_INT);
             flows::set_after(f, &set, at, name, Value::Int(vec![*value]))
         }
         Gives::Credit(Sets::Add(name, n)) => {
-            let add = int_setter(models, flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT);
+            let add = int_setter(models, entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT);
             flows::set_after(f, &add, at, name, Value::Int(vec![*n]))
         }
     }
@@ -262,7 +263,7 @@ fn entry(
 
 /// The small chest's Bool setter retargeted to `action`, an Int action
 /// taking the same params.
-fn int_setter(models: &Models, action: &Name) -> Model {
+fn int_setter(models: &Models, action: &EntryName) -> Model {
     Model {
         name: action.get(),
         ..models.set_bool.clone()
@@ -345,13 +346,16 @@ mod tests {
             .map(|b| (b.flow.as_str(), b.entry.as_str()))
             .collect();
         runs.sort();
-        let (big, small) = (flow::SY_TREASUREBOX.get(), flow::SY_TREASUREBOX_SMALL.get());
+        let (big, small) = (
+            scene::SY_TREASUREBOX.get(),
+            scene::SY_TREASUREBOX_SMALL.get(),
+        );
         assert_eq!(runs.len(), 4, "{runs:?}");
-        assert_eq!(runs[0], (big, flow::SUCCESS.get()));
+        assert_eq!(runs[0], (big, entry::SUCCESS.get()));
         // Mido's twin, for a grown chest (`chest_twins`).
-        assert!(runs[1].0 == big && runs[1].1.starts_with(flow::SUCCESS_.get()));
-        assert_eq!(runs[2], (small, flow::SUCCESS.get()));
-        assert!(runs[3].0 == small && runs[3].1.starts_with(flow::SUCCESS_.get()));
+        assert!(runs[1].0 == big && runs[1].1.starts_with(entry::SUCCESS_.get()));
+        assert_eq!(runs[2], (small, entry::SUCCESS.get()));
+        assert!(runs[3].0 == small && runs[3].1.starts_with(entry::SUCCESS_.get()));
     }
 
     #[test]
@@ -396,7 +400,7 @@ mod tests {
                 let call = (flow.events.iter())
                     .find_map(|e| match &e.kind {
                         EventKind::SubFlow { params, next, .. }
-                            if flows::param(params, flow::CONTENT_NAME) == Some(&key) =>
+                            if flows::param(params, field::CONTENT_NAME) == Some(&key) =>
                         {
                             *next
                         }
@@ -414,17 +418,17 @@ mod tests {
                 };
                 let (setter, name, value) = match &sets {
                     Sets::Bool(n) => (
-                        flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
+                        entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
                         n,
                         Value::Bool(vec![true]),
                     ),
                     Sets::Int(n, v) => (
-                        flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
+                        entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
                         n,
                         Value::Int(vec![*v]),
                     ),
                     Sets::Add(n, v) => (
-                        flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
+                        entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
                         n,
                         Value::Int(vec![*v]),
                     ),
@@ -444,7 +448,7 @@ mod tests {
         };
         let levels = hookshot(&romfs);
         let mido = (levels.bases.iter())
-            .find(|b| b.entry != **flow::SUCCESS)
+            .find(|b| b.entry != **entry::SUCCESS)
             .map(|b| b.event.clone())
             .unwrap();
         let placed = |hash: u64, gyaml: &str, item: &str, event: Option<&str>| {
@@ -481,8 +485,8 @@ mod tests {
             })
             .collect();
         let copy = |base: &str| event(base, item::HOOKSHOT);
-        assert_eq!(named[0], Some(&*copy(flow::SY_TREASUREBOX)));
-        assert_eq!(named[1], Some(&*copy(flow::SY_TREASUREBOX_SMALL)));
+        assert_eq!(named[0], Some(&*copy(scene::SY_TREASUREBOX)));
+        assert_eq!(named[1], Some(&*copy(scene::SY_TREASUREBOX_SMALL)));
         assert_eq!(named[2], Some(&*copy(&mido)));
         assert_eq!(named[3], Some("FakeScene_Open"));
         assert_eq!(named[4], None);

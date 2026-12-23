@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 use crate::buildings::{BUILDINGS, Building};
 use crate::flows::{self, Bools, Model, Rewrites, string};
 use crate::gamedata::got_flag;
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, flow, scene};
 use crate::ocarina::Models;
 use crate::text::{Copies, CopyLine, Says};
 use crate::vocab::Item;
@@ -17,7 +17,7 @@ use crate::vocab::Item;
 /// The doors' message file.
 const TEXT: &str = "EventFlowMsg/RestrictedDoor";
 /// The line of it each of ours is made from.
-const SOURCE: &Name = flow::RESTRICTED_DOOR_COMMON_76;
+const SOURCE: &Name = field::RESTRICTED_DOOR_COMMON_76;
 
 /// Whose door an event stands at.
 enum Doors {
@@ -29,50 +29,50 @@ use Doors::{Ages, One};
 
 /// Each event a door's refusal runs: its flow, its entry point and the keys
 /// of its doors.
-const REFUSALS: [(&Name, &Name, Doors); 9] = [
+const REFUSALS: [(&FlowName, &EntryName, Doors); 9] = [
     (
         actor::NPC_HYLIA_018_SHOP_CHILD.flow(),
-        flow::CHECK_RESTRICTED_DOOR,
+        entry::CHECK_RESTRICTED_DOOR,
         One(Item::MarketBazaarKey),
     ),
     (
         actor::NPC_HYLIA_020_SHOP_CHILD.flow(),
-        flow::CHECK_RESTRICTED_DOOR,
+        entry::CHECK_RESTRICTED_DOOR,
         One(Item::MarketPotionShopKey),
     ),
     (
         actor::NPC_HYLIA_021_SHOP_CHILD.flow(),
-        flow::CHECK_RESTRICTED_DOOR,
+        entry::CHECK_RESTRICTED_DOOR,
         One(Item::BombchuShopKey),
     ),
     (
         actor::NPC_HYLIA_023_SHOP_CHILD.flow(),
-        flow::CHECK_RESTRICTED_DOOR,
+        entry::CHECK_RESTRICTED_DOOR,
         One(Item::MaskShopKey),
     ),
     (
         actor::NPC_HYLIA_018_SHOP_ADULT.flow(),
-        flow::CHECK_RESTRICTED_DOOR,
+        entry::CHECK_RESTRICTED_DOOR,
         One(Item::KakarikoBazaarKey),
     ),
     (
         actor::NPC_HYLIA_020_SHOP_ADULT.flow(),
-        flow::CHECK_RESTRICTED_DOOR_ADULT,
+        entry::CHECK_RESTRICTED_DOOR_ADULT,
         One(Item::KakarikoPotionShopKey),
     ),
     (
         flow::GIMMICK_FLOW_GRAVE_YARD,
-        flow::CHECK_RESTRICTED_DOOR,
+        entry::CHECK_RESTRICTED_DOOR,
         One(Item::DampesHutKey),
     ),
     (
         flow::MINI_GAME_SEQUENTIAL_CHOICE_TREASURE,
-        flow::CHECK_RESTRICTED_DOOR,
+        entry::CHECK_RESTRICTED_DOOR,
         One(Item::TreasureChestGameKey),
     ),
     (
         flow::MINI_GAME_HIT_TARGET,
-        flow::CHECK_RESTRICTED_DOOR,
+        entry::CHECK_RESTRICTED_DOOR,
         Ages(
             Item::MarketShootingGalleryKey,
             Item::KakarikoShootingGalleryKey,
@@ -80,7 +80,8 @@ const REFUSALS: [(&Name, &Name, Doors); 9] = [
     ),
 ];
 
-const IS_CHILD: (&ActorName, &Name) = (actor::PLAYER_EVENT, flow::EVENT_QUERY_PLAYER_IS_CHILD);
+const IS_CHILD: (&ActorName, &EntryName) =
+    (actor::PLAYER_EVENT, entry::EVENT_QUERY_PLAYER_IS_CHILD);
 
 /// The line `building`'s doors say locked.
 pub(super) fn label(building: &Building) -> String {
@@ -111,7 +112,7 @@ pub fn ask(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 }
 
 /// Has `flow`'s `entry` say a door is locked while Link lacks its key.
-fn refuse(flow: &mut Flowchart, entry: &Name, doors: &Doors, talk: &Model) -> Result<()> {
+fn refuse(flow: &mut Flowchart, entry: &EntryName, doors: &Doors, talk: &Model) -> Result<()> {
     let hour = flow.start(entry)?;
     let start = match *doors {
         One(key) => keyed(flow, key, hour, talk)?,
@@ -141,7 +142,7 @@ fn keyed(flow: &mut Flowchart, item: Item, hour: u16, talk: &Model) -> Result<u1
         None,
     )?;
     // Link stands before the door as he does for the flow's own lines.
-    let door: &str = flow::INIT_TALK_DOOR;
+    let door: &str = entry::INIT_TALK_DOOR;
     let stands = |e: &&ounce_formats::Event| matches!(&e.kind, EventKind::SubFlow { entry_point, .. } if entry_point == door);
     let mut stand: Vec<EventKind> = (flow.events.iter().filter(stands))
         .map(|e| e.kind.clone())

@@ -9,10 +9,10 @@ use ounce_formats::{EventKind, Flowchart, Link};
 
 use crate::flows::{self, IS_STRING, Model, Rewrites, param};
 use crate::grant::{self, GET_LINES, POUCH};
-use crate::known::{FlagName, Name, field, flag, flow};
+use crate::known::{FlagName, FlowName, field, flag, flow};
 
 /// A vanilla flow that asks [`IS_STRING`], to copy.
-const ASKS: &Name = flow::DISPLAY_SHOP;
+const ASKS: &FlowName = flow::DISPLAY_SHOP;
 /// The item the get window names.
 const NAMED: &FlagName = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 
@@ -110,6 +110,7 @@ mod tests {
     use super::*;
     use crate::flows::string;
     use crate::game::dev_dump;
+    use crate::known::entry;
 
     const FAKE_TRAPS: [&str; 2] = ["Item_FakeTrap1", "Item_FakeTrap2"];
 
@@ -137,7 +138,7 @@ mod tests {
     }
 
     fn default_window(flow: &Flowchart) -> u16 {
-        flow.start(flow::DEFAULT_GET_MESSAGE).unwrap()
+        flow.start(entry::DEFAULT_GET_MESSAGE).unwrap()
     }
 
     #[test]

@@ -9,7 +9,7 @@ use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, GAME_DATA, IS_EXP, Rewrites, events, param};
-use crate::known::{flag, flow};
+use crate::known::{entry, flag, flow};
 
 /// Has the shop's check before a sale skip its bombs question.
 pub fn write(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
@@ -18,7 +18,7 @@ pub fn write(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 /// The bombs question the check before a sale asks.
 fn question(flow: &Flowchart) -> Result<Option<u16>> {
-    let checks = flows::reachable(flow, flow::SELECT_ITEM_CHECK_AVAILABLE)?;
+    let checks = flows::reachable(flow, entry::SELECT_ITEM_CHECK_AVAILABLE)?;
     let asks: Vec<u16> = (events(flow, IS_EXP).into_iter())
         .filter(|(e, p)| {
             checks.contains(e)
@@ -54,7 +54,7 @@ mod tests {
         write(&romfs, &mut rewrites).unwrap();
         let flow = flows::current(&romfs, &rewrites, flow::DISPLAY_SHOP).unwrap();
         assert_eq!(question(&flow).unwrap(), None);
-        let checks = flows::reachable(&flow, flow::SELECT_ITEM_CHECK_AVAILABLE).unwrap();
+        let checks = flows::reachable(&flow, entry::SELECT_ITEM_CHECK_AVAILABLE).unwrap();
         assert!(checks.contains(&yes), "a sale still goes on to {yes}");
     }
 }

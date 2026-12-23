@@ -8,6 +8,7 @@
 
 use super::*;
 use crate::holders::gifts::givers::kokiri_shop::*;
+use crate::known::entry;
 
 /// Give the shopkeeper's gift once, whatever the seed dealt there.
 /// Runs before the gifts are dealt, which rename its grant and repoint
@@ -56,9 +57,9 @@ fn given_once(f: &mut Flowchart) -> Result<()> {
 fn present(f: &Flowchart) -> Result<u16> {
     let calls = f.matching(|e| {
         matches!(e, EventKind::SubFlowSwitch { flowchart, entry_point, .. }
-            if flowchart.is_empty() && entry_point == flow::PRESENT_DEKU_SHELD.get())
+            if flowchart.is_empty() && entry_point == entry::PRESENT_DEKU_SHELD.get())
     });
-    let what = format_args!("calls to {}", flow::PRESENT_DEKU_SHELD);
+    let what = format_args!("calls to {}", entry::PRESENT_DEKU_SHELD);
     flows::one(f, calls, what)
 }
 

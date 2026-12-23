@@ -11,7 +11,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{Slot, slots};
 use crate::gamedata::Op;
-use crate::known::{ItemName, field, item};
+use crate::known::{ItemName, entry, field, item};
 use crate::shows::owned;
 
 /// Each gated goods actor and the item whose `IsGet` opens it.
@@ -98,7 +98,7 @@ fn gated(data: &[u8], dealt: &BTreeSet<i32>) -> Result<Option<Vec<u8>>> {
             field::RELEASE_GAME_DATA.to_string().into(),
             Byml::String(exp(item.get()).into()),
         );
-        entry.insert(field::RELEASE.to_string().into(), Byml::Map(release));
+        entry.insert(entry::RELEASE.to_string().into(), Byml::Map(release));
         any = true;
     }
     Ok(any.then(|| doc.to_binary()))
@@ -149,7 +149,7 @@ mod tests {
             let data = params.into_iter().find(|d| sells(d)).unwrap();
             let release = |dealt: &BTreeSet<i32>| {
                 let new = gated(&data, dealt).unwrap().unwrap_or_else(|| data.clone());
-                let release = entry(&new, field::RELEASE)?;
+                let release = entry(&new, entry::RELEASE)?;
                 let release = release.as_map().unwrap();
                 release.get(field::RELEASE_GAME_DATA.get()).cloned()
             };

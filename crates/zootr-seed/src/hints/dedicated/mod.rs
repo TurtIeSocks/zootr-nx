@@ -7,12 +7,12 @@ use std::collections::BTreeSet;
 use super::{Hint, Place};
 use crate::foreign::{Foreign, Owner};
 use crate::generate::Spot;
-use crate::known::{ItemName, Name, actor};
+use crate::known::{FlowName, ItemName, Name, actor};
 use crate::progressive::{LINES, Level, Lines};
 use crate::settings::{Setting, Words};
 
 /// The diary whose page describes the gravekeeper's keepsake.
-const DIARY: &Name = actor::DIARY_HYLIA_DAMPE_ADULT.flow();
+const DIARY: &FlowName = actor::DIARY_HYLIA_DAMPE_ADULT.flow();
 
 /// What one line answers.
 #[derive(Debug, Clone, Copy, PartialEq)]

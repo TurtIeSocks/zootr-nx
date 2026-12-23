@@ -50,7 +50,7 @@ mod tests {
     use crate::gifts::tests::written;
     use crate::grant;
     use crate::holders::gifts::givers::{IMPA, MALON, RAURU, ZELDA};
-    use crate::known::{ItemName, item};
+    use crate::known::{FlowName, ItemName, item};
     use crate::settings::{At, DoorOfTime, DungeonRewards, LinksPocket, Words};
     use crate::vocab::Item;
     use oot_api::Check;
@@ -59,7 +59,7 @@ mod tests {
         Words::of(ids.iter().copied())
     }
 
-    fn hash_of(flow: &Name) -> u64 {
+    fn hash_of(flow: &FlowName) -> u64 {
         GIFTS.iter().find(|g| g.flow == flow).unwrap().hash()
     }
 

@@ -90,7 +90,7 @@ impl Catalogue {
                     ..
                 } = &e.kind
                     && flow.actor_of(*actor).queries[*query as usize].contains(PLAYED.get())
-                    && let Some(s) = flows::param(params, flow::EVENT_NAME)
+                    && let Some(s) = flows::param(params, field::EVENT_NAME)
                 {
                     reads(name, vec![s.into()]);
                 }
@@ -200,7 +200,7 @@ impl Catalogue {
     /// tier: the intro is playtested, Saria's warp only poses Link, and the
     /// owl is meant to lose his rides.
     pub fn picked(&self, skips: &Skips) -> Vec<&Cutscene> {
-        let mut named: Vec<&Name> = Vec::new();
+        let mut named: Vec<&FlowName> = Vec::new();
         if skips.intro {
             named.extend(INTRO);
         }
@@ -285,7 +285,7 @@ impl Catalogue {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::scene;
+    use crate::known::{FlowName, scene};
     use crate::settings::Skips;
 
     fn names_of<'a>(picked: &[&'a Cutscene]) -> BTreeSet<&'a str> {
@@ -354,7 +354,7 @@ mod tests {
     /// The audit's class A: the scenes whose effects all copy. The rule in
     /// `cut` is computed from the flows, and a change to it shows as a diff
     /// against these names.
-    const CLASS_A: [&Name; 111] = [
+    const CLASS_A: [&FlowName; 111] = [
         scene::AWAKE_FIRE_GET,
         scene::AWAKE_FOREST_GET,
         scene::AWAKE_SHADOW,
@@ -473,7 +473,7 @@ mod tests {
     /// calls a flow its caller's event doesn't bind, or moves Link by a warp
     /// no cut copies, so a transition to swap or an effect to copy is
     /// missing.
-    const LEFT_OUT: [&Name; 10] = [
+    const LEFT_OUT: [&FlowName; 10] = [
         // The map starts it, and it moves a quest step.
         scene::FOREST_TEMPLE_0000,
         // Its warps carry Link and Zelda across the tower escape's gap
@@ -500,7 +500,7 @@ mod tests {
     /// one's `EventSetting` row runs another scene's flow, and the rule cuts
     /// them with what that entry point sets: a rescued Goron's actor delete
     /// flag, or Ganon's Castle's flag that Link has seen a barrier.
-    const SHARED_FLOW: [&Name; 12] = [
+    const SHARED_FLOW: [&FlowName; 12] = [
         scene::FIRE_TEMPLE_0014,
         scene::FIRE_TEMPLE_0015,
         scene::FIRE_TEMPLE_0016,
@@ -574,8 +574,8 @@ mod tests {
         assert!(cut.iter().all(|n| !owned(n)));
         // Darunia's dance and gift go, his prompt and his wrong-tune scene stay.
         for n in [scene::GORON_0025, scene::GORON_0030] {
-            assert!(cut.contains(&**n), "{n}");
+            assert!(cut.contains(n.get()), "{n}");
         }
-        assert!(!cut.contains(&**scene::GORON_0028));
+        assert!(!cut.contains(scene::GORON_0028.get()));
     }
 }

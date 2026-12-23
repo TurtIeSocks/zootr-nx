@@ -2,7 +2,9 @@
 //! flow, the call that gives, and the Bool that marks it.
 
 use super::call::{Call, HAND_OVER, call, get, local};
-use crate::known::{ActorName, FlagName, ItemName, Name, actor, flag, flow, item, scene};
+use crate::known::{
+    ActorName, FlagName, FlowName, ItemName, actor, entry, flag, flow, item, scene,
+};
 
 /// A heart piece, which many of them give.
 pub const HEART: &ItemName = item::OBJ_HEART_PIECE;
@@ -15,16 +17,16 @@ pub const BIGGORON: &ActorName = actor::NPC_GORON_BIGGORON_ADULT;
 pub const SCENE_PLAYED: &FlagName = flag::HAVE_PLAYED_EVENT;
 
 /// Rauru's scene, which the open Door of Time skips.
-pub const RAURU: &Name = scene::SAGE_ROOM_0005;
+pub const RAURU: &FlowName = scene::SAGE_ROOM_0005;
 
 /// The scene of Zelda's letter.
-pub const ZELDA: &Name = scene::HRL_CASTLE_0050;
+pub const ZELDA: &FlowName = scene::HRL_CASTLE_0050;
 /// The scene of Impa's lullaby.
-pub const IMPA: &Name = scene::MELODY_GET_ZELDA;
+pub const IMPA: &FlowName = scene::MELODY_GET_ZELDA;
 /// The flow of Malon's Weird Egg.
-pub const MALON: &Name = flow::GOTO_HYRULE_CASTLE;
+pub const MALON: &FlowName = flow::GOTO_HYRULE_CASTLE;
 /// The scene of the Gerudo membership card.
-pub const CARD_SCENE: &Name = scene::GERUDO_0025;
+pub const CARD_SCENE: &FlowName = scene::GERUDO_0025;
 
 /// Medigoron, who sells the Giant's Knife once.
 pub const MEDIGORON: &ActorName = actor::NPC_GORON_MEDIGORON_ADULT;
@@ -32,7 +34,7 @@ pub const MEDIGORON: &ActorName = actor::NPC_GORON_MEDIGORON_ADULT;
 /// The call that starts his sale.
 pub const MEDIGORON_SALE: Call = call(
     flow::SIMPLE_SHOP,
-    flow::SIMPLE_SHOP_ROOT_NPC_GORON_MEDIGORON_ADULT,
+    entry::SIMPLE_SHOP_ROOT_NPC_GORON_MEDIGORON_ADULT,
 );
 
 /// The Bool Medigoron's sale sets, so that a sale of anything else still
@@ -51,7 +53,7 @@ pub const BEAN_SELLER_SOLD: &str = "Randomizer_BeanSeller";
 pub const CARPET_MERCHANT: &ActorName = actor::NPC_HYLIA_044_ADULT;
 
 /// The plain sale only he calls.
-pub const CARPET_SALE: Call = call(flow::SIMPLE_SHOP, flow::SIMPLE_SHOP_ROOT);
+pub const CARPET_SALE: Call = call(flow::SIMPLE_SHOP, entry::SIMPLE_SHOP_ROOT);
 
 /// What he sells: ten Bombchus, shown by the shop's stand-in.
 pub const CARPET_BOMBCHUS: &ItemName = item::SHOP_BOMBCHU_BUNDLE_01;
@@ -68,7 +70,7 @@ pub mod cucco {
 
     use super::*;
 
-    pub const FLOW: &Name = flow::MINIGAME_FIND_OUT_CUCCO;
+    pub const FLOW: &FlowName = flow::MINIGAME_FIND_OUT_CUCCO;
 
     /// The plain hand-over, and the first win's one call to it.
     pub const CALL: &[Call] = &[HAND_OVER];
@@ -86,7 +88,7 @@ pub mod granny {
     use super::*;
 
     /// Her flow.
-    pub const GRANNY: &Name = actor::NPC_HYLIA_053_ADULT.flow();
+    pub const GRANNY: &FlowName = actor::NPC_HYLIA_053_ADULT.flow();
 
     /// The Bool her check's sale sets, so that it sells once.
     pub const SOLD: &str = "Randomizer_Granny";
@@ -100,13 +102,13 @@ pub mod kokiri_shop {
 
     use super::*;
 
-    pub const FLOW: &Name = actor::NPC_KOKIRI_001_SHOP_CHILD.flow();
+    pub const FLOW: &FlowName = actor::NPC_KOKIRI_001_SHOP_CHILD.flow();
 
     /// The Bool set once the shopkeeper's gift is given.
     pub const GIVEN: &str = "Randomizer_KokiriShopGift";
 
     /// The gift's grant, in both the first and the repeat gift.
-    pub const CALL: [Call; 1] = [get(flow::GET_IN_EVENT_MASK)];
+    pub const CALL: [Call; 1] = [get(entry::GET_IN_EVENT_MASK)];
 }
 
 pub mod pedestal {
@@ -115,10 +117,10 @@ pub mod pedestal {
     use super::*;
 
     /// The Door of Time's flow, whose first pull grants the sword.
-    pub const FLOW: &Name = flow::DOOR_OF_TIME;
+    pub const FLOW: &FlowName = flow::DOOR_OF_TIME;
 
     /// The plain swap a pull runs with the door open.
-    pub const SWAP: &Name = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
+    pub const SWAP: &FlowName = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
 
     /// Set once the pedestal's gift is given.
     pub const GOT: &str = "Randomizer_MasterSwordPedestal";
@@ -129,10 +131,10 @@ pub mod potion {
 
     use super::*;
 
-    pub const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD.flow();
+    pub const FLOW: &FlowName = actor::NPC_HYLIA_020_SHOP_CHILD.flow();
 
     /// The call that gives the bottle.
-    pub const CALL: &[Call] = &[get(flow::GET_IN_EVENT_NOT_TURN_FIXED_CAMERA_WARP_LINK)];
+    pub const CALL: &[Call] = &[get(entry::GET_IN_EVENT_NOT_TURN_FIXED_CAMERA_WARP_LINK)];
 
     /// Set once the bug is caught, the tutorial's end.
     pub const CLEARED: &FlagName = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_CLEARED;
@@ -145,10 +147,10 @@ pub mod rolling {
 
     use super::*;
 
-    pub const FLOW: &Name = actor::NPC_GORON_006_CHILD.flow();
+    pub const FLOW: &FlowName = actor::NPC_GORON_006_CHILD.flow();
 
     pub const CALL: &[Call] = &[local(
-        flow::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_NO_DISPLAY_BOMB_BAG,
+        entry::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_NO_DISPLAY_BOMB_BAG,
     )];
 
     /// What he gives Link holding the small bag, the gift's vanilla item.

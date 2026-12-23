@@ -18,7 +18,9 @@ use ounce_romfs::Romfs;
 use crate::flows::{self, IS_EXP, Model, Rewrites};
 use crate::gamedata;
 use crate::graphs::{logic, node, relink};
-use crate::known::{ActorName, FlagName, MapName, Name, actor, field, flag, flow, map};
+use crate::known::{
+    ActorName, EntryName, FlagName, FlowName, MapName, Name, actor, entry, field, flag, flow, map,
+};
 use crate::opening;
 use crate::settings::DoorOfTime as Setting;
 
@@ -46,21 +48,21 @@ const FOREST_DONE: &FlagName = flag::SAGE_OF_FOREST_IS_COMPLETED_EXP;
 const PRELUDE: &FlagName = flag::MARKET_ADULT_GET_LIGHT_PRELUDE;
 /// True from the sages' first step, so from the start of a new game.
 const STARTED: &FlagName = flag::ALL_SAGE_IS_AFTER_READY_EXP;
-const SET_BOOL: &Name = flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL;
-const PROGRESS: &Name = flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP;
+const SET_BOOL: &EntryName = entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL;
+const PROGRESS: &EntryName = entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP;
 /// Hides the quest progress banner.
 const QUIET: &Name = field::IS_IGNORE_CHALLENGE_PROGRESS_UI;
 /// The opening leaves this quest's step to the first swap to adult: while
 /// it's under way the forest is silent, child Link included.
-const SAGE_OF_FOREST: &Name = flow::SAGE_OF_FOREST;
+const SAGE_OF_FOREST: &FlowName = flow::SAGE_OF_FOREST;
 /// The plain swap a sword pull runs once a game is past Rauru.
-const CHILD_TO_ADULT: &Name = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
+const CHILD_TO_ADULT: &FlowName = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
 /// True once the forest sage's quest has reached Step01.
 const FOREST_STARTED: &FlagName = flag::SAGE_OF_FOREST_IS_AFTER_STEP01_EXP;
 /// The swap's one Bool: Link is no longer a child.
-const SETS_ADULT: (&ActorName, &Name) = (actor::GAME_DATA_ACTOR, SET_BOOL);
+const SETS_ADULT: (&ActorName, &EntryName) = (actor::GAME_DATA_ACTOR, SET_BOOL);
 /// Runs once Link has met Rauru and woken in the temple.
-const FIRST_ADULT: (&Name, &Name) = (flow::ALL_SAGE, field::MARKET_ADULT_ALL_SAGE_START);
+const FIRST_ADULT: (&FlowName, &FlowName) = (flow::ALL_SAGE, flow::MARKET_ADULT_ALL_SAGE_START);
 
 /// Patches one graph file.
 type Edit = fn(Vec<u8>) -> Result<Vec<u8>>;
@@ -150,7 +152,7 @@ fn start_forest(
 /// flow no longer asks for the moat scene, and leaves the quest where it is,
 /// since the step it moved to sends Zelda and Impa away.
 fn song(flow: &mut Flowchart) -> Result<()> {
-    let run = flows::reachable(flow, field::DOOR_OF_TIME_OPEN_DOOR)?;
+    let run = flows::reachable(flow, entry::DOOR_OF_TIME_OPEN_DOOR)?;
     let one = |flow: &Flowchart, what| -> Result<u16> {
         let mut found = flows::running(flow, what);
         found.retain(|e| run.contains(e));
@@ -293,7 +295,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut flow = flows::timeline(&romfs, flow::DOOR_OF_TIME).unwrap();
         let run = |flow: &Flowchart, what| {
-            let run = flows::reachable(flow, field::DOOR_OF_TIME_OPEN_DOOR).unwrap();
+            let run = flows::reachable(flow, entry::DOOR_OF_TIME_OPEN_DOOR).unwrap();
             let on = flows::running(flow, what).into_iter();
             on.filter(|e| run.contains(e)).count()
         };
@@ -304,7 +306,7 @@ mod tests {
         assert_eq!(run(&flow, flows::SET_BOOL), 1, "it still opens the door");
         let melody = (
             actor::GAME_SYSTEM_ACTOR,
-            flow::EVENT_QUERY_IS_RECOMMENDED_MELODY,
+            entry::EVENT_QUERY_IS_RECOMMENDED_MELODY,
         );
         assert_eq!(run(&flow, melody), 1, "it still asks for the song");
     }

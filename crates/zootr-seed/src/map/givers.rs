@@ -8,20 +8,23 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field};
 use crate::gifts::GIFTS;
-use crate::known::{Name, actor, field, flow, scene};
+use crate::known::{FlowName, Name, actor, field, flow, scene};
 use crate::opening;
 
 /// Givers no name leads to, by the gift's flow: what marks where it's
 /// given, an actor, a spot or the event a placement starts.
-const MARKED: &[(&Name, &[&Name])] = &[
-    (scene::KOKIRI_0155, &[flow::KOKIRI_FOREST_ARRIVE_LOST_WOOD]),
+const MARKED: &[(&FlowName, &[&Name])] = &[
+    (
+        scene::KOKIRI_0155,
+        &[flow::KOKIRI_FOREST_ARRIVE_LOST_WOOD.name()],
+    ),
     (
         scene::MELODY_GET_TIME,
-        &[flow::HYRULE_FIELD_DOOR_OF_TIME_GET_OCARINA_OF_TIME],
+        &[flow::HYRULE_FIELD_DOOR_OF_TIME_GET_OCARINA_OF_TIME.name()],
     ),
     (
         scene::LOST_WOOD_0040,
-        &[flow::LOST_WOOD_HIT_TARGET_OF_DEKU_SCRUB_CLEAR_DEMO],
+        &[flow::LOST_WOOD_HIT_TARGET_OF_DEKU_SCRUB_CLEAR_DEMO.name()],
     ),
     (
         flow::LOST_WOOD_SCRUB_FOREST_STAGE_ELDER_SKULL_MASK_FIRST,
@@ -131,7 +134,7 @@ const MARKED: &[(&Name, &[&Name])] = &[
     ),
     (
         scene::TIME_TEMPLE_0130,
-        &[flow::MARKET_ADULT_FIELD_GET_ARROW_LIGHT],
+        &[flow::MARKET_ADULT_FIELD_GET_ARROW_LIGHT.name()],
     ),
     (scene::GERUDO_0025, &[actor::NPC_GERUDO_006.name()]),
     (
@@ -177,20 +180,20 @@ const MARKED: &[(&Name, &[&Name])] = &[
     ),
     (
         scene::MELODY_GET_FOREST,
-        &[flow::FOREST_TEMPLE_SAGE_OF_FOREST_MELODY_GET],
+        &[flow::FOREST_TEMPLE_SAGE_OF_FOREST_MELODY_GET.name()],
     ),
     (
         scene::MELODY_GET_FIRE,
-        &[flow::SAGE_OF_FIRE_MELODY_GET_FIRE],
+        &[flow::SAGE_OF_FIRE_MELODY_GET_FIRE.name()],
     ),
     (
         scene::MELODY_GET_WATER,
-        &[flow::SAGE_OF_WATER_MELODY_GET_WATER],
+        &[flow::SAGE_OF_WATER_MELODY_GET_WATER.name()],
     ),
     (scene::MELODY_GET_SHADOW, &[field::KAKARIKO_WELL_SIDE]),
     (
         scene::MELODY_GET_SHINE,
-        &[flow::MARKET_ADULT_FIELD_GET_LIGHT_PRELUDE],
+        &[flow::MARKET_ADULT_FIELD_GET_LIGHT_PRELUDE.name()],
     ),
     // The Royal Family's Tomb opens where Link plays at its Triforce.
     (

@@ -51,7 +51,7 @@ fn gets(flow: &Flowchart, entry: &str) -> Vec<String> {
                 entry_point,
                 params,
                 ..
-            } if entry_point == crate::known::flow::GET_IN_EVENT_NOT_TURN_NOT_NPC.get() => {
+            } if entry_point == crate::known::entry::GET_IN_EVENT_NOT_TURN_NOT_NPC.get() => {
                 param(params, field::ACTOR_NAME).map(str::to_owned)
             }
             _ => None,
@@ -97,7 +97,7 @@ fn a_back_side_read_grants_nothing() {
     };
     let charts = charts(&give_all(&romfs, &signs, item::OBJ_HEART_PIECE.get()));
     let wood = &charts[crate::known::flow::SIGNBOARD_WOOD.get()];
-    assert!(gets(wood, crate::known::flow::READ_BACK_SIDE).is_empty());
+    assert!(gets(wood, crate::known::entry::READ_BACK_SIDE).is_empty());
     // A copy of the front-only read still turns to the back side's line.
     let front = signs
         .iter()
@@ -106,7 +106,7 @@ fn a_back_side_read_grants_nothing() {
     let calls = (reachable(wood, &front.event()).unwrap().into_iter())
         .filter(|&e| {
             matches!(&wood.events[e as usize].kind,
-                EventKind::SubFlow { entry_point, .. } if entry_point == crate::known::flow::READ_BACK_SIDE.get())
+                EventKind::SubFlow { entry_point, .. } if entry_point == crate::known::entry::READ_BACK_SIDE.get())
         })
         .count();
     assert!(calls > 0, "the back side's line is gone");

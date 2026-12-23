@@ -35,7 +35,7 @@ impl Asks {
 /// the Bool question as the first flow by name to ask one does.
 pub fn model(flows: &Flows) -> Result<Asks> {
     let archery = flow::MINIGAME_HORSEBACK_ARCHERY;
-    let chart = (flows.charts.get(&**archery)).with_context(|| format!("no {archery} flow"))?;
+    let chart = (flows.charts.get(archery.get())).with_context(|| format!("no {archery} flow"))?;
     let asking = (flows.charts.values()).filter(|c| !running(c, IS_BOOL).is_empty());
     let asking = asking.min_by_key(|c| &c.name);
     Ok(Asks {
@@ -250,7 +250,7 @@ fn rename(flow: &mut Flowchart, at: u16, from: &str, to: &str) -> Result<()> {
     let kind = &mut flow.events[at as usize].kind;
     // A chest's flow passes its item on as `ContentName`, a cow's song as
     // our own argument.
-    let calls = ITEM_PARAMS.into_iter().chain([flow::CONTENT_NAME]);
+    let calls = ITEM_PARAMS.into_iter().chain([field::CONTENT_NAME]);
     let keys: Vec<&str> = match kind {
         EventKind::Action { .. } => vec![ACTOR],
         _ => (calls.map(|k| k.get()))
@@ -414,7 +414,7 @@ mod tests {
                         assert_eq!(name, item, "{} shows {name}", gift.giver);
                     }
                 }
-                if let Some(paid) = param(params, flow::PAYMENT_MESSAGE_ID)
+                if let Some(paid) = param(params, field::PAYMENT_MESSAGE_ID)
                     && paid.contains("Talk_03")
                 {
                     assert!(

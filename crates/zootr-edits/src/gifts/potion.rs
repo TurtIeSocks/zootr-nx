@@ -162,11 +162,11 @@ mod tests {
     use super::super::{GIFTS, give_all};
     use super::*;
     use crate::checks;
-    use crate::known::map;
-    use crate::known::{ItemName, flow};
+    use crate::known::ItemName;
+    use crate::known::{EntryName, entry, map};
 
     /// Every event the tutorial's talk runs, in the order it can run them.
-    fn runs(flow: &Flowchart, entry: &Name) -> Vec<u16> {
+    fn runs(flow: &Flowchart, entry: &EntryName) -> Vec<u16> {
         let mut ran = vec![flow.start(entry).unwrap()];
         let mut at = 0;
         while at < ran.len() {
@@ -229,7 +229,7 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
-        let ran = runs(&flow, flow::ITEM_BOTTLE_TUTORIAL_EVENT_TALK);
+        let ran = runs(&flow, entry::ITEM_BOTTLE_TUTORIAL_EVENT_TALK);
         (flow, ran)
     }
 

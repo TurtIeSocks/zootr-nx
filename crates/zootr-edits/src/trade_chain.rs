@@ -20,16 +20,19 @@ use crate::gifts::{GIFTS, How};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
 use crate::holders::gifts::givers::TALON_GAVE;
-use crate::known::{ActorName, FlagName, MapName, Name, actor, field, flag, flow, item, map};
+use crate::known::{
+    ActorName, EntryName, FlagName, FlowName, MapName, Name, actor, entry, field, flag, flow, item,
+    map,
+};
 use crate::settings::{Setting, Words};
 
 /// The flow holding the chain's shared entries, the countdowns among them.
-const CHAIN: &Name = flow::SUB_EVENT_GET_SWORD_BIG_GORON;
+const CHAIN: &FlowName = flow::SUB_EVENT_GET_SWORD_BIG_GORON;
 /// The entries Grog, King Zora and the scientist call to start a countdown.
-const TIMERS: [&Name; 3] = [
-    flow::BIG_GORON_TIMER_STEP04,
-    flow::BIG_GORON_TIMER_STEP09,
-    flow::BIG_GORON_TIMER_STEP10,
+const TIMERS: [&EntryName; 3] = [
+    entry::BIG_GORON_TIMER_STEP04,
+    entry::BIG_GORON_TIMER_STEP09,
+    entry::BIG_GORON_TIMER_STEP10,
 ];
 /// Whether a countdown runs, read from the quest step and the item held,
 /// not the timer. Warping, sleeping and changing age read it, and when
@@ -66,7 +69,7 @@ fn wait_after(flow: &Flowchart, setting: Option<u16>) -> Option<u16> {
     let wait = next(setting?)?;
     let is_wait = match &flow.events[wait as usize].kind {
         EventKind::Action { actor, action, .. } => {
-            flow.actor_of(*actor).actions[*action as usize] == **flow::EVENT_WAIT
+            flow.actor_of(*actor).actions[*action as usize] == **entry::EVENT_WAIT
         }
         _ => false,
     };
@@ -81,20 +84,20 @@ pub fn never_counting(root: &mut Byml) -> Result<()> {
 /// Anju, who hands over the Pocket Egg, then Cojiro once Talon is awake.
 const ANJU: &ActorName = actor::NPC_HYLIA_049_ADULT;
 /// The call every trade giver but four hands its item over through.
-const HAND_OVER: (&Name, &Name) = (
+const HAND_OVER: (&FlowName, &EntryName) = (
     flow::NPC_COMMON,
-    flow::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_NO_DISPLAY,
+    entry::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_NO_DISPLAY,
 );
 /// Talon in Kakariko, then at the ranch once Epona is won. Showing either
 /// one the Pocket Cucco gives the Cojiro check, once.
-const TALONS: [(&ActorName, &Name); 2] = [
+const TALONS: [(&ActorName, &EntryName); 2] = [
     (
         actor::NPC_HYLIA_TALON_ADULT_KAKARIKO,
-        flow::NPC_HYLIA_TALON_ADULT_SHOW_POCKET_CUCCO,
+        flow::NPC_HYLIA_TALON_ADULT_SHOW_POCKET_CUCCO.entry(),
     ),
     (
         actor::NPC_HYLIA_TALON_ADULT,
-        flow::NPC_HYLIA_TALON_ADULT_SHOW_POCKET_CUCCO_LON_LON,
+        entry::NPC_HYLIA_TALON_ADULT_SHOW_POCKET_CUCCO_LON_LON,
     ),
 ];
 /// Grog and Fado's spot in the Lost Woods, and who stands there.
@@ -155,7 +158,7 @@ fn skip_cojiro(flow: &mut Flowchart) -> Result<()> {
 /// `entry` first asks whether [`TALON_GAVE`] is set. If not, it sets it,
 /// takes the Pocket Cucco, grants `item` with its window, then runs on as
 /// it did.
-fn give_once(flow: &mut Flowchart, models: &Models, entry: &Name, item: &str) -> Result<()> {
+fn give_once(flow: &mut Flowchart, models: &Models, entry: &EntryName, item: &str) -> Result<()> {
     let was = flow.start(entry)?;
     let granted = models.push(flow, flows::string(item), Some(was))?;
     let took = taking(flow, granted, item::POCKET_CUCCO)?;
@@ -216,7 +219,7 @@ mod tests {
     use crate::gamedata::GameData;
 
     /// Every event an entry runs, by action name.
-    fn runs(flow: &Flowchart, entry: &Name) -> Vec<String> {
+    fn runs(flow: &Flowchart, entry: &EntryName) -> Vec<String> {
         let reached = flows::reachable(flow, entry).unwrap();
         (reached.into_iter())
             .filter_map(|e| match &flow.events[e as usize].kind {
@@ -242,7 +245,7 @@ mod tests {
             assert!(ran.iter().any(|a| a.contains("Timer")), "{timer}: {ran:?}");
             assert_eq!(
                 runs(&after, timer),
-                [flow::EVENT_WAIT.to_string()],
+                [entry::EVENT_WAIT.to_string()],
                 "{timer}"
             );
         }

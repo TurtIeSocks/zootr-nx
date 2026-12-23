@@ -3,7 +3,7 @@
 //! `docs/superpowers/specs/2026-12-03-dedicated-hints-design.md`.
 
 use super::{At, DIARY, Line, Names, Spec};
-use crate::known::{actor, flow, item, scene};
+use crate::known::{actor, field, flow, item, scene};
 use crate::settings::Setting;
 
 /// One of the stone bird's lines: the hour it tells at `label`, as the
@@ -37,7 +37,7 @@ macro_rules! hour {
 pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::DampesDiary,
-        file: DIARY,
+        file: DIARY.name(),
         lines: &[Line {
             at: At::Label("Talk_02"),
             names: Names::Where(item::HOOKSHOT),
@@ -47,7 +47,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::TenTokenHint,
-        file: actor::NPC_SKULL_CHILD_005.flow(),
+        file: actor::NPC_SKULL_CHILD_005.name(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 10"),
@@ -57,7 +57,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::TwentyTokenHint,
-        file: actor::NPC_SKULL_CHILD_004.flow(),
+        file: actor::NPC_SKULL_CHILD_004.name(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 20"),
@@ -67,7 +67,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::ThirtyTokenHint,
-        file: actor::NPC_SKULL_CHILD_003.flow(),
+        file: actor::NPC_SKULL_CHILD_003.name(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 30"),
@@ -77,7 +77,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::FortyTokenHint,
-        file: actor::NPC_SKULL_CHILD_002.flow(),
+        file: actor::NPC_SKULL_CHILD_002.name(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 40"),
@@ -87,7 +87,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::FiftyTokenHint,
-        file: actor::NPC_SKULL_CHILD_001.flow(),
+        file: actor::NPC_SKULL_CHILD_001.name(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 50"),
@@ -97,7 +97,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::HundredTokenHint,
-        file: actor::NPC_SKULL_DAD.flow(),
+        file: actor::NPC_SKULL_DAD.name(),
         lines: &[Line {
             at: At::Label("Talk_405"),
             names: Names::What("House of Skulltula: 100"),
@@ -107,7 +107,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::AltarHint,
-        file: scene::TIME_TEMPLE_0055,
+        file: scene::TIME_TEMPLE_0055.name(),
         lines: &[
             Line {
                 at: At::Scene("0006"),
@@ -143,7 +143,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::ZeldaLightArrowsHint,
-        file: scene::TIME_TEMPLE_0125,
+        file: scene::TIME_TEMPLE_0125.name(),
         lines: &[Line {
             at: At::Subtitle("Text_014_b"),
             names: Names::Where(item::ARROW_LIGHT),
@@ -153,7 +153,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::GanondorfHint,
-        file: scene::TIME_TEMPLE_0135,
+        file: scene::TIME_TEMPLE_0135.name(),
         lines: &[Line {
             at: At::Subtitle("Text_028_b"),
             names: Names::Where(item::ARROW_LIGHT),
@@ -163,7 +163,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::OcarinaOfTimeHint,
-        file: scene::TIME_TEMPLE_0120,
+        file: field::TIME_TEMPLE_0120,
         lines: &[Line {
             at: At::Subtitle("Text_001_b"),
             names: Names::Where(item::OCARINA_TIME),
@@ -173,7 +173,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::MidoHint,
-        file: actor::NPC_KOKIRI_MIDO_CHILD.flow(),
+        file: actor::NPC_KOKIRI_MIDO_CHILD.name(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::Where(item::SWORD_KOKIRI),
@@ -185,7 +185,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::BiggoronHint,
-        file: actor::NPC_GORON_BIGGORON_ADULT.flow(),
+        file: actor::NPC_GORON_BIGGORON_ADULT.name(),
         lines: &[Line {
             at: At::Label("Talk_312"),
             names: Names::Where(item::SWORD_BIGGORON),
@@ -195,7 +195,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::MaskShopHint,
-        file: flow::SIGNBOARD_WOOD,
+        file: flow::SIGNBOARD_WOOD.name(),
         lines: &[
             Line {
                 at: At::Label("HrlCity_001"),
@@ -213,7 +213,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::StoneBirdHint,
-        file: flow::STONE_BIRD_STATUE,
+        file: flow::STONE_BIRD_STATUE.name(),
         lines: &[
             hour!("Talk_01", "Soon it will be morning."),
             hour!("Talk_02", "It is now morning."),

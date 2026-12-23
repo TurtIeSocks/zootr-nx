@@ -115,34 +115,43 @@ text! { Name }
 kinds! {
     /// An actor that isn't an item: a person, an enemy, a chest, a door.
     ActorName;
+    /// What a flow holds: an entry point, or what one of its events does.
+    EntryName;
     /// A GameData entry: a flag, a count, a value or a struct of them.
     FlagName;
+    /// What the game starts by name: a flow, a cutscene, or an event it has a
+    /// row for.
+    FlowName;
     /// An item: a row of the game's own item table.
     ItemName;
     /// An area, one of its maps, or a part of a map with logic of its own.
     MapName;
 }
 
-impl ActorName {
+/// The names the game uses for two things, each said as the other.
+macro_rules! also {
+    ($($(#[$doc:meta])* $Kind:ident::$other:ident() -> $Other:ident;)*) => {$(
+        impl $Kind {
+            $(#[$doc])*
+            pub const fn $other(&self) -> &$Other {
+                // SAFETY: both are a `Name` and nothing else (`repr(transparent)`).
+                unsafe { &*std::ptr::from_ref(self).cast() }
+            }
+        }
+    )*};
+}
+
+also! {
     /// The flow named for the actor: the game has one for most people.
-    pub const fn flow(&self) -> &Name {
-        self.name()
-    }
-}
-
-impl ItemName {
+    ActorName::flow() -> FlowName;
+    /// The entry point with the flag's name: a flow has one for a few.
+    FlagName::entry() -> EntryName;
+    /// The entry point an event starts at, where it has the event's name.
+    FlowName::entry() -> EntryName;
     /// The item as the actor a map places or a chest shows.
-    pub const fn actor(&self) -> &ActorName {
-        // SAFETY: both are a `Name` and nothing else (`repr(transparent)`).
-        unsafe { &*std::ptr::from_ref(self).cast() }
-    }
-}
-
-impl MapName {
+    ItemName::actor() -> ActorName;
     /// The flow named for the map: the game has one for a few.
-    pub const fn flow(&self) -> &Name {
-        self.name()
-    }
+    MapName::flow() -> FlowName;
 }
 
 #[cfg(test)]

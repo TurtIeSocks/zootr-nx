@@ -11,7 +11,9 @@ use super::quest::steps;
 use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, Gift, How};
-use zootr_game::known::{ActorName, ItemName, Name, actor, field, flag, flow, item, scene};
+use zootr_game::known::{
+    ActorName, FlowName, ItemName, Name, actor, field, flag, flow, item, scene,
+};
 use zootr_game::placed::{self, Pose};
 use zootr_game::warp::{self, Side};
 use zootr_game::{flows, rsdb};
@@ -53,7 +55,7 @@ static OUT_OF_SCOPE: LazyLock<[(&str, &str); 11]> = LazyLock::new(|| {
 /// adult village only. Malon's song, asked by name, was refused, and
 /// beside her at the ranch her talk loops until Link draws it (Mac,
 /// 2026-11-17).
-const DRAWN: [(&Name, &ActorName, &str); 2] = [
+const DRAWN: [(&FlowName, &ActorName, &str); 2] = [
     (
         actor::NPC_HYLIA_009_ADULT.flow(),
         actor::NPC_HYLIA_009_ADULT,
@@ -70,9 +72,9 @@ const DRAWN: [(&Name, &ActorName, &str); 2] = [
 /// challenge leaves, set before the event the game plays as it ends. The
 /// Lake Scientist hands over his gift once Link has dived 9 deep, as long as
 /// he hasn't yet (`HasDived` is the gift given, Mac, 2026-11-14).
-static WON: LazyLock<[(&Name, &Name, [String; 2]); 1]> = LazyLock::new(|| {
+static WON: LazyLock<[(&FlowName, &FlowName, [String; 2]); 1]> = LazyLock::new(|| {
     [(
-        actor::NPC_HYLIA_045_CHILD,
+        actor::NPC_HYLIA_045_CHILD.flow(),
         flow::NPC_HYLIA_045_CHILD_DIVING_CHALLENGE,
         [
             format!("{}=false", flag::NPC_HYLIA_045_HAS_DIVED),
@@ -85,7 +87,7 @@ static WON: LazyLock<[(&Name, &Name, [String; 2]); 1]> = LazyLock::new(|| {
 /// the gift's vanilla item, the values the last sale finds and the item it
 /// takes.
 type Sold = (
-    &'static Name,
+    &'static FlowName,
     &'static ItemName,
     [String; 1],
     &'static ItemName,
@@ -98,13 +100,13 @@ static SOLD: LazyLock<[Sold; 2]> = LazyLock::new(|| {
     let poes = |points| [format!("{}={points}", flag::GHOST_SHOP_COUPON_NUM)];
     [
         (
-            actor::NPC_HYLIA_048_BOTTLE_SHOP,
+            actor::NPC_HYLIA_048_BOTTLE_SHOP.flow(),
             item::BOTTLE,
             poes(400),
             item::BOTTLE_BIG_POE,
         ),
         (
-            actor::NPC_HYLIA_048_BOTTLE_SHOP,
+            actor::NPC_HYLIA_048_BOTTLE_SHOP.flow(),
             item::OBJ_RUPEE_GOLD,
             poes(900),
             item::BOTTLE_BIG_POE,
@@ -114,7 +116,7 @@ static SOLD: LazyLock<[Sold; 2]> = LazyLock::new(|| {
 
 /// A halted giver: flow, halt, values, link spot, his spot.
 type Halted = (
-    &'static Name,
+    &'static FlowName,
     Halt,
     [String; 3],
     &'static Name,
@@ -128,7 +130,7 @@ type Halted = (
 /// bag given).
 static HALTED: LazyLock<[Halted; 1]> = LazyLock::new(|| {
     [(
-        actor::NPC_GORON_006_CHILD,
+        actor::NPC_GORON_006_CHILD.flow(),
         Halt {
             actor: actor::NPC_GORON_006_CHILD,
             passing: flag::GORON_CITY_STOP_GORON006,
@@ -145,8 +147,8 @@ static HALTED: LazyLock<[Halted; 1]> = LazyLock::new(|| {
 });
 
 /// The [`DRAWN`] row of `gift`, if it has one.
-fn drawn(gift: &Gift) -> Option<&'static (&'static Name, &'static ActorName, &'static str)> {
-    (DRAWN.iter()).find(|(by, ..)| gift.caller() == Some(by) || gift.flow == *by)
+fn drawn(gift: &Gift) -> Option<&'static (&'static FlowName, &'static ActorName, &'static str)> {
+    (DRAWN.iter()).find(|(by, ..)| gift.caller() == Some(by.get()) || gift.flow == *by)
 }
 
 impl Planner<'_> {
@@ -349,7 +351,7 @@ impl Planner<'_> {
         }
         Ok(self
             .events()?
-            .contains_key(&**gift.flow)
+            .contains_key(gift.flow.get())
             .then(|| gift.flow.to_string()))
     }
 
@@ -416,7 +418,7 @@ mod tests {
             }
         };
         let (event, at) = play("Sheik in the Crater");
-        assert_eq!(event, field::SAGE_OF_FIRE_MELODY_GET_FIRE);
+        assert_eq!(event, flow::SAGE_OF_FIRE_MELODY_GET_FIRE);
         // The sensor area of its request actor, where his step starts it.
         assert_eq!(
             at.map(|[x, _, z]| (x.round(), z.round())),
@@ -551,7 +553,7 @@ mod tests {
         assert_eq!(*then, Some("Left"));
         // She comes to the ranch once the castle quest is past meeting her.
         assert!(
-            steps.iter().any(|(q, _)| q == &**flow::GOTO_HYRULE_CASTLE),
+            steps.iter().any(|(q, _)| q == flow::GOTO_HYRULE_CASTLE),
             "{steps:?}"
         );
         // Her placement is at (-91.9, 245.4): Link lands a step in front.

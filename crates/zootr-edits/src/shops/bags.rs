@@ -13,7 +13,7 @@ use ounce_romfs::Romfs;
 
 use crate::flows::{self, Bools, Rewrites, string};
 use crate::gamedata::got_flag;
-use crate::known::{flow, item};
+use crate::known::{entry, flow, item};
 
 /// The return code for goods the shop cannot add, which sends the talk to
 /// the keeper's refusal.
@@ -32,7 +32,7 @@ pub fn write(romfs: &Romfs, rewrites: &mut Rewrites, sticks: bool, nuts: bool) -
 
 /// The shop's check that the selected goods can be added, run at talk start.
 fn availability(flow: &Flowchart) -> Result<u16> {
-    let check = flow::SELECT_ITEM_CHECK_AVAILABLE;
+    let check = entry::SELECT_ITEM_CHECK_AVAILABLE;
     let calls = flow.matching(
         |e| matches!(e, EventKind::SubFlowSwitch { entry_point, .. } if entry_point == check),
     );

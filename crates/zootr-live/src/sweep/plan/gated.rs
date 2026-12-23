@@ -8,7 +8,7 @@ use super::{NPC, Planner, Raise, Ready, in_map, lazy};
 use crate::sweep::wield::{self, Wield};
 use zootr_game::events::{Effect, Flows};
 use zootr_game::flags;
-use zootr_game::known::{ActorName, Name, field, flow};
+use zootr_game::known::{ActorName, Name, entry, field};
 use zootr_game::placed;
 use zootr_logic::gates;
 use zootr_seed::generate::Spot;
@@ -98,7 +98,7 @@ impl Planner<'_> {
 /// The actor delete flag `effect` sets, if it sets one: a name ending
 /// `_Delete`, set true.
 fn deleted(effect: &Effect) -> Option<String> {
-    let set = effect.action == flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL
+    let set = effect.action == entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL
         && effect.params.contains("Value=true");
     let (_, rest) = effect
         .params

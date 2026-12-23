@@ -22,15 +22,15 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use super::CELLS;
 use crate::checks::{Drop, ItemCheck, TRANSLATE};
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
-use crate::known::{Name, flow};
+use crate::known::{FlowName, Name, field, flow};
 use crate::pickups::steps;
 use crate::{keys, pickups, shows};
 
-const FLOW: &Name = flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER;
+const FLOW: &FlowName = flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER;
 /// The call's argument naming the key's actor.
-const KEY: &Name = flow::OBJ_SMALL_KEY;
+const KEY: &Name = field::OBJ_SMALL_KEY;
 /// The call's argument naming the spot on the floor beside her.
-const SPOT: &Name = flow::KEY_POSITION;
+const SPOT: &Name = field::KEY_POSITION;
 
 /// The Bool the seed sets once the thief carrying key `n` (01 first) gives
 /// another item. The key's own Bool can't say so: the key, placed

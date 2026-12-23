@@ -4,12 +4,13 @@
 use super::*;
 use crate::flows::Model;
 use crate::gamedata::got_item;
+use crate::known::{EntryName, entry};
 
 /// The events of `flow` asking whether a wait is over.
 fn waits(flow: &Flowchart) -> Vec<u16> {
     flow.matching(|e| match e {
         EventKind::Switch { actor, query, .. } => {
-            flow.actor_of(*actor).queries[*query as usize].contains(&**ELAPSED)
+            flow.actor_of(*actor).queries[*query as usize].contains(ELAPSED.get())
         }
         _ => false,
     })
@@ -94,7 +95,7 @@ pub(super) fn in_place(flow: &mut Flowchart, item: &str) -> Result<()> {
 }
 
 /// The params a getting sub-flow takes its item in.
-pub(super) const ITEM_PARAMS: [&Name; 3] = [NAME, flow::REVEIVE_ITEM, flow::TAKEN_REWARD_ACTOR];
+pub(super) const ITEM_PARAMS: [&Name; 3] = [NAME, field::REVEIVE_ITEM, field::TAKEN_REWARD_ACTOR];
 
 /// Whether a call's params hand it one of `items`, by whichever param its
 /// getting sub-flow reads the item from.
@@ -105,20 +106,20 @@ pub(super) fn names_item(params: &Params, items: &[&str]) -> bool {
 }
 
 /// The getting sub-flow that only shows the item.
-pub(super) const PLAIN: &Name = flow::GET_IN_EVENT_DEMO_NOT_LOOKAT_OBJECT_ENTRY;
+pub(super) const PLAIN: &EntryName = entry::GET_IN_EVENT_DEMO_NOT_LOOKAT_OBJECT_ENTRY;
 
 /// Getting sub-flows dressed for one item, with a magic meter animation or
 /// the bracelet tutorial around the same grant. A swapped item gets `PLAIN`.
-pub(super) const DRESSED: [&Name; 9] = [
-    flow::GET_IN_EVENT_GREAT_FAIRY_DIN,
-    flow::GET_IN_EVENT_GREAT_FAIRY_WISDOM,
-    flow::GET_IN_EVENT_GREAT_FAIRY_COURGE,
-    flow::GET_IN_EVENT_GORON,
-    flow::GET_IN_EVENT_ITEM_SWORD_BIGGORON,
-    flow::GET_IN_EVENT_POESHOP,
-    flow::GET_IN_EVENT_NOT_TURN_FIXED_CAMERA_WARP_LINK,
-    flow::GET_IN_EVENT_ITEM_SWORD_MEDIGORON,
-    flow::GET_IN_EVENT_MASK,
+pub(super) const DRESSED: [&EntryName; 9] = [
+    entry::GET_IN_EVENT_GREAT_FAIRY_DIN,
+    entry::GET_IN_EVENT_GREAT_FAIRY_WISDOM,
+    entry::GET_IN_EVENT_GREAT_FAIRY_COURGE,
+    entry::GET_IN_EVENT_GORON,
+    entry::GET_IN_EVENT_ITEM_SWORD_BIGGORON,
+    entry::GET_IN_EVENT_POESHOP,
+    entry::GET_IN_EVENT_NOT_TURN_FIXED_CAMERA_WARP_LINK,
+    entry::GET_IN_EVENT_ITEM_SWORD_MEDIGORON,
+    entry::GET_IN_EVENT_MASK,
 ];
 
 /// A dressed call becomes `PLAIN`.
@@ -467,10 +468,10 @@ mod tests {
         for wait in before {
             assert_eq!(after.links_to(wait), [], "#{wait} still runs");
         }
-        let claim = flows::reachable(&after, field::SUB_EVENT_GET_SWORD_BIG_GORON_STEP11).unwrap();
+        let claim = flows::reachable(&after, flow::SUB_EVENT_GET_SWORD_BIG_GORON_STEP11).unwrap();
         let sword = |e: &u16| {
             matches!(&after.events[*e as usize].kind,
-                EventKind::SubFlow { entry_point, .. } if entry_point == flow::GET_IN_EVENT_ITEM_SWORD_BIGGORON)
+                EventKind::SubFlow { entry_point, .. } if entry_point == entry::GET_IN_EVENT_ITEM_SWORD_BIGGORON)
         };
         assert!(
             claim.iter().any(sword),
@@ -491,7 +492,7 @@ mod tests {
         assert!(!flow.links_to(gate).is_empty());
         let before = flows::reachable(&flow, FOUNTAIN_ENTRY).unwrap();
         assert!(
-            running(&flow, (actor::NPC_NAVI, flow::EVENT_TALK))
+            running(&flow, (actor::NPC_NAVI, entry::EVENT_TALK))
                 .iter()
                 .any(|e| before.contains(e))
         );
@@ -502,7 +503,7 @@ mod tests {
         let ran = flows::reachable(&after, FOUNTAIN_ENTRY).unwrap();
         assert!(ran.contains(&open), "the melody never reaches #{open}");
         // The Navi line behind the gate no longer runs.
-        let navi = (actor::NPC_NAVI, flow::EVENT_TALK);
+        let navi = (actor::NPC_NAVI, entry::EVENT_TALK);
         assert!(running(&after, navi).iter().all(|e| !ran.contains(e)));
     }
 
@@ -514,7 +515,7 @@ mod tests {
         for (gift, lesson) in TAUGHT {
             assert!(GIFTS.iter().any(|g| g.flow == gift));
             let mut flow = flows::load(&romfs, lesson).unwrap().unwrap();
-            assert!(flows::render(&flow).contains(&**LESSON), "{lesson}");
+            assert!(flows::render(&flow).contains(LESSON.get()), "{lesson}");
             empty(&mut flow).unwrap();
             let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
             assert!(
@@ -558,7 +559,7 @@ mod tests {
             &std::collections::BTreeSet::new(),
         )
         .unwrap();
-        let reached = flows::reachable(&flow, flow::BOMB_HITS_TALK).unwrap();
+        let reached = flows::reachable(&flow, entry::BOMB_HITS_TALK).unwrap();
         for q in &asks {
             assert!(!reached.contains(q), "#{q} still asked");
         }
@@ -566,7 +567,7 @@ mod tests {
         let bags: Vec<&str> = (calls.iter())
             .filter(|&i| reached.contains(i))
             .filter_map(|&i| match &flow.events[i as usize].kind {
-                EventKind::SubFlow { params, .. } => param(params, flow::REVEIVE_ITEM),
+                EventKind::SubFlow { params, .. } => param(params, field::REVEIVE_ITEM),
                 _ => None,
             })
             .collect();
