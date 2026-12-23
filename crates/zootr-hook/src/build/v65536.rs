@@ -145,6 +145,9 @@ pub const V65536: Build = Build {
         preset_sound_to: 0xb0_645c,
         minus_header: 0xb0_6dac,
     },
+    sizes: Sizes {
+        breakables: 0x319_caec,
+    },
     imports: Imports {
         npad_full: 0x3be_2eb0,
         npad_handheld: 0x3be_2ee0,

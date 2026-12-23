@@ -11,6 +11,7 @@ use zootr_hook::look::LookSpec;
 use zootr_hook::{Build, Credit, DEV, MENU_CYCLE, Spot, V65536, V131072, encode};
 
 use crate::game::Release;
+use crate::gamedata::heap::BREAKABLES_MB;
 use crate::menu_slots;
 
 mod files;
@@ -162,6 +163,10 @@ impl Hook {
                 bytes: branch(at, cave + entry, link).to_vec(),
             })
             .chain(guides(b))
+            .chain([Patch {
+                at: b.sizes.breakables,
+                bytes: breakables(BREAKABLES_MB).to_le_bytes().to_vec(),
+            }])
     }
 
     /// What the patch writes at `at`, if it's one of the calls and hooked
@@ -722,6 +727,11 @@ mod tests {
             0x3640_0009 | imm(catch, orig, 5),
             "tbz w9, #8, catch_orig"
         );
+        assert_eq!(
+            word(b.sizes.breakables),
+            breakables(GAME_BREAKABLES_MB),
+            "movk x9, #0x90, lsl #48"
+        );
         gear::words_hold_what_we_expect(main, b);
         znx::words_hold_what_we_expect(main, b);
         let f = &b.funcs;
@@ -847,7 +857,7 @@ mod tests {
             .chain(hood_calls(b).map(|(at, _)| at))
             .chain(guides(b).map(|g| g.at))
             .chain(r.rooms().map(|r| r.at))
-            .chain([r.table, r.table + 4])
+            .chain([r.table, r.table + 4, b.sizes.breakables])
             .collect();
         for p in h.plain(0, &[]).unwrap() {
             assert!(
