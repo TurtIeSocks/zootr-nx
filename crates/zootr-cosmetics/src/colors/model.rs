@@ -169,12 +169,12 @@ fn shapes(data: &[u8], paints: &impl Fn(&str) -> bool) -> Result<Vec<Drawn>> {
         let material = materials
             .get(shape.material)
             .context("a material past the list")?;
+        // Light alone, no surface: a scale's glitter and the drop round it.
+        if material.textures.iter().all(|t| t.ends_with("_Emc")) {
+            continue;
+        }
         let vertices = ounce_formats::model_vertices(data, &skeleton, &shape.name)?;
-        let uvs = match ounce_formats::attribute(data, &shape.name, "_u0") {
-            // Clear, with no texture to draw: the drop a scale floats in.
-            Err(_) if material.textures.is_empty() => continue,
-            uvs => uvs?,
-        };
+        let uvs = ounce_formats::attribute(data, &shape.name, "_u0")?;
         let triangles = ounce_formats::triangles(data, &shape.name)?;
         // Each vertex the triangles use, numbered again in order.
         let mut kept: HashMap<usize, u32> = HashMap::new();
@@ -244,6 +244,18 @@ mod tests {
         assert!(is_albedo("Mt_FakeBlade_Alb.00"));
         assert!(!is_albedo("Mt_FakeBlade_Rgh.00"));
         assert!(!is_albedo("Mt_FakeBlade_Alb.Big"));
+    }
+
+    #[test]
+    fn a_scale_is_drawn_without_its_glitter_or_drop() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        for view in 0..2 {
+            let heads = heads(&mesh(&romfs, "scales", view).unwrap().0);
+            assert!(!heads.is_empty());
+            assert!(heads.iter().all(|h| h.albedo.is_some()), "view {view}");
+        }
     }
 
     /// The heads of a `mesh` binary.
