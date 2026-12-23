@@ -22,7 +22,7 @@ const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
 const DLC: &str = "AoC1/";
 
 /// Maps with no drawing: the Dream World's rest room, its chests all on one
-/// spot. Their checks pin at each way in instead ([`ways_in`]), and where
+/// spot. Their checks pin at each way in instead (`ways_in`), and where
 /// none is found the map drops their pins, so they list off it.
 pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
 /// Checks standing in a room their area's picture leaves out, by name,
@@ -225,11 +225,11 @@ fn rides_in() -> Result<&'static [WayIn]> {
 
 /// Each way into each [`LEFT_OUT`] map, by that map: the map it leaves
 /// from, drawn, and where.
-pub type WaysIn = HashMap<String, Vec<(String, [f32; 3])>>;
+type WaysIn = HashMap<String, Vec<(String, [f32; 3])>>;
 
 /// Each way into a [`LEFT_OUT`] map. A bed into the Dream World stands
 /// beside the spot Link wakes on, which its ride leaves from.
-pub fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
+fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
     let rides = rides_in()?;
     let mut placed = HashMap::new();
     for r in rides {
