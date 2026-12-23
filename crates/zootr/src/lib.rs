@@ -14,7 +14,23 @@ pub use zootr_game::{
     logging, n, names, nearest, ocarina, paths, per_dump, pictures, placed, plain, platform,
     progress, rails, rng, rsdb, savefile, shown, soils, textures, value, vision, warp, world,
 };
-use zootr_game::{copies, durable, foliage, per_seed, prune, start_pos, zip};
+use zootr_game::{copies, durable, per_seed, start_pos, zip};
+
+// What moved down to `zootr-edits`.
+
+pub use zootr_edits::{
+    adult_jabu, arrivals, autosave, carpenters, chest_looks, course, cows, cut, cutscenes, enemies,
+    fairies, fish, gifts, inventory, item_names, narrowing, pickups, presets, rescue, scrubs,
+    shops, signs, silver, spawn, spots, sprites, start_edits,
+};
+use zootr_edits::{
+    blue_fire_arrows, blue_warps, bombchus, bombs, bow_ring, bridge, bushes, chest_levels,
+    chest_size, chest_twins, dampe, day_skulltulas, difficulty, dig, door, dream, drops,
+    fire_arrows, fishing, fountain, ganon_refill, gate_letter, goron_door, goron_pot, jabu_body,
+    jabu_mood, jabu_mouth, jabu_wall, lizalfos, masks, navi, picked, pool, retry, return_prompt,
+    rolled_warps, running_man, sheik_crater, shortcuts, start_card, thaw, time_savers, trade_chain,
+    trap_chests, water_temple, woods_tunnel, wrapper,
+};
 
 // What moved down to `zootr-patch`.
 
@@ -27,8 +43,7 @@ pub use zootr_cosmetics::{audio, colors, model};
 // What moved down to `zootr-content`.
 
 use zootr_content::{
-    ageless, goal_key, grant, held, hook_event, menu_slots, opening, pack_rows, songbook, twins,
-    znx_menu,
+    ageless, goal_key, held, hook_event, menu_slots, opening, pack_rows, songbook, twins, znx_menu,
 };
 pub use zootr_content::{
     ageless_items, beans, bombchu_bags, bronze_scale, door_keys, filler, foreign, heights, hunt,
@@ -46,114 +61,39 @@ pub use zootr_logic::{
 
 // What moved down to `zootr-ids`.
 
+#[cfg(test)]
+use zootr_ids::shows;
 pub use zootr_ids::{
     ammo, areas, buildings, dungeon, grid, packs, pouch, prices, progressive, settings, starting,
     steps, vocab,
 };
-use zootr_ids::{bottles, english, low, shows};
+use zootr_ids::{bottles, english, low};
 
-pub mod adult_jabu;
 pub mod ap;
 #[cfg(test)]
 mod api_lock;
-pub mod arrivals;
 pub mod asked;
-pub mod autosave;
 pub mod bare;
-mod blue_fire_arrows;
-mod blue_warps;
-mod bombchus;
-mod bombs;
 pub mod boots;
 mod boss_rewards;
-mod bow_ring;
-mod bridge;
 pub mod build;
-mod bushes;
-pub mod carpenters;
-mod chest_levels;
-pub mod chest_looks;
-mod chest_size;
-mod chest_twins;
 pub mod config;
-pub mod course;
-pub mod cows;
-pub mod cut;
-pub mod cutscenes;
-mod dampe;
-mod day_skulltulas;
-mod difficulty;
-mod dig;
-mod door;
-mod dream;
-mod drops;
-pub mod enemies;
-pub mod fairies;
 pub mod fill;
-mod fire_arrows;
-pub mod fish;
-mod fishing;
-mod fountain;
-mod full_wallets;
-mod ganon_refill;
-mod gate_letter;
 pub mod generate;
-pub mod gifts;
-mod goron_door;
-mod goron_pot;
 pub mod hearts;
 pub mod hints;
 pub mod history;
 mod icons;
-pub mod inventory;
-pub mod item_names;
-mod jabu_body;
-mod jabu_mood;
-mod jabu_mouth;
-mod jabu_wall;
 pub mod kept;
-mod lake;
 pub mod ledger;
-mod lizalfos;
 pub mod map;
-mod masks;
-pub mod narrowing;
-mod navi;
-mod picked;
-pub mod pickups;
 pub mod places;
 pub mod playthroughs;
-mod pool;
-pub mod presets;
 pub mod report_bundle;
-pub mod rescue;
-mod retry;
-mod return_prompt;
-mod rolled_warps;
-mod running_man;
 pub mod save_editor;
-pub mod scrubs;
 pub mod share;
-mod sheik_crater;
-pub mod shops;
-mod shortcuts;
 pub mod shuffle;
-pub mod signs;
-pub mod silver;
-mod song_events;
-pub mod spawn;
-pub mod spots;
-pub mod sprites;
 pub mod standing;
-mod start_card;
-pub mod start_edits;
-mod thaw;
-mod time_savers;
 pub mod tracker;
-mod trade_chain;
-mod trap_chests;
 pub mod turn;
-mod water_temple;
-mod woods_tunnel;
-mod wrapper;
 mod znx_data;

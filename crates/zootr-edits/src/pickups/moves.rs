@@ -1,0 +1,820 @@
+//! What each holder whose item changed places: the item's own pickup, or
+//! a stand-in built for it, written into its placement field, a step at a
+//! time when it shows one.
+
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+use anyhow::{Context, Result};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
+
+use super::drops::{pickup_for, template_for};
+use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps};
+use crate::actors::Tables;
+use crate::ammo;
+use crate::checks::{self, Drop, GYAML, ItemCheck};
+use crate::known::actor;
+use crate::made::Items;
+use crate::marks;
+use crate::standins::chain::Then;
+use crate::standins::{Placed, Stand, StandIn, placed_rise};
+
+/// A holder whose item changed, and the actor its placement field names.
+pub struct Moved<'a> {
+    /// Where the item lies: the holder's own placement, a step's copy of
+    /// it, or a boulder's seat (`seats`).
+    pub hash: u64,
+    /// The holder's own placement, its check's hash.
+    pub of: u64,
+    /// What the holder was.
+    pub vanilla: &'a str,
+    /// The actor placed at its check: what a placed item's height meets.
+    pub holder: &'a str,
+    /// What it now holds.
+    pub item: &'a str,
+    pub(super) field: &'static str,
+    /// The actor placed there: the item's own pickup, or a stand-in built
+    /// for it, named by its holder's number.
+    pub actor: String,
+    /// What a stand-in is built on.
+    template: &'static str,
+    pub(super) hovering: bool,
+    /// Which step of its holder's it is, when the holder shows one a step
+    /// at a time.
+    pub step: Option<steps::Step>,
+}
+
+impl Moved<'_> {
+    /// Whether `actor` is a stand-in that has to be built.
+    pub(super) fn built(&self) -> bool {
+        self.actor.starts_with(NEW) || self.actor.starts_with(stale::STEP)
+    }
+
+    /// The placement field naming `actor`: a lifter's drop goes in a table
+    /// ([`marks::lifts`]).
+    fn key(&self) -> &'static str {
+        key(self.field, self.holder)
+    }
+}
+
+/// The placement field naming what `holder` holds, its kind's `field`, or
+/// a table when it's a drop of a holder that drops as it's lifted: a
+/// placed drop falls on the lift.
+fn key(field: &'static str, holder: &str) -> &'static str {
+    match field == DROP && marks::lifts(holder) {
+        true => marks::TABLE,
+        false => field,
+    }
+}
+
+/// Every holder in `checks` whose item in `drops` isn't its own, and each
+/// step's placement past a holder's own when it shows them a step at a
+/// time. Ammo still steps when a holder keeps its own drop, a boulder's
+/// item always lies in its seat, and a silver rupee's spot always gets a
+/// stand-in: the rupee placed there gives nothing of its own, even when
+/// its puzzle's copy (its check's own item) lands back on it.
+pub fn moved<'a>(
+    checks: &'a [ItemCheck],
+    drops: &'a HashMap<u64, Drop>,
+    progressive: crate::progressive::Lines,
+) -> Vec<Moved<'a>> {
+    let holders: BTreeSet<_> = checks
+        .iter()
+        .filter(|c| !seats::holds(c) || super::variants::canonical(c.hash) == c.hash)
+        .filter_map(|c| {
+            Some((
+                c.hash,
+                c.item.as_str(),
+                kind_of(c)?.field,
+                seats::holds(c),
+                SKULLTULAS.holds(c),
+                SILVER.holds(c),
+                super::placed(c),
+            ))
+        })
+        .collect();
+    let mut out = Vec::new();
+    for (n, (of, vanilla, field, seated, hovering, silver, holder)) in
+        holders.into_iter().enumerate()
+    {
+        let item = checks::item_at(drops, of, vanilla);
+        if item == vanilla && !seated && !silver && ammo::need(item, progressive).is_none() {
+            continue;
+        }
+        let lies = |placement, k| match seated {
+            true => seats::seat(of, k),
+            false => placement,
+        };
+        let at = |hash, item, actor: String, step| Moved {
+            hash,
+            of,
+            vanilla,
+            holder,
+            item,
+            field,
+            actor,
+            template: if hovering {
+                actor::OBJ_TOKEN_GOLD
+            } else {
+                template_for(field)
+            },
+            hovering,
+            step,
+        };
+        // A Skulltula always uses a hovering version of its reward, even
+        // if the item has a pickup actor of its own that normally falls.
+        let pickup = |item| {
+            (!hovering)
+                .then(|| pickup_for(item, field == DROP))
+                .flatten()
+        };
+        let Some(steps) = steps::of(of, item, progressive) else {
+            let prefix = if hovering { stale::HOVER } else { NEW };
+            let actor = pickup(item).unwrap_or_else(|| format!("{prefix}{n:03}"));
+            out.push(at(lies(of, 0), item, actor, None));
+            continue;
+        };
+        for (k, (placement, shows, step)) in steps.into_iter().enumerate() {
+            let prefix = if hovering {
+                stale::HOVER_STEP
+            } else {
+                stale::STEP
+            };
+            let actor = pickup(shows).unwrap_or_else(|| format!("{prefix}{n:03}_{k}"));
+            out.push(at(lies(placement, k), shows, actor, Some(step)));
+        }
+    }
+    out
+}
+
+/// Each stand-in built for one holder, by the holder whose gates its
+/// take feeds (`taken`).
+pub fn stand_ins(
+    checks: &[ItemCheck],
+    drops: &HashMap<u64, Drop>,
+    progressive: crate::progressive::Lines,
+) -> Vec<(u64, String)> {
+    let moved = moved(checks, drops, progressive).into_iter();
+    let built = moved.filter(Moved::built);
+    built.map(|m| (m.of, m.actor)).collect()
+}
+
+/// The actor `m` drops as it expires: its holder's next step, when `m` is
+/// a breakable's step stand-in and not the top step. A lying step drops
+/// nothing, since its next step is a placement of its own.
+fn next_step<'a>(moved: &'a [Moved], m: &Moved) -> Option<&'a str> {
+    let k = m.step.as_ref()?.k;
+    let dropped = m.field == DROP && !m.hovering && m.actor.starts_with(stale::STEP);
+    let next = |n: &&Moved| n.of == m.of && n.step.as_ref().is_some_and(|s| s.k == k + 1);
+    dropped
+        .then(|| moved.iter().find(next))?
+        .map(|n| n.actor.as_str())
+}
+
+/// Build a pickup for each holder whose item changed, and return the
+/// placement fields, as `HASH.PATH=VALUE`, that place it.
+pub fn write(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    checks: &[ItemCheck],
+    drops: &HashMap<u64, Drop>,
+    items: &Items,
+) -> Result<Vec<String>> {
+    let lines = crate::progressive::Lines::of(items);
+    let mut fields = Vec::new();
+    let moved = moved(checks, drops, lines);
+    let nexts: Vec<_> = moved.iter().map(|m| next_step(&moved, m)).collect();
+    let pot = (nexts.iter().any(Option::is_some))
+        .then(|| ActorPack::load(romfs, actor::OBJ_POT_A_01.get()))
+        .transpose()?;
+    let drop_ai = moved
+        .iter()
+        .any(|m| m.hovering)
+        .then(|| ActorPack::load(romfs, super::drops::DROPPED))
+        .transpose()?;
+    for (m, next) in moved.iter().zip(nexts) {
+        // A placed item reaches down to where the actor placed there did,
+        // or to the floor in a boulder's seat, the rock being half buried.
+        // A falling or hovering one moves its body instead.
+        let goods = match m.field == GYAML {
+            true if seats::places(m.holder) => Some(None),
+            true => Some(Some(ActorPack::load(romfs, m.holder)?)),
+            false => None,
+        };
+        let placed = if m.built() {
+            let pickup = StandIn {
+                name: &m.actor,
+                template: ActorPack::load(romfs, m.template)?,
+                item: items.pack(romfs, m.item)?,
+                price: None,
+                stand: goods.map_or(Stand::Body, Stand::Placed),
+                display: false,
+            };
+            pickup
+                .build_with_drop_ai(
+                    builder,
+                    tables,
+                    drop_ai.as_ref().filter(|_| m.hovering),
+                    next.zip(pot.as_ref())
+                        .map(|(next, like)| Then { next, like })
+                        .as_ref(),
+                )
+                .with_context(|| format!("{} becoming {}", m.hash, m.item))?
+        } else {
+            match goods {
+                Some(goods) => {
+                    let own = ActorPack::load(romfs, &m.actor)?;
+                    Placed {
+                        rise: placed_rise(tables, goods.as_ref(), &own, &own, None)?,
+                        ..Placed::default()
+                    }
+                }
+                None => Placed::default(),
+            }
+        };
+        fields.push(format!("{}.{}={}", m.hash, m.key(), m.actor));
+        fields.extend(placed.fields(m.hash));
+    }
+    // A holder keeping its own drop needs a fixed drop because its table
+    // goes (`tabled`), and a butterfly because its table's fairy isn't the
+    // pool's. Ammo's drops were already written as steps above.
+    for c in kept(checks, drops, lines) {
+        fields.push(format!("{}.{}={}", c.hash, key(DROP, placed(c)), c.item));
+    }
+    // A boulder's item lies in its seat, so the boulder drops nothing,
+    // and a tree drops its item alone, never a resource beside it.
+    let emptied: BTreeSet<u64> = (checks.iter())
+        .filter(|c| seats::drops(c) || super::TREES.holds(c))
+        .map(|c| c.hash)
+        .collect();
+    fields.extend(emptied.into_iter().map(seats::no_drop));
+    Ok(fields)
+}
+
+/// The holders in `checks` keeping their own drop or a butterfly's, as a
+/// fixed one ([`Kind::fixes_drop`]).
+fn kept<'a>(
+    checks: &'a [ItemCheck],
+    drops: &'a HashMap<u64, Drop>,
+    lines: crate::progressive::Lines,
+) -> impl Iterator<Item = &'a ItemCheck> {
+    (checks.iter())
+        .filter(|c| kind_of(c).is_some_and(Kind::fixes_drop))
+        .filter(move |c| {
+            let item = checks::item_at(drops, c.hash, &c.item);
+            item == c.item
+                && ammo::need(item, lines).is_none()
+                && pickup_for(item, true).as_deref() == Some(item)
+        })
+}
+
+/// What each holder in `checks` that drops as it's lifted drops as it
+/// breaks, by holder: the tables of its marked copy (`marks::lifted`).
+pub fn lifter_drops(
+    checks: &[ItemCheck],
+    drops: &HashMap<u64, Drop>,
+    lines: crate::progressive::Lines,
+) -> marks::Dealt {
+    let moved = moved(checks, drops, lines);
+    let moved = (moved.iter()).map(|m| (m.key(), m.holder, m.actor.clone()));
+    let kept =
+        kept(checks, drops, lines).map(|c| (key(DROP, placed(c)), placed(c), c.item.clone()));
+    let mut out = marks::Dealt::new();
+    for (_, holder, actor) in moved.chain(kept).filter(|(k, ..)| *k == marks::TABLE) {
+        out.entry(holder.to_string()).or_default().insert(actor);
+    }
+    out
+}
+
+/// The holders in `checks` whose drop table the seed takes away, so each
+/// drops exactly what it was dealt: every one whose kind brings an
+/// own drop, but one that drops as it's lifted, whose table names its
+/// drop ([`crate::holders::pickups::lifted`]).
+pub fn tabled(checks: &[ItemCheck]) -> HashSet<u64> {
+    (checks.iter())
+        .filter(|c| kind_of(c).is_some_and(Kind::owns_drop))
+        .filter(|c| !marks::lifts(placed(c)))
+        .map(|c| c.hash)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use oot_api::Check;
+    use ounce_formats::{Byml, BymlMap};
+    use ounce_romfs::pack_path;
+    use roead::sarc::Sarc;
+
+    use super::super::drops::LANDS;
+    use super::super::{
+        ANIMAL, BUTTERFLIES, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, ROCKS, RUTOS_LETTER,
+        SILVER, SKULLTULAS,
+    };
+    use super::*;
+    use crate::actors::{
+        COUNT_CHECK, FALLS, MODEL, NO_RESPAWN, PARENT, PHYSICS, POUCH, RESPAWN, TABLE, actor_path,
+        component,
+    };
+    use crate::checks::GYAML;
+    use crate::game::dev_dump;
+    use crate::known::{Name, actor, field, item};
+    use crate::settings::{NewGame, Setting, Words};
+
+    /// The fields that swap an actor or a drop, not the rises that seat it.
+    fn swaps(fields: &[String]) -> usize {
+        fields.iter().filter(|f| !f.contains(".Translate.")).count()
+    }
+
+    #[test]
+    fn skulltula_rewards_use_the_tokens_hovering_body() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = SKULLTULAS.checks(&romfs).unwrap();
+        let hash = Check::KFGSKnowItAllHouse.hash();
+        let dir = scratch::dir("zootr-hover");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let drops = HashMap::from([(hash, Drop::from(actor::OBJ_HEART.to_string()))]);
+        let fields = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &Items::new(&NewGame::rings(), &[]),
+        )
+        .unwrap();
+        builder.finish().unwrap();
+        let prefix = format!("{hash}.{DROP}=");
+        let reward = fields.iter().find_map(|f| f.strip_prefix(&prefix)).unwrap();
+        assert_ne!(reward, actor::OBJ_HEART.get(), "the stock heart falls");
+        let heap = |name: &str| {
+            crate::actors::row(&tables.actor, name).unwrap()[field::INSTANCE_HEAP_SIZE.get()]
+                .as_int::<u32>()
+                .unwrap()
+        };
+        assert!(
+            heap(reward) >= heap(actor::OBJ_TOKEN_GOLD) + heap(actor::OBJ_HEART),
+            "the game needs room to load both the token body and the heart",
+        );
+        let rel = format!("Pack/Actor/{reward}.pack.zs");
+        let pack =
+            ActorPack::from_bytes(reward, crate::game::read_built(&romfs, &dir, &rel)).unwrap();
+        let params = pack.actor_param().unwrap().unwrap();
+        let physics = component(&params, PHYSICS).unwrap();
+        // The token's hovering body, lifted so the heart's lowest point
+        // meets the token's: a copy under the reward's own name.
+        let tokens = ActorPack::load(&romfs, actor::OBJ_TOKEN_GOLD).unwrap();
+        let token_physics = component(&tokens.actor_param().unwrap().unwrap(), PHYSICS).unwrap();
+        assert!(
+            physics == token_physics || physics.contains(reward),
+            "{physics}"
+        );
+        let heart = ActorPack::load(&romfs, actor::OBJ_HEART).unwrap();
+        let heart_params = heart.actor_param().unwrap().unwrap();
+        assert_eq!(
+            component(&params, field::E_LINK_REF),
+            component(&heart_params, field::E_LINK_REF)
+        );
+        let effect_user = |name: &str| {
+            crate::actors::row(&tables.actor, name)
+                .unwrap()
+                .get(field::E_LINK_USER_NAME.get())
+                .cloned()
+        };
+        assert_eq!(effect_user(reward), effect_user(actor::OBJ_HEART));
+        let pouch = pack
+            .resolve(&pack_path(&component(&params, POUCH).unwrap()))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            pouch[field::POUCH_ACTOR.get()],
+            crate::actors::pouch_actor(actor::OBJ_HEART)
+        );
+    }
+
+    #[test]
+    fn a_pot_keeping_its_tables_drop_drops_it_and_loses_the_table() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = POTS.checks(&romfs).unwrap();
+        let item = |hash: u64| checks.iter().find(|c| c.hash == hash).unwrap().item.clone();
+        // Zora's River's pot on the Deku Stick table, and Water Temple pots
+        // on the range weapon table and on one picking what Link lacks.
+        let (river, range, supply) = (
+            Check::ZRStormsGrottoChildPot1.hash(),
+            Check::WaterTemple2FMapRoomPot1.hash(),
+            Check::WaterTemple3FTektiteHallPot2.hash(),
+        );
+        assert_eq!(item(river), actor::OBJ_DEKU_STICK.get());
+        assert_eq!(item(range), actor::OBJ_ARROW_BUNDLE_SMALL.get());
+        assert_eq!(item(supply), actor::OBJ_HEART.get());
+        let dir = scratch::dir("zootr-own");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let none = HashMap::new();
+        let fields = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &none,
+            &Items::new(&NewGame::rings(), &[]),
+        );
+        let fields = fields.unwrap();
+        let stick = format!("{river}.{DROP}={}", actor::OBJ_DEKU_STICK.get());
+        assert!(fields.contains(&stick));
+        assert!(
+            [river, range, supply]
+                .iter()
+                .all(|h| tabled(&checks).contains(h))
+        );
+    }
+
+    #[test]
+    fn a_butterfly_drops_the_pools_fairy_or_what_it_was_dealt() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = BUTTERFLIES.checks(&romfs).unwrap();
+        assert!(checks.iter().all(|c| c.item == actor::OBJ_FAIRY.get()));
+        let (kept, dealt) = (checks[0].hash, checks[1].hash);
+        let drops = HashMap::from([(dealt, Drop::from(item::HOOKSHOT.to_string()))]);
+        let dir = scratch::dir("zootr-butterfly");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let fields = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &Items::new(&NewGame::rings(), &[]),
+        )
+        .unwrap();
+        // Its table's fairy heals and is gone, so even one keeping its
+        // Fairy drops the pool's, a pickup like a pot's.
+        let fairy = format!("{kept}.{DROP}={}", actor::OBJ_FAIRY.get());
+        assert!(fields.contains(&fairy), "{fields:?}");
+        let swapped = |h: u64| {
+            fields
+                .iter()
+                .any(|f| f.starts_with(&format!("{h}.{DROP}=")))
+        };
+        assert!(swapped(dealt));
+        assert!(!tabled(&checks).contains(&kept));
+    }
+
+    #[test]
+    fn a_shrub_dropping_bugs_brings_a_heart_and_drops_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = GRASS.checks(&romfs).unwrap();
+        // A Hyrule Field shrub whose placement drops bugs.
+        let shrub = Check::HFStormsGrottoEntranceAdultGrass3.hash();
+        let check = checks.iter().find(|c| c.hash == shrub).unwrap();
+        assert_eq!(check.item, actor::OBJ_HEART.get());
+        assert!(checks.iter().all(|c| !c.item.starts_with(ANIMAL)));
+        let dir = scratch::dir("zootr-bugs");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let none = HashMap::new();
+        let fields = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &none,
+            &Items::new(&NewGame::rings(), &[]),
+        );
+        let heart = format!("{shrub}.{DROP}={}", actor::OBJ_HEART.get());
+        assert!(fields.unwrap().contains(&heart));
+    }
+
+    #[test]
+    fn the_lake_pickups_swap_their_actor_only_when_moved() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut checks = FIRE_ARROWS.checks(&romfs).unwrap();
+        checks.extend(RUTOS_LETTER.checks(&romfs).unwrap());
+        let [arrows, letter] = [&checks[0], &checks[1]].map(|c| c.hash);
+        assert_eq!(checks.len(), 2);
+        assert_eq!(
+            (arrows, letter),
+            (Check::LHSun.hash(), Check::LHUnderwaterItem.hash())
+        );
+        let dir = scratch::dir("zootr-lake");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let moved = |drops: &HashMap<u64, Drop>, builder: &mut ModBuilder, tables: &mut Tables| {
+            write(
+                &romfs,
+                builder,
+                tables,
+                &checks,
+                drops,
+                &Items::new(&NewGame::rings(), &[]),
+            )
+            .unwrap()
+        };
+        assert!(moved(&HashMap::new(), &mut builder, &mut tables).is_empty());
+        let same = HashMap::from([
+            (arrows, Drop::from(item::ARROW_FIRE.to_string())),
+            (letter, Drop::from(item::BOTTLE_LETTER.to_string())),
+        ]);
+        assert!(moved(&same, &mut builder, &mut tables).is_empty());
+        let drops = HashMap::from([
+            (arrows, Drop::from(item::HOOKSHOT.to_string())),
+            (letter, Drop::from(actor::OBJ_SHIELD_HYLIAN.to_string())),
+        ]);
+        let fields = moved(&drops, &mut builder, &mut tables);
+        assert_eq!(swaps(&fields), 2, "{fields:?}");
+        let arrows_at = format!("{arrows}.{GYAML}={NEW}");
+        assert!(
+            fields.iter().any(|f| f.starts_with(&arrows_at)),
+            "{fields:?}"
+        );
+        assert!(fields.contains(&format!("{letter}.{GYAML}={}", actor::OBJ_SHIELD_HYLIAN)));
+        builder.finish().unwrap();
+    }
+
+    /// A loose rupee dealt the Hookshot lies as a stand-in, and one dealt
+    /// a Green Rupee lies as that rupee. Each keeps its placement hash, so
+    /// the game's own key still marks it taken.
+    #[test]
+    fn a_silver_spot_holding_its_own_copy_still_gets_a_stand_in() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = SILVER.checks(&romfs).unwrap();
+        let spot = &checks[0];
+        let drops = HashMap::new();
+        let moved = moved(&checks, &drops, crate::progressive::Lines::default());
+        let m = moved
+            .iter()
+            .find(|m| m.of == spot.hash)
+            .expect("the spot moves");
+        assert_eq!(m.item, spot.item);
+        assert!(m.built(), "{} isn't a stand-in", m.actor);
+    }
+
+    /// A rock dealt the Bomb Bag drops each step but the top as it
+    /// expires, the next step of its own. A freestanding item's steps are
+    /// placements of their own, so none drops a next one.
+    #[test]
+    fn a_breakables_step_drops_its_next_step_and_a_lying_one_none() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut checks = ROCKS.checks(&romfs).unwrap();
+        let lying = FREESTANDING.checks(&romfs).unwrap();
+        checks.extend(lying.into_iter().take(1));
+        let (rock, lies) = (checks[0].hash, checks.last().unwrap().hash);
+        let bag = || Drop::from(item::BOMB_BAG_SMALL.to_string());
+        let drops = HashMap::from([(rock, bag()), (lies, bag())]);
+        let moved = moved(&checks, &drops, crate::progressive::Lines::widest(true));
+        let of = |hash| moved.iter().filter(move |m| m.of == hash);
+        let next = |m| next_step(&moved, m);
+        let rock: Vec<_> = of(rock).collect();
+        assert!(rock.len() >= 3, "a step for each bag at least");
+        for pair in rock.windows(2) {
+            assert_eq!(next(pair[0]), Some(pair[1].actor.as_str()));
+        }
+        assert_eq!(next(rock[rock.len() - 1]), None, "the top drops nothing");
+        assert!(of(lies).count() > 1 && of(lies).all(|m| next(m).is_none()));
+    }
+
+    #[test]
+    fn a_steps_drop_is_charged_in_its_actors_restbl_entry() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = ROCKS.checks(&romfs).unwrap();
+        let rock = checks[0].hash;
+        let drops = HashMap::from([(rock, Drop::from(item::BOMB_BAG_SMALL.to_string()))]);
+        let dir = scratch::dir("zootr-step-entry");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let new_game = NewGame {
+            on: Words::of([Setting::ProgressiveItems]),
+            ..NewGame::rings()
+        };
+        write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &Items::new(&new_game, &[]),
+        )
+        .unwrap();
+        let lines = crate::progressive::Lines::of(&new_game);
+        let moved = moved(&checks, &drops, lines);
+        let steps: Vec<_> = moved.iter().filter(|m| m.of == rock).collect();
+        let entry = |m: &Moved| {
+            let path = crate::actors::actor_path(&m.actor);
+            builder.entry(&path).expect("an entry")
+        };
+        let (first, top) = (entry(steps[0]), entry(steps[steps.len() - 1]));
+        // Bytes alone grew the chained step's entry by about half this,
+        // and the Mac build crashed parsing it.
+        assert!(first >= top + 256, "{first} against {top}");
+    }
+
+    #[test]
+    fn a_loose_spot_swaps_its_actor_under_its_own_hash() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = LOOSE.checks(&romfs).unwrap();
+        let of = |holder: &Name| {
+            checks
+                .iter()
+                .find(|c| c.holder == holder.get())
+                .unwrap()
+                .hash
+        };
+        let (green, blue) = (of(actor::OBJ_RUPEE_GREEN), of(actor::OBJ_RUPEE_BLUE));
+        let drops = HashMap::from([
+            (green, Drop::from(item::HOOKSHOT.to_string())),
+            (blue, Drop::from(actor::OBJ_RUPEE_GREEN.to_string())),
+        ]);
+        let dir = scratch::dir("zootr-loose");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let fields = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &Items::new(&NewGame::rings(), &[]),
+        )
+        .unwrap();
+        let prefix = format!("{green}.{GYAML}=");
+        let standin = fields.iter().find_map(|f| f.strip_prefix(&prefix));
+        let standin = standin.filter(|a| a.starts_with(NEW)).expect("a stand-in");
+        assert!(fields.contains(&format!("{blue}.{GYAML}={}", actor::OBJ_RUPEE_GREEN)));
+        builder.finish().unwrap();
+        // The Hookshot lies quiet: no Fire Arrow flames or crackle from
+        // the template it's built on.
+        let rel = format!("Pack/Actor/{standin}.pack.zs");
+        let pack =
+            ActorPack::from_bytes(standin, crate::game::read_built(&romfs, &dir, &rel)).unwrap();
+        let params = pack.actor_param().unwrap().unwrap();
+        let row = crate::actors::row(&tables.actor, standin).unwrap();
+        for (link, user) in [
+            (field::E_LINK_REF, field::E_LINK_USER_NAME),
+            (field::S_LINK_REF, field::S_LINK_USER_NAME),
+        ] {
+            assert_eq!(component(&params, link), None, "{}", link.get());
+            assert_eq!(row.get(user.get()), None, "{}", user.get());
+        }
+    }
+
+    /// A boulder reaches down into the ground, the red ones over a metre:
+    /// the item in its seat lies on the floor at its origin instead, as a
+    /// loose pickup does, not sunk to the rock's lowest point.
+    #[test]
+    fn a_boulders_item_lies_on_the_floor_not_in_its_rock() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = seats::RED_BOULDERS.checks(&romfs).unwrap();
+        let boulder = checks[0].hash;
+        let blue = actor::OBJ_RUPEE_BLUE.get();
+        let drops = HashMap::from([(boulder, Drop::from(blue.to_string()))]);
+        let dir = scratch::dir("zootr-seat-rise");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let new_game = NewGame::rings();
+        let fields = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &Items::new(&new_game, &[]),
+        )
+        .unwrap();
+        let lines = crate::progressive::Lines::of(&new_game);
+        let seat = (moved(&checks, &drops, lines).into_iter())
+            .find(|m| m.of == boulder)
+            .unwrap()
+            .hash;
+        let prefix = format!("{seat}.{}.1+=", crate::checks::TRANSLATE);
+        let rise: f32 = (fields.iter().find_map(|f| f.strip_prefix(&prefix)))
+            .unwrap_or_else(|| panic!("no {prefix} in {fields:?}"))
+            .parse()
+            .unwrap();
+        let own = ActorPack::load(&romfs, blue).unwrap();
+        let shown = crate::heights::shown(&own, &own, crate::heights::Role::Rest, None).unwrap();
+        let lo = (shown.hull(&tables.actor, &own.name).unwrap()).lo(&crate::heights::UPRIGHT);
+        assert!((rise + lo).abs() < 1e-4, "rises {rise}, lowest point {lo}");
+    }
+
+    #[test]
+    fn a_changed_holder_gets_a_pickup_of_its_own() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut checks = FREESTANDING.checks(&romfs).unwrap();
+        let mut hashes: Vec<u64> = checks.iter().map(|c| c.hash).collect();
+        hashes.sort();
+        hashes.dedup();
+        let (first, second) = (hashes[0], hashes[1]);
+        let pots = POTS.checks(&romfs).unwrap();
+        let (pot, centred) = (pots[0].hash, pots[1].hash);
+        checks.extend([pots[0].clone(), pots[1].clone()]);
+        let drops = HashMap::from([
+            (first, Drop::from(item::HOOKSHOT.to_string())),
+            (second, Drop::from(actor::OBJ_SHIELD_HYLIAN.to_string())),
+            (pot, Drop::from(item::BOOMERANG.to_string())),
+            (centred, Drop::from(item::HOOKSHOT.to_string())),
+        ]);
+        let dir = scratch::dir("zootr-free");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let fields = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &Items::new(&NewGame::rings(), &[]),
+        )
+        .unwrap();
+        tables.write(&mut builder).unwrap();
+        builder.finish().unwrap();
+        assert_eq!(swaps(&fields), 4, "{fields:?}");
+        let set = |hash: u64, field: &str| -> String {
+            let prefix = format!("{hash}.{field}=");
+            let f = fields.iter().find(|f| f.starts_with(&prefix));
+            f.unwrap_or_else(|| panic!("no {prefix}"))
+                .replacen(&prefix, "", 1)
+        };
+        let name = set(first, GYAML);
+        assert!(name.starts_with(NEW), "{name}");
+        assert_eq!(set(second, GYAML), actor::OBJ_SHIELD_HYLIAN);
+        assert!(set(pot, POTS.field).starts_with(NEW));
+
+        let built = |name: &str| {
+            let rel = format!("Pack/Actor/{name}.pack.zs");
+            let data = crate::game::read_built(&romfs, &dir, &rel);
+            Sarc::new(data).unwrap()
+        };
+        let param = |sarc: &Sarc, path: &str| -> BymlMap {
+            let file = pack_path(path);
+            let data = sarc.get_data(&file).unwrap_or_else(|| panic!("no {file}"));
+            Byml::from_binary(data).unwrap().as_map().unwrap().clone()
+        };
+        let sarc = built(&name);
+        let actor = param(&sarc, &actor_path(&name));
+        let refs = |key: &str| component(&actor, key).unwrap();
+        assert!(refs(MODEL).contains(&**item::HOOKSHOT));
+        assert_eq!(refs(RESPAWN), NO_RESPAWN);
+        let table = param(&sarc, &refs(TABLE));
+        let parent = table[PARENT].as_string().unwrap().to_string();
+        assert!(parent.contains(&**item::HOOKSHOT), "{parent}");
+        param(&sarc, &parent);
+        let pouch = param(&sarc, &refs(POUCH));
+        assert_eq!(pouch.get(COUNT_CHECK.get()), Some(&Byml::Bool(false)));
+        // Every take plays its get, so the event graph marks it (`taken`).
+        let many = field::PLAY_GET_EVENT_MANY_TIMES.get();
+        assert_eq!(pouch.get(many), Some(&Byml::Bool(true)));
+
+        // The pots' drops: built on a pickup that lands, keeping how
+        // it falls and bounces over the boomerang's table.
+        let dropped = set(pot, POTS.field);
+        let sarc = built(&dropped);
+        assert!(
+            sarc.files()
+                .any(|f| f.name.is_some_and(|n| n.starts_with(LANDS)))
+        );
+        let actor = param(&sarc, &actor_path(&dropped));
+        let table = param(&sarc, &component(&actor, TABLE).unwrap());
+        for part in FALLS {
+            assert!(component(&table, part).is_some(), "no {part}");
+        }
+        // Each drop's body moves till its lowest point meets its model's
+        // lowest point in the pose it plays at rest (the posed hulls under
+        // the bind fix, `fc054113`): a centred Hookshot's further than a
+        // boomerang's.
+        let body = |name: &str| -> (String, f32) {
+            let sarc = built(name);
+            let physics = component(&param(&sarc, &actor_path(name)), PHYSICS).unwrap();
+            let set = param(&sarc, &physics)[&**field::CONTROLLER_SET_PATH]
+                .as_string()
+                .unwrap()
+                .clone();
+            let shapes = param(&sarc, &set)[&**field::SHAPE_NAME_PATH_ARY]
+                .as_array()
+                .unwrap()
+                .to_vec();
+            let shape = shapes
+                .iter()
+                .map(|s| s.as_map().unwrap())
+                .find(|s| s["Name"].as_string().unwrap().starts_with("Body"));
+            let shape = param(
+                &sarc,
+                shape.unwrap()[field::FILE_PATH.get()].as_string().unwrap(),
+            );
+            let sphere = shape["Sphere"].as_array().unwrap()[0]
+                .as_map()
+                .unwrap()
+                .clone();
+            let y = sphere["Center"].as_map().unwrap()["Y"].as_float().unwrap();
+            (physics, y - sphere["Radius"].as_float().unwrap())
+        };
+        for (name, base) in [
+            (&dropped, -0.012_817_308),
+            (&set(centred, POTS.field), -0.251),
+        ] {
+            let (physics, bottom) = body(name);
+            assert!(physics.contains(name.as_str()), "{physics}");
+            assert!((bottom - base).abs() < 1e-4, "{name}: {bottom}");
+        }
+    }
+}

@@ -455,7 +455,7 @@ fn pickups_are_checks_with_their_options_on() {
 
 #[test]
 fn goron_citys_trail_and_crater_doors_are_plain_in_a_randomizer_alone() {
-    use crate::goron_door::tests::{door_maps, is_plain};
+    use crate::goron_door::fixture::{door_maps, is_plain};
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };

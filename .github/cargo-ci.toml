@@ -34,6 +34,9 @@ opt-level = 0
 [profile.dev.package.zootr-logic]
 opt-level = 0
 
+[profile.dev.package.zootr-edits]
+opt-level = 0
+
 [profile.dev.package.zootr-patch]
 opt-level = 0
 

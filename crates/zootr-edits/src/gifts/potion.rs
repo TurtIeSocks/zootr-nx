@@ -1,0 +1,348 @@
+//! The potion shop's bottle tutorial gives a bottle, lets a bug out, and
+//! ends once Link catches the bug in that bottle. Until then the shopkeeper
+//! only talks about the bug. A seed that deals the check another item may
+//! leave Link no bottle to catch it with, so there the tutorial ends with the
+//! gift. With the vanilla bottle it plays as the game has it. The
+//! catch also puts the bottled bug on the shelf, a shop slot of its own, so
+//! the gift does that too.
+//!
+//! Ending it is two cuts, not a retalk (#911). The keeper's bug lines are the
+//! bug's own story — "use this empty bottle to recapture that fugitive bug" —
+//! and no item fits in them; the line that hands the gift over, "Here you
+//! are.", names no item at all. So the talk goes from its opening question
+//! straight to that line, and the quest runs its `Playing` step before its
+//! last one instead of after it: a quest left on `Playing` is a quest the
+//! shopkeeper is still chasing a bug in, which is what he then talks about.
+//!
+//! What he hands over also has to look like it. One bottle stands in the shop
+//! until the quest ends, and it is the gift's own display, not shop
+//! decoration: the bottled goods on the shelves are placements of their own.
+//! A dealt gift stands there as a stand-in that only shows it, and the flow
+//! that takes the bottle offstage names that one instead.
+
+use std::collections::HashMap;
+
+use anyhow::Result;
+use oot_api::{MarketItemBottleTutorialEvent, Placement, Step};
+use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_romfs::{ModBuilder, Romfs};
+
+use super::display::Prop;
+use super::lines;
+use super::{GIFTS, item_at};
+use crate::actors::Tables;
+use crate::checks::Drop;
+use crate::flows::SET_BOOL;
+use crate::flows::{self, GAME_DATA, param};
+use crate::holders::gifts::givers::potion::*;
+use crate::known::{FlagName, Name, actor, field, flag, item};
+use crate::made::Items;
+use crate::steps;
+
+/// Set as the bug is caught: the shelf slot selling a bottled bug shows.
+const ON_SHELF: &FlagName = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_SHOP_BOTTLE_INSECT_APPEARED;
+/// Set once the chase is on. Begun and not ended, the shop door stays shut
+/// from inside and the keeper warns Link about the bug behind it.
+const STARTED: &FlagName = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_STARTED;
+/// What the tutorial leaves set: begun, ended, and the bug's bottle out on
+/// the shelf. Setting these skips the gift, so only a harness does it, never
+/// a seed.
+pub const DONE: [&FlagName; 3] = [STARTED, CLEARED, ON_SHELF];
+
+/// The keeper's question whether he's been talked to yet, which his bug story
+/// hangs off.
+const FIRST_TALK: &FlagName = flag::MARKET_DRUGSTORE_FIRST_TALK;
+/// The keeper handing the gift over: "Here you are."
+const HANDED: &Name = field::TALK_117;
+/// The keeper telling Link to scoop the bug up, the last line of his bug
+/// story, and the way back from the gift to the chase.
+const SCOOP: &Name = field::TALK_103;
+/// The quest step the chase runs on.
+const PLAYING: Step = MarketItemBottleTutorialEvent::Playing;
+
+/// End the tutorial with its gift: the keeper hands it over
+/// without a word about a bug, the bottled bug goes on the shelf, and the
+/// quest's last step runs after its `Playing` one.
+pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
+    let handed = lines::said(flow, HANDED)?;
+    // Neither way into the keeper's bug story. The way that marks him as
+    // talked to still marks him, and then hands the gift over.
+    let marked = sets(flow, FIRST_TALK)?;
+    let asked = asks(flow, FIRST_TALK)?;
+    for (answer, to) in flow.events[asked as usize].kind.cases().to_vec() {
+        if to != marked {
+            flow.reroute(asked, answer, handed)?;
+        }
+    }
+    flow.link(Link::Next(marked), Some(handed))?;
+
+    // The gift's fork goes on to the quest's own steps, in order: begun,
+    // `Playing`, the shelf, ended, `Complete`. Begun stays set, or the shop
+    // door tells Link about a bug that never got out.
+    let started = sets(flow, STARTED)?;
+    flow.link_all(flow.links_to(lines::said(flow, SCOOP)?), Some(started))?;
+    // The shelf, on a copy of its own setter: the vanilla one goes on to
+    // empty the bottle the bug was caught in, which is now the gift's.
+    let mut shelf = flow.events[sets(flow, ON_SHELF)? as usize].kind.clone();
+    shelf.set_next(Some(sets(flow, CLEARED)?));
+    let shelf = flow.push(shelf);
+    flow.link(Link::Next(playing(flow)?), Some(shelf))
+}
+
+/// The bottle standing in the shop, which the keeper hands over and the quest
+/// ends with, in the Market's dynamic file.
+pub(super) const PROP: Prop = Prop {
+    actor: actor::WEAPON_BOTTLE,
+    hash: Placement::MarketPotionShopBottle.hash(),
+    stand_in: "Obj_Rando_PotionGift",
+};
+
+/// What the gift's check holds: its vanilla item when the seed leaves it.
+fn dealt(drops: &HashMap<u64, Drop>) -> &str {
+    let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
+    item_at(drops, gift.hash(), gift.item)
+}
+
+/// Have the shop show what the seed deals the gift, as a stand-in built on
+/// the standing bottle. Returns the fields its placement takes.
+pub fn write(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    drops: &HashMap<u64, Drop>,
+    items: &Items,
+) -> Result<Vec<String>> {
+    match dealt(drops) {
+        item if item == item::BOTTLE.get() => Ok(Vec::new()),
+        item => PROP.write(romfs, builder, tables, item, items),
+    }
+}
+
+/// Name the stand-in in the keeper's flow, when the seed deals the gift
+/// something else: it takes the standing bottle offstage as the gift goes.
+pub fn rename(
+    romfs: &Romfs,
+    rewrites: &mut flows::Rewrites,
+    drops: &HashMap<u64, Drop>,
+) -> Result<()> {
+    if dealt(drops) == item::BOTTLE.get() {
+        return Ok(());
+    }
+    flows::edit(romfs, rewrites, FLOW, |f| PROP.bind(f))
+}
+
+/// The one event in `flow` asking whether the Bool `name` is set.
+fn asks(flow: &Flowchart, name: &FlagName) -> Result<u16> {
+    let asks = flow.matching(|e| match e {
+        EventKind::Switch { params, .. } => param(params, GAME_DATA) == Some(name.get()),
+        _ => false,
+    });
+    flows::one(flow, asks, format_args!("questions on {name}"))
+}
+
+/// The one event in `flow` moving the quest to its `PLAYING` step.
+fn playing(flow: &Flowchart) -> Result<u16> {
+    let moves = steps::moves_to(flow, PLAYING);
+    flows::one(flow, moves, format_args!("moves to {}", PLAYING.name()))
+}
+
+/// The one event in `flow` that sets `name`.
+fn sets(flow: &Flowchart, name: &FlagName) -> Result<u16> {
+    let sets = flows::running_on(flow, SET_BOOL, GAME_DATA, name);
+    flows::one(flow, sets, format_args!("sets of {name}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use ounce_formats::BymlDoc;
+    use ounce_romfs::Romfs;
+
+    use super::super::{GIFTS, give_all};
+    use super::*;
+    use crate::checks;
+    use crate::known::flow;
+    use crate::known::map;
+
+    /// Every event the tutorial's talk runs, in the order it can run them.
+    fn runs(flow: &Flowchart, entry: &Name) -> Vec<u16> {
+        let mut ran = vec![flow.start(entry).unwrap()];
+        let mut at = 0;
+        while at < ran.len() {
+            let after = flow.events[ran[at] as usize].kind.after();
+            let next: Vec<u16> = after.filter(|to| !ran.contains(to)).collect();
+            ran.extend(next);
+            at += 1;
+        }
+        ran
+    }
+
+    /// The line `flow`'s event `at` says, if it says one.
+    fn line(flow: &Flowchart, at: u16) -> Option<&str> {
+        match &flow.events[at as usize].kind {
+            EventKind::Action { params, .. } => param(params, field::MESSAGE_ID),
+            _ => None,
+        }
+    }
+
+    /// The quest step `flow`'s event `at` runs, if it runs one.
+    fn step(flow: &Flowchart, at: u16) -> Option<&str> {
+        flows::running(flow, steps::PROGRESS)
+            .contains(&at)
+            .then(|| flows::params_of(&flow.events[at as usize].kind))
+            .flatten()
+            .and_then(|p| flows::param(p, field::STEP_NAME))
+    }
+
+    /// The event on `ran` that sets the Bool `name`.
+    fn setter(flow: &Flowchart, ran: &[u16], name: &FlagName) -> u16 {
+        ran.iter()
+            .copied()
+            .find(|&e| {
+                matches!(&flow.events[e as usize].kind, EventKind::Action { params, .. }
+                    if param(params, GAME_DATA) == Some(name.get()))
+            })
+            .unwrap_or_else(|| panic!("{FLOW} never sets {name} on the talk's path"))
+    }
+
+    /// The tutorial's talk, as `give_all` writes it with its gift dealt
+    /// `dealt`: its flow, and every event it runs, in order.
+    fn talk(romfs: &Romfs, dealt: &Name) -> (Flowchart, Vec<u16>) {
+        let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
+        let flows = crate::events::Flows::shared(romfs).unwrap();
+        let drops = HashMap::from([(
+            gift.hash(),
+            crate::checks::Drop::from(dealt.get().to_owned()),
+        )]);
+        let mut rewrites = flows::Rewrites::default();
+        give_all(
+            romfs,
+            &flows,
+            &mut rewrites,
+            &drops,
+            crate::progressive::Lines::default(),
+            crate::gifts::Rules::usual(&Default::default()),
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
+        let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
+            .unwrap()
+            .unwrap();
+        let ran = runs(&flow, flow::ITEM_BOTTLE_TUTORIAL_EVENT_TALK);
+        (flow, ran)
+    }
+
+    /// Something a seed can deal the gift in place of its bottle.
+    const DEALT: &Name = item::DEKU_NUT;
+
+    #[test]
+    fn the_bottles_own_tutorial_is_the_games() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let flows = crate::events::Flows::shared(&romfs).unwrap();
+        let mut rewrites = flows::Rewrites::default();
+        give_all(
+            &romfs,
+            &flows,
+            &mut rewrites,
+            &HashMap::new(),
+            crate::progressive::Lines::default(),
+            crate::gifts::Rules::usual(&Default::default()),
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
+        assert!(!rewrites.contains_key(&flows::rel(FLOW)));
+    }
+
+    #[test]
+    fn the_keeper_hands_it_over_and_says_nothing_about_a_bug() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (flow, ran) = talk(&romfs, DEALT);
+        let said: Vec<&str> = ran.iter().filter_map(|&e| line(&flow, e)).collect();
+        assert_eq!(
+            said,
+            [format!("EventFlowMsg/{FLOW}:{}", HANDED.get()).as_str()]
+        );
+    }
+
+    #[test]
+    fn the_quest_runs_its_steps_in_order_and_ends_on_its_last() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (flow, ran) = talk(&romfs, DEALT);
+        let steps: Vec<&str> = ran.iter().filter_map(|&e| step(&flow, e)).collect();
+        let ended = MarketItemBottleTutorialEvent::Complete;
+        assert_eq!(steps, [PLAYING, ended].map(Step::name));
+        // The shelf shows before the quest ends, and its setter goes on
+        // to ending the quest: never to emptying a bottle, which is now
+        // the gift's own.
+        let shelf = setter(&flow, &ran, ON_SHELF);
+        let next = flow.next(shelf);
+        assert_eq!(next, Some(setter(&flow, &ran, CLEARED)));
+        assert!(ran.contains(&setter(&flow, &ran, STARTED)));
+    }
+
+    #[test]
+    fn the_gift_gives_what_the_seed_dealt_it() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (flow, ran) = talk(&romfs, DEALT);
+        let gives: Vec<u16> = ran
+            .iter()
+            .copied()
+            .filter(|&e| {
+                matches!(&flow.events[e as usize].kind, EventKind::SubFlow { params, .. }
+                    if param(params, field::ACTOR_NAME) == Some(DEALT.get()))
+            })
+            .collect();
+        assert_eq!(gives.len(), 1);
+    }
+
+    /// The Banc file the bottle stands in.
+    fn file() -> String {
+        format!(
+            "Banc/{}/{}_Dynamic.bcett.byml.zs",
+            map::MARKET,
+            map::MARKET_CHILD
+        )
+    }
+
+    #[test]
+    fn the_bottle_stands_where_the_gift_is_handed_over() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let doc = BymlDoc::parse(&romfs.read(&file()).unwrap()).unwrap();
+        let placed = (checks::actors(&doc.root).unwrap())
+            .iter()
+            .find(|a| checks::hash_of(a) == Some(PROP.hash))
+            .unwrap();
+        assert_eq!(
+            checks::str_field(placed, checks::GYAML),
+            Some(PROP.actor.get())
+        );
+    }
+
+    #[test]
+    fn the_flow_takes_the_stand_in_offstage() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut flow = flows::load(&romfs, FLOW).unwrap().unwrap();
+        PROP.bind(&mut flow).unwrap();
+        let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
+        assert!(flow.actors.iter().any(|a| a.name == PROP.stand_in));
+        assert!(!flow.actors.iter().any(|a| a.name == **PROP.actor));
+    }
+
+    #[test]
+    fn a_gift_left_vanilla_needs_no_stand_in() {
+        assert_eq!(dealt(&HashMap::new()), item::BOTTLE.get());
+    }
+}

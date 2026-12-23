@@ -7219,7 +7219,6 @@ dependencies = [
  "clap",
  "jiff 0.2.42",
  "log",
- "memchr",
  "nup-format",
  "oot-api",
  "oot-dump",
@@ -7237,6 +7236,7 @@ dependencies = [
  "zip",
  "zootr-content",
  "zootr-cosmetics",
+ "zootr-edits",
  "zootr-game",
  "zootr-hook",
  "zootr-ids",
@@ -7390,6 +7390,30 @@ dependencies = [
  "zootr",
  "zootr-hook",
  "zootr-live",
+ "zootr-logic",
+]
+
+[[package]]
+name = "zootr-edits"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "log",
+ "memchr",
+ "oot-api",
+ "ounce-formats",
+ "ounce-romfs",
+ "roead",
+ "scratch",
+ "serde",
+ "serde_json",
+ "specta",
+ "workspace-hack",
+ "zootr-content",
+ "zootr-game",
+ "zootr-hook",
+ "zootr-ids",
  "zootr-logic",
 ]
 

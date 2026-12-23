@@ -38,9 +38,9 @@ mode=
 shard=${1:-}
 # The libraries with tests that read the dump, the lowest first. A new one
 # goes here, and in its shard.
-every_library=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr zootr-derive zootr-live)
+every_library=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr zootr-derive zootr-live)
 case $shard in
-  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr) ;;
+  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr) ;;
   live) libraries=(zootr-derive zootr-live) ;;
   *)
     echo "usage: dump-suite.sh [sweep] zootr|live" >&2
@@ -70,8 +70,8 @@ slow_line=1
 declare -A always=(
   [zootr-game]=the_dump_has_every_name_in_the_catalog
   [zootr-logic]=the_logic_schemas_are_fresh
+  [zootr-edits]=gifts_of_one_flow_hold_each_others_items
   [zootr]="
-    gifts_of_one_flow_hold_each_others_items
     names_and_dealt_checks_match_one_to_one
     an_unreached_check_names_the_steps_it_lacks
     a_check_without_a_rule_reads_its_compiled_need_in_words
@@ -183,7 +183,7 @@ owners() {
   case $rest in
     areas/*/place.toml)
       changed[zootr-logic]+=" key_rooms holders"
-      changed[zootr]+=" silver"
+      changed[zootr-edits]+=" silver"
       ;;
     areas/*/checks.toml) changed[zootr-logic]+=" impossible check_names" ;;
   esac
