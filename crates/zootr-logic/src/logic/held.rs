@@ -1,6 +1,8 @@
 //! What Link holds as logic counts it: a new game's start, and that with
 //! a pool of items on top.
 
+#[cfg(test)]
+use crate::checks::ItemCheck;
 use crate::gamedata::got_item;
 use crate::keys::KeyModes;
 use crate::rules::Have;
@@ -44,4 +46,14 @@ pub fn everything<'a>(have: &Have, pool: impl IntoIterator<Item = &'a str>) -> H
     let mut all = have.clone();
     pool.into_iter().for_each(|i| all.add(i));
     all
+}
+
+/// What a new game holds with the item of every one of `checks` on top.
+#[cfg(test)]
+pub(crate) fn all_of<'a>(
+    new_game: &NewGame,
+    checks: impl IntoIterator<Item = &'a ItemCheck>,
+) -> Have {
+    let pool = checks.into_iter().map(crate::keys::held);
+    everything(&start(new_game), pool)
 }

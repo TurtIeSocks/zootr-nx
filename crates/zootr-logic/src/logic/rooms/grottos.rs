@@ -69,23 +69,15 @@ pub(super) fn find(node: &str, rooms: &[&Room]) -> Vec<Made> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeMap, BTreeSet};
+    use std::collections::BTreeSet;
 
     use oot_api::Check;
 
+    use super::super::live_maps as maps;
     use super::*;
     use crate::rules::Book;
     use crate::settings::{Setting, Words};
     use crate::world::Era;
-
-    /// Each live map's rooms, by node.
-    fn maps(book: &Book) -> BTreeMap<&str, Vec<&Room>> {
-        let mut out: BTreeMap<&str, Vec<&Room>> = BTreeMap::new();
-        for room in book.rooms.iter().filter(|r| r.live) {
-            out.entry(room.node.as_str()).or_default().push(room);
-        }
-        out
-    }
 
     /// Every grotto both ages visit stands under its hole in each of its
     /// folder's live maps, and no two holes take one room.

@@ -54,10 +54,9 @@ fn the_gerudo_card_locks_the_training_ground_wasteland_and_archery() {
     let world = super::world(&romfs, &[]);
     let new_game = crate::settings::NewGame::default();
     let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-    let pool = checks.iter().map(crate::keys::held);
     let [card, requiem] =
         [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
-    let mut have = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+    let mut have = crate::logic::held::all_of(&new_game, &checks);
     have.items.remove(requiem);
     // The archery is a gift, dealt only with the gifts shuffled.
     let gifts = super::world(&romfs, &[At::On(Setting::NpcGifts)]);
@@ -97,10 +96,9 @@ fn reverse_mirage_desert_opens_the_wasteland_from_the_colossus() {
     const DESERT_CHEST: u64 = Check::WastelandChest.hash();
     let new_game = crate::settings::NewGame::default();
     let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-    let pool = checks.iter().map(crate::keys::held);
     let [card, requiem] =
         [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
-    let mut have = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+    let mut have = crate::logic::held::all_of(&new_game, &checks);
     have.items.remove(card);
     // With songs off, Sheik teaches it at the Colossus itself.
     have.add(requiem);
@@ -138,10 +136,9 @@ fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
         ..Default::default()
     };
     let checks = crate::holders::roster::dealt(&romfs, &game(&[])).unwrap();
-    let pool = checks.iter().map(crate::keys::held);
     let book = crate::rules::Book::load().unwrap();
     let morpha = Beat::Morpha.id();
-    let held = crate::logic::held::everything(&crate::logic::held::start(&game(&[])), pool);
+    let held = crate::logic::held::all_of(&game(&[]), &checks);
     // The checks an adult in the frozen domain gets holding everything
     // but the bottles and Morpha's defeat, unless told he has them.
     let gets = |arrows: &[Setting], bottles: bool, thawed: bool| -> BTreeSet<u64> {
@@ -196,8 +193,7 @@ fn each_boss_rush_chest_opens_with_its_rush() {
     let world = super::world(&romfs, &[At::On(Setting::BossRushChests)]);
     let new_game = crate::settings::NewGame::default();
     let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-    let pool = checks.iter().map(crate::keys::held);
-    let held = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+    let held = crate::logic::held::all_of(&new_game, &checks);
     let chests: [u64; 10] = [
         Check::DreamWorldBossRushChest1,
         Check::DreamWorldBossRushChest2,
@@ -261,14 +257,11 @@ fn each_dungeon_reward_waits_for_its_boss() {
     let world = super::world(&romfs, &[]);
     let new_game = crate::settings::NewGame::default();
     let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-    let pool = checks.iter().map(crate::keys::held);
-    let have = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+    let all = crate::logic::held::all_of(&new_game, &checks);
     let beat = |id: &str| matches!(Deed::from_id(id), Some(Deed::Beat(_)));
-    let mut have = have;
-    have.items.retain(|i, _| !beat(i));
-    let kept = |s: &Source| !beat(&s.item);
+    let mut unbeaten = all.clone();
+    unbeaten.items.retain(|i, _| !beat(i));
     let from = [world.start];
-    let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
     use crate::known::item::*;
     let rewards = [
         STONE_FOREST,
@@ -277,11 +270,18 @@ fn each_dungeon_reward_waits_for_its_boss() {
         MEDAL_FOREST,
         MEDAL_FIRE,
     ];
-    let rewards = rewards
-        .iter()
-        .chain(&[MEDAL_WATER, MEDAL_SHADOW, MEDAL_SPIRIT]);
-    let held: Vec<&str> = (rewards.map(|r| r.get()))
-        .filter(|r| play.have.items.contains_key(*r))
+    let rewards: Vec<&str> = (rewards.iter())
+        .chain(&[MEDAL_WATER, MEDAL_SHADOW, MEDAL_SPIRIT])
+        .map(|r| r.get())
         .collect();
-    assert_eq!(held, Vec::<&str>::new(), "given with no boss beaten");
+    // The rewards held after play, beats from `sources` alone counting.
+    let held = |have: &Have, sources: &dyn Fn(&Source) -> bool| -> Vec<&str> {
+        let play = world.play_in(&from, &|_| true, sources, have, &HashMap::new());
+        (rewards.iter().copied())
+            .filter(|r| play.have.items.contains_key(*r))
+            .collect()
+    };
+    let given = held(&unbeaten, &|s| !beat(&s.item));
+    assert_eq!(given, Vec::<&str>::new(), "given with no boss beaten");
+    assert_eq!(held(&all, &|_| true), rewards, "had once beaten");
 }
