@@ -297,9 +297,9 @@ impl std::error::Error for Refused {}
 /// `body`, on the level `sight` judges: the first spot that passes of the
 /// spots `use` stands at, front first (for a thing it faces or breaks),
 /// its top, its four sides clear of its body, then the floor under it. A
-/// spot passes when `dev where` doesn't judge it out of bounds, it isn't
-/// inside another placed solid, and a use spot has floor at the thing's
-/// level ([`act::footed`]), when it has more than one.
+/// spot passes when `dev where` doesn't judge it out of bounds, logic
+/// lists it, it isn't inside another placed solid, and a use spot has
+/// floor at the thing's level ([`act::footed`]), when it has more than one.
 pub fn choose(
     sight: &Sight,
     placed: &Placement,
@@ -343,7 +343,7 @@ pub fn choose(
     let why = |tried: Try, p: [f32; 3]| {
         let feet = [p[0], p[1] - LIFT, p[2]];
         let verdict = sight.at(feet).verdict;
-        if let Verdict::OutOfBounds(_) = verdict {
+        if matches!(verdict, Verdict::OutOfBounds(_)) || verdict.is_unlisted() {
             return Some(verdict.to_string());
         }
         if let Some(s) = clear::standing_in(graph, feet, clear::own(&thing)) {

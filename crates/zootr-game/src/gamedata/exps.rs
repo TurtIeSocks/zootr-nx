@@ -14,7 +14,7 @@ use crate::known::field;
 
 /// The opcodes. Flag names give them away: `HaveDefeatedEnemy_X` is an Int's
 /// `> 0`, `IsAfter_` and a step an Enum's `>`, `IsCompleted` its `==`.
-pub(super) mod op {
+pub mod op {
     /// Push a Bool.
     pub const BOOL: i64 = 0;
     pub const BOOL_ARRAY: i64 = 8;

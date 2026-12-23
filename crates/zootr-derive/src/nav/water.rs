@@ -142,6 +142,12 @@ impl Water {
             && (self.surface - self.depth - IN..=self.surface + IN).contains(&p[1])
     }
 
+    /// Whether `p` is over its footprint and under its surface, however
+    /// deep.
+    pub fn over(&self, p: [f32; 3]) -> bool {
+        self.covers(p[0], p[2]) && p[1] <= self.surface + IN
+    }
+
     /// Whether floor at `p` lies in it: where it spreads, from its
     /// bottom (and [`IN`] under it) up to its surface, at any depth.
     pub fn floors(&self, p: [f32; 3]) -> bool {

@@ -6,7 +6,6 @@
 use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -153,9 +152,19 @@ pub enum Verdict {
     Unknown(String),
 }
 
+/// Why a spot on a floor or a water is [`Verdict::Unknown`] when no part of
+/// the logic holds it, or it's in one logic never reaches: a gap in the
+/// room files and a walled pocket look the same.
+const UNLISTED: &str = "logic doesn't list this spot";
+
 impl Verdict {
     pub fn is_in(&self) -> bool {
         *self == Verdict::InBounds
+    }
+
+    /// Whether it's unknown because logic doesn't list the spot.
+    pub fn is_unlisted(&self) -> bool {
+        matches!(self, Verdict::Unknown(why) if why == UNLISTED)
     }
 }
 
@@ -367,14 +376,25 @@ impl<'l> Sight<'l> {
             .max_by(f32::total_cmp)
     }
 
-    /// Whether any floor, navmesh or collision, lies over `p`.
-    fn floor_over(&self, [x, y, z]: [f32; 3]) -> bool {
-        let high = [x, y + 1000.0, z];
-        let mesh = (self.graph.floor_under(high, 1000.0 - ABOVE, |_| true)).is_some();
+    /// Whether any floor, navmesh or collision, lies over `p`, up to `top`.
+    fn floor_over(&self, [x, y, z]: [f32; 3], top: f32) -> bool {
+        let over = y + ABOVE;
+        let mesh = (self.graph.floor_under([x, top, z], top - over, |_| true)).is_some();
         let walls = (self.level.walls.solid.iter())
             .filter(|w| w.ridable)
-            .any(|w| w.floors_at(x, z).iter().any(|&h| h > y + ABOVE));
+            .any(|w| w.floors_at(x, z).iter().any(|&h| h > over && h <= top));
         mesh || walls
+    }
+
+    /// Where Link at `p` swims from, when a water holds him: its surface,
+    /// as he floats up to it, or `p` with a floor in the way (the ice on
+    /// Zora's Domain). Open water holds him at any depth: one with no volume
+    /// of its own is only given one, and Lake Hylia's bed lies under it.
+    fn afloat(&self, p: [f32; 3]) -> Option<[f32; 3]> {
+        (self.level.waters.iter()).find_map(|w| match w.over(p) && !self.floor_over(p, w.surface) {
+            true => Some([p[0], w.surface, p[2]]),
+            false => w.holds(p).then_some(p),
+        })
     }
 
     /// The face whose edge is nearest `p`, within [`EDGE`] of it and at a
@@ -397,7 +417,25 @@ impl<'l> Sight<'l> {
     }
 
     /// Where `p` stands: what is under it, its face, and its floor's height.
+    /// In water off the bottom he swims, and his face is the shore's he can
+    /// swim to.
     fn footing(&self, p: [f32; 3]) -> (Under, Option<usize>, Option<f32>) {
+        let stood = self.stood(p);
+        let near = |&(.., h): &(_, _, f32)| p[1] - h <= STAND;
+        let afloat = || self.afloat(p);
+        if let Some(from) = (!stood.as_ref().is_some_and(near)).then(afloat).flatten() {
+            let shore = self.graph.ashore(from).map(|(snap, _)| snap.face);
+            let face = shore.or_else(|| self.graph.locate(p).map(|s| s.face));
+            return (Under::Water, face, None);
+        }
+        stood.map_or((Under::Nothing, None, None), |(under, face, h)| {
+            (under, face, Some(h))
+        })
+    }
+
+    /// The floor under `p`, near enough to hold him: what it is, its face
+    /// and its height.
+    fn stood(&self, p: [f32; 3]) -> Option<(Under, Option<usize>, f32)> {
         let [x, y, z] = p;
         let under = |face: usize| match self.level.floors.is_none_or(|first| face < first) {
             true => Under::Navmesh,
@@ -411,19 +449,12 @@ impl<'l> Sight<'l> {
             .graph
             .floor_under([x, y + ABOVE, z], BELOW + ABOVE, |_| true);
         if let Some(snap) = snap.filter(|s| below(s.at[1])) {
-            return (under(snap.face), Some(snap.face), Some(snap.at[1]));
+            return Some((under(snap.face), Some(snap.face), snap.at[1]));
         }
         if let Some((face, h)) = self.edge(p) {
-            return (under(face), Some(face), Some(h));
+            return Some((under(face), Some(face), h));
         }
-        if let Some(h) = raw {
-            return (Under::Collision, None, Some(h));
-        }
-        if self.graph.in_water(p) {
-            let face = self.graph.locate(p).map(|s| s.face);
-            return (Under::Water, face, None);
-        }
-        (Under::Nothing, None, None)
+        raw.map(|h| (Under::Collision, None, h))
     }
 
     /// The verdict on Link standing at `p`.
@@ -452,7 +483,7 @@ impl<'l> Sight<'l> {
         let over = floor.map(|h| p[1] - h).filter(|&d| d > STAND);
         let verdict = if abyss.is_some() {
             out("in the abyss".into())
-        } else if under == Under::Nothing && self.floor_over(p) {
+        } else if under == Under::Nothing && self.floor_over(p, p[1] + 1000.0) {
             out("below the floor".into())
         } else if under == Under::Nothing {
             out("nothing under him".into())
@@ -460,19 +491,14 @@ impl<'l> Sight<'l> {
             out(format!("{d:.1} m over the floor, on nothing the map holds"))
         } else if inside {
             out("inside a wall".into())
-        } else if part.is_none() && self.logic.is_some() {
-            out(format!("on {under} no part holds"))
-        } else if reach == Some(Reach::Never) {
-            out(format!(
-                "logic never reaches part {}",
-                named.as_deref().unwrap_or_default()
-            ))
         } else if let Some(s) = within {
             // The navmesh runs under it, as it can go (lifted, broken),
             // but while it stands he's inside it.
             out(format!("inside {}", zootr_logic::tools::words(&s.name)))
         } else if self.logic.is_none() {
             Verdict::Unknown(format!("no room files for {}", self.level.map))
+        } else if part.is_none() || reach == Some(Reach::Never) {
+            Verdict::Unknown(UNLISTED.into())
         } else if reach == Some(Reach::More) {
             Verdict::Unknown(format!(
                 "part {} needs more items",
@@ -494,16 +520,12 @@ impl<'l> Sight<'l> {
     }
 }
 
-/// The verdict's game files read once, and the level of the map Link
-/// was last on, kept while he stays there: reading it is most of a verdict.
-/// A level is the one [`super::kept`] keeps for that map and age, so a
-/// verdict after a warp judges the level the warp built.
+/// The verdict's game files, read once.
 pub struct Reader {
     romfs: Romfs,
     game: PathBuf,
     gd: GameData,
     book: Book,
-    level: Mutex<Option<(String, bool, Arc<Level>)>>,
 }
 
 impl Reader {
@@ -513,7 +535,6 @@ impl Reader {
             book: Book::load()?,
             romfs,
             game: game.to_owned(),
-            level: Mutex::default(),
         })
     }
 
@@ -538,18 +559,8 @@ impl Reader {
         &self.gd
     }
 
-    /// The verdict on Link at `at`, on `map` as a child or not, holding
-    /// `have`.
-    pub fn judged(&self, map: &str, child: bool, have: &Have, at: [f32; 3]) -> Result<Where> {
-        let mut last = self.level.lock().unwrap_or_else(|e| e.into_inner());
-        if !last
-            .as_ref()
-            .is_some_and(|(m, c, _)| m == map && *c == child)
-        {
-            let read = super::kept::floored_off(&self.romfs, &self.game, map, child)?;
-            *last = Some((map.to_owned(), child, read));
-        }
-        let (.., level) = last.as_ref().expect("kept above");
+    /// The verdict on Link at `at` in `level`, holding `have`.
+    pub fn judged(&self, level: &Level, have: &Have, at: [f32; 3]) -> Result<Where> {
         Ok(Sight::of(&self.romfs, level, &self.book, have)?.at(at))
     }
 }
@@ -557,6 +568,7 @@ impl Reader {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::nav::water::Water;
 
     #[test]
     fn a_reader_hands_back_the_dump_it_was_given() {
@@ -571,6 +583,35 @@ mod tests {
             reader.romfs().read(path).unwrap(),
             romfs.read(path).unwrap()
         );
+    }
+
+    /// A lake deeper than the box its water is given, with a slab of ice
+    /// over half of it: he swims at any depth, stands on the bed, and under
+    /// the ice is in water only as deep as the box.
+    #[test]
+    fn link_off_the_bottom_of_a_water_swims() {
+        use crate::nav::fixture::{mesh, quad};
+        let floors = [
+            quad(0.0, 0.0, 20.0, 10.0, -30.0),
+            quad(0.0, 0.0, 10.0, 10.0, 0.0),
+        ];
+        let mut level = Level::new("FakeLake", mesh(&floors), vec![]);
+        level.waters = vec![Water {
+            name: "FakeWater".into(),
+            hash: None,
+            corners: [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]],
+            cover: vec![],
+            surface: 0.0,
+            depth: 10.0,
+            presence: None,
+        }];
+        let sight = Sight::bare(&level);
+        let under = |x: f32, y: f32| sight.at([x, y, 5.0]).under;
+        assert_eq!(under(15.0, -5.0), Under::Water);
+        assert_eq!(under(15.0, -25.0), Under::Water);
+        assert_eq!(under(15.0, -30.0), Under::Navmesh);
+        assert_eq!(under(5.0, -5.0), Under::Water);
+        assert_eq!(under(5.0, -20.0), Under::Nothing);
     }
 
     #[test]

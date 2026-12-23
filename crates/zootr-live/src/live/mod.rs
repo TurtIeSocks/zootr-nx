@@ -12,8 +12,8 @@ use anyhow::{Result, bail};
 use ounce_formats::KEYED;
 use zootr_hook::keys::find;
 use zootr_hook::layout::data::{
-    self, Array, Binary, Bool, Exp, GameData as Manager, Int, Int64, Key, Kind, Op, String16,
-    String32, String64, String64Item, Table, Vector3, WString16Item,
+    self, Array, Binary, Bool, GameData as Manager, Int, Int64, Key, Kind, String16, String32,
+    String64, String64Item, Table, Vector3, WString16Item,
 };
 use zootr_hook::layout::{At, Field, InRows, Path, Plain};
 
@@ -282,35 +282,6 @@ pub fn key_value(mem: &impl Memory, global: u64, key: u64) -> Result<Option<(u64
     }))
 }
 
-/// One op of a BoolExp's program: its kind, operand hash and value.
-pub type ExpOp = (u8, u32, u32);
-
-/// BoolExp `hash`'s program as the game holds it: its record's address and
-/// each op.
-pub fn exp_ops(mem: &impl Memory, global: u64, hash: u32) -> Result<Option<(u64, Vec<ExpOp>)>> {
-    let exps = At::<Manager>::from(manager(mem, global)?).within(Manager::EXPS);
-    let head = mem.read(exps.addr(), Table::SIZE)?;
-    let (count, cap) = (
-        Table::COUNT.read(&head),
-        Table::MAP_SIZE.read(&head) as usize,
-    );
-    let map = mem.read(Table::MAP.read(&head).addr(), sized("BoolExp", cap * 8)?)?;
-    let i = (map.as_chunks::<8>().0.iter())
-        .find(|p| word(&p[..], 0) == hash && word(&p[..], 4) < count)
-        .map(|p| word(&p[..], 4) as usize);
-    let Some(i) = i else { return Ok(None) };
-    let at = At::<Exp>::from(Table::ROWS.read(&head).addr()).nth(i);
-    let record = mem.read(at.addr(), Exp::SIZE)?;
-    let ops = mem.read(
-        Exp::OPS.read(&record).addr(),
-        sized("BoolExp", Exp::COUNT.read(&record) as usize * Op::SIZE)?,
-    )?;
-    let ops = (ops.as_chunks::<{ Op::SIZE }>().0.iter())
-        .map(|o| (Op::KIND.read(o), Op::HASH.read(o), Op::VALUE.read(o)))
-        .collect();
-    Ok(Some((at.addr(), ops)))
-}
-
 /// Every value in the type tables, in three requests over a bridge: the
 /// table headers, every map and entry list, then every value kept outside
 /// its entry.
@@ -482,6 +453,7 @@ pub(crate) use mach::{pids, started_with};
 pub mod actors;
 mod bridge;
 mod deadline;
+mod exps;
 mod game;
 pub mod heaps;
 mod lookup;
@@ -496,6 +468,7 @@ pub mod swim;
 
 pub use bridge::{Bridge, CLOSED, FULL, GONE, PATIENCE, Refused, Unanswered};
 pub use deadline::{Deadline, GRACE, OutOfTime, is_final};
+pub use exps::{ExpOp, exp_ops, flags};
 pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported, never_attaches};
 // A name's hash is GameData's own: the crates below read it too.
 pub use lookup::{
