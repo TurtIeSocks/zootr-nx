@@ -198,6 +198,9 @@ typed! {
         /// which are their pouch names too.
         gauntlets_silver: u32;
         gauntlets_golden: u32;
+        /// Rodata: the pouch names of the first Bullet Bag and Quiver.
+        bullet_bag_small: u32;
+        quiver_small: u32;
         /// Whether the spinning pot still has a prize to drop (its AI node):
         /// not taken, and not lying dropped. And the drop itself, which lays
         /// the held prize at the pot's foot once its actor is ready, as a

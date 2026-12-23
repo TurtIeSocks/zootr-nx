@@ -236,6 +236,8 @@ rows! {
         page_pane: Global,
         gauntlets_silver: Text,
         gauntlets_golden: Text,
+        bullet_bag_small: Text,
+        quiver_small: Text,
         pot_may_drop: Code,
         pot_lay: Code,
     }

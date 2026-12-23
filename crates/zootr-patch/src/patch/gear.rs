@@ -82,6 +82,8 @@ pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
     for (at, name) in [
         (f.gauntlets_silver, item::ARMOR_ADULT_GAUNTLET_SILVER),
         (f.gauntlets_golden, item::ARMOR_ADULT_GAUNTLET_GOLD),
+        (f.bullet_bag_small, item::BULLET_BAG_SMALL),
+        (f.quiver_small, item::QUIVER_SMALL),
     ] {
         let found = main[at as usize..].split(|&b| b == 0).next().unwrap();
         assert_eq!(found, name.get().as_bytes(), "{at:#x}");
