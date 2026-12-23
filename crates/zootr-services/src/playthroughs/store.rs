@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -48,7 +48,8 @@ pub(super) fn read(dir: &Path, json: &[u8]) -> Result<Runs> {
     let mut index: serde_json::Map<String, Value> = serde_json::from_slice(json)?;
     let listed = match index.remove("runs") {
         Some(Value::Array(list)) => list,
-        _ => Vec::new(),
+        Some(_) => bail!("its runs aren't a list"),
+        None => Vec::new(),
     };
     let mut runs = Runs {
         other: index,
@@ -80,24 +81,28 @@ pub(super) fn write(runs: &Runs) -> Result<Vec<u8>> {
 /// The History entries the runs beside the history folder `history`
 /// point at, each with its run's name, the runs this build can't read
 /// too: what History's trim spares and its delete refuses. None when
-/// there's no index, or one that won't read.
-pub(crate) fn held_beside(history: &Path) -> BTreeMap<u32, String> {
+/// there's no index, an error for one that won't read.
+pub(crate) fn held_beside(history: &Path) -> Result<BTreeMap<u32, String>> {
     let path = history.with_file_name(FOLDER).join(INDEX);
-    let index: Value = match std::fs::read(&path).map(|b| serde_json::from_slice(&b)) {
-        Ok(Ok(index)) => index,
-        Ok(Err(e)) => {
-            log::warn!("reading {}: {e}", path.display());
-            return BTreeMap::new();
-        }
-        Err(_) => return BTreeMap::new(),
+    let json = match std::fs::read(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
+        json => json.with_context(|| format!("reading {}", path.display()))?,
     };
-    (index["runs"].as_array().into_iter().flatten())
+    let index: Value =
+        serde_json::from_slice(&json).with_context(|| format!("reading {}", path.display()))?;
+    let runs = match index.get("runs") {
+        Some(Value::Array(runs)) => runs.as_slice(),
+        Some(_) => bail!("the runs in {} aren't a list", path.display()),
+        None => &[],
+    };
+    let held = (runs.iter())
         .filter_map(|run| {
             let seed = run["seed"].as_str()?.parse().ok()?;
             let name = run["name"].as_str().unwrap_or("unnamed");
             Some((seed, name.to_owned()))
         })
-        .collect()
+        .collect();
+    Ok(held)
 }
 
 #[cfg(test)]
@@ -134,6 +139,14 @@ mod tests {
             }
         });
         assert!(freed, "free once both are dropped");
+    }
+
+    /// Read as no runs, the next save would write that over them.
+    #[test]
+    fn runs_that_arent_a_list_are_refused() {
+        let dir = Path::new("/fake");
+        assert!(read(dir, br#"{"runs": {"1": {}}}"#).is_err());
+        assert!(read(dir, b"{}").unwrap().runs.is_empty());
     }
 
     #[test]

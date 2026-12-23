@@ -79,6 +79,10 @@ pub struct History {
     /// and Clear pass by and deleting refuses ([`crate::playthroughs`]).
     #[serde(skip)]
     held: BTreeMap<u32, String>,
+    /// Why the runs' index wouldn't read, when it wouldn't. Any seed may be a
+    /// run's then, so none is trimmed or deleted.
+    #[serde(skip)]
+    held_unread: Option<String>,
 }
 
 /// What lists and trimming read of a seed's report, kept in the index so
@@ -193,8 +197,16 @@ impl History {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Self::default(),
             Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
         };
+        let (held, held_unread) = match crate::playthroughs::held_beside(&dir) {
+            Ok(held) => (held, None),
+            Err(e) => {
+                log::warn!("keeping every seed: {e:#}");
+                (BTreeMap::new(), Some(format!("{e:#}")))
+            }
+        };
         Ok(Self {
-            held: crate::playthroughs::held_beside(&dir),
+            held,
+            held_unread,
             dir: Some(dir),
             ..history
         })
@@ -403,6 +415,9 @@ impl History {
     /// (any game's): how many it kept for being installed.
     /// A seed a run points at is refused, all of them with it.
     pub fn remove(&mut self, ids: &[u32]) -> Result<usize> {
+        if let Some(why) = &self.held_unread {
+            anyhow::bail!("Can't tell which seeds belong to a run, so none is deleted: {why}");
+        }
         for &id in ids {
             self.get(id)?;
             if let Some(run) = self.held.get(&id) {
@@ -447,9 +462,13 @@ impl History {
     }
 
     /// The seeds trimming and Clear pass by: every game's installed one,
-    /// the starred ones, and the ones runs point at.
+    /// the starred ones, and the ones runs point at, which is every one when
+    /// the runs won't read.
     fn spared(&self) -> impl Iterator<Item = u32> + '_ {
-        let starred = self.entries.iter().filter(|e| e.starred).map(|e| e.id);
+        let all = self.held_unread.is_some();
+        let starred = (self.entries.iter())
+            .filter(move |e| e.starred || all)
+            .map(|e| e.id);
         let held = self.held.keys().copied();
         self.in_place().chain(starred).chain(held)
     }
@@ -717,6 +736,26 @@ mod tests {
         assert_eq!(history.entries[0].id, first, "a run points at it");
         history.clear();
         assert_eq!(history.entries.len(), 1);
+    }
+
+    /// With the runs' index damaged, any seed could be a run's.
+    #[test]
+    fn a_runs_index_that_wont_read_keeps_every_seed() {
+        let dir = store::tests::temp("held-damaged");
+        std::fs::create_dir_all(dir.join("playthroughs")).unwrap();
+        std::fs::write(dir.join("playthroughs").join("index.json"), "{\"runs\": [").unwrap();
+        let mut history = History::load_from(dir.join("history")).unwrap();
+        for seed in 0..KEEP as u64 + 5 {
+            history.add(
+                Settings::new(),
+                Extras::default(),
+                Label::default(),
+                report(seed),
+            );
+        }
+        history.clear();
+        assert_eq!(history.entries.len(), KEEP + 5, "none trimmed or cleared");
+        assert!(history.remove(&[1]).is_err());
     }
 
     /// Deleting a seed a run points at is refused, naming the run, and
