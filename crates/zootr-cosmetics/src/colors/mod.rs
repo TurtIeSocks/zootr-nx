@@ -5,6 +5,7 @@
 pub mod bodies;
 mod catalog;
 pub mod files;
+mod icons;
 mod layouts;
 mod names;
 pub use files::LAYOUT_ARCHIVES;
@@ -140,7 +141,11 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
                     }
                 }
                 (None, Kind::Param { models, .. }) => {
-                    for model in models.iter().flat_map(|m| bodies.with_drawn(m)) {
+                    for model in models
+                        .paths()
+                        .into_iter()
+                        .flat_map(|m| bodies.with_drawn(m))
+                    {
                         by_model.entry(model).or_default().push(job.clone());
                     }
                 }
@@ -152,6 +157,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             }
         }
     }
+    icons::copy(&mut by_file, |path| builder.read(path).is_ok());
     let mut reach = Reach::new(&bodies);
     let own = bodies::land(&read, &colors, &mut by_file, &mut reach)?;
     for (path, textures) in &by_file {
@@ -235,6 +241,7 @@ fn paint_model(model: &[u8], jobs: &[Job], checked: bool) -> Result<Vec<u8>> {
         let Kind::Param { material, hash, .. } = job.write.kind else {
             unreachable!("a model's jobs are params");
         };
+        let material = material.name();
         let old = match checked {
             true => check_param(&data, job.write).with_context(|| job.palette.id)?,
             false => material_param(&data, material, hash)
@@ -257,6 +264,7 @@ fn check_param(model: &[u8], write: &Write) -> Result<[f32; 4]> {
     else {
         anyhow::bail!("not a param");
     };
+    let material = material.name();
     let old =
         material_param(model, material, hash).with_context(|| format!("{material} {hash:016x}"))?;
     ensure!(
@@ -581,140 +589,6 @@ mod tests {
         }
     }
 
-    /// Link's and his gear's palettes that no menu draws.
-    const NO_ICON: [&str; 6] = ["hair", "brows", "eyes", "undershirt", "feather", "sheaths"];
-
-    /// An item's picture in the menus follows its palette.
-    #[test]
-    fn every_item_palette_paints_its_icon() {
-        let icon = |w: &Write| {
-            w.texture()
-                .is_some_and(|t| t.path().starts_with(crate::paths::ICONS))
-        };
-        for p in PALETTES {
-            let item = matches!(p.group, Group::Link | Group::Gear);
-            let item = item && !NO_ICON.contains(&p.id);
-            assert_eq!(p.writes.iter().any(icon), item, "{}", p.id);
-        }
-    }
-
-    /// Painted by every palette at once, as the belt and the vest are, an
-    /// icon keeps its outline and whatever no part takes.
-    #[test]
-    fn an_icon_keeps_its_outline_and_what_no_part_takes() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut icons: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
-        for palette in PALETTES {
-            for job in jobs(palette, &Picked::of([230, 80, 170])).unwrap() {
-                let icon = |t: &&Tex| t.path().starts_with(crate::paths::ICONS);
-                if let Some(t) = job.write.texture().filter(icon) {
-                    icons.entry(t.path()).or_default().push(job);
-                }
-            }
-        }
-        for (path, jobs) in icons {
-            let was = top_level(&romfs.read(path).unwrap()).unwrap().rgba;
-            let mut rgba = was.clone();
-            paint_jobs(&mut rgba, &jobs, true).unwrap();
-            let part = |j: &Job| match j.write.kind {
-                Kind::Band { part, .. } | Kind::Tint { part, .. } => part,
-                _ => unreachable!("an icon is a texture"),
-            };
-            let parts: Vec<Part> = jobs.iter().map(part).collect();
-            let texels = rgba.chunks(4).zip(was.chunks(4));
-            for (at, (px, was)) in paint::heights(was.len()).zip(texels) {
-                assert_eq!(px[3], was[3], "{path}");
-                let taken = parts.iter().any(|p| p.take(was, at).is_some());
-                assert!(taken || px == was, "{path} at {at}");
-                assert!(!taken || was[3] > 0, "{path} paints a clear texel");
-            }
-        }
-    }
-
-    /// An icon's art can draw a part in another color than the model wears
-    /// (the tunics' belts are red). Its paint lands by the model's anyway.
-    #[test]
-    fn an_icons_part_lands_by_a_part_of_the_model() {
-        let mut far = Vec::new();
-        for palette in PALETTES {
-            for pick in [[32, 160, 64], [32, 80, 208], [208, 32, 144]] {
-                let jobs = jobs(palette, &Picked::of(pick)).unwrap();
-                let icon = |j: &&Job| {
-                    let path = j.write.texture().map(Tex::path);
-                    path.is_some_and(|p| p.starts_with(crate::paths::ICONS))
-                };
-                let (icons, models): (Vec<_>, Vec<_>) = jobs.iter().partition(icon);
-                for icon in icons {
-                    if let Some(like) = icon.write.like {
-                        let worn = models.iter().any(|m| m.write.vanilla() == Some(like));
-                        assert!(worn, "{} has no part of {like:?}", palette.id);
-                    }
-                    let hue = |j: &Job| paint::hsv(j.goal).0 * 360.0;
-                    let slot = models.iter().filter(|m| m.write.slot == icon.write.slot);
-                    let off = slot.map(|m| {
-                        let off = (hue(m) - hue(icon)).abs();
-                        off.min(360.0 - off)
-                    });
-                    let off = off.fold(360.0, f32::min);
-                    if off > 20.0 {
-                        let path = icon.write.texture().unwrap().path();
-                        far.push(format!("{} {pick:?} {path}: {off:.0} off", palette.id));
-                    }
-                }
-            }
-        }
-        assert!(far.is_empty(), "{}", far.join("\n"));
-    }
-
-    /// A tint's channel stops at 255, so an icon darker than its model
-    /// can't be brought to the same color by its own brightness.
-    #[test]
-    fn a_tinted_icon_is_as_vivid_as_its_model() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut far = Vec::new();
-        for palette in PALETTES.iter().filter(|p| p.group == Group::Gear) {
-            for pick in [[176, 48, 48], [32, 80, 208], [208, 32, 144], [230, 200, 60]] {
-                let (mut icons, mut models) = (Vec::new(), Vec::new());
-                for job in jobs(palette, &Picked::of(pick)).unwrap() {
-                    let Kind::Tint { texture, part, .. } = job.write.kind else {
-                        continue;
-                    };
-                    let path = texture.path();
-                    let was = top_level(&romfs.read(path).unwrap()).unwrap().rgba;
-                    let mut rgba = was.clone();
-                    paint_jobs(&mut rgba, &[job], true).unwrap();
-                    let mut texels = rgba
-                        .chunks(4)
-                        .zip(was.chunks(4))
-                        .zip(paint::heights(was.len()));
-                    let mut painted = Vec::new();
-                    for ((px, was), at) in &mut texels {
-                        if part.take(was, at).is_some() {
-                            painted.extend_from_slice(px);
-                        }
-                    }
-                    let vivid = paint::hsv(mean(&painted, Part::ALL)).1;
-                    match path.starts_with(crate::paths::ICONS) {
-                        true => icons.push((path, vivid)),
-                        false => models.push(vivid),
-                    }
-                }
-                for (path, vivid) in icons {
-                    let off = models.iter().map(|m| (m - vivid).abs());
-                    let off = off.fold(1.0, f32::min);
-                    if off > 0.1 {
-                        far.push(format!("{} {pick:?} {path}: {off:.2} off", palette.id));
-                    }
-                }
-            }
-        }
-        assert!(far.is_empty(), "{}", far.join("\n"));
-    }
-
     #[test]
     fn a_param_keeps_its_brightest_channel() {
         let old = [0.5, 0.169, 0.0174, 1.0];
@@ -780,7 +654,8 @@ mod tests {
                     vanilla,
                 } = w.kind
                 {
-                    for model in models {
+                    let material = material.name();
+                    for model in models.paths() {
                         let data = crate::game::read_built(&romfs, &dir, model);
                         let got = material_param(&data, material, hash).unwrap();
                         // White (the hair's shine) stays white under a
@@ -955,7 +830,7 @@ mod tests {
         for palette in PALETTES {
             for write in palette.writes {
                 if let Kind::Param { models, .. } = write.kind {
-                    for model in models {
+                    for model in models.paths() {
                         let checked = check_param(&romfs.read(model).unwrap(), write);
                         if let Err(e) = checked {
                             wrong.push(format!("{} {model}: {e:#}", palette.id));

@@ -1,16 +1,19 @@
 //! Every palette a seed can recolor, and what each one paints. See
 //! `superpowers/specs/2026-11-24-colors-design.md`, The catalog.
 
+mod bags;
 mod effects;
 mod epona;
 mod gear;
 mod hud;
 mod link;
+mod masks;
 
 use serde::Serialize;
 
 use super::files::*;
 use super::paint::{Color, Hues, Part};
+use crate::known::{Name, field};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -18,6 +21,8 @@ use super::paint::{Color, Hues, Part};
 pub enum Group {
     Link,
     Gear,
+    Masks,
+    Bags,
     Epona,
     Effects,
     Hud,
@@ -43,7 +48,7 @@ impl Palette {
     pub fn follow(&self, to: Color, from: Color, other: Color) -> Color {
         match self.group {
             Group::Effects => super::oklch::follow_hue(to, from, other),
-            Group::Link | Group::Gear | Group::Epona | Group::Hud => {
+            Group::Link | Group::Gear | Group::Masks | Group::Bags | Group::Epona | Group::Hud => {
                 super::oklch::follow(to, from, other)
             }
         }
@@ -80,8 +85,8 @@ pub enum Kind {
     /// `models`, in linear light: its brightest channel kept, so a gem
     /// keeps its depth. `vanilla` is its color, linear.
     Param {
-        models: &'static [&'static str],
-        material: &'static str,
+        models: Models,
+        material: Material,
         hash: u64,
         vanilla: [f32; 3],
     },
@@ -177,6 +182,21 @@ const fn param(
     hash: u64,
     vanilla: [f32; 3],
 ) -> Write {
+    in_material(
+        Models::Files(models),
+        Material::Text(material),
+        hash,
+        vanilla,
+    )
+}
+
+/// The glow of the water drop a scale floats in: [`param`]'s base color, in
+/// a model and a material that go by `known` names.
+const fn bubble(models: Models, material: &'static Name, vanilla: [f32; 3]) -> Write {
+    in_material(models, Material::Named(material), C0, vanilla)
+}
+
+const fn in_material(models: Models, material: Material, hash: u64, vanilla: [f32; 3]) -> Write {
     Write {
         slot: 0,
         like: None,
@@ -270,6 +290,8 @@ pub const FOLLOWS: &[(&str, &str)] = &[("brows", "hair")];
 const GROUPS: &[&[Palette]] = &[
     link::PALETTES,
     gear::PALETTES,
+    masks::PALETTES,
+    bags::PALETTES,
     epona::PALETTES,
     effects::PALETTES,
     hud::PALETTES,
