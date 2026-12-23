@@ -249,6 +249,7 @@ rows! {
         gamedata: Global,
         world: Global,
         pouch_menu: Global,
+        actors: Global,
     }
     bss: Bss {
         manager: Global,
@@ -266,6 +267,10 @@ rows! {
         movement: Vtable,
         controller: Vtable,
         life: Vtable,
+        heap_frame: Vtable,
+        heap_list: Vtable,
+        heap_unit: Vtable,
+        heap_general: Vtable,
     }
     regions: Regions {
         cave: Code,

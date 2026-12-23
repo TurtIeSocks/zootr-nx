@@ -596,6 +596,14 @@ pub enum MemCommand {
     /// address, name, position, and for an enemy the address of the Life
     /// it has left, which a write of 00000000 beats it by.
     Actors { prefix: Vec<String> },
+    /// The game's memory heaps, each under its parent: size, used and free
+    /// in KB, and its name. A heap that runs out answers null, which most of
+    /// the game never checks. Heaps of one name under one parent are summed
+    /// into a line with their count and the least room any of them has.
+    Heaps {
+        /// Only heaps whose name starts with this.
+        prefix: Option<String>,
+    },
     /// Link's swim state: his verb, the restart point a void brings him
     /// back to (both slots), and the water at his controller.
     Swim,

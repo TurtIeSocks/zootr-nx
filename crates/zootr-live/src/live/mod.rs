@@ -430,6 +430,7 @@ pub mod actors;
 mod bridge;
 mod deadline;
 mod game;
+pub mod heaps;
 mod lookup;
 mod mach;
 #[cfg(windows)]
