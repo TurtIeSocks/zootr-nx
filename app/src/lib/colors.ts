@@ -3,6 +3,7 @@ import type { FullConfig } from "@/lib/config";
 import { modsTag, onMods } from "@/lib/mods";
 import { schemeUrl } from "@/lib/platform";
 import { type Change, without } from "@/lib/saved-sets";
+import { currentScope, runOf } from "@/lib/scope";
 import { draftNow } from "@/stores/draft";
 
 /** The picker's preset swatches: plain colors with names, not a mode. */
@@ -89,15 +90,15 @@ export interface PreviewOf {
 
 const digits = (hex: string) => hex.replace(/^#/, "");
 
-/** A path on the backend's colors scheme, as this platform reaches it,
- * tagged with the on mods it's drawn through, so the webview never shows
- * another set's cached render. */
+/** A path on the backend's colors scheme, its query already begun, as this
+ * platform reaches it: with the run whose mods it's drawn through, and
+ * tagged with the on ones, so the webview never shows another set's cached
+ * render. */
 function colorsUrl(path: string) {
+  const run = runOf(currentScope());
   const tag = modsTag(onMods(draftNow().overlays));
-  const tagged = tag
-    ? `${path}${path.includes("?") ? "&" : "?"}m=${tag}`
-    : path;
-  return schemeUrl("zootr-colors", tagged);
+  const named = run === null ? path : `${path}&r=${run}`;
+  return schemeUrl("zootr-colors", tag ? `${named}&m=${tag}` : named);
 }
 
 /** `query` with `picked`'s colors, for a render painted with them. */
