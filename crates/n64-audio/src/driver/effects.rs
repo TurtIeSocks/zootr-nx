@@ -29,7 +29,6 @@ const RESTART: i16 = -3;
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Adsr {
     pub state: AdsrState,
-    pub hang: bool,
     pub decay: bool,
     pub release: bool,
     env_index: u8,
@@ -38,7 +37,6 @@ pub struct Adsr {
     velocity: f32,
     pub fade_out_vel: f32,
     pub current: f32,
-    target: f32,
     envelope: Env,
 }
 
@@ -46,7 +44,6 @@ impl Adsr {
     /// An envelope starting at `envelope`.
     pub fn init(&mut self, envelope: Env) {
         self.state = AdsrState::Disabled;
-        self.hang = false;
         self.decay = false;
         self.release = false;
         self.delay = 0;
@@ -98,7 +95,6 @@ impl Driver<'_> {
         let state = adsr.state;
         match state {
             AdsrState::Disabled => return Ok(0.0),
-            AdsrState::Initial if adsr.hang => adsr.state = AdsrState::Hang,
             AdsrState::Initial | AdsrState::Loop | AdsrState::Fade => {
                 if state != AdsrState::Fade {
                     if state != AdsrState::Loop {
@@ -166,8 +162,7 @@ impl Driver<'_> {
                         adsr.delay = 1;
                     }
                     let target = f32::from(arg) / 32767.0;
-                    adsr.target = target * target;
-                    adsr.velocity = (adsr.target - adsr.current) / f32::from(adsr.delay);
+                    adsr.velocity = (target * target - adsr.current) / f32::from(adsr.delay);
                     adsr.state = AdsrState::Fade;
                     adsr.env_index = adsr.env_index.wrapping_add(1);
                 }

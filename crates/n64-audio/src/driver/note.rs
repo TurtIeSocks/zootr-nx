@@ -26,6 +26,15 @@ pub enum Source {
     },
 }
 
+/// What a note is doing for its layer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Hold {
+    #[default]
+    Playing,
+    Decaying,
+    Releasing,
+}
+
 /// Where a note's filter taps are read when it's synthesized: a channel's
 /// in its sequence, or the copy a note kept when its layer let go.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,7 +95,7 @@ struct Attrs {
     filter_buf: [i16; 8],
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Note {
     /// The list it sits in, if any, and the pool it last joined.
     pub list: Option<(PoolId, Kind)>,
@@ -94,8 +103,7 @@ pub struct Note {
     pub sample: SampleState,
     priority: u8,
     harmonic: u8,
-    /// 0 playing for its layer, 1 decaying, 2 releasing.
-    unk_04: u8,
+    hold: Hold,
     stereo_headset: bool,
     portamento_freq_scale: f32,
     vibrato_freq_scale: f32,
@@ -106,29 +114,6 @@ pub struct Note {
     adsr: Adsr,
     portamento: Portamento,
     vibrato: Vibrato,
-}
-
-impl Default for Note {
-    fn default() -> Note {
-        Note {
-            list: None,
-            pool: PoolId::Free,
-            sample: SampleState::default(),
-            priority: 0,
-            harmonic: 0,
-            unk_04: 0,
-            stereo_headset: false,
-            portamento_freq_scale: 0.0,
-            vibrato_freq_scale: 0.0,
-            prev_parent: None,
-            parent: None,
-            wanted_parent: None,
-            attrs: Attrs::default(),
-            adsr: Adsr::default(),
-            portamento: Portamento::default(),
-            vibrato: Vibrato::default(),
-        }
-    }
 }
 
 /// A released note's fade: gone in one update.
@@ -148,15 +133,15 @@ impl Driver<'_> {
                 let layer = &self.layers[l];
                 let (p, c) = self.channel_of(l)?;
                 let player = &self.players[p];
-                let let_go = layer.note != Some(i) && note.unk_04 == 0;
-                let stopped = !layer.enabled && note.unk_04 == 0 && note.priority >= 1;
+                let let_go = layer.note != Some(i) && note.hold == Hold::Playing;
+                let stopped = !layer.enabled && note.hold == Hold::Playing && note.priority >= 1;
                 let muted = player.muted && player.channels[c].mute_behavior & MUTE_STOP_NOTES != 0;
                 if let_go {
                     let note = &mut self.notes[i];
                     note.adsr.release = true;
                     note.adsr.fade_out_vel = RELEASE_VEL;
                     note.priority = 1;
-                    note.unk_04 = 2;
+                    note.hold = Hold::Releasing;
                 } else if stopped || muted {
                     self.layer_note_release(l);
                     self.remove(i);
@@ -164,9 +149,9 @@ impl Driver<'_> {
                     self.push_front(pool, Kind::Decaying, i);
                     let note = &mut self.notes[i];
                     note.priority = 1;
-                    note.unk_04 = 2;
+                    note.hold = Hold::Releasing;
                 }
-            } else if note.unk_04 == 0 && note.priority >= 1 {
+            } else if note.hold == Hold::Playing && note.priority >= 1 {
                 continue;
             }
             if self.notes[i].priority != 0 {
@@ -176,11 +161,11 @@ impl Driver<'_> {
         Ok(())
     }
 
-    /// A playing note's tick. False when it's freed instead.
-    fn note_tick(&mut self, i: usize) -> Result<bool> {
+    /// A playing note's tick, or its freeing.
+    fn note_tick(&mut self, i: usize) -> Result<()> {
         let note = &self.notes[i];
         let idle = note.adsr.state == AdsrState::Disabled;
-        if note.unk_04 >= 1 || note.sample.finished {
+        if note.hold != Hold::Playing || note.sample.finished {
             if idle || note.sample.finished {
                 match note.wanted_parent {
                     Some(w) => {
@@ -194,13 +179,13 @@ impl Driver<'_> {
                     }
                     None => {
                         self.note_free(i);
-                        return Ok(false);
+                        return Ok(());
                     }
                 }
             }
         } else if idle {
             self.note_free(i);
-            return Ok(false);
+            return Ok(());
         }
 
         let mut adsr = self.notes[i].adsr;
@@ -209,7 +194,7 @@ impl Driver<'_> {
         self.note_effects_update(i);
 
         let note = &self.notes[i];
-        let (mut inputs, book_offset) = if note.unk_04 == 1 || note.unk_04 == 2 {
+        let (mut inputs, book_offset) = if note.hold != Hold::Playing {
             (note.attrs.inputs, note.sample.book_offset)
         } else {
             let l = note.parent.context("a playing note with no layer")?;
@@ -226,7 +211,7 @@ impl Driver<'_> {
         inputs.velocity *= scale;
         self.init_sample_state(i, &inputs);
         self.notes[i].sample.book_offset = book_offset;
-        Ok(true)
+        Ok(())
     }
 
     /// What a note reads of its layer `l` and its channel `id`.
@@ -313,7 +298,7 @@ impl Driver<'_> {
         };
         let note = &mut self.notes[i];
         note.adsr.init(envelope);
-        note.unk_04 = 0;
+        note.hold = Hold::Playing;
         note.adsr.state = AdsrState::Initial;
         note.sample = SampleState {
             enabled: true,
@@ -329,7 +314,7 @@ impl Driver<'_> {
         note.sample.needs_init = false;
         note.priority = 0;
         note.sample.enabled = false;
-        note.unk_04 = 0;
+        note.hold = Hold::Playing;
         note.sample.finished = false;
         note.parent = None;
         note.prev_parent = None;
@@ -547,9 +532,9 @@ impl Driver<'_> {
             if release {
                 note.adsr.fade_out_vel = RELEASE_VEL;
                 note.adsr.release = true;
-                note.unk_04 = 2;
+                note.hold = Hold::Releasing;
             } else {
-                note.unk_04 = 1;
+                note.hold = Hold::Decaying;
                 note.adsr.decay = true;
                 note.adsr.fade_out_vel = decay_vel;
                 note.adsr.sustain = (i32::from(sustain) as f32 * note.adsr.current) / 256.0;
@@ -639,14 +624,9 @@ impl Driver<'_> {
 
     /// The list's last note of least priority, if under `limit`.
     fn lowest_priority(&self, pool: PoolId, kind: Kind, limit: u8) -> Option<usize> {
-        let list = self.listed(pool, kind);
-        let mut best = *list.first()?;
-        for &n in list {
-            if self.notes[best].priority >= self.notes[n].priority {
-                best = n;
-            }
-        }
-        (self.notes[best].priority < limit).then_some(best)
+        let list = self.listed(pool, kind).iter().rev().copied();
+        list.min_by_key(|&n| self.notes[n].priority)
+            .filter(|&n| self.notes[n].priority < limit)
     }
 
     /// The note releases, to play for `l` once it's quiet.
@@ -683,4 +663,23 @@ fn set_rate(s: &mut SampleState, ratio: f32) {
         if ratio > 3.99996 { MOST } else { ratio * 0.5 }
     };
     s.rate = (rate * 32768.0) as i32 as u16;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::fixture::{ONE_NOTE, rom_with};
+    use super::*;
+
+    #[test]
+    fn the_last_note_of_least_priority_is_found_if_under_the_limit() {
+        let rom = rom_with(ONE_NOTE);
+        let mut driver = Driver::new(&rom, rom.song(0).unwrap()).unwrap();
+        for (i, note) in driver.notes.iter_mut().enumerate() {
+            note.priority = if i == 3 || i == 7 { 2 } else { 5 };
+        }
+        let lowest = |kind, limit| driver.lowest_priority(PoolId::Free, kind, limit);
+        assert_eq!(lowest(Kind::Disabled, 3), Some(7));
+        assert_eq!(lowest(Kind::Disabled, 2), None);
+        assert_eq!(lowest(Kind::Active, 3), None, "an empty list");
+    }
 }

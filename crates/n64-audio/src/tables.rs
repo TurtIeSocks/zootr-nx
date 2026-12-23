@@ -16,7 +16,6 @@ const PITCH: usize = 0x1824;
 const SHORT_VELOCITY: usize = 0x1A24;
 const SHORT_GATE: usize = 0x1A34;
 const ENVELOPE: usize = 0x1A44;
-const PAN_HEADSET: usize = 0x1B98;
 const PAN_STEREO: usize = 0x1D98;
 const PAN_DEFAULT: usize = 0x1F98;
 const LOW_PASS: usize = 0x2198;
@@ -79,7 +78,6 @@ pub struct Tables {
     pub short_gate: [u8; 16],
     pub envelope: [(i16, i16); 4],
     /// Each pan's volume, left's at the pan and right's at its mirror.
-    pub pan_headset: [f32; 128],
     pub pan_stereo: [f32; 128],
     pub pan_default: [f32; 128],
     /// Eight taps for each cutoff.
@@ -120,7 +118,6 @@ impl Tables {
                 let h = halves(bytes(block + ENVELOPE, 16)?);
                 [(h[0], h[1]), (h[2], h[3]), (h[4], h[5]), (h[6], h[7])]
             },
-            pan_headset: fixed(code, block + PAN_HEADSET, f32::from_be_bytes)?,
             pan_stereo: fixed(code, block + PAN_STEREO, f32::from_be_bytes)?,
             pan_default: fixed(code, block + PAN_DEFAULT, f32::from_be_bytes)?,
             low_pass: fixed(code, block + LOW_PASS, i16::from_be_bytes)?,
@@ -281,6 +278,7 @@ pub(super) mod fixture {
             (0xDB, ONE),
             (0xDD, ONE),
             (0xDF, ONE),
+            (0xE7, TWO),
             (0xE9, ONE),
             (0xF1, ONE),
             (0xF2, ONE),

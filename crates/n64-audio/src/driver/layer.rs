@@ -26,13 +26,11 @@ pub struct Layer {
     pub stereo: u8,
     pub inst_or_wave: u8,
     gate_time: u8,
-    semitone: u8,
     portamento_target_note: u8,
     pub pan: u8,
     pub note_pan: u8,
     delay: i16,
     gate_delay: i16,
-    delay2: i16,
     portamento_time: u16,
     transposition: i16,
     short_note_default_delay: i16,
@@ -72,7 +70,6 @@ impl Layer {
         self.transposition = 0;
         self.delay = 0;
         self.gate_delay = 0;
-        self.delay2 = 0;
         self.note = None;
         self.instrument = None;
         self.freq_scale = 1.0;
@@ -81,9 +78,6 @@ impl Layer {
         self.inst_or_wave = 0xFF;
     }
 }
-
-/// What a step hands the next, or that the layer is done for the tick.
-const END: i32 = -1;
 
 /// Layer opcodes below the flow ones (`ASEQ_OP_LAYER_*`).
 const LDELAY: u8 = 0xC0;
@@ -150,16 +144,13 @@ impl Driver<'_> {
             return Ok(());
         }
         self.layer_step1(l);
-        let mut cmd = self.layer_step2(l)?;
-        if cmd == END {
+        let Some(cmd) = self.layer_step2(l)? else {
             return Ok(());
-        }
-        cmd = self.layer_step3(l, cmd as u8)?;
-        if cmd != END {
-            cmd = self.layer_step4(l, cmd as u8)?;
-        }
-        if cmd != END {
-            self.layer_step5(l, cmd == 1)?;
+        };
+        if let Some(cmd) = self.layer_step3(l, cmd)?
+            && let Some(same) = self.layer_step4(l, cmd)?
+        {
+            self.layer_step5(l, same)?;
         }
         let layer = &self.layers[l];
         if layer.muted && (layer.note.is_some() || layer.continuous_notes) {
@@ -184,8 +175,8 @@ impl Driver<'_> {
         layer.needs_init = true;
     }
 
-    /// The script up to a note or a long rest.
-    fn layer_step2(&mut self, l: LayerId) -> Result<i32> {
+    /// The script up to a note or a long rest, or none when it ends.
+    fn layer_step2(&mut self, l: LayerId) -> Result<Option<u8>> {
         let (p, c) = self.channel_of(l)?;
         loop {
             let player = &self.players[p];
@@ -198,7 +189,7 @@ impl Driver<'_> {
             let at = s.pc;
             let cmd = s.u8(data)?;
             if cmd <= LDELAY {
-                return Ok(i32::from(cmd));
+                return Ok(Some(cmd));
             }
             if cmd >= FLOW_FIRST {
                 let arg = s.flow_arg(data, self.tables.args[usize::from(cmd - ARGS_FIRST)])?;
@@ -206,7 +197,7 @@ impl Driver<'_> {
                     Flow::Next | Flow::Wait(0) => continue,
                     Flow::Wait(_) | Flow::End => {
                         self.layer_disable(l);
-                        return Ok(END);
+                        return Ok(None);
                     }
                 }
             }
@@ -239,11 +230,11 @@ impl Driver<'_> {
                             layer.adsr.decay_index = 0;
                         }
                     } else {
-                        let (found, instrument, adsr) = self.get_instrument((p, c), inst);
+                        let found = self.get_instrument((p, c), inst);
                         let layer = &mut self.layers[l];
-                        layer.inst_or_wave = if found == 0 { 0xFF } else { found };
-                        layer.instrument = instrument;
-                        if let Some(adsr) = adsr {
+                        layer.inst_or_wave = found.map_or(0xFF, |_| inst + 2);
+                        layer.instrument = found.map(|(instrument, _)| instrument);
+                        if let Some((_, adsr)) = found {
                             layer.adsr.envelope = adsr.envelope;
                             layer.adsr.decay_index = adsr.decay_index;
                         }
@@ -305,8 +296,8 @@ impl Driver<'_> {
     }
 
     /// The note's length, velocity and gate (`..Step3`). The note with its
-    /// length bits taken off, or `END` for a rest.
-    fn layer_step3(&mut self, l: LayerId, cmd: u8) -> Result<i32> {
+    /// length bits taken off, or none for a rest.
+    fn layer_step3(&mut self, l: LayerId, cmd: u8) -> Result<Option<u8>> {
         let random = self.random();
         let (p, c) = self.channel_of(l)?;
         let player = &self.players[p];
@@ -318,7 +309,7 @@ impl Driver<'_> {
             layer.delay = s.compressed(data)? as i16;
             layer.muted = true;
             layer.bit1 = false;
-            return Ok(END);
+            return Ok(None);
         }
         layer.muted = false;
         let delay;
@@ -355,7 +346,7 @@ impl Driver<'_> {
                 _ => layer.last_delay as u16,
             };
         }
-        let cmd = cmd - (cmd & 0xC0);
+        let cmd = cmd & 0x3F;
 
         let variance = u32::from(channel.velocity_random_variance);
         if variance != 0 {
@@ -386,18 +377,16 @@ impl Driver<'_> {
                 layer.gate_delay = layer.delay;
             }
         }
-        if (player.muted && channel.mute_behavior & (MUTE_STOP_NOTES | MUTE_4) != 0)
-            || channel.muted
-        {
+        if player.muted && channel.mute_behavior & (MUTE_STOP_NOTES | MUTE_4) != 0 {
             layer.muted = true;
-            return Ok(END);
+            return Ok(None);
         }
-        Ok(i32::from(cmd))
+        Ok(Some(cmd))
     }
 
     /// The note's sample and pitch (`..Step4`). Whether its sample is the
-    /// one the layer played last, or `END`.
-    fn layer_step4(&mut self, l: LayerId, cmd: u8) -> Result<i32> {
+    /// one the layer played last, or none when there is none to play.
+    fn layer_step4(&mut self, l: LayerId, cmd: u8) -> Result<Option<bool>> {
         let (p, c) = self.channel_of(l)?;
         let channel = &self.players[p].channels[c];
         let (chan_transposition, has_instrument, chan_wave, chan_instrument, font) = (
@@ -413,7 +402,7 @@ impl Driver<'_> {
         let mut inst_or_wave = i16::from(self.layers[l].inst_or_wave);
         if inst_or_wave == 0xFF {
             if !has_instrument {
-                return Ok(END);
+                return Ok(None);
             }
             inst_or_wave = chan_wave;
         }
@@ -423,15 +412,13 @@ impl Driver<'_> {
                 let layer = &mut self.layers[l];
                 semitone = semitone
                     .wrapping_add((chan_transposition.wrapping_add(layer.transposition)) as u8);
-                layer.semitone = semitone;
                 let drum = self
                     .drum(font, semitone)
                     .map(|d| (d.release, d.pan, d.tuned.tuning));
                 let layer = &mut self.layers[l];
                 let Some((release, pan, tuning)) = drum else {
                     layer.muted = true;
-                    layer.delay2 = layer.delay;
-                    return Ok(END);
+                    return Ok(None);
                 };
                 layer.adsr.envelope = Env::Drum {
                     font,
@@ -449,14 +436,12 @@ impl Driver<'_> {
             }
             1 => {
                 let layer = &mut self.layers[l];
-                layer.semitone = semitone;
                 let sfx = ((layer.transposition as u16) << 6).wrapping_add(u16::from(semitone));
                 let tuning = self.effect(font, sfx).map(|t| t.tuning);
                 let layer = &mut self.layers[l];
                 let Some(tuning) = tuning else {
                     layer.muted = true;
-                    layer.delay2 = layer.delay.wrapping_add(1);
-                    return Ok(END);
+                    return Ok(None);
                 };
                 layer.tuned = Some(TunedRef::Effect { font, id: sfx });
                 layer.freq_scale = tuning;
@@ -468,10 +453,9 @@ impl Driver<'_> {
                         .wrapping_add(chan_transposition)
                         .wrapping_add(layer.transposition)) as u8,
                 );
-                self.layers[l].semitone = semitone;
                 if semitone >= 0x80 {
                     self.layers[l].muted = true;
-                    return Ok(END);
+                    return Ok(None);
                 }
                 let layer = &self.layers[l];
                 let instrument = if layer.inst_or_wave == 0xFF {
@@ -547,7 +531,6 @@ impl Driver<'_> {
         }
 
         let layer = &mut self.layers[l];
-        layer.delay2 = layer.delay;
         layer.freq_scale *= layer.bend;
         if layer.delay == 0 {
             let end = match layer.tuned {
@@ -566,7 +549,7 @@ impl Driver<'_> {
                     timed_speed(tempo, self.max_tempo, layer.delay, layer.portamento_time)?;
             }
         }
-        Ok(i32::from(same))
+        Ok(Some(same))
     }
 
     /// The sample an instrument plays a note with.

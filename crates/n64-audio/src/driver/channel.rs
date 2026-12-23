@@ -10,9 +10,7 @@ use super::{AdsrSettings, ChannelId, Driver, Env, InstRef, LayerId, Pool, PoolId
 #[derive(Clone, Debug, Default)]
 pub struct Channel {
     pub enabled: bool,
-    pub finished: bool,
     stop_script: bool,
-    pub muted: bool,
     pub has_instrument: bool,
     pub stereo_headset: bool,
     pub large_notes: bool,
@@ -69,9 +67,7 @@ impl Driver<'_> {
     pub(super) fn init_channel(&mut self, id: ChannelId) {
         let c = self.channel(id);
         c.enabled = false;
-        c.finished = false;
         c.stop_script = false;
-        c.muted = false;
         c.has_instrument = false;
         c.stereo_headset = false;
         c.transposition = 0;
@@ -128,14 +124,12 @@ impl Driver<'_> {
         self.pool_clear(PoolId::Channel(id));
         let c = self.channel(id);
         c.enabled = false;
-        c.finished = true;
     }
 
     /// Starts a channel, its script at `pc`.
     pub(super) fn enable_channel(&mut self, id: ChannelId, pc: usize) {
         let c = self.channel(id);
         c.enabled = true;
-        c.finished = false;
         c.script = Script::at(pc);
         c.delay = 0;
         for i in 0..4 {
@@ -196,26 +190,21 @@ impl Driver<'_> {
         layer.finished = true;
     }
 
-    /// Instrument `inst` of the channel's font, its envelope taken into
-    /// `adsr`; its id plus two, or 0 when the font hasn't it.
+    /// Instrument `inst` of the channel's font and the envelope it
+    /// brings, or none when the font hasn't it.
     pub(super) fn get_instrument(
         &self,
         id: ChannelId,
         inst: u8,
-    ) -> (u8, Option<InstRef>, Option<AdsrSettings>) {
+    ) -> Option<(InstRef, AdsrSettings)> {
         let font = self.channel_ref(id).font_id;
-        match self.instrument(font, inst) {
-            None => (0, None, None),
-            Some(i) => (
-                inst.wrapping_add(2),
-                Some(InstRef { font, inst }),
-                Some(AdsrSettings {
-                    decay_index: i.release,
-                    sustain: 0,
-                    envelope: Env::Inst { font, inst },
-                }),
-            ),
-        }
+        let release = self.instrument(font, inst)?.release;
+        let adsr = AdsrSettings {
+            decay_index: release,
+            sustain: 0,
+            envelope: Env::Inst { font, inst },
+        };
+        Some((InstRef { font, inst }, adsr))
     }
 
     /// Sets the channel's instrument, or its wave.
@@ -229,18 +218,17 @@ impl Driver<'_> {
             0x7F => c.inst_or_wave = 0,
             0x7E => c.inst_or_wave = 1,
             _ => {
-                let (found, instrument, adsr) = self.get_instrument(id, inst);
-                let c = self.channel(id);
-                c.inst_or_wave = i16::from(found);
-                if found == 0 {
+                let Some((instrument, adsr)) = self.get_instrument(id, inst) else {
+                    let c = self.channel(id);
+                    c.inst_or_wave = 0;
                     c.has_instrument = false;
                     return;
-                }
-                c.instrument = instrument;
-                if let Some(adsr) = adsr {
-                    c.adsr.envelope = adsr.envelope;
-                    c.adsr.decay_index = adsr.decay_index;
-                }
+                };
+                let c = self.channel(id);
+                c.inst_or_wave = i16::from(inst) + 2;
+                c.instrument = Some(instrument);
+                c.adsr.envelope = adsr.envelope;
+                c.adsr.decay_index = adsr.decay_index;
             }
         }
         self.channel(id).has_instrument = true;
@@ -479,8 +467,11 @@ impl Driver<'_> {
             0xE7 => {
                 let at = usize::from(a16);
                 let data = &self.players[p].data;
-                let b: Vec<u8> = (0..8).map(|i| at_u8(data, at + i)).collect::<Result<_>>()?;
-                self.set_params(id, [b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]);
+                let params = data
+                    .get(at..at + 8)
+                    .and_then(|b| b.try_into().ok())
+                    .context("a sequence read past its data")?;
+                self.set_params(id, params);
             }
             0xE8 => {
                 let player = &mut self.players[p];
@@ -753,16 +744,15 @@ impl Driver<'_> {
     }
 
     /// The channel's volume, pan and pitch into each of its layers' notes.
-    pub(super) fn channel_sound(&mut self, id: ChannelId, recalc: bool, apply_bend: bool) {
-        let (p, _) = id;
+    pub(super) fn channel_sound(&mut self, id: ChannelId, recalc: bool) {
+        let (p, ci) = id;
         let player = &self.players[p];
-        let (fade, muted, mute_scale, bend) = (
+        let (fade, muted, mute_scale) = (
             player.applied_fade_volume,
             player.muted,
             player.mute_volume_scale,
-            player.bend,
         );
-        let c = self.channel(id);
+        let c = &mut self.players[p].channels[ci];
         if c.changed_volume || recalc {
             let mut volume = c.volume * c.volume_scale * fade;
             if muted && c.mute_behavior & super::player::MUTE_SOFTEN != 0 {
@@ -773,21 +763,17 @@ impl Driver<'_> {
         if c.changed_pan {
             c.pan = i32::from(c.new_pan) * i32::from(c.pan_channel_weight);
         }
-        let mut freq = c.freq_scale;
-        if apply_bend {
-            freq *= bend;
-            c.changed_freq = true;
-        }
-        let c = self.channel_ref(id).clone_sound();
+        let freq = c.freq_scale;
         for l in c.layers.into_iter().flatten() {
             let layer = &mut self.layers[l];
             if !layer.enabled || layer.note.is_none() {
                 continue;
             }
-            let pan = (c.pan + i32::from(layer.pan) * (0x80 - i32::from(c.weight))) >> 7;
+            let pan =
+                (c.pan + i32::from(layer.pan) * (0x80 - i32::from(c.pan_channel_weight))) >> 7;
             if layer.needs_init {
                 layer.note_freq_scale = layer.freq_scale * freq;
-                layer.note_velocity = layer.velocity_square2 * c.volume;
+                layer.note_velocity = layer.velocity_square2 * c.applied_volume;
                 layer.note_pan = pan as u8;
                 layer.needs_init = false;
             } else {
@@ -795,39 +781,44 @@ impl Driver<'_> {
                     layer.note_freq_scale = layer.freq_scale * freq;
                 }
                 if c.changed_volume || recalc {
-                    layer.note_velocity = layer.velocity_square2 * c.volume;
+                    layer.note_velocity = layer.velocity_square2 * c.applied_volume;
                 }
                 if c.changed_pan {
                     layer.note_pan = pan as u8;
                 }
             }
         }
-        let c = self.channel(id);
         (c.changed_freq, c.changed_volume, c.changed_pan) = (false, false, false);
     }
 }
 
-/// What a sound pass reads of a channel.
-struct Sound {
-    layers: [Option<LayerId>; 4],
-    pan: i32,
-    weight: u8,
-    volume: f32,
-    changed_freq: bool,
-    changed_volume: bool,
-    changed_pan: bool,
-}
+#[cfg(test)]
+mod tests {
+    use super::super::super::fixture::rom_with;
+    use super::*;
 
-impl Channel {
-    fn clone_sound(&self) -> Sound {
-        Sound {
-            layers: self.layers,
-            pan: self.pan,
-            weight: self.pan_channel_weight,
-            volume: self.applied_volume,
-            changed_freq: self.changed_freq,
-            changed_volume: self.changed_volume,
-            changed_pan: self.changed_pan,
+    #[test]
+    fn a_channel_takes_its_eight_params_from_the_sequence() {
+        #[rustfmt::skip]
+        let seq = [
+            0xD7, 0x00, 0x01,   // channel 0 takes the player's font
+            0x90, 0x00, 0x09,   // channel 0 starts at 0x09
+            0xFD, 0x60,         // wait 96 ticks
+            0xFF,
+            0xE7, 0x00, 0x0D,   // channel: its params, from 0x0D
+            0xFF,
+            0x20, 0x02, 0x45, 0xFF, 0x01, 0x02, 0x03, 0x04,
+        ];
+        let rom = rom_with(&seq);
+        let mut driver = Driver::new(&rom, rom.song(0).unwrap()).unwrap();
+        for _ in 0..3 {
+            driver.update().unwrap();
         }
+        let c = driver.channel_ref((0, 0));
+        assert_eq!((c.mute_behavior, c.note_alloc_policy), (0x20, 2));
+        assert_eq!((c.note_priority, c.some_other_priority), (5, 4));
+        assert_eq!((c.transposition, c.new_pan), (-1, 1));
+        assert_eq!(c.pan_channel_weight, 2);
+        assert_eq!((c.target_reverb_vol, c.reverb_index), (3, 4));
     }
 }
