@@ -1,7 +1,7 @@
 //! The − menu's Randomizer tab: its place in the header, first of four.
 
 use super::dev::{get_bool, set_bool, single};
-use super::refill::entry;
+use super::refill::{entry, set_int};
 use super::start::current_banc;
 use super::{at, table};
 use crate::build::Message;
@@ -367,9 +367,7 @@ unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: At<GameData>) -> Sort {
 /// `gd` is GameData.
 unsafe fn write_sort(main: usize, o: &crate::Offsets, gd: At<GameData>, sort: Sort) {
     unsafe {
-        if let Some(at) = entry(gd, INT, SORT_KEY) {
-            at.set(Int::NOW, sort.key as i32);
-        }
+        set_int(gd, SORT_KEY, sort.key as i32);
         set_bool(main, o, gd, SORT_DOWN, sort.down);
     }
 }
