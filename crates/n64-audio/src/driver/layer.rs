@@ -26,13 +26,11 @@ pub struct Layer {
     pub stereo: u8,
     pub inst_or_wave: u8,
     gate_time: u8,
-    semitone: u8,
     portamento_target_note: u8,
     pub pan: u8,
     pub note_pan: u8,
     delay: i16,
     gate_delay: i16,
-    delay2: i16,
     portamento_time: u16,
     transposition: i16,
     short_note_default_delay: i16,
@@ -72,7 +70,6 @@ impl Layer {
         self.transposition = 0;
         self.delay = 0;
         self.gate_delay = 0;
-        self.delay2 = 0;
         self.note = None;
         self.instrument = None;
         self.freq_scale = 1.0;
@@ -386,9 +383,7 @@ impl Driver<'_> {
                 layer.gate_delay = layer.delay;
             }
         }
-        if (player.muted && channel.mute_behavior & (MUTE_STOP_NOTES | MUTE_4) != 0)
-            || channel.muted
-        {
+        if player.muted && channel.mute_behavior & (MUTE_STOP_NOTES | MUTE_4) != 0 {
             layer.muted = true;
             return Ok(END);
         }
@@ -423,14 +418,12 @@ impl Driver<'_> {
                 let layer = &mut self.layers[l];
                 semitone = semitone
                     .wrapping_add((chan_transposition.wrapping_add(layer.transposition)) as u8);
-                layer.semitone = semitone;
                 let drum = self
                     .drum(font, semitone)
                     .map(|d| (d.release, d.pan, d.tuned.tuning));
                 let layer = &mut self.layers[l];
                 let Some((release, pan, tuning)) = drum else {
                     layer.muted = true;
-                    layer.delay2 = layer.delay;
                     return Ok(END);
                 };
                 layer.adsr.envelope = Env::Drum {
@@ -449,13 +442,11 @@ impl Driver<'_> {
             }
             1 => {
                 let layer = &mut self.layers[l];
-                layer.semitone = semitone;
                 let sfx = ((layer.transposition as u16) << 6).wrapping_add(u16::from(semitone));
                 let tuning = self.effect(font, sfx).map(|t| t.tuning);
                 let layer = &mut self.layers[l];
                 let Some(tuning) = tuning else {
                     layer.muted = true;
-                    layer.delay2 = layer.delay.wrapping_add(1);
                     return Ok(END);
                 };
                 layer.tuned = Some(TunedRef::Effect { font, id: sfx });
@@ -468,7 +459,6 @@ impl Driver<'_> {
                         .wrapping_add(chan_transposition)
                         .wrapping_add(layer.transposition)) as u8,
                 );
-                self.layers[l].semitone = semitone;
                 if semitone >= 0x80 {
                     self.layers[l].muted = true;
                     return Ok(END);
@@ -547,7 +537,6 @@ impl Driver<'_> {
         }
 
         let layer = &mut self.layers[l];
-        layer.delay2 = layer.delay;
         layer.freq_scale *= layer.bend;
         if layer.delay == 0 {
             let end = match layer.tuned {

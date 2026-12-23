@@ -24,14 +24,12 @@ pub struct Player {
     pub muted: bool,
     pub recalc_volume: bool,
     stop_script: bool,
-    pub apply_bend: bool,
     state: u8,
     pub note_alloc_policy: u8,
     pub mute_behavior: u8,
     /// The fonts its sequence loads, the one it plays first last.
     pub fonts: Vec<u8>,
     pub default_font: u8,
-    index: i8,
     pub tempo: u16,
     tempo_acc: u16,
     tempo_change: u16,
@@ -46,7 +44,6 @@ pub struct Player {
     fade_volume_scale: f32,
     pub mute_volume_scale: f32,
     pub applied_fade_volume: f32,
-    pub bend: f32,
     pub channels: Vec<Channel>,
     script: Script,
     /// The short notes' velocity and gate tables: the driver's, or one in
@@ -54,16 +51,14 @@ pub struct Player {
     pub short_velocity: Option<usize>,
     pub short_gate: Option<usize>,
     pub pool: Pool,
-    script_counter: u32,
     io: [i8; 8],
     /// The tick each script place first ran in, for the loop.
     seen: Vec<Option<u32>>,
 }
 
 impl Player {
-    pub fn new(index: usize) -> Player {
+    pub fn new() -> Player {
         Player {
-            index: index as i8,
             channels: (0..CHANNELS).map(|_| Channel::default()).collect(),
             ..Player::default()
         }
@@ -76,11 +71,9 @@ impl Driver<'_> {
         let player = &mut self.players[p];
         player.enabled = false;
         player.muted = false;
-        player.apply_bend = false;
         player.io = [-1; 8];
         player.mute_behavior = MUTE_SOFTEN | MUTE_STOP_NOTES;
         player.fade_volume_scale = 1.0;
-        player.bend = 1.0;
         player.pool = Pool::default();
         self.reset_player(p);
     }
@@ -101,7 +94,6 @@ impl Driver<'_> {
         player.note_alloc_policy = 0;
         player.short_velocity = None;
         player.short_gate = None;
-        player.script_counter = 0;
         player.fade_volume = 1.0;
         player.fade_velocity = 0.0;
         player.mute_volume_scale = 0.5;
@@ -142,7 +134,6 @@ impl Driver<'_> {
         player.script = Script::at(0);
         player.delay = 0;
         player.finished = false;
-        player.index = p as i8;
         Ok(())
     }
 
@@ -173,7 +164,6 @@ impl Driver<'_> {
         if player.muted && player.mute_behavior & MUTE_STOP_SCRIPT != 0 {
             return Ok(());
         }
-        player.script_counter = player.script_counter.wrapping_add(1);
         player.tempo_acc = player.tempo_acc.wrapping_add(player.tempo);
         player.tempo_acc = player
             .tempo_acc
@@ -309,7 +299,7 @@ impl Driver<'_> {
                 let bits = s.s16(data)? as u16;
                 self.setup_channels(p, bits);
             }
-            0xD6 => {
+            0xD6 | 0xC5 => {
                 s.s16(data)?;
             }
             0xD5 => player.mute_volume_scale = f32::from(s.u8(data)? as i8) / 127.0,
@@ -353,7 +343,6 @@ impl Driver<'_> {
                 player.stop_script = true;
                 return Ok(false);
             }
-            0xC5 => player.script_counter = u32::from(s.s16(data)? as u16),
             0xEF => {
                 s.s16(data)?;
                 s.u8(data)?;
@@ -361,10 +350,10 @@ impl Driver<'_> {
             0xC4 => {
                 let mut target = s.u8(data)?;
                 if target == 0xFF {
-                    target = player.index as u8;
+                    target = p as u8;
                 }
                 let seq = s.u8(data)?;
-                let own = target == player.index as u8;
+                let own = usize::from(target) == p;
                 ensure!(
                     usize::from(target) < self.players.len(),
                     "a sequence started on player {target}"
@@ -440,10 +429,10 @@ impl Driver<'_> {
         if player.recalc_volume {
             player.applied_fade_volume = player.fade_volume * player.fade_volume_scale;
         }
-        let (recalc, bend) = (player.recalc_volume, player.apply_bend);
+        let recalc = player.recalc_volume;
         for c in 0..CHANNELS {
             if self.players[p].channels[c].enabled {
-                self.channel_sound((p, c), recalc, bend);
+                self.channel_sound((p, c), recalc);
             }
         }
         self.players[p].recalc_volume = false;

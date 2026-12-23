@@ -10,9 +10,7 @@ use super::{AdsrSettings, ChannelId, Driver, Env, InstRef, LayerId, Pool, PoolId
 #[derive(Clone, Debug, Default)]
 pub struct Channel {
     pub enabled: bool,
-    pub finished: bool,
     stop_script: bool,
-    pub muted: bool,
     pub has_instrument: bool,
     pub stereo_headset: bool,
     pub large_notes: bool,
@@ -69,9 +67,7 @@ impl Driver<'_> {
     pub(super) fn init_channel(&mut self, id: ChannelId) {
         let c = self.channel(id);
         c.enabled = false;
-        c.finished = false;
         c.stop_script = false;
-        c.muted = false;
         c.has_instrument = false;
         c.stereo_headset = false;
         c.transposition = 0;
@@ -128,14 +124,12 @@ impl Driver<'_> {
         self.pool_clear(PoolId::Channel(id));
         let c = self.channel(id);
         c.enabled = false;
-        c.finished = true;
     }
 
     /// Starts a channel, its script at `pc`.
     pub(super) fn enable_channel(&mut self, id: ChannelId, pc: usize) {
         let c = self.channel(id);
         c.enabled = true;
-        c.finished = false;
         c.script = Script::at(pc);
         c.delay = 0;
         for i in 0..4 {
@@ -753,14 +747,13 @@ impl Driver<'_> {
     }
 
     /// The channel's volume, pan and pitch into each of its layers' notes.
-    pub(super) fn channel_sound(&mut self, id: ChannelId, recalc: bool, apply_bend: bool) {
+    pub(super) fn channel_sound(&mut self, id: ChannelId, recalc: bool) {
         let (p, _) = id;
         let player = &self.players[p];
-        let (fade, muted, mute_scale, bend) = (
+        let (fade, muted, mute_scale) = (
             player.applied_fade_volume,
             player.muted,
             player.mute_volume_scale,
-            player.bend,
         );
         let c = self.channel(id);
         if c.changed_volume || recalc {
@@ -773,11 +766,7 @@ impl Driver<'_> {
         if c.changed_pan {
             c.pan = i32::from(c.new_pan) * i32::from(c.pan_channel_weight);
         }
-        let mut freq = c.freq_scale;
-        if apply_bend {
-            freq *= bend;
-            c.changed_freq = true;
-        }
+        let freq = c.freq_scale;
         let c = self.channel_ref(id).clone_sound();
         for l in c.layers.into_iter().flatten() {
             let layer = &mut self.layers[l];

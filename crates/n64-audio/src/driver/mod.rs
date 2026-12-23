@@ -181,7 +181,7 @@ impl<'r> Driver<'r> {
             rom,
             tables: &rom.tables,
             fonts: vec![None; rom.fonts()],
-            players: (0..PLAYERS).map(Player::new).collect(),
+            players: (0..PLAYERS).map(|_| Player::new()).collect(),
             layers: (0..LAYERS).map(|_| layer::Layer::default()).collect(),
             free_layers: Vec::new(),
             notes: (0..NOTES).map(|_| Note::default()).collect(),
