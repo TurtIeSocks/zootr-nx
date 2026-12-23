@@ -515,6 +515,9 @@ mod tests {
         assert_eq!(ready(Sizes::Plentiful, none), [4, 4, 2, 2, 2, 2]);
         let bombs = ready(Sizes::Custom, [10, 1, 3, 3, 1, 1]);
         assert_eq!(bombs[0], 9);
+        // Both ages' ammo at ten bundles fits beside one of everything else.
+        let arrows = ready(Sizes::Custom, [1, 1, 30, 30, 1, 1]);
+        assert_eq!(arrows[2..4], [9, 9]);
         // Too much for the game to keep: each still leaves five.
         let all = ready(Sizes::Custom, [10, 10, 6, 6, 10, 10]);
         assert!(all.iter().all(|n| *n == 1 || *n >= 4), "{all:?}");

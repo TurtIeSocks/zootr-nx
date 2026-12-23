@@ -34,9 +34,10 @@ pub(crate) const ENEMY_WEIGHTS: [Setting; 4] = [
 
 /// What one drop leaves at Custom, each with the kinds of
 /// [`crate::packs::AMMO`] it counts.
-pub(crate) const DROP_AMMO: [(Setting, &[usize]); 4] = [
+pub(crate) const DROP_AMMO: [(Setting, &[usize]); 5] = [
     (Setting::DropBombs, &[0]),
     (Setting::DropBombchus, &[1]),
+    (Setting::DropArrows, &[2, 3]),
     (Setting::DropNuts, &[4]),
     (Setting::DropSticks, &[5]),
 ];

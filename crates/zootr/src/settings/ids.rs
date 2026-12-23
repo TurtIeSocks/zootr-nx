@@ -39,6 +39,8 @@ words! {
         DropSizes = "drop-sizes";
         DropBombs = "drop-bombs";
         DropBombchus = "drop-bombchus";
+        /// Arrows or Deku Seeds: the game drops both from one row, by age.
+        DropArrows = "drop-arrows";
         DropNuts = "drop-nuts";
         DropSticks = "drop-sticks";
         BreakableDrops = "breakable-drops";

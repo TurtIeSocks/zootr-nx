@@ -362,6 +362,7 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
     (Setting::DropSizes, Later(RESOURCE_DROPS)),
     (Setting::DropBombs, Later(RESOURCE_DROPS)),
     (Setting::DropBombchus, Later(RESOURCE_DROPS)),
+    (Setting::DropArrows, Later(RESOURCE_DROPS)),
     (Setting::DropNuts, Later(RESOURCE_DROPS)),
     (Setting::DropSticks, Later(RESOURCE_DROPS)),
     (Setting::BreakableDrops, Later(RESOURCE_DROPS)),

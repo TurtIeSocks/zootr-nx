@@ -59,6 +59,10 @@ fn custom_drops() -> impl Iterator<Item = SettingDef> {
     const LABELS: [(&str, &str); DROP_AMMO.len()] = [
         ("Bombs in a Drop", "How many bombs one drop leaves"),
         ("Bombchus in a Drop", "How many Bombchus one drop leaves"),
+        (
+            "Arrows or Deku Seeds in a Drop",
+            "How many arrows one drop leaves an adult, or Deku Seeds a child, in bundles of three",
+        ),
         ("Deku Nuts in a Drop", "How many Deku Nuts one drop leaves"),
         (
             "Deku Sticks in a Drop",
@@ -70,7 +74,12 @@ fn custom_drops() -> impl Iterator<Item = SettingDef> {
     rows.map(move |((id, kinds), (label, description))| {
         let normal = crate::packs::AMMO[kinds[0]].normal();
         let place = place::RESOURCE_DROPS;
-        let def = number(id, place, label, description, (1, 10, 1), normal);
+        // Up to ten pieces of any kind.
+        let range = match id {
+            Setting::DropArrows => (3, 30, 3),
+            _ => (1, 10, 1),
+        };
+        let def = number(id, place, label, description, range, normal);
         any_of(&[custom], def)
     })
 }
@@ -284,6 +293,7 @@ mod tests {
         let settings = Settings::from([
             (Setting::DropSizes, Sizes::Custom.into()),
             (Setting::DropBombs, 7.into()),
+            (Setting::DropArrows, 12.into()),
             (Setting::EnemyDrops, DropPick::Custom.into()),
             (ENEMY_WEIGHTS[0], 80.into()),
         ]);
@@ -291,7 +301,7 @@ mod tests {
         assert!(!new_game.randomized);
         let drops = new_game.drops;
         assert_eq!(drops.sizes.sizes, Sizes::Custom);
-        assert_eq!(drops.sizes.custom, [7, 3, 6, 6, 2, 2]);
+        assert_eq!(drops.sizes.custom, [7, 3, 12, 12, 2, 2]);
         assert_eq!(drops.enemies.weights, [80, 25, 25, 25]);
         assert_eq!(drops.breakables.pick, DropPick::Vanilla);
         let schema = schema();
