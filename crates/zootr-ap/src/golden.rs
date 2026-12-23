@@ -168,6 +168,8 @@ mod tests {
     fn the_world_asks_for_as_many_free_checks() {
         let world = crate::data_dir().join("../__init__.py");
         let text = std::fs::read_to_string(world).unwrap();
-        assert!(text.contains(&format!("\nFREE = {FREE}\n")));
+        // By line: Windows checks the world out with CRLF.
+        let free = format!("FREE = {FREE}");
+        assert!(text.lines().any(|line| line == free));
     }
 }
