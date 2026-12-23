@@ -106,13 +106,16 @@ const PLAYED: &[Tool] = &[
     writes::PLAY,
 ];
 
-/// The tools that write to the game's memory whatever they're asked. `go`
-/// does with `warp` alone.
+/// The tools that write to the game's memory. `apply` doesn't with goals
+/// alone, and `go` does with `warp` too.
 const WRITES: [Tool; 4] = [writes::APPLY, writes::PLAY, things::SLAY, acts::WARP];
 
 /// Whether a call of `tool` with `args` writes to the game's memory: what
 /// it reads after may be its own doing.
 pub(crate) fn can_write(tool: &str, args: &Value) -> bool {
+    if tool == writes::APPLY.name {
+        return writes::Applying::deserialize(args).is_ok_and(|a| a.writes());
+    }
     WRITES.iter().any(|t| t.name == tool) || tool == acts::GO.name && args["warp"] == true
 }
 

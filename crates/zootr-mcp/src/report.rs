@@ -504,6 +504,7 @@ mod tests {
         call(&client, "go", json!({ "target": "FakeSign", "warp": true })).await;
         call(&client, "go", json!({ "target": "FakePost" })).await;
         call(&client, "slay", json!({})).await;
+        call(&client, "apply", json!({ "goals": ["FakeFlag_Done=true"] })).await;
         call(&client, "finish", json!({ "start": "fake-run" })).await;
         let md = written(&world);
         let writes = md.split("## Writes").nth(1).unwrap();
@@ -511,6 +512,10 @@ mod tests {
         assert!(writes.contains("FakeSign"), "{md}");
         assert!(writes.contains(" slay "), "{md}");
         assert!(!writes.contains("FakePost"), "{md}");
+        assert!(
+            !writes.contains(" apply "),
+            "goals alone write nothing: {md}"
+        );
         client.cancel().await.unwrap();
     }
 

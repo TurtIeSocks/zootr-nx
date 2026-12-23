@@ -20,6 +20,8 @@ use crate::slot::Reached;
 use crate::world::Known;
 
 pub(super) const APPLY: Tool = played!(apply, Role::Act, graced(dev::APPLY));
+/// `apply` of goals alone: they're read, so it's a sense.
+const APPLY_GOALS: Tool = played!(apply, Role::Sense, None);
 pub(super) const PLAY: Tool = played!(play, Role::Act, graced(event::BUDGET));
 
 /// `apply`'s arguments: a start's setup, each field as a start file
@@ -60,6 +62,17 @@ pub struct Applying {
 }
 
 impl Applying {
+    /// Whether it writes anything: goals are read, and a side with no near
+    /// is a side of nothing.
+    pub(super) fn writes(&self) -> bool {
+        self.spawn.is_some()
+            || !self.give.is_empty()
+            || !self.defaults.is_empty()
+            || !self.progress.is_empty()
+            || self.near.is_some()
+            || self.hour.is_some()
+    }
+
     fn setup(self) -> TestSetup {
         TestSetup {
             spawn: self.spawn,
@@ -99,24 +112,24 @@ impl Server {
         Parameters(applying): Parameters<Applying>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
+        let tool = match applying.writes() {
+            true => APPLY,
+            false => APPLY_GOALS,
+        };
         let ready = |_: &Runner, known: &Known, applying: Applying| {
+            let writes = applying.writes();
             let setup = applying.setup();
-            let written = TestSetup {
-                goals: Vec::new(),
-                side: None,
-                ..setup.clone()
-            };
-            if written.is_empty() && setup.goals.is_empty() {
+            if !writes && setup.goals.is_empty() {
                 let why = "give at least one field to write, or goals to read";
                 return Err(Said::refused("nothing to apply", why).into());
             }
             match refusals(known, &setup) {
                 bad if !bad.is_empty() => Err(bad_setup(bad).into()),
-                _ if written.is_empty() => Ok(Asked::Goals(setup.goals)),
+                _ if !writes => Ok(Asked::Goals(setup.goals)),
                 _ => Ok(Asked::Setup(setup)),
             }
         };
-        self.played(APPLY, applying, &context, ready, applied).await
+        self.played(tool, applying, &context, ready, applied).await
     }
 
     #[tool(
@@ -254,7 +267,7 @@ mod tests {
 
     use super::*;
     use crate::fake::Refusal;
-    use crate::fake_world::{Client, FakeWorld, call};
+    use crate::fake_world::{Client, FakeWorld, QUICK, call};
     use crate::server::played::{gated, playing, reached, unread};
 
     /// A setup the fake's names pass.
@@ -423,6 +436,21 @@ mod tests {
             .reaches
             .load(std::sync::atomic::Ordering::SeqCst);
         assert_eq!(reaches, 0, "nothing was written");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn goals_alone_are_read_past_the_box_and_on_a_busy_screen() {
+        let goals = || json!({ "goals": ["FakeFlag_Done=true"] });
+        let (client, world) = playing().await;
+        world.pass(QUICK.minute * 20);
+        let said = call(&client, "apply", goals()).await;
+        assert_eq!(said["outcome"], "goals read", "{said}");
+        client.cancel().await.unwrap();
+        let (client, world) = playing().await;
+        world.fakes.opening(true);
+        let said = call(&client, "apply", goals()).await;
+        assert_eq!(said["outcome"], "goals read", "{said}");
         client.cancel().await.unwrap();
     }
 
