@@ -324,16 +324,6 @@ impl Turn {
         Ok(turn)
     }
 
-    /// `claude`, `maintainer` or `free`.
-    pub fn player(name: &str) -> Result<Option<Player>> {
-        Ok(match name {
-            "claude" => Some(Player::Claude),
-            "maintainer" => Some(Player::Maintainer),
-            "free" => None,
-            _ => bail!("{name} isn't claude, maintainer or free"),
-        })
-    }
-
     /// Refuses unless the turn is Claude session `session`'s.
     pub fn ensure_held(&self, session: &str) -> Result<()> {
         ensure!(

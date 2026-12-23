@@ -1,9 +1,10 @@
 //! The command tree: the arguments each command takes and what they mean,
 //! with the value parsers and the settings they resolve to.
 
+use std::fmt::{self, Display, Formatter};
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 
 use super::dev_args::{Dev, MemCommand};
 use super::logic_args::LogicCommand;
@@ -106,10 +107,31 @@ pub(super) enum DrillReport {
     },
 }
 
+/// A step `zootr turn` takes.
+#[derive(Clone, Copy, ValueEnum)]
+pub(super) enum Step {
+    Claude,
+    Maintainer,
+    Free,
+    Join,
+    Wait,
+    Reserve,
+    Build,
+    Serve,
+}
+
+impl Display for Step {
+    /// The word the command line takes.
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let value = self.to_possible_value().expect("no step is skipped");
+        f.write_str(value.get_name())
+    }
+}
+
 /// `zootr turn`'s step and who takes it.
 #[derive(Args)]
 pub(super) struct TurnArgs {
-    pub to: Option<String>,
+    pub to: Option<Step>,
     /// Why, or what's being tested.
     #[arg(long, default_value = "")]
     pub note: String,
