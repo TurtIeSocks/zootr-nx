@@ -384,7 +384,7 @@ impl std::error::Error for NoSpot {}
 fn arrives(romfs: &Romfs, spawn: &str, teleport: bool) -> Result<()> {
     let place = Place::parse(spawn)?;
     match teleport {
-        true => super::known(&place, &super::places(romfs)?),
+        true => super::sendable(romfs, &place),
         false => zootr_edits::spawn::check(romfs, spawn),
     }
 }

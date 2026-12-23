@@ -103,6 +103,19 @@ pub fn known(place: &Place, places: &BTreeSet<Place>) -> Result<()> {
     .into())
 }
 
+/// Refuses `place` unless the game itself takes Link there, by a scene exit
+/// ([`known`]) or by an event, as into the Iron Knuckle's arena.
+pub fn sendable(romfs: &Romfs, place: &Place) -> Result<()> {
+    let refused = match known(place, &places(romfs)?) {
+        Ok(()) => return Ok(()),
+        Err(refused) => refused,
+    };
+    match world::destinations(romfs)?.contains(&place.to_string()) {
+        true => Ok(()),
+        false => Err(refused),
+    }
+}
+
 /// Where each arrival point in `map` is, by its spot's name.
 pub fn spots(romfs: &Romfs, map: &str) -> Result<HashMap<String, [f32; 3]>> {
     Ok(placed::placements_in(romfs, map)?
@@ -166,6 +179,7 @@ pub fn nearest_first<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr_game::game::dev_dump;
     use zootr_game::known::{field, map};
 
     fn place(text: &str) -> Place {
@@ -252,6 +266,17 @@ mod tests {
         );
         let err = known(&place("Nowhere/Spot"), &places).unwrap_err();
         assert!(err.to_string().contains("probe places"), "{err}");
+    }
+
+    #[test]
+    fn a_teleport_goes_where_an_event_takes_him_too() {
+        let Some(romfs) = dev_dump() else { return };
+        let arena = map::IRON_KNUCKLE_WHITE_STAGE;
+        let place = |spot: &str| place(&format!("{arena}/{spot}"));
+        // No exit arrives there: an event takes him in.
+        assert!(!places(&romfs).unwrap().contains(&place(arena)));
+        assert!(sendable(&romfs, &place(arena)).is_ok());
+        assert!(sendable(&romfs, &place("Nowhere")).is_err());
     }
 
     #[test]
