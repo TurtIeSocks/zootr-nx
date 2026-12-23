@@ -753,6 +753,7 @@ pub enum DecodeSequenceError {
     MissingByteForRleLlTable,
     MissingByteForRleOfTable,
     MissingByteForRleMlTable,
+    BadRleCode { code: u8 },
 }
 
 #[cfg(feature = "std")]
@@ -805,6 +806,9 @@ impl core::fmt::Display for DecodeSequenceError {
             }
             DecodeSequenceError::MissingByteForRleMlTable => {
                 write!(f, "Need a byte to read for RLE ml table")
+            }
+            DecodeSequenceError::BadRleCode { code } => {
+                write!(f, "RLE code {code} is past its table's largest")
             }
         }
     }
