@@ -33,7 +33,7 @@ impl Rescues {
         std::thread::spawn(move || {
             std::thread::sleep(SETTLE);
             let mut at = app.state::<Rescues>().0.lock().unwrap().at().clone();
-            if at.map.is_empty() {
+            if at.map.is_empty() || at.spot.is_empty() {
                 read_failed(&mut at);
             }
             keep(at);
