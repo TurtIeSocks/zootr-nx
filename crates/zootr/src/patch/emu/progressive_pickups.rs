@@ -90,7 +90,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
                     m.uc.mem_read(arg, &mut text).unwrap();
                     if text == owned.as_bytes() { 123 } else { 42 }
                 }
-                call if call == b.funcs.get_bool => {
+                call if call == b.funcs.get_bool || call == b.funcs.get_bool_exp => {
                     let out = m.uc.reg_read(R::X1).unwrap();
                     let hash = m.uc.reg_read(R::X2).unwrap();
                     m.uc.mem_write(out, &[u8::from(hash == 123)]).unwrap();
@@ -113,8 +113,9 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
     }
 }
 
-/// Runs Link's update into its own body, answering the rescue's Bool read
-/// each frame (not loading) and failing on any other call into the game.
+/// Runs Link's update into its own body, answering each frame's reads of a
+/// Bool or a BoolExp with false (not loading) and failing on any other call
+/// into the game.
 fn to_own_body(m: &mut Machine) {
     let b = m.h.build;
     let (update, on) = m.h.into_hook(b.entries.link_update).unwrap();
@@ -124,7 +125,10 @@ fn to_own_body(m: &mut Machine) {
         if call == on {
             return;
         }
-        assert_eq!(call, b.funcs.get_bool, "unexpected game call at {call:#x}");
+        assert!(
+            [b.funcs.get_bool, b.funcs.get_bool_exp].contains(&call),
+            "unexpected game call at {call:#x}"
+        );
         resume = m.uc.reg_read(R::X30).unwrap();
         let out = m.uc.reg_read(R::X1).unwrap();
         m.uc.mem_write(out, &[0]).unwrap();
