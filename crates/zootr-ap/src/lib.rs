@@ -10,6 +10,7 @@ use anyhow::{Context, Result};
 use oot_api::{DefeatGanon, Step};
 use ounce_romfs::Romfs;
 
+use zootr_game::progress::Run;
 use zootr_ids::settings::Setting;
 
 pub mod bench;
@@ -39,6 +40,7 @@ pub use compat::write as write_compat;
 pub use zootr_seed::ap_seed::options::*;
 pub use zootr_seed::ap_seed::{AP_COMPAT, ApSeed, GAME, Placed, RECEIVED, Resolved, check_room};
 use zootr_seed::ap_seed::{deal, ids};
+use zootr_seed::generate::{self, Extras, Report};
 
 /// The step Ganon's defeat reaches once his last fight is over.
 pub const GOAL_DONE: Step = DefeatGanon::Complete;
@@ -91,13 +93,17 @@ pub const JOINT: &[&[Setting]] = &[
     &[Setting::DungeonRewards, Setting::LinksPocket],
 ];
 
-/// Where the world's data lives in the repo. Cargo's run-time
-/// `CARGO_MANIFEST_DIR` comes first: CI's test binary can be another job's
-/// build, whose baked-in checkout is gone.
+/// This crate's folder in the repo. Cargo's run-time `CARGO_MANIFEST_DIR`
+/// comes first: CI's test binary can be another job's build, whose baked-in
+/// checkout is gone.
+fn crate_dir() -> PathBuf {
+    let dir = std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from);
+    dir.unwrap_or_else(|| env!("CARGO_MANIFEST_DIR").into())
+}
+
+/// Where the world's data lives in the repo.
 pub fn data_dir() -> PathBuf {
-    let crate_dir = std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from);
-    let crate_dir = crate_dir.unwrap_or_else(|| env!("CARGO_MANIFEST_DIR").into());
-    crate_dir.join("../../ap/znx/data")
+    crate_dir().join("../../ap/znx/data")
 }
 
 /// Export into `dir`, keeping the ids its `ids.json` already gave out.
@@ -108,6 +114,13 @@ pub fn write(romfs: &Romfs, dir: &Path) -> Result<()> {
         std::fs::write(dir.join(name), text)?;
     }
     Ok(())
+}
+
+/// What `seed`'s slot makes of the game, its mod written nowhere for good.
+fn opened(romfs: &Romfs, seed: &ApSeed) -> Result<Report> {
+    let (settings, extras) = (seed.full_settings(), Extras::ap(seed.clone()));
+    let run = Run::silent();
+    generate::throwaway(|dir| generate::generate(romfs, dir, seed.seed, &settings, &extras, &run))
 }
 
 /// The ids `dir` already gave out, or for a folder without them the ones

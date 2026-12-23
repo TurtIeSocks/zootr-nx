@@ -123,11 +123,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let mut added = Vec::new();
     for (seed, v) in built.iter().zip(&variants) {
         if Shuffle::of(&seed.dealt.new_game).any() {
-            let picks = v
-                .key
-                .known()
-                .map(|(id, value)| json!({ "setting": word(id, value) }));
-            let when = all(picks.collect());
+            let when = picked(&v.key);
             let edges = added_edges(w, &seed.world, &moved).context("checked as built")?;
             added.extend(edges.into_iter().map(|e| (e, when.clone())));
         }
@@ -164,12 +160,8 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let mut ages: Vec<Value> = Vec::new();
     for (seed, v) in built.iter().zip(&variants) {
         if seed.dealt.new_game.age != age {
-            let picks = v
-                .key
-                .known()
-                .map(|(id, value)| json!({ "setting": word(id, value) }));
-            let start =
-                json!({ "age": seed.dealt.new_game.age.to_string(), "when": all(picks.collect()) });
+            let age = seed.dealt.new_game.age.to_string();
+            let start = json!({ "age": age, "when": picked(&v.key) });
             if !ages.contains(&start) {
                 ages.push(start);
             }
@@ -298,6 +290,12 @@ impl Laps {
     }
 }
 
+/// The rule that every setting in `settings` has its value there.
+fn picked(settings: &Settings) -> Value {
+    let words = (settings.known()).map(|(id, value)| json!({ "setting": word(id, value) }));
+    all(words.collect())
+}
+
 /// Each start flag an option sets, and the settings that set it.
 type FlagSettings = BTreeMap<String, Vec<Value>>;
 /// Each item an option starts Link with, the settings and how many.
@@ -318,10 +316,7 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
         let mut s = base.clone();
         s.lay(overlay.clone());
         let start = held::start(&zootr_edits::start_edits::new_game(&s)?);
-        let words = overlay
-            .known()
-            .map(|(id, v)| json!({ "setting": word(id, v) }));
-        let rule = all(words.collect());
+        let rule = picked(&overlay);
         for f in (start.flags()).difference(base_seed.start.flags()) {
             flag_settings
                 .entry(f.clone())
@@ -728,6 +723,19 @@ mod tests {
         out
     }
 
+    /// A renamed item would drop out of the list without a word. One a rule
+    /// asks for is progression instead.
+    #[test]
+    fn every_useful_item_is_one_of_the_world_s() {
+        let items = std::fs::read(crate::data_dir().join("items.json")).unwrap();
+        let items: Vec<Value> = serde_json::from_slice(&items).unwrap();
+        for name in USEFUL {
+            let item = items.iter().find(|i| i["name"] == *name);
+            let class = item.and_then(|i| i["class"].as_str());
+            assert!(matches!(class, Some("useful" | "progression")), "{name}");
+        }
+    }
+
     /// Each case's seed fills on its own, so the cases run in parallel.
     fn assert_rows_match(romfs: &Romfs, cases: impl IntoIterator<Item = Settings>) {
         let cases: Vec<Settings> = cases.into_iter().collect();
@@ -785,7 +793,7 @@ mod tests {
 
     /// Each pair of options at each pair of other values. About 2,900 CPU
     /// seconds and growing with the square of the options, so it runs once
-    /// a day, in the dump runner's slow tier (`dump-suite.sh daily`). Run
+    /// a day, in the dump runner's slow tier (`dump-suite.sh sweep`). Run
     /// it locally with `ZOOTR_NIGHTLY=1`.
     #[test]
     fn each_pair_of_options_keeps_its_seeds_rows() {

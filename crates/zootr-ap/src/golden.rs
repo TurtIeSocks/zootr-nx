@@ -15,49 +15,47 @@ use super::ids::Ids;
 use super::seed::Seed;
 use super::{OPTIONS, SETS};
 use zootr_game::rng::Rng;
-use zootr_ids::settings::{Setting, SettingDef, Settings, schema};
+use zootr_ids::settings::{Setting, SettingDef, Settings, def};
 use zootr_logic::keys::KeyModes;
 
-/// Shares of the pool each case holds, from none to all of it: the goal
-/// only shows once enough is in hand.
-const SHARES: [usize; 5] = [0, 1, 2, 3, 4];
-const OF: usize = 4;
+/// How many shares a case splits the pool in. Its first row holds none, and
+/// each after it one more, up to all: the goal only shows once enough is in
+/// hand.
+const SHARES: usize = 4;
 
 /// Every AP option's value in `settings`, by `default` if unset: a set's
 /// as the children it holds on.
-fn exposed(
+fn values(
     settings: &Settings,
     default: fn(&SettingDef) -> Value,
-) -> Result<serde_json::Map<String, Value>> {
-    let defs = schema();
-    let value = |id: Setting| -> Result<Value> {
-        let def = defs.iter().find(|d| d.id == id);
-        let def = def.with_context(|| format!("no setting {id}"))?;
-        Ok(settings.get(id).cloned().unwrap_or_else(|| default(def)))
+) -> serde_json::Map<String, Value> {
+    let value = |id: Setting| {
+        let set = settings.get(id).cloned();
+        set.unwrap_or_else(|| default(def(id)))
     };
     let mut out = serde_json::Map::new();
     for &id in OPTIONS {
-        out.insert(id.to_string(), value(id)?);
+        out.insert(id.to_string(), value(id));
     }
     for set in SETS {
         let mut on = Vec::new();
         for d in set.members() {
-            if value(d.id)? == Value::Bool(true) {
+            if value(d.id) == Value::Bool(true) {
                 on.push(json!(d.id));
             }
         }
         out.insert(set.id.into(), Value::Array(on));
     }
-    Ok(out)
+    out
 }
 
 /// Each AP option in `settings` off its default in the world, which reads
 /// one left out as that.
-fn changed(settings: &Settings) -> Result<serde_json::Map<String, Value>> {
-    let defaults = exposed(&Settings::new(), super::default_of)?;
-    let mut out = exposed(settings, |d| d.kind.default_value())?;
+fn changed(settings: &Settings) -> serde_json::Map<String, Value> {
+    let defaults = values(&Settings::new(), super::default_of);
+    let mut out = values(settings, |d| d.kind.default_value());
     out.retain(|id, v| defaults.get(id) != Some(v));
-    Ok(out)
+    out
 }
 
 /// `items`, names from the export's items, as their ids: a repeated one as
@@ -85,10 +83,10 @@ pub fn case(
     slots: &[zootr_edits::shops::Slot],
 ) -> Result<Value> {
     let mut rows = Vec::new();
-    for share in SHARES {
+    for share in 0..=SHARES {
         let mut pool = seed.dealt.pool.clone();
-        Rng::new((n * OF + share) as u64).shuffle(&mut pool);
-        pool.truncate(pool.len() * share / OF);
+        Rng::new((n * SHARES + share) as u64).shuffle(&mut pool);
+        pool.truncate(pool.len() * share / SHARES);
         let mut have = seed.start.clone();
         pool.iter().for_each(|i| have.add(i));
         let play = seed.play(&have);
@@ -122,7 +120,7 @@ pub fn case(
         })
         .collect();
     let mut case =
-        json!({ "settings": changed(settings)?, "prices": prices, "parts": parts, "rows": rows });
+        json!({ "settings": changed(settings), "prices": prices, "parts": parts, "rows": rows });
     // The world rolls its own doors and starts too: a case that moves any
     // takes the seed's, each door as `EXIT=TARGET`.
     if !rolled.doors.is_empty() {
@@ -160,4 +158,16 @@ pub fn write(cases: &[Value]) -> Result<String> {
     let lines = cases.iter().map(serde_json::to_string);
     let lines = lines.collect::<serde_json::Result<Vec<_>>>()?;
     Ok(format!("[\n{}\n]\n", lines.join(",\n")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_world_asks_for_as_many_free_checks() {
+        let world = crate::data_dir().join("../__init__.py");
+        let text = std::fs::read_to_string(world).unwrap();
+        assert!(text.contains(&format!("\nFREE = {FREE}\n")));
+    }
 }

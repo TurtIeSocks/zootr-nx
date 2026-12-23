@@ -154,7 +154,7 @@ pub(super) fn room_command(game: &Path, cmd: RoomCommand) -> Result<()> {
         }
         RoomCommand::Setup { on, at } => {
             let ap = Archipelago::find(at.archipelago, &home)?;
-            let rev = zootr_ap::bench::git(&ap.checkout, &["rev-parse", "HEAD"])?;
+            let rev = room::git(&ap.checkout, &["rev-parse", "HEAD"])?;
             there(&on)?.setup(&rev)?;
             println!("Archipelago {} ready on {on}", &rev[..9]);
             Ok(())
@@ -167,16 +167,7 @@ pub(super) fn room_command(game: &Path, cmd: RoomCommand) -> Result<()> {
         RoomCommand::Status { json: false } => {
             match Room::load(&home)? {
                 None => println!("no room is up"),
-                Some(room) => {
-                    let state = if room.alive() { "up" } else { "stopped" };
-                    println!(
-                        "{state} at {} ({}, seed {})",
-                        room.address(),
-                        room.preset,
-                        room.seed
-                    );
-                    println!("{}", room.log_tail(8));
-                }
+                Some(room) => println!("{}", room.status()?),
             }
             Ok(())
         }

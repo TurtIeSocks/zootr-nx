@@ -28,16 +28,14 @@ use super::ids::Ids;
 use super::{AP_COMPAT, ApSeed, GOAL_DONE, OPTIONS, RECEIVED, goal, names};
 use zootr_game::gamedata::{GameData, hash};
 use zootr_game::known::ItemName;
-use zootr_game::progress::Run;
 use zootr_game::saved::DEATHS;
-use zootr_ids::settings::{Kind, schema};
+use zootr_ids::settings::{Kind, def};
 use zootr_seed::ap_seed::SAMPLE;
-use zootr_seed::generate::{self, Extras};
 use zootr_seed::tracker::Tracker;
 
 /// Where the contract is kept, in the source tree.
 fn snapshot() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/testdata/compat.json")
+    super::crate_dir().join("src/testdata/compat.json")
 }
 
 /// What a game in progress holds this app to.
@@ -122,7 +120,6 @@ fn items() -> Result<BTreeMap<u64, Item>> {
 /// Each exposed setting's values: a toggle, a choice's ids, a number's
 /// range, or a start inventory.
 fn settings() -> BTreeMap<String, Value> {
-    let defs = schema();
     let values = |kind: &Kind| match kind {
         Kind::Toggle { .. } => json!("toggle"),
         Kind::Choice { options, .. } => json!(options.iter().map(|c| &c.id).collect::<Vec<_>>()),
@@ -131,8 +128,7 @@ fn settings() -> BTreeMap<String, Value> {
         Kind::Goal { .. } => json!("goal"),
     };
     (OPTIONS.iter())
-        .filter_map(|id| defs.iter().find(|d| d.id == *id))
-        .map(|d| (d.id.to_string(), values(&d.kind)))
+        .map(|&id| (id.to_string(), values(&def(id).kind)))
         .collect()
 }
 
@@ -154,10 +150,7 @@ fn checks(romfs: &Romfs) -> Result<BTreeMap<u64, String>> {
         compat: Some(AP_COMPAT),
         ..ApSeed::from_zip(SAMPLE)?
     };
-    let (settings, extras) = (seed.full_settings(), Extras::ap(seed.clone()));
-    let run = Run::silent();
-    let report =
-        generate::throwaway(|d| generate::generate(romfs, d, seed.seed, &settings, &extras, &run))?;
+    let report = super::opened(romfs, &seed)?;
     let tracker = Tracker::new(&GameData::named(romfs)?, &report.spots)?;
     let ids = Ids::load()?;
     Ok((report.spots.iter())

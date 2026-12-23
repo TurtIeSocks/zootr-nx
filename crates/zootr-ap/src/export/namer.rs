@@ -87,11 +87,11 @@ fn named(node: &str, era: Era) -> String {
     }
 }
 
-/// `name` with `part` put before its copy's era and kind, where its
-/// `-adult` or `-child` starts.
-fn before_copy(name: &str, part: &str) -> String {
-    let at = (name.find("-adult").or_else(|| name.find("-child"))).unwrap_or(name.len());
-    format!("{}{part}{}", &name[..at], &name[at..])
+/// `name` split where its copy's era and kind start, its `-adult` or
+/// `-child`.
+fn at_copy(name: &str) -> (&str, &str) {
+    let at = name.find("-adult").or_else(|| name.find("-child"));
+    name.split_at(at.unwrap_or(name.len()))
 }
 
 /// A place's name. An overworld region, `{node}#{region}`, is the region,
@@ -104,14 +104,14 @@ fn place_name(place: &str, era: Era) -> String {
     match zootr_logic::logic::regions::split(place) {
         Some((node, region)) => {
             let name = named(node, era);
-            let copy = (name.find("-adult").or_else(|| name.find("-child")))
-                .map_or(name.as_str(), |at| &name[at..]);
-            format!("{region}{copy}")
+            format!("{region}{}", at_copy(&name).1)
         }
         None => match place.split_once('#') {
             Some((node, room)) => {
                 let room = room.replace(zootr_logic::logic::LEVEL, "-water-");
-                before_copy(&named(node, era), &format!("-room-{room}"))
+                let name = named(node, era);
+                let (map, copy) = at_copy(&name);
+                format!("{map}-room-{room}{copy}")
             }
             None => named(place, era),
         },

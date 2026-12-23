@@ -12,9 +12,7 @@ use super::options::{SPLIT, exposed};
 use crate::checks::ItemCheck;
 use crate::english::same;
 use crate::known::ItemName;
-use crate::settings::{
-    IceTraps, Id, Kind, NewGame, Pick, Scrubs, Setting, Settings, Sizes, schema,
-};
+use crate::settings::{IceTraps, Id, Kind, NewGame, Pick, Scrubs, Setting, Settings, Sizes, def};
 use crate::shuffle::{self, Fixed};
 use crate::{ice_traps, item_names};
 
@@ -142,12 +140,9 @@ pub fn pinned() -> Settings {
 /// and every split's parts at their first value, so a seed at the split's
 /// option deals the same each build.
 pub fn base() -> Settings {
-    let defs = schema();
     let mut s = pinned();
     for id in exposed() {
-        if let Some(d) = defs.iter().find(|d| d.id == id)
-            && let Kind::Toggle { .. } = d.kind
-        {
+        if let Kind::Toggle { .. } = def(id).kind {
             s.or_set(id, false);
         }
     }

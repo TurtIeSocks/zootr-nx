@@ -7,14 +7,14 @@ use super::game::Game;
 
 /// A death from the room.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Death {
-    pub source: String,
-    pub cause: Option<String>,
+pub(crate) struct Death {
+    pub(crate) source: String,
+    pub(crate) cause: Option<String>,
 }
 
 /// What a look did.
 #[derive(Debug, PartialEq)]
-pub enum Done {
+pub(crate) enum Done {
     /// Link died: tell the room.
     Died,
     /// Link was killed for a death from the room.
@@ -50,7 +50,7 @@ struct Dying {
 }
 
 #[derive(Debug, Default)]
-pub struct Deaths {
+pub(crate) struct Deaths {
     /// The latest death from the room, waiting for Link to be in play.
     held: Option<Death>,
     dying: Option<Dying>,
@@ -58,12 +58,12 @@ pub struct Deaths {
 
 impl Deaths {
     /// A death from the room. Several before Link is in play kill him once.
-    pub fn hold(&mut self, death: Death) {
+    pub(crate) fn hold(&mut self, death: Death) {
         self.held = Some(death);
     }
 
     /// Send Link's death, or kill him for the room's once he's in play.
-    pub fn look(&mut self, game: &mut impl Game) -> Result<Option<Done>> {
+    pub(crate) fn look(&mut self, game: &mut impl Game) -> Result<Option<Done>> {
         let died = game.died()?;
         let ready = game.ready()?;
         if let Some(d) = &mut self.dying {
