@@ -52,7 +52,7 @@ fn the_gates_write_their_goals() {
         let flow = crate::game::read_built(&romfs, &dir, &crate::flows::rel(crate::steps::BANC));
         let flow = ounce_formats::Flowchart::parse(&flow).unwrap().unwrap();
         let grants = crate::steps::arg(zootr_hook::goal_key::EVENT);
-        let copy = crate::key_tints::boss(crate::keys::castle());
+        let copy = crate::key_tints::boss(crate::dungeon::Dungeon::GanonsCastle);
         let goal = gd.expr(zootr_hook::goal_key::GOAL.0).unwrap();
         (
             goal.expect("every seed adds the key's goal"),

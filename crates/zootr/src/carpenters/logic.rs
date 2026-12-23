@@ -29,7 +29,7 @@ use oot_api::Ability;
 
 use super::{CARD, CELLS, Cell};
 use crate::key_tints;
-use crate::keys::FORTRESS_N;
+use crate::keys::KeyPlace;
 use crate::rules::{Book, Ctx, Need};
 use crate::settings::{FortressKeys, GerudoFortress, KeyMode, Setting};
 use crate::vocab::Event;
@@ -121,7 +121,7 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
         _ if mode.jailed() == 0 => Need::Always,
         FortressKeys::Rings => copies(1),
         FortressKeys::Singles => copies(mode.jailed() as u32),
-        FortressKeys::Mixed => match ctx.keys.mode(FORTRESS_N) {
+        FortressKeys::Mixed => match ctx.keys.mode(KeyPlace::Fortress) {
             KeyMode::Rings => copies(1),
             KeyMode::Singles => copies(mode.jailed() as u32),
         },

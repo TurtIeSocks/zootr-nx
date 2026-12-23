@@ -13,12 +13,12 @@ use zootr_hook::ui::znx::{
 };
 
 use super::data::{self, hook_flag, label};
+use crate::dungeon::Dungeon;
 use crate::gamedata::{GameData, got_flag};
 use crate::generate::Spot;
 use crate::gifts::{GIFTS, Gift};
 use crate::hints::{self, Hint};
 use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_flag};
-use crate::known::flag;
 use crate::packs::Packs;
 use crate::seed_names::SeedNames;
 use crate::settings::DungeonRewards;
@@ -38,17 +38,16 @@ pub fn lines(
 ) -> Result<Vec<(String, String)>> {
     let tracker = Tracker::new(gd, spots)?;
     let (folders, _) = data::folders(spots);
-    let rewards = crate::grid::DUNGEONS.map(|(d, ..)| reward(d.get()));
+    let rewards = || Dungeon::ALL.iter().map(|&d| reward(d));
     // A barren hint names no item.
     let items = hints.iter().filter(|h| h.kind == hints::Kind::Item);
-    let actors =
-        (items.map(|h| h.item.as_str())).chain(rewards.iter().flatten().map(|g| g.item.get()));
+    let actors = (items.map(|h| h.item.as_str())).chain(rewards().flatten().map(|g| g.item.get()));
     let names = SeedNames::load(romfs, actors)?.packs(packs)?;
 
     let mut lines = vec![];
     let mut dungeons = String::new();
-    let on_page = (crate::grid::DUNGEONS.iter().zip(rewards))
-        .filter_map(|((d, ..), r)| Some((d.get(), *folders.get(d.get())?, r)));
+    let on_page = (Dungeon::ALL.iter().zip(rewards()))
+        .filter_map(|(&d, r)| Some((d, *folders.get(d.name().get())?, r)));
     for (i, (dungeon, area, gift)) in on_page.enumerate() {
         let (got, name) = match gift {
             Some(g) => match spots.iter().find(|s| s.hash == g.hash()) {
@@ -61,11 +60,8 @@ pub fn lines(
         if !got.is_empty() {
             lines.push((Label::new(REWARD_NAME, i as u32, 1).text().into(), name));
         }
-        let held = |field| -> Vec<Flag> { vec![bool(&dungeon_flag(dungeon, field))] };
-        let boss = keys::dungeon_in(dungeon).is_some_and(keys::has_boss);
-        let map = crate::map_copies::DUNGEONS
-            .iter()
-            .any(|d| d.get() == dungeon);
+        let held = |field| -> Vec<Flag> { vec![bool(&dungeon_flag(dungeon.name(), field))] };
+        let (boss, map) = (dungeon.boss_key(), dungeon.has_map());
         let none = vec![];
         encode_dungeon(
             &mut dungeons,
@@ -116,21 +112,18 @@ pub fn lines(
     Ok(lines)
 }
 
-/// The reward gift of `dungeon`, a Banc folder, if a boss there gives one.
-fn reward(dungeon: &str) -> Option<&'static Gift> {
+/// The reward gift of `dungeon`, if a boss there gives one.
+fn reward(dungeon: Dungeon) -> Option<&'static Gift> {
     (GIFTS.iter())
-        .find(|g| g.setting == Some(DungeonRewards::Anywhere.at()) && g.area.get() == dungeon)
+        .find(|g| g.setting == Some(DungeonRewards::Anywhere.at()) && g.area == dungeon.name())
 }
 
 /// A dungeon's small key total and the hash of the Int counting them,
 /// none for a dungeon without keys.
-fn small_keys(dungeon: &str) -> (u8, u32) {
-    match keys::dungeon_in(dungeon) {
-        Some(n) => (
-            keys::dungeon(n).keys as u8,
-            murmur3(dungeon_flag(dungeon, flag::SMALL_KEY_NUM.get())),
-        ),
-        None => (0, 0),
+fn small_keys(dungeon: Dungeon) -> (u8, u32) {
+    match dungeon.keys() {
+        0 => (0, 0),
+        keys => (keys as u8, murmur3(keys::small_flag(dungeon))),
     }
 }
 
@@ -150,6 +143,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::hints::{Kind, Place};
+    use crate::known::flag;
     use crate::known::item;
     use zootr_hook::ui::znx::{LINES, Line, Part, Reads};
 

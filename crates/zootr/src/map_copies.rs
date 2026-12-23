@@ -13,25 +13,17 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::Tables;
 use crate::checks::ItemCheck;
 use crate::copies::{self, MADE, Sets};
+use crate::dungeon::Dungeon;
 use crate::keys;
-use crate::known::{Name, flag, flow, item};
+use crate::known::{Name, item};
 use crate::settings::MapsCompasses;
 use crate::text::{CopyLine, Named, Says};
 
-/// The dungeons with a map and compass. Each name is both the area its
-/// chests are in and its `DungeonInfo` member.
-pub const DUNGEONS: [&Name; 10] = [
-    flag::INSIDE_THE_DEKU_TREE,
-    flag::DODONGO_CAVERN,
-    flag::INSIDE_JABU_JABU_BELLY,
-    flag::FOREST_TEMPLE,
-    flag::FIRE_TEMPLE,
-    flag::WATER_TEMPLE,
-    flag::SHADOW_TEMPLE,
-    flag::SPIRIT_TEMPLE,
-    flow::BOTTOM_OF_THE_WELL,
-    flag::ICE_CAVERN,
-];
+/// The dungeons with a map and compass, in the order that numbers their
+/// copies.
+pub fn dungeons() -> impl Iterator<Item = Dungeon> {
+    Dungeon::ALL.iter().copied().filter(|d| d.has_map())
+}
 
 /// A map or a compass: the game's item it copies, the copy's name part and
 /// the `DungeonInfo` field it sets.
@@ -68,15 +60,16 @@ const KINDS: [Kind; 2] = [
     },
 ];
 
-/// Dungeon `n`'s copy of `kind`, counting from 1.
+/// The copy of `kind` for dungeon `n` of [`dungeons`], counting from 1.
 fn name(kind: &Kind, n: usize) -> String {
     format!("{MADE}{}{n:02}", kind.part)
 }
 
-/// Every copy, with its kind and dungeon number.
-static ALL: LazyLock<Vec<(String, Kind, usize)>> = LazyLock::new(|| {
-    let n = 1..=DUNGEONS.len();
-    (n.flat_map(|n| KINDS.map(|k| (name(&k, n), k, n)))).collect()
+/// Every copy, with its kind and its dungeon.
+static ALL: LazyLock<Vec<(String, Kind, Dungeon)>> = LazyLock::new(|| {
+    (dungeons().zip(1..))
+        .flat_map(|(d, n)| KINDS.map(|k| (name(&k, n), k, d)))
+        .collect()
 });
 
 /// Every copy, by actor.
@@ -92,10 +85,8 @@ pub fn is_copy(item: &str) -> bool {
 /// The copy `check`, a map or compass chest, brings to the pool: its own
 /// dungeon's. `None` for any other check.
 pub fn pooled(check: &ItemCheck) -> Option<&'static str> {
-    let n = DUNGEONS.iter().position(|d| **d == *check.area)? + 1;
-    let kind = KINDS.iter().position(|k| *k.template == *check.item)?;
     ALL.iter()
-        .find(|(_, k, m)| *m == n && k.part == KINDS[kind].part)
+        .find(|(_, k, d)| *d.name() == *check.area && *k.template == *check.item)
         .map(|(c, ..)| c.as_str())
 }
 
@@ -109,19 +100,13 @@ pub fn template(item: &str) -> Option<&'static Name> {
 /// What each copy sets as it's found: its dungeon's flag.
 pub fn sets() -> Vec<(String, Sets)> {
     (ALL.iter())
-        .map(|(c, k, n)| {
-            let flag = keys::dungeon_flag(DUNGEONS[n - 1], k.field);
-            (c.clone(), Sets::Bool(flag))
-        })
+        .map(|(c, k, d)| (c.clone(), Sets::Bool(keys::dungeon_flag(d.name(), k.field))))
         .collect()
 }
 
-/// The dungeon copy `item` belongs to, by its area name. `None` for any
-/// other item.
-pub fn dungeon(item: &str) -> Option<&'static Name> {
-    ALL.iter()
-        .find(|(c, ..)| c == item)
-        .map(|(_, _, n)| DUNGEONS[*n - 1])
+/// The dungeon copy `item` belongs to. `None` for any other item.
+pub fn dungeon(item: &str) -> Option<Dungeon> {
+    ALL.iter().find(|(c, ..)| c == item).map(|(_, _, d)| *d)
 }
 
 /// The new-game defaults that hold every dungeon's map and compass from the
@@ -130,10 +115,10 @@ pub fn dungeon(item: &str) -> Option<&'static Name> {
 pub fn defaults(maps: MapsCompasses) -> Vec<String> {
     match maps.held() {
         false => Vec::new(),
-        true => (DUNGEONS.iter())
+        true => dungeons()
             .flat_map(|d| {
                 [keys::IS_GET_MAP, keys::IS_GET_COMPASS]
-                    .map(|f| format!("{}=true", keys::dungeon_flag(d, f)))
+                    .map(|f| format!("{}=true", keys::dungeon_flag(d.name(), f)))
             })
             .collect(),
     }
@@ -141,16 +126,16 @@ pub fn defaults(maps: MapsCompasses) -> Vec<String> {
 
 /// A copy's name after its dungeon's, `area` naming one by its id.
 pub fn copy_name(item: &str, area: impl Fn(&str) -> String) -> Option<String> {
-    let (_, k, n) = ALL.iter().find(|(c, ..)| c == item)?;
-    Some(format!("{} {}", area(DUNGEONS[n - 1]), k.part))
+    let (_, k, d) = ALL.iter().find(|(c, ..)| c == item)?;
+    Some(format!("{} {}", area(d.name()), k.part))
 }
 
 /// The lines each copy's get shows, the game's map or compass lines
 /// naming its dungeon.
 pub fn captions() -> Vec<CopyLine> {
     (ALL.iter())
-        .flat_map(|(copy, k, n)| {
-            let place = DUNGEONS[n - 1].get();
+        .flat_map(|(copy, k, d)| {
+            let place = d.name().get();
             let says = k.text.map(|(english, bracketed)| {
                 Says::Named(Named {
                     place,
@@ -178,15 +163,8 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     for kind in KINDS {
         let template = ActorPack::load(romfs, kind.template)?;
-        for n in 1..=DUNGEONS.len() {
-            copies::copy(
-                builder,
-                tables,
-                &template,
-                &name(&kind, n),
-                &template.name,
-                true,
-            )?;
+        for (copy, ..) in ALL.iter().filter(|(_, k, _)| k.part == kind.part) {
+            copies::copy(builder, tables, &template, copy, &template.name, true)?;
         }
     }
     let copies: Vec<String> = ALL.iter().map(|(c, ..)| c.clone()).collect();

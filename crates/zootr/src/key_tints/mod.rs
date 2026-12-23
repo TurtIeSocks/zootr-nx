@@ -27,11 +27,11 @@ use crate::colors::paint::Color;
 #[cfg(test)]
 use crate::copies::as_credits;
 use crate::copies::{MADE, Sets, copy, own_pack, pointed};
+use crate::dungeon::Dungeon;
 use crate::keys::{
-    BOSS, DUNGEONS, Dungeon, FORTRESS, FORTRESS_KEY, FORTRESS_N, KeyModes, SMALL, boss_flag,
-    dungeon, dungeon_of, has_boss, small_flag,
+    BOSS, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss_flag, dungeon_of, small_flag,
 };
-use crate::known::{Name, actor, flag, flow, item};
+use crate::known::{Name, actor, flag, item};
 use crate::notes;
 use crate::settings::KeyMode;
 use crate::text::{Copies, CopyLine, Named, Says};
@@ -71,88 +71,77 @@ const RING_LOOK: Look = Look {
 };
 
 /// A temple's color: its medallion song's.
-const SONGS: [(&Name, &Name); 5] = [
-    (flag::FOREST_TEMPLE, item::MELODY_FOREST_MINUET),
-    (flag::FIRE_TEMPLE, item::MELODY_FIRE_BOLERO),
-    (flag::WATER_TEMPLE, item::MELODY_WATER_SERENADE),
-    (flag::SHADOW_TEMPLE, item::MELODY_SHADOW_NOCTURNE),
-    (flag::SPIRIT_TEMPLE, item::MELODY_SPIRIT_REQUIEM),
+const SONGS: [(Dungeon, &Name); 5] = [
+    (Dungeon::ForestTemple, item::MELODY_FOREST_MINUET),
+    (Dungeon::FireTemple, item::MELODY_FIRE_BOLERO),
+    (Dungeon::WaterTemple, item::MELODY_WATER_SERENADE),
+    (Dungeon::ShadowTemple, item::MELODY_SHADOW_NOCTURNE),
+    (Dungeon::SpiritTemple, item::MELODY_SPIRIT_REQUIEM),
 ];
 /// The rest. Ganon's black is lifted so the key still reads as metal. The
 /// Training Ground's is cream, not Prelude of Light's yellow, which a chest
 /// would show near the gold look's. Ivory read as plain silver in game.
-const OWN: [(&Name, Color); 3] = [
-    (flow::BOTTOM_OF_THE_WELL, [40, 185, 190]),
-    (flag::GERUDO_TRAINING_GROUND, [235, 215, 160]),
-    (flag::INSIDE_GANON_CASTLE, [45, 45, 50]),
+const OWN: [(Dungeon, Color); 3] = [
+    (Dungeon::BottomOfTheWell, [40, 185, 190]),
+    (Dungeon::TrainingGround, [235, 215, 160]),
+    (Dungeon::GanonsCastle, [45, 45, 50]),
 ];
 
 /// The Gerudo Fortress's keys are their own actors already, one for each
 /// thief. They show the small key model after the dungeons'.
-const FORTRESS_MODEL: usize = FORTRESS_N;
 const FORTRESS_COLOR: Color = [215, 40, 150];
 
-/// How many dungeons' keys have a color: [`DUNGEONS`], then the Gerudo
-/// Fortress.
-pub(crate) const KEY_DUNGEONS: usize = FORTRESS_MODEL;
-
-/// Key dungeon `n`'s color, counting from 1 as [`KEY_DUNGEONS`] does.
-pub(crate) fn key_color(n: usize) -> Option<Color> {
-    match n {
-        FORTRESS_MODEL => Some(FORTRESS_COLOR),
-        n if (1..=DUNGEONS.len()).contains(&n) => color(dungeon(n).name),
-        _ => None,
-    }
-}
-
-/// The key dungeon, as [`KEY_DUNGEONS`] counts, whose key `item` is when it
-/// says so itself: a dungeon's tinted key, key copy or ring, or a Fortress
-/// key.
-pub(crate) fn key_dungeon(item: &str) -> Option<usize> {
-    if item.starts_with(FORTRESS_KEY) {
-        return Some(FORTRESS_MODEL);
-    }
-    let tinted = (1..=DUNGEONS.len()).find(|n| chest_key(*n) == item);
-    tinted.or_else(|| copied_as(item).map(|(_, n)| n))
-}
-
-fn color(dungeon: &Name) -> Option<Color> {
+/// The color of `place`'s keys.
+pub(crate) fn key_color(place: KeyPlace) -> Option<Color> {
+    let KeyPlace::Dungeon(dungeon) = place else {
+        return Some(FORTRESS_COLOR);
+    };
     let song = SONGS.iter().find(|(d, _)| *d == dungeon);
     song.and_then(|(_, s)| notes::color(s))
         .or_else(|| OWN.iter().find(|(d, _)| *d == dungeon).map(|(_, c)| *c))
 }
 
-/// Dungeon `n`'s small key as a chest's content. On the floor it's the
+/// Whose key `item` is when it says so itself: a dungeon's tinted key, key
+/// copy or ring, or a Fortress key.
+pub(crate) fn key_place(item: &str) -> Option<KeyPlace> {
+    if item.starts_with(FORTRESS_KEY) {
+        return Some(KeyPlace::Fortress);
+    }
+    let tinted = DUNGEONS.into_iter().find(|&d| chest_key(d) == item);
+    tinted.map_or_else(|| copied_as(item).map(|(_, p)| p), |d| Some(d.into()))
+}
+
+/// `dungeon`'s small key as a chest's content. On the floor it's the
 /// model's own name.
-pub(crate) fn chest_key(n: usize) -> String {
-    format!("{MADE}SmallKey{n:02}")
+pub(crate) fn chest_key(dungeon: Dungeon) -> String {
+    format!("{MADE}SmallKey{:02}", KeyPlace::from(dungeon).number())
 }
 
-/// Dungeon `n`'s key ring: its small key as a chest's content, but one
-/// the game neither stores nor counts. The hook sets the counter.
-pub fn ring(n: usize) -> String {
-    format!("{MADE}KeyRing{n:02}")
+/// `place`'s key ring: its small key as a chest's content, but one the
+/// game neither stores nor counts. The hook sets the counter.
+pub fn ring(place: impl Into<KeyPlace>) -> String {
+    format!("{MADE}KeyRing{:02}", place.into().number())
 }
 
-/// The model dungeon `n`'s ring copy shows as its mode deals it: the ring
-/// of its keys, or where its keys come one at a time its single tinted key.
-fn ring_model(n: usize, mode: KeyMode) -> String {
+/// The model `place`'s ring copy shows as its mode deals it: the ring of
+/// its keys, or where its keys come one at a time its single tinted key.
+fn ring_model(place: KeyPlace, mode: KeyMode) -> String {
     match mode {
-        KeyMode::Rings => RING_LOOK.name(n),
-        KeyMode::Singles => SMALL_LOOK.name(n),
+        KeyMode::Rings => RING_LOOK.name(place.number()),
+        KeyMode::Singles => SMALL_LOOK.name(place.number()),
     }
 }
 
-/// Dungeon `n`'s boss key copy.
-pub fn boss(n: usize) -> String {
-    BOSS_LOOK.name(n)
+/// `dungeon`'s boss key copy.
+pub fn boss(dungeon: Dungeon) -> String {
+    BOSS_LOOK.name(KeyPlace::from(dungeon).number())
 }
 
 /// The Gerudo Fortress's key copy: a small key as a chest's content the
 /// game neither stores nor counts, showing the Fortress's ring or its key
 /// as its mode deals it. The hook fills the Fortress counter or adds one.
 pub fn fortress() -> String {
-    ring(FORTRESS_MODEL)
+    ring(KeyPlace::Fortress)
 }
 
 /// The pack a ring or boss key copy is built as, the same as [`write`]
@@ -166,107 +155,88 @@ pub fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<A
     own_pack(&template, item, &model).map(Some)
 }
 
-/// The key `item` copies and the model it shows as its dungeon's mode
-/// deals it, the Fortress's as one more dungeon.
+/// The key `item` copies and the model it shows as its place's mode deals
+/// it.
 fn copy_of(item: &str, modes: &KeyModes) -> Option<(&'static Name, String)> {
-    let (template, n) = copied_as(item)?;
-    let model = match template {
-        t if t == SMALL => ring_model(n, modes.mode(n)),
-        _ => boss(n),
+    let (template, place) = copied_as(item)?;
+    let model = match place {
+        KeyPlace::Dungeon(d) if template == BOSS => boss(d),
+        place => ring_model(place, modes.mode(place)),
     };
     Some((template, model))
 }
 
-/// The key `item` copies and its dungeon's number in [`DUNGEONS`], the
-/// Fortress's after them.
-fn copied_as(item: &str) -> Option<(&'static Name, usize)> {
-    if item == fortress() {
-        return Some((SMALL, FORTRESS_MODEL));
-    }
-    (1..=DUNGEONS.len()).find_map(|n| {
-        if item == ring(n) {
-            Some((SMALL, n))
-        } else if has_boss(n) && item == boss(n) {
-            Some((BOSS, n))
-        } else {
-            None
-        }
+/// The key `item` copies and whose it is.
+fn copied_as(item: &str) -> Option<(&'static Name, KeyPlace)> {
+    KeyPlace::all().find_map(|place| match place {
+        _ if item == ring(place) => Some((SMALL, place)),
+        KeyPlace::Dungeon(d) if d.boss_key() && item == boss(d) => Some((BOSS, place)),
+        _ => None,
     })
 }
 
-/// The lines a copy of `template` for dungeon `n` reads as its mode deals
-/// it.
-fn copy_text(template: &Name, n: usize, modes: &KeyModes) -> &'static CopyText {
+/// The lines a copy of `template` for `place` reads as its mode deals it.
+fn copy_text(template: &Name, place: KeyPlace, modes: &KeyModes) -> &'static CopyText {
     match template == BOSS {
         true => &BOSS_TEXT,
-        false if modes.mode(n) == KeyMode::Singles => &SINGLE_TEXT,
+        false if modes.mode(place) == KeyMode::Singles => &SINGLE_TEXT,
         false => &RING_TEXT,
     }
 }
 
 /// The place whose keys copy `item` is, and the English name its get
 /// shows as its dungeon's mode deals it, `{}` the place's name.
-pub(crate) fn english_name(
-    item: &str,
-    modes: &KeyModes,
-) -> Option<(&'static Dungeon, &'static str)> {
-    let (template, n) = copied_as(item)?;
-    let place = match n {
-        FORTRESS_MODEL => &FORTRESS,
-        n => dungeon(n),
-    };
-    Some((place, copy_text(template, n, modes)[0].0?))
+pub(crate) fn english_name(item: &str, modes: &KeyModes) -> Option<(KeyPlace, &'static str)> {
+    let (template, place) = copied_as(item)?;
+    Some((place, copy_text(template, place, modes)[0].0?))
 }
 
 /// The text each copy's get shows, copied from its template's and naming
 /// its dungeon: a copy answers to its own name, so the game looks its
 /// lines up under it.
 pub fn captions(modes: &KeyModes, bosses: Bosses, fortress: bool) -> Copies<'static> {
-    let new = made(modes.copies(), bosses, fortress)
-        .into_iter()
-        .flat_map(|(copy, template, n)| {
-            let says = copy_text(template, n, modes).map(|(english, bracketed)| {
-                english.map_or(Says::Source, |english| {
-                    Says::Named(Named {
-                        place: place(n),
-                        english,
-                        bracketed,
+    let new =
+        made(modes.copies(), bosses, fortress)
+            .into_iter()
+            .flat_map(|(copy, template, place)| {
+                let says = copy_text(template, place, modes).map(|(english, bracketed)| {
+                    english.map_or(Says::Source, |english| {
+                        Says::Named(Named {
+                            place: label(place),
+                            english,
+                            bracketed,
+                        })
                     })
-                })
+                });
+                CopyLine::get_text(copy, template, says)
             });
-            CopyLine::get_text(copy, template, says)
-        });
     Copies::of_items(new)
 }
 
-/// Dungeon `n`'s label in `LocationMsg/Location`. Ganon's Castle reads
+/// `place`'s label in `LocationMsg/Location`. Ganon's Castle reads
 /// "Inside Ganondorf's Castle" under its own, so it takes the castle's.
-fn place(n: usize) -> &'static str {
-    if n == FORTRESS_MODEL {
-        return FORTRESS.name.get();
-    }
-    match dungeon(n).name {
-        d if d == flag::INSIDE_GANON_CASTLE => flag::GANON_CASTLE.get(),
-        d => d.get(),
+fn label(place: KeyPlace) -> &'static str {
+    match place {
+        KeyPlace::Dungeon(Dungeon::GanonsCastle) => flag::GANON_CASTLE.get(),
+        place => place.name().get(),
     }
 }
 
 /// Each ring (with `rings`), boss key copy (with `bosses`) and the
 /// Fortress key copy (with `fortress`) the seed makes, with the game's key
-/// it copies and its dungeon's number in [`DUNGEONS`], the Fortress's after
-/// them.
-pub fn made(rings: bool, bosses: Bosses, fortress: bool) -> Vec<(String, &'static Name, usize)> {
+/// it copies and whose it is.
+pub fn made(rings: bool, bosses: Bosses, fortress: bool) -> Vec<(String, &'static Name, KeyPlace)> {
     let mut made = Vec::new();
-    for n in 1..=DUNGEONS.len() {
+    for d in DUNGEONS {
         if rings {
-            made.push((ring(n), SMALL, n));
+            made.push((ring(d), SMALL, d.into()));
         }
-        if bosses.has(n) {
-            made.push((boss(n), BOSS, n));
+        if bosses.has(d) {
+            made.push((boss(d), BOSS, d.into()));
         }
     }
     if fortress {
-        made.push((self::fortress(), SMALL, FORTRESS_MODEL));
+        made.push((self::fortress(), SMALL, KeyPlace::Fortress));
     }
     made
 }
@@ -296,28 +266,24 @@ const BOSS_TEXT: CopyText = [
 /// Fortress's counter the same way.
 pub fn sets(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(String, Sets)> {
     let mut out = Vec::new();
-    for (i, d) in DUNGEONS.iter().enumerate() {
-        if bosses.has(i + 1) {
-            out.push((boss(i + 1), Sets::Bool(boss_flag(d.name))));
+    let small = |place: KeyPlace| {
+        let counter = small_flag(place);
+        let sets = match modes.mode(place) {
+            KeyMode::Rings => Sets::Int(counter, place.keys() as i32),
+            KeyMode::Singles => Sets::Add(counter, 1),
+        };
+        (ring(place), sets)
+    };
+    for d in DUNGEONS {
+        if bosses.has(d) {
+            out.push((boss(d), Sets::Bool(boss_flag(d))));
         }
-        if !modes.copies() {
-            continue;
-        }
-        let counter = small_flag(d.name);
-        match modes.mode(i + 1) {
-            KeyMode::Rings => out.push((ring(i + 1), Sets::Int(counter, d.keys as i32))),
-            KeyMode::Singles => out.push((ring(i + 1), Sets::Add(counter, 1))),
+        if modes.copies() {
+            out.push(small(d.into()));
         }
     }
     if fortress {
-        let counter = small_flag(FORTRESS.name);
-        out.push((
-            self::fortress(),
-            match modes.mode(FORTRESS_N) {
-                KeyMode::Rings => Sets::Int(counter, FORTRESS.keys as i32),
-                KeyMode::Singles => Sets::Add(counter, 1),
-            },
-        ));
+        out.push(small(KeyPlace::Fortress));
     }
     out
 }
@@ -347,45 +313,40 @@ pub fn write(
     let floor = ActorPack::load(romfs, SMALL_LOOK.host)?;
     let chest = ActorPack::load(romfs, SMALL)?;
     let boss_chest = ActorPack::load(romfs, BOSS)?;
-    for (i, d) in DUNGEONS.iter().enumerate() {
-        let n = i + 1;
-        let tint = color(d.name).with_context(|| format!("no color for {}", d.name))?;
-        let name = small.paint(builder, n, tint)?;
-        copy(builder, tables, &chest, &chest_key(n), &name, false)?;
+    // A ring's model, where `place`'s keys come as one.
+    let ring_of = |builder: &mut ModBuilder, place: KeyPlace, tint: Color| -> Result<String> {
+        let mode = modes.mode(place);
+        let name = ring_model(place, mode);
+        if mode == KeyMode::Rings {
+            let model = rings::model(&small.model, place.keys() as usize)?;
+            small.write_as(builder, &name, &model, tint, true)?;
+        }
+        Ok(name)
+    };
+    for d in DUNGEONS {
+        let place = KeyPlace::from(d);
+        let tint = key_color(place).with_context(|| format!("no color for {d}"))?;
+        let name = small.paint(builder, place.number(), tint)?;
+        copy(builder, tables, &chest, &chest_key(d), &name, false)?;
         copy(builder, tables, &floor, &name, &name, false)?;
-        if modes.mode(n) == KeyMode::Rings {
-            let model = rings::model(&small.model, d.keys as usize)?;
-            small.write_as(builder, &ring_model(n, KeyMode::Rings), &model, tint, true)?;
-        }
+        let model = ring_of(builder, place, tint)?;
         if modes.copies() {
-            copy(
-                builder,
-                tables,
-                &chest,
-                &ring(n),
-                &ring_model(n, modes.mode(n)),
-                true,
-            )?;
+            copy(builder, tables, &chest, &ring(d), &model, true)?;
         }
-        if bosses.has(n) {
-            let name = boss.paint(builder, n, tint)?;
+        if bosses.has(d) {
+            let name = boss.paint(builder, place.number(), tint)?;
             copy(builder, tables, &boss_chest, &name, &name, true)?;
         }
     }
-    let name = small.paint(builder, FORTRESS_MODEL, FORTRESS_COLOR)?;
-    for k in 1..=FORTRESS.keys {
+    let place = KeyPlace::Fortress;
+    let name = small.paint(builder, place.number(), FORTRESS_COLOR)?;
+    for k in 1..=place.keys() {
         let pack = ActorPack::load(romfs, &format!("{FORTRESS_KEY}{k:02}"))?;
         repoint(builder, &pack, &name)?;
         tables.show(&pack.name, SMALL_LOOK.host, &name)?;
     }
     if fortress {
-        let mode = modes.mode(FORTRESS_MODEL);
-        if mode == KeyMode::Rings {
-            let model = rings::model(&small.model, FORTRESS.keys as usize)?;
-            let ring = ring_model(FORTRESS_MODEL, mode);
-            small.write_as(builder, &ring, &model, FORTRESS_COLOR, true)?;
-        }
-        let model = ring_model(FORTRESS_MODEL, mode);
+        let model = ring_of(builder, place, FORTRESS_COLOR)?;
         copy(builder, tables, &chest, &self::fortress(), &model, true)?;
     }
     uncounted(tables, bosses, modes.copies(), fortress)
@@ -420,13 +381,13 @@ fn repoint(builder: &mut ModBuilder, pack: &ActorPack, model: &str) -> Result<()
 /// copies: a chest's content and a floor key, and with `bosses` its boss
 /// key. Returns how many.
 pub fn swap(rel: &str, root: &mut Byml, bosses: bool) -> Result<usize> {
-    let Some(n) = dungeon_of(rel) else {
+    let Some(dungeon) = dungeon_of(rel) else {
         return Ok(0);
     };
-    let floor = SMALL_LOOK.name(n);
-    let mut contents = vec![(SMALL, chest_key(n))];
-    if bosses && has_boss(n) {
-        contents.push((BOSS, BOSS_LOOK.name(n)));
+    let floor = SMALL_LOOK.name(KeyPlace::from(dungeon).number());
+    let mut contents = vec![(SMALL, chest_key(dungeon))];
+    if bosses && dungeon.boss_key() {
+        contents.push((BOSS, boss(dungeon)));
     }
     let mut swapped = 0;
     for actor in checks::actors_mut(root)? {
@@ -455,6 +416,8 @@ pub fn swap(rel: &str, root: &mut Byml, bosses: bool) -> Result<usize> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use ounce_formats::Fields;
 
     use super::*;
@@ -471,10 +434,9 @@ mod tests {
         };
         let label = |a: &str| crate::names::name_label(&romfs, a).unwrap();
         assert!(label(crate::keys::SMALL).is_some());
-        let ring = super::ring(1);
+        let ring = super::ring(Dungeon::BottomOfTheWell);
         assert_eq!(label(&ring), Some(format!("{ring}_Name")));
-        let boss = (1..=crate::keys::DUNGEONS.len()).find(|n| crate::keys::has_boss(*n));
-        let boss = super::boss(boss.unwrap());
+        let boss = super::boss(Dungeon::ForestTemple);
         assert_eq!(label(&boss), Some(format!("{boss}_Name")));
         for item in crate::known::ours::ours().filter(|i| *i != crate::known::ours::MAGIC_BEANS) {
             assert_eq!(label(item), Some(format!("{item}_Name")));
@@ -485,11 +447,7 @@ mod tests {
     fn a_copy_s_text_names_its_dungeon_in_english_and_in_brackets_elsewhere() {
         use ounce_formats::{Msbt, Part};
         let Some(romfs) = dev_dump() else { return };
-        let dungeon = |d: &Name| DUNGEONS.iter().position(|e| e.name == d).unwrap() + 1;
-        let (forest, ganon) = (
-            dungeon(flag::FOREST_TEMPLE),
-            dungeon(flag::INSIDE_GANON_CASTLE),
-        );
+        let (forest, ganon) = (Dungeon::ForestTemple, Dungeon::GanonsCastle);
         let text = |s: &str| vec![Part::Text(s.into())];
         let (rings, singles) = (
             captions(&KeyModes::fixed(DungeonKeys::Rings), true.into(), false),
@@ -654,7 +612,7 @@ mod tests {
         if crate::game::no_names() {
             return;
         }
-        let bosses = DUNGEONS.iter().filter(|d| d.boss_room.is_some()).count();
+        let bosses = DUNGEONS.iter().filter(|d| d.boss_key()).count();
         assert_eq!(
             credits(true.into(), &KeyModes::fixed(DungeonKeys::Start), false).len(),
             bosses
@@ -667,19 +625,16 @@ mod tests {
         // The Fortress copy, one more on its counter, as `probe data` names it.
         let fortress = credits(false.into(), &KeyModes::fixed(DungeonKeys::Vanilla), true);
         assert_eq!(fortress, [(super::fortress(), Credit::Add(0x3a28_b6a4, 1))]);
-        let forest = DUNGEONS
-            .iter()
-            .position(|d| d.name == flag::FOREST_TEMPLE)
-            .unwrap();
+        let forest = Dungeon::ForestTemple;
         let credits = credits(true.into(), &KeyModes::fixed(DungeonKeys::Rings), false);
         let of = |name: String| credits.iter().find(|(n, _)| *n == name).map(|c| c.1);
         // The Forest Temple's, as `probe data` names them.
-        assert_eq!(of(boss(forest + 1)), Some(Credit::Bool(0x4273_33a0)));
-        assert_eq!(of(ring(forest + 1)), Some(Credit::Int(0x9023_7092, 5)));
+        assert_eq!(of(boss(forest)), Some(Credit::Bool(0x4273_33a0)));
+        assert_eq!(of(ring(forest)), Some(Credit::Int(0x9023_7092, 5)));
         let singles = super::credits(true.into(), &KeyModes::fixed(DungeonKeys::Singles), false);
         let one = singles
             .iter()
-            .find(|(n, _)| *n == ring(forest + 1))
+            .find(|(n, _)| *n == ring(forest))
             .map(|c| c.1);
         assert_eq!(one, Some(Credit::Add(0x9023_7092, 1)));
     }
@@ -691,31 +646,29 @@ mod tests {
         }
         let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
         let sets = sets(true.into(), &modes, false);
-        let mixed = (1..=DUNGEONS.len())
-            .filter(|&n| modes.mode(n) == KeyMode::Rings)
-            .count();
+        let mixed = modes.rings().len();
         assert!(mixed > 0 && mixed < DUNGEONS.len(), "seed 7 rolls one way");
-        for (i, d) in DUNGEONS.iter().enumerate() {
-            let counter = small_flag(d.name);
-            let found = sets.iter().find(|(name, _)| *name == ring(i + 1));
-            let want = match modes.mode(i + 1) {
-                KeyMode::Rings => Sets::Int(counter, d.keys as i32),
+        for d in DUNGEONS {
+            let counter = small_flag(d);
+            let found = sets.iter().find(|(name, _)| *name == ring(d));
+            let want = match modes.mode(d) {
+                KeyMode::Rings => Sets::Int(counter, d.keys() as i32),
                 KeyMode::Singles => Sets::Add(counter, 1),
             };
-            assert_eq!(found.map(|(_, sets)| sets), Some(&want), "{}", d.name);
+            assert_eq!(found.map(|(_, sets)| sets), Some(&want), "{d}");
         }
     }
 
     #[test]
     fn a_mixed_seed_names_each_copy_after_its_own_dungeon_s_mode() {
         let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
-        for (i, d) in DUNGEONS.iter().enumerate() {
-            let (_, english) = english_name(&ring(i + 1), &modes).unwrap();
-            let want = match modes.mode(i + 1) {
+        for d in DUNGEONS {
+            let (_, english) = english_name(&ring(d), &modes).unwrap();
+            let want = match modes.mode(d) {
                 KeyMode::Rings => "{} Key Ring",
                 KeyMode::Singles => "{} Small Key",
             };
-            assert_eq!(english, want, "{}", d.name);
+            assert_eq!(english, want, "{d}");
         }
     }
 
@@ -726,7 +679,7 @@ mod tests {
             return;
         }
         for d in DUNGEONS {
-            assert!(color(d.name).is_some(), "{}", d.name);
+            assert!(key_color(d.into()).is_some(), "{d}");
         }
     }
 
@@ -736,15 +689,17 @@ mod tests {
             return;
         }
         for look in [&SMALL_LOOK, &BOSS_LOOK, &RING_LOOK] {
-            assert_eq!(look.name(DUNGEONS.len() + 1).len(), look.host.len());
+            assert_eq!(
+                look.name(KeyPlace::Fortress.number()).len(),
+                look.host.len()
+            );
         }
     }
 
     #[test]
     fn each_dungeon_s_keys_name_its_copies() {
         let Some(romfs) = dev_dump() else { return };
-        let mut per_dungeon = vec![0; DUNGEONS.len() + 1];
-        let mut bosses = vec![0; DUNGEONS.len() + 1];
+        let (mut per_dungeon, mut bosses) = (HashMap::new(), HashMap::new());
         for rel in checks::banc_files(&romfs).unwrap() {
             let mut doc = checks::load_banc(&romfs, &rel).unwrap();
             let mut plain = doc.root.clone();
@@ -757,11 +712,11 @@ mod tests {
                 assert!(!held.starts_with(BOSS_LOOK.copy), "{rel} without the hook");
             }
             let swapped = swap(&rel, &mut doc.root, true).unwrap();
-            let Some(n) = dungeon_of(&rel) else {
+            let Some(d) = dungeon_of(&rel) else {
                 assert_eq!(swapped, 0, "{rel}");
                 continue;
             };
-            per_dungeon[n] += swapped;
+            *per_dungeon.entry(d).or_insert(0) += swapped;
             for actor in checks::actors(&doc.root).unwrap() {
                 let gyaml = checks::str_field(actor, GYAML);
                 assert_ne!(gyaml, Some(SMALL_LOOK.host.as_ref()), "{rel}");
@@ -770,13 +725,12 @@ mod tests {
                 for key in [SMALL, BOSS] {
                     assert_ne!(held, Some(key.as_ref()), "{rel}");
                 }
-                bosses[n] += usize::from(held == Some(BOSS_LOOK.name(n).as_str()));
+                *bosses.entry(d).or_insert(0) += usize::from(held == Some(&*boss(d)));
             }
         }
-        for (i, d) in DUNGEONS.iter().enumerate() {
-            assert!(per_dungeon[i + 1] > 0, "no keys swapped in {}", d.name);
-            let boss = usize::from(d.boss_room.is_some());
-            assert_eq!(bosses[i + 1], boss, "{}'s boss key", d.name);
+        for d in DUNGEONS {
+            assert!(per_dungeon[&d] > 0, "no keys swapped in {d}");
+            assert_eq!(bosses[&d], usize::from(d.boss_key()), "{d}'s boss key");
         }
     }
 
@@ -792,7 +746,8 @@ mod tests {
             let mut tables = Tables::load(&romfs).unwrap();
             write(&romfs, &mut builder, &mut tables, true.into(), &keys, true).unwrap();
             builder.finish().unwrap();
-            for copy in [ring(2), boss(2), fortress()] {
+            let forest = Dungeon::ForestTemple;
+            for copy in [ring(forest), boss(forest), fortress()] {
                 let rel = pack_file(&copy);
                 let bytes = crate::game::read_built(&romfs, &dir, &rel);
                 let written = ActorPack::from_bytes(&copy, bytes.to_vec()).unwrap();
@@ -814,7 +769,7 @@ mod tests {
         let goods = crate::shops::slots(&romfs).unwrap()[0].goods.clone();
         let goods = ActorPack::load(&romfs, &goods).unwrap();
         let pose = crate::standins::TOKEN_POSE.to_string();
-        let forest = (1..=DUNGEONS.len()).find(|&n| has_boss(n)).unwrap();
+        let forest = Dungeon::ForestTemple;
         let hosts = [
             (ring(forest), SMALL_LOOK.host),
             (fortress(), SMALL_LOOK.host),
@@ -869,23 +824,23 @@ mod tests {
             lods[0].vertices.len()
         };
         let one = key_vertices(&SMALL_LOOK.name(1));
-        for (i, d) in DUNGEONS.iter().enumerate() {
-            let n = i + 1;
+        for d in DUNGEONS {
+            let n = KeyPlace::from(d).number();
             let small = SMALL_LOOK.name(n);
             let mut copies = vec![
-                (chest_key(n), SMALL, small.clone()),
+                (chest_key(d), SMALL, small.clone()),
                 (small.clone(), SMALL, small),
             ];
-            if has_boss(n) {
-                let boss = BOSS_LOOK.name(n);
+            if d.boss_key() {
+                let boss = boss(d);
                 copies.push((boss.clone(), BOSS, boss));
             }
-            let ringed = keys.mode(n) == KeyMode::Rings;
-            let shown = match keys.mode(n) {
+            let ringed = keys.mode(d) == KeyMode::Rings;
+            let shown = match keys.mode(d) {
                 KeyMode::Rings => RING_LOOK.name(n),
                 KeyMode::Singles => SMALL_LOOK.name(n),
             };
-            let rings = d.keys as usize * usize::from(ringed);
+            let rings = d.keys() as usize * usize::from(ringed);
             assert!(key_vertices(&shown) >= one * rings.max(1), "{shown}");
             if rings > 0 {
                 // The hoop, with any Triforces, weighs less than two keys.
@@ -897,7 +852,7 @@ mod tests {
                     );
                 }
             }
-            copies.push((ring(n), SMALL, shown));
+            copies.push((ring(d), SMALL, shown));
             let credited = made(true, true.into(), false);
             for (copy, template, _) in &copies {
                 let own = credited.iter().any(|(c, ..)| c == copy);
@@ -928,9 +883,10 @@ mod tests {
             }
         }
         let floor_info = info(SMALL_LOOK.host);
-        for k in 1..=FORTRESS.keys {
+        let fortress = KeyPlace::Fortress;
+        for k in 1..=fortress.keys() {
             let key = format!("{FORTRESS_KEY}{k:02}");
-            assert_eq!(fmdb(&key), Some(SMALL_LOOK.name(FORTRESS_MODEL)));
+            assert_eq!(fmdb(&key), Some(SMALL_LOOK.name(fortress.number())));
             let pack = read(&format!("Pack/Actor/{key}.pack.zs"));
             assert!(has(&pack, &renamed(&floor_info, &key)), "{key}");
         }

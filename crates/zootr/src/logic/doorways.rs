@@ -224,8 +224,9 @@ impl Doorways<'_> {
                 false if on.is_empty() => Need::Never,
                 false => Need::Any(on),
             });
-            let small = keys::dungeon_in(node);
-            asks.extend(small.and_then(|n| keys::smalls(n, keys::copies_of(n), self.ctx)));
+            // One with no keys asks none.
+            let small = (d.keys() > 0).then(|| keys::smalls(d, d.keys(), self.ctx));
+            asks.extend(small.flatten());
         }
         asks.retain(|n| *n != Need::Always);
         Ok(match asks.len() {
@@ -322,8 +323,7 @@ mod tests {
 
     /// `d`'s small key and boss key.
     fn keys_of(d: Dungeon) -> [String; 2] {
-        let n = keys::dungeon_in(d.name()).unwrap();
-        [key_tints::ring(n), key_tints::boss(n)]
+        [key_tints::ring(d), key_tints::boss(d)]
     }
 
     #[test]

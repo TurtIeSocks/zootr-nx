@@ -446,6 +446,7 @@ mod tests {
     use super::*;
     use crate::actors::{PLAIN_DEAL, row};
     use crate::copies::POUCH_TEXT;
+    use crate::dungeon::Dungeon;
     use crate::game::dev_dump;
     use crate::key_tints;
     use crate::known::{field, flag, item};
@@ -587,8 +588,8 @@ mod tests {
     fn a_copy_of_an_item_the_seed_builds_shows_its_model() {
         let Some(romfs) = dev_dump() else { return };
         let keys = KeyModes::default();
-        let boss = (1..).find(|&n| crate::keys::has_boss(n)).unwrap();
-        let made = [crate::magic::meter::NAME.to_owned(), key_tints::boss(boss)];
+        let boss = key_tints::boss(Dungeon::ForestTemple);
+        let made = [crate::magic::meter::NAME.to_owned(), boss];
         let foreign: Vec<Foreign> = (made.into_iter().enumerate())
             .map(|(n, shows)| Foreign {
                 shows,
