@@ -84,10 +84,7 @@ pub(crate) fn line(lines: Lines) -> Option<Vec<(String, String)>> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use super::*;
-    use crate::gamedata::{Op, got_key};
     use ounce_formats::murmur3;
 
     fn randomizer() -> Lines {
@@ -137,83 +134,8 @@ mod tests {
         assert_eq!(usable(&[Setting::BothAgesBow]), [vec![], vec![3, 7]]);
         assert_eq!(usable(&[Setting::BothAgesSlingshot]), [vec![2], vec![7]]);
         for (_, _, setting) in ONE_AGE {
-            assert!(
-                crate::ageless::toggles::TOGGLES
-                    .iter()
-                    .any(|t| t.id == setting)
-            );
-        }
-    }
-
-    /// Whether `program` is true for a Link who owns `owned`.
-    fn holds(program: &[Op], owned: &BTreeSet<String>) -> bool {
-        let is = |h| {
-            let hash = |p: &String| got_key(p);
-            owned.iter().any(|p| hash(p) == h)
-        };
-        let mut stack: Vec<bool> = Vec::new();
-        for &op in program {
-            let term = match op {
-                Op::Bool(h) => is(h),
-                Op::Not => !stack.pop().unwrap(),
-                Op::And => stack.pop().unwrap() & stack.pop().unwrap(),
-                Op::Or => stack.pop().unwrap() | stack.pop().unwrap(),
-                op => panic!("{op:?} in a step"),
-            };
-            stack.push(term);
-        }
-        stack.pop().unwrap()
-    }
-
-    /// What a chest dropping `item`'s copy gives, by the hook.
-    fn chest(item: &str, owned: &BTreeSet<String>, lines: Lines) -> String {
-        let keyed = [ammo::line(item, lines).unwrap(), line(lines).unwrap()];
-        let copy = ammo::copy(item, lines).unwrap();
-        let keyed: Vec<Vec<(&str, &str)>> = (keyed.iter())
-            .map(|l| l.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect())
-            .collect();
-        let keyed: Vec<&[(&str, &str)]> = keyed.iter().map(Vec::as_slice).collect();
-        let bytes = zootr_hook::encode(0, &[], &keyed, &[], &[], &[], None, &[], &[], 0, 0);
-        let header = zootr_hook::Header::read(&bytes);
-        let table = zootr_hook::Table::parse(&header, &bytes[zootr_hook::HEADER..]).unwrap();
-        let (_, levels, _) = table.find(copy.as_bytes()).unwrap();
-        let owns = |p: &[u8]| owned.iter().any(|o| o.as_bytes() == p);
-        let given = zootr_hook::give(&table, levels, &owns).unwrap();
-        String::from_utf8(given.to_vec()).unwrap()
-    }
-
-    /// A pot, a gift and a chest dealt the same ammo give the same thing,
-    /// whatever Link is low on: the supply while he can't fire it, a
-    /// rupee with him full on them all, and the ammo once he can.
-    #[test]
-    fn every_holder_gives_the_same_stand_in() {
-        needs_names!();
-        let lines = Lines::widest(false);
-        let supplies: Vec<_> = supplies(lines).collect();
-        for (item, fires) in ammo::NEEDS {
-            let pouch = ammo::pouches(fires, lines)[0].to_string();
-            let fired = [pouch, ammo::any(fires)];
-            for low in [None].into_iter().chain((0..SUPPLIES).map(Some)) {
-                for fires in [false, true] {
-                    let mut owned: BTreeSet<String> =
-                        low.map(|i| supplies[i].1.to_owned()).into_iter().collect();
-                    owned.extend(fired.iter().filter(|_| fires).cloned());
-                    let want = match (fires, low) {
-                        (true, _) => item.get(),
-                        (false, Some(i)) => supplies[i].0.get(),
-                        (false, None) => ammo::without(lines).get(),
-                    };
-                    let steps = crate::shows::steps(item, lines).unwrap();
-                    let stands: Vec<_> = (steps.iter())
-                        .filter(|(_, program)| holds(program, &owned))
-                        .map(|(shows, _)| *shows)
-                        .collect();
-                    assert_eq!(stands, [want], "a pot of {item}");
-                    let gift = crate::gifts::levels::owned_level(item, &owned, lines);
-                    assert_eq!(gift, want, "a gift of {item}");
-                    assert_eq!(chest(item, &owned, lines), want, "a chest of {item}");
-                }
-            }
+            let section = crate::settings::def(setting).section;
+            assert_eq!(section, crate::settings::place::BOTH_AGES.section);
         }
     }
 

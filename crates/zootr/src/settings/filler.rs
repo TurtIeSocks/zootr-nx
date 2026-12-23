@@ -1,5 +1,5 @@
 //! The Resource Pool's filler rows: what each source's checks bring, and how
-//! many rupees turn into ammo ([`crate::filler`]).
+//! many rupees turn into ammo (`filler`).
 
 use super::{StandInRupee, picks};
 use crate::checks::Filler;
