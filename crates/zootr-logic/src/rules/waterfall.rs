@@ -414,6 +414,7 @@ mod tests {
         let (room, hash) = overridden(&book);
         let fall = waterfall(&book, &BTreeMap::new(), hash);
         let copy = (fall.copies.iter()).find(|c| c.leaf == room.leaf).unwrap();
+        assert!(!copy.links.is_empty());
         for l in &copy.links {
             assert_eq!(l.to, room.file.room);
             assert!(l.line.at.line > 0 && l.line.at.path.starts_with(&l.leaf));
