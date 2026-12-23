@@ -166,6 +166,13 @@ pub(super) fn pad(out: &mut Vec<u8>, align: usize) {
     out.resize(out.len().next_multiple_of(align), 0);
 }
 
+/// `values` written one after the other at `at`.
+pub(super) fn put_floats(out: &mut [u8], at: usize, values: &[f32]) {
+    for (i, f) in values.iter().enumerate() {
+        out[at + 4 * i..at + 4 * i + 4].copy_from_slice(&f.to_le_bytes());
+    }
+}
+
 /// `value` written as a u32 at `at`.
 pub(super) fn put(out: &mut [u8], at: usize, value: usize) -> Result<()> {
     let value = u32::try_from(value).context("past u32")?;

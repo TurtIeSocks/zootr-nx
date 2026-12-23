@@ -1,10 +1,9 @@
 //! A DDS image's first level, decoded: BC1, BC2 and BC3 (by four-character
 //! code or DX10 format), and uncompressed 32-bit texels by their masks.
 
-use anyhow::{Context, Result, bail, ensure};
-use texture2ddecoder as tex;
+use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use crate::blocks;
+use crate::bntx::{Kind, decode_linear};
 use crate::reader::Reader;
 
 /// Where the header keeps the height and width, the pixel format's flags,
@@ -32,52 +31,27 @@ pub fn dds_rgba(data: &[u8]) -> Result<(usize, usize, Vec<u8>)> {
     let compressed = r.u32(FLAGS)? & HAS_FOUR_CC != 0;
     let (kind, start) = match (compressed, four_cc) {
         (true, b"DX10") => (dxgi(r.u32(DATA)?)?, DATA + DX10),
-        (true, b"DXT1") => (Block::Bc1, DATA),
-        (true, b"DXT3") => (Block::Bc2, DATA),
-        (true, b"DXT5") => (Block::Bc3, DATA),
+        (true, b"DXT1") => (Kind::Bc1, DATA),
+        (true, b"DXT3") => (Kind::Bc2, DATA),
+        (true, b"DXT5") => (Kind::Bc3, DATA),
         (true, other) => bail!("a DDS in {}", String::from_utf8_lossy(other)),
         (false, _) => return masked(data, width, height),
     };
     let raw = data.get(start..).context("no texels")?;
-    let blocks = (width.div_ceil(4)).checked_mul(height.div_ceil(4));
-    let bytes = blocks.and_then(|n| n.checked_mul(kind.bytes()));
+    let (bw, bh, unit) = kind.block();
+    let blocks = (width.div_ceil(bw)).checked_mul(height.div_ceil(bh));
+    let bytes = blocks.and_then(|n| n.checked_mul(unit));
     ensure!(bytes.is_some_and(|n| n <= raw.len()), CUT);
-    let mut pixels = vec![0u32; width * height];
-    let decoded = match kind {
-        Block::Bc1 => tex::decode_bc1(raw, width, height, &mut pixels),
-        Block::Bc2 => tex::decode_bc2(raw, width, height, &mut pixels),
-        Block::Bc3 => tex::decode_bc3(raw, width, height, &mut pixels),
-    };
-    decoded.map_err(|e| anyhow::anyhow!("DDS: {e}"))?;
-    let rgba = pixels
-        .iter()
-        .flat_map(|&p| blocks::from_packed(p))
-        .collect();
+    let rgba = decode_linear(kind, raw, width, height).map_err(|e| anyhow!("DDS: {e}"))?;
     Ok((width, height, rgba))
 }
 
-enum Block {
-    Bc1,
-    Bc2,
-    Bc3,
-}
-
-impl Block {
-    /// The bytes its 4x4 texels take.
-    fn bytes(&self) -> usize {
-        match self {
-            Block::Bc1 => 8,
-            Block::Bc2 | Block::Bc3 => 16,
-        }
-    }
-}
-
 /// A DX10 header's format, if it's one of the block formats read here.
-fn dxgi(format: u32) -> Result<Block> {
+fn dxgi(format: u32) -> Result<Kind> {
     Ok(match format {
-        71 | 72 => Block::Bc1,
-        74 | 75 => Block::Bc2,
-        77 | 78 => Block::Bc3,
+        71 | 72 => Kind::Bc1,
+        74 | 75 => Kind::Bc2,
+        77 | 78 => Kind::Bc3,
         other => bail!("a DDS in DXGI format {other}"),
     })
 }

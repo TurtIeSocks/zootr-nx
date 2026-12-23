@@ -10,17 +10,10 @@
 
 use anyhow::{Context, Result, bail, ensure};
 
+use super::schema::{ANIMS, CAPTURES, LISTS, MATERIALS, PANES, PARTS, PASSES, TEXTS};
 use super::tree::{Named, Obj, Slot, Tree};
+use crate::reader::Reader;
 
-/// The root's dictionaries this edit reads.
-const PANES: usize = 0x20;
-const MATERIALS: usize = 0x40;
-const TEXTS: usize = 0x80;
-const PARTS: usize = 0xc0;
-const CAPTURES: usize = 0xe0;
-const LISTS: usize = 0x100;
-const ANIMS: usize = 0x140;
-const PASSES: usize = 0x130;
 /// A pane record's fields.
 const TRANSLATE: usize = 0x1c;
 const PARENT: usize = 0x28;
@@ -49,10 +42,6 @@ const OWN_PANE: usize = 0x40;
 const PROPS: usize = 0x18;
 const EXTRA: usize = 0x38;
 
-fn u32_at(buf: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes(buf[at..at + 4].try_into().unwrap())
-}
-
 fn set_u32(buf: &mut [u8], at: usize, v: u32) {
     buf[at..at + 4].copy_from_slice(&v.to_le_bytes());
 }
@@ -77,6 +66,28 @@ fn place(buf: &mut [u8], at: [f32; 2]) {
     buf[TRANSLATE + 4..TRANSLATE + 8].copy_from_slice(&at[1].to_le_bytes());
 }
 
+/// A copy of pane `source`'s record, not yet in the dictionary: pane
+/// `index`, a child of pane `parent`, at `at` in it, the `typed`th of its
+/// type.
+fn copy_pane(
+    tree: &mut Tree,
+    source: &str,
+    parent: usize,
+    index: usize,
+    typed: usize,
+    at: [f32; 2],
+) -> Result<usize> {
+    let from = tree.dict(PANES)?[find(tree, PANES, source)?].obj;
+    let pane = tree.copy(from);
+    let typed = Reader(tree.buf(from)?).u32(TYPED)? & 0xffff | (typed as u32) << 16;
+    let buf = tree.buf_mut(pane)?;
+    set_u32(buf, PARENT, parent as u32);
+    set_u32(buf, END, index as u32 + 1);
+    set_u32(buf, TYPED, typed);
+    place(buf, at);
+    Ok(pane)
+}
+
 /// Add part `name`, a copy of part `source` (its record and all it
 /// owns), as the last child of pane `parent`, at `at` in it.
 ///
@@ -94,7 +105,7 @@ pub fn add_part(
     ensure!(find(tree, PANES, name).is_err(), "{name} is already a pane");
     let parent = find(tree, PANES, parent)?;
     let panes: Vec<usize> = tree.dict(PANES)?.iter().map(|n| n.obj).collect();
-    let index = u32_at(tree.buf(panes[parent])?, END) as usize;
+    let index = Reader(tree.buf(panes[parent])?).offset(END)?;
     for slot in [TEXTS, CAPTURES, LISTS] {
         ensure!(
             tree.dict(slot)?.is_empty(),
@@ -104,7 +115,7 @@ pub fn add_part(
     renumber_anims(tree, index)?;
     let parts: Vec<usize> = tree.dict(PARTS)?.iter().map(|n| n.obj).collect();
     for &part in &parts {
-        let own = u32_at(tree.buf(part)?, OWN_PANE) as usize;
+        let own = Reader(tree.buf(part)?).offset(OWN_PANE)?;
         ensure!(
             own < index,
             "a part's pane would move: renumbering parts isn't supported"
@@ -121,24 +132,15 @@ pub fn add_part(
     let part = tree.copy(from);
     set_u32(tree.buf_mut(part)?, OWN_PANE, index as u32);
 
-    let from_pane = tree.dict(PANES)?[find(tree, PANES, source)?].obj;
-    let pane = tree.copy(from_pane);
-    {
-        let typed = u32_at(tree.buf(from_pane)?, TYPED) & 0xffff | (parts.len() as u32) << 16;
-        let buf = tree.buf_mut(pane)?;
-        set_u32(buf, PARENT, parent as u32);
-        set_u32(buf, END, index as u32 + 1);
-        set_u32(buf, TYPED, typed);
-        place(buf, at);
-    }
+    let pane = copy_pane(tree, source, parent, index, parts.len(), at)?;
 
     // The panes after the insert move up, and so does every end that
     // spans it: the parent's and its ancestors'.
     for (i, &p) in panes.iter().enumerate() {
         let buf = tree.buf_mut(p)?;
-        let end = u32_at(buf, END) as usize;
+        let end = Reader(buf).offset(END)?;
         if i >= index {
-            let up = u32_at(buf, PARENT) as usize;
+            let up = Reader(buf).offset(PARENT)?;
             if up >= index && up != u32::MAX as usize {
                 set_u32(buf, PARENT, up as u32 + 1);
             }
@@ -201,13 +203,13 @@ pub fn add_text(tree: &mut Tree, text: &NewText) -> Result<()> {
     let index = panes.len();
     let root = *panes.first().context("a layout without panes")?;
     ensure!(
-        u32_at(tree.buf(root)?, END) as usize == index,
+        Reader(tree.buf(root)?).offset(END)? == index,
         "the root doesn't end the panes"
     );
     let texts = tree.dict(TEXTS)?.len();
     let from = tree.dict(TEXTS)?[find(tree, TEXTS, text.source)?].obj;
     let record = tree.copy(from);
-    let material = copy_material(tree, u32_at(tree.buf(record)?, TEXT_MATERIAL) as usize)?;
+    let material = copy_material(tree, Reader(tree.buf(record)?).offset(TEXT_MATERIAL)?)?;
     let key = tree.intern(text.key);
     tree.set_slot(record, TEXT_KEY, Slot::Pool(key))?;
     {
@@ -217,20 +219,12 @@ pub fn add_text(tree: &mut Tree, text: &NewText) -> Result<()> {
         set_u32(buf, TEXT_MATERIAL, material.obj_index as u32);
     }
 
-    let from_pane = tree.dict(PANES)?[find(tree, PANES, text.source)?].obj;
-    let pane = tree.copy(from_pane);
-    {
-        let typed = u32_at(tree.buf(from_pane)?, TYPED) & 0xffff | (texts as u32) << 16;
-        let buf = tree.buf_mut(pane)?;
-        set_u32(buf, PARENT, 0);
-        set_u32(buf, END, index as u32 + 1);
-        set_u32(buf, TYPED, typed);
-        let kept = u32_at(buf, PANE_MATERIAL) & !0xffff;
-        set_u32(buf, PANE_MATERIAL, kept | material.obj_index as u32);
-        place(buf, text.at);
-        buf[SIZE..SIZE + 4].copy_from_slice(&text.size[0].to_le_bytes());
-        buf[SIZE + 4..SIZE + 8].copy_from_slice(&text.size[1].to_le_bytes());
-    }
+    let pane = copy_pane(tree, text.source, 0, index, texts, text.at)?;
+    let buf = tree.buf_mut(pane)?;
+    let kept = Reader(buf).u32(PANE_MATERIAL)? & !0xffff;
+    set_u32(buf, PANE_MATERIAL, kept | material.obj_index as u32);
+    buf[SIZE..SIZE + 4].copy_from_slice(&text.size[0].to_le_bytes());
+    buf[SIZE + 4..SIZE + 8].copy_from_slice(&text.size[1].to_le_bytes());
     set_u32(tree.buf_mut(root)?, END, index as u32 + 1);
 
     let name = tree.intern(text.name);
@@ -261,7 +255,7 @@ fn copy_material(tree: &mut Tree, source: usize) -> Result<NewMaterial> {
         .get(source)
         .context("a text without its material")?
         .obj;
-    let first = u32_at(tree.buf(from)?, FIRST_PASS) as usize;
+    let first = Reader(tree.buf(from)?).offset(FIRST_PASS)?;
     let Slot::Obj(passes) = tree.slot(0, PASSES) else {
         bail!("a layout without passes");
     };
@@ -285,7 +279,7 @@ fn copy_material(tree: &mut Tree, source: usize) -> Result<NewMaterial> {
     };
     let root = tree.buf_mut(0)?;
     ensure!(
-        u32_at(root, MATERIAL_WORD_COUNT) as usize == obj_index,
+        Reader(root).offset(MATERIAL_WORD_COUNT)? == obj_index,
         "the material words don't count the materials"
     );
     set_u32(root, MATERIAL_WORD_COUNT, obj_index as u32 + 1);

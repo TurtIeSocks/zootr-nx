@@ -17,48 +17,15 @@
 use anyhow::{Context, Result, bail, ensure};
 
 use super::file::{File, Node, set_word, word};
-use super::{Graph, ParamType, TYPES, Value};
+use super::kind::{BOOL_SELECTOR, INT_SELECTOR, SEQUENTIAL, SIMULTANEOUS, USER};
+use super::layout::{
+    CASE, CHILD, DEFAULTED, GENERIC, INTS, QUERY_BASE, QUERY_COUNT, READ, STRINGS, Table, UNLINKED,
+    USES_DEFAULT, source_bytes, source_of,
+};
+use super::{ParamType, TYPES, Value};
 
 mod copy;
 mod read;
-
-/// An input flag: the input reads its own value, not a link.
-const USES_DEFAULT: u32 = 0x80_0000;
-/// An input flag: the input holds its class's declared default, which the
-/// game reads instead of the value, so a changed value drops it.
-const DEFAULTED: u32 = 0x100_0000;
-/// An output flag: something reads the output.
-pub(super) const READ: u32 = 0x8000_0000;
-/// An output name's flag bits.
-const OUTPUT_FLAGS: u32 = 0xc000_0000;
-/// Where a copied child plug points until it's set.
-pub(super) const UNSET: i32 = -1;
-/// What an input's source node reads when nothing is linked.
-pub(super) const UNLINKED: i16 = -1;
-
-// Plug kinds.
-pub(super) const GENERIC: usize = 0;
-pub(super) const CHILD: usize = 2;
-/// Where an int selector's child plug keeps the value it matches.
-const CASE: usize = 0x0c;
-const STRINGS: usize = 4;
-/// The plug kind an int selector's linked input hangs on.
-const INT_SELECTOR_INPUT: usize = 5;
-
-// Node kinds.
-const USER: u16 = 0;
-const INT_SELECTOR: u16 = 1;
-const SEQUENCE: u16 = 2;
-const SIMULTANEOUS: u16 = 3;
-const STRING_SELECTOR: u16 = 5;
-const BOOL_SELECTOR: u16 = 7;
-
-// Node entry fields.
-const ATTACHMENTS: usize = 0x04;
-const NAME: usize = 0x08;
-pub(super) const MULTI_COUNT: usize = 0x1c;
-const QUERY_BASE: usize = 0x24;
-const QUERY_COUNT: usize = 0x26;
 
 /// The plug a link carries.
 #[derive(Debug, PartialEq)]
@@ -72,19 +39,9 @@ pub(super) struct Plug<'a> {
     pub shared: bool,
 }
 
-/// A type `ty` input entry's source node and output.
-fn source(e: &[u8], ty: ParamType) -> (i16, i16) {
-    let (at, _, _) = ty.input_fields();
-    (
-        i16::from_le_bytes([e[at], e[at + 1]]),
-        i16::from_le_bytes([e[at + 2], e[at + 3]]),
-    )
-}
-
 fn set_source(e: &mut [u8], ty: ParamType, node: i16, output: i16) {
     let (at, _, _) = ty.input_fields();
-    e[at..at + 2].copy_from_slice(&node.to_le_bytes());
-    e[at + 2..at + 4].copy_from_slice(&output.to_le_bytes());
+    e[at..at + 4].copy_from_slice(&source_bytes(node, output));
 }
 
 /// Cuts a type `ty` input entry's link, so it reads its own value.
@@ -94,6 +51,16 @@ fn unlink_entry(e: &mut [u8], ty: ParamType) {
     set_word(e, flags, word(e, flags) | USES_DEFAULT);
 }
 
+/// Has a type `ty` input entry hold `raw`. One that changes no longer holds
+/// its class's default, which the game would read in its place.
+fn set_input_word(e: &mut [u8], ty: ParamType, raw: u32) {
+    let (_, flags, at) = ty.input_fields();
+    if word(e, at) != raw {
+        set_word(e, flags, word(e, flags) & !DEFAULTED);
+    }
+    set_word(e, at, raw);
+}
+
 /// Checks the writer against one of the game's graphs, and gives how many
 /// links it checked: the graph comes back byte for byte, and every link the
 /// rules above cover already carries the plug `link` would add. One the
@@ -101,7 +68,7 @@ fn unlink_entry(e: &mut [u8], ty: ParamType) {
 pub fn check(data: &[u8]) -> Result<usize> {
     let f = File::parse(data)?;
     ensure!(f.to_bytes()? == data, "doesn't come back byte for byte");
-    let g = Graph::parse(data)?;
+    let g = f.graph()?;
     let mut checked = 0;
     for (r, node) in g.nodes.iter().enumerate() {
         for input in node.inputs.iter().filter(|i| i.sources.len() == 1) {
@@ -121,7 +88,7 @@ pub fn check(data: &[u8]) -> Result<usize> {
             let records = &f.nodes[plug.holder].plugs[plug.kind];
             // 56 of the game's 8,103 int selector links hang no plug at all.
             // `link` writes the other 8,047's.
-            if plug.kind == INT_SELECTOR_INPUT && records.is_empty() {
+            if plug.kind == INTS && records.is_empty() {
                 continue;
             }
             ensure!(
@@ -139,24 +106,22 @@ impl File {
         self.nodes.get(n).with_context(|| format!("no node {n}"))
     }
 
-    fn input_entry(&self, t: usize, i: usize) -> &[u8] {
-        let len = TYPES[t].input_len();
-        &self.inputs[t][i * len..(i + 1) * len]
-    }
-
-    fn input_entry_mut(&mut self, t: usize, i: usize) -> &mut [u8] {
-        let len = TYPES[t].input_len();
-        &mut self.inputs[t][i * len..(i + 1) * len]
-    }
-
     /// Type `t` input `i`'s source node and output (or, for several
     /// sources, the encoded first entry and the count).
-    pub(super) fn source_of(&self, t: usize, i: usize) -> (i16, i16) {
-        source(self.input_entry(t, i), TYPES[t])
+    pub(super) fn source_of(&self, t: usize, i: usize) -> Result<(i16, i16)> {
+        let (at, _, _) = TYPES[t].input_fields();
+        Ok(source_of(&self.entry(Table::Input, t, i)?[at..]))
     }
 
-    pub(super) fn set_source_of(&mut self, t: usize, i: usize, node: i16, output: i16) {
-        set_source(self.input_entry_mut(t, i), TYPES[t], node, output);
+    pub(super) fn set_source_of(
+        &mut self,
+        t: usize,
+        i: usize,
+        node: i16,
+        output: i16,
+    ) -> Result<()> {
+        set_source(self.entry_mut(Table::Input, t, i)?, TYPES[t], node, output);
+        Ok(())
     }
 
     /// `source`'s type `t` `output`, marked read by `reader`: its place
@@ -173,32 +138,36 @@ impl File {
         if self.nodes[source].is_query() {
             self.add_query(reader, source)?;
         }
-        let at = o * TYPES[t].output_len();
-        let read = word(&self.outputs[t], at) | READ;
-        set_word(&mut self.outputs[t], at, read);
+        let e = self.entry_mut(Table::Output, t, o)?;
+        set_word(e, 0, word(e, 0) | READ);
         Ok(k)
     }
 
     /// `node`'s input `name`: its type and its index in that type's table.
     pub(super) fn input(&self, node: usize, name: &str) -> Result<(usize, usize)> {
+        let found = self.find_param(Table::Input, node, name)?;
+        found.with_context(|| format!("node {node} has no input {name}"))
+    }
+
+    /// `node`'s entry `name` in `table`: its type and its index in that
+    /// type's part.
+    fn find_param(&self, table: Table, node: usize, name: &str) -> Result<Option<(usize, usize)>> {
         let n = self.node(node)?;
-        for (t, ty) in TYPES.iter().enumerate() {
-            let len = ty.input_len();
-            for i in n.inputs(t) {
-                if self.str(word(&self.inputs[t], i * len))? == name {
-                    return Ok((t, i));
+        for t in 0..TYPES.len() {
+            for i in n.range(table, t) {
+                if self.name_of(table, self.entry(table, t, i)?)? == name {
+                    return Ok(Some((t, i)));
                 }
             }
         }
-        bail!("node {node} has no input {name}")
+        Ok(None)
     }
 
     /// `node`'s type `t` output `name`: its place among the node's outputs
     /// of that type, and its index in the table.
     pub(super) fn output(&self, node: usize, t: usize, name: &str) -> Result<(usize, usize)> {
-        let len = TYPES[t].output_len();
-        for (k, i) in self.node(node)?.outputs(t).enumerate() {
-            if self.str(word(&self.outputs[t], i * len) & !OUTPUT_FLAGS)? == name {
+        for (k, i) in self.node(node)?.range(Table::Output, t).enumerate() {
+            if self.name_of(Table::Output, self.entry(Table::Output, t, i)?)? == name {
                 return Ok((k, i));
             }
         }
@@ -253,7 +222,7 @@ impl File {
             // An int selector's input, as the game's files hang it.
             ParamType::Int if r == INT_SELECTOR => Plug {
                 holder: reader,
-                kind: INT_SELECTOR_INPUT,
+                kind: INTS,
                 name: input,
                 target: source,
                 len: 16,
@@ -271,15 +240,15 @@ impl File {
         let (k, _) = self.output(source, t, output)?;
         let plug = self.link_plug(reader, ty, input, source, output)?;
         let from = i16::try_from(source)?;
-        let was = self.source_of(t, i);
+        let was = self.source_of(t, i)?;
         ensure!(
             was.0 == UNLINKED || was == (from, i16::try_from(k)?),
             "{input} already has a source"
         );
         let k = self.mark_read(reader, t, source, output)?;
-        self.set_source_of(t, i, from, k);
+        self.set_source_of(t, i, from, k)?;
         let (_, flags, _) = ty.input_fields();
-        let e = self.input_entry_mut(t, i);
+        let e = self.entry_mut(Table::Input, t, i)?;
         set_word(e, flags, word(e, flags) & !USES_DEFAULT);
         self.add_plug(plug)
     }
@@ -330,11 +299,12 @@ impl File {
         let (t, i) = self.input(reader, input)?;
         let ty = TYPES[t];
         let raw = self.raw(ty, input, value)?;
-        let (source, k) = self.source_of(t, i);
+        let (source, k) = self.source_of(t, i)?;
         ensure!(source >= 0, "{input} has no single source");
         let (source, k) = (source as usize, usize::try_from(k)?);
-        let o = (self.node(source)?.outputs(t).nth(k)).context("no such output")?;
-        let output = self.str(word(&self.outputs[t], o * ty.output_len()) & !OUTPUT_FLAGS)?;
+        let mut outputs = self.node(source)?.range(Table::Output, t);
+        let o = outputs.nth(k).context("no such output")?;
+        let output = self.name_of(Table::Output, self.entry(Table::Output, t, o)?)?;
         let output = output.to_owned();
         let plug = self.link_plug(reader, ty, input, source, &output)?;
         let name = self.intern(plug.name);
@@ -342,10 +312,9 @@ impl File {
         let held = records.len();
         records.retain(|r| !(word(r, 4) == name && word(r, 0) == plug.target as u32));
         ensure!(records.len() < held, "{input} carries no plug");
-        let (_, _, value_at) = ty.input_fields();
-        let e = self.input_entry_mut(t, i);
+        let e = self.entry_mut(Table::Input, t, i)?;
         unlink_entry(e, ty);
-        set_word(e, value_at, raw);
+        set_input_word(e, ty, raw);
         Ok(())
     }
 
@@ -417,7 +386,7 @@ impl File {
     pub fn add_child(&mut self, parent: usize, name: &str, child: usize) -> Result<()> {
         let kind = self.node(parent)?.kind();
         ensure!(
-            matches!(kind, USER | SEQUENCE | SIMULTANEOUS),
+            matches!(kind, USER | SEQUENTIAL | SIMULTANEOUS),
             "a child under kind {kind}"
         );
         self.node(child)?;
@@ -447,18 +416,23 @@ impl File {
 
     /// Sets `node`'s property `name` to `value`.
     pub fn set_property(&mut self, node: usize, name: &str, value: &Value) -> Result<()> {
-        for (t, &ty) in TYPES.iter().enumerate() {
-            let len = ty.property_len();
-            for i in self.node(node)?.properties(t) {
-                if self.str(word(&self.properties[t], i * len))? != name {
-                    continue;
-                }
-                let raw = self.raw(ty, name, value)?;
-                set_word(&mut self.properties[t][i * len..], ty.property_value(), raw);
-                return Ok(());
-            }
+        let found = self.find_param(Table::Property, node, name)?;
+        let (t, i) = found.with_context(|| format!("node {node} has no property {name}"))?;
+        let ty = TYPES[t];
+        let raw = self.raw(ty, name, value)?;
+        let e = self.entry_mut(Table::Property, t, i)?;
+        set_word(e, ty.property_value(), raw);
+        Ok(())
+    }
+
+    /// Sets `node`'s property or unlinked input `name` to `value`: what
+    /// [`super::Node::value`] reads.
+    pub fn set_value(&mut self, node: usize, name: &str, value: impl Into<Value>) -> Result<()> {
+        let value = value.into();
+        match self.find_param(Table::Property, node, name)? {
+            Some(_) => self.set_property(node, name, &value),
+            None => self.set_input(node, name, &value),
         }
-        bail!("node {node} has no property {name}")
     }
 
     /// Sets `node`'s unlinked `input` to `value`.
@@ -466,13 +440,10 @@ impl File {
         let (t, i) = self.input(node, input)?;
         let ty = TYPES[t];
         let raw = self.raw(ty, input, value)?;
-        let (_, flags, at) = ty.input_fields();
-        let e = self.input_entry_mut(t, i);
+        let (_, flags, _) = ty.input_fields();
+        let e = self.entry_mut(Table::Input, t, i)?;
         ensure!(word(e, flags) & USES_DEFAULT != 0, "{input} reads a link");
-        if word(e, at) != raw {
-            set_word(e, flags, word(e, flags) & !DEFAULTED);
-        }
-        set_word(e, at, raw);
+        set_input_word(e, ty, raw);
         Ok(())
     }
 }
@@ -482,6 +453,8 @@ mod tests {
     use super::*;
     use crate::ainb::Link;
     use crate::ainb::file::tests::{Fake, fake};
+    use crate::ainb::kind::STRING_SELECTOR;
+    use crate::ainb::layout::{ATTACHMENTS, GUID};
 
     use ParamType::{Bool, Int, Pointer, String as Str};
 
@@ -606,7 +579,7 @@ mod tests {
         let bytes = f.to_bytes().unwrap();
         let back = File::parse(&bytes).unwrap();
         assert_eq!(back, f);
-        let g = Graph::parse(&bytes).unwrap();
+        let g = back.graph().unwrap();
         let fed = |n: usize, input: &str| g.nodes[n].input(input).unwrap().sources.clone();
         let link = |node, output: &str| {
             vec![Link {
@@ -650,7 +623,8 @@ mod tests {
             [(starts as i32, "Input".into(), 16)]
         );
         assert!(plug(&back, name, GENERIC).is_empty());
-        assert_ne!(back.guid(actor).unwrap(), back.guid(name).unwrap());
+        let id = |n: usize| &back.nodes[n].entry[GUID..];
+        assert_ne!(id(actor), id(name));
         assert_eq!(back.find("OneShotFakeDeath"), Some(death));
         assert_eq!(back.find_bool_selector(), Some(select));
     }
@@ -752,10 +726,28 @@ mod tests {
         assert_eq!(plug(&f, 4, CHILD).len(), 2);
         let bytes = f.to_bytes().unwrap();
         assert_eq!(check(&bytes).unwrap(), 2);
-        let input = &crate::ainb::Graph::parse(&bytes).unwrap().nodes[4].inputs[0];
+        let input = &f.graph().unwrap().nodes[4].inputs[0];
         assert!(input.sources.is_empty());
         assert_eq!(input.value, Value::Bool(true));
         assert!(f.unlink(4, "Input", &Value::Bool(true)).is_err());
+    }
+
+    #[test]
+    fn a_changed_value_no_longer_holds_its_class_s_default() {
+        let flags = |f: &File, name: &str| {
+            let (t, i) = f.input(6, name).unwrap();
+            let (_, flags, _) = TYPES[t].input_fields();
+            word(&f.entry(Table::Input, t, i).unwrap()[flags..], 0)
+        };
+        let mut f = game();
+        let (t, i) = f.input(6, "Reason").unwrap();
+        let (_, at, _) = TYPES[t].input_fields();
+        let e = f.entry_mut(Table::Input, t, i).unwrap();
+        set_word(e, at, USES_DEFAULT | DEFAULTED);
+        f.set_value(6, "Reason", Value::Int(0)).unwrap();
+        assert_eq!(flags(&f, "Reason"), USES_DEFAULT | DEFAULTED, "unchanged");
+        f.set_value(6, "Reason", Value::Int(4)).unwrap();
+        assert_eq!(flags(&f, "Reason"), USES_DEFAULT);
     }
 
     #[test]
@@ -772,7 +764,7 @@ mod tests {
     fn a_graph_that_no_longer_reads_fails_the_check() {
         let mut f = game();
         let (t, i) = f.input(4, "Input").unwrap();
-        f.set_source_of(t, i, 99, 0);
+        f.set_source_of(t, i, 99, 0).unwrap();
         assert!(check(&f.to_bytes().unwrap()).is_err());
     }
 }

@@ -9,12 +9,12 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Byml;
-use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::ainb::{File, Node, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, got_flag};
-use crate::graphs::{link_from, logic, node};
+use crate::graphs::{link_from, logic, node, with_value};
 use crate::known::{FlagName, FlowName, MapName, Name, actor, field, flag, flow, item, map};
 use crate::settings::{Setting, Words};
 
@@ -112,15 +112,15 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// `model`, [`MODEL`]'s graph. It holds an `InvBool` module too, which never
 /// ran as a copy: a graph loads only the modules it lists.
 fn shutter(module: &[u8], model: &[u8], step: &str, held: bool) -> Result<Vec<u8>> {
-    let g = Graph::parse(module)?;
+    let mut f = File::parse(module)?;
+    let g = f.graph()?;
     let quest = (g.nodes.iter())
         .position(|n| n.name == field::HOLD_CHALLENGE_CURRENT_STEP_CHECK_ORDER)
         .context("no quest step is read")?;
     let (made, input, _) = link_from(&g, quest, step)?;
-    let from = Graph::parse(model)?;
-    let shown = node(&from, (HOLDS, HOLDS_NAME), SHOWN)?;
     let model = File::parse(model)?;
-    let mut f = File::parse(module)?;
+    let from = model.graph()?;
+    let shown = node(&from, (HOLDS, HOLDS_NAME), SHOWN)?;
     let letter = f.copy_node(&model, shown)?;
     f.set_input(letter, HOLDS_NAME, &Value::String(self::letter()))?;
     let asks = match held {
@@ -141,23 +141,17 @@ fn shutter(module: &[u8], model: &[u8], step: &str, held: bool) -> Result<Vec<u8
 
 /// `module` with every Bool on [`SHOWN`] on the letter instead.
 fn reads_the_letter(module: &[u8]) -> Result<Vec<u8>> {
-    let on_shown: Vec<usize> = (0..)
-        .zip(&Graph::parse(module)?.nodes)
-        .filter(|(_, n)| n.name == HOLDS && n.str(HOLDS_NAME) == Some(SHOWN.get()))
-        .map(|(i, _)| i)
-        .collect();
-    ensure!(!on_shown.is_empty(), "nothing reads {SHOWN}");
-    let mut f = File::parse(module)?;
-    for n in on_shown {
-        f.set_input(n, HOLDS_NAME, &Value::String(letter()))?;
-    }
-    f.to_bytes()
+    let asks = |n: &Node| n.name == HOLDS && n.str(HOLDS_NAME) == Some(SHOWN.get());
+    let (new, reads) = with_value(module, HOLDS_NAME, &letter(), asks)?;
+    ensure!(reads > 0, "nothing reads {SHOWN}");
+    Ok(new)
 }
 
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
 
+    use ounce_formats::ainb::Graph;
     use ounce_formats::par_map;
     use ounce_romfs::files_with_suffix;
 

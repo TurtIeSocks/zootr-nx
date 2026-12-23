@@ -14,11 +14,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result};
 use ounce_formats::asb;
 use ounce_formats::{Byml, BymlDoc, Fields};
-use ounce_romfs::{ActorPack, ModBuilder, Romfs, files_with_suffix, pack_path};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 use roead::byml::Map;
 
 use crate::actors::COMPONENTS;
 use crate::actors::ENEMY;
+use crate::flags::pack_actors;
 use crate::known::{ActorName, actor, field};
 use crate::settings::Difficulty;
 
@@ -143,15 +144,11 @@ fn walks(clip: &str) -> bool {
 /// Every enemy file a setting scales, by its path in the packs holding it.
 fn files(romfs: &Romfs) -> Result<BTreeMap<String, Vec<String>>> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for path in files_with_suffix(&romfs.root().join("Pack/Actor"), ".pack.zs")? {
-        let file = path.file_name().unwrap_or_default().to_string_lossy();
-        let name = file.trim_end_matches(".pack.zs");
-        if !name.starts_with(ENEMY) {
-            continue;
-        }
-        for file in ActorPack::load(romfs, name)?.files() {
+    let enemies = (pack_actors(romfs)?.into_iter()).filter(|name| name.starts_with(ENEMY));
+    for name in enemies {
+        for file in ActorPack::load(romfs, &name)?.files() {
             if scaled(&file) {
-                out.entry(file).or_default().push(name.to_owned());
+                out.entry(file).or_default().push(name.clone());
             }
         }
     }

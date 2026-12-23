@@ -14,6 +14,7 @@ use super::{
     ACTOR_LEN, Actor, ENTRY_MAIN, ENTRY_POINT_LEN, EVENT_LEN, EntryPoint, Event, EventKind,
     Flowchart, MAGIC, NONE, Params, VERSION, Value, ev,
 };
+use crate::dic;
 
 const HEADER_LEN: usize = 0x48;
 const FLOWCHART_LEN: usize = 0x48;
@@ -93,16 +94,21 @@ impl Out {
         }
     }
 
+    /// The dictionary of `names`, and each one's place in the pool.
+    ///
+    /// # Panics
+    ///
+    /// On an empty name or one given twice.
     fn dic<'a>(&mut self, names: impl IntoIterator<Item = &'a str>) {
         let names: Vec<&str> = names.into_iter().collect();
         let at = self.reserve(8 + (names.len() + 1) * 16);
         self.put(at, b"DIC ");
         self.u32(at + 4, names.len() as u32);
-        for (i, node) in dic_tree(&names).into_iter().enumerate() {
+        let keys: Vec<&[u8]> = names.iter().map(|n| n.as_bytes()).collect();
+        let nodes = dic::tree(&keys).expect("names that differ, none empty");
+        for (i, node) in nodes.into_iter().enumerate() {
             let e = at + 8 + i * 16;
-            self.u32(e, node.bit);
-            self.u16(e + 4, node.left);
-            self.u16(e + 6, node.right);
+            self.put(e, &node.to_bytes());
             self.name(e + 8, if i == 0 { "" } else { names[i - 1] });
         }
     }
@@ -171,59 +177,6 @@ impl Out {
             self.inline(at + 0x10 + i * 8, s);
         }
     }
-}
-
-struct Node {
-    bit: u32,
-    left: u16,
-    right: u16,
-}
-
-/// Bit `i` of a `DIC ` key: bit `i % 8` of its `i / 8`th byte from the end,
-/// and zero past the start.
-fn bit(s: &[u8], i: u32) -> bool {
-    let byte = (i / 8) as usize;
-    byte < s.len() && s[s.len() - 1 - byte] >> (i % 8) & 1 == 1
-}
-
-/// The `DIC ` radix tree over `names`, root first.
-///
-/// # Panics
-///
-/// On a duplicate or empty name: the tree can't tell it apart.
-fn dic_tree(names: &[&str]) -> Vec<Node> {
-    // (bit, children, name); the root's bit is -1 so it sorts first.
-    let mut nodes: Vec<(i64, [usize; 2], &[u8])> = vec![(-1, [0, 0], b"")];
-    for (n, name) in (1..).zip(names) {
-        let key = name.as_bytes();
-        let side = |at: &(i64, [usize; 2], &[u8])| at.0 >= 0 && bit(key, at.0 as u32);
-        let descend = |stop: i64| {
-            let (mut p, mut x) = (0, nodes[0].1[0]);
-            while nodes[p].0 < nodes[x].0 && nodes[x].0 < stop {
-                p = x;
-                x = nodes[x].1[side(&nodes[x]) as usize];
-            }
-            (p, x)
-        };
-        let closest = nodes[descend(i64::MAX).1].2;
-        let bits = 8 * key.len().max(closest.len()) as u32;
-        let diff = (0..bits)
-            .find(|&i| bit(key, i) != bit(closest, i))
-            .unwrap_or_else(|| panic!("duplicate or empty DIC name {name:?}"));
-        let (p, x) = descend(diff.into());
-        let children = if bit(key, diff) { [x, n] } else { [n, x] };
-        nodes.push((diff.into(), children, key));
-        let s = side(&nodes[p]) as usize;
-        nodes[p].1[s] = n;
-    }
-    nodes
-        .into_iter()
-        .map(|(bit, [left, right], _)| Node {
-            bit: bit as u32,
-            left: left as u16,
-            right: right as u16,
-        })
-        .collect()
 }
 
 impl Flowchart {
@@ -482,38 +435,5 @@ impl Out {
             self.u32(at + 0x28 + i * 8, base);
             self.u32(at + 0x2C + i * 8, mask);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn walking_the_tree_finds_every_name() {
-        let names = ["Walk", "Talk", "A", "AB", "BA", "Event10", "Event1", "Flag"];
-        let tree = dic_tree(&names);
-        for (i, name) in (1..).zip(names) {
-            let side = |n: &Node| bit(name.as_bytes(), n.bit) as usize;
-            let (mut p, mut x) = (0, tree[0].left as usize);
-            // The root's bit is u32::MAX, so compare as signed.
-            while (tree[p].bit as i32) < tree[x].bit as i32 {
-                p = x;
-                x = [tree[x].left, tree[x].right][side(&tree[x])] as usize;
-            }
-            assert_eq!(x, i, "{name}");
-        }
-    }
-
-    #[test]
-    #[should_panic(expected = "duplicate or empty DIC name")]
-    fn a_duplicate_name_panics_instead_of_spinning() {
-        dic_tree(&["Walk", "Walk"]);
-    }
-
-    #[test]
-    #[should_panic(expected = "duplicate or empty DIC name")]
-    fn an_empty_name_panics_instead_of_spinning() {
-        dic_tree(&[""]);
     }
 }

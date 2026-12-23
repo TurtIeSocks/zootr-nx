@@ -23,6 +23,7 @@ fn nodes(sarc: &[u8]) -> Result<(usize, Vec<Node<'_>>)> {
     ensure!(r.bytes(0, 4)? == b"SARC", "not a SARC archive");
     ensure!(r.u16(6)? == 0xfeff, "big-endian SARC isn't supported");
     let base = r.u32(0x0c)? as usize;
+    ensure!(base > 0, "SARC has no data offset");
     let sfat = r.u16(4)? as usize;
     ensure!(r.bytes(sfat, 4)? == b"SFAT", "SARC has no SFAT");
     let count = r.u16(sfat + 6)? as usize;
@@ -35,9 +36,13 @@ fn nodes(sarc: &[u8]) -> Result<(usize, Vec<Node<'_>>)> {
         let attrs = r.u32(at + 4)? as usize;
         let name = match attrs >> 24 {
             0 => None,
-            _ => Some(cstr(&r, names + (attrs & 0xff_ffff) * 4)?),
+            _ => Some(r.nul_terminated(names + (attrs & 0xff_ffff) * 4)?),
         };
         let (start, end) = (r.u32(at + 8)? as usize, r.u32(at + 12)? as usize);
+        ensure!(
+            start <= end && base + end <= sarc.len(),
+            "a file outside the SARC"
+        );
         nodes.push(Node {
             at,
             start,
@@ -74,9 +79,7 @@ pub fn copies_where(
             continue;
         };
         if keep(name) {
-            let range = base + n.start..base + n.end;
-            ensure!(range.end <= sarc.len(), "{name} runs past the SARC");
-            out.push((name.to_owned(), range));
+            out.push((name.to_owned(), base + n.start..base + n.end));
         }
     }
     Ok(out)
@@ -145,7 +148,7 @@ fn replace(
         let start = out.len() - base;
         match targets.contains(&n.at) {
             true => out.extend(data),
-            false => out.extend(r.bytes(base + n.start, n.end.saturating_sub(n.start))?),
+            false => out.extend(r.bytes(base + n.start, n.end - n.start)?),
         }
         let end = out.len() - base;
         out[n.at + 8..n.at + 12].copy_from_slice(&(start as u32).to_le_bytes());
@@ -249,16 +252,6 @@ pub fn add_file(sarc: &[u8], name: &str, data: &[u8], count: usize) -> Result<Ve
     Ok(out)
 }
 
-/// The null-terminated bytes at `at`.
-fn cstr<'a>(r: &Reader<'a>, at: usize) -> Result<&'a [u8]> {
-    let rest = r.0.get(at..).context("name past the end")?;
-    let len = rest
-        .iter()
-        .position(|&b| b == 0)
-        .context("unterminated name")?;
-    Ok(&rest[..len])
-}
-
 #[cfg(test)]
 mod tests {
     use roead::sarc::{Sarc, SarcWriter};
@@ -309,6 +302,24 @@ mod tests {
             Sarc::new(&new).unwrap().get_data("c.msbt"),
             Some(&[3; 30][..])
         );
+    }
+
+    #[test]
+    fn a_file_outside_the_archive_is_refused() {
+        let good = sample();
+        let patched = |at: usize, v: u32| {
+            let mut bad = good.clone();
+            bad[at..at + 4].copy_from_slice(&v.to_le_bytes());
+            bad
+        };
+        // The first node follows the SARC and SFAT headers.
+        let (start, end) = (0x20 + 8, 0x20 + 12);
+        for bad in [patched(end, 0x1_0000), patched(start, 14)] {
+            assert!(table(&bad).is_err());
+            assert!(replace_file(&bad, "b.bfres", &[1]).is_err());
+        }
+        // No data offset at all.
+        assert!(replace_file(&patched(0x0c, 0), "b.bfres", &[1]).is_err());
     }
 
     #[test]

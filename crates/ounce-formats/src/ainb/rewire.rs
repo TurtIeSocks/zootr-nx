@@ -11,25 +11,23 @@
 
 use anyhow::{Context, Result, ensure};
 
-use super::edit::{GENERIC, MULTI_COUNT, UNLINKED};
 use super::file::{File, set_word, word};
-use super::{MULTI, ParamType, TYPES};
+use super::layout::{GENERIC, MULTI, MULTI_COUNT, SOURCE_LEN, Table, UNLINKED, source_bytes};
+use super::{ParamType, TYPES};
 
-/// A multi-source entry: node, output, then a word the game leaves 0.
-const ENTRY: usize = 8;
-
-fn entry(node: i16, output: i16) -> [u8; ENTRY] {
-    let mut e = [0; ENTRY];
-    e[..2].copy_from_slice(&node.to_le_bytes());
-    e[2..4].copy_from_slice(&output.to_le_bytes());
+/// A multi-source entry.
+fn entry(node: i16, output: i16) -> [u8; SOURCE_LEN] {
+    let mut e = [0; SOURCE_LEN];
+    e[..4].copy_from_slice(&source_bytes(node, output));
     e
 }
 
 impl File {
     /// Copies node `node` onto the end of the graph, reading every link it
-    /// reads, and gives the copy's index.
+    /// reads, and gives the copy's index. Its child plugs point nowhere
+    /// until `set_child` points them, or `to_bytes` refuses.
     pub fn duplicate(&mut self, node: usize) -> Result<usize> {
-        let graph = super::Graph::parse(&self.to_bytes()?)?;
+        let graph = self.graph()?;
         let reads = &graph.nodes.get(node).context("no such node")?.inputs;
         let copy = self.copy_own(node)?;
         for input in reads {
@@ -50,7 +48,7 @@ impl File {
         output: &str,
     ) -> Result<()> {
         let (t, i) = self.input(reader, input)?;
-        let (node, count) = self.source_of(t, i);
+        let (node, count) = self.source_of(t, i)?;
         if node == UNLINKED {
             return self.link(reader, input, source, output);
         }
@@ -63,7 +61,7 @@ impl File {
         let first = match single {
             // One link becomes a run of two.
             true => {
-                let first = self.multi.len() / ENTRY;
+                let first = self.multi.len() / SOURCE_LEN;
                 self.multi.extend(entry(node, count));
                 self.multi.extend(added);
                 first
@@ -71,13 +69,13 @@ impl File {
             false => {
                 let first = (MULTI - node) as usize;
                 let at = first + count as usize;
-                self.multi.splice(at * ENTRY..at * ENTRY, added);
-                self.shift_runs(at, (t, i));
+                self.multi.splice(at * SOURCE_LEN..at * SOURCE_LEN, added);
+                self.shift_runs(at, (t, i))?;
                 first
             }
         };
         let count = if single { 2 } else { count + 1 };
-        self.set_source_of(t, i, MULTI - i16::try_from(first)?, count);
+        self.set_source_of(t, i, MULTI - i16::try_from(first)?, count)?;
         let held = self.nodes[reader].u16_at(MULTI_COUNT);
         let grown = held + if single { 2 } else { 1 };
         self.nodes[reader].set_u16(MULTI_COUNT, grown);
@@ -100,7 +98,7 @@ impl File {
         let to_node = i16::try_from(to.0)?;
         // Every step that can fail goes before the first edit to the graph:
         // a failure adds at most the input's name to the string pool.
-        let (node, count) = self.source_of(t, i);
+        let (node, count) = self.source_of(t, i)?;
         let place = match node > MULTI {
             true => {
                 ensure!(entry(node, count) == old, "{input} doesn't read that");
@@ -109,7 +107,7 @@ impl File {
             false => {
                 let start = (MULTI - node) as usize;
                 let place = (start..start + count as usize)
-                    .find(|&k| self.multi[k * ENTRY..k * ENTRY + 4] == old[..4])
+                    .find(|&k| self.multi[k * SOURCE_LEN..k * SOURCE_LEN + 4] == old[..4])
                     .with_context(|| format!("{input} doesn't read that"))?;
                 Some((place, start))
             }
@@ -126,10 +124,10 @@ impl File {
         };
         let to_output = self.mark_read(reader, t, to.0, to.1)?;
         match place {
-            None => self.set_source_of(t, i, to_node, to_output),
+            None => self.set_source_of(t, i, to_node, to_output)?,
             Some((place, _)) => {
                 let new = entry(to_node, to_output);
-                self.multi[place * ENTRY..(place + 1) * ENTRY].copy_from_slice(&new);
+                self.multi[place * SOURCE_LEN..(place + 1) * SOURCE_LEN].copy_from_slice(&new);
             }
         }
         if let Some(k) = plug {
@@ -140,23 +138,24 @@ impl File {
 
     /// Moves every run of sources starting at or past entry `at` one entry
     /// on, but `grown`'s (a type and an input), which an entry joined.
-    fn shift_runs(&mut self, at: usize, grown: (usize, usize)) {
+    fn shift_runs(&mut self, at: usize, grown: (usize, usize)) -> Result<()> {
         for (t, ty) in TYPES.iter().enumerate() {
-            for i in 0..self.inputs[t].len() / ty.input_len() {
-                let (node, count) = self.source_of(t, i);
+            for i in 0..self.inputs[t].len() / Table::Input.len(*ty) {
+                let (node, count) = self.source_of(t, i)?;
                 if (t, i) != grown && node <= MULTI && (MULTI - node) as usize >= at {
-                    self.set_source_of(t, i, node - 1, count);
+                    self.set_source_of(t, i, node - 1, count)?;
                 }
             }
         }
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ainb::Value;
     use crate::ainb::file::tests::{Fake, fake};
-    use crate::ainb::{Graph, Value};
 
     use ParamType::{Bool, String as Str};
 
@@ -190,7 +189,7 @@ mod tests {
     }
 
     fn fed(f: &File, node: usize, input: &str) -> Vec<(usize, String)> {
-        let g = Graph::parse(&f.to_bytes().unwrap()).unwrap();
+        let g = f.graph().unwrap();
         let sources = &g.nodes[node].input(input).unwrap().sources;
         sources.iter().map(|s| (s.node, s.output.clone())).collect()
     }
@@ -210,7 +209,7 @@ mod tests {
         f.set_property(copy, "InstanceName", &Value::String("FakeRock_Copy".into()))
             .unwrap();
         assert_eq!(fed(&f, copy, "Fake_Delete"), [out(3, "True")]);
-        let g = Graph::parse(&f.to_bytes().unwrap()).unwrap();
+        let g = f.graph().unwrap();
         assert_eq!(g.nodes[copy].str("InstanceName"), Some("FakeRock_Copy"));
         assert_ne!(g.nodes[0].str("InstanceName"), Some("FakeRock_Copy"));
     }

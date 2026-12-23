@@ -10,9 +10,10 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 
 use crate::crc32;
+use crate::reader::Reader;
 
 const MAGIC: &[u8; 6] = b"RESTBL";
 const HEADER_LEN: usize = 22;
@@ -25,10 +26,6 @@ pub struct Restbl {
     names: Vec<(String, u32)>,
 }
 
-fn u32_at(data: &[u8], off: usize) -> u32 {
-    u32::from_le_bytes(data[off..off + 4].try_into().unwrap())
-}
-
 const fn round_up_32(n: usize) -> usize {
     (n + 31) & !31
 }
@@ -39,10 +36,11 @@ impl Restbl {
             data.len() >= HEADER_LEN && &data[..6] == MAGIC,
             "not a RESTBL"
         );
-        let version = u32_at(data, 6);
-        let name_len = u32_at(data, 10) as usize;
-        let crc_count = u32_at(data, 14) as usize;
-        let name_count = u32_at(data, 18) as usize;
+        let r = Reader(data);
+        let version = r.u32(6)?;
+        let name_len = r.offset(10)?;
+        let crc_count = r.offset(14)?;
+        let name_count = r.offset(18)?;
         let names_at = HEADER_LEN + crc_count * 8;
         let expected = names_at + name_count * (name_len + 4);
         ensure!(
@@ -54,18 +52,18 @@ impl Restbl {
         let crcs = (0..crc_count)
             .map(|i| {
                 let off = HEADER_LEN + i * 8;
-                (u32_at(data, off), u32_at(data, off + 4))
+                Ok((r.u32(off)?, r.u32(off + 4)?))
             })
-            .collect();
+            .collect::<Result<_>>()?;
         let names = (0..name_count)
             .map(|i| {
                 let off = names_at + i * (name_len + 4);
                 let raw = &data[off..off + name_len];
                 let end = raw.iter().position(|&b| b == 0).unwrap_or(name_len);
                 let name = String::from_utf8_lossy(&raw[..end]).into_owned();
-                (name, u32_at(data, off + name_len))
+                Ok((name, r.u32(off + name_len)?))
             })
-            .collect();
+            .collect::<Result<_>>()?;
         Ok(Self {
             version,
             name_len,
@@ -127,9 +125,7 @@ impl Restbl {
     /// per-type overhead the shipped value already carries. Shrinking leaves
     /// the entry alone: a larger buffer than needed is harmless.
     pub fn resize(&mut self, path: &str, old_size: usize, new_size: usize) -> Result<()> {
-        let Some(entry) = self.slot(path) else {
-            bail!("{path} has no RESTBL entry; add it instead");
-        };
+        let entry = (self.slot(path)).with_context(|| missing(path, ADD))?;
         *entry = grown(*entry, old_size, new_size)?;
         Ok(())
     }
@@ -138,16 +134,13 @@ impl Restbl {
     /// file: added byml nodes cost the game more than their bytes, and the
     /// Mac build refuses a file whose parse outgrows its entry.
     pub fn scale(&mut self, path: &str, old_size: usize, new_size: usize) -> Result<()> {
-        let entry = (self.get(path))
-            .with_context(|| format!("{path} has no RESTBL entry; add it instead"))?;
+        let entry = (self.get(path)).with_context(|| missing(path, ADD))?;
         self.raise(path, scaled(entry, old_size, new_size)?)
     }
 
     /// Raise `path`'s entry to at least `size`.
     pub fn raise(&mut self, path: &str, size: u32) -> Result<()> {
-        let entry = self
-            .slot(path)
-            .with_context(|| format!("{path} has no RESTBL entry"))?;
+        let entry = (self.slot(path)).with_context(|| missing(path, ""))?;
         *entry = (*entry).max(size);
         Ok(())
     }
@@ -155,19 +148,18 @@ impl Restbl {
     /// The entry a new file of `new_size` bytes needs, sized from `like`,
     /// a file of the same type that is `like_size` bytes.
     pub fn like(&self, like: &str, like_size: usize, new_size: usize) -> Result<u32> {
-        let entry = self
-            .get(like)
-            .with_context(|| format!("{like} has no RESTBL entry to size a new file by"))?;
-        grown(entry, like_size, new_size)
+        grown(self.sizing_entry(like)?, like_size, new_size)
     }
 
     /// [`Self::like`] for a byml with more nodes than `like`: grown as
     /// [`Self::scale`] grows one.
     pub fn scaled_like(&self, like: &str, like_size: usize, new_size: usize) -> Result<u32> {
-        let entry = self
-            .get(like)
-            .with_context(|| format!("{like} has no RESTBL entry to size a new file by"))?;
-        scaled(entry, like_size, new_size)
+        scaled(self.sizing_entry(like)?, like_size, new_size)
+    }
+
+    /// The entry of `like`, which a new file is sized from.
+    fn sizing_entry(&self, like: &str) -> Result<u32> {
+        (self.get(like)).with_context(|| missing(like, " to size a new file by"))
     }
 
     /// Add an entry for a file the game doesn't ship. One whose CRC another
@@ -194,6 +186,14 @@ impl Restbl {
         }
         Ok(())
     }
+}
+
+/// What to do about a file that should have had an entry.
+const ADD: &str = "; add it instead";
+
+/// The error for a path without an entry, ending in `then`.
+fn missing(path: &str, then: &str) -> String {
+    format!("{path} has no RESTBL entry{then}")
 }
 
 /// `entry` grown by the 32-byte-rounded growth from `old_size` to

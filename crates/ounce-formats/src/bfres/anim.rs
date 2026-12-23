@@ -3,7 +3,7 @@
 
 use anyhow::{Context, Result, bail};
 
-use super::names::{find_magic, try_name_at};
+use super::names::{find_magic, name_at, try_name_at};
 use crate::reader::Reader;
 
 /// The header's offsets: its name, its material entries and their count.
@@ -38,7 +38,7 @@ pub struct AnimParam {
 pub fn material_anim(data: &[u8], anim: &str, frame: f32) -> Result<Vec<AnimParam>> {
     let r = Reader(data);
     let at = find_magic(data, b"FMAA", HEADER, 8)
-        .find(|&at| try_name_at(data, at + NAME).ok().flatten() == Some(anim.as_bytes()))
+        .find(|&at| name_at(data, at + NAME) == Some(anim.as_bytes()))
         .with_context(|| format!("no material animation {anim}"))?;
     let first = r.ptr(at + MATERIALS)?;
     let mut out = Vec::new();
@@ -142,7 +142,7 @@ const BONE_HEADER: usize = 0x60;
 pub fn bone_visibility(data: &[u8], anim: &str) -> Result<Vec<(String, bool)>> {
     let r = Reader(data);
     let at = find_magic(data, b"FBVS", BONE_HEADER, 4)
-        .find(|&at| try_name_at(data, at + BONE_NAME).ok().flatten() == Some(anim.as_bytes()))
+        .find(|&at| name_at(data, at + BONE_NAME) == Some(anim.as_bytes()))
         .with_context(|| format!("no bone visibility animation {anim}"))?;
     let (base, names) = (r.ptr(at + BONE_BASE)?, r.ptr(at + BONE_NAMES)?);
     (0..usize::from(r.u16(at + BONE_COUNT)?))

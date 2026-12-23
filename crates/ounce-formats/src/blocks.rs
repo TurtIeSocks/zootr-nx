@@ -1,6 +1,7 @@
 //! Texture block encoders, the few shapes a redrawn texture needs: an ASTC
-//! block of one color or of two, a BC1 block of four colors, and a BC4
-//! block of up to eight values.
+//! block of one color or of two, a BC1 block of four colors, a BC3 block
+//! of four colors and up to eight alphas, and a BC4 block of up to eight
+//! values.
 //!
 //! A two-color ASTC block is the simplest real one: one partition, a
 //! weight per texel at the block's own size, and endpoints at full 8-bit

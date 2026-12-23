@@ -11,18 +11,20 @@ use std::ops::Range;
 
 use anyhow::{Context, Result, ensure};
 
-use super::{COMMAND_LEN, COMMANDS, NODE_LEN, TYPES, check_header, until_nul};
+use super::TYPES;
+use super::layout::{BODY, COMMAND_LEN, COMMAND_ROOT, FLAGS, NODE_LEN, QUERY, STATE, Table};
 use crate::reader::Reader;
+
+const MAGIC: &[u8; 4] = b"AIB ";
+const MIN_VERSION: u32 = 0x407;
+/// The header's length.
+const HEADER: usize = 0x74;
 
 /// A node body's property and input/output base and count per type.
 pub(super) const PARAMS: usize = 0x24;
 /// Plug kinds, each with a count and a base in the node body.
 pub(super) const PLUG_KINDS: usize = 10;
 const PLUG_TABLE: usize = PARAMS * 4 + PLUG_KINDS * 2;
-/// The node entry's body offset, rebuilt on write.
-const BODY: usize = 0x14;
-/// The node entry's state offset, which only older versions use.
-const STATE: usize = 0x28;
 
 /// Where the header keeps each count and section offset.
 pub(super) mod slot {
@@ -129,11 +131,8 @@ impl Node {
     pub fn kind(&self) -> u16 {
         u16::from_le_bytes([self.entry[0], self.entry[1]])
     }
-    pub fn flags(&self) -> u8 {
-        self.entry[6]
-    }
     pub fn is_query(&self) -> bool {
-        self.flags() & 1 != 0
+        self.entry[FLAGS] & QUERY != 0
     }
     pub fn u16_at(&self, at: usize) -> u16 {
         u16::from_le_bytes([self.entry[at], self.entry[at + 1]])
@@ -148,15 +147,11 @@ impl Node {
         set_word(&mut self.entry, at, v);
     }
 
-    /// The `[base, base + count)` of type `t`'s properties.
-    pub fn properties(&self, t: usize) -> Range<usize> {
-        span(self.params[2 * t], self.params[2 * t + 1])
-    }
-    pub fn inputs(&self, t: usize) -> Range<usize> {
-        span(self.params[12 + 4 * t], self.params[13 + 4 * t])
-    }
-    pub fn outputs(&self, t: usize) -> Range<usize> {
-        span(self.params[14 + 4 * t], self.params[15 + 4 * t])
+    /// Which of type `t`'s entries in `table` are this node's.
+    pub fn range(&self, table: Table, t: usize) -> Range<usize> {
+        let at = table.param(t);
+        let (base, count) = (self.params[at] as usize, self.params[at + 1] as usize);
+        base..base + count
     }
 
     fn parse(r: &Reader, at: usize, end: usize) -> Result<([u32; PARAMS], Plugs)> {
@@ -210,10 +205,6 @@ impl Node {
     }
 }
 
-fn span(base: u32, count: u32) -> Range<usize> {
-    base as usize..base as usize + count as usize
-}
-
 /// Attachments and their parameter blocks, with the offsets inside them.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Attachments {
@@ -225,10 +216,12 @@ pub(super) struct Attachments {
     pub(super) data: Vec<u8>,
 }
 
+/// A graph as the file's sections, each as bytes but the nodes: what an edit
+/// changes, and [`File::to_bytes`] lays out again.
 #[derive(Clone, Debug, PartialEq)]
 pub struct File {
     /// The header, with every count and offset rebuilt on write cleared.
-    pub(super) header: [u8; COMMANDS],
+    pub(super) header: [u8; HEADER],
     pub(super) commands: Vec<u8>,
     pub(super) nodes: Vec<Node>,
     pub(super) blackboard: Vec<u8>,
@@ -254,12 +247,51 @@ impl File {
             self.commands.len() >= COMMAND_LEN,
             "a graph without a command"
         );
-        Ok(u16::from_le_bytes([self.commands[0x14], self.commands[0x15]]) as usize)
+        let root = [self.commands[COMMAND_ROOT], self.commands[COMMAND_ROOT + 1]];
+        Ok(u16::from_le_bytes(root) as usize)
+    }
+
+    /// A file on `header` and `blackboard` with nothing else in it.
+    pub(super) fn empty(header: [u8; HEADER], blackboard: Vec<u8>) -> Self {
+        Self {
+            header,
+            commands: Vec::new(),
+            nodes: Vec::new(),
+            blackboard,
+            attachments: Attachments {
+                was: None,
+                list: 0,
+                data: Vec::new(),
+            },
+            properties: Default::default(),
+            inputs: Default::default(),
+            outputs: Default::default(),
+            multi: Vec::new(),
+            jumps: Vec::new(),
+            queries: Vec::new(),
+            exb: None,
+            // Modules, actions, the blackboard id and its count, the
+            // replacement table, a word, the enum relocations.
+            rest: [
+                vec![0; 4],
+                vec![0; 4],
+                vec![0; 8],
+                [0u32.to_le_bytes(), u32::MAX.to_le_bytes()].concat(),
+                vec![0; 4],
+                vec![0; 4],
+            ],
+            pool: Vec::new(),
+        }
     }
 
     pub fn parse(data: &[u8]) -> Result<Self> {
         let r = Reader(data);
-        check_header(&r)?;
+        ensure!(r.bytes(0, 4)? == MAGIC, "not an AINB file");
+        let version = r.u32(4)?;
+        ensure!(
+            version >= MIN_VERSION,
+            "unsupported AINB version {version:#x}"
+        );
         let slot_at = |s: usize| slot_at(&r, s);
         ensure!(slot_at(slot::ZERO)? == 0, "an unknown header word set");
         ensure!(slot_at(slot::OLD)? == 0, "a section only older games use");
@@ -269,7 +301,7 @@ impl File {
         );
         ensure!(slot_at(slot::REPLACEMENTS)? != 0, "no replacement table");
 
-        let commands = COMMANDS..COMMANDS + COMMAND_LEN * slot_at(slot::COMMANDS)?;
+        let commands = HEADER..HEADER + COMMAND_LEN * slot_at(slot::COMMANDS)?;
         let blackboard = slot_at(slot::BLACKBOARD)?;
         let (nodes, first_body) = nodes(&r, commands.end, blackboard)?;
         let blackboard_len =
@@ -299,7 +331,7 @@ impl File {
             pool,
         } = Late::parse(&r, &late)?;
 
-        let mut header: [u8; COMMANDS] = r.bytes(0, COMMANDS)?.try_into()?;
+        let mut header: [u8; HEADER] = r.bytes(0, HEADER)?.try_into()?;
         for s in slot::DERIVED {
             header[s..s + 4].fill(0);
         }
@@ -322,13 +354,13 @@ impl File {
             pool,
         };
         for (t, ty) in TYPES.iter().enumerate() {
-            let fits = |v: &Vec<u8>, len: usize| v.len().is_multiple_of(len);
-            ensure!(
-                fits(&file.properties[t], ty.property_len()),
-                "{ty:?} properties"
-            );
-            ensure!(fits(&file.inputs[t], ty.input_len()), "{ty:?} inputs");
-            ensure!(fits(&file.outputs[t], ty.output_len()), "{ty:?} outputs");
+            for table in Table::ALL {
+                let len = file.table(table, t).len();
+                ensure!(
+                    len.is_multiple_of(table.len(*ty)),
+                    "a {ty:?} {table:?} table of {len:#x} bytes"
+                );
+            }
         }
         Ok(file)
     }
@@ -393,27 +425,75 @@ impl File {
         Ok(out)
     }
 
+    /// Every node's type `t` entries.
+    pub(super) fn table(&self, table: Table, t: usize) -> &Vec<u8> {
+        match table {
+            Table::Property => &self.properties[t],
+            Table::Input => &self.inputs[t],
+            Table::Output => &self.outputs[t],
+        }
+    }
+
+    pub(super) fn table_mut(&mut self, table: Table, t: usize) -> &mut Vec<u8> {
+        match table {
+            Table::Property => &mut self.properties[t],
+            Table::Input => &mut self.inputs[t],
+            Table::Output => &mut self.outputs[t],
+        }
+    }
+
+    /// Entry `i` of a type `t` table.
+    pub(super) fn entry(&self, table: Table, t: usize, i: usize) -> Result<&[u8]> {
+        let len = table.len(TYPES[t]);
+        let entry = self.table(table, t).get(i * len..(i + 1) * len);
+        entry.context("an entry past its table")
+    }
+
+    pub(super) fn entry_mut(&mut self, table: Table, t: usize, i: usize) -> Result<&mut [u8]> {
+        let len = table.len(TYPES[t]);
+        let entry = (self.table_mut(table, t)).get_mut(i * len..(i + 1) * len);
+        entry.context("an entry past its table")
+    }
+
+    /// The name of `e`, an entry of `table`.
+    pub(super) fn name_of(&self, table: Table, e: &[u8]) -> Result<&str> {
+        self.str(word(e, 0) & !table.string_flags(0))
+    }
+
     /// The string at `offset` in the pool.
     pub(super) fn str(&self, offset: u32) -> Result<&str> {
         let rest = self
             .pool
             .get(offset as usize..)
             .context("a string past the pool")?;
-        Ok(std::str::from_utf8(
-            until_nul(rest).context("an unended string")?,
-        )?)
+        let string = until_nul(rest).context("an unended string")?;
+        Ok(std::str::from_utf8(string)?)
     }
 
     /// `s`'s offset in the pool, added to its end if it isn't there.
     pub(super) fn intern(&mut self, s: &str) -> u32 {
-        super::intern(&mut self.pool, 0, s)
+        let mut at = 0;
+        while let Some(held) = self.pool.get(at..).and_then(until_nul) {
+            if held == s.as_bytes() {
+                return at as u32;
+            }
+            at += held.len() + 1;
+        }
+        let end = self.pool.len() as u32;
+        self.pool.extend(s.as_bytes());
+        self.pool.push(0);
+        end
     }
 
     /// The file's own name, from its header.
     pub(super) fn name(&self) -> Result<&str> {
-        let at = slot::FILENAME;
-        self.str(u32::from_le_bytes(self.header[at..at + 4].try_into()?))
+        self.str(word(&self.header, slot::FILENAME))
     }
+}
+
+/// The bytes `rest` starts with, up to its first NUL; `None` without one.
+fn until_nul(rest: &[u8]) -> Option<&[u8]> {
+    rest.iter().position(|&b| b == 0).map(|len| &rest[..len])
 }
 
 /// Header slot `s`'s count or offset.
@@ -545,7 +625,7 @@ fn slices(r: &Reader, starts: &[usize]) -> Result<Vec<Vec<u8>>> {
 }
 
 fn put(out: &mut [u8], at: usize, v: usize) {
-    out[at..at + 4].copy_from_slice(&(v as u32).to_le_bytes());
+    set_word(out, at, v as u32);
 }
 
 /// Points header slot `s` at the end of `out`.
@@ -567,7 +647,8 @@ fn table<'a>(out: &mut Vec<u8>, parts: impl Iterator<Item = &'a Vec<u8>> + Clone
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
-    use crate::ainb::{MAGIC, ParamType};
+    use crate::ainb::ParamType;
+    use crate::ainb::layout::{INDEX, NAME, QUERY_BASE, QUERY_COUNT, UNLINKED, USES_DEFAULT};
 
     /// An input's type, name, and the node and output feeding it.
     pub type FakeInput = (ParamType, &'static str, Option<(i16, i16)>);
@@ -593,59 +674,35 @@ pub(super) mod tests {
 
     /// A graph of `nodes` named `FakeGraph`, every other section empty.
     pub fn fake(nodes: Vec<Fake>) -> File {
-        let mut header = [0; COMMANDS];
+        let mut header = [0; HEADER];
         header[..4].copy_from_slice(MAGIC);
         header[4..8].copy_from_slice(&0x408u32.to_le_bytes());
-        let mut f = File {
-            header,
-            commands: Vec::new(),
-            nodes: Vec::new(),
-            blackboard: vec![0; 0x38],
-            attachments: Attachments {
-                was: None,
-                list: 0,
-                data: Vec::new(),
-            },
-            properties: Default::default(),
-            inputs: Default::default(),
-            outputs: Default::default(),
-            multi: Vec::new(),
-            jumps: Vec::new(),
-            queries: Vec::new(),
-            exb: None,
-            rest: [
-                vec![0; 4],
-                vec![0; 4],
-                vec![0; 8],
-                le(&[0, u32::MAX]),
-                vec![0; 4],
-                vec![0; 4],
-            ],
-            pool: Vec::new(),
-        };
+        let mut f = File::empty(header, vec![0; 0x38]);
         let name = f.intern("FakeGraph");
-        f.header[slot::FILENAME..slot::FILENAME + 4].copy_from_slice(&name.to_le_bytes());
+        set_word(&mut f.header, slot::FILENAME, name);
         for (n, fake) in nodes.into_iter().enumerate() {
-            let mut entry = [0; NODE_LEN];
-            entry[..2].copy_from_slice(&fake.kind.to_le_bytes());
-            entry[2..4].copy_from_slice(&(n as u16).to_le_bytes());
-            entry[6] = fake.flags;
-            entry[8..12].copy_from_slice(&f.intern(fake.name).to_le_bytes());
-            let base = (f.queries.len() / 4) as u16;
-            let base = if fake.queries.is_empty() { 0 } else { base };
-            entry[0x24..0x26].copy_from_slice(&base.to_le_bytes());
-            entry[0x26..0x28].copy_from_slice(&(fake.queries.len() as u16).to_le_bytes());
-            for q in &fake.queries {
-                f.queries.extend(le(&[*q as u32]));
-            }
             let mut node = Node {
-                entry,
+                entry: [0; NODE_LEN],
                 params: [0; PARAMS],
                 plugs: Default::default(),
             };
+            node.set_u16(0, fake.kind);
+            node.set_u16(INDEX, n as u16);
+            node.entry[FLAGS] = fake.flags;
+            node.set_u32(NAME, f.intern(fake.name));
+            if !fake.queries.is_empty() {
+                node.set_u16(QUERY_BASE, (f.queries.len() / 4) as u16);
+                node.set_u16(QUERY_COUNT, fake.queries.len() as u16);
+            }
+            for q in &fake.queries {
+                f.queries.extend(le(&[*q as u32]));
+            }
             for (t, &ty) in TYPES.iter().enumerate() {
                 let class = f.intern("FakeClass");
-                node.params[2 * t] = (f.properties[t].len() / ty.property_len()) as u32;
+                for table in Table::ALL {
+                    let held = f.table(table, t).len() / table.len(ty);
+                    node.params[table.param(t)] = held as u32;
+                }
                 for (_, name) in fake.props.iter().filter(|p| p.0 == ty) {
                     let name = f.intern(name);
                     let words = match ty {
@@ -654,14 +711,13 @@ pub(super) mod tests {
                         _ => vec![name, 0, 0],
                     };
                     f.properties[t].extend(le(&words));
-                    node.params[2 * t + 1] += 1;
+                    node.params[Table::Property.param(t) + 1] += 1;
                 }
-                node.params[12 + 4 * t] = (f.inputs[t].len() / ty.input_len()) as u32;
                 for (_, name, source) in fake.inputs.iter().filter(|i| i.0 == ty) {
                     let name = f.intern(name);
-                    let (from, out) = source.unwrap_or((-1, 0));
+                    let (from, out) = source.unwrap_or((UNLINKED, 0));
                     let link = (from as u16 as u32) | ((out as u16 as u32) << 16);
-                    let flags = if source.is_some() { 0 } else { 0x80_0000 };
+                    let flags = if source.is_some() { 0 } else { USES_DEFAULT };
                     let empty = f.intern("");
                     let words = match ty {
                         ParamType::Pointer => vec![name, class, link, flags, 0],
@@ -670,9 +726,8 @@ pub(super) mod tests {
                         _ => vec![name, link, flags, 0],
                     };
                     f.inputs[t].extend(le(&words));
-                    node.params[13 + 4 * t] += 1;
+                    node.params[Table::Input.param(t) + 1] += 1;
                 }
-                node.params[14 + 4 * t] = (f.outputs[t].len() / ty.output_len()) as u32;
                 for (_, name) in fake.outputs.iter().filter(|o| o.0 == ty) {
                     let name = f.intern(name);
                     let words = match ty {
@@ -680,7 +735,7 @@ pub(super) mod tests {
                         _ => vec![name],
                     };
                     f.outputs[t].extend(le(&words));
-                    node.params[15 + 4 * t] += 1;
+                    node.params[Table::Output.param(t) + 1] += 1;
                 }
             }
             for (kind, target, name, len) in fake.plugs {
@@ -716,7 +771,7 @@ pub(super) mod tests {
         assert_eq!(back, f);
         assert_eq!(back.to_bytes().unwrap(), bytes);
         assert_eq!(back.name().unwrap(), "FakeGraph");
-        let g = crate::ainb::Graph::parse(&bytes).unwrap();
+        let g = back.graph().unwrap();
         assert_eq!(g.nodes[1].name, "QueryFake");
         assert_eq!(g.nodes[1].outputs.len(), 2);
     }
@@ -726,7 +781,7 @@ pub(super) mod tests {
         let mut f = fake(vec![Fake::default(), Fake::default()]);
         assert!(f.root().is_err());
         let mut command = vec![0; COMMAND_LEN];
-        command[0x14] = 1;
+        command[COMMAND_ROOT] = 1;
         f.commands = command;
         let back = File::parse(&f.to_bytes().unwrap()).unwrap();
         assert_eq!(back.root().unwrap(), 1);
@@ -755,8 +810,7 @@ pub(super) mod tests {
         assert!(set(slot::ZERO, 1).is_err());
         assert!(set(slot::JUMPS_AGAIN, 0).is_err());
         assert!(set(4, 0x404).is_err());
-        let enums = u32::from_le_bytes(bytes[slot::ENUMS..slot::ENUMS + 4].try_into().unwrap());
-        assert!(set(enums as usize, 1).is_err());
+        assert!(set(word(&bytes, slot::ENUMS) as usize, 1).is_err());
         assert!(File::parse(b"YB\x07\x00").is_err());
     }
 }

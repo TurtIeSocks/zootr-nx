@@ -9,7 +9,7 @@
 //! ```
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::ainb::{Graph, Patch};
+use ounce_formats::ainb::File;
 use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 
@@ -64,9 +64,10 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, mode: AdultJabu) -> Result
     builder.resize(&file, old, len)
 }
 
-/// The one node in `graph` that reads the step after Barinade.
-fn mood_node(graph: &[u8]) -> Result<usize> {
-    let g = Graph::parse(graph)?;
+/// `graph`, and the one node in it that reads the step after Barinade.
+fn mood_node(graph: &[u8]) -> Result<(File, usize)> {
+    let f = File::parse(graph)?;
+    let g = f.graph()?;
     let reads = |name: &str| {
         (g.nodes.iter().enumerate())
             .filter(|(_, n)| n.name == field::QUERY_GET_NON_STRUCT_GAME_DATA_BOOL_EXP.get())
@@ -76,19 +77,20 @@ fn mood_node(graph: &[u8]) -> Result<usize> {
     };
     let found = reads(flag::GET_STONE_OF_WATER_IS_AFTER_STEP14_EXP.get());
     ensure!(found.len() == 1, "{} nodes read Jabu's mood", found.len());
-    Ok(found[0])
+    Ok((f, found[0]))
 }
 
 /// `vanilla` with its mood node reading [`FINE`].
 fn retarget(vanilla: &[u8]) -> Result<Vec<u8>> {
-    let node = mood_node(vanilla)?;
-    let mut patch = Patch::new(vanilla.to_vec())?;
-    patch.set_str(node, field::GAME_DATA_FULL_NAME.get(), FINE)?;
-    Ok(patch.into_bytes())
+    let (mut f, node) = mood_node(vanilla)?;
+    f.set_value(node, field::GAME_DATA_FULL_NAME, FINE)?;
+    f.to_bytes()
 }
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
+
     use super::*;
 
     fn graph(romfs: &Romfs) -> Vec<u8> {

@@ -7,8 +7,11 @@
 //! - BFEVFL event flows, AINB node graphs, ASB animation graphs and XLink
 //!   sound and effect files
 //! - MSBT text
-//! - BFRES models, their materials and skeletal animations, and BNTX
-//!   textures
+//! - BFRES models, their materials and skeletal animations, and BNTX and
+//!   DDS textures
+//! - BARS sound banks and BWAV audio
+//! - UI layouts
+//! - Vfx3 effect bundles
 //! - terrain height and ground files
 //! - Havok tagfiles inside Phive physics files (navmeshes and shape meshes)
 //! - the RESTBL size table, which must cover every file the game loads
@@ -27,6 +30,7 @@ mod byml_doc;
 mod cityhash;
 mod crc32;
 mod dds;
+mod dic;
 mod evfl;
 mod fields;
 mod fnv;
@@ -54,14 +58,14 @@ mod zs;
 
 pub use bfres::{
     Affine, AnimParam, Attribute, Lod, Parts, Shape, Skeleton, SkinnedLod, SkinnedVertex, Vertex,
-    angles, attribute, attributes, bone_visibility, bones, edit_vertices, hide_shape, invert,
-    level_triangles, lods, material_anim, model_vertices, move_smooth_matrix, multiply, pack,
-    pointers, posed_vertices, positions, replace_mesh, replace_mesh_like, replace_mesh_skinned,
-    repose, scale_points, set_bone_translation, shape_names, shapes_of, skeleton, skinned_lods,
-    triangles, unpack, vertices, weights,
+    angles, attribute, attributes, bone_visibility, bones, hide_shape, invert, level_triangles,
+    lods, material_anim, model_vertices, move_smooth_matrix, multiply, pack, pointers,
+    posed_vertices, positions, replace_mesh, replace_mesh_like, replace_mesh_skinned, repose,
+    scale_points, set_bone_translation, shape_names, shapes_of, skeleton, skinned_lods, triangles,
+    unpack, vertices, weights,
 };
 pub use bntx::{
-    Texture, format, layers, levels, recolor, redraw, redraw_halve, redraw_named, redraws, repaint,
+    Texture, format, layers, levels, recolor, redraw, redraw_named, redraws, repaint,
     texture_named, textures, textures_named, top_level,
 };
 pub use byml_doc::BymlDoc;
@@ -96,7 +100,7 @@ pub use xlink::{
     property_names as xlink_properties, tint_calls as xlink_tint_calls, tint_of as xlink_tint,
     tree_names as xlink_tree, trigger_names as xlink_triggers,
 };
-pub use zs::{Dicts, FRAME_START, PACK as DICTS, frame_dict_id};
+pub use zs::{Dicts, FRAME_START, PACK as DICT_PACK, frame_dict_id};
 
 /// `data` with three floats at `at` set to `rgb`, the fourth after them
 /// kept: an effect's color constant, a layout's palette entry.

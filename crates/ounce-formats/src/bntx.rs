@@ -3,9 +3,9 @@
 
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{LazyLock, Mutex};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use texture2ddecoder as tex;
 
 use crate::blocks::{self, Rgba};
@@ -28,18 +28,29 @@ pub fn textures(data: &[u8]) -> Result<Vec<Texture>> {
 /// Only the textures whose names `keep` takes, so a big file costs only
 /// what's wanted from it.
 pub fn textures_named(data: &[u8], keep: impl Fn(&str) -> bool) -> Result<Vec<Texture>> {
-    ensure!(data.get(..4) == Some(b"BNTX"), "not a BNTX file");
-    let r = Reader(data);
-    let count = r.offset(0x24)?;
-    let infos = r.ptr(0x28)?;
     let mut out = Vec::new();
-    for i in 0..count {
-        let brti = r.ptr(infos + i * 8)?;
-        if keep(&string(data, r.ptr(brti + 0x60)?)?) {
+    for brti in brtis(data)? {
+        let brti = brti?;
+        if keep(&name(data, brti)?) {
             out.push(texture(data, brti)?);
         }
     }
     Ok(out)
+}
+
+/// Where each texture's BRTI is.
+fn brtis(data: &[u8]) -> Result<impl Iterator<Item = Result<usize>>> {
+    ensure!(data.get(..4) == Some(b"BNTX"), "not a BNTX file");
+    let r = Reader(data);
+    let infos = r.ptr(0x28)?;
+    Ok((0..r.offset(0x24)?).map(move |i| r.ptr(infos + i * 8)))
+}
+
+/// The name of the texture at `brti`.
+fn name(data: &[u8], brti: usize) -> Result<String> {
+    let r = Reader(data);
+    let name = r.pool_string(r.ptr(brti + 0x60)?)?;
+    Ok(String::from_utf8_lossy(name).into_owned())
 }
 
 /// The texture at `brti`'s first level, read as [`top_level`] reads it.
@@ -86,7 +97,7 @@ impl Info {
         let gobs = r.u32(brti + 0x34)?;
         ensure!(gobs <= MAX_GOBS, "a block height of 2^{gobs} GOBs");
         Ok(Self {
-            name: string(data, r.ptr(brti + 0x60)?)?,
+            name: name(data, brti)?,
             format,
             width: field(0x24)?,
             height: field(0x28)?,
@@ -141,16 +152,26 @@ fn decode(info: &Info, raw: &[u8], width: usize, height: usize, gobs: usize) -> 
     let (bw, bh, bytes) = kind.block();
     let (cols, rows) = (width.div_ceil(bw), height.div_ceil(bh));
     let linear = deswizzle(raw, cols * bytes, rows, bytes, gobs)?;
+    decode_linear(kind, &linear, width, height).map_err(|e| anyhow!("{}: {e}", info.name))
+}
+
+/// `linear`, a level's blocks row by row, decoded to row-major RGBA8.
+pub(crate) fn decode_linear(
+    kind: Kind,
+    linear: &[u8],
+    width: usize,
+    height: usize,
+) -> Result<Vec<u8>, &'static str> {
+    let (_, bh, _) = kind.block();
+    let rows = height.div_ceil(bh);
     let band = match width * height < BANDED {
         true => rows,
         false => rows.div_ceil(2 * threads()),
     };
-    decode_bands(kind, &linear, width, height, band.max(1))
-        .map_err(|e| anyhow::anyhow!("{}: {e}", info.name))
+    decode_bands(kind, linear, width, height, band.max(1))
 }
 
-/// `linear`, a level's blocks row by row, decoded to row-major RGBA8,
-/// `band` rows of blocks to a core: a block decodes alone, so the texels
+/// [`decode_linear`], `band` rows of blocks to a core: a block decodes alone, so the texels
 /// are the same however the rows are shared out.
 fn decode_bands(
     kind: Kind,
@@ -207,7 +228,7 @@ pub fn levels(data: &[u8]) -> Result<Vec<Texture>> {
 /// A file's first texture's first mip level, decoded: the one [`redraw`]
 /// takes.
 pub fn top_level(data: &[u8]) -> Result<Texture> {
-    level(data, &Info::read(data, first(data)?)?, 0)
+    texture(data, first(data)?)
 }
 
 /// The first mip level of each layer of a file's first texture, decoded: a
@@ -232,9 +253,7 @@ fn level(data: &[u8], info: &Info, i: usize) -> Result<Texture> {
 }
 
 fn first(data: &[u8]) -> Result<usize> {
-    ensure!(data.get(..4) == Some(b"BNTX"), "not a BNTX file");
-    let r = Reader(data);
-    r.ptr(r.ptr(0x28)?)
+    brtis(data)?.next().context("a BNTX without a texture")?
 }
 
 /// A file's first texture's format, as its BRTI stores it.
@@ -244,7 +263,7 @@ pub fn format(data: &[u8]) -> Result<u32> {
 
 /// A texture format's kind, its high byte: what decodes it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Kind {
+pub(crate) enum Kind {
     Rgba8,
     /// Two plain bytes a texel, red and green.
     Rg8,
@@ -294,7 +313,7 @@ impl Kind {
     }
 
     /// Block width, height and bytes per block.
-    fn block(self) -> (usize, usize, usize) {
+    pub(crate) fn block(self) -> (usize, usize, usize) {
         match self {
             Kind::Rgba8 => (1, 1, 4),
             Kind::Rg8 => (1, 1, 2),
@@ -400,18 +419,15 @@ pub fn texture_named(data: &[u8], name: &str) -> Result<Texture> {
     texture(data, brti_named(data, name)?)
 }
 
-/// Where the BRTI of the texture named `name` is.
-fn brti_named(data: &[u8], name: &str) -> Result<usize> {
-    ensure!(data.get(..4) == Some(b"BNTX"), "not a BNTX file");
-    let r = Reader(data);
-    let infos = r.ptr(0x28)?;
-    for i in 0..r.offset(0x24)? {
-        let brti = r.ptr(infos + i * 8)?;
-        if string(data, r.ptr(brti + 0x60)?)? == name {
+/// Where the BRTI of the texture named `wanted` is.
+fn brti_named(data: &[u8], wanted: &str) -> Result<usize> {
+    for brti in brtis(data)? {
+        let brti = brti?;
+        if name(data, brti)? == wanted {
             return Ok(brti);
         }
     }
-    anyhow::bail!("no texture {name}")
+    bail!("no texture {wanted}")
 }
 
 /// The BRTI at `brti` read, checked against `rgba`'s size, and `keep`
@@ -445,19 +461,16 @@ fn encode_once(
     kept: &[bool],
 ) -> Result<Vec<u8>> {
     let key = redraw_key(data, info.start, rgba, kept);
-    if let Some(out) = redrawn().lock().unwrap().get(&key) {
+    if let Some(out) = REDRAWN.lock().unwrap().get(&key) {
         return Ok(out.clone());
     }
     let out = encode(data, brti, info, rgba, kept)?;
-    redrawn().lock().unwrap().insert(key, out.clone());
+    REDRAWN.lock().unwrap().insert(key, out.clone());
     Ok(out)
 }
 
 /// The files [`encode_once`] made, by [`redraw_key`].
-fn redrawn() -> &'static Mutex<HashMap<[u64; 2], Vec<u8>>> {
-    static REDRAWN: OnceLock<Mutex<HashMap<[u64; 2], Vec<u8>>>> = OnceLock::new();
-    REDRAWN.get_or_init(Default::default)
-}
+static REDRAWN: LazyLock<Mutex<HashMap<[u64; 2], Vec<u8>>>> = LazyLock::new(Mutex::default);
 
 /// A redraw's inputs hashed twice over, salted apart: 128 bits, so two
 /// different redraws never share a key in practice.
@@ -568,11 +581,6 @@ fn encode(data: &[u8], brti: usize, info: &Info, rgba: &[u8], kept: &[bool]) -> 
     Ok(out)
 }
 
-/// [`halve`] over row-major RGBA8 bytes.
-pub fn redraw_halve(rgba: &[u8], w: usize, h: usize) -> Vec<u8> {
-    halve(&blocks::texels(rgba), w, h).concat()
-}
-
 /// `image` at half its size, each texel the average of the two by two it
 /// covers. An odd edge's last column or row is dropped; a one-texel edge
 /// repeats its texel.
@@ -629,13 +637,6 @@ fn gob_offset(x: usize, y: usize) -> usize {
         + (y % 4 / 2) * 32
         + (y % 2) * 16
         + x % 16
-}
-
-/// A `_STR` entry: a u16 length, then the bytes.
-fn string(data: &[u8], at: usize) -> Result<String> {
-    let r = Reader(data);
-    let bytes = r.bytes(at + 2, r.u16(at)? as usize)?;
-    Ok(String::from_utf8_lossy(bytes).into_owned())
 }
 
 #[cfg(test)]
@@ -731,6 +732,7 @@ mod tests {
             data[at..at + bytes.len()].copy_from_slice(bytes)
         };
         put(&mut data, 0, b"BNTX");
+        put(&mut data, 0x24, &1u32.to_le_bytes());
         put(&mut data, 0x28, &0x30u64.to_le_bytes());
         put(&mut data, 0x30, &0x40u64.to_le_bytes());
         put(&mut data, 0x40, b"BRTI");
@@ -753,7 +755,7 @@ mod tests {
         let drawn = redraw(&rgba8_file(), &rgba, |_, _| false).unwrap();
         let got = levels(&drawn).unwrap();
         assert_eq!(got[0].rgba, rgba);
-        assert_eq!(got[1].rgba, redraw_halve(&rgba, 16, 16));
+        assert_eq!(got[1].rgba, halve(&blocks::texels(&rgba), 16, 16).concat());
     }
 
     /// Every block of a BC3 texture, whichever level it's in: its two end

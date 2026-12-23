@@ -8,7 +8,7 @@
 //! elevator, which waits on the four Poes.
 
 use anyhow::Result;
-use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::ainb::{File, Value};
 use ounce_romfs::ModBuilder;
 
 use crate::graphs::{logic, node, nodes_made};
@@ -142,19 +142,21 @@ fn without_rock(module: &[u8]) -> Result<Vec<u8>> {
         field::ACTOR_LOGIC_DODONGO_CAVE_BOSS_HOLE_EFFECT_LOCATOR,
         field::INSTANCE_NAME,
     );
-    let g = Graph::parse(module)?;
+    let mut f = File::parse(module)?;
+    let g = f.graph()?;
     let at = node(
         &g,
         smoke,
         field::EFT_LOC_DODONGO_CAVE_21_FLOOR_A_01_SMOKE_00_B6B0,
     )?;
-    let mut f = File::parse(module)?;
     f.unlink(at, field::EXIST_ROCK.get(), &Value::Bool(false))?;
     f.to_bytes()
 }
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
+
     use super::*;
 
     /// Each node's create input reads a constant after, and every other node

@@ -14,6 +14,11 @@
 use anyhow::{Result, ensure};
 
 use crate::reader::Reader;
+use schema::{
+    MATERIAL_SIZE, MATERIALS, PANE_SIZE, PANES, PART_SIZE, PARTS, PICTURE_SIZE, PICTURES,
+    TEXT_SIZE, TEXTS,
+};
+use tree::ROOT;
 
 mod edit;
 mod schema;
@@ -26,10 +31,6 @@ pub use tree::{Named, Obj, Slot, Tree};
 const PALETTE: usize = 0x2c0;
 /// The size of one entry: four floats.
 const STRIDE: usize = 16;
-/// Where the root record starts.
-const ROOT: usize = 0xf8;
-/// The root's dictionary of materials.
-const MATERIALS: usize = ROOT + 0x40;
 /// A material's white index, which tints its texture. Its four corners'
 /// indices come before it, its black one after.
 const WHITE: usize = 0x28;
@@ -68,7 +69,7 @@ pub struct Material {
 /// Every material in `layout`, in order.
 pub fn materials(layout: &[u8]) -> Result<Vec<Material>> {
     let r = Reader(layout);
-    let named = dict(&r, MATERIALS)?;
+    let named = dict(&r, ROOT + MATERIALS)?;
     let material = |(name, at)| Material {
         name,
         white: at + WHITE,
@@ -79,11 +80,11 @@ pub fn materials(layout: &[u8]) -> Result<Vec<Material>> {
 /// The root's dictionaries of fixed-size records: each one's kind, its
 /// offset in the root, and its records' size.
 pub const RECORDS: [(&str, usize, usize); 5] = [
-    ("pane", 0x20, 0x44),
-    ("material", 0x40, 0x40),
-    ("picture", 0x60, 0x18),
-    ("text", 0x80, 0xa8),
-    ("part", 0xc0, 0x48),
+    ("pane", PANES, PANE_SIZE),
+    ("material", MATERIALS, MATERIAL_SIZE),
+    ("picture", PICTURES, PICTURE_SIZE),
+    ("text", TEXTS, TEXT_SIZE),
+    ("part", PARTS, PART_SIZE),
 ];
 
 /// The root's tables of u32s, `{ptr, count, 4}`: their offsets in the
@@ -112,9 +113,31 @@ fn dict(r: &Reader, at: usize) -> Result<Vec<(String, usize)>> {
     (0..count)
         .map(|i| {
             let name = r.ptr(names + 8 * i)?;
-            let len = r.0[name..].iter().position(|&b| b == 0).unwrap_or(0);
-            let name = String::from_utf8_lossy(r.bytes(name, len)?).into_owned();
-            Ok((name, r.ptr(records + 8 * i)?))
+            Ok((r.cstr(name)?.to_owned(), r.ptr(records + 8 * i)?))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A dictionary of one record, whose name is at `name`, then `text`.
+    fn named(name: u64, text: &[u8]) -> Vec<u8> {
+        let mut b = Vec::new();
+        // The names, the records, no hashes, the count and the stride.
+        b.extend([32u64, 40, 0].iter().flat_map(|v| v.to_le_bytes()));
+        b.extend([1u32, 8].iter().flat_map(|v| v.to_le_bytes()));
+        b.extend([name, 7].iter().flat_map(|v| v.to_le_bytes()));
+        b.extend(text);
+        b
+    }
+
+    #[test]
+    fn a_name_past_the_end_or_unended_is_refused() {
+        let good = named(48, b"Fake\0");
+        assert_eq!(dict(&Reader(&good), 0).unwrap(), [("Fake".into(), 7)]);
+        assert!(dict(&Reader(&named(48, b"Fake")), 0).is_err());
+        assert!(dict(&Reader(&named(99, b"Fake\0")), 0).is_err());
+    }
 }

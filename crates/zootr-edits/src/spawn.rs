@@ -3,7 +3,7 @@
 //! file starts there, at that map's age, with no warp after the opening.
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::ainb::Patch;
+use ounce_formats::ainb::File;
 use ounce_romfs::Romfs;
 
 use crate::arrivals;
@@ -115,19 +115,18 @@ fn sequence(name: &Name, kind: &str) -> String {
     format!("Sequence/{name}.{kind}.ainb")
 }
 
-/// The first node in `patch`'s graph named `name`.
-fn named(patch: &Patch, name: &Name) -> Result<usize> {
-    (patch.graph().nodes.iter())
-        .position(|n| n.name == name.get())
-        .with_context(|| format!("no {name} node"))
+/// The first node of `f` named `name`.
+fn named(f: &File, name: &Name) -> Result<usize> {
+    f.find(name).with_context(|| format!("no {name} node"))
 }
 
 /// Patch the sequence graphs so a new file boots into `map` at `spot`.
 fn first_map(romfs: &Romfs, rewrites: &mut Rewrites, map: &str, spot: &str) -> Result<()> {
     let rel = sequence(field::FORMAL_SEQUENCE, "root");
-    let mut root = Patch::new(romfs.read(&rel)?)?;
+    let mut root = File::parse(&romfs.read(&rel)?)?;
     let title = named(&root, field::TITLE_MODULE)?;
-    let param = (root.graph().nodes[title].str(field::FIRST_BANC_PARAM)).with_context(|| {
+    let graph = root.graph()?;
+    let param = (graph.nodes[title].str(field::FIRST_BANC_PARAM)).with_context(|| {
         format!(
             "{} reads no {}",
             field::TITLE_MODULE,
@@ -139,14 +138,14 @@ fn first_map(romfs: &Romfs, rewrites: &mut Rewrites, map: &str, spot: &str) -> R
         "the first map is no longer {FIRST}"
     );
     let param = param.replacen(FIRST.get(), map, 1);
-    root.set_str(title, field::FIRST_BANC_PARAM, &param)?;
-    rewrites.insert(rel, root.into_bytes());
+    root.set_value(title, field::FIRST_BANC_PARAM, &*param)?;
+    rewrites.insert(rel, root.to_bytes()?);
     let rel = sequence(field::OPENING, "module");
-    let mut opening = Patch::new(romfs.read(&rel)?)?;
+    let mut opening = File::parse(&romfs.read(&rel)?)?;
     let load = named(&opening, field::CHANGE_BANC_MODULE)?;
-    opening.set_bool(load, field::IS_OVERRIDE_TRAVERSE_BASE_POS, true)?;
-    opening.set_str(load, field::OVERRIDE_TRAVERSE_START_POS_NAME, spot)?;
-    rewrites.insert(rel, opening.into_bytes());
+    opening.set_value(load, field::IS_OVERRIDE_TRAVERSE_BASE_POS, true)?;
+    opening.set_value(load, field::OVERRIDE_TRAVERSE_START_POS_NAME, spot)?;
+    rewrites.insert(rel, opening.to_bytes()?);
     Ok(())
 }
 

@@ -15,23 +15,17 @@ use std::collections::HashMap;
 use anyhow::{Result, ensure};
 
 use crate::crc32::crc32;
+use crate::reader::Reader;
 
 const MAGIC: &[u8; 4] = b"BARS";
 const HASHES: usize = 0x10;
 
-fn u32_at(b: &[u8], at: usize) -> Result<u32> {
-    let bytes = b
-        .get(at..at + 4)
-        .ok_or_else(|| anyhow::anyhow!("BARS cut short at {at:#x}"))?;
-    Ok(u32::from_le_bytes(bytes.try_into()?))
-}
-
 /// One file of a bank: its name's crc32, its AMTA's offset and its BWAV's
-/// (`u32::MAX` when its audio isn't here).
+/// (`None` when its audio isn't here).
 struct File {
     hash: u32,
     amta: usize,
-    wav: u32,
+    wav: Option<usize>,
 }
 
 struct Bank<'a> {
@@ -44,24 +38,21 @@ struct Bank<'a> {
 impl<'a> Bank<'a> {
     fn new(data: &'a [u8]) -> Result<Self> {
         ensure!(data.starts_with(MAGIC), "not a BARS");
-        let count = u32_at(data, 0x0C)? as usize;
+        let r = Reader(data);
+        let count = r.offset(0x0C)?;
         let table = HASHES + 4 * count;
         let files = (0..count)
             .map(|i| {
+                let wav = r.u32(table + 8 * i + 4)?;
                 Ok(File {
-                    hash: u32_at(data, HASHES + 4 * i)?,
-                    amta: u32_at(data, table + 8 * i)? as usize,
-                    wav: u32_at(data, table + 8 * i + 4)?,
+                    hash: r.u32(HASHES + 4 * i)?,
+                    amta: r.offset(table + 8 * i)?,
+                    wav: (wav != u32::MAX).then_some(wav as usize),
                 })
             })
             .collect::<Result<Vec<_>>>()?;
         let mut starts: Vec<usize> = files.iter().map(|f| f.amta).collect();
-        starts.extend(
-            files
-                .iter()
-                .filter(|f| f.wav != u32::MAX)
-                .map(|f| f.wav as usize),
-        );
+        starts.extend(files.iter().filter_map(|f| f.wav));
         starts.push(data.len());
         starts.sort();
         Ok(Self {
@@ -80,16 +71,25 @@ impl<'a> Bank<'a> {
 
     /// A file's AMTA, by the size it gives at 0x08.
     fn amta(&self, file: &File) -> Result<&'a [u8]> {
-        let size = u32_at(self.data, file.amta + 8)? as usize;
+        let size = Reader(self.data).offset(file.amta + 8)?;
         (self.blob(file.amta)?.get(..size)).ok_or_else(|| anyhow::anyhow!("AMTA cut short"))
     }
 
+    /// `file` as it is, to lay out again.
+    fn kept(&self, file: &File) -> Result<Laid<'a>> {
+        Ok(Laid {
+            hash: file.hash,
+            amta: self.amta(file)?.to_vec(),
+            wav: self.wav(file)?,
+        })
+    }
+
     fn wav(&self, file: &File) -> Result<Option<&'a [u8]>> {
-        if file.wav == u32::MAX {
+        let Some(at) = file.wav else {
             return Ok(None);
-        }
-        let data = self.blob(file.wav as usize)?;
-        ensure!(data.starts_with(b"BWAV"), "no BWAV at {:#x}", file.wav);
+        };
+        let data = self.blob(at)?;
+        ensure!(data.starts_with(b"BWAV"), "no BWAV at {at:#x}");
         Ok(Some(data))
     }
 }
@@ -110,7 +110,7 @@ pub fn names(bank: &[u8]) -> Result<Vec<String>> {
     (bank.files.iter())
         .map(|f| {
             let amta = bank.blob(f.amta)?;
-            let at = 0x24 + u32_at(amta, 0x24)? as usize;
+            let at = 0x24 + Reader(amta).offset(0x24)?;
             let name = amta.get(at..).unwrap_or_default().split(|&b| b == 0).next();
             Ok(String::from_utf8_lossy(name.unwrap_or_default()).into_owned())
         })
@@ -132,16 +132,11 @@ pub fn rebuild<'a>(bank: &'a [u8], new: impl Fn(u32) -> Option<Swap<'a>>) -> Res
     let parsed = Bank::new(bank)?;
     let mut files = vec![];
     for file in &parsed.files {
-        let amta = parsed.amta(file)?;
         files.push(match new(file.hash) {
-            None => Laid {
-                hash: file.hash,
-                amta: amta.to_vec(),
-                wav: parsed.wav(file)?,
-            },
+            None => parsed.kept(file)?,
             Some(swap) => Laid {
                 hash: file.hash,
-                amta: named(amta, swap.name, None)?,
+                amta: named(parsed.amta(file)?, swap.name, None)?,
                 wav: parsed.wav(file)?.map(|_| swap.wav),
             },
         });
@@ -161,14 +156,8 @@ pub struct New<'a> {
 /// `like`'s AMTA renamed to it. The files already there stay as they were.
 pub fn add(bank: &[u8], new: &[New]) -> Result<Vec<u8>> {
     let parsed = Bank::new(bank)?;
-    let mut files = vec![];
-    for file in &parsed.files {
-        files.push(Laid {
-            hash: file.hash,
-            amta: parsed.amta(file)?.to_vec(),
-            wav: parsed.wav(file)?,
-        });
-    }
+    let kept = parsed.files.iter().map(|file| parsed.kept(file));
+    let mut files = kept.collect::<Result<Vec<_>>>()?;
     for n in new {
         let hash = crc32(n.name.as_bytes());
         ensure!(
@@ -176,8 +165,9 @@ pub fn add(bank: &[u8], new: &[New]) -> Result<Vec<u8>> {
             "the bank already has a file hashed as {}",
             n.name
         );
+        let like_hash = crc32(n.like.as_bytes());
         let like = (parsed.files.iter())
-            .find(|f| f.hash == crc32(n.like.as_bytes()))
+            .find(|f| f.hash == like_hash)
             .ok_or_else(|| anyhow::anyhow!("the bank has no {}", n.like))?;
         let amta = named(parsed.amta(like)?, n.name, Some(hash))?;
         files.push(Laid {
@@ -193,7 +183,7 @@ pub fn add(bank: &[u8], new: &[New]) -> Result<Vec<u8>> {
 /// `amta` naming `name` at its end, its size fixed, and its name's hash at
 /// 0x28 set to `hash` when one is given.
 fn named(amta: &[u8], name: &str, hash: Option<u32>) -> Result<Vec<u8>> {
-    let own = 0x24 + u32_at(amta, 0x24)? as usize;
+    let own = 0x24 + Reader(amta).offset(0x24)?;
     ensure!((0x2C..=amta.len()).contains(&own), "AMTA cut short");
     let mut out = amta[..own].to_vec();
     out.extend_from_slice(name.as_bytes());
@@ -346,7 +336,7 @@ mod tests {
         let mut names = names(&out).unwrap();
         names.sort();
         assert_eq!(names, ["Fake_B", "Fake_Donor_With_A_Long_Name"]);
-        assert_eq!(u32_at(&out, 4).unwrap() as usize, out.len());
+        assert_eq!(Reader(&out).offset(4).unwrap(), out.len());
         let unchanged = rebuild(&bank, |_| None).unwrap();
         let added = add(&unchanged, &[]).unwrap();
         assert_eq!(added, bank, "adding nothing changes nothing");
@@ -366,9 +356,9 @@ mod tests {
             head: &head,
         };
         let out = add(&bank, &[new]).unwrap();
-        assert_eq!(u32_at(&out, 0x0C).unwrap(), 3);
+        assert_eq!(Reader(&out).u32(0x0C).unwrap(), 3);
         let hashes: Vec<u32> = (0..3)
-            .map(|i| u32_at(&out, HASHES + 4 * i).unwrap())
+            .map(|i| Reader(&out).u32(HASHES + 4 * i).unwrap())
             .collect();
         assert!(hashes.is_sorted(), "{hashes:x?}");
         assert!(
@@ -391,8 +381,8 @@ mod tests {
             .find(|f| f.hash == crc32(b"Fake_Custom_Song"))
             .unwrap();
         let amta = parsed.amta(file).unwrap();
-        assert_eq!(u32_at(amta, 0x28).unwrap(), crc32(b"Fake_Custom_Song"));
-        assert_eq!(u32_at(&out, 4).unwrap() as usize, out.len());
+        assert_eq!(Reader(amta).u32(0x28).unwrap(), crc32(b"Fake_Custom_Song"));
+        assert_eq!(Reader(&out).offset(4).unwrap(), out.len());
         let twice = New {
             name: "Fake_A",
             like: "Fake_B",
@@ -415,7 +405,7 @@ mod tests {
         assert!(names(&far).is_err());
         assert!(rebuild(&far, |_| None).is_err());
         // Its name said to sit past its own end.
-        let at = u32_at(&good, table).unwrap() as usize;
+        let at = Reader(&good).offset(table).unwrap();
         let mut nameless = good.clone();
         nameless[at + 0x24..at + 0x28].copy_from_slice(&0xffffu32.to_le_bytes());
         let swap = Swap {

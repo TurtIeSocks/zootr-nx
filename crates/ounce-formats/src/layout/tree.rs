@@ -2,7 +2,7 @@
 //!
 //! The game turns a layout's pointers (u64 file offsets) into addresses
 //! by walking every object by its type, so the file has no list of its
-//! pointers: [`SCHEMA`] says where each type keeps them. Objects follow
+//! pointers: [`super::schema::schema`] says where each type keeps them. Objects follow
 //! one another depth first, an object then what its pointer fields
 //! reach in field order, in the `Default` section. Names and animation
 //! keys are in the `StringPool` section after it. A dictionary is its
@@ -288,7 +288,7 @@ impl Parse<'_> {
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
-        for &id in &self.leaves.clone() {
+        for id in std::mem::take(&mut self.leaves) {
             let src = self.src[id].unwrap();
             let next = starts.partition_point(|&s| s <= src);
             let mut end = starts.get(next).copied().unwrap_or(self.pool_start);
@@ -312,7 +312,9 @@ impl Parse<'_> {
                     .unwrap_or(0);
                 ensure!(end >= src + need, "{t} at {src:#x} is too short");
             }
-            let bytes = self.r.bytes(src, end - src)?.to_vec();
+            let len = (end.checked_sub(src))
+                .with_context(|| format!("{t} at {src:#x} past the objects"))?;
+            let bytes = self.r.bytes(src, len)?.to_vec();
             if let Obj::Node { buf, align, .. } = &mut self.objs[id] {
                 *buf = bytes;
                 *align = (1 << src.trailing_zeros()).min(8);
@@ -439,27 +441,21 @@ impl Tree {
             fix: vec![],
             pos: HashMap::new(),
             order: vec![],
-            placed: vec![None; self.pool.len()],
+            named: vec![false; self.pool.len()],
         };
         w.node(self.root);
         let data_end = w.out.len();
-        let mut at = data_end;
         let mut blob = vec![];
+        let mut placed = vec![None; self.pool.len()];
         for &i in &w.order {
-            w.placed[i] = Some(at + blob.len());
+            placed[i] = Some(data_end + blob.len());
             blob.extend_from_slice(&self.pool[i]);
             blob.extend_from_slice(&self.tails[i]);
         }
-        at += blob.len();
         let Writer {
-            mut out,
-            fix,
-            pos,
-            placed,
-            ..
+            mut out, fix, pos, ..
         } = w;
         out.extend_from_slice(&blob);
-        debug_assert_eq!(out.len(), at);
         for (at, to) in fix {
             let target = match to {
                 To::Obj(id) => pos[&id],
@@ -643,7 +639,8 @@ struct Writer<'a> {
     pos: HashMap<usize, usize>,
     /// Pool entries in the order they're first named.
     order: Vec<usize>,
-    placed: Vec<Option<usize>>,
+    /// Which of them are in `order`.
+    named: Vec<bool>,
 }
 
 fn put(out: &mut [u8], at: usize, bytes: &[u8]) {
@@ -658,7 +655,8 @@ impl Writer<'_> {
     }
 
     fn name(&mut self, i: usize) {
-        if self.placed[i].is_none() && !self.order.contains(&i) {
+        if !self.named[i] {
+            self.named[i] = true;
             self.order.push(i);
         }
     }
@@ -767,5 +765,73 @@ impl Writer<'_> {
         self.fix.push((at + 16, To::At(hashes)));
         put(&mut self.out, at + 24, &(n as u32).to_le_bytes());
         put(&mut self.out, at + 28, &(stride as u32).to_le_bytes());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A layout of just a root, its dictionaries empty, with an empty
+    /// pool.
+    fn bare() -> Vec<u8> {
+        let end = ROOT + 0x228;
+        let mut b = vec![0; end];
+        b[..4].copy_from_slice(b"BFFH");
+        put(&mut b, 8, &(end as u32).to_le_bytes());
+        put(&mut b, 0x10, &0x30u64.to_le_bytes());
+        put(&mut b, 0x18, &2u32.to_le_bytes());
+        put(&mut b, 0x20, &(ROOT as u64).to_le_bytes());
+        let sections = [("Default", ROOT, 0x228), ("StringPool", end, 0)];
+        for (i, (name, start, size)) in sections.into_iter().enumerate() {
+            let at = 0x30 + i * 0x28;
+            put(&mut b, at, b"BFSI");
+            put(&mut b, at + 4, &(start as u32).to_le_bytes());
+            put(&mut b, at + 8, &(size as u32).to_le_bytes());
+            put(&mut b, at + 24, name.as_bytes());
+        }
+        for &field in schema("Root").unwrap().2 {
+            if let D(slot, _) = field {
+                let at = ROOT + slot;
+                for i in 0..3 {
+                    put(&mut b, at + 8 * i, &(ROOT as u64).to_le_bytes());
+                }
+                put(&mut b, at + 28, &8u32.to_le_bytes());
+            }
+        }
+        b
+    }
+
+    #[test]
+    fn a_built_layout_reads_back_the_same() {
+        let mut tree = Tree::parse(&bare()).unwrap();
+        // Two dictionaries naming one pool entry, written once.
+        let name = tree.intern("Fake");
+        for (slot, t, size) in [(0xa0, "Align", 8), (0xe0, "Capture", 0x10)] {
+            tree.objs.push(Obj::Node {
+                t,
+                buf: vec![1; size],
+                align: 8,
+                ptr: BTreeMap::new(),
+            });
+            let obj = tree.objs.len() - 1;
+            let named = Named {
+                name,
+                obj,
+                hash: None,
+            };
+            tree.dict_mut(slot).unwrap().push(named);
+        }
+        let built = tree.build();
+        assert_eq!(built.windows(5).filter(|w| w == b"Fake\0").count(), 1);
+        assert_eq!(Tree::parse(&built).unwrap().build(), built);
+    }
+
+    #[test]
+    fn a_leaf_past_the_end_is_refused() {
+        let mut layout = bare();
+        assert!(Tree::parse(&layout).is_ok());
+        put(&mut layout, ROOT + 0x18, &0x1_0000u64.to_le_bytes());
+        assert!(Tree::parse(&layout).is_err());
     }
 }

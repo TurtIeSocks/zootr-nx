@@ -6,7 +6,7 @@
 //! too.
 
 use anyhow::{Context, Result};
-use ounce_formats::ainb::{File, Graph, Node};
+use ounce_formats::ainb::{File, Node};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{find, latch};
@@ -22,7 +22,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// `fight` with the bridge's going held until its platform areas have had
 /// Link. `parts` holds the nodes it asks with.
 fn crossed_first(fight: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(fight)?;
+    let mut f = File::parse(fight)?;
+    let g = f.graph()?;
     let order = (g.nodes.iter())
         .position(|n| n.str("Name") == Some(field::DELETE_PLATFORM.get()))
         .context("nothing takes Volvagia's bridge away")?;
@@ -32,7 +33,7 @@ fn crossed_first(fight: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
             .any(|i| i.sources.iter().any(|s| s.node == order))
     };
     let bridge = (g.nodes.iter().position(reads)).context("Volvagia's bridge never goes")?;
-    let (mut f, parts) = (File::parse(fight)?, File::parse(parts)?);
+    let parts = File::parse(parts)?;
     let stands = find(&f, field::HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO)?;
     let crossed = latch(&mut f, &parts)?;
     f.link(crossed, "Bool", stands, field::IS_HIT)?;
@@ -46,6 +47,8 @@ fn crossed_first(fight: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
+
     use super::*;
 
     #[test]

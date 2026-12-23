@@ -16,7 +16,7 @@
 //! flame stood, which an arrow doesn't send.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::ainb::{File, Value};
 use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
@@ -97,7 +97,7 @@ fn melted(ice: &[u8], asks: &File) -> Result<Vec<u8>> {
         .context("no melt in the red ice graph")?;
     // Up from the spot: the melt, whether the fire meant this ice, whether
     // any came.
-    let count = Graph::parse(ice)?.nodes.len();
+    let count = vanilla.node_count();
     let parent = |node| parent(&vanilla, count, node);
     let melt = parent(spot)?;
     let came = parent(parent(melt)?)?;
@@ -147,6 +147,7 @@ fn child(f: &File, node: usize, plug: &str) -> Result<usize> {
 mod tests {
 
     use oot_api::Ability;
+    use ounce_formats::ainb::Graph;
 
     use super::*;
     use crate::game::dev_dump;
@@ -234,11 +235,10 @@ mod tests {
     #[test]
     fn every_red_ice_with_a_graph_takes_the_branch() {
         let Some(romfs) = dev_dump() else { return };
-        let dir = romfs.root().join("Pack/Actor");
         let stem = actor::OBJ_RED_ICE_A_01.strip_suffix("01").unwrap();
         let mut melts: Vec<String> = (1..100)
             .map(|n| format!("{stem}{n:02}"))
-            .filter(|name| dir.join(format!("{name}.pack.zs")).exists())
+            .filter(|name| romfs.root().join(pack_file(name)).exists())
             .filter(|name| {
                 let pack = Sarc::new(romfs.read(&pack_file(name)).unwrap()).unwrap();
                 pack.get_data(&graph(actor::OBJ_RED_ICE_A_01)).is_some()

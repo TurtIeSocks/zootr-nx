@@ -1,6 +1,7 @@
 //! A new call that plays a stream of its own: a copy of an asset call,
 //! with asset params naming the new stream.
 
+use super::read::Record;
 use super::*;
 
 /// `file` with user `to` given a call `name` that plays a stream of that
@@ -13,17 +14,14 @@ pub fn add_asset(file: &[u8], from: &str, key: &str, to: &str, name: &str) -> Re
     let root = find(file, &a, key)?.with_context(|| format!("{from} has no {key}"))?;
     let r = Reader(file);
     let at = a.calls + root * CALL;
-    ensure!(
-        r.u16(at + CALL_FLAGS)? & IS_CONTAINER == 0,
-        "{from}'s {key} isn't an asset"
-    );
+    ensure!(!is_container(file, at)?, "{from}'s {key} isn't an asset");
     let param = r.u32(at + PARAM)?;
     let (out, named) = with_name(file, name)?;
     let (out, own) = with_asset_param(&out, param, key, named)?;
     let mut out = copy_call(&out, from, key, to, name)?;
     let b = user(&out, to)?;
     let i = find(&out, &b, name)?.context("the copied call is missing")?;
-    put(&mut out, b.calls + i * CALL + PARAM, &own.to_le_bytes());
+    put_u32(&mut out, b.calls + i * CALL + PARAM, own);
     Ok(out)
 }
 
@@ -52,19 +50,11 @@ const NUM_PARAMS: usize = 0x0C;
 /// `key` naming the name at `named` instead, added at the end of their
 /// table, and the copy's place from the table's start.
 fn with_asset_param(file: &[u8], param: u32, key: &str, named: u32) -> Result<(Vec<u8>, u32)> {
-    let r = Reader(file);
-    let at = asset_params(file)? + param as usize;
-    let mask = r.u64(at)?;
-    let fields = mask.count_ones() as usize;
-    let mut record = file
-        .get(at..at + 8 + 4 * fields)
-        .context("params cut short")?
-        .to_vec();
+    let mut record = Record::read(file, asset_params(file)? + param as usize)?;
     let mut renamed = 0;
-    for i in 0..fields {
-        let value = r.u32(at + 8 + 4 * i)?;
-        if value >> 24 == 1 && name_at(file, (value & 0xff_ffff) as usize)? == key.as_bytes() {
-            put(&mut record, 8 + 4 * i, &((1 << 24) | named).to_le_bytes());
+    for value in &mut record.words {
+        if *value >> 24 == 1 && name_at(file, (*value & 0xff_ffff) as usize)? == key.as_bytes() {
+            *value = (1 << 24) | named;
             renamed += 1;
         }
     }
@@ -73,14 +63,14 @@ fn with_asset_param(file: &[u8], param: u32, key: &str, named: u32) -> Result<(V
     Ok((out, places[0]))
 }
 
-/// `file` with `records` (each a u64 mask, then a u32 per field set) at the
-/// end of its asset params, and each one's place from the table's start.
-pub(super) fn with_records(file: &[u8], records: &[Vec<u8>]) -> Result<(Vec<u8>, Vec<u32>)> {
+/// `file` with `records` at the end of its asset params, and each one's
+/// place from the table's start.
+pub(super) fn with_records(file: &[u8], records: &[Record]) -> Result<(Vec<u8>, Vec<u32>)> {
     let r = Reader(file);
     let start = asset_params(file)?;
     let mut end = start;
     for _ in 0..r.u32(NUM_ASSET_PARAMS)? {
-        end += 8 + 4 * r.u64(end)?.count_ones() as usize;
+        end += Record::read(file, end)?.size();
     }
     ensure!(
         end == r.ptr(0x18)?,
@@ -89,9 +79,10 @@ pub(super) fn with_records(file: &[u8], records: &[Vec<u8>]) -> Result<(Vec<u8>,
     let (mut added, mut places) = (Vec::new(), Vec::new());
     for record in records {
         places.push(u32::try_from(end - start + added.len())?);
-        added.extend_from_slice(record);
+        added.extend(record.bytes());
     }
-    let (grown, fields) = (added.len(), (added.len() - 8 * records.len()) / 4);
+    let grown = added.len();
+    let fields: usize = records.iter().map(|r| r.words.len()).sum();
     let mut out = file.to_vec();
     out.splice(end..end, added);
     for header_at in user_offsets(file)?.chain(AFTER_ASSET_PARAMS) {
@@ -104,7 +95,7 @@ pub(super) fn with_records(file: &[u8], records: &[Vec<u8>]) -> Result<(Vec<u8>,
         );
     }
     for (at, more) in [(NUM_PARAMS, fields), (NUM_ASSET_PARAMS, records.len())] {
-        put(&mut out, at, &(r.u32(at)? + more as u32).to_le_bytes());
+        put_u32(&mut out, at, r.u32(at)? + more as u32);
     }
     sized(&mut out);
     Ok((out, places))

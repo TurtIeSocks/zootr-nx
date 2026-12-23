@@ -9,6 +9,8 @@ use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::reader::Reader;
+
 const MAGIC: u32 = 0x0102_0304;
 const TABLE: usize = 0x20;
 
@@ -101,10 +103,8 @@ pub struct Save {
 
 impl Save {
     pub fn parse(bytes: Vec<u8>) -> Result<Self> {
-        let word = |pos: usize| -> Result<u32> {
-            let b = bytes.get(pos..pos + 4).context("save ends early")?;
-            Ok(u32::from_le_bytes(b.try_into()?))
-        };
+        let r = Reader(&bytes);
+        let word = |pos| r.u32(pos);
         ensure!(word(0)? == MAGIC, "not a save file");
         let end = word(8)? as usize;
         ensure!(
@@ -131,7 +131,11 @@ impl Save {
         let mut starts: Vec<usize> = entries
             .iter()
             .filter(|e| !INLINE.contains(&e.kind))
-            .map(|e| word(e.pos).map(|w| w as usize))
+            .map(|e| {
+                let at = r.offset(e.pos)?;
+                ensure!(at <= bytes.len(), "{} data past the save's end", e.kind);
+                Ok(at)
+            })
             .collect::<Result<_>>()?;
         starts.push(bytes.len());
         starts.sort_unstable();
@@ -169,8 +173,7 @@ impl Save {
     }
 
     fn word(&self, pos: usize) -> Option<u32> {
-        let b = self.bytes.get(pos..pos + 4)?;
-        Some(u32::from_le_bytes(b.try_into().ok()?))
+        Reader(&self.bytes).u32(pos).ok()
     }
 
     /// A scalar's raw 32 bits: a bool, int, float, enum value hash or uint.
@@ -197,29 +200,21 @@ impl Save {
         if !ARRAYS.contains(&e.kind) {
             return None;
         }
-        let at = self.word(e.pos)? as usize;
-        let count = self.word(at)? as usize;
-        (0..count).map(|i| self.word(at + 4 + i * 4)).collect()
+        (0..self.count(e)?)
+            .map(|i| self.word(self.element_at(e, i)?.0))
+            .collect()
     }
 
     /// A fixed-width string or string array, NUL padded: String16, String32,
     /// String64 and their arrays.
     pub fn strings(&self, e: Entry) -> Option<Vec<String>> {
-        let width: usize = e
-            .kind
-            .strip_prefix("String")?
-            .trim_end_matches("Array")
-            .parse()
-            .ok()?;
-        let at = self.word(e.pos)? as usize;
-        let (count, first) = match e.kind.ends_with("Array") {
-            true => (self.word(at)? as usize, at + 4),
-            false => (1, at),
-        };
-        (0..count)
+        if !e.kind.starts_with("String") {
+            return None;
+        }
+        (0..self.count(e)?)
             .map(|i| {
-                let b = self.bytes.get(first + i * width..first + (i + 1) * width)?;
-                let end = b.iter().position(|&c| c == 0).unwrap_or(width);
+                let b = self.element(e, i)?;
+                let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
                 Some(String::from_utf8_lossy(&b[..end]).into_owned())
             })
             .collect()
@@ -366,6 +361,12 @@ mod tests {
         let s = Save::parse(b).unwrap();
         assert_eq!(s.keys(), BTreeSet::from([3, 1 << 40]));
         assert!(Save::parse(sample()).unwrap().keys().is_empty());
+    }
+
+    #[test]
+    fn data_said_to_start_past_the_end_is_refused() {
+        let b = Save::fixture(&[(0, 32), (5, 0x1000)]);
+        assert!(Save::parse(b).is_err());
     }
 
     #[test]

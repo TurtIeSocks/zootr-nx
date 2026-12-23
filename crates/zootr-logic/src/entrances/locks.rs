@@ -18,7 +18,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Byml;
-use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{INSIDE, find, latched};
@@ -106,7 +106,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 
 /// `graph` with nothing feeding `input`, which locks a door while it's on.
 fn opened(graph: &[u8], input: &str) -> Result<Vec<u8>> {
-    let g = Graph::parse(graph)?;
+    let mut f = File::parse(graph)?;
+    let g = f.graph()?;
     let locked: Vec<usize> = (g.nodes.iter().enumerate())
         .filter(|(_, n)| n.input(input).is_some_and(|i| !i.sources.is_empty()))
         .map(|(at, _)| at)
@@ -114,7 +115,6 @@ fn opened(graph: &[u8], input: &str) -> Result<Vec<u8>> {
     let [door] = locked[..] else {
         anyhow::bail!("{} doors lock by {input}", locked.len());
     };
-    let mut f = File::parse(graph)?;
     f.unlink(door, input, &Value::Bool(false))?;
     f.to_bytes()
 }
@@ -122,8 +122,8 @@ fn opened(graph: &[u8], input: &str) -> Result<Vec<u8>> {
 /// The chained door's module, `graph`, offering Open once its chain is dead
 /// or [`field::IS_NOT_CHAIN`] says there's none.
 fn told_of_no_chain(graph: &[u8]) -> Result<Vec<u8>> {
-    let (mut f, own) = (File::parse(graph)?, File::parse(graph)?);
-    let g = Graph::parse(graph)?;
+    let own = File::parse(graph)?;
+    let (mut f, g) = (own.clone(), own.graph()?);
     let chain = find(&own, field::ACTOR_LOGIC_DOOR_CHAIN_LOCK)?;
     let multi: &str = field::BOOL_MULTI;
     let offers: Vec<usize> = (g.nodes.iter().enumerate())
@@ -154,10 +154,10 @@ fn told_of_no_chain(graph: &[u8]) -> Result<Vec<u8>> {
 /// or for whatever reason it went before. `parts` holds the nodes it asks
 /// with.
 fn unchained(graph: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
-    let (mut f, own) = (File::parse(graph)?, File::parse(graph)?);
+    let own = File::parse(graph)?;
+    let (mut f, g) = (own.clone(), own.graph()?);
     let class = field::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6_LOGIC_MODULE;
     let door = find(&f, class)?;
-    let g = Graph::parse(graph)?;
     let delete: &str = field::DELETE_CHAIN;
     let gone = (g.nodes[door].input(delete)).context("a chain nothing takes away")?;
     let (inside, been) = latched(&mut f, &File::parse(parts)?)?;
@@ -231,6 +231,8 @@ fn holder(reference: &Byml) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
+
     use super::*;
     use crate::checks::{actors, banc_files, hash_of, load_banc, references};
 

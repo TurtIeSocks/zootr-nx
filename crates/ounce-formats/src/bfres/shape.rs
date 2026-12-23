@@ -1,7 +1,7 @@
 //! What a shape draws with: its material, the bone it hangs from, and how
 //! many bones weigh each of its vertices.
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use super::names::{shape_name, shapes};
 use crate::reader::Reader;
@@ -23,6 +23,13 @@ pub struct Shape {
     /// How many bones weigh each vertex. With 0 or 1 its vertices sit in
     /// a bone's space; with more, in the model's.
     pub skin: u8,
+}
+
+/// The shape of a model named `name`.
+pub(super) fn shape_named(data: &[u8], name: &str) -> Result<Shape> {
+    (shapes_of(data)?.into_iter())
+        .find(|s| s.name == name)
+        .with_context(|| format!("no shape {name}"))
 }
 
 /// Every shape of a model, in file order.

@@ -77,10 +77,27 @@ pub fn link_from(graph: &Graph, from: usize, output: &str) -> Result<(usize, Str
 /// `module` with the one Bool input that read `from.output` reading
 /// `to.output` instead.
 pub fn relinked(module: &[u8], from: (usize, &str), to: (usize, &str)) -> Result<Vec<u8>> {
-    let (n, input, _) = link_from(&Graph::parse(module)?, from.0, from.1)?;
     let mut f = File::parse(module)?;
+    let (n, input, _) = link_from(&f.graph()?, from.0, from.1)?;
     f.swap_source(n, &input, from, to)?;
     f.to_bytes()
+}
+
+/// `module` with the string `key` of every node `on` picks set to `value`,
+/// and how many those are.
+pub fn with_value(
+    module: &[u8],
+    key: &Name,
+    value: &str,
+    on: impl Fn(&Node) -> bool,
+) -> Result<(Vec<u8>, usize)> {
+    let mut f = File::parse(module)?;
+    let nodes = f.graph()?.nodes;
+    let picked: Vec<usize> = (0..nodes.len()).filter(|&n| on(&nodes[n])).collect();
+    for &n in &picked {
+        f.set_value(n, key, value)?;
+    }
+    Ok((f.to_bytes()?, picked.len()))
 }
 
 /// `module` with each dungeon entrance set in `sets` (by instance name)
@@ -110,8 +127,8 @@ pub fn nodes_made(
     [create, delete]: [&Name; 2],
     nodes: &[(&Name, bool)],
 ) -> Result<Vec<u8>> {
-    let g = Graph::parse(module)?;
     let mut f = File::parse(module)?;
+    let g = f.graph()?;
     for &(name, made) in nodes {
         let at = node(&g, (class, field::INSTANCE_NAME), name)?;
         for (input, value) in [(create, made), (delete, false)] {

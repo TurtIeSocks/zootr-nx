@@ -21,6 +21,7 @@ use crate::reader::Reader;
 mod asset;
 mod read;
 mod tint;
+mod user;
 
 pub use asset::add_asset;
 pub use read::{
@@ -28,6 +29,7 @@ pub use read::{
     tree_names, trigger_names,
 };
 pub use tint::{Tint, tint_calls, tint_of};
+use user::*;
 
 const VERSION: u32 = 0x22;
 const DATA_SIZE: usize = 0x04;
@@ -106,16 +108,6 @@ const PROPERTY: usize = 0x10;
 const LOCAL_INDEX: usize = 0x1c;
 const GLOBAL: u16 = 0xffff;
 
-/// A user's tables, as offsets into the file.
-struct User {
-    base: usize,
-    calls: usize,
-    count: usize,
-    ids: usize,
-    containers: usize,
-    triggers: usize,
-}
-
 /// `file` with the call `key` of user `from`, and every call under it,
 /// copied into user `to` and named `name` there. `name` must already be in
 /// the file's names, and `to` must not have it.
@@ -149,7 +141,7 @@ pub fn add_case(file: &[u8], from: &str, case: &str, body: &str, to: &str) -> Re
     let root = find(file, &a, body)?.with_context(|| format!("{from} has no {body}"))?;
     let parent = usize::try_from(r.i32(a.calls + at * CALL + PARENT)?)
         .with_context(|| format!("{case} is no switch's case"))?;
-    let switch = std::str::from_utf8(call_name(file, a.calls + parent * CALL)?)?;
+    let switch = a.name(file, parent)?;
     let theirs = switch_param(file, &a, parent)?;
     let own = find(file, &b, switch)?.with_context(|| format!("{to} has no {switch}"))?;
     let mine = switch_param(file, &b, own)?;
@@ -203,7 +195,7 @@ pub fn nest(file: &[u8], from: &str, key: &str, case: &str, to: &str) -> Result<
     let moved = b.count + order.iter().position(|&i| i == kept).expect("kept") - 1;
     let mut calls = r.bytes(b.calls, b.count * CALL)?.to_vec();
     for i in 0..b.count {
-        if i32_in(&calls, i * CALL + PARENT) == at as i32 {
+        if Reader(&calls).i32(i * CALL + PARENT)? == at as i32 {
             put(&mut calls, i * CALL + PARENT, &(moved as i32).to_le_bytes());
         }
     }
@@ -219,43 +211,81 @@ pub fn nest(file: &[u8], from: &str, key: &str, case: &str, to: &str) -> Result<
 /// one, so the game keeps its value for `to` too. `to` must have every
 /// call they play and no triggers on the property yet.
 pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<Vec<u8>> {
-    let r = Reader(file);
+    writable(file)?;
     let (a, b) = (user(file, from)?, user(file, to)?);
-    let (theirs, mine) = (properties(file, &a)?, properties(file, &b)?);
-    let (their_triggers, _) = trigger_table(file, &a, PROPERTY_TRIGGERS)?;
-    let trigger_at = |t: usize| their_triggers + t * TRIGGER_TABLES[PROPERTY_TRIGGERS];
-    let played = |t: usize| -> Result<&str> {
-        let call = trigger_call(file, &a, trigger_at(t) + TRIGGER_CALL)?;
-        Ok(std::str::from_utf8(call_name(
-            file,
-            a.calls + call * CALL,
-        )?)?)
-    };
-    let mut k = None;
-    for (i, p) in theirs.iter().enumerate() {
+    let theirs = properties(file, &a)?;
+    let k = property_playing(file, &a, &theirs, plays)?
+        .with_context(|| format!("no property of {from}'s plays {plays}"))?;
+    let copy = property_copy(file, &a, &b, &theirs, k, [from, to])?;
+    splice_property(file, &b, copy)
+}
+
+/// The last of `user`'s properties `props` to play `plays`.
+fn property_playing(
+    file: &[u8],
+    user: &User,
+    props: &[Property],
+    plays: &str,
+) -> Result<Option<usize>> {
+    let (triggers, _) = trigger_table(file, user, PROPERTY_TRIGGERS)?;
+    let mut found = None;
+    for (i, p) in props.iter().enumerate() {
         for t in p.first..=p.last {
-            if played(t)? == plays {
-                k = Some(i);
+            if played(file, user, triggers, t)? == plays {
+                found = Some(i);
             }
         }
     }
-    let k = k.with_context(|| format!("no property of {from}'s plays {plays}"))?;
+    Ok(found)
+}
+
+/// The name of the call that trigger `t` of `user`'s property triggers, at
+/// `triggers`, plays.
+fn played<'a>(file: &'a [u8], user: &User, triggers: usize, t: usize) -> Result<&'a str> {
+    let at = triggers + t * TRIGGER_TABLES[PROPERTY_TRIGGERS] + TRIGGER_CALL;
+    user.name(file, trigger_call(file, user, at)?)
+}
+
+/// What a copied property puts into its new user.
+struct PropertyCopy<'a> {
+    /// Its triggers, and the index of the first among the user's.
+    triggers: Vec<u8>,
+    first: usize,
+    /// The user's whole property table, the new one in it.
+    props: Vec<u8>,
+    /// The local to add, and where in the file it goes.
+    local: Option<(usize, &'a [u8])>,
+}
+
+/// Property `k` of user `a`'s `theirs`, made over for user `b`. The names
+/// are the two users'.
+fn property_copy<'a>(
+    file: &'a [u8],
+    a: &User,
+    b: &User,
+    theirs: &[Property],
+    k: usize,
+    [from, to]: [&str; 2],
+) -> Result<PropertyCopy<'a>> {
+    let r = Reader(file);
+    let mine = properties(file, b)?;
     let prop = &theirs[k];
     let name = String::from_utf8_lossy(prop.name);
     let has = |n: &[u8]| mine.iter().any(|p| p.name == n);
     ensure!(!has(prop.name), "{to} already has triggers on {name}");
     ensure!(r.u32(prop.at + IS_GLOBAL)? == 0, "{name} is global");
+    let (their_triggers, _) = trigger_table(file, a, PROPERTY_TRIGGERS)?;
+    let size = TRIGGER_TABLES[PROPERTY_TRIGGERS];
     let mut triggers = Vec::new();
     for t in prop.first..=prop.last {
+        let at = their_triggers + t * size;
         ensure!(
-            r.u32(trigger_at(t) + OVERWRITE)? == NO_OVERWRITE,
+            r.u32(at + OVERWRITE)? == NO_OVERWRITE,
             "a trigger on {name} overwrites its call's params"
         );
-        let call = played(t)?;
-        let own = find(file, &b, call)?.with_context(|| format!("{to} has no {call}"))?;
-        let mut entry = r
-            .bytes(trigger_at(t), TRIGGER_TABLES[PROPERTY_TRIGGERS])?
-            .to_vec();
+        let call = played(file, a, their_triggers, t)?;
+        let own = find(file, b, call)?.with_context(|| format!("{to} has no {call}"))?;
+        let mut entry = r.bytes(at, size)?.to_vec();
         put(
             &mut entry,
             TRIGGER_CALL,
@@ -266,14 +296,13 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
     // It goes after each property it follows in `from` that `to` has, and
     // its triggers before theirs from there on.
     let place = theirs[..k].iter().filter(|p| has(p.name)).count();
-    let (my_triggers, my_count) = trigger_table(file, &b, PROPERTY_TRIGGERS)?;
+    let (_, my_count) = trigger_table(file, b, PROPERTY_TRIGGERS)?;
     let first = mine.get(place).map_or(my_count, |p| p.first);
     let added = prop.last - prop.first + 1;
-    let size = TRIGGER_TABLES[PROPERTIES];
     let entry = |at: usize, first: usize, last: usize| -> Result<Vec<u8>> {
-        let mut entry = r.bytes(at, size)?.to_vec();
-        put(&mut entry, FIRST_TRIGGER, &(first as u32).to_le_bytes());
-        put(&mut entry, LAST_TRIGGER, &(last as u32).to_le_bytes());
+        let mut entry = r.bytes(at, TRIGGER_TABLES[PROPERTIES])?.to_vec();
+        put_u32(&mut entry, FIRST_TRIGGER, first as u32);
+        put_u32(&mut entry, LAST_TRIGGER, last as u32);
         Ok(entry)
     };
     let mut props = Vec::new();
@@ -282,11 +311,11 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
         props.push(entry(p.at, p.first + by, p.last + by)?);
     }
     props.insert(place, entry(prop.at, first, first + added - 1)?);
-    let locals = local_names(file, &b)?;
+    let locals = local_names(file, b)?;
     let local = match locals.contains(&prop.name) {
         true => None,
         false => {
-            let theirs = local_names(file, &a)?;
+            let theirs = local_names(file, a)?;
             let k = (theirs.iter().position(|l| *l == prop.name))
                 .with_context(|| format!("{name} isn't among {from}'s locals"))?;
             let entry = r.bytes(a.base + USER_HEADER + LOCAL * k, LOCAL)?;
@@ -294,28 +323,42 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
             Some((b.base + USER_HEADER + LOCAL * at, entry))
         }
     };
+    Ok(PropertyCopy {
+        triggers,
+        first,
+        props: props.concat(),
+        local,
+    })
+}
+
+/// `file` with `copy` put into user `b`, and `b`'s counts and every offset
+/// past it up to date.
+fn splice_property(file: &[u8], b: &User, copy: PropertyCopy) -> Result<Vec<u8>> {
+    let r = Reader(file);
     // Spliced from the end back, so each place in `file` still holds.
-    let (props_at, _) = trigger_table(file, &b, PROPERTIES)?;
+    let (triggers_at, _) = trigger_table(file, b, PROPERTY_TRIGGERS)?;
+    let (props_at, props) = trigger_table(file, b, PROPERTIES)?;
+    let size = TRIGGER_TABLES[PROPERTY_TRIGGERS];
+    let added = copy.triggers.len() / size;
     let mut out = file.to_vec();
-    let at = my_triggers + first * TRIGGER_TABLES[PROPERTY_TRIGGERS];
-    out.splice(at..at, triggers);
-    out.splice(props_at..props_at + size * mine.len(), props.concat());
-    let w = |out: &mut Vec<u8>, at: usize, v: u32| put(out, at, &v.to_le_bytes());
-    if let Some((at, entry)) = local {
+    let at = triggers_at + copy.first * size;
+    out.splice(at..at, copy.triggers);
+    out.splice(
+        props_at..props_at + TRIGGER_TABLES[PROPERTIES] * props,
+        copy.props,
+    );
+    if let Some((at, entry)) = copy.local {
         out.splice(at..at, entry.iter().copied());
-        put(
-            &mut out,
-            b.base + LOCALS,
-            &(locals.len() as u16 + 1).to_le_bytes(),
-        );
+        let locals = r.u16(b.base + LOCALS)? + 1;
+        put(&mut out, b.base + LOCALS, &locals.to_le_bytes());
         let triggers = r.u64(b.base + TRIGGERS)? + LOCAL as u64;
         put(&mut out, b.base + TRIGGERS, &triggers.to_le_bytes());
     }
     for (t, more) in [(PROPERTIES, 1), (PROPERTY_TRIGGERS, added)] {
         let count = r.u32(b.base + TRIGGER_COUNTS + 4 * t)? + more as u32;
-        w(&mut out, b.base + TRIGGER_COUNTS + 4 * t, count);
+        put_u32(&mut out, b.base + TRIGGER_COUNTS + 4 * t, count);
     }
-    moved_past(file, &b, &mut out)?;
+    moved_past(file, b, &mut out)?;
     Ok(out)
 }
 
@@ -354,14 +397,7 @@ pub fn property_names<'a>(file: &'a [u8], user_name: &str) -> Result<Vec<(&'a st
     (properties(file, &u)?.into_iter())
         .map(|p| {
             let calls = (p.first..=p.last)
-                .map(|t| {
-                    let at = triggers + t * TRIGGER_TABLES[PROPERTY_TRIGGERS] + TRIGGER_CALL;
-                    let call = trigger_call(file, &u, at)?;
-                    Ok(std::str::from_utf8(call_name(
-                        file,
-                        u.calls + call * CALL,
-                    )?)?)
-                })
+                .map(|t| played(file, &u, triggers, t))
                 .collect::<Result<_>>()?;
             Ok((std::str::from_utf8(p.name)?, calls))
         })
@@ -425,17 +461,11 @@ fn rebuilt(
     tree: &Copied,
     insert_at: usize,
 ) -> Result<Vec<u8>> {
-    let r = Reader(file);
-    ensure!(r.bytes(0, 4)? == b"XLNK", "not an XLink2 file");
-    let version = r.u32(VERSION_AT)?;
-    ensure!(
-        version == VERSION,
-        "XLink2 version {version:#x}, not {VERSION:#x}"
-    );
+    writable(file)?;
     // Every shipped user numbers its assets in call order: kept so.
     let mut assets = 0u32;
     for call in calls.as_chunks_mut::<CALL>().0 {
-        if u16::from_le_bytes([call[CALL_FLAGS], call[CALL_FLAGS + 1]]) & IS_CONTAINER == 0 {
+        if !is_container(call, 0)? {
             put(call, ASSET, &(assets as i16).to_le_bytes());
             assets += 1;
         }
@@ -458,6 +488,18 @@ fn rebuilt(
     Ok(out)
 }
 
+/// Fails unless `file` is of the version whose calls and triggers move.
+fn writable(file: &[u8]) -> Result<()> {
+    let r = Reader(file);
+    ensure!(r.bytes(0, 4)? == b"XLNK", "not an XLink2 file");
+    let version = r.u32(VERSION_AT)?;
+    ensure!(
+        version == VERSION,
+        "XLink2 version {version:#x}, not {VERSION:#x}"
+    );
+    Ok(())
+}
+
 /// `i`, the index of a call, once a call is put at `insert_at`.
 fn shift(i: usize, insert_at: usize) -> usize {
     if i >= insert_at { i + 1 } else { i }
@@ -473,35 +515,36 @@ fn renumber_own(file: &[u8], b: &User, place: &Place) -> Result<(Vec<u8>, Vec<u8
     let mut renumbered = std::collections::HashSet::new();
     for i in 0..b.count {
         let call = i * CALL;
-        let parent = i32_in(&own, call + PARENT);
+        let parent = Reader(&own).i32(call + PARENT)?;
         if parent >= 0 {
             let parent = shift(parent as usize, insert_at) as i32;
             put(&mut own, call + PARENT, &parent.to_le_bytes());
         }
-        if u16::from_le_bytes([own[call + CALL_FLAGS], own[call + CALL_FLAGS + 1]]) & IS_CONTAINER
-            == 0
-        {
+        if !is_container(&own, call)? {
             continue;
         }
-        let param = u64::from_le_bytes(own[call + PARAM..call + PARAM + 8].try_into()?) as usize;
+        let param = Reader(&own).ptr(call + PARAM)?;
         if !renumbered.insert(param) {
             continue;
         }
         for field in [FIRST, LAST] {
-            let child = shift(i32_in(&own_params, param + field) as usize, insert_at) as i32;
+            let child = shift(Reader(&own_params).i32(param + field)? as usize, insert_at) as i32;
             put(&mut own_params, param + field, &child.to_le_bytes());
         }
-        if place.parent == i as i32 {
-            ensure!(
-                i32_in(&own_params, param + LAST) as usize + 1 == insert_at,
-                "a case not after its switch's last"
-            );
-            put(
-                &mut own_params,
-                param + LAST,
-                &(insert_at as i32).to_le_bytes(),
-            );
-        }
+    }
+    // Not in the loop: the switch's param record may be one an earlier
+    // container shares, which the loop passes over.
+    if let Ok(parent) = usize::try_from(place.parent) {
+        let param = Reader(&own).ptr(parent * CALL + PARAM)?;
+        ensure!(
+            Reader(&own_params).i32(param + LAST)? as usize + 1 == insert_at,
+            "a case not after its switch's last"
+        );
+        put(
+            &mut own_params,
+            param + LAST,
+            &(insert_at as i32).to_le_bytes(),
+        );
     }
     Ok((own, own_params))
 }
@@ -563,7 +606,7 @@ fn copy_tree(
             _ => moved(r.i32(from_call + PARENT)? as usize) as i32,
         };
         put(&mut call, PARENT, &parent.to_le_bytes());
-        if r.u16(from_call + CALL_FLAGS)? & IS_CONTAINER != 0 {
+        if is_container(file, from_call)? {
             let param_at = container_at(file, a, from_call)?;
             let mut param = r.bytes(param_at, container_size(file, param_at)?)?.to_vec();
             for field in [FIRST, LAST] {
@@ -590,12 +633,7 @@ fn sorted_ids(file: &[u8], b: &User, calls: &[u8], insert_at: usize) -> Result<V
     let r = Reader(file);
     let total = calls.len() / CALL;
     let names = (0..total)
-        .map(|i| {
-            name_at(
-                file,
-                u64::from_le_bytes(calls[i * CALL..][..8].try_into()?) as usize,
-            )
-        })
+        .map(|i| name_at(file, Reader(calls).ptr(i * CALL)?))
         .collect::<Result<Vec<_>>>()?;
     let mut sorted = (0..b.count)
         .map(|k| Ok(shift(r.u16(b.ids + 2 * k)? as usize, insert_at) as u16))
@@ -622,17 +660,16 @@ struct Counts {
 fn patch_header(
     file: &[u8],
     b: &User,
-    out: &mut Vec<u8>,
+    out: &mut [u8],
     insert_at: usize,
     counts: Counts,
 ) -> Result<()> {
     let r = Reader(file);
     let grown = out.len() - file.len();
-    let w = |out: &mut Vec<u8>, at: usize, v: u32| put(out, at, &v.to_le_bytes());
-    w(out, b.base + NUM_CALL, counts.calls as u32);
-    w(out, b.base + NUM_ASSET, counts.assets);
+    put_u32(out, b.base + NUM_CALL, counts.calls as u32);
+    put_u32(out, b.base + NUM_ASSET, counts.assets);
     let randoms = r.u32(b.base + NUM_RANDOM)? + counts.randoms;
-    w(out, b.base + NUM_RANDOM, randoms);
+    put_u32(out, b.base + NUM_RANDOM, randoms);
     let triggers = r.u64(b.base + TRIGGERS)? + grown as u64;
     put(out, b.base + TRIGGERS, &triggers.to_le_bytes());
     if insert_at < b.count {
@@ -659,218 +696,87 @@ fn moved_past(file: &[u8], b: &User, out: &mut [u8]) -> Result<()> {
     Ok(())
 }
 
-/// The call `root` of `user` and every call under it, by index, each
-/// container's children together after it.
-fn tree(file: &[u8], user: &User, root: usize) -> Result<Vec<usize>> {
-    let mut order = vec![root];
-    let mut i = 0;
-    while i < order.len() {
-        order.extend(children(file, user, order[i])?);
-        i += 1;
-    }
-    Ok(order)
-}
-
-/// The calls right under `user`'s call `i`: none unless it's a container.
-fn children(file: &[u8], user: &User, i: usize) -> Result<std::ops::Range<usize>> {
-    let r = Reader(file);
-    let call = user.calls + i * CALL;
-    if r.u16(call + CALL_FLAGS)? & IS_CONTAINER == 0 {
-        return Ok(0..0);
-    }
-    let at = container_at(file, user, call)?;
-    let (first, last) = (r.i32(at + FIRST)?, r.i32(at + LAST)?);
-    ensure!(
-        0 <= first && first <= last && (last as usize) < user.count,
-        "a container's children past its user's calls"
-    );
-    Ok(first as usize..last as usize + 1)
-}
-
-fn user(file: &[u8], name: &str) -> Result<User> {
-    let r = Reader(file);
-    let count = r.u32(NUM_USER)? as usize;
-    let hash = crc32(name.as_bytes());
-    let hashes = (0..count).map(|i| r.u32(USER_HASHES + 4 * i));
-    let index = (hashes.collect::<Result<Vec<_>>>()?.binary_search(&hash))
-        .ok()
-        .with_context(|| format!("no XLink2 user {name}"))?;
-    let base = r.u64(offsets_at(file)? + 8 * index)? as usize;
-    let defines = offsets_at(file)? + 8 * count;
-    let user_params = r.u32(defines + 4)? as usize;
-    let locals = r.u16(base + LOCALS)? as usize;
-    let calls_count = r.u32(base + NUM_CALL)? as usize;
-    let ids = base + USER_HEADER + 8 * locals + 4 * user_params;
-    let calls = align4(ids + 2 * calls_count);
-    Ok(User {
-        base,
-        calls,
-        count: calls_count,
-        ids,
-        containers: calls + CALL * calls_count,
-        triggers: base + r.u64(base + TRIGGERS)? as usize,
-    })
-}
-
-/// Where each of `user`'s triggers keeps its call, in the file. Always
-/// triggers aren't read yet, so a user with any is refused.
-fn trigger_calls(file: &[u8], user: &User) -> Result<Vec<usize>> {
-    let (_, always) = trigger_table(file, user, ALWAYS_TRIGGERS)?;
-    ensure!(always == 0, "always triggers aren't read yet");
-    let mut calls = Vec::new();
-    for t in [ACTION_TRIGGERS, PROPERTY_TRIGGERS] {
-        let (at, count) = trigger_table(file, user, t)?;
-        calls.extend((0..count).map(|k| at + k * TRIGGER_TABLES[t] + TRIGGER_CALL));
-    }
-    Ok(calls)
-}
-
-/// Where `user`'s trigger table `t` is in the file, and its count.
-fn trigger_table(file: &[u8], user: &User, t: usize) -> Result<(usize, usize)> {
-    let r = Reader(file);
-    let count =
-        |t: usize| -> Result<usize> { Ok(r.u32(user.base + TRIGGER_COUNTS + 4 * t)? as usize) };
-    let mut at = user.triggers;
-    for (before, size) in TRIGGER_TABLES[..t].iter().enumerate() {
-        at += size * count(before)?;
-    }
-    Ok((at, count(t)?))
-}
-
-/// The index of the call a trigger of `user` keeps at `at`.
-fn trigger_call(file: &[u8], user: &User, at: usize) -> Result<usize> {
-    let call = Reader(file).u64(at)? as usize;
-    ensure!(
-        call.is_multiple_of(CALL) && call / CALL < user.count,
-        "a trigger's call past its user's"
-    );
-    Ok(call / CALL)
-}
-
-/// The params of `user`'s call `i`, a switch.
-fn switch_param(file: &[u8], user: &User, i: usize) -> Result<usize> {
-    let r = Reader(file);
-    let call = user.calls + i * CALL;
-    ensure!(
-        r.u16(call + CALL_FLAGS)? & IS_CONTAINER != 0,
-        "not a switch"
-    );
-    let at = container_at(file, user, call)?;
-    ensure!(r.u8(at)? == SWITCH, "not a switch");
-    Ok(at)
-}
-
-/// The names of `user`'s local properties.
-fn local_names<'a>(file: &'a [u8], user: &User) -> Result<Vec<&'a [u8]>> {
-    let r = Reader(file);
-    (0..r.u16(user.base + LOCALS)? as usize)
-        .map(|k| name_at(file, r.u32(user.base + USER_HEADER + LOCAL * k)? as usize))
-        .collect()
-}
-
-/// The local property `user`'s call `i` reads, if it's a switch or a
-/// blend by property and the property isn't global.
-fn local_property<'a>(file: &'a [u8], user: &User, i: usize) -> Result<Option<&'a [u8]>> {
-    let r = Reader(file);
-    let call = user.calls + i * CALL;
-    if r.u16(call + CALL_FLAGS)? & IS_CONTAINER == 0 {
-        return Ok(None);
-    }
-    let at = container_at(file, user, call)?;
-    let reads = match r.u8(at)? {
-        SWITCH => true,
-        BLEND => r.u8(at + BY_PROPERTY)? != 0,
-        _ => false,
-    };
-    if !reads || r.u16(at + LOCAL_INDEX)? == GLOBAL {
-        return Ok(None);
-    }
-    Ok(Some(name_at(file, r.u64(at + PROPERTY)? as usize)?))
-}
-
-/// Where the params of `user`'s container call at `call` are, in the file.
-fn container_at(file: &[u8], user: &User, call: usize) -> Result<usize> {
-    let param = Reader(file).ptr(call + PARAM)?;
-    (user.containers.checked_add(param)).context("a container's params past the end")
-}
-
-fn i32_in(d: &[u8], at: usize) -> i32 {
-    i32::from_le_bytes(d[at..at + 4].try_into().expect("four bytes"))
-}
-
-/// Where the users' offsets start, after their hashes.
-fn offsets_at(file: &[u8]) -> Result<usize> {
-    let count = Reader(file).u32(NUM_USER)? as usize;
-    Ok((USER_HASHES + 4 * count).next_multiple_of(8))
-}
-
-/// Where each user's offset is kept.
-fn user_offsets(file: &[u8]) -> Result<impl Iterator<Item = usize>> {
-    let (at, count) = (offsets_at(file)?, Reader(file).u32(NUM_USER)? as usize);
-    Ok((0..count).map(move |i| at + 8 * i))
-}
-
-fn find(file: &[u8], user: &User, name: &str) -> Result<Option<usize>> {
-    for i in 0..user.count {
-        if call_name(file, user.calls + i * CALL)? == name.as_bytes() {
-            return Ok(Some(i));
-        }
-    }
-    Ok(None)
-}
-
-fn call_name(file: &[u8], call: usize) -> Result<&[u8]> {
-    name_at(file, Reader(file).u64(call + CALL_NAME)? as usize)
-}
-
-fn name_at(file: &[u8], offset: usize) -> Result<&[u8]> {
-    let at = Reader(file).ptr(NAMES)?.checked_add(offset);
-    let rest = at
-        .and_then(|at| file.get(at..))
-        .context("a name past the end")?;
-    let end = rest
-        .iter()
-        .position(|&b| b == 0)
-        .context("an unended name")?;
-    Ok(&rest[..end])
-}
-
-/// `name`'s offset in the file's names.
-fn name_offset(file: &[u8], name: &str) -> Result<usize> {
-    let names = Reader(file).u64(NAMES)? as usize;
-    let table = file.get(names..).context("names past the end")?;
-    let at = table
-        .split(|&b| b == 0)
-        .scan(0, |start, s| {
-            let here = *start;
-            *start += s.len() + 1;
-            Some((here, s))
-        })
-        .find(|(_, s)| *s == name.as_bytes())
-        .with_context(|| format!("{name} is not among the XLink2 names"))?;
-    Ok(at.0)
-}
-
-fn container_size(file: &[u8], at: usize) -> Result<usize> {
-    let r = Reader(file);
-    Ok(match r.u8(at)? {
-        SWITCH => 0x20,
-        BLEND if r.u8(at + BY_PROPERTY)? != 0 => 0x20,
-        1..=4 => 0x10,
-        kind => bail!("container type {kind} is not copied yet"),
-    })
-}
-
 /// Sets the header's data size to `out`'s length.
 fn sized(out: &mut [u8]) {
-    let len = out.len() as u32;
-    put(out, DATA_SIZE, &len.to_le_bytes());
+    put_u32(out, DATA_SIZE, out.len() as u32);
 }
 
 fn put(d: &mut [u8], at: usize, bytes: &[u8]) {
     d[at..at + bytes.len()].copy_from_slice(bytes);
 }
 
+fn put_u32(d: &mut [u8], at: usize, v: u32) {
+    put(d, at, &v.to_le_bytes());
+}
+
 fn align4(n: usize) -> usize {
     n.next_multiple_of(4)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_property_isnt_copied_in_another_kind_of_file() {
+        let refused = |file: &[u8]| {
+            let e = copy_property(file, "Fake0", "Swing", "Fake1").unwrap_err();
+            e.to_string()
+        };
+        let mut file = vec![0; 0x100];
+        assert_eq!(refused(&file), "not an XLink2 file");
+        file[..4].copy_from_slice(b"XLNK");
+        assert_eq!(refused(&file), "XLink2 version 0x0, not 0x22");
+    }
+
+    #[test]
+    fn a_container_under_itself_is_refused() {
+        // One container call, whose only child is itself.
+        let mut file = vec![0; CALL + 0x10];
+        put(&mut file, CALL_FLAGS, &IS_CONTAINER.to_le_bytes());
+        let user = User {
+            base: 0,
+            calls: 0,
+            count: 1,
+            ids: 0,
+            containers: CALL,
+            triggers: 0,
+        };
+        assert!(tree(&file, &user, 0).is_err());
+    }
+
+    #[test]
+    fn a_case_extends_a_switch_that_shares_its_params() {
+        // Two switches on one param record, whose one case is call 2.
+        let mut file = vec![0; 3 * CALL + 0x20];
+        for i in 0..2 {
+            put(
+                &mut file,
+                i * CALL + CALL_FLAGS,
+                &IS_CONTAINER.to_le_bytes(),
+            );
+            put(&mut file, i * CALL + PARENT, &(-1i32).to_le_bytes());
+        }
+        put(&mut file, 2 * CALL + PARENT, &1i32.to_le_bytes());
+        for field in [FIRST, LAST] {
+            put(&mut file, 3 * CALL + field, &2i32.to_le_bytes());
+        }
+        let user = User {
+            base: 0,
+            calls: 0,
+            count: 3,
+            ids: 0,
+            containers: 3 * CALL,
+            triggers: file.len(),
+        };
+        let place = Place {
+            at: 3,
+            parent: 1,
+            name: 0,
+            key: 0,
+            condition: 0,
+        };
+        let (_, params) = renumber_own(&file, &user, &place).unwrap();
+        assert_eq!(Reader(&params).i32(LAST).unwrap(), 3);
+    }
 }

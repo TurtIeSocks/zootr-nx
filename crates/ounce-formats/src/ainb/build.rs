@@ -7,34 +7,16 @@
 
 use anyhow::{Result, ensure};
 
-use super::COMMAND_LEN;
-use super::edit::CHILD;
 use super::file::{File, set_word, slot, word};
+use super::layout::{CHILD, COMMAND_LEN, COMMAND_ROOT, FLAGS, ROOT, TRANSITION, guid};
 use crate::murmur3;
 
 /// A jump the game settles in the same frame (every jump in its files).
 const POST_CALC: u32 = 0x8000_0000;
 /// A jump that names no command.
 const PLAIN: u32 = 1;
-/// The plug kind a transition hangs on.
-const TRANSITION: usize = 3;
-/// A node entry's flag byte, and its bit for a command's or a jump's target.
-const FLAGS: usize = 6;
-const ROOT: u8 = 4;
 /// A module list entry: path, category, instance count.
 const MODULE_LEN: usize = 12;
-
-/// Node kinds a graph is built from.
-pub mod kind {
-    /// Runs its children one after another, then its transition.
-    pub const SEQUENTIAL: u16 = 2;
-    /// Runs its children together.
-    pub const SIMULTANEOUS: u16 = 3;
-    /// Picks its `True` or `False` child by its `Input`.
-    pub const BOOL_SELECTOR: u16 = 7;
-    /// Ends a module with its `TransitionCommand`.
-    pub const STATE_END: u16 = 400;
-}
 
 impl File {
     /// A graph named `name` with nothing in it, on `base`'s header and its
@@ -48,35 +30,7 @@ impl File {
             base.blackboard.iter().all(|&b| b == 0),
             "a base with a blackboard"
         );
-        let mut f = File {
-            header: base.header,
-            commands: Vec::new(),
-            nodes: Vec::new(),
-            blackboard: base.blackboard.clone(),
-            attachments: super::file::Attachments {
-                was: None,
-                list: 0,
-                data: Vec::new(),
-            },
-            properties: Default::default(),
-            inputs: Default::default(),
-            outputs: Default::default(),
-            multi: Vec::new(),
-            jumps: Vec::new(),
-            queries: Vec::new(),
-            exb: None,
-            // Modules, actions, the blackboard id and its count, the
-            // replacement table, a word, the enum relocations.
-            rest: [
-                vec![0; 4],
-                vec![0; 4],
-                vec![0; 8],
-                [0u32.to_le_bytes(), u32::MAX.to_le_bytes()].concat(),
-                vec![0; 4],
-                vec![0; 4],
-            ],
-            pool: Vec::new(),
-        };
+        let mut f = File::empty(base.header, base.blackboard.clone());
         f.rename(name);
         Ok(f)
     }
@@ -93,16 +47,14 @@ impl File {
         self.node(root)?;
         let mut entry = vec![0; COMMAND_LEN];
         set_word(&mut entry, 0, self.intern(name));
-        let seed = format!("{}:{name}", self.name()?);
-        for (k, part) in entry[4..0x14].chunks_mut(4).enumerate() {
-            part.copy_from_slice(&murmur3(format!("{seed}#{k}")).to_le_bytes());
-        }
-        entry[0x14..0x16].copy_from_slice(&u16::try_from(root)?.to_le_bytes());
+        let id = guid(&format!("{}:{name}", self.name()?));
+        entry[4..COMMAND_ROOT].copy_from_slice(&id);
+        entry[COMMAND_ROOT..COMMAND_ROOT + 2].copy_from_slice(&u16::try_from(root)?.to_le_bytes());
         self.commands.extend(entry);
         self.set_root(root, true)
     }
 
-    /// The first node of kind `kind` (see [`kind`]).
+    /// The first node of kind `kind` (see [`super::kind`]).
     pub fn find_kind(&self, kind: u16) -> Option<usize> {
         self.nodes.iter().position(|n| n.kind() == kind)
     }
@@ -201,8 +153,7 @@ impl File {
 mod tests {
     use super::*;
     use crate::ainb::file::tests::{Fake, fake};
-
-    const SIMULTANEOUS: u16 = 3;
+    use crate::ainb::kind::SIMULTANEOUS;
 
     fn two() -> File {
         fake(vec![

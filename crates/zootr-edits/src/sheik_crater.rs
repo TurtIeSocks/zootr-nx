@@ -31,7 +31,8 @@ fn sources(g: &Graph, node: usize, input: &Name) -> Result<Vec<Link>> {
 /// `module` with the area made while the scene hasn't played, and the
 /// quest move behind its own before-`EnterTemple` question.
 fn staying(module: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(module)?;
+    let mut f = File::parse(module)?;
+    let g = f.graph()?;
     let class = |name: &Name| {
         let mut at = (g.nodes.iter().enumerate()).filter(|(_, n)| n.name == name.get());
         match (at.next(), at.next()) {
@@ -66,7 +67,6 @@ fn staying(module: &[u8]) -> Result<Vec<u8>> {
         "{scene:?} isn't the scene's end"
     );
 
-    let mut f = File::parse(module)?;
     let create = field::LOGIC_CREATE.get();
     let and = (both.node, field::TRUE.get());
     f.swap_source(area, create, and, (unplayed.node, &unplayed.output))?;

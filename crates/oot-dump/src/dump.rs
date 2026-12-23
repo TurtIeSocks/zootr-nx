@@ -4,7 +4,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 use nup_format::{Dir, File, Node, Nup};
-use ounce_formats::{Byml, BymlDoc, DICTS, Dicts, murmur3, paths, stamped_among};
+use ounce_formats::{Byml, BymlDoc, DICT_PACK, Dicts, murmur3, paths, stamped_among};
 
 use crate::{Placements, Quest, Quests, SAVED, Step, hash, ident};
 
@@ -36,8 +36,8 @@ impl Dump {
         let romfs = (nup.find_package(TITLE | 0x800, UPDATE))
             .and_then(|p| p.romfs)
             .with_context(|| format!("{at} has no 1.1.1 update of the game"))?;
-        let Some(Node::File(dicts)) = nup.find(romfs, DICTS) else {
-            anyhow::bail!("{at} has no {DICTS}");
+        let Some(Node::File(dicts)) = nup.find(romfs, DICT_PACK) else {
+            anyhow::bail!("{at} has no {DICT_PACK}");
         };
         let dicts = Dicts::parse(&nup.read(dicts)?)?;
         Ok(Self { nup, romfs, dicts })

@@ -131,8 +131,8 @@ pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder, n: i32) -> Result<(
 
 /// `module`, the pen's graph, with its count at `n`.
 fn wanting(module: &[u8], n: i32) -> Result<Vec<u8>> {
-    let at = counter(&Graph::parse(module)?)?;
     let mut f = File::parse(module)?;
+    let at = counter(&f.graph()?)?;
     f.set_input(at, field::INT_A.get(), &Value::Int(n))?;
     f.to_bytes()
 }

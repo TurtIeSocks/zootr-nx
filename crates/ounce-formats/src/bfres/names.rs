@@ -53,13 +53,8 @@ pub(crate) fn name_at(data: &[u8], at: usize) -> Option<&[u8]> {
 /// The pool string the pointer at `at` points to: an error when the
 /// pointer can't be read, `None` when it leads to no string.
 pub(super) fn try_name_at(data: &[u8], at: usize) -> Result<Option<&[u8]>> {
-    Ok(pool_string(data, Reader(data).ptr(at)?))
-}
-
-/// A string in the file's pool: its length first.
-fn pool_string(data: &[u8], at: usize) -> Option<&[u8]> {
-    let len = Reader(data).u16(at).ok()? as usize;
-    data.get(at + 2..at + 2 + len)
+    let r = Reader(data);
+    Ok(r.pool_string(r.ptr(at)?).ok())
 }
 
 #[cfg(test)]

@@ -140,6 +140,7 @@ impl Msbt {
                 String::from_utf8_lossy(magic)
             );
         }
+        ensure!(!self.buckets()?.is_empty(), "MSBT has no label buckets");
         let texts = self.texts_mut()?;
         let i = texts.len() as u32;
         texts.push(text);
@@ -526,6 +527,15 @@ mod tests {
             buckets.iter_mut().flatten().for_each(|(_, i)| *i = 5);
         }
         assert!(msbt.set("a", &[]).is_err());
+    }
+
+    #[test]
+    fn a_new_label_needs_a_bucket_to_go_in() {
+        let mut msbt = Msbt::parse(&build(true, false, &[])).unwrap();
+        if let Some(Body::Labels(buckets)) = msbt.section_mut(LABELS) {
+            buckets.clear();
+        }
+        assert!(msbt.set("new", &[]).is_err());
     }
 
     #[test]

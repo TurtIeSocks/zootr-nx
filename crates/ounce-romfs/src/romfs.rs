@@ -8,7 +8,7 @@ use std::sync::Arc;
 use anyhow::{Context, Result, bail};
 
 use nup_format::{Dir, File, Node, Nup};
-use ounce_formats::{DICTS, Dicts, FRAME_START, stamp, stamped_among};
+use ounce_formats::{DICT_PACK, Dicts, FRAME_START, stamp, stamped_among};
 
 use crate::files_with_suffix;
 
@@ -39,7 +39,7 @@ impl Romfs {
     /// The romfs extracted to the folder `root`.
     pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
         let root = root.into();
-        let path = root.join(DICTS);
+        let path = root.join(DICT_PACK);
         let raw = std::fs::read(&path).with_context(|| reading(path.display()))?;
         let dicts = Arc::new(Dicts::parse(&raw)?);
         let layers = Arc::new([]);
@@ -351,7 +351,7 @@ mod tests {
         let mut packed = SarcWriter::new(roead::Endian::Little).with_files(dicts);
         let packed = zstd::encode_all(&*packed.to_binary(), 0).unwrap();
         std::fs::create_dir_all(root.join("Pack")).unwrap();
-        std::fs::write(root.join(DICTS), packed).unwrap();
+        std::fs::write(root.join(DICT_PACK), packed).unwrap();
         (base, Romfs::open(root).unwrap().over(nup, dir))
     }
 
