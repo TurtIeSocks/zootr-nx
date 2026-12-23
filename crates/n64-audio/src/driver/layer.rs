@@ -230,11 +230,11 @@ impl Driver<'_> {
                             layer.adsr.decay_index = 0;
                         }
                     } else {
-                        let (found, instrument, adsr) = self.get_instrument((p, c), inst);
+                        let found = self.get_instrument((p, c), inst);
                         let layer = &mut self.layers[l];
-                        layer.inst_or_wave = if found == 0 { 0xFF } else { found };
-                        layer.instrument = instrument;
-                        if let Some(adsr) = adsr {
+                        layer.inst_or_wave = found.map_or(0xFF, |_| inst + 2);
+                        layer.instrument = found.map(|(instrument, _)| instrument);
+                        if let Some((_, adsr)) = found {
                             layer.adsr.envelope = adsr.envelope;
                             layer.adsr.decay_index = adsr.decay_index;
                         }

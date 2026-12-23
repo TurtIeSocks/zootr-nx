@@ -190,26 +190,21 @@ impl Driver<'_> {
         layer.finished = true;
     }
 
-    /// Instrument `inst` of the channel's font, its envelope taken into
-    /// `adsr`; its id plus two, or 0 when the font hasn't it.
+    /// Instrument `inst` of the channel's font and the envelope it
+    /// brings, or none when the font hasn't it.
     pub(super) fn get_instrument(
         &self,
         id: ChannelId,
         inst: u8,
-    ) -> (u8, Option<InstRef>, Option<AdsrSettings>) {
+    ) -> Option<(InstRef, AdsrSettings)> {
         let font = self.channel_ref(id).font_id;
-        match self.instrument(font, inst) {
-            None => (0, None, None),
-            Some(i) => (
-                inst.wrapping_add(2),
-                Some(InstRef { font, inst }),
-                Some(AdsrSettings {
-                    decay_index: i.release,
-                    sustain: 0,
-                    envelope: Env::Inst { font, inst },
-                }),
-            ),
-        }
+        let release = self.instrument(font, inst)?.release;
+        let adsr = AdsrSettings {
+            decay_index: release,
+            sustain: 0,
+            envelope: Env::Inst { font, inst },
+        };
+        Some((InstRef { font, inst }, adsr))
     }
 
     /// Sets the channel's instrument, or its wave.
@@ -223,18 +218,17 @@ impl Driver<'_> {
             0x7F => c.inst_or_wave = 0,
             0x7E => c.inst_or_wave = 1,
             _ => {
-                let (found, instrument, adsr) = self.get_instrument(id, inst);
-                let c = self.channel(id);
-                c.inst_or_wave = i16::from(found);
-                if found == 0 {
+                let Some((instrument, adsr)) = self.get_instrument(id, inst) else {
+                    let c = self.channel(id);
+                    c.inst_or_wave = 0;
                     c.has_instrument = false;
                     return;
-                }
-                c.instrument = instrument;
-                if let Some(adsr) = adsr {
-                    c.adsr.envelope = adsr.envelope;
-                    c.adsr.decay_index = adsr.decay_index;
-                }
+                };
+                let c = self.channel(id);
+                c.inst_or_wave = i16::from(inst) + 2;
+                c.instrument = Some(instrument);
+                c.adsr.envelope = adsr.envelope;
+                c.adsr.decay_index = adsr.decay_index;
             }
         }
         self.channel(id).has_instrument = true;
