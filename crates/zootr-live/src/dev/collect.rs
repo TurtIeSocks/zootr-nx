@@ -169,7 +169,7 @@ impl fmt::Display for Dismissed {
             _ => "presses",
         };
         let buttons = match self.backed {
-            true => "B and A",
+            true => "A, then B",
             false => "A",
         };
         write!(f, "{state} after {} {presses} of {buttons}", self.presses)
@@ -180,7 +180,8 @@ impl fmt::Display for Dismissed {
 /// or [`PAGES`] presses go by. A map that starts loading stops the
 /// presses, not quiet yet: A pressed through a load lands in play beyond.
 /// At a shop's shelf A buys, and bought again until the presses ran out
-/// (2026-12-22): there B comes first and between, which backs out.
+/// (2026-12-22): from there on it's B, down to the goodbye. The keeper's
+/// menu comes between, where A browses again (Kokiri Shop, 2026-12-23).
 pub fn dismiss<S: Sense, I: Input>(game: &S, input: &mut I) -> Result<Dismissed> {
     dismissing(game, input, PACE.page)
 }
@@ -188,7 +189,6 @@ pub fn dismiss<S: Sense, I: Input>(game: &S, input: &mut I) -> Result<Dismissed>
 fn dismissing<S: Sense, I: Input>(game: &S, input: &mut I, page: Duration) -> Result<Dismissed> {
     let mut presses = 0;
     let mut backed = false;
-    let mut back = false;
     loop {
         let state = game.state()?;
         let quiet = !state.event && !state.loading;
@@ -199,10 +199,8 @@ fn dismissing<S: Sense, I: Input>(game: &S, input: &mut I, page: Duration) -> Re
                 backed,
             });
         }
-        // Never two A in a row there: the first asks, the second buys.
-        back = !back && game.browsing()?;
-        backed |= back;
-        input.press(if back { "B" } else { "A" })?;
+        backed = backed || game.browsing()?;
+        input.press(if backed { "B" } else { "A" })?;
         presses += 1;
         std::thread::sleep(page);
     }
@@ -475,18 +473,38 @@ mod tests {
         assert_eq!(done.to_string(), "still busy after 24 presses of A");
     }
 
-    /// At the shelf B backs out into a goodbye, which A closes. Two A in a
-    /// row there would buy.
-    #[test]
-    fn a_shops_shelf_is_left_without_buying() {
+    /// A shop as the Kokiri one plays: its shelf, the keeper's menu, where
+    /// A browses again and B leaves, then a goodbye either closes. A at the
+    /// shelf buys. The presses a close from the menu (`browsing` false) or
+    /// the shelf took.
+    fn left_shop(browsing: bool) -> (Dismissed, Vec<String>) {
         let (eyes, mut hands) = text(None);
-        eyes.0.borrow_mut().browsing = true;
-        eyes.0.borrow_mut().after_press = Some(Box::new(|w: &mut sim::World| {
-            w.event = !w.presses.ends_with(&["B".into(), "A".into()]);
+        let mut goodbye = false;
+        eyes.0.borrow_mut().browsing = browsing;
+        eyes.0.borrow_mut().after_press = Some(Box::new(move |w: &mut sim::World| {
+            let b = w.presses.last().is_some_and(|p| p == "B");
+            match (goodbye, w.browsing) {
+                (true, _) => w.event = false,
+                (_, true) => {
+                    assert!(b, "A at the shelf buys");
+                    w.browsing = false;
+                }
+                _ => (goodbye, w.browsing) = (b, !b),
+            }
         }));
         let done = dismissing(&eyes, &mut hands, FAST.page).unwrap();
-        assert_eq!(eyes.0.borrow().presses, ["B", "A"]);
-        assert_eq!(done.to_string(), "quiet after 2 presses of B and A");
+        let presses = eyes.0.borrow().presses.clone();
+        (done, presses)
+    }
+
+    #[test]
+    fn a_shop_is_left_without_buying() {
+        let (done, presses) = left_shop(true);
+        assert_eq!(presses, ["B"; 3]);
+        assert!(done.quiet && done.backed);
+        let (done, presses) = left_shop(false);
+        assert_eq!(presses, ["A", "B", "B", "B"]);
+        assert_eq!(done.to_string(), "quiet after 4 presses of A, then B");
     }
 
     #[test]
