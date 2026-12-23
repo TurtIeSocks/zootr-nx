@@ -19,13 +19,12 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{material_param, redraw, rename, set_material_param, top_level, vfx};
 use ounce_romfs::ModBuilder;
 
-pub use crate::paint;
+use crate::paint::{self, Band, Color};
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
 use files::Tex;
 use layouts::{check_layout, paint_archive};
 pub(crate) use names::{copies, marked, marked_kind, name, unvaried};
-use paint::{Band, Color};
 pub use pick::{
     Colors, Draft, Mode, Pick, Picked, args, draft, drawn, hex, parse_arg, parse_hex, resolve,
 };

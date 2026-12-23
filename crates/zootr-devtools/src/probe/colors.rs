@@ -146,7 +146,7 @@ pub(super) fn band(
     bands: &[String],
     png: Option<&Path>,
 ) -> Result<()> {
-    use crate::colors::paint;
+    use crate::paint;
     let data = crate::nav::dump_file(romfs, game, texture)?
         .with_context(|| format!("no texture {texture}"))?;
     let top = ounce_formats::top_level(&data)?;
@@ -271,7 +271,7 @@ pub(super) fn atlas(romfs: &Romfs, name: &str, out: Option<&Path>, hues: bool) -
         if hues {
             let mut steps = std::collections::BTreeMap::new();
             for p in t.rgba.chunks(4).filter(|p| p[3] > 0) {
-                let (h, s, _) = crate::colors::paint::hsv([p[0], p[1], p[2]]);
+                let (h, s, _) = crate::paint::hsv([p[0], p[1], p[2]]);
                 // Greys have no hue to band.
                 if s > 0.25 {
                     *steps

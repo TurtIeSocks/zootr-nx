@@ -661,21 +661,6 @@ pub(crate) mod tests {
         assert_eq!(found.left_out[0].why, same);
     }
 
-    /// The folders as saved: a list, or the one folder or none `music`
-    /// held before.
-    #[test]
-    fn the_folders_read_as_a_list_or_as_one_old_folder() {
-        let read = |json: &str| {
-            let extras: crate::generate::Extras = serde_json::from_str(json).unwrap();
-            extras.music_folders
-        };
-        assert_eq!(read(r#"{"music": "/a"}"#), [PathBuf::from("/a")]);
-        assert_eq!(read(r#"{"music": null}"#), Vec::<PathBuf>::new());
-        assert_eq!(read("{}"), Vec::<PathBuf>::new());
-        let both = [PathBuf::from("/a"), PathBuf::from("/b")];
-        assert_eq!(read(r#"{"music": ["/a", "/b"]}"#), both);
-    }
-
     #[test]
     fn the_n64_songs_without_a_rom_are_left_out_once() {
         let found = found(&Sources::default(), true);

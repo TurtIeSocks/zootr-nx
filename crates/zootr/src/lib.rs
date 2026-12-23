@@ -16,6 +16,10 @@ pub use zootr_game::{
 };
 use zootr_game::{copies, durable, foliage, per_seed, prune, start_pos, zip};
 
+// What moved down to `zootr-cosmetics`.
+
+pub use zootr_cosmetics::{audio, colors, model};
+
 // What moved down to `zootr-content`.
 
 use zootr_content::{
@@ -50,7 +54,6 @@ pub mod ap;
 mod api_lock;
 pub mod arrivals;
 pub mod asked;
-pub mod audio;
 pub mod autosave;
 pub mod bare;
 mod blue_fire_arrows;
@@ -68,7 +71,6 @@ mod chest_levels;
 pub mod chest_looks;
 mod chest_size;
 mod chest_twins;
-pub mod colors;
 pub mod config;
 pub mod course;
 pub mod cows;
@@ -111,7 +113,6 @@ pub mod ledger;
 mod lizalfos;
 pub mod map;
 mod masks;
-pub mod model;
 pub mod narrowing;
 mod navi;
 pub mod patch;
