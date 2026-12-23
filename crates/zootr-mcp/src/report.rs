@@ -14,6 +14,7 @@ use serde::Serialize;
 use crate::build::Build;
 use crate::check::Checked;
 use crate::end::{End, Finished};
+use crate::lock;
 use crate::log::Called;
 use crate::questions::Answered;
 use crate::run::Runner;
@@ -134,7 +135,7 @@ impl Runner {
     /// to it, and the refusal says where it is. An end under way is waited
     /// for: it writes the report last.
     pub(crate) fn finished_late(&self, start: &str, surprises: &[String], said: Said) -> Said {
-        drop(self.ended.lock());
+        drop(lock(&self.ended));
         let running = self.record().checked.as_ref().map(|c| c.name.clone());
         if running.is_none_or(|running| running != start) {
             return said;
@@ -222,7 +223,7 @@ impl Ran {
             let n = at + 1;
             let _ = writeln!(md, "### Question {n}: {}\n", question.ask);
             match self.answers.get(at) {
-                Some(answer) => answered(&mut md, answer),
+                Some(answer) => answer_lines(&mut md, answer),
                 None => md.push_str("Not answered.\n"),
             }
             let kinds = by_kind(steps.get(&n).map(Vec::as_slice).unwrap_or_default());
@@ -284,7 +285,7 @@ impl Ran {
 }
 
 /// An answer's verdict, note, frames and goals.
-fn answered(md: &mut String, answer: &Answered) {
+fn answer_lines(md: &mut String, answer: &Answered) {
     let _ = writeln!(md, "- Verdict: {}", answer.verdict);
     let _ = writeln!(md, "- Note: {}", or_none(&answer.note));
     let frames: Vec<_> = answer.frames.iter().map(ToString::to_string).collect();
@@ -330,9 +331,9 @@ mod tests {
 
     use crate::fake::Act;
     use crate::fake_world::{Client, FakeWorld, QUICK, call, client, served, served_as};
+    use crate::frame::SENSE;
     use crate::world::Times;
 
-    const SENSE: Duration = Duration::from_secs(10);
     /// What a wait for another thread's write may take: only "not forever".
     const LONG: Duration = Duration::from_secs(30);
 

@@ -14,8 +14,9 @@ use crate::boxes::Boxes;
 use crate::check::Checked;
 use crate::end::End;
 use crate::frame::{Frame, Play, Run, completed};
+use crate::lock;
 use crate::log::Log;
-use crate::said::{Link, Said};
+use crate::said::{ANOTHER_START, Link, Said};
 use crate::shots::{Files, Shots};
 use crate::world::{Seeded, Times, World};
 
@@ -139,7 +140,7 @@ impl Runner {
     }
 
     pub(crate) fn record(&self) -> MutexGuard<'_, Record> {
-        self.record.lock().unwrap_or_else(|e| e.into_inner())
+        lock(&self.record)
     }
 
     /// Ends the run once it has held its slot short of play, with no
@@ -186,7 +187,7 @@ impl Runner {
                  finish; stop and report this refusal",
                 checked.name
             );
-            return Said::refused("another start", why);
+            return Said::refused(ANOTHER_START, why);
         }
         loop {
             let step = {
@@ -317,7 +318,7 @@ impl Runner {
         if let Some(over) = self.frame.over() {
             return over;
         }
-        let _leaving = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
+        let _leaving = lock(&self.leaving);
         match self.give_up() {
             true => self.leave(),
             false => self.record().cancelled(),
@@ -357,8 +358,7 @@ mod tests {
     use super::*;
     use crate::fake::{Act, Fakes};
     use crate::fake_world::{FakeWorld, QUICK, SLOT, call, client, served};
-
-    const SENSE: Duration = Duration::from_secs(10);
+    use crate::frame::SENSE;
 
     pub(super) fn named(name: &str) -> Value {
         json!({ "name": name })

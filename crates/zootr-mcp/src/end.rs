@@ -8,9 +8,10 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use zootr_live::play::Closed;
 
+use crate::lock;
 use crate::report::Reported;
 use crate::run::{Runner, Step};
-use crate::said::Said;
+use crate::said::{ANOTHER_START, Said};
 use crate::stream::Ended;
 use crate::timings::part;
 
@@ -104,7 +105,7 @@ impl Runner {
             Err(TryLockError::Poisoned(e)) => e.into_inner(),
             // An end under way waits for the line this caller holds: it goes on.
             Err(TryLockError::WouldBlock) if holding => return Err(self.closed().into()),
-            Err(TryLockError::WouldBlock) => self.ended.lock().unwrap_or_else(|e| e.into_inner()),
+            Err(TryLockError::WouldBlock) => lock(&self.ended),
         };
         if *ended {
             return Err(self.frame.over().unwrap_or_else(|| why.over()).into());
@@ -125,7 +126,7 @@ impl Runner {
         if !holding {
             self.frame.stop();
         }
-        let leaving = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
+        let leaving = lock(&self.leaving);
         // In line, not yet granted: the place is left, and a failure said.
         let unleft = match self.give_up() {
             true => self.world.free().err(),
@@ -201,7 +202,7 @@ impl Runner {
                 "this run is {running}'s, not {start}'s: it was left running. If your own start was refused, \
                  your run never began: stop and report this refusal"
             );
-            return Said::refused("another start", why);
+            return Said::refused(ANOTHER_START, why);
         }
         if !self.record().joined {
             return crate::frame::no_run();
@@ -269,10 +270,10 @@ mod tests {
 
     use crate::fake::{Act, Fakes};
     use crate::fake_world::{Client, FakeWorld, QUICK, Renewal, call, client, served};
+    use crate::frame::SENSE;
     use crate::stream::Ended;
     use crate::world::Times;
 
-    const SENSE: Duration = Duration::from_secs(10);
     const FULL: &str = "quit 4242";
 
     /// A run on a fake world, in play, served until `signal`.

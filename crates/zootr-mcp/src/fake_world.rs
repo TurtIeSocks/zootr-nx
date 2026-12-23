@@ -350,22 +350,8 @@ minutes = 10
         let options = start
             .options()
             .map_err(|bad| anyhow::anyhow!(bad.join("\n")))?;
-        let (settings, extras) = start.seed_of(&options)?;
-        Ok(Checked {
-            name: start.name.clone(),
-            build: start.build.clone(),
-            on: start.on.clone(),
-            note: start.note.clone(),
-            seed: options.seed,
-            settings,
-            extras,
-            save: start.save.clone(),
-            live: start.live(),
-            age: start.setup.age,
-            switches: zootr_live::dev::Switches::named(&start.setup.switches())?,
-            questions: start.questions.clone(),
-            minutes: start.minutes,
-        })
+        let switches = zootr_live::dev::Switches::named(&start.setup.switches())?;
+        Checked::of(&start, &options, switches)
     }
 
     fn join(&self, _: &str, on: Option<&str>) -> Result<usize> {

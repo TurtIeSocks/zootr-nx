@@ -12,6 +12,7 @@ use zootr_game::world::Era;
 use zootr_ids::settings::Settings;
 use zootr_live::dev::Switches;
 use zootr_seed::generate::{self, Extras};
+use zootr_services::asked::SeedArgs;
 use zootr_services::config::{Config, TestSetup};
 use zootr_services::history::Label;
 use zootr_services::install::{self, Out, Placed};
@@ -104,7 +105,13 @@ impl Checked {
         if !bad.is_empty() {
             bail!("start {} is refused:\n{}", start.name, bad.join("\n"));
         }
-        let (settings, extras) = start.seed_of(&options)?;
+        Self::of(start, &options, switches)
+    }
+
+    /// `start` with its seed's `options` and its `switches` read, its names
+    /// not looked at.
+    pub(crate) fn of(start: &Start, options: &SeedArgs, switches: Switches) -> Result<Checked> {
+        let (settings, extras) = start.seed_of(options)?;
         Ok(Checked {
             name: start.name.clone(),
             build: start.build.clone(),
@@ -165,6 +172,9 @@ impl fmt::Display for Checked {
         writeln!(f, "seed: {}", settings.collect::<Vec<_>>().join(", "))?;
         if !self.extras.is_empty() {
             writeln!(f, "seed extras: {}", json(&self.extras)?)?;
+        }
+        if let Some(on) = &self.on {
+            writeln!(f, "on: {on}")?;
         }
         match &self.save {
             Some(save) => writeln!(f, "save: {save}")?,
@@ -417,6 +427,18 @@ yes = ["{goal}=0"]
         assert!(
             said.contains("abc") && said.contains("notanumber"),
             "{said}"
+        );
+    }
+
+    #[test]
+    fn a_start_for_one_game_prints_which() {
+        let on =
+            "on = \"FakeGame\"\nnote = \"fake\"\n[[question]]\nask = \"Is it?\"\nminutes = 1\n";
+        let start = Start::parse(on).unwrap();
+        let checked = Checked::of(&start, &start.options().unwrap(), Switches::default()).unwrap();
+        assert!(
+            checked.to_string().contains("\non: FakeGame\n"),
+            "{checked}"
         );
     }
 

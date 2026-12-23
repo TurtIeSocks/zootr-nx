@@ -144,7 +144,7 @@ impl Runner {
 
     /// An `answerable` answer, given: its goals read, its frames made
     /// evidence, the next question opened.
-    pub(crate) fn answered(
+    pub(crate) fn answer_open(
         &self,
         game: &mut dyn Play,
         answerable: Answerable,
@@ -197,8 +197,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use crate::fake_world::{Client, FakeWorld, QUICK, call, client, served};
-
-    const SENSE: std::time::Duration = std::time::Duration::from_secs(10);
+    use crate::frame::SENSE;
 
     /// A run on a fake world, in play.
     async fn playing() -> (Client, FakeWorld) {

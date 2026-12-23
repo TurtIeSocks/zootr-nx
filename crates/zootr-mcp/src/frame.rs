@@ -18,6 +18,7 @@ use zootr_live::dev::{Goal, State};
 use zootr_live::live::{self, Deadline};
 use zootr_services::config::TestSetup;
 
+use crate::lock;
 use crate::said::{Kind, Link, Said};
 use crate::slot::Reached;
 use crate::world::Known;
@@ -93,7 +94,7 @@ fn unless_final<T>(read: Result<T>) -> Result<Result<T>> {
 
 /// A verb's answer, its refusal when `zootr-live` refused, or its give-up
 /// when it failed short of ending the connection.
-pub(crate) fn answered(done: Result<Said>) -> Result<Said> {
+pub(crate) fn settle(done: Result<Said>) -> Result<Said> {
     let said = |err| Said::refusal(&err).unwrap_or_else(|| failed(&err));
     unless_final(done).map(|done| done.unwrap_or_else(said))
 }
@@ -227,11 +228,16 @@ struct Watched<'a> {
 
 impl Watched<'_> {
     fn watch<T>(&mut self, read: Result<T>) -> Result<T> {
-        if let Err(e) = &read {
-            self.spent |= live::is_final(e);
-        }
-        read
+        watch(&mut self.spent, read)
     }
+}
+
+/// `read` as it is, `spent` set once its error ends the connection.
+fn watch<T>(spent: &mut bool, read: Result<T>) -> Result<T> {
+    if let Err(e) = &read {
+        *spent |= live::is_final(e);
+    }
+    read
 }
 
 impl Play for Watched<'_> {
@@ -291,11 +297,7 @@ impl Play for Watched<'_> {
     }
 
     fn reached(&mut self) -> Result<Reached<'_>> {
-        let reached = self.game.reached();
-        if let Err(e) = &reached {
-            self.spent |= live::is_final(e);
-        }
-        reached
+        watch(&mut self.spent, self.game.reached())
     }
 }
 
@@ -375,12 +377,12 @@ impl Frame {
 
     /// Refuse every call that takes its turn from now on with `why`.
     pub fn close(&self, why: Said) {
-        self.over.lock().unwrap().get_or_insert(why);
+        lock(&self.over).get_or_insert(why);
     }
 
     /// Why calls are refused, once the run is over.
     pub fn over(&self) -> Option<Said> {
-        self.over.lock().unwrap().clone()
+        lock(&self.over).clone()
     }
 
     /// The line, once free, without waiting for it.

@@ -171,7 +171,7 @@ impl Runner {
         };
         let seed = self.world.seed(&self.checked(), &stopper);
         self.record().seeding = None;
-        let seed = seed.map_err(|e| Said::gave_up("failed", format!("the seed: {e:#}")))?;
+        let seed = seed.map_err(|e| failed("the seed", e))?;
         let mut record = self.record();
         record.seed = Some(seed);
         record.step = Step::Bake;
@@ -180,13 +180,13 @@ impl Runner {
 
     pub(super) fn bake(&self) -> Stepped {
         let baked = self.world.bake();
-        baked.map_err(|e| Said::gave_up("failed", format!("building the game: {e:#}")))?;
+        baked.map_err(|e| failed("building the game", e))?;
         self.next(Step::Boot);
         Ok(())
     }
 
     pub(super) fn boot(&self, line: &mut Option<Run>) -> Stepped {
-        let failed = |e: anyhow::Error| Said::gave_up("failed", format!("booting: {e:#}"));
+        let failed = |e| failed("booting", e);
         let mut input = self.world.input().map_err(failed)?;
         if input.running() {
             // Only a game this run launched, its process still serving it, is quit.
@@ -228,7 +228,7 @@ impl Runner {
 
     pub(super) fn setup(&self) -> Stepped {
         let done = self.world.setup(&self.checked());
-        let done = done.map_err(|e| Said::gave_up("failed", format!("the setup: {e:#}")))?;
+        let done = done.map_err(|e| failed("the setup", e))?;
         let mut record = self.record();
         record.setup = done;
         record.step = Step::Play;
@@ -243,14 +243,12 @@ fn failed(what: &str, e: anyhow::Error) -> Said {
 #[cfg(test)]
 mod tests {
     use std::future::pending;
-    use std::time::Duration;
 
     use serde_json::json;
 
     use super::super::tests::named;
     use crate::fake_world::{QUICK, SLOT, call, client, served, served_as};
-
-    const SENSE: Duration = Duration::from_secs(10);
+    use crate::frame::SENSE;
 
     #[tokio::test]
     async fn after_a_boot_that_failed_start_boots_again_with_no_second_join_or_seed() {

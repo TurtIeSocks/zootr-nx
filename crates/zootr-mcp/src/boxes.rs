@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::json;
 
+use crate::lock;
 use crate::questions::Answered;
 use crate::said::{Clock, Said};
 use crate::start::Question;
@@ -66,7 +67,7 @@ impl Boxes {
     }
 
     fn boxed(&self) -> MutexGuard<'_, Option<Boxed>> {
-        self.boxed.lock().unwrap_or_else(|e| e.into_inner())
+        lock(&self.boxed)
     }
 
     /// Start the clock at `now`, for a run of `minutes` asking
@@ -137,7 +138,7 @@ impl Boxes {
     }
 
     fn busy(&self) -> MutexGuard<'_, bool> {
-        self.busy.lock().unwrap_or_else(|e| e.into_inner())
+        lock(&self.busy)
     }
 
     /// A call of `role` begins: an act counts the screen busy until it

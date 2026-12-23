@@ -21,7 +21,7 @@ use zootr_live::target::Target;
 
 use crate::boxes::Role;
 use crate::end::{End, Finished};
-use crate::frame::{Frame, Play, Run, answered, completed, off, survived};
+use crate::frame::{Frame, Play, Run, completed, off, settle, survived};
 use crate::questions::Answer;
 use crate::run::Runner;
 use crate::said::{Kind, Link, Said};
@@ -264,7 +264,7 @@ impl Server {
         let runner = self.runner.clone();
         let verb = move |game: &mut dyn Play, ready| {
             let was = runner.boxes.acting(role);
-            let said = answered(crate::timings::part(tool, || verb(game, &runner, ready)))?;
+            let said = settle(crate::timings::part(tool, || verb(game, &runner, ready)))?;
             if said.kind == Kind::Refused {
                 runner.boxes.refused(was);
                 return Ok(said);
@@ -426,7 +426,7 @@ impl Server {
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         let ready = |runner: &Runner, _: &Known, answer| runner.answerable(answer);
-        let verb = |game: &mut dyn Play, runner: &Runner, ready| runner.answered(game, ready);
+        let verb = |game: &mut dyn Play, runner: &Runner, ready| runner.answer_open(game, ready);
         self.played(ANSWER, answer, &context, ready, verb).await
     }
 

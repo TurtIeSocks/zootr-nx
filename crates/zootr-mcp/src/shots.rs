@@ -20,6 +20,7 @@ use serde::Serialize;
 
 use crate::build::Build;
 use crate::frame::{Play, best};
+use crate::lock;
 use crate::said::Said;
 
 /// The longest side of an evidence frame.
@@ -97,7 +98,7 @@ impl Shots {
     }
 
     fn taken(&self) -> MutexGuard<'_, Taken> {
-        self.taken.lock().unwrap_or_else(|e| e.into_inner())
+        lock(&self.taken)
     }
 
     pub fn files(&self) -> &Files {
@@ -125,7 +126,7 @@ impl Shots {
     /// [`RUNS`]. Once; slow when there's much to remove, so never on the
     /// thread that reads the input.
     pub fn claim(&self) -> Result<()> {
-        let mut claimed = self.claimed.lock().unwrap_or_else(|e| e.into_inner());
+        let mut claimed = lock(&self.claimed);
         if claimed.is_some() {
             return Ok(());
         }
@@ -247,10 +248,7 @@ impl Shots {
 
     /// Whether the run has its folder: a slot was granted.
     pub fn claimed(&self) -> bool {
-        self.claimed
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .is_some()
+        lock(&self.claimed).is_some()
     }
 
     /// The evidence frame `id` is, if it is.
