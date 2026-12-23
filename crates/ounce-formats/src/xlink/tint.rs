@@ -1,7 +1,7 @@
 //! An asset call in a color: its effect multiplied by a red, a green and a
 //! blue its asset params give it.
 
-use super::read::direct_values_at;
+use super::read::{Record, direct_values_at};
 use super::*;
 
 /// The fields that hold a tint's red, green and blue, as bits of a
@@ -29,67 +29,62 @@ pub fn tint_calls(file: &[u8], tints: &[Tint]) -> Result<Vec<u8>> {
     let mut values = Values::read(file)?;
     let mut records = Vec::new();
     for tint in tints {
-        let (mask, fields) = record(file, tint.user, tint.call)?;
+        let mut record = record(file, tint.user, tint.call)?;
         ensure!(
-            mask & RGB_MASK == 0,
+            record.mask & RGB_MASK == 0,
             "{}'s {} already has a tint",
             tint.user,
             tint.call
         );
-        let before = (mask & ((1 << RGB.start) - 1)).count_ones() as usize;
-        let mut words = fields;
+        let before = (record.mask & ((1 << RGB.start) - 1)).count_ones() as usize;
         for (i, v) in tint.rgb.into_iter().enumerate() {
-            words.insert(before + i, values.index(v, &mut out)?);
+            record.words.insert(before + i, values.index(v, &mut out)?);
         }
-        let words = words.iter().flat_map(|w| w.to_le_bytes());
-        records
-            .push(((mask | RGB_MASK).to_le_bytes().into_iter().chain(words)).collect::<Vec<_>>());
+        record.mask |= RGB_MASK;
+        records.push(record);
     }
     // The tables after the records hold u64s, so they move by whole ones:
     // a record of an odd number of fields goes in once more, unread.
-    if !records.concat().len().is_multiple_of(8) {
-        let odd = records.iter().find(|r| !r.len().is_multiple_of(8));
+    let size: usize = records.iter().map(Record::size).sum();
+    if !size.is_multiple_of(8) {
+        let odd = records.iter().find(|r| !r.size().is_multiple_of(8));
         records.push(odd.expect("an odd sum has an odd part").clone());
     }
     let (mut out, places) = asset::with_records(&out, &records)?;
     for (tint, place) in tints.iter().zip(places) {
         let u = user(&out, tint.user)?;
         let i = find(&out, &u, tint.call)?.expect("found above");
-        put(&mut out, u.calls + i * CALL + PARAM, &place.to_le_bytes());
+        put_u32(&mut out, u.calls + i * CALL + PARAM, place);
     }
     Ok(out)
 }
 
 /// The tint on `user_name`'s asset call `call`, if it has one.
 pub fn tint_of(file: &[u8], user_name: &str, call: &str) -> Result<Option<[f32; 3]>> {
-    let (mask, fields) = record(file, user_name, call)?;
+    let Record { mask, words } = record(file, user_name, call)?;
     if mask & RGB_MASK != RGB_MASK {
         return Ok(None);
     }
     let before = (mask & ((1 << RGB.start) - 1)).count_ones() as usize;
     let values = direct_values(file)?;
     let mut rgb = [0.0; 3];
-    for (channel, &word) in rgb.iter_mut().zip(&fields[before..]) {
+    for (channel, &word) in rgb.iter_mut().zip(&words[before..]) {
         let value = values.get(word as usize);
         *channel = f32::from_bits(*value.context("a tint that's no direct value")?);
     }
     Ok(Some(rgb))
 }
 
-/// The asset params of `user_name`'s call `call`: their mask, and a word
-/// for each field set.
-fn record(file: &[u8], user_name: &str, call: &str) -> Result<(u64, Vec<u32>)> {
+/// The asset params of `user_name`'s call `call`.
+fn record(file: &[u8], user_name: &str, call: &str) -> Result<Record> {
     let (r, u) = (Reader(file), user(file, user_name)?);
     let i = find(file, &u, call)?.with_context(|| format!("{user_name} has no {call}"))?;
     let at = u.calls + i * CALL;
     ensure!(
-        r.u16(at + CALL_FLAGS)? & IS_CONTAINER == 0,
+        !is_container(file, at)?,
         "{user_name}'s {call} isn't an asset"
     );
-    let at = asset_params(file)? + r.offset(at + PARAM)?;
-    let mask = r.u64(at)?;
-    let fields = (0..mask.count_ones() as usize).map(|i| r.u32(at + 8 + 4 * i));
-    Ok((mask, fields.collect::<Result<_>>()?))
+    Record::read(file, asset_params(file)? + r.offset(at + PARAM)?)
 }
 
 /// A file's direct values, and which of them something reads.
@@ -115,9 +110,9 @@ impl Values {
         };
         let mut at = asset_params(file)?;
         for _ in 0..r.u32(NUM_ASSET_PARAMS)? {
-            let n = r.u64(at)?.count_ones() as usize;
-            mark(at + 8, n)?;
-            at += 8 + 4 * n;
+            let record = Record::read(file, at)?;
+            mark(at + 8, record.words.len())?;
+            at += record.size();
         }
         let mut at = r.ptr(OVERWRITES)?;
         for _ in 0..r.u32(NUM_OVERWRITES)? {

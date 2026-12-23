@@ -278,8 +278,8 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
     let size = TRIGGER_TABLES[PROPERTIES];
     let entry = |at: usize, first: usize, last: usize| -> Result<Vec<u8>> {
         let mut entry = r.bytes(at, size)?.to_vec();
-        put(&mut entry, FIRST_TRIGGER, &(first as u32).to_le_bytes());
-        put(&mut entry, LAST_TRIGGER, &(last as u32).to_le_bytes());
+        put_u32(&mut entry, FIRST_TRIGGER, first as u32);
+        put_u32(&mut entry, LAST_TRIGGER, last as u32);
         Ok(entry)
     };
     let mut props = Vec::new();
@@ -306,7 +306,6 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
     let at = my_triggers + first * TRIGGER_TABLES[PROPERTY_TRIGGERS];
     out.splice(at..at, triggers);
     out.splice(props_at..props_at + size * mine.len(), props.concat());
-    let w = |out: &mut Vec<u8>, at: usize, v: u32| put(out, at, &v.to_le_bytes());
     if let Some((at, entry)) = local {
         out.splice(at..at, entry.iter().copied());
         put(
@@ -319,7 +318,7 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
     }
     for (t, more) in [(PROPERTIES, 1), (PROPERTY_TRIGGERS, added)] {
         let count = r.u32(b.base + TRIGGER_COUNTS + 4 * t)? + more as u32;
-        w(&mut out, b.base + TRIGGER_COUNTS + 4 * t, count);
+        put_u32(&mut out, b.base + TRIGGER_COUNTS + 4 * t, count);
     }
     moved_past(file, &b, &mut out)?;
     Ok(out)
@@ -432,7 +431,7 @@ fn rebuilt(
     // Every shipped user numbers its assets in call order: kept so.
     let mut assets = 0u32;
     for call in calls.as_chunks_mut::<CALL>().0 {
-        if u16::from_le_bytes([call[CALL_FLAGS], call[CALL_FLAGS + 1]]) & IS_CONTAINER == 0 {
+        if !is_container(call, 0)? {
             put(call, ASSET, &(assets as i16).to_le_bytes());
             assets += 1;
         }
@@ -487,9 +486,7 @@ fn renumber_own(file: &[u8], b: &User, place: &Place) -> Result<(Vec<u8>, Vec<u8
             let parent = shift(parent as usize, insert_at) as i32;
             put(&mut own, call + PARENT, &parent.to_le_bytes());
         }
-        if u16::from_le_bytes([own[call + CALL_FLAGS], own[call + CALL_FLAGS + 1]]) & IS_CONTAINER
-            == 0
-        {
+        if !is_container(&own, call)? {
             continue;
         }
         let param = Reader(&own).ptr(call + PARAM)?;
@@ -575,7 +572,7 @@ fn copy_tree(
             _ => moved(r.i32(from_call + PARENT)? as usize) as i32,
         };
         put(&mut call, PARENT, &parent.to_le_bytes());
-        if r.u16(from_call + CALL_FLAGS)? & IS_CONTAINER != 0 {
+        if is_container(file, from_call)? {
             let param_at = container_at(file, a, from_call)?;
             let mut param = r.bytes(param_at, container_size(file, param_at)?)?.to_vec();
             for field in [FIRST, LAST] {
@@ -629,17 +626,16 @@ struct Counts {
 fn patch_header(
     file: &[u8],
     b: &User,
-    out: &mut Vec<u8>,
+    out: &mut [u8],
     insert_at: usize,
     counts: Counts,
 ) -> Result<()> {
     let r = Reader(file);
     let grown = out.len() - file.len();
-    let w = |out: &mut Vec<u8>, at: usize, v: u32| put(out, at, &v.to_le_bytes());
-    w(out, b.base + NUM_CALL, counts.calls as u32);
-    w(out, b.base + NUM_ASSET, counts.assets);
+    put_u32(out, b.base + NUM_CALL, counts.calls as u32);
+    put_u32(out, b.base + NUM_ASSET, counts.assets);
     let randoms = r.u32(b.base + NUM_RANDOM)? + counts.randoms;
-    w(out, b.base + NUM_RANDOM, randoms);
+    put_u32(out, b.base + NUM_RANDOM, randoms);
     let triggers = r.u64(b.base + TRIGGERS)? + grown as u64;
     put(out, b.base + TRIGGERS, &triggers.to_le_bytes());
     if insert_at < b.count {
@@ -683,7 +679,7 @@ fn tree(file: &[u8], user: &User, root: usize) -> Result<Vec<usize>> {
 fn children(file: &[u8], user: &User, i: usize) -> Result<std::ops::Range<usize>> {
     let r = Reader(file);
     let call = user.calls + i * CALL;
-    if r.u16(call + CALL_FLAGS)? & IS_CONTAINER == 0 {
+    if !is_container(file, call)? {
         return Ok(0..0);
     }
     let at = container_at(file, user, call)?;
@@ -759,10 +755,7 @@ fn trigger_call(file: &[u8], user: &User, at: usize) -> Result<usize> {
 fn switch_param(file: &[u8], user: &User, i: usize) -> Result<usize> {
     let r = Reader(file);
     let call = user.calls + i * CALL;
-    ensure!(
-        r.u16(call + CALL_FLAGS)? & IS_CONTAINER != 0,
-        "not a switch"
-    );
+    ensure!(is_container(file, call)?, "not a switch");
     let at = container_at(file, user, call)?;
     ensure!(r.u8(at)? == SWITCH, "not a switch");
     Ok(at)
@@ -781,7 +774,7 @@ fn local_names<'a>(file: &'a [u8], user: &User) -> Result<Vec<&'a [u8]>> {
 fn local_property<'a>(file: &'a [u8], user: &User, i: usize) -> Result<Option<&'a [u8]>> {
     let r = Reader(file);
     let call = user.calls + i * CALL;
-    if r.u16(call + CALL_FLAGS)? & IS_CONTAINER == 0 {
+    if !is_container(file, call)? {
         return Ok(None);
     }
     let at = container_at(file, user, call)?;
@@ -861,12 +854,20 @@ fn container_size(file: &[u8], at: usize) -> Result<usize> {
 
 /// Sets the header's data size to `out`'s length.
 fn sized(out: &mut [u8]) {
-    let len = out.len() as u32;
-    put(out, DATA_SIZE, &len.to_le_bytes());
+    put_u32(out, DATA_SIZE, out.len() as u32);
 }
 
 fn put(d: &mut [u8], at: usize, bytes: &[u8]) {
     d[at..at + bytes.len()].copy_from_slice(bytes);
+}
+
+fn put_u32(d: &mut [u8], at: usize, v: u32) {
+    put(d, at, &v.to_le_bytes());
+}
+
+/// Whether the call at `at` is a container, not an asset.
+fn is_container(file: &[u8], at: usize) -> Result<bool> {
+    Ok(Reader(file).u16(at + CALL_FLAGS)? & IS_CONTAINER != 0)
 }
 
 fn align4(n: usize) -> usize {

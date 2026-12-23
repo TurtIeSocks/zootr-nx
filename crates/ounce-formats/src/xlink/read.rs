@@ -31,7 +31,7 @@ pub fn calls(file: &[u8], user_name: &str) -> Result<Vec<Call>> {
             Ok(Call {
                 at,
                 param: r.u32(at + PARAM)?,
-                container: r.u16(at + CALL_FLAGS)? & IS_CONTAINER != 0,
+                container: is_container(file, at)?,
             })
         })
         .collect()
@@ -50,16 +50,44 @@ pub fn asset_params(file: &[u8]) -> Result<usize> {
     Ok(defines + r.offset(defines)?)
 }
 
+/// An asset's param record: a u64 mask of the fields set, then a u32 per
+/// set field.
+#[derive(Clone)]
+pub(super) struct Record {
+    pub(super) mask: u64,
+    pub(super) words: Vec<u32>,
+}
+
+impl Record {
+    /// The record at `at` in the file.
+    pub(super) fn read(file: &[u8], at: usize) -> Result<Self> {
+        let r = Reader(file);
+        let mask = r.u64(at)?;
+        let words = (0..mask.count_ones() as usize).map(|i| r.u32(at + 8 + 4 * i));
+        Ok(Self {
+            mask,
+            words: words.collect::<Result<_>>()?,
+        })
+    }
+
+    /// How many bytes it takes.
+    pub(super) fn size(&self) -> usize {
+        8 + 4 * self.words.len()
+    }
+
+    pub(super) fn bytes(&self) -> Vec<u8> {
+        let words = self.words.iter().flat_map(|w| w.to_le_bytes());
+        self.mask.to_le_bytes().into_iter().chain(words).collect()
+    }
+}
+
 /// The names an asset's param record holds (its asset, its bone), by
-/// field bit: the record is a u64 mask of the fields set, then a u32 per
-/// set field, a name being `(1 << 24) + its offset in the names`.
+/// field bit: a name is a word of `(1 << 24) + its offset in the names`.
 pub fn asset_names(file: &[u8], param: u32) -> Result<Vec<(u32, &str)>> {
-    let r = Reader(file);
-    let at = asset_params(file)? + param as usize;
-    let mask = r.u64(at)?;
+    let record = Record::read(file, asset_params(file)? + param as usize)?;
     let mut names = vec![];
-    for (i, bit) in (0..64).filter(|b| mask & (1 << b) != 0).enumerate() {
-        let value = r.u32(at + 8 + 4 * i)?;
+    let bits = (0..64).filter(|b| record.mask & (1 << b) != 0);
+    for (bit, value) in bits.zip(record.words) {
         if value >> 24 == 1 {
             let name = name_at(file, (value & 0xff_ffff) as usize)?;
             names.push((bit, std::str::from_utf8(name)?));
