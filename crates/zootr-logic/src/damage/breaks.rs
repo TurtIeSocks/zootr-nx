@@ -152,7 +152,8 @@ impl Outcome {
     }
 }
 
-fn dedup<'a>(all: &[&'a str]) -> Vec<&'a str> {
+/// `all` with each name once, in the order first met.
+pub(super) fn dedup<'a>(all: &[&'a str]) -> Vec<&'a str> {
     let mut out: Vec<&str> = vec![];
     for a in all {
         if !out.contains(a) {
@@ -337,6 +338,46 @@ pub fn words(romfs: &Romfs, kinds: &[&str]) -> Result<Words> {
     named(outcomes)
 }
 
+/// The words to write for an outcome, each with its name's suffix: the
+/// bare one, `-high` and `-far`, where neither `always` nor `never`.
+pub(super) fn variants<'a>(
+    rule: &'a str,
+    high: &'a str,
+    far: &'a str,
+) -> Vec<(&'static str, &'a str)> {
+    let plain = |r: &str| r == ALWAYS || r == NEVER;
+    let mut written = vec![];
+    if !plain(rule) {
+        written.push(("", rule));
+    }
+    if high != rule && high != far && !plain(high) {
+        written.push(("-high", high));
+    }
+    if far != rule && !plain(far) {
+        written.push(("-far", far));
+    }
+    written
+}
+
+/// Puts `written` under `name` onto `words`, unless one of them already
+/// has a word of that name: whether it did.
+pub(super) fn add(
+    words: &mut Vec<(String, String, Vec<String>)>,
+    name: &str,
+    written: &[(&str, &str)],
+    kinds: &[String],
+) -> bool {
+    let taken = ["", "-high", "-far"].map(|suffix| format!("{name}{suffix}"));
+    if words.iter().any(|(n, ..)| taken.contains(n)) {
+        return false;
+    }
+    for (suffix, rule) in written {
+        let word = format!("{name}{suffix}");
+        words.push((word, rule.to_string(), kinds.to_vec()));
+    }
+    true
+}
+
 /// Each outcome under its word: named `break-` and the last word of the
 /// family with the most kinds sharing it. Its variants, each written only
 /// where it differs from the word and is neither `always` nor `never`:
@@ -355,16 +396,7 @@ fn named(outcomes: Vec<Outcome>) -> Result<Words> {
     let mut words: Vec<(String, String, Vec<String>)> = vec![];
     let mut names: BTreeMap<String, String> = BTreeMap::new();
     for ((rule, high, far), all) in &groups {
-        let mut written = vec![];
-        if !plain(rule) {
-            written.push(("", rule));
-        }
-        if high != rule && high != far && !plain(high) {
-            written.push(("-high", high));
-        }
-        if far != rule && !plain(far) {
-            written.push(("-far", far));
-        }
+        let written = variants(rule, high, far);
         if written.is_empty() {
             continue;
         }
@@ -375,14 +407,11 @@ fn named(outcomes: Vec<Outcome>) -> Result<Words> {
         let most = count.values().max().copied().unwrap_or(0);
         let family = count.into_iter().find(|(_, n)| *n == most).unwrap().0;
         let name = format!("break-{family}");
+        let kinds: Vec<String> = all.iter().map(|o| o.gyaml.clone()).collect();
         ensure!(
-            !words.iter().any(|(n, ..)| n.starts_with(&name)),
+            add(&mut words, &name, &written, &kinds),
             "two outcomes are named {name}: a family breaks two ways"
         );
-        let kinds: Vec<String> = all.iter().map(|o| o.gyaml.clone()).collect();
-        for (suffix, r) in written {
-            words.push((format!("{name}{suffix}"), r.clone(), kinds.clone()));
-        }
         if !plain(rule) {
             names.insert(rule.clone(), name);
         }
