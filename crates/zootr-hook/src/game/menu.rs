@@ -75,7 +75,6 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let Some((main, table)) = table() else {
         return n;
     };
-    // Every seed reads on: Return to Start is always on.
     if n <= 0 {
         return n;
     }
