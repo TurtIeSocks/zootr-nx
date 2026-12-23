@@ -541,35 +541,24 @@ impl Lookup {
     /// unpainted edge between two rooms.
     pub fn near(&self, p: [f32; 3], reach: f32) -> Option<u32> {
         const STEP: f32 = 0.25;
-        const AROUND: usize = 16;
-        let ring = |r: f32| {
+        let most = |r: f32| {
             let mut seen: BTreeMap<u32, usize> = BTreeMap::new();
-            for k in 0..AROUND {
-                let a = k as f32 * std::f32::consts::TAU / AROUND as f32;
-                let q = [p[0] + r * a.cos(), p[1], p[2] + r * a.sin()];
-                if let Some(room) = self.room(q) {
-                    *seen.entry(room).or_default() += 1;
-                }
+            for room in ring(p, r, 16).filter_map(|q| self.room(q)) {
+                *seen.entry(room).or_default() += 1;
             }
             seen.into_iter()
                 .max_by_key(|&(_, n)| n)
                 .map(|(room, _)| room)
         };
         let rings = (1..=(reach / STEP) as usize).map(|i| i as f32 * STEP);
-        self.room(p).or_else(|| rings.into_iter().find_map(ring))
+        self.room(p).or_else(|| rings.into_iter().find_map(most))
     }
 
     /// How far `p` stands from `room`'s painted floor on its floor, in m,
     /// to a quarter metre, within `reach`.
     pub fn off(&self, p: [f32; 3], room: u32, reach: f32) -> Option<f32> {
         const STEP: f32 = 0.25;
-        const AROUND: usize = 32;
-        let hit = |r: f32| {
-            (0..AROUND).any(|k| {
-                let a = k as f32 * std::f32::consts::TAU / AROUND as f32;
-                self.room([p[0] + r * a.cos(), p[1], p[2] + r * a.sin()]) == Some(room)
-            })
-        };
+        let hit = |r: f32| ring(p, r, 32).any(|q| self.room(q) == Some(room));
         (0..=(reach / STEP) as usize)
             .map(|i| i as f32 * STEP)
             .find(|&r| hit(r))
@@ -595,6 +584,14 @@ pub fn rooms(romfs: &Romfs, game: &Path, areas: &[Area], floors: &DungeonFloors)
         }
     }
     Ok(out)
+}
+
+/// `n` points evenly round `p` at its height, `r` m from it.
+fn ring(p: [f32; 3], r: f32, n: usize) -> impl Iterator<Item = [f32; 3]> {
+    (0..n).map(move |k| {
+        let a = k as f32 * std::f32::consts::TAU / n as f32;
+        [p[0] + r * a.cos(), p[1], p[2] + r * a.sin()]
+    })
 }
 
 /// Logic's room names, by dungeon picture and room number.
