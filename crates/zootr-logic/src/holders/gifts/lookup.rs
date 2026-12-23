@@ -41,12 +41,12 @@ pub fn of(check: &ItemCheck) -> Option<&'static Gift> {
     by_hash(check.hash)
 }
 
-/// The gift whose [`Gift::hash`] is `hash`, the first in [`GIFTS`] when
-/// two share it. Indexed once: a gift's hash spells out its flow, call and
-/// item, and the fill asks for every check of every seed.
+/// The gift whose [`Gift::hash`] is `hash`. Indexed once: a gift's hash
+/// spells out its flow, call and item, and the fill asks for every check of
+/// every seed.
 pub fn by_hash(hash: u64) -> Option<&'static Gift> {
     static INDEX: std::sync::LazyLock<HashMap<u64, &'static Gift>> =
-        std::sync::LazyLock::new(|| GIFTS.iter().rev().map(|g| (g.hash(), g)).collect());
+        std::sync::LazyLock::new(|| GIFTS.iter().map(|g| (g.hash(), g)).collect());
     INDEX.get(&hash).copied()
 }
 
@@ -67,6 +67,7 @@ pub const PRIZE_CHESTS: [u64; 3] = [
     HEART_CHEST.hash(),
 ];
 
+/// Whether `check` is one of [`PRIZE_CHESTS`].
 pub fn is_prize(check: &ItemCheck) -> bool {
     PRIZE_CHESTS.contains(&check.hash)
 }
@@ -84,10 +85,27 @@ pub fn weird_egg() -> &'static Gift {
 /// The item `check` holds in play when it's Weird Egg ✅: the cucco. Her
 /// check is only in play with NPC gifts on, where nothing hatches.
 pub fn in_play(check: &ItemCheck) -> Option<&'static ItemName> {
-    (check.hash == weird_egg().hash()).then_some(item::ALARM_CUCCO)
+    of(check)
+        .is_some_and(is_weird_egg)
+        .then_some(item::ALARM_CUCCO)
 }
 
 /// Whether `gift` is Weird Egg ✅.
 pub fn is_weird_egg(gift: &Gift) -> bool {
     gift.item == item::WEIRD_EGG
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    use super::*;
+
+    /// [`by_hash`] holds one gift per hash.
+    #[test]
+    fn no_two_gifts_share_a_hash() {
+        needs_names!();
+        let hashes: HashSet<u64> = GIFTS.iter().map(Gift::hash).collect();
+        assert_eq!(hashes.len(), GIFTS.len());
+    }
 }
