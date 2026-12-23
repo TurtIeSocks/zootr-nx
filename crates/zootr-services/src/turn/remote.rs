@@ -1,7 +1,8 @@
 //! Talking to `zootr turn serve`: one JSON line asked, one JSON line
-//! answered, over TCP. A `wait` keeps its connection open until its grant.
+//! answered, over TCP. A `wait` keeps its connection open until its grant,
+//! and is asked again when that takes long.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -163,6 +164,10 @@ pub const BUILD_RENEW: Duration = Duration::from_secs(30);
 /// How long a quick question gets before the service counts as down.
 pub(super) const QUICK: Duration = Duration::from_secs(10);
 
+/// How long a wait or a sweep's start goes unanswered before it's asked
+/// again, so a host gone without closing the socket is noticed.
+const HELD: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 300_000 });
+
 impl TurnConfig {
     /// Nothing set: left out of the config file.
     pub fn is_unset(&self) -> bool {
@@ -196,24 +201,33 @@ impl TurnConfig {
     /// service not answering fails with an `io::Error` in the chain, which
     /// is what counts as unreachable.
     pub fn ask(&self, ask: Ask) -> Result<Answer> {
-        let quick = !matches!(ask, Ask::Wait { .. } | Ask::SweepStart { .. });
+        // The service holds these open until it grants them. Asking again
+        // keeps the place in line.
+        let held = matches!(ask, Ask::Wait { .. } | Ask::SweepStart { .. });
         // Flattened, so a missing key file isn't taken for the service down.
         let key = self.key().map_err(|e| anyhow!("{e:#}"))?;
-        let stream = self
-            .connect()
-            .with_context(|| format!("reaching the turn queue at {}", self.url))?;
-        stream.set_write_timeout(Some(QUICK))?;
-        if quick {
-            stream.set_read_timeout(Some(QUICK))?;
-        }
         let mut line = serde_json::to_string(&Request { key, ask })?;
         line.push('\n');
-        (&stream).write_all(line.as_bytes())?;
-        let mut reply = String::new();
-        if BufReader::new(&stream).read_line(&mut reply)? == 0 {
-            let closed = std::io::Error::from(std::io::ErrorKind::UnexpectedEof);
-            return Err(closed).with_context(|| format!("the turn queue at {} hung up", self.url));
-        }
+        let reply = loop {
+            let stream = self
+                .connect()
+                .with_context(|| format!("reaching the turn queue at {}", self.url))?;
+            stream.set_write_timeout(Some(QUICK))?;
+            stream.set_read_timeout(Some(if held { HELD } else { QUICK }))?;
+            (&stream).write_all(line.as_bytes())?;
+            let mut reply = String::new();
+            match BufReader::new(&stream).read_line(&mut reply) {
+                Ok(0) => {
+                    let closed = std::io::Error::from(std::io::ErrorKind::UnexpectedEof);
+                    let hung_up = || format!("the turn queue at {} hung up", self.url);
+                    return Err(closed).with_context(hung_up);
+                }
+                Ok(_) => break reply,
+                Err(e)
+                    if held && matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+                Err(e) => return Err(e.into()),
+            }
+        };
         let answer: Answer = serde_json::from_str(&reply)
             .with_context(|| format!("the turn queue answered {reply:?}"))?;
         match answer.error {
