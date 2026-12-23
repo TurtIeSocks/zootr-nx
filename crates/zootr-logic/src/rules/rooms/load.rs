@@ -219,6 +219,7 @@ pub(in crate::rules) mod tests {
         assert_eq!(keys, ["a", "b", "z", "aa", "ab", "cd", "zz", "aaa"]);
         assert!(keys.iter().all(|s| k(s).to_string() == *s));
         assert!("B".parse::<super::super::Key>().is_err());
+        assert!("z".repeat(40).parse::<super::super::Key>().is_err());
     }
 
     use std::collections::BTreeSet;

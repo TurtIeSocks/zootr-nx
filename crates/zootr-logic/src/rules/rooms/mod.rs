@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use oot_api::Ability;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -76,8 +76,12 @@ impl std::str::FromStr for Key {
         if s.is_empty() || !s.bytes().all(|b| b.is_ascii_lowercase()) {
             bail!("`{s}` is no part key (a, b, ..., z, aa, ab)");
         }
-        let n = (s.bytes()).fold(0usize, |n, b| n * 26 + usize::from(b - b'a') + 1);
-        Ok(Key(u16::try_from(n - 1)?))
+        let n = (s.bytes()).try_fold(0usize, |n, b| {
+            n.checked_mul(26)?.checked_add(usize::from(b - b'a') + 1)
+        });
+        let n = n.and_then(|n| u16::try_from(n - 1).ok());
+        n.map(Key)
+            .with_context(|| format!("no room has a part `{s}`"))
     }
 }
 
