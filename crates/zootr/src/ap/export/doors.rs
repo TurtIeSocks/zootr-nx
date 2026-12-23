@@ -10,7 +10,8 @@ use serde_json::{Value, json};
 
 use super::Ctx;
 use super::rule::Rules;
-use crate::entrances::{DUNGEONS, Kind, Role, Table, boss, pool, public};
+use crate::dungeon::Dungeon;
+use crate::entrances::{Kind, Role, Table, boss, pool, public};
 use crate::logic::World;
 use crate::settings::DungeonEntrances;
 
@@ -18,7 +19,7 @@ use crate::settings::DungeonEntrances;
 /// out, Ganon's Castle's last, then the overworld's, then each boss's.
 pub(super) fn moved(table: &Table) -> Result<Vec<usize>> {
     let mut out = Vec::new();
-    for d in pool(DungeonEntrances::OnGanon) {
+    for &d in pool(DungeonEntrances::OnGanon) {
         out.extend([table.front_of(d)?, table.out_of(d)?]);
     }
     out.extend(table.of_kind(Kind::Overworld));
@@ -40,11 +41,11 @@ pub(super) fn doors(
 ) -> Result<Value> {
     let moved = moved(table)?;
     let ganon = [
-        table.front_of(DUNGEONS.len() - 1)?,
-        table.out_of(DUNGEONS.len() - 1)?,
+        table.front_of(Dungeon::GanonsCastle)?,
+        table.out_of(Dungeon::GanonsCastle)?,
     ];
-    let fronts: BTreeSet<usize> = (pool(DungeonEntrances::OnGanon))
-        .map(|d| table.front_of(d))
+    let fronts: BTreeSet<usize> = (pool(DungeonEntrances::OnGanon).iter())
+        .map(|&d| table.front_of(d))
         .collect::<Result<_>>()?;
     let (names, reach) = (cx.names, &cx.reach.places);
     let place = |i: usize| reach.contains(&i).then(|| names.place(i));

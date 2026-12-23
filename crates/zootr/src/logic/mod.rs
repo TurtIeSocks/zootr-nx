@@ -8,8 +8,8 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use crate::checks::ItemCheck;
-use crate::entrances::DUNGEONS;
-use crate::known::{Name, flag, item, map};
+use crate::dungeon::Dungeon;
+use crate::known::{Name, flag, item};
 use crate::rules::{Book, Ctx, Expr, Have, Need};
 use crate::world::{self, Era};
 use crate::{cows, shops};
@@ -300,10 +300,9 @@ impl World {
 /// Deku Tree, and both eras' rules inside are audited. The blue warp
 /// keeps Link's age (`entrances.md`, "Blue warps keep Link's age").
 fn boss_rooms(ctx: &Ctx) -> HashSet<&'static str> {
-    DUNGEONS
-        .iter()
-        .filter(|d| ctx.entrances.is_some() || d.node == map::INSIDE_THE_DEKU_TREE)
-        .filter_map(|d| d.boss)
+    (Dungeon::ALL.iter())
+        .filter(|d| ctx.entrances.is_some() || **d == Dungeon::DekuTree)
+        .filter_map(|d| d.boss())
         .map(|b| &**b)
         .collect()
 }

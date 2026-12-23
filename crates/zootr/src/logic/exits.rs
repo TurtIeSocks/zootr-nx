@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::doorways::{self, Doorways};
 use super::rooms::is_made;
 use super::{Edge, Scan, eras_of};
-use crate::entrances::{DUNGEONS, Kind, Role, Table};
+use crate::entrances::{Kind, Role, Table};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::{self, Era};
 use crate::{adult_jabu, keys, silver};
@@ -180,7 +180,7 @@ pub(super) fn edges(
                     };
                     let inside = match (t.kind, t.dungeon_inside()) {
                         (Kind::Boss(way), _) => Some(doorways.landing(way)?),
-                        (_, Some(d)) => Some(book.inside(DUNGEONS[d].node, ctx)?),
+                        (_, Some(d)) => Some(book.inside(d.name(), ctx)?),
                         _ => None,
                     };
                     (to, start, inside, hidden)
@@ -355,6 +355,7 @@ pub(super) mod tests {
 
     use super::super::World;
 
+    use crate::dungeon::Dungeon;
     use crate::entrances::{Entrances, Table};
     use crate::known::{Name, actor, item, map};
 
@@ -447,7 +448,11 @@ pub(super) mod tests {
         let vanilla = shuffled(&romfs, Entrances::default(), &[]);
         let moved = shuffled(
             &romfs,
-            Entrances::swapped(&Table::read(&romfs).unwrap(), "deku-tree", "fire-temple"),
+            Entrances::swapped(
+                &Table::read(&romfs).unwrap(),
+                Dungeon::DekuTree,
+                Dungeon::FireTemple,
+            ),
             &[],
         );
         let deku = (map::INSIDE_THE_DEKU_TREE, Era::Child);
@@ -532,7 +537,11 @@ pub(super) mod tests {
         let water = || {
             Entrances::cycled(
                 &Table::read(&romfs).unwrap(),
-                &["jabu-jabu", "water-temple", "dodongos-cavern"],
+                &[
+                    Dungeon::JabuJabu,
+                    Dungeon::WaterTemple,
+                    Dungeon::DodongosCavern,
+                ],
             )
         };
         let vanilla = Entrances::default();
@@ -579,7 +588,11 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let doors = Entrances::swapped(&Table::read(&romfs).unwrap(), "deku-tree", "water-temple");
+        let doors = Entrances::swapped(
+            &Table::read(&romfs).unwrap(),
+            Dungeon::DekuTree,
+            Dungeon::WaterTemple,
+        );
         let world = shuffled(&romfs, doors, &[Setting::AdultDekuTree]);
         let place =
             |node: &Name, era| (world.places.iter()).position(|p| *p == (node.to_string(), era));

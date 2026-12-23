@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 use super::deal::{Dealt, deal};
 use super::{Door, DoorKind, Extras, Held, Report, Rolled, RoundEvent, Spot, Start, write_mod};
 use crate::entrances::{
-    DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, grottos, interiors, reveal,
+    Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, grottos, interiors, reveal,
 };
 use crate::gamedata::got_flag;
 use crate::keys::KeyModes;
@@ -297,10 +297,7 @@ fn entrances(table: &Table, new_game: &Rolled, names: &SeedNames) -> Result<Vec<
             .context("a target not in the table")?;
         let target = table.exit(t);
         let (id, area, vanilla) = match exit.kind {
-            Kind::Dungeon(Role::Into(d)) => {
-                let d = &DUNGEONS[d];
-                (d.id.into(), d.door.into(), d.label.into())
-            }
+            Kind::Dungeon(Role::Into(d)) => (d.to_string(), d.door().into(), d.label().into()),
             Kind::Boss(way) => {
                 let (area, vanilla) = boss::sides(way);
                 (exit.id.clone(), area.into(), vanilla)
@@ -312,7 +309,7 @@ fn entrances(table: &Table, new_game: &Rolled, names: &SeedNames) -> Result<Vec<
             _ => (exit.id.clone(), names.area(&exit.from), leads(exit)),
         };
         let (dungeon, dungeon_name) = match target.kind {
-            Kind::Dungeon(Role::Into(d)) => (DUNGEONS[d].id.into(), DUNGEONS[d].label.into()),
+            Kind::Dungeon(Role::Into(d)) => (d.to_string(), d.label().into()),
             Kind::Boss(way) => (target.id.clone(), boss::sides(way).1),
             Kind::Interior(way) | Kind::Grotto(way) => {
                 let [_, lands] = room_sides(target.kind, way, names.area(&target.from));
@@ -344,10 +341,10 @@ fn entrances(table: &Table, new_game: &Rolled, names: &SeedNames) -> Result<Vec<
 
 /// Where a room's door or a grotto's hole (`kind`, `way`) stands, then
 /// where it leads in vanilla, its map's `area`.
-fn room_sides(kind: Kind, way: Role, area: String) -> [String; 2] {
+fn room_sides(kind: Kind, way: Role<usize>, area: String) -> [String; 2] {
     let room = match kind {
-        Kind::Grotto(_) => grottos::GROTTOS[way.dungeon()].label,
-        _ => interiors::INTERIORS[way.dungeon()].label,
+        Kind::Grotto(_) => grottos::GROTTOS[way.room()].label,
+        _ => interiors::INTERIORS[way.room()].label,
     }
     .to_owned();
     match way {
