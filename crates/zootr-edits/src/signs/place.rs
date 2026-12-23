@@ -32,7 +32,7 @@ pub fn place(root: &mut Byml, signs: &[Sign]) -> Result<usize> {
             checks::gate_eager(&mut copy, &sign.flag(), false)?;
             twins.push(copy);
             checks::gate(actor, &sign.flag(), true)?;
-            crate::marks::mark(actor, crate::marks::Look::Marked)?;
+            crate::marks::mark(actor)?;
         }
         reads_by(actor, &sign.event())?;
     }
