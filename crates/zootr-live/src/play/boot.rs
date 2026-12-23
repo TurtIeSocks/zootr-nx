@@ -10,13 +10,15 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
 use super::{Boot, Input, Launch};
-use crate::build::{self, Status};
-use crate::config::{Config, Target};
 use crate::dev::Dev;
-use crate::history::History;
-use crate::kept;
 use crate::live::{self, Game};
-use crate::{boots, gifts, recorder};
+use crate::recorder;
+use zootr_edits::gifts;
+use zootr_services::boots;
+use zootr_services::build::{self, Status};
+use zootr_services::config::{Config, Target};
+use zootr_services::history::History;
+use zootr_services::kept;
 
 /// How long a start gets: the first one prepares shaders.
 pub const LIMIT: Duration = Duration::from_secs(600);
@@ -259,7 +261,7 @@ pub fn built(target: &Target) -> Result<()> {
             }
             eprintln!("{text}: rebuilding it first");
             let game = Config::load()?.game;
-            let run = crate::progress::Run::silent().with(build::echo);
+            let run = zootr_game::progress::Run::silent().with(build::echo);
             build::rebuild(target, game.as_deref(), &run)?;
         }
         Some(status @ Status::Unrecorded) => {

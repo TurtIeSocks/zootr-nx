@@ -12,10 +12,10 @@
 use anyhow::Result;
 use ounce_formats::vec3::dist;
 use ounce_romfs::{ActorPack, Romfs};
-use zootr::known::field;
+use zootr_game::known::field;
 
 use super::water::{Bounds, Water};
-use crate::placed::Placement;
+use zootr_game::placed::Placement;
 
 /// A lens floor's marker carries both words in its name.
 const MARK: [&str; 2] = ["GlassOfTruth", "Floor"];
@@ -129,7 +129,7 @@ fn fakes_by(
 /// The box of `gyaml`'s shape, all its parts, when its pack holds the
 /// disappearing controller.
 fn bounds(romfs: &Romfs, gyaml: &str) -> Result<Option<Bounds>> {
-    let Some(shape) = zootr::shape::shape_of(romfs, gyaml)? else {
+    let Some(shape) = zootr_logic::shape::shape_of(romfs, gyaml)? else {
         return Ok(None);
     };
     let pack = ActorPack::load(romfs, gyaml)?;

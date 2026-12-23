@@ -40,7 +40,7 @@ jobs:
         # two OSes cover the build without the feature.
         include:
           - os: ubuntu-24.04
-            emu: --features zootr/emu
+            emu: --features zootr-patch/emu
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -154,7 +154,7 @@ jobs:
 
       - name: Main's pins
         run: |
-          cargo test --workspace --lib --bins --tests --features zootr/emu --config .github/cargo-ci.toml \
+          cargo test --workspace --lib --bins --tests --features zootr-patch/emu --config .github/cargo-ci.toml \
             -- each_patch_prints_its_pins --nocapture | grep '^pin ' > pins.txt
           cat pins.txt
 

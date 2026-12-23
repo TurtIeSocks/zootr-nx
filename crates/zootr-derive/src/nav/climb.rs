@@ -14,7 +14,7 @@ use ounce_romfs::Romfs;
 
 use super::kinds;
 use super::shape::{Shape, cached, place, shape_of};
-use crate::placed::Placement;
+use zootr_game::placed::Placement;
 
 /// The least a climb rises to be one, in m: lower, Link steps or pulls
 /// himself up instead.
@@ -224,11 +224,12 @@ mod tests {
     /// or none.
     #[test]
     fn a_route_up_to_the_forest_temple_ledge_climbs_its_ladder() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let level = crate::nav::Level::of(&romfs, game, crate::known::map::FOREST_TEMPLE).unwrap();
+        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
+        let level =
+            crate::nav::Level::of(&romfs, game, zootr_game::known::map::FOREST_TEMPLE).unwrap();
         let hash = oot_api::Placement::ForestTempleWellLadder.hash();
         let ladder = level.climbs.iter().find(|c| c.hash == Some(hash)).unwrap();
         let graph = level.graph();

@@ -9,7 +9,7 @@ use clap::Subcommand;
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
-use crate::placed;
+use zootr_game::placed;
 
 #[derive(Subcommand)]
 pub enum Probe {
@@ -87,7 +87,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
 pub(super) fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     println!(
         "{}",
-        serde_json::to_string(&crate::map::plan::plan(romfs, game, map)?)?
+        serde_json::to_string(&zootr_derive::map::plan::plan(romfs, game, map)?)?
     );
     Ok(())
 }
@@ -98,7 +98,7 @@ pub(super) fn fit(
     only: Option<&str>,
     out: Option<&Path>,
 ) -> Result<()> {
-    use crate::map::{art, fit};
+    use zootr_seed::map::{art, fit};
     for area in art::areas(romfs, game)? {
         if only.is_some_and(|o| o != area.name) {
             continue;
@@ -138,7 +138,7 @@ pub(super) fn fit(
                 }
                 std::fs::write(
                     out.with_extension(format!("{age}.png")),
-                    crate::pictures::png(&pic)?,
+                    zootr_game::pictures::png(&pic)?,
                 )?;
             }
         }
@@ -167,8 +167,8 @@ fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
 
 /// What Follow shows for Link at height `y` on `map`, in `room`.
 pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: f32) -> Result<()> {
-    let floors = crate::map::with_plans::floors(romfs, game)?;
-    let (map, floor) = crate::map::pins::followed(&floors, map, room, y);
+    let floors = zootr_derive::map::with_plans::floors(romfs, game)?;
+    let (map, floor) = zootr_seed::map::pins::followed(&floors, map, room, y);
     println!("{map} {}", floor.as_deref().unwrap_or("-"));
     Ok(())
 }
@@ -176,7 +176,8 @@ pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: 
 /// Each map holding dealt checks that no pause map picture shows, with how
 /// many and which: those off every picture's edge, and those with no picture at all.
 pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
-    use crate::map::{drawn, pins, with_plans};
+    use zootr_derive::map::{drawn, with_plans};
+    use zootr_seed::map::pins;
     let areas = drawn::areas(romfs, game)?;
     let mut off: std::collections::BTreeMap<String, Vec<&str>> = Default::default();
     for pin in with_plans::pins(romfs, game, &pins::every_check(romfs)?)? {
@@ -188,7 +189,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
                     }))
         });
         if !shown {
-            let name = crate::check_names::of(pin.hash).unwrap_or("?");
+            let name = zootr_logic::check_names::of(pin.hash).unwrap_or("?");
             off.entry(pin.map).or_default().push(name);
         }
     }
@@ -196,8 +197,8 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
         println!("{:4} {map}: {}", names.len(), names.join(", "));
     }
     // The checks no map places at all: gifts given in a flow, shop sales.
-    let new_game = crate::start_edits::new_game(&crate::settings::every_shuffle())?;
-    let dealt = crate::holders::roster::dealt(romfs, &new_game)?;
+    let new_game = zootr_edits::start_edits::new_game(&zootr_ids::settings::every_shuffle())?;
+    let dealt = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let pinned: std::collections::HashSet<u64> =
         (with_plans::pins(romfs, game, &pins::every_check(romfs)?)?)
             .into_iter()
@@ -206,7 +207,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     let unpinned: Vec<_> = dealt.iter().filter(|c| !pinned.contains(&c.hash)).collect();
     println!("no pin: {}", unpinned.len());
     for c in unpinned {
-        let name = crate::check_names::of(c.hash).unwrap_or("?");
+        let name = zootr_logic::check_names::of(c.hash).unwrap_or("?");
         println!("  {:<22} {:<28} {:<40} {}", c.area, c.holder, name, c.file);
     }
     println!("pictures: {}", with_plans::baked(romfs, game)?.display());
@@ -214,7 +215,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
 }
 
 pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
-    let all = crate::area_volumes::Regions::all(romfs)?;
+    let all = zootr_logic::area_volumes::Regions::all(romfs)?;
     let Some(regions) = all.get(map) else {
         println!("{map} holds one area");
         return Ok(());
@@ -232,7 +233,8 @@ pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
 }
 
 pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
-    use crate::map::{pins, with_plans};
+    use zootr_derive::map::with_plans;
+    use zootr_seed::map::pins;
     let pins = with_plans::pins(romfs, game, &pins::every_check(romfs)?)?;
     let mut seen = vec![false; pins.len()];
     let (mut groups, mut stacked) = (0, 0);
@@ -250,7 +252,7 @@ pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
             groups += 1;
             stacked += group.len();
             let names: Vec<_> = (group.iter())
-                .map(|&j| crate::check_names::of(pins[j].hash).unwrap_or("?"))
+                .map(|&j| zootr_logic::check_names::of(pins[j].hash).unwrap_or("?"))
                 .collect();
             println!("{} {}: {}", group.len(), pin.map, names.join(", "));
         }
@@ -261,9 +263,10 @@ pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
 
 /// `probe map-load`: the app's map load (`Maps` in the app), stage by stage.
 fn load(romfs: &Romfs, game: &Path) -> Result<()> {
-    use crate::area_volumes::Regions;
-    use crate::map::{art, links, pins, sketch, with_plans};
     use std::time::Instant;
+    use zootr_derive::map::{sketch, with_plans};
+    use zootr_logic::area_volumes::Regions;
+    use zootr_seed::map::{art, links, pins};
     let started = Instant::now();
     let mut at = Instant::now();
     let mut lap = |stage: &str, size: Option<usize>| {
@@ -298,9 +301,9 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
     lap("links", json(&links));
     let doors = pins::doors(&links);
     lap("doors", json(&doors));
-    let plando = crate::generate::plando::pins(romfs, &heights)?;
+    let plando = zootr_seed::generate::plando::pins(romfs, &heights)?;
     lap("plando pins", json(&plando));
-    let history = crate::history::History::load()?;
+    let history = zootr_services::history::History::load()?;
     if let Ok(report) = history.installed_report() {
         let seed = pins::pins_on(romfs, &heights, &report.spots)?;
         lap("seed pins", json(&seed));
@@ -308,10 +311,11 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
         lap("stones", json(&stones));
     }
     // The Dev map's bench seed, shuffled as the app shuffles it.
-    let config = crate::config::Config::load()?;
-    let book = crate::rules::Book::load()?;
+    let config = zootr_services::config::Config::load()?;
+    let book = zootr_logic::rules::Book::load()?;
     lap("bench logic", None);
-    let bench = crate::generate::bench(romfs, 1, &config.draft.settings, &config.extras(), &book)?;
+    let bench =
+        zootr_seed::generate::bench(romfs, 1, &config.draft.settings, &config.extras(), &book)?;
     lap("bench shuffle", None);
     let seed = pins::pins_on(romfs, &heights, &bench.spots)?;
     lap("bench pins", json(&seed));
@@ -326,7 +330,7 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
         Vec<links::Link>,
         std::collections::HashMap<String, pins::Floors>,
         std::collections::HashMap<String, Regions>,
-        crate::generate::plando::PlandoPins,
+        zootr_seed::generate::plando::PlandoPins,
     );
     let copies = serde_json::to_vec(&(&areas, &floors, &links, &heights, &regions, &plando))?;
     let at = Instant::now();
@@ -337,10 +341,10 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
 }
 
 fn bench(romfs: &Romfs, seed: u64, name: &str) -> Result<()> {
-    let config = crate::config::Config::load()?;
-    let book = crate::rules::Book::load()?;
+    let config = zootr_services::config::Config::load()?;
+    let book = zootr_logic::rules::Book::load()?;
     let bench =
-        crate::generate::bench(romfs, seed, &config.draft.settings, &config.extras(), &book)?;
+        zootr_seed::generate::bench(romfs, seed, &config.draft.settings, &config.extras(), &book)?;
     let names: std::collections::HashMap<u64, &str> = (bench.spots.iter())
         .map(|s| (s.hash, s.chest_name.as_str()))
         .collect();
@@ -363,7 +367,7 @@ fn bench(romfs: &Romfs, seed: u64, name: &str) -> Result<()> {
         };
         for (by, how) in &o.by {
             let by = match by {
-                crate::logic::opened::Opener::Check(h) => {
+                zootr_logic::logic::opened::Opener::Check(h) => {
                     let item = bench.spots.iter().find(|s| s.hash == *h);
                     let item = item.map_or("?", |s| s.item_name.as_str());
                     format!("{} ({item})", names.get(h).unwrap_or(&"?"))
@@ -375,9 +379,9 @@ fn bench(romfs: &Romfs, seed: u64, name: &str) -> Result<()> {
     }
     // Each card's Needs, as the Dev map's card reads it: the way in, then
     // the check's own rule.
-    let gd = crate::gamedata::GameData::load(romfs)?;
+    let gd = zootr_game::gamedata::GameData::load(romfs)?;
     let standing =
-        crate::standing::Standing::dealt(romfs, &book, &bench.new_game, &bench.spots, &gd)?;
+        zootr_seed::standing::Standing::dealt(romfs, &book, &bench.new_game, &bench.spots, &gd)?;
     for s in bench
         .spots
         .iter()

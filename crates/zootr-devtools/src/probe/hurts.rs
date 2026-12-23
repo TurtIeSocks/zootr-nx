@@ -1,14 +1,14 @@
 //! `probe hurts`: what each kind of hit does to an enemy, from its damage
 //! table, with the damage types named. Which of Link's weapons beat it.
-//! The table and the damage are the library's model ([`crate::damage`]).
+//! The table and the damage are the logic's model ([`zootr_logic::damage`]).
 
 use std::collections::BTreeSet;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::actors::ENEMY;
-use crate::damage::{Rule, joined, named, rule, table};
+use zootr_game::actors::ENEMY;
+use zootr_logic::damage::{Rule, joined, named, rule, table};
 
 /// `actor`'s Life and how each damage type multiplies a hit, lowest first,
 /// then its exceptions (a Light Arrow kills a Stalfos outright).

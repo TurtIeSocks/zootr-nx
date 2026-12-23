@@ -21,17 +21,22 @@ serde.workspace = true
 serde_json.workspace = true
 specta = { workspace = true, optional = true }
 toml.workspace = true
-zootr.workspace = true
-zootr-hook.workspace = true
+zootr-content.workspace = true
+zootr-edits.workspace = true
+zootr-game.workspace = true
+zootr-ids.workspace = true
+zootr-logic.workspace = true
+zootr-seed.workspace = true
 zstd.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
 scratch.workspace = true
-zootr = { workspace = true, features = ["fixture"] }
+# Its `fixture` is every lower crate's too
+zootr-seed = { workspace = true, features = ["fixture"] }
 
 [features]
 # `specta::Type` on the API types, for the app's generated TypeScript
-specta = ["dep:specta", "zootr/specta"]
+specta = ["dep:specta", "zootr-content/specta", "zootr-edits/specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta", "zootr-seed/specta"]
 # Made-up maps for the tests, this crate's and `zootr-live`'s
 fixture = []

@@ -23,12 +23,12 @@ use ounce_romfs::Romfs;
 
 use self::merge::{RoomId, Shape, Way};
 use super::benchmark::whole::Side;
-use crate::logic::added;
-use crate::rules::data::pairs;
-use crate::rules::halves::blocks;
-use crate::rules::rooms::tree::{self, DERIVED, PLACE, is_derived_keys};
-use crate::rules::rooms::{Check, Key, Link, MAIN, Room};
-use crate::rules::{ALWAYS, Book, quote};
+use zootr_logic::logic::added;
+use zootr_logic::rules::data::pairs;
+use zootr_logic::rules::halves::blocks;
+use zootr_logic::rules::rooms::tree::{self, DERIVED, PLACE, is_derived_keys};
+use zootr_logic::rules::rooms::{Check, Key, Link, MAIN, Room};
+use zootr_logic::rules::{ALWAYS, Book, quote};
 
 /// A move, planned.
 pub struct Move {
@@ -94,7 +94,8 @@ pub fn plan(romfs: &Romfs, tree: &[(String, String)], folder: &str, prove: bool)
         .count();
 
     let notes = notes(tree, &root);
-    let note = |o: &crate::rules::Origin| block_of(tree, o).and_then(|b| notes.get(&b).cloned());
+    let note =
+        |o: &zootr_logic::rules::Origin| block_of(tree, o).and_then(|b| notes.get(&b).cloned());
     let hand = played::hand_links(&rooms);
     let mut next: BTreeMap<String, Option<String>> = BTreeMap::new();
     for r in &rooms {
@@ -260,7 +261,7 @@ fn owns(
     remap: &merge::Remap,
     id: &impl Fn(&Room) -> RoomId,
 ) -> Result<BTreeMap<u64, Owns>> {
-    let items: HashMap<u64, &crate::checks::ItemCheck> =
+    let items: HashMap<u64, &zootr_game::checks::ItemCheck> =
         side.bare.checks.iter().map(|c| (c.hash, c)).collect();
     let mut copies: BTreeMap<u64, BTreeMap<(RoomId, Key), Vec<&Check>>> = BTreeMap::new();
     for r in rooms {
@@ -408,7 +409,7 @@ fn edits(
 }
 
 /// The file an entry from `o` is written in, and its table line there.
-fn block_of(tree: &[(String, String)], o: &crate::rules::Origin) -> Option<(String, usize)> {
+fn block_of(tree: &[(String, String)], o: &zootr_logic::rules::Origin) -> Option<(String, usize)> {
     let (_, text) = tree.iter().find(|(p, _)| *p == o.path)?;
     let lines: Vec<&str> = text.lines().collect();
     let line = usize::try_from(o.line).ok()?.checked_sub(1)?;

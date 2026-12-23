@@ -6,10 +6,10 @@ use anyhow::{Result, ensure};
 
 use super::equip;
 use crate::dev::Dev;
-use crate::gamedata::GameData;
-use crate::known::{Name, actor};
 use crate::live::{self, Memory};
 use crate::play::Input;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{Name, actor};
 
 /// The tunic Link wears, by its armor's name (a String64).
 const TUNIC: &str = "#008d7f0c";

@@ -8,11 +8,15 @@ use ounce_romfs::Romfs;
 
 use super::args::SaveCommand;
 use super::running::{named, stamp};
-use crate::config::Config;
-use crate::inventory::Inventory;
-use crate::playthroughs::{self, Lent, ToWrite};
-use crate::pouch::Pouch;
-use crate::{kept, presets, recorder, save_editor, savefile, starting};
+use zootr_edits::inventory::Inventory;
+use zootr_edits::presets;
+use zootr_game::savefile;
+use zootr_ids::pouch::Pouch;
+use zootr_ids::starting;
+use zootr_live::recorder;
+use zootr_services::config::Config;
+use zootr_services::playthroughs::{self, Lent, ToWrite};
+use zootr_services::{kept, save_editor};
 
 /// `zootr save`: a save slot read, compared, watched or edited.
 pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
@@ -20,7 +24,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
     let wanted = |grep: Option<&str>, e: ounce_formats::SaveEntry| named(&gd, grep, e.hash);
     match cmd {
         SaveCommand::Show { slot, grep, all } => {
-            let save = savefile::load(&zootr::config::Config::save_file(&slot)?)?;
+            let save = savefile::load(&zootr_services::config::Config::save_file(&slot)?)?;
             for &e in save.entries() {
                 if wanted(grep.as_deref(), e) && (all || savefile::changed(&gd, &save, e)) {
                     println!(
@@ -31,8 +35,8 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             }
         }
         SaveCommand::Diff { a, b, grep } => {
-            let a = savefile::load(&zootr::config::Config::save_file(&a)?)?;
-            let b = savefile::load(&zootr::config::Config::save_file(&b)?)?;
+            let a = savefile::load(&zootr_services::config::Config::save_file(&a)?)?;
+            let b = savefile::load(&zootr_services::config::Config::save_file(&b)?)?;
             for c in savefile::diff(&gd, &a, &b, |e| wanted(grep.as_deref(), e)) {
                 println!("{c}");
             }
@@ -42,7 +46,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             let start = std::time::Instant::now();
             println!("watching, Ctrl-C stops");
             loop {
-                let paths = zootr::config::Config::save_files(slot.as_deref())?;
+                let paths = zootr_services::config::Config::save_files(slot.as_deref())?;
                 for (path, lines) in watcher.look(&gd, &paths, |e| wanted(grep.as_deref(), e)) {
                     let name = path.parent().and_then(Path::file_name).unwrap_or_default();
                     println!("{} {} changed", stamp(start), name.display());

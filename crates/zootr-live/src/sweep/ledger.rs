@@ -6,7 +6,7 @@ use ounce_romfs::Romfs;
 
 use super::night;
 use super::plan::{self, Planned};
-use crate::ledger::{self, Ledger};
+use zootr_seed::ledger::{self, Ledger};
 
 /// The ledger, with every shuffle on.
 pub fn build(romfs: &Romfs) -> Result<Ledger> {

@@ -233,7 +233,7 @@ impl<S: Spawn> Relay<S> {
     /// another start already has the name.
     fn written(&self, args: &Starting) -> Result<(), Box<Said>> {
         let refused = |why: String| Box::new(Said::refused("bad start", why));
-        if !zootr::kept::plain(&args.name) {
+        if !zootr_services::kept::plain(&args.name) {
             return Err(refused(format!(
                 "a start's name is one plain word: not {:?}",
                 args.name

@@ -1,4 +1,4 @@
-//! The zootr window: Tauri commands over the `zootr` library.
+//! The zootr window: Tauri commands over the crates below.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -11,15 +11,15 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::{collect_commands, collect_events};
-use zootr::config::Config;
-use zootr::generate::{Door, RoundEvent, Spot, Start};
-use zootr::history::{self, History, View};
-use zootr::inventory;
-use zootr::platform;
-use zootr::progress::{self, Run};
-use zootr::settings::SettingDef;
-use zootr::settings::favorites::{self, BuiltIn};
+use zootr_edits::inventory;
+use zootr_game::platform;
+use zootr_game::progress::{self, Run};
+use zootr_ids::settings::SettingDef;
+use zootr_ids::settings::favorites::{self, BuiltIn};
 use zootr_live::recorder;
+use zootr_seed::generate::{Door, RoundEvent, Spot, Start};
+use zootr_services::config::Config;
+use zootr_services::history::{self, History, View};
 
 mod app_log;
 mod archipelago;
@@ -65,13 +65,13 @@ type Res<T> = Result<T, String>;
 /// What a player reads of `e`. The log gets its whole chain.
 fn text(e: anyhow::Error) -> String {
     log::error!("{e:#}");
-    zootr::plain::shown(&e)
+    zootr_game::plain::shown(&e)
 }
 
 #[tauri::command]
 #[specta::specta]
 fn schema() -> Vec<SettingDef> {
-    zootr::ap::marked()
+    zootr_ap::marked()
 }
 
 /// The favorites that come with the app, as the Favorites list shows them.
@@ -91,8 +91,8 @@ fn config() -> Res<Config> {
 /// folder is gone.
 #[tauri::command]
 #[specta::specta]
-async fn mod_files(path: PathBuf) -> Res<Option<zootr::overlay::Listing>> {
-    blocking(move || zootr::overlay::list(&path)).await
+async fn mod_files(path: PathBuf) -> Res<Option<zootr_content::overlay::Listing>> {
+    blocking(move || zootr_content::overlay::list(&path)).await
 }
 
 /// Saves the config, and says which targets' mod folders it moved out of
@@ -108,18 +108,20 @@ async fn set_config(app: AppHandle, config: Config) -> Res<Vec<String>> {
         // settings are current.
         let mut config = Config {
             tracker: old.tracker.clone(),
-            settings_version: zootr::settings::SettingsVersion::CURRENT,
+            settings_version: zootr_ids::settings::SettingsVersion::CURRENT,
             ..config
         };
-        zootr::config::favorites::check(&config.favorites)?;
+        zootr_services::config::favorites::check(&config.favorites)?;
         let mut notes = config.fix_mods_roots();
-        notes.extend(zootr::settings::fit_bottles(&mut config.draft.settings)?);
+        notes.extend(zootr_ids::settings::fit_bottles(
+            &mut config.draft.settings,
+        )?);
         if let Some(game) = config
             .game
             .as_ref()
             .filter(|&g| old.game.as_ref() != Some(g))
         {
-            zootr::game::prepare(game, None, &Run::silent())?;
+            zootr_game::game::prepare(game, None, &Run::silent())?;
         }
         config.check_steps(&old)?;
         config.save()?;
@@ -236,9 +238,10 @@ fn spoiler(id: u32) -> Res<Spoiler> {
 #[tauri::command]
 #[specta::specta]
 fn play(target: String) -> Res<()> {
-    let (opened, launching) = zootr::playthroughs::boot(&target, game_gate).map_err(text)?;
+    let (opened, launching) =
+        zootr_services::playthroughs::boot(&target, game_gate).map_err(text)?;
     std::thread::spawn(move || {
-        zootr::turn::quits(|| opened.game_up());
+        zootr_services::turn::quits(|| opened.game_up());
         drop(launching);
     });
     Ok(())

@@ -1,5 +1,4 @@
-//! A play script: a TOML file naming its test start and its steps. See
-//! `crates/zootr/play/` for some.
+//! A play script: a TOML file naming its test start and its steps.
 
 use std::path::Path;
 use std::time::Duration;
@@ -9,8 +8,8 @@ use serde::Deserialize;
 use toml::Spanned;
 
 use super::input::{check_buttons, stick};
-use crate::config::TestSetup;
 use crate::dev::goal_line;
+use zootr_services::config::TestSetup;
 
 /// How long `until` and `expect` wait when the step doesn't say.
 const WITHIN: f64 = 10.0;
@@ -214,8 +213,8 @@ fn secs(s: f64) -> Result<Duration> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cutscenes::played_set;
-    use crate::known::{field, flag, flow, map, scene};
+    use zootr_edits::cutscenes::played_set;
+    use zootr_game::known::{field, flag, flow, map, scene};
 
     fn example() -> String {
         format!(

@@ -16,8 +16,8 @@ use super::graph::{Border, Cross, Graph, Snap, Via};
 use super::kinds;
 use super::limits::limits;
 use super::shape::{cached, place, turn};
-use crate::placed::Placement;
-use crate::world::Presence;
+use zootr_game::placed::Placement;
+use zootr_game::world::Presence;
 
 /// How deep a water model with no volume of its own reaches under its
 /// surface before its placement scales it, in m: the plain water tiles'
@@ -217,11 +217,12 @@ pub fn model_shape(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bo
 /// The box an actor's model spans, whether it has volume meshes, and
 /// their triangles: none when a mesh's can't be read.
 fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bool, Triangles)>> {
-    let Some((project, model)) = crate::actors::model_file(&ActorPack::load(romfs, actor)?)? else {
+    let Some((project, model)) = zootr_game::actors::model_file(&ActorPack::load(romfs, actor)?)?
+    else {
         return Ok(None);
     };
     let path = format!("Model/{project}.{model}.bfres.zs");
-    let [(path, data)] = &crate::game::search(game, &path)?[..] else {
+    let [(path, data)] = &zootr_game::game::search(game, &path)?[..] else {
         anyhow::bail!("no one model file {path} in the game");
     };
     let data = romfs.dicts().decompress(path, data)?;
@@ -606,7 +607,7 @@ pub(crate) mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::placed::Pose;
+    use zootr_game::placed::Pose;
 
     #[test]
     fn the_nearest_few_are_what_sorting_them_all_starts_with() {
@@ -637,9 +638,9 @@ pub(crate) mod tests {
 
     /// Zora's River as a child, from the dump.
     fn zora_river() -> Option<crate::nav::Level> {
-        let romfs = crate::game::dev_dump()?;
+        let romfs = zootr_game::game::dev_dump()?;
         let game = std::path::Path::new("../../dump/oot.nup");
-        Some(crate::nav::Level::of(&romfs, game, crate::known::map::ZORA_RIVER_CHILD).unwrap())
+        Some(crate::nav::Level::of(&romfs, game, zootr_game::known::map::ZORA_RIVER_CHILD).unwrap())
     }
 
     /// Zora's River's Gossip Stone stands on a bank Link reaches from the
@@ -687,11 +688,11 @@ pub(crate) mod tests {
     /// the sheet he swims on, and swims from there to the shore.
     #[test]
     fn a_climb_down_into_water_reaches_its_shore() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
-        let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
+        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE.get();
         let mut level = crate::nav::Level::of(&romfs, game, deku).unwrap();
         level.child = true;
         let graph = level.graph();

@@ -10,11 +10,11 @@ use anyhow::Result;
 use oot_api::{DoorOfTime, Step};
 use ounce_romfs::Romfs;
 
-use crate::flagmap::{Gate, Graph};
-use crate::known::{Name, field, flow};
-use crate::rules::{Book, Expr, always};
-use crate::steps;
-use crate::vocab::{IMPLIES, Place};
+use zootr_game::known::{Name, field, flow};
+use zootr_ids::steps;
+use zootr_ids::vocab::{IMPLIES, Place};
+use zootr_logic::flagmap::{Gate, Graph};
+use zootr_logic::rules::{Book, Expr, always};
 
 /// The hand exits a flow opens, by the step that flow moves its quest to
 /// as it opens them.
@@ -67,14 +67,17 @@ pub fn audit(romfs: &Romfs, graph: &Graph, book: &Book) -> Result<Report> {
     let implied = implies();
     let mut report = Report::default();
     let always = always();
-    let checks = crate::holders::roster::all(romfs)?;
-    for check in checks.into_iter().filter(|c| !crate::ledger::kept_out(c)) {
+    let checks = zootr_logic::holders::roster::all(romfs)?;
+    for check in checks
+        .into_iter()
+        .filter(|c| !zootr_seed::ledger::kept_out(c))
+    {
         let entry = book.check(check.hash);
         let what = match entry {
             Some(e) => format!("check {} {}", e.name, check.hash),
             None => format!("check {} {} {}", check.holder, check.area, check.hash),
         };
-        let gates = match crate::gifts::of(&check) {
+        let gates = match zootr_edits::gifts::of(&check) {
             Some(gift) => graph.gates_of_grant(gift.flow.get(), gift.item.get()),
             None => Some(graph.gates_of_placement(check.hash)),
         };
@@ -185,10 +188,10 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::{EXIT_GIVERS, Implied, audit, implies, promised};
-    use crate::flagmap::{Gate, Graph};
-    use crate::known::scene;
-    use crate::rules::{Book, Expr, parse};
-    use crate::vocab::{Deed, IMPLIES};
+    use zootr_game::known::scene;
+    use zootr_ids::vocab::{Deed, IMPLIES};
+    use zootr_logic::flagmap::{Gate, Graph};
+    use zootr_logic::rules::{Book, Expr, parse};
 
     /// The moat's two gifts and the Closed Door of Time: their gates, and
     /// what the rules named before #298.
@@ -201,18 +204,18 @@ mod tests {
 
     #[test]
     fn the_moat_gifts_and_the_closed_door_pass_on_the_moat_scene_and_failed_before_it() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let (graph, book) = (Graph::build(&romfs).unwrap(), Book::load().unwrap());
         let mut old = parse(BEFORE_298).unwrap();
-        crate::rules::friendly::words(&mut old).unwrap();
+        zootr_logic::rules::friendly::words(&mut old).unwrap();
         for name in ["HF Ocarina of Time Item", "HF Song from Ocarina of Time"] {
             let (hash, entry) = book.checks().find(|(_, e)| e.name == name).unwrap();
-            let check = (crate::gifts::checks().into_iter())
+            let check = (zootr_edits::gifts::checks().into_iter())
                 .find(|c| c.hash == hash)
                 .unwrap();
-            let gift = crate::gifts::of(&check).unwrap();
+            let gift = zootr_edits::gifts::of(&check).unwrap();
             let gates = graph
                 .gates_of_grant(gift.flow.get(), gift.item.get())
                 .unwrap();
@@ -233,14 +236,14 @@ mod tests {
         let gates = graph
             .gates_of_write(
                 (flow.get(), entry.get()),
-                (&crate::steps::quest(step), step.name()),
+                (&zootr_ids::steps::quest(step), step.name()),
             )
             .unwrap();
         assert!(!gates.is_empty(), "the door waits on the quest");
         assert!(met(&graph, &book, &gates, &exit.expr), "{gates:?}");
         let old = format!("setting:door-of-time=open or ({BEFORE_298} and item:ocarina-of-time)");
         let mut old = parse(&old).unwrap();
-        crate::rules::friendly::words(&mut old).unwrap();
+        zootr_logic::rules::friendly::words(&mut old).unwrap();
         assert!(!met(&graph, &book, &gates, &old), "the door before #298");
     }
 
@@ -250,12 +253,12 @@ mod tests {
     /// Which boss is the row's own claim: no data ties a boss to a quest.
     #[test]
     fn every_implies_row_is_what_its_event_does_to_the_quest() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let graph = Graph::build(&romfs).unwrap();
         for &(deed, step) in IMPLIES {
-            let (quest, step) = crate::steps::named(step);
+            let (quest, step) = zootr_ids::steps::named(step);
             let least = graph.steps_of(&quest).iter().position(|s| *s == step);
             let least = least.unwrap_or_else(|| panic!("{quest} has no {step}"));
             let events = match deed {
@@ -273,7 +276,7 @@ mod tests {
     /// excused by a reason.
     #[test]
     fn no_check_or_exit_waits_on_a_quest_step_its_rule_doesnt_promise() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let (graph, book) = (Graph::build(&romfs).unwrap(), Book::load().unwrap());

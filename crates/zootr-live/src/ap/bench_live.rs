@@ -12,16 +12,16 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use ounce_romfs::Romfs;
 
-use super::bench::{PASSES, Sample};
-use super::client::{self, Book, Game, Note};
 use super::live::{Installed, installed};
-use super::room::{Console, Room, SLOTS};
-use super::timing;
 use crate::live;
 use crate::play::Input;
+use zootr_ap::bench::{PASSES, Sample};
+use zootr_ap::client::{self, Book, Game, Note};
+use zootr_ap::room::{Console, Room, SLOTS};
+use zootr_ap::timing;
 
 type Dev = crate::dev::Dev<live::Game>;
-use crate::tracker::{Flag, Tracker};
+use zootr_seed::tracker::{Flag, Tracker};
 
 /// How many checks and items a run times.
 const EACH: usize = 10;
@@ -207,13 +207,17 @@ fn wait<T>(limit: Duration, mut ready: impl FnMut() -> Option<T>) -> Result<T> {
 /// The first [`EACH`] chests of the installed seed that AP placed and Link
 /// hasn't opened: their opened flags, in AP id order. Chests only: another
 /// holder's flag can start its scene, and Link stays busy in it.
-fn unchecked(gd: &crate::gamedata::GameData, book: &Book, game: &live::Game) -> Result<Vec<u32>> {
-    let history = crate::history::History::load()?;
+fn unchecked(
+    gd: &zootr_game::gamedata::GameData,
+    book: &Book,
+    game: &live::Game,
+) -> Result<Vec<u32>> {
+    let history = zootr_services::history::History::load()?;
     let report = history.installed_report()?;
     let spots = &report.spots;
     let tracker = Tracker::new(gd, spots)?;
     let picks: Vec<(i64, u32)> = (spots.iter())
-        .filter(|s| !s.given && crate::checks::is_chest(&s.holder))
+        .filter(|s| !s.given && zootr_game::checks::is_chest(&s.holder))
         .filter_map(|s| match (tracker.flag(s.hash), book.location(s.hash)) {
             (Some(Flag::Bool(h)), Some(id)) => Some((id, h)),
             _ => None,

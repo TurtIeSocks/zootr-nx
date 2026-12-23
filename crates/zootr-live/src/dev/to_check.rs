@@ -12,7 +12,7 @@ use super::stand::Spot;
 use super::teleport::Teleported;
 use super::{Dev, Place, spots};
 use crate::live::Memory;
-use crate::placed::{self, Pose};
+use zootr_game::placed::{self, Pose};
 
 impl<M: Memory> Dev<M> {
     /// Teleports Link to one of `places` in a map placing `check`, then
@@ -22,7 +22,7 @@ impl<M: Memory> Dev<M> {
         romfs: &Romfs,
         game: &Path,
         places: &BTreeSet<Place>,
-        check: &crate::generate::Spot,
+        check: &zootr_seed::generate::Spot,
         spot: Spot,
     ) -> Result<Teleported> {
         let maps = placed::poses_in(romfs, &check.area)?;
@@ -60,12 +60,12 @@ fn placed(maps: &BTreeMap<String, HashMap<u64, Pose>>, hashes: &[u64]) -> Vec<Pl
 }
 
 /// What stands for check `hash` where no map places it: a gift's givers,
-/// a silver rupee's rupee. As [`pins_on`](crate::map::pins::pins_on) pins it.
+/// a silver rupee's rupee. As [`pins_on`](zootr_seed::map::pins::pins_on) pins it.
 fn stand_ins(romfs: &Romfs, hash: u64) -> Result<Vec<u64>> {
-    if let Some(givers) = crate::map::givers::givers(romfs)?.remove(&hash) {
+    if let Some(givers) = zootr_seed::map::givers::givers(romfs)?.remove(&hash) {
         return Ok(givers);
     }
-    Ok((crate::silver::spots(romfs)?.into_iter())
+    Ok((zootr_edits::silver::spots(romfs)?.into_iter())
         .filter(|&(_, _, copy)| copy == hash)
         .map(|(_, rupee, _)| rupee)
         .collect())
@@ -86,7 +86,7 @@ fn arrival(
         let switch = placed::era(&p.map).is_some_and(|c| c != child);
         (
             switch,
-            crate::world::plain_map(&p.map) != p.map,
+            zootr_game::world::plain_map(&p.map) != p.map,
             p.map.clone(),
         )
     });

@@ -15,14 +15,15 @@ use serde::Serialize;
 use crate::dev::Dev;
 use crate::dev::timing::timed;
 use crate::find::MOST;
-use crate::known::actor;
 use crate::live::Memory;
 use crate::live::actors::Hidden;
-use crate::nav::kinds::seen;
+use crate::nav::here;
 use crate::nav::scene::{self, Entry};
-use crate::nav::{clockwise, here, hour};
-use crate::placed;
-use crate::placed::Placement;
+use zootr_derive::nav::kinds::seen;
+use zootr_derive::nav::{clockwise, hour};
+use zootr_game::known::actor;
+use zootr_game::placed;
+use zootr_game::placed::Placement;
 
 /// Link, and what's placed near him.
 #[derive(Debug, Serialize)]
@@ -225,7 +226,7 @@ pub struct Surveyed {
 }
 
 /// [`Surveyed`] in the running game, within `radius`: the navmesh is the
-/// one [`kept`] keeps for the map, and the live actors are
+/// one `nav::kept` keeps for the map, and the live actors are
 /// [`Dev::nearby`]'s.
 pub fn surveyed<M: Memory>(
     dev: &Dev<M>,
@@ -335,12 +336,12 @@ impl fmt::Display for Surveyed {
 
 #[cfg(test)]
 mod tests {
-    use crate::known::{actor, map};
     use std::f32::consts::FRAC_PI_2;
+    use zootr_game::known::{actor, map};
 
     use super::*;
-    use crate::game::dev_dump;
-    use crate::placed::Pose;
+    use zootr_game::game::dev_dump;
+    use zootr_game::placed::Pose;
 
     const HERE: [f32; 3] = [0.0, 0.0, 0.0];
 

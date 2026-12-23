@@ -15,9 +15,9 @@ use crate::derive::ALWAYS;
 use crate::nav::graph::Graph;
 use crate::nav::hook::Target;
 use crate::nav::limits::limits;
-use crate::rules::Book;
-use crate::rules::rooms::MAIN;
-use crate::silver::Puzzle;
+use zootr_edits::silver::Puzzle;
+use zootr_logic::rules::Book;
+use zootr_logic::rules::rooms::MAIN;
 
 /// Each of `targets` with where a pull to it is aimed.
 pub(super) fn hooks(targets: &[Target]) -> Vec<(u64, [f32; 3])> {
@@ -116,7 +116,7 @@ pub(super) fn start(
 ) -> Option<(u32, String, String)> {
     let from = puzzle.appears_from?;
     let room = split(node).0;
-    let links: Vec<&crate::rules::rooms::Link> = (book.rooms.iter())
+    let links: Vec<&zootr_logic::rules::rooms::Link> = (book.rooms.iter())
         .filter(|r| r.node == dungeon && r.file.room == from)
         .flat_map(|r| &r.file.link)
         .filter(|l| l.to == room && l.from != MAIN)
@@ -166,7 +166,7 @@ pub(super) fn taken(
     node: u32,
     (needs, why, guess): (&str, &str, bool),
 ) {
-    let puzzle = &crate::silver::PUZZLES[nn - 1];
+    let puzzle = &zootr_edits::silver::PUZZLES[nn - 1];
     let (node, needs, why) = match start(book, dungeon, puzzle, node, sources) {
         Some((n, way, from)) => (n, all_of(&[&way, needs]), format!("{from}; {why}")),
         None => (node, needs.to_owned(), why.to_owned()),
@@ -215,9 +215,9 @@ mod tests {
     #[test]
     fn a_set_met_from_a_door_starts_where_that_door_leads_in() {
         use super::super::confirmed::node;
-        use crate::rules::rooms::Key;
+        use zootr_logic::rules::rooms::Key;
         // The book's area nodes resolve through the dump's names.
-        if crate::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let book = Book::load().unwrap();

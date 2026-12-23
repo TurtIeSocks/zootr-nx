@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use anyhow::bail;
 use ounce_romfs::Romfs;
-use zootr::config::Config;
+use zootr_services::config::Config;
 
 use crate::{held, icon_dump};
 
@@ -49,7 +49,7 @@ pub(crate) struct Sprites;
 
 impl Bake for Sprites {
     fn bake(romfs: &Romfs, game: &Path) -> anyhow::Result<PathBuf> {
-        zootr::sprites::folder(romfs, game)
+        zootr_edits::sprites::folder(romfs, game)
     }
 }
 

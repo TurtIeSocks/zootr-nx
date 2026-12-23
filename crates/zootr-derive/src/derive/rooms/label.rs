@@ -9,10 +9,10 @@ use ounce_formats::vec3::{dist, flat};
 
 use super::Segment;
 use crate::derive::ENEMY_COUNTER;
-use crate::known::actor;
 use crate::nav::graph::{Arc, Cross, Graph, Via};
-use crate::placed::Placement;
-use crate::rules::rooms;
+use zootr_game::known::actor;
+use zootr_game::placed::Placement;
+use zootr_logic::rules::rooms;
 
 /// The widest level gap a room spreads across, in m: a short hop over a
 /// crack or a ledge's lip, well inside any jump. For labelling only, never a
@@ -332,7 +332,7 @@ struct Seed {
 /// The way a placement turned by `rotate` faces, flat: its own +z. A turn
 /// of half a circle on x and z flips its yaw, as many door leaves stand.
 fn facing(rotate: [f32; 3]) -> [f32; 2] {
-    let turn = crate::heights::euler(rotate);
+    let turn = zootr_content::heights::euler(rotate);
     [turn[0][2], turn[2][2]]
 }
 
@@ -442,7 +442,7 @@ mod tests {
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph;
-    use crate::placed::Pose;
+    use zootr_game::placed::Pose;
 
     #[test]
     fn collision_floor_that_never_leads_back_to_its_room_is_in_none() {

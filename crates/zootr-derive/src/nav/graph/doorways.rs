@@ -2,8 +2,8 @@
 //! floors either side of its doorway, not of its hinge.
 
 use super::{Cross, DOOR_REACH, Graph, Snap, Via};
-use crate::placed::Placement;
-use crate::warp::{self, Side};
+use zootr_game::placed::Placement;
+use zootr_game::warp::{self, Side};
 
 /// How far above or below a doorway the floor either side of it lies at
 /// most, in m.

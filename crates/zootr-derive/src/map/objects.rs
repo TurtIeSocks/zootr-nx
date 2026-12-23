@@ -14,14 +14,14 @@ use serde::Serialize;
 use super::room_links::WIDEN;
 use super::zones::{Surface, Zone, zones};
 use crate::derive::TORCHES;
-use crate::known::actor;
 use crate::nav::air::air_boxes;
 use crate::nav::kinds;
 use crate::nav::kinds::seen;
-use crate::placed::{Placement, placements_in, rooms_in};
-use crate::rules::Book;
-use crate::rules::kinds::{Kind as Derived, Sets};
-use zootr::map::rooms::Lookup;
+use zootr_game::known::actor;
+use zootr_game::placed::{Placement, placements_in, rooms_in};
+use zootr_logic::rules::Book;
+use zootr_logic::rules::kinds::{Kind as Derived, Sets};
+use zootr_seed::map::rooms::Lookup;
 
 /// What an object is, for its glyph.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]

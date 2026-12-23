@@ -1,9 +1,9 @@
 //! Dev mode's warps to a map's parts ([`parts`]).
 
 use tauri::Manager;
-use zootr::config::Config;
 use zootr_live::dev::parts::{MapPart, parts};
 use zootr_live::dev::stand::Spot;
+use zootr_services::config::Config;
 
 use super::DevLogics;
 use crate::map::Maps;

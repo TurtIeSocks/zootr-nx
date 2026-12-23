@@ -5,11 +5,11 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::area_volumes::Regions;
-use crate::hints::{area, barren};
-use crate::map::pins;
-use crate::names::Names;
-use crate::settings::Settings;
+use zootr_game::names::Names;
+use zootr_ids::settings::Settings;
+use zootr_logic::area_volumes::Regions;
+use zootr_seed::hints::{area, barren};
+use zootr_seed::map::pins;
 
 /// First every check's area, then each seed's tallies.
 pub(super) fn barren(
@@ -20,18 +20,19 @@ pub(super) fn barren(
 ) -> Result<()> {
     coverage(romfs)?;
     base.lay(Settings::spelled(settings.iter().cloned()));
-    let new_game = crate::start_edits::new_game(&base)?;
-    let checks = crate::holders::roster::dealt(romfs, &new_game)?;
-    let names = crate::seed_names::SeedNames::load(romfs, checks.iter().map(|c| c.item.as_str()))?;
+    let new_game = zootr_edits::start_edits::new_game(&base)?;
+    let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
+    let names =
+        zootr_content::seed_names::SeedNames::load(romfs, checks.iter().map(|c| c.item.as_str()))?;
     for seed in 1..=seeds {
         let dir = std::env::temp_dir().join(format!("zootr-probe-barren-{}", std::process::id()));
-        let report = crate::generate::shuffle(
+        let report = zootr_seed::generate::shuffle(
             romfs,
             &dir,
             seed,
-            &crate::shuffle::Fixed::new(),
+            &zootr_seed::shuffle::Fixed::new(),
             &new_game,
-            &crate::progress::Run::silent(),
+            &zootr_game::progress::Run::silent(),
         );
         let _ = std::fs::remove_dir_all(&dir);
         let report = report?;

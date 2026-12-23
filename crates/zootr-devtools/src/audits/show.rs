@@ -8,13 +8,13 @@ use std::fmt::Write;
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
-use crate::bare::{self, every_check};
-use crate::checks::ItemCheck;
-use crate::logic::added;
-use crate::rules::rooms::{Key, MAIN, Room};
-use crate::rules::switches::Switches;
-use crate::rules::{Book, Ctx};
-use crate::settings::NewGame;
+use zootr_game::checks::ItemCheck;
+use zootr_ids::settings::NewGame;
+use zootr_logic::logic::added;
+use zootr_logic::rules::rooms::{Key, MAIN, Room};
+use zootr_logic::rules::switches::Switches;
+use zootr_logic::rules::{Book, Ctx};
+use zootr_seed::bare::{self, every_check};
 
 /// What `show` counts.
 #[derive(Default)]

@@ -6,8 +6,8 @@
 
 use super::flat_unit;
 use super::shape::rotation;
-use crate::known::actor;
-use crate::placed::Placement;
+use zootr_game::known::actor;
+use zootr_game::placed::Placement;
 
 /// The longest crawl looked for, in m. The Deku Tree's compass room one
 /// is 5 m.
@@ -87,10 +87,10 @@ mod tests {
     /// and the basement's.
     #[test]
     fn the_deku_tree_has_two_crawls() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let deku = crate::placed::placements_in(&romfs, "InsideTheDekuTree").unwrap();
+        let deku = zootr_game::placed::placements_in(&romfs, "InsideTheDekuTree").unwrap();
         let found = crawls(&deku);
         assert_eq!(found.len(), 2, "{found:?}");
         assert!(

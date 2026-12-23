@@ -16,8 +16,8 @@ use serde::Serialize;
 
 use super::{Dev, PLAY_WAIT, Request, TICK};
 use crate::live::Memory;
-use crate::per_dump::PerDump;
-use crate::{nearest, rsdb};
+use zootr_game::per_dump::PerDump;
+use zootr_game::{nearest, rsdb};
 
 /// How long a [`Dev::play`] takes at most: the wait for its event.
 pub const BUDGET: Duration = PLAY_WAIT;
@@ -64,7 +64,7 @@ pub fn events(romfs: &Romfs) -> Result<Arc<BTreeSet<String>>> {
 /// The events the installed seed's table names, else the dump's.
 pub fn installed(romfs: &Romfs) -> Result<Arc<BTreeSet<String>>> {
     let rel = rsdb::path(rsdb::EVENTS);
-    let seed = crate::config::Config::load()
+    let seed = zootr_services::config::Config::load()
         .and_then(|c| Ok(c.target()?.mod_dir.join("romfs").join(&rel)))
         .and_then(|file| Ok(std::fs::read(file)?));
     match seed {
@@ -167,8 +167,8 @@ mod tests {
 
     use super::*;
     use crate::dev::tests::hooked_with;
-    use crate::game::dev_dump;
-    use crate::known::scene;
+    use zootr_game::game::dev_dump;
+    use zootr_game::known::scene;
 
     fn names() -> BTreeSet<String> {
         ["FakeEvent_0010", "FakeEvent_0020"]

@@ -8,7 +8,7 @@ use ounce_formats::{Byml, BymlDoc, Tagfile, paths};
 use ounce_romfs::{ActorPack, Romfs, pack_file};
 use roead::sarc::Sarc;
 
-use crate::items::{scalar, show};
+use zootr_game::items::{scalar, show};
 
 /// Every type a tagfile declares, with its fields.
 pub(super) fn print_types(bytes: &[u8]) -> Result<()> {
@@ -100,7 +100,7 @@ pub(super) fn ainb(romfs: &Romfs, path: &str, out: Option<&Path>) -> Result<()> 
             true => String::new(),
             false => format!(" => {}", children.join(" ")),
         };
-        println!("{}{children}", crate::graphs::node_line(i, node));
+        println!("{}{children}", zootr_game::graphs::node_line(i, node));
     }
     Ok(())
 }
@@ -204,13 +204,13 @@ fn graph_bytes(romfs: &Romfs, path: &str) -> Result<Vec<u8>> {
 /// Each spot of the widest sweep mix: hash, area, trigger or skip reason,
 /// name.
 pub(super) fn pool(romfs: &Romfs, seed: u64, untracked: bool) -> Result<()> {
-    use crate::sweep::night::{self, mix, pinned};
+    use zootr_live::sweep::night::{self, mix, pinned};
     let (_, settings) = mix(pinned("everything")?);
     let pool = super::plan::round(romfs, seed, &settings)?;
     if untracked {
         let spots: Vec<_> = pool.iter().map(|p| p.spot.clone()).collect();
-        let gd = crate::gamedata::GameData::load(romfs)?;
-        let tracker = crate::tracker::Tracker::new(&gd, &spots)?;
+        let gd = zootr_game::gamedata::GameData::load(romfs)?;
+        let tracker = zootr_seed::tracker::Tracker::new(&gd, &spots)?;
         let left = spots.iter().filter(|s| tracker.flag(s.hash).is_none());
         for s in left {
             println!("{:<20} {:<24} {}", s.hash, s.area, s.holder);
@@ -263,7 +263,7 @@ pub(super) fn unpacked(
     pattern: &str,
     f: impl FnMut(&str, &[u8], bool) -> Result<()>,
 ) -> Result<()> {
-    crate::game::unpacked_where(romfs, game, |p| p.contains(pattern), f)
+    zootr_game::game::unpacked_where(romfs, game, |p| p.contains(pattern), f)
 }
 
 pub(super) fn grep(romfs: &Romfs, game: &Path, needle: &str, path: &str) -> Result<()> {
@@ -288,7 +288,7 @@ pub(super) fn files(
     out: Option<&Path>,
     length: bool,
 ) -> Result<()> {
-    let found = crate::game::search(game, pattern)?;
+    let found = zootr_game::game::search(game, pattern)?;
     for (path, data) in &found {
         match ounce_formats::bwav::header(data) {
             Ok(head) if length => {
@@ -409,7 +409,7 @@ pub(super) fn rsdb(romfs: &Romfs, game: &Path, table: &str, pattern: &str) -> Re
 
 pub(super) fn tags(romfs: &Romfs, game: &Path, actors: &[String]) -> Result<()> {
     unpacked(romfs, game, "RSDB/Tag.", |_, data, _| {
-        let table = crate::rsdb::Tags::parse(data)?;
+        let table = zootr_game::rsdb::Tags::parse(data)?;
         for actor in actors {
             match table.of(actor) {
                 Some(on) => println!("{actor}: {}", on.join(" ")),
@@ -436,7 +436,7 @@ pub(super) fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Re
                 for t in all {
                     std::fs::write(
                         out.join(format!("{}.png", t.name)),
-                        crate::pictures::png(&t)?,
+                        zootr_game::pictures::png(&t)?,
                     )?;
                     println!("{}x{} {} {path} ({redrawn})", t.width, t.height, t.name);
                 }
@@ -450,7 +450,7 @@ pub(super) fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, field};
+    use zootr_game::known::{actor, field};
 
     #[test]
     fn an_archive_member_lands_in_a_folder_named_for_its_archive() {
@@ -497,7 +497,7 @@ mod tests {
             ))
         );
         assert_eq!(in_pack("Logic/FakeMap_Common.logic.module.ainb"), None);
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let graph = ounce_formats::ainb::Graph::parse(&graph_bytes(&romfs, path).unwrap()).unwrap();

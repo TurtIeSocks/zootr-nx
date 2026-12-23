@@ -18,7 +18,7 @@ use super::{
 };
 use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::picture::{Picture, Rgb, cut};
-use crate::rules::Book;
+use zootr_logic::rules::Book;
 
 /// What to explain.
 pub struct Ask {
@@ -375,7 +375,7 @@ mod tests {
     #[test]
     #[ignore = "derives the Deku Tree from the dump: run with `--ignored` when changing derive"]
     fn the_water_room_door_parts_rooms_5_and_6() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
@@ -390,7 +390,7 @@ mod tests {
             rooms: vec![5, 6],
             y: None,
         };
-        let scope = Scope::dungeon(&romfs, crate::dungeon::Dungeon::DekuTree).unwrap();
+        let scope = Scope::dungeon(&romfs, zootr_ids::dungeon::Dungeon::DekuTree).unwrap();
         let text = explain(&romfs, game, &scope, &ask).unwrap();
         assert!(
             text.contains("seeds room 5") && text.contains("seeds room 6"),
@@ -408,13 +408,13 @@ mod tests {
     #[test]
     #[ignore = "reads Gerudo Training Ground from the dump: run with `--ignored` when changing derive"]
     fn the_lava_room_walks_and_jumps_to_the_hammer_room_no_more() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
         let book = Book::load().unwrap();
         let kinds = kinds_by_hash(&book);
-        for (map, seed) in &Scope::dungeon(&romfs, crate::dungeon::Dungeon::TrainingGround)
+        for (map, seed) in &Scope::dungeon(&romfs, zootr_ids::dungeon::Dungeon::TrainingGround)
             .unwrap()
             .maps
         {

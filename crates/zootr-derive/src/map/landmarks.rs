@@ -13,13 +13,13 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::rooms::LOCK as CHAIN;
-use crate::keys::doors;
-use crate::known::actor;
 use crate::nav::Level;
 use crate::nav::bounds::rooms_on;
-use crate::rules::Book;
-use crate::rules::kinds::{Kind, Sets};
-use crate::rules::rooms::{LOCK, room_part};
+use zootr_game::known::actor;
+use zootr_logic::keys::doors;
+use zootr_logic::rules::Book;
+use zootr_logic::rules::kinds::{Kind, Sets};
+use zootr_logic::rules::rooms::{LOCK, room_part};
 
 /// What a landmark is, for its icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -101,7 +101,7 @@ pub fn landmarks(romfs: &Romfs, game: &Path, map: &str, book: &Book) -> Result<V
             links: vec![],
         })
     };
-    let hidden = crate::placed::pops_out(romfs, map)?;
+    let hidden = zootr_game::placed::pops_out(romfs, map)?;
     let soils: Vec<[f32; 3]> = (level.placed.iter())
         .filter(|p| p.name == **actor::OBJ_SMALL_FARM_A_01)
         .map(|p| p.pose.at)
@@ -200,11 +200,11 @@ mod tests {
     /// landmark here; the eighth, a jump, is a gap with no object.
     #[test]
     fn hyrule_castle_holds_the_gates_of_the_maintainers_drawing() {
-        use crate::known::map::HYRULE_CASTLE;
-        let Some(romfs) = crate::game::dev_dump() else {
+        use zootr_game::known::map::HYRULE_CASTLE;
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let book = Book::load().unwrap();
         let marks = landmarks(&romfs, game, HYRULE_CASTLE, &book).unwrap();
         let near = |sort: Sort, needs: &str, x: f32, z: f32| {

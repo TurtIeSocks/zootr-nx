@@ -5,9 +5,9 @@ use std::collections::{BTreeMap, HashMap};
 
 use ounce_formats::vec3::flat;
 
-use crate::nav::flat_dir;
-use crate::placed::Pose;
-use crate::warp::{self, Side};
+use zootr_derive::nav::flat_dir;
+use zootr_game::placed::Pose;
+use zootr_game::warp::{self, Side};
 
 /// How far in front of a chest or a scrub Link lands: close enough that A
 /// opens or talks once he faces it. The first night's sweep landed 2 m off

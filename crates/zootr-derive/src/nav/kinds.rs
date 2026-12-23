@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use crate::known::{actor, field};
+use zootr_game::known::{actor, field};
 
 /// Name prefixes of what Link can see or touch. The rest (terrain, areas,
 /// anchors, sound and effect locators) shows with `all`.
@@ -271,12 +271,12 @@ pub fn label(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
-    use crate::marks::{MARKED, SHRUBS, marked};
+    use zootr_content::marks::{MARKED, SHRUBS, marked};
+    use zootr_game::known::actor;
 
     #[test]
     fn a_marked_copy_keeps_its_hosts_kind_for_the_player() {
-        if crate::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let hosts = MARKED.iter().map(|(a, _)| *a).chain(SHRUBS);

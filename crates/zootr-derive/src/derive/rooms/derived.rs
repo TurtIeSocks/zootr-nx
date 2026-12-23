@@ -1,7 +1,7 @@
 //! What derive returns: a scope's room files and what it couldn't place.
 
 use super::Segment;
-use crate::rules::rooms;
+use zootr_logic::rules::rooms;
 
 /// One scope's derived files, by path under the data root, and what
 /// derive couldn't place.

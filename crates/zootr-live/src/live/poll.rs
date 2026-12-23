@@ -7,11 +7,11 @@ use std::time::Instant;
 use anyhow::Result;
 
 use super::{BURST, Game, Memory, Value, WINDOW, changes, keys_of, manager, values};
-use crate::gamedata::GameData;
-use crate::known::flag;
-use crate::savefile::{self, Change};
-use crate::tracker::{self, Flag};
 use ounce_formats::murmur3;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::flag;
+use zootr_game::savefile::{self, Change};
+use zootr_seed::tracker::{self, Flag};
 
 /// A running game, polled for what changed since the last look.
 pub struct Poll<M> {

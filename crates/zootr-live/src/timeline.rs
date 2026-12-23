@@ -7,12 +7,12 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use crate::generate::{Report, Spot};
-use crate::history::Entry;
-use crate::names::Names;
-use crate::placed;
-use crate::standing::Age;
-use crate::tracker::Got;
+use zootr_game::names::Names;
+use zootr_game::placed;
+use zootr_seed::generate::{Report, Spot};
+use zootr_seed::standing::Age;
+use zootr_seed::tracker::Got;
+use zootr_services::history::Entry;
 
 /// Something that happened in a run.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -30,7 +30,7 @@ pub struct Moment {
 pub enum What {
     /// A check done, and what it gave.
     Check {
-        #[serde(with = "crate::generate::u64_text")]
+        #[serde(with = "zootr_seed::generate::u64_text")]
         #[cfg_attr(feature = "specta", specta(type = String))]
         hash: u64,
         name: String,
@@ -61,7 +61,7 @@ pub fn checked_by(entry: &Entry) -> BTreeSet<u64> {
     let by_hand = entry
         .marks
         .iter()
-        .filter(|(_, m)| **m == crate::history::Mark::Got);
+        .filter(|(_, m)| **m == zootr_services::history::Mark::Got);
     let ticked = entry.ticks.keys().copied();
     ticked.chain(by_hand.map(|(h, _)| *h)).collect()
 }
@@ -164,10 +164,10 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::generate::Extras;
-    use crate::history::{History, Label, Mark};
-    use crate::known::{MapName, actor, item, map};
-    use crate::settings::Settings;
+    use zootr_game::known::{MapName, actor, item, map};
+    use zootr_ids::settings::Settings;
+    use zootr_seed::generate::Extras;
+    use zootr_services::history::{History, Label, Mark};
 
     /// A seed whose `spots` hold `items`, and its history.
     fn seed(items: &[&str]) -> (History, Report) {
@@ -185,7 +185,7 @@ mod tests {
             .collect();
         let report = Report {
             spots,
-            ..crate::generate::fixture::report(0)
+            ..zootr_seed::generate::fixture::report(0)
         };
         history.add(
             Settings::new(),
@@ -226,7 +226,7 @@ mod tests {
     #[test]
     fn checks_and_visits_come_in_time_order_with_the_unticked_apart() {
         // Matching an actor to its cell needs the game's names.
-        if crate::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let items = [
@@ -258,7 +258,7 @@ mod tests {
 
     #[test]
     fn a_kept_tick_stays_when_the_tracker_reads_it_unchecked() {
-        if crate::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let (mut history, report) = seed(&[item::HOOKSHOT.get(), item::HOOKSHOT.get()]);
@@ -270,14 +270,14 @@ mod tests {
 
     #[test]
     fn junk_goes_and_a_trap_and_anothers_item_stay() {
-        if crate::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
-        let trap = format!("{}001", crate::ice_traps::POOLED);
+        let trap = format!("{}001", zootr_content::ice_traps::POOLED);
         let items = [
             actor::OBJ_RUPEE_GREEN.get(),
             &trap,
-            &crate::foreign::actor(1),
+            &zootr_content::foreign::actor(1),
             item::HOOKSHOT.get(),
         ];
         let (mut history, report) = seed(&items);
@@ -291,14 +291,14 @@ mod tests {
             .collect();
         let hookshot = Got::Item {
             icon: item::HOOKSHOT.to_string(),
-            glyph: crate::inventory::Glyph::Hookshot,
+            glyph: zootr_edits::inventory::Glyph::Hookshot,
         };
         assert_eq!(got, [(2, Got::Trap), (3, Got::Elsewhere), (4, hookshot)]);
     }
 
     #[test]
     fn a_check_names_its_place_area_and_item() {
-        if crate::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let (mut history, report) = seed(&[item::HOOKSHOT.get()]);
@@ -344,7 +344,7 @@ mod tests {
 
     #[test]
     fn the_game_names_each_visit_s_area_and_age() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let (mut history, report) = seed(&[]);
@@ -374,12 +374,12 @@ mod tests {
     /// and keep ticks and visits, and the timeline reads them back.
     #[test]
     fn a_played_run_reads_back_in_order_with_its_areas() {
-        use crate::gamedata::GameData;
-        use crate::savefile::Change;
-        use crate::tracker::Tracker;
         use ounce_formats::BOOL;
+        use zootr_game::gamedata::GameData;
+        use zootr_game::savefile::Change;
+        use zootr_seed::tracker::Tracker;
 
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         // Three chests and each one's opened flag.
@@ -405,7 +405,7 @@ mod tests {
         let (mut history, _) = seed(&[]);
         let report = Report {
             spots,
-            ..crate::generate::fixture::report(0)
+            ..zootr_seed::generate::fixture::report(0)
         };
         let (forest, field) = (
             map::KOKIRI_FOREST_CHILD.get(),
@@ -451,7 +451,7 @@ mod tests {
 
     #[test]
     fn a_check_marked_got_by_hand_counts_without_a_tick() {
-        if crate::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let (mut history, report) = seed(&[item::HOOKSHOT.get(), item::HOOKSHOT.get()]);

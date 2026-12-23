@@ -12,22 +12,22 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr::area_volumes::Regions;
-use zootr::config::Config;
-use zootr::generate::DoorKind;
-use zootr::generate::plando::{self, PlandoPins};
-use zootr::history::History;
-use zootr::map::art::{Area, Floor};
-use zootr::map::links::Link;
-use zootr::map::nearby::{self, Near, Way};
-use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
-use zootr::map::rooms::GameRoom;
-use zootr::map::states::Following;
-use zootr::per_dump::kept;
+use zootr_derive::map::drawn::Drawn;
+use zootr_derive::map::with_plans;
+use zootr_game::per_dump::kept;
 use zootr_live::dev::on_map::Here;
 use zootr_live::dev::stand::Spot;
-use zootr_live::map::drawn::Drawn;
-use zootr_live::map::with_plans;
+use zootr_logic::area_volumes::Regions;
+use zootr_seed::generate::DoorKind;
+use zootr_seed::generate::plando::{self, PlandoPins};
+use zootr_seed::map::art::{Area, Floor};
+use zootr_seed::map::links::Link;
+use zootr_seed::map::nearby::{self, Near, Way};
+use zootr_seed::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
+use zootr_seed::map::rooms::GameRoom;
+use zootr_seed::map::states::Following;
+use zootr_services::config::Config;
+use zootr_services::history::History;
 
 use crate::baked::{Bake, Baked};
 use crate::bench::Benches;
@@ -242,7 +242,7 @@ pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
     blocking(move || {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        let found = zootr_live::map::room_links::links(&config.romfs()?, &game, &map)?;
+        let found = zootr_derive::map::room_links::links(&config.romfs()?, &game, &map)?;
         let links = found.map(|f| f.links).unwrap_or_default();
         Ok((links.into_iter())
             .map(|l| GameLink {
@@ -310,7 +310,7 @@ pub(crate) async fn map_floor_zones(map: String) -> Res<Vec<FloorZone>> {
 
 /// [`map_floor_zones`], built.
 fn floor_zones_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<FloorZone>> {
-    let zones = zootr_live::map::zones::zones(romfs, game, map)?;
+    let zones = zootr_derive::map::zones::zones(romfs, game, map)?;
     Ok((zones.into_iter())
         .map(|z| FloorZone {
             room: z.room,
@@ -360,7 +360,7 @@ pub(crate) async fn map_objects(map: String) -> Res<Vec<MapObject>> {
 
 /// [`map_objects`], built.
 fn map_objects_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<MapObject>> {
-    let (objects, _) = zootr_live::map::objects::objects(romfs, game, map)?;
+    let (objects, _) = zootr_derive::map::objects::objects(romfs, game, map)?;
     Ok((objects.into_iter())
         .map(|o| MapObject {
             kind: o.kind.name().to_string(),
@@ -427,7 +427,7 @@ pub(crate) async fn map_hooks(map: String) -> Res<Vec<MapHook>> {
 
 /// [`map_hooks`], built.
 fn map_hooks_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<MapHook>> {
-    let (hooks, zones) = zootr_live::map::hooks::hooks(romfs, game, map)?;
+    let (hooks, zones) = zootr_derive::map::hooks::hooks(romfs, game, map)?;
     let said = |z: usize| {
         let zone = &zones[z];
         let surface = zone.surface.name();

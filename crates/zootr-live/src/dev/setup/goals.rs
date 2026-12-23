@@ -1,11 +1,11 @@
 //! A test setup's goal lines, as the game holds them: a compare on one
-//! value, or a goal (`zootr::goals`).
+//! value, or a goal (`zootr_logic::goals`).
 
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 
-use crate::gamedata::GameData;
 use crate::live;
+use zootr_game::gamedata::GameData;
 
 /// One of a test setup's goals, read from the game.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -72,11 +72,11 @@ impl Goal {
 
 /// A goal line: a compare on one value the game holds, `NAME=VALUE` or
 /// `>`, `<`, `>=`, `<=` (on an Int, or an Enum's order), or else a goal
-/// (`3 of medallions`, `zootr::goals`).
+/// (`3 of medallions`, `zootr_logic::goals`).
 #[derive(Debug)]
 pub enum GoalLine<'a> {
     Raw(&'a str, Cmp, &'a str),
-    Goal(zootr::goals::Goal),
+    Goal(zootr_logic::goals::Goal),
 }
 
 /// How a raw [`GoalLine`] compares the value it reads with its own.
@@ -139,7 +139,7 @@ impl GoalLine<'_> {
 /// `text` as a [`GoalLine`].
 pub fn goal_line(text: &str) -> Result<GoalLine<'_>> {
     let Some(at) = text.find(['=', '<', '>']) else {
-        return Ok(GoalLine::Goal(zootr::goals::Goal::parse(text)?));
+        return Ok(GoalLine::Goal(zootr_logic::goals::Goal::parse(text)?));
     };
     let (name, rest) = text.split_at(at);
     let (cmp, value) = match (&rest[..1], rest[1..].strip_prefix('=')) {
@@ -159,7 +159,7 @@ mod tests {
     use anyhow::anyhow;
 
     use super::*;
-    use crate::known::{flag, item};
+    use zootr_game::known::{flag, item};
 
     #[test]
     fn a_goal_holds_when_the_game_shows_its_value() {

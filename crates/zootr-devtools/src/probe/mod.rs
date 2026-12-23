@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
-use crate::items::show;
+use zootr_game::items::show;
 
 mod actors;
 mod args;
@@ -100,7 +100,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         ),
         Probe::Hash { text } => {
             text.iter().for_each(|t| {
-                let (data, ours) = (murmur3(t), crate::known::hash(t));
+                let (data, ours) = (murmur3(t), zootr_game::known::hash(t));
                 println!("{data:08x} n!({ours:#018x}) {t}");
             });
             Ok(())
@@ -131,7 +131,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Mesh { boxes: true, .. } => collision::boxes(romfs, game),
         Probe::Mesh { name, .. } => {
             let name = name.context("a mesh's name")?;
-            let mesh = crate::nav::mesh::mesh(romfs, game, &name)?
+            let mesh = zootr_derive::nav::mesh::mesh(romfs, game, &name)?
                 .with_context(|| format!("the dump has no mesh {name}"))?;
             let xyz = |p: [f32; 3]| format!("{:.3},{:.3},{:.3}", p[0], p[1], p[2]);
             let (lo, hi) = mesh.bounds().context("the mesh has no vertices")?;
@@ -184,7 +184,8 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Collision {
             types: Some(mesh), ..
         } => {
-            let bytes = crate::nav::dump_file(romfs, game, &format!("Phive/Shape/Dcc/{mesh}."))?;
+            let bytes =
+                zootr_derive::nav::dump_file(romfs, game, &format!("Phive/Shape/Dcc/{mesh}."))?;
             let bytes = bytes.with_context(|| format!("no mesh {mesh}"))?;
             print_types(&bytes)?;
             let m = ounce_formats::ShapeMesh::parse(&bytes)?;
@@ -192,7 +193,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             for (key, tag) in &m.tag_runs {
                 println!("tag run {key:#x} ({key}) -> {tag}");
             }
-            let filter = crate::nav::filter::Filter::get(romfs)?;
+            let filter = zootr_derive::nav::filter::Filter::get(romfs)?;
             for (i, mat) in m.materials.iter().enumerate() {
                 let name =
                     |names: &[String], n: u32| names.get(n as usize).cloned().unwrap_or_default();
@@ -241,9 +242,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         }
         Probe::Icons { pattern, out } => icons(romfs, game, &pattern, &out),
         Probe::Uvs { pattern, out } => uvs::uvs(romfs, game, &pattern, &out),
-        Probe::Marks { out } => crate::marks::preview(romfs, &out),
-        Probe::ChuBagIcons { out } => crate::bombchu_bags::preview(romfs, &out),
-        Probe::Chests { out } => crate::chest_looks::preview(romfs, &out),
+        Probe::Marks { out } => zootr_content::marks::preview(romfs, &out),
+        Probe::ChuBagIcons { out } => zootr_content::bombchu_bags::preview(romfs, &out),
+        Probe::Chests { out } => zootr_edits::chest_looks::preview(romfs, &out),
         Probe::Materials { model } => colors::materials(romfs, game, &model),
         Probe::Textures { file, out } => colors::textures(romfs, game, &file, out.as_deref()),
         Probe::Model { model, raw } => colors::model(romfs, game, &model, raw.as_deref()),
@@ -262,7 +263,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Pouch { slot, all } => pouch(romfs, &slot, all),
         Probe::Places { filter } => {
             let filter = filter.unwrap_or_default().to_lowercase();
-            for place in crate::dev::places(romfs)? {
+            for place in zootr_live::dev::places(romfs)? {
                 let place = place.to_string();
                 if place.to_lowercase().contains(&filter) {
                     println!("{place}");
@@ -283,12 +284,14 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             triggers,
             params,
         } => {
-            let file = romfs.read(crate::known::SOUNDS)?;
+            let file = romfs.read(zootr_game::known::SOUNDS)?;
             let grep = grep.unwrap_or_default().to_lowercase();
             if params {
                 let every = user == "*";
                 let users = match every {
-                    true => crate::audio::banked_users(&romfs.read(crate::known::BANKS)?)?,
+                    true => zootr_cosmetics::audio::banked_users(
+                        &romfs.read(zootr_game::known::BANKS)?,
+                    )?,
                     false => vec![user],
                 };
                 for user in users {
@@ -377,7 +380,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Shops { seed } => shops(romfs, seed),
         Probe::Pool { seed, untracked } => pool(romfs, seed, untracked),
         Probe::Ledger { unknown } => {
-            crate::ledger::print(&crate::sweep::ledger::build(romfs)?, unknown)
+            zootr_seed::ledger::print(&zootr_live::sweep::ledger::build(romfs)?, unknown)
         }
     }
 }

@@ -8,9 +8,9 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::generate::Spot;
-use crate::map::art::{Area, Floor};
-use crate::map::pins::{self, LEFT_OUT, Pin};
+use zootr_seed::generate::Spot;
+use zootr_seed::map::art::{Area, Floor};
+use zootr_seed::map::pins::{self, LEFT_OUT, Pin};
 
 /// Why a check has no pin the map shows.
 #[derive(Debug, PartialEq)]
@@ -152,9 +152,9 @@ struct Dumped {
 
 impl Dumped {
     fn read(romfs: &Romfs, game: &Path) -> Result<Self> {
-        use crate::map::{drawn, with_plans};
+        use zootr_derive::map::{drawn, with_plans};
         let heights = with_plans::floors(romfs, game)?;
-        let spots = crate::generate::plando::pins(romfs, &heights)?.spots;
+        let spots = zootr_seed::generate::plando::pins(romfs, &heights)?.spots;
         let pins = pins::pins_on(romfs, &heights, &spots)?;
         let pictures = with_plans::baked(romfs, game)?;
         let (areas, floors) = drawn::pictured(romfs, game, &pictures)?;
@@ -182,9 +182,9 @@ impl Dumped {
 /// its area placing it or one.
 pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
     let dumped = Dumped::read(romfs, game)?;
-    let stand_ins = crate::map::givers::givers(romfs)?;
+    let stand_ins = zootr_seed::map::givers::givers(romfs)?;
     let mut placed: HashMap<u64, Vec<String>> = HashMap::new();
-    for (map, list) in crate::placed::placed_by_map(romfs, |_| true)? {
+    for (map, list) in zootr_game::placed::placed_by_map(romfs, |_| true)? {
         for hash in list.iter().filter_map(|p| p.hash) {
             placed.entry(hash).or_default().push(map.clone());
         }
@@ -229,15 +229,15 @@ pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::map;
+    use zootr_game::known::map;
 
     /// Every check any settings deal shows on some level of the map.
     #[test]
     fn every_check_is_on_the_map() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let dumped = Dumped::read(&romfs, Path::new(crate::game::DEV_DUMP)).unwrap();
+        let dumped = Dumped::read(&romfs, Path::new(zootr_game::game::DEV_DUMP)).unwrap();
         let off: Vec<String> = (dumped.off().iter())
             .map(|(c, why)| format!("{} ({}: {})", c.name(), why.reason(), why.detail()))
             .collect();
@@ -249,10 +249,10 @@ mod tests {
     /// map the host draws (room plans spec).
     #[test]
     fn every_room_plan_holds_its_checks_and_shows_its_badge() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let dumped = Dumped::read(&romfs, Path::new(crate::game::DEV_DUMP)).unwrap();
+        let dumped = Dumped::read(&romfs, Path::new(zootr_game::game::DEV_DUMP)).unwrap();
         let drawn = Drawn {
             floors: &dumped.floors,
         };
@@ -303,10 +303,10 @@ mod tests {
     /// door into the trials on its picture, and the trials' map behind it.
     #[test]
     fn outside_ganon_s_castle_draws_its_door_into_the_trials() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let dumped = Dumped::read(&romfs, game).unwrap();
         let ogc = (dumped.areas.iter())
             .find(|a| a.name == map::GANON_CASTLE.get())
@@ -315,9 +315,9 @@ mod tests {
         let trials = (dumped.areas.iter())
             .find(|a| a.maps[0].as_deref() == Some(map::INSIDE_GANON_CASTLE.get()));
         assert!(trials.is_some_and(|a| a.dungeon), "{trials:?}");
-        let heights = crate::map::with_plans::floors(&romfs, game).unwrap();
-        let regions = crate::area_volumes::Regions::all(&romfs).unwrap();
-        let links = crate::map::links::links(&romfs, &heights, &regions).unwrap();
+        let heights = zootr_derive::map::with_plans::floors(&romfs, game).unwrap();
+        let regions = zootr_logic::area_volumes::Regions::all(&romfs).unwrap();
+        let links = zootr_seed::map::links::links(&romfs, &heights, &regions).unwrap();
         let [left, top, w, d] = ogc.frame.unwrap();
         let door = (pins::doors(&links).into_iter()).find(|door| {
             door.dungeon == map::INSIDE_GANON_CASTLE.get()

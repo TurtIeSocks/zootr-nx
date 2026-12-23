@@ -15,12 +15,12 @@ use serde::Serialize;
 
 use super::Dev;
 use super::evidence::{self, Watch, Which};
-use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::live::actors::Hidden;
 use crate::nav::drive::{Drive, Sense};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
+use zootr_game::gamedata::GameData;
 
 /// How far from the pickup each try starts, in m.
 const BACK: f32 = 2.5;

@@ -8,8 +8,8 @@ use ounce_formats::NavMesh;
 use ounce_romfs::Romfs;
 
 use super::formats::print_types;
-use crate::checks::xyz;
-use crate::nav::navmesh_file;
+use zootr_derive::nav::navmesh_file;
+use zootr_game::checks::xyz;
 
 pub(super) fn nav(
     romfs: &Romfs,
@@ -60,17 +60,17 @@ pub(super) fn nav(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::map;
+    use zootr_game::known::map;
 
     /// The runs D start in Kokiri Forest stands on the mesh. Where walk-to
     /// stopped against a tree trunk, Link stood off it, inside the gap the
     /// mesh keeps from walls, with the trunk's border under a metre away.
     #[test]
     fn kokiri_navmesh_matches_where_link_stood() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let mesh = NavMesh::parse(
             &navmesh_file(&romfs, game, map::KOKIRI_FOREST_CHILD)
                 .unwrap()

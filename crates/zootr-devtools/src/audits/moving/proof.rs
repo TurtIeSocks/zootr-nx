@@ -9,8 +9,8 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use crate::audits::benchmark::whole::{Items, Side};
-use crate::rules::Book;
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_logic::rules::Book;
 
 /// The checks of `checks` whose sets in place `id` differ between
 /// `before` and `after`.
@@ -30,7 +30,7 @@ pub(super) fn changed(
 
 /// The place `folder`'s scope id.
 pub(super) fn scope(book: &Book, folder: &str) -> Result<String> {
-    (crate::bare::folders(book).into_iter())
+    (zootr_seed::bare::folders(book).into_iter())
         .find(|(_, f)| f == folder)
         .map(|(id, _)| id)
         .with_context(|| format!("{folder} has no scope"))

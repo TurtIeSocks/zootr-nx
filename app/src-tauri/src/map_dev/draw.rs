@@ -7,10 +7,10 @@ use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr::rules::rooms::draw::{self, Entry, LinkChange, NewLink, Rule};
-use zootr::rules::rooms::edit::LinkAt;
-use zootr::rules::rooms::{Key, Point};
-use zootr::rules::rule_box;
+use zootr_logic::rules::rooms::draw::{self, Entry, LinkChange, NewLink, Rule};
+use zootr_logic::rules::rooms::edit::LinkAt;
+use zootr_logic::rules::rooms::{Key, Point};
+use zootr_logic::rules::rule_box;
 
 use super::rooms::link_key;
 use super::{DevLogics, checkout};

@@ -94,7 +94,7 @@
     ],
     "macOS": {
       "signingIdentity": "-",
-      "entitlements": "../../crates/zootr/live.entitlements"
+      "entitlements": "../../crates/zootr-cli/live.entitlements"
     },
     "createUpdaterArtifacts": true
   },

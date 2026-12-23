@@ -14,8 +14,6 @@ use serde::Deserialize;
 const PREFIXES: [&str; 8] = ["Item", "TBox", "Obj", "Armor", "Npc", "Enemy", "Dm", "Beat"];
 
 /// Where a checkout keeps its [`Lists`], from the workspace root.
-/// `crates/zootr/src/known/guard.toml` links to it for a build from before
-/// the move, which CI scans with until each runner has a newer one.
 const LISTS: &str = "crates/zootr-game/src/known/guard.toml";
 
 /// What the guard scans and skips: `guard.toml`, read from the tree being

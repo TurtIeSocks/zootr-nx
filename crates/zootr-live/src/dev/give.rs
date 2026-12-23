@@ -6,10 +6,11 @@ use std::fmt;
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 
-use crate::gamedata;
-use crate::gamedata::GameData;
-use crate::vocab::Item;
-use crate::{keys, starting};
+use zootr_game::gamedata;
+use zootr_game::gamedata::GameData;
+use zootr_ids::starting;
+use zootr_ids::vocab::Item;
+use zootr_logic::keys;
 
 /// One thing giving an item does.
 #[derive(Debug, PartialEq)]
@@ -161,8 +162,8 @@ const CLOSEST: usize = 5;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dungeon::Dungeon;
-    use crate::known::item;
+    use zootr_game::known::item;
+    use zootr_ids::dungeon::Dungeon;
 
     #[test]
     fn a_key_given_in_its_dungeon_is_counted_there() {
@@ -186,7 +187,7 @@ mod tests {
     }
 
     fn gd() -> Option<GameData> {
-        let romfs = crate::game::dev_dump()?;
+        let romfs = zootr_game::game::dev_dump()?;
         Some(GameData::load(&romfs).unwrap())
     }
 
@@ -229,7 +230,7 @@ mod tests {
         let given = gift(&gd, Item::Bombs.word(), 1).unwrap();
         assert!(!given.level && !given.grants.is_empty(), "{given:?}");
         assert_eq!(given.grants, grants(starting::chest_item(bombs).get()));
-        let line = &crate::progressive::NAMED[0];
+        let line = &zootr_ids::progressive::NAMED[0];
         for name in [line.word(), line.id()] {
             let given = gift(&gd, &name, 1).unwrap();
             assert_eq!((given.grants, given.level), (grants(line.top()), true));

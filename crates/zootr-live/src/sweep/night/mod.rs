@@ -17,24 +17,24 @@ use super::plan::{Planned, Trigger, plan};
 use super::resume::{Resume, Yielding};
 use super::spot::Sweeper;
 use super::verdict::Verdict;
-use crate::config::Target;
 use crate::dev::{self, Dev};
-use crate::game::Release;
-use crate::gamedata::GameData;
-use crate::generate::{self, Extras, Report};
-use crate::install;
-use crate::known::{Name, actor};
 use crate::live::{self, Game};
-use crate::names::slug;
 use crate::play::{Input, Start, boot};
-use crate::progress::Run;
-use crate::savefile;
-use crate::settings::{
+use zootr_game::game::Release;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{Name, actor};
+use zootr_game::names::slug;
+use zootr_game::progress::Run;
+use zootr_game::savefile;
+use zootr_ids::settings::{
     At, Beans, ChestSize, DungeonKeys, DungeonRewards, Enemies, FortressKeys, Frogs, MapsCompasses,
     OpenForest, Scrubs, Setting, Settings, Skip,
 };
-use crate::starting;
-use crate::vocab::Item;
+use zootr_ids::starting;
+use zootr_ids::vocab::Item;
+use zootr_seed::generate::{self, Extras, Report};
+use zootr_services::config::Target;
+use zootr_services::install;
 
 mod known;
 
@@ -310,7 +310,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     ) -> Result<Ended> {
         let (mix, settings) = mix(self.mix.unwrap_or(round));
         let seed = (resume.as_ref().map(|r| r.seed).or(self.seed))
-            .unwrap_or_else(|| crate::rng::time_seed() % 1_000_000);
+            .unwrap_or_else(|| zootr_game::rng::time_seed() % 1_000_000);
         let mut resume = resume.unwrap_or(Resume {
             round,
             seed,
@@ -639,7 +639,7 @@ fn other_age(
 ) -> Option<Planned> {
     let tried = matches!(verdict, Verdict::Nothing | Verdict::SetupFailed(_)) && !stuck(verdict);
     let m = map(p);
-    if !(tried && p.child.is_none() && !m.is_empty() && crate::placed::era(&m).is_none()) {
+    if !(tried && p.child.is_none() && !m.is_empty() && zootr_game::placed::era(&m).is_none()) {
         return None;
     }
     Some(Planned {
@@ -720,17 +720,17 @@ pub fn name(p: &Planned) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, item, map};
+    use zootr_game::known::{actor, item, map};
 
     /// The sweep installs like every seed: a game that builds the patch
     /// in gets the same code-only exefs patch from two seeds as far apart
     /// as the mixes go, so no round rebuilds it.
     #[test]
     fn every_sweep_seed_leaves_one_exefs_patch() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let _turn = crate::install::INSTALLS.lock().unwrap();
+        let _turn = zootr_services::install::INSTALLS.lock().unwrap();
         let dir = scratch::dir("zootr-sweep-patch");
         let target = Target {
             name: "FakeNative".into(),
@@ -743,7 +743,7 @@ mod tests {
             bridge: None,
             env: vec![],
             harness_env: vec![],
-            rebuild: Some(crate::config::Rebuild::default()),
+            rebuild: Some(zootr_services::config::Rebuild::default()),
             game: None,
             release: None,
             harness: false,
@@ -752,7 +752,7 @@ mod tests {
         wide.set(Setting::Chests, true);
         wide.set(Setting::Keys, DungeonKeys::Singles);
         let places = dev::places(&romfs).unwrap();
-        let h = crate::patch::Hook::of(Release::of(romfs.root()));
+        let h = zootr_patch::patch::Hook::of(Release::of(romfs.root()));
         let code = h.pchtxt(&h.code_patches().unwrap());
         for (seed, settings) in [(1, Settings::new()), (2, wide)] {
             pool(
@@ -763,7 +763,8 @@ mod tests {
                 &places,
             )
             .unwrap();
-            let exefs = std::fs::read_to_string(crate::patch::exefs(&target.mod_dir)).unwrap();
+            let exefs =
+                std::fs::read_to_string(zootr_patch::patch::exefs(&target.mod_dir)).unwrap();
             assert!(
                 exefs == code,
                 "seed {seed}'s exefs patch isn't the code alone"
@@ -910,7 +911,7 @@ mod tests {
                 At::On(id) => format!("{id}=true"),
                 other => other.to_string(),
             };
-            crate::asked::setting(&arg).unwrap();
+            zootr_services::asked::setting(&arg).unwrap();
         }
     }
 }

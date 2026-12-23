@@ -1,4 +1,4 @@
-//! The senses that read the game through the library: `around`, `read`
+//! The senses that read the game through `zootr-live`: `around`, `read`
 //! and `find`.
 
 use rmcp::handler::server::wrapper::Parameters;
@@ -7,7 +7,7 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use zootr::gamedata::GameData;
+use zootr_game::gamedata::GameData;
 use zootr_live::dev::checked::Checked;
 use zootr_live::nav::shove;
 use zootr_live::{around, dev, find};

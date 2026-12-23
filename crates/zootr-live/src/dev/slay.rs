@@ -23,14 +23,14 @@ use ounce_romfs::{ActorPack, Romfs};
 use serde::Serialize;
 
 use super::Dev;
-use crate::actors::ENEMY;
-use crate::enemies::shuffle::EnemyMap;
-use crate::known::{Name, field, flow};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
-use crate::per_dump::PerDump;
-use crate::placed;
 use crate::target::Refused::Unplaced;
+use zootr_edits::enemies::shuffle::EnemyMap;
+use zootr_game::actors::ENEMY;
+use zootr_game::known::{Name, field, flow};
+use zootr_game::per_dump::PerDump;
+use zootr_game::placed;
 
 /// How long an enemy gets to die, and how often it's looked at. One that
 /// moves after the write is awake and dying, and gets [`DYING`]: a ReDead
@@ -159,15 +159,15 @@ impl fmt::Display for Quarry {
 /// The installed seed's enemy draw: empty with none installed, or one
 /// that keeps every enemy where the game puts it.
 fn installed_draw(romfs: &Romfs) -> Result<EnemyMap> {
-    let history = crate::history::History::load()?;
+    let history = zootr_services::history::History::load()?;
     let Ok(entry) = history.installed_entry() else {
         return Ok(EnemyMap::new());
     };
-    let new_game = crate::settings::NewGame {
+    let new_game = zootr_ids::settings::NewGame {
         seed: entry.brief.seed,
-        ..crate::start_edits::new_game(&entry.settings)?
+        ..zootr_edits::start_edits::new_game(&entry.settings)?
     };
-    crate::enemies::shuffle::draw(romfs, &new_game)
+    zootr_edits::enemies::shuffle::draw(romfs, &new_game)
 }
 
 /// An enemy near Link, with the Life it has left.
@@ -737,7 +737,7 @@ pub(crate) fn death_event(romfs: &Romfs, actor: &str) -> Result<Option<String>> 
 /// spell every key out (`Die` reads back as its hash).
 fn entry<'a>(map: &'a BymlMap, key: &Name) -> Option<&'a ounce_formats::Byml> {
     map.iter()
-        .find(|(k, _)| crate::known::hash(k) == key.0)
+        .find(|(k, _)| zootr_game::known::hash(k) == key.0)
         .map(|(_, v)| v)
 }
 
@@ -755,7 +755,7 @@ mod tests {
     use oot_api::Placement;
 
     use super::*;
-    use crate::known::actor;
+    use zootr_game::known::actor;
 
     #[test]
     fn lines_end_without_a_blank_one() {
@@ -771,12 +771,12 @@ mod tests {
 
     #[test]
     fn a_boss_dies_by_the_event_its_pack_names_and_a_plain_enemy_by_none() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let bongo = death_event(&romfs, actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO.get()).unwrap();
         // Bongo Bongo's death plays the Shadow Temple's boss win.
-        let win = crate::known::hash(&bongo.unwrap());
+        let win = zootr_game::known::hash(&bongo.unwrap());
         assert_eq!(win, 0x6889_67dc_90ee_725a);
         assert_eq!(
             death_event(&romfs, actor::ENEMY_DEKUBABA.get()).unwrap(),

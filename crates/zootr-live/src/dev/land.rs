@@ -61,7 +61,7 @@ fn busy_with(s: &State, map: &str) -> String {
 mod tests {
     use super::*;
     use crate::dev::Switches;
-    use crate::known::map;
+    use zootr_game::known::map;
 
     #[test]
     fn a_teleport_that_never_lands_says_what_held_it() {

@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::rules::halves::{Block, blocks};
+use zootr_logic::rules::halves::{Block, blocks};
 
 /// The tables a hand file of each kind loses whole: the room layer's
 /// links and switches, and the seeds only derive read.

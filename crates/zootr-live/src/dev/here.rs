@@ -6,8 +6,8 @@ use anyhow::{Result, ensure};
 use serde::Serialize;
 
 use super::Dev;
-use crate::dungeon::Dungeon;
 use crate::live::Memory;
+use zootr_ids::dungeon::Dungeon;
 
 /// `DungeonRoom`: the dungeon room Link stands in.
 const DUNGEON_ROOM: u32 = 0x9b529f63;
@@ -34,7 +34,7 @@ impl fmt::Display for Here {
 
 impl Dev {
     pub fn here(&self) -> Result<Here> {
-        let at = crate::checks::xyz(self.link()?);
+        let at = zootr_game::checks::xyz(self.link()?);
         let (map, room) = self.map_room()?;
         let dungeon = Dungeon::from_name(&map);
         Ok(Here {

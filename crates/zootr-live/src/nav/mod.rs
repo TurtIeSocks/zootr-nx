@@ -1,8 +1,6 @@
 //! Getting Link around a map of the running game: walking a route, using
 //! what's there, and reading where he is. The map itself, its graph and its
-//! routes are `zootr-derive`'s, at the same paths.
-
-pub use zootr_derive::nav::*;
+//! routes are [`zootr_derive::nav`].
 
 pub mod act;
 pub mod breach;

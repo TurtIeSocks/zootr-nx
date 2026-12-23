@@ -5,14 +5,14 @@ use anyhow::{Context, Result};
 use ounce_formats::{BymlDoc, Fields, paths};
 use ounce_romfs::Romfs;
 
-use crate::actors;
 use crate::dev::Dev;
-use crate::gamedata;
-use crate::gamedata::{GameData, got_flag, got_item};
-use crate::known::{FlagName, Name, field, flag};
 use crate::live;
-use crate::progressive;
-use crate::savefile::Change;
+use zootr_game::actors;
+use zootr_game::gamedata;
+use zootr_game::gamedata::{GameData, got_flag, got_item};
+use zootr_game::known::{FlagName, Name, field, flag};
+use zootr_game::savefile::Change;
+use zootr_ids::progressive;
 
 /// The item's IsGet flags and stock, and the get-item message, to tell
 /// when it lands.
@@ -200,8 +200,8 @@ impl Watch {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, flag, item};
     use ounce_formats::BOOL;
+    use zootr_game::known::{actor, flag, item};
 
     /// A change as the save reports it: an `IsGet` flag is a Bool.
     fn change(name: &str, change: &str) -> Change {
@@ -240,7 +240,7 @@ mod tests {
             twins(item::SCALE_SILVER),
             [
                 item::SCALE_SILVER.get(),
-                crate::bronze_scale::SCALE.get(),
+                zootr_content::bronze_scale::SCALE.get(),
                 item::SCALE_GOLD.get()
             ]
         );
@@ -248,7 +248,7 @@ mod tests {
 
     #[test]
     fn a_gear_pickup_is_watched_as_the_gear_it_is_owned_as() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let names = owned_as(&romfs, actor::OBJ_ARMOR_GORON).unwrap();
@@ -258,7 +258,7 @@ mod tests {
 
     #[test]
     fn a_pickup_is_watched_as_the_item_row_counting_the_same_thing() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let obj = |i: &Name| format!("Obj_{}", i.get().strip_prefix("Item_").unwrap());

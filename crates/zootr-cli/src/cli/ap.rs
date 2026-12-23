@@ -6,12 +6,12 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 use super::args::Install;
-use crate::ap::bench::{self, Row, RunInfo};
-use crate::ap::room::{self, Archipelago, Room, SLOTS};
-use crate::ap::there::There;
-use crate::config::Config;
-use crate::game;
-use crate::progress::Run;
+use zootr_ap::bench::{self, Row, RunInfo};
+use zootr_ap::room::{self, Archipelago, Room, SLOTS};
+use zootr_ap::there::There;
+use zootr_game::game;
+use zootr_game::progress::Run;
+use zootr_services::config::Config;
 
 /// The machine the config calls `name`.
 fn there(name: &str) -> Result<There> {
@@ -107,7 +107,7 @@ pub(super) struct Bench {
 
 /// The `znx` world this checkout exports.
 fn world() -> PathBuf {
-    crate::ap::data_dir().join("..")
+    zootr_ap::data_dir().join("..")
 }
 
 fn home() -> Result<PathBuf> {
@@ -154,7 +154,7 @@ pub(super) fn room_command(game: &Path, cmd: RoomCommand) -> Result<()> {
         }
         RoomCommand::Setup { on, at } => {
             let ap = Archipelago::find(at.archipelago, &home)?;
-            let rev = crate::ap::bench::git(&ap.checkout, &["rev-parse", "HEAD"])?;
+            let rev = zootr_ap::bench::git(&ap.checkout, &["rev-parse", "HEAD"])?;
             there(&on)?.setup(&rev)?;
             println!("Archipelago {} ready on {on}", &rev[..9]);
             Ok(())
@@ -268,7 +268,7 @@ fn live(
     preset: &str,
     args: &Bench,
 ) -> Result<Vec<bench::Sample>> {
-    crate::turn::hold(&crate::turn::session())?;
+    zootr_services::turn::hold(&zootr_services::turn::session())?;
     if Room::load(home)?.is_some() {
         own(&["ap", "room", "down"])?;
     }
@@ -287,13 +287,13 @@ fn live(
         up.extend(["--on", on]);
     }
     own(&up)?;
-    let session = crate::turn::session();
+    let session = zootr_services::turn::session();
     let measured = (|| {
         own(&["boot", "--session", &session, "--new"])?;
         own(&["dev", "switches", "health"])?;
         let room = Room::load(home)?.context("the room didn't come up")?;
         let attach = || super::running::attach(true);
-        crate::ap::bench_live::live(romfs, &room, attach()?, attach()?, input()?.as_mut())
+        zootr_live::ap::bench_live::live(romfs, &room, attach()?, attach()?, input()?.as_mut())
     })();
     let quit = input().and_then(|mut i| i.quit());
     let down = own(&["ap", "room", "down"]);
@@ -303,7 +303,7 @@ fn live(
     Ok(samples)
 }
 
-fn input() -> Result<Box<dyn crate::play::Input>> {
+fn input() -> Result<Box<dyn zootr_live::play::Input>> {
     Ok(super::running::target_input()?.1)
 }
 

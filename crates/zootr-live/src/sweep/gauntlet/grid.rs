@@ -11,9 +11,10 @@ use oot_api::Check;
 use serde::Serialize;
 
 use super::loads;
-use crate::dungeon::Dungeon;
-use crate::known::{Name, actor, item};
-use crate::{ice_traps, keys};
+use zootr_content::ice_traps;
+use zootr_game::known::{Name, actor, item};
+use zootr_ids::dungeon::Dungeon;
+use zootr_logic::keys;
 
 /// What an item kind is for, so `quick` runs one of each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

@@ -13,10 +13,10 @@ use rmcp::service::{Peer, RequestContext, RoleServer};
 use rmcp::{ServerHandler, schemars, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use zootr_derive::nav::bounds::{Verdict, Where};
 use zootr_live::dev::State;
 use zootr_live::dev::status::Stated;
 use zootr_live::live::GRACE;
-use zootr_live::nav::bounds::{Verdict, Where};
 use zootr_live::target::Target;
 
 use crate::boxes::Role;
@@ -276,7 +276,7 @@ impl Server {
         self.said(tool, logged, said.unwrap_or_else(|said| *said))
     }
 
-    /// [`Server::played`] for a verb that takes the game as the library's
+    /// [`Server::played`] for a verb that takes the game as `zootr-live`'s
     /// verbs do.
     async fn reaching<A: Serialize + Send + 'static, R: Send + 'static>(
         &self,
@@ -462,7 +462,7 @@ impl Server {
             let id = name
                 .strip_prefix('f')
                 .is_some_and(|n| n.parse::<u32>().is_ok());
-            if !zootr::kept::plain(name) || id {
+            if !zootr_services::kept::plain(name) || id {
                 let why =
                     format!("an evidence name is one plain word, not a frame's id: not {name:?}");
                 return Err(Said::refused("bad name", why).into());
@@ -532,19 +532,19 @@ impl ServerHandler for Server {
     }
 }
 
-/// An argument as the library `read` it, or the refusal that it's a bad
+/// An argument as `zootr-live` `read` it, or the refusal that it's a bad
 /// `what`: the game is never reached.
 fn argued<T>(what: &str, read: anyhow::Result<T>) -> Result<T, Box<Said>> {
     read.map_err(|e| Said::refused(&format!("bad {what}"), format!("{e:#}")).into())
 }
 
-/// A target as the library reads it, or the refusal that it's a bad
+/// A target as `zootr-live` reads it, or the refusal that it's a bad
 /// `what`.
 fn targeted(what: &str, text: &str) -> Result<Target, Box<Said>> {
     argued(what, text.parse())
 }
 
-/// The library's typed refusal `refused`, as an answer.
+/// `zootr-live`'s typed refusal `refused`, as an answer.
 fn typed(refused: impl std::error::Error + Send + Sync + 'static) -> Box<Said> {
     let said = Said::refusal(&refused.into());
     Box::new(said.expect("a typed refusal is worded"))
@@ -776,7 +776,7 @@ mod tests {
             map: "FakeHill_Child".into(),
             at: "1.0,2.0,3.0".into(),
             child: false,
-            under: zootr_live::nav::bounds::Under::Nothing,
+            under: zootr_derive::nav::bounds::Under::Nothing,
             part: Some("12b".into()),
             reach: None,
             abyss: None,

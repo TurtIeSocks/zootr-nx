@@ -6,12 +6,12 @@ use std::path::Path;
 use anyhow::{Result, anyhow, bail};
 
 use super::{Bridge, Deadline, Memory, Places, global, in_order, mach, read, set};
-use crate::config::Target;
-use crate::game::Release;
-use crate::gamedata::GameData;
-use crate::known::field;
-use crate::patch::Hook;
+use zootr_game::game::Release;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::field;
 use zootr_hook::Build;
+use zootr_patch::patch::Hook;
+use zootr_services::config::Target;
 
 /// The running game, attached for reads and writes.
 pub struct Game {
@@ -113,7 +113,7 @@ impl std::fmt::Display for NotSigned {
             f,
             "this build isn't signed for live reads of process {}\n\
              Build with `make zootr`, or sign this binary:\n  \
-             codesign -f -s - --entitlements crates/zootr/live.entitlements {}",
+             codesign -f -s - --entitlements crates/zootr-cli/live.entitlements {}",
             self.pid,
             exe.display()
         )
@@ -142,7 +142,7 @@ pub const SLOW: &str = "The game isn't answering yet";
 
 /// `raw`, under Live's word for a game still starting.
 fn starting(raw: anyhow::Error) -> anyhow::Error {
-    raw.context(crate::plain::Plain(STARTING.into()))
+    raw.context(zootr_game::plain::Plain(STARTING.into()))
 }
 
 impl Game {

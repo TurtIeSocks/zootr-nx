@@ -21,11 +21,11 @@ use serde::{Deserialize, Serialize};
 use super::Dev;
 use super::body;
 use super::evidence;
-use crate::known::field;
 use crate::live::Memory;
 use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
+use zootr_game::known::field;
 
 /// How many steps a push takes at most, unless told otherwise.
 pub const STEPS: usize = 12;
@@ -377,7 +377,7 @@ pub fn push<M: Memory, I: Input>(
         Toward::Hour(hour) => (axis_of_hour(dev.yaw()?, hour), None),
     };
     let map = dev.state()?.map;
-    let placed = crate::placed::placements_in(romfs, &map)?;
+    let placed = zootr_game::placed::placements_in(romfs, &map)?;
     let scale = (placed.iter().find(|p| p.hash == Some(hash))).map_or([1.0; 3], |p| p.pose.scale);
     let [hx, hz] = halves(romfs, &block.name, scale)?;
     let half = if axis[0] != 0.0 { hx } else { hz };
@@ -469,8 +469,8 @@ mod tests {
     /// Fire Temple's block and the silver one give theirs.
     #[test]
     fn a_blocks_size_comes_from_its_pack_and_scale() {
-        use crate::known::actor;
-        let Some(romfs) = crate::game::dev_dump() else {
+        use zootr_game::known::actor;
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let half = |a: &str, s: f32| halves(&romfs, a, [s; 3]).unwrap();

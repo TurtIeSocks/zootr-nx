@@ -22,10 +22,10 @@ use ounce_formats::vec3::flat;
 use serde::Serialize;
 
 use super::trace::{Sample, Step, Traced, check_settle};
-use super::{CLOCKWISE, eighths, flat_dir};
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::{Input, stick};
+use zootr_derive::nav::{CLOCKWISE, eighths, flat_dir};
 
 /// How long a control line takes to reach Link over the bridge, in s
 /// (room science notes: ~0.1 s).

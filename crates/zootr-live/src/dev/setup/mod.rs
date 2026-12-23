@@ -10,10 +10,11 @@ use serde::Serialize;
 
 use super::give::{Gift, gift};
 use super::{Dev, Place, Request};
-use crate::config::TestSetup;
-use crate::gamedata::{GameData, Info};
 use crate::live::{self, Game, Memory};
-use crate::{nearest, placed, steps, warp};
+use zootr_game::gamedata::{GameData, Info};
+use zootr_game::{nearest, placed, warp};
+use zootr_ids::steps;
+use zootr_services::config::TestSetup;
 
 mod goals;
 pub use goals::{Goal, goal_line};
@@ -365,7 +366,7 @@ fn arrives(romfs: &Romfs, spawn: &str, teleport: bool) -> Result<()> {
     let place = Place::parse(spawn)?;
     match teleport {
         true => super::known(&place, &super::places(romfs)?),
-        false => crate::spawn::check(romfs, spawn),
+        false => zootr_edits::spawn::check(romfs, spawn),
     }
 }
 
@@ -474,8 +475,8 @@ mod tests {
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
     use super::*;
-    use crate::config::TestSetup;
-    use crate::known::{flag, flow, item, map};
+    use zootr_game::known::{flag, flow, item, map};
+    use zootr_services::config::TestSetup;
 
     #[test]
     fn a_value_the_game_doesnt_hold_is_none_and_another_failure_fails_but_in_the_app() {
@@ -509,7 +510,7 @@ mod tests {
     fn a_value_says_its_kind_choices_default_and_what_it_holds() {
         let info = Info {
             kind: "Bool".into(),
-            input: crate::value::Input::Choice,
+            input: zootr_game::value::Input::Choice,
             choices: vec!["true".into(), "false".into()],
             default: Some("false".into()),
         };
@@ -539,8 +540,8 @@ mod tests {
             give: vec![item::TOKEN_GERUDO.to_string()],
             defaults: vec!["A=1".into(), "B=true".into()],
             progress: vec![
-                crate::steps::line(SageOfSpirit::Step02),
-                crate::steps::line(GotoHyruleCastle::Step02),
+                zootr_ids::steps::line(SageOfSpirit::Step02),
+                zootr_ids::steps::line(GotoHyruleCastle::Step02),
             ],
             hour: Some(21),
             near: Some("Npc_G".into()),
@@ -664,7 +665,7 @@ mod tests {
         );
         let err = format!("{:#}", unknown.unwrap_err());
         assert!(
-            err.contains(&crate::steps::line(GotoHyruleCastle::Step02))
+            err.contains(&zootr_ids::steps::line(GotoHyruleCastle::Step02))
                 && err.contains("no such quest"),
             "{err}"
         );
@@ -697,7 +698,7 @@ mod tests {
 
     #[test]
     fn only_a_near_the_map_doesnt_place_is_no_spot_and_a_lost_read_stays_itself() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let looked = |spawn: Option<String>| TestSetup {

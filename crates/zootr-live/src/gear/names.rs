@@ -8,7 +8,7 @@ use serde::Serialize;
 use super::named;
 use super::worn::{KOKIRI_BOOTS, PAIRS};
 use crate::dev::aim::{self, Weapon};
-use crate::known::Name;
+use zootr_game::known::Name;
 
 /// How many of the closest names a word that names no item is offered.
 const CLOSEST: usize = 5;
@@ -82,7 +82,7 @@ fn names_of(typed: &str, items: &[String]) -> Result<Vec<String>, Refused> {
         None => vec![],
     };
     if !named.is_empty() {
-        let menu = crate::inventory::menu().concat();
+        let menu = zootr_edits::inventory::menu().concat();
         let on: Vec<String> = (named.into_iter())
             .filter(|n| menu.iter().any(|m| m.get() == *n))
             .map(str::to_owned)
@@ -102,8 +102,8 @@ fn names_of(typed: &str, items: &[String]) -> Result<Vec<String>, Refused> {
 }
 
 /// The progressive line `word` (its word or id) names.
-fn line(word: &str) -> Option<&'static crate::progressive::Line> {
-    crate::progressive::by_word(word).or_else(|| crate::progressive::by_id(word))
+fn line(word: &str) -> Option<&'static zootr_ids::progressive::Line> {
+    zootr_ids::progressive::by_word(word).or_else(|| zootr_ids::progressive::by_id(word))
 }
 
 /// Whether `word` names an item as [`names_of`] reads it.
@@ -162,7 +162,7 @@ fn aimable(typed: &str, names: &[String]) -> Result<Weapon, Refused> {
     })
 }
 
-/// The menu's names `name` may mean, as [`item`](super::item) reads it from `items`
+/// The menu's names `name` may mean, as [`item`](super::item()) reads it from `items`
 /// (what `find` lists) before the game is read: refused as it refuses
 /// them, and when `aimed` unless one is a weapon.
 pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<String>, Refused> {
@@ -176,8 +176,8 @@ pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, item};
-    use crate::vocab::Item;
+    use zootr_game::known::{actor, item};
+    use zootr_ids::vocab::Item;
 
     /// What `word` names, `find` listing it.
     fn names(word: &str) -> Vec<String> {
@@ -219,7 +219,7 @@ mod tests {
 
     #[test]
     fn a_progressive_word_is_held_by_whichever_level_he_holds() {
-        let line = crate::progressive::named(item::LONGSHOT).unwrap();
+        let line = zootr_ids::progressive::named(item::LONGSHOT).unwrap();
         for word in [line.word(), line.id()] {
             let names = names(&word);
             let held = [item::BOOMERANG, item::LONGSHOT];
@@ -254,11 +254,12 @@ mod tests {
     /// and taken whenever the start word, line or name itself is one the
     /// menu puts on. The words refused as off the menu.
     fn taken_as_the_menu_has_it(items: &[String]) -> Vec<String> {
-        let menu: Vec<&str> = (crate::inventory::menu().concat().into_iter())
+        let menu: Vec<&str> = (zootr_edits::inventory::menu().concat().into_iter())
             .map(|n| n.get())
             .collect();
-        let line =
-            |w: &str| crate::progressive::by_word(w).or_else(|| crate::progressive::by_id(w));
+        let line = |w: &str| {
+            zootr_ids::progressive::by_word(w).or_else(|| zootr_ids::progressive::by_id(w))
+        };
         let mut off = vec![];
         for word in items {
             let own: Vec<&str> = match line(word) {
@@ -291,9 +292,9 @@ mod tests {
 
     #[test]
     fn every_word_and_id_find_offers_is_taken_as_the_menu_has_it() {
-        let menu = crate::inventory::menu().concat();
-        let offered = (crate::starting::word_list().into_iter())
-            .chain(crate::progressive::ids())
+        let menu = zootr_edits::inventory::menu().concat();
+        let offered = (zootr_ids::starting::word_list().into_iter())
+            .chain(zootr_ids::progressive::ids())
             .chain(menu.iter().map(|n| n.get().to_owned()));
         let items: Vec<String> = offered.collect();
         let off = taken_as_the_menu_has_it(&items);
@@ -311,7 +312,7 @@ mod tests {
 
     #[test]
     fn every_name_finds_item_list_holds_is_taken_as_the_menu_has_it() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let items = crate::find::items(&romfs).unwrap();

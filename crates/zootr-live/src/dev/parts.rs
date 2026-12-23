@@ -15,11 +15,11 @@ use serde::Serialize;
 use super::place::nearest_first;
 use super::stand::Spot;
 use super::{Place, spots as spots_in};
-use crate::area_volumes::Regions;
-use crate::map::art::Area;
-use crate::placed::{self, Placement};
-use crate::rules::rooms::{Room, spot};
-use crate::warp::{self, Side};
+use zootr_game::placed::{self, Placement};
+use zootr_game::warp::{self, Side};
+use zootr_logic::area_volumes::Regions;
+use zootr_logic::rules::rooms::{Room, spot};
+use zootr_seed::map::art::Area;
 
 /// How near two door leaves of different rooms stand to be one door's,
 /// in m, as the room derive pairs them.
@@ -228,12 +228,12 @@ fn landings(
 /// What the menu calls an area's map: its age, and whether it's the
 /// alternative one.
 fn map_label(map: &str) -> String {
-    let age = match placed::era(crate::world::plain_map(map)) {
+    let age = match placed::era(zootr_game::world::plain_map(map)) {
         Some(true) => "Child",
         Some(false) => "Adult",
         None => "Map",
     };
-    match crate::world::plain_map(map) != map {
+    match zootr_game::world::plain_map(map) != map {
         true => format!("{age}, alternative"),
         false => age.into(),
     }
@@ -261,7 +261,7 @@ pub fn parts(
         .flat_map(|a| a.maps.iter().flatten().cloned())
         .collect();
     let alternatives: Vec<String> = (maps.iter())
-        .map(|m| crate::world::alternative_map(m))
+        .map(|m| zootr_game::world::alternative_map(m))
         .filter(|m| places.iter().any(|p| &p.map == m))
         .collect();
     maps.extend(alternatives);
@@ -288,7 +288,7 @@ pub fn parts(
         let mut own: Vec<String> = area.maps.iter().flatten().cloned().collect();
         own.dedup();
         let alternatives: Vec<String> = (own.iter())
-            .map(|m| crate::world::alternative_map(m))
+            .map(|m| zootr_game::world::alternative_map(m))
             .filter(|m| maps.contains(m))
             .collect();
         own.extend(alternatives);
@@ -296,7 +296,7 @@ pub fn parts(
             let here = placed.get(map).map(Vec::as_slice).unwrap_or_default();
             let spots = &spots[map.as_str()];
             let all = on(map);
-            let split = regions.get(crate::world::plain_map(map));
+            let split = regions.get(zootr_game::world::plain_map(map));
             let kept = |at: [f32; 3]| match split.map(|r| (r.at(at), r.main())) {
                 None => true,
                 Some((Some(name), _)) => name == area.name,
@@ -354,7 +354,7 @@ pub fn parts(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::placed::Pose;
+    use zootr_game::placed::Pose;
 
     fn leaf(name: &str, hash: u64, at: [f32; 3]) -> Placement {
         Placement {

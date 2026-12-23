@@ -641,7 +641,7 @@ mod tests {
 
     /// Times a tracker update on a seed with every check kind dealt, from
     /// a new file: the counts' budget is 50 ms (needs-n-items spec). Run
-    /// it in release: `cargo test --release -p zootr --lib -- --ignored
+    /// it in release: `cargo test --release -p zootr-seed --lib -- --ignored
     /// standing::tests::a_full_seed --nocapture`.
     #[test]
     #[ignore = "a timing run, in release"]

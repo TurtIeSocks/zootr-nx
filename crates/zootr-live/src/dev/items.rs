@@ -7,11 +7,11 @@ use anyhow::{Result, ensure};
 
 use ounce_formats::murmur3;
 
-use crate::carpenters::{CARD, CLEARED, guards};
-use crate::inventory::{Intent, Inventory, Move};
-use crate::pouch::Pouch;
-use crate::save_editor::{self, ItemsView};
-use crate::steps;
+use zootr_edits::carpenters::{CARD, CLEARED, guards};
+use zootr_edits::inventory::{Intent, Inventory, Move};
+use zootr_ids::pouch::Pouch;
+use zootr_ids::steps;
+use zootr_services::save_editor::{self, ItemsView};
 
 use super::give::Grant;
 use super::{Dev, Request};

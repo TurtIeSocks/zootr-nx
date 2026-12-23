@@ -17,15 +17,16 @@ use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use crate::live::Memory;
-use crate::nav::climb::Climb;
 use crate::nav::drive::{ARRIVE, Drive, Ride};
-use crate::nav::graph::{Graph, NoClimb};
-use crate::nav::kinds;
+use crate::nav::here;
 use crate::nav::went::{Done, Went};
-use crate::nav::{Level, here};
-use crate::placed::Placement;
 use crate::play::Input;
 use crate::target;
+use zootr_derive::nav::Level;
+use zootr_derive::nav::climb::Climb;
+use zootr_derive::nav::graph::{Graph, NoClimb};
+use zootr_derive::nav::kinds;
+use zootr_game::placed::Placement;
 
 /// How long a climb takes at most: the walk, the ride and their grace.
 pub const BUDGET: Duration = Duration::from_secs(60);
@@ -315,8 +316,8 @@ fn refused(placement: &Placement, why: Option<String>, nearest: Vec<Nearby>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nav::graph::step_up;
     use crate::nav::went::Reason;
+    use zootr_derive::nav::graph::step_up;
 
     fn climb_at(name: &str, hash: Option<u64>, x: f32) -> Climb {
         Climb {
@@ -340,7 +341,7 @@ mod tests {
 
     /// A floor at 0 and a ledge at 6 beside it, as the climbs of `rise` link.
     fn ledge() -> ounce_formats::NavMesh {
-        use crate::nav::fixture::{mesh, quad};
+        use zootr_derive::nav::fixture::{mesh, quad};
         mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0), quad(0.0, 4.0, 4.0, 8.0, 6.0)])
     }
 
@@ -369,7 +370,7 @@ mod tests {
 
     #[test]
     fn a_refusal_says_what_the_placement_is_and_the_nearest() {
-        let pot = crate::nav::fixture::turned("Obj_FakePot", Some(7), [0.0; 3], [0.0; 3]);
+        let pot = zootr_derive::nav::fixture::turned("Obj_FakePot", Some(7), [0.0; 3], [0.0; 3]);
         let near = vec![Nearby {
             name: "Obj_FakeLadder".into(),
             hash: 9,
@@ -400,7 +401,7 @@ mod tests {
 
     #[test]
     fn a_climb_kind_with_no_entry_is_part_of_a_linked_climb_or_has_none() {
-        use crate::nav::fixture::turned;
+        use zootr_derive::nav::fixture::turned;
         let floors = ledge();
         let graph = Graph::build(&floors, &[], step_up());
         let upper = turned("Obj_FakeLadder", Some(8), [1.0, 4.0, 4.0], [0.0; 3]);

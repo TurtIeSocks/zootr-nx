@@ -8,10 +8,10 @@ use std::collections::BTreeMap;
 use anyhow::Result;
 
 use super::Verdict;
-use crate::bare::Bare;
-use crate::bare::fewest::{self, Fewest};
-use crate::rules::Book;
-use crate::vocab::place_word;
+use zootr_ids::vocab::place_word;
+use zootr_logic::rules::Book;
+use zootr_seed::bare::Bare;
+use zootr_seed::bare::fewest::{self, Fewest};
 
 /// One check's key counts.
 pub struct KeyRow {
@@ -35,7 +35,7 @@ pub fn rows(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<String, 
         let Some(&check) = checks.get(&hash) else {
             continue;
         };
-        let (node, hand) = (crate::key_rooms::count(check))
+        let (node, hand) = (zootr_logic::key_rooms::count(check))
             .map_or((check.area.as_str(), 0), |(d, k)| (d.name().get(), k));
         let dungeon = place_word(node);
         let verdict = match derived.best {
@@ -45,7 +45,7 @@ pub fn rows(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<String, 
         };
         out.entry(dungeon.to_owned()).or_default().push(KeyRow {
             check: hash,
-            name: crate::check_names::of(hash).unwrap_or("").to_owned(),
+            name: zootr_logic::check_names::of(hash).unwrap_or("").to_owned(),
             part: part.map(String::from),
             hand,
             derived,

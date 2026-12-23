@@ -13,10 +13,10 @@ use serde::Deserialize;
 pub const FILE: &str = "player/limits.toml";
 pub const ARSENAL: &str = "player/arsenal.toml";
 fn text() -> &'static str {
-    crate::rules::data::built_in(FILE)
+    zootr_logic::rules::data::built_in(FILE)
 }
 fn arsenal() -> &'static str {
-    crate::rules::data::built_in(ARSENAL)
+    zootr_logic::rules::data::built_in(ARSENAL)
 }
 
 #[derive(Debug)]
@@ -173,9 +173,9 @@ pub struct Limit {
 }
 
 /// The schemas of [`FILE`] and [`ARSENAL`], by name, for an editor
-/// (`zootr::rules::schema`).
+/// (`zootr_logic::rules::schema`).
 pub fn schemas() -> [(&'static str, serde_json::Value); 2] {
-    use crate::rules::schema::{root, titled};
+    use zootr_logic::rules::schema::{root, titled};
     [
         (
             "limits",
@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn the_limits_schemas_are_fresh() {
-        crate::rules::schema::assert_fresh(&schemas());
+        zootr_logic::rules::schema::assert_fresh(&schemas());
     }
 
     #[test]

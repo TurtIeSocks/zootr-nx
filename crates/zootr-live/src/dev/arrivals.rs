@@ -6,10 +6,10 @@ use std::collections::BTreeSet;
 use serde::Serialize;
 
 use super::Place;
-use crate::dungeon::Dungeon;
-use crate::known::{MapName, Name, field, map};
-use crate::placed::{ADULT, CHILD};
-use zootr::tools::words;
+use zootr_game::known::{MapName, Name, field, map};
+use zootr_game::placed::{ADULT, CHILD};
+use zootr_ids::dungeon::Dungeon;
+use zootr_logic::tools::words;
 
 /// An arrival point, as the dev panel lists it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -275,7 +275,7 @@ const CASTLE_ROAD: &Name = field::MARKET_FRONT_OF_HYRULE_CASTLE;
 
 /// `map` without its age or its alternative state.
 fn folder(map: &str) -> &str {
-    let map = crate::world::plain_map(map);
+    let map = zootr_game::world::plain_map(map);
     (map.strip_suffix(CHILD))
         .or_else(|| map.strip_suffix(ADULT))
         .unwrap_or(map)
@@ -283,7 +283,7 @@ fn folder(map: &str) -> &str {
 
 /// The area's name, or its folder's words when we have none.
 fn area(folder: &str) -> String {
-    crate::areas::area(folder).map_or_else(|_| words(folder), str::to_owned)
+    zootr_ids::areas::area(folder).map_or_else(|_| words(folder), str::to_owned)
 }
 
 /// What `table` holds for `spot`.
@@ -344,8 +344,8 @@ pub fn arrivals(places: &BTreeSet<Place>) -> Vec<Arrival> {
 mod tests {
     use super::*;
     use crate::dev::places;
-    use crate::game::dev_dump;
-    use crate::placed::era;
+    use zootr_game::game::dev_dump;
+    use zootr_game::placed::era;
 
     /// The arrivals `pick` keeps, as `area: name`, each once.
     fn shown(all: &[Arrival], pick: impl Fn(&Arrival) -> bool) -> Vec<String> {
@@ -369,7 +369,7 @@ mod tests {
                 "{p} has no name"
             );
             assert!(
-                folder(&p.map) == ARENA.get() || crate::areas::area(folder(&p.map)).is_ok(),
+                folder(&p.map) == ARENA.get() || zootr_ids::areas::area(folder(&p.map)).is_ok(),
                 "{p}'s area has no name"
             );
         }
@@ -383,7 +383,7 @@ mod tests {
             let mut seen = BTreeSet::new();
             for a in &all {
                 let map = a.place.split('/').next().unwrap();
-                if era(crate::world::plain_map(map)).is_none_or(|c| c == child) {
+                if era(zootr_game::world::plain_map(map)).is_none_or(|c| c == child) {
                     assert!(seen.insert((&a.area, &a.name)), "{a:?} is there twice");
                 }
             }

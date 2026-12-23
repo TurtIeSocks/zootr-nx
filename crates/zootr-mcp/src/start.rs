@@ -5,12 +5,12 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use zootr::asked::{self, Asked, SeedArgs};
-use zootr::config::TestSetup;
-use zootr::generate::{Drafts, Extras};
-use zootr::settings::Settings;
-use zootr::warp::Side;
-use zootr::world::Era;
+use zootr_game::warp::Side;
+use zootr_game::world::Era;
+use zootr_ids::settings::Settings;
+use zootr_seed::generate::{Drafts, Extras};
+use zootr_services::asked::{self, Asked, SeedArgs};
+use zootr_services::config::TestSetup;
 
 /// The seed every start gets unless its `[seed]` says `defaults = false`:
 /// the Randomizer favorite, every cutscene skipped, the forest and the
@@ -125,7 +125,7 @@ impl Start {
     /// The start `dir/NAME.toml`.
     pub fn read(dir: &Path, name: &str) -> Result<Start> {
         ensure!(
-            zootr::kept::plain(name),
+            zootr_services::kept::plain(name),
             "a start's name is one plain word, not {name:?}"
         );
         let path = dir.join(format!("{name}.toml"));
@@ -144,7 +144,7 @@ impl Start {
         for (what, word) in [("build", &start.build), ("game", &start.on)] {
             if let Some(word) = word {
                 ensure!(
-                    zootr::kept::plain(word),
+                    zootr_services::kept::plain(word),
                     "a {what} is one plain word, not {word:?}"
                 );
             }
@@ -227,7 +227,7 @@ impl Start {
         let extras = Extras {
             defaults: [extras.defaults.clone(), rides.defaults].concat(),
             spawn: rides.spawn,
-            give: zootr::starting::seed_gives(&rides.give)?,
+            give: zootr_ids::starting::seed_gives(&rides.give)?,
             progress: rides.progress,
             ..extras
         };
@@ -240,7 +240,7 @@ impl Start {
     /// the song is given again in play, and a give in play records both.
     pub fn live(&self) -> TestSetup {
         let test = self.setup.test();
-        let song = zootr::known::item::MELODY_SCARECROW_SONG.get();
+        let song = zootr_game::known::item::MELODY_SCARECROW_SONG.get();
         match self.save {
             Some(_) => test,
             None => TestSetup {
@@ -258,7 +258,7 @@ impl Start {
 /// `extras` with their random colors and music drawn from it, as
 /// `shuffle` draws them.
 pub fn numbered(seed: Option<u64>, extras: &Extras) -> Result<(u64, Extras)> {
-    let number = seed.unwrap_or_else(zootr::rng::time_seed);
+    let number = seed.unwrap_or_else(zootr_game::rng::time_seed);
     let drawn = extras.clone().styled(extras.drafts.clone(), number)?;
     Ok((number, drawn))
 }
@@ -348,7 +348,7 @@ fn flags(options: &toml::Table) -> (Vec<(String, String)>, Vec<String>) {
 #[cfg(test)]
 mod tests {
     use clap::Parser;
-    use zootr::known::item;
+    use zootr_game::known::item;
 
     use super::*;
 

@@ -88,7 +88,7 @@ enum Command {
 }
 
 fn main() -> Result<()> {
-    zootr::config::Side::Harness.take();
+    zootr_services::config::Side::Harness.take();
     match Cli::parse().command {
         Command::Serve {
             starts,
@@ -105,7 +105,7 @@ fn main() -> Result<()> {
             }
             let files = Files {
                 plays: plays.map_or_else(
-                    || Ok(zootr::logging::logs()?.with_file_name("plays")),
+                    || Ok(zootr_game::logging::logs()?.with_file_name("plays")),
                     anyhow::Ok,
                 )?,
                 run: run.unwrap_or_else(|| session.clone()),
@@ -121,7 +121,7 @@ fn main() -> Result<()> {
             starts,
             built,
         } => {
-            let game = zootr::config::Config::load()?.dump();
+            let game = zootr_services::config::Config::load()?.dump();
             let build = Build::from(built);
             let (checked, placed) = zootr_mcp::check(&game, &starts, &name, &build)?;
             println!("build: {build}");
@@ -134,7 +134,7 @@ fn main() -> Result<()> {
 }
 
 fn served(starts: PathBuf, session: String, on: Option<String>, files: Files) -> Result<()> {
-    zootr::turn::name_session(&session)?;
+    zootr_services::turn::name_session(&session)?;
     let world = Arc::new(Slot::new(starts, session, on));
     #[cfg(unix)]
     let writer = zootr_mcp::stream::protocol_out()?;

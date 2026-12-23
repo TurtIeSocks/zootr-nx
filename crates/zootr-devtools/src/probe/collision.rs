@@ -8,10 +8,10 @@ use ounce_formats::vec3::{add, cross, dot, length, normalized, scale, sub};
 use ounce_romfs::Romfs;
 
 use super::tally;
-use crate::checks::xyz;
-use crate::nav::filter::Filter;
-use crate::nav::mesh::{self, MeshUse};
-use crate::placed;
+use zootr_derive::nav::filter::Filter;
+use zootr_derive::nav::mesh::{self, MeshUse};
+use zootr_game::checks::xyz;
+use zootr_game::placed;
 
 /// How far below a placement's feet its floor may be and still count as
 /// under it, and how far above (a foot sunk into the floor).
@@ -40,7 +40,7 @@ pub fn boxes(romfs: &Romfs, game: &Path) -> Result<()> {
     let filter = Filter::get(romfs)?;
     let name = |names: &[String], n: u32| names.get(n as usize).cloned().unwrap_or_default();
     let mut found = Vec::new();
-    crate::game::each_where(
+    zootr_game::game::each_where(
         game,
         |path| path.starts_with("Phive/Shape/Dcc/") && path.contains("__Physical."),
         |path, data| {
@@ -101,7 +101,7 @@ pub fn boxes(romfs: &Romfs, game: &Path) -> Result<()> {
 pub fn tagged(romfs: &Romfs, game: &Path, tag: &str) -> Result<()> {
     let filter = Filter::get(romfs)?;
     let mut hits = BTreeMap::new();
-    crate::game::each_where(
+    zootr_game::game::each_where(
         game,
         |path| path.starts_with("Phive/Shape/Dcc/"),
         |path, data| {
@@ -229,9 +229,9 @@ fn floors_under(
 ) -> Result<()> {
     let walls = mesh::walls(romfs, game, map, placed)?;
     let stands = |p: &&placed::Placement| {
-        let held = p.name.starts_with("Obj_") && crate::nav::kinds::is_chest_or_pot(&p.name);
+        let held = p.name.starts_with("Obj_") && zootr_derive::nav::kinds::is_chest_or_pot(&p.name);
         uses[p.name.as_str()].1.is_empty()
-            && (held || p.name == crate::known::actor::START_POS.get())
+            && (held || p.name == zootr_game::known::actor::START_POS.get())
     };
     let ring = [(0.0, 0.0)].into_iter().chain((0..8).flat_map(|i| {
         let a = i as f32 * std::f32::consts::FRAC_PI_4;
@@ -321,7 +321,7 @@ fn triangles_at(
             }
         }
     }
-    let round = crate::nav::floors::Round::of(walls);
+    let round = zootr_derive::nav::floors::Round::of(walls);
     let rays_from = if near.is_some() { &[][..] } else { &found[..] };
     for (h, _) in rays_from.iter().filter(|(h, _)| (h - y).abs() <= 0.5) {
         let rays = round.rays([x, *h, z]);

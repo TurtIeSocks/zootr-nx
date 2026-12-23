@@ -6,11 +6,11 @@ use ounce_formats::vec3::dist;
 
 use super::label::Labels;
 use super::{NEAR, confirmed};
-use crate::known::{actor, field};
 use crate::nav::Level;
 use crate::nav::graph::Cross;
 use crate::nav::graph::Graph;
-use crate::rules::rooms;
+use zootr_game::known::{actor, field};
+use zootr_logic::rules::rooms;
 
 /// The faces a walk with nothing on it needs to be a part of its own.
 const BIG_WALK: usize = 200;

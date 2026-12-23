@@ -6,9 +6,9 @@ use std::path::Path;
 
 use anyhow::Result;
 
-use crate::rules::{Book, Ctx, Expr, Need};
-use crate::settings::NewGame;
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_ids::settings::NewGame;
+use zootr_logic::rules::{Book, Ctx, Expr, Need};
 
 pub(super) fn needs(dir: Option<&Path>) -> Result<()> {
     let book = match dir {

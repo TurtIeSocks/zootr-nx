@@ -11,10 +11,10 @@ use anyhow::Result;
 use clap::Subcommand;
 use ounce_romfs::Romfs;
 
-use crate::checks::{self, ItemCheck};
-use crate::dev::{body, stand};
-use crate::nav::{bounds::Sight, kept};
-use crate::placed;
+use zootr_derive::nav::{bounds::Sight, kept};
+use zootr_game::checks::{self, ItemCheck};
+use zootr_game::placed;
+use zootr_live::dev::{body, stand};
 
 #[derive(Subcommand)]
 pub enum Probe {
@@ -34,7 +34,7 @@ fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<String, Vec<Ite
     let mut out: BTreeMap<String, Vec<ItemCheck>> = BTreeMap::new();
     for check in checks::scan(romfs)?
         .into_iter()
-        .chain(crate::holders::roster::all(romfs)?)
+        .chain(zootr_logic::holders::roster::all(romfs)?)
     {
         if area.is_some_and(|a| !check.area.contains(a)) || !seen.insert(check.hash) {
             continue;
@@ -46,7 +46,7 @@ fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<String, Vec<Ite
 
 pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
     let Probe::WarpSpots { area } = probe;
-    let givers = crate::map::givers::givers(romfs)?;
+    let givers = zootr_seed::map::givers::givers(romfs)?;
     let (mut count, mut none) = (0, 0);
     for (area, checks) in by_area(romfs, area.as_deref())? {
         for (map, poses) in placed::poses_in(romfs, &area)? {

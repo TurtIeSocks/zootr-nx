@@ -175,7 +175,7 @@ const MAP: u32 = 49;
 const MAP_SHIFT: u32 = 32 - (64 - MAP);
 
 /// An Int, unsaved: the spot the known poll looks at next
-/// (`zootr::picked::KNOWN_NEXT` names it).
+/// (`zootr_edits::picked::KNOWN_NEXT` names it).
 pub const KNOWN_NEXT: u32 = 0x3583_620d;
 /// How many spots the known poll looks at in one of Link's updates. A full
 /// seed holds about 2,000, so it comes round to each within about half a

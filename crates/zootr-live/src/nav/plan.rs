@@ -7,13 +7,14 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::route::{self, NoRoute, Route};
-use super::{Level, here, kinds};
-use crate::checks::xyz;
+use super::here;
 use crate::dev::Dev;
 use crate::dev::evidence::called;
 use crate::live::Memory;
 use crate::target::Picked;
+use zootr_derive::nav::route::{self, NoRoute, Route};
+use zootr_derive::nav::{Level, kinds};
+use zootr_game::checks::xyz;
 
 /// A route to a placement of the map.
 #[derive(Debug, Serialize)]
@@ -88,13 +89,13 @@ mod tests {
     use ounce_formats::vec3::flat;
 
     use super::*;
-    use crate::known::map;
-    use crate::nav::fixture::{mesh, quad};
-    use crate::nav::graph::{Cross, Via};
+    use zootr_derive::nav::fixture::{mesh, quad};
+    use zootr_derive::nav::graph::{Cross, Via};
+    use zootr_game::known::map;
 
     #[test]
     fn no_route_to_a_ladder_or_a_wall_points_to_climb_and_to_a_pot_doesnt() {
-        use crate::nav::fixture::placed;
+        use zootr_derive::nav::fixture::placed;
         let islands = mesh(&[
             quad(0.0, 0.0, 4.0, 4.0, 0.0),
             quad(10.0, 0.0, 14.0, 4.0, 0.0),
@@ -127,7 +128,7 @@ mod tests {
     /// ways.
     #[test]
     fn a_route_from_the_forest_floor_goes_in_at_mido_s_door() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let game = Path::new("../../dump/oot.nup");

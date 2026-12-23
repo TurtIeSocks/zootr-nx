@@ -7,11 +7,11 @@ use std::collections::BTreeSet;
 
 use ounce_formats::vec3::flat;
 
-use crate::known::actor;
 use crate::nav::graph::{Graph, Hop};
-use crate::placed::Placement;
-use crate::rules::quote;
-use crate::rules::rooms::{Point, UNDER};
+use zootr_game::known::actor;
+use zootr_game::placed::Placement;
+use zootr_logic::rules::quote;
+use zootr_logic::rules::rooms::{Point, UNDER};
 
 use super::confirmed::split;
 use super::render::Traced;
@@ -65,7 +65,7 @@ pub(super) fn trace(
     for p in stones {
         let node = graph.locate(p.pose.at).and_then(|s| room[s.face]);
         if let (Some(name), Some(n)) = (&p.label, node) {
-            traced.stones.push((zootr::known::hash(name), n));
+            traced.stones.push((zootr_game::known::hash(name), n));
         }
     }
 }
@@ -289,7 +289,7 @@ mod tests {
     #[test]
     fn a_grotto_holds_the_parts_under_its_mouth_linked_to_its_landing() {
         use super::super::confirmed::node;
-        use crate::rules::rooms::Key;
+        use zootr_logic::rules::rooms::Key;
         let n = |k: u16| node(3, Key(k));
         let grotto = found([0.0, 100.0, 0.0], n(7));
         let at = |x: u32| match split(x) {
@@ -357,6 +357,6 @@ mod tests {
         let found: Vec<([f32; 3], u32)> =
             traced.grottos.iter().map(|f| (f.mouth, f.land)).collect();
         assert_eq!(found, [([5.0, 10.0, 2.0], 31)]);
-        assert_eq!(traced.stones, [(zootr::known::hash("FakeStone"), 31)]);
+        assert_eq!(traced.stones, [(zootr_game::known::hash("FakeStone"), 31)]);
     }
 }

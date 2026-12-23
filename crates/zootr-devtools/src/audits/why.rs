@@ -8,14 +8,14 @@ use std::fmt::Write;
 use anyhow::{Context, Result, bail};
 use ounce_romfs::Romfs;
 
-use crate::bare::{self, every_check};
-use crate::entrances::Spawns;
-use crate::gamedata::GameData;
-use crate::logic::added;
-use crate::rules::switches::Switches;
-use crate::rules::{Book, Ctx};
-use crate::settings::NewGame;
-use crate::standing::Standing;
+use zootr_game::gamedata::GameData;
+use zootr_ids::settings::NewGame;
+use zootr_logic::entrances::Spawns;
+use zootr_logic::logic::added;
+use zootr_logic::rules::switches::Switches;
+use zootr_logic::rules::{Book, Ctx};
+use zootr_seed::bare::{self, every_check};
+use zootr_seed::standing::Standing;
 
 /// The check `check` names: its hash, or its name, whole or a part only
 /// one check's name holds, in any case.
@@ -56,7 +56,7 @@ pub fn find(book: &Book, check: &str) -> Result<u64> {
 pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
     let name = book.check(hash).map_or("a check", |c| c.name.as_str());
     let mut settings = bare::settings();
-    settings.lay(crate::settings::every_shuffle());
+    settings.lay(zootr_ids::settings::every_shuffle());
     let gd = GameData::load(romfs)?;
     let mut standing = Standing::known(
         romfs,
@@ -116,7 +116,7 @@ pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
 
     writeln!(out, "\n## What code adds\n")?;
     let ctx = Ctx::unrolled(&NewGame::from_settings(&settings)?);
-    let adds = added::of(book, &ctx, &item, &crate::shops::slots(romfs)?)?;
+    let adds = added::of(book, &ctx, &item, &zootr_edits::shops::slots(romfs)?)?;
     if adds.is_empty() {
         writeln!(out, "- nothing")?;
     }

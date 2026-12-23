@@ -4,8 +4,8 @@
 use anyhow::{Result, bail, ensure};
 
 use super::args::TurnArgs;
-use crate::config::Config;
-use crate::turn::{self, Ask, Turn, TurnConfig};
+use zootr_services::config::Config;
+use zootr_services::turn::{self, Ask, Turn, TurnConfig};
 
 /// Prints whose turn it is, after handing it to `to` when given, by Claude
 /// session `session`. With a queue configured, `to` is a step in line.

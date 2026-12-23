@@ -9,17 +9,17 @@ use std::time::Duration;
 
 use anyhow::{Result, anyhow, bail, ensure};
 use tokio::sync::mpsc;
-use zootr::config::TestSetup;
-use zootr::gamedata::GameData;
-use zootr::gamedata::givable;
+use zootr_game::gamedata::GameData;
+use zootr_game::gamedata::givable;
 use zootr_live::dev::arrive;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
 use zootr_live::dev::{EventPlaying, Goal, Halted, NoSpot, Place, State, Switches, climb, slay};
 use zootr_live::gear;
 use zootr_live::live::Deadline;
+use zootr_services::config::TestSetup;
 
-use zootr_live::nav::bounds::{Under, Verdict, Where};
+use zootr_derive::nav::bounds::{Under, Verdict, Where};
 use zootr_live::target;
 
 use crate::frame::{Play, Reach, Run};
@@ -48,7 +48,7 @@ pub fn known() -> Arc<Known> {
 /// Where the fake map's `FakeSign` puts Link.
 pub const SIGN: [f32; 3] = [4.0, 5.0, 6.0];
 
-/// A typed refusal of the library's, or an apply it halted part way.
+/// A typed refusal of `zootr-live`'s, or an apply it halted part way.
 #[derive(Clone)]
 pub enum Refusal {
     Target(target::Refused),
@@ -121,7 +121,7 @@ pub struct Fakes {
     pub states: Arc<AtomicUsize>,
     /// Times a verb asked for the game's parts, which a fake has none of.
     pub reaches: Arc<AtomicUsize>,
-    /// What the library refuses a verb that asks for the game's parts.
+    /// What `zootr-live` refuses a verb that asks for the game's parts.
     refused: Arc<Mutex<Option<Refusal>>>,
     /// The map Link is on.
     map: Arc<Mutex<String>>,
@@ -229,7 +229,7 @@ impl Fakes {
     }
 
     /// A verb that asks for the game's parts is refused `refused` from now
-    /// on, as the library refuses a target or a warp.
+    /// on, as `zootr-live` refuses a target or a warp.
     pub fn refusing(&self, refused: impl Into<Refusal>) {
         *self.refused.lock().unwrap() = Some(refused.into());
     }

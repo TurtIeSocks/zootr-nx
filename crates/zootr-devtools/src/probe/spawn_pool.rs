@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::entrances::{Entrances, LEAVE_AREAS, LEAVE_CHECKS, SpawnPool, Table, leaves};
-use crate::logic::Data;
-use crate::rules::Book;
-use crate::settings::NewGame;
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_ids::settings::NewGame;
+use zootr_logic::entrances::{Entrances, LEAVE_AREAS, LEAVE_CHECKS, SpawnPool, Table, leaves};
+use zootr_logic::logic::Data;
+use zootr_logic::rules::Book;
 
 /// Prints each age's regions with their starts and the chance a roll
 /// lands in each: every region alike, then each start in it. Then each
@@ -44,7 +44,7 @@ pub(super) fn run(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
 
 /// Each start's reach, fewest checks first, `kept` where a roll keeps it.
 fn reaches(romfs: &Romfs, pool: &SpawnPool, book: &Book, new_game: &NewGame) -> Result<()> {
-    let checks = crate::holders::roster::dealt(romfs, new_game)?;
+    let checks = zootr_logic::holders::roster::dealt(romfs, new_game)?;
     let mut data = Data::read(romfs, &checks)?;
     let reaches = pool.reaches(&mut data, book, &checks, new_game, &Entrances::default())?;
     let mut rows: Vec<_> = pool.starts().iter().zip(&reaches).collect();

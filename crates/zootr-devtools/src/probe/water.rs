@@ -7,11 +7,11 @@ use anyhow::Result;
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
-use crate::checks::xyz;
-use crate::nav::Level;
-use crate::nav::disjoint::DisjointSet;
-use crate::nav::graph::{Graph, step_up};
-use crate::nav::water::{NoSwim, Water, bodies};
+use zootr_derive::nav::Level;
+use zootr_derive::nav::disjoint::DisjointSet;
+use zootr_derive::nav::graph::{Graph, step_up};
+use zootr_derive::nav::water::{NoSwim, Water, bodies};
+use zootr_game::checks::xyz;
 
 /// Prints each body of water in `map`: its planes with their surface,
 /// depth and presence, then each two stretches of its shore and the swim
@@ -105,8 +105,8 @@ const SHOWN_WATER: f32 = 4.0;
 /// lies within `within` of `at`, when given.
 fn draw(
     graph: &Graph,
-    waters: &[crate::nav::water::Water],
-    crossings: &[crate::nav::water::Crossing],
+    waters: &[zootr_derive::nav::water::Water],
+    crossings: &[zootr_derive::nav::water::Crossing],
     at: Option<[f32; 3]>,
     within: f32,
 ) -> String {
@@ -208,7 +208,7 @@ fn draw(
 pub fn route(romfs: &Romfs, game: &Path, map: &str, from: [f32; 3], to: [f32; 3]) -> Result<()> {
     let level = Level::of(romfs, game, map)?;
     let graph = level.graph();
-    let route = match crate::nav::route::plan(&graph, from, to) {
+    let route = match zootr_derive::nav::route::plan(&graph, from, to) {
         Ok(route) => route,
         Err(e) => {
             // Each end's face, and how many faces it reaches going forward.

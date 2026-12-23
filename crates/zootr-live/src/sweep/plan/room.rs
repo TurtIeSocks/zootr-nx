@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use crate::known::{FlagName, MapName, Name, actor, field, flag, map};
+use zootr_game::known::{FlagName, MapName, Name, actor, field, flag, map};
 
 /// A map with water that play drains before its low spots can be
 /// reached, and the event that drains it: the Well's first room stays
@@ -81,7 +81,7 @@ mod tests {
     use super::super::tests::seed;
     use super::super::{Planner, Trigger};
     use super::*;
-    use crate::known::map;
+    use zootr_game::known::map;
 
     #[test]
     fn a_chest_in_the_well_is_planned_with_its_water_drained() {
@@ -132,7 +132,7 @@ mod tests {
                 flag::FOREST_TEMPLE_ROOM07_CLEARD.to_string()
             ]
         );
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let mut planner = Planner::new(&romfs, BTreeSet::new());

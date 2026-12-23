@@ -285,7 +285,7 @@ jobs:
       # Makefile does for local builds.
       - name: Sign the CLI for live reads
         if: runner.os == 'macOS'
-        run: codesign -f -s - --entitlements crates/zootr/live.entitlements target/release/zootr
+        run: codesign -f -s - --entitlements crates/zootr-cli/live.entitlements target/release/zootr
 
       - name: Attach the CLI
         if: env.TAGGED == 'true'

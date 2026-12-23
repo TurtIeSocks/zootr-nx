@@ -5,17 +5,17 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use zootr_logic::engine::worst::{Pair, Words};
 
-use crate::bare::{self, Bare};
-use crate::dungeon::Dungeon;
-use crate::logic::Place;
-use crate::logic::scope::Scope;
-use crate::logic::worst::{Atom, Built, OPEN, SETTING, counted, graph, label};
-use crate::rules::rooms::key_rules::{self, KEYS, KeyRule};
-use crate::rules::rooms::tree::DERIVED;
-use crate::rules::{Book, Ctx, Expr, NEVER, always};
-use crate::settings::{At, NewGame};
-use crate::vocab;
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_ids::dungeon::Dungeon;
+use zootr_ids::settings::{At, NewGame};
+use zootr_ids::vocab;
+use zootr_logic::logic::Place;
+use zootr_logic::logic::scope::Scope;
+use zootr_logic::logic::worst::{Atom, Built, OPEN, SETTING, counted, graph, label};
+use zootr_logic::rules::rooms::key_rules::{self, KEYS, KeyRule};
+use zootr_logic::rules::rooms::tree::DERIVED;
+use zootr_logic::rules::{Book, Ctx, Expr, NEVER, always};
+use zootr_seed::bare::{self, Bare};
 
 /// One node's rule: a part of the dungeon at one age.
 #[derive(Debug)]
@@ -262,12 +262,12 @@ mod tests {
     /// the logic now, and every one it makes is read back as written.
     #[test]
     fn the_keys_files_are_fresh() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let book = Book::load().unwrap();
         for (path, fresh) in files(&romfs, &book).unwrap() {
-            let at = std::path::Path::new(crate::rules::LOGIC_DIR).join(&path);
+            let at = std::path::Path::new(zootr_logic::rules::LOGIC_DIR).join(&path);
             let committed = std::fs::read_to_string(at).unwrap_or_default();
             assert!(
                 committed == fresh,

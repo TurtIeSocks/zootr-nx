@@ -13,9 +13,9 @@ use super::judge::Judge;
 use super::night::{self, Night, Round};
 use super::plan::Planned;
 use crate::dev;
-use crate::generate::Extras;
 use crate::play::Input;
-use crate::settings::Settings;
+use zootr_ids::settings::Settings;
+use zootr_seed::generate::Extras;
 
 /// What a drill proves the harness can do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, ValueEnum)]
@@ -241,7 +241,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 &std::fs::read_to_string(&rows).unwrap_or_default(),
             );
             for (d, p) in &drills {
-                if crate::turn::lost(turn) {
+                if zootr_services::turn::lost(turn) {
                     bail!("the turn was lost: stopping before {}", d.name);
                 }
                 eprintln!("run {run}: {}", d.name);
@@ -257,12 +257,12 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::generate::{Extras, generate};
     use crate::sweep::plan::{Trigger, plan};
+    use zootr_seed::generate::{Extras, generate};
 
     #[test]
     fn every_drill_names_a_holder_the_ladders_seed_plans() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let dir = scratch::dir("zootr-drills");
@@ -272,7 +272,7 @@ mod tests {
             SEED,
             &settings().unwrap(),
             &Extras::default(),
-            &crate::progress::Run::silent(),
+            &zootr_game::progress::Run::silent(),
         );
         let report = report.unwrap();
         let planned = plan(&romfs, &report.spots).unwrap();

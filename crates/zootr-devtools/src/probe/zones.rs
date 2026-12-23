@@ -7,8 +7,8 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::checks::xyz;
-use crate::map::zones::{Surface, zones};
+use zootr_derive::map::zones::{Surface, zones};
+use zootr_game::checks::xyz;
 
 /// Prints how many zones each room holds of each surface and their area,
 /// then every zone under the small size, where it lies.

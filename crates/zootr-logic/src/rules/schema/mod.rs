@@ -223,7 +223,7 @@ fn prune(mut schema: Value) -> Value {
     schema
 }
 
-/// The schemas of every logic file the `zootr` crate reads, by name,
+/// The schemas of every logic file the rules read, by name,
 /// their values from the logic built in. The player's limits and
 /// arsenal are `zootr-derive`'s.
 pub fn schemas() -> Result<Vec<(&'static str, Value)>> {

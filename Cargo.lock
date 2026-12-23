@@ -7211,24 +7211,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
-name = "zootr"
-version = "0.38.0"
-dependencies = [
- "oot-dump",
- "workspace-hack",
- "zootr-ap",
- "zootr-content",
- "zootr-cosmetics",
- "zootr-edits",
- "zootr-game",
- "zootr-ids",
- "zootr-logic",
- "zootr-patch",
- "zootr-seed",
- "zootr-services",
-]
-
-[[package]]
 name = "zootr-ap"
 version = "0.38.0"
 dependencies = [
@@ -7281,10 +7263,19 @@ dependencies = [
  "tauri-plugin-updater",
  "tauri-specta",
  "workspace-hack",
- "zootr",
+ "zootr-ap",
  "zootr-cli",
+ "zootr-content",
+ "zootr-cosmetics",
+ "zootr-derive",
+ "zootr-edits",
+ "zootr-game",
  "zootr-hook",
+ "zootr-ids",
  "zootr-live",
+ "zootr-logic",
+ "zootr-seed",
+ "zootr-services",
 ]
 
 [[package]]
@@ -7302,9 +7293,18 @@ dependencies = [
  "serde",
  "serde_json",
  "workspace-hack",
- "zootr",
+ "zootr-ap",
+ "zootr-content",
+ "zootr-cosmetics",
+ "zootr-derive",
  "zootr-devtools",
+ "zootr-edits",
+ "zootr-game",
+ "zootr-ids",
  "zootr-live",
+ "zootr-logic",
+ "zootr-seed",
+ "zootr-services",
 ]
 
 [[package]]
@@ -7376,8 +7376,12 @@ dependencies = [
  "specta",
  "toml 1.2.1+spec-1.1.0",
  "workspace-hack",
- "zootr",
- "zootr-hook",
+ "zootr-content",
+ "zootr-edits",
+ "zootr-game",
+ "zootr-ids",
+ "zootr-logic",
+ "zootr-seed",
  "zstd",
 ]
 
@@ -7396,10 +7400,19 @@ dependencies = [
  "serde",
  "serde_json",
  "workspace-hack",
- "zootr",
+ "zootr-ap",
+ "zootr-content",
+ "zootr-cosmetics",
+ "zootr-derive",
+ "zootr-edits",
+ "zootr-game",
  "zootr-hook",
+ "zootr-ids",
  "zootr-live",
  "zootr-logic",
+ "zootr-patch",
+ "zootr-seed",
+ "zootr-services",
 ]
 
 [[package]]
@@ -7502,9 +7515,17 @@ dependencies = [
  "specta",
  "toml 1.2.1+spec-1.1.0",
  "workspace-hack",
- "zootr",
+ "zootr-ap",
+ "zootr-content",
  "zootr-derive",
+ "zootr-edits",
+ "zootr-game",
  "zootr-hook",
+ "zootr-ids",
+ "zootr-logic",
+ "zootr-patch",
+ "zootr-seed",
+ "zootr-services",
  "zstd",
 ]
 
@@ -7548,8 +7569,13 @@ dependencies = [
  "tokio",
  "toml 1.2.1+spec-1.1.0",
  "workspace-hack",
- "zootr",
+ "zootr-derive",
+ "zootr-game",
+ "zootr-ids",
  "zootr-live",
+ "zootr-logic",
+ "zootr-seed",
+ "zootr-services",
 ]
 
 [[package]]

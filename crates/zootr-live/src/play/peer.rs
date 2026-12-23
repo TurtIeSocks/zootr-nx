@@ -39,7 +39,7 @@ mod linux {
 
     use anyhow::{Context, Result, bail, ensure};
 
-    use crate::platform::reach;
+    use zootr_game::platform::reach;
 
     /// How long a process gets to go after the polite signal.
     const POLITE: Duration = Duration::from_secs(5);
@@ -444,9 +444,9 @@ pub(crate) mod kids {
     pub fn fill(socket: &Path) -> Vec<UnixStream> {
         let mut held = Vec::new();
         loop {
-            match crate::platform::reach::connect(socket, Duration::ZERO) {
+            match zootr_game::platform::reach::connect(socket, Duration::ZERO) {
                 Ok(stream) => held.push(stream),
-                Err(e) if crate::platform::reach::full(&e) => return held,
+                Err(e) if zootr_game::platform::reach::full(&e) => return held,
                 Err(e) => panic!("{e}"),
             }
             assert!(held.len() < 8, "the queue never filled");

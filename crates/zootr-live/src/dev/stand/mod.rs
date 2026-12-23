@@ -15,10 +15,11 @@ use clap::builder::PossibleValue;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::body::Body;
-use crate::nav::bounds::{Sight, Verdict};
-use crate::nav::{act, clear, kinds};
-use crate::placed::{Placement, Pose};
-use crate::warp::{self, AHEAD, Side};
+use crate::nav::act;
+use zootr_derive::nav::bounds::{Sight, Verdict};
+use zootr_derive::nav::{clear, kinds};
+use zootr_game::placed::{Placement, Pose};
+use zootr_game::warp::{self, AHEAD, Side};
 
 mod aim;
 
@@ -259,7 +260,7 @@ pub struct Failed {
 
 impl fmt::Display for Failed {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let at = self.at.map_or("-".into(), crate::checks::xyz);
+        let at = self.at.map_or("-".into(), zootr_game::checks::xyz);
         let tried = self.tried.to_string();
         write!(f, "{tried:<11} {at:<20} {}", self.why)
     }
@@ -444,11 +445,11 @@ mod tests {
     use std::f32::consts::{FRAC_PI_2, PI};
 
     use super::*;
-    use crate::known::actor;
-    use crate::nav::Level;
-    use crate::nav::fixture::{mesh, placed, quad, turned};
-    use crate::nav::kinds::Act;
-    use crate::nav::shape::Solid;
+    use zootr_derive::nav::Level;
+    use zootr_derive::nav::fixture::{mesh, placed, quad, turned};
+    use zootr_derive::nav::kinds::Act;
+    use zootr_derive::nav::shape::Solid;
+    use zootr_game::known::actor;
 
     const BLOCK: Body = Body {
         min: [-0.75, 0.0, -0.75],

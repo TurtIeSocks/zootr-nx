@@ -8,13 +8,13 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event as _;
-use zootr::config::{Config, Target};
-use zootr::gamedata::GameData;
-use zootr::history::now;
-use zootr::known::flag;
-use zootr::playthroughs::Runs;
-use zootr::savefile::Change;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::flag;
+use zootr_game::savefile::Change;
 use zootr_live::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
+use zootr_services::config::{Config, Target};
+use zootr_services::history::now;
+use zootr_services::playthroughs::Runs;
 
 use crate::checks::Checks;
 use crate::items::Items;
@@ -185,7 +185,8 @@ pub(crate) fn live_state(live: State<Live>) -> Snapshot {
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn live_label(live: State<Live>, hash: u32, label: String) -> Res<()> {
-    zootr::labels::set(&zootr::labels::path().map_err(text)?, hash, &label).map_err(text)?;
+    zootr_game::labels::set(&zootr_game::labels::path().map_err(text)?, hash, &label)
+        .map_err(text)?;
     if let Some(gd) = live.loaded() {
         gd.set_label(hash, &label);
     }
@@ -208,7 +209,7 @@ pub(crate) fn live_mute(live: State<Live>, hash: u32) -> Res<()> {
 
 #[cfg(test)]
 mod tests {
-    use zootr::playthroughs::Kind;
+    use zootr_services::playthroughs::Kind;
 
     use super::*;
 

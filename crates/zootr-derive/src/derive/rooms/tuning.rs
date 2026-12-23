@@ -48,7 +48,7 @@ mod tests {
     use ounce_formats::vec3::dist;
 
     use super::*;
-    use crate::known::actor;
+    use zootr_game::known::actor;
 
     /// The hammer's face block in the Fire Temple's floor drops Link to the
     /// room under it, as a cracked floor does.
@@ -67,17 +67,17 @@ mod tests {
     /// range.
     #[test]
     fn the_hookshot_sticks_in_pierre_s_brim_from_the_meadow_floor() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let map = crate::known::map::SACRED_FOREST_MEADOW_ADULT.get();
-        let placed = crate::placed::placements_in(&romfs, map).unwrap();
+        let map = zootr_game::known::map::SACRED_FOREST_MEADOW_ADULT.get();
+        let placed = zootr_game::placed::placements_in(&romfs, map).unwrap();
         let marker = (placed.iter())
             .find(|p| p.hash == Some(Placement::SFMPierreMarker.hash()))
             .expect("Pierre's marker");
-        let body = crate::shape::hook_faces(&romfs, actor::NPC_PIERRE.get()).unwrap();
+        let body = zootr_logic::shape::hook_faces(&romfs, actor::NPC_PIERRE.get()).unwrap();
         let hand = [-8.9, 100.0 + 1.2, 58.7];
-        let face = crate::shape::distance(&body, &marker.pose, hand).expect("Pierre's body");
+        let face = zootr_logic::shape::distance(&body, &marker.pose, hand).expect("Pierre's body");
         let [x, y, z] = marker.pose.at;
         let middle = dist(hand, [x, y + crate::nav::hook::PIERRE_BODY, z]);
         let limits = crate::nav::limits::limits();
@@ -85,12 +85,12 @@ mod tests {
         assert!(middle > limits.hook(false), "{middle} m to his middle");
         assert!(face > limits.range.hookshot.value, "{face} m");
         let plain =
-            crate::shape::hook_faces(&romfs, actor::OBJ_HOOK_SHOT_TARGET_A_01.get()).unwrap();
+            zootr_logic::shape::hook_faces(&romfs, actor::OBJ_HOOK_SHOT_TARGET_A_01.get()).unwrap();
         let target = (placed.iter())
             .find(|p| p.hash == Some(Placement::SFMHookshotTarget.hash()))
             .expect("the meadow's plain target");
         let hand = [-6.7, 115.9 + 1.2, -105.4];
-        let face = crate::shape::distance(&plain, &target.pose, hand).expect("its box");
+        let face = zootr_logic::shape::distance(&plain, &target.pose, hand).expect("its box");
         assert!(face <= limits.hook(false), "{face} m to the target's box");
         assert!(face > limits.range.hookshot.value, "{face} m");
     }

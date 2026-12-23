@@ -1,5 +1,5 @@
 //! The rule language's grammar: a rule parsed into an [`Expr`] of words.
-//! The library (`zootr`) resolves them for a seed into a need it meets.
+//! [`crate::rules`] resolves them for a seed into a need it meets.
 
 use anyhow::{Context, Result, bail, ensure};
 

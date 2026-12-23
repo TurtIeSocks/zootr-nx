@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 
 use crate::dev::Goal;
-use crate::gamedata::GameData;
 use crate::live::{self, Memory};
+use zootr_game::gamedata::GameData;
 
 /// How a wait for some lines ended.
 #[derive(Clone, Debug, PartialEq)]

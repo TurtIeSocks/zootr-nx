@@ -8,10 +8,10 @@ use std::time::Duration;
 
 use anyhow::Context;
 use tauri::{AppHandle, Manager};
-use zootr::config::Config;
-use zootr::history::{History, now};
-use zootr::rescue::record::{Follow, Rescue, Stuck};
-use zootr::savefile::Change;
+use zootr_edits::rescue::record::{Follow, Rescue, Stuck};
+use zootr_game::savefile::Change;
+use zootr_services::config::Config;
+use zootr_services::history::{History, now};
 
 use crate::edit_history;
 

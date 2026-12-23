@@ -15,15 +15,15 @@ use super::hand::Taken;
 use super::reach::{LOOSE_GRAB, REACH_MAX, Shows, skulltula_from};
 use super::render::CheckOut;
 use super::ride;
-use crate::checks;
-use crate::damage::breaks::Words;
 use crate::nav::Level;
 use crate::nav::graph::Graph;
 use crate::nav::limits::{Holder, limits};
-use crate::placed::map_of;
-use crate::rails::Rider;
-use crate::settings::NewGame;
-use crate::soils::{self, Soil, nearest};
+use zootr_game::checks;
+use zootr_game::placed::map_of;
+use zootr_game::rails::Rider;
+use zootr_game::soils::{self, Soil, nearest};
+use zootr_ids::settings::NewGame;
+use zootr_logic::damage::breaks::Words;
 
 /// How far out from a stop Link steps off onto a floor, flat, in m.
 const STEP_OFF: f32 = 3.0;
@@ -44,8 +44,8 @@ pub struct Near {
 
 /// Every check with every shuffle on, as the ledger deals them.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<checks::ItemCheck>> {
-    let new_game = NewGame::from_settings(&crate::settings::every_shuffle())?;
-    crate::holders::roster::dealt(romfs, &new_game)
+    let new_game = NewGame::from_settings(&zootr_ids::settings::every_shuffle())?;
+    zootr_logic::holders::roster::dealt(romfs, &new_game)
 }
 
 /// Each check of `every` placed in `map`: its hash, its name, where it
@@ -55,13 +55,14 @@ pub fn checks_in(
     every: &[checks::ItemCheck],
     map: &str,
 ) -> Result<Vec<(u64, String, [f32; 3])>> {
-    let placed: HashMap<u64, [f32; 3]> = (crate::placed::placements_in(romfs, map)?.into_iter())
-        .filter_map(|p| Some((p.hash?, p.pose.at)))
-        .collect();
+    let placed: HashMap<u64, [f32; 3]> = (zootr_game::placed::placements_in(romfs, map)?
+        .into_iter())
+    .filter_map(|p| Some((p.hash?, p.pose.at)))
+    .collect();
     let mut out: Vec<_> = (every.iter())
         .filter(|c| map_of(&c.file) == map)
         .filter_map(|c| {
-            let name = crate::check_names::of(c.hash).unwrap_or(&c.holder);
+            let name = zootr_logic::check_names::of(c.hash).unwrap_or(&c.holder);
             Some((c.hash, name.to_owned(), *placed.get(&c.hash)?))
         })
         .collect();
@@ -115,7 +116,7 @@ pub fn landings(
     ride: &soils::Ride,
     all: &[(u64, String, [f32; 3])],
 ) -> Result<Vec<Landing>> {
-    let placed = crate::placed::placements_in(romfs, map)?;
+    let placed = zootr_game::placed::placements_in(romfs, map)?;
     let walls = crate::nav::mesh::walls(romfs, game, map, &placed)?;
     let solid: Vec<_> = walls.solid.iter().filter(|w| w.ridable).collect();
     let floor = |at: [f32; 3]| {
@@ -435,10 +436,10 @@ mod tests {
 
     #[test]
     fn the_colossus_ride_lands_on_the_heart_piece_ledge() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let soils = soils::soils(&romfs).unwrap();
         let colossus: Vec<&Soil> = (soils.iter())
             .filter(|s| s.area == "DesertColossus")
@@ -475,11 +476,11 @@ mod tests {
     /// references hold each bean-only.
     #[test]
     fn the_rides_reach_the_checks_both_references_hold_bean_only() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let soils = soils::soils(&romfs).unwrap();
-        assert_eq!(soils.len(), crate::beans::SOILS);
+        assert_eq!(soils.len(), zootr_content::beans::SOILS);
         let every = every_check(&romfs).unwrap();
         let reaches = |area: &str, check: &str| {
             let rides: Vec<_> = (soils.iter().filter(|s| s.area == area))

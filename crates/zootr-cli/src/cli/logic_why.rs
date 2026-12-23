@@ -4,8 +4,8 @@
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::audits::why;
-use crate::rules::Book;
+use zootr_devtools::audits::why;
+use zootr_logic::rules::Book;
 
 pub(super) fn run(romfs: &Romfs, check: &str) -> Result<()> {
     let book = Book::load()?;

@@ -7,18 +7,18 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 use ounce_formats::vec3::flat;
 
-use super::graph::{Graph, Via};
-use super::route::{Route, Waypoint, plan};
 use super::shove::{LEVEL, Shove, rise};
-pub use super::water::WALK_SPEED as SPEED;
-use super::water::{DASH, DASH_SPEED};
 use super::went::{Done, Reason, Went};
-use super::{CLOCKWISE, eighths, flat_dir, heading};
 use crate::dev::{Dev, State};
 use crate::live::Memory;
-use crate::nav::clockwise;
 use crate::play::Input;
-use crate::warp::Side;
+use zootr_derive::nav::clockwise;
+use zootr_derive::nav::graph::{Graph, Via};
+use zootr_derive::nav::route::{Route, Waypoint, plan};
+pub use zootr_derive::nav::water::WALK_SPEED as SPEED;
+use zootr_derive::nav::water::{DASH, DASH_SPEED};
+use zootr_derive::nav::{CLOCKWISE, eighths, flat_dir, heading};
+use zootr_game::warp::Side;
 
 mod go;
 mod ride;
@@ -607,9 +607,9 @@ fn ended(reason: Option<Reason>) -> Done {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nav::fixture::{mesh, quad};
-    use crate::nav::graph::step_up;
     use crate::nav::sim;
+    use zootr_derive::nav::fixture::{mesh, quad};
+    use zootr_derive::nav::graph::step_up;
 
     const ORIGIN: [f32; 3] = [0.0; 3];
 
@@ -701,10 +701,10 @@ mod tests {
     }
 
     /// A pond 20 m square over a floor 10 m down, its surface at 0.
-    fn pond() -> crate::nav::Level {
+    fn pond() -> zootr_derive::nav::Level {
         let floor = mesh(&[quad(-10.0, -10.0, 10.0, 10.0, -10.0)]);
-        let mut level = crate::nav::Level::new("Test", floor, vec![]);
-        level.waters = vec![crate::nav::water::Water {
+        let mut level = zootr_derive::nav::Level::new("Test", floor, vec![]);
+        level.waters = vec![zootr_derive::nav::water::Water {
             name: "Obj_FakeWaterPlane".into(),
             hash: Some(7),
             corners: [[-10.0, -10.0], [10.0, -10.0], [10.0, 10.0], [-10.0, 10.0]],

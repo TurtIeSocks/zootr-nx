@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::*;
-use crate::known::{MapName, map};
+use zootr_game::known::{MapName, map};
 
 /// Spots labelled apart from the judge's tuning, from playtest reports,
 /// research notes and the dump's placements, scored as they came.
@@ -98,7 +98,7 @@ fn spots(text: &'static str) -> Vec<Spot<'static>> {
                 .unwrap_or_else(|| panic!("spots.tsv: no map {}", f[0]))
                 .1
                 .get();
-            let at = crate::warp::point(f[2]).unwrap_or_else(|| panic!("spots.tsv: {}", f[2]));
+            let at = zootr_game::warp::point(f[2]).unwrap_or_else(|| panic!("spots.tsv: {}", f[2]));
             Spot {
                 map,
                 child: f[1] == "child",
@@ -141,10 +141,10 @@ fn the_judge_on_the_held_out_spots() {
 /// the label are their own row: how many the judge reads as derive does
 /// (the label's opposite).
 fn score(text: &'static str) {
-    let Some(romfs) = crate::game::dev_dump() else {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
         return;
     };
-    let game = Path::new(crate::game::DEV_DUMP);
+    let game = Path::new(zootr_game::game::DEV_DUMP);
     let book = Book::load().unwrap();
     let spots = spots(text);
     let mut by_map: BTreeMap<(&str, bool), Vec<&Spot>> = BTreeMap::new();

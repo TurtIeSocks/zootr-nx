@@ -12,15 +12,15 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::landmarks::{Landmark, landmarks};
-use super::pins::Floors;
 use super::plan::nearest;
 use super::rooms::{locked_doors, split};
-use crate::keys::doors;
 use crate::nav::Level;
 use crate::nav::bounds::{labels, rooms_on};
 use crate::nav::graph::Graph;
-use crate::rules::Book;
-use crate::rules::rooms::{LOCK, MAIN, Room, room_part};
+use zootr_logic::keys::doors;
+use zootr_logic::rules::Book;
+use zootr_logic::rules::rooms::{LOCK, MAIN, Room, room_part};
+use zootr_seed::map::pins::Floors;
 
 /// One part's floor on one floor of its map.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -178,7 +178,7 @@ pub fn outlines(
 /// does: the room of the nearest placement naming one, among those on the
 /// face's side of every locked door. None where no placement names one.
 fn game_rooms(romfs: &Romfs, map: &str, level: &Level, graph: &Graph) -> Result<Vec<Option<u32>>> {
-    let named = crate::placed::rooms_in(romfs, map)?;
+    let named = zootr_game::placed::rooms_in(romfs, map)?;
     let roots = split(graph, &locked_doors(&level.placed));
     let marks: Vec<(usize, [f32; 3], u32)> = (level.placed.iter())
         .filter_map(|p| {
@@ -400,11 +400,11 @@ mod tests {
 
     #[test]
     fn hyrule_castle_outlines_its_drawn_zones_and_forest_temple_its_doors() {
-        use crate::known::map::{FOREST_TEMPLE, HYRULE_CASTLE};
-        let Some(romfs) = crate::game::dev_dump() else {
+        use zootr_game::known::map::{FOREST_TEMPLE, HYRULE_CASTLE};
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let book = Book::load().unwrap();
         let started = std::time::Instant::now();
         let castle = outlines(&romfs, game, HYRULE_CASTLE, &book, None).unwrap();
@@ -419,7 +419,7 @@ mod tests {
         let outlined = |s: &RoomShape| !s.rings.is_empty() && s.floor.is_none();
         assert!(castle.shapes.iter().all(outlined));
         assert!(castle.doors.is_empty());
-        let floors = super::super::pins::dungeon_floors(&romfs, game).unwrap();
+        let floors = zootr_seed::map::pins::dungeon_floors(&romfs, game).unwrap();
         let temple = outlines(
             &romfs,
             game,

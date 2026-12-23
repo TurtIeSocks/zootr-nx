@@ -16,12 +16,22 @@ ounce-romfs.workspace = true
 roead.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-zootr.workspace = true
-zootr-hook.workspace = true
+zootr-ap.workspace = true
+zootr-content.workspace = true
+zootr-cosmetics.workspace = true
+zootr-derive.workspace = true
+zootr-edits.workspace = true
+zootr-game.workspace = true
+zootr-ids.workspace = true
 zootr-live.workspace = true
 zootr-logic.workspace = true
+zootr-patch.workspace = true
+zootr-seed.workspace = true
+zootr-services.workspace = true
+zootr-hook.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
 scratch.workspace = true
-zootr = { workspace = true, features = ["fixture"] }
+# Its `fixture` is every lower crate's too
+zootr-services = { workspace = true, features = ["fixture"] }

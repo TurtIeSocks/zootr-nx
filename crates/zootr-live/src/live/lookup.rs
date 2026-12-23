@@ -13,8 +13,8 @@ use super::Shape::{Blob, Inline, List};
 use super::{
     Memory, Row, TYPES, Values, entries_pointer, items, manager, quad, show, sized, table, word,
 };
-use crate::gamedata::GameData;
-use crate::value;
+use zootr_game::gamedata::GameData;
+use zootr_game::value;
 
 /// A value's row of [`TYPES`] and its index in that table, or `None` for a
 /// hash the game doesn't hold.

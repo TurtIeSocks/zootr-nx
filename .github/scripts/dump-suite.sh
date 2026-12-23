@@ -10,7 +10,7 @@
 #                              test, then the slow tier
 #
 # SHARD is half the tests, each its own job, so the two run at once on
-# the two dump boxes: `zootr`, the libraries up to zootr, or `live`, the
+# the two dump boxes: `zootr`, up to `zootr-services`, or `live`, the
 # ones above it and the command line. Each about 20 minutes when everything
 # runs. A box keeps a record of each shard on its own.
 #
@@ -38,9 +38,9 @@ mode=
 shard=${1:-}
 # The libraries with tests that read the dump, the lowest first. A new one
 # goes here, and in its shard.
-every_library=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services zootr zootr-derive zootr-live)
+every_library=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services zootr-derive zootr-live)
 case $shard in
-  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services zootr) ;;
+  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services) ;;
   live) libraries=(zootr-derive zootr-live) ;;
   *)
     echo "usage: dump-suite.sh [sweep] zootr|live" >&2
@@ -76,10 +76,6 @@ declare -A always=(
     a_check_without_a_rule_reads_its_compiled_need_in_words
     every_gift_has_a_giver"
   [zootr-ap]=names_and_dealt_checks_match_one_to_one
-  [zootr]="
-    the_api_lock_is_fresh
-    every_listed_placement_is_in_the_game
-    no_placement_is_typed_as_a_number"
   [zootr-derive]=derived_areas_maps_match_a_fresh_derive
 )
 
@@ -235,8 +231,8 @@ else
         changed[zootr-derive]+=" nav"
         ;;
       # What a machine with no dump builds with: here the build reads the
-      # dump, and only the lock's own tests read this.
-      ./crates/oot-api/oot-api.lock) changed[zootr]+=" api_lock" ;;
+      # dump, and only the lock's own tests read this, the command line's.
+      ./crates/oot-api/oot-api.lock) changed_cli=1 ;;
       # Nothing a test reads.
       ./app/* | ./.github/workflows/* | ./.vscode/* | ./CHANGELOG.md | ./CONTRIBUTING.md | ./README.md | ./GUIDE.md | \
         ./LICENSE | ./cliff.toml | ./biome.json | ./.gitignore | ./.gitattributes) ;;
@@ -367,16 +363,11 @@ pass() {
   [ "$status" -eq 0 ] || red=1
 }
 
-# The lib's integration tests, once there are any. Never `--tests`, which
-# names the lib's tests too and would run them all again in one process.
-integration=()
-compgen -G 'crates/zootr/tests/*.rs' > /dev/null && integration=(--test '*')
-
 # The shard's tests build once: its libraries' and, for `live`, the
 # command line's. Cargo names each test binary as it goes, and a
 # library's is the one named for it.
 case $shard in
-  zootr) targets=(--lib "${integration[@]}") ;;
+  zootr) targets=(--lib) ;;
   live) targets=(-p zootr-devtools -p zootr-cli --lib --bins) ;;
 esac
 if [ -z "$(printf %s "${run[@]}" "$run_cli")" ]; then
@@ -483,11 +474,8 @@ small() {
 if [ -n "$run_cli" ]; then
   small -p zootr-devtools -p zootr-cli --lib --bins
 fi
-if [ -n "${run[zootr]:-}" ] && [ -n "$changed_n64$everything" ]; then
+if [ -n "${run[zootr-cosmetics]:-}" ] && [ -n "$changed_n64$everything" ]; then
   small -p n64-audio --lib
-fi
-if [ -n "${run[zootr]:-}" ] && [ ${#integration[@]} -gt 0 ]; then
-  small -p zootr "${integration[@]}"
 fi
 # The new times, whole: a test that is gone drops out, and one that failed
 # or never ran has no time, so the next merge runs it.

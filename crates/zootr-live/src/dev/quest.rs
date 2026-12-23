@@ -6,9 +6,9 @@ use anyhow::Result;
 use serde::Serialize;
 
 use super::Dev;
-use crate::gamedata::GameData;
 use crate::live::Memory;
-use crate::steps;
+use zootr_game::gamedata::GameData;
+use zootr_ids::steps;
 
 /// A quest moved to a step, with the hook's word for it.
 #[derive(Debug, Serialize)]
@@ -42,8 +42,8 @@ impl<M: Memory> Dev<M> {
 mod tests {
     use super::*;
     use crate::dev::tests::hooked;
-    use crate::known::flow;
     use oot_api::GotoHyruleCastle;
+    use zootr_game::known::flow;
 
     #[test]
     fn a_step_says_what_the_hook_did() {
@@ -61,7 +61,7 @@ mod tests {
     /// on, so only `Dev::step` fails, on its wait for the event.
     #[test]
     fn a_step_waits_for_its_event_through_dev_step() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();

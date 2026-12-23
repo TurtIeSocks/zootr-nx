@@ -39,7 +39,7 @@ pub fn pids(app: &Path) -> Result<Vec<i32>> {
 /// Whether the game of `pids` was started by the harness, for an agent's
 /// run: the app leaves such a game alone.
 pub fn harnessed(pids: &[i32]) -> bool {
-    let (name, value) = crate::config::HARNESS;
+    let (name, value) = zootr_services::config::HARNESS;
     crate::live::started_with(pids, &format!("{name}={value}")).unwrap_or(false)
 }
 

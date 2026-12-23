@@ -11,11 +11,11 @@ use crate::dev::body::{self, Body};
 use crate::dev::timing::timed;
 use crate::dev::{Dev, evidence};
 use crate::live::Memory;
-use crate::nav::bounds::Sight;
 use crate::nav::here;
-use crate::placed;
-use crate::placed::{Placement, Pose};
 use crate::target::Target;
+use zootr_derive::nav::bounds::Sight;
+use zootr_game::placed;
+use zootr_game::placed::{Placement, Pose};
 
 /// A warp to a placed actor, checked against the map's files before
 /// anything is sent: the actor is placed there, and `top` and `below`

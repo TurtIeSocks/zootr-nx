@@ -8,11 +8,12 @@ use clap::{Args, Parser, Subcommand};
 use super::dev_args::{Dev, MemCommand};
 use super::logic_args::LogicCommand;
 use super::sweep_args::{GauntletArgs, SweepArgs};
-use crate::sweep::drills::Skill;
-use crate::vision::{Api, Effort};
-use crate::{install, presets};
+use zootr_edits::presets;
+use zootr_game::vision::{Api, Effort};
+use zootr_live::sweep::drills::Skill;
+use zootr_services::install;
 
-pub(super) use crate::asked::Asked as NewGame;
+pub(super) use zootr_services::asked::Asked as NewGame;
 
 #[derive(Parser)]
 #[command(
@@ -53,11 +54,11 @@ pub(super) struct VisionArgs {
 }
 
 impl VisionArgs {
-    pub(super) fn vision(self) -> anyhow::Result<crate::vision::Vision> {
+    pub(super) fn vision(self) -> anyhow::Result<zootr_game::vision::Vision> {
         use anyhow::Context;
         let key_file =
             (self.key_file).context("--key-file or ZOOTR_VISION_KEY_FILE is required")?;
-        crate::vision::Vision::new(self.api, self.url, self.model, key_file, self.effort)
+        zootr_game::vision::Vision::new(self.api, self.url, self.model, key_file, self.effort)
     }
 }
 
@@ -114,7 +115,7 @@ pub(super) struct TurnArgs {
     pub note: String,
     /// The Claude session taking or handing over the turn, by a short
     /// name of its own. Needed to take a turn from Claude's shell.
-    #[arg(long, default_value = "", env = crate::turn::SESSION)]
+    #[arg(long, default_value = "", env = zootr_services::turn::SESSION)]
     pub session: String,
     /// Hand over the maintainer's or another session's turn from
     /// Claude's shell anyway.
@@ -171,7 +172,7 @@ pub(super) enum Command {
     Quit {
         /// This Claude session's name, as it took the turn. Needed from
         /// Claude's shell.
-        #[arg(long, default_value = "", env = crate::turn::SESSION)]
+        #[arg(long, default_value = "", env = zootr_services::turn::SESSION)]
         session: String,
     },
     /// Extract the game files zootr reads from the dump into the cache,
@@ -436,7 +437,7 @@ pub(super) enum Command {
         /// With `--go`: stand on this side of the holder (where Hob's best
         /// frame was).
         #[arg(long, requires = "go")]
-        side: Option<crate::warp::Side>,
+        side: Option<zootr_game::warp::Side>,
         /// With `--side`: this many steps back.
         #[arg(long, requires = "side", default_value_t = 0)]
         step: u32,
@@ -464,9 +465,9 @@ pub(super) enum Command {
         #[command(flatten)]
         vision: VisionArgs,
     },
-    /// Run a play script on the game, from `crates/zootr/play/`: its test
-    /// start, its steps, a watch for stalls, and a report with screenshots
-    /// beside the app's live logs. Exits nonzero when the run fails. Starts
+    /// Run a play script (a TOML file) on the game: its test start, its
+    /// steps, a watch for stalls, and a report with screenshots beside the
+    /// app's live logs. Exits nonzero when the run fails. Starts
     /// the game with the installed seed, never installing one.
     #[command(hide = true)]
     Play {
@@ -494,7 +495,7 @@ pub(super) struct StartArgs {
     pub(super) new: bool,
     /// This Claude session's name, as it took the turn. Needed from
     /// Claude's shell.
-    #[arg(long, default_value = "", env = crate::turn::SESSION)]
+    #[arg(long, default_value = "", env = zootr_services::turn::SESSION)]
     pub(super) session: String,
     /// Keep the Market Potion Shop's bottle tutorial, for a test of its
     /// gift. Otherwise it's marked done once Link is in play: begun and not
@@ -585,7 +586,7 @@ pub(super) enum ApCommand {
 #[derive(clap::Args)]
 pub(super) struct Shuffle {
     #[command(flatten)]
-    pub(super) asked: crate::asked::SeedArgs,
+    pub(super) asked: zootr_services::asked::SeedArgs,
     /// Then the next N seed numbers too, one after another in this same
     /// process, as the app makes its seeds: for timing a seed once the
     /// process has read the dump.
@@ -600,7 +601,7 @@ pub(super) enum AudioCommand {
     /// Every track: its id, pool, band, length and name.
     List {
         #[arg(long)]
-        pool: Option<crate::audio::Pool>,
+        pool: Option<zootr_cosmetics::audio::Pool>,
     },
     /// Write a song as a stereo WAV: a track's id (its song) or a
     /// stream's name.
@@ -739,7 +740,7 @@ pub(super) enum SaveCommand {
     /// timestamped backup.
     Give {
         slot: String,
-        #[arg(required = true, value_name = "WORD[=N]", value_parser = crate::starting::parse)]
+        #[arg(required = true, value_name = "WORD[=N]", value_parser = zootr_ids::starting::parse)]
         words: Vec<(String, i32)>,
     },
 }
@@ -776,8 +777,8 @@ impl Install {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{field, item, map};
-    use crate::settings::{ChestSize, Setting, Settings, Skip};
+    use zootr_game::known::{field, item, map};
+    use zootr_ids::settings::{ChestSize, Setting, Settings, Skip};
 
     #[test]
     fn start_none_starts_with_nothing_and_no_start_leaves_the_default() {
@@ -798,12 +799,12 @@ mod tests {
 
     #[test]
     fn arguments_are_read_before_a_dump_is_open() {
-        let words = crate::starting::word_list();
+        let words = zootr_ids::starting::word_list();
         let starts = words.iter().map(|word| ["--start", word]);
         let favorites = [["--favorite", "randomizer"], ["--favorite", "vanilla-plus"]];
         for [flag, value] in starts.chain(favorites) {
             let args = ["zootr", "shuffle", flag, value];
-            let read = crate::known::unopened(|| Cli::try_parse_from(args).map(|_| ()));
+            let read = zootr_game::known::unopened(|| Cli::try_parse_from(args).map(|_| ()));
             assert!(read.is_ok(), "{flag} {value}: {read:?}");
         }
     }

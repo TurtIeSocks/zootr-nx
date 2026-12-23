@@ -6,8 +6,8 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::audits::moving::{self, Move};
-use crate::rules::Book;
+use zootr_devtools::audits::moving::{self, Move};
+use zootr_logic::rules::Book;
 
 pub(super) fn run(
     romfs: &Romfs,
@@ -16,9 +16,9 @@ pub(super) fn run(
     dry_run: bool,
     dir: &Path,
 ) -> Result<()> {
-    let tree = crate::rules::data::read(dir)?;
+    let tree = zootr_logic::rules::data::read(dir)?;
     if all {
-        let book = Book::from_tree(&crate::rules::data::pairs(&tree))?;
+        let book = Book::from_tree(&zootr_logic::rules::data::pairs(&tree))?;
         println!("| Place | Zones | Links | Own rules | Unreviewed | Joined | Dropped | Kind's |");
         println!("|---|---|---|---|---|---|---|---|");
         for folder in moving::movable(&book) {

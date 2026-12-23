@@ -118,7 +118,7 @@ mod tests {
     fn a_warp_out_of_time_is_not_tried_again() {
         let dev = Dev::unchecked(
             Late,
-            crate::dev::tests::fake_main(crate::game::Release::V111),
+            crate::dev::tests::fake_main(zootr_game::game::Release::V111),
         );
         let start = Instant::now();
         assert!(dev.warp([0.0; 3]).unwrap_err().is::<live::OutOfTime>());

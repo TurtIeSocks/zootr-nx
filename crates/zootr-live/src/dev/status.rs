@@ -10,7 +10,7 @@ use serde::Serialize;
 use super::rescue::Rescue;
 use super::{Dev, State, Switches};
 use crate::live::Memory;
-use crate::world::Era;
+use zootr_game::world::Era;
 
 /// What the game is doing, and the black screen rescue's record when the
 /// seed keeps one.

@@ -6,16 +6,16 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
-use zootr::config::{Config, TestSetup};
-use zootr::gamedata::GameData;
-use zootr::generate::{self, Extras};
-use zootr::history::Label;
-use zootr::install::{self, Out, Placed};
-use zootr::kept;
-use zootr::progress::Run;
-use zootr::settings::Settings;
-use zootr::world::Era;
+use zootr_game::gamedata::GameData;
+use zootr_game::progress::Run;
+use zootr_game::world::Era;
+use zootr_ids::settings::Settings;
 use zootr_live::dev::Switches;
+use zootr_seed::generate::{self, Extras};
+use zootr_services::config::{Config, TestSetup};
+use zootr_services::history::Label;
+use zootr_services::install::{self, Out, Placed};
+use zootr_services::kept;
 
 use crate::build::Build;
 use crate::start::{Question, Start, numbered};
@@ -214,12 +214,12 @@ fn json(value: &impl Serialize) -> Result<String, fmt::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr::game::DEV_DUMP;
-    use zootr::known::{flag, flow, item};
+    use zootr_game::game::DEV_DUMP;
+    use zootr_game::known::{flag, flow, item};
 
     /// The vanilla adult start, as `MAP/SPOT`.
     fn adult_start() -> String {
-        zootr::entrances::Spawns::default().adult.spawn()
+        zootr_logic::entrances::Spawns::default().adult.spawn()
     }
 
     /// A start with a spawn, an item and a goal, its names as given.
@@ -240,7 +240,7 @@ yes = ["{goal}=0"]
 
     #[test]
     fn a_start_with_bad_names_is_refused_once_naming_each_with_the_nearest() {
-        if zootr::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let (spot, hookshot, rupees) = (
@@ -263,7 +263,7 @@ yes = ["{goal}=0"]
 
     #[test]
     fn a_give_takes_the_words_apply_takes_and_refuses_the_rest_with_the_nearest() {
-        if zootr::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let rupees = flag::PLAYER_STATUS_CURRENT_RUPEE.get();
@@ -305,7 +305,7 @@ yes = ["{goal}=0"]
 
     #[test]
     fn a_bad_spawn_is_refused_once_by_the_list_its_path_uses() {
-        if zootr::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let near = |spawn: &str| {
@@ -333,7 +333,7 @@ yes = ["{goal}=0"]
 
     #[test]
     fn a_missing_save_is_one_refusal_even_with_a_near() {
-        if zootr::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let text = start(
@@ -349,7 +349,7 @@ yes = ["{goal}=0"]
 
     #[test]
     fn each_part_of_the_setup_is_checked() {
-        if zootr::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let quest = flow::SAGE_OF_SPIRIT.to_string();
@@ -376,7 +376,7 @@ yes = ["{goal}=0"]
 
     #[test]
     fn a_misspelled_quest_is_offered_the_nearest() {
-        if zootr::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let quest = flow::SAGE_OF_SPIRIT.to_string();
@@ -397,7 +397,7 @@ yes = ["{goal}=0"]
 
     #[test]
     fn a_value_its_entry_cant_hold_is_refused_as_a_default_and_as_a_goal() {
-        if zootr::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let rupees = flag::PLAYER_STATUS_CURRENT_RUPEE.get();
@@ -422,7 +422,7 @@ yes = ["{goal}=0"]
 
     #[test]
     fn a_good_start_builds_its_seed_and_prints_its_questions() {
-        if zootr::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let spot = adult_start();
@@ -435,7 +435,7 @@ yes = ["{goal}=0"]
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("fake-reach.toml"), text).unwrap();
         let logs = || {
-            let dir = zootr::logging::logs().unwrap();
+            let dir = zootr_game::logging::logs().unwrap();
             let read = std::fs::read_dir(dir).into_iter().flatten().flatten();
             let mut names: Vec<_> = read.map(|e| e.file_name()).collect();
             names.sort();

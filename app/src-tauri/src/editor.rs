@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
-use zootr::platform;
+use zootr_game::platform;
 
 /// Opens `path` at `line` with `template`, or in the system's default app
 /// for its kind when `template` is blank.

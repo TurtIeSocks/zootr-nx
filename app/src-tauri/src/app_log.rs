@@ -19,9 +19,10 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::AppHandle;
 use tauri_specta::Event as _;
-use zootr::config::Config;
-use zootr::{logging, platform, playthroughs};
+use zootr_game::{logging, platform};
 use zootr_live::recorder;
+use zootr_services::config::Config;
+use zootr_services::playthroughs;
 
 /// The newest lines kept for the page.
 const CAP: usize = 2000;
@@ -255,7 +256,7 @@ impl AppLog {
 
 impl Log for AppLog {
     fn enabled(&self, meta: &Metadata) -> bool {
-        zootr::logging::ours(meta, log::max_level())
+        zootr_game::logging::ours(meta, log::max_level())
     }
 
     fn log(&self, record: &Record) {

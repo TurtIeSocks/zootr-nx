@@ -10,17 +10,17 @@ use ounce_romfs::Romfs;
 
 use super::{ARRIVE, Drive};
 use crate::dev::Dev;
-use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::nav::act;
 use crate::nav::breach::{self, Breach};
-use crate::nav::graph::Graph;
 use crate::nav::here;
-use crate::nav::kinds;
 use crate::nav::went::{Done, Gone, Reason, Went};
-use crate::placed::Placement;
 use crate::play::Input;
 use crate::target::Picked;
+use zootr_derive::nav::graph::Graph;
+use zootr_derive::nav::kinds;
+use zootr_game::gamedata::GameData;
+use zootr_game::placed::Placement;
 
 /// `went`, then a warp begun at `start` that left Link `left` m off.
 fn warped(went: Went, start: Instant, left: f32) -> Went {

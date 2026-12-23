@@ -1,7 +1,7 @@
 //! The derive benchmark (derive benchmark spec): each hand link, check and
 //! flag in a room folder set against the derived entry it replaced, with
 //! logic's evaluator. Both needs are resolved like the always list's
-//! ([`crate::bare`]: the Randomizer favorite, every ability shuffle on)
+//! ([`zootr_seed::bare`]: the Randomizer favorite, every ability shuffle on)
 //! and compared by the item sets that meet them, at each age the room's
 //! map has. Entries at a place's top folder (exits, events, the goal) and
 //! links between spots on the floor, which derive reads, are left out.
@@ -16,11 +16,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, bail};
 use ounce_romfs::Romfs;
 
-use crate::bare::{self, Set};
-use crate::rules::rooms::{Overruled, Room, names_water, place_of};
-use crate::rules::{Book, Ctx, Expr, Have, Need, parse};
-use crate::settings::NewGame;
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_ids::settings::NewGame;
+use zootr_logic::rules::rooms::{Overruled, Room, names_water, place_of};
+use zootr_logic::rules::{Book, Ctx, Expr, Have, Need, parse};
+use zootr_seed::bare::{self, Set};
 
 pub mod held_out;
 pub mod keys;
@@ -254,8 +254,8 @@ fn worse(v: Verdict) -> u8 {
 
 /// The ages a room's map comes in: one for an age's copy, else both.
 fn eras(node: &str) -> Vec<Era> {
-    let map = crate::world::plain_map(node);
-    match crate::placed::era(map) {
+    let map = zootr_game::world::plain_map(node);
+    match zootr_game::placed::era(map) {
         Some(true) => vec![Era::Child],
         Some(false) => vec![Era::Adult],
         None => Era::BOTH.to_vec(),
@@ -792,13 +792,13 @@ mod tests {
     /// matches too, with `ZOOTR_BENCHMARK=update`.
     #[test]
     fn no_match_in_the_baseline_turns_into_a_non_match() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let book = Book::load().unwrap();
         let mut rows = rows(&book, &ctx(&romfs).unwrap(), None).unwrap();
         whole::judge(&romfs, &mut rows).unwrap();
-        let path = Path::new(crate::rules::LOGIC_DIR).join(FILE);
+        let path = Path::new(zootr_logic::rules::LOGIC_DIR).join(FILE);
         if std::env::var("ZOOTR_BENCHMARK").as_deref() == Ok("update") {
             std::fs::write(&path, text(&rows)).unwrap();
         }

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::rules::Book;
+use zootr_logic::rules::Book;
 
 /// A placement a `why` cites, and what it asks beyond movement.
 #[derive(Debug, PartialEq)]

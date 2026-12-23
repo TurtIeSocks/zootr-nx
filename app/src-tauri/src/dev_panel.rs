@@ -9,12 +9,12 @@ use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr::check_names;
-use zootr::config::{Config, Target};
-use zootr::placed;
+use zootr_game::placed;
 use zootr_live::dev::{self, Dev, Place};
 use zootr_live::live::actors::Hidden;
 use zootr_live::live::{self, Memory};
+use zootr_logic::check_names;
+use zootr_services::config::{Config, Target};
 
 use crate::running::Answers;
 use crate::{Live, Res, blocking, cached};
@@ -103,13 +103,15 @@ pub(crate) async fn game_options(app: AppHandle) -> Res<GameOptions> {
         let gd = app.state::<Live>().gamedata(&config)?;
         let mut names: Vec<String> = gd.names().map(Into::into).collect();
         names.sort_unstable();
-        let quests = zootr::steps::quests(&gd);
+        let quests = zootr_ids::steps::quests(&gd);
         Ok(GameOptions {
             places: dev::arrivals(&places),
-            spawns: zootr::world::destinations(&romfs)?.into_iter().collect(),
-            items: (zootr::items::scan(&romfs)?.into_iter())
+            spawns: zootr_game::world::destinations(&romfs)?
+                .into_iter()
+                .collect(),
+            items: (zootr_game::items::scan(&romfs)?.into_iter())
                 .map(|i| i.actor)
-                .chain(zootr::progressive::ids())
+                .chain(zootr_ids::progressive::ids())
                 .collect(),
             names,
             common: dev::common(&gd, &quests),
@@ -377,7 +379,7 @@ pub(crate) async fn dev_apply(app: AppHandle, name: String) -> Res<dev::Applied>
 pub(crate) fn apply(
     app: &AppHandle,
     config: &Config,
-    setup: &zootr::config::TestSetup,
+    setup: &zootr_services::config::TestSetup,
 ) -> anyhow::Result<dev::Applied> {
     let gd = app.state::<Live>().gamedata(config)?;
     let game = dev_game()?;

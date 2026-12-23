@@ -111,7 +111,7 @@ impl<'a> Graph<'a> {
     /// Each gap Link clears by running off an edge onto floor below it,
     /// further out than a plain drop lands: the first floor under his path
     /// within a drop's fall, no further out than a running jump carries
-    /// him for that fall ([`super::limits::Limits::leap`]). Both ends stand
+    /// him for that fall (`Limits::leap`). Both ends stand
     /// on the level's collision: floor with none under it (terrain, not read
     /// yet) has no walls to stop a leap either.
     pub fn leaps(&self) -> Vec<Hop> {

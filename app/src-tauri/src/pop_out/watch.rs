@@ -19,8 +19,8 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 use tauri_specta::Event as _;
-use zootr::config::Config;
 use zootr_live::game_window::{self, Frame};
+use zootr_services::config::Config;
 
 use super::dock::{self, DockSide};
 use super::overlay::{self, OnGame, OverlayShape, Show, Toggle};

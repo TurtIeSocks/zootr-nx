@@ -2,7 +2,7 @@
 //! with the patch written in: no game, no turn. The memory beyond `main`
 //! is fake, so these check what the hook does with the game's registers
 //! and its own code, not the game's structures. Spec: hook unicorn tests
-//! (private notes). Run with `cargo test -p zootr --features emu --lib --
+//! (private notes). Run with `cargo test -p zootr-patch --features emu --lib --
 //! patch::emu`.
 
 use std::ops::Range;

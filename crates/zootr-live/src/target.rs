@@ -14,11 +14,12 @@ use crate::dev::Dev;
 use crate::dev::evidence::{self, Which};
 use crate::live::Memory;
 use crate::live::actors::{Actor, Hidden};
-use crate::nav::{Level, here, kinds};
-use crate::nearest::MOST;
-use crate::placed;
-use crate::placed::{Placement, Pose};
-use crate::warp;
+use crate::nav::here;
+use zootr_derive::nav::{Level, kinds};
+use zootr_game::nearest::MOST;
+use zootr_game::placed;
+use zootr_game::placed::{Placement, Pose};
+use zootr_game::warp;
 
 /// A target as written: kept as text, so a report says it back the same.
 #[derive(Clone, Debug, PartialEq)]
@@ -395,7 +396,7 @@ impl Target {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nav::fixture::placed;
+    use zootr_derive::nav::fixture::placed;
 
     const MAP: &str = "FakeHill_Child";
     const POT: &str = "Obj_FakePot";

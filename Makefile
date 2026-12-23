@@ -17,7 +17,7 @@ TEST := cargo test --workspace --lib --bins --tests
 CI_CONFIG := --config .github/cargo-ci.toml
 CLIPPY_DENY := -D warnings -D clippy::self_named_module_files
 # The hook's unicorn tests (GPL, never in a release), Linux CI only.
-EMU := --features zootr/emu
+EMU := --features zootr-patch/emu
 LOGIC_TESTS := rules:: logic:: tools::
 # An Archipelago checkout with its .venv, for the world's Python tests.
 ARCHIPELAGO ?= $(ZOOTR_ARCHIPELAGO)
@@ -39,7 +39,7 @@ help: ## List every target
 .PHONY: zootr live debug release open cli-release
 zootr: ## Build the CLI and sign it for live reads
 	cargo build -p zootr-cli
-	codesign -f -s - --entitlements crates/zootr/live.entitlements $(ZOOTR)
+	codesign -f -s - --entitlements crates/zootr-cli/live.entitlements $(ZOOTR)
 
 live: zootr ## Print game values as they change (ARGS="--grep Rupee")
 	$(ZOOTR) live $(ARGS)
@@ -73,7 +73,7 @@ open: ## Open the app `make release` built
 
 cli-release: ## Build the release CLI as release.yml does, signed for live reads
 	cargo build --release -p zootr-cli -p zootr-app --bin zootr
-	codesign -f -s - --entitlements crates/zootr/live.entitlements target/release/zootr
+	codesign -f -s - --entitlements crates/zootr-cli/live.entitlements target/release/zootr
 
 ##@ Check (what CI's Rust, App and File size jobs run)
 
@@ -156,7 +156,7 @@ api-lock: ## Rewrite the game API's lock (crates/oot-api/oot-api.lock)
 	$(RUN) api lock
 
 always: ## Rewrite logic's always list (bare::always)
-	ZOOTR_ALWAYS=update cargo test -p zootr --lib -- bare::always
+	ZOOTR_ALWAYS=update cargo test -p zootr-seed --lib -- bare::always
 
 benchmark-file: ## Rewrite the derive benchmark's matches (audits::benchmark)
 	ZOOTR_BENCHMARK=update cargo test -p zootr-devtools --lib -- audits::benchmark

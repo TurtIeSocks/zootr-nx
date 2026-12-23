@@ -7,9 +7,9 @@ use ounce_formats::{Msbt, Part, messages};
 use ounce_romfs::Romfs;
 use roead::sarc::Sarc;
 
-use crate::ice_traps::{Trick, Words, item_names};
-use crate::names::TEXT;
-use crate::settings::IceTrapNames;
+use zootr_content::ice_traps::{Trick, Words, item_names};
+use zootr_game::names::TEXT;
+use zootr_ids::settings::IceTrapNames;
 
 pub(super) fn text(romfs: &Romfs, pattern: &str, mod_dir: Option<&Path>, tags: bool) -> Result<()> {
     let data = match mod_dir {
@@ -48,7 +48,7 @@ pub(super) fn text(romfs: &Romfs, pattern: &str, mod_dir: Option<&Path>, tags: b
 /// `zootr probe trap-names`: each item's name in `language`, then
 /// `rolls` of the names a trap passing for it can take.
 pub(super) fn trap_names(romfs: &Romfs, language: &str, rolls: u64) -> Result<()> {
-    let rel = (crate::text::archives(romfs)?.into_iter())
+    let rel = (zootr_content::text::archives(romfs)?.into_iter())
         .find(|r| r.contains(&format!("/{language}.")))
         .with_context(|| format!("the dump has no {language} text"))?;
     let data = romfs.read(&rel)?;

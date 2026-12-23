@@ -10,14 +10,14 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::nightly;
-use crate::cows;
-use crate::ledger::Why;
-use crate::nav::kinds;
-use crate::placed;
 use crate::sweep::ledger;
 use crate::sweep::plan::{Planned, Steps, Trigger};
 use crate::sweep::spot::presets;
-use crate::warp::Side;
+use zootr_derive::nav::kinds;
+use zootr_edits::cows;
+use zootr_game::placed;
+use zootr_game::warp::Side;
+use zootr_seed::ledger::Why;
 
 /// The run's photo lines, one per check.
 pub const LINES: &str = "photos.jsonl";
@@ -259,7 +259,7 @@ pub(super) fn by_hand(line: Line) -> Line {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
+    use zootr_game::known::actor;
 
     #[test]
     fn a_hand_shot_says_so_and_has_no_side() {
@@ -361,7 +361,7 @@ mod tests {
 
     #[test]
     fn a_shop_and_a_gift_are_shot_at_their_giver() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let all = subjects(&romfs, None, &[]).unwrap();

@@ -1,4 +1,4 @@
-# Link's attacks, for the damage model (`zootr::damage`): each move, the
+# Link's attacks, for the damage model (`zootr_logic::damage`): each move, the
 # entry of an attack file it hits with, the rule that grants it, and how
 # far it reaches. `probe hurts --by-link` prints each against a damage
 # table, and derive writes what breaks each breakable from them

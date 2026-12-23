@@ -10,9 +10,9 @@ use serde_json::Value;
 
 use super::drills::{DRILLS, Skill};
 use super::night::{RESULTS, holder_kind};
-use crate::checks::CHEST;
-use crate::known::actor;
-use crate::{cows, scrubs, shops};
+use zootr_edits::{cows, scrubs, shops};
+use zootr_game::checks::CHEST;
+use zootr_game::known::actor;
 
 /// Passes out of runs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

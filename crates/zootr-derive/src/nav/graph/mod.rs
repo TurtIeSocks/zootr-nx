@@ -19,8 +19,8 @@ use super::limits::limits;
 use super::mesh::WallSet;
 use super::shape::Solid;
 use super::water::{Shore, Water};
-use crate::placed::Placement;
-use crate::warp::{self, Side};
+use zootr_game::placed::Placement;
+use zootr_game::warp::{self, Side};
 
 mod doorways;
 mod hops;
@@ -696,8 +696,8 @@ impl<'a> Graph<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
     use crate::nav::fixture::{mesh, placed, quad, turned};
+    use zootr_game::known::actor;
 
     pub(super) fn door(at: [f32; 3]) -> Placement {
         placed(actor::OBJ_KOKIRI_DOOR_A_02, Some(7), at)

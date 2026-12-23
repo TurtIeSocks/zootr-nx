@@ -13,10 +13,10 @@ use ounce_formats::vec3::{dist, flat};
 use ounce_romfs::Romfs;
 
 // One file of the dump by a piece of its path, which lives with the dump.
-pub use crate::game::dump_file;
-use crate::known::field;
-use crate::placed::Placement;
-use crate::warp::{self, Side};
+pub use zootr_game::game::dump_file;
+use zootr_game::known::field;
+use zootr_game::placed::Placement;
+use zootr_game::warp::{self, Side};
 
 /// `Display` and `Serialize` for an enum whose variants are said in plain
 /// words, like `no route`.
@@ -200,7 +200,7 @@ impl Level {
     /// The map `map`, its waters as with no flag set, Link a child in a
     /// child's map (`_Child`) and an adult anywhere else.
     pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
-        let placed = crate::placed::placements_in(romfs, map)?;
+        let placed = zootr_game::placed::placements_in(romfs, map)?;
         let lens::Fakes {
             holes,
             walls: fake_walls,
@@ -215,7 +215,7 @@ impl Level {
             soft: shape::soft(romfs, &placed)?,
             waters: water::waters(romfs, game, &placed, |_| false)?,
             lava: lava::lavas(romfs, game, &placed)?,
-            child: map.ends_with(crate::placed::CHILD),
+            child: map.ends_with(zootr_game::placed::CHILD),
             floors: None,
             terrain: vec![],
             placed,
@@ -444,7 +444,7 @@ pub fn landings(
 pub mod fixture {
     use ounce_formats::{Edge, Face, NavMesh};
 
-    use crate::placed::{Placement, Pose};
+    use zootr_game::placed::{Placement, Pose};
 
     /// `name` placed at `at` with `hash`, unturned.
     pub fn placed(name: &str, hash: Option<u64>, at: [f32; 3]) -> Placement {
@@ -514,7 +514,7 @@ pub mod fixture {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
+    use zootr_game::known::actor;
 
     #[test]
     fn a_flat_direction_has_length_one_however_short_its_way() {

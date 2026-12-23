@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, HashMap};
 
 use serde::Serialize;
 
-use crate::gamedata::GameData;
-use crate::known::{Name, field, flag, flow, hash};
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{Name, field, flag, flow, hash};
 
 /// What the Values tab's Common menus offer.
 #[derive(Clone, Debug, Serialize)]
@@ -182,8 +182,8 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::game::dev_dump;
-    use zootr::steps;
+    use zootr_game::game::dev_dump;
+    use zootr_ids::steps;
 
     #[test]
     fn every_common_value_is_one_the_game_holds() {

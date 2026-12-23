@@ -15,16 +15,16 @@ use anyhow::{Result, bail};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use crate::config::Target;
-use crate::gamedata::GameData;
 use crate::live::{self, Baseline, Game, Poll};
-use crate::savefile::{self, Change, Watcher};
+use zootr_game::gamedata::GameData;
+use zootr_game::savefile::{self, Change, Watcher};
+use zootr_services::config::Target;
 
 mod watch;
 pub use watch::{Next, Watch, decide};
 
 // The session log files, which are the logging module's to keep.
-pub use crate::logging::{keep_newest, logs, open};
+pub use zootr_game::logging::{keep_newest, logs, open};
 
 /// Why a session ends when the game does.
 const CLOSED: &str = "the game closed";
@@ -300,7 +300,7 @@ fn closing(running: impl Fn() -> bool) -> bool {
 
 /// What Live shows for `e`: its player wording, or its first line.
 fn why(e: &anyhow::Error) -> String {
-    match crate::plain::split(e) {
+    match zootr_game::plain::split(e) {
         Some((plain, _)) => plain.into(),
         None => e.to_string().lines().next().unwrap_or_default().into(),
     }

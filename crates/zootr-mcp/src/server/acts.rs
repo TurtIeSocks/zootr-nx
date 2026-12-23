@@ -1,4 +1,4 @@
-//! The acts that move Link through the library: `warp`, `go` and `use`.
+//! The acts that move Link through `zootr-live`: `warp`, `go` and `use`.
 
 use std::fmt;
 use std::time::Duration;
@@ -9,15 +9,15 @@ use rmcp::model::CallToolResult;
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
-use zootr::placed::Placement;
-use zootr::world::Era;
+use zootr_derive::nav::graph::Graph;
+use zootr_derive::nav::route::NoRoute;
+use zootr_game::placed::Placement;
+use zootr_game::world::Era;
 use zootr_live::dev::arrive::{self, Landing, To};
 use zootr_live::dev::stand::{Spot, WarpSpot};
 use zootr_live::dev::{self, Dev, hold};
 use zootr_live::nav::breach::{self, Breach};
 use zootr_live::nav::drive::{self, Drive};
-use zootr_live::nav::graph::Graph;
-use zootr_live::nav::route::NoRoute;
 use zootr_live::nav::scene::Entry;
 use zootr_live::nav::touched::{self, Touched, Way};
 use zootr_live::nav::went::{Done, Reason, Went};
@@ -498,8 +498,8 @@ mod tests {
 
     #[test]
     fn a_warp_the_game_threw_back_gives_up_saying_where_link_stands() {
+        use zootr_derive::nav::bounds::Verdict;
         use zootr_live::dev::stand::{Thrown, Warped};
-        use zootr_live::nav::bounds::Verdict;
         let arrived = |thrown: Option<Thrown>| arrive::Arrived {
             to: "-38,96,100".into(),
             went: None,

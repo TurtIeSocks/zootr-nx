@@ -7,7 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 # Named for the tool, not the package: `target/debug/zootr`, as before the
-# command line had a crate of its own. No docs: the library's are `zootr`.
+# command line had a crate of its own.
 [[bin]]
 name = "zootr"
 path = "src/main.rs"
@@ -23,11 +23,21 @@ ounce-formats.workspace = true
 ounce-romfs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-zootr.workspace = true
+zootr-ap.workspace = true
+zootr-content.workspace = true
+zootr-cosmetics.workspace = true
+zootr-derive.workspace = true
 zootr-devtools.workspace = true
+zootr-edits.workspace = true
+zootr-game.workspace = true
+zootr-ids.workspace = true
 zootr-live.workspace = true
+zootr-logic.workspace = true
+zootr-seed.workspace = true
+zootr-services.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
 scratch.workspace = true
-zootr = { workspace = true, features = ["fixture"] }
+# Its `fixture` is every lower crate's too
+zootr-services = { workspace = true, features = ["fixture"] }

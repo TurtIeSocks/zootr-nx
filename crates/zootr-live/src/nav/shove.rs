@@ -11,11 +11,12 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::drive::{Drive, SPEED};
+use super::here;
 use super::scene::{BorderKind, Entry, scene};
-use super::{Level, here};
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::Input;
+use zootr_derive::nav::Level;
 
 /// A height changed by more than this is a drop or a climb, in m.
 pub(super) const LEVEL: f32 = 0.5;
@@ -254,9 +255,9 @@ pub fn moved<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nav::fixture::{mesh, quad};
     use crate::nav::sim;
-    use crate::placed::{Placement, Pose};
+    use zootr_derive::nav::fixture::{mesh, quad};
+    use zootr_game::placed::{Placement, Pose};
 
     const ORIGIN: [f32; 3] = [0.0; 3];
 

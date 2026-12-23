@@ -20,7 +20,7 @@ read, which carries each update's signature (see "Updater key"). The
 CLI is the `zootr` binary from `crates/zootr-cli`, built after the app with
 `cargo build --release -p zootr-cli -p zootr-app --bin zootr` so it reuses the
 app's compiled crates. On macOS
-it gets an ad-hoc signature with `crates/zootr/live.entitlements`, like
+it gets an ad-hoc signature with `crates/zootr-cli/live.entitlements`, like
 `make zootr` does, so `zootr live` can read the running game.
 
 ## Cutting a release
@@ -226,7 +226,7 @@ workflow passes on only the ones that are set.
 - Notarizing needs all six. Tauri notarizes when `APPLE_ID`, `APPLE_PASSWORD`
   and `APPLE_TEAM_ID` are set.
 - The app is signed with the debugger entitlement from
-  `crates/zootr/live.entitlements`, which the live features need. Check that
+  `crates/zootr-cli/live.entitlements`, which the live features need. Check that
   notarization accepts it before relying on it.
 - The CLI keeps its ad-hoc signature either way.
 

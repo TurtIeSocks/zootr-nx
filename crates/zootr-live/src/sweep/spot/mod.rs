@@ -16,21 +16,22 @@ use super::plan::{Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, named, swapped, wielded};
 use super::wield::{self, Wield};
-use crate::carpenters::guards;
 use crate::dev::hold::{held, preset};
 use crate::dev::{Dev, Place, Quarry, Request};
-use crate::gamedata::{GameData, got_flag};
 use crate::gear;
-use crate::known::{FlagName, Name, flag};
 use crate::live;
-use crate::names::slug;
 use crate::nav::act::{Touch, Used};
 use crate::nav::drive::Drive;
-use crate::nav::{self, Level, here};
-use crate::placed::Placement;
+use crate::nav::{self, here};
 use crate::play::Input;
-use crate::savefile::Change;
-use crate::shops;
+use zootr_derive::nav::{self as graphs, Level};
+use zootr_edits::carpenters::guards;
+use zootr_edits::shops;
+use zootr_game::gamedata::{GameData, got_flag};
+use zootr_game::known::{FlagName, Name, flag};
+use zootr_game::names::slug;
+use zootr_game::placed::Placement;
+use zootr_game::savefile::Change;
 
 mod arrive;
 mod drop;
@@ -116,7 +117,7 @@ pub struct Sweeper<'a, I, J> {
 /// keeper's presence). The copy is one write held through the load, where
 /// a step run through the quest system is an event of its own.
 pub(super) fn presets(p: &Planned) -> Vec<String> {
-    let saved = (p.trigger.steps().iter()).map(|(c, s)| crate::steps::at(c, s));
+    let saved = (p.trigger.steps().iter()).map(|(c, s)| zootr_ids::steps::at(c, s));
     p.trigger.ready().iter().cloned().chain(saved).collect()
 }
 
@@ -466,11 +467,11 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             None => level.standing_at(face)?,
         };
         // Up on a pillar: stand on it and take it from there.
-        let aloft = nav::aloft(&graph, holder);
+        let aloft = graphs::aloft(&graph, holder);
         let spots = match (aloft, here) {
             (true, _) => vec![holder.pose.at],
             (false, true) => vec![at],
-            (false, false) => nav::landings(&graph, holder, at, p.side, sides),
+            (false, false) => graphs::landings(&graph, holder, at, p.side, sides),
         };
         let stay = here || aloft;
         for (i, &at) in spots.iter().enumerate() {
@@ -746,9 +747,9 @@ fn pays(p: &Planned) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, map, scene};
     use crate::sweep::plan::Steps;
     use oot_api::{SageOfSpirit, SubEventGetSwordBigGoron};
+    use zootr_game::known::{actor, map, scene};
 
     #[test]
     fn a_use_that_never_left_a_far_landing_voided() {
@@ -781,7 +782,7 @@ mod tests {
     fn quest_steps_are_written_as_their_save_copies() {
         needs_names!();
         let at = |area: &str, steps: Steps| Planned {
-            spot: crate::generate::Spot {
+            spot: zootr_seed::generate::Spot {
                 area: area.into(),
                 ..Default::default()
             },
@@ -798,18 +799,18 @@ mod tests {
             })
         };
         let last = SubEventGetSwordBigGoron::Step11;
-        let biggoron = vec![crate::steps::named(last)];
+        let biggoron = vec![zootr_ids::steps::named(last)];
         assert_eq!(
             presets(&at(map::DEATH_MOUNTAIN_TRAIL, biggoron)),
-            ["Flag".to_owned(), crate::steps::saving(last)]
+            ["Flag".to_owned(), zootr_ids::steps::saving(last)]
         );
         // The guards never read the save copy: the card stands them down.
         assert_eq!(presets(&at(map::GERUDO_FORTRESS, vec![])), ["Flag"]);
         let step04 = SageOfSpirit::Step04;
-        let named = vec![crate::steps::named(step04)];
+        let named = vec![zootr_ids::steps::named(step04)];
         assert_eq!(
             presets(&at(map::GERUDO_FORTRESS, named)),
-            ["Flag", &crate::steps::saving(step04)]
+            ["Flag", &zootr_ids::steps::saving(step04)]
         );
     }
 

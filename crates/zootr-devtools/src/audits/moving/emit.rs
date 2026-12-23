@@ -5,9 +5,9 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use crate::rules::rooms::tree::{self, DRAWN};
-use crate::rules::rooms::{Check, Entry, Key, Link, MAIN, Room};
-use crate::rules::{Origin, quote};
+use zootr_logic::rules::rooms::tree::{self, DRAWN};
+use zootr_logic::rules::rooms::{Check, Entry, Key, Link, MAIN, Room};
+use zootr_logic::rules::{Origin, quote};
 
 /// A file's first lines.
 fn header(kind: &str) -> String {

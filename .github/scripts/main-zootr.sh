@@ -32,10 +32,6 @@ cd "$main" || exit 1
 
 # Another job may have built it while this one waited for the folder.
 if due; then
-  # This script is the PR's and the tree is main's: a main from before the
-  # command line had its own crate keeps the binary in the library's.
-  package=zootr-cli
-  [ -d crates/zootr-cli ] || package=zootr
-  time cargo build -q -p "$package" --bin zootr || exit 1
+  time cargo build -q -p zootr-cli --bin zootr || exit 1
   leave_zootr || exit 1
 fi

@@ -3,7 +3,7 @@
 //! set, that differ from this checkout's. Each is judged by reach, not by
 //! the derived entry it replaced alone: logic as built against a copy with
 //! that one entry laid over it, both played in its place in the always
-//! list's world ([`nothing`]). Holding the way in and nothing more, then
+//! list's world (`bare::nothing`). Holding the way in and nothing more, then
 //! everything short of what meets her entry or the derived one, a check
 //! logic as built reaches and the copy doesn't is a leak (looser), the
 //! reverse a missed route (stricter). So a need derive put on the way to
@@ -17,12 +17,12 @@ use ounce_romfs::Romfs;
 
 use super::{Row, Verdict, short_of};
 use crate::audits::bypass::Without;
-use crate::bare::{self, Bare, Set};
-use crate::logic::Graph;
-use crate::logic::scope::Scope;
-use crate::rules::rooms::tree::AREAS;
-use crate::rules::{Book, Ctx, Have, Need, data};
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_logic::logic::Graph;
+use zootr_logic::logic::scope::Scope;
+use zootr_logic::rules::rooms::tree::AREAS;
+use zootr_logic::rules::{Book, Ctx, Have, Need, data};
+use zootr_seed::bare::{self, Bare, Set};
 
 /// The rule files a room folder's hand entries are in.
 const HAND: [&str; 3] = ["links.toml", "checks.toml", "flags.toml"];
@@ -164,7 +164,7 @@ fn by_reach(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::logic::{Edge, Location};
+    use zootr_logic::logic::{Edge, Location};
 
     fn item(actor: &str) -> Need {
         Need::Items {

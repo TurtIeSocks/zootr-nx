@@ -23,10 +23,10 @@ use serde::Serialize;
 use super::drive::Drive;
 use crate::dev::Dev;
 use crate::live::Memory;
-use crate::placed::{self, Pose};
 use crate::play::Input;
-use crate::vision::Vision;
-use crate::warp::{self, Side};
+use zootr_game::placed::{self, Pose};
+use zootr_game::vision::Vision;
+use zootr_game::warp::{self, Side};
 
 /// How long Link gets to land and settle after a warp.
 const SETTLE: Duration = Duration::from_millis(800);

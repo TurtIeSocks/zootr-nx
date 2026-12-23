@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use anyhow::{Result, bail, ensure};
 use clap::Subcommand;
 
-use crate::known;
+use zootr_game::known;
 
 #[derive(Subcommand)]
 pub enum Probe {

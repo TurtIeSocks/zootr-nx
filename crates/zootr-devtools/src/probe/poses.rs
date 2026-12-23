@@ -8,7 +8,7 @@ use ounce_formats::Base;
 use ounce_romfs::Romfs;
 
 use super::unpacked;
-use crate::heights::{self, Hull, Kind, UPRIGHT};
+use zootr_content::heights::{self, Hull, Kind, UPRIGHT};
 
 pub(super) fn poses(
     romfs: &Romfs,

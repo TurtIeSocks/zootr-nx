@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["app/src-tauri", "crates/n64-audio", "crates/nup-format", "crates/oot-api", "crates/oot-api-macros", "crates/oot-dump", "crates/ounce-formats", "crates/ounce-romfs", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-devtools", "crates/zootr-game", "crates/zootr-hook", "crates/zootr-ids", "crates/zootr-logic", "crates/zootr-content", "crates/zootr-cosmetics", "crates/zootr-patch", "crates/zootr-edits", "crates/zootr-seed", "crates/zootr-ap", "crates/zootr-services", "crates/zootr-derive", "crates/zootr-live", "crates/zootr-mcp"]
+members = ["app/src-tauri", "crates/n64-audio", "crates/nup-format", "crates/oot-api", "crates/oot-api-macros", "crates/oot-dump", "crates/ounce-formats", "crates/ounce-romfs", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr-cli", "crates/zootr-devtools", "crates/zootr-game", "crates/zootr-hook", "crates/zootr-ids", "crates/zootr-logic", "crates/zootr-content", "crates/zootr-cosmetics", "crates/zootr-patch", "crates/zootr-edits", "crates/zootr-seed", "crates/zootr-ap", "crates/zootr-services", "crates/zootr-derive", "crates/zootr-live", "crates/zootr-mcp"]
 
 [workspace.package]
 version = "0.38.0"
@@ -45,7 +45,6 @@ ounce-formats = { path = "crates/ounce-formats" }
 ounce-romfs = { path = "crates/ounce-romfs" }
 zbic = { path = "crates/zbic" }
 scratch = { path = "crates/scratch" }
-zootr = { path = "crates/zootr", features = ["specta"] }
 zootr-cli = { path = "crates/zootr-cli" }
 zootr-devtools = { path = "crates/zootr-devtools" }
 zootr-mcp = { path = "crates/zootr-mcp" }
@@ -55,7 +54,8 @@ zootr-content = { path = "crates/zootr-content" }
 zootr-cosmetics = { path = "crates/zootr-cosmetics" }
 zootr-patch = { path = "crates/zootr-patch" }
 zootr-edits = { path = "crates/zootr-edits" }
-zootr-seed = { path = "crates/zootr-seed" }
+# With `specta`, as `zootr-live`: the crates below build once, whoever asks.
+zootr-seed = { path = "crates/zootr-seed", features = ["specta"] }
 zootr-ap = { path = "crates/zootr-ap" }
 zootr-services = { path = "crates/zootr-services" }
 zootr-ids = { path = "crates/zootr-ids" }
@@ -103,9 +103,6 @@ opt-level = 3
 # lookups and the seed fill. Level 1 halves the dump-backed suite's CPU
 # (1004 s to 547 s on the Mac) for an edit that compiles in about 6 s
 # instead of 2 to 3. Debug assertions and overflow checks stay on.
-[profile.dev.package.zootr]
-opt-level = 1
-
 [profile.dev.package.zootr-game]
 opt-level = 1
 

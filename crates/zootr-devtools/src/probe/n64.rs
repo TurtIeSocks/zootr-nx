@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use zootr::audio::n64::{Rom, synth};
+use zootr_cosmetics::audio::n64::{Rom, synth};
 
 /// The output rate a tuning of 1 plays at.
 const OUTPUT_RATE: f32 = 32_000.0;
@@ -68,7 +68,7 @@ fn write(rom: &Rom, pick: &str, out: &Path) -> Result<()> {
 
 fn write_render(rom: &Rom, seq: usize, out: &Path) -> Result<()> {
     let render = synth::render(rom, rom.song(seq)?, LONGEST)?;
-    let rate = zootr::audio::n64::driver::RATE;
+    let rate = zootr_cosmetics::audio::n64::driver::RATE;
     let wav = ounce_formats::bwav::wav(&[render.left.clone(), render.right], rate);
     std::fs::write(out, wav)?;
     let seconds = render.left.len() as f32 / rate as f32;

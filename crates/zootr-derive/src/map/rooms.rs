@@ -11,8 +11,8 @@ use ounce_romfs::Romfs;
 use crate::nav::disjoint::DisjointSet;
 use crate::nav::graph::{Arc, Cross, Graph, Via, step_up};
 use crate::nav::kinds;
-use crate::placed;
-use crate::placed::Placement;
+use zootr_game::placed;
+use zootr_game::placed::Placement;
 
 /// What marks a locked door, and how far from its door it sits.
 pub const LOCK: &str = "DoorChainLock";

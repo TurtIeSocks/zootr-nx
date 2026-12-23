@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::play::Input;
-use crate::vision::{self, Ask, Vision};
+use zootr_game::vision::{self, Ask, Vision};
 
 /// The widest frame the model is shown, as the bench measured it.
 const WIDTH: u32 = 960;
@@ -105,7 +105,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::vision::Api;
+    use zootr_game::vision::Api;
 
     fn asked() -> Vec<String> {
         vec![

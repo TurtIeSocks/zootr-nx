@@ -7,8 +7,8 @@ use std::time::Duration;
 use clap::{Args, Subcommand};
 
 use super::args::JudgeArgs;
-use crate::sweep::gauntlet::Gauntlet;
-use crate::sweep::gauntlet::hang::Limits;
+use zootr_live::sweep::gauntlet::Gauntlet;
+use zootr_live::sweep::gauntlet::hang::Limits;
 
 /// `zootr sweep`.
 #[derive(Args)]
@@ -80,7 +80,7 @@ pub(super) struct GauntletArgs {
     /// one row or column of the grid, `quick` and `full` the tour and
     /// the grid.
     #[arg(value_enum)]
-    pub(super) run: crate::sweep::gauntlet::grid::Run,
+    pub(super) run: zootr_live::sweep::gauntlet::grid::Run,
     /// Only this holder kind, like `pot`. Repeatable.
     #[arg(long = "holder")]
     pub(super) holders: Vec<String>,

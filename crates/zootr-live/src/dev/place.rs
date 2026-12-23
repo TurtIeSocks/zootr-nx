@@ -9,9 +9,9 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use crate::known::actor;
-use crate::placed::{ADULT, CHILD};
-use crate::{placed, world};
+use zootr_game::known::actor;
+use zootr_game::placed::{ADULT, CHILD};
+use zootr_game::{placed, world};
 
 /// A map and an arrival point in it, written `MAP/SPOT`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -36,7 +36,7 @@ impl Place {
     /// Whether the map is the child one, the adult one, or either. An
     /// alternative map is its own map's age.
     pub(crate) fn child(&self) -> Option<bool> {
-        crate::placed::era(crate::world::plain_map(&self.map))
+        zootr_game::placed::era(zootr_game::world::plain_map(&self.map))
     }
 }
 
@@ -165,7 +165,7 @@ pub fn nearest_first<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{field, map};
+    use zootr_game::known::{field, map};
 
     fn place(text: &str) -> Place {
         Place::parse(text).unwrap()
@@ -294,7 +294,7 @@ mod tests {
 
     #[test]
     fn switching_age_lands_at_the_arrival_point_nearest_link() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let places = places(&romfs).unwrap();
@@ -312,12 +312,12 @@ mod tests {
     /// mesh leaves out.
     #[test]
     fn the_child_fields_arrivals_stand_on_its_mesh() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let map = crate::known::map::HYRULE_FIELD_CHILD.get();
-        let level = crate::nav::Level::of(&romfs, game, map).unwrap();
+        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
+        let map = zootr_game::known::map::HYRULE_FIELD_CHILD.get();
+        let level = zootr_derive::nav::Level::of(&romfs, game, map).unwrap();
         let graph = level.graph();
         let spots = super::spots(&romfs, map).unwrap();
         let places = super::places(&romfs).unwrap();

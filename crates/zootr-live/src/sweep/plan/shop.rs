@@ -7,14 +7,14 @@ use ounce_formats::vec3::{dist, flat};
 use super::landing::across_from;
 use super::quest::{quests, step_of};
 use super::{Planner, Ready, Steps, Trigger};
-use crate::gates::{Atom, Expr};
-use crate::generate::Spot;
-use crate::gifts;
-use crate::known::{FlagName, Name, actor, field, flag};
-use crate::placed::{self, Placement};
-use crate::scrubs;
-use crate::warp::{self, Side};
-use crate::world::Presence;
+use zootr_edits::gifts;
+use zootr_edits::scrubs;
+use zootr_game::known::{FlagName, Name, actor, field, flag};
+use zootr_game::placed::{self, Placement};
+use zootr_game::warp::{self, Side};
+use zootr_game::world::Presence;
+use zootr_logic::gates::{Atom, Expr};
+use zootr_seed::generate::Spot;
 
 /// Every shopkeeper's actor name has this, like a Goron shopkeeper's.
 const KEEPER: &str = "_Shop_";
@@ -174,10 +174,11 @@ mod tests {
     use super::super::plan;
     use super::super::tests::seed;
     use super::*;
-    use crate::gamedata::GameData;
-    use crate::known::map;
-    use crate::{shops, steps};
     use oot_api::{Check, GetStoneOfFire};
+    use zootr_edits::shops;
+    use zootr_game::gamedata::GameData;
+    use zootr_game::known::map;
+    use zootr_ids::steps;
 
     /// The first slot of each shop of `names`, as a seed's spot.
     fn shop_spots(romfs: &ounce_romfs::Romfs, names: &[&str]) -> Vec<Spot> {
@@ -200,7 +201,7 @@ mod tests {
         let Some((romfs, _, planned)) = seed() else {
             return;
         };
-        let gd = crate::gamedata::GameData::load(&romfs).unwrap();
+        let gd = zootr_game::gamedata::GameData::load(&romfs).unwrap();
         let mut scrubs = 0;
         for p in planned
             .iter()
@@ -249,7 +250,7 @@ mod tests {
 
     #[test]
     fn a_shop_slot_is_bought_from_its_keeper() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let spots = shop_spots(
@@ -310,7 +311,7 @@ mod tests {
 
     #[test]
     fn a_market_keeper_is_talked_to_across_the_counter() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let spots = shop_spots(&romfs, &["Market Bazaar", "Market Potion Shop"]);

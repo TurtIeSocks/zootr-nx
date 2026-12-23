@@ -12,11 +12,11 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::collision::material;
-use crate::nav::Level;
-use crate::nav::filter::Filter;
-use crate::nav::mesh::{self, Wall};
-use crate::nav::water::{self, Water};
-use crate::placed::Placement;
+use zootr_derive::nav::Level;
+use zootr_derive::nav::filter::Filter;
+use zootr_derive::nav::mesh::{self, Wall};
+use zootr_derive::nav::water::{self, Water};
+use zootr_game::placed::Placement;
 
 /// How far apart a surface is sampled, in m, unless it's so wide that
 /// [`MOST`] samples spread sparser.

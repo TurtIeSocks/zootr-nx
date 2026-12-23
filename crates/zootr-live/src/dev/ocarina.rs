@@ -27,12 +27,12 @@ use zootr_hook::ui::songs::{self, Note, Notes};
 
 use super::Dev;
 use super::evidence::{self, Watch};
-use crate::gamedata::GameData;
-use crate::known::{Name, item};
 use crate::live::{self, Memory};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
-use crate::savefile::Change;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{Name, item};
+use zootr_game::savefile::Change;
 
 /// The screen Enum (GameData, unnamed): `Ocarina` while the ocarina takes
 /// notes, `None` in play.
@@ -300,7 +300,7 @@ pub fn play<M: Memory, I: Input>(
     input: &mut I,
     song: Song,
 ) -> Result<Played> {
-    let key = crate::gamedata::held_key(gd)?(song.item());
+    let key = zootr_game::gamedata::held_key(gd)?(song.item());
     let in_songbook = dev.holds(gd, key)?;
     let notes = match song.notes() {
         Some(notes) => notes,
@@ -389,7 +389,7 @@ mod tests {
 
     #[test]
     fn a_song_reads_as_the_command_line_writes_it() {
-        crate::world::same_words::<Song>();
+        zootr_game::world::same_words::<Song>();
     }
 
     #[test]
@@ -511,7 +511,7 @@ mod tests {
 
     #[test]
     fn the_notes_are_the_games_own() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let data = romfs.read(BOOK).unwrap();

@@ -3,10 +3,10 @@
 use std::path::PathBuf;
 
 use tauri::AppHandle;
-use zootr::history::History;
-use zootr::platform;
-use zootr::playthroughs::Runs;
-use zootr::report_bundle::{self, Input};
+use zootr_game::platform;
+use zootr_services::history::History;
+use zootr_services::playthroughs::Runs;
+use zootr_services::report_bundle::{self, Input};
 
 use crate::{Res, app_log, blocking};
 

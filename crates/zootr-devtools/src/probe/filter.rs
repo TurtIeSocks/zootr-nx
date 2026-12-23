@@ -9,7 +9,7 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use super::args::point;
-use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, str_field, vec3};
+use zootr_game::checks::{GYAML, actors, banc_files, hash_of, load_banc, str_field, vec3};
 
 #[derive(clap::Args, Default)]
 pub struct Filter {
@@ -86,11 +86,11 @@ fn short(rel: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
+    use zootr_game::known::actor;
 
     #[test]
     fn hundred_gold_skulltulas_once_deduped() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let gold = |dedupe| Filter {

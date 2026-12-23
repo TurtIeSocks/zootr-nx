@@ -5,18 +5,18 @@ use anyhow::Result;
 
 use super::quest::quests;
 use super::{NPC, Planner, Raise, Ready, in_map, lazy};
-use crate::events::{Effect, Flows};
-use crate::flags;
-use crate::gates;
-use crate::generate::Spot;
-use crate::known::{Name, field, flow};
-use crate::placed;
 use crate::sweep::wield::{self, Wield};
+use zootr_game::events::{Effect, Flows};
+use zootr_game::flags;
+use zootr_game::known::{Name, field, flow};
+use zootr_game::placed;
+use zootr_logic::gates;
+use zootr_seed::generate::Spot;
 
 /// The actors `expr` reads, by name: a switch, an enemy beaten.
 fn drivers(expr: &gates::Expr) -> Vec<Name> {
     let actor = |a: &gates::Atom| match a {
-        gates::Atom::Actor { name, .. } => Some(Name(crate::known::hash(name))),
+        gates::Atom::Actor { name, .. } => Some(Name(zootr_game::known::hash(name))),
         _ => None,
     };
     expr.atoms().into_iter().filter_map(actor).collect()
@@ -114,9 +114,9 @@ mod tests {
     use super::super::tests::seed;
     use super::super::{Trigger, plan};
     use super::*;
-    use crate::known::{actor, flag};
-    use crate::steps;
     use oot_api::{Check, SageOfSpirit, SageOfWater};
+    use zootr_game::known::{actor, flag};
+    use zootr_ids::steps;
 
     #[test]
     fn a_chest_that_rises_is_planned_with_the_flag_that_raises_it() {
@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn the_fire_temple_boss_key_waits_for_its_goron_to_leave() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         // The boss key chest's gate holds his talk's flag. His rescue takes
@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn a_boss_heart_container_waits_for_its_quest_past_the_boss() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let mut planner = Planner::new(&romfs, BTreeSet::new());
@@ -214,12 +214,12 @@ mod tests {
 
     #[test]
     fn a_chest_whose_switch_a_pillar_pins_has_the_hammer_pound_it_first() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let chest = |hash| Spot {
             hash,
-            area: crate::known::map::GERUDO_TRAINING_GROUND.to_string(),
+            area: zootr_game::known::map::GERUDO_TRAINING_GROUND.to_string(),
             holder: actor::OBJ_T_BOX_A_01.to_string(),
             ..Default::default()
         };
@@ -239,6 +239,9 @@ mod tests {
             })
             .collect();
         let pillar = [52.0, 98.0, -86.0];
-        assert_eq!(wields, [Some((crate::known::item::HAMMER, pillar)), None]);
+        assert_eq!(
+            wields,
+            [Some((zootr_game::known::item::HAMMER, pillar)), None]
+        );
     }
 }

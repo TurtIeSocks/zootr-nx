@@ -9,10 +9,10 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use zootr::progress::Stopper;
-use zootr::turn::held::{self, Kept, Renewed};
+use zootr_game::progress::Stopper;
 use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{Closed, Input};
+use zootr_services::turn::held::{self, Kept, Renewed};
 
 use crate::build::Build;
 use crate::check::Checked;
@@ -391,7 +391,7 @@ minutes = 10
     }
 
     fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<Seeded> {
-        let run = zootr::progress::Run::silent();
+        let run = zootr_game::progress::Run::silent();
         stopper(run.stopper());
         self.step("seed");
         ensure!(!self.with(|s| s.seed_fails), "the fake seed didn't build");

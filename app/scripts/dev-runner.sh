@@ -24,6 +24,6 @@ app="${CARGO_TARGET_DIR:-$root/target}/debug/zootr-app"
 # built time goes back on after: a later sign would look like a new build
 # and reinstall the seed.
 touch -r "$app" "$app.built"
-codesign -f -s - --entitlements "$root/crates/zootr/live.entitlements" "$app"
+codesign -f -s - --entitlements "$root/crates/zootr-cli/live.entitlements" "$app"
 touch -r "$app.built" "$app"
 exec "$app" "$@"

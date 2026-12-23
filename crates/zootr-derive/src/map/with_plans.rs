@@ -7,9 +7,10 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use super::pins::{self, Floors, Pin};
-use super::{art, sketch};
-use crate::generate::Spot;
+use super::sketch;
+use zootr_seed::generate::Spot;
+use zootr_seed::map::art;
+use zootr_seed::map::pins::{self, Floors, Pin};
 
 /// Every map's floors: the dungeons' and each plan's.
 pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {

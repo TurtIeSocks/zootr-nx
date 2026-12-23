@@ -9,8 +9,8 @@ use serde::Serialize;
 
 use super::{BUDGET, Way};
 use crate::nav::drive::{CLIMBED, Ride, ride_secs};
-use crate::nav::graph::CLIMB_REACH;
 use crate::nav::went::{Reason, Went};
+use zootr_derive::nav::graph::CLIMB_REACH;
 
 /// What a ride gets over the time its height takes, in s.
 const GRACE: f32 = 5.0;

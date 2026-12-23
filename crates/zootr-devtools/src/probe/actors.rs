@@ -8,8 +8,8 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use super::filter::{Filter, Hit, hits};
-use crate::checks::{GYAML, str_field, xyz};
-use crate::items::show;
+use zootr_game::checks::{GYAML, str_field, xyz};
+use zootr_game::items::show;
 
 pub(super) fn print_actors(romfs: &Romfs, f: &Filter) -> Result<()> {
     let hits = hits(romfs, f)?;

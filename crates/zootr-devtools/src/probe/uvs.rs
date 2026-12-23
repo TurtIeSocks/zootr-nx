@@ -83,7 +83,7 @@ pub(super) fn uvs(
             std::fs::write(out.join(format!("{name}.tsv")), rows)?;
             std::fs::write(
                 out.join(format!("{name}.png")),
-                crate::pictures::png(&picture)?,
+                zootr_game::pictures::png(&picture)?,
             )?;
             println!(
                 "{name}: {} triangles, u {:.3}..{:.3}, v {:.3}..{:.3}, {:.3} m per u, {:.3} m per v",

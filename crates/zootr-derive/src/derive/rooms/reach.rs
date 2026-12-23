@@ -7,11 +7,11 @@ use oot_api::Ability;
 use ounce_formats::vec3::dist;
 
 use super::confirmed::split;
-use crate::damage::breaks::{NEVER, Words};
-use crate::damage::kills::fetches;
-use crate::known::actor;
 use crate::nav::graph::{Graph, Snap};
 use crate::nav::limits::limits;
+use zootr_game::known::actor;
+use zootr_logic::damage::breaks::{NEVER, Words};
+use zootr_logic::damage::kills::fetches;
 
 /// How far from a gold skulltula derive looks for floor: past the longest
 /// range.
@@ -161,7 +161,7 @@ pub(super) fn skulltula_parts(
     let named = (words.words.iter()).find(|(name, ..)| name == needs);
     let rule = named.map_or(needs, |(_, rule, _)| rule.as_str());
     // A shorthand word (`fetch`) stands for its own or-parts.
-    let all = crate::damage::breaks::abilities();
+    let all = zootr_logic::damage::breaks::abilities();
     let fetch: Vec<&str> = (rule.split(" or "))
         .flat_map(|w| match (fetches(w), all.get(w)) {
             (false, Some(own)) => own.split(" or ").collect(),
@@ -321,8 +321,8 @@ pub(super) mod tests {
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::step_up;
 
-    fn b(word: Ability, reach: f32) -> crate::damage::breaks::Breaker {
-        crate::damage::breaks::Breaker {
+    fn b(word: Ability, reach: f32) -> zootr_logic::damage::breaks::Breaker {
+        zootr_logic::damage::breaks::Breaker {
             word: word.to_string(),
             reach,
             what: word.to_string(),
@@ -332,8 +332,8 @@ pub(super) mod tests {
 
     #[test]
     fn an_attack_reaches_as_far_as_its_range_and_margin() {
-        let ranged = (crate::damage::attacks::attacks().attack.iter())
-            .filter(|a| a.reach > crate::damage::breaks::BLADE);
+        let ranged = (zootr_logic::damage::attacks::attacks().attack.iter())
+            .filter(|a| a.reach > zootr_logic::damage::breaks::BLADE);
         for a in ranged {
             // `arsenal.toml`'s weapons.
             let weapons = [
@@ -345,7 +345,7 @@ pub(super) mod tests {
                 Ability::DinsFire,
             ];
             // A word like `fire-arrows` reads through its rule.
-            let own = crate::damage::breaks::abilities().get(&a.word);
+            let own = zootr_logic::damage::breaks::abilities().get(&a.word);
             let word = (a.word.split(" and "))
                 .chain(own.into_iter().flat_map(|r| r.split(" and ")))
                 .filter_map(Ability::from_word)
@@ -409,7 +409,7 @@ pub(super) mod tests {
     fn an_enemy_out_of_melee_reach_needs_what_kills_it_from_there() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
         let g = Graph::build(&m, &[], step_up());
-        let o = crate::damage::breaks::Outcome {
+        let o = zootr_logic::damage::breaks::Outcome {
             gyaml: "Enemy_Fake".into(),
             life: Some(2),
             breakers: vec![b(Ability::Melee, 2.0), b(Ability::Bow, 17.0)],
@@ -443,7 +443,7 @@ pub(super) mod tests {
     /// Grass a lift, a blade, the hammer and the bow break, its word made the
     /// way derive makes it.
     fn grass() -> Words {
-        let o = crate::damage::breaks::Outcome {
+        let o = zootr_logic::damage::breaks::Outcome {
             gyaml: "Obj_FakeGrass".into(),
             life: Some(1),
             breakers: vec![
@@ -489,7 +489,7 @@ pub(super) mod tests {
     /// The gold skulltula's kill words as derive writes them: a blade and
     /// a bow kill one near, the fetching weapons past a blade's reach.
     pub(in crate::derive::rooms) fn gold_words() -> Words {
-        let o = crate::damage::breaks::Outcome {
+        let o = zootr_logic::damage::breaks::Outcome {
             gyaml: gold().into(),
             life: Some(1),
             breakers: vec![
