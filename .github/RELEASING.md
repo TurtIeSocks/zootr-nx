@@ -45,7 +45,7 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
      lands ships a stale world.
    - No `main-red` issue is open: one means a run on main failed and
      hasn't passed since.
-   - If `AP_COMPAT` (`crates/zootr/src/ap_seed/mod.rs`) went up since the
+   - If `AP_COMPAT` (`crates/zootr-seed/src/ap_seed/mod.rs`) went up since the
      last release, say so in the release PR's changelog section: AP games
      in progress can't carry on across it. The notes' last line, hidden,
      names the contract (`.github/scripts/ap-compat-line.sh`), and the

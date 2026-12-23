@@ -650,7 +650,7 @@ mod tests {
             "roll, which install and throwaway take",
         ),
         ("app/src-tauri/src/generating.rs", "install or throwaway"),
-        ("crates/zootr/src/generate/tests/seed.rs", "tests"),
+        ("crates/zootr-seed/src/generate/tests/seed.rs", "tests"),
     ];
 
     #[test]

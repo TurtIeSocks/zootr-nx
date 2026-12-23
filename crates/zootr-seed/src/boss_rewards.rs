@@ -13,13 +13,13 @@ use crate::shuffle::Placement;
 
 /// The one of the nine checks that takes any item once Link's Pocket holds a
 /// reward.
-pub(crate) const NINTH: Check = Check::MarketGiftFromRauru;
+pub const NINTH: Check = Check::MarketGiftFromRauru;
 
 /// Whether a pick takes an item.
 type Takes = fn(&str) -> bool;
 
 /// Link's Pocket's picks of a reward, each with the items it takes.
-pub(crate) const POCKET_PICKS: [(LinksPocket, Takes); 3] = [
+pub const POCKET_PICKS: [(LinksPocket, Takes); 3] = [
     (LinksPocket::StoneOrMedallion, is_reward),
     (LinksPocket::Stone, is_stone),
     (LinksPocket::Medallion, |item| {
@@ -28,12 +28,12 @@ pub(crate) const POCKET_PICKS: [(LinksPocket, Takes); 3] = [
 ];
 
 /// The gifts of the nine: the eight bosses' and Rauru's.
-pub(crate) fn givers() -> impl Iterator<Item = &'static Gift> {
+pub fn givers() -> impl Iterator<Item = &'static Gift> {
     GIFTS.iter().filter(|g| is_one(g))
 }
 
 /// The nine rewards.
-pub(crate) fn items() -> impl Iterator<Item = &'static str> {
+pub fn items() -> impl Iterator<Item = &'static str> {
     givers().map(|g| g.item.get())
 }
 
