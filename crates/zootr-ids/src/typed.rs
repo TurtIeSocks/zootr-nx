@@ -114,7 +114,7 @@ macro_rules! words {
             }
 
             pub fn from_name(name: &str) -> Option<Self> {
-                Self::ALL.iter().copied().find(|x| **x.name() == *name)
+                Self::ALL.iter().copied().find(|x| x.name().get() == name)
             }
         }
     };
