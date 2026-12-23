@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use super::room_state::RoomHints;
+use zootr_content::foreign::brief;
 
 /// What the core tells its front end.
 #[derive(Clone, Debug, PartialEq)]
@@ -48,6 +49,10 @@ pub enum Note {
     RoomHints(RoomHints),
 }
 
+/// The most a log shows of a DeathLink's words, in characters. Any player
+/// in the room can write them.
+const LONGEST: usize = 200;
+
 impl std::fmt::Display for Note {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
@@ -61,8 +66,8 @@ impl std::fmt::Display for Note {
             Self::Goal => write!(f, "goal sent"),
             Self::Died => write!(f, "Link died, DeathLink sent"),
             Self::Killed { from, cause } => match cause {
-                Some(cause) => write!(f, "DeathLink: {cause}"),
-                None => write!(f, "DeathLink: {from} died"),
+                Some(cause) => write!(f, "DeathLink: {}", brief(cause, LONGEST)),
+                None => write!(f, "DeathLink: {} died", brief(from, LONGEST)),
             },
             Self::Trouble(why) => write!(f, "{why}"),
             Self::Cleared(why) => write!(f, "cleared: {why}"),
@@ -76,5 +81,27 @@ impl std::fmt::Display for Note {
                 hints.elsewhere.len()
             ),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A terminal acts on control characters, and any player writes a cause.
+    #[test]
+    fn another_player_s_words_read_as_plain_short_text() {
+        let killed = |from: &str, cause: Option<&str>| {
+            let (from, cause) = (from.into(), cause.map(Into::into));
+            Note::Killed { from, cause }.to_string()
+        };
+        let cause = "\u{1b}[2JFake fell\ninto a pit";
+        assert_eq!(
+            killed("Fake", Some(cause)),
+            "DeathLink: [2JFake fellinto a pit"
+        );
+        assert_eq!(killed("Fa\u{7}ke", None), "DeathLink: Fake died");
+        let long = killed("Fake", Some(&"a".repeat(LONGEST + 1)));
+        assert_eq!(long, format!("DeathLink: {}…", "a".repeat(LONGEST - 1)));
     }
 }

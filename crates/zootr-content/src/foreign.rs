@@ -147,9 +147,14 @@ const LONGEST: usize = 32;
 
 /// `name` without control characters, cut to [`LONGEST`].
 pub(crate) fn clean(name: &str) -> String {
-    let kept = printable(name);
-    match kept.chars().count() > LONGEST {
-        true => format!("{}…", kept.chars().take(LONGEST - 1).collect::<String>()),
+    brief(name, LONGEST)
+}
+
+/// `text` without control characters, cut to `longest` characters.
+pub fn brief(text: &str, longest: usize) -> String {
+    let kept = printable(text);
+    match kept.chars().count() > longest {
+        true => format!("{}…", kept.chars().take(longest - 1).collect::<String>()),
         false => kept,
     }
 }
