@@ -79,6 +79,15 @@ impl<'a> Bank<'a> {
         (self.blob(file.amta)?.get(..size)).ok_or_else(|| anyhow::anyhow!("AMTA cut short"))
     }
 
+    /// `file` as it is, to lay out again.
+    fn kept(&self, file: &File) -> Result<Laid<'a>> {
+        Ok(Laid {
+            hash: file.hash,
+            amta: self.amta(file)?.to_vec(),
+            wav: self.wav(file)?,
+        })
+    }
+
     fn wav(&self, file: &File) -> Result<Option<&'a [u8]>> {
         if file.wav == u32::MAX {
             return Ok(None);
@@ -127,16 +136,11 @@ pub fn rebuild<'a>(bank: &'a [u8], new: impl Fn(u32) -> Option<Swap<'a>>) -> Res
     let parsed = Bank::new(bank)?;
     let mut files = vec![];
     for file in &parsed.files {
-        let amta = parsed.amta(file)?;
         files.push(match new(file.hash) {
-            None => Laid {
-                hash: file.hash,
-                amta: amta.to_vec(),
-                wav: parsed.wav(file)?,
-            },
+            None => parsed.kept(file)?,
             Some(swap) => Laid {
                 hash: file.hash,
-                amta: named(amta, swap.name, None)?,
+                amta: named(parsed.amta(file)?, swap.name, None)?,
                 wav: parsed.wav(file)?.map(|_| swap.wav),
             },
         });
@@ -156,14 +160,8 @@ pub struct New<'a> {
 /// `like`'s AMTA renamed to it. The files already there stay as they were.
 pub fn add(bank: &[u8], new: &[New]) -> Result<Vec<u8>> {
     let parsed = Bank::new(bank)?;
-    let mut files = vec![];
-    for file in &parsed.files {
-        files.push(Laid {
-            hash: file.hash,
-            amta: parsed.amta(file)?.to_vec(),
-            wav: parsed.wav(file)?,
-        });
-    }
+    let kept = parsed.files.iter().map(|file| parsed.kept(file));
+    let mut files = kept.collect::<Result<Vec<_>>>()?;
     for n in new {
         let hash = crc32(n.name.as_bytes());
         ensure!(
