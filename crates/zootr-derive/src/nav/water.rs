@@ -418,11 +418,17 @@ impl Graph<'_> {
 
     /// Whether `p` stands on land Link walks: mesh under it from
     /// above his [`float`] depth under `surface` to his climb out of the
-    /// water over it.
+    /// water over it. The sheet the navmesh lays over deep water is none:
+    /// it lies where a child floats, so an adult's float depth alone took
+    /// it for a bed to wade on, and no shore beside it was one.
     fn land(&self, p: [f32; 3], surface: f32) -> bool {
         let up = limits().climb_out();
-        (self.floor([p[0], surface, p[2]], self.float.max(up)))
-            .is_some_and(|f| f.height > surface - self.float && f.height <= surface + up)
+        let sheet = surface - float(true);
+        (self.floor([p[0], surface, p[2]], self.float.max(up))).is_some_and(|f| {
+            f.height > surface - self.float
+                && f.height <= surface + up
+                && (self.float == float(true) || (f.height - sheet).abs() > SHEET)
+        })
     }
 
     /// The shores of each water: each border edge's middle from Link's
@@ -687,6 +693,25 @@ pub(crate) mod tests {
             matches!(route.waypoints[1].via, Via::Swim(Some(_))),
             "{route:?}"
         );
+    }
+
+    /// Lake Hylia's rupee islet, once the lake is full again: a player swam
+    /// there by hand from the lab's shore and climbed out, and `go` had no
+    /// route (2026-12-22). The navmesh's sheet beside it lies a child's
+    /// float depth down, which isn't ground for an adult to wade on.
+    #[test]
+    fn an_adult_swims_to_lake_hylias_islet_and_climbs_out() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let game = std::path::Path::new("../../dump/oot.nup");
+        let field = zootr_game::known::map::HYRULE_FIELD_ADULT.get();
+        let mut level = crate::nav::Level::of(&romfs, game, field).unwrap();
+        level.waters = waters(&romfs, game, &level.placed, |_| true).unwrap();
+        let (lab, rupee) = ([-162.9, 136.0, 427.1], [-214.9, 131.3, 531.2]);
+        let route = crate::nav::route::plan(&level.graph(), lab, rupee).unwrap();
+        let swims = |w: &crate::nav::route::Waypoint| matches!(w.via, Via::Swim(Some(_)));
+        assert!(route.waypoints.iter().any(swims), "{route:?}");
     }
 
     /// The ivy from the Deku Tree's lobby ends in the basement's pool,
