@@ -82,7 +82,7 @@ impl Hearts {
     /// Takes one change the watcher saw. True when a count changed.
     pub fn change(&mut self, c: &Change) -> bool {
         if c.hash == MAX_HEARTS.id() {
-            self.max_life = (c.change.rsplit_once("-> ")).and_then(|(_, n)| n.parse().ok());
+            self.max_life = c.value();
             self.check();
             return false;
         }
