@@ -42,7 +42,7 @@ pub fn sheets(palette: &Palette) -> Vec<Sheet> {
     for w in palette.writes {
         let sheet = match (w.texture(), &w.kind) {
             (Some(t), _) => Sheet::Texture(t.key()),
-            (None, Kind::Param { material, .. }) => Sheet::Material(material),
+            (None, Kind::Param { material, .. }) => Sheet::Material(material.name()),
             // An effect previews on a canvas the app draws.
             (None, Kind::Vfx { .. }) => continue,
             // The HUD previews on a mock the app draws.
@@ -117,10 +117,10 @@ impl Previews {
                         hash,
                         ..
                     },
-                ) => models.iter().copied().find(|m| {
+                ) => models.paths().into_iter().find(|m| {
                     romfs.layer_of(m).is_some()
                         && romfs.read(m).is_ok_and(|d| {
-                            ounce_formats::material_param(&d, material, *hash).is_err()
+                            ounce_formats::material_param(&d, material.name(), *hash).is_err()
                         })
                 }),
                 _ => None,
@@ -279,7 +279,7 @@ impl Previews {
                     }
                 }
                 (None, Kind::Param { models, .. }) => {
-                    for model in models.iter().filter(|m| game(m)) {
+                    for model in models.paths().into_iter().filter(|m| game(m)) {
                         super::check_param(&romfs.read(model)?, write)?;
                     }
                 }
@@ -385,7 +385,7 @@ fn material_colors(
     material: &str,
     picked: Option<&Picked>,
 ) -> Result<Vec<[f32; 3]>> {
-    let on = |kind: &Kind| matches!(kind, Kind::Param { material: m, .. } if *m == material);
+    let on = |kind: &Kind| matches!(kind, Kind::Param { material: m, .. } if m.name() == material);
     let goals: Vec<_> = match picked {
         Some(picked) => {
             let here = jobs(palette, picked)?
@@ -635,7 +635,7 @@ mod tests {
         let (param, model) = (PALETTES.iter())
             .find_map(|p| {
                 p.writes.iter().find_map(|w| match w.kind {
-                    Kind::Param { models, .. } => Some((p, models[0])),
+                    Kind::Param { models, .. } => Some((p, models.paths()[0])),
                     _ => None,
                 })
             })

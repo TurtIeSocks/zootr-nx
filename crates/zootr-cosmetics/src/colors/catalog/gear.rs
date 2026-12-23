@@ -434,4 +434,40 @@ pub const PALETTES: &[Palette] = &[
             band_in(&icon::BOOMERANG, Part::hues((0.3, 0.45)), [56, 134, 80]).at(2),
         ],
     },
+    Palette {
+        id: "bombs",
+        // A Small Bomb Bag shows one too.
+        label: "Bombs",
+        group: Group::Gear,
+        vanilla: &[[31, 32, 62]],
+        names: &[],
+        writes: &[
+            band_in(&BOMB, Part::hues((0.58, 0.75)), [31, 32, 62]),
+            band_in(
+                &icon::BOMB,
+                Part::hues((0.55, 0.9)).over(0.08),
+                [42, 40, 70],
+            )
+            .like([31, 32, 62]),
+        ],
+    },
+    Palette {
+        id: "bombchus",
+        label: "Bombchus",
+        group: Group::Gear,
+        vanilla: &[[39, 38, 88], [163, 135, 32]],
+        names: &["Body", "Trim"],
+        writes: &[
+            band_in(&BOMBCHU, Part::hues((0.6, 0.75)), [39, 38, 88]),
+            band_in(&BOMBCHU, Part::hues((0.08, 0.2)).over(0.35), [163, 135, 32]).at(1),
+            band_in(&icon::BOMBCHU, Part::hues((0.6, 0.78)), [49, 45, 111]).like([39, 38, 88]),
+            band_in(
+                &icon::BOMBCHU,
+                Part::hues((0.08, 0.2)).over(0.35),
+                [185, 163, 41],
+            )
+            .like([163, 135, 32])
+            .at(1),
+        ],
+    },
 ];

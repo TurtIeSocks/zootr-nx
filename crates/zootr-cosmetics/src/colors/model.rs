@@ -170,7 +170,11 @@ fn shapes(data: &[u8], paints: &impl Fn(&str) -> bool) -> Result<Vec<Drawn>> {
             .get(shape.material)
             .context("a material past the list")?;
         let vertices = ounce_formats::model_vertices(data, &skeleton, &shape.name)?;
-        let uvs = ounce_formats::attribute(data, &shape.name, "_u0")?;
+        let uvs = match ounce_formats::attribute(data, &shape.name, "_u0") {
+            // Clear, with no texture to draw: the drop a scale floats in.
+            Err(_) if material.textures.is_empty() => continue,
+            uvs => uvs?,
+        };
         let triangles = ounce_formats::triangles(data, &shape.name)?;
         // Each vertex the triangles use, numbered again in order.
         let mut kept: HashMap<usize, u32> = HashMap::new();

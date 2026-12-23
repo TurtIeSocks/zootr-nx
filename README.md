@@ -97,7 +97,7 @@ off without removing it, and see which kinds of files it changes.
 
 ## Cosmetics
 
-Colors recolors Link's tunics, his gear, Epona, Navi and the HUD. Pick a color,
+Colors recolors Link's tunics, his gear, masks and bags, Epona, Navi and the HUD. Pick a color,
 draw one at random, or keep the game's.
 
 ![The Colors page, with the Kokiri Tunic recolored](assets/colors.png)

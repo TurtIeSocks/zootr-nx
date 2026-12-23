@@ -48,7 +48,7 @@ const SOURCES: [&[&str]; TIERS] = [
 const NAMED: [&str; 3] = ["Model", "Tex", "UI"];
 /// The models the second tier reads as well, for their materials, their
 /// bones and their clips.
-const MODELS: [&Name; 9] = [
+const MODELS: [&Name; 11] = [
     actor::PLAYER_CHILD.name(),
     field::PLAYER_ADULT_02_ANIMATION,
     item::HOOKSHOT.name(),
@@ -58,6 +58,8 @@ const MODELS: [&Name; 9] = [
     item::MEDAL_FOREST.name(),
     item::OBJ_DUNGEON_SMALL_KEY.name(),
     item::OBJ_HEART_PIECE.name(),
+    item::SCALE_GOLD.name(),
+    item::SCALE_SILVER.name(),
     field::OBJ_T_BOX_A,
 ];
 

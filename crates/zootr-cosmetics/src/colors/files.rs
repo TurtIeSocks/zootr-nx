@@ -3,7 +3,8 @@
 use std::sync::OnceLock;
 
 use crate::ageless::files::{CLOTH, VEST};
-use crate::known::{Name, actor, field, texture};
+use crate::known::{Name, actor, field, item, texture};
+use crate::paths::model_path;
 
 /// An albedo a palette paints, and its metal map when the paint needs the
 /// shine taken off to show.
@@ -75,6 +76,39 @@ impl Tex {
     }
 }
 
+/// The models a param is written in.
+#[derive(Clone, Copy)]
+pub enum Models {
+    Files(&'static [&'static str]),
+    /// One that goes by a `known` name.
+    Named(fn() -> &'static str),
+}
+
+impl Models {
+    pub fn paths(&self) -> Vec<&'static str> {
+        match self {
+            Models::Files(paths) => paths.to_vec(),
+            Models::Named(path) => vec![path()],
+        }
+    }
+}
+
+/// The material a param is written in, by name.
+#[derive(Clone, Copy)]
+pub enum Material {
+    Text(&'static str),
+    Named(&'static Name),
+}
+
+impl Material {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Material::Text(name) => name,
+            Material::Named(name) => name.get(),
+        }
+    }
+}
+
 /// The texture name a `Tex/<name>.bntx.zs` file holds. A name may end
 /// in a variant's number (`_Alb.00`), as a material names it.
 pub fn stem(path: &str) -> Option<&str> {
@@ -105,18 +139,27 @@ const fn tex(path: &'static str) -> Tex {
 /// The textures' folder, a file each.
 const TEXTURES: &str = "Tex/";
 
+/// A file's path from a `known` name, read on first use.
+macro_rules! path_of {
+    ($path:expr) => {
+        || {
+            static PATH: OnceLock<String> = OnceLock::new();
+            PATH.get_or_init(|| $path)
+        }
+    };
+}
+
 /// Textures in `$folder`, a file each, by their `known` names. `; "…"` is
 /// what a file's name adds to it.
 macro_rules! named {
     ($folder:expr; $($name:ident = $item:expr $(; $end:literal)?),* $(,)?) => {
         $(pub const $name: Tex = Tex {
             path: $folder,
-            named: Some(|| {
-                static PATH: OnceLock<String> = OnceLock::new();
-                PATH.get_or_init(|| {
-                    format!(concat!("{}{}", $($end,)? ".bntx.zs"), $folder, $item)
-                })
-            }),
+            named: Some(path_of!(format!(
+                concat!("{}{}", $($end,)? ".bntx.zs"),
+                $folder,
+                $item
+            ))),
             name: None,
             metal: None,
             copy: None,
@@ -283,6 +326,56 @@ named! {
     EPONA_TACK = texture::HORSE_SADDLE_CMN_TEX_CHARA_HORSE_SADDLE_ALB,
 }
 
+// The masks, each by the item's name in its texture's.
+named! {
+    "Tex/Mt_Body_";
+    BUNNY_HOOD = item::ARMOR_CHILD_MASK_BUNNY; "_Alb",
+    GERUDO_MASK = item::ARMOR_CHILD_MASK_GERUDO; "_Alb",
+    KEATON_MASK = item::ARMOR_CHILD_MASK_KEATON; "_Alb",
+    SPOOKY_MASK = item::ARMOR_CHILD_MASK_SPOOKY; "_Alb",
+}
+
+named! {
+    "Tex/Mt_Mask_";
+    GORON_MASK = item::ARMOR_CHILD_MASK_GORON; "_Alb",
+    SKULL_MASK = item::ARMOR_CHILD_MASK_SKULL; "_Alb",
+    MASK_OF_TRUTH = item::ARMOR_CHILD_MASK_TRUTH; "_Alb",
+    ZORA_MASK = item::ARMOR_CHILD_MASK_ZORA; "_Alb",
+}
+
+named! {
+    "Tex/Mt_";
+    BOMB = item::OBJ_BOMB; "_Alb",
+    BOMBCHU = item::BOMBCHU; "_Alb",
+    BOMB_BAG_SMALL = item::BOMB_BAG_SMALL; "_Alb",
+    BOMB_BAG_MEDIUM = item::BOMB_BAG_MEDIUM; "_Alb",
+    BOMB_BAG_LARGE = item::BOMB_BAG_LARGE; "_Alb",
+    QUIVER_SMALL = item::QUIVER_SMALL; "_Alb",
+    QUIVER_MEDIUM = item::QUIVER_MEDIUM; "_Alb",
+    QUIVER_LARGE = item::QUIVER_LARGE; "_Alb",
+    BULLET_BAG_SMALL = item::BULLET_BAG_SMALL; "_Alb",
+    BULLET_BAG_MEDIUM = item::BULLET_BAG_MEDIUM; "_Alb",
+    BULLET_BAG_LARGE = item::BULLET_BAG_LARGE; "_Alb",
+    NUT_BAG_SMALL = item::NUT_BAG_SMALL; "_Alb",
+    NUT_BAG_MEDIUM = item::NUT_BAG_MEDIUM; "_Alb",
+    NUT_BAG_LARGE = item::NUT_BAG_LARGE; "_Alb",
+    STICK_BAG_SMALL = item::STICK_BAG_SMALL; "_Suede_Alb",
+    STICK_BAG_MEDIUM = item::STICK_BAG_MEDIUM; "_Suede_Alb",
+    STICK_BAG_LARGE = item::STICK_BAG_LARGE; "_Suede_Alb",
+    WALLET_SMALL = item::WALLET_SMALL; "_Alb",
+    WALLET_MEDIUM = item::WALLET_MEDIUM; "_Alb",
+    WALLET_LARGE = item::WALLET_LARGE; "_Alb",
+    // The sheen is a glow over the scale, in colors of its own.
+    SILVER_SCALE = item::SCALE_SILVER; "_Alb",
+    SILVER_SCALE_SHEEN = item::SCALE_SILVER; "_2_Emc",
+    GOLD_SCALE = item::SCALE_GOLD; "_Alb",
+    GOLD_SCALE_SHEEN = item::SCALE_GOLD; "_2_Emc",
+}
+
+/// The scales' models, whose water drops are a color of their material.
+pub const SILVER_BUBBLE: Models = Models::Named(path_of!(model_path(item::SCALE_SILVER)));
+pub const GOLD_BUBBLE: Models = Models::Named(path_of!(model_path(item::SCALE_GOLD)));
+
 // Link's irises. Most characters wear the same one, so his are a copy.
 pub const EYES: Tex = Tex {
     copy: Some(Copy {
@@ -396,7 +489,7 @@ pub const MENU_HEADER: Tex = atlas("MenuHeader_00");
 /// its picture is grey, as is the texture its model wears.
 pub mod icon {
     use super::{OnceLock, Tex};
-    use crate::known::item;
+    use crate::known::{item, ours};
     use crate::paths::ICONS;
 
     named! {
@@ -430,6 +523,38 @@ pub mod icon {
         GOLD_GAUNTLETS = item::ARMOR_ADULT_GAUNTLET_GOLD,
         GORON_BRACELET = item::ARMOR_CHILD_GAUNTLET_GORON,
         BOOMERANG = item::BOOMERANG,
+        BOMB = item::BOMB,
+        BOMBCHU = item::BOMBCHU,
+        BUNNY_HOOD = item::ARMOR_CHILD_MASK_BUNNY,
+        GERUDO_MASK = item::ARMOR_CHILD_MASK_GERUDO,
+        KEATON_MASK = item::ARMOR_CHILD_MASK_KEATON,
+        SPOOKY_MASK = item::ARMOR_CHILD_MASK_SPOOKY,
+        GORON_MASK = item::ARMOR_CHILD_MASK_GORON,
+        SKULL_MASK = item::ARMOR_CHILD_MASK_SKULL,
+        MASK_OF_TRUTH = item::ARMOR_CHILD_MASK_TRUTH,
+        ZORA_MASK = item::ARMOR_CHILD_MASK_ZORA,
+        BOMB_BAG_SMALL = item::BOMB_BAG_SMALL,
+        BOMB_BAG_MEDIUM = item::BOMB_BAG_MEDIUM,
+        BOMB_BAG_LARGE = item::BOMB_BAG_LARGE,
+        QUIVER_SMALL = item::QUIVER_SMALL,
+        QUIVER_MEDIUM = item::QUIVER_MEDIUM,
+        QUIVER_LARGE = item::QUIVER_LARGE,
+        BULLET_BAG_SMALL = item::BULLET_BAG_SMALL,
+        BULLET_BAG_MEDIUM = item::BULLET_BAG_MEDIUM,
+        BULLET_BAG_LARGE = item::BULLET_BAG_LARGE,
+        NUT_BAG_SMALL = item::NUT_BAG_SMALL,
+        NUT_BAG_MEDIUM = item::NUT_BAG_MEDIUM,
+        NUT_BAG_LARGE = item::NUT_BAG_LARGE,
+        STICK_BAG_SMALL = item::STICK_BAG_SMALL,
+        STICK_BAG_MEDIUM = item::STICK_BAG_MEDIUM,
+        STICK_BAG_LARGE = item::STICK_BAG_LARGE,
+        WALLET_SMALL = item::WALLET_SMALL,
+        WALLET_MEDIUM = item::WALLET_MEDIUM,
+        WALLET_LARGE = item::WALLET_LARGE,
+        SILVER_SCALE = item::SCALE_SILVER,
+        GOLD_SCALE = item::SCALE_GOLD,
+        // Our own item's: a seed that shuffles the wallet writes it.
+        KOKIRI_WALLET = ours::name::KOKIRI_WALLET,
     }
 }
 
@@ -447,7 +572,7 @@ pub struct View {
 impl View {
     /// The files of its models, in the order they're drawn.
     pub fn models(&self) -> Vec<String> {
-        let own = self.own.map(|name| crate::paths::model_path(name));
+        let own = self.own.map(|name| model_path(name));
         let models = self.models.iter().map(|m| m.to_string());
         models.chain(own).collect()
     }
@@ -630,6 +755,95 @@ const VIEWS: &[(&str, &[View])] = &[
     ("gold-gauntlets", &[view("Gauntlets", &[GOLD])]),
     ("goron-bracelet", &[view("Bracelet", &[BRACELET])]),
     ("boomerang", &[view("Boomerang", &[BOOMERANG_MODEL])]),
+    (
+        "keaton-mask",
+        &[alone("Mask", item::ARMOR_CHILD_MASK_KEATON.name())],
+    ),
+    (
+        "skull-mask",
+        &[alone("Mask", item::ARMOR_CHILD_MASK_SKULL.name())],
+    ),
+    (
+        "spooky-mask",
+        &[alone("Mask", item::ARMOR_CHILD_MASK_SPOOKY.name())],
+    ),
+    (
+        "bunny-hood",
+        &[alone("Hood", item::ARMOR_CHILD_MASK_BUNNY.name())],
+    ),
+    (
+        "goron-mask",
+        &[alone("Mask", item::ARMOR_CHILD_MASK_GORON.name())],
+    ),
+    (
+        "zora-mask",
+        &[alone("Mask", item::ARMOR_CHILD_MASK_ZORA.name())],
+    ),
+    (
+        "gerudo-mask",
+        &[alone("Mask", item::ARMOR_CHILD_MASK_GERUDO.name())],
+    ),
+    (
+        "mask-of-truth",
+        &[alone("Mask", item::ARMOR_CHILD_MASK_TRUTH.name())],
+    ),
+    ("bombs", &[alone("Bomb", item::OBJ_BOMB.name())]),
+    ("bombchus", &[alone("Bombchu", item::BOMBCHU.name())]),
+    (
+        "bomb-bags",
+        &[
+            alone("Small", item::BOMB_BAG_SMALL.name()),
+            alone("Medium", item::BOMB_BAG_MEDIUM.name()),
+            alone("Large", item::BOMB_BAG_LARGE.name()),
+        ],
+    ),
+    (
+        "quivers",
+        &[
+            alone("Small", item::QUIVER_SMALL.name()),
+            alone("Medium", item::QUIVER_MEDIUM.name()),
+            alone("Large", item::QUIVER_LARGE.name()),
+        ],
+    ),
+    (
+        "bullet-bags",
+        &[
+            alone("Small", item::BULLET_BAG_SMALL.name()),
+            alone("Medium", item::BULLET_BAG_MEDIUM.name()),
+            alone("Large", item::BULLET_BAG_LARGE.name()),
+        ],
+    ),
+    (
+        "nut-bags",
+        &[
+            alone("Small", item::NUT_BAG_SMALL.name()),
+            alone("Medium", item::NUT_BAG_MEDIUM.name()),
+            alone("Large", item::NUT_BAG_LARGE.name()),
+        ],
+    ),
+    (
+        "stick-bags",
+        &[
+            alone("Small", item::STICK_BAG_SMALL.name()),
+            alone("Medium", item::STICK_BAG_MEDIUM.name()),
+            alone("Large", item::STICK_BAG_LARGE.name()),
+        ],
+    ),
+    (
+        "wallets",
+        &[
+            alone("Small", item::WALLET_SMALL.name()),
+            alone("Medium", item::WALLET_MEDIUM.name()),
+            alone("Large", item::WALLET_LARGE.name()),
+        ],
+    ),
+    (
+        "scales",
+        &[
+            alone("Silver", item::SCALE_SILVER.name()),
+            alone("Golden", item::SCALE_GOLD.name()),
+        ],
+    ),
 ];
 
 /// The views palette `id` shows on, none for one with no model.
