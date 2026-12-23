@@ -462,7 +462,7 @@ pub(super) fn settled(
     let mut new_game = new_game(settings, extras, seed)?;
     let pouch = crate::inventory::seeded(crate::pouch::Pouch::load(romfs)?, &new_game);
     for note in new_game.settle_start(&pouch) {
-        eprintln!("starting inventory, no room for it in this seed: {note}");
+        log::warn!("starting inventory, no room for it in this seed: {note}");
     }
     if !extras.progress.is_empty() {
         let gd = gamedata::GameData::load(romfs)?;

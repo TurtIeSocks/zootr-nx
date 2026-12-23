@@ -48,17 +48,24 @@ impl About<'_> {
 
     /// `run`, also logged to a new `generate-<time>.log` beside the live
     /// logs, or where [`Run::logging_in`] says. A log that can't be opened
-    /// is left out.
+    /// is left out, with a warning.
     pub fn log(&self, run: Run) -> Run {
         match run.logs().map_or_else(logging::logs, |d| Ok(d.to_owned())) {
             Ok(dir) => self.log_in(run, &dir, platform::home().as_deref()),
-            Err(_) => run,
+            Err(e) => {
+                log::warn!("no folder for the run's log: {e:#}");
+                run
+            }
         }
     }
 
     fn log_in(&self, run: Run, dir: &Path, home: Option<&Path>) -> Run {
-        let Ok((path, file)) = logging::open(dir, "generate") else {
-            return run;
+        let (path, file) = match logging::open(dir, "generate") {
+            Ok(opened) => opened,
+            Err(e) => {
+                log::warn!("the run's log can't be opened: {e:#}");
+                return run;
+            }
         };
         let home = home.map(|h| h.to_string_lossy().into_owned());
         let home = home.filter(|h| !h.is_empty());
