@@ -219,7 +219,8 @@ impl Start {
         *held = (*held).max(n);
     }
 
-    /// `item` held `n` times: every tier below it too, as a click does.
+    /// `item` held `n` times: every tier below it too, as a click does, unless
+    /// `n` is 0.
     pub fn add(&mut self, item: Item, n: i32) -> Result<()> {
         self.add_word(item.word(), n)
     }
@@ -237,15 +238,14 @@ impl Start {
             return self.climb(word, line, n);
         }
         check_count(word, n)?;
-        let Some(actor) = actor_of(word)? else {
-            self.0.insert(word.into(), n);
-            return Ok(());
-        };
-        for lower in grid::below(actor)
-            .into_iter()
-            .filter(|a| !ALWAYS.contains(a))
-        {
-            self.at_least(item_of(lower)?, 1);
+        // None of an item brings none of the tiers below it either.
+        if let Some(actor) = actor_of(word)?.filter(|_| n > 0) {
+            for lower in grid::below(actor)
+                .into_iter()
+                .filter(|a| !ALWAYS.contains(a))
+            {
+                self.at_least(item_of(lower)?, 1);
+            }
         }
         self.0.insert(word.into(), n);
         Ok(())
@@ -678,6 +678,15 @@ mod tests {
         let mut old = serde_json::json!({ "goron-ruby": 1, "spirit-medallion": 1, "hookshot": 1 });
         upgrade(&mut old);
         assert_eq!(old, serde_json::json!({ "hookshot": 1 }));
+    }
+
+    /// None of an item is none of what comes below it either.
+    #[test]
+    fn none_of_a_word_brings_no_tiers() {
+        needs_names!();
+        let mut start = Start::default();
+        start.add(Item::Longshot, 0).unwrap();
+        assert!(!start.holds(Item::Longshot) && !start.holds(Item::Hookshot));
     }
 
     #[test]

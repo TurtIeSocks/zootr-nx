@@ -276,7 +276,8 @@ impl Planner<'_> {
     pub(super) fn giver(&mut self, giver: &str, area: &str) -> Result<Option<(String, Pose)>> {
         let placed = placed::placements(self.romfs, giver)?;
         let maps = self.maps(area)?;
-        Ok(placed.into_iter().find(|(map, _)| maps.contains_key(map)))
+        let here = placed.into_iter().find(|(map, _)| maps.contains_key(map));
+        Ok(here.map(|(map, p)| (map, p.pose)))
     }
 
     /// A song or a Great Fairy: the event that starts its scene.
@@ -318,13 +319,16 @@ impl Planner<'_> {
         map: &str,
         event: &str,
     ) -> Result<Option<[f32; 3]>> {
-        let Some((Some(hash), request)) = placed::requested(self.romfs, event)?.remove(map) else {
+        let Some(request) = placed::requested(self.romfs, event)?.remove(map) else {
+            return Ok(None);
+        };
+        let Some(hash) = request.hash else {
             return Ok(None);
         };
         let sensors = lazy(&mut self.sensors, || gates::sensors(self.romfs))?;
         let areas = sensors.get(&hash).cloned().unwrap_or_default();
         let poses = &self.maps(area)?[map];
-        let off = |at: &[f32; 3]| flat(*at, request.at);
+        let off = |at: &[f32; 3]| flat(*at, request.pose.at);
         let near = areas.iter().filter_map(|h| Some(poses.get(h)?.at));
         Ok(near.min_by(|a, b| off(a).total_cmp(&off(b))))
     }
