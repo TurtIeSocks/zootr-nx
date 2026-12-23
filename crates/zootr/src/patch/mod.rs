@@ -284,10 +284,7 @@ use guide::guides;
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use crate::progressive;
-    use crate::settings::Sizes;
     use zootr_hook::{FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
@@ -349,126 +346,6 @@ mod tests {
         assert_ne!(a.id, b.id);
         assert_ne!(a.build.regions.cave, b.build.regions.cave);
         assert_eq!(b.build.regions.cave, OFFSETS.regions.cave);
-    }
-
-    /// Every Dream World chest dealt, each with its Gold Rupee.
-    fn every_dream_chest() -> Vec<DreamSpec<'static>> {
-        (crate::dream::CHESTS.iter())
-            .map(|chest| DreamSpec {
-                placement: chest.hash(),
-                flag: u32::MAX,
-                vanilla: crate::known::actor::T_BOX_RUPEE_GOLD.get(),
-            })
-            .collect()
-    }
-
-    /// The most keyed lines a seed with packs of `sizes` can write: one for
-    /// each ammo a chest can hold, the supplies', and the longest the spinning
-    /// pot can have. A chest holds what a pool deals, or its own item when it
-    /// stays out of the shuffle. Their names come from the dump: without one
-    /// there are none.
-    fn fullest_lines(sizes: Sizes) -> Vec<Vec<(String, String)>> {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return Vec::new();
-        };
-        let lines = crate::progressive::Lines {
-            packs: sizes,
-            ..crate::progressive::Lines::widest(false)
-        };
-        let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle()).unwrap();
-        let own: BTreeSet<_> = (crate::roster::dealt(&romfs, &new_game).unwrap().into_iter())
-            .filter(|c| crate::checks::is_chest(&c.holder))
-            .flat_map(|c| [Some(c.item), c.substitute])
-            .flatten()
-            .collect();
-        let forms = || crate::ammo::NEEDS.iter().map(|(a, _)| a.get());
-        let packed = |a| crate::packs::given(sizes, a).map_or(a, |pack| pack.get());
-        let dealt: BTreeSet<_> = forms().map(packed).collect();
-        let held = forms().filter(|&a| own.contains(a) || dealt.contains(a));
-        let ammo = held.map(|a| crate::ammo::line(a, lines).unwrap());
-        let size =
-            |l: &Vec<(String, String)>| -> usize { l.iter().map(|(a, b)| a.len() + b.len()).sum() };
-        // Dealt any item shown a step at a time.
-        let steps = (crate::progressive::LINES.iter()).map(|l| l[0].0.get());
-        let pot = steps.chain(dealt.iter().copied()).filter_map(|i| {
-            let dealt = crate::checks::Drop::from(i.to_owned());
-            let drops = [(crate::goron_pot::HASH.hash(), dealt)].into();
-            crate::goron_pot::line(&drops, lines)
-        });
-        let pot = pot.max_by_key(size);
-        ammo.chain(crate::low::line(lines)).chain(pot).collect()
-    }
-
-    #[test]
-    fn the_fullest_table_fits() {
-        use crate::copies::as_credits;
-        use crate::settings::{DungeonKeys, SilverRupees};
-        let sizes = <Sizes as clap::ValueEnum>::value_variants();
-        let fullest: Vec<_> = sizes.iter().map(|&s| (s, fullest_lines(s))).collect();
-        // An Archipelago seed's ice traps: a look sized by its shells.
-        let ice_trap_look = LookSpec {
-            sizes: zootr_hook::look::Sizes {
-                masks: [0; 2],
-                values: [0; 2],
-                value_at: 0,
-                count: crate::ice_traps::SHELLS as u32,
-            },
-            records: vec![0; crate::ice_traps::SHELLS],
-        };
-        // The starts with the longest names a spawn can roll.
-        let spawns = match crate::game::dev_dump() {
-            Some(romfs) => {
-                let table = crate::entrances::Table::read(&romfs).unwrap();
-                let book = crate::rules::Book::load().unwrap();
-                let pool = crate::entrances::SpawnPool::read(&romfs, &table, &book).unwrap();
-                pool.longest()
-            }
-            None => crate::entrances::Spawns::default(),
-        };
-        let starts = crate::return_start::seed_bytes(&spawns, &[0; 8]);
-        for h in Hook::all() {
-            for (keys, silver) in [
-                DungeonKeys::Vanilla,
-                DungeonKeys::Rings,
-                DungeonKeys::Singles,
-            ]
-            .into_iter()
-            .flat_map(|k| [SilverRupees::Shuffled, SilverRupees::Pouches].map(|s| (k, s)))
-            {
-                // Every credit a seed can write: keys, maps and compasses
-                // moved, and silver rupees and Triforce pieces as items.
-                let mut credits = crate::key_tints::credits(
-                    true.into(),
-                    &crate::keys::KeyModes::fixed(keys),
-                    true,
-                );
-                credits.extend(as_credits(crate::map_copies::sets()));
-                credits.extend(as_credits(crate::silver_items::sets(silver)));
-                let hunt = crate::settings::Hunt::new(1, 1).unwrap();
-                credits.extend(as_credits(crate::hunt::piece::sets(Some(hunt))));
-                let credits: Vec<_> = credits.iter().map(|(n, c)| (n.as_str(), *c)).collect();
-                for (packs, keyed) in &fullest {
-                    let p = h.patches(
-                        &progressive::LINES,
-                        keyed,
-                        ALL,
-                        &credits,
-                        &[SPOT],
-                        Some(&ice_trap_look),
-                        &starts,
-                        &every_dream_chest(),
-                        &menu_slots::Cycled::every(),
-                        150,
-                    );
-                    assert!(
-                        p.is_ok(),
-                        "{} {keys:?} {silver:?} {packs:?}: {}",
-                        h.release.name(),
-                        p.unwrap_err()
-                    );
-                }
-            }
-        }
     }
 
     /// Where the table's two writes start in `patches`: after the skips and

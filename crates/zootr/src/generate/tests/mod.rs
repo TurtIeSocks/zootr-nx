@@ -23,6 +23,7 @@ mod gates;
 mod seed;
 mod silver;
 mod skips;
+mod table;
 mod vanilla;
 
 /// Every file under `dir`, by its path there, with its bytes.
