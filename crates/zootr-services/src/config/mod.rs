@@ -644,10 +644,12 @@ pub(crate) mod tests {
         let new = br#"{"settings_version": 2, "settings": {"chests": true}}"#;
         let new = Config::parse(new).unwrap();
         // Saved before Shuffle the Magic Meter, which its unsaid default
-        // pooled the meter as, and before the comforts every seed had.
+        // pooled the meter as, and before the comforts and Biggoron's
+        // missing wait, which every seed had.
         let mut chests = zootr_ids::settings::Settings::from([
             (Setting::Chests, true.into()),
             (Setting::ShuffleMagicMeter, true.into()),
+            (Setting::BiggoronNoClock, true.into()),
         ]);
         chests.extend(COMFORTS.map(|id| (id, true.into())));
         assert_eq!(new.draft.settings, chests);
