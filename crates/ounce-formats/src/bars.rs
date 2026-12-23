@@ -21,11 +21,11 @@ const MAGIC: &[u8; 4] = b"BARS";
 const HASHES: usize = 0x10;
 
 /// One file of a bank: its name's crc32, its AMTA's offset and its BWAV's
-/// (`u32::MAX` when its audio isn't here).
+/// (`None` when its audio isn't here).
 struct File {
     hash: u32,
     amta: usize,
-    wav: u32,
+    wav: Option<usize>,
 }
 
 struct Bank<'a> {
@@ -43,20 +43,16 @@ impl<'a> Bank<'a> {
         let table = HASHES + 4 * count;
         let files = (0..count)
             .map(|i| {
+                let wav = r.u32(table + 8 * i + 4)?;
                 Ok(File {
                     hash: r.u32(HASHES + 4 * i)?,
                     amta: r.offset(table + 8 * i)?,
-                    wav: r.u32(table + 8 * i + 4)?,
+                    wav: (wav != u32::MAX).then_some(wav as usize),
                 })
             })
             .collect::<Result<Vec<_>>>()?;
         let mut starts: Vec<usize> = files.iter().map(|f| f.amta).collect();
-        starts.extend(
-            files
-                .iter()
-                .filter(|f| f.wav != u32::MAX)
-                .map(|f| f.wav as usize),
-        );
+        starts.extend(files.iter().filter_map(|f| f.wav));
         starts.push(data.len());
         starts.sort();
         Ok(Self {
@@ -89,11 +85,11 @@ impl<'a> Bank<'a> {
     }
 
     fn wav(&self, file: &File) -> Result<Option<&'a [u8]>> {
-        if file.wav == u32::MAX {
+        let Some(at) = file.wav else {
             return Ok(None);
-        }
-        let data = self.blob(file.wav as usize)?;
-        ensure!(data.starts_with(b"BWAV"), "no BWAV at {:#x}", file.wav);
+        };
+        let data = self.blob(at)?;
+        ensure!(data.starts_with(b"BWAV"), "no BWAV at {at:#x}");
         Ok(Some(data))
     }
 }
