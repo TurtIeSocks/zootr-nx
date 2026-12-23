@@ -44,12 +44,6 @@ pub struct KeyRule {
     pub expr: Expr,
 }
 
-impl KeyRule {
-    fn key(&self) -> (&str, Option<Era>) {
-        (&self.part, self.era)
-    }
-}
-
 fn read((path, text): (&str, &str)) -> Result<Vec<KeyRule>> {
     let file: KeyFile = toml::from_str(text).with_context(|| path.to_owned())?;
     let mut seen = BTreeMap::new();
@@ -71,16 +65,20 @@ fn read((path, text): (&str, &str)) -> Result<Vec<KeyRule>> {
 pub fn rules(derived: Option<(&str, &str)>, yours: Option<(&str, &str)>) -> Result<Vec<KeyRule>> {
     let mut out = derived.map(read).transpose()?.unwrap_or_default();
     if let Some(file) = yours {
-        for r in read(file)? {
+        let yours = read(file)?;
+        for r in &yours {
             ensure!(
                 !r.evidence.is_empty(),
                 "{}: part {} has no evidence for beating derived",
                 file.0,
                 r.part
             );
-            out.retain(|d| d.key() != r.key());
-            out.push(r);
         }
+        // One of yours that names no age beats both ages'.
+        let beats =
+            |r: &KeyRule, d: &KeyRule| r.part == d.part && (r.era.is_none() || r.era == d.era);
+        out.retain(|d| !yours.iter().any(|r| beats(r, d)));
+        out.extend(yours);
     }
     Ok(out)
 }
@@ -159,6 +157,15 @@ mod tests {
             needs,
             [("4", "keys:fire-temple:3"), ("3", "keys:fire-temple:7")]
         );
+        let ages = text(&[
+            rule("3", Some(Era::Adult), "keys:fire-temple:8"),
+            rule("3", Some(Era::Child), "keys:fire-temple:6"),
+        ]);
+        let ages = Some(("keys.derived.toml", ages.as_str()));
+        assert_eq!(rules(ages, Some(("keys.toml", yours))).unwrap().len(), 1);
+        let adult = yours.replace("needs", "era = \"adult\"\nneeds");
+        let both = format!("{adult}{yours}");
+        assert_eq!(rules(ages, Some(("keys.toml", &both))).unwrap().len(), 2);
         let bare = yours.replace("evidence = [\"a playtest\"]\n", "");
         assert!(rules(derived, Some(("keys.toml", &bare))).is_err());
     }
