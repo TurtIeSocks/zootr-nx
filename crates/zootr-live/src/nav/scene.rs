@@ -18,7 +18,7 @@ use crate::checks::flat;
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::nav::{clockwise, hour};
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// How far from a border a placement may be and still name it.
 const NAMES: f32 = 3.0;
@@ -295,7 +295,7 @@ mod tests {
     use crate::known::Name;
     use crate::known::{actor, map};
     use crate::nav::fixture::{mesh, quad};
-    use crate::warp::{self, Pose};
+    use crate::placed::{self, Pose};
 
     fn placed(name: &str, hash: u64, at: [f32; 3]) -> Placement {
         Placement {
@@ -461,7 +461,7 @@ mod tests {
         let game = std::path::Path::new("../../dump/oot.nup");
         let map = map::KOKIRI_FOREST_CHILD;
         let mesh = crate::nav::load(&romfs, game, map).unwrap();
-        let placed = warp::placements_in(&romfs, map).unwrap();
+        let placed = placed::placements_in(&romfs, map).unwrap();
         let facing = std::f32::consts::PI;
         let s = scene(map, &mesh, &placed, [-51.0, 112.2, -31.0], facing, 8.0);
         assert!(s.on_mesh);

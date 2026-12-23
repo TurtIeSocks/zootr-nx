@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, field, flow, scene};
-use crate::warp::{ADULT, CHILD};
+use crate::placed::{ADULT, CHILD};
 
 /// The flow every boss's warp leaves through.
 pub const FLOW: &Name = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
@@ -214,8 +214,8 @@ mod tests {
     fn each_copy_lands_on_an_arrival_point_its_map_has() {
         let Some(romfs) = dev_dump() else { return };
         for (map, spot) in changes(&branched(&romfs)) {
-            let placed = crate::warp::placements_in(&romfs, &map).unwrap();
-            let start = |p: &crate::warp::Placement| {
+            let placed = crate::placed::placements_in(&romfs, &map).unwrap();
+            let start = |p: &crate::placed::Placement| {
                 p.name == **flag::START_POS && p.label.as_deref() == Some(spot.as_str())
             };
             assert!(placed.iter().any(start), "{map} has no {spot}");

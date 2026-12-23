@@ -14,9 +14,9 @@ use crate::checks::{
 use crate::derive::rooms::Scope;
 use crate::entrances::{DUNGEONS, Dungeon};
 use crate::known::{Name, actor, field};
+use crate::placed::map_of;
 use crate::rules::Book;
 use crate::rules::rooms::{folder, place_of};
-use crate::warp::map_of;
 
 /// The pack file every actor Link grabs to push or pull carries.
 const GRAB_MOVE: &str = "GrabMoveActorParam";

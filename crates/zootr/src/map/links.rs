@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use super::art::drawn;
 use super::pins::Floors;
 use super::regions::Regions;
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// How near two trigger boxes of one way out stand to be one entrance,
 /// in m: a wide entrance is several boxes side by side.
@@ -58,7 +58,7 @@ pub fn links(
             Some(r) => {
                 let here = match placed.entry(to.to_owned()) {
                     Entry::Occupied(e) => e.into_mut(),
-                    Entry::Vacant(e) => e.insert(crate::warp::placements_in(romfs, to)?),
+                    Entry::Vacant(e) => e.insert(crate::placed::placements_in(romfs, to)?),
                 };
                 (here.iter())
                     .find(|p| p.label.as_deref() == Some(&exit.to_start))
@@ -83,7 +83,7 @@ pub fn links(
                 return Ok(None);
             };
             let start = match starts.get(&(map.clone(), to.clone())) {
-                Some(name) => (crate::warp::placements_in(romfs, &map)?.into_iter())
+                Some(name) => (crate::placed::placements_in(romfs, &map)?.into_iter())
                     .find(|p| p.label.as_deref() == Some(name))
                     .map(|p| p.pose.at[1]),
                 None => None,

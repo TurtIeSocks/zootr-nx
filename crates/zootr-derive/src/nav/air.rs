@@ -17,7 +17,7 @@ use super::shape::{
     primitives, tight,
 };
 use crate::known::field;
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// One primitive of an invisible wall, placed.
 #[derive(Clone, Debug)]
@@ -98,7 +98,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let placed = crate::warp::placements_in(&romfs, map::DEATH_MOUNTAIN_TRAIL_CHILD).unwrap();
+        let placed = crate::placed::placements_in(&romfs, map::DEATH_MOUNTAIN_TRAIL_CHILD).unwrap();
         let walls = air_boxes(&romfs, &placed).unwrap();
         let named = |name: &str| {
             walls

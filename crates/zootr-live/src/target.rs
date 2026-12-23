@@ -15,7 +15,9 @@ use crate::live::Memory;
 use crate::live::actors::{Actor, Hidden};
 use crate::nav::{Level, here, kinds};
 use crate::nearest::MOST;
-use crate::warp::{self, Placement, Pose};
+use crate::placed;
+use crate::placed::{Placement, Pose};
+use crate::warp;
 
 /// A target as written: kept as text, so a report says it back the same.
 #[derive(Clone, Debug, PartialEq)]
@@ -344,7 +346,7 @@ impl Target {
             Read::Name => {
                 let map = dev.state()?.map;
                 let link = dev.link()?;
-                let found = self.placement(&map, warp::placements_in(romfs, &map)?, Some(link));
+                let found = self.placement(&map, placed::placements_in(romfs, &map)?, Some(link));
                 if kinds::is_pickup(&self.text)
                     && let Some(drop) = loose(&self.text, evidence::scene(dev)?, link)
                     && distance(link, drop.pos) < nearest(&found, link)

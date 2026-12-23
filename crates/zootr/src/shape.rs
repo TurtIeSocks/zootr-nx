@@ -14,7 +14,7 @@ use ounce_romfs::{ActorPack, Romfs, pack_file};
 
 use crate::items::{component, follow};
 use crate::known::{Name, actor, field};
-use crate::warp::{Placement, Pose};
+use crate::placed::{Placement, Pose};
 
 const PHYSICS: &Name = field::PHYSICS_REF;
 const CONTROLLER_SET: &Name = field::CONTROLLER_SET_PATH;

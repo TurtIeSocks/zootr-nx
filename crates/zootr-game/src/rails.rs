@@ -8,7 +8,7 @@ use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors, banc_files, dst, hash_of, load_banc, str_field, vec3};
-use crate::warp::map_of;
+use crate::placed::map_of;
 
 /// One rail: its points in order, and whether it closes into a loop.
 #[derive(Clone, Debug, PartialEq)]

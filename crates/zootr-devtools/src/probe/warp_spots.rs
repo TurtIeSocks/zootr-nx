@@ -14,7 +14,7 @@ use ounce_romfs::Romfs;
 use crate::checks::{self, ItemCheck};
 use crate::dev::{body, stand};
 use crate::nav::{bounds::Sight, kept};
-use crate::warp;
+use crate::placed;
 
 #[derive(Subcommand)]
 pub enum Probe {
@@ -49,7 +49,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
     let givers = crate::map::givers::givers(romfs)?;
     let (mut count, mut none) = (0, 0);
     for (area, checks) in by_area(romfs, area.as_deref())? {
-        for (map, poses) in warp::poses_in(romfs, &area)? {
+        for (map, poses) in placed::poses_in(romfs, &area)? {
             // A check's own placement, else a gift's first giver there.
             let here: Vec<(u64, u64)> = (checks.iter())
                 .filter_map(|c| {
@@ -61,7 +61,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             if here.is_empty() {
                 continue;
             }
-            let level = kept::floored_off(romfs, game, &map, map.ends_with(warp::CHILD))?;
+            let level = kept::floored_off(romfs, game, &map, map.ends_with(placed::CHILD))?;
             let sight = Sight::physical(romfs, &level)?;
             for (check, hash) in here {
                 let placed = level.placement(hash)?;

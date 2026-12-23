@@ -23,9 +23,10 @@ use super::drive::Drive;
 use crate::checks::flat;
 use crate::dev::Dev;
 use crate::live::Memory;
+use crate::placed::{self, Pose};
 use crate::play::Input;
 use crate::vision::Vision;
-use crate::warp::{self, Pose, Side};
+use crate::warp::{self, Side};
 
 /// How long Link gets to land and settle after a warp.
 const SETTLE: Duration = Duration::from_millis(800);
@@ -161,7 +162,7 @@ pub fn reach<M: Memory, I: Input>(
     out: Option<&Path>,
 ) -> Result<Reach> {
     let map = dev.state()?.map;
-    let placed = warp::placements_in(romfs, &map)?;
+    let placed = placed::placements_in(romfs, &map)?;
     let holder = (placed.iter().find(|p| p.hash == Some(hash)))
         .with_context(|| format!("{hash} isn't placed in {map}"))?;
     let pose = warp::facing(&holder.name, &holder.pose);

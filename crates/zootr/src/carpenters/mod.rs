@@ -270,7 +270,7 @@ mod tests {
     fn every_cell_names_its_own_placements() {
         let Some(romfs) = dev_dump() else { return };
         let placed =
-            crate::warp::placements_in(&romfs, crate::known::map::GERUDO_FORTRESS_ADULT).unwrap();
+            crate::placed::placements_in(&romfs, crate::known::map::GERUDO_FORTRESS_ADULT).unwrap();
         let at = |hash: u64| {
             let p = placed.iter().find(|p| p.hash == Some(hash));
             p.unwrap_or_else(|| panic!("no placement {hash}"))

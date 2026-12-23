@@ -18,8 +18,8 @@ use crate::nav::Level;
 use crate::nav::graph::{Graph, Via, dist};
 use crate::nav::route::{Route, plan};
 use crate::nav::shape::Solid;
+use crate::placed::Placement;
 use crate::rules::kinds::{Kind, Sets};
-use crate::warp::Placement;
 
 /// The game's frames a second, as its frame counts are read: the Hover
 /// Boots' 84 floating frames are 1.4 s measured (`player/limits.toml`).

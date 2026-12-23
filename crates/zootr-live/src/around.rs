@@ -21,7 +21,8 @@ use crate::live::actors::Hidden;
 use crate::nav::kinds::seen;
 use crate::nav::scene::{self, Entry};
 use crate::nav::{clockwise, here, hour};
-use crate::warp::{self, Placement};
+use crate::placed;
+use crate::placed::Placement;
 
 /// Link, and what's placed near him.
 #[derive(Debug, Serialize)]
@@ -257,7 +258,7 @@ pub fn surveyed<M: Memory>(
 pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32, all: bool) -> Result<Around> {
     let map = dev.state()?.map;
     let (link, yaw) = (dev.link()?, dev.yaw()?);
-    let near = near(warp::placements_in(romfs, &map)?, link, yaw, radius, all);
+    let near = near(placed::placements_in(romfs, &map)?, link, yaw, radius, all);
     Ok(Around {
         map,
         link,
@@ -339,7 +340,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::warp::Pose;
+    use crate::placed::Pose;
 
     const HERE: [f32; 3] = [0.0, 0.0, 0.0];
 
@@ -561,7 +562,7 @@ mod tests {
     #[test]
     fn a_map_s_placements_are_read_once_each() {
         let Some(romfs) = dev_dump() else { return };
-        let placed = warp::placements_in(&romfs, flag::GORON_CITY_ADULT).unwrap();
+        let placed = placed::placements_in(&romfs, flag::GORON_CITY_ADULT).unwrap();
         assert!(
             placed
                 .iter()
@@ -570,6 +571,6 @@ mod tests {
         let hashes: Vec<_> = placed.iter().filter_map(|p| p.hash).collect();
         let unique: std::collections::HashSet<_> = hashes.iter().collect();
         assert_eq!(hashes.len(), unique.len());
-        assert!(warp::placements_in(&romfs, "Nowhere").unwrap().is_empty());
+        assert!(placed::placements_in(&romfs, "Nowhere").unwrap().is_empty());
     }
 }

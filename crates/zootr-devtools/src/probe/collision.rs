@@ -11,7 +11,7 @@ use super::tally;
 use crate::checks::xyz;
 use crate::nav::filter::Filter;
 use crate::nav::mesh::{self, MeshUse};
-use crate::warp;
+use crate::placed;
 
 /// How far below a placement's feet its floor may be and still count as
 /// under it, and how far above (a foot sunk into the floor).
@@ -154,7 +154,7 @@ pub fn collision(
     at: Option<[f32; 3]>,
     near: Option<f32>,
 ) -> Result<()> {
-    let placed = warp::placements_in(romfs, map)?;
+    let placed = placed::placements_in(romfs, map)?;
     let filter = Filter::get(romfs)?;
     let mut uses: BTreeMap<&str, (usize, Vec<MeshUse>)> = BTreeMap::new();
     for p in &placed {
@@ -224,11 +224,11 @@ fn floors_under(
     romfs: &Romfs,
     game: &Path,
     map: &str,
-    placed: &[warp::Placement],
+    placed: &[placed::Placement],
     uses: &BTreeMap<&str, (usize, Vec<MeshUse>)>,
 ) -> Result<()> {
     let walls = mesh::walls(romfs, game, map, placed)?;
-    let stands = |p: &&warp::Placement| {
+    let stands = |p: &&placed::Placement| {
         let held = p.name.starts_with("Obj_") && crate::nav::kinds::is_chest_or_pot(&p.name);
         uses[p.name.as_str()].1.is_empty()
             && (held || p.name == crate::known::actor::START_POS.get())
@@ -264,7 +264,7 @@ fn floors_under(
 /// the height of its point nearest `at`, with that point's distance.
 fn triangles_at(
     filter: &Filter,
-    placed: &[warp::Placement],
+    placed: &[placed::Placement],
     uses: &BTreeMap<&str, (usize, Vec<MeshUse>)>,
     meshes: &std::collections::HashMap<String, ounce_formats::ShapeMesh>,
     walls: &mesh::Walls,

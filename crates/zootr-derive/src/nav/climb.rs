@@ -14,7 +14,7 @@ use ounce_romfs::Romfs;
 
 use super::kinds;
 use super::shape::{Shape, cached, place, shape_of};
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// The least a climb rises to be one, in m: lower, Link steps or pulls
 /// himself up instead.

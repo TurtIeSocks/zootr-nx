@@ -14,7 +14,8 @@ use ounce_romfs::Romfs;
 // One file of the dump by a piece of its path, which lives with the dump.
 pub use crate::game::dump_file;
 use crate::known::field;
-use crate::warp::{self, Placement, Side};
+use crate::placed::Placement;
+use crate::warp::{self, Side};
 
 /// `Display` and `Serialize` for an enum whose variants are said in plain
 /// words, like `no route`.
@@ -198,7 +199,7 @@ impl Level {
     /// The map `map`, its waters as with no flag set, Link a child in a
     /// child's map (`_Child`) and an adult anywhere else.
     pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
-        let placed = warp::placements_in(romfs, map)?;
+        let placed = crate::placed::placements_in(romfs, map)?;
         let lens::Fakes {
             holes,
             walls: fake_walls,
@@ -213,7 +214,7 @@ impl Level {
             soft: shape::soft(romfs, &placed)?,
             waters: water::waters(romfs, game, &placed, |_| false)?,
             lava: lava::lavas(romfs, game, &placed)?,
-            child: map.ends_with(warp::CHILD),
+            child: map.ends_with(crate::placed::CHILD),
             floors: None,
             terrain: vec![],
             placed,
@@ -442,7 +443,7 @@ pub fn landings(
 pub mod fixture {
     use ounce_formats::{Edge, Face, NavMesh};
 
-    use crate::warp::{Placement, Pose};
+    use crate::placed::{Placement, Pose};
 
     /// `name` placed at `at` with `hash`, unturned.
     pub fn placed(name: &str, hash: Option<u64>, at: [f32; 3]) -> Placement {

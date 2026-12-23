@@ -17,8 +17,9 @@ use super::{Level, kept, kinds};
 use crate::dev::Dev;
 use crate::dev::timing::timed;
 use crate::live::Memory;
+use crate::placed;
+use crate::placed::Placement;
 use crate::rules::Have;
-use crate::warp::{self, Placement};
 
 /// How far Link moves between two reads [`TICK`] apart once he's still,
 /// in m.
@@ -31,7 +32,7 @@ pub(crate) const SETTLE: Duration = Duration::from_secs(3);
 /// Water Temple's levels.
 pub fn level<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Level> {
     let state = dev.state()?;
-    let placed = warp::placements_in(romfs, &state.map)?;
+    let placed = placed::placements_in(romfs, &state.map)?;
     let flags = water_flags(dev, &placed);
     Level::built(romfs, game, &state.map, state.child, &flags)
 }
@@ -73,7 +74,7 @@ fn live_set(flags: &[&str], read: Result<Vec<bool>>) -> BTreeMap<String, bool> {
 /// built once per map, age and waters.
 pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Arc<Level>> {
     let state = dev.state()?;
-    let read = || warp::placements_in(romfs, &state.map);
+    let read = || placed::placements_in(romfs, &state.map);
     let placed = timed("placements", || kept::placements(game, &state.map, read))?;
     let flags = timed("water flags", || water_flags(dev, &placed));
     kept::floored(romfs, game, &state.map, state.child, flags)

@@ -19,9 +19,9 @@ use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_
 use crate::entrances::DUNGEONS;
 use crate::gamedata::GameData;
 use crate::known::{Name, actor, flag};
+use crate::placed::Placement;
 use crate::rules::rooms::{Key, MAIN, Room, part_of, room_part, spot};
 use crate::rules::{Book, Ctx, Have};
-use crate::warp::Placement;
 use crate::world::Era;
 
 pub(crate) mod parts;
@@ -268,7 +268,7 @@ pub fn labels(
     let area = rooms.iter().find(|r| r.node == level.map);
     let numbered = match area {
         Some(_) => Default::default(),
-        None => crate::warp::rooms_in(romfs, &level.map)?,
+        None => crate::placed::rooms_in(romfs, &level.map)?,
     };
     let seeds = seeds(graph, level, rooms, &numbered);
     Ok(parts::label(graph, &seeds, area.map(|r| r.file.room)))
@@ -593,7 +593,7 @@ mod tests {
             name: "FakeRock".into(),
             hash: None,
             label: None,
-            pose: crate::warp::Pose {
+            pose: crate::placed::Pose {
                 at,
                 rotate: [0.0; 3],
                 scale: [1.0; 3],

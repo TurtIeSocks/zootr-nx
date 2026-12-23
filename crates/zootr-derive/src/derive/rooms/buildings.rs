@@ -16,8 +16,9 @@ use crate::buildings as lockable;
 use crate::door_keys::front_door;
 use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::shape::{self, Solid};
+use crate::placed::{Placement, Pose};
 use crate::rules::rooms::{self, Point};
-use crate::warp::{self, Placement, Pose, Side};
+use crate::warp::{self, Side};
 
 /// How far along its own X a building's door has its middle from its
 /// hinge, in m: every one is 1.45 m wide, its handle the negative way.

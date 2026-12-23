@@ -20,9 +20,10 @@ use crate::known::actor;
 use crate::look::look_at;
 use crate::nav::Level;
 use crate::nav::drive::Drive;
+use crate::placed::Placement;
 use crate::play::Input;
 use crate::vision::Vision;
-use crate::warp::{self, Placement, Side};
+use crate::warp::{self, Side};
 
 mod subject;
 use subject::by_hand;

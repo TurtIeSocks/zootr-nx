@@ -4,7 +4,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use crate::checks::{banc_files, xyz};
-use crate::warp::map_of;
+use crate::placed::map_of;
 
 /// Each rail of `map` (or only `hash`): its hash, whether it closes, and
 /// its points in order.

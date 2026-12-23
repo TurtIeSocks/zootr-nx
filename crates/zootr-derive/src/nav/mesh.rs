@@ -22,7 +22,7 @@ use super::shape::{
     physics_of, place,
 };
 use crate::known::field;
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// Where the shape meshes live, by the name a `PhshMeshPath` gives.
 const MESHES: &str = "Phive/Shape/Dcc/";
@@ -41,7 +41,7 @@ pub struct Wall {
 
 impl Wall {
     /// `mesh` moved into the world by `pose`.
-    pub fn posed(name: &str, mesh: &ShapeMesh, pose: &crate::warp::Pose) -> Self {
+    pub fn posed(name: &str, mesh: &ShapeMesh, pose: &crate::placed::Pose) -> Self {
         Self::posed_where(name, mesh, pose, |_| true)
     }
 
@@ -50,7 +50,7 @@ impl Wall {
     pub fn posed_where(
         name: &str,
         mesh: &ShapeMesh,
-        pose: &crate::warp::Pose,
+        pose: &crate::placed::Pose,
         keep: impl Fn(usize) -> bool,
     ) -> Self {
         let at: Vec<[f32; 3]> = mesh.vertices.iter().map(|&v| place(v, pose)).collect();
@@ -641,7 +641,7 @@ mod tests {
         };
         let game = Path::new(crate::game::DEV_DUMP);
         let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
-        let placed = crate::warp::placements_in(&romfs, deku).unwrap();
+        let placed = crate::placed::placements_in(&romfs, deku).unwrap();
         let walls = walls(&romfs, game, deku, &placed).unwrap();
         let named = |ridable: bool| {
             (walls.solid.iter())

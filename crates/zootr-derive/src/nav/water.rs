@@ -16,7 +16,7 @@ use super::kinds;
 use super::limits::limits;
 use super::shape::{cached, place, turn};
 use crate::checks::flat;
-use crate::warp::Placement;
+use crate::placed::Placement;
 use crate::world::Presence;
 
 /// How deep a water model with no volume of its own reaches under its
@@ -606,7 +606,7 @@ pub(crate) mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::warp::Pose;
+    use crate::placed::Pose;
 
     #[test]
     fn the_nearest_few_are_what_sorting_them_all_starts_with() {

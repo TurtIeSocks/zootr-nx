@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::Place;
 use crate::known::{Name, field, flag, flow, map};
-use crate::warp::{ADULT, CHILD};
+use crate::placed::{ADULT, CHILD};
 use zootr::ap::names;
 use zootr::map::art;
 use zootr::tools::words;
@@ -366,7 +366,7 @@ mod tests {
     use super::*;
     use crate::dev::places;
     use crate::game::dev_dump;
-    use crate::warp::era;
+    use crate::placed::era;
 
     /// The arrivals `pick` keeps, as `area: name`, each once.
     fn shown(all: &[Arrival], pick: impl Fn(&Arrival) -> bool) -> Vec<String> {

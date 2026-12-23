@@ -14,7 +14,8 @@ use crate::dev::{Dev, distance};
 use crate::gamedata::{GameData, got_item};
 use crate::live::Memory;
 use crate::per_dump::PerDump;
-use crate::warp::{self, Placement};
+use crate::placed;
+use crate::placed::Placement;
 use crate::{nearest, progressive, recorder, starting};
 
 /// How many names a find lists.
@@ -179,7 +180,7 @@ impl Here {
     pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Self> {
         let map = dev.state()?.map;
         Ok(Self {
-            placed: warp::placements_in(romfs, &map)?,
+            placed: placed::placements_in(romfs, &map)?,
             link: dev.link()?,
             map,
         })
@@ -360,7 +361,7 @@ pub fn events(text: &str, known: &BTreeSet<String>) -> Result<Found> {
 fn actors(romfs: &Romfs) -> Result<Arc<Vec<String>>> {
     static ACTORS: PerDump<Arc<Vec<String>>> = PerDump::new();
     ACTORS.get(romfs, || {
-        let all = warp::placed_by_map(romfs, |_| true)?;
+        let all = placed::placed_by_map(romfs, |_| true)?;
         let names = (all.into_values().flatten())
             .map(|p| p.name)
             .filter(|n| !n.is_empty());
@@ -532,7 +533,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let map = crate::known::map::KAKARIKO_VILLAGE_ADULT.get();
         let here = Here {
-            placed: warp::placements_in(&romfs, map).unwrap(),
+            placed: placed::placements_in(&romfs, map).unwrap(),
             link: [0.0; 3],
             map: map.into(),
         };

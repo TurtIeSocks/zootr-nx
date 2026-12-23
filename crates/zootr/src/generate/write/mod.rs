@@ -361,7 +361,7 @@ fn deals(
 fn boot(new_game: &NewGame) -> Option<(String, bool)> {
     if let Some(spawn) = &new_game.spawn {
         let map = spawn.split('/').next().unwrap_or(spawn);
-        return Some((spawn.clone(), crate::warp::era(map) == Some(false)));
+        return Some((spawn.clone(), crate::placed::era(map) == Some(false)));
     }
     let start = new_game.entrances.spawns.of(new_game.age);
     let moved = *start != crate::entrances::Spawns::default().child;

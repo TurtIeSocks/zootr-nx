@@ -4,7 +4,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use crate::nav::flat_dir;
-use crate::warp::{self, Pose, Side};
+use crate::placed::Pose;
+use crate::warp::{self, Side};
 
 /// How far in front of a chest or a scrub Link lands: close enough that A
 /// opens or talks once he faces it. The first night's sweep landed 2 m off

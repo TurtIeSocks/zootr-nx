@@ -256,7 +256,7 @@ mod tests {
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::sim;
-    use crate::warp::{Placement, Pose};
+    use crate::placed::{Placement, Pose};
 
     const ORIGIN: [f32; 3] = [0.0; 3];
 

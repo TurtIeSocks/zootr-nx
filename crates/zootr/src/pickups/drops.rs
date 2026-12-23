@@ -4,7 +4,7 @@
 
 use super::DROP;
 use crate::known::{Name, actor, field as fields, map};
-use crate::warp;
+use crate::placed;
 
 /// A pickup that gives a major item with its get, the stand-ins' template.
 pub(super) const TEMPLATE: &Name = actor::OBJ_ARROW_FIRE;
@@ -82,8 +82,8 @@ const CHILD_DUNGEONS: [&Name; 4] = [
 
 /// Whether Link is a child in Banc file `file`.
 fn child_file(file: &str) -> bool {
-    let map = warp::map_of(file);
-    warp::era(map).unwrap_or_else(|| CHILD_DUNGEONS.iter().any(|d| **d == *map))
+    let map = placed::map_of(file);
+    placed::era(map).unwrap_or_else(|| CHILD_DUNGEONS.iter().any(|d| **d == *map))
 }
 
 /// The pickup a stand-in for what `field` names is built on.

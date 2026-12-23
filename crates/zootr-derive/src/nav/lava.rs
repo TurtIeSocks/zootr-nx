@@ -13,7 +13,7 @@ use ounce_romfs::Romfs;
 
 use super::kinds;
 use super::water::{Water, model_box, planes};
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// How far over a lava plane's top a face may stand and still be on it,
 /// in m. The navmesh lays its faces over a pool at the lava's visible top,

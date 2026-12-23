@@ -9,10 +9,10 @@ use ounce_formats::murmur3;
 use super::DUNGEONS;
 use crate::gamedata::GameData;
 use crate::known::flag;
+use crate::placed::Placement;
 use crate::rules::rooms::LOCK;
 use crate::settings::DungeonKeys;
 use crate::tools::{self, Lock};
-use crate::warp::Placement;
 
 /// The Fire Temple's loop door, behind the entry hall's statue, by its
 /// placement. The loop holds no key, so with the temple's keys in their
@@ -88,7 +88,7 @@ pub fn spent(n: usize) -> u32 {
 mod tests {
     use super::*;
     use crate::known::actor;
-    use crate::warp::Pose;
+    use crate::placed::Pose;
 
     fn lock(hash: u64, at: [f32; 3]) -> Placement {
         Placement {
@@ -189,7 +189,7 @@ mod tests {
         let mut wrong = vec![];
         for d in &DUNGEONS {
             let area = d.name.get();
-            let placed = crate::warp::placements_in(&romfs, area).unwrap();
+            let placed = crate::placed::placements_in(&romfs, area).unwrap();
             let doors: BTreeSet<u64> = doors(&placed).into_values().collect();
             assert_eq!(
                 doors.len(),

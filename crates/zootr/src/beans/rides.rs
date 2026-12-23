@@ -14,9 +14,9 @@ use ounce_romfs::Romfs;
 use crate::checks::{self, GYAML, actors, bancs, hash_of, is_child, str_field, vec3};
 use crate::known::{actor, field};
 use crate::per_dump::PerDump;
+use crate::placed::map_of;
 use crate::rails::{Rail, rails_from};
 use crate::settings::NewGame;
-use crate::warp::map_of;
 use crate::world::{Presence, presence_of};
 
 /// A placement: the map it's in, its hash, its actor and where it stands.
@@ -305,7 +305,7 @@ pub fn checks_in(
     every: &[checks::ItemCheck],
     map: &str,
 ) -> Result<Vec<(u64, String, [f32; 3])>> {
-    let placed: HashMap<u64, [f32; 3]> = (crate::warp::placements_in(romfs, map)?.into_iter())
+    let placed: HashMap<u64, [f32; 3]> = (crate::placed::placements_in(romfs, map)?.into_iter())
         .filter_map(|p| Some((p.hash?, p.pose.at)))
         .collect();
     let mut out: Vec<_> = (every.iter())

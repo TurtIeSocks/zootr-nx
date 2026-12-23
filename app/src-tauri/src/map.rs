@@ -23,7 +23,8 @@ use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::regions::Regions;
 use zootr::map::rooms::GameRoom;
 use zootr::map::states::{self, Following};
-use zootr::warp::{self, Pose};
+use zootr::placed;
+use zootr::placed::Pose;
 use zootr_live::dev::stand::Spot;
 use zootr_live::dev::{self, Place};
 use zootr_live::map::{sketch, with_plans};
@@ -709,7 +710,7 @@ pub(crate) async fn dev_warp_check(app: AppHandle, hash: String, spot: Spot) -> 
         let check = (every.spots.iter())
             .find(|s| s.hash == hash)
             .with_context(|| format!("{hash} isn't a check the map pins"))?;
-        let maps = warp::poses_in(&romfs, &check.area)?;
+        let maps = placed::poses_in(&romfs, &check.area)?;
         let mut on = placed(&maps, &[hash]);
         if on.is_empty() {
             on = placed(&maps, &stand_ins(&romfs, hash)?);
@@ -779,7 +780,7 @@ fn arrival(
 ) -> anyhow::Result<Option<(Place, u64)>> {
     let mut maps: Vec<&Placed> = on.iter().collect();
     maps.sort_by_key(|p| {
-        let switch = warp::era(&p.map).is_some_and(|c| c != child);
+        let switch = placed::era(&p.map).is_some_and(|c| c != child);
         (switch, art::drawn(&p.map) != p.map, p.map.clone())
     });
     for p in maps {

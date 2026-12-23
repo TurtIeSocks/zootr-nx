@@ -13,8 +13,9 @@ use crate::dev::{Dev, evidence};
 use crate::live::Memory;
 use crate::nav::bounds::Sight;
 use crate::nav::here;
+use crate::placed;
+use crate::placed::{Placement, Pose};
 use crate::target::Target;
-use crate::warp::{self, Placement, Pose};
 
 /// A warp to a placed actor, checked against the map's files before
 /// anything is sent: the actor is placed there, and `top` and `below`
@@ -39,7 +40,7 @@ pub fn aim(
     link: Option<[f32; 3]>,
 ) -> Result<Aim> {
     let hash = target.written_hash();
-    let placed = target.placement(map, warp::placements_in(romfs, map)?, link)?;
+    let placed = target.placement(map, placed::placements_in(romfs, map)?, link)?;
     let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);
     if body.is_none() && matches!(spot, Spot::Top | Spot::Below) {
         bail!("{} has no collision shape to land {spot} of", placed.name);

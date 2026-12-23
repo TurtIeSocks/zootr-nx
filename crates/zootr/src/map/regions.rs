@@ -11,8 +11,8 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
 use crate::known::field;
+use crate::placed::{Placement, map_of, pose_of};
 use crate::shape::{Part, Solid, link_param, shape_of, solid, tight};
-use crate::warp::{Placement, map_of, pose_of};
 
 /// The actors that mark an area: `LocationArea`, and kin with a shape of
 /// their own (the ranch's).

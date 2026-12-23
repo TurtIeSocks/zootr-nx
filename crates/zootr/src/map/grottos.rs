@@ -413,7 +413,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let g = grottos().unwrap();
-        let placed = crate::warp::placed_by_map(&romfs, |_| true).unwrap();
+        let placed = crate::placed::placed_by_map(&romfs, |_| true).unwrap();
         let mouth = crate::known::actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE;
         let mut mouths: HashMap<&str, Vec<[f32; 3]>> = HashMap::new();
         let (mut odd, mut twice) = (vec![], vec![]);
