@@ -9,7 +9,7 @@ use super::{Bridge, Deadline, Memory, Places, global, in_order, mach, read, set}
 use crate::config::Target;
 use crate::game::Release;
 use crate::gamedata::GameData;
-use crate::known::flag;
+use crate::known::field;
 use crate::patch::Hook;
 use zootr_hook::Build;
 
@@ -236,7 +236,7 @@ impl Game {
         }
         Err(starting(anyhow!(
             "{} wasn't found in the game",
-            flag::GAME_DATA
+            field::GAME_DATA
         )))
     }
 }

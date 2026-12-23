@@ -228,7 +228,7 @@ mod tests {
             let pack = pack_in(&romfs, &dir, &dropped);
             assert!(turns(&romfs, &pack), "{unturned}");
             let named =
-                &row(&tables.actor, &dropped).unwrap()[crate::known::flag::ACTOR_NAME.get()];
+                &row(&tables.actor, &dropped).unwrap()[crate::known::field::ACTOR_NAME.get()];
             assert_eq!(named.as_string().unwrap().as_str(), unturned.get());
         }
         let sword = pack_in(&romfs, &dir, &chest_drop(actor::WEAPON_SWORD_MASTER));

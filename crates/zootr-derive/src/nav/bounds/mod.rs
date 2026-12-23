@@ -18,7 +18,7 @@ use super::graph::Graph;
 use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
 use crate::dungeon::Dungeon;
 use crate::gamedata::GameData;
-use crate::known::{Name, actor, flag};
+use crate::known::{Name, actor};
 use crate::placed::Placement;
 use crate::rules::rooms::{Key, MAIN, Room, part_of, room_part, spot};
 use crate::rules::{Book, Ctx, Have};
@@ -241,7 +241,7 @@ fn seeds(
             let label = p
                 .label
                 .as_deref()
-                .filter(|_| p.name == flag::START_POS.get());
+                .filter(|_| p.name == actor::START_POS.get());
             let arrival = label.map(|l| spot(&level.map, l));
             for a in r.file.arrival.iter().filter(|a| Some(a.hash) == arrival) {
                 seed(p.pose.at, (room, part_of(a.part)), 0.0);

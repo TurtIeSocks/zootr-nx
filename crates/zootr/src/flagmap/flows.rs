@@ -380,7 +380,7 @@ mod tests {
         assert_eq!(line.file, &**flow::DOOR_OF_TIME);
         let cited = g.source(line.id).unwrap();
         assert!(
-            cited.contains(&**flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED),
+            cited.contains(flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED.get()),
             "{cited}"
         );
     }

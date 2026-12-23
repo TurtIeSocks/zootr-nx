@@ -612,6 +612,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::gamedata::{add_exps, got_flag};
+    use crate::known::field;
     use crate::rules::Have;
     use crate::settings::{NewGame, Settings};
     use crate::world::Era;
@@ -828,7 +829,7 @@ mod tests {
         })
         .unwrap();
         let medal = crate::bridge::MEDALLIONS[0];
-        let stock = format!("PouchData.{medal}.{}", flag::STOCK_NUM);
+        let stock = format!("PouchData.{medal}.{}", field::STOCK_NUM);
         let song = got_flag(Item::ZeldasLullaby.held().unwrap());
         [&stock, &song].iter().for_each(|n| edited.learn(n));
         let text = edited.expr(&name).unwrap().unwrap();

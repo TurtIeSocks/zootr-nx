@@ -48,9 +48,10 @@ fn which_song(flow: &Flowchart) -> Result<u16> {
 mod tests {
     use super::*;
     use crate::gifts::tests::{grants, written};
+    use crate::known::FlagName;
     use crate::settings::{Frogs, Words};
 
-    const SONGS: [(Song, &Name, &Name); 5] = [
+    const SONGS: [(Song, &FlagName, &Name); 5] = [
         (
             Song::Lullaby,
             flag::MINI_GAME_FROG_TENORS_ZELDA_LULLABY,

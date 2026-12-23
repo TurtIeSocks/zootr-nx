@@ -11,11 +11,11 @@ use crate::checks::{actors, bancs};
 use crate::events::Flows;
 use crate::flows;
 use crate::gamedata::{GameData, got_flag};
-use crate::known::{Name, field, flag};
+use crate::known::{FlagName, field, flag};
 use crate::world::presence_of;
 
 /// The table of the scenes' played flags.
-pub const PLAYED: &Name = flag::HAVE_PLAYED_EVENT;
+pub const PLAYED: &FlagName = flag::HAVE_PLAYED_EVENT;
 
 /// `name`'s played flag.
 pub fn played_flag(name: &str) -> String {
@@ -24,7 +24,7 @@ pub fn played_flag(name: &str) -> String {
 
 /// The name a played flag is for, the inverse of [`played_flag`].
 pub fn played_name(flag: &str) -> Option<&str> {
-    flag.strip_prefix(&**PLAYED)?.strip_prefix('.')
+    flag.strip_prefix(PLAYED.get())?.strip_prefix('.')
 }
 
 const SETTER: &str = "EventTriggerSetGameData";
@@ -149,7 +149,7 @@ impl Survey {
     /// nothing in the data sets it.
     pub fn describe(&self, flag: &str) -> Result<String> {
         let table = (self.gamedata.table(flag))
-            .map_or_else(|| format!("not in {}", flag::GAME_DATA), str::to_owned);
+            .map_or_else(|| format!("not in {}", field::GAME_DATA), str::to_owned);
         if let Some(expr) = self.gamedata.expr(flag)? {
             return Ok(format!("{table}: {expr}"));
         }
@@ -162,7 +162,7 @@ impl Survey {
         };
         let read = self.gamedata.read_by_exps().contains(&murmur3(flag));
         Ok(if read {
-            format!("{set}, read by a {}", flag::BOOL_EXP)
+            format!("{set}, read by a {}", field::BOOL_EXP)
         } else {
             set
         })

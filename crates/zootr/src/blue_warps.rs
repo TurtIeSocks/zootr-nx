@@ -156,7 +156,6 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::flag;
 
     fn branched(romfs: &Romfs) -> Flowchart {
         let mut rewrites = Rewrites::new();
@@ -216,7 +215,7 @@ mod tests {
         for (map, spot) in changes(&branched(&romfs)) {
             let placed = crate::placed::placements_in(&romfs, &map).unwrap();
             let start = |p: &crate::placed::Placement| {
-                p.name == **flag::START_POS && p.label.as_deref() == Some(spot.as_str())
+                p.name == **actor::START_POS && p.label.as_deref() == Some(spot.as_str())
             };
             assert!(placed.iter().any(start), "{map} has no {spot}");
         }

@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
-use crate::known::{Name, flag, item};
+use crate::known::{Name, field, item};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::{self, Era};
 use crate::{cows, shops};
@@ -56,12 +56,12 @@ pub(crate) fn landings(
 /// Warp songs land on a start point named after the song, which is also the
 /// melody item's suffix.
 pub const WARP_SONGS: &[&Name] = &[
-    flag::FOREST_MINUET,
-    flag::FIRE_BOLERO,
-    flag::WATER_SERENADE,
-    flag::SHADOW_NOCTURNE,
-    flag::SPIRIT_REQUIEM,
-    flag::LIGHT_PRELUDE,
+    field::FOREST_MINUET,
+    field::FIRE_BOLERO,
+    field::WATER_SERENADE,
+    field::SHADOW_NOCTURNE,
+    field::SPIRIT_REQUIEM,
+    field::LIGHT_PRELUDE,
 ];
 
 /// One seed's world: its [`Graph`], which it reads as, and what the graph

@@ -9,12 +9,12 @@ use ounce_formats::{EventKind, Flowchart, Link};
 
 use crate::flows::{self, IS_STRING, Model, Rewrites, param};
 use crate::grant::{self, GET_LINES, POUCH};
-use crate::known::{Name, field, flag, flow};
+use crate::known::{FlagName, Name, field, flag, flow};
 
 /// A vanilla flow that asks [`IS_STRING`], to copy.
 const ASKS: &Name = flow::DISPLAY_SHOP;
 /// The item the get window names.
-const NAMED: &Name = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
+const NAMED: &FlagName = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 
 /// The two calls the check copies.
 struct Models {

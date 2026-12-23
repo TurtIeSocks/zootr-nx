@@ -8,7 +8,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use super::{
     ACTOR_INFO, ANIMATIONS, BUYING, GAME_ACTOR_INFO, HEAPS, MODEL_FIELDS, POUCH_ACTOR_INFO,
 };
-use crate::known::{Name, field, flag};
+use crate::known::{Name, field};
 use crate::rsdb;
 
 /// The deal of an item the game stores and counts no other way.
@@ -275,7 +275,7 @@ impl Tables {
         let rows = self.actor.root.as_mut_array()?;
         let at = position(rows, name)?;
         let row = rows[at].as_mut_map()?;
-        row.insert(flag::ACTOR_NAME.get().into(), Byml::String(name.into()));
+        row.insert(field::ACTOR_NAME.get().into(), Byml::String(name.into()));
         self.dirty = true;
         Ok(())
     }

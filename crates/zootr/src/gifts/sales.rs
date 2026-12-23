@@ -2,6 +2,7 @@
 //! dealt one at the same price, and each sells once.
 
 use super::*;
+use crate::known::FlagName;
 
 /// Medigoron, who sells the Giant's Knife once.
 pub(super) const MEDIGORON: &Name = actor::NPC_GORON_MEDIGORON_ADULT;
@@ -31,7 +32,7 @@ pub(super) const CARPET_BOMBCHUS: &Name = actor::SHOP_BOMBCHU_BUNDLE_01;
 
 /// The Bool every plain sale sets. Only he calls it, so it is his own, but
 /// it's unsaved: it clears on the next map load.
-const CARPET_BOUGHT: &Name = flag::NPC_HYLIA_044_BUY;
+const CARPET_BOUGHT: &FlagName = flag::NPC_HYLIA_044_BUY;
 
 /// The Bool the seed sets beside [`CARPET_BOUGHT`], which the save keeps:
 /// his check sells once, and the tracker keeps it ticked (#1432).
@@ -456,7 +457,9 @@ mod tests {
             }
             let shown = |p| {
                 let shown = asking(&after, field::VALUE, p);
-                shown.iter().any(|l| l.contains(&**flag::SIMPLE_SHOP_PRICE))
+                shown
+                    .iter()
+                    .any(|l| l.contains(flag::SIMPLE_SHOP_PRICE.get()))
             };
             match gift.giver {
                 // His talk names the price his local call passes on, and
@@ -506,7 +509,7 @@ mod tests {
         assert!(now.ends_with("? 0:#35 1:#3"), "{now}");
         let (_, now) = lines[1];
         assert!(
-            now.starts_with("#6 ") && now.contains(&format!("{}=\"Item_A\"", flag::ACTOR_NAME))
+            now.starts_with("#6 ") && now.contains(&format!("{}=\"Item_A\"", field::ACTOR_NAME))
         );
         assert!(
             now.contains(&format!("{}=<Item_A >", flow::DISPLAY_ITEM_ACTOR)) && !now.contains(sold)
@@ -583,11 +586,11 @@ mod tests {
             .unwrap();
         assert_eq!(unset, "#0");
         assert!(
-            line("#0").contains(&format!("{}=\"Item_A\"", flag::ACTOR_NAME))
+            line("#0").contains(&format!("{}=\"Item_A\"", field::ACTOR_NAME))
                 && line("#0").contains("Price=90 ")
         );
         assert!(
-            line(set).contains(&format!("{}=\"{sold}\"", flag::ACTOR_NAME)),
+            line(set).contains(&format!("{}=\"{sold}\"", field::ACTOR_NAME)),
             "{}",
             line(set)
         );
@@ -638,11 +641,11 @@ mod tests {
         let (was, now) = lines[0];
         assert!(was.starts_with("#0 ") && now.starts_with("#0 "));
         assert!(
-            now.contains("Price=10 ") && now.contains(&format!("{}=\"Item_A\"", flag::ACTOR_NAME))
+            now.contains("Price=10 ") && now.contains(&format!("{}=\"Item_A\"", field::ACTOR_NAME))
         );
         // The seven others, at 20 and up, still sell beans.
         let beans = |t: &str| {
-            t.matches(&format!("{}=\"{}\"", flag::ACTOR_NAME, item::MAGIC_BEAN))
+            t.matches(&format!("{}=\"{}\"", field::ACTOR_NAME, item::MAGIC_BEAN))
                 .count()
         };
         assert_eq!(beans(&before), beans(&after) + 1);
@@ -653,7 +656,7 @@ mod tests {
         let lines = changed(&before, &after);
         assert_eq!(lines.len(), 2, "{lines:#?}");
         let (was, now) = lines[0];
-        assert!(was.contains(&**flag::GET_MAGIC_BEANS), "{was}");
+        assert!(was.contains(flag::GET_MAGIC_BEANS.get()), "{was}");
         let ten = format!("Value={} ", crate::beans::PACK);
         assert_eq!(was.replace("Value=1 ", &ten), now);
         let (was, now) = lines[1];
@@ -665,7 +668,7 @@ mod tests {
         assert_eq!(
             was.replace(
                 &format!("\"{}\"", item::MAGIC_BEAN),
-                &format!("${}", flag::ACTOR_NAME)
+                &format!("${}", field::ACTOR_NAME)
             ),
             now
         );

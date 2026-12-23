@@ -215,7 +215,7 @@ pub(crate) mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::known::{MapName, actor, flag, map};
+    use crate::known::{MapName, actor, flow, map};
     use crate::{ammo, progressive};
 
     /// Nothing beyond plain chests.
@@ -448,7 +448,7 @@ pub(crate) mod tests {
             ..chest(1, "Item_A")
         };
         let game = ItemCheck {
-            get_event: Some(flag::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.to_string()),
+            get_event: Some(flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.to_string()),
             ..chest(2, "Item_A")
         };
         assert_eq!(why(&chest(1, "Item_A")), None);
@@ -504,7 +504,7 @@ pub(crate) mod tests {
     fn only_the_three_prize_chests_of_the_minigames_are_dealt() {
         let minigame = |hash, holder: &str| ItemCheck {
             holder: holder.into(),
-            get_event: Some(flag::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.to_string()),
+            get_event: Some(flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.to_string()),
             ..chest(hash, "Item_A")
         };
         for hash in gifts::PRIZE_CHESTS {

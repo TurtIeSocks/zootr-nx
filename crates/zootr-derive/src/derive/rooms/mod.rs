@@ -13,7 +13,6 @@ use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{murmur3, par_join};
 use ounce_romfs::Romfs;
 
-use crate::known::flag;
 use crate::nav::graph::{Cross, HAND, Hop};
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens};
@@ -60,6 +59,7 @@ mod walks;
 pub(crate) use label::via_of;
 pub(crate) use spots::exit_markers;
 
+use crate::known::{actor, field};
 use entries::{past_shutters, past_shutters_from};
 use floor::{Floor, catches};
 use hand::{Taken, TakenBy, in_front};
@@ -239,7 +239,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // A bomb flower Link lifts blasts what stands in reach of it, from
         // the flower's own room.
         let flowers: Vec<(u32, [f32; 3])> = (level.placed.iter())
-            .filter(|p| p.name.contains(flag::BOMB_FLOWER.get()))
+            .filter(|p| p.name.contains(field::BOMB_FLOWER.get()))
             .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::Opens))
             .filter_map(|p| Some((room_at(p)?, p.pose.at)))
             .collect();
@@ -273,7 +273,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 floored: via == rooms::Via::Jump && graph.floored(path.0, path.1),
             })
         };
-        let starts = (level.placed.iter()).filter(|p| p.name == flag::START_POS.get());
+        let starts = (level.placed.iter()).filter(|p| p.name == actor::START_POS.get());
         for p in starts {
             if let Some(snap) = graph.locate(p.pose.at)
                 && let Some(r) = room[snap.face]
@@ -298,7 +298,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // invisible chest the Lens of Truth shows) is paid on each pull to
         // it.
         let seen = |p: &Placement, k: &Kind| {
-            k.sets == Sets::TargetHookshot || p.name.contains(flag::GLASS_TRUTH.get())
+            k.sets == Sets::TargetHookshot || p.name.contains(field::GLASS_TRUTH.get())
         };
         let paid: HashMap<u64, (u64, &Kind)> = (targets.iter())
             .filter_map(|t| Some((t.placement, t.placement.hash?, kind_at(t.placement)?)))

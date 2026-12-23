@@ -20,14 +20,14 @@ use crate::copies::{MADE, label};
 use crate::flows::{self, Model};
 use crate::foreign::clean;
 use crate::keys::SMALL;
-use crate::known::{Name, field, flag, flow, scene};
+use crate::known::{FlagName, Name, field, flag, flow, scene};
 use crate::text::{Copies, CopyLine, Piece, Says, Tagged};
 
 /// The GameData the banner reads: the item's actor, the sender's
 /// stand-in actor, and a summary's count.
-pub const ITEM: &Name = flag::UI_SIMPLE_INFO_ACTOR_NAME;
-pub const SENDER: &Name = flag::SHOP_SELECT_ITEM_NAME;
-pub const COUNT: &Name = flag::SIMPLE_INT_FOR_MESSAGE;
+pub const ITEM: &FlagName = flag::UI_SIMPLE_INFO_ACTOR_NAME;
+pub const SENDER: &FlagName = flag::SHOP_SELECT_ITEM_NAME;
+pub const COUNT: &FlagName = flag::SIMPLE_INT_FOR_MESSAGE;
 
 /// The banner's message file.
 const BANNERS: &str = "LayoutMsg/SimpleInfo_00";
@@ -214,7 +214,7 @@ impl Shows {
         let item = self.banner(flow, Notice::Item)?;
         let popup = self.popup.push(
             flow,
-            [(flag::ACTOR_NAME, Value::Argument(arg(ARG_ACTOR)))],
+            [(field::ACTOR_NAME, Value::Argument(arg(ARG_ACTOR)))],
             Some(item),
         )?;
         let summary = self.banner(flow, Notice::Summary)?;

@@ -19,7 +19,7 @@ use crate::events::Flows;
 use crate::flags::Survey;
 use crate::gamedata::{self, GameData};
 use crate::gates;
-use crate::known::flag;
+use crate::known::field;
 
 mod actors;
 mod effects;
@@ -184,7 +184,7 @@ impl Graph {
                     from,
                     to,
                     Link::Reads,
-                    flag::BOOL_EXP.to_string(),
+                    field::BOOL_EXP.to_string(),
                     gamedata::PATH,
                     None,
                 );
@@ -236,7 +236,7 @@ impl Graph {
         match gd.kind(hash) {
             Some(_) => self.state_hash(gd, hash),
             None => self.node(Kind::State, name, || {
-                Some(format!("not in {}", flag::GAME_DATA))
+                Some(format!("not in {}", field::GAME_DATA))
             }),
         }
     }

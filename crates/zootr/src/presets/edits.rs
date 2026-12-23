@@ -65,10 +65,10 @@ pub(crate) fn clock() -> Vec<String> {
 /// The guide pop-ups a menu page opens the first time it fills, all off.
 pub(super) fn page_guides() -> Vec<String> {
     let pages = [
-        field::UI_IS_NEED_OPEN_PLUS_MENU_EQUIP_ACTION_GUIDE,
-        field::UI_IS_NEED_OPEN_PLUS_MENU_HEAD_ACTION_GUIDE,
-        field::UI_IS_NEED_OPEN_PLUS_MENU_BOOT_ACTION_GUIDE,
-        field::UI_IS_NEED_OPEN_PLUS_MENU_ITEM_ACTION_GUIDE,
+        flag::UI_IS_NEED_OPEN_PLUS_MENU_EQUIP_ACTION_GUIDE,
+        flag::UI_IS_NEED_OPEN_PLUS_MENU_HEAD_ACTION_GUIDE,
+        flag::UI_IS_NEED_OPEN_PLUS_MENU_BOOT_ACTION_GUIDE,
+        flag::UI_IS_NEED_OPEN_PLUS_MENU_ITEM_ACTION_GUIDE,
     ]
     .map(|p| p.to_string());
     all(
@@ -84,8 +84,8 @@ pub(super) fn page_guides() -> Vec<String> {
 static GUIDES: LazyLock<[&str; 53]> = LazyLock::new(|| {
     [
         field::ACTIVATION_AMIIBO,
-        flag::AGONY_STONE,
-        flag::ALARM_CUCCO,
+        field::AGONY_STONE,
+        field::ALARM_CUCCO,
         "Amiibo",
         "Backflip",
         "Bomb",
@@ -94,21 +94,21 @@ static GUIDES: LazyLock<[&str; 53]> = LazyLock::new(|| {
         field::BOOT_SHORTCUT,
         "Bottle",
         "Bow",
-        flag::DEKU_NUT,
-        flag::DEKU_STICK,
-        flag::DIN_FIRE,
+        field::DEKU_NUT,
+        field::DEKU_STICK,
+        field::DIN_FIRE,
         field::EQUIPMENT_MENU,
         field::EQUIPMENT_MENU_FOR_BOOT,
         field::EQUIPMENT_MENU_FOR_HEAD_ARMOR,
-        flag::FARORE_WIND,
-        flag::FIRE_ARROW,
-        flag::FISHING_ROD,
+        field::FARORE_WIND,
+        field::FIRE_ARROW,
+        field::FISHING_ROD,
         field::GORON_GAUNTLET,
         "Hammer",
         field::HEAD_SHORTCUT,
         "Hookshot",
         field::HORIZONTAL_SLASH,
-        flag::ICE_ARROW,
+        field::ICE_ARROW,
         field::ITEM_MENU,
         field::ITEM_SHORTCUT,
         field::JUMP_SLASH,
@@ -117,25 +117,25 @@ static GUIDES: LazyLock<[&str; 53]> = LazyLock::new(|| {
         field::LOCK_ON_SHIELD,
         field::LOCK_ON_SIDE_MOVE,
         "Longshot",
-        flag::MAGIC_BEAN,
+        field::MAGIC_BEAN,
         "Navi",
-        flag::NAYRU_LOVE,
+        field::NAYRU_LOVE,
         "Ocarina",
         field::OCARINA_SONG_ESTIMATE,
-        flag::ROLL_ATTACK,
+        field::ROLL_ATTACK,
         field::ROTARY_SLASH,
         "Save",
-        flag::SCRUB_BUSINESS_SEED,
+        field::SCRUB_BUSINESS_SEED,
         field::SIDE_JUMP,
-        flag::SINKING_LURE,
-        flag::SLING_SHOT,
+        field::SINKING_LURE,
+        field::SLING_SHOT,
         field::SYSTEM_MINUS,
         "Thrust",
         field::TIME_TRAIL,
         field::VERTICAL_SLASH,
         actor::WEAPON_SHIELD_HYLIAN,
         actor::WEAPON_SHIELD_MIRROR,
-        flag::ZELDA_LETTER,
+        field::ZELDA_LETTER,
     ]
 });
 
@@ -151,7 +151,7 @@ pub(super) fn no_tutorials() -> Vec<String> {
     ));
     edits.push(format!(
         "{}=true",
-        field::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_ACTION_GUIDE_AGONY_STONE_TRUE
+        flag::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_ACTION_GUIDE_AGONY_STONE_TRUE
     ));
     edits.push(played_set(
         flag::KOKIRI_FOREST_KOKIRI_011_STOP_IN_FRONT_OF_SHOP_00,
@@ -315,19 +315,19 @@ mod tests {
             has(&format!(
                 "{}.{}=true",
                 flag::ACTION_GUIDE_IS_END,
-                flag::AGONY_STONE
+                field::AGONY_STONE
             )) && has(&format!("{}.Navi=true", flag::ACTION_GUIDE_IS_END))
         );
         assert!(has(&format!(
             "{}=true",
-            field::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_ACTION_GUIDE_AGONY_STONE_TRUE
+            flag::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_ACTION_GUIDE_AGONY_STONE_TRUE
         )));
         assert!(has(&played_set(
             flag::KOKIRI_FOREST_KOKIRI_011_STOP_IN_FRONT_OF_SHOP_00
         )));
         assert!(has(&format!(
             "{}=false",
-            field::UI_IS_NEED_OPEN_PLUS_MENU_EQUIP_ACTION_GUIDE
+            flag::UI_IS_NEED_OPEN_PLUS_MENU_EQUIP_ACTION_GUIDE
         )));
         assert!(has(&format!(
             "{}=false",
@@ -335,7 +335,7 @@ mod tests {
         )));
         assert!(!has(&format!(
             "{}=true",
-            field::UI_IS_FINISH_CHALLENGE_MENU_OPEN_EVENT
+            flag::UI_IS_FINISH_CHALLENGE_MENU_OPEN_EVENT
         )));
     }
 

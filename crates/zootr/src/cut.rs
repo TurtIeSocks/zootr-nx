@@ -14,11 +14,11 @@ use crate::events::Flows;
 use crate::events::{PLAYER_WARP, lasting};
 use crate::flows::{self, ACTOR, GRANT, param};
 use crate::gamedata::got_item;
-use crate::known::{Name, flag, flow, scene};
+use crate::known::{Name, field, flow, scene};
 use crate::{arrivals, fountain, gifts};
 
 /// A scene's entry point, which every call into its sub-flows comes from.
-const ENTRY: &Name = flag::ENTRY_POINT0;
+const ENTRY: &Name = flow::ENTRY_POINT0;
 /// Actions copied into a caller as they are. Putting away an item Link
 /// holds up is one: the caller held it up before the scene (Talon's wake
 /// takes the cucco), and without it the item stays over him.
@@ -219,7 +219,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
         } if !flows::is_local(flow, flowchart) => {
             let names = |k: &str| param(params, k).is_some_and(|n| items.contains(&n));
             if [
-                flag::ACTOR_NAME,
+                field::ACTOR_NAME,
                 flow::REVEIVE_ITEM,
                 flow::TAKEN_REWARD_ACTOR,
             ]

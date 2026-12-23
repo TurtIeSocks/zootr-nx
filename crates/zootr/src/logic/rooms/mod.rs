@@ -226,7 +226,7 @@ mod tests {
     use oot_api::{Area, Check};
 
     use super::*;
-    use crate::known::MapName;
+    use crate::known::{MapName, field};
     use crate::rules::rooms::RoomFile;
     use crate::settings::{At, Beans, Frogs, Setting, Words};
     use crate::vocab::Item;
@@ -758,7 +758,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        use crate::known::{flag, item, map};
+        use crate::known::{item, map};
 
         let book = crate::rules::Book::load().unwrap();
         let picks = [
@@ -775,7 +775,7 @@ mod tests {
                 Era::Adult => map::DESERT_COLOSSUS_ADULT,
             }
             .to_string(),
-            spot: flag::SPIRIT_REQUIEM.to_string(),
+            spot: field::SPIRIT_REQUIEM.to_string(),
             warp: true,
             name: "the Colossus".into(),
         };

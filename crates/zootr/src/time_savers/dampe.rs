@@ -17,12 +17,12 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, actors_mut, str_field};
 use crate::flows::{self, Bools, GAME_DATA, IS_BOOL, Rewrites};
-use crate::known::{Name, actor, field, flag, flow, map};
+use crate::known::{FlagName, Name, actor, field, flag, flow, map};
 
 /// Dampé's flow.
 const DAMPE: &Name = actor::NPC_HYLIA_DAMPE_001;
 /// Set by the demo once the piece is dug up.
-const FOUND: &Name = flag::GRAVE_YARD_DIGGING_HOLE_TOUR_DROP_HEART_PIECE;
+const FOUND: &FlagName = flag::GRAVE_YARD_DIGGING_HOLE_TOUR_DROP_HEART_PIECE;
 /// What a dig asks of the soil Link picked.
 const LOTTERY: (&Name, &Name) = (DAMPE, flow::EVENT_QUERY_MINI_GAME_DIGGING_HOLE_LOTTERY);
 /// The extra fee he asks once a soil holds the piece.

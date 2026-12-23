@@ -9,7 +9,7 @@ use crate::actors;
 use crate::dev::Dev;
 use crate::gamedata;
 use crate::gamedata::{GameData, got_flag, got_item};
-use crate::known::{Name, field, flag};
+use crate::known::{FlagName, Name, field, flag};
 use crate::live;
 use crate::progressive;
 use crate::savefile::Change;
@@ -28,7 +28,7 @@ pub(super) struct Watch {
 
 /// The item a get-item window last named. A chest's rupee leaves its
 /// `IsGet` alone once Link has had one, so this is the sure sign.
-pub(super) const MESSAGE: &Name = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
+pub(super) const MESSAGE: &FlagName = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 
 /// Whether `named` is the game's own stand-in for `item`: arrows come as a
 /// rupee until Link has a bow, and a new file has none.

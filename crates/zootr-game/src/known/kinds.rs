@@ -112,6 +112,8 @@ macro_rules! kinds {
 text! { Name }
 
 kinds! {
+    /// A GameData entry: a flag, a count, a value or a struct of them.
+    FlagName;
     /// An area, one of its maps, or a part of a map with logic of its own.
     MapName;
 }

@@ -9,7 +9,7 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use crate::known::flag;
+use crate::known::actor;
 use crate::placed::{ADULT, CHILD};
 use crate::{placed, world};
 
@@ -107,7 +107,7 @@ pub fn known(place: &Place, places: &BTreeSet<Place>) -> Result<()> {
 pub fn spots(romfs: &Romfs, map: &str) -> Result<HashMap<String, [f32; 3]>> {
     Ok(placed::placements_in(romfs, map)?
         .into_iter()
-        .filter(|p| p.name == **flag::START_POS)
+        .filter(|p| p.name == **actor::START_POS)
         .filter_map(|p| Some((p.label?, p.pose.at)))
         .collect())
 }

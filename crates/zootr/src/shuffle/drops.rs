@@ -75,7 +75,7 @@ mod tests {
     use crate::checks::Swap;
     use crate::checks::chest;
     use crate::keys;
-    use crate::known::flag;
+    use crate::known::flow;
     use crate::settings::{self, NewGame};
     use crate::shuffle::tests::{game, holding, line, with_keys};
     use crate::shuffle::{Fixed, shuffle};
@@ -215,7 +215,7 @@ mod tests {
     fn an_unmoved_line_chest_is_left_to_the_hook() {
         let ([_, (long, _)], none) = (line(0), Fixed::new());
         let race = ItemCheck {
-            get_event: Some(flag::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.to_string()),
+            get_event: Some(flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.to_string()),
             ..chest(3, long)
         };
         let checks = [chest(1, long), chest(2, "Item_B"), race];

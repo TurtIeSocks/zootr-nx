@@ -34,7 +34,7 @@ use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::SET_BOOL;
 use crate::flows::{self, GAME_DATA, param};
-use crate::known::{Name, actor, field, flag, flow, item};
+use crate::known::{FlagName, Name, actor, field, flag, flow, item};
 use crate::made::Items;
 use crate::steps;
 
@@ -42,20 +42,20 @@ pub(super) const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD;
 /// The call that gives the bottle.
 pub(super) const CALL: &[Call] = &[get(flow::GET_IN_EVENT_NOT_TURN_FIXED_CAMERA_WARP_LINK)];
 /// Set once the bug is caught, the tutorial's end.
-pub(super) const CLEARED: &Name = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_CLEARED;
+pub(super) const CLEARED: &FlagName = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_CLEARED;
 /// Set as the bug is caught: the shelf slot selling a bottled bug shows.
-const ON_SHELF: &Name = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_SHOP_BOTTLE_INSECT_APPEARED;
+const ON_SHELF: &FlagName = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_SHOP_BOTTLE_INSECT_APPEARED;
 /// Set once the chase is on. Begun and not ended, the shop door stays shut
 /// from inside and the keeper warns Link about the bug behind it.
-const STARTED: &Name = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_STARTED;
+const STARTED: &FlagName = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_STARTED;
 /// What the tutorial leaves set: begun, ended, and the bug's bottle out on
 /// the shelf. Setting these skips the gift, so only a harness does it, never
 /// a seed.
-pub const DONE: [&Name; 3] = [STARTED, CLEARED, ON_SHELF];
+pub const DONE: [&FlagName; 3] = [STARTED, CLEARED, ON_SHELF];
 
 /// The keeper's question whether he's been talked to yet, which his bug story
 /// hangs off.
-const FIRST_TALK: &Name = flag::MARKET_DRUGSTORE_FIRST_TALK;
+const FIRST_TALK: &FlagName = flag::MARKET_DRUGSTORE_FIRST_TALK;
 /// The keeper handing the gift over: "Here you are."
 const HANDED: &Name = field::TALK_117;
 /// The keeper telling Link to scoop the bug up, the last line of his bug
@@ -136,9 +136,9 @@ pub(crate) fn rename(
 }
 
 /// The one event in `flow` asking whether the Bool `name` is set.
-fn asks(flow: &Flowchart, name: &Name) -> Result<u16> {
+fn asks(flow: &Flowchart, name: &FlagName) -> Result<u16> {
     let asks = flow.matching(|e| match e {
-        EventKind::Switch { params, .. } => param(params, GAME_DATA) == Some(name),
+        EventKind::Switch { params, .. } => param(params, GAME_DATA) == Some(name.get()),
         _ => false,
     });
     flows::one(flow, asks, format_args!("questions on {name}"))
@@ -151,7 +151,7 @@ fn playing(flow: &Flowchart) -> Result<u16> {
 }
 
 /// The one event in `flow` that sets `name`.
-fn sets(flow: &Flowchart, name: &Name) -> Result<u16> {
+fn sets(flow: &Flowchart, name: &FlagName) -> Result<u16> {
     let sets = flows::running_on(flow, SET_BOOL, GAME_DATA, name);
     flows::one(flow, sets, format_args!("sets of {name}"))
 }
@@ -199,7 +199,7 @@ mod tests {
     }
 
     /// The event on `ran` that sets the Bool `name`.
-    fn setter(flow: &Flowchart, ran: &[u16], name: &Name) -> u16 {
+    fn setter(flow: &Flowchart, ran: &[u16], name: &FlagName) -> u16 {
         ran.iter()
             .copied()
             .find(|&e| {
@@ -301,7 +301,7 @@ mod tests {
             .copied()
             .filter(|&e| {
                 matches!(&flow.events[e as usize].kind, EventKind::SubFlow { params, .. }
-                    if param(params, flag::ACTOR_NAME) == Some(DEALT.get()))
+                    if param(params, field::ACTOR_NAME) == Some(DEALT.get()))
             })
             .collect();
         assert_eq!(gives.len(), 1);

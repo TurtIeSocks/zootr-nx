@@ -456,7 +456,7 @@ mod tests {
             .map(|p| p.name.as_str())
             .collect();
         assert!(
-            named.contains(&crate::known::flag::START_POS.get()),
+            named.contains(&crate::known::actor::START_POS.get()),
             "{named:?}"
         );
         assert!(named.len() > 1, "{named:?}");

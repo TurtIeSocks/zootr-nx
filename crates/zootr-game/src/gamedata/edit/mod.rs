@@ -41,7 +41,7 @@ pub fn add_keys(root: &mut Byml, twins: &[(u64, u64)]) -> Result<usize> {
     for entry in added {
         let hash = hash_of(&entry).context("a key without a hash")?;
         match entries.binary_search_by_key(&Some(hash), hash_of) {
-            Ok(_) => bail!("{} already has a key {hash}", flag::GAME_DATA),
+            Ok(_) => bail!("{} already has a key {hash}", field::GAME_DATA),
             Err(at) => entries.insert(at, entry),
         }
     }
@@ -419,7 +419,7 @@ fn has_hash(e: &Byml, hash: u32) -> bool {
 fn new_hash(entries: &[Byml], name: &str) -> Result<u32> {
     let hash = murmur3(name);
     let taken = entries.iter().any(|e| has_hash(e, hash));
-    ensure!(!taken, "{} already has {name}", flag::GAME_DATA);
+    ensure!(!taken, "{} already has {name}", field::GAME_DATA);
     Ok(hash)
 }
 

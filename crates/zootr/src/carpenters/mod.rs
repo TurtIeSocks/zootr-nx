@@ -21,7 +21,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::Drop;
 use crate::flows::Rewrites;
-use crate::known::{Name, actor, flag, flow};
+use crate::known::{FlagName, Name, actor, flag, flow};
 use crate::settings::{self, GerudoFortress, NewGame, Setting, Words};
 
 pub mod guards;
@@ -59,11 +59,11 @@ pub struct Cell {
     pub pot: Check,
     /// True once he's freed; the cell's logic then deletes him, and the
     /// valley camp shows his escaped copy.
-    pub saved: &'static Name,
+    pub saved: &'static FlagName,
     /// True once his thief is beaten; she never spawns again.
-    pub beaten: &'static Name,
+    pub beaten: &'static FlagName,
     /// True once his door first opens.
-    pub opened: &'static Name,
+    pub opened: &'static FlagName,
     /// Whether reaching the cell takes the Hookshot. The 1 Torch Jail opens
     /// off the fortress floor; the other three are up on the walls.
     pub hookshot: bool,

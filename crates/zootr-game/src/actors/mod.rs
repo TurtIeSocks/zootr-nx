@@ -7,7 +7,7 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, paths};
 use ounce_romfs::{ActorPack, Romfs, pack_path};
 use roead::sarc::SarcWriter;
 
-use crate::known::{Name, field, flag};
+use crate::known::{Name, field};
 
 mod clone;
 mod tables;
@@ -53,7 +53,7 @@ pub const GAME_ACTOR_INFO: &str = "RSDB/GameActorInfo.Product.111.rstbl.byml.zs"
 pub const POUCH_ACTOR_INFO: &str = "RSDB/PouchActorInfo.Product.111.rstbl.byml.zs";
 /// `ActorInfo` fields that follow the model, the actor's name first.
 pub(crate) const MODEL_FIELDS: [&Name; 6] = [
-    flag::ACTOR_NAME,
+    field::ACTOR_NAME,
     ANIMATIONS,
     field::FMDB_NAME,
     field::MODEL_PROJECT_NAME,

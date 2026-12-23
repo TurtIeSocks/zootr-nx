@@ -16,14 +16,14 @@ use crate::events::lasting;
 use crate::flags::{played_flag, played_name};
 use crate::flows::{self, Rewrites, SET_BOOL};
 use crate::gamedata::GameData;
-use crate::known::{Name, field, flag, flow, scene};
+use crate::known::{FlagName, Name, field, flag, flow, scene};
 use crate::per_dump::PerDump;
 
 pub(crate) const ENTRANCE: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 /// Intros a map's `EventRequestActor` starts instead of the entrance: the
 /// flow, its cutscene, and the visit flag the cutscene sets. The cutscene's
 /// played flag also clears air walls around the area.
-const REQUESTED: [(&Name, &Name, &Name); 1] = [(
+const REQUESTED: [(&Name, &Name, &FlagName); 1] = [(
     flow::ENTRY_LON_LON_RANCH,
     scene::LON_LON_0010,
     flag::LON_LON_RANCH_IS_VISITED_CHILD,
@@ -52,7 +52,7 @@ pub(crate) fn visits<'a>(flows: &Flows, scenes: impl IntoIterator<Item = &'a str
         .into_iter()
         .filter_map(|s| flows.charts.get(s))
         .flat_map(|f| f.events.iter().filter_map(|e| banner(f, &e.kind)))
-        .map(|area| format!("{}.{area}=true", field::IS_VISIT_LOCATION))
+        .map(|area| format!("{}.{area}=true", flag::IS_VISIT_LOCATION))
         .collect()
 }
 
@@ -195,7 +195,7 @@ fn skip_for(flows: &Flows, gd: &GameData, event: &str, flag: &str) -> Result<Ski
 fn settable(gd: &GameData, event: &str, flag: &str) -> Result<Option<String>> {
     let played = played_flag(event);
     Ok(match gd.table(flag) {
-        Some(t) if t == flag::BOOL_EXP && gd.implied_by(flag, &played)? => Some(played),
+        Some(t) if t == field::BOOL_EXP && gd.implied_by(flag, &played)? => Some(played),
         Some("Bool") => Some(flag.to_owned()),
         _ => None,
     })
@@ -287,8 +287,8 @@ mod tests {
     use super::*;
     use crate::known::{field, flag, flow, map, scene};
 
-    const MARKET: &Name = flag::HAVE_PLAYED_EVENT_DM_HRL_CASTLE_0005;
-    const GANON: &Name = flag::HAVE_PLAYED_EVENT_DM_GANON_CASTLE_0000;
+    const MARKET: &FlagName = flag::HAVE_PLAYED_EVENT_DM_HRL_CASTLE_0005;
+    const GANON: &FlagName = flag::HAVE_PLAYED_EVENT_DM_GANON_CASTLE_0000;
 
     #[test]
     fn the_market_swaps_and_ganons_castle_sets_its_flag() {
@@ -341,7 +341,7 @@ mod tests {
         for intro in [flow::GOTO_ICE_CAVE, flow::GOTO_WATER_TEMPLE] {
             assert!(flags.contains(&played_set(intro)), "{intro}");
         }
-        let visit = format!("{}.{}=true", field::IS_VISIT_LOCATION, map::ICE_CAVERN);
+        let visit = format!("{}.{}=true", flag::IS_VISIT_LOCATION, map::ICE_CAVERN);
         assert!(flags.contains(&visit));
     }
 

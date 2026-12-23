@@ -19,7 +19,7 @@ use crate::ammo;
 use crate::checks::Swap;
 use crate::game::Release;
 use crate::gamedata::GameData;
-use crate::known::{Name, field, flag, item, scene};
+use crate::known::{FlagName, Name, flag, item, scene};
 use crate::live::{self, Game, Main, Memory};
 use crate::patch;
 
@@ -99,13 +99,13 @@ const SWAP_WAIT: Duration = Duration::from_secs(25);
 /// The least time between looks for the hook's answer.
 const POLL: Duration = Duration::from_millis(20);
 /// GameData names the state reads.
-const MAP: &Name = flag::SEQUENCE_CURRENT_BANC;
-const IS_CHILD: &Name = flag::SEQUENCE_IS_CHILDHOOD;
-const LOADING: &Name = flag::SEQUENCE_IS_LOADING_BANC;
+const MAP: &FlagName = flag::SEQUENCE_CURRENT_BANC;
+const IS_CHILD: &FlagName = flag::SEQUENCE_IS_CHILDHOOD;
+const LOADING: &FlagName = flag::SEQUENCE_IS_LOADING_BANC;
 /// Set as the title's menu opens.
-const TITLE: &Name = flag::UI_DEBUG_IS_OPENED_TITLE;
+const TITLE: &FlagName = flag::UI_DEBUG_IS_OPENED_TITLE;
 /// The item the last get window named.
-const SHOWN: &Name = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
+const SHOWN: &FlagName = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 /// How long a quest step's or grant's event gets to finish, and how often to look. The
 /// first look waits a little, since the event starts after the request.
 const SETTLE: Duration = Duration::from_secs(10);
@@ -321,7 +321,7 @@ impl<M: Memory> Dev<M> {
     /// pause map leaves them out. An area with no visit flag (a boss's
     /// stage) is left out of the answer.
     pub fn unvisited<'a>(&self, areas: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
-        let visited = |area: &str| self.flag(&format!("{}.{area}", field::IS_VISIT_LOCATION));
+        let visited = |area: &str| self.flag(&format!("{}.{area}", flag::IS_VISIT_LOCATION));
         (areas.into_iter())
             .filter(|area| matches!(visited(area), Ok(false)))
             .collect()

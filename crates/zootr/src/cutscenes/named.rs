@@ -14,7 +14,7 @@ use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
-use crate::known::{MapName, Name, actor, field, flag, flow, map, scene};
+use crate::known::{FlagName, MapName, Name, actor, field, flag, flow, map, scene};
 
 /// The opening movie and Navi waking Link, both timelines in `OpeningEvent`.
 pub(super) const INTRO: [&Name; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030];
@@ -23,7 +23,7 @@ pub(super) const INTRO: [&Name; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030];
 /// ladder. Their warps only pose Link for the shot.
 pub(super) const SARIA: [&Name; 3] = [scene::KOKIRI_0045, scene::KOKIRI_0050, scene::KOKIRI_0060];
 /// Set with Saria's played flags: her "come down" balloon otherwise.
-pub(super) const SARIA_FLAGS: [&Name; 1] = [scene::KOKIRI_0050_AFTER_NEAR_END];
+pub(super) const SARIA_FLAGS: [&FlagName; 1] = [flag::KOKIRI_0050_AFTER_NEAR_END];
 /// Saria's farewell on the bridge out of the forest: her wave, a timeline,
 /// then her gift. Both start from `BRIDGE`.
 pub(super) const SARIA_WAVE: &Name = scene::KOKIRI_0150;
@@ -66,7 +66,7 @@ const LAKE_RIDE_TO: [(&Name, &Name); 3] = [
 ];
 const DUCKING: (&Name, &Name) = (field::SOUND_SYSTEM_ACTOR, flow::EVENT_SOUND_REQUEST_DUCKING);
 /// Set with the owl's played flags: he waits for Link to talk otherwise.
-pub(super) const OWL_FLAGS: [&Name; 1] = [flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK];
+pub(super) const OWL_FLAGS: [&FlagName; 1] = [flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK];
 /// Each owl's flow and the line he says after Link says yes, which his skip
 /// steps over: "Hoo-hooo! Off we go!" at the lake, "come near, and grab hold
 /// of my talons" on the summit. The offer carries the yes/no prompt itself,
@@ -185,11 +185,11 @@ fn swapped(f: &mut Flowchart, scene: &Name) -> Result<u16> {
 }
 
 /// Whether event `e` sets GameData `name`.
-fn sets(f: &Flowchart, e: u16, name: &Name) -> bool {
+fn sets(f: &Flowchart, e: u16, name: &FlagName) -> bool {
     flows::running(f, flows::SET_BOOL).contains(&e)
         && flows::params_of(&f.events[e as usize].kind)
             .and_then(|p| flows::param(p, flows::GAME_DATA))
-            == Some(&**name)
+            == Some(name.get())
 }
 
 /// The actions that start Link's part in the bridge's event, which the
@@ -267,7 +267,7 @@ pub(super) fn sword_flags() -> [String; 2] {
         played_set(SWORD),
         format!(
             "{}=true",
-            field::MARKET_CHILD_TIME_TEMPLE_DELETE_LIGHT_SHAFT_FIRST_TIME_00
+            flag::MARKET_CHILD_TIME_TEMPLE_DELETE_LIGHT_SHAFT_FIRST_TIME_00
         ),
     ]
 }
@@ -753,7 +753,7 @@ mod tests {
         let params = flows::params_of(&f.events[*ask as usize].kind).unwrap();
         assert_eq!(
             flows::param(params, flows::GAME_DATA),
-            Some(&**flag::HYRULE_FIELD_ARRIVE_ENTRANCE)
+            Some(flag::HYRULE_FIELD_ARRIVE_ENTRANCE.get())
         );
         let value = |case: usize| {
             let e = cases[case].1;
@@ -876,7 +876,7 @@ mod tests {
         for set in [
             played_flag(scene::KOKIRI_0070),
             played_flag(scene::KOKIRI_0075),
-            field::KOKIRI_FOREST_MEET_DEKU_TREE_OPEN_DEKU_TREE_MOUTH.to_string(),
+            flag::KOKIRI_FOREST_MEET_DEKU_TREE_OPEN_DEKU_TREE_MOUTH.to_string(),
         ] {
             assert!(ran.contains(&format!("\"{set}\"")), "{set} unset:\n{ran}");
         }

@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 
 use super::{Place, WARP_SONGS};
 use crate::checks::{self, actors, bancs, hash_of, str_field};
-use crate::known::flag;
+use crate::known::actor;
 use crate::tools::Tools;
 use crate::world::{Era, node_of};
 
@@ -51,10 +51,10 @@ impl Scan {
                 }
                 let gyaml = str_field(actor, checks::GYAML).unwrap_or_default();
                 let name = str_field(actor, "Name").unwrap_or_default();
-                if gyaml == flag::START_POS {
+                if gyaml == actor::START_POS {
                     s.starts.insert((node.clone(), name.to_owned()));
                 }
-                if gyaml == flag::START_POS && WARP_SONGS.iter().any(|s| *s == name) {
+                if gyaml == actor::START_POS && WARP_SONGS.iter().any(|s| *s == name) {
                     // Each pad is placed twice in some maps; one edge is enough.
                     s.warps
                         .extend(eras.iter().map(|&e| (node.clone(), name.to_owned(), e)));

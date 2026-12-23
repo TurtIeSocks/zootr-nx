@@ -29,7 +29,7 @@ use crate::actors::Tables;
 use crate::checks::{Drop, ItemCheck};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, string};
 use crate::gamedata::Op;
-use crate::known::{Name, actor, field, flag, flow, map, scene};
+use crate::known::{FlagName, Name, actor, field, flag, flow, map, scene};
 use crate::made::Items;
 use crate::progressive::Lines;
 use crate::standins::{self, StandIn};
@@ -42,7 +42,7 @@ const POT: &Name = actor::OBJ_GORON_CITY_LARGE_POT_A_01;
 /// What it drops: the stand-ins' template.
 const PIECE: &Name = actor::OBJ_HEART_PIECE;
 /// Set by the pot's own code once its prize is taken.
-const TAKEN: &Name = flag::GORON_LARGE_POT_IS_GET_HEART_PIECE;
+const TAKEN: &FlagName = flag::GORON_LARGE_POT_IS_GET_HEART_PIECE;
 /// The scene that drops the piece, binding it by name.
 const DROP: &Name = scene::GORON_0045;
 /// How a scene finds an actor it names, and the way that uses the one in
