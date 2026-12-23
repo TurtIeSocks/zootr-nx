@@ -22,10 +22,10 @@ use crate::actors::{MODEL, path_of, resolved};
 use crate::bombchu_bags;
 use crate::colors::{from_linear, to_linear};
 use crate::known::{Name, actor, field};
+use crate::made::Items;
 use crate::magic::meter;
 use crate::model::model_file;
 use crate::notes;
-use crate::settings::NewGame;
 
 /// A model a look draws an item into: the actor's, its one body shape and
 /// that shape's material, the maps it samples, and where the item stands.
@@ -412,7 +412,7 @@ impl Shown {
     /// What a holder dealt `item` shows, as a stand-in does: a song's
     /// medallion, a worn item's own actor, a copy the seed makes (a key, a
     /// trap passing for something), else the item's pack.
-    pub fn of_item(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Self> {
+    pub fn of_item(romfs: &Romfs, item: &str, items: &Items) -> Result<Self> {
         if let Some(medal) = notes::note(item) {
             return Ok(Self {
                 project: medal.to_owned(),
@@ -422,7 +422,7 @@ impl Shown {
         }
         let pack = match worn(item) {
             Some(worn) => ActorPack::load(romfs, worn)?,
-            None => crate::made::item_pack(romfs, item, new_game)?,
+            None => items.pack(romfs, item)?,
         };
         Self::of(&pack).with_context(|| format!("what {item} shows"))
     }
@@ -791,6 +791,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::item;
+    use crate::settings::NewGame;
 
     #[test]
     fn a_level_of_our_own_wears_the_actor_it_copies() {
@@ -837,7 +838,7 @@ mod tests {
         let read = |p: &str| romfs.read(p);
         let new_game = NewGame::default();
         let hidden = |item: &Name| {
-            let shown = Shown::of_item(&romfs, item.get(), &new_game).unwrap();
+            let shown = Shown::of_item(&romfs, item.get(), &Items::new(&new_game, &[])).unwrap();
             shown.hidden(&read).unwrap()
         };
         assert!(hidden(crate::known::item::LONGSHOT).contains(field::TIP_HOOK_SHOT.get()));
@@ -923,7 +924,7 @@ mod tests {
             .collect();
         let read = |p: &str| made.get(p).cloned().map_or_else(|| romfs.read(p), Ok);
         let song = crate::known::item::MELODY_STORM_SONG.get();
-        let shown = Shown::of_item(&romfs, song, &NewGame::default()).unwrap();
+        let shown = Shown::of_item(&romfs, song, &Items::new(&NewGame::default(), &[])).unwrap();
         let files = BASS.build(&read, &shown, 1).unwrap();
         let (lo, hi) = bounds(&positions(&files[0].1, &BASS.body(&files[0].1).unwrap()).unwrap());
         let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);

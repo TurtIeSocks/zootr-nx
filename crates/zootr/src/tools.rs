@@ -896,7 +896,7 @@ mod tests {
             return;
         }
         let book = crate::rules::Book::load().unwrap();
-        let ctx = crate::rules::Ctx::new(&Default::default());
+        let ctx = crate::rules::Ctx::unrolled(&Default::default());
         for era in [crate::world::Era::Child, crate::world::Era::Adult] {
             assert_eq!(
                 book.resolve(HIT, &ctx).unwrap().in_era(era),

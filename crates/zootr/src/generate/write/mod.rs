@@ -16,7 +16,7 @@ use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use zootr_hook::Cursor;
 use zootr_hook::look::LookSpec;
 
-use super::{Spot, Written};
+use super::{Rolled, Spot, Written};
 use crate::actors;
 use crate::ageless::toggles::Enabled;
 use crate::bombchu_bags;
@@ -29,7 +29,7 @@ use crate::hints::{Dedicated, Hint};
 use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
-use crate::settings::{Bombchus, NewGame, Scrubs, Setting};
+use crate::settings::{Bombchus, Scrubs, Setting};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
@@ -78,7 +78,7 @@ impl Reads {
     pub(super) fn load(
         romfs: &Romfs,
         drops: &HashMap<u64, Drop>,
-        new_game: &NewGame,
+        new_game: &Rolled,
     ) -> Result<Self> {
         // Any shuffle rewrites doors, and each target it lists reveals.
         let shuffle = entrances::Shuffle::of(new_game);
@@ -132,7 +132,7 @@ impl Reads {
 pub(super) fn flows(
     romfs: &Romfs,
     all: &Flows,
-    new_game: &NewGame,
+    new_game: &Rolled,
     drops: &HashMap<u64, Drop>,
     reads: &Reads,
 ) -> Result<(Rewrites, Vec<String>)> {
@@ -147,7 +147,7 @@ pub(super) fn flows(
 pub(super) fn flows_alone(
     romfs: &Romfs,
     all: &Flows,
-    new_game: &NewGame,
+    new_game: &Rolled,
     drops: &HashMap<u64, Drop>,
 ) -> Result<(Rewrites, Vec<String>)> {
     let reads = Reads::load(romfs, drops, new_game)?;
@@ -159,7 +159,7 @@ pub(super) fn flows_alone(
 fn opening(
     romfs: &Romfs,
     all: &Flows,
-    new_game: &NewGame,
+    new_game: &Rolled,
     stones: &[String],
 ) -> Result<(Rewrites, Vec<String>)> {
     // The opening movie and Navi's wake-up play in Kokiri Forest only.
@@ -256,7 +256,7 @@ fn deals(
     romfs: &Romfs,
     all: &Flows,
     rewrites: &mut Rewrites,
-    new_game: &NewGame,
+    new_game: &Rolled,
     drops: &HashMap<u64, Drop>,
     reads: &Reads,
 ) -> Result<()> {
@@ -296,7 +296,7 @@ fn deals(
         )?;
     }
     if new_game.freestanding {
-        goron_pot::rename(romfs, rewrites, drops, new_game)?;
+        goron_pot::rename(romfs, rewrites, drops, &new_game.items())?;
     }
     gifts::potion::rename(romfs, rewrites, drops)?;
     gifts::cucco::rename(romfs, rewrites, drops)?;
@@ -325,7 +325,7 @@ fn deals(
         carpenters::keys::give(romfs, rewrites, &reads.pieces, drops, Lines::of(new_game))?;
     }
     picked::delete_letter(romfs, rewrites, &picked::holders(&reads.pieces, drops))?;
-    if ice_traps::springs(new_game) {
+    if ice_traps::springs(&new_game.foreign) {
         ice_traps::flow(romfs, rewrites)?;
         let traps: Vec<&str> = ice_traps::actors(&new_game.foreign).collect();
         ice_traps::one_page(romfs, rewrites, &traps)?;
@@ -358,7 +358,7 @@ fn deals(
 /// whether Link is adult there: the `--spawn` a test sets, adult on an
 /// adult map, else its age's start unless that's the bed. An adult start
 /// may be a map with one copy for both ages (Ganon's Castle).
-fn boot(new_game: &NewGame) -> Option<(String, bool)> {
+fn boot(new_game: &Rolled) -> Option<(String, bool)> {
     if let Some(spawn) = &new_game.spawn {
         let map = spawn.split('/').next().unwrap_or(spawn);
         return Some((spawn.clone(), crate::placed::era(map) == Some(false)));
@@ -394,7 +394,7 @@ pub fn write_mod(
     romfs: &Romfs,
     mod_dir: &Path,
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    new_game: &Rolled,
     hints: &[Hint],
     spoken: &[Dedicated],
     spots: &[Spot],
@@ -428,7 +428,12 @@ pub fn write_mod(
     pickups::taken::put(&mut dealt, &stand_ins);
     let page = match new_game.on.has(Setting::RandomizerTab) {
         true => Some(crate::znx_menu::page_text(
-            romfs, &gd, &dealt, new_game, hints,
+            romfs,
+            &gd,
+            &dealt,
+            new_game,
+            &new_game.entrances,
+            hints,
         )?),
         false => None,
     };
@@ -492,7 +497,7 @@ pub fn write_mod(
     if new_game.on.has(Setting::RandomizerTab) {
         crate::znx_menu::write(&mut builder)?;
     }
-    dig::write(romfs, &mut builder, drops, new_game)?;
+    dig::write(romfs, &mut builder, drops, &new_game.items())?;
     crate::difficulty::write(&mut builder, new_game.difficulty)?;
     // Once every copy of a breakable's pack is made.
     if new_game.on.has(Setting::BombchuDrops) {
@@ -582,7 +587,7 @@ fn write_text(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    new_game: &Rolled,
     shelves: &shops::Shelves,
     hints: &[Hint],
     spoken: &[Dedicated],
@@ -652,10 +657,7 @@ fn write_text(
 }
 
 /// What `drops` give, and what another player's items show.
-fn given<'a>(
-    new_game: &'a NewGame,
-    drops: &'a HashMap<u64, Drop>,
-) -> impl Iterator<Item = &'a str> {
+fn given<'a>(new_game: &'a Rolled, drops: &'a HashMap<u64, Drop>) -> impl Iterator<Item = &'a str> {
     let shown = new_game.foreign.iter().map(|f| f.shows.as_str());
     drops.values().map(|d| d.item.as_str()).chain(shown)
 }
@@ -664,7 +666,7 @@ fn given<'a>(
 /// Dungeon Colors, or where `drops` or another world's item is such a copy.
 /// A boss key's found in a chest that runs a scene of its own is credited
 /// by the hook, which every seed carries.
-fn key_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> bool {
+fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
     let mut items = given(new_game, drops);
     new_game.on.has(Setting::KeyColors)
         || new_game.key_modes().copies()
@@ -674,7 +676,7 @@ fn key_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> bool {
 
 /// Which boss key copies the seed makes: every one with [`key_copies`],
 /// else Ganon's Castle's alone where its goal gives it.
-pub(super) fn boss_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> key_tints::Bosses {
+pub(super) fn boss_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> key_tints::Bosses {
     match key_copies(new_game, drops) {
         true => key_tints::Bosses::All,
         false if new_game.key_goal().is_some() => key_tints::Bosses::Castle,
@@ -686,7 +688,7 @@ pub(super) fn boss_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> key
 fn levels(
     romfs: &Romfs,
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    new_game: &Rolled,
     twins: &chest_twins::Twins,
 ) -> Result<chest_levels::Levels> {
     chest_levels::Levels::new(
@@ -702,7 +704,7 @@ fn levels(
 /// with maps and compasses moving theirs, its silver rupees' and its
 /// Triforce pieces'. A soul
 /// sets nothing: the game's own grant turns its owned flag on.
-fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::copies::Sets)> {
+fn sets(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
     let mut sets = key_tints::sets(
         boss_copies(new_game, drops),
@@ -719,7 +721,7 @@ fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::c
 
 /// [`sets`] as the hook's table names it. Traps need none: the hook
 /// freezes Link for any of them by name.
-fn credits(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, zootr_hook::Credit)> {
+fn credits(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(String, zootr_hook::Credit)> {
     crate::copies::as_credits(sets(new_game, drops))
 }
 
@@ -728,6 +730,7 @@ mod tests {
     use super::*;
     use crate::entrances::{Spawns, Start};
     use crate::known::actor;
+    use crate::settings::NewGame;
     use crate::settings::StartingAge;
 
     /// A new file wakes in the bed unless its age starts elsewhere: an
@@ -737,11 +740,11 @@ mod tests {
     #[test]
     fn a_new_file_boots_at_its_ages_start() {
         let at = |age, spawns: Spawns, spawn: Option<&str>| {
-            let mut new_game = NewGame {
+            let mut new_game = Rolled::from(NewGame {
                 age,
                 spawn: spawn.map(str::to_owned),
                 ..NewGame::default()
-            };
+            });
             new_game.entrances.spawns = spawns;
             boot(&new_game)
         };
@@ -794,7 +797,7 @@ mod tests {
                 randomized,
                 ..NewGame::default()
             };
-            flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap()
+            flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap()
         };
         for randomized in [false, true] {
             let (rewrites, flags) = made(randomized);
@@ -818,12 +821,12 @@ mod tests {
             skips: crate::settings::Skips::every(),
             ..NewGame::default()
         };
-        let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap();
+        let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap();
         let name = crate::known::flow::DEFEAT_GANON;
         let f = crate::flows::parse(name, &rewrites[&crate::flows::rel(name)]).unwrap();
         assert!(every_case_refills(&vanilla(&romfs), &f));
         // With his entrance played, the skipped case is the game's own.
-        let (played, _) = flows_alone(&romfs, &all, &NewGame::default(), &HashMap::new()).unwrap();
+        let (played, _) = flows_alone(&romfs, &all, &Rolled::default(), &HashMap::new()).unwrap();
         let f = crate::flows::parse(name, &played[&crate::flows::rel(name)]).unwrap();
         assert!(!every_case_refills(&vanilla(&romfs), &f));
     }
@@ -841,7 +844,8 @@ mod tests {
                 (Setting::StartInventory, start),
             ]);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-            let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap();
+            let (rewrites, _) =
+                flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap();
             let rendered = |name: &crate::known::Name| {
                 let flow = ounce_formats::Flowchart::parse(&rewrites[&crate::flows::rel(name)]);
                 crate::flows::render(&flow.unwrap().unwrap())

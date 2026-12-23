@@ -8,7 +8,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use self::skip::AREAS;
-use crate::entrances::Entrances;
 use crate::keys;
 use crate::known::Name;
 use crate::presets::{self, PRESETS};

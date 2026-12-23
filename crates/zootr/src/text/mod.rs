@@ -503,7 +503,7 @@ mod tests {
             &romfs,
             &dir,
             &drops,
-            &new_game,
+            &new_game.into(),
             &[],
             &[],
             &[],

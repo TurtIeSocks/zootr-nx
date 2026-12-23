@@ -304,7 +304,7 @@ mod tests {
     fn a_moved_places_check_takes_its_kinds_need_only_without_its_own() {
         needs_names!();
         let book = Book::load().unwrap();
-        let ctx = Ctx::new(&NewGame::default());
+        let ctx = Ctx::unrolled(&NewGame::default());
         let word = |holder: &crate::known::Name, takes: Takes| {
             let (check, rule) = held(holder.get(), takes);
             kind(&book, &ctx, &check, Some(&rule))
@@ -366,7 +366,7 @@ mod tests {
         let din = shops::OFFERINGS[1].hash();
         for gifts in [true, false] {
             let new_game = dear(gifts);
-            let ctx = Ctx::new(&new_game);
+            let ctx = Ctx::unrolled(&new_game);
             let giant = ctx.wallet(600).unwrap();
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
@@ -398,7 +398,7 @@ mod tests {
             return;
         };
         let new_game = dear(false);
-        let ctx = Ctx::new(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap();
         let requiem = (world.sources.iter())
@@ -415,7 +415,7 @@ mod tests {
             return;
         };
         let new_game = NewGame::default();
-        let ctx = Ctx::new(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap();
         let fire = (world.sources.iter())

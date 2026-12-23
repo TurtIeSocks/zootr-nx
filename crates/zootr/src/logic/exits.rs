@@ -370,13 +370,12 @@ pub(super) mod tests {
     pub(in crate::logic) fn shuffled(romfs: &Romfs, doors: Entrances, on: &[Setting]) -> World {
         let new_game = crate::settings::NewGame {
             dungeon_entrances: DungeonEntrances::On,
-            entrances: doors,
             on: on.iter().map(|s| s.to_string()).collect(),
             ..Default::default()
         };
         let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
-        World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap()
+        World::build(romfs, &book, &Ctx::new(&new_game, &doors), &checks).unwrap()
     }
 
     /// Each need on an edge from `from` to `to`, written out.
@@ -500,24 +499,23 @@ pub(super) mod tests {
     /// Whether logic beats the seed `new_game` with every item the checks
     /// hold and the setting adds, as fill gets them: the rewards stay with
     /// their bosses.
-    fn beaten(romfs: &Romfs, new_game: &NewGame) -> bool {
+    fn beaten(romfs: &Romfs, new_game: &NewGame, doors: &Entrances) -> bool {
         let checks = crate::roster::dealt(romfs, new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::new(new_game), &checks).unwrap();
+        let world = World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap();
         let added = crate::starter_bags::added(new_game);
         let pool = checks.iter().map(crate::keys::held).chain(added);
         let all = crate::fill::everything(&crate::fill::start(new_game), pool);
         world.beaten(&world.play(&all, &HashMap::new()).have)
     }
 
-    /// Doors shuffled as `doors`, Jabu-Jabu's mouth and the Door of Time
+    /// Doors shuffled, Jabu-Jabu's mouth and the Door of Time
     /// open (so the Zora's Sapphire inside Jabu never holds adult back), and
     /// `adult_jabu`. The bridge is the game's own, and Bombchus have their
     /// default cap, for the Spirit trial.
-    fn jabu_seed(doors: Entrances, adult_jabu: AdultJabu) -> NewGame {
+    fn jabu_seed(adult_jabu: AdultJabu) -> NewGame {
         NewGame {
             dungeon_entrances: DungeonEntrances::On,
-            entrances: doors,
             adult_jabu,
             on: Words::of([
                 At::On(Setting::JabuOpen),
@@ -546,14 +544,16 @@ pub(super) mod tests {
                 ],
             )
         };
-        assert!(beaten(
-            &romfs,
-            &jabu_seed(Entrances::default(), AdultJabu::Off)
-        ));
-        assert!(!beaten(&romfs, &jabu_seed(water(), AdultJabu::Off)));
-        assert!(beaten(&romfs, &jabu_seed(water(), AdultJabu::Always)));
+        let vanilla = Entrances::default();
+        assert!(beaten(&romfs, &jabu_seed(AdultJabu::Off), &vanilla));
+        assert!(!beaten(&romfs, &jabu_seed(AdultJabu::Off), &water()));
+        assert!(beaten(&romfs, &jabu_seed(AdultJabu::Always), &water()));
         // Morpha waits in the Water Temple, behind the door he'd open.
-        assert!(!beaten(&romfs, &jabu_seed(water(), AdultJabu::AfterMorpha)));
+        assert!(!beaten(
+            &romfs,
+            &jabu_seed(AdultJabu::AfterMorpha),
+            &water()
+        ));
     }
 
     #[test]
@@ -563,11 +563,11 @@ pub(super) mod tests {
         };
         let new_game = NewGame {
             dungeon_entrances: DungeonEntrances::Off,
-            ..jabu_seed(Entrances::default(), AdultJabu::Always)
+            ..jabu_seed(AdultJabu::Always)
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let jabu = (map::INSIDE_JABU_JABU_BELLY, Era::Adult);
         // The fountain's part the door stands in.
         let in_fountain = |n: &str| n.split('#').next() == Some(map::ZORA_FOUNTAIN_ADULT.get());
@@ -851,7 +851,7 @@ pub(super) mod tests {
             .with_live(Area::KakarikoVillage.word());
         let new_game = crate::settings::NewGame::default();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let (alt, graveyard) = (
             map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE.get(),
             map::GRAVEYARD_ADULT.get(),
@@ -879,7 +879,7 @@ pub(super) mod tests {
             .with_live(Area::Market.word());
         let new_game = crate::settings::NewGame::default();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let (child, adult) = (map::MARKET_CHILD.get(), map::MARKET_ADULT.get());
         let name = |i: usize| world.places[i].0.as_str();
         let crosses = |from: &str, to: &str| {

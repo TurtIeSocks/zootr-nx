@@ -428,7 +428,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
         &romfs,
         &dir,
         &drops(&at),
-        &new_game,
+        &new_game.into(),
         &[],
         &[],
         &[],

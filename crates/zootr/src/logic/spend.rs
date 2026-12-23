@@ -216,7 +216,7 @@ mod tests {
         ]);
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-        let ctx = Ctx::new(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
@@ -260,7 +260,7 @@ mod tests {
         let settings = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-        let ctx = Ctx::new(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::roster::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let mut data = super::super::Data::read(&romfs, &every).unwrap();

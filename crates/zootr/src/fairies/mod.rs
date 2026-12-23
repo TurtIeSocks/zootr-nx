@@ -32,8 +32,8 @@ use crate::fish::Display;
 use crate::fish::look::{self, HOSTS, Host};
 use crate::gifts;
 use crate::known::{Name, actor, field};
+use crate::made::Items;
 use crate::per_dump::PerDump;
-use crate::settings::NewGame;
 use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
 
@@ -294,7 +294,7 @@ pub fn display(
     romfs: &Romfs,
     fairies: &[Fairy],
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    items: &Items,
 ) -> Result<Display> {
     let mut display = Display::empty(shows);
     let calls = call::calls(fairies, drops);
@@ -316,7 +316,7 @@ pub fn display(
             }
         };
         let stands = match &gd {
-            Some(gd) => c.stands(gd, new_game.plant_beans)?,
+            Some(gd) => c.stands(gd, items.plant_beans)?,
             None => crate::shows::by_name(&f.called(), crate::gamedata::Op::Bool),
         };
         let host = (&look::FAIRY, f.actor.as_str());
@@ -328,7 +328,7 @@ pub fn display(
             item,
             (&flags.0, flags.1),
             at,
-            new_game,
+            items,
             spot,
         )?;
         if let (Some(caller), Some(clone)) = (f.caller, c.caller()) {
@@ -344,7 +344,7 @@ pub fn display(
         let item = gifts::item_at(drops, f.hash, VANILLA);
         let spot = |drawn: &str| f.spot(drawn, false);
         let host = (host_of(f)?, f.actor.as_str());
-        display.holder(romfs, host, f.hash, item, &f.got(), new_game, spot)?;
+        display.holder(romfs, host, f.hash, item, &f.got(), items, spot)?;
     }
     Ok(display)
 }
@@ -396,6 +396,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::item;
+    use crate::settings::NewGame;
 
     #[test]
     fn a_fairy_dealt_the_hookshot_draws_it_a_step_at_a_time_one_kept_stands() {
@@ -412,7 +413,7 @@ mod tests {
             ..Default::default()
         };
         let some = [spirit.clone(), fountain.clone(), oasis.clone()];
-        let d = display(&romfs, &some, &drops, &new_game).unwrap();
+        let d = display(&romfs, &some, &drops, &Items::new(&new_game, &[])).unwrap();
         // The Hookshot, the Longshot, then plain: each a gate and a spot
         // ticking `Touched`, named for the actor drawn. Every spirit is
         // called ([`call`]), drawn as its own test shows.
@@ -471,7 +472,7 @@ mod tests {
             progressive: true,
             ..Default::default()
         };
-        let d = display(&romfs, &fairies, &drops, &new_game).unwrap();
+        let d = display(&romfs, &fairies, &drops, &Items::new(&new_game, &[])).unwrap();
         let exp = |h: u64| &d.exps.iter().find(|(n, _)| *n == shows(h)).unwrap().1;
         let got = murmur3(spirit.got());
         let called = murmur3(spirit.called());

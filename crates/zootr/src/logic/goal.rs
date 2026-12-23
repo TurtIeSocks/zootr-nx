@@ -126,7 +126,7 @@ mod tests {
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let book = Book::load().unwrap();
-            let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let edges = adult_edges(&world, map::MARKET_ADULT, map::GANON_CASTLE);
             assert!(!edges.is_empty());
             edges.iter().any(|e| e.need.met(have, Era::Adult))
@@ -210,7 +210,7 @@ mod tests {
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let mut have = Have::of(&[&CLIMB[..], &TRIALS[..]].concat());
         keys::SINGLES.iter().for_each(|k| have.add(k));
         let beaten = |have: &Have| world.goal().iter().any(|(_, n)| n.met(have, Era::Adult));
@@ -243,7 +243,7 @@ mod tests {
                 ..crate::settings::NewGame::rings()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-            let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             world.goal().iter().any(|(_, n)| n.met(have, Era::Adult))
         };
         let soul = Setting::ShuffleGanonsSoul;
@@ -265,7 +265,7 @@ mod tests {
             ..crate::settings::NewGame::rings()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let climb = || Have::of(&CLIMB);
         let beaten = |keys: &[String]| {
             let mut have = climb();

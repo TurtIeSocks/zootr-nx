@@ -222,7 +222,7 @@ mod tests {
         let mut excluded = open.clone();
         excluded.excluded.insert(pocket.hash);
         let taken = Fixed::from([(pocket.hash, item::HOOKSHOT.to_string())]);
-        let (book, ctx) = (Book::load().unwrap(), Ctx::new(&open));
+        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&open));
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
         for (new_game, fixed) in [(&open, &taken), (&excluded, &Fixed::new())] {
             for seed in 0..5 {
@@ -297,7 +297,7 @@ mod tests {
         let (taken, excluded) = (theirs[0], theirs[1]);
         new_game.excluded.insert(excluded);
         let fixed = Fixed::from([(taken, item::HOOKSHOT.to_string())]);
-        let (book, ctx) = (Book::load().unwrap(), Ctx::new(&new_game));
+        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
         for seed in 0..20 {
             let deal = deal(&checks, &fixed, &new_game).unwrap();

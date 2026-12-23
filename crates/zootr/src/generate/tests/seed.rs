@@ -5,7 +5,7 @@ use oot_api::{Check, SageOfSpirit};
 use crate::settings::{At, Bombchus, Bridge, OpenForest, Setting, Words};
 use crate::{
     events::Flows,
-    generate::{Extras, Spot, generate, shuffle, tests::tree, write::flows_alone},
+    generate::{Extras, Rolled, Spot, generate, shuffle, tests::tree, write::flows_alone},
     gifts, icons,
     known::{actor, flag, flow, item, scene},
     progress::Run,
@@ -83,7 +83,7 @@ fn every_seed_gets_the_dev_branches() {
     };
     let all = Flows::shared(&romfs).unwrap();
     let banc = crate::flows::rel(scene::SY_BANC_CHANGE_GO);
-    let (rewrites, _) = flows_alone(&romfs, &all, &NewGame::default(), &HashMap::new()).unwrap();
+    let (rewrites, _) = flows_alone(&romfs, &all, &Rolled::default(), &HashMap::new()).unwrap();
     let give = zootr_hook::ARG_GIVE;
     assert!(
         rewrites[&banc].windows(give.len()).any(|w| w == give),

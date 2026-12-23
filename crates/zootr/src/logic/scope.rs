@@ -180,7 +180,7 @@ mod tests {
         };
         let book = Book::load().unwrap();
         let new_game = crate::settings::NewGame::default();
-        let ctx = Ctx::new(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::roster::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
@@ -320,7 +320,7 @@ mod tests {
         };
         let book = Book::load().unwrap();
         let new_game = crate::settings::NewGame::default();
-        let ctx = Ctx::new(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::roster::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
@@ -347,7 +347,7 @@ mod tests {
         };
         let book = Book::load().unwrap();
         let new_game = crate::settings::NewGame::default();
-        let ctx = Ctx::new(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::roster::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
@@ -388,7 +388,7 @@ mod tests {
         };
         let book = Book::load().unwrap();
         let new_game = crate::settings::NewGame::default();
-        let ctx = Ctx::new(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
         let world =
             World::build(&romfs, &book, &ctx, &crate::roster::all(&romfs).unwrap()).unwrap();
         let hand = |key| {
@@ -418,7 +418,7 @@ mod tests {
         };
         use crate::entrances::{Entrances, Table};
         let book = Book::load().unwrap();
-        let ctx = Ctx::new(&crate::settings::NewGame::default());
+        let ctx = Ctx::unrolled(&crate::settings::NewGame::default());
         let table = Table::read(&romfs).unwrap();
         let doors = Entrances::swapped(&table, Dungeon::SpiritTemple, Dungeon::IceCavern);
         let lands = |doors| {

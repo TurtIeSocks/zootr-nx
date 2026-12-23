@@ -857,7 +857,7 @@ mod tests {
     fn logic_needs_the_goal_as_written() {
         let Some(_) = dev_dump() else { return };
         let book = Book::load().unwrap();
-        let ctx = Ctx::new(&NewGame::from_settings(&Settings::default(), &[]).unwrap());
+        let ctx = Ctx::unrolled(&NewGame::from_settings(&Settings::default(), &[]).unwrap());
         let need = Goal::parse("2 of (beat:gohma, beat:morpha, beat:twinrova)")
             .unwrap()
             .need(&book, &ctx)

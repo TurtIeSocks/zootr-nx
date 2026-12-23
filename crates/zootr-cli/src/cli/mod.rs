@@ -246,7 +246,8 @@ pub fn run() -> Result<()> {
             new_game,
             out,
         } => {
-            let (drops, new_game) = (HashMap::from([(hash, item.into())]), new_game.resolve()?);
+            let drops = HashMap::from([(hash, item.into())]);
+            let new_game = new_game.resolve()?.into();
             let (romfs, run) = (romfs()?, Run::silent());
             let release = crate::game::Release::of(romfs.root());
             let targets = Config::load()?.targets;

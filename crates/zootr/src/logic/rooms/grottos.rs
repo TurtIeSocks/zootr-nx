@@ -185,11 +185,11 @@ mod tests {
             let new_game = crate::settings::NewGame {
                 grotto_entrances: true,
                 hives: true,
-                entrances: crate::entrances::Entrances::led(&table, led),
                 ..Default::default()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-            let ctx = crate::rules::Ctx::new(&new_game);
+            let doors = crate::entrances::Entrances::led(&table, led);
+            let ctx = crate::rules::Ctx::new(&new_game, &doors);
             let world = crate::logic::World::build(&romfs, &book, &ctx, &checks).unwrap();
             let village = (world.places.iter())
                 .position(|p| *p == (KAKARIKO_VILLAGE_CHILD.get().to_owned(), Era::Child))

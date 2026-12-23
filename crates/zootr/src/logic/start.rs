@@ -229,13 +229,13 @@ mod tests {
                 adult: adult[i % adult.len()].clone(),
             };
             for age in Era::BOTH {
-                let mut new_game = NewGame {
+                let new_game = NewGame {
                     age,
-                    entrances: Entrances::default(),
                     ..NewGame::default()
                 };
-                new_game.entrances.spawns = spawns.clone();
-                let ctx = Ctx::new(&new_game);
+                let mut doors = Entrances::default();
+                doors.spawns = spawns.clone();
+                let ctx = Ctx::new(&new_game, &doors);
                 let start = spawns.of(age);
                 let world = World::from_data(&mut data, &book, &ctx, &checks)
                     .unwrap_or_else(|e| panic!("{age} {}: {e:#}", start.spawn()));

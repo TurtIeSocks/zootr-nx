@@ -257,7 +257,7 @@ mod tests {
             // With the meter shuffled, the arrows alone bring no magic.
             let mut on = Words::of(on.iter().copied());
             on.insert(Setting::ShuffleMagicMeter);
-            let ctx = Ctx::new(&NewGame {
+            let ctx = Ctx::unrolled(&NewGame {
                 on,
                 ..Default::default()
             });

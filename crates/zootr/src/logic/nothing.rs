@@ -62,7 +62,7 @@ pub struct Bare {
 impl Bare {
     pub fn build(romfs: &Romfs, book: &Book) -> Result<Self> {
         let new_game = NewGame::from_settings(&settings(), &[])?;
-        let ctx = Ctx::new(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
         let every = every_check(romfs)?;
         let mut data = Data::read(romfs, &every)?;
         let world = World::from_data(&mut data, book, &ctx, &every)?;

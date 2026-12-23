@@ -5,17 +5,17 @@
 //! hide the hint.
 
 use crate::checks::{self, Size};
-use crate::foreign::Owner;
+use crate::foreign::{Foreign, Owner};
 use crate::keys;
 use crate::known::item;
 use crate::settings::{ChestSize, NewGame};
 
 /// The size a chest of `size` dropping `drop` takes in `new_game`'s seed.
-pub fn resized(new_game: &NewGame, size: Size, drop: &str) -> Size {
+pub fn resized(new_game: &NewGame, foreign: &[Foreign], size: Size, drop: &str) -> Size {
     match new_game.chest_size {
         ChestSize::Vanilla => size,
         ChestSize::Small => checks::shrunk(size, drop),
-        ChestSize::Matches => of(new_game, drop),
+        ChestSize::Matches => of(new_game, foreign, drop),
         ChestSize::Big => match size {
             Size::Small => Size::Big,
             other => other,
@@ -26,10 +26,10 @@ pub fn resized(new_game: &NewGame, size: Size, drop: &str) -> Size {
 /// The size a chest holding `item` takes when its size matches it. A trap
 /// takes the size of what it passes for, and another player's item is big
 /// when Archipelago classes it progression.
-pub fn of(new_game: &NewGame, item: &str) -> Size {
-    if let Some(copy) = new_game.foreign.iter().find(|f| f.actor == item) {
+pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &str) -> Size {
+    if let Some(copy) = foreign.iter().find(|f| f.actor == item) {
         return match &copy.owner {
-            Owner::Trap { .. } => of(new_game, &copy.shows),
+            Owner::Trap { .. } => of(new_game, foreign, &copy.shows),
             Owner::Player { progression, .. } => big_if(*progression),
         };
     }
@@ -74,30 +74,31 @@ mod tests {
         }
     }
 
-    fn seed() -> NewGame {
+    fn seed() -> (NewGame, Vec<Foreign>) {
         let needed = [item::HOOKSHOT, item::TOKEN_GOLD, keys::SMALL, keys::BOSS];
         let trap = Owner::Trap {
             label: "Fake".into(),
             trick: crate::ice_traps::Trick::PLAIN,
         };
-        NewGame {
+        let new_game = NewGame {
             chest_size: ChestSize::Matches,
             major: needed.iter().map(|i| i.to_string()).collect(),
-            foreign: vec![
-                copy("FakeTrap_Hook", item::HOOKSHOT, trap.clone()),
-                copy("FakeTrap_Rupee", actor::T_BOX_RUPEE_RED, trap),
-                copy("FakeCopy_Prog", "", player(true)),
-                copy("FakeCopy_Fill", "", player(false)),
-            ],
             ..NewGame::default()
-        }
+        };
+        let foreign = vec![
+            copy("FakeTrap_Hook", item::HOOKSHOT, trap.clone()),
+            copy("FakeTrap_Rupee", actor::T_BOX_RUPEE_RED, trap),
+            copy("FakeCopy_Prog", "", player(true)),
+            copy("FakeCopy_Fill", "", player(false)),
+        ];
+        (new_game, foreign)
     }
 
     #[test]
     fn each_class_takes_its_size() {
         needs_names!();
-        let seed = seed();
-        let size = |i: &str| of(&seed, i);
+        let (seed, foreign) = seed();
+        let size = |i: &str| of(&seed, &foreign, i);
         assert_eq!(size(item::HOOKSHOT), Size::Big, "needed");
         assert_eq!(size(actor::T_BOX_RUPEE_RED), Size::Small, "not needed");
         assert_eq!(
@@ -127,26 +128,26 @@ mod tests {
     #[test]
     fn a_trap_takes_its_disguise_s_size_and_ap_items_their_class_s() {
         needs_names!();
-        let seed = seed();
-        assert_eq!(of(&seed, "FakeTrap_Hook"), Size::Big);
-        assert_eq!(of(&seed, "FakeTrap_Rupee"), Size::Small);
-        assert_eq!(of(&seed, "FakeCopy_Prog"), Size::Big);
-        assert_eq!(of(&seed, "FakeCopy_Fill"), Size::Small);
+        let (seed, foreign) = seed();
+        assert_eq!(of(&seed, &foreign, "FakeTrap_Hook"), Size::Big);
+        assert_eq!(of(&seed, &foreign, "FakeTrap_Rupee"), Size::Small);
+        assert_eq!(of(&seed, &foreign, "FakeCopy_Prog"), Size::Big);
+        assert_eq!(of(&seed, &foreign, "FakeCopy_Fill"), Size::Small);
     }
 
     #[test]
     fn only_matches_contents_reads_the_drop() {
         needs_names!();
-        let mut seed = seed();
+        let (mut seed, foreign) = seed();
         let hookshot = item::HOOKSHOT.get();
-        assert_eq!(resized(&seed, Size::Small, hookshot), Size::Big);
+        assert_eq!(resized(&seed, &foreign, Size::Small, hookshot), Size::Big);
         seed.chest_size = ChestSize::Small;
-        assert_eq!(resized(&seed, Size::Big, hookshot), Size::Small);
-        assert_eq!(resized(&seed, Size::Boss, hookshot), Size::Boss);
+        assert_eq!(resized(&seed, &foreign, Size::Big, hookshot), Size::Small);
+        assert_eq!(resized(&seed, &foreign, Size::Boss, hookshot), Size::Boss);
         seed.chest_size = ChestSize::Big;
-        assert_eq!(resized(&seed, Size::Small, hookshot), Size::Big);
-        assert_eq!(resized(&seed, Size::Boss, hookshot), Size::Boss);
+        assert_eq!(resized(&seed, &foreign, Size::Small, hookshot), Size::Big);
+        assert_eq!(resized(&seed, &foreign, Size::Boss, hookshot), Size::Boss);
         seed.chest_size = ChestSize::Vanilla;
-        assert_eq!(resized(&seed, Size::Small, hookshot), Size::Small);
+        assert_eq!(resized(&seed, &foreign, Size::Small, hookshot), Size::Small);
     }
 }

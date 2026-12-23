@@ -34,8 +34,7 @@ use crate::per_dump::PerDump;
 
 use crate::actors::{Tables, pouch_actor};
 use crate::heights;
-use crate::made::item_pack;
-use crate::settings::NewGame;
+use crate::made::Items;
 use crate::standins::{Stand, StandIn};
 use crate::world::{Presence, presence_of};
 pub use captions::captions;
@@ -429,7 +428,7 @@ pub fn write(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     shelves: &Shelves,
-    new_game: &NewGame,
+    items: &Items,
 ) -> Result<(Vec<String>, Vec<Cursor>)> {
     let (mut fields, mut entries) = (Vec::new(), Vec::new());
     stock_once(romfs, builder, shelves.sold.iter().copied())?;
@@ -442,10 +441,10 @@ pub fn write(
         let sale = StandIn {
             name,
             template: ActorPack::load(romfs, &slot.goods)?,
-            item: item_pack(romfs, item, new_game)?,
+            item: items.pack(romfs, item)?,
             price: Some(
-                new_game
-                    .asking(new_game.prices.shops)
+                items
+                    .asking(items.prices.shops)
                     .of(slot.hash(), slot.vanilla),
             ),
             stand: Stand::Shelf {
@@ -593,6 +592,7 @@ mod tests {
     use crate::gamedata::GameData;
     use crate::known::item;
     use crate::settings::DungeonKeys;
+    use crate::settings::NewGame;
     use crate::standins::*;
     use ounce_formats::BymlMap;
     use ounce_romfs::pack_path;
@@ -746,8 +746,14 @@ mod tests {
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
         let stepped = shelves.exps.iter().any(|(n, _)| n.starts_with("ZootrStep"));
         assert!(!stepped, "a plain item has no steps");
-        let (fields, cursors) =
-            write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
+        let (fields, cursors) = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &shelves,
+            &Items::new(&new_game, &[]),
+        )
+        .unwrap();
         tables.write(&mut builder).unwrap();
         builder.finish().unwrap();
 
@@ -939,7 +945,14 @@ mod tests {
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
-        let (fields, _) = write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
+        let (fields, _) = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &shelves,
+            &Items::new(&new_game, &[]),
+        )
+        .unwrap();
         builder.finish().unwrap();
         let prefix = format!("{sign}.{GYAML}=");
         let named: Vec<&str> = (fields.iter())

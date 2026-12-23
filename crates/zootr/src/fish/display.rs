@@ -28,8 +28,8 @@ use crate::gamedata::Op;
 use crate::gifts;
 use crate::known::Name;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
+use crate::made::Items;
 use crate::progressive::Lines;
-use crate::settings::NewGame;
 use crate::shows::{self, and, by_name, not};
 
 /// One clone: the host it's like, its look's number, and what it draws.
@@ -85,14 +85,14 @@ impl Display {
         romfs: &Romfs,
         fish: &[Fish],
         drops: &HashMap<u64, Drop>,
-        new_game: &NewGame,
+        items: &Items,
     ) -> Result<Self> {
         let mut display = Self::empty(gate);
         for f in fish {
             let item = gifts::item_at(drops, f.hash, VANILLA);
             let spot = f.spot();
             let host = (host_of(f), f.actor.as_str());
-            display.holder(romfs, host, f.hash, item, &f.got(), new_game, |_| spot)?;
+            display.holder(romfs, host, f.hash, item, &f.got(), items, |_| spot)?;
         }
         Ok(display)
     }
@@ -109,12 +109,12 @@ impl Display {
         hash: u64,
         item: &str,
         got: &str,
-        new_game: &NewGame,
+        items: &Items,
         spot: impl Fn(&str) -> Spot,
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
         let stand = not(got.clone());
-        let k = self.steps(romfs, host, (hash, 0), item, &stand, new_game, &spot)?;
+        let k = self.steps(romfs, host, (hash, 0), item, &stand, items, &spot)?;
         self.place(hash, k, plain.to_owned(), got, spot(plain));
         Ok(())
     }
@@ -132,13 +132,13 @@ impl Display {
         item: &str,
         (got, call): (&str, Vec<Op>),
         at: [f32; 3],
-        new_game: &NewGame,
+        items: &Items,
         spot: impl Fn(&str) -> Spot,
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
         let stand = and(call, not(got.clone()));
         self.place(hash, 0, plain.to_owned(), got, spot(plain));
-        let end = self.steps(romfs, host, (hash, 1), item, &stand, new_game, &spot)?;
+        let end = self.steps(romfs, host, (hash, 1), item, &stand, items, &spot)?;
         (1..end).for_each(|k| _ = self.moves.insert(copy_hash(hash, k), at));
         Ok(())
     }
@@ -154,18 +154,18 @@ impl Display {
         (hash, from): (u64, usize),
         item: &str,
         stand: &[Op],
-        new_game: &NewGame,
+        items: &Items,
         spot: &impl Fn(&str) -> Spot,
     ) -> Result<usize> {
         let steps =
-            shows::steps(item, Lines::of(new_game)).unwrap_or_else(|| vec![(item, Vec::new())]);
+            shows::steps(item, Lines::of(items)).unwrap_or_else(|| vec![(item, Vec::new())]);
         let end = from + steps.len();
         for (k, (shows, program)) in (from..).zip(steps) {
             let program = match program.is_empty() {
                 true => stand.to_vec(),
                 false => and(program, stand.to_vec()),
             };
-            let shown = Shown::of_item(romfs, shows, new_game)?;
+            let shown = Shown::of_item(romfs, shows, items)?;
             let actor = self.clone_of(host, shown)?;
             let spot = spot(&actor);
             self.place(hash, k, actor, program, spot);
@@ -338,6 +338,7 @@ mod tests {
     use crate::checks::{self, load_banc};
     use crate::game::dev_dump;
     use crate::known::{actor, item};
+    use crate::settings::NewGame;
     use crate::world::presence_of;
 
     fn exp(d: &Display, hash: u64) -> &[Op] {
@@ -365,7 +366,13 @@ mod tests {
             progressive: true,
             ..Default::default()
         };
-        let d = Display::new(&romfs, &[bass.clone(), loach.clone()], &drops, &new_game).unwrap();
+        let d = Display::new(
+            &romfs,
+            &[bass.clone(), loach.clone()],
+            &drops,
+            &Items::new(&new_game, &[]),
+        )
+        .unwrap();
         let (hookshot, longshot, plain) =
             (bass.hash, copy_hash(bass.hash, 1), copy_hash(bass.hash, 2));
         // Two looks a host: the Hookshot, the Longshot.
@@ -410,7 +417,13 @@ mod tests {
     fn a_fish_dealt_a_rupee_draws_it_until_it_gives() {
         let Some(romfs) = dev_dump() else { return };
         let fish = super::super::find(&romfs).unwrap();
-        let d = Display::new(&romfs, &fish, &HashMap::new(), &NewGame::default()).unwrap();
+        let d = Display::new(
+            &romfs,
+            &fish,
+            &HashMap::new(),
+            &Items::new(&NewGame::default(), &[]),
+        )
+        .unwrap();
         // Every bass shares one clone, as does the loach: the Blue Rupee.
         assert_eq!(d.clones.len(), 2);
         assert_eq!(d.spots.len(), 2 * fish.len());

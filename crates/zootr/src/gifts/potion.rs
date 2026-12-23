@@ -35,7 +35,7 @@ use crate::checks::Drop;
 use crate::flows::SET_BOOL;
 use crate::flows::{self, GAME_DATA, param};
 use crate::known::{Name, actor, field, flag, flow, item};
-use crate::settings::NewGame;
+use crate::made::Items;
 use crate::steps;
 
 pub(super) const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD;
@@ -114,11 +114,11 @@ pub(crate) fn write(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    items: &Items,
 ) -> Result<Vec<String>> {
     match dealt(drops) {
         item if item == item::BOTTLE.get() => Ok(Vec::new()),
-        item => PROP.write(romfs, builder, tables, item, new_game),
+        item => PROP.write(romfs, builder, tables, item, items),
     }
 }
 

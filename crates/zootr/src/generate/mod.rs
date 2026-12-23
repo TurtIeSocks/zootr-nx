@@ -18,6 +18,7 @@ mod need;
 mod place;
 pub mod plando;
 mod report;
+mod rolled;
 mod seed;
 mod stamp;
 pub use deal::DOOR_TRIES;
@@ -40,6 +41,7 @@ pub use report::{
     Door, DoorKind, Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Spot, Start, StoneHint,
     StoneWay, Written,
 };
+pub use rolled::Rolled;
 pub(crate) use seed::world_of;
 pub use seed::{frozen, generate, known_game, shuffle};
 pub use stamp::{Stamp, VERSION, keeps, seed_key, seed_stamp, stamped_seed};

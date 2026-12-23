@@ -278,18 +278,15 @@ impl Seed {
             true => Some(doors(&Table::read(romfs)?, shuffle)?),
             false => None,
         };
-        let spawns = (rolled.as_ref())
-            .map_or_else(|| new_game.entrances.spawns.clone(), |e| e.spawns.clone());
+        let doors = rolled.unwrap_or_default();
         let ctx = Ctx {
             open: open.clone(),
             lines: lines(new_game, open),
-            entrances: rolled.filter(|_| shuffle.any()),
-            spawns,
             // Read for the world's rules, with words left open: each
             // player's world rolls the prices.
             carried_prices: !open.is_empty(),
             landing: dump.spawns.landing(),
-            ..Ctx::new(new_game)
+            ..Ctx::new(new_game, &doors)
         };
         let mut data = dump.data.only(checks);
         let world = World::from_data(&mut data, &dump.book, &ctx, checks)?;

@@ -464,7 +464,7 @@ mod tests {
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         // Hyrule Field's grotto pond crates: the child's copy needs the
         // Iron Boots, the adult's gets them.
         assert!(world.never(Check::HFTektiteGrottoChildCrate1.hash()));
@@ -581,7 +581,7 @@ mod tests {
             if thawed {
                 have.add(&morpha);
             }
-            let ctx = crate::rules::Ctx::new(&game(arrows));
+            let ctx = crate::rules::Ctx::unrolled(&game(arrows));
             let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
             let kept = |s: &Source| left(&s.item);
             let (frozen, adult) = (map::ZORA_DOMAIN_ADULT.get(), Era::Adult);
