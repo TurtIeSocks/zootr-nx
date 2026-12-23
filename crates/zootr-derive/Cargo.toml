@@ -26,6 +26,7 @@ zootr-edits.workspace = true
 zootr-game.workspace = true
 zootr-ids.workspace = true
 zootr-logic.workspace = true
+zootr-raw.workspace = true
 zootr-seed.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 

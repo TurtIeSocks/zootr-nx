@@ -14,6 +14,7 @@ use anyhow::Result;
 use ounce_formats::vec3::{cross, dot, sub};
 use ounce_formats::{BymlMap, Fields, ShapeMesh, paths};
 use ounce_romfs::{ActorPack, Romfs};
+use zootr_raw::key::Field;
 
 use super::filter::{Filter, Touch};
 use super::near::Near;
@@ -175,11 +176,11 @@ pub fn mesh_names(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<Mes
         return Ok(vec![]);
     };
     let mut bodies = HashMap::new();
-    for body in maps(&set, RIGID_BODIES.get()) {
-        let Some(body) = resolved(&pack, body.text(FILE))? else {
+    for body in maps(&set, RIGID_BODIES) {
+        let Some(body) = resolved(&pack, FILE.text(body))? else {
             continue;
         };
-        let Some(shape) = body.text(BODY_SHAPE) else {
+        let Some(shape) = BODY_SHAPE.text(&body) else {
             continue;
         };
         let air = body.text(field::SUB_LAYER_ENTITY) == Some(field::AIR_WALL.get());
@@ -190,9 +191,9 @@ pub fn mesh_names(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<Mes
         bodies.insert(shape.to_owned(), (air, masks));
     }
     let mut out = vec![];
-    for shape in maps(&set, SHAPES.get()) {
+    for shape in maps(&set, SHAPES) {
         let name = shape.text(ENTRY_NAME).unwrap_or_default();
-        let Some(param) = resolved(&pack, shape.text(FILE))? else {
+        let Some(param) = resolved(&pack, FILE.text(shape))? else {
             continue;
         };
         let (air, body) = bodies.get(name).copied().unwrap_or((false, [u64::MAX; 2]));

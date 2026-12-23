@@ -10,6 +10,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
+use zootr_raw::key::Field;
 
 use super::filter::{Filter, Touch};
 use super::shape::{
@@ -35,15 +36,15 @@ fn parts(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<(Part, Touch
         return Ok(vec![]);
     };
     let mut out = vec![];
-    for body in maps(&set, RIGID_BODIES.get()) {
-        let Some(body) = body.text(FILE).map(|f| pack.resolve(f)).transpose()? else {
+    for body in maps(&set, RIGID_BODIES) {
+        let Some(body) = FILE.text(body).map(|f| pack.resolve(f)).transpose()? else {
             continue;
         };
         let Some(body) = body else { continue };
         if body.text(field::SUB_LAYER_ENTITY) != Some(field::AIR_WALL.get()) {
             continue;
         }
-        let Some(name) = body.text(BODY_SHAPE) else {
+        let Some(name) = BODY_SHAPE.text(&body) else {
             continue;
         };
         let Some(shape) = entry(&set, SHAPES, name)

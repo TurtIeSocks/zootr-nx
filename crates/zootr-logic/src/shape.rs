@@ -1,82 +1,24 @@
-//! What a placed actor is solid as, read from its pack at run time like
-//! the navmesh: its physics names its controller set, whose main rigid
-//! body names the shape Link bumps into. A shape is primitives (a box,
-//! a sphere, a capsule, a polytope), each with its bounds in the actor's
-//! space, so no Havok mesh is read. Placed with its actor's pose, a shape
-//! is a footprint on the floor that a route keeps clear of.
+//! What a placed actor stands as in the world: its shape, which `zootr-raw`
+//! reads from its pack, placed with its pose as a footprint on the floor
+//! that a route keeps clear of. No Havok mesh is read.
 
+use std::collections::HashMap;
 use std::collections::hash_map::Entry;
-use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::vec3::{dot, length, sub};
 use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, Romfs, pack_file};
+pub use zootr_raw::form::*;
+pub use zootr_raw::physics::*;
+pub use zootr_raw::pose::{place, rotation};
+pub use zootr_raw::shape::*;
 
-use crate::items::{component, follow};
 use crate::known::{Name, actor, field};
-use crate::placed::{Placement, Pose};
+use crate::placed::Placement;
 
-const PHYSICS: &Name = field::PHYSICS_REF;
-const CONTROLLER_SET: &Name = field::CONTROLLER_SET_PATH;
-const ALIASES: &Name = field::ALIAS_ENTITY_LIST;
-const ALIAS: &Name = field::ALIAS_ENTITY;
-const RIGID_BODY: &Name = field::RIGID_BODY_NAME;
-pub const RIGID_BODIES: &Name = field::RIGID_BODY_ENTITY_NAME_PATH_ARY;
-pub const BODY_SHAPE: &Name = field::SHAPE_NAME;
-const LAYER: &Name = field::LAYER_ENTITY;
-pub const SHAPES: &Name = field::SHAPE_NAME_PATH_ARY;
-pub const FILE: &Name = field::FILE_PATH;
-const BOUNDS: &Name = field::AUTO_CALC;
-const CUTS_MESH: &Name = field::NAV_MESH_OBJECT_REF;
 const EXTENSION: &Name = field::EXTENSION_PATH;
 /// What an elastic body's controller extension file is named for.
 const ELASTIC: &str = "ElasticBody";
-/// An entry's own name in a controller set's lists.
-pub const ENTRY_NAME: &str = "Name";
-/// The alias of the rigid body the actor stands as.
-const MAIN: &str = "Main";
-const MIN: &str = "Min";
-const MAX: &str = "Max";
-const VERTICES: &str = "Vertices";
-/// A box primitive's list: too short a word for the dump's name table.
-const BOX: &str = "Box";
-/// A convex hull primitive's list, its corners under [`VERTICES`].
-const POLYTOPE: &str = "Polytope";
-
-/// One primitive of a shape: its kind, like `Box`, and the lowest and
-/// highest corner of its bounds in the actor's space.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Part {
-    pub kind: String,
-    pub min: [f32; 3],
-    pub max: [f32; 3],
-    /// A polytope's corners, moved by its offset into the actor's space;
-    /// none for a box or a mesh.
-    pub points: Vec<[f32; 3]>,
-}
-
-/// An actor's solid shape.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Shape {
-    pub parts: Vec<Part>,
-    /// Its pack cuts the navmesh round it at run time, so the mesh in the
-    /// dump doesn't know it's there.
-    pub cuts_mesh: bool,
-    /// Its body collides: it has a collision layer, or its body file isn't
-    /// in the pack to say. A body without one, like an area's that only
-    /// cuts the mesh for the actors that walk it, stops nothing.
-    pub collides: bool,
-}
-
-/// The entries of the array under `key`, none when there is none.
-pub fn array<'a>(map: &'a BymlMap, key: &str) -> impl Iterator<Item = &'a Byml> {
-    (map.get(key).and_then(|v| v.as_array().ok()).into_iter()).flatten()
-}
-
-pub fn maps<'a>(map: &'a BymlMap, key: &str) -> impl Iterator<Item = &'a BymlMap> {
-    array(map, key).filter_map(|v| v.as_map().ok())
-}
 
 /// `key`'s value in `map`, loaded by `load` the first time it's asked
 /// for.
@@ -89,92 +31,6 @@ pub fn cached<'m, 'k, V>(
         Entry::Occupied(e) => e.into_mut(),
         Entry::Vacant(e) => e.insert(load()?),
     })
-}
-
-fn point(map: &BymlMap, key: &str) -> Option<[f32; 3]> {
-    xyz(map.get(key)?.as_map().ok()?)
-}
-
-fn xyz(p: &BymlMap) -> Option<[f32; 3]> {
-    let f = |k: &str| match p.get(k)? {
-        Byml::Float(f) => Some(*f),
-        Byml::Double(f) => Some(*f as f32),
-        Byml::I32(i) => Some(*i as f32),
-        _ => None,
-    };
-    Some([f("X")?, f("Y")?, f("Z")?])
-}
-
-/// The bounds a map carries under `AutoCalc`, when they hold any space.
-pub fn bounds(map: &BymlMap) -> Option<([f32; 3], [f32; 3])> {
-    let bounds = map.get(BOUNDS.get())?.as_map().ok()?;
-    let (min, max) = (point(bounds, MIN)?, point(bounds, MAX)?);
-    (0..3).all(|i| max[i] >= min[i]).then_some((min, max))
-}
-
-/// The parts of a shape file: each primitive in its lists, by the list's
-/// name, with its own bounds. A shape whose lists hold none with bounds,
-/// like a `PhshMesh` (a Havok mesh), is one part: the bounds of the whole.
-fn parts(shape: &BymlMap) -> Vec<Part> {
-    let mut out = vec![];
-    let mut whole = None;
-    for (kind, list) in shape {
-        let Ok(list) = list.as_array() else {
-            continue;
-        };
-        whole = whole.or(Some(kind));
-        for prim in list.iter().filter_map(|p| p.as_map().ok()) {
-            if let Some((min, max)) = bounds(prim) {
-                out.push(part(kind, prim, min, max));
-            }
-        }
-    }
-    if out.is_empty()
-        && let (Some(kind), Some((min, max))) = (whole, bounds(shape))
-    {
-        out.push(Part {
-            kind: kind.to_string(),
-            min,
-            max,
-            points: vec![],
-        });
-    }
-    out
-}
-
-/// A primitive of kind `kind` as a [`Part`] with bounds `min`, `max`.
-fn part(kind: &str, prim: &BymlMap, min: [f32; 3], max: [f32; 3]) -> Part {
-    Part {
-        kind: kind.to_string(),
-        min,
-        max,
-        points: (maps(prim, VERTICES).filter_map(xyz))
-            .map(|q| moved(&offset(prim), q))
-            .collect(),
-    }
-}
-
-/// Each box, sphere, capsule or cylinder in a shape file's lists, as a
-/// [`Part`] of its list's kind, with the material presets it names. Its
-/// bounds are its own, or else its form's, turned and moved by its
-/// offset: an invisible wall's box carries none of its own.
-pub fn primitives(shape: &BymlMap) -> Vec<(Part, Vec<String>)> {
-    let mut out = vec![];
-    for (kind, list) in shape {
-        let Ok(list) = list.as_array() else {
-            continue;
-        };
-        for prim in list.iter().filter_map(|p| p.as_map().ok()) {
-            let formed = || shaped(kind, prim).map(|f| f.bounds());
-            if let Some((min, max)) = bounds(prim).or_else(formed) {
-                let presets = array(prim, field::MATERIAL_PRESETS.get())
-                    .filter_map(|m| m.as_string().ok().map(|s| s.to_string()))
-                    .collect();
-                out.push((part(kind, prim, min, max), presets));
-            }
-        }
-    }
-    out
 }
 
 /// One of Link's numbers at his age, from his game params, like his
@@ -198,81 +54,6 @@ pub fn link_param(romfs: &Romfs, child: bool, key: &Name) -> Result<f32> {
         Some(Byml::Float(h)) => Ok(h),
         other => anyhow::bail!("{path}: {key} is {other:?}"),
     }
-}
-
-/// An actor's pack, its actor param and its physics' controller set.
-pub struct Physics {
-    pub pack: ActorPack,
-    pub param: BymlMap,
-    pub set: BymlMap,
-}
-
-/// `actor`'s [`Physics`], or `None` when it has no pack, no physics or no
-/// controller set in its pack.
-pub fn physics_of(romfs: &Romfs, actor: &str) -> Result<Option<Physics>> {
-    if !romfs.root().join(pack_file(actor)).exists() {
-        return Ok(None);
-    }
-    let pack = ActorPack::load(romfs, actor)?;
-    let Some(param) = pack.actor_param()? else {
-        return Ok(None);
-    };
-    let Some(physics) = follow(&pack, &param, PHYSICS.get())? else {
-        return Ok(None);
-    };
-    let Some(set) = physics.text(CONTROLLER_SET) else {
-        return Ok(None);
-    };
-    let set = pack.resolve(set)?;
-    Ok(set.map(|set| Physics { pack, param, set }))
-}
-
-/// The file of the entry named `name` in the controller set's `list`.
-pub fn entry<'a>(set: &'a BymlMap, list: &Name, name: &str) -> Option<&'a str> {
-    maps(set, list.get())
-        .find(|e| e.text(ENTRY_NAME) == Some(name))
-        .and_then(|e| e.text(FILE))
-}
-
-/// The shape of `actor`'s main rigid body, or `None` when it has no pack,
-/// no physics, no main body, or a shape file from outside its pack.
-pub fn shape_of(romfs: &Romfs, actor: &str) -> Result<Option<Shape>> {
-    let Some(Physics { pack, param, set }) = physics_of(romfs, actor)? else {
-        return Ok(None);
-    };
-    let cuts_mesh = component(&param, CUTS_MESH.get()).is_some();
-    // The main alias names a rigid body, whose file names its shape.
-    // Without aliases, as a pot's set has none, its first rigid body.
-    // Without rigid bodies, as a static prop's set has none, its one shape.
-    let main = maps(&set, ALIASES.get())
-        .find(|a| a.text(ALIAS) == Some(MAIN))
-        .and_then(|m| m.text(RIGID_BODY));
-    let first = || maps(&set, RIGID_BODIES.get()).find_map(|b| b.text(ENTRY_NAME));
-    let only = || match maps(&set, SHAPES.get()).collect::<Vec<_>>()[..] {
-        [one] => one.text(ENTRY_NAME),
-        _ => None,
-    };
-    let Some(name) = main.or_else(first).or_else(only) else {
-        return Ok(None);
-    };
-    // A rigid body file shared from outside the pack isn't in the dump's
-    // pack: its shape then goes by the body's own name.
-    let body = match entry(&set, RIGID_BODIES, name) {
-        Some(file) => pack.resolve(file)?,
-        None => None,
-    };
-    let shape = body.as_ref().and_then(|b| b.text(BODY_SHAPE));
-    let Some(file) = entry(&set, SHAPES, shape.unwrap_or(name)) else {
-        return Ok(None);
-    };
-    let Some(shape) = pack.resolve(file)? else {
-        return Ok(None);
-    };
-    Ok(Some(Shape {
-        parts: parts(&shape),
-        cuts_mesh,
-        collides: body.is_none_or(|b| b.text(LAYER).is_some()),
-    }))
 }
 
 /// A part placed in the world: its footprint on the floor, a convex ring
@@ -366,134 +147,6 @@ pub fn a_point_in(ring: &[[f32; 2]]) -> Option<[f32; 2]> {
         .find(|&p| encloses(ring, p))
 }
 
-/// The rotation by `Rotate` angles X, Y, Z, in radians: about X first,
-/// then Y, then Z, each counterclockwise looking down its axis.
-pub fn rotation([x, y, z]: [f32; 3]) -> [[f32; 3]; 3] {
-    let (sx, cx) = x.sin_cos();
-    let (sy, cy) = y.sin_cos();
-    let (sz, cz) = z.sin_cos();
-    [
-        [cy * cz, sx * sy * cz - cx * sz, cx * sy * cz + sx * sz],
-        [cy * sz, sx * sy * sz + cx * cz, cx * sy * sz - sx * cz],
-        [-sy, sx * cy, cx * cy],
-    ]
-}
-
-/// `p` in the actor's space moved to the world by `pose`: scaled, turned,
-/// then moved.
-pub fn place(p: [f32; 3], pose: &Pose) -> [f32; 3] {
-    let r = rotation(pose.rotate);
-    let s: [f32; 3] = std::array::from_fn(|i| p[i] * pose.scale[i]);
-    std::array::from_fn(|i| pose.at[i] + r[i][0] * s[0] + r[i][1] * s[1] + r[i][2] * s[2])
-}
-
-/// One primitive of an actor's shapes a hookshot's tip sticks in, in
-/// the actor's space: its form, turned and moved by its offset.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Face {
-    turn: [[f32; 3]; 3],
-    at: [f32; 3],
-    form: Form,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-enum Form {
-    Box {
-        center: [f32; 3],
-        half: [f32; 3],
-    },
-    Sphere {
-        center: [f32; 3],
-        radius: f32,
-    },
-    /// A capsule round the segment from `a` to `b`, or with `flat` a
-    /// cylinder along it.
-    Round {
-        a: [f32; 3],
-        b: [f32; 3],
-        radius: f32,
-        flat: bool,
-    },
-}
-
-impl Form {
-    /// Its nearest point to `q`, in its own space.
-    fn nearest(&self, q: [f32; 3]) -> [f32; 3] {
-        match *self {
-            Form::Box { center, half } => {
-                std::array::from_fn(|i| q[i].clamp(center[i] - half[i], center[i] + half[i]))
-            }
-            Form::Sphere { center, radius } => toward(center, q, radius),
-            Form::Round { a, b, radius, flat } => {
-                let d: [f32; 3] = std::array::from_fn(|i| b[i] - a[i]);
-                let along = dot(sub(q, a), d) / dot(d, d).max(f32::EPSILON);
-                let t = along.clamp(0.0, 1.0);
-                let axis = std::array::from_fn(|i| a[i] + d[i] * t);
-                match flat {
-                    // Out from the axis at its own height, then capped.
-                    true => {
-                        let level = std::array::from_fn(|i| a[i] + d[i] * along);
-                        let out = toward(level, q, radius);
-                        std::array::from_fn(|i| out[i] - level[i] + axis[i])
-                    }
-                    false => toward(axis, q, radius),
-                }
-            }
-        }
-    }
-
-    /// Points it spans from, each with how far it stands out past them.
-    fn hull(&self) -> Vec<([f32; 3], f32)> {
-        match *self {
-            Form::Box { center, half } => (0..8)
-                .map(|c| {
-                    let sign = |i: usize| if c >> i & 1 == 0 { -1.0 } else { 1.0 };
-                    (std::array::from_fn(|i| center[i] + sign(i) * half[i]), 0.0)
-                })
-                .collect(),
-            Form::Sphere { center, radius } => vec![(center, radius)],
-            Form::Round { a, b, radius, .. } => vec![(a, radius), (b, radius)],
-        }
-    }
-}
-
-/// `q` when it's within `radius` of `from`, else the point that far from
-/// `from` toward it.
-fn toward(from: [f32; 3], q: [f32; 3], radius: f32) -> [f32; 3] {
-    let v = sub(q, from);
-    let k = (radius / length(v).max(f32::EPSILON)).min(1.0);
-    std::array::from_fn(|i| from[i] + v[i] * k)
-}
-
-impl Face {
-    /// The lowest and highest corner it spans, in the actor's space.
-    fn bounds(&self) -> ([f32; 3], [f32; 3]) {
-        let (mut min, mut max) = ([f32::MAX; 3], [f32::MIN; 3]);
-        for (q, pad) in self.form.hull() {
-            for c in 0..8 {
-                let sign = |i: usize| if c >> i & 1 == 0 { -pad } else { pad };
-                let p = self.actor(std::array::from_fn(|i| q[i] + sign(i)));
-                for i in 0..3 {
-                    min[i] = min[i].min(p[i]);
-                    max[i] = max[i].max(p[i]);
-                }
-            }
-        }
-        (min, max)
-    }
-
-    /// `q`, in the actor's space, in the face's own.
-    fn own(&self, q: [f32; 3]) -> [f32; 3] {
-        let v = sub(q, self.at);
-        std::array::from_fn(|i| (0..3).map(|j| self.turn[j][i] * v[j]).sum())
-    }
-
-    /// `q`, in the face's space, in the actor's.
-    fn actor(&self, q: [f32; 3]) -> [f32; 3] {
-        moved(&(self.turn, self.at), q)
-    }
-}
-
 /// Every primitive in `actor`'s shape files a hookshot's tip sticks in
 /// (a convex hull as the box round it):
 /// all its pack's shapes, not just its main body's, since Pierre's own
@@ -522,47 +175,6 @@ pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
     Ok(out)
 }
 
-/// Every material preset `actor`'s shape files name, on any primitive
-/// (a box, a height field): poison water's, a bog's. Empty with no pack.
-pub fn materials(romfs: &Romfs, actor: &str) -> Result<BTreeSet<String>> {
-    let mut out = BTreeSet::new();
-    if !romfs.root().join(pack_file(actor)).exists() {
-        return Ok(out);
-    }
-    let pack = ActorPack::load(romfs, actor)?;
-    for file in pack.files().iter().filter(|f| f.starts_with(SHAPE_PARAMS)) {
-        if let Some(shape) = pack.resolve(&file.replace(".bgyml", ".gyml"))? {
-            presets(&Byml::Map(shape), &mut out);
-        }
-    }
-    Ok(out)
-}
-
-/// The material presets anywhere in `doc`, into `out`.
-fn presets(doc: &Byml, out: &mut BTreeSet<String>) {
-    match doc {
-        Byml::Map(map) => {
-            for (key, value) in map.iter() {
-                if key.as_str() == field::MATERIAL_PRESETS.get() {
-                    out.extend(
-                        (value.as_array().into_iter().flatten()).filter_map(|m| match m {
-                            Byml::String(s) => Some(s.to_string()),
-                            _ => None,
-                        }),
-                    );
-                } else {
-                    presets(value, out);
-                }
-            }
-        }
-        Byml::Array(items) => items.iter().for_each(|v| presets(v, out)),
-        _ => {}
-    }
-}
-
-/// The shape files in a pack.
-const SHAPE_PARAMS: &str = "Phive/ShapeParam/";
-
 /// A primitive of kind `kind` as a [`Face`], when it sticks.
 fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
     let sticks = array(prim, field::MATERIAL_PRESETS.get())
@@ -571,117 +183,6 @@ fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
         return None;
     }
     shaped(kind, prim)
-}
-
-/// A box, sphere, capsule or cylinder primitive as a [`Face`]: its form,
-/// turned and moved by its offset.
-fn shaped(kind: &str, prim: &BymlMap) -> Option<Face> {
-    let (turn, at) = offset(prim);
-    let center = || point(prim, field::CENTER.get());
-    let radius = || number(prim, field::RADIUS.get());
-    let round = |flat| {
-        Some(Form::Round {
-            a: point(prim, field::CENTER_A.get())?,
-            b: point(prim, field::CENTER_B.get())?,
-            radius: radius()?,
-            flat,
-        })
-    };
-    let form = match kind {
-        BOX => Form::Box {
-            center: center()?,
-            half: point(prim, field::HALF_EXTENTS.get())?,
-        },
-        k if k == field::SPHERE.get() => Form::Sphere {
-            center: center()?,
-            radius: radius()?,
-        },
-        k if k == field::CAPSULE.get() => round(false)?,
-        k if k == field::CYLINDER.get() => round(true)?,
-        // A convex hull as the box round its corners: a chest's lid and
-        // sides are hulls.
-        POLYTOPE => {
-            let (min, max) = (maps(prim, VERTICES).filter_map(xyz)).fold(
-                ([f32::MAX; 3], [f32::MIN; 3]),
-                |(lo, hi), q| {
-                    let at = |f: fn(f32, f32) -> f32, a: [f32; 3]| {
-                        std::array::from_fn(|i| f(a[i], q[i]))
-                    };
-                    (at(f32::min, lo), at(f32::max, hi))
-                },
-            );
-            (min[0] <= max[0]).then_some(())?;
-            Form::Box {
-                center: std::array::from_fn(|i| (min[i] + max[i]) / 2.0),
-                half: std::array::from_fn(|i| (max[i] - min[i]) / 2.0),
-            }
-        }
-        // A Havok mesh has no form here.
-        _ => return None,
-    };
-    Some(Face { turn, at, form })
-}
-
-/// A primitive's offset within its actor: its turn, then where it moves.
-fn offset(prim: &BymlMap) -> ([[f32; 3]; 3], [f32; 3]) {
-    let zero = [0.0; 3];
-    let degrees = point(prim, field::OFFSET_ROTATION.get()).unwrap_or(zero);
-    let at = point(prim, field::OFFSET_TRANSLATION.get()).unwrap_or(zero);
-    (rotation(degrees.map(f32::to_radians)), at)
-}
-
-/// `q`, in a primitive's space, in its actor's, by the primitive's offset.
-fn moved((turn, at): &([[f32; 3]; 3], [f32; 3]), q: [f32; 3]) -> [f32; 3] {
-    std::array::from_fn(|i| at[i] + dot(turn[i], q))
-}
-
-fn number(map: &BymlMap, key: &str) -> Option<f32> {
-    match map.get(key)? {
-        Byml::Float(f) => Some(*f),
-        Byml::Double(f) => Some(*f as f32),
-        Byml::I32(i) => Some(*i as f32),
-        _ => None,
-    }
-}
-
-/// How far `p` stands from the nearest point of `faces` placed by `pose`.
-/// None with no faces.
-pub fn distance(faces: &[Face], pose: &Pose, p: [f32; 3]) -> Option<f32> {
-    let r = rotation(pose.rotate);
-    let off = sub(p, pose.at);
-    // Into the actor's space: turned back (the transpose), then unscaled.
-    let local: [f32; 3] =
-        std::array::from_fn(|i| (0..3).map(|j| r[j][i] * off[j]).sum::<f32>() / pose.scale[i]);
-    (faces.iter())
-        .map(|f| length(sub(place(f.actor(f.form.nearest(f.own(local))), pose), p)))
-        .min_by(f32::total_cmp)
-}
-
-/// The center of the box round `faces` placed by `pose`, none with no
-/// faces.
-pub fn center(faces: &[Face], pose: &Pose) -> Option<[f32; 3]> {
-    let (lo, hi) = (faces.iter().map(Face::bounds)).reduce(|(lo, hi), (l, h)| {
-        (
-            std::array::from_fn(|i| lo[i].min(l[i])),
-            std::array::from_fn(|i| hi[i].max(h[i])),
-        )
-    })?;
-    Some(place(std::array::from_fn(|i| (lo[i] + hi[i]) / 2.0), pose))
-}
-
-/// How far the furthest point of `faces` placed by `pose` stands from
-/// `at`, in m: 0 with no faces.
-pub fn spread(faces: &[Face], pose: &Pose, at: [f32; 3]) -> f32 {
-    let scale = pose.scale.into_iter().fold(0.0, f32::max);
-    (faces.iter())
-        .flat_map(|f| {
-            f.form
-                .hull()
-                .into_iter()
-                .map(move |(q, pad)| (f.actor(q), pad))
-        })
-        .map(|(q, pad)| length(sub(place(q, pose), at)) + pad * scale)
-        .fold(0.0, f32::max)
 }
 
 /// How near two corners of a footprint are to be one, in m.
@@ -815,6 +316,7 @@ mod tests {
 
     use super::*;
     use crate::known::actor;
+    use crate::placed::Pose;
 
     /// An L-shaped ring holds its arm and its corner, not the notch
     /// between them, and offers a point inside it.

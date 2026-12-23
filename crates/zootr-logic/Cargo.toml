@@ -24,6 +24,7 @@ toml.workspace = true
 zootr-game.workspace = true
 zootr-hook.workspace = true
 zootr-ids.workspace = true
+zootr-raw.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]

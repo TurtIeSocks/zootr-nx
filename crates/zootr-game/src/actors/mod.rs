@@ -6,6 +6,7 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, paths};
 use ounce_romfs::{ActorPack, Romfs, pack_path};
 use roead::sarc::SarcWriter;
+pub use zootr_raw::params::COMPONENTS;
 
 use crate::known::{Name, field};
 
@@ -18,7 +19,6 @@ pub use tables::{Tables, row};
 
 /// How every enemy's name starts.
 pub const ENEMY: &str = "Enemy_";
-pub const COMPONENTS: &str = "Components";
 pub const MODEL: &Name = field::MODEL_INFO_REF;
 pub const ANIMATION: &Name = field::ANIMATION_REF;
 /// The animation archives an actor plays from, in its AnimationParam and

@@ -6,12 +6,16 @@
 pub mod arrivals;
 pub mod banc;
 pub mod exits;
+pub mod form;
 pub mod key;
 pub mod maps;
+pub mod params;
+pub mod physics;
 pub mod placement;
 pub mod pose;
 pub mod presence;
 pub mod rails;
+pub mod shape;
 
 #[cfg(test)]
 mod tests {
