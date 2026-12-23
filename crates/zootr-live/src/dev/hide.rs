@@ -6,9 +6,10 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use serde::Serialize;
 
-use super::{Dev, Lines, distance};
+use super::{Dev, Lines};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Hidden};
 
@@ -50,7 +51,7 @@ fn near(all: Vec<Actor>, link: [f32; 3], unplaced: bool) -> Vec<Near> {
         .filter(|a| unplaced || a.hash.is_some())
         .map(|a| Near {
             hash: a.hash,
-            distance: distance(link, a.pos),
+            distance: dist(link, a.pos),
             name: a.name,
             at: a.pos,
             hidden: a.hidden,

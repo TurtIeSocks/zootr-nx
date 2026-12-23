@@ -2,15 +2,15 @@
 //! does, and what makes a scrub a seller.
 
 use anyhow::Result;
+use ounce_formats::vec3::{dist, flat};
 
-use super::landing::{across_from, flat};
+use super::landing::across_from;
 use super::quest::{quests, step_of};
 use super::{Planner, Ready, Steps, Trigger};
 use crate::gates::{Atom, Expr};
 use crate::generate::Spot;
 use crate::gifts;
 use crate::known::{Name, actor, field, flag};
-use crate::nav::graph::dist;
 use crate::placed::{self, Placement};
 use crate::scrubs;
 use crate::warp::{self, Side};

@@ -1,5 +1,6 @@
 use std::collections::{BTreeSet, HashMap};
 
+use ounce_formats::vec3::flat;
 use ounce_formats::{EventKind, Flowchart, Link, Params, Value};
 
 use super::flow::give;
@@ -82,8 +83,7 @@ fn every_fish_is_named_by_age_and_spot() {
         );
     }
     for c in fish.iter().filter(|f| is_child(&f.file)) {
-        let twin =
-            (fish.iter()).find(|a| !is_child(&a.file) && crate::checks::flat(a.pos, c.pos) < 0.5);
+        let twin = (fish.iter()).find(|a| !is_child(&a.file) && flat(a.pos, c.pos) < 0.5);
         let twin = twin.unwrap_or_else(|| panic!("no adult fish at {:?}", c.pos));
         assert_eq!(name(c).replace("Child", "Adult"), name(twin));
     }

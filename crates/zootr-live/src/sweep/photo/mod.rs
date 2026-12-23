@@ -10,6 +10,7 @@ use std::thread::sleep;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use super::clock::NOON;
@@ -619,9 +620,8 @@ fn seen(foes: &[crate::dev::Foe]) -> Vec<(String, [f32; 3])> {
 /// Each quiet foe in `foes` that woke since `seen` was taken: none of its
 /// name was within [`MOVED`] of where it is now. One at Life 0 is dying.
 fn woken(foes: &[crate::dev::Foe], seen: &[(String, [f32; 3])]) -> Vec<(String, [f32; 3])> {
-    let was = |f: &crate::dev::Foe| {
-        (seen.iter()).any(|(n, at)| *n == f.name && crate::dev::distance(*at, f.at) <= MOVED)
-    };
+    let was =
+        |f: &crate::dev::Foe| (seen.iter()).any(|(n, at)| *n == f.name && dist(*at, f.at) <= MOVED);
     (foes.iter())
         .filter(|f| foe(&f.name) && f.left > 0 && !was(f))
         .map(|f| (f.name.clone(), f.at))

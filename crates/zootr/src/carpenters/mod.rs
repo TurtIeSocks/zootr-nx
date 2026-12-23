@@ -214,6 +214,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::vocab::Item;
+    use ounce_formats::vec3::flat;
 
     #[test]
     fn the_card_and_the_carpenters_come_apart_in_a_randomizer_or_with_it_held() {
@@ -275,7 +276,7 @@ mod tests {
             let p = placed.iter().find(|p| p.hash == Some(hash));
             p.unwrap_or_else(|| panic!("no placement {hash}"))
         };
-        let apart = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
+        let apart = |a: [f32; 3], b: [f32; 3]| flat(a, b);
         for c in &CELLS {
             let carpenter = at(c.placement.hash());
             assert_eq!(carpenter.name, c.carpenter.get(), "cell {}", c.n);

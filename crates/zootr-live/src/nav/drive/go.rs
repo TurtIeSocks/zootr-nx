@@ -5,10 +5,10 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use super::{ARRIVE, Drive};
-use crate::checks::flat;
 use crate::dev::Dev;
 use crate::gamedata::GameData;
 use crate::live::Memory;

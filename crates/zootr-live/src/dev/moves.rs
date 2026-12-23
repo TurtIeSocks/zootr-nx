@@ -14,6 +14,7 @@ use std::fmt;
 use std::time::Duration;
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use serde::{Deserialize, Serialize};
 
 use super::Dev;
@@ -133,7 +134,7 @@ impl fmt::Display for Acted {
 pub fn judged(m: Move, yaw: f32, start: [f32; 3], end: [f32; 3]) -> (u8, bool) {
     let at = hour(clockwise(yaw, start, end));
     let apart = (i16::from(at) - i16::from(m.hour())).rem_euclid(12);
-    let moved = crate::checks::flat(start, end) >= 0.5;
+    let moved = flat(start, end) >= 0.5;
     (at, moved && (apart <= 1 || apart == 11))
 }
 

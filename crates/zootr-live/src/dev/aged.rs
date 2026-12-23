@@ -4,10 +4,11 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::{Dev, Place, Request, State, distance, known, other_age, spots, twin};
+use super::{Dev, Place, Request, State, known, other_age, spots, twin};
 use crate::live::Memory;
 use crate::world::Era;
 
@@ -54,7 +55,7 @@ impl<M: Memory> Dev<M> {
             None => {
                 let was = self.link()?;
                 let done = self.ask(&Request::AgeHere)?;
-                let moved = distance(was, self.link()?);
+                let moved = dist(was, self.link()?);
                 let child = self.state()?.child;
                 return Ok(Aged::InPlace { done, child, moved });
             }

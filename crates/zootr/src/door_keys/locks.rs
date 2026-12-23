@@ -365,6 +365,7 @@ fn back(root: &mut Byml) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::vec3::dist;
     use std::collections::{BTreeMap, BTreeSet};
 
     use super::*;
@@ -412,7 +413,7 @@ mod tests {
                     })
                     .filter(|a| str_field(a, "Name") == Some(field::KNOCK_DOOR_POS))
                     .map(|a| {
-                        checks::dist(
+                        dist(
                             checks::vec3(a, TRANSLATE).unwrap(),
                             checks::vec3(door, TRANSLATE).unwrap(),
                         )

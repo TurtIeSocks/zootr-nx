@@ -8,10 +8,10 @@ use std::fmt;
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use crate::checks::flat;
 use crate::dev::Dev;
 use crate::dev::timing::timed;
 use crate::find::MOST;

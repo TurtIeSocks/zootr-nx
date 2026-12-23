@@ -275,7 +275,7 @@ impl Runs {
     /// Writes the index whole, through a temporary.
     pub fn save(&self) -> Result<()> {
         let path = self.dir.join(INDEX);
-        crate::known::keep(&path, store::write(self)?)
+        crate::durable::replace(&path, store::write(self)?)
             .with_context(|| format!("writing {}", path.display()))
     }
 

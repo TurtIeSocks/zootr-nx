@@ -7,11 +7,11 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use oot_api::Ability;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use crate::enemies::ENEMY;
 use crate::known::actor;
-use crate::nav::graph::dist;
 use crate::nav::kinds::seen;
 use crate::placed::{Placement, Pose};
 use crate::shape::{Face, cached, center, distance, hook_faces};

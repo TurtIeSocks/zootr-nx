@@ -5,9 +5,9 @@ use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
-use crate::checks::flat;
 use crate::nav::disjoint::DisjointSet;
 use crate::nav::graph::{Arc, Cross, Graph, Via, step_up};
 use crate::nav::kinds;

@@ -49,7 +49,7 @@ pub fn set(user: &Path, hash: u32, text: &str) -> Result<()> {
         lines.push(format!("{key}{text}"));
     }
     let body: String = lines.iter().map(|l| format!("{l}\n")).collect();
-    crate::known::keep(user, body).with_context(|| format!("writing {}", user.display()))
+    crate::durable::replace(user, body).with_context(|| format!("writing {}", user.display()))
 }
 
 #[cfg(any(test, feature = "fixture"))]

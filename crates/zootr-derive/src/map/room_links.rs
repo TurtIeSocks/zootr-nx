@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use zootr::map::rooms::Lookup;
 
@@ -129,21 +130,17 @@ const PLACE: f32 = 2.0;
 /// How far apart, in m, two falls are looked at for one pit.
 const PIT: f32 = 15.0;
 
-fn far(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
-}
-
 /// Whether `a` and `b` cross at one place: within [`PLACE`] of each other
 /// (or of each other's ends, the same way back), through the same door,
 /// climb or crawl, or two drops open air joins over one pit.
 fn same_place(graph: &Graph, a: &RoomLink, b: &RoomLink) -> bool {
-    let near = |p, q| far(p, q) <= PLACE;
+    let near = |p, q| dist(p, q) <= PLACE;
     (a.by.is_some() && a.by == b.by)
         || (near(a.at, b.at) && near(a.land, b.land))
         || (near(a.at, b.land) && near(a.land, b.at))
         || (a.via == Via::Drop
             && b.via == Via::Drop
-            && far(a.land, b.land) <= PIT
+            && dist(a.land, b.land) <= PIT
             && graph.open_between(a.land, b.land, a.at[1].min(b.at[1])))
 }
 
@@ -181,7 +178,7 @@ fn places(ways: Vec<RoomLink>, same: impl Fn(&RoomLink, &RoomLink) -> bool) -> V
             let (mid, land) = (mean(|w| w.at), mean(|w| w.land));
             let drop = place[0].via == Via::Drop;
             let mut link = (place.into_iter())
-                .min_by(|a, b| far(a.at, mid).total_cmp(&far(b.at, mid)))
+                .min_by(|a, b| dist(a.at, mid).total_cmp(&dist(b.at, mid)))
                 .expect("a place holds a crossing");
             if drop {
                 (link.at, link.land) = (mid, land);

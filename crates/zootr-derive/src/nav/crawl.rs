@@ -61,10 +61,10 @@ pub fn crawls(placed: &[Placement]) -> Vec<Crawl> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::vec3::dist;
     use std::f32::consts::FRAC_PI_2;
 
     use super::*;
-    use crate::nav::graph::dist;
 
     fn anchor(at: [f32; 3], yaw: f32, hash: u64) -> Placement {
         crate::nav::fixture::turned(actor::CRAWL_ANCHOR, Some(hash), at, [0.0, yaw, 0.0])

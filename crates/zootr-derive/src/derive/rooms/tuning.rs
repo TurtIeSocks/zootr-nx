@@ -45,6 +45,7 @@ pub(super) const FLOWER_RISE: f32 = 2.0;
 #[cfg(test)]
 mod tests {
     use oot_api::Placement;
+    use ounce_formats::vec3::dist;
 
     use super::*;
     use crate::known::actor;
@@ -78,7 +79,7 @@ mod tests {
         let hand = [-8.9, 100.0 + 1.2, 58.7];
         let face = crate::shape::distance(&body, &marker.pose, hand).expect("Pierre's body");
         let [x, y, z] = marker.pose.at;
-        let middle = crate::nav::graph::dist(hand, [x, y + crate::nav::hook::PIERRE_BODY, z]);
+        let middle = dist(hand, [x, y + crate::nav::hook::PIERRE_BODY, z]);
         let limits = crate::nav::limits::limits();
         assert!(face <= limits.hook(false), "{face} m to his nearest face");
         assert!(middle > limits.hook(false), "{middle} m to his middle");

@@ -4,9 +4,8 @@
 
 use std::collections::HashMap;
 
+use ounce_formats::vec3::dist;
 use ounce_formats::{Edge, Face, NavMesh};
-
-use super::graph::dist;
 
 type Pair = (usize, usize);
 

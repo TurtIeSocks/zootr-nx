@@ -85,9 +85,9 @@ impl fmt::Display for Plan {
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
+    use ounce_formats::vec3::flat;
 
     use super::*;
-    use crate::checks::flat;
     use crate::known::map;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::{Cross, Via};

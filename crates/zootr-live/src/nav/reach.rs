@@ -16,11 +16,11 @@ use std::thread::sleep;
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::drive::Drive;
-use crate::checks::flat;
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::placed::{self, Pose};

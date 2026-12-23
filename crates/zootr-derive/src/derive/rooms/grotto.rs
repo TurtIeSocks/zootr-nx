@@ -5,6 +5,8 @@
 
 use std::collections::BTreeSet;
 
+use ounce_formats::vec3::flat;
+
 use crate::known::actor;
 use crate::nav::graph::{Graph, Hop};
 use crate::placed::Placement;
@@ -162,7 +164,7 @@ fn mouths(
             let high = |f: usize| keep(f) && graph.centers[f][1] >= at[1] - RIM_BELOW;
             let rim = graph.nearest_floor(at, RIM, high)?;
             let model = (placed.iter()).find(|m| {
-                let off = (m.pose.at[0] - at[0]).hypot(m.pose.at[2] - at[2]);
+                let off = flat(m.pose.at, at);
                 m.name.starts_with(MODEL) && off <= MODEL_OFF && m.pose.at[1] < at[1]
             });
             // A model's own floor (Hyrule Castle's) lies at it: the grotto's

@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
@@ -66,10 +67,6 @@ fn bezier([a, b, c, d]: &[[f32; 3]; 4], t: f32) -> [f32; 3] {
     std::array::from_fn(|i| {
         u * u * u * a[i] + 3.0 * u * u * t * b[i] + 3.0 * u * t * t * c[i] + t * t * t * d[i]
     })
-}
-
-fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
 }
 
 /// A placement that names a rail: what follows it.

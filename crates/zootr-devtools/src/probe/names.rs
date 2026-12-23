@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use crate::ap::names::{area, item, locations};
@@ -98,8 +99,7 @@ fn arrivals(romfs: &Romfs, map: &str) -> Result<Vec<(String, [f32; 3])>> {
 /// The two arrival points nearest `at`, with their distance in m: a
 /// landmark for a check with no room name.
 fn nearest(spots: &[(String, [f32; 3])], at: [f32; 3]) -> String {
-    let far = |p: [f32; 3]| (0..3).map(|i| (p[i] - at[i]).powi(2)).sum::<f32>().sqrt();
-    let mut by: Vec<_> = spots.iter().map(|(n, p)| (far(*p), n)).collect();
+    let mut by: Vec<_> = spots.iter().map(|(n, p)| (dist(*p, at), n)).collect();
     by.sort_by(|a, b| a.0.total_cmp(&b.0));
     let two: Vec<String> = (by.iter().take(2))
         .map(|(d, n)| format!("{n} ({d:.0} m)"))

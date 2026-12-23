@@ -6,6 +6,8 @@
 
 use std::collections::BTreeSet;
 
+use ounce_formats::vec3::flat;
+
 use crate::entrances::{self, Kind, Role, interiors, interiors::INTERIORS};
 use crate::rules::rooms::{Link, Room, Via, spot};
 
@@ -81,7 +83,7 @@ fn named(site: usize, rooms: &[&Room]) -> impl Iterator<Item = (Part, [f32; 3])>
 /// potion shop has behind each door, the one nearest its main door.
 fn inside(site: usize, rooms: &[&Room]) -> Option<Part> {
     let door = INTERIORS[site].at();
-    let across = |p: [f32; 3]| (p[0] - door[0]).hypot(p[2] - door[2]);
+    let across = |p: [f32; 3]| flat(p, door);
     named(site, rooms)
         .min_by(|(_, a), (_, b)| across(*a).total_cmp(&across(*b)))
         .map(|(part, _)| part)

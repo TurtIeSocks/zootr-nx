@@ -14,13 +14,13 @@ use std::fmt;
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::vec3::flat;
 use ounce_romfs::{ActorPack, Romfs};
 use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use super::body;
 use super::evidence;
-use crate::checks::flat;
 use crate::known::field;
 use crate::live::Memory;
 use crate::nav::drive::Drive;

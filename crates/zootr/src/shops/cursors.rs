@@ -40,6 +40,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::shops::slots;
+    use ounce_formats::vec3::dist;
     use zootr_hook::CURSOR_REACH;
 
     #[test]
@@ -78,7 +79,7 @@ mod tests {
                 a.pos
             );
             for b in &slots[i + 1..] {
-                let d = crate::checks::dist(a.pos, b.pos);
+                let d = dist(a.pos, b.pos);
                 let (a, b) = (a.holder(), b.holder());
                 assert!(d > CURSOR_REACH, "{a} and {b} are {d:.2} m apart");
             }

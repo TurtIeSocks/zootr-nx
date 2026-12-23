@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{murmur3, par_map};
 use ounce_romfs::Romfs;
 
@@ -13,7 +14,6 @@ use super::label::{self, InWay, label};
 use super::tuning::{BESIDE, CATCH};
 use crate::nav::Level;
 use crate::nav::clear::grown;
-use crate::nav::graph::dist;
 use crate::nav::shape::{Solid, inside, parts_of};
 use crate::rules::kinds::{Kind, Sets};
 use crate::tools::is_block;
@@ -330,9 +330,8 @@ pub(super) fn name_locks<'k>(
 /// land at height `land`: the highest other breaking floor on its way
 /// down, which holds until it's broken in turn.
 pub(super) fn catches(breaking: &[[f32; 3]], at: [f32; 3], land: f32) -> Option<[f32; 3]> {
-    let flat = |q: &[f32; 3]| (q[0] - at[0]).hypot(q[2] - at[2]);
     (breaking.iter())
-        .filter(|q| q[1] < at[1] && q[1] > land && flat(q) <= CATCH)
+        .filter(|q| q[1] < at[1] && q[1] > land && flat(**q, at) <= CATCH)
         .max_by(|a, b| a[1].total_cmp(&b[1]))
         .copied()
 }

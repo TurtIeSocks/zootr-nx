@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::dist;
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
@@ -245,10 +246,6 @@ fn legs(path: &Rail) -> impl Iterator<Item = ([f32; 3], [f32; 3])> + '_ {
     let close = (path.closed && path.points.len() > 1)
         .then(|| (*path.points.last().unwrap(), path.points[0]));
     path.points.windows(2).map(|w| (w[0], w[1])).chain(close)
-}
-
-fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
 }
 
 fn length(path: &Rail) -> f32 {

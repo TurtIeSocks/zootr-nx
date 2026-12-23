@@ -33,6 +33,16 @@ pub fn length(v: [f32; 3]) -> f32 {
     v[0].hypot(v[1]).hypot(v[2])
 }
 
+/// How far apart `a` and `b` are, height included.
+pub fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
+    flat(a, b).hypot(a[1] - b[1])
+}
+
+/// How far apart `a` and `b` are seen from above, ignoring height.
+pub fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
+    (a[0] - b[0]).hypot(a[2] - b[2])
+}
+
 /// `a` scaled to length 1: not a number for a zero vector, so callers
 /// that can meet one check first.
 pub fn normalized(a: [f32; 3]) -> [f32; 3] {
@@ -53,6 +63,13 @@ mod tests {
         assert_eq!(sub([4.0, 5.0, 6.0], [1.0, 2.0, 3.0]), [3.0; 3]);
         assert_eq!(scale([1.0, -2.0, 3.0], 2.0), [2.0, -4.0, 6.0]);
         assert_eq!(dot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]), 32.0);
+    }
+
+    #[test]
+    fn a_distance_counts_height_and_a_flat_one_does_not() {
+        let (a, b) = ([1.0, 2.0, 3.0], [4.0, 14.0, 7.0]);
+        assert_eq!([dist(a, b), dist(b, a)], [13.0; 2]);
+        assert_eq!([flat(a, b), flat(b, a)], [5.0; 2]);
     }
 
     #[test]

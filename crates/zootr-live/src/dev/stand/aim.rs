@@ -3,10 +3,10 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use super::{DOWN, Placed, Spot, Thrown, Warped, asked, choose, yaw};
-use crate::checks::flat;
 use crate::dev::body::{self, Body};
 use crate::dev::timing::timed;
 use crate::dev::{Dev, evidence};

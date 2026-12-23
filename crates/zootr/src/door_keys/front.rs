@@ -132,6 +132,7 @@ pub(super) fn clear(builder: &mut ModBuilder) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::vec3::dist;
     use std::collections::{BTreeMap, BTreeSet};
 
     use super::*;
@@ -165,7 +166,7 @@ mod tests {
             let [a, b] = at.values().copied().collect::<Vec<_>>()[..] else {
                 panic!("{rel}: {} doors", at.len());
             };
-            assert!((checks::dist(a, b) - 2.56).abs() < 0.01, "{rel}");
+            assert!((dist(a, b) - 2.56).abs() < 0.01, "{rel}");
             let door = door(&placed[map_of(&rel)]).unwrap();
             assert_eq!(at[&door.hash.unwrap()], door.pose.at, "{rel}");
             hung.extend(at.keys().copied());

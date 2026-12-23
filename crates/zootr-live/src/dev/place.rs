@@ -5,10 +5,10 @@ use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::distance;
 use crate::known::flag;
 use crate::placed::{ADULT, CHILD};
 use crate::{placed, world};
@@ -136,7 +136,7 @@ pub fn other_age(
     let away = |p: &Place| {
         spots
             .get(&p.spot)
-            .map_or(f32::INFINITY, |&at| distance(at, link))
+            .map_or(f32::INFINITY, |&at| dist(at, link))
     };
     twin(map, child)
         .and_then(|twin| {

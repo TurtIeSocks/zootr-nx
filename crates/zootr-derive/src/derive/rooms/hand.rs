@@ -5,6 +5,8 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
+use ounce_formats::vec3::flat;
+
 use crate::checks::ItemCheck;
 use crate::derive::ALWAYS;
 use crate::nav::graph::{Graph, Snap};
@@ -205,11 +207,10 @@ impl<'k> TakenBy<'_, '_, 'k> {
         };
         let graph = self.graph;
         let own = |f: usize| self.room[f] == Some(r) && !graph.deep(graph.centers[f]);
-        let flat = |p: [f32; 3]| (p[0] - at[0]).hypot(p[2] - at[2]);
         let within = |keep: &dyn Fn(usize) -> bool| {
             graph
                 .nearest_floor(at, reach, keep)
-                .filter(|n| flat(n.at) <= reach)
+                .filter(|n| flat(n.at, at) <= reach)
         };
         let in_main = within(&|f| own(f) && main(self.part[f]));
         let Some(n) = in_main.or_else(|| within(&own)) else {
@@ -217,7 +218,7 @@ impl<'k> TakenBy<'_, '_, 'k> {
                 "no floor of its room within a {word}'s reach ({reach} m)"
             ));
         };
-        let off = flat(n.at);
+        let off = flat(n.at, at);
         let why = format!("{off:.1} m from its room's floor, within a {word}'s reach ({reach} m)");
         Ok(self.on_floor(n, why, at, main, on))
     }

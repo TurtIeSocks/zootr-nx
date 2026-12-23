@@ -11,13 +11,14 @@ use std::path::Path;
 
 use anyhow::Result;
 use oot_api::Ability;
+use ounce_formats::vec3::dist;
 use ounce_formats::{NavMesh, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::outlines::rings;
 use super::zones::{Floor, Zone, which};
-use crate::nav::graph::{HAND, dist};
+use crate::nav::graph::HAND;
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens, refine};
 use crate::placed::{Placement, placements_in};

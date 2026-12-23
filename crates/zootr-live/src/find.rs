@@ -7,10 +7,11 @@ use std::sync::Arc;
 
 use anyhow::{Result, anyhow, ensure};
 use clap::ValueEnum;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use crate::dev::{Dev, distance};
+use crate::dev::Dev;
 use crate::gamedata::{GameData, got_item};
 use crate::live::Memory;
 use crate::per_dump::PerDump;
@@ -271,7 +272,7 @@ fn things(text: &str, here: &Here) -> Vec<Hit> {
                 name: p.name.clone(),
                 kind: Kind::Thing,
                 hash: p.hash,
-                distance: Some(distance(here.link, p.pose.at)),
+                distance: Some(dist(here.link, p.pose.at)),
                 taken: false,
             })
             .collect();
@@ -283,7 +284,7 @@ fn things(text: &str, here: &Here) -> Vec<Hit> {
         _ if name.to_lowercase().contains(&lower) => 1,
         _ => 2,
     };
-    let away = |p: &Placement| distance(here.link, p.pose.at);
+    let away = |p: &Placement| dist(here.link, p.pose.at);
     let mut matched: Vec<(u8, f32, &Placement)> = (hashed.into_iter())
         .filter(|p| names.contains(&p.name.as_str()))
         .map(|p| (how(&p.name), away(p), p))

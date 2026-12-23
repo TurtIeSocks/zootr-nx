@@ -2,6 +2,7 @@
 //! stops, and where a fall starts from a ledge.
 
 use ounce_formats::par_map;
+use ounce_formats::vec3::flat;
 
 use super::super::mesh::{WallSet, Walls, facing_up, floor_normal, through};
 use super::hops::across;
@@ -118,7 +119,7 @@ impl<'a> Graph<'a> {
         else {
             return false;
         };
-        let len = crate::checks::flat(a, b);
+        let len = flat(a, b);
         if len <= 2.0 * SHORE_OFF {
             return false;
         }
@@ -186,7 +187,7 @@ impl<'a> Graph<'a> {
     pub fn open_between(&self, a: [f32; 3], b: [f32; 3], y: f32) -> bool {
         const STEP: f32 = 0.25;
         let (pa, pb) = ([a[0], y, a[2]], [b[0], y, b[2]]);
-        let n = ((b[0] - a[0]).hypot(b[2] - a[2]) / STEP).ceil().max(1.0) as usize;
+        let n = (flat(b, a) / STEP).ceil().max(1.0) as usize;
         let at = |i: usize| {
             let t = i as f32 / n as f32;
             [pa[0] + (pb[0] - pa[0]) * t, y, pa[2] + (pb[2] - pa[2]) * t]

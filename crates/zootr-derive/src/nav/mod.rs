@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
 use ounce_formats::NavMesh;
+use ounce_formats::vec3::{dist, flat};
 use ounce_romfs::Romfs;
 
 // One file of the dump by a piece of its path, which lives with the dump.
@@ -375,7 +376,7 @@ impl Level {
     /// one Link can see: a chest shares its pose with the area around it,
     /// and the Spirit Temple's boss key chest with the fire wall round it.
     pub fn standing_at(&self, at: [f32; 3]) -> Result<&Placement> {
-        let here = || (self.placed.iter()).filter(|p| graph::dist(p.pose.at, at) < SAME);
+        let here = || (self.placed.iter()).filter(|p| dist(p.pose.at, at) < SAME);
         let seen = |p: &&Placement| kinds::seen(&p.name);
         let used = |p: &&Placement| kinds::kind_of(&p.name).is_some_and(|k| k.act.is_some());
         (here().find(|p| seen(p) && used(p)))
@@ -426,7 +427,7 @@ pub fn landings(
     first: Side,
     then: &[Side],
 ) -> Vec<[f32; 3]> {
-    let ahead = (planned[0] - holder.pose.at[0]).hypot(planned[2] - holder.pose.at[2]);
+    let ahead = flat(planned, holder.pose.at);
     let pose = warp::facing(&holder.name, &holder.pose);
     let at = |side| match side {
         Side::Front => planned,
@@ -588,7 +589,7 @@ mod tests {
         assert_eq!(landing(&graph, &scrub, inside, Side::Front), inside);
         // A first side with floor is landed on ahead of the front.
         let back = landing(&graph, &scrub, front, Side::Back);
-        assert!(graph::dist(back, inside) < 1e-3, "{back:?}");
+        assert!(dist(back, inside) < 1e-3, "{back:?}");
         // Every side is listed for a warp that doesn't hold, floor first.
         let all = landings(&graph, &scrub, front, Side::Front, &[]);
         assert_eq!(all.len(), 4);
@@ -603,7 +604,7 @@ mod tests {
         let off = warp::landing_at(&far.pose, warp::Side::Front, 1.2);
         assert_eq!(landing(&graph, &far, off, Side::Front), off);
         let left = warp::landing_at(&far.pose, warp::Side::Left, 1.2);
-        assert!(graph::dist(landing(&graph, &far, off, Side::Left), left) < 1e-3);
+        assert!(dist(landing(&graph, &far, off, Side::Left), left) < 1e-3);
     }
 
     #[test]

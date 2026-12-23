@@ -9,6 +9,7 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::{dot, length, sub};
 use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, Romfs, pack_file};
 
@@ -454,18 +455,6 @@ impl Form {
             Form::Round { a, b, radius, .. } => vec![(a, radius), (b, radius)],
         }
     }
-}
-
-fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
-    std::array::from_fn(|i| a[i] - b[i])
-}
-
-fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (0..3).map(|i| a[i] * b[i]).sum()
-}
-
-fn length(a: [f32; 3]) -> f32 {
-    dot(a, a).sqrt()
 }
 
 /// `q` when it's within `radius` of `from`, else the point that far from

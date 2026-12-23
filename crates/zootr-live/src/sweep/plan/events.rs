@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 
-use super::landing::flat;
 use super::quest::steps;
 use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use crate::cutscenes::Catalogue;
@@ -386,7 +386,7 @@ mod tests {
     use super::*;
     use crate::dev::hold::preset;
     use crate::known::{map, scene};
-    use crate::nav::graph::dist;
+    use ounce_formats::vec3::dist;
 
     fn songs_and_fairies(planned: &[Planned]) -> Vec<&Planned> {
         let of = |p: &&Planned| {

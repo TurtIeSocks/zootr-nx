@@ -4,12 +4,13 @@
 use std::collections::BTreeSet;
 
 use oot_api::Ability;
+use ounce_formats::vec3::dist;
 
 use super::confirmed::split;
 use crate::damage::breaks::{NEVER, Words};
 use crate::damage::kills::fetches;
 use crate::known::actor;
-use crate::nav::graph::{Graph, Snap, dist};
+use crate::nav::graph::{Graph, Snap};
 use crate::nav::limits::limits;
 
 /// How far from a gold skulltula derive looks for floor: past the longest
