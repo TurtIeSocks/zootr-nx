@@ -8,7 +8,7 @@ use std::f64::consts::PI;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 
 const RATE: usize = 48_000;
 /// Both sides are averaged down by this before matching: 8 kHz keeps
@@ -37,6 +37,11 @@ pub fn listen(
     (from, to, step): (f32, Option<f32>, f32),
     names: &[String],
 ) -> Result<Vec<Window>> {
+    ensure!(
+        channels >= 2,
+        "the front pair takes two channels, not {channels}"
+    );
+    ensure!(step > 0.0, "a window {step} s long never ends");
     let streams = names
         .iter()
         .map(|n| {
@@ -79,7 +84,10 @@ fn read(file: &mut std::fs::File, channels: usize, at: f32, secs: f32) -> Result
     let frame = 2 * channels;
     file.seek(SeekFrom::Start((at * RATE as f32) as u64 * frame as u64))?;
     let mut raw = vec![0u8; (secs * RATE as f32) as usize * frame];
-    let n = file.read(&mut raw)?;
+    // Read to its size: one read may give less than is there.
+    let most = raw.len() as u64;
+    raw.clear();
+    let n = file.take(most).read_to_end(&mut raw)?;
     raw.truncate(n - n % frame);
     let sample = |at: usize| i16::from_le_bytes([raw[at], raw[at + 1]]) as f32;
     Ok((raw.chunks_exact(frame).enumerate())

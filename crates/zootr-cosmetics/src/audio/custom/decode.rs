@@ -39,6 +39,15 @@ pub struct Loop {
     pub end: Option<u64>,
 }
 
+impl Loop {
+    /// The loop from `start` to `end`. None when nothing lies between them:
+    /// some tools write a loop of zeros for a song that has none.
+    pub fn of(start: u64, end: Option<u64>) -> Option<Self> {
+        let holds = end.is_none_or(|end| end > start.saturating_add(1));
+        holds.then_some(Self { start, end })
+    }
+}
+
 /// What a song's header says, without decoding it.
 pub struct Info {
     pub rate: u32,
@@ -67,7 +76,7 @@ pub fn info(bytes: &[u8], ext: &str) -> Result<Info> {
     let params = (track.codec_params.as_ref().and_then(|p| p.audio())).context("no audio in it")?;
     Ok(Info {
         rate: rate(params.sample_rate)?,
-        channels: params.channels.as_ref().map_or(1, |c| c.count()),
+        channels: params.channels.as_ref().map_or(1, |c| c.count().max(1)),
         frames: track.num_frames,
         looped: looped(bytes, ext, &mut *format),
     })
@@ -211,10 +220,7 @@ fn looped(bytes: &[u8], ext: &str, format: &mut dyn FormatReader) -> Option<Loop
         }
     }
     let start = start?;
-    Some(Loop {
-        start,
-        end: end.or(length.map(|l| start + l)),
-    })
+    Loop::of(start, end.or(length.map(|l| start.saturating_add(l))))
 }
 
 /// A WAV's first `smpl` loop: its start, and its end, which the chunk
@@ -230,10 +236,8 @@ fn smpl(bytes: &[u8]) -> Option<Loop> {
                 return None;
             }
             let first = data + 36;
-            return Some(Loop {
-                start: u32_at(first + 8)?.into(),
-                end: Some(u64::from(u32_at(first + 12)?) + 1),
-            });
+            let last = u64::from(u32_at(first + 12)?);
+            return Loop::of(u32_at(first + 8)?.into(), Some(last + 1));
         }
         at += 8 + size + (size & 1);
     }
@@ -305,6 +309,27 @@ pub(crate) mod tests {
             (info.rate, info.frames, info.looped),
             (44_100, Some(4800), looped)
         );
+    }
+
+    /// A `smpl` loop of zeros, or one that ends before it starts, is no
+    /// loop: the song plays whole.
+    #[test]
+    fn a_loop_holding_nothing_is_none() {
+        let tone = vec![100; 4800];
+        for (start, last) in [(0, 0), (3000, 1000), (3000, 3000)] {
+            let file = wav(std::slice::from_ref(&tone), 48_000, Some((start, last)));
+            assert_eq!(
+                info(&file, "wav").unwrap().looped,
+                None,
+                "{start} to {last}"
+            );
+        }
+        assert_eq!(Loop::of(5, Some(5)), None);
+        let whole = Loop {
+            start: u64::MAX,
+            end: None,
+        };
+        assert_eq!(Loop::of(u64::MAX, None), Some(whole));
     }
 
     #[test]
