@@ -8,7 +8,7 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, paths, recolor, repaint};
 use ounce_romfs::ModBuilder;
 use roead::sarc::Sarc;
 
-use super::{Mods, edit_pack};
+use super::{Look, Mods, edit_pack};
 use crate::known::{FOLIAGE_PACK, Name, field, texture};
 use crate::textures;
 
@@ -62,12 +62,18 @@ fn is_green([r, g, b]: [u8; 3], over_red: f32) -> bool {
 }
 
 /// `color` under snow: pale and a little blue, its light and dark kept.
-fn snow([r, g, b]: [u8; 3]) -> [u8; 3] {
+pub(super) fn snowy([r, g, b]: [u8; 3]) -> [u8; 3] {
     let light = f32::from(r) * 0.3 + f32::from(g) * 0.6 + f32::from(b) * 0.1;
     [0.96, 0.98, 1.02].map(|tint| ((light * 0.55 + 132.6) * tint) as u8)
 }
 
-pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
+/// `color` in autumn: orange to brown, by how light it was.
+pub(super) fn turned([r, g, _]: [u8; 3]) -> [u8; 3] {
+    let light = f32::from(r) * 0.4 + f32::from(g) * 0.6;
+    [1.35, 0.88, 0.28].map(|tint| (light * tint) as u8)
+}
+
+pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods, look: &Look) -> Result<()> {
     let layers = layers(&builder.read(FOLIAGE_PACK)?)?;
     for (name, list) in FOLIAGE {
         let path = textures::path(name);
@@ -77,21 +83,21 @@ pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
         let names = list.map(|l| layers.get(l).with_context(|| format!("no layers of {l}")));
         let names = names.transpose()?;
         let grass = list == Some(TURF);
-        let winter = |layer: usize, color| {
+        let turn = |layer: usize, color| {
             let stays = names.is_some_and(|n| n.get(layer).is_some_and(|n| stays(n)));
             // Grass is all blade, some of it dry. The rest has bark too.
             match !stays && (grass || is_green(color, LEAF)) {
-                true => snow(color),
+                true => (look.leaf)(color),
                 false => color,
             }
         };
-        let done = recolor(&builder.read(&path)?, winter).with_context(|| path.clone())?;
+        let done = recolor(&builder.read(&path)?, turn).with_context(|| path.clone())?;
         builder.write(&path, &done)?;
     }
-    for name in PINES {
+    for name in PINES.iter().filter(|_| look.pines) {
         let path = textures::path(name);
         if !mods.have(&path, &path) {
-            let done = pine(&builder.read(&path)?).with_context(|| path.clone())?;
+            let done = pine(&builder.read(&path)?, look).with_context(|| path.clone())?;
             builder.write(&path, &done)?;
         }
     }
@@ -103,17 +109,17 @@ pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
     let game = Sarc::new(&game[..])?;
     let ours = |file: &str| kind(file).is_some() && !stays(file) && game.get_data(file).is_some();
     edit_pack(builder, FOLIAGE_PACK, ours, |file, root| match kind(file) {
-        Some(Kind::Grass) => whiten_grass(root),
-        _ => whiten_leaf(root),
+        Some(Kind::Grass) => scale_grass(root, look.grass_scale),
+        _ => color_leaf(root, look.leaf_mod),
     })
 }
 
-/// A pine's texture with its needles white.
-fn pine(data: &[u8]) -> Result<Vec<u8>> {
+/// A pine's texture with its needles turned.
+fn pine(data: &[u8], look: &Look) -> Result<Vec<u8>> {
     repaint(data, |picture| {
         for [r, g, b, _] in picture.rgba.as_chunks_mut::<4>().0 {
             if is_green([*r, *g, *b], NEEDLE) {
-                [*r, *g, *b] = snow([*r, *g, *b]);
+                [*r, *g, *b] = (look.leaf)([*r, *g, *b]);
             }
         }
     })
@@ -157,25 +163,25 @@ fn kind(file: &str) -> Option<Kind> {
     }
 }
 
-fn whiten_grass(root: &mut BymlMap) -> Result<()> {
+fn scale_grass(root: &mut BymlMap, rgb: [f32; 3]) -> Result<()> {
     let Some(Byml::Array(list)) = root.get_mut(field::TEX_LIST.get()) else {
         return Ok(());
     };
     for texture in list {
         if let Some(scale) = texture.as_mut_map()?.get_mut(field::COLOR_SCALE.get()) {
-            set(scale, [1.0, 1.0, 1.05])?;
+            set(scale, rgb)?;
         }
     }
     Ok(())
 }
 
-fn whiten_leaf(root: &mut BymlMap) -> Result<()> {
+fn color_leaf(root: &mut BymlMap, rgb: [f32; 3]) -> Result<()> {
     for name in [field::LEAF_MOD_COLOR, field::LEAF_WITHER_COLOR] {
         let Some(laid) = root.get_mut(name.get()) else {
             continue;
         };
         if let Some(color) = laid.as_mut_map()?.get_mut(field::COLOR.get()) {
-            set(color, [0.85, 0.88, 0.92])?;
+            set(color, rgb)?;
         }
     }
     Ok(())

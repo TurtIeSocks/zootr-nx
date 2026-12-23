@@ -1,4 +1,4 @@
-//! Seasons: the world in winter. Looks only, by romfs files: the hook patch
+//! Seasons: the world in winter or autumn. Looks only, by romfs files: the hook patch
 //! never differs by season. See `superpowers/specs/2026-12-23-seasons-design.md`.
 
 mod ground;
@@ -24,6 +24,10 @@ pub enum Season {
     /// Snow on the ground, white leaves, grass and pines, and light snow
     /// falling.
     Winter,
+    /// Winter under the game's snowstorm: a gray sky and thick fog.
+    Snowstorm,
+    /// Orange and brown leaves and grass, and fallen leaves on the ground.
+    Autumn,
 }
 
 impl Season {
@@ -40,13 +44,23 @@ pub enum Pick {
     #[default]
     Vanilla,
     Winter,
-    /// Drawn when the seed is built.
+    /// Winter with the switch beside it on, so nobody types it as a season.
+    #[value(skip)]
+    Snowstorm,
+    Autumn,
+    /// Drawn when the seed is built. Never the storm.
     Random,
 }
 
 impl Pick {
     pub fn is_vanilla(&self) -> bool {
         *self == Self::Vanilla
+    }
+
+    /// This season with the snowstorm's switch at `storm`.
+    pub fn stormy(self, storm: bool) -> Result<Self> {
+        ensure!(!storm || self == Self::Winter, "a snowstorm needs winter");
+        Ok(if storm { Self::Snowstorm } else { self })
     }
 }
 
@@ -56,7 +70,11 @@ pub fn resolve(pick: Pick, seed: u64) -> Season {
     match pick {
         Pick::Vanilla => Season::Vanilla,
         Pick::Winter => Season::Winter,
-        Pick::Random => *Rng::named(seed, "season").pick(&[Season::Vanilla, Season::Winter]),
+        Pick::Snowstorm => Season::Snowstorm,
+        Pick::Autumn => Season::Autumn,
+        Pick::Random => {
+            *Rng::named(seed, "season").pick(&[Season::Vanilla, Season::Winter, Season::Autumn])
+        }
     }
 }
 
@@ -65,16 +83,55 @@ pub fn draft(season: Season) -> Pick {
     match season {
         Season::Vanilla => Pick::Vanilla,
         Season::Winter => Pick::Winter,
+        Season::Snowstorm => Pick::Snowstorm,
+        Season::Autumn => Pick::Autumn,
     }
 }
 
 /// The spoiler's section. Nothing for a seed in the game's own season.
 pub fn spoiler(season: Season) -> String {
-    match season {
-        Season::Vanilla => String::new(),
-        Season::Winter => "\nSeason\n  Winter\n".into(),
-    }
+    let name = match season {
+        Season::Vanilla => return String::new(),
+        Season::Winter => "Winter",
+        Season::Snowstorm => "Winter, in a snowstorm",
+        Season::Autumn => "Autumn",
+    };
+    format!("\nSeason\n  {name}\n")
 }
+
+/// What a season makes of the world.
+struct Look {
+    /// The ground texture laid over grass and soil.
+    ground: u8,
+    /// A leaf's or a blade's color from the game's green.
+    leaf: fn([u8; 3]) -> [u8; 3],
+    /// The scale on each grass's and far tree's color.
+    grass_scale: [f32; 3],
+    /// The color the game lays over a plant's leaves.
+    leaf_mod: [f32; 3],
+    /// Whether the pines turn too.
+    pines: bool,
+    /// Whether snow falls.
+    snows: bool,
+}
+
+const WINTER: Look = Look {
+    ground: ground::SNOW,
+    leaf: leaves::snowy,
+    grass_scale: [1.0, 1.0, 1.05],
+    leaf_mod: [0.85, 0.88, 0.92],
+    pines: true,
+    snows: true,
+};
+
+const AUTUMN: Look = Look {
+    ground: ground::LITTER,
+    leaf: leaves::turned,
+    grass_scale: [1.1, 1.0, 0.8],
+    leaf_mod: [0.9, 0.46, 0.08],
+    pines: false,
+    snows: false,
+};
 
 /// Puts the world in `season`. The mods' files (`modded`) stay as they are,
 /// and each one that does comes back as a note. After the marks, whose gold
@@ -85,13 +142,18 @@ pub fn write(builder: &mut ModBuilder, season: Season, modded: &[String]) -> Res
         files: modded,
         notes: Vec::new(),
     };
-    match season {
-        Season::Vanilla => {}
-        Season::Winter => {
-            ground::write(builder, &mut mods)?;
-            leaves::write(builder, &mut mods)?;
-            weather::write(builder, &mut mods)?;
-        }
+    let look = match season {
+        Season::Vanilla => return Ok(mods.notes),
+        Season::Winter | Season::Snowstorm => &WINTER,
+        Season::Autumn => &AUTUMN,
+    };
+    ground::write(builder, &mut mods, look)?;
+    leaves::write(builder, &mut mods, look)?;
+    if look.snows {
+        weather::snowfall(builder, &mut mods)?;
+    }
+    if season == Season::Snowstorm {
+        weather::storm(builder, &mut mods)?;
     }
     Ok(mods.notes)
 }
@@ -156,7 +218,7 @@ mod tests {
     use ounce_romfs::Romfs;
 
     use super::*;
-    use crate::known::{FOLIAGE_PACK, SKY_PACK, map, texture};
+    use crate::known::{FOLIAGE_PACK, MapName, SKY_PACK, field, map, texture};
 
     /// The files a season wrote, each with its contents.
     type Files = Vec<(String, Vec<u8>)>;
@@ -195,10 +257,12 @@ mod tests {
     fn random_draws_the_same_for_a_seed_and_reaches_each_season() {
         let drawn = |seed| resolve(Pick::Random, seed);
         assert!((0..50).all(|seed| drawn(seed) == drawn(seed)));
-        for season in [Season::Vanilla, Season::Winter] {
+        for season in [Season::Vanilla, Season::Winter, Season::Autumn] {
             assert!((0..50).any(|seed| drawn(seed) == season), "{season:?}");
             assert_eq!(resolve(draft(season), 7), season);
         }
+        assert!((0..50).all(|seed| drawn(seed) != Season::Snowstorm));
+        assert_eq!(resolve(draft(Season::Snowstorm), 7), Season::Snowstorm);
     }
 
     #[test]
@@ -223,16 +287,10 @@ mod tests {
             places.insert(path.split('/').nth(1).unwrap());
             // Read again, the ground has nothing left to change, and only
             // soft ground went.
-            assert!(terrain::relayer(data, ground::snowed).unwrap().is_none());
-            let stay = |l| {
-                if ground::snowed(l) == l {
-                    l
-                } else {
-                    ground::SNOW
-                }
-            };
+            let snowed = |d: &[u8]| terrain::relayer(d, |l| ground::laid(l, ground::SNOW)).unwrap();
+            assert!(snowed(data).is_none());
             let old = romfs.read(path).unwrap();
-            assert_eq!(terrain::relayer(&old, stay).unwrap().unwrap(), *data);
+            assert_eq!(snowed(&old).unwrap(), *data);
         }
         let listed = ground::places();
         assert_eq!(places, listed.iter().map(String::as_str).collect());
@@ -338,5 +396,102 @@ mod tests {
         assert_eq!(kept.len(), files.len() - 2);
         assert_eq!(notes.len(), 2, "{notes:?}");
         assert!(notes.iter().any(|n| n.contains(FOLIAGE_PACK)), "{notes:?}");
+    }
+
+    #[test]
+    fn a_storm_is_winters_alone() {
+        assert_eq!(Pick::Winter.stormy(true).unwrap(), Pick::Snowstorm);
+        assert_eq!(Pick::Winter.stormy(false).unwrap(), Pick::Winter);
+        assert_eq!(Pick::Autumn.stormy(false).unwrap(), Pick::Autumn);
+        assert!(Pick::Autumn.stormy(true).is_err());
+        assert!(Pick::Random.stormy(true).is_err());
+    }
+
+    /// A seed in a storm: all of winter's files, and the maps that name a
+    /// usual weather under the snowy one.
+    #[test]
+    fn a_storm_takes_the_usual_weathers_and_leaves_the_storys() {
+        let Some((romfs, winter)) = winter() else {
+            return;
+        };
+        let (files, _) = wrote(&romfs, "zootr-season-storm", Season::Snowstorm, &[]);
+        assert!(winter.iter().all(|f| files.contains(f)));
+        let named = |data: &[u8]| {
+            let mut names = Vec::new();
+            let doc = BymlDoc::parse(data).unwrap();
+            if let Some(weather) = doc.root.as_map().unwrap().get(field::WEATHER_DATA.get()) {
+                weather::names(weather, &mut names);
+            }
+            names
+        };
+        let snowy = |name: &String| name == weather::STORM;
+        let worlds = romfs.files(weather::WORLDS).unwrap();
+        let written = |map: &MapName| files.iter().find(|(p, _)| *p == weather::world(map));
+        for (path, data) in files.iter().filter(|(p, _)| worlds.contains(p)) {
+            let (old, new) = (named(&romfs.read(path).unwrap()), named(data));
+            assert!(new.iter().any(snowy) && old != new, "{path}: {new:?}");
+            assert!(!new.iter().any(|n| weather::USUAL.contains(&n.as_str())));
+        }
+        for map in [map::HYRULE_FIELD_CHILD, map::LOST_WOOD_CHILD] {
+            assert!(written(map).is_some(), "{map}");
+        }
+        for map in [
+            map::FINAL_BATTLE_FIELD,
+            map::GANON_CASTLE,
+            map::GRUMBLING_GANON_CASTLE,
+        ] {
+            assert!(written(map).is_none(), "{map}");
+        }
+        // The storm over adult Kakariko is the story's.
+        let (_, kakariko) = written(map::KAKARIKO_VILLAGE_ADULT).unwrap();
+        let old = named(
+            &romfs
+                .read(&weather::world(map::KAKARIKO_VILLAGE_ADULT))
+                .unwrap(),
+        );
+        let kept = old.iter().filter(|n| !weather::USUAL.contains(&n.as_str()));
+        let kept: Vec<_> = kept.cloned().collect();
+        let new = named(kakariko).into_iter().filter(|n| !snowy(n));
+        assert_eq!(new.collect::<Vec<_>>(), kept);
+        assert!(!kept.is_empty());
+    }
+
+    #[test]
+    fn autumn_turns_leaves_and_ground_and_leaves_pines_and_sky() {
+        let Some((romfs, winter)) = winter() else {
+            return;
+        };
+        let (files, notes) = wrote(&romfs, "zootr-season-autumn", Season::Autumn, &[]);
+        assert!(notes.is_empty(), "{notes:?}");
+        let pines: Vec<_> = (leaves::PINES.iter())
+            .map(|n| crate::textures::path(n))
+            .collect();
+        assert!(
+            files
+                .iter()
+                .all(|(p, _)| p != SKY_PACK && !pines.contains(p))
+        );
+        // The same ground as winter's, under leaves, but for tiles that
+        // were all leaves already.
+        let tiles = |files: &Files| -> BTreeSet<String> {
+            let tiles = files.iter().filter(|(p, _)| p.starts_with("TerrainArc/"));
+            tiles.map(|(p, _)| p.clone()).collect()
+        };
+        assert!(!tiles(&files).is_empty() && tiles(&files).is_subset(&tiles(winter)));
+        for (path, data) in files.iter().filter(|(p, _)| p.starts_with("TerrainArc/")) {
+            let old = romfs.read(path).unwrap();
+            let snow = |d: &[u8]| terrain::relayer(d, |l| ground::laid(l, ground::SNOW)).unwrap();
+            assert_eq!(snow(data), snow(&old), "{path}: only soft ground went");
+        }
+        // Its grass is brown where winter's is white.
+        let turf = crate::textures::path(texture::FOLIAGE_TURF_ALB);
+        let mean = |data: &[u8]| {
+            let rgba = ounce_formats::top_level(data).unwrap().rgba;
+            let texels = rgba.as_chunks::<4>().0;
+            [0, 1, 2]
+                .map(|c| texels.iter().map(|t| u64::from(t[c])).sum::<u64>() / texels.len() as u64)
+        };
+        let [r, g, b] = mean(file(&files, &turf));
+        assert!(r > g + 20 && g > b + 20, "{r} {g} {b}");
     }
 }

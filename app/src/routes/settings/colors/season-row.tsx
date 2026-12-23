@@ -2,8 +2,9 @@ import { RotateCcw } from "lucide-react";
 import type { SeasonPick } from "@/bindings";
 import { TipButton } from "@/components/tip-button";
 import { Segmented } from "@/components/ui/segmented";
+import { Switch } from "@/components/ui/switch";
 import { useBusy } from "@/lib/request";
-import { SEASON, SEASONS } from "@/lib/season";
+import { SEASON, SEASONS, seasonOf } from "@/lib/season";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { LockButton } from "@/routes/settings/colors/lock-button";
 import { useDraft } from "@/stores/draft";
@@ -19,9 +20,11 @@ export function SeasonRow() {
         <ResetSeason />
       </div>
       <SeasonSwitch />
+      <Snowstorm />
       <p className="text-ink-muted text-xs">
-        Winter lays snow on the ground and the trees, and it falls outdoors. It
-        only shows in the game.
+        Winter lays snow on the ground and the trees, and it falls outdoors.
+        Autumn turns the leaves and the grass orange and brown. It only shows in
+        the game.
       </p>
     </li>
   );
@@ -51,7 +54,7 @@ function ResetSeason() {
 
 /** The seasons to pick from. Subscribes to the pick and the request. */
 function SeasonSwitch() {
-  const season = useDraft((s) => s.config.season);
+  const season = useDraft((s) => seasonOf(s.config.season));
 
   const store = useSaveDraft();
   const busy = useBusy();
@@ -63,6 +66,43 @@ function SeasonSwitch() {
       onValueChange={(pick: SeasonPick) => store(() => ({ season: pick }))}
       disabled={busy}
       aria-label="Season"
+    />
+  );
+}
+
+/** Winter's snow as a storm, offered in winter alone. Subscribes to whether
+ * it's winter. */
+function Snowstorm() {
+  const winter = useDraft((s) => seasonOf(s.config.season) === "winter");
+
+  if (!winter) return null;
+
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <StormSwitch />
+      <label htmlFor="snowstorm">Snowstorm</label>
+      <span className="text-ink-muted text-xs">
+        A gray sky and thick fog. It hides the far view and a sky color
+      </span>
+    </div>
+  );
+}
+
+/** The storm's switch. Subscribes to it and the request. */
+function StormSwitch() {
+  const storm = useDraft((s) => s.config.season === "snowstorm");
+
+  const store = useSaveDraft();
+  const busy = useBusy();
+
+  return (
+    <Switch
+      id="snowstorm"
+      checked={storm}
+      onCheckedChange={(on) =>
+        store(() => ({ season: on ? "snowstorm" : "winter" }))
+      }
+      disabled={busy}
     />
   );
 }

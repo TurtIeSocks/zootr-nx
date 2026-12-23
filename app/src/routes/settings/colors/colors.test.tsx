@@ -306,3 +306,21 @@ test("the palettes read once, with a spinner, and open at once after", async () 
   expect(screen.getByText("Kokiri Tunic")).toBeTruthy();
   expect(readCatalog).toHaveBeenCalledTimes(1);
 });
+
+test("Winter alone has a snowstorm, and another season drops it", async () => {
+  show(full({}));
+  await openWorld();
+  const storm = () => screen.queryByRole("switch", { name: "Snowstorm" });
+  expect(storm()).toBeNull();
+  press("Season", "Winter");
+  await waitFor(() => expect(storm()).not.toBeNull());
+  fireEvent.click(storm() as HTMLElement);
+  await waitFor(() => expect(saved()?.season).toBe("snowstorm"));
+  const winter = within("Season").querySelector('[aria-pressed="true"]');
+  expect(winter?.textContent).toBe("Winter");
+  fireEvent.click(storm() as HTMLElement);
+  await waitFor(() => expect(saved()?.season).toBe("winter"));
+  press("Season", "Autumn");
+  await waitFor(() => expect(saved()?.season).toBe("autumn"));
+  expect(storm()).toBeNull();
+});

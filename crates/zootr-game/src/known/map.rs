@@ -54,6 +54,7 @@ pub const GORON_CITY_COMMON_2AA4: &MapName = &MapName(n!(0x9899a8c8ab301514));
 pub const GRAVEYARD: &MapName = &MapName(n!(0xbbcf79155c0b6226));
 pub const GRAVEYARD_ADULT: &MapName = &MapName(n!(0xe55392a6fb716469));
 pub const GRAVEYARD_CHILD: &MapName = &MapName(n!(0x8ff626744e32b6d3));
+pub const GRUMBLING_GANON_CASTLE: &MapName = &MapName(n!(0xa0cf3d64a88c3587));
 pub const HOUNTED_WASTELAND: &MapName = &MapName(n!(0x029ced3d01501fff));
 pub const HOUNTED_WASTELAND_ADULT: &MapName = &MapName(n!(0x18b9a15b351d5510));
 pub const HOUNTED_WASTELAND_CHILD: &MapName = &MapName(n!(0x52f7a509914d13b6));
