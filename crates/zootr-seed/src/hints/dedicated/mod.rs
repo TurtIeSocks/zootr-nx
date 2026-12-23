@@ -461,17 +461,22 @@ mod tests {
         assert!(dedicated(&tokens(), &on).is_empty());
     }
 
-    /// Each token hint's giver is still a gift the gifts table hands over.
+    /// Each giver a token hint names, and each home a line never sits at,
+    /// is still a gift the gifts table hands over.
     #[test]
-    fn every_token_hint_names_a_gift_the_table_hands_over() {
+    fn every_hint_s_giver_and_home_is_a_gift_the_table_hands_over() {
         let givers = (gifts::checks())
             .into_iter()
             .map(|c| c.holder)
             .collect::<Vec<_>>();
         for spec in SPECS {
             for line in spec.lines {
-                if let Names::What(giver) = line.names {
-                    assert!(givers.iter().any(|g| g.as_str() == giver), "{giver}");
+                let giver = match line.names {
+                    Names::What(giver) => Some(giver),
+                    Names::Where(_) => None,
+                };
+                for name in giver.into_iter().chain(line.home) {
+                    assert!(givers.iter().any(|g| g.as_str() == name), "{name}");
                 }
             }
         }
