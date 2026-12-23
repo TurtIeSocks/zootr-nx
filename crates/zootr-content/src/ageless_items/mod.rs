@@ -622,6 +622,27 @@ mod tests {
         }
     }
 
+    /// Room for the roots is what only hidden clips use: taken from more
+    /// than that, it's another clip's motion.
+    #[test]
+    fn rooting_writes_over_no_clip_that_still_plays() {
+        let Some(romfs) = dev_dump() else { return };
+        for link in &LINKS {
+            let pack = ActorPack::load(&romfs, link.who).unwrap();
+            let own = Own::read(|f| romfs.read(f), &pack).unwrap();
+            for archive in link.archives {
+                let mut bytes = romfs.read(&model(archive.from.get())).unwrap();
+                fska::hide(&mut bytes, |clip| own.clips.contains_key(clip));
+                let before = fska::playing(&bytes);
+                fska::rooted(&mut bytes, |clip| own.plain(link, clip)).unwrap();
+                for (at, was) in before {
+                    let now = &bytes[at..at + was.len()];
+                    assert!(now == was, "{}: written at {at:#x}", archive.from);
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_lent_item_clip_moves_as_its_links_plain_one() {
         let Some(romfs) = dev_dump() else { return };
@@ -638,9 +659,17 @@ mod tests {
                     let Some((plain, from)) = own.plain(link, clip) else {
                         continue;
                     };
-                    let (mine, theirs) =
-                        (fska::root_bytes(&lent, at), fska::root_bytes(plain, from));
-                    if !theirs.is_empty() {
+                    let moves = |d: &[u8], at: usize| {
+                        let (named, _) = fska::clips(d).find(|&(_, a)| a == at).unwrap();
+                        ounce_formats::fska::frames(d, named, field::ROOT.get())
+                            .unwrap()
+                            .unwrap()
+                            .iter()
+                            .map(|b| b.translate)
+                            .collect::<Vec<_>>()
+                    };
+                    let (mine, theirs) = (moves(&lent, at), moves(plain, from));
+                    if theirs.len() > 1 {
                         assert_eq!(mine, theirs, "{clip}");
                         rooted += 1;
                         two_handed += usize::from(clip.contains("_LSword"));

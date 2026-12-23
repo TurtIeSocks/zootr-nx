@@ -89,27 +89,30 @@ pub const BONE_CURVE_COUNT: usize = 0x2e;
 /// A curve's size and fields: its frames, its keys, its formats, how many
 /// keys, what it animates, then how its frames and values scale.
 pub const CURVE_SIZE: usize = 0x30;
-const CURVE_FRAMES: usize = 0x00;
-const CURVE_KEYS: usize = 0x08;
-const CURVE_FLAGS: usize = 0x10;
+pub const CURVE_FRAMES: usize = 0x00;
+pub const CURVE_KEYS: usize = 0x08;
+pub const CURVE_FLAGS: usize = 0x10;
 const CURVE_KEY_COUNT: usize = 0x12;
-const CURVE_TARGET: usize = 0x14;
+pub const CURVE_TARGET: usize = 0x14;
 /// What a stored frame is worth in frames, 0 meaning 1: the item spin's
 /// archive stores its 360 frames as 0 and 180, at 2.
 const CURVE_FRAME_SCALE: usize = 0x20;
 /// A value's scale and offset over its quantized step.
-const CURVE_SCALE: usize = 0x24;
+pub const CURVE_SCALE: usize = 0x24;
 const CURVE_OFFSET: usize = 0x28;
 /// What a curve animates, as an offset into a bone's values: scale X, Y,
 /// Z, then translation, then rotation, each 4 bytes.
 const TARGET_SCALE: u32 = 0x04;
-const TARGET_TRANSLATE: u32 = 0x10;
+pub const TARGET_TRANSLATE: u32 = 0x10;
 const TARGET_ROTATE: u32 = 0x20;
 /// The one curve kind this game's archives use: Hermite.
 const CUBIC: usize = 0;
 /// A rotation curve whose keys are whole quaternions, four floats each,
 /// on the bosses' rigs. Not read.
 const QUATERNION: usize = 1 << 7;
+/// The two floats a curve's key block opens with, unless its keys are
+/// floats too ([`float_keys`]).
+const KEYS_HEAD: usize = 8;
 /// Points sampled inside each stretch between two keys.
 const SAMPLES: usize = 8;
 
@@ -170,6 +173,11 @@ pub fn frames(data: &[u8], anim: &str, bone: &str) -> Result<Option<Vec<Base>>> 
 /// value step and slope step, side by side. A value is `offset + scale *
 /// q`, a slope `a * q + b` per frame, and each stretch is a Hermite curve.
 /// Decoded so, the item spin is exactly 0 to 2π at 2π over its length.
+///
+/// Keys stored as floats have none of that: each is its value and its slope
+/// per frame. All 10,299 such curves in the game have a scale and offset of
+/// 0, and none leaves room for `a` and `b` before the next block where the
+/// two are packed (measured 2026-12-23).
 #[derive(Debug, Clone, PartialEq)]
 struct Curve {
     target: u32,
@@ -183,7 +191,8 @@ struct Key {
     slope: f32,
 }
 
-fn curve(r: &Reader, at: usize) -> Result<Curve> {
+/// The formats of the curve at `at`, if it's one [`curve`] reads.
+fn hermite(r: &Reader, at: usize) -> Result<usize> {
     let flags = r.u16(at + CURVE_FLAGS)? as usize;
     ensure!(
         flags >> 4 & 7 == CUBIC,
@@ -191,8 +200,46 @@ fn curve(r: &Reader, at: usize) -> Result<Curve> {
         flags >> 4 & 7
     );
     ensure!(flags & QUATERNION == 0, "a quaternion curve");
+    Ok(flags)
+}
+
+/// Where the frames and the keys of the curve at `at` are, each with how
+/// many bytes it takes.
+pub fn curve_spans(data: &[u8], at: usize) -> Result<[(usize, usize); 2]> {
+    let r = Reader(data);
+    let flags = hermite(&r, at)?;
     let n = r.u16(at + CURVE_KEY_COUNT)? as usize;
-    let (scale, offset) = (r.f32(at + CURVE_SCALE)?, r.f32(at + CURVE_OFFSET)?);
+    let size = |kind: usize| match kind & 3 {
+        0 => Ok(4),
+        1 => Ok(2),
+        2 => Ok(1),
+        kind => bail!("a curve of number kind {kind}"),
+    };
+    let head = if keyed_in_floats(flags) { 0 } else { KEYS_HEAD };
+    Ok([
+        (r.ptr(at + CURVE_FRAMES)?, n * size(flags)?),
+        (r.ptr(at + CURVE_KEYS)?, head + 2 * n * size(flags >> 2)?),
+    ])
+}
+
+/// Whether a curve with these formats keeps its keys as floats: each value
+/// and slope as it is, so its scale and offset are 0 and mean nothing.
+fn keyed_in_floats(flags: usize) -> bool {
+    flags >> 2 & 3 == 0
+}
+
+/// Where the keys of the curve at `at` are and how many floats they take,
+/// if they're floats. To scale such a curve, scale each of them.
+pub fn float_keys(data: &[u8], at: usize) -> Result<Option<(usize, usize)>> {
+    let [_, (keys, len)] = curve_spans(data, at)?;
+    let flags = Reader(data).u16(at + CURVE_FLAGS)? as usize;
+    Ok(keyed_in_floats(flags).then_some((keys, len / 4)))
+}
+
+fn curve(r: &Reader, at: usize) -> Result<Curve> {
+    let flags = hermite(r, at)?;
+    let n = r.u16(at + CURVE_KEY_COUNT)? as usize;
+    ensure!(n > 0, "a curve with no keys");
     let step = match r.f32(at + CURVE_FRAME_SCALE)? {
         0.0 => 1.0,
         s => s,
@@ -209,8 +256,13 @@ fn curve(r: &Reader, at: usize) -> Result<Curve> {
             })
     };
     let keys_at = r.ptr(at + CURVE_KEYS)?;
-    let (a, b) = (r.f32(keys_at)?, r.f32(keys_at + 4)?);
-    let steps = keys_at + 8;
+    let (scale, offset, a, b, steps) = if keyed_in_floats(flags) {
+        (1.0, 0.0, 1.0, 0.0, keys_at)
+    } else {
+        let (scale, offset) = (r.f32(at + CURVE_SCALE)?, r.f32(at + CURVE_OFFSET)?);
+        let (a, b) = (r.f32(keys_at)?, r.f32(keys_at + 4)?);
+        (scale, offset, a, b, keys_at + KEYS_HEAD)
+    };
     let q = |i: usize| -> Result<f32> {
         Ok(match flags >> 2 & 3 {
             1 => r.u16(steps + i * 2)? as f32,
@@ -423,18 +475,39 @@ mod tests {
         assert!(frames(&d, "Walk", "Root").unwrap().is_none());
     }
 
-    /// The same spin with its keys stored as floats (key kind 0), as some
-    /// face animations keep theirs.
+    /// The same spin with its keys stored as floats, as the game's 10,299
+    /// such curves are: each value and slope as it is, with nothing before
+    /// them and a scale and offset of 0.
     #[test]
     fn a_spin_keyed_in_floats_turns_as_one_keyed_in_bytes() {
         let mut d = spin();
         let (curve, keys) = (0x140, 0x188);
-        d[curve + CURVE_FLAGS..][..2].copy_from_slice(&0x4c02u16.to_le_bytes());
-        for (k, f) in [0.0f32, 0.0, 255.0, 0.0].iter().enumerate() {
-            d[keys + 8 + 4 * k..][..4].copy_from_slice(&f.to_le_bytes());
+        d[curve + CURVE_FLAGS..][..2].copy_from_slice(&0x4002u16.to_le_bytes());
+        d[curve + CURVE_SCALE..][..8].fill(0);
+        for (k, f) in [0.0, PI / 180.0, TAU, PI / 180.0].iter().enumerate() {
+            d[keys + 4 * k..][..4].copy_from_slice(&f32::to_le_bytes(*f));
         }
         let floats = frames(&d, "Spin", "Root").unwrap().unwrap();
-        assert_eq!(floats, frames(&spin(), "Spin", "Root").unwrap().unwrap());
+        let bytes = frames(&spin(), "Spin", "Root").unwrap().unwrap();
+        assert_eq!(floats.len(), bytes.len());
+        for (f, b) in floats.iter().zip(&bytes) {
+            assert!((f.rotate.unwrap()[1] - b.rotate.unwrap()[1]).abs() < 1e-4);
+        }
+        assert_eq!(curve_spans(&d, curve).unwrap()[1], (keys, 16));
+        assert_eq!(float_keys(&d, curve).unwrap(), Some((keys, 4)));
+    }
+
+    #[test]
+    fn a_curve_says_where_its_frames_and_keys_are() {
+        let mut d = spin();
+        let (curve, frames, keys) = (0x140, 0x180, 0x188);
+        // Two one-byte frames, then two floats and two keys of two bytes.
+        assert_eq!(curve_spans(&d, curve).unwrap(), [(frames, 2), (keys, 12)]);
+        assert_eq!(float_keys(&d, curve).unwrap(), None);
+        d[curve + CURVE_KEY_COUNT] = 0;
+        assert!(super::frames(&d, "Spin", "Root").is_err(), "no keys");
+        d[curve + CURVE_FLAGS] |= QUATERNION as u8;
+        assert!(curve_spans(&d, curve).is_err());
     }
 
     #[test]

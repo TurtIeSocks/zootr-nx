@@ -6,7 +6,8 @@
 //!
 //! Each bone the target has, but for the weapon bones, takes the target's
 //! constant translation. A translation curve scales by the bone's length
-//! ratio, through its scale and offset. The root bones scale by the leg
+//! ratio, through its scale and offset, or its keys where those are floats.
+//! The root bones scale by the leg
 //! ratio, since their translation is where the body stands.
 //!
 //! What a Link lifts hangs from a weapon bone under his hips, so that
@@ -21,28 +22,18 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::fska::{
-    self, BONE_BASE as BASE, BONE_COUNT as TRACK_COUNT, BONE_FLAGS as FLAGS, BONE_SIZE as TRACK,
-    BONES as TRACKS, NAME,
+    self, BONE_BASE as BASE, BONE_COUNT as TRACK_COUNT, BONE_CURVE_COUNT as CURVE_COUNT,
+    BONE_CURVES as CURVES, BONE_FLAGS as FLAGS, BONE_SIZE as TRACK, BONES as TRACKS, CURVE_FLAGS,
+    CURVE_FRAMES as FRAMES, CURVE_KEYS as KEYS, CURVE_SCALE as SCALE, CURVE_SIZE as CURVE,
+    CURVE_TARGET as TARGET, NAME, TARGET_TRANSLATE, curve_spans, float_keys,
 };
 
 use crate::known::field;
 
-/// A bone track's curves and curve count. The rest of the layout is
-/// [`fska`]'s, which calls a track a bone animation.
-const CURVES: usize = 0x08;
-const CURVE_COUNT: usize = 0x2e;
 /// The flag bits saying which translation axes have curves, X first.
 const TRANSLATION_CURVES: u32 = 13;
-/// A curve's size and fields: what it animates, its scale and offset.
-const CURVE: usize = 0x30;
-const FRAMES: usize = 0x00;
-const KEYS: usize = 0x08;
-const CURVE_FLAGS: usize = 0x10;
-const KEY_COUNT: usize = 0x12;
-const TARGET: usize = 0x14;
-const SCALE: usize = 0x24;
 /// The curve targets of the translation's X, Y and Z.
-const TRANSLATIONS: [u32; 3] = [0x10, 0x14, 0x18];
+const TRANSLATIONS: [u32; 3] = [TARGET_TRANSLATE, TARGET_TRANSLATE + 4, TARGET_TRANSLATE + 8];
 /// The translation's axis that is height.
 const HEIGHT: usize = 1;
 /// The bones whose names start so hold weapons, not the body.
@@ -93,6 +84,15 @@ fn floats_at<const N: usize>(d: &[u8], at: usize) -> Option<[f32; N]> {
 fn put_floats(d: &mut [u8], at: usize, values: &[f32]) -> Option<()> {
     for (i, f) in values.iter().enumerate() {
         span_mut(d, at.checked_add(4 * i)?, 4)?.copy_from_slice(&f.to_le_bytes());
+    }
+    Some(())
+}
+
+/// Scale the `count` floats at `at`.
+fn scale(d: &mut [u8], at: usize, count: usize, ratio: f64) -> Option<()> {
+    for at in (0..count).map(|i| at + 4 * i) {
+        let [v] = floats_at(d, at)?;
+        put_floats(d, at, &[(f64::from(v) * ratio) as f32])?;
     }
     Some(())
 }
@@ -247,11 +247,11 @@ pub fn resize(archive: &mut [u8], target: &[u8]) -> Result<Resized> {
             put_floats(archive, at, &new).context("a bone doesn't write")?;
             bones += 1;
             for c in scaled {
-                let [scale, offset] =
-                    floats_at::<2>(archive, c + SCALE).context("a curve doesn't read")?;
-                let [scale, offset] = [scale, offset].map(|v| (f64::from(v) * ratio) as f32);
-                put_floats(archive, c + SCALE, &[scale, offset])
-                    .context("a curve doesn't write")?;
+                scale(archive, c + SCALE, 2, ratio).context("a curve doesn't scale")?;
+                let keys = float_keys(archive, c).ok().flatten();
+                if let Some((keys, n)) = keys.filter(|&(keys, _)| done.insert(keys)) {
+                    scale(archive, keys, n, ratio).context("a curve's keys don't scale")?;
+                }
                 curves += 1;
             }
         }
@@ -320,20 +320,6 @@ fn roots(d: &[u8], at: usize) -> BTreeMap<u32, usize> {
         .collect()
 }
 
-/// Where a curve's frames and its keys sit, and how many bytes each takes.
-fn spans(d: &[u8], c: usize) -> Option<[(usize, usize); 2]> {
-    let flags = usize::from(u16_at(d, c + CURVE_FLAGS)?);
-    let n = usize::from(u16_at(d, c + KEY_COUNT)?);
-    let frame = [4, 2, 1].get(flags & 3)?;
-    let key = [4, 2, 1].get(flags >> 2 & 3)?;
-    // Cubic keys take four values, linear two, the rest one.
-    let per = [4, 2].get(flags >> 4 & 7).unwrap_or(&1);
-    Some([
-        (offset_at(d, c + FRAMES)?, n * frame),
-        (offset_at(d, c + KEYS)?, n * per * key),
-    ])
-}
-
 /// The bytes only hidden clips' curves use, free for other curves' data,
 /// as runs from start to end.
 fn room(d: &[u8]) -> Vec<(usize, usize)> {
@@ -345,7 +331,10 @@ fn room(d: &[u8]) -> Vec<(usize, usize)> {
             Some(&HIDDEN) => FREE,
             _ => USED,
         };
-        for (at, len) in curves(d, at).filter_map(|(_, c)| spans(d, c)).flatten() {
+        for (at, len) in curves(d, at)
+            .filter_map(|(_, c)| curve_spans(d, c).ok())
+            .flatten()
+        {
             for m in span_mut(&mut marks, at, len).into_iter().flatten() {
                 *m = (*m).max(mark);
             }
@@ -397,7 +386,7 @@ pub fn rooted<'a>(
             let Some(&to) = mine.get(&target) else {
                 continue;
             };
-            let spans = spans(own, theirs).context("a root curve doesn't read")?;
+            let spans = curve_spans(own, theirs)?;
             let mut put = [0; 2];
             for (slot, (src, len)) in put.iter_mut().zip(spans) {
                 let data = span(own, src, len).context("a root curve's data doesn't read")?;
@@ -416,19 +405,15 @@ pub fn rooted<'a>(
     Ok(paired.len())
 }
 
-/// Each root curve of the clip at `at`, by target: its fields past the
-/// pointers, its frames and its keys.
+/// The frames and keys of every curve in the clips that aren't hidden, by
+/// where they are.
 #[cfg(test)]
-pub fn root_bytes(d: &[u8], at: usize) -> HashMap<u32, [Vec<u8>; 3]> {
-    (roots(d, at).into_iter())
-        .map(|(target, c)| {
-            let [(f, fl), (k, kl)] = spans(d, c).unwrap();
-            let fields = d[c + CURVE_FLAGS..c + CURVE].to_vec();
-            (
-                target,
-                [fields, d[f..f + fl].to_vec(), d[k..k + kl].to_vec()],
-            )
-        })
+pub fn playing(d: &[u8]) -> BTreeMap<usize, Vec<u8>> {
+    (clips(d).filter(|(name, _)| !name.starts_with(char::from(HIDDEN))))
+        .flat_map(|(_, at)| curves(d, at))
+        .filter_map(|(_, c)| curve_spans(d, c).ok())
+        .flatten()
+        .map(|(at, len)| (at, d[at..at + len].to_vec()))
         .collect()
 }
 
@@ -507,6 +492,52 @@ mod tests {
 mod dump_tests {
     use super::*;
     use crate::known::field;
+
+    /// A sleeve bone keyed in floats kept the adult's place on the child:
+    /// its scale and offset are 0, so scaling those moved nothing.
+    #[test]
+    fn a_curve_keyed_in_floats_is_resized_too() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let read =
+            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let child = read(field::PLAYER_CHILD_01_ANIMATION);
+        let adult = read(field::PLAYER_ADULT_02_H_ANIMATION);
+        let to = skeleton(&child).unwrap();
+        let mut resized = adult.clone();
+        resize(&mut resized, &child).unwrap();
+        let legs = leg(&to).unwrap() / leg(&skeleton(&adult).unwrap()).unwrap();
+        let mut seen = HashSet::new();
+        for (_, first, count) in animations(&adult) {
+            for t in (0..count).filter_map(|i| track(&adult, first + i * TRACK)) {
+                let (Some(Some(v)), Some((_, now))) = (to.get(t.name), t.translation) else {
+                    continue;
+                };
+                let sized = length(*v) >= TINY && length(now) >= TINY;
+                let ratio = if sized {
+                    length(*v) / length(now)
+                } else {
+                    legs
+                } as f32;
+                for c in (0..t.curve_count).map(|j| t.curves + j * CURVE) {
+                    let target = u32_at(&adult, c + TARGET).unwrap();
+                    let Ok(Some((at, 4))) = float_keys(&adult, c) else {
+                        continue;
+                    };
+                    if !TRANSLATIONS.contains(&target) || !seen.insert(at) {
+                        continue;
+                    }
+                    let was = floats_at::<4>(&adult, at).unwrap();
+                    let is = floats_at::<4>(&resized, at).unwrap();
+                    for (is, was) in is.into_iter().zip(was) {
+                        assert!((is - was * ratio).abs() < 1e-6, "{}: {was} to {is}", t.name);
+                    }
+                }
+            }
+        }
+        assert!(seen.len() > 20, "{}", seen.len());
+    }
 
     #[test]
     fn an_adult_archive_resized_to_the_child_has_his_legs_and_keeps_its_size() {
