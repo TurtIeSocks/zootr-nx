@@ -7233,10 +7233,7 @@ dependencies = [
  "sha2 0.10.9",
  "specta",
  "toml 1.2.1+spec-1.1.0",
- "unicorn-engine",
  "workspace-hack",
- "yaxpeax-arch",
- "yaxpeax-arm",
  "zip",
  "zootr-content",
  "zootr-cosmetics",
@@ -7244,6 +7241,7 @@ dependencies = [
  "zootr-hook",
  "zootr-ids",
  "zootr-logic",
+ "zootr-patch",
  "zstd",
 ]
 
@@ -7516,6 +7514,25 @@ dependencies = [
  "workspace-hack",
  "zootr",
  "zootr-live",
+]
+
+[[package]]
+name = "zootr-patch"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "nup-format",
+ "ounce-formats",
+ "scratch",
+ "unicorn-engine",
+ "workspace-hack",
+ "yaxpeax-arch",
+ "yaxpeax-arm",
+ "zootr-content",
+ "zootr-game",
+ "zootr-hook",
+ "zootr-ids",
+ "zootr-logic",
 ]
 
 [[package]]

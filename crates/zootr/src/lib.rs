@@ -16,6 +16,10 @@ pub use zootr_game::{
 };
 use zootr_game::{copies, durable, foliage, per_seed, prune, start_pos, zip};
 
+// What moved down to `zootr-patch`.
+
+pub use zootr_patch::{patch, port};
+
 // What moved down to `zootr-cosmetics`.
 
 pub use zootr_cosmetics::{audio, colors, model};
@@ -115,13 +119,11 @@ pub mod map;
 mod masks;
 pub mod narrowing;
 mod navi;
-pub mod patch;
 mod picked;
 pub mod pickups;
 pub mod places;
 pub mod playthroughs;
 mod pool;
-pub mod port;
 pub mod presets;
 pub mod report_bundle;
 pub mod rescue;

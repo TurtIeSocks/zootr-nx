@@ -28,6 +28,7 @@ specta = { workspace = true, optional = true }
 scratch = { workspace = true, optional = true }
 zootr-content.workspace = true
 zootr-cosmetics.workspace = true
+zootr-patch.workspace = true
 zootr-game.workspace = true
 zootr-hook.workspace = true
 zootr-ids.workspace = true
@@ -35,30 +36,24 @@ zootr-logic.workspace = true
 zstd.workspace = true
 archipelago_rs = { version = "3.0.1", default-features = false, features = ["rustls"] }
 rustls = { version = "0.23.36", default-features = false, features = ["aws_lc_rs", "std"] }
-# GPL-2.0, test-only: the hook's unicorn tests (feature `emu`), never in a release.
-unicorn-engine = { version = "2.1.5", optional = true }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
-
-[build-dependencies]
-zootr-hook.workspace = true
 
 [dev-dependencies]
 nup-format = { workspace = true, features = ["fixture"] }
 ounce-formats = { workspace = true, features = ["fixture"] }
-yaxpeax-arch.workspace = true
-yaxpeax-arm.workspace = true
 oot-dump.workspace = true
 scratch.workspace = true
 zootr-content = { workspace = true, features = ["fixture"] }
 zootr-cosmetics = { workspace = true, features = ["fixture"] }
+zootr-patch = { workspace = true, features = ["fixture"] }
 zootr-game = { workspace = true, features = ["fixture"] }
 zootr-ids = { workspace = true, features = ["fixture"] }
 zootr-logic = { workspace = true, features = ["fixture"] }
 
 [features]
 # The test helpers the crates above use in their own tests
-fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-content/fixture", "zootr-cosmetics/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
+fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-content/fixture", "zootr-cosmetics/fixture", "zootr-patch/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
 # `specta::Type` on the API types, for the app's generated TypeScript
 specta = ["dep:specta", "zootr-content/specta", "zootr-cosmetics/specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn
-emu = ["dep:unicorn-engine"]
+emu = ["zootr-patch/emu"]
