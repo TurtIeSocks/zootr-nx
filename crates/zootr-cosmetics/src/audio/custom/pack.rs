@@ -75,11 +75,9 @@ pub struct Part {
     audio: String,
     /// The audio's kind, as [`decode::decode`] takes it.
     ext: String,
-    /// What its instrument multiplies [`TUNED`] by: it plays
-    /// `tuning * TUNED / channels` frames a second.
-    tuning: f32,
-    /// Its loop as Ship counts it: in samples of every channel.
-    looped: Option<(u64, u64)>,
+    /// The frames a second it plays, as its instrument tunes it.
+    rate: u32,
+    looped: Option<Loop>,
 }
 
 /// The songs in the pack at `file`, each by its sequence's name, or why
@@ -98,6 +96,7 @@ pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
         songs.len() <= MOST_SONGS,
         "over {MOST_SONGS} songs in one pack"
     );
+    ensure!(!songs.is_empty(), "no songs in it, under {MUSIC}");
     Ok((songs.into_iter())
         .map(|name| {
             let track = track(&mut pack, &by_crc, &name);
@@ -115,26 +114,16 @@ pub fn decode(file: &Path, parts: &[Part], secs: f32) -> Result<Pcm> {
     for part in parts {
         let bytes = pack.read(&part.audio)?;
         let info = decode::info(&bytes, &part.ext)?;
-        // Held to a song's rates, as a file's own rate is: a tuning far off
-        // would choke the resampler or decode for ever.
-        let rate = decode::rate(Some(
-            (part.tuning * TUNED / info.channels as f32).round() as u32
-        ))
-        .with_context(|| format!("{} tuned to {}", part.audio, part.tuning))?;
-        let mut pcm = decode::decode(&bytes, &part.ext, secs * info.rate as f32 / rate as f32)?;
-        pcm.rate = rate;
-        pcm.looped = (part.looped).map(|(start, end)| Loop {
-            start: start / info.channels as u64,
-            end: Some(end / info.channels as u64),
+        let secs = secs * info.rate as f32 / part.rate as f32;
+        let pcm = decode::decode(&bytes, &part.ext, secs)?;
+        pcms.push(Pcm {
+            rate: part.rate,
+            looped: part.looped,
+            ..pcm
         });
-        pcms.push(pcm);
     }
     let mut first = pcms.remove(0);
     if let Some(right) = pcms.pop() {
-        ensure!(
-            right.rate == first.rate,
-            "its two channels play at two rates"
-        );
         let [left, _] = first.channels;
         let [right, _] = right.channels;
         let len = left.len().min(right.len());
@@ -197,7 +186,11 @@ fn streamed(
             .context("a sound without a sample")?;
         parts.push(part(pack, at, number(sound, "Tuning")?, &mut digest)?);
     }
-    let loop_start = (parts[0].looped).map(|(start, _)| start as f32 / (parts[0].tuning * TUNED));
+    ensure!(
+        parts.iter().all(|p| p.rate == parts[0].rate),
+        "its two channels play at two rates"
+    );
+    let loop_start = (parts[0].looped).map(|l| l.start as f32 / parts[0].rate as f32);
     Ok(Plays::Streamed {
         secs,
         loop_start,
@@ -281,24 +274,29 @@ fn part(pack: &mut Pack, at: &str, tuning: f32, digest: &mut Sha256) -> Result<P
         Some(kind) => bail!("{audio} is {kind}, a kind Ship doesn't play"),
         None => bail!("{audio} is an N64 sample, not streamed audio: not read yet"),
     };
+    let info = decode::info(&bytes, ext).with_context(|| format!("reading {audio}"))?;
+    // Ship counts a loop in samples of every channel.
+    let frames = |n: u64| n / info.channels as u64;
     let looped = match sample.children().find(|n| n.has_tag_name("ADPCMLoop")) {
         Some(l) if l.attribute("Count").is_some_and(|c| c != "0") => {
-            Some((number(l, "Start")?, number(l, "End")?))
+            Loop::of(frames(number(l, "Start")?), Some(frames(number(l, "End")?)))
         }
         _ => None,
     };
-    // Ship tunes a WAV to its own rate, whatever its font says.
-    let tuning = match ext {
-        "wav" => {
-            let info = decode::info(&bytes, ext)?;
-            (info.rate * info.channels as u32) as f32 / TUNED
+    let rate = match ext {
+        // Ship tunes a WAV to its own rate, whatever its font says.
+        "wav" => info.rate,
+        // Held to a song's rates, as a file's own rate is: a tuning far off
+        // would choke the resampler or decode for ever.
+        _ => {
+            let tuned = (tuning * TUNED / info.channels as f32).round() as u32;
+            decode::rate(Some(tuned)).with_context(|| format!("{audio} tuned to {tuning}"))?
         }
-        _ => tuning,
     };
     Ok(Part {
         audio: audio.to_owned(),
         ext: ext.to_owned(),
-        tuning,
+        rate,
         looped,
     })
 }
@@ -494,6 +492,11 @@ pub(crate) mod tests {
     /// font is missing; and N64 sequences, described and binary, one with
     /// a font of its own.
     pub(crate) fn fixture() -> Vec<u8> {
+        fixture_tuned([1.5; 2])
+    }
+
+    /// [`fixture`] with the sides of `Chest` tuned to `chest`.
+    fn fixture_tuned(chest: [f32; 2]) -> Vec<u8> {
         let seq = n64_sequence();
         let town: Vec<i16> = (tone(32_000, 2.0, 440.0).iter())
             .map(|s| (s * 32767.0) as i16)
@@ -519,8 +522,8 @@ pub(crate) mod tests {
             (
                 "custom/fonts/Chest_FONT.xml".into(),
                 font(&[
-                    ("custom/samples/Chest_L_SAMPLE.xml", 1.5),
-                    ("custom/samples/Chest_R_SAMPLE.xml", 1.5),
+                    ("custom/samples/Chest_L_SAMPLE.xml", chest[0]),
+                    ("custom/samples/Chest_R_SAMPLE.xml", chest[1]),
                 ])
                 .into(),
             ),
@@ -560,10 +563,15 @@ pub(crate) mod tests {
 
     /// [`fixture`] written to `Fake.o2r` in scratch folder `name`.
     fn written(name: &str) -> (scratch::Scratch, std::path::PathBuf) {
+        packed(name, &fixture())
+    }
+
+    /// `bytes` as `Fake.o2r` in scratch folder `name`.
+    fn packed(name: &str, bytes: &[u8]) -> (scratch::Scratch, std::path::PathBuf) {
         let dir = scratch::dir(name);
         std::fs::create_dir_all(&*dir).unwrap();
         let file = dir.join("Fake.o2r");
-        std::fs::write(&file, fixture()).unwrap();
+        std::fs::write(&file, bytes).unwrap();
         (dir, file)
     }
 
@@ -684,17 +692,26 @@ pub(crate) mod tests {
 
     #[test]
     fn a_tuning_off_the_files_rate_plays_it_faster_within_a_songs_rates() {
-        let (_dir, file) = written("zootr-custom-pack-tuning");
-        let mut chest = parts(tracks(&file).unwrap().swap_remove(1).1.unwrap());
-        for part in &mut chest {
-            part.tuning = 3.0;
+        let chest = |tuned: [f32; 2]| {
+            let (dir, file) = packed("zootr-custom-pack-tuning", &fixture_tuned(tuned));
+            let track = tracks(&file).unwrap().swap_remove(1).1;
+            (dir, file, track)
+        };
+        let (_dir, file, fast) = chest([3.0; 2]);
+        let fast = parts(fast.unwrap());
+        assert_eq!(decode(&file, &fast, 1.0).unwrap().rate, 96_000);
+        // Left out as the pack is read: a seed would fail on it later.
+        for tuned in [[1e5; 2], [1e-4; 2], [0.0; 2], [1.5, 3.0]] {
+            let (_dir, _, track) = chest(tuned);
+            assert!(track.is_err(), "{tuned:?}");
         }
-        assert_eq!(decode(&file, &chest, 1.0).unwrap().rate, 96_000);
-        for tuning in [1e5, 1e-4] {
-            for part in &mut chest {
-                part.tuning = tuning;
-            }
-            assert!(decode(&file, &chest, 1.0).is_err(), "{tuning}");
-        }
+    }
+
+    #[test]
+    fn a_pack_of_no_songs_says_so() {
+        let bytes = crate::audio::custom::ootrs::tests::zip(&[("textures/Fake", b"x")]);
+        let (_dir, file) = packed("zootr-custom-pack-empty", &bytes);
+        let err = tracks(&file).unwrap_err().to_string();
+        assert_eq!(err, "no songs in it, under custom/music/");
     }
 }
