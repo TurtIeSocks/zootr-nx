@@ -15,6 +15,7 @@ use crate::known::{ActorName, ItemName, actor, item};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
 use crate::rules::{Book, Need};
+use crate::seed_names::SeedNames;
 use crate::settings::{self, MapsCompasses, NewGame};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
@@ -274,17 +275,9 @@ pub fn build(
     let ctx = crate::rules::Ctx::unrolled(&new_game);
     let world = World::build(romfs, book, &ctx, &dealt)?;
     let held = rows.iter().map(|(c, _)| &c.item).filter(|i| !i.is_empty());
-    let names = crate::seed_names::SeedNames::load(romfs, held)?;
+    let names = SeedNames::load(romfs, held)?;
     let mut spots: Vec<Spot> = (rows.iter())
-        .map(|(check, _)| {
-            Spot::new(
-                &Placement {
-                    check,
-                    item: check.item,
-                },
-                &names,
-            )
-        })
+        .map(|(check, _)| vanilla_spot(check, &names))
         .collect();
     crate::places::fill(romfs, &mut spots)?;
     let gd = GameData::load(romfs)?;
@@ -521,12 +514,31 @@ impl std::fmt::Display for NoCheck {
 
 impl std::error::Error for NoCheck {}
 
+/// The checks a seed with every shuffle on deals.
+pub(crate) fn every_shuffle_roster(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
+    let new_game = crate::start_edits::new_game(&settings::every_shuffle())?;
+    crate::holders::roster::dealt(romfs, &new_game)
+}
+
+/// [`every_shuffle_roster`], then every check there is, dealt or not. Most
+/// are in both.
+pub(crate) fn dealt_and_listed(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
+    let mut out = every_shuffle_roster(romfs)?;
+    out.extend(crate::holders::roster::all(romfs)?);
+    Ok(out)
+}
+
+/// `check` holding its own item, as a spot.
+fn vanilla_spot(check: &ItemCheck, names: &SeedNames) -> Spot {
+    let item = check.item;
+    Spot::new(&Placement { check, item }, names)
+}
+
 /// What the tracker reads once check `hash` is done in a vanilla game,
 /// as the Checks tab does. `None` when it has no known flag, [`NoCheck`]
 /// when it's no check.
 pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
-    let new_game = crate::start_edits::new_game(&settings::every_shuffle())?;
-    let dealt = crate::holders::roster::dealt(romfs, &new_game)?;
+    let dealt = every_shuffle_roster(romfs)?;
     let check = match dealt.into_iter().find(|c| c.hash == hash) {
         Some(c) => c,
         None => (census(romfs, &breakables(romfs)?)?.into_iter())
@@ -534,40 +546,25 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
             .ok_or(NoCheck(hash))?,
     };
     let held = [&check.item].into_iter().filter(|i| !i.is_empty());
-    let names = crate::seed_names::SeedNames::load(romfs, held)?;
-    let placement = Placement {
-        check: &check,
-        item: check.item,
-    };
-    Ok(Tracker::new(gd, &[Spot::new(&placement, &names)])?.flag(hash))
+    let names = SeedNames::load(romfs, held)?;
+    Ok(Tracker::new(gd, &[vanilla_spot(&check, &names)])?.flag(hash))
 }
 
 /// Every check that holds one of `items` in a vanilla game, as a spot
 /// holding it, so the tracker reads what each sets once done.
 pub(crate) fn holding(romfs: &Romfs, items: &[&ItemName]) -> Result<Vec<Spot>> {
     let wanted = |c: &ItemCheck| items.contains(&&c.item);
-    let new_game = crate::start_edits::new_game(&settings::every_shuffle())?;
     // What no setting deals comes after, as a pickup placed as itself. A
     // check is listed once, though each age's map has a copy.
     let census = census(romfs, &breakables(romfs)?)?;
     let mut found: Vec<ItemCheck> = Vec::new();
-    for c in crate::holders::roster::dealt(romfs, &new_game)?
-        .into_iter()
-        .chain(census)
-    {
+    for c in every_shuffle_roster(romfs)?.into_iter().chain(census) {
         if wanted(&c) && !found.iter().any(|f| f.hash == c.hash) {
             found.push(c);
         }
     }
-    let names = crate::seed_names::SeedNames::load(romfs, items.iter().copied())?;
-    let spot = |check: &ItemCheck| {
-        let placement = Placement {
-            check,
-            item: check.item,
-        };
-        Spot::new(&placement, &names)
-    };
-    Ok(found.iter().map(spot).collect())
+    let names = SeedNames::load(romfs, items.iter().copied())?;
+    Ok(found.iter().map(|c| vanilla_spot(c, &names)).collect())
 }
 
 /// What the tracker reads once check `hash` is done in a seed whose spots

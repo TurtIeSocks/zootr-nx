@@ -227,10 +227,7 @@ pub struct PlandoPins {
 pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPins> {
     // Every shuffle on adds the holders a setting reads (pots, Skulltulas),
     // and the vanilla set keeps checks a mode replaces (the fortress keys).
-    let new_game = crate::start_edits::new_game(&crate::settings::every_shuffle())?;
-    let every = (crate::holders::roster::dealt(romfs, &new_game)?)
-        .into_iter()
-        .chain(crate::holders::roster::all(romfs)?);
+    let every = crate::ledger::dealt_and_listed(romfs)?.into_iter();
     let mut seen = BTreeSet::new();
     let unique: Vec<_> = (every.filter(|c| seen.insert(c.hash)))
         .filter(pinnable)

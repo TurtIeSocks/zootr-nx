@@ -21,7 +21,7 @@ use crate::logic::sets::{KEEP, Sets};
 use crate::rules::{Book, Ctx};
 use crate::seed_names::SeedNames;
 use crate::settings::{Settings, every_shuffle};
-use crate::start_edits;
+use crate::{ledger, start_edits};
 
 /// The installed seed, as a card names it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -84,12 +84,8 @@ impl Checks {
     /// Every check, dealt with every shuffle on or not, so a check no seed
     /// deals still has a card.
     pub fn read(romfs: &Romfs) -> Result<Self> {
-        let every = start_edits::new_game(&every_shuffle())?;
-        let checks = (roster::dealt(romfs, &every)?.into_iter())
-            .chain(roster::all(romfs)?)
-            .collect();
         Ok(Self {
-            checks,
+            checks: ledger::dealt_and_listed(romfs)?,
             slots: shops::slots(romfs)?,
         })
     }
