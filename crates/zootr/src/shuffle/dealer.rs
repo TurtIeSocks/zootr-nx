@@ -228,7 +228,7 @@ mod tests {
     use super::super::tests::game;
     use super::super::{Deal, deal};
     use super::*;
-    use crate::narrowing::tests::chest;
+    use crate::checks::chest;
     use crate::settings::Words;
     use crate::vocab::Item;
 

@@ -39,7 +39,7 @@ pub use roll::{Entrances, Shuffle};
 pub use spawns::{LEAVE_AREAS, LEAVE_CHECKS, Pool as SpawnPool, SpawnPins, Spawns, Start, leaves};
 use table::block_of;
 pub use table::{Block, Exit, Kind, Table, folder, kebab, public};
-pub use warps::{Landing, OWLS, Warps, captions as warp_captions, write as write_warps};
+pub use warps::{Landing, OWLS, Warps};
 
 const DOOR_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 

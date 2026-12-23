@@ -173,7 +173,7 @@ mod tests {
             file: format!("Banc/{dungeon}/{dungeon}_Dynamic.bcett.byml.zs"),
             area: dungeon.into(),
             room,
-            ..crate::narrowing::tests::chest(1, "Fake_Item")
+            ..crate::checks::chest(1, "Fake_Item")
         }
     }
 

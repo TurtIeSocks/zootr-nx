@@ -19,7 +19,7 @@ use ounce_romfs::Romfs;
 use super::{BLOCK, Kind, Role, Table};
 use crate::dungeon::Dungeon;
 use crate::flows::{self, GAME_DATA, Model, Rewrites, SET_BOOL};
-use crate::known::{Name, field};
+use crate::known::{Name, field, scene};
 use crate::rsdb::{Events, Runs};
 use crate::world::Era;
 
@@ -175,7 +175,7 @@ pub fn flows(
     runs: &BTreeMap<String, Runs>,
     plan: &[Arrival],
 ) -> Result<()> {
-    let warp = flows::current(romfs, rewrites, crate::blue_warps::FLOW)?;
+    let warp = flows::current(romfs, rewrites, scene::SY_BANC_CHANGE_ESCAPE_DUNGEON)?;
     let set_bool = Model::first(&warp, SET_BOOL)?;
     for a in plan {
         let (flow, entry) =

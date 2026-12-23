@@ -20,10 +20,12 @@ use crate::{cows, gamedata, gifts, hints, keys, opening, pickups, scrubs, shops,
 mod copies;
 mod game_data;
 mod gates;
+mod lines;
 mod seed;
 mod silver;
 mod skips;
 mod table;
+mod twins;
 mod vanilla;
 
 /// Every file under `dir`, by its path there, with its bytes.

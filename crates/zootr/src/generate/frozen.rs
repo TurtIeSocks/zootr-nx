@@ -203,9 +203,9 @@ pub fn spend_sim(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::checks::chest;
     use crate::generate::{Extras, Spot, frozen, generate};
     use crate::hints::Kind;
-    use crate::narrowing::tests::chest;
     use crate::progress::Run;
     use crate::settings::{
         self, DungeonEntrances, IceTraps, OpenForest, Setting, Settings, StoneHints,

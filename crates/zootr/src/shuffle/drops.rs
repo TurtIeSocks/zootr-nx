@@ -73,9 +73,9 @@ pub fn moved(drops: &mut HashMap<u64, Drop>, placements: &[Placement]) {
 mod tests {
     use super::*;
     use crate::checks::Swap;
+    use crate::checks::chest;
     use crate::keys;
     use crate::known::flag;
-    use crate::narrowing::tests::chest;
     use crate::settings::{self, NewGame};
     use crate::shuffle::tests::{game, holding, line, with_keys};
     use crate::shuffle::{Fixed, shuffle};

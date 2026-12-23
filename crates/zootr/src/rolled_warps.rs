@@ -5,8 +5,8 @@ use anyhow::{Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
-use super::{OWLS, SONGS, Warps};
 use crate::entrances::Start;
+use crate::entrances::warps::{OWLS, SONGS, Warps};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::known::{Name, field, flow, map, scene};
 use crate::text::{Copies, CopyLine, Says};
@@ -136,7 +136,7 @@ mod tests {
     use crate::rng::Rng;
 
     fn rolled(romfs: &Romfs) -> Warps {
-        let pool = super::super::tests::pool(romfs);
+        let pool = crate::entrances::warps::tests::pool(romfs);
         Warps::roll(&pool, &mut Rng::new(7), (true, true), None)
     }
 

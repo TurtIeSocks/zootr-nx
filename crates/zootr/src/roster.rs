@@ -64,8 +64,12 @@ pub fn dealt_of(
 
 #[cfg(test)]
 mod tests {
+    use anyhow::Context;
+    use ounce_romfs::ActorPack;
+
     use super::*;
-    use crate::known::actor;
+    use crate::actors::{MODEL, POUCH, Tables, component, path_of, resolved, row};
+    use crate::known::{Name, actor, field, item};
     use crate::progressive::Lines;
 
     #[test]
@@ -143,5 +147,85 @@ mod tests {
                 "{i} has no row"
             );
         }
+    }
+
+    #[test]
+    fn every_pool_item_can_stand_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let tables = Tables::load(&romfs).unwrap();
+        let mut items: Vec<String> = all(&romfs).unwrap().into_iter().map(|c| c.item).collect();
+        items.extend([
+            actor::T_BOX_RUPEE_BLUE.to_string(),
+            actor::T_BOX_RUPEE_RED.to_string(),
+        ]);
+        items.sort();
+        items.dedup();
+        let mut unable = Vec::new();
+        for item in &items {
+            let ok = (|| -> Result<()> {
+                let pack = ActorPack::load(&romfs, item)?;
+                let param = pack
+                    .actor_param()?
+                    .with_context(|| format!("no {}", field::ACTOR_PARAM))?;
+                component(&param, MODEL).context("no model")?;
+                resolved(&pack, &path_of(&pack, POUCH)?)?;
+                row(&tables.actor, item)?;
+                row(&tables.pouch, item)?;
+                Ok(())
+            })();
+            if let Err(e) = ok {
+                unable.push(format!("{item}: {e:#}"));
+            }
+        }
+        assert!(unable.is_empty(), "{unable:#?}");
+    }
+
+    /// The items every kind of check holds: placed holders (pots and the
+    /// rest), gifts, scrubs, every shop slot, cows and signs.
+    fn check_items(romfs: &Romfs) -> Vec<String> {
+        let slots = crate::shops::slots(romfs).unwrap();
+        let checks = (crate::checks::scan(romfs).unwrap().into_iter())
+            .chain(crate::gifts::checks())
+            .chain(crate::scrubs::checks())
+            .chain(crate::shops::checks(&slots, crate::shops::Counts::EVERY))
+            .chain(crate::cows::dealt(romfs, true).unwrap())
+            .chain(crate::signs::dealt(romfs, true).unwrap());
+        let mut items: Vec<String> = checks.map(|c| c.item).collect();
+        items.sort();
+        items.dedup();
+        items
+    }
+
+    #[test]
+    fn every_item_a_check_holds_is_held_up_in_its_get() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let items = check_items(&romfs);
+        for u in crate::held::UNBOUND {
+            assert!(items.iter().any(|i| *i == **u), "{u} is in no check");
+        }
+        let unbound = crate::held::fixture::empty_handed(&romfs, &items);
+        assert!(unbound.is_empty(), "held up empty-handed: {unbound:?}");
+    }
+
+    /// What a chest may be dealt that isn't held up to turn: the
+    /// Scarecrow's Song never reaches the pool (#1402), and bugs (a bush's
+    /// drop) are a critter that flies off, not an item held up.
+    const NOT_HELD: [&Name; 2] = [item::MELODY_SCARECROW_SONG, actor::ANIMAL_INSECT];
+
+    /// Whatever a chest is dealt, what it drops turns in the get: the
+    /// item's own actor, or its get copy (#912, #1692).
+    #[test]
+    fn every_item_a_check_holds_turns_in_a_chest_s_get() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut items = check_items(&romfs);
+        items.retain(|i| !NOT_HELD.iter().any(|n| **n == **i));
+        let still = crate::held::fixture::still(&romfs, &items);
+        assert!(still.is_empty(), "held up still: {still:?}");
     }
 }

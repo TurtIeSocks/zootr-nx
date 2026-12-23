@@ -7,11 +7,8 @@ damage/breaks.rs pickups
 damage/mod.rs pickups
 dream.rs generate
 enemies/mod.rs ledger
-entrances/reveal.rs blue_warps
 entrances/spawns.rs map
 entrances/table/mod.rs goron_door
-entrances/warps/write.rs cutscenes
-entrances/warps/write.rs text
 fill.rs boss_rewards
 fill.rs gifts
 fill.rs map_copies
@@ -67,10 +64,6 @@ picked/mod.rs generate
 pickups/taken.rs generate
 places.rs generate
 rescue/record.rs generate
-return_start.rs autosave
-return_start.rs rescue
-return_start.rs start_card
-return_start.rs text
 rules/ctx.rs enemies
 rules/ctx.rs shops
 rules/expand.rs silver

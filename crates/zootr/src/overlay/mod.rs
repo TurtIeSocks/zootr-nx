@@ -590,9 +590,10 @@ mod tests {
             std::fs::create_dir_all(at.parent().unwrap()).unwrap();
             std::fs::write(at, romfs.dicts().compress(rel, contents).unwrap()).unwrap();
         };
-        let model = crate::colors::files::ADULT;
-        let link = romfs.read(model).unwrap();
-        put(model, &link);
+        let link = crate::known::actor::PLAYER_ADULT;
+        let model = &crate::paths::model_file(link, link);
+        let was = romfs.read(model).unwrap();
+        put(model, &was);
         let mut textures = romfs.files("Tex").unwrap();
         textures.retain(|n| n.ends_with(".bntx.zs"));
         let texture = romfs.read(&textures[0]).unwrap();
@@ -602,11 +603,11 @@ mod tests {
         put(&new, &ounce_formats::rename(&texture, &name, &to).unwrap());
 
         let mut builder = ModBuilder::new(&romfs, &mod_dir).unwrap();
-        builder.write(model, &link).unwrap();
+        builder.write(model, &was).unwrap();
         write(&romfs, &mut builder, std::slice::from_ref(&dir)).unwrap();
         assert!(builder.has_entry(&new));
         builder.finish().unwrap();
-        for rel in [model, new.as_str()] {
+        for rel in [model.as_str(), new.as_str()] {
             assert!(mod_dir.join("romfs").join(rel).exists(), "{rel}");
         }
     }

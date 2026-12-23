@@ -139,9 +139,8 @@ pub(crate) fn named(ammo: &Ammo, n: i32, name: &str, one: Option<&str>) -> Resul
 mod tests {
     use super::*;
     use crate::copies::POUCH_TEXT;
-    use crate::packs::{KINDS, given};
-    use crate::settings::{NewGame, Setting, Sizes};
-    use crate::shuffle::{Fixed, deal};
+    use crate::packs::KINDS;
+    use crate::settings::Sizes;
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;
 
@@ -163,35 +162,6 @@ mod tests {
             Part::Tag(t) => String::from_utf8_lossy(&t).into_owned(),
         };
         parts.into_iter().map(words).collect()
-    }
-
-    /// A seed deals packs alone, a pinned loose bomb as one too, and a check
-    /// left out of the shuffle keeps what the game has there.
-    #[test]
-    fn a_pool_holds_packs_and_a_kept_check_its_own() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let new_game = |sizes: Sizes| {
-            let mut settings = crate::ledger::every_shuffle();
-            settings.set(Setting::PackSizes, sizes);
-            NewGame::from_settings(&settings).unwrap()
-        };
-        let normal = new_game(Sizes::Normal);
-        let dealt = crate::roster::dealt(&romfs, &normal).unwrap();
-        let loose = |item: &str| given(Sizes::Normal, item).is_some();
-        let own = dealt.iter().find(|c| loose(&c.item)).unwrap().hash;
-        let pin = Fixed::from([(own, actor::OBJ_BOMB.to_string())]);
-        let packed = deal(&dealt, &pin, &normal).unwrap();
-        assert_eq!(packed.placed[0].item, item::BOMB_BUNDLE_SMALL.get());
-        assert!(!packed.items.iter().any(|i| loose(i)));
-        let none = Fixed::new();
-        let vanilla = deal(&dealt, &none, &new_game(Sizes::Vanilla)).unwrap();
-        assert!(vanilla.items.iter().any(|i| loose(i)));
-        let left = [own].into();
-        let kept = crate::shuffle::deal_keeping(&dealt, &none, &normal, &left).unwrap();
-        let held = kept.placed.iter().find(|p| p.check.hash == own).unwrap();
-        assert_eq!(held.item, held.check.item);
     }
 
     #[test]
