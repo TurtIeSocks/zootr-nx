@@ -883,7 +883,7 @@ mod tests {
                 let copy = marked(name).unwrap();
                 assert_eq!(copy.len(), name.len());
                 let exists = |rel: &str| romfs.has(rel);
-                assert!(!exists(&format!("Pack/Actor/{copy}.pack.zs")), "{copy}");
+                assert!(!exists(&ounce_romfs::pack_file(&copy)), "{copy}");
                 assert!(!exists(&textures::path(&copy)), "{copy}");
                 assert!(!exists(&model_file(&copy, &copy)), "{copy}");
             }

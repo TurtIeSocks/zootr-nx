@@ -5,7 +5,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, Tagfile, paths};
-use ounce_romfs::{ActorPack, Romfs, pack_file};
+use ounce_romfs::{ActorPack, PACKS, Romfs, pack_file};
 use roead::sarc::Sarc;
 
 use zootr_game::items::{scalar, show};
@@ -333,8 +333,9 @@ fn write_under(out: &Path, path: &str, data: &[u8]) -> Result<()> {
 
 /// The actor and the file inside its pack, for a path into an actor pack.
 fn in_pack(path: &str) -> Option<(&str, &str)> {
-    let (pack, inner) = path.split_once(".pack.zs/")?;
-    Some((pack.strip_prefix("Pack/Actor/")?, inner))
+    let (dir, suffix) = PACKS;
+    let (pack, inner) = path.split_once(&format!("{suffix}/"))?;
+    Some((pack.strip_prefix(dir)?.strip_prefix('/')?, inner))
 }
 
 pub(super) fn pack(

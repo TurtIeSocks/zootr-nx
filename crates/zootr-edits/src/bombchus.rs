@@ -31,14 +31,6 @@ const PACKS: [&ItemName; 11] = [
     item::SHOP_BOMBCHU_BUNDLE_07,
     item::SHOP_BOMBCHU_BUNDLE_08,
 ];
-/// The bundle's actor param, by its path in the pack.
-fn actor_param() -> String {
-    format!(
-        "Work/Actor/{}.engine__actor__ActorParam.gyml",
-        item::BOMBCHU
-    )
-}
-
 /// The Bombchu's pouch param, by its path in the pack.
 fn pouch_param() -> String {
     format!(
@@ -103,7 +95,8 @@ fn free(param: &[u8]) -> Result<Vec<u8>> {
 fn capped_by_bag(row: &BymlMap) -> bool {
     let is = |key: &str, value: &str| row.text(key).is_some_and(|v| v == value);
     is(field::MAX_NUM_GAME_DATA, "Bomb")
-        && (is(rsdb::ROW_ID, item::BOMBCHU) || is(field::BUNDLE_ACTOR, &actor_param()))
+        && (is(rsdb::ROW_ID, item::BOMBCHU)
+            || is(field::BUNDLE_ACTOR, &ounce_romfs::actor_ref(item::BOMBCHU)))
 }
 
 /// Recap every bombchu row of the pouch table with `edit`.
@@ -277,7 +270,7 @@ mod tests {
         assert!(!capped_by_bag(&bomb));
         bomb.insert(
             field::BUNDLE_ACTOR.to_string().into(),
-            Byml::String(actor_param().into()),
+            Byml::String(ounce_romfs::actor_ref(item::BOMBCHU).into()),
         );
         assert!(capped_by_bag(&bomb));
         cap(&mut bomb);

@@ -265,19 +265,11 @@ mod tests {
         needs_names!();
         let at = |rel: &str| map_of(rel).to_owned();
         assert_eq!(
-            at(&format!(
-                "Banc/{}/{}_Static.bcett.byml.zs",
-                map::KOKIRI_FOREST,
-                map::KOKIRI_FOREST_CHILD
-            )),
+            at(&static_file(map::KOKIRI_FOREST, map::KOKIRI_FOREST_CHILD)),
             map::KOKIRI_FOREST_CHILD
         );
         assert_eq!(
-            at(&format!(
-                "Banc/{}/{}_Dynamic.bcett.byml.zs",
-                map::HYRULE_CASTLE,
-                map::HYRULE_CASTLE
-            )),
+            at(&dynamic_file(map::HYRULE_CASTLE, map::HYRULE_CASTLE)),
             map::HYRULE_CASTLE
         );
     }

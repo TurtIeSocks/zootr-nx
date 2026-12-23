@@ -29,11 +29,7 @@ const TAKEN: [&Name; 3] = [field::GET_EVENT_NAME, DROP_ACTOR, field::DROP_VIEW_A
 
 /// The Banc file the game's chests are placed in.
 fn file() -> String {
-    format!(
-        "Banc/{}/{}_Static.bcett.byml.zs",
-        map::MARKET,
-        map::MARKET_CHILD
-    )
+    crate::placed::static_file(map::MARKET, map::MARKET_CHILD)
 }
 
 /// The placement fields making each room's miss chest its hit.

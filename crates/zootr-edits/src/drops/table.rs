@@ -128,7 +128,7 @@ impl Kind {
 
 /// How a drop row names `actor`.
 pub fn reference(actor: &ItemName) -> String {
-    format!("Work/Actor/{actor}.engine__actor__ActorParam.gyml")
+    ounce_romfs::actor_ref(actor)
 }
 
 /// Every row of `table`.

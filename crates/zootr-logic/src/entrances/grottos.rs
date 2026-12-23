@@ -26,6 +26,7 @@ use crate::checks::{
     vec3,
 };
 use crate::known::{MapName, actor, field, map, scene};
+use crate::placed::{is_dynamic, is_static, static_file, twin};
 use crate::world::node_of;
 
 /// A grotto both ages visit, found in each of its folder's maps by where
@@ -174,7 +175,7 @@ pub fn place(
 ) -> Result<bool> {
     let (node, _) = node_of(rel);
     let here: Vec<usize> = (0..GROTTOS.len())
-        .filter(|&i| rel.contains("_Static") && folder_of(Role::Into(i)) == folder(&node))
+        .filter(|&i| is_static(rel) && folder_of(Role::Into(i)) == folder(&node))
         .collect();
     if here.is_empty() {
         return Ok(false);
@@ -210,12 +211,12 @@ pub fn place(
 pub fn land_in(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
     let (node, _) = node_of(rel);
     let here: Vec<usize> = (0..GROTTOS.len())
-        .filter(|&i| rel.contains("_Dynamic") && folder_of(Role::Into(i)) == folder(&node))
+        .filter(|&i| is_dynamic(rel) && folder_of(Role::Into(i)) == folder(&node))
         .collect();
     if here.is_empty() {
         return Ok(false);
     }
-    let fixed = rel.replace("_Dynamic", "_Static");
+    let fixed = twin(rel);
     let vanilla = grottos(&load_banc(romfs, &fixed)?.root)?;
     for i in here {
         let g = at(&vanilla, GROTTOS[i].mouth).context(fixed.clone())?;
@@ -238,7 +239,7 @@ pub fn arrivals(romfs: &Romfs, root: &mut Byml) -> Result<()> {
         }
         done.push(child);
         let here = folder(child);
-        let doc = load_banc(romfs, &format!("Banc/{here}/{child}_Static.bcett.byml.zs"))?;
+        let doc = load_banc(romfs, &static_file(here, child))?;
         let found = grottos(&doc.root)?;
         for way in ways().filter(|&w| folder_of(w) == here) {
             let g = at(&found, GROTTOS[way.room()].mouth)?;
@@ -571,8 +572,7 @@ mod tests {
     use crate::rng::Rng;
 
     fn kakariko() -> String {
-        let child = map::KAKARIKO_VILLAGE_CHILD;
-        format!("Banc/KakarikoVillage/{child}_Static.bcett.byml.zs")
+        static_file(map::KAKARIKO_VILLAGE, map::KAKARIKO_VILLAGE_CHILD)
     }
 
     #[test]
@@ -600,7 +600,7 @@ mod tests {
         };
         let (mut holes, mut paired) = (0, 0);
         for file in crate::checks::banc_files(&romfs).unwrap() {
-            if !file.contains("_Static") {
+            if !is_static(&file) {
                 continue;
             }
             let doc = load_banc(&romfs, &file).unwrap();
@@ -645,11 +645,11 @@ mod tests {
         let mut seen = vec![0; GROTTOS.len()];
         for file in crate::checks::banc_files(&romfs).unwrap() {
             let (node, _) = node_of(&file);
-            if !file.contains("_Static") {
+            if !is_static(&file) {
                 continue;
             }
             let doc = load_banc(&romfs, &file).unwrap();
-            let landed = file.replace("_Static", "_Dynamic");
+            let landed = twin(&file);
             let found = grottos(&doc.root).unwrap();
             for (i, site) in GROTTOS.iter().enumerate() {
                 if folder(site.map.get()) == folder(&node) {
@@ -734,7 +734,7 @@ mod tests {
                 );
             }
         }
-        let file = file.replace("_Static", "_Dynamic");
+        let file = twin(&file);
         let mut doc = load_banc(&romfs, &file).unwrap();
         assert!(land_in(&romfs, &file, &mut doc.root).unwrap());
         let landed = actors(&doc.root).unwrap();

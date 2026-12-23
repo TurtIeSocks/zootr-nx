@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 use ounce_formats::{Byml, EventKind, Flowchart, murmur3};
-use ounce_romfs::{Romfs, files_with_suffix};
+use ounce_romfs::{PACKS, Romfs, files_with_suffix};
 
 use crate::checks::{actors, bancs};
 use crate::events::Flows;
@@ -28,10 +28,6 @@ pub fn played_name(flag: &str) -> Option<&str> {
 }
 
 const SETTER: &str = "EventTriggerSetGameData";
-/// Where actor packs live, and their suffix, as
-/// [`ounce_romfs::pack_file`] spells them.
-const PACKS: (&str, &str) = ("Pack/Actor", ".pack.zs");
-
 /// Every actor with a pack, by name, sorted.
 pub fn pack_actors(romfs: &Romfs) -> Result<Vec<String>> {
     let mut names: Vec<String> = files_with_suffix(&romfs.root().join(PACKS.0), PACKS.1)?

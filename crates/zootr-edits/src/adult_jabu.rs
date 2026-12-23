@@ -208,10 +208,7 @@ pub fn placed(romfs: &Romfs) -> Result<Vec<placed::Placement>> {
 
 /// Jabu's centre in the child fountain, which every copy turns about.
 fn centre(romfs: &Romfs) -> Result<[f32; 3]> {
-    let child = format!("{}_Static", map::ZORA_FOUNTAIN_CHILD.get());
-    let rel = (checks::banc_files(romfs)?.into_iter())
-        .find(|rel| rel.contains(&child))
-        .with_context(|| format!("no {child}"))?;
+    let rel = placed::static_file(map::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
     let doc = checks::load_banc(romfs, &rel)?;
     (checks::actors(&doc.root)?.iter())
         .find(|a| checks::hash_of(a) == Some(PIECES[0].hash()))

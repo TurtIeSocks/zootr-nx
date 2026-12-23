@@ -510,7 +510,7 @@ fn held(pack: &ActorPack, param: &BymlMap) -> Result<Vec<String>> {
         .into_iter()
         .flatten()
         .filter_map(|(_, s)| s.text("Actor"))
-        .filter_map(|a| a.strip_prefix("Work/Actor/")?.split('.').next())
+        .filter_map(|a| ounce_romfs::actor_of(a))
         .map(str::to_owned)
         .collect())
 }

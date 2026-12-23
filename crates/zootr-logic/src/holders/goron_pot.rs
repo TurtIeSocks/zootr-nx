@@ -17,11 +17,7 @@ pub const TAKEN: &FlagName = flag::GORON_LARGE_POT_IS_GET_HEART_PIECE;
 
 /// The Banc file the pot is placed in.
 pub fn file() -> String {
-    format!(
-        "Banc/{}/{}_Static.bcett.byml.zs",
-        map::GORON_CITY,
-        map::GORON_CITY_CHILD
-    )
+    crate::placed::static_file(map::GORON_CITY, map::GORON_CITY_CHILD)
 }
 
 /// The pot's check, dealt with the freestanding setting like every other

@@ -115,10 +115,7 @@ mod tests {
                     .unwrap();
                 let at = checks::vec3(rock, TRANSLATE).unwrap();
                 // A map's grotto holes may stand in its other file.
-                let files = [
-                    check.file.replace("_Dynamic", "_Static"),
-                    check.file.replace("_Static", "_Dynamic"),
-                ];
+                let files = [check.file.clone(), crate::placed::twin(&check.file)];
                 let over = (files.iter())
                     .map(|f| checks::load_banc(&romfs, f).unwrap())
                     .any(|other| {

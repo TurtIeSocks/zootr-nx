@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn a_holder_without_a_fixed_drop_brings_what_its_table_gives() {
         needs_names!();
-        let file = |map: &MapName| format!("Banc/X/{}_Dynamic.bcett.byml.zs", map.get());
+        let file = |map: &MapName| placed::dynamic_file("X", map);
         let (child, adult) = (file(map::GORON_CITY_CHILD), file(map::FOREST_TEMPLE));
         let stick = Some(field::DROP_TABLE_OBJ_DEKU_STICK.get());
         assert_eq!(own_drop(stick, &adult), Some(item::OBJ_DEKU_STICK));

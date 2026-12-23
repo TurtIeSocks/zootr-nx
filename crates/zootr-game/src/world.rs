@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::Result;
-use ounce_formats::{BymlDoc, EventKind, paths};
+use ounce_formats::{BymlDoc, EventKind};
 use ounce_romfs::{Romfs, files_with_suffix};
 use zootr_raw::exits::trigger_of;
 pub use zootr_raw::presence::*;
@@ -89,11 +89,7 @@ impl fmt::Display for Era {
 /// An overworld map's child-era `_Static` file is that map's child node, child
 /// only. A dungeon file serves both eras.
 pub fn node_of(file: &str) -> (String, Vec<Era>) {
-    let stem = paths::file_name(file);
-    let node = ["_Static", "_Dynamic"]
-        .iter()
-        .find_map(|s| stem.split_once(s).map(|(n, _)| n))
-        .unwrap_or(stem);
+    let node = placed::map_of(file);
     let eras = if node.contains(placed::CHILD) {
         vec![Era::Child]
     } else if node.contains(placed::ADULT) {
@@ -285,25 +281,23 @@ mod tests {
     #[test]
     fn nodes_and_eras_come_from_the_file_name() {
         needs_names!();
-        let (n, e) = node_of(&format!(
-            "Banc/{}/{}_Static.bcett.byml.zs",
+        let (n, e) = node_of(&placed::static_file(
             map::KOKIRI_FOREST,
-            map::KOKIRI_FOREST_CHILD
+            map::KOKIRI_FOREST_CHILD,
         ));
         assert_eq!(n, map::KOKIRI_FOREST_CHILD);
         assert_eq!(e, [Era::Child]);
-        let (n, e) = node_of(&format!(
-            "Banc/{}/{}_Static.bcett.byml.zs",
+        let (n, e) = node_of(&placed::static_file(
             map::ZORA_DOMAIN,
-            map::ZORA_DOMAIN_ADULT_ALTERNATIVE
+            map::ZORA_DOMAIN_ADULT_ALTERNATIVE,
         ));
         assert_eq!(n, map::ZORA_DOMAIN_ADULT_ALTERNATIVE);
         assert_eq!(e, [Era::Adult]);
-        let (n, e) = node_of(&format!(
-            "Banc/{}/{}_Dynamic.bcett.byml.zs",
-            map::FIRE_TEMPLE,
-            map::FIRE_TEMPLE
-        ));
+        // A map's own name says the same as its files'.
+        let (n, e) = node_of(map::KOKIRI_FOREST_ADULT);
+        assert_eq!(n, map::KOKIRI_FOREST_ADULT);
+        assert_eq!(e, [Era::Adult]);
+        let (n, e) = node_of(&placed::dynamic_file(map::FIRE_TEMPLE, map::FIRE_TEMPLE));
         assert_eq!(n, map::FIRE_TEMPLE);
         assert_eq!(e.len(), 2);
     }

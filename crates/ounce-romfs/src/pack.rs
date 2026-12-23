@@ -30,6 +30,33 @@ pub fn pack_path(reference: &str) -> String {
     }
 }
 
+/// A pack file's path as another file names it, [`pack_path`] undone:
+/// `Work/…`, text YAML.
+pub fn work(path: &str) -> String {
+    let stem = path.strip_suffix(".bgyml").unwrap_or(path);
+    format!("Work/{stem}.gyml")
+}
+
+/// What an actor's own param file is called, before and after its name.
+const PARAM: (&str, &str) = ("Actor/", ".engine__actor__ActorParam");
+
+/// The file in actor `name`'s pack that names all its others.
+pub fn actor_path(name: &str) -> String {
+    format!("{}{name}{}.bgyml", PARAM.0, PARAM.1)
+}
+
+/// How a file names actor `name`: by that actor's [`actor_path`].
+pub fn actor_ref(name: &str) -> String {
+    work(&actor_path(name))
+}
+
+/// The actor `reference` names, [`actor_ref`] undone.
+pub fn actor_of(reference: &str) -> Option<&str> {
+    (reference.strip_prefix("Work/")?.strip_prefix(PARAM.0)?)
+        .strip_suffix(".gyml")?
+        .strip_suffix(PARAM.1)
+}
+
 /// `child` over `parent`, recursing into maps both have.
 fn merge(parent: Map, child: &Map) -> Map {
     let mut out = parent;
@@ -44,9 +71,17 @@ fn merge(parent: Map, child: &Map) -> Map {
     out
 }
 
+/// Where the actor packs are, and what follows an actor's name there.
+pub const PACKS: (&str, &str) = ("Pack/Actor", ".pack.zs");
+
 /// The romfs path of actor `name`'s pack.
 pub fn pack_file(name: &str) -> String {
-    format!("Pack/Actor/{name}.pack.zs")
+    format!("{}/{name}{}", PACKS.0, PACKS.1)
+}
+
+/// The actor whose pack `rel` is, [`pack_file`] undone.
+pub fn pack_of(rel: &str) -> Option<&str> {
+    (rel.strip_prefix(PACKS.0)?.strip_prefix('/')?).strip_suffix(PACKS.1)
 }
 
 impl ActorPack {
@@ -128,12 +163,9 @@ impl ActorPack {
         Byml::from_binary(data).with_context(|| format!("{}: {path}", self.name))
     }
 
-    /// `Actor/<name>.engine__actor__ActorParam.bgyml`, resolved.
+    /// The [`actor_path`] file, resolved.
     pub fn actor_param(&self) -> Result<Option<Map>> {
-        self.resolve(&format!(
-            "Actor/{}.engine__actor__ActorParam.bgyml",
-            self.name
-        ))
+        self.resolve(&actor_path(&self.name))
     }
 }
 
@@ -149,6 +181,32 @@ mod tests {
             want
         );
         assert_eq!(pack_path("?Actor/X.engine__actor__ActorParam.bgyml"), want);
+        assert_eq!(actor_path("X"), want);
+    }
+
+    #[test]
+    fn an_actor_is_read_back_from_what_names_it() {
+        let named = actor_ref("FakePot");
+        assert_eq!(named, "Work/Actor/FakePot.engine__actor__ActorParam.gyml");
+        assert_eq!(actor_of(&named), Some("FakePot"));
+        // The file in the pack, and another kind of file.
+        for other in [
+            actor_path("FakePot"),
+            work("Component/FakePot.fake.bgyml"),
+            named.replace("Actor/", "Other/"),
+        ] {
+            assert_eq!(actor_of(&other), None, "{other}");
+        }
+    }
+
+    #[test]
+    fn a_pack_is_read_back_from_its_file() {
+        let rel = pack_file("FakePot");
+        assert_eq!(rel, "Pack/Actor/FakePot.pack.zs");
+        assert_eq!(pack_of(&rel), Some("FakePot"));
+        for other in ["Pack/Actor/FakePot.pack", "Pack/Other/FakePot.pack.zs"] {
+            assert_eq!(pack_of(other), None, "{other}");
+        }
     }
 
     #[test]

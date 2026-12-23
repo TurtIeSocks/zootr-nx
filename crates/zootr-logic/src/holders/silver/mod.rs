@@ -70,7 +70,7 @@ pub fn sets(romfs: &Romfs) -> Result<Vec<(&'static str, usize, u64)>> {
 
 /// The Banc file of `map`'s placements that hold its counters.
 pub fn static_banc(map: &str) -> String {
-    format!("Banc/{map}/{map}_Static.bcett.byml.zs")
+    crate::placed::static_file(map, map)
 }
 
 /// The placements `counter` counts, in link order.

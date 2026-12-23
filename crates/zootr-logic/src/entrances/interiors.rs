@@ -14,6 +14,7 @@ use super::made::{self, Doorway, Side, Way};
 use super::table::folder;
 use super::{Block, Role, Table};
 use crate::known::{MapName, map, scene};
+use crate::placed::is_static;
 use crate::world::{Era, node_of};
 
 /// A room behind a door, in `map`'s maps.
@@ -425,7 +426,7 @@ pub fn in_map(i: usize, node: &str) -> bool {
 /// moves them. Whether `rel` has one.
 pub fn place(rel: &str, root: &mut Byml, table: &Table) -> Result<bool> {
     let (node, _) = node_of(rel);
-    if !rel.contains("_Static") {
+    if !is_static(rel) {
         return Ok(false);
     }
     let mut all = Vec::new();
@@ -520,7 +521,7 @@ mod tests {
         let forest = made_doors(
             &table,
             &e,
-            &format!("Banc/KokiriForest/{kokiri}_Static.bcett.byml.zs"),
+            &crate::placed::static_file(map::KOKIRI_FOREST, kokiri),
             &[0, 1, 2],
         );
         assert_eq!(
@@ -538,7 +539,7 @@ mod tests {
         let village = made_doors(
             &table,
             &e,
-            &format!("Banc/KakarikoVillage/{alt}_Static.bcett.byml.zs"),
+            &crate::placed::static_file(map::KAKARIKO_VILLAGE, alt),
             &[3],
         );
         // Her front door's two ways, then her side door's.

@@ -122,7 +122,7 @@ mod tests {
             tables.write(&mut builder).unwrap();
             builder.finish().unwrap();
             // The stand-in is an actor of its own, with a row in each table.
-            let pack = crate::game::read_built(&romfs, &dir, &format!("Pack/Actor/{name}.pack.zs"));
+            let pack = crate::game::read_built(&romfs, &dir, &ounce_romfs::pack_file(name));
             assert!(!pack.is_empty(), "{name}");
             actors::row(&tables.actor, name).unwrap();
             actors::row(&tables.game, name).unwrap();

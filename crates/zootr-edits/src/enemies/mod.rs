@@ -139,10 +139,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let rel = format!(
-            "Banc/{0}/{0}_Static.bcett.byml.zs",
-            map::SHADOW_TEMPLE.get()
-        );
+        let rel = crate::placed::static_file(map::SHADOW_TEMPLE, map::SHADOW_TEMPLE);
         let mut root = load_banc(&romfs, &rel).unwrap().root;
         let of = |root: &Byml, kind: &Name| -> HashSet<u64> {
             let placed = actors(root).unwrap().iter();

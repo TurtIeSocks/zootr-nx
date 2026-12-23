@@ -8,7 +8,7 @@
 
 use anyhow::Result;
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
-use ounce_romfs::Romfs;
+use ounce_romfs::{Romfs, actor_of};
 
 use super::{Graph, Kind, Link};
 use crate::actors::{POUCH_ACTOR_INFO, row_id};
@@ -19,9 +19,6 @@ use crate::rsdb::ROW_ID;
 
 /// The words in a field's name that say which age it's for.
 const AGES: [(&str, &str); 2] = [("Child", "Adult"), ("Adult", "Child")];
-
-/// How a field names an actor: by its param file.
-const PARAM: (&str, &str) = ("Work/Actor/", ".engine__actor__ActorParam.gyml");
 
 /// The tables' names as the map shows them.
 const POUCH_INFO_NAME: &str = "PouchActorInfo";
@@ -71,8 +68,7 @@ fn row(g: &mut Graph, (table, file): (&str, &str), actor: &str, map: &BymlMap) {
     g.edge(owner, state, Link::Has, table.to_owned(), file, None);
     let mut named: Vec<_> = (map.iter())
         .filter_map(|(key, v)| {
-            let v = v.as_string().ok()?;
-            let name = v.strip_prefix(PARAM.0)?.strip_suffix(PARAM.1)?;
+            let name = actor_of(v.as_string().ok()?)?;
             Some((key.to_string(), name.to_owned()))
         })
         .collect();

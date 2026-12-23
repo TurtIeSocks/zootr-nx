@@ -152,7 +152,7 @@ fn skip_exchange(shop: &mut Flowchart) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::{NEVER, actors, banc_files, load_banc};
+    use crate::checks::{NEVER, actors, load_banc};
     use crate::known::map;
     use crate::vocab::{Item, MASKS};
     use crate::world::presence_of;
@@ -178,9 +178,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let map = format!("{}_Static.", map::MARKET_CHILD);
-        let mut files = banc_files(&romfs).unwrap().into_iter();
-        let file = files.find(|rel| rel.contains(&map)).unwrap();
+        let file = crate::placed::static_file(map::MARKET, map::MARKET_CHILD);
         let market = load_banc(&romfs, &file).unwrap();
         // How many in the market are taken out.
         let waiting = |on: &[Setting]| {

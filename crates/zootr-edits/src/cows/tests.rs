@@ -358,7 +358,7 @@ fn each_plain_cow_gets_a_pack_rows_and_an_event_of_its_own() {
         info.insert("__RowId".into(), Byml::String(cow.event.as_str().into()));
         assert_eq!(row(&analyzed, &cow.event).unwrap(), info);
         // Its pack names that event through its own table.
-        let rel = format!("Pack/Actor/{name}.pack.zs");
+        let rel = ounce_romfs::pack_file(&name);
         let sarc = Sarc::new(read(&rel)).unwrap();
         let param = |path: &str| pack_param(&sarc, &name, path);
         let actor = param(&actor_path(&name));
@@ -405,7 +405,7 @@ fn each_cow_gets_a_gold_copy_showing_the_marked_cow_and_running_its_own_event() 
         let file = field::FLOWCHART_FILE_NAME.get();
         assert_eq!(own.get(file), like.get(file), "{gold}");
         // Its pack names that event and the marked model.
-        let sarc = Sarc::new(read(&format!("Pack/Actor/{name}.pack.zs"))).unwrap();
+        let sarc = Sarc::new(read(&ounce_romfs::pack_file(&name))).unwrap();
         let param = |path: &str| pack_param(&sarc, &name, path);
         let actor = param(&actor_path(&name));
         let info = param(&pack_path(

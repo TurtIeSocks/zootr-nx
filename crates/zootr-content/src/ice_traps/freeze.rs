@@ -298,10 +298,9 @@ fn param_doc(pack: &ActorPack) -> Result<BymlMap> {
     Ok(BymlDoc::parse(&data)?.root.as_map()?.clone())
 }
 
-/// A pack file's path as a param names it: `Work/…​.gyml`.
+/// The pack file at `path`, as a param names it.
 fn work(path: &str) -> Byml {
-    let stem = path.strip_suffix(".bgyml").unwrap_or(path);
-    Byml::String(format!("Work/{stem}.gyml").into())
+    Byml::String(ounce_romfs::work(path).into())
 }
 
 /// `map` with its `Components`' `key` naming `path`.

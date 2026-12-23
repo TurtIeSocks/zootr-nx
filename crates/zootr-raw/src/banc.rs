@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 use ounce_formats::BymlDoc;
 use ounce_romfs::{Romfs, files_with_suffix};
 
-const BANC_SUFFIX: &str = ".bcett.byml.zs";
+pub(crate) const BANC_SUFFIX: &str = ".bcett.byml.zs";
 
 /// Every Banc file, as romfs-relative paths.
 pub fn banc_files(romfs: &Romfs) -> Result<Vec<String>> {

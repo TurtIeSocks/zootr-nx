@@ -206,7 +206,7 @@ mod tests {
             return;
         };
         let well = map::BOTTOM_OF_THE_WELL.get();
-        let path = format!("Banc/{well}/{well}_Static.bcett.byml.zs");
+        let path = static_banc(well);
         let mut doc = load_banc(&romfs, &path).unwrap();
         let find = |doc: &BymlDoc, hash: u64| {
             let list = doc.root.as_map().unwrap()["Actors"].as_array().unwrap();

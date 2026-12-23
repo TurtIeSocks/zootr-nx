@@ -131,7 +131,7 @@ fn name_worn(pouch: &mut BymlMap, item: &str) {
     if !worn {
         return;
     }
-    let actor = format!("Work/Actor/{item}.engine__actor__ActorParam.gyml");
+    let actor = ounce_romfs::actor_ref(item);
     for key in WORN {
         pouch.insert(key.get().into(), Byml::String(actor.clone().into()));
     }
@@ -415,7 +415,7 @@ mod tests {
             return;
         };
         let master = item::WEAPON_SWORD_MASTER.get();
-        let own = format!("Work/Actor/{master}.engine__actor__ActorParam.gyml");
+        let own = ounce_romfs::actor_ref(master);
         let mut tables = Tables::load(&romfs).unwrap();
         // Vanilla never hands the Master Sword out as a pickup, so its own
         // row names no actor for either age.
@@ -434,7 +434,7 @@ mod tests {
             return;
         };
         let ocarina = item::OCARINA_TIME.get();
-        let own = format!("Work/Actor/{ocarina}.engine__actor__ActorParam.gyml");
+        let own = ounce_romfs::actor_ref(ocarina);
         let mut tables = Tables::load(&romfs).unwrap();
         // Saria and the pedestal hand the ocarinas over and no holder ever
         // finds one lying out, so their rows name no actor for either age,

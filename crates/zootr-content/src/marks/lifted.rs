@@ -260,7 +260,7 @@ mod tests {
             assert_eq!(ours[..theirs.len()], theirs[..], "{}", host.name);
             for name in &dealt {
                 let picked: Vec<_> = ours.iter().filter(|(_, n, _)| n == name).collect();
-                let named = format!("Work/Actor/{name}.engine__actor__ActorParam.gyml");
+                let named = ounce_romfs::actor_ref(name);
                 let mut found: Vec<_> = picked.iter().map(|(l, _, r)| (*l, r.clone())).collect();
                 found.sort();
                 assert_eq!(

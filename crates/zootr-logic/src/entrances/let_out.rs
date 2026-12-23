@@ -21,6 +21,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::checks::{actors, hash_of, load_banc, reference};
 use crate::graphs::logic;
 use crate::known::{Name, field, map};
+use crate::placed::{is_dynamic, map_of, twin};
 
 /// Each map's graph that quiets a door, and the door's own graph it runs.
 const QUIET: [(&Name, &Name); 2] = [
@@ -37,26 +38,21 @@ const QUIET: [(&Name, &Name); 2] = [
 /// The sign on Talon's door, a check, and what his graph calls it.
 const SIGN: Check = Check::LLRSign;
 const CALLED: &str = "Rando_TalonsSign";
-/// The two files of a map. Its groups name what is in the first alone.
-const STATIC: &str = "_Static";
-const DYNAMIC: &str = "_Dynamic";
 
 /// Moves Talon's sign to the file of his ranch the graphs can name things
-/// in, and names it in his door's group. `root` is the map file `rel`.
-/// Whether it changed.
+/// in, its static half, and names it in his door's group. `root` is the
+/// map file `rel`. Whether it changed.
 pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
-    let ranch = format!("/{}", map::HYRULE_FIELD_CHILD.get());
-    let is = |kind: &str| rel.contains(&format!("{ranch}{kind}."));
     let sign = |a: &Byml| hash_of(a) == Some(SIGN.hash());
-    if !is(DYNAMIC) && !is(STATIC) {
+    if map_of(rel) != map::HYRULE_FIELD_CHILD.get() {
         return Ok(false);
     }
     let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
-    if is(DYNAMIC) {
+    if is_dynamic(rel) {
         list.as_mut_array()?.retain(|a| !sign(a));
         return Ok(true);
     }
-    let from = load_banc(romfs, &rel.replace(STATIC, DYNAMIC))?.root;
+    let from = load_banc(romfs, &twin(rel))?.root;
     let hung = actors(&from)?.iter().find(|a| sign(a));
     let hung = hung.context("no sign on Talon's door")?.clone();
     list.as_mut_array()?.push(hung);
@@ -143,6 +139,7 @@ fn takes_down(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
 mod tests {
     use super::*;
     use crate::checks::{self, banc_files};
+    use crate::placed::is_static;
 
     /// What feeds the `input` of `graph`'s `door`: a class and its output.
     fn feeds(graph: &[u8], door: &Name, input: &Name) -> Vec<(String, String)> {
@@ -198,7 +195,7 @@ mod tests {
             was.extend(signs(&root));
             assert!(place(&romfs, &rel, &mut root).unwrap(), "{rel}");
             let moved = signs(&root);
-            assert_eq!(moved.is_empty(), !rel.contains(STATIC), "{rel}");
+            assert_eq!(moved.is_empty(), !is_static(&rel), "{rel}");
             now.extend(moved);
             let groups = root.as_map().unwrap().get(field::AI_GROUPS.get());
             for group in groups.map_or(&[][..], |g| g.as_array().unwrap()) {

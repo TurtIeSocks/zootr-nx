@@ -3,7 +3,7 @@
 
 use anyhow::Result;
 use ounce_formats::BymlDoc;
-use ounce_romfs::{ActorPack, ModBuilder};
+use ounce_romfs::{ActorPack, ModBuilder, pack_file};
 
 use super::bytes;
 
@@ -51,8 +51,8 @@ impl Added {
     ) -> Result<Self> {
         let (bytes, entries) = cloned(template, files)?;
         Ok(Self {
-            rel: format!("Pack/Actor/{name}.pack.zs"),
-            like: format!("Pack/Actor/{}.pack.zs", template.name),
+            rel: pack_file(name),
+            like: pack_file(&template.name),
             entries,
             bytes,
         })

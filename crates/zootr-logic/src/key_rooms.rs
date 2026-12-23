@@ -170,7 +170,7 @@ mod tests {
 
     fn at(dungeon: &str, room: Option<u32>) -> ItemCheck {
         ItemCheck {
-            file: format!("Banc/{dungeon}/{dungeon}_Dynamic.bcett.byml.zs"),
+            file: crate::placed::dynamic_file(dungeon, dungeon),
             area: dungeon.into(),
             room,
             ..crate::checks::chest(1, "Fake_Item")

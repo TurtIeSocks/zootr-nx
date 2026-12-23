@@ -306,11 +306,7 @@ mod tests {
 
     /// The Banc file the bottle stands in.
     fn file() -> String {
-        format!(
-            "Banc/{}/{}_Dynamic.bcett.byml.zs",
-            map::MARKET,
-            map::MARKET_CHILD
-        )
+        crate::placed::dynamic_file(map::MARKET, map::MARKET_CHILD)
     }
 
     #[test]

@@ -82,7 +82,7 @@ impl<'a> Data<'a> {
         let mut tools = Tools::new(romfs);
         let scan = Scan::read(romfs, &mut tools)?;
         let spirit = map::SPIRIT_TEMPLE;
-        let spirit_file = format!("Banc/{spirit}/{spirit}_Static.bcett.byml.zs");
+        let spirit_file = crate::placed::static_file(spirit, spirit);
         let lobby_pots = gates::creation_ages(romfs, &spirit_file, actor::OBJ_POT_A_05)?;
         let table = crate::entrances::Table::read(romfs)?;
         let alternatives = world::alternatives(romfs)?;

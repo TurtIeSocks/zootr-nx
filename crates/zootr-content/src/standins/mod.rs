@@ -5,7 +5,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
-use ounce_romfs::{ActorPack, ModBuilder, pack_path};
+use ounce_romfs::{ActorPack, ModBuilder, pack_file, pack_path};
 
 use crate::actors::{
     ANIMATION, ANIMATIONS, ARCHIVE, BUYING, COMPONENTS, COUNT_CHECK, FALLS, MODEL, NO_RESPAWN,
@@ -350,12 +350,8 @@ impl StandIn<'_> {
             builder.add_entry(&f.path, &f.like, like_size, f.data.len())?;
             writer.add_file(f.path, f.data);
         }
-        let pack = format!("Pack/Actor/{name}.pack.zs");
-        builder.add(
-            &pack,
-            &writer.to_binary(),
-            &format!("Pack/Actor/{}.pack.zs", template.name),
-        )?;
+        let pack = pack_file(name);
+        builder.add(&pack, &writer.to_binary(), &pack_file(&template.name))?;
 
         tables.add(name, &template.name, &item.name, self.price)?;
         let users: Vec<_> = links.iter().map(|&(_, user)| user).collect();
