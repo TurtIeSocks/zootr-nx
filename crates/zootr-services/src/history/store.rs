@@ -48,7 +48,7 @@ pub(super) fn report_path(dir: &Path, id: u32) -> PathBuf {
 
 /// The history before reports got files of their own: one `history.json`
 /// beside the folder.
-fn old_file(dir: &Path) -> PathBuf {
+pub(super) fn old_file(dir: &Path) -> PathBuf {
     dir.with_extension("json")
 }
 
@@ -149,7 +149,8 @@ pub(super) fn move_old(dir: &Path) -> Result<()> {
         let map = entry
             .as_object_mut()
             .context("a history entry isn't a map")?;
-        let id: u32 = serde_json::from_value(map["id"].clone())?;
+        let id: u32 = serde_json::from_value(map.get("id").cloned().unwrap_or_default())
+            .context("a history entry has no id")?;
         let report = map
             .remove("report")
             .context("a history entry has no report")?;
@@ -237,6 +238,14 @@ pub(crate) mod tests {
         }
         assert!(!old_file(&dir).exists());
         assert!(index(&dir).exists());
+    }
+
+    #[test]
+    fn an_old_entry_with_no_id_is_an_error() {
+        let dir = temp("move-no-id");
+        let old = serde_json::json!({ "entries": [{ "time": 5, "report": report(7) }] });
+        std::fs::write(old_file(&dir), old.to_string()).unwrap();
+        assert!(move_old(&dir).is_err());
     }
 
     #[test]

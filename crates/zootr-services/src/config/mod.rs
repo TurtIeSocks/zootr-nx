@@ -309,10 +309,14 @@ impl Config {
     /// Saves, keeping the other games' targets as they are. A crash never
     /// leaves half a config ([`durable::replace`]).
     pub fn save(&self) -> Result<()> {
-        let path = config_file()?;
         let game = crate::turn::playing(&self.turn);
-        let all = self.with_others(Self::load_all()?, &game, Side::now());
-        durable::replace(&path, serde_json::to_vec_pretty(&all)?)
+        (self.with_others(Self::load_all()?, &game, Side::now())).write()
+    }
+
+    /// Writes this config as it is, every game's targets in it.
+    fn write(&self) -> Result<()> {
+        let path = config_file()?;
+        durable::replace(&path, serde_json::to_vec_pretty(self)?)
             .with_context(|| format!("writing {}", path.display()))
     }
 

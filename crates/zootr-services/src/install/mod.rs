@@ -671,7 +671,13 @@ mod tests {
                     return;
                 }
                 let text = std::fs::read_to_string(path).unwrap();
-                let code = text.split("#[cfg(test)]").next().unwrap();
+                // Up to its tests: one item only tests use can sit higher up.
+                let code = (text.match_indices("#[cfg(test)]"))
+                    .find(|&(at, cfg)| {
+                        let after = text[at + cfg.len()..].trim_start();
+                        (after.lines().next()).is_some_and(|l| l.ends_with("mod tests {"))
+                    })
+                    .map_or(text.as_str(), |(at, _)| &text[..at]);
                 let calls = code.lines().filter(|l| {
                     let l = l.trim_start();
                     !l.starts_with("//")
