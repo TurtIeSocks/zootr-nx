@@ -82,7 +82,7 @@ pub(crate) fn pocket<'a>(
     if fits.is_empty() {
         return None;
     }
-    let item = items.remove(fits[rng.below(fits.len() as u64) as usize]);
+    let item = items.remove(*rng.pick(&fits));
     let check = free.remove(at);
     Some(Placement { check, item })
 }

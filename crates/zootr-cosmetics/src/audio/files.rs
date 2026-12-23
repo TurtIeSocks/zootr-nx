@@ -440,7 +440,7 @@ pub static TRACKS: [Track; 434] = [
     n(t("npc-zora-man-2", "Zora 2 (2 NPCs)", NpcVoice, "Zora_Man_2", Some("NV_Zora_Man_2_TalkPositive00"), 0.48, false)),
     n(t("npc-zora-man-3", "Zora 3 (3 NPCs)", NpcVoice, "Zora_Man_3", Some("NV_Zora_Man_3_TalkPositive00"), 0.36, false)),
     n(t("npc-zora-man-4", "Zora 4 (3 NPCs)", NpcVoice, "Zora_Man_4", Some("NV_Zora_Man_4_TalkPositive00"), 0.57, false)),
-    // Sound cues (stage 7): Ship's SFX and a few more.
+    // Sound cues: Ship's SFX and a few more.
     s(&[("Enemy_Amos", "EnemyVoice_GetUp")], t("armos", "Armos waking", Sfx, "EnemyVoice_GetUp", Some("SE_Enemy_Amos_GetUpVoice00"), 1.16, false)),
     s(&[("Animal_Dog_Base", "Bark"), ("Animal_Dog_Richard", "Bark")], t("bark", "Dog bark", Sfx, "Bark", Some("SE_Animal_Dog_Bark01"), 0.27, false)),
     s(&[("Item_Bomb", "Chemical_Explosion_Ground"), ("Item_Bombchu", "Chemical_Explosion_Ground")], t("bomb-explosion", "Bomb explosion", Sfx, "Chemical_Explosion_Ground", Some("SE_Item_Bomb_Explosion00"), 2.67, false)),
@@ -497,7 +497,7 @@ pub static TRACKS: [Track; 434] = [
     s(&[("Npc_Navi", "Approach")], t("navi-approach", "Navi flies up", Sfx, "Approach", Some("SE_Navi_FlyApproach"), 3.04, false)),
     s(&[("Animal_Epona_Adult", "MoveGear_1_*"), ("Animal_Epona_Adult", "MoveGear_2_*"), ("Animal_Horse", "MoveGear_1_*"), ("Animal_Horse", "MoveGear_2_*"), ("Animal_Horse_For_Ingo", "MoveGear_1_*"), ("Animal_Horse_For_Ingo", "MoveGear_2_*")], t("horse-trot", "Horse trot", Sfx, "MoveGear_1_*", Some("SE_Horse_FS_R-Fr_G1_Wet00"), 0.34, false)),
     s(&[("Animal_Epona_Adult", "MoveGear_3_*"), ("Animal_Epona_Adult", "MoveGear_4_*"), ("Animal_Horse", "MoveGear_3_*"), ("Animal_Horse", "MoveGear_4_*"), ("Animal_Horse_For_Ingo", "MoveGear_3_*"), ("Animal_Horse_For_Ingo", "MoveGear_4_*")], t("horse-gallop", "Horse gallop", Sfx, "MoveGear_3_*", Some("SE_Horse_FS_R-Re_G3_Wet00"), 0.38, false)),
-    // More enemies and animals (stage 7b).
+    // More enemies and animals.
     s(&[("Keese", "Attack_Voice")], t("keese-screech", "Keese screech", Sfx, "Attack_Voice", Some("SE_Keese_AttackVoice00"), 0.63, false)),
     s(&[("Keese", "Dead_Voice")], t("keese-death", "Keese death", Sfx, "Dead_Voice", Some("SE_Keese_DeadVoice00"), 1.20, false)),
     s(&[("Enemy_Wolfos", "Voice_Appear"), ("Enemy_Wolfos_White", "Voice_Appear")], t("wolfos-howl", "Wolfos howl", Sfx, "Voice_Appear", Some("SE_Enemy_Wolfos_Voice_Appear01"), 1.82, false)),

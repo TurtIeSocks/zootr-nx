@@ -23,6 +23,7 @@ use crate::paint::Color;
 use crate::paint::to_linear;
 use crate::paths::{UI_TEXTURES, model_path};
 use crate::pictures::LAYOUT_ICONS;
+use crate::textures;
 use glyph::Glyph;
 
 /// The model every song's note is copied from: the heart piece, for its
@@ -178,7 +179,7 @@ pub fn normal_maps(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
         let drawn = redraw(&copy, &etched.rgba, |x, y| {
             !etch::under(w, h, x, y, &etches)
         })?;
-        Ok((texture_file(&own), drawn))
+        Ok((textures::path(&own), drawn))
     })
 }
 
@@ -192,7 +193,7 @@ pub fn balls(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
         let own = own(&ball, name);
         let copy = rename(&data, &ball, &own)?;
         let drawn = redraw(&copy, &ball::paint(&map, color), |_, _| false)?;
-        Ok((texture_file(&own), drawn))
+        Ok((textures::path(&own), drawn))
     })
 }
 
@@ -219,7 +220,7 @@ fn maps_of(host: &[u8]) -> Result<[String; 2]> {
 
 /// The host's texture named `name`: its file, and its texels.
 fn host_map(romfs: &Romfs, name: &str) -> Result<(Vec<u8>, Texture)> {
-    let data = romfs.read(&texture_file(name))?;
+    let data = romfs.read(&textures::path(name))?;
     let map = textures(&data)?.into_iter().next();
     Ok((data, map.with_context(|| format!("no texture in {name}"))?))
 }
@@ -230,11 +231,6 @@ fn own(texture: &str, name: &str) -> String {
     const PREFIX: &str = "Mt_";
     let kind = texture.get(PREFIX.len() + name.len()..);
     format!("{PREFIX}{name}{}", kind.unwrap_or_default())
-}
-
-/// A texture's file.
-fn texture_file(texture: &str) -> String {
-    format!("Tex/{texture}.bntx.zs")
 }
 
 /// The host with its outer glass drawing `lods`, the rest of it drawing
@@ -294,7 +290,7 @@ pub fn write<'a>(
     let maps = maps_of(&romfs.read(&host_model)?)?;
     for (host, made) in maps.iter().zip([normal_maps(romfs)?, balls(romfs)?]) {
         for (path, data) in made {
-            builder.add(&path, &data, &texture_file(host))?;
+            builder.add(&path, &data, &textures::path(host))?;
         }
     }
     let notes = models(romfs)?;
@@ -387,7 +383,7 @@ mod tests {
         let made = balls(&romfs).unwrap();
         assert_eq!(made.len(), 12);
         for ((path, data), (_, song)) in made.iter().zip(songs()) {
-            assert_eq!(*path, texture_file(&own(&host, &note(song).unwrap())));
+            assert_eq!(*path, textures::path(&own(&host, &note(song).unwrap())));
             let ball = &textures(data).unwrap()[0];
             let at = 4 * (ball.height / 2 * ball.width + ball.width / 2);
             assert_eq!(
@@ -418,7 +414,7 @@ mod tests {
         assert_eq!(maps.len(), 12);
         for ((path, data), (_, song)) in maps.iter().zip(songs()) {
             let name = note(song).unwrap();
-            assert_eq!(*path, texture_file(&own(&normals, &name)));
+            assert_eq!(*path, textures::path(&own(&normals, &name)));
             let etched = &textures(data).unwrap()[0];
             let (w, h) = (etched.width, etched.height);
             let etches = glyph(song).etches();

@@ -256,7 +256,7 @@ impl Mark {
     /// points right, and turned apex up.
     pub(super) fn triforce(romfs: &Romfs) -> Result<Self> {
         let name = texture::TRI_FORCE_MARK_GRAVEYARD_ASSETS_A_ALB;
-        let source = top_level(&romfs.read(&super::texture_file(name))?)?;
+        let source = top_level(&romfs.read(&crate::textures::path(name))?)?;
         Self::cut(&source)
     }
 

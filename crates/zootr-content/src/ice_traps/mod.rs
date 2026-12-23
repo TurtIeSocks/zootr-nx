@@ -187,7 +187,7 @@ pub fn disguise(
     let mut actors: BTreeMap<&str, &'static str> = BTreeMap::new();
     let mut copies = vec![];
     for i in traps {
-        let shows = shown[rng.below(shown.len() as u64) as usize];
+        let shows = *rng.pick(&shown);
         let next = actors.len();
         let actor = match actors.get(shows) {
             Some(actor) => *actor,

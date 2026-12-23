@@ -298,10 +298,10 @@ mod tests {
             ounce_formats::materials(&romfs.read(&crate::paths::model_path(LIKE)).unwrap())
                 .unwrap();
         let own = (materials.iter()).flat_map(|m| &m.textures);
-        let shipped = |t: &&String| romfs.read(&format!("Tex/{t}.bntx.zs")).is_ok();
+        let shipped = |t: &&String| romfs.read(&crate::textures::path(t)).is_ok();
         let mut copied = 0;
         for texture in own.filter(|t| t.contains(LIKE.get())).filter(shipped) {
-            let file = format!("Tex/{texture}.bntx.zs");
+            let file = crate::textures::path(texture);
             assert!(LOOK.files().any(|f| f == file), "{texture}");
             copied += 1;
         }
@@ -325,7 +325,7 @@ mod tests {
         let materials = ounce_formats::materials(&copy).unwrap();
         let named: Vec<_> = (materials.iter()).flat_map(|m| &m.textures).collect();
         for texture in named.iter().filter(|t| t.contains(&model())) {
-            let file = format!("Tex/{texture}.bntx.zs");
+            let file = crate::textures::path(texture);
             assert!(shipped.contains(&file), "{texture}");
         }
         assert!(named.iter().any(|t| t.contains(LIKE.get())));

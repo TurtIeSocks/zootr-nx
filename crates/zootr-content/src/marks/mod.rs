@@ -25,6 +25,7 @@ use crate::copies::pointed_at;
 use crate::known::{ActorName, Name, actor, field, texture};
 use crate::paths::model_file;
 use crate::rsdb::Tags;
+use crate::textures;
 use paint::{Canvas, Mark, Upright};
 
 /// How a dealt breakable looks while it holds a check.
@@ -493,11 +494,6 @@ pub fn lazy_only(name: &str) -> bool {
     (LAZY_ONLY.iter()).any(|a| *a == name || marked(a).is_ok_and(|copy| copy == name))
 }
 
-/// Texture `name`'s file.
-pub fn texture_file(name: &str) -> String {
-    format!("Tex/{name}.bntx.zs")
-}
-
 /// Writes each marked model, its painted albedo, and each marked actor
 /// with its host's rows and tags, a lifter's with the drops it's
 /// `dealt`. Without its Tag row a marked pot can't be lifted (spike,
@@ -618,7 +614,7 @@ fn write_albedo(
     triforce: &Mark,
 ) -> Result<()> {
     let name = marked(albedo)?;
-    let like = texture_file(albedo);
+    let like = textures::path(albedo);
     let data = romfs.read(&like)?;
     let mut canvas = Canvas::new(top_level(&data)?);
     paint(&mut canvas, style, triforce);
@@ -627,7 +623,7 @@ fn write_albedo(
         &canvas.texture.rgba,
         |x, y| !canvas.is_painted(x, y),
     )?;
-    builder.add(&texture_file(&name), &data, &like)
+    builder.add(&textures::path(&name), &data, &like)
 }
 
 /// `data`, `model`'s file, renamed as its marked copy: its name
@@ -658,7 +654,7 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
     std::fs::create_dir_all(out)?;
     let triforce = Mark::triforce(romfs)?;
     for (albedo, style) in albedos() {
-        let host = top_level(&romfs.read(&texture_file(albedo))?)?;
+        let host = top_level(&romfs.read(&textures::path(albedo))?)?;
         std::fs::write(
             out.join(format!("{}.png", albedo.get())),
             crate::pictures::png(&host)?,
@@ -888,12 +884,12 @@ mod tests {
                 assert_eq!(copy.len(), name.len());
                 let exists = |rel: &str| romfs.has(rel);
                 assert!(!exists(&format!("Pack/Actor/{copy}.pack.zs")), "{copy}");
-                assert!(!exists(&texture_file(&copy)), "{copy}");
+                assert!(!exists(&textures::path(&copy)), "{copy}");
                 assert!(!exists(&model_file(&copy, &copy)), "{copy}");
             }
             assert!(romfs.read(&model_file(model.project, model.fmdb)).is_ok());
             for albedo in model.albedos {
-                assert!(romfs.read(&texture_file(albedo)).is_ok());
+                assert!(romfs.read(&textures::path(albedo)).is_ok());
             }
         }
     }

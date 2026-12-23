@@ -193,8 +193,8 @@ fn pick<T: Clone>(
     if regions.is_empty() {
         return None;
     }
-    let of = &regions[rng.below(regions.len() as u64) as usize];
-    Some(of[rng.below(of.len() as u64) as usize].clone())
+    let of = rng.pick(&regions);
+    Some((*rng.pick(of)).clone())
 }
 
 #[cfg(test)]

@@ -57,7 +57,7 @@ impl Look {
             (kind, o.replace("{}", name))
         });
         (named.chain(others))
-            .map(|(kind, file)| (kind, format!("Tex/{file}.bntx.zs")))
+            .map(|(kind, file)| (kind, crate::textures::path(&file)))
             .collect()
     }
 
@@ -110,7 +110,7 @@ impl Host {
         let kept: Vec<_> = (materials(model)?.into_iter())
             .flat_map(|m| m.textures)
             .filter(|t| t.contains(host))
-            .filter(|t| !copied.iter().any(|(_, p)| *p == format!("Tex/{t}.bntx.zs")))
+            .filter(|t| !copied.iter().any(|(_, p)| *p == crate::textures::path(t)))
             .collect();
         let kept: Vec<_> = kept.iter().map(String::as_str).collect();
         rename_keeping(model, host, name, &kept)

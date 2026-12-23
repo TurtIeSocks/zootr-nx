@@ -8,6 +8,13 @@ impl Rng {
         Self(seed)
     }
 
+    /// The stream of `seed` that `name` draws from: its own, so what it
+    /// draws never moves the shuffle's.
+    pub fn named(seed: u64, name: &str) -> Self {
+        let id = u64::from(ounce_formats::fnv1a(name.as_bytes()));
+        Self::new(seed ^ id.rotate_left(32))
+    }
+
     pub fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
@@ -27,6 +34,11 @@ impl Rng {
                 return x % n;
             }
         }
+    }
+
+    /// One of `items`, any as likely as another. Panics when there's none.
+    pub fn pick<'a, T>(&mut self, items: &'a [T]) -> &'a T {
+        &items[self.below(items.len() as u64) as usize]
     }
 
     /// Fisher-Yates.

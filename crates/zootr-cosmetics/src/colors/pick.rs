@@ -163,9 +163,8 @@ fn lerp((a, b): (f32, f32), t: f32) -> f32 {
 /// palette's id, so it never moves the shuffle, and the same seed draws
 /// the same.
 fn draw(palette: &Palette, seed: u64) -> Color {
-    let id = ounce_formats::fnv1a(palette.id.as_bytes()) as u64;
-    let mut rng = Rng::new(seed ^ id.rotate_left(32));
-    let family = &FAMILIES[rng.below(FAMILIES.len() as u64) as usize];
+    let mut rng = Rng::named(seed, palette.id);
+    let family = rng.pick(&FAMILIES);
     let mut unit = || rng.below(1 << 24) as f32 / (1 << 24) as f32;
     // White light has no lightness to keep: near it, every tint is pale.
     let (vanilla, chroma) = match palette.vanilla[0] {
@@ -207,25 +206,6 @@ pub fn resolve(draft: &Draft, seed: u64) -> Result<Colors> {
         out.insert(id.clone(), picked);
     }
     Ok(out)
-}
-
-/// `draft` as `--color` values, each `ID=VALUE`, Vanilla left out.
-pub fn args(draft: &Draft) -> Vec<String> {
-    let value = |pick: &Pick| match pick {
-        Pick::Mode(Mode::Vanilla) => None,
-        Pick::Mode(Mode::Random) => Some("random".to_owned()),
-        Pick::Color(p) => Some(
-            [p.hex.as_str()]
-                .into_iter()
-                .chain(p.split.iter().map(String::as_str))
-                .collect::<Vec<_>>()
-                .join(","),
-        ),
-    };
-    draft
-        .iter()
-        .filter_map(|(id, pick)| Some(format!("{id}={}", value(pick)?)))
-        .collect()
 }
 
 /// The draft that builds `colors` again.
@@ -339,16 +319,12 @@ mod tests {
     }
 
     #[test]
-    fn a_draft_comes_back_from_its_args() {
-        let draft = Draft::from([
-            ("kokiri-tunic".into(), Pick::Mode(Mode::Random)),
-            ("zora-tunic".into(), Pick::Mode(Mode::Vanilla)),
-            ("bow".into(), Pick::Color(Picked::of([1, 2, 3]))),
-        ]);
-        let back: Draft = args(&draft).iter().map(|a| parse_arg(a).unwrap()).collect();
-        let mut want = draft.clone();
-        want.remove("zora-tunic");
-        assert_eq!(back, want);
+    fn a_color_option_names_a_mode_or_its_colors() {
+        let picked = |arg| parse_arg(arg).unwrap();
+        let random = ("kokiri-tunic".to_owned(), Pick::Mode(Mode::Random));
+        assert_eq!(picked("kokiri-tunic=random"), random);
+        let color = ("bow".to_owned(), Pick::Color(Picked::of([1, 2, 3])));
+        assert_eq!(picked("bow=#010203"), color);
     }
 
     #[test]

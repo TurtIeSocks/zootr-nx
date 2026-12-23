@@ -33,7 +33,7 @@ use files::Tex;
 use layouts::{check_layout, paint_archive};
 pub(crate) use names::{copies, marked, marked_kind, name, unvaried};
 pub use pick::{
-    Colors, Draft, Mode, Pick, Picked, args, draft, drawn, hex, parse_arg, parse_hex, resolve,
+    Colors, Draft, Mode, Pick, Picked, draft, drawn, hex, parse_arg, parse_hex, resolve,
 };
 
 pub fn palette(id: &str) -> Result<&'static Palette> {

@@ -2865,7 +2865,7 @@ export type Pool =
 export type PoolMode = 
 /**  Every track plays its own. */
 "vanilla" | 
-/**  A permutation within each band: every song plays somewhere. */
+/**  Within each band, no song plays twice until each has played once. */
 "shuffle" | 
 /**  Each slot draws any song in its band, repeats allowed. */
 "random" | 
