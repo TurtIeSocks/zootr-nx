@@ -190,7 +190,7 @@ mod tests {
 
     use super::files::ABILITIES;
     use super::*;
-    use crate::gifts;
+    use crate::holders::gifts;
     use crate::known::{actor, item, map};
     use crate::vocab::{Beat, Event};
 
@@ -523,7 +523,7 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
         let gift = |giver: &str| {
-            let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+            let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
             let needs = &book.check(gift.unwrap().hash()).unwrap().needs;
             book.need(needs, &c).unwrap()
         };
@@ -566,7 +566,7 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
         let need = |giver: &str| {
-            let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+            let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
             book.need(&book.check(gift.unwrap().hash()).unwrap().needs, &c)
                 .unwrap()
         };
@@ -592,7 +592,7 @@ mod tests {
             ("Frogs: Song of Time", item::MELODY_TIME_SONG),
         ];
         for (giver, own) in songs {
-            let gift = (crate::gifts::GIFTS.iter()).find(|g| g.giver == giver);
+            let gift = (gifts::GIFTS.iter()).find(|g| g.giver == giver);
             let needs = &book.check(gift.unwrap().hash()).unwrap().needs;
             let need = book.need(needs, &c).unwrap();
             for (_, song) in songs {
@@ -643,7 +643,7 @@ mod tests {
             ),
         ];
         for (giver, era, items) in cases {
-            let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+            let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
             let needs = &book.check(gift.unwrap().hash()).unwrap().needs;
             let needs = book.need(needs, &c).unwrap();
             assert!(needs.met(&have(&items), era), "{giver} with {items:?}");
@@ -664,7 +664,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let gift = |c: &Ctx, giver: &str| {
-            let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+            let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
             book.need(&book.check(gift.unwrap().hash()).unwrap().needs, c)
                 .unwrap()
         };
@@ -697,7 +697,7 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
         let chest = |hash| book.need(&book.check(hash).unwrap().needs, &c).unwrap();
-        let [treasure, hookshot, heart] = crate::gifts::PRIZE_CHESTS.map(chest);
+        let [treasure, hookshot, heart] = gifts::PRIZE_CHESTS.map(chest);
         let lens: [&str; 2] = [crate::magic::meter::NAME, item::GLASS_TRUTH];
         assert!(treasure.met(&have(&lens), Era::Child));
         assert!(!treasure.met(&have(&lens[..1]), Era::Child));
@@ -721,7 +721,7 @@ mod tests {
             let hash = match pickups.iter().find(|p| p.0 == giver) {
                 Some(p) => p.1,
                 None => {
-                    let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+                    let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
                     gift.unwrap().hash()
                 }
             };
@@ -785,9 +785,7 @@ mod tests {
         // The bean seller sits upriver: the boulders at Zora River's mouth
         // are its region link, so his rule doesn't ask for them.
         let upriver = "zora-river-upriver";
-        let seller = crate::gifts::GIFTS
-            .iter()
-            .find(|g| g.giver == "Bean seller");
+        let seller = gifts::GIFTS.iter().find(|g| g.giver == "Bean seller");
         let seller = book.check(seller.unwrap().hash()).unwrap();
         assert_eq!(seller.region.as_deref(), Some(upriver));
         let past = book.regions.iter().find(|r| r.name == "zora-river");
@@ -827,7 +825,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(false, &[]);
-        let biggoron = crate::gifts::GIFTS.iter().find(|g| g.giver == "Biggoron");
+        let biggoron = gifts::GIFTS.iter().find(|g| g.giver == "Biggoron");
         let sword = &book.check(biggoron.unwrap().hash()).unwrap().needs;
         let sword = book.need(sword, &c).unwrap();
         assert!(sword.met(&have(&[item::CLAIM_CHECK]), Era::Adult));
@@ -871,7 +869,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
-        let talon = crate::gifts::GIFTS
+        let talon = gifts::GIFTS
             .iter()
             .find(|g| g.giver == "Talon: Pocket Cucco");
         let needs = &book.check(talon.unwrap().hash()).unwrap().needs;

@@ -9,19 +9,14 @@
 
 use super::*;
 use crate::flows::Model;
+use crate::holders::gifts::givers::pedestal::*;
 use crate::settings::{Setting, Words};
 use later::models;
 
-/// The Door of Time's flow, whose first pull grants the sword.
-pub(super) const FLOW: &Name = flow::DOOR_OF_TIME;
-/// The plain swap a pull runs with the door open.
-const SWAP: &Name = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
 /// The equipment swap every pull runs.
 const GEAR: &Name = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
 const SWORD: &Name = actor::WEAPON_SWORD_MASTER;
 const KOKIRI: &Name = actor::WEAPON_SWORD_KOKIRI;
-/// Set once the pedestal's gift is given.
-pub(crate) const GOT: &str = "Randomizer_MasterSwordPedestal";
 /// The wake-up scene after a pull to adult.
 const WAKE: &Name = scene::TIME_TEMPLE_0085;
 const POSE: (&Name, &Name) = (
@@ -33,23 +28,11 @@ const SET_STRING: (&Name, &Name) = (
     flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
 );
 
-impl Gift {
-    pub(super) fn is_pedestal(&self) -> bool {
-        matches!(self.how, How::Pedestal)
-    }
-}
-
 /// `GOT`, when a new game with `on` writes the pedestal's gift: dealt, or
 /// moved to the swap in a game that starts past Rauru.
 pub(super) fn flag(on: &Words) -> Option<String> {
     let gift = GIFTS.iter().find(|g| g.is_pedestal())?;
     (gift.dealt(on) || past_rauru(on)).then(|| GOT.into())
-}
-
-/// The flow that gives the pedestal's gift where its pull can't: the
-/// swap.
-pub(super) fn caller() -> &'static str {
-    SWAP.get()
 }
 
 /// Grant `item` with its window, set `GOT`, then go on to `next`. Returns

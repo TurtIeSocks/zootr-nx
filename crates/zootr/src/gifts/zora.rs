@@ -10,10 +10,9 @@
 //! item comes from the melt or the shop, exactly once.
 
 use super::*;
+use crate::holders::gifts::givers::zora::*;
 
 pub(super) const FLOW: &Name = flow::SAGE_OF_WATER;
-/// The Bool the melt or the shop sets once the King's item is given.
-pub(super) const GIVEN: &str = "Randomizer_KingZora";
 /// The melt's grant.
 const MELT: [Call; 1] = [get(flow::GET_IN_EVENT_NOT_TURN_POS_CAMERA)];
 /// The King, thawed, who asks after the tunic.

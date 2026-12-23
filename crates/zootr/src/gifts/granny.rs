@@ -9,16 +9,8 @@
 
 use super::later::models;
 use super::*;
+use crate::holders::gifts::givers::granny::*;
 use crate::known::FlagName;
-
-/// Her flow.
-pub(super) const GRANNY: &Name = actor::NPC_HYLIA_053_ADULT;
-
-/// The Bool her check's sale sets, so that it sells once.
-pub(super) const SOLD: &str = "Randomizer_Granny";
-
-/// What a Blue Potion costs.
-pub(super) const PRICE: i32 = 100;
 
 /// The shop's rupee count, which opens before her offer.
 const SHOWN: (&Name, &Name) = (

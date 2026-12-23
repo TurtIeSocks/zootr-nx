@@ -8,10 +8,11 @@ use serde_json::{Value, json};
 
 use super::seed::Seed;
 use crate::checks::ItemCheck;
+use crate::holders::gifts;
 use crate::logic::added::sale;
 use crate::prices::{Part, Seller, TIERS};
 use crate::settings::{NewGame, Setting};
-use crate::shops::{self, Slot};
+use crate::shops::Slot;
 
 /// Each check of `checks` someone sells: its hash, seller and what its
 /// replaced sale asked. Every Great Fairy is there, her gift dealt or not:
@@ -24,7 +25,7 @@ fn sales<'a>(
         let slot = slots.iter().find(|s| s.hash() == check.hash);
         sale(check, slot).map(|(seller, vanilla)| (check.hash, seller, vanilla))
     });
-    let fairies = (shops::offerings())
+    let fairies = (gifts::offerings())
         .filter(|(hash, _)| !checks.iter().any(|c| c.hash == *hash))
         .map(|(hash, vanilla)| (hash, Seller::Fairy, vanilla));
     dealt.chain(fairies)

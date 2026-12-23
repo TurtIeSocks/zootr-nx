@@ -10,11 +10,11 @@ use ounce_formats::murmur3;
 
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
+use crate::holders::gifts::{self, offering, offerings};
 use crate::holders::{scrubs, shops};
 use crate::prices::{self, Seller};
 use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes};
-use crate::shops::{offering, offerings};
-use crate::{gifts, keys, pickups, silver};
+use crate::{keys, pickups, silver};
 
 /// One thing the solver adds to a check.
 pub struct Added {
@@ -364,7 +364,7 @@ mod tests {
             return;
         };
         let book = Book::load().unwrap();
-        let din = crate::shops::OFFERINGS[1].hash();
+        let din = crate::holders::gifts::OFFERINGS[1].hash();
         for gifts in [true, false] {
             let new_game = dear(gifts);
             let ctx = Ctx::unrolled(&new_game);

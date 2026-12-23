@@ -2,16 +2,6 @@
 
 use super::*;
 
-/// A song the frogs pay for, numbered as the game numbers the melodies.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Song {
-    Lullaby,
-    Epona,
-    Saria,
-    Sun,
-    Time,
-}
-
 /// Grants `item` once for `song`, between the frog's "Here, take this!" and
 /// its rupees. Every song shares that line, so `song` gets a copy of it.
 /// Returns the grant.

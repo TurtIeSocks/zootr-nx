@@ -390,7 +390,7 @@ pub(super) mod tests {
     use super::*;
 
     use crate::entrances::{Entrances, Spawns};
-    use crate::gifts;
+    use crate::holders::gifts;
     use crate::holders::scrubs;
     use crate::known::{actor, map};
     use crate::rules::{Have, holding};

@@ -1,16 +1,29 @@
-//! What a gift is: its giver's flow, its vanilla item, how the seed gives
-//! it (`How`), and what each kind of gift asks of the give pass.
+//! The checks an NPC hands over in an event flow rather than a chest: who
+//! gives each ([`GIFTS`]), what it is and how it reaches Link ([`How`]),
+//! which a new game deals, and which its opening gives. What a seed writes to
+//! give another item is `gifts`'.
 
-use anyhow::Result;
-use ounce_formats::Flowchart;
+pub mod call;
+mod found;
+pub mod givers;
+mod lookup;
+mod offerings;
+mod pocket;
+mod table;
 
-use super::{Call, GIFTS, frogs, granny, pedestal, said, scene_marks};
-use crate::flows::{self, Rewrites};
 use crate::known::{FlagName, MapName, Name, actor, flow, scene};
-use crate::settings::{
-    At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, Words, past_rauru,
-};
+use crate::settings::{At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, Words};
 
+pub use call::Call;
+use call::said;
+pub use found::OWN;
+use givers::{granny, pedestal};
+pub use lookup::*;
+pub use offerings::{OFFERINGS, Offering, offering, offerings};
+pub use pocket::{pinned, pocket};
+pub use table::GIFTS;
+
+/// A check an NPC gives.
 pub struct Gift {
     pub flow: &'static Name,
     /// Banc folder, for the spoiler.
@@ -22,12 +35,7 @@ pub struct Gift {
     pub setting: Option<At>,
 }
 
-/// An edit to one flow.
-pub(super) type Edit = fn(&mut Flowchart) -> Result<()>;
-
-/// Finds one event of a flow.
-pub(super) type Find = fn(&Flowchart) -> Result<u16>;
-
+/// How a gift reaches Link, which says how the seed gives another item.
 pub enum How {
     /// Rename the item in the grant and the "You got" window.
     InPlace,
@@ -61,23 +69,22 @@ pub enum How {
     /// the swap's or the opening's once the door is open.
     Pedestal,
     /// A sale of one item. The call to `call` at `price` that sells `sold`
-    /// sells the dealt item instead, and `gate` and `shop` edit the giver's
-    /// flow and the shop flow around it, whichever the sale needs.
+    /// sells the dealt item instead, and `by` says what else the
+    /// sale needs around it (`sales`).
     Sale {
         call: &'static [Call],
         sold: &'static Name,
         price: i32,
         found: Option<&'static FlagName>,
-        gate: Option<Edit>,
-        shop: Edit,
+        by: Merchant,
     },
     /// No grant in the vanilla game: the seed adds one of the dealt item,
-    /// once, before the event `at` finds (`rewards`). Given whenever dealt,
-    /// its vanilla item too.
-    Reward { at: Find },
+    /// once, as `by` thanks Link (`rewards`). Given whenever dealt, its
+    /// vanilla item too.
+    Reward { by: Payer },
     /// A `Reward` for one of the songs the frogs pay for (`frogs`). They
     /// share a flow, so the hash names the giver too.
-    Frogs { song: frogs::Song },
+    Frogs { song: Song },
     /// Granny's shop (`granny`): open from the start, her first sale the
     /// dealt item at Merchant Price with no bottle needed. Like every sale,
     /// edited whenever dealt, her own item too, since her shop is shut
@@ -88,6 +95,31 @@ pub enum How {
     Opening,
 }
 
+/// Who makes a [`How::Sale`].
+#[derive(Clone, Copy)]
+pub enum Merchant {
+    Medigoron,
+    BeanSeller,
+    Carpet,
+}
+
+/// Who pays a [`How::Reward`], where the vanilla game only thanks Link.
+#[derive(Clone, Copy)]
+pub enum Payer {
+    Beggar,
+    FishingPond,
+}
+
+/// A song the frogs pay for, numbered as the game numbers the melodies.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Song {
+    Lullaby,
+    Epona,
+    Saria,
+    Sun,
+    Time,
+}
+
 /// Scenes with a grant that a cutscene skip can cut, and the flow that starts
 /// each: the skip swaps the transition for the scene's played flag, and the
 /// grant is made right after it. Saria's gift is cut by the Saria skip,
@@ -95,7 +127,7 @@ pub enum How {
 /// `cutscenes::DEKU_DEATH`, the rest by the rule in `cut`, which keeps
 /// Sheik's Bolero, Minuet and Serenade: the sweep still starts those through
 /// their callers.
-pub(super) const SKIPPED_IN: [(&Name, &Name); 19] = [
+pub const SKIPPED_IN: [(&Name, &Name); 19] = [
     (scene::MELODY_GET_ZELDA, flow::DOOR_OF_TIME),
     (scene::KOKIRI_0155, flow::GOTO_HYRULE_CASTLE),
     (scene::KOKIRI_0130, ESCAPE),
@@ -147,9 +179,13 @@ impl Gift {
         }
     }
 
+    pub fn is_pedestal(&self) -> bool {
+        matches!(self.how, How::Pedestal)
+    }
+
     /// Whether the vanilla game has no grant for it, so the seed adds one
     /// (`rewards`).
-    pub(super) fn is_reward(&self) -> bool {
+    pub fn is_reward(&self) -> bool {
         matches!(self.how, How::Reward { .. } | How::Frogs { .. })
     }
 
@@ -161,11 +197,11 @@ impl Gift {
         let also = |s| ALSO.iter().any(|(own, pick)| *own == s && on.has(*pick));
         self.setting.is_none_or(|s| on.has(s) || also(s))
             && !(self.is_hundred_tokens() && !on.has(Setting::HundredTokenReward))
-            && !(self.item == crate::carpenters::CARD && on.has(GerudoFortress::Freed))
+            && !(self.item == super::carpenters::CARD && on.has(GerudoFortress::Freed))
     }
 
     /// Whether it's the House of Skulltula's reward for all 100 tokens.
-    pub(super) fn is_hundred_tokens(&self) -> bool {
+    pub fn is_hundred_tokens(&self) -> bool {
         self.flow == flow::GATHERING_TOKEN_GOLD && self.item == actor::OBJ_RUPEE_GOLD
     }
 
@@ -174,7 +210,7 @@ impl Gift {
     pub fn caller(&self) -> Option<&'static str> {
         match self.how {
             How::Later { caller, .. } => Some(caller.get()),
-            How::Pedestal => Some(pedestal::caller()),
+            How::Pedestal => Some(pedestal::SWAP.get()),
             _ => SKIPPED_IN
                 .iter()
                 .find(|s| s.0 == self.flow)
@@ -182,31 +218,9 @@ impl Gift {
         }
     }
 
-    /// Whether its own grant can't run: the pedestal's in a game past Rauru,
-    /// or a scene a cutscene skip cut.
-    pub(super) fn lost(&self, on: &Words, rewrites: &Rewrites) -> Result<bool> {
-        match self.how {
-            How::Pedestal => Ok(past_rauru(on)),
-            _ => self.skipped(rewrites),
-        }
-    }
-
-    /// Whether a cutscene skip already swapped its scene's transition in
-    /// `rewrites`, so the scene never plays and its own grant is lost.
-    pub(super) fn skipped(&self, rewrites: &Rewrites) -> Result<bool> {
-        let Some(caller) = self.caller() else {
-            return Ok(false);
-        };
-        let Some(data) = rewrites.get(&flows::rel(caller)) else {
-            return Ok(false);
-        };
-        let flow = flows::parse(caller, data)?;
-        Ok(scene_marks(&flow, self.flow).0.is_empty())
-    }
-
     /// The items its scene grants: the gift's own, and the one a cut
     /// `then` hands over after it.
-    pub(crate) fn items(&self) -> Vec<&'static str> {
+    pub fn items(&self) -> Vec<&'static str> {
         let then = match self.how {
             How::Cut { then } => then,
             _ => None,
@@ -231,11 +245,6 @@ impl Gift {
     pub fn is_sale(&self) -> bool {
         self.vanilla_price().is_some()
     }
-}
-
-/// What the merchant check `hash` asks in the vanilla game, if it's one.
-pub fn sale_price(hash: u64) -> Option<i32> {
-    GIFTS.iter().find(|g| g.hash() == hash)?.vanilla_price()
 }
 
 #[cfg(test)]

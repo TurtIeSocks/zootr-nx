@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Result, ensure};
-use oot_api::{Check, Placement};
+use oot_api::Placement;
 use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
@@ -19,9 +19,8 @@ use crate::flows::{
 };
 use crate::known::{FlagName, Name, field, flag, flow, item};
 
-/// The chest that holds the Hookshot, then the one with the heart piece.
-pub const HOOKSHOT_CHEST: Check = Check::GraveyardDampeRaceHookshotChest;
-pub const HEART_CHEST: Check = Check::GraveyardDampeRaceHeartPieceChest;
+pub use crate::holders::gifts::{HEART_CHEST, HOOKSHOT_CHEST};
+
 /// The Blue and Red Rupee chests, the race's repeat prizes. They stay
 /// vanilla, the maintainer's call (EIE spec, row 8).
 pub const REPEAT_CHESTS: [Placement; 2] = [

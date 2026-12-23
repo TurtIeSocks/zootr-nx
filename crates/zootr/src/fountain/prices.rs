@@ -9,9 +9,9 @@ use ounce_formats::{EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
+use crate::holders::gifts::{OFFERINGS, Offering};
 use crate::known::{field, flow, scene};
 use crate::prices::Asking;
-use crate::shops::{OFFERINGS, Offering};
 
 /// Each Great Fairy's offering on this seed, where it isn't her own.
 fn moved(asking: &Asking) -> impl Iterator<Item = (&'static Offering, i32)> + '_ {

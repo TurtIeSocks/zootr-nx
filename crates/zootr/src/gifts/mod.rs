@@ -1,13 +1,11 @@
 //! Checks an NPC hands over in an event flow rather than a chest.
 
-mod call;
 pub(crate) mod cucco;
 mod cutscene;
 mod display;
 pub(crate) mod egg;
 mod found;
 mod frogs;
-mod gift;
 mod granny;
 mod kokiri_shop;
 mod later;
@@ -22,37 +20,25 @@ pub use potion::DONE as BOTTLE_TUTORIAL_DONE;
 mod rewards;
 mod rewrite;
 mod rock_circle;
-mod rolling;
 mod rules;
 mod sales;
-mod table;
 mod weeding;
 mod windmill;
 mod zora;
 
-use sales::{
-    BEAN_SELLER, BEAN_SELLER_SOLD, CARPET_BOMBCHUS, CARPET_MERCHANT, CARPET_SALE, CARPET_SOLD,
-    MEDIGORON, MEDIGORON_SALE, MEDIGORON_SOLD, SIMPLE_SHOP,
-};
-
+pub use crate::holders::gifts::*;
 pub use found::flags;
 pub use later::scene_marks;
 pub use lines::lines;
 pub use lookup::*;
-pub use pocket::{pinned, pocket};
 pub use rules::Rules;
 pub(crate) use rules::biggoron_ready;
-pub use table::GIFTS;
 
-pub use call::Call;
-use call::*;
 use cutscene::{cut, stay};
-use gift::{Edit, Find};
-pub use gift::{Gift, How, sale_price};
 use later::{grant_after, silence_calls};
-use pocket::grant_before_save;
+use pocket::{grant_before_save, moved_to};
 use rewrite::*;
-use sales::sell;
+use sales::{SIMPLE_SHOP, sell};
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -69,18 +55,20 @@ use crate::flows::{
     is_local, only, param, params_mut, running, set_true, set_true_after, string,
 };
 use crate::grant::POUCH;
+use crate::holders::gifts::call::*;
+use crate::holders::gifts::givers::BIGGORON;
+#[cfg(test)]
+use crate::holders::gifts::givers::HEART;
 use crate::known::{FlagName, Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{Setting, past_rauru};
-use crate::{cows, dampe, pickups, scrubs, shops};
+use crate::{cows, pickups, scrubs, shops};
+
+/// An edit to one flow.
+type Edit = fn(&mut Flowchart) -> Result<()>;
 
 /// The weeding Kokiri's flow (`weeding`).
 pub(crate) const WEEDING: &Name = actor::NPC_KOKIRI_005_CHILD;
-
-const HEART: &Name = actor::OBJ_HEART_PIECE;
-
-/// Biggoron, who hands over the sword three days after the claim check.
-const BIGGORON: &Name = actor::NPC_GORON_BIGGORON_ADULT;
 
 /// The query for how long since a wait began. Case 0 is "long enough".
 const ELAPSED: &Name = flow::EVENT_QUERY_CHECK_ELAPSED_TIME;
@@ -92,13 +80,6 @@ const FOUNTAIN_ENTRY: &Name = flow::SUB_PLAY_OCARINA_SEQUENCE_FAIRY_FOUNTAIN;
 
 /// The Bool the game checks before any fountain but Din's opens.
 const DIN_FIRE: &FlagName = flag::IS_GET_ITEM_DIN_FIRE;
-
-/// Stands for the played flag of the gift's own scene, `HavePlayedEvent.`
-/// then its flow, which the game's name tables don't list.
-const SCENE_PLAYED: &FlagName = flag::HAVE_PLAYED_EVENT;
-
-/// Rauru's scene, which the open Door of Time skips.
-const RAURU: &Name = scene::SAGE_ROOM_0005;
 
 /// The "You got" window.
 const WINDOW: &Name = flow::DISPLAY_GET_BY_ACTOR_NAME;
@@ -140,7 +121,7 @@ const UNSTUCK: [(&Name, Edit); 3] = [
         actor::NPC_HYLIA_048_BOTTLE_SHOP,
         sales::rewards_into_a_full_wallet,
     ),
-    (potion::FLOW, potion::ends_with_the_gift),
+    (givers::potion::FLOW, potion::ends_with_the_gift),
 ];
 
 /// Write each gift whose item changed, and what the settings ask of the
@@ -196,7 +177,7 @@ pub fn give_all(
         }
         let placement = if pocket {
             Placement::Pocket
-        } else if gift.lost(on, rewrites)? {
+        } else if later::lost(gift, on, rewrites)? {
             Placement::Lost
         } else {
             Placement::Scene
@@ -237,9 +218,9 @@ pub fn give_all(
         let shop = gift.is_sale() && !drops.contains_key(&gift.hash());
         if leveled && !pocket && !shop {
             // The grant moved to the caller when its scene can't play.
-            let at = given.then(|| gift.moved_to(placement)).flatten();
+            let at = given.then(|| moved_to(gift, placement)).flatten();
             // Talon's wake grants Weird Egg ✅ too, outside what Malon took.
-            let only = (at.is_none() && !took.is_empty() && !egg::is(gift)).then_some(took);
+            let only = (at.is_none() && !took.is_empty() && !is_weird_egg(gift)).then_some(took);
             by_level.insert((at.unwrap_or(gift.flow), item, only));
             if let How::Added { also } = gift.how {
                 by_level.extend(also.iter().map(|flow| (flow.get(), item, None)));
@@ -251,7 +232,7 @@ pub fn give_all(
         if gift.flow == zora::FLOW {
             zora::deal(romfs, rewrites, item)?;
         }
-        if egg::is(gift) && !pocket {
+        if is_weird_egg(gift) && !pocket {
             egg::from_talon(romfs, flows, rewrites, item)?;
         }
         for (_, flow, call) in FORETOLD.iter().filter(|f| f.0 == gift.flow) {
@@ -350,8 +331,8 @@ fn give(
             }
             How::Later { call, .. } => silence_calls(flow, call, gift.item),
             How::Added { .. } | How::Opening => Ok(()),
-            How::Reward { at } => {
-                rewards::reward(flow, flows, at, item, found()?).map(|g| took = vec![g])
+            How::Reward { by } => {
+                rewards::reward(flow, flows, by, item, found()?).map(|g| took = vec![g])
             }
             How::Frogs { song } => {
                 frogs::thank(flow, flows, song, item, found()?).map(|g| took = vec![g])
@@ -361,22 +342,29 @@ fn give(
                 call,
                 sold,
                 price,
-                gate,
+                by,
                 ..
             } => {
                 sell(flow, call, sold, price, item)?;
+                let (gate, _) = sales::around(by);
                 gate.map_or(Ok(()), |g| g(flow))?;
                 let to = merchants.of(gift.hash(), price);
                 sales::reprice(flow, item, price, to, kept.as_deref())
             }
-            How::Shop => granny::open(flow, flows, item, merchants.of(gift.hash(), granny::PRICE))
-                .map(|t| took = t),
+            How::Shop => granny::open(
+                flow,
+                flows,
+                item,
+                merchants.of(gift.hash(), givers::granny::PRICE),
+            )
+            .map(|t| took = t),
         })?;
-        if let How::Sale { shop, .. } = gift.how {
+        if let How::Sale { by, .. } = gift.how {
+            let (_, shop) = sales::around(by);
             flows::edit(romfs, rewrites, SIMPLE_SHOP, shop)?;
         }
     }
-    if let Some(to) = gift.moved_to(placement) {
+    if let Some(to) = moved_to(gift, placement) {
         flows::edit(romfs, rewrites, to, |f| {
             match (gift.is_pedestal(), placement == Placement::Pocket) {
                 (true, _) => pedestal::in_swap(romfs, f, flows, item),

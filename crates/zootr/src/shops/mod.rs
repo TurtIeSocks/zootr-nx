@@ -10,7 +10,6 @@ mod captions;
 pub(crate) mod cursors;
 mod gaps;
 pub mod gate;
-mod price;
 pub mod rupees;
 mod signs;
 pub mod sold;
@@ -34,7 +33,6 @@ use crate::standins::{Stand, StandIn};
 pub use crate::holders::shops::*;
 pub use captions::captions;
 pub use gaps::gaps;
-pub use price::{OFFERINGS, Offering, offering, offerings};
 pub use steps::Shelves;
 
 /// The goods' name under the browse cursor.

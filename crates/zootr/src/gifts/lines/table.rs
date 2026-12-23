@@ -2,8 +2,9 @@
 
 use std::sync::LazyLock;
 
-use super::super::{BEAN_SELLER, BIGGORON, GIFTS, Gift, HEART, cucco, granny, kokiri_shop};
 use crate::dampe;
+use crate::holders::gifts::givers::{BEAN_SELLER, BIGGORON, HEART, cucco, granny, kokiri_shop};
+use crate::holders::gifts::{GIFTS, Gift};
 use crate::known::{Name, actor, field, flow, item, scene};
 use crate::scrubs;
 

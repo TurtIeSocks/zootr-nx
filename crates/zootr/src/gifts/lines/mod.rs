@@ -9,7 +9,7 @@ use anyhow::{Result, ensure};
 use ounce_formats::{Event, EventKind, Flowchart, Params};
 use ounce_romfs::Romfs;
 
-use super::{Gift, NAME, item_at, levels};
+use super::{Gift, NAME, item_at, later, levels};
 use crate::checks::Drop;
 use crate::flows::{self, Rewrites, param, params_mut, string};
 use crate::known::{Name, field, flow};
@@ -161,7 +161,7 @@ pub(super) fn retalk(
     for d in dealt(drops).filter(|d| !d.in_place) {
         // A scene a skip never plays says nothing.
         if let Some(gift) = d.gift
-            && gift.skipped(rewrites)?
+            && later::skipped(gift, rewrites)?
         {
             continue;
         }

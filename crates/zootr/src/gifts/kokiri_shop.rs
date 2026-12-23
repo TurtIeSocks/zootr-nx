@@ -7,12 +7,7 @@
 //! item and sets it, and the repeat gift is never reached.
 
 use super::*;
-
-pub(super) const FLOW: &Name = actor::NPC_KOKIRI_001_SHOP_CHILD;
-/// The Bool set once the shopkeeper's gift is given.
-pub(super) const GIVEN: &str = "Randomizer_KokiriShopGift";
-/// The gift's grant, in both the first and the repeat gift.
-pub(super) const CALL: [Call; 1] = [get(flow::GET_IN_EVENT_MASK)];
+use crate::holders::gifts::givers::kokiri_shop::*;
 
 /// Give the shopkeeper's gift once, whatever the seed dealt there.
 /// Runs before the gifts are dealt, which rename its grant and repoint
