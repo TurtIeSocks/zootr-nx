@@ -1,13 +1,14 @@
 //! The Status panel: Link's meters, gear, age and counters, each a save
 //! value with the field it edits in.
 
-use ounce_formats::{Save, murmur3};
+use ounce_formats::Save;
 use serde::Serialize;
 
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{ItemName, flag, item};
+use zootr_game::known::{ItemName, item};
 use zootr_game::names;
 use zootr_game::saved::{self, Saved, String64};
+use zootr_game::savefile;
 use zootr_game::value::{self, Input};
 use zootr_ids::pouch::Pouch;
 use zootr_ids::starting::{LIFE_PER_HEART, MOST_HEARTS};
@@ -150,16 +151,15 @@ pub fn status(gd: &GameData, pouch: &Pouch, save: &Save) -> Vec<StatusField> {
             value::decode(gd, e.kind, save.element(e, 0)?),
         ))
     };
-    let int = |id: Saved<saved::Int>| read(id.id()).and_then(|(_, v)| v.parse::<i32>().ok());
-    let age = murmur3(flag::SEQUENCE_IS_CHILDHOOD);
+    let age = saved::CHILDHOOD.id();
     let mut out: Vec<StatusField> = FIELDS
         .iter()
         .filter_map(|spec| {
             let (kind, value) = read(spec.hash)?;
             let max = match spec.hash {
                 h if h == saved::MAX_HEARTS.id() => Some(MAX_HEARTS),
-                h if h == saved::HEARTS.id() => int(saved::MAX_HEARTS),
-                h if h == saved::MAGIC.id() => int(saved::MAX_MAGIC),
+                h if h == saved::HEARTS.id() => savefile::read(save, saved::MAX_HEARTS),
+                h if h == saved::MAGIC.id() => savefile::read(save, saved::MAX_MAGIC),
                 h if h == saved::RUPEES.id() => pouch.cap_of_bag(item::WALLET_SMALL.get(), save),
                 _ => None,
             };

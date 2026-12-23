@@ -5,10 +5,13 @@ use std::path::Path;
 
 use anyhow::{Result, anyhow, bail};
 
-use super::{Bridge, Deadline, Memory, Places, global, in_order, mach, read, set};
+use super::{
+    Bridge, Deadline, Memory, Places, global, in_order, mach, read, read_as, set, write_as,
+};
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::field;
+use zootr_game::saved::{Reads, Saved, Writes};
 use zootr_hook::Build;
 use zootr_patch::patch::Hook;
 use zootr_services::config::Target;
@@ -180,7 +183,7 @@ impl Game {
     fn running(&self, main_of: impl Fn(&Build) -> u64) -> Release {
         let found = Hook::all().iter().find(|h| {
             let at = main_of(&h.build) + u64::from(h.id_at);
-            self.read(at, h.note().len()).is_ok_and(|id| id == h.note())
+            Memory::read(self, at, h.note().len()).is_ok_and(|id| id == h.note())
         });
         found.map_or_else(
             || {
@@ -276,6 +279,16 @@ impl Game {
         set(self, self.global, hash, value)
     }
 
+    /// See [`read_as`].
+    pub fn read<K: Reads>(&self, id: Saved<K>) -> Result<K::Value> {
+        read_as(self, self.global, id)
+    }
+
+    /// See [`write_as`].
+    pub fn write<K: Writes>(&self, id: Saved<K>, value: K::Value) -> Result<()> {
+        write_as(self, self.global, id, value)
+    }
+
     /// The game's mapped regions: start, size and protection (read 1,
     /// write 2, execute 4). Read directly only.
     pub fn regions(&self) -> Result<Vec<(u64, usize, i32)>> {
@@ -301,10 +314,15 @@ mod tests {
             places: Places::default(),
             deadline: Deadline::default(),
         };
-        assert!(!game.read(0x1000, 4).unwrap_err().is::<OutOfTime>());
+        let read = || Memory::read(&game, 0x1000, 4);
+        assert!(!read().unwrap_err().is::<OutOfTime>());
         game.deadline().now();
-        assert!(game.read(0x1000, 4).unwrap_err().is::<OutOfTime>());
-        assert!(game.write(0x1000, &[0]).unwrap_err().is::<OutOfTime>());
+        assert!(read().unwrap_err().is::<OutOfTime>());
+        assert!(
+            Memory::write(&game, 0x1000, &[0])
+                .unwrap_err()
+                .is::<OutOfTime>()
+        );
         assert!(
             game.read_many(&[(0x1000, 4)])
                 .unwrap_err()

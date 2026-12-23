@@ -21,6 +21,7 @@ use std::fmt;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::murmur3;
 use serde::{Deserialize, Serialize};
 use zootr_hook::ui::Buttons;
 use zootr_hook::ui::songs::{self, Note, Notes};
@@ -248,15 +249,15 @@ impl fmt::Display for Played {
 }
 
 /// Whether the ocarina is out, taking notes.
-fn out<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<bool> {
-    Ok(live::read(dev.game(), gd, dev.global(), SCREEN.id())? == OCARINA)
+fn out<M: Memory>(dev: &Dev<M>) -> Result<bool> {
+    Ok(dev.read(SCREEN)? == murmur3(OCARINA))
 }
 
 /// Wait up to `within` for the ocarina to be `want` (out or away).
-fn until<M: Memory>(dev: &Dev<M>, gd: &GameData, want: bool, within: Duration) -> Result<bool> {
+fn until<M: Memory>(dev: &Dev<M>, want: bool, within: Duration) -> Result<bool> {
     let start = Instant::now();
     loop {
-        if out(dev, gd)? == want {
+        if out(dev)? == want {
             return Ok(true);
         }
         if start.elapsed() >= within {
@@ -310,10 +311,10 @@ pub fn play<M: Memory, I: Input>(
         None => recorded(dev, gd)?,
     };
     let map = dev.state()?.map;
-    if !out(dev, gd)? {
+    if !out(dev)? {
         input.press("Left")?;
-        if !until(dev, gd, true, OUT)? {
-            let screen = live::read(dev.game(), gd, dev.global(), SCREEN.id())?;
+        if !until(dev, true, OUT)? {
+            let screen = gd.name(dev.read(SCREEN)?);
             bail!(
                 "the ocarina didn't come out (the screen reads {screen}): Link needs one, and a plain screen"
             )
@@ -323,7 +324,7 @@ pub fn play<M: Memory, I: Input>(
     trace::trace(dev, input, &steps(&notes), 0.0, None)?;
     let (registered, mut changes) = listen(
         in_songbook,
-        |within| until(dev, gd, false, within),
+        |within| until(dev, false, within),
         || watch.changes(),
         || input.press("B"),
     )?;

@@ -4,13 +4,13 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Save, murmur3};
+use ounce_formats::Save;
 use serde::Serialize;
 
 use super::stamp;
 use zootr_edits::inventory::{Cell, Glyph, Inventory, STATS};
-use zootr_game::known::{flag, item};
-use zootr_game::saved::{MAX_HEARTS, RUPEES};
+use zootr_game::known::item;
+use zootr_game::saved::{CHILDHOOD, MAX_HEARTS, RUPEES};
 use zootr_game::savefile;
 use zootr_ids::grid::Section;
 
@@ -80,8 +80,7 @@ fn row(inv: &Inventory, dir: &Path, slot: u8) -> SlotRow {
 
 /// Fills `row` with what `save` holds.
 fn summarise(row: &mut SlotRow, inv: &Inventory, save: &Save) {
-    let scalar = |h| save.get(h).and_then(|e| save.scalar(e));
-    row.child = scalar(murmur3(flag::SEQUENCE_IS_CHILDHOOD)).map(|v| v != 0);
+    row.child = savefile::read(save, CHILDHOOD);
     let cells = inv.read(save).cells();
     let of = |section| {
         cells
@@ -100,10 +99,10 @@ fn summarise(row: &mut SlotRow, inv: &Inventory, save: &Save) {
         .and_then(|c| c.count);
     // In STATS' order.
     let values = [
-        scalar(MAX_HEARTS.id()).map(|v| v as i32),
+        savefile::read(save, MAX_HEARTS),
         Some(songs as i32),
         tokens,
-        scalar(RUPEES.id()).map(|v| v as i32),
+        savefile::read(save, RUPEES),
     ];
     row.stats = (STATS.iter().zip(values))
         .filter_map(|(&(label, icon, glyph, per), value)| {

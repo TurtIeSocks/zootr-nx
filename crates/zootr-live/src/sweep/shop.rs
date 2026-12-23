@@ -8,12 +8,12 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result};
 
 use super::judge::Judge;
-use super::spot::{ALONE, BEAT, RUPEES, Step, Sweeper};
+use super::spot::{ALONE, BEAT, Step, Sweeper};
 use super::verdict::Evidence;
 use crate::live;
 use crate::play::Input;
 use zootr_game::known::{FlagName, flag};
-use zootr_game::saved::SHOP_PRICE;
+use zootr_game::saved::{RUPEES, SHOP_PRICE};
 
 /// The shop cursor: the shelf spot browsing points at, -1 before it.
 pub(super) const CURSOR: &FlagName = flag::SHOP_SELECT_ITEM_INDEX;
@@ -58,13 +58,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             // Exactly the price: a buy that leaves more than the wallet
             // holds is refused as a full bag, rupees the most often (Mac,
             // 2026-11-14).
-            let price = live::read(self.dev.game(), self.gd, self.dev.global(), SHOP_PRICE.id())?;
-            live::set(
-                self.dev.game(),
-                self.dev.global(),
-                live::hash(RUPEES.0)?,
-                &price,
-            )?;
+            self.dev.write(RUPEES, self.dev.read(SHOP_PRICE)?)?;
             for _ in 0..BUY {
                 self.input.press("A")?;
                 sleep(BEAT);

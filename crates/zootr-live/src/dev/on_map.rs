@@ -1,7 +1,7 @@
 //! Where Link is on the map as the app draws it, and which of its floors'
 //! drawings the running game shows.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde::Serialize;
 
 use super::Dev;
@@ -69,8 +69,7 @@ impl Dev {
     pub fn floors_drawn(&self, floors: &DungeonFloors) -> Result<Following> {
         let (game, global) = (self.game(), self.global());
         let bools = live::bools(game, global, &states::BOOLS.map(Saved::id))?;
-        let level = live::value(game, global, WATER_TEMPLE_LEVEL.id())?;
-        let level = i32::from_le_bytes(level.get(..4).context("a short water level")?.try_into()?);
+        let level = self.read(WATER_TEMPLE_LEVEL)?;
         Ok(states::following(floors, |hash| {
             match states::BOOLS.iter().position(|b| b.id() == hash) {
                 Some(i) => i64::from(bools[i]),

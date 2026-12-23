@@ -154,7 +154,7 @@ pub fn on_zr<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<String> {
     } else {
         ZR_ADULT
     };
-    live::read(dev.game(), gd, dev.global(), zr.id())
+    Ok(gd.name(dev.read(zr)?))
 }
 
 /// Give `item` (a name `give` takes or a `--start` word) and press it in

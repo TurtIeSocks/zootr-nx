@@ -6,7 +6,7 @@
 use std::fmt;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 
 use super::Dev;
 use crate::live::Memory;
@@ -33,9 +33,7 @@ impl std::error::Error for Died {}
 impl<M: Memory> Dev<M> {
     /// Link's hearts now, in quarters.
     pub fn hearts(&self) -> Result<i32> {
-        let bytes = self.value_of(zootr_game::saved::HEARTS.id())?;
-        let quarters = bytes.get(..4).context("Link's hearts are under 4 bytes")?;
-        Ok(i32::from_le_bytes(quarters.try_into()?))
+        self.read(zootr_game::saved::HEARTS)
     }
 
     /// Link has no hearts left. The title screen, with no Link, has none

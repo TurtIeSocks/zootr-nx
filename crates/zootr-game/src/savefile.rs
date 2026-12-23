@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::gamedata::GameData;
 use crate::known::field;
 use crate::plain::Plain;
+use crate::saved::{Reads, Saved};
 use crate::{durable, rng, value};
 
 /// Slot `n`'s save under a save folder.
@@ -72,6 +73,13 @@ pub fn to_default(like: &Byml, raw: u32) -> Option<Byml> {
 
 fn default(gd: &GameData, e: SaveEntry) -> Option<u32> {
     raw(gd.entry(e.hash)?.look(field::DEFAULT_VALUE)?)
+}
+
+/// What `id` holds in `save`, as its own type. `None` for an entry the save
+/// doesn't hold, or holds as another type.
+pub fn read<K: Reads>(save: &Save, id: Saved<K>) -> Option<K::Value> {
+    let e = save.get(id.id()).filter(|e| e.kind == K::KIND)?;
+    K::read(save.element(e, 0)?)
 }
 
 /// Every value this tool can read, rendered: `None` for types it can't.
@@ -457,12 +465,31 @@ pub fn in_save(save: &Save) -> impl Fn(u32) -> Option<u32> + '_ {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::saved;
 
     fn unix_now() -> u32 {
         SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
             .unwrap()
             .as_secs() as u32
+    }
+
+    #[test]
+    fn an_entry_reads_as_its_own_type_from_a_save() {
+        let mut text = b"FakeHill_Child".to_vec();
+        text.resize(64, 0);
+        let save = Save::build(&[
+            (1, "Int", (-5i32).to_le_bytes().into()),
+            (2, "Bool", vec![1, 0, 0, 0]),
+            (3, "String64", text),
+        ])
+        .unwrap();
+        assert_eq!(read(&save, Saved::<saved::Int>::at(1)), Some(-5));
+        assert_eq!(read(&save, Saved::<saved::Bool>::at(2)), Some(true));
+        let map = read(&save, Saved::<saved::String64>::at(3));
+        assert_eq!(map.as_deref(), Some("FakeHill_Child"));
+        assert_eq!(read(&save, Saved::<saved::Bool>::at(1)), None, "an Int");
+        assert_eq!(read(&save, Saved::<saved::Int>::at(9)), None);
     }
 
     #[test]

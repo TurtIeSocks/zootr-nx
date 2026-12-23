@@ -78,7 +78,7 @@ impl Live {
 
     /// [`SCREEN`] reads `name`.
     fn screen_is(&self, name: &str) -> Result<bool> {
-        Ok(self.get(SCREEN.id())? == self.gd.name(live::hash(name)?))
+        Ok(self.dev.read(SCREEN)? == live::hash(name)?)
     }
 }
 
@@ -134,7 +134,7 @@ impl Game for Live {
 
     fn died(&mut self) -> Result<bool> {
         let loading = self.screen_is(SCREEN_LOADING)?;
-        Ok(self.deaths.died(self.get(DEATHS.id())?.parse()?, loading))
+        Ok(self.deaths.died(self.dev.read(DEATHS)?, loading))
     }
 
     fn kill(&mut self) -> Result<()> {

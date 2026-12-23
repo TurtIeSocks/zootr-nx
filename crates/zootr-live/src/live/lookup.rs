@@ -14,6 +14,7 @@ use super::{
     Memory, Row, TYPES, Values, entries_pointer, items, manager, quad, show, sized, table, word,
 };
 use zootr_game::gamedata::GameData;
+use zootr_game::saved::{Reads, Saved, Writes};
 use zootr_game::value;
 
 /// A value's row of [`TYPES`] and its index in that table, or `None` for a
@@ -215,6 +216,40 @@ pub fn value_with(
 /// The bytes of `hash`'s current value, held inline.
 pub fn value(mem: &impl Memory, global: u64, hash: u32) -> Result<Vec<u8>> {
     Ok(value_with(mem, global, hash, &[])?.0)
+}
+
+/// What `id` holds now, as its own type. An entry the game holds as another
+/// type is refused.
+pub fn read_as<K: Reads>(mem: &impl Memory, global: u64, id: Saved<K>) -> Result<K::Value> {
+    let inline = |row: &Row, entry| match row.3 {
+        Inline(off, len) if row.1 == K::KIND => Some((entry + off as u64, len)),
+        _ => None,
+    };
+    let (mut got, _) = read_checked(mem, global, &[id.id()], inline, &[])?;
+    match got.remove(0) {
+        Some((_, _, Some(bytes))) => K::read(&bytes).with_context(|| format!("{id} is cut short")),
+        Some((row, ..)) => bail!("{id} is {} in the game, not {}", row.1, K::KIND),
+        None => Err(Unheld(id.id()).into()),
+    }
+}
+
+/// [`set`]s `id` to a value of its own type. An entry the game holds as
+/// another type is refused.
+pub fn write_as<K: Writes>(
+    mem: &impl Memory,
+    global: u64,
+    id: Saved<K>,
+    value: K::Value,
+) -> Result<()> {
+    if let Some((row, _)) = find(mem, global, id.id())? {
+        ensure!(
+            row.1 == K::KIND,
+            "{id} is {} in the game, not {}",
+            row.1,
+            K::KIND
+        );
+    }
+    set(mem, global, id.id(), &value.to_string())
 }
 
 fn find(mem: &impl Memory, global: u64, hash: u32) -> Result<Option<(&'static Row, u64)>> {
@@ -490,6 +525,8 @@ fn set_blob(mem: &impl Memory, at: u64, e: &[u8], copy: usize, value: &str) -> R
 
 #[cfg(test)]
 mod tests {
+    use zootr_game::saved;
+
     use super::super::tests::{Fake, HEAD, entry, game, hash, ints};
     use super::*;
 
@@ -685,6 +722,33 @@ mod tests {
         assert_eq!((kind, at, len), ("Int", 0x10000 + 0x28 + 0x1c, 4));
         assert_eq!(mem.u32(at).unwrap(), 7);
         assert!(locate(&mem, 0x1000, 0xdead).is_err());
+    }
+
+    /// An entry of `K`, the first in its table.
+    fn first<K>(slot: usize) -> Saved<K> {
+        Saved::at(hash(slot, 0))
+    }
+
+    #[test]
+    fn an_entry_reads_and_writes_as_its_own_type() {
+        let mem = ints([5, 7]);
+        assert_eq!(read_as(&mem, 0x1000, first::<saved::Int>(2)).unwrap(), 5);
+        write_as(&mem, 0x1000, first::<saved::Int>(2), 42).unwrap();
+        assert_eq!(read_as(&mem, 0x1000, first::<saved::Int>(2)).unwrap(), 42);
+        assert_eq!(value(&mem, 0x1000, hash(2, 1)).unwrap(), 7i32.to_le_bytes());
+    }
+
+    #[test]
+    fn an_entry_of_another_type_than_its_row_says_is_refused() {
+        let mem = ints([1, 7]);
+        for err in [
+            read_as(&mem, 0x1000, first::<saved::Bool>(2)).unwrap_err(),
+            write_as(&mem, 0x1000, first::<saved::Bool>(2), true).unwrap_err(),
+        ] {
+            assert_eq!(err.to_string(), "#0000a020 is Int in the game, not Bool");
+        }
+        assert_eq!(value(&mem, 0x1000, hash(2, 0)).unwrap(), 1i32.to_le_bytes());
+        assert!(read_as(&mem, 0x1000, Saved::<saved::Int>::at(0xdead)).is_err());
     }
 
     #[test]

@@ -20,7 +20,7 @@ use zootr_game::checks::Swap;
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{FlagName, FlowName, flag, item, scene};
-use zootr_game::saved;
+use zootr_game::saved::{self, Reads, Saved, Writes};
 use zootr_ids::ammo;
 use zootr_patch::patch;
 
@@ -97,9 +97,6 @@ const SWAP_WAIT: Duration = Duration::from_secs(25);
 /// The least time between looks for the hook's answer.
 const POLL: Duration = Duration::from_millis(20);
 /// GameData names the state reads.
-const MAP: &FlagName = flag::SEQUENCE_CURRENT_BANC;
-const IS_CHILD: &FlagName = flag::SEQUENCE_IS_CHILDHOOD;
-const LOADING: &FlagName = flag::SEQUENCE_IS_LOADING_BANC;
 /// Set as the title's menu opens.
 const TITLE: &FlagName = flag::UI_DEBUG_IS_OPENED_TITLE;
 /// The item the last get window named.
@@ -281,19 +278,23 @@ impl<M: Memory> Dev<M> {
         self.global
     }
 
-    fn value(&self, name: &str) -> Result<Vec<u8>> {
-        self.value_of(live::hash(name)?)
+    /// What `id` holds now.
+    pub fn read<K: Reads>(&self, id: Saved<K>) -> Result<K::Value> {
+        live::read_as(&self.game, self.global, id)
     }
 
-    fn value_of(&self, hash: u32) -> Result<Vec<u8>> {
-        live::value(&self.game, self.global, hash)
+    /// Set what `id` holds.
+    pub fn write<K: Writes>(&self, id: Saved<K>, value: K::Value) -> Result<()> {
+        live::write_as(&self.game, self.global, id, value)
+    }
+
+    fn value(&self, name: &str) -> Result<Vec<u8>> {
+        live::value(&self.game, self.global, live::hash(name)?)
     }
 
     /// Link's yaw in radians: he faces `(sin, 0, cos)` of it.
     pub fn yaw(&self) -> Result<f32> {
-        let bytes = self.value_of(saved::YAW.id())?;
-        ensure!(bytes.len() == 4, "Link's yaw is {} bytes", bytes.len());
-        Ok(floats::<1>(&bytes)[0])
+        self.read(saved::YAW)
     }
 
     /// The dungeons with a map whose map Link hasn't found, by their
@@ -349,21 +350,19 @@ impl<M: Memory> Dev<M> {
 
     /// Whether Link is a child.
     pub fn child(&self) -> Result<bool> {
-        self.flag(IS_CHILD)
+        self.read(saved::CHILDHOOD)
     }
 
     /// The map Link is in.
     pub fn map(&self) -> Result<String> {
-        let map = self.value(MAP)?;
-        let map = map.split(|&b| b == 0).next().unwrap_or_default();
-        Ok(String::from_utf8_lossy(map).into())
+        self.read(saved::MAP)
     }
 
     pub fn state(&self) -> Result<State> {
         Ok(State {
             map: self.map()?,
             child: self.child()?,
-            loading: self.flag(LOADING)?,
+            loading: self.read(saved::LOADING)?,
             event: self.event()?,
             switches: self.switches()?,
         })
@@ -375,7 +374,7 @@ impl<M: Memory> Dev<M> {
     pub fn busy(&self) -> Result<bool> {
         let slot = [(self.events_slot(), 8)];
         let (loading, slot) =
-            live::value_with(&self.game, self.global, live::hash(LOADING)?, &slot)?;
+            live::value_with(&self.game, self.global, saved::LOADING.id(), &slot)?;
         Ok(loading[0] & 1 == 1 || self.event_under(u64::from_le_bytes(slot[0][..].try_into()?))?)
     }
 
@@ -552,12 +551,7 @@ impl<M: Memory> Dev<M> {
         let done = self.ask(&request)?;
         if done == UNANSWERED {
             if matches!(request, Request::Age(..)) {
-                live::set(
-                    &self.game,
-                    self.global,
-                    live::hash(IS_CHILD)?,
-                    &was.to_string(),
-                )?;
+                self.write(saved::CHILDHOOD, was)?;
             }
             bail!("{NOT_TAKEN} to {place}");
         }
