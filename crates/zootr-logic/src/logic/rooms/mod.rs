@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use anyhow::{Context, Result};
 
 use crate::dungeon::Dungeon;
-use crate::rules::rooms::{MAIN, Place, Room, Water, part_of, place_of, spot};
+use crate::rules::rooms::{MAIN, Place, Room, Water, part_of, place_of, read_room_part, spot};
 use crate::world;
 
 mod entrance;
@@ -140,14 +140,7 @@ impl RoomPlaces {
         if place == node {
             return Some(d.entrance);
         }
-        let rest = place.strip_prefix(node)?.strip_prefix('#')?;
-        let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
-        let room = rest[..digits].parse().ok()?;
-        let part = match &rest[digits..] {
-            "" => MAIN,
-            key => key.parse().ok()?,
-        };
-        Some((room, part))
+        read_room_part(place.strip_prefix(node)?.strip_prefix('#')?)
     }
 
     /// The place of the part of `node`'s map that stands for hand region

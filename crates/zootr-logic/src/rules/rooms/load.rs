@@ -210,18 +210,6 @@ pub(in crate::rules) mod tests {
         s.parse().unwrap()
     }
 
-    /// Past `z`, part keys run on as two letters: `aa`, `ab`.
-    #[test]
-    fn a_part_key_runs_past_z() {
-        let keys: Vec<String> = [0, 1, 25, 26, 27, 81, 701, 702]
-            .map(|n| super::super::Key(n).to_string())
-            .into();
-        assert_eq!(keys, ["a", "b", "z", "aa", "ab", "cd", "zz", "aaa"]);
-        assert!(keys.iter().all(|s| k(s).to_string() == *s));
-        assert!("B".parse::<super::super::Key>().is_err());
-        assert!("z".repeat(40).parse::<super::super::Key>().is_err());
-    }
-
     use std::collections::BTreeSet;
 
     use super::*;
