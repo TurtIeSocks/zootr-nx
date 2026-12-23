@@ -16,6 +16,7 @@ use zootr_game::world::Era;
 use zootr_live::dev::arrive::{self, Landing, To};
 use zootr_live::dev::stand::{Spot, WarpSpot};
 use zootr_live::dev::{self, Dev, hold};
+use zootr_live::live::Deadline;
 use zootr_live::nav::breach::{self, Breach};
 use zootr_live::nav::drive::{self, Drive};
 use zootr_live::nav::scene::Entry;
@@ -29,7 +30,7 @@ use super::{Server, Tool, argued, first, graced, targeted, told};
 use crate::boxes::Role;
 use crate::run::Runner;
 use crate::said::{Link, Said};
-use crate::shots::landed;
+use crate::shots::{kept, landed};
 use crate::slot::{Reached, shoot};
 use crate::world::Known;
 
@@ -217,10 +218,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
                  under: bool| {
         let input = &mut *drive.input;
         if !under {
-            let opened = |input: &mut Box<dyn Input + Send>| {
-                turn.get_or_insert_with(|| runner.shots.taken_by(|to| shoot(input, deadline, to)));
-                Ok(())
-            };
+            let opened = opening(&mut turn, runner, deadline);
             return touched::touched_in(dev, gd, input, files, &target, None, false, opened);
         }
         // Under water the use saves its own picture, as the act's frame.
@@ -246,12 +244,17 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
     };
     let walk = drive::go_using(dev, input, files, &picked, &how, warp, using)?;
     // A stalled walk says what stands ahead, not the route it planned.
-    let in_way = match walk.went.reason {
-        Some(Reason::Blocked) => {
-            let level = here::level(dev, files.0, files.1)?;
-            shove::ahead(&level, dev.link()?, dev.yaw()?)
-        }
-        _ => None,
+    // A failed read of it leaves the walk's own answer whole.
+    let ahead = || {
+        let level = here::level(dev, files.0, files.1)?;
+        anyhow::Ok(shove::ahead(&level, dev.link()?, dev.yaw()?))
+    };
+    let (in_way, unlooked) = match walk.went.reason {
+        Some(Reason::Blocked) => match ahead() {
+            Ok(in_way) => (in_way, None),
+            Err(e) => (None, Some(format!("{e:#}"))),
+        },
+        _ => (None, None),
     };
     let walked = Walked {
         went: walk.went,
@@ -260,11 +263,9 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         used: walk.used,
         climb: walk.climb,
         in_way,
+        unlooked,
     };
-    Ok(Said {
-        frame: turn.and_then(Result::ok),
-        ..walked_said(&walked)
-    })
+    Ok(kept(turn, walked_said(&walked)))
 }
 
 /// `go` with `plan`'s answer: the route, else no route, given up. Any
@@ -274,6 +275,19 @@ fn planned(plan: anyhow::Result<plan::Plan>) -> anyhow::Result<Said> {
         Ok(plan) => Ok(told(true, "planned", first(&plan), &plan)),
         Err(e) if e.is::<NoRoute>() => Ok(Said::gave_up("no route", format!("{e:#}"))),
         Err(e) => Err(e),
+    }
+}
+
+/// What a use calls while what it opened is open: the act's frame, saved
+/// once in `turn`.
+fn opening<'a>(
+    turn: &'a mut Option<anyhow::Result<String>>,
+    runner: &'a Runner,
+    deadline: &'a Deadline,
+) -> impl FnMut(&mut Box<dyn Input + Send>) -> anyhow::Result<()> + 'a {
+    move |input| {
+        turn.get_or_insert_with(|| runner.shots.taken_by(|to| shoot(input, deadline, to)));
+        Ok(())
     }
 }
 
@@ -288,16 +302,10 @@ fn used(game: Reached, runner: &Runner, target: Target) -> anyhow::Result<Said> 
         deadline,
     } = game;
     let mut turn = None;
-    let opened = |input: &mut Box<dyn Input + Send>| {
-        turn.get_or_insert_with(|| runner.shots.taken_by(|to| shoot(input, deadline, to)));
-        Ok(())
-    };
+    let opened = opening(&mut turn, runner, deadline);
     let files = reader.files();
     let touched = touched::touched(dev, gd, input, files, &target, None, opened)?;
-    Ok(Said {
-        frame: turn.and_then(Result::ok),
-        ..touch(&touched)
-    })
+    Ok(kept(turn, touch(&touched)))
 }
 
 /// A use's outcome: done as the word of what it came to, else given up as
@@ -332,6 +340,9 @@ struct Walked {
     /// For a walk that stalled, what the map holds ahead of Link.
     #[serde(skip_serializing_if = "Option::is_none")]
     in_way: Option<Entry>,
+    /// Why what's ahead of him couldn't be read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unlooked: Option<String>,
 }
 
 impl fmt::Display for Walked {
@@ -340,7 +351,11 @@ impl fmt::Display for Walked {
         if let Some(breach) = &self.breach {
             write!(f, "; {breach}")?;
         }
+        if let Some(why) = &self.unlooked {
+            write!(f, "; what's in the way wasn't read: {why}")?;
+        }
         match (&self.in_way, self.went.reason) {
+            _ if self.unlooked.is_some() => {}
             (Some(there), _) => write!(f, "; in the way: {}", there.to_string().trim_start())?,
             (None, Some(Reason::Blocked)) => write!(
                 f,
@@ -385,10 +400,7 @@ mod tests {
 
     use super::*;
     use crate::fake_world::{QUICK, call};
-    use crate::server::played::{gated, playing, reached, unread};
-
-    /// A placement hash past what a client reads as a number exactly.
-    const HASH: u64 = 0xfa4e_0000_0000_0001;
+    use crate::server::played::{HASH, gated, playing, reached, unread};
 
     /// Each act once, as a game with no parts takes it.
     fn acts() -> Vec<(&'static str, Value)> {
@@ -580,6 +592,7 @@ mod tests {
             used,
             climb: false,
             in_way: None,
+            unlooked: None,
         }
     }
 
@@ -648,7 +661,7 @@ mod tests {
     /// and said only "blocked" with the metres left.
     #[test]
     fn a_stalled_walk_says_what_stands_in_the_way() {
-        let stalled = |in_way| {
+        let stalled = |in_way, unlooked: Option<&str>| {
             walked_said(&Walked {
                 went: went(Done::GaveUp, Some(Reason::Blocked)),
                 breach: None,
@@ -656,6 +669,7 @@ mod tests {
                 used: None,
                 climb: false,
                 in_way,
+                unlooked: unlooked.map(Into::into),
             })
         };
         let gate = Entry {
@@ -668,7 +682,7 @@ mod tests {
             hash: Some(HASH),
             behind_wall: false,
         };
-        let said = stalled(Some(gate));
+        let said = stalled(Some(gate), None);
         assert_eq!(said.outcome, "blocked");
         assert!(
             said.why
@@ -677,7 +691,11 @@ mod tests {
         );
         let json = said.result().structured_content.unwrap();
         assert_eq!(json["evidence"]["in_way"]["what"], "wall", "{json}");
-        let unseen = stalled(None);
+        let unread = stalled(None, Some("the fake map is torn"));
+        assert_eq!(unread.outcome, "blocked", "{unread}");
+        assert!(unread.why.contains("the fake map is torn"), "{unread}");
+        assert!(!unread.why.contains("nothing the map holds"), "{unread}");
+        let unseen = stalled(None, None);
         assert!(
             unseen.why.ends_with(
                 ", 4.0 m left; nothing the map holds within 3 m ahead: what stopped him is \
@@ -692,6 +710,7 @@ mod tests {
             used: None,
             climb: false,
             in_way: None,
+            unlooked: None,
         });
         assert!(!arrived.why.contains("in the way"), "{arrived}");
     }
@@ -705,6 +724,7 @@ mod tests {
             used: None,
             climb,
             in_way: None,
+            unlooked: None,
         };
         let stopped = went(Done::GaveUp, Some(Reason::NoRoute));
         let said = walked_said(&walked(true, stopped));

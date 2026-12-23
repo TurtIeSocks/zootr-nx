@@ -8,9 +8,10 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use zootr_live::play::Closed;
 
+use crate::lock;
 use crate::report::Reported;
 use crate::run::{Runner, Step};
-use crate::said::Said;
+use crate::said::{ANOTHER_START, Said};
 use crate::stream::Ended;
 use crate::timings::part;
 
@@ -27,7 +28,7 @@ pub enum End {
     Idle,
     /// Another took the turn.
     Lost,
-    /// The slot granted, named here, had a game up already.
+    /// The slot granted, named here, had a game up before the boot.
     GameUp(String),
 }
 
@@ -53,7 +54,7 @@ impl End {
             End::Lost => ("turn lost", "the turn was lost, so the run is over".into()),
             End::GameUp(game) => (
                 "a game was up",
-                format!("slot {game} had a game up when it was granted, so the run is over"),
+                format!("slot {game} had a game up before this run's boot, so the run is over"),
             ),
         };
         Said::refused(outcome, why)
@@ -104,7 +105,7 @@ impl Runner {
             Err(TryLockError::Poisoned(e)) => e.into_inner(),
             // An end under way waits for the line this caller holds: it goes on.
             Err(TryLockError::WouldBlock) if holding => return Err(self.closed().into()),
-            Err(TryLockError::WouldBlock) => self.ended.lock().unwrap_or_else(|e| e.into_inner()),
+            Err(TryLockError::WouldBlock) => lock(&self.ended),
         };
         if *ended {
             return Err(self.frame.over().unwrap_or_else(|| why.over()).into());
@@ -125,10 +126,12 @@ impl Runner {
         if !holding {
             self.frame.stop();
         }
-        let leaving = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
-        if self.give_up() {
-            let _ = self.world.free();
-        }
+        let leaving = lock(&self.leaving);
+        // In line, not yet granted: the place is left, and a failure said.
+        let unleft = match self.give_up() {
+            true => self.world.free().err(),
+            false => None,
+        };
         drop(leaving);
         let mut turn = (!holding)
             .then(|| part("line", || self.wait_line(self.times.line)))
@@ -165,7 +168,7 @@ impl Runner {
             *turn.line() = None;
         }
         finished.kept = match (joined, &why, &finished.unclosed) {
-            (false, ..) => None,
+            (false, ..) => unleft.map(|e| format!("leaving the line failed: {e:#}")),
             (true, End::Lost, _) => Some("it was lost, so it isn't this run's".into()),
             (true, _, Some(_)) => Some(
                 "a slot whose game may be up isn't given to another: it lapses by itself".into(),
@@ -199,7 +202,7 @@ impl Runner {
                 "this run is {running}'s, not {start}'s: it was left running. If your own start was refused, \
                  your run never began: stop and report this refusal"
             );
-            return Said::refused("another start", why);
+            return Said::refused(ANOTHER_START, why);
         }
         if !self.record().joined {
             return crate::frame::no_run();
@@ -212,7 +215,13 @@ impl Runner {
                     true => Said::done("finished", finished.to_string()),
                     false => Said::gave_up("failed", finished.to_string()),
                 };
+                let unwritten = (finished.report.as_ref()).and_then(|r| r.unwritten.as_ref());
+                let why = match unwritten {
+                    Some(why) => format!("{}; the report wasn't written: {why}", said.why),
+                    None => said.why,
+                };
                 Said {
+                    why,
                     evidence: Some(serde_json::json!(finished)),
                     ..said
                 }
@@ -261,10 +270,10 @@ mod tests {
 
     use crate::fake::{Act, Fakes};
     use crate::fake_world::{Client, FakeWorld, QUICK, Renewal, call, client, served};
+    use crate::frame::SENSE;
     use crate::stream::Ended;
     use crate::world::Times;
 
-    const SENSE: Duration = Duration::from_secs(10);
     const FULL: &str = "quit 4242";
 
     /// A run on a fake world, in play, served until `signal`.
@@ -890,6 +899,54 @@ mod tests {
             "{log:?}"
         );
         starting.abort();
+    }
+
+    #[tokio::test]
+    async fn a_place_in_line_that_cant_be_left_is_said() {
+        let (server, world) = served(SENSE, QUICK);
+        world.failing_free();
+        let (client, ..) = client(server.clone(), pending()).await;
+        let starting = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", json!({ "name": "fake-run" })).await }
+        });
+        world.seen("wait").await;
+        let finished = server.end(Ended::Closed).await.unwrap();
+        let kept = finished.kept.expect("the failed leave is said");
+        assert!(kept.contains("the fake queue is down"), "{kept}");
+        assert!(!finished.freed);
+        starting.abort();
+        // The fake's wait is still on its thread: let it go.
+        world.grant();
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_game_that_wont_quit_keeps_the_turn_and_finish_says_both() {
+        let (client, world, _) = playing(QUICK, pending()).await;
+        world.failing_quit();
+        let said = call(&client, "finish", json!({ "start": "fake-run" })).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("gave up"), &json!("failed")),
+            "{said}"
+        );
+        let why = said["why"].as_str().unwrap();
+        assert!(why.contains("the fake game won't quit"), "{said}");
+        assert!(why.contains("the turn is still held"), "{said}");
+        assert_eq!(count(&world, "free"), 0, "{:?}", world.log());
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_turn_that_cant_be_freed_is_said() {
+        let (client, world, _) = playing(QUICK, pending()).await;
+        world.failing_free();
+        let said = call(&client, "finish", json!({ "start": "fake-run" })).await;
+        assert_eq!(said["outcome"], "failed", "{said}");
+        assert_eq!(said["evidence"]["freed"], false, "{said}");
+        assert_eq!(said["evidence"]["kept"], "the fake queue is down", "{said}");
+        client.cancel().await.unwrap();
     }
 
     #[tokio::test]

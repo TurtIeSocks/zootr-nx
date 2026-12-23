@@ -37,3 +37,9 @@ pub use slot::Slot;
 pub use start::{Question, Setup, Start};
 pub use stream::{Ended, serve};
 pub use world::{Times, World};
+
+/// `held`, locked. A call that panicked while it held it leaves it as it
+/// was: what one call did never stops the next.
+fn lock<T>(held: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    held.lock().unwrap_or_else(|e| e.into_inner())
+}

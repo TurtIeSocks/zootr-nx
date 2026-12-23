@@ -78,6 +78,9 @@ impl<M: live::Memory> Dev<M> {
     /// Of `hashes`, those whose check is marked now. One that is no check
     /// (the plain pot a broken one comes back as) is never marked.
     pub fn taken(&self, romfs: &Romfs, gd: &GameData, hashes: &[u64]) -> Result<BTreeSet<u64>> {
+        if hashes.is_empty() {
+            return Ok(BTreeSet::new());
+        }
         marked(hashes, self.each(romfs, gd, hashes)?)
     }
 }

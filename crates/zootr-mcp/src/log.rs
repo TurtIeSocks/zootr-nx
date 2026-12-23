@@ -9,6 +9,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::lock;
 use crate::said::{Kind, Said};
 
 /// One call, as it ended.
@@ -53,22 +54,19 @@ impl Log {
 
     /// The player's surprises, as `finish` lists them.
     pub fn surprised(&self, surprises: Vec<String>) {
-        *self.surprises.lock().unwrap_or_else(|e| e.into_inner()) = surprises;
+        *lock(&self.surprises) = surprises;
     }
 
     /// What surprised the player.
     pub fn surprises(&self) -> Vec<String> {
-        self.surprises
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+        lock(&self.surprises).clone()
     }
 
-    /// Keep `tool`'s call with `args`, which answered `said`, unless the
-    /// run is `over`, and write its line to `to`, the calls before it too
+    /// Keep `tool`'s call with `args`, which answered `said`, unless it came
+    /// too `late`, after the run's end, and write its line to `to`, the calls before it too
     /// when the file is new. A line that can't be written is said on
     /// standard error: the call it logs still answers.
-    pub fn write(&self, to: Option<PathBuf>, tool: &str, args: Value, said: &Said, over: bool) {
+    pub fn write(&self, to: Option<PathBuf>, tool: &str, args: Value, said: &Said, late: bool) {
         let called = Called {
             time: jiff::Zoned::now().strftime("%T").to_string(),
             tool: tool.into(),
@@ -78,9 +76,9 @@ impl Log {
             why: said.why.clone(),
             frame: said.frame.clone(),
         };
-        let mut all = self.called.lock().unwrap_or_else(|e| e.into_inner());
+        let mut all = lock(&self.called);
         let Some(dir) = to else {
-            if !over {
+            if !late {
                 all.push(called);
             }
             return;
@@ -90,7 +88,7 @@ impl Log {
             true => called.line(),
             false => all.iter().chain([&called]).map(Called::line).collect(),
         };
-        if !over {
+        if !late {
             all.push(called);
         }
         drop(all);
@@ -106,10 +104,7 @@ impl Log {
 
     /// Every call so far, in order.
     pub fn called(&self) -> Vec<Called> {
-        self.called
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+        lock(&self.called).clone()
     }
 }
 

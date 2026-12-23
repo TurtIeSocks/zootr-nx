@@ -80,6 +80,15 @@ pub struct Start {
     pub minutes: u32,
 }
 
+/// Refuse a setup's `side` with no `near`: it's a side of nothing.
+pub(crate) fn beside(near: Option<&str>, side: Option<Side>) -> Result<()> {
+    ensure!(
+        near.is_some() || side.is_none(),
+        "side is which side of near to land on, and there's no near"
+    );
+    Ok(())
+}
+
 fn minutes() -> u32 {
     BOX
 }
@@ -91,7 +100,8 @@ fn minutes() -> u32 {
 pub struct Setup {
     /// `MAP/SPOT`.
     pub spawn: Option<String>,
-    /// Pouch items by actor.
+    /// Items, each by a start's word, an item's name or a progressive
+    /// line's.
     pub give: Vec<String>,
     /// `NAME=VALUE` values.
     pub defaults: Vec<String>,
@@ -158,8 +168,13 @@ impl Start {
             !start.questions.is_empty(),
             "a start asks at least one [[question]]"
         );
+        beside(start.setup.near.as_deref(), start.setup.side)?;
         ensure!(start.minutes > 0, "a start's box is at least a minute");
         for question in &start.questions {
+            ensure!(
+                !question.ask.trim().is_empty(),
+                "a [[question]] asks nothing"
+            );
             ensure!(
                 question.minutes > 0,
                 "question {:?} takes at least a minute",
@@ -606,6 +621,16 @@ minutes = 1
         assert!(refused(&no_note).contains("note"));
         let no_question = &EXAMPLE[..EXAMPLE.find("[[question]]").unwrap()];
         assert!(refused(no_question).contains("[[question]]"));
+    }
+
+    #[test]
+    fn a_side_of_nothing_and_a_question_that_asks_nothing_are_refused() {
+        let side = EXAMPLE.replace("[setup]\n", "[setup]\nside = \"back\"\n");
+        assert!(refused(&side).contains("near"));
+        let beside = "[setup]\nside = \"back\"\nnear = \"FakeDoor\"\n";
+        assert!(Start::parse(&EXAMPLE.replace("[setup]\n", beside)).is_ok());
+        let text = format!("{EXAMPLE}\n[[question]]\nask = \" \"\nminutes = 1\n");
+        assert!(refused(&text).contains("asks nothing"));
     }
 
     #[test]

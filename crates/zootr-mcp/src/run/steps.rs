@@ -5,7 +5,7 @@ use std::sync::Arc;
 use zootr_game::progress::Stopper;
 use zootr_live::play::boot::Unbooted;
 
-use super::{Runner, Step, Stepped, cancelled};
+use super::{Runner, Step, Stepped};
 use crate::build::WrongBuild;
 use crate::end::End;
 use crate::frame::Run;
@@ -56,10 +56,11 @@ impl Runner {
             if record.given_up {
                 // The leaving was done by whoever left first.
                 let ours = std::mem::take(&mut record.joined);
+                let cancelled = record.cancelled();
                 drop(record);
                 return Err(match ours {
                     true => self.leave(),
-                    false => cancelled(Step::Queue),
+                    false => cancelled,
                 }
                 .into());
             }
@@ -86,7 +87,7 @@ impl Runner {
                 return Err(self
                     .frame
                     .over()
-                    .unwrap_or_else(|| cancelled(Step::Queue))
+                    .unwrap_or_else(|| record.cancelled())
                     .into());
             }
             record.keeper = Some(kept.stop);
@@ -143,16 +144,20 @@ impl Runner {
         }
     }
 
-    /// The run ended, as the granted slot has a game up this run didn't
-    /// launch: its turn freed, the game untouched.
+    /// The run ended, as the granted slot has a game up this run can't quit:
+    /// another's, its turn freed, or its own with no process to find it by.
     fn game_up(&self) -> Box<Said> {
-        let game = self.record().game.clone().unwrap_or_default();
+        let (game, launched) = {
+            let record = self.record();
+            (record.game.clone().unwrap_or_default(), record.booted)
+        };
         let ended = self.end(End::GameUp(game.clone()), true);
         let turn = ended.map_or_else(|said| said.why, |finished| finished.to_string());
-        let why = format!(
-            "slot {game} already has a game up, and this run didn't boot it, so it \
-             wasn't touched: {turn}"
-        );
+        let whose = match launched {
+            true => "still has the game this run launched up, and its process was never read, so",
+            false => "already has a game up, and this run didn't boot it, so",
+        };
+        let why = format!("slot {game} {whose} it wasn't touched: {turn}");
         Said::gave_up("a game is up", why).into()
     }
 
@@ -166,7 +171,7 @@ impl Runner {
         };
         let seed = self.world.seed(&self.checked(), &stopper);
         self.record().seeding = None;
-        let seed = seed.map_err(|e| Said::gave_up("failed", format!("the seed: {e:#}")))?;
+        let seed = seed.map_err(|e| failed("the seed", e))?;
         let mut record = self.record();
         record.seed = Some(seed);
         record.step = Step::Bake;
@@ -175,13 +180,13 @@ impl Runner {
 
     pub(super) fn bake(&self) -> Stepped {
         let baked = self.world.bake();
-        baked.map_err(|e| Said::gave_up("failed", format!("building the game: {e:#}")))?;
+        baked.map_err(|e| failed("building the game", e))?;
         self.next(Step::Boot);
         Ok(())
     }
 
     pub(super) fn boot(&self, line: &mut Option<Run>) -> Stepped {
-        let failed = |e: anyhow::Error| Said::gave_up("failed", format!("booting: {e:#}"));
+        let failed = |e| failed("booting", e);
         let mut input = self.world.input().map_err(failed)?;
         if input.running() {
             // Only a game this run launched, its process still serving it, is quit.
@@ -197,7 +202,7 @@ impl Runner {
         {
             let mut record = self.record();
             if record.stopping {
-                return Err(cancelled(Step::Boot).into());
+                return Err(record.cancelled().into());
             }
             (record.booted, record.process) = (false, None);
         }
@@ -223,7 +228,7 @@ impl Runner {
 
     pub(super) fn setup(&self) -> Stepped {
         let done = self.world.setup(&self.checked());
-        let done = done.map_err(|e| Said::gave_up("failed", format!("the setup: {e:#}")))?;
+        let done = done.map_err(|e| failed("the setup", e))?;
         let mut record = self.record();
         record.setup = done;
         record.step = Step::Play;
@@ -238,14 +243,12 @@ fn failed(what: &str, e: anyhow::Error) -> Said {
 #[cfg(test)]
 mod tests {
     use std::future::pending;
-    use std::time::Duration;
 
     use serde_json::json;
 
     use super::super::tests::named;
     use crate::fake_world::{QUICK, SLOT, call, client, served, served_as};
-
-    const SENSE: Duration = Duration::from_secs(10);
+    use crate::frame::SENSE;
 
     #[tokio::test]
     async fn after_a_boot_that_failed_start_boots_again_with_no_second_join_or_seed() {
@@ -277,6 +280,61 @@ mod tests {
         ];
         assert_eq!(world.log(), order);
         client.cancel().await.unwrap();
+    }
+
+    /// It was said to be a game this run didn't boot.
+    #[tokio::test]
+    async fn a_game_this_run_launched_and_cant_find_is_said_to_be_its_own() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.unread_boot();
+        let (client, ..) = client(server, pending()).await;
+        let failed = call(&client, "start", named("fake-run")).await;
+        assert_eq!(failed["kind"], "gave up", "{failed}");
+        let said = call(&client, "start", named("fake-run")).await;
+        assert_eq!(said["outcome"], "a game is up", "{said}");
+        let why = said["why"].as_str().unwrap();
+        assert!(why.contains("the game this run launched up"), "{said}");
+        assert!(!why.contains("didn't boot it"), "{said}");
+        client.cancel().await.unwrap();
+        assert!(world.is_up());
+        assert_eq!(world.log().iter().filter(|s| *s == "free").count(), 0);
+    }
+
+    /// The step stayed where it was, so no start after it booted again.
+    #[tokio::test]
+    async fn a_game_that_quits_before_play_is_booted_again_by_the_next_start() {
+        for step in ["setup", "in play"] {
+            let (server, world) = served(SENSE, QUICK);
+            world.grant();
+            match step {
+                "setup" => world.hold("setup"),
+                _ => world.crash_once_set_up(),
+            }
+            let (client, ..) = client(server, pending()).await;
+            let started = tokio::spawn({
+                let client = client.clone();
+                async move { call(&client, "start", named("fake-run")).await }
+            });
+            world.seen("setup").await;
+            if step == "setup" {
+                world.crash();
+                world.release("setup");
+            }
+            let said = started.await.unwrap();
+            assert_eq!(said["kind"], "gave up", "{step}: {said}");
+            assert!(
+                said["why"].as_str().unwrap().contains("no fake game runs"),
+                "{step}: {said}"
+            );
+            let said = call(&client, "start", named("fake-run")).await;
+            assert_eq!(said["kind"], "done", "{step}: {said}");
+            let log = world.log();
+            let count = |what: &str| log.iter().filter(|s| *s == what).count();
+            assert_eq!((count("boot"), count("setup")), (2, 2), "{step}: {log:?}");
+            assert_eq!((count("join"), count("seed")), (1, 1), "{step}: {log:?}");
+            client.cancel().await.unwrap();
+        }
     }
 
     #[tokio::test]

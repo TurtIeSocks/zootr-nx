@@ -18,6 +18,7 @@ use zootr_live::dev::{Goal, State};
 use zootr_live::live::{self, Deadline};
 use zootr_services::config::TestSetup;
 
+use crate::lock;
 use crate::said::{Kind, Link, Said};
 use crate::slot::Reached;
 use crate::world::Known;
@@ -59,7 +60,7 @@ pub trait Play: Send {
     /// The spot beside `setup`'s `near`, on its spawn's map or Link's.
     fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>>;
 
-    /// Press A while the screen is busy, up to a dozen times.
+    /// Press A while the screen is busy, up to 24 times.
     fn dismiss(&mut self) -> Result<Dismissed>;
 
     /// The game and its files as a tool's verb in `zootr-live` takes them.
@@ -93,7 +94,7 @@ fn unless_final<T>(read: Result<T>) -> Result<Result<T>> {
 
 /// A verb's answer, its refusal when `zootr-live` refused, or its give-up
 /// when it failed short of ending the connection.
-pub(crate) fn answered(done: Result<Said>) -> Result<Said> {
+pub(crate) fn settle(done: Result<Said>) -> Result<Said> {
     let said = |err| Said::refusal(&err).unwrap_or_else(|| failed(&err));
     unless_final(done).map(|done| done.unwrap_or_else(said))
 }
@@ -227,11 +228,16 @@ struct Watched<'a> {
 
 impl Watched<'_> {
     fn watch<T>(&mut self, read: Result<T>) -> Result<T> {
-        if let Err(e) = &read {
-            self.spent |= live::is_final(e);
-        }
-        read
+        watch(&mut self.spent, read)
     }
+}
+
+/// `read` as it is, `spent` set once its error ends the connection.
+fn watch<T>(spent: &mut bool, read: Result<T>) -> Result<T> {
+    if let Err(e) = &read {
+        *spent |= live::is_final(e);
+    }
+    read
 }
 
 impl Play for Watched<'_> {
@@ -291,11 +297,7 @@ impl Play for Watched<'_> {
     }
 
     fn reached(&mut self) -> Result<Reached<'_>> {
-        let reached = self.game.reached();
-        if let Err(e) = &reached {
-            self.spent |= live::is_final(e);
-        }
-        reached
+        watch(&mut self.spent, self.game.reached())
     }
 }
 
@@ -375,12 +377,12 @@ impl Frame {
 
     /// Refuse every call that takes its turn from now on with `why`.
     pub fn close(&self, why: Said) {
-        self.over.lock().unwrap().get_or_insert(why);
+        lock(&self.over).get_or_insert(why);
     }
 
     /// Why calls are refused, once the run is over.
     pub fn over(&self) -> Option<Said> {
-        self.over.lock().unwrap().clone()
+        lock(&self.over).clone()
     }
 
     /// The line, once free, without waiting for it.
@@ -422,15 +424,16 @@ impl Frame {
     /// reached, or gives what the verb is handed.
     /// `cancelled` or a stop ends it. The worker holds the line until it
     /// ends, whatever becomes of this call, so no two verbs ever run at
-    /// once and the run is never lost.
-    pub(crate) async fn gated<G: Send + 'static, T: Send + 'static>(
+    /// once and the run is never lost. The turn comes back with the answer,
+    /// for the caller to keep it in the log before an end has the line.
+    pub(crate) async fn holding<G: Send + 'static, T: Send + 'static>(
         &self,
         tool: &'static str,
         budget: Duration,
         cancelled: impl Future<Output = ()>,
         gate: impl FnOnce(&Known) -> Result<G, Box<Said>>,
         verb: impl FnOnce(&mut dyn Play, G) -> Result<T> + Send + 'static,
-    ) -> Result<T, Box<Said>> {
+    ) -> Result<(Turn, Result<T, Box<Said>>), Box<Said>> {
         let ended = self.ended(cancelled);
         tokio::pin!(ended);
         let mut turn = self.turn(ended.as_mut()).await?;
@@ -456,11 +459,21 @@ impl Frame {
                 answered.await
             }
         };
-        let Ok((turn, done)) = answer else {
-            return Err(crashed(tool).into());
-        };
-        drop(turn);
-        done
+        answer.map_err(|_| crashed(tool).into())
+    }
+
+    /// [`Frame::holding`], the turn let go before the answer. For tests.
+    #[cfg(test)]
+    pub(crate) async fn gated<G: Send + 'static, T: Send + 'static>(
+        &self,
+        tool: &'static str,
+        budget: Duration,
+        cancelled: impl Future<Output = ()>,
+        gate: impl FnOnce(&Known) -> Result<G, Box<Said>>,
+        verb: impl FnOnce(&mut dyn Play, G) -> Result<T> + Send + 'static,
+    ) -> Result<T, Box<Said>> {
+        let ran = self.holding(tool, budget, cancelled, gate, verb).await;
+        ran.and_then(|(_, done)| done)
     }
 
     /// `work` on the line on a worker thread, after the calls that came

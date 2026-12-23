@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
 
+use crate::said::ANOTHER_START;
 use crate::{Said, Server};
 
 /// `start`'s arguments through the relay: the server's, and the start
@@ -233,7 +234,7 @@ impl<S: Spawn> Relay<S> {
                     "{}'s run is still open: finish it before starting another",
                     child.name
                 );
-                return Said::refused("another start", why).result();
+                return Said::refused(ANOTHER_START, why).result();
             }
         } else {
             *run = None;
@@ -417,7 +418,7 @@ fn field<'a>(said: &'a CallToolResult, key: &str) -> Option<&'a str> {
 fn finished(said: &CallToolResult) -> bool {
     !matches!(
         (field(said, "kind"), field(said, "outcome")),
-        (Some("refused"), Some("another start")) | (Some("gave up"), Some("cancelled"))
+        (Some("refused"), Some(ANOTHER_START)) | (Some("gave up"), Some("cancelled"))
     )
 }
 
@@ -671,7 +672,7 @@ mod tests {
 
     #[test]
     fn a_finish_lets_the_run_go_unless_it_names_another_start() {
-        let wrong = Said::refused("another start", "this run is fake-run's").result();
+        let wrong = Said::refused(ANOTHER_START, "this run is fake-run's").result();
         assert!(!finished(&wrong));
         assert!(!finished(&cancelled()));
         let game_up = crate::end::End::GameUp("fake-slot".into()).over().result();

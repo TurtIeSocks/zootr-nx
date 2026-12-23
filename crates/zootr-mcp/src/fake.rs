@@ -134,7 +134,7 @@ pub struct Fakes {
     dead: Arc<AtomicBool>,
     /// A dismiss leaves the screen busy.
     sticky: Arc<AtomicBool>,
-    /// The game has quit: no look at its screen answers.
+    /// The game has quit: nothing in it answers.
     quit: Arc<AtomicBool>,
     /// A shot saves nothing.
     blind: Arc<AtomicBool>,
@@ -173,6 +173,11 @@ impl Fakes {
             entered: Arc::new(tokio::sync::Mutex::new(entered)),
         };
         (Run::new(fakes.reach(), known()), fakes)
+    }
+
+    /// The next calls do `acts`, one each.
+    pub fn acting(&self, acts: impl IntoIterator<Item = Act>) {
+        self.script.lock().unwrap().extend(acts);
     }
 
     /// How a run reaches these games.
@@ -216,9 +221,9 @@ impl Fakes {
         self.dead.store(dead, Ordering::SeqCst);
     }
 
-    /// The game quits.
-    pub fn quitting(&self) {
-        self.quit.store(true, Ordering::SeqCst);
+    /// The game quits, or is up again.
+    pub fn quitting(&self, quit: bool) {
+        self.quit.store(quit, Ordering::SeqCst);
     }
 
     /// Every shot from now on saves nothing, or saves again.
@@ -263,6 +268,12 @@ impl Drop for Busy<'_> {
 }
 
 impl Fake {
+    /// The game answers: it hasn't quit.
+    fn alive(&self) -> Result<()> {
+        ensure!(!self.fakes.quit.load(Ordering::SeqCst), "no fake game runs");
+        Ok(())
+    }
+
     /// Until `released`, or out of time.
     fn wait(&self, released: impl Fn() -> bool) -> Result<()> {
         while !released() {
@@ -275,6 +286,7 @@ impl Fake {
 
 impl Play for Fake {
     fn settled(&mut self) -> Result<[f32; 3]> {
+        self.alive()?;
         self.deadline.left()?;
         if let Some(map) = self.fakes.moves_to.lock().unwrap().take() {
             *self.fakes.map.lock().unwrap() = map;
@@ -283,6 +295,7 @@ impl Play for Fake {
     }
 
     fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where> {
+        self.alive()?;
         let fakes = &self.fakes;
         let (map, child) = match state {
             Some(state) => (state.map.clone(), state.child),
@@ -305,23 +318,27 @@ impl Play for Fake {
     }
 
     fn busy(&mut self) -> Result<bool> {
-        ensure!(!self.fakes.quit.load(Ordering::SeqCst), "no fake game runs");
+        self.alive()?;
         Ok(self.fakes.open.load(Ordering::SeqCst))
     }
 
     fn hearts(&mut self) -> Result<i32> {
+        self.alive()?;
         Ok(12)
     }
 
     fn died(&mut self) -> Result<bool> {
+        self.alive()?;
         Ok(self.fakes.dead.load(Ordering::SeqCst))
     }
 
     fn zr(&mut self) -> Result<String> {
+        self.alive()?;
         Ok("FakeSling".into())
     }
 
     fn shot(&mut self, to: &Path) -> Result<()> {
+        self.alive()?;
         ensure!(
             !self.fakes.blind.load(Ordering::SeqCst),
             "the fake game shows nothing"
@@ -332,6 +349,7 @@ impl Play for Fake {
     }
 
     fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
+        self.alive()?;
         ensure!(
             !self.fakes.unread.load(Ordering::SeqCst),
             "the fake goals can't be read"
@@ -350,6 +368,7 @@ impl Play for Fake {
     }
 
     fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>> {
+        self.alive()?;
         let Some(near) = &setup.near else {
             return Ok(None);
         };
@@ -371,6 +390,7 @@ impl Play for Fake {
     }
 
     fn dismiss(&mut self) -> Result<Dismissed> {
+        self.alive()?;
         let fakes = &self.fakes;
         if !fakes.open.load(Ordering::SeqCst) {
             return Ok(Dismissed {
@@ -395,6 +415,7 @@ impl Play for Fake {
     }
 
     fn reached(&mut self) -> Result<Reached<'_>> {
+        self.alive()?;
         self.fakes.reaches.fetch_add(1, Ordering::SeqCst);
         match self.fakes.refused.lock().unwrap().clone() {
             Some(Refusal::Target(refused)) => return Err(refused.into()),
@@ -414,6 +435,7 @@ impl Play for Fake {
     }
 
     fn stated(&mut self) -> Result<Stated> {
+        self.alive()?;
         let fakes = &self.fakes;
         let busy = fakes.busy.swap(true, Ordering::SeqCst);
         assert!(!busy, "two calls at once");

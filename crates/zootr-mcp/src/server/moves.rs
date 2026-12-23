@@ -333,10 +333,7 @@ mod tests {
 
     use super::*;
     use crate::fake_world::call;
-    use crate::server::played::{gated, playing, unread};
-
-    /// A placement hash past what a client reads as a number exactly.
-    const HASH: u64 = 0xfa4e_0000_0000_0001;
+    use crate::server::played::{HASH, gated, playing, unread};
 
     /// Each tool once, as a game with no parts takes it.
     fn acts() -> Vec<(&'static str, Value)> {

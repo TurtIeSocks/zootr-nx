@@ -124,6 +124,10 @@ impl Link {
     }
 }
 
+/// The outcome of a `start` or a `finish` that names another start than the
+/// run's. The relay keeps the run open on it.
+pub(crate) const ANOTHER_START: &str = "another start";
+
 impl Said {
     fn new(kind: Kind, outcome: &str, why: impl Into<String>) -> Self {
         Self {

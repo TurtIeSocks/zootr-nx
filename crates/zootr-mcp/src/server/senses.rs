@@ -71,15 +71,10 @@ impl Server {
             let mut surveyed = around::surveyed(game.dev, romfs, dump, radius)?;
             // A pickup's actor can stay once it is taken: its check says.
             let things = &mut surveyed.things;
-            if let Ok(taken) = game.dev.taken(romfs, game.gd, &things.hashes()) {
-                things.mark(&taken);
-            }
-            Ok(told(
-                true,
-                "surveyed",
-                surveyed_line(&surveyed, radius),
-                &surveyed,
-            ))
+            let taken = game.dev.taken(romfs, game.gd, &things.hashes());
+            let unread = taken.map(|taken| things.mark(&taken)).err();
+            let line = surveyed_line(&surveyed, radius);
+            Ok(unmarked(told(true, "surveyed", line, &surveyed), unread))
         };
         self.reaching(AROUND, surveying, &context, ready, verb)
             .await
@@ -122,12 +117,23 @@ impl Server {
                 _ => None,
             };
             let mut hits = find::find(romfs, &text, kind, here.as_ref())?;
-            if let Ok(taken) = game.dev.taken(romfs, game.gd, &hits.hashes()) {
-                hits.mark(&taken);
-            }
-            Ok(found(&hits))
+            let taken = game.dev.taken(romfs, game.gd, &hits.hashes());
+            let unread = taken.map(|taken| hits.mark(&taken)).err();
+            Ok(unmarked(found(&hits), unread))
         };
         self.played(FIND, finding, &context, ready, verb).await
+    }
+}
+
+/// `said` with why which of its things are taken couldn't be read, so none
+/// is marked.
+fn unmarked(said: Said, unread: Option<anyhow::Error>) -> Said {
+    match unread {
+        None => said,
+        Some(e) => Said {
+            why: format!("{}; which are taken wasn't read: {e:#}", said.why),
+            ..said
+        },
     }
 }
 
@@ -301,10 +307,16 @@ mod tests {
 
     use super::*;
     use crate::fake_world::{QUICK, call};
-    use crate::server::played::{playing, reached, unread};
+    use crate::server::played::{HASH, playing, reached, unread};
 
-    /// A placement hash past what a client reads as a number exactly.
-    const HASH: u64 = 0xfa4e_0000_0000_0001;
+    #[test]
+    fn a_failed_read_of_what_is_taken_is_said() {
+        let said = Said::done("surveyed", "3 things");
+        assert_eq!(unmarked(said.clone(), None).why, "3 things");
+        let why = unmarked(said, Some(anyhow::anyhow!("FakeHistory is torn"))).why;
+        assert!(why.starts_with("3 things; "), "{why}");
+        assert!(why.contains("FakeHistory is torn"), "{why}");
+    }
 
     #[tokio::test]
     async fn a_bad_argument_is_refused_before_the_game_is_read() {
