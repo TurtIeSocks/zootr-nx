@@ -334,12 +334,20 @@ mod tests {
         let table = Table::read(&romfs).unwrap();
         let e = Entrances::roll(&table, overworld(false), &[], &mut Rng::new(4)).unwrap();
         assert_coupled_in(&table, &e);
-        let mut moved = 0;
+        let (mut moved, mut ages) = (0, std::collections::BTreeSet::new());
         for file in checks::banc_files(&romfs).unwrap() {
             let mut doc = load_banc(&romfs, &file).unwrap();
-            moved += rewrite(&file, &mut doc.root, &e, &table).unwrap();
+            let doors = rewrite(&file, &mut doc.root, &e, &table).unwrap();
+            moved += doors;
+            // A file of one age alone says which age's doors moved.
+            if doors > 0
+                && let [age] = node_of(&file).1[..]
+            {
+                ages.insert(age);
+            }
         }
         assert!(moved > 40, "{moved} doors moved");
+        assert_eq!(ages.len(), 2, "both ages' files: {ages:?}");
     }
 
     /// [`assert_coupled`] over the shuffled exits only: the data's fixed
