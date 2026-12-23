@@ -29,6 +29,7 @@ pub mod aim;
 mod arrivals;
 pub mod arrive;
 pub mod body;
+pub mod camera;
 pub mod checked;
 pub mod climb;
 pub mod clock;
