@@ -6,8 +6,12 @@
 //! bytes would leave its lookups missing, so every dictionary is rebuilt
 //! from its renamed keys, in its own order.
 
+use std::ops::Range;
+
 use anyhow::{Result, ensure};
 use memchr::memmem::Finder;
+
+use crate::dic;
 
 /// `data` with every `from` replaced by `to`, which must be as long, and
 /// its dictionaries rebuilt.
@@ -18,18 +22,9 @@ pub fn rename(data: &[u8], from: &str, to: &str) -> Result<Vec<u8>> {
 /// [`rename`], leaving each whole name in `keep` (length-prefixed and
 /// zero-ended, as both formats store names) as it is.
 pub fn rename_keeping(data: &[u8], from: &str, to: &str, keep: &[&str]) -> Result<Vec<u8>> {
-    let (from, to) = (from.as_bytes(), to.as_bytes());
-    ensure!(
-        from.len() == to.len() && !from.is_empty(),
-        "a rename keeps the length"
-    );
+    let (from, to) = same_length(from, to)?;
     let kept: Vec<_> = (keep.iter())
-        .flat_map(|k| {
-            let k = k.as_bytes();
-            let named = everywhere(data, k)
-                .filter(move |&i| i >= 2 && key(data, i - 2) == Some(i..i + k.len()));
-            named.map(move |i| i..i + k.len())
-        })
+        .flat_map(|k| whole(data, k.as_bytes()))
         .collect();
     let mut out = data.to_vec();
     let mut at = 0;
@@ -46,30 +41,37 @@ pub fn rename_keeping(data: &[u8], from: &str, to: &str, keep: &[&str]) -> Resul
 /// [`rename`] of each name that is `from` whole (length-prefixed and
 /// zero-ended): one that only holds it, as `Fake_Root` holds `Root`, stays.
 pub fn rename_whole(data: &[u8], from: &str, to: &str) -> Result<Vec<u8>> {
-    let (from, to) = (from.as_bytes(), to.as_bytes());
+    let (from, to) = same_length(from, to)?;
+    let mut out = data.to_vec();
+    for name in whole(data, from) {
+        out[name].copy_from_slice(to);
+    }
+    rebuilt(out)
+}
+
+/// Both names' bytes, which must be as many.
+fn same_length<'a>(from: &'a str, to: &'a str) -> Result<(&'a [u8], &'a [u8])> {
     ensure!(
         from.len() == to.len() && !from.is_empty(),
         "a rename keeps the length"
     );
-    let mut out = data.to_vec();
-    let whole =
-        everywhere(data, from).filter(|&i| i >= 2 && key(data, i - 2) == Some(i..i + from.len()));
-    for i in whole {
-        out[i..i + to.len()].copy_from_slice(to);
-    }
-    rebuilt(out)
+    Ok((from.as_bytes(), to.as_bytes()))
+}
+
+/// Where `data` holds `name` whole: length-prefixed and zero-ended.
+fn whole<'a>(data: &'a [u8], name: &'a [u8]) -> impl Iterator<Item = Range<usize>> + 'a {
+    everywhere(data, name)
+        .map(|i| i..i + name.len())
+        .filter(|at| at.start >= 2 && key(data, at.start - 2).as_ref() == Some(at))
 }
 
 /// `out` with every dictionary rebuilt from its keys as they now read.
 fn rebuilt(mut out: Vec<u8>) -> Result<Vec<u8>> {
     for dict in dicts(&out) {
         let keys: Vec<&[u8]> = dict.keys.iter().map(|k| &out[k.clone()]).collect();
-        let nodes = tree(&keys)?;
-        for (i, (bit, left, right)) in nodes.into_iter().enumerate() {
+        for (i, node) in dic::tree(&keys)?.into_iter().enumerate() {
             let e = dict.at + 8 + 16 * i;
-            out[e..e + 4].copy_from_slice(&bit.to_le_bytes());
-            out[e + 4..e + 6].copy_from_slice(&left.to_le_bytes());
-            out[e + 6..e + 8].copy_from_slice(&right.to_le_bytes());
+            out[e..e + 8].copy_from_slice(&node.to_bytes());
         }
     }
     Ok(out)
@@ -89,7 +91,7 @@ fn everywhere<'a>(data: &'a [u8], word: &'a [u8]) -> impl Iterator<Item = usize>
 /// A dictionary at `at`, and where each key's bytes are, root left out.
 struct Dict {
     at: usize,
-    keys: Vec<std::ops::Range<usize>>,
+    keys: Vec<Range<usize>>,
 }
 
 fn u32_at(data: &[u8], at: usize) -> u32 {
@@ -97,7 +99,7 @@ fn u32_at(data: &[u8], at: usize) -> u32 {
 }
 
 /// The bytes of the length-prefixed, zero-ended name at `at`.
-fn key(data: &[u8], at: usize) -> Option<std::ops::Range<usize>> {
+fn key(data: &[u8], at: usize) -> Option<Range<usize>> {
     let rest = data.get(at..)?;
     let len = u16::from_le_bytes(rest.get(..2)?.try_into().ok()?) as usize;
     (rest.get(2 + len) == Some(&0)).then_some(at + 2..at + 2 + len)
@@ -135,60 +137,10 @@ fn dicts(data: &[u8]) -> Vec<Dict> {
     found
 }
 
-/// Bit `b` of `key`, counted from its last byte's lowest bit.
-fn bit(key: &[u8], b: i32) -> bool {
-    let byte = (b >> 3) as usize;
-    b >= 0 && byte < key.len() && key[key.len() - 1 - byte] >> (b & 7) & 1 == 1
-}
-
-/// The nodes, root first, as (bit, left, right): each key inserted in
-/// turn, splitting at the first bit where it parts from the key its
-/// search ends on.
-fn tree(keys: &[&[u8]]) -> Result<Vec<(i32, u16, u16)>> {
-    let mut nodes: Vec<(i32, u16, u16)> = vec![(-1, 0, 0)];
-    let name = |i: u16| {
-        if i == 0 {
-            &[][..]
-        } else {
-            keys[i as usize - 1]
-        }
-    };
-    let next = |nodes: &[(i32, u16, u16)], q: u16, k: &[u8]| {
-        let (b, left, right) = nodes[q as usize];
-        if bit(k, b) { right } else { left }
-    };
-    for (i, k) in keys.iter().enumerate() {
-        let idx = u16::try_from(i + 1)?;
-        let (mut p, mut q) = (0u16, nodes[0].1);
-        while nodes[p as usize].0 < nodes[q as usize].0 {
-            (p, q) = (q, next(&nodes, q, k));
-        }
-        let other = name(q);
-        let bits = 8 * k.len().max(other.len()) as i32;
-        let split = (0..bits).find(|&b| bit(k, b) != bit(other, b));
-        let Some(split) = split else {
-            anyhow::bail!("a dictionary holds one name twice");
-        };
-        (p, q) = (0, nodes[0].1);
-        while nodes[p as usize].0 < nodes[q as usize].0 && nodes[q as usize].0 < split {
-            (p, q) = (q, next(&nodes, q, k));
-        }
-        nodes.push(match bit(k, split) {
-            true => (split, q, idx),
-            false => (split, idx, q),
-        });
-        let parent = &mut nodes[p as usize];
-        match p != 0 && bit(k, parent.0) {
-            true => parent.2 = idx,
-            false => parent.1 = idx,
-        }
-    }
-    Ok(nodes)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dic::Node;
 
     /// A file of one dictionary over `names`, zeroed nodes, names after.
     fn file(names: &[&str]) -> Vec<u8> {
@@ -215,16 +167,25 @@ mod tests {
         data
     }
 
-    fn nodes(data: &[u8]) -> Vec<(i32, u16, u16)> {
+    /// The nodes of `file`'s dictionary, as it now reads.
+    fn nodes(data: &[u8]) -> Vec<Node> {
         let count = u32_at(data, 4) as usize;
         (0..=count)
             .map(|i| {
                 let e = 8 + 16 * i;
-                let b = u32_at(data, e) as i32;
                 let side = |at| u16::from_le_bytes([data[at], data[at + 1]]);
-                (b, side(e + 4), side(e + 6))
+                Node {
+                    bit: u32_at(data, e) as i32,
+                    left: side(e + 4),
+                    right: side(e + 6),
+                }
             })
             .collect()
+    }
+
+    /// The nodes of a dictionary of one name, split at `bit`.
+    fn lone(bit: i32) -> [Node; 2] {
+        [(-1, 1, 0), (bit, 0, 1)].map(|(bit, left, right)| Node { bit, left, right })
     }
 
     #[test]
@@ -267,9 +228,9 @@ mod tests {
     fn a_lone_name_splits_at_the_lowest_set_bit_of_its_last_byte() {
         // 't' is 0b0111_0100 and '3' is 0b0011_0011, as in a real model.
         let forest = rename(&file(&["FakeTree_Forest"]), "Forest", "Forest").unwrap();
-        assert_eq!(nodes(&forest), [(-1, 1, 0), (2, 0, 1)]);
+        assert_eq!(nodes(&forest), lone(2));
         let song = rename(&file(&["FakeTree_Forest"]), "Forest", "Song03").unwrap();
-        assert_eq!(nodes(&song), [(-1, 1, 0), (0, 0, 1)]);
+        assert_eq!(nodes(&song), lone(0));
     }
 
     #[test]
@@ -283,16 +244,8 @@ mod tests {
         let data = rename(&file(&names), "Forest", "Song07").unwrap();
         let tree = nodes(&data);
         let renamed = names.map(|n| n.replace("Forest", "Song07"));
-        for (i, name) in renamed.iter().enumerate() {
-            let (mut p, mut q) = (0, tree[0].1 as usize);
-            while tree[p].0 < tree[q].0 {
-                p = q;
-                q = match bit(name.as_bytes(), tree[q].0) {
-                    true => tree[q].2 as usize,
-                    false => tree[q].1 as usize,
-                };
-            }
-            assert_eq!(q, i + 1, "{name}");
+        for (i, name) in (1..).zip(&renamed) {
+            assert_eq!(dic::find(&tree, name), i, "{name}");
         }
     }
 

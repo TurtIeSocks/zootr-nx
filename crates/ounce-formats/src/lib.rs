@@ -30,6 +30,7 @@ mod byml_doc;
 mod cityhash;
 mod crc32;
 mod dds;
+mod dic;
 mod evfl;
 mod fields;
 mod fnv;
