@@ -23,7 +23,9 @@ export function SlotsPanel({ palette, picked, note }: SlotsPanelProps) {
       <SlotList palette={palette} picked={picked} />
       <p className={cn(noteClass, "px-4 pb-4")}>
         {note ??
-          "The game mixes these with its own light, so the result only shows in the game."}
+          (palette.group === "world"
+            ? "The game's own light mixes in, so each sky comes out close to its color, not exactly it. The land picks up some of it too."
+            : "The game mixes these with its own light, so the result only shows in the game.")}
       </p>
     </Card>
   );

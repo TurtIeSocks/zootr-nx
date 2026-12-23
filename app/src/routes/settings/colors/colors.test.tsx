@@ -223,6 +223,7 @@ test("the World tab shows each sky as it fades to the horizon", async () => {
     "#3050d0",
     "#d03050",
   ]);
+  expect(screen.getByText(/close to its color, not exactly it/)).toBeTruthy();
 });
 
 test("a palette with a model gets a Model tab, one without keeps its texture", async () => {
