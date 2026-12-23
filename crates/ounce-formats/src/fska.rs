@@ -48,20 +48,23 @@ pub fn bases(data: &[u8], anim: &str) -> Result<Option<Vec<(String, Base)>>> {
     for b in (0..count).map(|i| bones + i * BONE_SIZE) {
         let name = name_at(data, b + BONE_NAME).context("a bone without a name")?;
         let name = String::from_utf8_lossy(name).into_owned();
-        let flags = r.offset(b + BONE_FLAGS)?;
-        let mut cursor = r.ptr(b + BONE_BASE)?;
-        if cursor == 0 {
-            out.push((name, Base::default()));
-            continue;
-        }
-        let base = Base {
-            scale: take::<SCALE_FLOATS>(&r, flags, HAS_SCALE, &mut cursor)?,
-            rotate: take::<ROTATE_FLOATS>(&r, flags, HAS_ROTATE, &mut cursor)?,
-            translate: take(&r, flags, HAS_TRANSLATE, &mut cursor)?,
-        };
-        out.push((name, base));
+        out.push((name, base_at(&r, b)?));
     }
     Ok(Some(out))
+}
+
+/// The values at the first frame of the bone animation at `b`.
+fn base_at(r: &Reader, b: usize) -> Result<Base> {
+    let flags = r.offset(b + BONE_FLAGS)?;
+    let mut cursor = r.ptr(b + BONE_BASE)?;
+    if cursor == 0 {
+        return Ok(Base::default());
+    }
+    Ok(Base {
+        scale: take::<SCALE_FLOATS>(r, flags, HAS_SCALE, &mut cursor)?,
+        rotate: take::<ROTATE_FLOATS>(r, flags, HAS_ROTATE, &mut cursor)?,
+        translate: take(r, flags, HAS_TRANSLATE, &mut cursor)?,
+    })
 }
 
 /// The `N` floats at `cursor`, moving it past them, when `flags` has
@@ -124,11 +127,6 @@ pub fn frames(data: &[u8], anim: &str, bone: &str) -> Result<Option<Vec<Base>>> 
     else {
         return Ok(None);
     };
-    let Some(base) = bases(data, anim)?
-        .and_then(|bones| bones.into_iter().find(|(n, _)| n == bone).map(|(_, b)| b))
-    else {
-        return Ok(None);
-    };
     let r = Reader(data);
     let bones = r.ptr(at + BONES)?;
     let count = r.u16(at + BONE_COUNT)? as usize;
@@ -138,6 +136,7 @@ pub fn frames(data: &[u8], anim: &str, bone: &str) -> Result<Option<Vec<Base>>> 
     else {
         return Ok(None);
     };
+    let base = base_at(&r, track)?;
     let curves = r.ptr(track + BONE_CURVES)?;
     let n = r.u8(track + BONE_CURVE_COUNT)? as usize;
     let curves = (0..n)
