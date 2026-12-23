@@ -57,6 +57,7 @@ impl Build<'_> {
 mod tests {
     use crate::entrances::Warps;
     use crate::known::{item, map};
+    use crate::logic::regions::map_of;
     use crate::logic::tests::world;
     use crate::logic::{Edge, World};
     use crate::rng::Rng;
@@ -78,7 +79,7 @@ mod tests {
         let trail = map::DEATH_MOUNTAIN_TRAIL_CHILD.get();
         // The village's map, whichever of its parts the owl sets him on.
         let kakariko = |(n, era): &(String, Era)| {
-            n.split('#').next() == Some(map::KAKARIKO_VILLAGE_CHILD.get()) && *era == Era::Child
+            map_of(n) == map::KAKARIKO_VILLAGE_CHILD.get() && *era == Era::Child
         };
         let mut din = Have::default();
         din.add(item::DIN_FIRE.get());
@@ -128,7 +129,7 @@ mod tests {
     fn rides<'a>(world: &'a World, from: &str, to: &str, word: &str) -> Vec<&'a Edge> {
         let child = |at: usize, map: &str| {
             let (node, era) = &world.places[at];
-            node.split('#').next() == Some(map) && *era == Era::Child
+            map_of(node) == map && *era == Era::Child
         };
         let names = |e: &&Edge| (e.words.as_ref()).is_some_and(|w| w.to_string().contains(word));
         (world.edges.iter())
@@ -179,7 +180,7 @@ mod tests {
         let lands = |map: &str, era: Era| {
             (world.edges.iter()).any(|e| {
                 let (node, at) = &world.places[e.to];
-                e.from.is_none() && node.split('#').next() == Some(map) && *at == era
+                e.from.is_none() && map_of(node) == map && *at == era
             })
         };
         for landing in warps.songs.values() {

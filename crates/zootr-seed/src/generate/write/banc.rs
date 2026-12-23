@@ -337,7 +337,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         }
         // Checks that aren't a placed actor's drop.
         let gift = |h: &u64| {
-            gifts::GIFTS.iter().any(|g| g.hash() == *h)
+            gifts::by_hash(*h).is_some()
                 || scrubs::SCRUBS.iter().any(|s| s.hash() == *h)
                 || parts.reads.pieces.iter().any(|p| p.hash == *h)
                 || parts.reads.cows.iter().any(|c| c.hash() == *h)

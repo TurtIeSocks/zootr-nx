@@ -125,7 +125,7 @@ mod tests {
                         (checks::actors(&other.root).unwrap().iter())
                             .filter(|a| holes.iter().any(|h| str_field(a, GYAML) == Some(h.get())))
                             .filter_map(|a| checks::vec3(a, TRANSLATE))
-                            .any(|h| (0..3).map(|i| (h[i] - at[i]).powi(2)).sum::<f32>() < 1.0)
+                            .any(|h| ounce_formats::vec3::dist(h, at) < 1.0)
                     });
                 if DROPPING.contains(&kind) {
                     let table = rock

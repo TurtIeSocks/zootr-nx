@@ -76,10 +76,8 @@ pub(super) fn lay_leaf(
         }
         let mut lay = || -> Result<Vec<(Origin, String, bool)>> {
             for (expr, key, origin) in file.rules() {
-                let mut asked = vec![];
-                flags_named(expr, &mut asked);
                 let what = format!("{origin}: {key}");
-                named.extend((asked.into_iter()).map(|h| (leaf.node.clone(), what.clone(), h)));
+                named.extend(flags_named(expr).map(|h| (leaf.node.clone(), what.clone(), h)));
             }
             let (placed, flags): (Vec<Flag>, Vec<Flag>) = std::mem::take(&mut file.flag)
                 .into_iter()

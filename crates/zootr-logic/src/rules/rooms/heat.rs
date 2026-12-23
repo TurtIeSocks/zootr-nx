@@ -16,10 +16,7 @@ pub const TUNIC: Ability = Ability::GoronTunic;
 /// Whether `expr` names [`TUNIC`] anywhere: a rule written with it keeps
 /// its own say.
 fn names(expr: &Expr) -> bool {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().any(names),
-        Expr::Word(w) => w == TUNIC.word(),
-    }
+    expr.words().any(|w| w == TUNIC.word())
 }
 
 /// Each link into a hot room from another room asks [`TUNIC`] on top of

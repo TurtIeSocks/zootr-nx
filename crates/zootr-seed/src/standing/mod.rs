@@ -12,7 +12,7 @@ use crate::gamedata::{got_key, has_flag, held_key};
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::kept_as;
-use crate::logic::{Fewest, Gives, Source, World};
+use crate::logic::{Fewest, Gives, Source, World, regions};
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
@@ -351,7 +351,7 @@ impl Standing {
         let mut known: [BTreeSet<&str>; 2] = Default::default();
         let mut reached: [BTreeSet<&str>; 2] = Default::default();
         for (p, (node, era)) in self.world.places.iter().enumerate() {
-            let map = node.split_once('#').map_or(node.as_str(), |(m, _)| m);
+            let map = regions::map_of(node);
             let age = match era {
                 Era::Child => 0,
                 Era::Adult => 1,

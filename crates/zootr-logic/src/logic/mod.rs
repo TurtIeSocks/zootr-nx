@@ -551,10 +551,7 @@ pub(super) mod tests {
         let (start, child) = reached((Setting::OpenForest, OpenForest::Open.into()));
         // His bed: the part his house is of the forest's map.
         let (map, era) = start_of(&Spawns::default(), Era::Child);
-        assert_eq!(
-            (start.0.split('#').next(), start.1),
-            (Some(map.as_str()), era)
-        );
+        assert_eq!((regions::map_of(&start.0), start.1), (map.as_str(), era));
         assert_ne!(start.0, map, "in the forest, not his house");
         assert!(!adult.is_empty());
         assert_eq!(adult, child);

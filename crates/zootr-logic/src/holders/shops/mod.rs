@@ -98,6 +98,11 @@ impl Slot {
     }
 }
 
+/// The slot among `slots` whose check is `hash`.
+pub fn slot(slots: &[Slot], hash: u64) -> Option<&Slot> {
+    slots.iter().find(|s| s.hash() == hash)
+}
+
 /// Every shelf slot outside the mask shop, by shop in `SHOPS` order, each
 /// shop's in the order they become checks.
 pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {

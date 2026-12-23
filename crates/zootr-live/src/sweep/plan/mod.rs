@@ -11,7 +11,7 @@ use room::{drain, noted, water};
 use zootr_derive::nav::kinds::{self, Act};
 use zootr_edits::cows::{self, Cow};
 use zootr_edits::cutscenes::Catalogue;
-use zootr_edits::gifts::GIFTS;
+use zootr_edits::gifts::{self, GIFTS};
 use zootr_edits::{pickups, scrubs, shops};
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
@@ -346,7 +346,7 @@ impl<'a> Planner<'a> {
 
 impl Planner<'_> {
     fn spot(&mut self, spot: &Spot) -> Result<Planned> {
-        let gift = GIFTS.iter().find(|g| g.hash() == spot.hash);
+        let gift = gifts::by_hash(spot.hash);
         // Only a placed holder lands on a side of its own.
         let front = |(trigger, child): (Trigger, Option<bool>)| (trigger, child, Side::Front);
         let (trigger, child, side) = match gift {

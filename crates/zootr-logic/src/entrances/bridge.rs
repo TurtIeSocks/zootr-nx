@@ -9,7 +9,7 @@ use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Graph, Node};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use super::blows::find;
+use super::blows::{find, latch};
 use crate::graphs::logic;
 use crate::known::{field, map};
 
@@ -34,10 +34,7 @@ fn crossed_first(fight: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
     let bridge = (g.nodes.iter().position(reads)).context("Volvagia's bridge never goes")?;
     let (mut f, parts) = (File::parse(fight)?, File::parse(parts)?);
     let stands = find(&f, field::HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO)?;
-    let latch = field::OPERATE_OR_FIX_INPUT_TRUE_WITH_RESET_MODULE;
-
-    let crossed = f.copy_node(&parts, find(&parts, latch)?)?;
-    f.add_module(&format!("{latch}.ainb"), "Logic")?;
+    let crossed = latch(&mut f, &parts)?;
     f.link(crossed, "Bool", stands, field::IS_HIT)?;
     let goes = f.copy_node(&parts, find(&parts, field::OPERATE_AND)?)?;
     let delete = field::LOGIC_DELETE;

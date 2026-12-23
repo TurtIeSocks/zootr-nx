@@ -68,7 +68,7 @@ fn the_gerudo_card_locks_the_training_ground_wasteland_and_archery() {
         let seen = world.seen(&play.have);
         let inside = |m: &MapName| {
             (world.places.iter().zip(&seen))
-                .any(|(p, &seen)| seen && p.0.split('#').next() == Some(m.get()))
+                .any(|(p, &seen)| seen && regions::map_of(&p.0) == m.get())
         };
         let archery = [Check::GFHBA750Points, Check::GFHBA1400Points];
         let rides = (gifts.locations.iter())

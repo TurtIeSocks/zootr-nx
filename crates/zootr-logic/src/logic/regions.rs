@@ -34,6 +34,11 @@ pub(crate) fn map_word(node: &str) -> String {
     }
 }
 
+/// The map node a place stands in: a room or a region of it, or itself.
+pub fn map_of(place: &str) -> &str {
+    place.split_once('#').map_or(place, |(map, _)| map)
+}
+
 /// A region's place split into its map node and its region, or `None`
 /// for any other place. A dungeon room's place, `{node}#{room:02}`, starts
 /// its part with a digit, and a region's with a letter.
@@ -48,8 +53,7 @@ pub fn split(place: &str) -> Option<(&str, &str)> {
 /// map's Banc folder in kebab case, `kokiri-forest` for either Kokiri
 /// Forest map and every region in them.
 pub fn area(place: &str) -> String {
-    let node = place.split_once('#').map_or(place, |(node, _)| node);
-    kebab(folder(node))
+    kebab(folder(map_of(place)))
 }
 
 /// Each regioned map's regions, by its folder.

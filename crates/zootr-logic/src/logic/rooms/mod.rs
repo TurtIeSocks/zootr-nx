@@ -220,6 +220,7 @@ mod tests {
 
     use super::*;
     use crate::known::{MapName, field};
+    use crate::logic::regions::map_of;
     use crate::rules::rooms::RoomFile;
     use crate::settings::{At, Beans, Frogs, Setting, Words};
     use crate::vocab::Item;
@@ -814,7 +815,7 @@ mod tests {
         let river = map::ZORA_RIVER_CHILD.get();
         let in_river = |i: usize| {
             let (node, era) = &world.places[i];
-            node.split('#').next() == Some(river) && *era == Era::Child
+            map_of(node) == river && *era == Era::Child
         };
         let mouth = (world.places.iter())
             .position(|p| p.0 == river && p.1 == Era::Child)
@@ -879,7 +880,7 @@ mod tests {
         let woods = dive.from.unwrap();
         let inside = |i: usize| {
             let (node, era) = &world.places[i];
-            i == woods || (node.split('#').next() == Some(river) && *era == Era::Child)
+            i == woods || (map_of(node) == river && *era == Era::Child)
         };
         let kit = [
             item::OCARINA_FAIRY,
@@ -921,7 +922,7 @@ mod tests {
         let city = map::GORON_CITY_CHILD.get();
         let in_city = |i: usize| {
             let (node, era) = &world.places[i];
-            node.split('#').next() == Some(city) && *era == Era::Child
+            map_of(node) == city && *era == Era::Child
         };
         let from = |map: &MapName| {
             (world.edges.iter())

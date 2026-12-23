@@ -375,6 +375,7 @@ pub(super) mod tests {
     use ounce_romfs::Romfs;
 
     use super::super::World;
+    use super::super::regions::map_of;
 
     use crate::dungeon::Dungeon;
     use crate::entrances::{Entrances, Table};
@@ -431,7 +432,7 @@ pub(super) mod tests {
             beat.iter().for_each(|b| have.add(b));
             let at = |p: usize, map: &MapName| {
                 let (node, era) = &world.places[p];
-                *era == Era::Adult && node.split('#').next() == Some(map.get())
+                *era == Era::Adult && map_of(node) == map.get()
             };
             (world.edges.iter())
                 .filter(|e| e.from.is_some_and(|f| at(f, from)) && at(e.to, to))
@@ -479,7 +480,7 @@ pub(super) mod tests {
         let deku = (map::INSIDE_THE_DEKU_TREE, Era::Child);
         let fire = (map::FIRE_TEMPLE, Era::Child);
         // The forest's part the door stands in, not where Link lands.
-        let forest = |n: &str| n.split('#').next() == Some(map::KOKIRI_FOREST_CHILD.get());
+        let forest = |n: &str| map_of(n) == map::KOKIRI_FOREST_CHILD.get();
         let door = (vanilla.edges.iter())
             .filter(|e| vanilla.places[e.to] == (deku.0.to_string(), Era::Child))
             .filter_map(|e| e.from.map(|f| &vanilla.places[f].0))
@@ -506,7 +507,7 @@ pub(super) mod tests {
                 && moved.places[e.to].1 == Era::Child
         }));
         // The temple's door stands on the crater's floor, one of its parts.
-        let crater = |n: &str| n.split('#').next() == Some(map::DEATH_MOUNTAIN_CRATER_ADULT.get());
+        let crater = |n: &str| map_of(n) == map::DEATH_MOUNTAIN_CRATER_ADULT.get();
         let adult_deku = (map::INSIDE_THE_DEKU_TREE, Era::Adult);
         let floor = (moved.edges.iter())
             .filter(|e| moved.places[e.to] == (adult_deku.0.to_string(), Era::Adult))
@@ -538,7 +539,7 @@ pub(super) mod tests {
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let jabu = (map::INSIDE_JABU_JABU_BELLY, Era::Adult);
         // The fountain's part the door stands in.
-        let in_fountain = |n: &str| n.split('#').next() == Some(map::ZORA_FOUNTAIN_ADULT.get());
+        let in_fountain = |n: &str| map_of(n) == map::ZORA_FOUNTAIN_ADULT.get();
         let fountain = (world.edges.iter())
             .filter(|e| world.places[e.to] == (jabu.0.to_string(), Era::Adult))
             .filter_map(|e| e.from.map(|f| &world.places[f]))
@@ -688,7 +689,7 @@ pub(super) mod tests {
     fn lands_from(world: &World, from: &str, era: Era) -> Vec<String> {
         (world.edges.iter())
             .filter_map(|e| Some((&world.places[e.from?], &world.places[e.to])))
-            .filter(|(f, t)| f.0.split('#').next() == Some(from) && f.1 == era && t.1 == era)
+            .filter(|(f, t)| map_of(&f.0) == from && f.1 == era && t.1 == era)
             .map(|(_, t)| t.0.clone())
             .collect()
     }
@@ -700,7 +701,7 @@ pub(super) mod tests {
             Era::Child => map::GERUDO_VALLEY_CHILD.get(),
         };
         (lands_from(world, from.get(), era).into_iter())
-            .find(|t| t.split('#').next() == Some(valley))
+            .find(|t| map_of(t) == valley)
             .unwrap_or_else(|| panic!("{from} leads {era:?} into no part of {valley}"))
     }
 
@@ -749,7 +750,7 @@ pub(super) mod tests {
         ];
         let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
         let vanilla = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
-        let in_map = |t: &String, map: &MapName| t.split('#').next() == Some(map.get());
+        let in_map = |t: &String, map: &MapName| map_of(t) == map.get();
         let adult = lands_from(&world, deku.get(), Era::Adult);
         assert!(adult.iter().any(|t| in_map(t, map::ZORA_FOUNTAIN_ADULT)));
         let domain = (lands_from(&vanilla, map::ZORA_DOMAIN_CHILD.get(), Era::Child).into_iter())
@@ -772,7 +773,7 @@ pub(super) mod tests {
         let table = Table::read(&romfs).unwrap();
         let world = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
         let child = lands_from(&world, map::GANON_CASTLE.get(), Era::Child);
-        let market = |m: &MapName| child.iter().any(|c| c.split('#').next() == Some(m.get()));
+        let market = |m: &MapName| child.iter().any(|c| map_of(c) == m.get());
         assert!(market(map::MARKET_CHILD), "child: {child:?}");
         assert!(!market(map::MARKET_ADULT), "child: {child:?}");
     }

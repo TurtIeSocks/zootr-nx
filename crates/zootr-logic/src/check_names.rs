@@ -88,11 +88,6 @@ pub fn all() -> &'static BTreeMap<u64, String> {
     &names().names
 }
 
-/// Where `hash`'s name is written.
-pub fn origin(hash: u64) -> Option<&'static Origin> {
-    names().origins.get(&hash)
-}
-
 /// Every check's name and where it's written, by hash.
 struct Names {
     names: BTreeMap<u64, String>,
