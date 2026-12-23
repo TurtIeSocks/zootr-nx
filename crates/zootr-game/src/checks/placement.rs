@@ -1,31 +1,16 @@
-//! One placed actor's fields: read, changed, or made anew.
+//! One placed actor's fields, changed or made anew. Reading them is
+//! `zootr-raw`'s.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{Byml, BymlMap, Fields};
+use ounce_formats::{Byml, BymlMap};
+pub use zootr_raw::placement::*;
 
 use crate::known::field;
 
-/// The actor a placement places.
-pub const GYAML: &str = "Gyaml";
-/// A placement's own params.
-pub const DYNAMIC: &str = "Dynamic";
-/// Where a placement stands, `[x, y, z]`.
-pub const TRANSLATE: &str = "Translate";
-/// How much a placement scales its model on each axis, `[x, y, z]`: none
-/// where it's missing.
-pub const SCALE: &str = "Scale";
 /// The Bool each placement [`take_out`] takes out waits on. Every seed adds
 /// it to GameData and nothing sets it: a placement waiting on a flag the
 /// game doesn't know stands (live, 2026-12-15).
 pub const NEVER: &str = "ZootrNever";
-
-/// The placements of the map `root`.
-pub fn actors(root: &Byml) -> Result<&[Byml]> {
-    match root.as_map()?.get("Actors") {
-        Some(actors) => Ok(actors.as_array()?),
-        None => Ok(&[]),
-    }
-}
 
 /// [`actors`], to change.
 pub fn actors_mut(root: &mut Byml) -> Result<&mut [Byml]> {
@@ -33,11 +18,6 @@ pub fn actors_mut(root: &mut Byml) -> Result<&mut [Byml]> {
         Some(actors) => Ok(actors.as_mut_array()?),
         None => Ok(&mut []),
     }
-}
-
-/// The text of `map`'s field `key`, if it has one.
-pub fn str_field<'a>(map: &'a Byml, key: &str) -> Option<&'a str> {
-    map.text(key)
 }
 
 /// Swap every string value `from` in `map` for `to`, keys left as they
@@ -60,57 +40,6 @@ pub fn swap_strings(map: &mut BymlMap, from: &str, to: &str) -> usize {
 /// A point as `x,y,z`, to a tenth.
 pub fn xyz(p: [f32; 3]) -> String {
     format!("{:.1},{:.1},{:.1}", p[0], p[1], p[2])
-}
-
-/// The dungeon room `actor` names, if it names one.
-pub fn room_of(actor: &Byml) -> Option<u32> {
-    let room = actor
-        .look(DYNAMIC)?
-        .look(field::DEFAULT_DUNGEON_ROOM_INDEX)?;
-    room.as_int().ok()
-}
-
-/// The hash that names a placement, or an entry of the save's tables.
-pub fn hash_of(actor: &Byml) -> Option<u64> {
-    actor.look("Hash")?.as_int::<u64>().ok()
-}
-
-/// A `[x, y, z]` field, like `Translate`.
-pub fn vec3(actor: &Byml, key: &str) -> Option<[f32; 3]> {
-    let v = actor.look(key)?.as_array().ok()?;
-    let f = |i: usize| v.get(i)?.as_float().ok();
-    Some([f(0)?, f(1)?, f(2)?])
-}
-
-/// A placement's links to others, or none.
-pub fn links(actor: &Byml) -> &[Byml] {
-    list(actor, "Links")
-}
-
-/// The placement a link leads to.
-pub fn dst(link: &Byml) -> Option<u64> {
-    link.look("Dst")?.as_int().ok()
-}
-
-/// The placements `actor` links to, in order.
-pub fn linked(actor: &Byml) -> impl Iterator<Item = u64> {
-    links(actor).iter().filter_map(dst)
-}
-
-/// What a logic group runs, or nothing.
-pub fn references(group: &Byml) -> &[Byml] {
-    list(group, "References")
-}
-
-/// The placement a group's reference `r` names.
-pub fn reference(r: &Byml) -> Option<u64> {
-    r.look("Reference")?.as_int().ok()
-}
-
-/// The list `key` of `map`, empty where it has none.
-fn list<'a>(map: &'a Byml, key: &str) -> &'a [Byml] {
-    let list = map.look(key).and_then(|l| l.as_array().ok());
-    list.unwrap_or_default()
 }
 
 /// The placement of step `k` copied from placement `of`. Step 0 is the

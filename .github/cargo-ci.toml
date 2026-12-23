@@ -25,6 +25,9 @@ opt-level = 0
 [profile.dev.package.zootr-ids]
 opt-level = 0
 
+[profile.dev.package.zootr-raw]
+opt-level = 0
+
 [profile.dev.package.n64-audio]
 opt-level = 0
 
