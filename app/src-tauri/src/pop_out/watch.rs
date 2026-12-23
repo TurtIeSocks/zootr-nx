@@ -184,13 +184,13 @@ impl Placed {
         Some(on)
     }
 
-    /// The overlays' labels.
     /// Puts toggled overlays down on the next read, as a left stick click
     /// would: the dev panel's way out by controller.
     pub(crate) fn close_toggled(&self) {
         self.0.lock().unwrap().close_toggled = true;
     }
 
+    /// The overlays' labels.
     pub(crate) fn overlays(&self) -> Vec<String> {
         let inner = self.0.lock().unwrap();
         inner.overlays.iter().map(|(l, _)| l.clone()).collect()
