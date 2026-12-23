@@ -104,6 +104,16 @@ impl RoomFile {
         (self.link.iter()).find(|l| (l.from, l.to, l.to_part, l.via) == key)
     }
 
+    /// The check `hash`, the first of them or the one standing in `part`.
+    pub fn check(&self, hash: u64, part: Option<Key>) -> Option<&Check> {
+        (self.check.iter()).find(|c| c.hash == hash && part.is_none_or(|p| part_of(c.part) == p))
+    }
+
+    /// The switch `hash`.
+    pub fn switch(&self, hash: u32) -> Option<&Flag> {
+        self.flag.iter().find(|f| f.hash == hash)
+    }
+
     /// The part `name` names: the one standing at its spot, if it has one
     /// and a part still stands there, else its key.
     pub fn part_named(&self, name: &PartName) -> Option<Key> {

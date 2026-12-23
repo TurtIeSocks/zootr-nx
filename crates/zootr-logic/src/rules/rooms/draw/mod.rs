@@ -501,9 +501,7 @@ pub fn set_switch(
 ) -> Result<Vec<PathBuf>> {
     let (files, book) = load(dir)?;
     let room = drawn(&book, leaf)?;
-    let f = (room.file.flag.iter())
-        .find(|f| f.hash == hash)
-        .with_context(|| format!("{leaf} has no switch {hash:08x}"))?;
+    let f = (room.file.switch(hash)).with_context(|| format!("{leaf} has no switch {hash:08x}"))?;
     let (mut fields, drop) = zone(&book, room, &f.origin, zone_)?;
     fields.push(("needs", quote(&kept(&book, room, needs)?)));
     let mut edits = Edits::default();
@@ -549,15 +547,13 @@ pub fn review(dir: &Path, entry: &Entry) -> Result<Vec<PathBuf>> {
         Entry::Link(at) => vec![&link(drawn(&book, at.leaf)?, at)?.origin],
         Entry::Check { leaf, hash, part } => {
             let room = drawn(&book, leaf)?;
-            let c = (room.file.check.iter())
-                .find(|c| c.hash == *hash && part_of(c.part) == *part)
+            let c = (room.file.check(*hash, Some(*part)))
                 .with_context(|| format!("{leaf} has no check {hash} in {part}"))?;
             vec![&c.origin]
         }
         Entry::Switch { leaf, hash } => {
             let room = drawn(&book, leaf)?;
-            let f = (room.file.flag.iter())
-                .find(|f| f.hash == *hash)
+            let f = (room.file.switch(*hash))
                 .with_context(|| format!("{leaf} has no switch {hash:08x}"))?;
             vec![&f.origin]
         }

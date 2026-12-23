@@ -240,8 +240,7 @@ pub fn override_check(dir: &Path, leaf: &str, hash: u64) -> Result<(PathBuf, u32
         missing,
         "checks",
         |room, _, text| {
-            let derived = (room.file.check.iter())
-                .find(|c| c.hash == hash)
+            let derived = (room.file.check(hash, None))
                 .with_context(|| format!("{leaf} derives no check {hash}"))?;
             not_moved(room, &derived.origin)?;
             ensure!(

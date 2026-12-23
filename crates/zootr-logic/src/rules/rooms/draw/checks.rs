@@ -10,7 +10,7 @@ use anyhow::{Context, Result, ensure};
 use super::{Edits, Fields, Files, Rule, drawn, kept, load, rule, saved, zone};
 use crate::rules::Book;
 use crate::rules::rooms::edit::CheckEdit;
-use crate::rules::rooms::{Check, Key, Room, part_of};
+use crate::rules::rooms::{Check, Key, Room};
 
 /// Sets check `hash`, standing in part `part` of the room at `leaf`: its
 /// rule and its zone, and its rule in its other copies ([`save`]).
@@ -25,8 +25,7 @@ pub fn set_check(
 ) -> Result<Vec<PathBuf>> {
     let (files, book) = load(dir)?;
     let room = drawn(&book, leaf)?;
-    let c = (room.file.check.iter())
-        .find(|c| c.hash == hash && part_of(c.part) == part)
+    let c = (room.file.check(hash, Some(part)))
         .with_context(|| format!("{leaf} has no check {hash} in {part}"))?;
     let mut edits = Edits::default();
     let moved = zone(&book, room, &c.origin, zone_)?;
@@ -46,8 +45,7 @@ pub(in crate::rules::rooms) fn set_checks(
     let mut edits = Edits::default();
     for (leaf, hash) in checks {
         let room = drawn(book, leaf)?;
-        let c = (room.file.check.iter())
-            .find(|c| c.hash == *hash)
+        let c = (room.file.check(*hash, None))
             .with_context(|| format!("{leaf} has no check {hash}"))?;
         let to = (edit.needs.is_some() || edit.why.is_some()).then(|| Rule::Own {
             needs: edit.needs.clone().unwrap_or_else(|| c.needs.clone()),
@@ -109,9 +107,9 @@ fn save(
 mod tests {
     use super::*;
     use crate::rules::data;
-    use crate::rules::rooms::MAIN;
     use crate::rules::rooms::edit;
     use crate::rules::rooms::write::scratch;
+    use crate::rules::rooms::{MAIN, part_of};
 
     /// Every copy of check `hash`: its room's leaf, its part, its need and
     /// its why.

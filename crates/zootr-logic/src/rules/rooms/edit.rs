@@ -106,8 +106,7 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
     let mut fresh_ones = vec![];
     for (leaf, hash) in checks {
         let room = room_at(&book, leaf)?;
-        let check = (room.file.check.iter())
-            .find(|c| c.hash == *hash)
+        let check = (room.file.check(*hash, None))
             .with_context(|| format!("{leaf} has no check {hash}"))?;
         let mut fields = vec![];
         let needs = (edit.needs.as_deref())
