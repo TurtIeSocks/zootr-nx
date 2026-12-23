@@ -3,13 +3,14 @@
 
 use std::collections::BTreeSet;
 
+use ounce_romfs::Romfs;
 use zootr_hook::dream::DreamSpec;
 use zootr_hook::look::{self, LookSpec};
 use zootr_hook::{MENU_CYCLE, Spot};
 
 use crate::checks::{self, Drop};
 use crate::copies::as_credits;
-use crate::entrances::{SpawnPool, Spawns, Table};
+use crate::entrances::{SpawnPool, Table};
 use crate::game::dev_dump;
 use crate::holders::roster;
 use crate::keys::KeyModes;
@@ -36,18 +37,14 @@ fn every_dream_chest() -> Vec<DreamSpec<'static>> {
 /// The most keyed lines a seed with packs of `sizes` can write: one for
 /// each ammo a chest can hold, the supplies', and the longest the spinning
 /// pot can have. A chest holds what a pool deals, or its own item when it
-/// stays out of the shuffle. Their names come from the dump: without one
-/// there are none.
-fn fullest_lines(sizes: Sizes) -> Vec<Vec<(String, String)>> {
-    let Some(romfs) = dev_dump() else {
-        return Vec::new();
-    };
+/// stays out of the shuffle.
+fn fullest_lines(romfs: &Romfs, sizes: Sizes) -> Vec<Vec<(String, String)>> {
     let lines = progressive::Lines {
         packs: sizes,
         ..progressive::Lines::widest(false)
     };
     let new_game = start_edits::new_game(&settings::every_shuffle()).unwrap();
-    let own: BTreeSet<_> = (roster::dealt(&romfs, &new_game).unwrap().into_iter())
+    let own: BTreeSet<_> = (roster::dealt(romfs, &new_game).unwrap().into_iter())
         .filter(|c| checks::is_chest(&c.holder))
         .flat_map(|c| [Some(c.item), c.substitute])
         .flatten()
@@ -72,8 +69,14 @@ fn fullest_lines(sizes: Sizes) -> Vec<Vec<(String, String)>> {
 
 #[test]
 fn the_fullest_table_fits() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
     let sizes = <Sizes as clap::ValueEnum>::value_variants();
-    let fullest: Vec<_> = sizes.iter().map(|&s| (s, fullest_lines(s))).collect();
+    let fullest: Vec<_> = sizes
+        .iter()
+        .map(|&s| (s, fullest_lines(&romfs, s)))
+        .collect();
     // An Archipelago seed's ice traps: a look sized by its shells.
     let ice_trap_look = LookSpec {
         sizes: look::Sizes {
@@ -85,15 +88,10 @@ fn the_fullest_table_fits() {
         records: vec![0; ice_traps::SHELLS],
     };
     // The starts with the longest names a spawn can roll.
-    let spawns = match dev_dump() {
-        Some(romfs) => {
-            let table = Table::read(&romfs).unwrap();
-            let book = rules::Book::load().unwrap();
-            let pool = SpawnPool::read(&romfs, &table, &book).unwrap();
-            pool.longest()
-        }
-        None => Spawns::default(),
-    };
+    let table = Table::read(&romfs).unwrap();
+    let book = rules::Book::load().unwrap();
+    let pool = SpawnPool::read(&romfs, &table, &book).unwrap();
+    let spawns = pool.longest();
     // The table has only how many there are.
     let spot = Spot::from_words([1; Spot::WORDS as usize]);
     let starts = return_start::seed_bytes(&spawns, &[0; 8]);

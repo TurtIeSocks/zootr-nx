@@ -529,9 +529,6 @@ pub fn write_mod(
     let mut custom_files = laid.notes;
     let colors = crate::colors::write(&mut builder, &new_game.colors, &laid.files)?;
     custom_files.extend(colors.into_iter().map(crate::overlay::ModNote::from));
-    run.check()?;
-    let files = builder.finish()?.len();
-    run.mark_replaced();
     let keyed: Vec<_> = (parts.rupees.iter())
         .filter_map(|r| ammo::line(ammo::copied(r)?, Lines::of(new_game)))
         .chain(parts.pot_line())
@@ -555,7 +552,13 @@ pub fn write_mod(
         cycled,
         no_randomizer_tab: new_game.no_randomizer_tab,
     };
-    patch::install(mod_dir, release, &table)?;
+    // Built while the last install still stands: a table that doesn't fit
+    // leaves it alone.
+    let patches = patch::Built::of(release, &table)?;
+    run.check()?;
+    let files = builder.finish()?.len();
+    run.mark_replaced();
+    patches.write(mod_dir)?;
     Ok(Written {
         defaults,
         actors,

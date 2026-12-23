@@ -120,6 +120,30 @@ mod tests {
         );
     }
 
+    /// The pool's Longshot is the line's second Hookshot, so both pins
+    /// come out of it and nothing else does.
+    #[test]
+    fn two_levels_of_a_line_pinned_both_leave_the_pool() {
+        needs_names!();
+        let (hook, long) = (item::HOOKSHOT.get(), item::LONGSHOT.get());
+        // A rupee for the Magic Meter progressive items add.
+        let held = [hook, long, "Item_A", "Item_B", pool::JUNK[0].get()];
+        let checks: Vec<_> = (1..).zip(held).map(|(h, item)| chest(h, item)).collect();
+        let fixed = Fixed::from([(3, hook.into()), (4, long.into())]);
+        let on = NewGame {
+            on: Words::of([Setting::ProgressiveItems]),
+            ..game(false, &[])
+        };
+        let p = shuffle(&checks, 7, &fixed, &on).unwrap();
+        let mut rest = [1, 2, 5].map(|h| holding(&p, h));
+        rest.sort();
+        assert!(
+            rest.contains(&"Item_A") && rest.contains(&"Item_B"),
+            "{rest:?}"
+        );
+        assert!(!rest.contains(&hook), "{rest:?}");
+    }
+
     #[test]
     fn plando_still_places_a_starting_item() {
         needs_names!();

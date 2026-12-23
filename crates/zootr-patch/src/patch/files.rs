@@ -209,39 +209,57 @@ pub struct SeedTable<'a> {
     pub no_randomizer_tab: bool,
 }
 
-/// Write the cheat, exefs patch and IPS for `release`'s `main` with the
-/// seed's `table`, and take off any other build's.
+/// A seed's patches, built and not yet written.
+pub struct Built {
+    hook: &'static Hook,
+    patches: Vec<Patch>,
+}
+
+/// [`Built::of`], then [`Built::write`].
 pub fn install(mod_dir: &Path, release: Release, table: &SeedTable) -> Result<()> {
-    let lines: Vec<_> = match table.progressive.progressive {
-        true => table.progressive.all().collect(),
-        false => Vec::new(),
-    };
-    let credits: Vec<_> = (table.credits.iter())
-        .map(|(n, c)| (n.as_str(), *c))
-        .collect();
-    let h = Hook::of(release);
-    let patches = h.patches(
-        &lines,
-        table.keyed,
-        table.flags,
-        &credits,
-        table.spots,
-        table.look,
-        table.starts,
-        table.dream,
-        &table.cycled,
-        table.bunny_hood,
-    )?;
-    let patches = match table.no_randomizer_tab {
-        true => h.without_tab(patches),
-        false => patches,
-    };
-    remove(mod_dir)?;
-    for (path, bytes) in outputs(h, mod_dir, &patches) {
-        std::fs::create_dir_all(path.parent().unwrap())?;
-        std::fs::write(&path, bytes).with_context(|| format!("writing {}", path.display()))?;
+    Built::of(release, table)?.write(mod_dir)
+}
+
+impl Built {
+    /// `release`'s patches with the seed's `table`.
+    pub fn of(release: Release, table: &SeedTable) -> Result<Self> {
+        let lines: Vec<_> = match table.progressive.progressive {
+            true => table.progressive.all().collect(),
+            false => Vec::new(),
+        };
+        let credits: Vec<_> = (table.credits.iter())
+            .map(|(n, c)| (n.as_str(), *c))
+            .collect();
+        let hook = Hook::of(release);
+        let patches = hook.patches(
+            &lines,
+            table.keyed,
+            table.flags,
+            &credits,
+            table.spots,
+            table.look,
+            table.starts,
+            table.dream,
+            &table.cycled,
+            table.bunny_hood,
+        )?;
+        let patches = match table.no_randomizer_tab {
+            true => hook.without_tab(patches),
+            false => patches,
+        };
+        Ok(Self { hook, patches })
     }
-    Ok(())
+
+    /// Write the cheat, exefs patch and IPS into `mod_dir`, and take off
+    /// any other build's.
+    pub fn write(&self, mod_dir: &Path) -> Result<()> {
+        remove(mod_dir)?;
+        for (path, bytes) in outputs(self.hook, mod_dir, &self.patches) {
+            std::fs::create_dir_all(path.parent().unwrap())?;
+            std::fs::write(&path, bytes).with_context(|| format!("writing {}", path.display()))?;
+        }
+        Ok(())
+    }
 }
 
 /// Rewrite `mod_dir`'s patches for a game that builds the exefs patch in:

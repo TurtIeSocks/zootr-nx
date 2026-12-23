@@ -95,9 +95,12 @@ impl<'a> Dealer<'a, '_> {
         // Kept checks hold their own item, placed like plando's.
         let (kept, chests): (Vec<_>, Vec<_>) =
             (unique_chests(self.checks, open)?.into_iter()).partition(|c| keeps(c));
-        let mut pool = Pool::of(&chests, |c| self.pooled(c));
+        // Levelled before anything is taken: a pinned item is its line's
+        // first level, and the pool's own may be a later one.
+        let level = |c: &'a ItemCheck| self.level(self.pooled(c));
+        let mut pool = Pool::of(&chests, level);
         for p in placed.iter().filter(|p| shuffleable(p.check, open)) {
-            pool.take(p.item, self.pooled(p.check));
+            pool.take(self.level(p.item), level(p.check));
         }
         let free: Vec<_> = chests
             .into_iter()
@@ -105,8 +108,6 @@ impl<'a> Dealer<'a, '_> {
             .collect();
         if new_game.vanilla {
             pool = Pool::of(&free, |c| self.own(c));
-        } else {
-            pool.items.iter_mut().for_each(|i| *i = self.level(i));
         }
         Ok((kept, free, pool))
     }

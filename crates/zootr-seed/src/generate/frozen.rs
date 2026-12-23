@@ -380,9 +380,17 @@ mod tests {
             (Setting::Hints, StoneHints::Always.into()),
             (Setting::IceTraps, IceTraps::Lots.into()),
         ]));
-        let extras = Extras::default();
+        let extras = Extras {
+            exclude: crate::check_names::all()
+                .values()
+                .step_by(40)
+                .cloned()
+                .collect(),
+            ..Extras::default()
+        };
         let run = Run::silent();
         let made = generate(&romfs, &dir.join("a"), 1, &settings, &extras, &run).unwrap();
+        assert!(made.spots.iter().any(|s| s.excluded));
         assert!(!made.entrances.is_empty() && !made.stones.is_empty());
         assert!(made.spots.iter().any(|s| ice_traps::is_trap(&s.item)));
         let drawn = generate(&romfs, &dir.join("b"), 2, &settings, &extras, &run).unwrap();
@@ -399,6 +407,11 @@ mod tests {
         assert_ne!(items(&made), items(&drawn), "the other draw moves items");
         let again = frozen(&romfs, &dir.join("c"), 2, &settings, &extras, &made, &run).unwrap();
         assert_eq!(items(&again), items(&made));
+        let excluded = |r: &Report| -> Vec<u64> {
+            let listed = r.spots.iter().filter(|s| s.excluded);
+            listed.map(|s| s.hash).collect()
+        };
+        assert_eq!(excluded(&again), excluded(&made));
         assert_eq!(again.entrances, made.entrances);
         assert_eq!(again.spawns, made.spawns);
         assert_eq!(again.stones, made.stones);

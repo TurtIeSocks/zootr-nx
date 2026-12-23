@@ -18,7 +18,7 @@ mod plando;
 mod scatter;
 use dealer::Dealer;
 pub use drops::{drops, moved};
-pub use scatter::scatter;
+pub use scatter::{keep_off, scatter};
 
 pub use crate::spots::Placement;
 

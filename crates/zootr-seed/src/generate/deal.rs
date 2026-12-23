@@ -38,6 +38,9 @@ pub(super) struct Dealt<'a> {
     pub(super) started: shuffle::Started<'a>,
     pub(super) kept: Vec<u64>,
     pub(super) impossible: HashSet<u64>,
+    /// The checks of the exclusion list this seed dealt, which hold filler
+    /// only.
+    pub(super) excluded: BTreeSet<u64>,
 }
 
 /// Roll seed `seed`'s doors and deal `checks` around `fixed`, with logic
@@ -106,7 +109,7 @@ pub(super) fn deal<'a>(
         ..new_game.clone()
     };
     new_game.seed = seed;
-    let (placements, filled, started, kept, impossible) = match (frozen, logic) {
+    let (placements, filled, started, kept, impossible, excluded) = match (frozen, logic) {
         (Some(report), _) => {
             run.step(Step::Placing)?;
             let (placements, kept, impossible) =
@@ -120,7 +123,10 @@ pub(super) fn deal<'a>(
                 )?),
                 false => None,
             };
-            (placements, filled, Vec::new(), kept, impossible)
+            let excluded = (report.excluded.iter())
+                .filter_map(|n| crate::check_names::named(n))
+                .collect();
+            (placements, filled, Vec::new(), kept, impossible, excluded)
         }
         (None, true) => {
             let shuffles = shuffles.rolls();
@@ -164,12 +170,14 @@ pub(super) fn deal<'a>(
                     }
                 };
                 if let Some(filled) = filled {
+                    let excluded = filled.excluded.iter().map(|c| c.hash).collect();
                     break (
                         filled.placements.clone(),
                         Some((world, filled)),
                         started,
                         kept,
                         gone,
+                        excluded,
                     );
                 }
                 // A layout logic can't beat, like the Water Temple behind
@@ -208,13 +216,20 @@ pub(super) fn deal<'a>(
             let none = BTreeSet::new();
             ice_traps::swap(romfs, &mut deal.items, &none, new_game.ice_traps, seed)?;
             let (started, kept) = (deal.started.clone(), deal.kept.clone());
-            (
-                shuffle::scatter(deal, seed, &new_game)?,
-                None,
-                started,
-                kept,
-                HashSet::new(),
-            )
+            let free: HashSet<u64> = match new_game.vanilla {
+                true => HashSet::new(),
+                false => deal.free.iter().map(|c| c.hash).collect(),
+            };
+            let listed = new_game.excluded.iter().copied();
+            let excluded: BTreeSet<u64> = listed.filter(|h| free.contains(h)).collect();
+            let mut placements = shuffle::scatter(deal, seed, &new_game)?;
+            if !excluded.is_empty() {
+                // Read for this alone: what's filler is what no rule asks for.
+                let ctx = Ctx::new(&new_game, &new_game.entrances);
+                let world = World::from_data(&mut Data::read(romfs, checks)?, book, &ctx, checks)?;
+                shuffle::keep_off(&mut placements, &free, &world.items(), &new_game)?;
+            }
+            (placements, None, started, kept, HashSet::new(), excluded)
         }
     };
     Ok(Dealt {
@@ -225,5 +240,6 @@ pub(super) fn deal<'a>(
         started,
         kept,
         impossible,
+        excluded,
     })
 }
