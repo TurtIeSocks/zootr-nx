@@ -219,6 +219,7 @@ pub fn nest(file: &[u8], from: &str, key: &str, case: &str, to: &str) -> Result<
 /// one, so the game keeps its value for `to` too. `to` must have every
 /// call they play and no triggers on the property yet.
 pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<Vec<u8>> {
+    writable(file)?;
     let r = Reader(file);
     let (a, b) = (user(file, from)?, user(file, to)?);
     let (theirs, mine) = (properties(file, &a)?, properties(file, &b)?);
@@ -425,13 +426,7 @@ fn rebuilt(
     tree: &Copied,
     insert_at: usize,
 ) -> Result<Vec<u8>> {
-    let r = Reader(file);
-    ensure!(r.bytes(0, 4)? == b"XLNK", "not an XLink2 file");
-    let version = r.u32(VERSION_AT)?;
-    ensure!(
-        version == VERSION,
-        "XLink2 version {version:#x}, not {VERSION:#x}"
-    );
+    writable(file)?;
     // Every shipped user numbers its assets in call order: kept so.
     let mut assets = 0u32;
     for call in calls.as_chunks_mut::<CALL>().0 {
@@ -456,6 +451,18 @@ fn rebuilt(
     };
     patch_header(file, b, &mut out, insert_at, counts)?;
     Ok(out)
+}
+
+/// Fails unless `file` is of the version whose calls and triggers move.
+fn writable(file: &[u8]) -> Result<()> {
+    let r = Reader(file);
+    ensure!(r.bytes(0, 4)? == b"XLNK", "not an XLink2 file");
+    let version = r.u32(VERSION_AT)?;
+    ensure!(
+        version == VERSION,
+        "XLink2 version {version:#x}, not {VERSION:#x}"
+    );
+    Ok(())
 }
 
 /// `i`, the index of a call, once a call is put at `insert_at`.
@@ -858,4 +865,21 @@ fn put(d: &mut [u8], at: usize, bytes: &[u8]) {
 
 fn align4(n: usize) -> usize {
     n.next_multiple_of(4)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_property_isnt_copied_in_another_kind_of_file() {
+        let refused = |file: &[u8]| {
+            let e = copy_property(file, "Fake0", "Swing", "Fake1").unwrap_err();
+            e.to_string()
+        };
+        let mut file = vec![0; 0x100];
+        assert_eq!(refused(&file), "not an XLink2 file");
+        file[..4].copy_from_slice(b"XLNK");
+        assert_eq!(refused(&file), "XLink2 version 0x0, not 0x22");
+    }
 }
