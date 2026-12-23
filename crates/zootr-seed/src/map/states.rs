@@ -8,14 +8,14 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::art::{DungeonFloors, Floor, level};
-use crate::known::{MapName, map};
+use crate::dungeon::Dungeon;
 use crate::saved::{
     Bool, DEKU_TREE_ROOM_A_CLEARED, DEKU_TREE_ROOM_E, FIRE_TEMPLE_PILLAR,
     FOREST_TEMPLE_CORRIDOR_ONE, FOREST_TEMPLE_CORRIDOR_TWO, SHADOW_TEMPLE_SCENE, Saved,
     WATER_TEMPLE_LEVEL, WATER_TEMPLE_STINGER_ROOM, WELL_ROOM,
 };
 
-/// Every Bool a [`Dungeon`] reads, to read in one go.
+/// Every Bool a followed dungeon's map reads, to read in one go.
 pub const BOOLS: [Saved<Bool>; 8] = [
     WATER_TEMPLE_STINGER_ROOM,
     DEKU_TREE_ROOM_A_CLEARED,
@@ -27,101 +27,62 @@ pub const BOOLS: [Saved<Bool>; 8] = [
     WELL_ROOM,
 ];
 
-/// A dungeon whose map draws some floor more than one way, by GameData.
-/// The Fire Temple's 5F and the Spirit Temple pick by a call not read
-/// yet, so they aren't followed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Dungeon {
-    Deku,
-    Forest,
-    Fire,
-    Water,
-    Shadow,
-    Well,
+/// The water level and state the game draws `floor` at (`B1` is -1,
+/// `1F` is 1), each `None` where the game names none, given `read`'s
+/// GameData values (a Bool is 0 or 1). `None` where the water level
+/// is out of range or `dungeon` isn't followed: the Fire Temple's 5F and
+/// the Spirit Temple pick by a call not read yet.
+fn pick(dungeon: Dungeon, floor: i32, read: impl Fn(u32) -> i64) -> Option<Drawn> {
+    // The loader counts from 1F as 0, B1 as -1.
+    let at = if floor > 0 { floor - 1 } else { floor };
+    let on = |id: Saved<Bool>| read(id.id()) != 0;
+    let state = |id| Some(on(id) as u32);
+    let only = |floors: &[i32], id| floors.contains(&at).then(|| state(id)).flatten();
+    let drawn = match dungeon {
+        Dungeon::WaterTemple => {
+            let water = read(WATER_TEMPLE_LEVEL.id());
+            return (0..3).contains(&water).then(|| Drawn {
+                water: Some(water as u32 + 1),
+                state: (at == 0).then(|| on(WATER_TEMPLE_STINGER_ROOM) as u32),
+            });
+        }
+        Dungeon::DekuTree => {
+            let first =
+                !on(DEKU_TREE_ROOM_E) && at != -2 && (at < 0 || !on(DEKU_TREE_ROOM_A_CLEARED));
+            Some(first as u32)
+        }
+        Dungeon::FireTemple => only(&[0, 1], FIRE_TEMPLE_PILLAR),
+        Dungeon::ForestTemple => [1, 2].contains(&at).then(|| {
+            match (
+                on(FOREST_TEMPLE_CORRIDOR_ONE),
+                on(FOREST_TEMPLE_CORRIDOR_TWO),
+            ) {
+                (false, true) => 0,
+                (true, true) => 1,
+                (false, false) => 2,
+                (true, false) => 3,
+            }
+        }),
+        Dungeon::ShadowTemple => only(&[-4], SHADOW_TEMPLE_SCENE),
+        Dungeon::BottomOfTheWell => only(&[-1], WELL_ROOM),
+        _ => return None,
+    };
+    drawn.map(|state| Drawn {
+        water: None,
+        state: Some(state),
+    })
 }
 
-impl Dungeon {
-    pub const ALL: [Dungeon; 6] = [
-        Dungeon::Deku,
-        Dungeon::Forest,
-        Dungeon::Fire,
-        Dungeon::Water,
-        Dungeon::Shadow,
-        Dungeon::Well,
-    ];
-
-    /// Its map, whose name its floors' pictures start with.
-    pub fn map(self) -> &'static MapName {
-        match self {
-            Dungeon::Deku => map::INSIDE_THE_DEKU_TREE,
-            Dungeon::Forest => map::FOREST_TEMPLE,
-            Dungeon::Fire => map::FIRE_TEMPLE,
-            Dungeon::Water => map::WATER_TEMPLE,
-            Dungeon::Shadow => map::SHADOW_TEMPLE,
-            Dungeon::Well => map::BOTTOM_OF_THE_WELL,
-        }
+/// `floor`'s variant the game draws, given `read`: only on a floor
+/// drawn more than one way, and only one of its own.
+fn drawn(dungeon: Dungeon, floor: &Floor, read: impl Fn(u32) -> i64) -> Option<Drawn> {
+    if floor.variants.len() < 2 {
+        return None;
     }
-
-    /// The dungeon whose pictures are named `name`.
-    pub fn of(name: &str) -> Option<Dungeon> {
-        Dungeon::ALL.into_iter().find(|d| d.map().get() == name)
-    }
-
-    /// The water level and state the game draws `floor` at (`B1` is -1,
-    /// `1F` is 1), each `None` where the game names none, given `read`'s
-    /// GameData values (a Bool is 0 or 1). `None` where the water level
-    /// is out of range.
-    pub fn pick(self, floor: i32, read: impl Fn(u32) -> i64) -> Option<Drawn> {
-        // The loader counts from 1F as 0, B1 as -1.
-        let at = if floor > 0 { floor - 1 } else { floor };
-        let on = |id: Saved<Bool>| read(id.id()) != 0;
-        let state = |id| Some(on(id) as u32);
-        let only = |floors: &[i32], id| floors.contains(&at).then(|| state(id)).flatten();
-        let drawn = match self {
-            Dungeon::Water => {
-                let water = read(WATER_TEMPLE_LEVEL.id());
-                return (0..3).contains(&water).then(|| Drawn {
-                    water: Some(water as u32 + 1),
-                    state: (at == 0).then(|| on(WATER_TEMPLE_STINGER_ROOM) as u32),
-                });
-            }
-            Dungeon::Deku => {
-                let first =
-                    !on(DEKU_TREE_ROOM_E) && at != -2 && (at < 0 || !on(DEKU_TREE_ROOM_A_CLEARED));
-                Some(first as u32)
-            }
-            Dungeon::Fire => only(&[0, 1], FIRE_TEMPLE_PILLAR),
-            Dungeon::Forest => [1, 2].contains(&at).then(|| {
-                match (
-                    on(FOREST_TEMPLE_CORRIDOR_ONE),
-                    on(FOREST_TEMPLE_CORRIDOR_TWO),
-                ) {
-                    (false, true) => 0,
-                    (true, true) => 1,
-                    (false, false) => 2,
-                    (true, false) => 3,
-                }
-            }),
-            Dungeon::Shadow => only(&[-4], SHADOW_TEMPLE_SCENE),
-            Dungeon::Well => only(&[-1], WELL_ROOM),
-        };
-        drawn.map(|state| Drawn {
-            water: None,
-            state: Some(state),
-        })
-    }
-
-    /// `floor`'s variant the game draws, given `read`: only on a floor
-    /// drawn more than one way, and only one of its own.
-    pub fn drawn(self, floor: &Floor, read: impl Fn(u32) -> i64) -> Option<Drawn> {
-        if floor.variants.len() < 2 {
-            return None;
-        }
-        let want = self.pick(level(&floor.label)?, read)?;
-        (floor.variants.iter())
-            .any(|v| v.water == want.water && v.state == want.state)
-            .then_some(want)
-    }
+    let want = pick(dungeon, level(&floor.label)?, read)?;
+    (floor.variants.iter())
+        .any(|v| v.water == want.water && v.state == want.state)
+        .then_some(want)
 }
 
 /// One way a floor is drawn: a [`super::art::Variant`]'s axes.
@@ -136,13 +97,21 @@ pub struct Drawn {
 /// then floor label.
 pub type Following = BTreeMap<String, BTreeMap<String, Drawn>>;
 
+/// The dungeon whose pictures are named `name`: its map's name.
+fn pictured(name: &str) -> Option<Dungeon> {
+    Dungeon::ALL
+        .iter()
+        .copied()
+        .find(|d| d.name().get() == name)
+}
+
 /// Each followed floor of `floors` as the game draws it, given `read`.
 pub fn following(floors: &DungeonFloors, read: impl Fn(u32) -> i64) -> Following {
     (floors.iter())
         .filter_map(|(name, floors)| {
-            let dungeon = Dungeon::of(name)?;
+            let dungeon = pictured(name)?;
             let drawn: BTreeMap<String, Drawn> = (floors.iter())
-                .filter_map(|f| Some((f.label.clone(), dungeon.drawn(f, &read)?)))
+                .filter_map(|f| Some((f.label.clone(), drawn(dungeon, f, &read)?)))
                 .collect();
             (!drawn.is_empty()).then(|| (name.clone(), drawn))
         })
@@ -152,6 +121,7 @@ pub fn following(floors: &DungeonFloors, read: impl Fn(u32) -> i64) -> Following
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::map;
     use crate::map::art::floors;
 
     /// A read of `set`'s values, every other value 0.
@@ -159,8 +129,8 @@ mod tests {
         |hash| set.iter().find(|(h, _)| *h == hash).map_or(0, |(_, v)| *v)
     }
 
-    fn pick(d: Dungeon, floor: &str, set: &[(u32, i64)]) -> Option<(Option<u32>, Option<u32>)> {
-        let drawn = d.pick(level(floor).unwrap(), reading(set))?;
+    fn picked(d: Dungeon, floor: &str, set: &[(u32, i64)]) -> Option<(Option<u32>, Option<u32>)> {
+        let drawn = pick(d, level(floor).unwrap(), reading(set))?;
         Some((drawn.water, drawn.state))
     }
 
@@ -172,11 +142,20 @@ mod tests {
             (WATER_TEMPLE_LEVEL.id(), 2),
             (WATER_TEMPLE_STINGER_ROOM.id(), 1),
         ];
-        assert_eq!(pick(Dungeon::Water, "1F", &set), Some((Some(3), Some(1))));
-        assert_eq!(pick(Dungeon::Water, "B1", &set), Some((Some(3), None)));
-        assert_eq!(pick(Dungeon::Water, "1F", &[]), Some((Some(1), Some(0))));
         assert_eq!(
-            pick(Dungeon::Water, "1F", &[(WATER_TEMPLE_LEVEL.id(), -1)]),
+            picked(Dungeon::WaterTemple, "1F", &set),
+            Some((Some(3), Some(1)))
+        );
+        assert_eq!(
+            picked(Dungeon::WaterTemple, "B1", &set),
+            Some((Some(3), None))
+        );
+        assert_eq!(
+            picked(Dungeon::WaterTemple, "1F", &[]),
+            Some((Some(1), Some(0)))
+        );
+        assert_eq!(
+            picked(Dungeon::WaterTemple, "1F", &[(WATER_TEMPLE_LEVEL.id(), -1)]),
             None
         );
     }
@@ -186,7 +165,7 @@ mod tests {
     /// unset.
     #[test]
     fn deku_follows_its_two_bools() {
-        let s = |floor, set: &[(u32, i64)]| pick(Dungeon::Deku, floor, set).unwrap().1;
+        let s = |floor, set: &[(u32, i64)]| picked(Dungeon::DekuTree, floor, set).unwrap().1;
         assert_eq!(s("B1", &[]), Some(1));
         assert_eq!(s("B2", &[]), Some(0));
         assert_eq!(s("1F", &[]), Some(1));
@@ -199,15 +178,21 @@ mod tests {
     #[test]
     fn fire_follows_its_pillar_on_two_floors() {
         let set = [(FIRE_TEMPLE_PILLAR.id(), 1)];
-        assert_eq!(pick(Dungeon::Fire, "1F", &set), Some((None, Some(1))));
-        assert_eq!(pick(Dungeon::Fire, "2F", &[]), Some((None, Some(0))));
-        assert_eq!(pick(Dungeon::Fire, "5F", &set), None);
+        assert_eq!(
+            picked(Dungeon::FireTemple, "1F", &set),
+            Some((None, Some(1)))
+        );
+        assert_eq!(
+            picked(Dungeon::FireTemple, "2F", &[]),
+            Some((None, Some(0)))
+        );
+        assert_eq!(picked(Dungeon::FireTemple, "5F", &set), None);
     }
 
     /// The corridors' two Bools pick 2F and 3F's four states.
     #[test]
     fn forest_follows_its_corridors() {
-        let s = |set: &[(u32, i64)]| pick(Dungeon::Forest, "2F", set).unwrap().1;
+        let s = |set: &[(u32, i64)]| picked(Dungeon::ForestTemple, "2F", set).unwrap().1;
         assert_eq!(s(&[(FOREST_TEMPLE_CORRIDOR_TWO.id(), 1)]), Some(0));
         assert_eq!(
             s(&[
@@ -218,19 +203,28 @@ mod tests {
         );
         assert_eq!(s(&[]), Some(2));
         assert_eq!(s(&[(FOREST_TEMPLE_CORRIDOR_ONE.id(), 1)]), Some(3));
-        assert_eq!(pick(Dungeon::Forest, "3F", &[]), Some((None, Some(2))));
-        assert_eq!(pick(Dungeon::Forest, "1F", &[]), None);
+        assert_eq!(
+            picked(Dungeon::ForestTemple, "3F", &[]),
+            Some((None, Some(2)))
+        );
+        assert_eq!(picked(Dungeon::ForestTemple, "1F", &[]), None);
     }
 
     /// One floor each.
     #[test]
     fn shadow_and_the_well_follow_one_floor() {
         let shadow = [(SHADOW_TEMPLE_SCENE.id(), 1)];
-        assert_eq!(pick(Dungeon::Shadow, "B4", &shadow), Some((None, Some(1))));
-        assert_eq!(pick(Dungeon::Shadow, "B3", &shadow), None);
+        assert_eq!(
+            picked(Dungeon::ShadowTemple, "B4", &shadow),
+            Some((None, Some(1)))
+        );
+        assert_eq!(picked(Dungeon::ShadowTemple, "B3", &shadow), None);
         let well = [(WELL_ROOM.id(), 1)];
-        assert_eq!(pick(Dungeon::Well, "B1", &well), Some((None, Some(1))));
-        assert_eq!(pick(Dungeon::Well, "B2", &well), None);
+        assert_eq!(
+            picked(Dungeon::BottomOfTheWell, "B1", &well),
+            Some((None, Some(1)))
+        );
+        assert_eq!(picked(Dungeon::BottomOfTheWell, "B2", &well), None);
     }
 
     /// Only a floor drawn several ways follows, to one of its own.
@@ -249,10 +243,17 @@ mod tests {
             water: Some(3),
             state: Some(1),
         };
-        assert_eq!(Dungeon::Water.drawn(&fl[0], reading(&set)), Some(want));
-        assert_eq!(Dungeon::Water.drawn(&fl[1], reading(&set)), None, "one way");
         assert_eq!(
-            Dungeon::Deku.drawn(&fl[0], reading(&set)),
+            drawn(Dungeon::WaterTemple, &fl[0], reading(&set)),
+            Some(want)
+        );
+        assert_eq!(
+            drawn(Dungeon::WaterTemple, &fl[1], reading(&set)),
+            None,
+            "one way"
+        );
+        assert_eq!(
+            drawn(Dungeon::DekuTree, &fl[0], reading(&set)),
             None,
             "no such variant"
         );
@@ -271,7 +272,7 @@ mod tests {
         let mut unfollowed = vec![];
         for (name, floors) in &drawn {
             for f in floors.iter().filter(|f| f.variants.len() > 1) {
-                let Some(d) = Dungeon::of(name) else {
+                let Some(d) = pictured(name) else {
                     unfollowed.push(format!("{name} {}", f.label));
                     continue;
                 };
@@ -283,7 +284,7 @@ mod tests {
                             None if h == WATER_TEMPLE_LEVEL.id() => water,
                             None => 0,
                         };
-                        let Some(want) = d.pick(level(&f.label).unwrap(), read) else {
+                        let Some(want) = pick(d, level(&f.label).unwrap(), read) else {
                             continue;
                         };
                         any = true;
