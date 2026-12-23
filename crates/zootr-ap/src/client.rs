@@ -873,8 +873,8 @@ mod tests {
 
     /// M4 without the games: two of our slots in one room
     /// (`ZOOTR_AP_SEED=a.apznx,b.apznx`), each on a fake game that has
-    /// made every check. Each gets the items the other found for it, once
-    /// each, and both reach the goal.
+    /// made every check. Each gets the items the other's checks hold for it,
+    /// once each, and both reach the goal.
     #[test]
     #[ignore = "needs a running Archipelago room"]
     fn two_of_ours_trade_items_both_ways() {
@@ -893,18 +893,22 @@ mod tests {
                 })
             })
             .collect();
-        for (seed, run) in seeds.iter().zip(runs) {
-            let (game, notes) = run.join().unwrap();
+        let romfs = zootr_game::game::dev_dump().expect("the dump");
+        for ((seed, other), run) in seeds.iter().zip(seeds.iter().rev()).zip(runs) {
+            let (mut game, notes) = run.join().unwrap();
             went_well(&notes);
-            let foreign = (seed.placements.values())
-                .filter(|p| matches!(p, super::super::Placed::Foreign(_)))
-                .count();
-            assert!(foreign > 0, "{} places nothing for the other", seed.slot);
-            assert!(
-                !game.given.is_empty(),
-                "{} got nothing: {notes:?}",
-                seed.slot
-            );
+            let book = Book::new(&romfs, seed).unwrap();
+            let mut held: Vec<_> = (other.placements.values())
+                .filter_map(|p| match p {
+                    super::super::Placed::Foreign(f) => f.id,
+                    super::super::Placed::Own(_) => None,
+                })
+                .map(|id| book.actors[&(id as i64)])
+                .collect();
+            assert!(!held.is_empty(), "{} holds nothing for it", other.slot);
+            held.sort();
+            game.given.sort();
+            assert_eq!(game.given, held, "what {} holds for it", other.slot);
         }
     }
 }
