@@ -102,27 +102,25 @@ pub enum Line {
 impl Line {
     /// The word on its left.
     pub fn word(self) -> Label {
-        let (label, _) = match self {
+        Label::of(match self {
             Self::Keys { .. } => SMALL_KEYS,
             Self::Has(Part::BossKey, _) => BOSS_KEY,
             Self::Has(Part::Map, _) => MAP,
             Self::Has(Part::Compass, _) => COMPASS,
             Self::Reward(_) => REWARD,
             Self::Hint(_) => HINT,
-        };
-        Label::word(label.as_bytes())
+        })
     }
 
     /// What it says beside the word, if anything: the keys are numbers of
     /// their own.
     pub fn value(self) -> Option<Label> {
-        let word = |(label, _): (&str, &str)| Label::word(label.as_bytes());
         match self {
             Self::Keys { .. } => None,
-            Self::Has(_, true) => Some(word(HAS)),
-            Self::Has(_, false) => Some(word(LACKS)),
+            Self::Has(_, true) => Some(Label::of(HAS)),
+            Self::Has(_, false) => Some(Label::of(LACKS)),
             Self::Reward(Some(d)) => Some(Label::new(REWARD_NAME, d.into(), 1)),
-            Self::Reward(None) => Some(word(UNKNOWN)),
+            Self::Reward(None) => Some(Label::of(UNKNOWN)),
             Self::Hint(s) => Some(Label::new(HINT_ITEM, s.into(), 1)),
         }
     }

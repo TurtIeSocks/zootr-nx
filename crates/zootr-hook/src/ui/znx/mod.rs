@@ -145,6 +145,11 @@ impl Label {
         }
     }
 
+    /// The word of a (label, text) constant.
+    pub fn of((label, _): (&str, &str)) -> Self {
+        Self::word(label.as_bytes())
+    }
+
     /// The label of the number `n`.
     pub fn number(n: u32) -> Self {
         Self::new(b"", n, 1)

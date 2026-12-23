@@ -273,15 +273,13 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
                 _ => (0, 0),
             };
             Cell::ALL.map(|cell| match (area, cell) {
-                (None, _) => Label::word(znx::BLANK.0.as_bytes()),
-                (Some(a), Cell::Mark) if a == page.cursor as usize => {
-                    Label::word(znx::MARK.0.as_bytes())
-                }
-                (Some(_), Cell::Mark) => Label::word(znx::BLANK.0.as_bytes()),
+                (None, _) => Label::of(znx::BLANK),
+                (Some(a), Cell::Mark) if a == page.cursor as usize => Label::of(znx::MARK),
+                (Some(_), Cell::Mark) => Label::of(znx::BLANK),
                 (Some(a), Cell::Name) if total > 0 && found == total => Label::area_done(a),
                 (Some(a), Cell::Name) => Label::area(a),
                 (Some(_), Cell::Found) => Label::number(u32::from(found)),
-                (Some(_), Cell::Slash) => Label::word(znx::SLASH.0.as_bytes()),
+                (Some(_), Cell::Slash) => Label::of(znx::SLASH),
                 (Some(_), Cell::Total) => Label::number(u32::from(total)),
             })
         };
@@ -294,7 +292,7 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             put_text(main, o, root, file, pane, title.bytes());
             if n == 0 {
                 let pane = Cell::Name.pane(0);
-                let label = Label::word(znx::NO_DATA.0.as_bytes());
+                let label = Label::of(znx::NO_DATA);
                 put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes());
             }
         }
@@ -420,10 +418,10 @@ unsafe fn put_marks(
         return;
     };
     unsafe {
-        let blank = Label::word(znx::BLANK.0.as_bytes());
+        let blank = Label::of(znx::BLANK);
         let pane = Cell::Mark.pane(from.into());
         put_text(main, o, root, file, pane.bytes().as_ptr(), blank.bytes());
-        let mark = Label::word(znx::MARK.0.as_bytes());
+        let mark = Label::of(znx::MARK);
         let pane = Cell::Mark.pane(to.into());
         put_text(main, o, root, file, pane.bytes().as_ptr(), mark.bytes());
     }
@@ -463,7 +461,7 @@ unsafe fn check_view(
         }
         let title = Label::area(area);
         let labels = |page: &Page, row: usize| {
-            let blank = Label::word(znx::BLANK.0.as_bytes());
+            let blank = Label::of(znx::BLANK);
             let Some(view) = page.checks else {
                 return [blank; 5];
             };
@@ -477,7 +475,7 @@ unsafe fn check_view(
                     item = Label::new(CHECK_ITEM, i.into(), 1);
                 }
                 if rank == view.cursor {
-                    mark = Label::word(znx::MARK.0.as_bytes());
+                    mark = Label::of(znx::MARK);
                 }
             }
             match row < ROWS {
@@ -544,7 +542,7 @@ unsafe fn panel_labels(
             }
             _ => 0,
         };
-        let blank = Label::word(znx::BLANK.0.as_bytes());
+        let blank = Label::of(znx::BLANK);
         let shown = out.get(k).filter(|_| k < n);
         let numbers = match shown {
             Some(&Line::Keys { held, found, total }) => [
