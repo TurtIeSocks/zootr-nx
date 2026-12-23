@@ -13,8 +13,9 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+use super::moved;
 use crate::dev::timing::timed;
-use crate::dev::{Dev, State};
+use crate::dev::{Dev, State, evidence};
 use crate::live::Memory;
 use zootr_derive::nav::bounds::{Reader, Verdict, Where};
 use zootr_derive::nav::{Level, kept, kinds, route};
@@ -170,7 +171,13 @@ pub fn judged_at<M: Memory>(
 ) -> Result<Where> {
     let (romfs, game) = reader.files();
     let level = floored_in(dev, state, romfs, game)?;
-    reader.judged(&level, have, at)
+    let judged = reader.judged(&level, have, at)?;
+    // Only then: it reads every live actor.
+    if !matches!(judged.verdict, Verdict::OutOfBounds(_)) {
+        return Ok(judged);
+    }
+    let live = evidence::spots(dev)?;
+    moved::on_moved(romfs, judged, &level.placed, &live, at)
 }
 
 /// Where Link stands once he's still: a warp sets him down over the

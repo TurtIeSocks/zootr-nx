@@ -114,6 +114,13 @@ pub fn scene<M: Memory>(dev: &Dev<M>) -> Result<Vec<Actor>> {
     actors::actors(dev.game(), dev.main)
 }
 
+/// Where each placement's live actor stands now, by its hash.
+pub fn spots<M: Memory>(dev: &Dev<M>) -> Result<HashMap<u64, [f32; 3]>> {
+    Ok((scene(dev)?.into_iter())
+        .filter_map(|a| Some((a.hash?, a.pos)))
+        .collect())
+}
+
 /// `placed` as the game has them now: each where its live actor stands (a
 /// block pushed, a platform lowered), else at its placed spot. With them,
 /// the hashes of those a flag keeps out of the map.
@@ -121,10 +128,7 @@ pub fn now<M: Memory>(
     dev: &Dev<M>,
     placed: Vec<Placement>,
 ) -> Result<(Vec<Placement>, BTreeSet<u64>)> {
-    let live = (scene(dev)?.into_iter())
-        .filter_map(|a| Some((a.hash?, a.pos)))
-        .collect();
-    Ok(standing(placed, &live, |flag| dev.flag(flag).ok()))
+    Ok(standing(placed, &spots(dev)?, |flag| dev.flag(flag).ok()))
 }
 
 /// [`now`], with `live` where each loaded placement's actor stands and
