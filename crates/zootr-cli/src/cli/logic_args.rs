@@ -27,7 +27,7 @@ pub(super) enum LogicCommand {
         #[arg(long, requires = "era")]
         place: Option<String>,
         /// `child` or `adult`.
-        #[arg(long, requires = "place", value_parser = era)]
+        #[arg(long, requires = "place", value_enum)]
         era: Option<Era>,
         /// The rule files to edit: a worktree's `crates/zootr-logic/data`.
         #[arg(long, default_value = LOGIC_DIR)]
@@ -337,13 +337,6 @@ fn flag_hash(s: &str) -> Result<u32, std::num::ParseIntError> {
         Some(hex) => u32::from_str_radix(hex, 16),
         None => s.parse(),
     }
-}
-
-/// `child` or `adult`.
-fn era(s: &str) -> Result<Era, String> {
-    use serde::Deserialize;
-    use serde::de::value::{Error, StrDeserializer};
-    Era::deserialize(StrDeserializer::<Error>::new(s)).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
