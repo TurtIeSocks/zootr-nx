@@ -7,6 +7,7 @@ use std::ops::Deref;
 use std::sync::OnceLock;
 
 use ounce_romfs::Romfs;
+pub use zootr_raw::key::hash;
 
 /// The pack holding the rooms' environment files, which say the rooms a
 /// dungeon heats.
@@ -54,20 +55,6 @@ pub mod texture;
 
 pub use kinds::{ActorName, FlagName, ItemName, MapName};
 pub use ours::{is_ours, ours};
-
-/// FNV-1a over the name's bytes. `const`, so a test can hash a name it
-/// spells out for itself.
-pub const fn hash(name: &str) -> u64 {
-    let bytes = name.as_bytes();
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut i = 0;
-    while i < bytes.len() {
-        h ^= bytes[i] as u64;
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
-        i += 1;
-    }
-    h
-}
 
 /// The dump the names come from.
 static ROMFS: OnceLock<Romfs> = OnceLock::new();

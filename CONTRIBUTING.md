@@ -76,6 +76,7 @@ and signs it, and `make live` runs `zootr live`.
 
 | Path | What it is |
 |---|---|
+| `crates/zootr-raw` | Reads the game's maps and fields as they are, with nothing decided |
 | `crates/zootr-game` | What the vanilla game has, read from its dump: names, flags, flows, actors, saves |
 | `crates/zootr-ids` | Our own words and plain types: settings, items, places, events |
 | `crates/zootr-logic` | The logic: its data and rules, the world built from them, and the engine that plays it |

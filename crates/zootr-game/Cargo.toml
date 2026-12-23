@@ -25,6 +25,7 @@ serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
 zootr-hook.workspace = true
+zootr-raw.workspace = true
 # For the `fixture` helpers that hand out a scratch folder
 scratch = { workspace = true, optional = true }
 specta = { workspace = true, optional = true }
