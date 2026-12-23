@@ -13,7 +13,7 @@ use crate::known::item;
 use crate::narrowing::{Let, allowed, shuffleable, stays_vanilla};
 use crate::progressive::Lines;
 use crate::settings::{Fillers, MapsCompasses, NewGame, Setting};
-use crate::{bottles, cows, gifts, keys, map_copies, packs, starter_bags, starting};
+use crate::{bottles, cows, gifts, keys, map_copies, packs, pool, starting};
 
 /// Some checks, by reference.
 type Checks<'a> = Vec<&'a ItemCheck>;
@@ -121,13 +121,13 @@ impl<'a> Dealer<'a, '_> {
         owned
     }
 
-    /// What settings add to the pool (`starter_bags::added`), at the level
+    /// What settings add to the pool (`pool::added`), at the level
     /// the pool holds each, less what Link starts with and what plando
     /// already `placed`, and what Link starts with less those. An added
     /// item Link owns or a check holds never joins the pool, so it takes
     /// no junk rupee's slot.
     pub(super) fn added(&self, placed: &[Placement<'a>]) -> (Vec<&'a str>, Vec<&'static str>) {
-        let mut added: Vec<_> = (starter_bags::added(self.new_game).into_iter())
+        let mut added: Vec<_> = (pool::added(self.new_game).into_iter())
             .map(|i| self.level(i))
             .collect();
         for p in placed {
@@ -135,7 +135,7 @@ impl<'a> Dealer<'a, '_> {
                 added.remove(at);
             }
         }
-        starter_bags::less_owned(added, self.owned(), |i| self.level(i))
+        pool::less_owned(added, self.owned(), |i| self.level(i))
     }
 
     /// Take `owned` (the starting items `added` left) out of `pool` and the

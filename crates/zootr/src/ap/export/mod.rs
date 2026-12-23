@@ -498,7 +498,7 @@ fn copies(names: &Namer) -> Result<BTreeMap<&'static str, &'static str>> {
     (crate::map_copies::copies())
         .map(|copy| {
             let dungeon = crate::map_copies::dungeon(&copy).context("a copy has a dungeon")?;
-            Ok((names.item(&copy)?, names::area(dungeon.name())?))
+            Ok((names.item(&copy)?, crate::areas::area(dungeon.name())?))
         })
         .collect()
 }

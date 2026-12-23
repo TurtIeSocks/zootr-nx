@@ -47,7 +47,7 @@ fn model_name() -> String {
 }
 
 fn icon_path() -> String {
-    format!("{}{NAME}.bntx.zs", crate::sprites::ICONS)
+    crate::paths::icon_path(NAME)
 }
 
 /// The copy's icon, decoded: the feather on the Stone of Agony's canvas.

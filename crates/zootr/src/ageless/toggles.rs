@@ -11,7 +11,6 @@ use ounce_romfs::{ModBuilder, Romfs};
 use super::lift::{self, Grade};
 use crate::actors::Tables;
 use crate::ageless_items;
-use crate::colors::Colors;
 use crate::game::POUCH_TABLE;
 use crate::known::{Name, actor, item};
 use crate::settings::{self, Setting, Words};
@@ -252,13 +251,13 @@ impl Enabled {
         romfs: &Romfs,
         builder: &mut ModBuilder,
         tables: &mut Tables,
-        colors: &Colors,
+        cloth: super::tunics::Cloth,
     ) -> Result<()> {
         if let Some(table) = self.opened(&builder.read(POUCH_TABLE)?)? {
             builder.write(POUCH_TABLE, &table)?;
         }
         if self.gear() {
-            super::gear::write(romfs, builder, tables, &self.tunics(), colors)?;
+            super::gear::write(romfs, builder, tables, &self.tunics(), cloth)?;
         }
         Ok(())
     }

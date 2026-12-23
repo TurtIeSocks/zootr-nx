@@ -7,53 +7,18 @@ use std::sync::LazyLock;
 use anyhow::{Context, Result, bail, ensure};
 use ounce_romfs::Romfs;
 
+use crate::areas::area;
 use crate::checks::ItemCheck;
 use crate::generate::Spot;
-use crate::keys::{self, KeyModes, KeyPlace};
-use crate::known::{Name, actor, flag, flow, item, map, ours};
+use crate::keys::{KeyModes, KeyPlace};
+use crate::known::{Name, actor, item, ours};
 use crate::progressive::{Level, Lines};
 use crate::settings::DungeonKeys;
 use crate::settings::KeyMode;
 use crate::{
-    check_names, cows, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs, shops,
-    silver,
+    check_names, cows, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs, seed_names,
+    shops, silver, silver_items,
 };
-
-/// Each area by its folder.
-const AREAS: &[(&Name, &str)] = &[
-    (flow::BOTTOM_OF_THE_WELL, "Bottom of the Well"),
-    (flag::DEATH_MOUNTAIN_CRATER, "Death Mountain Crater"),
-    (flag::DEATH_MOUNTAIN_TRAIL, "Death Mountain Trail"),
-    (flag::DESERT_COLOSSUS, "Desert Colossus"),
-    (flag::DODONGO_CAVERN, "Dodongo's Cavern"),
-    (map::DREAM_WORLD, "Dream World"),
-    (map::FIRE_TEMPLE, "Fire Temple"),
-    (map::FOREST_TEMPLE, "Forest Temple"),
-    (flag::GERUDO_FORTRESS, "Gerudo's Fortress"),
-    (map::GERUDO_TRAINING_GROUND, "Gerudo Training Ground"),
-    (flow::GERUDO_VALLEY, "Gerudo Valley"),
-    (flag::GORON_CITY, "Goron City"),
-    (flag::GRAVEYARD, "Graveyard"),
-    (flag::HOUNTED_WASTELAND, "Haunted Wasteland"),
-    (map::GANON_CASTLE, "Outside Ganon's Castle"),
-    (flag::HYRULE_CASTLE, "Hyrule Castle"),
-    (flag::HYRULE_FIELD, "Hyrule Field"),
-    (map::ICE_CAVERN, "Ice Cavern"),
-    (map::INSIDE_GANON_CASTLE, "Ganon's Castle"),
-    (map::INSIDE_JABU_JABU_BELLY, "Jabu-Jabu's Belly"),
-    (map::INSIDE_THE_DEKU_TREE, "Deku Tree"),
-    (flag::KAKARIKO_VILLAGE, "Kakariko Village"),
-    (flag::KOKIRI_FOREST, "Kokiri Forest"),
-    (flag::LOST_WOOD, "Lost Woods"),
-    (flag::MARKET, "Market"),
-    (flow::SACRED_FOREST_MEADOW, "Sacred Forest Meadow"),
-    (map::SHADOW_TEMPLE, "Shadow Temple"),
-    (map::SPIRIT_TEMPLE, "Spirit Temple"),
-    (map::WATER_TEMPLE, "Water Temple"),
-    (flag::ZORA_DOMAIN, "Zora's Domain"),
-    (flag::ZORA_FOUNTAIN, "Zora's Fountain"),
-    (flag::ZORA_RIVER, "Zora's River"),
-];
 
 /// Each item by its actor. An upgrade line's levels are named one by one;
 /// [`PROGRESSIVE`] names the line.
@@ -247,11 +212,6 @@ fn find(table: &[(&Name, &'static str)], id: &str) -> Option<&'static str> {
     table.iter().find(|(n, _)| n.get() == id).map(|(_, w)| *w)
 }
 
-/// The area's name.
-pub fn area(folder: &str) -> Result<&'static str> {
-    find(AREAS, folder).with_context(|| format!("no Archipelago name for area {folder}"))
-}
-
 /// Items AP counts as another, which gives the same: a gift's rupee pays
 /// what a chest's does.
 const SAME: &[(&Name, &Name)] = &[
@@ -287,7 +247,7 @@ static COPIES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
     out.extend(key_copies(false).map(|(copy, _, name)| (copy, name)));
     for (nn, _) in silver::numbered() {
         for copy in [silver::rupee(nn), silver::pouch(nn)] {
-            let name = silver::items::english_name(&copy);
+            let name = silver_items::english_name(&copy);
             out.insert(copy, name.expect("a silver copy names itself"));
         }
     }
@@ -323,7 +283,7 @@ fn key_copies(rings: bool) -> impl Iterator<Item = (String, KeyPlace, String)> {
             let name = match place {
                 // Its area isn't a folder.
                 KeyPlace::Fortress => fortress.to_owned(),
-                _ => keys::copy_name(&copy, area, &modes).expect("a key copy names itself"),
+                _ => seed_names::copy_name(&copy, area, &modes).expect("a key copy names itself"),
             };
             (copy, place, name)
         })
@@ -707,7 +667,7 @@ mod tests {
     fn a_ring_copy_goes_by_its_ring_s_name_only_where_its_keys_come_as_a_ring() {
         needs_names!();
         let forest = Dungeon::ForestTemple;
-        let (ring, boss) = (key_tints::ring(forest), key_tints::boss(forest));
+        let (ring, boss) = (crate::keys::ring(forest), crate::keys::boss(forest));
         let dealt = |a: &str, keys| dealt(a, false, &KeyModes::fixed(keys)).unwrap();
         assert_eq!(dealt(&ring, DungeonKeys::Rings), "Forest Temple Key Ring");
         assert_eq!(
@@ -718,7 +678,7 @@ mod tests {
         // A boss key goes by one name either way.
         assert_eq!(ring_name(&boss), None);
         assert_eq!(dealt(&boss, DungeonKeys::Rings), "Forest Temple Boss Key");
-        let fortress = key_tints::fortress();
+        let fortress = crate::keys::fortress();
         assert_eq!(
             item(&fortress, false).unwrap(),
             "Gerudo's Fortress Small Key"

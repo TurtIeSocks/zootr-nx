@@ -4,30 +4,21 @@
 //! over that count, which logic, the hook and the tracker each read. Once
 //! it holds, the hook plays Ganon's ending ([`ending`]).
 
-use anyhow::Result;
-
-use crate::gamedata::{GameData, Op};
-use crate::goals::Goal;
-use crate::settings::Hunt;
+use crate::gamedata::Op;
 
 pub(crate) mod ending;
 mod look;
 mod model;
 pub mod piece;
 
-/// [`zootr_hook::hunt::GOAL`]: the hunt's goal while Ganon's quest isn't
-/// complete, else false.
-pub(crate) fn exp(gd: &GameData, hunt: Option<Hunt>) -> Result<(String, Vec<Op>)> {
+/// [`zootr_hook::hunt::GOAL`]: the hunt's `goal` while Ganon's quest isn't
+/// complete. Without a hunt the goal never holds.
+pub(crate) fn exp(mut goal: Vec<Op>, hunts: bool) -> (String, Vec<Op>) {
     use zootr_hook::hunt::{GOAL, WON};
-    let program = match hunt {
-        Some(hunt) => {
-            let mut program = Goal::parse(&hunt.text())?.program(gd)?;
-            program.extend([Op::Exp(WON), Op::Not, Op::And]);
-            program
-        }
-        None => crate::goals::never(gd)?,
-    };
-    Ok((GOAL.0.into(), program))
+    if hunts {
+        goal.extend([Op::Exp(WON), Op::Not, Op::And]);
+    }
+    (GOAL.0.into(), goal)
 }
 
 #[cfg(test)]
@@ -37,7 +28,9 @@ mod tests {
     use zootr_hook::hunt::{GOAL, PIECES, WON};
 
     use super::*;
-    use crate::settings::NewGame;
+    use crate::gamedata::GameData;
+    use crate::goals::Goal;
+    use crate::settings::{Hunt, NewGame};
     use crate::world::Era;
 
     /// The game reads one term, the count above one fewer than needed, and

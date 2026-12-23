@@ -29,7 +29,6 @@ use crate::known::{Name, item};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
 use crate::settings::{IceTrapNames, IceTraps};
-use crate::shuffle::Placement;
 
 /// What a trap's get says, in every language.
 pub const FOOL: &str = "FOOL!";
@@ -162,23 +161,21 @@ pub fn wanted<'a>(
     })
 }
 
-/// Dress each trap in `placements` as an item logic needs (`needed`), or
+/// Dress each trap among `items`, one a check, as an item logic needs (`needed`), or
 /// with no logic any item that isn't junk, drawn by `seed` from those the
 /// seed places. Each disguise is one copy, named `how`, returned to write.
 pub fn disguise(
     romfs: &Romfs,
-    placements: &mut [Placement],
+    items: &mut [&mut &str],
     needed: Option<&BTreeSet<&str>>,
     how: IceTrapNames,
     seed: u64,
 ) -> Result<Vec<Foreign>> {
-    let traps: Vec<usize> = (0..placements.len())
-        .filter(|&i| placements[i].item == POOLED)
-        .collect();
+    let traps: Vec<usize> = (0..items.len()).filter(|&i| *items[i] == POOLED).collect();
     if traps.is_empty() {
         return Ok(vec![]);
     }
-    let placed = placements.iter().map(|p| p.item);
+    let placed = items.iter().map(|i| **i);
     // A trap never passes for an item the seed makes, like a key ring.
     let shown: Vec<&str> = (wanted(romfs, placed, needed)?.into_iter())
         .filter(|i| !i.starts_with(MADE))
@@ -213,7 +210,7 @@ pub fn disguise(
                 *actors.entry(shows).or_insert(actor)
             }
         };
-        placements[i].item = actor;
+        *items[i] = actor;
     }
     Ok(copies)
 }
@@ -241,7 +238,6 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::{actor, item};
-    use crate::narrowing::tests::chest;
 
     #[test]
     fn wanted_keeps_an_item_the_seed_makes_and_logic_needs() {
@@ -313,15 +309,12 @@ mod tests {
     #[test]
     fn traps_pass_for_items_logic_needs_one_copy_each() {
         let Some(romfs) = dev_dump() else { return };
-        let items = [POOLED, item::HOOKSHOT.get(), POOLED, item::BOOMERANG.get()];
-        let checks: Vec<_> = (0..items.len() as u64).map(|h| chest(h, "x")).collect();
+        let dealt_items = [POOLED, item::HOOKSHOT.get(), POOLED, item::BOOMERANG.get()];
         let dealt = |needed: &BTreeSet<&str>, seed| {
-            let mut placements: Vec<Placement> = (checks.iter().zip(items))
-                .map(|(check, item)| Placement { check, item })
-                .collect();
+            let mut items = dealt_items;
+            let mut each: Vec<_> = items.iter_mut().collect();
             let how = IceTrapNames::Similar;
-            let copies = disguise(&romfs, &mut placements, Some(needed), how, seed).unwrap();
-            let items: Vec<&str> = placements.iter().map(|p| p.item).collect();
+            let copies = disguise(&romfs, &mut each, Some(needed), how, seed).unwrap();
             (items, copies)
         };
         let hookshot = BTreeSet::from([item::HOOKSHOT.get()]);

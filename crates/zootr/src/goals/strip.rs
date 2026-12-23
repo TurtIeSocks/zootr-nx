@@ -7,8 +7,8 @@ use std::collections::{HashMap, HashSet};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-use super::{Goal, GoalProgress, Term, terms};
-use crate::gamedata::GameData;
+use super::{Goal, GoalProgress, Term, never, terms};
+use crate::gamedata::{GameData, Op};
 use crate::savefile::Change;
 use crate::settings::{Bridge, GanonsBossKey, Hunt, NewGame, Setting};
 
@@ -55,6 +55,15 @@ impl Gate {
             Self::Win => new_game.hunt.map(Hunt::text),
         }
         .map(|t| asked(&t))
+    }
+
+    /// The program the game reads it by in a seed of `new_game`: its goal's,
+    /// or with none one that never holds.
+    pub fn program(self, gd: &GameData, new_game: &NewGame) -> Result<Vec<Op>> {
+        match self.goal(new_game) {
+            Some(goal) => goal.program(gd),
+            None => never(gd),
+        }
     }
 }
 

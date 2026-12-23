@@ -62,6 +62,11 @@ impl From<(String, String)> for Line {
     }
 }
 
+/// The message file of the menus' header and button guides.
+pub const HEADER_TEXT: &str = "LayoutMsg/MenuOverlay_00";
+/// What each button guide's label in it starts with.
+pub const GUIDE: &str = "Guide_";
+
 /// A message file of our own, started in every language as a copy of
 /// one of the game's, with our lines set in it (the same in every
 /// language).
@@ -492,7 +497,7 @@ mod tests {
     fn a_key_copy_at_a_scrub_is_named_by_its_dungeon() {
         let Some(romfs) = dev_dump() else { return };
         let dir = scratch::dir("zootr-text-copy");
-        let copy = crate::key_tints::boss(crate::dungeon::Dungeon::ForestTemple);
+        let copy = crate::keys::boss(crate::dungeon::Dungeon::ForestTemple);
         let drops = HashMap::from([(SCRUBS[0].hash(), Drop::from(copy.clone()))]);
         let new_game = NewGame {
             scrubs: crate::settings::Scrubs::All,

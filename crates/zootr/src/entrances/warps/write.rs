@@ -109,7 +109,7 @@ fn aim(params: &mut ounce_formats::Params, to: &Start) -> Result<()> {
 
 /// The `i`th song's prompt, by its message ID.
 fn prompt(i: usize) -> String {
-    format!("{}:{PROMPT}_{i:02}", *crate::return_start::TEXT)
+    format!("{}:{PROMPT}_{i:02}", *crate::ocarina::TEXT)
 }
 
 /// Each rolled song's prompt, asking to warp where it lands.
@@ -125,7 +125,7 @@ pub fn captions(warps: &Warps) -> Option<Copies<'static>> {
         })
         .collect();
     (!new.is_empty()).then(|| Copies {
-        file: &crate::return_start::TEXT,
+        file: &crate::ocarina::TEXT,
         new,
     })
 }

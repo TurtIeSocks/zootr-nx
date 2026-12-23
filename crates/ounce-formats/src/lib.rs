@@ -28,6 +28,7 @@ mod crc32;
 mod dds;
 mod evfl;
 mod fields;
+mod fnv;
 pub mod fska;
 pub mod layout;
 mod material;
@@ -67,6 +68,7 @@ pub use crc32::crc32;
 pub use dds::dds_rgba;
 pub use evfl::{Actor, EntryPoint, Event, EventKind, Flowchart, Link, Params, Value, relink};
 pub use fields::Fields;
+pub use fnv::fnv1a;
 pub use fska::{Base, bases, names as animation_names};
 pub use material::{
     BASE_COLOR, ModelMaterial, material_param, materials, param, set_material_param, set_param,

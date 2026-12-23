@@ -14,54 +14,10 @@ use crate::grid;
 use crate::inventory;
 use crate::made::OURS;
 
+use crate::paths::{ICONS, UI_TEXTURES};
+use crate::pictures::{self, LAYOUT_ICONS};
+
 mod ring;
-use crate::known::{Name, actor, field, item};
-
-/// Pouch icons, one BNTX each, named by actor.
-pub(crate) const ICONS: &str = "UI/Tex/Icon/";
-/// The Kokiri Wallet's icon, which the shuffled wallet's copy shows
-/// (`starter_bags::wallet`).
-pub(crate) const KOKIRI_WALLET_ICON: &str = "UI/Tex/Icon/Item_Wallet_Small.bntx.zs";
-/// Holds what `ICONS` lacks: the songbook and file select art.
-pub const LAYOUT: &str = "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.bntx.zs";
-/// Layout textures and the grid icon each one is, matched by eye.
-const RENAMES: [(&Name, &Name); 25] = [
-    (field::OCARINA_MELODY_ICON_00, item::MELODY_ZELDA_LULLABY),
-    (field::OCARINA_MELODY_ICON_01, item::MELODY_EPONA_SONG),
-    (field::OCARINA_MELODY_ICON_02, item::MELODY_SARIA_SONG),
-    (field::OCARINA_MELODY_ICON_03, item::MELODY_SUN_SONG),
-    (field::OCARINA_MELODY_ICON_04, item::MELODY_TIME_SONG),
-    (field::OCARINA_MELODY_ICON_05, item::MELODY_STORM_SONG),
-    (field::OCARINA_MELODY_ICON_06, item::MELODY_SCARECROW_SONG),
-    (field::OCARINA_MELODY_ICON_07, item::MELODY_FOREST_MINUET),
-    (field::OCARINA_MELODY_ICON_08, item::MELODY_FIRE_BOLERO),
-    (field::OCARINA_MELODY_ICON_09, item::MELODY_WATER_SERENADE),
-    (field::OCARINA_MELODY_ICON_10, item::MELODY_SPIRIT_REQUIEM),
-    (field::OCARINA_MELODY_ICON_11, item::MELODY_SHADOW_NOCTURNE),
-    (field::OCARINA_MELODY_ICON_12, item::MELODY_LIGHT_PRELUDE),
-    (field::DATA_FILE_IMPORTANT_ICON_00, item::STONE_FOREST),
-    (field::DATA_FILE_IMPORTANT_ICON_01, item::STONE_FIRE),
-    (field::DATA_FILE_IMPORTANT_ICON_02, item::STONE_WATER),
-    (field::DATA_FILE_IMPORTANT_ICON_03, item::MEDAL_LIGHT),
-    (field::DATA_FILE_IMPORTANT_ICON_04, item::MEDAL_FOREST),
-    (field::DATA_FILE_IMPORTANT_ICON_05, item::MEDAL_FIRE),
-    (field::DATA_FILE_IMPORTANT_ICON_06, item::MEDAL_WATER),
-    (field::DATA_FILE_IMPORTANT_ICON_07, item::MEDAL_SPIRIT),
-    (field::DATA_FILE_IMPORTANT_ICON_08, item::MEDAL_SHADOW),
-    (field::COLLECT_HEART_PIECE_00, actor::OBJ_HEART_PIECE),
-    (field::HEART_W_00_ASTC4X4, actor::OBJ_HEART_CONTAINER),
-    // Navi, in the HUD: the dump's only fairy drawn alone.
-    (field::HUD_NAVI_ICON_BODY_00, actor::OBJ_FAIRY),
-];
-
-/// Each song a check can hold, by its songbook icon number, `NN` of
-/// `OcarinaMelodyIcon_NN`, and its item. The Scarecrow's Song stays with
-/// Bonooru, so it isn't one.
-pub(crate) fn songs() -> impl Iterator<Item = (&'static str, &'static str)> {
-    (RENAMES.iter())
-        .filter(|(_, item)| *item != item::MELODY_SCARECROW_SONG)
-        .filter_map(|(tex, item)| Some((tex.get().strip_prefix("OcarinaMelodyIcon_")?, item.get())))
-}
 
 static BUILDING: Mutex<()> = Mutex::new(());
 
@@ -151,8 +107,8 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
             write(part, name, Some(&icon(romfs, name)?))?;
         }
     }
-    let renamed = |tex: &str| RENAMES.iter().find(|(t, _)| *t == tex).map(|r| r.1);
-    for (path, data) in game::search(game, LAYOUT)? {
+    let renamed = |tex: &str| LAYOUT_ICONS.iter().find(|(t, _)| *t == tex).map(|r| r.1);
+    for (path, data) in game::search(game, UI_TEXTURES)? {
         let data = romfs.dicts().decompress(&path, &data)?;
         for t in textures_named(&data, |tex| renamed(tex).is_some()).unwrap_or_default() {
             if let Some(name) = renamed(&t.name) {
@@ -165,7 +121,7 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
 
 fn write(dir: &Path, name: &str, t: Option<&Texture>) -> Result<()> {
     if let Some(t) = t {
-        std::fs::write(dir.join(format!("{name}.png")), png(&framed(t))?)?;
+        std::fs::write(dir.join(format!("{name}.png")), pictures::png(&framed(t))?)?;
     }
     Ok(())
 }
@@ -222,15 +178,6 @@ fn drawn_box(t: &Texture) -> Option<(usize, usize, usize, usize)> {
 /// Every texture in a BNTX, or none if it doesn't decode.
 fn decode(data: &[u8]) -> Vec<Texture> {
     textures(data).unwrap_or_default()
-}
-
-pub fn png(t: &Texture) -> Result<Vec<u8>> {
-    let mut out = Vec::new();
-    let mut enc = png::Encoder::new(&mut out, t.width as u32, t.height as u32);
-    enc.set_color(png::ColorType::Rgba);
-    enc.set_depth(png::BitDepth::Eight);
-    enc.write_header()?.write_image_data(&t.rgba)?;
-    Ok(out)
 }
 
 #[cfg(test)]

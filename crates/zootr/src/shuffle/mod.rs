@@ -8,9 +8,9 @@ use crate::checks::ItemCheck;
 use crate::gifts;
 use crate::keys;
 use crate::narrowing::{Let, shuffleable};
+use crate::pool;
 use crate::progressive::Lines;
 use crate::settings::NewGame;
-use crate::starter_bags;
 
 mod dealer;
 mod drops;
@@ -100,7 +100,7 @@ pub struct Deal<'a> {
     /// Each starting item that left the pool, with the check (by hash)
     /// whose slot it left, for the spoiler's Start column.
     pub started: Started<'a>,
-    /// What settings add to the pool (`starter_bags::added`), at the
+    /// What settings add to the pool (`pool::added`), at the
     /// level the pool holds each.
     pub added: Vec<&'a str>,
     /// Each of `added` with the rupee it took. One that finds none
@@ -138,7 +138,7 @@ pub fn deal_keeping<'a>(
     d.pin_story(&mut placed)?;
     let (kept, free, mut pool) = d.pool(&placed)?;
     let (added, owned) = d.added(&placed);
-    let traded = starter_bags::swap_in(&mut pool.items, &added)?;
+    let traded = pool::swap_in(&mut pool.items, &added)?;
     let unshuffled = new_game.vanilla.then_some(&free).into_iter().flatten();
     let kept_at = kept.iter().chain(unshuffled).map(|c| c.hash).collect();
     let (started, items) = d.finish(kept, pool, owned, &mut placed)?;
@@ -385,7 +385,7 @@ mod tests {
         needs_names!();
         let ([(hook, _), (long, _)], none) = (line(0), Fixed::new());
         // A rupee for the Magic Meter progressive items add.
-        let green = starter_bags::JUNK[0].get();
+        let green = pool::JUNK[0].get();
         let checks = [
             chest(1, hook),
             chest(2, long),
@@ -434,7 +434,7 @@ mod tests {
         checks.extend((6..10).map(|n| chest(n, "Item_A")));
         // Room for the gifts that give a bag or a quiver's first level.
         checks.extend((1000..1010).map(|n| chest(n, "Item_A")));
-        checks.push(chest(1010, starter_bags::JUNK[0].get()));
+        checks.push(chest(1010, pool::JUNK[0].get()));
         checks.extend(gifts::checks());
         checks
     }
@@ -460,7 +460,7 @@ mod tests {
         needs_names!();
         let bracelet = crate::power_bracelet::NAME;
         let mut checks: Vec<_> = (1..5).map(|n| chest(n, "Item_A")).collect();
-        checks.extend((5..10).map(|n| chest(n, starter_bags::JUNK[0].get())));
+        checks.extend((5..10).map(|n| chest(n, pool::JUNK[0].get())));
         let game = NewGame {
             on: Words::of([Setting::ShuffleLift]),
             ..game(false, &[])
@@ -492,8 +492,8 @@ mod tests {
             .iter()
             .map(|c| plain(lines.first(pooled(c))))
             .collect();
-        for item in starter_bags::added(&game) {
-            if let Some(at) = starter_bags::JUNK
+        for item in pool::added(&game) {
+            if let Some(at) = pool::JUNK
                 .iter()
                 .find_map(|j| pool.iter().position(|i| *i == j.get()))
             {
@@ -686,7 +686,7 @@ mod tests {
         let bare = [chest(1, "Item_A"), chest(2, "Item_B")];
         let err = deal(&bare, &none, &magic).err().unwrap();
         assert!(err.to_string().contains("for Magic Meter:"), "{err}");
-        let roomy = [chest(1, "Item_A"), chest(2, starter_bags::JUNK[0].get())];
+        let roomy = [chest(1, "Item_A"), chest(2, pool::JUNK[0].get())];
         let dealt = deal(&roomy, &none, &magic).unwrap();
         assert_eq!(dealt.traded.len(), 1);
     }

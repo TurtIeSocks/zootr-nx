@@ -176,13 +176,20 @@ impl<'a> Parts<'a> {
         exps.extend(self.fairies.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(jabu_wall::exps(gd, self.new_game.adult_jabu)?);
-        exps.push(crate::goal_key::exp(ours, self.new_game)?);
+        let goal = |gate: Gate| gate.program(ours, self.new_game);
+        exps.push((
+            zootr_hook::goal_key::GOAL.0.into(),
+            goal(Gate::GanonsBossKey)?,
+        ));
         exps.push(crate::fairies::give::exp(
             ours,
             &self.reads.fairies,
             self.drops,
         )?);
-        exps.push(crate::hunt::exp(ours, self.new_game.hunt)?);
+        exps.push(crate::hunt::exp(
+            goal(Gate::Win)?,
+            self.new_game.hunt.is_some(),
+        ));
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
         }
@@ -436,7 +443,9 @@ impl<'a> Parts<'a> {
             crate::magic::strip(tables)?;
         }
         Wanted::in_seed(new_game, given(new_game, drops)).write(romfs, builder, tables)?;
-        Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
+        Enabled::of(&new_game.on).write(romfs, builder, tables, &|palette| {
+            crate::colors::first(&new_game.colors, palette)
+        })?;
         // Before the stand-ins, which copy a song's model as it's shown.
         notes::write(romfs, builder, tables, given(new_game, drops))?;
         let fortress = new_game.fortress_keys.copies();
@@ -451,7 +460,7 @@ impl<'a> Parts<'a> {
         if maps_move(new_game).dealt() {
             map_copies::write(romfs, builder, tables)?;
         }
-        crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
+        crate::silver_items::write(romfs, builder, tables, new_game.silver_rupees)?;
         // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         let lifted = pickups::lifter_drops(&self.reads.pieces, drops, Lines::of(new_game));

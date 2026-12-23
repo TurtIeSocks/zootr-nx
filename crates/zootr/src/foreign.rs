@@ -587,7 +587,7 @@ mod tests {
     fn a_copy_of_an_item_the_seed_builds_shows_its_model() {
         let Some(romfs) = dev_dump() else { return };
         let keys = KeyModes::default();
-        let boss = key_tints::boss(Dungeon::ForestTemple);
+        let boss = crate::keys::boss(Dungeon::ForestTemple);
         let made = [crate::magic::meter::NAME.to_owned(), boss];
         let foreign: Vec<Foreign> = (made.into_iter().enumerate())
             .map(|(n, shows)| Foreign {

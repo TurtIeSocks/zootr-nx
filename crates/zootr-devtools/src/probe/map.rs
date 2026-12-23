@@ -138,7 +138,7 @@ pub(super) fn fit(
                 }
                 std::fs::write(
                     out.with_extension(format!("{age}.png")),
-                    crate::sprites::png(&pic)?,
+                    crate::pictures::png(&pic)?,
                 )?;
             }
         }

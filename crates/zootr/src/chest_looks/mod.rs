@@ -149,13 +149,9 @@ struct Emblems {
 
 impl Emblems {
     fn load(romfs: &Romfs) -> Result<Self> {
-        let token = format!(
-            "{}{}.bntx.zs",
-            crate::sprites::ICONS,
-            item::TOKEN_GOLD.get()
-        );
+        let token = crate::paths::icon_path(item::TOKEN_GOLD);
         let heart = texture::COLLECT_HEART_BASE_00;
-        let layout = romfs.read(crate::sprites::LAYOUT)?;
+        let layout = romfs.read(crate::paths::UI_TEXTURES)?;
         Ok(Self {
             token: top_level(&romfs.read(&token)?)?,
             heart: (textures_named(&layout, |n| n == heart.get())?.pop())
@@ -435,7 +431,7 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
             let mut canvas = Canvas::new(host.clone());
             paint(&mut canvas, model, &metal, &emblems, look)?;
             let path = out.join(format!("{}.png", copy(model.albedo, look)?));
-            std::fs::write(&path, crate::sprites::png(&canvas.texture)?)?;
+            std::fs::write(&path, crate::pictures::png(&canvas.texture)?)?;
             println!("{}", path.display());
         }
     }
@@ -541,7 +537,7 @@ mod tests {
             "its map's dungeon"
         );
         assert_eq!(
-            look(&key_tints::ring(Dungeon::ForestTemple)),
+            look(&keys::ring(Dungeon::ForestTemple)),
             key(Dungeon::ForestTemple),
             "its own dungeon"
         );

@@ -303,7 +303,7 @@ pub const HEARTS: &str = "PaHeartGaugeChild";
 pub const MAGIC: &str = "PaMpGauge_00";
 
 /// The UI's texture atlas: every HUD and menu texture.
-pub const UI_ATLAS: &str = crate::sprites::LAYOUT;
+pub const UI_ATLAS: &str = crate::paths::UI_TEXTURES;
 pub const HEART_FILL: Tex = atlas("HeartW_00_ASTC4x4");
 pub const MAGIC_FILL: Tex = atlas("MpGaugeCenter_00");
 /// The glow around the magic meter while a spell or the Lens drains it.

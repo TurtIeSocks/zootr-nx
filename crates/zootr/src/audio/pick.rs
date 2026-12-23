@@ -100,7 +100,7 @@ pub fn resolve(draft: &Draft, seed: u64, custom: &[Song]) -> Result<Audio> {
             }
             PoolMode::Shuffle | PoolMode::Random => {}
         }
-        let id = crate::build::fnv1a(pool.name().as_bytes()) as u64;
+        let id = ounce_formats::fnv1a(pool.name().as_bytes()) as u64;
         let mut rng = Rng::new(seed ^ id.rotate_left(32));
         let bands: BTreeSet<usize> = tracks.iter().map(|t| t.band()).collect();
         for band in bands {

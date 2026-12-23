@@ -661,12 +661,12 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
         let host = top_level(&romfs.read(&texture_file(albedo))?)?;
         std::fs::write(
             out.join(format!("{}.png", albedo.get())),
-            crate::sprites::png(&host)?,
+            crate::pictures::png(&host)?,
         )?;
         let mut canvas = Canvas::new(host);
         paint(&mut canvas, style, &triforce);
         let path = out.join(format!("{}.png", marked(albedo)?));
-        std::fs::write(&path, crate::sprites::png(&canvas.texture)?)?;
+        std::fs::write(&path, crate::pictures::png(&canvas.texture)?)?;
         println!("{}", path.display());
     }
     Ok(())

@@ -55,10 +55,10 @@ fn another_game() -> Foreign {
 const WRITERS: [Writer; 4] = [
     |romfs, builder, tables| Wanted::every().write(romfs, builder, tables),
     |romfs, builder, tables| {
-        crate::silver::items::write(romfs, builder, tables, SilverRupees::Shuffled)
+        crate::silver_items::write(romfs, builder, tables, SilverRupees::Shuffled)
     },
     |romfs, builder, tables| {
-        crate::silver::items::write(romfs, builder, tables, SilverRupees::Pouches)
+        crate::silver_items::write(romfs, builder, tables, SilverRupees::Pouches)
     },
     |romfs, builder, tables| {
         let modes = KeyModes::default();

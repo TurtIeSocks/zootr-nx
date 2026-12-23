@@ -60,7 +60,7 @@ pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exp
         .to_string_lossy();
     let (doc, bin, images) = gltf(&data, &bin_name, |albedo| {
         let file = found.get(&tex(albedo))?;
-        Some(ounce_formats::top_level(file).and_then(|t| crate::sprites::png(&t)))
+        Some(ounce_formats::top_level(file).and_then(|t| crate::pictures::png(&t)))
     })?;
     std::fs::write(dir.join(&*bin_name), bin)?;
     for (name, png) in &images {

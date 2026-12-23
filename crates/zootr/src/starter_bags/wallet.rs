@@ -151,8 +151,8 @@ fn game_data(root: &mut Byml) -> Result<()> {
 
 /// The icon the copy shows, the Kokiri Wallet's, and where it goes.
 fn icons() -> [String; 2] {
-    let own = format!("{}{NAME}.bntx.zs", crate::sprites::ICONS);
-    [crate::sprites::KOKIRI_WALLET_ICON.into(), own]
+    let own = crate::paths::icon_path(NAME);
+    [crate::paths::icon_path(item::WALLET_SMALL), own]
 }
 
 /// With the wallet shuffled: the copy's pack, rows and icon, and the

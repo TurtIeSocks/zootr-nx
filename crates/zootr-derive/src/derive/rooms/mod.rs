@@ -133,10 +133,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     // An area's quest steps add and take away placements, and its soils
     // grow bean rides (overworld reach spec, decisions 13 and 5).
     let (gated, soils) = match scope.is_area() {
-        true => (
-            quests::gated(romfs, scope)?,
-            crate::beans::rides::soils(romfs)?,
-        ),
+        true => (quests::gated(romfs, scope)?, crate::soils::soils(romfs)?),
         false => (vec![], vec![]),
     };
     let mut bean_rides = vec![];

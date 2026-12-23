@@ -249,7 +249,7 @@ mod tests {
     use crate::logic::World;
     use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame, Setting};
     use crate::vocab::{Beat, Item};
-    use crate::{fill, key_tints};
+    use crate::{fill, keys};
 
     /// Each boss, by his dungeon.
     const BOSSES: [(Dungeon, Beat); 8] = [
@@ -323,7 +323,7 @@ mod tests {
 
     /// `d`'s small key and boss key.
     fn keys_of(d: Dungeon) -> [String; 2] {
-        [key_tints::ring(d), key_tints::boss(d)]
+        [keys::ring(d), keys::boss(d)]
     }
 
     #[test]

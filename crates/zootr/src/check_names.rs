@@ -33,7 +33,7 @@ fn files() -> Vec<(&'static str, &'static str)> {
 
 /// Each area's prefixes, in OoTR's style: dungeons spelled out, overworld
 /// areas by OoTR's abbreviations, apostrophes dropped. Keyed by the area's
-/// Archipelago name (`ap::names::area`). The remake's Hyrule Field map
+/// Archipelago name (`areas::area`). The remake's Hyrule Field map
 /// holds Lake Hylia and Lon Lon Ranch too, so its checks take whichever
 /// of the three they stand in. Kokiri Forest's map holds the bridge to the
 /// Lost Woods, where OoTR's `LW Gift from Saria` stands. Desert Colossus's
@@ -271,18 +271,18 @@ mod tests {
         let mut names = parse(&files()).unwrap().names;
         let checks = crate::ap::export::checks(&romfs).unwrap();
         let mut areas: BTreeMap<u64, &str> = (checks.iter())
-            .map(|c| (c.hash, crate::ap::names::area(&c.area).unwrap()))
+            .map(|c| (c.hash, crate::areas::area(&c.area).unwrap()))
             .collect();
         // The silver rupee spots are named, but Archipelago holds the
         // setting that deals them, so its export has none.
         for (map, _, spot) in crate::silver::spots(&romfs).unwrap() {
-            areas.insert(spot, crate::ap::names::area(map).unwrap());
+            areas.insert(spot, crate::areas::area(map).unwrap());
         }
         // A check that keeps its item on every seed is named, but never
         // dealt: Bonooru's song (EIE row 26).
         for c in crate::roster::all(&romfs).unwrap() {
             if crate::narrowing::stays_vanilla(&c) {
-                areas.insert(c.hash, crate::ap::names::area(&c.area).unwrap());
+                areas.insert(c.hash, crate::areas::area(&c.area).unwrap());
             }
         }
         let mut wrong: Vec<String> = (checks.iter())

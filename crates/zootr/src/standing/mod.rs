@@ -685,7 +685,7 @@ mod tests {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
-        let rings = crate::keys::DUNGEONS.map(crate::key_tints::ring);
+        let rings = crate::keys::DUNGEONS.map(crate::keys::ring);
         let (ring, key) = (s.keys.iter())
             .find(|(a, _)| rings.contains(a))
             .cloned()

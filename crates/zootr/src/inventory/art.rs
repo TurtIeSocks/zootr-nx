@@ -92,11 +92,11 @@ mod tests {
         // Its Upgrades cell, which draws it, not the Bombs cell's bomb.
         assert_eq!(art(item::BOMB_BAG_SMALL), art_of(item::BOMB_BAG_SMALL));
         assert_eq!(
-            art(&crate::key_tints::ring(Dungeon::BottomOfTheWell)),
+            art(&crate::keys::ring(Dungeon::BottomOfTheWell)),
             art_of(keys::SMALL)
         );
         assert_eq!(
-            art(&crate::key_tints::boss(Dungeon::WaterTemple)),
+            art(&crate::keys::boss(Dungeon::WaterTemple)),
             art_of(keys::BOSS)
         );
         let copy = crate::map_copies::copies().next().unwrap();

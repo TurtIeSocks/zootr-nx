@@ -316,7 +316,7 @@ pub(crate) mod tests {
     use crate::starting::{self, Start};
     use crate::vocab::Item;
     use crate::world::Era;
-    use crate::{ice_traps, key_tints, keys};
+    use crate::{ice_traps, keys};
     use ounce_romfs::Romfs;
 
     /// Seeds each settings case must fill.
@@ -782,7 +782,7 @@ pub(crate) mod tests {
     fn fortress_keysanity_seeds_fill_with_no_copy_at_the_card_s_check() {
         let fortress = || (Setting::FortressKeys, FortressKeys::Singles.into());
         let dealt = |filled: &Filled| {
-            let copy = key_tints::fortress();
+            let copy = keys::fortress();
             let copies: Vec<_> = (filled.placements.iter())
                 .filter(|p| p.item == copy)
                 .collect();
@@ -825,7 +825,7 @@ pub(crate) mod tests {
                 }
                 let chest = crate::checks::is_chest(&p.check.holder);
                 assert!(chest || gifts::is_gift(p.check), "{}", p.item);
-                let ring = (keys::DUNGEONS.into_iter()).find(|&d| key_tints::ring(d) == p.item);
+                let ring = (keys::DUNGEONS.into_iter()).find(|&d| keys::ring(d) == p.item);
                 let Some(home) = keys::dungeon_in(&p.check.area) else {
                     continue;
                 };

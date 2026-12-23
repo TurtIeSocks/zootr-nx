@@ -270,9 +270,7 @@ impl Inventory {
     fn ring(&mut self, rings: &[Dungeon]) {
         for k in self.dungeons.iter_mut().filter(|k| k.small) {
             k.ring = match k.place {
-                KeyPlace::Dungeon(d) if rings.contains(&d) => {
-                    Some(got_key(crate::key_tints::ring(d)))
-                }
+                KeyPlace::Dungeon(d) if rings.contains(&d) => Some(got_key(crate::keys::ring(d))),
                 _ => None,
             };
         }
@@ -552,8 +550,7 @@ pub(super) mod tests {
     #[test]
     fn a_ring_shows_only_once_found_and_stays_lit_with_its_keys_spent() {
         let temple = Dungeon::ForestTemple;
-        let [forest, fire] =
-            [temple, Dungeon::FireTemple].map(|d| got_key(crate::key_tints::ring(d)));
+        let [forest, fire] = [temple, Dungeon::FireTemple].map(|d| got_key(crate::keys::ring(d)));
         let grid = |rings: &[Dungeon], held: &[(u32, u32)]| {
             let pairs: Vec<_> = std::iter::once((0, 0))
                 .chain(held.iter().copied())

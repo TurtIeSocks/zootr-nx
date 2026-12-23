@@ -21,6 +21,7 @@ use zootr_hook::ui::{Age, Page};
 use crate::game::POUCH_TABLE;
 use crate::known::{Name, actor, field, item};
 use crate::settings::{NewGame, Setting, Words};
+use crate::starting::chest_item;
 
 const CHILD: u8 = Age::Child as u8;
 const ADULT: u8 = Age::Adult as u8;
@@ -146,12 +147,22 @@ pub struct Cycled {
     opened: Vec<&'static Name>,
 }
 
+/// Whether Link keeps every mask he gets, so he can hold several.
+pub fn keeps_masks(new_game: &NewGame) -> bool {
+    new_game.randomized || starts_with(new_game, &MASKS)
+}
+
 /// Whether Link can hold several trade items or masks: any a randomizer
 /// deals, and one he starts with beside the next he gets.
 fn several(new_game: &NewGame) -> bool {
+    keeps_masks(new_game) || starts_with(new_game, &TRADE)
+}
+
+/// Whether Link starts with an item of `slot`, which logic counts as held
+/// for good.
+fn starts_with(new_game: &NewGame, slot: &MenuSlot) -> bool {
     let owned = new_game.start.owned();
-    let traded = |(i, _): &(&Name, u8)| owned.contains(&i.get());
-    crate::masks::kept(new_game) || TRADE.items.iter().any(traded)
+    (slot.items.iter()).any(|(i, _)| owned.contains(&chest_item(i).get()))
 }
 
 impl Default for Cycled {

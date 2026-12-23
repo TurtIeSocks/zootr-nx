@@ -16,19 +16,13 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail};
+use ounce_formats::fnv1a;
 use serde::Serialize;
 
 use crate::config::{Config, Target};
 use crate::patch;
 use crate::plain::{DETAILS, Plain};
 use crate::progress::{Run, Step, StepEvent};
-
-/// 32-bit FNV-1a, the hash a manifest gives each patch file.
-pub fn fnv1a(bytes: &[u8]) -> u32 {
-    (bytes.iter()).fold(0x811c_9dc5, |h, &b| {
-        (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
-    })
-}
 
 /// One patch file a build saw.
 #[derive(Debug, PartialEq)]
@@ -395,13 +389,6 @@ mod tests {
             std::thread::sleep(TICK);
         }
         stop.stop();
-    }
-
-    #[test]
-    fn fnv1a_matches_the_reference_values() {
-        assert_eq!(fnv1a(b""), 0x811c_9dc5);
-        assert_eq!(fnv1a(b"a"), 0xe40c_292c);
-        assert_eq!(fnv1a(b"foobar"), 0xbf9c_f968);
     }
 
     #[test]

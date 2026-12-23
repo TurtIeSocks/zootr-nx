@@ -235,7 +235,7 @@ mod tests {
         // The castle's small keys, which the light trial's doors ask.
         let castle = Dungeon::GanonsCastle;
         for _ in 0..castle.keys() {
-            tools.add(&crate::key_tints::ring(castle));
+            tools.add(&crate::keys::ring(castle));
         }
         // The trials' silver rupees, each taken: a search sets them as it
         // reaches each rupee's route.

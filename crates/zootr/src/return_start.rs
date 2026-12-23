@@ -8,20 +8,21 @@
 
 use std::sync::LazyLock;
 
-use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Flowchart, Params, Value};
+use anyhow::Result;
+use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
 use crate::dungeon::Dungeon;
 use crate::entrances::{Spawns, boss};
-use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events};
-use crate::known::{Name, field, flag, flow, map, scene};
+use crate::flows::{self, Model, Rewrites};
+use crate::known::{Name, field, flag, map, scene};
 use crate::logic::rooms_past_boss_door;
+use crate::ocarina::{Models, TEXT};
 use crate::rsdb;
 use crate::steps::{BANC, IS_BOOL, arg, when};
-use crate::text::{Copies, CopyLine, Says};
+use crate::text::{Copies, CopyLine, GUIDE, HEADER_TEXT, Says};
 use crate::world::Era;
 
 /// Each age as the spoiler names it, in [`Era::BOTH`]'s order.
@@ -35,13 +36,7 @@ const EXIT_ARRIVE: &Name = scene::SY_BANC_CHANGE_ARRIVE;
 /// final battle. The warp is refused there.
 const REFUSED: [&Name; 2] = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_FIELD];
 
-/// The warp songs' flow, whose prompt and warp the event copies.
-const OCARINA: &Name = scene::SY_OCARINA;
-const TALK: (&Name, &Name) = (field::SYSTEM_TEXT_NPC, flow::EVENT_TALK);
-const CHOICE: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_QUERY_TALK_CHOICE2);
-/// The prompt's file, and its line and choices there.
-pub(crate) static TEXT: LazyLock<String> =
-    LazyLock::new(|| format!("EventFlowMsg/{}", OCARINA.get()));
+/// The prompt's line and choices in the warp songs' message file.
 const PROMPT: &str = "Rando_ReturnToStart";
 /// Each start's prompt, naming where it goes, in [`starts`]' order: its
 /// line's label, its message ID and what it says with vanilla spawns. The
@@ -73,8 +68,6 @@ fn says(place: &str) -> String {
 const YES: (i32, &str, &str) = (91, "Yes.", "0002");
 const NO: (i32, &str, &str) = (92, "No.", "0001");
 /// The System page's guide for the warp's button.
-const GUIDE_TEXT: &str = "LayoutMsg/MenuOverlay_00";
-pub(crate) const GUIDE: &str = "Guide_";
 const LABEL: &str = "Warp (N64)";
 
 /// Every start: each age's (`spawns`'), then each dungeon's entrance
@@ -148,7 +141,7 @@ pub fn spoiler(spawns: &Spawns) -> Vec<(String, String)> {
 /// arguments. No ends the event. With the warp not `on`, only what the
 /// rescue and the autosave run there, which every seed has.
 pub fn branch(romfs: &Romfs, rewrites: &mut Rewrites, on: bool) -> Result<()> {
-    let ocarina = flows::timeline(romfs, OCARINA)?;
+    let ocarina = flows::timeline(romfs, scene::SY_OCARINA)?;
     let models = Models::of(&ocarina)?;
     flows::edit(romfs, rewrites, BANC, |flow| {
         let go = land(flow, &models)?;
@@ -201,54 +194,11 @@ pub fn captions(spawns: &Spawns, on: bool) -> Vec<Copies<'static>> {
                 .collect(),
         },
         Copies {
-            file: GUIDE_TEXT,
+            file: HEADER_TEXT,
             new: vec![line(format!("{GUIDE}Warp"), &format!("{GUIDE}Back"), LABEL)],
         },
         crate::start_card::captions(),
     ]
-}
-
-/// The warp songs' events the branch copies.
-pub(crate) struct Models {
-    talk: Model,
-    /// A talk with no choice, waiting for A.
-    pub(crate) plain: Model,
-    choice: Model,
-    warp: Model,
-}
-
-impl Models {
-    pub(crate) fn of(ocarina: &Flowchart) -> Result<Self> {
-        let asks = |(_, p): &(u16, &Params)| holds(p, field::CHOICE_NUMBER, Value::Int(vec![2]));
-        let found = events(ocarina, TALK).into_iter().find(asks);
-        let talk = found
-            .with_context(|| format!("{OCARINA} asks no two-way choice"))?
-            .0;
-        let items =
-            |(_, p): &(u16, &Params)| holds(p, field::IS_ITEM_WARP, Value::Bool(vec![true]));
-        let warp = events(ocarina, BANC_CHANGE).into_iter().find(items);
-        let warp = warp.with_context(|| format!("{OCARINA} has no warp"))?.0;
-        let plain = |(_, p): &(u16, &Params)| {
-            holds(p, field::CHOICE_NUMBER, Value::Int(vec![0]))
-                && holds(p, field::IS_WAIT_END, Value::Bool(vec![true]))
-                && holds(p, field::IS_OVERRIDE_STYLE, Value::Bool(vec![false]))
-        };
-        let plain = events(ocarina, TALK).into_iter().find(plain);
-        let plain = plain
-            .with_context(|| format!("{OCARINA} has no plain talk"))?
-            .0;
-        Ok(Self {
-            talk: flows::model(ocarina, TALK, talk)?,
-            plain: flows::model(ocarina, TALK, plain)?,
-            choice: Model::first(ocarina, CHOICE)?,
-            warp: flows::model(ocarina, BANC_CHANGE, warp)?,
-        })
-    }
-}
-
-/// Whether `params` sets `key` to `value`.
-fn holds(params: &Params, key: &Name, value: Value) -> bool {
-    params.iter().any(|(k, v)| k == key.get() && *v == value)
 }
 
 /// Add the map change to where the hook says, and return where it starts.

@@ -28,7 +28,7 @@ use anyhow::Result;
 use oot_api::Ability;
 
 use super::{CARD, CELLS, Cell};
-use crate::key_tints;
+use crate::keys;
 use crate::keys::KeyPlace;
 use crate::rules::{Book, Ctx, Need};
 use crate::settings::{FortressKeys, GerudoFortress, KeyMode, Setting};
@@ -113,7 +113,7 @@ fn reach(book: &Book, ctx: &Ctx, cell: &Cell) -> Result<Need> {
 /// word ([`Ctx::each_open`]).
 fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
     let copies = |count| Need::Items {
-        actors: vec![key_tints::fortress()],
+        actors: vec![keys::fortress()],
         count,
     };
     let ask = |keys| match keys {
@@ -152,7 +152,7 @@ mod tests {
     /// Link with `items` and `copies` Fortress key copies.
     fn have(items: &[Item], copies: usize) -> Have {
         let mut have = crate::rules::holding(items);
-        (0..copies).for_each(|_| have.add(&key_tints::fortress()));
+        (0..copies).for_each(|_| have.add(&keys::fortress()));
         have
     }
 
@@ -239,7 +239,7 @@ mod tests {
         let each = [Keys::Vanilla, Keys::Rings, Keys::Singles].map(pot);
         assert!(each.iter().all(|n| *n == each[0]));
         let need = each[0].as_ref().unwrap().to_string();
-        assert!(need.contains(&*Keys::Rings.at().word()) && need.contains(&key_tints::fortress()));
+        assert!(need.contains(&*Keys::Rings.at().word()) && need.contains(&keys::fortress()));
     }
 
     #[test]

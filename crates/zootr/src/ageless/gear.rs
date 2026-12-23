@@ -12,7 +12,6 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use super::tunics;
 use crate::actors;
-use crate::colors::Colors;
 use crate::known::{Name, actor, field};
 
 /// The child's packs that carry his base equipment user file: his own and
@@ -98,13 +97,13 @@ pub fn shortcut(tables: &mut actors::Tables, boots: &[&Name]) -> Result<usize> {
 
 /// Write what a child's boots and tunics need: his packs with the groups
 /// their armor hides, and the armor of his Kokiri Tunic and of each of
-/// `tunics`, with its rows in `tables`, in the colors `colors` picks.
+/// `tunics`, with its rows in `tables`, in the color `cloth` picks.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut actors::Tables,
     tunics: &[&Name],
-    colors: &Colors,
+    cloth: tunics::Cloth,
 ) -> Result<()> {
     let path = user_path();
     let mut sizes = None;
@@ -121,7 +120,7 @@ pub fn write(
     // the Mac build crashed loading it at New Game.
     let (old, new) = sizes.context("no child pack")?;
     builder.scale(&path, old, new)?;
-    tunics::write(romfs, builder, tables, tunics, colors)
+    tunics::write(romfs, builder, tables, tunics, cloth)
 }
 
 #[cfg(test)]

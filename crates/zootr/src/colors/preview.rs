@@ -218,7 +218,7 @@ impl Previews {
         // An albedo keeps its alpha (hair ends cut out); a mask is read by
         // its channels, so it shows opaque.
         let alpha = super::model::is_albedo(name);
-        crate::sprites::png(&shrink(&rgba, vanilla.width, vanilla.height, alpha))
+        crate::pictures::png(&shrink(&rgba, vanilla.width, vanilla.height, alpha))
     }
 
     fn landed(&self, romfs: &Romfs, palette: &'static Palette) -> Arc<Landed> {
@@ -298,7 +298,7 @@ impl Previews {
         let key = match sheets(palette).get(sheet) {
             Some(Sheet::Texture(key)) => *key,
             Some(Sheet::Material(material)) => {
-                return crate::sprites::png(&sphere(&material_colors(palette, material, picked)?));
+                return crate::pictures::png(&sphere(&material_colors(palette, material, picked)?));
             }
             None => anyhow::bail!("{id} has no sheet {sheet}"),
         };
@@ -315,14 +315,14 @@ impl Previews {
             let ramp: Vec<_> = row
                 .map(|px| paint::to_linear([px[0], px[1], px[2]]))
                 .collect();
-            return crate::sprites::png(&sphere(&ramp));
+            return crate::pictures::png(&sphere(&ramp));
         }
         if view == View::Changes {
             grey_unchanged(&mut rgba, &vanilla.rgba, palette, key);
         }
         // An atlas texture is UI art, drawn over the game by its alpha.
         let small = shrink(&rgba, vanilla.width, vanilla.height, texture.name.is_some());
-        crate::sprites::png(&small)
+        crate::pictures::png(&small)
     }
 }
 

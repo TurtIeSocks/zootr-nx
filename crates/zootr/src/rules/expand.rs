@@ -304,7 +304,7 @@ mod tests {
         use crate::settings::DungeonKeys;
         needs_names!();
         let book = Book::load().unwrap();
-        let ring = crate::key_tints::ring(Dungeon::TrainingGround);
+        let ring = crate::keys::ring(Dungeon::TrainingGround);
         let word = "keys:gerudo-training-ground:2";
         let at = |keys| {
             let ctx = Ctx {
@@ -415,7 +415,7 @@ mod tests {
             };
             book.resolve(Setting::GanonsBossKey.word(), &ctx).unwrap()
         };
-        let copy = crate::key_tints::boss(Dungeon::GanonsCastle);
+        let copy = crate::keys::boss(Dungeon::GanonsCastle);
         assert!(word(GanonsBossKey::Keys).met(&have(&[&copy]), Era::Adult));
         assert!(!word(GanonsBossKey::Keys).met(&medallions(0), Era::Adult));
         let six = word(GanonsBossKey::SixMedallions);

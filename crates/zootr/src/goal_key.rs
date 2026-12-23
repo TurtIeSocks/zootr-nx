@@ -1,6 +1,6 @@
 //! Ganon's Boss Key from a goal (`ganons-boss-key`): the seed's half of
-//! [`zootr_hook::goal_key`]. Every seed adds [`GOAL`], the goal's program
-//! or false. With a goal, the map change flow gains [`EVENT`]: Link holds
+//! [`zootr_hook::goal_key`]. Every seed adds
+//! [`zootr_hook::goal_key::GOAL`], the goal's program or false. With a goal, the map change flow gains [`EVENT`]: Link holds
 //! up Ganon's Castle's boss key copy, which the hook credits to the castle
 //! wherever Link stands, as a gift with no giver does (Skull Kid's heart
 //! piece). Its event row binds the getting flows, which the map change's
@@ -8,30 +8,18 @@
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
-use zootr_hook::goal_key::{EVENT, GOAL};
+use zootr_hook::goal_key::EVENT;
 
 use crate::dungeon::Dungeon;
 use crate::flows::{self, Rewrites};
-use crate::gamedata::{GameData, Op};
-use crate::goals::Gate;
 use crate::grant;
 use crate::rsdb;
-use crate::settings::NewGame;
 use crate::steps::{BANC, arg};
-
-/// [`GOAL`]: `new_game`'s key goal, else false.
-pub(crate) fn exp(gd: &GameData, new_game: &NewGame) -> Result<(String, Vec<Op>)> {
-    let program = match Gate::GanonsBossKey.goal(new_game) {
-        Some(goal) => goal.program(gd)?,
-        None => crate::goals::never(gd)?,
-    };
-    Ok((GOAL.0.into(), program))
-}
 
 /// Add [`EVENT`] to the map change flow: Link holds up the castle's boss
 /// key copy, as a gift with no giver does ([`grant::held`]).
 pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    let key = crate::key_tints::boss(Dungeon::GanonsCastle);
+    let key = crate::keys::boss(Dungeon::GanonsCastle);
     let call = grant::holding(&grant::held(romfs)?, &key, None)?;
     flows::edit(romfs, rewrites, BANC, |flow| {
         let main = flow.push(call);
@@ -47,7 +35,7 @@ pub(crate) fn event(romfs: &Romfs, events: &mut rsdb::Events) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use ounce_formats::murmur3;
-    use zootr_hook::goal_key::HELD;
+    use zootr_hook::goal_key::{GOAL, HELD};
 
     use super::*;
 

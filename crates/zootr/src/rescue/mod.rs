@@ -8,7 +8,7 @@ use zootr_hook::rescue::{EVENT, TOLD};
 
 use crate::gamedata;
 use crate::known::{Name, field, map, scene};
-use crate::return_start::{Models, TEXT};
+use crate::ocarina::{Models, TEXT};
 use crate::rsdb;
 use crate::steps::{BANC, arg};
 use crate::text::{CopyLine, Says};

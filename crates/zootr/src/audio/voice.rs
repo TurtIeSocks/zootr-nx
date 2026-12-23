@@ -143,7 +143,7 @@ pub fn chaos(builder: &mut ModBuilder, slots: &[&Track], seed: u64) -> Result<()
         }
         lines.insert(kind, own);
     }
-    let mut rng = Rng::new(seed ^ u64::from(crate::build::fnv1a(b"npc voice chaos")));
+    let mut rng = Rng::new(seed ^ u64::from(ounce_formats::fnv1a(b"npc voice chaos")));
     for slot in slots {
         let kind = slot.graph;
         let mut draws = vec![];

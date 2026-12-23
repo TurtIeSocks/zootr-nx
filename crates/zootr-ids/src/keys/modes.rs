@@ -200,8 +200,8 @@ impl KeyModes {
     }
 
     /// Every dungeon dealing as `keys` says, for a test that names no seed.
-    #[cfg(test)]
-    pub(crate) fn fixed(keys: DungeonKeys) -> Self {
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn fixed(keys: DungeonKeys) -> Self {
         Self::roll(keys, 0)
     }
 

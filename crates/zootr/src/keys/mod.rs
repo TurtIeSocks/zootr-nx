@@ -2,126 +2,24 @@
 //! small-key door spends its dungeon's counter and a boss door reads its
 //! boss key flag, so a new game that fills both opens every door.
 
-use std::sync::LazyLock;
-
 use anyhow::{Context, Result};
-use oot_api::Check;
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
-use crate::known::{Name, actor, flag, item};
+use crate::key_rooms;
 use crate::map_copies;
-use crate::names::Names;
-use crate::rng::Rng;
 use crate::rules::{Ctx, Need};
-use crate::settings::{BossKeys, DungeonKeys, FortressKeys, Id, KeyMode, Setting};
-use crate::{key_rooms, key_tints};
+use crate::settings::{DungeonKeys, Id, KeyMode, Setting};
 
 pub mod doors;
-mod modes;
-mod place;
-pub use modes::KeyModes;
-pub use place::{DUNGEONS, KeyPlace, dungeon_in, dungeon_of};
-
-pub const SMALL: &Name = item::DUNGEON_SMALL_KEY;
-pub const BOSS: &Name = item::DUNGEON_BOSS_KEY;
-/// What a key chest brings to the pool: the key itself stays out of it.
-pub const INSTEAD: &Name = actor::T_BOX_RUPEE_RED;
-
-/// The two keys lying in the open, by placement, and the Bool their
-/// room's logic module sets once Link takes what lies there. The module
-/// deletes the spot's actor once it's set, whatever the seed put there.
-pub const LOOSE: [(Check, &Name); 2] = [
-    (
-        Check::BotWB1FreestandingKey,
-        flag::BOTTOM_OF_THE_WELL_LEVEL_ROOM_03_GET_SMALL_KEY,
-    ),
-    (
-        Check::ShadowTempleB3FreestandingKey,
-        flag::SHADOW_TEMPLE_LEVEL_ROOM_13_GET_KEY,
-    ),
-];
-
-/// The Bool set once the loose key spot placed as `hash` is taken.
-pub fn loose_taken(hash: u64) -> Option<&'static str> {
-    LOOSE.iter().find(|(h, _)| *h == hash).map(|(_, f)| f.get())
-}
-
-/// Whether `dungeon`'s boss key goes with its small keys (`keys`) rather
-/// than `boss-keys`: Ganon's Castle's, until it has a setting of its own.
-fn boss_with_smalls(dungeon: Dungeon) -> bool {
-    dungeon == Dungeon::GanonsCastle
-}
-
-/// Where `dungeon`'s boss key is, with small keys as `keys` says and
-/// the temples' boss keys as `bosses` does. `None`: a goal gives it
-/// (Ganon's Castle's, `ganons-boss-key`), so it's out of the pool and its
-/// chest is a check.
-fn boss_of(
-    dungeon: Dungeon,
-    keys: DungeonKeys,
-    bosses: BossKeys,
-    ganon_goal: bool,
-) -> Option<BossKeys> {
-    match boss_with_smalls(dungeon) {
-        true if ganon_goal => None,
-        true => Some(BossKeys::following(keys)),
-        false => Some(bosses),
-    }
-}
-
-/// Whether the boss key chest in `area`, a dungeon's Banc folder, goes
-/// with the small keys' setting rather than `boss-keys`.
-pub fn boss_chest_with_smalls(area: &str) -> bool {
-    dungeon_in(area).is_some_and(boss_with_smalls)
-}
-
-/// The dungeons `listed` by their names, as [`KeyModes::rings`] lists them
-/// in a seed's report, `area` naming each.
-pub fn ringed(listed: &[String], area: impl Fn(&str) -> String) -> Vec<Dungeon> {
-    (DUNGEONS.into_iter())
-        .filter(|d| listed.contains(&area(d.name().get())))
-        .collect()
-}
+pub use zootr_ids::keys::*;
 
 /// Whether `item` is a ring, small key or boss key copy, the Fortress key
 /// copy, a map or compass copy, or a silver rupee or pouch copy, which the
 /// hook credits as Link gets it.
 pub fn is_shuffled(item: &str) -> bool {
-    crate::silver::is_copy(item)
-        || RINGS.iter().any(|s| s == item)
-        || BOSSES.iter().any(|s| s == item)
-        || item == key_tints::fortress()
-        || map_copies::is_copy(item)
+    is_copy(item) || crate::silver::is_copy(item) || map_copies::is_copy(item)
 }
-
-/// Each dungeon's ring copy and boss key copy, in [`DUNGEONS`] order.
-static RINGS: LazyLock<[String; DUNGEONS.len()]> = LazyLock::new(|| DUNGEONS.map(key_tints::ring));
-static BOSSES: LazyLock<[String; DUNGEONS.len()]> = LazyLock::new(|| DUNGEONS.map(key_tints::boss));
-
-/// `dungeon`'s of `copies`, [`RINGS`] or [`BOSSES`].
-fn copy_in(copies: &'static [String], dungeon: Dungeon) -> &'static str {
-    &copies[KeyPlace::from(dungeon).number() - 1]
-}
-
-/// What `check` gives logic when it keeps its vanilla item: a dungeon key
-/// counts as its dungeon's copy, the item the key needs ask for.
-pub fn held(check: &ItemCheck) -> &str {
-    let copies = match check.item.as_str() {
-        i if i == SMALL => &*RINGS,
-        i if i == BOSS => &*BOSSES,
-        i => return i,
-    };
-    dungeon_in(&check.area).map_or(&check.item, |d| copy_in(copies, d))
-}
-
-/// With Keysanity, every small key copy, one for each key chest, and
-/// every boss key. `fill::start` hands these over with keys from the start.
-pub static SINGLES: LazyLock<Vec<&'static str>> =
-    LazyLock::new(|| KeyModes::roll(DungeonKeys::Singles, 0).dealt());
-
-/// The Fortress key copy, as a ring or a single key.
-static FORTRESS_COPY: LazyLock<String> = LazyLock::new(key_tints::fortress);
 
 /// Each copy `modes` deals, the dungeons' and the Fortress's, takes the
 /// place of a key chest's or a thief's Red Rupee, but for those `placed`
@@ -217,7 +115,7 @@ fn in_chests(dungeon: Dungeon, count: u32, ctx: &Ctx) -> Need {
 /// `count` of `dungeon`'s ring copy.
 fn rings_of(dungeon: Dungeon, count: u32) -> Need {
     Need::Items {
-        actors: vec![key_tints::ring(dungeon)],
+        actors: vec![ring(dungeon)],
         count,
     }
 }
@@ -264,27 +162,7 @@ pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
 
 /// `dungeon`'s boss key copy, held.
 pub fn boss_key(dungeon: Dungeon) -> Need {
-    holds(key_tints::boss(dungeon))
-}
-
-/// A ring's, small key's or boss key copy's name, after its dungeon's:
-/// `area` names one by its id. The ring copy is a single small key where
-/// its dungeon's keys come one at a time.
-pub fn copy_name(actor: &str, area: impl Fn(&str) -> String, modes: &KeyModes) -> Option<String> {
-    if let Some(name) = map_copies::copy_name(actor, &area) {
-        return Some(name);
-    }
-    if let Some(name) = crate::silver::items::english_name(actor) {
-        return Some(name);
-    }
-    let (place, english) = key_tints::english_name(actor, modes)?;
-    Some(english.replace("{}", &area(place.name())))
-}
-
-/// `actor`'s name: a key's or another dungeon item's copy by its dungeon
-/// ([`copy_name`]), any other item as the game's text has it.
-pub fn name_of(names: &Names, actor: &str, modes: &KeyModes) -> String {
-    copy_name(actor, |id| names.area(id), modes).unwrap_or_else(|| names.item(actor))
+    holds(boss(dungeon))
 }
 
 fn holds(actor: String) -> Need {
@@ -292,33 +170,6 @@ fn holds(actor: String) -> Need {
         actors: vec![actor],
         count: 1,
     }
-}
-
-/// The Gerudo Fortress's keys, one for each thief, each its own actor.
-pub const FORTRESS_KEY: &str = "Obj_Dungeon_SmallKey_GerudoFortress_";
-
-/// Whether `item` is a dungeon's small or boss key.
-pub fn is_dungeon_key(item: &str) -> bool {
-    item == SMALL || item == BOSS
-}
-
-/// Whether `item` is a boss key, a dungeon's copy of one included.
-pub fn is_boss(item: &str) -> bool {
-    item == BOSS || BOSSES.iter().any(|b| b == item)
-}
-
-/// Whether `item` is a small key of any kind: a dungeon's, the Gerudo
-/// Fortress's, or a key ring or key copy.
-pub fn is_small(item: &str) -> bool {
-    item == SMALL
-        || item.starts_with(FORTRESS_KEY)
-        || item == key_tints::fortress()
-        || RINGS.iter().any(|r| r == item)
-}
-
-/// Whether `item` is any key a new game can start with.
-pub fn is_key(item: &str) -> bool {
-    is_dungeon_key(item) || item.starts_with(FORTRESS_KEY)
 }
 
 /// What `check` brings to the pool: its item, `INSTEAD` for a key or a
@@ -330,125 +181,16 @@ pub fn pooled(check: &ItemCheck) -> &str {
     }
 }
 
-/// The dungeon table's fields for a held boss key, map and compass. The
-/// dump keeps them only as hashes, so they're spelled out here.
-pub(crate) const IS_GET_BOSS_KEY: &str = "IsGetBossKey";
-pub const IS_GET_MAP: &str = "IsGetMap";
-/// On once Link has found one of a dungeon's small keys: the HUD draws
-/// its count only then (live, 2026-12-14).
-pub(crate) const IS_GET_SMALL_KEY_ONCE: &str = "IsGetSmallKeyOnce";
-pub(crate) const IS_GET_COMPASS: &str = "IsGetCompass";
-
-/// The save's `field` of `dungeon`, its member of the dungeon table.
-pub fn dungeon_flag(dungeon: &str, field: &str) -> String {
-    format!("{}.{dungeon}.{field}", flag::DUNGEON_INFO)
-}
-
-/// The Bool `dungeon`'s boss key sets.
-pub fn boss_flag(dungeon: Dungeon) -> String {
-    dungeon_flag(dungeon.name(), IS_GET_BOSS_KEY)
-}
-
-/// The Int counting `place`'s small keys.
-pub fn small_flag(place: impl Into<KeyPlace>) -> String {
-    dungeon_flag(place.into().name(), flag::SMALL_KEY_NUM)
-}
-
-/// The value that says Link holds key copy `item`: its dungeon's small
-/// key counter for a ring, its boss key flag for a boss key's copy.
-pub fn copy_flag(item: &str) -> Option<String> {
-    DUNGEONS.into_iter().find_map(|d| match item {
-        i if i == copy_in(&*RINGS, d) => Some(small_flag(d)),
-        i if i == copy_in(&*BOSSES, d) => Some(boss_flag(d)),
-        _ => None,
-    })
-}
-
-/// The new-game defaults that fill every dungeon's counter with `keys`
-/// from the start, set each boss key flag held from the start (not Ganon's
-/// Castle's with `ganon_goal`), and fill the Fortress's counter with
-/// `fortress` keys, one for each cell left jailed.
-pub fn defaults(
-    keys: DungeonKeys,
-    bosses: BossKeys,
-    fortress: usize,
-    ganon_goal: bool,
-) -> Vec<String> {
-    let mut edits = Vec::new();
-    for d in DUNGEONS {
-        if keys == DungeonKeys::Start {
-            edits.push(format!("{}={}", small_flag(d), d.keys()));
-        }
-        if d.boss_key() && boss_of(d, keys, bosses, ganon_goal) == Some(BossKeys::Start) {
-            edits.push(format!("{}=true", boss_flag(d)));
-        }
-    }
-    if fortress > 0 {
-        edits.push(format!("{}={fortress}", small_flag(KeyPlace::Fortress)));
-    }
-    edits
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
 
     use super::*;
     use crate::gamedata::GameData;
+    use crate::known::Name;
     use crate::known::{actor, item, map};
     use crate::presets;
-    use crate::settings::Words;
-
-    #[test]
-    fn ringed_finds_the_dungeons_a_report_names() {
-        let area = |id: &str| format!("The {id}");
-        let fire = Dungeon::FireTemple;
-        let listed = [area(fire.name()), "Somewhere Fake".into()];
-        assert_eq!(ringed(&listed, area), [fire]);
-    }
-
-    #[test]
-    fn the_defaults_name_each_dungeon_with_its_count() {
-        let edits = defaults(DungeonKeys::Start, BossKeys::Start, 0, false);
-        assert_eq!(edits.len(), 8 + 6);
-        for line in [
-            &format!("{}=5", small_flag(Dungeon::ForestTemple)),
-            &format!("{}=true", boss_flag(Dungeon::ForestTemple)),
-            &format!("{}=1", small_flag(Dungeon::GanonsCastle)),
-            &format!("{}=true", boss_flag(Dungeon::GanonsCastle)),
-            &format!("{}=9", small_flag(Dungeon::TrainingGround)),
-        ] {
-            assert!(edits.contains(&line.to_owned()), "{line}");
-        }
-        assert!(
-            !edits
-                .iter()
-                .any(|e| e.contains(&format!("{}.IsGet", Dungeon::BottomOfTheWell.name())))
-        );
-        assert!(!edits.iter().any(|e| e.contains("Fortress")));
-        assert_eq!(
-            defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 4, false),
-            [format!("{}=4", small_flag(KeyPlace::Fortress))]
-        );
-        assert!(defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 0, false).is_empty());
-    }
-
-    #[test]
-    fn each_boss_key_starts_held_by_its_own_setting() {
-        let is_boss = |e: &String| e.contains(IS_GET_BOSS_KEY);
-        let castle = format!("{}=true", boss_flag(Dungeon::GanonsCastle));
-        // Small keys from the start bring Ganon's Castle's boss key alone.
-        let smalls = defaults(DungeonKeys::Start, BossKeys::Vanilla, 0, false);
-        assert_eq!(
-            smalls.iter().filter(|e| is_boss(e)).collect::<Vec<_>>(),
-            [&castle]
-        );
-        assert_eq!(smalls.len(), 8 + 1);
-        // The temples' boss keys from the start fill no counter.
-        let bosses = defaults(DungeonKeys::Vanilla, BossKeys::Start, 0, false);
-        assert_eq!(bosses.len(), 5);
-        assert!(bosses.iter().all(is_boss) && !bosses.contains(&castle));
-    }
+    use crate::settings::{BossKeys, FortressKeys, Words};
 
     #[test]
     fn each_ring_and_boss_key_takes_a_red_rupee_s_place() {
@@ -473,7 +215,7 @@ mod tests {
         let mut items = vec![red; SINGLES.len()];
         deal_copies(&mut items, &KeyModes::fixed(DungeonKeys::Singles), &[]).unwrap();
         assert!(!items.contains(&red));
-        let ring = key_tints::ring(Dungeon::ForestTemple);
+        let ring = ring(Dungeon::ForestTemple);
         let held = items.iter().filter(|i| **i == ring).count() as u32;
         assert_eq!(held, Dungeon::ForestTemple.keys());
         let mut start = vec![red; 2];
@@ -516,7 +258,7 @@ mod tests {
         needs_names!();
         // An AP seed fixes every check: the copies it put elsewhere aren't
         // among this world's placements, and no item is left to swap.
-        let copy = key_tints::fortress();
+        let copy = super::fortress();
         let placed = [copy.as_str()];
         deal_copies(&mut [], &fortress(FortressKeys::Singles, 4), &placed).unwrap();
         let modes =
@@ -528,7 +270,7 @@ mod tests {
     fn the_fortress_deals_a_copy_for_every_jailed_cell_or_one_ring() {
         needs_names!();
         let red = INSTEAD.get();
-        let copy = key_tints::fortress();
+        let copy = super::fortress();
         let dealt = |modes: KeyModes, placed: &[&str]| {
             let mut items = vec![red; 5];
             deal_copies(&mut items, &modes, placed).unwrap();
@@ -548,7 +290,7 @@ mod tests {
         );
         assert!(is_shuffled(&copy));
         let area = |id: &str| format!("<{id}>");
-        let name = copy_name(&copy, area, &fortress(FortressKeys::Singles, 4));
+        let name = crate::seed_names::copy_name(&copy, area, &fortress(FortressKeys::Singles, 4));
         assert_eq!(
             name,
             Some(format!("<{}> Small Key", KeyPlace::Fortress.name()))
@@ -590,15 +332,15 @@ mod tests {
         };
         let rings = ctx(DungeonKeys::Rings, &[]);
         let need = dungeon_need(&forest, &rings).unwrap().to_string();
-        assert_eq!(need, key_tints::ring(temple));
+        assert_eq!(need, ring(temple));
         assert!(dungeon_need(&at("Banc/FakeField/Fake.bcett.byml.zs".into()), &rings).is_none());
         // Keys from the start ask what Singles does: Link starts with them.
         let need = |keys| dungeon_need(&forest, &ctx(keys, &[])).map(|n| n.to_string());
         assert_eq!(need(DungeonKeys::Start), need(DungeonKeys::Singles));
         let door = |keys, open| boss_door_need(map::PHANTOM_GANON_STAGE, &ctx(keys, open));
         let ring_door = door(DungeonKeys::Rings, &[]).unwrap().to_string();
-        assert!(ring_door.contains(&key_tints::boss(temple)));
-        assert!(ring_door.contains(&key_tints::ring(temple)));
+        assert!(ring_door.contains(&boss(temple)));
+        assert!(ring_door.contains(&ring(temple)));
         assert!(boss_door_need(map::GOHMA_STAGE, &ctx(DungeonKeys::Rings, &[])).is_none());
         // Key rings left open: the same door and the same check whichever
         // the seed deals, one ring behind its word or every key.
@@ -632,7 +374,7 @@ mod tests {
         let Need::Items { actors, count } = all else {
             panic!("{all}")
         };
-        let copies = (vec![key_tints::ring(temple)], temple.keys());
+        let copies = (vec![super::ring(temple)], temple.keys());
         assert_eq!((actors, count), copies);
     }
 
@@ -650,7 +392,7 @@ mod tests {
         deal_copies(&mut items, &modes, &[]).unwrap();
         assert!(!items.contains(&red));
         for d in DUNGEONS {
-            let ring = key_tints::ring(d);
+            let ring = ring(d);
             let held = items.iter().filter(|i| **i == ring).count() as u32;
             assert_eq!(held, modes.mode(d).count(d.keys()), "{d}");
         }
@@ -673,7 +415,7 @@ mod tests {
             let Need::Items { actors, count } = dungeon_need(&at(d.name()), &ctx).unwrap() else {
                 panic!("{modes:?}")
             };
-            assert_eq!(actors, vec![key_tints::ring(d)], "{d}");
+            assert_eq!(actors, vec![ring(d)], "{d}");
             assert_eq!(count, modes.mode(d).count(d.keys()), "{d}");
         }
     }
@@ -705,41 +447,6 @@ mod tests {
                 assert_eq!(count, d.keys() - u32::from(saved), "{keys:?}, {d}");
             }
         }
-    }
-
-    #[test]
-    fn a_copy_is_held_as_its_dungeon_s_counter_or_boss_key() {
-        needs_names!();
-        let forest = Dungeon::ForestTemple;
-        let held = |item: String| copy_flag(&item);
-        assert_eq!(held(key_tints::ring(forest)), Some(small_flag(forest)));
-        assert_eq!(held(key_tints::boss(forest)), Some(boss_flag(forest)));
-        assert_eq!(copy_flag(SMALL.get()), None);
-    }
-
-    #[test]
-    fn a_copy_is_named_after_its_dungeon() {
-        let area = |id: &str| format!("<{id}>");
-        let forest = Dungeon::ForestTemple;
-        let named = |a: String| copy_name(&a, area, &KeyModes::fixed(DungeonKeys::Rings));
-        assert_eq!(
-            named(key_tints::ring(forest)).unwrap(),
-            format!("<{}> Key Ring", forest.name())
-        );
-        assert_eq!(
-            named(key_tints::boss(forest)).unwrap(),
-            format!("<{}> Boss Key", forest.name())
-        );
-        assert!(named(item::HOOKSHOT.to_string()).is_none());
-        assert_eq!(
-            copy_name(
-                &key_tints::ring(forest),
-                area,
-                &KeyModes::fixed(DungeonKeys::Singles)
-            )
-            .unwrap(),
-            format!("<{}> Small Key", forest.name())
-        );
     }
 
     #[test]

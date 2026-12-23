@@ -436,7 +436,7 @@ pub(super) fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Re
                 for t in all {
                     std::fs::write(
                         out.join(format!("{}.png", t.name)),
-                        crate::sprites::png(&t)?,
+                        crate::pictures::png(&t)?,
                     )?;
                     println!("{}x{} {} {path} ({redrawn})", t.width, t.height, t.name);
                 }
