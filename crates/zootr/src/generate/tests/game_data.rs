@@ -95,13 +95,15 @@ fn a_full_seed_writes_every_known_bool_and_its_spots_fit_the_table() {
     // Every breakable shuffled and fish on: the largest spot table a seed
     // writes, grass and all.
     let new_game = NewGame {
-        pots: true,
-        crates: true,
-        rocks: true,
-        grass: true,
-        hives: true,
-        skulltulas: true,
-        fishsanity: true,
+        on: Words::of([
+            Setting::Pots,
+            Setting::Crates,
+            Setting::Rocks,
+            Setting::Grass,
+            Setting::Hives,
+            Setting::GoldSkulltulas,
+            Setting::Fishsanity,
+        ]),
         ..NewGame::rings()
     };
     let out = dir.join("seed");

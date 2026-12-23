@@ -7,6 +7,7 @@ use anyhow::{Context, Result, bail};
 
 use super::{Dealer, Placement};
 use crate::narrowing::{asks_at, shuffleable};
+use crate::settings::Setting;
 use crate::{gifts, progressive};
 
 impl<'a> Dealer<'a, '_> {
@@ -17,7 +18,7 @@ impl<'a> Dealer<'a, '_> {
         let Some(line) = progressive::by_id(item) else {
             return Ok(self.level(self.packed(item)));
         };
-        if !self.new_game.progressive {
+        if !self.new_game.on.has(Setting::ProgressiveItems) {
             let levels: Vec<_> = line.levels.iter().map(|(d, _)| d.get()).collect();
             bail!(
                 "{item} needs progressive items on: pin one level instead ({})",
@@ -41,7 +42,7 @@ impl<'a> Dealer<'a, '_> {
             if !seen.insert(main) {
                 bail!("check {main} has more than one fixed placement");
             }
-            let progressive = self.new_game.progressive;
+            let progressive = self.new_game.on.has(Setting::ProgressiveItems);
             if let Some(gift) = gifts::of(check).filter(|_| asks_at(check, item, progressive)) {
                 bail!(
                     "{} can't give {item}: what it gives depends on what Link has, and a gift can't check",
@@ -79,7 +80,7 @@ mod tests {
     use super::super::{Fixed, shuffle};
     use crate::known::item;
     use crate::narrowing::tests::chest;
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
     use crate::vocab::Item;
     use crate::{progressive, starter_bags};
 
@@ -105,7 +106,7 @@ mod tests {
         let hookshot = progressive::named(item::HOOKSHOT.get()).unwrap();
         let fixed = Fixed::from([(1, hookshot.id())]);
         let on = NewGame {
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..game(false, &[])
         };
         let p = shuffle(&checks, 7, &fixed, &on).unwrap();

@@ -46,7 +46,7 @@ impl<'s> Counted<'s> {
         // its pool reads from its twin with them off, which deals each check's
         // own item: the world names a line by it (`names::line`).
         let twin = |n: usize| -> Result<&'s Seed> {
-            if !seeds[n].dealt.new_game.progressive {
+            if !seeds[n].dealt.new_game.on.has(Setting::ProgressiveItems) {
                 return Ok(seeds[n]);
             }
             let mut off = settings[n].clone();

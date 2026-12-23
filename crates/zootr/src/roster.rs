@@ -52,13 +52,13 @@ pub fn dealt_of(
     let pickups = pickups::dealt(romfs, new_game)?;
     out.extend(pickups::variants::checks(pickups)?);
     out.retain(|c| !carpenters::keys::freed_thief(c, new_game.gerudo_fortress));
-    if new_game.freestanding {
+    if new_game.on.has(Setting::Freestanding) {
         out.push(goron_pot::check());
     }
-    out.extend(cows::dealt(romfs, new_game.cows)?);
-    out.extend(fish::dealt(romfs, new_game.fishsanity)?);
-    out.extend(signs::dealt(romfs, new_game.signs)?);
-    out.extend(fairies::dealt(romfs, new_game.fairies)?);
+    out.extend(cows::dealt(romfs, new_game.on.has(Setting::Cows))?);
+    out.extend(fish::dealt(romfs, new_game.on.has(Setting::Fishsanity))?);
+    out.extend(signs::dealt(romfs, new_game.on.has(Setting::Signs))?);
+    out.extend(fairies::dealt(romfs, new_game.on.has(Setting::Fairies))?);
     Ok(out)
 }
 

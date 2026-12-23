@@ -339,7 +339,7 @@ mod tests {
     use crate::checks::{GYAML, actors, hash_of, str_field};
     use crate::game::dev_dump;
     use crate::known::item;
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
 
     #[test]
     fn the_pot_stands_where_its_check_says() {
@@ -403,7 +403,7 @@ mod tests {
 
     fn climbing() -> NewGame {
         NewGame {
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         }
     }
@@ -532,9 +532,9 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let dealt = |freestanding| {
+        let dealt = |freestanding: bool| {
             let new_game = NewGame {
-                freestanding,
+                on: Words::of(freestanding.then_some(Setting::Freestanding)),
                 ..NewGame::default()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();

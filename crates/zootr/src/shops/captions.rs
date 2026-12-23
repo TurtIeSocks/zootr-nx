@@ -54,7 +54,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
     use crate::known::{field, item};
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
     use crate::shops::slots;
 
     #[test]
@@ -67,7 +67,7 @@ mod tests {
         let tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::One),
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();

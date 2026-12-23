@@ -142,12 +142,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let lines = Lines::of(&new_game);
     // With progressive items on, a line is one item: a level outside the
     // pool is its line's, which the pool holds or lists once outside.
-    let line = |a: &str| {
-        new_game
-            .progressive
-            .then(|| progressive::named(a))
-            .flatten()
-    };
+    let line = |a: &str| lines.progressive.then(|| progressive::named(a)).flatten();
     let mut lined: Vec<&Line> = pool.iter().filter_map(|a| line(a)).collect();
     let outside: BTreeMap<String, Outside> =
         (dealt_pool(romfs, &every, &crate::ledger::every_shuffle())?.into_iter())

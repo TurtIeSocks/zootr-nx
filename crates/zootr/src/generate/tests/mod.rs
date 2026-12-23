@@ -175,10 +175,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
     }
     // Magic apart rewrites the get window's meter check, so a plain seed
     // here keeps the game's meter.
-    let plain = NewGame {
-        shuffle_magic_meter: false,
-        ..Default::default()
-    };
+    let plain = NewGame::default();
     let (rewrites, _) = flows_alone(&romfs, &all, &plain.into(), &HashMap::new()).unwrap();
     assert!(!rewrites.contains_key(&crate::flows::rel(flow::GET_POUCH_CONTENT)));
 }
@@ -247,7 +244,7 @@ fn cows_are_checks_and_bools_only_with_the_option_on() {
     let clone = |dir: &Path| pack(dir, "Animal_Cow_Rando_00");
     let gold = |dir: &Path| pack(dir, &crate::marks::marked("Animal_Cow_Rando_00").unwrap());
     let on = NewGame {
-        cows: true,
+        on: Words::of([Setting::Cows]),
         ..Default::default()
     };
     let report = shuffle(
@@ -305,7 +302,7 @@ fn fish_are_checks_bools_and_spots_only_with_fishsanity_on() {
     };
     let seed = |name: &str, fishsanity: bool| {
         let new_game = NewGame {
-            fishsanity,
+            on: Words::of(fishsanity.then_some(Setting::Fishsanity)),
             ..Default::default()
         };
         let out = dir.join(name);
@@ -346,7 +343,7 @@ fn shop_slots_are_checks_with_shopsanity_on() {
     };
     let on = NewGame {
         shop_slots: Some(crate::settings::ShopSlots::Four),
-        progressive: true,
+        on: Words::of([Setting::ProgressiveItems]),
         ..Default::default()
     };
     let report = shuffle(
@@ -402,16 +399,18 @@ fn pickups_are_checks_with_their_options_on() {
         r.spots.iter().filter(held).map(|s| s.hash).collect()
     };
     let on = NewGame {
-        freestanding: true,
-        skulltulas: true,
-        boss_hearts: true,
-        pots: true,
-        crates: true,
-        rocks: true,
-        grass: true,
-        bushes: true,
-        trees: true,
-        hives: true,
+        on: Words::of([
+            Setting::Freestanding,
+            Setting::GoldSkulltulas,
+            Setting::BossHearts,
+            Setting::Pots,
+            Setting::Crates,
+            Setting::Rocks,
+            Setting::Grass,
+            Setting::Bushes,
+            Setting::Trees,
+            Setting::Hives,
+        ]),
         ..Default::default()
     };
     let report = shuffle(
@@ -491,8 +490,7 @@ fn a_freestanding_gold_skulltula_token_clears_the_floor() {
         .unwrap();
     let fixed = Fixed::from([(check.hash, item::TOKEN_GOLD.to_string())]);
     let new_game = NewGame {
-        freestanding: true,
-        skulltulas: true,
+        on: Words::of([Setting::Freestanding, Setting::GoldSkulltulas]),
         ..Default::default()
     };
     shuffle(&romfs, &dir, 7, &fixed, &new_game, &Run::silent()).unwrap();
@@ -823,7 +821,7 @@ fn line_chests_hold_their_first_level_and_no_swap() {
     let dir = scratch::dir("prog");
     let new_game = NewGame {
         vanilla: true,
-        progressive: true,
+        on: Words::of([Setting::ProgressiveItems]),
         ..Default::default()
     };
     shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
@@ -867,9 +865,8 @@ fn a_pickup_holding_a_major_item_drops_its_stand_in() {
     // stand-ins' rows: the get window opened, but nothing reached the pouch
     // (Mac, 2026-11-15).
     let new_game = NewGame {
-        pots: true,
-        skulltulas: true,
         bombchus: crate::settings::Bombchus::Free,
+        on: Words::of([Setting::Pots, Setting::GoldSkulltulas]),
         ..Default::default()
     };
     let pot = &pickups::POTS.checks(&romfs).unwrap()[0];
@@ -940,9 +937,7 @@ fn the_pool_uses_one_check_per_linked_rock_and_excludes_missable_holders() {
         return;
     };
     let game = NewGame {
-        rocks: true,
-        pots: true,
-        crates: true,
+        on: Words::of([Setting::Rocks, Setting::Pots, Setting::Crates]),
         ..NewGame::default()
     };
     let checks = crate::roster::dealt(&romfs, &game).unwrap();

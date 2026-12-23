@@ -254,6 +254,7 @@ mod tests {
     use super::*;
     use crate::checks::{self, hash_of};
     use crate::known::{actor, item};
+    use crate::settings::{Setting, Words};
 
     #[test]
     fn a_shelf_places_a_gated_copy_per_step_keeping_the_slots_own_gate() {
@@ -272,7 +273,7 @@ mod tests {
         let drops = HashMap::from([(slot.hash(), Drop::from(item::HOOKSHOT.to_string()))]);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::One),
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
@@ -359,7 +360,7 @@ mod tests {
         let drops = HashMap::from([(slot.hash(), Drop::from(item::HOOKSHOT.to_string()))]);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();

@@ -390,7 +390,7 @@ fn reread(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::{Bombchus, NewGame};
+    use crate::settings::{Bombchus, NewGame, Setting, Words};
     use crate::starting::ARSENAL;
 
     /// The arsenal.
@@ -583,7 +583,7 @@ mod tests {
             return;
         };
         let new_game = NewGame {
-            shuffle_kokiri_wallet: true,
+            on: Words::of([Setting::ShuffleKokiriWallet]),
             ..Default::default()
         };
         let pouch = seeded(&pouch, new_game);
@@ -669,7 +669,7 @@ mod tests {
         let shuffled = seeded(
             &pouch,
             NewGame {
-                shuffle_nut_bag: true,
+                on: Words::of([Setting::ShuffleNutBag]),
                 ..Default::default()
             },
         );

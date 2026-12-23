@@ -396,7 +396,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::item;
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
 
     #[test]
     fn a_fairy_dealt_the_hookshot_draws_it_a_step_at_a_time_one_kept_stands() {
@@ -409,7 +409,7 @@ mod tests {
         let hookshot = || Drop::from(item::HOOKSHOT.get().to_string());
         let drops = HashMap::from([(spirit.hash, hookshot()), (fountain.hash, hookshot())]);
         let new_game = NewGame {
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..Default::default()
         };
         let some = [spirit.clone(), fountain.clone(), oasis.clone()];
@@ -469,7 +469,7 @@ mod tests {
             .unwrap();
         let drops = HashMap::from([(spirit.hash, Drop::from(item::HOOKSHOT.get().to_string()))]);
         let new_game = NewGame {
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..Default::default()
         };
         let d = display(&romfs, &fairies, &drops, &Items::new(&new_game, &[])).unwrap();
