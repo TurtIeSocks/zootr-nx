@@ -299,7 +299,7 @@ impl std::error::Error for Refused {}
 /// its top, its four sides clear of its body, then the floor under it. A
 /// spot passes when `dev where` doesn't judge it out of bounds, it isn't
 /// inside another placed solid, and a use spot has floor at the thing's
-/// level ([`act::footed`]).
+/// level ([`act::footed`]), when it has more than one.
 pub fn choose(
     sight: &Sight,
     placed: &Placement,
@@ -314,7 +314,10 @@ pub fn choose(
     };
     let mut spots: Vec<(Try, Result<[f32; 3], String>)> = vec![];
     let act = kinds::kind_of(&placed.name).and_then(|k| k.act);
-    for (side, p) in act.map_or(vec![], |a| act::use_spots(&thing, a, Side::Front, &[])) {
+    let uses = act.map_or(vec![], |a| act::use_spots(&thing, a, Side::Front, &[]));
+    // Its level only picks between sides: the Master Sword has one.
+    let sided = uses.len() > 1;
+    for (side, p) in uses {
         spots.push((Try::Use(side), Ok(p)));
     }
     if let Some(body) = body {
@@ -347,7 +350,7 @@ pub fn choose(
             let hash = s.hash.map(|h| format!(" {h}")).unwrap_or_default();
             return Some(format!("inside {}{hash}", s.name));
         }
-        let footed = !matches!(tried, Try::Use(_)) || act::footed(graph, at[1], p);
+        let footed = !sided || !matches!(tried, Try::Use(_)) || act::footed(graph, at[1], p);
         (!footed).then(|| "no floor at its level".into())
     };
     let mut failed = vec![];

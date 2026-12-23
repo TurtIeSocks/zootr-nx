@@ -138,7 +138,9 @@ pub(super) fn stand_from(
 
 /// The spots Link stands at to act on `placement` by `act`, by its sides
 /// as it faces ([`warp::facing`]), `first` first, then `then`'s, then the
-/// others: none for a thing walked through or over.
+/// others: none for a thing walked through or over. The Master Sword has
+/// only its front: from the other sides the game offers nothing (Mac,
+/// 2026-12-23).
 pub(crate) fn use_spots(
     placement: &Placement,
     act: Act,
@@ -149,7 +151,9 @@ pub(crate) fn use_spots(
         return vec![];
     };
     let pose = warp::facing(&placement.name, &placement.pose);
+    let only = kinds::is_pedestal(&placement.name).then_some(Side::Front);
     (warp::ranked(first, then))
+        .filter(|side| only.is_none_or(|o| o == *side))
         .map(|side| (side, warp::landing_at(&pose, side, stand)))
         .collect()
 }
@@ -746,6 +750,22 @@ mod tests {
         assert_eq!(used.result, Touch::Entered);
         let presses = eyes.0.borrow().presses.clone();
         assert_eq!(presses.iter().filter(|b| *b == "A").count(), 1);
+    }
+
+    #[test]
+    fn the_master_sword_is_used_only_from_its_front() {
+        needs_names!();
+        let sword = placed(
+            actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01,
+            Some(5),
+            [10.0, 0.5, 2.0],
+        );
+        let act = act_of(&sword).unwrap();
+        let sides: Vec<Side> = use_spots(&sword, act, Side::Left, &[Side::Back])
+            .into_iter()
+            .map(|(side, _)| side)
+            .collect();
+        assert_eq!(sides, [Side::Front]);
     }
 
     #[test]
