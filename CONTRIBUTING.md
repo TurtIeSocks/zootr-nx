@@ -81,6 +81,7 @@ and signs it, and `make live` runs `zootr live`.
 | `crates/zootr-ids` | Our own words and plain types: settings, items, places, events |
 | `crates/zootr-logic` | The logic: its data and rules, the world built from them, and the engine that plays it |
 | `crates/zootr-content` | What the randomizer invents: its items, events and notices, and the menu they show in |
+| `crates/zootr-cosmetics` | How the game sounds and looks beyond what a seed deals: music, colors, models |
 | `crates/zootr-hook` | Code that runs inside the game, for progressive items |
 | `crates/ounce-formats` | Readers and writers for the game engine's file formats |
 | `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |

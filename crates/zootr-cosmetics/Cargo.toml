@@ -1,0 +1,42 @@
+[package]
+name = "zootr-cosmetics"
+version.workspace = true
+description = "How the game sounds and looks beyond what a seed deals: music, colors, models"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+gltf.workspace = true
+log.workspace = true
+n64-audio.workspace = true
+opus-pure.workspace = true
+ounce-formats.workspace = true
+ounce-romfs.workspace = true
+roead.workspace = true
+roxmltree.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+symphonia.workspace = true
+toml.workspace = true
+zip.workspace = true
+zootr-content.workspace = true
+zootr-game.workspace = true
+specta = { workspace = true, optional = true }
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[dev-dependencies]
+scratch.workspace = true
+n64-audio = { workspace = true, features = ["fixture"] }
+ounce-formats = { workspace = true, features = ["fixture"] }
+zootr-content = { workspace = true, features = ["fixture"] }
+zootr-game = { workspace = true, features = ["fixture"] }
+
+[features]
+# The test helpers the crates above use in their own tests
+fixture = ["n64-audio/fixture", "ounce-formats/fixture", "zootr-content/fixture", "zootr-game/fixture"]
+# `specta::Type` on the API types, for the app's generated TypeScript
+specta = ["dep:specta", "zootr-content/specta", "zootr-game/specta"]

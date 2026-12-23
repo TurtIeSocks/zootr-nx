@@ -38,9 +38,9 @@ mode=
 shard=${1:-}
 # The libraries with tests that read the dump, the lowest first. A new one
 # goes here, and in its shard.
-every_library=(zootr-game zootr-ids zootr-logic zootr-content zootr zootr-derive zootr-live)
+every_library=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr zootr-derive zootr-live)
 case $shard in
-  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr-content zootr) ;;
+  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr) ;;
   live) libraries=(zootr-derive zootr-live) ;;
   *)
     echo "usage: dump-suite.sh [sweep] zootr|live" >&2
@@ -144,9 +144,9 @@ done
 place() {
   local library top=${1#./}
   case $top in
-    # The library's audio plays it, and its own tests read the dev's ROM.
+    # The cosmetics' audio plays it, and its own tests read the dev's ROM.
     crates/n64-audio/src/*)
-      changed[zootr]+=" audio"
+      changed[zootr-cosmetics]+=" audio"
       changed_n64=1
       return
       ;;

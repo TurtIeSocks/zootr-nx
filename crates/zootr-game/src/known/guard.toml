@@ -21,8 +21,8 @@ own_examples = ["crates/zootr-game/src/known/guard.rs"]
 no_dump = [
     "crates/zootr-hook/src/game/dev.rs",
     "crates/zootr-game/src/paths.rs",
-    "crates/zootr/src/audio/files.rs",
-    "crates/zootr/src/colors/files.rs",
+    "crates/zootr-cosmetics/src/audio/files.rs",
+    "crates/zootr-cosmetics/src/colors/files.rs",
     "crates/zootr-content/src/ageless/files.rs",
     "crates/zootr-content/src/bombchu_bags/look.rs",
     "crates/zootr-content/src/bronze_scale/look.rs",
