@@ -100,7 +100,7 @@ pub use xlink::{
     property_names as xlink_properties, tint_calls as xlink_tint_calls, tint_of as xlink_tint,
     tree_names as xlink_tree, trigger_names as xlink_triggers,
 };
-pub use zs::{Dicts, FRAME_START, PACK as DICTS, frame_dict_id};
+pub use zs::{Dicts, FRAME_START, PACK as DICT_PACK, frame_dict_id};
 
 /// `data` with three floats at `at` set to `rgb`, the fourth after them
 /// kept: an effect's color constant, a layout's palette entry.
