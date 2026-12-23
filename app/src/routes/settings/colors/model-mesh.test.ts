@@ -6,7 +6,9 @@ import { frame, type Model } from "@/routes/settings/colors/model-mesh";
 function box(size: [number, number, number], eyed: boolean): Model {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size));
   const material = new THREE.MeshLambertMaterial();
-  const iris = eyed ? { albedo: "FakeIris_Alb", mask: "FakeMask_Gn3", size: 1 } : null;
+  const iris = eyed
+    ? { albedo: "FakeIris_Alb", mask: "FakeMask_Gn3", size: 1 }
+    : null;
   const head = {
     name: "Box",
     albedo: null,
