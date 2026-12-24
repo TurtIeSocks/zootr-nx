@@ -171,7 +171,7 @@ pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
 /// `dungeon`'s boss key copy, held.
 pub fn boss_key(dungeon: Dungeon) -> Need {
     Need::Items {
-        actors: vec![boss(dungeon).to_string()],
+        actors: vec![boss_copy(dungeon).to_string()],
         count: 1,
     }
 }
@@ -345,7 +345,7 @@ mod tests {
         assert_eq!(need(DungeonKeys::Start), need(DungeonKeys::Singles));
         let door = |keys, open| boss_door_need(map::PHANTOM_GANON_STAGE, &ctx(keys, open));
         let ring_door = door(DungeonKeys::Rings, &[]).unwrap().to_string();
-        assert!(ring_door.contains(boss(temple).get()));
+        assert!(ring_door.contains(boss_copy(temple).get()));
         assert!(ring_door.contains(ring(temple).get()));
         assert!(boss_door_need(map::GOHMA_STAGE, &ctx(DungeonKeys::Rings, &[])).is_none());
         // Key rings left open: the same door and the same check whichever

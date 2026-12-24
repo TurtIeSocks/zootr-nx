@@ -19,7 +19,7 @@ use crate::seed_names::SeedNames;
 use crate::settings::{self, MapsCompasses, NewGame};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
-use crate::vocab::place_name;
+use crate::vocab::place_path;
 use crate::world::Era;
 use crate::{cows, gifts, pickups, scrubs, shops};
 
@@ -371,15 +371,15 @@ pub(crate) fn ways_by_node(book: &Book) -> BTreeMap<&str, Vec<WayIn>> {
     let mut ways: BTreeMap<&str, Vec<WayIn>> = BTreeMap::new();
     for e in &book.exits {
         ways.entry(&e.to).or_default().push(WayIn {
-            from: Some(place_name(&e.from)),
-            to: place_name(&e.to),
+            from: Some(place_path(&e.from)),
+            to: place_path(&e.to),
             needs: e.needs.clone(),
         });
     }
     for i in &book.insides {
         ways.entry(&i.place).or_default().push(WayIn {
             from: None,
-            to: place_name(&i.place),
+            to: place_path(&i.place),
             needs: i.needs.clone(),
         });
     }

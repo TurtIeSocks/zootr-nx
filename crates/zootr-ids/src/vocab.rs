@@ -31,7 +31,7 @@ pub const BEAT: &str = "Beat_";
 pub const EVENT: &str = "Event_";
 
 /// Whether `word` is a boss defeat's or a story event's id.
-pub fn held(word: &str) -> bool {
+pub fn is_deed_id(word: &str) -> bool {
     [BEAT, EVENT]
         .iter()
         .any(|p| word.len() > p.len() && word.starts_with(p))
@@ -475,7 +475,7 @@ pub fn place_word(node: &str) -> &str {
 
 /// A place as rule files spell it: its map's place word, a room or
 /// region's `#part` kept (`sacred-forest-meadow-child#02f`).
-pub fn place_name(node: &str) -> String {
+pub fn place_path(node: &str) -> String {
     let (map, part) = node
         .split_once('#')
         .map_or((node, None), |(m, p)| (m, Some(p)));

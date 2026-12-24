@@ -100,7 +100,7 @@ pub fn chest_key(dungeon: Dungeon) -> ItemName {
 }
 
 /// `dungeon`'s boss key copy.
-pub fn boss(dungeon: Dungeon) -> ItemName {
+pub fn boss_copy(dungeon: Dungeon) -> ItemName {
     ItemName::of(&format!(
         "{BOSS_COPY}{:02}",
         KeyPlace::from(dungeon).number()
@@ -121,7 +121,7 @@ pub fn is_copy(item: &ItemName) -> bool {
 
 /// Each dungeon's ring copy and boss key copy, in [`DUNGEONS`] order.
 static RINGS: LazyLock<[ItemName; DUNGEONS.len()]> = LazyLock::new(|| DUNGEONS.map(ring));
-static BOSSES: LazyLock<[ItemName; DUNGEONS.len()]> = LazyLock::new(|| DUNGEONS.map(boss));
+static BOSSES: LazyLock<[ItemName; DUNGEONS.len()]> = LazyLock::new(|| DUNGEONS.map(boss_copy));
 
 /// `dungeon`'s of `copies`, [`RINGS`] or [`BOSSES`].
 fn copy_in(copies: &'static [ItemName], dungeon: Dungeon) -> &'static ItemName {
@@ -357,7 +357,7 @@ mod tests {
         let forest = Dungeon::ForestTemple;
         let held = |item: ItemName| copy_flag(&item);
         assert_eq!(held(ring(forest)), Some(small_flag(forest)));
-        assert_eq!(held(boss(forest)), Some(boss_flag(forest)));
+        assert_eq!(held(boss_copy(forest)), Some(boss_flag(forest)));
         assert_eq!(copy_flag(SMALL), None);
     }
 }

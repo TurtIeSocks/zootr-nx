@@ -198,7 +198,7 @@ mod tests {
     fn a_ring_copy_goes_by_its_ring_s_name_only_where_its_keys_come_as_a_ring() {
         needs_names!();
         let forest = Dungeon::ForestTemple;
-        let (ring, boss) = (crate::keys::ring(forest), crate::keys::boss(forest));
+        let (ring, boss) = (crate::keys::ring(forest), crate::keys::boss_copy(forest));
         let dealt = |a: &ItemName, keys| dealt(a, false, &KeyModes::fixed(keys)).unwrap();
         assert_eq!(dealt(&ring, DungeonKeys::Rings), "Forest Temple Key Ring");
         assert_eq!(

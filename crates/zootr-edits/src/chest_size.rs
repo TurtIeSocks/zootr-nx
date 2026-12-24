@@ -131,7 +131,7 @@ mod tests {
         assert_eq!(size(&keys::fortress()), Size::Small, "a Fortress key copy");
         assert_eq!(size(keys::BOSS), Size::Boss);
         assert_eq!(
-            size(&keys::boss(Dungeon::ForestTemple)),
+            size(&keys::boss_copy(Dungeon::ForestTemple)),
             Size::Boss,
             "a boss key copy"
         );

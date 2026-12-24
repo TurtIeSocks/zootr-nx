@@ -142,7 +142,7 @@ mod tests {
             art_of(keys::SMALL)
         );
         assert_eq!(
-            art(&crate::keys::boss(Dungeon::WaterTemple)),
+            art(&crate::keys::boss_copy(Dungeon::WaterTemple)),
             art_of(keys::BOSS)
         );
         let copy = crate::map_copies::copies().next().unwrap();

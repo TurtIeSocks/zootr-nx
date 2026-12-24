@@ -28,8 +28,8 @@ use crate::copies::{AnswersTo, Sets, copy, own_pack, pointed};
 use crate::dungeon::Dungeon;
 use crate::keys::copies::{copied_as, copy_text};
 use crate::keys::{
-    BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss, boss_flag, chest_key,
-    dungeon_of, fortress, ring, small_flag,
+    BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss_copy, boss_flag,
+    chest_key, dungeon_of, fortress, ring, small_flag,
 };
 use crate::known::{ItemName, item, map};
 use crate::notes;
@@ -136,7 +136,7 @@ pub fn copy_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Opt
 fn copy_of(item: &ItemName, modes: &KeyModes) -> Option<(&'static ItemName, String)> {
     let (template, place) = copied_as(item)?;
     let model = match place {
-        KeyPlace::Dungeon(d) if template == BOSS => boss(d).to_string(),
+        KeyPlace::Dungeon(d) if template == BOSS => boss_copy(d).to_string(),
         place => ring_model(place, modes.mode(place)),
     };
     Some((template, model))
@@ -187,7 +187,7 @@ pub fn made(
             made.push((ring(d), SMALL, d.into()));
         }
         if bosses.has(d) {
-            made.push((boss(d), BOSS, d.into()));
+            made.push((boss_copy(d), BOSS, d.into()));
         }
     }
     if fortress {
@@ -212,7 +212,7 @@ pub fn sets(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(ItemName, 
     };
     for d in DUNGEONS {
         if bosses.has(d) {
-            out.push((boss(d), Sets::Bool(boss_flag(d))));
+            out.push((boss_copy(d), Sets::Bool(boss_flag(d))));
         }
         if modes.copies() {
             out.push(small(d.into()));
@@ -288,7 +288,7 @@ pub fn write(
                 builder,
                 tables,
                 &boss_chest,
-                &boss(d),
+                &boss_copy(d),
                 &model,
                 AnswersTo::Itself,
             )?;
@@ -358,7 +358,7 @@ pub fn swap(rel: &str, root: &mut Byml, bosses: bool) -> Result<usize> {
     let floor = SMALL_LOOK.name(KeyPlace::from(dungeon).number());
     let mut contents = vec![(SMALL, chest_key(dungeon))];
     if bosses && dungeon.boss_key() {
-        contents.push((BOSS, boss(dungeon)));
+        contents.push((BOSS, boss_copy(dungeon)));
     }
     let mut swapped = 0;
     for actor in checks::actors_mut(root)? {
@@ -408,7 +408,7 @@ mod tests {
         assert!(label(crate::keys::SMALL).is_some());
         let ring = super::ring(Dungeon::BottomOfTheWell);
         assert_eq!(label(&ring), Some(format!("{ring}_Name")));
-        let boss = super::boss(Dungeon::ForestTemple);
+        let boss = super::boss_copy(Dungeon::ForestTemple);
         assert_eq!(label(&boss), Some(format!("{boss}_Name")));
         let beans = crate::known::ours::name::MAGIC_BEANS;
         for item in crate::known::ours().filter(|i| i != beans) {
@@ -443,7 +443,7 @@ mod tests {
             // Every language keeps the game's own captions but a ring's
             // and a single key's in English.
             assert_eq!(
-                line(&ring_text, format!("{}_GetCaption", boss(forest))),
+                line(&ring_text, format!("{}_GetCaption", boss_copy(forest))),
                 line(&old, format!("{boss_key}_GetCaption")),
                 "{rel}"
             );
@@ -476,7 +476,7 @@ mod tests {
                     ),
                     (
                         &ring_text,
-                        boss(ganon),
+                        boss_copy(ganon),
                         "_GetMessage",
                         "You found Ganondorf's Castle boss key!",
                     ),
@@ -488,13 +488,13 @@ mod tests {
                     ),
                     (
                         &ring_text,
-                        boss(forest),
+                        boss_copy(forest),
                         "_GetMessage",
                         "You found the Forest Temple boss key!",
                     ),
                     (
                         &ring_text,
-                        boss(ganon),
+                        boss_copy(ganon),
                         "_Name",
                         "Ganondorf's Castle Boss Key",
                     ),
@@ -550,7 +550,7 @@ mod tests {
                 (&ring_text, ring(ganon), "_Name", small, map::GANON_CASTLE),
                 (
                     &ring_text,
-                    boss(forest),
+                    boss_copy(forest),
                     "_GetMessage",
                     boss_key,
                     map::FOREST_TEMPLE,
@@ -603,7 +603,7 @@ mod tests {
         let credits = credits(true.into(), &KeyModes::fixed(DungeonKeys::Rings), false);
         let of = |name: ItemName| credits.iter().find(|(n, _)| *n == name).map(|c| c.1);
         // The Forest Temple's, as `probe data` names them.
-        assert_eq!(of(boss(forest)), Some(Credit::Bool(0x4273_33a0)));
+        assert_eq!(of(boss_copy(forest)), Some(Credit::Bool(0x4273_33a0)));
         assert_eq!(
             of(ring(forest)),
             Some(Credit::Int(crate::saved::FOREST_TEMPLE_KEYS.id(), 5))
@@ -720,7 +720,7 @@ mod tests {
                 for key in [SMALL, BOSS] {
                     assert_ne!(held, Some(key.as_ref()), "{rel}");
                 }
-                *bosses.entry(d).or_insert(0) += usize::from(held == Some(&*boss(d)));
+                *bosses.entry(d).or_insert(0) += usize::from(held == Some(&*boss_copy(d)));
             }
         }
         for d in DUNGEONS {
@@ -742,7 +742,7 @@ mod tests {
             write(&romfs, &mut builder, &mut tables, true.into(), &keys, true).unwrap();
             builder.finish().unwrap();
             let forest = Dungeon::ForestTemple;
-            for copy in [ring(forest), boss(forest), fortress()] {
+            for copy in [ring(forest), boss_copy(forest), fortress()] {
                 let rel = pack_file(&copy);
                 let bytes = crate::game::read_built(&romfs, &dir, &rel);
                 let written = ActorPack::from_bytes(&copy, bytes.to_vec()).unwrap();
@@ -767,7 +767,7 @@ mod tests {
         let hosts = [
             (ring(forest), SMALL_LOOK.host),
             (fortress(), SMALL_LOOK.host),
-            (boss(forest), BOSS_LOOK.host),
+            (boss_copy(forest), BOSS_LOOK.host),
         ];
         for keys in [DungeonKeys::Singles, DungeonKeys::Rings].map(KeyModes::fixed) {
             let dir = scratch::dir(&format!("zootr-key-tints-hulls-{keys:?}"));
@@ -827,7 +827,7 @@ mod tests {
                 (ItemName::of(&small), SMALL, small),
             ];
             if d.boss_key() {
-                let boss = boss(d);
+                let boss = boss_copy(d);
                 copies.push((boss, BOSS, boss.to_string()));
             }
             let ringed = keys.mode(d) == KeyMode::Rings;

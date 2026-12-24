@@ -416,7 +416,7 @@ mod tests {
             };
             book.resolve(Setting::GanonsBossKey.word(), &ctx).unwrap()
         };
-        let copy = crate::keys::boss(Dungeon::GanonsCastle);
+        let copy = crate::keys::boss_copy(Dungeon::GanonsCastle);
         assert!(word(GanonsBossKey::Keys).met(&have(&[&copy]), Era::Adult));
         assert!(!word(GanonsBossKey::Keys).met(&medallions(0), Era::Adult));
         let six = word(GanonsBossKey::SixMedallions);

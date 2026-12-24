@@ -323,7 +323,7 @@ mod tests {
 
     /// `d`'s small key and boss key.
     fn keys_of(d: Dungeon) -> [ItemName; 2] {
-        [keys::ring(d), keys::boss(d)]
+        [keys::ring(d), keys::boss_copy(d)]
     }
 
     #[test]

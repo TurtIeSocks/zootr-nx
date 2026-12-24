@@ -48,7 +48,7 @@ impl Words {
     pub fn area(&self, node: &str) -> String {
         let map = map_of(node);
         self.area_of(node)
-            .unwrap_or_else(|| crate::vocab::place_name(map))
+            .unwrap_or_else(|| crate::vocab::place_path(map))
     }
 
     /// [`Words::area`], None for a place no area holds: a boss's room,
@@ -58,7 +58,7 @@ impl Words {
         if let Some(place) = place_of(&self.book.places, map) {
             return Some(place.name.clone());
         }
-        let id = crate::vocab::place_name(map);
+        let id = crate::vocab::place_path(map);
         let folder = bare_map(&id);
         (self.book.places.iter())
             .find(|p| p.folder == folder)
