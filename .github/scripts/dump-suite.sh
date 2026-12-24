@@ -365,9 +365,10 @@ pass() {
 
 # The shard's tests build once: its libraries' and, for `live`, the
 # command line's. Cargo names each test binary as it goes, and a
-# library's is the one named for it.
+# library's is the one named for it. The patch's take the hook's unicorn
+# tests too, which skip on a hosted runner.
 case $shard in
-  zootr) targets=(--lib) ;;
+  zootr) targets=(--lib --features zootr-patch/emu) ;;
   live) targets=(-p zootr-devtools -p zootr-cli --lib --bins) ;;
 esac
 if [ -z "$(printf %s "${run[@]}" "$run_cli")" ]; then

@@ -36,8 +36,9 @@ jobs:
         # The hook's unicorn tests (feature emu, unicorn: GPL, never in a
         # release). On one OS, so they never rot, and in its one build: a
         # step of their own built zootr three more times. They skip
-        # without the Mac game's main, which CI doesn't have. The other
-        # two OSes cover the build without the feature.
+        # without the dump: the dump runner runs them, after the merge
+        # (dump-suite.sh). The other two OSes cover the build without the
+        # feature.
         include:
           - os: ubuntu-24.04
             emu: --features zootr-patch/emu

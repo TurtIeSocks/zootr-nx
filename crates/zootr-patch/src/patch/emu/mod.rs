@@ -1,4 +1,5 @@
 //! The hook's bytes run in unicorn over `main` as the Mac's game runs it,
+//! or as the dump has it where that conversion isn't (the dump runner),
 //! with the patch written in: no game, no turn. The memory beyond `main`
 //! is fake, so these check what the hook does with the game's registers
 //! and its own code, not the game's structures. Spec: hook unicorn tests
@@ -15,6 +16,7 @@ use zootr_hook::layout::{At, Field, Pointers, actor as layout};
 
 use super::conversion::pc_main;
 use super::*;
+use crate::game::dumped_main;
 use crate::port::arm;
 use crate::settings::Percent;
 
@@ -188,11 +190,12 @@ fn at(offset: u32) -> u64 {
 }
 
 impl Machine {
-    /// `h`'s build of `main` as the Mac game runs it, with its code
-    /// patches and no table, or `None` without that build's conversion
-    /// (as on CI).
+    /// `h`'s build of `main` as the Mac game runs it, else as the dump
+    /// has it, with its code patches and no table. `None` with neither, as
+    /// on a hosted runner.
     fn new(h: &'static Hook) -> Option<Self> {
-        let original = pc_main(h.release)?;
+        let dumped = || dumped_main(h.release).map(|(_, main)| main.clone());
+        let original = pc_main(h.release).or_else(dumped)?;
         let r = &h.build.regions;
         let mut uc =
             Unicorn::new_with_data(Arch::ARM64, Mode::LITTLE_ENDIAN, Run::default()).unwrap();
@@ -393,6 +396,14 @@ impl Machine {
 /// A machine for each build whose `main` is here.
 fn machines() -> impl Iterator<Item = Machine> {
     Hook::all().iter().filter_map(Machine::new)
+}
+
+/// With the dump here, the tests below can't pass by running nothing.
+#[test]
+fn each_build_in_the_dump_has_a_machine() {
+    if dumped_main(Release::V111).is_some() {
+        assert_eq!(machines().count(), Hook::all().len());
+    }
 }
 
 #[test]
