@@ -2,30 +2,25 @@
 //! stands for, equipped if a child carries it, and what comes with it.
 
 use crate::bottles::FIELDS;
-use crate::known::{ItemName, item, ours};
+use crate::grid::STAND_INS;
+use crate::known::{ItemName, item};
 use crate::progressive;
+use crate::vocab::Item;
 
 /// Grid actors whose chest item has another name: what a new game is
 /// granted, what leaves the pool and what logic counts. The upgrade lines
-/// (`progressive::LINES`) name theirs too.
+/// (`progressive::LINES`) and each [`Item`] held by another name than its
+/// slot's name theirs too.
 const DROPS: &[(&ItemName, &ItemName)] = &[
-    (item::WEAPON_SWORD_KOKIRI, item::SWORD_KOKIRI),
     (item::WEAPON_SWORD_GIANT, item::SWORD_GIANT),
-    (item::WEAPON_SWORD_BIGGORON, item::SWORD_BIGGORON),
     (item::WEAPON_SHIELD_DEKU, item::T_BOX_SHIELD_DEKU),
     (item::WEAPON_SHIELD_HYLIAN, item::T_BOX_SHIELD_HYLIAN),
-    (item::WEAPON_SHIELD_MIRROR, item::SHIELD_MIRROR),
-    (item::ARMOR_GLASS_TRUTH, item::GLASS_TRUTH),
-    (item::ARMOR_ADULT_HEAVY_BOOT, item::HEAVY_BOOT),
-    (item::ARMOR_ADULT_HOVER_BOOT, item::HOVER_BOOT),
     (item::ARMOR_CHILD_MASK_KEATON, item::MASK_KEATON),
-    (item::ARMOR_CHILD_MASK_SKULL, item::MASK_SKULL),
     (item::ARMOR_CHILD_MASK_SPOOKY, item::MASK_SPOOKY),
     (item::ARMOR_CHILD_MASK_BUNNY, item::MASK_BUNNY),
     (item::ARMOR_CHILD_MASK_GORON, item::MASK_GORON),
     (item::ARMOR_CHILD_MASK_ZORA, item::MASK_ZORA),
     (item::ARMOR_CHILD_MASK_GERUDO, item::MASK_GERUDO),
-    (item::ARMOR_CHILD_MASK_TRUTH, item::MASK_TRUTH),
     (FIELDS[0], item::BOTTLE),
     (FIELDS[1], item::BOTTLE),
     (FIELDS[2], item::BOTTLE),
@@ -43,7 +38,10 @@ const WITH: [(&ItemName, &ItemName); 1] = [(item::RANGE_SLING_SHOT, item::BULLET
 /// Each grid actor and the chest item that stands for it.
 fn stand_ins() -> impl Iterator<Item = (&'static ItemName, &'static ItemName)> {
     let lines = (progressive::LINES.iter().flat_map(|l| l.iter())).map(|&(d, p)| (p, d));
-    lines.chain(DROPS.iter().copied())
+    let held = (Item::ALL.iter())
+        .filter_map(|i| i.slot().zip(i.held()))
+        .filter(|(slot, held)| slot != held);
+    lines.chain(DROPS.iter().copied()).chain(held)
 }
 
 /// The chest item a grid actor stands for.
@@ -61,17 +59,18 @@ pub fn grid_actor(item: &ItemName) -> Option<&'static ItemName> {
 }
 
 /// Gear the pool names apart from its grid cell, and that cell's actor.
-/// The rest are named by [`grid_actor`].
-const GEAR: [(&ItemName, &ItemName); 4] = [
+/// [`STAND_INS`] and [`grid_actor`] name the rest.
+const GEAR: [(&ItemName, &ItemName); 3] = [
     (item::OBJ_ARMOR_GORON, item::ARMOR_ADULT_GORON),
     (item::OBJ_ARMOR_ZORA, item::ARMOR_ADULT_ZORA),
     (item::OBJ_SHIELD_DEKU, item::WEAPON_SHIELD_DEKU),
-    (ours::name::KOKIRI_WALLET, item::WALLET_SMALL),
 ];
 
 /// The grid actor `item` gives when the pool names it otherwise.
 pub fn cell_actor(item: &ItemName) -> Option<&'static ItemName> {
-    let gear = GEAR.iter().find(|g| g.0 == item).map(|g| g.1);
+    let ours = STAND_INS.iter().map(|&(cell, ours)| (ours, cell));
+    let mut gear = GEAR.iter().copied().chain(ours);
+    let gear = gear.find(|g| g.0 == item).map(|g| g.1);
     gear.or_else(|| grid_actor(item))
 }
 
