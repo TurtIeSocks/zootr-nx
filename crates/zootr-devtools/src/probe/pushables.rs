@@ -10,7 +10,9 @@ use ounce_romfs::Romfs;
 
 use super::or_dash;
 use zootr_derive::derive::rooms::Scope;
-use zootr_game::checks::{GYAML, actors, hash_of, linked, room_of, str_field, vec3, xyz};
+use zootr_game::checks::{
+    GYAML, TRANSLATE, actors, hash_of, linked, room_of, str_field, vec3, xyz,
+};
 use zootr_game::known::{Name, actor, field};
 use zootr_game::placed::docs_of;
 use zootr_ids::dungeon::Dungeon;
@@ -129,7 +131,7 @@ fn in_map(
     }
     let anchors: HashMap<u64, [f32; 3]> = (all.iter())
         .filter(|a| str_field(a, GYAML) == Some(actor::OBJ_GIMMICK_ANSWER_POS_ANCHOR.get()))
-        .filter_map(|a| Some((hash_of(a)?, vec3(a, "Translate")?)))
+        .filter_map(|a| Some((hash_of(a)?, vec3(a, TRANSLATE)?)))
         .collect();
     let mut out = vec![];
     for a in all {
@@ -145,7 +147,7 @@ fn in_map(
         let anchors = linked(a)
             .filter_map(|h| Some((h, *anchors.get(&h)?)))
             .collect();
-        let at = vec3(a, "Translate").unwrap_or_default();
+        let at = vec3(a, TRANSLATE).unwrap_or_default();
         let actor = name.to_owned();
         out.push((
             room_of(a),

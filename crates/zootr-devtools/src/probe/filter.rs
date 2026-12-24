@@ -9,7 +9,9 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use super::args::point;
-use zootr_game::checks::{GYAML, actors, banc_files, hash_of, load_banc, str_field, vec3};
+use zootr_game::checks::{
+    GYAML, TRANSLATE, actors, banc_files, hash_of, load_banc, str_field, vec3,
+};
 
 #[derive(clap::Args, Default)]
 pub struct Filter {
@@ -58,7 +60,7 @@ pub(super) fn hits(romfs: &Romfs, f: &Filter) -> Result<Vec<Hit>> {
         for a in actors(&load_banc(romfs, &rel)?.root)? {
             let gyaml = str_field(a, GYAML).unwrap_or_default();
             let hash = hash_of(a).unwrap_or_default();
-            let pos = vec3(a, "Translate").unwrap_or_default();
+            let pos = vec3(a, TRANSLATE).unwrap_or_default();
             let near = f.near.is_none_or(|p| flat(p, pos) <= f.within);
             if has(&f.gyaml, gyaml)
                 && f.hash.is_none_or(|h| h == hash)
