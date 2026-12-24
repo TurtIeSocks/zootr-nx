@@ -37,6 +37,7 @@ pub mod hook_event;
 pub mod hunt;
 pub mod ice_traps;
 pub mod key_tints;
+mod layouts;
 pub mod made;
 pub mod magic;
 pub mod map_copies;

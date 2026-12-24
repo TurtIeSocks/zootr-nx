@@ -7,12 +7,13 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::layout::{Tree, add_part, move_pane};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, replace_every};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::ModBuilder;
 
 use super::{FEATHER, LIKE};
 use crate::game::POUCH_TABLE;
 use crate::known::{field, pane};
+use crate::layouts::edit_layout;
 use crate::paths::COMMON_UI;
 
 /// Where the Stone's hexagon moves and the feather's goes, in the
@@ -36,10 +37,7 @@ fn layout_file() -> String {
 /// in the pouch table.
 pub fn write(builder: &mut ModBuilder) -> Result<()> {
     let archive = builder.read(COMMON_UI)?;
-    let file = layout_file();
-    let copies = ounce_formats::copies(&archive, &file)?;
-    let layout = edit(&archive[copies[0].clone()])?;
-    builder.write(COMMON_UI, &replace_every(&archive, &file, &layout)?)?;
+    builder.write(COMMON_UI, &edit_layout(&archive, &layout_file(), edit)?)?;
 
     let mut doc = BymlDoc::parse(&builder.read(POUCH_TABLE)?)?;
     let before = crate::menu_slots::rows(&doc.root);
