@@ -1,22 +1,23 @@
-//! The made-up items and small worlds the engine's tests are built on.
+//! The made-up items and small worlds the tests of what plays a world are
+//! built on.
 
 use super::*;
 use zootr_game::world::Era;
 
-pub(super) const A: &str = "Item_FakeA";
-pub(super) const B: &str = "Item_FakeB";
-pub(super) const C: &str = "Item_FakeC";
-pub(super) const E: &str = "Item_FakeEvent";
-pub(super) const K: &str = "Item_FakeKey";
-pub(super) const FLAG: &str = "#0f0f0f0f";
+pub const A: &str = "Item_FakeA";
+pub const B: &str = "Item_FakeB";
+pub const C: &str = "Item_FakeC";
+pub const E: &str = "Item_FakeEvent";
+pub const K: &str = "Item_FakeKey";
+pub const FLAG: &str = "#0f0f0f0f";
 
 /// One `a`.
-pub(super) fn item(a: &str) -> Need {
+pub fn item(a: &str) -> Need {
     items(a, 1)
 }
 
 /// `count` of `a`.
-pub(super) fn items(a: &str, count: u32) -> Need {
+pub fn items(a: &str, count: u32) -> Need {
     Need::Items {
         actors: vec![a.into()],
         count,
@@ -24,7 +25,7 @@ pub(super) fn items(a: &str, count: u32) -> Need {
 }
 
 /// The check `hash` at `place`.
-pub(super) fn at(hash: u64, place: usize, need: Need) -> Location {
+pub fn at(hash: u64, place: usize, need: Need) -> Location {
     Location {
         hash,
         place,
@@ -34,7 +35,7 @@ pub(super) fn at(hash: u64, place: usize, need: Need) -> Location {
 }
 
 /// The way from `from` to `to`.
-pub(super) fn edge(from: usize, to: usize, need: Need) -> Edge {
+pub fn edge(from: usize, to: usize, need: Need) -> Edge {
     Edge {
         from: Some(from),
         to,
@@ -45,7 +46,7 @@ pub(super) fn edge(from: usize, to: usize, need: Need) -> Edge {
 
 /// A child hill, and a cave off it past `cave`, with `locations` and
 /// `sources`.
-pub(super) fn hill(cave: Need, locations: Vec<Location>, sources: Vec<Source>) -> Graph {
+pub fn hill(cave: Need, locations: Vec<Location>, sources: Vec<Source>) -> Graph {
     Graph {
         places: vec![
             ("FakeHill_Child".into(), Era::Child),
@@ -59,7 +60,7 @@ pub(super) fn hill(cave: Need, locations: Vec<Location>, sources: Vec<Source>) -
 }
 
 /// A source of `item` at `place`.
-pub(super) fn source(place: usize, item: &str, gives: Gives, need: Need) -> Source {
+pub fn source(place: usize, item: &str, gives: Gives, need: Need) -> Source {
     Source {
         name: "Fake Source".into(),
         places: vec![place],

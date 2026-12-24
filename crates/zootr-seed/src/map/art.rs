@@ -20,7 +20,7 @@ const CAPTURES: &str = "MapCaptureInfo.game__MapCaptureInfo.";
 /// The pause map's menu: each area, its two maps and its pictures.
 const MENU: &str = "MapMenuInfo.game__ui__MapMenuInfo.";
 /// The archive holding the world map picture, and its name.
-const WORLD_ARCHIVE: &str = "UI/Layout2Archive/Common";
+pub const WORLD_ARCHIVE: &str = "UI/Layout2Archive/Common";
 pub const WORLD: &str = "MapTexWorldAll_00";
 /// The pause map's shadow for its arrow marking Link, in the world map's
 /// archive: a mask, opaque, its darkness in the red channel. The app draws
@@ -197,7 +197,7 @@ fn resolve(banc: &str, real: &std::collections::BTreeSet<String>) -> Option<Stri
 }
 
 /// Each menu entry's spot on the world map picture, 0 to 1 across, placed
-/// by eye on its landmark. A test checks each lands on the drawn land.
+/// by eye on its landmark. The suite checks each lands on the drawn land.
 const WORLD_SPOTS: [(&str, [f32; 2]); 31] = [
     ("KokiriForest", [0.760, 0.650]),
     ("KakarikoVillage", [0.610, 0.410]),
@@ -445,7 +445,6 @@ pub fn names(dir: &Path) -> Result<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::MapName;
 
     /// An area showing one picture for both ages is a dungeon only where
     /// that picture has floors.
@@ -555,110 +554,6 @@ mod tests {
             "no State02 back: the first stands in"
         );
         assert_eq!(spirit[1].2[0], "FakeKeep_3F_State01_Back");
-    }
-
-    /// The menu and the capture table share an order: every area's picture
-    /// fits its map best at its own camera, but for the few that can't tell
-    /// (checked by eye with `zootr probe map-fit AREA --out`): the Lost
-    /// Woods is fog all over, the ruined Market and Ganon's Castle have
-    /// little placed on their picture, and much of Zora's Fountain and the
-    /// Colossus lies off the drawn land. Every picture clears a low floor.
-    #[test]
-    fn each_area_picture_fits_its_map_best_at_its_own_camera() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let cams = captures(&romfs, game).unwrap();
-        let (mut checked, mut beaten) = (0, Vec::new());
-        let all = areas(&romfs, game).unwrap();
-        for (i, area) in all.iter().enumerate() {
-            for age in 0..2 {
-                let Some(map) = &area.maps[age] else { continue };
-                let pic = (super::super::fit::check_picture(area, age).iter())
-                    .find_map(|n| picture(&romfs, game, n).unwrap())
-                    .unwrap_or_else(|| panic!("{} has no picture", area.name));
-                let mask = super::super::fit::Mask::of(&pic);
-                let placed = crate::placed::placements_in(&romfs, &MapName::of(map)).unwrap();
-                let score = |cam: Capture| {
-                    let frame = cam.frame(pic.width, pic.height);
-                    let uvs: Vec<[f32; 2]> = (placed.iter())
-                        .map(|p| super::super::fit::uv(frame, p.pose.at[0], p.pose.at[2]))
-                        .collect();
-                    mask.score(&uvs)
-                };
-                let own = score(cams[i].unwrap());
-                assert!(own > 0.04, "{} {map}: {own:.3}", area.name);
-                // An area inside another's map (the ranch in Hyrule Field)
-                // is beaten by its host's camera, which frames the same map.
-                let shared = |j: usize| {
-                    all.get(j)
-                        .is_some_and(|a| a.maps.contains(&Some(map.clone())))
-                };
-                let best = (cams.iter().enumerate())
-                    .filter(|&(j, _)| j != i && !shared(j))
-                    .map(|(j, cam)| (cam.map_or(0.0, score), j))
-                    .max_by(|a, b| a.0.total_cmp(&b.0));
-                if let Some((other, j)) = best.filter(|b| b.0 > own) {
-                    beaten.push(format!("{map} (camera {j} {other:.3} over {own:.3})"));
-                }
-                checked += 1;
-            }
-        }
-        assert!(checked > 50, "only {checked} pictures checked");
-        const UNSURE: [&str; 5] = [
-            "LostWood",
-            "Market",
-            "GanonCastle",
-            "ZoraFountain",
-            "DesertColossus",
-        ];
-        beaten.retain(|b| !UNSURE.iter().any(|u| b.starts_with(u)));
-        assert!(beaten.is_empty(), "beaten by another camera: {beaten:?}");
-    }
-
-    /// Each world map spot lands on the drawn land, not the parchment
-    /// border.
-    #[test]
-    fn each_world_spot_lands_on_the_land() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let mut world = None;
-        crate::game::unpacked_where(
-            &romfs,
-            game,
-            |p| p.contains(WORLD_ARCHIVE),
-            |_, data, _| {
-                if world.is_none() {
-                    world = ounce_formats::textures_named(data, |n| n == WORLD)
-                        .ok()
-                        .and_then(|mut t| t.pop());
-                }
-                Ok(())
-            },
-        )
-        .unwrap();
-        let world = world.expect("no world map picture");
-        // Land is inked everywhere (trees, dunes, rooftops); the parchment
-        // border around it has no ink. Each spot needs ink within reach.
-        let inked = |x: usize, y: usize| {
-            let i = (y * world.width + x) * 4;
-            let [r, g, b] = [world.rgba[i], world.rgba[i + 1], world.rgba[i + 2]].map(u32::from);
-            r + g + b < 3 * 90
-        };
-        const REACH: usize = 48;
-        for (name, [u, v]) in WORLD_SPOTS {
-            let (x, y) = (
-                (u * world.width as f32) as usize,
-                (v * world.height as f32) as usize,
-            );
-            let patch =
-                (y - REACH..y + REACH).flat_map(|y| (x - REACH..x + REACH).map(move |x| (x, y)));
-            let ink = patch.filter(|&(x, y)| inked(x, y)).count();
-            assert!(ink > 40, "{name}'s spot has no ink near it ({ink})");
-        }
     }
 
     #[test]

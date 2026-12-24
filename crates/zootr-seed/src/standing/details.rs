@@ -264,35 +264,18 @@ fn same_flag(a: &str, b: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
-    use oot_api::{Ability, Check};
+    use zootr_logic::engine::fixture::{at, item as one, source};
 
     use super::super::tests::*;
     use super::*;
-    use crate::known::MapName;
-    use crate::rules::rooms::BEAN;
-    use crate::settings::{DoorOfTime, OpenForest, Setting, Settings};
-    use crate::standing::CheckStatus;
-
-    /// The Deku Tree's Slingshot Chest, behind the first scrub's door.
-    const SLINGSHOT_CHEST: u64 = Check::DekuTree2FSlingshotChest.hash();
-
-    /// Dodongo's Cavern's 2F Upper Lizalfos Chest: its rule the flag
-    /// beating both Lizalfos sets.
-    const LIZALFOS_CHEST: u64 = Check::DodongosCavern2FUpperLizalfosChest.hash();
-
-    /// Dodongo's Cavern's 1F Map Chest, in its lobby: no rule of its own.
-    const DC_MAP: u64 = Check::DodongosCavern1FMapChest.hash();
-    /// The chest by the west wall of Dodongo's Cavern's lobby.
-    const DC_LOBBY_SIDE: u64 = Check::DodongosCavern1FLobbySideChest.hash();
+    use crate::known::item;
+    use crate::logic::{Gives, World};
 
     /// A flag set at each water level, its rule met only at the low one:
     /// the low copy's source is shown, wherever it stands in the list, and
     /// of those that can hold, one at the level the way leads to.
     #[test]
     fn a_flags_source_is_one_its_need_can_hold_at() {
-        use crate::logic::Gives;
         let place = |name: &str| (name.to_owned(), Era::Adult);
         let source = |place: usize, need: Need| Source {
             name: "FakeFlag".into(),
@@ -327,460 +310,109 @@ mod tests {
         assert_eq!(source_of(&places, &sources, "#0dead", None), None);
     }
 
+    /// A check in the keep past `gate`, which asks `need`, and `sources`.
+    /// Each age is back at its hill on Return to Start.
+    fn in_the_keep(gate: Need, need: Need, sources: Vec<Source>) -> Option<Standing> {
+        let mut world = World::of(hills(gate, vec![at(1, KEEP, need)], sources));
+        let back = |to| crate::logic::Edge {
+            from: None,
+            to,
+            need: Need::Always,
+            words: None,
+        };
+        world.edges.extend([back(HILL), back(OLD_HILL)]);
+        world.starts.returns = vec![(Era::Child, 2), (Era::Adult, 3)];
+        standing_of(world, false)
+    }
+
     fn words(d: &Details) -> Vec<&str> {
         d.steps.iter().map(|s| s.words.as_str()).collect()
     }
 
-    /// Seed #1875's shape: child Link starts in the Desert Colossus, adult
-    /// in Zora's Fountain, and swimming, jumping and lifting are shuffled.
-    fn colossus_and_fountain() -> Option<Standing> {
-        use crate::entrances::{SpawnPool, Spawns, Table};
-        use crate::known::map;
-        let romfs = crate::game::dev_dump()?;
-        let book = crate::rules::Book::load().unwrap();
-        let pool = SpawnPool::read(&romfs, &Table::read(&romfs).unwrap(), &book).unwrap();
-        let start = |era: Era, map: &MapName| {
-            let found = (pool.starts().iter()).find(|(e, s)| *e == era && s.map == map.get());
-            found.expect("a start on the map").1.clone()
-        };
-        let spawns = Spawns {
-            child: start(Era::Child, map::DESERT_COLOSSUS_CHILD),
-            adult: start(Era::Adult, map::ZORA_FOUNTAIN_ADULT),
-        };
-        let mut on = crate::impossible::every_kind();
-        for shuffle in [
-            Setting::ShuffleSwim,
-            Setting::ShuffleJump,
-            Setting::ShuffleLift,
-        ] {
-            on.set(shuffle, true);
-        }
-        standing_at(&on, &[], &spawns)
-    }
-
-    /// Seed #1875 asked an ocarina and a warp song for every one of
-    /// Dodongo's Cavern's checks (#1334): now its door, then its entrance's
-    /// wall crack, inside it.
     #[test]
-    fn dodongos_cavern_asks_its_door_and_never_a_warp_link_cant_play() {
-        let Some(mut s) = colossus_and_fountain() else {
+    fn a_check_asks_its_area_s_door_then_its_own_rule() {
+        let (hookshot, bow) = (one(item::HOOKSHOT.get()), one(item::RANGE_BOW.get()));
+        let Some(mut s) = in_the_keep(hookshot, bow, vec![]) else {
             return;
         };
-        s.update(&[sword()], &[], &BTreeSet::new());
-        let map = s.details(DC_MAP);
+        saved(&mut s, &[]);
+        let d = s.details(1);
+        assert_eq!(words(&d), ["Enter FakeKeep", "Fairy Bow"], "{d:?}");
+        let [door, own] = &d.steps[..] else {
+            panic!("{d:?}")
+        };
+        assert!(door.reach && !door.met && door.items.is_empty(), "{door:?}");
+        assert_eq!(door.to.as_deref(), Some("FakeKeep"), "{door:?}");
+        assert_eq!(own.items, [item::RANGE_BOW.get()], "{own:?}");
+        let [adult] = &d.ages[..] else {
+            panic!("{d:?}")
+        };
+        assert_eq!(adult.age, Age::Adult);
         assert_eq!(
-            words(&map),
-            ["Enter Dodongo's Cavern", "explosives or Goron Bracelet"],
-            "{map:?}"
+            adult.items,
+            [None, Some("Fairy Bow".into())],
+            "none for a door"
         );
-        let reach = &map.steps[0];
-        assert!(
-            reach.reach && !reach.met && reach.items.is_empty(),
-            "{reach:?}"
-        );
-        assert_eq!(reach.to.as_deref(), Some("Dodongo's Cavern"), "{reach:?}");
-        assert!(
-            map.ages.iter().all(|a| a.items[0].is_none()),
-            "no items for a door: {map:?}"
-        );
-        let side = s.details(DC_LOBBY_SIDE);
-        assert_eq!(
-            words(&side),
-            [
-                "Enter Dodongo's Cavern",
-                "explosives or Goron Bracelet",
-                "explosives or Megaton Hammer"
-            ],
-            "{side:?}"
-        );
-        for d in [&map, &side] {
-            let items = d.steps.iter().flat_map(|s| &s.items);
-            assert!(
-                items
-                    .clone()
-                    .all(|i| !i.contains("Ocarina") && !i.contains("Melody")),
-                "{d:?}"
-            );
-        }
-        holding_all_but(&mut s, "");
-        let map = s.details(DC_MAP);
-        assert!(map.steps[0].reach && map.steps[0].met, "{map:?}");
-    }
-
-    /// Death Mountain Trail's bean patch Gold Skulltula, behind the bomb
-    /// flower's boulder by Dodongo's Cavern.
-    const DMT_BEAN_GS: u64 = Check::DMTGSBeanPatch.hash();
-    /// The Colossus Skulltula on the sand fall's cliff, which the bean
-    /// plant's leaf reaches.
-    const COLOSSUS_SANDFALL_GS: u64 = Check::ColossusGSSandfall.hash();
-
-    /// Dodongo's Cavern's way out lands by the bean patch: a door Link
-    /// doesn't reach yet must not hide the boulder on the way he walks.
-    #[test]
-    fn a_way_past_a_boulder_beats_a_door_link_cant_reach() {
-        let gate = Settings::from([
-            (Setting::OpenForest, OpenForest::Open.into()),
-            (Setting::KakarikoGate, true.into()),
-            (Setting::GoldSkulltulas, true.into()),
-        ]);
-        let Some(mut s) = standing(&gate, &[]) else {
-            return;
-        };
-        s.update(&[sword()], &[], &BTreeSet::new());
-        let gs = s.details(DMT_BEAN_GS);
-        assert!(
-            gs.steps
-                .iter()
-                .any(|s| !s.met && s.words.contains("Goron Bracelet")),
-            "{gs:?}"
-        );
-    }
-
-    /// The boulder before Dodongo's Cavern breaks only to its bomb flower
-    /// (#1433): child Link with bombs, the Kokiri Sword and a bottled bug
-    /// still waits on the Goron Bracelet for the bean patch's Skulltula.
-    #[test]
-    fn only_the_bomb_flower_breaks_the_cavern_s_boulder() {
-        let gate = Settings::from([
-            (Setting::OpenForest, OpenForest::Open.into()),
-            (Setting::KakarikoGate, true.into()),
-            (Setting::GoldSkulltulas, true.into()),
-        ]);
-        let Some(mut s) = standing(&gate, &[]) else {
-            return;
-        };
-        let held = |item: &crate::known::ItemName| crate::generate::Held {
-            item: item.get().into(),
-            ..sword()
-        };
-        let mut start = vec![
-            sword(),
-            held(crate::known::item::BOMB_BAG_SMALL),
-            held(crate::known::item::BOTTLE_BUG),
-        ];
-        s.update(&start, &[], &BTreeSet::new());
-        let gs = s.details(DMT_BEAN_GS);
-        assert!(
-            (gs.steps.iter()).any(|s| !s.met && s.words.contains("Goron Bracelet")),
-            "bombs open the boulder: {gs:?}"
-        );
-        start.push(held(crate::known::item::GAUNTLET_GORON));
-        s.update(&start, &[], &BTreeSet::new());
-        let gs = s.details(DMT_BEAN_GS);
-        assert!(gs.steps.iter().all(|s| s.met), "{gs:?}");
+        let hookshot = key(&s, item::HOOKSHOT);
+        saved(&mut s, &[hookshot]);
+        let met: Vec<bool> = s.details(1).steps.iter().map(|s| s.met).collect();
+        assert_eq!(met, [true, false], "in, without the bow");
     }
 
     #[test]
     fn a_check_in_the_spawns_area_has_no_door_to_enter() {
-        let Some(mut s) = colossus_and_fountain() else {
+        let bow = one(item::RANGE_BOW.get());
+        let Some(mut s) = in_the_keep(Need::Always, bow, vec![]) else {
             return;
         };
-        s.update(&[sword()], &[], &BTreeSet::new());
-        let colossus: BTreeSet<u64> = (s.world.locations.iter())
-            .filter(|l| s.world.places[l.place].1 == Era::Child)
-            .filter(|l| s.words.area(&s.world.places[l.place].0) == "Desert Colossus")
-            .map(|l| l.hash)
-            .collect();
-        let mut child_only = 0;
-        for hash in colossus {
-            let d = s.details(hash);
-            if d.ages.iter().map(|a| a.age).ne([Age::Child]) {
-                continue;
-            }
-            child_only += 1;
-            assert!(d.steps.iter().all(|s| !s.reach), "{hash}: {d:?}");
-        }
-        assert!(child_only > 0, "no child check in the Desert Colossus");
-    }
-
-    #[test]
-    fn no_way_steps_through_a_warp() {
-        let Some(mut s) = colossus_and_fountain() else {
-            return;
-        };
-        s.update(&[sword()], &[], &BTreeSet::new());
-        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
-        let warps: Vec<String> = (hashes.into_iter())
-            .flat_map(|h| s.details(h).steps.into_iter().map(move |s| (h, s)))
-            .filter(|(_, s)| !s.reach && s.flag.is_none() && s.from.is_none() && s.to.is_some())
-            .map(|(h, s)| format!("{h}: {s:?}"))
-            .collect();
-        assert!(warps.is_empty(), "{}", warps.join("\n"));
-    }
-
-    #[test]
-    fn the_slingshot_chest_takes_the_scrub_and_nothing_of_its_own() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        s.update(&[], &[], &BTreeSet::new());
-        let chest = s.details(SLINGSHOT_CHEST);
-        let [.., step] = &chest.steps[..] else {
-            panic!("{chest:?}");
-        };
-        assert_eq!(
-            step.words,
-            Ability::BeatDekuScrub.word(),
-            "the scrub's door, and nothing of its own: {chest:?}"
-        );
-        assert!(
-            !step.met && step.to.as_deref().is_some_and(|t| t.contains("Slingshot")),
-            "{step:?}"
-        );
-        let [child] = &chest.ages[..] else {
-            panic!("only a child gets in: {chest:?}");
-        };
-        assert_eq!(child.age, Age::Child);
-        let items = child.items.last().cloned().flatten().unwrap_or_default();
-        assert!(
-            items.contains("Slingshot") && items.contains("Shield"),
-            "{items}"
-        );
-        assert!(
-            !items.contains("Bigger"),
-            "one name for an upgrade line: {items}"
-        );
-        assert!(!items.contains('_'), "by name, not id: {items}");
-        holding_all_but(&mut s, "");
-        let chest = s.details(SLINGSHOT_CHEST);
-        assert!(chest.steps.iter().all(|s| s.met), "{chest:?}");
-    }
-
-    #[test]
-    fn a_flag_reads_as_its_own_rule_never_its_hash() {
-        let Some(mut s) = standing(&crate::impossible::every_kind(), &[]) else {
-            return;
-        };
-        s.update(&[], &[], &BTreeSet::new());
-        let chest = s.details(LIZALFOS_CHEST);
-        assert!(!chest.steps.is_empty(), "{chest:?}");
-        assert!(
-            words(&chest)
-                .iter()
-                .all(|w| !w.contains('#') && !w.contains("flag:")),
-            "{chest:?}"
-        );
+        s.world.edges[3].to = KEEP;
+        saved(&mut s, &[]);
+        assert_eq!(words(&s.details(1)), ["Fairy Bow"]);
     }
 
     #[test]
     fn a_check_both_ages_reach_lists_each_ages_items() {
-        let on = Settings::from([
-            (Setting::GoldSkulltulas, true.into()),
-            (Setting::AdultDekuTree, true.into()),
-        ]);
-        let Some(mut s) = standing(&on, &[]) else {
-            return;
-        };
-        s.update(&[sword()], &[], &BTreeSet::new());
-        let gs = s.details(DEKU_BASEMENT_GS);
-        let ages: Vec<Age> = gs.ages.iter().map(|a| a.age).collect();
-        assert_eq!(ages, [Age::Child, Age::Adult], "{gs:?}");
-        let all = |age: usize| {
-            gs.ages[age]
-                .items
-                .iter()
-                .flatten()
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(" ")
-        };
-        assert!(
-            all(0).contains("Slingshot") && all(1).contains("Bow"),
-            "{gs:?}"
-        );
-    }
-
-    #[test]
-    fn an_unreached_check_names_the_steps_it_lacks() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        s.update(&[], &[], &BTreeSet::new());
-        for hash in [WATER, ROCK_SCRUB, GROTTO] {
-            let d = s.details(hash);
-            assert!(d.steps.iter().any(|s| !s.met), "{hash}: {d:?}");
-        }
-    }
-
-    #[test]
-    fn a_check_without_a_rule_reads_its_compiled_need_in_words() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        holding_all_but(&mut s, "GlassTruth");
-        let chest = s.details(BOTW_BOMBABLE);
-        let lacks: Vec<&NeedStep> = chest.steps.iter().filter(|s| !s.met).collect();
-        assert!(!lacks.is_empty(), "{chest:?}");
-        assert!(
-            words(&chest).iter().all(|w| !w.contains('_')),
-            "in words, not ids: {chest:?}"
-        );
-        let items = (chest.ages.iter())
-            .flat_map(|a| a.items.iter().flatten())
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(" ");
-        assert!(
-            items.contains("of Truth") && !items.contains("Melody"),
-            "{items}"
-        );
-    }
-
-    /// Whether `text` holds a `#` and hex digits the way a raw flag hash
-    /// prints.
-    fn has_hash(text: &str) -> bool {
-        text.split('#')
-            .skip(1)
-            .any(|rest| rest.chars().take_while(char::is_ascii_hexdigit).count() >= 4)
-    }
-
-    /// Whether `text` lists what a group or a level says in one name (a
-    /// Bombchu pack, a bottle's contents, a count of an upgrade line), or
-    /// names a key copy or a place by its id.
-    fn noisy(text: &str) -> bool {
-        [
-            "Five Bombchus",
-            "Empty Bottle or",
-            "× Hookshot",
-            "× Goron Bracelet",
-            "Key Ring",
-            "-adult",
-            "-child",
-        ]
-        .iter()
-        .any(|n| text.contains(n))
-    }
-
-    #[test]
-    fn no_check_reads_a_raw_hash_id_or_item_group_or_leaves_out_an_age() {
-        assert!(has_hash("Flag #0123abcd or Bow") && !has_hash("Slingshot or Bow"));
-        let mut on = crate::impossible::every_kind();
-        on.set(Setting::AdultDekuTree, true);
-        let Some(mut s) = standing(&on, &[]) else {
-            return;
-        };
-        s.update(&[], &[], &BTreeSet::new());
-        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
-        assert!(hashes.len() > 1000, "{} checks", hashes.len());
-        let mut out = Vec::new();
-        for hash in hashes {
-            let name = (s.words.book().check(hash)).map_or("(no rule)", |c| c.name.as_str());
-            let d = s.details(hash);
-            let texts = (d.steps.iter())
-                .flat_map(|s| [Some(&s.words), s.from.as_ref(), s.to.as_ref()])
-                .chain(
-                    d.ages
-                        .iter()
-                        .flat_map(|a| a.items.iter().map(Option::as_ref)),
-                )
-                .flatten();
-            for text in texts {
-                if text.contains("flag:") || has_hash(text) || text.contains("Item_") || noisy(text)
-                {
-                    out.push(format!("{name} [{hash}]: \"{text}\""));
-                }
-            }
-            let eras = (s.world.locations.iter())
-                .filter(|l| l.hash == hash && s.ever[l.place])
-                .map(|l| s.world.places[l.place].1)
-                .collect::<BTreeSet<_>>();
-            if eras.len() != d.ages.len() {
-                out.push(format!(
-                    "{name} [{hash}]: ages {:?}, reached at {eras:?}",
-                    d.ages
-                ));
-            }
-        }
-        assert!(
-            out.is_empty(),
-            "{} offenders:\n{}",
-            out.len(),
-            out.join("\n")
-        );
-    }
-
-    /// Seed #1916's shape: child Link holds the Kokiri Sword, a bottled
-    /// bug and the Goron Bracelet, with the Door of Time closed and jumping
-    /// shuffled. The bean patch's flag is set at its soil, by Dodongo's
-    /// Cavern, not at the map's root up past the summit's gap, so the
-    /// Skulltula never asks the Roc's Feather.
-    #[test]
-    fn a_soil_s_bugs_are_dropped_at_the_soil() {
-        let closed = Settings::from([
-            (Setting::OpenForest, OpenForest::Open.into()),
-            (Setting::KakarikoGate, true.into()),
-            (Setting::GoldSkulltulas, true.into()),
-            (Setting::ShuffleJump, true.into()),
-            (Setting::DoorOfTime, DoorOfTime::Closed.into()),
-        ]);
-        let Some(mut s) = standing(&closed, &[]) else {
-            return;
-        };
-        let held = |item: &crate::known::ItemName| crate::generate::Held {
-            item: item.get().into(),
-            ..sword()
-        };
-        let start = [
-            sword(),
-            held(crate::known::item::BOTTLE_BUG),
-            held(crate::known::item::GAUNTLET_GORON),
+        let checks = vec![
+            at(1, HILL, one(item::RANGE_SLING_SHOT.get())),
+            at(1, OLD_HILL, one(item::RANGE_BOW.get())),
         ];
-        s.update(&start, &[], &BTreeSet::new());
-        let status = s.status(DMT_BEAN_GS, false);
-        assert_eq!(status, CheckStatus::InLogic, "{:?}", s.details(DMT_BEAN_GS));
-    }
-
-    /// A bean's ride reads as what planting it takes, never as its soil's
-    /// word: the Colossus sand fall Skulltula's way up says `Magic Beans`.
-    #[test]
-    fn a_bean_reads_as_planting_it() {
-        let skulltulas = Settings::from([(Setting::GoldSkulltulas, true.into())]);
-        let Some(mut s) = standing(&skulltulas, &[]) else {
+        let Some(mut s) = standing(Need::Always, checks, vec![]) else {
             return;
         };
-        s.update(&[], &[], &BTreeSet::new());
-        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
-        for hash in hashes {
-            let d = s.details(hash);
-            let bean = d.steps.iter().find(|st| st.words.contains(BEAN));
-            assert!(bean.is_none(), "{hash}: {bean:?}");
-        }
-        let gs = s.details(COLOSSUS_SANDFALL_GS);
-        let words: Vec<&str> = gs.steps.iter().map(|st| st.words.as_str()).collect();
-        assert!(words.iter().any(|w| w.contains("Magic Beans")), "{words:?}");
+        saved(&mut s, &[]);
+        let d = s.details(1);
+        let last = |age: Age| {
+            let of = d.ages.iter().find(|a| a.age == age);
+            of.and_then(|a| a.items.last().cloned().flatten())
+        };
+        assert_eq!(
+            last(Age::Child).as_deref(),
+            Some("Fairy Slingshot"),
+            "{d:?}"
+        );
+        assert_eq!(last(Age::Adult).as_deref(), Some("Fairy Bow"), "{d:?}");
     }
 
     /// A flag the check waits on reads as steps of its own: the way to
     /// where it's set, then what setting it takes, named for the flag.
-    /// With nothing held, every check waiting on a flag a source sets and
-    /// Link hasn't shows that source's step.
     #[test]
     fn a_flag_the_check_waits_on_shows_where_it_s_set() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
+        let flag = "#0d00d00d";
+        let bow = one(item::RANGE_BOW.get());
+        let set = source(OLD_HILL, flag, Gives::Flag, bow);
+        let waits = Need::Flag(flag.into());
+        let Some(mut s) = in_the_keep(Need::Always, waits, vec![set]) else {
             return;
         };
-        s.update(&[], &[], &BTreeSet::new());
-        let mut shown = 0;
-        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
-        for hash in hashes {
-            let d = s.details(hash);
-            let Some(l) = (s.world.locations.iter()).find(|l| l.hash == hash && s.ever[l.place])
-            else {
-                continue;
-            };
-            let mut flags = BTreeSet::new();
-            l.need.flags(&mut flags);
-            for flag in flags.into_iter().filter(|f| !s.have.flag(f)) {
-                let Some(source) = (s.world.sources.iter()).find(|x| same_flag(&x.item, flag))
-                else {
-                    continue;
-                };
-                let set = (d.steps.iter())
-                    .find(|st| st.flag.as_ref() == Some(&source.name) && st.from.is_none());
-                assert!(set.is_some(), "{hash} waits on {flag}: {d:#?}");
-                shown += 1;
-            }
-        }
-        assert!(shown > 0, "no check waits on a flag Link hasn't set");
+        saved(&mut s, &[]);
+        let d = s.details(1);
+        let step = d.steps.iter().find(|s| s.flag.is_some());
+        let step = step.unwrap_or_else(|| panic!("{d:?}"));
+        assert_eq!(step.flag.as_deref(), Some("Fake Source"));
+        assert_eq!(step.to.as_deref(), Some("FakeHill_Adult"));
+        assert_eq!((step.words.as_str(), step.met), ("Fairy Bow", false));
+        let bow = key(&s, item::RANGE_BOW);
+        saved(&mut s, &[bow]);
+        assert!(s.details(1).steps.iter().all(|s| s.flag.is_none()), "set");
     }
 }

@@ -159,7 +159,7 @@ api-lock: ## Rewrite the game API's lock (crates/oot-api/oot-api.lock)
 	$(RUN) api lock
 
 always: ## Rewrite logic's always list (bare::always)
-	ZOOTR_ALWAYS=update cargo test -p zootr-seed --lib -- bare::always
+	ZOOTR_ALWAYS=update cargo test -p zootr-cli --test suite -- the_always_list_is_fresh
 
 benchmark-file: ## Rewrite the derive benchmark's matches (audits::benchmark)
 	ZOOTR_BENCHMARK=update cargo test -p zootr-devtools --lib -- audits::benchmark

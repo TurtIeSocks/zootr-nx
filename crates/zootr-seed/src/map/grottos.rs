@@ -16,7 +16,7 @@ use crate::rules::rooms::{Check, Grotto, Key, Part, UNDER};
 
 /// How near two maps' mouths stand to be one grotto's, in m: an area's
 /// alternative map draws on its base map's picture.
-const SAME_MOUTH: f32 = 1.0;
+pub const SAME_MOUTH: f32 = 1.0;
 /// How near a spot on a grotto's floor a check derive puts in no grotto
 /// stands to be in that grotto anyway, in m: a cow, which derive writes
 /// no entry for, stands in its grotto's back, and the Deku Theater's masks
@@ -187,33 +187,6 @@ pub fn grottos() -> Result<&'static Grottos> {
 mod tests {
     use super::*;
     use crate::known::map;
-    use ounce_formats::vec3::flat;
-
-    /// The word naming a grotto's checks.
-    const GROTTO: &str = "Grotto";
-
-    /// Mouths with no grotto under them, for a cause outside the grotto
-    /// code: the child's meadow has no floor in a room under this mouth,
-    /// where the adult's has.
-    const NO_GROTTO: [(&MapName, [f32; 3]); 1] = [(
-        map::SACRED_FOREST_MEADOW_CHILD,
-        [-4.1511016, 100.04277, 1.9202919],
-    )];
-    /// Checks in a grotto that derive puts in none, by map, for a cause
-    /// outside the grotto code. The tektite grotto's crates lie on a pond
-    /// floor the navmesh leaves out, so derive takes them from the field's
-    /// main part (the adult's hand file says the pond's edge). Derive
-    /// writes no entry for either cow.
-    const STRAYS: [(&MapName, &str); 8] = [
-        (map::HYRULE_FIELD_CHILD, "HF Tektite Grotto Child Crate 1"),
-        (map::HYRULE_FIELD_CHILD, "HF Tektite Grotto Child Crate 2"),
-        (map::HYRULE_FIELD_CHILD, "HF Tektite Grotto Child Crate 3"),
-        (map::HYRULE_FIELD_ADULT, "HF Tektite Grotto Adult Crate 1"),
-        (map::HYRULE_FIELD_ADULT, "HF Tektite Grotto Adult Crate 2"),
-        (map::HYRULE_FIELD_ADULT, "HF Tektite Grotto Adult Crate 3"),
-        (map::HYRULE_FIELD_CHILD, "HF Cow Grotto Cow"),
-        (map::DEATH_MOUNTAIN_TRAIL_CHILD, "DMT Cow Grotto Cow"),
-    ];
 
     fn grotto(mouth: [f32; 3], land: u16, checks: &[u64]) -> Grotto {
         Grotto {
@@ -390,81 +363,5 @@ mod tests {
             child.all(|p| dist(p.at, dampe.at) > SAME_MOUTH),
             "{dampe:?}"
         );
-    }
-
-    /// Every mouth in a live area map has one grotto under it, no check is
-    /// in two of a map's grottos, every check in a grotto lies more than
-    /// [`UNDER`] under its mouth, and none named at a grotto's entrance is
-    /// in one. Every check named in a grotto that
-    /// lies that far under its nearest mouth is in one. (`Near X Grotto` is
-    /// often a grotto's own name, so names don't mark the surface.)
-    #[test]
-    fn every_mouth_has_one_grotto_holding_what_lies_under_it() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        needs_names!();
-        let book = Book::load().unwrap();
-        let g = grottos().unwrap();
-        let placed = crate::placed::placed_by_map(&romfs, |_| true).unwrap();
-        let mouth = crate::known::actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE;
-        let mut mouths: HashMap<&str, Vec<[f32; 3]>> = HashMap::new();
-        let (mut odd, mut twice) = (vec![], vec![]);
-        for room in (book.rooms.iter()).filter(|r| r.live && r.leaf.contains("/map-")) {
-            let held = (room.file.grotto.iter()).flat_map(|gr| &gr.checks);
-            let mut seen = std::collections::HashSet::new();
-            twice.extend(
-                held.filter(|&&h| !seen.insert(h))
-                    .map(|h| format!("{} {h}", room.node)),
-            );
-            let here = (placed.get(&MapName::of(&room.node)).into_iter().flatten())
-                .filter(|p| **mouth == p.name)
-                .map(|p| p.pose.at);
-            for at in here {
-                let drawn = crate::world::plain_map(&room.node);
-                mouths.entry(drawn).or_default().push(at);
-                let n = (room.file.grotto.iter())
-                    .filter(|gr| dist(gr.mouth.0, at) <= SAME_MOUTH)
-                    .count();
-                if n != 1 && !NO_GROTTO.iter().any(|&(m, a)| room.node == **m && a == at) {
-                    odd.push(format!("{} {at:?}: {n}", room.node));
-                }
-            }
-        }
-        let floors =
-            super::super::pins::dungeon_floors(&romfs, std::path::Path::new(crate::game::DEV_DUMP))
-                .unwrap();
-        let every = super::super::pins::every_check(&romfs).unwrap();
-        let pins = super::super::pins::pins_on(&romfs, &floors, &every).unwrap();
-        let (mut high, mut entrance, mut missed) = (vec![], vec![], vec![]);
-        for p in &pins {
-            let Some(name) = crate::check_names::of(p.hash) else {
-                continue;
-            };
-            let words: Vec<&str> = name.split_whitespace().collect();
-            let grotto = (p.room.as_ref()).and_then(|id| g.pins.iter().find(|q| q.id == *id));
-            if let Some(q) = grotto
-                && p.at[1] >= q.at[1] - UNDER
-            {
-                high.push(name);
-            }
-            if words.windows(2).any(|w| w == [GROTTO, "Entrance"]) && grotto.is_some() {
-                entrance.push(name);
-            }
-            let nearest = (mouths.get(p.map.as_str()).into_iter().flatten())
-                .min_by(|a, b| flat(**a, p.at).total_cmp(&flat(**b, p.at)));
-            let under = nearest.is_some_and(|m| p.at[1] < m[1] - UNDER);
-            let stray = STRAYS.iter().any(|&(m, n)| p.map == **m && n == name);
-            if words.contains(&GROTTO) && under && grotto.is_none() && !stray {
-                missed.push(format!("{} {name}", p.map));
-            }
-        }
-        assert!(
-            [&odd, &missed, &twice].iter().all(|l| l.is_empty())
-                && high.is_empty()
-                && entrance.is_empty(),
-            "mouths without one grotto: {odd:?}\nin two grottos: {twice:?}\nnot under its mouth: {high:?}\nat an entrance: {entrance:?}\nin a grotto, but in none: {missed:?}"
-        );
-        assert!(g.pins.len() > 20, "only {} grottos", g.pins.len());
     }
 }

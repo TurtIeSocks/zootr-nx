@@ -199,72 +199,66 @@ impl Summed {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rules::{data, waterfall};
+    use crate::known::item;
+    use crate::rules::{Have, Need, data, waterfall};
     use crate::settings::NewGame;
+    use zootr_logic::engine::fixture::{at, hill, item as one};
 
-    fn every_shuffle(label: Option<SeedLabel>, romfs: &Romfs) -> Seed {
-        let new_game = crate::start_edits::new_game(&crate::settings::every_shuffle()).unwrap();
-        let placed = (crate::holders::roster::dealt(romfs, &new_game)
-            .unwrap()
-            .iter())
-        .map(|c| (c.hash, crate::keys::held(c).to_owned()))
-        .collect();
-        Seed {
-            label,
-            new_game: new_game.into(),
-            placed,
-        }
-    }
-
+    /// A hill with a check that takes nothing, one that takes the Hookshot
+    /// or a Bow and a Bomb Bag, and one nothing opens.
     #[test]
-    fn a_seed_says_whether_its_playthrough_reaches_each_check() {
+    fn a_check_lists_its_sets_by_name_and_whether_the_seed_reaches_it() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let hookshot = one(item::HOOKSHOT.get());
+        let bow = one(item::WEAPON_RANGE_BOW.get());
+        let both = Need::All(vec![bow, one(item::BOMB_BAG_SMALL.get())]);
+        let checks = vec![
+            at(1, 0, Need::Always),
+            at(2, 0, Need::Any(vec![both, hookshot])),
+            at(3, 0, Need::Never),
+        ];
+        let world = World::of(hill(Need::Always, checks, vec![]));
+        let items = [item::HOOKSHOT, item::WEAPON_RANGE_BOW, item::BOMB_BAG_SMALL];
+        let pool = items.iter().map(|i| (i.get(), 1)).collect();
         let label = SeedLabel {
             id: 7,
             name: "Fake Seed".into(),
         };
-        let seed = every_shuffle(Some(label.clone()), &romfs);
-        let summed = Summed::new(&romfs, &Book::load().unwrap(), &seed).unwrap();
-        let hashes: Vec<u64> = summed.world.locations.iter().map(|l| l.hash).collect();
-        let cards: Vec<DevSets> = hashes.iter().map(|&h| summed.of(h)).collect();
-        assert!(cards.iter().all(|c| c.seed.as_ref() == Some(&label)));
-        assert!(cards.iter().any(|c| c.in_logic == Some(true)));
-        assert!(cards.iter().any(|c| c.in_logic == Some(false)));
-        for c in &cards {
-            assert!(
-                c.in_logic == Some(false) || !c.sets.is_empty(),
-                "in logic with no set: {c:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn every_shuffle_on_lists_named_sets_and_no_status() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
+        let mut summed = Summed {
+            sets: Sets::new(&world, &Have::default(), &pool, KEEP),
+            names: SeedNames::load(&romfs, items).unwrap(),
+            label: Some(label.clone()),
+            reached: Some(HashSet::from([1])),
+            world,
         };
-        let seed = every_shuffle(None, &romfs);
-        let summed = Summed::new(&romfs, &Book::load().unwrap(), &seed).unwrap();
-        let hashes: Vec<u64> = summed.world.locations.iter().map(|l| l.hash).collect();
-        let cards: Vec<DevSets> = hashes.iter().map(|&h| summed.of(h)).collect();
-        assert!(cards.iter().all(|c| c.dealt && c.in_logic.is_none()));
-        assert!(cards.iter().all(|c| c.sets.len() <= KEEP));
-        let full = (cards.iter().find(|c| c.capped)).expect("a check with as many sets as kept");
-        assert_eq!(full.sets.len(), KEEP);
-        let items = cards.iter().flat_map(|c| c.sets.iter().flatten());
-        for item in items {
-            assert!(!item.name.contains('_'), "{} reads as an id", item.name);
-        }
-        let sizes = |c: &DevSets| -> Vec<u32> {
-            (c.sets.iter())
-                .map(|s| s.iter().map(|i| i.count).sum())
-                .collect()
+        let read = |summed: &Summed, hash| {
+            let card = summed.of(hash);
+            assert!(!card.capped);
+            assert_eq!(card.dealt, hash < 4);
+            let sets = card.sets.iter();
+            let sets = sets.map(|s| s.iter().map(|i| (i.name.clone(), i.count)).collect());
+            (sets.collect::<Vec<Vec<_>>>(), card.seed, card.in_logic)
         };
-        assert!(cards.iter().all(|c| sizes(c).is_sorted()), "cheapest first");
-        let undealt = summed.of(1);
-        assert!(!undealt.dealt && undealt.sets.is_empty());
+        let one_of = |name: &str| (name.to_owned(), 1);
+        let hookshot = vec![one_of("Hookshot")];
+        let both = vec![one_of("Bomb Bag"), one_of("Fairy Bow")];
+        let seed = Some(label);
+        assert_eq!(
+            read(&summed, 1),
+            (vec![vec![]], seed.clone(), Some(true)),
+            "one set, with nothing in it"
+        );
+        assert_eq!(
+            read(&summed, 2),
+            (vec![hookshot, both], seed.clone(), Some(false)),
+            "the smallest first"
+        );
+        assert_eq!(read(&summed, 3), (vec![], seed.clone(), Some(false)));
+        assert_eq!(read(&summed, 4), (vec![], seed, Some(false)), "not dealt");
+        (summed.label, summed.reached) = (None, None);
+        assert_eq!(read(&summed, 1), (vec![vec![]], None, None), "no seed");
     }
 
     #[test]
