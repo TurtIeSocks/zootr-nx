@@ -314,18 +314,14 @@ pub fn track(id: &str) -> Result<&'static Track> {
 /// a custom song by its title from `songs`. Nothing for a seed in vanilla
 /// music.
 pub fn spoiler(audio: &Audio, songs: &[custom::Song]) -> String {
-    let width = audio.keys().map(|id| id.len()).max().unwrap_or(0);
-    let lines = audio.iter().map(|(slot, donor)| {
+    let rows = audio.iter().map(|(slot, donor)| {
         let label = match songs.iter().find(|s| s.donor() == donor) {
             Some(song) => &song.title,
             None => track(donor).map_or("?", |t| t.label),
         };
-        format!("  {slot:<width$}  {donor} ({label})\n")
+        (slot.as_str(), format!("{donor} ({label})"))
     });
-    match audio.is_empty() {
-        true => String::new(),
-        false => format!("\nAudio\n{}", lines.collect::<String>()),
-    }
+    crate::section("Audio", rows)
 }
 
 #[cfg(test)]

@@ -54,15 +54,11 @@ pub fn first(colors: &Colors, id: &str) -> Result<Option<Color>> {
 /// The spoiler's section: each palette a seed changed and its colors.
 /// Nothing for a seed in vanilla colors.
 pub fn spoiler(colors: &Colors) -> String {
-    let width = colors.keys().map(|id| id.len()).max().unwrap_or(0);
-    let lines = colors.iter().map(|(id, p)| {
+    let rows = colors.iter().map(|(id, p)| {
         let split = p.split.iter().map(|h| format!(" {h}")).collect::<String>();
-        format!("  {id:<width$}  {}{split}\n", p.hex)
+        (id.as_str(), format!("{}{split}", p.hex))
     });
-    match colors.is_empty() {
-        true => String::new(),
-        false => format!("\nColors\n{}", lines.collect::<String>()),
-    }
+    crate::section("Colors", rows)
 }
 
 /// One write's goal: the color its part ends up, as the palette's slot
