@@ -145,7 +145,8 @@ class Doors:
         at the start and for the whole pool."""
         random, start = self.world.random, {t: set(ds) for t, ds in self.might.items()}
         # A door that found no target goes first next time, before the
-        # others take what it needs.
+        # others take what it needs. The latest leads, or two that only fit
+        # one way round could block each other on every roll.
         stuck: list[str] = []
         for _ in range(TRIES):
             self.might, self.led = {t: set(ds) for t, ds in start.items()}, set()
@@ -153,8 +154,8 @@ class Doors:
             door = self.place(stuck + rest)
             if door is None and self.world.roomy() and self.world.fits():
                 return self.close()
-            if door is not None and door not in stuck:
-                stuck.append(door)
+            if door is not None:
+                stuck = [door, *(d for d in stuck if d != door)]
         raise RollError(f"no door layout beat the seed in {TRIES} rolls")
 
     def place(self, sources: list[str]) -> str | None:

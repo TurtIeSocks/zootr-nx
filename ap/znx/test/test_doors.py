@@ -1,6 +1,8 @@
 """The doors a world rolls itself."""
 
+import random
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from .. import VICTORY, doors
@@ -48,6 +50,27 @@ class TestLayout(unittest.TestCase):
     def test_nothing_moved_keeps_each_doors_own_edges(self) -> None:
         own = [edge for row in DOORS.values() for edge in row["vanilla"]]
         self.assertEqual(doors.ways(Layout()), own)
+
+
+class TestStuckDoors(unittest.TestCase):
+    def test_the_latest_stuck_door_goes_first(self) -> None:
+        """Two doors that only fit one way round, `b` first: `a` fails
+        after `c`, then `b` fails after `a`."""
+        table = doors.Doors.__new__(doors.Doors)
+        table.might = {}
+        table.layout = SimpleNamespace(moved=("a", "b", "c"))
+        table.world = SimpleNamespace(random=random.Random(0), roomy=lambda: True, fits=lambda: True)
+        tried = []
+
+        def place(sources: list[str]) -> str | None:
+            tried.append(sources)
+            if sources[:2] == ["b", "a"]:
+                return None
+            return "b" if sources[0] == "a" else "a"
+
+        with patch.object(table, "place", place), patch.object(table, "close"):
+            table.roll()
+        self.assertLess(len(tried), 5, tried[:5])
 
 
 class TestRolled(ZnxTestBase):
