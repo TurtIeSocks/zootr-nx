@@ -29,8 +29,11 @@ struct Holder {
 }
 
 /// Each holder's label, by hash, from the labels' file among `files`: no
-/// hash labeled twice, and none players have a name for.
-pub(super) fn read(files: &[(&str, &str)]) -> Result<BTreeMap<u64, String>> {
+/// hash labeled twice, and none players have a name for in `names`.
+pub(super) fn read(
+    files: &[(&str, &str)],
+    names: &BTreeMap<u64, String>,
+) -> Result<BTreeMap<u64, String>> {
     let mut out = BTreeMap::new();
     let Some(&(path, text)) = files.iter().find(|(p, _)| *p == FILE) else {
         return Ok(out);
@@ -42,7 +45,7 @@ pub(super) fn read(files: &[(&str, &str)]) -> Result<BTreeMap<u64, String>> {
         let (holder, origin) = lines.take(holder);
         let hash = holder.hash;
         ensure!(
-            crate::check_names::of(hash).is_none(),
+            !names.contains_key(&hash),
             "{origin}: {hash} is a check, named in a checks.toml, so it has no label"
         );
         if let Some(other) = origins.insert(hash, origin.clone()) {
@@ -60,14 +63,15 @@ mod tests {
     #[test]
     fn the_labels_read() {
         let text = crate::rules::data::built_in(FILE);
-        let labels = read(&[(FILE, text)]).unwrap();
+        let labels = read(&[(FILE, text)], crate::check_names::all()).unwrap();
         assert!(labels.len() > 50, "{}", labels.len());
     }
 
     #[test]
     fn a_holder_labeled_twice_is_refused_where_both_are() {
         let text = "[[holder]]\nhash = 1\nlabel = \"a\"\n\n[[holder]]\nhash = 1\nlabel = \"b\"\n";
-        let err = read(&[(FILE, text)]).err().unwrap().to_string();
+        let err = read(&[(FILE, text)], &BTreeMap::new()).unwrap_err();
+        let err = err.to_string();
         assert!(
             err.contains("non-checks.toml:1 and non-checks.toml:5"),
             "{err}"
@@ -76,15 +80,15 @@ mod tests {
 
     #[test]
     fn a_check_players_name_has_no_label() {
-        needs_names!();
-        let (&hash, _) = crate::check_names::all().first_key_value().unwrap();
-        let text = format!("[[holder]]\nhash = {hash}\nlabel = \"a\"\n");
-        assert!(read(&[(FILE, &text)]).is_err());
+        let text = "[[holder]]\nhash = 1\nlabel = \"a\"\n";
+        let named = BTreeMap::from([(1, "KF Fake Chest".to_owned())]);
+        assert!(read(&[(FILE, text)], &named).is_err());
+        assert!(read(&[(FILE, text)], &BTreeMap::new()).is_ok());
     }
 
     #[test]
     fn a_name_is_no_label() {
         let text = "[[holder]]\nhash = 1\nname = \"a\"\n";
-        assert!(read(&[(FILE, text)]).is_err());
+        assert!(read(&[(FILE, text)], &BTreeMap::new()).is_err());
     }
 }

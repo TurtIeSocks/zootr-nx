@@ -321,8 +321,7 @@ fn add(base: &mut Vec<Knowledge>, yours: Vec<Knowledge>) -> Result<()> {
 mod tests {
     use oot_api::Area;
 
-    use super::super::load::load;
-    use super::super::load::tests::{BASE, area_place};
+    use super::super::load::tests::{BASE, area_place, load};
     use super::super::tree::tests::split;
     use super::super::{Key, Point};
     use crate::rules::data::pairs;

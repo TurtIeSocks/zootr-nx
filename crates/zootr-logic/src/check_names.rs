@@ -127,18 +127,19 @@ struct NamePeek {
     name: Option<String>,
 }
 
+/// A data tree's own names by hash, checked as the built-in ones are. What
+/// loads a tree asks these and not [`of`], so a name edited on disk is the
+/// one it reads by, and what `logic set` writes passes this first.
+pub(crate) fn of_tree(tree: &[(&str, &str)]) -> Result<BTreeMap<u64, String>> {
+    Ok(in_tree(tree)?.names)
+}
+
 /// The names in a data tree's checks files of yours, checked.
 fn in_tree(tree: &[(&str, &str)]) -> Result<Names> {
     let files: Vec<(&str, &str)> = (tree.iter().copied())
         .filter(|(p, _)| holds_names(p))
         .collect();
     parse(&files)
-}
-
-/// Checks the names in a data tree, as the built-in ones are checked:
-/// what `logic set` writes passes this first.
-pub(crate) fn check(tree: &[(&str, &str)]) -> Result<()> {
-    in_tree(tree).map(|_| ())
 }
 
 /// Where `hash`'s name is written in a data tree's checks files of yours.

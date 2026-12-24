@@ -76,8 +76,12 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
 /// Every room, yours over derived, each rule parsed, and the places
 /// they're in. "Yours beats derived. Deeper beats shallower": at a leaf,
 /// each key holds the deepest of your entries from the leaf up to its
-/// place, else the leaf's derived entry (logic layout spec).
-pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<Place>)> {
+/// place, else the leaf's derived entry (logic layout spec). A check goes
+/// by what `names` calls it.
+pub(in crate::rules) fn load(
+    files: &[(&str, &str)],
+    names: &BTreeMap<u64, String>,
+) -> Result<(Vec<Room>, Vec<Place>)> {
     let tree = Tree::read(files)?;
     let mut rooms: BTreeMap<(String, u32), (RoomFile, Spots)> = BTreeMap::new();
     let mut numbered = vec![];
@@ -136,12 +140,10 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
     }
     found.check()?;
     // Each check by its players' name, else a holder's by its label.
-    let labels = super::labels::read(files)?;
+    let labels = super::labels::read(files, names)?;
     for (file, _) in rooms.values_mut() {
         for c in &mut file.check {
-            if let Some(name) =
-                crate::check_names::of(c.hash).or(labels.get(&c.hash).map(String::as_str))
-            {
+            if let Some(name) = names.get(&c.hash).or(labels.get(&c.hash)) {
                 name.clone_into(&mut c.name);
             }
         }
@@ -226,6 +228,11 @@ pub(in crate::rules) mod tests {
     use crate::rules::data::pairs;
     use crate::rules::rooms::tree::tests::split;
     use crate::rules::rooms::{Key, Knowledge, Point, Via, place_of};
+
+    /// The rooms and places of `files`, by the names built in.
+    pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<Place>)> {
+        super::load(files, crate::check_names::all())
+    }
 
     /// The hand rule files built in.
     pub(in crate::rules) fn hand() -> Vec<(&'static str, &'static str)> {

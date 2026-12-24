@@ -75,7 +75,7 @@ fn done_from(file: &mut RoomFile) -> impl Iterator<Item = (Key, &mut Expr)> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::load;
+    use super::super::load::tests::load;
     use super::super::tree::tests::split;
     use crate::known::map;
     use crate::rules::data::pairs;
