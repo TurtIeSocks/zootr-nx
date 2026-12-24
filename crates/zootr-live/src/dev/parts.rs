@@ -8,14 +8,12 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::vec3::dist;
-use ounce_formats::vec3::flat;
+use ounce_formats::vec3::{dist, flat};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::Place;
-use super::place::nearest_first;
-use super::place::spots_of;
+use super::place::{nearest_first, spots_of};
 use super::stand::Spot;
 use zootr_game::placed::{self, Placement};
 use zootr_game::warp::{self, Side};
