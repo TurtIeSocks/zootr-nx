@@ -11,7 +11,7 @@ use super::inputs::{Scope, Whole};
 use super::tuning::NEAR;
 use crate::derive::words;
 use crate::nav::Level;
-use zootr_game::known::{actor, map as maps};
+use zootr_game::known::{MapName, actor, map as maps};
 use zootr_game::placed::Placement;
 use zootr_game::world::NO_START_POS;
 use zootr_logic::rules::Book;
@@ -56,7 +56,7 @@ pub(super) fn place(
     scope: &Scope,
     book: &Book,
     whole: &Whole,
-    map: &str,
+    map: &MapName,
     level: &Level,
     room_near: impl Fn(&Placement) -> Option<u32>,
     floored: impl Fn(&Placement) -> bool,
@@ -70,7 +70,7 @@ pub(super) fn place(
     // An exit takes the room of its first marker ([`exit_markers`]) a
     // room holds. The Adult Jabu-Jabu setting copies his door, and Link's arrival
     // from his belly, into the adult fountain: placed where they stand.
-    let jabu = match map == maps::ZORA_FOUNTAIN_ADULT.get() {
+    let jabu = match map == maps::ZORA_FOUNTAIN_ADULT {
         true => (
             zootr_edits::adult_jabu::placed(romfs)?,
             Some(zootr_logic::logic::adult_jabu_door()),

@@ -19,7 +19,7 @@ pub use zootr_raw::mesh::{MeshUse, mesh_names, touches};
 use super::filter::{Filter, Touch};
 use super::near::Near;
 use super::shape::{Solid, cached, parts_of, place};
-use zootr_game::known::field;
+use zootr_game::known::{MapName, field};
 use zootr_game::placed::Placement;
 
 /// Where the shape meshes live, by the name a `PhshMeshPath` gives.
@@ -324,7 +324,7 @@ impl Walls {
 }
 
 /// The collision meshes placed in a level, from one walk of the dump.
-pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Result<Walls> {
+pub fn walls(romfs: &Romfs, game: &Path, map: &MapName, placed: &[Placement]) -> Result<Walls> {
     let filter = Filter::get(romfs)?;
     let names = uses(romfs, filter, placed)?;
     let mut walls = Walls::default();
@@ -494,7 +494,7 @@ mod tests {
             return;
         };
         let game = Path::new(zootr_game::game::DEV_DUMP);
-        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE.get();
+        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
         let mut level = crate::nav::Level::of(&romfs, game, deku).unwrap();
         assert!(!level.walls.air.is_empty() && !level.walls.solid.is_empty());
         let (shallows, strip) = ([3.05, 81.31, 1.04], [5.2, 81.76, 1.35]);
@@ -595,7 +595,7 @@ mod tests {
             return;
         };
         let game = Path::new(zootr_game::game::DEV_DUMP);
-        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE.get();
+        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
         let placed = zootr_game::placed::placements_in(&romfs, deku).unwrap();
         let walls = walls(&romfs, game, deku, &placed).unwrap();
         let named = |ridable: bool| {

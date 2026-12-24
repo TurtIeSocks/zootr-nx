@@ -21,6 +21,7 @@ use super::zones::{Floor, Zone, which};
 use crate::nav::graph::HAND;
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens, refine};
+use zootr_game::known::MapName;
 use zootr_game::placed::placements_in;
 use zootr_logic::rules::Book;
 use zootr_logic::shape::spread;
@@ -65,7 +66,7 @@ pub struct Part {
 
 /// `map`'s hookshot targets, each with the floor in each weapon's reach,
 /// and its floor zones, which `lands` and `zones` index.
-pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zone>)> {
+pub fn hooks(romfs: &Romfs, game: &Path, map: &MapName) -> Result<(Vec<Hook>, Vec<Zone>)> {
     let floor = Floor::of(romfs, game, map)?;
     let graph = floor.level.graph();
     let book = Book::load()?;
@@ -191,7 +192,7 @@ mod tests {
             return;
         };
         let game = Path::new(zootr_game::game::DEV_DUMP);
-        let (hooks, zones) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT.get()).unwrap();
+        let (hooks, zones) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT).unwrap();
         let hook = |at: Placement| {
             let id = at.hash().to_string();
             (hooks.iter()).find(|h| h.hash.as_deref() == Some(&*id))
@@ -237,7 +238,7 @@ mod tests {
             return;
         };
         let game = Path::new(zootr_game::game::DEV_DUMP);
-        let (hooks, _) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT.get()).unwrap();
+        let (hooks, _) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT).unwrap();
         let id = Check::SFMNearFTGrottoChest.hash().to_string();
         let chest = (hooks.iter())
             .find(|h| h.hash.as_deref() == Some(&*id))

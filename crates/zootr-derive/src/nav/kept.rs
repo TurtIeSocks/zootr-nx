@@ -16,6 +16,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::Level;
+use zootr_game::known::MapName;
 use zootr_game::placed::Placement;
 
 /// The last `size` values made, by key, the one used last at the end.
@@ -61,7 +62,7 @@ impl<K: PartialEq, V> Kept<K, V> {
 #[derive(Debug, PartialEq)]
 struct Key {
     game: PathBuf,
-    map: String,
+    map: MapName,
     child: bool,
     /// Only the waters' flags that are set: a map whose waters all read off
     /// is keyed as one with none, since [`Level::built`] gives them the same
@@ -70,10 +71,10 @@ struct Key {
 }
 
 impl Key {
-    fn of(game: &Path, map: &str, child: bool, flags: BTreeMap<String, bool>) -> Self {
+    fn of(game: &Path, map: &MapName, child: bool, flags: BTreeMap<String, bool>) -> Self {
         Self {
             game: game.into(),
-            map: map.to_owned(),
+            map: *map,
             child,
             flags: flags.into_iter().filter(|(_, set)| *set).collect(),
         }
@@ -85,15 +86,15 @@ static LEVELS: Kept<Key, Level> = Kept::new(4);
 
 /// A few maps' placements, by the dump and the map: read from the map's
 /// files, which never change while the dump stays.
-static PLACED: Kept<(PathBuf, String), Vec<Placement>> = Kept::new(4);
+static PLACED: Kept<(PathBuf, MapName), Vec<Placement>> = Kept::new(4);
 
 /// The placements of `map` in `game`'s dump: `read` once, then kept.
 pub fn placements(
     game: &Path,
-    map: &str,
+    map: &MapName,
     read: impl FnOnce() -> Result<Vec<Placement>>,
 ) -> Result<Arc<Vec<Placement>>> {
-    PLACED.get((game.into(), map.to_owned()), read)
+    PLACED.get((game.into(), *map), read)
 }
 
 /// `map`'s level for Link a child or not with its collision floors
@@ -102,7 +103,7 @@ pub fn placements(
 pub fn floored(
     romfs: &Romfs,
     game: &Path,
-    map: &str,
+    map: &MapName,
     child: bool,
     flags: BTreeMap<String, bool>,
 ) -> Result<Arc<Level>> {
@@ -115,7 +116,7 @@ pub fn floored(
 
 /// [`floored`] for `map` as a child or not, every water flag taken as not
 /// set: what a probe reads with no game running.
-pub fn floored_off(romfs: &Romfs, game: &Path, map: &str, child: bool) -> Result<Arc<Level>> {
+pub fn floored_off(romfs: &Romfs, game: &Path, map: &MapName, child: bool) -> Result<Arc<Level>> {
     floored(romfs, game, map, child, BTreeMap::new())
 }
 
@@ -162,10 +163,11 @@ mod tests {
             Ok(vec![])
         };
         let game = Path::new("FakePlacements.dump");
-        placements(game, "FakeVillage_Child", read).unwrap();
-        placements(game, "FakeVillage_Child", read).unwrap();
+        let [village, field] = ["FakeVillage_Child", "FakeField_Child"].map(MapName::of);
+        placements(game, &village, read).unwrap();
+        placements(game, &village, read).unwrap();
         assert_eq!(reads.get(), 1, "the second call read nothing");
-        placements(game, "FakeField_Child", read).unwrap();
+        placements(game, &field, read).unwrap();
         assert_eq!(reads.get(), 2, "another map is its own");
     }
 
@@ -179,14 +181,17 @@ mod tests {
     #[test]
     fn a_key_keeps_only_the_water_flags_that_are_set() {
         let game = Path::new("Fake.dump");
-        let map = "FakeVillage_Child";
+        let map = &MapName::of("FakeVillage_Child");
         let off = Key::of(game, map, true, flags(&[("FakeWaterFlag", false)]));
         assert_eq!(off, Key::of(game, map, true, flags(&[])));
         assert_ne!(
             off,
             Key::of(game, map, true, flags(&[("FakeWaterFlag", true)]))
         );
-        assert_ne!(off, Key::of(game, "FakeVillage_Adult", true, flags(&[])));
+        assert_ne!(
+            off,
+            Key::of(game, &MapName::of("FakeVillage_Adult"), true, flags(&[]))
+        );
         assert_ne!(off, Key::of(Path::new("Other.dump"), map, true, flags(&[])));
     }
 
@@ -204,7 +209,7 @@ mod tests {
                 })
                 .unwrap()
         };
-        let (game, map) = (Path::new("Fake.dump"), "FakeVillage_Child");
+        let (game, map) = (Path::new("Fake.dump"), &MapName::of("FakeVillage_Child"));
         let warped = get(Key::of(
             game,
             map,

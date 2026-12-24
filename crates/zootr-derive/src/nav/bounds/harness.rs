@@ -78,7 +78,7 @@ const MAPS: &[(&str, &MapName)] = &[
 
 /// One labelled spot.
 struct Spot<'s> {
-    map: &'static str,
+    map: &'static MapName,
     child: bool,
     at: [f32; 3],
     out: bool,
@@ -96,8 +96,7 @@ fn spots(text: &'static str) -> Vec<Spot<'static>> {
             assert!(f.len() >= 5, "spots.tsv: {l}");
             let map = (MAPS.iter().find(|(n, _)| *n == f[0]))
                 .unwrap_or_else(|| panic!("spots.tsv: no map {}", f[0]))
-                .1
-                .get();
+                .1;
             let at = zootr_game::warp::point(f[2]).unwrap_or_else(|| panic!("spots.tsv: {}", f[2]));
             Spot {
                 map,
@@ -147,7 +146,7 @@ fn score(text: &'static str) {
     let game = Path::new(zootr_game::game::DEV_DUMP);
     let book = Book::load().unwrap();
     let spots = spots(text);
-    let mut by_map: BTreeMap<(&str, bool), Vec<&Spot>> = BTreeMap::new();
+    let mut by_map: BTreeMap<(&MapName, bool), Vec<&Spot>> = BTreeMap::new();
     for s in &spots {
         by_map.entry((s.map, s.child)).or_default().push(s);
     }

@@ -14,7 +14,7 @@ use ounce_romfs::Romfs;
 
 // One file of the dump by a piece of its path, which lives with the dump.
 pub use zootr_game::game::dump_file;
-use zootr_game::known::field;
+use zootr_game::known::{MapName, field};
 use zootr_game::placed::Placement;
 use zootr_game::warp::{self, Side};
 
@@ -124,13 +124,13 @@ pub fn flat_dir(a: [f32; 3], b: [f32; 3]) -> [f32; 2] {
 
 /// A map's navmesh file, decompressed, or `None` for a map whose mesh
 /// comes in tiles instead (Hyrule Field's, [`stitch`]).
-pub fn navmesh_file(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Vec<u8>>> {
+pub fn navmesh_file(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Option<Vec<u8>>> {
     dump_file(romfs, game, &format!("Phive/{}/{map}.", field::NAV_MESH))
 }
 
 /// A map's navmesh, its tiles stitched for a tiled map. A map with
 /// neither reads as an empty mesh.
-pub fn load(romfs: &Romfs, game: &Path, map: &str) -> Result<NavMesh> {
+pub fn load(romfs: &Romfs, game: &Path, map: &MapName) -> Result<NavMesh> {
     match navmesh_file(romfs, game, map)? {
         Some(bytes) => NavMesh::parse(&bytes),
         None => Ok(stitch::stitched(&stitch::tiles(romfs, game, map)?)),
@@ -143,7 +143,7 @@ const SAME: f32 = 0.01;
 /// A map as the tools read it: its navmesh, its placements, and the solids,
 /// climbs and waters among them that the mesh doesn't know.
 pub struct Level {
-    pub map: String,
+    pub map: MapName,
     pub mesh: NavMesh,
     pub placed: Vec<Placement>,
     pub solids: Vec<shape::Solid>,
@@ -184,7 +184,7 @@ impl Level {
     pub fn built(
         romfs: &Romfs,
         game: &Path,
-        map: &str,
+        map: &MapName,
         child: bool,
         flags: &BTreeMap<String, bool>,
     ) -> Result<Self> {
@@ -199,14 +199,14 @@ impl Level {
 
     /// The map `map`, its waters as with no flag set, Link a child in a
     /// child's map (`_Child`) and an adult anywhere else.
-    pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
+    pub fn of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Self> {
         let placed = zootr_game::placed::placements_in(romfs, map)?;
         let lens::Fakes {
             holes,
             walls: fake_walls,
         } = lens::fakes(romfs, &placed)?;
         let level = Self {
-            map: map.to_owned(),
+            map: *map,
             mesh: load(romfs, game, map)?,
             solids: shape::solids(romfs, &placed)?,
             walls: mesh::walls(romfs, game, map, &placed)?,
@@ -307,9 +307,9 @@ impl Level {
 
     /// A level with no solids or climbs, as a test builds one.
     #[cfg(any(test, feature = "fixture"))]
-    pub fn new(map: &str, mesh: NavMesh, placed: Vec<Placement>) -> Self {
+    pub fn new(map: &MapName, mesh: NavMesh, placed: Vec<Placement>) -> Self {
         Self {
-            map: map.into(),
+            map: *map,
             mesh,
             placed,
             solids: vec![],
@@ -545,7 +545,7 @@ mod tests {
     fn a_holder_is_found_by_where_it_stands() {
         let placed = |name: &str, at| fixture::placed(name, None, at);
         let level = Level::new(
-            "Test",
+            &MapName::of("FakeTest"),
             fixture::mesh(&[fixture::quad(0.0, 0.0, 4.0, 4.0, 0.0)]),
             vec![
                 placed("Tree", [1.0, 0.0, 1.0]),
@@ -612,7 +612,7 @@ mod tests {
         needs_names!();
         let placed = |name: &str| fixture::placed(name, None, [2.0, 0.0, 2.0]);
         let level = Level::new(
-            "Test",
+            &MapName::of("FakeTest"),
             fixture::mesh(&[fixture::quad(0.0, 0.0, 4.0, 4.0, 0.0)]),
             vec![
                 placed(actor::DROP_KEEP_AWAY_AREA_T_BOX_A_01),

@@ -8,6 +8,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
+use zootr_game::known::MapName;
 use zootr_seed::map::rooms::Lookup;
 
 use crate::derive::rooms::{exit_markers, key_doors, via_of};
@@ -59,11 +60,11 @@ pub type Key = (u32, u32, Via);
 pub struct Links {
     pub links: Vec<RoomLink>,
     /// Each exit's room and where it leads, by map.
-    pub exits: Vec<(u32, String)>,
+    pub exits: Vec<(u32, MapName)>,
 }
 
 /// `map`'s [`Links`], or none for a map with no drawn floors.
-pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
+pub fn links(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Option<Links>> {
     let Some(rooms) = Lookup::of(romfs, game, map)? else {
         return Ok(None);
     };
@@ -297,7 +298,11 @@ fn crossings(graph: &Graph) -> Vec<Crossing> {
 /// `links.drawn.toml` where it isn't unreviewed) between two rooms of
 /// `map`'s place, but those that say `never`: what derive must find. A
 /// link between two spots takes each spot's room from `room`.
-pub fn settled(book: &Book, map: &str, room: impl Fn([f32; 3]) -> Option<u32>) -> BTreeSet<Key> {
+pub fn settled(
+    book: &Book,
+    map: &MapName,
+    room: impl Fn([f32; 3]) -> Option<u32>,
+) -> BTreeSet<Key> {
     let place = folder(map);
     let mine = |path: &str, needs: &str, guess: bool| {
         let drawn = path.ends_with("/links.drawn.toml") && !guess;
@@ -386,7 +391,7 @@ mod tests {
             return;
         };
         let game = Path::new(zootr_game::game::DEV_DUMP);
-        let map = BOTTOM_OF_THE_WELL.get();
+        let map = BOTTOM_OF_THE_WELL;
         let found = links(&romfs, game, map).unwrap().unwrap();
         let rooms = Lookup::of(&romfs, game, map).unwrap().unwrap();
         let settled = settled(&Book::load().unwrap(), map, |p| rooms.near(p, WIDEN));

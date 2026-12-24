@@ -11,6 +11,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::rooms::{LOCK, LOCK_REACH, Rooms};
+use zootr_game::known::MapName;
 use zootr_game::placed;
 use zootr_logic::key_rooms::{self, RoomKeys};
 
@@ -77,7 +78,7 @@ pub struct Lock {
     pub rooms: Vec<u32>,
 }
 
-pub fn plan(romfs: &Romfs, game: &Path, map: &str) -> Result<Plan> {
+pub fn plan(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Plan> {
     let level = Rooms::load(romfs, game, map)?;
     let (mesh, placed) = (&level.mesh, &level.placed);
     let (graph, locked, roots) = level.split();
@@ -147,7 +148,7 @@ pub fn plan(romfs: &Romfs, game: &Path, map: &str) -> Result<Plan> {
     let numbered: BTreeSet<u32> = named.values().copied().collect();
     let keys = key_rooms::rooms_of(&area, numbered);
     Ok(Plan {
-        map: map.to_owned(),
+        map: map.to_string(),
         vertices: mesh.vertices.clone(),
         floors,
         faces,

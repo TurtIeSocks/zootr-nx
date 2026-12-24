@@ -17,18 +17,19 @@ use serde::{Deserialize, Serialize};
 use super::plan::{Plan, plan, storeys};
 use super::room_names;
 use super::room_plans::{self, Room};
+use zootr_game::known::{MapName, map};
 use zootr_logic::area_volumes::Regions;
 use zootr_seed::map::art::{self, Area, PLAN, label};
 use zootr_seed::map::pins::{self, Floors};
 
 /// The maps with checks and a navmesh but no map art. A dump test holds
 /// that every map with a check is drawn by a picture or listed here.
-pub const MAPS: [&str; 5] = [
-    "GerudoTrainingGround",
-    "InsideGanonCastle",
-    "GanondorfStage",
-    "GerudoThiefStage",
-    "WolfosStage",
+pub const MAPS: [&MapName; 5] = [
+    map::GERUDO_TRAINING_GROUND,
+    map::INSIDE_GANON_CASTLE,
+    map::GANONDORF_STAGE,
+    map::GERUDO_THIEF_STAGE,
+    map::WOLFOS_STAGE,
 ];
 
 /// A plan picture's long side, in px: the game's own map pictures' width.
@@ -66,7 +67,7 @@ struct Sketch {
 
 impl Sketch {
     /// A map's plan, drawn whole.
-    fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
+    fn of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Self> {
         let plan = Arc::new(plan(romfs, game, map)?);
         let names = zootr_game::names::Names::load(romfs, std::iter::empty())?;
         let faces = drawn(&plan);
@@ -74,10 +75,10 @@ impl Sketch {
         let heights = plan.floors.iter().map(|f| f.height).collect();
         let (frame, size) = framed(&plan, &faces, &[]);
         let area = Area {
-            name: map.to_owned(),
+            name: map.to_string(),
             label: names.area(map),
-            maps: [Some(map.to_owned()), Some(map.to_owned())],
-            pictures: [map.to_owned(), map.to_owned()],
+            maps: [Some(map.to_string()), Some(map.to_string())],
+            pictures: [map.to_string(), map.to_string()],
             frame: Some(frame),
             world: None,
             plan: true,
@@ -320,12 +321,12 @@ fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
         })
         .collect();
     room_names::distinct(&mut named);
-    let mut plans: HashMap<String, Arc<Plan>> = HashMap::new();
+    let mut plans: HashMap<MapName, Arc<Plan>> = HashMap::new();
     let mut out = Vec::new();
     for room_names::Named { room, host, label } in named {
         if !plans.contains_key(&room.map) {
             let read = Arc::new(plan(romfs, game, &room.map)?);
-            plans.insert(room.map.clone(), read);
+            plans.insert(room.map, read);
         }
         out.extend(Sketch::room(&plans[&room.map], room, host, label));
     }
@@ -494,9 +495,9 @@ mod tests {
         let spots = zootr_seed::map::pins::every_check(&romfs).unwrap();
         let pins = super::super::with_plans::pins(&romfs, game, &spots).unwrap();
         let mut undrawn: Vec<String> = (pins.into_iter())
+            .filter(|p| !p.left_out())
             .map(|p| p.map)
             .filter(|m| !areas.iter().any(|a| a.maps.contains(&Some(m.clone()))))
-            .filter(|m| !zootr_seed::map::pins::LEFT_OUT.contains(&m.as_str()))
             .collect();
         undrawn.dedup();
         assert!(undrawn.is_empty(), "no picture or plan: {undrawn:?}");

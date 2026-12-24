@@ -15,6 +15,7 @@ use super::tuning::{BESIDE, CATCH};
 use crate::nav::Level;
 use crate::nav::clear::grown;
 use crate::nav::shape::{Solid, inside, parts_of};
+use zootr_game::known::MapName;
 use zootr_logic::rules::kinds::{Kind, Sets};
 use zootr_logic::tools::is_block;
 
@@ -157,7 +158,7 @@ impl<'k> Floor<'k> {
     pub fn of(
         romfs: &Romfs,
         game: &Path,
-        map: &str,
+        map: &MapName,
         seed: Option<u32>,
         kinds: &HashMap<u32, &'k Kind>,
     ) -> Result<Self> {
@@ -244,7 +245,7 @@ impl<'k> Floor<'k> {
     pub fn each(
         romfs: &Romfs,
         game: &Path,
-        maps: &[(String, Option<u32>)],
+        maps: &[(MapName, Option<u32>)],
         kinds: &HashMap<u32, &'k Kind>,
     ) -> Vec<Result<Self>> {
         par_map(maps, |(map, seed)| Self::of(romfs, game, map, *seed, kinds))

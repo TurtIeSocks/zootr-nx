@@ -20,7 +20,7 @@ use super::mesh::Wall;
 use super::shape::place;
 use zootr_game::actors::PARENT;
 use zootr_game::checks::str_field;
-use zootr_game::known::field;
+use zootr_game::known::{MapName, field};
 use zootr_game::placed::{Placement, Pose};
 
 const DIR: &str = "TerrainArc/";
@@ -96,7 +96,7 @@ fn triangles(tiles: &[Tile], size: f32, top: f32) -> Vec<Vec<[[f32; 3]; 3]>> {
 /// Dodongo's Cavern, the Fire and the Spirit Temple name lies on 4 to 17%
 /// of their navmesh corners where their placed terrain lies on 18 to 32%,
 /// so a dungeon's scene is left out.
-pub fn scene_of(romfs: &Romfs, map: &str) -> Result<Option<String>> {
+pub fn scene_of(romfs: &Romfs, map: &MapName) -> Result<Option<String>> {
     if zootr_ids::dungeon::Dungeon::from_name(map).is_some() {
         return Ok(None);
     }
@@ -121,7 +121,7 @@ pub fn scene_of(romfs: &Romfs, map: &str) -> Result<Option<String>> {
 /// The terrain in `map`, as walls, from one walk of the dump: its placed
 /// terrain actors, posed by their placements, and the scene its
 /// GameBancParam names, where the scene's own coordinates are the map's.
-pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Result<Vec<Wall>> {
+pub fn walls(romfs: &Romfs, game: &Path, map: &MapName, placed: &[Placement]) -> Result<Vec<Wall>> {
     let scene = scene_of(romfs, map)?;
     let mut names: HashSet<&str> = placed.iter().map(|p| p.name.as_str()).collect();
     names.extend(scene.as_deref());
@@ -221,7 +221,7 @@ mod tests {
     /// How many of `map`'s navmesh corners stand over its terrain, and
     /// how many of those stand on it (within 0.3 m), with the terrain's
     /// wall names. `None` without the dev dump.
-    fn on_terrain(map: &str) -> Option<(usize, usize, HashSet<String>)> {
+    fn on_terrain(map: &MapName) -> Option<(usize, usize, HashSet<String>)> {
         let romfs = zootr_game::game::dev_dump()?;
         let game = Path::new(zootr_game::game::DEV_DUMP);
         let placed = zootr_game::placed::placements_in(&romfs, map).unwrap();
@@ -243,8 +243,7 @@ mod tests {
     /// corners over the root tile stand on it.
     #[test]
     fn deku_terrain_lies_under_its_navmesh() {
-        let Some((over, on, names)) =
-            on_terrain(zootr_game::known::map::INSIDE_THE_DEKU_TREE.get())
+        let Some((over, on, names)) = on_terrain(zootr_game::known::map::INSIDE_THE_DEKU_TREE)
         else {
             return;
         };
@@ -272,7 +271,7 @@ mod tests {
             (HYRULE_FIELD_CHILD, 4),
             (HYRULE_FIELD_ADULT, 4),
         ] {
-            let Some((over, on, names)) = on_terrain(map.get()) else {
+            let Some((over, on, names)) = on_terrain(map) else {
                 return;
             };
             assert!(!names.is_empty(), "{map}: no terrain");

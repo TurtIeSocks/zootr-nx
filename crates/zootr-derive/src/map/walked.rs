@@ -19,9 +19,10 @@ use super::{drawn, fountains, room_plans, rooms, with_plans};
 use crate::nav::Level;
 use crate::nav::graph::Arc;
 use crate::nav::route::plan;
+use zootr_game::known::MapName;
 use zootr_seed::map::art::Area;
 use zootr_seed::map::past::{PIN_RADII, Past, PastFile};
-use zootr_seed::map::pins::{self, LEFT_OUT, Pin};
+use zootr_seed::map::pins::{self, Pin};
 
 /// How far a check may stand off the navmesh for its walk to start on the
 /// floor nearest it, in m: the Master Sword's pedestal stands it 8 m over
@@ -34,18 +35,18 @@ pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
     let spots = zootr_seed::generate::plando::pins(romfs, &heights)?.spots;
     let pins = pins::posed(romfs, &heights, &spots)?;
     let (areas, _) = drawn::pictured(romfs, game, &with_plans::baked(romfs, game)?)?;
-    let mut by_map: BTreeMap<&str, Vec<&Pin>> = BTreeMap::new();
+    let mut by_map: BTreeMap<MapName, Vec<&Pin>> = BTreeMap::new();
     for p in &pins {
         if past_the_edge(&areas, p) {
-            by_map.entry(p.map.as_str()).or_default().push(p);
+            by_map.entry(MapName::of(&p.map)).or_default().push(p);
         }
     }
     let named = |hash: u64| spots.iter().find(|s| s.hash == hash).map(|s| s.name());
     let (mut out, mut unwalked) = (Vec::new(), Vec::new());
     for (map, pins) in by_map {
-        let frame = frame_of(&areas, map)?;
+        let frame = frame_of(&areas, &map)?;
         let r = frame[2] / PIN_RADII;
-        let level = Level::of(romfs, game, map)?;
+        let level = Level::of(romfs, game, &map)?;
         let graph = level.graph();
         let walked = out.len();
         for p in pins {
@@ -79,7 +80,7 @@ pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
             out.push(Past {
                 name: name.to_owned(),
                 hash: p.hash,
-                map: map.to_owned(),
+                map,
                 room: 0,
                 from: p.at,
                 at,
@@ -121,15 +122,15 @@ fn fountains<'a>(
 ) -> Result<Vec<Past>> {
     let inside_one = |p: &Pin| {
         p.room.is_none()
-            && !LEFT_OUT.contains(&p.map.as_str())
+            && !p.left_out()
             && framing(areas, &p.map).any(|(_, f)| inside(f, 0.0, p.at))
     };
     let fairy = |p: &Pin| named(p.hash).is_some_and(|n| n.contains(GREAT_FAIRY));
     let fairies: Vec<&Pin> = pins.iter().filter(|p| inside_one(p) && fairy(p)).collect();
-    let maps: BTreeSet<&str> = fairies.iter().map(|p| p.map.as_str()).collect();
+    let maps: BTreeSet<MapName> = fairies.iter().map(|p| MapName::of(&p.map)).collect();
     let mut out = Vec::new();
     for map in maps {
-        let level = Level::of(romfs, game, map)?;
+        let level = Level::of(romfs, game, &map)?;
         let placed = || (level.placed.iter()).map(|p| (p.name.as_str(), p.pose.at));
         let mut n = (past.iter())
             .filter(|p| p.map == map)
@@ -148,7 +149,7 @@ fn fountains<'a>(
             out.extend(held.map(|p| Past {
                 name: named(p.hash).unwrap_or_default().to_owned(),
                 hash: p.hash,
-                map: map.to_owned(),
+                map,
                 room: n,
                 from: p.at,
                 at: door,
@@ -200,13 +201,13 @@ fn framing<'a>(areas: &'a [Area], map: &str) -> impl Iterator<Item = (&'a Area, 
 /// such frame, and not in a grotto (which has its own room plan).
 fn past_the_edge(areas: &[Area], pin: &Pin) -> bool {
     pin.room.is_none()
-        && !LEFT_OUT.contains(&pin.map.as_str())
+        && !pin.left_out()
         && framing(areas, &pin.map).next().is_some()
         && framing(areas, &pin.map).all(|(_, f)| !inside(f, 0.0, pin.at))
 }
 
 /// The one frame `map` draws in.
-fn frame_of(areas: &[Area], map: &str) -> Result<[f32; 4]> {
+fn frame_of(areas: &[Area], map: &MapName) -> Result<[f32; 4]> {
     let frames: Vec<(&Area, [f32; 4])> = framing(areas, map).collect();
     match frames.as_slice() {
         [(_, f)] => Ok(*f),
@@ -288,6 +289,7 @@ fn entered(walk: &[[f32; 3]], frame: [f32; 4], r: f32) -> Option<[f32; 3]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr_seed::map::pins::LEFT_OUT;
 
     #[test]
     fn a_walk_pins_where_it_first_comes_a_radius_inside_the_frame() {
@@ -309,7 +311,7 @@ mod tests {
         let past = |hash: u64| Past {
             name: "FakeTemple Gift".into(),
             hash,
-            map: "FakeTown_Child".into(),
+            map: MapName::of("FakeTown_Child"),
             room: 0,
             from: [0.0; 3],
             at: [0.0; 3],
@@ -381,6 +383,6 @@ mod tests {
             Some("FakeFountain#b")
         )));
         assert!(!past(pin("FakeCave", [150.0, 0.0, 50.0], None)));
-        assert!(!past(pin(LEFT_OUT[0], [150.0, 0.0, 50.0], None)));
+        assert!(!past(pin(LEFT_OUT[0].get(), [150.0, 0.0, 50.0], None)));
     }
 }

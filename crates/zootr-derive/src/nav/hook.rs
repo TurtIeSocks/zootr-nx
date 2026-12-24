@@ -123,7 +123,7 @@ mod tests {
             return;
         };
         let book = Book::load().unwrap();
-        let placed = placements_in(&romfs, map.get()).unwrap();
+        let placed = placements_in(&romfs, map).unwrap();
         check(&targets(&romfs, &placed, pierre(&book)).unwrap());
     }
 

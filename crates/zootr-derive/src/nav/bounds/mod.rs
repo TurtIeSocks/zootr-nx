@@ -16,7 +16,7 @@ use super::floors::Round;
 use super::graph::Graph;
 use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{ActorName, actor};
+use zootr_game::known::{ActorName, MapName, actor};
 use zootr_game::placed::Placement;
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
@@ -210,7 +210,7 @@ impl fmt::Display for Where {
 }
 
 /// The room files on `map`: an area map's own, or its dungeon's.
-pub fn rooms_on<'b>(book: &'b Book, map: &str) -> Vec<&'b Room> {
+pub fn rooms_on<'b>(book: &'b Book, map: &MapName) -> Vec<&'b Room> {
     let dungeon = |node: &str| {
         Dungeon::from_name(node).is_some()
             && map
@@ -508,7 +508,7 @@ impl<'l> Sight<'l> {
             Verdict::InBounds
         };
         Where {
-            map: self.level.map.clone(),
+            map: self.level.map.to_string(),
             at: zootr_game::checks::xyz(p),
             child: self.level.child,
             under,
@@ -595,7 +595,7 @@ mod tests {
             quad(0.0, 0.0, 20.0, 10.0, -30.0),
             quad(0.0, 0.0, 10.0, 10.0, 0.0),
         ];
-        let mut level = Level::new("FakeLake", mesh(&floors), vec![]);
+        let mut level = Level::new(&MapName::of("FakeLake"), mesh(&floors), vec![]);
         level.waters = vec![Water {
             name: "FakeWater".into(),
             hash: None,

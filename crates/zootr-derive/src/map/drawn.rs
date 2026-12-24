@@ -54,7 +54,9 @@ impl Drawn {
             doors: pins::doors(&links),
             links,
             heights,
-            regions,
+            regions: (regions.into_iter())
+                .map(|(map, r)| (map.to_string(), r))
+                .collect(),
             rooms,
         })
     }

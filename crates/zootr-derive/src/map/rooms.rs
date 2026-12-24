@@ -11,6 +11,7 @@ use ounce_romfs::Romfs;
 use crate::nav::disjoint::DisjointSet;
 use crate::nav::graph::{Arc, Cross, Graph, Via, step_up};
 use crate::nav::kinds;
+use zootr_game::known::MapName;
 use zootr_game::placed;
 use zootr_game::placed::Placement;
 
@@ -26,7 +27,7 @@ pub struct Rooms {
 
 impl Rooms {
     /// `map`'s, its tiles stitched for a tiled map (Hyrule Field's).
-    pub fn load(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
+    pub fn load(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Self> {
         Ok(Self {
             mesh: crate::nav::load(romfs, game, map)?,
             placed: placed::placements_in(romfs, map)?,

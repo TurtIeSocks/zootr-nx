@@ -717,7 +717,7 @@ pub(crate) mod tests {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
-        let field = zootr_game::known::map::HYRULE_FIELD_ADULT.get();
+        let field = zootr_game::known::map::HYRULE_FIELD_ADULT;
         let mut level = crate::nav::Level::of(&romfs, game, field).unwrap();
         level.waters = waters(&romfs, game, &level.placed, |_| true).unwrap();
         let (lab, rupee) = ([-162.9, 136.0, 427.1], [-214.9, 131.3, 531.2]);
@@ -738,7 +738,7 @@ pub(crate) mod tests {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
-        let map = zootr_game::known::map::WATER_TEMPLE.get();
+        let map = zootr_game::known::map::WATER_TEMPLE;
         let level = crate::nav::Level::of(&romfs, game, map).unwrap();
         // The central pillar's chest, 7 m under the surface.
         let chest = Some(oot_api::Check::WaterTempleB1CentralPillarChest.hash());
@@ -757,7 +757,7 @@ pub(crate) mod tests {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
-        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE.get();
+        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
         let mut level = crate::nav::Level::of(&romfs, game, deku).unwrap();
         level.child = true;
         let graph = level.graph();

@@ -19,6 +19,7 @@ use crate::nav::Level;
 use crate::nav::graph::Graph;
 use crate::nav::limits::{Holder, limits};
 use zootr_game::checks;
+use zootr_game::known::MapName;
 use zootr_game::placed::map_of;
 use zootr_game::rails::Rider;
 use zootr_game::soils::{self, Soil, nearest};
@@ -53,7 +54,7 @@ pub fn every_check(romfs: &Romfs) -> Result<Vec<checks::ItemCheck>> {
 pub fn checks_in(
     romfs: &Romfs,
     every: &[checks::ItemCheck],
-    map: &str,
+    map: &MapName,
 ) -> Result<Vec<(u64, String, [f32; 3])>> {
     let placed: HashMap<u64, [f32; 3]> = (zootr_game::placed::placements_in(romfs, map)?
         .into_iter())
@@ -112,7 +113,7 @@ pub struct Landing {
 pub fn landings(
     romfs: &Romfs,
     game: &Path,
-    map: &str,
+    map: &MapName,
     ride: &soils::Ride,
     all: &[(u64, String, [f32; 3])],
 ) -> Result<Vec<Landing>> {
@@ -310,7 +311,7 @@ pub(super) fn take(here: &mut Vec<CheckOut>, hash: u64, (needs, why): (String, S
 /// and where it stands, in the child's map, where its Skulltula is.
 pub(super) fn bugged<'s>(
     soils: &'s [Soil],
-    map: &'s str,
+    map: &'s MapName,
 ) -> impl Iterator<Item = (&'s str, [f32; 3])> + 's {
     (soils.iter())
         .filter(move |s| s.child.map == map)
@@ -322,7 +323,7 @@ pub(super) fn bugged<'s>(
 /// bridge soil) plants nothing logic reads.
 pub(super) fn planted<'s>(
     soils: &'s [Soil],
-    map: &'s str,
+    map: &'s MapName,
 ) -> impl Iterator<Item = (u64, [f32; 3])> + 's {
     (soils.iter())
         .filter(move |s| s.child.map == map && s.ride.is_some())
@@ -330,7 +331,10 @@ pub(super) fn planted<'s>(
 }
 
 /// The rides that leave from `map`'s soils.
-pub(super) fn rides<'s>(soils: &'s [Soil], map: &'s str) -> impl Iterator<Item = Ride<'s>> + 's {
+pub(super) fn rides<'s>(
+    soils: &'s [Soil],
+    map: &'s MapName,
+) -> impl Iterator<Item = Ride<'s>> + 's {
     (soils.iter())
         .filter(move |s| s.adult.map == map)
         .filter_map(|s| {

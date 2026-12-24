@@ -295,7 +295,7 @@ mod tests {
     fn a_part_reached_at_any_water_level_counts() {
         needs_names!();
         let book = Book::load().unwrap();
-        let map = zootr_game::known::map::WATER_TEMPLE.get();
+        let map = zootr_game::known::map::WATER_TEMPLE;
         let rooms = super::super::rooms_on(&book, map);
         let ctxs = Ctx::for_checks().at_levels(&book.places, map);
         assert_eq!(ctxs.len(), 3, "low, middle and high");

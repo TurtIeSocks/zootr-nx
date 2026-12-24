@@ -19,7 +19,7 @@ use crate::derive::{ALWAYS, ENEMY_COUNTER};
 use crate::nav::Level;
 use crate::nav::graph::Graph;
 use zootr_edits::enemies::shuffle::shuffles_hash;
-use zootr_game::known::field;
+use zootr_game::known::{MapName, field};
 use zootr_game::placed::Placement;
 use zootr_logic::gates::{Atom, Expr as GateExpr};
 use zootr_logic::rules::defeat::DEFEAT;
@@ -342,7 +342,7 @@ impl<'k> Setters<'_, 'k> {
     pub fn gates(
         &self,
         romfs: &Romfs,
-        map: &str,
+        map: &MapName,
         floor: &Floor,
         area: bool,
         traced: &mut Traced<'k>,
@@ -364,7 +364,7 @@ impl<'k> Setters<'_, 'k> {
             let (lock, kinds) = self.lock(&name, setters, side);
             traced
                 .flags
-                .entry((name, map.to_owned()))
+                .entry((name, *map))
                 .or_insert((lock.clone(), kinds));
             traced.locks.entry(h).or_default().push(lock);
         }

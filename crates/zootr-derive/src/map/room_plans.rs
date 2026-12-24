@@ -12,6 +12,7 @@ use anyhow::Result;
 use ounce_formats::vec3::{dist, flat};
 
 use super::plan::Plan;
+use zootr_game::known::MapName;
 use zootr_logic::area_volumes::Regions;
 use zootr_logic::rules::rooms::UNDER;
 use zootr_seed::map::art::Area;
@@ -30,7 +31,7 @@ pub struct Room {
     /// Its area's name, which its pins name (`Pin::room`).
     pub id: String,
     /// The map holding it, drawn.
-    pub map: String,
+    pub map: MapName,
     /// Where its badge stands on its map.
     pub door: [f32; 3],
     /// Spots on its floor: what picks its faces.
@@ -82,15 +83,16 @@ pub struct Held<'a> {
 /// frames at its door is left out.
 pub fn rooms(
     areas: &[Area],
-    regions: &HashMap<String, Regions>,
+    regions: &HashMap<MapName, Regions>,
     held: &[Held],
 ) -> Result<Vec<Room>> {
     let grottos = zootr_seed::map::grottos::grottos()?;
     let mut out: Vec<Room> = (grottos.pins.iter())
-        .filter(|g| host(areas, regions, &g.map, g.at).is_some())
-        .map(|g| Room {
+        .map(|g| (g, MapName::of(&g.map)))
+        .filter(|(g, map)| host(areas, regions, map, g.at).is_some())
+        .map(|(g, map)| Room {
             id: g.id.clone(),
-            map: g.map.clone(),
+            map,
             door: g.at,
             on: (g.on.iter().copied())
                 .chain(held.iter().filter(|h| h.room == g.id).map(|h| h.at))
@@ -132,7 +134,7 @@ pub fn rooms(
             id.clone(),
             Room {
                 id,
-                map: p.map.clone(),
+                map: p.map,
                 door: p.at,
                 on: vec![p.from],
                 keep,
@@ -149,12 +151,12 @@ pub fn rooms(
 /// it in.
 pub fn host<'a>(
     areas: &'a [Area],
-    regions: &HashMap<String, Regions>,
-    map: &str,
+    regions: &HashMap<MapName, Regions>,
+    map: &MapName,
     at: [f32; 3],
 ) -> Option<&'a Area> {
     let framing: Vec<&Area> = (areas.iter())
-        .filter(|a| a.host.is_none() && a.maps.iter().any(|m| m.as_deref() == Some(map)))
+        .filter(|a| a.host.is_none() && a.maps.iter().any(|m| m.as_deref() == Some(map.get())))
         .filter(|a| a.frame.is_some_and(|f| inside(f, at)))
         .collect();
     let named = regions.get(map).and_then(|r| r.at(at));
@@ -288,7 +290,7 @@ pub(crate) mod tests {
     pub(crate) fn room(on: [f32; 3], keep: Keep) -> Room {
         Room {
             id: "FakeHill_Child#a".into(),
-            map: "FakeHill_Child".into(),
+            map: MapName::of("FakeHill_Child"),
             door: [0.0; 3],
             on: vec![on],
             keep,
@@ -375,9 +377,10 @@ pub(crate) mod tests {
 
     fn host_of<'a>(
         areas: &'a [Area],
-        regions: &HashMap<String, Regions>,
+        regions: &HashMap<MapName, Regions>,
         x: f32,
     ) -> Option<&'a str> {
-        host(areas, regions, "FakeHill_Child", [x, 0.0, x]).map(|a| a.name.as_str())
+        let map = MapName::of("FakeHill_Child");
+        host(areas, regions, &map, [x, 0.0, x]).map(|a| a.name.as_str())
     }
 }

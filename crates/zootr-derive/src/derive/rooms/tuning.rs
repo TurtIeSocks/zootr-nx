@@ -70,7 +70,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let map = zootr_game::known::map::SACRED_FOREST_MEADOW_ADULT.get();
+        let map = zootr_game::known::map::SACRED_FOREST_MEADOW_ADULT;
         let placed = zootr_game::placed::placements_in(&romfs, map).unwrap();
         let marker = (placed.iter())
             .find(|p| p.hash == Some(Placement::SFMPierreMarker.hash()))
