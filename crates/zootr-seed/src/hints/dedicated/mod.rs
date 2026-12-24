@@ -190,7 +190,7 @@ pub fn named(hints: &[Dedicated]) -> BTreeSet<u64> {
 mod specs;
 mod spoken;
 pub use specs::SPECS;
-pub(crate) use spoken::{article, spoken, whereabouts};
+pub(crate) use spoken::{article, phrase, spoken, whereabouts};
 
 #[cfg(test)]
 mod tests {

@@ -24,7 +24,7 @@ pub mod door;
 mod pick;
 
 pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, dedicated, named};
-pub(crate) use dedicated::{article, whereabouts};
+pub(crate) use dedicated::{article, phrase, whereabouts};
 pub use pick::{Pick, given};
 
 /// The stones' message file, without `.msbt`.
