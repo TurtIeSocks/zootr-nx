@@ -2,8 +2,6 @@
 //! the game, sweep every spot, append the results, and go again.
 
 use std::collections::BTreeSet;
-use std::fs::OpenOptions;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -15,6 +13,7 @@ use serde_json::json;
 use super::judge::Judge;
 use super::plan::{Planned, Trigger, plan};
 use super::resume::{Resume, Yielding};
+use super::rows::append;
 use super::spot::{Sweeper, press_through};
 use super::verdict::Verdict;
 use crate::dev::{self, Dev};
@@ -500,13 +499,6 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     fn note(&self, round: usize, error: &str) -> Result<()> {
         append(&self.results(), &json!({"round": round, "error": error}))
     }
-}
-
-/// Add `row` to the JSON lines file `rows`.
-pub(super) fn append(rows: &Path, row: &serde_json::Value) -> Result<()> {
-    let mut file = OpenOptions::new().create(true).append(true).open(rows)?;
-    writeln!(file, "{row}")?;
-    Ok(())
 }
 
 /// The game as a round plays it, and the setups in a row that failed.

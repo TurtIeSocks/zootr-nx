@@ -4,7 +4,6 @@
 //! tried until one is, and the side that worked is kept for future sweeps.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::Duration;
@@ -14,6 +13,7 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use super::clock::NOON;
+use super::rows::append;
 use super::spot::{arrival, gone, quiet, teleport};
 use crate::dev::{Dev, Place, Request};
 use crate::look::look_at;
@@ -224,21 +224,12 @@ impl<'a, I: Input> Pass<'a, I> {
             match self.shoot(s) {
                 Ok(line) => {
                     eprintln!("[{}/{}] {}: {:?}", i + 1, left.len(), s.hash, line.verdict);
-                    self.append(&line)?;
+                    append(&self.out.join(LINES), &line)?;
                 }
                 Err(e) if gone(&e) => return Err(e),
                 Err(e) => eprintln!("[{}/{}] {}: {e:#}", i + 1, left.len(), s.hash),
             }
         }
-        Ok(())
-    }
-
-    fn append(&self, line: &Line) -> Result<()> {
-        let path = self.out.join(LINES);
-        let mut f = (std::fs::OpenOptions::new().create(true).append(true))
-            .open(&path)
-            .with_context(|| format!("opening {}", path.display()))?;
-        writeln!(f, "{}", serde_json::to_string(line)?)?;
         Ok(())
     }
 
@@ -387,7 +378,7 @@ impl<'a, I: Input> Pass<'a, I> {
         });
         let frame = self.frame(s.hash);
         self.input.shot(&frame)?;
-        self.append(&line)?;
+        append(&self.out.join(LINES), &line)?;
         Ok(line)
     }
 
@@ -416,10 +407,7 @@ impl<'a, I: Input> Pass<'a, I> {
         // Hob's score passed a good view by.
         let tried = self.out.join(TRIES);
         std::fs::create_dir_all(&tried)?;
-        let mut log = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(self.out.join("survey.jsonl"))?;
+        let log = self.out.join("survey.jsonl");
         let mut best: Option<u32> = None;
         let mut missed = None;
         for ((side, step), at) in tries {
@@ -446,7 +434,7 @@ impl<'a, I: Input> Pass<'a, I> {
             let entry = serde_json::json!({
                 "hash": s.hash.to_string(), "side": side_name, "step": step, "seen": yes, "score": points,
             });
-            writeln!(log, "{entry}")?;
+            append(&log, &entry)?;
             let points = if yes { points.max(1) } else { 0 };
             if best.is_none_or(|p| points > p) {
                 best = Some(points);
