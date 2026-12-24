@@ -255,11 +255,13 @@ pub fn write(
 /// Kokiri Wallet with a new game), with
 /// the bag whose lines it's copied from in every language and its own
 /// lines: name (none keeps the game's, or the copy's own, `wallet::text`),
-/// get and caption.
+/// get and caption. Last, whether every seed writes them, or only one that
+/// adds the bag.
 type GetText = (
     &'static ItemName,
     &'static ItemName,
     [Option<&'static str>; 3],
+    bool,
 );
 const GET_TEXT: [GetText; 10] = [
     (
@@ -270,6 +272,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You got a Deku-nut bag!"),
             Some("Now you can carry Deku nuts! This bag fits up to 20 of them."),
         ],
+        false,
     ),
     (
         item::STICK_BAG_SMALL,
@@ -279,6 +282,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You got a Deku-stick bag!"),
             Some("Now you can carry Deku sticks! This bag fits up to 10 of them."),
         ],
+        false,
     ),
     (
         WALLET,
@@ -288,6 +292,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You got the Kokiri Wallet!"),
             Some("Now you can carry rupees! This wallet holds up to 200 of them."),
         ],
+        false,
     ),
     (
         crate::power_bracelet::BRACELET,
@@ -297,6 +302,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You got the Power Bracelet!"),
             Some("Now you can lift pots and rocks."),
         ],
+        true,
     ),
     (
         crate::bronze_scale::SCALE,
@@ -306,6 +312,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You got the Bronze Scale!"),
             Some("Now you can swim."),
         ],
+        true,
     ),
     (
         crate::rocs_feather::FEATHER,
@@ -315,6 +322,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You got Roc's Feather!"),
             Some("Now you can jump."),
         ],
+        true,
     ),
     (
         bombchu_bags::SMALL,
@@ -324,6 +332,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You found a bombchu bag!"),
             Some("Now you can carry bombchus! This bag fits up to 20 of them."),
         ],
+        false,
     ),
     (
         bombchu_bags::MEDIUM,
@@ -333,6 +342,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You got a bigger bombchu bag!"),
             Some("You can carry more bombchus now! This bag fits up to 30 of them."),
         ],
+        false,
     ),
     (
         bombchu_bags::LARGE,
@@ -342,6 +352,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You got the biggest bombchu bag!"),
             Some("You can carry a ton of bombchus now! This bag fits up to 40 of them."),
         ],
+        false,
     ),
     (
         crate::magic::meter::METER,
@@ -351,6 +362,7 @@ const GET_TEXT: [GetText; 10] = [
             Some("You got a magic meter!"),
             Some("Now you can use magic! Spells and magic items draw on this meter."),
         ],
+        true,
     ),
 ];
 
@@ -371,17 +383,9 @@ pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = ItemName> + use<> {
 pub fn captions(new_game: &NewGame) -> Copies<'static> {
     let bombchus = bombchu_bags::pooled(new_game);
     let added: Vec<_> = pooled(new_game).chain(bombchus).collect();
-    let every = [
-        crate::magic::meter::METER,
-        crate::power_bracelet::BRACELET,
-        crate::bronze_scale::SCALE,
-        crate::rocs_feather::FEATHER,
-    ];
-    let bags = GET_TEXT
-        .iter()
-        .filter(|(bag, ..)| added.contains(bag) || every.contains(bag));
+    let bags = (GET_TEXT.iter()).filter(|(bag, .., every)| *every || added.contains(bag));
     let new = bags
-        .flat_map(|(bag, like, lines)| {
+        .flat_map(|(bag, like, lines, _)| {
             let parts = TEXT_PARTS.iter().zip(lines);
             parts.filter_map(move |(part, line)| {
                 Some(CopyLine {
