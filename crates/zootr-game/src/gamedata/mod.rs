@@ -288,7 +288,7 @@ impl GameData {
     }
 
     /// [`Self::kind`] of the entry `name`.
-    pub fn table(&self, name: &str) -> Option<&str> {
+    pub fn kind_of(&self, name: &str) -> Option<&str> {
         self.kind(murmur3(name))
     }
 

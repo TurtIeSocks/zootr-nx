@@ -149,7 +149,7 @@ mod tests {
             let f = t.flags[&g.hash()];
             assert_eq!(f, Flag::Bool(murmur3(&found)), "{}", g.giver);
             if !added.contains(&found) {
-                assert_eq!(gd.table(&found), Some("Bool"), "{}", g.flow);
+                assert_eq!(gd.kind_of(&found), Some("Bool"), "{}", g.flow);
                 // An unsaved Bool clears on the next map load (#1432).
                 let slot = gd.save_slot(murmur3(&found));
                 assert_ne!(slot, Some(-1), "{} marks itself with {found}", g.giver);
@@ -315,7 +315,7 @@ mod tests {
                 let sold = s.sold().unwrap();
                 assert_eq!(t.flag(s.hash()), Some(Flag::Bool(murmur3(&sold))), "{sold}");
                 if !sold.starts_with("Rando_") {
-                    assert_eq!(gd.table(&sold), Some("Bool"), "{sold}");
+                    assert_eq!(gd.kind_of(&sold), Some("Bool"), "{sold}");
                 }
             }
         }

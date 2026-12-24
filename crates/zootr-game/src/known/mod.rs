@@ -360,7 +360,7 @@ mod tests {
             return;
         };
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
-        let flag = |hash| lookup(hash).is_some_and(|n| gd.table(n).is_some());
+        let flag = |hash| lookup(hash).is_some_and(|n| gd.kind_of(n).is_some());
         // Two are spelled in the dump only in parts, so nothing reads them here.
         sorted_right("flag", flag, |hash| lookup(hash).is_some() && !flag(hash));
     }

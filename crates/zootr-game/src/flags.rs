@@ -144,7 +144,7 @@ impl Survey {
     /// One line on what `flag` is: its expression, its setters, or that
     /// nothing in the data sets it.
     pub fn describe(&self, flag: &str) -> Result<String> {
-        let table = (self.gamedata.table(flag))
+        let table = (self.gamedata.kind_of(flag))
             .map_or_else(|| format!("not in {}", field::GAME_DATA), str::to_owned);
         if let Some(expr) = self.gamedata.expr(flag)? {
             return Ok(format!("{table}: {expr}"));

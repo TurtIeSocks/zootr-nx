@@ -763,7 +763,7 @@ fn hints_fill_every_stone_only_with_the_option_on() {
         let data = crate::game::read_built(&romfs, dir, gamedata::PATH);
         let gd = crate::gamedata::GameData::parse(&data).unwrap();
         (names.iter())
-            .filter(|n| gd.table(&hints::read_flag(n)) == Some("Bool"))
+            .filter(|n| gd.kind_of(&hints::read_flag(n)) == Some("Bool"))
             .count()
     };
     assert_eq!(read_bools(&dir.join("a")), hints::STONES);

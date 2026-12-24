@@ -136,10 +136,12 @@ impl Catalogue {
         let gd = GameData::load(romfs)?;
         let exps = gd.read_by_exps();
         let mut out = Vec::new();
-        let flagged = files.iter().filter(|n| gd.table(&played_flag(n)).is_some());
+        let flagged = files
+            .iter()
+            .filter(|n| gd.kind_of(&played_flag(n)).is_some());
         let names: BTreeSet<&String> = callers.keys().chain(&map).chain(flagged).collect();
         for name in names.into_iter().filter(|n| scene_rest(n).is_some()) {
-            let has_flag = gd.table(&played_flag(name)).is_some();
+            let has_flag = gd.kind_of(&played_flag(name)).is_some();
             // A flow that starts a cutscene reading its flag is the "only
             // once" guard, and an NPC reading it picks a line. Anything else
             // would change the world early.
