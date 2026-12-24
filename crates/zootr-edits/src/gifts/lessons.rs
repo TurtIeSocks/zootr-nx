@@ -7,11 +7,8 @@
 use super::*;
 use crate::flows::Model;
 use crate::gamedata::got_flag;
-use crate::known::ItemName;
+use crate::grid::BOTH_OCARINAS;
 use crate::settings::{At, Setting};
-
-/// Either ocarina will do for a lesson.
-const OCARINAS: [&ItemName; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
 
 /// Fit each song scene's lesson to what `drops` put there.
 pub(super) fn settle(
@@ -78,7 +75,8 @@ fn with_ocarina(flow: &mut Flowchart, held: &Model) -> Result<()> {
         let skip = without(flow, at)?;
         let skip = flow.push(skip);
         let step = flow.push(flow.events[at as usize].kind.clone());
-        let [last, first] = OCARINAS.map(|o| [(field::ACTOR, string(o.get()))]);
+        // Either ocarina will do.
+        let [last, first] = BOTH_OCARINAS.map(|o| [(field::ACTOR, string(o.get()))]);
         let other = held.ask(flow, last, step, skip)?;
         // The step's own place asks first, so whatever led to it still does.
         let cases = vec![(EventKind::YES, step), (EventKind::NO, other)];
@@ -180,7 +178,7 @@ mod tests {
             let calls = steps(&flow).unwrap();
             for step in calls {
                 let asked = flow.links_to(step);
-                assert_eq!(asked.len(), OCARINAS.len(), "{scene} #{step}");
+                assert_eq!(asked.len(), BOTH_OCARINAS.len(), "{scene} #{step}");
                 assert!(
                     asked.iter().all(|l| matches!(l, Link::Branch(_, 0))),
                     "{scene} #{step}: {asked:?}"

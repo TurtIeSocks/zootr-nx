@@ -13,6 +13,7 @@ use crate::ammo::BOMBCHU_BAGS;
 use crate::buildings::{self, BUILDINGS};
 use crate::gamedata::got_flag;
 use crate::grid::{self, Held, Section};
+use crate::grid::{NUT_BAGS, STICK_BAGS};
 use crate::known::{FlagName, ItemName, flag, item};
 use crate::pouch::Pouch;
 use crate::saved::{self, MAX_HEARTS, RUPEES};
@@ -88,24 +89,8 @@ pub const RUPEE_WORD: &str = "rupees";
 /// bag held from the start marks its ammo got, or the menu hides the slot
 /// and the first pickup shows its first-time text, as though no bag were
 /// held.
-const BAGGED: [(&ItemName, [&ItemName; 3]); 2] = [
-    (
-        item::DEKU_NUT,
-        [
-            item::NUT_BAG_SMALL,
-            item::NUT_BAG_MEDIUM,
-            item::NUT_BAG_LARGE,
-        ],
-    ),
-    (
-        item::DEKU_STICK,
-        [
-            item::STICK_BAG_SMALL,
-            item::STICK_BAG_MEDIUM,
-            item::STICK_BAG_LARGE,
-        ],
-    ),
-];
+const BAGGED: [(&ItemName, [&ItemName; 3]); 2] =
+    [(item::DEKU_NUT, NUT_BAGS), (item::DEKU_STICK, STICK_BAGS)];
 
 /// Set as the child plays for Bonooru. Until then the adult's playing is
 /// free play to him.
