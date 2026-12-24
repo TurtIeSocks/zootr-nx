@@ -14,7 +14,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 
 use crate::actors;
-use crate::actors::{Tables, actor_path};
+use crate::actors::{CopyFile, Tables, actor_path};
 use crate::checks::{GYAML, actor_list, hash_of, rehash};
 use crate::known::actor;
 use crate::settings::SilverRupees;
@@ -133,7 +133,11 @@ pub fn write(
     for (nn, _) in numbered() {
         for k in 1..=PER_PUZZLE {
             let name = marker(nn, k);
-            let files = [(actor_path(&name), BymlDoc::parse(param)?, like.clone())];
+            let files = [CopyFile {
+                path: actor_path(&name),
+                doc: BymlDoc::parse(param)?,
+                like: like.clone(),
+            }];
             actors::write_clone(builder, &marking, &name, files)?;
             tables.copy(&name, rupee)?;
             tables.name_itself(&name)?;

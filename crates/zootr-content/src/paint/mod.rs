@@ -2,7 +2,11 @@
 //! tinted by its brightness. The one copy of each, for Colors and every
 //! feature that paints a model (medallions, key tints, tunics, bags).
 
+mod canvas;
 mod look;
+
+pub use canvas::{Canvas, GOLD, sample};
+pub(crate) use canvas::{Place, Upright, lit};
 pub(crate) use look::{Corner, Host, Look};
 
 pub type Color = [u8; 3];
@@ -200,6 +204,25 @@ fn tint_texel(px: &mut [u8], color: Color) {
 /// texel is), so a painted albedo shows instead of the shine.
 pub fn matte(rgba: &mut [u8]) {
     rgba.chunks_mut(4).for_each(|px| px[0] = 0);
+}
+
+/// What `texel` gives at (`x`, `y`), in texels from the middle of the first,
+/// bilinear between the four around it. `texel` says what lies past an edge.
+pub(crate) fn bilinear<const N: usize>(
+    x: f32,
+    y: f32,
+    texel: impl Fn(i64, i64) -> [f32; N],
+) -> [f32; N] {
+    let (x0, y0) = (x.floor(), y.floor());
+    let (tx, ty) = (x - x0, y - y0);
+    let (i, j) = (x0 as i64, y0 as i64);
+    let [a, b] = [texel(i, j), texel(i + 1, j)];
+    let [c, d] = [texel(i, j + 1), texel(i + 1, j + 1)];
+    std::array::from_fn(|k| {
+        let top = a[k] * (1.0 - tx) + b[k] * tx;
+        let bottom = c[k] * (1.0 - tx) + d[k] * tx;
+        top * (1.0 - ty) + bottom * ty
+    })
 }
 
 /// A texel's brightness: Rec. 709 luma, weights out of 256.

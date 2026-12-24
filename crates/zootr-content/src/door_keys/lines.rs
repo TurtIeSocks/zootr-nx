@@ -83,10 +83,14 @@ const REFUSALS: [(&FlowName, &EntryName, Doors); 9] = [
 const IS_CHILD: (&ActorName, &EntryName) =
     (actor::PLAYER_EVENT, entry::EVENT_QUERY_PLAYER_IS_CHILD);
 
+/// What tells `building`'s names apart: its key's actor past the prefix.
+pub(super) fn suffix(building: &Building) -> &'static str {
+    building.actor.get().trim_start_matches("Item_Rando_Key")
+}
+
 /// The line `building`'s doors say locked.
 pub(super) fn label(building: &Building) -> String {
-    let key = building.actor.trim_start_matches("Item_Rando_Key");
-    format!("Rando_Locked_{key}")
+    format!("Rando_Locked_{}", suffix(building))
 }
 
 /// Every building's line.

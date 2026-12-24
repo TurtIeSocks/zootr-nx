@@ -25,6 +25,7 @@ pub use names::{Trick, Words};
 
 use crate::copies::MADE;
 use crate::foreign::{Foreign, Owner};
+use crate::items::Category;
 use crate::known::{ItemName, item};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
@@ -53,7 +54,7 @@ pub static DISGUISED: LazyLock<Vec<String>> =
 /// same seed.
 const SALT: u64 = 0x1ce7_7a95_f001_0001;
 /// The pouch categories that are junk: rupees, ammo and recovery.
-const JUNK: [&str; 3] = ["rupee", "ammo", "recovery"];
+const JUNK: [Category; 3] = [Category::Rupee, Category::Ammo, Category::Recovery];
 
 /// [`POOLED`] as the item the pool holds.
 pub fn pooled() -> ItemName {
@@ -203,8 +204,7 @@ pub fn disguise(
             None => {
                 let actor = DISGUISED.get(next).context("too many disguises")?;
                 let actor = ItemName::of(actor);
-                let label = crate::names::name_label(romfs, &shows)?
-                    .with_context(|| format!("{shows} has no name"))?;
+                let label = label(romfs, &shows)?;
                 copies.push(Foreign {
                     actor,
                     shows,
@@ -225,13 +225,17 @@ pub fn disguise(
     Ok(copies)
 }
 
+/// The label of `shows`' name, which it must have.
+fn label(romfs: &Romfs, shows: &ItemName) -> Result<String> {
+    crate::names::name_label(romfs, shows)?.with_context(|| format!("{shows} has no name"))
+}
+
 /// The copy an Archipelago seed with traps gives for each trap the room
 /// sends, so its sensor and the hook's freeze are in whether or not any of
 /// its own checks hold one.
 pub fn received(romfs: &Romfs) -> Result<Foreign> {
     let shows = RECEIVED_SHOWS;
-    let label =
-        crate::names::name_label(romfs, shows)?.with_context(|| format!("{shows} has no name"))?;
+    let label = label(romfs, shows)?;
     Ok(Foreign {
         actor: pooled(),
         shows: *shows,

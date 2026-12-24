@@ -83,7 +83,7 @@ pub fn captions() -> Vec<CopyLine> {
         .collect()
 }
 
-/// The pack a copy is built as, as [`write`] writes it, for a holder that
+/// The pack a copy is built as, as [`write()`] writes it, for a holder that
 /// stands in for it. `None` for any other item.
 pub fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     let Some(template) = template(item) else {

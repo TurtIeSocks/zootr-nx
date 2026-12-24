@@ -28,7 +28,6 @@ no_dump = [
     "crates/zootr-content/src/bronze_scale/look.rs",
     "crates/zootr-content/src/door_keys/files.rs",
     "crates/zootr-content/src/hunt/look.rs",
-    "crates/zootr-content/src/magic/look.rs",
     "crates/zootr-content/src/power_bracelet/look.rs",
     "crates/zootr-content/src/rocs_feather/look.rs",
     "crates/zootr-content/src/souls/look.rs",

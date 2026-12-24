@@ -164,9 +164,11 @@ fn animations(d: &[u8]) -> Vec<(usize, usize, usize)> {
         .collect()
 }
 
-/// The archive's skeleton: each bone's constant translation, from the
-/// animation that animates the most bones.
-fn skeleton(d: &[u8]) -> Result<HashMap<&str, Option<[f32; 3]>>> {
+/// Each bone's constant translation, by name.
+pub type Skeleton<'a> = HashMap<&'a str, Option<[f32; 3]>>;
+
+/// The archive's skeleton, from the animation that animates the most bones.
+pub fn skeleton(d: &[u8]) -> Result<Skeleton<'_>> {
     let (_, tracks, count) = (animations(d).into_iter())
         .max_by_key(|&(_, _, count)| count)
         .context("no skeletal animation in the archive")?;
@@ -179,7 +181,7 @@ fn skeleton(d: &[u8]) -> Result<HashMap<&str, Option<[f32; 3]>>> {
 }
 
 /// The length of a skeleton's leg, thigh to foot: the size of the body.
-fn leg(skeleton: &HashMap<&str, Option<[f32; 3]>>) -> Result<f64> {
+fn leg(skeleton: &Skeleton) -> Result<f64> {
     [field::LEG_2_L, field::ANKLE_L]
         .iter()
         .map(|bone| {
@@ -199,13 +201,11 @@ pub struct Resized {
     pub curves: usize,
 }
 
-/// Resize every animation in `archive` to the skeleton of `target`, an
-/// archive of the other Link's. Values shared between animations change
-/// once.
-pub fn resize(archive: &mut [u8], target: &[u8]) -> Result<Resized> {
-    let to = skeleton(target)?;
+/// Resize every animation in `archive` to the skeleton `to`, the other
+/// Link's. Values shared between animations change once.
+pub fn resize(archive: &mut [u8], to: &Skeleton) -> Result<Resized> {
     let from = skeleton(archive)?;
-    let legs = leg(&to)? / leg(&from)?;
+    let legs = leg(to)? / leg(&from)?;
     let roots = [field::ROOT, field::SKL_ROOT];
     let all = animations(archive);
     let (mut bones, mut curves) = (0, 0);
@@ -526,6 +526,7 @@ mod tests {
 mod dump_tests {
     use super::*;
     use crate::known::field;
+    use crate::paths::anim_file;
 
     /// A sleeve bone keyed in floats kept the adult's place on the child:
     /// its scale and offset are 0, so scaling those moved nothing.
@@ -534,13 +535,12 @@ mod dump_tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let read =
-            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let read = |name: &crate::known::Name| romfs.read(&anim_file(name)).unwrap();
         let child = read(field::PLAYER_CHILD_01_ANIMATION);
         let adult = read(field::PLAYER_ADULT_02_H_ANIMATION);
         let to = skeleton(&child).unwrap();
         let mut resized = adult.clone();
-        resize(&mut resized, &child).unwrap();
+        resize(&mut resized, &skeleton(&child).unwrap()).unwrap();
         let legs = leg(&to).unwrap() / leg(&skeleton(&adult).unwrap()).unwrap();
         let mut seen = HashSet::new();
         for (_, first, count) in animations(&adult) {
@@ -578,12 +578,11 @@ mod dump_tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let read =
-            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let read = |name: &crate::known::Name| romfs.read(&anim_file(name)).unwrap();
         let child = read(field::PLAYER_CHILD_01_ANIMATION);
         let adult = read(field::PLAYER_ADULT_02_H_ANIMATION);
         let mut resized = adult.clone();
-        let done = resize(&mut resized, &child).unwrap();
+        let done = resize(&mut resized, &skeleton(&child).unwrap()).unwrap();
         // The research note's counts, from the spike's script, and since then
         // the bone a lifted thing hangs from, one in each clip.
         let counts = (done.clips, done.bones, done.curves);
@@ -604,12 +603,11 @@ mod dump_tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let read =
-            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let read = |name: &crate::known::Name| romfs.read(&anim_file(name)).unwrap();
         let child = read(field::PLAYER_CHILD_01_ANIMATION);
         let adult = read(field::PLAYER_ADULT_02_ANIMATION);
         let mut resized = adult.clone();
-        resize(&mut resized, &child).unwrap();
+        resize(&mut resized, &skeleton(&child).unwrap()).unwrap();
         // Where the hold starts, and each height curve's scale and offset.
         let hold = |d: &[u8], bone: &crate::known::Name| {
             let named = |&(name, _): &(&str, usize)| name == field::LIFT_WAIT_ROCK_M.get();
@@ -649,8 +647,7 @@ mod dump_tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let read =
-            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let read = |name: &crate::known::Name| romfs.read(&anim_file(name)).unwrap();
         for name in [
             field::PLAYER_ADULT_CBA_ANIMATION,
             field::PLAYER_CHILD_CBA_ANIMATION,

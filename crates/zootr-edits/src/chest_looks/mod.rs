@@ -25,8 +25,7 @@ use crate::foreign::Foreign;
 use crate::key_tints;
 use crate::keys::{self, DUNGEONS, KeyPlace};
 use crate::known::{ActorName, ItemName, Name, actor, field, item, texture};
-use crate::marks::paint::{Canvas, GOLD, sample};
-use crate::paint::Color;
+use crate::paint::{Canvas, Color, GOLD, sample};
 use crate::paths::model_file;
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
@@ -315,8 +314,9 @@ fn paint_all(romfs: &Romfs) -> Result<Vec<Added>> {
         let template = ActorPack::load(romfs, host)?;
         for look in Look::all() {
             let [name, project, fmdb] = host_copy(host, model, look)?;
-            let [actor, (at, info, like)] = pointed_at(&template, &name, &project, &fmdb)?;
-            let inside = [actor, (at, still(info)?, like)];
+            let [actor, mut info] = pointed_at(&template, &name, &project, &fmdb)?;
+            info.doc = still(info.doc)?;
+            let inside = [actor, info];
             files.push(Added::clone_of(&template, &name, inside)?);
         }
     }

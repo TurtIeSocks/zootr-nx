@@ -198,7 +198,7 @@ impl Ammo {
     }
 }
 
-/// `pouch` as [`write`] leaves the table: a shuffled bag no longer comes
+/// `pouch` as [`write()`] leaves the table: a shuffled bag no longer comes
 /// with its ammo. An unshuffled one comes with a randomizer's new game, and
 /// with the first ammo in a Vanilla+ one, as the game has it. The latter
 /// lacks the unshuffled abilities' items too, and either lacks the souls

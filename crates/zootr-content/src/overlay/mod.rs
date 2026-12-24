@@ -88,7 +88,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, dirs: &[PathBuf]) -> Resul
     Ok(Laid { notes, files })
 }
 
-/// What [`write`] did.
+/// What [`write()`] did.
 #[derive(Debug, Default)]
 pub struct Laid {
     /// One per mod and who kept what it lost.

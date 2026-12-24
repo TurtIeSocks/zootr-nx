@@ -7,13 +7,21 @@ use ounce_romfs::{ActorPack, ModBuilder, pack_file};
 
 use super::bytes;
 
-/// `name`'s pack: `template`'s with `files` added, each `(path, doc, like)`
-/// sized in the RESTBL like the template's file `like`.
+/// A file a copy adds to its pack: its path, what it holds and the
+/// template's file it's sized like.
+pub struct CopyFile {
+    pub path: String,
+    pub doc: BymlDoc,
+    pub like: String,
+}
+
+/// `name`'s pack: `template`'s with `files` added, each sized in the RESTBL
+/// like the template's file it names.
 pub fn write_clone(
     builder: &mut ModBuilder,
     template: &ActorPack,
     name: &str,
-    files: impl IntoIterator<Item = (String, BymlDoc, String)>,
+    files: impl IntoIterator<Item = CopyFile>,
 ) -> Result<()> {
     Added::clone_of(template, name, files)?.write(builder)
 }
@@ -47,7 +55,7 @@ impl Added {
     pub fn clone_of(
         template: &ActorPack,
         name: &str,
-        files: impl IntoIterator<Item = (String, BymlDoc, String)>,
+        files: impl IntoIterator<Item = CopyFile>,
     ) -> Result<Self> {
         let (bytes, entries) = cloned(template, files)?;
         Ok(Self {
@@ -73,7 +81,7 @@ impl Added {
 pub fn clone_pack(
     template: &ActorPack,
     name: &str,
-    files: impl IntoIterator<Item = (String, BymlDoc, String)>,
+    files: impl IntoIterator<Item = CopyFile>,
 ) -> Result<ActorPack> {
     ActorPack::from_bytes(name, cloned(template, files)?.0)
 }
@@ -82,14 +90,11 @@ pub fn clone_pack(
 /// each added file's path, the file it's sized like and both sizes.
 type Cloned = (Vec<u8>, Vec<(String, String, usize, usize)>);
 
-fn cloned(
-    template: &ActorPack,
-    files: impl IntoIterator<Item = (String, BymlDoc, String)>,
-) -> Result<Cloned> {
+fn cloned(template: &ActorPack, files: impl IntoIterator<Item = CopyFile>) -> Result<Cloned> {
     let mut writer = template.writer();
     let mut added = Vec::new();
-    for (path, data, like) in files {
-        let data = data.to_binary();
+    for CopyFile { path, doc, like } in files {
+        let data = doc.to_binary();
         added.push((
             path.clone(),
             like.clone(),

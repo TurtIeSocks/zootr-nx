@@ -39,10 +39,13 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::actors::{Edit, component_edited, path_of, rewrite_with};
 use crate::known::{ActorName, ItemName, Name, actor, field, item};
+use crate::paths::anim_file;
 
 mod aim;
 mod fska;
 mod sounds;
+
+pub use sounds::{write_boots as lend_boot_sounds, write_lift as lend_lift_sounds};
 
 /// RESTBL room past a holder, shooter or animation file's new size (research
 /// note, "The multi-copy limit was the RESTBL").
@@ -53,12 +56,10 @@ const SLACK: usize = 64 << 10;
 const GROWN: &str = "Grown";
 const SMALL: &str = "Small";
 
-/// An archive a Link borrows from the other: `from`, resized to the
-/// skeleton the other Link's archive `skeleton` has, renamed with `word`
-/// for the other Link's age word.
+/// An archive a Link borrows from the other: `from`, resized to his
+/// skeleton, renamed with `word` for the other Link's age word.
 struct Archive {
     from: &'static Name,
-    skeleton: &'static Name,
     word: Word,
 }
 
@@ -80,6 +81,9 @@ struct Link {
     /// roll with the hook is the plain long roll's name with `_Hook` added,
     /// with a two-handed sword `_LSword`.
     words: &'static [&'static str],
+    /// The archive of his own whose skeleton the borrowed ones are resized
+    /// to.
+    skeleton: &'static Name,
     archives: &'static [Archive],
 }
 
@@ -93,6 +97,7 @@ const CHILD: Link = Link {
         item::WEAPON_RANGE_BOW,
     ],
     words: &["Hook", "Hammer", "Bow", "LSword"],
+    skeleton: field::PLAYER_CHILD_01_ANIMATION,
     // Every one of the adult's: a held item's clips are spread over all
     // six (the Hook's draw in 01, lock-on in 02, its shots in 02_H, poses
     // and rolls in 03, waits in 04, a two-handed sword's charge start in
@@ -102,32 +107,26 @@ const CHILD: Link = Link {
     archives: &[
         Archive {
             from: field::PLAYER_ADULT_01_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
         Archive {
             from: field::PLAYER_ADULT_02_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
         Archive {
             from: field::PLAYER_ADULT_02_H_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Own,
         },
         Archive {
             from: field::PLAYER_ADULT_03_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
         Archive {
             from: field::PLAYER_ADULT_04_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
         Archive {
             from: field::PLAYER_ADULT_CBA_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
     ],
@@ -140,41 +139,33 @@ const ADULT: Link = Link {
     from: actor::PLAYER_CHILD,
     holds: &[item::DEKU_STICK, item::WEAPON_RANGE_SLING_SHOT],
     words: &["DekuStick", "Boomerang", "Sling"],
+    skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
     // Every one of the child's, as for the child.
     archives: &[
         Archive {
             from: field::PLAYER_CHILD_01_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
         Archive {
             from: field::PLAYER_CHILD_02_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
         Archive {
             from: field::PLAYER_CHILD_03_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
         Archive {
             from: field::PLAYER_CHILD_04_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
         Archive {
             from: field::PLAYER_CHILD_CBA_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
     ],
 };
 
 const LINKS: [Link; 2] = [CHILD, ADULT];
-
-fn model(archive: &str) -> String {
-    format!("Model/{archive}.anim.bfres.zs")
-}
 
 fn events(archive: &str) -> String {
     format!("AnimationEvent/Animation/{archive}.anim.baev.zs")
@@ -207,10 +198,16 @@ impl Link {
     /// hidden, each item clip given the root of his plain one, and
     /// renamed. Its events are the original's. Hidden and rooted clips go
     /// uncounted: they follow his own archives, and some need none.
-    fn lent(&self, romfs: &Romfs, archive: &Archive, own: &Own) -> Result<(String, Vec<u8>)> {
+    fn lent(
+        &self,
+        romfs: &Romfs,
+        archive: &Archive,
+        to: &fska::Skeleton,
+        own: &Own,
+    ) -> Result<(String, Vec<u8>)> {
         let (name, from) = (self.renamed(archive)?, archive.from.get());
-        let mut bytes = romfs.read(&model(from))?;
-        let sized = fska::resize(&mut bytes, &romfs.read(&model(archive.skeleton))?)?;
+        let mut bytes = romfs.read(&anim_file(from))?;
+        let sized = fska::resize(&mut bytes, to)?;
         ensure!(sized.bones > 0 && sized.curves > 0, "{from} didn't resize");
         let unbound = fska::unbind_eyelids(&mut bytes);
         ensure!(unbound > 0, "{from} has no eyelids to unbind");
@@ -223,10 +220,12 @@ impl Link {
     /// Add each archive he borrows, as [`Link::lent`] makes it, with its
     /// events.
     fn lend(&self, romfs: &Romfs, builder: &mut ModBuilder, own: &Own) -> Result<()> {
+        let skeleton = romfs.read(&anim_file(self.skeleton))?;
+        let to = fska::skeleton(&skeleton)?;
         for archive in self.archives {
-            let (name, bytes) = self.lent(romfs, archive, own)?;
+            let (name, bytes) = self.lent(romfs, archive, &to, own)?;
             let from = archive.from.get();
-            builder.add(&model(&name), &bytes, &model(from))?;
+            builder.add(&anim_file(&name), &bytes, &anim_file(from))?;
             builder.add(&events(&name), &romfs.read(&events(from))?, &events(from))?;
         }
         Ok(())
@@ -244,7 +243,7 @@ impl Own {
     /// Read the archives `pack` plays, each file through `read`.
     fn read(read: impl Fn(&str) -> Result<Vec<u8>>, pack: &ActorPack) -> Result<Self> {
         let archives: Vec<Vec<u8>> = (own_archives(pack)?.iter())
-            .map(|name| read(&model(name)))
+            .map(|name| read(&anim_file(name)))
             .collect::<Result<_>>()?;
         let clips = (archives.iter().enumerate())
             .flat_map(|(i, d)| fska::clips(d).map(move |(clip, at)| (clip.to_string(), (i, at))))
@@ -288,7 +287,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// Lend child Link the adult's archives and effects and nothing else: the
 /// clips his graph names for the boots (`Heavy_*`, `Hover*`) and for a
 /// silver rock's lift (`Lift_*_RockM`), and the Hover Boots' dust, are only
-/// the adult's. [`write`] lends them too, so
+/// the adult's. [`write()`] lends them too, so
 /// only one of the two runs.
 pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let link = &CHILD;
@@ -301,16 +300,6 @@ pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     link.lend(romfs, builder, &own)
 }
 
-/// The child's boots sounds, for both settings: see [`sounds::write_boots`].
-pub fn lend_boot_sounds(builder: &mut ModBuilder) -> Result<()> {
-    sounds::write_boots(builder)
-}
-
-/// The child's yells as he lifts a silver rock: see [`sounds::write_lift`].
-pub fn lend_lift_sounds(builder: &mut ModBuilder) -> Result<()> {
-    sounds::write_lift(builder)
-}
-
 /// The animation graph `pack` plays, by its path in the romfs.
 fn graph(pack: &ActorPack) -> Result<String> {
     let at = crate::actors::component(&pack.param()?, field::AS_REF.get())
@@ -318,16 +307,15 @@ fn graph(pack: &ActorPack) -> Result<String> {
     Ok(format!("{}.zs", at.trim_start_matches('?')))
 }
 
-/// The archives `pack` plays, by name.
+/// The archives `pack` plays, by name. A Link plays some.
 fn own_archives(pack: &ActorPack) -> Result<Vec<String>> {
-    let animations = crate::actors::resolved(pack, &path_of(pack, field::ANIMATION_REF)?)?;
-    (array(&animations, field::ANIMATION_RESOURCES)?.iter())
-        .map(|archive| {
-            let name = (archive.as_map()?.get(field::MODEL_PROJECT_NAME.get()))
-                .with_context(|| format!("an archive of {} has no name", pack.name))?;
-            Ok(name.as_string()?.to_string())
-        })
-        .collect()
+    let names = crate::heights::archives(pack)?;
+    ensure!(
+        !names.is_empty(),
+        "{} plays no animation archive",
+        pack.name
+    );
+    Ok(names)
 }
 
 /// A file of a pack edited, and the RESTBL room it needs past its size.
@@ -522,7 +510,7 @@ mod tests {
             .collect();
         let lent: HashSet<String> = (CHILD.archives.iter())
             .flat_map(|a| {
-                let bytes = romfs.read(&model(a.from.get())).unwrap();
+                let bytes = romfs.read(&anim_file(a.from.get())).unwrap();
                 fska::clips(&bytes)
                     .map(|(c, _)| c.to_string())
                     .collect::<Vec<_>>()
@@ -557,17 +545,14 @@ mod tests {
         let mut read = vec![];
         for link in &LINKS {
             let pack = ActorPack::load(&romfs, link.who).unwrap();
-            read.extend(own_archives(&pack).unwrap().iter().map(|a| model(a)));
+            read.extend(own_archives(&pack).unwrap().iter().map(anim_file));
+            read.push(anim_file(link.skeleton));
             for archive in link.archives {
                 let name = link.renamed(archive).unwrap();
                 assert_eq!(name.len(), archive.from.len());
-                assert!(romfs.read(&model(&name)).is_err(), "{name} ships");
+                assert!(romfs.read(&anim_file(&name)).is_err(), "{name} ships");
                 assert!(names.insert(name));
-                read.extend([
-                    model(archive.from),
-                    events(archive.from),
-                    model(archive.skeleton),
-                ]);
+                read.extend([anim_file(archive.from), events(archive.from)]);
             }
         }
         read.extend([crate::known::SOUNDS, crate::known::BANKS].map(String::from));
@@ -575,6 +560,13 @@ mod tests {
         for file in read {
             assert!(romfs.has(&file), "{file}");
         }
+    }
+
+    /// What [`Link::lent`] makes of `archive`, his skeleton read for it.
+    fn lent_to(romfs: &Romfs, link: &Link, archive: &Archive, own: &Own) -> (String, Vec<u8>) {
+        let skeleton = romfs.read(&anim_file(link.skeleton)).unwrap();
+        let to = fska::skeleton(&skeleton).unwrap();
+        link.lent(romfs, archive, &to, own).unwrap()
     }
 
     #[test]
@@ -589,9 +581,9 @@ mod tests {
             let own = &mine.clips;
             assert!(own.len() > 1000, "{}: {} clips", link.who, own.len());
             for archive in link.archives {
-                let shipped = romfs.read(&model(archive.from)).unwrap();
+                let shipped = romfs.read(&anim_file(archive.from)).unwrap();
                 let shipped: Vec<&str> = fska::clips(&shipped).map(|(c, _)| c).collect();
-                let (_, lent) = link.lent(&romfs, archive, &mine).unwrap();
+                let (_, lent) = lent_to(&romfs, link, archive, &mine);
                 let lent: Vec<&str> = fska::clips(&lent).map(|(c, _)| c).collect();
                 assert_eq!(lent.len(), shipped.len());
                 for (was, now) in shipped.iter().zip(&lent) {
@@ -614,7 +606,7 @@ mod tests {
             let pack = ActorPack::load(&romfs, link.who).unwrap();
             let own = Own::read(|f| romfs.read(f), &pack).unwrap();
             for archive in link.archives {
-                let mut bytes = romfs.read(&model(archive.from.get())).unwrap();
+                let mut bytes = romfs.read(&anim_file(archive.from.get())).unwrap();
                 fska::hide(&mut bytes, |clip| own.clips.contains_key(clip));
                 let before = fska::playing(&bytes);
                 fska::rooted(&mut bytes, |clip| own.plain(link, clip)).unwrap();
@@ -637,7 +629,7 @@ mod tests {
             .unwrap();
             let (mut rooted, mut two_handed) = (0, 0);
             for archive in link.archives {
-                let (_, lent) = link.lent(&romfs, archive, &own).unwrap();
+                let (_, lent) = lent_to(&romfs, link, archive, &own);
                 for (clip, at) in fska::clips(&lent) {
                     let Some((plain, from)) = own.plain(link, clip) else {
                         continue;
@@ -683,9 +675,9 @@ mod tests {
             )
             .unwrap();
             for archive in link.archives {
-                let (_, first) = link.lent(&romfs, archive, &own).unwrap();
+                let (_, first) = lent_to(&romfs, link, archive, &own);
                 for _ in 0..3 {
-                    let (_, again) = link.lent(&romfs, archive, &own).unwrap();
+                    let (_, again) = lent_to(&romfs, link, archive, &own);
                     assert!(first == again, "{}", archive.from);
                 }
             }
@@ -762,7 +754,10 @@ mod tests {
         // His last archive under a name only the overlay ships.
         let last = own_archives(&pack).unwrap().pop().unwrap();
         let shipped = last.replacen(who.get(), &fake, 1);
-        put(&model(&shipped), &romfs.read(&model(&last)).unwrap());
+        put(
+            &anim_file(&shipped),
+            &romfs.read(&anim_file(&last)).unwrap(),
+        );
         let at = path_of(&pack, field::ANIMATION_REF).unwrap();
         let moved = at.replacen(who.get(), &fake, 1);
         let mut animations = BymlDoc::parse(pack.raw(&at).unwrap()).unwrap();

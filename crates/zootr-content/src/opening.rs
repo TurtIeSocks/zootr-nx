@@ -66,12 +66,15 @@ pub fn before_save(flow: &mut Flowchart, events: Vec<(&Actor, &str, Params)>) ->
     Ok(())
 }
 
-/// The index a write to a value that isn't a list gives.
-pub(crate) const NO_LIST: i32 = -1;
-
-/// A write to GameData in the opening: its action, the name, the entry of
-/// a list (or [`NO_LIST`]) and the value.
-pub(crate) type Write = (&'static str, String, i32, Value);
+/// A write to GameData in the opening.
+pub struct Write {
+    /// The action that makes it.
+    pub action: &'static str,
+    pub name: String,
+    /// The entry of a list it writes, `None` for a value that isn't a list.
+    pub index: Option<i32>,
+    pub value: Value,
+}
 
 /// Run `writes` in the opening, just before its autosave and in order.
 /// Each is a copy of the gear timeline's String64 write.
@@ -90,13 +93,20 @@ pub fn write_data(
         ),
     )?;
     let events = (writes.into_iter())
-        .map(|(action, name, index, value)| {
-            let mut p = params.clone();
-            flows::set(&mut p, field::GAME_DATA_NAME, flows::string(&name))?;
-            flows::set(&mut p, field::INDEX, Value::Int(vec![index]))?;
-            flows::set(&mut p, field::VALUE, value)?;
-            Ok((actor, action, p))
-        })
+        .map(
+            |Write {
+                 action,
+                 name,
+                 index,
+                 value,
+             }| {
+                let mut p = params.clone();
+                flows::set(&mut p, field::GAME_DATA_NAME, flows::string(&name))?;
+                flows::set(&mut p, field::INDEX, Value::Int(vec![index.unwrap_or(-1)]))?;
+                flows::set(&mut p, field::VALUE, value)?;
+                Ok((actor, action, p))
+            },
+        )
         .collect::<Result<_>>()?;
     flows::edit(romfs, rewrites, OPENING, |flow| before_save(flow, events))
 }
@@ -163,7 +173,7 @@ const GAUGE: [(&ActorName, &EntryName); 3] = [
 
 /// [`GAUGE`]'s calls, copied from the get flow, when `grants` holds a
 /// heart container. None otherwise.
-fn redraw(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
+fn gauge_calls(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
     if !grants.iter().any(|g| g.item == item::OBJ_HEART_CONTAINER) {
         return Ok(Vec::new());
     }
@@ -187,7 +197,7 @@ pub fn grant(romfs: &Romfs, rewrites: &mut Rewrites, grants: &[Grant]) -> Result
     }
     let (template, pouch) = inline::Models::load(romfs)?;
     let wait = inline::frame(&pouch)?;
-    let gauge = redraw(romfs, grants)?;
+    let gauge = gauge_calls(romfs, grants)?;
     flows::edit(romfs, rewrites, OPENING, |flow| {
         chain(flow, &template, &wait, grants).context("granting the starting items")?;
         let gauge = gauge.iter().map(|m| (&m.actor, m.name, m.params.clone()));

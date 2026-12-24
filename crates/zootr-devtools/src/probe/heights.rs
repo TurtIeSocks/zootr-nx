@@ -41,7 +41,9 @@ fn another_game() -> Foreign {
     Foreign {
         actor: zootr_content::foreign::actor(1),
         shows: *zootr_content::foreign::STAND_IN,
-        model: Some(zootr_content::foreign::class_model("filler")),
+        model: Some(zootr_content::foreign::class_model(
+            zootr_content::foreign::Class::Filler,
+        )),
         owner: Owner::Player {
             item: "Item".into(),
             player: "Player2".into(),

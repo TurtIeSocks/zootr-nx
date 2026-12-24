@@ -85,7 +85,7 @@ pub fn write(
     tables.plain_deal(&names)
 }
 
-/// The pack a copy is built as, the same as [`write`] writes it, for a
+/// The pack a copy is built as, the same as [`write()`] writes it, for a
 /// holder that stands in for it. `None` for any other item.
 pub fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     let Some((_, is_pouch)) = copy_of(item) else {

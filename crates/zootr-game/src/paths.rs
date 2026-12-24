@@ -10,6 +10,11 @@ pub fn model_file(project: &str, fmdb: &str) -> String {
     format!("Model/{project}.{fmdb}.bfres.zs")
 }
 
+/// Model project `project`'s animation archive.
+pub fn anim_file(project: impl std::fmt::Display) -> String {
+    format!("Model/{project}.anim.bfres.zs")
+}
+
 /// Texture `kind` of the model named `name`.
 pub fn texture_path(name: &str, kind: &str) -> String {
     format!("Tex/Mt_{name}_{kind}.bntx.zs")

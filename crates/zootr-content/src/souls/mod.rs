@@ -188,7 +188,7 @@ fn copied<'a>(soul: &'a Soul, model: &'a str) -> Copied<'a> {
     }
 }
 
-/// `item`'s pack, if it's a soul, built as [`write`] writes it.
+/// `item`'s pack, if it's a soul, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Option<ActorPack>> {
     let Some((n, soul)) = numbered(item) else {
         return Ok(None);

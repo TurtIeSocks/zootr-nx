@@ -139,7 +139,7 @@ impl MenuSlot {
 }
 
 /// The shared slots a seed cycles: those whose setting is on, and the trade
-/// and mask slots wherever Link can hold several ([`several`]), or all but
+/// and mask slots wherever Link can hold several ([`several()`]), or all but
 /// one would be out of reach. Each item's ages are the row's, opened to the
 /// child where a Both Ages toggle on opens it.
 pub struct Cycled {

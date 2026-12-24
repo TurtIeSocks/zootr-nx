@@ -1,6 +1,8 @@
 //! The item catalogue: every actor pack whose ActorParam points at a
 //! PouchContentParam, which is what makes an actor something Link can own.
 
+use std::fmt;
+
 use anyhow::Result;
 use ounce_formats::{BymlMap, par_map};
 use ounce_romfs::{ActorPack, Romfs, pack_file};
@@ -9,19 +11,57 @@ pub use zootr_raw::params::{component, follow, plain, scalar, show};
 use crate::flags::pack_actors;
 use crate::known::{ItemName, field};
 
+/// The pouch's `Category` of an item, declared in the order of their names,
+/// which lists sort by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Category {
+    /// One [`CATEGORIES`] doesn't name.
+    Unknown,
+    Ammo,
+    Boots,
+    Head,
+    Item,
+    Key,
+    Ranged,
+    Recovery,
+    Rupee,
+    Shield,
+    Sword,
+    Tunic,
+}
+
+impl fmt::Display for Category {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.pad(match self {
+            Self::Unknown => "?",
+            Self::Ammo => "ammo",
+            Self::Boots => "boots",
+            Self::Head => "head",
+            Self::Item => "item",
+            Self::Key => "key",
+            Self::Ranged => "ranged",
+            Self::Recovery => "recovery",
+            Self::Rupee => "rupee",
+            Self::Shield => "shield",
+            Self::Sword => "sword",
+            Self::Tunic => "tunic",
+        })
+    }
+}
+
 /// `Category` hashes, named by their members since the real enum names
 /// aren't known. Swords have no `Category` at all.
-const CATEGORIES: &[(u32, &str)] = &[
-    (957554845, "item"),
-    (1879595265, "key"),
-    (1399920009, "ranged"),
-    (1499870550, "ammo"),
-    (995674644, "rupee"),
-    (1343561467, "recovery"),
-    (4046851590, "head"),
-    (3520794636, "shield"),
-    (2000767247, "boots"),
-    (318723218, "tunic"),
+const CATEGORIES: &[(u32, Category)] = &[
+    (957554845, Category::Item),
+    (1879595265, Category::Key),
+    (1399920009, Category::Ranged),
+    (1499870550, Category::Ammo),
+    (995674644, Category::Rupee),
+    (1343561467, Category::Recovery),
+    (4046851590, Category::Head),
+    (3520794636, Category::Shield),
+    (2000767247, Category::Boots),
+    (318723218, Category::Tunic),
 ];
 
 pub struct Item {
@@ -32,13 +72,20 @@ pub struct Item {
 }
 
 impl Item {
-    /// The name of the pouch's `Category`, `sword` when it has none.
-    pub fn category(&self) -> &'static str {
+    /// The item's pouch category, [`Category::Sword`] when it has none.
+    pub fn category(&self) -> Category {
         let hash = self.field("Category");
         CATEGORIES
             .iter()
             .find(|(h, _)| h.to_string() == hash)
-            .map_or(if hash == "-" { "sword" } else { "?" }, |c| c.1)
+            .map_or(
+                if hash == "-" {
+                    Category::Sword
+                } else {
+                    Category::Unknown
+                },
+                |c| c.1,
+            )
     }
 
     /// A field as text, `-` when missing.

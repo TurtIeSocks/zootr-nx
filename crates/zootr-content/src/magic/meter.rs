@@ -6,15 +6,15 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{PLAIN_DEAL, Tables, clone_pack, write_clone};
-use crate::copies::copied;
+use crate::actors::{PLAIN_DEAL, Tables, clone_pack};
+use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::known::{ItemName, field, item, ours};
 use crate::made::{Made, edit_own_row, write_icon};
 use crate::paint::{self, Band, Host, Hues, Look};
+use crate::paths::icon_path;
 
 use super::SIZE;
-use super::look::ICON;
 
 pub const METER: &ItemName = ours::name::MAGIC_METER;
 
@@ -57,7 +57,7 @@ fn paint(rgba: &mut [u8]) {
 
 /// The copy's icon, decoded: Doubled Magic's painted green.
 fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
-    painted(&romfs.read(ICON)?)
+    painted(&romfs.read(&icon_path(LIKE))?)
 }
 
 /// Doubled Magic's icon file `data`, decoded and painted green.
@@ -71,7 +71,7 @@ fn model() -> String {
     LOOK.name(1)
 }
 
-/// The Magic Meter's pack, if `item` is it, built as [`write`] writes it.
+/// The Magic Meter's pack, if `item` is it, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != METER {
         return Ok(None);
@@ -91,17 +91,13 @@ fn game_data(root: &mut Byml) -> Result<()> {
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let model = Host::read(romfs, &LOOK)?.paint_with(builder, 1, &paint)?;
     let template = ActorPack::load(romfs, LIKE)?;
-    write_clone(builder, &template, METER, copied(&template, METER, &model)?)?;
-    tables.copy_item(METER, LIKE)?;
-    tables.name_itself(METER)?;
-    tables.show(METER, LIKE, &model)?;
+    copies::copy(builder, tables, &template, METER, &model, true)?;
     edit_own_row(tables, METER, |row| {
         row.insert(SIZE.into(), Byml::I32(SINGLE));
         row.insert(field::POUCH_SPECIAL_DEAL.get().into(), PLAIN_DEAL.into());
     })?;
-    let data = romfs.read(ICON)?;
-    let t = painted(&data)?;
-    write_icon(builder, METER, ICON, &data, &t).context("the Magic Meter's icon")
+    let like = icon_path(LIKE);
+    write_icon(romfs, builder, METER, &like, painted).context("the Magic Meter's icon")
 }
 
 /// The Magic Meter, in every seed as the Power Bracelet is: starting with it

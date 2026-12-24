@@ -66,7 +66,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     tables.plain_deal(&[*PIECE])
 }
 
-/// The piece's pack, the same as [`write`] writes it, for a holder that
+/// The piece's pack, the same as [`write()`] writes it, for a holder that
 /// stands in for it. `None` for any other item.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != PIECE {
@@ -86,7 +86,7 @@ fn own(medallion: &ActorPack) -> Result<Shows<'_>> {
     })
 }
 
-/// Its model's name and mesh, as [`write`] writes it: the triangle, not
+/// Its model's name and mesh, as [`write()`] writes it: the triangle, not
 /// the medallion it's made from, so `probe heights` measures it.
 fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
     let host = Host::read(romfs, &LOOK)?;

@@ -18,8 +18,9 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, murmur3};
 use ounce_romfs::{ActorPack, pack_path};
 
-use crate::actors::{actor_path, component, doc, raw, renamed, resolved, with_ref, work};
+use crate::actors::{CopyFile, actor_path, component, doc, raw, renamed, resolved, with_ref, work};
 use crate::checks::{self, DYNAMIC, GYAML};
+use crate::copies::letter_of;
 use crate::known::{ActorName, actor, field};
 use crate::standins::chain::each_row;
 
@@ -33,9 +34,6 @@ pub const TABLE: &str = "Dynamic.Drop__DropTable";
 /// The actors each lifter is dealt, by host.
 pub type Dealt = BTreeMap<String, BTreeSet<String>>;
 
-/// A file a copy adds: its path, its doc and the host file it's sized like.
-type File = (String, BymlDoc, String);
-
 /// Whether `holder` drops as it's lifted, so its drop goes in its copy's
 /// tables, named in its placement's [`TABLE`].
 pub fn lifts(holder: &str) -> bool {
@@ -47,7 +45,7 @@ pub fn lifts(holder: &str) -> bool {
 pub fn dropped(placement: &Byml) -> Option<&str> {
     let dynamic = placement.look(DYNAMIC)?;
     let copy = checks::str_field(placement, GYAML)
-        .is_some_and(|g| (LIFTERS.iter()).any(|l| super::marked(l.get()).is_ok_and(|m| m == g)));
+        .is_some_and(|g| (LIFTERS.iter()).any(|l| letter_of(g, l.get()) == Some(super::MARK)));
     checks::str_field(dynamic, checks::DROP_ACTOR).or_else(|| {
         copy.then(|| checks::str_field(dynamic, field::DROP_DROP_TABLE))
             .flatten()
@@ -61,9 +59,9 @@ pub fn dropped(placement: &Byml) -> Option<&str> {
 pub(super) fn own_drops(
     host: &ActorPack,
     name: &str,
-    actor: File,
+    mut actor: CopyFile,
     dealt: &BTreeSet<String>,
-) -> Result<(File, Vec<File>)> {
+) -> Result<(CopyFile, Vec<CopyFile>)> {
     let param = host.param()?;
     let Some(drop_like) = component(&param, field::DROP_REF).map(|r| pack_path(&r)) else {
         return Ok((actor, Vec::new()));
@@ -90,25 +88,22 @@ pub(super) fn own_drops(
         .and_then(|s| s.as_array().ok()?.first()?.as_string().ok())
         .map(|s| pack_path(s))
         .with_context(|| format!("{}'s break drops from no sub-table", host.name))?;
-    let mut files: Vec<File> = Vec::new();
+    let mut files: Vec<CopyFile> = Vec::new();
     let mut listed = tables;
     for dropped in dealt {
         let own = |like: &str, end: &str| renamed(like, &format!("{name}_{dropped}{end}"));
         let named = (field::DROP_TABLE_NAME.get(), text(dropped));
 
         let at = own(&lift, "_Lift");
-        files.push((
-            at.clone(),
-            edited(
-                host,
-                &lift,
-                [
-                    named.clone(),
-                    (field::SUB_TABLE_LIST.get(), Byml::Array(vec![])),
-                ],
-            )?,
-            lift.clone(),
-        ));
+        let keys = [
+            named.clone(),
+            (field::SUB_TABLE_LIST.get(), Byml::Array(vec![])),
+        ];
+        files.push(CopyFile {
+            path: at.clone(),
+            doc: edited(host, &lift, keys)?,
+            like: lift.clone(),
+        });
         listed.push(text(&work(&at)));
 
         let sub = own(&sub_like, "");
@@ -117,23 +112,28 @@ pub(super) fn own_drops(
             Byml::Array(vec![text(&work(&sub))]),
         );
         let at = own(&broken, "");
-        files.push((
-            at.clone(),
-            edited(host, &broken, [named, subs])?,
-            broken.clone(),
-        ));
+        files.push(CopyFile {
+            path: at.clone(),
+            doc: edited(host, &broken, [named, subs])?,
+            like: broken.clone(),
+        });
         listed.push(text(&work(&at)));
-        files.push((sub, dropping(host, &sub_like, dropped)?, sub_like.clone()));
+        files.push(CopyFile {
+            path: sub,
+            doc: dropping(host, &sub_like, dropped)?,
+            like: sub_like.clone(),
+        });
     }
     let at = renamed(&drop_like, name);
     let drops = edited(host, &drop_like, [(list, Byml::Array(listed))])?;
-    files.push((at.clone(), drops, drop_like));
-    let (path, actor, like) = actor;
-    let actor = doc(
-        with_ref(actor.root.as_map()?, field::DROP_REF, &at)?,
-        &actor,
-    );
-    Ok(((path, actor, like), files))
+    files.push(CopyFile {
+        path: at.clone(),
+        doc: drops,
+        like: drop_like,
+    });
+    let pointed = with_ref(actor.doc.root.as_map()?, field::DROP_REF, &at)?;
+    actor.doc = doc(pointed, &actor.doc);
+    Ok((actor, files))
 }
 
 /// Whether drop table `table` drops as its actor is lifted.

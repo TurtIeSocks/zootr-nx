@@ -8,7 +8,7 @@ use ounce_romfs::ActorPack;
 
 use crate::actors::{MODEL, path_of, resolved};
 use crate::known::{Name, field};
-use crate::paths::model_file;
+use crate::paths::{anim_file, model_file};
 
 /// Reads a romfs file as the mod has it so far: a key copy's model is the
 /// seed's, not the dump's (`ModBuilder::read`).
@@ -49,7 +49,7 @@ pub enum Anim {
 impl Variation {
     /// The archive it plays from.
     pub fn archive(&self) -> String {
-        format!("Model/{}.anim.bfres.zs", self.project)
+        anim_file(&self.project)
     }
 }
 

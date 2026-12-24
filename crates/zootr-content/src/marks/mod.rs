@@ -9,7 +9,7 @@
 //! check shows the marked cow ([`COW`]), which `cows` points its copies at.
 
 mod lifted;
-pub mod paint;
+mod paint;
 mod shrubs;
 
 pub use lifted::{Dealt, TABLE, dropped, lifts};
@@ -18,15 +18,15 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, rename, repaint, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{Tables, write_clone};
+use crate::actors::{CopyFile, Tables, write_clone};
 use crate::checks::{self, GYAML};
-use crate::copies::lettered;
-use crate::copies::pointed_at;
+use crate::copies::{lettered, pointed_at};
 use crate::known::{ActorName, Name, actor, field, texture};
-use crate::paths::model_file;
+use crate::paint::{Canvas, Upright};
+use crate::paths::{anim_file, model_file};
 use crate::rsdb::Tags;
 use crate::textures;
-use paint::{Canvas, Mark, Upright};
+use paint::Mark;
 
 /// How a model's copy is painted.
 #[derive(Clone, Copy)]
@@ -477,6 +477,7 @@ const LAZY_ONLY: [&ActorName; 1] = [actor::LAND_KOKIRI_PLANT_G_01];
 
 /// Whether `name` is one of [`LAZY_ONLY`], marked or not.
 pub fn lazy_only(name: &str) -> bool {
+    // Its copy swaps a word, not the class letter `letter_of` reads.
     (LAZY_ONLY.iter()).any(|a| *a == name || marked(a).is_ok_and(|copy| copy == name))
 }
 
@@ -527,17 +528,15 @@ fn copy_files(
     template: &ActorPack,
     model: &Model,
     dealt: &std::collections::BTreeSet<String>,
-) -> Result<Vec<(String, BymlDoc, String)>> {
+) -> Result<Vec<CopyFile>> {
     let name = marked(&template.name)?;
     let project = marked(model.project)?;
-    let [actor, (at, info, like)] = pointed_at(template, &name, &project, &marked(model.fmdb)?)?;
-    let info = if model.colored {
-        colored_by(info, model.project, &project)?
-    } else {
-        info
-    };
+    let [actor, mut info] = pointed_at(template, &name, &project, &marked(model.fmdb)?)?;
+    if model.colored {
+        info.doc = colored_by(info.doc, model.project, &project)?;
+    }
     let (actor, drops) = lifted::own_drops(template, &name, actor, dealt)?;
-    Ok([actor, (at, info, like)].into_iter().chain(drops).collect())
+    Ok([actor, info].into_iter().chain(drops).collect())
 }
 
 /// `model`'s marked copy, naming its marked albedos, and its color
@@ -553,11 +552,6 @@ fn write_model(romfs: &Romfs, builder: &mut ModBuilder, model: &Model) -> Result
         builder.add(&anim_file(&project), &copy, &like)?;
     }
     Ok(())
-}
-
-/// A project's color animation.
-fn anim_file(project: &str) -> String {
-    format!("Model/{project}.anim.bfres.zs")
 }
 
 /// `data`, `project`'s color animation, renamed as its marked copy's: its
@@ -731,6 +725,17 @@ pub fn mark(actor: &mut Byml) -> Result<bool> {
 mod tests {
     use super::*;
 
+    /// An eager gate on one crashes the game, whatever name it stands under.
+    #[test]
+    fn a_marked_leafy_plant_is_still_gated_lazily() {
+        needs_names!();
+        for plant in LAZY_ONLY {
+            assert!(lazy_only(plant));
+            assert!(lazy_only(&marked(plant).unwrap()), "{plant}");
+        }
+        assert!(!lazy_only(actor::OBJ_PLANT_GRASS_A_03));
+    }
+
     #[test]
     fn a_copy_names_its_marked_albedo_and_its_hosts_other_textures() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -820,8 +825,8 @@ mod tests {
         }
         let host = ActorPack::load(&romfs, actor::ENEMY_FLYING_POT_ICE_CAVERN).unwrap();
         let project = marked(FLYING_POT.project).unwrap();
-        let [_, (_, info, _)] = pointed_at(&host, "Enemy_FakePot", &project, &project).unwrap();
-        let info = colored_by(info, FLYING_POT.project, &project).unwrap();
+        let [_, info] = pointed_at(&host, "Enemy_FakePot", &project, &project).unwrap();
+        let info = colored_by(info.doc, FLYING_POT.project, &project).unwrap();
         let anims = &info.root.as_map().unwrap()[field::MODEL_VARIATION_ANIMS.get()];
         let fmab = anims.as_array().unwrap()[0].as_map().unwrap()[field::FMAB.get()].clone();
         let Byml::String(fmab) = fmab else {

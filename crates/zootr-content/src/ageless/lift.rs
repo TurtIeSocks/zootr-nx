@@ -23,10 +23,11 @@ pub enum Grade {
 impl Grade {
     /// The game's value for it: its name's hash.
     fn value(self) -> Byml {
-        Byml::U32(murmur3(match self {
-            Self::Middle => "Middle",
-            Self::High => "High",
-        }))
+        let name = match self {
+            Self::Middle => field::MIDDLE,
+            Self::High => field::HIGH,
+        };
+        Byml::U32(murmur3(name.get()))
     }
 }
 

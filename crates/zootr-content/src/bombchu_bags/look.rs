@@ -1,6 +1,6 @@
 //! How a Bombchu Bag looks: its bomb bag's model painted the Bombchu's
 //! blue, and the Small's bomb drawn as a Bombchu. The guard lets this file
-//! spell out its icons.
+//! spell out its models' and shapes' names.
 
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
@@ -13,17 +13,10 @@ use ounce_formats::{
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::BOMB_BAGS;
-use crate::known::ItemName;
+use crate::known::{ItemName, item};
+use crate::made;
 use crate::paint::{self, Band, Host, Hues, Look};
-use crate::paths::model_path;
-
-/// Each bomb bag's pouch icon, smallest first, which its Bombchu Bag's is
-/// painted from.
-const ICONS: [&str; 3] = [
-    "UI/Tex/Icon/Item_BombBag_Small.bntx.zs",
-    "UI/Tex/Icon/Item_BombBag_Medium.bntx.zs",
-    "UI/Tex/Icon/Item_BombBag_Large.bntx.zs",
-];
+use crate::paths::{icon_path, model_path, texture_path};
 
 /// Each bag's look: its bomb bag's model and textures, the albedo in the
 /// Bombchu's colors ([`colors`]). A copy's name is as long as its host's (`paint::Look`), so the
@@ -57,7 +50,7 @@ fn albedo(romfs: &Romfs, at: usize) -> Result<impl Fn(&mut [u8])> {
     let bands = colors(romfs)?;
     let stripes = match at {
         0 => {
-            let alb = |at: usize| crate::textures::path(&format!("Mt_{}_Alb", LOOKS[at].host));
+            let alb = |at: usize| texture_path(LOOKS[at].host.get(), "Alb");
             let small = top_level(&romfs.read(&alb(0))?)?;
             Some(resample(&romfs.read(&alb(1))?, small.width, small.height)?)
         }
@@ -74,7 +67,7 @@ fn albedo(romfs: &Romfs, at: usize) -> Result<impl Fn(&mut [u8])> {
 /// Bag `at`'s icon, decoded: its bomb bag's, in the Bombchu's colors as
 /// its model's albedo is.
 pub(super) fn painted_icon(romfs: &Romfs, at: usize) -> Result<Texture> {
-    let mut t = top_level(&romfs.read(ICONS[at])?)?;
+    let mut t = top_level(&romfs.read(&icon_path(BOMB_BAGS[at]))?)?;
     paint::shift(&mut t.rgba, &colors(romfs)?);
     Ok(t)
 }
@@ -82,12 +75,9 @@ pub(super) fn painted_icon(romfs: &Romfs, at: usize) -> Result<Texture> {
 /// Writes bag `at`'s painted icon under its own name, as the Magic Meter's
 /// is, so a screen drawing the bag's icon draws a Bombchu Bag.
 pub(super) fn write_icon(romfs: &Romfs, builder: &mut ModBuilder, at: usize) -> Result<()> {
-    let like = ICONS[at];
-    let data = romfs.read(like)?;
-    let painted = painted_icon(romfs, at)?;
-    let own = like.replace(BOMB_BAGS[at].get(), super::BAGS[at].get());
-    let data = redraw(&data, &painted.rgba, |_, _| false)?;
-    (builder.add(&own, &data, like)).with_context(|| format!("{}'s icon", super::BAGS[at]))
+    let (bag, like) = (super::BAGS[at], icon_path(BOMB_BAGS[at]));
+    made::write_icon(romfs, builder, bag, &like, |_| painted_icon(romfs, at))
+        .with_context(|| format!("{bag}'s icon"))
 }
 
 /// Each bag band and the color it moves to, read from the Bombchu's
@@ -163,7 +153,6 @@ const SWAPS: [(&str, &str); 2] = [
     ("Bomb_2__Mt_Obj_Bomb", "Body__Mt_Item_Bombchu"),
     ("Metal_1_1__Mt_Obj_Bomb_Metal", "Beard__Mt_Item_Bombchu_Mtl"),
 ];
-const CHU: &str = "Item_Bombchu";
 /// The bomb's textures' prefix, and the copies' as long, so the bag's
 /// model names them in the same bytes. The copies are the bomb's files
 /// redrawn with the Bombchu's texels: its own are named longer.
@@ -183,7 +172,7 @@ fn textures(prefix: &str, kind: &str) -> String {
 /// textures named [`OURS`]. The bombs share one shape and one cap shape,
 /// each bomb's vertices on a bone of its own.
 fn chus(romfs: &Romfs, bag: &[u8]) -> Result<Vec<u8>> {
-    let chu = romfs.read(&model_path(CHU))?;
+    let chu = romfs.read(&model_path(item::BOMBCHU.get()))?;
     let parts = (SWAPS.iter())
         .map(|(_, part)| lods(&chu, part))
         .collect::<Result<Vec<_>>>()?;
@@ -320,7 +309,7 @@ mod tests {
             return;
         };
         let bag = romfs.read(&model_path(LOOKS[0].host)).unwrap();
-        let chu = romfs.read(&model_path(CHU)).unwrap();
+        let chu = romfs.read(&model_path(item::BOMBCHU.get())).unwrap();
         let ours = chus(&romfs, &bag).unwrap();
         let (lo, hi) = bounds(SWAPS.map(|(s, _)| positions(&bag, s).unwrap()).concat());
         for (shape, part) in SWAPS {
@@ -350,11 +339,11 @@ mod tests {
         };
         let chu = top_level(&romfs.read(&textures(CHU_TEXTURES, "Alb")).unwrap()).unwrap();
         let navy = paint::mean(&chu.rgba, NAVY).unwrap();
-        let alb = |at: usize| crate::textures::path(&format!("Mt_{}_Alb", LOOKS[at].host));
+        let alb = |at: usize| texture_path(LOOKS[at].host.get(), "Alb");
         let red = |px: &[u8]| RED.iter().any(|&h| paint::mean(px, h).is_some());
         let medium = top_level(&romfs.read(&alb(1)).unwrap()).unwrap().rgba;
         for (at, look) in LOOKS.iter().enumerate() {
-            let path = crate::textures::path(&format!("Mt_{}_Alb", look.host));
+            let path = texture_path(look.host.get(), "Alb");
             let before = top_level(&romfs.read(&path).unwrap()).unwrap().rgba;
             let mut rgba = before.clone();
             albedo(&romfs, at).unwrap()(&mut rgba);

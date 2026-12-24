@@ -94,6 +94,7 @@ mod tests {
 
     use super::*;
     use crate::actors::{MODEL, POUCH, Tables, component, path_of, resolved, row};
+    use crate::items::Category;
     use crate::known::{ItemName, actor, item};
     use crate::progressive::Lines;
 
@@ -160,7 +161,7 @@ mod tests {
         let ammo: Vec<_> = (held.into_iter())
             .filter(|i| {
                 let item = crate::items::get(&romfs, i).unwrap();
-                item.is_some_and(|it| it.category() == "ammo")
+                item.is_some_and(|it| it.category() == Category::Ammo)
             })
             .collect();
         assert!(ammo.contains(item::OBJ_ARROW_BUNDLE_SMALL));

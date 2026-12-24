@@ -4,6 +4,9 @@
 //! own, which only a map's static half can hold: a door in the other half
 //! moves there.
 
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
+
 use anyhow::{Context, Result, ensure};
 use oot_api::{Holds, Placement};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
@@ -194,6 +197,8 @@ fn anchor(romfs: &Romfs, root: &mut Byml) -> Result<()> {
         .filter_map(hash_of)
         .collect();
     let mut anchors = Vec::new();
+    // Each kind's side, found once: it loads an actor pack.
+    let mut sides = HashMap::new();
     for door in actors.iter_mut() {
         let Some(hash) = hash_of(door).filter(|h| building_of(*h).is_some()) else {
             continue;
@@ -209,7 +214,13 @@ fn anchor(romfs: &Romfs, root: &mut Byml) -> Result<()> {
         if checks::linked(door).any(|h| knocks.contains(&h)) {
             continue;
         }
-        let side = outside(romfs, &kind)?;
+        let side = match sides.entry(kind) {
+            Entry::Occupied(found) => *found.get(),
+            Entry::Vacant(new) => {
+                let side = outside(romfs, new.key())?;
+                *new.insert(side)
+            }
+        };
         let out = rotation(pose.rotate).map(|row| side * row[2]);
         // Each anchor faces the door.
         let yaw = (-out[0]).atan2(-out[2]);
@@ -255,7 +266,6 @@ pub(super) fn link(from: u64, to: u64) -> Byml {
 /// The anchor `name` placed as `hash` at `at`, turned by `yaw`.
 fn stood(name: &Name, hash: u64, at: [f32; 3], yaw: f32) -> Byml {
     let text = |s: &str| Byml::String(s.into());
-    let floats = |v: [f32; 3]| Byml::Array(v.map(Byml::Float).to_vec());
     let own = Byml::Map(BymlMap::from_iter([("ID".into(), Byml::U64(hash))]));
     let placement = BymlMap::from_iter([("Placement".into(), own)]);
     Byml::Map(BymlMap::from_iter([
@@ -263,8 +273,8 @@ fn stood(name: &Name, hash: u64, at: [f32; 3], yaw: f32) -> Byml {
         ("Hash".into(), Byml::U64(hash)),
         ("Name".into(), text(name)),
         ("Phive".into(), Byml::Map(placement)),
-        (ROTATE.into(), floats([0.0, yaw, 0.0])),
-        (TRANSLATE.into(), floats(at)),
+        (ROTATE.into(), checks::triple([0.0, yaw, 0.0])),
+        (TRANSLATE.into(), checks::triple(at)),
     ]))
 }
 

@@ -10,14 +10,14 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Texture};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 
 use crate::actors::{
-    TABLE, Tables, clone_pack, component, doc, path_of, pouch_actor, raw, renamed, resolved,
-    with_ref, write_clone,
+    CopyFile, TABLE, Tables, clone_pack, component, doc, path_of, pouch_actor, raw, renamed,
+    resolved, with_ref, write_clone,
 };
 pub use crate::ammo::BOMBCHU_BAGS as BAGS;
 use crate::copies;
 use crate::gamedata;
 use crate::known::{ItemName, field, item, ours};
-use crate::made::Made;
+use crate::made::{Made, own_rows};
 use crate::rsdb;
 use crate::settings::{Bombchus, NewGame};
 
@@ -99,8 +99,8 @@ fn own(map: &mut BymlMap, list: &str, slot: &str) -> Result<()> {
 }
 
 /// `name`'s GameParameterTable and expansion, copied from `template`'s
-/// and holding Bombchus alone. Each is `(path, doc, the file it copies)`.
-fn expansion(template: &ActorPack, bag: &ItemName) -> Result<[(String, BymlDoc, String); 2]> {
+/// and holding Bombchus alone.
+fn expansion(template: &ActorPack, bag: &ItemName) -> Result<[CopyFile; 2]> {
     let table_like = path_of(template, TABLE)?;
     let table_doc = BymlDoc::parse(&raw(template, &table_like)?)?;
     let table = table_doc.root.as_map()?;
@@ -110,33 +110,32 @@ fn expansion(template: &ActorPack, bag: &ItemName) -> Result<[(String, BymlDoc, 
     let mut expansion = resolved(template, &expansion_like)?;
     own(&mut expansion, EXPANDS, SLOT_FIELD)?;
     let table = with_ref(table, EXPANSION, &expansion_at)?;
-    Ok([
-        (
-            renamed(&table_like, bag),
-            doc(table, &table_doc),
-            table_like,
-        ),
-        (expansion_at, doc(expansion, &expansion_doc), expansion_like),
-    ])
+    let table = CopyFile {
+        path: renamed(&table_like, bag),
+        doc: doc(table, &table_doc),
+        like: table_like,
+    };
+    let expansion = CopyFile {
+        path: expansion_at,
+        doc: doc(expansion, &expansion_doc),
+        like: expansion_like,
+    };
+    Ok([table, expansion])
 }
 
 /// `name`'s files over `template`'s pack: its own actor, model info
 /// (showing `model`) and pouch content as a key ring's, and its own
 /// expansion.
-fn files(
-    template: &ActorPack,
-    bag: &ItemName,
-    model: &str,
-) -> Result<Vec<(String, BymlDoc, String)>> {
+fn files(template: &ActorPack, bag: &ItemName, model: &str) -> Result<Vec<CopyFile>> {
     let mut files = copies::copied(template, bag, model)?;
     let [table, expansion] = expansion(template, bag)?;
-    let (_, actor, _) = files.first_mut().context("no actor")?;
-    *actor = doc(with_ref(actor.root.as_map()?, TABLE, &table.0)?, actor);
+    let actor = &mut files.first_mut().context("no actor")?.doc;
+    *actor = doc(with_ref(actor.root.as_map()?, TABLE, &table.path)?, actor);
     files.extend([table, expansion]);
     Ok(files)
 }
 
-/// `item`'s pack if it's a Bombchu Bag, built as [`write`] writes it.
+/// `item`'s pack if it's a Bombchu Bag, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     let Some(at) = BAGS.iter().position(|b| *b == item) else {
         return Ok(None);
@@ -171,7 +170,13 @@ fn game_data(root: &mut Byml) -> Result<()> {
     }
     gamedata::add_string64s(root, &[slot_entry()])?;
     let cap = format!("{}.{SLOT}", field::MAX_NUM_GAME_DATA);
-    gamedata::copy_member(root, crate::saved::POUCH_CAPS.id(), "DekuNut", SLOT, &cap)
+    gamedata::copy_member(
+        root,
+        crate::saved::POUCH_CAPS.id(),
+        field::DEKU_NUT.get(),
+        SLOT,
+        &cap,
+    )
 }
 
 /// Each Bombchu Bag, its model, its pouch row and the bomb bags it takes
@@ -183,9 +188,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
         look::write_icon(romfs, builder, at)?;
         let template = ActorPack::load(romfs, like)?;
         write_clone(builder, &template, bag, files(&template, bag, &model)?)?;
-        tables.copy_item(bag, like)?;
-        tables.name_itself(bag)?;
-        tables.show(bag, like, &model)?;
+        own_rows(tables, bag, like, &model)?;
     }
     let mut failed = None;
     let rows = tables.edit_pouch(|row| {

@@ -10,13 +10,13 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{POUCH, TABLE, Tables, clone_pack, doc, path_of, write_clone};
+use crate::actors::{CopyFile, POUCH, TABLE, Tables, clone_pack, doc, path_of, write_clone};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::known::{ItemName, Name, field, item, ours};
-use crate::made::{Made, edit_own_row, without_component, write_icon};
+use crate::made::{Made, caption, edit_own_row, own_rows, without_component, write_icon};
 use crate::paint::{self, Color, Host, Look};
-use crate::text::{CopyLine, Says};
+use crate::text::CopyLine;
 
 mod look;
 mod push;
@@ -91,14 +91,13 @@ fn model() -> String {
 /// guide. It keeps the Goron Bracelet's deal (`GoronGauntlet`), which
 /// puts it on a child's wrist when he gets it. The deal raises no grade:
 /// that's the table's.
-fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {
+fn files(template: &ActorPack, model: &str) -> Result<Vec<CopyFile>> {
     let mut files = copied(template, BRACELET, model)?;
     without_component(&mut files, TABLE)?;
     let pouch_at = path_of(template, POUCH)?;
     let pouch_at = crate::actors::renamed(&pouch_at, BRACELET);
-    let (_, pouch, _) = (files.iter_mut())
-        .find(|(at, ..)| *at == pouch_at)
-        .context("no pouch content")?;
+    let file = files.iter_mut().find(|f| f.path == pouch_at);
+    let pouch = &mut file.context("no pouch content")?.doc;
     let mut map = pouch.root.as_map()?.clone();
     map.insert(field::IS_OPEN_ACTION_GUIDE.get().into(), Byml::Bool(false));
     map.remove(field::ACTION_GUIDE_TYPE.get());
@@ -106,7 +105,7 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
     Ok(files)
 }
 
-/// The Power Bracelet's pack, if `item` is it, built as [`write`] writes
+/// The Power Bracelet's pack, if `item` is it, built as [`write()`] writes
 /// it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != BRACELET {
@@ -123,9 +122,7 @@ fn game_data(root: &mut Byml) -> Result<()> {
 
 /// Its rows: the Goron Bracelet's, deal and all, with no lift grade.
 fn rows(tables: &mut Tables) -> Result<()> {
-    tables.copy_item(BRACELET, LIKE)?;
-    tables.name_itself(BRACELET)?;
-    tables.show(BRACELET, LIKE, &model())?;
+    own_rows(tables, BRACELET, LIKE, &model())?;
     edit_own_row(tables, BRACELET, |row| {
         for f in GRADE_FIELDS {
             row.remove(f.get());
@@ -164,20 +161,15 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     builder.write(crate::game::POUCH_TABLE, &table)?;
     let like = item::POUCH_GAUNTLET_GORON;
     copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
-    let data = romfs.read(ICON)?;
-    let t = painted(&data)?;
-    write_icon(builder, BRACELET, ICON, &data, &t).context("the Power Bracelet's icon")?;
+    write_icon(romfs, builder, BRACELET, ICON, painted).context("the Power Bracelet's icon")?;
     push::write(builder)
 }
 
 /// Its pause menu caption, which the Goron Bracelet's would get wrong.
 /// Its name and get lines are `starter_bags`' `GET_TEXT`.
 pub fn text() -> CopyLine {
-    CopyLine {
-        label: format!("{BRACELET}_Caption"),
-        sources: vec![format!("{WORN}_Caption")],
-        says: Says::Text("A sturdy bracelet that lets you lift pots and rocks.".into()),
-    }
+    let says = "A sturdy bracelet that lets you lift pots and rocks.";
+    caption(BRACELET, WORN, says)
 }
 
 /// The Power Bracelet. Every seed has it, so the hook patch never differs by

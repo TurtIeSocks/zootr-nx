@@ -8,7 +8,7 @@ use ounce_formats::{
 };
 
 use super::look::{BASE, GLASS};
-use crate::marks::paint::sample;
+use crate::paint::sample;
 
 /// The piece's height and thickness, as shares of the medallion's height.
 const HEIGHT: f32 = 0.8;

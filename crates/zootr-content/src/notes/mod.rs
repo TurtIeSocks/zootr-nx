@@ -18,6 +18,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors;
 use crate::actors::{ANIMATION, COMPONENTS, MODEL, Tables};
+use crate::copies::name_model;
 use crate::known::{ActorName, ItemName, Name, actor, field, item};
 use crate::paint::Color;
 use crate::paint::to_linear;
@@ -93,7 +94,7 @@ const COLORS: [(&ItemName, Color); 12] = [
 fn songs() -> impl Iterator<Item = (&'static str, &'static ItemName)> {
     (LAYOUT_ICONS.iter())
         .filter(|(_, item)| *item != item::MELODY_SCARECROW_SONG)
-        .filter_map(|&(tex, item)| Some((tex.get().strip_prefix("OcarinaMelodyIcon_")?, item)))
+        .filter_map(|&(tex, item)| Some((tex.get().strip_prefix(ICON)?, item)))
 }
 
 /// The note `item` shows, if it's a song: named by its songbook icon.
@@ -128,10 +129,7 @@ pub(crate) fn model_info(pack: &ActorPack) -> Result<Option<(String, Vec<u8>)>> 
     };
     let path = actors::path_of(pack, MODEL)?;
     let mut doc = BymlDoc::parse(&actors::raw(pack, &path)?)?;
-    let info = doc.root.as_mut_map()?;
-    for key in [field::FMDB_NAME, field::MODEL_PROJECT_NAME] {
-        info.insert((&**key).into(), Byml::String(name.as_str().into()));
-    }
+    name_model(doc.root.as_mut_map()?, &name, &name);
     Ok(Some((path, doc.to_binary())))
 }
 
@@ -166,19 +164,19 @@ pub fn normal_maps(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     etch::soften(&mut map);
     let data = redraw(&data, &map.rgba, |_, _| false)?;
     let icons = textures_named(&romfs.read(UI_TEXTURES)?, |n| n.starts_with(ICON))?;
+    // Once a glyph: finding where one goes builds its finest mesh.
+    let placed = glyph::GLYPHS.map(Glyph::etches);
     each_song(|number, song, name| {
         let icon_name = format!("{ICON}{number}");
         let icon = (icons.iter().find(|t| t.name == icon_name))
             .with_context(|| format!("no icon {icon_name}"))?;
-        let etches = glyph(song).etches();
+        let etches = &placed[glyph(song) as usize];
         let mut etched = map.clone();
-        etch::etch(&mut etched, icon, &etches);
+        etch::etch(&mut etched, icon, etches);
         let (w, h) = (map.width, map.height);
         let own = own(&normals, name);
         let copy = rename(&data, &normals, &own)?;
-        let drawn = redraw(&copy, &etched.rgba, |x, y| {
-            !etch::under(w, h, x, y, &etches)
-        })?;
+        let drawn = redraw(&copy, &etched.rgba, |x, y| !etch::under(w, h, x, y, etches))?;
         Ok((textures::path(&own), drawn))
     })
 }

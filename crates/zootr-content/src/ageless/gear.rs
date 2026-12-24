@@ -67,9 +67,8 @@ fn grouped(param: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// Give the pouch table's row of each of `boots` the adult's armor for a
-/// child too, so the D-pad's boots shortcut offers them to him. Returns how
-/// many rows changed.
-pub fn shortcut(tables: &mut actors::Tables, boots: &[&ItemName]) -> Result<usize> {
+/// child too, so the D-pad's boots shortcut offers them to him.
+pub fn shortcut(tables: &mut actors::Tables, boots: &[&ItemName]) -> Result<()> {
     let changed = tables.edit_pouch(|row| {
         let text = |key: &Name| row.text(key);
         let id = row.text(crate::rsdb::ROW_ID);
@@ -88,7 +87,7 @@ pub fn shortcut(tables: &mut actors::Tables, boots: &[&ItemName]) -> Result<usiz
         "the pouch table has {changed} of {} boots rows",
         boots.len()
     );
-    Ok(changed)
+    Ok(())
 }
 
 /// Write what a child's boots and tunics need: his packs with the groups
@@ -133,7 +132,7 @@ mod tests {
         for (on, off) in [(both[0], both[1]), (both[1], both[0])] {
             let mut tables = actors::Tables::load(&romfs).unwrap();
             let vanilla = actors::row(&tables.pouch, off.get()).unwrap();
-            assert_eq!(shortcut(&mut tables, &[on]).unwrap(), 1);
+            shortcut(&mut tables, &[on]).unwrap();
             let row = actors::row(&tables.pouch, on.get()).unwrap();
             assert_eq!(
                 row[field::CHILD_EQUIPMENT.get()],

@@ -48,7 +48,7 @@ pub(super) fn shown(romfs: &Romfs, n: usize) -> Result<Shown> {
     Shown::of(&ActorPack::load(romfs, SOULS[n - 1].shown)?)
 }
 
-/// Soul `n`'s mini boss, made from the dump as [`write`] writes it.
+/// Soul `n`'s mini boss, made from the dump as [`write()`] writes it.
 pub(super) fn mini(romfs: &Romfs, n: usize) -> Result<Mini> {
     let shown = shown(romfs, n)?;
     ensure!(

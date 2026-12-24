@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use crate::foreign::{self, Foreign, Owner};
+use crate::foreign::{self, Class, Foreign, Owner};
 use crate::hints::{Hint, Kind, Place};
 use crate::ice_traps;
 use crate::known::ItemName;
@@ -73,8 +73,6 @@ fn compatible(what: &str, compat: Option<u32>, version: &str) -> Result<()> {
 
 /// AP's class for a trap.
 const TRAP: &str = "trap";
-/// AP's class for an item a game needs to finish.
-const PROGRESSION: &str = "progression";
 
 /// Another slot's check as a stone names it: `<location> (<player>)`,
 /// without control characters. A long one runs onto the stone's next page.
@@ -325,12 +323,13 @@ impl ApSeed {
             let item = match placed {
                 Placed::Own(id) => actor(*id)?,
                 Placed::Foreign(f) => {
+                    let class = Class::from(f.class.as_str());
                     // Another slot's trap shows as any game's trap does.
                     let (shows, model) = match (f.game == GAME, f.id) {
                         (true, Some(id)) if f.class != TRAP => (theirs(id)?, None),
-                        _ => (*foreign::STAND_IN, Some(foreign::class_model(&f.class))),
+                        _ => (*foreign::STAND_IN, Some(foreign::class_model(class))),
                     };
-                    let progression = f.class == PROGRESSION;
+                    let progression = class == Class::Progression;
                     let key = (
                         shows,
                         model,
@@ -712,9 +711,12 @@ mod tests {
             assert_eq!(f.shows, foreign::STAND_IN);
             f.model.clone().unwrap()
         };
-        let filler = foreign::class_model("filler");
-        assert_eq!(shown("progression"), foreign::class_model("progression"));
-        assert_eq!(shown("useful"), foreign::class_model("useful"));
+        let filler = foreign::class_model(Class::Filler);
+        assert_eq!(
+            shown("progression"),
+            foreign::class_model(Class::Progression)
+        );
+        assert_eq!(shown("useful"), foreign::class_model(Class::Useful));
         assert_eq!(shown("filler"), filler);
         assert_eq!(shown("trap"), filler);
     }
@@ -751,7 +753,7 @@ mod tests {
         let hers = (resolved.foreign.iter())
             .find(|f| matches!(&f.owner, Owner::Player { item, .. } if item == "Ice Trap"))
             .unwrap();
-        assert_eq!(hers.model, Some(foreign::class_model(TRAP)));
+        assert_eq!(hers.model, Some(foreign::class_model(Class::Filler)));
     }
 
     /// What `extras` installs from `seed` with the fixture's settings.

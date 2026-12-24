@@ -12,11 +12,13 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{CHILD_ARMOR, CHILD_GEAR, child_armor};
 
 use super::files::{CLOTH, GREEN, MODEL, VEST};
-use crate::actors::{Tables, actor_path, raw, write_clone};
+use crate::actors::{CopyFile, Tables, actor_path, raw, write_clone};
 use crate::copies::pointed_at;
 use crate::known::{ItemName, Name, actor, field, item};
 use crate::paint::{self, Band, Color};
+use crate::paths::model_file;
 use crate::textures::{marked, name as texture};
+use crate::vocab::Item;
 
 /// The color a seed picks for a tunic's palette, `None` for the game's own.
 pub type Cloth<'a> = &'a dyn Fn(&str) -> Result<Option<Color>>;
@@ -49,7 +51,7 @@ impl TunicColors {
 /// Each tunic a child wears in his own cloth: the adult's armor, the
 /// letter that marks its texture copies, its colors, and the Colors
 /// palette that recolors it.
-pub const TUNICS: [(&ItemName, u8, TunicColors, &str); 2] = [
+pub const TUNICS: [(&ItemName, u8, TunicColors, Item); 2] = [
     (
         item::ARMOR_ADULT_ZORA,
         b'Z',
@@ -57,7 +59,7 @@ pub const TUNICS: [(&ItemName, u8, TunicColors, &str); 2] = [
             cloth: [36, 84, 168],
             vest: [28, 62, 132],
         },
-        "zora-tunic",
+        Item::ZoraTunic,
     ),
     (
         item::ARMOR_ADULT_GORON,
@@ -66,7 +68,7 @@ pub const TUNICS: [(&ItemName, u8, TunicColors, &str); 2] = [
             cloth: [168, 40, 32],
             vest: [128, 32, 26],
         },
-        "goron-tunic",
+        Item::GoronTunic,
     ),
 ];
 
@@ -99,9 +101,9 @@ pub fn write(
 ) -> Result<()> {
     let child = builder.read(MODEL)?;
     for (adult, mark, tunic, palette) in TUNICS.iter().filter(|(a, ..)| worn.contains(a)) {
-        let tunic = tunic.or(cloth(palette)?);
+        let tunic = tunic.or(cloth(palette.word())?);
         let name = child_name(adult)?;
-        let model = format!("Model/{name}.{}.bfres.zs", actor::PLAYER_CHILD);
+        let model = model_file(&name, actor::PLAYER_CHILD.get());
         builder.add(&model, &cloth_only(&child, *mark)?, MODEL)?;
         let tiles = CLOTH.iter().map(|path| (path, tunic.cloth));
         for (path, color) in tiles.chain([(&VEST, tunic.vest)]) {
@@ -118,7 +120,8 @@ pub fn write(
     let template = ActorPack::load(romfs, item::ARMOR_ADULT_NORMAL)?;
     let like = actor_path(&template.name);
     let doc = BymlDoc::parse(&raw(&template, &like)?)?;
-    write_clone(builder, &template, &name, [(actor_path(&name), doc, like)])?;
+    let path = actor_path(&name);
+    write_clone(builder, &template, &name, [CopyFile { path, doc, like }])?;
     // His Kokiri row's deal keeps the pouch from equipping it, so nothing
     // took a tunic off: the adult's Kokiri deal equips it, and the hook
     // makes his empty armor for it.

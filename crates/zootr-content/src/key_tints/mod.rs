@@ -20,7 +20,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 #[cfg(any(test, feature = "fixture"))]
 use zootr_hook::Credit;
 
-use crate::actors::{Tables, raw};
+use crate::actors::{CopyFile, Tables, raw};
 use crate::checks::{self, DROP_ACTOR, GYAML};
 #[cfg(any(test, feature = "fixture"))]
 use crate::copies::as_credits;
@@ -120,7 +120,7 @@ fn ring_model(place: KeyPlace, mode: KeyMode) -> String {
     }
 }
 
-/// The pack a ring or boss key copy is built as, the same as [`write`]
+/// The pack a ring or boss key copy is built as, the same as [`write()`]
 /// writes it for `modes`, for a holder that stands in for it. `None` for any
 /// other item.
 pub fn copy_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Option<ActorPack>> {
@@ -282,7 +282,7 @@ pub fn write(
     uncounted(tables, bosses, modes.copies(), fortress)
 }
 
-/// Points the game's own Fortress keys, the thieves', at the model [`write`]
+/// Points the game's own Fortress keys, the thieves', at the model [`write()`]
 /// paints for them.
 pub fn tint_thieves(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let place = KeyPlace::Fortress;
@@ -308,8 +308,8 @@ fn uncounted(tables: &mut Tables, bosses: Bosses, rings: bool, fortress: bool) -
 /// `pack` rewritten in place to show `model`.
 fn repoint(builder: &mut ModBuilder, pack: &ActorPack, model: &str) -> Result<()> {
     let mut writer = pack.writer();
-    for (path, data, like) in pointed(pack, &pack.name, model)? {
-        let data = data.to_binary();
+    for CopyFile { path, doc, like } in pointed(pack, &pack.name, model)? {
+        let data = doc.to_binary();
         let like_size = raw(pack, &like)?.len();
         match path == like {
             true => builder.resize(&path, like_size, data.len())?,
