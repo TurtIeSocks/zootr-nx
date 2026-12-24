@@ -319,12 +319,13 @@ impl Variant {
 /// turn. The settings a start flag or item is read from.
 pub(super) fn values() -> Result<Vec<Settings>> {
     let domains = domains()?;
+    let base = base();
     let mut out = Vec::new();
     for d in &domains {
         for value in d.values.iter().skip(1) {
             let mut overlay = Settings::from([(d.id, value.clone())]);
             let mut at = d.id;
-            while let Some((p, v)) = parent(at, &domains) {
+            while let Some((p, v)) = parent(at, &domains, &base) {
                 overlay.set(p, v);
                 at = p.into();
             }
@@ -336,13 +337,13 @@ pub(super) fn values() -> Result<Vec<Settings>> {
 
 /// The value `id` needs of a setting, when the base doesn't hold it
 /// already (Scrubs, pinned on; a price mode at its default).
-fn parent(id: Id, domains: &[Domain]) -> Option<(Setting, Value)> {
+fn parent(id: Id, domains: &[Domain], base: &Settings) -> Option<(Setting, Value)> {
     let (p, v) = needed(id)?;
     let first = domains
         .iter()
         .find(|d| d.id == p.into())
         .map(|d| &d.values[0]);
-    (first.or(base().get(p)) != Some(&v)).then_some((p, v))
+    (first.or(base.get(p)) != Some(&v)).then_some((p, v))
 }
 
 /// Every exposed option and the values the world offers, the base's first.
@@ -394,6 +395,7 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
 /// seed with it on.
 pub(super) fn variants() -> Result<Vec<Variant>> {
     let domains = domains()?;
+    let base = base();
     let domain = |id: Setting| domains.iter().find(|d| d.id == id.into());
     let mut out: Vec<Variant> = Vec::new();
     for group in JOINT {
@@ -413,7 +415,7 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
         for value in d.values.iter().skip(1) {
             let mut overlay = Settings::from([(d.id, value.clone())]);
             let mut key = overlay.clone();
-            let from = match (needed.clone(), parent(d.id, &domains)) {
+            let from = match (needed.clone(), parent(d.id, &domains, &base)) {
                 (None, _) => None,
                 // The base holds it already. A pick of an option that varies
                 // still picks this one out: a fixed price only under Fixed.
