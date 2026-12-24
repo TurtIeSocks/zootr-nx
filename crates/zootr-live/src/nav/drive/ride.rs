@@ -69,10 +69,12 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         let (mut hold, mut stalls) = (Hold::new(0), 0);
         loop {
             let state = self.sense.state()?;
+            // A put-back can show as a load or an event: the first reason
+            // stands.
             if state.loading || state.map != map {
-                ride.stopped = Some(Reason::LeftMap);
+                ride.stopped.get_or_insert(Reason::LeftMap);
             } else if state.event {
-                ride.stopped = Some(Reason::Event);
+                ride.stopped.get_or_insert(Reason::Event);
             }
             let here = self.sense.link()?;
             ride.end = here[1];
@@ -265,6 +267,18 @@ mod tests {
     }
 
     const TOP: [f32; 3] = [0.0, 106.0, 0.5];
+
+    #[test]
+    fn a_ride_that_voided_out_keeps_that_as_its_reason() {
+        let (eyes, mut hands) = foot();
+        // Put back far off, with the game's put-back showing as an event.
+        eyes.0.borrow_mut().after_push = Some(Box::new(|w| {
+            w.at[0] += 40.0;
+            w.event = true;
+        }));
+        let ride = sim::drive(&eyes, &mut hands).ride(TOP, None).unwrap();
+        assert_eq!(ride.stopped, Some(Reason::VoidedOut));
+    }
 
     #[test]
     fn a_ride_up_steers_at_the_top_until_he_is_there() {
