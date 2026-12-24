@@ -290,13 +290,8 @@ pub fn soft(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Placement>> {
 /// through it meets.
 pub fn parts_of(romfs: &Romfs, placed: &Placement) -> Result<Vec<Solid>> {
     Ok((shape_of(romfs, &placed.name)?.into_iter())
-        .flat_map(|shape| {
-            shape
-                .parts
-                .into_iter()
-                .map(|part| solid(&part, placed))
-                .collect::<Vec<_>>()
-        })
+        .flat_map(|shape| shape.parts)
+        .map(|part| solid(&part, placed))
         .collect())
 }
 
