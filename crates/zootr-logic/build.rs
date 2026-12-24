@@ -1,5 +1,5 @@
-//! Lists every data file under `data/` with its text, for `data`: every
-//! loader takes its files from this one list.
+//! Lists every data file under `data/` with its text, for a release build's
+//! `data`: every loader takes its files from this one list.
 
 use std::path::PathBuf;
 
@@ -22,8 +22,15 @@ fn out_dir() -> PathBuf {
         .into()
 }
 
+/// Only a release build holds the data. Any other reads the checkout it was
+/// built in, so an edited file is no change to this crate.
 fn main() {
-    logic_files();
+    println!("cargo:rustc-check-cfg=cfg(logic_built_in)");
+    println!("cargo:rerun-if-changed=build.rs");
+    if std::env::var_os("PROFILE").is_some_and(|p| p == "release") {
+        println!("cargo:rustc-cfg=logic_built_in");
+        logic_files();
+    }
 }
 
 fn logic_files() {

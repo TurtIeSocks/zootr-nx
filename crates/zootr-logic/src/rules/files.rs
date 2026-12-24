@@ -48,7 +48,7 @@ fn source_word(word: &str) -> Result<String> {
 /// The settings the logic files read, a room's too, by id:
 /// `setting:bombchus=free` reads `bombchus`.
 pub fn settings_read() -> &'static BTreeSet<String> {
-    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| settings_in(data::BUILT_IN));
+    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| settings_in(data::tree()));
     &READ
 }
 
@@ -95,11 +95,6 @@ pub(super) fn hand<'a>(tree: &[(&'a str, &'a str)]) -> Result<Vec<(&'a str, &'a 
     Ok(out)
 }
 
-/// Whether `hash` is a real check: one a checks file names.
-fn real(hash: u64) -> bool {
-    crate::check_names::of(hash).is_some()
-}
-
 /// Every hand rule in `tree`: the files of [`HAND`], then the hand half
 /// of each file of yours under `areas/` ([`halves`]), every line where it
 /// is in its file.
@@ -108,14 +103,15 @@ pub(super) fn hand_files(tree: &[(&str, &str)]) -> Result<Vec<(String, String)>>
     let mut out: Vec<(String, String)> = (hand(tree)?.into_iter())
         .map(|(p, t)| (p.to_owned(), t.to_owned()))
         .collect();
-    out.extend(halves::split(tree, real)?.hand);
+    let names = crate::check_names::of_tree(tree)?;
+    out.extend(halves::split(tree, |hash| names.contains_key(&hash))?.hand);
     Ok(out)
 }
 
 impl Book {
     /// The book from the data built in.
     pub fn load() -> Result<Self> {
-        Self::from_tree(data::BUILT_IN)
+        Self::from_tree(data::tree())
     }
 
     /// [`Self::load`]'s book, parsed once and shared.
@@ -137,8 +133,8 @@ impl Book {
     /// The book from a data tree, each file by its path in it.
     pub fn from_tree(tree: &[(&str, &str)]) -> Result<Self> {
         whole::files(tree)?;
-        crate::check_names::check(tree)?;
-        let halves = halves::split(tree, real)?;
+        let names = crate::check_names::of_tree(tree)?;
+        let halves = halves::split(tree, |hash| names.contains_key(&hash))?;
         let mut rooms: Vec<(&str, &str)> = data::pairs(&halves.rooms);
         rooms.extend(
             (tree.iter().copied())
@@ -146,7 +142,7 @@ impl Book {
         );
         let mut files = hand(tree)?;
         files.extend(data::pairs(&halves.hand));
-        let book = Self::from_parts(&files, &rooms)?;
+        let book = Self::from_named(&files, &rooms, &names)?;
         whole::links(&book.rooms)?;
         whole::key_parts(&book)?;
         Ok(book)
@@ -157,9 +153,19 @@ impl Book {
         Self::from_parts(files, &[])
     }
 
-    /// The book from rule files and room files. A live room file's check
-    /// takes the place of a hand rule for it.
+    /// [`Self::from_named`] with the names built in.
+    #[cfg(test)]
     pub(super) fn from_parts(files: &[(&str, &str)], room_files: &[(&str, &str)]) -> Result<Self> {
+        Self::from_named(files, room_files, crate::check_names::all())
+    }
+
+    /// The book from rule files and room files, and the checks' `names`. A
+    /// live room file's check takes the place of a hand rule for it.
+    fn from_named(
+        files: &[(&str, &str)],
+        room_files: &[(&str, &str)],
+        names: &BTreeMap<u64, String>,
+    ) -> Result<Self> {
         let mut book = Book {
             abilities: BTreeMap::new(),
             roots: BTreeSet::new(),
@@ -178,10 +184,10 @@ impl Book {
             kinds: Vec::new(),
         };
         // The places first: an exit may leave every map below a folder.
-        (book.rooms, book.places) = rooms::load(room_files)?;
+        (book.rooms, book.places) = rooms::load(room_files, names)?;
         book.kinds = kinds::load(room_files)?;
         for &(name, text) in files {
-            book.add(name, text)
+            book.add(name, text, names)
                 .with_context(|| format!("logic/{name}"))?;
         }
         book.take_room_checks()?;
@@ -296,7 +302,8 @@ impl Book {
         Ok(self)
     }
 
-    fn add(&mut self, name: &str, text: &str) -> Result<()> {
+    /// Reads the file `name`, its checks called what `names` says.
+    fn add(&mut self, name: &str, text: &str, names: &BTreeMap<u64, String>) -> Result<()> {
         let lines = Lines::new(name, text);
         let need = |needs: &str, origin: &Origin| -> Result<Expr> {
             let mut expr = parse(needs).with_context(|| origin.to_string())?;
@@ -359,7 +366,7 @@ impl Book {
                     rule.hash
                 );
             }
-            let name = crate::check_names::of(rule.hash).map(String::from);
+            let name = names.get(&rule.hash).cloned();
             let mut needs = need(&needs, &origin)?;
             super::defeat::scope(&mut needs, &rule.hash.to_string());
             let entry = CheckEntry {

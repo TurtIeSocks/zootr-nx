@@ -26,7 +26,7 @@ pub(crate) fn holds_names(path: &str) -> bool {
 
 /// Every checks file of yours built in, by its path in the data tree.
 fn files() -> Vec<(&'static str, &'static str)> {
-    (crate::rules::data::BUILT_IN.iter().copied())
+    (crate::rules::data::tree().iter().copied())
         .filter(|(p, _)| holds_names(p))
         .collect()
 }
@@ -127,18 +127,19 @@ struct NamePeek {
     name: Option<String>,
 }
 
+/// A data tree's own names by hash, checked as the built-in ones are. What
+/// loads a tree asks these and not [`of`], so a name edited on disk is the
+/// one it reads by, and what `logic set` writes passes this first.
+pub(crate) fn of_tree(tree: &[(&str, &str)]) -> Result<BTreeMap<u64, String>> {
+    Ok(in_tree(tree)?.names)
+}
+
 /// The names in a data tree's checks files of yours, checked.
 fn in_tree(tree: &[(&str, &str)]) -> Result<Names> {
     let files: Vec<(&str, &str)> = (tree.iter().copied())
         .filter(|(p, _)| holds_names(p))
         .collect();
     parse(&files)
-}
-
-/// Checks the names in a data tree, as the built-in ones are checked:
-/// what `logic set` writes passes this first.
-pub(crate) fn check(tree: &[(&str, &str)]) -> Result<()> {
-    in_tree(tree).map(|_| ())
 }
 
 /// Where `hash`'s name is written in a data tree's checks files of yours.
@@ -242,7 +243,7 @@ mod tests {
     fn every_name_is_in_exactly_one_file() {
         let names = parse(&files()).unwrap();
         let mut at: BTreeMap<u64, Vec<&str>> = BTreeMap::new();
-        for (path, text) in crate::rules::data::BUILT_IN {
+        for (path, text) in crate::rules::data::tree() {
             if !path.starts_with(AREAS) || !path.contains("/checks") {
                 continue;
             }

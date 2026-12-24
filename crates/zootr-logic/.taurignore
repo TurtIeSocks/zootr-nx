@@ -1,0 +1,3 @@
+# `tauri dev` restarts the app when a file it watches changes. A dev build
+# reads the logic data itself.
+/data/

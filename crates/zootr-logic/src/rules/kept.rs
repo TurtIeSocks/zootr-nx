@@ -3,10 +3,11 @@
 //! says where it broke.
 
 use std::collections::BTreeMap;
+use std::fmt;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use anyhow::{Context, Error, Result};
+use anyhow::{Context, Error, Result, anyhow};
 use serde::Serialize;
 
 use super::waterfall::{self, Rule};
@@ -21,6 +22,17 @@ pub struct LogicError {
     pub path: Option<String>,
     pub line: Option<u32>,
     pub message: String,
+}
+
+impl fmt::Display for LogicError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match (&self.path, self.line) {
+            (Some(path), Some(line)) => write!(f, "{path}:{line}: ")?,
+            (Some(path), None) => write!(f, "{path}: ")?,
+            _ => {}
+        }
+        f.write_str(&self.message)
+    }
 }
 
 /// Logic that loaded.
@@ -41,7 +53,7 @@ struct Held {
     version: u32,
 }
 
-/// The logic last read from a folder, or the copy built in.
+/// The logic last read from a folder, or [`data::tree`]'s.
 #[derive(Default)]
 pub struct Kept(Mutex<Held>);
 
@@ -56,7 +68,7 @@ pub struct Now {
 }
 
 impl Kept {
-    /// The logic of the data folder `dir`, or built in with none, read
+    /// The logic of the data folder `dir`, or [`data::tree`]'s with none, read
     /// again if its files changed, the last good kept when they don't load.
     pub fn read(&self, dir: Option<&Path>) -> Result<Now> {
         self.take(match dir {
@@ -78,8 +90,18 @@ impl Kept {
         zootr_game::lock(&self.0)
     }
 
-    /// The logic from the files just `read`.
+    /// The logic from the files just `read`, else the copy built in.
     fn take(&self, read: Result<Vec<(String, String)>>) -> Result<Now> {
+        self.take_or(read, built_in)
+    }
+
+    /// The logic from the files just `read`. Broken from the first read: from
+    /// `spare`'s, until those load.
+    fn take_or(
+        &self,
+        read: Result<Vec<(String, String)>>,
+        spare: impl FnOnce() -> Vec<(String, String)>,
+    ) -> Result<Now> {
         let mut held = self.held();
         match read {
             Ok(files) if held.files.as_ref() != Some(&files) => {
@@ -104,9 +126,13 @@ impl Kept {
                 held.files = None;
             }
         }
-        // Broken from the first read: the built-in copy, until it loads.
         if held.good.is_none() {
-            held.good = Some(Arc::new(load(&built_in())?));
+            // A dev build's spare is the same broken files: say where.
+            let spare = load(&spare()).map_err(|e| match &held.error {
+                Some(broken) => anyhow!("{broken}"),
+                None => e,
+            })?;
+            held.good = Some(Arc::new(spare));
             held.version += 1;
         }
         let good = held.good.clone().context("no logic")?;
@@ -118,9 +144,9 @@ impl Kept {
     }
 }
 
-/// The built-in data, as [`data::read`] gives a folder's.
+/// [`data::tree`], as [`data::read`] gives a folder's.
 fn built_in() -> Vec<(String, String)> {
-    (data::BUILT_IN.iter())
+    (data::tree().iter())
         .map(|(p, t)| ((*p).to_owned(), (*t).to_owned()))
         .collect()
 }
@@ -249,6 +275,79 @@ mod tests {
         let fixed = logics.take(Ok(built_in())).unwrap();
         assert!(fixed.error.is_none());
         assert_eq!(fixed.version, first.version + 1);
+    }
+
+    /// The built-in files, `edit` done to the one at `path`.
+    fn edited(path: &str, edit: impl FnOnce(&mut String)) -> Vec<(String, String)> {
+        let mut files = built_in();
+        let file = files.iter_mut().find(|(p, _)| p == path);
+        edit(&mut file.unwrap().1);
+        files
+    }
+
+    const CHECKS: &str = "areas/kokiri-forest/checks.toml";
+
+    /// The names once came from the files as the app started.
+    #[test]
+    fn a_check_renamed_on_disk_goes_by_its_new_name() {
+        needs_names!();
+        let hash = crate::check_names::named("KF Bean Sprout Child Fairy").unwrap();
+        let logics = Kept::default();
+        let files = edited(CHECKS, |text| {
+            *text = text.replace("KF Bean Sprout Child Fairy", "KF Fake Fairy");
+        });
+        let now = logics.take(Ok(files)).unwrap();
+        assert_eq!(now.error, None);
+        let name = |book: &Book| book.check(hash).unwrap().name.clone();
+        assert_eq!(name(&now.good.book), "KF Fake Fairy");
+        let back = logics.take(Ok(built_in())).unwrap();
+        assert_eq!(name(&back.good.book), "KF Bean Sprout Child Fairy");
+    }
+
+    #[test]
+    fn a_labeled_holder_given_a_name_on_disk_is_a_check() {
+        needs_names!();
+        let labels = data::built_in("non-checks.toml");
+        let holder = labels
+            .split_inclusive("\n\n")
+            .find(|b| b.contains("[[holder]]"));
+        let holder = holder.unwrap();
+        let start = holder.find("[[holder]]").unwrap();
+        let hash = (holder.lines().find_map(|l| l.strip_prefix("hash = "))).unwrap();
+        let mut files = edited(CHECKS, |text| {
+            text.push_str(&format!(
+                "\n[[check]]\nhash = {hash}\nname = \"KF Fake Rupee\"\nplace = \"kokiri-forest-child\"\n\
+                 era = \"child\"\nneeds = \"always\"\n"
+            ));
+        });
+        let file = files.iter_mut().find(|(p, _)| p == "non-checks.toml");
+        let text = &mut file.unwrap().1;
+        *text = text.replacen(&holder[start..], "", 1);
+        let now = Kept::default().take(Ok(files)).unwrap();
+        assert_eq!(now.error, None);
+        let check = now.good.book.check(hash.parse().unwrap()).unwrap();
+        assert_eq!(check.name, "KF Fake Rupee");
+    }
+
+    /// A dev build has no other copy to fall back on.
+    #[test]
+    fn files_broken_from_the_first_read_say_where_and_load_once_fixed() {
+        needs_names!();
+        let broken = edited(CHECKS, |text| text.push_str("\n[[check"));
+        let logics = Kept::default();
+        let spare = || broken.clone();
+        let err = (logics.take_or(Ok(broken.clone()), spare)).err().unwrap();
+        let line = broken
+            .iter()
+            .find(|(p, _)| p == CHECKS)
+            .unwrap()
+            .1
+            .lines()
+            .count();
+        let at = format!("{CHECKS}:{line}: ");
+        assert!(err.to_string().starts_with(&at), "{err}");
+        let fixed = logics.take(Ok(built_in())).unwrap();
+        assert_eq!((fixed.error, fixed.version), (None, 1));
     }
 
     #[test]

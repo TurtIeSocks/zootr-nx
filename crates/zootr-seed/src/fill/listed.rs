@@ -17,7 +17,7 @@ use crate::shuffle::{Fixed, deal};
 
 /// Both lists, by check.
 fn lists() -> BTreeMap<u64, Mark> {
-    marks(crate::rules::data::BUILT_IN).unwrap()
+    marks(crate::rules::data::tree()).unwrap()
 }
 
 /// The checks a seed with every kind on deals, the free ones among

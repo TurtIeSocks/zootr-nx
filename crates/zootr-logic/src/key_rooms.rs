@@ -59,7 +59,7 @@ struct Check {
 
 /// Each tabled dungeon's.
 static TABLED: LazyLock<Vec<(Dungeon, Counts)>> =
-    LazyLock::new(|| load(crate::rules::data::BUILT_IN).expect("the dungeons' [keys]"));
+    LazyLock::new(|| load(crate::rules::data::tree()).expect("the dungeons' [keys]"));
 
 /// The `[keys]` of each place's `place.toml` in `tree`, the data tree.
 fn load(tree: &[(&str, &str)]) -> Result<Vec<(Dungeon, Counts)>> {

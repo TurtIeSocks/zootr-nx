@@ -107,7 +107,7 @@ mod tests {
         let flagmap = zootr_logic::flagmap::Graph::dev()?;
         let fresh = derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
         let place = format!("{}/", scope.place_path(&book.places));
-        let committed: Vec<(String, String)> = (zootr_logic::rules::data::BUILT_IN.iter())
+        let committed: Vec<(String, String)> = (zootr_logic::rules::data::tree().iter())
             .filter(|(path, _)| path.starts_with(&place) && path.ends_with(tree::DERIVED))
             .filter(|(path, _)| !tree::is_derived_keys(path))
             .map(|&(p, t)| (p.to_owned(), t.to_owned()))

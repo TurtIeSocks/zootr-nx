@@ -39,7 +39,7 @@ mod tests {
     /// The words rule files use, comments left out.
     fn used() -> BTreeSet<String> {
         let word = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "-:*".contains(c);
-        let files = crate::rules::files::hand_files(crate::rules::data::BUILT_IN).unwrap();
+        let files = crate::rules::files::hand_files(crate::rules::data::tree()).unwrap();
         (files.iter())
             .flat_map(|(_, text)| text.lines())
             .map(|line| line.split('#').next().unwrap_or_default())

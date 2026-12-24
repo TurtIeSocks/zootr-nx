@@ -83,7 +83,7 @@ pub(in crate::rules) fn needs() -> Values {
     out.push("child", "Link is a child");
     out.push("adult", "Link is an adult");
     for file in [files::ABILITIES, crate::damage::breaks::FILE] {
-        let mut built = super::super::data::BUILT_IN.iter();
+        let mut built = super::super::data::tree().iter();
         let Some((_, text)) = built.find(|(p, _)| *p == file) else {
             continue;
         };

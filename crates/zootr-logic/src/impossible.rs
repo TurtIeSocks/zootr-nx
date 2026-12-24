@@ -85,7 +85,7 @@ pub fn marks(tree: &[(&str, &str)]) -> Result<BTreeMap<u64, Mark>> {
 }
 
 static LISTS: LazyLock<Lists> =
-    LazyLock::new(|| load(crate::rules::data::BUILT_IN).expect("the impossible checks and gaps"));
+    LazyLock::new(|| load(crate::rules::data::tree()).expect("the impossible checks and gaps"));
 
 /// Each `impossible` and `gap` of the checks files of yours under
 /// `areas/` in `tree`. A check marked twice, both ways or without a why

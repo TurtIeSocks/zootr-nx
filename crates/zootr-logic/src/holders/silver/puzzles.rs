@@ -107,7 +107,7 @@ pub const MAPS: [(&MapName, &str, Area); 6] = [
 /// only a way round (a shortcut) has no rooms and no checks: what lies
 /// past it opens another way too.
 pub static PUZZLES: LazyLock<Vec<Puzzle>> =
-    LazyLock::new(|| load(crate::data::BUILT_IN).expect("the dungeons' [[silver-puzzle]]"));
+    LazyLock::new(|| load(crate::data::tree()).expect("the dungeons' [[silver-puzzle]]"));
 
 /// The puzzles of each map's place in `tree`, the data tree. Puzzles in
 /// any other place are refused.

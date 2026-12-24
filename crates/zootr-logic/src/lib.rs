@@ -4,9 +4,9 @@
 //! - The parser ([`lang`], [`data`], [`rule_shapes`]) reads the logic data
 //!   under `data/` into plain Rust values. It knows no dump and no settings,
 //!   and of the game's names only the sets `N of` counts ([`lang::GROUPS`]):
-//!   a rule is an [`Expr`] of words, an `era` one of them. The files are
-//!   built in by [`build.rs`](../build.rs) and read the same from disk, each
-//!   entry keeping its [`data::Origin`].
+//!   a rule is an [`Expr`] of words, an `era` one of them. A release
+//!   build holds the files ([`build.rs`](../build.rs)), any other reads them
+//!   from the checkout, each entry keeping its [`data::Origin`].
 //! - The [`engine`] plays a world of places, edges and needs. It knows
 //!   nothing of this game but its two ages.
 //! - The rest builds a seed's world for it: the [`rules`] and their words,
@@ -53,5 +53,5 @@ pub mod shape;
 pub mod tools;
 mod walk;
 
-pub use data::{BUILT_IN, LOGIC_DIR, Origin};
+pub use data::{LOGIC_DIR, Origin};
 pub use lang::{Expr, flag_hash, parse};

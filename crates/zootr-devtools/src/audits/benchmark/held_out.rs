@@ -68,7 +68,7 @@ pub fn rows(
 ) -> Result<Vec<Row>> {
     let at = data_dir(dir);
     let theirs = data::read(&at).with_context(|| format!("reading {}", at.display()))?;
-    let held = Book::from_tree(&mixed(data::BUILT_IN, &theirs))
+    let held = Book::from_tree(&mixed(data::tree(), &theirs))
         .with_context(|| format!("{}'s hand rules over this build's", at.display()))?;
     let ours: BTreeSet<(String, String, String)> = (super::rows(book, ctx, place)?.into_iter())
         .map(|r| (r.place, r.key, one_line(&r.hand)))
@@ -89,7 +89,7 @@ pub fn rows(
         let scope = Scope::of(&built.world, book, &built.ctx, id)?;
         // Her entry over a copy of this build's book: both parts of a
         // check in two.
-        let mut laid = Book::from_tree(data::BUILT_IN)?;
+        let mut laid = Book::from_tree(data::tree())?;
         let mut needs = vec![];
         for j in (judged.iter()).filter(|j| j.place == row.place && j.key == row.key) {
             let o = j.entry;

@@ -149,8 +149,9 @@ pub(super) fn check_water(
 
 #[cfg(test)]
 mod tests {
-    use super::super::load::load;
-    use super::super::load::tests::{BASE, PARTS, SPOTS, base, hand, k, loaded, mine, placed};
+    use super::super::load::tests::{
+        BASE, PARTS, SPOTS, base, hand, k, load, loaded, mine, placed,
+    };
     use super::super::tree::tests::split;
     use super::check_book_water;
     use crate::rules::Book;
