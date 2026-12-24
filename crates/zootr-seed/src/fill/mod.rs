@@ -251,26 +251,24 @@ pub fn way(world: &World, start: &Have, filled: &Filled) -> Vec<u64> {
 }
 
 #[cfg(test)]
-mod listed;
-#[cfg(test)]
-pub(crate) mod tests {
+mod tests {
+    use std::collections::BTreeSet;
+    use std::sync::{Arc, Mutex};
+
     use oot_api::{Ability, Check};
 
     use super::*;
+    use crate::checks::chest;
     use crate::game::dev_dump;
     use crate::grid::section;
-    use crate::keys;
-    use crate::known::item;
     use crate::pouch::Pouch;
     use crate::progress::{self, StepEvent};
-    use crate::rules::Need;
-    use crate::rules::{Book, Ctx};
+    use crate::rules::{Book, Ctx, Need};
     use crate::settings::{Bombchus, Setting, Settings};
-    use crate::shuffle::{Deal, Fixed, deal, deal_keeping};
     use crate::starting::{self, Start};
     use crate::vocab::Item;
     use crate::world::Era;
-    use ounce_romfs::Romfs;
+    use zootr_logic::engine::fixture::{A, B, C, at, hill, item};
 
     /// Starting items the rules know as another: the item logic asks for
     /// when Link holds the starting one.
@@ -296,12 +294,12 @@ pub(crate) mod tests {
 
     /// A seed's new game starting with `items`, settled to its pouch as
     /// `generate` does, on the Randomizer favorite plus `settings`.
-    fn starting_with(romfs: &Romfs, items: &[Item], settings: Settings) -> NewGame {
+    fn starting_with(pouch: &Pouch, items: &[Item], settings: Settings) -> NewGame {
         let start = serde_json::to_value(Start::of(items)).unwrap();
         let mut settings = crate::settings::favorites::randomizer_and(settings);
         settings.set(Setting::StartInventory, start);
         let mut new_game = NewGame::from_settings(&settings).unwrap();
-        let pouch = crate::inventory::seeded(Pouch::load(romfs).unwrap(), &new_game);
+        let pouch = crate::inventory::seeded(pouch.clone(), &new_game);
         new_game.settle_start(&pouch);
         new_game
     }
@@ -316,7 +314,7 @@ pub(crate) mod tests {
     fn every_starting_item_meets_the_rule_word_for_it() {
         needs_names!();
         let Some(romfs) = dev_dump() else { return };
-        let book = Book::load().unwrap();
+        let (book, pouch) = (Book::load().unwrap(), Pouch::load(&romfs).unwrap());
         let mut failed = Vec::new();
         for progressive in [true, false] {
             for (item, actor) in Item::all_slots() {
@@ -336,7 +334,7 @@ pub(crate) mod tests {
                     // So does a building's key.
                     (Setting::LockOverworldDoors, true.into()),
                 ]);
-                let new_game = starting_with(&romfs, &[item], settings);
+                let new_game = starting_with(&pouch, &[item], settings);
                 let id = rule.held().unwrap().get();
                 if !starts_meeting(&book, &new_game, id) {
                     failed.push(format!("{item} (item:{rule}, progressive {progressive})"));
@@ -350,12 +348,12 @@ pub(crate) mod tests {
     fn starting_bombchus_are_bombchus_once_something_caps_them() {
         needs_names!();
         let Some(romfs) = dev_dump() else { return };
-        let book = Book::load().unwrap();
+        let (book, pouch) = (Book::load().unwrap(), Pouch::load(&romfs).unwrap());
         let chus = |items: &[Item]| {
             let settings = Settings::from([(Setting::Bombchus, Bombchus::BombBag.into())]);
             starts_meeting(
                 &book,
-                &starting_with(&romfs, items, settings),
+                &starting_with(&pouch, items, settings),
                 Ability::Bombchus,
             )
         };
@@ -363,57 +361,96 @@ pub(crate) mod tests {
         assert!(!chus(&[Item::BombBag]));
     }
 
+    /// The checks on the hill Link starts on, then the one in the cave
+    /// off it.
+    const HILL: [u64; 3] = [1, 2, 3];
+    const CAVE: u64 = 4;
+
+    /// A hill with a cave past `A`, where the goal takes `B`.
+    fn world() -> World {
+        let checks = HILL.map(|h| at(h, 0, Need::Always));
+        let cave = at(CAVE, 1, Need::Always);
+        let mut graph = hill(item(A), [&checks[..], &[cave]].concat(), vec![]);
+        graph.goal = vec![(1, item(B))];
+        World::of(graph)
+    }
+
+    /// A chest at each check of [`world`].
+    fn chests() -> Vec<ItemCheck> {
+        let all = HILL.into_iter().chain([CAVE]);
+        all.map(|h| chest(h, &ItemName::of(C))).collect()
+    }
+
+    /// `items` to deal among `checks`, one each.
+    fn deal<'a>(checks: &'a [ItemCheck], items: [&str; 4]) -> Deal<'a> {
+        Deal {
+            placed: vec![],
+            free: checks.iter().collect(),
+            items: items.map(ItemName::of).to_vec(),
+            started: Default::default(),
+            added: vec![],
+            traded: vec![],
+            kept: vec![],
+        }
+    }
+
+    /// Try `seed` of [`world`] with `items` dealt, `excluded` on the
+    /// player's list.
+    fn filled<'a>(
+        checks: &'a [ItemCheck],
+        items: [&str; 4],
+        excluded: &[u64],
+        seed: u64,
+    ) -> Result<Filled<'a>> {
+        let new_game = NewGame {
+            excluded: excluded.iter().copied().collect(),
+            ..NewGame::default()
+        };
+        let (deal, run) = (deal(checks, items), Run::silent());
+        fill(&world(), None, checks, deal, seed, &new_game, &run)
+    }
+
+    /// The checks holding `item`.
+    fn holding(filled: &Filled, item: &str) -> Vec<u64> {
+        let held = filled.placements.iter().filter(|p| p.item.get() == item);
+        held.map(|p| p.check.hash).collect()
+    }
+
     #[test]
-    fn the_way_is_every_check_ganondorf_needs_and_holds_the_bow() {
-        let Some(romfs) = dev_dump() else { return };
-        let settings = crate::settings::favorites::randomizer();
-        let new_game = NewGame::from_settings(&settings).unwrap();
-        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
-        let start = start(&new_game);
-        assert!(!world.beaten(&start), "a new game can't reach Ganondorf");
-        let fixed = Fixed::new();
-        let deal = deal(&checks, &fixed, &new_game).unwrap();
-        let filled = fill(&world, None, &checks, deal, 0, &new_game, &Run::silent()).unwrap();
-        assert!(
-            world.beaten(&filled.play.have),
-            "the seed reaches Ganondorf"
-        );
-        let way = way(&world, &start, &filled);
-        let mentioned = world.items();
-        for p in &filled.placements {
-            let mut without = filled.at.clone();
-            without.remove(&p.check.hash);
-            let needed = !world.beaten(&world.play(&start, &without).have);
-            let on = way.contains(&p.check.hash);
-            assert_eq!(on, needed && mentioned.contains(p.item.get()), "{}", p.item);
+    fn an_item_logic_asks_for_lands_where_link_gets_without_it() {
+        let checks = chests();
+        let mut seen = BTreeSet::new();
+        for seed in 0..40 {
+            let filled = filled(&checks, [A, B, C, C], &[], seed * TRIES).unwrap();
+            assert!(world().beaten(&filled.play.have), "seed {seed}");
+            seen.extend(holding(&filled, A));
+            seen.extend(holding(&filled, B).iter().map(|h| h * 10));
         }
-        // Gifts that give a quiver add bows to the pool, so no one bow's
-        // check is on the way, but Ganondorf can't be reached without all.
-        let bows: Vec<_> = (filled.placements.iter())
-            .filter(|p| p.item == item::RANGE_BOW)
-            .collect();
-        assert!(!bows.is_empty(), "the bow is dealt");
-        let mut without = filled.at.clone();
-        for p in &bows {
-            without.remove(&p.check.hash);
-        }
-        assert!(
-            !world.beaten(&world.play(&start, &without).have),
-            "Ganondorf needs a bow"
-        );
+        let anywhere = [1, 2, 3, 10, 20, 30, 40];
+        assert_eq!(seen, BTreeSet::from(anywhere), "A never opens its own cave");
+    }
+
+    #[test]
+    fn the_way_is_every_check_the_goal_is_lost_without() {
+        let checks = chests();
+        let on_way = |items| {
+            let filled = filled(&checks, items, &[CAVE], 0).unwrap();
+            let mut on = way(&world(), &Have::default(), &filled);
+            on.sort();
+            let mut held = holding(&filled, A);
+            held.extend(holding(&filled, B));
+            held.sort();
+            (on, held, holding(&filled, B))
+        };
+        let (on, both, _) = on_way([A, B, C, C]);
+        assert_eq!(on, both);
+        let (on, _, b) = on_way([A, A, B, C]);
+        assert_eq!(on, b, "either A on the hill opens the cave");
     }
 
     #[test]
     fn a_stop_between_tries_ends_the_fill_with_stopped() {
-        let Some(romfs) = dev_dump() else { return };
-        // Nothing joins the pool, and the defaults hold no junk.
-        let new_game = NewGame::from_settings(&Settings::new()).unwrap();
-        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
-        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = Arc::new(Mutex::new(Vec::new()));
         let run = Run::silent();
         let (stopper, heard) = (run.stopper(), seen.clone());
         let run = run.with(move |e| {
@@ -422,207 +459,68 @@ pub(crate) mod tests {
                 stopper.stop();
             }
         });
-        let fixed = Fixed::new();
-        let deal = deal(&checks, &fixed, &new_game).unwrap();
-        let Err(e) = fill(&world, None, &checks, deal, 0, &new_game, &run) else {
-            panic!("the fill went on")
-        };
+        let checks = chests();
+        let deal = deal(&checks, [A, B, C, C]);
+        let filled = fill(&world(), None, &checks, deal, 0, &NewGame::default(), &run);
+        let e = filled.err().expect("the fill went on");
         assert!(progress::stopped(&e).is_some(), "{e:#}");
         assert_eq!(*seen.lock().unwrap(), [format!("try 1 of {TRIES}")]);
     }
 
-    /// A rock on the ledge in the child's Desert Colossus, under the bean
-    /// platform only an adult rides. Unreachable, but a gap, not listed.
-    const CHILD_LEDGE_ROCK: u64 = Check::ColossusLedgeChildRock1.hash();
-    /// Gerudo Valley's rock past the big bridge in the child's map, listed
-    /// impossible: the bridge's gate is shut in the child's map.
-    const CHILD_ROCK: u64 = Check::GVNearBridgeChildRock.hash();
-    /// A silver rock in Goron City's child map, listed impossible while
-    /// neither Both Ages toggle gives a child the gauntlets.
-    const CHILD_SILVER_ROCK: u64 = Check::GCMazeChildSilverRock2.hash();
-
-    /// A new game with crates and rocks dealt, its checks and its world.
-    fn crates_and_rocks(romfs: &Romfs) -> (NewGame, Vec<crate::checks::ItemCheck>, World) {
-        let settings = crate::settings::favorites::randomizer_and(Settings::from([
-            (Setting::Crates, true.into()),
-            (Setting::Rocks, true.into()),
-        ]));
-        let new_game = NewGame::from_settings(&settings).unwrap();
-        let checks = crate::holders::roster::dealt(romfs, &new_game).unwrap();
-        let book = Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
-        (new_game, checks, world)
-    }
-
-    /// `need` with its ages settled open, as the ability words would read
-    /// once a setting let both ages do everything.
-    fn ageless(need: &Need) -> Need {
-        match need {
-            Need::Era(_) => Need::Always,
-            Need::All(v) => Need::All(v.iter().map(ageless).collect()),
-            Need::Any(v) => Need::Any(v.iter().map(ageless).collect()),
-            other => other.clone(),
-        }
+    /// Gerudo Valley's rock past the big bridge in the child's map is on the
+    /// reviewed list.
+    #[test]
+    fn a_check_is_impossible_only_when_listed_and_out_of_reach() {
+        let listed = Check::GVNearBridgeChildRock.hash();
+        let checks = [listed, 1].map(|h| chest(h, &ItemName::of(C)));
+        let out = |shut: Need| {
+            let there = checks.iter().map(|c| at(c.hash, 1, Need::Always));
+            let world = World::of(hill(shut, there.collect(), vec![]));
+            let deal = Deal {
+                items: vec![ItemName::of(A); 2],
+                ..deal(&checks, [C; 4])
+            };
+            let start = Have::default();
+            (
+                provable(&world, &checks, &deal, &start),
+                impossible(&world, &checks, &deal, &start),
+            )
+        };
+        assert_eq!(out(Need::Never), (HashSet::new(), HashSet::from([listed])));
+        let both = HashSet::from([listed, 1]);
+        assert_eq!(out(item(A)), (both, HashSet::new()), "one A opens it");
     }
 
     #[test]
-    fn a_listed_check_no_item_reaches_keeps_its_own_item_out_of_the_pool() {
-        let Some(romfs) = dev_dump() else { return };
-        let (new_game, checks, world) = crates_and_rocks(&romfs);
-        let start = start(&new_game);
-        let fixed = Fixed::new();
-        let full = deal(&checks, &fixed, &new_game).unwrap();
-        let gone = impossible(&world, &checks, &full, &start);
-        assert!(gone.contains(&CHILD_ROCK), "a place no age reaches");
-        assert!(
-            !gone.contains(&CHILD_LEDGE_ROCK)
-                && !provable(&world, &checks, &full, &start).contains(&CHILD_LEDGE_ROCK),
-            "unreachable but unlisted: a gap never pins an item"
-        );
-        let kept = deal_keeping(&checks, &fixed, &new_game, &gone).unwrap();
-        assert!(kept.free.iter().all(|c| c.hash != CHILD_ROCK), "it left");
-        assert!(kept.free.iter().any(|c| c.hash == CHILD_LEDGE_ROCK));
-        assert!(kept.kept.contains(&CHILD_ROCK));
-        let own = (kept.placed.iter())
-            .find(|p| p.check.hash == CHILD_ROCK)
-            .expect("placed with its own item");
-        let vanilla = (full.free.iter().find(|c| c.hash == CHILD_ROCK)).unwrap();
-        assert_eq!(own.item, crate::keys::held(vanilla));
-        let count = |d: &Deal| d.items.iter().filter(|i| **i == own.item).count();
-        let left = (kept.placed.iter())
-            .filter(|p| gone.contains(&p.check.hash) && p.item == own.item)
-            .count();
-        assert_eq!(
-            count(&full) - count(&kept),
-            left,
-            "{} left the pool",
-            own.item
-        );
-        assert_eq!(kept.items.len(), kept.free.len());
-        assert!(beatable(&world, &checks, &kept, &start));
-    }
-
-    #[test]
-    fn a_listed_check_a_setting_opens_stays_shuffled() {
-        let Some(romfs) = dev_dump() else { return };
-        let (new_game, checks, mut world) = crates_and_rocks(&romfs);
-        world
-            .edges
-            .iter_mut()
-            .for_each(|e| e.need = ageless(&e.need));
-        (world.locations.iter_mut()).for_each(|l| l.need = ageless(&l.need));
-        let start = start(&new_game);
-        let fixed = Fixed::new();
-        let full = deal(&checks, &fixed, &new_game).unwrap();
-        let gone = impossible(&world, &checks, &full, &start);
-        assert!(!gone.contains(&CHILD_SILVER_ROCK), "the child lifts it");
-        let kept = deal_keeping(&checks, &fixed, &new_game, &gone).unwrap();
-        assert!(kept.free.iter().any(|c| c.hash == CHILD_SILVER_ROCK));
-    }
-
-    /// The Randomizer favorite's new game, its checks and its world.
-    fn randomizer(romfs: &Romfs) -> (NewGame, Vec<crate::checks::ItemCheck>, World) {
-        let settings = crate::settings::favorites::randomizer();
-        let new_game = NewGame::from_settings(&settings).unwrap();
-        let checks = crate::holders::roster::dealt(romfs, &new_game).unwrap();
-        let book = Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
-        (new_game, checks, world)
-    }
-
-    /// `new_game`'s seed `seed`, filled.
-    fn fill_seed<'a>(
-        world: &World,
-        checks: &'a [crate::checks::ItemCheck],
-        fixed: &'a Fixed,
-        new_game: &NewGame,
-        seed: u64,
-    ) -> Result<Filled<'a>> {
-        let dealt = deal(checks, fixed, new_game).unwrap();
-        fill(world, None, checks, dealt, seed, new_game, &Run::silent())
-    }
-
-    #[test]
-    fn excluded_checks_hold_filler_and_the_pool_stays_whole() {
-        let Some(romfs) = dev_dump() else { return };
-        let (mut new_game, checks, world) = randomizer(&romfs);
-        let fixed = Fixed::new();
-        let mentioned = world.items();
-        let full = deal(&checks, &fixed, &new_game).unwrap();
-        let provable = provable(&world, &checks, &full, &start(&new_game));
-        // Every provable check whose own item logic mentions, so each of
-        // those items has to land somewhere else.
-        new_game.excluded = (full.free.iter())
-            .filter(|c| provable.contains(&c.hash) && mentioned.contains(keys::held(c)))
-            .map(|c| c.hash)
-            .collect();
-        assert!(new_game.excluded.len() > 5, "{:?}", new_game.excluded);
-        let mut pool = full.items.clone();
-        pool.sort();
-        for seed in 0..10 {
-            let filled = fill_seed(&world, &checks, &fixed, &new_game, seed * TRIES).unwrap();
-            let mut dealt: Vec<_> = filled.placements[full.placed.len()..]
-                .iter()
-                .map(|p| p.item)
-                .collect();
-            dealt.sort();
-            assert_eq!(dealt, pool, "seed {seed}: the pool is unchanged");
-            let listed = filled.excluded.iter().map(|c| c.hash);
-            assert_eq!(
-                listed.collect::<std::collections::BTreeSet<_>>(),
-                new_game.excluded
-            );
-            for p in &filled.placements {
-                let listed = new_game.excluded.contains(&p.check.hash);
-                assert!(
-                    !listed || !mentioned.contains(p.item.get()),
-                    "seed {seed}: {} at excluded {}",
-                    p.item,
-                    p.check.hash
-                );
-            }
+    fn an_excluded_check_holds_filler_and_the_pool_stays_whole() {
+        let checks = chests();
+        for seed in 0..40 {
+            let filled = filled(&checks, [A, B, C, C], &[1, CAVE], seed * TRIES).unwrap();
+            let mut junk = holding(&filled, C);
+            junk.sort();
+            assert_eq!(junk, [1, CAVE], "seed {seed}");
+            let listed: Vec<u64> = filled.excluded.iter().map(|c| c.hash).collect();
+            assert_eq!(listed, [1, CAVE]);
         }
     }
 
     #[test]
     fn an_excluded_check_the_seed_does_not_deal_changes_nothing() {
-        let Some(romfs) = dev_dump() else { return };
-        let (mut new_game, checks, world) = randomizer(&romfs);
-        let fixed = Fixed::new();
-        let full = deal(&checks, &fixed, &new_game).unwrap();
-        let dealt: HashSet<u64> = full.free.iter().map(|c| c.hash).collect();
-        // A check whose kind the Randomizer favorite leaves off, like a pot.
-        let every = crate::holders::roster::all(&romfs).unwrap();
-        let off = every.iter().find(|c| !dealt.contains(&c.hash)).unwrap();
-        let placed = |new_game: &NewGame| -> Vec<(u64, ItemName)> {
-            let filled = fill_seed(&world, &checks, &fixed, new_game, 3).unwrap();
+        let checks = chests();
+        let placed = |excluded: &[u64]| -> Vec<(u64, ItemName)> {
+            let filled = filled(&checks, [A, B, C, C], excluded, 3).unwrap();
             let placed = filled.placements.iter();
             placed.map(|p| (p.check.hash, p.item)).collect()
         };
-        let before = placed(&new_game);
-        new_game.excluded.insert(off.hash);
-        assert_eq!(placed(&new_game), before);
+        assert_eq!(placed(&[99]), placed(&[]));
     }
 
     #[test]
     fn an_exclusion_list_with_no_room_left_fails_naming_itself() {
-        let Some(romfs) = dev_dump() else { return };
-        let (mut new_game, checks, world) = randomizer(&romfs);
-        let fixed = Fixed::new();
-        let full = deal(&checks, &fixed, &new_game).unwrap();
-        new_game.excluded = provable(&world, &checks, &full, &start(&new_game))
-            .into_iter()
-            .collect();
-        let n = new_game.excluded.len();
-        let Err(e) = fill_seed(&world, &checks, &fixed, &new_game, 0) else {
-            panic!("the fill found room")
-        };
-        let e = format!("{e:#}");
-        assert!(
-            e.contains(&format!(
-                "the exclusion list's {n} checks holding filler only"
-            )),
-            "{e}"
-        );
+        let checks = chests();
+        let e = filled(&checks, [A, B, C, C], &HILL, 0).err();
+        let e = format!("{:#}", e.expect("the fill found room"));
+        let list = "the exclusion list's 3 checks holding filler only";
+        assert!(e.contains(list), "{e}");
     }
 }

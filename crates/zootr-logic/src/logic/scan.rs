@@ -14,7 +14,7 @@ use crate::world::{Era, node_of};
 
 /// Reads the Banc files once: places, obstacles, warp pads, and which nodes
 /// each placement hash sits in.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub(super) struct Scan {
     pub(super) places: BTreeSet<Place>,
     pub(super) obstacles: BTreeMap<String, BTreeMap<String, usize>>,
@@ -27,13 +27,7 @@ pub(super) struct Scan {
 
 impl Scan {
     pub(super) fn read(romfs: &Romfs, tools: &mut Tools) -> Result<Self> {
-        let mut s = Self {
-            places: BTreeSet::new(),
-            obstacles: BTreeMap::new(),
-            warps: BTreeSet::new(),
-            starts: BTreeSet::new(),
-            nodes_of: HashMap::new(),
-        };
+        let mut s = Self::default();
         for (file, doc) in bancs(romfs)? {
             let doc = doc?;
             let (map, eras) = node_of(&file);

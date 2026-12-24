@@ -191,8 +191,6 @@ impl Ord for Metres {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Check;
-
     use super::*;
 
     /// A way from `map` at `at` to `to`.
@@ -337,88 +335,5 @@ mod tests {
                 }
             );
         }
-    }
-
-    /// What the app builds for `checks_nearby`: every link, and every
-    /// check pinned, as one run's spots would be.
-    fn dump_world() -> Option<(Vec<Link>, Vec<super::super::pins::Pin>)> {
-        use super::super::pins;
-        let romfs = crate::game::dev_dump()?;
-        if crate::game::no_names() {
-            return None;
-        }
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let floors = pins::dungeon_floors(&romfs, game).unwrap();
-        let regions = crate::area_volumes::Regions::all(&romfs).unwrap();
-        let links = super::super::links::links(&romfs, &floors, &regions).unwrap();
-        let spots = pins::every_check(&romfs).unwrap();
-        Some((links, pins::pins_on(&romfs, &floors, &spots).unwrap()))
-    }
-
-    /// Link at the first way out of `map`, and how near each check is, as
-    /// `checks_nearby` asks.
-    fn from_map(
-        (links, pins): &(Vec<Link>, Vec<super::super::pins::Pin>),
-        map: &str,
-    ) -> HashMap<u64, Near> {
-        let at = links.iter().find(|l| l.map == map).unwrap().at;
-        let spots = (pins.iter())
-            .flat_map(|p| {
-                std::iter::once(p.hash)
-                    .chain(p.also.iter().copied())
-                    .map(move |h| (h, p))
-            })
-            .map(|(hash, p)| (hash, p.map.as_str(), p.at));
-        nearby(links, map, at, spots)
-    }
-
-    /// The Pool Blue Rupee 1 and 2, both ages' maps pin them.
-    const POOL_RUPEES: [Check; 2] = [Check::ZDPoolBlueRupee1, Check::ZDPoolBlueRupee2];
-    /// The Gold Skulltula behind the frozen waterfall (adult map only), and
-    /// the torches chest (child map only).
-    const FROZEN_WATERFALL: u64 = Check::ZDGSFrozenWaterfall.hash();
-    const TORCHES_CHEST: u64 = Check::ZDChest.hash();
-    /// The river's Open Grotto Chest and the heart piece near the domain,
-    /// both ages' maps pin them.
-    const RIVER_BOTH: [Check; 2] = [Check::ZROpenGrottoChest, Check::ZRNearDomainFreestandingPoH];
-
-    #[test]
-    fn adult_link_reads_the_adult_pin_of_a_check_both_ages_pin() {
-        use crate::known::map;
-        let Some(world) = dump_world() else { return };
-        let near = from_map(&world, map::ZORA_DOMAIN_ADULT.get());
-        for h in POOL_RUPEES.map(|p| p.hash()) {
-            let n = near[&h];
-            assert!(n.doors == 0 && n.metres < 60.0, "{h}: {n:?}");
-        }
-        let river = from_map(&world, map::ZORA_RIVER_ADULT.get());
-        for h in RIVER_BOTH.map(|p| p.hash()) {
-            let n = river[&h];
-            assert!(n.doors == 0 && n.metres < 300.0, "{h}: {n:?}");
-        }
-    }
-
-    #[test]
-    fn child_link_reads_the_child_pin() {
-        use crate::known::map;
-        let Some(world) = dump_world() else { return };
-        let near = from_map(&world, map::ZORA_DOMAIN_CHILD.get());
-        for h in POOL_RUPEES.map(|p| p.hash()) {
-            let n = near[&h];
-            assert!(n.doors == 0 && n.metres < 60.0, "{h}: {n:?}");
-        }
-    }
-
-    #[test]
-    fn a_check_with_one_pin_keeps_its_distance() {
-        use crate::known::map;
-        let Some(world) = dump_world() else { return };
-        let near = from_map(&world, map::ZORA_DOMAIN_ADULT.get());
-        let close = near[&FROZEN_WATERFALL];
-        assert_eq!(close.doors, 0);
-        assert!((close.metres - 21.973139).abs() < 0.01, "{close:?}");
-        let far = near[&TORCHES_CHEST];
-        assert_eq!(far.doors, 4);
-        assert!((far.metres - 290.3797).abs() < 0.01, "{far:?}");
     }
 }

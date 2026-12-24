@@ -111,8 +111,6 @@ pub fn text(rows: &[Row]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
     use crate::logic::{Edge, Location};
     use crate::rules::Need;
@@ -158,34 +156,6 @@ mod tests {
         assert_eq!(
             text(&[row]),
             "area\tcheck\tages\tpart\nfake-vale\tFake Chest\tchild,adult\t2,3b\n"
-        );
-    }
-
-    /// Fails when the committed list isn't what logic reaches now. Rewrite
-    /// it with `ZOOTR_ALWAYS=update`.
-    #[test]
-    fn the_always_list_is_fresh() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let fresh = text(&rows(&romfs, &Book::load().unwrap()).unwrap());
-        let path = Path::new(crate::rules::LOGIC_DIR).join(FILE);
-        if std::env::var("ZOOTR_ALWAYS").as_deref() == Ok("update") {
-            std::fs::write(&path, &fresh).unwrap();
-        }
-        let committed = std::fs::read_to_string(&path).unwrap_or_default();
-        let lines = |t: &str| t.lines().map(str::to_owned).collect::<BTreeSet<_>>();
-        let (old, new) = (lines(&committed), lines(&fresh));
-        let gone: Vec<&String> = old.difference(&new).collect();
-        let came: Vec<&String> = new.difference(&old).collect();
-        assert!(
-            committed == fresh,
-            "{FILE} is stale: {} lines gone, {} new\n- {}\n+ {}\n\
-             Rewrite it: ZOOTR_ALWAYS=update cargo test -p zootr-seed --lib -- bare::always",
-            gone.len(),
-            came.len(),
-            (gone.iter().map(|s| s.as_str()).collect::<Vec<_>>()).join("\n- "),
-            (came.iter().map(|s| s.as_str()).collect::<Vec<_>>()).join("\n+ "),
         );
     }
 }

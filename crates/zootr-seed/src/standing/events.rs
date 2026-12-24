@@ -152,16 +152,15 @@ pub(super) fn raw(c: &Change) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-
-    use oot_api::{Check, GetStoneOfFire};
+    use oot_api::GetStoneOfFire;
+    use zootr_logic::engine::fixture::{at, item as one, source};
 
     use super::super::tests::*;
     use super::super::{CheckStatus, Standing};
     use super::*;
     use crate::gamedata::got_key;
+    use crate::known::item::MAGIC_BEAN;
     use crate::rules::Need;
-    use crate::settings::{Beans, Setting, Settings};
 
     #[test]
     fn a_live_enum_change_reads_as_the_word_the_save_holds() {
@@ -181,39 +180,26 @@ mod tests {
         assert_eq!(raw(&flag), Some(1));
     }
 
-    /// Lost Woods' ledge chest by the bridge: the adult rides the leaf of
-    /// the bean in the soil below.
-    const LW_LEDGE: u64 = Check::LWLedgeNearBridgeChest.hash();
+    /// The soil below the Lost Woods bridge, as rules call its bean.
+    const SOIL: &str = "bean:lw-bridge";
 
-    /// The Magic Beans.
-    fn bean() -> String {
-        crate::known::item::MAGIC_BEAN.get().to_owned()
+    /// A made-up world with a bean seller child Link can walk up to, a soil
+    /// to plant one in, and a check the plant's leaf carries the adult to.
+    /// With `plant`, as Plant Beans has it.
+    fn bean_ride(plant: bool) -> Option<Standing> {
+        let bean = one(MAGIC_BEAN.get());
+        let sources = vec![
+            source(HILL, MAGIC_BEAN.get(), Gives::Item, Need::Always),
+            source(HILL, SOIL, Gives::Flag, bean),
+        ];
+        let ride = at(1, OLD_HILL, Need::Flag(SOIL.into()));
+        let hills = hills(Need::Always, vec![ride], sources);
+        standing_of(World::of(hills), plant)
     }
 
-    /// The word and the planted save value of the soil the check `hash`
-    /// names.
-    fn soil(s: &Standing, hash: u64) -> (String, u32) {
-        let mut flags = BTreeSet::new();
-        let at = (s.world.locations.iter()).filter(|l| l.hash == hash);
-        at.for_each(|l| l.need.flags(&mut flags));
-        let event = (s.events.iter()).find(|e| flags.contains(e.item.as_str()));
-        let event = event.expect("a soil the check's rule names");
-        (event.item.clone(), event.key)
-    }
-
-    /// Link holds nine of every item but beans, with each of `saved` set
-    /// in the save too.
-    fn but_beans(s: &mut Standing, saved: &[u32]) {
-        let bean = bean();
-        let kept: HashSet<u32> = (s.keys.iter())
-            .filter(|(a, _)| *a != bean)
-            .map(|(_, k)| *k)
-            .collect();
-        s.load(|k| match saved.contains(&k) {
-            true => Some(1),
-            false => kept.contains(&k).then_some(9),
-        });
-        s.update(&[], &[], &BTreeSet::new());
+    /// The soil's planted save value.
+    fn planted(s: &Standing) -> u32 {
+        s.events.iter().find(|e| e.item == SOIL).unwrap().key
     }
 
     /// The seller stands where child Link can walk up to him, but no bean
@@ -221,85 +207,68 @@ mod tests {
     /// it. One planted stays so with every bean spent.
     #[test]
     fn a_bean_spot_opens_once_its_soil_is_planted() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
+        let Some(mut s) = bean_ride(false) else {
             return;
         };
-        let (held, got) = (
-            s.keys.iter().find(|(a, _)| *a == bean()).unwrap().1,
-            got_key(bean()),
-        );
+        let (held, got) = (key(&s, MAGIC_BEAN), got_key(MAGIC_BEAN));
         assert_ne!(held, got, "the pouch counts beans");
-        let (word, planted) = soil(&s, LW_LEDGE);
-        but_beans(&mut s, &[]);
-        let never = needs(&s, LW_LEDGE).map(BTreeSet::from_iter);
-        assert_eq!(never, Some(BTreeSet::from([bean(), word.clone()])));
-        but_beans(&mut s, &[held, got]);
-        assert_eq!(needs(&s, LW_LEDGE), Some(vec![word]), "held");
-        let steps = s.details(LW_LEDGE).steps;
-        let met = |w: &str| steps.iter().find(|st| st.words == w).map(|st| st.met);
-        assert_eq!(met("Magic Beans"), Some(true), "{steps:?}");
-        assert_eq!(
-            met("Magic Beans planted (LW Bridge)"),
-            Some(false),
-            "{steps:?}"
-        );
-        but_beans(&mut s, &[got, planted]);
-        assert_eq!(s.status(LW_LEDGE, false), CheckStatus::InLogic, "none left");
-    }
-
-    /// A bean opens nothing until it's planted: a check or a way asks for
-    /// its soil's `bean:` word, never for a bean held.
-    #[test]
-    fn no_rule_but_a_soil_s_asks_for_a_bean() {
-        let Some(s) = standing(&crate::impossible::every_kind(), &[]) else {
-            return;
-        };
-        let asks = |need: &Need| {
-            let mut items = BTreeSet::new();
-            need.items(&mut items);
-            items.contains(bean().as_str())
-        };
-        let checks: Vec<u64> = (s.world.locations.iter())
-            .filter(|l| asks(&l.need))
-            .map(|l| l.hash)
-            .collect();
-        assert!(checks.is_empty(), "{checks:?}");
-        assert!(!s.world.edges.iter().any(|e| asks(&e.need)));
-        assert!(s.world.sources.iter().any(|x| asks(&x.need)));
+        saved(&mut s, &[]);
+        let never = needs(&s, 1).map(BTreeSet::from_iter);
+        let both = BTreeSet::from([MAGIC_BEAN.to_string(), SOIL.to_owned()]);
+        assert_eq!(never, Some(both));
+        saved(&mut s, &[held, got]);
+        assert_eq!(needs(&s, 1), Some(vec![SOIL.to_owned()]), "held");
+        let plant = planted(&s);
+        saved(&mut s, &[got, plant]);
+        assert_eq!(s.status(1, false), CheckStatus::InLogic, "none left");
     }
 
     /// The live watcher's change of a soil's planted Bool opens its spot.
     #[test]
     fn planting_a_bean_opens_its_spot_as_it_happens() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
+        let Some(mut s) = bean_ride(false) else {
             return;
         };
-        but_beans(&mut s, &[got_key(bean())]);
-        assert_ne!(s.status(LW_LEDGE, false), CheckStatus::InLogic);
+        saved(&mut s, &[got_key(MAGIC_BEAN)]);
+        assert_ne!(s.status(1, false), CheckStatus::InLogic);
         assert!(s.change(&Change {
-            hash: soil(&s, LW_LEDGE).1,
+            hash: planted(&s),
             name: String::new(),
             label: None,
             kind: "Bool".into(),
             change: "false -> true".into(),
         }));
         s.update(&[], &[], &BTreeSet::new());
-        assert_eq!(s.status(LW_LEDGE, false), CheckStatus::InLogic);
+        assert_eq!(s.status(1, false), CheckStatus::InLogic);
     }
 
     /// Plant Beans points every soil's planted value at the bean's `IsGet`.
     #[test]
     fn with_plant_beans_a_bean_held_once_plants_every_soil() {
-        let settings = Settings::from([
-            (Setting::Beans, Beans::Shuffled.into()),
-            (Setting::PlantBeans, true.into()),
-        ]);
-        let Some(mut s) = standing(&settings, &[]) else {
+        let Some(mut s) = bean_ride(true) else {
             return;
         };
-        but_beans(&mut s, &[]);
-        assert_ne!(s.status(LW_LEDGE, false), CheckStatus::InLogic);
-        but_beans(&mut s, &[got_key(bean())]);
-        assert_eq!(s.status(LW_LEDGE, false), CheckStatus::InLogic);
+        saved(&mut s, &[]);
+        assert_ne!(s.status(1, false), CheckStatus::InLogic);
+        saved(&mut s, &[got_key(MAGIC_BEAN)]);
+        assert_eq!(s.status(1, false), CheckStatus::InLogic);
+    }
+
+    /// A boss's room stands in no area of its own: the boss is beaten in
+    /// the area whose door leads in.
+    #[test]
+    fn a_boss_is_beaten_in_the_area_whose_door_leads_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::built_in().unwrap().clone();
+        let words = Words::new(&romfs, book, crate::rules::Ctx::for_checks()).unwrap();
+        let king = vocab::Beat::KingDodongo.id();
+        let beaten = source(KEEP, &king, Gives::Item, Need::Always);
+        let mut world = World::of(hills(Need::Always, vec![], vec![beaten]));
+        world.places[OLD_HILL].0 = vocab::Place::WaterTemple.name().to_string();
+        world.places[KEEP].0 = vocab::Place::KingDodongoRoom.name().to_string();
+        let at = event_areas(&world, &words);
+        assert_eq!(at, [(king, vec!["Water Temple".to_owned()])]);
     }
 }

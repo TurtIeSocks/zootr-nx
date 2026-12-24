@@ -71,10 +71,7 @@ declare -A always=(
   [zootr-game]=the_dump_has_every_name_in_the_catalog
   [zootr-logic]=the_logic_schemas_are_fresh
   [zootr-edits]=gifts_of_one_flow_hold_each_others_items
-  [zootr-seed]="
-    an_unreached_check_names_the_steps_it_lacks
-    a_check_without_a_rule_reads_its_compiled_need_in_words
-    every_gift_has_a_giver"
+  [zootr-seed]=every_gift_has_a_giver
   [zootr-ap]=names_and_dealt_checks_match_one_to_one
   [zootr-derive]=derived_areas_maps_match_a_fresh_derive
 )

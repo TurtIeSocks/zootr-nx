@@ -96,6 +96,18 @@ impl DerefMut for World {
 }
 
 impl World {
+    /// The world of a made-up `graph`, built from no game's files.
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn of(graph: Graph) -> Self {
+        Self {
+            graph,
+            vias: Vec::new(),
+            moved: HashSet::new(),
+            starts: Starts::default(),
+            scan: Arc::default(),
+        }
+    }
+
     pub fn build(romfs: &Romfs, book: &Book, ctx: &Ctx, checks: &[ItemCheck]) -> Result<Self> {
         Self::from_data(&mut Data::read(romfs, checks)?, book, ctx, checks)
     }

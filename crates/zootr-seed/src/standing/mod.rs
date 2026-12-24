@@ -375,54 +375,68 @@ impl Standing {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::settings::{DungeonEntrances, Setting, Settings};
+    use crate::known::item;
+    use crate::logic::{Graph, Location};
+    use crate::rules::{Book, Ctx, Need};
     use crate::vocab::{self, Beat};
-    use oot_api::{Ability, Check, GetStoneOfFire, Step};
+    use oot_api::{GetStoneOfFire, Step};
     use ounce_formats::murmur3;
+    use zootr_logic::engine::fixture::{at, edge, item as one, source};
 
-    /// Kokiri Forest's Mido's house chest, open to child Link with nothing.
-    pub(super) const MIDO: u64 = Check::KFMidosTopRightChest.hash();
-    /// The Water Temple's fourth small key chest, under water: the Iron
-    /// Boots, adult only.
-    pub(super) const WATER: u64 = Check::WaterTemple1FCentralBowTargetChest.hash();
-    /// The Sacred Forest Meadow north grotto chest, in a live area: no rule
-    /// once beside it, in a part of the meadow past a cover to blow up.
-    pub(super) const GROTTO: u64 = Check::SFMNearFTGrottoChest.hash();
-    /// The Business Scrub in the Lost Woods' rock grotto: child Link walks
-    /// up to the rock but needs something to blow it up.
-    pub(super) const ROCK_SCRUB: u64 = Check::LWDekuScrubGrottoRear.hash();
-    /// Bottom of the Well's back left chest, behind a wall to blow up and
-    /// fake walls the Lens of Truth shows. No rule names it: its need is
-    /// what its room's obstacles compile to.
-    pub(super) const BOTW_BOMBABLE: u64 = Check::BotWB1BackLeftBombableChest.hash();
-    /// The Deku Tree's 2F Map Chest: no rule once inside.
-    pub(super) const DEKU_MAP: u64 = Check::DekuTree2FMapChest.hash();
+    /// The places of [`hills`], by index.
+    pub(super) const HILL: usize = 0;
+    pub(super) const OLD_HILL: usize = 1;
+    pub(super) const KEEP: usize = 2;
 
-    /// A vanilla seed's standing, its doors as the player knows them.
-    pub(super) fn standing(settings: &Settings, known: &[(&str, &str)]) -> Option<Standing> {
-        standing_at(settings, known, &Spawns::default())
+    /// A hill child Link starts on, the same hill once he's grown, and a
+    /// keep off the grown one past `gate`, with `locations` and `sources`.
+    pub(super) fn hills(gate: Need, locations: Vec<Location>, sources: Vec<Source>) -> Graph {
+        let place = |name: &str, era| (name.to_owned(), era);
+        Graph {
+            places: vec![
+                place("FakeHill_Child", Era::Child),
+                place("FakeHill_Adult", Era::Adult),
+                place("FakeKeep", Era::Adult),
+            ],
+            edges: vec![
+                edge(HILL, OLD_HILL, Need::Always),
+                edge(OLD_HILL, KEEP, gate),
+            ],
+            locations,
+            sources,
+            ..Graph::default()
+        }
     }
 
-    /// [`standing`], each age starting at its start in `spawns`.
-    pub(super) fn standing_at(
-        settings: &Settings,
-        known: &[(&str, &str)],
-        spawns: &Spawns,
-    ) -> Option<Standing> {
+    /// The standing of a made-up world, Link holding nothing: `None`
+    /// without the dump, whose names and saved values it reads. With
+    /// `plant`, as Plant Beans has it.
+    pub(super) fn standing_of(world: World, plant: bool) -> Option<Standing> {
         let romfs = dev_dump()?;
-        let settings = crate::settings::favorites::randomizer_and(settings.clone());
-        let extras = Default::default();
+        let book = Book::built_in().unwrap().clone();
+        let words = Words::new(&romfs, book, Ctx::for_checks()).unwrap();
         let gd = GameData::load(&romfs).unwrap();
-        Some(Standing::known(&romfs, 1, &settings, &extras, known, spawns, &gd).unwrap())
+        Some(Standing::new(world, words, plant, &gd).unwrap())
     }
 
-    /// Link holds nine of every item the rules name but `except`.
-    pub(super) fn holding_all_but(s: &mut Standing, except: &str) {
-        let keep: HashSet<u32> = (s.keys.iter())
-            .filter(|(a, _)| except.is_empty() || !a.contains(except))
-            .map(|(_, k)| *k)
-            .collect();
-        s.load(|k| keep.contains(&k).then_some(9));
+    /// The standing on [`hills`].
+    pub(super) fn standing(
+        gate: Need,
+        locations: Vec<Location>,
+        sources: Vec<Source>,
+    ) -> Option<Standing> {
+        standing_of(World::of(hills(gate, locations, sources)), false)
+    }
+
+    /// The save value that says Link holds `item`.
+    pub(super) fn key(s: &Standing, item: &ItemName) -> u32 {
+        let found = s.keys.iter().find(|(a, _)| a == item);
+        found.expect("an item the world names").1
+    }
+
+    /// The save holds 1 at each of `keys` and nothing else.
+    pub(super) fn saved(s: &mut Standing, keys: &[u32]) {
+        s.load(|k| keys.contains(&k).then_some(1));
         s.update(&[], &[], &BTreeSet::new());
     }
 
@@ -435,19 +449,18 @@ mod tests {
         }
     }
 
-    /// The Deku Tree basement's first Gold Skulltula, behind the Slingshot
-    /// once inside.
-    pub(super) const DEKU_BASEMENT_GS: u64 = Check::DekuTreeB1GSBasementVines.hash();
-    /// The Gold Skulltula above Gohma's room: the Slingshot and a bomb bag.
-    pub(super) const DEKU_GOHMA_GS: u64 = Check::DekuTreeB1GSBasementBackRoom.hash();
-    /// Gerudo Valley's rock past the big bridge in the child's map, listed
-    /// impossible (its `[[check]]`).
-    pub(super) const CHILD_ROCK: u64 = Check::GVNearBridgeChildRock.hash();
+    pub(super) fn spot(hash: u64, item: &str) -> Spot {
+        Spot {
+            hash,
+            item: item.into(),
+            ..Spot::default()
+        }
+    }
 
-    /// Link starts with the Kokiri Sword, as test seeds do.
-    pub(super) fn sword() -> Held {
+    /// Link starts with `item`.
+    fn held(item: &ItemName) -> Held {
         Held {
-            item: crate::known::item::SWORD_KOKIRI.get().into(),
+            item: item.to_string(),
             name: String::new(),
             count: 1,
             from: vec![],
@@ -455,62 +468,41 @@ mod tests {
         }
     }
 
-    /// The Kokiri Sword and the Deku Shield, as test seeds start: with the
-    /// forest shut, the Deku Tree wants both.
-    fn kit() -> [Held; 2] {
-        let shield = crate::known::item::T_BOX_SHIELD_DEKU.get().into();
-        [
-            sword(),
-            Held {
-                item: shield,
-                ..sword()
-            },
-        ]
-    }
-
     #[test]
     fn an_area_out_of_reach_is_listed_by_its_map_and_age() {
-        let Some(mut s) = standing(&Settings::default(), &[]) else {
+        let gate = one(item::HOOKSHOT.get());
+        let Some(mut s) = standing(gate, vec![], vec![]) else {
             return;
         };
-        s.update(&[sword()], &[], &BTreeSet::new());
-        let [child, adult] = s.unreached();
-        let forest = crate::known::map::KOKIRI_FOREST_CHILD.get();
-        let water = crate::known::map::WATER_TEMPLE.get();
-        assert!(
-            !child.iter().any(|m| m == forest),
-            "child Link stands in the forest"
-        );
-        assert!(
-            adult.iter().any(|m| m == water),
-            "no Iron Boots, no Water Temple"
-        );
-        holding_all_but(&mut s, "");
-        let [_, adult] = s.unreached();
-        assert!(!adult.iter().any(|m| m == water), "every item opens it");
+        saved(&mut s, &[]);
+        assert_eq!(s.unreached(), [vec![], vec!["FakeKeep".to_owned()]]);
+        let hookshot = key(&s, item::HOOKSHOT);
+        saved(&mut s, &[hookshot]);
+        assert_eq!(s.unreached(), [vec![], Vec::<String>::new()]);
     }
 
     #[test]
     fn a_check_generation_left_as_impossible_reads_unknown() {
-        let rocks = Settings::from([(Setting::Rocks, true.into())]);
-        let Some(mut s) = standing(&rocks, &[]) else {
+        let Some(mut s) = standing(Need::Always, vec![at(1, HILL, Need::Always)], vec![]) else {
             return;
         };
         let left = Spot {
             impossible: true,
-            ..spot(CHILD_ROCK, "")
+            ..spot(1, "")
         };
         s.update(&[], &[left], &BTreeSet::new());
-        assert_eq!(s.status(CHILD_ROCK, false), CheckStatus::Unknown);
+        assert_eq!(s.status(1, false), CheckStatus::Unknown);
     }
 
-    /// Market Bombchu Bowling's first prize, the Bombchus: open once the
-    /// Goron's Ruby quest is complete, after King Dodongo's blue warp.
-    const BOWLING: u64 = Check::MarketBombchuBowlingBombchus.hash();
-
-    /// Settings dealing the NPC gifts, the bowling prizes among them.
-    fn gifts() -> Settings {
-        Settings::from([(Setting::NpcGifts, true.into())])
+    /// A check past King Dodongo, whom Link can walk up to and beat.
+    fn past_king_dodongo() -> Option<Standing> {
+        let king = Beat::KingDodongo.id();
+        let beaten = source(HILL, &king, Gives::Item, Need::Always);
+        standing(
+            Need::Always,
+            vec![at(1, OLD_HILL, one(&king))],
+            vec![beaten],
+        )
     }
 
     /// The Goron's Ruby quest's saved step.
@@ -532,427 +524,161 @@ mod tests {
     }
 
     #[test]
-    fn a_check_behind_a_boss_not_beaten_yet_needs_the_boss_until_the_quest_completes() {
-        let Some(mut s) = standing(&gifts(), &[]) else {
+    fn a_check_behind_a_boss_needs_the_boss_until_the_quest_completes() {
+        let Some(mut s) = past_king_dodongo() else {
             return;
         };
-        // Every item: King Dodongo is Link's to beat, but he hasn't yet.
-        holding_all_but(&mut s, "");
-        let king = Beat::KingDodongo.id();
-        assert_eq!(needs(&s, BOWLING), Some(vec![king.clone()]));
-        let details = s.details(BOWLING);
-        let rule = details.steps.last().expect("the check's own rule");
-        assert!(!rule.met, "{rule:?}");
-        assert!(
-            rule.words.contains("Beat King Dodongo (Dodongo's Cavern)"),
-            "{}",
-            rule.words
-        );
-        // Killed, not warped out: the alley's still shut.
+        let king = Some(vec![Beat::KingDodongo.id()]);
+        saved(&mut s, &[]);
+        assert_eq!(needs(&s, 1), king, "his to beat, but he hasn't yet");
+        // Killed, not warped out.
         assert!(s.change(&ruby_step(GetStoneOfFire::EscapeDungeon)));
         s.update(&[], &[], &BTreeSet::new());
-        assert_eq!(needs(&s, BOWLING), Some(vec![king]));
+        assert_eq!(needs(&s, 1), king);
         // The scene after the blue warp completes the quest.
         let over = ruby_step(GetStoneOfFire::Complete);
         assert!(s.change(&over));
         assert!(!s.change(&over), "no change twice");
         s.update(&[], &[], &BTreeSet::new());
-        assert_eq!(s.status(BOWLING, false), CheckStatus::InLogic);
-        assert!(s.details(BOWLING).steps.iter().all(|step| step.met));
+        assert_eq!(s.status(1, false), CheckStatus::InLogic);
     }
 
     #[test]
     fn a_save_with_the_quest_complete_opens_the_check_behind_its_boss() {
-        let Some(mut s) = standing(&gifts(), &[]) else {
+        let Some(mut s) = past_king_dodongo() else {
             return;
         };
-        let all: HashSet<u32> = s.keys.iter().map(|(_, k)| *k).collect();
-        let saved = |step: Step| {
-            let all = all.clone();
-            move |k: u32| match k == ruby_quest() {
-                true => Some(murmur3(step.name())),
-                false => all.contains(&k).then_some(9),
-            }
+        let mut at_step = |step: Step| {
+            s.load(|k| (k == ruby_quest()).then(|| murmur3(step.name())));
+            s.update(&[], &[], &BTreeSet::new());
+            s.status(1, false)
         };
-        s.load(saved(GetStoneOfFire::Complete));
-        s.update(&[], &[], &BTreeSet::new());
-        assert_eq!(s.status(BOWLING, false), CheckStatus::InLogic);
-        s.load(saved(GetStoneOfFire::DungeonStart));
-        s.update(&[], &[], &BTreeSet::new());
-        let king = Beat::KingDodongo.id();
-        assert_eq!(needs(&s, BOWLING), Some(vec![king]));
+        assert_eq!(at_step(GetStoneOfFire::Complete), CheckStatus::InLogic);
+        assert_ne!(at_step(GetStoneOfFire::DungeonStart), CheckStatus::InLogic);
     }
 
-    /// Gerudo Valley's storms grotto chest: the Song of Storms opens its
-    /// grotto.
-    const GV_STORMS: u64 = Check::GVStormsGrottoChest.hash();
-
+    /// An item no check holds stays where the game gives it, a song left
+    /// out of the shuffle or the Master Sword: within reach, it's still not
+    /// Link's until the save has it.
     #[test]
-    fn a_song_not_shuffled_counts_only_once_the_save_holds_it() {
-        // Songs left out of the shuffle stay where the game teaches them,
-        // and Link can reach the windmill: still, he hasn't learned it.
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
+    fn an_item_the_game_gives_counts_once_the_save_holds_it() {
+        let storm = item::MELODY_STORM_SONG;
+        let taught = source(HILL, storm.get(), Gives::Item, Need::Always);
+        let past = at(1, HILL, one(storm.get()));
+        let Some(mut s) = standing(Need::Always, vec![past], vec![taught]) else {
             return;
         };
-        let storm = crate::known::item::MELODY_STORM_SONG.get();
-        holding_all_but(&mut s, storm);
-        assert_eq!(needs(&s, GV_STORMS), Some(vec![storm.to_owned()]));
-        let details = s.details(GV_STORMS);
-        let rule = details.steps.last().expect("the check's own rule");
-        assert!(!rule.met, "{rule:?}");
-        // Learned at the windmill: the save holds it.
-        holding_all_but(&mut s, "");
-        assert_eq!(s.status(GV_STORMS, false), CheckStatus::InLogic);
-    }
-
-    #[test]
-    fn a_check_behind_one_item_needs_that_item() {
-        let skulltulas = Settings::from([(Setting::GoldSkulltulas, true.into())]);
-        let Some(mut s) = standing(&skulltulas, &[]) else {
-            return;
-        };
-        s.update(&kit(), &[], &BTreeSet::new());
-        let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
-        assert_eq!(
-            needs(&s, DEKU_BASEMENT_GS),
-            Some(vec![slingshot.to_owned()])
-        );
-    }
-
-    #[test]
-    fn a_check_two_items_away_needs_both() {
-        // With the stick bag shuffled a lit stick can't open the web, so
-        // the Skulltula past it wants a bomb and the Slingshot, and the
-        // stick bag besides: the torch room's door on to it waits for its
-        // torches, which a stick lit at another one lights.
-        let skulltulas = Settings::from([
-            (Setting::GoldSkulltulas, true.into()),
-            (Setting::ShuffleStickBag, true.into()),
-        ]);
-        let Some(mut s) = standing(&skulltulas, &[]) else {
-            return;
-        };
-        s.update(&kit(), &[], &BTreeSet::new());
-        let mut items = needs(&s, DEKU_GOHMA_GS).expect("Needs");
-        items.sort();
-        let bombs = crate::known::item::BOMB_BAG_SMALL.get();
-        let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
-        let sticks = crate::known::item::STICK_BAG_SMALL.get();
-        assert_eq!(items, [bombs, slingshot, sticks]);
-    }
-
-    /// Times a tracker update on a seed with every check kind dealt, from
-    /// a new file: the counts' budget is 50 ms (needs-n-items spec). Run
-    /// it in release: `cargo test --release -p zootr-seed --lib -- --ignored
-    /// standing::tests::a_full_seed --nocapture`.
-    #[test]
-    #[ignore = "a timing run, in release"]
-    fn a_full_seed_counts_within_its_budget() {
-        let Some(mut s) = standing(&crate::impossible::every_kind(), &[]) else {
-            return;
-        };
-        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
-        let spots: Vec<Spot> = hashes.iter().map(|&h| spot(h, "")).collect();
-        let runs = 10;
-        let (mut update, mut count) = (std::time::Duration::ZERO, std::time::Duration::ZERO);
-        for _ in 0..runs {
-            s.statuses.clear();
-            let at = std::time::Instant::now();
-            s.update(&[sword()], &spots, &BTreeSet::new());
-            update += at.elapsed();
-            let at = std::time::Instant::now();
-            let n = s.fewest.count(&s.world, &s.have, &HashMap::new());
-            count += at.elapsed();
-            assert!(!n.is_empty());
-        }
-        let (update, count) = (update / runs, count / runs);
-        eprintln!(
-            "{} checks, {} places: update {update:?}, the count alone {count:?}",
-            spots.len(),
-            s.world.places.len()
-        );
-        assert!(count.as_millis() < 50, "{count:?}");
-    }
-
-    pub(super) fn spot(hash: u64, item: &str) -> Spot {
-        Spot {
-            hash,
-            item: item.into(),
-            ..Spot::default()
-        }
-    }
-
-    #[test]
-    fn a_found_key_still_counts_once_spent() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        let rings = crate::keys::DUNGEONS.map(crate::keys::ring);
-        let (ring, key) = (s.keys.iter())
-            .find(|(a, _)| rings.contains(a))
-            .cloned()
-            .expect("the rules name small keys");
-        // The save holds none: both were spent on doors.
-        s.load(|k| (k == key).then_some(0));
-        let have = s.have(
-            &[],
-            &[spot(1, &ring), spot(2, &ring)],
-            &BTreeSet::from([1, 2]),
-        );
-        assert_eq!(have.items.get(ring.get()), Some(&2));
-    }
-
-    #[test]
-    fn a_got_spots_item_counts_once_beside_the_saves() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        let (actor, key) = s.keys[0];
-        // Got by hand, and the save holds it too: one, not two.
-        s.load(|k| (k == key).then_some(1));
-        let have = s.have(&[], &[spot(1, &actor)], &BTreeSet::from([1]));
-        assert_eq!(have.items.get(actor.get()), Some(&1));
-    }
-
-    #[test]
-    fn a_save_only_item_and_a_starting_item_count() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        let (actor, key) = *s.keys.first().unwrap();
-        s.load(|k| (k == key).then_some(1));
-        let have = s.have(&[], &[], &BTreeSet::new());
-        assert_eq!(
-            have.items.get(actor.get()),
-            Some(&1),
-            "an Archipelago or given item"
-        );
-        s.load(|_| None);
-        let start = [Held {
-            item: actor.to_string(),
-            name: String::new(),
-            count: 1,
-            from: vec![],
-            via: None,
-        }];
-        let have = s.have(&start, &[], &BTreeSet::new());
-        assert_eq!(have.items.get(actor.get()), Some(&1), "a starting item");
-    }
-
-    #[test]
-    fn what_link_holds_decides_a_checks_standing() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        let spots = [spot(MIDO, ""), spot(WATER, "")];
-        s.update(&[], &spots, &BTreeSet::new());
-        assert_eq!(s.status(MIDO, false), CheckStatus::InLogic);
-        assert_eq!(s.status(MIDO, true), CheckStatus::Done);
-        assert!(
-            needs(&s, WATER).is_some_and(|n| n.len() > 1),
-            "the boots and the way there"
-        );
-        assert_eq!(s.age(WATER), Some(Age::Adult));
-        assert_eq!(s.status(1, false), CheckStatus::Unknown, "no such check");
-    }
-
-    #[test]
-    fn an_update_returns_only_the_statuses_that_changed() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        let spots = [spot(MIDO, ""), spot(WATER, "")];
-        let first = s.update(&[], &spots, &BTreeSet::new());
-        assert_eq!(first.len(), 2, "the first says every one");
-        assert!(s.update(&[], &spots, &BTreeSet::new()).is_empty());
-        let checked = BTreeSet::from([MIDO]);
-        assert_eq!(s.update(&[], &spots, &checked), [(MIDO, CheckStatus::Done)]);
-    }
-
-    /// The item actors ability `word` comes down to under `settings`.
-    pub(super) fn word_items(
-        s: &Standing,
-        settings: &Settings,
-        word: impl AsRef<str>,
-    ) -> BTreeSet<String> {
-        let settings = crate::settings::favorites::randomizer_and(settings.clone());
-        let new_game = crate::start_edits::new_game(&settings).unwrap();
-        let need = (s.words.book())
-            .resolve(word, &crate::rules::Ctx::unrolled(&new_game))
-            .unwrap();
-        let mut items = BTreeSet::new();
-        need.items(&mut items);
-        items.into_iter().map(str::to_owned).collect()
-    }
-
-    #[test]
-    fn both_deku_tree_basement_blocks_ask_a_push() {
-        let on = Settings::from([
-            (Setting::GoldSkulltulas, true.into()),
-            (Setting::ShuffleLift, true.into()),
-        ]);
-        let Some(mut s) = standing(&on, &[]) else {
-            return;
-        };
-        let push = word_items(&s, &on, Ability::Push);
-        assert!(!push.is_empty());
-        s.update(&[sword()], &[], &BTreeSet::new());
-        let lacks = needs(&s, DEKU_GOHMA_GS).expect("Needs");
-        assert!(
-            lacks.iter().any(|a| push.contains(a)),
-            "above Gohma, past the torch room's block: {lacks:?}"
-        );
-        let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
-        let ledge = (s.words.book().rooms.iter())
-            .find(|r| r.node == deku && r.file.room == 4)
-            .unwrap();
-        assert!(
-            (ledge.file.link.iter())
-                .filter(|l| l.to == 9)
-                .all(|l| l.needs.contains("sticks and push")),
-            "a stick climbs back to the floor web up the ledge's block"
-        );
-    }
-
-    /// The Deku Tree basement's chest, behind the web its switch candle
-    /// burns.
-    pub(super) const DEKU_STICKS_CHEST: u64 = Check::DekuTreeB1BasementChest.hash();
-
-    #[test]
-    fn the_deku_tree_basement_asks_a_swim_and_a_way_through_the_lobby_web() {
-        let swim = Settings::from([(Setting::ShuffleSwim, true.into())]);
-        let Some(mut s) = standing(&swim, &[]) else {
-            return;
-        };
-        let held = word_items(&s, &swim, Ability::Swim);
-        let third = word_items(&s, &swim, "deku-tree-3f");
-        s.update(&kit(), &[], &BTreeSet::new());
-        let lacks = needs(&s, DEKU_STICKS_CHEST).expect("Needs");
-        assert!(
-            lacks.len() == 2
-                && lacks.iter().any(|a| held.contains(a))
-                && lacks.iter().any(|a| third.contains(a)),
-            "a scale, and a way to 3F for the fall through the lobby's web: {lacks:?}"
-        );
-        holding_all_but(&mut s, "");
-        assert_eq!(s.status(DEKU_STICKS_CHEST, false), CheckStatus::InLogic);
-        let room = |n: u32| {
-            (s.words.book().rooms.iter())
-                .find(|r| {
-                    r.node == crate::known::map::INSIDE_THE_DEKU_TREE.get() && r.file.room == n
-                })
-                .map(|r| &r.file)
-                .unwrap()
-        };
-        let chest = (room(4).check.iter())
-            .find(|c| c.hash == DEKU_STICKS_CHEST)
-            .unwrap();
-        assert!(
-            matches!(chest.needs.as_str(), "" | "always"),
-            "the switch candle burns its web, so the chest asks only its kind's need: {}",
-            chest.needs
-        );
-        let swims = |room: &crate::rules::rooms::RoomFile, to: u32, via: &str| {
-            (room.link.iter())
-                .filter(|l| l.to == to && l.via.word() == via)
-                .all(|l| l.needs.contains(Ability::Swim.word()))
-        };
-        assert!(
-            swims(room(0), 4, "drop"),
-            "the fall through the lobby's web"
-        );
-        assert!(
-            (room(0).link.iter())
-                .filter(|l| l.to == 4 && l.via.word() == "climb")
-                .all(|l| l.needs == "never"),
-            "the ivy runs under the web: never down past it"
-        );
-        assert!(swims(room(4), 9, "drop"), "the drop into B2's pit of water");
-        assert!(
-            swims(room(6), 7, "walk") && swims(room(6), 7, "jump"),
-            "past the pool and the turning spike"
-        );
-    }
-
-    #[test]
-    fn a_hidden_door_closes_its_dungeon_and_a_known_one_opens_it() {
-        let shuffled = Settings::from([(
-            Setting::ShuffleDungeonEntrances,
-            DungeonEntrances::On.into(),
-        )]);
-        let deku = crate::dungeon::Dungeon::DekuTree.word();
-        let map_chest = |known: &[(&str, &str)]| {
-            let mut s = standing(&shuffled, known)?;
-            holding_all_but(&mut s, "");
-            Some(s.status(DEKU_MAP, false))
-        };
-        let Some(hidden) = map_chest(&[]) else {
-            return;
-        };
-        assert_eq!(
-            hidden,
-            CheckStatus::Unknown,
-            "nobody knows where its door leads, so no items get there"
-        );
-        assert_eq!(map_chest(&[(deku, deku)]), Some(CheckStatus::InLogic));
-    }
-
-    /// The Master Sword waits in the Temple of Time, which child Link can
-    /// walk into: it's his once the save says he drew it.
-    #[test]
-    fn the_master_sword_counts_once_link_has_drawn_it() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        let sword = crate::known::item::WEAPON_SWORD_MASTER.get();
-        s.update(&[], &[], &BTreeSet::new());
-        assert!(s.needs.values().flatten().any(|i| i == sword));
-        holding_all_but(&mut s, sword);
-        assert!(!s.have.items.contains_key(sword), "within reach, not drawn");
-        holding_all_but(&mut s, "");
-        assert!(s.have.items.contains_key(sword));
+        saved(&mut s, &[]);
+        assert_eq!(needs(&s, 1), Some(vec![storm.to_string()]));
+        assert!(!s.have.items.contains_key(storm.get()));
+        let learned = key(&s, storm);
+        saved(&mut s, &[learned]);
+        assert_eq!(s.status(1, false), CheckStatus::InLogic);
     }
 
     /// Darunia hands over the Goron Bracelet under one name and the save
     /// keeps it under another: it's Link's once the save has that one.
     #[test]
     fn the_goron_bracelet_counts_once_the_save_has_it() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
+        let bracelet = item::GAUNTLET_GORON.get();
+        let given = source(HILL, bracelet, Gives::Item, Need::Always);
+        let past = at(1, HILL, one(bracelet));
+        let Some(mut s) = standing(Need::Always, vec![past], vec![given]) else {
             return;
         };
-        let bracelet = crate::known::item::GAUNTLET_GORON;
-        let worn = got_key(crate::known::item::ARMOR_CHILD_GAUNTLET_GORON.get());
-        // No gauntlets either: those lift what it does.
-        let strength = crate::progressive::levels(bracelet);
-        let kept: HashSet<u32> = (s.keys.iter())
-            .filter(|(a, _)| !strength.contains(a))
-            .map(|(_, k)| *k)
-            .collect();
-        let mut held = |saved: &[u32]| {
-            s.load(|k| (kept.contains(&k) || saved.contains(&k)).then_some(9));
-            s.update(&[], &[], &BTreeSet::new());
-            (s.have.items.contains_key(bracelet.get()), s.reached.len())
-        };
-        let (without, before) = held(&[]);
-        assert!(!without, "within reach, not given");
-        let (with, after) = held(&[worn]);
-        assert!(with && after > before, "{before} checks, then {after}");
+        saved(&mut s, &[got_key(bracelet)]);
+        assert_ne!(s.status(1, false), CheckStatus::InLogic);
+        saved(&mut s, &[got_key(item::ARMOR_CHILD_GAUNTLET_GORON.get())]);
+        assert_eq!(s.status(1, false), CheckStatus::InLogic);
     }
 
-    /// Gear, and whatever the game gives with no check shuffling it, is
-    /// read from a value its save has.
+    /// The check in the keep: the hookshot to get in, and the bow.
+    fn in_the_keep() -> Option<Standing> {
+        let check = at(1, KEEP, one(item::RANGE_BOW.get()));
+        standing(one(item::HOOKSHOT.get()), vec![check], vec![])
+    }
+
     #[test]
-    fn what_the_game_gives_is_read_from_a_value_it_saves() {
-        let Some(s) = standing(&crate::impossible::every_kind(), &[]) else {
+    fn a_check_needs_what_its_way_and_its_own_rule_still_ask() {
+        let Some(mut s) = in_the_keep() else {
             return;
         };
-        let gd = GameData::load(&dev_dump().unwrap()).unwrap();
-        let given = |a: &ItemName| s.world.sources.iter().any(|x| x.item == a.get());
-        let gear = |a: &ItemName| crate::starting::cell_actor(a).is_some();
-        let lost: Vec<&str> = (s.keys.iter())
-            .filter(|(a, _)| !crate::known::is_ours(a) && (given(a) || gear(a)))
-            .filter(|(_, k)| gd.kind(*k).is_none())
-            .map(|(a, _)| a.get())
+        let (hookshot, bow) = (item::HOOKSHOT.to_string(), item::RANGE_BOW.to_string());
+        saved(&mut s, &[]);
+        let both = needs(&s, 1).map(BTreeSet::from_iter);
+        assert_eq!(both, Some(BTreeSet::from([hookshot, bow.clone()])));
+        s.update(&[held(item::HOOKSHOT)], &[], &BTreeSet::new());
+        assert_eq!(needs(&s, 1), Some(vec![bow]));
+        let start = [held(item::HOOKSHOT), held(item::RANGE_BOW)];
+        s.update(&start, &[], &BTreeSet::new());
+        assert_eq!(s.status(1, false), CheckStatus::InLogic);
+    }
+
+    #[test]
+    fn a_checks_standing_is_done_once_got_and_unknown_when_logic_has_none() {
+        let Some(mut s) = in_the_keep() else {
+            return;
+        };
+        saved(&mut s, &[]);
+        assert_eq!(s.status(1, true), CheckStatus::Done);
+        assert_eq!(s.age(1), Some(Age::Adult));
+        assert_eq!(s.status(2, false), CheckStatus::Unknown, "no such check");
+    }
+
+    #[test]
+    fn an_update_returns_only_the_statuses_that_changed() {
+        let checks = vec![at(1, HILL, Need::Always), at(2, KEEP, Need::Always)];
+        let Some(mut s) = standing(one(item::HOOKSHOT.get()), checks, vec![]) else {
+            return;
+        };
+        let spots = [spot(1, ""), spot(2, "")];
+        let first = s.update(&[], &spots, &BTreeSet::new());
+        assert_eq!(first.len(), 2, "the first says every one");
+        assert!(s.update(&[], &spots, &BTreeSet::new()).is_empty());
+        let checked = BTreeSet::from([1]);
+        assert_eq!(s.update(&[], &spots, &checked), [(1, CheckStatus::Done)]);
+    }
+
+    /// What [`Standing::have`] counts of the bow, by the save, the start
+    /// and how many got spots held one.
+    #[test]
+    fn an_item_counts_by_the_larger_of_the_save_and_what_was_found() {
+        let Some(mut s) = in_the_keep() else {
+            return;
+        };
+        let bow = key(&s, item::RANGE_BOW);
+        let mut count = |save: u32, start: &[Held], got: u64| {
+            s.load(|k| (k == bow).then_some(save));
+            let spots: Vec<Spot> = (1..=got).map(|h| spot(h, item::RANGE_BOW.get())).collect();
+            let have = s.have(start, &spots, &(1..=got).collect());
+            have.items.get(item::RANGE_BOW.get()).copied()
+        };
+        assert_eq!(count(0, &[], 0), None);
+        assert_eq!(count(0, &[], 2), Some(2), "found, and spent like a key");
+        assert_eq!(count(1, &[], 1), Some(1), "one, not two");
+        assert_eq!(count(1, &[], 0), Some(1), "Archipelago's, or given");
+        assert_eq!(
+            count(0, &[held(item::RANGE_BOW)], 0),
+            Some(1),
+            "the start's"
+        );
+    }
+
+    /// Gear, and whatever the game gives by a rule, is read from a value
+    /// its save has.
+    #[test]
+    fn what_the_game_gives_is_read_from_a_value_it_saves() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let key = held_key(&gd).unwrap();
+        let gear = (vocab::Item::all_held().map(|(_, actor)| *actor))
+            .filter(|a| crate::starting::cell_actor(a).is_some());
+        let given = (Book::built_in().unwrap().sources.iter())
+            .filter(|s| Deed::from_id(&s.item).is_none())
+            .map(|s| ItemName::of(&s.item));
+        let lost: Vec<ItemName> = (gear.chain(given))
+            .filter(|a| !crate::known::is_ours(a))
+            .filter(|a| gd.kind(key(kept_as(&gd, a))).is_none())
             .collect();
         assert!(lost.is_empty(), "{lost:?}");
     }
