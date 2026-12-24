@@ -356,7 +356,7 @@ mod tests {
                 named(b) || references(b).iter().any(named)
             };
             let groups = |root: &Byml| -> usize {
-                let list = root.as_map().unwrap().get("AiGroups");
+                let list = root.as_map().unwrap().get(field::AI_GROUPS.get());
                 list.map_or(0, |l| {
                     l.as_array().unwrap().iter().filter(|g| runs(g)).count()
                 })

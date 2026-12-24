@@ -584,7 +584,7 @@ mod tests {
         };
         let pool = pool(&romfs);
         let lake = (pool.starts().iter())
-            .find(|(_, s)| s.spot == "OutsideOfWaterTemple")
+            .find(|(_, s)| s.spot == field::OUTSIDE_OF_WATER_TEMPLE.get())
             .expect("the Water Temple's door is a start");
         assert_eq!(pool.region(&lake.1), "LakeHylia");
         assert_eq!(lake.1.name, "Lake Hylia");
