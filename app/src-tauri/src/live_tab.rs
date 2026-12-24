@@ -12,7 +12,7 @@ use zootr_game::gamedata::GameData;
 use zootr_game::logging;
 use zootr_game::saved;
 use zootr_game::savefile::Change;
-use zootr_live::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
+use zootr_live::recorder::{Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
 use zootr_services::config::{Config, Target};
 use zootr_services::history::{History, now};
 use zootr_services::playthroughs::Runs;
