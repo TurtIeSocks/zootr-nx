@@ -4,7 +4,7 @@
 //! soil once Link has a bean.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_formats::{Byml, BymlDoc, Fields, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{self, Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
@@ -84,7 +84,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
         .context("the bean has no action guide")?
         .clone();
     let rows = tables.edit_pouch(|row| {
-        let pack = row_id(row) == Some(PACK_ACTOR.get());
+        let pack = row.text(rsdb::ROW_ID) == Some(PACK_ACTOR.get());
         if pack {
             row.insert(field::BUNDLE_ACTOR.get().into(), pouch_actor(bean));
             row.insert(field::BUNDLE_ACTOR_NUM.get().into(), Byml::I32(PACK));
@@ -99,13 +99,6 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
 /// The pack's `IsGet`, as the bean's.
 fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::join_structs(root, item::MAGIC_BEAN, &[*PACK_ACTOR])
-}
-
-/// Pouch row `row`'s id.
-fn row_id(row: &BymlMap) -> Option<&str> {
-    (row.get(rsdb::ROW_ID))
-        .and_then(|v| v.as_string().ok())
-        .map(|id| id.as_str())
 }
 
 /// The pack's get line, with Beans shuffled.
@@ -254,7 +247,10 @@ mod tests {
         let mut rows = vec![];
         tables
             .edit_pouch(|row| {
-                if let Some(id) = row_id(row).filter(|&id| id == bean || id == PACK_ACTOR.get()) {
+                if let Some(id) = row
+                    .text(rsdb::ROW_ID)
+                    .filter(|&id| id == bean || id == PACK_ACTOR.get())
+                {
                     rows.push((
                         id.to_owned(),
                         row.get(count).cloned(),
@@ -288,7 +284,7 @@ mod tests {
         let bean = item::MAGIC_BEAN.get();
         tables
             .edit_pouch(|row| {
-                let found = row_id(row) == Some(bean);
+                let found = row.text(rsdb::ROW_ID) == Some(bean);
                 if found {
                     row.remove(field::ACTION_GUIDE_TYPE.get());
                 }
