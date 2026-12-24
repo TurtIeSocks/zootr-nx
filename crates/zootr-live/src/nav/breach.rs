@@ -150,28 +150,46 @@ fn found(
     Ok(wall)
 }
 
-/// Whether `wall` stops being live within `long`.
-fn gone<M: Memory>(dev: &Dev<M>, wall: &Wall, long: Duration) -> Result<bool> {
+/// Look until `live` answers `want`, for at most `long`. An actor that
+/// isn't live says nothing until `settled`: Link may be loading, or in
+/// another map.
+fn looked(
+    want: bool,
+    long: Duration,
+    mut live: impl FnMut() -> Result<bool>,
+    mut settled: impl FnMut() -> Result<bool>,
+) -> Result<bool> {
     let until = Instant::now() + long;
-    while evidence::live(dev, wall.hash)?.is_some() {
+    loop {
+        let is = live()?;
+        if is == want && (is || settled()?) {
+            return Ok(true);
+        }
         if Instant::now() > until {
+            ensure!(
+                is || settled()?,
+                "the wall can't be seen: Link is loading, or left its map"
+            );
             return Ok(false);
         }
         sleep(POLL);
     }
-    Ok(true)
 }
 
-/// Whether `wall` stands by Link, given time to load.
-fn stands<M: Memory>(dev: &Dev<M>, wall: &Wall) -> Result<bool> {
-    let until = Instant::now() + LOADS;
-    while evidence::live(dev, wall.hash)?.is_none() {
-        if Instant::now() > until {
-            return Ok(false);
-        }
-        sleep(POLL);
-    }
-    Ok(true)
+/// [`looked`] for `wall`'s actor, Link standing by it in `map`.
+fn watched<M: Memory>(
+    dev: &Dev<M>,
+    wall: &Wall,
+    map: &str,
+    want: bool,
+    long: Duration,
+) -> Result<bool> {
+    let live = || Ok(evidence::live(dev, wall.hash)?.is_some());
+    let settled = || {
+        let state = dev.state()?;
+        Ok(!state.loading && state.map == map)
+    };
+    looked(want, long, live, settled)
 }
 
 /// Open the wall that keeps Link from `placed`, if one a bomb breaks does:
@@ -189,19 +207,20 @@ pub fn open<M: Memory, I: Input>(
         return Ok(None);
     };
     stand::warp(dev, romfs, game, &wall.hash.into(), Default::default())?;
-    let came = match stands(dev, &wall)? {
+    let map = dev.map()?;
+    let came = match watched(dev, &wall, &map, true, LOADS)? {
         false => Came::Open,
-        true => bomb(dev, input, romfs, &wall)?,
+        true => bomb(dev, input, romfs, (&wall, &map))?,
     };
     Ok(Some(Breach { wall, came }))
 }
 
-/// Throw one of Link's bombs at `wall`, which he stands before.
+/// Throw one of Link's bombs at `wall`, which he stands before in `map`.
 fn bomb<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    wall: &Wall,
+    (wall, map): (&Wall, &str),
 ) -> Result<Came> {
     let gd = GameData::load(romfs)?;
     let bombs = item::BOMB;
@@ -220,7 +239,7 @@ fn bomb<M: Memory, I: Input>(
     input.press("ZR")?;
     sleep(RAISED);
     input.press("ZR")?;
-    if !gone(dev, wall, BLAST)? {
+    if !watched(dev, wall, map, false, BLAST)? {
         return Ok(Came::Stands);
     }
     sleep(CLEARS);
@@ -255,6 +274,16 @@ mod tests {
         level.solids = solids;
         let rules = |name: &str| Ok(name.contains("Crack").then(|| rule.to_owned()));
         found(&level.graph(), &chest, rules).unwrap()
+    }
+
+    #[test]
+    fn a_wall_not_live_during_a_load_is_neither_broken_nor_open() {
+        let now = Duration::ZERO;
+        let unseen = |want| looked(want, now, || Ok(false), || Ok(false));
+        assert!(unseen(false).is_err(), "not broken");
+        assert!(unseen(true).is_err(), "not open already");
+        assert!(looked(false, now, || Ok(false), || Ok(true)).unwrap());
+        assert!(!looked(true, now, || Ok(false), || Ok(true)).unwrap());
     }
 
     #[test]
