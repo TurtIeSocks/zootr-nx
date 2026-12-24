@@ -3,13 +3,13 @@
 
 use std::fmt;
 
-use clap::ValueEnum;
 use serde::Serialize;
 
 use super::named;
 use super::worn::{KOKIRI_BOOTS, PAIRS};
 use crate::dev::aim::{self, Weapon};
 use zootr_game::known::ItemName;
+use zootr_game::worded::Worded;
 use zootr_ids::vocab::Item;
 
 /// How many of the closest names a word that names no item is offered.
@@ -178,7 +178,7 @@ pub(super) fn already_on(names: &[ItemName], ring: Option<Weapon>) -> Option<Wea
 fn aimable(typed: &str, names: &[ItemName]) -> Result<Weapon, Refused> {
     weapons(names).next().ok_or_else(|| Refused::Unaimed {
         item: typed.into(),
-        aimed: (Weapon::value_variants().iter())
+        aimed: (Weapon::ALL.iter())
             .map(|w| w.item().get().to_owned())
             .collect(),
     })

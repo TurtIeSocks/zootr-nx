@@ -58,46 +58,47 @@ pub enum Via {
     Sfx(&'static [(&'static str, &'static str)]),
 }
 
-/// A track's kind. Tracks shuffle only within their pool.
-#[derive(
-    Clone,
-    Copy,
-    Debug,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Hash,
-    Serialize,
-    Deserialize,
-    clap::ValueEnum,
-)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename_all = "lowercase")]
-pub enum Pool {
-    /// Looping world music: towns, field, dungeons, houses, fountains.
-    Area,
-    /// Enemy, mini-boss and boss music.
-    Battle,
-    /// Cutscene music.
-    Event,
-    /// Gets, the medallion and stone, game over, riddles, sleep.
-    Fanfare,
-    /// The songs Link plays and the ones he's taught.
-    Ocarina,
-    /// Adult Link's voice: his yells, grunts and breaths, by cue.
-    #[serde(rename = "voice-adult")]
-    VoiceAdult,
-    /// Child Link's voice.
-    #[serde(rename = "voice-child")]
-    VoiceChild,
-    /// The NPCs' voices, by voice type: grunts, laughs and calls.
-    #[serde(rename = "npc-voice")]
-    NpcVoice,
-    /// Sound effects: Ship's SFX cues and a few more, across users.
-    Sfx,
-    /// The silences: never shuffled.
-    Fixed,
+zootr_game::worded! {
+    /// A track's kind. Tracks shuffle only within their pool.
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        PartialOrd,
+        Ord,
+        Hash,
+        Serialize,
+        Deserialize,
+    )]
+    #[cfg_attr(feature = "specta", derive(specta::Type))]
+    #[serde(rename_all = "lowercase")]
+    pub enum Pool {
+        /// Looping world music: towns, field, dungeons, houses, fountains.
+        Area = "area";
+        /// Enemy, mini-boss and boss music.
+        Battle = "battle";
+        /// Cutscene music.
+        Event = "event";
+        /// Gets, the medallion and stone, game over, riddles, sleep.
+        Fanfare = "fanfare";
+        /// The songs Link plays and the ones he's taught.
+        Ocarina = "ocarina";
+        /// Adult Link's voice: his yells, grunts and breaths, by cue.
+        #[serde(rename = "voice-adult")]
+        VoiceAdult = "voice-adult";
+        /// Child Link's voice.
+        #[serde(rename = "voice-child")]
+        VoiceChild = "voice-child";
+        /// The NPCs' voices, by voice type: grunts, laughs and calls.
+        #[serde(rename = "npc-voice")]
+        NpcVoice = "npc-voice";
+        /// Sound effects: Ship's SFX cues and a few more, across users.
+        Sfx = "sfx";
+        /// The silences: never shuffled.
+        Fixed = "fixed";
+    }
 }
 
 impl Pool {
@@ -128,12 +129,6 @@ impl Pool {
             true => 0,
             false => 1 + edges.iter().filter(|&&e| secs >= e).count(),
         }
-    }
-
-    /// Its word, as the command line takes it.
-    pub fn name(self) -> String {
-        let value = clap::ValueEnum::to_possible_value(&self);
-        value.expect("no pool is skipped").get_name().to_owned()
     }
 }
 
@@ -550,5 +545,10 @@ mod tests {
             let hash = ounce_formats::murmur3(kind);
             assert_eq!(map["NpcVoiceType"], Byml::U32(hash), "{pack}");
         }
+    }
+
+    #[test]
+    fn each_pool_is_saved_as_its_word() {
+        zootr_game::world::same_words::<Pool>();
     }
 }

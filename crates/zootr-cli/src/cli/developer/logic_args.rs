@@ -9,6 +9,7 @@ use zootr_devtools::probe::dungeon;
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
 use zootr_logic::rules::LOGIC_DIR;
+use zootr_services::asked::parsers::worded;
 
 /// `zootr logic`: what it does with the rule and room files.
 #[derive(Subcommand)]
@@ -30,7 +31,7 @@ pub enum LogicCommand {
         #[arg(long, requires = "era")]
         place: Option<String>,
         /// `child` or `adult`.
-        #[arg(long, requires = "place", value_enum)]
+        #[arg(long, requires = "place", value_parser = worded::<Era>())]
         era: Option<Era>,
         /// The rule files to edit: a worktree's `crates/zootr-logic/data`.
         #[arg(long, default_value = LOGIC_DIR)]

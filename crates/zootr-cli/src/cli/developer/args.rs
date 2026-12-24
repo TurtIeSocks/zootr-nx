@@ -10,7 +10,9 @@ use super::logic_args::LogicCommand;
 use super::sweep_args::{GauntletArgs, SweepArgs};
 use crate::cli::args::ModDir;
 use zootr_game::vision::{Api, Effort};
+use zootr_game::warp::Side;
 use zootr_live::sweep::drills::Skill;
+use zootr_services::asked::parsers::worded;
 
 pub(super) use zootr_services::asked::Asked as NewGame;
 
@@ -278,8 +280,8 @@ pub enum Command {
         go: bool,
         /// With `--go`: stand on this side of the holder (where Hob's best
         /// frame was).
-        #[arg(long, requires = "go")]
-        side: Option<zootr_game::warp::Side>,
+        #[arg(long, requires = "go", value_parser = worded::<Side>())]
+        side: Option<Side>,
         /// With `--side`: this many steps back.
         #[arg(long, requires = "side", default_value_t = 0)]
         step: u32,
@@ -399,7 +401,7 @@ pub struct VisionArgs {
     #[arg(long, env = "ZOOTR_VISION_MODEL")]
     pub model: Option<String>,
     /// Which shape the vision model's API speaks.
-    #[arg(long, env = "ZOOTR_VISION_API", value_enum, default_value_t = Api::Anthropic)]
+    #[arg(long, env = "ZOOTR_VISION_API", value_parser = worded::<Api>(), default_value = Api::Anthropic.word())]
     pub api: Api,
     /// The vision model's API, without `/v1/...`. Defaults to
     /// `https://api.anthropic.com` on the Anthropic API and is required on
@@ -410,7 +412,7 @@ pub struct VisionArgs {
     #[arg(long, env = "ZOOTR_VISION_KEY_FILE")]
     pub key_file: Option<PathBuf>,
     /// How hard an Anthropic model thinks.
-    #[arg(long, value_enum)]
+    #[arg(long, value_parser = worded::<Effort>())]
     pub effort: Option<Effort>,
 }
 
@@ -426,7 +428,7 @@ impl VisionArgs {
 #[derive(Args)]
 pub struct JudgeArgs {
     /// Which shape the vision model's API speaks.
-    #[arg(long, value_enum, default_value_t = Api::Anthropic)]
+    #[arg(long, value_parser = worded::<Api>(), default_value = Api::Anthropic.word())]
     pub(super) judge_api: Api,
     /// The vision model's API, without `/v1/...`. Defaults to
     /// `https://api.anthropic.com` on the Anthropic API and is
@@ -440,7 +442,7 @@ pub struct JudgeArgs {
     #[arg(long)]
     pub(super) judge_model: Option<String>,
     /// How hard an Anthropic judge thinks.
-    #[arg(long, value_enum)]
+    #[arg(long, value_parser = worded::<Effort>())]
     pub(super) judge_effort: Option<Effort>,
     /// The judge's playbook, a Markdown file sent with every look.
     #[arg(long, required = true)]

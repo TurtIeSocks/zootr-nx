@@ -23,6 +23,14 @@ macro_rules! words {
         impl $Kind {
             pub const ALL: &[Self] = &[$(Self::$Variant,)+];
         }
+
+        impl zootr_game::worded::Worded for $Kind {
+            const ALL: &'static [Self] = Self::ALL;
+
+            fn word(self) -> &'static str {
+                Self::word(self)
+            }
+        }
     };
 
     (@kind $(#[$doc:meta])* $Kind:ident {

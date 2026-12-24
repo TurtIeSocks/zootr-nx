@@ -4,7 +4,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
-use clap::ValueEnum;
 use ounce_formats::par_map;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -18,8 +17,9 @@ use crate::when::{Counts, steps, sums};
 use zootr_content::ice_traps;
 use zootr_edits::pool;
 use zootr_game::known::{ItemName, item};
+use zootr_game::worded::Worded;
 use zootr_ids::progressive::Lines;
-use zootr_ids::settings::{IceTraps, Setting, Settings, choice_id};
+use zootr_ids::settings::{IceTraps, Setting, Settings};
 use zootr_logic::keys::KeyModes;
 
 /// How much an item asks of the world's fill, least first.
@@ -292,8 +292,8 @@ pub(super) fn pool_json(
         .map(|((line, steps), when)| (line.clone(), steps.iter().zip(when).map(level).collect()))
         .collect();
     // A share of the trappable items by Ice Traps' value (`IceTraps::of`).
-    let shares: serde_json::Map<String, Value> = (IceTraps::value_variants().iter())
-        .map(|&v| (choice_id(v), json!(v.share())))
+    let shares: serde_json::Map<String, Value> = (IceTraps::ALL.iter())
+        .map(|&v| (v.word().to_owned(), json!(v.share())))
         .collect();
     let junk: Vec<&str> = (pool::JUNK.iter())
         .map(|j| names.item(names::same(j)))

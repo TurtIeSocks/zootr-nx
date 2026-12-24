@@ -39,22 +39,24 @@ pub use query::*;
 pub use quest_gates::QuestGate;
 pub use sides::Sides;
 
-/// What a node of the flag map stands for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, clap::ValueEnum)]
-#[serde(rename_all = "lowercase")]
-pub enum Kind {
-    /// A GameData entry.
-    State,
-    /// A flow's entry point.
-    Event,
-    /// A logic graph a level places.
-    Graph,
-    /// A placed actor, by hash.
-    Placement,
-    /// An actor, by name.
-    Actor,
-    /// An AINB node class: game code a graph runs.
-    Class,
+zootr_game::worded! {
+    /// What a node of the flag map stands for.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum Kind {
+        /// A GameData entry.
+        State = "state";
+        /// A flow's entry point.
+        Event = "event";
+        /// A logic graph a level places.
+        Graph = "graph";
+        /// A placed actor, by hash.
+        Placement = "placement";
+        /// An actor, by name.
+        Actor = "actor";
+        /// An AINB node class: game code a graph runs.
+        Class = "class";
+    }
 }
 
 /// What one node does to the next along an edge.
@@ -135,19 +137,6 @@ pub struct Graph {
     /// [`Graph::step_reads`], built on first use: the quest gate audit
     /// asks for every check.
     step_reads: OnceLock<HashMap<usize, Vec<quest_gates::Cmp>>>,
-}
-
-impl Kind {
-    fn word(self) -> &'static str {
-        match self {
-            Kind::State => "state",
-            Kind::Event => "event",
-            Kind::Graph => "graph",
-            Kind::Placement => "placement",
-            Kind::Actor => "actor",
-            Kind::Class => "class",
-        }
-    }
 }
 
 impl Link {
@@ -452,5 +441,10 @@ mod tests {
                 .as_deref()
                 .is_some_and(|e| e.contains("isn't a state"))
         );
+    }
+
+    #[test]
+    fn each_kind_is_written_as_its_word() {
+        zootr_game::world::written_words::<Kind>();
     }
 }

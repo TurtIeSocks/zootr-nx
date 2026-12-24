@@ -11,19 +11,19 @@ use serde::{Deserialize, Serialize};
 use super::DEV_DUMP;
 use super::{BASE, TITLE, UPDATE, open};
 
-/// A build of the game: the base package (1.0.0) or the update (1.1.1),
-/// each with its own `main` and romfs. Seeds from before a seed kept its
-/// build were all made for 1.1.1.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-pub enum Release {
-    #[value(name = "1.0.0")]
-    #[serde(rename = "1.0.0")]
-    V100,
-    #[default]
-    #[value(name = "1.1.1")]
-    #[serde(rename = "1.1.1")]
-    V111,
+crate::worded! {
+    /// A build of the game: the base package (1.0.0) or the update (1.1.1),
+    /// each with its own `main` and romfs. Seeds from before a seed kept its
+    /// build were all made for 1.1.1.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+    #[cfg_attr(feature = "specta", derive(specta::Type))]
+    pub enum Release {
+        #[serde(rename = "1.0.0")]
+        V100 = "1.0.0";
+        #[default]
+        #[serde(rename = "1.1.1")]
+        V111 = "1.1.1";
+    }
 }
 
 impl Release {
@@ -38,10 +38,7 @@ impl Release {
     }
 
     pub const fn name(self) -> &'static str {
-        match self {
-            Self::V100 => "1.0.0",
-            Self::V111 => "1.1.1",
-        }
+        self.word()
     }
 
     /// What a seed made for it should say about it, if anything.
@@ -138,5 +135,10 @@ mod tests {
         let mod0 = nso.mod0(image).unwrap() as usize;
         let to_end = i32::from_le_bytes(image[mod0 + 12..][..4].try_into().unwrap());
         assert_eq!(mod0 as i64 + i64::from(to_end), 0x4e9_a4c8);
+    }
+
+    #[test]
+    fn each_release_is_saved_as_its_word() {
+        crate::world::same_words::<Release>();
     }
 }

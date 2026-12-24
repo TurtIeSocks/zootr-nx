@@ -8,7 +8,6 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-clap.workspace = true
 log.workspace = true
 memchr.workspace = true
 oot-api.workspace = true

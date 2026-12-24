@@ -20,28 +20,30 @@ use crate::flows;
 use crate::known::{MapName, Name, field};
 use crate::per_dump::PerDump;
 use crate::placed;
+use crate::worded::Worded;
 
-/// Which age Link is, and the maps as he finds them then.
-#[derive(
-    Clone,
-    Copy,
-    Debug,
-    Default,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Hash,
-    serde::Serialize,
-    serde::Deserialize,
-    schemars::JsonSchema,
-    clap::ValueEnum,
-)]
-#[serde(rename_all = "lowercase")]
-pub enum Era {
-    #[default]
-    Child,
-    Adult,
+crate::worded! {
+    /// Which age Link is, and the maps as he finds them then.
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        Default,
+        PartialEq,
+        Eq,
+        PartialOrd,
+        Ord,
+        Hash,
+        serde::Serialize,
+        serde::Deserialize,
+        schemars::JsonSchema,
+    )]
+    #[serde(rename_all = "lowercase")]
+    pub enum Era {
+        #[default]
+        Child = "child";
+        Adult = "adult";
+    }
 }
 
 impl Era {
@@ -51,22 +53,30 @@ impl Era {
     /// The era a logic file's `era` word names, `child` or `adult`. The
     /// parser reads it as a plain word; this is where it becomes an age.
     pub fn of(word: &str) -> Option<Era> {
-        <Era as clap::ValueEnum>::from_str(word, false).ok()
+        Self::from_word(word)
     }
 }
 
-/// Each word clap takes for `T` is serde's for it too, both ways, so a
+/// Each word the command line takes for `T` is serde's for it too, both ways, so a
 /// caller that reads JSON takes the command line's words.
 #[cfg(any(test, feature = "fixture"))]
 pub fn same_words<T>()
 where
-    T: clap::ValueEnum + serde::Serialize + serde::de::DeserializeOwned + PartialEq + fmt::Debug,
+    T: Worded + serde::Serialize + serde::de::DeserializeOwned + PartialEq + fmt::Debug,
 {
-    for value in T::value_variants() {
-        let word = value.to_possible_value().expect("not skipped");
-        let word = serde_json::Value::from(word.get_name());
-        assert_eq!(serde_json::to_value(value).unwrap(), word);
+    written_words::<T>();
+    for value in T::ALL {
+        let word = serde_json::Value::from(value.word());
         assert_eq!(&serde_json::from_value::<T>(word).unwrap(), value);
+    }
+}
+
+/// Each word the command line takes for `T` is what serde writes for it.
+#[cfg(any(test, feature = "fixture"))]
+pub fn written_words<T: Worded + serde::Serialize>() {
+    for value in T::ALL {
+        let word = serde_json::Value::from(value.word());
+        assert_eq!(serde_json::to_value(value).unwrap(), word);
     }
 }
 
@@ -79,8 +89,7 @@ impl From<bool> for Era {
 
 impl fmt::Display for Era {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let word = clap::ValueEnum::to_possible_value(self).expect("no era is skipped");
-        f.write_str(word.get_name())
+        f.write_str(self.word())
     }
 }
 

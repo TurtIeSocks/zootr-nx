@@ -6957,7 +6957,6 @@ version = "0.39.0"
 dependencies = [
  "anyhow",
  "archipelago_rs",
- "clap",
  "jiff 1.1.0",
  "oot-api",
  "ounce-formats",
@@ -7082,7 +7081,6 @@ name = "zootr-cosmetics"
 version = "0.39.0"
 dependencies = [
  "anyhow",
- "clap",
  "gltf",
  "log",
  "n64-audio",
@@ -7167,7 +7165,6 @@ name = "zootr-edits"
 version = "0.39.0"
 dependencies = [
  "anyhow",
- "clap",
  "log",
  "memchr",
  "oot-api",
@@ -7191,7 +7188,6 @@ name = "zootr-game"
 version = "0.39.0"
 dependencies = [
  "anyhow",
- "clap",
  "flate2",
  "jiff 1.1.0",
  "libc",
@@ -7227,7 +7223,6 @@ name = "zootr-ids"
 version = "0.39.0"
 dependencies = [
  "anyhow",
- "clap",
  "oot-api",
  "ounce-formats",
  "ounce-romfs",
@@ -7280,7 +7275,6 @@ name = "zootr-logic"
 version = "0.39.0"
 dependencies = [
  "anyhow",
- "clap",
  "memchr",
  "oot-api",
  "ounce-formats",
@@ -7361,7 +7355,6 @@ name = "zootr-seed"
 version = "0.39.0"
 dependencies = [
  "anyhow",
- "clap",
  "log",
  "nup-format",
  "oot-api",

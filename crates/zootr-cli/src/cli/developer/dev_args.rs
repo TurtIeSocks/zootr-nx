@@ -4,6 +4,11 @@
 use clap::Subcommand;
 
 use anyhow::Result;
+use zootr_game::world::Era;
+use zootr_live::dev::aim::Weapon;
+use zootr_live::dev::moves::Move;
+use zootr_live::dev::ocarina::Song;
+use zootr_services::asked::parsers::worded;
 
 /// A `dev` command: `find`, which answers from the dump, or one that acts
 /// on the running game.
@@ -67,8 +72,8 @@ pub enum DevCommand {
         side: zootr_live::dev::stand::Spot,
         /// Arrive as this age, whatever the map's age: child into an adult
         /// map tests a target that age has no map for.
-        #[arg(long = "as", value_enum)]
-        age: Option<zootr_game::world::Era>,
+        #[arg(long = "as", value_parser = worded::<Era>())]
+        age: Option<Era>,
         /// Write this GameData value before the teleport and all through
         /// its load, which a load clears (a Business Scrub's seller flag):
         /// `NAME=VALUE`, or a bare `NAME` for true. Repeat for more. Then
@@ -274,8 +279,8 @@ pub enum DevCommand {
         target: zootr_live::target::Target,
         /// The item to fire, put on ZR through the menu unless it's there.
         /// Without it, whatever ZR holds fires.
-        #[arg(long, value_enum)]
-        item: Option<zootr_live::dev::aim::Weapon>,
+        #[arg(long, value_parser = worded::<Weapon>())]
+        item: Option<Weapon>,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -301,8 +306,8 @@ pub enum DevCommand {
     /// turns Link to it, closes to sword range, locks on and swings, then
     /// says whether its Life dropped.
     Act {
-        #[arg(value_enum)]
-        r#move: zootr_live::dev::moves::Move,
+        #[arg(value_parser = worded::<Move>())]
+        r#move: Move,
         /// For `slash`: the target's placement hash, or a name the map
         /// places once.
         #[arg(allow_hyphen_values = true)]
@@ -317,8 +322,8 @@ pub enum DevCommand {
     /// Link lacks it), the ocarina put away. With the flags and values
     /// that changed, and the map when the song took Link elsewhere.
     Ocarina {
-        #[arg(value_enum)]
-        song: zootr_live::dev::ocarina::Song,
+        #[arg(value_parser = worded::<Song>())]
+        song: Song,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,

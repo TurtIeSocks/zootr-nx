@@ -198,7 +198,7 @@ mod tests {
     use crate::known::item;
     use crate::progressive::Lines;
     use crate::settings::{At, Bombchus, Setting, SilverRupees, Words};
-    use clap::ValueEnum;
+    use zootr_game::worded::Worded;
 
     #[test]
     fn a_silver_door_asks_for_its_puzzle_s_rupees_as_they_are_dealt() {
@@ -429,10 +429,10 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let mut c = ctx(true, &[]);
-        for &b in Bridge::value_variants() {
+        for &b in Bridge::ALL {
             c.open.insert(b);
         }
-        for &k in GanonsBossKey::value_variants() {
+        for &k in GanonsBossKey::ALL {
             c.open.insert(k);
         }
         let forms = |word: Setting| match book.resolve(word.word(), &c).unwrap() {
@@ -442,13 +442,10 @@ mod tests {
         // Custom and Random never reach logic: the world rolls Random.
         let open = Need::Setting(Bridge::Open.at().to_string());
         assert!(forms(Setting::RainbowBridge).contains(&open));
-        assert_eq!(
-            forms(Setting::RainbowBridge).len(),
-            Bridge::value_variants().len() - 2
-        );
+        assert_eq!(forms(Setting::RainbowBridge).len(), Bridge::ALL.len() - 2);
         assert_eq!(
             forms(Setting::GanonsBossKey).len(),
-            GanonsBossKey::value_variants().len() - 2
+            GanonsBossKey::ALL.len() - 2
         );
     }
 

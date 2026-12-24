@@ -463,7 +463,7 @@ fn checked(pools: &[Pool]) -> Result<Vec<Pool>> {
                 Pool::Area | Pool::Battle | Pool::Fanfare | Pool::Event
             ),
             "a song can't take {}",
-            pool.name()
+            pool.word()
         );
     }
     anyhow::ensure!(

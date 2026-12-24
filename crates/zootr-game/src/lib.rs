@@ -58,6 +58,7 @@ pub mod textures;
 pub mod value;
 pub mod vision;
 pub mod warp;
+pub mod worded;
 pub mod world;
 pub mod zip;
 

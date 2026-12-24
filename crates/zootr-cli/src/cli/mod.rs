@@ -203,7 +203,7 @@ fn audio_songs(folders: Vec<PathBuf>, rom: Option<PathBuf>, n64_music: bool) -> 
     };
     let found = zootr_cosmetics::audio::custom::found(&sources, n64_music);
     for song in &found.songs {
-        let pools: Vec<_> = song.pools.iter().map(|p| p.name()).collect();
+        let pools: Vec<_> = song.pools.iter().map(|p| p.word()).collect();
         let plays = match (song.looping(), song.loop_start) {
             (false, _) => "once".to_owned(),
             (true, None) => "loops whole".to_owned(),
@@ -248,7 +248,7 @@ fn audio_list(pool: Option<zootr_cosmetics::audio::Pool>) {
         println!(
             "{:<width$}  {:<7}  {:<6}  {lasts:>6}  {}{song}",
             t.id,
-            t.pool.name(),
+            t.pool.word(),
             t.band_label(),
             t.label
         );

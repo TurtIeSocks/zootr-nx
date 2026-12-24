@@ -67,13 +67,14 @@ impl serde::Serialize for At {
 /// written out: renaming a variant mustn't change what a saved seed says.
 ///
 /// `for Setting::Keys` names the setting they're picks of: a choice several
-/// settings share has none. A choice the app never shows has no names.
+/// settings share has none. A choice the app never shows has no names, and
+/// a pick it doesn't offer is marked `hidden`.
 macro_rules! picks {
-    ($(#[$doc:meta])* $Kind:ident for Setting::$Id:ident {
-        $($(#[$row:meta])* $Variant:ident = $word:literal: $label:expr;)+
+    ($(#[$($doc:tt)*])* $Kind:ident for Setting::$Id:ident {
+        $($(#[$($row:tt)*])* $Variant:ident = $word:literal: $label:expr $(, $mark:ident)?;)+
     }) => {
-        $crate::settings::picks! { $(#[$doc])* $Kind {
-            $($(#[$row])* $Variant = $word: $label;)+
+        $crate::settings::picks! { $(#[$($doc)*])* $Kind {
+            $($(#[$($row)*])* $Variant = $word: $label $(, $mark)?;)+
         } }
 
         impl $Kind {
@@ -100,11 +101,11 @@ macro_rules! picks {
         }
     };
 
-    ($(#[$doc:meta])* $Kind:ident {
-        $($(#[$row:meta])* $Variant:ident = $word:literal: $label:expr;)+
+    ($(#[$($doc:tt)*])* $Kind:ident {
+        $($(#[$($row:tt)*])* $Variant:ident = $word:literal: $label:expr $(, $mark:ident)?;)+
     }) => {
-        $crate::settings::picks! { $(#[$doc])* $Kind {
-            $($(#[$row])* $Variant = $word;)+
+        $crate::settings::picks! { $(#[$($doc)*])* $Kind {
+            $($(#[$($row)*])* $Variant = $word $(, $mark)?;)+
         } }
 
         impl $Kind {
@@ -117,21 +118,14 @@ macro_rules! picks {
         }
     };
 
-    ($(#[$doc:meta])* $Kind:ident {
-        $($(#[$row:meta])* $Variant:ident = $word:literal;)+
+    ($(#[$($doc:tt)*])* $Kind:ident {
+        $($(#[$($row:tt)*])* $Variant:ident = $word:literal $(, $mark:ident)?;)+
     }) => {
-        $(#[$doc])*
-        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
-        pub enum $Kind {
-            $($(#[$row])* #[value(name = $word)] $Variant,)+
-        }
-
-        impl $Kind {
-            /// Its word, as a seed spells it.
-            pub const fn word(self) -> &'static str {
-                match self {
-                    $(Self::$Variant => $word,)+
-                }
+        zootr_game::worded! {
+            $(#[$($doc)*])*
+            #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+            pub enum $Kind {
+                $($(#[$($row)*])* $Variant = $word $(, $mark)?;)+
             }
         }
 

@@ -2,8 +2,6 @@
 
 use std::collections::BTreeSet;
 
-use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
-
 use crate::typed::words;
 
 words! {
@@ -134,12 +132,9 @@ pub const AREAS: [(Skip, &str, &[&str]); 27] = [
 // Text: read the way AREAS is.
 pub const WHOLE: [&str; 3] = ["FinalBattle", "Ending", "StaffCredit"];
 
-/// For clap: `--skip`'s names, with what each skips as its help.
-pub fn parser() -> impl TypedValueParser<Value = Skip> {
-    let areas = AREAS.iter().map(|a| (a.0, a.1));
-    let names = (NAMED.into_iter().chain(areas))
-        .map(|(skip, help)| PossibleValue::new(skip.name()).help(help));
-    PossibleValuesParser::new(names).map(|name| Skip::from_name(&name).expect("a name it offers"))
+/// Every skip, and what `--skip` says of each.
+pub fn named() -> impl Iterator<Item = (Skip, &'static str)> {
+    NAMED.into_iter().chain(AREAS.iter().map(|a| (a.0, a.1)))
 }
 
 /// Which skips are on.
@@ -201,9 +196,7 @@ mod tests {
 
     #[test]
     fn every_skip_has_a_line_of_help_once() {
-        let listed: Vec<Skip> = (NAMED.iter().map(|n| n.0))
-            .chain(AREAS.iter().map(|a| a.0))
-            .collect();
+        let listed: Vec<Skip> = named().map(|n| n.0).collect();
         assert_eq!(listed, Skip::ALL);
     }
 }

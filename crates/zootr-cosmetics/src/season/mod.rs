@@ -38,20 +38,21 @@ impl Season {
     }
 }
 
-/// The season as the player asks for it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename_all = "lowercase", rename = "SeasonPick")]
-pub enum Pick {
-    #[default]
-    Vanilla,
-    Winter,
-    /// Winter with the switch beside it on, so nobody types it as a season.
-    #[value(skip)]
-    Snowstorm,
-    Autumn,
-    /// Drawn when the seed is built. Never the storm.
-    Random,
+zootr_game::worded! {
+    /// The season as the player asks for it.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+    #[cfg_attr(feature = "specta", derive(specta::Type))]
+    #[serde(rename_all = "lowercase", rename = "SeasonPick")]
+    pub enum Pick {
+        #[default]
+        Vanilla = "vanilla";
+        Winter = "winter";
+        /// Winter with the switch beside it on, so nobody types it as a season.
+        Snowstorm = "snowstorm", untyped;
+        Autumn = "autumn";
+        /// Drawn when the seed is built. Never the storm.
+        Random = "random";
+    }
 }
 
 impl Pick {
@@ -597,5 +598,10 @@ mod tests {
         };
         let [r, g, b] = mean(file(&files, &turf));
         assert!(r > g + 20 && g > b + 20, "{r} {g} {b}");
+    }
+
+    #[test]
+    fn each_season_is_saved_as_its_word() {
+        zootr_game::world::same_words::<Pick>();
     }
 }

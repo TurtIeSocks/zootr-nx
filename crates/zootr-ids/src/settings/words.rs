@@ -25,10 +25,9 @@ impl Words {
     }
 
     /// The value `T`'s setting has: its default when no word names one.
-    pub fn pick<T: ValueEnum + Default + Into<At>>(&self) -> T {
-        (T::value_variants().iter())
-            .find(|&v| self.has(v.clone()))
-            .cloned()
+    pub fn pick<T: Worded + Default + Into<At>>(&self) -> T {
+        (T::ALL.iter().copied())
+            .find(|&v| self.has(v))
             .unwrap_or_default()
     }
 

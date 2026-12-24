@@ -6,11 +6,11 @@ use anyhow::{Context, Result};
 use clap::{CommandFactory, Parser};
 
 use crate::config::{Config, favorites};
-use zootr_edits::presets;
 use zootr_game::savefile;
 use zootr_ids::settings::{Setting, Settings, Skip};
 use zootr_ids::{settings, starting};
 
+pub mod parsers;
 mod seed;
 
 pub use seed::SeedArgs;
@@ -24,7 +24,7 @@ pub struct Asked {
     #[arg(long, value_name = "NAME", value_parser = favorite)]
     pub favorite: Option<Settings>,
     /// Flag sets for a new game. Repeatable.
-    #[arg(long = "preset", value_parser = presets::parser())]
+    #[arg(long = "preset", value_parser = parsers::preset())]
     pub presets: Vec<String>,
     /// A new game's starting value for one flag, e.g.
     /// `IsGet.ITEM=true`. Repeatable.
@@ -35,10 +35,10 @@ pub struct Asked {
     #[arg(long)]
     pub keep_intro: bool,
     /// Cutscenes to skip: `all`, or a name or area. Repeatable.
-    #[arg(long = "skip", value_name = "NAME", value_parser = settings::skip::parser())]
+    #[arg(long = "skip", value_name = "NAME", value_parser = parsers::skip())]
     pub skips: Vec<Skip>,
     /// How big each chest is.
-    #[arg(long, value_enum)]
+    #[arg(long, value_parser = parsers::worded::<settings::ChestSize>())]
     pub chest_size: Option<settings::ChestSize>,
     /// What a new game starts with, as `WORD` or `WORD=N`: `kokiri-sword`,
     /// `longshot` (which brings the Hookshot), `bombs=20`, `heart-pieces=8`,
@@ -314,7 +314,7 @@ mod tests {
         assert!(setting("bridge-medallions=maybe").is_err());
         let open = flagged(&["--setting", "rainbow-bridge=open"]);
         assert_eq!(open, bridge(Bridge::Open));
-        let err = presets::for_save(&["trials-done".into()], &[]).unwrap_err();
+        let err = zootr_edits::presets::for_save(&["trials-done".into()], &[]).unwrap_err();
         assert!(
             err.to_string().contains(&*Trials::Done.at().word()),
             "{err}"

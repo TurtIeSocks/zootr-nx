@@ -86,29 +86,31 @@ const fn heard(in_songbook: bool) -> Duration {
     }
 }
 
-/// A song, as `--start` names it, in the songbook's order.
-#[derive(
-    Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum, schemars::JsonSchema,
-)]
-#[serde(rename_all = "kebab-case")]
-#[schemars(
-    description = "One of the thirteen songs, in the songbook's order. The Scarecrow's Song plays the melody the save recorded."
-)]
-pub enum Song {
-    ZeldasLullaby,
-    EponasSong,
-    SariasSong,
-    SunsSong,
-    SongOfTime,
-    SongOfStorms,
-    MinuetOfForest,
-    BoleroOfFire,
-    SerenadeOfWater,
-    RequiemOfSpirit,
-    NocturneOfShadow,
-    PreludeOfLight,
-    // Its notes are the melody the save recorded ([`recorded`]).
-    ScarecrowsSong,
+zootr_game::worded! {
+    /// A song, as `--start` names it, in the songbook's order.
+    #[derive(
+        Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+    )]
+    #[serde(rename_all = "kebab-case")]
+    #[schemars(
+        description = "One of the thirteen songs, in the songbook's order. The Scarecrow's Song plays the melody the save recorded."
+    )]
+    pub enum Song {
+        ZeldasLullaby = "zeldas-lullaby";
+        EponasSong = "eponas-song";
+        SariasSong = "sarias-song";
+        SunsSong = "suns-song";
+        SongOfTime = "song-of-time";
+        SongOfStorms = "song-of-storms";
+        MinuetOfForest = "minuet-of-forest";
+        BoleroOfFire = "bolero-of-fire";
+        SerenadeOfWater = "serenade-of-water";
+        RequiemOfSpirit = "requiem-of-spirit";
+        NocturneOfShadow = "nocturne-of-shadow";
+        PreludeOfLight = "prelude-of-light";
+        // Its notes are the melody the save recorded ([`recorded`]).
+        ScarecrowsSong = "scarecrows-song";
+    }
 }
 
 /// Each note's harness button, by the button the hook presses for it.
@@ -226,9 +228,7 @@ pub struct Played {
 
 impl fmt::Display for Played {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let word = clap::ValueEnum::to_possible_value(&self.song)
-            .map(|v| v.get_name().to_owned())
-            .unwrap_or_default();
+        let word = self.song.word();
         let heard = match (self.registered, self.in_songbook) {
             (true, _) => "registered",
             (false, true) => "not registered",
@@ -595,7 +595,7 @@ mod tests {
             let at = names.iter().position(|n| murmur3(n) == hash);
             notes[at.expect("a pitch name")]
         };
-        let all = <Song as clap::ValueEnum>::value_variants();
+        let all = <Song as zootr_game::worded::Worded>::ALL;
         let fixed: Vec<_> = all.iter().filter(|s| s.notes().is_some()).collect();
         assert_eq!(
             fixed.len(),
