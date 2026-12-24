@@ -274,7 +274,9 @@ impl<'a> Parts<'a> {
         if new_game.returns() {
             crate::start_card::game_data(root)?;
         }
-        crate::znx_menu::game_data(root)?;
+        if new_game.on.has(Setting::RandomizerTab) {
+            crate::znx_menu::game_data(root)?;
+        }
         rest.game_data(root)?;
         let copies: Vec<ItemName> = new_game.foreign.iter().map(|f| f.actor).collect();
         gamedata::join_structs(root, keys::SMALL, &copies)?;
