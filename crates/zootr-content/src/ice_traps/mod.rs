@@ -25,6 +25,7 @@ pub use names::{Trick, Words};
 
 use crate::copies::MADE;
 use crate::foreign::{Foreign, Owner};
+use crate::items::Category;
 use crate::known::{ItemName, item};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
@@ -53,7 +54,7 @@ pub static DISGUISED: LazyLock<Vec<String>> =
 /// same seed.
 const SALT: u64 = 0x1ce7_7a95_f001_0001;
 /// The pouch categories that are junk: rupees, ammo and recovery.
-const JUNK: [&str; 3] = ["rupee", "ammo", "recovery"];
+const JUNK: [Category; 3] = [Category::Rupee, Category::Ammo, Category::Recovery];
 
 /// [`POOLED`] as the item the pool holds.
 pub fn pooled() -> ItemName {
