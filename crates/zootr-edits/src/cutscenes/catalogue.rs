@@ -99,7 +99,7 @@ impl Catalogue {
         }
         let files: BTreeSet<String> = flows::names(romfs)?
             .into_iter()
-            .filter(|n| n.starts_with("Dm_"))
+            .filter(|n| scene_rest(n).is_some())
             .collect();
         // Started by the map, or by a scene change's `BootEventName`.
         let mut map: BTreeSet<String> = boots(all);
@@ -111,7 +111,7 @@ impl Catalogue {
             strings(&doc.root, &mut s);
             let mut guarded = Vec::new();
             for a in checks::actors(&doc.root)? {
-                if checks::str_field(a, "Gyaml") == Some(actor::EVENT_REQUEST_ACTOR.get())
+                if checks::str_field(a, checks::GYAML) == Some(actor::EVENT_REQUEST_ACTOR.get())
                     && let Some(hash) = checks::hash_of(a)
                     && let Some(event) = (a.as_map().ok())
                         .and_then(|m| m.get(checks::DYNAMIC))
@@ -119,7 +119,7 @@ impl Catalogue {
                 {
                     requests.insert(hash, event.to_owned());
                 }
-                if !checks::str_field(a, "Gyaml")
+                if !checks::str_field(a, checks::GYAML)
                     .is_some_and(|g| INTRO_GUARDS.iter().any(|n| *n == g))
                 {
                     strings(a, &mut guarded);
@@ -138,7 +138,7 @@ impl Catalogue {
         let mut out = Vec::new();
         let flagged = files.iter().filter(|n| gd.table(&played_flag(n)).is_some());
         let names: BTreeSet<&String> = callers.keys().chain(&map).chain(flagged).collect();
-        for name in names.into_iter().filter(|n| n.starts_with("Dm_")) {
+        for name in names.into_iter().filter(|n| scene_rest(n).is_some()) {
             let has_flag = gd.table(&played_flag(name)).is_some();
             // A flow that starts a cutscene reading its flag is the "only
             // once" guard, and an NPC reading it picks a line. Anything else
@@ -324,11 +324,7 @@ mod tests {
         // Zelda's, the Deku Tree's and Impa's chains are swapped for flags,
         // not relinked.
         let mut names = names_of(&picked);
-        names.retain(|n| {
-            ![&ZELDA[..], &DEKU_DEATH, &IMPA]
-                .iter()
-                .any(|g| g.iter().any(|z| *z == *n))
-        });
+        names.retain(|n| !among(n, &[&ZELDA, &DEKU_DEATH, &IMPA]));
         for flow in picked
             .iter()
             .flat_map(|c| &c.flows)

@@ -116,8 +116,8 @@ pub fn played_set(name: &str) -> String {
 /// Whether one of the skips above handles `name` by itself, which the cut of
 /// the other story scenes leaves alone.
 pub(crate) fn owned(name: &str) -> bool {
-    [
-        &INTRO[..],
+    let groups: [&[&FlowName]; 11] = [
+        &INTRO,
         &SARIA,
         &OWL,
         &OWL_RIDES,
@@ -128,14 +128,23 @@ pub(crate) fn owned(name: &str) -> bool {
         &IMPA,
         &GREAT_DEKU,
         &[SARIA_WAVE, SARIA_GIFT, FIELD_ARRIVAL],
-    ]
-    .iter()
-    .any(|names| names.iter().any(|n| *n == name))
+    ];
+    among(name, &groups)
+}
+
+/// Whether `name` is in any of `groups`.
+fn among(name: &str, groups: &[&[&FlowName]]) -> bool {
+    groups.iter().any(|g| g.iter().any(|n| **n == name))
+}
+
+/// `name` past `Dm_`, when it names a cutscene.
+pub(crate) fn scene_rest(name: &str) -> Option<&str> {
+    name.strip_prefix("Dm_")
 }
 
 /// The skip of the area a cutscene is in, by its name.
 pub fn area(name: &str) -> Option<Skip> {
-    let rest = name.strip_prefix("Dm_")?;
+    let rest = scene_rest(name)?;
     AREAS
         .iter()
         .find(|(_, _, prefixes)| starts(rest, prefixes))
@@ -150,8 +159,7 @@ fn starts(rest: &str, prefixes: &[&str]) -> bool {
 
 /// Whether `name` plays whole, whatever the setting: see [`WHOLE`].
 pub fn whole(name: &str) -> bool {
-    name.strip_prefix("Dm_")
-        .is_some_and(|rest| starts(rest, &WHOLE))
+    scene_rest(name).is_some_and(|rest| starts(rest, &WHOLE))
 }
 
 /// Every string in a Banc actor, nested ones included.
@@ -188,7 +196,7 @@ fn boots(all: &Flows) -> BTreeSet<String> {
         for e in &flow.events {
             if let EventKind::Action { params, .. } = &e.kind
                 && let Some(s) = flows::param(params, field::BOOT_EVENT_NAME)
-                && s.starts_with("Dm_")
+                && scene_rest(s).is_some()
             {
                 out.insert(s.to_owned());
             }
@@ -236,16 +244,9 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     // A logic graph reading the played flag waits for the scene, so it's
     // set where the scene would play, as for these. A scene skipped by name
     // is skipped whatever it changes: its graph only guards it.
-    let named = |c: &Cutscene| {
-        [&INTRO[..], &SARIA, &OWL, &POSED]
-            .iter()
-            .any(|g| g.iter().any(|x| **x == c.name))
-    };
+    let named = |c: &Cutscene| among(&c.name, &[&INTRO, &SARIA, &OWL, &POSED]);
     let at_end = |c: &Cutscene| {
-        (c.graph && !named(c))
-            || [&FLAG_AT_END[..], &ZELDA, &DEKU_DEATH, &IMPA]
-                .iter()
-                .any(|g| g.iter().any(|x| **x == c.name))
+        (c.graph && !named(c)) || among(&c.name, &[&FLAG_AT_END, &ZELDA, &DEKU_DEATH, &IMPA])
     };
     let swapped = |c: &Cutscene| at_end(c) || c.name == FIELD_ARRIVAL;
     let names: BTreeSet<&str> = picked
@@ -319,7 +320,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     if picked.iter().any(|c| c.name == SWORD) {
         flags.extend(sword_flags());
     }
-    if area(fountain::FOUNTAINS[0]).is_some_and(|a| skips.areas.contains(&a)) {
+    if skips.areas.contains(&Skip::Fairies) {
         fountain::trim(romfs, &mut out)?;
     }
     let skipped = picked.iter().copied().chain(cuts.iter().map(|(c, _)| *c));
