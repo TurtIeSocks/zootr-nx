@@ -103,7 +103,8 @@ pub(crate) fn line(code: &str, at: usize) -> usize {
     code[..at].matches('\n').count() + 1
 }
 
-pub(crate) fn in_word(c: char) -> bool {
+/// Whether `c` can be part of a name in code.
+pub fn in_word(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
 

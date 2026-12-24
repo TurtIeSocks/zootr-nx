@@ -64,7 +64,7 @@ mod tests {
     use super::*;
     use crate::gamedata::GameData;
     use crate::known::flag;
-    use crate::known::guard::{each_line, files};
+    use crate::known::guard::{each_line, source};
 
     fn gamedata() -> Option<GameData> {
         Some(GameData::load(&crate::game::dev_dump()?).unwrap())
@@ -178,17 +178,10 @@ mod tests {
 
     /// Where the crates write one of `ids`, but for the list itself.
     fn written(ids: BTreeSet<u32>) -> Vec<String> {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let mut paths = vec![];
-        files(&root, "rs", &mut paths).unwrap();
-        let texts: Vec<_> = (paths.into_iter())
-            .filter(|p| !p.ends_with("zootr-hook/src/saved.rs"))
-            .map(|p| {
-                (
-                    p.display().to_string(),
-                    std::fs::read_to_string(&p).unwrap(),
-                )
-            })
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let texts: Vec<_> = (source(&root, "crates", "rs").unwrap().into_iter())
+            .filter(|(rel, _)| !rel.ends_with("zootr-hook/src/saved.rs"))
+            .map(|(rel, path)| (rel, std::fs::read_to_string(path).unwrap()))
             .collect();
         assert!(!texts.is_empty(), "nothing read under {}", root.display());
         each_line(&texts, |line| {

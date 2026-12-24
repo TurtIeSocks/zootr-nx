@@ -22,6 +22,7 @@ mod source;
 mod typed;
 pub mod uses;
 
+pub use code::in_word;
 pub use dump::{Dump, TITLE, UPDATE};
 pub use lock::Lock;
 pub use source::{LOCK, Source, root};
@@ -66,21 +67,25 @@ pub fn ident(name: &str) -> String {
 
 /// Every file under the folder `dir` of the workspace at `root`, by its path
 /// from there, sorted. A folder `enter` turns down is left out, and a `dir`
-/// that isn't there has none.
-fn files(root: &Path, dir: &str, enter: impl Fn(&str) -> bool) -> Result<Vec<(String, PathBuf)>> {
+/// that isn't there has none. A link is never followed.
+pub fn files(
+    root: &Path,
+    dir: &str,
+    enter: impl Fn(&str) -> bool,
+) -> Result<Vec<(String, PathBuf)>> {
     let mut found = Vec::new();
-    let mut folders = vec![dir.to_owned()];
-    while let Some(dir) = folders.pop() {
-        let at = root.join(&dir);
-        if !at.is_dir() {
-            continue;
-        }
+    let top = root.join(dir);
+    let mut folders = Vec::new();
+    if top.is_dir() {
+        folders.push((dir.to_owned(), top));
+    }
+    while let Some((dir, at)) = folders.pop() {
         for entry in std::fs::read_dir(at).with_context(|| format!("reading {dir}"))? {
             let entry = entry?;
             let rel = format!("{dir}/{}", entry.file_name().to_string_lossy());
             let kind = entry.file_type()?;
             if kind.is_dir() && enter(&rel) {
-                folders.push(rel);
+                folders.push((rel, entry.path()));
             } else if kind.is_file() {
                 found.push((rel, entry.path()));
             }
