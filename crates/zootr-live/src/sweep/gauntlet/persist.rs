@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::thread::sleep;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
 
 use anyhow::{Result, bail};
 use serde_json::json;
@@ -14,7 +14,7 @@ use serde_json::json;
 use super::grid::{self, Cell, ITEMS};
 use super::report::{self, Outcome, row};
 use super::{Gauntlet, Go, pins, plando};
-use crate::dev::{Dev, Place};
+use crate::dev::{Dev, Place, poll};
 use crate::live;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
@@ -99,12 +99,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             press_through(&mut self.input, HELD_OFF, || {
                 live.dev.start(autosave::EVENT)
             })?;
-            let start = Instant::now();
-            while start.elapsed() < SAVE_WAIT {
-                if newest(dir)? > before {
-                    return Ok(());
-                }
-                sleep(LOOK / 4);
+            if poll(SAVE_WAIT, LOOK / 4, || Ok(newest(dir)? > before))? {
+                return Ok(());
             }
             for _ in 0..3 {
                 self.input.press("B")?;

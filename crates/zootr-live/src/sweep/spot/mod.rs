@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
@@ -18,7 +18,7 @@ use super::watch::{MESSAGE, Watch, got_other, mismatch, named, pouch_table, swap
 use super::wield::{self, Wield};
 use crate::dev::calm::calmly;
 use crate::dev::hold::{held, preset};
-use crate::dev::{Dev, Place, Quarry};
+use crate::dev::{Dev, Place, Quarry, poll};
 use crate::gear;
 use crate::live;
 use crate::nav::act::{Touch, Used};
@@ -435,13 +435,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             self.reload(p, map, latch)?;
             return Ok(None);
         }
-        let start = Instant::now();
-        while start.elapsed() < LATCH {
-            if self.latched(latch)? {
-                evidence.kill = Some(Kill::Killed);
-                return Ok(None);
-            }
-            sleep(BEAT);
+        if poll(LATCH, BEAT, || self.latched(latch))? {
+            evidence.kill = Some(Kill::Killed);
+            return Ok(None);
         }
         Ok(Some(Verdict::DiedNoLatch(latch.join(", "))))
     }
@@ -603,13 +599,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     fn halt(&self, halt: &Halt) -> Result<()> {
         let game = self.dev.game();
         let passing = live::hash(halt.passing)?;
-        let until = Instant::now() + LAP;
-        while game.get(self.gd, passing)? != "true" {
-            if Instant::now() > until {
-                bail!("{} didn't pass his stopping spot in {LAP:?}", halt.actor);
-            }
-            sleep(PASSING);
-        }
+        let passed = poll(LAP, PASSING, || Ok(game.get(self.gd, passing)? == "true"))?;
+        ensure!(
+            passed,
+            "{} didn't pass his stopping spot in {LAP:?}",
+            halt.actor
+        );
         game.set(live::hash(halt.hit)?, "true")
     }
 
@@ -724,14 +719,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             return Ok(false);
         };
         self.calmly(|dev| dev.warp(at))?;
-        let start = Instant::now();
-        while start.elapsed() < STEP_IN {
-            if self.dev.state()?.event {
-                return Ok(true);
-            }
-            sleep(BEAT);
-        }
-        Ok(false)
+        poll(STEP_IN, BEAT, || Ok(self.dev.state()?.event))
     }
 
     /// Play the song `item` teaches, note by note: nothing for an item
