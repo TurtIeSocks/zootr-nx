@@ -16,14 +16,12 @@ use serde::Serialize;
 
 use crate::live::{self, Baseline, Game, Poll};
 use zootr_game::gamedata::GameData;
+use zootr_game::logging::open;
 use zootr_game::savefile::{self, Change, Watcher};
 use zootr_services::config::Target;
 
 mod watch;
 pub use watch::{Next, Watch, decide};
-
-// The session log files, which are the logging module's to keep.
-pub use zootr_game::logging::{keep_newest, logs, open};
 
 /// Why a session ends when the game does.
 const CLOSED: &str = "the game closed";

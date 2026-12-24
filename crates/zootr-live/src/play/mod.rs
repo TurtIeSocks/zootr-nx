@@ -59,7 +59,7 @@ pub fn input(target: &Target, game: Option<&Path>) -> Result<Box<dyn Input + Sen
 /// logs.
 pub fn folder(kind: &str, name: &str) -> Result<PathBuf> {
     let time = jiff::ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S");
-    Ok(crate::recorder::logs()?
+    Ok(zootr_game::logging::logs()?
         .with_file_name(kind)
         .join(format!("{time}-{}", slug(name))))
 }

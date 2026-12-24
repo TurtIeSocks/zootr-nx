@@ -12,8 +12,8 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use super::{Boot, Input, Launch};
 use crate::dev::Dev;
 use crate::live::{self, Game};
-use crate::recorder;
 use zootr_edits::gifts;
+use zootr_game::logging;
 use zootr_services::boots;
 use zootr_services::build::{self, Status};
 use zootr_services::config::{Config, Target};
@@ -65,7 +65,7 @@ pub fn prepare(start: &Start, shelf: &Shelf, name: &str) -> Result<PathBuf> {
     }
     let runs = std::fs::read_dir(run.parent().context("a run has a folder")?)?;
     // An old run that won't go is no reason not to play.
-    if let Err(e) = recorder::keep_newest(runs.filter_map(|e| Some(e.ok()?.path())), shelf.keep) {
+    if let Err(e) = logging::keep_newest(runs.filter_map(|e| Some(e.ok()?.path())), shelf.keep) {
         log::warn!("clearing old runs: {e:#}");
     }
     Ok(save)
