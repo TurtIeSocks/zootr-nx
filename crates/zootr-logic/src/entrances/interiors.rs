@@ -15,7 +15,7 @@ use super::table::folder;
 use super::{Block, Role, Table};
 use crate::known::{MapName, map, scene};
 use crate::placed::is_static;
-use crate::world::{Era, node_of};
+use crate::world::{Era, eras_of, node_of};
 
 /// A room behind a door, in `map`'s maps.
 pub struct Interior {
@@ -415,10 +415,11 @@ fn made(way: Role<usize>, block: &Block) -> Result<Vec<Way<'static>>> {
         .collect()
 }
 
-/// Whether room `i` is in map `node`.
-pub fn in_map(i: usize, node: &str) -> bool {
-    let (_, eras) = node_of(node);
-    INTERIORS[i].only.is_none_or(|era| eras.contains(&era))
+/// Whether room `i` is in `map`.
+pub fn in_map(i: usize, map: &MapName) -> bool {
+    INTERIORS[i]
+        .only
+        .is_none_or(|era| eras_of(map).contains(&era))
 }
 
 /// Puts both ways of each doorway in Banc `rel`'s maps in `root`, each
@@ -445,7 +446,7 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table) -> Result<bool> {
 /// map, in each of its folder's maps: the one outside in every map, the
 /// room's only where the room is.
 pub fn arrivals(root: &mut Byml) -> Result<()> {
-    let maps: Vec<String> = root.as_map()?.keys().map(|k| k.to_string()).collect();
+    let maps: Vec<MapName> = root.as_map()?.keys().map(|k| MapName::of(k)).collect();
     for way in ways() {
         let made = made(way, &Default::default())?;
         let main = made.first().context("a room with no doorway")?;
@@ -559,11 +560,11 @@ mod tests {
         let lands = |id: &str, era| {
             let exit = table.exit(table.index(id).unwrap());
             let (map, spot) = exit.lands_at(era, era).unwrap();
-            (map.to_owned(), spot.to_owned())
+            (map, spot.to_owned())
         };
         let at = |map: &MapName, id: &str, side: usize| {
             let i = INTERIORS.iter().position(|r| r.id == id).unwrap();
-            (map.get().to_owned(), NAMES[i][side].to_owned())
+            (*map, NAMES[i][side].to_owned())
         };
         let [bazaar, mask] = ["market>market-bazaar", "market>mask-shop"];
         assert_eq!(

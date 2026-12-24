@@ -42,7 +42,7 @@ pub(crate) struct Entry {
 #[derive(Debug)]
 pub struct Puzzle {
     /// Its dungeon's map, a Banc folder.
-    pub map: &'static str,
+    pub map: &'static MapName,
     pub name: String,
     /// The counter's placement hash.
     pub counter: u64,
@@ -129,8 +129,7 @@ fn load(tree: &[(&str, &str)]) -> Result<Vec<Puzzle>> {
         }
     }
     let mut out: Vec<Puzzle> = Vec::new();
-    for (m, name, folder) in MAPS {
-        let map = m.get();
+    for (map, name, folder) in MAPS {
         for e in places.remove(folder.word()).unwrap_or_default() {
             let puzzle = Puzzle {
                 map,
@@ -245,7 +244,7 @@ mod tests {
             (first.counter, first.map),
             (
                 Placement::BotWBasementSilverRupeeCounter.hash(),
-                map::BOTTOM_OF_THE_WELL.get()
+                map::BOTTOM_OF_THE_WELL
             )
         );
         assert_eq!(first.slug, "bottom-of-the-well-basement");

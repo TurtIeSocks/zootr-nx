@@ -139,6 +139,7 @@ mod tests {
     use super::super::tests::{fake_blocks, fake_table};
     use super::*;
     use crate::entrances::table::Block;
+    use crate::known::MapName;
 
     /// A one-era exit from `from` to `to` at `start`, standing in `from`'s
     /// `era` map, named after where it lands back.
@@ -148,10 +149,10 @@ mod tests {
         to: &str,
         start: &str,
         name: &str,
-    ) -> (String, String, String, [Block; 2]) {
+    ) -> (String, MapName, String, [Block; 2]) {
         (
             from.into(),
-            format!("{from}_{era}"),
+            MapName::of(&format!("{from}_{era}")),
             name.into(),
             fake_blocks(&format!("{to}_Child"), &format!("{to}_Adult"), start),
         )
@@ -193,7 +194,7 @@ mod tests {
         for e in table.exits() {
             exits.push((
                 e.from.clone(),
-                format!("{}_Child", e.from),
+                MapName::of(&format!("{}_Child", e.from)),
                 e.name.clone(),
                 e.blocks.clone(),
             ));
@@ -215,22 +216,22 @@ mod tests {
         let back = table.exit(back);
         assert_eq!(back.door(Era::Child), ("FakeKeep", "FakeKeep_Gate"));
         assert_eq!(back.door(Era::Adult), ("FakeRuin", "FakeRuin_Gate"));
-        assert_eq!(back.copy_in("FakeRuin"), Era::Adult);
-        assert_eq!(back.copy_in("FakeKeep"), Era::Child);
+        assert_eq!(back.copy_in(&MapName::of("FakeRuin")), Era::Adult);
+        assert_eq!(back.copy_in(&MapName::of("FakeKeep")), Era::Child);
         let into = table.exit(into);
         assert_eq!(
             into.lands_at(Era::Child, Era::Child),
-            Some(("FakeKeep_Child", "FakeKeep_Gate"))
+            Some((MapName::of("FakeKeep_Child"), "FakeKeep_Gate"))
         );
         assert_eq!(
             into.lands_at(Era::Adult, Era::Adult),
-            Some(("FakeKeep_Adult", "FakeRuin_Gate"))
+            Some((MapName::of("FakeKeep_Adult"), "FakeRuin_Gate"))
         );
         assert_eq!(
             table.find(
-                "FakeTown_Adult",
+                &MapName::of("FakeTown_Adult"),
                 Era::Adult,
-                "FakeKeep_Adult",
+                &MapName::of("FakeKeep_Adult"),
                 "FakeRuin_Gate",
                 Some("FakeTown_Ruin")
             ),
@@ -241,11 +242,11 @@ mod tests {
         assert_eq!(hill.lent(Era::Child), Some("fake-town>fake-grounds"));
         assert_eq!(
             hill.lands_at(Era::Child, Era::Child),
-            Some(("FakeKeep_Child", "FakeKeep_Gate"))
+            Some((MapName::of("FakeKeep_Child"), "FakeKeep_Gate"))
         );
         assert_eq!(
             hill.lands_at(Era::Adult, Era::Adult),
-            Some(("FakeHill_Adult", "FakeHill_ToFakeVale"))
+            Some((MapName::of("FakeHill_Adult"), "FakeHill_ToFakeVale"))
         );
         assert_eq!(
             hill.start(),

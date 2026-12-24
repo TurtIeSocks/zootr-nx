@@ -209,7 +209,7 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let well = map::BOTTOM_OF_THE_WELL.get();
+        let well = map::BOTTOM_OF_THE_WELL;
         let path = static_banc(well);
         let mut doc = load_banc(&romfs, &path).unwrap();
         let find = |doc: &BymlDoc, hash: u64| {

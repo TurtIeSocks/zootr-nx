@@ -9,7 +9,7 @@ use ounce_formats::{Byml, Fields};
 
 use crate::checks::{self, DYNAMIC, actors_mut, str_field};
 use crate::dungeon::Dungeon;
-use crate::known::{ActorName, Name, actor, field};
+use crate::known::{ActorName, MapName, Name, actor, field};
 use crate::settings::DungeonEntrances;
 use crate::world::node_of;
 
@@ -112,18 +112,18 @@ fn door_of_actor(actor: &Byml) -> Option<&Byml> {
         .flatten()
 }
 
-/// What a door in map `node`, into one of `to` at `start`, is to the
+/// What a door in map `from`, into one of `to` at `start`, is to the
 /// dungeon shuffle. Doors are told apart by where they land, so a dungeon's
 /// other ways out (the Spirit Temple's hands, the Ice Cavern's backdoor)
 /// stay put.
-pub fn role<'a>(node: &str, to: impl IntoIterator<Item = &'a str>, start: &str) -> Option<Role> {
-    let to: Vec<&str> = to.into_iter().collect();
+pub fn role(from: &MapName, to: impl IntoIterator<Item = MapName>, start: &str) -> Option<Role> {
+    let to: Vec<MapName> = to.into_iter().collect();
     Dungeon::ALL.iter().find_map(|&d| {
-        let map = d.name().get();
-        if node == map {
+        let map = d.name();
+        if from == map {
             (start == d.outside().get()).then_some(Role::OutOf(d))
         } else {
-            (to.contains(&map) && start == d.inside().get()).then_some(Role::Into(d))
+            (to.contains(map) && start == d.inside().get()).then_some(Role::Into(d))
         }
     })
 }
@@ -200,8 +200,8 @@ mod tests {
             .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
             .unwrap();
         let led = Entrances::led(&table, &[(way.id.as_str(), gate.id.as_str())]);
-        let starts = |node: &Name| -> Vec<String> {
-            let doors = doors_in(&romfs, node, &led, &table);
+        let starts = |map: &MapName| -> Vec<String> {
+            let doors = doors_in(&romfs, map, &led, &table);
             doors.into_iter().map(|d| d[2].clone()).collect()
         };
         let child = starts(map::KAKARIKO_VILLAGE_CHILD);
@@ -292,9 +292,9 @@ mod tests {
         };
         let table = Table::read(&romfs).unwrap();
         let doors = Entrances::swapped(&table, Dungeon::DekuTree, Dungeon::BottomOfTheWell);
-        let alternative = |node: &str| -> Vec<bool> {
+        let alternative = |map: &MapName| -> Vec<bool> {
             let mut out = Vec::new();
-            for file in files(&romfs, node) {
+            for file in files(&romfs, map) {
                 let mut doc = load_banc(&romfs, &file).unwrap();
                 rewrite(&file, &mut doc.root, &doors, &table).unwrap();
                 for d in actors(&doc.root).unwrap().iter().filter_map(door_of_actor) {
@@ -341,7 +341,7 @@ mod tests {
             moved += doors;
             // A file of one age alone says which age's doors moved.
             if doors > 0
-                && let [age] = node_of(&file).1[..]
+                && let [age] = crate::world::eras_of(&file)[..]
             {
                 ages.insert(age);
             }

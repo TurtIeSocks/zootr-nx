@@ -47,7 +47,7 @@ impl Stuck {
     fn exit_in(&self, table: &Table, doors: &[Door]) -> Option<String> {
         let era = if self.child { Era::Child } else { Era::Adult };
         let target = (table.exits().iter())
-            .find(|e| e.map(era) == Some(&*self.map) && e.start() == self.spot)?;
+            .find(|e| e.map(era).is_some_and(|m| m == self.map) && e.start() == self.spot)?;
         let door = doors.iter().find(|d| d.dungeon == target.id);
         Some(door.map_or_else(|| target.id.clone(), |d| d.name()))
     }

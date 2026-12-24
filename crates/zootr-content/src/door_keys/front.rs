@@ -137,6 +137,7 @@ mod tests {
     use super::*;
     use crate::buildings::ADDED;
     use crate::game::dev_dump;
+    use crate::known::MapName;
     use crate::placed::{map_of, placed_by_map};
 
     /// Every village's house gets its pair, a doorway's width apart, and
@@ -166,7 +167,7 @@ mod tests {
                 panic!("{rel}: {} doors", at.len());
             };
             assert!((dist(a, b) - 2.56).abs() < 0.01, "{rel}");
-            let door = door(&placed[map_of(&rel)]).unwrap();
+            let door = door(&placed[&MapName::of(map_of(&rel))]).unwrap();
             assert_eq!(at[&door.hash.unwrap()], door.pose.at, "{rel}");
             hung.extend(at.keys().copied());
             for who in actors.iter().filter(homes) {

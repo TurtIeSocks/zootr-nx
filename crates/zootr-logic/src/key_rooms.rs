@@ -165,13 +165,13 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::known::{ItemName, map};
+    use crate::known::{ItemName, MapName, map};
     use crate::settings::Setting;
 
-    fn at(dungeon: &str, room: Option<u32>) -> ItemCheck {
+    fn at(dungeon: &MapName, room: Option<u32>) -> ItemCheck {
         ItemCheck {
             file: crate::placed::dynamic_file(dungeon, dungeon),
-            area: dungeon.into(),
+            area: dungeon.to_string(),
             room,
             ..crate::checks::chest(1, &ItemName::of("Fake_Item"))
         }
@@ -198,14 +198,14 @@ mod tests {
     fn the_well_s_inner_rooms_need_both_keys_and_the_rest_none() {
         needs_names!();
         let of = |keys| Some((Dungeon::BottomOfTheWell, keys));
-        let well = Dungeon::BottomOfTheWell.name().get();
+        let well = Dungeon::BottomOfTheWell.name();
         assert_eq!(count(&at(well, Some(4))), of(2));
         assert_eq!(count(&at(well, Some(5))), of(2));
         assert_eq!(count(&at(well, Some(1))), of(0));
         // A placement naming no room asks for them all.
         assert_eq!(count(&at(well, None)), of(2));
         assert!(by_room(&at(well, Some(1))) && !by_room(&at(well, None)));
-        assert_eq!(count(&at("FakeField", Some(1))), None);
+        assert_eq!(count(&at(&MapName::of("FakeField"), Some(1))), None);
     }
 
     #[test]

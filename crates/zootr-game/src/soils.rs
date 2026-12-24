@@ -13,7 +13,7 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, GYAML, actors, bancs, hash_of, is_child, str_field, vec3};
-use crate::known::{actor, field};
+use crate::known::{MapName, actor, field};
 use crate::per_dump::PerDump;
 use crate::placed::map_of;
 use crate::rails::{Rail, pieces, rails_from};
@@ -22,7 +22,7 @@ use crate::world::{Presence, presence_of};
 /// A placement: the map it's in, its hash, its actor and where it stands.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SoilPart {
-    pub map: String,
+    pub map: MapName,
     pub hash: u64,
     pub actor: String,
     pub at: [f32; 3],
@@ -102,7 +102,7 @@ fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
         let all = actors(&doc.root)?;
         let by_hash: HashMap<u64, &Byml> =
             all.iter().filter_map(|a| Some((hash_of(a)?, a))).collect();
-        let map = map_of(&rel);
+        let map = &MapName::of(map_of(&rel));
         for a in all {
             let name = str_field(a, GYAML).unwrap_or_default();
             if [actor::OBJ_SMALL_FARM_A_01, actor::OBJ_SMALL_FARM_A_02]
@@ -153,9 +153,9 @@ fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
     Ok(out)
 }
 
-fn placed(map: &str, a: &Byml) -> Result<SoilPart> {
+fn placed(map: &MapName, a: &Byml) -> Result<SoilPart> {
     Ok(SoilPart {
-        map: map.to_owned(),
+        map: *map,
         hash: hash_of(a).context("placement without Hash")?,
         actor: str_field(a, GYAML).unwrap_or_default().to_owned(),
         at: vec3(a, checks::TRANSLATE).unwrap_or_default(),
@@ -173,7 +173,7 @@ type Plant = (SoilPart, Option<u64>, Option<Presence>, Option<Ride>);
 /// The plant `a` in Banc file `rel`: itself, the soil it links, its
 /// presence and its ride.
 fn plant(rel: &str, root: &Byml, a: &Byml, by_hash: &HashMap<u64, &Byml>) -> Result<Plant> {
-    let map = map_of(rel);
+    let map = &MapName::of(map_of(rel));
     let me = placed(map, a)?;
     let named = links(a, "Links");
     let soil = (named.iter())

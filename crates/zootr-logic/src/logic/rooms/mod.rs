@@ -252,9 +252,9 @@ pub(in crate::logic) mod tests {
 
     pub(in crate::logic) fn exit(from: &str, to: &str, start: &str) -> world::Exit {
         world::Exit {
-            from: from.into(),
+            from: MapName::of(from),
             era: Era::Child,
-            to: to.into(),
+            to: MapName::of(to),
             to_start: start.into(),
             name: None,
             presence: None,

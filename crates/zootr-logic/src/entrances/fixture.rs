@@ -4,6 +4,7 @@ use ounce_romfs::Romfs;
 
 use super::{BLOCK, Entrances, SpawnPool, Spawns, Start, Table, door_of_actor, rewrite};
 use crate::checks::{self, actors, load_banc, str_field};
+use crate::known::MapName;
 use crate::rules::Book;
 use crate::world::node_of;
 
@@ -27,23 +28,23 @@ pub fn rolled() -> Spawns {
     }
 }
 
-/// Each Banc file of `node`'s maps.
-pub(super) fn files(romfs: &Romfs, node: &str) -> Vec<String> {
+/// Each Banc file of `map`.
+pub(super) fn files(romfs: &Romfs, map: &MapName) -> Vec<String> {
     (checks::banc_files(romfs).unwrap().into_iter())
-        .filter(|f| node_of(f).0 == node)
+        .filter(|f| node_of(f).0 == *map)
         .collect()
 }
 
-/// The doors in `node`'s maps after `entrances` rewrites them: each
+/// The doors in `map` after `entrances` rewrites them: each
 /// one's [`BLOCK`] fields, `-` for one it lacks.
 pub fn doors_in(
     romfs: &Romfs,
-    node: &str,
+    map: &MapName,
     entrances: &Entrances,
     table: &Table,
 ) -> Vec<[String; BLOCK.len()]> {
     let mut out = Vec::new();
-    for file in files(romfs, node) {
+    for file in files(romfs, map) {
         let mut doc = load_banc(romfs, &file).unwrap();
         rewrite(&file, &mut doc.root, entrances, table).unwrap();
         for d in actors(&doc.root).unwrap().iter().filter_map(door_of_actor) {

@@ -13,7 +13,7 @@ use super::scan::Scan;
 use crate::checks::ItemCheck;
 use crate::gates;
 use crate::holders::{cows, shops};
-use crate::known::{actor, map};
+use crate::known::{MapName, actor, map};
 use crate::rules::Book;
 use crate::tools::Tools;
 use crate::world::{self, Era};
@@ -25,7 +25,8 @@ pub struct Data<'a> {
     pub(super) tools: Tools<'a>,
     /// Shared by every copy [`Data::only`] makes: nothing changes it.
     pub(super) scan: Arc<Scan>,
-    pub(super) alternatives: BTreeMap<String, String>,
+    /// Each map with an alternative, and the flag that swaps it in.
+    pub(super) alternatives: BTreeMap<MapName, String>,
     /// The game's, and the boss doors' and grottos' made ones.
     pub(super) exits: BTreeSet<world::Exit>,
     pub(super) table: crate::entrances::Table,
@@ -122,10 +123,12 @@ impl<'a> Data<'a> {
                 continue;
             }
             for era in Era::BOTH {
-                let (map, _) = t.lands_at(era, era).unwrap_or_default();
-                if !arrives.contains(&era) {
+                let lands = t.lands_at(era, era).filter(|_| arrives.contains(&era));
+                let Some((map, _)) = lands else {
                     wrong.push(format!("{} lands {era} Link nowhere", t.id));
-                } else if !world::node_of(map).1.contains(&era) {
+                    continue;
+                };
+                if !world::eras_of(&map).contains(&era) {
                     wrong.push(format!(
                         "{} lands {era} Link in {map}, the other age's map",
                         t.id
@@ -149,7 +152,7 @@ impl<'a> Data<'a> {
 /// outside its door: its room file places no door to take.
 fn made_exits<'t>(
     table: &'t crate::entrances::Table,
-    alternatives: &'t BTreeMap<String, String>,
+    alternatives: &'t BTreeMap<MapName, String>,
 ) -> impl Iterator<Item = world::Exit> + 't {
     let made = (table.exits().iter()).filter(|e| super::rooms::is_made(e.kind));
     made.flat_map(move |exit| {
@@ -158,13 +161,13 @@ fn made_exits<'t>(
             .filter_map(move |era| Some((era, exit.leads(era)?)));
         leads.flat_map(move |(era, (to, start))| {
             let alternative = alternatives
-                .contains_key(to)
-                .then(|| world::alternative_map(to));
-            let from = std::iter::once(to.to_owned()).chain(alternative);
+                .contains_key(&to)
+                .then(|| world::alternative_map(&to));
+            let from = std::iter::once(to).chain(alternative);
             from.map(move |from| world::Exit {
                 from,
                 era,
-                to: to.to_owned(),
+                to,
                 to_start: start.to_owned(),
                 name: Some(exit.name.clone()),
                 presence: None,
@@ -207,7 +210,7 @@ mod tests {
         let data = Data::every(&romfs).unwrap();
         let made: BTreeSet<_> = (crate::entrances::boss::exits())
             .chain(made_exits(&data.table, &data.alternatives))
-            .map(|e| (e.to, e.to_start))
+            .map(|e| (e.to.to_string(), e.to_start))
             .collect();
         let mut missing = Vec::new();
         // A grotto lands Link only in the maps whose files place it.
@@ -215,7 +218,7 @@ mod tests {
         for t in data.table.exits().iter().filter(|t| shuffles(t.kind)) {
             for era in Era::BOTH {
                 let (map, spot) = t.lands_at(era, era).unwrap();
-                let spot_at = (map.to_owned(), spot.to_owned());
+                let spot_at = (map.to_string(), spot.to_owned());
                 if !data.scan.starts.contains(&spot_at) && !made.contains(&spot_at) {
                     missing.push((t.start().to_owned(), era));
                 }

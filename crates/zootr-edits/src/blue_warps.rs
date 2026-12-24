@@ -157,6 +157,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::MapName;
 
     fn branched(romfs: &Romfs) -> Flowchart {
         let mut rewrites = Rewrites::new();
@@ -214,7 +215,7 @@ mod tests {
     fn each_copy_lands_on_an_arrival_point_its_map_has() {
         let Some(romfs) = dev_dump() else { return };
         for (map, spot) in changes(&branched(&romfs)) {
-            let placed = crate::placed::placements_in(&romfs, &map).unwrap();
+            let placed = crate::placed::placements_in(&romfs, &MapName::of(&map)).unwrap();
             let start = |p: &crate::placed::Placement| {
                 p.name == **actor::START_POS && p.label.as_deref() == Some(spot.as_str())
             };

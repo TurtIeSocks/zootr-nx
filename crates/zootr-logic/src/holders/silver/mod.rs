@@ -7,7 +7,7 @@ use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
 use crate::checks::{ItemCheck, hash_of, load_banc, referred};
-use crate::known;
+use crate::known::{self, MapName};
 use crate::per_dump::PerDump;
 
 mod puzzles;
@@ -46,7 +46,7 @@ pub fn spot_check(mut check: ItemCheck, linked: &[(usize, usize, u64)]) -> Optio
 
 /// Each linked rupee, all 85: its map, its placement hash and its spot
 /// copy's.
-pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static str, u64, u64)>> {
+pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static MapName, u64, u64)>> {
     Ok((sets(romfs)?.into_iter())
         .map(|(map, _, h)| (map, h, spot_hash(h)))
         .collect())
@@ -54,15 +54,15 @@ pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static str, u64, u64)>> {
 
 /// Each linked rupee, all 85: its map, its puzzle's number and its
 /// placement hash. Read once a dump.
-pub fn sets(romfs: &Romfs) -> Result<Vec<(&'static str, usize, u64)>> {
-    static KEPT: PerDump<Vec<(&'static str, usize, u64)>> = PerDump::new();
+pub fn sets(romfs: &Romfs) -> Result<Vec<(&'static MapName, usize, u64)>> {
+    static KEPT: PerDump<Vec<(&'static MapName, usize, u64)>> = PerDump::new();
     KEPT.get(romfs, || read_sets(romfs))
 }
 
 /// [`sets`], read from each map's counters.
-fn read_sets(romfs: &Romfs) -> Result<Vec<(&'static str, usize, u64)>> {
+fn read_sets(romfs: &Romfs) -> Result<Vec<(&'static MapName, usize, u64)>> {
     let mut out = Vec::new();
-    for map in MAPS.iter().map(|(m, ..)| m.get()) {
+    for map in MAPS.iter().map(|(m, ..)| *m) {
         let doc = load_banc(romfs, &static_banc(map))?;
         let list = crate::checks::actors(&doc.root)?;
         out.extend(linked(list)?.into_iter().map(|(nn, _, h)| (map, nn, h)));
@@ -76,7 +76,7 @@ fn read_sets(romfs: &Romfs) -> Result<Vec<(&'static str, usize, u64)>> {
 }
 
 /// The Banc file of `map`'s placements that hold its counters.
-pub fn static_banc(map: &str) -> String {
+pub fn static_banc(map: &MapName) -> String {
     crate::placed::static_file(map, map)
 }
 
@@ -146,9 +146,9 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let gtg = map::GERUDO_TRAINING_GROUND.get();
+        let gtg = map::GERUDO_TRAINING_GROUND;
         let mut rooms: BTreeMap<u32, usize> = BTreeMap::new();
-        for map in MAPS.iter().map(|(m, ..)| m.get()) {
+        for map in MAPS.iter().map(|(m, ..)| *m) {
             let doc = load_banc(&romfs, &static_banc(map)).unwrap();
             let list = crate::checks::actors(&doc.root).unwrap();
             for (_, nn, h) in sets(&romfs).unwrap().into_iter().filter(|s| s.0 == map) {

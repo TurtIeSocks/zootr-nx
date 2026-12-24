@@ -215,7 +215,7 @@ fn every_piece(romfs: &Romfs) -> Result<()> {
 /// fountain: what derive places the copied door, and Link's arrival from
 /// the belly, by. The map has neither without the copy.
 pub fn placed(romfs: &Romfs) -> Result<Vec<placed::Placement>> {
-    let child = map::ZORA_FOUNTAIN_CHILD.get();
+    let child = map::ZORA_FOUNTAIN_CHILD;
     let centre = centre(romfs)?;
     let mut by_map = placed::placed_by_map(romfs, |rel| placed::map_of(rel) == child)?;
     let mut pieces = by_map
