@@ -535,6 +535,23 @@ mod tests {
     }
 
     #[test]
+    fn a_node_has_the_one_parent_it_hangs_under() {
+        let over = |child| Fake {
+            kind: SIMULTANEOUS,
+            plugs: vec![(CHILD, child, "", 8)],
+            ..Default::default()
+        };
+        let leaf = Fake {
+            name: "OneshotFakeNothing",
+            ..Default::default()
+        };
+        let f = fake(vec![over(1), over(2), leaf, over(2)]);
+        assert_eq!(f.parent(1).unwrap(), 0);
+        assert!(f.parent(0).is_err(), "no parent");
+        assert!(f.parent(2).is_err(), "two parents");
+    }
+
+    #[test]
     fn links_list_the_plugs_past_the_children() {
         let f = game();
         // The string input link, not the generic one or the children.

@@ -70,7 +70,7 @@ fn kept(module: &[u8]) -> Result<Vec<u8>> {
         loads.len()
     );
     let load = loads[0];
-    let parent = parent_of(&f, load).context("nothing runs Try Again's load")?;
+    let parent = f.parent(load).context("Try Again's load")?;
     let source = f.clone();
     let module = field::AFTER_LOAD_SAVE_DATA_MODULE.get();
     let after = f.copy_module(&source, load, module)?;
@@ -103,12 +103,6 @@ fn reads(node: &Node, name: &str) -> bool {
     (node.inputs.iter()).any(|i| i.name == full && i.value == Value::String(name.into()))
 }
 
-/// The node with a child plug on `node`.
-fn parent_of(f: &File, node: usize) -> Option<usize> {
-    (0..f.node_count())
-        .find(|&p| (f.children(p).ok().into_iter().flatten()).any(|(_, c)| c == node as i32))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -121,7 +115,7 @@ mod tests {
         let new = kept(&romfs.read(&path()).unwrap()).unwrap();
         let (g, f) = (Graph::parse(&new).unwrap(), File::parse(&new).unwrap());
         let runs = |name: &str| {
-            (g.nodes.iter().enumerate()).any(|(i, n)| n.name == name && parent_of(&f, i).is_some())
+            (g.nodes.iter().enumerate()).any(|(i, n)| n.name == name && f.parent(i).is_ok())
         };
         assert!(!runs(field::ON_LOAD_GAME_SAVE_DATA_MODULE.get()));
         assert!(runs(field::AFTER_LOAD_SAVE_DATA_MODULE.get()));

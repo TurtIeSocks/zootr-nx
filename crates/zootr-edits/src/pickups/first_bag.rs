@@ -45,21 +45,10 @@ pub fn graph(pack: &Sarc) -> Result<String> {
 pub fn unbagged(module: &[u8]) -> Result<Vec<u8>> {
     let mut f = File::parse(module)?;
     let g = f.graph()?;
-    let parent_of = |f: &File, child: usize| -> Result<usize> {
-        let runs =
-            |n: &usize| (f.children(*n)).is_ok_and(|c| c.iter().any(|(_, k)| *k as usize == child));
-        let parents: Vec<usize> = (0..f.node_count()).filter(runs).collect();
-        ensure!(
-            parents.len() == 1,
-            "#{child} has {} parents, not one",
-            parents.len()
-        );
-        Ok(parents[0])
-    };
     // The put and the bombs after it run in one sequence, which the
     // selector on the bag's `IsGet` runs when it's false.
-    let sequence = parent_of(&f, put(&g)?)?;
-    let selector = parent_of(&f, sequence)?;
+    let sequence = f.parent(put(&g)?)?;
+    let selector = f.parent(sequence)?;
     let nothing = field::ONESHOT_DO_NOTHING.get();
     let leaf = (f.children(selector)?.iter())
         .map(|(_, k)| *k as usize)
