@@ -286,25 +286,6 @@ pub fn newest(dir: &Path) -> Result<Option<PathBuf>> {
     Ok(slot.map(|n| slot_file(dir, n)))
 }
 
-/// The slot under `dir` written last, if it was written at or after
-/// `since` (the installed seed's install time): an older one belongs to
-/// another seed.
-pub fn newest_since(dir: &Path, since: Option<u32>) -> Result<Option<PathBuf>> {
-    Ok(newest(dir)?.filter(|s| written_since(s, since)))
-}
-
-/// Whether `path` was written at or after `since`, in Unix seconds. With no
-/// time, every save counts.
-pub fn written_since(path: &Path, since: Option<u32>) -> bool {
-    let Some(since) = since else {
-        return true;
-    };
-    let at = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(since.into());
-    std::fs::metadata(path)
-        .and_then(|m| m.modified())
-        .is_ok_and(|m| m >= at)
-}
-
 /// Each save as last read, to diff the next write against.
 #[derive(Default)]
 pub struct Watcher {
@@ -516,31 +497,6 @@ mod tests {
         assert_eq!(map.as_deref(), Some("FakeHill_Child"));
         assert_eq!(read(&save, Saved::<saved::Bool>::at(1)), None, "an Int");
         assert_eq!(read(&save, Saved::<saved::Int>::at(9)), None);
-    }
-
-    #[test]
-    fn a_save_counts_from_the_install_on() {
-        let dir = scratch::dir("zootr-since");
-        std::fs::create_dir_all(&dir).unwrap();
-        let save = dir.join("progress.sav");
-        std::fs::write(&save, b"save").unwrap();
-        let now = clock::now() as u32;
-        assert!(written_since(&save, None));
-        assert!(written_since(&save, Some(now - 60)));
-        assert!(!written_since(&save, Some(now + 60)));
-        assert!(!written_since(&dir.join("gone.sav"), Some(0)));
-    }
-
-    #[test]
-    fn the_newest_save_counts_only_once_played_since_the_install() {
-        let dir = scratch::dir("zootr-newest");
-        let save = slot_file(&dir, 1);
-        std::fs::create_dir_all(save.parent().unwrap()).unwrap();
-        std::fs::write(&save, b"save").unwrap();
-        let now = clock::now() as u32;
-        assert_eq!(newest_since(&dir, None).unwrap(), Some(save.clone()));
-        assert_eq!(newest_since(&dir, Some(now - 60)).unwrap(), Some(save));
-        assert_eq!(newest_since(&dir, Some(now + 60)).unwrap(), None);
     }
 
     #[test]
