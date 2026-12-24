@@ -121,6 +121,12 @@ impl SettingDef {
     pub fn needed(&self) -> Option<(Setting, Value)> {
         self.requires.iter().find_map(|r| r.value())
     }
+
+    /// What `settings` hold for this setting, else its default.
+    pub(crate) fn value(&self, settings: &Settings) -> Value {
+        let saved = settings.get(self.id).cloned();
+        saved.unwrap_or_else(|| self.kind.default_value())
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -182,8 +188,7 @@ impl Kind {
 /// Choice `id`'s pick in `settings`, else its setting's default: for a
 /// choice whose default isn't its type's, like each seller's price mode.
 pub(crate) fn pick_of<T: ValueEnum + Default>(settings: &Settings, id: Setting) -> T {
-    (settings.get(id).unwrap_or(&def(id).kind.default_value()))
-        .as_str()
+    (def(id).value(settings).as_str())
         .and_then(|v| T::from_str(v, false).ok())
         .unwrap_or_default()
 }

@@ -152,8 +152,8 @@ pub(super) fn short(schema: &[SettingDef], settings: &Settings, needs: &[Require
         if waits(schema, settings, needed) {
             return false;
         }
-        let default = needed.kind.default_value();
-        let pick = settings.get(id).unwrap_or(&default).as_str();
+        let value = needed.value(settings);
+        let pick = value.as_str();
         match (r.holds, r.not, r.is) {
             (Some(item), ..) => {
                 starting::Start::from_settings(settings).is_ok_and(|s| s.holds(item))

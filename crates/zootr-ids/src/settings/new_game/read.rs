@@ -47,8 +47,7 @@ impl NewGame {
             if !custom {
                 return String::new();
             }
-            let value = settings.get(id).cloned();
-            let value = value.unwrap_or_else(|| def(id).kind.default_value());
+            let value = def(id).value(settings);
             value.as_str().unwrap_or_default().to_owned()
         };
         let bridge_custom = text(Setting::BridgeGoal, bridge == Bridge::Custom);
