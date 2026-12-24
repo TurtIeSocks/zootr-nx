@@ -7515,7 +7515,6 @@ dependencies = [
  "ounce-formats",
  "ounce-romfs",
  "png",
- "roead",
  "schemars 1.2.3",
  "scratch",
  "serde",
@@ -7534,7 +7533,6 @@ dependencies = [
  "zootr-patch",
  "zootr-seed",
  "zootr-services",
- "zstd",
 ]
 
 [[package]]
@@ -7663,7 +7661,6 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "specta",
- "toml 1.2.1+spec-1.1.0",
  "workspace-hack",
  "zootr-ap",
  "zootr-content",
