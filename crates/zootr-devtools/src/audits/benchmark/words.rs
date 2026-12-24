@@ -164,7 +164,7 @@ fn word(word: &str) -> Option<Cause> {
     };
     use Ability::*;
     Some(match ability {
-        song if zootr_game::known::melody::WORDS.contains(&song) => Cause::Songs,
+        song if zootr_logic::melody::WORDS.contains(&song) => Cause::Songs,
         Boomerang | Slingshot | Bow | Shoot | Projectile | Melee | FlareDancer | StunScrub
         | BeatDekuScrub | KnockDown => Cause::Enemies,
         kill if kill.word().starts_with("kill-") => Cause::Enemies,
