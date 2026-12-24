@@ -2,10 +2,10 @@
 //! one thing. A `wait` or a sweep's start is answered once it's granted,
 //! and a ticker lapses idle holds and hands out freed games meanwhile.
 
-use std::io::{BufRead, BufReader, ErrorKind, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -20,6 +20,12 @@ use super::remote::{Answer, Ask, QUICK, Request, ServeConfig, TurnConfig};
 /// How often the ticker looks for lapsed holds and freed games, and how
 /// long a waiter sleeps between looks when nothing wakes it.
 const TICK: Duration = Duration::from_secs(5);
+
+/// How long the service rests after a connection it couldn't take.
+const REST: Duration = Duration::from_millis(100);
+
+/// The longest request read, in bytes.
+const LONGEST: u64 = 64 * 1024;
 
 struct Shared {
     queue: Mutex<Queue>,
@@ -154,10 +160,9 @@ impl Shared {
     }
 
     fn handle(&self, stream: TcpStream) -> Result<()> {
-        // A client that connects and never asks doesn't keep a thread.
-        stream.set_read_timeout(Some(QUICK))?;
-        let mut line = String::new();
-        BufReader::new(&stream).read_line(&mut line)?;
+        let line = asked(&stream, QUICK)?;
+        // Nor does one that never reads its answer.
+        stream.set_write_timeout(Some(QUICK))?;
         let answer = match serde_json::from_str::<Request>(&line) {
             Err(e) => Answer::refused(format!("not a request: {e}")),
             Ok(r) if r.key != self.key => Answer::refused("wrong key".into()),
@@ -170,6 +175,29 @@ impl Shared {
         (&stream).write_all(reply.as_bytes())?;
         Ok(())
     }
+}
+
+/// The line `stream` asks, at most [`LONGEST`] bytes of it, refused when
+/// it isn't all there `within` the time: a client that never asks, or
+/// trickles its request, doesn't keep a thread.
+fn asked(stream: &TcpStream, within: Duration) -> Result<String> {
+    let until = Instant::now() + within;
+    let mut reader = BufReader::new(stream.take(LONGEST));
+    let mut line = Vec::new();
+    while !line.ends_with(b"\n") {
+        let left = until.saturating_duration_since(Instant::now());
+        ensure!(!left.is_zero(), "the asker took too long");
+        stream.set_read_timeout(Some(left))?;
+        let more = reader.fill_buf()?;
+        if more.is_empty() {
+            break;
+        }
+        let end = more.iter().position(|&b| b == b'\n');
+        let used = end.map_or(more.len(), |at| at + 1);
+        line.extend_from_slice(&more[..used]);
+        reader.consume(used);
+    }
+    Ok(String::from_utf8(line)?)
 }
 
 /// Whether the asker closed its end: it asks nothing more, so a read
@@ -245,7 +273,11 @@ fn serve_on(listener: TcpListener, turn: &TurnConfig, bakes: Vec<Bake>) -> Resul
         }
     });
     for stream in listener.incoming() {
-        let Ok(stream) = stream else { continue };
+        let Ok(stream) = stream else {
+            // Out of sockets, the next one fails at once too.
+            std::thread::sleep(REST);
+            continue;
+        };
         let shared = Arc::clone(&shared);
         std::thread::spawn(move || {
             if let Err(e) = shared.handle(stream) {
@@ -541,5 +573,31 @@ mod tests {
         std::thread::sleep(Duration::from_millis(500));
         let queue = turn.ask(Ask::Status).unwrap().queue.unwrap();
         assert!(queue.games[0].sweep.is_none(), "a sweep nobody waits on");
+    }
+
+    #[test]
+    fn a_request_with_no_end_is_refused_at_the_longest() {
+        let (turn, _dir) = started("long", &["near"]);
+        let mut stream = TcpStream::connect(&turn.url).unwrap();
+        (stream.set_read_timeout(Some(QUICK / 2))).unwrap();
+        stream.write_all(&vec![b'a'; LONGEST as usize]).unwrap();
+        let mut answer = String::new();
+        let read = BufReader::new(&stream).read_line(&mut answer);
+        assert!(answer.contains("not a request"), "{answer:?} {read:?}");
+    }
+
+    /// Each byte in time, the whole never done.
+    #[test]
+    fn an_asker_that_trickles_its_request_is_cut_off() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut slow = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (stream, _) = listener.accept().unwrap();
+        std::thread::spawn(move || {
+            for _ in 0..20 {
+                let _ = slow.write_all(b"a");
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
+        assert!(asked(&stream, Duration::from_millis(400)).is_err());
     }
 }
