@@ -101,11 +101,6 @@ struct Look {
 }
 
 impl Ledger {
-    /// After a connect: the server may have lost what it had.
-    fn reset(&mut self) {
-        *self = Self::default();
-    }
-
     /// What to send. Both reads come before anything is marked, so a
     /// failed read loses nothing.
     fn look(&mut self, game: &mut impl Game) -> Result<Look> {
@@ -359,7 +354,6 @@ fn session(
                         return End::Refused(e.to_string());
                     }
                     connected = true;
-                    ledger.reset();
                     note(Note::Connected);
                     if let ConnectionState::Connected(client) = conn.state_mut() {
                         watch.connected(client, book, note);
@@ -580,7 +574,8 @@ mod tests {
         game.checked.insert(20);
         assert_eq!(ledger.look(&mut game).unwrap().send, [20]);
         assert!(ledger.look(&mut game).unwrap().send.is_empty());
-        ledger.reset();
+        // The next connection's.
+        ledger = Ledger::default();
         assert_eq!(ledger.look(&mut game).unwrap().send, [10, 20]);
     }
 
