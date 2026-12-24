@@ -18,9 +18,10 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::{Added, Tables};
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML};
 use crate::checks::{LOOKED, LOOKS};
+use crate::chest_size::{Standing, standing};
 use crate::copies::lettered;
 use crate::copies::pointed_at;
-use crate::foreign::{Foreign, Owner};
+use crate::foreign::Foreign;
 use crate::key_tints;
 use crate::keys::{self, DUNGEONS, KeyPlace};
 use crate::known::{ActorName, ItemName, Name, actor, field, item, texture};
@@ -220,12 +221,10 @@ fn copy(name: &str, look: Look) -> Result<String> {
 /// with looks on. A trap takes the look of what it passes for, and another
 /// player's item is gold when Archipelago classes it progression.
 pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName, rel: &str) -> Option<Look> {
-    if let Some(copy) = foreign.iter().find(|f| f.actor == item) {
-        return match &copy.owner {
-            Owner::Trap { .. } => of(new_game, foreign, &copy.shows, rel),
-            Owner::Player { progression, .. } => progression.then_some(Look::Gold),
-        };
-    }
+    let item = match standing(foreign, item) {
+        Standing::Own(item) => item,
+        Standing::Theirs { progression } => return progression.then_some(Look::Gold),
+    };
     if let Some(place) = key_tints::key_place(item) {
         return Some(Look::Key(place));
     }
@@ -442,6 +441,7 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
 mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
+    use crate::foreign::Owner;
     use crate::settings::Words;
 
     const FOREST: &str = "Banc/ForestTemple/FakeRoom.bcett.byml.zs";
