@@ -53,6 +53,7 @@ fn numbers(code: &str) -> Vec<(usize, u64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::write_all;
 
     #[test]
     fn a_number_is_read_however_it_is_written() {
@@ -75,7 +76,7 @@ mod tests {
     #[test]
     fn a_named_hash_typed_as_a_number_is_told_by_its_line() {
         let root = scratch::dir("typed");
-        for (rel, text) in [
+        let files = [
             (
                 "crates/fake/src/a.rs",
                 "// 335\nlet s = \"335\";\nf(335, 336);",
@@ -84,11 +85,8 @@ mod tests {
             ("crates/oot-api/src/lib.rs", "f(335)"),
             ("crates/zootr-content/src/heights/table.rs", "f(335)"),
             ("crates/zootr-game/src/known/scene.rs", "f(335)"),
-        ] {
-            let path = root.join(rel);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, text).unwrap();
-        }
+        ];
+        write_all(&root, &files);
         let named = |hash| (hash == 335).then(|| "Check::FHFakeChest".to_owned());
         assert_eq!(
             typed(&root, named).unwrap(),

@@ -162,15 +162,12 @@ fn variant(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::write_all;
 
     /// A workspace with these files under the logic data's areas.
     fn workspace(name: &str, files: &[(&str, &str)]) -> scratch::Scratch {
         let root = scratch::dir(name);
-        for (file, text) in files {
-            let file = root.join(AREAS).join(file);
-            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-            std::fs::write(file, text).unwrap();
-        }
+        write_all(&root.join(AREAS), files);
         root
     }
 
@@ -307,11 +304,8 @@ mod tests {
     /// A workspace with these ability files.
     fn player(name: &str, hand: &str, derived: &str) -> scratch::Scratch {
         let root = scratch::dir(name);
-        for (file, text) in ABILITIES.iter().zip([hand, derived]) {
-            let file = root.join(file);
-            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-            std::fs::write(file, text).unwrap();
-        }
+        let [by_hand, by_rule] = ABILITIES;
+        write_all(&root, &[(by_hand, hand), (by_rule, derived)]);
         root
     }
 

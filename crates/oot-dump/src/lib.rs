@@ -65,6 +65,16 @@ pub fn ident(name: &str) -> String {
     name.replace('_', "")
 }
 
+/// Write each `(path, text)` of `files` under `root`, making its folders.
+#[cfg(test)]
+pub(crate) fn write_all(root: &Path, files: &[(&str, &str)]) {
+    for (rel, text) in files {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+}
+
 /// Every file under the folder `dir` of the workspace at `root`, by its path
 /// from there, sorted. A folder `enter` turns down is left out, and a `dir`
 /// that isn't there has none. A link is never followed.
