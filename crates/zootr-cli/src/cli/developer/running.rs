@@ -230,8 +230,13 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         } if !hold.is_empty() => {
             let reader = bounds::Reader::new(romfs.clone(), game_path)?;
             let to = place.parse()?;
-            let arrived =
-                dev::arrive::arrive(game, &reader, &to, near.as_deref(), side, age, &hold)?;
+            let warp = dev::arrive::Warp {
+                near: near.as_deref(),
+                side,
+                age,
+                hold: &hold,
+            };
+            let arrived = dev::arrive::arrive(game, &reader, &to, &warp)?;
             said(&arrived, false)?
         }
         DevCommand::Teleport {

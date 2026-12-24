@@ -9,6 +9,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+use super::arrive::Warp;
 use super::stand::{self, Spot, Warped};
 use super::timing::timed;
 use super::{Dev, Place, SETTLE, State, Way, hold, wait_while, way_to};
@@ -50,30 +51,38 @@ impl<M: Memory> Dev<M> {
         spot: Spot,
         age: Option<Era>,
     ) -> Result<Teleported> {
-        self.teleport_holding(romfs, game, place, near, spot, age, None)
+        let warp = Warp {
+            near,
+            side: spot,
+            age,
+            hold: &[],
+        };
+        self.teleport_holding(romfs, game, place, &warp, false)
     }
 
-    /// [`Dev::teleport`], and with `hold` it writes those entries
-    /// ([`hold::preset`]) before the teleport and all through its load,
-    /// which it waits for.
-    #[allow(clippy::too_many_arguments)]
-    pub fn teleport_holding(
+    /// [`Dev::teleport`] as `warp` asks, its held entries written before the
+    /// teleport and all through its load. With `through` it returns only
+    /// once that load is over.
+    pub(super) fn teleport_holding(
         &self,
         romfs: &Romfs,
         game: &Path,
         place: &str,
-        near: Option<&str>,
-        spot: Spot,
-        age: Option<Era>,
-        hold: Option<&[String]>,
+        warp: &Warp,
+        through: bool,
     ) -> Result<Teleported> {
+        let Warp {
+            near,
+            side: spot,
+            age,
+            hold: entries,
+        } = *warp;
         let place = Place::parse(place)?;
         let way = timed("places", || way_to(romfs, &place))?;
         let aim = timed("aim", || {
             near.map(|actor| stand::aim(romfs, &place.map, &actor.parse()?, spot, None))
                 .transpose()
         })?;
-        let entries = hold.unwrap_or_default();
         hold::check(self, entries)?;
         let child = age.map(|a| a == Era::Child);
         let there = aim.is_some() && already_there(&self.state()?, &place, child);
@@ -84,7 +93,7 @@ impl<M: Memory> Dev<M> {
             }
             Ok(went)
         };
-        let went = match (there, aim.is_some() || hold.is_some()) {
+        let went = match (there, aim.is_some() || through) {
             (true, _) => {
                 hold::hold(self, entries)?;
                 ALREADY_THERE

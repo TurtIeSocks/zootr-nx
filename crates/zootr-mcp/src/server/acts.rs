@@ -13,8 +13,8 @@ use zootr_derive::nav::graph::Graph;
 use zootr_derive::nav::route::NoRoute;
 use zootr_game::placed::Placement;
 use zootr_game::world::Era;
-use zootr_live::dev::arrive::{self, Landing, To};
-use zootr_live::dev::stand::{Spot, WarpSpot};
+use zootr_live::dev::arrive::{self, Landing, To, Warp};
+use zootr_live::dev::stand::WarpSpot;
 use zootr_live::dev::{self, Dev, hold};
 use zootr_live::live::Deadline;
 use zootr_live::nav::breach::{self, Breach};
@@ -119,9 +119,13 @@ impl Server {
             Ok((to, warping))
         };
         let verb = |game: Reached, _: &Runner, (to, warping): (To, Warping)| {
-            let side = warping.side.map(Into::into).unwrap_or_default();
-            let (age, hold) = (warping.age, &warping.hold);
-            let arrived = arrive::arrive(game.dev, game.reader, &to, None, side, age, hold)?;
+            let warp = Warp {
+                near: None,
+                side: warping.side.map(Into::into).unwrap_or_default(),
+                age: warping.age,
+                hold: &warping.hold,
+            };
+            let arrived = arrive::arrive(game.dev, game.reader, &to, &warp)?;
             Ok(warped_said(&arrived))
         };
         self.reaching(WARP, warping, &context, ready, verb).await
@@ -207,7 +211,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
     };
     let to = To::Target(picked.target());
     let warp = || {
-        let arrived = arrive::arrive(dev, reader, &to, None, Spot::default(), None, &[])?;
+        let arrived = arrive::arrive(dev, reader, &to, &Warp::default())?;
         let thrown = thrown(&arrived);
         Ok((arrived, thrown))
     };

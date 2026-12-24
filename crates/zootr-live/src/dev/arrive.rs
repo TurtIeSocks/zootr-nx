@@ -50,6 +50,18 @@ impl fmt::Display for To {
     }
 }
 
+/// What a warp asks beside where it goes.
+#[derive(Clone, Copy, Default)]
+pub struct Warp<'a> {
+    /// An actor of a map spot's map to warp beside once landed.
+    pub near: Option<&'a str>,
+    /// Where beside it, or beside a target of Link's map.
+    pub side: Spot,
+    pub age: Option<Era>,
+    /// Entries ([`hold::preset`]) written before and all through the load.
+    pub hold: &'a [String],
+}
+
 /// Where Link landed, or why that couldn't be read.
 #[derive(Serialize)]
 #[serde(untagged)]
@@ -149,26 +161,22 @@ fn refused(to: &To, near: Option<&str>, age: Option<Era>, child: Option<bool>) -
     })
 }
 
-/// Warp Link to `to` as `age` when given: a map spot teleports (the age
-/// switching first when the place is the other age's), then beside `near`
-/// of its map at `side`; a target of Link's map warps beside it at `side`.
-/// `hold`'s entries ([`hold::preset`]) are written before and all through
-/// the load. Where he landed is read through `reader`.
-pub fn arrive<M: Memory>(
-    dev: &Dev<M>,
-    reader: &Reader,
-    to: &To,
-    near: Option<&str>,
-    side: Spot,
-    age: Option<Era>,
-    hold: &[String],
-) -> Result<Arrived> {
+/// Warp Link to `to`, as `warp`'s age when given: a map spot teleports
+/// (the age switching first when the place is the other age's), then beside
+/// `near` of its map at `side`; a target of Link's map warps beside it at
+/// `side`. Where he landed is read through `reader`.
+pub fn arrive<M: Memory>(dev: &Dev<M>, reader: &Reader, to: &To, warp: &Warp) -> Result<Arrived> {
+    let Warp {
+        near,
+        side,
+        age,
+        hold,
+    } = *warp;
     let (romfs, game) = (reader.romfs(), reader.game());
     let (went, beside) = match to {
         To::Place(place) => {
             let place = place.to_string();
-            let teleported =
-                dev.teleport_holding(romfs, game, &place, near, side, age, Some(hold))?;
+            let teleported = dev.teleport_holding(romfs, game, &place, warp, true)?;
             (Some(teleported.went), teleported.beside)
         }
         To::Target(target) => {
@@ -226,13 +234,21 @@ mod tests {
         Some(Reader::new(romfs, Path::new(zootr_game::game::DEV_DUMP)).unwrap())
     }
 
+    /// A warp that only holds `hold`.
+    fn holding(hold: &[String]) -> Warp<'_> {
+        Warp {
+            hold,
+            ..Default::default()
+        }
+    }
+
     #[test]
     fn a_point_warps_with_its_values_held() {
         let Some(reader) = reader() else { return };
         let (dev, held) = game();
         let to: To = "0,0,0".parse().unwrap();
         let hold = [held];
-        let arrived = arrive(&dev, &reader, &to, None, Spot::default(), None, &hold).unwrap();
+        let arrived = arrive(&dev, &reader, &to, &holding(&hold)).unwrap();
         assert_eq!(first(&dev), 42);
         assert_eq!(arrived.went, None);
         let beside = arrived.beside.as_ref().unwrap();
@@ -249,7 +265,7 @@ mod tests {
         let Some(reader) = reader() else { return };
         let (dev, held) = game();
         let to: To = "Obj_FakeChest".parse().unwrap();
-        assert!(arrive(&dev, &reader, &to, None, Spot::default(), None, &[held]).is_err());
+        assert!(arrive(&dev, &reader, &to, &holding(&[held])).is_err());
         assert_eq!((first(&dev), asked(&dev)), (5, 0));
     }
 
@@ -281,9 +297,7 @@ mod tests {
         assert_eq!(dev.map().unwrap(), map);
         let held = format!("#{:08x}=42", hash(2, 0));
         let to: To = placed.to_string().parse().unwrap();
-        let err = arrive(&dev, &reader, &to, None, Spot::default(), None, &[held])
-            .err()
-            .unwrap();
+        let err = arrive(&dev, &reader, &to, &holding(&[held])).err().unwrap();
         assert_eq!(err.to_string(), "actor table size", "{err:#}");
         assert_eq!((first(&dev), asked(&dev)), (5, 0));
     }
@@ -296,9 +310,7 @@ mod tests {
         for to in [place, "0,0,0".parse().unwrap()] {
             let (dev, held) = game();
             let hold = [held, "Zzz_FakeFlag".to_string()];
-            let err = arrive(&dev, &reader, &to, None, Spot::default(), None, &hold)
-                .err()
-                .unwrap();
+            let err = arrive(&dev, &reader, &to, &holding(&hold)).err().unwrap();
             assert!(
                 err.to_string()
                     .contains("Zzz_FakeFlag: the game holds no value"),
@@ -315,7 +327,7 @@ mod tests {
         let (dev, held) = game();
         let nowhere = To::Place(Place::parse("FakeNowhere/FakeGate").unwrap());
         let hold = [held];
-        let sent = arrive(&dev, &reader, &nowhere, None, Spot::default(), None, &hold);
+        let sent = arrive(&dev, &reader, &nowhere, &holding(&hold));
         assert!(sent.is_err());
         assert_eq!((first(&dev), asked(&dev)), (5, 0));
     }
