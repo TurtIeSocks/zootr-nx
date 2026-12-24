@@ -220,10 +220,8 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
         .find(|t| t.via == Via::Voice && t.song == Some(name))
     {
         let path = voice::bank(t.graph, voice::ENGLISH);
-        let (_, data) = (crate::game::search(game, &path)?.into_iter())
-            .find(|(p, _)| *p == path)
-            .with_context(|| format!("no bank {path}"))?;
-        let bank = romfs.dicts().decompress(&path, &data)?;
+        let bank = crate::game::dump_file(&romfs, game, &path)?;
+        let bank = bank.with_context(|| format!("no bank {path}"))?;
         let clip = ounce_formats::bars::bwav(&bank, name)?;
         return Ok((
             name,
