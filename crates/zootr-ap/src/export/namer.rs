@@ -80,7 +80,7 @@ impl Namer {
 fn named(node: &str, era: Era) -> String {
     let word = (Place::from_name(node).map(|p| p.word().to_owned()))
         .unwrap_or_else(|| zootr_logic::logic::regions::spelled(node));
-    if word.ends_with("-child") || word.ends_with("-adult") {
+    if Era::BOTH.iter().any(|e| word.ends_with(&format!("-{e}"))) {
         word
     } else {
         format!("{word}-{era}")
@@ -88,9 +88,10 @@ fn named(node: &str, era: Era) -> String {
 }
 
 /// `name` split where its copy's era and kind start, its `-adult` or
-/// `-child`.
+/// `-child`, the adult's first.
 fn at_copy(name: &str) -> (&str, &str) {
-    let at = name.find("-adult").or_else(|| name.find("-child"));
+    let mut eras = Era::BOTH.iter().rev();
+    let at = eras.find_map(|e| name.find(&format!("-{e}")));
     name.split_at(at.unwrap_or(name.len()))
 }
 
