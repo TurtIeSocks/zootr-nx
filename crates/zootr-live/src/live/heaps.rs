@@ -8,7 +8,7 @@ use zootr_hook::layout::actor::Text;
 use zootr_hook::layout::heap::{
     self, ActorSystem, FrameHeap, FreeBlock, GeneralHeap, GeneralInner, Link, ListHeap,
 };
-use zootr_hook::layout::{At, Field};
+use zootr_hook::layout::{At, Field, Plain};
 
 use super::{Main, Memory, cstr};
 
@@ -169,8 +169,10 @@ fn used(mem: &impl Memory, at: At<InGame>, head: &[u8], kind: Kind, size: u64) -
             while link != end && !link.is_null() {
                 ensure!(blocks < MOST, "a heap's free list never ends");
                 let block = At::from(link.addr().wrapping_sub(link_at));
-                free += mem.get(block, FreeBlock::BYTES)?;
-                link = mem.get(link, Link::NEXT)?;
+                let ranges = [FreeBlock::BYTES.span(block), Link::NEXT.span(link)];
+                let got = mem.read_many(&ranges)?;
+                free += u64::from_bytes(&got[0]);
+                link = At::from_bytes(&got[1]);
                 blocks += 1;
             }
             free
@@ -353,6 +355,24 @@ mod tests {
         let mem = Bytes(bytes);
         let head = mem.read(0x1000, HEAD).unwrap();
         assert!(children(&mem, At::from(0x1000), &head).is_err());
+    }
+
+    #[test]
+    fn a_free_list_is_summed_block_by_block() {
+        let mut bytes = vec![0; 0x2000];
+        let at = At::<InGame>::from(0x1000);
+        let list = At::<ListHeap>::from(at.addr());
+        let end = list.within(ListHeap::FREE).addr();
+        let mut put = |at: u64, v: u64| bytes[at as usize..][..8].copy_from_slice(&v.to_le_bytes());
+        put(ListHeap::FREE.then(Link::NEXT).span(list).0, 0x1800);
+        for (link, next, free) in [(0x1800, 0x1900, 0x30), (0x1900, end, 0x12)] {
+            put(link, next);
+            put(FreeBlock::BYTES.span(At::from(link)).0, free);
+        }
+        let mem = Bytes(bytes);
+        let head = mem.read(0x1000, HEAD).unwrap();
+        let in_use = used(&mem, at, &head, Kind::Listed, 0x100).unwrap();
+        assert_eq!(in_use, 0x100 - 0x42);
     }
 
     #[test]
