@@ -21,14 +21,14 @@ use zootr_logic::keys;
 
 /// One effect and the GameData values it reads.
 #[derive(Debug)]
-struct Check {
+struct EffectRead {
     effect: Effect,
     hashes: Vec<u32>,
 }
 
 /// Every effect of one item kind, ready to read.
 #[derive(Debug)]
-pub struct Checks(Vec<Check>, Pouch);
+pub struct Checks(Vec<EffectRead>, Pouch);
 
 /// What each check read, in [`Checks`]' order.
 pub type Reads = Vec<Vec<String>>;
@@ -87,7 +87,7 @@ impl Checks {
                     .collect::<Result<_>>()?,
             };
             anyhow::ensure!(!hashes.is_empty(), "nothing reads its {}", effect.name());
-            Ok(Check { effect, hashes })
+            Ok(EffectRead { effect, hashes })
         });
         Ok(Self(checks.collect::<Result<_>>()?, pouch.clone()))
     }
@@ -133,7 +133,7 @@ fn held(reads: &[String]) -> Option<i64> {
     reads.first()?.parse().ok()
 }
 
-/// The cap of `counted`, given what its [`Check`] read.
+/// The cap of `counted`, given what its [`EffectRead`] read.
 fn cap(pouch: &Pouch, counted: &ItemName, reads: &[String]) -> Option<i64> {
     let bag = reads.get(1).map(|b| b.trim_matches('"').to_owned());
     let mut texts = HashMap::new();
