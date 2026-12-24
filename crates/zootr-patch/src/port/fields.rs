@@ -1,7 +1,8 @@
 //! The struct field offsets the hook and the live tools read, from their
 //! layout, and which of them a matched window confirms: a
 //! window that matched exactly holds the same unmasked immediates in both
-//! builds, so the fields it reads are where they were.
+//! builds, so the fields it reads are where they were. A window reading the
+//! number from another struct confirms it too.
 
 use std::collections::HashSet;
 
