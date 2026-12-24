@@ -109,7 +109,7 @@ pub fn count(check: &ItemCheck) -> Option<(Dungeon, u32)> {
 }
 
 /// How many of `dungeon`'s small keys its boss door asks: what the room past
-/// it needs.
+/// it needs, or all of them with no such room in the table.
 pub(crate) fn boss_door(dungeon: Dungeon) -> u32 {
     let past = rooms_past_boss_door(dungeon.name()).first();
     need(dungeon, past.map(|&room| room.into()), None)

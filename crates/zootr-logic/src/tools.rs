@@ -143,7 +143,7 @@ pub enum Lock {
     Small,
     /// A boss door: its AI (`BossDoorChainLock`) reads its dungeon's boss
     /// key and spends nothing. It's no obstacle and writes no word:
-    /// `keys::boss_door_need` asks the boss key (and the small keys) on
+    /// `logic::worst` asks the boss key (and the small keys) on
     /// the way into each dungeon's boss room, the map this door opens on.
     Boss,
     /// Neither: the Treasure Chest Game's doors, which the game's own key
