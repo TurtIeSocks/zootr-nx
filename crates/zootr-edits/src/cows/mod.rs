@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use crate::checks::{self, Drop};
+use crate::checks::{self, Dropped};
 use crate::known::ItemName;
 
 mod flow;
@@ -26,6 +26,6 @@ pub use look::{exps, held_flags, place};
 pub use write::{fields, flags, write};
 
 /// The item the seed gives at `cow`.
-fn item<'a>(drops: &'a HashMap<u64, Drop>, cow: &Cow) -> &'a ItemName {
+fn item<'a>(drops: &'a HashMap<u64, Dropped>, cow: &Cow) -> &'a ItemName {
     checks::item_at(drops, cow.hash(), VANILLA)
 }

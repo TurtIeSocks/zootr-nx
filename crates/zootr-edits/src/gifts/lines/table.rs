@@ -314,7 +314,7 @@ mod tests {
     use super::super::tests::{flow_after, said_at};
     use super::super::{copy, lines, sayers};
     use super::*;
-    use crate::checks::Drop;
+    use crate::checks::Dropped;
     use crate::flows;
     use crate::game::dev_dump;
 
@@ -395,7 +395,7 @@ mod tests {
         }
         for check in RED {
             let gift = given_by(check);
-            let drops = HashMap::from([(gift.hash(), Drop::from(gift.item))]);
+            let drops = HashMap::from([(gift.hash(), Dropped::from(gift.item))]);
             let lines = lines(&drops, crate::progressive::Lines::climbing());
             assert!(lines.is_empty(), "{check:?}: {}", lines.len());
         }

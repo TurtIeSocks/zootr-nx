@@ -11,7 +11,7 @@ use super::drops::{pickup_for, template_for};
 use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps};
 use crate::actors::Tables;
 use crate::ammo;
-use crate::checks::{self, Drop, GYAML, ItemCheck};
+use crate::checks::{self, Dropped, GYAML, ItemCheck};
 use crate::known::{ItemName, actor, item};
 use crate::made::Items;
 use crate::marks;
@@ -74,7 +74,7 @@ fn key(field: &'static str, holder: &str) -> &'static str {
 /// its puzzle's copy (its check's own item) lands back on it.
 pub fn moved<'a>(
     checks: &'a [ItemCheck],
-    drops: &'a HashMap<u64, Drop>,
+    drops: &'a HashMap<u64, Dropped>,
     progressive: crate::progressive::Lines,
 ) -> Vec<Moved<'a>> {
     let holders: BTreeSet<_> = checks
@@ -150,7 +150,7 @@ pub fn moved<'a>(
 /// take feeds (`taken`).
 pub fn stand_ins(
     checks: &[ItemCheck],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     progressive: crate::progressive::Lines,
 ) -> Vec<(u64, String)> {
     let moved = moved(checks, drops, progressive).into_iter();
@@ -177,7 +177,7 @@ pub fn write(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     checks: &[ItemCheck],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     items: &Items,
 ) -> Result<Vec<String>> {
     let lines = crate::progressive::Lines::of(items);
@@ -263,7 +263,7 @@ pub fn write(
 /// fixed one ([`Kind::fixes_drop`]).
 fn kept<'a>(
     checks: &'a [ItemCheck],
-    drops: &'a HashMap<u64, Drop>,
+    drops: &'a HashMap<u64, Dropped>,
     lines: crate::progressive::Lines,
 ) -> impl Iterator<Item = &'a ItemCheck> {
     (checks.iter())
@@ -280,7 +280,7 @@ fn kept<'a>(
 /// breaks, by holder: the tables of its marked copy (`marks::lifted`).
 pub fn lifter_drops(
     checks: &[ItemCheck],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     lines: crate::progressive::Lines,
 ) -> marks::Dealt {
     let moved = moved(checks, drops, lines);
@@ -341,7 +341,7 @@ mod tests {
         let dir = scratch::dir("zootr-hover");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        let drops = HashMap::from([(hash, Drop::from(item::OBJ_HEART))]);
+        let drops = HashMap::from([(hash, Dropped::from(item::OBJ_HEART))]);
         let fields = write(
             &romfs,
             &mut builder,
@@ -443,7 +443,7 @@ mod tests {
         let checks = BUTTERFLIES.checks(&romfs).unwrap();
         assert!(checks.iter().all(|c| c.item == item::OBJ_FAIRY.get()));
         let (kept, dealt) = (checks[0].hash, checks[1].hash);
-        let drops = HashMap::from([(dealt, Drop::from(item::HOOKSHOT))]);
+        let drops = HashMap::from([(dealt, Dropped::from(item::HOOKSHOT))]);
         let dir = scratch::dir("zootr-butterfly");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
@@ -508,26 +508,27 @@ mod tests {
         let dir = scratch::dir("zootr-lake");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        let moved = |drops: &HashMap<u64, Drop>, builder: &mut ModBuilder, tables: &mut Tables| {
-            write(
-                &romfs,
-                builder,
-                tables,
-                &checks,
-                drops,
-                &Items::new(&NewGame::rings(), &[]),
-            )
-            .unwrap()
-        };
+        let moved =
+            |drops: &HashMap<u64, Dropped>, builder: &mut ModBuilder, tables: &mut Tables| {
+                write(
+                    &romfs,
+                    builder,
+                    tables,
+                    &checks,
+                    drops,
+                    &Items::new(&NewGame::rings(), &[]),
+                )
+                .unwrap()
+            };
         assert!(moved(&HashMap::new(), &mut builder, &mut tables).is_empty());
         let same = HashMap::from([
-            (arrows, Drop::from(item::ARROW_FIRE)),
-            (letter, Drop::from(item::BOTTLE_LETTER)),
+            (arrows, Dropped::from(item::ARROW_FIRE)),
+            (letter, Dropped::from(item::BOTTLE_LETTER)),
         ]);
         assert!(moved(&same, &mut builder, &mut tables).is_empty());
         let drops = HashMap::from([
-            (arrows, Drop::from(item::HOOKSHOT)),
-            (letter, Drop::from(item::OBJ_SHIELD_HYLIAN)),
+            (arrows, Dropped::from(item::HOOKSHOT)),
+            (letter, Dropped::from(item::OBJ_SHIELD_HYLIAN)),
         ]);
         let fields = moved(&drops, &mut builder, &mut tables);
         assert_eq!(swaps(&fields), 2, "{fields:?}");
@@ -566,7 +567,7 @@ mod tests {
         let lying = FREESTANDING.checks(&romfs).unwrap();
         checks.extend(lying.into_iter().take(1));
         let (rock, lies) = (checks[0].hash, checks.last().unwrap().hash);
-        let bag = || Drop::from(item::BOMB_BAG_SMALL);
+        let bag = || Dropped::from(item::BOMB_BAG_SMALL);
         let drops = HashMap::from([(rock, bag()), (lies, bag())]);
         let moved = moved(&checks, &drops, crate::progressive::Lines::widest(true));
         let of = |hash| moved.iter().filter(move |m| m.of == hash);
@@ -585,7 +586,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let checks = ROCKS.checks(&romfs).unwrap();
         let rock = checks[0].hash;
-        let drops = HashMap::from([(rock, Drop::from(item::BOMB_BAG_SMALL))]);
+        let drops = HashMap::from([(rock, Dropped::from(item::BOMB_BAG_SMALL))]);
         let dir = scratch::dir("zootr-step-entry");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
@@ -628,8 +629,8 @@ mod tests {
         };
         let (green, blue) = (of(item::OBJ_RUPEE_GREEN), of(item::OBJ_RUPEE_BLUE));
         let drops = HashMap::from([
-            (green, Drop::from(item::HOOKSHOT)),
-            (blue, Drop::from(item::OBJ_RUPEE_GREEN)),
+            (green, Dropped::from(item::HOOKSHOT)),
+            (blue, Dropped::from(item::OBJ_RUPEE_GREEN)),
         ]);
         let dir = scratch::dir("zootr-loose");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
@@ -673,7 +674,7 @@ mod tests {
         let checks = seats::RED_BOULDERS.checks(&romfs).unwrap();
         let boulder = checks[0].hash;
         let blue = item::OBJ_RUPEE_BLUE;
-        let drops = HashMap::from([(boulder, Drop::from(blue))]);
+        let drops = HashMap::from([(boulder, Dropped::from(blue))]);
         let dir = scratch::dir("zootr-seat-rise");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
@@ -715,10 +716,10 @@ mod tests {
         let (pot, centred) = (pots[0].hash, pots[1].hash);
         checks.extend([pots[0].clone(), pots[1].clone()]);
         let drops = HashMap::from([
-            (first, Drop::from(item::HOOKSHOT)),
-            (second, Drop::from(item::OBJ_SHIELD_HYLIAN)),
-            (pot, Drop::from(item::BOOMERANG)),
-            (centred, Drop::from(item::HOOKSHOT)),
+            (first, Dropped::from(item::HOOKSHOT)),
+            (second, Dropped::from(item::OBJ_SHIELD_HYLIAN)),
+            (pot, Dropped::from(item::BOOMERANG)),
+            (centred, Dropped::from(item::HOOKSHOT)),
         ]);
         let dir = scratch::dir("zootr-free");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();

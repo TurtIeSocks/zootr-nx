@@ -324,7 +324,7 @@ pub(super) mod tests {
         let romfs = crate::game::dev_dump()?;
         let gifts: Vec<&Gift> = GIFTS.iter().filter(|g| pick(g)).collect();
         let drops = (gifts.iter())
-            .map(|g| (g.hash(), Drop::from(dealt)))
+            .map(|g| (g.hash(), Dropped::from(dealt)))
             .collect();
         let mut rewrites = Rewrites::default();
         // Talon's grant is the trade chain's, which a seed adds first.
@@ -525,7 +525,7 @@ pub(super) mod tests {
         };
         let before = flows::load(&romfs, quiver.flow).unwrap().unwrap();
         let at = |gift: &Gift| naming(&before, call, gift.item, &BTreeSet::new());
-        let drops = HashMap::from([(heart.hash(), Drop::from(item::QUIVER_MEDIUM))]);
+        let drops = HashMap::from([(heart.hash(), Dropped::from(item::QUIVER_MEDIUM))]);
         let rewrites = given_all(
             &romfs,
             Default::default(),
@@ -575,7 +575,7 @@ pub(super) mod tests {
         assert!(!gifts.is_empty());
         let small = item::BOMB_BAG_SMALL;
         let drops = (gifts.iter())
-            .map(|g| (g.hash(), Drop::from(small)))
+            .map(|g| (g.hash(), Dropped::from(small)))
             .collect();
         let mut rewrites = Rewrites::default();
         crate::fountain::trim(&romfs, &mut rewrites).unwrap();

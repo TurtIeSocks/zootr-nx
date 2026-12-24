@@ -46,7 +46,7 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Params, Value};
 use ounce_romfs::Romfs;
 
-use crate::checks::{Drop, ItemCheck, item_at};
+use crate::checks::{Dropped, ItemCheck, item_at};
 use crate::cutscenes::transition;
 use crate::events::Flows;
 use crate::flags::played_flag;
@@ -139,7 +139,7 @@ pub fn give_all(
     romfs: &Romfs,
     flows: &Flows,
     rewrites: &mut Rewrites,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     lines: crate::progressive::Lines,
     rules: Rules,
     merchants: Asking,
@@ -435,7 +435,7 @@ pub(crate) mod tests {
     pub(crate) fn given_all(
         romfs: &Romfs,
         mut before: Rewrites,
-        drops: &HashMap<u64, Drop>,
+        drops: &HashMap<u64, Dropped>,
         lines: crate::progressive::Lines,
         rules: Rules,
     ) -> Rewrites {
@@ -630,11 +630,11 @@ pub(crate) mod tests {
     ) -> (Rewrites, Vec<String>) {
         let all = Flows::shared(romfs).unwrap();
         let (rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
-        let drops: HashMap<u64, Drop> = dealt
+        let drops: HashMap<u64, Dropped> = dealt
             .into_iter()
             .map(|(flow, item)| {
                 let gift = first_of(flow).unwrap();
-                let drop = Drop {
+                let drop = Dropped {
                     item: *item,
                     swap: None,
                 };
@@ -667,7 +667,7 @@ pub(crate) mod tests {
     /// `flow` as `give_all` writes it with each gift dealt its item.
     fn dealt_flow(romfs: &Romfs, deal: &[(&Gift, ItemName)]) -> String {
         let drops = (deal.iter())
-            .map(|(g, item)| (g.hash(), Drop::from(item)))
+            .map(|(g, item)| (g.hash(), Dropped::from(item)))
             .collect();
         let rewrites = given_all(
             romfs,

@@ -17,7 +17,7 @@ use ounce_formats::{BymlDoc, EventKind, Flowchart, Params, Value};
 use ounce_romfs::{ActorPack, Romfs};
 
 use super::{Cow, FLOW, PLAIN, item, look};
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{self, ACTOR, Rewrites, set, string};
 use crate::gifts::levels::Level;
 use crate::grant;
@@ -62,7 +62,7 @@ pub fn give(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     cows: &[Cow],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     level: Level,
 ) -> Result<()> {
     if cows.is_empty() {

@@ -11,7 +11,7 @@ use oot_api::{Check, Holds};
 use ounce_formats::murmur3;
 use zootr_hook::dream::DreamSpec;
 
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::spots::Spot;
 
 /// The Boss Rush rest room's ten chests, one a round, all on one spot.
@@ -44,7 +44,7 @@ pub fn flag_at(hash: u64) -> Option<String> {
 }
 
 /// The once flags of the checks `drops` deals.
-pub fn flags(drops: &HashMap<u64, Drop>) -> Vec<String> {
+pub fn flags(drops: &HashMap<u64, Dropped>) -> Vec<String> {
     (CHESTS.iter())
         .filter(|chest| drops.contains_key(&chest.hash()))
         .map(|chest| flag(chest.hash()))
@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     fn only_dealt_chests_get_a_flag_and_a_row() {
-        let drop = |item: &ItemName| Drop {
+        let drop = |item: &ItemName| Dropped {
             item: *item,
             swap: None,
         };

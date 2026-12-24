@@ -52,7 +52,7 @@ mod tests {
     /// The rewrites `give_all` makes with the King's gift dealt `item`.
     fn given(romfs: &Romfs, item: &ItemName) -> Rewrites {
         let gift = first_of(FLOW).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
+        let drops = HashMap::from([(gift.hash(), Dropped::from(item))]);
         crate::gifts::tests::given_all(
             romfs,
             Default::default(),

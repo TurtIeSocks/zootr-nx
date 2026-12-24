@@ -76,7 +76,7 @@ mod tests {
         };
         let opening = |ids: &[At], dealt: Option<&ItemName>| {
             let drops = (dealt.into_iter())
-                .map(|i| (rauru().hash(), Drop::from(i)))
+                .map(|i| (rauru().hash(), Dropped::from(i)))
                 .collect();
             let rewrites = given_all(
                 &romfs,
@@ -127,7 +127,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let hook = || Drop::from(item::HOOKSHOT);
+        let hook = || Dropped::from(item::HOOKSHOT);
         let drops = [
             (rauru().hash(), hook()),
             (Check::LinksPocket.hash(), hook()),
@@ -159,9 +159,9 @@ mod tests {
             return;
         };
         let drops = [
-            (hash_of(IMPA), Drop::from(item::HOOKSHOT)),
-            (hash_of(MALON), Drop::from(item::RANGE_BOW)),
-            (hash_of(ZELDA), Drop::from(item::ZELDA_LETTER)),
+            (hash_of(IMPA), Dropped::from(item::HOOKSHOT)),
+            (hash_of(MALON), Dropped::from(item::RANGE_BOW)),
+            (hash_of(ZELDA), Dropped::from(item::ZELDA_LETTER)),
         ]
         .into();
         let on = on(&[
@@ -183,7 +183,7 @@ mod tests {
         }
         assert!(!opening.contains(item::WEIRD_EGG.get()));
         // With Songs off, Impa's check grants its own lullaby.
-        let drops = [(hash_of(ZELDA), Drop::from(item::ZELDA_LETTER))].into();
+        let drops = [(hash_of(ZELDA), Dropped::from(item::ZELDA_LETTER))].into();
         let met = Words::of([Setting::MetZelda]);
         let rewrites = given_all(
             &romfs,
@@ -205,7 +205,7 @@ mod tests {
         let start = crate::starting::Start::of(&[Item::Hookshot]);
         let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
         crate::opening::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
-        let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT))].into();
+        let drops = [(rauru().hash(), Dropped::from(item::HOOKSHOT))].into();
         let on = on(&[DungeonRewards::Anywhere.at(), DoorOfTime::Open.at()]);
         let rewrites = given_all(
             &romfs,

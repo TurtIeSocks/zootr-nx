@@ -5,7 +5,7 @@ use ounce_romfs::Romfs;
 
 use super::flow::give;
 use super::*;
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::fairies::built::{action, asks, runs};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, held, param};
 use crate::game::dev_dump;
@@ -37,7 +37,7 @@ fn give_all(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     fish: &[Fish],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     progressive: bool,
 ) {
     let model = levels::model(&crate::events::Flows::shared(romfs).unwrap()).unwrap();
@@ -62,11 +62,11 @@ fn named(params: &Params, key: &str) -> String {
 #[test]
 fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
     let Some((romfs, fish)) = fish() else { return };
-    let drops: HashMap<u64, Drop> = (fish.iter().zip(0..))
+    let drops: HashMap<u64, Dropped> = (fish.iter().zip(0..))
         .map(|(f, i)| {
             (
                 f.hash,
-                Drop::from(ItemName::of(&format!("Item_Test_{i:02}"))),
+                Dropped::from(ItemName::of(&format!("Item_Test_{i:02}"))),
             )
         })
         .collect();
@@ -153,7 +153,7 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
 fn a_fish_dealt_a_line_item_gives_the_level_link_needs() {
     let Some((romfs, fish)) = fish() else { return };
     let hookshot = crate::known::item::HOOKSHOT;
-    let drops: HashMap<u64, Drop> = [(fish[0].hash, Drop::from(hookshot))].into();
+    let drops: HashMap<u64, Dropped> = [(fish[0].hash, Dropped::from(hookshot))].into();
     let mut rewrites = Rewrites::new();
     give_all(&romfs, &mut rewrites, &fish[..1], &drops, true);
     let flow = parse(&rewrites[&flows::rel(flow::MINI_GAME_FISHING)]);

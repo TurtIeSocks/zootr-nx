@@ -4,7 +4,7 @@ use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
 use super::*;
-use crate::checks::{DYNAMIC, Drop, GYAML, hash_of, str_field};
+use crate::checks::{DYNAMIC, Dropped, GYAML, hash_of, str_field};
 use crate::flows::{Rewrites, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
@@ -24,7 +24,9 @@ fn give_all(romfs: &Romfs, signs: &[Sign], item: &ItemName) -> Rewrites {
         model: &model,
         lines: crate::progressive::Lines::default(),
     };
-    let drops: HashMap<u64, Drop> = (signs.iter()).map(|s| (s.hash, Drop::from(item))).collect();
+    let drops: HashMap<u64, Dropped> = (signs.iter())
+        .map(|s| (s.hash, Dropped::from(item)))
+        .collect();
     let mut rewrites = Rewrites::new();
     give(romfs, &mut rewrites, signs, &drops, level).unwrap();
     rewrites

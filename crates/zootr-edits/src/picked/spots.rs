@@ -393,8 +393,8 @@ mod tests {
         assert_eq!(mine.at, at.map(|v| v.round() as i16));
         // Dealt a line's level instead, each stands until picked and its
         // own spot carries the walk: the walk-up table lists none.
-        let stepped = |c: &ItemCheck| (c.hash, checks::Drop::from(crate::known::item::HOOKSHOT));
-        let drops: HashMap<u64, checks::Drop> = pieces.iter().map(stepped).collect();
+        let stepped = |c: &ItemCheck| (c.hash, checks::Dropped::from(crate::known::item::HOOKSHOT));
+        let drops: HashMap<u64, checks::Dropped> = pieces.iter().map(stepped).collect();
         let holders = holders(&pieces, &drops);
         assert!(
             walkups("FakeHill_Child", &doc.root, &holders, &pieces)

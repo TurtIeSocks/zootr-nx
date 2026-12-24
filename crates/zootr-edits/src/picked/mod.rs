@@ -53,7 +53,7 @@ use ounce_formats::ainb::Node;
 use ounce_formats::{Byml, murmur3};
 use ounce_romfs::Romfs;
 
-use crate::checks::{self, Drop, ItemCheck, hash_of};
+use crate::checks::{self, Dropped, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::gamedata::Op;
 use crate::graphs::{logic, with_value};
@@ -242,7 +242,7 @@ pub fn flag_at(spot: &crate::spots::Spot) -> Option<String> {
 
 /// Each holder among `pieces`, dealt `drops`, that stands until picked,
 /// once each.
-pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> {
+pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>) -> Vec<Holder> {
     let lying = |c: &ItemCheck| {
         let lies = LYING.iter().any(|k| k.holds(c));
         taken(lies, crate::checks::item_at(drops, c.hash, &c.item))
@@ -479,8 +479,8 @@ mod tests {
     const ICE_BLUE: u64 = Check::IceCavernFreezardCorridorPot1.hash();
 
     /// Every one of `pieces` dealt something else than its own item.
-    pub(super) fn moved(pieces: &[ItemCheck]) -> HashMap<u64, Drop> {
-        let other = |_| Drop::from(ItemName::of("Obj_FakeDrop"));
+    pub(super) fn moved(pieces: &[ItemCheck]) -> HashMap<u64, Dropped> {
+        let other = |_| Dropped::from(ItemName::of("Obj_FakeDrop"));
         pieces.iter().map(|c| (c.hash, other(c))).collect()
     }
 
@@ -593,7 +593,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut pieces = pickups::LOOSE_KEYS.checks(&romfs).unwrap();
         pieces.extend(pickups::FORTRESS_KEYS.checks(&romfs).unwrap());
-        let hookshot = |c: &ItemCheck| (c.hash, Drop::from(item::HOOKSHOT));
+        let hookshot = |c: &ItemCheck| (c.hash, Dropped::from(item::HOOKSHOT));
         let drops = pieces.iter().map(hookshot).collect();
         let holders = holders(&pieces, &drops);
         assert_eq!(holders.len(), 2 + 4);

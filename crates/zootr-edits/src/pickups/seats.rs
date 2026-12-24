@@ -17,7 +17,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use super::moved;
-use crate::checks::{self, DYNAMIC, Drop, ItemCheck, copy_hash, hash_of, rehash};
+use crate::checks::{self, DYNAMIC, Dropped, ItemCheck, copy_hash, hash_of, rehash};
 pub use crate::holders::pickups::seats::*;
 use crate::known::field;
 
@@ -50,7 +50,7 @@ pub struct Seats {
 impl Seats {
     pub fn new(
         checks: &[ItemCheck],
-        drops: &HashMap<u64, Drop>,
+        drops: &HashMap<u64, Dropped>,
         progressive: crate::progressive::Lines,
     ) -> Self {
         let mut seats = Self::default();
@@ -133,7 +133,7 @@ mod tests {
 
     /// The boulder placed as `hash`, dealt `drops`, with every edit the
     /// seed makes to its map: the map, and the hook's spots in it.
-    fn placed(hash: u64, drops: &HashMap<u64, Drop>, lines: Lines) -> (Byml, Vec<Spot>, Steps) {
+    fn placed(hash: u64, drops: &HashMap<u64, Dropped>, lines: Lines) -> (Byml, Vec<Spot>, Steps) {
         let field = Some(no_drop(hash));
         let (steps, root, spots) = in_map(&BOULDERS, hash, drops, lines, &HashMap::new(), field);
         (root, spots, steps)
@@ -158,7 +158,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let drops = HashMap::from([(BOULDER, Drop::from(item::SHIELD_MIRROR))]);
+        let drops = HashMap::from([(BOULDER, Dropped::from(item::SHIELD_MIRROR))]);
         let (root, spots, _) = placed(BOULDER, &drops, Lines::climbing());
         let (boulder, lies) = (one(&root, BOULDER), one(&root, seat(BOULDER, 0)));
         // The boulder stays itself, minus its drop.
@@ -210,7 +210,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let drops = HashMap::from([(BOULDER, Drop::from(item::HOOKSHOT))]);
+        let drops = HashMap::from([(BOULDER, Dropped::from(item::HOOKSHOT))]);
         let (root, spots, steps) = placed(BOULDER, &drops, Lines::climbing());
         assert!(steps.copies.is_empty(), "the seats copy the boulder");
         for k in 0..2 {

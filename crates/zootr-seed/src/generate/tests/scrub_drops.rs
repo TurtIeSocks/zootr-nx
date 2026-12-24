@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use ounce_formats::{BymlDoc, EventKind, Fields, Flowchart};
 use ounce_romfs::Romfs;
 
-use crate::checks::{DYNAMIC, Drop, actors, load_banc, str_field};
+use crate::checks::{DYNAMIC, Dropped, actors, load_banc, str_field};
 use crate::generate::shuffle;
 use crate::known::{ItemName, field, flow, item, map};
 use crate::pickups::scrub_drops::{dropped, flag_of, flags};
@@ -174,7 +174,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
     };
     let sells = |map, name: &str, item: &ItemName| {
         let spot = SCRUBS.iter().find(|s| s.area == map && s.name == name);
-        (spot.unwrap().hash(), Drop::from(item))
+        (spot.unwrap().hash(), Dropped::from(item))
     };
     let drops = HashMap::from([
         sells(map::LOST_WOOD, "nuts", item::MELODY_SUN_SONG),

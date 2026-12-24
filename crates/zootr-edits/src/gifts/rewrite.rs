@@ -425,9 +425,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dealt: HashMap<u64, Drop> = picked_gifts()
+        let dealt: HashMap<u64, Dropped> = picked_gifts()
             .iter()
-            .map(|g| (g.hash(), Drop::from(HEART)))
+            .map(|g| (g.hash(), Dropped::from(HEART)))
             .collect();
         let rewrites = given_all(
             &romfs,

@@ -108,7 +108,7 @@ mod tests {
                 .unwrap()
         };
         let drops = (SONGS.iter())
-            .map(|&(song, _, item)| (gift(song).hash(), Drop::from(item)))
+            .map(|&(song, _, item)| (gift(song).hash(), Dropped::from(item)))
             .collect();
         let rewrites = given_all(
             &romfs,
@@ -170,7 +170,7 @@ mod tests {
             .iter()
             .find(|g| matches!(g.how, How::Frogs { .. }))
             .unwrap();
-        let drops = [heart, song].map(|g| (g.hash(), Drop::from(jar))).into();
+        let drops = [heart, song].map(|g| (g.hash(), Dropped::from(jar))).into();
         let rewrites = given_all(
             &romfs,
             Rewrites::default(),

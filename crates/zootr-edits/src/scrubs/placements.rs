@@ -10,7 +10,7 @@ use ounce_formats::vec3::flat;
 use super::edits::{edits, plain};
 use super::{ACTOR, ATTACKED, HEART, ITEM, LIKE, NEUTRAL, PRICED, SOLD_OUT, TALK, TEXT};
 use super::{Branch, Scrub};
-use crate::checks::{self, Drop, GYAML, TRANSLATE};
+use crate::checks::{self, Dropped, GYAML, TRANSLATE};
 use crate::gifts::levels;
 use crate::known::{ItemName, actor};
 use crate::rsdb::Events;
@@ -26,20 +26,20 @@ pub(super) fn sells(s: &Scrub, item: &ItemName) -> String {
 /// The edited spots whose talk is their own entry: all but the riddle one,
 /// which keeps its vanilla sold flag.
 fn own(
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     which: Scrubs,
 ) -> impl Iterator<Item = (&'static Scrub, &ItemName)> {
     edits(drops, which).filter(|(s, _)| s.branch != Branch::Secret)
 }
 
 /// The Bools the spots' entries set once Link buys, one per spot.
-pub fn flags(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<String> {
+pub fn flags(drops: &HashMap<u64, Dropped>, which: Scrubs) -> Vec<String> {
     own(drops, which).map(|(s, _)| s.flag()).collect()
 }
 
 /// Each placement of a spot with its Bool, so a sold spot is gone in
 /// every copy, as a vanilla sold scrub is.
-pub fn gone(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<(u64, String)> {
+pub fn gone(drops: &HashMap<u64, Dropped>, which: Scrubs) -> Vec<(u64, String)> {
     own(drops, which)
         .flat_map(|(s, _)| s.hashes().map(move |h| (h, s.flag())))
         .collect()
@@ -84,7 +84,7 @@ pub(super) fn seller(item: &str) -> String {
 /// The seller lines the edited scrubs need, one per item and per step a
 /// sale of it can give by what Link owns.
 pub fn lines<'a>(
-    drops: &'a HashMap<u64, Drop>,
+    drops: &'a HashMap<u64, Dropped>,
     which: Scrubs,
     seed: crate::progressive::Lines,
 ) -> Lines<'a> {
@@ -115,7 +115,7 @@ pub(super) fn naming(like: &str, item: &ItemName) -> String {
 
 /// The riddle scrub's sold-out lines, naming what it was dealt instead of
 /// the heart piece.
-pub fn sold_out(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<Lines<'_>> {
+pub fn sold_out(drops: &HashMap<u64, Dropped>, which: Scrubs) -> Vec<Lines<'_>> {
     let riddle =
         edits(drops, which).filter(|(s, item)| s.branch == Branch::Secret && *item != HEART);
     riddle
@@ -135,7 +135,7 @@ pub fn sold_out(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<Lines<'_>> {
 ///
 /// A plain sale leaves the placement's own item alone, since the talk reads
 /// it before anything else and the game doesn't know these items as stock.
-pub fn fields(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<String> {
+pub fn fields(drops: &HashMap<u64, Dropped>, which: Scrubs) -> Vec<String> {
     let mut out = Vec::new();
     for (s, item) in own(drops, which) {
         let entry = sells(s, item);
@@ -153,7 +153,7 @@ pub fn fields(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<String> {
 
 /// Event rows for every talk the edited scrubs run, without which the game
 /// starts nothing when one is talked to.
-pub fn events(drops: &HashMap<u64, Drop>, which: Scrubs, events: &mut Events) -> Result<()> {
+pub fn events(drops: &HashMap<u64, Dropped>, which: Scrubs, events: &mut Events) -> Result<()> {
     let talks: BTreeSet<String> = own(drops, which).map(|(s, i)| sells(s, i)).collect();
     talks.iter().try_for_each(|t| events.copy(t, LIKE))
 }

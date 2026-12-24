@@ -21,7 +21,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use super::display::Prop;
 use super::{first_of, item_at};
 use crate::actors::Tables;
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows;
 use crate::holders::gifts::givers::cucco::*;
 use crate::known::{ItemName, actor};
@@ -35,7 +35,7 @@ pub(super) const PROP: Prop = Prop {
 };
 
 /// What the check holds, if the seed deals it something other than its milk.
-fn dealt(drops: &HashMap<u64, Drop>) -> Option<&ItemName> {
+fn dealt(drops: &HashMap<u64, Dropped>) -> Option<&ItemName> {
     let gift = first_of(FLOW).unwrap();
     Some(item_at(drops, gift.hash(), gift.item)).filter(|&i| i != MILK)
 }
@@ -46,7 +46,7 @@ pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     items: &Items,
 ) -> Result<Vec<String>> {
     match dealt(drops) {
@@ -56,7 +56,7 @@ pub fn write(
 }
 
 /// The dealt prize's stand-in, gone once the first win sets its flag.
-pub fn gone(drops: &HashMap<u64, Drop>) -> Option<(u64, String)> {
+pub fn gone(drops: &HashMap<u64, Dropped>) -> Option<(u64, String)> {
     dealt(drops).map(|_| (PROP.hash, CLEARED.get().to_owned()))
 }
 
@@ -64,7 +64,7 @@ pub fn gone(drops: &HashMap<u64, Drop>) -> Option<(u64, String)> {
 pub fn rename(
     romfs: &Romfs,
     rewrites: &mut flows::Rewrites,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
 ) -> Result<()> {
     match dealt(drops) {
         Some(_) => flows::edit(romfs, rewrites, FLOW, |f| PROP.bind(f)),
@@ -105,7 +105,7 @@ mod tests {
     /// writes it at all.
     fn dealt(romfs: &ounce_romfs::Romfs, item: &ItemName) -> Option<Flowchart> {
         let gift = first_of(FLOW).unwrap();
-        let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(item))]);
+        let drops = HashMap::from([(gift.hash(), crate::checks::Dropped::from(item))]);
         let rewrites = given_all(
             romfs,
             flows::Rewrites::default(),
@@ -189,12 +189,12 @@ mod tests {
     #[test]
     fn a_vanilla_check_leaves_the_milk_standing() {
         let gift = first_of(FLOW).unwrap();
-        let milk = HashMap::from([(gift.hash(), crate::checks::Drop::from(MILK))]);
+        let milk = HashMap::from([(gift.hash(), crate::checks::Dropped::from(MILK))]);
         for drops in [HashMap::new(), milk] {
             assert_eq!(super::dealt(&drops), None);
             assert_eq!(gone(&drops), None);
         }
-        let heart = HashMap::from([(gift.hash(), crate::checks::Drop::from(HEART))]);
+        let heart = HashMap::from([(gift.hash(), crate::checks::Dropped::from(HEART))]);
         assert_eq!(gone(&heart), Some((PROP.hash, CLEARED.get().to_owned())));
     }
 

@@ -181,7 +181,7 @@ mod tests {
     use std::collections::HashMap;
 
     use super::*;
-    use crate::checks::Drop;
+    use crate::checks::Dropped;
     use crate::gifts::GIFTS;
     use crate::gifts::tests::given_all;
     use crate::known::{ItemName, flow};
@@ -206,7 +206,7 @@ mod tests {
             (GIFTS.iter().find(|g| g.giver == giver)).unwrap_or_else(|| panic!("no gift {giver}"));
         let mut rewrites = Rewrites::default();
         flows(romfs, &mut rewrites, game).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(fake()))]);
+        let drops = HashMap::from([(gift.hash(), Dropped::from(fake()))]);
         let rewrites = given_all(
             romfs,
             rewrites,

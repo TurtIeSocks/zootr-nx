@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 use zootr_hook::fairies::EVENT;
 
 use super::{Fairy, VANILLA, kept};
-use crate::checks::{self, Drop};
+use crate::checks::{self, Dropped};
 use crate::flows::{self, Rewrites, string};
 use crate::gamedata::{GameData, Op};
 use crate::gifts::levels::Level;
@@ -24,13 +24,13 @@ use crate::{grant, rsdb};
 /// The fairies dealt another item: each gives through [`EVENT`].
 fn dealt<'a>(
     fairies: &'a [Fairy],
-    drops: &'a HashMap<u64, Drop>,
+    drops: &'a HashMap<u64, Dropped>,
 ) -> impl DoubleEndedIterator<Item = &'a Fairy> {
     fairies.iter().filter(|f| !kept(drops, f))
 }
 
 /// Whether a fairy is dealt another item, so [`EVENT`] is written.
-pub fn due(fairies: &[Fairy], drops: &HashMap<u64, Drop>) -> bool {
+pub fn due(fairies: &[Fairy], drops: &HashMap<u64, Dropped>) -> bool {
     dealt(fairies, drops).next().is_some()
 }
 
@@ -38,7 +38,7 @@ pub fn due(fairies: &[Fairy], drops: &HashMap<u64, Drop>) -> bool {
 pub fn exp(
     gd: &GameData,
     fairies: &[Fairy],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
 ) -> Result<(String, Vec<Op>)> {
     let due = |f: &Fairy| {
         let got = not(by_name(&f.got(), Op::Bool));
@@ -58,7 +58,7 @@ pub fn entry(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     fairies: &[Fairy],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     level: Level,
 ) -> Result<()> {
     if !due(fairies, drops) {
@@ -122,8 +122,8 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let fairies = super::super::find(&romfs).unwrap();
         let dealt = &fairies[..2];
-        let drops: HashMap<u64, Drop> = (dealt.iter())
-            .map(|f| (f.hash, Drop::from(item::HOOKSHOT)))
+        let drops: HashMap<u64, Dropped> = (dealt.iter())
+            .map(|f| (f.hash, Dropped::from(item::HOOKSHOT)))
             .collect();
         let model = levels::model(&crate::events::Flows::shared(&romfs).unwrap()).unwrap();
         let level = Level {

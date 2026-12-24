@@ -172,7 +172,7 @@ mod tests {
     fn ruled(rules: Rules, dealt: Option<&ItemName>) -> Option<Rewrites> {
         let romfs = crate::game::dev_dump()?;
         let drops = (dealt.into_iter())
-            .map(|i| (pedestal().hash(), Drop::from(i)))
+            .map(|i| (pedestal().hash(), Dropped::from(i)))
             .collect();
         let rewrites = given_all(
             &romfs,

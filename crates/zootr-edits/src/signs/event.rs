@@ -16,7 +16,7 @@ use ounce_formats::{BymlDoc, EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
 use super::Sign;
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{self, Bools, Rewrites, string};
 use crate::gifts::levels::Level;
 use crate::grant;
@@ -190,7 +190,7 @@ pub fn give(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     signs: &[Sign],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     level: Level,
 ) -> Result<()> {
     if signs.is_empty() {

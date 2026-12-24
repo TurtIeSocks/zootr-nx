@@ -17,7 +17,7 @@ use super::{
     WRITE_ITEM,
 };
 use super::{Branch, Scrub};
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{
     self, GAME_DATA, IS_BOOL, IS_STRING, PAY, Rewrites, SET_STRING, WAIT_PAID, calls, events, one,
     param, params_mut, reachable, running_on, string,
@@ -34,7 +34,7 @@ use crate::settings::Scrubs;
 pub fn write(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     which: Scrubs,
     scrubs: Asking,
     level: Level,

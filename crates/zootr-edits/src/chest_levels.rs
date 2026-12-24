@@ -14,7 +14,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
-use crate::checks::{self, DROP_ACTOR, Drop, GYAML, str_field};
+use crate::checks::{self, DROP_ACTOR, Dropped, GYAML, str_field};
 use crate::chest_twins::Twins;
 use crate::copies::Sets;
 use crate::events::Flows;
@@ -87,7 +87,7 @@ impl Levels {
     /// too.
     pub fn new(
         romfs: &Romfs,
-        drops: &HashMap<u64, Drop>,
+        drops: &HashMap<u64, Dropped>,
         progressive: Lines,
         credits: Vec<(ItemName, Sets)>,
         twins: &Twins,
@@ -292,11 +292,11 @@ mod tests {
     /// that needs none.
     fn hookshot(romfs: &Romfs) -> Levels {
         let mut drops = HashMap::from([
-            (1, Drop::from(item::HOOKSHOT)),
-            (2, Drop::from(item::OBJ_RUPEE_RED)),
+            (1, Dropped::from(item::HOOKSHOT)),
+            (2, Dropped::from(item::OBJ_RUPEE_RED)),
         ]);
         for (n, (key, _)) in (3..).zip(keys()) {
-            drops.insert(n, Drop::from(key));
+            drops.insert(n, Dropped::from(key));
         }
         Levels::new(
             romfs,
@@ -322,7 +322,9 @@ mod tests {
             &crate::keys::KeyModes::fixed(DungeonKeys::Singles),
             false,
         );
-        let drops = (1..).zip(&sets).map(|(n, (key, _))| (n, Drop::from(key)));
+        let drops = (1..)
+            .zip(&sets)
+            .map(|(n, (key, _))| (n, Dropped::from(key)));
         let twins = Twins::load(&romfs).unwrap();
         let drops = drops.collect();
         let levels = Levels::new(&romfs, &drops, Lines::default(), sets.clone(), &twins).unwrap();
@@ -492,7 +494,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let drops = HashMap::from([(1, Drop::from(item::HOOKSHOT))]);
+        let drops = HashMap::from([(1, Dropped::from(item::HOOKSHOT))]);
         let twins = Twins::load(&romfs).unwrap();
         let off = Levels::new(&romfs, &drops, Lines::default(), vec![], &twins).unwrap();
         assert!(off.items.is_empty() && off.bases.is_empty());

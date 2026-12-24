@@ -31,7 +31,7 @@ use super::display::Prop;
 use super::lines;
 use super::{first_of, item_at};
 use crate::actors::Tables;
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::SET_BOOL;
 use crate::flows::{self, GAME_DATA, IS_BOOL};
 use crate::holders::gifts::givers::potion::*;
@@ -99,7 +99,7 @@ pub(super) const PROP: Prop = Prop {
 };
 
 /// What the gift's check holds: its vanilla item when the seed leaves it.
-fn dealt(drops: &HashMap<u64, Drop>) -> &ItemName {
+fn dealt(drops: &HashMap<u64, Dropped>) -> &ItemName {
     let gift = first_of(FLOW).unwrap();
     item_at(drops, gift.hash(), gift.item)
 }
@@ -110,7 +110,7 @@ pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     items: &Items,
 ) -> Result<Vec<String>> {
     match dealt(drops) {
@@ -124,7 +124,7 @@ pub fn write(
 pub fn rename(
     romfs: &Romfs,
     rewrites: &mut flows::Rewrites,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
 ) -> Result<()> {
     if dealt(drops) == item::BOTTLE.get() {
         return Ok(());
@@ -202,7 +202,7 @@ mod tests {
     /// `dealt`: its flow, and every event it runs, in order.
     fn talk(romfs: &Romfs, dealt: &ItemName) -> (Flowchart, Vec<u16>) {
         let gift = first_of(FLOW).unwrap();
-        let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(dealt))]);
+        let drops = HashMap::from([(gift.hash(), crate::checks::Dropped::from(dealt))]);
         let rewrites = given_all(
             romfs,
             Default::default(),

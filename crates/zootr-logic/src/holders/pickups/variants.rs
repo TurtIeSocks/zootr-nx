@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use anyhow::{Context, Result};
 use oot_api::{Check, Holds, Placement};
 
-use crate::checks::{Drop, ItemCheck};
+use crate::checks::{Dropped, ItemCheck};
 
 /// Alternate actor, then the actor whose check ID and vanilla item we keep.
 #[rustfmt::skip]
@@ -99,14 +99,14 @@ pub fn checks(mut pieces: Vec<ItemCheck>) -> Result<Vec<ItemCheck>> {
 
 /// Both placements give the dealt item. An unchanged original may
 /// have been omitted from the seed's drop map.
-pub fn drops(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> HashMap<u64, Drop> {
+pub fn drops(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>) -> HashMap<u64, Dropped> {
     let mut out = drops.clone();
     for &(alternate, main) in LINKED {
         if let Some(original) = pieces.iter().find(|c| c.hash == main) {
             let item = drops
                 .get(&main.hash())
                 .cloned()
-                .unwrap_or_else(|| Drop::from(original.item));
+                .unwrap_or_else(|| Dropped::from(original.item));
             out.insert(alternate.hash(), item);
         }
     }

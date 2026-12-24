@@ -25,7 +25,7 @@ use zootr_hook::GORON_POT as NEW;
 
 use crate::actors;
 use crate::actors::Tables;
-use crate::checks::{self, Drop};
+use crate::checks::{self, Dropped};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, string};
 use crate::gamedata::Op;
 use crate::known::{FlowName, ItemName, entry, field, scene};
@@ -63,27 +63,27 @@ fn gate(k: usize) -> String {
 }
 
 /// What the pot drops when that isn't its heart piece.
-fn dealt(drops: &HashMap<u64, Drop>) -> Option<&ItemName> {
+fn dealt(drops: &HashMap<u64, Dropped>) -> Option<&ItemName> {
     Some(checks::item_at(drops, HASH.hash(), PIECE)).filter(|&item| item != PIECE)
 }
 
 /// Each step of what the pot drops past its first, by its number, with the
 /// program that's true while Link would get it.
-fn later_steps(drops: &HashMap<u64, Drop>, lines: Lines) -> Vec<(usize, Vec<Op>)> {
+fn later_steps(drops: &HashMap<u64, Dropped>, lines: Lines) -> Vec<(usize, Vec<Op>)> {
     let steps = dealt(drops).and_then(|item| shows::steps(item, lines));
     let steps = steps.into_iter().flatten().enumerate().skip(1);
     steps.map(|(k, (_, program))| (k, program)).collect()
 }
 
 /// The BoolExps the drop scene picks its step by.
-pub fn exps(drops: &HashMap<u64, Drop>, lines: Lines) -> Vec<(String, Vec<Op>)> {
+pub fn exps(drops: &HashMap<u64, Dropped>, lines: Lines) -> Vec<(String, Vec<Op>)> {
     let steps = later_steps(drops, lines).into_iter();
     steps.map(|(k, program)| (gate(k), program)).collect()
 }
 
 /// The hook's keyed line for what the pot drops, when that's shown a step
 /// at a time: each step's stand-in, with the pouch name owning it means.
-pub fn line(drops: &HashMap<u64, Drop>, lines: Lines) -> Option<Vec<(String, String)>> {
+pub fn line(drops: &HashMap<u64, Dropped>, lines: Lines) -> Option<Vec<(String, String)>> {
     let item = dealt(drops)?;
     if let Some(line) = ammo::line(item, lines) {
         // The red rupee's, each supply's Link can be low on, then the
@@ -134,7 +134,7 @@ pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     items: &Items,
 ) -> Result<()> {
     let Some(item) = dealt(drops) else {
@@ -163,7 +163,7 @@ pub fn write(
 pub fn rename(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     items: &Items,
 ) -> Result<()> {
     let Some(item) = dealt(drops) else {
@@ -331,8 +331,8 @@ mod tests {
         assert_eq!(bound(&flow, flow.entry_points[0].main), [NEW]);
     }
 
-    fn deal(item: &ItemName) -> HashMap<u64, Drop> {
-        HashMap::from([(HASH.hash(), Drop::from(item))])
+    fn deal(item: &ItemName) -> HashMap<u64, Dropped> {
+        HashMap::from([(HASH.hash(), Dropped::from(item))])
     }
 
     fn climbing() -> NewGame {

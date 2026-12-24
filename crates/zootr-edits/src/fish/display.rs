@@ -23,7 +23,7 @@ use super::{Fish, VANILLA};
 use crate::actors::{
     CopyFile, TABLE, Tables, component, doc, path_of, raw, renamed, resolved, with_ref, write_clone,
 };
-use crate::checks::{self, Drop, GYAML, TRANSLATE, actors_mut, copy_hash, hash_of, triple};
+use crate::checks::{self, Dropped, GYAML, TRANSLATE, actors_mut, copy_hash, hash_of, triple};
 use crate::gamedata::Op;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::known::{ActorName, ItemName};
@@ -98,7 +98,7 @@ impl Display {
     pub fn new(
         romfs: &Romfs,
         fish: &[Fish],
-        drops: &HashMap<u64, Drop>,
+        drops: &HashMap<u64, Dropped>,
         items: &Items,
     ) -> Result<Self> {
         let mut display = Self::empty(gate);
@@ -401,8 +401,8 @@ mod tests {
             .find(|f| f.actor == **actor::ANIMAL_FISH_LOACH)
             .unwrap();
         let drops = HashMap::from([
-            (bass.hash, Drop::from(item::HOOKSHOT)),
-            (loach.hash, Drop::from(item::HOOKSHOT)),
+            (bass.hash, Dropped::from(item::HOOKSHOT)),
+            (loach.hash, Dropped::from(item::HOOKSHOT)),
         ]);
         let new_game = NewGame {
             on: Words::of([Setting::ProgressiveItems]),

@@ -7,7 +7,7 @@ use roead::sarc::Sarc;
 use super::flow::{ARG_FLAG, ARG_HELD, ARG_ITEM, MILK, melodies};
 use super::*;
 use crate::actors::{TABLE, Tables, actor_path, component, row};
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
@@ -27,12 +27,12 @@ fn parse(data: &[u8]) -> Flowchart {
     Flowchart::parse(data).unwrap().unwrap()
 }
 
-fn drops(cows: &[Cow]) -> HashMap<u64, Drop> {
+fn drops(cows: &[Cow]) -> HashMap<u64, Dropped> {
     cows.iter()
         .map(|c| {
             (
                 c.hash(),
-                Drop::from(ItemName::of(&format!("Item_Test_{:02}", c.index))),
+                Dropped::from(ItemName::of(&format!("Item_Test_{:02}", c.index))),
             )
         })
         .collect()
@@ -193,7 +193,7 @@ fn give_all(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     cows: &[Cow],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     progressive: bool,
 ) {
     let model = levels::model(&crate::events::Flows::shared(romfs).unwrap()).unwrap();
@@ -211,8 +211,8 @@ fn give_all(
 /// Link owns.
 fn every_cow_dealt_passes(dealt: &ItemName, progressive: bool, passes: &[&str]) {
     let Some((romfs, cows)) = cows() else { return };
-    let dealt = |c: &Cow| (c.hash(), Drop::from(dealt));
-    let drops: HashMap<u64, Drop> = cows.iter().map(dealt).collect();
+    let dealt = |c: &Cow| (c.hash(), Dropped::from(dealt));
+    let drops: HashMap<u64, Dropped> = cows.iter().map(dealt).collect();
     let mut rewrites = Rewrites::new();
     give_all(&romfs, &mut rewrites, &cows, &drops, progressive);
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();

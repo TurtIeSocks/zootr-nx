@@ -20,7 +20,7 @@ use ounce_formats::Byml;
 
 use super::{moved, stale};
 use crate::checks::copy_hash;
-use crate::checks::{Drop, ItemCheck};
+use crate::checks::{Dropped, ItemCheck};
 use crate::gamedata::{GameData, Op};
 use crate::known::ItemName;
 use crate::picked::{self, After, Holder};
@@ -95,7 +95,7 @@ impl Steps {
     /// each step waits on beside its rung and the not-picked term.
     pub fn new(
         checks: &[ItemCheck],
-        drops: &HashMap<u64, Drop>,
+        drops: &HashMap<u64, Dropped>,
         progressive: crate::progressive::Lines,
         holders: &[Holder],
         gd: &GameData,
@@ -223,7 +223,7 @@ pub(super) mod tests {
         item: &ItemName,
         module: &HashMap<u64, Vec<Op>>,
     ) -> (Steps, Byml, Vec<Spot>) {
-        let drops = HashMap::from([(hash, Drop::from(item))]);
+        let drops = HashMap::from([(hash, Dropped::from(item))]);
         in_map(kind, hash, &drops, Lines::climbing(), module, None)
     }
 
@@ -233,7 +233,7 @@ pub(super) mod tests {
     pub(in crate::pickups) fn in_map(
         kind: &Kind,
         hash: u64,
-        drops: &HashMap<u64, Drop>,
+        drops: &HashMap<u64, Dropped>,
         lines: Lines,
         module: &HashMap<u64, Vec<Op>>,
         field: Option<String>,
@@ -417,7 +417,7 @@ pub(super) mod tests {
         let checks: Vec<ItemCheck> = (SKULLTULAS.checks(&romfs).unwrap().into_iter())
             .filter(|c| c.hash == skulltula)
             .collect();
-        let drops = HashMap::from([(skulltula, Drop::from(arrows))]);
+        let drops = HashMap::from([(skulltula, Dropped::from(arrows))]);
         let moved = moved(&checks, &drops, crate::progressive::Lines::climbing());
         let shown: Vec<_> = moved.iter().map(|m| m.item).collect();
         assert_eq!(shown, [crate::ammo::without(Default::default()), arrows]);

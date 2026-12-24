@@ -8,7 +8,7 @@ use zootr_hook::dream::DreamSpec;
 use zootr_hook::look::{self, LookSpec};
 use zootr_hook::{MENU_CYCLE, Spot};
 
-use crate::checks::{self, Drop};
+use crate::checks::{self, Dropped};
 use crate::copies::as_credits;
 use crate::entrances::{SpawnPool, Table};
 use crate::game::dev_dump;
@@ -59,7 +59,7 @@ fn fullest_lines(romfs: &Romfs, sizes: Sizes) -> Vec<Vec<(String, String)>> {
     // Dealt any item shown a step at a time.
     let steps = (progressive::LINES.iter()).map(|l| l[0].0);
     let pot = steps.chain(dealt.iter().copied()).filter_map(|i| {
-        let dealt = Drop::from(i);
+        let dealt = Dropped::from(i);
         let drops = [(goron_pot::HASH.hash(), dealt)].into();
         goron_pot::line(&drops, lines)
     });

@@ -10,7 +10,7 @@ use ounce_formats::{Event, EventKind, Flowchart, Params};
 use ounce_romfs::Romfs;
 
 use super::{Gift, How, NAME, item_at, later, levels};
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{self, Rewrites, param, params_mut, string};
 use crate::known::{FlowName, ItemName, Name, field};
 use crate::text::Lines;
@@ -44,7 +44,7 @@ struct Dealt<'a> {
 }
 
 /// Each dealt line.
-fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
+fn dealt(drops: &HashMap<u64, Dropped>) -> impl Iterator<Item = Dealt<'_>> {
     NAMED.iter().filter_map(|n| {
         let (flow, hash, gift, vanilla, after) = match n.from {
             Source::Gift(_) => {
@@ -129,7 +129,7 @@ pub(super) fn said(flow: &Flowchart, label: &Name) -> Result<u16> {
 
 /// The copies the dealt lines need: one entry per dealt line, of a gift or a
 /// check, naming each item it can give, every level of a chain by level.
-pub fn lines(drops: &HashMap<u64, Drop>, progressive: progressive::Lines) -> Vec<Lines<'_>> {
+pub fn lines(drops: &HashMap<u64, Dropped>, progressive: progressive::Lines) -> Vec<Lines<'_>> {
     dealt(drops)
         .map(|d| {
             if d.in_place {
@@ -167,7 +167,7 @@ pub fn lines(drops: &HashMap<u64, Drop>, progressive: progressive::Lines) -> Vec
 pub(super) fn retalk(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
 ) -> Result<()> {
     let mut by_flow: BTreeMap<&str, Vec<Dealt>> = BTreeMap::new();
     for d in dealt(drops).filter(|d| !d.in_place) {
@@ -219,7 +219,7 @@ pub(super) struct Leveled<'a> {
 /// The dealt checks' lines whose item gives by what Link owns, each to be
 /// put behind a chain of pouch questions. A gift's lines go with its grant.
 pub(super) fn leveled(
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     progressive: progressive::Lines,
 ) -> Vec<Leveled<'_>> {
     dealt(drops)
@@ -270,19 +270,19 @@ mod tests {
             .flow
     }
 
-    fn goron_gives(item: &ItemName) -> HashMap<u64, Drop> {
+    fn goron_gives(item: &ItemName) -> HashMap<u64, Dropped> {
         let gift = first_of(gift_flow(&NAMED[0]));
         let gift = gift.unwrap();
-        HashMap::from([(gift.hash(), Drop::from(item))])
+        HashMap::from([(gift.hash(), Dropped::from(item))])
     }
 
     /// Every `MessageId` Link the Goron's flow says, after `drops`.
-    fn says(drops: &HashMap<u64, Drop>) -> Vec<String> {
+    fn says(drops: &HashMap<u64, Dropped>) -> Vec<String> {
         says_with(drops, false)
     }
 
     /// [`says`], with progressive items on or off.
-    fn says_with(drops: &HashMap<u64, Drop>, progressive: bool) -> Vec<String> {
+    fn says_with(drops: &HashMap<u64, Dropped>, progressive: bool) -> Vec<String> {
         let romfs = dev_dump().unwrap();
         let rewrites = given_all(
             &romfs,
@@ -359,7 +359,7 @@ mod tests {
         let n = &NAMED[1];
         let (flow, file, line) = (gift_flow(n), &n.file, n.line);
         let gift = first_of(flow).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(ItemName::of("Item_A")))]);
+        let drops = HashMap::from([(gift.hash(), Dropped::from(ItemName::of("Item_A")))]);
         let rewrites = given_all(
             &romfs,
             Default::default(),
@@ -401,7 +401,7 @@ mod tests {
 
     /// Dampe's race flow after the gift pass, his Hookshot chest dealt
     /// `item`.
-    fn race_after(item: &ItemName, progressive: bool) -> (HashMap<u64, Drop>, Flowchart) {
+    fn race_after(item: &ItemName, progressive: bool) -> (HashMap<u64, Dropped>, Flowchart) {
         let flow = flow::MINI_GAME_DAMPE_RACE;
         flow_after(flow, dampe::HOOKSHOT_CHEST.hash(), item, progressive)
     }
@@ -412,9 +412,9 @@ mod tests {
         hash: u64,
         item: &ItemName,
         progressive: bool,
-    ) -> (HashMap<u64, Drop>, Flowchart) {
+    ) -> (HashMap<u64, Dropped>, Flowchart) {
         let romfs = dev_dump().unwrap();
-        let drops = HashMap::from([(hash, Drop::from(item))]);
+        let drops = HashMap::from([(hash, Dropped::from(item))]);
         let rewrites = given_all(
             &romfs,
             Default::default(),
@@ -665,7 +665,7 @@ mod tests {
     fn dampe_names_his_chest_s_item_in_english() {
         let Some(romfs) = dev_dump() else { return };
         let chest = dampe::HOOKSHOT_CHEST;
-        let drops = HashMap::from([(chest.hash(), Drop::from(item::HAMMER))]);
+        let drops = HashMap::from([(chest.hash(), Dropped::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());
         let line = in_english(&romfs, &[], &lines, lines[0].file);
         assert_eq!(lines.len(), 3);
@@ -691,7 +691,7 @@ mod tests {
     /// wanting `cuccos` of hers or all: each line's words, and its copy's.
     fn in_anjus_english(her: Anju, cuccos: Option<i32>) -> Vec<(String, String)> {
         let romfs = dev_dump().unwrap();
-        let drops = HashMap::from([(her.hash(), Drop::from(item::HAMMER))]);
+        let drops = HashMap::from([(her.hash(), Dropped::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());
         let copies = crate::time_savers::captions(&crate::settings::NewGame {
             anju_cuccos: cuccos,
@@ -764,7 +764,7 @@ mod tests {
     fn dealt_the_hammer(giver: &str, file: &Name, line: &Name) -> (String, String) {
         let romfs = dev_dump().unwrap();
         let gift = GIFTS.iter().find(|g| g.giver == giver);
-        let drops = HashMap::from([(gift.unwrap().hash(), Drop::from(item::HAMMER))]);
+        let drops = HashMap::from([(gift.unwrap().hash(), Dropped::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());
         let file = format!("{}/{file}", field::EVENT_FLOW_MSG);
         let said = in_english(&romfs, &[], &lines, &file);

@@ -12,7 +12,7 @@ use oot_api::Placement;
 use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{
     self, ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, events, param,
     running_on, set, string,
@@ -55,7 +55,7 @@ const OPENED: [(&Name, &str); 2] = [
 ];
 
 /// The Bools the race asks, when the seed moves either chest's item.
-pub fn flags(drops: &HashMap<u64, Drop>) -> Vec<String> {
+pub fn flags(drops: &HashMap<u64, Dropped>) -> Vec<String> {
     match [HOOKSHOT_CHEST, HEART_CHEST]
         .iter()
         .any(|h| drops.contains_key(&h.hash()))
@@ -66,7 +66,7 @@ pub fn flags(drops: &HashMap<u64, Drop>) -> Vec<String> {
 }
 
 /// Make the race ask its own Bools, when `drops` moves either chest.
-pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Drop>) -> Result<()> {
+pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
     if flags(drops).is_empty() {
         return Ok(());
     }
@@ -141,11 +141,11 @@ mod tests {
     use crate::known::item;
     use ounce_formats::Value;
 
-    fn moved(hash: u64) -> HashMap<u64, Drop> {
-        HashMap::from([(hash, Drop::from(item::BOTTLE))])
+    fn moved(hash: u64) -> HashMap<u64, Dropped> {
+        HashMap::from([(hash, Dropped::from(item::BOTTLE))])
     }
 
-    fn written(drops: &HashMap<u64, Drop>) -> Flowchart {
+    fn written(drops: &HashMap<u64, Dropped>) -> Flowchart {
         let romfs = dev_dump().unwrap();
         let mut rewrites = Rewrites::new();
         give(&romfs, &mut rewrites, drops).unwrap();

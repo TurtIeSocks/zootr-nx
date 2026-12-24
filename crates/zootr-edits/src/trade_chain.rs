@@ -12,7 +12,7 @@ use ounce_formats::ainb::File;
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3};
 use ounce_romfs::Romfs;
 
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::checks::item_at;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, Op};
@@ -115,7 +115,7 @@ const FADO_WAITS: &FlagName = flag::SUB_EVENT_GET_SWORD_BIG_GORON_IS_AFTER_STEP0
 /// rename what each giver hands over. Anju gives only the egg, Talon gives
 /// the Cojiro check and takes the Pocket Cucco, and Grog and Fado stand at
 /// the stump whatever the quest step.
-pub fn deal(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Drop>) -> Result<()> {
+pub fn deal(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
     flows::edit(romfs, rewrites, ANJU, skip_cojiro)?;
     let talon = GIFTS
         .iter()
@@ -268,7 +268,7 @@ mod tests {
     /// The chain's rewrites with `item` dealt at Talon.
     fn dealt(romfs: &Romfs, item: &ItemName) -> Rewrites {
         let talon = GIFTS.iter().find(|g| matches!(g.how, How::Added { .. }));
-        let drops = HashMap::from([(talon.unwrap().hash(), Drop::from(item))]);
+        let drops = HashMap::from([(talon.unwrap().hash(), Dropped::from(item))]);
         let mut rewrites = Rewrites::new();
         deal(romfs, &mut rewrites, &drops).unwrap();
         rewrites

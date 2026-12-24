@@ -19,7 +19,7 @@ use zootr_hook::look::LookSpec;
 use super::{Rolled, Spot, Written};
 use crate::actors;
 use crate::ageless::toggles::Enabled;
-use crate::checks::{self, Drop, ItemCheck};
+use crate::checks::{self, Dropped, ItemCheck};
 use crate::events::Flows;
 use crate::flows::Rewrites;
 use crate::game::Release;
@@ -78,7 +78,7 @@ struct Doors {
 }
 
 impl Reads {
-    fn load(romfs: &Romfs, drops: &HashMap<u64, Drop>, new_game: &Rolled) -> Result<Self> {
+    fn load(romfs: &Romfs, drops: &HashMap<u64, Dropped>, new_game: &Rolled) -> Result<Self> {
         // Any shuffle rewrites doors, and each target it lists reveals.
         let shuffle = entrances::Shuffle::of(new_game);
         let doors = match shuffle.any() {
@@ -132,7 +132,7 @@ fn flows(
     romfs: &Romfs,
     all: &Flows,
     new_game: &Rolled,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     reads: &Reads,
 ) -> Result<(Rewrites, Vec<String>)> {
     let (mut rewrites, flags) = opening(romfs, all, new_game, &reads.stones)?;
@@ -147,7 +147,7 @@ pub(super) fn flows_alone(
     romfs: &Romfs,
     all: &Flows,
     new_game: &Rolled,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
 ) -> Result<(Rewrites, Vec<String>)> {
     let reads = Reads::load(romfs, drops, new_game)?;
     flows(romfs, all, new_game, drops, &reads)
@@ -256,7 +256,7 @@ fn deals(
     all: &Flows,
     rewrites: &mut Rewrites,
     new_game: &Rolled,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     reads: &Reads,
 ) -> Result<()> {
     crate::pack_rows::scrubs(romfs, rewrites, &new_game.packs)?;
@@ -400,7 +400,7 @@ pub(super) fn read_ahead(romfs: &Romfs) {
 pub fn write_mod(
     romfs: &Romfs,
     mod_dir: &Path,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     new_game: &Rolled,
     hints: &[Hint],
     spoken: &[Dedicated],
@@ -576,7 +576,7 @@ pub fn write_mod(
 
 /// Fail on an item in `drops` the mod can't place: one with no actor that
 /// it doesn't write itself.
-fn check_drops(romfs: &Romfs, drops: &HashMap<u64, Drop>) -> Result<()> {
+fn check_drops(romfs: &Romfs, drops: &HashMap<u64, Dropped>) -> Result<()> {
     if let Some(item) = drops
         .values()
         .flat_map(|d| {
@@ -605,7 +605,7 @@ fn check_drops(romfs: &Romfs, drops: &HashMap<u64, Drop>) -> Result<()> {
 fn write_text(
     romfs: &Romfs,
     builder: &mut ModBuilder,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     new_game: &Rolled,
     shelves: &shops::Shelves,
     hints: &[Hint],
@@ -672,7 +672,7 @@ fn write_text(
 /// What `drops` give, and what another player's items show.
 fn given<'a>(
     new_game: &'a Rolled,
-    drops: &'a HashMap<u64, Drop>,
+    drops: &'a HashMap<u64, Dropped>,
 ) -> impl Iterator<Item = &'a ItemName> {
     let shown = new_game.foreign.iter().map(|f| &f.shows);
     drops.values().map(|d| &d.item).chain(shown)
@@ -683,7 +683,7 @@ fn given<'a>(
 /// copy. Only the setting puts one in place of a key that isn't shuffled.
 /// A boss key's found in a chest that runs a scene of its own is credited
 /// by the hook, which every seed carries.
-fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
+fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Dropped>) -> bool {
     let mut items = given(new_game, drops);
     new_game.on.has(Setting::KeyColors)
         || KeyModes::of(new_game).copies()
@@ -693,7 +693,7 @@ fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
 
 /// Which boss key copies the seed makes: every one with [`key_copies`],
 /// else Ganon's Castle's alone where its goal gives it.
-fn boss_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> key_tints::Bosses {
+fn boss_copies(new_game: &Rolled, drops: &HashMap<u64, Dropped>) -> key_tints::Bosses {
     match key_copies(new_game, drops) {
         true => key_tints::Bosses::All,
         false if Gate::GanonsBossKey.goal(new_game).is_some() => key_tints::Bosses::Castle,
@@ -704,7 +704,7 @@ fn boss_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> key_tints::Boss
 /// The items `drops` give through a chest's own copy of its event.
 fn levels(
     romfs: &Romfs,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     new_game: &Rolled,
     twins: &chest_twins::Twins,
 ) -> Result<chest_levels::Levels> {
@@ -721,7 +721,7 @@ fn levels(
 /// with maps and compasses moving theirs, its silver rupees' and its
 /// Triforce pieces'. A soul
 /// sets nothing: the game's own grant turns its owned flag on.
-fn sets(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(ItemName, crate::copies::Sets)> {
+fn sets(new_game: &Rolled, drops: &HashMap<u64, Dropped>) -> Vec<(ItemName, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
     let mut sets = key_tints::sets(
         boss_copies(new_game, drops),
@@ -738,7 +738,10 @@ fn sets(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(ItemName, crate::
 
 /// [`sets`] as the hook's table names it. Traps need none: the hook
 /// freezes Link for any of them by name.
-fn credits(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(ItemName, zootr_hook::Credit)> {
+fn credits(
+    new_game: &Rolled,
+    drops: &HashMap<u64, Dropped>,
+) -> Vec<(ItemName, zootr_hook::Credit)> {
     crate::copies::as_credits(sets(new_game, drops))
 }
 

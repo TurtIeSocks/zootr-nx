@@ -101,7 +101,7 @@ mod tests {
         assert!(added.len() > 10, "{} gifts", added.len());
         // As dealt, then each holding the next one's item, chained by level.
         let next = |i: usize| (added[(i + 1) % added.len()].hash(), added[i].item);
-        let rotated = (0..added.len()).map(|i| (next(i).0, Drop::from(next(i).1)));
+        let rotated = (0..added.len()).map(|i| (next(i).0, Dropped::from(next(i).1)));
         for (drops, progressive) in [(HashMap::new(), false), (rotated.collect(), true)] {
             let rewrites = given_all(
                 &romfs,

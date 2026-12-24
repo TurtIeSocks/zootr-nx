@@ -24,7 +24,7 @@ use ounce_formats::{EventKind, Flowchart, Link, Params, Value};
 use ounce_romfs::Romfs;
 
 use super::{CARD, CLEARED};
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, string};
 use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
@@ -92,7 +92,7 @@ fn ask(flow: &mut Flowchart, model: &Model, name: &str, yes: u16, no: u16) -> Re
 }
 
 /// Whether the seed holds the card anywhere but its vanilla check.
-fn moved(drops: &HashMap<u64, Drop>) -> bool {
+fn moved(drops: &HashMap<u64, Dropped>) -> bool {
     let vanilla = GIFTS.iter().find(|g| g.item == CARD).map(|g| g.hash());
     drops
         .iter()
@@ -155,7 +155,7 @@ fn at_map_change(flow: &mut Flowchart, models: &Models) -> Result<()> {
 pub fn stand_down(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
 ) -> Result<()> {
     let models = Models::load(romfs)?;
     flows::edit(romfs, rewrites, steps::BANC, |flow| {
@@ -219,8 +219,8 @@ mod tests {
         assert_eq!(guard_card(map::GERUDO_FORTRESS, &own), None);
     }
 
-    fn card_at(hash: u64) -> HashMap<u64, Drop> {
-        HashMap::from([(hash, Drop::from(CARD))])
+    fn card_at(hash: u64) -> HashMap<u64, Dropped> {
+        HashMap::from([(hash, Dropped::from(CARD))])
     }
 
     #[test]
@@ -230,7 +230,7 @@ mod tests {
         assert!(moved(&card_at(ELSEWHERE)));
         assert!(!moved(&card_at(own)));
         assert!(!moved(&HashMap::new()));
-        let other = HashMap::from([(ELSEWHERE, Drop::from(item::BOTTLE))]);
+        let other = HashMap::from([(ELSEWHERE, Dropped::from(item::BOTTLE))]);
         assert!(!moved(&other));
     }
 
