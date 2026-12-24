@@ -75,21 +75,7 @@ fn scale(t: &ounce_formats::Texture) -> Vec<usize> {
         let (_, s, v) = paint::hsv([px[0], px[1], px[2]]);
         px[3] > 200 && (s < 0.3 || v > 0.65)
     };
-    let mut seen = vec![false; w * h];
-    let (mut todo, mut found) = (vec![h / 2 * w + w / 2], vec![]);
-    while let Some(i) = todo.pop() {
-        if seen[i] || !on(i) {
-            continue;
-        }
-        seen[i] = true;
-        found.push(i);
-        let (x, y) = (i % w, i / w);
-        todo.extend((x > 0).then(|| i - 1));
-        todo.extend((x + 1 < w).then(|| i + 1));
-        todo.extend((y > 0).then(|| i - w));
-        todo.extend((y + 1 < h).then(|| i + w));
-    }
-    found
+    paint::flood(w, h, h / 2 * w + w / 2, on)
 }
 
 /// The pause menu's table at `bytes` with the copy's row after the Silver

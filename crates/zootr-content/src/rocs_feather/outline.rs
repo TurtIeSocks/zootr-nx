@@ -6,6 +6,8 @@ use std::collections::HashMap;
 
 use ounce_formats::Texture;
 
+use crate::paint::flood;
+
 /// Where the outline runs: half covered.
 const EDGE: f32 = 127.5;
 /// Texels a side of each traced cell: the alpha averaged over each block,
@@ -105,7 +107,7 @@ fn clean(cover: &mut [f32], cw: usize, ch: usize) {
         let mut done = vec![false; open.len()];
         for i in 0..open.len() {
             if open[i] && !done[i] {
-                let patch = flood(&open, cw, i);
+                let patch = flood(cw, open.len() / cw, i, |j| open[j]);
                 for &j in &patch {
                     done[j] = true;
                 }
@@ -117,33 +119,6 @@ fn clean(cover: &mut [f32], cw: usize, ch: usize) {
             }
         }
     }
-}
-
-/// The cells of `open` (a grid `cw` wide) reached from `from` through
-/// edge-sharing open cells.
-fn flood(open: &[bool], cw: usize, from: usize) -> Vec<usize> {
-    let mut reached = vec![false; open.len()];
-    let (mut todo, mut patch) = (vec![from], vec![]);
-    while let Some(i) = todo.pop() {
-        if reached[i] {
-            continue;
-        }
-        reached[i] = true;
-        patch.push(i);
-        let (x, y) = (i % cw, i / cw);
-        let near = [
-            (x > 0).then(|| i - 1),
-            (x + 1 < cw).then(|| i + 1),
-            (y > 0).then(|| i - cw),
-            (i + cw < open.len()).then(|| i + cw),
-        ];
-        todo.extend(
-            near.into_iter()
-                .flatten()
-                .filter(|&j| open[j] && !reached[j]),
-        );
-    }
-    patch
 }
 
 #[cfg(test)]

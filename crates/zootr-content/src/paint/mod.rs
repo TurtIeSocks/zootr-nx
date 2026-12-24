@@ -207,6 +207,26 @@ pub fn luma(px: &[u8]) -> u32 {
     (px[0] as u32 * 54 + px[1] as u32 * 183 + px[2] as u32 * 19 + 128) / 256
 }
 
+/// The cells of a grid `w` by `h` that `on` takes, reached from `start`
+/// through shared edges: none if it doesn't take `start`.
+pub(crate) fn flood(w: usize, h: usize, start: usize, on: impl Fn(usize) -> bool) -> Vec<usize> {
+    let mut seen = vec![false; w * h];
+    let (mut todo, mut found) = (vec![start], vec![]);
+    while let Some(i) = todo.pop() {
+        if seen[i] || !on(i) {
+            continue;
+        }
+        seen[i] = true;
+        found.push(i);
+        let (x, y) = (i % w, i / w);
+        todo.extend((x > 0).then(|| i - 1));
+        todo.extend((x + 1 < w).then(|| i + 1));
+        todo.extend((y > 0).then(|| i - w));
+        todo.extend((y + 1 < h).then(|| i + w));
+    }
+    found
+}
+
 /// Hue in turns, saturation and value, each 0 to 1.
 pub fn hsv([r, g, b]: Color) -> (f32, f32, f32) {
     let (r, g, b) = (r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0);
