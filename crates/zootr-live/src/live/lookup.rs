@@ -221,6 +221,13 @@ pub fn value(mem: &impl Memory, global: u64, hash: u32) -> Result<Vec<u8>> {
     Ok(value_with(mem, global, hash, &[])?.0)
 }
 
+/// The Int `hash` holds now.
+pub fn int(mem: &impl Memory, global: u64, hash: u32) -> Result<i32> {
+    let bytes = value(mem, global, hash)?;
+    let bytes = bytes.as_slice().try_into().context("an Int is 4 bytes")?;
+    Ok(i32::from_le_bytes(bytes))
+}
+
 /// What `id` holds now, as its own type. An entry the game holds as another
 /// type is refused.
 pub fn read_as<K: Reads>(mem: &impl Memory, global: u64, id: Saved<K>) -> Result<K::Value> {

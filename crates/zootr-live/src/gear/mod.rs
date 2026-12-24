@@ -8,7 +8,7 @@ use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -222,8 +222,7 @@ fn keeping<M: Memory>(
     let Some(hash) = stock else {
         return give();
     };
-    let was = live::value(mem, global, hash)?;
-    let was = i32::from_le_bytes(was.as_slice().try_into().context("a count is 4 bytes")?);
+    let was = live::int(mem, global, hash)?;
     let given = give();
     let kept = live::set(mem, global, hash, &was.to_string());
     given.and(kept)
@@ -310,31 +309,16 @@ pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static 
     Ok(tops(&cells, &on))
 }
 
-/// The hash of Link's count of `item` and its value as read: `None` for
-/// what has no count.
-fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &ItemName) -> Result<Option<(u32, String)>> {
-    let Some(hash) = zootr_game::gamedata::stock(gd, item)? else {
-        return Ok(None);
-    };
-    Ok(Some((
-        hash,
-        live::read(dev.game(), gd, dev.global(), hash)?,
-    )))
-}
-
 /// How many of `item` Link holds: `None` for what has no count.
 pub(crate) fn count<M: Memory>(
     dev: &Dev<M>,
     gd: &GameData,
     item: &ItemName,
 ) -> Result<Option<i32>> {
-    let Some((_, n)) = stock(dev, gd, item)? else {
+    let Some(hash) = zootr_game::gamedata::stock(gd, item)? else {
         return Ok(None);
     };
-    let n = n
-        .parse()
-        .with_context(|| format!("{item}'s count reads {n}"))?;
-    Ok(Some(n))
+    live::int(dev.game(), dev.global(), hash).map(Some)
 }
 
 /// [`equip_item`] of the one of `names` (what `typed` names) Link holds,

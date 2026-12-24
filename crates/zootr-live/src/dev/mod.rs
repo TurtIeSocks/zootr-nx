@@ -446,7 +446,7 @@ impl<M: Memory> Dev<M> {
 
     /// The Int named `name`.
     fn int(&self, name: &str) -> Result<i32> {
-        Ok(i32::from_le_bytes(self.word(live::hash(name)?)?))
+        live::int(&self.game, self.global, live::hash(name)?)
     }
 
     /// One of an item a seed deals, as a chest gives it: a progressive

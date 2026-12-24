@@ -507,7 +507,7 @@ pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported, 
 pub(crate) use hex::hex;
 // A name's hash is GameData's own: the crates below read it too.
 pub use lookup::{
-    Places, Unheld, bools, held_bools, inline, locate, nonzero, read, read_as, set, value,
+    Places, Unheld, bools, held_bools, inline, int, locate, nonzero, read, read_as, set, value,
     value_with, write_as,
 };
 pub use poll::{Baseline, Noise, Poll, texts, words};
