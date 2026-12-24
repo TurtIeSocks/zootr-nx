@@ -308,7 +308,7 @@ fn plain_sale(flow: &mut Flowchart) -> Result<()> {
 /// After the talk reads the placement's item, swap in `SELECTED`'s item if
 /// a plain spot's entry left one there, and clear it. Anyone else's talk
 /// finds it empty and carries on.
-fn hook(flow: &mut Flowchart, items: &[&ItemName]) -> Result<()> {
+fn swap_in_selected(flow: &mut Flowchart, items: &[&ItemName]) -> Result<()> {
     let root = reachable(flow, ROOT)?;
     let mut reads = flows::running(flow, WRITE_ITEM);
     reads.retain(|e| root.contains(e));
@@ -353,7 +353,7 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &ItemName)], scrubs: Asking)
     items.sort();
     items.dedup();
     if !items.is_empty() {
-        hook(flow, &items)?;
+        swap_in_selected(flow, &items)?;
     }
     let root = *calls(flow, ROOT)
         .first()
