@@ -4,6 +4,7 @@
 //! plans spec): each room of an area's map that its picture doesn't show
 //! ([`super::room_plans`]), drawn the same way from its own faces.
 
+use ounce_formats::vec3::bounds;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -191,14 +192,9 @@ impl Sketch {
 /// wall stands past the floor), with [`MARGIN`] round them, and the
 /// picture's size, which keeps the frame's shape.
 fn framed(plan: &Plan, faces: &[usize], on: &[[f32; 3]]) -> ([f32; 4], (usize, usize)) {
-    let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
     let corners = faces.iter().flat_map(|&f| &plan.faces[f].ring);
-    for v in corners.map(|&i| plan.vertices[i]).chain(on.iter().copied()) {
-        for (i, c) in [v[0], v[2]].into_iter().enumerate() {
-            lo[i] = lo[i].min(c);
-            hi[i] = hi[i].max(c);
-        }
-    }
+    let spots = corners.map(|&i| plan.vertices[i]).chain(on.iter().copied());
+    let (lo, hi) = bounds(spots.map(|v| [v[0], v[2]]));
     let extent = [hi[0] - lo[0], hi[1] - lo[1]];
     let pad = extent[0].max(extent[1]) * MARGIN;
     let (w, d) = (extent[0] + 2.0 * pad, extent[1] + 2.0 * pad);

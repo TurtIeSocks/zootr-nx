@@ -5,6 +5,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::Base;
+use ounce_formats::vec3;
 use ounce_romfs::Romfs;
 
 use super::unpacked;
@@ -48,15 +49,8 @@ pub(super) fn poses(
                 };
                 if frames.len() > 1 {
                     let range = |get: &dyn Fn(&Base) -> [f32; 3]| {
-                        let lo = (0..3)
-                            .map(|i| frames.iter().map(|f| get(f)[i]).fold(f32::MAX, f32::min));
-                        let hi = (0..3)
-                            .map(|i| frames.iter().map(|f| get(f)[i]).fold(f32::MIN, f32::max));
-                        format!(
-                            "{:.3?}..{:.3?}",
-                            lo.collect::<Vec<_>>(),
-                            hi.collect::<Vec<_>>()
-                        )
+                        let (lo, hi) = vec3::bounds(frames.iter().map(get));
+                        format!("{lo:.3?}..{hi:.3?}")
                     };
                     println!(
                         "      {} frames  R {}  T {}",
@@ -120,7 +114,7 @@ pub(super) fn bounds(romfs: &Romfs, game: &Path, path: &str, pose: Option<&[f32]
         }
         for shape in ounce_formats::shape_names(data) {
             let points = ounce_formats::positions(data, &shape)?;
-            let (lo, hi) = ounce_formats::vec3::bounds(points.iter().copied());
+            let (lo, hi) = vec3::bounds(points.iter().copied());
             println!("  {shape} {lo:.3?} {hi:.3?}");
             match ounce_formats::lods(data, &shape) {
                 Ok(lods) => {

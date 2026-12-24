@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::vec3::{add, cross, dot, flat_area, length, normalized, scale, sub};
+use ounce_formats::vec3::{add, bounds, cross, dot, flat_area, length, normalized, scale, sub};
 use ounce_romfs::Romfs;
 
 use super::tally;
@@ -119,12 +119,7 @@ pub fn tagged(romfs: &Romfs, game: &Path, tag: &str) -> Result<()> {
                     .split('.')
                     .next()
                     .unwrap_or_default();
-                let low = std::array::from_fn::<f32, 3, _>(|a| {
-                    tagged.iter().map(|v| v[a]).fold(f32::MAX, f32::min)
-                });
-                let high = std::array::from_fn::<f32, 3, _>(|a| {
-                    tagged.iter().map(|v| v[a]).fold(f32::MIN, f32::max)
-                });
+                let (low, high) = bounds(tagged.iter().copied());
                 hits.insert(
                     name.to_owned(),
                     (tagged.len() / 3, m.triangles.len(), low, high),

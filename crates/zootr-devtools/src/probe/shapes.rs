@@ -5,6 +5,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
+use ounce_formats::vec3::bounds;
 use ounce_romfs::Romfs;
 
 use super::tally;
@@ -108,11 +109,7 @@ const SAMPLE: f32 = 0.25;
 /// Of the spots a quarter metre apart inside `solid`'s footprint, how many
 /// have the mesh under them near `y`, and how many there are.
 fn under(mesh: &NavMesh, solid: &Solid, y: f32) -> (usize, usize) {
-    let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
-    for p in &solid.ring {
-        lo = [lo[0].min(p[0]), lo[1].min(p[1])];
-        hi = [hi[0].max(p[0]), hi[1].max(p[1])];
-    }
+    let (lo, hi) = bounds(solid.ring.iter().copied());
     let steps = |i: usize| ((hi[i] - lo[i]) / SAMPLE).ceil() as usize;
     let spots = (0..=steps(0)).flat_map(|i| {
         (0..=steps(1)).map(move |j| [lo[0] + i as f32 * SAMPLE, lo[1] + j as f32 * SAMPLE])

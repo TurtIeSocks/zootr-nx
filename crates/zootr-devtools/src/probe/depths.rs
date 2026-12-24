@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::bounds;
 use ounce_romfs::Romfs;
 
 use super::collision::material;
@@ -91,10 +92,9 @@ impl Floors {
         }
         let mut cells: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
         for (i, (t, _)) in triangles.iter().enumerate() {
-            let lo = |a: usize| t.iter().map(|v| v[a]).fold(f32::MAX, f32::min);
-            let hi = |a: usize| t.iter().map(|v| v[a]).fold(f32::MIN, f32::max);
-            for x in cell(lo(0))..=cell(hi(0)) {
-                for z in cell(lo(2))..=cell(hi(2)) {
+            let (lo, hi) = bounds(*t);
+            for x in cell(lo[0])..=cell(hi[0]) {
+                for z in cell(lo[2])..=cell(hi[2]) {
                     cells.entry((x, z)).or_default().push(i);
                 }
             }
@@ -177,12 +177,7 @@ pub fn depths(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
 }
 
 fn report(kind: &str, w: &Water, floors: &Floors) {
-    let (lo, hi) = (w.corners.iter()).fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), c| {
-        (
-            [lo[0].min(c[0]), lo[1].min(c[1])],
-            [hi[0].max(c[0]), hi[1].max(c[1])],
-        )
-    });
+    let (lo, hi) = bounds(w.corners);
     let step = STEP.max(((hi[0] - lo[0]) * (hi[1] - lo[1]) / MOST).sqrt());
     let (mut depths, mut nothing, mut bank) = (vec![], 0, 0);
     let mut by: BTreeMap<usize, usize> = BTreeMap::new();

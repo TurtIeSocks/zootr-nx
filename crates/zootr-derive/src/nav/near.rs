@@ -3,7 +3,7 @@
 //! triangles, and a line looks only inside the boxes its own bounds touch.
 
 use ounce_formats::par_join;
-use ounce_formats::vec3::add;
+use ounce_formats::vec3::{add, bounds};
 
 use super::floors::Tri;
 
@@ -39,21 +39,11 @@ pub struct Near {
     ids: Vec<u32>,
 }
 
-/// The lowest and highest of `points` on each axis.
-fn bounds<'p>(points: impl Iterator<Item = &'p [f32; 3]>) -> ([f32; 3], [f32; 3]) {
-    points.fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), v| {
-        (
-            std::array::from_fn(|i| lo[i].min(v[i])),
-            std::array::from_fn(|i| hi[i].max(v[i])),
-        )
-    })
-}
-
 impl Near {
     /// The tree of `triangles`.
     pub fn of(triangles: impl Iterator<Item = Tri>) -> Self {
         let given: Vec<Tri> = triangles.collect();
-        let boxes: Vec<_> = given.iter().map(|t| bounds(t.iter())).collect();
+        let boxes: Vec<_> = given.iter().map(|t| bounds(t.iter().copied())).collect();
         let lay = Lay {
             middles: boxes.iter().map(|(lo, hi)| add(*lo, *hi)).collect(),
             boxes,
@@ -251,7 +241,7 @@ impl Lay {
             };
         }
         let middle = |i: &u32| &self.middles[*i as usize];
-        let (from, to) = bounds(order.iter().map(middle));
+        let (from, to) = bounds(order.iter().map(middle).copied());
         let axis = (0..3)
             .max_by(|&i, &j| (to[i] - from[i]).total_cmp(&(to[j] - from[j])))
             .unwrap_or(0);

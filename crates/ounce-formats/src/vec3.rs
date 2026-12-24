@@ -54,10 +54,10 @@ pub fn normalized(a: [f32; 3]) -> [f32; 3] {
     scale(a, 1.0 / dot(a, a).sqrt())
 }
 
-/// The lowest and the highest of `points` on each axis. With no points the
-/// lowest is over the highest.
-pub fn bounds(points: impl IntoIterator<Item = [f32; 3]>) -> ([f32; 3], [f32; 3]) {
-    let none = ([f32::MAX; 3], [f32::MIN; 3]);
+/// The lowest and the highest of `points` on each of their axes, however
+/// many. With no points the lowest is over the highest.
+pub fn bounds<const N: usize>(points: impl IntoIterator<Item = [f32; N]>) -> ([f32; N], [f32; N]) {
+    let none = ([f32::MAX; N], [f32::MIN; N]);
     points.into_iter().fold(none, |(lo, hi), p| {
         (
             std::array::from_fn(|i| lo[i].min(p[i])),
@@ -104,8 +104,10 @@ mod tests {
         let all = corners(lo, hi);
         assert_eq!((all[0], all[1], all[7]), (lo, [1.0, -2.0, 0.0], hi));
         assert_eq!(bounds(all), (lo, hi));
-        let (lo, hi) = bounds([]);
+        let (lo, hi) = bounds::<3>([]);
         assert!(lo[0] > hi[0]);
+        let flat = bounds([[1.0, -2.0], [-1.0, 5.0]]);
+        assert_eq!(flat, ([-1.0, -2.0], [1.0, 5.0]));
     }
 
     #[test]

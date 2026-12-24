@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::vec3::{cross, dot, sub};
+use ounce_formats::vec3::{bounds, cross, dot, sub};
 use ounce_formats::{Texture, attribute, paths, shape_names, triangles};
 
 use super::unpacked;
@@ -47,18 +47,13 @@ pub(super) fn uvs(
                 }
             };
             let mut rgba = vec![0u8; SIDE * SIDE * 4];
-            let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
+            let corners = tris.as_chunks::<3>().0.iter().flatten();
+            let (lo, hi) = bounds(corners.map(|&i| [uv[i][0], uv[i][1]]));
             let mut stretch = Stretch::default();
             let mut heights = Heights::default();
             let mut rows = String::new();
             for tri in tris.as_chunks::<3>().0 {
                 let at = [tri[0], tri[1], tri[2]].map(|i| [uv[i][0], uv[i][1]]);
-                for p in &at {
-                    for k in 0..2 {
-                        lo[k] = lo[k].min(p[k]);
-                        hi[k] = hi[k].max(p[k]);
-                    }
-                }
                 stretch.add(tri.map(|i| position[i]), at);
                 for i in tri {
                     heights.add(uv[*i][1], position[*i][1]);
