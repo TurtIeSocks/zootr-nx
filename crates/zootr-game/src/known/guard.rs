@@ -218,7 +218,6 @@ mod tests {
 
     #[test]
     fn no_game_name_is_written_as_text() {
-        needs_names!();
         let found = scan(&root(), |_| false).unwrap().shaped;
         assert!(
             found.is_empty(),
