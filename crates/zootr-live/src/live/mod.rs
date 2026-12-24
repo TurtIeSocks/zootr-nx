@@ -104,6 +104,12 @@ pub trait Memory {
 
     fn write(&self, at: u64, data: &[u8]) -> Result<()>;
 
+    /// A write that still goes out once the caller is out of time, and waits
+    /// a second at most: what takes back a request the caller gave up on.
+    fn write_late(&self, at: u64, data: &[u8]) -> Result<()> {
+        self.write(at, data)
+    }
+
     /// Each range's bytes: over a bridge, in as few requests as it takes.
     fn read_many(&self, ranges: &[(u64, usize)]) -> Result<Vec<Vec<u8>>> {
         ranges.iter().map(|&(at, len)| self.read(at, len)).collect()
@@ -168,6 +174,10 @@ impl<M: Memory + ?Sized> Memory for &M {
 
     fn write(&self, at: u64, data: &[u8]) -> Result<()> {
         (**self).write(at, data)
+    }
+
+    fn write_late(&self, at: u64, data: &[u8]) -> Result<()> {
+        (**self).write_late(at, data)
     }
 
     fn read_many(&self, ranges: &[(u64, usize)]) -> Result<Vec<Vec<u8>>> {

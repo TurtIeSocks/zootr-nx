@@ -82,8 +82,8 @@ impl fmt::Display for Unpicked {
 
 impl std::error::Error for Unpicked {}
 
-/// The event manager answered 0 to a give, take or quest step, so it isn't
-/// known to have run: a typed failure.
+/// The event manager answered 0 to a give, take or quest step: nothing ran,
+/// so asking again can't do it twice. A typed failure.
 #[derive(Debug)]
 pub struct Declined;
 
@@ -95,10 +95,13 @@ impl fmt::Display for Declined {
 
 impl std::error::Error for Declined {}
 
-/// What a request the event manager answered 0 to did. Its event may run
-/// anyway: the hook counts a trap answered so as sprung, yet asks again for
-/// a rescue's map change.
+/// What a request the event manager answered 0 to did: it answers so only
+/// when it queues nothing.
 pub(super) const UNANSWERED: &str = "sent, but the event manager answered 0";
+
+/// What's left to say of a request that wasn't answered or taken back.
+const MAYBE: &str = "it may still take effect";
+
 /// The error for a refusal, or `None` when the hook did it.
 fn refusal(outcome: Outcome) -> Option<anyhow::Error> {
     let why = match outcome {
@@ -241,12 +244,18 @@ impl<M: Memory> Dev<M> {
             Request::AgeHere => SWAP_WAIT,
             _ => WAIT,
         };
-        // A request nobody waits on any more mustn't run later.
-        let cancel = || self.game.write(field(offset_of!(Mailbox, ask)), &[0; 4]);
+        // A request nobody waits on any more mustn't run later, and what
+        // ended the wait may be the caller's own time.
+        let cancel = || (self.game).write_late(field(offset_of!(Mailbox, ask)), &[0; 4]);
         loop {
             let polled = Instant::now();
-            let both = (self.game.read(field(answered), outcome + 4 - answered))
-                .inspect_err(|_| drop(cancel()))?;
+            let both =
+                (self.game.read(field(answered), outcome + 4 - answered)).map_err(
+                    |e| match cancel() {
+                        Ok(()) => e,
+                        Err(_) => e.context(format!("the request couldn't be taken back: {MAYBE}")),
+                    },
+                )?;
             let word =
                 |at: usize| u32::from_le_bytes(both[at - answered..][..4].try_into().unwrap());
             if word(answered) == asked {
@@ -259,7 +268,7 @@ impl<M: Memory> Dev<M> {
                 let taken = self.game.u32(field(offset_of!(Mailbox, taken)))?;
                 ensure!(
                     taken != asked,
-                    "Link picked the request up and hasn't answered: it may still take effect"
+                    "Link picked the request up and hasn't answered: {MAYBE}"
                 );
                 return Err(Unpicked.into());
             }
@@ -272,7 +281,10 @@ impl<M: Memory> Dev<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
+
     use crate::dev::tests::{fake_main, hooked, hooked_on};
+    use crate::live::OutOfTime;
     use crate::live::tests::Fake;
     use oot_api::GotoHyruleCastle;
     use zootr_game::game::Release;
@@ -358,21 +370,35 @@ mod tests {
     }
 
     /// A hook that claims a request and never answers it, or one whose
-    /// answer can't be read.
+    /// answer can't be read: the caller is out of time, so nothing but a
+    /// late write goes out after, if `listens`.
     struct Stalls {
         fake: Fake,
         mail: u64,
         claims: bool,
+        listens: bool,
+        late: Cell<bool>,
     }
 
     impl Memory for Stalls {
         fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
             let answer = self.mail + offset_of!(Mailbox, answered) as u64;
-            ensure!(self.claims || at != answer, "the game is gone");
+            if !self.claims && at == answer {
+                self.late.set(true);
+                return Err(OutOfTime.into());
+            }
             self.fake.read(at, len)
         }
 
+        fn write_late(&self, at: u64, data: &[u8]) -> Result<()> {
+            ensure!(self.listens, "the game is gone");
+            self.fake.write(at, data)
+        }
+
         fn write(&self, at: u64, data: &[u8]) -> Result<()> {
+            if self.late.get() {
+                return Err(OutOfTime.into());
+            }
             self.fake.write(at, data)?;
             if self.claims && at == self.mail + offset_of!(Mailbox, asked) as u64 {
                 let taken = self.mail + offset_of!(Mailbox, taken) as u64;
@@ -382,25 +408,40 @@ mod tests {
         }
     }
 
-    fn stalling(claims: bool) -> Dev<Stalls> {
+    fn stalling(claims: bool, listens: bool) -> Dev<Stalls> {
         let main = fake_main(Release::V111);
         let mail = main.shared(offset_of!(Shared, dev));
         let fake = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
-        Dev::unchecked(Stalls { fake, mail, claims }, main)
+        let late = Cell::new(false);
+        let stalls = Stalls {
+            fake,
+            mail,
+            claims,
+            listens,
+            late,
+        };
+        Dev::unchecked(stalls, main)
     }
 
     #[test]
     fn a_request_the_hook_claimed_isnt_reported_unpicked() {
-        let err = stalling(true).link().unwrap_err();
+        let err = stalling(true, true).link().unwrap_err();
         assert!(!err.is::<Unpicked>(), "{err:#}");
         assert!(err.to_string().contains("may still take effect"), "{err}");
     }
 
     #[test]
-    fn a_failed_look_for_the_answer_cancels_the_request() {
-        let dev = stalling(false);
-        assert_eq!(dev.link().unwrap_err().to_string(), "the game is gone");
+    fn a_request_whose_caller_ran_out_of_time_is_taken_back() {
+        let dev = stalling(false, true);
+        assert_eq!(dev.link().unwrap_err().to_string(), "out of time");
         let ask = dev.mailbox() + offset_of!(Mailbox, ask) as u64;
         assert_eq!(dev.game.u32(ask).unwrap(), 0);
+    }
+
+    #[test]
+    fn a_request_that_cant_be_taken_back_says_so() {
+        let err = stalling(false, false).link().unwrap_err();
+        assert!(err.to_string().contains(MAYBE), "{err}");
+        assert!(err.is::<OutOfTime>(), "{err:#}");
     }
 }
