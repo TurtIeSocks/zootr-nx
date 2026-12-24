@@ -113,7 +113,9 @@ pub fn rename_actor(
     actor: &str,
     instance: impl FnOnce(&str) -> String,
 ) -> Result<()> {
-    let params = params_mut(&mut flow.events[at as usize].kind);
+    let kind = &mut flow.events[at as usize].kind;
+    ensure!(params_of(kind).is_some(), "event {at} takes no params");
+    let params = params_mut(kind);
     let held = held_mut(params, key).with_context(|| format!("event {at} has no {key}"))?;
     let Value::ActorId { name, secondary } = held else {
         bail!("{key} isn't an actor");
@@ -265,6 +267,18 @@ mod tests {
         );
         let single = rel(actor::NPC_KAEPORA_LAKE_HYLIA);
         assert_eq!(copies(&romfs, &single), [single]);
+    }
+
+    #[test]
+    fn renaming_the_actor_of_an_event_with_none_is_an_error() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let data = romfs.read(&rel(actor::NPC_KAEPORA_LAKE_HYLIA)).unwrap();
+        let mut flow = Flowchart::parse(&data).unwrap().unwrap();
+        flow.events[0].kind = EventKind::Join { next: None };
+        let renamed = rename_actor(&mut flow, 0, "FakeKey", "FakeActor", str::to_owned);
+        assert!(renamed.is_err());
     }
 
     /// Moves one link of each kind somewhere else, then reads the file back.
