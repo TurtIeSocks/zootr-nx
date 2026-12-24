@@ -34,7 +34,7 @@ impl std::error::Error for Own {}
 pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
     let mut pack = Pack::open(file)?;
     let with = |ext: &str| -> Vec<String> {
-        (pack.names.iter())
+        (pack.names().iter())
             .filter(|n| n.to_ascii_lowercase().ends_with(ext))
             .cloned()
             .collect()
@@ -118,19 +118,19 @@ fn bare(path: &str) -> &str {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use std::io::Write;
+    use zootr_game::zip::Builder;
 
     use super::*;
 
     /// A zip of `files`.
     pub(crate) fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
-        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let mut zip = Builder::new();
         for (name, bytes) in files {
-            zip.start_file(*name, zip::write::SimpleFileOptions::default())
-                .unwrap();
-            zip.write_all(bytes).unwrap();
+            zip.add((*name).to_owned(), bytes.to_vec());
         }
-        zip.finish().unwrap().into_inner()
+        let mut out = vec![];
+        zip.write(&mut out).unwrap();
+        out
     }
 
     /// The tracks of `files` zipped as a pack in scratch folder `name`.

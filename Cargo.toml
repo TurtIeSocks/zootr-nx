@@ -25,7 +25,6 @@ symphonia = { version = "0.6", default-features = false, features = ["ogg", "vor
 # Ship's `.o2r` music packs: zip files of XML and audio, some of it Opus.
 opus-pure = "0.2"
 roxmltree = "0.21"
-zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 thiserror = "2"
 toml = "1"
 roead = { version = "1.0.0", default-features = false, features = ["byml", "sarc"] }

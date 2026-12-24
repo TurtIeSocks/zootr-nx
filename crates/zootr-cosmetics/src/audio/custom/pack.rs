@@ -10,13 +10,13 @@
 
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::Read;
 use std::path::Path;
 use std::sync::{LazyLock, Mutex};
 
 use anyhow::{Context, Result, bail, ensure};
 use roxmltree::{Document, Node};
 use sha2::{Digest, Sha256};
+use zootr_game::zip::Archive;
 
 use super::decode::{self, Loop, Pcm};
 use super::sequence::{self, FONTS};
@@ -97,10 +97,10 @@ pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
 /// [`tracks`], read from the file.
 fn read_tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
     let mut pack = Pack::open(file)?;
-    let by_crc: HashMap<u64, String> = (pack.names.iter())
+    let by_crc: HashMap<u64, String> = (pack.names().iter())
         .map(|name| (crc64(name.as_bytes()), name.clone()))
         .collect();
-    let songs: Vec<String> = (pack.names.iter())
+    let songs: Vec<String> = (pack.names().iter())
         .filter_map(|name| name.strip_prefix(MUSIC))
         .filter(|name| !name.is_empty() && !name.contains('/'))
         .map(str::to_owned)
@@ -322,19 +322,16 @@ fn opus(bytes: &[u8]) -> bool {
 }
 
 /// A pack open for reading.
-pub(super) struct Pack {
-    zip: zip::ZipArchive<File>,
-    /// Its files' paths.
-    pub names: Vec<String>,
-}
+pub(super) struct Pack(Archive<File>);
 
 impl Pack {
     pub fn open(file: &Path) -> Result<Self> {
-        let zip = zip::ZipArchive::new(File::open(file)?).context("not a zip")?;
-        let names = (zip.file_names())
-            .map(|n| n.map(|n| n.into_owned()))
-            .collect::<Result<_, _>>()?;
-        Ok(Self { zip, names })
+        Ok(Self(Archive::open(File::open(file)?)?))
+    }
+
+    /// Its files' paths.
+    pub fn names(&self) -> &[String] {
+        &self.0.names
     }
 
     /// The file at `path`, when it's no larger than [`LARGEST`].
@@ -344,11 +341,9 @@ impl Pack {
 
     /// The file at `path`, when it's no larger than `most` bytes.
     pub fn read_most(&mut self, path: &str, most: u64) -> Result<Vec<u8>> {
-        let file = (self.zip.by_name(path)).with_context(|| format!("no {path} in the pack"))?;
-        ensure!(file.size() <= most, "{path} is over {most} bytes");
-        let mut bytes = Vec::with_capacity(file.size() as usize);
-        file.take(most).read_to_end(&mut bytes)?;
-        Ok(bytes)
+        let size = (self.0.size(path)).with_context(|| format!("no {path} in the pack"))?;
+        ensure!(size <= most, "{path} is over {most} bytes");
+        self.0.read(path)
     }
 
     /// The resource description at `path`, counted in `digest`.
@@ -396,13 +391,11 @@ fn crc64(bytes: &[u8]) -> u64 {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use std::io::Write;
-
     use opus_pure::{Application, MAX_PACKET_BYTES, OggOpusWriter, OpusEncoder, OpusHead};
 
     use super::*;
-    use crate::audio::custom::LONGEST_LOOP;
     use crate::audio::custom::decode::tests::wav;
+    use crate::audio::custom::{LONGEST_LOOP, ootrs};
     use crate::audio::n64::fixture::{ONE_NOTE, rom_with};
 
     /// A tone of `secs` at `rate`, `pitch` cycles a second.
@@ -565,13 +558,8 @@ pub(crate) mod tests {
                 opus_file(&tone(48_000, 1.0, pitch)),
             ));
         }
-        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-        for (name, bytes) in files {
-            zip.start_file(name, zip::write::SimpleFileOptions::default())
-                .unwrap();
-            zip.write_all(&bytes).unwrap();
-        }
-        zip.finish().unwrap().into_inner()
+        let files: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (&**n, &**b)).collect();
+        ootrs::tests::zip(&files)
     }
 
     /// [`fixture`] written to `Fake.o2r` in scratch folder `name`.
@@ -722,7 +710,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_pack_of_no_songs_says_so() {
-        let bytes = crate::audio::custom::ootrs::tests::zip(&[("textures/Fake", b"x")]);
+        let bytes = ootrs::tests::zip(&[("textures/Fake", b"x")]);
         let (_dir, file) = packed("zootr-custom-pack-empty", &bytes);
         let err = tracks(&file).unwrap_err().to_string();
         assert_eq!(err, "no songs in it, under custom/music/");
