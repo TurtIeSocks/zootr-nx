@@ -26,7 +26,7 @@ use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use crate::said::{ANOTHER_START, GAME_UP};
-use crate::{Said, Server};
+use crate::{Said, Server, lock};
 
 /// `start`'s arguments through the relay: the server's, and the start
 /// itself when it isn't written yet.
@@ -148,7 +148,7 @@ impl ClientHandler for Notes {
         params: ProgressNotificationParam,
         _: NotificationContext<RoleClient>,
     ) {
-        let to = self.0.lock().unwrap().clone();
+        let to = lock(&self.0).clone();
         if let Some((peer, token)) = to {
             let mut params = params;
             params.progress_token = token;
@@ -339,7 +339,7 @@ impl<S: Spawn> Relay<S> {
         let request = ClientRequest::CallToolRequest(CallToolRequest::new(params));
         let mut options = PeerRequestOptions::no_options();
         if let Some(token) = context.meta.get_progress_token() {
-            *self.notes.0.lock().unwrap() = Some((context.peer.clone(), token.clone()));
+            *lock(&self.notes.0) = Some((context.peer.clone(), token.clone()));
             options.meta = Some(RequestMetaObject::with_progress_token(token));
         }
         let sent = child.client.send_cancellable_request(request, options);
@@ -351,7 +351,7 @@ impl<S: Spawn> Relay<S> {
             answer = &mut sent.rx => Some(answer.unwrap_or(Err(ServiceError::TransportClosed))),
             () = context.ct.cancelled() => None,
         };
-        *self.notes.0.lock().unwrap() = None;
+        *lock(&self.notes.0) = None;
         match answer {
             Some(Ok(ServerResult::CallToolResult(result))) => result,
             Some(Ok(other)) => lost(&format!("it answered {other:?}")),
