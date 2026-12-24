@@ -13,9 +13,9 @@ use crate::known::{ItemName, Name, field};
 mod clone;
 mod tables;
 
+pub use crate::rsdb::{insert, number, row, row_id};
 pub use clone::{Added, CopyFile, clone_pack, write_clone};
-pub use tables::{PLAIN_DEAL, insert, number, row_id, runs, target};
-pub use tables::{Tables, row};
+pub use tables::{PLAIN_DEAL, Tables, runs, target};
 
 /// How every enemy's name starts.
 pub const ENEMY: &str = "Enemy_";

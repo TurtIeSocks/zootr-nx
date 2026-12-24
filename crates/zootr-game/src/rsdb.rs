@@ -4,11 +4,10 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, Fields};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 pub use zootr_raw::events::{ROW_ID, Runs, events, path, runs};
 
-use crate::actors::{insert, row};
 use crate::known::{Name, field};
 
 /// Names each event's flow and entry point.
@@ -21,6 +20,53 @@ const ENTRY: &Name = field::ENTRY_POINT_NAME;
 /// An event row's component list: what the event pauses, hides and
 /// takes part in.
 const LIST: &Name = field::EVENT_SETTING_COMPONENT_LIST;
+
+/// A table row's id, empty where it has none.
+pub fn row_id(row: &Byml) -> &str {
+    row.text(ROW_ID).unwrap_or_default()
+}
+
+/// Where row `id` sits in `rows`, sorted by id.
+fn position(rows: &[Byml], id: &str) -> Result<usize> {
+    let at = rows.partition_point(|r| row_id(r) < id);
+    let found = rows.get(at).is_some_and(|r| row_id(r) == id);
+    found.then_some(at).with_context(|| format!("no row {id}"))
+}
+
+pub fn row(doc: &BymlDoc, id: &str) -> Result<BymlMap> {
+    let rows = doc.root.as_array()?;
+    Ok(rows[position(rows, id)?].as_map()?.clone())
+}
+
+/// Row `id` of `doc`, to change.
+pub(crate) fn row_mut<'a>(doc: &'a mut BymlDoc, id: &str) -> Result<&'a mut BymlMap> {
+    let rows = doc.root.as_mut_array()?;
+    let at = position(rows, id)?;
+    Ok(rows[at].as_mut_map()?)
+}
+
+pub fn insert(doc: &mut BymlDoc, id: &str, mut row: BymlMap) -> Result<()> {
+    row.insert(ROW_ID.into(), Byml::String(id.into()));
+    let rows = doc.root.as_mut_array()?;
+    let at = rows.partition_point(|r| row_id(r) < id);
+    ensure!(
+        rows.get(at).is_none_or(|r| row_id(r) != id),
+        "a row {id} already"
+    );
+    rows.insert(at, Byml::Map(row));
+    Ok(())
+}
+
+pub fn number(b: &Byml) -> i64 {
+    match b {
+        Byml::I32(n) => *n as i64,
+        Byml::U32(n) => *n as i64,
+        Byml::I64(n) => *n,
+        Byml::U64(n) => *n as i64,
+        _ => 0,
+    }
+}
+
 /// The `Tag` table: a bit per actor and tag, the actors in `PathList` as
 /// three parts each (folder, name, suffix) sorted by their whole path, the
 /// tags in `TagList`. `RankTable` counts, for each tag and each run of 32
@@ -314,6 +360,26 @@ mod tests {
     use crate::known::{actor, field, item};
 
     /// Each actor's path is three strings, so a list cut short is damaged.
+    fn rows(ids: &[&str]) -> Vec<Byml> {
+        let row = |id: &str| {
+            let mut row = BymlMap::default();
+            row.insert(ROW_ID.into(), Byml::String(id.into()));
+            Byml::Map(row)
+        };
+        ids.iter().map(|id| row(id)).collect()
+    }
+
+    #[test]
+    fn a_missing_row_has_no_position_to_replace() {
+        let rows = rows(&["FakeA", "FakeC"]);
+        assert_eq!(position(&rows, "FakeA").unwrap(), 0);
+        assert_eq!(position(&rows, "FakeC").unwrap(), 1);
+        // Between rows and past the end, where `replace` once overwrote
+        // FakeC or indexed out of bounds.
+        assert!(position(&rows, "FakeB").is_err());
+        assert!(position(&rows, "FakeD").is_err());
+    }
+
     #[test]
     fn a_tag_table_with_part_of_a_path_is_an_error() {
         needs_names!();
