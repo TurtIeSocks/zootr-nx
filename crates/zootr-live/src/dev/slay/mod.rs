@@ -19,7 +19,7 @@ use ounce_formats::vec3::dist;
 use ounce_formats::{BymlMap, paths};
 use ounce_romfs::{ActorPack, Romfs};
 
-use super::Dev;
+use super::{Dev, body};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
 use crate::target::Refused::Unplaced;
@@ -632,20 +632,12 @@ pub(crate) fn death_event(romfs: &Romfs, actor: &str) -> Result<Option<String>> 
     Ok(pack.resolve(&file)?.as_ref().and_then(died))
 }
 
-/// `map`'s entry for `key`, matched by hash: the dump's name tables don't
-/// spell every key out (`Die` reads back as its hash).
-fn entry<'a>(map: &'a BymlMap, key: &Name) -> Option<&'a ounce_formats::Byml> {
-    map.iter()
-        .find(|(k, _)| zootr_game::known::hash(k) == key.0)
-        .map(|(_, v)| v)
-}
-
 /// The event a boss parameter file's `Die` entry names, by its file's stem:
 /// `Work/Event/EventSetting/NAME.engine__….gyml` is `NAME`.
 fn died(param: &BymlMap) -> Option<String> {
-    let at = |map: &BymlMap, key: &Name| entry(map, key)?.as_map().ok().cloned();
+    let at = |map: &BymlMap, key: &Name| body::key(map, key)?.as_map().ok().cloned();
     let die = at(&at(param, field::EVENT_START_PARAMETERS)?, field::DIE)?;
-    let path = entry(&die, field::EVENT_NAME)?.as_string().ok()?;
+    let path = body::key(&die, field::EVENT_NAME)?.as_string().ok()?;
     Some(paths::stem(path).to_owned())
 }
 

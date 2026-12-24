@@ -39,10 +39,10 @@ impl Body {
 
 /// The value under key `name` in `map`, matched by hash: short keys
 /// (`Max`, `X`) are under the name loader's 4-byte floor and in no table.
-pub fn key(map: &BymlMap, name: &Name) -> Option<Byml> {
+pub fn key<'a>(map: &'a BymlMap, name: &Name) -> Option<&'a Byml> {
     (map.iter())
         .find(|(k, _)| known::hash(k) == name.0)
-        .map(|(_, v)| v.clone())
+        .map(|(_, v)| v)
 }
 
 /// `[x, y, z]` from a map of `X`, `Y` and `Z`.
