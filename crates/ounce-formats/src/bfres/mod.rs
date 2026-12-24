@@ -395,6 +395,14 @@ impl<'a> Buffer<'a> {
             buffer.start + buffer.stride * buffer.count <= (pool.start + pool.size).min(data.len()),
             "{shape}: vertices past the pool"
         );
+        for a in attr_records(data, v)? {
+            let slot = a.slot(data)?;
+            ensure!(
+                slot.offset + slot.width() <= buffer.stride,
+                "{shape}: an attribute at {} past its vertex",
+                slot.offset
+            );
+        }
         Ok(buffer)
     }
 
@@ -552,6 +560,62 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A model of one shape `s` hung on bone `bone`, its one bone and
+    /// rigid matrix `matrix`, and two vertices of 16 bytes holding `_p0` at
+    /// `offset`, in a pool of `pool` bytes.
+    fn model(offset: u16, bone: u16, matrix: u16, pool: u32) -> Vec<u8> {
+        let mut data = vec![0; 0x240];
+        let mut put = |at: usize, v: &[u8]| data[at..at + v.len()].copy_from_slice(v);
+        let (shape, name, attribute, stride) = (0x10, 0xc0, 0x110, 0xd0);
+        let (info, vertex, skeleton, bones, list) = (0x100u64, 0x120, 0x180, 0x1c0, 0x218);
+        put(shape, b"FSHP");
+        put(shape + SHAPE_NAME, &(name as u64).to_le_bytes());
+        put(shape + SHAPE_VERTICES, &(vertex as u64).to_le_bytes());
+        put(shape + 0x54, &bone.to_le_bytes());
+        put(name, b"\x01\0s");
+        put(0xc8, b"\x03\0_p0");
+        put(stride, &16u32.to_le_bytes());
+        put(0xb0, &info.to_le_bytes());
+        put(info as usize + 4, &pool.to_le_bytes());
+        put(info as usize + 8, &0x220u64.to_le_bytes());
+        put(attribute, &0xc8u64.to_le_bytes());
+        put(attribute + 8, &FLOAT3.to_le_bytes());
+        put(attribute + 12, &offset.to_le_bytes());
+        put(
+            vertex + VERTEX_ATTRIBUTES,
+            &(attribute as u64).to_le_bytes(),
+        );
+        put(vertex + VERTEX_STRIDES, &(stride as u64).to_le_bytes());
+        put(vertex + VERTEX_ATTRIBUTE_COUNT, &[1, 1]);
+        put(vertex + VERTEX_COUNT, &2u32.to_le_bytes());
+        // The skeleton: its bones and matrix list, and one of each.
+        put(skeleton, b"FSKL");
+        put(skeleton + 0x10, &(bones as u64).to_le_bytes());
+        put(skeleton + 0x18, &(list as u64).to_le_bytes());
+        put(skeleton + 0x38, &1u16.to_le_bytes());
+        put(skeleton + 0x3c, &1u16.to_le_bytes());
+        put(bones, &(name as u64).to_le_bytes());
+        put(bones + 0x22, &[0xff; 4]);
+        put(list, &matrix.to_le_bytes());
+        data
+    }
+
+    #[test]
+    fn refuses_what_a_model_points_past() {
+        let good = model(4, 0, 0, 0x20);
+        assert_eq!(attributes(&good, "s").unwrap()[0].offset, 4);
+        assert!(skinned_lods(&good, "s").unwrap().is_empty());
+        // `_p0` runs past the vertex.
+        assert!(attributes(&model(8, 0, 0, 0x20), "s").is_err());
+        assert!(attributes(&model(20, 0, 0, 0x20), "s").is_err());
+        // The pool runs past the file.
+        assert!(Pool::read(&model(4, 0, 0, 0x40)).is_err());
+        // The shape hangs from a bone the skeleton lacks, and a matrix
+        // stands for one.
+        assert!(skinned_lods(&model(4, 9, 0, 0x20), "s").is_err());
+        assert!(skeleton(&model(4, 0, 9, 0x20)).is_err());
+    }
 
     #[test]
     fn an_attribute_search_reads_records_up_to_its_match() {

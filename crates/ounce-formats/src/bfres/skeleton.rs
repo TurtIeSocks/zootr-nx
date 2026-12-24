@@ -223,6 +223,10 @@ fn read(data: &[u8], at: usize) -> Result<Skeleton> {
     let matrices: Vec<usize> = (0..count)
         .map(|i| Ok(r.u16(list + 2 * i)? as usize))
         .collect::<Result<_>>()?;
+    ensure!(
+        matrices.iter().all(|&m| m < names.len()),
+        "a matrix for a bone past the skeleton"
+    );
     for (b, name) in names.iter().enumerate() {
         let field = r.u16(first + BONE_SIZE * b + BONE_SMOOTH)?;
         let listed = matrices[..smooth].iter().position(|&m| m == b);
