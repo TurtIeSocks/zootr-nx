@@ -20,7 +20,8 @@ fn pc_build(release: Release) -> std::path::PathBuf {
 /// cheats can't write over. A word that holds the dump's original here
 /// is one it left alone.
 pub(super) fn pc_main(release: Release) -> Option<Vec<u8>> {
-    std::fs::read(pc_build(release).join("main.patched.bin")).ok()
+    let read = std::fs::read(pc_build(release).join("main.patched.bin"));
+    read.ok().or_else(|| crate::game::skipped("Mac main"))
 }
 
 /// Each build's rooms are as the dump has them in the Mac's game, so
@@ -56,6 +57,7 @@ fn the_mac_game_lays_out_main_as_the_regions_say() {
     for h in Hook::all() {
         let file = pc_build(h.release).join("main.fixups.tsv");
         let Ok(text) = std::fs::read_to_string(file) else {
+            crate::game::skipped::<()>("Mac main");
             continue;
         };
         let fixup = |key: &str| {
