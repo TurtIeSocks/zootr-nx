@@ -130,6 +130,7 @@ fn each_mesh(
 ) -> Result<()> {
     const DIR: &str = "Phive/Shape/Dcc/";
     zootr_game::game::each_where(
+        romfs,
         game,
         |path| path.starts_with(DIR) && path.contains(part),
         |path, data| {

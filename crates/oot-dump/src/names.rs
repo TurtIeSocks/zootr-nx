@@ -95,7 +95,10 @@ pub fn abilities(root: &Path) -> Result<Words> {
 /// Every area of the workspace at `root`: a folder of the logic data.
 pub fn areas(root: &Path) -> Result<Words> {
     let files = files(root, AREAS, |_| true)?;
-    let folder = |rel: &str| Some(rel.strip_prefix(AREAS)?.split('/').nth(1)?.to_owned());
+    let folder = |rel: &str| {
+        let under = rel.strip_prefix(AREAS)?.strip_prefix('/')?;
+        under.split_once('/').map(|(dir, _)| dir.to_owned())
+    };
     let folders: BTreeSet<String> = files.iter().filter_map(|(rel, _)| folder(rel)).collect();
     let mut found = Words::new();
     folders.iter().try_for_each(|area| name(&mut found, area))?;
@@ -350,6 +353,8 @@ mod tests {
                 ("fake-hill/checks.toml", ""),
                 ("fake-hill/room-1/links.toml", ""),
                 ("fake-lake/place.toml", ""),
+                // A file beside the areas is none of them.
+                (".FakeStore", ""),
             ],
         );
         let read = areas(&ws).unwrap();

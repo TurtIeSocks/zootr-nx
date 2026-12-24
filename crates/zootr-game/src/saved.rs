@@ -180,7 +180,7 @@ mod tests {
     fn written(ids: BTreeSet<u32>) -> Vec<String> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut paths = vec![];
-        files(&root, "rs", &mut paths);
+        files(&root, "rs", &mut paths).unwrap();
         let texts: Vec<_> = (paths.into_iter())
             .filter(|p| !p.ends_with("zootr-hook/src/saved.rs"))
             .map(|p| {

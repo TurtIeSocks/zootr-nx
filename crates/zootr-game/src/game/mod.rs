@@ -50,9 +50,6 @@ pub const SUBTREES: [&str; 9] = [
 /// Overrides where extracted dumps are cached.
 const ENV: &str = "ZOOTR_CACHE";
 
-/// Held while extracting, so a second caller waits and reuses the result.
-static EXTRACTING: Mutex<()> = Mutex::new(());
-
 /// Where extracted dumps and what's built from them are cached.
 pub fn cache() -> Result<PathBuf> {
     match std::env::var_os(ENV) {
@@ -132,10 +129,10 @@ fn romfs(nup: &Nup, release: Option<Release>) -> Result<(nup_format::Dir, Releas
 /// A `.nup` as it was opened: its path, size and when it was written.
 type Opened = (PathBuf, u64, Option<std::time::SystemTime>);
 
-/// An open `.nup`, with its romfs's files listed once a read walks them.
+/// An open `.nup`, with each release's romfs listed once a read walks it.
 struct Dump {
     nup: Arc<Nup>,
-    files: OnceLock<Vec<(String, nup_format::File)>>,
+    files: [OnceLock<Vec<(String, nup_format::File)>>; 2],
 }
 
 impl std::ops::Deref for Dump {
@@ -147,15 +144,17 @@ impl std::ops::Deref for Dump {
 }
 
 impl Dump {
-    /// Every file of its romfs by its path, in the order a walk meets
-    /// them: a level reads a dozen files or more by a piece of their
-    /// path, and walking the package's tree for each took 20 ms a file.
-    fn files(&self) -> Result<&[(String, nup_format::File)]> {
-        if self.files.get().is_none() {
-            let (romfs, _) = romfs(&self.nup, None)?;
-            _ = self.files.set(self.nup.files(romfs)?);
+    /// Every file of `release`'s romfs by its path, in the order a walk
+    /// meets them: a level reads a dozen files or more by a piece of
+    /// their path, and walking the package's tree for each took 20 ms a
+    /// file.
+    fn files(&self, release: Release) -> Result<&[(String, nup_format::File)]> {
+        let kept = &self.files[release as usize];
+        if kept.get().is_none() {
+            let (romfs, _) = romfs(&self.nup, Some(release))?;
+            _ = kept.set(self.nup.files(romfs)?);
         }
-        Ok(self.files.get().map_or(&[], Vec::as_slice))
+        Ok(kept.get().map_or(&[], Vec::as_slice))
     }
 }
 
@@ -176,7 +175,7 @@ fn open(path: &Path) -> Result<Arc<Dump>> {
     }
     let dump = Arc::new(Dump {
         nup: Arc::new(open_anew(path)?),
-        files: OnceLock::new(),
+        files: Default::default(),
     });
     if let Some(key) = key {
         *kept() = Some((key, dump.clone()));
@@ -231,8 +230,11 @@ pub fn prepare(path: &Path, release: Option<Release>, run: &Run) -> Result<Romfs
 /// Extract into `<cache>/<uuid>` (`<uuid>-v65536` for 1.0.0) each subtree
 /// an earlier run didn't finish, so a cache from before a subtree was
 /// added gains it. Builds in `<uuid>.part` so an interrupted run never
-/// looks finished, and a stop lands between subtrees. Gives the folder, and
-/// the package and romfs it came from.
+/// looks finished, and a stop lands between subtrees. `<uuid>.lock` is held
+/// the while, so a second caller, in this process or another, waits and
+/// reuses the result. A finished cache takes no lock: it may be in a folder
+/// that can only be read. Gives the folder, and the package and romfs it
+/// came from.
 fn extract(
     path: &Path,
     release: Option<Release>,
@@ -246,14 +248,21 @@ fn extract(
         Release::V111 => cache.join(&uuid),
         Release::V100 => cache.join(format!("{uuid}-v{BASE}")),
     };
-    let _lock = EXTRACTING.lock().unwrap_or_else(|e| e.into_inner());
-    let missing: Vec<&str> = (SUBTREES.into_iter())
-        .filter(|sub| !out.join(sub).exists())
-        .collect();
-    if missing.is_empty() {
-        run.detail("cached");
+    let missing = || {
+        let gone = |sub: &&str| !out.join(sub).exists();
+        SUBTREES.into_iter().filter(gone).collect::<Vec<_>>()
+    };
+    if !missing().is_empty() {
+        let lock = out.with_extension("lock");
+        let _lock =
+            crate::durable::hold(&lock).with_context(|| format!("locking {}", lock.display()))?;
+        // Another process may have finished it during the wait.
+        let missing = missing();
+        if !missing.is_empty() {
+            extract_missing(&nup, romfs, release, &out, &missing, run)?;
+        }
     } else {
-        extract_missing(&nup, romfs, release, &out, &missing, run)?;
+        run.detail("cached");
     }
     Ok((out, nup.nup.clone(), romfs))
 }
@@ -284,7 +293,7 @@ fn extract_missing(
     for sub in missing {
         let dest = out.join(sub);
         fs::create_dir_all(dest.parent().context("no parent")?)?;
-        fs::rename(part.join(sub), dest)?;
+        crate::durable::rename(&part.join(sub), &dest)?;
     }
     fs::remove_dir_all(&part)?;
     Ok(())
@@ -313,9 +322,10 @@ fn uuid(nup: &Nup) -> String {
 
 /// Every file in the dump's romfs whose path contains `pattern`, read
 /// straight from the `.nup`, so files outside [`SUBTREES`] are reachable.
-pub fn search(path: &Path, pattern: &str) -> Result<Vec<(String, Vec<u8>)>> {
+/// `romfs` is the one [`prepare`] gave for `path`, whose release is read.
+pub fn search(romfs: &Romfs, path: &Path, pattern: &str) -> Result<Vec<(String, Vec<u8>)>> {
     let mut found = Vec::new();
-    each(path, pattern, |rel, data| {
+    each(romfs, path, pattern, |rel, data| {
         found.push((rel, data));
         Ok(())
     })?;
@@ -325,7 +335,7 @@ pub fn search(path: &Path, pattern: &str) -> Result<Vec<(String, Vec<u8>)>> {
 /// The one file in the dump whose path contains `path`, decompressed, or
 /// `None` without one.
 pub fn dump_file(romfs: &Romfs, game: &Path, path: &str) -> Result<Option<Vec<u8>>> {
-    match &search(game, path)?[..] {
+    match &search(romfs, game, path)?[..] {
         [] => Ok(None),
         [(path, data)] => romfs.dicts().decompress(path, data).map(Some),
         found => bail!("{} files match {path}", found.len()),
@@ -335,13 +345,14 @@ pub fn dump_file(romfs: &Romfs, game: &Path, path: &str) -> Result<Option<Vec<u8
 /// [`search`], handing each file to `f` as it's read instead of keeping
 /// them all.
 pub fn each(
+    romfs: &Romfs,
     path: &Path,
     pattern: &str,
     f: impl FnMut(String, Vec<u8>) -> Result<()>,
 ) -> Result<()> {
     // The pattern is made ready once for every path it's looked for in.
     let pattern = memchr::memmem::Finder::new(pattern);
-    each_where(path, |p| pattern.find(p.as_bytes()).is_some(), f)
+    each_where(romfs, path, |p| pattern.find(p.as_bytes()).is_some(), f)
 }
 
 /// [`each_where`], opening archives: a SARC hands over each member as
@@ -352,7 +363,7 @@ pub fn unpacked_where(
     keep: impl Fn(&str) -> bool,
     mut f: impl FnMut(&str, &[u8], bool) -> Result<()>,
 ) -> Result<()> {
-    each_where(path, keep, |rel, data| {
+    each_where(romfs, path, keep, |rel, data| {
         let data = romfs.dicts().decompress(&rel, &data)?;
         match roead::sarc::Sarc::new(&data) {
             Ok(sarc) => {
@@ -371,6 +382,7 @@ pub fn unpacked_where(
 /// [`each`] for the files whose path `keep` takes, so one walk of the
 /// `.nup` reads many named files.
 pub fn each_where(
+    romfs: &Romfs,
     path: &Path,
     keep: impl Fn(&str) -> bool,
     mut f: impl FnMut(String, Vec<u8>) -> Result<()>,
@@ -388,7 +400,7 @@ pub fn each_where(
         return Ok(());
     }
     let dump = open(path)?;
-    for (rel, file) in dump.files()? {
+    for (rel, file) in dump.files(Release::of(romfs.root()))? {
         if keep(rel) {
             f(rel.clone(), dump.read(*file)?)?;
         }
@@ -472,6 +484,21 @@ mod tests {
         }
     }
 
+    /// A walk of the dump reads the romfs's own release: a 1.0.0 game gets
+    /// none of the 1.1.1 update's files.
+    #[test]
+    fn a_walk_of_the_dump_takes_the_romfs_s_release() {
+        let Some(romfs) = dev_dump_of(Release::V100) else {
+            return;
+        };
+        let found = search(&romfs, Path::new(DEV_DUMP), "GameData/GameDataList.").unwrap();
+        let paths: Vec<&str> = found.iter().map(|(p, _)| &**p).collect();
+        assert!(
+            !paths.is_empty() && paths.iter().all(|p| p.contains(".Product.100.")),
+            "{paths:?}"
+        );
+    }
+
     #[test]
     fn extracts_the_update_subtrees_only() {
         let (_dir, path, cache) = dump("update", UPDATE);
@@ -540,6 +567,52 @@ mod tests {
         assert_eq!(kind(&romfs), Some(BadDump::NotTheGame.words()));
         fs::create_dir_all(romfs.join("Pack")).unwrap();
         assert!(folder(&romfs, None, &Run::silent()).is_ok());
+    }
+
+    /// Another process extracting the same dump holds its lock: this one
+    /// waits for it rather than clearing that one's partial folder.
+    #[test]
+    fn an_extraction_waits_for_another_process() {
+        let (_dir, path, cache) = dump("wait", UPDATE);
+        let out = cache.join(uuid(&open(&path).unwrap()));
+        let held = crate::durable::hold(&out.with_extension("lock")).unwrap();
+        std::thread::scope(|s| {
+            let other = s.spawn(|| extracted(&path, None, &cache));
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            assert!(
+                !other.is_finished(),
+                "extracted while another held the lock"
+            );
+            drop(held);
+            assert_eq!(other.join().unwrap().unwrap(), out);
+        });
+    }
+
+    #[test]
+    fn what_another_process_extracted_during_the_wait_is_kept() {
+        let (_dir, path, cache) = dump("waited", UPDATE);
+        let out = cache.join(uuid(&open(&path).unwrap()));
+        let held = crate::durable::hold(&out.with_extension("lock")).unwrap();
+        std::thread::scope(|s| {
+            let other = s.spawn(|| extracted(&path, None, &cache));
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            for sub in SUBTREES {
+                fs::create_dir_all(out.join(sub)).unwrap();
+            }
+            drop(held);
+            assert_eq!(other.join().unwrap().unwrap(), out);
+        });
+        assert!(!out.join("Banc/new.bin").exists(), "extracted again");
+    }
+
+    #[test]
+    fn a_finished_cache_is_read_without_the_lock() {
+        let (_dir, path, cache) = dump("unlocked", UPDATE);
+        let out = extracted(&path, None, &cache).unwrap();
+        let lock = out.with_extension("lock");
+        fs::remove_file(&lock).unwrap();
+        assert_eq!(extracted(&path, None, &cache).unwrap(), out);
+        assert!(!lock.exists(), "locked with nothing to extract");
     }
 
     #[test]

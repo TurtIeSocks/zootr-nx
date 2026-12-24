@@ -178,16 +178,17 @@ fn add(
     names: &[String],
     like: impl Fn(&BymlMap) -> bool,
 ) -> Result<()> {
-    add_sized(root, kind, names, like, text_size(kind))
+    add_sized(root, kind, names, like, text_size(kind)?)
 }
 
 /// The bytes of value an entry of table `kind` keeps after the save's
-/// table.
-fn text_size(kind: &str) -> i64 {
-    match kind == STRING64 {
-        true => STRING64_TEXT,
-        false => 0,
-    }
+/// table. Fails on a kind whose size there we don't know, an array's say.
+fn text_size(kind: &str) -> Result<i64> {
+    Ok(match kind {
+        "Bool" | "Int" | "UInt" | "Float" | "Enum" => 0,
+        STRING64 => STRING64_TEXT,
+        _ => bail!("what a saved {kind} takes in a save isn't known"),
+    })
 }
 
 /// [`add`], each entry taking `text` bytes of value after the save's
@@ -199,6 +200,7 @@ fn add_sized(
     like: impl Fn(&BymlMap) -> bool,
     text: i64,
 ) -> Result<()> {
+    let mut taken = taken(root)?;
     let entries = table(root, kind)?;
     let template = entries
         .iter()
@@ -208,7 +210,7 @@ fn add_sized(
         .clone();
     let file = save_file(&template)?;
     for name in names {
-        let hash = new_hash(entries, name)?;
+        let hash = new_hash(&mut taken, name)?;
         let mut entry = template.clone();
         set(&mut entry, "Hash", hash)?;
         let value = zero(template.get(&**field::DEFAULT_VALUE))
@@ -275,7 +277,7 @@ pub fn join_structs(root: &mut Byml, like: &ItemName, names: &[ItemName]) -> Res
     let mut values = Vec::new();
     for s in table(root, "Struct")?.iter_mut() {
         let s = s.as_mut_map()?;
-        let struct_hash = int(s.get("Hash").context("a Struct with no hash")?)? as u32;
+        let struct_hash = int_of(s, "Hash")? as u32;
         let members = s
             .get_mut(field::DEFAULT_VALUE.get())
             .context("a Struct with no members")?
@@ -284,7 +286,7 @@ pub fn join_structs(root: &mut Byml, like: &ItemName, names: &[ItemName]) -> Res
             continue;
         };
         let member = member.as_map()?.clone();
-        let value = int(&member["Value"])? as u32;
+        let value = int_of(&member, "Value")? as u32;
         if !bools.contains(&value.into()) {
             continue;
         }
@@ -329,11 +331,12 @@ pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str
         .with_context(|| format!("{like} isn't in Struct {of:#010x}"))?
         .as_map()?
         .clone();
-    let was = int(&member["Value"])? as u32;
+    let was = int_of(&member, "Value")? as u32;
     set(&mut member, "Hash", murmur3(name))?;
     set(&mut member, "Value", murmur3(value))?;
     members.push(Byml::Map(member));
-    copy_entry(root, was, value)
+    let mut taken = taken(root)?;
+    copy_entry(root, was, value, &mut taken)
 }
 
 /// Point every member of Struct `of` at entry `at`, so each reads and
@@ -361,7 +364,7 @@ fn members_mut(root: &mut Byml, of: u32) -> Result<&mut Vec<Byml>> {
 /// Copy entry `was` as `name`. A Struct's copy points at copies of its
 /// members' entries, each named `name.` and its member's hash, so no two
 /// items share a count. Only a saved entry takes room in the save.
-fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
+fn copy_entry(root: &mut Byml, was: u32, name: &str, taken: &mut HashSet<u64>) -> Result<()> {
     let (kind, entries) = (tables(root)?.iter_mut())
         .filter(|(kind, _)| kind.as_str() != KEYED)
         .find_map(|(kind, list)| {
@@ -375,7 +378,7 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
         .context("the entry went missing")?
         .as_map()?
         .clone();
-    set(&mut entry, "Hash", new_hash(entries, name)?)?;
+    set(&mut entry, "Hash", new_hash(taken, name)?)?;
     let mut inner = Vec::new();
     if kind == "Struct" {
         let members = (entry.get_mut(field::DEFAULT_VALUE.get()))
@@ -383,19 +386,19 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
             .as_mut_array()?;
         for m in members.iter_mut() {
             let m = m.as_mut_map()?;
-            let key = int(&m["Hash"])? as u32;
+            let key = int_of(m, "Hash")? as u32;
             let child = format!("{name}.{key:08x}");
-            inner.push((int(&m["Value"])? as u32, child.clone()));
+            inner.push((int_of(m, "Value")? as u32, child.clone()));
             set(m, "Value", murmur3(child))?;
         }
     }
     let file = save_file(&entry)?;
     entries.push(Byml::Map(entry));
     if file >= 0 {
-        grow_saves(root, file, 1, text_size(&kind))?;
+        grow_saves(root, file, 1, text_size(&kind)?)?;
     }
     for (was, child) in inner {
-        copy_entry(root, was, &child)?;
+        copy_entry(root, was, &child, taken)?;
     }
     Ok(())
 }
@@ -416,18 +419,28 @@ fn has_hash(e: &Byml, hash: u32) -> bool {
     hash_of(e) == Some(hash.into())
 }
 
-/// `name`'s hash, refused if one of `entries` has it already.
-fn new_hash(entries: &[Byml], name: &str) -> Result<u32> {
+/// Every hash an entry of any table has, but the keys'. [`GameData`] holds
+/// them all in one map by hash, so one taken in a table is taken in all.
+fn taken(root: &mut Byml) -> Result<HashSet<u64>> {
+    Ok((tables(root)?.iter())
+        .filter(|(kind, _)| kind.as_str() != KEYED)
+        .filter_map(|(_, list)| list.as_array().ok())
+        .flatten()
+        .filter_map(hash_of)
+        .collect())
+}
+
+/// `name`'s hash, added to `taken`, refused if it's there already.
+fn new_hash(taken: &mut HashSet<u64>, name: &str) -> Result<u32> {
     let hash = murmur3(name);
-    let taken = entries.iter().any(|e| has_hash(e, hash));
-    ensure!(!taken, "{} already has {name}", field::GAME_DATA);
+    let new = taken.insert(hash.into());
+    ensure!(new, "{} already has {name}", field::GAME_DATA);
     Ok(hash)
 }
 
 /// The save file entry `e` is kept in, -1 for none.
 fn save_file(e: &BymlMap) -> Result<i64> {
-    let key = field::SAVE_FILE_INDEX;
-    int(e.get(&**key).context(key)?)
+    int_of(e, field::SAVE_FILE_INDEX)
 }
 
 /// Each table of `Data`, by its kind.
@@ -649,6 +662,20 @@ mod tests {
         assert!(add_ints(&mut doc.root, &[name]).is_err());
     }
 
+    /// Every table's entries share one map by hash, so a name one table has
+    /// is taken in them all, but for the keys'.
+    #[test]
+    fn a_name_another_table_has_is_taken() {
+        let Some(mut doc) = dump() else { return };
+        let name = "FakeTwice".to_owned();
+        add_ints(&mut doc.root, std::slice::from_ref(&name)).unwrap();
+        let again = add_bools(&mut doc.root, std::slice::from_ref(&name));
+        assert!(again.is_err(), "an Int's name, added as a Bool");
+        let caps = crate::saved::POUCH_CAPS.id();
+        let copied = copy_member(&mut doc.root, caps, "DekuNut", "FakeAmmo", &name);
+        assert!(copied.is_err(), "an Int's name, taken by a copy");
+    }
+
     #[test]
     fn added_bools_default_to_false_under_their_own_hash() {
         let Some(mut doc) = dump() else { return };
@@ -701,6 +728,19 @@ mod tests {
         add_ints(&mut doc.root, &["FakeInt_00".to_owned()]).unwrap();
         let back = BymlDoc::parse(&doc.to_binary()).unwrap();
         assert_eq!(layout(&back.root), before.map(|n| n + 3 * SAVE_PAIR));
+    }
+
+    /// A saved entry wider than the table's pair, of a kind whose size in
+    /// a save we don't know, would leave the save's layout short.
+    #[test]
+    fn a_saved_entry_of_unknown_size_is_not_copied() {
+        let Some(mut doc) = dump() else { return };
+        let saved = |e: &&Byml| save_file(e.as_map().unwrap()).unwrap() >= 0;
+        let array = table(&mut doc.root, "IntArray").unwrap();
+        let was = hash_of(array.iter().find(saved).unwrap()).unwrap() as u32;
+        let copied = copy_entry(&mut doc.root, was, "FakeArray", &mut HashSet::new());
+        let said = copied.unwrap_err().to_string();
+        assert!(said.contains("IntArray"), "{said}");
     }
 
     #[test]

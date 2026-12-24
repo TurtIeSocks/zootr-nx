@@ -6,38 +6,38 @@ pub use zootr_raw::rails::*;
 /// How many pieces a leg is cut into to measure its curve.
 const PIECES: usize = 64;
 
-/// `rail` as the game draws it, a point every `step` m along it
-/// from its first: each leg a cubic Bézier through its ends' controls
-/// (a straight line where they have none), the closing leg too if it
-/// loops.
+/// `rail` as the game draws it, a point every `step` m along it from its
+/// first.
 pub fn curve(rail: &Rail, step: f32) -> Vec<[f32; 3]> {
-    let n = rail.points.len();
-    let mut legs: Vec<usize> = (0..n.saturating_sub(1)).collect();
-    if rail.closed && n > 1 {
-        legs.push(n - 1);
-    }
-    let control = |i: usize, side: usize| {
-        (rail.controls.get(i).and_then(|c| c[side])).unwrap_or(rail.points[i])
-    };
     let mut out: Vec<[f32; 3]> = rail.points.first().copied().into_iter().collect();
     let (mut walked, mut next) = (0.0, step);
-    for i in legs {
-        let j = (i + 1) % n;
-        let ends = [rail.points[i], control(i, 1), control(j, 0), rail.points[j]];
-        let mut last = ends[0];
-        for k in 1..=PIECES {
-            let p = bezier(&ends, k as f32 / PIECES as f32);
-            let piece = dist(last, p);
-            while piece > 0.0 && walked + piece >= next {
-                let t = (next - walked) / piece;
-                out.push(std::array::from_fn(|a| last[a] + (p[a] - last[a]) * t));
-                next += step;
-            }
-            walked += piece;
-            last = p;
+    for [last, p] in pieces(rail) {
+        let piece = dist(last, p);
+        while piece > 0.0 && walked + piece >= next {
+            let t = (next - walked) / piece;
+            out.push(std::array::from_fn(|a| last[a] + (p[a] - last[a]) * t));
+            next += step;
         }
+        walked += piece;
     }
     out
+}
+
+/// `rail`'s curve as straight pieces end to end: each leg a cubic Bézier
+/// through its ends' controls (a straight line where they have none), the
+/// closing leg too if it loops.
+pub fn pieces(rail: &Rail) -> impl Iterator<Item = [[f32; 3]; 2]> + '_ {
+    let n = rail.points.len();
+    let closing = usize::from(rail.closed && n > 1);
+    let control = move |i: usize, side: usize| {
+        (rail.controls.get(i).and_then(|c| c[side])).unwrap_or(rail.points[i])
+    };
+    (0..n.saturating_sub(1) + closing).flat_map(move |i| {
+        let j = (i + 1) % n;
+        let ends = [rail.points[i], control(i, 1), control(j, 0), rail.points[j]];
+        let at = move |k: usize| bezier(&ends, k as f32 / PIECES as f32);
+        (0..PIECES).map(move |k| [at(k), at(k + 1)])
+    })
 }
 
 fn bezier([a, b, c, d]: &[[f32; 3]; 4], t: f32) -> [f32; 3] {

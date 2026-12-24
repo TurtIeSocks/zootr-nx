@@ -281,7 +281,7 @@ pub(super) fn files(
     out: Option<&Path>,
     length: bool,
 ) -> Result<()> {
-    let found = zootr_game::game::search(game, pattern)?;
+    let found = zootr_game::game::search(romfs, game, pattern)?;
     for (path, data) in &found {
         match ounce_formats::bwav::header(data) {
             Ok(head) if length => {

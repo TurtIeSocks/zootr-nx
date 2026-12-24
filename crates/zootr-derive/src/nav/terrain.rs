@@ -134,6 +134,7 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
     let mut tiles: BTreeMap<String, Vec<Tile>> = BTreeMap::new();
     let mut scales: HashMap<String, u32> = HashMap::new();
     zootr_game::game::each_where(
+        romfs,
         game,
         |p| owner(&names, p).is_some() || bare_tscb.as_deref() == Some(p),
         |path, data| {

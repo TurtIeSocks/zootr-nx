@@ -123,6 +123,7 @@ mod tests {
         let mut found = BTreeMap::new();
         let game = std::path::Path::new(crate::game::DEV_DUMP);
         crate::game::each_where(
+            &romfs,
             game,
             |p| wanted.contains(p),
             |path, data| {

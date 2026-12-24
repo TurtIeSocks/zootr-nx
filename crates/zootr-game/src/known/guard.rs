@@ -45,7 +45,7 @@ impl Lists {
             toml::from_str(&text).with_context(|| format!("parsing {}", file.display()))?;
         // The lists are the scanned branch's own, so none may lead the scan
         // out of its checkout, by `..`, a full path or a link. A folder
-        // that isn't there has nothing to scan.
+        // that isn't there fails in the scan.
         let real = root.canonicalize()?;
         for Scanned { folder, .. } in &lists.scanned {
             if let Ok(dir) = root.join(folder).canonicalize() {
@@ -72,7 +72,7 @@ pub struct Found {
 /// whether a word is a name in the dump.
 pub fn scan(root: &Path, in_dump: impl Fn(&str) -> bool) -> Result<Found> {
     let lists = Lists::read(root)?;
-    let texts = scanned_texts(root, &lists);
+    let texts = scanned_texts(root, &lists)?;
     Ok(Found {
         shaped: each_line(&texts, names_in),
         in_dump: each_line(&texts, |line| dump_names_in(line, &in_dump)),
@@ -121,35 +121,40 @@ fn names_in(line: &str) -> Vec<String> {
 /// The files with `extension` under `dir`. A link is never followed: the
 /// checkout may be someone's branch, and a link could lead out of it or
 /// back into itself.
-pub(crate) fn files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
-    let Ok(read) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in read.flatten() {
+pub(crate) fn files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) -> Result<()> {
+    let listing = || format!("listing {}", dir.display());
+    for entry in std::fs::read_dir(dir).with_context(listing)? {
+        let entry = entry.with_context(listing)?;
         let path = entry.path();
         let name = entry.file_name();
         // The entry's own type, not what a link points at.
-        let Ok(kind) = entry.file_type() else {
-            continue;
-        };
+        let kind = entry.file_type().with_context(listing)?;
         if kind.is_dir() {
             if name != "target"
                 && name != "node_modules"
                 && !name.to_string_lossy().starts_with('.')
             {
-                files(&path, extension, out);
+                files(&path, extension, out)?;
             }
         } else if kind.is_file() && path.extension().is_some_and(|e| e == extension) {
             out.push(path);
         }
     }
+    Ok(())
 }
 
-/// Each scanned file under `root` as `(relative path, text)`, sorted.
-fn scanned_texts(root: &Path, lists: &Lists) -> Vec<(String, String)> {
+/// Each scanned file under `root` as `(relative path, text)`, sorted. Fails
+/// rather than call clean what it couldn't read, or a listed folder with
+/// nothing in it to scan.
+fn scanned_texts(root: &Path, lists: &Lists) -> Result<Vec<(String, String)>> {
     let mut paths = Vec::new();
     for Scanned { folder, extension } in &lists.scanned {
-        files(&root.join(folder), extension, &mut paths);
+        let before = paths.len();
+        files(&root.join(folder), extension, &mut paths)?;
+        ensure!(
+            paths.len() > before,
+            "`{folder}` has no .{extension} file to scan"
+        );
     }
     paths.sort();
     let mut out = Vec::new();
@@ -160,11 +165,10 @@ fn scanned_texts(root: &Path, lists: &Lists) -> Vec<(String, String)> {
         if skipped.into_iter().any(|p| rel.starts_with(p.as_str())) {
             continue;
         }
-        if let Ok(text) = std::fs::read_to_string(&path) {
-            out.push((rel, text));
-        }
+        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {rel}"))?;
+        out.push((rel, text));
     }
-    out
+    Ok(out)
 }
 
 /// Every `file:line: name` in `texts`, for each name `find` finds in a line.
@@ -218,7 +222,6 @@ mod tests {
 
     #[test]
     fn no_game_name_is_written_as_text() {
-        needs_names!();
         let found = scan(&root(), |_| false).unwrap().shaped;
         assert!(
             found.is_empty(),
@@ -327,6 +330,15 @@ mod tests {
                 "a folder that is a link out"
             );
         }
+        // A listed folder with nothing to scan isn't a clean one.
+        std::fs::write(&lists, text.replace("\"src\"", "\"crate\"")).unwrap();
+        assert!(scan(&dir, |_| false).is_err(), "a folder that isn't there");
+        std::fs::write(&lists, text.replace("\"rs\"", "\"ts\"")).unwrap();
+        assert!(scan(&dir, |_| false).is_err(), "a folder with no such file");
+        // Nor is one with a file that can't be read.
+        std::fs::write(&lists, text).unwrap();
+        std::fs::write(dir.join("src/odd.rs"), b"\xff").unwrap();
+        assert!(scan(&dir, |_| false).is_err(), "a file that isn't text");
         std::fs::write(&lists, text.replace("\"src\"", "\"..\"")).unwrap();
         assert!(
             scan(&dir, |_| false).is_err(),

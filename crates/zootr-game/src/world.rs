@@ -153,6 +153,7 @@ pub fn exits(romfs: &Romfs) -> Result<BTreeSet<Exit>> {
 pub fn destinations(romfs: &Romfs) -> Result<BTreeSet<String>> {
     let mut out: BTreeSet<String> = exits(romfs)?
         .into_iter()
+        .filter(|e| e.to_start != NO_START_POS)
         .map(|e| format!("{}/{}", e.to, e.to_start))
         .collect();
     for name in flows::names(romfs)? {

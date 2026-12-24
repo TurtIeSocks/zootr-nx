@@ -39,6 +39,7 @@ impl Op {
 /// names one flag, so this is how one reads a Bool whose name isn't known
 /// (a chest's opened flag), or two Bools at once.
 pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
+    let mut taken = taken(root)?;
     let table = table(root, BOOL_EXP.get())?;
     let first = table
         .first()
@@ -50,7 +51,7 @@ pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
         .find_map(template)
         .context("no BoolExp reads an entry")?;
     for (name, program) in exps {
-        let hash = new_hash(table, name)?;
+        let hash = new_hash(&mut taken, name)?;
         let mut entry = first.clone();
         set(&mut entry, "Hash", hash)?;
         let values = instructions(&template, program)?;
@@ -207,6 +208,33 @@ mod tests {
         assert!(!gd.implied_by(&both.0, &opened.0).unwrap());
         assert!(!gd.implied_by(&both.0, &shut.0).unwrap());
         assert!(add_exps(&mut doc.root, &exps[..1]).is_err(), "added twice");
+    }
+
+    /// Only a Bool that alone makes the whole program true implies it: not
+    /// one an `!` turns over further on, and one beside an `&&` it's no
+    /// part of still does.
+    #[test]
+    fn a_bool_implies_only_what_it_alone_makes_true() {
+        let Some(mut doc) = dump() else { return };
+        let (one, two) = (murmur3("ZootrFakeOne"), murmur3("ZootrFakeTwo"));
+        let exp = |name: &str, program: Vec<Op>| (name.to_owned(), program);
+        let exps = [
+            exp(
+                "ZootrNeither.1",
+                vec![Op::Bool(one), Op::Bool(two), Op::Or, Op::Not],
+            ),
+            exp(
+                "ZootrEither.1",
+                vec![Op::Bool(one), Op::Bool(two), Op::Bool(one), Op::And, Op::Or],
+            ),
+        ];
+        add_exps(&mut doc.root, &exps).unwrap();
+        let gd = GameData::parse(&doc.to_binary()).unwrap();
+        let implied = |exp: &str, name: &str| gd.implied_by(exp, name).unwrap();
+        assert!(!implied("ZootrNeither.1", "ZootrFakeOne"), "!(a || b)");
+        assert!(!implied("ZootrNeither.1", "ZootrFakeTwo"));
+        assert!(implied("ZootrEither.1", "ZootrFakeOne"), "a || (b && a)");
+        assert!(!implied("ZootrEither.1", "ZootrFakeTwo"));
     }
 
     #[test]

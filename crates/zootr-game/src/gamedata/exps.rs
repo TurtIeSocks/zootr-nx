@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, murmur3};
 
-use zootr_raw::gamedata::{Step, steps};
+use zootr_raw::gamedata::steps;
 
 use super::{BOOL_EXP, GameData};
 use crate::known::field;
@@ -39,7 +39,7 @@ pub mod op {
 /// needs parens inside a bigger expression.
 type Term = (String, Option<&'static str>);
 
-fn pop(stack: &mut Vec<Term>) -> Result<Term> {
+fn pop<T>(stack: &mut Vec<T>) -> Result<T> {
     stack
         .pop()
         .with_context(|| format!("{} stack underflow", field::BOOL_EXP))
@@ -110,17 +110,33 @@ impl GameData {
         }
     }
 
-    /// Whether setting Bool `name` makes BoolExp `exp` true: `exp` is an
-    /// `||` chain with `name` as one plain term.
+    /// Whether setting Bool `name` makes BoolExp `exp` true, whatever
+    /// else is set: it's read plainly, and only `||`s join it to the rest.
     pub fn implied_by(&self, exp: &str, name: &str) -> Result<bool> {
         let Some(exp) = self.exp(murmur3(exp)) else {
             return Ok(false);
         };
-        let (steps, hash) = (steps(exp)?, murmur3(name));
-        let reads = |&(code, arg): &Step| code == op::BOOL && arg.map(|a| a as u32) == Some(hash);
-        let negated = |i: usize| steps.get(i + 1).is_some_and(|s| s.0 == op::NOT);
-        let plain = (steps.iter().enumerate()).any(|(i, s)| reads(s) && !negated(i));
-        Ok(plain && steps.iter().all(|s| s.0 != op::AND))
+        let hash = murmur3(name);
+        // Whether each value on the stack is true once `name` is.
+        let mut stack = Vec::new();
+        for (code, arg) in steps(exp)? {
+            let value = match code {
+                op::BOOL => arg.map(|a| a as u32) == Some(hash),
+                op::OR => pop(&mut stack)? | pop(&mut stack)?,
+                op::AND => {
+                    pop(&mut stack)?;
+                    pop(&mut stack)?;
+                    false
+                }
+                op::NOT | op::ENUM_CONSTANT | op::INT_CONSTANT => {
+                    pop(&mut stack)?;
+                    false
+                }
+                _ => false,
+            };
+            stack.push(value);
+        }
+        Ok(stack == [true])
     }
 
     /// Every hash a BoolExp reads, plus its constants: enough to tell

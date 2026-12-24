@@ -16,7 +16,7 @@ use crate::checks::{self, GYAML, actors, bancs, hash_of, is_child, str_field, ve
 use crate::known::{actor, field};
 use crate::per_dump::PerDump;
 use crate::placed::map_of;
-use crate::rails::{Rail, rails_from};
+use crate::rails::{Rail, pieces, rails_from};
 use crate::world::{Presence, presence_of};
 
 /// A placement: the map it's in, its hash, its actor and where it stands.
@@ -240,15 +240,9 @@ fn links(a: &Byml, key: &str) -> Vec<(String, u64)> {
         .collect()
 }
 
-/// `path`'s legs in order, the closing one too if it loops.
-fn legs(path: &Rail) -> impl Iterator<Item = ([f32; 3], [f32; 3])> + '_ {
-    let close = (path.closed && path.points.len() > 1)
-        .then(|| (*path.points.last().unwrap(), path.points[0]));
-    path.points.windows(2).map(|w| (w[0], w[1])).chain(close)
-}
-
+/// How long `path`'s curve is, in m.
 fn length(path: &Rail) -> f32 {
-    legs(path).map(|(a, b)| dist(a, b)).sum()
+    pieces(path).map(|[a, b]| dist(a, b)).sum()
 }
 
 /// How far along `path` the point nearest `at` lies, in m.
@@ -256,11 +250,11 @@ fn along(path: &Rail, at: [f32; 3]) -> f32 {
     nearest(path, at).1
 }
 
-/// How far `at` lies from `path`, and how far along it the nearest point
-/// lies, in m.
+/// How far `at` lies from `path`'s curve, and how far along it the nearest
+/// point lies, in m.
 pub fn nearest(path: &Rail, at: [f32; 3]) -> (f32, f32) {
     let (mut walked, mut best) = (0.0, (f32::MAX, 0.0));
-    for (a, b) in legs(path) {
+    for [a, b] in pieces(path) {
         let leg = dist(a, b);
         let t = match leg > 0.0 {
             true => ((0..3).map(|i| (at[i] - a[i]) * (b[i] - a[i])).sum::<f32>() / (leg * leg))
@@ -301,12 +295,37 @@ mod tests {
                 [0.0, 0.0, 4.0],
             ],
         );
-        assert_eq!(length(&square), 16.0);
-        assert_eq!(along(&square, [4.5, 1.0, 2.0]), 6.0);
-        assert_eq!(along(&square, [-0.5, 0.0, 2.0]), 14.0);
-        assert_eq!(nearest(&square, [2.0, 3.0, -4.0]), (5.0, 2.0));
+        let near = |got: f32, want: f32| assert!((got - want).abs() < 0.001, "{got} {want}");
+        near(length(&square), 16.0);
+        near(along(&square, [4.5, 1.0, 2.0]), 6.0);
+        near(along(&square, [-0.5, 0.0, 2.0]), 14.0);
+        let (off, along) = nearest(&square, [2.0, 3.0, -4.0]);
+        near(off, 5.0);
+        near(along, 2.0);
         let line = rail(false, &square.points);
-        assert_eq!(length(&line), 12.0);
+        near(length(&line), 12.0);
+    }
+
+    /// A quarter turn of radius 4 m is measured along its curve, not the
+    /// straight line between its ends.
+    #[test]
+    fn a_curved_rail_is_measured_along_its_curve() {
+        let k = 4.0 * 0.5523;
+        let turn = Rail {
+            closed: false,
+            points: vec![[0.0, 0.0, 0.0], [4.0, 0.0, 4.0]],
+            controls: vec![
+                [None, Some([k, 0.0, 0.0])],
+                [Some([4.0, 0.0, 4.0 - k]), None],
+            ],
+        };
+        let quarter = std::f32::consts::FRAC_PI_2 * 4.0;
+        assert!((length(&turn) - quarter).abs() < 0.01, "{}", length(&turn));
+        // Half way round, on the curve.
+        let half = std::f32::consts::FRAC_1_SQRT_2 * 4.0;
+        let (off, along) = nearest(&turn, [half, 0.0, 4.0 - half]);
+        assert!(off < 0.01, "{off}");
+        assert!((along - quarter / 2.0).abs() < 0.01, "{along}");
     }
 
     fn by_area<'a>(soils: &'a [Soil], area: &str) -> Vec<&'a Soil> {

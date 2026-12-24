@@ -103,7 +103,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             gamedata::hash(&text);
             Ok(())
         }
-        Probe::Loudness { prefix } => loudness::loudness(game, &prefix),
+        Probe::Loudness { prefix } => loudness::loudness(romfs, game, &prefix),
         Probe::N64 {
             rom,
             sample,

@@ -97,6 +97,7 @@ fn read_all(romfs: &Romfs, dump: &Path, rels: &[String]) -> Result<HashMap<Strin
     let rest: Vec<&String> = rels.iter().filter(|r| !found.contains_key(*r)).collect();
     if !rest.is_empty() {
         crate::game::each_where(
+            romfs,
             dump,
             |p| rest.iter().any(|r| *r == p),
             |rel, raw| {

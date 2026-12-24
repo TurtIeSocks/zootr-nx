@@ -50,7 +50,7 @@ impl Tile {
 /// `map`'s tiles, none for a map with a navmesh of its own.
 pub fn tiles(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Tile>> {
     let mut out = vec![];
-    zootr_game::game::each(game, &format!("{DIR}{map}/"), |path, data| {
+    zootr_game::game::each(romfs, game, &format!("{DIR}{map}/"), |path, data| {
         let at = place(&path).with_context(|| format!("no tile in {path}"))?;
         let bytes = romfs.dicts().decompress(&path, &data)?;
         let (mesh, links) = NavMesh::parse_tile(&bytes).with_context(|| path.clone())?;

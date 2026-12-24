@@ -358,9 +358,10 @@ fn picture_name(path: &str) -> &str {
 }
 
 /// Every dungeon floor picture's name in the dump.
-pub fn dungeon_pictures(game: &Path) -> Result<Vec<String>> {
+pub fn dungeon_pictures(romfs: &Romfs, game: &Path) -> Result<Vec<String>> {
     let mut out = vec![];
     crate::game::each_where(
+        romfs,
         game,
         |p| p.contains(DUNGEON),
         |path, _| {
@@ -407,7 +408,7 @@ pub fn masks(romfs: &Romfs, game: &Path, floors: &DungeonFloors) -> Result<Masks
     let mut halves: HashMap<(&str, &str), Halves> = HashMap::new();
     let mut out = Masks::new();
     let keep = |p: &str| p.contains(DUNGEON) && wanted.contains_key(picture_name(p));
-    crate::game::each_where(game, keep, |path, data| {
+    crate::game::each_where(romfs, game, keep, |path, data| {
         let name = picture_name(&path);
         let &(dungeon, label, is_mask) = &wanted[name];
         let data = romfs.dicts().decompress(&path, &data)?;
@@ -433,7 +434,7 @@ pub fn masks(romfs: &Romfs, game: &Path, floors: &DungeonFloors) -> Result<Masks
 /// Every dungeon area with its drawn floors (every variant), from the dump's
 /// own picture names: what the map draws, with no bake.
 pub fn drawn(romfs: &Romfs, game: &Path) -> Result<(Vec<Area>, DungeonFloors)> {
-    let names = dungeon_pictures(game)?;
+    let names = dungeon_pictures(romfs, game)?;
     let mut areas = super::art::areas(romfs, game)?;
     let floors = super::art::drawn_floors(&mut areas, &names);
     areas.retain(|a| a.dungeon);

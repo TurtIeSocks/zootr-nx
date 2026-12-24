@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_romfs::Romfs;
 
 use super::or_dash;
 use zootr_cosmetics::audio::STREAMS;
@@ -11,9 +12,9 @@ use zootr_cosmetics::audio::custom::level::{Loudness, of_stream, pool_of, summed
 
 /// Prints each stream under `prefix` with its loudness and pool, then each
 /// pool's median RMS and loudest peak.
-pub fn loudness(game: &Path, prefix: &str) -> Result<()> {
+pub fn loudness(romfs: &Romfs, game: &Path, prefix: &str) -> Result<()> {
     let mut pools = BTreeMap::<_, Vec<Loudness>>::new();
-    for (path, data) in zootr_game::game::search(game, &format!("{STREAMS}{prefix}"))? {
+    for (path, data) in zootr_game::game::search(romfs, game, &format!("{STREAMS}{prefix}"))? {
         let Some(name) = (path.strip_prefix(STREAMS)).and_then(|p| p.strip_suffix(".bwav")) else {
             continue;
         };

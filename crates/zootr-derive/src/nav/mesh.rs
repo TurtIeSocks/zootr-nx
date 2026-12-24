@@ -413,7 +413,7 @@ pub fn meshes(
         return Ok(meshes);
     }
     let keep = |path: &str| mesh_name(path).is_some_and(|n| wanted.contains(n));
-    zootr_game::game::each_where(game, keep, |path, data| {
+    zootr_game::game::each_where(romfs, game, keep, |path, data| {
         let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
         meshes.insert(mesh_name(&path).unwrap_or_default().to_owned(), mesh);
         Ok(())
@@ -523,7 +523,7 @@ mod tests {
         };
         let game = Path::new(zootr_game::game::DEV_DUMP);
         let mut read = 0;
-        zootr_game::game::each(game, MESHES, |path, data| {
+        zootr_game::game::each(&romfs, game, MESHES, |path, data| {
             let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
             let far = mesh.vertices.iter().flatten().any(|c| c.abs() > 10_000.0);
             assert!(!far, "{path} has a vertex past 10 km");
@@ -543,39 +543,44 @@ mod tests {
         };
         let game = Path::new(zootr_game::game::DEV_DUMP);
         let mut checked = 0;
-        zootr_game::game::each(game, &format!("{MESHES}Land_Deku_"), |path, data| {
-            let name = paths::stem(&path);
-            let actor = name.split("__").next().unwrap_or_default();
-            let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
-            // A mesh can be named for a piece with no pack of its own.
-            if !romfs.root().join(pack_file(actor)).exists() {
-                return Ok(());
-            }
-            let pack = ActorPack::load(&romfs, actor)?;
-            let param = format!("Phive/ShapeParam/{name}.phive__ShapeParam.gyml");
-            let Some(shape) = pack.resolve(&param)? else {
-                return Ok(());
-            };
-            let (min, max) = super::super::shape::bounds(&shape).unwrap();
-            let (lo, hi) = mesh.bounds().unwrap();
-            // Each triangle's shape tag run names one of its materials.
-            let materials = mesh.materials.len().max(1);
-            assert_eq!(
-                mesh.triangle_materials.len(),
-                mesh.triangles.len(),
-                "{name}"
-            );
-            assert!(
-                (mesh.triangle_materials.iter()).all(|&m| usize::from(m) < materials),
-                "{name}: a triangle's tag is past its {materials} materials"
-            );
-            for i in 0..3 {
-                assert!((lo[i] - min[i]).abs() < 0.003, "{name} min {lo:?} {min:?}");
-                assert!((hi[i] - max[i]).abs() < 0.003, "{name} max {hi:?} {max:?}");
-            }
-            checked += 1;
-            Ok(())
-        })
+        zootr_game::game::each(
+            &romfs,
+            game,
+            &format!("{MESHES}Land_Deku_"),
+            |path, data| {
+                let name = paths::stem(&path);
+                let actor = name.split("__").next().unwrap_or_default();
+                let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
+                // A mesh can be named for a piece with no pack of its own.
+                if !romfs.root().join(pack_file(actor)).exists() {
+                    return Ok(());
+                }
+                let pack = ActorPack::load(&romfs, actor)?;
+                let param = format!("Phive/ShapeParam/{name}.phive__ShapeParam.gyml");
+                let Some(shape) = pack.resolve(&param)? else {
+                    return Ok(());
+                };
+                let (min, max) = super::super::shape::bounds(&shape).unwrap();
+                let (lo, hi) = mesh.bounds().unwrap();
+                // Each triangle's shape tag run names one of its materials.
+                let materials = mesh.materials.len().max(1);
+                assert_eq!(
+                    mesh.triangle_materials.len(),
+                    mesh.triangles.len(),
+                    "{name}"
+                );
+                assert!(
+                    (mesh.triangle_materials.iter()).all(|&m| usize::from(m) < materials),
+                    "{name}: a triangle's tag is past its {materials} materials"
+                );
+                for i in 0..3 {
+                    assert!((lo[i] - min[i]).abs() < 0.003, "{name} min {lo:?} {min:?}");
+                    assert!((hi[i] - max[i]).abs() < 0.003, "{name} max {hi:?} {max:?}");
+                }
+                checked += 1;
+                Ok(())
+            },
+        )
         .unwrap();
         assert!(checked > 20, "only {checked} meshes checked");
     }
