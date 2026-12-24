@@ -8,6 +8,9 @@ use crate::{Error, Result, corrupt, le, u32_at};
 
 const MAGIC: [u8; 4] = *b"NSO0";
 const HEADER: usize = 0x100;
+/// The most a module takes in memory, many times what a game's takes. Its
+/// sizes are memory asked for before anything else checks them.
+const MAX_MODULE: u64 = 512 << 20;
 /// Segments marked compressed (flags bits 0 to 2) are ZBIC, not LZ4.
 const ZBIC: u32 = 1 << 7;
 /// MOD0, the module header the text's second word points at.
@@ -91,12 +94,17 @@ impl Nso {
         {
             return Err(corrupt("segments out of order in memory"));
         }
-        Ok(Self {
+        let nso = Self {
             flags,
             build_id: le(file, 0x40),
             segments,
             bss: u32_at(file, 0x3C),
-        })
+        };
+        // In order, so no segment ends past the module does.
+        if nso.end() > MAX_MODULE {
+            return Err(corrupt(format!("a module of {:#x} bytes", nso.end())));
+        }
+        Ok(nso)
     }
 
     /// The module's size in memory: its segments and bss.
@@ -346,6 +354,15 @@ mod tests {
         let file = build(0, [TEXT, b"ro", b"data"], [12, 2, 4]);
         let nso = Nso::parse(&file).unwrap();
         assert!(nso.plain(&file, &[0; 0x22]).is_err());
+    }
+
+    #[test]
+    fn a_module_past_the_limit_is_refused() {
+        // bss alone takes it over.
+        let mut file = build(0, [TEXT, b"ro", b"data"], [12, 2, 4]);
+        assert!(Nso::parse(&file).is_ok());
+        put_u32(&mut file, 0x3C, MAX_MODULE as u32);
+        assert!(Nso::parse(&file).is_err());
     }
 
     #[test]
