@@ -307,7 +307,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             })?;
         }
         adult_jabu::strip_foliage(romfs, builder, adult_jabu)?;
-        jabu_mood::write(romfs, builder, adult_jabu)?;
+        jabu_mood::write(builder, adult_jabu)?;
         jabu_body::write(builder, adult_jabu)?;
         self.wiring.write(romfs, builder)?;
         for f in self.fields {

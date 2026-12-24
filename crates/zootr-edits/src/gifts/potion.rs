@@ -24,16 +24,16 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use oot_api::{MarketItemBottleTutorialEvent, Placement, Step};
-use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_formats::{Flowchart, Link};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
 use super::lines;
-use super::{GIFTS, item_at};
+use super::{first_of, item_at};
 use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::SET_BOOL;
-use crate::flows::{self, GAME_DATA, param};
+use crate::flows::{self, GAME_DATA, IS_BOOL};
 use crate::holders::gifts::givers::potion::*;
 use crate::known::{FlagName, ItemName, Name, field, flag, item};
 use crate::made::Items;
@@ -68,7 +68,8 @@ pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
     // Neither way into the keeper's bug story. The way that marks him as
     // talked to still marks him, and then hands the gift over.
     let marked = sets(flow, FIRST_TALK)?;
-    let asked = asks(flow, FIRST_TALK)?;
+    let asked = flows::running_on(flow, IS_BOOL, GAME_DATA, FIRST_TALK);
+    let asked = flows::one(flow, asked, format_args!("questions on {FIRST_TALK}"))?;
     for (answer, to) in flow.events[asked as usize].kind.cases().to_vec() {
         if to != marked {
             flow.reroute(asked, answer, handed)?;
@@ -99,7 +100,7 @@ pub(super) const PROP: Prop = Prop {
 
 /// What the gift's check holds: its vanilla item when the seed leaves it.
 fn dealt(drops: &HashMap<u64, Drop>) -> &ItemName {
-    let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
+    let gift = first_of(FLOW).unwrap();
     item_at(drops, gift.hash(), gift.item)
 }
 
@@ -131,15 +132,6 @@ pub fn rename(
     flows::edit(romfs, rewrites, FLOW, |f| PROP.bind(f))
 }
 
-/// The one event in `flow` asking whether the Bool `name` is set.
-fn asks(flow: &Flowchart, name: &FlagName) -> Result<u16> {
-    let asks = flow.matching(|e| match e {
-        EventKind::Switch { params, .. } => param(params, GAME_DATA) == Some(name.get()),
-        _ => false,
-    });
-    flows::one(flow, asks, format_args!("questions on {name}"))
-}
-
 /// The one event in `flow` moving the quest to its `PLAYING` step.
 fn playing(flow: &Flowchart) -> Result<u16> {
     let moves = steps::moves_to(flow, PLAYING);
@@ -156,12 +148,13 @@ fn sets(flow: &Flowchart, name: &FlagName) -> Result<u16> {
 mod tests {
     use std::collections::HashMap;
 
-    use ounce_formats::BymlDoc;
+    use ounce_formats::{BymlDoc, EventKind};
     use ounce_romfs::Romfs;
 
-    use super::super::{GIFTS, give_all};
+    use super::super::tests::given_all;
     use super::*;
     use crate::checks;
+    use crate::flows::param;
     use crate::known::{EntryName, entry, map};
 
     /// Every event the tutorial's talk runs, in the order it can run them.
@@ -208,20 +201,15 @@ mod tests {
     /// The tutorial's talk, as `give_all` writes it with its gift dealt
     /// `dealt`: its flow, and every event it runs, in order.
     fn talk(romfs: &Romfs, dealt: &ItemName) -> (Flowchart, Vec<u16>) {
-        let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
-        let flows = crate::events::Flows::shared(romfs).unwrap();
+        let gift = first_of(FLOW).unwrap();
         let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(dealt))]);
-        let mut rewrites = flows::Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             romfs,
-            &flows,
-            &mut rewrites,
+            Default::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
@@ -237,18 +225,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = crate::events::Flows::shared(&romfs).unwrap();
-        let mut rewrites = flows::Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &flows,
-            &mut rewrites,
+            Default::default(),
             &HashMap::new(),
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         assert!(!rewrites.contains_key(&flows::rel(FLOW)));
     }
 

@@ -35,11 +35,20 @@ pub fn graph() -> String {
     format!("AI/{}.root.ainb", field::DROP_ITEM.get())
 }
 
-/// The pack's drop graph with the branch hung last under its root.
-pub fn branched(pack: &Sarc, steps: bool, hovering: bool) -> Result<Vec<u8>> {
+/// Which branches a seed's stand-ins need of the drop graph.
+#[derive(Clone, Copy, Default)]
+pub struct Branches {
+    /// A step stand-in is built, so one that isn't current removes itself.
+    pub steps: bool,
+    /// A stand-in hovers, so it skips the fall.
+    pub hovering: bool,
+}
+
+/// The pack's drop graph with `need`'s branches hung last under its root.
+pub fn branched(pack: &Sarc, need: Branches) -> Result<Vec<u8>> {
     let vanilla = File::parse(pack.get_data(&graph()).context("no drop graph")?)?;
     let mut f = vanilla.clone();
-    if hovering {
+    if need.hovering {
         // Keep the idle spin and pickup handling. Only the bound action
         // that applies drop motion should be skipped.
         let (select, nothing) = shared::selector_and_leaf(&vanilla)?;
@@ -54,9 +63,9 @@ pub fn branched(pack: &Sarc, steps: bool, hovering: bool) -> Result<Vec<u8>> {
         f.set_child(is_hover, "False", bound)?;
         f.repoint_child(vanilla.root()?, bound, is_hover)?;
     }
-    if steps {
+    if need.steps {
         expire(pack, &vanilla, &mut f, STEP)?;
-        if hovering {
+        if need.hovering {
             expire(pack, &vanilla, &mut f, HOVER_STEP)?;
         }
     }
@@ -107,7 +116,14 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let data = romfs.read(GLOBAL_AI).unwrap();
         let pack = Sarc::new(&data).unwrap();
-        let bytes = branched(&pack, true, true).unwrap();
+        let bytes = branched(
+            &pack,
+            Branches {
+                steps: true,
+                hovering: true,
+            },
+        )
+        .unwrap();
         check(&bytes).unwrap();
         let f = File::parse(&bytes).unwrap();
         let g = Graph::parse(&bytes).unwrap();
@@ -160,7 +176,14 @@ mod tests {
         let data = romfs.read(GLOBAL_AI).unwrap();
         let pack = Sarc::new(&data).unwrap();
         let vanilla = File::parse(pack.get_data(&graph()).unwrap()).unwrap();
-        let bytes = branched(&pack, true, false).unwrap();
+        let bytes = branched(
+            &pack,
+            Branches {
+                steps: true,
+                hovering: false,
+            },
+        )
+        .unwrap();
         check(&bytes).unwrap();
         let f = File::parse(&bytes).unwrap();
         let g = Graph::parse(&bytes).unwrap();

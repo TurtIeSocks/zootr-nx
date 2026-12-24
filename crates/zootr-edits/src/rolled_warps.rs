@@ -73,17 +73,9 @@ fn songs(f: &mut Flowchart, warps: &Warps) -> Result<()> {
             flows::set(params, key, flows::string(value))?;
         }
     }
-    let sage = |(_, p): &(u16, &ounce_formats::Params)| {
-        flows::param(p, field::BOOT_EVENT_NAME)
-            == Some(scene::SAGE_OF_SPIRIT_OCARINA_BACK_TIME_TEMPLE.get())
-    };
-    let [(at, _)] = flows::events(f, BANC_CHANGE)
-        .into_iter()
-        .filter(sage)
-        .collect::<Vec<_>>()[..]
-    else {
-        anyhow::bail!("{OCARINA} has no one sage's warp back");
-    };
+    let sage = scene::SAGE_OF_SPIRIT_OCARINA_BACK_TIME_TEMPLE.get();
+    let back = flows::running_on(f, BANC_CHANGE, field::BOOT_EVENT_NAME, sage);
+    let at = flows::one(f, back, "sage's warps back")?;
     let params = flows::params_mut(&mut f.events[at as usize].kind);
     flows::set(
         params,

@@ -3,8 +3,8 @@
 use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart};
 
-use super::{SELECTED, SET_STRING};
-use crate::flows::{self, GAME_DATA, params_mut, running_on, string};
+use super::SELECTED;
+use crate::flows::{self, GAME_DATA, SET_STRING, params_mut, running_on, string};
 use crate::known::field::VALUE;
 
 /// A copy of call `e` that ends the flow.
@@ -34,8 +34,6 @@ pub(super) fn set_string(
         .clone();
     flows::set(params_mut(&mut set), GAME_DATA, string(name))?;
     flows::set(params_mut(&mut set), VALUE, string(value))?;
-    if let EventKind::Action { next: n, .. } = &mut set {
-        *n = next;
-    }
+    set.set_next(next);
     Ok(set)
 }

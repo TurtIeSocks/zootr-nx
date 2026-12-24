@@ -18,10 +18,11 @@
 //! only by an event's map change, doesn't play. A name the map lacks
 //! still lands him (live: the Deku Tree's entrance).
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Graph, Node, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
+use crate::flows::single;
 use crate::known::{field, flag, menu};
 use crate::saved::LAST_SPOT;
 use crate::text::{Copies, CopyLine, Piece, Says};
@@ -60,17 +61,11 @@ fn kept(module: &[u8]) -> Result<Vec<u8>> {
     let mut f = File::parse(module)?;
     let g = f.graph()?;
     let load = field::ON_LOAD_GAME_SAVE_DATA_MODULE.get();
-    let loads: Vec<usize> = (g.nodes.iter().enumerate())
+    let loads = (g.nodes.iter().enumerate())
         .filter(|(_, n)| n.name == load)
-        .map(|(i, _)| i)
-        .collect();
-    ensure!(
-        loads.len() == 1,
-        "Try Again loads a save {} times",
-        loads.len()
-    );
-    let load = loads[0];
-    let parent = parent_of(&f, load).context("nothing runs Try Again's load")?;
+        .map(|(i, _)| i);
+    let load = single(loads, "loads of a save in Try Again")?;
+    let parent = f.parent(load).context("Try Again's load")?;
     let source = f.clone();
     let module = field::AFTER_LOAD_SAVE_DATA_MODULE.get();
     let after = f.copy_module(&source, load, module)?;
@@ -99,14 +94,7 @@ fn arrive_where_last_entered(f: &mut File, source: &File, g: &Graph) -> Result<(
 
 /// Whether `node` reads the GameData entry `name`.
 fn reads(node: &Node, name: &str) -> bool {
-    let full = field::GAME_DATA_FULL_NAME.get();
-    (node.inputs.iter()).any(|i| i.name == full && i.value == Value::String(name.into()))
-}
-
-/// The node with a child plug on `node`.
-fn parent_of(f: &File, node: usize) -> Option<usize> {
-    (0..f.node_count())
-        .find(|&p| (f.children(p).ok().into_iter().flatten()).any(|(_, c)| c == node as i32))
+    node.str(field::GAME_DATA_FULL_NAME.get()) == Some(name)
 }
 
 #[cfg(test)]
@@ -121,7 +109,7 @@ mod tests {
         let new = kept(&romfs.read(&path()).unwrap()).unwrap();
         let (g, f) = (Graph::parse(&new).unwrap(), File::parse(&new).unwrap());
         let runs = |name: &str| {
-            (g.nodes.iter().enumerate()).any(|(i, n)| n.name == name && parent_of(&f, i).is_some())
+            (g.nodes.iter().enumerate()).any(|(i, n)| n.name == name && f.parent(i).is_ok())
         };
         assert!(!runs(field::ON_LOAD_GAME_SAVE_DATA_MODULE.get()));
         assert!(runs(field::AFTER_LOAD_SAVE_DATA_MODULE.get()));

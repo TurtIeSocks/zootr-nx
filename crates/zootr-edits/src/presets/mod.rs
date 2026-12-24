@@ -1,7 +1,7 @@
 //! New-game presets: GameData defaults a fresh save starts from, or edits
 //! applied to an existing save.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail};
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
@@ -18,7 +18,7 @@ use crate::settings::{Setting, Words, def};
 use crate::starting::Start;
 use crate::steps;
 use crate::value;
-use crate::vocab::{Item, MASKS};
+use crate::vocab::Item;
 
 mod edits;
 
@@ -31,10 +31,6 @@ pub struct Preset {
     pub name: Setting,
     /// Its `NAME=VALUE` edits.
     edits: fn() -> Vec<String>,
-    /// What a new game starts with: each item joins the
-    /// starting inventory, so it leaves the pool as any start item does. A
-    /// save can't take these.
-    pub give: &'static [Item],
     /// Quest steps a new game's opening moves on. A save edit can't: the
     /// challenge system keeps its own state.
     pub progress: &'static [Step],
@@ -44,10 +40,17 @@ pub struct Preset {
 }
 
 impl Preset {
+    /// What a new game starts with, as its setting says. Each item joins the
+    /// starting inventory, so it leaves the pool. A save can't take these.
+    fn gives(&self) -> impl Iterator<Item = Item> {
+        let gives = &def(self.name).gives;
+        gives.iter().flat_map(|g| g.words.iter().copied())
+    }
+
     /// Whether only a new game can take it: it hands over items, moves a
     /// quest on or edits the seed's maps.
     fn new_only(&self) -> bool {
-        !self.give.is_empty()
+        self.gives().next().is_some()
             || !self.progress.is_empty()
             || !(self.fields)().is_empty()
             // Its flags leave out what only the seed's graphs clear.
@@ -61,7 +64,6 @@ pub const MIDO_LET_BY: Step = MeetDekuTree::Step03;
 pub const PRESETS: [Preset; 16] = [
     Preset {
         name: Setting::OpenForestAdult,
-        give: &[],
         progress: &[],
         fields: Vec::new,
         edits: || all([flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_ADULT_BLOCKER], "false"),
@@ -69,7 +71,6 @@ pub const PRESETS: [Preset; 16] = [
     Preset {
         name: Setting::KakarikoGate,
         edits: || all([flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN], "true"),
-        give: &[],
         // The step the letter moves it to: the trail's Goron and the one at
         // Darunia's door each talk only at their own step.
         progress: &[GetStoneOfFire::DeathMtTrailIn],
@@ -78,7 +79,6 @@ pub const PRESETS: [Preset; 16] = [
     Preset {
         name: Setting::KakarikoGateLetter,
         edits: Vec::new,
-        give: &[],
         // As Open Kakariko Gate's: only showing the letter moves it here.
         progress: &[GetStoneOfFire::DeathMtTrailIn],
         fields: Vec::new,
@@ -98,7 +98,6 @@ pub const PRESETS: [Preset; 16] = [
                 "true",
             )
         },
-        give: &[],
         progress: &[GetStoneOfWater::Step07],
         fields: Vec::new,
     },
@@ -110,7 +109,6 @@ pub const PRESETS: [Preset; 16] = [
                 "true",
             )
         },
-        give: &[],
         progress: &[],
         fields: jabu_arrival,
     },
@@ -130,7 +128,6 @@ pub const PRESETS: [Preset; 16] = [
                 "true",
             )
         },
-        give: &[],
         // After King Zora Moved's step of the same quest, so this one holds.
         progress: &[GetStoneOfWater::Step10],
         fields: Vec::new,
@@ -146,7 +143,6 @@ pub const PRESETS: [Preset; 16] = [
                 "true",
             )
         },
-        give: &[],
         progress: &[],
         fields: Vec::new,
     },
@@ -160,28 +156,24 @@ pub const PRESETS: [Preset; 16] = [
                 "true",
             )
         },
-        give: &[],
         progress: &[],
         fields: deku_tree_clear,
     },
     Preset {
         name: Setting::LakeRefilled,
         edits: Vec::new,
-        give: &[],
         progress: &[],
         fields: crate::lake::refilled,
     },
     Preset {
         name: Setting::ZorasDomainThawed,
         edits: Vec::new,
-        give: &[],
         progress: &[],
         fields: crate::lake::tunnel_open,
     },
     Preset {
         name: Setting::EarlyFireArrows,
         edits: Vec::new,
-        give: &[],
         // The shot plays only while its quest stands here.
         progress: &[SubEventGetFireArrow::Step01],
         fields: Vec::new,
@@ -189,7 +181,6 @@ pub const PRESETS: [Preset; 16] = [
     Preset {
         name: Setting::DungeonShortcuts,
         edits: crate::shortcuts::flags,
-        give: &[],
         progress: &[],
         fields: Vec::new,
     },
@@ -208,21 +199,18 @@ pub const PRESETS: [Preset; 16] = [
             ));
             edits
         },
-        give: &[],
         progress: &[],
         fields: Vec::new,
     },
     Preset {
         name: Setting::NoTutorials,
         edits: no_tutorials,
-        give: &[],
         progress: &[],
         fields: Vec::new,
     },
     Preset {
         name: Setting::NoPickupTexts,
         edits: no_pickup_texts,
-        give: &[],
         progress: &[],
         fields: Vec::new,
     },
@@ -230,7 +218,6 @@ pub const PRESETS: [Preset; 16] = [
         name: Setting::MaskQuestDone,
         // Else the salesman explains a trade that's over, as on a first visit.
         edits: || all([flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK], "true"),
-        give: &MASKS,
         progress: &[SubEventMaskSalesman::Complete],
         fields: Vec::new,
     },
@@ -300,16 +287,23 @@ pub fn holding(on: &Words, item: &ItemName) -> Option<Setting> {
     let held = format!("{}=true", got_flag(item));
     (PRESETS.iter())
         .filter(|p| on.contains(p.name.word()))
-        .find(|p| Start::of(p.give).owned().contains(item) || (p.edits)().contains(&held))
+        .find(|p| {
+            Start::of(&p.gives().collect::<Vec<_>>())
+                .owned()
+                .contains(item)
+                || (p.edits)().contains(&held)
+        })
         .map(|p| p.name)
 }
 
 /// Adds what `presets` hand a new game to `start`.
 pub fn give(presets: &[Setting], start: &mut Start) -> Result<()> {
-    (each(presets).flat_map(|p| p.give)).try_for_each(|&item| match start.holds(item) {
-        true => Ok(()),
-        false => start.add(item, 1),
-    })
+    each(presets)
+        .flat_map(Preset::gives)
+        .try_for_each(|item| match start.holds(item) {
+            true => Ok(()),
+            false => start.add(item, 1),
+        })
 }
 
 /// Every quest step `presets` move on in a new game's opening, once each:
@@ -337,13 +331,11 @@ pub fn fields(presets: &[Setting]) -> Vec<String> {
 pub fn for_save(presets: &[String], edits: &[String]) -> Result<Vec<String>> {
     let presets = named(presets)?;
     if let Some(p) = each(&presets).find(|p| p.new_only()) {
-        let what = match p.give.is_empty() {
+        let words: Vec<_> = p.gives().map(|i| i.word()).collect();
+        let what = match words.is_empty() {
             true if p.progress.is_empty() => "edits the seed's maps".to_owned(),
             true => "moves a quest on".to_owned(),
-            false => {
-                let words: Vec<_> = p.give.iter().map(|i| i.word()).collect();
-                format!("hands over {}", words.join(", "))
-            }
+            false => format!("hands over {}", words.join(", ")),
         };
         bail!(
             "{} also {what}, which only a new game can. Start one with `shuffle --preset {}`",
@@ -363,6 +355,8 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
         .context("no Data")?
         .as_mut_map()?;
     let mut log = Vec::new();
+    // Where each entry lies in its table, by hash.
+    let mut indexed: HashMap<&str, HashMap<u64, usize>> = HashMap::new();
     for edit in edits {
         let (name, text) = savefile::split(edit)?;
         let hash = savefile::hash_of(name);
@@ -371,12 +365,15 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
             .with_context(|| format!("{name} isn't in {}", field::GAME_DATA))?;
         let raw =
             value::scalar(gd, table, text).with_context(|| format!("setting {name} to {text}"))?;
-        let entry = tables
+        let entries = tables
             .get_mut(table)
             .with_context(|| format!("no {table} table"))?
-            .as_mut_array()?
-            .iter_mut()
-            .find(|e| hash_of(e) == Some(hash.into()))
+            .as_mut_array()?;
+        let at = indexed.entry(table).or_insert_with(|| {
+            let at = entries.iter().zip(0..);
+            at.filter_map(|(e, i)| Some((hash_of(e)?, i))).collect()
+        });
+        let entry = (at.get(&hash.into()).map(|&i| &mut entries[i]))
             .with_context(|| format!("{name} isn't in the {table} table"))?
             .as_mut_map()?;
         let old = entry
@@ -397,6 +394,7 @@ mod tests {
     use crate::known::{Name, item, map};
     use crate::presets::edits::JABU_MOUTH;
     use crate::settings::Settings;
+    use crate::vocab::MASKS;
 
     #[test]
     fn expands_presets_then_edits() {
@@ -444,16 +442,6 @@ mod tests {
             for g in start.owned() {
                 assert!(pouch.iter().any(|i| i.item == g), "{}: {g}", p.name);
             }
-        }
-    }
-
-    /// The inventory panes lock what the settings say a preset gives.
-    #[test]
-    fn the_settings_say_what_each_preset_gives() {
-        for p in &PRESETS {
-            let gives = &def(p.name).gives;
-            let said: Vec<Item> = gives.iter().flat_map(|g| g.words.clone()).collect();
-            assert_eq!(said, p.give, "{}", p.name);
         }
     }
 
@@ -561,7 +549,7 @@ mod tests {
             return;
         };
         let mut table = Table::read(&romfs).unwrap();
-        let on = [Setting::JabuOpen.word().to_string()].into();
+        let on = Words::of([Setting::JabuOpen]);
         doors(&on, &mut table).unwrap();
         let mouth = (table.exits().iter())
             .find(|e| e.name == field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get())
@@ -579,9 +567,9 @@ mod tests {
         }
         // Without the preset no door boots it, nor with Ruto met already.
         let met = [Setting::JabuOpen, Setting::RutoInJabu];
-        for on in [vec![], met.map(|s| s.to_string()).to_vec()] {
+        for on in [vec![], met.to_vec()] {
             let mut plain = Table::read(&romfs).unwrap();
-            doors(&on.iter().cloned().collect(), &mut plain).unwrap();
+            doors(&Words::of(on.clone()), &mut plain).unwrap();
             let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
             assert!(!doors.iter().any(|d| first(d) == want), "{on:?}: {doors:?}");
         }

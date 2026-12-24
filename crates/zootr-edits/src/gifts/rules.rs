@@ -40,7 +40,7 @@ impl<'a> Rules<'a> {
 /// the story is.
 pub(super) fn paid_late(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let paid = |flow: &FlowName| {
-        (GIFTS.iter().find(|g| g.flow == flow))
+        first_of(flow)
             .and_then(Gift::found)
             .with_context(|| format!("{flow} pays no Bool"))
     };
@@ -62,6 +62,7 @@ pub(crate) fn biggoron_ready(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gifts::tests::given_all;
 
     // The gifts' half of the Vanilla+ rule: a change to a gift comes from a
     // setting, a moved item or a randomizer, never from being a seed.
@@ -70,19 +71,14 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::shared(&romfs).unwrap();
         let game = crate::settings::NewGame::default();
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &all,
-            &mut rewrites,
+            Default::default(),
             &HashMap::new(),
             Default::default(),
             Rules::of(&game),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         // Bonooru's grant sets a Bool for the tracker, which Link never sees.
         assert_eq!(
             rewrites.keys().collect::<Vec<_>>(),

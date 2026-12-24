@@ -2,7 +2,7 @@
 //! stands and how far its drop may lie, so a take finds the holder it
 //! dropped from.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, murmur3};
@@ -31,11 +31,10 @@ pub fn spots(
     holders: &[Holder],
     copies: &[(u64, u64)],
 ) -> Result<Vec<Spot>> {
-    let holder = |placed: u64| {
-        let of = copies.iter().find(|(_, copy)| *copy == placed);
-        let hash = of.map_or(placed, |(of, _)| *of);
-        holders.iter().find(|h| h.hash == hash)
-    };
+    let by_hash: HashMap<u64, &Holder> = holders.iter().map(|h| (h.hash, h)).collect();
+    // A seat both eras share copies two boulders: the first listed wins.
+    let copied: HashMap<u64, u64> = copies.iter().rev().map(|&(of, c)| (c, of)).collect();
+    let holder = |placed: u64| by_hash.get(copied.get(&placed).unwrap_or(&placed));
     let mut out = Vec::new();
     for actor in checks::actors(root)? {
         let Some(placed) = hash_of(actor) else {
@@ -96,16 +95,17 @@ pub fn walkups(
     holders: &[Holder],
     pieces: &[ItemCheck],
 ) -> Result<Vec<Spot>> {
-    let stands = |placed: u64| holders.iter().any(|h| h.hash == placed);
+    let stands: HashSet<u64> = holders.iter().map(|h| h.hash).collect();
+    let lying: HashSet<u64> = (pieces.iter())
+        .filter(|c| LYING.iter().any(|k| k.holds(c)))
+        .map(|c| c.hash)
+        .collect();
     let mut out = Vec::new();
     for actor in checks::actors(root)? {
         let Some(placed) = hash_of(actor) else {
             continue;
         };
-        let Some(c) = pieces.iter().find(|c| c.hash == placed) else {
-            continue;
-        };
-        if !LYING.iter().any(|k| k.holds(c)) || stands(placed) {
+        if !lying.contains(&placed) || stands.contains(&placed) {
             continue;
         }
         let at =
@@ -150,7 +150,7 @@ fn side_by_side(spots: Vec<Spot>) -> Vec<Spot> {
 /// so a take needn't ask where it lies. One sharing its 16-bit name hash
 /// with another spot keeps its reach.
 pub fn alone(spots: &mut [Spot], stand_ins: &[(u64, String)]) {
-    let built: std::collections::HashSet<u16> = (stand_ins.iter())
+    let built: HashSet<u16> = (stand_ins.iter())
         .map(|(_, actor)| Spot::name_hash(actor.as_bytes()))
         .collect();
     let mut count = HashMap::<u16, usize>::new();

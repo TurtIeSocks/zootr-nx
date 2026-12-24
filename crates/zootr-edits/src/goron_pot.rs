@@ -40,16 +40,9 @@ pub use crate::holders::goron_pot::*;
 const DROP: &FlowName = scene::GORON_0045;
 /// How a scene finds an actor it names, and the way that uses the one in
 /// the world and makes none, as it finds Link's ocarina, whichever he has.
-const MEMBER: &str = "EventMemberCreateMethod";
 const IF_THERE: i32 = 3;
 /// A flow asking a Bool, as the scene's gates are asked.
 const ASKS: &FlowName = crate::steps::BANC;
-/// The scene's string params naming an actor.
-const ACTOR_NAME: &str = "ActorName";
-/// The scene's param for the spot it sets the piece down on.
-const POSITION: &str = "Position";
-/// The slot's field naming what it holds.
-const ACTOR: &str = "Actor";
 /// The pot's own parameters, and how far off the scene's spot it lays a
 /// dropped prize after a load: nowhere, as its file leaves it out.
 const PARAMETERS: &str = "GoronLargePotParameter";
@@ -117,13 +110,12 @@ pub fn line(drops: &HashMap<u64, Drop>, lines: Lines) -> Option<Vec<(String, Str
 /// its lowest point meets the piece's. The scene and the pot set the prize
 /// down by its origin, and the pose it lies in tips a long one into the
 /// ground (the maintainer, 2026-12-17).
-fn rises(romfs: &Romfs, item: &ItemName, items: &Items) -> Result<Vec<f32>> {
-    let tables = Tables::load(romfs)?;
+fn rises(romfs: &Romfs, tables: &Tables, item: &ItemName, items: &Items) -> Result<Vec<f32>> {
     let piece = ActorPack::load(romfs, PIECE)?;
     let rise = |item: &ItemName| {
         let item = items.pack(romfs, item)?;
         let pose = standins::rest_pose(&tables.actor, &piece, &item)?;
-        standins::placed_rise(&tables, Some(&piece), &piece, &item, Some(&pose))
+        standins::placed_rise(tables, Some(&piece), &piece, &item, Some(&pose))
     };
     shown(item, items).into_iter().map(rise).collect()
 }
@@ -162,7 +154,7 @@ pub fn write(
         .with_context(|| format!("the Goron pot's stand-in for {shown}"))?;
     }
     // One spot for every step: the tallest's, so none sinks.
-    let rise = rises(romfs, item, items)?.into_iter();
+    let rise = rises(romfs, tables, item, items)?.into_iter();
     hold(romfs, builder, rise.fold(f32::MIN, f32::max))
 }
 
@@ -179,7 +171,7 @@ pub fn rename(
     };
     let asks = flows::timeline(romfs, ASKS)?;
     let asks = Model::first(&asks, IS_BOOL)?.asking(flows::IS_EXP);
-    let rises = rises(romfs, item, items)?;
+    let rises = rises(romfs, &Tables::load(romfs)?, item, items)?;
     flows::edit(romfs, rewrites, DROP, |flow| bind(flow, &asks, &rises))
 }
 
@@ -197,7 +189,7 @@ fn bind(flow: &mut Flowchart, asks: &Model, rises: &[f32]) -> Result<()> {
         // Only one step's is there, and the scene would make the others.
         flows::set(
             &mut flow.actors[piece].params,
-            MEMBER,
+            field::EVENT_MEMBER_CREATE_METHOD.get(),
             Value::Int(vec![IF_THERE]),
         )?;
     }
@@ -231,7 +223,7 @@ fn raise(warp: &mut EventKind, by: f32) -> Result<()> {
     let EventKind::Action { params, .. } = warp else {
         bail!("{DROP} sets the piece down with no action");
     };
-    match flows::held_mut(params, POSITION) {
+    match flows::held_mut(params, field::POSITION.get()) {
         Some(Value::Float(at)) if at.len() == 3 => at[1] += by,
         _ => bail!("{DROP} sets the piece down on no spot"),
     }
@@ -243,8 +235,8 @@ fn name(event: &mut EventKind, to: &str) -> Result<()> {
     let EventKind::Action { params, .. } = event else {
         return Ok(());
     };
-    if flows::param(params, ACTOR_NAME) == Some(PIECE) {
-        flows::set(params, ACTOR_NAME, string(to))?;
+    if flows::param(params, field::ACTOR_NAME.get()) == Some(PIECE) {
+        flows::set(params, field::ACTOR_NAME.get(), string(to))?;
     }
     Ok(())
 }
@@ -281,7 +273,7 @@ fn held(old: &[u8]) -> Result<Vec<u8>> {
         .and_then(|s| s.get_mut(&**field::PRIZE_HEART_PIECE))
         .with_context(|| format!("{POT} has no {}", field::PRIZE_HEART_PIECE))?;
     slot.as_mut_map()?
-        .insert(ACTOR.into(), actors::pouch_actor(NEW));
+        .insert(field::ACTOR.get().into(), actors::pouch_actor(NEW));
     Ok(doc.to_binary())
 }
 
@@ -304,7 +296,9 @@ mod tests {
         let slot = &doc.root.as_map().unwrap()[&**field::ACTOR_HOLD_SETTINGS]
             .as_map()
             .unwrap()[&**field::PRIZE_HEART_PIECE];
-        let actor = slot.as_map().unwrap()[ACTOR].as_string().unwrap();
+        let actor = slot.as_map().unwrap()[field::ACTOR.get()]
+            .as_string()
+            .unwrap();
         assert!(actor.contains(&format!("/{NEW}.")), "{actor}");
     }
 
@@ -367,7 +361,7 @@ mod tests {
         for e in flows::runs_itself(flow, start) {
             if let EventKind::Action { actor, params, .. } = &flow.events[e as usize].kind {
                 names.insert(flow.actor_of(*actor).name.clone());
-                names.extend(flows::param(params, ACTOR_NAME).map(str::to_owned));
+                names.extend(flows::param(params, field::ACTOR_NAME.get()).map(str::to_owned));
             }
         }
         names.retain(|n| n.starts_with(NEW) || **n == **PIECE);
@@ -401,7 +395,7 @@ mod tests {
             let all: Vec<String> = (0..steps).map(stand_in).collect();
             assert_eq!(bound(&flow, flow.entry_points[0].main), all, "{item}");
             for a in flow.actors.iter().filter(|a| a.name.starts_with(NEW)) {
-                let made = flows::int(&a.params, MEMBER);
+                let made = flows::int(&a.params, field::EVENT_MEMBER_CREATE_METHOD.get());
                 assert_eq!(made, Some(IF_THERE), "{}", a.name);
             }
             // Every action a copy names is one its own actor has.
@@ -425,7 +419,7 @@ mod tests {
             let spots = events.filter_map(|e| match &flow.events[e as usize].kind {
                 EventKind::Action { actor, params, .. } => {
                     let set_down = flow.actor_of(*actor).name.starts_with(NEW);
-                    let spot = flows::held(params, POSITION);
+                    let spot = flows::held(params, field::POSITION.get());
                     match spot.filter(|_| set_down) {
                         Some(Value::Float(at)) => Some(at[1]),
                         _ => None,
@@ -437,16 +431,29 @@ mod tests {
             spots.sort_by(f32::total_cmp);
             spots
         };
+        let tables = Tables::load(&romfs).unwrap();
         for (item, steps) in [(item::BOOMERANG, 1), (item::HOOKSHOT, 2)] {
-            let mut rises = rises(&romfs, item, &Items::new(&climbing(), &[])).unwrap();
+            let mut rises = rises(&romfs, &tables, item, &Items::new(&climbing(), &[])).unwrap();
             assert_eq!(rises.len(), steps, "{item}");
             rises.sort_by(f32::total_cmp);
             let set: Vec<f32> = rises.iter().map(|rise| 99.0 + rise).collect();
             assert_eq!(heights(&scene(&romfs, item)), set, "{item}");
         }
-        let long = rises(&romfs, item::HOOKSHOT, &Items::new(&climbing(), &[])).unwrap();
+        let long = rises(
+            &romfs,
+            &tables,
+            item::HOOKSHOT,
+            &Items::new(&climbing(), &[]),
+        )
+        .unwrap();
         assert!(long.iter().all(|r| (0.2..0.3).contains(r)), "{long:?}");
-        let flat = rises(&romfs, item::BOOMERANG, &Items::new(&climbing(), &[])).unwrap()[0];
+        let flat = rises(
+            &romfs,
+            &tables,
+            item::BOOMERANG,
+            &Items::new(&climbing(), &[]),
+        )
+        .unwrap()[0];
         assert!(flat.abs() < 0.05, "{flat}");
     }
 
@@ -457,8 +464,9 @@ mod tests {
             return;
         };
         let new_game = climbing();
+        let tables = Tables::load(&romfs).unwrap();
         for &(level, _) in crate::progressive::LINES.into_iter().flatten() {
-            let rises = rises(&romfs, level, &Items::new(&new_game, &[]));
+            let rises = rises(&romfs, &tables, level, &Items::new(&new_game, &[]));
             let rises = rises.unwrap_or_else(|e| panic!("{level}: {e:#}"));
             assert!(
                 rises.iter().all(|r| (-0.1..0.6).contains(r)),

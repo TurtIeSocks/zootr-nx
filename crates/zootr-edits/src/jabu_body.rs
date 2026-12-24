@@ -9,7 +9,7 @@ use anyhow::{Result, ensure};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, pack_file};
 
-use crate::actors::resolved;
+use crate::actors::{self, resolved};
 use crate::known::actor;
 use crate::settings::AdultJabu;
 
@@ -24,23 +24,23 @@ pub fn write(builder: &mut ModBuilder, mode: AdultJabu) -> Result<()> {
     if mode == AdultJabu::Off {
         return Ok(());
     }
-    let (still, motions) = bodies(builder)?;
+    let (pack, still, motions) = bodies(builder)?;
     ensure!(!still.is_empty(), "none of Jabu's bodies stands still");
     let [motion] = <[Byml; 1]>::try_from(motions)
         .map_err(|m| anyhow::anyhow!("{} of Jabu's bodies move, not his jaw alone", m.len()))?;
-    for path in still {
-        builder.edit_param(&[actor::NPC_JABU_JABU.get()], &path, |body| {
-            let mut doc = BymlDoc::parse(body)?;
-            (doc.root.as_mut_map()?).insert(MOTION.into(), motion.clone());
-            Ok(doc.to_binary())
-        })?;
-    }
-    Ok(())
+    let moving = |path: String| {
+        let old = actors::raw(&pack, &path)?;
+        let mut doc = BymlDoc::parse(&old)?;
+        (doc.root.as_mut_map()?).insert(MOTION.into(), motion.clone());
+        Ok((path, old, doc.to_binary()))
+    };
+    let edits = still.into_iter().map(moving).collect::<Result<Vec<_>>>()?;
+    actors::rewrite(builder, &pack, edits)
 }
 
-/// Jabu's bodies that stand still, by path, and how each of the others
-/// moves, as the mod has him so far.
-fn bodies(builder: &ModBuilder) -> Result<(Vec<String>, Vec<Byml>)> {
+/// Jabu's pack as the mod has him so far, his bodies that stand still, by
+/// path, and how each of the others moves.
+fn bodies(builder: &ModBuilder) -> Result<(ActorPack, Vec<String>, Vec<Byml>)> {
     let name = actor::NPC_JABU_JABU.get();
     let pack = ActorPack::from_bytes(name, builder.read(&pack_file(name))?)?;
     let (mut still, mut motions) = (Vec::new(), Vec::new());
@@ -50,7 +50,7 @@ fn bodies(builder: &ModBuilder) -> Result<(Vec<String>, Vec<Byml>)> {
             None => still.push(path),
         }
     }
-    Ok((still, motions))
+    Ok((pack, still, motions))
 }
 
 #[cfg(test)]
@@ -66,9 +66,9 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         write(&mut builder, AdultJabu::Off).unwrap();
         assert!(builder.written().is_empty());
-        let (still, _) = bodies(&builder).unwrap();
+        let (_, still, _) = bodies(&builder).unwrap();
         write(&mut builder, AdultJabu::Always).unwrap();
-        let (left, motions) = bodies(&builder).unwrap();
+        let (_, left, motions) = bodies(&builder).unwrap();
         assert!(left.is_empty(), "{left:?} still stand still");
         assert_eq!(motions.len(), still.len() + 1);
     }

@@ -22,7 +22,7 @@ use super::table::folder;
 use super::{Block, DOOR_ACTOR, Entrances, Kind, Role, Table};
 use super::{made, reveal};
 use crate::checks::{
-    DYNAMIC, GYAML, actor_list, actors, actors_mut, hash_of, linked, load_banc, placement,
+    DYNAMIC, GYAML, ROTATE, actor_list, actors, actors_mut, hash_of, linked, load_banc, placement,
     str_field, triple, vec3,
 };
 use crate::known::{MapName, actor, field, map, scene};
@@ -314,7 +314,7 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
         Ok(Anchor {
             hash,
             at: vec3(a, "Translate").context("an anchor with no place")?,
-            turn: vec3(a, "Rotate").unwrap_or_default(),
+            turn: vec3(a, ROTATE).unwrap_or_default(),
         })
     };
     let exits: Vec<&Byml> = (all.iter())

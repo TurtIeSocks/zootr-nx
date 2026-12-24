@@ -2,6 +2,7 @@
 //! dealt one at the same price, and each sells once.
 
 use super::*;
+use crate::flows::{ADD_INT, SET_INT};
 use crate::holders::gifts::givers::*;
 use crate::known::{ActorName, EntryName, FlagName, FlowName, ItemName, entry};
 
@@ -34,7 +35,7 @@ pub(super) fn sell(
     let mut sells = 0;
     for i in calls_to(flow, call) {
         let params = params_mut(&mut flow.events[i as usize].kind);
-        let asks = param_int(params, PRICE) == Some(price);
+        let asks = flows::int(params, PRICE) == Some(price);
         if !asks || param(params, NAME) != Some(sold.get()) {
             continue;
         }
@@ -54,10 +55,6 @@ pub(super) fn sell(
 /// What a sale's call asks, and what it takes from the wallet.
 const PRICE: &Name = field::PRICE;
 const MINUS: &Name = field::MINUS_RUPEE_VALUE;
-const SET_INT: (&ActorName, &EntryName) = (
-    actor::GAME_DATA_ACTOR,
-    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
-);
 
 /// Make the sale of `item` at `price` ask and take `to` rupees (Merchant
 /// Price): the calls selling `item` at `price`, the local calls passing
@@ -81,12 +78,12 @@ pub(super) fn reprice(
         let EventKind::SubFlow { params, .. } = &mut event.kind else {
             continue;
         };
-        let at = param_int(params, PRICE) == Some(price);
+        let at = flows::int(params, PRICE) == Some(price);
         if !at || param(params, NAME).is_some_and(|n| n != item) {
             continue;
         }
         flows::set(params, PRICE, Value::Int(vec![to]))?;
-        if param_int(params, MINUS).is_some() {
+        if flows::int(params, MINUS).is_some() {
             flows::set(params, MINUS, Value::Int(vec![-to]))?;
         }
         asks += 1;
@@ -94,7 +91,7 @@ pub(super) fn reprice(
     ensure!(asks > 0, "{} never asks {price} for {item}", flow.name);
     let shown: Vec<u16> = (flows::events(flow, SET_INT).into_iter())
         .filter(|(_, p)| param(p, GAME_DATA) == Some(flag::SIMPLE_SHOP_PRICE))
-        .filter(|(_, p)| param_int(p, field::VALUE) == Some(price))
+        .filter(|(_, p)| flows::int(p, field::VALUE) == Some(price))
         .map(|(i, _)| i)
         .collect();
     // The bean seller's talk takes its price from the call.
@@ -113,14 +110,6 @@ pub(super) fn reprice(
         relink(flow, at, links, ask)?;
     }
     Ok(())
-}
-
-/// An Int param's one value.
-fn param_int(params: &Params, key: &str) -> Option<i32> {
-    params.iter().find_map(|(k, v)| match v {
-        Value::Int(v) if k == key => v.first().copied(),
-        _ => None,
-    })
 }
 
 /// The param a sale shows its item by.
@@ -229,15 +218,10 @@ pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
             param(params, GIVEN) == Some(item::MAGIC_BEAN)
         })
         .collect();
-    ensure!(
-        beans.len() == 1,
-        "{} hands over beans {} times, not once",
-        flow.name,
-        beans.len()
-    );
-    let params = params_mut(&mut flow.events[beans[0] as usize].kind);
+    let bean = flows::one(flow, beans, "hand-overs of beans")?;
+    let params = params_mut(&mut flow.events[bean as usize].kind);
     flows::set(params, GIVEN, Value::Argument(NAME.to_string()))?;
-    set_true_after(flow, beans[0], BEAN_SELLER_SOLD)
+    set_true_after(flow, bean, BEAN_SELLER_SOLD)
 }
 
 /// The param a hand-over names its item by.
@@ -251,12 +235,6 @@ fn sell_out_at_once(flow: &mut Flowchart) -> Result<()> {
     flows::set(params, field::VALUE, Value::Int(vec![crate::beans::PACK]))
 }
 
-/// The action adding its `Value` to a GameData Int.
-const ADD_INT: (&ActorName, &EntryName) = (
-    actor::GAME_DATA_ACTOR,
-    entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
-);
-
 /// The carpet merchant's one sale, now of the dealt item, runs only until
 /// he has sold. A copy of it sells his Bombchus after that.
 pub(super) fn sell_bombchus_after(flow: &mut Flowchart) -> Result<()> {
@@ -264,10 +242,9 @@ pub(super) fn sell_bombchus_after(flow: &mut Flowchart) -> Result<()> {
     let mut bombchus = flow.events[sale as usize].kind.clone();
     flows::set(params_mut(&mut bombchus), NAME, string(CARPET_BOMBCHUS))?;
     let links = flow.links_to(sale);
-    ensure!(!links.is_empty(), "nothing runs {}'s sale", flow.name);
     let bombchus = flow.push(bombchus);
     let ask = ask_bool(flow, CARPET_SOLD, bombchus, sale)?;
-    flow.link_all(links, Some(ask))
+    relink(flow, sale, links, ask)
 }
 
 /// The plain sale sets the carpet merchant's Bool beside the game's, and
@@ -295,7 +272,7 @@ mod tests {
     use crate::settings::{At, Beans, Setting, Words};
 
     fn sale(flow: &str) -> (&'static Gift, &'static [Call], &'static ItemName, i32) {
-        let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+        let gift = first_of(flow).unwrap();
         let How::Sale {
             call, sold, price, ..
         } = gift.how

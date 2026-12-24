@@ -26,9 +26,7 @@ pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Resul
 
 /// The questions in `flow` on the Bool `name`.
 fn asks(flow: &Flowchart, name: &str) -> Vec<u16> {
-    flow.matching(
-        |e| matches!(e, EventKind::Switch { params, .. } if param(params, GAME_DATA) == Some(name)),
-    )
+    flows::running_on(flow, IS_BOOL, GAME_DATA, name)
 }
 
 /// Ask the played flag of the gift's own scene `scene`, where `flow` asked
@@ -74,7 +72,7 @@ fn decides(flow: &Flowchart, marks: &BTreeSet<u16>, at: u16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gifts::tests::skip_all;
+    use crate::gifts::tests::{given_all, skip_all};
     use crate::known::{entry, scene};
 
     /// The windmill's check holding `item`, after `skips` and the gifts, with
@@ -86,27 +84,20 @@ mod tests {
         shuffled: bool,
     ) -> Rewrites {
         let all = Flows::shared(romfs).unwrap();
-        let (mut rewrites, _) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
-        let gift = GIFTS
-            .iter()
-            .find(|g| g.flow == scene::MELODY_GET_STORM)
-            .unwrap();
+        let (rewrites, _) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
+        let gift = first_of(scene::MELODY_GET_STORM).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
         let on = match shuffled {
             true => Words::of([Setting::Songs]),
             false => Words::default(),
         };
-        give_all(
+        given_all(
             romfs,
-            &all,
-            &mut rewrites,
+            rewrites,
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&on),
-            crate::prices::Asking::vanilla(),
         )
-        .unwrap();
-        rewrites
     }
 
     /// How many times `flow` names `item`.

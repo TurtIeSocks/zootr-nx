@@ -58,12 +58,9 @@ pub fn ticked(pack: &Sarc) -> Result<Vec<u8>> {
     let vanilla = File::parse(pack.get_data(&graph()).context("no pickup event graph")?)?;
     let push = field::ONE_SHOT_POUCH_CONTENT_PUSH_TO_POUCH_OWN_IN_EVENT.get();
     let push = vanilla.find(push).context("no push into the pouch")?;
-    let runs_push = |n: &usize| {
-        (vanilla.children(*n)).is_ok_and(|c| c.iter().any(|(_, k)| *k as usize == push))
-    };
-    let take = (0..vanilla.node_count())
-        .find(runs_push)
-        .context("no sequence runs the push")?;
+    let take = vanilla
+        .parent(push)
+        .context("the sequence running the push")?;
 
     let mut f = vanilla.clone();
     let set = field::ONE_SHOT_SET_NON_STRUCT_GAME_DATA_BOOL;

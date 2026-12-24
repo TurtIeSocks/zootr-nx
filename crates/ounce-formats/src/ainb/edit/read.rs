@@ -1,7 +1,7 @@
 //! Looking a graph over: finding a node, and reading back its queries,
 //! children and links.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 
 use crate::ainb::file::{File, Node, word};
 use crate::ainb::kind::BOOL_SELECTOR;
@@ -90,6 +90,18 @@ impl File {
         Ok((plugs.iter().enumerate().skip(CHILD + 1))
             .flat_map(|(kind, records)| records.iter().map(move |r| (kind, word(r, 0) as i32)))
             .collect())
+    }
+
+    /// The one node with a child plug on `node`.
+    pub fn parent(&self, node: usize) -> Result<usize> {
+        let mut above = Vec::new();
+        for p in 0..self.nodes.len() {
+            if self.children(p)?.iter().any(|(_, c)| *c == node as i32) {
+                above.push(p);
+            }
+        }
+        ensure!(above.len() == 1, "#{node} hangs under {above:?}");
+        Ok(above[0])
     }
 
     /// The first child plug still pointing nowhere, by node and plug name.

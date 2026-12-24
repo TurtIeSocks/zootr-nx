@@ -12,15 +12,15 @@ use super::edits::{edits, plain};
 use super::events::{last, set_cases, set_string};
 use super::placements::{naming, seller, sells};
 use super::{
-    BOUGHT, FLOW, GRANT, HEAD, HEART, HEART_GAUGE, NAME, ONE_TIME, PAY, PLAIN_ONE_TIME, PRICE,
-    PRICE_PARAM, ROOT, SECRET, SELECTED, SELLER, SET_STRING, SHOW, SHOW_FLOW, SOLD_LIKE, SOLD_OUT,
-    TEMP, TEXT, WAIT_PAID, WRITE_ITEM,
+    BOUGHT, FLOW, GRANT, HEAD, HEART, HEART_GAUGE, NAME, ONE_TIME, PLAIN_ONE_TIME, PRICE,
+    PRICE_PARAM, ROOT, SECRET, SELECTED, SELLER, SHOW, SHOW_FLOW, SOLD_LIKE, SOLD_OUT, TEMP, TEXT,
+    WRITE_ITEM,
 };
 use super::{Branch, Scrub};
 use crate::checks::Drop;
 use crate::flows::{
-    self, GAME_DATA, IS_BOOL, IS_STRING, Rewrites, calls, events, one, param, params_mut,
-    reachable, running_on, string,
+    self, GAME_DATA, IS_BOOL, IS_STRING, PAY, Rewrites, SET_STRING, WAIT_PAID, calls, events, one,
+    param, params_mut, reachable, running_on, string,
 };
 use crate::gifts::levels::Level;
 use crate::known::field::VALUE;
@@ -191,9 +191,7 @@ fn open(flow: &mut Flowchart, opens: &[u16], shown: u16, sale: u16) -> Result<u1
         if e == shown {
             flows::set(params_mut(&mut kind), VALUE, string(&item))?;
         }
-        if let EventKind::Action { next: n, .. } = &mut kind {
-            *n = Some(next);
-        }
+        kind.set_next(Some(next));
         next = flow.push(kind);
     }
     Ok(next)
@@ -310,7 +308,7 @@ fn plain_sale(flow: &mut Flowchart) -> Result<()> {
 /// After the talk reads the placement's item, swap in `SELECTED`'s item if
 /// a plain spot's entry left one there, and clear it. Anyone else's talk
 /// finds it empty and carries on.
-fn hook(flow: &mut Flowchart, items: &[&ItemName]) -> Result<()> {
+fn swap_in_selected(flow: &mut Flowchart, items: &[&ItemName]) -> Result<()> {
     let root = reachable(flow, ROOT)?;
     let mut reads = flows::running(flow, WRITE_ITEM);
     reads.retain(|e| root.contains(e));
@@ -355,7 +353,7 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &ItemName)], scrubs: Asking)
     items.sort();
     items.dedup();
     if !items.is_empty() {
-        hook(flow, &items)?;
+        swap_in_selected(flow, &items)?;
     }
     let root = *calls(flow, ROOT)
         .first()

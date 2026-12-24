@@ -199,9 +199,7 @@ pub(super) fn talks_by_level(
 /// The events of `flow` granting `item`, each with how many levels past
 /// the highest owned it gives: 1 for a grant, 0 for a window alone.
 fn events(flow: &Flowchart, item: &ItemName) -> Vec<(u16, usize)> {
-    let grants = (flows::running(flow, GRANT).into_iter())
-        .filter(|&i| param(params(&flow.events[i as usize].kind), ACTOR) == Some(item))
-        .map(|i| (i, 1));
+    let grants = (flows::running_on(flow, GRANT, ACTOR, item).into_iter()).map(|i| (i, 1));
     let calls = (0u16..)
         .zip(&flow.events)
         .filter_map(|(i, e)| match &e.kind {
@@ -222,14 +220,6 @@ fn events(flow: &Flowchart, item: &ItemName) -> Vec<(u16, usize)> {
 /// Whether anything in `flow` leads to event `at`.
 fn led_to(flow: &Flowchart, at: u16) -> bool {
     !flow.links_to(at).is_empty()
-}
-
-/// An event's params.
-fn params(kind: &EventKind) -> &Params {
-    match kind {
-        EventKind::Action { params, .. } | EventKind::SubFlow { params, .. } => params,
-        _ => unreachable!("only actions and calls grant"),
-    }
 }
 
 /// Send whatever led to event `at` through the pouch questions instead.
@@ -337,19 +327,15 @@ pub(super) mod tests {
             .map(|g| (g.hash(), Drop::from(dealt)))
             .collect();
         let mut rewrites = Rewrites::default();
-        let flows = Flows::shared(&romfs).unwrap();
         // Talon's grant is the trade chain's, which a seed adds first.
         crate::trade_chain::deal(&romfs, &mut rewrites, &drops).unwrap();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &flows,
-            &mut rewrites,
+            rewrites,
             &drops,
             crate::progressive::Lines::climbing(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let at = |g: &Gift| match g.how {
             How::Later { caller, .. } => caller.get(),
             _ => g.flow.get(),
@@ -544,18 +530,13 @@ pub(super) mod tests {
         let before = flows::load(&romfs, quiver.flow).unwrap().unwrap();
         let at = |gift: &Gift| naming(&before, call, gift.item, &BTreeSet::new());
         let drops = HashMap::from([(heart.hash(), Drop::from(item::QUIVER_MEDIUM))]);
-        let mut rewrites = Rewrites::default();
-        let flows = Flows::shared(&romfs).unwrap();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &flows,
-            &mut rewrites,
+            Default::default(),
             &drops,
             crate::progressive::Lines::climbing(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let after = written(&rewrites, quiver.flow);
         let led = |flow: &Flowchart, gift: &Gift| {
             at(gift)
@@ -602,16 +583,13 @@ pub(super) mod tests {
             .collect();
         let mut rewrites = Rewrites::default();
         crate::fountain::trim(&romfs, &mut rewrites).unwrap();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &Flows::shared(&romfs).unwrap(),
-            &mut rewrites,
+            rewrites,
             &drops,
             Lines::climbing(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         for gift in gifts {
             let flow = written(&rewrites, gift.flow.get());
             let top = giving(&flow, item::BOMB_BAG_LARGE);

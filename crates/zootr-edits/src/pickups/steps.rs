@@ -86,9 +86,8 @@ pub struct Steps {
     fallen: HashMap<u64, String>,
     /// Each placement's BoolExp, then each step stand-in's own.
     pub exps: Vec<(String, Vec<Op>)>,
-    /// Whether a step stand-in is built, so the drop graph needs its branch.
-    built: bool,
-    hovering: bool,
+    /// The drop graph's branches the stand-ins need.
+    need: stale::Branches,
 }
 
 impl Steps {
@@ -109,11 +108,10 @@ impl Steps {
             named: HashMap::new(),
             fallen: HashMap::new(),
             exps: Vec::new(),
-            built: false,
-            hovering: false,
+            need: stale::Branches::default(),
         };
         for m in moved(checks, drops, progressive) {
-            steps.hovering |= m.hovering;
+            steps.need.hovering |= m.hovering;
             let Some(step) = &m.step else {
                 continue;
             };
@@ -176,7 +174,7 @@ impl Steps {
                 steps
                     .exps
                     .push((stale::exp(&m.actor), step.program.clone()));
-                steps.built = true;
+                steps.need.steps = true;
             }
         }
         Ok(steps)
@@ -196,12 +194,12 @@ impl Steps {
     /// The shared pack's graphs: the take tick, and the drop graph's
     /// branch when a step stand-in needs it.
     pub fn write(&self, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-        super::shared::write(romfs, builder, self.built, self.hovering)
+        super::shared::write(romfs, builder, self.need)
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use oot_api::{Check, Placement};
     use ounce_formats::murmur3;
 
@@ -210,52 +208,63 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::known::{field, flag};
+    use crate::pickups::seats::Seats;
     use crate::pickups::{BUSHES, FORTRESS_KEYS, FREESTANDING, Kind, POTS, ROCKS, SKULLTULAS};
+    use crate::progressive::Lines;
     use crate::world::presence_of;
 
     /// A Kokiri Forest pot, and the Death Mountain Crater heart piece.
     const POT: u64 = Check::KFNearKnowItAllHouseChildPot1.hash();
     const PIECE: u64 = Check::DMCWallFreestandingPoH.hash();
 
-    /// As `placed`, with the holder standing at a module nothing can read.
+    /// As `placed_at`, with the holder standing at a module nothing can read.
     fn placed(kind: &Kind, hash: u64, item: &ItemName) -> (Steps, Byml, Vec<Spot>) {
         placed_at(kind, hash, item, &HashMap::new())
     }
 
-    /// `kind`'s check placed as `hash`, dealt `item`, placed a step at a time
-    /// in its map, each step waiting on `module` beside its own rung: the
-    /// steps, and the map with the fields written.
+    /// `kind`'s check placed as `hash`, dealt `item`, each step waiting on
+    /// `module` beside its own rung: the steps, the map and its spots.
     fn placed_at(
         kind: &Kind,
         hash: u64,
         item: &ItemName,
         module: &HashMap<u64, Vec<Op>>,
     ) -> (Steps, Byml, Vec<Spot>) {
+        let drops = HashMap::from([(hash, Drop::from(item))]);
+        in_map(kind, hash, &drops, Lines::climbing(), module, None)
+    }
+
+    /// `kind`'s check placed as `hash`, dealt `drops`, its map edited in the
+    /// order the seed edits it, with `field` after the stand-ins: the steps,
+    /// the map and the hook's spots in it.
+    pub(in crate::pickups) fn in_map(
+        kind: &Kind,
+        hash: u64,
+        drops: &HashMap<u64, Drop>,
+        lines: Lines,
+        module: &HashMap<u64, Vec<Op>>,
+        field: Option<String>,
+    ) -> (Steps, Byml, Vec<Spot>) {
         let romfs = dev_dump().unwrap();
         let gd = GameData::load(&romfs).unwrap();
         let checks: Vec<ItemCheck> = (kind.checks(&romfs).unwrap().into_iter())
             .filter(|c| c.hash == hash)
             .collect();
-        let drops = HashMap::from([(hash, Drop::from(item))]);
-        let holders = picked::holders(&checks, &drops);
-        let steps = Steps::new(
-            &checks,
-            &drops,
-            crate::progressive::Lines::climbing(),
-            &holders,
-            &gd,
-            module,
-        )
-        .unwrap();
+        let holders = picked::holders(&checks, drops);
+        let steps = Steps::new(&checks, drops, lines, &holders, &gd, module).unwrap();
+        let seats = Seats::new(&checks, drops, lines);
         let mut doc = checks::load_banc(&romfs, &checks[0].file).unwrap();
         picked::place(&mut doc.root, &holders).unwrap();
-        assert!(steps.place(&mut doc.root).unwrap());
-        let fields: Vec<String> = (moved(&checks, &drops, crate::progressive::Lines::climbing())
-            .iter())
-        .map(|m| format!("{}.{}={}", m.hash, m.field, m.actor))
-        .collect();
+        let seated = seats.place(&mut doc.root).unwrap();
+        let stepped = steps.place(&mut doc.root).unwrap();
+        assert!(seated || stepped, "{hash} placed nothing");
+        let fields: Vec<String> = (moved(&checks, drops, lines).iter())
+            .map(|m| format!("{}.{}={}", m.hash, m.field, m.actor))
+            .chain(field)
+            .collect();
         checks::set_fields(&mut doc.root, &fields).unwrap();
-        let spots = picked::spots("FakeHill_Child", &doc.root, &holders, &steps.copies).unwrap();
+        let copies = [steps.copies.as_slice(), &seats.pairs].concat();
+        let spots = picked::spots("FakeHill_Child", &doc.root, &holders, &copies).unwrap();
         (steps, doc.root, spots)
     }
 
@@ -340,7 +349,7 @@ mod tests {
         };
         assert_eq!(exp(&steps, &stale::exp(&hookshot)), shows(0));
         assert_eq!(exp(&steps, &stale::exp(&longshot)), shows(1));
-        assert!(steps.built);
+        assert!(steps.need.steps);
         // A take of either drop ticks the pot's flag.
         assert_eq!(spots.len(), 2);
         assert!(spots.iter().all(|s| s.flag == murmur3(picked::flag(POT))));

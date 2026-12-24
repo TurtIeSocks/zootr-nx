@@ -52,7 +52,7 @@ pub fn exps(gd: &GameData, mode: AdultJabu) -> Result<Vec<(String, Vec<Op>)>> {
 /// [`LIVE`] one over his mouth.
 pub fn stand_in(wall: &mut Byml) -> Result<()> {
     let at = checks::vec3(wall, checks::TRANSLATE).context("the mouth's wall has no spot")?;
-    let [x, turn, z] = checks::vec3(wall, "Rotate").unwrap_or_default();
+    let [x, turn, z] = checks::vec3(wall, checks::ROTATE).unwrap_or_default();
     ensure!(x.abs().max(z.abs()) < 1e-3, "the mouth's wall tilts");
     let spot = [
         at[0] + AHEAD * turn.sin(),
@@ -60,12 +60,14 @@ pub fn stand_in(wall: &mut Byml) -> Result<()> {
         at[2] + AHEAD * turn.cos(),
     ];
     let size = [SIDE, HEIGHT[1] - HEIGHT[0], SIDE].map(|side| side / CUBE);
-    let array = |v: [f32; 3]| Byml::Array(v.map(Byml::Float).into());
     let map = wall.as_mut_map()?;
     map.insert(checks::GYAML.into(), Byml::String(LIVE.get().into()));
-    map.insert(checks::TRANSLATE.into(), array(spot));
-    map.insert("Rotate".into(), array([0.0, turn + FRAC_PI_4, 0.0]));
-    map.insert(checks::SCALE.into(), array(size));
+    map.insert(checks::TRANSLATE.into(), checks::triple(spot));
+    map.insert(
+        checks::ROTATE.into(),
+        checks::triple([0.0, turn + FRAC_PI_4, 0.0]),
+    );
+    map.insert(checks::SCALE.into(), checks::triple(size));
     map.remove(BAKED);
     Ok(())
 }
@@ -104,11 +106,16 @@ mod tests {
 
     #[test]
     fn it_stands_ahead_of_jabu_the_way_he_faces() {
-        let v = |v: [f32; 3]| Byml::Array(v.map(Byml::Float).into());
         let mut wall = Byml::Map(
             [
-                (checks::TRANSLATE.into(), v([10.0, 100.0, 20.0])),
-                ("Rotate".into(), v([0.0, std::f32::consts::FRAC_PI_2, 0.0])),
+                (
+                    checks::TRANSLATE.into(),
+                    checks::triple([10.0, 100.0, 20.0]),
+                ),
+                (
+                    checks::ROTATE.into(),
+                    checks::triple([0.0, std::f32::consts::FRAC_PI_2, 0.0]),
+                ),
                 (BAKED.into(), Byml::Bool(true)),
             ]
             .into_iter()

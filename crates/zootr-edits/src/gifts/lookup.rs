@@ -3,8 +3,8 @@
 
 use super::*;
 
-/// Saria's and Zelda's, every business scrub's, shop slot's, cow's and
-/// minigame prize chest's, and the Goron pot's.
+/// Every check no chest of the game's holds, minigame prize chests
+/// included.
 pub fn is_gift(check: &ItemCheck) -> bool {
     of(check).is_some()
         || is_prize(check)

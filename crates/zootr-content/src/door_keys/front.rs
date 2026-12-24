@@ -14,7 +14,7 @@ use super::files::{BAKED, MODEL, WALLS};
 use super::locks::{link, list};
 use crate::buildings::HOUSES;
 use crate::checks::copy_hash;
-use crate::checks::{self, GYAML, SCALE, TRANSLATE, hash_of};
+use crate::checks::{self, GYAML, ROTATE, SCALE, TRANSLATE, hash_of};
 use crate::known::{ActorName, actor};
 use crate::placed::{Placement, Pose, pose_of};
 use crate::shape::{self, rotation};
@@ -100,7 +100,7 @@ pub(super) fn hang(root: &mut Byml) -> Result<()> {
             (GYAML.into(), Byml::String(kind.get().into())),
             ("Hash".into(), Byml::U64(own)),
             ("Phive".into(), Byml::Map(placement)),
-            ("Rotate".into(), floats(pose.rotate)),
+            (ROTATE.into(), floats(pose.rotate)),
             (SCALE.into(), floats(pose.scale)),
             (TRANSLATE.into(), floats(pose.at)),
         ]))

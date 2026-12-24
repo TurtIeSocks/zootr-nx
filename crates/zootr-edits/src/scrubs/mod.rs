@@ -5,9 +5,10 @@
 //! `placements`, and the edits to the shared flow in `events` and `sales`.
 use std::sync::LazyLock;
 
+pub(crate) use crate::holders::gifts::givers::HEART;
 use crate::known::{
     ActorName, EntryName, FlagName, FlowName, ItemName, Name, actor, entry, field, flag, flow,
-    item, scene,
+    scene,
 };
 
 /// The placed actor every Business Scrub check is.
@@ -27,17 +28,11 @@ const GRANT: (&FlowName, &EntryName) = (
     flow::GET_POUCH_CONTENT,
     entry::GET_POUCH_CONTENT_BY_ACTOR_NAME,
 );
-const PAY: (&ActorName, &EntryName) = (
-    actor::POUCH_SYSTEM_ACTOR,
-    entry::EVENT_TRIGGER_ADD_GAME_DATA_INT_TO_RUPEE,
-);
 /// Shows or hides the hearts during a sale: on only for a heart.
 const HEART_GAUGE: (&ActorName, &EntryName) = (
     actor::UI_SYSTEM_ACTOR,
     entry::EVENT_TRIGGER_SET_DISPLAY_HEART_GAUGE,
 );
-const WAIT_PAID: (&ActorName, &EntryName) =
-    (actor::UI_SYSTEM_ACTOR, entry::EVENT_WAIT_STABLE_NUM_DISPLAY);
 const PRICE: &FlagName = flag::SIMPLE_SHOP_PRICE;
 /// The sale call's price, which `PRICE` takes and the seller line shows.
 const PRICE_PARAM: &str = "Price";
@@ -51,13 +46,8 @@ const WRITE_ITEM: (&ActorName, &EntryName) = (
     ACTOR,
     entry::EVENT_SCRUB_BUSINESS_WRITE_GAME_DATA_BANC_ITEM_NAME,
 );
-const SET_STRING: (&ActorName, &EntryName) = (
-    actor::GAME_DATA_ACTOR,
-    entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
-);
 const TEMP: &FlagName = flag::SCRUB_BUSINESS_TEMP_ITEM_NAME_00;
 const SELECTED: &FlagName = flag::SHOP_SELECT_ITEM_NAME;
-pub(crate) const HEART: &ItemName = item::OBJ_HEART_PIECE;
 /// The vanilla chain's first compare.
 const HEAD: &ItemName = HEART;
 const ITEM: &Name = field::SCRUB_BUSINESS_SHOP_ITEM_ACTOR_NAME0;

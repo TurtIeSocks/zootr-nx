@@ -178,22 +178,24 @@ pub fn give_all(
             flows::edit(romfs, rewrites, gift.flow, free)?;
         }
         let placement = if pocket {
-            Placement::Pocket
+            GrantAt::Pocket
         } else if later::lost(gift, on, rewrites)? {
-            Placement::Lost
+            GrantAt::Lost
         } else {
-            Placement::Scene
+            GrantAt::Scene
         };
         let given = item != gift.item
             || (matches!(gift.how, How::Cut { .. }) && rules.skip_lessons)
             || (gift.is_reward() && gift.dealt(on))
             || (gift.is_sale() && drops.contains_key(&gift.hash()))
-            || placement != Placement::Scene;
+            || placement != GrantAt::Scene;
         let took = match (given, &gift.how) {
             (true, _) => give(
-                romfs,
-                flows,
-                rewrites,
+                Cx {
+                    romfs,
+                    flows,
+                    rewrites,
+                },
                 gift,
                 item,
                 mine,
@@ -285,7 +287,7 @@ pub fn give_all(
 
 /// Where a gift's grant is made this seed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Placement {
+enum GrantAt {
     /// In its own scene, which plays.
     Scene,
     /// Its scene never plays: the grant moves to its caller.
@@ -294,26 +296,35 @@ enum Placement {
     Pocket,
 }
 
+/// What every gift is written from and into.
+struct Cx<'a> {
+    romfs: &'a Romfs,
+    flows: &'a Flows,
+    rewrites: &'a mut Rewrites,
+}
+
 /// Rewrite `gift` to give `item`, leaving alone the events of its flow
 /// another gift has `taken`. Returns the events of its flow that give it.
-#[allow(clippy::too_many_arguments)]
 fn give(
-    romfs: &Romfs,
-    flows: &Flows,
-    rewrites: &mut Rewrites,
+    cx: Cx,
     gift: &Gift,
     item: &ItemName,
     taken: &BTreeSet<u16>,
-    placement: Placement,
+    placement: GrantAt,
     rules: Rules,
     merchants: Asking,
 ) -> Result<Vec<u16>> {
+    let Cx {
+        romfs,
+        flows,
+        rewrites,
+    } = cx;
     let kept = gift.found();
     let found = || kept.as_deref().context("no Bool");
     let mut back = None;
     let mut took = Vec::new();
     // A scene that never plays has nothing to cut or silence.
-    if placement == Placement::Scene {
+    if placement == GrantAt::Scene {
         flows::edit(romfs, rewrites, gift.flow, |flow| match gift.how {
             How::InPlace => in_place(flow, item),
             How::Cut { then } if rules.skip_lessons => {
@@ -368,7 +379,7 @@ fn give(
     }
     if let Some(to) = moved_to(gift, placement) {
         flows::edit(romfs, rewrites, to, |f| {
-            match (gift.is_pedestal(), placement == Placement::Pocket) {
+            match (gift.is_pedestal(), placement == GrantAt::Pocket) {
                 (true, _) => pedestal::in_swap(romfs, f, flows, item),
                 (false, true) => grant_before_save(f, flows, item),
                 (false, false) => grant_after(f, flows, gift.flow, item),
@@ -419,6 +430,20 @@ mod tests {
         scene::MELODY_GET_FIRE,
         scene::MELODY_GET_WATER,
     ];
+
+    /// `before`, with every gift then given its drop at vanilla prices.
+    pub(super) fn given_all(
+        romfs: &Romfs,
+        mut before: Rewrites,
+        drops: &HashMap<u64, Drop>,
+        lines: crate::progressive::Lines,
+        rules: Rules,
+    ) -> Rewrites {
+        let flows = Flows::shared(romfs).unwrap();
+        let asking = crate::prices::Asking::vanilla();
+        give_all(romfs, &flows, &mut before, drops, lines, rules, asking).unwrap();
+        before
+    }
 
     /// Each event the entry point runs, rendered, following `next`.
     pub(super) fn chain(flow: &Flowchart) -> Vec<String> {
@@ -607,11 +632,11 @@ mod tests {
         dealt: Option<(&FlowName, &ItemName)>,
     ) -> (Rewrites, Vec<String>) {
         let all = Flows::shared(romfs).unwrap();
-        let (mut rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
+        let (rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
         let drops: HashMap<u64, Drop> = dealt
             .into_iter()
             .map(|(flow, item)| {
-                let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+                let gift = first_of(flow).unwrap();
                 let drop = Drop {
                     item: *item,
                     swap: None,
@@ -619,16 +644,13 @@ mod tests {
                 (gift.hash(), drop)
             })
             .collect();
-        give_all(
+        let rewrites = given_all(
             romfs,
-            &all,
-            &mut rewrites,
+            rewrites,
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         (rewrites, flags)
     }
 
@@ -646,21 +668,17 @@ mod tests {
     }
 
     /// `flow` as `give_all` writes it with each gift dealt its item.
-    fn dealt_flow(romfs: &Romfs, all: &Flows, deal: &[(&Gift, ItemName)]) -> String {
+    fn dealt_flow(romfs: &Romfs, deal: &[(&Gift, ItemName)]) -> String {
         let drops = (deal.iter())
             .map(|(g, item)| (g.hash(), Drop::from(item)))
             .collect();
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             romfs,
-            all,
-            &mut rewrites,
+            Default::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         flows::render(&written(&rewrites, deal[0].0.flow))
     }
 
@@ -669,7 +687,6 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::shared(&romfs).unwrap();
         let mut wrong = Vec::new();
         for gifts in shared() {
             // Each gift a flow-mate's item, where that's another item. An
@@ -689,11 +706,11 @@ mod tests {
             let fake = |i: usize| ItemName::of(&format!("Item_Fake{i:02}"));
             let marked: Vec<_> = held.iter().map(|&(i, g)| (g, fake(i))).collect();
             let traded: Vec<_> = held.iter().map(|&(i, g)| (g, *next(i))).collect();
-            let mut want = dealt_flow(&romfs, &all, &marked);
+            let mut want = dealt_flow(&romfs, &marked);
             for &(i, _) in &held {
                 want = want.replace(fake(i).get(), next(i));
             }
-            if dealt_flow(&romfs, &all, &traded) != want {
+            if dealt_flow(&romfs, &traded) != want {
                 wrong.push(gifts[0].flow.to_string());
             }
         }
@@ -708,15 +725,12 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let race = (GIFTS.iter())
-            .find(|g| g.flow == actor::NPC_HYLIA_RUNNING_MAN_ADULT.flow())
-            .unwrap();
+        let race = first_of(actor::NPC_HYLIA_RUNNING_MAN_ADULT.flow()).unwrap();
         let on = |ids: &[Setting]| ids.iter().map(|i| i.to_string()).collect();
         assert!(race.dealt(&on(&[Setting::RunningRace])));
         assert!(!race.dealt(&on(&[Setting::NpcGifts])));
-        let all = Flows::shared(&romfs).unwrap();
         let before = flows::render(&flows::load(&romfs, race.flow).unwrap().unwrap());
-        let after = dealt_flow(&romfs, &all, &[(race, ItemName::of("Item_Fake00"))]);
+        let after = dealt_flow(&romfs, &[(race, ItemName::of("Item_Fake00"))]);
         let changed = changed(&before, &after);
         let actor = |item: &ItemName| format!("\"{item}\"");
         assert_eq!(changed.len(), 1, "{changed:?}");

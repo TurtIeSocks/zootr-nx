@@ -25,21 +25,16 @@ pub(super) fn waited(flow: &mut Flowchart) -> Result<()> {
 
 /// The switches the fountain melody runs that read Din's Fire.
 fn din_gates(flow: &Flowchart) -> Result<Vec<u16>> {
-    Ok(flows::reachable(flow, FOUNTAIN_ENTRY)?
-        .into_iter()
-        .filter(|&e| {
-            matches!(&flow.events[e as usize].kind,
-                EventKind::Switch { params, .. } if param(params, GAME_DATA) == Some(DIN_FIRE))
-        })
-        .collect())
+    let reached = flows::reachable(flow, FOUNTAIN_ENTRY)?;
+    let mut gates = flows::running_on(flow, IS_BOOL, GAME_DATA, DIN_FIRE);
+    gates.retain(|e| reached.contains(e));
+    Ok(gates)
 }
 
 /// Every fountain opens for its melody, whether Link holds Din's Fire or
 /// not. The game sends the other five to a Navi line until he does.
 pub(super) fn ungated(flow: &mut Flowchart) -> Result<()> {
-    let &[gate] = &din_gates(flow)?[..] else {
-        bail!("{} gates on Din's Fire not exactly once", flow.name);
-    };
+    let gate = flows::one(flow, din_gates(flow)?, "gates on Din's Fire")?;
     flow.settle(gate, EventKind::YES)
 }
 
@@ -79,6 +74,7 @@ pub(super) fn only_call(flow: &Flowchart, entry: &str, item: Option<&ItemName>) 
     flows::one(flow, calls, format_args!("calls to {POUCH}::{entry}"))
 }
 
+/// Rename the flow's one grant and its one window to `item`.
 pub(super) fn in_place(flow: &mut Flowchart, item: &ItemName) -> Result<()> {
     let grant = only(flow, GRANT)?;
     flows::set(
@@ -319,13 +315,7 @@ pub(super) fn one_of(
         _ => None,
     });
     let links = flow.links_to(first);
-    ensure!(
-        !links.is_empty(),
-        "nothing leads to {}'s {ask} questions",
-        flow.name
-    );
-    let to = runs.unwrap_or(call);
-    flow.link_all(links, Some(to))
+    relink(flow, first, links, runs.unwrap_or(call))
 }
 
 #[cfg(test)]
@@ -439,17 +429,13 @@ mod tests {
             .iter()
             .map(|g| (g.hash(), Drop::from(HEART)))
             .collect();
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &Flows::shared(&romfs).unwrap(),
-            &mut rewrites,
+            Default::default(),
             &dealt,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         for gift in picked_gifts() {
             let flow = written(&rewrites, gift.flow);
             assert!(gives(&flow, HEART), "{} never gives the heart", gift.giver);
@@ -535,7 +521,7 @@ mod tests {
             return;
         };
         for (gift, flow, call) in FORETOLD {
-            let gift = GIFTS.iter().find(|g| g.flow == gift).unwrap();
+            let gift = first_of(gift).unwrap();
             let mut flow = flows::load(&romfs, flow).unwrap().unwrap();
             rename_calls(&mut flow, call, gift.item, &ItemName::of("Item_A")).unwrap();
             assert!(flows::render(&flow).contains(&format!(r#"{}="Item_A""#, field::ACTOR_NAME)));

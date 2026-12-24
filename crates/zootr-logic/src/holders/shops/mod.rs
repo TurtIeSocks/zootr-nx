@@ -18,7 +18,7 @@ use crate::per_dump::PerDump;
 use crate::world::Presence;
 
 pub use counts::Counts;
-pub use find::{BOARD, signs_of, sold_out};
+pub use find::{BOARD, MASK_SHELF, signs_of, sold_out};
 
 /// A shop check's `file`, since its slot spans several map files.
 pub const FILE: &str = "Shop";
@@ -160,11 +160,7 @@ mod tests {
         }
         let shield = slots.iter().find(|s| s.goods == SOURCES[0].0).unwrap();
         assert_eq!((shield.shop, shield.number), ("Kokiri Shop", 8));
-        assert!(
-            slots
-                .iter()
-                .all(|s| !s.goods.starts_with(find::NOT_GOODS[0]))
-        );
+        assert!(slots.iter().all(|s| !s.goods.starts_with(MASK_SHELF)));
         let kokiri = slots.iter().filter(|s| s.area == map::KOKIRI_FOREST);
         assert_eq!(kokiri.map(|s| s.placements.len()).sum::<usize>(), 24);
     }

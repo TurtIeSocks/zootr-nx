@@ -12,15 +12,20 @@ use ounce_romfs::Romfs;
 use super::goods::Bundles;
 use super::{SHOPS, SOURCES, Slot};
 use crate::actors::buying_price;
-use crate::checks::{self, GYAML, TRANSLATE, actors, bancs, hash_of, referred, str_field, vec3};
+use crate::checks::{
+    self, GYAML, ROTATE, TRANSLATE, actors, bancs, hash_of, referred, str_field, vec3,
+};
 use crate::known::{ActorName, ItemName, MapName, actor, field, item, map};
 use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
 
 const GOODS: &str = "Shop_";
+/// Every mask on the shop's shelf starts so. A "Sold Out" board stands
+/// behind each one, in the game's own map.
+pub const MASK_SHELF: &str = "Shop_Mask_";
 /// Not goods: the mask shop lends, so it stays as it is, and boards are
 /// the signs on the shelves.
-pub const NOT_GOODS: [&str; 2] = ["Shop_Mask_", "Shop_Board_"];
+pub const NOT_GOODS: [&str; 2] = [MASK_SHELF, "Shop_Board_"];
 
 /// Shopkeepers' actors start so. Those near a shop's slots with a shop
 /// param are its keepers.
@@ -153,7 +158,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
                 goods: ItemName::of(goods),
                 hash: hash_of(actor).context("a shelf actor without Hash")?,
                 pos: vec3(actor, TRANSLATE).context("a shelf actor without Translate")?,
-                rotate: vec3(actor, "Rotate"),
+                rotate: vec3(actor, ROTATE),
                 goods_index: goods_index(actor),
                 presence: presence_of(actor),
                 sign: signs_of(actor).find(|s| !sold_out.contains(s)),
