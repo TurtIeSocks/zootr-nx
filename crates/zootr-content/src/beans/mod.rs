@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
+use crate::actors::{self, Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
 use crate::copies::TEXT_PARTS;
 use crate::gamedata::got_key;
 use crate::gamedata::{self, GameData};
@@ -80,21 +80,15 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     tables.copy(PACK_ACTOR, &template.name)?;
     tables.copy_pouch(PACK_ACTOR, BUNDLE)?;
     let (bean, guide) = (item::MAGIC_BEAN.get(), field::ACTION_GUIDE_TYPE.get());
-    let mut guides = None;
-    tables.edit_pouch(|row| {
-        if row_id(row) == Some(bean) {
-            guides = row.get(guide).cloned();
-        }
-        false
-    })?;
+    let guided = (actors::row(&tables.pouch, bean)?.get(guide))
+        .context("the bean has no action guide")?
+        .clone();
     let rows = tables.edit_pouch(|row| {
         let pack = row_id(row) == Some(PACK_ACTOR.get());
         if pack {
             row.insert(field::BUNDLE_ACTOR.get().into(), pouch_actor(bean));
             row.insert(field::BUNDLE_ACTOR_NUM.get().into(), Byml::I32(PACK));
-            if let Some(g) = guides.clone() {
-                row.insert(guide.into(), g);
-            }
+            row.insert(guide.into(), guided.clone());
         }
         pack
     })?;
@@ -280,6 +274,28 @@ mod tests {
         assert_eq!(rows[1], pack);
         assert!(copy_pack(&romfs, PACK_ACTOR).unwrap().is_some());
         assert!(copy_pack(&romfs, item::HOOKSHOT).unwrap().is_none());
+    }
+
+    /// A pack with no action guide was written with no error.
+    #[test]
+    fn a_bean_without_its_guide_is_refused() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-beans-guide");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let bean = item::MAGIC_BEAN.get();
+        tables
+            .edit_pouch(|row| {
+                let found = row_id(row) == Some(bean);
+                if found {
+                    row.remove(field::ACTION_GUIDE_TYPE.get());
+                }
+                found
+            })
+            .unwrap();
+        assert!(write(&romfs, &mut builder, &mut tables).is_err());
     }
 
     #[test]

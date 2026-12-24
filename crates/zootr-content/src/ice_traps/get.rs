@@ -4,7 +4,7 @@
 //! if it does. That covers `GetPouchContent`'s default window and every
 //! inline grant a setting copied into its own flow ([`crate::grant`]).
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Link};
 
 use crate::flows::{self, IS_STRING, Model, Rewrites, param};
@@ -89,6 +89,7 @@ pub fn one_page(
         rewrites.insert(pouch.clone(), romfs.read(&pouch)?);
     }
     let caption = GET_LINES[1].as_bytes();
+    let mut default = false;
     for (rel, data) in rewrites.iter_mut() {
         if !data.windows(caption.len()).any(|w| w == caption) {
             continue;
@@ -98,6 +99,7 @@ pub fn one_page(
             continue;
         };
         let sites = windows(&flow);
+        default |= *rel == pouch && !sites.is_empty();
         for site in &sites {
             step_over(&mut flow, &models, traps, *site)
                 .with_context(|| format!("editing {rel}"))?;
@@ -106,6 +108,7 @@ pub fn one_page(
             *data = flow.to_bytes();
         }
     }
+    ensure!(default, "{pouch} has no get window to step over");
     Ok(())
 }
 
@@ -176,6 +179,23 @@ mod tests {
         let flow = Flowchart::parse(&rewrites["Fake.bfevfl"]).unwrap().unwrap();
         assert_eq!(shown(&flow, grant, &trap), [GET_LINES[0].clone()]);
         assert_eq!(shown(&flow, grant, "Item_FakeSword"), GET_LINES.to_vec());
+    }
+
+    /// With no default window found, a trap showed both pages and the
+    /// seed still said it was done.
+    #[test]
+    fn a_get_flow_with_no_window_is_refused() {
+        let Some(romfs) = dev_dump() else { return };
+        let pouch = flows::rel(POUCH);
+        let mut data = romfs.read(&pouch).unwrap();
+        let caption = GET_LINES[1].as_bytes();
+        let mut at = 0;
+        while let Some(i) = data[at..].windows(caption.len()).position(|w| w == caption) {
+            data[at + i + caption.len() - 1] ^= 1;
+            at += i + caption.len();
+        }
+        let mut rewrites = Rewrites::from([(pouch, data)]);
+        assert!(one_page(&romfs, &mut rewrites, &fake_traps()).is_err());
     }
 
     #[test]

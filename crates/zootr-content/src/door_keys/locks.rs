@@ -4,7 +4,7 @@
 //! own, which only a map's static half can hold: a door in the other half
 //! moves there.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use oot_api::{Holds, Placement};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
@@ -178,7 +178,7 @@ pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
         groups.push(group(hash, building));
     }
     if changed {
-        back(root)?;
+        back(root).with_context(|| rel.to_owned())?;
         anchor(romfs, root)?;
     }
     Ok(changed)
@@ -342,10 +342,14 @@ fn referring(name: &str, hash: u64) -> Byml {
 }
 
 /// Points the group of the potion shop's back door at the graph of its own,
-/// which holds the door itself where the game's calls one it shares.
+/// which holds the door itself where the game's calls one it shares. The
+/// map with the door must have the group.
 fn back(root: &mut Byml) -> Result<()> {
+    let door = Some(POTION_BACK.hash());
+    let holds = checks::actors(root)?.iter().any(|a| hash_of(a) == door);
     let groups = list(root, field::AI_GROUPS.get())?;
     let Some(group) = (groups.iter_mut()).find(|g| hash_of(g) == Some(BACK_GROUP)) else {
+        ensure!(!holds, "no back door group");
         return Ok(());
     };
     let group = group.as_mut_map()?;
@@ -476,6 +480,18 @@ mod tests {
                 assert!(outside || files.contains(&path), "{kind} lacks {path}");
             }
         }
+    }
+
+    /// Without its group the potion shop's back door was never pointed at
+    /// its graph, and nothing said so.
+    #[test]
+    fn the_back_doors_map_without_its_group_is_refused() {
+        needs_names!();
+        let actors = |list| Byml::Map(BymlMap::from_iter([("Actors".into(), Byml::Array(list))]));
+        let own = ("Hash".into(), Byml::U64(POTION_BACK.hash()));
+        let door = Byml::Map(BymlMap::from_iter([own]));
+        assert!(back(&mut actors(vec![])).is_ok());
+        assert!(back(&mut actors(vec![door])).is_err());
     }
 
     /// The doors the game gave anchors have them on the side we'd put ours.
