@@ -223,7 +223,7 @@ pub fn prepare(path: &Path, release: Option<Release>, run: &Run) -> Result<Romfs
             Romfs::open(out)?.over(nup, dir)
         }
     };
-    crate::known::found(&romfs);
+    crate::known::names_from(&romfs);
     Ok(romfs)
 }
 

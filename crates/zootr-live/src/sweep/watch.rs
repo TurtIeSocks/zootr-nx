@@ -171,7 +171,7 @@ impl Watch {
     pub(super) fn new(gd: &GameData, romfs: &Romfs, item: &ItemName) -> Result<Self> {
         let items = owned_as(romfs, item)?;
         let flags = (items.iter())
-            .filter(|t| gamedata::has_flag(gd, t))
+            .filter(|t| gamedata::has_got_flag(gd, t))
             .map(|t| live::hash(&got_flag(t)))
             .collect::<Result<_>>()?;
         let stock = gamedata::stock(gd, item)?;

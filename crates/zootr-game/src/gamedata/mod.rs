@@ -459,7 +459,7 @@ pub fn got_item(name: &str) -> Option<&str> {
 }
 
 /// Whether the game has an `IsGet` flag for `item`.
-pub fn has_flag(gd: &GameData, item: &ItemName) -> bool {
+pub fn has_got_flag(gd: &GameData, item: &ItemName) -> bool {
     gd.kind(got_key(item)).is_some()
 }
 

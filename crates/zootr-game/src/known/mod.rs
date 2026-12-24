@@ -95,7 +95,7 @@ pub fn unopened<T>(f: impl FnOnce() -> T) -> T {
 
 /// Names come from `romfs`, once it has opened. The first call wins: one
 /// dump per process.
-pub fn found(romfs: &Romfs) {
+pub fn names_from(romfs: &Romfs) {
     let _ = ROMFS.set(romfs.clone());
 }
 
