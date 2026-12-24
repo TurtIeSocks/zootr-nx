@@ -92,8 +92,10 @@ pub(super) fn id(raw: &Value) -> Option<u32> {
 /// the next load would move that in. Nothing is deleted. Gives where it went.
 pub fn set_aside(dir: &Path, now: u32) -> Result<PathBuf> {
     let to = dir.with_file_name(format!("history-set-aside-{now}"));
-    // An old history that never moved in leaves no folder to move.
-    std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
+    // Waits out an edit under way, and makes the folder an old history that
+    // never moved in lacks. Let go of before the move: Windows won't move a
+    // folder holding an open file.
+    drop(store::lock(dir)?);
     let moved = |from: &Path, to: &Path| {
         std::fs::rename(from, to)
             .with_context(|| format!("moving {} to {}", from.display(), to.display()))
@@ -246,5 +248,22 @@ mod tests {
         let to = set_aside(&dir, 7).unwrap();
         assert!(to.join("history.json").exists());
         assert!(History::load_from(dir).unwrap().entries.is_empty());
+    }
+
+    /// Moved from under an edit, the history that edit saves would name
+    /// reports left in the folder moved away.
+    #[test]
+    fn setting_aside_waits_for_an_edit_under_way() {
+        let scratch = temp("set-aside-wait");
+        let dir = scratch.join("history");
+        let edit = store::lock(&dir).unwrap();
+        store::write_index(&dir, b"{}").unwrap();
+        std::thread::scope(|s| {
+            let moving = s.spawn(|| set_aside(&dir, 7).unwrap());
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            assert!(!moving.is_finished(), "moved from under the edit");
+            drop(edit);
+            assert!(moving.join().unwrap().join("index.json").exists());
+        });
     }
 }
