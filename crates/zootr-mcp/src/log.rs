@@ -68,7 +68,7 @@ impl Log {
     /// standard error: the call it logs still answers.
     pub fn write(&self, to: Option<PathBuf>, tool: &str, args: Value, said: &Said, late: bool) {
         let called = Called {
-            time: jiff::Zoned::now().strftime("%T").to_string(),
+            time: jiff::ZonedDateTime::now().strftime("%T").to_string(),
             tool: tool.into(),
             args,
             kind: said.kind,

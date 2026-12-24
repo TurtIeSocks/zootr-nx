@@ -57,7 +57,7 @@ pub fn input(target: &Target, game: Option<&Path>) -> Result<Box<dyn Input + Sen
 /// A run's own folder, `<kind>/<time>-<name>/` beside the app's live
 /// logs.
 pub fn folder(kind: &str, name: &str) -> Result<PathBuf> {
-    let time = jiff::Zoned::now().strftime("%Y-%m-%d-%H%M%S");
+    let time = jiff::ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S");
     let slug: String = (name.chars())
         .map(|c| {
             if c.is_ascii_alphanumeric() {

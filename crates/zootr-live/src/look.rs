@@ -58,7 +58,7 @@ pub fn look(
     questions: &[String],
     keep: Option<&Path>,
 ) -> Result<Looked> {
-    let stamp = jiff::Zoned::now().strftime("%Y%m%d-%H%M%S%.3f");
+    let stamp = jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S%.3f");
     let dir = keep.map_or_else(std::env::temp_dir, Path::to_path_buf);
     std::fs::create_dir_all(&dir)?;
     let frame = dir.join(format!("look-{stamp}.png"));

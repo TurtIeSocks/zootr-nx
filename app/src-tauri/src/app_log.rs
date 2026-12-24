@@ -262,7 +262,7 @@ impl AppLog {
 
     /// Adds a line, then sends it to the page outside the lock.
     fn push(&self, level: Level, text: &str, key: Option<&str>) {
-        let time = jiff::Zoned::now().strftime("%H:%M:%S").to_string();
+        let time = jiff::ZonedDateTime::now().strftime("%H:%M:%S").to_string();
         let run = tagged();
         let line = self
             .book()

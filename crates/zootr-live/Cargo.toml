@@ -16,7 +16,6 @@ oot-api.workspace = true
 ounce-formats.workspace = true
 ounce-romfs.workspace = true
 png.workspace = true
-roead.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -33,7 +32,6 @@ zootr-patch.workspace = true
 zootr-seed.workspace = true
 zootr-services.workspace = true
 zootr-hook.workspace = true
-zstd.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 # Ends a game that won't quit, found from its socket's peer.

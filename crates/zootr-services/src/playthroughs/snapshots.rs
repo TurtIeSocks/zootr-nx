@@ -326,7 +326,8 @@ fn prune_in(dir: &Path, now: u64, tz: &TimeZone) -> Result<()> {
 /// [`KEEP_DAYS`].
 fn kept_of(ats: &[u64], now: u64, tz: &TimeZone) -> Vec<bool> {
     let day = |secs: u64| {
-        (jiff::Timestamp::from_second(secs as i64).ok()).map(|t| t.to_zoned(tz.clone()).date())
+        (jiff::Timestamp::from_second(secs as i64).ok())
+            .map(|t| t.to_zoned_datetime(tz.clone()).date())
     };
     let first = (day(now)).and_then(|today| {
         today

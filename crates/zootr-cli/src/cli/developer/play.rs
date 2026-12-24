@@ -114,7 +114,9 @@ pub(super) fn play(
         name: script.name.clone(),
         script: script_path.to_path_buf(),
         seed: seed(),
-        started: jiff::Zoned::now().strftime("%Y-%m-%d %H:%M:%S").to_string(),
+        started: jiff::ZonedDateTime::now()
+            .strftime("%Y-%m-%d %H:%M:%S")
+            .to_string(),
         ..Default::default()
     };
     let near = match &setup {

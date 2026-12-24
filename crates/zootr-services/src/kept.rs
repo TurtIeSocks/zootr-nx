@@ -86,7 +86,9 @@ fn described(part: &Path, from: &Path, slot: Option<u8>, note: String) -> Result
         note,
         from: from.to_path_buf(),
         slot,
-        kept: jiff::Zoned::now().strftime("%Y-%m-%d %H:%M").to_string(),
+        kept: jiff::ZonedDateTime::now()
+            .strftime("%Y-%m-%d %H:%M")
+            .to_string(),
         map: save
             .as_ref()
             .and_then(|s| savefile::read(s, saved::MAP))

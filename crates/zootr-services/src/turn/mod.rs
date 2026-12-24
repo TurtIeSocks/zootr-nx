@@ -380,7 +380,7 @@ impl std::fmt::Display for Turn {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         let since = jiff::Timestamp::from_second(self.since)
             .map(|t| {
-                t.to_zoned(jiff::tz::TimeZone::system())
+                t.to_zoned_datetime(jiff::tz::TimeZone::system())
                     .strftime("%b %d %H:%M")
                     .to_string()
             })
