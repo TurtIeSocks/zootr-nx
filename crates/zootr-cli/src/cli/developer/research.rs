@@ -286,12 +286,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             );
         }
         LogicCommand::Audit { dungeon } => {
-            let only = match dungeon {
-                Some(id) => Some(zootr_logic::rules::rooms::folder(
-                    dungeon_of(&id)?.name().get(),
-                )),
-                None => None,
-            };
+            let only = dungeon.map(|d| zootr_logic::rules::rooms::folder(d.name().get()));
             let book = zootr_logic::rules::Book::load()?;
             let audits = audits::evidence::audit(&book, only.as_deref());
             anyhow::ensure!(!audits.is_empty(), "no room files for that dungeon yet");
@@ -353,7 +348,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 zootr_game::durable::replace(&path, text)?;
                 println!("{}", path.display());
             }
-            let shown = (!write).then(|| audits::keys::every(romfs, &book, dungeon.as_deref()));
+            let shown = (!write).then(|| audits::keys::every(romfs, &book, dungeon));
             for (_, rules) in shown.transpose()?.into_iter().flatten() {
                 for r in rules {
                     let Some(needs) = r.needs else { continue };
@@ -422,7 +417,6 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             evidence,
             dir,
         } => {
-            let dungeon = dungeon_of(&dungeon)?;
             let path =
                 write::set_check(&dir, dungeon, room, hash, &needs, &why, evidence.as_deref())?;
             println!("{}", path.display());
@@ -463,13 +457,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 },
                 RoomEntry::Floor { at, why } => write::Add::Floor { at, why },
             };
-            let path = write::add(
-                &dir,
-                dungeon_of(&dungeon)?,
-                room,
-                &entry,
-                evidence.as_deref(),
-            )?;
+            let path = write::add(&dir, dungeon, room, &entry, evidence.as_deref())?;
             println!("{}", path.display());
         }
         LogicCommand::Gated { files } => {
@@ -479,7 +467,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             zootr_logic::rules::rooms::gated::print(&texts)?;
         }
         LogicCommand::Rooms { dungeon, json, dir } => {
-            let rooms = write::rooms(&dir, dungeon_of(&dungeon)?)?;
+            let rooms = write::rooms(&dir, dungeon)?;
             if json {
                 let rows: Vec<_> = (rooms.iter())
                     .map(|(room, name)| serde_json::json!({ "room": room, "name": name }))
@@ -643,8 +631,4 @@ fn print_derived(
 fn set_way(dir: &Path, way: &rules::Way, needs: &str) -> Result<()> {
     println!("{}", rules::set_way(dir, way, needs)?.display());
     Ok(())
-}
-
-fn dungeon_of(id: &str) -> Result<Dungeon> {
-    Dungeon::from_word(id).with_context(|| format!("no dungeon `{id}`"))
 }

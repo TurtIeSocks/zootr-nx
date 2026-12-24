@@ -59,7 +59,7 @@ mod xlink;
 mod zones;
 
 use actors::print_actors;
-pub use args::Probe;
+pub use args::{Probe, dungeon};
 pub use filter::Filter;
 use formats::{
     ainb, ainbs, byml, files, grep, icons, names, pack, restbl, rsdb, tags, unpack, unpacked,

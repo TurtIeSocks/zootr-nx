@@ -5,7 +5,9 @@ use std::path::PathBuf;
 use clap::Subcommand;
 
 use super::dev_args::point;
+use zootr_devtools::probe::dungeon;
 use zootr_game::world::Era;
+use zootr_ids::dungeon::Dungeon;
 use zootr_logic::rules::LOGIC_DIR;
 
 /// `zootr logic`: what it does with the rule and room files.
@@ -38,7 +40,8 @@ pub enum LogicCommand {
     /// none. Refused, with nothing written, unless every file still loads.
     RoomSet {
         /// The dungeon, by its id (`deku-tree`).
-        dungeon: String,
+        #[arg(value_parser = dungeon)]
+        dungeon: Dungeon,
         room: u32,
         hash: u64,
         #[arg(long)]
@@ -54,7 +57,8 @@ pub enum LogicCommand {
     /// Add a confirmed entry that names a spot to a room file. Derive
     /// checks the spots: rerun it after.
     RoomAdd {
-        dungeon: String,
+        #[arg(value_parser = dungeon)]
+        dungeon: Dungeon,
         room: u32,
         #[command(subcommand)]
         entry: RoomEntry,
@@ -65,7 +69,8 @@ pub enum LogicCommand {
     },
     /// A dungeon's rooms, by number, with their names.
     Rooms {
-        dungeon: String,
+        #[arg(value_parser = dungeon)]
+        dungeon: Dungeon,
         #[arg(long)]
         json: bool,
         #[arg(long, default_value = LOGIC_DIR)]
@@ -101,7 +106,8 @@ pub enum LogicCommand {
     /// and routes that take knowledge.
     Audit {
         /// One dungeon, by its id (`deku-tree`).
-        dungeon: Option<String>,
+        #[arg(value_parser = dungeon)]
+        dungeon: Option<Dungeon>,
     },
     /// Which of a dungeon's checks each age reaches from its entrance with
     /// each item set, its rooms live and every key held, never leaving
@@ -197,7 +203,8 @@ pub enum LogicCommand {
     /// its keys in, and that order where the part asks for keys.
     Keys {
         /// One dungeon, by its id (`fire-temple`).
-        dungeon: Option<String>,
+        #[arg(value_parser = dungeon)]
+        dungeon: Option<Dungeon>,
         /// Write every dungeon's `keys.derived.toml` instead.
         #[arg(long, conflicts_with = "dungeon")]
         write: bool,

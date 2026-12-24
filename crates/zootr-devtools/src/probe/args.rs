@@ -810,7 +810,7 @@ pub enum Probe {
 }
 
 /// A dungeon by its id, like `fire-temple`.
-fn dungeon(arg: &str) -> Result<Dungeon> {
+pub fn dungeon(arg: &str) -> Result<Dungeon> {
     Dungeon::from_word(arg).with_context(|| format!("no dungeon {arg}"))
 }
 
