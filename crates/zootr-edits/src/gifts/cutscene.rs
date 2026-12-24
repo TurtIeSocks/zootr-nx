@@ -3,10 +3,14 @@
 
 use super::*;
 use crate::gamedata::got_flag;
-use crate::known::{ActorName, ItemName};
+use crate::known::{EntryName, ItemName};
 
-/// Moves Link to where a cutscene left him.
-const WARP: (&ActorName, &str) = (actor::PLAYER_EVENT, "EventPlayerWarpTo");
+/// Each moves Link to where a cutscene left him.
+const WARPS: [&EntryName; 3] = [
+    entry::EVENT_PLAYER_WARP_TO_STARTER_LINK_ANCHOR,
+    entry::EVENT_PLAYER_WARP_TO_TARGET_ACTOR,
+    entry::EVENT_PLAYER_WARP_TO_TARGET_POS_AND_ROT,
+];
 
 /// Start `entry` past a warp it opens with, since a cut cutscene leaves
 /// Link where he was. Zelda's would put him back on the drawbridge.
@@ -22,7 +26,8 @@ pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
         return Ok(());
     };
     let a = flow.actor_of(actor);
-    match a.name == WARP.0 && a.actions[action as usize].starts_with(WARP.1) {
+    let ran = &a.actions[action as usize];
+    match a.name == *actor::PLAYER_EVENT && WARPS.iter().any(|w| *ran == w.get()) {
         true => flow.set_start(entry, next),
         false => Ok(()),
     }
@@ -185,10 +190,11 @@ mod tests {
             let line = lines.lines().find(|l| l.starts_with(&format!("#{at} ")));
             line.unwrap().to_owned()
         };
-        assert!(first(&flow).contains(WARP.1));
+        let warps = |line: String| WARPS.iter().any(|w| line.contains(w.get()));
+        assert!(warps(first(&flow)));
         stay(&mut flow, entry::MELODY_GET_TIME_AFTER).unwrap();
         let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
-        assert!(!first(&flow).contains(WARP.1), "{}", first(&flow));
+        assert!(!warps(first(&flow)), "{}", first(&flow));
     }
 
     #[test]
