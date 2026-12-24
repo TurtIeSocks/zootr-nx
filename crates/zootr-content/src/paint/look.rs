@@ -6,7 +6,7 @@ use anyhow::Result;
 use ounce_formats::{Texture, materials, redraw, rename, rename_keeping, top_level};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use super::{Color, flat};
+use super::{ALBEDO, Color, GLOW, METAL, ROUGH, flat};
 use crate::known::{ItemName, Name};
 use crate::paths::model_path;
 
@@ -203,18 +203,6 @@ pub(crate) struct Corner {
 
 /// Paints an albedo's first level, its texels RGBA.
 pub(crate) type Albedo<'a> = &'a dyn Fn(&mut [u8]);
-
-/// The albedo's kind.
-const ALBEDO: &str = "Alb";
-
-/// A glow map's kind, after any prefix (`2_Emc`).
-const GLOW: &str = "Emc";
-
-/// The metal map's kind. Its red channel is how metal each texel is.
-const METAL: &str = "Mtl";
-
-/// The roughness map's kind. Its red channel is how rough each texel is.
-const ROUGH: &str = "Rgh";
 
 /// A texture of `kind`, `top` its first level decoded: with `painted` (an
 /// albedo), its first level painted by `albedo`, the other maps kept, so

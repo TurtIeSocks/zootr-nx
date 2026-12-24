@@ -15,7 +15,7 @@ use ounce_formats::vec3::{add, cross, dot, normalized, scale, sub};
 use ounce_formats::{Lod, Texture, Vertex, lods, pack, replace_mesh, unpack};
 
 use crate::known::{Name, field};
-use crate::paint::Corner;
+use crate::paint::{ALBEDO, Corner, METAL, NORMAL, OCCLUSION, ROUGH};
 
 /// The key's one shape.
 pub const SHAPE: &Name = field::DUNGEON_SMALL_KEY_MT_OBJ_DUNGEON_SMALL_KEY;
@@ -113,10 +113,10 @@ impl Finish {
                 metal,
                 rough,
             } => match kind {
-                "Alb" => [albedo[0], albedo[1], albedo[2], 255],
-                "Mtl" => [metal, 0, 0, 255],
-                "Rgh" => [rough, 0, 0, 255],
-                "AO" => [255, 255, 255, 255],
+                ALBEDO => [albedo[0], albedo[1], albedo[2], 255],
+                METAL => [metal, 0, 0, 255],
+                ROUGH => [rough, 0, 0, 255],
+                OCCLUSION => [255, 255, 255, 255],
                 _ => [128, 128, 255, 255],
             },
             Surface::Hammered { from, albedo } => {
@@ -127,7 +127,7 @@ impl Finish {
                 let at = 4 * (sy * w + sx);
                 let px: [u8; 4] = key[at..at + 4].try_into()?;
                 match kind {
-                    "Alb" => {
+                    ALBEDO => {
                         let l = crate::paint::luma(&px);
                         let c = |a: u8| ((l * a as u32 + 127) / 255) as u8;
                         [c(albedo[0]), c(albedo[1]), c(albedo[2]), 255]
@@ -349,7 +349,7 @@ fn prism(lod: &mut Lod, base: [[f32; 3]; 3], rise: [f32; 3], uv: [f32; 2]) {
 }
 
 /// The texture kinds a [`Finish`] paints.
-const KINDS: [&str; 5] = ["Alb", "Mtl", "Rgh", "AO", "Nrm"];
+const KINDS: [&str; 5] = [ALBEDO, METAL, ROUGH, OCCLUSION, NORMAL];
 
 /// A ring's corner: every [`Finish`].
 pub(super) const CORNER: Corner = Corner {

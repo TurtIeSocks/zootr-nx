@@ -284,6 +284,24 @@ pub fn from_linear(c: [f32; 3]) -> Color {
     c.map(|v| (gamma(v.clamp(0.0, 1.0)) * 255.0).round() as u8)
 }
 
+/// The albedo's kind, the last part of its texture's name.
+pub(crate) const ALBEDO: &str = "Alb";
+
+/// The metal map's kind. Its red channel is how metal each texel is.
+pub(crate) const METAL: &str = "Mtl";
+
+/// The roughness map's kind. Its red channel is how rough each texel is.
+pub(crate) const ROUGH: &str = "Rgh";
+
+/// The ambient occlusion map's kind.
+pub(crate) const OCCLUSION: &str = "AO";
+
+/// The normal map's kind.
+pub(crate) const NORMAL: &str = "Nrm";
+
+/// A glow map's kind, after any prefix (`2_Emc`).
+pub(crate) const GLOW: &str = "Emc";
+
 /// The texel a flat map of `kind` holds: full ambient light, no
 /// metal, and for the rest the median of each channel of `rgba`, the map
 /// it replaces. A normal map's median is flat in whatever channels its
@@ -291,8 +309,8 @@ pub fn from_linear(c: [f32; 3]) -> Color {
 /// skin glow in daylight.
 pub fn flat(kind: &str, rgba: &[u8]) -> [u8; 4] {
     match kind {
-        "AO" => [255, 255, 255, 255],
-        "Mtl" => [0, 0, 0, 255],
+        OCCLUSION => [255, 255, 255, 255],
+        METAL => [0, 0, 0, 255],
         _ => std::array::from_fn(|c| {
             let mut channel: Vec<u8> = rgba.iter().skip(c).step_by(4).copied().collect();
             let mid = channel.len() / 2;
