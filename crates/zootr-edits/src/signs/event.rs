@@ -53,12 +53,12 @@ fn callee(flow: &Flowchart, kind: &EventKind) -> Option<Entry> {
     Some((of, entry_point.clone()))
 }
 
-/// The vanilla flows, read as asked, and which of their entries reach a
-/// sign's read.
+/// The vanilla flows, read as asked, and what each entry asked about runs.
 struct Charts<'a> {
     romfs: &'a Romfs,
     rewrites: &'a Rewrites,
     charts: HashMap<String, Flowchart>,
+    runs: HashMap<Entry, Run>,
 }
 
 impl Charts<'_> {
@@ -70,9 +70,18 @@ impl Charts<'_> {
         Ok(&self.charts[name])
     }
 
+    /// What `entry` runs, walked once an entry.
+    fn run(&mut self, entry: &Entry) -> Result<Run> {
+        if !self.runs.contains_key(entry) {
+            let run = self.walk(entry)?;
+            self.runs.insert(entry.clone(), run);
+        }
+        Ok(self.runs[entry].clone())
+    }
+
     /// The events `entry` runs itself, the reads among them, and the
     /// entries they call, each with the call.
-    fn run(&mut self, (of, name): &Entry) -> Result<Run> {
+    fn walk(&mut self, (of, name): &Entry) -> Result<Run> {
         let chart = self.chart(of)?;
         let main = chart.entry(name);
         let main = main
@@ -136,6 +145,7 @@ fn plan(
         romfs,
         rewrites,
         charts: HashMap::new(),
+        runs: HashMap::new(),
     };
     let mut by_flow: BTreeMap<String, Vec<Copy>> = BTreeMap::new();
     for (i, sign) in signs.iter().enumerate() {
@@ -286,6 +296,7 @@ mod tests {
             romfs: &romfs,
             rewrites: &rewrites,
             charts: HashMap::from([(WOOD.to_string(), chart)]),
+            runs: HashMap::new(),
         };
         let entry = |name: &str| (WOOD.to_string(), name.to_owned());
         assert!(charts.reads(&entry("FakeFirst")).unwrap());
