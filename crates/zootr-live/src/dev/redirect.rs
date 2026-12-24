@@ -16,16 +16,27 @@ use zootr_game::saved::{NEXT_STARTER, PENDING_MAP};
 /// How long a redirect waits for a map change, unless told otherwise.
 pub const REDIRECT_WAIT: Duration = Duration::from_secs(60);
 
+/// The names a redirect writes over a reserved map change: an empty one is
+/// left alone and `-` empties it.
+pub struct Reserved<'a> {
+    pub map: &'a str,
+    pub spot: &'a str,
+    pub event: &'a str,
+    /// The event's starter, the spot when empty.
+    pub starter: &'a str,
+}
+
 impl<M: Memory> Dev<M> {
-    /// Waits up to `secs` for a map change to reserve, then writes `to`
-    /// (the map, the spot, the event and the event's starter; an empty
-    /// text leaves that name alone, `-` empties it, and an empty starter is
-    /// the spot) and
-    /// says what it replaced, how fast, and whether the game was loading
+    /// Waits up to `secs` for a map change to reserve, writes `to` over it
+    /// and says what it replaced, how fast, and whether the game was loading
     /// by then.
-    pub fn redirect(&self, to: [&str; 4], secs: u64, after: u64) -> Result<String> {
-        let starter = if to[3].is_empty() { to[1] } else { to[3] };
-        let to = [to[0], to[1], to[2], starter];
+    pub fn redirect(&self, to: &Reserved, secs: u64, after: u64) -> Result<String> {
+        let starter = if to.starter.is_empty() {
+            to.spot
+        } else {
+            to.starter
+        };
+        let to = [to.map, to.spot, to.event, starter];
         let [map, spot, event] = RESERVED;
         let names = [map, spot, event, NEXT_STARTER];
         let locate = || -> Result<Vec<(u64, usize)>> {
@@ -199,8 +210,13 @@ mod tests {
             global: 0x1000,
             ..Dev::unchecked(game, main)
         };
-        let to = ["FakeVillage", "FakeGate", "", ""];
-        assert!(dev.redirect(to, 1, 0).is_err());
+        let to = Reserved {
+            map: "FakeVillage",
+            spot: "FakeGate",
+            event: "",
+            starter: "",
+        };
+        assert!(dev.redirect(&to, 1, 0).is_err());
         assert_eq!(dev.game.fake.read(reserve, 1).unwrap(), [0]);
     }
 }

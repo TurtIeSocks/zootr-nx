@@ -79,7 +79,7 @@ pub use mailbox::{Declined, EVENT_PLAYING, EventPlaying, Request, Unpicked};
 pub use place::{
     Place, UnknownPlace, Way, known, nearest_first, other_age, places, spots, twin, way_to,
 };
-pub use redirect::REDIRECT_WAIT;
+pub use redirect::{REDIRECT_WAIT, Reserved};
 pub use setup::{
     APPLY, Applied, Goal, Halted, NoSpot, Value, goal_line, near, refusals, refused, value,
     value_shown,
