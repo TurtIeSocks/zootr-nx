@@ -113,6 +113,7 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
         return Ok(false);
     }
     let razed = make_room(root)?;
+    every_piece(romfs)?;
     let child = checks::load_banc(romfs, &rel.replace(adult, map::ZORA_FOUNTAIN_CHILD.get()))?;
     let mut wanted: HashSet<u64> = PIECES.iter().map(|p| p.hash()).collect();
     let groups: Vec<Byml> = (child.root.as_map()?.get("AiGroups"))
@@ -184,6 +185,27 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
         .or_insert_with(|| Byml::Array(Vec::new()));
     list.as_mut_array()?.extend(copies);
     Ok(true)
+}
+
+/// Errors unless the child fountain's two files hold every one of
+/// [`PIECES`], as a missing one would leave the adult fountain part of Jabu.
+fn every_piece(romfs: &Romfs) -> Result<()> {
+    let (folder, child) = (map::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
+    let mut have = HashSet::new();
+    for rel in [
+        placed::static_file(folder, child),
+        placed::dynamic_file(folder, child),
+    ] {
+        let doc = checks::load_banc(romfs, &rel)?;
+        have.extend(
+            checks::actors(&doc.root)?
+                .iter()
+                .filter_map(checks::hash_of),
+        );
+    }
+    let lost = PIECES.iter().find(|p| !have.contains(&p.hash()));
+    ensure!(lost.is_none(), "{child} has no {lost:?}");
+    Ok(())
 }
 
 /// The child fountain's pieces where their copies stand in the adult
@@ -421,6 +443,32 @@ mod tests {
         // Copying twice brings the same hashes again.
         let mut twice = root.clone();
         assert!(copy(&romfs, &fixed, &mut twice, AdultJabu::Always).is_err());
+    }
+
+    #[test]
+    fn a_child_fountain_short_a_piece_stops_the_seed() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let rel = placed::static_file(map::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
+        let mut doc = checks::load_banc(&romfs, &rel).unwrap();
+        let list = doc.root.as_mut_map().unwrap().get_mut("Actors").unwrap();
+        let list = list.as_mut_array().unwrap();
+        // Any piece but his own placement, which the copies turn about.
+        let held = |a: &Byml| {
+            checks::hash_of(a).is_some_and(|h| PIECES[1..].iter().any(|p| p.hash() == h))
+        };
+        let gone = list.iter().position(held).unwrap();
+        list.remove(gone);
+        let dir = scratch::dir("zootr-adult-jabu-short");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        builder.write(&rel, &doc.to_binary()).unwrap();
+        builder.finish().unwrap();
+        let short = romfs.layered(vec![dir.join("romfs")]);
+        let adult = adult_file(&romfs, "Static");
+        let mut root = checks::load_banc(&romfs, &adult).unwrap().root;
+        let copied = copy(&short, &adult, &mut root, AdultJabu::Always);
+        assert!(copied.is_err(), "a piece is missing: {copied:?}");
     }
 
     /// Derive finds the copied door and Link's arrival from the belly in
