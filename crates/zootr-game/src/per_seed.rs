@@ -61,12 +61,12 @@ fn hold_at(root: &Path) -> Hold {
 /// what's kept without giving it up. For the tests' dev dump, which every
 /// test reads alike: what a seed parses of it (every map, every flow), the
 /// test binary parses once instead of once a seed.
-#[cfg(test)]
+#[cfg(any(test, feature = "fixture"))]
 pub(crate) fn hold_for_good(romfs: &Romfs) {
     hold_for_good_at(romfs.root());
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "fixture"))]
 fn hold_for_good_at(root: &Path) {
     let mut all = lock(&HELD);
     match all.iter_mut().find(|(held, ..)| held == root) {
