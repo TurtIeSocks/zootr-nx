@@ -171,7 +171,13 @@ fn game_data(root: &mut Byml) -> Result<()> {
     }
     gamedata::add_string64s(root, &[slot_entry()])?;
     let cap = format!("{}.{SLOT}", field::MAX_NUM_GAME_DATA);
-    gamedata::copy_member(root, crate::saved::POUCH_CAPS.id(), "DekuNut", SLOT, &cap)
+    gamedata::copy_member(
+        root,
+        crate::saved::POUCH_CAPS.id(),
+        field::DEKU_NUT.get(),
+        SLOT,
+        &cap,
+    )
 }
 
 /// Each Bombchu Bag, its model, its pouch row and the bomb bags it takes

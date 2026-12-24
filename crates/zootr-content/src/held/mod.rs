@@ -62,7 +62,7 @@ use crate::actors;
 use crate::actors::{ANIMATION, COMPONENTS, Tables};
 use crate::checks::swap_strings;
 use crate::copies::{UNTURNED, get_copy};
-use crate::known::{ItemName, item};
+use crate::known::{ItemName, Name, field, item};
 use crate::standins::{Stand, StandIn};
 
 #[cfg(test)]
@@ -72,14 +72,19 @@ pub(crate) mod fixture;
 pub(crate) const UNBOUND: [&ItemName; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
 /// Whose actor each becomes.
 const LENDER: &ItemName = item::HOOKSHOT;
-const PERFORMER: &str = "EventPerformerRef";
-const SETTING: &str = "SystemSetting";
+const PERFORMER: &Name = field::EVENT_PERFORMER_REF;
+const SETTING: &Name = field::SYSTEM_SETTING;
 /// The item's own parts that give way to the lender's: what binds it to
 /// Link's hands in a get.
-const LENT: [&str; 2] = [PERFORMER, SETTING];
+const LENT: [&Name; 2] = [PERFORMER, SETTING];
+/// Whether the component `key` is one of [`LENT`].
+fn lent(key: &str) -> bool {
+    LENT.iter().any(|part| part.get() == key)
+}
+
 /// The row field that has an actor calculate out of turn. The lender's row
 /// has none.
-const PRIORITY: &str = "CalcPriority";
+const PRIORITY: &Name = field::CALC_PRIORITY;
 /// The pose `item` plays beside the spin when it's one of [`UNBOUND`]: its
 /// own, as its actor plays it here. Its pack names no animations, so a
 /// copy a holder drops played its template's and lay flat, on the ground
@@ -106,7 +111,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         let own = actors::components(BymlDoc::parse(&old)?.root.as_map()?)?;
         let mut actor = BymlDoc::parse(&lender_actor)?;
         let mut refs = actors::components(actor.root.as_map()?)?;
-        refs.extend(own.into_iter().filter(|(k, _)| !LENT.contains(&k.as_str())));
+        refs.extend(own.into_iter().filter(|(k, _)| !lent(k)));
         let (anim_at, anim_like) = animations(builder, &mut writer, &lender, name, tables)?;
         refs.insert(ANIMATION.get().into(), actors::reference(&anim_at));
         (actor.root.as_mut_map()?).insert(COMPONENTS.into(), Byml::Map(refs));
@@ -121,7 +126,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         writer.add_file(path, new);
         builder.write(&pack_file(name), &writer.to_binary())?;
         tables.add_heaps(name, LENDER)?;
-        tables.take(name, LENDER, &[PRIORITY])?;
+        tables.take(name, LENDER, &[PRIORITY.get()])?;
     }
     for (unturned, getter) in UNTURNED {
         let item = ActorPack::load(romfs, unturned)?;
@@ -243,7 +248,7 @@ mod tests {
             let own = resolved(&ActorPack::load(&romfs, u).unwrap());
             let now = resolved(&pack_in(&romfs, &dir, u));
             for (key, value) in now.iter().filter(|(k, _)| k.as_str() != ANIMATION.get()) {
-                let theirs = LENT.contains(&key.as_str()) || !own.contains_key(key);
+                let theirs = lent(key) || !own.contains_key(key);
                 let from = if theirs { &lender } else { &own };
                 assert_eq!(Some(value), from.get(key), "{u}: {key}");
             }

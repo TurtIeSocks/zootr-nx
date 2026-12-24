@@ -13,7 +13,7 @@ use ounce_formats::{
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::BOMB_BAGS;
-use crate::known::ItemName;
+use crate::known::{ItemName, item};
 use crate::made;
 use crate::paint::{self, Band, Host, Hues, Look};
 use crate::paths::{icon_path, model_path, texture_path};
@@ -153,7 +153,6 @@ const SWAPS: [(&str, &str); 2] = [
     ("Bomb_2__Mt_Obj_Bomb", "Body__Mt_Item_Bombchu"),
     ("Metal_1_1__Mt_Obj_Bomb_Metal", "Beard__Mt_Item_Bombchu_Mtl"),
 ];
-const CHU: &str = "Item_Bombchu";
 /// The bomb's textures' prefix, and the copies' as long, so the bag's
 /// model names them in the same bytes. The copies are the bomb's files
 /// redrawn with the Bombchu's texels: its own are named longer.
@@ -173,7 +172,7 @@ fn textures(prefix: &str, kind: &str) -> String {
 /// textures named [`OURS`]. The bombs share one shape and one cap shape,
 /// each bomb's vertices on a bone of its own.
 fn chus(romfs: &Romfs, bag: &[u8]) -> Result<Vec<u8>> {
-    let chu = romfs.read(&model_path(CHU))?;
+    let chu = romfs.read(&model_path(item::BOMBCHU.get()))?;
     let parts = (SWAPS.iter())
         .map(|(_, part)| lods(&chu, part))
         .collect::<Result<Vec<_>>>()?;
@@ -310,7 +309,7 @@ mod tests {
             return;
         };
         let bag = romfs.read(&model_path(LOOKS[0].host)).unwrap();
-        let chu = romfs.read(&model_path(CHU)).unwrap();
+        let chu = romfs.read(&model_path(item::BOMBCHU.get())).unwrap();
         let ours = chus(&romfs, &bag).unwrap();
         let (lo, hi) = bounds(SWAPS.map(|(s, _)| positions(&bag, s).unwrap()).concat());
         for (shape, part) in SWAPS {

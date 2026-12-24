@@ -18,7 +18,7 @@ const AFTER: &str = "GameActorAfter";
 /// shared one.
 pub fn graph(romfs: &Romfs, pack: &ActorPack) -> Vec<u8> {
     let param = pack.param().unwrap();
-    let performer = actors::component(&param, PERFORMER)
+    let performer = actors::component(&param, PERFORMER.get())
         .unwrap_or_else(|| panic!("{} has no {PERFORMER}", pack.name));
     let performer = pack.resolve(&performer).unwrap().unwrap();
     let ain = performer[GRAPH].as_string().unwrap();
@@ -60,7 +60,7 @@ fn binds(graph: &[u8]) -> bool {
 /// Whether `pack`'s system setting calculates it after the rest.
 fn after(pack: &ActorPack) -> bool {
     let param = pack.param().unwrap();
-    actors::component(&param, SETTING).is_some_and(|s| s.contains(AFTER))
+    actors::component(&param, SETTING.get()).is_some_and(|s| s.contains(AFTER))
 }
 
 /// Whether `pack`'s animation sequence holds the turn a get plays.
@@ -83,7 +83,7 @@ pub fn empty_handed<'a>(romfs: &Romfs, items: &'a [ItemName]) -> Vec<&'a ItemNam
     let (dir, tables) = written(romfs, "every");
     let unbound = |item: &&ItemName| {
         let pack = pack_in(romfs, &dir, item);
-        let late = row(&tables.actor, item).is_ok_and(|r| r.contains_key(PRIORITY));
+        let late = row(&tables.actor, item).is_ok_and(|r| r.contains_key(PRIORITY.get()));
         !binds(&graph(romfs, &pack)) || after(&pack) || late
     };
     items.iter().filter(unbound).collect()
