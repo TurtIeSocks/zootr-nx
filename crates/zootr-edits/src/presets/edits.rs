@@ -1,6 +1,5 @@
 //! What the presets set: the edits, steps and fields the longer ones build.
 
-use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
@@ -10,7 +9,7 @@ use super::MIDO_LET_BY;
 use crate::cutscenes::played_set;
 use crate::gamedata::got_flag;
 use crate::known::{ItemName, field, flag, flow, item, map};
-use crate::settings::{OpenForest, Setting};
+use crate::settings::{OpenForest, Setting, Words};
 use crate::steps;
 
 /// Every flag in `names` set to `value`.
@@ -208,9 +207,8 @@ pub(super) fn jabu_arrival() -> Vec<String> {
 /// leads into his belly, so a shuffled door there boots it the first time
 /// and his mouth keeps it when it leads home. With [`Setting::RutoInJabu`] the
 /// quest is past it.
-pub fn doors(presets: &BTreeSet<String>, table: &mut crate::entrances::Table) -> Result<()> {
-    let on = |id: Setting| presets.contains(id.word());
-    if !on(Setting::JabuOpen) || on(Setting::RutoInJabu) {
+pub fn doors(presets: &Words, table: &mut crate::entrances::Table) -> Result<()> {
+    if !presets.has(Setting::JabuOpen) || presets.has(Setting::RutoInJabu) {
         return Ok(());
     }
     let (from, name) = (

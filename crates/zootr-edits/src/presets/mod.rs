@@ -549,7 +549,7 @@ mod tests {
             return;
         };
         let mut table = Table::read(&romfs).unwrap();
-        let on = [Setting::JabuOpen.word().to_string()].into();
+        let on = Words::of([Setting::JabuOpen]);
         doors(&on, &mut table).unwrap();
         let mouth = (table.exits().iter())
             .find(|e| e.name == field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get())
@@ -567,9 +567,9 @@ mod tests {
         }
         // Without the preset no door boots it, nor with Ruto met already.
         let met = [Setting::JabuOpen, Setting::RutoInJabu];
-        for on in [vec![], met.map(|s| s.to_string()).to_vec()] {
+        for on in [vec![], met.to_vec()] {
             let mut plain = Table::read(&romfs).unwrap();
-            doors(&on.iter().cloned().collect(), &mut plain).unwrap();
+            doors(&Words::of(on.clone()), &mut plain).unwrap();
             let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
             assert!(!doors.iter().any(|d| first(d) == want), "{on:?}: {doors:?}");
         }
