@@ -73,10 +73,13 @@ pub fn toggles_on(settings: &Settings) -> Words {
         let value = match &d.kind {
             Kind::Toggle { .. } => [OFF, ON][usize::from(is_on(schema, settings, d.id))],
             Kind::Choice {
-                default, options, ..
+                default,
+                options,
+                hidden,
+                ..
             } => (settings.get(d.id))
                 .and_then(Value::as_str)
-                .filter(|v| options.iter().any(|o| o.id == *v))
+                .filter(|v| options.iter().chain(hidden).any(|o| o.id == *v))
                 .unwrap_or(default),
             // Rules never read a number or a goal: the code that needs one
             // reads it.
@@ -120,9 +123,11 @@ pub fn toggles() -> BTreeSet<String> {
                     value_word(d.id, OFF),
                 ]
             }
-            Kind::Choice { options, .. } => {
-                (options.iter()).map(|o| value_word(d.id, &o.id)).collect()
-            }
+            Kind::Choice {
+                options, hidden, ..
+            } => (options.iter().chain(hidden))
+                .map(|o| value_word(d.id, &o.id))
+                .collect(),
             Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => vec![],
         };
         values
@@ -152,7 +157,19 @@ pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: Setting) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::DungeonKeys;
+    use crate::settings::{ChestSize, DungeonKeys, Enemies};
+
+    /// A hidden pick, as the old quiet enemies upgrades to, is no offered
+    /// one, and rules still read it.
+    #[test]
+    fn a_hidden_pick_has_its_own_word() {
+        for at in [Enemies::None.at(), ChestSize::Big.at()] {
+            let mut settings = Settings::new();
+            settings.choose(at);
+            assert!(toggles_on(&settings).has(at), "{at}");
+            assert!(toggles().contains(&*at.word()), "{at}");
+        }
+    }
 
     #[test]
     fn what_a_seed_is_put_at_reads_back_as_all_its_words() {

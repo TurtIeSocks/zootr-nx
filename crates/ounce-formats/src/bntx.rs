@@ -62,6 +62,9 @@ fn texture(data: &[u8], brti: usize) -> Result<Texture> {
 /// The tallest block the console's textures have: 2^5 GOBs.
 const MAX_GOBS: u32 = 5;
 
+/// The most levels of detail a texture has: a full chain from 32768 texels.
+const MAX_LEVELS: usize = 16;
+
 /// What a BRTI says about its texture.
 #[derive(Clone)]
 struct Info {
@@ -89,6 +92,7 @@ impl Info {
         let r = Reader(data);
         let field = |off| r.offset(brti + off);
         let levels = (r.u16(brti + 0x16)? as usize).max(1);
+        ensure!(levels <= MAX_LEVELS, "{levels} levels of detail");
         let offsets = r.ptr(brti + 0x70)?;
         let level_starts = (0..levels)
             .map(|i| r.ptr(offsets + 8 * i))
@@ -751,6 +755,15 @@ mod tests {
         put(&mut data, 0x120, &0x200u64.to_le_bytes());
         put(&mut data, 0x128, &0x600u64.to_le_bytes());
         data
+    }
+
+    #[test]
+    fn more_levels_than_any_size_has_are_refused() {
+        let mut data = rgba8_file();
+        data[0x56] = 16;
+        assert!(format(&data).is_ok());
+        data[0x56] = 70;
+        assert!(format(&data).is_err());
     }
 
     #[test]

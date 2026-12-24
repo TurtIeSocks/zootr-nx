@@ -100,6 +100,19 @@ impl Slot {
         Ok(())
     }
 
+    /// How many bytes it takes in a vertex, 0 in a format nothing here
+    /// reads or writes.
+    pub(super) fn width(self) -> usize {
+        match self.format >> 8 {
+            0x02 => 1,
+            0x09 | 0x0a => 2,
+            0x0b | 0x0e | 0x12 => 4,
+            0x15 | 0x17 => 8,
+            0x18 => 12,
+            _ => 0,
+        }
+    }
+
     /// How many whole numbers a skin attribute holds, and each one's bytes.
     fn shape(self) -> Result<(usize, usize)> {
         Ok(match self.format >> 8 {

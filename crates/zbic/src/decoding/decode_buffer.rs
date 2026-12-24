@@ -61,6 +61,7 @@ impl DecodeBuffer {
 
     pub fn extend_and_fill(&mut self, fill_with: u8, fill_length: usize) {
         self.buffer.extend_and_fill(fill_with, fill_length);
+        self.total_output_counter += fill_length as u64;
     }
 
     pub fn extend_from_reader<R: Read>(
@@ -68,7 +69,9 @@ impl DecodeBuffer {
         read: R,
         fill_length: usize,
     ) -> Result<(), crate::io::Error> {
-        self.buffer.extend_from_reader(read, fill_length)
+        self.buffer.extend_from_reader(read, fill_length)?;
+        self.total_output_counter += fill_length as u64;
+        Ok(())
     }
 
     pub fn push(&mut self, data: &[u8]) {
@@ -168,6 +171,7 @@ impl DecodeBuffer {
                 let high = low + match_length;
                 let dict_slice = &self.dict_content[low..high];
                 self.buffer.extend(dict_slice);
+                self.total_output_counter += match_length as u64;
             }
             Ok(())
         } else {
@@ -335,6 +339,20 @@ mod tests {
     extern crate std;
     use alloc::vec;
     use alloc::vec::Vec;
+
+    #[test]
+    fn a_dictionary_ends_with_the_window_however_output_grew() {
+        let past = |grow: fn(&mut DecodeBuffer)| {
+            let mut decoded = DecodeBuffer::new(4);
+            decoded.dict_content = vec![b'd'; 8];
+            grow(&mut decoded);
+            let reach = decoded.len() + 1;
+            decoded.repeat(reach, 1).is_err()
+        };
+        assert!(past(|d| d.extend_and_fill(b'x', 8)));
+        assert!(past(|d| d.extend_from_reader(&[b'x'; 8][..], 8).unwrap()));
+        assert!(past(|d| d.repeat(6, 6).unwrap()));
+    }
 
     #[test]
     fn short_writer() {

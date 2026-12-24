@@ -85,6 +85,18 @@ mod tests {
     }
 
     #[test]
+    fn a_checksum_cut_short_is_not_counted_as_read() {
+        // A single segment of one raw block, its checksum still to come.
+        let frame = b"ZBIC\x24\x05\x29\0\0hello";
+        let mut decoder = crate::decoding::FrameDecoder::new();
+        let mut out = [0; 5];
+        let mut feed = |source: &[u8]| decoder.decode_from_to(source, &mut out).unwrap();
+        assert_eq!(feed(frame), (frame.len(), 5));
+        assert_eq!(feed(&[1, 2]), (0, 0));
+        assert_eq!(feed(&[1, 2, 3, 4]), (4, 0));
+    }
+
+    #[test]
     fn zstd_frames_and_short_targets_are_refused() {
         let mut zstd = FRAME.to_vec();
         zstd[..4].copy_from_slice(&0xFD2F_B528u32.to_le_bytes());

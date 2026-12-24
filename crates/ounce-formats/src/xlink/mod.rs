@@ -32,6 +32,8 @@ pub use tint::{Tint, tint_calls, tint_of};
 use user::*;
 
 const VERSION: u32 = 0x22;
+/// The version of the game's effect table, the other one read.
+const EFFECTS_VERSION: u32 = 0x24;
 const DATA_SIZE: usize = 0x04;
 const VERSION_AT: usize = 0x08;
 const NUM_ASSET_PARAMS: usize = 0x10;
@@ -115,7 +117,8 @@ pub fn copy_call(file: &[u8], from: &str, key: &str, to: &str, name: &str) -> Re
     let (a, b) = (user(file, from)?, user(file, to)?);
     ensure!(find(file, &b, name)?.is_none(), "{to} already has {name}");
     let root = find(file, &a, key)?.with_context(|| format!("{from} has no {key}"))?;
-    let named = name_offset(file, name)? as u64;
+    let named = name_offset(file, name)?
+        .with_context(|| format!("{name} is not among the XLink2 names"))? as u64;
     let condition = Reader(file).u64(a.calls + root * CALL + CONDITION)?;
     let place = Place {
         at: b.count,
@@ -488,11 +491,26 @@ fn rebuilt(
     Ok(out)
 }
 
-/// Fails unless `file` is of the version whose calls and triggers move.
-fn writable(file: &[u8]) -> Result<()> {
+/// `file`'s version, unless it isn't an XLink2 file.
+fn version(file: &[u8]) -> Result<u32> {
     let r = Reader(file);
     ensure!(r.bytes(0, 4)? == b"XLNK", "not an XLink2 file");
-    let version = r.u32(VERSION_AT)?;
+    r.u32(VERSION_AT)
+}
+
+/// Fails unless `file` is of a version the game has.
+fn known(file: &[u8]) -> Result<()> {
+    let version = version(file)?;
+    ensure!(
+        [VERSION, EFFECTS_VERSION].contains(&version),
+        "XLink2 version {version:#x} isn't read"
+    );
+    Ok(())
+}
+
+/// Fails unless `file` is of the version whose calls and triggers move.
+fn writable(file: &[u8]) -> Result<()> {
+    let version = version(file)?;
     ensure!(
         version == VERSION,
         "XLink2 version {version:#x}, not {VERSION:#x}"
@@ -727,6 +745,23 @@ mod tests {
         assert_eq!(refused(&file), "not an XLink2 file");
         file[..4].copy_from_slice(b"XLNK");
         assert_eq!(refused(&file), "XLink2 version 0x0, not 0x22");
+    }
+
+    #[test]
+    fn nothing_is_read_from_another_kind_of_file() {
+        let mut file = vec![0; 0x100];
+        let refused = |file: &[u8]| {
+            let asked = [
+                calls(file, "Fake0").map(drop),
+                asset_params(file).map(drop),
+                direct_values(file).map(drop),
+            ];
+            asked.map(|r| r.unwrap_err().to_string())
+        };
+        assert!(refused(&file).iter().all(|e| e == "not an XLink2 file"));
+        file[..4].copy_from_slice(b"XLNK");
+        file[VERSION_AT] = 0x23;
+        assert!(refused(&file).iter().all(|e| e.contains("version 0x23")));
     }
 
     #[test]

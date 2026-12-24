@@ -142,6 +142,7 @@ impl FSETable {
         if self.symbol_probabilities.len() > self.max_symbol as usize + 1 {
             return Err(FSETableError::TooManySymbols {
                 got: self.symbol_probabilities.len(),
+                max: self.max_symbol as usize + 1,
             });
         }
 

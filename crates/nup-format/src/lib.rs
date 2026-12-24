@@ -5,6 +5,7 @@
 //! TLV block is not read (see the README). [`nso`] reads the executables an
 //! exefs holds.
 
+use std::collections::HashSet;
 use std::fs;
 use std::io::{self, BufReader, Read, Write};
 use std::path::Path;
@@ -432,6 +433,13 @@ impl Nup {
             let name = self.name(self.node(id));
             if !safe(name) {
                 return Err(Error::UnsafeName(name.into()));
+            }
+        }
+        for d in &self.dirs {
+            let slots = &self.children[d.first as usize..][..d.count as usize];
+            let mut names = HashSet::new();
+            if !(slots.iter()).all(|&id| names.insert(self.name(self.node(id)))) {
+                return Err(corrupt("a name twice in a folder"));
             }
         }
         for f in &self.files {

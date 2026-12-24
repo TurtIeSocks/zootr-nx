@@ -99,8 +99,13 @@ impl Dicts {
             Some(dict) => zstd::bulk::Decompressor::with_prepared_dictionary(&dict.decoder)?,
             None => zstd::bulk::Decompressor::new()?,
         };
-        d.decompress(data, size)
-            .with_context(|| format!("decompressing {name}"))
+        // The size is the file's own word: one past memory is an error.
+        let mut out = Vec::new();
+        out.try_reserve_exact(size)
+            .with_context(|| format!("{name} says it holds {size} bytes"))?;
+        d.decompress_to_buffer(data, &mut out)
+            .with_context(|| format!("decompressing {name}"))?;
+        Ok(out)
     }
 
     /// How many bytes a file of `len`, stored as `name` says, would
@@ -157,6 +162,22 @@ fn compress_with(dict: &[u8], data: &[u8]) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use roead::{Endian, sarc::SarcWriter};
+
+    /// A frame that says it holds more than memory does is an error.
+    #[test]
+    fn a_size_past_all_memory_is_refused() {
+        let mut pack = SarcWriter::new(Endian::Little);
+        for name in ["zs", "bcett.byml", "pack", "bkprb"] {
+            pack.add_file(format!("{name}.zsdic"), vec![1u8; 64]);
+        }
+        let dicts = Dicts::parse(&compress(&pack.to_binary()).unwrap()).unwrap();
+        // A single-segment frame of one empty block, its size in 8 bytes.
+        let mut frame = vec![0x28, 0xb5, 0x2f, 0xfd, 0xe0];
+        frame.extend((1u64 << 62).to_le_bytes());
+        frame.extend([1, 0, 0]);
+        assert!(dicts.decompress("Fake.rstbl.byml.zs", &frame).is_err());
+    }
 
     /// The same bytes compress to the same frame wherever they and the
     /// dictionary land in memory.

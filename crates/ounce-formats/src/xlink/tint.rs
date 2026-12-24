@@ -169,6 +169,7 @@ mod tests {
         let mut names = ["Fake0", "Fake1"].map(|n| (crc32(n.as_bytes()), n));
         names.sort();
         let mut out = vec![0; USER_HASHES];
+        put(&mut out, 0, b"XLNK");
         let hashes = names.map(|(h, _)| h);
         out.extend(words(&hashes));
         let offsets = out.len();

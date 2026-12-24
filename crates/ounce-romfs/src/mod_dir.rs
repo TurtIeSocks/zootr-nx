@@ -78,26 +78,33 @@ fn mark(dir: &Path) -> std::io::Result<()> {
 /// Replace `mod_dir` whole with `staging`, keeping it until the move lands.
 /// What it replaced may stay behind, hidden: the next swap clears it first.
 pub fn swap_in(staging: &Path, mod_dir: &Path) -> Result<()> {
-    swap_with(staging, mod_dir, |d| std::fs::remove_dir_all(d))
+    let rename = |from: &Path, to: &Path| std::fs::rename(from, to);
+    swap_with(staging, mod_dir, rename, |d| std::fs::remove_dir_all(d))
 }
 
-/// [`swap_in`], deleting what it replaced with `remove`.
+/// [`swap_in`], moving folders with `rename` and deleting what it replaced
+/// with `remove`.
 fn swap_with(
     staging: &Path,
     mod_dir: &Path,
+    rename: impl Fn(&Path, &Path) -> std::io::Result<()>,
     remove: impl Fn(&Path) -> std::io::Result<()>,
 ) -> Result<()> {
     let old = sibling(mod_dir, "old")?;
     clear(&old)?;
     let moved = mod_dir.exists();
     if moved {
-        std::fs::rename(mod_dir, &old)?;
+        rename(mod_dir, &old)?;
     }
-    if let Err(e) = std::fs::rename(staging, mod_dir) {
-        if moved {
-            _ = std::fs::rename(&old, mod_dir);
+    if let Err(e) = rename(staging, mod_dir) {
+        let mut failed = format!("moving the mod into {}", mod_dir.display());
+        if moved && rename(&old, mod_dir).is_err() {
+            failed += &format!(
+                "; the old one is left in {}, which the next install deletes",
+                old.display()
+            );
         }
-        return Err(e).with_context(|| format!("moving the mod into {}", mod_dir.display()));
+        return Err(e).context(failed);
     }
     // The new mod is in: failing now would say it isn't.
     _ = clear_with(&old, remove);
@@ -206,13 +213,34 @@ mod tests {
         folder(&new, "a.bin", b"new", true);
         folder(&mod_dir, "a.bin", b"old", true);
         let stuck = |_: &Path| Err(std::io::Error::other("Directory not empty"));
-        swap_with(&new, &mod_dir, stuck).unwrap();
+        let rename = |from: &Path, to: &Path| std::fs::rename(from, to);
+        swap_with(&new, &mod_dir, rename, stuck).unwrap();
         assert_eq!(std::fs::read(mod_dir.join("a.bin")).unwrap(), b"new");
         let old = sibling(&mod_dir, "old").unwrap();
         assert!(old.exists());
         folder(&new, "a.bin", b"newer", true);
         swap_in(&new, &mod_dir).unwrap();
         assert!(!old.exists());
+    }
+
+    /// The error says where the old mod is, before the next install
+    /// clears it.
+    #[test]
+    fn a_failed_move_back_names_the_old_mod() {
+        let base = scratch::dir("ounce-back");
+        let (new, mod_dir) = (base.join("new"), base.join("mod"));
+        folder(&mod_dir, "a.bin", b"old", true);
+        // Only the old mod's own move aside works.
+        let only_aside = |from: &Path, to: &Path| match from == mod_dir {
+            true => std::fs::rename(from, to),
+            false => Err(std::io::Error::other("busy")),
+        };
+        let remove = |d: &Path| std::fs::remove_dir_all(d);
+        let e = swap_with(&new, &mod_dir, only_aside, remove).unwrap_err();
+        let old = sibling(&mod_dir, "old").unwrap();
+        assert!(old.join("a.bin").exists());
+        let said = format!("{e:#}");
+        assert!(said.contains(&old.display().to_string()), "{said}");
     }
 
     #[test]

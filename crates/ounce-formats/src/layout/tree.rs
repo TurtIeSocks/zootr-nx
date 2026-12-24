@@ -228,7 +228,7 @@ impl Parse<'_> {
             stride == 8 && names != 0 && values != 0 && hashes != 0,
             "a bad dictionary at {at:#x}"
         );
-        let mut items = Vec::with_capacity(n);
+        let mut items = Vec::new();
         for i in 0..n {
             let Slot::Pool(name) = self.pool(self.r.ptr(names + 8 * i)?, false)? else {
                 bail!("an unnamed dictionary entry at {at:#x}");
@@ -242,7 +242,7 @@ impl Parse<'_> {
 
     fn pdict(&mut self, at: usize) -> Result<Slot> {
         let (names, values, hashes, n, stride) = self.header(at)?;
-        let mut items = Vec::with_capacity(n);
+        let mut items = Vec::new();
         for i in 0..n {
             let Slot::Pool(name) = self.pool(self.r.ptr(names + 8 * i)?, false)? else {
                 bail!("an unnamed dictionary entry at {at:#x}");
@@ -580,10 +580,14 @@ impl Tree {
         }
     }
 
-    /// The items of array `id`, to change.
+    /// The items of array `id`, to change. A null array is one no longer,
+    /// so what's added gets written.
     pub fn items_mut(&mut self, id: usize) -> Result<&mut Vec<Slot>> {
         match &mut self.objs[id] {
-            Obj::Arr { items, .. } => Ok(items),
+            Obj::Arr { items, null } => {
+                *null = false;
+                Ok(items)
+            }
             _ => bail!("object {id} is no array"),
         }
     }
@@ -825,6 +829,34 @@ mod tests {
         let built = tree.build();
         assert_eq!(built.windows(5).filter(|w| w == b"Fake\0").count(), 1);
         assert_eq!(Tree::parse(&built).unwrap().build(), built);
+    }
+
+    #[test]
+    fn a_count_past_the_file_is_refused() {
+        let mut layout = bare();
+        put(&mut layout, ROOT + 0xa0 + 24, &u32::MAX.to_le_bytes());
+        assert!(Tree::parse(&layout).is_err());
+    }
+
+    #[test]
+    fn an_item_added_to_a_null_list_is_written() {
+        // The root's list of user entries, a null one in a bare layout.
+        let list = |tree: &Tree| match tree.slot(0, 0x120) {
+            Slot::Obj(id) => id,
+            other => panic!("{other:?} is no list"),
+        };
+        let mut tree = Tree::parse(&bare()).unwrap();
+        tree.objs.push(Obj::Node {
+            t: "UserEntry",
+            buf: vec![0; 0x10],
+            align: 8,
+            ptr: BTreeMap::new(),
+        });
+        let added = Slot::Obj(tree.objs.len() - 1);
+        let id = list(&tree);
+        tree.items_mut(id).unwrap().push(added);
+        let back = Tree::parse(&tree.build()).unwrap();
+        assert_eq!(back.items(list(&back)).len(), 1);
     }
 
     #[test]

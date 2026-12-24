@@ -124,6 +124,13 @@ impl Msbt {
     /// row for it too.
     pub fn set(&mut self, label: &str, parts: &[Part]) -> Result<()> {
         ensure!(label.len() <= 0xff, "{label} is too long for a label");
+        // A tag's marker unit, then three u16s, the last its params' size.
+        let most = if self.wide { 2 } else { 1 } + 6 + usize::from(u16::MAX);
+        let fits = |p: &Part| !matches!(p, Part::Tag(raw) if raw.len() > most);
+        ensure!(
+            parts.iter().all(fits),
+            "{label}: a tag's params are too long"
+        );
         let text = self.encode(parts);
         if let Some(i) = self.index(label)? {
             let slot = self.texts_mut()?.get_mut(i as usize);
@@ -450,6 +457,18 @@ mod tests {
         for wide in [false, true] {
             let data = build(wide, true, &[&[Text("first")], &tagged]);
             assert_eq!(Msbt::parse(&data).unwrap().to_binary(), data);
+        }
+    }
+
+    #[test]
+    fn a_tag_too_long_for_its_size_field_is_refused() {
+        for wide in [false, true] {
+            let mut msbt = Msbt::parse(&build(wide, false, &[&[Text("first")]])).unwrap();
+            let full = msbt.tag_with(0, 3, &vec![1; 0xffff]);
+            msbt.set("a", std::slice::from_ref(&full)).unwrap();
+            assert_eq!(msbt.get("a").unwrap().unwrap(), [full]);
+            let long = msbt.tag_with(0, 3, &vec![1; 0x10000]);
+            assert!(msbt.set("a", &[long]).is_err());
         }
     }
 

@@ -25,11 +25,12 @@ impl Pool {
     pub(super) fn read(data: &[u8]) -> Result<Self> {
         let r = Reader(data);
         let info = r.ptr(POOL_INFO)?;
-        Ok(Self {
-            info,
-            start: r.ptr(info + 8)?,
-            size: r.offset(info + 4)?,
-        })
+        let (start, size) = (r.ptr(info + 8)?, r.offset(info + 4)?);
+        ensure!(
+            start.checked_add(size).is_some_and(|end| end <= data.len()),
+            "the memory pool runs past the file"
+        );
+        Ok(Self { info, start, size })
     }
 }
 

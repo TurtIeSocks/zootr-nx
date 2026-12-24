@@ -51,6 +51,7 @@ pub(super) fn children(file: &[u8], user: &User, i: usize) -> Result<std::ops::R
 }
 
 pub(super) fn user(file: &[u8], name: &str) -> Result<User> {
+    known(file)?;
     let r = Reader(file);
     let count = r.u32(NUM_USER)? as usize;
     let hash = crc32(name.as_bytes());
@@ -189,8 +190,8 @@ pub(super) fn name_at(file: &[u8], offset: usize) -> Result<&[u8]> {
     r.nul_terminated(at.context("a name past the end")?)
 }
 
-/// `name`'s offset in the file's names.
-pub(super) fn name_offset(file: &[u8], name: &str) -> Result<usize> {
+/// `name`'s offset in the file's names, if it's among them.
+pub(super) fn name_offset(file: &[u8], name: &str) -> Result<Option<usize>> {
     let names = Reader(file).u64(NAMES)? as usize;
     let table = file.get(names..).context("names past the end")?;
     let at = table
@@ -200,9 +201,8 @@ pub(super) fn name_offset(file: &[u8], name: &str) -> Result<usize> {
             *start += s.len() + 1;
             Some((here, s))
         })
-        .find(|(_, s)| *s == name.as_bytes())
-        .with_context(|| format!("{name} is not among the XLink2 names"))?;
-    Ok(at.0)
+        .find(|(_, s)| *s == name.as_bytes());
+    Ok(at.map(|(at, _)| at))
 }
 
 pub(super) fn container_size(file: &[u8], at: usize) -> Result<usize> {

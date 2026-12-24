@@ -28,7 +28,7 @@ pub fn add_asset(file: &[u8], from: &str, key: &str, to: &str, name: &str) -> Re
 /// `file` with `name` among its names, and its offset there. The names
 /// run to the end of the file, so a new one goes on the end.
 fn with_name(file: &[u8], name: &str) -> Result<(Vec<u8>, u32)> {
-    if let Ok(at) = name_offset(file, name) {
+    if let Some(at) = name_offset(file, name)? {
         return Ok((file.to_vec(), at as u32));
     }
     let names = Reader(file).ptr(NAMES)?;
@@ -99,4 +99,16 @@ pub(super) fn with_records(file: &[u8], records: &[Record]) -> Result<(Vec<u8>, 
     }
     sized(&mut out);
     Ok((out, places))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_past_the_end_are_no_absent_name() {
+        let mut file = vec![0; 0x100];
+        put(&mut file, NAMES, &0x1000u64.to_le_bytes());
+        assert!(with_name(&file, "Fake").is_err());
+    }
 }

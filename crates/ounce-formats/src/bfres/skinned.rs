@@ -123,6 +123,12 @@ impl Skinned {
                 .filter_map(|name| buffer.slot(data, name).transpose())
                 .collect()
         };
+        let skeleton = skeleton(data)?;
+        ensure!(
+            info.bone < skeleton.names.len(),
+            "{shape}: hung on bone {}, past the skeleton",
+            info.bone
+        );
         Ok(Self {
             shape: shape.to_owned(),
             start: buffer.start,
@@ -135,7 +141,7 @@ impl Skinned {
             weights: slots(["_w0", "_w1"])?,
             skin: info.skin as usize,
             bone: info.bone,
-            skeleton: skeleton(data)?,
+            skeleton,
         })
     }
 

@@ -45,6 +45,7 @@ pub fn call_children(file: &[u8], user_name: &str, i: usize) -> Result<std::ops:
 /// Where the asset param records start, in the file: after the param
 /// definitions, which give their own size.
 pub fn asset_params(file: &[u8]) -> Result<usize> {
+    known(file)?;
     let r = Reader(file);
     let defines = offsets_at(file)? + 8 * r.u32(NUM_USER)? as usize;
     Ok(defines + r.offset(defines)?)
@@ -100,6 +101,7 @@ pub fn asset_names(file: &[u8], param: u32) -> Result<Vec<(u32, &str)>> {
 /// a float for a size. They follow the local property names and enum
 /// names.
 pub fn direct_values(file: &[u8]) -> Result<Vec<u32>> {
+    known(file)?;
     let (r, at) = (Reader(file), direct_values_at(file)?);
     (0..r.offset(NUM_DIRECT)?)
         .map(|i| r.u32(at + 4 * i))

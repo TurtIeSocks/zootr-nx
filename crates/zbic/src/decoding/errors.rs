@@ -793,7 +793,9 @@ impl core::fmt::Display for DecodeSequenceError {
                 f,
                 "Bytestream did not contain enough bytes to decode num_sequences"
             ),
-            DecodeSequenceError::ExtraBits { bits_remaining } => write!(f, "{bits_remaining}"),
+            DecodeSequenceError::ExtraBits { bits_remaining } => {
+                write!(f, "{bits_remaining} bits left over")
+            }
             DecodeSequenceError::MissingCompressionMode => write!(
                 f,
                 "compression modes are none but they must be set to something"
@@ -924,6 +926,7 @@ pub enum FSETableError {
     },
     TooManySymbols {
         got: usize,
+        max: usize,
     },
     Zbic(&'static str),
 }
@@ -958,10 +961,10 @@ impl core::fmt::Display for FSETableError {
                     "The counter ({got}) exceeded the expected sum: {expected_sum}. This means an error or corrupted data \n {symbol_probabilities:?}",
                 )
             }
-            FSETableError::TooManySymbols { got } => {
+            FSETableError::TooManySymbols { got, max } => {
                 write!(
                     f,
-                    "There are too many symbols in this distribution: {got}. Max: 256",
+                    "There are too many symbols in this distribution: {got}. Max: {max}",
                 )
             }
             FSETableError::Zbic(why) => write!(f, "Bad ZBIC table header: {why}"),
@@ -1180,6 +1183,15 @@ impl From<GetBitsError> for HuffmanDecoderError {
 mod tests {
     use super::*;
     use alloc::string::ToString;
+
+    #[test]
+    fn counts_are_said_with_their_unit_and_their_limit() {
+        let left = DecodeSequenceError::ExtraBits { bits_remaining: 3 };
+        assert_eq!(left.to_string(), "3 bits left over");
+        let mut table = crate::fse::FSETable::new(1);
+        let many = table.build_from_probabilities(5, &[1; 3]).unwrap_err();
+        assert!(many.to_string().ends_with("3. Max: 2"));
+    }
 
     #[test]
     fn an_inner_error_keeps_its_own_words() {
