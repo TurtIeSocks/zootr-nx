@@ -9,7 +9,7 @@ use std::mem::offset_of;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 use zootr_hook::layout::At;
 use zootr_hook::layout::world::EventManager;
@@ -74,8 +74,8 @@ pub use give::Ungiven;
 use give::{Grant, KeyCounter, Named, grants, key_counter, levels, named, plan_give};
 pub use hide::Near;
 pub use land::NEVER_LANDED;
+use mailbox::SWAP_WAIT;
 pub use mailbox::{Declined, EVENT_PLAYING, EventPlaying, Request, Unpicked};
-use mailbox::{SWAP_WAIT, UNANSWERED};
 pub use place::{
     Place, UnknownPlace, Way, known, nearest_first, other_age, places, spots, twin, way_to,
 };
@@ -123,6 +123,18 @@ pub struct State {
 /// How [`Dev::go_as`] fails when the game ignores the teleport, as it
 /// does right after a save loads.
 pub const NOT_TAKEN: &str = "the game didn't take the teleport";
+
+/// The failure [`NOT_TAKEN`] words, with the place asked for.
+#[derive(Debug)]
+pub struct NotTaken(String);
+
+impl fmt::Display for NotTaken {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{NOT_TAKEN} to {}", self.0)
+    }
+}
+
+impl std::error::Error for NotTaken {}
 
 /// The running game, with our hook in it.
 pub struct Dev<M = Game> {
@@ -323,7 +335,7 @@ impl<M: Memory> Dev<M> {
     /// that names no age (a dungeon) keeps Link's unless `child` says.
     /// A teleport the event manager answers 0 to leaves Link where he is,
     /// and an age switch's flag flipped (the hook keeps it), so the flag
-    /// goes back and it fails as [`NOT_TAKEN`].
+    /// goes back and it fails as [`NotTaken`].
     pub fn go_as(&self, place: &Place, child: Option<bool>) -> Result<&'static str> {
         self.arrive(place, child, None)
     }
@@ -342,14 +354,15 @@ impl<M: Memory> Dev<M> {
             Some(child) if child != was => Request::Age(place.clone(), arrive),
             _ => Request::Teleport(place.clone(), arrive),
         };
-        let done = self.ask(&request)?;
-        if done == UNANSWERED {
-            if matches!(request, Request::Age(..)) {
-                self.write(saved::CHILDHOOD, was)?;
+        match self.ask_run(&request) {
+            Err(e) if e.is::<Declined>() => {
+                if matches!(request, Request::Age(..)) {
+                    self.write(saved::CHILDHOOD, was)?;
+                }
+                Err(NotTaken(place.to_string()).into())
             }
-            bail!("{NOT_TAKEN} to {place}");
+            done => done,
         }
-        Ok(done)
     }
 
     /// Give Link `count` of what `word` names, as `zootr give` does. A
@@ -719,7 +732,7 @@ pub(crate) mod tests {
         for answer in answers {
             let err = answer.unwrap_err();
             assert!(!err.is::<Landed>(), "{err:#}");
-            assert_eq!(err.to_string(), UNANSWERED);
+            assert!(err.is::<Declined>(), "{err:#}");
         }
     }
 
