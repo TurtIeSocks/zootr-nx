@@ -3,13 +3,12 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread::JoinHandle;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use anyhow::Result;
 
-use super::{Event, Hub, LiveStatus, Pick, Recorder, WATCH, why};
+use super::{Event, Hub, LiveStatus, Pick, Recorder, WATCH, Worker, why};
 use crate::live::{self, Game, Poll};
 use zootr_game::gamedata::GameData;
 use zootr_services::config::Target;
@@ -101,8 +100,7 @@ impl Phase {
 
 /// Records the target whenever it runs. Dropping it ends any session.
 pub struct Watch {
-    stop: Arc<AtomicBool>,
-    thread: Option<JoinHandle<()>>,
+    _worker: Worker,
 }
 
 impl Watch {
@@ -115,9 +113,7 @@ impl Watch {
         target: impl Fn() -> Result<Target> + Send + 'static,
         logs: PathBuf,
     ) -> Self {
-        let stop = Arc::new(AtomicBool::new(false));
-        let flag = stop.clone();
-        let thread = std::thread::spawn(move || {
+        let worker = Worker::spawn(move |stop| {
             let waiting = |e: anyhow::Error| Event::Status {
                 status: LiveStatus::Waiting {
                     reason: Some(format!("{e:#}")),
@@ -125,7 +121,7 @@ impl Watch {
             };
             let (mut phase, mut rec) = (Phase::Waiting, None::<Recorder>);
             let mut names = None::<Arc<GameData>>;
-            while !flag.load(Ordering::Relaxed) {
+            while !stop.load(Ordering::Relaxed) {
                 // A dump not set up yet mustn't leave Live waiting for good.
                 if names.is_none() {
                     match gd() {
@@ -154,25 +150,13 @@ impl Watch {
                     (Some(_), Err(e)) => hub.send(waiting(e)),
                 }
                 let mut slept = Duration::ZERO;
-                while slept < WATCH && !flag.load(Ordering::Relaxed) {
+                while slept < WATCH && !stop.load(Ordering::Relaxed) {
                     std::thread::sleep(live::TICK);
                     slept += live::TICK;
                 }
             }
         });
-        Self {
-            stop,
-            thread: Some(thread),
-        }
-    }
-}
-
-impl Drop for Watch {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        if let Some(t) = self.thread.take() {
-            let _ = t.join();
-        }
+        Self { _worker: worker }
     }
 }
 
