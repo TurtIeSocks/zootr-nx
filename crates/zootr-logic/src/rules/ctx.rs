@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use clap::ValueEnum;
 use ounce_romfs::Romfs;
 
 use super::Need;
@@ -12,9 +11,10 @@ use crate::entrances::{Entrances, Shuffle, Spawns, Start, Warps};
 use crate::holders::enemies::{Defeats, Draw, Dump};
 use crate::keys::KeyModes;
 use crate::settings::{
-    AdultJabu, At, DungeonKeys, Id, NewGame, Setting, SilverRupees, Words, choice_id, value_word,
+    AdultJabu, At, DungeonKeys, Id, NewGame, Setting, SilverRupees, Words, value_word,
 };
 use crate::world::Era;
+use zootr_game::worded::Worded;
 
 /// What a seed's rules resolve against.
 #[derive(Clone)]
@@ -209,26 +209,22 @@ impl Ctx {
     /// each open value's `ask` behind its own word, so the need is the same
     /// whichever value a seed picks. `None` with none open: the caller asks
     /// the seed's own value.
-    pub fn each_open<T: ValueEnum + Copy>(
-        &self,
-        id: impl Into<Id>,
-        ask: impl Fn(T) -> Need,
-    ) -> Option<Need> {
+    pub fn each_open<T: Worded>(&self, id: impl Into<Id>, ask: impl Fn(T) -> Need) -> Option<Need> {
         let open = self.try_each_open(id, |value| Ok(Some(ask(value))));
         open.expect("asks that can't fail")
     }
 
     /// [`Self::each_open`] with asks that can fail, or skip a value
     /// (`None`) that never reaches logic.
-    pub fn try_each_open<T: ValueEnum + Copy>(
+    pub fn try_each_open<T: Worded>(
         &self,
         id: impl Into<Id>,
         ask: impl Fn(T) -> Result<Option<Need>>,
     ) -> Result<Option<Need>> {
         let id = id.into();
         let mut forms = Vec::new();
-        for &value in T::value_variants() {
-            let word = value_word(id, &choice_id(value));
+        for &value in T::ALL {
+            let word = value_word(id, value.word());
             if !self.open.contains(&word) {
                 continue;
             }

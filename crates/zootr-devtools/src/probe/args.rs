@@ -5,9 +5,11 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use clap::Subcommand;
+use zootr_game::game::Release;
 use zootr_game::known::MapName;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::Settings;
+use zootr_services::asked::parsers::worded;
 
 use super::{Filter, guard, map, stands, warp_spots};
 
@@ -715,8 +717,8 @@ pub enum Probe {
     /// offset's method, window, candidates and confidence, the rooms and
     /// the field offsets left unconfirmed) goes to stdout or `--report`.
     Port {
-        #[arg(long)]
-        to: zootr_game::game::Release,
+        #[arg(long, value_parser = worded::<Release>())]
+        to: Release,
         #[arg(long)]
         report: Option<PathBuf>,
         #[arg(long, default_value = zootr_patch::port::TABLE_FILE)]
@@ -728,8 +730,8 @@ pub enum Probe {
     /// distance into it. For reading a crash's backtrace from 1.0.0 in
     /// 1.1.1's analysis.
     Addr {
-        #[arg(long)]
-        from: zootr_game::game::Release,
+        #[arg(long, value_parser = worded::<Release>())]
+        from: Release,
         /// Hex offsets into `main`, `0x` optional.
         #[arg(required = true)]
         addrs: Vec<String>,
@@ -742,8 +744,8 @@ pub enum Probe {
     /// `--out` as it lies in memory (text, rodata and data at their
     /// offsets, bss zeroed), with its build ID, segments and MOD0.
     Main {
-        #[arg(long)]
-        build: zootr_game::game::Release,
+        #[arg(long, value_parser = worded::<Release>())]
+        build: Release,
         #[arg(long)]
         out: PathBuf,
     },
@@ -751,8 +753,8 @@ pub enum Probe {
     /// `--out`/exefs/main as an NSO stored plain (not ZBIC), for a loader
     /// that takes a whole replacement `main`: whether a Switch 2 boots it.
     PlainMain {
-        #[arg(long)]
-        release: zootr_game::game::Release,
+        #[arg(long, value_parser = worded::<Release>())]
+        release: Release,
         #[arg(long)]
         out: PathBuf,
     },

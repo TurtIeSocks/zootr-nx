@@ -22,6 +22,8 @@ use zootr_derive::nav::{clear, kinds};
 use zootr_game::checks::xyz;
 use zootr_game::placed::{Placement, Pose};
 use zootr_game::warp::{self, AHEAD, Side};
+use zootr_game::worded::Worded;
+use zootr_services::asked::parsers;
 
 mod aim;
 pub mod counter;
@@ -68,7 +70,7 @@ pub enum Spot {
 
 /// Every spot: `auto`, `Side`'s four, then `top` and `below`.
 static SPOTS: LazyLock<Vec<Spot>> = LazyLock::new(|| {
-    let sides = Side::value_variants().iter().map(|&s| Spot::Side(s));
+    let sides = Side::ALL.iter().map(|&s| Spot::Side(s));
     let spots = std::iter::once(Spot::Auto).chain(sides);
     spots.chain([Spot::Top, Spot::Below]).collect()
 });
@@ -84,7 +86,7 @@ impl ValueEnum for Spot {
                 PossibleValue::new("auto")
                     .help("Where Link can use it, else the first spot in bounds"),
             ),
-            Spot::Side(side) => side.to_possible_value(),
+            Spot::Side(side) => Some(parsers::possible(*side)),
             Spot::Top => Some(PossibleValue::new("top").help("On its top face")),
             Spot::Below => Some(PossibleValue::new("below").help("On the floor under it")),
         }
@@ -704,7 +706,7 @@ mod tests {
             rotate: [0.0, 0.7, 0.0],
             scale: [1.0; 3],
         };
-        for side in Side::value_variants() {
+        for side in Side::ALL {
             let at = warp::landing_at(&pose, *side, AHEAD);
             let yaw = yaw("FakePot", &pose, at).unwrap();
             assert!(looks_at(at, yaw, pose.at), "{side:?}: {yaw}");

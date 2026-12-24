@@ -7,6 +7,7 @@ use ounce_romfs::Romfs;
 use super::running::said;
 use crate::cli::connect::attach;
 use zootr_logic::flagmap::{self, Dir, Graph, Kind};
+use zootr_services::asked::parsers::worded;
 
 /// Each query takes a node as its id (`state:NAME`, `event:FLOW/ENTRY`),
 /// its name, a `#hash`, or text only one node's name holds.
@@ -15,14 +16,14 @@ pub enum FlagmapQuery {
     /// Nodes whose name holds this, ignoring case.
     Search {
         text: String,
-        #[arg(long)]
+        #[arg(long, value_parser = worded::<Kind>())]
         kind: Option<Kind>,
     },
     /// One node and every edge touching it.
     Node {
         node: String,
         /// Only edges to nodes of this kind.
-        #[arg(long)]
+        #[arg(long, value_parser = worded::<Kind>())]
         kind: Option<Kind>,
     },
     /// What sets a state, and the value each sets.
@@ -35,7 +36,7 @@ pub enum FlagmapQuery {
         #[arg(long, default_value_t = 1)]
         depth: usize,
         /// Only edges touching nodes of this kind.
-        #[arg(long)]
+        #[arg(long, value_parser = worded::<Kind>())]
         kind: Option<Kind>,
     },
     /// What this unlocks: readers, what they run and set, and on.
@@ -44,7 +45,7 @@ pub enum FlagmapQuery {
         #[arg(long, default_value_t = 1)]
         depth: usize,
         /// Only edges touching nodes of this kind.
-        #[arg(long)]
+        #[arg(long, value_parser = worded::<Kind>())]
         kind: Option<Kind>,
     },
     /// The shortest paths from one node to another, edges followed forward.

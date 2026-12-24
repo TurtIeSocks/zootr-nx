@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 use super::Asked;
+use super::parsers::worded;
 use zootr_cosmetics::{audio, colors, season};
+use zootr_game::game::Release;
 use zootr_game::{checks, savefile};
 use zootr_ids::settings::Settings;
 use zootr_seed::generate::{Drafts, Extras};
@@ -110,8 +112,8 @@ pub struct SeedArgs {
     /// the dump: for a dump that holds both. Without it, the dump's own:
     /// the 1.1.1 update if it has one, else the base. 1.0.0 is
     /// experimental and not verified in game.
-    #[arg(long, value_name = "BUILD")]
-    pub release: Option<zootr_game::game::Release>,
+    #[arg(long, value_name = "BUILD", value_parser = worded::<Release>())]
+    pub release: Option<Release>,
     /// Paint a palette (`colors list` names them) as `ID=#rrggbb`, or
     /// `ID=random` for a color drawn from the seed. `ID=#rrggbb,#rrggbb`
     /// gives each slot its own. Repeatable.
@@ -137,7 +139,7 @@ pub struct SeedArgs {
     /// Put the world in a season: `winter` lays snow on the ground and the
     /// trees, and it falls outdoors. `autumn` turns the leaves and the grass
     /// orange and brown. `random` draws one from the seed.
-    #[arg(long, value_name = "SEASON", default_value = "vanilla")]
+    #[arg(long, value_name = "SEASON", default_value = "vanilla", value_parser = worded::<season::Pick>())]
     pub season: season::Pick,
     /// Winter's snow as a storm, with a gray sky and thick fog. It hides the
     /// far view and a sky color. Needs `--season winter`.

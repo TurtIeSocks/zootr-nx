@@ -204,7 +204,7 @@ fn price_block(seller: Seller) -> Vec<SettingDef> {
         );
         block.push(any_of(&[at(Mode::ByWallet)], weight));
     }
-    let rolled: Vec<Requires> = (Mode::value_variants().iter())
+    let rolled: Vec<Requires> = (Mode::ALL.iter())
         .filter(|m| m.rolls())
         .map(|&m| at(m))
         .collect();

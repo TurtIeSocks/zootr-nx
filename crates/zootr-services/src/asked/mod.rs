@@ -38,7 +38,7 @@ pub struct Asked {
     #[arg(long = "skip", value_name = "NAME", value_parser = parsers::skip())]
     pub skips: Vec<Skip>,
     /// How big each chest is.
-    #[arg(long, value_enum)]
+    #[arg(long, value_parser = parsers::worded::<settings::ChestSize>())]
     pub chest_size: Option<settings::ChestSize>,
     /// What a new game starts with, as `WORD` or `WORD=N`: `kokiri-sword`,
     /// `longshot` (which brings the Hookshot), `bombs=20`, `heart-pieces=8`,

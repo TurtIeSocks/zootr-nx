@@ -29,37 +29,27 @@ const SETTLE: f32 = 1.2;
 /// [`SETTLE`].
 pub const BUDGET: Duration = Duration::from_secs(10);
 
-/// A movement trick.
-#[derive(
-    Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum, schemars::JsonSchema,
-)]
-#[serde(rename_all = "kebab-case")]
-#[schemars(
-    description = "A movement trick: a backflip, a sidehop either way, a roll, a jump attack, or a sword slash."
-)]
-pub enum Move {
-    Backflip,
-    SidehopLeft,
-    SidehopRight,
-    Roll,
-    JumpAttack,
-    /// A sword swing, at a target when given one.
-    Slash,
+zootr_game::worded! {
+    /// A movement trick.
+    #[derive(
+        Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+    )]
+    #[serde(rename_all = "kebab-case")]
+    #[schemars(
+        description = "A movement trick: a backflip, a sidehop either way, a roll, a jump attack, or a sword slash."
+    )]
+    pub enum Move {
+        Backflip = "backflip";
+        SidehopLeft = "sidehop-left";
+        SidehopRight = "sidehop-right";
+        Roll = "roll";
+        JumpAttack = "jump-attack";
+        /// A sword swing, at a target when given one.
+        Slash = "slash";
+    }
 }
 
 impl Move {
-    /// Its word, as a tool names it.
-    pub fn word(self) -> &'static str {
-        match self {
-            Move::Backflip => "backflip",
-            Move::SidehopLeft => "sidehop-left",
-            Move::SidehopRight => "sidehop-right",
-            Move::Roll => "roll",
-            Move::JumpAttack => "jump-attack",
-            Move::Slash => "slash",
-        }
-    }
-
     /// Its control steps: a lock (ZL held), then the stick and the button
     /// together, ZL held on through the landing.
     pub fn steps(self) -> Vec<Step> {

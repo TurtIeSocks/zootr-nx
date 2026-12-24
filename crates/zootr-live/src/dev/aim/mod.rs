@@ -22,7 +22,6 @@ use std::thread::sleep;
 use std::time::Instant;
 
 use anyhow::{Result, bail, ensure};
-use clap::ValueEnum;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
@@ -41,6 +40,7 @@ use zootr_game::checks::xyz;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ActorName, ItemName, actor, item};
 use zootr_game::saved::RETICLE;
+use zootr_game::worded::Worded;
 
 /// How long ZR is held to enter aim, and X to fire, in s.
 const ENTER: f32 = 0.8;
@@ -51,17 +51,19 @@ const NEARBY: f32 = 8.0;
 /// out and back within about a second.
 const TIP: f32 = 0.5;
 
-/// An item that fires on ZR, or a spell cast on it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
-#[serde(rename_all = "lowercase")]
-pub enum Weapon {
-    Bow,
-    Hookshot,
-    Longshot,
-    Slingshot,
-    Boomerang,
-    #[serde(rename = "dins-fire")]
-    DinsFire,
+zootr_game::worded! {
+    /// An item that fires on ZR, or a spell cast on it.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum Weapon {
+        Bow = "bow";
+        Hookshot = "hookshot";
+        Longshot = "longshot";
+        Slingshot = "slingshot";
+        Boomerang = "boomerang";
+        #[serde(rename = "dins-fire")]
+        DinsFire = "dins-fire";
+    }
 }
 
 impl Weapon {
@@ -79,7 +81,7 @@ impl Weapon {
 
     /// The one the ZR item's Enum names `name`.
     pub(crate) fn on_ring(name: &str) -> Option<Self> {
-        let mut all = Self::value_variants().iter().copied();
+        let mut all = Self::ALL.iter().copied();
         all.find(|w| w.ring() == name)
     }
 
@@ -304,7 +306,7 @@ pub(crate) fn equip_with<M: Memory, I: Input>(
 
 /// The weapon `item` is, if any.
 pub fn weapon(item: &ItemName) -> Option<Weapon> {
-    let mut all = Weapon::value_variants().iter().copied();
+    let mut all = Weapon::ALL.iter().copied();
     all.find(|w| w.item() == item)
 }
 
@@ -472,7 +474,7 @@ mod tests {
 
     #[test]
     fn each_weapon_is_known_by_its_ring_name() {
-        for &w in Weapon::value_variants() {
+        for &w in Weapon::ALL {
             assert_eq!(Weapon::on_ring(w.ring()), Some(w));
         }
         assert_eq!(Weapon::on_ring("Empty"), None);
@@ -484,7 +486,7 @@ mod tests {
             .info(&zootr_game::saved::ZR_ADULT.to_string())
             .unwrap()
             .choices;
-        for &w in Weapon::value_variants() {
+        for &w in Weapon::ALL {
             assert!(names.iter().any(|n| n == w.ring()), "{w:?}");
         }
     }

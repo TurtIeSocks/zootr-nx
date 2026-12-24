@@ -74,9 +74,9 @@ pub fn def(id: Setting) -> &'static SettingDef {
 
 /// `def`, a choice of `T`, with `pick` as its base game or off: see
 /// [`Kind::Choice`].
-fn base<T: ValueEnum>(mut def: SettingDef, pick: T) -> SettingDef {
+fn base<T: Worded>(mut def: SettingDef, pick: T) -> SettingDef {
     if let Kind::Choice { off, .. } = &mut def.kind {
-        *off = Some(choice_id(pick));
+        *off = Some(pick.word().to_owned());
     }
     def
 }
@@ -489,7 +489,7 @@ fn pocket_def() -> SettingDef {
     );
     if let Kind::Choice { options, .. } = &mut def.kind {
         for o in options {
-            if LinksPocket::from_str(&o.id, false).is_ok_and(LinksPocket::is_reward) {
+            if LinksPocket::from_word(&o.id).is_some_and(LinksPocket::is_reward) {
                 o.requires = vec![Requires::not(DungeonRewards::Vanilla)];
             }
         }

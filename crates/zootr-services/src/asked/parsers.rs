@@ -4,7 +4,23 @@
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 
 use zootr_edits::presets::PRESETS;
+use zootr_game::worded::Worded;
 use zootr_ids::settings::{self, Skip, def, skip};
+
+/// `value` as help and a refusal list it.
+pub fn possible(value: impl Worded) -> PossibleValue {
+    let listed = PossibleValue::new(value.word()).hide(value.hidden());
+    match value.help() {
+        Some(help) => listed.help(help),
+        None => listed,
+    }
+}
+
+/// Reads one of `T`'s words.
+pub fn worded<T: Worded + Send + Sync>() -> impl TypedValueParser<Value = T> {
+    let words = T::ALL.iter().map(|&v| possible(v));
+    PossibleValuesParser::new(words).map(|word| T::from_word(&word).expect("a word it offers"))
+}
 
 /// Reads one of `--skip`'s names, with what each skips as its help.
 pub fn skip() -> impl TypedValueParser<Value = Skip> {

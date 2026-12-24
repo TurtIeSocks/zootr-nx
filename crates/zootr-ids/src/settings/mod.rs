@@ -3,9 +3,9 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
-use clap::ValueEnum;
 use serde::Serialize;
 use serde_json::Value;
+use zootr_game::worded::Worded;
 
 use self::skip::AREAS;
 use crate::starting;
@@ -185,9 +185,9 @@ impl Kind {
 
 /// Choice `id`'s pick in `settings`, else its setting's default: for a
 /// choice whose default isn't its type's, like each seller's price mode.
-pub(crate) fn pick_of<T: ValueEnum + Default>(settings: &Settings, id: Setting) -> T {
+pub(crate) fn pick_of<T: Worded + Default>(settings: &Settings, id: Setting) -> T {
     (def(id).value(settings).as_str())
-        .and_then(|v| T::from_str(v, false).ok())
+        .and_then(T::from_word)
         .unwrap_or_default()
 }
 
@@ -225,27 +225,18 @@ pub struct Choice {
     pub archipelago: Archipelago,
 }
 
-/// The id a choice is saved as, its clap name.
-pub fn choice_id(value: impl ValueEnum) -> String {
-    value
-        .to_possible_value()
-        .map(|v| v.get_name().to_owned())
-        .unwrap_or_default()
-}
-
-fn choice<T: ValueEnum + Copy + Default>(
+fn choice<T: Worded + Default>(
     id: Setting,
     place: Place,
     label: &'static str,
     description: &'static str,
     labels: fn(T) -> &'static str,
 ) -> SettingDef {
-    let hidden = |v: &T| v.to_possible_value().is_some_and(|p| p.is_hide_set());
-    let (hidden, offered): (Vec<T>, Vec<T>) = T::value_variants().iter().partition(|v| hidden(v));
+    let (hidden, offered): (Vec<T>, Vec<T>) = T::ALL.iter().partition(|v| v.hidden());
     let rows = |picks: Vec<T>| {
         (picks.into_iter())
             .map(|v| Choice {
-                id: choice_id(v),
+                id: v.word().to_owned(),
                 label: labels(v),
                 forces: Vec::new(),
                 starts: Vec::new(),
@@ -256,7 +247,7 @@ fn choice<T: ValueEnum + Copy + Default>(
     };
     SettingDef {
         kind: Kind::Choice {
-            default: choice_id(T::default()),
+            default: T::default().word().to_owned(),
             options: rows(offered),
             off: None,
             hidden: rows(hidden),
@@ -266,9 +257,9 @@ fn choice<T: ValueEnum + Copy + Default>(
 }
 
 /// `def`, a choice of `T`, starting at `pick`.
-fn starting_at<T: ValueEnum>(mut def: SettingDef, pick: T) -> SettingDef {
+fn starting_at<T: Worded>(mut def: SettingDef, pick: T) -> SettingDef {
     if let Kind::Choice { default, .. } = &mut def.kind {
-        *default = choice_id(pick);
+        *default = pick.word().to_owned();
     }
     def
 }
@@ -295,10 +286,10 @@ fn number(
 }
 
 /// `def`, a choice of `T`, with what each pick `forces` on.
-fn forcing<T: ValueEnum>(mut def: SettingDef, forces: fn(T) -> choices::Forces) -> SettingDef {
+fn forcing<T: Worded>(mut def: SettingDef, forces: fn(T) -> choices::Forces) -> SettingDef {
     if let Kind::Choice { options, .. } = &mut def.kind {
         for o in options {
-            let (forced, starts) = forces(T::from_str(&o.id, false).expect("its own id"));
+            let (forced, starts) = forces(T::from_word(&o.id).expect("its own id"));
             o.forces = forced.to_vec();
             o.starts = starts.to_vec();
         }
@@ -366,20 +357,19 @@ pub fn roll_age(settings: &Settings, seed: u64) -> (Settings, bool) {
         return (settings.clone(), false);
     }
     let mut rolled = with_picks(schema(), settings);
-    let id = choice_id(age.resolve(seed));
-    rolled.set(Setting::StartingAge, id);
+    rolled.set(Setting::StartingAge, age.resolve(seed));
     (rolled, true)
 }
 
 /// A choice's value, or its default when unset or unknown.
-fn chosen<T: ValueEnum + Default>(settings: &Settings, id: Setting) -> T {
+fn chosen<T: Worded + Default>(settings: &Settings, id: Setting) -> T {
     chosen_or(settings, id, T::default())
 }
 
 /// [`chosen`], for a setting whose default isn't its type's ([`starting_at`]).
-fn chosen_or<T: ValueEnum>(settings: &Settings, id: Setting, default: T) -> T {
+fn chosen_or<T: Worded>(settings: &Settings, id: Setting, default: T) -> T {
     (settings.get(id).and_then(Value::as_str))
-        .and_then(|v| T::from_str(v, false).ok())
+        .and_then(T::from_word)
         .unwrap_or(default)
 }
 

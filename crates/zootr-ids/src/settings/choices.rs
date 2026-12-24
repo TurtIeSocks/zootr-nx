@@ -1,7 +1,7 @@
 //! The settings that pick one of several values.
 
-use clap::ValueEnum;
 use serde_json::Value;
+use zootr_game::worded::Worded;
 
 use super::{At, DoorOfTime, Id, OpenForest, Settings, picks};
 use crate::settings::Setting;
@@ -20,8 +20,7 @@ picks! {
         Matches = "matches": "Matches contents";
         /// Every small chest becomes a big one: for the sweep that checks each
         /// spot fits a big chest. Not offered as a setting
-        #[value(hide = true)]
-        Big = "big": "All big";
+        Big = "big": "All big", hidden;
     }
 }
 
@@ -549,8 +548,7 @@ picks! {
         Shuffled = "shuffled": "Shuffled";
         /// None, but those a check or a gate needs: for the play harness's
         /// seeds. Not offered in the app
-        #[value(hide = true)]
-        None = "none": "None";
+        None = "none": "None", hidden;
     }
 }
 
@@ -566,12 +564,12 @@ picks! {
 }
 
 /// Each of `id`'s `N` parts as `settings` carry them.
-pub(super) fn carried<T: ValueEnum, const N: usize>(
+pub(super) fn carried<T: Worded, const N: usize>(
     settings: &Settings,
     id: Setting,
 ) -> [Option<T>; N] {
     std::array::from_fn(|i| {
         let value = settings.get(Id::Part(id, i + 1)).and_then(Value::as_str)?;
-        T::from_str(value, false).ok()
+        T::from_word(value)
     })
 }

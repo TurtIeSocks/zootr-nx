@@ -7,24 +7,26 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use anyhow::{Context, Result, bail, ensure};
-use clap::ValueEnum;
 use serde_json::{Value, json};
 
-/// Which request and reply shape the vision model's API speaks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
-pub enum Api {
-    Anthropic,
-    #[value(name = "openai")]
-    OpenAi,
+crate::worded! {
+    /// Which request and reply shape the vision model's API speaks.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Api {
+        Anthropic = "anthropic";
+        OpenAi = "openai";
+    }
 }
 
-/// How hard an Anthropic model thinks, sent as `output_config.effort`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum, serde::Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Effort {
-    Low,
-    Medium,
-    High,
+crate::worded! {
+    /// How hard an Anthropic model thinks, sent as `output_config.effort`.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum Effort {
+        Low = "low";
+        Medium = "medium";
+        High = "high";
+    }
 }
 
 const ANTHROPIC_URL: &str = "https://api.anthropic.com";

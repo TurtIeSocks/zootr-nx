@@ -12,21 +12,24 @@ use serde::{Deserialize, Serialize};
 use super::custom::{PREFIX, Song};
 use super::{Pool, TRACKS, Track, track};
 use crate::rng::Rng;
+use zootr_game::worded::Worded;
 
-/// A pool's mode.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename_all = "lowercase")]
-pub enum PoolMode {
-    /// Every track plays its own.
-    Vanilla,
-    /// Within each band, no song plays twice until each has played once.
-    Shuffle,
-    /// Each slot draws any song in its band, repeats allowed.
-    Random,
-    /// NPC voices only: each voice type keeps its lines, each line a clip
-    /// of the same emotion from any type's.
-    Chaos,
+zootr_game::worded! {
+    /// A pool's mode.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+    #[cfg_attr(feature = "specta", derive(specta::Type))]
+    #[serde(rename_all = "lowercase")]
+    pub enum PoolMode {
+        /// Every track plays its own.
+        Vanilla = "vanilla";
+        /// Within each band, no song plays twice until each has played once.
+        Shuffle = "shuffle";
+        /// Each slot draws any song in its band, repeats allowed.
+        Random = "random";
+        /// NPC voices only: each voice type keeps its lines, each line a clip
+        /// of the same emotion from any type's.
+        Chaos = "chaos";
+    }
 }
 
 /// A track override's value for "keep this one vanilla".
@@ -100,7 +103,7 @@ pub fn resolve(draft: &Draft, seed: u64, custom: &[Song]) -> Result<Audio> {
             }
             PoolMode::Shuffle | PoolMode::Random => {}
         }
-        let mut rng = Rng::named(seed, &pool.name());
+        let mut rng = Rng::named(seed, pool.word());
         let bands: BTreeSet<usize> = tracks.iter().map(|t| t.band()).collect();
         for band in bands {
             let here: Vec<&Track> = tracks
@@ -149,7 +152,7 @@ fn donor_for<'a>(slot: &Track, id: &'a str, custom: &[Song]) -> Result<&'a str> 
             song.pools.contains(&slot.pool),
             "{} ({}) can't play {} ({id}): it doesn't take that pool",
             slot.id,
-            slot.pool.name(),
+            slot.pool.word(),
             song.title
         );
         return Ok(id);
@@ -159,8 +162,8 @@ fn donor_for<'a>(slot: &Track, id: &'a str, custom: &[Song]) -> Result<&'a str> 
         donor.pool == slot.pool && slot.pool != Pool::Fixed,
         "{} ({}) can't play {id} ({})",
         slot.id,
-        slot.pool.name(),
-        donor.pool.name()
+        slot.pool.word(),
+        donor.pool.word()
     );
     donor.song()?;
     Ok(id)
@@ -225,8 +228,11 @@ pub fn parse_pool(arg: &str) -> Result<(Pool, PoolMode)> {
     Ok((value("pool", pool)?, value("mode", mode)?))
 }
 
-fn value<T: clap::ValueEnum>(what: &str, s: &str) -> Result<T> {
-    T::from_str(s, true).map_err(|_| anyhow::anyhow!("no {what} {s}"))
+/// The value `s` asks for, in any case.
+fn value<T: Worded>(what: &str, s: &str) -> Result<T> {
+    let mut all = T::ALL.iter().copied();
+    all.find(|v| v.word().eq_ignore_ascii_case(s))
+        .with_context(|| format!("no {what} {s}"))
 }
 
 /// One `--track SLOT=SONG|vanilla`, SONG the id of the track whose song

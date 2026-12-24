@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 
+use zootr_cosmetics::audio::Pool;
 use zootr_services::asked::parsers;
 use zootr_services::install;
 
@@ -134,8 +135,8 @@ pub(super) struct Shuffle {
 pub(super) enum AudioCommand {
     /// Every track: its id, pool, band, length and name.
     List {
-        #[arg(long)]
-        pool: Option<zootr_cosmetics::audio::Pool>,
+        #[arg(long, value_parser = parsers::worded::<Pool>())]
+        pool: Option<Pool>,
     },
     /// Write a song as a stereo WAV: a track's id (its song) or a
     /// stream's name.

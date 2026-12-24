@@ -30,7 +30,6 @@ specta = { workspace = true, optional = true }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
-clap.workspace = true
 scratch.workspace = true
 ounce-formats = { workspace = true, features = ["fixture"] }
 zootr-content = { workspace = true, features = ["fixture"] }

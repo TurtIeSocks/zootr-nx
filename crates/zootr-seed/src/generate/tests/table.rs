@@ -72,7 +72,7 @@ fn the_fullest_table_fits() {
     let Some(romfs) = dev_dump() else {
         return;
     };
-    let sizes = <Sizes as clap::ValueEnum>::value_variants();
+    let sizes = <Sizes as zootr_game::worded::Worded>::ALL;
     let fullest: Vec<_> = sizes
         .iter()
         .map(|&s| (s, fullest_lines(&romfs, s)))
