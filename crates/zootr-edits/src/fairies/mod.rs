@@ -25,8 +25,8 @@ use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
 use crate::checks::{self, Drop};
-use crate::fish::Display;
 use crate::fish::look::{self, HOSTS, Host};
+use crate::fish::{Display, Holder};
 use crate::known::item;
 use crate::made::Items;
 
@@ -65,18 +65,14 @@ pub fn display(
             Some(gd) => c.stands(gd, items.plant_beans)?,
             None => crate::shows::by_name(&f.called(), crate::gamedata::Op::Bool),
         };
-        let host = (&look::FAIRY, f.actor.as_str());
-        let flags = (f.got(), stands);
-        display.called(
-            romfs,
-            host,
-            f.hash,
+        let holder = Holder {
+            host: &look::FAIRY,
+            plain: &f.actor,
+            hash: f.hash,
             item,
-            (&flags.0, flags.1),
-            at,
-            items,
-            spot,
-        )?;
+        };
+        let flags = (f.got(), stands);
+        display.called(romfs, holder, (&flags.0, flags.1), at, items, spot)?;
         if let (Some(caller), Some(clone)) = (f.caller, c.caller()) {
             display.draw(caller.hash, clone);
         }
@@ -89,8 +85,13 @@ pub fn display(
         }
         let item = checks::item_at(drops, f.hash, VANILLA);
         let spot = |drawn: &str| f.spot(drawn, false);
-        let host = (host_of(f)?, f.actor.as_str());
-        display.holder(romfs, host, f.hash, item, &f.got(), items, spot)?;
+        let holder = Holder {
+            host: host_of(f)?,
+            plain: &f.actor,
+            hash: f.hash,
+            item,
+        };
+        display.holder(romfs, holder, &f.got(), items, spot)?;
     }
     Ok(display)
 }

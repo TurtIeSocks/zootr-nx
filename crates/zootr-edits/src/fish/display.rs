@@ -41,6 +41,16 @@ struct Clone {
     shown: Shown,
 }
 
+/// A placement to draw a dealt item at.
+pub(crate) struct Holder<'a> {
+    /// What draws the item.
+    pub host: &'static Host,
+    /// The actor the holder is drawn as once it has given.
+    pub plain: &'a str,
+    pub hash: u64,
+    pub item: &'a ItemName,
+}
+
 /// Every placement of one kind of holder: each copy, what each is drawn
 /// as, and the BoolExp each stands by.
 pub struct Display {
@@ -95,45 +105,43 @@ impl Display {
         for f in fish {
             let item = checks::item_at(drops, f.hash, VANILLA);
             let spot = f.spot();
-            let host = (host_of(f), f.actor.as_str());
-            display.holder(romfs, host, f.hash, item, &f.got(), items, |_| spot)?;
+            let holder = Holder {
+                host: host_of(f),
+                plain: &f.actor,
+                hash: f.hash,
+                item,
+            };
+            display.holder(romfs, holder, &f.got(), items, |_| spot)?;
         }
         Ok(display)
     }
 
-    /// Holder `hash` dealt `item`, drawn by `host`: a clone a step, each
-    /// standing while its step is the one and `got` isn't set, then itself,
-    /// drawn as `plain`, once it is. `spot` is a placement's spot by the
-    /// actor it's drawn as.
-    #[allow(clippy::too_many_arguments)]
+    /// A clone a step of `holder`'s item, each standing while its step is
+    /// the one and `got` isn't set, then the holder itself once it is.
+    /// `spot` is a placement's spot by the actor it's drawn as.
     pub(crate) fn holder(
         &mut self,
         romfs: &Romfs,
-        (host, plain): (&'static Host, &str),
-        hash: u64,
-        item: &ItemName,
+        holder: Holder,
         got: &str,
         items: &Items,
         spot: impl Fn(&str) -> Spot,
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
         let stand = not(got.clone());
-        let k = self.steps(romfs, host, (hash, 0), item, &stand, items, &spot)?;
+        let k = self.steps(romfs, &holder, 0, &stand, items, &spot)?;
+        let Holder { plain, hash, .. } = holder;
         self.place(hash, k, plain.to_owned(), got, spot(plain));
         Ok(())
     }
 
-    /// Holder `hash`, which shows only once it's called up: itself, drawn
-    /// as `plain`, once `got` is set, and before that a clone of `host` a
-    /// step after it, at `at`, each standing while its step is the one and
-    /// `called` is set.
-    #[allow(clippy::too_many_arguments)]
+    /// A holder which shows only once it's called up: itself once `got` is
+    /// set, and before that a clone a step of its item after it, at `at`,
+    /// each standing while its step is the one and `call` holds.
     pub(crate) fn called(
         &mut self,
         romfs: &Romfs,
-        (host, plain): (&'static Host, &str),
-        hash: u64,
-        item: &ItemName,
+        holder: Holder,
         (got, call): (&str, Vec<Op>),
         at: [f32; 3],
         items: &Items,
@@ -141,26 +149,28 @@ impl Display {
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
         let stand = and(call, not(got.clone()));
+        let Holder { plain, hash, .. } = holder;
         self.place(hash, 0, plain.to_owned(), got, spot(plain));
-        let end = self.steps(romfs, host, (hash, 1), item, &stand, items, &spot)?;
+        let end = self.steps(romfs, &holder, 1, &stand, items, &spot)?;
         (1..end).for_each(|k| _ = self.moves.insert(copy_hash(hash, k), at));
         Ok(())
     }
 
-    /// `item`'s steps at holder `hash`, from placement `from` on, each a
-    /// clone of `host` standing while its step is the one and `stand` holds.
-    /// The placement after the last.
-    #[allow(clippy::too_many_arguments)]
+    /// The steps of `holder`'s item, from placement `from` on, each a clone
+    /// standing while its step is the one and `stand` holds. The placement
+    /// after the last.
     fn steps(
         &mut self,
         romfs: &Romfs,
-        host: &'static Host,
-        (hash, from): (u64, usize),
-        item: &ItemName,
+        holder: &Holder,
+        from: usize,
         stand: &[Op],
         items: &Items,
         spot: &impl Fn(&str) -> Spot,
     ) -> Result<usize> {
+        let &Holder {
+            host, hash, item, ..
+        } = holder;
         let steps =
             shows::steps(item, Lines::of(items)).unwrap_or_else(|| vec![(item, Vec::new())]);
         let end = from + steps.len();
