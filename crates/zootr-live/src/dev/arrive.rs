@@ -199,9 +199,10 @@ pub fn arrive<M: Memory>(
 mod tests {
     use std::path::Path;
 
-    use super::super::tests::{Hook, hooked_game};
+    use super::super::tests::{Hook, fake_main, hooked_game};
     use super::*;
-    use crate::live::tests::{entry, game as tables, hash, ints};
+    use crate::live::tests::{Fake, entry, game as tables, hash, ints};
+    use zootr_game::game::Release;
 
     /// A hooked dev over a fake game of two Ints, and an entry holding the
     /// first at 42.
@@ -254,7 +255,7 @@ mod tests {
 
     /// Everything a refusal turns on is decided before a value is written:
     /// here where the placed actor stands live, which the fake game, in a
-    /// map that places it, has no actors to say.
+    /// map that places it, has an actor table too big to say.
     #[test]
     fn a_target_refused_once_it_resolves_writes_nothing() {
         let Some(reader) = reader() else { return };
@@ -271,14 +272,20 @@ mod tests {
         let fake = tables(&[(2, ints.into()), (16, vec![named])], &[]);
         let current = zootr_game::saved::MAP.id();
         fake.write(0x28000, &current.to_le_bytes()).unwrap();
-        let dev = hooked_game(fake, 0x1000);
+        let main = fake_main(Release::V111);
+        let bss = &main.build.bss;
+        let mut blocks = fake.blocks();
+        blocks.push((main.at(bss.actors_table.at()), vec![0; 8]));
+        blocks.push((main.at(bss.actors_capacity), u64::MAX.to_le_bytes().into()));
+        let dev = hooked_game(Fake::new(blocks), 0x1000);
         assert_eq!(dev.map().unwrap(), map);
         let held = format!("#{:08x}=42", hash(2, 0));
         let to: To = placed.to_string().parse().unwrap();
         let err = arrive(&dev, &reader, &to, None, Spot::default(), None, &[held])
             .err()
             .unwrap();
-        assert_eq!((first(&dev), asked(&dev)), (5, 0), "{err:#}");
+        assert_eq!(err.to_string(), "actor table size", "{err:#}");
+        assert_eq!((first(&dev), asked(&dev)), (5, 0));
     }
 
     #[test]
