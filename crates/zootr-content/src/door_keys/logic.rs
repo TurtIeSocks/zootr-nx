@@ -12,6 +12,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
+use super::lines;
 use super::locks::{GRAVE, POTION_BACK, alone};
 use crate::buildings::{BUILDINGS, Building, building_of};
 use crate::gamedata::got_flag;
@@ -28,8 +29,7 @@ pub(super) const POTION_BACK_GRAPH: &str = "ZootrDoorPotionBack";
 
 /// The graph of the doors of `building` the game gave none.
 pub(super) fn own_graph(building: &Building) -> String {
-    let key = building.actor.trim_start_matches("Item_Rando_Key");
-    format!("ZootrDoor{key}")
+    format!("ZootrDoor{}", lines::suffix(building))
 }
 
 /// Writes every door's graph asking its key.
