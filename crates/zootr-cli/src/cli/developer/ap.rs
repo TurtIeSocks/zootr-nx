@@ -285,7 +285,15 @@ fn live(
         own(&["dev", "switches", "health"])?;
         let room = Room::load(home)?.context("the room didn't come up")?;
         let attach = || crate::cli::connect::attach(true);
-        zootr_live::ap::bench_live::live(romfs, &room, attach()?, attach()?, input()?.as_mut())
+        let app = Config::load()?.target()?.app;
+        zootr_live::ap::bench_live::live(
+            romfs,
+            &room,
+            attach()?,
+            attach()?,
+            input()?.as_mut(),
+            &app,
+        )
     };
     // A room that failed to come up may have left its server running.
     let measured = own(&up).and_then(|()| {
