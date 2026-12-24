@@ -97,8 +97,10 @@ impl Vision {
 
     /// Fails now, before a game is touched, when the key file can't be read.
     pub fn check_key(&self) -> Result<()> {
-        std::fs::metadata(&self.key_file)
-            .with_context(|| format!("reading {}", self.key_file.display()))?;
+        let reading = || format!("reading {}", self.key_file.display());
+        let file = std::fs::File::open(&self.key_file).with_context(reading)?;
+        let found = file.metadata().with_context(reading)?;
+        ensure!(found.is_file(), "{} isn't a file", self.key_file.display());
         Ok(())
     }
 
@@ -366,6 +368,22 @@ mod tests {
         let oom = json!({"message": "cudaMalloc failed: out of memory"});
         assert!(out_of_memory(&oom));
         assert!(!out_of_memory(&json!({"message": "model not found"})));
+    }
+
+    /// A folder is there, but holds no key: said before the game is touched.
+    #[test]
+    fn a_key_file_that_cannot_be_read_is_refused_at_once() {
+        let dir = scratch::dir("zootr-vision-key");
+        std::fs::create_dir_all(&dir).unwrap();
+        let check = |key: &std::path::Path| {
+            let key = key.to_owned();
+            let vision = Vision::new(Api::Anthropic, None, None, key, None).unwrap();
+            vision.check_key()
+        };
+        assert!(check(&dir).is_err(), "a folder");
+        assert!(check(&dir.join("gone")).is_err(), "no file");
+        std::fs::write(dir.join("key"), "FakeKey").unwrap();
+        assert!(check(&dir.join("key")).is_ok());
     }
 
     #[test]
