@@ -211,7 +211,7 @@ impl fmt::Display for Pushed {
 
 /// The world axis nearest the way from `from` to `to`, flat, as a unit
 /// `[x, z]`.
-pub fn axis(from: [f32; 3], to: [f32; 3]) -> [f32; 2] {
+fn axis(from: [f32; 3], to: [f32; 3]) -> [f32; 2] {
     nearest([to[0] - from[0], to[2] - from[2]])
 }
 
@@ -225,13 +225,13 @@ fn nearest([x, z]: [f32; 2]) -> [f32; 2] {
 
 /// The world axis nearest clock hour `hour` from a facing of `yaw` (12
 /// ahead, 3 to the right).
-pub fn axis_of_hour(yaw: f32, hour: u8) -> [f32; 2] {
+fn axis_of_hour(yaw: f32, hour: u8) -> [f32; 2] {
     let want = yaw - f32::from(hour % 12) * std::f32::consts::FRAC_PI_6;
     nearest([want.sin(), want.cos()])
 }
 
 /// `+x`, `-z` and so on.
-pub fn named(axis: [f32; 2]) -> String {
+fn named(axis: [f32; 2]) -> String {
     match axis {
         [x, 0.0] => format!("{}x", if x > 0.0 { '+' } else { '-' }),
         [_, z] => format!("{}z", if z > 0.0 { '+' } else { '-' }),
@@ -241,7 +241,7 @@ pub fn named(axis: [f32; 2]) -> String {
 /// Where Link stands for `way` along `axis`, `off` m from the block's
 /// middle: behind the face the block moves away from for a push, the face
 /// it moves toward for a pull, at the block's foot.
-pub fn stand(block: [f32; 3], axis: [f32; 2], off: f32, way: Way) -> [f32; 3] {
+fn stand(block: [f32; 3], axis: [f32; 2], off: f32, way: Way) -> [f32; 3] {
     let off = match way {
         Way::Push => -off,
         Way::Pull => off,
@@ -250,14 +250,14 @@ pub fn stand(block: [f32; 3], axis: [f32; 2], off: f32, way: Way) -> [f32; 3] {
 }
 
 /// Whether the block at `at` has reached `goal`, pushed along `axis`.
-pub fn reached(at: [f32; 3], goal: [f32; 3], axis: [f32; 2]) -> bool {
+fn reached(at: [f32; 3], goal: [f32; 3], axis: [f32; 2]) -> bool {
     let short = (goal[0] - at[0]) * axis[0] + (goal[2] - at[2]) * axis[1];
     flat(at, goal) <= NEAR && short <= ALONG
 }
 
 /// How the push ends before its first step, the block at `block`: Link
 /// rose `rose` m in the walk in, and stopped `off` m off its face.
-pub fn before(
+fn before(
     block: [f32; 3],
     rose: f32,
     off: f32,
@@ -274,7 +274,7 @@ pub fn before(
 
 /// How the push ends after `steps`, or `None` to step again: Link
 /// started at `link`'s height, with at most `max` steps.
-pub fn ended(
+fn ended(
     steps: &[Stepped],
     link: [f32; 3],
     goal: Option<[f32; 3]>,
@@ -306,7 +306,7 @@ pub fn ended(
 /// Water blocks, 4.5 m for the silver one), else its body shape's extent
 /// (the 1.5 m block's parameters give none), times its placement's
 /// `scale`.
-pub fn halves(romfs: &Romfs, actor: &str, scale: [f32; 3]) -> Result<[f32; 2]> {
+fn halves(romfs: &Romfs, actor: &str, scale: [f32; 3]) -> Result<[f32; 2]> {
     let pack = ActorPack::load(romfs, actor)?;
     let mut sides = None::<[f32; 2]>;
     for path in pack.files().iter().filter(|f| f.ends_with(".bgyml")) {
@@ -332,7 +332,7 @@ pub fn halves(romfs: &Romfs, actor: &str, scale: [f32; 3]) -> Result<[f32; 2]> {
 }
 
 /// Whether a push that ended `ended` on try `tries` is tried again.
-pub fn again(ended: Option<Ended>, tries: usize) -> bool {
+fn again(ended: Option<Ended>, tries: usize) -> bool {
     ended == Some(Ended::NoGrab) && tries < GRABS
 }
 
