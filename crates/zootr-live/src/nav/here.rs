@@ -130,7 +130,7 @@ fn joining(
 /// What Link holds in the running game, as logic counts items: each actor
 /// of the inventory grid whose held value is set, and the tiers below it.
 /// Every item is read in one request.
-fn held<M: Memory>(dev: &Dev<M>, reader: &Reader) -> Result<Have> {
+fn inventory<M: Memory>(dev: &Dev<M>, reader: &Reader) -> Result<Have> {
     let key = zootr_game::gamedata::held_key(reader.gamedata())?;
     let items = zootr_ids::grid::held();
     let keys: Vec<_> = items.iter().map(|h| key(h.actor.get())).collect();
@@ -168,7 +168,7 @@ pub fn judged_at<M: Memory>(
     state: &State,
     at: [f32; 3],
 ) -> Result<Where> {
-    let have = timed("held", || held(dev, reader))?;
+    let have = timed("held", || inventory(dev, reader))?;
     let (romfs, game) = reader.files();
     let level = floored_in(dev, state, romfs, game)?;
     let judged = reader.judged(&level, &have, at)?;

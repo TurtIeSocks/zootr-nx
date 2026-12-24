@@ -248,7 +248,7 @@ pub fn positive(n: f32) -> Result<f32> {
 }
 
 /// `secs` when it's a push `move` holds: above zero, at most [`LONGEST`].
-pub fn held(secs: f32) -> Result<f32> {
+pub fn push_secs(secs: f32) -> Result<f32> {
     ensure!(
         positive(secs)? <= LONGEST,
         "{secs} s is longer than a push holds, {LONGEST} s"
@@ -265,7 +265,7 @@ pub fn moved<M: Memory, I: Input>(
     hour: u8,
     secs: f32,
 ) -> Result<Moved> {
-    let (hour, secs) = (self::hour(hour)?, held(secs)?);
+    let (hour, secs) = (self::hour(hour)?, push_secs(secs)?);
     let level = here::level(dev, romfs, game)?;
     let push = Drive::new(dev, input).shove(hour, secs)?;
     Ok(judge(&level, &push))
@@ -451,10 +451,10 @@ mod tests {
 
     #[test]
     fn a_push_is_held_above_zero_and_no_longer_than_the_longest() {
-        assert_eq!(held(1.5).unwrap(), 1.5);
-        assert_eq!(held(LONGEST).unwrap(), LONGEST);
+        assert_eq!(push_secs(1.5).unwrap(), 1.5);
+        assert_eq!(push_secs(LONGEST).unwrap(), LONGEST);
         for bad in [0.0, LONGEST + 0.1, f32::INFINITY, f32::NAN] {
-            assert!(held(bad).is_err(), "{bad}");
+            assert!(push_secs(bad).is_err(), "{bad}");
         }
     }
 }

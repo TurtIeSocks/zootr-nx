@@ -92,7 +92,7 @@ impl Server {
     ) -> CallToolResult {
         let ready = |_: &Runner, _: &Known, moving: Moving| {
             let hour = argued("hour", shove::hour(moving.hour))?;
-            Ok((hour, argued("secs", shove::held(moving.secs))?))
+            Ok((hour, argued("secs", shove::push_secs(moving.secs))?))
         };
         let verb = |game: Reached, _: &Runner, (hour, secs)| {
             let (romfs, dump) = game.reader.files();

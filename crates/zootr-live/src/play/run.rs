@@ -234,8 +234,8 @@ fn one<M: Memory>(watch: &mut Watch<M>, input: &mut impl Input, step: &Step) -> 
             "waited".into()
         }
         Kind::Shot => "shot".into(),
-        Kind::Until(line, within) => held(watch, std::slice::from_ref(line), *within)?,
-        Kind::Expect(lines, within) => held(watch, lines, *within)?,
+        Kind::Until(line, within) => wait_for_lines(watch, std::slice::from_ref(line), *within)?,
+        Kind::Expect(lines, within) => wait_for_lines(watch, lines, *within)?,
     };
     if !watch.tick()? {
         bail!("the game stalled");
@@ -244,7 +244,11 @@ fn one<M: Memory>(watch: &mut Watch<M>, input: &mut impl Input, step: &Step) -> 
 }
 
 /// Wait for `lines` to hold, ticking the watch meanwhile.
-fn held<M: Memory>(watch: &mut Watch<M>, lines: &[String], within: Duration) -> Result<String> {
+fn wait_for_lines<M: Memory>(
+    watch: &mut Watch<M>,
+    lines: &[String],
+    within: Duration,
+) -> Result<String> {
     let (dev, gd) = (watch.dev, watch.gd);
     let waited = watch::wait(
         dev.game(),
