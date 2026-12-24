@@ -19,21 +19,12 @@ pub enum Api {
 }
 
 /// How hard an Anthropic model thinks, sent as `output_config.effort`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Effort {
     Low,
     Medium,
     High,
-}
-
-impl Effort {
-    fn name(self) -> &'static str {
-        match self {
-            Effort::Low => "low",
-            Effort::Medium => "medium",
-            Effort::High => "high",
-        }
-    }
 }
 
 const ANTHROPIC_URL: &str = "https://api.anthropic.com";
@@ -147,7 +138,7 @@ fn anthropic_body(vision: &Vision, ask: &Ask, base64_png: &str) -> Value {
         ],
     });
     if let Some(effort) = vision.effort {
-        body["output_config"] = json!({"effort": effort.name()});
+        body["output_config"] = json!({"effort": effort});
     }
     body
 }

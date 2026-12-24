@@ -47,11 +47,7 @@ impl Era {
     /// The era a logic file's `era` word names, `child` or `adult`. The
     /// parser reads it as a plain word; this is where it becomes an age.
     pub fn of(word: &str) -> Option<Era> {
-        match word {
-            "child" => Some(Era::Child),
-            "adult" => Some(Era::Adult),
-            _ => None,
-        }
+        <Era as clap::ValueEnum>::from_str(word, false).ok()
     }
 }
 
@@ -79,10 +75,8 @@ impl From<bool> for Era {
 
 impl fmt::Display for Era {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(match self {
-            Era::Child => "child",
-            Era::Adult => "adult",
-        })
+        let word = clap::ValueEnum::to_possible_value(self).expect("no era is skipped");
+        f.write_str(word.get_name())
     }
 }
 
