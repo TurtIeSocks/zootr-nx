@@ -10,8 +10,8 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::File;
-use ounce_romfs::{ModBuilder, Romfs, pack_file};
-use roead::sarc::{Sarc, SarcWriter};
+use ounce_romfs::{ModBuilder, pack_file};
+use roead::sarc::Sarc;
 
 use crate::flows::single;
 use crate::gamedata::{GameData, Op};
@@ -44,25 +44,18 @@ pub fn exps(gd: &GameData, mode: AdultJabu) -> Result<Vec<(String, Vec<Op>)>> {
 
 /// Writes Jabu's pack with his mood read from [`FINE`], when the setting is
 /// on.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, mode: AdultJabu) -> Result<()> {
+pub fn write(builder: &mut ModBuilder, mode: AdultJabu) -> Result<()> {
     if mode == AdultJabu::Off {
         return Ok(());
     }
-    let path = pack_file(actor::NPC_JABU_JABU.get());
-    let data = romfs.read(&path)?;
+    let actor = actor::NPC_JABU_JABU.get();
+    let data = builder.read(&pack_file(actor))?;
     let pack = Sarc::new(&data)?;
-    let (file, vanilla) = (pack.files())
+    let (file, _) = (pack.files())
         .filter_map(|f| Some((f.name?, f.data)))
         .find(|(name, data)| name.ends_with(".ainb") && mood_node(data).is_ok())
         .context("no graph in Jabu's pack reads his mood")?;
-    let (file, old) = (file.to_string(), vanilla.len());
-    let new = retarget(vanilla)?;
-    let len = new.len();
-    let packed = SarcWriter::from_sarc(&pack)
-        .with_file(file.as_str(), new)
-        .to_binary();
-    builder.write(&path, &packed)?;
-    builder.resize(&file, old, len)
+    builder.edit_param(&[actor], file, retarget)
 }
 
 /// `graph`, and the one node in it that reads the step after Barinade.
@@ -90,6 +83,7 @@ fn retarget(vanilla: &[u8]) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use ounce_formats::ainb::Graph;
+    use ounce_romfs::Romfs;
 
     use super::*;
 
