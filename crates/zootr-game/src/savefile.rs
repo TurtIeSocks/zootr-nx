@@ -13,7 +13,7 @@ use crate::gamedata::GameData;
 use crate::known::field;
 use crate::plain::Plain;
 use crate::saved::{PLAY_TIME, Reads, Saved};
-use crate::{clock, durable, rng, value};
+use crate::{clock, durable, value};
 
 /// Slot `n`'s save under a save folder.
 pub fn slot_file(dir: &Path, n: u8) -> PathBuf {
@@ -389,7 +389,7 @@ pub fn write(path: &Path, save: &Save) -> Result<PathBuf> {
 /// older one: a second write inside the same second gets `-1`, `-2` and on,
 /// so the first backup keeps the save from before any edit.
 fn back_up(path: &Path) -> Result<PathBuf> {
-    back_up_as(path, rng::time_seed() / 1_000_000_000)
+    back_up_as(path, clock::now())
 }
 
 /// [`back_up`] at the second `secs`. The backup keeps the save's
@@ -500,13 +500,6 @@ mod tests {
     use super::*;
     use crate::saved;
 
-    fn unix_now() -> u32 {
-        SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .unwrap()
-            .as_secs() as u32
-    }
-
     #[test]
     fn an_entry_reads_as_its_own_type_from_a_save() {
         let mut text = b"FakeHill_Child".to_vec();
@@ -531,7 +524,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let save = dir.join("progress.sav");
         std::fs::write(&save, b"save").unwrap();
-        let now = unix_now();
+        let now = clock::now() as u32;
         assert!(written_since(&save, None));
         assert!(written_since(&save, Some(now - 60)));
         assert!(!written_since(&save, Some(now + 60)));
@@ -544,7 +537,7 @@ mod tests {
         let save = slot_file(&dir, 1);
         std::fs::create_dir_all(save.parent().unwrap()).unwrap();
         std::fs::write(&save, b"save").unwrap();
-        let now = unix_now();
+        let now = clock::now() as u32;
         assert_eq!(newest_since(&dir, None).unwrap(), Some(save.clone()));
         assert_eq!(newest_since(&dir, Some(now - 60)).unwrap(), Some(save));
         assert_eq!(newest_since(&dir, Some(now + 60)).unwrap(), None);
