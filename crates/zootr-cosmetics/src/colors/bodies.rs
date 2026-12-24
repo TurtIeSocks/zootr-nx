@@ -308,6 +308,11 @@ pub(super) fn land(
     Ok(own)
 }
 
+/// Whether a seed can redraw a mod's texture file `data`.
+pub(super) fn redraws(data: &[u8]) -> bool {
+    ounce_formats::format(data).is_ok_and(ounce_formats::redraws)
+}
+
 /// The textures `palette` lands on by material in the models the layered
 /// `romfs` draws in place of Link's, each with its write and whether a
 /// seed can redraw it: what the Model tab paints beside the palette's own.
@@ -318,13 +323,12 @@ pub fn landed(
 ) -> Vec<(String, &'static Write, bool)> {
     let read = |p: &str| romfs.read(p);
     let landings = landings(&read, bodies, [palette]).into_iter();
-    let redraws = |texture: &str| {
+    let can = |texture: &str| {
         let rel = textures::path(texture);
-        romfs.layer_of(&rel).is_none()
-            || read(&rel).is_ok_and(|d| ounce_formats::format(&d).is_ok_and(ounce_formats::redraws))
+        romfs.layer_of(&rel).is_none() || read(&rel).is_ok_and(|d| redraws(&d))
     };
     landings
-        .map(|l| (l.texture.clone(), l.write, redraws(&l.texture)))
+        .map(|l| (l.texture.clone(), l.write, can(&l.texture)))
         .collect()
 }
 

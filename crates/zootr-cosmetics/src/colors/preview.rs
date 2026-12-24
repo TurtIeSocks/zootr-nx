@@ -94,7 +94,7 @@ impl Previews {
         let source = match romfs.layer_of(texture.path()) {
             None => Source::Game,
             Some(_) => Source::Mod {
-                redraws: ounce_formats::format(&data).is_ok_and(ounce_formats::redraws),
+                redraws: super::bodies::redraws(&data),
             },
         };
         let kept = (Arc::new(texture.texels(&data)?), source);
