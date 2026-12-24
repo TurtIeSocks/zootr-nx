@@ -74,12 +74,9 @@ pub fn plan(table: &Table, targets: &[usize]) -> Result<Vec<Arrival>> {
         for era in Era::BOTH {
             let e = table.exit(i);
             let block = if own { e.block(era) } else { e.landing(era) };
-            for (k, v) in BLOCK.iter().zip(block) {
-                let Some(name) = v.as_ref().and_then(|v| v.as_string().ok()) else {
-                    continue;
-                };
-                if ARRIVALS.contains(k) {
-                    *out.entry(name.to_string()).or_default() |= *k == field::NEXT_EVENT_NAME;
+            for k in ARRIVALS {
+                if let Some(name) = field_of(block, k) {
+                    *out.entry(name.to_string()).or_default() |= k == field::NEXT_EVENT_NAME;
                 }
             }
         }
