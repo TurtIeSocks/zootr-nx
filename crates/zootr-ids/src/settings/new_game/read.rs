@@ -78,6 +78,7 @@ impl NewGame {
                 .filter(|&a| on(Setting::Skip(a)))
                 .collect(),
         };
+        let words = toggles_on(settings);
         Ok(Self {
             defaults: start.defaults(),
             skips,
@@ -158,11 +159,11 @@ impl NewGame {
                 _ => number_of(schema, settings, Setting::EntranceHints) as usize,
             },
             logic: chosen(settings, Setting::Logic),
-            on: toggles_on(settings),
-            give: (super::unshuffled(&toggles_on(settings)).iter())
+            give: (super::unshuffled(&words).iter())
                 .filter(|_| randomized)
                 .map(|&&item| item)
                 .collect(),
+            on: words,
             spawn: None,
             fields: vec![],
             ints: vec![],

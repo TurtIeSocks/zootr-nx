@@ -2,6 +2,7 @@
 //! and each setting's value as `id=value`.
 
 use std::ops::Deref;
+use std::sync::LazyLock;
 
 use super::*;
 
@@ -66,12 +67,14 @@ impl Extend<String> for Words {
 pub fn toggles_on(settings: &Settings) -> Words {
     let schema = schema();
     let settings = &super::with_picks(schema, settings);
-    let on = (schema.iter())
-        .filter(|d| is_on(schema, settings, d.id))
-        .map(|d| d.id.word().to_owned());
-    let values = (schema.iter()).filter_map(|d| {
+    let mut words = BTreeSet::new();
+    for d in schema {
+        let on = is_on(schema, settings, d.id);
+        if on {
+            words.insert(d.id.word().to_owned());
+        }
         let value = match &d.kind {
-            Kind::Toggle { .. } => [OFF, ON][usize::from(is_on(schema, settings, d.id))],
+            Kind::Toggle { .. } => [OFF, ON][usize::from(on)],
             Kind::Choice {
                 default,
                 options,
@@ -83,22 +86,22 @@ pub fn toggles_on(settings: &Settings) -> Words {
                 .unwrap_or(default),
             // Rules never read a number or a goal: the code that needs one
             // reads it.
-            Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => return None,
+            Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => continue,
         };
-        Some(value_word(d.id, value))
-    });
-    on.chain(values).collect()
+        words.insert(value_word(d.id, value));
+    }
+    Words(words)
 }
 
 /// `on` with the default value word of every setting it names no value
 /// for. A new game from settings names them all; one built by hand (a
 /// test's) reads the defaults, as `shuffle-jump=off`, for the rest.
 pub fn valued(on: &Words) -> Words {
+    static DEFAULTS: LazyLock<Words> = LazyLock::new(|| toggles_on(&Settings::new()));
     let id = |w: &str| w.split_once('=').map(|(id, _)| id.to_owned());
     let named: BTreeSet<String> = on.iter().filter_map(|w| id(w)).collect();
-    let defaults = toggles_on(&Settings::new()).0.into_iter();
-    let missing = defaults.filter(|w| id(w).is_some_and(|i| !named.contains(&i)));
-    on.iter().cloned().chain(missing).collect()
+    let missing = (DEFAULTS.iter()).filter(|w| id(w).is_some_and(|i| !named.contains(&i)));
+    on.iter().chain(missing).cloned().collect()
 }
 
 /// A toggle's value words.
