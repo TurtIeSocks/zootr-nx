@@ -53,7 +53,7 @@ pub fn palette(layout: &[u8]) -> Result<Vec<Entry>> {
     (0..count)
         .map(|i| {
             let at = start + i * STRIDE;
-            let rgba = [r.f32(at)?, r.f32(at + 4)?, r.f32(at + 8)?, r.f32(at + 12)?];
+            let rgba = r.f32s(at)?;
             Ok(Entry { at, rgba })
         })
         .collect()

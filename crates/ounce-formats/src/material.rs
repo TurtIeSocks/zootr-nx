@@ -3,7 +3,7 @@
 
 use anyhow::{Context, Result, ensure};
 
-use crate::bfres::{find_magic, name_at};
+use crate::bfres::{find_magic, name_at, put_floats};
 use crate::reader::Reader;
 
 const MAGIC: &[u8; 4] = b"FMAT";
@@ -73,7 +73,7 @@ fn read(data: &[u8], material: usize) -> Result<ModelMaterial> {
     let params = entries(data, material)?
         .into_iter()
         .filter(|e| e.kind == FLOAT4)
-        .map(|e| Ok((e.hash, floats(data, e.value)?)))
+        .map(|e| Ok((e.hash, Reader(data).f32s(e.value)?)))
         .collect::<Result<_>>()?;
     let render = r.ptr(material + RENDER)?;
     let mode = (0..RENDER_SCAN)
@@ -145,20 +145,11 @@ fn locate_named(data: &[u8], name: &str, hash: u64) -> Result<Vec<usize>> {
     Ok(found)
 }
 
-fn floats(data: &[u8], at: usize) -> Result<[f32; 4]> {
-    let bytes = data.get(at..at + 16).context("a value past the end")?;
-    Ok(std::array::from_fn(|i| {
-        f32::from_le_bytes(bytes[4 * i..4 * i + 4].try_into().expect("four bytes"))
-    }))
-}
-
 fn write(data: &[u8], at: &[usize], value: [f32; 4]) -> Result<Vec<u8>> {
     let mut out = data.to_vec();
     for &at in at {
         let slot = out.get_mut(at..at + 16).context("a value past the end")?;
-        for (i, v) in value.iter().enumerate() {
-            slot[4 * i..4 * i + 4].copy_from_slice(&v.to_le_bytes());
-        }
+        put_floats(slot, 0, &value);
     }
     Ok(out)
 }
@@ -166,7 +157,7 @@ fn write(data: &[u8], at: &[usize], value: [f32; 4]) -> Result<Vec<u8>> {
 /// The four floats of the parameter whose name hashes to `hash`, in a
 /// model of one material.
 pub fn param(data: &[u8], hash: u64) -> Result<[f32; 4]> {
-    floats(data, locate(data, hash)?)
+    Reader(data).f32s(locate(data, hash)?)
 }
 
 /// `data` with the parameter whose name hashes to `hash` set to `value`,
@@ -177,7 +168,7 @@ pub fn set_param(data: &[u8], hash: u64, value: [f32; 4]) -> Result<Vec<u8>> {
 
 /// The parameter `hash` of the material named `material`: its first copy.
 pub fn material_param(data: &[u8], material: &str, hash: u64) -> Result<[f32; 4]> {
-    floats(data, locate_named(data, material, hash)?[0])
+    Reader(data).f32s(locate_named(data, material, hash)?[0])
 }
 
 /// `data` with the parameter `hash` set to `value` in every material

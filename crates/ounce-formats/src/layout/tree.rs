@@ -22,7 +22,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::schema::Field::{A, D, K, P, PD};
 use super::schema::schema;
 use crate::cityhash::city_hash64;
-use crate::reader::Reader;
+use crate::reader::{Reader, put};
 
 /// Where the root object starts: the `Default` section's start.
 pub const ROOT: usize = 0xf8;
@@ -645,10 +645,6 @@ struct Writer<'a> {
     order: Vec<usize>,
     /// Which of them are in `order`.
     named: Vec<bool>,
-}
-
-fn put(out: &mut [u8], at: usize, bytes: &[u8]) {
-    out[at..at + bytes.len()].copy_from_slice(bytes);
 }
 
 impl Writer<'_> {

@@ -16,7 +16,7 @@
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::crc32;
-use crate::reader::Reader;
+use crate::reader::{Reader, put};
 
 mod asset;
 mod read;
@@ -717,10 +717,6 @@ fn moved_past(file: &[u8], b: &User, out: &mut [u8]) -> Result<()> {
 /// Sets the header's data size to `out`'s length.
 fn sized(out: &mut [u8]) {
     put_u32(out, DATA_SIZE, out.len() as u32);
-}
-
-fn put(d: &mut [u8], at: usize, bytes: &[u8]) {
-    d[at..at + bytes.len()].copy_from_slice(bytes);
 }
 
 fn put_u32(d: &mut [u8], at: usize, v: u32) {

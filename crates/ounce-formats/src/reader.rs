@@ -4,6 +4,11 @@ use anyhow::{Context, Result};
 
 pub(crate) struct Reader<'a>(pub(crate) &'a [u8]);
 
+/// Writes `bytes` over `out` at `at`, which it must reach.
+pub(crate) fn put(out: &mut [u8], at: usize, bytes: &[u8]) {
+    out[at..at + bytes.len()].copy_from_slice(bytes);
+}
+
 impl<'a> Reader<'a> {
     pub(crate) fn bytes(&self, at: usize, n: usize) -> Result<&'a [u8]> {
         (at.checked_add(n).and_then(|end| self.0.get(at..end)))
@@ -52,5 +57,12 @@ impl<'a> Reader<'a> {
     }
     pub(crate) fn f32(&self, at: usize) -> Result<f32> {
         Ok(f32::from_le_bytes(self.bytes(at, 4)?.try_into()?))
+    }
+    /// `N` floats in a row.
+    pub(crate) fn f32s<const N: usize>(&self, at: usize) -> Result<[f32; N]> {
+        let bytes = self.bytes(at, 4 * N)?;
+        Ok(std::array::from_fn(|i| {
+            f32::from_le_bytes(bytes[4 * i..4 * i + 4].try_into().expect("four bytes"))
+        }))
     }
 }

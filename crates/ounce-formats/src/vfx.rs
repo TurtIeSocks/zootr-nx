@@ -54,12 +54,7 @@ pub fn constants(data: &[u8]) -> Result<Vec<Constant>> {
         out.push(Constant {
             at: at + 16,
             hash: r.u64(at)?,
-            value: [
-                r.f32(at + 16)?,
-                r.f32(at + 20)?,
-                r.f32(at + 24)?,
-                r.f32(at + 28)?,
-            ],
+            value: r.f32s(at + 16)?,
         });
     }
     Ok(out)

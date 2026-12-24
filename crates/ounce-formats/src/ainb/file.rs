@@ -463,18 +463,13 @@ impl File {
 
     /// The string at `offset` in the pool.
     pub(super) fn str(&self, offset: u32) -> Result<&str> {
-        let rest = self
-            .pool
-            .get(offset as usize..)
-            .context("a string past the pool")?;
-        let string = until_nul(rest).context("an unended string")?;
-        Ok(std::str::from_utf8(string)?)
+        Reader(&self.pool).cstr(offset as usize)
     }
 
     /// `s`'s offset in the pool, added to its end if it isn't there.
     pub(super) fn intern(&mut self, s: &str) -> u32 {
         let mut at = 0;
-        while let Some(held) = self.pool.get(at..).and_then(until_nul) {
+        while let Ok(held) = Reader(&self.pool).nul_terminated(at) {
             if held == s.as_bytes() {
                 return at as u32;
             }
@@ -490,11 +485,6 @@ impl File {
     pub(super) fn name(&self) -> Result<&str> {
         self.str(word(&self.header, slot::FILENAME))
     }
-}
-
-/// The bytes `rest` starts with, up to its first NUL; `None` without one.
-fn until_nul(rest: &[u8]) -> Option<&[u8]> {
-    rest.iter().position(|&b| b == 0).map(|len| &rest[..len])
 }
 
 /// Header slot `s`'s count or offset.
