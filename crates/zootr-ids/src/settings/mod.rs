@@ -176,9 +176,7 @@ impl Kind {
         match self {
             Kind::Toggle { default } => (*default).into(),
             Kind::Choice { default, .. } => default.as_str().into(),
-            Kind::Inventory { default } => {
-                serde_json::to_value(default).expect("a start is plain words and counts")
-            }
+            Kind::Inventory { default } => default.into(),
             Kind::Number { default, .. } => (*default).into(),
             Kind::Goal { default } => default.as_str().into(),
         }

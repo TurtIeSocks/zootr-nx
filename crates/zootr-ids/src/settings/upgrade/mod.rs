@@ -345,8 +345,7 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         for &item in on.into_iter().flatten() {
             start.at_least(item, 1);
         }
-        let value = serde_json::to_value(start).expect("a map");
-        settings.set(Setting::StartInventory, value);
+        settings.set(Setting::StartInventory, &start);
     }
     // One price for all became the block's Fixed. A merchant's own price
     // is the block's default, Vanilla, so `vanilla` leaves nothing.

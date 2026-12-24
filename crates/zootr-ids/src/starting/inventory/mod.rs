@@ -109,6 +109,13 @@ const ALWAYS: [&ItemName; 1] = [item::WALLET_SMALL];
 #[serde(transparent, rename = "StartInventory")]
 pub struct Start(pub BTreeMap<String, i32>);
 
+/// As a setting holds it.
+impl From<&Start> for serde_json::Value {
+    fn from(start: &Start) -> Self {
+        serde_json::to_value(start).expect("a start is plain words and counts")
+    }
+}
+
 impl Start {
     /// So many of each of `items`, as a saved start holds them, for tests.
     #[cfg(any(test, feature = "fixture"))]

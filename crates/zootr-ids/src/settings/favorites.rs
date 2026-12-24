@@ -44,10 +44,7 @@ pub fn randomizer() -> Settings {
         (Setting::Bombchus, Bombchus::Free.into()),
         (Setting::Scrubs, Scrubs::All.into()),
         (Setting::BunnyHoodSpeed, FAVORITE_HOOD_SPEED.into()),
-        (
-            Setting::StartInventory,
-            serde_json::to_value(start).expect("a map"),
-        ),
+        (Setting::StartInventory, (&start).into()),
     ]);
     settings
 }

@@ -83,8 +83,7 @@ pub fn mix(i: usize) -> (&'static str, Settings) {
     let mut settings = Settings::new();
     (BASE.iter().chain(extra)).for_each(|&at| settings.choose(at));
     let start = starting::Start::of(&START);
-    let start = serde_json::to_value(start).expect("a map");
-    settings.set(Setting::StartInventory, start);
+    settings.set(Setting::StartInventory, &start);
     (name, settings)
 }
 
