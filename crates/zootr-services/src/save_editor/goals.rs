@@ -17,7 +17,7 @@ use zootr_ids::pouch::Pouch;
 use zootr_ids::settings::{Setting, Settings};
 use zootr_ids::starting::{BARRED, BASE_HEARTS, MOST_HEARTS, Start};
 use zootr_ids::vocab::Item;
-use zootr_logic::goals::{GoalCard, STEPPED, rule_item};
+use zootr_logic::goals::{GoalCard, Group, STEPPED, rule_item};
 
 /// Why a cell with no goal word is locked.
 pub const NO_WORD: &str = "A goal can't ask for this";
@@ -76,19 +76,18 @@ pub enum GoalCards {
 /// Each group a card can count, on the header it sits on: `rewards`,
 /// the stones and medallions together, above the stones.
 pub fn steps() -> Vec<GoalStep> {
-    let on = |g: &str| match g {
-        "rewards" | "stones" => Section::Stones,
-        "medallions" => Section::Medallions,
-        "songs" => Section::Songs,
-        "bottles" => Section::Inventory,
-        "bosses" => Section::Bosses,
-        _ => unreachable!("{g} has no section"),
+    let on = |g: Group| match g {
+        Group::Rewards | Group::Stones => Section::Stones,
+        Group::Medallions => Section::Medallions,
+        Group::Songs => Section::Songs,
+        Group::Bottles => Section::Inventory,
+        Group::Bosses => Section::Bosses,
     };
     (STEPPED.iter())
         .map(|&g| GoalStep {
-            group: g.into(),
+            group: g.word().into(),
             section: on(g),
-            of: lang::group(g).map_or(0, |w| w.len() as u32),
+            of: lang::group(g.word()).map_or(0, |w| w.len() as u32),
         })
         .collect()
 }
@@ -106,7 +105,7 @@ pub fn dealing(settings: &Settings) -> Settings {
 
 /// The bosses a card can ask beaten, each drawn as its soul.
 fn bosses() -> Vec<(&'static str, &'static zootr_content::souls::Soul)> {
-    let words = lang::group("bosses").unwrap_or_default();
+    let words = lang::group(Group::Bosses.word()).unwrap_or_default();
     words
         .into_iter()
         .zip(&zootr_content::souls::SOULS)
@@ -144,7 +143,8 @@ fn hearts_cell(at: usize) -> bool {
 }
 
 /// `card` asking for `n` of `group`, none at 0.
-fn with_group(mut card: GoalCard, group: &str, n: u32) -> GoalCard {
+fn with_group(mut card: GoalCard, group: Group, n: u32) -> GoalCard {
+    let group = group.word();
     match n {
         0 => _ = card.groups.remove(group),
         n => _ = card.groups.insert(group.into(), n),
@@ -179,7 +179,8 @@ pub fn view(
         .for_each(|p| p.shown = true);
     let no_word = view.bars.len() as u32;
     view.bars.push(NO_WORD.into());
-    let bottles = card.groups.get("bottles").copied().unwrap_or(0);
+    let bottles = card.groups.get(Group::Bottles.word()).copied();
+    let bottles = bottles.unwrap_or(0);
     for at in 0..n {
         if let Some(i) = bottle_slot(at) {
             view.cells[at].tier = u8::from(bottles > i as u32);
@@ -249,8 +250,12 @@ pub fn click(
     if let Some(i) = bottle_slot(at) {
         // A click asks for that many bottles, or one fewer on the last.
         let k = i as u32 + 1;
-        let last = card.groups.get("bottles") == Some(&k);
-        return Ok(with_group(out, "bottles", if last { k - 1 } else { k }));
+        let last = card.groups.get(Group::Bottles.word()) == Some(&k);
+        return Ok(with_group(
+            out,
+            Group::Bottles,
+            if last { k - 1 } else { k },
+        ));
     }
     if hearts_cell(at) {
         let (n, base) = (card.hearts as i32, BASE_HEARTS);
