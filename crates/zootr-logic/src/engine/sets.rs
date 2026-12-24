@@ -346,41 +346,6 @@ mod tests {
         Need::Any(needs)
     }
 
-    fn at(hash: u64, place: usize, need: Need) -> Location {
-        Location { hash, place, need }
-    }
-
-    /// A child hill, and a cave off it past `cave`, with `locations` and
-    /// `sources`.
-    fn hill(cave: Need, locations: Vec<Location>, sources: Vec<Source>) -> Graph {
-        Graph {
-            places: vec![
-                ("FakeHill_Child".into(), Era::Child),
-                ("FakeCave_Child".into(), Era::Child),
-            ],
-            edges: vec![Edge {
-                from: Some(0),
-                to: 1,
-                need: cave,
-                words: None,
-            }],
-            locations,
-            sources,
-            ..Default::default()
-        }
-    }
-
-    fn source(place: usize, item: &str, gives: Gives, need: Need) -> Source {
-        Source {
-            name: "Fake Source".into(),
-            places: vec![place],
-            item: item.into(),
-            gives,
-            need,
-            words: None,
-        }
-    }
-
     fn sets(world: &Graph, have: &Have, pool: &[(&str, u32)], hash: u64) -> Vec<Vec<String>> {
         let pool = pool.iter().copied().collect();
         let found = Sets::new(world, have, &pool, KEEP).of(world, hash);
