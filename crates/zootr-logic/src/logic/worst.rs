@@ -314,23 +314,25 @@ pub fn rule_at<'b>(
     book: &'b Book,
     rooms: &RoomPlaces,
     (name, era): &Place,
-) -> Option<Option<&'b KeyRule>> {
+) -> Result<Option<Option<&'b KeyRule>>> {
     let map = map_of(name);
     let find = |p: &'b tree::Place, part: &str| {
         let at = |e: Option<Era>| p.keys.iter().find(|r| r.part == part && r.era == e);
         at(Some(*era)).or_else(|| at(None))
     };
     let own = crate::keys::boss_room_of(map).map_or(map, |d| d.name().get());
-    match book.places.iter().find(|p| p.rooms.as_deref() == Some(own)) {
-        Some(p) if p.keys.is_empty() => None,
-        Some(p) => Some(find(p, &label(rooms, own, name).ok()?)),
-        // An area's map is no dungeon's, though its places number rooms.
-        None => {
-            let part = past(name).ok()?;
-            let mut derived = book.places.iter().filter(|p| !p.keys.is_empty());
-            derived.find_map(|p| find(p, &part)).map(Some)
-        }
-    }
+    Ok(
+        match book.places.iter().find(|p| p.rooms.as_deref() == Some(own)) {
+            Some(p) if p.keys.is_empty() => None,
+            Some(p) => Some(find(p, &label(rooms, own, name)?)),
+            // An area's map is no dungeon's, though its places number rooms.
+            // No keys file can name one with no place word.
+            None => past(name).ok().and_then(|part| {
+                let mut derived = book.places.iter().filter(|p| !p.keys.is_empty());
+                derived.find_map(|p| find(p, &part)).map(Some)
+            }),
+        },
+    )
 }
 
 /// The small keys `place` asks by [`rule_at`], resolved for `ctx`.
@@ -340,7 +342,7 @@ pub(super) fn small_keys(
     place: &Place,
     ctx: &Ctx,
 ) -> Result<Option<Option<Need>>> {
-    let Some(rule) = rule_at(book, rooms, place) else {
+    let Some(rule) = rule_at(book, rooms, place)? else {
         return Ok(None);
     };
     Ok(Some(rule.map(|r| book.need(&r.expr, ctx)).transpose()?))
@@ -397,6 +399,19 @@ mod tests {
     use crate::known::map;
     use crate::rules::Have;
     use crate::settings::NewGame;
+
+    /// A place a keys file can't name is an error, not a dungeon that
+    /// keeps its hand table.
+    #[test]
+    fn a_place_no_keys_file_can_name_is_an_error() {
+        needs_names!();
+        let mut book = Book::load().unwrap();
+        let keyed = book.places.iter_mut().find(|p| !p.keys.is_empty()).unwrap();
+        keyed.rooms = Some("FakeHall".into());
+        let place = ("FakeHall".to_owned(), Era::Adult);
+        let got = small_keys(&book, &RoomPlaces::default(), &place, &Ctx::for_checks());
+        assert!(format!("{:#}", got.unwrap_err()).contains("no place word"));
+    }
 
     /// The dungeon shortcuts give the worst player more doors to waste keys
     /// on: only a seed with them open asks for those keys.

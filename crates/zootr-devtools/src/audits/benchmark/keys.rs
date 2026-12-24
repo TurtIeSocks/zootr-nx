@@ -32,7 +32,7 @@ pub fn rows(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<String, 
     let bare = Bare::build(romfs, book)?;
     let checks: BTreeMap<u64, _> = bare.checks.iter().map(|c| (c.hash, c)).collect();
     let mut out: BTreeMap<String, Vec<KeyRow>> = BTreeMap::new();
-    for (hash, (derived, part)) in fewest::of(&bare, book) {
+    for (hash, (derived, part)) in fewest::of(&bare, book)? {
         let Some(&check) = checks.get(&hash) else {
             continue;
         };

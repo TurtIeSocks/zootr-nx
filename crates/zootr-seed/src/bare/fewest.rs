@@ -60,19 +60,19 @@ impl Fewest {
 /// Each check the derived key rules reach, by its hash: the fewest keys
 /// at its best place, as logic reaches it at any.
 pub fn by_check(romfs: &Romfs, book: &Book) -> Result<BTreeMap<u64, Fewest>> {
-    let of = of(&Bare::build(romfs, book)?, book);
+    let of = of(&Bare::build(romfs, book)?, book)?;
     Ok(of.into_iter().map(|(hash, (f, _))| (hash, f)).collect())
 }
 
 /// Each check's counts, with the part of the place that asks its fewest.
-pub fn of<'b>(bare: &Bare, book: &'b Book) -> BTreeMap<u64, (Fewest, Option<&'b str>)> {
+pub fn of<'b>(bare: &Bare, book: &'b Book) -> Result<BTreeMap<u64, (Fewest, Option<&'b str>)>> {
     let world = &bare.world;
     let start = held::start(&bare.new_game);
     let rank = |f: &Fewest| f.best.unwrap_or(u32::MAX);
     let mut out: BTreeMap<u64, (Fewest, Option<&str>)> = BTreeMap::new();
     for l in &world.locations {
         let place = &world.places[l.place];
-        let Some(rule) = worst::rule_at(book, &bare.rooms, place) else {
+        let Some(rule) = worst::rule_at(book, &bare.rooms, place)? else {
             continue;
         };
         let k = Fewest::of(rule.map(|r| &r.expr), |w, every| {
@@ -87,7 +87,7 @@ pub fn of<'b>(bare: &Bare, book: &'b Book) -> BTreeMap<u64, (Fewest, Option<&'b 
         }
         *f = f.min(k);
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
