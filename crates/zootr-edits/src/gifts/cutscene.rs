@@ -99,11 +99,7 @@ pub(super) fn cut(
         .chain(then)
         .chain(kept.iter().map(|&e| flow.events[e as usize].kind.clone()))
         .collect();
-    let mut first = None;
-    for mut kind in chain.into_iter().rev() {
-        kind.set_next(first);
-        first = Some(flow.push(kind));
-    }
+    let first = crate::cut::chain(flow, chain, None, |_, kind| kind);
     flow.set_start(ENTRY, first)?;
     // Pushed last, so the reward is the first event.
     Ok((back, first.context("nothing given")?))

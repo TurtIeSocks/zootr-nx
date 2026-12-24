@@ -577,7 +577,7 @@ mod tests {
 
     /// What event `e` of `flow` runs when it is the copy `c`, and the event
     /// it goes on to.
-    fn runs(flow: &Flowchart, e: u16, c: &cut::Copy) -> Option<Option<u16>> {
+    fn runs(flow: &Flowchart, e: u16, c: &cut::Effect) -> Option<Option<u16>> {
         match (&flow.events[e as usize].kind, c) {
             (
                 EventKind::Action {
@@ -586,7 +586,7 @@ mod tests {
                     params,
                     next,
                 },
-                cut::Copy::Action {
+                cut::Effect::Action {
                     actor: a,
                     action: b,
                     params: p,
@@ -603,7 +603,7 @@ mod tests {
                     params,
                     next,
                 },
-                cut::Copy::Call {
+                cut::Effect::Call {
                     flowchart: f,
                     entry_point: g,
                     params: p,

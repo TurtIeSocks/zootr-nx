@@ -114,7 +114,7 @@ pub(crate) const KEPT: &[(&FlowName, &str)] = &[
 
 /// One lasting effect of a scene, as it runs in a caller.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Copy {
+pub enum Effect {
     Action {
         actor: Actor,
         action: String,
@@ -127,10 +127,41 @@ pub enum Copy {
     },
 }
 
+impl Effect {
+    /// The event of `flow` that runs it, going nowhere.
+    pub(crate) fn event(&self, flow: &mut Flowchart) -> EventKind {
+        match self {
+            Effect::Action {
+                actor,
+                action,
+                params,
+            } => {
+                let (actor, action) = flow.action(actor, action);
+                EventKind::Action {
+                    next: None,
+                    actor,
+                    action,
+                    params: params.clone(),
+                }
+            }
+            Effect::Call {
+                flowchart,
+                entry_point,
+                params,
+            } => EventKind::SubFlow {
+                next: None,
+                params: params.clone(),
+                flowchart: flowchart.clone(),
+                entry_point: entry_point.clone(),
+            },
+        }
+    }
+}
+
 /// What cutting a scene takes: its effects, in order.
 #[derive(Debug, PartialEq)]
 pub struct Plan {
-    pub copies: Vec<Copy>,
+    pub copies: Vec<Effect>,
 }
 
 pub enum Verdict {
@@ -143,7 +174,7 @@ pub enum Verdict {
 /// What one event of a scene does that a cut has to deal with.
 enum Fx {
     Nothing,
-    Copy(Copy),
+    Copy(Effect),
     /// A grant of a gift's item, which `gifts` makes in the caller.
     Grant,
     Block(String),
@@ -177,7 +208,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&ItemName], e: u16) -> Fx {
         } => {
             let actor = flow.actor_of(*actor);
             let action = actor.actions[*action as usize].as_str();
-            let copy = || Copy::Action {
+            let copy = || Effect::Action {
                 actor: actor.clone(),
                 action: action.to_owned(),
                 params: params.clone(),
@@ -240,7 +271,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&ItemName], e: u16) -> Fx {
                 Some(f) => Fx::Block(format!("calls {flowchart}::{entry_point}: {}", f.action)),
                 None if fx.is_empty() => Fx::Nothing,
                 None if has_argument(params) => Fx::Block("a call takes an argument".into()),
-                None => Fx::Copy(Copy::Call {
+                None => Fx::Copy(Effect::Call {
                     flowchart: flowchart.clone(),
                     entry_point: entry_point.clone(),
                     params: params.clone(),
@@ -264,9 +295,9 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&ItemName], e: u16) -> Fx {
 }
 
 /// What a copy is, as text, for telling two apart.
-fn sig(copy: &Copy) -> String {
+fn sig(copy: &Effect) -> String {
     match copy {
-        Copy::Action {
+        Effect::Action {
             actor,
             action,
             params,
@@ -276,7 +307,7 @@ fn sig(copy: &Copy) -> String {
             actor.secondary_name,
             flows::params(params)
         ),
-        Copy::Call {
+        Effect::Call {
             flowchart,
             entry_point,
             params,
@@ -409,8 +440,8 @@ pub(crate) fn plan(
     // out wrong, and no scene is known to have one: sides that write one
     // value in different orders, and an entry with an effect that one path
     // calls twice.
-    let mut copies: Vec<Copy> = Vec::new();
-    let mut ran: Vec<(u16, Copy, usize)> = Vec::new();
+    let mut copies: Vec<Effect> = Vec::new();
+    let mut ran: Vec<(u16, Effect, usize)> = Vec::new();
     for e in run_order(flow, &starts) {
         let Some(copy) = found.remove(&e) else {
             continue;
@@ -431,7 +462,7 @@ pub(crate) fn copies(
     all: &Flows,
     name: &str,
     items: &[&ItemName],
-) -> std::result::Result<Vec<Copy>, String> {
+) -> std::result::Result<Vec<Effect>, String> {
     match all.resolve(name).as_slice() {
         [] => Ok(Vec::new()),
         // A scene running another's flow runs it from the main entry point.
@@ -486,7 +517,7 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
     // flow and the ones its `SubFlowList` names. The Ice Cavern chest's event
     // binds no others, so a copied `AllSage` call stopped it starting.
     let foreign = copies.iter().find_map(|copy| match copy {
-        Copy::Call { flowchart, .. } if c.flows.iter().any(|f| f != flowchart) => Some(flowchart),
+        Effect::Call { flowchart, .. } if c.flows.iter().any(|f| f != flowchart) => Some(flowchart),
         _ => None,
     });
     if let Some(flowchart) = foreign {
@@ -515,41 +546,28 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
     Verdict::Cut(Plan { copies })
 }
 
+/// Push the event `kind` makes of each of `all`, last first, each going on
+/// to the one after it and the last to `next`. Returns the first.
+pub(crate) fn chain<T>(
+    flow: &mut Flowchart,
+    all: impl IntoIterator<Item = T, IntoIter: DoubleEndedIterator>,
+    next: Option<u16>,
+    kind: impl Fn(&mut Flowchart, T) -> EventKind,
+) -> Option<u16> {
+    all.into_iter().rev().fold(next, |next, one| {
+        let mut kind = kind(flow, one);
+        kind.set_next(next);
+        Some(flow.push(kind))
+    })
+}
+
 /// Swap each of `flow`'s transitions to `scene` for its played flag, then the
 /// scene's `copies` after it, before whatever followed the transition.
-pub(crate) fn swap(flow: &mut Flowchart, scene: &str, copies: &[Copy]) -> Result<()> {
+pub(crate) fn swap(flow: &mut Flowchart, scene: &str, copies: &[Effect]) -> Result<()> {
     arrivals::swap(flow, scene, &crate::flags::played_flag(scene))?;
     for at in gifts::scene_marks(flow, scene).1 {
         let next = flow.next(at);
-        let mut first = next;
-        for copy in copies.iter().rev() {
-            let kind = match copy {
-                Copy::Action {
-                    actor,
-                    action,
-                    params,
-                } => {
-                    let (actor, action) = flow.action(actor, action);
-                    EventKind::Action {
-                        next: first,
-                        actor,
-                        action,
-                        params: params.clone(),
-                    }
-                }
-                Copy::Call {
-                    flowchart,
-                    entry_point,
-                    params,
-                } => EventKind::SubFlow {
-                    next: first,
-                    params: params.clone(),
-                    flowchart: flowchart.clone(),
-                    entry_point: entry_point.clone(),
-                },
-            };
-            first = Some(flow.push(kind));
-        }
+        let first = chain(flow, copies, next, |f, copy| copy.event(f));
         flow.link(Link::Next(at), first)?;
     }
     Ok(())
@@ -593,11 +611,11 @@ mod tests {
         let plan = plan(&chart, Some("FakeEntry"), &all, &[]).unwrap();
         (plan.copies.iter())
             .map(|c| match c {
-                Copy::Action { actor, params, .. } => {
+                Effect::Action { actor, params, .. } => {
                     let value = params.iter().find(|p| p.0 == field::VALUE.get());
                     (actor.secondary_name.clone(), value.unwrap().1.clone())
                 }
-                Copy::Call { flowchart, .. } => panic!("copied a call to {flowchart}"),
+                Effect::Call { flowchart, .. } => panic!("copied a call to {flowchart}"),
             })
             .collect()
     }
