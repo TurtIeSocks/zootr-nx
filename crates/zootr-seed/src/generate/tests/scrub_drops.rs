@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, Dropped, actors, load_banc, str_field};
 use crate::generate::shuffle;
-use crate::known::{ItemName, field, flow, item, map};
+use crate::known::{ItemName, area, field, flow, item};
 use crate::pickups::scrub_drops::{dropped, flag_of, flags};
 use crate::progress::Run;
 use crate::scrubs::{self as sales, SCRUBS};
@@ -177,10 +177,10 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
         (spot.unwrap().hash(), Dropped::from(item))
     };
     let drops = HashMap::from([
-        sells(map::LOST_WOOD, "nuts", item::MELODY_SUN_SONG),
-        sells(map::HYRULE_FIELD, "heart piece", item::MEDAL_WATER),
-        sells(map::HYRULE_FIELD, "bombs", item::STONE_FIRE),
-        sells(map::KOKIRI_FOREST, "sticks", item::HAMMER),
+        sells(area::LOST_WOOD, "nuts", item::MELODY_SUN_SONG),
+        sells(area::HYRULE_FIELD, "heart piece", item::MEDAL_WATER),
+        sells(area::HYRULE_FIELD, "bombs", item::STONE_FIRE),
+        sells(area::KOKIRI_FOREST, "sticks", item::HAMMER),
     ]);
     let dir = scratch::dir("zootr-plain-scrubs");
     let new_game = NewGame {

@@ -367,7 +367,7 @@ impl ApSeed {
             .map(|&id| actor(id))
             .collect::<Result<_>>()?;
         let area = |hash| match dealt.checks.iter().find(|c| c.hash == hash) {
-            Some(c) => Ok(Place::Area(c.area.clone())),
+            Some(c) => Ok(Place::Area(c.area.to_string())),
             None => bail!("a hint names check {hash}, which this version doesn't have"),
         };
         let hint = |h: &ApHint| -> Result<Hint> {
@@ -673,7 +673,7 @@ mod tests {
             .find(|c| c.hash == own)
             .unwrap()
             .area
-            .clone();
+            .to_string();
         let item = Some(ItemName::of(&resolved.fixed[&own]));
         let words = Place::Words("Fake Pot 3 (Zelda)".into());
         let want = [(Place::Area(area), Some(own)), (words, None)].map(|(place, hash)| Hint {

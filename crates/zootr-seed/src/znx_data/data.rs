@@ -12,6 +12,7 @@ use zootr_hook::ui::znx::{self, Flag, Label, MAX_AREAS};
 use crate::dungeon::Dungeon;
 use crate::gamedata::GameData;
 use crate::generate::Spot;
+use crate::known::AreaName;
 use crate::text::{Color, Line};
 use crate::tracker::{self, Tracker};
 
@@ -79,7 +80,7 @@ pub(super) fn spot_areas(spots: &[Spot]) -> HashMap<u64, usize> {
 
 /// Each Banc folder's area, by its index in the page: the one most of
 /// its checks are in, the first A to Z on a tie. Also how many areas.
-pub fn folders(spots: &[Spot]) -> (HashMap<String, usize>, usize) {
+pub fn folders(spots: &[Spot]) -> (HashMap<AreaName, usize>, usize) {
     let areas = areas(spots);
     let mut counts: BTreeMap<&str, BTreeMap<usize, usize>> = BTreeMap::new();
     for (i, (_, checks)) in areas.iter().enumerate() {
@@ -91,7 +92,7 @@ pub fn folders(spots: &[Spot]) -> (HashMap<String, usize>, usize) {
         .filter_map(|(folder, by)| {
             let most = by.values().max()?;
             let (&a, _) = by.iter().find(|(_, n)| *n == most)?;
-            Some((folder.to_string(), a))
+            Some((AreaName::of(folder), a))
         })
         .collect();
     (folders, areas.len())
@@ -204,6 +205,7 @@ mod tests {
             .zip(folders)
             .for_each(|(s, f)| s.area = f.into());
         let (by, n) = super::folders(&spots);
-        assert_eq!((by["FakeHill"], by["FakeWoods"], n), (0, 1, 2));
+        let by = |folder| by[&AreaName::of(folder)];
+        assert_eq!((by("FakeHill"), by("FakeWoods"), n), (0, 1, 2));
     }
 }

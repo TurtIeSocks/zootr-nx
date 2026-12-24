@@ -20,7 +20,7 @@ use crate::generate::Spot;
 use crate::gifts::Gift;
 use crate::hints::{self, Hint};
 use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_flag};
-use crate::known::ItemName;
+use crate::known::{AreaName, ItemName};
 use crate::packs::Packs;
 use crate::seed_names::SeedNames;
 use crate::tracker::Tracker;
@@ -47,7 +47,7 @@ pub fn lines(
     let mut lines = vec![];
     let mut dungeons = String::new();
     let on_page = (Dungeon::ALL.iter().zip(rewards()))
-        .filter_map(|(&d, r)| Some((d, *folders.get(d.name().get())?, r)));
+        .filter_map(|(&d, r)| Some((d, *folders.get(&d.area())?, r)));
     for (i, (dungeon, area, gift)) in on_page.enumerate() {
         let (got, name) = match gift {
             Some(g) => match spots.iter().find(|s| s.hash == g.hash()) {
@@ -98,7 +98,7 @@ pub fn lines(
         .enumerate()
     {
         let area = (stone.hash.and_then(|h| area_of.get(&h)))
-            .or_else(|| folders.get(hints::area::folder(&stone.area)))
+            .or_else(|| folders.get(&AreaName::of(hints::area::folder(&stone.area))))
             .copied()
             // An entrance hint is none of its area's items.
             .filter(|_| stone.way.is_none())
@@ -114,7 +114,7 @@ pub fn lines(
 
 /// The reward gift of `dungeon`, if a boss there gives one.
 fn reward(dungeon: Dungeon) -> Option<&'static Gift> {
-    boss_rewards::givers().find(|g| g.area == dungeon.name())
+    boss_rewards::givers().find(|g| *g.area == dungeon.area())
 }
 
 /// A dungeon's small key total and the hashes of the Ints counting those
@@ -145,7 +145,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::hints::{Kind, Place};
-    use crate::known::{item, map};
+    use crate::known::{area, field, item};
     use crate::saved::{Int, Saved};
     use zootr_hook::ui::znx::{LINES, Line, Part, Reads};
 
@@ -194,7 +194,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let forest = map::FOREST_TEMPLE.get();
+        let forest = area::FOREST_TEMPLE.get();
         let spots = [
             spot(1, forest, item::HOOKSHOT.get()),
             spot(2, "FakeHill", ""),
@@ -248,10 +248,10 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let spots = [spot(1, map::MARKET.get(), "")];
+        let spots = [spot(1, area::MARKET.get(), "")];
         let hints = [Hint {
             kind: Kind::Barren,
-            place: Place::Area(map::TIME_TEMPLE.to_string()),
+            place: Place::Area(field::TIME_TEMPLE.to_string()),
             item: None,
             hash: None,
         }];
@@ -269,7 +269,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let forest = map::FOREST_TEMPLE.get();
+        let forest = area::FOREST_TEMPLE.get();
         let spots = [Spot {
             item_name: "Progressive Hookshot".into(),
             ..spot(1, forest, item::HOOKSHOT.get())

@@ -258,7 +258,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::known::map;
+    use crate::known::area;
 
     fn area() -> Area {
         Area {
@@ -342,7 +342,7 @@ mod tests {
             .iter()
             .map(|&(hash, _)| Spot {
                 hash,
-                ..spot(map::KOKIRI_FOREST, "")
+                ..spot(area::KOKIRI_FOREST, "")
             })
             .collect();
         fill(&romfs, &mut spots).unwrap();

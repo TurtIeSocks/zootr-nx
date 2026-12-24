@@ -205,7 +205,7 @@ fn apart(hints: &mut [Hint], stones: &[BTreeSet<String>]) {
 pub(super) mod tests {
     use super::*;
     use crate::generate::Report;
-    use crate::known::{item, map};
+    use crate::known::{self, item};
     use crate::settings::{DungeonEntrances, Setting, StoneHints, favorites};
     use scratch::Scratch;
 
@@ -269,12 +269,12 @@ pub(super) mod tests {
         let names = crate::hints::names(&romfs).unwrap();
         let pins = crate::map::pins::stones(&romfs, &HashMap::new()).unwrap();
         let in_both = |name: &String| {
-            [map::LOST_WOOD, map::KOKIRI_FOREST]
+            [known::area::LOST_WOOD, known::area::KOKIRI_FOREST]
                 .iter()
                 .all(|a| pins.iter().any(|p| p.name == *name && **a == *p.area))
         };
         let at = names.iter().position(in_both).unwrap();
-        for area in [map::LOST_WOOD, map::KOKIRI_FOREST] {
+        for area in [known::area::LOST_WOOD, known::area::KOKIRI_FOREST] {
             let hint = |area: String| Hint {
                 kind: Kind::Barren,
                 place: Place::Area(area),

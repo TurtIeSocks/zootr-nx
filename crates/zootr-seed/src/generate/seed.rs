@@ -255,11 +255,11 @@ fn entrances(table: &Table, new_game: &Rolled, names: &SeedNames) -> Result<Vec<
     let leads_as = |e: &Exit, era: Era| match e.pair.map(|p| table.exit(p).door(era)) {
         Some((from, name)) if e.id.contains('@') => format!(
             "{} ({})",
-            names.area(from),
+            names.area(&from),
             crate::logic::regions::spelled(name)
         ),
-        Some((from, _)) => names.area(from),
-        None => names.area(e.leads_to().unwrap_or_default()),
+        Some((from, _)) => names.area(&from),
+        None => names.area(e.leads_to().map_or("", |to| to.get())),
     };
     let leads = |e: &Exit| leads_as(e, Era::Child);
     // Where a target lands each era, through its own copy or the

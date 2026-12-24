@@ -5,7 +5,7 @@ use anyhow::Context as _;
 use oot_api::Check;
 
 use super::*;
-use crate::known::{ItemName, map};
+use crate::known::{AreaName, ItemName, area, map};
 use crate::settings::{FortressKeys, GerudoFortress, Setting};
 
 #[test]
@@ -155,7 +155,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
     // The thieves still carrying a key, in the written fortress map or the
     // game's own where the mod leaves it alone.
     let carrying = |dir: &Path| {
-        let rel = &crate::placed::static_file(map::GERUDO_FORTRESS, map::GERUDO_FORTRESS_ADULT);
+        let rel = &crate::placed::static_file(area::GERUDO_FORTRESS, map::GERUDO_FORTRESS_ADULT);
         let data = match std::fs::read(dir.join("romfs").join(rel)) {
             Ok(raw) => romfs.dicts().decompress(rel, &raw).unwrap(),
             Err(_) => romfs.read(rel).unwrap(),
@@ -351,10 +351,10 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
                 "{}",
                 s.item_name
             );
-            let own = crate::map_copies::copy_name(&ItemName::of(&s.item), |id| id.to_owned())
+            let own = crate::map_copies::copy_name(&ItemName::of(&s.item), |a| a.to_string())
                 .unwrap()
                 .starts_with(&s.area);
-            let inside = crate::narrowing::is_dungeon(&s.area);
+            let inside = crate::narrowing::is_dungeon(&AreaName::of(&s.area));
             match pick {
                 MapsCompasses::OwnDungeon => assert!(own, "{logic:?} {pick:?} {}", s.item),
                 MapsCompasses::AnyDungeon => assert!(inside, "{logic:?} {pick:?} {}", s.item),
@@ -388,7 +388,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     let report = shuffle(&romfs, &dir, 7, &fixed, &new_game, &Run::silent()).unwrap();
     let spot = report.spots.iter().find(|s| s.hash == POT).unwrap();
     assert_eq!(spot.item, compass);
-    let rel = &crate::placed::dynamic_file(map::KOKIRI_FOREST, map::KOKIRI_FOREST_CHILD);
+    let rel = &crate::placed::dynamic_file(area::KOKIRI_FOREST, map::KOKIRI_FOREST_CHILD);
     let doc = BymlDoc::parse(&crate::game::read_built(&romfs, &dir, rel)).unwrap();
     let actors = checks::actors(&doc.root).unwrap();
     let pot = actor_in(actors, POT).unwrap();
