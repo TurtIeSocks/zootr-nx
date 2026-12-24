@@ -65,9 +65,16 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             let sight = Sight::physical(romfs, &level)?;
             for (check, hash) in here {
                 let placed = level.placement(hash)?;
-                let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);
                 let name = &placed.name;
                 count += 1;
+                let body = match body::body(romfs, name, placed.pose.scale) {
+                    Ok(body) => body,
+                    Err(e) => {
+                        none += 1;
+                        println!("{check:<20} {map:<28} {name:<28} {e:#}");
+                        continue;
+                    }
+                };
                 let customer = stand::counter::customer_of(romfs, &map, placed)?;
                 match stand::choose(&sight, placed, placed.pose.at, body, customer) {
                     Ok(c) => {
