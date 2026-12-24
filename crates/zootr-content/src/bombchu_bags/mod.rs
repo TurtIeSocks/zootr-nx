@@ -5,7 +5,7 @@ mod look;
 pub(crate) use look::LOOKS;
 use look::own_model;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Texture};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 
@@ -56,13 +56,11 @@ const SLOT_FIELD: &str = "GameData";
 
 /// A pouch row's or param's list of actors, as each holds it: a list, or
 /// one string of them joined by commas.
-fn actors(value: &Byml) -> Vec<String> {
+fn actors(value: &Byml) -> Result<Vec<String>> {
     match value {
-        Byml::Array(a) => (a.iter())
-            .filter_map(|v| Some(v.as_string().ok()?.to_string()))
-            .collect(),
-        Byml::String(s) => s.split(',').map(str::to_owned).collect(),
-        _ => Vec::new(),
+        Byml::Array(a) => (a.iter()).map(|v| Ok(v.as_string()?.to_string())).collect(),
+        Byml::String(s) => Ok(s.split(',').map(str::to_owned).collect()),
+        _ => bail!("not a list of actors"),
     }
 }
 
@@ -79,7 +77,8 @@ fn actors_like(like: &Byml, actors: Vec<String>) -> Byml {
 /// holds nothing else.
 fn expand_only(map: &mut BymlMap, key: &str, keep: impl Fn(&str) -> bool) -> Result<()> {
     let value = map.get(key).with_context(|| format!("no {key}"))?;
-    let kept = actors(value).into_iter().filter(|a| keep(a)).collect();
+    let kept = actors(value).with_context(|| key.to_owned())?;
+    let kept = kept.into_iter().filter(|a| keep(a)).collect();
     let value = actors_like(value, kept);
     map.insert(key.into(), value);
     map.remove(&**field::ACTOR_FULL_ONLY_IF_IS_GET_WHEN_GET_BAG);
@@ -268,7 +267,7 @@ mod tests {
     }
 
     fn listed(map: &BymlMap) -> Vec<String> {
-        actors(&map[&**field::EXPANSION_MAX_NUM_ACTOR])
+        actors(&map[&**field::EXPANSION_MAX_NUM_ACTOR]).unwrap()
     }
 
     #[test]
@@ -301,14 +300,17 @@ mod tests {
             let at = pack_path(&component(&table, EXPANSION).unwrap());
             assert!(at.contains(bag.get()), "{at}");
             let expansion = resolved(&pack, &at).unwrap();
-            assert_eq!(actors(&expansion[EXPANDS]), std::slice::from_ref(&chu));
+            assert_eq!(
+                actors(&expansion[EXPANDS]).unwrap(),
+                std::slice::from_ref(&chu)
+            );
             let slot = expansion[SLOT_FIELD].as_string().unwrap();
             assert_eq!(slot.as_str(), SLOT);
             let pack = ActorPack::from_bytes(like, read(&pack_file(like))).unwrap();
             let table = resolved(&pack, &path_of(&pack, TABLE).unwrap()).unwrap();
             let at = pack_path(&component(&table, EXPANSION).unwrap());
             let expansion = resolved(&pack, &at).unwrap();
-            let bombs = actors(&expansion[EXPANDS]);
+            let bombs = actors(&expansion[EXPANDS]).unwrap();
             assert!(!bombs.is_empty() && !bombs.contains(&chu), "{like}");
         }
     }
@@ -358,6 +360,20 @@ mod tests {
             assert_eq!((painted.width, painted.height), (plain.width, plain.height));
             assert_ne!(painted.rgba, plain.rgba, "{like}");
         }
+    }
+
+    /// An entry that isn't a name was dropped, and the rest written back.
+    #[test]
+    fn a_list_of_something_other_than_actors_is_refused() {
+        needs_names!();
+        let listed = |value| {
+            let mut map = BymlMap::from_iter([("FakeList".into(), value)]);
+            expand_only(&mut map, "FakeList", |_| true)
+        };
+        let name = Byml::String("FakeBomb".into());
+        assert!(listed(Byml::Array(vec![name.clone()])).is_ok());
+        assert!(listed(Byml::Array(vec![name, Byml::I32(1)])).is_err());
+        assert!(listed(Byml::I32(1)).is_err());
     }
 
     #[test]
