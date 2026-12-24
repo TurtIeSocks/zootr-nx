@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 use zootr_hook::layout::actor::{Actor, Components, Controller, Player, PlayerComponent, Water};
 use zootr_hook::layout::{At, Field};
 
-use super::actors::actors;
+use super::actors::{actors, is_link};
 use super::{Main, Memory};
 
 type RestartAt = Field<PlayerComponent, [f32; 3]>;
@@ -41,8 +41,8 @@ impl Swim {
 /// Read Link's swim state.
 pub fn swim(mem: &impl Memory, main: Main) -> Result<Swim> {
     let link: At<Actor> = (actors(mem, main)?.into_iter())
-        .find(|a| a.name.starts_with("Player_"))
-        .context("no Player_ actor: Link isn't in play")?
+        .find(|a| is_link(&a.name))
+        .context("no Link actor: he isn't in play")?
         .at
         .into();
     let parts = mem.get(link, Actor::COMPONENTS)?;
@@ -122,6 +122,7 @@ mod tests {
     use super::*;
     use crate::live::tests::Fake;
     use zootr_game::game::Release;
+    use zootr_game::known::actor as names;
 
     const TABLE: At<ActorTable> = At::new(0x2000_0000);
     const LINK: At<Actor> = At::new(0x3000_0000);
@@ -148,7 +149,8 @@ mod tests {
         let vtable = main.at(main.build.vtables.player) as usize;
         mem.set(LINK, Actor::VTABLE, vtable).unwrap();
         mem.set(LINK, Actor::NAME, NAME).unwrap();
-        mem.write(NAME.addr(), b"Player_Fake").unwrap();
+        let name = names::PLAYER_CHILD.get().as_bytes();
+        mem.write(NAME.addr(), name).unwrap();
         mem.set(LINK, Actor::POSITION, [1.0, 2.0, 3.0]).unwrap();
         mem.set(LINK, Actor::COMPONENTS, PARTS).unwrap();
         let movement: At<Movement> = PLAYER.within(Player::MOVEMENT);
@@ -178,6 +180,7 @@ mod tests {
 
     #[test]
     fn a_link_with_no_movement_yet_is_no_swim_state() {
+        needs_names!();
         let main = Main::new(0x1000_0000, Release::V111);
         let mem = fake(main);
         mem.set(PARTS, Components::MOVEMENT, At::new(0)).unwrap();
@@ -186,6 +189,7 @@ mod tests {
 
     #[test]
     fn links_swim_state_is_read_from_his_parts() {
+        needs_names!();
         let main = Main::new(0x1000_0000, Release::V111);
         let mem = fake(main);
         let got = swim(&mem, main).unwrap();
