@@ -8,9 +8,10 @@
 use anyhow::{Context, Result, ensure};
 
 use super::codec::{FLOAT2, HALF2, SNORM16X2, Slot, UNORM16X2};
+use super::mesh::{Mesh, RawLod, replace};
 use super::shape::shape_named;
 use super::skeleton::{Skeleton, apply, invert, skeleton};
-use super::{Buffer, Mesh, NORMAL, POSITION, RawLod, TANGENT, UV, levels, replace, shape_at};
+use super::{Buffer, NORMAL, POSITION, TANGENT, UV, levels, shape_at};
 use crate::reader::Reader;
 
 /// One vertex of a shape with its skin: where it is in the model, its

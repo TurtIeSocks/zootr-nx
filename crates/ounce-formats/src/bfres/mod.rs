@@ -2,16 +2,17 @@
 //! shape's whole mesh replaced by one appended to the memory pool.
 //!
 //! The children: `codec` packs and unpacks the stored vertex values,
-//! `names` finds shapes and reads the pool's strings, and `relocate`
-//! moves the pool, blocks and relocation table when the pool grows.
+//! `mesh` writes the new meshes, `names` finds shapes and reads the pool's
+//! strings, and `relocate` moves the pool, blocks and relocation table when
+//! the pool grows.
 
 use anyhow::{Context, Result, ensure};
 
 use crate::reader::Reader;
-use crate::vec3::{dot, sub};
 
 mod anim;
 mod codec;
+mod mesh;
 mod names;
 mod relocate;
 mod shape;
@@ -19,13 +20,15 @@ mod skeleton;
 mod skinned;
 
 pub use anim::{AnimParam, bone_visibility, material_anim};
-use codec::{FLOAT3, HALF4, SNORM10X3_2, Slot, UNORM16X2};
+use codec::{FLOAT3, HALF2, HALF4, SNORM10X3_2, Slot, UNORM16X2};
 pub use codec::{pack, unpack};
+pub use mesh::hide_shape;
+use mesh::{Mesh, RawLod, replace};
 pub use names::shape_names;
 pub(crate) use names::{find_magic, name_at};
 use names::{shape_at, try_name_at};
+use relocate::Pool;
 pub use relocate::pointers;
-use relocate::{Pool, grow_blocks, pad, put, put_floats, relocate};
 pub use shape::{Shape, shapes_of};
 pub use skeleton::{
     Affine, Parts, Skeleton, angles, invert, model_vertices, move_smooth_matrix, multiply,
@@ -33,12 +36,6 @@ pub use skeleton::{
 };
 pub use skinned::{SkinnedLod, SkinnedVertex, replace_mesh_skinned, skinned_lods};
 
-/// Where the header keeps the file's size (u32).
-const FILE_SIZE: usize = 0x1c;
-/// The pool's size stays a multiple of this, and each buffer in it starts
-/// on a multiple of the smaller.
-const POOL_ALIGN: usize = 0x1000;
-const BUFFER_ALIGN: usize = 0x100;
 /// A shape's name, vertex buffer header, meshes (one per level of
 /// detail), bounding boxes and sphere, and how many meshes.
 const SHAPE_NAME: usize = 0x08;
@@ -47,18 +44,6 @@ const SHAPE_MESHES: usize = 0x18;
 const SHAPE_BOXES: usize = 0x38;
 const SHAPE_SPHERE: usize = 0x40;
 const SHAPE_MESH_COUNT: usize = 0x5b;
-/// A mesh: its submeshes, its index buffer's size, where its indices
-/// start in the pool, their format and count, the vertex they count from,
-/// and how many submeshes.
-const MESH_SIZE: usize = 0x38;
-const MESH_SUBMESHES: usize = 0x00;
-const MESH_BUFFER_SIZE: usize = 0x18;
-const MESH_FACES: usize = 0x20;
-const MESH_FORMAT: usize = 0x28;
-const MESH_COUNT: usize = 0x2c;
-const MESH_FIRST: usize = 0x30;
-const MESH_SUBMESH_COUNT: usize = 0x34;
-const U16_INDICES: u32 = 1;
 /// A vertex buffer header's attributes, their strides, where its data
 /// starts in the pool, how many attributes and buffers, and vertices.
 const VERTEX_ATTRIBUTES: usize = 0x08;
@@ -73,7 +58,7 @@ const ATTRIBUTE_SIZE: usize = 16;
 /// The attributes edited, by name and the formats each is read in. A
 /// normal and a tangent are kept as stored.
 const POSITION: (&str, &[u32]) = ("_p0", &[HALF4, FLOAT3]);
-const UV: (&str, &[u32]) = ("_u0", &[UNORM16X2]);
+const UV: (&str, &[u32]) = ("_u0", &[UNORM16X2, HALF2]);
 const NORMAL: (&str, &[u32]) = ("_n0", &[SNORM10X3_2]);
 const TANGENT: (&str, &[u32]) = ("_t0", &[SNORM10X3_2]);
 
@@ -199,9 +184,15 @@ pub fn triangles(data: &[u8], shape: &str) -> Result<Vec<usize>> {
 
 /// The triangles of the shape named `shape` at its level of detail
 /// `level`, 0 the finest, or at its coarsest when it has no such level.
+/// Refused for a shape in several submeshes: derive outlines such a lava or
+/// water by its box, and reading them here moves what it derives.
 pub fn level_triangles(data: &[u8], shape: &str, level: usize) -> Result<Vec<usize>> {
     let pool = Pool::read(data)?;
     let meshes = Mesh::all(data, shape_at(data, shape)?)?;
+    ensure!(
+        meshes.iter().all(|m| m.submeshes == 1),
+        "{shape}: a mesh in several submeshes"
+    );
     let m = (meshes.get(level).or(meshes.last())).with_context(|| format!("{shape}: no mesh"))?;
     let indices = m.indices(data, &pool)?;
     Ok(indices.iter().map(|&i| m.first + i as usize).collect())
@@ -371,210 +362,6 @@ pub fn replace_mesh_like(
         Ok(data[layout.start + layout.stride * k..][..layout.stride].to_vec())
     })?;
     replace(data, shape, &raw)
-}
-
-/// One level of detail as written: each vertex's bytes, its position
-/// (for the bounds) and the triangles.
-struct RawLod {
-    vertices: Vec<Vec<u8>>,
-    positions: Vec<[f32; 3]>,
-    indices: Vec<u16>,
-}
-
-/// `data` with the shape named `shape` drawing `lods`, one for each of
-/// its levels of detail, every vertex `stride` bytes as its buffer has it.
-fn replace(data: &[u8], shape: &str, lods: &[RawLod]) -> Result<Vec<u8>> {
-    let r = Reader(data);
-    let at = shape_at(data, shape)?;
-    let meshes = Mesh::all(data, at)?;
-    ensure!(
-        meshes.len() == lods.len(),
-        "{shape}: {} levels of detail, not {}",
-        meshes.len(),
-        lods.len()
-    );
-    let positions: Vec<[f32; 3]> = lods.iter().flat_map(|l| l.positions.clone()).collect();
-    let bounds = Bounds::of(&positions).with_context(|| format!("{shape}: no vertices"))?;
-    let stride = Buffer::find(data, shape)?.stride;
-    ensure!(
-        lods.iter()
-            .flat_map(|l| &l.vertices)
-            .all(|v| v.len() == stride),
-        "{shape}: a vertex not {stride} bytes"
-    );
-    let Pool { info, start, size } = Pool::read(data)?;
-    let end = start + size;
-
-    let mut added = Vec::new();
-    let mut faces = Vec::new();
-    for lod in lods {
-        ensure!(
-            lod.vertices.len() <= 1 << 16,
-            "{shape}: too many vertices for u16 indices"
-        );
-        ensure!(
-            lod.indices
-                .iter()
-                .all(|&i| (i as usize) < lod.vertices.len()),
-            "{shape}: an index past its vertices"
-        );
-        pad(&mut added, BUFFER_ALIGN);
-        faces.push(size + added.len());
-        added.extend(lod.indices.iter().flat_map(|i| i.to_le_bytes()));
-    }
-    pad(&mut added, BUFFER_ALIGN);
-    let vertex_data = size + added.len();
-    for lod in lods {
-        for raw in &lod.vertices {
-            added.extend(raw);
-        }
-    }
-    pad(&mut added, POOL_ALIGN);
-    let growth = added.len();
-
-    let mut out = Vec::with_capacity(data.len() + growth);
-    out.extend_from_slice(&data[..end]);
-    out.extend(added);
-    out.extend_from_slice(&data[end..]);
-    put(&mut out, info + 4, size + growth)?;
-    let len = out.len();
-    put(&mut out, FILE_SIZE, len)?;
-    relocate(&mut out, end, growth)?;
-    grow_blocks(&mut out, end, growth)?;
-
-    let v = r.ptr(at + SHAPE_VERTICES)?;
-    put(&mut out, v + VERTEX_DATA, vertex_data)?;
-    put(&mut out, v + VERTEX_COUNT, positions.len())?;
-    put(&mut out, r.ptr(v + VERTEX_SIZES)?, positions.len() * stride)?;
-    let mut first = 0;
-    for ((mesh, lod), faces) in meshes.iter().zip(lods).zip(faces) {
-        let count = lod.indices.len();
-        put(&mut out, mesh.at + MESH_FACES, faces)?;
-        put(&mut out, mesh.at + MESH_COUNT, count)?;
-        put(&mut out, mesh.at + MESH_FIRST, first)?;
-        put(&mut out, r.ptr(mesh.at + MESH_BUFFER_SIZE)?, 2 * count)?;
-        // Its one submesh: where it starts in the indices, and how many.
-        let submesh = r.ptr(mesh.at + MESH_SUBMESHES)?;
-        put(&mut out, submesh, 0)?;
-        put(&mut out, submesh + 4, count)?;
-        first += lod.vertices.len();
-    }
-    bounds.write(&mut out, data, at, meshes.len())?;
-    Ok(out)
-}
-
-/// One mesh header of a shape, as read.
-struct Mesh {
-    at: usize,
-    faces: usize,
-    count: usize,
-    first: usize,
-}
-
-impl Mesh {
-    /// A shape's meshes, each with one submesh of u16 indices.
-    fn all(data: &[u8], shape: usize) -> Result<Vec<Self>> {
-        let r = Reader(data);
-        let meshes = r.ptr(shape + SHAPE_MESHES)?;
-        (0..r.u8(shape + SHAPE_MESH_COUNT)? as usize)
-            .map(|i| {
-                let at = meshes + MESH_SIZE * i;
-                ensure!(
-                    r.u32(at + MESH_FORMAT)? == U16_INDICES,
-                    "mesh {i}: not u16 indices"
-                );
-                let submeshes = r.u16(at + MESH_SUBMESH_COUNT)?;
-                ensure!(submeshes == 1, "mesh {i}: {submeshes} submeshes");
-                Ok(Self {
-                    at,
-                    faces: r.offset(at + MESH_FACES)?,
-                    count: r.offset(at + MESH_COUNT)?,
-                    first: r.offset(at + MESH_FIRST)?,
-                })
-            })
-            .collect()
-    }
-
-    /// Its triangles, as indices counted from its first vertex.
-    fn indices(&self, data: &[u8], pool: &Pool) -> Result<Vec<u16>> {
-        let r = Reader(data);
-        (0..self.count)
-            .map(|i| r.u16(pool.start + self.faces + 2 * i))
-            .collect()
-    }
-}
-
-/// A box and a sphere holding every vertex of a shape.
-#[derive(Debug, PartialEq)]
-struct Bounds {
-    centre: [f32; 3],
-    extent: [f32; 3],
-    radius: f32,
-}
-
-impl Bounds {
-    /// `None` without a vertex to hold.
-    fn of(positions: &[[f32; 3]]) -> Option<Self> {
-        let first = *positions.first()?;
-        let (mut lo, mut hi) = (first, first);
-        for p in positions {
-            for k in 0..3 {
-                lo[k] = lo[k].min(p[k]);
-                hi[k] = hi[k].max(p[k]);
-            }
-        }
-        let centre: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
-        let extent: [f32; 3] = std::array::from_fn(|k| (hi[k] - lo[k]) / 2.0);
-        let radius = positions
-            .iter()
-            .map(|&p| {
-                let out = sub(p, centre);
-                dot(out, out).sqrt()
-            })
-            .fold(0.0, f32::max);
-        Some(Self {
-            centre,
-            extent,
-            radius,
-        })
-    }
-
-    /// Every bounding box of the shape at `shape` (each of its `meshes`'
-    /// and its submesh's) and its sphere set to these, so the game never
-    /// culls a part of it.
-    fn write(&self, out: &mut [u8], data: &[u8], shape: usize, meshes: usize) -> Result<()> {
-        let r = Reader(data);
-        let boxes = r.ptr(shape + SHAPE_BOXES)?;
-        let box_ = [self.centre, self.extent].concat();
-        for i in 0..2 * meshes {
-            put_floats(out, boxes + 24 * i, &box_);
-        }
-        let sphere = r.ptr(shape + SHAPE_SPHERE)?;
-        let [x, y, z] = self.centre;
-        put_floats(out, sphere, &[x, y, z, self.radius]);
-        Ok(())
-    }
-}
-
-/// `data` with the shape named `shape` drawing nothing: every mesh and
-/// submesh of it zero indices long. Its vertices and bones stay.
-pub fn hide_shape(data: &[u8], shape: &str) -> Result<Vec<u8>> {
-    let r = Reader(data);
-    let at = shape_at(data, shape)?;
-    let mut out = data.to_vec();
-    let meshes = r.ptr(at + SHAPE_MESHES)?;
-    for i in 0..r.u8(at + SHAPE_MESH_COUNT)? as usize {
-        let m = meshes + MESH_SIZE * i;
-        put(&mut out, m + MESH_COUNT, 0)?;
-        let sub = r.ptr(m + MESH_SUBMESHES)?;
-        for j in 0..r.u16(m + MESH_SUBMESH_COUNT)? as usize {
-            // Its start too: the game draws neighbours as one run, from the
-            // first one's start to the last one's end.
-            put(&mut out, sub + 8 * j, 0)?;
-            put(&mut out, sub + 8 * j + 4, 0)?;
-        }
-    }
-    Ok(out)
 }
 
 /// Where a shape's vertices are, and how to find each attribute.
@@ -765,19 +552,6 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn bounds_hold_every_vertex_and_need_one() {
-        assert_eq!(Bounds::of(&[]), None);
-        assert_eq!(
-            Bounds::of(&[[0.0, -2.0, 1.0], [4.0, 2.0, 1.0]]),
-            Some(Bounds {
-                centre: [2.0, 0.0, 1.0],
-                extent: [2.0, 2.0, 0.0],
-                radius: 8f32.sqrt(),
-            })
-        );
-    }
 
     #[test]
     fn an_attribute_search_reads_records_up_to_its_match() {

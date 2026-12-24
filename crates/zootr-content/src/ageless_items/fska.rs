@@ -21,11 +21,11 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::curve::{self, FRAMES, KEYS, SCALE, TARGET};
 use ounce_formats::fska::{
     self, BONE_BASE as BASE, BONE_COUNT as TRACK_COUNT, BONE_CURVE_COUNT as CURVE_COUNT,
-    BONE_CURVES as CURVES, BONE_FLAGS as FLAGS, BONE_SIZE as TRACK, BONES as TRACKS, CURVE_FLAGS,
-    CURVE_FRAMES as FRAMES, CURVE_KEYS as KEYS, CURVE_SCALE as SCALE, CURVE_SIZE as CURVE,
-    CURVE_TARGET as TARGET, NAME, TARGET_TRANSLATE, curve_spans, float_keys,
+    BONE_CURVES as CURVES, BONE_FLAGS as FLAGS, BONE_SIZE as TRACK, BONES as TRACKS, NAME,
+    TARGET_TRANSLATE,
 };
 
 use crate::known::field;
@@ -131,7 +131,7 @@ fn track(d: &[u8], at: usize) -> Option<Track<'_>> {
     };
     let curves = offset_at(d, at + CURVES)?;
     let curve_count = usize::from(*d.get(at + CURVE_COUNT)?);
-    span(d, curves, curve_count * CURVE)?;
+    span(d, curves, curve_count * curve::SIZE)?;
     Some(Track {
         name: string_at(d, offset_at(d, at)?)?,
         translation,
@@ -237,7 +237,7 @@ pub fn resize(archive: &mut [u8], target: &[u8]) -> Result<Resized> {
                 })
                 .collect();
             let scaled: Vec<usize> = (0..t.curve_count)
-                .map(|j| t.curves + j * CURVE)
+                .map(|j| t.curves + j * curve::SIZE)
                 .filter(|&c| {
                     u32_at(archive, c + TARGET)
                         .is_some_and(|k| TRANSLATIONS[axes.clone()].contains(&k))
@@ -248,7 +248,7 @@ pub fn resize(archive: &mut [u8], target: &[u8]) -> Result<Resized> {
             bones += 1;
             for c in scaled {
                 scale(archive, c + SCALE, 2, ratio).context("a curve doesn't scale")?;
-                let keys = float_keys(archive, c).ok().flatten();
+                let keys = curve::float_keys(archive, c).ok().flatten();
                 if let Some((keys, n)) = keys.filter(|&(keys, _)| done.insert(keys)) {
                     scale(archive, keys, n, ratio).context("a curve's keys don't scale")?;
                 }
@@ -308,7 +308,7 @@ fn curves(d: &[u8], at: usize) -> impl Iterator<Item = (&str, usize)> {
     (tracks(d, at).into_iter())
         .flat_map(|(tracks, count)| (0..count).map(move |i| tracks + i * TRACK))
         .filter_map(move |at| track(d, at))
-        .flat_map(|t| (0..t.curve_count).map(move |j| (t.name, t.curves + j * CURVE)))
+        .flat_map(|t| (0..t.curve_count).map(move |j| (t.name, t.curves + j * curve::SIZE)))
 }
 
 /// The clip's root curves, the motion of where its body stands, by target,
@@ -332,7 +332,7 @@ fn room(d: &[u8]) -> Vec<(usize, usize)> {
             _ => USED,
         };
         for (at, len) in curves(d, at)
-            .filter_map(|(_, c)| curve_spans(d, c).ok())
+            .filter_map(|(_, c)| curve::spans(d, c).ok())
             .flatten()
         {
             for m in span_mut(&mut marks, at, len).into_iter().flatten() {
@@ -386,17 +386,17 @@ pub fn rooted<'a>(
             let Some(&to) = mine.get(&target) else {
                 continue;
             };
-            let spans = curve_spans(own, theirs)?;
+            let spans = curve::spans(own, theirs)?;
             let mut put = [0; 2];
             for (slot, (src, len)) in put.iter_mut().zip(spans) {
                 let data = span(own, src, len).context("a root curve's data doesn't read")?;
                 *slot = take(&mut room, len).context("no room left for a root curve")?;
                 archive[*slot..*slot + len].copy_from_slice(data);
             }
-            let fields = CURVE - CURVE_FLAGS;
+            let fields = curve::SIZE - curve::FLAGS;
             let theirs =
-                span(own, theirs + CURVE_FLAGS, fields).context("a root curve doesn't read")?;
-            (span_mut(archive, to + CURVE_FLAGS, fields).context("a root curve doesn't write")?)
+                span(own, theirs + curve::FLAGS, fields).context("a root curve doesn't read")?;
+            (span_mut(archive, to + curve::FLAGS, fields).context("a root curve doesn't write")?)
                 .copy_from_slice(theirs);
             put_offset(archive, to + FRAMES, put[0]).context("a root curve doesn't write")?;
             put_offset(archive, to + KEYS, put[1]).context("a root curve doesn't write")?;
@@ -411,7 +411,7 @@ pub fn rooted<'a>(
 pub fn playing(d: &[u8]) -> BTreeMap<usize, Vec<u8>> {
     (clips(d).filter(|(name, _)| !name.starts_with(char::from(HIDDEN))))
         .flat_map(|(_, at)| curves(d, at))
-        .filter_map(|(_, c)| curve_spans(d, c).ok())
+        .filter_map(|(_, c)| curve::spans(d, c).ok())
         .flatten()
         .map(|(at, len)| (at, d[at..at + len].to_vec()))
         .collect()
@@ -462,7 +462,7 @@ mod tests {
     /// A track named "a" with a translation and one curve, after it in the
     /// file, with its base values and its curve at the given offsets.
     fn one_track(base: usize, curves: usize) -> Vec<u8> {
-        let mut d = vec![0; TRACK + 4 * 3 + CURVE + 3];
+        let mut d = vec![0; TRACK + 4 * 3 + curve::SIZE + 3];
         let name = d.len() - 3;
         put_offset(&mut d, 0, name).unwrap();
         put_offset(&mut d, BASE, base).unwrap();
@@ -520,9 +520,9 @@ mod dump_tests {
                 } else {
                     legs
                 } as f32;
-                for c in (0..t.curve_count).map(|j| t.curves + j * CURVE) {
+                for c in (0..t.curve_count).map(|j| t.curves + j * curve::SIZE) {
                     let target = u32_at(&adult, c + TARGET).unwrap();
-                    let Ok(Some((at, 4))) = float_keys(&adult, c) else {
+                    let Ok(Some((at, 4))) = curve::float_keys(&adult, c) else {
                         continue;
                     };
                     if !TRANSLATIONS.contains(&target) || !seen.insert(at) {
@@ -586,7 +586,7 @@ mod dump_tests {
                 .find(|t| t.name == bone.get())
                 .unwrap();
             let curve = (0..t.curve_count)
-                .map(|j| t.curves + j * CURVE)
+                .map(|j| t.curves + j * curve::SIZE)
                 .find(|&c| u32_at(d, c + TARGET) == Some(TRANSLATIONS[HEIGHT]))
                 .unwrap();
             (
