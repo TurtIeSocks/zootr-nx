@@ -152,7 +152,7 @@ export const TOPICS = {
     title: "Save Editor",
     at: { tab: "Save" },
     body: [
-      "Close the game first: it writes over its saves as it plays.",
+      "Close the game that plays the save first: it writes over its saves as it plays.",
       "On Items, click raises, right-click or Backspace lowers. Presets wait for Save.",
     ],
   },

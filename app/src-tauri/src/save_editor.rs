@@ -6,19 +6,18 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use anyhow::bail;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr_edits::inventory::{Intent, Inventory};
 use zootr_edits::start_edits::seeded;
 use zootr_game::gamedata::GameData;
-use zootr_game::savefile::Edit;
+use zootr_game::savefile::{self, Edit};
 use zootr_ids::pouch::Pouch;
 use zootr_ids::settings::Settings;
 use zootr_ids::starting::{self, Start};
 use zootr_services::config::Config;
-use zootr_services::playthroughs::Runs;
+use zootr_services::playthroughs::{self, Runs};
 use zootr_services::save_editor::{
     self as editor, FlagQuery, FlagsView, ItemsView, Opened, Pending, SlotRow, Staged, new_game,
 };
@@ -281,8 +280,8 @@ pub(crate) struct SaveEdit {
 }
 
 /// Write the pending edits to a slot, run `run`'s or the picked target's,
-/// keeping a backup. Refused while the game runs, or when the file changed
-/// since `stamp`.
+/// keeping a backup. Refused while a game that plays the file runs, or when
+/// the file changed since `stamp`.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn save_write(
@@ -296,10 +295,8 @@ pub(crate) async fn save_write(
         let config = Config::load()?;
         let gd = app.state::<Live>().gamedata(&config)?;
         let _gate = game_gate();
-        if config.targets.iter().any(|t| t.running()) {
-            bail!("Close the game first");
-        }
         let dir = folder(&config, run.as_deref())?;
+        playthroughs::writable(&config, savefile::slot_file(&dir, slot))?;
         let (log, backup) = editor::write(&gd, &dir, slot, &pending, stamp)?;
         Ok(SaveEdit {
             log,

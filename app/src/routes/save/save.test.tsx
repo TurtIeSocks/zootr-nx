@@ -354,14 +354,17 @@ test("the Flags tab says types in plain words and filters by them", async () => 
   expect(screen.getAllByText("On/Off")).toHaveLength(2);
 });
 
-test("Save waits while the game runs", async () => {
+test("Save leaves refusing to the write, and says which game to quit", async () => {
   useSeeds.setPath("running", true);
+  saveWrite.mockImplementationOnce(() =>
+    Promise.reject(new Error("Close the game first: FakeTarget is running")),
+  );
   await open();
   fireEvent.click(tile("Hookshot"));
-  const save = await screen.findByRole("button", { name: "Save" });
-  expect(save.getAttribute("aria-disabled")).toBe("true");
-  fireEvent.click(save);
-  expect(saveWrite).not.toHaveBeenCalled();
+  await waitFor(() => expect(useUi.getPath("save.edits")).toHaveLength(1));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText(/Close the game first: FakeTarget is running/);
+  expect(useUi.getPath("save.edits")).toHaveLength(1);
 });
 
 test("Discard drops what's pending", async () => {

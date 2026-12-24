@@ -155,8 +155,8 @@ export const commands = {
 	saveFlags: (slot: number, pending: Pending, query: FlagQuery, run: string | null) => typedError<FlagsView, string>(__TAURI_INVOKE("save_flags", { slot, pending, query, run })),
 	/**
 	 *  Write the pending edits to a slot, run `run`'s or the picked target's,
-	 *  keeping a backup. Refused while the game runs, or when the file changed
-	 *  since `stamp`.
+	 *  keeping a backup. Refused while a game that plays the file runs, or when
+	 *  the file changed since `stamp`.
 	 */
 	saveWrite: (slot: number, pending: Pending, stamp: number, run: string | null) => typedError<SaveEdit, string>(__TAURI_INVOKE("save_write", { slot, pending, stamp, run })),
 	/**  Where the Live tab picks up after a reload. */

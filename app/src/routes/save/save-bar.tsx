@@ -5,12 +5,10 @@ import { Callout } from "@/components/callout";
 import { linkClass } from "@/components/styles";
 import { UnsavedBar } from "@/components/unsaved-bar";
 import { call } from "@/lib/api";
-import { CLOSE_GAME } from "@/lib/config";
 import { count } from "@/lib/format";
 import { useBusy, useRequestError, useRun } from "@/lib/request";
 import { discard, usePendingCount } from "@/lib/save/tabs";
 import { useRoute } from "@/stores/route";
-import { useSeeds } from "@/stores/seeds";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
@@ -85,11 +83,9 @@ interface WriteBarProps {
 }
 
 /** The unsaved bar: the count, or why saving failed, Discard and Save.
- * Subscribes to the slot, the count, whether the game runs and the
- * request. */
+ * Subscribes to the slot, the count and the request. */
 function WriteBar({ onSaved }: WriteBarProps) {
   const slot = useUi((s) => s.save.slot);
-  const running = useSeeds((s) => s.running);
 
   const n = usePendingCount();
 
@@ -129,7 +125,6 @@ function WriteBar({ onSaved }: WriteBarProps) {
       error={error}
       busy={busy}
       saveLabel="Save"
-      why={running ? `${CLOSE_GAME}: it writes over its saves` : undefined}
       onDiscard={discard}
       onSave={write}
     />
