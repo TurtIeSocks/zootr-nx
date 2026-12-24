@@ -1,6 +1,8 @@
 //! Material animations (`FMAA`): what a model info's variation anim (a
 //! rupee's color, a potion's) sets each material parameter to at a frame.
 
+use std::ops::Range;
+
 use anyhow::{Context, Result};
 
 use super::names::{find_magic, name_at, try_name_at};
@@ -10,6 +12,8 @@ use crate::reader::Reader;
 /// The header's offsets: its name, its material entries and their count.
 const NAME: usize = 0x08;
 const MATERIALS: usize = 0x28;
+/// Its length in frames.
+const LENGTH: usize = 0x58;
 const MATERIAL_COUNT: usize = 0x62;
 const HEADER: usize = 0x64;
 /// A material entry: its name, parameter entries, curves and constants,
@@ -37,9 +41,7 @@ pub struct AnimParam {
 /// What material animation `anim` sets each parameter to at `frame`.
 pub fn material_anim(data: &[u8], anim: &str, frame: f32) -> Result<Vec<AnimParam>> {
     let r = Reader(data);
-    let at = find_magic(data, b"FMAA", HEADER, 8)
-        .find(|&at| name_at(data, at + NAME) == Some(anim.as_bytes()))
-        .with_context(|| format!("no material animation {anim}"))?;
+    let at = named(data, anim)?;
     let first = r.ptr(at + MATERIALS)?;
     let mut out = Vec::new();
     for m in 0..usize::from(r.u16(at + MATERIAL_COUNT)?) {
@@ -51,9 +53,7 @@ pub fn material_anim(data: &[u8], anim: &str, frame: f32) -> Result<Vec<AnimPara
         for p in 0..usize::from(r.u16(entry + PARAM_COUNT)?) {
             let info = params + p * PARAM_SIZE;
             let mut values = [None; 4];
-            let begin = usize::from(r.u16(info + 0x08)?);
-            let count = usize::from(r.u16(info + 0x0a)?) + usize::from(r.u16(info + 0x0c)?);
-            for c in begin..begin + count {
+            for c in curves_of(&r, info)? {
                 let curve = Curve::read(&r, curves + c * curve::SIZE)?;
                 *(values.get_mut(curve.target as usize / 4))
                     .context("a curve past its parameter")? = Some(curve.at(frame));
@@ -74,6 +74,50 @@ pub fn material_anim(data: &[u8], anim: &str, frame: f32) -> Result<Vec<AnimPara
         }
     }
     Ok(out)
+}
+
+/// `data` with material animation `anim` running `frames` frames: each curve
+/// of a material `values` answers for eases through them, evenly apart from
+/// the first frame to the last. The others keep their curves.
+pub fn set_material_anim(
+    data: &[u8],
+    anim: &str,
+    frames: u32,
+    values: impl Fn(&str) -> Option<Vec<f32>>,
+) -> Result<Vec<u8>> {
+    let r = Reader(data);
+    let at = named(data, anim)?;
+    let mut out = data.to_vec();
+    out[at + LENGTH..][..4].copy_from_slice(&frames.to_le_bytes());
+    let first = r.ptr(at + MATERIALS)?;
+    for m in 0..usize::from(r.u16(at + MATERIAL_COUNT)?) {
+        let entry = first + m * MATERIAL_SIZE;
+        let name = try_name_at(data, entry)?.context("a material animation without a name")?;
+        let Some(values) = values(&String::from_utf8_lossy(name)) else {
+            continue;
+        };
+        let (params, curves) = (r.ptr(entry + PARAMS)?, r.ptr(entry + CURVES)?);
+        for p in 0..usize::from(r.u16(entry + PARAM_COUNT)?) {
+            for c in curves_of(&r, params + p * PARAM_SIZE)? {
+                curve::set_keys(&mut out, curves + c * curve::SIZE, frames, &values)?;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Where material animation `anim` is.
+fn named(data: &[u8], anim: &str) -> Result<usize> {
+    find_magic(data, b"FMAA", HEADER, 8)
+        .find(|&at| name_at(data, at + NAME) == Some(anim.as_bytes()))
+        .with_context(|| format!("no material animation {anim}"))
+}
+
+/// Which of its material's curves the parameter entry at `info` has.
+fn curves_of(r: &Reader, info: usize) -> Result<Range<usize>> {
+    let begin = usize::from(r.u16(info + 0x08)?);
+    let count = usize::from(r.u16(info + 0x0a)?) + usize::from(r.u16(info + 0x0c)?);
+    Ok(begin..begin + count)
 }
 
 /// A bone visibility animation's header offsets: its name, its base
@@ -162,5 +206,33 @@ mod tests {
             assert_eq!(got, [want], "at {frame}");
         }
         assert!(material_anim(&d, "Shine", 0.0).is_err());
+    }
+
+    /// [`file`]'s curve has frames of a kind nothing here writes, so this
+    /// one keeps them as the game's glows do: in 1/32 frames, with a key to
+    /// spare.
+    #[test]
+    fn an_animation_eases_through_new_values_at_a_new_length() {
+        let mut d = file();
+        let (curve, frames, keys) = (0xe0, 0x120, 0x128);
+        d[curve + 0x10..][..4].copy_from_slice(&[0x01, 0x40, 4, 0]);
+        for (i, frame) in [0u16, 100, 200, 320].iter().enumerate() {
+            d[frames + 2 * i..][..2].copy_from_slice(&frame.to_le_bytes());
+            d[keys + 8 * i..][..8].copy_from_slice(&[0; 8]);
+        }
+        let lit = |m: &str| (m == "Coal").then(|| vec![12.0, 0.5, 12.0]);
+        let new = set_material_anim(&d, "Glow", 120, lit).unwrap();
+        let at = |frame| material_anim(&new, "Glow", frame).unwrap()[0].values;
+        for (frame, want) in [(0.0, 12.0), (30.0, 6.25), (60.0, 0.5), (120.0, 12.0)] {
+            assert_eq!(at(frame), [None, Some(want), None, Some(0.5)], "at {frame}");
+        }
+        assert_eq!(new.len(), d.len());
+        assert_eq!(new[0x08 + LENGTH..][..4], 120u32.to_le_bytes());
+
+        // One it has no values for stays, and one with more than its keys
+        // hold is refused.
+        let kept = set_material_anim(&d, "Glow", 120, |_| None).unwrap();
+        assert_eq!(kept[curve..], d[curve..]);
+        assert!(set_material_anim(&d, "Glow", 120, |_| Some(vec![1.0; 5])).is_err());
     }
 }

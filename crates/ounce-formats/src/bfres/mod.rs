@@ -19,7 +19,7 @@ mod shape;
 mod skeleton;
 mod skinned;
 
-pub use anim::{AnimParam, bone_visibility, material_anim};
+pub use anim::{AnimParam, bone_visibility, material_anim, set_material_anim};
 use codec::{FLOAT3, HALF2, HALF4, SNORM10X3_2, Slot, UNORM16X2};
 pub use codec::{pack, unpack};
 pub use mesh::hide_shape;
