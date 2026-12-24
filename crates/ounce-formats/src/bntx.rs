@@ -357,23 +357,25 @@ pub fn redraw(
 ) -> Result<Vec<u8>> {
     let brti = first(data)?;
     let (info, kept) = prepared(data, brti, rgba, keep)?;
-    encode_once(data, brti, &info, rgba, &kept)
+    encode_once(data, brti, &info, &[(rgba.to_vec(), kept)])
 }
 
 /// [`redraw`] for every layer of a file's first texture, each as `paint`
-/// leaves it: a texel it doesn't change is kept.
-pub fn repaint(data: &[u8], paint: impl Fn(&mut Texture)) -> Result<Vec<u8>> {
+/// leaves it, given its number: a texel it doesn't change is kept.
+pub fn repaint(data: &[u8], paint: impl Fn(usize, &mut Texture) + Sync) -> Result<Vec<u8>> {
     let brti = first(data)?;
     let info = Info::read(data, brti)?;
-    (0..info.layers).try_fold(data.to_vec(), |out, i| {
-        let layer = info.layer(i);
-        let was = level(data, &layer, 0)?;
+    let numbers: Vec<usize> = (0..info.layers).collect();
+    let painted = par_map(&numbers, |&i| -> Result<Painted> {
+        let was = level(data, &info.layer(i), 0)?;
         let mut picture = was.clone();
-        paint(&mut picture);
+        paint(i, &mut picture);
         let texels = was.rgba.chunks(4).zip(picture.rgba.chunks(4));
-        let kept: Vec<bool> = texels.map(|(was, now)| was == now).collect();
-        encode_once(&out, brti, &layer, &picture.rgba, &kept)
-    })
+        let kept = texels.map(|(was, now)| was == now).collect();
+        Ok((picture.rgba, kept))
+    });
+    let painted: Vec<Painted> = painted.into_iter().collect::<Result<_>>()?;
+    encode_once(data, brti, &info, &painted)
 }
 
 /// A file of one BC3 texture with the two colors each block blends between
@@ -411,7 +413,9 @@ pub fn redraw_named(
 ) -> Result<Vec<u8>> {
     let brti = brti_named(data, name)?;
     let (info, kept) = prepared(data, brti, rgba, keep)?;
-    encode(data, brti, &info, rgba, &kept)
+    let mut out = data.to_vec();
+    encode(&mut out, brti, &info, rgba, &kept)?;
+    Ok(out)
 }
 
 /// The texture named `name` in a file of many.
@@ -452,19 +456,20 @@ fn prepared(
     Ok((info, kept))
 }
 
-/// [`encode`], or what it made of the same inputs before.
-fn encode_once(
-    data: &[u8],
-    brti: usize,
-    info: &Info,
-    rgba: &[u8],
-    kept: &[bool],
-) -> Result<Vec<u8>> {
-    let key = redraw_key(data, info.start, rgba, kept);
+/// A layer's first level as it's to be, and which of its texels are kept.
+type Painted = (Vec<u8>, Vec<bool>);
+
+/// `data` with each of its first layers as `painted` ([`encode`]), or what
+/// that made of the same inputs before.
+fn encode_once(data: &[u8], brti: usize, info: &Info, painted: &[Painted]) -> Result<Vec<u8>> {
+    let key = redraw_key(data, info.start, painted);
     if let Some(out) = REDRAWN.lock().unwrap().get(&key) {
         return Ok(out.clone());
     }
-    let out = encode(data, brti, info, rgba, kept)?;
+    let mut out = data.to_vec();
+    for (i, (rgba, kept)) in painted.iter().enumerate() {
+        encode(&mut out, brti, &info.layer(i), rgba, kept)?;
+    }
     REDRAWN.lock().unwrap().insert(key, out.clone());
     Ok(out)
 }
@@ -474,17 +479,17 @@ static REDRAWN: LazyLock<Mutex<HashMap<[u64; 2], Vec<u8>>>> = LazyLock::new(Mute
 
 /// A redraw's inputs hashed twice over, salted apart: 128 bits, so two
 /// different redraws never share a key in practice.
-fn redraw_key(data: &[u8], start: usize, rgba: &[u8], kept: &[bool]) -> [u64; 2] {
+fn redraw_key(data: &[u8], start: usize, painted: &[Painted]) -> [u64; 2] {
     [0u8, 1].map(|salt| {
         let mut h = DefaultHasher::new();
-        (salt, data, start, rgba, kept).hash(&mut h);
+        (salt, data, start, painted).hash(&mut h);
         h.finish()
     })
 }
 
 /// [`redraw`]'s work on the texture whose BRTI is at `brti`: `kept` is
 /// `keep` for each first-level texel, row-major.
-fn encode(data: &[u8], brti: usize, info: &Info, rgba: &[u8], kept: &[bool]) -> Result<Vec<u8>> {
+fn encode(out: &mut [u8], brti: usize, info: &Info, rgba: &[u8], kept: &[bool]) -> Result<()> {
     let (width, height) = (info.width, info.height);
     ensure!(
         redraws(info.format),
@@ -499,11 +504,10 @@ fn encode(data: &[u8], brti: usize, info: &Info, rgba: &[u8], kept: &[bool]) -> 
     };
     let (bw, bh, unit) = kind.block();
     ensure!(
-        info.start + info.size <= data.len(),
+        info.start + info.size <= out.len(),
         "{}: texture data past the end",
         info.name
     );
-    let mut out = data.to_vec();
     if from_bc7 {
         let at = brti + 0x1c;
         let format = ASTC_4X4 << 8 | info.format & 0xff;
@@ -578,7 +582,7 @@ fn encode(data: &[u8], brti: usize, info: &Info, rgba: &[u8], kept: &[bool]) -> 
         let to = at + gob_address(x, y, gobs_wide, *gobs) + gob_offset(x, y);
         out[to..to + unit].copy_from_slice(&encoded);
     }
-    Ok(out)
+    Ok(())
 }
 
 /// `image` at half its size, each texel the average of the two by two it
@@ -809,17 +813,20 @@ mod tests {
         data[0x90..0x94].copy_from_slice(&(size * 2).to_le_bytes());
         data[0x200..].fill(10);
         data.extend(vec![20; one.len()]);
-        let add = |t: &mut Texture| t.rgba.iter_mut().for_each(|c| *c += 5);
+        let add = |layer: usize, t: &mut Texture| {
+            let by = 5 + layer as u8;
+            t.rgba.iter_mut().for_each(|c| *c += by);
+        };
         let out = repaint(&data, add).unwrap();
         let info = Info::read(&out, first(&out).unwrap()).unwrap();
-        for (i, want) in [(0, 15), (1, 25)] {
+        for (i, want) in [(0, 15), (1, 26)] {
             for l in 0..info.levels {
                 let got = level(&out, &info.layer(i), l).unwrap().rgba;
                 assert!(got.iter().all(|&c| c == want), "layer {i}, level {l}");
             }
         }
         let tops: Vec<u8> = layers(&out).unwrap().iter().map(|t| t.rgba[0]).collect();
-        assert_eq!(tops, [15, 25]);
+        assert_eq!(tops, [15, 26]);
     }
 
     /// Encoding a block again loses some of it, so one the paint leaves
@@ -834,7 +841,7 @@ mod tests {
         for at in (0x200..0x800).step_by(16) {
             data[at..at + 16].copy_from_slice(&block);
         }
-        let corner = |t: &mut Texture| t.rgba[..4].copy_from_slice(&[9, 9, 9, 255]);
+        let corner = |_, t: &mut Texture| t.rgba[..4].copy_from_slice(&[9, 9, 9, 255]);
         let out = repaint(&data, corner).unwrap();
         assert_ne!(out[0x200..0x210], block, "the painted one");
         assert_eq!(out[0x210..0x600], data[0x210..0x600], "the rest");

@@ -603,7 +603,7 @@ fn write_albedo(
     let name = marked(albedo)?;
     let like = textures::path(albedo);
     let copy = rename(&romfs.read(&like)?, albedo, &name)?;
-    let data = repaint(&copy, |picture| {
+    let data = repaint(&copy, |_, picture| {
         let mut canvas = Canvas::new(picture.clone());
         paint(&mut canvas, style, triforce);
         *picture = canvas.texture;
