@@ -21,9 +21,6 @@ use crate::run::Runner;
 use crate::said::{Kind, Said};
 use crate::start::Question;
 
-/// The report's file, in the run's evidence folder.
-const FILE: &str = "report.md";
-
 /// The report as written, or why it wasn't.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Reported {
@@ -86,7 +83,7 @@ impl Runner {
                     .map(|c| c.question),
             };
             let summary = run.summary();
-            let written = self.written(&run.markdown(why, finished));
+            let written = self.shots.write_report(&run.markdown(why, finished));
             (summary, written)
         }));
         let (summary, written) = match written {
@@ -94,9 +91,9 @@ impl Runner {
             Err(_) => (String::new(), Err(anyhow::anyhow!("the report crashed"))),
         };
         match written {
-            Ok(path) => Reported {
-                mirror: self.shots.mirrored(FILE),
-                path: Some(path),
+            Ok(file) => Reported {
+                mirror: self.shots.mirrored(&file),
+                path: Some(self.shots.evidence_dir().join(file)),
                 summary,
                 unwritten: None,
             },
@@ -124,12 +121,6 @@ impl Runner {
         ))
     }
 
-    fn written(&self, report: &str) -> Result<PathBuf> {
-        let path = self.shots.made()?.join(FILE);
-        std::fs::write(&path, report)?;
-        Ok(path)
-    }
-
     /// `finish` of the start `start` that came after the run's end, refused
     /// as `said`: those of `surprises` the report has no word of are added
     /// to it, and the refusal says where it is. An end under way is waited
@@ -153,7 +144,8 @@ impl Runner {
 
     /// Add those of `surprises` the report lacks at its end: where it is.
     fn add_late(&self, surprises: &[String]) -> Result<PathBuf> {
-        let path = self.shots.made()?.join(FILE);
+        let file = self.shots.report().context("the report wasn't written")?;
+        let path = self.shots.evidence_dir().join(&file);
         let report = std::fs::read_to_string(&path).context("reading the report")?;
         let line = |surprise: &String| format!("- {surprise}\n");
         let new: String = (surprises.iter().map(line))
@@ -163,7 +155,7 @@ impl Runner {
             let added = format!("{report}\n## Surprises said after the end\n\n{new}");
             std::fs::write(&path, added).context("adding to the report")?;
         }
-        Ok(self.shots.mirrored(FILE).unwrap_or(path))
+        Ok(self.shots.mirrored(&file).unwrap_or(path))
     }
 }
 
@@ -532,7 +524,10 @@ mod tests {
     #[tokio::test]
     async fn a_finish_whose_report_wasnt_written_says_so() {
         let (_, client, world) = playing_served().await;
-        std::fs::create_dir_all(world.evidence().join("report.md")).unwrap();
+        let folder = world.evidence();
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
+        std::fs::write(&folder, "a file where its folder goes").unwrap();
         let said = call(&client, "finish", json!({ "start": "fake-run" })).await;
         assert_eq!(said["outcome"], "finished", "{said}");
         let why = said["why"].as_str().unwrap();

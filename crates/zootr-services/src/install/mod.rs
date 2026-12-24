@@ -130,7 +130,8 @@ fn install_stamped<T>(
             for t in &folders {
                 let at = t.mod_dir.join(STAMP);
                 match stamp {
-                    Some(stamp) => fs::write(&at, stamp)?,
+                    Some(stamp) => zootr_game::durable::replace(&at, stamp)
+                        .with_context(|| format!("writing {}", at.display()))?,
                     None => gone(fs::remove_file(&at), &at)?,
                 }
             }

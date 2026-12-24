@@ -104,13 +104,14 @@ impl Runs {
     ) -> Result<()> {
         self.get_mut(id)?.played = Some(now());
         let target = config.named(&self.get(id)?.target)?;
-        let Some(folder) = swapped(target) else {
-            return Ok(());
-        };
         if busy(config, target, &running).is_some() {
             return Ok(());
         }
+        // Gives the save back itself when the target stopped swapping.
         let mut loans = self.loans(config, target)?;
+        let Some(folder) = swapped(target) else {
+            return Ok(());
+        };
         match loans.get(&target.name) {
             Some(loan) if loan.run == id && loan.filled => self
                 .give_back(&target.name, folder, &mut loans, false)
@@ -148,7 +149,7 @@ impl Runs {
                 failed.get_or_insert(e);
             }
         }
-        if let Err(e) = self.strays(config) {
+        if let Err(e) = self.strays(config, &running) {
             log::warn!("{e:#}");
             failed.get_or_insert(e);
         }

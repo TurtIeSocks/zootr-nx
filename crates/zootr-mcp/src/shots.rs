@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, TryLockError};
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -67,6 +67,8 @@ struct Taken {
     landed: BTreeSet<String>,
     /// Evidence by frame id.
     evidence: BTreeMap<String, Evidenced>,
+    /// The report's file, once it's written.
+    report: Option<String>,
 }
 
 impl Taken {
@@ -256,21 +258,24 @@ impl Shots {
         self.taken().evidence.get(id).cloned()
     }
 
-    /// Whether evidence is already called `name`.
+    /// Whether evidence is already called `name`, by this server or an
+    /// earlier one with the same run and session today.
     pub fn named(&self, name: &str) -> bool {
-        self.taken().named(name).is_some()
+        self.evidence_dir().join(format!("{name}.jpg")).exists()
     }
 
     /// Frame `id` as evidence called `name`, with `caption` beside it:
-    /// written once, the same after.
+    /// written once, the same after. Numbered (`f001-2`) past a file an
+    /// earlier server left, which that one's report cites.
     pub fn evidence(&self, id: &str, name: &str, caption: &str) -> Result<Evidenced> {
         if let Some(done) = self.evidenced(id) {
             return Ok(done);
         }
         let dir = self.made()?;
-        let file = format!("{name}.jpg");
+        let picture = self.picture(id)?;
+        let (file, mut out) = fresh(&dir, name, "jpg")?;
         let path = dir.join(&file);
-        std::fs::write(&path, self.picture(id)?)
+        out.write_all(&picture)
             .with_context(|| format!("writing {}", path.display()))?;
         let time = jiff::ZonedDateTime::now().strftime("%T");
         let line = format!(
@@ -290,6 +295,22 @@ impl Shots {
         };
         self.taken().evidence.insert(id.into(), evidenced.clone());
         Ok(evidenced)
+    }
+
+    /// Write the run's report as `text`: its file's name, `report.md`,
+    /// numbered past an earlier server's as its evidence is.
+    pub fn write_report(&self, text: &str) -> Result<String> {
+        let dir = self.made()?;
+        let (file, mut out) = fresh(&dir, "report", "md")?;
+        out.write_all(text.as_bytes())
+            .with_context(|| format!("writing {file}"))?;
+        self.taken().report = Some(file.clone());
+        Ok(file)
+    }
+
+    /// The report's file in the evidence folder, once it's written.
+    pub fn report(&self) -> Option<String> {
+        self.taken().report.clone()
     }
 
     /// Frame `id` as a JPEG no side of which passes [`SIDE`].
@@ -313,6 +334,24 @@ pub(crate) fn kept(turn: Option<Result<String>>, said: Said) -> Said {
             unframed: Some(lost(e)),
             ..said
         },
+    }
+}
+
+/// A new `NAME.KIND` in `dir`, numbered past those there: its name, and the
+/// file open to write.
+fn fresh(dir: &Path, name: &str, kind: &str) -> Result<(String, File)> {
+    let mut file = format!("{name}.{kind}");
+    let mut n = 1;
+    loop {
+        let path = dir.join(&file);
+        match File::create_new(&path) {
+            Ok(out) => return Ok((file, out)),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {
+                n += 1;
+                file = format!("{name}-{n}.{kind}");
+            }
+            Err(e) => return Err(e).with_context(|| format!("making {}", path.display())),
+        }
     }
 }
 
@@ -479,14 +518,45 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_frame_becomes_a_jpeg_no_wider_than_900() {
-        let image = image::RgbImage::from_pixel(1280, 720, image::Rgb([20, 120, 40]));
+    /// A 1280x720 PNG, all of it `color`.
+    fn picture(color: [u8; 3]) -> Vec<u8> {
+        let image = image::RgbImage::from_pixel(1280, 720, image::Rgb(color));
         let mut png = Vec::new();
         let encoder = image::codecs::png::PngEncoder::new(&mut png);
         image::DynamicImage::from(image)
             .write_with_encoder(encoder)
             .unwrap();
+        png
+    }
+
+    /// The report of the server before cites its own pictures.
+    #[test]
+    fn evidence_never_goes_over_an_earlier_servers() {
+        let (dir, first) = claimed("zootr-mcp-evidence-again");
+        let shoot = |shots: &Shots, color, name: &str| {
+            let id = shots.taken_by(|to| Ok(std::fs::write(to, picture(color))?));
+            shots.evidence(&id.unwrap(), name, "fake").unwrap().path
+        };
+        let old = shoot(&first, [200, 0, 0], "f001");
+        shoot(&first, [200, 0, 0], "FakeDoor");
+        let red = std::fs::read(&old).unwrap();
+        assert_eq!(first.write_report("the first").unwrap(), "report.md");
+        drop(first);
+        let second = shots(&dir);
+        second.claim().unwrap();
+        let new = shoot(&second, [0, 0, 200], "f001");
+        assert_eq!(std::fs::read(&old).unwrap(), red, "written over");
+        assert_eq!(new.file_name().unwrap(), "f001-2.jpg");
+        assert!(second.named("FakeDoor"), "a name taken by the one before");
+        assert_eq!(second.report(), None, "the one before's");
+        assert_eq!(second.write_report("the second").unwrap(), "report-2.md");
+        let report = second.evidence_dir().join("report.md");
+        assert_eq!(std::fs::read_to_string(report).unwrap(), "the first");
+    }
+
+    #[test]
+    fn a_frame_becomes_a_jpeg_no_wider_than_900() {
+        let png = picture([20, 120, 40]);
         let jpeg = image::load_from_memory(&jpeg(&png).unwrap()).unwrap();
         assert_eq!((jpeg.width(), jpeg.height()), (900, 506));
     }

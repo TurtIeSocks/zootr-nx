@@ -105,7 +105,7 @@ impl Items {
     /// `source`'s grid, built if it isn't held yet.
     pub(crate) fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<ItemsState> {
         let config = Config::load()?;
-        let tracked = tracked::tracked(source, &History::load()?)?;
+        let tracked = tracked::tracked(app, source, &History::load()?)?;
         let playing = tracked.as_ref().is_some_and(|t| t.playing);
         let from = (tracked.as_ref())
             .filter(|t| !t.playing)
@@ -161,7 +161,7 @@ impl Items {
     /// Builds the run playing's grid, if it isn't held already. With no run
     /// playing none is held.
     pub(crate) fn live(&self, app: &AppHandle) -> anyhow::Result<()> {
-        match tracked::playing()? {
+        match tracked::playing(app)? {
             Some((run, _)) => self.state(app, &Source::Run(run)).map(drop),
             None => {
                 self.grids().live = None;

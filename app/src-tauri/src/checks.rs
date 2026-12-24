@@ -271,7 +271,7 @@ impl Checks {
     /// its last save.
     pub(crate) fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<ChecksState> {
         let mut history = History::load()?;
-        let tracked = tracked::tracked(source, &history)?;
+        let tracked = tracked::tracked(app, source, &history)?;
         let Some((tracked, id)) = tracked.and_then(|t| t.seed.map(move |id| (t, id))) else {
             return Ok(ChecksState::default());
         };
@@ -333,7 +333,7 @@ impl Checks {
     /// watcher's rows have somewhere to go. With no run playing none is
     /// held: a game holding no run's seed never marks the last run's.
     pub(crate) fn live(&self, app: &AppHandle) -> anyhow::Result<()> {
-        match tracked::playing()? {
+        match tracked::playing(app)? {
             Some((run, _)) => self.state(app, &Source::Run(run)).map(drop),
             None => {
                 self.trackers().live = None;

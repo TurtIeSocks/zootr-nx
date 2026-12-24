@@ -100,7 +100,7 @@ impl Maps {
             Source::Bench => (None, self.bench_pins(app, &dump.heights)?),
             _ => {
                 let history = History::load()?;
-                let id = tracked::tracked(source, &history)?.and_then(|t| t.seed);
+                let id = tracked::tracked(app, source, &history)?.and_then(|t| t.seed);
                 let pins = match id {
                     Some(id) => self.pins(id, &history, &dump.heights)?.as_ref().clone(),
                     None => (vec![], vec![]),
@@ -524,7 +524,7 @@ pub(crate) async fn checks_nearby(
         let maps = app.state::<Maps>();
         let dump = maps.dump(&app)?;
         let history = History::load()?;
-        let Some(id) = tracked::tracked(&run.into(), &history)?.and_then(|t| t.seed) else {
+        let Some(id) = tracked::tracked(&app, &run.into(), &history)?.and_then(|t| t.seed) else {
             return Ok(Nearby {
                 map: here.map,
                 at: here.at,

@@ -158,6 +158,7 @@ impl Runs {
         running: impl Fn(&Target) -> bool,
     ) -> Result<()> {
         rerolls(config, self.get(id)?, running)?;
+        self.unstrand(config, id)?;
         // The snapshot first: a reroll that can't take one changes nothing.
         self.snapshot_unpruned(config, id, Why::Seed)?;
         let run = self.get_mut(id)?;

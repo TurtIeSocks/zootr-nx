@@ -50,6 +50,12 @@ impl Config {
     /// doesn't have, saying which. Setups already in `old` aren't read
     /// again, and without a game dump there is nothing to check against.
     pub fn check_steps(&self, old: &Config) -> Result<()> {
+        self.check_steps_by(old, || GameData::load(&self.romfs()?))
+    }
+
+    /// [`Config::check_steps`] by the GameData `load` gives, loaded only
+    /// when there's something to check.
+    fn check_steps_by(&self, old: &Config, load: impl FnOnce() -> Result<GameData>) -> Result<()> {
         let tests = |c: &Config| {
             let saved = c.saved_tests.iter();
             let saved = saved.map(|(n, t)| (Some(n.clone()), t.clone()));
@@ -65,7 +71,7 @@ impl Config {
         if changed.is_empty() || self.game.is_none() {
             return Ok(());
         }
-        let gd = GameData::load(&self.romfs()?)?;
+        let gd = load()?;
         for (name, setup) in changed {
             steps::parse_all(&gd, &setup.progress).with_context(|| match name {
                 Some(name) => format!("the saved setup {name}"),
@@ -307,37 +313,44 @@ mod tests {
 
     #[test]
     fn a_changed_setup_with_a_bad_quest_step_is_refused_when_saved() {
-        let dump = Path::new("../../dump/oot.nup");
+        zootr_game::needs_names!();
         let setup = |line: &str| TestSetup {
             progress: vec![line.into()],
             ..Default::default()
         };
         let old = Config::default();
         let with = |test: TestSetup| Config {
-            game: dump.exists().then(|| dump.to_path_buf()),
+            game: Some("fake.nup".into()),
             test,
             ..Default::default()
         };
+        let check = |new: &Config, old: &Config| {
+            new.check_steps_by(old, || {
+                let steps = steps::saved("FakeQuest");
+                Ok(GameData::default().with_enum(&steps, &["Step01", "Step02"]))
+            })
+        };
+        let unread = |new: &Config, old: &Config| {
+            new.check_steps_by(old, || panic!("nothing to check"))
+                .unwrap()
+        };
+        let good = with(setup("FakeQuest=Step02"));
+        check(&good, &old).unwrap();
         // Nothing to read, or nothing new: nothing is checked.
-        let good = with(setup("SageOfSpirit=Step02"));
-        good.check_steps(&old).unwrap();
-        good.check_steps(&good).unwrap();
-        Config::default().check_steps(&old).unwrap();
-        if !dump.exists() {
-            return;
-        }
-        let bad = with(setup("SageOfSpirit=Step99"));
-        let err = format!("{:#}", bad.check_steps(&old).unwrap_err());
+        unread(&good, &good);
+        unread(&Config::default(), &old);
+        let bad = with(setup("FakeQuest=Step99"));
+        let err = format!("{:#}", check(&bad, &old).unwrap_err());
         assert!(
             err.contains("the test setup") && err.contains("Step99"),
             "{err}"
         );
-        bad.check_steps(&bad).unwrap();
+        unread(&bad, &bad);
         let saved = Config {
             saved_tests: BTreeMap::from([("Card".into(), setup("Nope=Step02"))]),
             ..with(Default::default())
         };
-        let err = format!("{:#}", saved.check_steps(&old).unwrap_err());
+        let err = format!("{:#}", check(&saved, &old).unwrap_err());
         assert!(
             err.contains("the saved setup Card") && err.contains("isn't a quest"),
             "{err}"
