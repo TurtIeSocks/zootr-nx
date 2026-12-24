@@ -162,8 +162,8 @@ pub struct Touching<'a> {
 /// `use` the target: a pickup is collected, anything else walked to and
 /// used, saving a frame as `shot` when given: a pickup's while its get
 /// plays, else once it is taken. While what it opened is open, `opened`
-/// has its turn (to save its frame; a chest's once its get window is up),
-/// then it is closed and the flags are read.
+/// has its turn to save its frame, which for a chest is once its get window
+/// is up. Then it is closed and the flags are read.
 pub fn touched<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
