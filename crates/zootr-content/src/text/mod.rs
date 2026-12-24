@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::fmt::Display;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Msbt, Part, add_file, replace_file};
 use ounce_romfs::{ModBuilder, Romfs, files_with_suffix};
 use roead::sarc::Sarc;
@@ -301,7 +301,16 @@ pub fn copied(data: &[u8], rel: &str, copies: &Copies) -> Result<Vec<u8>> {
                 break;
             }
         }
-        let Some(text) = text else { continue };
+        let Some(text) = text else {
+            // Left there, the line these replace would keep its old words.
+            let takes = matches!(line.says, Says::Over | Says::Counted(_));
+            ensure!(
+                !takes || msbt.get(&line.label)?.is_none(),
+                "{rel} has {} and none of its sources",
+                line.label
+            );
+            continue;
+        };
         let text = match &line.says {
             Says::Source | Says::Over => text,
             Says::Counted(count) => count.apply(text, rel)?,
@@ -435,6 +444,31 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
+
+    /// A line that takes an old one's place, with nothing to take it from,
+    /// would keep the old words: it's refused.
+    #[test]
+    fn a_line_with_no_source_to_replace_it_is_refused() {
+        let Some(romfs) = dev_dump() else { return };
+        let rel = &archives(&romfs).unwrap()[0];
+        let data = romfs.read(rel).unwrap();
+        let label = format!("{}_{}", item::OBJ_HEART, field::GET_CAPTION);
+        let count = Count {
+            from: 3,
+            to: 6,
+            declined: &[],
+        };
+        for says in [Says::Over, Says::Counted(count)] {
+            let line = CopyLine {
+                label: label.clone(),
+                sources: vec!["Fake_Source".into()],
+                says,
+            };
+            let written = copied(&data, rel, &Copies::of_items([line]));
+            let error = format!("{:#}", written.unwrap_err());
+            assert!(error.contains(&label), "{error}");
+        }
+    }
 
     #[test]
     fn a_copy_takes_the_first_source_there_and_keeps_a_line_already_there() {
