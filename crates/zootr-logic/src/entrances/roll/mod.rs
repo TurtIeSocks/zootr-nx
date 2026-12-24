@@ -199,18 +199,12 @@ impl Entrances {
     pub fn roll(table: &Table, shuffle: Shuffle, pins: &[String], rng: &mut Rng) -> Result<Self> {
         let (mut out, lanes) = Self::pinned(table, shuffle, pins)?;
         for lane in lanes {
+            let couples = lane.couples();
             match lane {
-                Lane::OneWay { from, mut to } => {
-                    rng.shuffle(&mut to);
-                    for (exit, beside) in from.into_iter().zip(to) {
-                        out.land(table, exit, beside);
-                    }
-                }
-                Lane::TwoWay { from, mut to } => {
+                Lane::OneWay { from, mut to } | Lane::TwoWay { from, mut to } => {
                     rng.shuffle(&mut to);
                     for (a, b) in from.into_iter().zip(to) {
-                        out.land(table, a, b);
-                        out.land(table, b, a);
+                        out.join(table, a, b, couples);
                     }
                 }
                 Lane::Pairs(mut exits) => {
@@ -219,8 +213,7 @@ impl Entrances {
                         let [a, b] = pair else {
                             bail!("an odd number of two-way exits");
                         };
-                        out.land(table, *a, *b);
-                        out.land(table, *b, *a);
+                        out.join(table, *a, *b, couples);
                     }
                 }
             }
@@ -290,17 +283,16 @@ impl Entrances {
             let taken = match decoupled {
                 true => lanes
                     .iter_mut()
-                    .any(|(from, to)| take(from, exit) && (take(to, beside) || put(from, exit))),
+                    .any(|(from, to)| take_both(from, exit, to, beside)),
                 false if directed => {
-                    (take(&mut outside, exit)
-                        && (take(&mut inside, beside) || put(&mut outside, exit)))
-                        || (take(&mut inside, exit)
-                            && (take(&mut outside, beside) || put(&mut inside, exit)))
+                    take_both(&mut outside, exit, &mut inside, beside)
+                        || take_both(&mut inside, exit, &mut outside, beside)
                 }
                 false => {
                     exit != beside
+                        && outside.contains(&beside)
                         && take(&mut outside, exit)
-                        && (take(&mut outside, beside) || put(&mut outside, exit))
+                        && take(&mut outside, beside)
                 }
             };
             if !taken {
@@ -312,9 +304,8 @@ impl Entrances {
                 pins_of(table, (exit, beside))
             );
             used[i] = true;
-            self.land(table, exit, beside);
+            self.join(table, exit, beside, !decoupled);
             if !decoupled {
-                self.land(table, beside, exit);
                 back.insert((beside, exit));
             }
         }
@@ -336,6 +327,14 @@ impl Entrances {
         match self.open.get(id) {
             Some(open) => open.iter().map(String::as_str).collect(),
             None => vec![self.target(id)],
+        }
+    }
+
+    /// Lands `exit` beside `beside`, and the way back too when they couple.
+    fn join(&mut self, table: &Table, exit: usize, beside: usize, couples: bool) {
+        self.land(table, exit, beside);
+        if couples {
+            self.land(table, beside, exit);
         }
     }
 
@@ -483,12 +482,9 @@ fn take(list: &mut Vec<usize>, x: usize) -> bool {
     }
 }
 
-/// Puts `x` back after a [`take`] whose partner wasn't free. Always false,
-/// so the pin it belongs to doesn't count.
-fn put(list: &mut Vec<usize>, x: usize) -> bool {
-    list.push(x);
-    list.sort_unstable();
-    false
+/// Takes `x` out of `a` and `y` out of `b`, or neither when either is gone.
+fn take_both(a: &mut Vec<usize>, x: usize, b: &mut Vec<usize>, y: usize) -> bool {
+    a.contains(&x) && b.contains(&y) && take(a, x) && take(b, y)
 }
 
 fn pins_of(table: &Table, (exit, beside): (usize, usize)) -> String {
