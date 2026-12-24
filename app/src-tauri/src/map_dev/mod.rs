@@ -31,6 +31,7 @@ pub(crate) mod outline;
 pub(crate) mod parts;
 pub(crate) mod rooms;
 pub(crate) mod shortcuts;
+pub(crate) mod watch;
 
 /// The logic dev mode draws from.
 #[derive(Serialize, Type)]

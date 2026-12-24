@@ -19,7 +19,10 @@ const benchOpened = vi.hoisted(() => vi.fn());
 const benchOpenedRound = vi.hoisted(() => vi.fn());
 const benchDetails = vi.hoisted(() => vi.fn());
 const mapState = vi.hoisted(() => vi.fn());
-const logic = vi.hoisted(() => ({ version: 1 }));
+const logic = vi.hoisted(() => ({
+  version: 1,
+  changed: (_: { payload: null }) => {},
+}));
 
 vi.mock("@tauri-apps/api/core", async (original) => ({
   ...(await original<typeof import("@tauri-apps/api/core")>()),
@@ -41,6 +44,7 @@ vi.mock("@/bindings", () => ({
         status: "ok",
         data: { disk: true, error: null, rules: {}, version: logic.version },
       }),
+    devLogicWatch: () => Promise.resolve(),
     checksDetails: () =>
       Promise.resolve({ status: "ok", data: { steps: [], ages: [] } }),
     mapStates: () => Promise.resolve({ status: "error", error: "no game" }),
@@ -52,7 +56,14 @@ vi.mock("@/bindings", () => ({
       Promise.resolve({ status: "ok", data: { game: true, targets: [] } }),
     history: () => Promise.resolve({ status: "ok", data: {} }),
   },
-  events: {},
+  events: {
+    devLogicChanged: {
+      listen: (cb: typeof logic.changed) => {
+        logic.changed = cb;
+        return Promise.resolve(() => {});
+      },
+    },
+  },
 }));
 
 import { DevMap } from "@/routes/dev-map/dev-map";
@@ -226,12 +237,25 @@ test("a logic change on disk reshuffles the seed held", async () => {
   expect(benchShuffle).toHaveBeenLastCalledWith("777");
 });
 
-test("Install this seed installs the bench, and its tip says it uses the built-in logic", async () => {
+test("a logic file saved while held leaves the bench, the pick and the map as they are", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Hold" }));
+  await waitFor(() => expect(benchHold).toHaveBeenLastCalledWith(true));
+  fireEvent.click(pin("Near, Available"));
+  logic.version = 2;
+  await act(async () => logic.changed({ payload: null }));
+  expect(await screen.findByText(/reshuffle\?/i)).toBeTruthy();
+  expect(benchShuffle).toHaveBeenCalledTimes(1);
+  expect(useChecks.getState().picked).toBe("1");
+  expect(screen.getByRole("img", { name: "Map of Fake Field" })).toBeTruthy();
+});
+
+test("Install this seed installs the bench, and its tip says which logic it uses", async () => {
   await open();
   const install = screen.getByRole("button", { name: /Install this seed/ });
   fireEvent.focus(install);
   expect((await screen.findByRole("tooltip")).textContent).toMatch(
-    /built-in logic/,
+    /the logic the app started with/,
   );
   fireEvent.click(install);
   await waitFor(() => expect(benchInstall).toHaveBeenCalledTimes(1));

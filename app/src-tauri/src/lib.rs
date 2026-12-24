@@ -448,6 +448,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::minimap_pop_out,
             map::dev_warp_check,
             map_dev::dev_logic,
+            map_dev::watch::dev_logic_watch,
             map_dev::dev_check_card,
             map_dev::dev_check_sets,
             map_dev::dev_open,
@@ -538,6 +539,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::RunsChanged,
             measure::MeasureChanged,
             ui::UiShared,
+            map_dev::watch::DevLogicChanged,
             pop_out::GameFrame,
             pop_out::Arranging,
             pop_out::Hovered,
@@ -649,6 +651,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(map::Maps::default());
             app.manage(bench::Benches::default());
             app.manage(map_dev::DevLogics::default());
+            app.manage(map_dev::watch::Watched::default());
             app.manage(map_dev::rooms::KeptOutlines::default());
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { RuleBox } from "@/features/map-view/room-card/rule-box";
+import { useRefill } from "@/features/map-view/room-card/use-refill";
 import { useRuleCheck } from "@/features/map-view/room-card/use-rule-check";
 import { useWrite } from "@/features/map-view/room-card/use-write";
 import { SubmitButton } from "@/features/map-view/submit-button";
@@ -42,9 +43,12 @@ export function RuleForm({
 
   const [rule, setRule] = useState(needs);
 
+  const ruleSaved = useRefill(needs, rule, setRule);
   const refused = useRuleCheck(place, rule);
 
   const [note, setNote] = useState(why ?? "");
+
+  const noteSaved = useRefill(why ?? "", note, setNote);
 
   const next = rule.trim();
   const said = note.trim();
@@ -57,7 +61,12 @@ export function RuleForm({
       data-refused={refused ? "" : undefined}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!refused) write(() => save(next, said));
+        if (refused) return;
+        write(async () => {
+          await save(next, said);
+          ruleSaved();
+          noteSaved();
+        });
       }}
     >
       <div className="flex items-center gap-1">

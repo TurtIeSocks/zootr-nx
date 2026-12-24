@@ -40,7 +40,6 @@ export function LinkRow({ link, place, to, both, onOpen }: LinkRowProps) {
         {link.line.guess && <Unreviewed entry={{ kind: "link", at }} />}
       </div>
       <RuleForm
-        key={`${link.line.needs}\n${link.line.why}`}
         place={place}
         needs={link.line.needs}
         why={link.line.why}

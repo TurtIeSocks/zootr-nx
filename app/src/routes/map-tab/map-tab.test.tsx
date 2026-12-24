@@ -45,6 +45,7 @@ const drawer = vi.hoisted(() => ({
 
 vi.mock("@/bindings", () => ({
   commands: {
+    devLogicWatch: async () => {},
     mapState: () => Promise.resolve({ status: "ok", data: state() }),
     mapPopOut: () => Promise.resolve({ status: "ok", data: null }),
     minimapDrawer: (hash: string | null) => {
@@ -99,6 +100,7 @@ vi.mock("@/bindings", () => ({
       }),
   },
   events: {
+    devLogicChanged: { listen: async () => () => {} },
     drawerCard: {
       listen: (cb: (typeof drawer.hear)[number]) => {
         drawer.hear.push(cb);

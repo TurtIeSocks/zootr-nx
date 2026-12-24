@@ -38,7 +38,6 @@ export function SwitchRow({ sw, room, zones }: SwitchRowProps) {
       </div>
       {sw.why && <p className="text-ink-muted text-xs">{sw.why}</p>}
       <RuleForm
-        key={sw.needs}
         place={room.place}
         needs={sw.needs}
         label={`Needs of ${sw.name}`}
