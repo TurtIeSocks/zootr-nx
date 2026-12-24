@@ -106,8 +106,8 @@ pub struct Watch {
 }
 
 impl Watch {
-    /// Watches the target `target` names, looked up on every pass so a new
-    /// pick takes effect. `gd` loads the GameData names first, tried again
+    /// Watches the target `target` names, looked up on every pass: a new
+    /// pick takes effect once no session records. `gd` loads the GameData names first, tried again
     /// each pass until it works.
     pub fn start(
         hub: Arc<Hub>,
