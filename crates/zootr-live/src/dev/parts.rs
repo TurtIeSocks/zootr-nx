@@ -229,7 +229,7 @@ fn landings(
 /// What the menu calls an area's map: its age, and whether it's the
 /// alternative one.
 fn map_label(map: &str) -> String {
-    let age = match placed::era(zootr_game::world::plain_map(map)) {
+    let age = match placed::era(map) {
         Some(true) => "Child",
         Some(false) => "Adult",
         None => "Map",

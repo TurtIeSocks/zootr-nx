@@ -33,10 +33,9 @@ impl Place {
         })
     }
 
-    /// Whether the map is the child one, the adult one, or either. An
-    /// alternative map is its own map's age.
+    /// Whether the map is the child one, the adult one, or either.
     pub(crate) fn child(&self) -> Option<bool> {
-        zootr_game::placed::era(zootr_game::world::plain_map(&self.map))
+        zootr_game::placed::era(&self.map)
     }
 }
 

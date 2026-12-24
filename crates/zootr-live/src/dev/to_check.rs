@@ -84,7 +84,7 @@ fn arrival(
     let mut maps: Vec<&Placed> = on.iter().collect();
     maps.sort_by_key(|p| {
         let plain = zootr_game::world::plain_map(&p.map);
-        let switch = placed::era(plain).is_some_and(|c| c != child);
+        let switch = placed::era(&p.map).is_some_and(|c| c != child);
         (switch, plain != p.map, p.map.clone())
     });
     for p in maps {

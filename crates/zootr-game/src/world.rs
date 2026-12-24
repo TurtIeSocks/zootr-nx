@@ -11,6 +11,8 @@ use anyhow::Result;
 use ounce_formats::{BymlDoc, EventKind};
 use ounce_romfs::{Romfs, files_with_suffix};
 use zootr_raw::exits::trigger_of;
+use zootr_raw::maps::ALTERNATIVE;
+pub use zootr_raw::maps::plain_map;
 pub use zootr_raw::presence::*;
 
 use crate::checks::{actors, bancs, str_field};
@@ -99,16 +101,6 @@ pub fn node_of(file: &str) -> (String, Vec<Era>) {
 /// `presence` as shown in a listing: its flag, or `-` for none.
 pub fn shown(presence: Option<&Presence>) -> String {
     presence.map_or("-".into(), ToString::to_string)
-}
-
-/// What an area's alternative map (adult Kakariko and Zora's Domain each
-/// have one) puts after its plain map's name.
-const ALTERNATIVE: &str = "_Alternative";
-
-/// The map `map` stands in for, if it's an alternative one, else itself. The
-/// two share their ground, their picture and their spots.
-pub fn plain_map(map: &str) -> &str {
-    map.strip_suffix(ALTERNATIVE).unwrap_or(map)
 }
 
 /// The name of `map`'s alternative map.
