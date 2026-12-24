@@ -189,16 +189,19 @@ fn place(builder: &mut ModBuilder, town: &Town, layout: &Layout, middle: [f32; 3
     };
     let [lights, poles, walls] = HASHES;
     let mut actors = vec![new(&look::actor(town.n), lights, middle, vec![])?];
-    let wall = actor::FLD_OBJ_AIR_WALL_PLAYER_GENERATE_NAV_MESH_DYNAMIC;
+    // 1.0.0 has no such wall: Link walks through a pole there.
+    let wall = actor::FLD_OBJ_AIR_WALL_PLAYER_GENERATE_NAV_MESH_DYNAMIC.within(builder.romfs());
     for (i, at) in (0..).zip(&layout.poles) {
-        let thin = vec![("Scale", triple(THIN))];
         actors.push(new(
             actor::LAND_KAKARIKO_BANNER_POLE_A_01,
             poles + i,
             *at,
             vec![],
         )?);
-        actors.push(new(wall, walls + i, *at, thin)?);
+        if let Some(wall) = wall {
+            let thin = vec![("Scale", triple(THIN))];
+            actors.push(new(wall, walls + i, *at, thin)?);
+        }
     }
     let path = town.banc();
     let mut doc = BymlDoc::parse(&builder.read(&path)?)?;
@@ -250,6 +253,7 @@ mod tests {
     use ounce_romfs::{Romfs, pack_path};
 
     use super::*;
+    use crate::game::Release;
     use crate::known::texture;
     use crate::season::{self, Season};
 
@@ -360,6 +364,19 @@ mod tests {
             let hashes: BTreeSet<_> = all.iter().map(hash).collect();
             assert_eq!(hashes.len(), all.len(), "{}: a hash twice", town.map);
         }
+    }
+
+    /// 1.0.0 has no wall that stops Link in any map: its poles stand alone.
+    #[test]
+    fn the_first_build_hangs_them_with_no_wall_in_a_pole() {
+        let Some(romfs) = crate::game::dev_dump_of(Release::V100) else {
+            return;
+        };
+        let (files, _) = wrote(&romfs, "zootr-lights-first", &[], |_| ());
+        let new = placed(&romfs, &files, &TOWNS[0]);
+        let poles = actor::LAND_KAKARIKO_BANNER_POLE_A_01.get();
+        let names: Vec<_> = new.iter().map(gyaml).collect();
+        assert_eq!(names, [&look::actor(1), poles, poles]);
     }
 
     /// One flag shows and hides it all, and named for off: a save from

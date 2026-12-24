@@ -15,7 +15,8 @@ use crate::gamedata::{GameData, Op};
 use crate::known::{ActorName, actor, flag};
 use crate::settings::AdultJabu;
 
-/// The game's air wall for Link alone that isn't baked.
+/// The game's air wall for Link alone that isn't baked. 1.0.0 has none: the
+/// mouth keeps the game's own there, which Link walks through.
 pub const LIVE: &ActorName = actor::FLD_OBJ_AIR_WALL_PLAYER_GENERATE_NAV_MESH_DYNAMIC;
 
 /// How wide [`LIVE`]'s cube is. It stands on its spot.

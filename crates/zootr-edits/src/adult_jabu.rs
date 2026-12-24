@@ -161,7 +161,7 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
             true => land(actor, checks::TRANSLATE, checks::ROTATE)?,
             false => place(actor, centre, &SPOT)?,
         }
-        if checks::hash_of(actor) == Some(WALL.hash()) {
+        if checks::hash_of(actor) == Some(WALL.hash()) && jabu_wall::LIVE.within(romfs).is_some() {
             jabu_wall::stand_in(actor)?;
         }
     }
@@ -393,7 +393,8 @@ mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
     use crate::entrances::{Entrances, Table};
-    use crate::known::MapName;
+    use crate::game::Release;
+    use crate::known::{MapName, actor};
     use crate::logic::World;
     use crate::rules::Ctx;
     use crate::settings::{
@@ -537,6 +538,22 @@ mod tests {
         assert_eq!(
             checks::str_field(presence, field::FLAG_NAME),
             Some(flag::JAB_JAB_OPENED_MOUTH.get())
+        );
+    }
+
+    /// 1.0.0 has no wall that stops Link in any map.
+    #[test]
+    fn the_first_build_keeps_the_mouths_own_wall() {
+        let Some(romfs) = crate::game::dev_dump_of(Release::V100) else {
+            return;
+        };
+        let (_, root) = copied(&romfs, &adult_file(&romfs, "Dynamic"), AdultJabu::Always);
+        let wall = (checks::actors(&root).unwrap().iter())
+            .find(|a| checks::hash_of(a) == Some(WALL.hash()))
+            .unwrap();
+        assert_eq!(
+            checks::str_field(wall, checks::GYAML),
+            Some(actor::LAND_ZORA_FOUNTAIN_AIRWALL_JABU_JABU_MOUTH_A_01.get())
         );
     }
 

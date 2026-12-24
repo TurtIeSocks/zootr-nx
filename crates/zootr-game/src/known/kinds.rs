@@ -6,6 +6,8 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::ops::Deref;
 
+use ounce_romfs::{Romfs, pack_file};
+
 use super::{Name, made};
 
 /// What every name does, whatever its kind: it reads as its text, and
@@ -183,6 +185,14 @@ from_text! {
     /// The map called `text`, one read from the game's files. It doesn't ask
     /// whether the game has it.
     MapName;
+}
+
+impl ActorName {
+    /// The name, or `None` when `romfs` is of a build without the actor: an
+    /// update brought it.
+    pub fn within(&self, romfs: &Romfs) -> Option<&'static str> {
+        self.0.find().filter(|name| romfs.has(&pack_file(name)))
+    }
 }
 
 /// The names the game uses for two things, each said as the other.

@@ -560,22 +560,8 @@ mod tests {
         assert_eq!(Name(hash("Navi")).stem(), "");
     }
 
-    #[test]
-    fn the_dump_has_every_name_in_the_catalog() {
-        if crate::game::dev_dump().is_none() {
-            return;
-        }
-        // Names the tables can't hold. Animation names, read by `probe
-        // heights` from model archives that stay in the .nup: the extracted
-        // romfs never holds them.
-        // And GameData names the dump spells only in parts, a struct and its
-        // member: look one up in the GameData, which learns them joined.
-        let unseen = [
-            "field::POSE_COMMON",
-            "field::POSE_SHOP",
-            "flag::HAVE_PLAYED_EVENT_GANON_CASTLE_ADULT_FIELD_RAINBOW",
-            "flag::PLAYER_STATUS_MAX_LIFE",
-        ];
+    /// The names of the catalog neither `has` nor [`UNSEEN`] holds.
+    fn lost(has: impl Fn(u64) -> bool) -> Vec<String> {
         let mut lost = Vec::new();
         let mut kinds = BTreeSet::new();
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/known");
@@ -588,7 +574,7 @@ mod tests {
             }
             for (ident, hash) in list_of(kind) {
                 let name = format!("{kind}::{ident}");
-                if lookup(hash).is_none() && !unseen.contains(&name.as_str()) {
+                if !has(hash) && !UNSEEN.contains(&name.as_str()) {
                     lost.push(name);
                 }
                 kinds.insert(kind.to_owned());
@@ -597,6 +583,42 @@ mod tests {
         for kind in ["actor", "field", "pane"] {
             assert!(kinds.contains(kind), "no names read in {kind}.rs");
         }
+        lost
+    }
+
+    /// Names the tables can't hold. Animation names, read by `probe heights`
+    /// from model archives that stay in the .nup: the extracted romfs never
+    /// holds them. And GameData names the dump spells only in parts, a struct
+    /// and its member: look one up in the GameData, which learns them joined.
+    const UNSEEN: [&str; 4] = [
+        "field::POSE_COMMON",
+        "field::POSE_SHOP",
+        "flag::HAVE_PLAYED_EVENT_GANON_CASTLE_ADULT_FIELD_RAINBOW",
+        "flag::PLAYER_STATUS_MAX_LIFE",
+    ];
+
+    #[test]
+    fn the_dump_has_every_name_in_the_catalog() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let lost = lost(|hash| lookup(hash).is_some());
         assert!(lost.is_empty(), "not in the dump: {lost:?}");
+    }
+
+    /// Making a seed for 1.0.0 stops at a name only 1.1.1 has. Ask one listed
+    /// here by [`ActorName::within`], and do without where it's `None`.
+    #[test]
+    fn the_first_build_lacks_only_these_names() {
+        let Some(romfs) = crate::game::dev_dump_of(crate::game::Release::V100) else {
+            return;
+        };
+        let tiers = [0, 1].map(|tier| dump::load(&romfs, tier).unwrap());
+        let lost = lost(|h| {
+            let short = SHORT.iter().any(|s| hash(s) == h);
+            short || tiers.iter().any(|t| t.contains_key(&h))
+        });
+        let only = ["actor::FLD_OBJ_AIR_WALL_PLAYER_GENERATE_NAV_MESH_DYNAMIC"];
+        assert_eq!(lost, only);
     }
 }
