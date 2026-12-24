@@ -217,7 +217,7 @@ pub(super) mod tests {
     const POT: u64 = Check::KFNearKnowItAllHouseChildPot1.hash();
     const PIECE: u64 = Check::DMCWallFreestandingPoH.hash();
 
-    /// As `placed`, with the holder standing at a module nothing can read.
+    /// As `placed_at`, with the holder standing at a module nothing can read.
     fn placed(kind: &Kind, hash: u64, item: &ItemName) -> (Steps, Byml, Vec<Spot>) {
         placed_at(kind, hash, item, &HashMap::new())
     }

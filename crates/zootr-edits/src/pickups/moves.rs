@@ -540,9 +540,7 @@ mod tests {
         builder.finish().unwrap();
     }
 
-    /// A loose rupee dealt the Hookshot lies as a stand-in, and one dealt
-    /// a Green Rupee lies as that rupee. Each keeps its placement hash, so
-    /// the game's own key still marks it taken.
+    /// A silver rupee spot left its own item still lies as a stand-in.
     #[test]
     fn a_silver_spot_holding_its_own_copy_still_gets_a_stand_in() {
         let Some(romfs) = dev_dump() else { return };
