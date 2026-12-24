@@ -326,7 +326,6 @@ pub const OBJ_GIMMICK_ANSWER_POS_ANCHOR: &ActorName = &ActorName(n!(0x3e4450798e
 pub const OBJ_GOSSIP_STONE_A_01: &ActorName = &ActorName(n!(0x8ee227baf5fc957f));
 pub const OBJ_GORON_BROKEN_ROCK_A_01: &ActorName = &ActorName(n!(0x62dbfa4a2f15df0d));
 pub const OBJ_GORON_CITY_LARGE_POT_A_01: &ActorName = &ActorName(n!(0xadd67d0f22f2caa8));
-pub const OBJ_GRAVEYARD_DIGGING_HOLE_SOIL_A_01: &ActorName = &ActorName(n!(0x60f90862ac914625));
 pub const OBJ_GUIDE_POST_A_01: &ActorName = &ActorName(n!(0xf1c1c4980d776607));
 pub const OBJ_GUIDE_POST_A_02: &ActorName = &ActorName(n!(0xf1c1c5980d7767ba));
 /// A plain hookshot target.
