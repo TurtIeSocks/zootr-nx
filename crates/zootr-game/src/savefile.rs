@@ -117,9 +117,14 @@ pub struct Change {
 }
 
 impl Change {
+    /// What it changed to: the `b` of its `a -> b`.
+    pub fn after(&self) -> Option<&str> {
+        self.change.rsplit_once(" -> ").map(|(_, b)| b)
+    }
+
     /// The value it changed to, a Bool as 0 or 1, when that's a number.
     pub fn value(&self) -> Option<i32> {
-        match self.change.rsplit_once("-> ")?.1 {
+        match self.after()? {
             "true" => Some(1),
             "false" => Some(0),
             n => n.parse().ok(),
@@ -158,7 +163,7 @@ impl Change {
         if self.kind != BOOL && self.kind != KEYED {
             return None;
         }
-        self.change.rsplit_once(" -> ")?.1.parse().ok()
+        self.after()?.parse().ok()
     }
 
     /// The same change, as element `i` of an array.

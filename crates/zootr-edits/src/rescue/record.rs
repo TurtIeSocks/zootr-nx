@@ -167,7 +167,7 @@ impl Follow {
 
 /// A string change's new text: `"old" -> "new"` gives `new`.
 fn text(c: &Change) -> String {
-    let new = c.change.rsplit_once(" -> ").map_or(&*c.change, |(_, n)| n);
+    let new = c.after().unwrap_or(&c.change);
     new.trim_matches('"').to_owned()
 }
 
