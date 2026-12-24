@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
 
-use super::CELLS;
+use super::{CELLS, Cell};
 use crate::checks::{Drop, ItemCheck, TRANSLATE};
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
 use crate::known::{FlowName, ItemName, Name, field, flow};
@@ -32,32 +32,30 @@ const KEY: &Name = field::OBJ_SMALL_KEY;
 /// The call's argument naming the spot on the floor beside her.
 const SPOT: &Name = field::KEY_POSITION;
 
-/// The Bool the seed sets once the thief carrying key `n` (01 first) gives
-/// another item. The key's own Bool can't say so: the key, placed
+/// The Bool the seed sets once the thief of `cell` gives another item. The key's own Bool can't say so: the key, placed
 /// elsewhere, sets it there.
-fn gave(n: &str) -> String {
-    format!("Rando_Thief_{n}")
+fn gave(cell: &Cell) -> String {
+    format!("Rando_Thief_{:02}", cell.n)
 }
 
 /// The Bools a new game with Fortress keys adds, one per thief.
 pub fn flags() -> Vec<String> {
-    CELLS.iter().map(|c| gave(&format!("{:02}", c.n))).collect()
+    CELLS.iter().map(gave).collect()
 }
 
 /// The Bool set once the thief whose key is `vanilla` gives `item`: the
 /// key's own while it holds its key, else the seed's.
 pub fn got(vanilla: &ItemName, item: &ItemName) -> Option<String> {
-    let (_, key) = thief_of(vanilla).ok()?;
-    let n = vanilla.strip_prefix(keys::FORTRESS_KEY)?;
-    Some(if item == vanilla { key } else { gave(n) })
+    let cell = super::cell_of_key(vanilla)?;
+    Some(match item == vanilla {
+        true => cell.key_taken(),
+        false => gave(cell),
+    })
 }
 
-/// The entry that runs the thief's call, and the Bool the key sets, for
-/// the key actor `key`.
-fn thief_of(key: &str) -> Result<(&'static Name, String)> {
-    let cell = super::cell_of_key(key);
-    let cell = cell.with_context(|| format!("{key} isn't a thief's key"))?;
-    Ok((cell.thief_call, cell.key_taken()))
+/// The cell whose thief carries `key`, a Fortress key actor.
+fn thief_of(key: &str) -> Result<&'static Cell> {
+    super::cell_of_key(key).with_context(|| format!("{key} isn't a thief's key"))
 }
 
 /// Point each moved key's call at the actor now placed there, one call
@@ -84,7 +82,8 @@ pub fn give(
         let set_bool = Model::first(flow, SET_BOOL)?;
         let is_step = Model::first(flow, IS_BOOL)?.asking(IS_EXP);
         for (vanilla, placed) in &moved {
-            let (entry, flag) = thief_of(vanilla)?;
+            let cell = thief_of(vanilla)?;
+            let entry = cell.thief_call;
             let call = flow.start(entry)?;
             ensure!(
                 matches!(flow.events[call as usize].kind, EventKind::SubFlow { .. }),
@@ -92,9 +91,8 @@ pub fn give(
             );
             let into = flow.links_to(call);
             rename(flow, call, &placed[0].actor, 0)?;
-            let n = vanilla.strip_prefix(keys::FORTRESS_KEY).unwrap_or_default();
             // Each lands right after the call, so the key's Bool runs first.
-            for flag in [gave(n), flag] {
+            for flag in [gave(cell), cell.key_taken()] {
                 flows::set_after(flow, &set_bool, call, &flag, Value::Bool(vec![true]))?;
             }
             // Each step past the holder's own calls with its key, joining
@@ -137,7 +135,7 @@ pub fn fields(
 
 /// The spot her call names for the key actor `key`.
 fn spot(flow: &Flowchart, key: &str) -> Result<[f32; 3]> {
-    let (entry, _) = thief_of(key)?;
+    let entry = thief_of(key)?.thief_call;
     let call = flow.start(entry)?;
     let EventKind::SubFlow { params, .. } = &flow.events[call as usize].kind else {
         bail!("{entry} doesn't start with a call");
