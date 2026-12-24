@@ -43,9 +43,7 @@ pub fn flags(slots: &[Slot], counts: Counts) -> Vec<String> {
 fn talking(romfs: &Romfs, keepers: &[String]) -> Result<String> {
     let mut found = BTreeSet::new();
     // Not every actor near a shelf has a flow of its own.
-    let own = keepers
-        .iter()
-        .filter(|k| romfs.root().join(flows::rel(k)).is_file());
+    let own = keepers.iter().filter(|k| romfs.has(&flows::rel(k)));
     for keeper in own {
         let Some(flow) = flows::load(romfs, keeper)? else {
             continue;
