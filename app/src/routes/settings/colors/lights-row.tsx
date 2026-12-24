@@ -18,8 +18,8 @@ export function LightsRow() {
       </div>
       <LightsSwitch />
       <p className="text-ink-muted text-xs">
-        Strings of colored lights in Kakariko Village, in any season. Randomize
-        leaves them as they are. They only show in the game.
+        Strings of colored lights in Kakariko Village and the Market, in any
+        season. Randomize leaves them as they are. They only show in the game.
       </p>
     </li>
   );

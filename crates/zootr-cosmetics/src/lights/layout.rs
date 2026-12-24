@@ -39,6 +39,9 @@ pub(super) struct Line {
     pub name: String,
     /// Points along its wire.
     pub points: Vec<[f32; 3]>,
+    /// Whether half its bulbs are out.
+    #[serde(default)]
+    pub half_out: bool,
     /// The unseen lights that light what it hangs on.
     #[serde(default)]
     pub lights: Vec<Light>,
@@ -53,7 +56,7 @@ pub(super) enum Light {
     Point([f32; 3]),
 }
 
-const FILES: [(&str, &str); 2] = [
+const FILES: [(&str, &str); 4] = [
     (
         "kakariko-village-child",
         include_str!("../../data/lights/kakariko-village-child.toml"),
@@ -61,6 +64,14 @@ const FILES: [(&str, &str); 2] = [
     (
         "kakariko-village-adult",
         include_str!("../../data/lights/kakariko-village-adult.toml"),
+    ),
+    (
+        "market-child",
+        include_str!("../../data/lights/market-child.toml"),
+    ),
+    (
+        "market-adult",
+        include_str!("../../data/lights/market-adult.toml"),
     ),
 ];
 
@@ -94,6 +105,11 @@ impl Layout {
         own.strings = strings.strings;
         own.topper = own.topper.or(strings.topper);
         Ok(own)
+    }
+
+    /// Whether any of its strings lights up what it hangs on.
+    pub fn casts(&self) -> bool {
+        self.strings.iter().any(|s| !s.lights.is_empty())
     }
 
     /// The middle of all it hangs.
@@ -147,8 +163,22 @@ mod tests {
             let lights = layout.strings.iter().flat_map(|s| &s.lights);
             let spots = lights.clone().filter(|l| matches!(l, Light::Spot(_)));
             assert!(lights.clone().count() < 200, "{name}");
-            assert!(spots.count() > 100, "{name}");
+            // A lone string lights nothing up.
+            let festive = layout.strings.len() > 1;
+            assert_eq!(spots.count() > 100, festive, "{name}");
+            assert_eq!(layout.casts(), festive, "{name}");
         }
+    }
+
+    #[test]
+    fn the_adults_market_has_one_string_left_and_its_bulbs_are_half_out() {
+        let layout = Layout::read("market-adult").unwrap();
+        let [string] = &layout.strings[..] else {
+            panic!("{} strings", layout.strings.len());
+        };
+        assert!(string.half_out && layout.topper.is_none());
+        let child = Layout::read("market-child").unwrap();
+        assert!(child.strings.len() > 30 && child.strings.iter().all(|s| !s.half_out));
     }
 
     #[test]
@@ -174,6 +204,27 @@ mod tests {
                 let (sin, cos) = longitude.to_radians().sin_cos();
                 let toward = -sin * (middle[0] - x) - cos * (middle[2] - z);
                 assert!(toward > 0.0, "{whose}: {light:?} shines away from it");
+            }
+        }
+    }
+
+    #[test]
+    fn the_lights_along_a_front_all_shine_the_same_way() {
+        // One that shines the other way lights the street, from inside.
+        let market = Layout::read("market-child").unwrap();
+        let round = |s: &&Line| s.name.starts_with("Corner tower") || s.name == "Stall";
+        let (rounds, fronts): (Vec<_>, Vec<_>) = (market.strings.iter())
+            .filter(|s| !s.lights.is_empty())
+            .partition(round);
+        assert_eq!((rounds.len(), fronts.len()), (3, 28));
+        for front in fronts {
+            let ways = front.lights.iter().map(|l| match *l {
+                Light::Spot([.., longitude, _]) => longitude.to_radians(),
+                Light::Point(_) => panic!("{}: a point on a front", front.name),
+            });
+            let ways: Vec<f32> = ways.collect();
+            for way in &ways {
+                assert!((way - ways[0]).cos() > 0.5, "{}: {ways:?}", front.name);
             }
         }
     }

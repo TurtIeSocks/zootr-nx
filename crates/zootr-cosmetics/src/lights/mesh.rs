@@ -16,8 +16,11 @@ const APART: f32 = 0.33;
 /// the painted palette's upper half.
 pub(super) const COLORS: usize = 4;
 
+/// Where on the painted palette the wire's color is, which doesn't glow.
+const DARK: [f32; 2] = swatch(0, true);
+
 /// Where on the painted palette a color is.
-fn swatch(column: usize, lower: bool) -> [f32; 2] {
+const fn swatch(column: usize, lower: bool) -> [f32; 2] {
     let row = if lower { 0.75 } else { 0.25 };
     [(column as f32 + 0.5) / COLORS as f32, row]
 }
@@ -69,8 +72,9 @@ impl Mesh {
         Ok(self.lod)
     }
 
-    /// A bulb hanging from `at`, in color `color` of [`COLORS`].
-    pub fn bulb(&mut self, at: V, color: usize) {
+    /// A bulb hanging from `at`, in color `color` of [`COLORS`], or out and
+    /// as dark as its wire.
+    pub fn bulb(&mut self, at: V, color: Option<usize>) {
         const SIDES: u32 = 6;
         // How far down each ring is, and how wide.
         const RINGS: [(f32, f32); 5] = [
@@ -80,16 +84,13 @@ impl Mesh {
             (-0.12, 0.028),
             (-0.145, 0.004),
         ];
+        let uv = color.map_or(DARK, |c| swatch(c, false));
         let first = self.lod.vertices.len();
         for (ring, (down, wide)) in (0u8..).zip(RINGS) {
             for side in 0..SIDES {
                 let (sin, cos) = (side as f32 / SIDES as f32 * TAU).sin_cos();
                 let normal = [cos, 0.6 - 0.4 * f32::from(ring), sin];
-                self.point(
-                    add(at, [cos * wide, down, sin * wide]),
-                    normal,
-                    swatch(color, false),
-                );
+                self.point(add(at, [cos * wide, down, sin * wide]), normal, uv);
             }
         }
         for ring in 0..RINGS.len() - 1 {
@@ -110,7 +111,7 @@ impl Mesh {
                 for side in 0..SIDES {
                     let (sin, cos) = (side as f32 / SIDES as f32 * TAU).sin_cos();
                     let out = add(scale(a, cos), scale(b, sin));
-                    self.point(add(*end, scale(out, THICK)), out, swatch(0, true));
+                    self.point(add(*end, scale(out, THICK)), out, DARK);
                 }
             }
             self.tube(first, SIDES as usize);
@@ -227,12 +228,21 @@ mod tests {
     #[test]
     fn a_bulb_hangs_under_its_wire_in_one_color() {
         let mut mesh = Mesh::new(0.0);
-        mesh.bulb([5.0, 10.0, 5.0], 2);
+        mesh.bulb([5.0, 10.0, 5.0], Some(2));
         let lod = mesh.done().unwrap();
         faces_out(&lod);
         let (lo, hi) = lod.bounds();
         assert!(hi[1] == 10.0 && lo[1] > 9.8, "{lo:?}..{hi:?}");
         assert!(lod.vertices.iter().all(|v| v.uv == [0.625, 0.25]));
+    }
+
+    #[test]
+    fn a_bulb_thats_out_is_as_dark_as_its_wire() {
+        let (mut bulb, mut wire) = (Mesh::new(0.0), Mesh::new(0.0));
+        bulb.bulb([0.0; 3], None);
+        wire.wire(&[[0.0; 3], [0.0, 3.0, 0.0]]);
+        let dark = wire.done().unwrap().vertices[0].uv;
+        assert!(bulb.done().unwrap().vertices.iter().all(|v| v.uv == dark));
     }
 
     #[test]
