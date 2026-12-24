@@ -13,6 +13,7 @@ use ounce_romfs::Romfs;
 
 use zootr_derive::nav::{bounds::Sight, kept};
 use zootr_game::checks::{self, ItemCheck};
+use zootr_game::known::AreaName;
 use zootr_game::placed;
 use zootr_live::dev::{body, stand};
 
@@ -42,9 +43,9 @@ pub(super) fn places(romfs: &Romfs, filter: &str) -> Result<()> {
 
 /// Every check, by its Banc folder: the placed holders, pickups among
 /// them, then gifts and scrubs.
-fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<String, Vec<ItemCheck>>> {
+fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<AreaName, Vec<ItemCheck>>> {
     let mut seen = HashSet::new();
-    let mut out: BTreeMap<String, Vec<ItemCheck>> = BTreeMap::new();
+    let mut out: BTreeMap<AreaName, Vec<ItemCheck>> = BTreeMap::new();
     for check in checks::scan(romfs)?
         .into_iter()
         .chain(zootr_logic::holders::roster::all(romfs)?)
@@ -52,7 +53,7 @@ fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<String, Vec<Ite
         if area.is_some_and(|a| !check.area.contains(a)) || !seen.insert(check.hash) {
             continue;
         }
-        out.entry(check.area.clone()).or_default().push(check);
+        out.entry(check.area).or_default().push(check);
     }
     Ok(out)
 }

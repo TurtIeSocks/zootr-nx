@@ -6,7 +6,7 @@ use ounce_formats::{par_map, terrain};
 use ounce_romfs::ModBuilder;
 
 use super::{Look, Mods};
-use crate::known::{actor, field, map};
+use crate::known::{actor, area, field};
 
 /// The ground texture that is snow.
 pub(super) const SNOW: u8 = 73;
@@ -32,8 +32,8 @@ pub(super) fn places() -> Vec<String> {
         field::KOKIRI_FOREST_01,
         field::LOST_WOOD_01,
         field::SACRED_FOREST_01,
-        map::ZORA_FOUNTAIN.name(),
-        map::ZORA_RIVER.name(),
+        area::ZORA_FOUNTAIN.name(),
+        area::ZORA_RIVER.name(),
     ]
     .map(|name| name.get().to_owned())
     .to_vec();

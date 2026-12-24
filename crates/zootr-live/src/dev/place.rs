@@ -181,7 +181,7 @@ pub fn nearest_first<'a>(
 mod tests {
     use super::*;
     use zootr_game::game::dev_dump;
-    use zootr_game::known::{field, map};
+    use zootr_game::known::{area, field, map};
 
     fn place(text: &str) -> Place {
         Place::parse(text).unwrap()
@@ -246,7 +246,7 @@ mod tests {
         let err = known(
             &place(&format!(
                 "{}/{}",
-                map::KOKIRI_FOREST,
+                area::KOKIRI_FOREST,
                 field::FRONT_DEKU_TREE
             )),
             &places,
@@ -257,7 +257,7 @@ mod tests {
             format!(
                 "{}/{} isn't an arrival point. Close: \
              {}/{}, {}/{}",
-                map::KOKIRI_FOREST,
+                area::KOKIRI_FOREST,
                 field::FRONT_DEKU_TREE,
                 map::KOKIRI_FOREST_CHILD,
                 field::FRONT_DEKU_TREE,

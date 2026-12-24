@@ -236,7 +236,7 @@ pub(super) fn entrances(
     if ids {
         let data = zootr_logic::logic::Data::read(romfs, &[])?;
         for (e, ages) in table.exits().iter().zip(data.arrives()) {
-            let leads = e.leads_to().unwrap_or("-");
+            let leads = e.leads_to().map_or("-", |to| to.get());
             let [next, init] = e.events();
             let kind = format!("{:?}", e.kind);
             let ages = match ages[..] {
@@ -605,7 +605,7 @@ fn unreached(
         let area = checks
             .iter()
             .find(|c| c.hash == *h)
-            .map_or("", |c| c.area.as_str());
+            .map_or("", |c| c.area.get());
         println!("  {item} at {h} ({area})");
     }
 }

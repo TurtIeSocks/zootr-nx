@@ -23,7 +23,7 @@ pub(super) fn table(cx: &Ctx, pool: &SpawnPool, w: &World) -> Result<Value> {
             "age": era.to_string(),
             "spawn": spawn,
             "name": start.name,
-            "area": kebab(start.area()),
+            "area": kebab(&start.area()),
             "region": kebab(&pool.region(start).replace('_', "")),
             "place": cx.names.place(place),
         }));

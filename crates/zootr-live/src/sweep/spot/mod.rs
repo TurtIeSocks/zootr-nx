@@ -29,7 +29,7 @@ use zootr_derive::nav::{self as graphs, Level};
 use zootr_edits::carpenters::guards;
 use zootr_edits::shops;
 use zootr_game::gamedata::{GameData, got_flag};
-use zootr_game::known::{FlagName, ItemName, MapName, flag};
+use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag};
 use zootr_game::names::slug;
 use zootr_game::placed::Placement;
 use zootr_game::savefile::Change;
@@ -367,7 +367,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         }
         // Held before the teleport, so the map change stands the guards
         // down as it would in a seed.
-        if let Some(card) = guards::guard_card(&p.spot.area, p.trigger.steps())
+        if let Some(card) = guards::guard_card(&AreaName::of(&p.spot.area), p.trigger.steps())
             && !self.holds(card)?
         {
             let gd = self.gd;
@@ -768,7 +768,7 @@ mod tests {
     use super::*;
     use crate::sweep::plan::Steps;
     use oot_api::{SageOfSpirit, SubEventGetSwordBigGoron};
-    use zootr_game::known::{actor, map, scene};
+    use zootr_game::known::{actor, area, scene};
 
     #[test]
     fn a_use_that_never_left_a_far_landing_voided() {
@@ -820,15 +820,15 @@ mod tests {
         let last = SubEventGetSwordBigGoron::Step11;
         let biggoron = vec![zootr_ids::steps::named(last)];
         assert_eq!(
-            presets(&at(map::DEATH_MOUNTAIN_TRAIL, biggoron)),
+            presets(&at(area::DEATH_MOUNTAIN_TRAIL, biggoron)),
             ["Flag".to_owned(), zootr_ids::steps::saving(last)]
         );
         // The guards never read the save copy: the card stands them down.
-        assert_eq!(presets(&at(map::GERUDO_FORTRESS, vec![])), ["Flag"]);
+        assert_eq!(presets(&at(area::GERUDO_FORTRESS, vec![])), ["Flag"]);
         let step04 = SageOfSpirit::Step04;
         let named = vec![zootr_ids::steps::named(step04)];
         assert_eq!(
-            presets(&at(map::GERUDO_FORTRESS, named)),
+            presets(&at(area::GERUDO_FORTRESS, named)),
             ["Flag", &zootr_ids::steps::saving(step04)]
         );
     }

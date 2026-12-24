@@ -496,7 +496,7 @@ fn copies(names: &Namer) -> Result<BTreeMap<&'static str, &'static str>> {
         .map(|copy| {
             let dungeon =
                 zootr_content::map_copies::dungeon(&copy).context("a copy has a dungeon")?;
-            Ok((names.item(&copy)?, zootr_ids::areas::area(dungeon.name())?))
+            Ok((names.item(&copy)?, zootr_ids::areas::area(&dungeon.area())?))
         })
         .collect()
 }
@@ -941,7 +941,10 @@ mod tests {
         // The silver rupee spots are named, but Archipelago holds the
         // setting that deals them, so its export has none.
         for (map, _, spot) in zootr_logic::holders::silver::spots(&romfs).unwrap() {
-            areas.insert(spot, zootr_ids::areas::area(map).unwrap());
+            areas.insert(
+                spot,
+                zootr_ids::areas::area(&zootr_logic::entrances::shared_area(map)).unwrap(),
+            );
         }
         // A check that keeps its item on every seed is named, but never
         // dealt: Bonooru's song (EIE row 26).

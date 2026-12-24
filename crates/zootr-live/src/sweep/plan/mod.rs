@@ -17,7 +17,7 @@ use zootr_edits::{pickups, scrubs, shops};
 use zootr_game::checks::CHEST;
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{ActorName, FlagName, ItemName, MapName, item};
+use zootr_game::known::{ActorName, AreaName, FlagName, ItemName, MapName, item};
 use zootr_game::placed::{self, Placement, Pose};
 use zootr_game::rsdb;
 use zootr_game::warp::{self, Side};
@@ -56,7 +56,11 @@ fn placed_in(maps: &Maps, hash: u64, first: bool) -> Option<PlacedIn<'_>> {
 }
 
 /// What `by` holds for `map` of `area`.
-fn in_map<'a, T>(by: &'a HashMap<String, Maps<Vec<T>>>, area: &str, map: &MapName) -> &'a [T] {
+fn in_map<'a, T>(
+    by: &'a HashMap<AreaName, Maps<Vec<T>>>,
+    area: &AreaName,
+    map: &MapName,
+) -> &'a [T] {
     (by.get(area).and_then(|m| m.get(map))).map_or(&[], Vec::as_slice)
 }
 
@@ -282,7 +286,7 @@ pub fn givers(romfs: &Romfs) -> Result<HashMap<u64, (MapName, [f32; 3])>> {
 /// What planning has read so far, each part when first asked for.
 struct Planner<'a> {
     romfs: &'a Romfs,
-    areas: HashMap<String, Maps>,
+    areas: HashMap<AreaName, Maps>,
     catalogue: Option<Catalogue>,
     /// Every event the game can start by name, with the flow file and
     /// entry point it runs: both empty for a scene that runs its own flow,
@@ -310,12 +314,12 @@ struct Planner<'a> {
     gamedata: Option<GameData>,
     flows: Option<Flows>,
     /// Where each red ice stands, by area, then map.
-    ice: HashMap<String, Maps<Vec<[f32; 3]>>>,
+    ice: HashMap<AreaName, Maps<Vec<[f32; 3]>>>,
     /// Where each hammer pillar stands, by area, then map.
-    pillars: HashMap<String, Maps<Vec<[f32; 3]>>>,
+    pillars: HashMap<AreaName, Maps<Vec<[f32; 3]>>>,
     /// Where every pot, crate and rock stands, a check this seed or not, by
     /// area, then map: a swing breaks either kind.
-    breaking: HashMap<String, Maps<Vec<[f32; 3]>>>,
+    breaking: HashMap<AreaName, Maps<Vec<[f32; 3]>>>,
     /// Every placement of each map asked for, read once.
     placed: HashMap<MapName, Rc<[Placement]>>,
 }
@@ -384,17 +388,17 @@ impl Planner<'_> {
         })
     }
 
-    /// The poses of every map in Banc folder `area`.
-    fn maps(&mut self, area: &str) -> Result<&Maps> {
+    /// The poses of every map in `area`.
+    fn maps(&mut self, area: &AreaName) -> Result<&Maps> {
         if !self.areas.contains_key(area) {
             let maps = placed::poses_in(self.romfs, area)?;
-            self.areas.insert(area.to_owned(), maps);
+            self.areas.insert(*area, maps);
             let ice = placed::spots_in(self.romfs, area, &kinds::RED_ICE)?;
-            self.ice.insert(area.to_owned(), ice);
+            self.ice.insert(*area, ice);
             let pillars = placed::spots_in(self.romfs, area, &[wield::PILLAR])?;
-            self.pillars.insert(area.to_owned(), pillars);
+            self.pillars.insert(*area, pillars);
             let breaking = placed::spots_where(self.romfs, area, |p| pickups::broken(&p.name))?;
-            self.breaking.insert(area.to_owned(), breaking);
+            self.breaking.insert(*area, breaking);
         }
         Ok(&self.areas[area])
     }
@@ -413,13 +417,14 @@ impl Planner<'_> {
             (vec![], raise)
         };
         // Not `maps`' own return: it would hold `self` across `wield`.
-        self.maps(&spot.area)?;
-        let found = placed_in(&self.areas[&spot.area], spot.hash, age.unwrap_or(true));
+        let area = AreaName::of(&spot.area);
+        self.maps(&area)?;
+        let found = placed_in(&self.areas[&area], spot.hash, age.unwrap_or(true));
         let scrub = spot.holder.starts_with(scrubs::HOLDER);
         Ok(match found {
             None => {
                 let kind = kinds::word(&spot.holder).unwrap_or(&spot.holder);
-                let why = format!("{kind} not found in {}", spot.area);
+                let why = format!("{kind} not found in {area}");
                 (Trigger::Skip(why), None, Side::Front)
             }
             Some((map, poses, pose, era)) => {
@@ -440,7 +445,7 @@ impl Planner<'_> {
                 // Every breakable near, not only this seed's: the crater
                 // box's roll broke the Gold Skulltula box beside it, its
                 // drop no check, 33 times (other machine, 2026-11-17).
-                let breaking = in_map(&self.breaking, &spot.area, &map);
+                let breaking = in_map(&self.breaking, &area, &map);
                 let near_at = around(face, breaking);
                 let act = kinds::kind_of(&spot.holder).and_then(|k| k.act);
                 let sides = match act {
@@ -518,7 +523,7 @@ mod tests {
     use oot_api::Check;
 
     use std::sync::OnceLock;
-    use zootr_game::known::{actor, field, flag, map};
+    use zootr_game::known::{actor, area, field, flag};
 
     use super::*;
     use zootr_ids::settings::{self, OpenForest, Setting, Settings, Skip};
@@ -697,7 +702,7 @@ mod tests {
                 continue;
             };
             opens += 1;
-            let poses = placed::poses_in(&romfs, &p.spot.area).unwrap();
+            let poses = placed::poses_in(&romfs, &AreaName::of(&p.spot.area)).unwrap();
             let (lo, hi) =
                 poses[map]
                     .values()
@@ -730,7 +735,7 @@ mod tests {
         };
         let spot = Spot {
             hash: 1,
-            area: map::KOKIRI_FOREST.to_string(),
+            area: area::KOKIRI_FOREST.to_string(),
             holder: "Nobody".into(),
             ..Default::default()
         };
@@ -746,7 +751,7 @@ mod tests {
         let planned = plan(&romfs, &[chest]).unwrap();
         assert_eq!(
             planned[0].trigger,
-            Trigger::Skip(format!("chest not found in {}", map::KOKIRI_FOREST))
+            Trigger::Skip(format!("chest not found in {}", area::KOKIRI_FOREST))
         );
     }
 
@@ -765,12 +770,12 @@ mod tests {
             at(
                 Check::KFNearKnowItAllHouseChildPot1.hash(),
                 actor::OBJ_POT_A_01,
-                map::KOKIRI_FOREST,
+                area::KOKIRI_FOREST,
             ),
             at(
                 Check::DMCWallFreestandingPoH.hash(),
                 item::OBJ_HEART_PIECE,
-                map::DEATH_MOUNTAIN_CRATER,
+                area::DEATH_MOUNTAIN_CRATER,
             ),
         ];
         let planned = plan(&romfs, &spots).unwrap();
@@ -789,7 +794,7 @@ mod tests {
         };
         // Gerudo Valley's pot, with a pot 1.6 m off to its one side and
         // another 2.4 m off to its other: its sword swing broke both.
-        let area = map::GERUDO_VALLEY.to_string();
+        let area = area::GERUDO_VALLEY.to_string();
         let at = |hash, item: &str| Spot {
             hash,
             area: area.clone(),
@@ -807,7 +812,7 @@ mod tests {
             panic!("{:?}", planned[0].trigger);
         };
         assert_eq!(near, &["Item_B", "Item_C"], "nearest first");
-        let poses = &placed::poses_in(&romfs, &area).unwrap()[map];
+        let poses = &placed::poses_in(&romfs, &AreaName::of(&area)).unwrap()[map];
         let [pot, left, right] = [0, 1, 2].map(|i| &poses[&spots[i].hash]);
         // From the side it lands on, neither lies past the holder from Link.
         let held = warp::facing(&spots[0].holder, pot);
@@ -835,7 +840,7 @@ mod tests {
         // The crater's box, and 1.9 m off the box a Gold Skulltula hides in.
         let spot = Spot {
             hash: Check::DMCNearDMTCrate2.hash(),
-            area: map::DEATH_MOUNTAIN_CRATER.to_string(),
+            area: area::DEATH_MOUNTAIN_CRATER.to_string(),
             holder: actor::OBJ_BROKEN_BOX_A_01.to_string(),
             ..Default::default()
         };
@@ -845,7 +850,7 @@ mod tests {
         };
         // Its left lies over lava: the right comes next, the box's line last.
         assert_eq!(sides, &[Side::Left, Side::Right, Side::Front, Side::Back]);
-        let poses = &placed::poses_in(&romfs, &spot.area).unwrap();
+        let poses = &placed::poses_in(&romfs, &AreaName::of(&spot.area)).unwrap();
         let held = warp::facing(&spot.holder, &poses[map][&spot.hash]);
         let link = warp::landing_at(&held, planned[0].side, 1.0);
         // Off the roll's line by more than a box: its run-up starts 1.4 m

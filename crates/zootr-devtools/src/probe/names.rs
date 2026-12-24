@@ -35,7 +35,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
     let spots: Vec<Spot> = (mine.iter())
         .map(|c| Spot {
             hash: c.hash,
-            area: c.area.clone(),
+            area: c.area.to_string(),
             ..Default::default()
         })
         .collect();

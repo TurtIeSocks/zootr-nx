@@ -16,7 +16,7 @@ use ounce_romfs::ModBuilder;
 
 use crate::actors::{ACTOR_INFO, GAME_ACTOR_INFO, insert, row};
 use crate::checks::{gate_eager, placement, triple};
-use crate::known::{MapName, actor, field, map};
+use crate::known::{AreaName, MapName, actor, area, field, map};
 use crate::modded::Mods;
 use zootr_game::placed::static_file;
 use zootr_game::saved::{self, Bool, Saved};
@@ -27,7 +27,7 @@ use layout::Layout;
 struct Town {
     map: &'static MapName,
     /// The folder its files are in.
-    area: &'static MapName,
+    area: &'static AreaName,
     /// The map whose list of unseen lights it's lit by: its own, but where
     /// the game has one list for both ages.
     lit: &'static MapName,
@@ -41,42 +41,42 @@ struct Town {
 const TOWNS: [Town; 8] = [
     Town {
         map: map::KAKARIKO_VILLAGE_CHILD,
-        area: map::KAKARIKO_VILLAGE,
+        area: area::KAKARIKO_VILLAGE,
         lit: map::KAKARIKO_VILLAGE_CHILD,
         layout: "kakariko-village-child",
         n: 1,
     },
     Town {
         map: map::KAKARIKO_VILLAGE_ADULT,
-        area: map::KAKARIKO_VILLAGE,
+        area: area::KAKARIKO_VILLAGE,
         lit: map::KAKARIKO_VILLAGE_ADULT,
         layout: "kakariko-village-adult",
         n: 2,
     },
     Town {
         map: map::MARKET_CHILD,
-        area: map::MARKET,
+        area: area::MARKET,
         lit: map::MARKET_CHILD,
         layout: "market-child",
         n: 3,
     },
     Town {
         map: map::MARKET_ADULT,
-        area: map::MARKET,
+        area: area::MARKET,
         lit: map::MARKET_ADULT,
         layout: "market-adult",
         n: 4,
     },
     Town {
         map: map::KOKIRI_FOREST_CHILD,
-        area: map::KOKIRI_FOREST,
+        area: area::KOKIRI_FOREST,
         lit: map::KOKIRI_FOREST_CHILD,
         layout: "kokiri-forest",
         n: 5,
     },
     Town {
         map: map::KOKIRI_FOREST_ADULT,
-        area: map::KOKIRI_FOREST,
+        area: area::KOKIRI_FOREST,
         lit: map::KOKIRI_FOREST_CHILD,
         layout: "kokiri-forest",
         n: 6,
@@ -84,14 +84,14 @@ const TOWNS: [Town; 8] = [
     // Lon Lon Ranch is a part of the field.
     Town {
         map: map::HYRULE_FIELD_CHILD,
-        area: map::HYRULE_FIELD,
+        area: area::HYRULE_FIELD,
         lit: map::HYRULE_FIELD_CHILD,
         layout: "lon-lon-ranch",
         n: 7,
     },
     Town {
         map: map::HYRULE_FIELD_ADULT,
-        area: map::HYRULE_FIELD,
+        area: area::HYRULE_FIELD,
         lit: map::HYRULE_FIELD_CHILD,
         layout: "lon-lon-ranch",
         n: 8,

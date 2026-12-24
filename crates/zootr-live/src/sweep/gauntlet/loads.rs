@@ -15,6 +15,7 @@ use zootr_game::known::MapName;
 use zootr_game::placed;
 use zootr_ids::settings::Settings;
 use zootr_logic::gates;
+use zootr_logic::shape::cached;
 
 /// The item kinds a load deals, one a risk class: lines, gear, quest,
 /// dungeon, health and two counted bundles (#545's was ammo).
@@ -65,10 +66,8 @@ pub fn holders(
         .iter()
         .filter(|c| made.contains(&c.hash))
     {
-        if !areas.contains_key(&c.area) {
-            areas.insert(c.area.clone(), placed::poses_in(romfs, &c.area)?);
-        }
-        let maps: Vec<&MapName> = (areas[&c.area].iter())
+        let poses = cached(&mut areas, c.area, || placed::poses_in(romfs, &c.area))?;
+        let maps: Vec<&MapName> = (poses.iter())
             .filter(|(_, poses)| poses.contains_key(&c.hash))
             .map(|(map, _)| map)
             .collect();

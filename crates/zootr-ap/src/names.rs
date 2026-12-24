@@ -49,7 +49,7 @@ pub fn locations(romfs: &Romfs, checks: &[ItemCheck]) -> Result<BTreeMap<u64, St
     for c in checks {
         spots.push(Spot {
             hash: c.hash,
-            area: c.area.clone(),
+            area: c.area.to_string(),
             holder: c.holder.clone(),
             vanilla: c.item.to_string(),
             chest_name: item(&c.item, false)?.to_owned(),
@@ -140,7 +140,7 @@ fn apart(romfs: &Romfs, checks: &[ItemCheck], names: &mut BTreeMap<u64, String>)
             .unwrap_or_default();
         spots.push(Spot {
             hash: c.hash,
-            area: c.area.clone(),
+            area: c.area.to_string(),
             chest_name: what.trim().to_owned(),
             ..Default::default()
         });

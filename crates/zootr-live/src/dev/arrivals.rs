@@ -6,9 +6,9 @@ use std::collections::BTreeSet;
 use serde::Serialize;
 
 use super::Place;
-use zootr_game::known::{MapName, Name, field, map};
-use zootr_game::placed::{ADULT, CHILD};
+use zootr_game::known::{AreaName, MapName, Name, area, field, map};
 use zootr_ids::dungeon::Dungeon;
+use zootr_logic::entrances::shared_area;
 use zootr_logic::tools::words;
 
 /// An arrival point, as the dev panel lists it.
@@ -26,11 +26,11 @@ pub struct Arrival {
 /// The last fight's arena, which holds no check and so has no area name.
 const ARENA: &MapName = map::FINAL_BATTLE_FIELD;
 
-/// Where the panel lists the dungeon at `folder`: by the dungeons' order,
+/// Where the panel lists the dungeon at `area`: by the dungeons' order,
 /// the last fight's arena after them. `None` for an area.
-fn dungeon_row(folder: &str) -> Option<usize> {
-    let arena = (folder == ARENA.get()).then_some(Dungeon::ALL.len());
-    Dungeon::from_name(folder).map(|d| d as usize).or(arena)
+fn dungeon_row(area: &AreaName) -> Option<usize> {
+    let arena = (*area == *ARENA.get()).then_some(Dungeon::ALL.len());
+    Dungeon::from_name(area).map(|d| d as usize).or(arena)
 }
 
 /// The ways into a dungeon that aren't its front.
@@ -47,10 +47,10 @@ const WAYS: [(&Name, &str); 3] = [
 
 /// What an arrival outside the dungeons is called.
 enum Label {
-    /// The side of a neighbour, by its map.
-    Side(&'static MapName),
+    /// The side of a neighbour.
+    Side(&'static AreaName),
     /// The dungeon it comes out of, and which way into it.
-    Way(&'static MapName, &'static str),
+    Way(&'static AreaName, &'static str),
     /// Its own words, where a neighbour's name doesn't tell it apart.
     Called(&'static str),
 }
@@ -59,67 +59,70 @@ use Label::{Called, Side, Way};
 /// Every arrival outside the dungeons.
 const SIDES: &[(&Name, Label)] = &[
     // Death Mountain Crater
-    (field::CRATER_GORON_CITY_SIDE, Side(map::GORON_CITY)),
+    (field::CRATER_GORON_CITY_SIDE, Side(area::GORON_CITY)),
     (
         field::CRATER_MOUNTAIN_TRAIL_SIDE,
-        Side(map::DEATH_MOUNTAIN_TRAIL),
+        Side(area::DEATH_MOUNTAIN_TRAIL),
     ),
-    (field::OUTSIDE_OF_FIRE_TEMPLE, Side(map::FIRE_TEMPLE)),
+    (field::OUTSIDE_OF_FIRE_TEMPLE, Side(area::FIRE_TEMPLE)),
     // Death Mountain Trail
     (
         field::MOUNTAIN_TRAIL_CRATER_SIDE,
-        Side(map::DEATH_MOUNTAIN_CRATER),
+        Side(area::DEATH_MOUNTAIN_CRATER),
     ),
     (
         field::MOUNTAIN_TRAIL_DODONGO_CAVERN_SIDE,
-        Side(map::DODONGO_CAVERN),
+        Side(area::DODONGO_CAVERN),
     ),
-    (field::MOUNTAIN_TRAIL_GORON_CITY_SIDE, Side(map::GORON_CITY)),
+    (
+        field::MOUNTAIN_TRAIL_GORON_CITY_SIDE,
+        Side(area::GORON_CITY),
+    ),
     (
         field::MOUNTAIN_TRAIL_KAKARIKO_SIDE,
-        Side(map::KAKARIKO_VILLAGE),
+        Side(area::KAKARIKO_VILLAGE),
     ),
     // Desert Colossus
     (
         field::DESERT_COLOSSUS_FROM_HOUNTED_WASTELAND,
-        Side(map::HOUNTED_WASTELAND),
+        Side(area::HOUNTED_WASTELAND),
     ),
     (
         field::DESERT_COLOSSUS_FROM_SPIRIT_TEMPLE_ENTRANCE,
-        Side(map::SPIRIT_TEMPLE),
+        Side(area::SPIRIT_TEMPLE),
     ),
     (
         field::DESERT_COLOSSUS_FROM_SPIRIT_TEMPLE_LEFT_HAND,
-        Way(map::SPIRIT_TEMPLE, LEFT_HAND),
+        Way(area::SPIRIT_TEMPLE, LEFT_HAND),
     ),
     (
         field::DESERT_COLOSSUS_FROM_SPIRIT_TEMPLE_RIGHT_HAND,
-        Way(map::SPIRIT_TEMPLE, RIGHT_HAND),
+        Way(area::SPIRIT_TEMPLE, RIGHT_HAND),
     ),
     // Outside Ganon's Castle
-    (field::GANON_CASTLE_ENTRANCE, Side(map::MARKET)),
+    (field::GANON_CASTLE_ENTRANCE, Side(area::MARKET)),
     (
         field::GANON_CASTLE_ENTRANCE_FROM_INSIDE,
-        Side(map::INSIDE_GANON_CASTLE),
+        Side(area::INSIDE_GANON_CASTLE),
     ),
     // Gerudo's Fortress
     (
         field::GERUDO_FORTRESS_FROM_GERUDO_TRAINING_GROUND,
-        Side(map::GERUDO_TRAINING_GROUND),
+        Side(area::GERUDO_TRAINING_GROUND),
     ),
     (
         field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY,
-        Side(map::GERUDO_VALLEY),
+        Side(area::GERUDO_VALLEY),
     ),
     (
         field::GERUDO_FORTRESS_FROM_HOUNTED_WASTELAND,
-        Side(map::HOUNTED_WASTELAND),
+        Side(area::HOUNTED_WASTELAND),
     ),
     // Gerudo Valley
-    (field::GERUDO_VALLEY_ENTRANCE, Side(map::HYRULE_FIELD)),
+    (field::GERUDO_VALLEY_ENTRANCE, Side(area::HYRULE_FIELD)),
     (
         field::GERUDO_VALLEY_FROM_GERUDO_FORTRESS,
-        Side(map::GERUDO_FORTRESS),
+        Side(area::GERUDO_FORTRESS),
     ),
     (
         field::GERUDO_VALLEY_FROM_LAKE_HYLIA,
@@ -128,54 +131,57 @@ const SIDES: &[(&Name, Label)] = &[
     // Goron City
     (
         field::GORON_CITY_CRATER_SIDE,
-        Side(map::DEATH_MOUNTAIN_CRATER),
+        Side(area::DEATH_MOUNTAIN_CRATER),
     ),
     (
         field::GORON_CITY_LOST_WOOD_SIDE_BEFORE,
-        Side(map::LOST_WOOD),
+        Side(area::LOST_WOOD),
     ),
     (
         field::GORON_CITY_MOUNTAIN_TRAIL_SIDE,
-        Side(map::DEATH_MOUNTAIN_TRAIL),
+        Side(area::DEATH_MOUNTAIN_TRAIL),
     ),
     // Graveyard
-    (field::GRAVE_YARD_KAKARIKO_SIDE, Side(map::KAKARIKO_VILLAGE)),
+    (
+        field::GRAVE_YARD_KAKARIKO_SIDE,
+        Side(area::KAKARIKO_VILLAGE),
+    ),
     (
         field::GRAVE_YARD_KAKARIKO_WINDMILL_SIDE,
         Called("Windmill Side"),
     ),
     (
         field::GRAVE_YARD_SHADOW_TEMPLE_SIDE,
-        Side(map::SHADOW_TEMPLE),
+        Side(area::SHADOW_TEMPLE),
     ),
     // Haunted Wasteland
     (
         field::HOUNTED_WASTELAND_FROM_DESERT_COLOSSUS,
-        Side(map::DESERT_COLOSSUS),
+        Side(area::DESERT_COLOSSUS),
     ),
     (
         field::HOUNTED_WASTELAND_FROM_GERUDO_FORTRESS,
-        Side(map::GERUDO_FORTRESS),
+        Side(area::GERUDO_FORTRESS),
     ),
     // Hyrule Castle
-    (field::HYRULE_CASTLE_ENTRANCE, Side(map::MARKET)),
+    (field::HYRULE_CASTLE_ENTRANCE, Side(area::MARKET)),
     // Hyrule Field, whose map holds Lake Hylia and the castle's road too
     (
         field::HYRULE_FIELD_FRONT_OF_GERUDO_VALLEY,
-        Side(map::GERUDO_VALLEY),
+        Side(area::GERUDO_VALLEY),
     ),
     (
         field::HYRULE_FIELD_FRONT_OF_KAKARIKO_VILLAGE,
-        Side(map::KAKARIKO_VILLAGE),
+        Side(area::KAKARIKO_VILLAGE),
     ),
     (
         field::HYRULE_FIELD_FRONT_OF_LOST_WOOD_BRIDGE,
-        Side(map::KOKIRI_FOREST),
+        Side(area::KOKIRI_FOREST),
     ),
-    (field::HYRULE_FIELD_FRONT_OF_MARKET, Side(map::MARKET)),
+    (field::HYRULE_FIELD_FRONT_OF_MARKET, Side(area::MARKET)),
     (
         field::HYRULE_FIELD_FRONT_OF_ZORA_RIVER,
-        Side(map::ZORA_RIVER),
+        Side(area::ZORA_RIVER),
     ),
     (
         field::HYRULE_FIELD_FRONT_OF_ZORA_RIVER_UNDER_WATER,
@@ -194,53 +200,53 @@ const SIDES: &[(&Name, Label)] = &[
         Called("Lake Hylia (Zora's Domain Side)"),
     ),
     // Kakariko Village
-    (field::KAKARIKO_VILLAGE_ENTRANCE, Side(map::HYRULE_FIELD)),
-    (field::KAKARIKO_GRAVE_YARD_SIDE, Side(map::GRAVEYARD)),
+    (field::KAKARIKO_VILLAGE_ENTRANCE, Side(area::HYRULE_FIELD)),
+    (field::KAKARIKO_GRAVE_YARD_SIDE, Side(area::GRAVEYARD)),
     (
         field::KAKARIKO_WINDMILL_GRAVE_YARD_SIDE,
         Called("Windmill (Graveyard Side)"),
     ),
     (
         field::KAKARIKO_MOUNTAIN_TRAIL_SIDE,
-        Side(map::DEATH_MOUNTAIN_TRAIL),
+        Side(area::DEATH_MOUNTAIN_TRAIL),
     ),
     (field::KAKARIKO_WELL_SIDE, Called("Well Side")),
     // Kokiri Forest
-    (field::FRONT_DEKU_TREE, Side(map::INSIDE_THE_DEKU_TREE)),
+    (field::FRONT_DEKU_TREE, Side(area::INSIDE_THE_DEKU_TREE)),
     (
         field::KOKIRI_FOREST_FRONT_OF_LOST_WOOD,
-        Side(map::LOST_WOOD),
+        Side(area::LOST_WOOD),
     ),
     (
         field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD,
-        Side(map::HYRULE_FIELD),
+        Side(area::HYRULE_FIELD),
     ),
     // Lost Woods
-    (field::LOST_WOOD_ENTRANCE, Side(map::KOKIRI_FOREST)),
+    (field::LOST_WOOD_ENTRANCE, Side(area::KOKIRI_FOREST)),
     (
         field::LOST_WOOD_FRONT_OF_SACRED_FOREST_MEADOW,
-        Side(map::SACRED_FOREST_MEADOW),
+        Side(area::SACRED_FOREST_MEADOW),
     ),
     (
         field::LOST_WOOD_GORON_CITY_SIDE_BEFORE,
-        Side(map::GORON_CITY),
+        Side(area::GORON_CITY),
     ),
-    (field::LOST_WOOD_ZORA_RIVER_SIDE, Side(map::ZORA_RIVER)),
+    (field::LOST_WOOD_ZORA_RIVER_SIDE, Side(area::ZORA_RIVER)),
     // Market
-    (field::MARKET_ENTRANCE, Side(map::HYRULE_FIELD)),
+    (field::MARKET_ENTRANCE, Side(area::HYRULE_FIELD)),
     (
         field::MARKET_ENTRANCE_FROM_CASTLE,
-        Side(map::INSIDE_GANON_CASTLE),
+        Side(area::INSIDE_GANON_CASTLE),
     ),
     (
         field::MARKET_FRONT_OF_HYRULE_CASTLE,
-        Side(map::HYRULE_CASTLE),
+        Side(area::HYRULE_CASTLE),
     ),
     // Sacred Forest Meadow
-    (field::OUTSIDE_OF_FOREST_TEMPLE, Side(map::FOREST_TEMPLE)),
+    (field::OUTSIDE_OF_FOREST_TEMPLE, Side(area::FOREST_TEMPLE)),
     (
         field::SACRED_FOREST_MEADOW_FRONT_OF_LOST_WOOD,
-        Side(map::LOST_WOOD),
+        Side(area::LOST_WOOD),
     ),
     // Zora's Domain
     (
@@ -249,48 +255,45 @@ const SIDES: &[(&Name, Label)] = &[
     ),
     (
         field::ZORA_DOMAIN_FROM_ZORA_FOUNTAIN,
-        Side(map::ZORA_FOUNTAIN),
+        Side(area::ZORA_FOUNTAIN),
     ),
-    (field::ZORA_DOMAIN_FROM_ZORA_RIVER, Side(map::ZORA_RIVER)),
+    (field::ZORA_DOMAIN_FROM_ZORA_RIVER, Side(area::ZORA_RIVER)),
     // Zora's Fountain
-    (field::ZORA_FOUNTAIN_FROM_ICE_CAVERN, Side(map::ICE_CAVERN)),
+    (field::ZORA_FOUNTAIN_FROM_ICE_CAVERN, Side(area::ICE_CAVERN)),
     (
         field::ZORA_FOUNTAIN_FROM_ICE_CAVERN_BACKDOOR,
-        Way(map::ICE_CAVERN, BACK_DOOR),
+        Way(area::ICE_CAVERN, BACK_DOOR),
     ),
     (
         field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY,
-        Side(map::INSIDE_JABU_JABU_BELLY),
+        Side(area::INSIDE_JABU_JABU_BELLY),
     ),
     (
         field::ZORA_FOUNTAIN_FROM_ZORA_DOMAIN,
-        Side(map::ZORA_DOMAIN),
+        Side(area::ZORA_DOMAIN),
     ),
     // Zora's River
-    (field::ZORA_RIVER_ENTRANCE, Side(map::HYRULE_FIELD)),
+    (field::ZORA_RIVER_ENTRANCE, Side(area::HYRULE_FIELD)),
     (
         field::ZORA_RIVER_ENTRANCE_UNDER_WATER,
         Called("Hyrule Field Side (Underwater)"),
     ),
-    (field::ZORA_RIVER_FROM_ZORA_DOMAIN, Side(map::ZORA_DOMAIN)),
-    (field::ZORA_RIVER_LOST_WOOD_SIDE, Side(map::LOST_WOOD)),
+    (field::ZORA_RIVER_FROM_ZORA_DOMAIN, Side(area::ZORA_DOMAIN)),
+    (field::ZORA_RIVER_LOST_WOOD_SIDE, Side(area::LOST_WOOD)),
 ];
 
 /// The Market's side of the castle road, which adult Hyrule Field's map
 /// holds too: there it needs its area's name.
 const CASTLE_ROAD: &Name = field::MARKET_FRONT_OF_HYRULE_CASTLE;
 
-/// `map` without its age or its alternative state.
-fn folder(map: &str) -> &str {
-    let map = zootr_game::world::plain_map(map);
-    (map.strip_suffix(CHILD))
-        .or_else(|| map.strip_suffix(ADULT))
-        .unwrap_or(map)
+/// The area `p` arrives in, whatever the age.
+fn area_of(p: &Place) -> AreaName {
+    shared_area(&MapName::of(&p.map))
 }
 
-/// The area's name, or its folder's words when we have none.
-fn area(folder: &str) -> String {
-    zootr_ids::areas::area(folder).map_or_else(|_| words(folder), str::to_owned)
+/// What `area` is called, or its own words when we have no name for it.
+fn called(area: &AreaName) -> String {
+    zootr_ids::areas::area(area).map_or_else(|_| words(area), str::to_owned)
 }
 
 /// What `table` holds for `spot`.
@@ -300,17 +303,17 @@ fn find<'a, T>(table: &'a [(&Name, T)], spot: &str) -> Option<&'a T> {
         .map(|(_, held)| held)
 }
 
-/// What an arrival in `folder`, outside the dungeons, is called, if we
+/// What an arrival in `area`, outside the dungeons, is called, if we
 /// named it.
-fn side(folder: &str, spot: &str) -> Option<String> {
+fn side(area: &AreaName, spot: &str) -> Option<String> {
     let name = match find(SIDES, spot)? {
-        Side(neighbour) => format!("{} Side", area(neighbour)),
-        Way(dungeon, way) => format!("{} ({way})", area(dungeon)),
+        Side(neighbour) => format!("{} Side", called(neighbour)),
+        Way(dungeon, way) => format!("{} ({way})", called(dungeon)),
         Called(name) => (*name).into(),
     };
-    let away = spot == CASTLE_ROAD.get() && folder == map::HYRULE_FIELD.get();
+    let away = spot == CASTLE_ROAD.get() && area == area::HYRULE_FIELD;
     Some(match away {
-        true => format!("{} ({name})", area(map::MARKET)),
+        true => format!("{} ({name})", called(area::MARKET)),
         false => name,
     })
 }
@@ -321,21 +324,21 @@ fn side(folder: &str, spot: &str) -> Option<String> {
 pub fn arrivals(places: &BTreeSet<Place>) -> Vec<Arrival> {
     let mut rows: Vec<(usize, Arrival)> = (places.iter())
         .map(|p| {
-            let folder = folder(&p.map);
-            let dungeon = dungeon_row(folder);
+            let stands = area_of(p);
+            let dungeon = dungeon_row(&stands);
             let (area, name) = match dungeon {
                 Some(_) => {
                     let way =
                         find(&WAYS, &p.spot).map_or_else(String::new, |way| format!(" ({way})"));
-                    let name = match folder == ARENA.get() {
+                    let name = match stands == *ARENA.get() {
                         true => "Final Battlefield".into(),
-                        false => area(folder),
+                        false => called(&stands),
                     };
                     (None, format!("{name}{way}"))
                 }
                 None => (
-                    Some(area(folder)),
-                    side(folder, &p.spot).unwrap_or_else(|| words(&p.spot)),
+                    Some(called(&stands)),
+                    side(&stands, &p.spot).unwrap_or_else(|| words(&p.spot)),
                 ),
             };
             let place = p.to_string();
@@ -371,13 +374,11 @@ mod tests {
     fn every_arrival_in_the_game_is_named() {
         let Some(romfs) = dev_dump() else { return };
         for p in &places(&romfs).unwrap() {
-            let dungeon = dungeon_row(folder(&p.map)).is_some();
+            let area = area_of(p);
+            let dungeon = dungeon_row(&area).is_some();
+            assert!(dungeon || side(&area, &p.spot).is_some(), "{p} has no name");
             assert!(
-                dungeon || side(folder(&p.map), &p.spot).is_some(),
-                "{p} has no name"
-            );
-            assert!(
-                folder(&p.map) == ARENA.get() || zootr_ids::areas::area(folder(&p.map)).is_ok(),
+                area == *ARENA.get() || zootr_ids::areas::area(&area).is_ok(),
                 "{p}'s area has no name"
             );
         }
