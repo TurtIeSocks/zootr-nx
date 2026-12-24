@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use zootr_hook::layout::actor::{Actor, Components, Controller, Player, PlayerComponent, Water};
 use zootr_hook::layout::{At, Field};
 
@@ -46,9 +46,9 @@ pub fn swim(mem: &impl Memory, main: Main) -> Result<Swim> {
         .at
         .into();
     let parts = mem.get(link, Actor::COMPONENTS)?;
-    let player = mem
-        .get(parts, Components::MOVEMENT)?
-        .outer(Player::MOVEMENT);
+    let movement = mem.get(parts, Components::MOVEMENT)?;
+    ensure!(!movement.is_null(), "Link has no movement yet");
+    let player = movement.outer(Player::MOVEMENT);
     let restart = mem.get(parts, Components::PLAYER)?;
     let controller = mem.along(parts, Components::CONTROLLER)?;
     let slot = |i| -> Result<_> {
@@ -174,6 +174,14 @@ mod tests {
         }
         mem.set(CONTROLLER, Controller::FALLING, 0.25).unwrap();
         mem
+    }
+
+    #[test]
+    fn a_link_with_no_movement_yet_is_no_swim_state() {
+        let main = Main::new(0x1000_0000, Release::V111);
+        let mem = fake(main);
+        mem.set(PARTS, Components::MOVEMENT, At::new(0)).unwrap();
+        assert!(swim(&mem, main).is_err());
     }
 
     #[test]

@@ -61,7 +61,8 @@ pub fn heaps(mem: &impl Memory, main: Main) -> Result<Vec<Heap>> {
     // The way into the tree.
     let mut root = mem.get(system, ActorSystem::HEAP)?;
     // The top heap's own parent is the heap manager, which isn't a heap.
-    loop {
+    for above in 0.. {
+        ensure!(above < MOST, "a heap's parents never end");
         let up = mem.get(root, InGame::PARENT)?;
         if up.is_null() || Kind::of(main, kind_of(mem.get(up, InGame::VTABLE)?)).is_none() {
             break;
@@ -74,6 +75,7 @@ pub fn heaps(mem: &impl Memory, main: Main) -> Result<Vec<Heap>> {
         let vtable = kind_of(InGame::VTABLE.read(&head));
         let kind = Kind::of(main, vtable);
         let size = InGame::BYTES.read(&head);
+        ensure!(out.len() < MOST, "the heaps under one never end");
         // A small heap of another kind has no children, nor a place for them.
         if kind.is_some() {
             for (at, child) in children(mem, at, &head)? {
@@ -136,6 +138,7 @@ fn children(mem: &impl Memory, at: At<InGame>, head: &[u8]) -> Result<Vec<(At<In
         ensure!(out.len() < MOST, "a heap's children never end");
         let mut ends = vec![front.outer(InGame::LINK)];
         if back != front {
+            ensure!(!back.is_null(), "a heap's children have no last one");
             ends.push(back.outer(InGame::LINK));
         }
         let heads = mem.read_many(&ends.iter().map(|at| (at.addr(), HEAD)).collect::<Vec<_>>())?;
@@ -301,6 +304,55 @@ mod tests {
             found.sort();
             assert_eq!(found, (1..=count).map(place).collect::<Vec<_>>());
         }
+    }
+
+    /// [`Bytes`] that gives up after a long walk, so one without an end
+    /// fails the test.
+    struct Tiring(Bytes, std::cell::Cell<usize>);
+
+    impl Memory for Tiring {
+        fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
+            self.1.set(self.1.get() + 1);
+            ensure!(self.1.get() < 8 * MOST, "the test gave up");
+            self.0.read(at, len)
+        }
+
+        fn write(&self, at: u64, data: &[u8]) -> Result<()> {
+            self.0.write(at, data)
+        }
+    }
+
+    #[test]
+    fn a_heap_that_is_its_own_parent_ends_the_walk() {
+        let main = Main::new(0x1000, zootr_game::game::Release::V111);
+        let slot = main.at(main.build.got.actors.at()) as usize;
+        let (system, root) = (0x100usize, 0x2000usize);
+        let mut bytes = vec![0; slot + 0x1000];
+        let mem = |at: usize, v: u64, bytes: &mut Vec<u8>| {
+            bytes[at..at + 8].copy_from_slice(&v.to_le_bytes());
+        };
+        mem(slot, 0x80, &mut bytes);
+        mem(0x80, system as u64, &mut bytes);
+        let heap = ActorSystem::HEAP.span(At::from(system as u64)).0;
+        mem(heap as usize, root as u64, &mut bytes);
+        let parent = InGame::PARENT.span(At::from(root as u64)).0;
+        mem(parent as usize, root as u64, &mut bytes);
+        let vtable = InGame::VTABLE.span(At::from(root as u64)).0;
+        let listed = main.base + u64::from(main.build.vtables.heap_list);
+        mem(vtable as usize, listed, &mut bytes);
+        let mem = Tiring(Bytes(bytes), Default::default());
+        let err = heaps(&mem, main).err().unwrap();
+        assert!(err.to_string().contains("never end"), "{err}");
+    }
+
+    #[test]
+    fn a_child_list_with_no_last_child_is_a_torn_read() {
+        let mut bytes = vec![0; 0x2000];
+        let first = At::<InGame>::from(0x1100).within(InGame::LINK).addr();
+        bytes[0x1000 + InGame::CHILDREN.at()..][..8].copy_from_slice(&first.to_le_bytes());
+        let mem = Bytes(bytes);
+        let head = mem.read(0x1000, HEAD).unwrap();
+        assert!(children(&mem, At::from(0x1000), &head).is_err());
     }
 
     #[test]
