@@ -213,34 +213,6 @@ fn graph_bytes(romfs: &Romfs, path: &str) -> Result<Vec<u8>> {
     Ok(data.to_vec())
 }
 
-/// Each spot of the widest sweep mix: hash, area, trigger or skip reason,
-/// name.
-pub(super) fn pool(romfs: &Romfs, seed: u64, untracked: bool) -> Result<()> {
-    use zootr_live::sweep::night::{self, mix, pinned};
-    let (_, settings) = mix(pinned("everything")?);
-    let pool = super::plan::round(romfs, seed, &settings)?;
-    if untracked {
-        let spots: Vec<_> = pool.iter().map(|p| p.spot.clone()).collect();
-        let gd = zootr_game::gamedata::GameData::load(romfs)?;
-        let tracker = zootr_seed::tracker::Tracker::new(&gd, &spots)?;
-        let left = spots.iter().filter(|s| tracker.flag(s.hash).is_none());
-        for s in left {
-            println!("{:<20} {:<24} {}", s.hash, s.area, s.holder);
-        }
-        return Ok(());
-    }
-    for p in pool {
-        let how = night::how(&p.trigger);
-        println!(
-            "{:<20} {:<24} {how:<10} {}",
-            p.spot.hash,
-            p.spot.area,
-            night::name(&p)
-        );
-    }
-    Ok(())
-}
-
 pub(super) fn restbl(romfs: &Romfs, paths: &[String]) -> Result<()> {
     let table = ounce_formats::Restbl::parse(&romfs.read(&romfs.restbl_rel()?)?)?;
     for p in paths {

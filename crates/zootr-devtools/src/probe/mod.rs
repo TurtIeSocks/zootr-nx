@@ -62,7 +62,7 @@ use actors::print_actors;
 pub use args::Probe;
 pub use filter::Filter;
 use formats::{
-    ainb, ainbs, byml, files, grep, icons, names, pack, pool, restbl, rsdb, tags, unpack, unpacked,
+    ainb, ainbs, byml, files, grep, icons, names, pack, restbl, rsdb, tags, unpack, unpacked,
 };
 use logic::{checks, entrances, exits, gates, groups, pouch, settings, shops, spheres, tools};
 use navmesh::nav;
@@ -300,7 +300,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Groups { file, logic } => groups(romfs, &file, &logic),
         Probe::Restbl { paths } => restbl(romfs, &paths),
         Probe::Shops { seed } => shops(romfs, seed),
-        Probe::Pool { seed, untracked } => pool(romfs, seed, untracked),
+        Probe::Pool { seed, untracked } => plan::spots(romfs, seed, untracked),
         Probe::Ledger { unknown } => {
             zootr_seed::ledger::print(&zootr_live::sweep::ledger::build(romfs)?, unknown)
         }
