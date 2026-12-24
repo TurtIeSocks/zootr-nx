@@ -22,6 +22,7 @@ use std::thread::sleep;
 use std::time::Instant;
 
 use anyhow::{Result, bail, ensure};
+use clap::ValueEnum;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
@@ -64,15 +65,6 @@ pub enum Weapon {
 }
 
 impl Weapon {
-    pub(crate) const ALL: [Weapon; 6] = [
-        Weapon::Bow,
-        Weapon::Hookshot,
-        Weapon::Longshot,
-        Weapon::Slingshot,
-        Weapon::Boomerang,
-        Weapon::DinsFire,
-    ];
-
     /// Its name in the ZR item's Enum ([`gear::on_zr`]).
     fn ring(self) -> &'static str {
         match self {
@@ -87,7 +79,8 @@ impl Weapon {
 
     /// The one the ZR item's Enum names `name`.
     pub(crate) fn on_ring(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|w| w.ring() == name)
+        let mut all = Self::value_variants().iter().copied();
+        all.find(|w| w.ring() == name)
     }
 
     /// The item to give and equip it by.
@@ -311,7 +304,8 @@ pub(crate) fn equip_with<M: Memory, I: Input>(
 
 /// The weapon `item` is, if any.
 pub fn weapon(item: &ItemName) -> Option<Weapon> {
-    Weapon::ALL.into_iter().find(|w| w.item() == item)
+    let mut all = Weapon::value_variants().iter().copied();
+    all.find(|w| w.item() == item)
 }
 
 /// Aim `item` at `target` and fire, with the item put on ZR first unless
@@ -478,7 +472,7 @@ mod tests {
 
     #[test]
     fn each_weapon_is_known_by_its_ring_name() {
-        for w in Weapon::ALL {
+        for &w in Weapon::value_variants() {
             assert_eq!(Weapon::on_ring(w.ring()), Some(w));
         }
         assert_eq!(Weapon::on_ring("Empty"), None);
@@ -490,7 +484,7 @@ mod tests {
             .info(&zootr_game::saved::ZR_ADULT.to_string())
             .unwrap()
             .choices;
-        for w in Weapon::ALL {
+        for &w in Weapon::value_variants() {
             assert!(names.iter().any(|n| n == w.ring()), "{w:?}");
         }
     }
