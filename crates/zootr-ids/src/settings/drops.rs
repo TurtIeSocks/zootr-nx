@@ -1,7 +1,7 @@
 //! Resource Drops: what breakables and enemies drop, and how much ammo one
 //! drop leaves. `zootr-edits`' `drops` writes them.
 
-use super::{Setting, SettingDef, Settings, Sizes, chosen, chosen_or, number_of, picks};
+use super::{Setting, Settings, Sizes, chosen, chosen_or, number_of, picks};
 use crate::packs::Packs;
 
 picks! {
@@ -59,15 +59,15 @@ pub struct Drops {
 }
 
 impl Drops {
-    pub(super) fn read(schema: &[SettingDef], settings: &Settings) -> Self {
+    pub(super) fn read(settings: &Settings) -> Self {
         let source = |pick, weights: [Setting; 4]| Source {
             pick: chosen(settings, pick),
-            weights: weights.map(|id| number_of(schema, settings, id)),
+            weights: weights.map(|id| number_of(settings, id)),
         };
         let mut custom = Packs::default().custom;
         for (id, kinds) in DROP_AMMO {
             for kind in kinds {
-                custom[*kind] = number_of(schema, settings, id);
+                custom[*kind] = number_of(settings, id);
             }
         }
         Self {

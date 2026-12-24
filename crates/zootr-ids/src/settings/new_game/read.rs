@@ -36,8 +36,8 @@ impl NewGame {
         let hunt = match chosen::<WinCondition>(settings, Setting::WinCondition) {
             WinCondition::DefeatGanon => None,
             WinCondition::TriforceHunt => Some(Hunt::new(
-                number_of(schema, settings, Setting::TriforcePieces),
-                number_of(schema, settings, Setting::TriforcePiecesNeeded),
+                number_of(settings, Setting::TriforcePieces),
+                number_of(settings, Setting::TriforcePiecesNeeded),
             )?),
         };
         let bridge = chosen::<Bridge>(settings, Setting::RainbowBridge);
@@ -90,16 +90,16 @@ impl NewGame {
             packs: match randomized {
                 true => Packs {
                     sizes: chosen(settings, Setting::PackSizes),
-                    custom: PACKS.map(|id| number_of(schema, settings, id)),
+                    custom: PACKS.map(|id| number_of(settings, id)),
                 },
                 false => Packs::default(),
             },
-            drops: Drops::read(schema, settings),
+            drops: Drops::read(settings),
             unusable_ammo: chosen(pool, Setting::UnusableAmmo),
             stand_in_rupee: chosen(pool, Setting::StandInRupee),
             fillers: Fillers {
                 picks: std::array::from_fn(|at| chosen_or(pool, FILLERS[at], Fillers::USUAL[at])),
-                traded: number_of(schema, pool, Setting::RupeesForAmmo) as usize,
+                traded: number_of(pool, Setting::RupeesForAmmo) as usize,
             },
             keep_chests: !on(Setting::Chests),
             keep_gifts: !on(Setting::NpcGifts),
@@ -138,9 +138,9 @@ impl NewGame {
             enemy_kinds: (ENEMY_KINDS.map(|(id, _)| id).into_iter())
                 .filter(|&id| on(id))
                 .collect(),
-            anju_cuccos: number_moved(schema, settings, Setting::AnjuCuccoCount),
-            big_poes: number_moved(schema, settings, Setting::BigPoeCount),
-            bunny_hood: Percent(number_of(schema, settings, Setting::BunnyHoodSpeed)),
+            anju_cuccos: number_moved(settings, Setting::AnjuCuccoCount),
+            big_poes: number_moved(settings, Setting::BigPoeCount),
+            bunny_hood: Percent(number_of(settings, Setting::BunnyHoodSpeed)),
             hunt,
             bridge,
             bridge_custom,
@@ -152,11 +152,11 @@ impl NewGame {
             hint_clarity: chosen(settings, Setting::HintClarity),
             barren_hints: match hint_distribution {
                 HintDistribution::TheWay => 0,
-                _ => number_of(schema, settings, Setting::BarrenHints) as usize,
+                _ => number_of(settings, Setting::BarrenHints) as usize,
             },
             entrance_hints: match hint_distribution {
                 HintDistribution::TheWay => 0,
-                _ => number_of(schema, settings, Setting::EntranceHints) as usize,
+                _ => number_of(settings, Setting::EntranceHints) as usize,
             },
             logic: chosen(settings, Setting::Logic),
             give: (super::unshuffled(&words).iter())

@@ -181,9 +181,9 @@ pub struct Prices {
 impl Prices {
     /// `seller`'s block in `settings`, each unset one at its default.
     pub fn read(schema: &[SettingDef], settings: &Settings, seller: Seller) -> Self {
-        let number = |part| settings::number_of(schema, settings, seller.id(part));
+        let number = |part| settings::number_of(settings, seller.id(part));
         Self {
-            mode: settings::pick_of(schema, settings, seller.id(Part::Mode)),
+            mode: settings::pick_of(settings, seller.id(Part::Mode)),
             fixed: number(Part::Fixed),
             low: number(Part::Low),
             high: number(Part::High),

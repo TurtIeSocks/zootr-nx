@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use super::{Kind, Setting, SettingDef, Settings};
+use super::{Kind, Setting, Settings, def};
 
 /// The game's own counts: every cucco of Anju's, and the Big Poes the Poe
 /// collector's gold takes.
@@ -22,13 +22,13 @@ pub fn snap(value: i64, min: i32, max: i32, step: i32) -> Option<i32> {
 
 /// Number setting `id`'s value in `settings`, on its steps, or its default
 /// when unset or out of range. Zero for an id that isn't a number setting.
-pub(crate) fn number_of(schema: &[SettingDef], settings: &Settings, id: Setting) -> i32 {
-    let Some(Kind::Number {
+pub(crate) fn number_of(settings: &Settings, id: Setting) -> i32 {
+    let Kind::Number {
         default,
         min,
         max,
         step,
-    }) = schema.iter().find(|d| d.id == id).map(|d| &d.kind)
+    } = &def(id).kind
     else {
         return 0;
     };
@@ -39,9 +39,9 @@ pub(crate) fn number_of(schema: &[SettingDef], settings: &Settings, id: Setting)
 
 /// Number setting `id`'s value in `settings`, or `None` at its default,
 /// which leaves the game as it is.
-pub(crate) fn number_moved(schema: &[SettingDef], settings: &Settings, id: Setting) -> Option<i32> {
-    let usual = schema.iter().find(|d| d.id == id)?.kind.default_value();
-    let n = number_of(schema, settings, id);
+pub(crate) fn number_moved(settings: &Settings, id: Setting) -> Option<i32> {
+    let usual = def(id).kind.default_value();
+    let n = number_of(settings, id);
     (usual != n).then_some(n)
 }
 

@@ -179,19 +179,11 @@ impl Kind {
     }
 }
 
-/// Choice `id`'s pick in `settings`, else its default in `schema`: for a
+/// Choice `id`'s pick in `settings`, else its setting's default: for a
 /// choice whose default isn't its type's, like each seller's price mode.
-pub(crate) fn pick_of<T: ValueEnum + Default>(
-    schema: &[SettingDef],
-    settings: &Settings,
-    id: Setting,
-) -> T {
-    let default = schema
-        .iter()
-        .find(|d| d.id == id)
-        .map(|d| d.kind.default_value());
-    (settings.get(id).or(default.as_ref()))
-        .and_then(Value::as_str)
+pub(crate) fn pick_of<T: ValueEnum + Default>(settings: &Settings, id: Setting) -> T {
+    (settings.get(id).unwrap_or(&def(id).kind.default_value()))
+        .as_str()
         .and_then(|v| T::from_str(v, false).ok())
         .unwrap_or_default()
 }

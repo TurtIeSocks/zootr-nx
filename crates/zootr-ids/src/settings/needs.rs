@@ -148,9 +148,7 @@ pub(super) fn short(schema: &[SettingDef], settings: &Settings, needs: &[Require
         let Subject::Setting(id) = r.id else {
             return super::randomized_in(schema, settings);
         };
-        let Some(needed) = schema.iter().find(|d| d.id == id) else {
-            return true;
-        };
+        let needed = super::def(id);
         if waits(schema, settings, needed) {
             return false;
         }
