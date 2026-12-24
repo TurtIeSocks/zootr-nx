@@ -94,10 +94,9 @@ fn ask(flow: &mut Flowchart, model: &Model, name: &str, yes: u16, no: u16) -> Re
 /// Whether the seed holds the card anywhere but its vanilla check.
 fn moved(drops: &HashMap<u64, Drop>) -> bool {
     let vanilla = GIFTS.iter().find(|g| g.item == CARD).map(|g| g.hash());
-    drops.iter().any(|(hash, d)| {
-        let swapped = d.swap.is_some_and(|s| s.then == CARD);
-        (d.item == CARD || swapped) && Some(*hash) != vanilla
-    })
+    drops
+        .iter()
+        .any(|(hash, d)| d.item == CARD && Some(*hash) != vanilla)
 }
 
 /// Every event in `flow` that grants an item named by a variable.
