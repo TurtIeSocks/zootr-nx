@@ -190,6 +190,7 @@ mod tests {
                 hash: 1,
                 place: 1,
                 need: chest,
+                words: None,
             }],
             ..Default::default()
         }

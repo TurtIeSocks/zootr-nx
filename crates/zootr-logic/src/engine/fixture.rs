@@ -25,7 +25,12 @@ pub(super) fn items(a: &str, count: u32) -> Need {
 
 /// The check `hash` at `place`.
 pub(super) fn at(hash: u64, place: usize, need: Need) -> Location {
-    Location { hash, place, need }
+    Location {
+        hash,
+        place,
+        need,
+        words: None,
+    }
 }
 
 /// The way from `from` to `to`.

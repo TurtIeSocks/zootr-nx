@@ -2554,7 +2554,7 @@ export type NeedStep = {
 	 */
 	from: string | null,
 	to: string | null,
-	/**  Its rule in its rule file's words. */
+	/**  Its rule in its rule file's words, then what else logic asks there. */
 	words: string,
 	/**  Whether Link meets it. */
 	met: boolean,

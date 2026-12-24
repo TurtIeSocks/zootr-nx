@@ -60,6 +60,7 @@ impl Build<'_> {
                     hash: check.hash,
                     place: self.at(&place.0, place.1)?,
                     need,
+                    words: (rule.filter(|_| !pocketed)).map(|r| self.rule_at(r, &place.0).clone()),
                 });
             }
         }
