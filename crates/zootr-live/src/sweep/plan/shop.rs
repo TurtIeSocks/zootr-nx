@@ -51,9 +51,9 @@ impl Planner<'_> {
             .collect();
         let mut keepers = Vec::new();
         for map in of_era {
-            let placed = placed::placements_in(self.romfs, &map)?;
-            let shop = (placed.into_iter()).filter(|p| is_keeper(&p.name));
-            keepers.extend(shop.map(|p| (map.clone(), p)));
+            let placed = self.placements(&map)?;
+            let shop = (placed.iter()).filter(|p| is_keeper(&p.name));
+            keepers.extend(shop.map(|p| (map.clone(), p.clone())));
         }
         let off = |p: &Placement| flat(p.pose.at, shelf);
         let near = keepers
@@ -132,8 +132,8 @@ impl Planner<'_> {
     /// enemy, beaten in play by sending its nut back: its brain graph reads
     /// the scrub's NPC flag for its own instance id. A neighbour left an
     /// enemy shoots Link mid-talk, as in the Hyrule Field grotto of three.
-    pub(super) fn sellers(&self, map: &str, hash: u64) -> Result<Ready> {
-        let placed = placed::placements_in(self.romfs, map)?;
+    pub(super) fn sellers(&mut self, map: &str, hash: u64) -> Result<Ready> {
+        let placed = self.placements(map)?;
         let scrubs = (placed.iter())
             .filter(|p| p.name == scrubs::ACTOR)
             .filter_map(|p| p.hash)

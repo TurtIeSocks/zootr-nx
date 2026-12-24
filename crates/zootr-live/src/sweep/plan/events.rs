@@ -193,11 +193,11 @@ impl Planner<'_> {
         };
         let child = placed::era(&map);
         // A giver there only past a quest step, as Malon at the ranch.
-        let placed = placed::placements_in(self.romfs, &map)?;
+        let placed = self.placements(&map)?;
         let presence = placed
-            .into_iter()
+            .iter()
             .find(|p| p.name == giver)
-            .and_then(|p| p.presence);
+            .and_then(|p| p.presence.clone());
         let mut steps = steps(gift);
         steps.extend(self.bring(presence.as_ref())?.0);
         let sold = (SOLD.iter()).find(|(flow, item, ..)| *flow == giver && *item == gift.item);

@@ -1,6 +1,7 @@
 //! How the sweep triggers each spot of a seed: the plan, with no game I/O.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
@@ -16,7 +17,7 @@ use zootr_edits::{pickups, scrubs, shops};
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ActorName, FlagName, ItemName, actor, item};
-use zootr_game::placed::{self, Pose};
+use zootr_game::placed::{self, Placement, Pose};
 use zootr_game::rsdb;
 use zootr_game::warp::{self, Side};
 use zootr_ids::steps;
@@ -319,6 +320,8 @@ struct Planner<'a> {
     /// Where every pot, crate and rock stands, a check this seed or not, by
     /// area, then map: a swing breaks either kind.
     breaking: HashMap<String, Maps<Vec<[f32; 3]>>>,
+    /// Every placement of each map asked for, read once.
+    placed: HashMap<String, Rc<[Placement]>>,
 }
 
 impl<'a> Planner<'a> {
@@ -338,6 +341,7 @@ impl<'a> Planner<'a> {
             ice: HashMap::new(),
             pillars: HashMap::new(),
             breaking: HashMap::new(),
+            placed: HashMap::new(),
             drivers: HashMap::new(),
             foes: HashMap::new(),
         }
@@ -345,6 +349,16 @@ impl<'a> Planner<'a> {
 }
 
 impl Planner<'_> {
+    /// Every placement of `map`.
+    fn placements(&mut self, map: &str) -> Result<Rc<[Placement]>> {
+        if let Some(placed) = self.placed.get(map) {
+            return Ok(placed.clone());
+        }
+        let placed: Rc<[Placement]> = placed::placements_in(self.romfs, map)?.into();
+        self.placed.insert(map.to_owned(), placed.clone());
+        Ok(placed)
+    }
+
     fn spot(&mut self, spot: &Spot) -> Result<Planned> {
         let gift = gifts::by_hash(spot.hash);
         // Only a placed holder lands on a side of its own.
