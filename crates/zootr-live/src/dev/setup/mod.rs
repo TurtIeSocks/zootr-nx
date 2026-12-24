@@ -239,8 +239,8 @@ fn jobs(
     // turns Link adult in name only, a child's body under it.
     let mut child = None;
     for line in &setup.defaults {
-        if let Some(adult) = setup.spawn.as_ref().and(childhood(line)) {
-            match adult {
+        if let Some(is_child) = setup.spawn.as_ref().and(childhood(line)) {
+            match is_child {
                 Ok(is) => child = Some(is),
                 Err(e) => take(Err(e)),
             }
