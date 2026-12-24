@@ -6,8 +6,8 @@ use serde_json::Value;
 
 use super::{
     BIG_POES, Beans, Bombchus, BossKeys, Bridge, CUCCOS, DoorOfTime, DungeonKeys, DungeonRewards,
-    Enemies, Frogs, GerudoFortress, MapsCompasses, OpenForest, Pick, Scrubs, Settings, Sizes,
-    StoneHints, Trials,
+    Enemies, Frogs, GerudoFortress, MapsCompasses, OpenForest, Percent, Pick, Scrubs, Settings,
+    Sizes, StoneHints, Trials,
 };
 
 use crate::prices::{Mode, Part, Seller};
@@ -205,7 +205,10 @@ fn became(old: &str, on: bool) -> Option<(Setting, Value)> {
         (QUIET_ENEMIES, true) => chose(Enemies::None.pick()),
         (QUIET_ENEMIES, false) => chose(Enemies::Vanilla.pick()),
         (MAGIC_WITH_FIRST_ITEM, on) => Some((Setting::ShuffleMagicMeter, (!on).into())),
-        (BUNNY_HOOD, on) => Some((Setting::BunnyHoodSpeed, if on { 150 } else { 100 }.into())),
+        (BUNNY_HOOD, on) => {
+            let speed = if on { 150 } else { Percent::VANILLA.0 };
+            Some((Setting::BunnyHoodSpeed, speed.into()))
+        }
         (ONE_BIG_POE, on) => Some((Setting::BigPoeCount, if on { 1 } else { BIG_POES }.into())),
         (ANJU_ONE_CUCCO, on) => Some((Setting::AnjuCuccoCount, if on { 1 } else { CUCCOS }.into())),
         _ => None,
@@ -428,6 +431,15 @@ pub fn frogs_with_gifts(settings: &mut Settings) {
 mod tests {
     use super::*;
     use crate::settings::{place, schema};
+
+    #[test]
+    fn every_old_name_is_read_in_order() {
+        let split = SPLIT.map(|(old, _)| old);
+        let listed = OLD_PRESETS.iter().chain(&OLD_TOGGLES);
+        for name in listed.filter(|n| !split.contains(n)) {
+            assert!(OLD.contains(name), "{name}");
+        }
+    }
 
     #[test]
     fn business_scrubs_on_or_off_becomes_all_or_off() {
