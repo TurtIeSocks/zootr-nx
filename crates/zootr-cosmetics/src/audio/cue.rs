@@ -66,7 +66,7 @@ mod tests {
     use super::*;
     use crate::audio::write::{sfx_gives, sfx_variants};
     use crate::audio::{STREAMS, TRACKS, Track, Via};
-    use crate::known::{BANKS as BANK_LIST, SOUNDS};
+    use crate::known::{BANKS, SOUNDS};
 
     /// The sound cues and their pairs.
     fn cues() -> Vec<(&'static Track, &'static [(&'static str, &'static str)])> {
@@ -87,7 +87,7 @@ mod tests {
             return;
         };
         let slink = romfs.read(SOUNDS).unwrap();
-        let list = BymlDoc::parse(&romfs.read(BANK_LIST).unwrap()).unwrap();
+        let list = BymlDoc::parse(&romfs.read(BANKS).unwrap()).unwrap();
         let mut takes = BTreeMap::new();
         for (t, pairs) in cues() {
             for &(user, stem) in pairs {

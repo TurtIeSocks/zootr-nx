@@ -18,7 +18,7 @@ use ounce_romfs::ModBuilder;
 
 use super::custom::{self, Song};
 use super::{Audio, CHAOS, HELD, TABLE, Track, Via, cue, track, voice};
-use crate::known::{BANKS as BANK_LIST, SOUNDS};
+use crate::known::{BANKS, SOUNDS};
 
 /// Play each slot's new song, a custom one from `songs`. Writes nothing
 /// for a seed in vanilla music. `seed` draws the voice chaos.
@@ -109,8 +109,8 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, songs: &[Song], seed: u64)
     }
     builder.write(SOUNDS, &slink)?;
     if !loads.is_empty() {
-        let banks = cue::load(&builder.read(BANK_LIST)?, &loads)?;
-        builder.write(BANK_LIST, &banks)?;
+        let banks = cue::load(&builder.read(BANKS)?, &loads)?;
+        builder.write(BANKS, &banks)?;
     }
     if table {
         builder.write(TABLE, &doc.to_binary())?;
@@ -507,7 +507,7 @@ mod tests {
         write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
-        let list = crate::game::read_built(&romfs, &dir, BANK_LIST);
+        let list = crate::game::read_built(&romfs, &dir, BANKS);
         let pairs = |id: &str| match track(id).unwrap().via {
             Via::Sfx(pairs) => pairs,
             _ => unreachable!(),
@@ -519,7 +519,7 @@ mod tests {
         let (shipped, donor) = (romfs.read(SOUNDS).unwrap(), pairs("moo")[0]);
         let moos = params(&shipped, donor);
         let (old, new) = (
-            BymlDoc::parse(&romfs.read(BANK_LIST).unwrap()).unwrap(),
+            BymlDoc::parse(&romfs.read(BANKS).unwrap()).unwrap(),
             BymlDoc::parse(&list).unwrap(),
         );
         for &pair in pairs("bomb-explosion") {

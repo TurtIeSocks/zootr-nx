@@ -25,7 +25,9 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 pub use cue::banked_users;
-pub use files::{BANKS, HELD, LOUDNESS, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS};
+pub use files::{
+    HELD, LINK_BANKS, LOUDNESS, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS,
+};
 pub use n64_audio as n64;
 pub use pick::{
     Audio, CHAOS, Draft, PoolMode, VANILLA, draft, parse_n64_pool, parse_pool, parse_track, resolve,
@@ -261,19 +263,22 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
     bail!("no stream {name}")
 }
 
-/// Link's banks from the dump at `game`, decompressed, in [`BANKS`] order.
+/// Link's banks from the dump at `game`, decompressed, in [`LINK_BANKS`] order.
 pub fn banks(romfs: &Romfs, game: &Path) -> Result<Vec<Vec<u8>>> {
     let mut found = vec![];
     crate::game::each_where(
         game,
-        |p| BANKS.contains(&p),
+        |p| LINK_BANKS.contains(&p),
         |path, data| {
             found.push((path.clone(), romfs.dicts().decompress(&path, &data)?));
             Ok(())
         },
     )?;
-    found.sort_by_key(|(path, _)| BANKS.iter().position(|b| b == path));
-    ensure!(found.len() == BANKS.len(), "the dump lacks Link's banks");
+    found.sort_by_key(|(path, _)| LINK_BANKS.iter().position(|b| b == path));
+    ensure!(
+        found.len() == LINK_BANKS.len(),
+        "the dump lacks Link's banks"
+    );
     Ok(found.into_iter().map(|(_, bank)| bank).collect())
 }
 

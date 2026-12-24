@@ -61,7 +61,7 @@ const PLAYER_ADULT: &str = "Player_Adult";
 const PLAYER_CHILD: &str = "Player_Child";
 
 /// Link's banks: his short voice takes are kept in them, not streamed.
-pub const BANKS: [&str; 2] = [
+pub const LINK_BANKS: [&str; 2] = [
     "Sound/Resource/Player_Adult.bars.zs",
     "Sound/Resource/Player_Child.bars.zs",
 ];
