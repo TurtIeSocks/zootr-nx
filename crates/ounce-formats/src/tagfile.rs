@@ -166,7 +166,49 @@ impl Tagfile {
                 })
             })
             .collect::<Result<_>>()?;
-        Ok(Self { data, types, items })
+        let file = Self { data, types, items };
+        file.check()?;
+        Ok(file)
+    }
+
+    /// Refuses a type number past the last, a type that extends itself and
+    /// an item past the data.
+    fn check(&self) -> Result<()> {
+        let n = self.types.len();
+        for (i, t) in self.types.iter().enumerate() {
+            let templates = t.templates.iter().filter(|(name, _)| name.starts_with('t'));
+            let mut named = (t.fields.iter().map(|f| f.ty)).chain(templates.map(|t| t.1));
+            ensure!(
+                t.parent < n && named.all(|ty| ty < n),
+                "type {i} names a type past the last"
+            );
+        }
+        for i in 0..n {
+            // A chain that ends does so within `n` types.
+            let mut up = std::iter::successors(Some(i), |&ty| Some(self.types[ty].parent));
+            ensure!(
+                up.by_ref().take(n).any(|ty| ty == 0),
+                "type {i} extends itself"
+            );
+        }
+        for (i, item) in self.items.iter().enumerate() {
+            ensure!(item.ty < n, "item {i} is of a type past the last");
+            let size = self.size(item.ty);
+            ensure!(
+                self.holds(item.offset, item.count, size),
+                "item {i} runs past the data"
+            );
+        }
+        Ok(())
+    }
+
+    /// Whether `count` values of `size` bytes from `at` are all in the
+    /// data. A type without a size counts as one byte.
+    fn holds(&self, at: usize, count: usize, size: usize) -> bool {
+        let end = count
+            .checked_mul(size.max(1))
+            .and_then(|n| at.checked_add(n));
+        count == 0 || end.is_some_and(|end| end <= self.data.len())
     }
 
     fn types(names: &[String], fields: &[String], tna: &[u8], body: &[u8]) -> Result<Vec<Type>> {
@@ -177,6 +219,8 @@ impl Tagfile {
         };
         let mut p = Packed { bytes: tna, at: 0 };
         let count = p.next()?;
+        // Each type but the null one takes two bytes or more here.
+        ensure!(count <= tna.len(), "more types than their names fill");
         let mut types = vec![Type::default(); count];
         for t in types.iter_mut().skip(1) {
             t.name = name(p.next()?, names)?;
@@ -364,6 +408,11 @@ impl<'a> Obj<'a> {
         let at = ((f.at as i64).checked_add(offset))
             .and_then(|at| usize::try_from(at).ok())
             .with_context(|| format!("{name} points before the data"))?;
+        let size = self.file.size(ty);
+        ensure!(
+            self.file.holds(at, len as usize, size),
+            "{name} runs past the data"
+        );
         Ok((ty, at, len as usize))
     }
 
@@ -531,6 +580,59 @@ mod tests {
     #[test]
     fn refuses_other_files() {
         assert!(Tagfile::parse(b"YB\x07\x00").is_err());
+    }
+
+    #[test]
+    fn a_type_or_length_past_the_file_is_refused() {
+        for (from, to) in [
+            (item(1, 0x10, 0, 1), item(99, 0x10, 0, 1)),
+            (item(3, 0x20, 24, 2), item(3, 0x20, 24, 1000)),
+            // The float type extending itself, then a type past the last.
+            (vec![4, 0, 0x08, 4, 4], vec![4, 4, 0x08, 4, 4]),
+            (vec![4, 0, 0x08, 4, 4], vec![4, 99, 0x08, 4, 4]),
+            // The int field of a type past the last.
+            (vec![3, 0, 4, 5], vec![3, 0, 4, 99]),
+        ] {
+            let mut bytes = sample();
+            let at = bytes.windows(from.len()).position(|w| w == from).unwrap();
+            bytes[at..at + to.len()].copy_from_slice(&to);
+            assert!(Tagfile::parse(&bytes).is_err(), "{to:?}");
+        }
+    }
+
+    #[test]
+    fn a_relative_array_past_the_data_is_refused() {
+        let field = |name: &str, offset, ty| Field {
+            name: name.into(),
+            offset,
+            ty,
+        };
+        let ty = |size, fields| Type {
+            size,
+            fields,
+            ..Type::default()
+        };
+        let mut view = ty(8, vec![field("offset", 0, 3), field("size", 4, 3)]);
+        view.templates.push(("tT".into(), 3));
+        let types = vec![
+            Type::default(),
+            ty(8, vec![field("list", 0, 2)]),
+            view,
+            ty(4, vec![]),
+        ];
+        let file = |len: i32| Tagfile {
+            data: [8, len, 0, 0]
+                .iter()
+                .flat_map(|w| w.to_le_bytes())
+                .collect(),
+            types: types.clone(),
+            items: vec![],
+        };
+        fn root(file: &Tagfile) -> Obj<'_> {
+            Obj { file, ty: 1, at: 0 }
+        }
+        assert_eq!(root(&file(2)).rel_array("list").unwrap().len(), 2);
+        assert!(root(&file(3)).rel_array("list").is_err());
     }
 
     #[test]
