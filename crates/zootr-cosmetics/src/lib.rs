@@ -10,3 +10,9 @@ pub mod audio;
 pub mod colors;
 pub mod model;
 pub mod season;
+
+/// Whether a name a mod's or a model's file gives (a texture, a model) is a
+/// plain file name, so the path made from it stays in its folder.
+fn plain_name(name: &str) -> bool {
+    !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\', ':', '\0'])
+}

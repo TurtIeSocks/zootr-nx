@@ -16,6 +16,7 @@ use super::{
 use crate::copies::Shows;
 use crate::known::{self, ActorName, Name, actor};
 use crate::n;
+use crate::plain_name;
 use crate::textures;
 
 /// Link's models an actor named otherwise draws, by the model's name: the
@@ -43,7 +44,7 @@ pub fn model(read: Read, actor: &str, vanilla: &str) -> String {
         let pack = ActorPack::from_bytes(actor, read(&ounce_romfs::pack_file(actor))?)?;
         let shows = Shows::actor(&pack)?;
         ensure!(
-            plain(&shows.project) && plain(&shows.fmdb),
+            plain_name(&shows.project) && plain_name(&shows.fmdb),
             "{actor} names a model outside Model/"
         );
         let path = format!("Model/{}.{}.bfres.zs", shows.project, shows.fmdb);
@@ -164,17 +165,11 @@ fn lands(write: &Write, link: &[ModelMaterial], theirs: &[ModelMaterial]) -> Vec
         let theirs = theirs.iter().find(|m| m.name == mine.name);
         let found = theirs.and_then(|m| m.textures.iter().find(|t| role(t) == role(sampled)));
         // A mod's name becomes a file path: only a plain file name lands.
-        if let Some(found) = found.filter(|f| plain(f) && !out.contains(*f)) {
+        if let Some(found) = found.filter(|f| plain_name(f) && !out.contains(*f)) {
             out.push(found.clone());
         }
     }
     out
-}
-
-/// Whether a name a mod's file gives (a texture, a model) is a plain file
-/// name, so the path made from it stays in its folder.
-fn plain(name: &str) -> bool {
-    !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\', '\0'])
 }
 
 /// A texture's role, its name's last part (`Alb`, `Gn0`, `Nrm`), with a
@@ -362,15 +357,16 @@ mod tests {
 
     #[test]
     fn only_a_plain_name_makes_a_path() {
-        assert!(plain("FakeCloth_Alb.01"));
+        assert!(plain_name("FakeCloth_Alb.01"));
         for name in [
             "",
             "../FakeCloth_Alb",
             "Fake/FakeCloth_Alb",
             "Fake\\FakeCloth_Alb",
             ".FakeCloth_Alb",
+            "C:FakeCloth_Alb",
         ] {
-            assert!(!plain(name), "{name}");
+            assert!(!plain_name(name), "{name}");
         }
         let link = [material("Mt_FakeCloth", &[name(CLOTH_TILE.path())])];
         let theirs = [material("Mt_FakeCloth", &["../../FakeCloth_Alb"])];

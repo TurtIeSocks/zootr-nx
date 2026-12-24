@@ -83,8 +83,8 @@ pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exp
 /// written beside the glTF under its texture's name, which comes from the
 /// model.
 fn plain(name: &str) -> Result<&str> {
-    let bad = name.is_empty() || name == "." || name == ".." || name.contains(['/', '\\']);
-    anyhow::ensure!(!bad, "a texture named {name:?}: not a plain file name");
+    let good = crate::plain_name(name);
+    anyhow::ensure!(good, "a texture named {name:?}: not a plain file name");
     Ok(name)
 }
 
