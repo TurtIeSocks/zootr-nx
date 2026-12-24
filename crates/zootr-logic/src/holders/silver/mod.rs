@@ -8,6 +8,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{ItemCheck, hash_of, load_banc, referred};
 use crate::known;
+use crate::per_dump::PerDump;
 
 mod puzzles;
 pub use puzzles::*;
@@ -52,8 +53,14 @@ pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static str, u64, u64)>> {
 }
 
 /// Each linked rupee, all 85: its map, its puzzle's number and its
-/// placement hash.
+/// placement hash. Read once a dump.
 pub fn sets(romfs: &Romfs) -> Result<Vec<(&'static str, usize, u64)>> {
+    static KEPT: PerDump<Vec<(&'static str, usize, u64)>> = PerDump::new();
+    KEPT.get(romfs, || read_sets(romfs))
+}
+
+/// [`sets`], read from each map's counters.
+fn read_sets(romfs: &Romfs) -> Result<Vec<(&'static str, usize, u64)>> {
     let mut out = Vec::new();
     for map in MAPS.iter().map(|(m, ..)| m.get()) {
         let doc = load_banc(romfs, &static_banc(map))?;
