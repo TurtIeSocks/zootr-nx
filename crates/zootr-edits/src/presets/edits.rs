@@ -23,16 +23,20 @@ pub fn all(names: impl IntoIterator<Item = impl std::fmt::Display>, value: &str)
 /// Malon at the ranch, and the played flag of the scene where Link wakes
 /// Talon sends away the Talon asleep at the castle.
 pub fn met_zelda() -> Vec<String> {
-    vec![
+    let mut edits = vec![
         steps::saving(GotoHyruleCastle::Complete),
         steps::saving(DoorOfTime::Step02),
-        format!("{}=true", flag::HAVE_PLAYED_EVENT_DM_HRL_CASTLE_0020),
+    ];
+    let played = [
+        flag::HAVE_PLAYED_EVENT_DM_HRL_CASTLE_0020,
         // Impa's field escort is the field half of meeting Zelda, and the
         // game's clock won't let the day end until it has played.
-        format!("{}=true", flag::HAVE_PLAYED_EVENT_DM_HRL_FIELD_0020),
+        flag::HAVE_PLAYED_EVENT_DM_HRL_FIELD_0020,
         // A bed offers the Hall of Fallen Foes only once this has played.
-        format!("{}=true", flag::HAVE_PLAYED_EVENT_HYRULE_CASTLE_MEET_ZELDA),
-    ]
+        flag::HAVE_PLAYED_EVENT_HYRULE_CASTLE_MEET_ZELDA,
+    ];
+    edits.extend(all(played, "true"));
+    edits
 }
 
 /// Navi's guide flag when `early`, Link maybe never seeing the Deku Tree
@@ -146,9 +150,9 @@ pub(super) fn no_tutorials() -> Vec<String> {
         GUIDES.map(|g| format!("{}.{g}", flag::ACTION_GUIDE_IS_END)),
         "true",
     ));
-    edits.push(format!(
-        "{}=true",
-        flag::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_ACTION_GUIDE_AGONY_STONE_TRUE
+    edits.extend(all(
+        [flag::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_ACTION_GUIDE_AGONY_STONE_TRUE],
+        "true",
     ));
     edits.push(played_set(
         flag::KOKIRI_FOREST_KOKIRI_011_STOP_IN_FRONT_OF_SHOP_00,
