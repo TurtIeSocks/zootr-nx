@@ -253,7 +253,7 @@ impl Start {
             .levels
             .iter()
             .filter_map(|&(_, pouch)| Item::from_slot(pouch));
-        let levels: Vec<_> = levels.filter(|i| parse(i.word()).is_ok()).collect();
+        let levels: Vec<_> = levels.filter(|i| startable(i.word()).is_ok()).collect();
         let fits = usize::try_from(n).is_ok_and(|n| (1..=levels.len()).contains(&n));
         if !fits {
             bail!(
