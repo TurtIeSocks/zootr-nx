@@ -47,7 +47,7 @@ struct Dealt<'a> {
 fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
     NAMED.iter().filter_map(|n| {
         let (flow, hash, gift, vanilla, after) = match n.from {
-            From::Gift { .. } => {
+            From::Gift(_) => {
                 let gift = n.from.gift()?;
                 (gift.flow, gift.hash(), Some(gift), gift.item, false)
             }
@@ -265,10 +265,9 @@ mod tests {
 
     /// The flow of the gift saying `n`.
     fn gift_flow(n: &Named) -> &'static FlowName {
-        let From::Gift { flow, .. } = n.from else {
-            panic!("{} isn't a gift's", n.line);
-        };
-        flow
+        let gift = n.from.gift();
+        gift.unwrap_or_else(|| panic!("{} isn't a gift's", n.line))
+            .flow
     }
 
     fn goron_gives(item: &ItemName) -> HashMap<u64, Drop> {

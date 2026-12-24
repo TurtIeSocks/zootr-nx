@@ -2,21 +2,20 @@
 
 use std::sync::LazyLock;
 
+use oot_api::Check;
+
 use crate::dampe;
-use crate::holders::gifts::givers::{BEAN_SELLER, BIGGORON, HEART, cucco, granny, kokiri_shop};
-use crate::holders::gifts::{GIFTS, Gift};
+use crate::holders::gifts::givers::{BEAN_SELLER, HEART, cucco, kokiri_shop};
+use crate::holders::gifts::{Gift, by_hash};
 use crate::known::{ActorName, FlowName, ItemName, Name, actor, field, flow, item, scene};
 use crate::scrubs;
 
 /// Where a line's item comes from.
 #[derive(Clone, Copy)]
 pub(super) enum From {
-    /// The gift saying it in its flow, by its flow and giver: a flow can
-    /// hold several gifts (the galleries, bowling's three prizes).
-    Gift {
-        flow: &'static FlowName,
-        giver: &'static str,
-    },
+    /// The gift saying it, by its check: a flow can hold several gifts (the
+    /// galleries, bowling's three prizes).
+    Gift(Check),
     /// A check that isn't a gift, by its placement hash, its line said in
     /// `flow` before Link gets its item, or after (`after`).
     Check {
@@ -29,10 +28,10 @@ pub(super) enum From {
 impl From {
     /// The gift it names, if it's a gift's.
     pub(super) fn gift(self) -> Option<&'static Gift> {
-        let From::Gift { flow, giver } = self else {
+        let From::Gift(check) = self else {
             return None;
         };
-        GIFTS.iter().find(|g| g.flow == flow && g.giver == giver)
+        by_hash(check.hash())
     }
 }
 
@@ -53,11 +52,6 @@ pub(super) struct Named {
     pub in_place: bool,
 }
 
-/// The gift in `flow` that `giver` hands over.
-fn gift(flow: &'static FlowName, giver: &'static str) -> From {
-    From::Gift { flow, giver }
-}
-
 /// A line of the message file named for `speaker`.
 fn own(from: From, speaker: &Name, line: &'static Name, named: &'static ItemName) -> Named {
     let file = format!("{}/{speaker}", field::EVENT_FLOW_MSG);
@@ -73,12 +67,12 @@ fn own(from: From, speaker: &Name, line: &'static Name, named: &'static ItemName
 
 /// A line of the gift's own giver, in the message file named for its flow.
 fn giver(
+    check: Check,
     flow: &'static FlowName,
-    giver: &'static str,
     line: &'static Name,
     named: &'static ItemName,
 ) -> Named {
-    own(gift(flow, giver), flow, line, named)
+    own(From::Gift(check), flow, line, named)
 }
 
 /// One of the bean seller's lines naming his beans. Once his check is
@@ -87,7 +81,7 @@ fn giver(
 fn bean_seller(line: &'static str) -> Named {
     let file = format!("{}/{BEAN_SELLER}", field::EVENT_FLOW_MSG);
     Named {
-        from: gift(BEAN_SELLER.flow(), "Bean seller"),
+        from: From::Gift(Check::ZRMagicBeanSalesman),
         file,
         line,
         named: item::MAGIC_BEAN,
@@ -108,7 +102,7 @@ fn dampe(line: &'static Name, after: bool) -> Named {
 
 /// One of Anju's lines promising her check's bottle.
 fn anju(line: &'static Name) -> Named {
-    let from = gift(flow::MINIGAME_CATCH_CUCCO, "Anju");
+    let from = From::Gift(Check::KakAnjuAsChild);
     own(from, actor::NPC_HYLIA_049_CHILD, line, item::BOTTLE)
 }
 
@@ -116,35 +110,35 @@ fn anju(line: &'static Name) -> Named {
 /// cucco rather than the egg her check hands over.
 fn anju_adult(line: &'static Name) -> Named {
     giver(
+        Check::KakAnjuAsAdult,
         actor::NPC_HYLIA_049_ADULT.flow(),
-        "Anju as adult",
         line,
         item::POCKET_CUCCO,
     )
 }
 
 /// One of a shooting gallery keeper's lines on his prize, in `keeper`'s
-/// file. Both galleries share one flow.
+/// file.
 fn gallery(
-    giver: &'static str,
+    check: Check,
     keeper: &ActorName,
     line: &'static Name,
     named: &'static ItemName,
 ) -> Named {
-    own(gift(flow::MINI_GAME_HIT_TARGET, giver), keeper, line, named)
+    own(From::Gift(check), keeper, line, named)
 }
 
 /// One of the bowling alley keeper's lines on her `prize`.
-fn bowling(prize: &'static str, line: &'static Name, named: &'static ItemName) -> Named {
-    let from = gift(flow::MINI_GAME_BOMBCHU_BOWLING, prize);
+fn bowling(prize: Check, line: &'static Name, named: &'static ItemName) -> Named {
+    let from = From::Gift(prize);
     own(from, actor::NPC_HYLIA_067_SHOP_CHILD, line, named)
 }
 
-/// Bowling's prizes, by giver.
-const BOWLING: [&str; 3] = [
-    "Bombchu bowling: first prize",
-    "Bombchu bowling: second prize",
-    "Bombchu bowling: third prize",
+/// Bowling's prizes: the Bombchus, the bomb bags and the Piece of Heart.
+const BOWLING: [Check; 3] = [
+    Check::MarketBombchuBowlingBombchus,
+    Check::MarketBombchuBowlingFirstPrize,
+    Check::MarketBombchuBowlingSecondPrize,
 ];
 
 /// Each line naming its item.
@@ -152,22 +146,22 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
     let [first, second, third] = BOWLING;
     [
         giver(
+            Check::GCRollingGoronAsAdult,
             flow::SAGE_OF_FIRE,
-            "Link the Goron",
             field::TALK_0028_2,
             item::OBJ_ARMOR_GORON,
         ),
         // The carpet merchant's thanks: "...were Bombchus!"
         giver(
+            Check::WastelandBombchuSalesman,
             actor::NPC_HYLIA_044_ADULT.flow(),
-            "Carpet merchant",
             field::TALK_03,
             item::BOMBCHU,
         ),
         // Granny's offer for her check: a scrub's priced line, its price
         // the tag her sale sets. None of her own lines names an item.
         Named {
-            from: gift(granny::GRANNY, "Granny"),
+            from: From::Gift(Check::KakGrannyBuyBluePotion),
             file: scrubs::TEXT.clone(),
             line: scrubs::PRICED.get(),
             named: HEART,
@@ -183,8 +177,8 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
         dampe(field::TALK_06, true),
         // The Kokiri shopkeeper's first gift: "You lost your Deku Shield?"
         giver(
+            Check::KFShopkeeperGift,
             kokiri_shop::FLOW,
-            "Kokiri Shopkeeper",
             field::TALK_0100,
             item::OBJ_SHIELD_DEKU,
         ),
@@ -211,26 +205,26 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
         // The Market keeper's prize, as he offers a game and once Link
         // owns a Slingshot: "a bigger Deku-seed bag".
         gallery(
-            "Market shooting gallery",
+            Check::MarketShootingGalleryReward,
             actor::NPC_HYLIA_019_SHOP_CHILD,
             field::TALK_04,
             item::BULLET_BAG_SMALL,
         ),
         gallery(
-            "Market shooting gallery",
+            Check::MarketShootingGalleryReward,
             actor::NPC_HYLIA_019_SHOP_CHILD,
             field::TALK_23,
             item::BULLET_BAG_SMALL,
         ),
         // The Kakariko keeper's: "a bigger quiver".
         gallery(
-            "Kakariko shooting gallery",
+            Check::KakShootingGalleryReward,
             actor::NPC_HYLIA_019_SHOP_ADULT,
             field::TALK_04,
             item::QUIVER_SMALL,
         ),
         gallery(
-            "Kakariko shooting gallery",
+            Check::KakShootingGalleryReward,
             actor::NPC_HYLIA_019_SHOP_ADULT,
             field::TALK_05,
             item::QUIVER_SMALL,
@@ -249,59 +243,56 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
         bowling(third, field::TALK_72, HEART),
         // Horseback archery's second prize: "a larger quiver".
         own(
-            gift(
-                flow::MINIGAME_HORSEBACK_ARCHERY,
-                "Horseback archery: quiver",
-            ),
+            From::Gift(Check::GFHBA1400Points),
             actor::NPC_GERUDO_008,
             field::TALK_07_3,
             item::QUIVER_SMALL,
         ),
         // The frogs' insect game: "we'll give you a Piece of Heart!"
         giver(
+            Check::ZRFrogsOcarinaGame,
             flow::MINI_GAME_FROG_TENORS,
-            "Frogs' Ocarina Game",
             field::TALK_19,
             HEART,
         ),
         // Talon's cucco game: "a free refillable bottle". The bottle isn't
         // the milk's name: its red run is named.
         own(
-            gift(cucco::FLOW, "Talon's cuccos"),
+            From::Gift(Check::LLRTalonsChickens),
             actor::NPC_HYLIA_TALON_CHILD,
             field::TALK_30,
             cucco::MILK,
         ),
         // Each Great Fairy's word on the spell she gave.
         giver(
+            Check::DMTGreatFairyReward,
             scene::FAIRY_FOUNTAIN_DIN,
-            "Great Fairy of Din",
             field::FAIRY_FOUNTAIN_DIN_0006_01,
             item::DIN_FIRE,
         ),
         giver(
+            Check::ZFGreatFairyReward,
             scene::FAIRY_FOUNTAIN_FRORE,
-            "Great Fairy of Farore",
             field::FAIRY_FOUNTAIN_FRORE_0004_01,
             item::FARORE_WIND,
         ),
         giver(
+            Check::ColossusGreatFairyReward,
             scene::FAIRY_FOUNTAIN_NAYRU,
-            "Great Fairy of Nayru",
             field::FAIRY_FOUNTAIN_NAYRU_0004,
             item::NAYRU_LOVE,
         ),
         // Zelda: "Let me prepare a letter for you...", its red run named.
         giver(
+            Check::HCZeldasLetter,
             scene::HRL_CASTLE_0050,
-            "Zelda's letter",
             field::HRL_CASTLE_0050_0042,
             item::ZELDA_LETTER,
         ),
         // Biggoron handing over his prescription. Its other red words name
         // the next trade.
         own(
-            gift(BIGGORON.flow(), "Biggoron: Broken Sword"),
+            From::Gift(Check::DMTTradeBrokenSword),
             actor::NPC_GORON_BIGGORON_ADULT,
             field::TALK_111,
             item::PRESCRIPTION,
@@ -324,41 +315,43 @@ mod tests {
     use crate::game::dev_dump;
 
     /// The gifts whose red words name their prize, beside the lines before.
-    const RED: [&str; 13] = [
-        "Market shooting gallery",
-        "Kakariko shooting gallery",
+    const RED: [Check; 13] = [
+        Check::MarketShootingGalleryReward,
+        Check::KakShootingGalleryReward,
         BOWLING[0],
         BOWLING[1],
         BOWLING[2],
-        "Horseback archery: quiver",
-        "Frogs' Ocarina Game",
-        "Talon's cuccos",
-        "Great Fairy of Din",
-        "Great Fairy of Farore",
-        "Great Fairy of Nayru",
-        "Zelda's letter",
-        "Biggoron: Broken Sword",
+        Check::GFHBA1400Points,
+        Check::ZRFrogsOcarinaGame,
+        Check::LLRTalonsChickens,
+        Check::DMTGreatFairyReward,
+        Check::ZFGreatFairyReward,
+        Check::ColossusGreatFairyReward,
+        Check::HCZeldasLetter,
+        Check::DMTTradeBrokenSword,
     ];
 
-    /// The gift `giver` hands over.
-    fn given_by(giver: &str) -> &'static Gift {
-        GIFTS.iter().find(|g| g.giver == giver).unwrap()
+    /// The gift behind `check`.
+    fn given_by(check: Check) -> &'static Gift {
+        by_hash(check.hash()).unwrap()
     }
 
-    /// Whether row `n` is the gift `giver`'s.
-    fn of(n: &Named, giver: &str) -> bool {
-        n.from.gift().is_some_and(|g| g.giver == giver)
+    /// Whether row `n` is the gift behind `check`'s.
+    fn of(n: &Named, check: Check) -> bool {
+        matches!(n.from, From::Gift(c) if c == check)
     }
 
     #[test]
     fn every_gifts_row_names_a_gift() {
+        // A gift's hash spells out its flow's name.
+        zootr_game::needs_names!();
         for n in NAMED.iter() {
-            if let From::Gift { giver, .. } = n.from {
-                assert!(n.from.gift().is_some(), "no gift {giver}");
+            if let From::Gift(check) = n.from {
+                assert!(n.from.gift().is_some(), "{check:?} is no gift");
             }
         }
-        for giver in RED {
-            assert!(NAMED.iter().any(|n| of(n, giver)), "{giver} has no row");
+        for check in RED {
+            assert!(NAMED.iter().any(|n| of(n, check)), "{check:?} has no row");
         }
     }
 
@@ -368,8 +361,8 @@ mod tests {
     #[test]
     fn each_gift_says_the_copies_naming_the_hammer() {
         let Some(romfs) = dev_dump() else { return };
-        for giver in RED {
-            let gift = given_by(giver);
+        for check in RED {
+            let gift = given_by(check);
             let (_, flow) = flow_after(gift.flow, gift.hash(), item::HAMMER, false);
             let vanilla = flows::load(&romfs, gift.flow).unwrap().unwrap();
             let rows = NAMED
@@ -378,13 +371,13 @@ mod tests {
             for n in rows {
                 let line = format!("{}:{}", n.file, n.line);
                 let talks = sayers(&vanilla, &line, gift.item);
-                assert!(!talks.is_empty(), "{giver}: no talk says {}", n.line);
-                let says = match of(n, giver) {
+                assert!(!talks.is_empty(), "{check:?}: no talk says {}", n.line);
+                let says = match of(n, check) {
                     true => copy(&n.file, n.line, item::HAMMER),
                     false => line,
                 };
                 for (at, _) in talks {
-                    assert_eq!(said_at(&flow, at as u16), says, "{giver} #{at}");
+                    assert_eq!(said_at(&flow, at as u16), says, "{check:?} #{at}");
                 }
             }
         }
@@ -396,11 +389,11 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        for giver in RED {
-            let gift = given_by(giver);
+        for check in RED {
+            let gift = given_by(check);
             let drops = HashMap::from([(gift.hash(), Drop::from(gift.item))]);
             let lines = lines(&drops, crate::progressive::Lines::climbing());
-            assert!(lines.is_empty(), "{giver}: {}", lines.len());
+            assert!(lines.is_empty(), "{check:?}: {}", lines.len());
         }
     }
 }
