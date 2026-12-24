@@ -85,9 +85,17 @@ pub(super) fn said<T: Display + Serialize>(report: &T, json: bool) -> Result<Str
 }
 
 pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {
+    use zootr_ids::pouch::Pouch;
+    use zootr_services::save_editor::dealt;
+
     let gd = recorder::gamedata(romfs)?;
-    zootr_live::dev::Dev::new(attach(true)?)?.give(&gd, actor, count)?;
-    println!("gave {actor} x{count}, open the menu again to see it");
+    let pouch = dealt(&Pouch::load(romfs)?, None)?;
+    let held = zootr_live::dev::Dev::new(attach(true)?)?.give(&gd, &pouch, actor, count)?;
+    let gave = match held {
+        Some(cap) => format!("x{cap}, all his bag holds"),
+        None => format!("x{count}"),
+    };
+    println!("gave {actor} {gave}, open the menu again to see it");
     Ok(())
 }
 

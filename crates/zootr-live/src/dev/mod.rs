@@ -17,10 +17,11 @@ use zootr_hook::{Mailbox, NAME, Shared};
 
 use crate::live::{self, Game, Main, Memory};
 use zootr_game::game::Release;
-use zootr_game::gamedata::GameData;
+use zootr_game::gamedata::{self, GameData};
 use zootr_game::known::{FlagName, ItemName, flag, item};
 use zootr_game::saved::{self, Reads, Saved, Writes};
 use zootr_ids::ammo;
+use zootr_ids::pouch::Pouch;
 use zootr_patch::patch;
 
 pub mod aged;
@@ -353,12 +354,47 @@ impl<M: Memory> Dev<M> {
     /// Give Link `count` of what `word` names, as `zootr give` does. A
     /// line's id (`Rando_Progressive_Hookshot`) or word gives `count`
     /// levels, each the one Link needs next as a chest does, and a start
-    /// word the item it stands for ([`Dev::give_item`]).
-    pub fn give(&self, gd: &GameData, word: &str, count: i32) -> Result<()> {
+    /// word the item it stands for ([`Dev::give_item`]). A count over what
+    /// Link's bags hold stops there: that count comes back.
+    pub fn give(
+        &self,
+        gd: &GameData,
+        pouch: &Pouch,
+        word: &str,
+        count: i32,
+    ) -> Result<Option<i32>> {
         match named(word)? {
-            Named::Line(line) => self.grant(levels(line, count)?, true).map(drop),
-            Named::Item(item) => self.give_item(gd, &item, count),
+            Named::Line(line) => self.grant(levels(line, count)?, true).map(|_| None),
+            Named::Item(item) => {
+                self.give_item(gd, &item, count)?;
+                self.keep_to_bag(gd, pouch, &item, count)
+            }
         }
+    }
+
+    /// Brings `item`'s count down to what Link's bags hold, when `count` is
+    /// more, and says what that is. Read after the give, whose grant may
+    /// bring his first bag.
+    fn keep_to_bag(
+        &self,
+        gd: &GameData,
+        pouch: &Pouch,
+        item: &ItemName,
+        count: i32,
+    ) -> Result<Option<i32>> {
+        if count < 2 || pouch.cap_from(item).is_none() {
+            return Ok(None);
+        }
+        let texts = live::texts(&live::snapshot(&self.game, self.global)?);
+        let cap = pouch.cap(item, &texts);
+        // No bag at all is left as the give left it.
+        let Some(cap) = cap.filter(|cap| (1..count).contains(cap)) else {
+            return Ok(None);
+        };
+        if let Some(stock) = gamedata::stock(gd, item)? {
+            live::set(&self.game, self.global, stock, &cap.to_string())?;
+        }
+        Ok(Some(cap))
     }
 
     /// Give Link `count` of `item`: the game's own grant once, then the
@@ -539,6 +575,7 @@ fn wait_while(
 pub(crate) mod tests {
     use super::*;
     use crate::live::tests::{Fake, holding};
+    use zootr_game::known::field;
     use zootr_hook::Outcome;
 
     /// A mailbox the fake hook answers once `asked` is written, noting
@@ -639,6 +676,32 @@ pub(crate) mod tests {
             let err = answer.unwrap_err();
             assert!(!err.is::<Landed>(), "{err:#}");
             assert_eq!(err.to_string(), UNANSWERED);
+        }
+    }
+
+    #[test]
+    fn a_count_over_what_links_bag_holds_stops_at_the_bag() {
+        needs_names!();
+        let (bombs, bag) = ("Item_FakeBomb", "Item_FakeBombBag");
+        let (bombs_name, bag_name) = (ItemName::of(bombs), ItemName::of(bag));
+        let pouch = Pouch::of(&[(&bag_name, "FakeBomb", 20)], &[(&bombs_name, "FakeBomb")]);
+        let gd = GameData::default()
+            .with_struct("PouchData", &[bombs])
+            .with_struct(bombs, &[field::STOCK_NUM.get()]);
+        let stock = gamedata::stock(&gd, &bombs_name).unwrap().unwrap();
+        for (asked, held, stopped) in [(999, 20, Some(20)), (7, 7, None)] {
+            let dev = playing(
+                "FakeHill",
+                &[
+                    ("Int", stock, &[0; 4]),
+                    ("String64", Pouch::expansion("FakeBomb"), bag.as_bytes()),
+                ],
+            );
+            assert_eq!(dev.give(&gd, &pouch, bombs, asked).unwrap(), stopped);
+            assert_eq!(
+                live::value(&dev.game, dev.global, stock).unwrap(),
+                [held, 0, 0, 0]
+            );
         }
     }
 
