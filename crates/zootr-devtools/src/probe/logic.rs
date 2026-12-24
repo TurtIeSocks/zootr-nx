@@ -399,8 +399,8 @@ pub(super) fn spheres(
     Ok(())
 }
 
-/// Fills seeds 1 to `seeds` and prints how many logic beats within its
-/// tries, and the last failure's reason. `settings` lie over `base`.
+/// Prints what the app's Plando page offers with `base` under `settings`:
+/// its items, the items outside its pool and its checks.
 pub(super) fn plando(
     romfs: &Romfs,
     mut base: Settings,
@@ -436,6 +436,8 @@ pub(super) fn plando(
     Ok(())
 }
 
+/// Fills seeds 1 to `seeds` and prints how many logic beats within its
+/// tries, and the last failure's reason. `settings` lie over `base`.
 pub(super) fn seeds(
     romfs: &Romfs,
     seeds: u64,
