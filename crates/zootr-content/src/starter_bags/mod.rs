@@ -157,7 +157,7 @@ impl Ammo {
 
     /// Whether pouch row `row` is capped by this ammo's slot.
     fn caps(&self, row: &BymlMap) -> bool {
-        row.text(&field::MAX_NUM_GAME_DATA) == Some(self.slot)
+        row.text(field::MAX_NUM_GAME_DATA) == Some(self.slot)
     }
 
     /// Make every row and param of this ammo keep its bag.
