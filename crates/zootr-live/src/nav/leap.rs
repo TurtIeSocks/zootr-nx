@@ -21,6 +21,7 @@ use anyhow::{Context, Result};
 use ounce_formats::vec3::flat;
 use serde::Serialize;
 
+use super::shove::LEVEL;
 use super::trace::{Sample, Step, Traced, check_settle};
 use crate::dev::Dev;
 use crate::live::Memory;
@@ -43,8 +44,6 @@ const PROBE: f32 = 0.2;
 const STOP: f32 = 0.5;
 /// A push that moves Link less than this, in m, says nothing of the camera.
 const MOVED: f32 = 0.1;
-/// A landing counts as on the far floor within this height of it, in m.
-const LEVEL: f32 = 0.5;
 /// How far back from X Link's run speed is read, in s.
 const PACE: f32 = 0.35;
 /// The jump is over at the first sample past its apex within this of

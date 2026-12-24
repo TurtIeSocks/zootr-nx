@@ -12,6 +12,7 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+use super::shove::LEVEL;
 use crate::around;
 use crate::dev::Dev;
 use crate::live::Memory;
@@ -25,8 +26,6 @@ const NAMES: f32 = 3.0;
 /// How near a thing's own spot a border is no wall in the way to it: a
 /// chest sits in a hole of the mesh, and a doorway is one too.
 const HOLE: f32 = 1.5;
-/// A height under this is level, and isn't said.
-const LEVEL: f32 = 0.5;
 
 /// A navmesh border by what lies past it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
