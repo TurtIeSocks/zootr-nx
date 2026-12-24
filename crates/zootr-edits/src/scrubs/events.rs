@@ -34,8 +34,6 @@ pub(super) fn set_string(
         .clone();
     flows::set(params_mut(&mut set), GAME_DATA, string(name))?;
     flows::set(params_mut(&mut set), VALUE, string(value))?;
-    if let EventKind::Action { next: n, .. } = &mut set {
-        *n = next;
-    }
+    set.set_next(next);
     Ok(set)
 }

@@ -191,9 +191,7 @@ fn open(flow: &mut Flowchart, opens: &[u16], shown: u16, sale: u16) -> Result<u1
         if e == shown {
             flows::set(params_mut(&mut kind), VALUE, string(&item))?;
         }
-        if let EventKind::Action { next: n, .. } = &mut kind {
-            *n = Some(next);
-        }
+        kind.set_next(Some(next));
         next = flow.push(kind);
     }
     Ok(next)
