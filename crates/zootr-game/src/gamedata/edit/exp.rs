@@ -107,13 +107,9 @@ pub fn read_instead(root: &mut Byml, from: &str, to: &str) -> Result<usize> {
 
 /// BoolExp `name`'s program, a postfix list of instructions, to edit.
 pub fn program_mut<'a>(root: &'a mut Byml, name: &str) -> Result<&'a mut Vec<Byml>> {
-    let hash = murmur3(name);
-    Ok(table(root, BOOL_EXP.get())?
-        .iter_mut()
-        .find(|e| has_hash(e, hash))
-        .with_context(|| format!("no {} {name}", field::BOOL_EXP))?
-        .as_mut_map()?
-        .get_mut("Values")
+    let entry = entry_mut(root, BOOL_EXP.get(), murmur3(name), &name)?;
+    let values = entry.get_mut("Values");
+    Ok(values
         .with_context(|| format!("{name} has no Values"))?
         .as_mut_array()?)
 }

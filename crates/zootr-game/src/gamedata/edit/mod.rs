@@ -88,7 +88,7 @@ pub fn add_valued_ints(root: &mut Byml, ints: &[(String, i64)]) -> Result<()> {
     let names: Vec<String> = ints.iter().map(|(n, _)| n.clone()).collect();
     add_ints(root, &names)?;
     for (name, value) in ints {
-        let entry = added(root, "Int", name)?;
+        let entry = entry_mut(root, "Int", murmur3(name), name)?;
         let was = entry.get(&**field::DEFAULT_VALUE);
         let value = like(was.context("an Int with no default")?, *value)?;
         set_default(entry, value);
@@ -102,18 +102,29 @@ pub fn add_valued_string64s(root: &mut Byml, texts: &[(String, &str)]) -> Result
     add_string64s(root, &names)?;
     for (name, text) in texts {
         let text = Byml::String((*text).into());
-        set_default(added(root, STRING64, name)?, text);
+        set_default(entry_mut(root, STRING64, murmur3(name), name)?, text);
     }
     Ok(())
 }
 
-/// The entry named `name` last added to table `kind`.
-fn added<'a>(root: &'a mut Byml, kind: &str, name: &str) -> Result<&'a mut BymlMap> {
-    let hash = murmur3(name);
+/// The entry of table `kind` with `hash`, which the error calls `named`,
+/// searched from the end, where added ones are.
+fn entry_mut<'a>(
+    root: &'a mut Byml,
+    kind: &str,
+    hash: u32,
+    named: &dyn Display,
+) -> Result<&'a mut BymlMap> {
     let entry = (table(root, kind)?.iter_mut().rev())
         .find(|e| has_hash(e, hash))
-        .with_context(|| format!("no {kind} {name}"))?;
+        .with_context(|| format!("no {kind} {named}"))?;
     Ok(entry.as_mut_map()?)
+}
+
+/// The members a Struct `entry` holds.
+fn members(entry: &mut BymlMap) -> Result<&mut Vec<Byml>> {
+    let value = entry.get_mut(field::DEFAULT_VALUE.get());
+    Ok(value.context("a Struct with no members")?.as_mut_array()?)
 }
 
 /// [`add_bools`] for the `String64` table, defaulting to empty. Each copies
@@ -156,7 +167,7 @@ pub fn add_u64_arrays(root: &mut Byml, names: &[String], len: usize) -> Result<(
     let text = ARRAY_COUNT + (len * U64_WIDTH) as i64;
     add_sized(root, U64_ARRAY.get(), names, is_kept, text)?;
     for name in names {
-        let entry = added(root, U64_ARRAY.get(), name)?;
+        let entry = entry_mut(root, U64_ARRAY.get(), murmur3(name), name)?;
         for key in [field::TOTAL_SIZE, field::ORIGINAL_SIZE] {
             let size = like(entry.get(&**key).context(key)?, len as i64)?;
             entry.insert(key.to_string().into(), size);
@@ -278,10 +289,7 @@ pub fn join_structs(root: &mut Byml, like: &ItemName, names: &[ItemName]) -> Res
     for s in table(root, "Struct")?.iter_mut() {
         let s = s.as_mut_map()?;
         let struct_hash = int_of(s, "Hash")? as u32;
-        let members = s
-            .get_mut(field::DEFAULT_VALUE.get())
-            .context("a Struct with no members")?
-            .as_mut_array()?;
+        let members = members(s)?;
         let Some(member) = members.iter().find(|m| has_hash(m, like_hash)) else {
             continue;
         };
@@ -351,40 +359,24 @@ pub fn point_members(root: &mut Byml, of: u32, at: u32) -> Result<usize> {
 
 /// Struct `of`'s members.
 fn members_mut(root: &mut Byml, of: u32) -> Result<&mut Vec<Byml>> {
-    Ok(table(root, "Struct")?
-        .iter_mut()
-        .find(|s| has_hash(s, of))
-        .with_context(|| format!("no Struct {of:#010x}"))?
-        .as_mut_map()?
-        .get_mut(field::DEFAULT_VALUE.get())
-        .context("a Struct with no members")?
-        .as_mut_array()?)
+    members(entry_mut(root, "Struct", of, &format_args!("{of:#010x}"))?)
 }
 
 /// Copy entry `was` as `name`. A Struct's copy points at copies of its
 /// members' entries, each named `name.` and its member's hash, so no two
 /// items share a count. Only a saved entry takes room in the save.
 fn copy_entry(root: &mut Byml, was: u32, name: &str, taken: &mut HashSet<u64>) -> Result<()> {
-    let (kind, entries) = (tables(root)?.iter_mut())
+    let (kind, mut entry) = (tables(root)?.iter())
         .filter(|(kind, _)| kind.as_str() != KEYED)
         .find_map(|(kind, list)| {
-            let list = list.as_mut_array().ok()?;
-            list.iter()
-                .any(|e| has_hash(e, was))
-                .then(|| (kind.to_string(), list))
+            let found = list.as_array().ok()?.iter().find(|e| has_hash(e, was))?;
+            Some((kind.to_string(), found.as_map().ok()?.clone()))
         })
         .with_context(|| format!("no entry {was:#010x}"))?;
-    let mut entry = (entries.iter().find(|e| has_hash(e, was)))
-        .context("the entry went missing")?
-        .as_map()?
-        .clone();
     set(&mut entry, "Hash", new_hash(taken, name)?)?;
     let mut inner = Vec::new();
     if kind == "Struct" {
-        let members = (entry.get_mut(field::DEFAULT_VALUE.get()))
-            .context("a Struct with no members")?
-            .as_mut_array()?;
-        for m in members.iter_mut() {
+        for m in members(&mut entry)? {
             let m = m.as_mut_map()?;
             let key = int_of(m, "Hash")? as u32;
             let child = format!("{name}.{key:08x}");
@@ -393,7 +385,7 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str, taken: &mut HashSet<u64>) -
         }
     }
     let file = save_file(&entry)?;
-    entries.push(Byml::Map(entry));
+    table(root, &kind)?.push(Byml::Map(entry));
     if file >= 0 {
         grow_saves(root, file, 1, text_size(&kind)?)?;
     }
