@@ -37,9 +37,8 @@ pub struct Starts {
 
 impl Build<'_> {
     /// The warp's edges, and each age's edge to its spawn among them, by
-    /// index. `maps` names the map of each place the rooms and regions
-    /// added. A dungeon's boss room is a room of its map in the game, so
-    /// it counts as the dungeon.
+    /// index. `maps` names the map of each place the rooms added. A dungeon's
+    /// boss room is a room of its map in the game, so it counts as the dungeon.
     pub(super) fn start_edges(
         &self,
         maps: &HashMap<String, String>,
@@ -113,22 +112,14 @@ impl Build<'_> {
         }
     }
 
-    /// The place an arrival lands at in `era`: its room in a live dungeon,
-    /// its region in an overworld map.
+    /// The place an arrival lands at in `era`: its room in a live map.
     fn lands(&self, to: &Arrival<str>, era: Era) -> Result<usize> {
         self.lands_at(to.map, to.spot, era)
     }
 
     /// The place an arrival at `map`'s spot `spot` lands at in `era`.
     pub(super) fn lands_at(&self, map: &str, spot: &str, era: Era) -> Result<usize> {
-        self.at(&self.node_of_arrival(map, spot)?, era)
-    }
-
-    /// The node an arrival at `map`'s spot `spot` stands in: a room, or a
-    /// region.
-    pub(super) fn node_of_arrival(&self, map: &str, spot: &str) -> Result<String> {
-        let node = self.rooms.arrive(map, spot)?;
-        Ok(self.regions.arrive(&node, spot))
+        self.at(&self.rooms.arrive(map, spot)?, era)
     }
 }
 
@@ -223,7 +214,6 @@ mod tests {
             shop_slots: &[],
             cows: &[],
             moved_doors: Default::default(),
-            regions: Default::default(),
         };
         let err = b.start_edges(&Default::default()).err().unwrap();
         assert!(format!("{err:#}").contains("is in no room"), "{err:#}");

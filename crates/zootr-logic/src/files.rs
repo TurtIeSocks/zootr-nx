@@ -226,7 +226,8 @@ debug_but_origin!(PlaceRule { place, needs, expr });
 /// arrival points (total entrance shuffle spec, "Overworld regions"). The
 /// rest of the map is its own region, named after the map: a `[[region]]`
 /// with the map's name gives it links, and it lands every arrival no other
-/// region claims.
+/// region claims. The world reads neither arrivals nor links: a room
+/// file's part stands for the region, and the room links join the parts.
 pub struct RegionRule {
     pub name: String,
     /// The map's place word without its era, like `gerudo-valley`: the

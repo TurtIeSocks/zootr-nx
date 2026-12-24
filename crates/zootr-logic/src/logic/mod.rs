@@ -121,22 +121,12 @@ impl World {
         } = data;
         let scan: &Scan = scan;
         let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, exits)?;
-        let starts = (exits.iter().map(|e| (e.to.as_str(), e.to_start.as_str()))).chain(
-            scan.warps
-                .iter()
-                .map(|(node, song, _)| (node.as_str(), song.as_str())),
-        );
-        let regions = regions::RegionPlaces::new(book, &scan.places, starts)?;
         let mut places: Vec<Place> = scan.places.iter().cloned().collect();
         // Each added place's map, for Return to Start.
         let mut maps = HashMap::new();
         for (room, node) in rooms.added() {
             places.extend(places_of(&scan.places, node, &room));
             maps.insert(room, node.to_owned());
-        }
-        for (region, node) in regions.added(&scan.places) {
-            places.extend(places_of(&scan.places, node, &region));
-            maps.insert(region, node.to_owned());
         }
         let b = Build {
             book,
@@ -152,7 +142,6 @@ impl World {
             shop_slots,
             cows,
             rooms,
-            regions,
             moved_doors: (table.exits().iter().enumerate())
                 .filter(|(x, e)| rooms::is_made(e.kind) && exits::moves(ctx, table, *x))
                 .map(|(_, e)| e.kind)
@@ -168,7 +157,6 @@ impl World {
             exits,
             table,
             &b.rooms,
-            &b.regions,
             &b.waters,
             &at,
         )?;
@@ -179,7 +167,6 @@ impl World {
         let (warps, mut returns) = b.start_edges(&maps)?;
         returns.iter_mut().for_each(|(_, e)| *e += edges.len());
         edges.extend(warps);
-        edges.extend(b.regions.edges(book, ctx, &scan.places, &at)?);
         let locations = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
@@ -245,7 +232,6 @@ struct Build<'a> {
     waters: HashMap<String, Ctx>,
     scan: &'a Scan,
     rooms: rooms::RoomPlaces,
-    regions: regions::RegionPlaces<'a>,
     /// Each place's index in the world's places.
     index: HashMap<Place, usize>,
     /// The boss rooms that count for either era ([`boss_rooms`]).

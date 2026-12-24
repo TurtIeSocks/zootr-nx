@@ -2,7 +2,7 @@
 //! its area's and its own, an event by where this seed has it happen.
 
 use super::super::rooms::place_of;
-use super::{Words, title};
+use super::Words;
 use crate::logic::regions::{bare_map, map_of};
 use crate::vocab::Deed;
 
@@ -21,9 +21,8 @@ impl Words {
 
     /// A place as the check panel names it: a dungeon room by its own
     /// name (`Scrub Before Slingshot`), with the water's level in a place
-    /// with water levels (`Map Room (the water at low)`), a hand region by
-    /// its area's and its own (`Goron City, Lower Ledge`), anything else
-    /// by its area's.
+    /// with water levels (`Map Room (the water at low)`), anything else by
+    /// its area's.
     pub fn place(&self, node: &str) -> String {
         let (map, part) = node
             .split_once('#')
@@ -39,11 +38,7 @@ impl Words {
                 None => room.file.name.clone(),
             };
         }
-        let area = self.area(node);
-        match crate::logic::regions::split(node) {
-            Some((_, region)) => format!("{area}, {}", title(region)),
-            None => area,
-        }
+        self.area(node)
     }
 
     /// The area a place stands in, by its `areas/<area>` folder's name:

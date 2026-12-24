@@ -17,7 +17,7 @@ impl Build<'_> {
                 (Some(region), _) => self.in_region(&ride.from, region)?,
                 (None, Some(spot)) => {
                     let start = self.arrival_named(&ride.from, spot)?;
-                    self.node_of_arrival(&ride.from, start)?
+                    self.rooms.arrive(&ride.from, start)?
                 }
                 (None, None) => ride.from.clone(),
             };
