@@ -6,7 +6,6 @@
 //! Doubled Magic raises it. Improved Spin's wave never spends magic, so it
 //! loses the meter too. Research: `research/magic-meter.md`.
 
-mod look;
 pub mod meter;
 
 use anyhow::{Result, ensure};

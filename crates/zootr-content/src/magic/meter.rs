@@ -12,9 +12,9 @@ use crate::gamedata;
 use crate::known::{ItemName, field, item, ours};
 use crate::made::{Made, edit_own_row, write_icon};
 use crate::paint::{self, Band, Host, Hues, Look};
+use crate::paths::icon_path;
 
 use super::SIZE;
-use super::look::ICON;
 
 pub const METER: &ItemName = ours::name::MAGIC_METER;
 
@@ -57,7 +57,7 @@ fn paint(rgba: &mut [u8]) {
 
 /// The copy's icon, decoded: Doubled Magic's painted green.
 fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
-    painted(&romfs.read(ICON)?)
+    painted(&romfs.read(&icon_path(LIKE))?)
 }
 
 /// Doubled Magic's icon file `data`, decoded and painted green.
@@ -96,7 +96,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         row.insert(SIZE.into(), Byml::I32(SINGLE));
         row.insert(field::POUCH_SPECIAL_DEAL.get().into(), PLAIN_DEAL.into());
     })?;
-    write_icon(romfs, builder, METER, ICON, painted).context("the Magic Meter's icon")
+    let like = icon_path(LIKE);
+    write_icon(romfs, builder, METER, &like, painted).context("the Magic Meter's icon")
 }
 
 /// The Magic Meter, in every seed as the Power Bracelet is: starting with it
