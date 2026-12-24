@@ -9,7 +9,7 @@ use ounce_formats::{
 
 use super::look::{FRAME, STONE};
 use super::outline::trace;
-use crate::paint::{Color, luma};
+use crate::paint::{Color, bilinear, luma};
 
 /// The feather's height in the model, in m: the Silver Scale stands about
 /// 0.23. At 0.3 the get window's camera cut its tip off.
@@ -218,20 +218,13 @@ fn along(feather: &Texture) -> impl Fn(f32) -> f32 {
 /// four nearest texels so an icon drawn larger than it keeps smooth edges.
 fn sample(feather: &Texture, u: f32, v: f32) -> (f32, u8) {
     let (w, h) = (feather.width, feather.height);
-    let at = |x: usize, y: usize| {
-        let i = 4 * (y.min(h - 1) * w + x.min(w - 1));
+    let (fx, fy) = ((u * w as f32 - 0.5).max(0.0), (v * h as f32 - 0.5).max(0.0));
+    let [light, alpha] = bilinear(fx, fy, |x, y| {
+        let i = 4 * ((y as usize).min(h - 1) * w + (x as usize).min(w - 1));
         let px = &feather.rgba[i..i + 4];
         [luma(px) as f32, px[3] as f32]
-    };
-    let (fx, fy) = ((u * w as f32 - 0.5).max(0.0), (v * h as f32 - 0.5).max(0.0));
-    let (x, y) = (fx as usize, fy as usize);
-    let (tx, ty) = (fx.fract(), fy.fract());
-    let mix = |k: usize| {
-        let top = at(x, y)[k] * (1.0 - tx) + at(x + 1, y)[k] * tx;
-        let bottom = at(x, y + 1)[k] * (1.0 - tx) + at(x + 1, y + 1)[k] * tx;
-        top * (1.0 - ty) + bottom * ty
-    };
-    (mix(0), mix(1).round().clamp(0.0, 255.0) as u8)
+    });
+    (light, alpha.round().clamp(0.0, 255.0) as u8)
 }
 
 /// The mean brightness of the feather's covered texels.

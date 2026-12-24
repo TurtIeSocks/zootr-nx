@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 
 use crate::known::texture;
 use crate::paint::Color;
-use crate::paint::luma;
+use crate::paint::{bilinear, luma};
 
 /// The mark's color.
 pub const GOLD: Color = [255, 200, 60];
@@ -211,17 +211,10 @@ impl Place {
 pub fn sample(texture: &Texture, u: f32, v: f32) -> [f32; 4] {
     let (w, h) = (texture.width, texture.height);
     let (fx, fy) = (u * w as f32 - 0.5, v * h as f32 - 0.5);
-    let at = |x: f32, y: f32, c: usize| {
-        let x = (x.max(0.0) as usize).min(w - 1);
-        let y = (y.max(0.0) as usize).min(h - 1);
-        f32::from(texture.rgba[4 * (y * w + x) + c])
-    };
-    let (x0, y0) = (fx.floor(), fy.floor());
-    let (tx, ty) = (fx - x0, fy - y0);
-    std::array::from_fn(|c| {
-        let top = at(x0, y0, c) * (1.0 - tx) + at(x0 + 1.0, y0, c) * tx;
-        let bottom = at(x0, y0 + 1.0, c) * (1.0 - tx) + at(x0 + 1.0, y0 + 1.0, c) * tx;
-        top * (1.0 - ty) + bottom * ty
+    bilinear(fx, fy, |i, j| {
+        let x = (i.max(0) as usize).min(w - 1);
+        let y = (j.max(0) as usize).min(h - 1);
+        std::array::from_fn(|c| f32::from(texture.rgba[4 * (y * w + x) + c]))
     })
 }
 
@@ -299,16 +292,12 @@ impl Mark {
             return 0.0;
         }
         let (fx, fy) = (x * self.width as f32 - 0.5, y * self.height as f32 - 0.5);
-        let at = |x: f32, y: f32| {
-            let x = (x.max(0.0) as usize).min(self.width - 1);
-            let y = (y.max(0.0) as usize).min(self.height - 1);
-            self.cover[y * self.width + x]
-        };
-        let (x0, y0) = (fx.floor(), fy.floor());
-        let (tx, ty) = (fx - x0, fy - y0);
-        let top = at(x0, y0) * (1.0 - tx) + at(x0 + 1.0, y0) * tx;
-        let bottom = at(x0, y0 + 1.0) * (1.0 - tx) + at(x0 + 1.0, y0 + 1.0) * tx;
-        top * (1.0 - ty) + bottom * ty
+        let [cover] = bilinear(fx, fy, |i, j| {
+            let x = (i.max(0) as usize).min(self.width - 1);
+            let y = (j.max(0) as usize).min(self.height - 1);
+            [self.cover[y * self.width + x]]
+        });
+        cover
     }
 
     /// How many texels it covers.

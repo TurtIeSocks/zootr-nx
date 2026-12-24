@@ -5,6 +5,7 @@
 use ounce_formats::Texture;
 
 use super::glyph::Etch;
+use crate::paint::bilinear;
 
 /// How steep the icon's sunk edges slope.
 const RELIEF: f32 = 2.0;
@@ -84,18 +85,14 @@ fn coverage(icon: &Texture, e: &Etch, w: usize, h: usize, x: f32, y: f32) -> f32
 
 /// The icon's alpha at `u`, `v`, between its texels: 0 off its edge.
 fn alpha(icon: &Texture, u: f32, v: f32) -> f32 {
-    let texel = |i: i64, j: i64| -> f32 {
+    let [alpha] = bilinear(u, v, |i, j| {
         let inside = (0..icon.width as i64).contains(&i) && (0..icon.height as i64).contains(&j);
         match inside {
-            true => icon.rgba[4 * (j as usize * icon.width + i as usize) + 3] as f32 / 255.0,
-            false => 0.0,
+            true => [icon.rgba[4 * (j as usize * icon.width + i as usize) + 3] as f32 / 255.0],
+            false => [0.0],
         }
-    };
-    let (i, j) = (u.floor() as i64, v.floor() as i64);
-    let (fu, fv) = (u - u.floor(), v - v.floor());
-    let top = texel(i, j) * (1.0 - fu) + texel(i + 1, j) * fu;
-    let bottom = texel(i, j + 1) * (1.0 - fu) + texel(i + 1, j + 1) * fu;
-    top * (1.0 - fv) + bottom * fv
+    });
+    alpha
 }
 
 #[cfg(test)]
