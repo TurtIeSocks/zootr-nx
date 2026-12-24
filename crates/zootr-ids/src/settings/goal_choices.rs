@@ -37,9 +37,8 @@ impl GoalPreset {
             Self::SkulltulaHunt => "item:gold-skulltula-token*50".into(),
             Self::Custom => custom.into(),
             Self::Random => {
-                let roll =
-                    crate::rng::Rng::new(seed.rotate_left(turn)).below(Self::SET.len() as u64);
-                Self::SET[roll as usize].text(custom, seed, turn)
+                let mut rng = crate::rng::Rng::new(seed.rotate_left(turn));
+                rng.pick(&Self::SET).text(custom, seed, turn)
             }
         }
     }
