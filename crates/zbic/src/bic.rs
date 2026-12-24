@@ -98,6 +98,9 @@ pub(crate) fn read(
     halve(&mut sums, 0, span, &mut digits)?;
     // One more digit past the ranges, between the first two totals.
     middle(&mut sums, 0, 0, 1, &mut digits)?;
+    if sums[0] != 0 {
+        return Err(FSETableError::Zbic("a total before the first symbol"));
+    }
 
     probabilities.clear();
     let mut before = 0;
@@ -169,6 +172,12 @@ mod tests {
     /// that the whole number fits in the first fill. Its digits are
     /// worked out the way [`read`] takes them, in the same order.
     fn header(counts: &[i32], log: u8) -> Vec<u8> {
+        header_from(counts, log, 0)
+    }
+
+    /// [`header`], with `first` as the total it gives before the first
+    /// symbol.
+    fn header_from(counts: &[i32], log: u8, first_total: u64) -> Vec<u8> {
         let low = counts.contains(&-1);
         let largest = counts.len() - 1;
         let stored: Vec<u64> = counts
@@ -196,7 +205,7 @@ mod tests {
         digits.push((first, total));
         steps(&sums, 0, span, &mut digits);
         if sums[1] != sums[0] {
-            digits.push((sums[0], sums[1] + 1));
+            digits.push((first_total, sums[1] + 1));
         }
         let mut number = 0u128;
         for &(digit, base) in digits.iter().rev() {
@@ -255,6 +264,12 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!(entries(&read_table), entries(&built));
+    }
+
+    #[test]
+    fn a_total_before_the_first_symbol_is_refused() {
+        let bytes = header_from(&[20, 0, 4, 8], 5, 1);
+        assert!(read(&bytes, 52, &mut vec![]).is_err());
     }
 
     #[test]
