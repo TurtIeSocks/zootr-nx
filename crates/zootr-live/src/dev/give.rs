@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use zootr_game::gamedata;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::ItemName;
+use zootr_game::known::{ItemName, MapName};
 use zootr_ids::progressive::Line;
 use zootr_ids::starting;
 use zootr_ids::vocab::Item;
@@ -150,7 +150,7 @@ pub(super) enum KeyCounter {
 /// but credits no dungeon, so Ganon's Castle's boss door stayed shut after
 /// a `give` (2026-11-30). A key given outside a dungeon has nothing to add
 /// to, like one from a chest there.
-pub(super) fn key_counter(map: &str, item: &ItemName) -> Option<KeyCounter> {
+pub(super) fn key_counter(map: &MapName, item: &ItemName) -> Option<KeyCounter> {
     let dungeon = keys::dungeon_in(map)?;
     if item == keys::BOSS && dungeon.boss_key() {
         Some(KeyCounter::Boss(keys::boss_flag(dungeon)))
@@ -182,7 +182,7 @@ mod tests {
         needs_names!();
         let (boss, small) = (keys::BOSS, keys::SMALL);
         let castle = Dungeon::GanonsCastle;
-        let ganon = castle.name().get();
+        let ganon = castle.name();
         assert_eq!(
             key_counter(ganon, boss),
             Some(KeyCounter::Boss(keys::boss_flag(castle)))
@@ -194,7 +194,7 @@ mod tests {
         // Bottom of the Well has no boss door, the field no counter, and
         // anything else isn't a key.
         assert_eq!(key_counter(Dungeon::BottomOfTheWell.name(), boss), None);
-        assert_eq!(key_counter("FakeField_Adult", small), None);
+        assert_eq!(key_counter(&MapName::of("FakeField_Adult"), small), None);
         assert_eq!(key_counter(ganon, item::HOOKSHOT), None);
     }
 

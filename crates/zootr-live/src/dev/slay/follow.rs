@@ -11,7 +11,7 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use zootr_edits::enemies::of_kind;
 use zootr_game::actors::ENEMY;
-use zootr_game::known::actor;
+use zootr_game::known::{MapName, actor};
 use zootr_game::saved::LOADING;
 
 use super::{Fate, Mark, Rooms, STIRRED, Slain, TICK, key, reached, spent};
@@ -55,13 +55,13 @@ impl<M: Memory> Dev<M> {
         mut stop: impl FnMut() -> bool,
         mut say: impl FnMut(Followed),
     ) -> Result<()> {
-        let mut hunt = Hunt::on(String::new(), within, Instant::now());
+        let mut hunt = Hunt::on(MapName::of(""), within, Instant::now());
         let mut read = Instant::now();
         let ended = loop {
             if stop() {
                 break Ok(());
             }
-            let rooms = |map: &str| Rooms::read(romfs, map);
+            let rooms = |map: &MapName| Rooms::read(romfs, map);
             match hunt.look(self, rooms, Instant::now(), &mut say) {
                 Ok(()) => read = Instant::now(),
                 Err(e) if read.elapsed() >= UNREAD => {
@@ -91,7 +91,7 @@ fn spared(name: &str) -> bool {
 
 /// The fight on one map.
 struct Hunt {
-    map: String,
+    map: MapName,
     within: f32,
     marks: Vec<Mark>,
     /// Where each actor in the table stood when first seen.
@@ -107,7 +107,7 @@ struct Hunt {
 }
 
 impl Hunt {
-    fn on(map: String, within: f32, now: Instant) -> Self {
+    fn on(map: MapName, within: f32, now: Instant) -> Self {
         Self {
             map,
             within,
@@ -124,7 +124,7 @@ impl Hunt {
     fn look<M: Memory>(
         &mut self,
         dev: &Dev<M>,
-        rooms: impl Fn(&str) -> Result<Rooms>,
+        rooms: impl Fn(&MapName) -> Result<Rooms>,
         now: Instant,
         say: &mut impl FnMut(Followed),
     ) -> Result<()> {
@@ -297,7 +297,7 @@ mod tests {
             let start = Instant::now();
             let mut world = Self {
                 dev,
-                hunt: Hunt::on(String::new(), 30.0, start),
+                hunt: Hunt::on(MapName::of(""), 30.0, start),
                 said: Vec::new(),
                 start,
             };
@@ -382,7 +382,7 @@ mod tests {
         fn look(&mut self, secs: u64) {
             let said = &mut self.said;
             let now = self.start + Duration::from_secs(secs);
-            let none = |_: &str| Ok(Rooms(Vec::new()));
+            let none = |_: &MapName| Ok(Rooms(Vec::new()));
             let mut say = |f: Followed| said.push(f.to_string());
             self.hunt.look(&self.dev, none, now, &mut say).unwrap();
         }

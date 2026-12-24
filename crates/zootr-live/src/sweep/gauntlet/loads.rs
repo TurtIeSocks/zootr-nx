@@ -11,6 +11,7 @@ use ounce_romfs::Romfs;
 
 use super::grid::ITEMS;
 use crate::dev::Place;
+use zootr_game::known::MapName;
 use zootr_game::placed;
 use zootr_ids::settings::Settings;
 use zootr_logic::gates;
@@ -34,7 +35,7 @@ pub const QUICK: [&str; 2] = ["progressive", "ammo"];
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Holder {
     pub hash: u64,
-    pub map: String,
+    pub map: MapName,
 }
 
 /// One item kind at one module-made holder.
@@ -67,13 +68,13 @@ pub fn holders(
         if !areas.contains_key(&c.area) {
             areas.insert(c.area.clone(), placed::poses_in(romfs, &c.area)?);
         }
-        let maps: Vec<&String> = (areas[&c.area].iter())
+        let maps: Vec<&MapName> = (areas[&c.area].iter())
             .filter(|(_, poses)| poses.contains_key(&c.hash))
             .map(|(map, _)| map)
             .collect();
-        let landed = |m: &&&String| places.iter().any(|p| p.map == ***m);
+        let landed = |m: &&&MapName| places.iter().any(|p| p.map == ***m);
         let map = (maps.iter().find(landed).or(maps.first()))
-            .map_or_else(|| placed::map_of(&c.file).to_owned(), |m| m.to_string());
+            .map_or_else(|| MapName::of(placed::map_of(&c.file)), |m| **m);
         out.push(Holder { hash: c.hash, map });
     }
     out.sort_unstable_by_key(|h| h.hash);
@@ -118,7 +119,7 @@ mod tests {
         assert!(rounds(&[], &kinds).is_empty(), "a seed for no holder");
         let fake = |hash| Holder {
             hash,
-            map: "FakeMap".into(),
+            map: MapName::of("FakeMap"),
         };
         let rounds = rounds(&[fake(1), fake(2), fake(3)], &kinds);
         assert_eq!(rounds.len(), KINDS.len());

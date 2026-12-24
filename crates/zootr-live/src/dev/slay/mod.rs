@@ -25,7 +25,7 @@ use crate::live::actors::{self, Actor, Life};
 use crate::target::Refused::Unplaced;
 use zootr_edits::enemies::shuffle::EnemyMap;
 use zootr_game::actors::ENEMY;
-use zootr_game::known::{Name, field};
+use zootr_game::known::{MapName, Name, field};
 use zootr_game::placed;
 
 mod follow;
@@ -143,7 +143,7 @@ impl<M: Memory> Dev<M> {
                 let (target, nearest) = (hash.to_string(), Vec::new());
                 let placed = placed.ok_or(Unplaced {
                     target,
-                    map,
+                    map: map.to_string(),
                     nearest,
                 })?;
                 // The kind the installed seed drew there, if it drew anew.
@@ -568,7 +568,7 @@ fn reached(a: &Actor, link: [f32; 3], within: f32, room: Option<(i32, &Rooms)>) 
 struct Rooms(Vec<(u64, [f32; 3], u32)>);
 
 impl Rooms {
-    fn read(romfs: &Romfs, map: &str) -> Result<Self> {
+    fn read(romfs: &Romfs, map: &MapName) -> Result<Self> {
         let rooms = placed::rooms_in(romfs, map)?;
         let placed = placed::placements_in(romfs, map)?.into_iter();
         let roomed = placed.filter_map(|p| Some((p.hash?, p.pose.at, *rooms.get(&p.hash?)?)));

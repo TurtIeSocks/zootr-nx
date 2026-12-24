@@ -14,6 +14,7 @@ use super::stand::{self, Spot, Warped};
 use super::timing::timed;
 use super::{Dev, Place, SETTLE, State, Way, hold, wait_while, way_to};
 use crate::live::{self, Memory};
+use zootr_game::known::MapName;
 use zootr_game::saved::{NEXT_MAP, NEXT_STARTER};
 use zootr_game::world::Era;
 
@@ -80,7 +81,8 @@ impl<M: Memory> Dev<M> {
         let place = Place::parse(place)?;
         let way = timed("places", || way_to(romfs, &place))?;
         let aim = timed("aim", || {
-            near.map(|actor| stand::aim(romfs, &place.map, &actor.parse()?, spot, None))
+            let map = MapName::of(&place.map);
+            near.map(|actor| stand::aim(romfs, &map, &actor.parse()?, spot, None))
                 .transpose()
         })?;
         hold::check(self, entries)?;
@@ -98,7 +100,7 @@ impl<M: Memory> Dev<M> {
                 hold::hold(self, entries)?;
                 ALREADY_THERE
             }
-            (false, true) => self.go_holding(&place.map, entries, go)?,
+            (false, true) => self.go_holding(&MapName::of(&place.map), entries, go)?,
             (false, false) => go()?,
         };
         let beside = match aim {

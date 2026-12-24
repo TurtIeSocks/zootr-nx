@@ -45,7 +45,7 @@ impl Dev {
         let yaw = self.yaw()?;
         let child = self.child()?;
         let (map, mut floor) = pins::followed(&drawn.heights, &map, room, at[1]);
-        let area = (drawn.regions.get(&map))
+        let area = (drawn.regions.get(map.get()))
             .and_then(|r| r.link_at(at, child.into()))
             .map(str::to_owned);
         let room = (drawn.rooms.iter())
@@ -55,7 +55,7 @@ impl Dev {
             floor = drawn.heights.get(room).map(|f| f.at(at[1]));
         }
         Ok(OnMap {
-            map,
+            map: map.to_string(),
             at,
             floor,
             yaw,

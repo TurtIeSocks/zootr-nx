@@ -170,7 +170,7 @@ pub fn reach<M: Memory, I: Input>(
     plan: &ReachPlan,
     out: Option<&Path>,
 ) -> Result<Reach> {
-    let map = dev.state()?.map;
+    let map = dev.map()?;
     let placed = placed::placements_in(romfs, &map)?;
     let holder = (placed.iter().find(|p| p.hash == Some(hash)))
         .with_context(|| format!("{hash} isn't placed in {map}"))?;

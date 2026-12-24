@@ -30,7 +30,7 @@ mod tests {
     #[test]
     fn a_talk_is_swept_at_noon_and_the_rest_at_the_files_hour() {
         let talk = Trigger::Talk {
-            map: "FakeHill_Child".into(),
+            map: zootr_game::known::MapName::of("FakeHill_Child"),
             at: [0.0; 3],
             face: [0.0, 0.0, 1.0],
             steps: vec![],

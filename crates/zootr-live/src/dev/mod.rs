@@ -18,7 +18,7 @@ use zootr_hook::{Mailbox, NAME, Shared};
 use crate::live::{self, Game, Main, Memory};
 use zootr_game::game::Release;
 use zootr_game::gamedata::{self, GameData};
-use zootr_game::known::{FlagName, ItemName, flag, item};
+use zootr_game::known::{FlagName, ItemName, MapName, flag, item};
 use zootr_game::saved::{self, Reads, Saved, Writes};
 use zootr_ids::ammo;
 use zootr_ids::pouch::Pouch;
@@ -273,13 +273,13 @@ impl<M: Memory> Dev<M> {
     }
 
     /// The map Link is in.
-    pub fn map(&self) -> Result<String> {
-        self.read(saved::MAP)
+    pub fn map(&self) -> Result<MapName> {
+        Ok(MapName::of(&self.read(saved::MAP)?))
     }
 
     pub fn state(&self) -> Result<State> {
         Ok(State {
-            map: self.map()?,
+            map: self.read(saved::MAP)?,
             child: self.child()?,
             loading: self.read(saved::LOADING)?,
             event: self.event()?,

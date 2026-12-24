@@ -15,6 +15,7 @@ use super::Dev;
 use crate::live::actors::{self, Actor};
 use crate::live::{Memory, Poll};
 use zootr_game::gamedata::GameData;
+use zootr_game::known::MapName;
 use zootr_game::placed::{Placement, Shift, shifts_in};
 use zootr_game::saved::LOADING;
 use zootr_game::savefile::Change;
@@ -113,9 +114,9 @@ pub fn moved(before: &[Actor], after: &[Actor], near: [f32; 3], within: f32) -> 
 
 /// Why an actor missing after an action in `map` says nothing of the
 /// action: the old map's actors are all gone once a map loads.
-pub fn reloaded<M: Memory>(dev: &Dev<M>, map: &str) -> Result<Option<String>> {
+pub fn reloaded<M: Memory>(dev: &Dev<M>, map: &MapName) -> Result<Option<String>> {
     let now = dev.map()?;
-    if now != map {
+    if now != *map {
         return Ok(Some(format!("Link went to {now}")));
     }
     Ok(dev.read(LOADING)?.then(|| "the map reloaded".into()))
@@ -140,7 +141,7 @@ fn spots<M: Memory>(dev: &Dev<M>) -> Result<HashMap<u64, [f32; 3]>> {
 pub fn now<M: Memory>(
     dev: &Dev<M>,
     romfs: &Romfs,
-    map: &str,
+    map: &MapName,
     placed: Vec<Placement>,
 ) -> Result<(Vec<Placement>, BTreeSet<u64>)> {
     let moved = shifts_in(romfs, map)?;
@@ -388,11 +389,12 @@ mod tests {
     #[test]
     fn a_map_left_or_loading_says_why_a_missing_actor_tells_nothing() {
         let dev = playing("FakeHill", &[]);
-        assert_eq!(reloaded(&dev, "FakeHill").unwrap(), None);
-        let left = reloaded(&dev, "FakeVillage").unwrap();
+        let hill = MapName::of("FakeHill");
+        assert_eq!(reloaded(&dev, &hill).unwrap(), None);
+        let left = reloaded(&dev, &MapName::of("FakeVillage")).unwrap();
         assert_eq!(left.as_deref(), Some("Link went to FakeHill"));
         dev.write(LOADING, true).unwrap();
-        let loading = reloaded(&dev, "FakeHill").unwrap();
+        let loading = reloaded(&dev, &hill).unwrap();
         assert_eq!(loading.as_deref(), Some("the map reloaded"));
     }
 }

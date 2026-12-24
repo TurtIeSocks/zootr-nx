@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use zootr_game::known::{ActorName, FlagName, FlowName, MapName, Name, actor, flag, flow, map};
+use zootr_game::known::{ActorName, FlagName, FlowName, MapName, actor, flag, flow, map};
 
 /// A map with water that play drains before its low spots can be
 /// reached, and the event that drains it: the Well's first room stays
@@ -15,7 +15,7 @@ const DRAINS: [(&MapName, &FlowName); 1] = [(
 )];
 
 /// The event that drains `map`'s water, if play drains any.
-pub(super) fn drain(map: &str) -> Option<String> {
+pub(super) fn drain(map: &MapName) -> Option<String> {
     let mut of = DRAINS.iter().filter(|(m, _)| *m == map);
     of.next().map(|(_, event)| event.to_string())
 }
@@ -33,7 +33,7 @@ pub(super) fn drain(map: &str) -> Option<String> {
 /// he stood beside it and opened it (Mac, 2026-11-17). Morpha's pool stays over the boss heart until her defeat
 /// sets its Bool: the quest step alone left the heart 5 m under water
 /// (0 of 36 sweeps, Mac 2026-11-16).
-static WATER: LazyLock<[(&Name, String); 4]> = LazyLock::new(|| {
+static WATER: LazyLock<[(&MapName, String); 4]> = LazyLock::new(|| {
     [
         (
             map::WATER_TEMPLE,
@@ -52,7 +52,7 @@ static WATER: LazyLock<[(&Name, String); 4]> = LazyLock::new(|| {
 });
 
 /// The water level `map` is planned at, if play changes it.
-pub(super) fn water(map: &str) -> Vec<String> {
+pub(super) fn water(map: &MapName) -> Vec<String> {
     let of = WATER.iter().filter(|(m, _)| *m == map);
     of.map(|(_, level)| level.to_string()).collect()
 }

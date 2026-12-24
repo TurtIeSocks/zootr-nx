@@ -16,6 +16,7 @@ use crate::nav::here;
 use crate::target::Target;
 use zootr_derive::nav::bounds::Sight;
 use zootr_derive::nav::graph::Graph;
+use zootr_game::known::MapName;
 use zootr_game::placed;
 use zootr_game::placed::{Placement, Pose};
 
@@ -36,7 +37,7 @@ pub struct Aim {
 /// of one with no collision shape.
 pub fn aim(
     romfs: &Romfs,
-    map: &str,
+    map: &MapName,
     target: &Target,
     spot: Spot,
     link: Option<[f32; 3]>,

@@ -276,6 +276,7 @@ mod tests {
     use super::*;
     use crate::nav::sim;
     use zootr_derive::nav::fixture::{mesh, quad};
+    use zootr_game::known::MapName;
     use zootr_game::placed::{Placement, Pose};
 
     const ORIGIN: [f32; 3] = [0.0; 3];
@@ -316,7 +317,7 @@ mod tests {
     /// `at` having pushed toward 12:00 while facing +X.
     fn judged(at: [f32; 3]) -> Moved {
         let level = Level::new(
-            "Test",
+            &MapName::of("FakeTest"),
             mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]),
             vec![Placement {
                 name: "Tree_FakeKokiri".into(),
@@ -346,7 +347,11 @@ mod tests {
         let (eyes, mut hands) = sim::start(ORIGIN, 0.0);
         eyes.0.borrow_mut().after_push = Some(Box::new(|w| w.map = "Other".into()));
         let push = sim::drive(&eyes, &mut hands).shove(12, 1.0).unwrap();
-        let level = Level::new("Test", mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]), vec![]);
+        let level = Level::new(
+            &MapName::of("FakeTest"),
+            mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]),
+            vec![],
+        );
         let moved = judge(&level, &push);
         assert_eq!(moved.contact, Contact::LeftMap);
         assert!(moved.there.is_none() && !moved.on_mesh);
@@ -370,7 +375,11 @@ mod tests {
 
     #[test]
     fn what_is_ahead_is_the_nearest_within_an_hour_of_his_facing() {
-        let level = Level::new("Test", mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]), vec![]);
+        let level = Level::new(
+            &MapName::of("FakeTest"),
+            mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]),
+            vec![],
+        );
         let east = std::f32::consts::FRAC_PI_2;
         let wall = ahead(&level, [3.6, 0.0, 2.0], east).expect("the east wall");
         assert_eq!((wall.what.as_str(), wall.hour), ("wall", 12));
@@ -389,7 +398,11 @@ mod tests {
 
     #[test]
     fn a_free_push_names_nothing() {
-        let level = Level::new("Test", mesh(&[quad(0.0, 0.0, 20.0, 4.0, 0.0)]), vec![]);
+        let level = Level::new(
+            &MapName::of("FakeTest"),
+            mesh(&[quad(0.0, 0.0, 20.0, 4.0, 0.0)]),
+            vec![],
+        );
         let push = Shove {
             hour: 12,
             secs: 1.0,
@@ -413,7 +426,11 @@ mod tests {
         assert!(!voided(ORIGIN, at(16.2, 0.04), 15.0), "a long flat walk");
         assert!(!voided(ORIGIN, at(2.0, -14.0), 5.0), "a fall");
         assert!(!voided(ORIGIN, at(3.0, 12.0), 5.0), "too near");
-        let level = Level::new("Test", mesh(&[quad(0.0, 0.0, 40.0, 4.0, 0.0)]), vec![]);
+        let level = Level::new(
+            &MapName::of("FakeTest"),
+            mesh(&[quad(0.0, 0.0, 40.0, 4.0, 0.0)]),
+            vec![],
+        );
         let push = Shove {
             hour: 12,
             secs: 1.0,

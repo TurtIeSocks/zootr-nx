@@ -17,6 +17,7 @@ use crate::live::actors::{Actor, Hidden};
 use crate::nav::here;
 use zootr_derive::nav::{Level, kinds};
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 use zootr_game::nearest::MOST;
 use zootr_game::placed;
 use zootr_game::placed::{Placement, Pose};
@@ -284,12 +285,12 @@ impl Target {
     /// actor name or label. `link` ranks a name's several placements.
     pub fn placement(
         &self,
-        map: &str,
+        map: &MapName,
         placed: Vec<Placement>,
         link: Option<[f32; 3]>,
     ) -> Result<Placement, Refused> {
         let target = self.text.clone();
-        let map = map.to_owned();
+        let map = map.to_string();
         let named = |p: &Placement| p.name == self.text || p.label.as_ref() == Some(&self.text);
         let mut found: Vec<Placement> = match self.read {
             Read::Point(_) => return Err(self.refused_point()),
@@ -357,7 +358,7 @@ impl Target {
             Read::Hash(hash) => Picked::Hash(hash),
             Read::Point(at) => Picked::Point(at),
             Read::Name => {
-                let map = dev.state()?.map;
+                let map = dev.map()?;
                 let link = dev.link()?;
                 let found = self.placement(&map, placed::placements_in(romfs, &map)?, Some(link));
                 if kinds::is_pickup(&self.text)
@@ -452,18 +453,24 @@ mod tests {
 
     #[test]
     fn a_hash_or_a_name_placed_once_is_its_placement() {
-        let sign = target(SIGN).placement(MAP, map(), None).unwrap();
+        let sign = target(SIGN)
+            .placement(&MapName::of(MAP), map(), None)
+            .unwrap();
         assert_eq!(sign.hash, Some(7));
-        let label = target("FakeHill_000").placement(MAP, map(), None).unwrap();
+        let label = target("FakeHill_000")
+            .placement(&MapName::of(MAP), map(), None)
+            .unwrap();
         assert_eq!(label.hash, Some(7), "a label names it too");
-        let pot = target("3").placement(MAP, map(), None).unwrap();
+        let pot = target("3")
+            .placement(&MapName::of(MAP), map(), None)
+            .unwrap();
         assert_eq!((pot.name.as_str(), pot.hash), (POT, Some(3)));
     }
 
     #[test]
     fn a_name_placed_twice_is_refused_with_each_nearest_first() {
         let err = target(POT)
-            .placement(MAP, map(), Some([0.0; 3]))
+            .placement(&MapName::of(MAP), map(), Some([0.0; 3]))
             .unwrap_err();
         let Refused::Several { matches, .. } = &err else {
             panic!("{err}");
@@ -480,7 +487,9 @@ mod tests {
         let (two, one) = (said.find("\n  2 ").unwrap(), said.find("\n  1 ").unwrap());
         assert!(two < one, "nearest first: {said}");
         // Away from the map, they stay in its order, with no distance.
-        let Err(Refused::Several { matches, .. }) = target(POT).placement(MAP, map(), None) else {
+        let Err(Refused::Several { matches, .. }) =
+            target(POT).placement(&MapName::of(MAP), map(), None)
+        else {
             panic!("not refused");
         };
         assert_eq!(matches[0].hash, Some(1));
@@ -490,7 +499,7 @@ mod tests {
     #[test]
     fn a_name_the_map_doesnt_place_is_offered_the_nearest() {
         let err = target("Obj_FakePo")
-            .placement(MAP, map(), None)
+            .placement(&MapName::of(MAP), map(), None)
             .unwrap_err();
         let Refused::Unplaced { nearest, .. } = &err else {
             panic!("{err}");
@@ -505,20 +514,24 @@ mod tests {
             )
         );
         // A name the map places only with more after it is still close.
-        let err = target("Obj_Fake").placement(MAP, map(), None).unwrap_err();
+        let err = target("Obj_Fake")
+            .placement(&MapName::of(MAP), map(), None)
+            .unwrap_err();
         let Refused::Unplaced { nearest, .. } = &err else {
             panic!("{err}");
         };
         assert_eq!(nearest, &[POT, SIGN]);
         // A name matches case and all, and is offered the one it missed.
         let err = target("obj_fakepot")
-            .placement(MAP, map(), None)
+            .placement(&MapName::of(MAP), map(), None)
             .unwrap_err();
         let Refused::Unplaced { nearest, .. } = &err else {
             panic!("{err}");
         };
         assert_eq!(nearest, &[POT]);
-        let hash = target("99").placement(MAP, map(), None).unwrap_err();
+        let hash = target("99")
+            .placement(&MapName::of(MAP), map(), None)
+            .unwrap_err();
         assert_eq!(
             hash.to_string(),
             format!("99 isn't placed in {MAP}. `zootr probe actors` lists placed actors"),
@@ -560,7 +573,7 @@ mod tests {
     #[test]
     fn the_nearest_a_name_is_placed_at_is_told_apart_from_nowhere() {
         let near = |text: &str| {
-            let found = target(text).placement(MAP, map(), Some([0.0; 3]));
+            let found = target(text).placement(&MapName::of(MAP), map(), Some([0.0; 3]));
             nearest(&found, [0.0; 3])
         };
         assert_eq!(near(SIGN), 9.0, "placed once");
@@ -570,7 +583,9 @@ mod tests {
 
     #[test]
     fn a_point_is_refused_where_a_placement_is_needed() {
-        let err = target("1,2,3").placement(MAP, map(), None).unwrap_err();
+        let err = target("1,2,3")
+            .placement(&MapName::of(MAP), map(), None)
+            .unwrap_err();
         assert_eq!(
             err,
             Refused::Point {

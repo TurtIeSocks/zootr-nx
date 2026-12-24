@@ -46,7 +46,7 @@ pub fn plan_to(level: &Level, from: [f32; 3], picked: &Picked) -> Result<Plan> {
     let goal = picked.placement(level)?;
     let graph = level.graph();
     Ok(Plan {
-        map: level.map.clone(),
+        map: level.map.to_string(),
         route: route::plan(&graph, from, goal.pose.at).map_err(|e| climbing(e, &goal.name))?,
         hash: goal.hash,
         goal: goal.pose.at,
@@ -92,7 +92,7 @@ mod tests {
     use super::*;
     use zootr_derive::nav::fixture::{mesh, quad};
     use zootr_derive::nav::graph::{Cross, Via};
-    use zootr_game::known::map;
+    use zootr_game::known::{MapName, map};
 
     #[test]
     fn no_route_to_a_ladder_or_a_wall_points_to_climb_and_to_a_pot_doesnt() {
@@ -103,7 +103,7 @@ mod tests {
         ]);
         let at = [12.0, 0.0, 2.0];
         let level = Level::new(
-            "FakeHill_Child",
+            &MapName::of("FakeHill_Child"),
             islands,
             vec![
                 placed("Obj_FakeLadder", Some(1), at),

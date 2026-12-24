@@ -88,10 +88,13 @@ const SCENE_ON_ARRIVAL: [(&MapName, &Name); 1] = [(
 
 /// Where a teleport to `map` arrives: its first arrival point that starts
 /// no scene, or its first.
-pub(in crate::sweep) fn arrival<'a>(places: &'a BTreeSet<Place>, map: &str) -> Option<&'a Place> {
+pub(in crate::sweep) fn arrival<'a>(
+    places: &'a BTreeSet<Place>,
+    map: &MapName,
+) -> Option<&'a Place> {
     let starts_no_scene =
         |pl: &&Place| !(SCENE_ON_ARRIVAL.iter()).any(|(m, s)| **m == *pl.map && **s == *pl.spot);
-    let mut of = places.iter().filter(|pl| pl.map == map);
+    let mut of = places.iter().filter(|pl| pl.map == *map);
     of.clone().find(starts_no_scene).or_else(|| of.next())
 }
 
@@ -102,18 +105,18 @@ mod tests {
     #[test]
     fn a_teleport_arrives_where_no_scene_starts() {
         needs_names!();
-        let meadow = map::SACRED_FOREST_MEADOW_ADULT.to_string();
+        let meadow = map::SACRED_FOREST_MEADOW_ADULT;
         let place = |map: &str, spot: &str| Place {
             map: map.to_string(),
             spot: spot.to_string(),
         };
-        let temple = place(&meadow, field::OUTSIDE_OF_FOREST_TEMPLE.get());
-        let woods = place(&meadow, "Zz_FakeEntrance");
+        let temple = place(meadow, field::OUTSIDE_OF_FOREST_TEMPLE.get());
+        let woods = place(meadow, "Zz_FakeEntrance");
         let both = BTreeSet::from([temple.clone(), woods.clone()]);
-        assert_eq!(arrival(&both, &meadow), Some(&woods));
+        assert_eq!(arrival(&both, meadow), Some(&woods));
         let only = BTreeSet::from([temple.clone()]);
-        assert_eq!(arrival(&only, &meadow), Some(&temple), "the only way in");
-        assert_eq!(arrival(&both, "FakeMap"), None);
+        assert_eq!(arrival(&only, meadow), Some(&temple), "the only way in");
+        assert_eq!(arrival(&both, &MapName::of("FakeMap")), None);
     }
 
     #[test]

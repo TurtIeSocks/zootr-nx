@@ -602,8 +602,8 @@ fn other_age(
     child: impl FnOnce() -> Option<bool>,
 ) -> Option<Planned> {
     let tried = matches!(verdict, Verdict::Nothing | Verdict::SetupFailed(_)) && !stuck(verdict);
-    let m = map(p);
-    if !(tried && p.child.is_none() && !m.is_empty() && zootr_game::placed::era(&m).is_none()) {
+    let ageless = (p.trigger.map()).is_some_and(|m| zootr_game::placed::era(m).is_none());
+    if !(tried && p.child.is_none() && ageless) {
         return None;
     }
     Some(Planned {
@@ -623,8 +623,9 @@ fn left<T>(planned: &mut Vec<T>, resume: &Resume, limit: Option<usize>, hash: im
 /// so a short run spends its spots on ones it can sweep.
 fn skip_unreachable(planned: &mut [Planned], places: &BTreeSet<dev::Place>) {
     for p in planned {
-        let m = map(p);
-        if !m.is_empty() && !places.iter().any(|pl| pl.map == m) {
+        if let Some(&m) = p.trigger.map()
+            && !places.iter().any(|pl| pl.map == m)
+        {
             p.trigger = Trigger::Skip(format!("no arrival point in {m}"));
         }
     }
@@ -636,11 +637,6 @@ fn picked(p: &Planned, text: &str) -> bool {
     let fields = [name(p), p.spot.holder.clone(), p.spot.item.clone()];
     text.split(',')
         .all(|part| fields.iter().any(|f| f.contains(part)))
-}
-
-/// The map a spot is swept in, for sweeping a map's spots together.
-fn map(p: &Planned) -> String {
-    p.trigger.map().unwrap_or_default().to_owned()
 }
 
 /// How the sweep triggers a spot, or why it skips it.

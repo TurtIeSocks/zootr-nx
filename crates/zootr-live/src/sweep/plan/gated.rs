@@ -8,7 +8,7 @@ use super::{NPC, Planner, Raise, Ready, in_map, lazy};
 use crate::sweep::wield::{self, Wield};
 use zootr_game::events::{Effect, Flows};
 use zootr_game::flags;
-use zootr_game::known::{ActorName, Name, entry, field};
+use zootr_game::known::{ActorName, MapName, Name, entry, field};
 use zootr_game::placed;
 use zootr_game::world::Era;
 use zootr_logic::gates;
@@ -55,7 +55,12 @@ impl Planner<'_> {
     /// `map`: a pour on red ice it's frozen in, else a pound on a pillar
     /// pinning down a switch its gate reads. Needs [`Planner::appear`] run
     /// first, for the switches.
-    pub(super) fn wield(&self, spot: &Spot, map: &str, face: [f32; 3]) -> Result<Option<Wield>> {
+    pub(super) fn wield(
+        &self,
+        spot: &Spot,
+        map: &MapName,
+        face: [f32; 3],
+    ) -> Result<Option<Wield>> {
         let of = |by| in_map(by, &spot.area, map);
         if let Some(melt) = wield::melt(of(&self.ice), face) {
             return Ok(Some(melt));

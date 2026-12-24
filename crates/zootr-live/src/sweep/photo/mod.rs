@@ -21,10 +21,11 @@ use crate::nav::drive::Drive;
 use crate::play::Input;
 use zootr_derive::nav::Level;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::actor;
+use zootr_game::known::{MapName, actor};
 use zootr_game::placed::Placement;
 use zootr_game::vision::Vision;
 use zootr_game::warp::{self, Side};
+use zootr_logic::shape::cached;
 
 mod subject;
 use subject::by_hand;
@@ -84,7 +85,7 @@ impl Swing {
 const UNDERFOOT: f32 = 1.0;
 /// What the pass decides about a check before standing anywhere.
 struct Setup {
-    map: String,
+    map: MapName,
     holder: Placement,
     /// Each landing, by side and steps back, in the order tried.
     tries: Vec<((Side, u32), [f32; 3])>,
@@ -151,15 +152,15 @@ pub struct Pass<'a, I> {
     /// to sink to an underwater holder. Going to a check leaves his gear
     /// alone: the menu presses stick on the Mac.
     pub dress: bool,
-    levels: HashMap<String, Level>,
+    levels: HashMap<MapName, Level>,
     /// Enemies of each map that never woke to a beating, not tried again.
-    asleep: HashSet<(String, String)>,
+    asleep: HashSet<(MapName, String)>,
     /// Each foe near Link and where it was at the last look.
     seen: Vec<(String, [f32; 3])>,
     /// The line of each placement shot so far, for a shop's other slots.
     shot: HashMap<u64, Line>,
     /// The map, age, hour and held values Link is in.
-    here: Option<(String, Option<bool>, u32, Vec<String>)>,
+    here: Option<(MapName, Option<bool>, u32, Vec<String>)>,
     /// GameData, for the gives that put gear on and the Gold Scale.
     gd: GameData,
 }
@@ -236,7 +237,7 @@ impl<'a, I: Input> Pass<'a, I> {
     fn line(&self, s: &Subject, verdict: Shot) -> Line {
         Line {
             hash: s.hash.to_string(),
-            map: s.at.as_ref().map(|(m, _)| m.clone()),
+            map: s.at.as_ref().map(|(m, _)| m.to_string()),
             age: s.child.map(|c| if c { "child" } else { "adult" }.into()),
             verdict,
             at: jiff::Timestamp::now().to_string(),
@@ -251,12 +252,10 @@ impl<'a, I: Input> Pass<'a, I> {
     }
 
     /// The navmesh and placements of `map`, loaded once.
-    fn level(&mut self, map: &str) -> Result<&Level> {
-        if !self.levels.contains_key(map) {
-            let level = Level::of(self.romfs, self.game, map)?;
-            self.levels.insert(map.to_owned(), level);
-        }
-        Ok(&self.levels[map])
+    fn level(&mut self, map: &MapName) -> Result<&Level> {
+        cached(&mut self.levels, *map, || {
+            Level::of(self.romfs, self.game, map)
+        })
     }
 
     /// What shooting `s` needs, or none when it has no spot to stand
@@ -301,7 +300,7 @@ impl<'a, I: Input> Pass<'a, I> {
         };
         let hour = if night { NIGHT } else { NOON };
         Ok(Some(Setup {
-            map: map.clone(),
+            map: *map,
             holder,
             tries,
             hour,
@@ -461,8 +460,8 @@ impl<'a, I: Input> Pass<'a, I> {
 
     /// Load `map` as `child` at `hour` with `prep` held, unless Link is
     /// there already.
-    fn arrive(&mut self, map: &str, child: Option<bool>, hour: u32, prep: &Prep) -> Result<()> {
-        let want = (map.to_owned(), child, hour, prep.ready.clone());
+    fn arrive(&mut self, map: &MapName, child: Option<bool>, hour: u32, prep: &Prep) -> Result<()> {
+        let want = (*map, child, hour, prep.ready.clone());
         if self.here.as_ref() == Some(&want) {
             return Ok(());
         }
@@ -498,7 +497,7 @@ impl<'a, I: Input> Pass<'a, I> {
     /// for the rest of the map, as each try costs 10 s (40 s for one that moves): [`Pass::watch`]
     /// catches it once it's up. Ends by noting where each foe is.
     fn clear(&mut self) -> Result<()> {
-        let map = self.dev.state()?.map;
+        let map = self.dev.map()?;
         let mut tried = HashSet::new();
         for _ in 0..ROUNDS {
             let asleep: HashSet<&str> = (self.asleep.iter())
@@ -517,10 +516,10 @@ impl<'a, I: Input> Pass<'a, I> {
                     .slay(self.romfs, &target, CLEAR, crate::dev::BUDGET)
                 {
                     Ok(slain) if slain.0.iter().any(|s| s.fate.beaten()) => {
-                        self.asleep.remove(&(map.clone(), name));
+                        self.asleep.remove(&(map, name));
                     }
                     Ok(_) => {
-                        self.asleep.insert((map.clone(), name));
+                        self.asleep.insert((map, name));
                     }
                     Err(e) => eprintln!("  {name}: {e:#}"),
                 }

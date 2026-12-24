@@ -9,6 +9,7 @@ use super::Dev;
 use super::timing::timed;
 use crate::live::{self, Memory};
 use zootr_game::gamedata::GameData;
+use zootr_game::known::MapName;
 
 /// The GameData name and value an entry sets: `NAME=VALUE`, or a bare
 /// `NAME` that sets a Bool true.
@@ -78,7 +79,7 @@ impl<M: Memory> Dev<M> {
     /// them again at every look.
     pub fn go_holding<T>(
         &self,
-        map: &str,
+        map: &MapName,
         entries: &[String],
         go: impl FnOnce() -> Result<T>,
     ) -> Result<T> {

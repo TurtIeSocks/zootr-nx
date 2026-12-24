@@ -127,7 +127,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let placed = placements_in(&romfs, map::WATER_TEMPLE.get()).unwrap();
+        let placed = placements_in(&romfs, map::WATER_TEMPLE).unwrap();
         let read = |name: &str| {
             let p = placed.iter().find(|p| p.name == name).unwrap();
             let [x, y, z] = p.pose.at;

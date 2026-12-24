@@ -279,8 +279,9 @@ mod tests {
         let places = super::super::places(romfs).unwrap();
         let (map, placed) = (places.into_iter())
             .find_map(|p| {
-                let placed = zootr_game::placed::placements_in(romfs, &p.map).ok()?;
-                Some((p.map, placed.into_iter().find_map(|p| p.hash)?))
+                let map = zootr_game::known::MapName::of(&p.map);
+                let placed = zootr_game::placed::placements_in(romfs, &map).ok()?;
+                Some((map, placed.into_iter().find_map(|p| p.hash)?))
             })
             .unwrap();
         let ints = [5u32, 7].map(|v| entry(2, &[(0x1c, &v.to_le_bytes())]));

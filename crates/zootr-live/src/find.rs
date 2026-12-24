@@ -192,14 +192,14 @@ pub struct LinksMap {
 impl LinksMap {
     /// The map Link is in.
     pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Self> {
-        let map = dev.state()?.map;
+        let map = dev.map()?;
         let (placed, absent) =
             evidence::now(dev, romfs, &map, placed::placements_in(romfs, &map)?)?;
         Ok(Self {
             placed,
             absent,
             link: dev.link()?,
-            map,
+            map: map.to_string(),
         })
     }
 }
@@ -576,11 +576,11 @@ mod tests {
     #[test]
     fn the_dump_finds_a_placement_of_either_of_its_maps_files_by_hash() {
         let Some(romfs) = dev_dump() else { return };
-        let map = zootr_game::known::map::KAKARIKO_VILLAGE_ADULT.get();
+        let map = map::KAKARIKO_VILLAGE_ADULT;
         let here = LinksMap {
             placed: placed::placements_in(&romfs, map).unwrap(),
             link: [0.0; 3],
-            map: map.into(),
+            map: map.to_string(),
             ..LinksMap::default()
         };
         // A Gold Skulltula of its static file, and a chest of its dynamic.

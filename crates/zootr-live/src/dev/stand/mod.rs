@@ -510,7 +510,7 @@ mod tests {
     use zootr_derive::nav::fixture::{mesh, placed, quad, turned};
     use zootr_derive::nav::kinds::Act;
     use zootr_derive::nav::shape::Solid;
-    use zootr_game::known::actor;
+    use zootr_game::known::{MapName, actor};
 
     const BLOCK: Body = Body {
         min: [-0.75, 0.0, -0.75],
@@ -803,7 +803,7 @@ mod tests {
         solids: Vec<Solid>,
         body: Option<Body>,
     ) -> Result<Chosen, Refused> {
-        let mut level = Level::new("FakeMap", mesh(rings), vec![thing.clone()]);
+        let mut level = Level::new(&MapName::of("FakeMap"), mesh(rings), vec![thing.clone()]);
         level.solids = solids;
         choose(&Sight::bare(&level), thing, thing.pose.at, body, None)
     }
@@ -903,7 +903,7 @@ mod tests {
     fn auto_lands_at_a_shops_counter_before_its_keepers_front() {
         let floor = [quad(-4.0, -4.0, 4.0, 4.0, 0.0)];
         let keeper = placed("FakeKeeper", Some(8), [0.0; 3]);
-        let level = Level::new("FakeMap", mesh(&floor), vec![keeper.clone()]);
+        let level = Level::new(&MapName::of("FakeMap"), mesh(&floor), vec![keeper.clone()]);
         let counter = Some([0.2, 0.0, -1.5]);
         let sight = Sight::bare(&level);
         let got = choose(&sight, &keeper, [0.0; 3], None, counter).unwrap();

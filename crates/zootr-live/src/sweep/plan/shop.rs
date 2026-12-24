@@ -10,7 +10,7 @@ use super::{Planner, Ready, Steps, Trigger};
 use crate::dev::stand::counter::{customer, is_keeper};
 use zootr_edits::gifts;
 use zootr_edits::scrubs;
-use zootr_game::known::{ActorName, FlagName, actor, flag};
+use zootr_game::known::{ActorName, FlagName, MapName, actor, flag};
 use zootr_game::placed::{self, Placement};
 use zootr_game::warp::{self, Side};
 use zootr_game::world::Presence;
@@ -38,22 +38,22 @@ impl Planner<'_> {
     /// two adult maps have the same keepers at the same spots.
     pub(super) fn shop(&mut self, spot: &Spot) -> Result<(Trigger, Option<bool>)> {
         let maps = self.maps(&spot.area)?;
-        let shelf = maps.iter().find_map(|(map, poses)| {
-            Some((map.clone(), placed::era(map), poses.get(&spot.hash)?.at))
-        });
+        let shelf = maps
+            .iter()
+            .find_map(|(map, poses)| Some((*map, placed::era(map), poses.get(&spot.hash)?.at)));
         let Some((shelves_map, era, shelf)) = shelf else {
             let why = format!("shelf not found in {}", spot.area);
             return Ok((Trigger::Skip(why), None));
         };
-        let of_era: Vec<String> = (maps.keys())
+        let of_era: Vec<MapName> = (maps.keys())
             .filter(|m| placed::era(m) == era)
-            .cloned()
+            .copied()
             .collect();
         let mut keepers = Vec::new();
         for map in of_era {
             let placed = self.placements(&map)?;
             let shop = (placed.iter()).filter(|p| is_keeper(&p.name));
-            keepers.extend(shop.map(|p| (map.clone(), p.clone())));
+            keepers.extend(shop.map(|p| (map, p.clone())));
         }
         let off = |p: &Placement| flat(p.pose.at, shelf);
         let near = keepers
@@ -69,7 +69,7 @@ impl Planner<'_> {
                 ..
             },
         )) = near.min_by(|a, b| {
-            let elsewhere = |map: &String| *map != shelves_map;
+            let elsewhere = |map: &MapName| *map != shelves_map;
             (elsewhere(&a.0).cmp(&elsewhere(&b.0))).then(off(&a.1).total_cmp(&off(&b.1)))
         })
         else {
@@ -135,7 +135,7 @@ impl Planner<'_> {
     /// enemy, beaten in play by sending its nut back: its brain graph reads
     /// the scrub's NPC flag for its own instance id. A neighbour left an
     /// enemy shoots Link mid-talk, as in the Hyrule Field grotto of three.
-    pub(super) fn sellers(&mut self, map: &str, hash: u64) -> Result<Ready> {
+    pub(super) fn sellers(&mut self, map: &MapName, hash: u64) -> Result<Ready> {
         let placed = self.placements(map)?;
         let scrubs = (placed.iter())
             .filter(|p| p.name == scrubs::ACTOR)
@@ -244,15 +244,15 @@ mod tests {
             ],
         );
         let planned = plan(&romfs, &spots).unwrap();
-        let talks: Vec<(&str, [f32; 3], &Steps)> = (planned.iter())
+        let talks: Vec<(&MapName, [f32; 3], &Steps)> = (planned.iter())
             .map(|p| match &p.trigger {
                 Trigger::Talk {
                     map, face, steps, ..
-                } => (map.as_str(), *face, steps),
+                } => (map, *face, steps),
                 t => panic!("{t:?}"),
             })
             .collect();
-        let maps: Vec<&str> = talks.iter().map(|(map, ..)| *map).collect();
+        let maps: Vec<&MapName> = talks.iter().map(|(map, ..)| *map).collect();
         assert_eq!(
             maps,
             [

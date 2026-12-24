@@ -12,6 +12,7 @@ use super::give::{Gift, gift};
 use super::{Dev, Place, Request};
 use crate::live::{self, Game, Memory};
 use zootr_game::gamedata::{GameData, Info};
+use zootr_game::known::MapName;
 use zootr_game::{nearest, placed, warp};
 use zootr_ids::steps;
 use zootr_services::config::TestSetup;
@@ -109,7 +110,7 @@ impl<M: Memory> Dev<M> {
                 arrive,
             } => {
                 let went = self.arrive(&place, child, arrive.as_deref())?;
-                self.land(&place.map)?;
+                self.land(&MapName::of(&place.map))?;
                 Ok(format!("{went} to {place}"))
             }
             Job::Near(actor, at) => {
@@ -295,7 +296,7 @@ pub fn refusals(
     gd: &GameData,
     setup: &TestSetup,
     teleport: bool,
-    map: impl FnOnce() -> Result<String>,
+    map: impl FnOnce() -> Result<MapName>,
 ) -> Vec<String> {
     let spawn = |spawn: &str| arrives(romfs, spawn, teleport);
     lines(&refused(gd, setup, spawn, |looked| {
@@ -349,13 +350,13 @@ pub fn refused(
 pub fn near(
     romfs: &Romfs,
     setup: &TestSetup,
-    now: impl FnOnce() -> Result<String>,
+    now: impl FnOnce() -> Result<MapName>,
 ) -> Result<Option<[f32; 3]>> {
     let Some(actor) = &setup.near else {
         return Ok(None);
     };
     let map = match &setup.spawn {
-        Some(spawn) => Place::parse(spawn)?.map,
+        Some(spawn) => MapName::of(&Place::parse(spawn)?.map),
         None => now()?,
     };
     warp::spot(romfs, &map, actor, setup.side.unwrap_or_default())

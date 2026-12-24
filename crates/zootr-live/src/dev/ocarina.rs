@@ -331,7 +331,7 @@ pub fn play<M: Memory, I: Input>(
         notes: buttons(&notes),
         in_songbook,
         registered,
-        map: (now != map).then_some(now),
+        map: (now != map).then(|| now.to_string()),
         flags,
         changed,
     })

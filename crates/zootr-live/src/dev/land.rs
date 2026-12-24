@@ -6,6 +6,7 @@ use anyhow::Result;
 
 use super::{Dev, State, StillBusy, TICK, wait_while};
 use crate::live::Memory;
+use zootr_game::known::MapName;
 
 /// How long a teleport gets to land and its arrival to end.
 pub(super) const LAND: Duration = Duration::from_secs(30);
@@ -17,20 +18,20 @@ impl<M: Memory> Dev<M> {
     /// Wait for a teleport to land in `map` and its arrival event to end.
     /// The flags alone read quiet for a moment while the screen fades out,
     /// so the map has to be the new one too.
-    pub fn land(&self, map: &str) -> Result<()> {
+    pub fn land(&self, map: &MapName) -> Result<()> {
         self.land_holding(map, || Ok(()))
     }
 
     /// [`Dev::land`], running `hold` at every look until Link lands. A value
     /// the load resets, written again while it loads, is there when the
     /// map's actors spawn and read it.
-    pub fn land_holding(&self, map: &str, mut hold: impl FnMut() -> Result<()>) -> Result<()> {
+    pub fn land_holding(&self, map: &MapName, mut hold: impl FnMut() -> Result<()>) -> Result<()> {
         std::thread::sleep(Duration::from_secs(1));
         let mut last = None;
         let busy = || {
             hold()?;
             let s = self.state()?;
-            let busy = s.loading || s.event || s.map != map;
+            let busy = s.loading || s.event || s.map != *map;
             last = Some(s);
             Ok(busy)
         };
@@ -41,7 +42,7 @@ impl<M: Memory> Dev<M> {
 
 /// `e`, said as a teleport to `map` that never landed only when the wait ran
 /// out: a look or a hold that failed says nothing of the landing.
-fn unlanded(e: anyhow::Error, last: Option<&State>, map: &str) -> anyhow::Error {
+fn unlanded(e: anyhow::Error, last: Option<&State>, map: &MapName) -> anyhow::Error {
     match (e.is::<StillBusy>(), last) {
         (false, _) => e,
         (true, Some(s)) => e.context(format!("{NEVER_LANDED} in {map}: {}", busy_with(s, map))),
@@ -50,7 +51,7 @@ fn unlanded(e: anyhow::Error, last: Option<&State>, map: &str) -> anyhow::Error 
 }
 
 /// What still holds a teleport to `map` off, by the last look.
-fn busy_with(s: &State, map: &str) -> String {
+fn busy_with(s: &State, map: &MapName) -> String {
     let mut why = Vec::new();
     if s.loading {
         why.push("loading".to_owned());
@@ -58,7 +59,7 @@ fn busy_with(s: &State, map: &str) -> String {
     if s.event {
         why.push("an event playing".to_owned());
     }
-    if s.map != map {
+    if s.map != *map {
         why.push(format!("Link in {}", s.map));
     }
     why.join(", ")
@@ -72,7 +73,7 @@ mod tests {
 
     #[test]
     fn only_a_wait_that_ran_out_never_landed() {
-        let said = |e: anyhow::Error| format!("{:#}", unlanded(e, None, "FakeHill"));
+        let said = |e: anyhow::Error| format!("{:#}", unlanded(e, None, &MapName::of("FakeHill")));
         let out = said(StillBusy(LAND).into());
         assert_eq!(
             out,

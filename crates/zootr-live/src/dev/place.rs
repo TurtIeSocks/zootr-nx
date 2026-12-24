@@ -9,7 +9,7 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use zootr_game::known::actor;
+use zootr_game::known::{MapName, actor};
 use zootr_game::placed::{ADULT, CHILD, Placement};
 use zootr_game::{placed, world};
 
@@ -51,7 +51,7 @@ pub fn places(romfs: &Romfs) -> Result<BTreeSet<Place>> {
         .into_iter()
         .filter(|e| !e.to_start.is_empty())
         .map(|e| Place {
-            map: e.to,
+            map: e.to.to_string(),
             spot: e.to_start,
         })
         .collect())
@@ -125,7 +125,7 @@ pub fn way_to(romfs: &Romfs, place: &Place) -> Result<Way> {
 }
 
 /// Where each arrival point in `map` is, by its spot's name.
-pub fn spots(romfs: &Romfs, map: &str) -> Result<HashMap<String, [f32; 3]>> {
+pub fn spots(romfs: &Romfs, map: &MapName) -> Result<HashMap<String, [f32; 3]>> {
     Ok(spots_of(&placed::placements_in(romfs, map)?))
 }
 
@@ -139,13 +139,13 @@ pub(super) fn spots_of(placed: &[Placement]) -> HashMap<String, [f32; 3]> {
 
 /// The other age's version of `map`, when it has one. An alternative map has
 /// its plain one's.
-pub fn twin(map: &str, child: bool) -> Option<String> {
+pub fn twin(map: &MapName, child: bool) -> Option<MapName> {
     let (from, to) = if child {
         (CHILD, ADULT)
     } else {
         (ADULT, CHILD)
     };
-    (world::plain_map(map).strip_suffix(from)).map(|base| format!("{base}{to}"))
+    (world::plain_map(map).strip_suffix(from)).map(|base| MapName::of(&format!("{base}{to}")))
 }
 
 /// Where switching age from `map` lands: the arrival point of its [`twin`]
@@ -153,7 +153,7 @@ pub fn twin(map: &str, child: bool) -> Option<String> {
 /// or when `places` lists no arrival point in it: Link swaps where he
 /// stands then. Both ages' maps share their coordinates.
 pub fn other_age(
-    map: &str,
+    map: &MapName,
     child: bool,
     places: &BTreeSet<Place>,
     link: [f32; 3],
@@ -313,9 +313,10 @@ mod tests {
             )))
         );
         // An alternative map has its plain one's twin.
-        let child = twin("FakeField_Adult_Alternative", false);
-        assert_eq!(child.as_deref(), Some("FakeField_Child"));
-        assert_eq!(twin("FakeKeep_Alternative", false), None);
+        let twin = |map| twin(&MapName::of(map), false);
+        let child = twin("FakeField_Adult_Alternative");
+        assert_eq!(child, Some(MapName::of("FakeField_Child")));
+        assert_eq!(twin("FakeKeep_Alternative"), None);
         let none = HashMap::new();
         // A twin with no arrival point listed, and a map with no twin.
         let lone = |map, child| other_age(map, child, &places, [0.0; 3], &none);
@@ -347,13 +348,13 @@ mod tests {
             return;
         };
         let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
-        let map = zootr_game::known::map::HYRULE_FIELD_CHILD.get();
+        let map = map::HYRULE_FIELD_CHILD;
         let level = zootr_derive::nav::Level::of(&romfs, game, map).unwrap();
         let graph = level.graph();
         let spots = super::spots(&romfs, map).unwrap();
         let places = super::places(&romfs).unwrap();
         let arrivals: Vec<&String> = (places.iter())
-            .filter(|p| p.map == map)
+            .filter(|p| p.map == *map)
             .map(|p| &p.spot)
             .collect();
         let off: Vec<&&String> = (arrivals.iter())
