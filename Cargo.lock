@@ -2383,7 +2383,7 @@ checksum = "fefca06093eeaed707a905795e68206da0edca4edef23d2a3997a3ddbee462aa"
 dependencies = [
  "jiff-core 0.1.4",
  "jiff-static 0.2.42",
- "jiff-tzdb-platform",
+ "jiff-tzdb-platform 0.1.3",
  "log",
  "portable-atomic",
  "portable-atomic-util",
@@ -2399,10 +2399,12 @@ checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
 dependencies = [
  "jiff-core 1.1.0",
  "jiff-static 1.1.0",
+ "jiff-tzdb-platform 1.0.0",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "windows-link",
 ]
 
 [[package]]
@@ -2454,12 +2456,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fa8377070c6bae868759445e5a77f66d84f0b72f3a054bfb00e6d038b8282da7"
 
 [[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
 name = "jiff-tzdb-platform"
 version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8"
 dependencies = [
- "jiff-tzdb",
+ "jiff-tzdb 0.1.9",
+]
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb 1.0.0",
 ]
 
 [[package]]
@@ -7212,7 +7229,7 @@ dependencies = [
  "anyhow",
  "archipelago_rs",
  "clap",
- "jiff 0.2.42",
+ "jiff 1.1.0",
  "oot-api",
  "ounce-formats",
  "ounce-romfs",
@@ -7238,7 +7255,7 @@ version = "0.38.0"
 dependencies = [
  "anyhow",
  "block2",
- "jiff 0.2.42",
+ "jiff 1.1.0",
  "log",
  "objc2",
  "objc2-app-kit",
@@ -7285,7 +7302,7 @@ version = "0.38.0"
 dependencies = [
  "anyhow",
  "clap",
- "jiff 0.2.42",
+ "jiff 1.1.0",
  "oot-api",
  "oot-dump",
  "ounce-formats",
@@ -7365,7 +7382,7 @@ version = "0.38.0"
 dependencies = [
  "anyhow",
  "clap",
- "jiff 0.2.42",
+ "jiff 1.1.0",
  "log",
  "oot-api",
  "ounce-formats",
@@ -7448,7 +7465,7 @@ dependencies = [
  "anyhow",
  "clap",
  "flate2",
- "jiff 0.2.42",
+ "jiff 1.1.0",
  "libc",
  "log",
  "memchr",
@@ -7500,7 +7517,7 @@ version = "0.38.0"
 dependencies = [
  "anyhow",
  "clap",
- "jiff 0.2.42",
+ "jiff 1.1.0",
  "libc",
  "log",
  "memchr",
@@ -7562,7 +7579,7 @@ dependencies = [
  "anyhow",
  "clap",
  "image",
- "jiff 0.2.42",
+ "jiff 1.1.0",
  "libc",
  "rmcp",
  "scratch",
@@ -7646,7 +7663,7 @@ version = "0.38.0"
 dependencies = [
  "anyhow",
  "clap",
- "jiff 0.2.42",
+ "jiff 1.1.0",
  "log",
  "oot-api",
  "ounce-formats",

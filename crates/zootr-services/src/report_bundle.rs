@@ -212,7 +212,7 @@ fn slug(name: &str, fallback: &str) -> String {
 /// `zootr-report-<seed name or app>-<time>.zip`.
 pub fn file_name(seed: Option<&str>) -> String {
     let name = slug(seed.unwrap_or_default(), "app");
-    let time = jiff::Zoned::now().strftime("%Y-%m-%d-%H%M%S");
+    let time = jiff::ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S");
     format!("zootr-report-{name}-{time}.zip")
 }
 
@@ -220,7 +220,7 @@ pub fn file_name(seed: Option<&str>) -> String {
 /// saves, `what` being `mod`, `save` or `spoiler`.
 pub fn export_file_name(run: &str, what: &str, ext: &str) -> String {
     let name = slug(run, "run");
-    let time = jiff::Zoned::now().strftime("%Y-%m-%d-%H%M%S");
+    let time = jiff::ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S");
     format!("zootr-{name}-{what}-{time}.{ext}")
 }
 

@@ -246,7 +246,9 @@ impl RunInfo {
     pub fn here(world: &Path, room: &str) -> Result<Self> {
         let commit = git(world, &["rev-parse", "--short", "HEAD"])?;
         Ok(Self {
-            date: jiff::Zoned::now().strftime("%Y-%m-%d %H:%M").to_string(),
+            date: jiff::ZonedDateTime::now()
+                .strftime("%Y-%m-%d %H:%M")
+                .to_string(),
             commit,
             target: if cfg!(target_os = "macos") {
                 "mac"

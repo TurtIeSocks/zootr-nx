@@ -444,7 +444,7 @@ impl Recorder {
             reason,
             log: None,
             unsaved: None,
-            started: jiff::Zoned::now().strftime("%H:%M").to_string(),
+            started: jiff::ZonedDateTime::now().strftime("%H:%M").to_string(),
         };
         let stop = Arc::new(AtomicBool::new(false));
         let log = match open(logs, "live") {

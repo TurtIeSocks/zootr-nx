@@ -55,7 +55,7 @@ pub fn logs() -> Result<PathBuf> {
 pub fn open(dir: &Path, kind: &str) -> Result<(PathBuf, File)> {
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     let prefix = format!("{kind}-");
-    let stamp = jiff::Zoned::now().strftime("%Y-%m-%d-%H%M%S.log");
+    let stamp = jiff::ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S.log");
     let path = dir.join(format!("{prefix}{stamp}"));
     let file = File::options()
         .create(true)

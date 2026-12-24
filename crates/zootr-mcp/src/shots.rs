@@ -91,7 +91,7 @@ impl Shots {
     pub fn new(files: Files) -> Self {
         Self {
             files,
-            date: jiff::Zoned::now().strftime("%F").to_string(),
+            date: jiff::ZonedDateTime::now().strftime("%F").to_string(),
             taken: Mutex::default(),
             claimed: Mutex::default(),
         }
@@ -272,7 +272,7 @@ impl Shots {
         let path = dir.join(&file);
         std::fs::write(&path, self.picture(id)?)
             .with_context(|| format!("writing {}", path.display()))?;
-        let time = jiff::Zoned::now().strftime("%T");
+        let time = jiff::ZonedDateTime::now().strftime("%T");
         let line = format!(
             "{time}\t{file}\t{}\n",
             caption.replace(['\t', '\n', '\r'], " ")

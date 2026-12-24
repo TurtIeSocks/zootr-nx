@@ -81,7 +81,7 @@ impl Boot {
         }
         let time = self.id.get(.."2026-01-01-000000".len())?;
         let at = jiff::civil::DateTime::strptime("%Y-%m-%d-%H%M%S", time).ok()?;
-        let at = at.to_zoned(jiff::tz::TimeZone::system()).ok()?;
+        let at = at.to_zoned_datetime(jiff::tz::TimeZone::system()).ok()?;
         u32::try_from(at.timestamp().as_second()).ok()
     }
 }
@@ -187,7 +187,7 @@ mod tests {
         assert_eq!(boots[1].record, None);
         assert_eq!(boots[1].save, dir.join(old).join("save"));
         let at = jiff::civil::date(2026, 1, 1).at(0, 0, 0, 0);
-        let at = at.to_zoned(jiff::tz::TimeZone::system()).unwrap();
+        let at = at.to_zoned_datetime(jiff::tz::TimeZone::system()).unwrap();
         let at = at.timestamp().as_second() as u32;
         assert_eq!(boots[1].started(), Some(at), "by its folder's name");
         assert_eq!(
