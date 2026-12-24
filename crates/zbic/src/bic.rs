@@ -78,7 +78,10 @@ pub(crate) fn read(
 
     let largest = digits.take(SYMBOLS) as usize + 1;
     if largest > usize::from(max_symbol) {
-        return Err(FSETableError::TooManySymbols { got: largest + 1 });
+        return Err(FSETableError::TooManySymbols {
+            got: largest + 1,
+            max: usize::from(max_symbol) + 1,
+        });
     }
     let log = digits.take(LOGS) as u8 + MIN_LOG;
     let total = 1u64 << log;
