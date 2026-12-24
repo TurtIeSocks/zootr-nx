@@ -63,9 +63,11 @@ const SET_INT: (&ActorName, &EntryName) = (
 /// Price): the calls selling `item` at `price`, the local calls passing
 /// `price` on to the talk naming it (the bean seller's), and the price Int
 /// a talk names. Once the Bool `kept` is set the Int names `price` again,
-/// for the merchant's own goods sold after the check.
+/// for the merchant's own goods sold after the check. Each seller `by` but
+/// the bean seller has that Int.
 pub(super) fn reprice(
     flow: &mut Flowchart,
+    by: Merchant,
     item: &ItemName,
     price: i32,
     to: i32,
@@ -95,6 +97,9 @@ pub(super) fn reprice(
         .filter(|(_, p)| param_int(p, field::VALUE) == Some(price))
         .map(|(i, _)| i)
         .collect();
+    // The bean seller's talk takes its price from the call.
+    let named = !shown.is_empty() || matches!(by, Merchant::BeanSeller);
+    ensure!(named, "{} never names {price}", flow.name);
     for at in shown {
         let mut new = flow.events[at as usize].kind.clone();
         flows::set(params_mut(&mut new), field::VALUE, Value::Int(vec![to]))?;
@@ -422,12 +427,15 @@ mod tests {
         let sales = GIFTS.iter().filter(|g| matches!(g.how, How::Sale { .. }));
         for gift in sales {
             let (_, call, sold, price) = sale(gift.flow);
-            let (gate, _) = edits_of(gift);
+            let How::Sale { by, .. } = gift.how else {
+                unreachable!("filtered to sales");
+            };
+            let (gate, _) = around(by);
             let kept = gift.found();
             let (_, after) = edited(&romfs, gift.flow, |f| {
                 sell(f, call, sold, price, item::HOOKSHOT)?;
                 gate.map_or(Ok(()), |g| g(f))?;
-                reprice(f, item::HOOKSHOT, price, 20, kept.as_deref())
+                reprice(f, by, item::HOOKSHOT, price, 20, kept.as_deref())
             });
             let hook = format!("\"{}\"", item::HOOKSHOT);
             let sells: Vec<&str> = after.lines().filter(|l| l.contains(&hook)).collect();
@@ -457,13 +465,31 @@ mod tests {
         let (_, after) = edited(&romfs, CARPET_MERCHANT, |f| {
             sell(f, call, sold, price, item::HOOKSHOT)?;
             sell_bombchus_after(f)?;
-            reprice(f, item::HOOKSHOT, price, 20, Some(CARPET_SOLD))
+            let by = Merchant::Carpet;
+            reprice(f, by, item::HOOKSHOT, price, 20, Some(CARPET_SOLD))
         });
         let bombchus = asking(&after, "Price", 90);
         assert!(
             bombchus.iter().any(|l| l.contains(CARPET_BOMBCHUS.get())),
             "{after}"
         );
+    }
+
+    #[test]
+    fn a_sale_whose_talk_names_no_price_is_refused() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (_, call, sold, price) = sale(MEDIGORON);
+        let mut flow = flows::load(&romfs, MEDIGORON).unwrap().unwrap();
+        sell(&mut flow, call, sold, price, item::HOOKSHOT).unwrap();
+        for at in flows::running_on(&flow, SET_INT, GAME_DATA, flag::SIMPLE_SHOP_PRICE) {
+            let params = params_mut(&mut flow.events[at as usize].kind);
+            flows::set(params, field::VALUE, Value::Int(vec![price + 1])).unwrap();
+        }
+        let by = Merchant::Medigoron;
+        let err = reprice(&mut flow, by, item::HOOKSHOT, price, 20, None).unwrap_err();
+        assert!(err.to_string().contains("never names"), "{err}");
     }
 
     #[test]
