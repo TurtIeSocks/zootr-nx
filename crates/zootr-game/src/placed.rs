@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
+use zootr_raw::placement::{list, vec3};
 pub use zootr_raw::{maps::*, placement::LABEL, pose::*};
 
 use crate::checks::{self, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field};
@@ -239,13 +240,71 @@ pub fn actors_in(romfs: &Romfs, map: &str) -> Result<Vec<Placement>> {
     Ok(found)
 }
 
+/// Where a flag moves a placement: the game moves its whole group at once,
+/// like the Spirit Temple's platform with the targets round it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shift {
+    /// The flag that moves it once set.
+    pub flag: String,
+    /// How far it goes, from where the map places it.
+    pub by: [f32; 3],
+}
+
+/// Each placement of `map` a flag moves, by hash: one in a group the map's
+/// file ties to a yes-or-no flag. A group tied to a number (the Water
+/// Temple's water) has more than two stops and isn't here.
+pub fn shifts_in(romfs: &Romfs, map: &str) -> Result<HashMap<u64, Shift>> {
+    let mut found = HashMap::new();
+    for doc in docs_of(romfs, map)? {
+        let doc = doc?;
+        let groups = shifts(&doc.root);
+        if groups.is_empty() {
+            continue;
+        }
+        let moved = |a: &Byml| {
+            let group = a.look("Phive")?.look("Placement")?.look("GroupGUID")?;
+            let group = groups.get(&group.as_int::<u64>().ok()?)?;
+            Some((hash_of(a)?, group.clone()))
+        };
+        found.extend(actors(&doc.root)?.iter().filter_map(moved));
+    }
+    Ok(found)
+}
+
+/// Each group of the map `root` a yes-or-no flag moves, by its id: from its
+/// first stop to its second.
+fn shifts(root: &Byml) -> HashMap<u64, Shift> {
+    let id = |of: &Byml, key: &str| of.look(key)?.as_int::<u64>().ok();
+    let flags: HashMap<u64, &str> = (list(root, "PlgGdTable").iter())
+        .filter(|row| str_field(row, "GameDataType") == Some("Bool"))
+        .filter_map(|row| {
+            let flag = str_field(row, "GameDataPath")?.rsplit('?').next()?;
+            Some((id(row, "PlgGuid")?, flag))
+        })
+        .collect();
+    let groups = root.look("PhiveHeader").map(|h| list(h, "PlacementGroups"));
+    (groups.unwrap_or_default().iter())
+        .filter_map(|group| {
+            let guid = id(group, "GroupGUID")?;
+            let stops = list(group.look("TypeData")?, "Transforms");
+            let stop = |i: usize| vec3(stops.get(i)?, "Trans");
+            let (from, to) = (stop(0)?, stop(1)?);
+            let moved = Shift {
+                flag: (*flags.get(&guid)?).to_owned(),
+                by: std::array::from_fn(|k| to[k] - from[k]),
+            };
+            Some((guid, moved))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::map;
+    use crate::known::{flag, map};
 
     #[test]
     fn kakarikos_tree_skulltula_pops_out_and_the_watchtowers_does_not() {
@@ -257,6 +316,22 @@ mod tests {
         assert!(
             !popped.contains(&Check::KakGSWatchtower.hash()),
             "{popped:?}"
+        );
+    }
+
+    #[test]
+    fn a_flag_lowers_the_spirit_temples_platform() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let moved = shifts_in(&romfs, map::SPIRIT_TEMPLE.get()).unwrap();
+        let lift = flag::SPIRIT_TEMPLE_ROOM31_LIFT_ON.get();
+        let down: Vec<_> = moved.values().filter(|m| m.flag == lift).collect();
+        // The platform and the four targets round it, at least.
+        assert!(down.len() >= 5, "{down:?}");
+        assert!(
+            down.iter().all(|m| (m.by[1] + 19.2).abs() < 0.05),
+            "{down:?}"
         );
     }
 

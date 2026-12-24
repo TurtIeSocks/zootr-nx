@@ -371,9 +371,11 @@ mod tests {
                 spot: Spot::Top,
                 live: true,
                 auto: None,
+                ice: None,
             }),
             yaw: None,
             thrown: None,
+            fell: None,
         }
     }
 

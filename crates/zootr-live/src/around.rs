@@ -246,7 +246,9 @@ pub fn surveyed<M: Memory>(
     let ground = (scene.entries.into_iter())
         .filter(|e| e.border.is_some())
         .collect();
-    let (mut placed, absent) = timed("standing", || evidence::now(dev, level.placed.clone()))?;
+    let (mut placed, absent) = timed("standing", || {
+        evidence::now(dev, romfs, &level.map, level.placed.clone())
+    })?;
     placed.retain(|p| p.hash.is_none_or(|h| !absent.contains(&h)));
     let things = timed("things", || things(placed, live, link, yaw, radius, MOST));
     Ok(Surveyed {

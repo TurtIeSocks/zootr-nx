@@ -9,6 +9,7 @@ pub mod drive;
 pub mod fish;
 pub mod here;
 pub mod leap;
+mod moved;
 pub mod plan;
 pub mod reach;
 pub mod scene;

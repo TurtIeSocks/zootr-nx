@@ -12,16 +12,19 @@ use std::sync::LazyLock;
 use anyhow::{Result, bail};
 use clap::ValueEnum;
 use clap::builder::PossibleValue;
+use ounce_formats::vec3::flat;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::body::Body;
 use crate::nav::act;
-use zootr_derive::nav::bounds::{Sight, Verdict};
+use zootr_derive::nav::bounds::{Sight, Under, Verdict};
 use zootr_derive::nav::{clear, kinds};
 use zootr_game::placed::{Placement, Pose};
 use zootr_game::warp::{self, AHEAD, Side};
 
 mod aim;
+pub mod counter;
+mod ice;
 
 pub use aim::{Aim, Planned, Resolved, aim, resolve, warp};
 
@@ -34,9 +37,16 @@ const LIFT: f32 = 0.5;
 const HEADROOM: f32 = 1.0;
 /// How far down the floor under a thing is looked for, in m.
 const DOWN: f32 = 200.0;
+/// The highest top Link climbs onto himself, in m. `auto` lands on a higher
+/// one only once no side passes: the 7 m rock in Ganon's Castle has its top
+/// up by the ceiling.
+const CLIMBED: f32 = 2.5;
 /// How far a side warp drops to the floor under it and still lands beside
 /// the thing, in m: past it, Link falls away from it.
 const DROP: f32 = 2.0;
+/// How far Link may end under the spot a warp asks for and still have
+/// landed by it, in m: past it he fell.
+const FELL: f32 = DROP + LIFT;
 
 /// Where Link lands by a thing: one of [`Side`]'s four round it, its top
 /// face, the floor under it, or the first of those that passes ([`choose`]).
@@ -195,6 +205,24 @@ pub fn yaw(name: &str, pose: &Pose, at: [f32; 3]) -> Option<f32> {
     })
 }
 
+/// The spot a warp asks for to land Link's feet at `p`.
+fn lifted(p: [f32; 3]) -> [f32; 3] {
+    [p[0], p[1] + LIFT, p[2]]
+}
+
+/// Where Link's feet land of a warp to `p`: under its lift.
+fn dropped(p: [f32; 3]) -> [f32; 3] {
+    [p[0], p[1] - LIFT, p[2]]
+}
+
+/// The side of a thing facing as `faced` that `p` is nearest.
+fn side_of(faced: &Pose, p: [f32; 3]) -> Side {
+    let off = |side: &Side| flat(warp::landing_at(faced, *side, 1.0), p);
+    (warp::sides_from(Side::Front))
+        .min_by(|a, b| off(a).total_cmp(&off(b)))
+        .expect("a thing has four sides")
+}
+
 /// Where Link lands at `spot` of `name` standing at `pose`, unchecked: a
 /// side as it faces ([`warp::facing`]), so a big chest's front is the side
 /// it opens from. `floor` finds the floor under a spot, for `below`.
@@ -222,6 +250,9 @@ fn asked(
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Try {
     Use(Side),
+    /// Where a shopkeeper's customer stands ([`counter::customer`]), and
+    /// the side of him that is.
+    Counter(Side),
     At(Spot),
 }
 
@@ -229,7 +260,7 @@ impl Try {
     /// The spot a warp lands at for it.
     pub fn spot(self) -> Spot {
         match self {
-            Try::Use(side) => Spot::Side(side),
+            Try::Use(side) | Try::Counter(side) => Spot::Side(side),
             Try::At(spot) => spot,
         }
     }
@@ -239,6 +270,7 @@ impl fmt::Display for Try {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Try::Use(side) => write!(f, "use {}", Spot::Side(*side)),
+            Try::Counter(_) => f.write_str("counter"),
             Try::At(spot) => write!(f, "{spot}"),
         }
     }
@@ -294,17 +326,20 @@ impl fmt::Display for Refused {
 impl std::error::Error for Refused {}
 
 /// Where `auto` lands Link by `placed`, standing at `at`, with collision
-/// `body`, on the level `sight` judges: the first spot that passes of the
-/// spots `use` stands at, front first (for a thing it faces or breaks),
-/// its top, its four sides clear of its body, then the floor under it. A
-/// spot passes when `dev where` doesn't judge it out of bounds, logic
-/// lists it, it isn't inside another placed solid, and a use spot has
-/// floor at the thing's level ([`act::footed`]), when it has more than one.
+/// `body`, on the level `sight` judges: the first spot that passes of
+/// `customer`, where a shopkeeper's stands, the spots `use` stands at,
+/// front first (for a thing it faces or breaks), its top when Link climbs
+/// that high ([`CLIMBED`]), its four sides clear of its body, those on the
+/// navmesh first, a higher top, then the floor under it. A spot passes when
+/// `dev where` doesn't judge it out of bounds, logic lists it, it isn't
+/// inside another placed solid, and a use spot has floor at the thing's
+/// level ([`act::footed`]), when it has more than one.
 pub fn choose(
     sight: &Sight,
     placed: &Placement,
     at: [f32; 3],
     body: Option<Body>,
+    customer: Option<[f32; 3]>,
 ) -> Result<Chosen, Refused> {
     let graph = sight.graph();
     let pose = Pose { at, ..placed.pose };
@@ -312,7 +347,11 @@ pub fn choose(
         pose,
         ..placed.clone()
     };
+    let faced = warp::facing(&placed.name, &pose);
     let mut spots: Vec<(Try, Result<[f32; 3], String>)> = vec![];
+    if let Some(p) = customer {
+        spots.push((Try::Counter(side_of(&faced, p)), Ok(lifted(p))));
+    }
     let act = kinds::kind_of(&placed.name).and_then(|k| k.act);
     let uses = act.map_or(vec![], |a| act::use_spots(&thing, a, Side::Front, &[]));
     // Its level only picks between sides: the Master Sword has one.
@@ -320,18 +359,26 @@ pub fn choose(
     for (side, p) in uses {
         spots.push((Try::Use(side), Ok(p)));
     }
-    if let Some(body) = body {
-        spots.push((Try::At(Spot::Top), Ok(top(at, body))));
-    }
-    let faced = warp::facing(&placed.name, &pose);
+    let onto = body.map(|b| (Try::At(Spot::Top), Ok(top(at, b))));
+    let (low, high) = match body {
+        Some(b) if b.max[1] > CLIMBED => (None, onto),
+        _ => (onto, None),
+    };
+    spots.extend(low);
     // A side of a thing hung on a wall is over the floor, where Link drops
     // to: it's judged there, under the warp's lift.
-    for side in warp::sides_from(Side::Front) {
-        let p = warp::landing_at(&faced, side, ahead(body));
-        let p = (graph.floor_under(p, DROP + LIFT, |_| true))
-            .map_or(p, |s| [p[0], s.at[1] + LIFT, p[2]]);
-        spots.push((Try::At(Spot::Side(side)), Ok(p)));
-    }
+    let mut sides: Vec<(Side, [f32; 3])> = warp::sides_from(Side::Front)
+        .map(|side| {
+            let p = warp::landing_at(&faced, side, ahead(body));
+            let floor = graph.floor_under(p, DROP + LIFT, |_| true);
+            (side, floor.map_or(p, |s| lifted([p[0], s.at[1], p[2]])))
+        })
+        .collect();
+    // The navmesh keeps its distance from the walls: a side only the
+    // collision holds can be the gap between the thing and one.
+    sides.sort_by_key(|&(_, p)| sight.at(dropped(p)).under != Under::Navmesh);
+    spots.extend((sides.into_iter()).map(|(side, p)| (Try::At(Spot::Side(side)), Ok(p))));
+    spots.extend(high);
     if let Some(body) = body {
         let under = [at[0], at[1] + body.min[1] - 0.05, at[2]];
         let floor = (graph.floor_under(under, DOWN, |_| true)).map(|s| s.at[1]);
@@ -341,7 +388,7 @@ pub fn choose(
     // Each spot is judged where Link's feet are asked for, under the lift
     // every warp adds: he lands over it and drops onto it.
     let why = |tried: Try, p: [f32; 3]| {
-        let feet = [p[0], p[1] - LIFT, p[2]];
+        let feet = dropped(p);
         let verdict = sight.at(feet).verdict;
         if matches!(verdict, Verdict::OutOfBounds(_)) || verdict.is_unlisted() {
             return Some(verdict.to_string());
@@ -383,6 +430,9 @@ pub struct Placed {
     pub live: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto: Option<Chosen>,
+    /// The red ice it's frozen in, which Link lands beside instead.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ice: Option<u64>,
 }
 
 /// Where the game put Link after a warp held, its own throw back to his
@@ -407,6 +457,9 @@ pub struct Warped {
     /// `None` where he stayed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thrown: Option<Thrown>,
+    /// How far he fell from the spot, in m, when nothing held him near it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fell: Option<f32>,
 }
 
 impl fmt::Display for Warped {
@@ -428,6 +481,12 @@ impl fmt::Display for Warped {
         }
         if self.yaw.is_some() {
             write!(f, ", facing it")?;
+        }
+        if let Some(ice) = self.placed.as_ref().and_then(|p| p.ice) {
+            write!(f, ", outside the red ice {ice} it's frozen in")?;
+        }
+        if let Some(fell) = self.fell {
+            write!(f, ", then fell {fell:.1} m: nothing holds him there")?;
         }
         if let Some(Placed {
             auto: Some(Chosen { tried, passed, .. }),
@@ -502,6 +561,7 @@ mod tests {
             placed: None,
             yaw: None,
             thrown: None,
+            fell: None,
         };
         assert_eq!(by_spot.to_string(), "warped to 1,2,3");
         let by_actor = |spot, live| {
@@ -509,6 +569,7 @@ mod tests {
                 spot,
                 live,
                 auto: None,
+                ice: None,
             });
             let target = "FakeBlock".into();
             Warped {
@@ -517,6 +578,7 @@ mod tests {
                 placed,
                 yaw: None,
                 thrown: None,
+                fell: None,
             }
         };
         assert_eq!(
@@ -548,9 +610,11 @@ mod tests {
                 spot: auto.tried.spot(),
                 live: true,
                 auto: Some(auto),
+                ice: None,
             }),
             yaw: None,
             thrown: None,
+            fell: None,
         };
         assert_eq!(
             warped.to_string(),
@@ -568,12 +632,14 @@ mod tests {
                 spot: Spot::Side(Side::Front),
                 live: true,
                 auto: None,
+                ice: None,
             }),
             yaw: Some(1.0),
             thrown: Some(Thrown {
                 at: [-45.86, 118.4, 15.48],
                 off: 93.04,
             }),
+            fell: None,
         };
         assert_eq!(
             warped.to_string(),
@@ -590,10 +656,37 @@ mod tests {
                 at: [-38.0, 104.8, 100.0],
                 off: 0.0,
             }),
+            fell: None,
         };
         assert_eq!(
             onto_point.to_string(),
             "thrown back by the game to -38.0,104.8,100.0, 0.0 m off the warp to -38,96,100"
+        );
+    }
+
+    #[test]
+    fn a_warp_says_that_link_fell_and_what_a_thing_is_frozen_in() {
+        let onto = |placed, fell| Warped {
+            done: "warped",
+            target: "FakeKing".into(),
+            placed,
+            yaw: None,
+            thrown: None,
+            fell,
+        };
+        assert_eq!(
+            onto(None, Some(20.04)).to_string(),
+            "warped to FakeKing, then fell 20.0 m: nothing holds him there"
+        );
+        let beside = Placed {
+            spot: Spot::Side(Side::Front),
+            live: true,
+            auto: None,
+            ice: Some(7),
+        };
+        assert_eq!(
+            onto(Some(beside), None).to_string(),
+            "warped front of FakeKing (where it stands live), outside the red ice 7 it's frozen in"
         );
     }
 
@@ -656,9 +749,11 @@ mod tests {
                 spot: Spot::Side(Side::Front),
                 live: false,
                 auto: None,
+                ice: None,
             }),
             yaw: Some(1.0),
             thrown: None,
+            fell: None,
         };
         assert_eq!(
             warped.to_string(),
@@ -711,7 +806,7 @@ mod tests {
     ) -> Result<Chosen, Refused> {
         let mut level = Level::new("FakeMap", mesh(rings), vec![thing.clone()]);
         level.solids = solids;
-        choose(&Sight::bare(&level), thing, thing.pose.at, body)
+        choose(&Sight::bare(&level), thing, thing.pose.at, body, None)
     }
 
     #[test]
@@ -784,6 +879,38 @@ mod tests {
         let got = chosen(&block, &floor, vec![], Some(BLOCK)).unwrap();
         assert_eq!(got.tried, Try::At(Spot::Top));
         assert_eq!(got.at, top([0.0; 3], BLOCK));
+    }
+
+    /// The 7 m rock in Ganon's Castle has floor on its top, up by the
+    /// ceiling: Link goes beside it, and up there only with no side left.
+    #[test]
+    fn auto_lands_beside_a_thing_too_tall_to_climb() {
+        let tall = Body {
+            max: [0.75, 7.4, 0.75],
+            ..BLOCK
+        };
+        let top = quad(-0.75, -0.75, 0.75, 0.75, 7.4);
+        let ground = quad(-4.0, -4.0, 4.0, 4.0, 0.0);
+        let rock = placed("FakeBlock", Some(4), [0.0; 3]);
+        let got = chosen(&rock, &[ground, top.clone()], vec![], Some(tall)).unwrap();
+        assert_eq!(got.tried, Try::At(Spot::Side(Side::Front)));
+        let got = chosen(&rock, &[top], vec![], Some(tall)).unwrap();
+        assert_eq!(got.tried, Try::At(Spot::Top));
+    }
+
+    /// The Domain's shopkeeper faces away from his counter: a spot by his
+    /// front is behind it, and the game puts Link back out of the shop.
+    #[test]
+    fn auto_lands_at_a_shops_counter_before_its_keepers_front() {
+        let floor = [quad(-4.0, -4.0, 4.0, 4.0, 0.0)];
+        let keeper = placed("FakeKeeper", Some(8), [0.0; 3]);
+        let level = Level::new("FakeMap", mesh(&floor), vec![keeper.clone()]);
+        let counter = Some([0.2, 0.0, -1.5]);
+        let sight = Sight::bare(&level);
+        let got = choose(&sight, &keeper, [0.0; 3], None, counter).unwrap();
+        assert_eq!(got.tried, Try::Counter(Side::Back));
+        assert_eq!(got.at, [0.2, LIFT, -1.5]);
+        assert_eq!(got.tried.spot(), Spot::Side(Side::Back));
     }
 
     #[test]
