@@ -86,9 +86,8 @@ pub struct Steps {
     fallen: HashMap<u64, String>,
     /// Each placement's BoolExp, then each step stand-in's own.
     pub exps: Vec<(String, Vec<Op>)>,
-    /// Whether a step stand-in is built, so the drop graph needs its branch.
-    built: bool,
-    hovering: bool,
+    /// The drop graph's branches the stand-ins need.
+    need: stale::Branches,
 }
 
 impl Steps {
@@ -109,11 +108,10 @@ impl Steps {
             named: HashMap::new(),
             fallen: HashMap::new(),
             exps: Vec::new(),
-            built: false,
-            hovering: false,
+            need: stale::Branches::default(),
         };
         for m in moved(checks, drops, progressive) {
-            steps.hovering |= m.hovering;
+            steps.need.hovering |= m.hovering;
             let Some(step) = &m.step else {
                 continue;
             };
@@ -176,7 +174,7 @@ impl Steps {
                 steps
                     .exps
                     .push((stale::exp(&m.actor), step.program.clone()));
-                steps.built = true;
+                steps.need.steps = true;
             }
         }
         Ok(steps)
@@ -196,7 +194,7 @@ impl Steps {
     /// The shared pack's graphs: the take tick, and the drop graph's
     /// branch when a step stand-in needs it.
     pub fn write(&self, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-        super::shared::write(romfs, builder, self.built, self.hovering)
+        super::shared::write(romfs, builder, self.need)
     }
 }
 
@@ -351,7 +349,7 @@ pub(super) mod tests {
         };
         assert_eq!(exp(&steps, &stale::exp(&hookshot)), shows(0));
         assert_eq!(exp(&steps, &stale::exp(&longshot)), shows(1));
-        assert!(steps.built);
+        assert!(steps.need.steps);
         // A take of either drop ticks the pot's flag.
         assert_eq!(spots.len(), 2);
         assert!(spots.iter().all(|s| s.flag == murmur3(picked::flag(POT))));
