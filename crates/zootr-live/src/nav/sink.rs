@@ -77,10 +77,11 @@ pub fn touch_under<M: Memory, I: Input>(
     drive.find()?;
     let used = gear::wear(drive.sense, gd, &mut *drive.input, true).and_then(|()| {
         drive.sunk = true;
+        let (then, here) = (drive.then.clone(), drive.here);
         let wait = std::mem::replace(&mut drive.wait, DRIFT);
         let used = each_side(drive, graph, holder, shot);
         drive.wait = wait;
-        drive.sunk = false;
+        (drive.then, drive.here, drive.sunk) = (then, here, false);
         used
     });
     // Off again whatever came of it, half put on included.
