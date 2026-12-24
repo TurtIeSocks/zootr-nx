@@ -10,6 +10,7 @@ use zootr_game::events::{Effect, Flows};
 use zootr_game::flags;
 use zootr_game::known::{ActorName, Name, entry, field};
 use zootr_game::placed;
+use zootr_game::world::Era;
 use zootr_logic::gates;
 use zootr_seed::generate::Spot;
 
@@ -40,7 +41,8 @@ impl Planner<'_> {
             let gd = self.gamedata()?;
             let raise = |g: gates::Gate| {
                 let steps = quests(gd, &g.expr);
-                (g.hash, (g.expr.opening(), steps, g.expr.age()))
+                let child = g.expr.age().map(|era| era == Era::Child);
+                (g.hash, (g.expr.opening(), steps, child))
             };
             self.appear = Some(gated.into_iter().map(raise).collect());
         }
