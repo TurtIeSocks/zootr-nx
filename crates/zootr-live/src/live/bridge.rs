@@ -668,8 +668,17 @@ mod tests {
         assert!(is_final(&err) && !err.is::<OutOfTime>(), "{err:#}");
     }
 
+    /// What a fake game's memory holds where no ID lies: `0x1_1000_0000`,
+    /// or zeroes for a longer read.
+    fn elsewhere(req: &Value) -> String {
+        match req["size"].as_u64().unwrap() as usize {
+            8 => "0000001001000000".into(),
+            size => hex(&vec![0; size]),
+        }
+    }
+
     /// A bridge to a game whose `main` holds `release`'s build ID, if
-    /// any, and whose every other read is `0x1_1000_0000`.
+    /// any, and whose every other read is [`elsewhere`].
     fn holding(release: Option<Release>) -> Bridge {
         let id = release.map(|r| {
             let h = Hook::of(r);
@@ -678,7 +687,7 @@ mod tests {
         fake(move |req| {
             let data = match &id {
                 Some((at, note)) if req["addr"] == at.as_str() => note.clone(),
-                _ => "0000001001000000".into(),
+                _ => elsewhere(req),
             };
             vec![ok(req, json!({ "data": data }))]
         })
@@ -698,11 +707,24 @@ mod tests {
     }
 
     #[test]
+    fn a_game_whose_id_reads_fail_is_taken_for_no_build() {
+        // Each build's ID read is refused, and the global's answers.
+        let asked = AtomicU32::new(0);
+        let game = fake(move |req| match asked.fetch_add(1, Ordering::Relaxed) {
+            n if n < Hook::all().len() as u32 => {
+                vec![json!({"id": req["id"], "ok": false, "error": "refused"})]
+            }
+            _ => vec![ok(req, json!({"data": "0000001001000000"}))],
+        });
+        assert!(Game::over(game, Release::V100).is_err());
+    }
+
+    #[test]
     fn a_game_over_the_bridge_shares_its_deadline() {
         let asked = AtomicU32::new(0);
         // Each build's ID read, then the global's: no ID is there.
         let game = fake(move |req| match asked.fetch_add(1, Ordering::Relaxed) {
-            0..=2 => vec![ok(req, json!({"data": "0000001001000000"}))],
+            0..=2 => vec![ok(req, json!({ "data": elsewhere(req) }))],
             _ => vec![],
         });
         let game = Game::over(game, Release::default()).unwrap();
