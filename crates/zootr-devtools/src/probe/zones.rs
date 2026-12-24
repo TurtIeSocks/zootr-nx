@@ -10,10 +10,11 @@ use ounce_romfs::Romfs;
 use super::or_dash;
 use zootr_derive::map::zones::{Surface, zones};
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 
 /// Prints how many zones each room holds of each surface and their area,
 /// then every zone under the small size, where it lies.
-pub(super) fn zones_of(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+pub(super) fn zones_of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     let zones = zones(romfs, game, map)?;
     let mut counts: BTreeMap<(Option<u32>, Surface), (usize, f32)> = BTreeMap::new();
     for z in &zones {

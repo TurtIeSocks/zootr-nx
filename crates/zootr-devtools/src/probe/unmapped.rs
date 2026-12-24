@@ -8,9 +8,10 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use zootr_game::known::MapName;
 use zootr_seed::generate::Spot;
 use zootr_seed::map::art::{Area, Floor};
-use zootr_seed::map::pins::{self, LEFT_OUT, Pin};
+use zootr_seed::map::pins::{self, Pin};
 
 /// Why a check has no pin the map shows.
 #[derive(Debug, PartialEq)]
@@ -65,8 +66,7 @@ fn inside([left, top, w, d]: [f32; 4], at: [f32; 3]) -> bool {
 
 /// Whether any area shows `pin` at either age, as `offMap` asks.
 fn shown(floors: &BTreeMap<String, Vec<Floor>>, areas: &[Area], pin: &Pin) -> bool {
-    !LEFT_OUT.contains(&pin.map.as_str())
-        && (areas.iter()).any(|a| (0..2).any(|age| shows(floors, a, age, pin)))
+    !pin.left_out() && (areas.iter()).any(|a| (0..2).any(|age| shows(floors, a, age, pin)))
 }
 
 /// Why `shows` hides `pin` on every area listing its map, or `None` where
@@ -125,7 +125,7 @@ fn why_off(
     let mut blank = Vec::new();
     let mut hid = Vec::new();
     for p in own {
-        match LEFT_OUT.contains(&p.map.as_str()) {
+        match p.left_out() {
             true => blank.push(format!("{}: left out", p.map)),
             false => match hidden(floors, areas, p) {
                 Some(why) => hid.push(why),
@@ -179,10 +179,10 @@ impl Dumped {
 pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
     let dumped = Dumped::read(romfs, game)?;
     let stand_ins = zootr_seed::map::givers::givers(romfs)?;
-    let mut placed: HashMap<u64, Vec<String>> = HashMap::new();
+    let mut placed: HashMap<u64, Vec<MapName>> = HashMap::new();
     for (map, list) in zootr_game::placed::placed_by_map(romfs, |_| true)? {
         for hash in list.iter().filter_map(|p| p.hash) {
-            placed.entry(hash).or_default().push(map.clone());
+            placed.entry(hash).or_default().push(map);
         }
     }
     println!("name\tarea\tkind\thash\treason\tdetail");
@@ -195,7 +195,7 @@ pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
                 let givers = stand_ins.get(&c.hash).cloned().unwrap_or_default();
                 let elsewhere: Vec<&str> = (std::iter::once(&c.hash).chain(&givers))
                     .flat_map(|h| placed.get(h).into_iter().flatten())
-                    .map(String::as_str)
+                    .map(|m| m.get())
                     .collect();
                 format!(
                     "stand-ins {givers:?}; placed in {}",
@@ -226,6 +226,7 @@ pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
 mod tests {
     use super::*;
     use zootr_game::known::map;
+    use zootr_seed::map::pins::LEFT_OUT;
 
     /// Every check any settings deal shows on some level of the map.
     #[test]

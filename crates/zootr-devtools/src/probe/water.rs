@@ -13,6 +13,7 @@ use zootr_derive::nav::disjoint::DisjointSet;
 use zootr_derive::nav::graph::{Graph, step_up};
 use zootr_derive::nav::water::{NoSwim, Water, bodies};
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 
 /// What `--svg` draws: the file, the point it's drawn round (all of the
 /// map when none is given) and how far round that, in m.
@@ -28,7 +29,7 @@ pub struct Draw {
 /// Ends with how many crossings swim and how many islands of mesh there
 /// are without swims and with them. Waters show as with no flag set. With
 /// `picture`, also draws it, and says whether each plane's box and surface lie over that point.
-pub fn water(romfs: &Romfs, game: &Path, map: &str, picture: Option<Draw>) -> Result<()> {
+pub fn water(romfs: &Romfs, game: &Path, map: &MapName, picture: Option<Draw>) -> Result<()> {
     let level = Level::of(romfs, game, map)?;
     let graph = level.graph();
     let crossings = graph.crossings();
@@ -201,7 +202,13 @@ fn draw(
 
 /// Prints the route in `map` from `from` to `to`: each waypoint and how
 /// it's reached, then its length. Waters show as with no flag set.
-pub fn route(romfs: &Romfs, game: &Path, map: &str, from: [f32; 3], to: [f32; 3]) -> Result<()> {
+pub fn route(
+    romfs: &Romfs,
+    game: &Path,
+    map: &MapName,
+    from: [f32; 3],
+    to: [f32; 3],
+) -> Result<()> {
     let level = Level::of(romfs, game, map)?;
     let graph = level.graph();
     let route = match zootr_derive::nav::route::plan(&graph, from, to) {

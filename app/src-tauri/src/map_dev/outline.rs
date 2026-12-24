@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
+use zootr_game::known::MapName;
 use zootr_game::world::placed_exits;
 use zootr_logic::rules::rooms::draw::{self, Outline, Stands, Thing};
 use zootr_logic::rules::rooms::spot;
@@ -45,7 +46,7 @@ pub(crate) async fn dev_outline_zone(
         let floors = maps.heights(&app, &map)?;
         let pins = maps.plando(&app)?;
         let romfs = Config::load()?.romfs()?;
-        let lands = zootr_live::dev::spots(&romfs, &map)?;
+        let lands = zootr_live::dev::spots(&romfs, &MapName::of(&map))?;
         let exits: HashMap<u32, [f32; 3]> = (placed_exits(&romfs)?.into_iter())
             .filter(|(e, _)| e.from == map)
             .map(|(e, at)| {

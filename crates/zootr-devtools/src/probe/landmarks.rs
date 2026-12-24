@@ -10,6 +10,7 @@ use ounce_romfs::Romfs;
 use zootr_derive::map::landmarks::{Landmark, landmarks};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 use zootr_logic::rules::Book;
 
 /// A landmark's kind for a count: its sort and its need.
@@ -20,7 +21,7 @@ fn kind(m: &Landmark) -> String {
 /// Prints `map`'s landmarks, each with its need, place and the links that
 /// name it, then a count by kind. With no map, one line for every map in
 /// the logic instead: its landmarks by kind, its parts and its links.
-pub(super) fn landmarks_of(romfs: &Romfs, game: &Path, map: Option<&str>) -> Result<()> {
+pub(super) fn landmarks_of(romfs: &Romfs, game: &Path, map: Option<&MapName>) -> Result<()> {
     let book = Book::load()?;
     if let Some(map) = map {
         let marks = landmarks(romfs, game, map, &book)?;
@@ -37,16 +38,16 @@ pub(super) fn landmarks_of(romfs: &Romfs, game: &Path, map: Option<&str>) -> Res
         }
         return Ok(());
     }
-    let maps: BTreeSet<&str> = book.rooms.iter().map(|r| r.node.as_str()).collect();
+    let maps: BTreeSet<MapName> = (book.rooms.iter()).map(|r| MapName::of(&r.node)).collect();
     println!("map\tlandmarks\tparts\tlinks\tby kind");
     for map in maps {
-        println!("{}", line(&book, map, landmarks(romfs, game, map, &book)));
+        println!("{}", line(&book, &map, landmarks(romfs, game, &map, &book)));
     }
     Ok(())
 }
 
 /// `map`'s line of the table of every map.
-fn line(book: &Book, map: &str, marks: Result<Vec<Landmark>>) -> String {
+fn line(book: &Book, map: &MapName, marks: Result<Vec<Landmark>>) -> String {
     let marks = match marks {
         Ok(marks) => marks,
         Err(e) => return format!("{map}\t-\t-\t-\t{e:#}"),
@@ -78,7 +79,11 @@ mod tests {
     fn a_map_that_fails_says_why() {
         needs_names!();
         let book = Book::load().unwrap();
-        let failed = line(&book, "FakeMap", Err(anyhow::anyhow!("a fake failure")));
+        let failed = line(
+            &book,
+            &MapName::of("FakeMap"),
+            Err(anyhow::anyhow!("a fake failure")),
+        );
         assert_eq!(failed, "FakeMap\t-\t-\t-\ta fake failure");
     }
 }

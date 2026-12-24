@@ -10,11 +10,12 @@ use ounce_romfs::Romfs;
 
 use super::or_dash;
 use zootr_derive::map::objects::{Kind, objects};
+use zootr_game::known::MapName;
 
 /// Prints how many objects of each kind each room holds and how many
 /// stand on no zone, then each `other` actor with its count, then each
 /// wall actor with its count and what it stops.
-pub(super) fn objects_of(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+pub(super) fn objects_of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     let (objects, _) = objects(romfs, game, map)?;
     let mut counts: BTreeMap<(Option<u32>, Kind), (usize, usize)> = BTreeMap::new();
     let mut others: BTreeMap<&str, usize> = BTreeMap::new();

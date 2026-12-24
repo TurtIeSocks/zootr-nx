@@ -8,11 +8,12 @@ use ounce_romfs::Romfs;
 use super::or_dash;
 use zootr_derive::nav::Level;
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 
 /// Prints each climb in `map`: its actor and placement, how high it rises
 /// from its foot, and the floor at each end a route links, or why it has
 /// no link. Ends with how many are linked.
-pub fn climbs(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+pub fn climbs(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     let level = Level::of(romfs, game, map)?;
     let graph = level.graph();
     let mut linked = 0;

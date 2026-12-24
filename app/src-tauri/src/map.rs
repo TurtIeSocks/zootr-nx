@@ -14,6 +14,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr_derive::map::drawn::Drawn;
 use zootr_derive::map::with_plans;
+use zootr_game::known::MapName;
 use zootr_game::per_dump::kept;
 use zootr_live::dev::on_map::OnMap;
 use zootr_live::dev::stand::Spot;
@@ -123,7 +124,7 @@ impl Maps {
             }
         };
         // A map with no drawing keeps no pins: its checks list off the map.
-        pins.retain(|p| !pins::LEFT_OUT.contains(&p.map.as_str()));
+        pins.retain(|p| !p.left_out());
         let drawn = &dump.drawn;
         Ok(MapState {
             id,
@@ -245,7 +246,8 @@ pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
     blocking(move || {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        let found = zootr_derive::map::room_links::links(&config.romfs()?, &game, &map)?;
+        let found =
+            zootr_derive::map::room_links::links(&config.romfs()?, &game, &MapName::of(&map))?;
         let links = found.map(|f| f.links).unwrap_or_default();
         Ok((links.into_iter())
             .map(|l| GameLink {
@@ -292,14 +294,14 @@ pub(crate) struct FloorZone {
 fn kept_for<T: Serialize + DeserializeOwned>(
     what: &str,
     map: &str,
-    build: impl FnOnce(&Romfs, &Path, &str) -> anyhow::Result<T>,
+    build: impl FnOnce(&Romfs, &Path, &MapName) -> anyhow::Result<T>,
 ) -> anyhow::Result<T> {
     let plain = !map.is_empty() && map.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
     anyhow::ensure!(plain, "{map} isn't a map name");
     let config = Config::load()?;
     let game = icon_dump(&config)?;
     kept(&game, &format!("{what}/{map}"), || {
-        build(&config.romfs()?, &game, map)
+        build(&config.romfs()?, &game, &MapName::of(map))
     })
 }
 
@@ -312,7 +314,7 @@ pub(crate) async fn map_floor_zones(map: String) -> Res<Vec<FloorZone>> {
 }
 
 /// [`map_floor_zones`], built.
-fn floor_zones_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<FloorZone>> {
+fn floor_zones_of(romfs: &Romfs, game: &Path, map: &MapName) -> anyhow::Result<Vec<FloorZone>> {
     let zones = zootr_derive::map::zones::zones(romfs, game, map)?;
     Ok((zones.into_iter())
         .map(|z| FloorZone {
@@ -362,7 +364,7 @@ pub(crate) async fn map_objects(map: String) -> Res<Vec<MapObject>> {
 }
 
 /// [`map_objects`], built.
-fn map_objects_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<MapObject>> {
+fn map_objects_of(romfs: &Romfs, game: &Path, map: &MapName) -> anyhow::Result<Vec<MapObject>> {
     let (objects, _) = zootr_derive::map::objects::objects(romfs, game, map)?;
     Ok((objects.into_iter())
         .map(|o| MapObject {
@@ -429,7 +431,7 @@ pub(crate) async fn map_hooks(map: String) -> Res<Vec<MapHook>> {
 }
 
 /// [`map_hooks`], built.
-fn map_hooks_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<MapHook>> {
+fn map_hooks_of(romfs: &Romfs, game: &Path, map: &MapName) -> anyhow::Result<Vec<MapHook>> {
     let (hooks, zones) = zootr_derive::map::hooks::hooks(romfs, game, map)?;
     let said = |z: usize| {
         let zone = &zones[z];

@@ -5,10 +5,11 @@ use ounce_romfs::Romfs;
 
 use super::or_dash;
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 
 /// Each rail of `map` (or only `hash`): its hash, whether it closes, and
 /// its points in order.
-pub fn rails(romfs: &Romfs, map: &str, hash: Option<u64>) -> Result<()> {
+pub fn rails(romfs: &Romfs, map: &MapName, hash: Option<u64>) -> Result<()> {
     let mut found = false;
     for rel in super::map_files(romfs, map)? {
         for (h, rail) in zootr_game::rails::rails_of(romfs, &rel)? {
@@ -45,8 +46,8 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        assert!(rails(&romfs, "FakeMap", None).is_err());
-        let map = zootr_game::known::map::INSIDE_THE_DEKU_TREE.get();
+        assert!(rails(&romfs, &MapName::of("FakeMap"), None).is_err());
+        let map = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
         assert!(rails(&romfs, map, Some(1)).is_err());
         assert!(rails(&romfs, map, None).is_ok());
     }

@@ -12,6 +12,7 @@ use tauri::{AppHandle, Manager};
 use zootr_derive::map::outlines::{RoomOutlines, outlines};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::checks::ItemCheck;
+use zootr_game::known::MapName;
 use zootr_logic::logic::added;
 use zootr_logic::rules::Book;
 use zootr_logic::rules::rooms::edit::{self, CheckEdit};
@@ -103,19 +104,19 @@ type Made = (PathBuf, u32);
 /// Each map's outlines last worked out, and from what.
 #[derive(Default)]
 pub(crate) struct KeptOutlines {
-    held: Mutex<HashMap<String, (Made, Arc<RoomOutlines>)>>,
+    held: Mutex<HashMap<MapName, (Made, Arc<RoomOutlines>)>>,
 }
 
 impl KeptOutlines {
     /// Map `map`'s outlines, when the ones kept were `made` so.
-    fn get(&self, map: &str, made: &Made) -> Option<Arc<RoomOutlines>> {
+    fn get(&self, map: &MapName, made: &Made) -> Option<Arc<RoomOutlines>> {
         let held = crate::lock_fresh(&self.held);
         let (had, kept) = held.get(map)?;
         (had == made).then(|| kept.clone())
     }
 
     /// Keeps map `map`'s outlines, dropping each made otherwise.
-    fn keep(&self, map: String, made: Made, drawn: RoomOutlines) {
+    fn keep(&self, map: MapName, made: Made, drawn: RoomOutlines) {
         let mut held = crate::lock_fresh(&self.held);
         held.retain(|_, (had, _)| *had == made);
         held.insert(map, (made, Arc::new(drawn)));
@@ -206,7 +207,7 @@ pub(crate) async fn dev_map_rooms(app: AppHandle, map: String) -> Res<DevRooms> 
         // Without the dump, a check's card shows no kind need.
         let game = state.game().ok();
         let checks = game.as_deref().map(|g| g.checks.as_slice());
-        let rooms = rooms_on(&logic.book, &map);
+        let rooms = rooms_on(&logic.book, &MapName::of(&map));
         Ok(DevRooms {
             rooms: (rooms.iter())
                 .flat_map(|r| parts_of(&logic.book, checks, r))
@@ -228,6 +229,7 @@ pub(crate) async fn dev_map_outlines(app: AppHandle, map: String) -> Res<RoomOut
         let game = config.chosen_dump()?.to_owned();
         let made = (game.clone(), version);
         let kept = app.state::<KeptOutlines>();
+        let map = MapName::of(&map);
         if let Some(had) = kept.get(&map, &made) {
             return Ok(had.as_ref().clone());
         }
@@ -329,14 +331,11 @@ mod tests {
     #[test]
     fn outlines_are_worked_out_again_for_another_dump_or_logic() {
         let kept = KeptOutlines::default();
+        let fake = MapName::of("FakeMap");
         let made = |dump: &str, version| (PathBuf::from(dump), version);
-        kept.keep(
-            "FakeMap".into(),
-            made("/fake/a", 1),
-            RoomOutlines::default(),
-        );
-        assert!(kept.get("FakeMap", &made("/fake/a", 1)).is_some());
-        assert!(kept.get("FakeMap", &made("/fake/a", 2)).is_none());
-        assert!(kept.get("FakeMap", &made("/fake/b", 1)).is_none());
+        kept.keep(fake, made("/fake/a", 1), RoomOutlines::default());
+        assert!(kept.get(&fake, &made("/fake/a", 1)).is_some());
+        assert!(kept.get(&fake, &made("/fake/a", 2)).is_none());
+        assert!(kept.get(&fake, &made("/fake/b", 1)).is_none());
     }
 }

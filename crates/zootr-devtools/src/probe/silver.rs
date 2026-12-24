@@ -11,7 +11,7 @@ use zootr_logic::check_names::prefixes;
 /// Prints each puzzle's five spots, by their check's hash (the copy's, not
 /// the rupee's), numbered west to east, then south to north.
 pub(super) fn names(romfs: &Romfs) -> Result<()> {
-    for map in MAPS.iter().map(|(m, ..)| m.get()) {
+    for (map, ..) in &MAPS {
         let area = zootr_ids::areas::area(map)?;
         let prefix = prefixes(area).with_context(|| format!("no prefix for {area}"))?[0];
         let doc = load_banc(romfs, &static_banc(map))?;

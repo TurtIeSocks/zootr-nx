@@ -336,9 +336,7 @@ impl Play for Live {
 
     fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>> {
         let romfs = self.reader.romfs();
-        part("near", || {
-            dev::near(romfs, setup, || Ok(self.dev.state()?.map))
-        })
+        part("near", || dev::near(romfs, setup, || self.dev.map()))
     }
 
     fn reached(&mut self) -> Result<Reached<'_>> {

@@ -15,6 +15,7 @@ use zootr_derive::nav::route::{Route, plan};
 use zootr_derive::nav::shape::{self, Shape, Solid};
 use zootr_derive::nav::{Level, kinds};
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 use zootr_game::placed;
 
 /// How far from a placement's height the floor under it may be for it to
@@ -29,7 +30,7 @@ const ON_MESH: f32 = 1.0;
 /// stand on the navmesh (`on N`), as against in a hole the mesh leaves for
 /// them. With `gyaml`, only actors whose name contains it, and each
 /// placement's footprint as placed.
-pub fn shapes(romfs: &Romfs, game: &Path, map: &str, gyaml: Option<&str>) -> Result<()> {
+pub fn shapes(romfs: &Romfs, game: &Path, map: &MapName, gyaml: Option<&str>) -> Result<()> {
     let placed = placed::placements_in(romfs, map)?;
     let mesh = zootr_derive::nav::load(romfs, game, map)?;
     let on = |name: &str| {
@@ -130,7 +131,7 @@ const ACROSS: f32 = 2.5;
 /// each walk that the mesh alone sends through the solid, and whether the
 /// route now goes round it (`round`) or still through (`through`, when
 /// no way round stays on the mesh nearby). Then the tally.
-pub fn crossings(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+pub fn crossings(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     let level = Level::of(romfs, game, map)?;
     let (bare, graph) = (
         Graph::build(&level.mesh, &level.placed, step_up()),

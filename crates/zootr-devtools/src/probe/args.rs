@@ -1,9 +1,11 @@
 //! `zootr probe`'s arguments: each question and what it takes.
 
+use std::convert::Infallible;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use clap::Subcommand;
+use zootr_game::known::MapName;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::Settings;
 
@@ -364,7 +366,11 @@ pub enum Probe {
     },
     /// A map's rails (or one, by hash): the points a moving floor or a
     /// walker follows, in order.
-    Rails { map: String, hash: Option<u64> },
+    Rails {
+        #[arg(value_parser = map_name)]
+        map: MapName,
+        hash: Option<u64>,
+    },
     /// Each soft soil, one row: area, soil hash, its plant's gate, the
     /// ride's length and stops, the checks near its path, and each stop's
     /// floor and the checks near it.
@@ -606,7 +612,8 @@ pub enum Probe {
     /// locks in each.
     Rooms {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
     },
     /// A map's floor zones (derive from rooms, step 3): each stretch of
     /// floor of one surface in one room, on the navmesh, the collision
@@ -614,40 +621,46 @@ pub enum Probe {
     /// surface, then each one under 1 m2.
     Zones {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
     },
     /// A map's objects (derive from rooms, step 4): what Link interacts
     /// with and every enemy spawn, counted by kind and room, then each
     /// actor no rule sorts, by name.
     Objects {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
     },
     /// A map's hookshot targets (derive from rooms, step 6): each one's
     /// landing zone, then the zones each weapon reaches it from.
     Hooks {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
     },
     /// A map's logic parts as the map's Rooms layer draws them, its links
     /// by need, and the parts left once those joined both ways with no
     /// need merge.
     Parts {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
     },
     /// What on a map asks a skill of Link: obstacles and switches from the
     /// kind tables, small-key doors, climbs, crawlspaces, water, Hookshot
     /// targets. With no map, one line for every map in the logic.
     Landmarks {
         /// A map, by its Banc param name.
-        map: Option<String>,
+        #[arg(value_parser = map_name)]
+        map: Option<MapName>,
     },
     /// A map's placed actors by their solid shapes: each actor's count,
     /// whether it cuts the navmesh at run time, and its main body's parts.
     Shapes {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
         /// Only actors whose name contains this, with each placement's
         /// footprint.
         #[arg(long)]
@@ -661,20 +674,23 @@ pub enum Probe {
     /// floor a route climbs between, or why it has no link.
     Climbs {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
     },
     /// What lies under a map's water and lava: each surface's height, how
     /// deep its floor is (least, middle, most), how much has none within
     /// 30 m, and the floor's material; then its hot floors.
     Depths {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
     },
     /// A map's waters: each body's planes, its stretches of shore and the
     /// swims a route takes between them.
     Water {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
         /// Also draw it from above to this SVG file: the mesh shaded by
         /// height, each water's box, its shore points and its swims.
         #[arg(long, conflicts_with_all = ["from", "to"])]
@@ -759,8 +775,8 @@ pub enum Probe {
     /// other placement instead (chests, pots, start spots).
     Collision {
         /// A map, by its Banc param name.
-        #[arg(required_unless_present_any = ["types", "tagged"])]
-        map: Option<String>,
+        #[arg(required_unless_present_any = ["types", "tagged"], value_parser = map_name)]
+        map: Option<MapName>,
         #[arg(long, conflicts_with = "at")]
         under: bool,
         /// Every collision triangle over or under a point X,Y,Z instead.
@@ -786,7 +802,8 @@ pub enum Probe {
     /// breaks off, on the navmesh and then with the collision floors.
     Nav {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
         /// Every type the file declares, with its fields.
         #[arg(long)]
         types: bool,
@@ -812,6 +829,11 @@ pub enum Probe {
 /// A dungeon by its id, like `fire-temple`.
 pub fn dungeon(arg: &str) -> Result<Dungeon> {
     Dungeon::from_word(arg).with_context(|| format!("no dungeon {arg}"))
+}
+
+/// A map by its Banc param name.
+pub(super) fn map_name(arg: &str) -> Result<MapName, Infallible> {
+    Ok(MapName::of(arg))
 }
 
 pub(super) fn point(arg: &str) -> Result<[f32; 3]> {
