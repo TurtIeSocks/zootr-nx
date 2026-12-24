@@ -267,6 +267,7 @@ mod tests {
     use std::path::Path;
 
     use super::*;
+    use ounce_formats::paths;
 
     /// The names of `kind`'s list, each with its hash.
     fn list_of(kind: &str) -> Vec<(String, u64)> {
@@ -342,8 +343,7 @@ mod tests {
         // `Banc/<area>/<map>_<Static or Dynamic>.bcett.byml.zs`.
         let maps: BTreeSet<u64> = (files.iter())
             .flat_map(|rel| {
-                let file = rel.rsplit('/').next().unwrap();
-                let map = file.split('.').next().unwrap().rsplit_once('_').unwrap().0;
+                let map = paths::stem(rel).rsplit_once('_').unwrap().0;
                 [hash(crate::checks::area_of(rel)), hash(map)]
             })
             .collect();
@@ -369,7 +369,7 @@ mod tests {
     /// for in the wrong case, and a model can differ from its actor by that.
     fn actors(romfs: &Romfs) -> BTreeSet<u64> {
         let packs = romfs.files("Pack/Actor").unwrap();
-        let name = |rel: &String| hash(rel.rsplit('/').next()?.strip_suffix(".pack.zs")?).into();
+        let name = |rel: &String| hash(paths::file_name(rel).strip_suffix(".pack.zs")?).into();
         packs.iter().filter_map(name).collect()
     }
 
