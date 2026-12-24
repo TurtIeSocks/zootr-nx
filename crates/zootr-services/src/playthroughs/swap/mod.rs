@@ -121,10 +121,11 @@ impl Runs {
 
     /// The app-start check, for every swap target whose game isn't
     /// running: a folder no loan names takes the run it holds
-    /// ([`Runs::adopted`]), one written since its last copy back is copied
-    /// back, and one cut off part-way is set aside and filled again. Then
-    /// old set-aside saves are pruned ([`Runs::prune_unowned`]). Each step
-    /// is tried, and the first failure is given.
+    /// ([`Runs::adopted`]), one that differs from its last copy back is
+    /// copied back, and one cut off part-way is set aside and filled
+    /// again. Then old set-aside saves are pruned
+    /// ([`Runs::prune_unowned`]). Each step is tried, and the first
+    /// failure is given.
     pub fn reconcile(
         &mut self,
         config: &Config,
@@ -165,8 +166,8 @@ impl Runs {
         let target = config.named(&run.target).ok();
         if let Some((target, folder)) = target.and_then(|t| Some((t, swapped(t)?))) {
             let loans = Loans::read(&self.dir)?;
-            let sharing = (config.targets.iter()).filter(|t| t.save_dir == target.save_dir);
-            let mut held = sharing.filter_map(|t| loans.get(&t.name));
+            let all = std::iter::once(target).chain(sharing(config, target));
+            let mut held = all.filter_map(|t| loans.get(&t.name));
             if held.any(|l| l.run == run.id && l.holds(folder)) {
                 return Ok(folder.to_owned());
             }
@@ -301,11 +302,8 @@ impl Runs {
         if stale {
             self.stranded(&target.name, &mut loans)?;
         }
-        let sharing = (config.targets.iter())
-            .filter(|t| t.name != target.name && t.save_dir.is_some())
-            .filter(|t| t.save_dir == target.save_dir)
-            .map(|t| t.name.as_str());
-        let merged = loans.take_over(&target.name, folder, sharing);
+        let shared = sharing(config, target).map(|t| t.name.as_str());
+        let merged = loans.take_over(&target.name, folder, shared);
         if stale && loans.get(&target.name).is_none() {
             loans.set(&target.name, Loan::new(NO_RUN, folder, now(), true));
         }
@@ -328,8 +326,8 @@ impl Runs {
         Ok(loans)
     }
 
-    /// Copies `folder` back to the run `target`'s loan names, when it was
-    /// written since the last copy. A run whose save is the folder itself
+    /// Copies `folder` back to the run `target`'s loan names, when it
+    /// differs from the last copy. A run whose save is the folder itself
     /// gets a folder of its own this way once another's goes in
     /// (`leaving`), and until then has nothing to copy. Gives the run's
     /// copy.
@@ -408,15 +406,21 @@ pub(super) fn swapped(target: &Target) -> Option<&Path> {
         .flatten()
 }
 
+/// The other targets whose game plays from `target`'s save folder.
+fn sharing<'a>(config: &'a Config, target: &'a Target) -> impl Iterator<Item = &'a Target> {
+    (config.targets.iter())
+        .filter(|t| t.name != target.name && t.save_dir.is_some() && t.save_dir == target.save_dir)
+}
+
 /// The running game, `target`'s or one sharing its save folder.
 pub(super) fn busy<'a>(
     config: &'a Config,
     target: &'a Target,
     running: &impl Fn(&Target) -> bool,
 ) -> Option<&'a Target> {
-    let sharing = (config.targets.iter())
-        .filter(|t| t.name != target.name && t.save_dir.is_some() && t.save_dir == target.save_dir);
-    std::iter::once(target).chain(sharing).find(|t| running(t))
+    std::iter::once(target)
+        .chain(sharing(config, target))
+        .find(|t| running(t))
 }
 
 /// After a failed fill: the folder made what it held again from `back`,
@@ -456,19 +460,12 @@ fn put_back(
 /// only copy.
 fn save_entries(folder: &Path) -> Result<Option<Vec<PathBuf>>> {
     let reading = || format!("reading {}", folder.display());
-    let dir = match std::fs::read_dir(folder) {
+    let entries = match kept::save_entries(folder) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        dir => dir.with_context(reading)?,
+        entries => entries.with_context(reading)?,
     };
-    let mut found = Vec::new();
-    for entry in dir {
-        let entry = entry.with_context(reading)?;
-        let is_dir = entry.file_type().with_context(reading)?.is_dir();
-        if kept::is_save(&entry.file_name().to_string_lossy(), is_dir) {
-            found.push(entry.path());
-        }
-    }
-    Ok(Some(found))
+    let paths = entries.map(|entry| Ok(entry.with_context(reading)?.0.path()));
+    paths.collect::<Result<_>>().map(Some)
 }
 
 /// What save folder `folder` holds, as a copy back copies it: its `.sav`

@@ -9,7 +9,7 @@ use super::{Runner, Step, Stepped};
 use crate::build::WrongBuild;
 use crate::end::End;
 use crate::frame::Run;
-use crate::said::Said;
+use crate::said::{GAME_UP, Said};
 
 impl Runner {
     pub(super) fn read(&self, name: &str) -> Stepped {
@@ -158,7 +158,7 @@ impl Runner {
             false => "already has a game up, and this run didn't boot it, so",
         };
         let why = format!("slot {game} {whose} it wasn't touched: {turn}");
-        Said::gave_up("a game is up", why).into()
+        Said::gave_up(GAME_UP, why).into()
     }
 
     pub(super) fn seed(&self) -> Stepped {

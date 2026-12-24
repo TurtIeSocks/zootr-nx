@@ -134,7 +134,7 @@ mod tests {
             panic!()
         };
         let drafts = generate::Drafts {
-            colors: s.asked.draft().unwrap(),
+            colors: s.asked.color_draft().unwrap(),
             audio: s.asked.audio_draft().unwrap(),
             season: s.asked.season().unwrap(),
         };

@@ -38,6 +38,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use zootr_game::clock::now;
 
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
@@ -583,13 +584,6 @@ fn carry(from: &Path, to: &Path) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// Now, in Unix seconds.
-fn now() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
 }
 
 #[cfg(test)]

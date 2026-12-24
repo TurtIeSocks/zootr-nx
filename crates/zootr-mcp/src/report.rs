@@ -330,7 +330,7 @@ mod tests {
     use serde_json::json;
 
     use crate::fake::Act;
-    use crate::fake_world::{Client, FakeWorld, QUICK, call, client, served, served_as};
+    use crate::fake_world::{FakeWorld, QUICK, call, client, playing_served, served, served_as};
     use crate::frame::SENSE;
     use crate::world::Times;
 
@@ -438,16 +438,6 @@ mod tests {
         }
     }
 
-    /// A run on a fake world, in play, and its server.
-    async fn playing() -> (crate::Server, Client, FakeWorld) {
-        let (server, world) = served(SENSE, QUICK);
-        world.grant();
-        let (client, ..) = client(server.clone(), pending()).await;
-        let said = call(&client, "start", json!({ "name": "fake-run" })).await;
-        assert_eq!(said["kind"], "done", "{said}");
-        (server, client, world)
-    }
-
     fn written(world: &FakeWorld) -> String {
         std::fs::read_to_string(world.evidence().join("report.md")).unwrap()
     }
@@ -455,7 +445,7 @@ mod tests {
     /// An act that had written when the stop came was in no part of it.
     #[tokio::test]
     async fn a_call_the_end_cut_short_is_in_the_report_and_one_it_refused_isnt() {
-        let (server, client, world) = playing().await;
+        let (server, client, world) = playing_served().await;
         world.fakes.acting([Act::Hangs]);
         let cut = tokio::spawn({
             let client = client.clone();
@@ -480,7 +470,7 @@ mod tests {
     /// never saved like the rest.
     #[tokio::test]
     async fn a_cited_frame_says_its_file_or_why_it_has_none() {
-        let (_, client, world) = playing().await;
+        let (_, client, world) = playing_served().await;
         call(&client, "frame", json!({ "name": "opened" })).await;
         call(&client, "see", json!({})).await;
         let files = world.files();
@@ -500,10 +490,11 @@ mod tests {
 
     #[tokio::test]
     async fn every_call_that_can_write_to_the_game_is_among_the_writes() {
-        let (_, client, world) = playing().await;
+        let (_, client, world) = playing_served().await;
         call(&client, "go", json!({ "target": "FakeSign", "warp": true })).await;
         call(&client, "go", json!({ "target": "FakePost" })).await;
         call(&client, "slay", json!({})).await;
+        call(&client, "apply", json!({ "goals": ["FakeFlag_Done=true"] })).await;
         call(&client, "finish", json!({ "start": "fake-run" })).await;
         let md = written(&world);
         let writes = md.split("## Writes").nth(1).unwrap();
@@ -511,13 +502,17 @@ mod tests {
         assert!(writes.contains("FakeSign"), "{md}");
         assert!(writes.contains(" slay "), "{md}");
         assert!(!writes.contains("FakePost"), "{md}");
+        assert!(
+            !writes.contains(" apply "),
+            "goals alone write nothing: {md}"
+        );
         client.cancel().await.unwrap();
     }
 
     /// A run ended by its box kept nothing of what its player then said.
     #[tokio::test]
     async fn the_surprises_of_a_finish_after_the_end_join_the_report() {
-        let (server, client, world) = playing().await;
+        let (server, client, world) = playing_served().await;
         server.end(crate::Ended::Closed).await.unwrap();
         let late = |start: &str| json!({ "start": start, "surprises": ["the fake door hums"] });
         let other = call(&client, "finish", late("fake-other")).await;
@@ -536,7 +531,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_finish_whose_report_wasnt_written_says_so() {
-        let (_, client, world) = playing().await;
+        let (_, client, world) = playing_served().await;
         std::fs::create_dir_all(world.evidence().join("report.md")).unwrap();
         let said = call(&client, "finish", json!({ "start": "fake-run" })).await;
         assert_eq!(said["outcome"], "finished", "{said}");
@@ -573,15 +568,8 @@ mod tests {
     #[test]
     fn a_run_that_never_had_a_slot_has_no_report_and_no_folder() {
         let world = crate::fake_world::FakeWorld::new();
-        let frame = std::sync::Arc::new(crate::frame::Frame::default());
         let files = world.files();
-        let runner = std::sync::Arc::new(crate::run::Runner::new(
-            std::sync::Arc::new(world.clone()),
-            frame,
-            QUICK,
-            SENSE,
-            files.clone(),
-        ));
+        let runner = crate::fake_world::runner(&world);
         let finished = runner.end(crate::End::Idle, false).unwrap();
         let report = finished.report.unwrap();
         assert_eq!(report.path, None);

@@ -52,8 +52,10 @@ pub fn slots(inv: &Inventory, dir: &Path) -> Result<Vec<SlotRow>> {
         .map(|slot| row(inv, dir, slot))
         .collect();
     rows.sort_by_key(|r| std::cmp::Reverse(r.stamp));
-    if let Some(first) = rows.first_mut() {
-        first.continues = true;
+    let saved: Vec<_> = rows.iter().map(|r| (r.slot, r.stamp / 1000)).collect();
+    let continues = savefile::latest(&saved, |slot| savefile::played(dir, slot));
+    for row in &mut rows {
+        row.continues = continues == Some(row.slot);
     }
     Ok(rows)
 }

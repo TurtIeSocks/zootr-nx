@@ -164,6 +164,10 @@ impl Target {
     /// process started from `app`'s path. A socket another build shares
     /// counts only with a process in this build ([`Target::running_among`]).
     pub fn game_up(&self) -> bool {
+        // Only a bridge is shared, so only it needs every target saved.
+        if self.bridge.is_none() {
+            return platform::running(&self.app);
+        }
         let all = Config::load_all().map(|c| c.targets).unwrap_or_default();
         self.running_among(&all, Path::new(platform::PROC))
     }

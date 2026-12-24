@@ -497,9 +497,7 @@ impl History {
 
 /// Now, in Unix seconds.
 pub fn now() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as u32)
+    zootr_game::clock::now() as u32
 }
 
 #[cfg(test)]

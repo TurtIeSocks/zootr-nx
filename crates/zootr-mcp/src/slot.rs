@@ -285,11 +285,7 @@ struct Live {
 
 impl Play for Live {
     fn stated(&mut self) -> Result<Stated> {
-        Ok(Stated {
-            state: part("state", || self.dev.state())?,
-            dead: part("dead", || self.dev.dead())?,
-            rescue: part("rescue", || self.dev.rescue())?,
-        })
+        self.dev.stated()
     }
 
     fn settled(&mut self) -> Result<[f32; 3]> {
@@ -306,8 +302,7 @@ impl Play for Live {
                 &read
             }
         };
-        let have = part("held", || here::held(dev, reader))?;
-        part("verdict", || here::judged_at(dev, reader, state, &have, at))
+        part("verdict", || here::judged_at(dev, reader, state, at))
     }
 
     fn busy(&mut self) -> Result<bool> {

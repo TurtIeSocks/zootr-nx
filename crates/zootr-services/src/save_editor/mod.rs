@@ -5,7 +5,6 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Save;
@@ -191,22 +190,9 @@ pub fn open(gd: &GameData, dir: &Path, slot: u8, pending: &Pending) -> Result<Op
 
 /// When the file at `path` was last written, in milliseconds.
 pub fn stamp(path: &Path) -> Result<u64> {
-    let time = std::fs::metadata(path)
-        .and_then(|m| m.modified())
-        .with_context(|| format!("reading {}", path.display()))?;
-    Ok(time.duration_since(UNIX_EPOCH)?.as_millis() as u64)
-}
-
-/// The slot under `dir` that Continue loads, the one written last, read,
-/// with its [`stamp`]. None when the folder holds no save, or isn't there.
-pub fn last(dir: &Path) -> Result<Option<(u64, Save)>> {
-    if !dir.is_dir() {
-        return Ok(None);
-    }
-    let Some(path) = savefile::newest(dir)? else {
-        return Ok(None);
-    };
-    Ok(Some((stamp(&path)?, savefile::load(&path)?)))
+    let time =
+        zootr_game::clock::modified(path).with_context(|| format!("reading {}", path.display()))?;
+    Ok(time.as_millis() as u64)
 }
 
 /// Write `pending` to slot `slot`, keeping a backup of the old file.
@@ -315,16 +301,5 @@ mod tests {
         let saved = savefile::load(&path).unwrap();
         assert_eq!(saved.scalar(saved.get(22).unwrap()), Some(9));
         assert!(open(&gd, &dir, 0, &pending(&[(murmur3(b"Nope"), "1")])).is_err());
-    }
-
-    #[test]
-    fn last_reads_the_slot_continue_loads_and_none_without_a_save() {
-        let dir = folder("last");
-        let (stamp, save) = last(&dir).unwrap().unwrap();
-        assert_eq!(stamp, super::stamp(&savefile::slot_file(&dir, 0)).unwrap());
-        assert_eq!(save.scalar(save.get(22).unwrap()), Some(5));
-        assert!(last(&dir.join("gone")).unwrap().is_none());
-        std::fs::remove_dir_all(dir.join("slot_00")).unwrap();
-        assert!(last(&dir).unwrap().is_none());
     }
 }

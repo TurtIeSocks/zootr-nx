@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use clap::Subcommand;
 
+use super::dev_args::point;
 use zootr_game::world::Era;
 use zootr_logic::rules::LOGIC_DIR;
 
@@ -27,7 +28,7 @@ pub(super) enum LogicCommand {
         #[arg(long, requires = "era")]
         place: Option<String>,
         /// `child` or `adult`.
-        #[arg(long, requires = "place", value_parser = era)]
+        #[arg(long, requires = "place", value_enum)]
         era: Option<Era>,
         /// The rule files to edit: a worktree's `crates/zootr-logic/data`.
         #[arg(long, default_value = LOGIC_DIR)]
@@ -267,12 +268,12 @@ pub(super) enum LogicCommand {
         /// The dungeon, by its id (`deku-tree`).
         dungeon: String,
         /// The spot to explain, as `X,Y,Z`.
-        #[arg(long, value_delimiter = ',', allow_negative_numbers = true)]
-        at: Option<Vec<f32>>,
+        #[arg(long, value_parser = point, allow_hyphen_values = true)]
+        at: Option<[f32; 3]>,
         /// A second spot, as `X,Y,Z`: the fewest joins, as derive joins a
         /// part's faces, from the spot's floor to this one's.
-        #[arg(long, value_delimiter = ',', allow_negative_numbers = true)]
-        to: Option<Vec<f32>>,
+        #[arg(long, value_parser = point, allow_hyphen_values = true)]
+        to: Option<[f32; 3]>,
         /// How far round the spot to look, in m.
         #[arg(long, default_value_t = 3.0)]
         within: f32,
@@ -300,7 +301,7 @@ pub(super) enum RoomEntry {
         #[arg(long, allow_hyphen_values = true)]
         to: String,
         /// walk, door, drop, step, climb, crawl, jump, hover, hookshot,
-        /// longshot, swim, dive, sink, fall or event.
+        /// longshot, swim, dive, sink, fall, event or ride.
         #[arg(long)]
         via: String,
         #[arg(long)]
@@ -339,13 +340,6 @@ fn flag_hash(s: &str) -> Result<u32, std::num::ParseIntError> {
     }
 }
 
-/// `child` or `adult`.
-fn era(s: &str) -> Result<Era, String> {
-    use serde::Deserialize;
-    use serde::de::value::{Error, StrDeserializer};
-    Era::deserialize(StrDeserializer::<Error>::new(s)).map_err(|e| e.to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use clap::Parser;
@@ -370,6 +364,14 @@ mod tests {
             panic!("not a derive");
         };
         (areas, dungeons, all)
+    }
+
+    #[test]
+    fn set_takes_an_era_by_its_word() {
+        let set = |era| format!("zootr logic set 1 --place fake-hall --era {era}");
+        let parses = |line: String| Cli::try_parse_from(line.split(' ')).is_ok();
+        assert!(parses(set("child")) && parses(set("adult")));
+        assert!(!parses(set("Child")));
     }
 
     #[test]

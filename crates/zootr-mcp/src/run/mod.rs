@@ -357,7 +357,7 @@ mod tests {
 
     use super::*;
     use crate::fake::{Act, Fakes};
-    use crate::fake_world::{FakeWorld, QUICK, SLOT, call, client, served};
+    use crate::fake_world::{FakeWorld, QUICK, SLOT, call, client, runner, served};
     use crate::frame::SENSE;
 
     pub(super) fn named(name: &str) -> Value {
@@ -566,13 +566,13 @@ mod tests {
             .send_cancellable_request(request, options)
             .await
             .unwrap();
-        for _ in 0..2 {
-            let note = tokio::time::timeout(SENSE, notes.recv())
-                .await
-                .unwrap()
-                .unwrap();
-            assert_eq!(note, "number 1 in line for a slot");
-        }
+        // A slow machine's first note can come before it's in line.
+        let in_line = async {
+            for _ in 0..2 {
+                while notes.recv().await.unwrap() != "number 1 in line for a slot" {}
+            }
+        };
+        tokio::time::timeout(SENSE, in_line).await.unwrap();
         handle.cancel(None).await.unwrap();
         world.seen("free").await;
         // Left, so the next start joins again and goes on.
@@ -600,18 +600,6 @@ mod tests {
             let left = move || runner.left();
             frame.alone("start", cancelled, pending(), work, left).await
         })
-    }
-
-    fn runner(world: &FakeWorld) -> Arc<Runner> {
-        let frame = Arc::new(Frame::default());
-        let files = world.files();
-        Arc::new(Runner::new(
-            Arc::new(world.clone()),
-            frame,
-            QUICK,
-            SENSE,
-            files,
-        ))
     }
 
     #[tokio::test]

@@ -14,8 +14,8 @@ pub struct Queue {
     pub games: Vec<Game>,
     /// Urgent waiters first, then first come, first served.
     pub waiting: Vec<Waiter>,
-    /// Builds running or waiting on a machine: each counts as one of its
-    /// games ([`build`](super::build)).
+    /// Builds running or waiting on a machine. They have a pool of their
+    /// own and take no game's room ([`build`](super::build)).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub builds: Vec<Build>,
 }
@@ -48,6 +48,11 @@ pub struct Game {
 const MAINTAINER: &str = "maintainer";
 
 impl Game {
+    /// Whether someone plays it: a session or the maintainer.
+    pub(super) fn busy(&self) -> bool {
+        self.holder.is_some() || self.maintainer
+    }
+
     /// Whether it's the maintainer's: she plays it, or keeps it for herself.
     fn hers(&self) -> bool {
         self.maintainer || self.reserved.as_deref() == Some(MAINTAINER)
@@ -148,7 +153,7 @@ impl Queue {
 
     /// Whether `g` could go to `session` once any sweep on it steps aside.
     fn open_to(g: &Game, session: &str) -> bool {
-        g.holder.is_none() && !g.maintainer && g.reserved.as_deref().is_none_or(|r| r == session)
+        !g.busy() && g.reserved.as_deref().is_none_or(|r| r == session)
     }
 
     /// Whether a game of every machine could go to `session` at once.
@@ -198,12 +203,28 @@ impl Queue {
         }
     }
 
+    /// How many games `m` runs.
+    pub(super) fn slots(&self, m: &str) -> usize {
+        (self.games.iter())
+            .filter(|g| machine(&g.name) == m)
+            .count()
+    }
+
+    /// What `m` runs or has promised, but game `except`: games played,
+    /// `claimed` or swept.
+    pub(super) fn load(&self, m: &str, claimed: &[bool], except: Option<usize>) -> usize {
+        let busy = |(j, g): &(usize, &Game)| {
+            machine(&g.name) == m
+                && except != Some(*j)
+                && (claimed.get(*j) == Some(&true) || g.busy() || g.sweep.is_some())
+        };
+        self.games.iter().enumerate().filter(busy).count()
+    }
+
     /// How many of `m`'s games are played or `claimed` this tick: by a
     /// session, or by the maintainer.
     pub(super) fn taken(&self, m: &str, claimed: &[bool]) -> usize {
-        let on_m = |(j, g): &(usize, &Game)| {
-            machine(&g.name) == m && (claimed[*j] || g.holder.is_some() || g.maintainer)
-        };
+        let on_m = |(j, g): &(usize, &Game)| machine(&g.name) == m && (claimed[*j] || g.busy());
         self.games.iter().enumerate().filter(on_m).count()
     }
 
@@ -216,10 +237,8 @@ impl Queue {
         (!swept || self.taken(m, claimed) == 0) && self.load(m, claimed, Some(j)) < self.slots(m)
     }
 
-    /// Queue `session`, or update its note, urgency, `both` and `on` if it
-    /// waits already. With `both` it waits for a game of every machine at
-    /// once, with `on` for that game or one of its slots ([`suits`]).
-    /// Returns its place, from 1.
+    /// [`join_patch`](Self::join_patch) with no patch.
+    #[cfg(test)]
     pub fn join(
         &mut self,
         session: &str,
@@ -232,8 +251,11 @@ impl Queue {
         self.join_patch(session, note, urgent, both, on, None, now)
     }
 
-    /// [`join`](Self::join), with the hash of the hook patch the session
-    /// has installed, so it's offered a game baked with it first.
+    /// Queue `session`, or update its note, urgency, `both` and `on` if it
+    /// waits already. With `both` it waits for a game of every machine at
+    /// once, with `on` for that game or one of its slots ([`suits`]). With
+    /// `patch`, the hash of the hook patch the session has installed, it's
+    /// offered a game baked with it first. Returns its place, from 1.
     #[allow(clippy::too_many_arguments)]
     pub fn join_patch(
         &mut self,
@@ -433,8 +455,7 @@ impl Queue {
             let kept = (self.games.iter()).any(|g| g.reserved.as_deref() == Some(&session));
             let on = self.waiting[i].on.clone();
             let free = |g: &Game| {
-                g.holder.is_none()
-                    && !g.maintainer
+                !g.busy()
                     && g.reserved.as_deref() == kept.then_some(session.as_str())
                     && on.as_deref().is_none_or(|o| suits(o, &g.name))
             };

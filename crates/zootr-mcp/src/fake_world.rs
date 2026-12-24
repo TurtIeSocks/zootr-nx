@@ -17,7 +17,8 @@ use zootr_services::turn::held::{self, Kept, Renewed};
 use crate::build::Build;
 use crate::check::Checked;
 use crate::fake::Fakes;
-use crate::frame::Reach;
+use crate::frame::{Frame, Reach, SENSE};
+use crate::run::Runner;
 use crate::shots::{Files, Shots};
 use crate::start::Start;
 use crate::world::{Known, Seeded, Times, World};
@@ -553,6 +554,29 @@ pub fn served_as(sense: Duration, times: Times, build: Build) -> (crate::Server,
     };
     let server = crate::Server::new(sense, Arc::new(world.clone()), times, files);
     (server, world)
+}
+
+/// A runner on `world`, with no server round it.
+pub fn runner(world: &FakeWorld) -> Arc<Runner> {
+    let frame = Arc::new(Frame::default());
+    let shared = Arc::new(world.clone());
+    Arc::new(Runner::new(shared, frame, QUICK, SENSE, world.files()))
+}
+
+/// A served fake run, in play, and the server that serves it.
+pub async fn playing_served() -> (crate::Server, Client, FakeWorld) {
+    let (server, world) = served(SENSE, QUICK);
+    world.grant();
+    let (client, ..) = client(server.clone(), std::future::pending()).await;
+    let said = call(&client, "start", serde_json::json!({ "name": "fake-run" })).await;
+    assert_eq!(said["outcome"], "in play", "{said}");
+    (server, client, world)
+}
+
+/// [`playing_served`], for a test with no use for the server.
+pub async fn playing() -> (Client, FakeWorld) {
+    let (_, client, world) = playing_served().await;
+    (client, world)
 }
 
 /// A client that keeps the progress notes it's sent.

@@ -17,6 +17,7 @@ macro_rules! needs_names {
 pub mod actors;
 pub mod breakables;
 pub mod checks;
+pub mod clock;
 pub mod copies;
 pub mod doors;
 pub mod durable;

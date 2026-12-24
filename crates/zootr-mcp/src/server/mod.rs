@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use zootr_derive::nav::bounds::{Verdict, Where};
 use zootr_live::dev::State;
+use zootr_live::dev::collect;
 use zootr_live::dev::status::Stated;
 use zootr_live::live::GRACE;
 use zootr_live::target::Target;
@@ -76,8 +77,7 @@ const STATE: Tool = played!(state, Role::Sense, None);
 const SEE: Tool = played!(see, Role::Sense, None);
 const FRAME: Tool = played!(frame, Role::Sense, None);
 const ANSWER: Tool = played!(answer, Role::Neither, None);
-// Every press of A it may take, with their waits.
-const DISMISS: Tool = played!(dismiss, Role::Clears, Some(Duration::from_secs(30)));
+const DISMISS: Tool = played!(dismiss, Role::Clears, graced(collect::CLOSE));
 
 /// The tools on the run's game. `start` and `finish` run alone.
 const PLAYED: &[Tool] = &[
@@ -106,13 +106,16 @@ const PLAYED: &[Tool] = &[
     writes::PLAY,
 ];
 
-/// The tools that write to the game's memory whatever they're asked. `go`
-/// does with `warp` alone.
+/// The tools that write to the game's memory. `apply` doesn't with goals
+/// alone, and `go` does with `warp` too.
 const WRITES: [Tool; 4] = [writes::APPLY, writes::PLAY, things::SLAY, acts::WARP];
 
 /// Whether a call of `tool` with `args` writes to the game's memory: what
 /// it reads after may be its own doing.
 pub(crate) fn can_write(tool: &str, args: &Value) -> bool {
+    if tool == writes::APPLY.name {
+        return writes::Applying::deserialize(args).is_ok_and(|a| a.writes());
+    }
     WRITES.iter().any(|t| t.name == tool) || tool == acts::GO.name && args["warp"] == true
 }
 
@@ -239,7 +242,8 @@ impl Server {
         } = tool;
         let budget = budget.unwrap_or(self.sense);
         let cancelled = context.ct.cancelled();
-        (self.playing(name, role, budget, args, cancelled, ready, verb)).await
+        let unrun = |_: &Runner, said| said;
+        (self.playing(name, role, budget, args, cancelled, ready, verb, unrun)).await
     }
 
     /// `verb` on the run's game as `tool`, a `role`, within `budget`,
@@ -248,7 +252,8 @@ impl Server {
     /// reaches the game. Then an act's frame saved as it ends and the
     /// answer completed from the game, all timed as the call, the verb a
     /// part named as the tool. A verb that still refuses did nothing: no
-    /// frame, no reads, the latch as it was.
+    /// frame, no reads, the latch as it was. `unrun` takes what's said of a
+    /// verb that never answered, the game lost under it.
     #[allow(clippy::too_many_arguments)]
     async fn playing<A: Serialize + Send + 'static, R: Send + 'static>(
         &self,
@@ -259,6 +264,7 @@ impl Server {
         cancelled: impl Future<Output = ()>,
         ready: impl FnOnce(&Runner, &Known, A) -> Result<R, Box<Said>> + Send,
         verb: impl FnOnce(&mut dyn Play, &Runner, R) -> anyhow::Result<Said> + Send + 'static,
+        unrun: impl FnOnce(&Runner, Said) -> Said,
     ) -> CallToolResult {
         let logged = json!(args);
         let runner = self.runner.clone();
@@ -291,10 +297,13 @@ impl Server {
         // The turn is held until the log has the call: an end that waits for
         // the line writes a report with it.
         let (_turn, said) = match ran {
-            Ok((turn, said)) => (Some(turn), said),
-            Err(said) => (None, Err(said)),
+            Ok((turn, said)) => {
+                let unrun = |lost: Box<Said>| unrun(&self.runner, *lost);
+                (Some(turn), said.unwrap_or_else(unrun))
+            }
+            Err(said) => (None, *said),
         };
-        self.said(tool, logged, said.unwrap_or_else(|said| *said))
+        self.said(tool, logged, said)
     }
 
     /// [`Server::played`] for a verb that takes the game as `zootr-live`'s
@@ -426,8 +435,16 @@ impl Server {
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         let ready = |runner: &Runner, _: &Known, answer| runner.answerable(answer);
-        let verb = |game: &mut dyn Play, runner: &Runner, ready| runner.answer_open(game, ready);
-        self.played(ANSWER, answer, &context, ready, verb).await
+        let verb =
+            |game: &mut dyn Play, runner: &Runner, ready| runner.answer_open(Some(game), ready);
+        let again = answer.clone();
+        let unrun = |runner: &Runner, said| runner.answer_unread(again).unwrap_or(said);
+        let cancelled = context.ct.cancelled();
+        let Tool { name, role, .. } = ANSWER;
+        (self.playing(
+            name, role, self.sense, answer, cancelled, ready, verb, unrun,
+        ))
+        .await
     }
 
     #[tool(

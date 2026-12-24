@@ -2,12 +2,12 @@
 //! one thing. A `wait` or a sweep's start is answered once it's granted,
 //! and a ticker lapses idle holds and hands out freed games meanwhile.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 
 use zootr_game::durable;
 
@@ -40,7 +40,7 @@ fn mem_available_kb() -> Option<u64> {
 }
 
 fn now() -> i64 {
-    jiff::Timestamp::now().as_second()
+    zootr_game::clock::now() as i64
 }
 
 impl Shared {
@@ -69,7 +69,7 @@ impl Shared {
         self.changed.notify_all();
     }
 
-    fn answer(&self, ask: Ask) -> Result<Answer> {
+    fn answer(&self, ask: Ask, gone: impl Fn() -> bool) -> Result<Answer> {
         let mut q = self.queue.lock().expect("the queue lock");
         let mut answer = Answer::default();
         match ask {
@@ -101,6 +101,7 @@ impl Shared {
                 if !q.waiting.iter().any(|w| w.session == session) {
                     bail!("{session} isn't in line: `zootr turn join` first");
                 }
+                ensure!(!gone(), "the asker hung up");
                 q = self
                     .changed
                     .wait_timeout(q, TICK)
@@ -122,7 +123,12 @@ impl Shared {
             Ask::Leave { game } => q.leave(&game)?,
             Ask::Reserve { game, session } => q.reserve(&game, session.as_deref())?,
             Ask::SweepStart { game, name } => {
-                while !q.sweep_start(&game, &name, now())? {
+                loop {
+                    // A sweep nobody waits on would hold the game for good.
+                    ensure!(!gone(), "the asker hung up");
+                    if q.sweep_start(&game, &name, now())? {
+                        break;
+                    }
                     q = self
                         .changed
                         .wait_timeout(q, TICK)
@@ -156,13 +162,25 @@ impl Shared {
             Err(e) => Answer::refused(format!("not a request: {e}")),
             Ok(r) if r.key != self.key => Answer::refused("wrong key".into()),
             Ok(r) => self
-                .answer(r.ask)
+                .answer(r.ask, || hung_up(&stream))
                 .unwrap_or_else(|e| Answer::refused(format!("{e:#}"))),
         };
         let mut reply = serde_json::to_string(&answer)?;
         reply.push('\n');
         (&stream).write_all(reply.as_bytes())?;
         Ok(())
+    }
+}
+
+/// Whether the asker closed its end: it asks nothing more, so a read
+/// finds the end of the stream rather than nothing yet.
+fn hung_up(stream: &TcpStream) -> bool {
+    let _ = stream.set_nonblocking(true);
+    let read = stream.peek(&mut [0]);
+    let _ = stream.set_nonblocking(false);
+    match read {
+        Ok(read) => read == 0,
+        Err(e) => e.kind() != ErrorKind::WouldBlock,
     }
 }
 
@@ -462,5 +480,66 @@ mod tests {
         assert_eq!(code, 3, "the command's own exit code");
         let q = turn.ask(Ask::Status).unwrap().queue.unwrap();
         assert!(q.builds.is_empty(), "done once the command stopped");
+    }
+
+    /// A queue that takes the first question and never answers it, as a
+    /// host gone without closing its socket does, then answers the next.
+    #[test]
+    fn a_wait_the_service_went_quiet_on_is_asked_again() {
+        let (turn, _dir) = started("quiet", &["near"]);
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = listener.local_addr().unwrap().to_string();
+        std::thread::spawn(move || {
+            let mut kept = vec![];
+            for stream in listener.incoming().take(2) {
+                let stream = stream.unwrap();
+                let mut line = String::new();
+                BufReader::new(&stream).read_line(&mut line).unwrap();
+                if !kept.is_empty() {
+                    (&stream).write_all(b"{\"game\":\"near\"}\n").unwrap();
+                }
+                kept.push(stream);
+            }
+            std::thread::sleep(Duration::from_secs(30));
+        });
+        let turn = TurnConfig { url, ..turn };
+        let (said, answer) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let session = "a".into();
+            said.send(turn.ask(Ask::Wait { session }).map(|a| a.game))
+        });
+        let game = answer
+            .recv_timeout(Duration::from_secs(5))
+            .expect("asked again");
+        assert_eq!(game.unwrap().as_deref(), Some("near"));
+    }
+
+    #[test]
+    fn a_sweep_whose_asker_hung_up_never_starts() {
+        let (turn, _dir) = started("hung-up", &["near"]);
+        join(&turn, "a");
+        let session = String::from("a");
+        turn.ask(Ask::Wait {
+            session: session.clone(),
+        })
+        .unwrap();
+        let start = Request {
+            key: "sesame".into(),
+            ask: Ask::SweepStart {
+                game: "near".into(),
+                name: "fake".into(),
+            },
+        };
+        let mut line = serde_json::to_string(&start).unwrap();
+        line.push('\n');
+        let stream = TcpStream::connect(&turn.url).unwrap();
+        (&stream).write_all(line.as_bytes()).unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        drop(stream);
+        std::thread::sleep(Duration::from_millis(200));
+        turn.ask(Ask::Free { session }).unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        let queue = turn.ask(Ask::Status).unwrap().queue.unwrap();
+        assert!(queue.games[0].sweep.is_none(), "a sweep nobody waits on");
     }
 }

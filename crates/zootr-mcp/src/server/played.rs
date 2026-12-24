@@ -9,16 +9,7 @@ use super::*;
 /// A placement hash past what a client reads as a number exactly.
 pub(super) const HASH: u64 = 0xfa4e_0000_0000_0001;
 
-/// A served fake run, in play.
-pub(super) async fn playing() -> (crate::fake_world::Client, crate::fake_world::FakeWorld) {
-    let (server, world) =
-        crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK);
-    world.grant();
-    let (client, ..) = crate::fake_world::client(server, std::future::pending()).await;
-    let said = crate::fake_world::call(&client, "start", json!({ "name": "fake-run" })).await;
-    assert_eq!(said["outcome"], "in play", "{said}");
-    (client, world)
-}
+pub(super) use crate::fake_world::playing;
 
 /// `tool`'s whole result for `args`: the picture is no structured
 /// content.
@@ -229,6 +220,7 @@ async fn after_a_busy_act_acts_are_refused_until_dismiss_reads_the_screen_quiet(
             pending,
             |_, _, _| Ok(()),
             verb,
+            |_, said| said,
         )
     };
     let outcome = |result: CallToolResult| result.structured_content.unwrap()["outcome"].clone();
@@ -276,6 +268,7 @@ async fn an_act_cancelled_mid_way_leaves_the_screen_busy_for_the_next_act() {
             cancelled,
             ready,
             verb,
+            |_, said| said,
         ))
         .await
     });
@@ -295,6 +288,7 @@ async fn an_act_cancelled_mid_way_leaves_the_screen_busy_for_the_next_act() {
         std::future::pending(),
         |_, _, _| Ok(()),
         verb,
+        |_, said| said,
     );
     let next = next.await.structured_content.unwrap();
     assert_eq!(next["outcome"], "screen busy", "{next}");

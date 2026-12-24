@@ -184,7 +184,7 @@ impl SeedArgs {
 
     /// The colors asked for, Random not drawn yet: the file's, then each
     /// `--color`.
-    pub fn draft(&self) -> Result<colors::Draft> {
+    pub fn color_draft(&self) -> Result<colors::Draft> {
         let mut draft = match &self.colors {
             None => colors::Draft::new(),
             Some(file) => read(file)?,
@@ -224,7 +224,7 @@ impl SeedArgs {
     /// colors and music ask.
     pub fn styled(&self, seed: u64) -> Result<Extras> {
         let drafts = Drafts {
-            colors: self.draft()?,
+            colors: self.color_draft()?,
             audio: self.audio_draft()?,
             season: self.season()?,
         };

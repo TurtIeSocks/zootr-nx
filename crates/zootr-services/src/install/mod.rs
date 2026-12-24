@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, TryLockError};
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -31,8 +31,11 @@ pub static INSTALLS: Mutex<()> = Mutex::new(());
 
 /// Run `f` unless another install runs or any target's game is open.
 fn guarded<T>(targets: &[Target], f: impl FnOnce() -> Result<T>) -> Result<T> {
-    let Ok(_installing) = INSTALLING.try_lock() else {
-        bail!("Already writing a seed");
+    // A panic under the lock leaves it poisoned, not held.
+    let _installing = match INSTALLING.try_lock() {
+        Ok(held) => held,
+        Err(TryLockError::Poisoned(left)) => left.into_inner(),
+        Err(TryLockError::WouldBlock) => bail!("Already writing a seed"),
     };
     ensure!(!targets.is_empty(), "add a target first");
     if let Some(t) = running(targets) {
@@ -42,7 +45,7 @@ fn guarded<T>(targets: &[Target], f: impl FnOnce() -> Result<T>) -> Result<T> {
 }
 
 /// Each target's name and mod folder, for a run's log.
-pub fn folders(targets: &[Target]) -> Vec<(String, PathBuf)> {
+fn folders(targets: &[Target]) -> Vec<(String, PathBuf)> {
     let folders = targets.iter();
     folders
         .map(|t| (t.name.clone(), t.mod_dir.clone()))
@@ -50,7 +53,7 @@ pub fn folders(targets: &[Target]) -> Vec<(String, PathBuf)> {
 }
 
 /// The first target whose game is open.
-pub fn running(targets: &[Target]) -> Option<&Target> {
+fn running(targets: &[Target]) -> Option<&Target> {
     targets.iter().find(|t| t.running())
 }
 
@@ -91,7 +94,7 @@ pub fn install<T>(
 /// [`install`], then each folder stamped with `stamp`, the seed's
 /// [`seed_key`](zootr_seed::generate::seed_key), once every folder and settings line is written: see
 /// [`refresh`].
-pub fn install_stamped<T>(
+fn install_stamped<T>(
     targets: &[Target],
     release: Release,
     run: &Run,
@@ -175,7 +178,7 @@ fn current(taken: &[Target], seed: &str, test: bool) -> bool {
 /// `test` for a test run's, write each settings line again and return
 /// true, with nothing rebuilt. Else false, nothing changed. Refuses like
 /// [`install`].
-pub fn refresh(
+fn refresh(
     targets: &[Target],
     release: Release,
     seed: &str,
@@ -257,6 +260,21 @@ mod tests {
             progressive: zootr_ids::progressive::Lines::climbing(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_write_that_panicked_leaves_the_next_one_free() {
+        let _turn = INSTALLS.lock().unwrap();
+        let dir = scratch::dir("poisoned");
+        let targets = [Target {
+            name: "t".into(),
+            app: dir.join("nothing runs this"),
+            mod_dir: dir.join("mod"),
+            ..Default::default()
+        }];
+        let panicked = std::panic::catch_unwind(|| uninstall(&targets, || panic!("fake")));
+        assert!(panicked.is_err());
+        uninstall(&targets, || Ok(())).unwrap();
     }
 
     #[test]

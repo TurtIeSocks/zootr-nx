@@ -321,12 +321,6 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 at.is_some() || (picture.is_some() && !rooms.is_empty()),
                 "name a spot (`--at X,Y,Z`), or rooms to draw (`--picture PNG --rooms 5,6`)"
             );
-            let spot = |p: Option<Vec<f32>>, flag: &str| match p.as_deref() {
-                None => Ok(None),
-                Some(&[x, y, z]) => Ok(Some([x, y, z])),
-                Some(_) => Err(anyhow::anyhow!("`--{flag}` takes three numbers, `X,Y,Z`")),
-            };
-            let (at, to) = (spot(at, "at")?, spot(to, "to")?);
             let ask = zootr_derive::derive::rooms::explain::Ask {
                 at,
                 to,
@@ -410,7 +404,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 .transpose()?;
             for (path, text) in files.into_iter().flatten() {
                 let path = std::path::Path::new(zootr_logic::rules::LOGIC_DIR).join(path);
-                std::fs::write(&path, text)?;
+                zootr_game::durable::replace(&path, text)?;
                 println!("{}", path.display());
             }
             let shown = (!write).then(|| audits::keys::every(romfs, &book, dungeon.as_deref()));
@@ -616,8 +610,8 @@ fn derive(
             );
         }
         let n = past.len();
-        std::fs::write(
-            zootr_seed::map::past::FILE,
+        zootr_game::durable::replace(
+            zootr_seed::map::past::FILE.as_ref(),
             zootr_derive::map::walked::file(past)?,
         )?;
         println!("{n} pins walked: {}", zootr_seed::map::past::FILE);

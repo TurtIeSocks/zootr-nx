@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 use zootr_seed::generate::Report;
 
 use super::{Build, Playthrough, Runs, Why};
-use crate::config::Config;
+use crate::config::{Config, Target};
 use crate::history::{History, Label};
 use crate::install::{Job, Place};
 
@@ -32,7 +32,7 @@ pub fn next_seed(
     let runs = Runs::load()?;
     let next = match how {
         Next::Generate => runs.to_generate(&config, id, seed)?,
-        Next::Reroll => runs.to_reroll(&config, id, seed)?,
+        Next::Reroll => runs.to_reroll(&config, id, seed, Target::running)?,
     };
     let (target, logs) = (&runs.get(id)?.target, &runs.logs(id)?);
     let report = build(Job {
@@ -50,7 +50,7 @@ pub fn next_seed(
         History::edit(|history| {
             match how {
                 Next::Generate => runs.generated(id, made.id, history)?,
-                Next::Reroll => runs.rerolled(&config, id, made.id, history)?,
+                Next::Reroll => runs.rerolled(&config, id, made.id, history, Target::running)?,
             }
             runs.adopt(id, &next)?;
             runs.save()

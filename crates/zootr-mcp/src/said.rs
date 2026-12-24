@@ -34,12 +34,9 @@ pub enum Kind {
 }
 
 impl fmt::Display for Kind {
+    /// The word it serializes as.
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(match self {
-            Kind::Done => "done",
-            Kind::GaveUp => "gave up",
-            Kind::Refused => "refused",
-        })
+        self.serialize(f)
     }
 }
 
@@ -127,6 +124,10 @@ impl Link {
 /// The outcome of a `start` or a `finish` that names another start than the
 /// run's. The relay keeps the run open on it.
 pub(crate) const ANOTHER_START: &str = "another start";
+
+/// The outcome of a `start` whose slot had a game up, which ends the run.
+/// The relay lets the run go on it.
+pub(crate) const GAME_UP: &str = "a game is up";
 
 impl Said {
     fn new(kind: Kind, outcome: &str, why: impl Into<String>) -> Self {

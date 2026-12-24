@@ -3,6 +3,7 @@
 use anyhow::{Context, Result};
 use clap::Subcommand;
 use oot_dump::{Dump, LOCK, root, uses};
+use zootr_game::durable;
 
 #[derive(Subcommand)]
 pub(super) enum ApiCommand {
@@ -15,7 +16,7 @@ pub(super) enum ApiCommand {
 pub(super) fn api(ApiCommand::Lock: ApiCommand) -> Result<()> {
     let root = root(&std::env::current_dir()?)?;
     let lock = uses::lock(&root, &Dump::open(&root.join(oot_api::DUMP))?)?;
-    std::fs::write(root.join(LOCK), lock.to_string()).context(LOCK)?;
+    durable::replace(&root.join(LOCK), lock.to_string()).context(LOCK)?;
     println!("{LOCK}: {} quests", lock.quests.len());
     Ok(())
 }

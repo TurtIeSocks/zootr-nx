@@ -7,11 +7,9 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use ounce_formats::Save;
 use serde::Serialize;
 
 use super::{Config, Runs};
-use zootr_game::saved::PLAY_TIME;
 use zootr_game::savefile;
 
 /// One slot of a save folder that holds a save.
@@ -33,30 +31,12 @@ pub struct Slot {
 /// Every slot under the save folder `dir` holding a save, by number. A
 /// slot that can't be read is listed with no play time.
 pub fn slots_in(dir: &Path) -> Vec<Slot> {
-    (saved_in(dir).into_iter())
+    (savefile::saved(dir).unwrap_or_default().into_iter())
         .map(|(slot, saved)| Slot {
             slot,
             label: format!("Slot {slot}"),
-            played: (std::fs::read(savefile::slot_file(dir, slot)).ok())
-                .and_then(|b| Save::parse(b).ok())
-                .and_then(|save| play_time(&save)),
+            played: savefile::played(dir, slot),
             saved,
-        })
-        .collect()
-}
-
-/// Each slot under `dir` holding a save, by number, with when it was
-/// saved in Unix seconds: the file times alone, no save read.
-fn saved_in(dir: &Path) -> Vec<(u8, u64)> {
-    let numbers = savefile::slots(dir).unwrap_or_default();
-    (numbers.into_iter())
-        .map(|slot| {
-            let modified =
-                std::fs::metadata(savefile::slot_file(dir, slot)).and_then(|m| m.modified());
-            let saved = (modified.ok())
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0, |d| d.as_secs());
-            (slot, saved)
         })
         .collect()
 }
@@ -65,21 +45,14 @@ fn saved_in(dir: &Path) -> Vec<(u8, u64)> {
 /// the latest is found from file times, and play time settles only a tie.
 /// The tracker asks on every read, and parsing every slot cost more than
 /// the rest of finding the run.
-fn shown_in(dir: &Path, view: Option<u8>) -> Option<u8> {
-    let saved = saved_in(dir);
+pub(super) fn shown_in(dir: &Path, view: Option<u8>) -> Option<u8> {
+    let saved = savefile::saved(dir).unwrap_or_default();
     if let Some(view) = view
         && saved.iter().any(|(slot, _)| *slot == view)
     {
         return Some(view);
     }
-    let newest = saved.iter().map(|(_, at)| *at).max()?;
-    match saved.iter().filter(|(_, at)| *at == newest).count() {
-        1 => saved
-            .iter()
-            .find(|(_, at)| *at == newest)
-            .map(|(slot, _)| *slot),
-        _ => shown(&slots_in(dir), view),
-    }
+    savefile::latest(&saved, |slot| savefile::played(dir, slot))
 }
 
 /// The slot progress reads among `slots`: `view` while it holds a save,
@@ -90,9 +63,8 @@ pub fn shown(slots: &[Slot], view: Option<u8>) -> Option<u8> {
     {
         return Some(view);
     }
-    (slots.iter())
-        .max_by_key(|s| (s.saved, s.played))
-        .map(|s| s.slot)
+    let saved: Vec<_> = slots.iter().map(|s| (s.slot, s.saved)).collect();
+    savefile::latest(&saved, |n| slots.iter().find(|s| s.slot == n)?.played)
 }
 
 impl Runs {
@@ -117,14 +89,16 @@ impl Runs {
     }
 }
 
-/// `save`'s play time in seconds.
-fn play_time(save: &Save) -> Option<u32> {
-    savefile::read(save, PLAY_TIME)
-}
-
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use ounce_formats::Save;
+    use zootr_game::saved::PLAY_TIME;
+
+    /// `save`'s play time in seconds.
+    fn play_time(save: &Save) -> Option<u32> {
+        savefile::read(save, PLAY_TIME)
+    }
 
     /// The bytes of a save that played `secs`, under the UInts' heading.
     pub(in crate::playthroughs) fn saved_after(secs: u32) -> Vec<u8> {
@@ -136,6 +110,15 @@ pub(super) mod tests {
         let path = savefile::slot_file(dir, n);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, saved_after(secs)).unwrap();
+    }
+
+    /// Dates slot `n` under `dir` as written `at` seconds into a made-up
+    /// day.
+    pub(in crate::playthroughs) fn saved_at(dir: &Path, n: u8, at: u64) {
+        let slot = savefile::slot_file(dir, n);
+        let file = std::fs::File::options().write(true).open(slot).unwrap();
+        let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000 + at);
+        file.set_modified(at).unwrap();
     }
 
     /// A slot `n` played `played`, saved `saved`.
@@ -167,8 +150,9 @@ pub(super) mod tests {
     fn the_latest_from_file_times_matches_the_one_listed() {
         let dir = scratch::dir("zootr-slots-times");
         played(&dir, 5, 7_246);
-        std::thread::sleep(std::time::Duration::from_millis(1_100));
+        saved_at(&dir, 5, 0);
         played(&dir, 2, 6_641);
+        saved_at(&dir, 2, 1);
         assert_eq!(shown_in(&dir, None), shown(&slots_in(&dir), None));
         assert_eq!(shown_in(&dir, None), Some(2), "the one written last");
         assert_eq!(shown_in(&dir, Some(5)), Some(5));
@@ -176,14 +160,8 @@ pub(super) mod tests {
         let tie = scratch::dir("zootr-slots-times-tie");
         played(&tie, 1, 60);
         played(&tie, 3, 90);
-        let same = |n| {
-            std::fs::File::options()
-                .write(true)
-                .open(savefile::slot_file(&tie, n))
-        };
-        let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000);
-        same(1).unwrap().set_modified(at).unwrap();
-        same(3).unwrap().set_modified(at).unwrap();
+        saved_at(&tie, 1, 0);
+        saved_at(&tie, 3, 0);
         assert_eq!(shown_in(&tie, None), Some(3), "play time settles a tie");
         assert_eq!(
             shown_in(&scratch::dir("zootr-slots-times-none"), None),
@@ -218,8 +196,9 @@ pub(super) mod tests {
         assert_eq!(shown(&runs, None), None, "none yet");
         let save = runs.save_dir(runs.get(&id).unwrap());
         played(&save, 5, 7_246);
-        std::thread::sleep(std::time::Duration::from_millis(1_100));
+        saved_at(&save, 5, 0);
         played(&save, 0, 7_300);
+        saved_at(&save, 0, 1);
         assert_eq!(shown(&runs, None), Some((0, Some(7_300))));
         assert_eq!(runs.slots(&config, &id).unwrap().len(), 2);
         assert_eq!(shown(&runs, Some(5)), Some((5, Some(7_246))));

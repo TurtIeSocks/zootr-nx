@@ -23,7 +23,7 @@ pub(super) fn run(romfs: &Romfs, place: &str, dir: &Path) -> Result<()> {
                         .collect()
                 })
                 .collect();
-            check.insert(format!("{era:?}").to_lowercase(), json!(sets));
+            check.insert(era.to_string(), json!(sets));
         }
         out.insert(hash.to_string(), Value::Object(check));
     }

@@ -151,7 +151,7 @@ impl World {
                 .id;
                 (self
                     .runs
-                    .rerolled(&self.config, &id, seed, &mut self.history))
+                    .rerolled(&self.config, &id, seed, &mut self.history, |_| false))
                 .unwrap();
                 if let Some(newest) = &self.newest[&id] {
                     let snapshot = &self.runs.snapshots(&id).unwrap()[0];

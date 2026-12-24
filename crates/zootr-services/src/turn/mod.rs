@@ -165,7 +165,7 @@ pub fn free(session: &str) -> Result<()> {
         })?;
         return Ok(());
     }
-    let now = jiff::Timestamp::now().as_second();
+    let now = zootr_game::clock::now() as i64;
     let free = |turn: Turn| turn.hand(None, String::new(), session.into(), now, true, false);
     Turn::edit(free).map(drop)
 }
@@ -322,16 +322,6 @@ impl Turn {
         json.push(b'\n');
         durable::replace(path, json).with_context(|| format!("writing {}", path.display()))?;
         Ok(turn)
-    }
-
-    /// `claude`, `maintainer` or `free`.
-    pub fn player(name: &str) -> Result<Option<Player>> {
-        Ok(match name {
-            "claude" => Some(Player::Claude),
-            "maintainer" => Some(Player::Maintainer),
-            "free" => None,
-            _ => bail!("{name} isn't claude, maintainer or free"),
-        })
     }
 
     /// Refuses unless the turn is Claude session `session`'s.

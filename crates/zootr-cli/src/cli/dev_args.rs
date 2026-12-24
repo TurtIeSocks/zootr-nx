@@ -191,10 +191,10 @@ pub(super) enum DevCommand {
     /// beyond `from`. Says whether he made it, where X went in, and the
     /// trace.
     Leap {
-        #[arg(allow_hyphen_values = true)]
-        from: String,
-        #[arg(allow_hyphen_values = true)]
-        to: String,
+        #[arg(allow_hyphen_values = true, value_parser = point)]
+        from: [f32; 3],
+        #[arg(allow_hyphen_values = true, value_parser = point)]
+        to: [f32; 3],
         /// How far behind the near edge the run starts, in m: Link reaches
         /// his full 4.5 m/s after about 3.
         #[arg(long, default_value_t = 3.0)]
@@ -232,11 +232,13 @@ pub(super) enum DevCommand {
             default_value = "0"
         )]
         angles: Vec<f32>,
-        /// The farthest and nearest spots, and the step between, in m.
+        /// The farthest spot tried, in m.
         #[arg(long, default_value_t = 2.4)]
         far: f32,
+        /// The nearest spot tried, in m.
         #[arg(long, default_value_t = 0.6)]
         near: f32,
+        /// The step between spots, in m.
         #[arg(long, default_value_t = 0.1, value_parser = positive)]
         step: f32,
         /// Keep each frame here.
@@ -697,6 +699,11 @@ fn hour(arg: &str) -> Result<u8> {
     zootr_live::nav::shove::hour(arg.parse()?)
 }
 
+/// `x,y,z` as a spot.
+pub(super) fn point(text: &str) -> Result<[f32; 3], &'static str> {
+    zootr_game::warp::point(text).ok_or("not x,y,z")
+}
+
 #[cfg(test)]
 mod tests {
     use clap::Parser;
@@ -889,6 +896,17 @@ mod tests {
         assert!(parses("zootr dev slay --list"));
         assert!(parses("zootr dev slay FakeFoe"));
         assert!(!parses("zootr dev slay FakeFoe --list"));
+    }
+
+    #[test]
+    fn a_spot_is_three_finite_numbers() {
+        let parses = |line: &str| Cli::try_parse_from(line.split(' ')).is_ok();
+        assert!(parses("zootr dev leap -1,2,3 4,-5,6"));
+        assert!(parses(
+            "zootr logic explain fake-hall --at -1,2,3 --to 4,-5,6"
+        ));
+        assert!(!parses("zootr dev leap 1,2 4,5,6"));
+        assert!(!parses("zootr logic explain fake-hall --at NaN,2,3"));
     }
 
     /// A look at the game takes no turn, though the same command with more

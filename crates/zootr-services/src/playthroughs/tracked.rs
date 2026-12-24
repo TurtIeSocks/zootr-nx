@@ -9,7 +9,8 @@ use anyhow::Result;
 use ounce_formats::Save;
 use zootr_game::savefile;
 
-use super::{Runs, shown, slots_in};
+use super::Runs;
+use super::slots::shown_in;
 use crate::boots::Boot;
 use crate::config::{Config, Target};
 use crate::history::{Entry, History};
@@ -64,7 +65,7 @@ impl Tracked {
 
     /// `boot`'s tracker, from its latest slot.
     pub fn of_boot(boot: &Boot, history: &History) -> Self {
-        let slot = shown(&slots_in(&boot.save), None);
+        let slot = shown_in(&boot.save, None);
         Self {
             run: format!("boot/{}", boot.id),
             seed: (boot.record.as_ref())
@@ -120,7 +121,7 @@ mod tests {
     use super::*;
     use crate::boots::Record;
     use crate::history::Mark;
-    use crate::playthroughs::slots::tests::saved_after;
+    use crate::playthroughs::slots::tests::{played, saved_at};
     use crate::playthroughs::{Kind, stamp_of};
     use zootr_game::saved::PLAY_TIME;
 
@@ -198,10 +199,8 @@ mod tests {
         let own = runs.save_dir(runs.get(&a).unwrap());
         // The autosave wrote slot 3, then moved on to slot 0.
         for (n, secs) in [(3, 7000), (0, 7100)] {
-            let slot = savefile::slot_file(&own, n);
-            std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
-            std::fs::write(&slot, saved_after(secs)).unwrap();
-            std::thread::sleep(std::time::Duration::from_millis(1_100));
+            played(&own, n, secs);
+            saved_at(&own, n, secs.into());
         }
         let read = |view: Option<u8>| {
             let shown = runs.tracked(&config, &history, Some(&a), |_| false, |_| view);
@@ -223,10 +222,8 @@ mod tests {
         entry.read.insert("FakeStone".into());
         let save = dir.join("save");
         for (n, secs) in [(3, 7000), (0, 7100)] {
-            let slot = savefile::slot_file(&save, n);
-            std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
-            std::fs::write(&slot, saved_after(secs)).unwrap();
-            std::thread::sleep(std::time::Duration::from_millis(1_100));
+            played(&save, n, secs);
+            saved_at(&save, n, secs.into());
         }
         let boot = |seed| Boot {
             id: "fake-boot".into(),

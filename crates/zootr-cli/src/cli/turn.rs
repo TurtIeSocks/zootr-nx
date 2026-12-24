@@ -3,9 +3,9 @@
 
 use anyhow::{Result, bail, ensure};
 
-use super::args::TurnArgs;
+use super::args::{Step, TurnArgs};
 use zootr_services::config::Config;
-use zootr_services::turn::{self, Ask, Turn, TurnConfig};
+use zootr_services::turn::{self, Ask, Player, Turn, TurnConfig};
 
 /// Prints whose turn it is, after handing it to `to` when given, by Claude
 /// session `session`. With a queue configured, `to` is a step in line.
@@ -26,15 +26,17 @@ pub(super) fn turn(args: TurnArgs) -> Result<()> {
         !both,
         "`--both` needs a queue: set `turn.url` in the config"
     );
-    if let Some(step @ ("join" | "wait" | "reserve" | "build" | "serve")) = to.as_deref() {
-        bail!("`{step}` needs a queue: set `turn.url` in the config");
-    }
     let now = match to {
         None => Turn::load()?,
-        Some(to) => {
-            let to = Turn::player(&to)?;
+        Some(step) => {
+            let to = match step {
+                Step::Claude => Some(Player::Claude),
+                Step::Maintainer => Some(Player::Maintainer),
+                Step::Free => None,
+                _ => bail!("`{step}` needs a queue: set `turn.url` in the config"),
+            };
             let claude = turn::from_claude();
-            let secs = jiff::Timestamp::now().as_second();
+            let secs = zootr_game::clock::now() as i64;
             Turn::edit(|now| now.hand(to, note, session, secs, claude, force))?
         }
     };
@@ -60,15 +62,15 @@ fn queued(config: &TurnConfig, args: TurnArgs) -> Result<()> {
         ensure!(!claude, "only the maintainer {what}");
         Ok(())
     };
-    match to.as_deref() {
+    match to {
         None => {}
-        Some("serve") => return turn::serve::serve(config),
-        Some("build") => {
+        Some(Step::Serve) => return turn::serve::serve(config),
+        Some(Step::Build) => {
             ensure!(!on.is_empty(), "name the machine with --on");
             let code = turn::build::run(config, &session, &on, &note, &run)?;
             std::process::exit(code);
         }
-        Some("join") => {
+        Some(Step::Join) => {
             let patch = match patch {
                 Some(path) => Some(turn::baked::hash_of(&path)?),
                 None => None,
@@ -83,35 +85,54 @@ fn queued(config: &TurnConfig, args: TurnArgs) -> Result<()> {
             })?;
             println!("number {} in line", place.place.unwrap_or_default());
         }
-        Some("wait") => {
+        Some(Step::Wait) => {
             let granted = config.ask(Ask::Wait { session })?;
             println!("{}", granted.game.unwrap_or_default());
             return Ok(());
         }
-        Some("free") if claude => {
+        Some(Step::Free) if claude => {
             config.ask(Ask::Free { session })?;
         }
-        Some("free") => {
+        Some(Step::Free) => {
             config.ask(Ask::Leave {
                 game: config.here.clone(),
             })?;
         }
-        Some("maintainer") => {
+        Some(Step::Maintainer) => {
             theirs("takes a game for herself")?;
             config.ask(Ask::Take {
                 game: config.here.clone(),
             })?;
         }
-        Some("reserve") => {
+        Some(Step::Reserve) => {
             theirs("keeps a game for a session")?;
             ensure!(!on.is_empty(), "name the game with --on");
             let session = (!session.is_empty()).then_some(session);
             config.ask(Ask::Reserve { game: on, session })?;
         }
-        Some("claude") => bail!("with a queue, `join` the line and `wait` for a game"),
-        Some(other) => bail!("{other} isn't join, wait, free, reserve, maintainer, build or serve"),
+        Some(Step::Claude) => bail!("with a queue, `join` the line and `wait` for a game"),
     }
     let status = config.ask(Ask::Status)?;
     print!("{}", status.queue.unwrap_or_default());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+
+    use super::super::args::{Cli, Command};
+
+    #[test]
+    fn turn_takes_its_steps_by_their_words() {
+        let steps = "claude maintainer free join wait reserve build serve";
+        for word in steps.split(' ') {
+            let cli = Cli::try_parse_from(["zootr", "turn", word]).unwrap();
+            let Command::Turn(args) = cli.command else {
+                panic!("{word}");
+            };
+            assert_eq!(args.to.map(|step| step.to_string()).as_deref(), Some(word));
+        }
+        assert!(Cli::try_parse_from(["zootr", "turn", "fake"]).is_err());
+    }
 }

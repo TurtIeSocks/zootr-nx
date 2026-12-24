@@ -10,7 +10,7 @@ use std::sync::mpsc;
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
-use super::queue::{Game, Queue, machine};
+use super::queue::Queue;
 use super::remote::{Ask, BUILD_RENEW, TurnConfig};
 
 /// Most builds running at once on one machine.
@@ -38,27 +38,6 @@ pub struct Build {
 }
 
 impl Queue {
-    /// How many games `m` runs.
-    pub(super) fn slots(&self, m: &str) -> usize {
-        (self.games.iter())
-            .filter(|g| machine(&g.name) == m)
-            .count()
-    }
-
-    /// What `m` runs or has promised, but game `except`: games played,
-    /// `claimed` or swept.
-    pub(super) fn load(&self, m: &str, claimed: &[bool], except: Option<usize>) -> usize {
-        let busy = |(j, g): &(usize, &Game)| {
-            machine(&g.name) == m
-                && except != Some(*j)
-                && (claimed.get(*j) == Some(&true)
-                    || g.holder.is_some()
-                    || g.maintainer
-                    || g.sweep.is_some())
-        };
-        self.games.iter().enumerate().filter(busy).count()
-    }
-
     /// Build `name` asks to run on machine `m`: yes once fewer than
     /// [`MAX_BUILDS`] builds run there, the machine has [`MIN_AVAILABLE_KB`]
     /// available (`available_kb`, `None` when it can't be read, which

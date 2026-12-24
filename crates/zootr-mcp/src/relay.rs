@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
 
-use crate::said::ANOTHER_START;
+use crate::said::{ANOTHER_START, GAME_UP};
 use crate::{Said, Server};
 
 /// `start`'s arguments through the relay: the server's, and the start
@@ -236,6 +236,12 @@ impl<S: Spawn> Relay<S> {
                 );
                 return Said::refused(ANOTHER_START, why).result();
             }
+            // Another text under the open run's name is another start.
+            if args.start.is_some()
+                && let Err(said) = self.written(&args)
+            {
+                return said.result();
+            }
         } else {
             *run = None;
             if let Err(said) = self.written(&args) {
@@ -260,7 +266,7 @@ impl<S: Spawn> Relay<S> {
         let named = serde_json::json!({ "name": args.name });
         let said = self.forward(child, "start", named, context).await;
         // Refused, it began no run, or its run is over: it plays nothing.
-        if field(&said, "kind") == Some("refused") {
+        if field(&said, "kind") == Some("refused") || field(&said, "outcome") == Some(GAME_UP) {
             let child = run.take();
             drop(run);
             if let Some(child) = child {
@@ -488,6 +494,8 @@ mod tests {
         failing: Option<&'static str>,
         /// The queue grants no slot, so a start waits in line.
         full: bool,
+        /// The slot already has a game up, so a run ends as it starts.
+        up: bool,
         worlds: Mutex<Vec<FakeWorld>>,
         servers: Mutex<Vec<tokio::task::AbortHandle>>,
     }
@@ -513,6 +521,9 @@ mod tests {
             let (server, world) = fake_world::served(Duration::from_secs(10), fake_world::QUICK);
             if !self.full {
                 world.grant();
+            }
+            if self.up {
+                world.up();
             }
             self.worlds.lock().unwrap().push(world);
             let (io, theirs) = tokio::io::duplex(1 << 16);
@@ -593,6 +604,34 @@ mod tests {
         assert_eq!(after["outcome"], "no run", "{after}");
         let next = call(&client, "start", json!({ "name": "fake-run" })).await;
         assert_eq!(next["outcome"], "in play", "{next}");
+        assert_eq!(fake.serves.load(Ordering::Relaxed), 2);
+    }
+
+    #[tokio::test]
+    async fn another_text_under_the_open_runs_name_is_refused() {
+        let fake = Arc::new(Fake::default());
+        let (client, _starts) = lead("differs", &fake).await;
+        let started = |text: &str| json!({ "name": "fake-run", "start": text });
+        call(&client, "start", started(TOML)).await;
+        let other = call(&client, "start", started("note = \"another\"\n")).await;
+        assert_eq!(other["outcome"], "bad start", "{other}");
+        let again = call(&client, "start", started(TOML)).await;
+        assert_eq!(again["outcome"], "in play", "{again}");
+        assert_eq!(fake.serves.load(Ordering::Relaxed), 1);
+    }
+
+    #[tokio::test]
+    async fn a_run_that_gave_up_on_a_game_up_leaves_room_for_the_next_start() {
+        let fake = Arc::new(Fake {
+            up: true,
+            ..Fake::default()
+        });
+        let (client, _starts) = lead("up", &fake).await;
+        let started = |name: &str| json!({ "name": name, "start": TOML });
+        let said = call(&client, "start", started("fake-run")).await;
+        assert_eq!(said["outcome"], "a game is up", "{said}");
+        let next = call(&client, "start", started("fake-next")).await;
+        assert_eq!(next["outcome"], "a game is up", "{next}");
         assert_eq!(fake.serves.load(Ordering::Relaxed), 2);
     }
 

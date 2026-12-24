@@ -95,7 +95,7 @@ impl Target {
 }
 
 /// The game's title id, as its folders are named.
-fn title() -> String {
+pub(super) fn title() -> String {
     format!("{:016X}", zootr_game::game::TITLE)
 }
 

@@ -130,7 +130,7 @@ fn joining(
 /// What Link holds in the running game, as logic counts items: each actor
 /// of the inventory grid whose held value is set, and the tiers below it.
 /// Every item is read in one request.
-pub fn held<M: Memory>(dev: &Dev<M>, reader: &Reader) -> Result<Have> {
+fn held<M: Memory>(dev: &Dev<M>, reader: &Reader) -> Result<Have> {
     let key = zootr_game::gamedata::held_key(reader.gamedata())?;
     let items = zootr_ids::grid::held();
     let keys: Vec<_> = items.iter().map(|h| key(h.actor.get())).collect();
@@ -155,23 +155,23 @@ pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Where
 /// [`read`], with what `reader` read before.
 pub fn judged<M: Memory>(dev: &Dev<M>, reader: &Reader) -> Result<Where> {
     let at = settled(dev)?;
-    judged_at(dev, reader, &dev.state()?, &held(dev, reader)?, at)
+    judged_at(dev, reader, &dev.state()?, at)
 }
 
-/// The verdict on Link at `at` holding `have`, in the map and at the age
-/// `state` says. Its
+/// The verdict on Link at `at` holding what he holds now, in the map and at
+/// the age `state` says. Its
 /// waters are the ones the game's flags show now: the pool in Zora's Domain
 /// is there only with one set.
 pub fn judged_at<M: Memory>(
     dev: &Dev<M>,
     reader: &Reader,
     state: &State,
-    have: &Have,
     at: [f32; 3],
 ) -> Result<Where> {
+    let have = timed("held", || held(dev, reader))?;
     let (romfs, game) = reader.files();
     let level = floored_in(dev, state, romfs, game)?;
-    let judged = reader.judged(&level, have, at)?;
+    let judged = reader.judged(&level, &have, at)?;
     // Only then: it reads every live actor and the map's files.
     if !matches!(judged.verdict, Verdict::OutOfBounds(_)) {
         return Ok(judged);

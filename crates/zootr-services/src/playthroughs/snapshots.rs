@@ -13,7 +13,7 @@ use serde::Serialize;
 use zootr_game::gamedata::GameData;
 use zootr_game::savefile;
 
-use super::slots::{shown, slots_in};
+use super::slots::{shown_in, slots_in};
 use super::swap::busy;
 use super::{Config, Playthrough, Runs, Target, now, progress};
 use crate::history::History;
@@ -289,13 +289,9 @@ fn same(a: &Path, b: &Path) -> bool {
 /// `.sav` files, and every file in its `slot_NN` folders.
 fn save_files(dir: &Path) -> std::io::Result<BTreeMap<PathBuf, Vec<u8>>> {
     let mut files = BTreeMap::new();
-    for entry in std::fs::read_dir(dir)? {
-        let entry = entry?;
+    for entry in kept::save_entries(dir)? {
+        let (entry, is_dir) = entry?;
         let name = entry.file_name();
-        let is_dir = entry.file_type()?.is_dir();
-        if !kept::is_save(&name.to_string_lossy(), is_dir) {
-            continue;
-        }
         if !is_dir {
             files.insert(PathBuf::from(&name), std::fs::read(entry.path())?);
             continue;
@@ -377,9 +373,7 @@ fn migrate(folder: &Path, dir: &Path) -> Result<()> {
 fn dated(dir: &Path) -> u64 {
     let newest = zootr_game::savefile::newest(dir).ok().flatten();
     let path = newest.as_deref().unwrap_or(dir);
-    (std::fs::metadata(path).and_then(|m| m.modified()).ok())
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map_or_else(now, |d| d.as_secs())
+    zootr_game::clock::modified(path).map_or_else(|_| now(), |d| d.as_secs())
 }
 
 impl Runs {
@@ -404,7 +398,7 @@ impl Runs {
                 break;
             }
             let dir = self.snapshot_dir(id, &snapshot.name)?;
-            let Some(slot) = shown(&slots_in(&dir), None) else {
+            let Some(slot) = shown_in(&dir, None) else {
                 continue;
             };
             let Ok(save) = savefile::load(&savefile::slot_file(&dir, slot)) else {
