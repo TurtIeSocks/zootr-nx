@@ -154,7 +154,7 @@ fn coverage(romfs: &Romfs) -> Result<()> {
         .iter()
         .for_each(|(m, n)| println!("    {m}: {n}"));
     println!("maps with several areas:");
-    for (m, r) in &regions {
+    for (m, r) in regions.iter().collect::<BTreeMap<_, _>>() {
         let names: std::collections::BTreeSet<&str> = r.sizes().map(|(n, _)| n).collect();
         if names.len() > 1 {
             let at = pinned.iter().filter(|p| p.map == *m).count();

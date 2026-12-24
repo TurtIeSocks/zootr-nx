@@ -75,15 +75,17 @@ pub(super) fn data(
         _ => murmur3(key),
     };
     if holders || member {
-        let mut found = false;
+        let mut found = Vec::new();
         for s in gd.of_kind("Struct") {
             let members = gd.members(s)?.into_iter();
             for (m, v) in members.filter(|&(m, v)| if member { m == hash } else { v == hash }) {
-                println!("{} member {} -> {}", gd.name(s), gd.name(m), gd.name(v));
-                found = true;
+                let (s, m, v) = (gd.name(s), gd.name(m), gd.name(v));
+                found.push(format!("{s} member {m} -> {v}"));
             }
         }
-        if !found {
+        found.sort();
+        found.iter().for_each(|l| println!("{l}"));
+        if found.is_empty() {
             ensure!(!member, "no Struct has a member {key}");
             ensure!(
                 gd.entry(hash).is_some(),
@@ -97,7 +99,7 @@ pub(super) fn data(
     let Some(entry) = gd.entry(hash) else {
         // The plain load only knows enum values. The flows name the rest.
         let gd = zootr_live::recorder::gamedata(romfs)?;
-        let like: Vec<_> = gd
+        let mut like: Vec<_> = gd
             .names()
             .filter(|n| n.to_lowercase().contains(&key.to_lowercase()))
             .collect();
@@ -106,6 +108,7 @@ pub(super) fn data(
             "{} has no entry named or hashed {key}",
             field::GAME_DATA
         );
+        like.sort();
         like.iter().for_each(|n| println!("{n}"));
         return Ok(());
     };
