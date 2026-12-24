@@ -11,7 +11,7 @@
 use anyhow::{Context, Result};
 use ounce_formats::Byml;
 
-use super::{BLOCK, Block, DOOR_ACTOR};
+use super::{BLOCK, Block, DOOR_ACTOR, referring};
 use crate::checks::{DYNAMIC, GYAML, SCALE, placement, triple};
 use crate::known::{actor, field, scene};
 use crate::start_pos;
@@ -273,13 +273,7 @@ impl Way<'_> {
                 named(self.name),
             ),
         ];
-        let reference = |slot: &str, piece| {
-            Byml::from_iter([
-                ("Id", Byml::from(slot)),
-                ("Path", slot.into()),
-                (field::REFERENCE.get(), Byml::U64(self.hash(piece))),
-            ])
-        };
+        let reference = |slot: &str, piece| referring(slot, slot, self.hash(piece));
         let mut references = vec![
             reference(field::AREA_6674.get(), Piece::Area),
             reference(
