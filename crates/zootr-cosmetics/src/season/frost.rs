@@ -191,13 +191,13 @@ fn edges(shown: &[bool], width: usize, rim: usize) -> Vec<f32> {
     edge
 }
 
-/// Paints a picture of grass, whose last row is the blades' tips.
+/// Paints a picture of grass, whose first row is the blades' tips.
 fn blades(picture: &mut Texture, grain: &[f32]) {
     let (width, height) = (picture.width, picture.height as f32);
     let texels = picture.rgba.as_chunks_mut::<4>().0;
     let mean = texels.iter().map(|t| f32::from(t[1])).sum::<f32>() / texels.len() as f32;
     for (i, texel) in texels.iter_mut().enumerate() {
-        let up = (i / width) as f32 / height + 0.35 * (grain[i] - 0.5);
+        let up = 1.0 - (i / width) as f32 / height + 0.35 * (grain[i] - 0.5);
         let up = up.clamp(0.0, 1.0).powf(1.3);
         let light = 92.0 + 120.0 * up + (f32::from(texel[1]) - mean) * 0.8;
         let tint = [0.90 + 0.09 * up, 1.0, 0.93 + 0.07 * up];
@@ -378,7 +378,8 @@ mod tests {
             .map(|row| row.chunks(4).map(light).sum::<f32>() / SIZE as f32)
             .collect();
         let quarter = |from: usize| rows[from..from + SIZE / 4].iter().sum::<f32>() / 16.0;
-        let (root, middle, tip) = (quarter(0), quarter(SIZE * 3 / 8), quarter(SIZE * 3 / 4));
+        // The picture's first row is the tip.
+        let (tip, middle, root) = (quarter(0), quarter(SIZE * 3 / 8), quarter(SIZE * 3 / 4));
         assert!(
             root + 25.0 < middle && middle + 25.0 < tip,
             "{root} {middle} {tip}"
