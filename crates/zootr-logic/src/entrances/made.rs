@@ -11,8 +11,8 @@
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Byml;
 
-use super::{BLOCK, Block, DOOR_ACTOR, referring};
-use crate::checks::{DYNAMIC, GYAML, SCALE, placement, triple};
+use super::{BLOCK, Block, DOOR_ACTOR};
+use crate::checks::{DYNAMIC, GYAML, SCALE, placement, referring, triple};
 use crate::known::{actor, field, scene};
 use crate::start_pos;
 

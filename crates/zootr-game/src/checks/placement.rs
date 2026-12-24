@@ -1,7 +1,7 @@
 //! One placed actor's fields, changed or made anew. Reading them is
 //! `zootr-raw`'s.
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlMap};
 pub use zootr_raw::placement::*;
 
@@ -14,6 +14,28 @@ pub const NEVER: &str = "ZootrNever";
 
 /// The field a placement waits in to stand.
 pub const PRESENCE: &str = "Presence";
+
+/// A logic group's entry: placement `hash` as its graph's node `id` at
+/// `path`.
+pub fn referring(id: &str, path: &str, hash: u64) -> Byml {
+    Byml::from_iter([
+        ("Id", Byml::from(id)),
+        ("Path", path.into()),
+        (field::REFERENCE.get(), Byml::U64(hash)),
+    ])
+}
+
+/// Each logic group's references in the Banc `root`.
+pub fn references_mut(root: &mut Byml) -> Result<impl Iterator<Item = &mut Vec<Byml>>> {
+    let groups = root.as_mut_map()?.get_mut(field::AI_GROUPS.get());
+    let groups = groups.context("no logic groups")?.as_mut_array()?;
+    Ok(
+        (groups.iter_mut()).filter_map(|g| match g.as_mut_map().ok()?.get_mut("References") {
+            Some(Byml::Array(refs)) => Some(refs),
+            _ => None,
+        }),
+    )
+}
 
 /// [`actors`], to change.
 pub fn actors_mut(root: &mut Byml) -> Result<&mut [Byml]> {

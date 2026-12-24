@@ -23,8 +23,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{INSIDE, find, latched};
 use super::boss;
-use super::{references_mut, referring};
-use crate::checks::{actor_list, hash_of, str_field};
+use crate::checks::{actor_list, hash_of, references_mut, referring, str_field};
 use crate::dungeon::Dungeon;
 use crate::graphs::logic;
 use crate::known::{MapName, Name, field, map};

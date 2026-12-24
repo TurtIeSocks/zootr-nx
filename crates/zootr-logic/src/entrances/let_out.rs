@@ -18,8 +18,7 @@ use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use super::{references_mut, referring};
-use crate::checks::{actor_list, actors, hash_of, load_banc, reference};
+use crate::checks::{actor_list, actors, hash_of, load_banc, reference, references_mut, referring};
 use crate::graphs::logic;
 use crate::known::{Name, field, map};
 use crate::placed::{is_dynamic, map_of, twin};
