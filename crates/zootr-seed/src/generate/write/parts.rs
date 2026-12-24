@@ -452,6 +452,9 @@ impl<'a> Parts<'a> {
             key_tints::Bosses::All => {
                 let modes = KeyModes::of(new_game);
                 key_tints::write(romfs, builder, tables, true.into(), &modes, fortress)?;
+                if fortress || new_game.on.has(Setting::KeyColors) {
+                    key_tints::tint_thieves(romfs, builder, tables)?;
+                }
             }
             key_tints::Bosses::Castle => key_tints::write_castle(romfs, builder, tables)?,
             key_tints::Bosses::None => {}

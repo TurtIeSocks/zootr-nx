@@ -673,8 +673,9 @@ fn given<'a>(
     drops.values().map(|d| &d.item).chain(shown)
 }
 
-/// Whether the seed's keys are each dungeon's own copies: with Keys in
-/// Dungeon Colors, or where `drops` or another world's item is such a copy.
+/// Whether the seed makes each dungeon's own copies of its keys: with Keys
+/// in Dungeon Colors, or where `drops` or another world's item is such a
+/// copy. Only the setting puts one in place of a key that isn't shuffled.
 /// A boss key's found in a chest that runs a scene of its own is credited
 /// by the hook, which every seed carries.
 fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
