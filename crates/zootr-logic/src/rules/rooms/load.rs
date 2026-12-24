@@ -550,6 +550,13 @@ pub(in crate::rules) mod tests {
         assert!(ladder.guess, "no evidence");
         assert_eq!(room.spots.flag[0].at, Some(Point([1.0, 2.0, 3.0])));
         assert!(room.spots.flag[0].guess);
+        let marked = crate::logic::reviewed::guessed(room);
+        for (what, origin) in [
+            ("link", &ladder.origin),
+            ("flag", &room.spots.flag[0].origin),
+        ] {
+            assert!(marked.contains(&origin), "a review misses the spot {what}");
+        }
         assert_eq!(room.spots.floor[0].at, Point([4.0, 5.0, 6.0]));
         let err = loaded(&[base(SPOTS)]).unwrap_err();
         assert!(

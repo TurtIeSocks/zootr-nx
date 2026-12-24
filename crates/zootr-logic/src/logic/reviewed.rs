@@ -54,10 +54,11 @@ pub(crate) fn cleared(
 
 /// Where each entry of `r` marked unreviewed came from.
 pub(crate) fn guessed(r: &Room) -> Vec<&Origin> {
-    let f = &r.file;
+    let (f, s) = (&r.file, &r.spots);
     let marks = (f.link.iter().map(|e| (e.guess, &e.origin)))
+        .chain(s.link.iter().map(|e| (e.guess, &e.origin)))
         .chain(f.check.iter().map(|e| (e.guess, &e.origin)))
-        .chain(f.flag.iter().map(|e| (e.guess, &e.origin)))
+        .chain(f.flag.iter().chain(&s.flag).map(|e| (e.guess, &e.origin)))
         .chain(f.bean.iter().map(|e| (e.guess, &e.origin)))
         .chain(f.rupee.iter().map(|e| (e.guess, &e.origin)));
     marks.filter(|(g, _)| *g).map(|(_, o)| o).collect()
