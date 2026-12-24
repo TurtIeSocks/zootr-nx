@@ -287,7 +287,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// Lend child Link the adult's archives and effects and nothing else: the
 /// clips his graph names for the boots (`Heavy_*`, `Hover*`) and for a
 /// silver rock's lift (`Lift_*_RockM`), and the Hover Boots' dust, are only
-/// the adult's. [`write`] lends them too, so
+/// the adult's. [`write()`] lends them too, so
 /// only one of the two runs.
 pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let link = &CHILD;

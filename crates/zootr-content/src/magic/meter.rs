@@ -71,7 +71,7 @@ fn model() -> String {
     LOOK.name(1)
 }
 
-/// The Magic Meter's pack, if `item` is it, built as [`write`] writes it.
+/// The Magic Meter's pack, if `item` is it, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != METER {
         return Ok(None);

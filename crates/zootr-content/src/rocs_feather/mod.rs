@@ -58,7 +58,7 @@ fn icon(feather: &Texture, data: &[u8]) -> Result<Texture> {
     Ok(t)
 }
 
-/// Roc's Feather's pack, if `item` is it, built as [`write`] writes it.
+/// Roc's Feather's pack, if `item` is it, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != FEATHER {
         return Ok(None);
@@ -112,7 +112,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     write_icon(romfs, builder, FEATHER, ICON, paint).context("Roc's Feather's icon")
 }
 
-/// Its model's name and mesh, as [`write`] writes it: the feather, not
+/// Its model's name and mesh, as [`write()`] writes it: the feather, not
 /// the Stone of Agony it's painted over, so `probe heights` measures it.
 fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
     let host = Host::read(romfs, &LOOK)?;

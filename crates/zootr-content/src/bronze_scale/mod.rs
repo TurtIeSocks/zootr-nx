@@ -97,7 +97,7 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<CopyFile>> {
     Ok(files)
 }
 
-/// The Bronze Scale's pack, if `item` is it, built as [`write`] writes it.
+/// The Bronze Scale's pack, if `item` is it, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != SCALE {
         return Ok(None);

@@ -54,7 +54,7 @@ fn made(beans: Beans, items: &[ItemName]) -> bool {
     beans == Beans::Shuffled || items.contains(PACK_ACTOR)
 }
 
-/// The pack's pack, if `item` is it, built as [`write`] writes it.
+/// The pack's pack, if `item` is it, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != PACK_ACTOR {
         return Ok(None);

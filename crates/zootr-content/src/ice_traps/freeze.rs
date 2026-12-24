@@ -84,7 +84,7 @@ pub fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     })
 }
 
-/// The events' rows: the map change's, starting the entry points [`flow`]
+/// The events' rows: the map change's, starting the entry points [`flow()`]
 /// adds.
 pub fn event(events: &mut Events) -> Result<()> {
     events.copy(name(), FLOW)?;
@@ -121,7 +121,7 @@ pub fn thaw(builder: &mut ModBuilder) -> Result<()> {
     Ok(())
 }
 
-/// Link's conditions file, and child Link's effects file, as [`thaw`]
+/// Link's conditions file, and child Link's effects file, as [`thaw()`]
 /// writes them.
 fn thawed(pack: &ActorPack) -> Result<Vec<Edit>> {
     let param = pack.param()?;

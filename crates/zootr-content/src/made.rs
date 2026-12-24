@@ -86,7 +86,7 @@ pub struct Made {
     pub icon: Option<fn(&Romfs, item: &ItemName) -> Result<Texture>>,
     /// The models with a mesh of their own, as the seed writes them.
     pub models: Option<Models>,
-    /// The looks that keep their host's mesh ([`measured_as`]).
+    /// The looks that keep their host's mesh ([`measured_as()`]).
     pub(crate) looks: &'static [Painted],
 }
 
@@ -180,7 +180,7 @@ pub fn made_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Opt
 }
 
 /// The looks of the copies that aren't in [`OURS`]. A copy's model has no
-/// heights row of its own, so it measures as its host ([`measured_as`]): on
+/// heights row of its own, so it measures as its host ([`measured_as()`]): on
 /// the ActorInfo box the copy's row carries, a key sank a quarter metre into
 /// its plank and the Bronze Scale into the ground. An item with a mesh of its
 /// own ([`Made::models`]) is measured by `probe heights` as the seed writes

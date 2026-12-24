@@ -135,7 +135,7 @@ fn files(template: &ActorPack, bag: &ItemName, model: &str) -> Result<Vec<CopyFi
     Ok(files)
 }
 
-/// `item`'s pack if it's a Bombchu Bag, built as [`write`] writes it.
+/// `item`'s pack if it's a Bombchu Bag, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     let Some(at) = BAGS.iter().position(|b| *b == item) else {
         return Ok(None);

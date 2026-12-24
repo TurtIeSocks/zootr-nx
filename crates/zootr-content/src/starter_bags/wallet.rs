@@ -142,7 +142,7 @@ fn expansion(table: &BymlMap) -> Result<String> {
     ))
 }
 
-/// `item`'s pack if it's the Kokiri Wallet, as [`write`] builds it.
+/// `item`'s pack if it's the Kokiri Wallet, as [`write()`] builds it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != WALLET {
         return Ok(None);

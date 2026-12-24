@@ -62,7 +62,7 @@ fn made(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
         .collect()
 }
 
-/// `item`'s pack, if it's a building's key, built as [`write`] writes it.
+/// `item`'s pack, if it's a building's key, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if !is_key(item) {
         return Ok(None);
