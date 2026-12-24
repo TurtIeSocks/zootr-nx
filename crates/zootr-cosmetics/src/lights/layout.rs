@@ -56,7 +56,7 @@ pub(super) enum Light {
     Point([f32; 3]),
 }
 
-const FILES: [(&str, &str); 4] = [
+const FILES: [(&str, &str); 6] = [
     (
         "kakariko-village-child",
         include_str!("../../data/lights/kakariko-village-child.toml"),
@@ -72,6 +72,14 @@ const FILES: [(&str, &str); 4] = [
     (
         "market-adult",
         include_str!("../../data/lights/market-adult.toml"),
+    ),
+    (
+        "kokiri-forest",
+        include_str!("../../data/lights/kokiri-forest.toml"),
+    ),
+    (
+        "lon-lon-ranch",
+        include_str!("../../data/lights/lon-lon-ranch.toml"),
     ),
 ];
 
@@ -165,7 +173,7 @@ mod tests {
             assert!(lights.clone().count() < 200, "{name}");
             // A lone string lights nothing up.
             let festive = layout.strings.len() > 1;
-            assert_eq!(spots.count() > 100, festive, "{name}");
+            assert_eq!(spots.count() > 30, festive, "{name}");
             assert_eq!(layout.casts(), festive, "{name}");
         }
     }
@@ -211,12 +219,14 @@ mod tests {
     #[test]
     fn the_lights_along_a_front_all_shine_the_same_way() {
         // One that shines the other way lights the street, from inside.
-        let market = Layout::read("market-child").unwrap();
+        let layouts = ["market-child", "kokiri-forest", "lon-lon-ranch"];
+        let layouts = layouts.map(|name| Layout::read(name).unwrap());
         let round = |s: &&Line| s.name.starts_with("Corner tower") || s.name == "Stall";
-        let (rounds, fronts): (Vec<_>, Vec<_>) = (market.strings.iter())
+        let (rounds, fronts): (Vec<_>, Vec<_>) = (layouts.iter())
+            .flat_map(|l| &l.strings)
             .filter(|s| !s.lights.is_empty())
             .partition(round);
-        assert_eq!((rounds.len(), fronts.len()), (3, 28));
+        assert_eq!((rounds.len(), fronts.len()), (3, 28 + 13 + 16));
         for front in fronts {
             let ways = front.lights.iter().map(|l| match *l {
                 Light::Spot([.., longitude, _]) => longitude.to_radians(),

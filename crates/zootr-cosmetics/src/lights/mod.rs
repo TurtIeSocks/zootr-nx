@@ -8,6 +8,8 @@ mod layout;
 mod look;
 mod mesh;
 
+use std::collections::BTreeMap;
+
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::ModBuilder;
@@ -26,6 +28,9 @@ struct Town {
     map: &'static MapName,
     /// The folder its files are in.
     area: &'static MapName,
+    /// The map whose list of unseen lights it's lit by: its own, but where
+    /// the game has one list for both ages.
+    lit: &'static MapName,
     /// Its file in `data/lights/`.
     layout: &'static str,
     /// The number its own actor and model go by.
@@ -33,30 +38,63 @@ struct Town {
 }
 
 /// The burning Kakariko is a map of its own, and stays dark.
-const TOWNS: [Town; 4] = [
+const TOWNS: [Town; 8] = [
     Town {
         map: map::KAKARIKO_VILLAGE_CHILD,
         area: map::KAKARIKO_VILLAGE,
+        lit: map::KAKARIKO_VILLAGE_CHILD,
         layout: "kakariko-village-child",
         n: 1,
     },
     Town {
         map: map::KAKARIKO_VILLAGE_ADULT,
         area: map::KAKARIKO_VILLAGE,
+        lit: map::KAKARIKO_VILLAGE_ADULT,
         layout: "kakariko-village-adult",
         n: 2,
     },
     Town {
         map: map::MARKET_CHILD,
         area: map::MARKET,
+        lit: map::MARKET_CHILD,
         layout: "market-child",
         n: 3,
     },
     Town {
         map: map::MARKET_ADULT,
         area: map::MARKET,
+        lit: map::MARKET_ADULT,
         layout: "market-adult",
         n: 4,
+    },
+    Town {
+        map: map::KOKIRI_FOREST_CHILD,
+        area: map::KOKIRI_FOREST,
+        lit: map::KOKIRI_FOREST_CHILD,
+        layout: "kokiri-forest",
+        n: 5,
+    },
+    Town {
+        map: map::KOKIRI_FOREST_ADULT,
+        area: map::KOKIRI_FOREST,
+        lit: map::KOKIRI_FOREST_CHILD,
+        layout: "kokiri-forest",
+        n: 6,
+    },
+    // Lon Lon Ranch is a part of the field.
+    Town {
+        map: map::HYRULE_FIELD_CHILD,
+        area: map::HYRULE_FIELD,
+        lit: map::HYRULE_FIELD_CHILD,
+        layout: "lon-lon-ranch",
+        n: 7,
+    },
+    Town {
+        map: map::HYRULE_FIELD_ADULT,
+        area: map::HYRULE_FIELD,
+        lit: map::HYRULE_FIELD_CHILD,
+        layout: "lon-lon-ranch",
+        n: 8,
     },
 ];
 
@@ -69,12 +107,12 @@ impl Town {
         static_file(self.area, self.map)
     }
 
-    /// Its list of unseen lights.
+    /// The list of unseen lights it's lit by.
     fn casts(&self) -> String {
         format!(
             "{}ScenePlacement/{}.game__gfx__LocationalLightScenePlacement.bgyml",
             cast::DIR,
-            self.map
+            self.lit
         )
     }
 }
@@ -82,7 +120,10 @@ impl Town {
 /// The spoiler's section. Nothing for a seed without lights.
 pub fn spoiler(on: bool) -> &'static str {
     match on {
-        true => "\nChristmas lights\n  Kakariko Village\n  Market\n",
+        true => concat!(
+            "\nChristmas lights\n  Kakariko Village\n  Market\n",
+            "  Kokiri Forest\n  Lon Lon Ranch\n"
+        ),
         false => "",
     }
 }
@@ -103,18 +144,27 @@ pub fn write(builder: &mut ModBuilder, on: bool, modded: &[String]) -> Result<Ve
     }
     let furnace = look::Furnace::load(builder)?;
     furnace.write_shared(builder)?;
-    if let Some((first, _)) = towns.iter().find(|(_, l)| l.casts()) {
-        cast::write_settings(builder, &first.casts())?;
+    // A list is lit only when every town it lights hangs its strings.
+    let dark = |list: &String| {
+        let hangs = |t: &Town| towns.iter().any(|(h, _)| h.map == t.map);
+        TOWNS.iter().any(|t| t.casts() == *list && !hangs(t))
+    };
+    let lists = towns.iter().filter(|(_, l)| l.casts());
+    let lists: BTreeMap<_, _> = lists.map(|(t, l)| (t.casts(), l)).collect();
+    let lists: Vec<_> = lists.iter().filter(|(list, _)| !dark(list)).collect();
+    if !lists.is_empty() {
+        // Kakariko's list has a light of each kind, the forest's has none.
+        cast::write_settings(builder, &TOWNS[0].casts())?;
+    }
+    for (list, layout) in lists {
+        cast::write(builder, list, layout)?;
     }
     let mut rows = Vec::new();
-    for (town, layout) in towns {
+    for (town, layout) in &towns {
         let middle = layout.middle();
-        let model = furnace.model(&layout, middle, town.n)?;
+        let model = furnace.model(layout, middle, town.n)?;
         furnace.write_town(builder, town.n, &model)?;
-        place(builder, town, &layout, middle)?;
-        if layout.casts() {
-            cast::write(builder, &town.casts(), &layout)?;
-        }
+        place(builder, town, layout, middle)?;
         rows.push((look::actor(town.n), model.low, model.high));
     }
     list(builder, &rows)?;
@@ -193,11 +243,11 @@ fn list(builder: &mut ModBuilder, towns: &[(String, [f32; 3], [f32; 3])]) -> Res
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeMap, BTreeSet};
+    use std::collections::BTreeSet;
     use std::sync::OnceLock;
 
     use ounce_formats::{material_anim, materials, positions, shapes_of, textures, vec3};
-    use ounce_romfs::Romfs;
+    use ounce_romfs::{Romfs, pack_path};
 
     use super::*;
     use crate::known::texture;
@@ -285,8 +335,6 @@ mod tests {
         let casts = |t: &&Town| Layout::read(t.layout).unwrap().casts();
         let lists = TOWNS.iter().filter(casts).map(Town::casts);
         let towns: Vec<_> = TOWNS.iter().map(Town::banc).chain(lists).collect();
-        // The adult's Market keeps its own: its one string lights nothing up.
-        assert_eq!(towns.len(), 2 * TOWNS.len() - 1);
         let mut listed: BTreeSet<&str> = towns.iter().map(String::as_str).collect();
         listed.extend([ACTOR_INFO, GAME_ACTOR_INFO]);
         assert_eq!(shipped, listed);
@@ -298,7 +346,7 @@ mod tests {
         let Some((romfs, files)) = hung() else {
             return;
         };
-        for (town, poles) in TOWNS.iter().zip([2, 0, 0, 0]) {
+        for (town, poles) in TOWNS.iter().zip([2, 0, 0, 0, 0, 0, 0, 0]) {
             let new = placed(&romfs, files, town);
             let count = |name: &str| new.iter().filter(|a| gyaml(a) == name).count();
             assert_eq!(count(&look::actor(town.n)), 1);
@@ -512,6 +560,47 @@ mod tests {
         assert!(all.iter().any(|a| gyaml(a) == look::actor(town.n)));
     }
 
+    /// A map lights by the list its parameters name, which can be another
+    /// map's.
+    #[test]
+    fn a_town_lights_by_the_list_its_map_names() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        for town in &TOWNS {
+            let mut path = format!(
+                "Banc/GameBancParam/{}.game__banc__GameBancParam.bgyml",
+                town.map
+            );
+            let list = loop {
+                let doc = BymlDoc::parse(&romfs.read(&pack_path(&path)).unwrap()).unwrap();
+                let root = doc.root.as_map().unwrap();
+                let text = |key: &str| Some(root.get(key)?.as_string().unwrap().to_string());
+                match text("LocationalLightScenePlacement") {
+                    Some(list) => break list,
+                    None => path = text("$parent").unwrap(),
+                }
+            };
+            assert_eq!(pack_path(&list), town.casts(), "{}", town.map);
+        }
+    }
+
+    /// Both ages of a place can share one list. With one age's map a mod's,
+    /// it would light that age's walls with no bulbs beside them.
+    #[test]
+    fn a_list_two_towns_share_lights_both_or_neither() {
+        let Some((romfs, all)) = hung() else {
+            return;
+        };
+        let [.., child, adult] = &TOWNS;
+        assert_eq!(child.casts(), adult.casts());
+        let own = [child.banc()];
+        let (files, notes) = wrote(&romfs, "zootr-lights-shared", &own, |_| ());
+        assert_eq!(notes.len(), 1, "{notes:?}");
+        assert!(!files.contains_key(&adult.casts()));
+        assert_eq!(files[&adult.banc()], all[&adult.banc()]);
+    }
+
     #[test]
     fn a_town_a_mod_has_stays_dark_and_the_seed_says_so() {
         let Some((romfs, all)) = hung() else {
@@ -532,14 +621,31 @@ mod tests {
         assert!(files.is_empty() && notes.len() == TOWNS.len());
     }
 
+    /// The forest's list has no light of the game's to size a setting by.
+    #[test]
+    fn the_forest_is_lit_with_every_other_town_a_mods() {
+        let Some((romfs, all)) = hung() else {
+            return;
+        };
+        let forest = |t: &&Town| t.lit.name() == map::KOKIRI_FOREST_CHILD.name();
+        let (own, others): (Vec<_>, Vec<_>) = TOWNS.iter().partition(forest);
+        let modded: Vec<_> = others.iter().map(|t| t.banc()).collect();
+        let (files, _) = wrote(&romfs, "zootr-lights-forest", &modded, |_| ());
+        assert_eq!(files[&own[0].casts()], all[&own[0].casts()]);
+    }
+
     /// The adult's Market has no light of ours to size a setting by.
     #[test]
     fn a_town_that_casts_no_light_hangs_alone() {
         let Some((romfs, all)) = hung() else {
             return;
         };
-        let [others @ .., last] = &TOWNS;
-        let modded: Vec<_> = others.iter().map(Town::banc).collect();
+        let casts = |t: &&Town| Layout::read(t.layout).unwrap().casts();
+        let (others, dark): (Vec<_>, Vec<_>) = TOWNS.iter().partition(casts);
+        let [last] = dark[..] else {
+            panic!("{} towns cast no light", dark.len());
+        };
+        let modded: Vec<_> = others.iter().map(|t| t.banc()).collect();
         let (files, notes) = wrote(&romfs, "zootr-lights-lone", &modded, |_| ());
         assert_eq!(notes.len(), others.len(), "{notes:?}");
         assert_eq!(files[&last.banc()], all[&last.banc()]);
@@ -548,7 +654,12 @@ mod tests {
 
     #[test]
     fn the_spoiler_names_each_town() {
-        for town in ["Kakariko Village", "Market"] {
+        for town in [
+            "Kakariko Village",
+            "Market",
+            "Kokiri Forest",
+            "Lon Lon Ranch",
+        ] {
             assert!(spoiler(true).contains(&format!("\n  {town}\n")), "{town}");
         }
     }
