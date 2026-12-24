@@ -60,6 +60,13 @@ const TOPPER: usize = 2;
 const WIRE: usize = 4;
 const LIT: usize = 5;
 
+/// Which bulbs of a string that's half out are: two in four of each color,
+/// unevenly, so it reads as broken and not as a pattern.
+const OUT: [bool; 16] = {
+    let (o, x) = (false, true);
+    [o, o, x, o, x, o, x, o, x, x, o, x, o, x, o, x]
+};
+
 /// How tall the topper is, in meters, and how much of its foot the stem
 /// leaves clear.
 const TALL: f32 = 1.35;
@@ -157,22 +164,7 @@ impl Furnace {
         let first = vertices(&self.model, &lit[0].0)?;
         let first = first.first().context("a shape with no vertices")?;
         let w = unpack(first.normal)[3];
-        let mut meshes = [(); LIT].map(|()| Mesh::new(w));
-        let mut hung = 0;
-        for string in &layout.strings {
-            let path: Vec<_> = string.points.iter().map(|p| sub(*p, middle)).collect();
-            meshes[WIRE].wire(&path);
-            for bulb in bulbs(&path) {
-                let color = hung % COLORS;
-                meshes[color % PAIRS].bulb(bulb, color);
-                hung += 1;
-            }
-        }
-        if let Some(topper) = &layout.topper {
-            let at = sub(topper.at, middle);
-            meshes[WIRE].wire(&[sub(topper.stem, middle), sub(at, [0.0, CLEAR, 0.0])]);
-            meshes[TOPPER].triforce(at, TALL);
-        }
+        let meshes = meshes(layout, middle, w);
         let mut data = self.renamed(n)?;
         let mut corners = Vec::new();
         let mut shown = Vec::new();
@@ -223,6 +215,32 @@ impl Furnace {
     }
 }
 
+/// What each of the furnace's glowing shapes draws of `layout`, about
+/// `middle`.
+fn meshes(layout: &Layout, middle: [f32; 3], w: f32) -> [Mesh; LIT] {
+    let mut meshes = [(); LIT].map(|()| Mesh::new(w));
+    let mut hung = 0;
+    for string in &layout.strings {
+        let path: Vec<_> = string.points.iter().map(|p| sub(*p, middle)).collect();
+        meshes[WIRE].wire(&path);
+        for bulb in bulbs(&path) {
+            if string.half_out && OUT[hung % OUT.len()] {
+                meshes[WIRE].bulb(bulb, None);
+            } else {
+                let color = hung % COLORS;
+                meshes[color % PAIRS].bulb(bulb, Some(color));
+            }
+            hung += 1;
+        }
+    }
+    if let Some(topper) = &layout.topper {
+        let at = sub(topper.at, middle);
+        meshes[WIRE].wire(&[sub(topper.stem, middle), sub(at, [0.0, CLEAR, 0.0])]);
+        meshes[TOPPER].triforce(at, TALL);
+    }
+    meshes
+}
+
 /// The parameter a coal's color is multiplied by.
 const TINT: u64 = 0x5eab_22ce_f61f_894d;
 
@@ -252,5 +270,39 @@ fn paint(picture: &mut ounce_formats::Texture, glows: bool) {
             (true, _) => REST[column],
         };
         texel[..3].copy_from_slice(&color);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn string(half_out: bool) -> Layout {
+        // Two rounds of the pattern bulbs go out in.
+        let long = 32.0 * 0.33;
+        let text = format!(
+            "[[string]]\nname = \"Mine\"\nhalf_out = {half_out}\npoints = [[0, 5, 0], [{long}, 5, 0]]"
+        );
+        toml::from_str(&text).unwrap()
+    }
+
+    /// How many bulbs of each color `layout` has lit, and all its vertices.
+    fn drawn(layout: &Layout) -> ([usize; COLORS], usize) {
+        let meshes = meshes(layout, [0.0; 3], 0.0).map(|m| m.done().unwrap());
+        let mut lit = [0; COLORS];
+        for vertex in meshes[..PAIRS].iter().flat_map(|m| &m.vertices) {
+            lit[(vertex.uv[0] * COLORS as f32) as usize] += 1;
+        }
+        // A bulb's five rings of six.
+        let all = meshes.iter().map(|m| m.vertices.len()).sum();
+        (lit.map(|n| n / 30), all)
+    }
+
+    #[test]
+    fn a_string_half_out_keeps_all_its_bulbs_and_lights_two_in_four_of_each_color() {
+        let (whole, sad) = (drawn(&string(false)), drawn(&string(true)));
+        assert_eq!(whole.0, [8; COLORS]);
+        assert_eq!(sad.0, [4; COLORS]);
+        assert_eq!(whole.1, sad.1, "a bulb that's out still hangs");
     }
 }

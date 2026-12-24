@@ -33,7 +33,7 @@ struct Town {
 }
 
 /// The burning Kakariko is a map of its own, and stays dark.
-const TOWNS: [Town; 2] = [
+const TOWNS: [Town; 4] = [
     Town {
         map: map::KAKARIKO_VILLAGE_CHILD,
         area: map::KAKARIKO_VILLAGE,
@@ -45,6 +45,18 @@ const TOWNS: [Town; 2] = [
         area: map::KAKARIKO_VILLAGE,
         layout: "kakariko-village-adult",
         n: 2,
+    },
+    Town {
+        map: map::MARKET_CHILD,
+        area: map::MARKET,
+        layout: "market-child",
+        n: 3,
+    },
+    Town {
+        map: map::MARKET_ADULT,
+        area: map::MARKET,
+        layout: "market-adult",
+        n: 4,
     },
 ];
 
@@ -70,7 +82,7 @@ impl Town {
 /// The spoiler's section. Nothing for a seed without lights.
 pub fn spoiler(on: bool) -> &'static str {
     match on {
-        true => "\nChristmas lights\n  Kakariko Village\n",
+        true => "\nChristmas lights\n  Kakariko Village\n  Market\n",
         false => "",
     }
 }
@@ -83,21 +95,26 @@ pub fn write(builder: &mut ModBuilder, on: bool, modded: &[String]) -> Result<Ve
     }
     let mut mods = Mods::new("Christmas lights", modded);
     let mut free = |t: &&Town| ![t.banc(), t.casts()].iter().any(|p| mods.have(p, p));
-    let towns: Vec<&Town> = TOWNS.iter().filter(|t| free(t)).collect();
-    let Some(first) = towns.first() else {
+    let towns = TOWNS.iter().filter(|t| free(t));
+    let towns = towns.map(|t| Ok((t, Layout::read(t.layout)?)));
+    let towns: Vec<_> = towns.collect::<Result<_>>()?;
+    if towns.is_empty() {
         return Ok(mods.notes);
-    };
+    }
     let furnace = look::Furnace::load(builder)?;
     furnace.write_shared(builder)?;
-    cast::write_settings(builder, &first.casts())?;
+    if let Some((first, _)) = towns.iter().find(|(_, l)| l.casts()) {
+        cast::write_settings(builder, &first.casts())?;
+    }
     let mut rows = Vec::new();
-    for town in towns {
-        let layout = Layout::read(town.layout)?;
+    for (town, layout) in towns {
         let middle = layout.middle();
         let model = furnace.model(&layout, middle, town.n)?;
         furnace.write_town(builder, town.n, &model)?;
         place(builder, town, &layout, middle)?;
-        cast::write(builder, &town.casts(), &layout)?;
+        if layout.casts() {
+            cast::write(builder, &town.casts(), &layout)?;
+        }
         rows.push((look::actor(town.n), model.low, model.high));
     }
     list(builder, &rows)?;
@@ -265,7 +282,11 @@ mod tests {
         let shipped: BTreeSet<&str> = (files.keys().map(String::as_str))
             .filter(|p| romfs.read(p).is_ok())
             .collect();
-        let towns: Vec<_> = TOWNS.iter().flat_map(|t| [t.banc(), t.casts()]).collect();
+        let casts = |t: &&Town| Layout::read(t.layout).unwrap().casts();
+        let lists = TOWNS.iter().filter(casts).map(Town::casts);
+        let towns: Vec<_> = TOWNS.iter().map(Town::banc).chain(lists).collect();
+        // The adult's Market keeps its own: its one string lights nothing up.
+        assert_eq!(towns.len(), 2 * TOWNS.len() - 1);
         let mut listed: BTreeSet<&str> = towns.iter().map(String::as_str).collect();
         listed.extend([ACTOR_INFO, GAME_ACTOR_INFO]);
         assert_eq!(shipped, listed);
@@ -277,7 +298,7 @@ mod tests {
         let Some((romfs, files)) = hung() else {
             return;
         };
-        for (town, poles) in TOWNS.iter().zip([2, 0]) {
+        for (town, poles) in TOWNS.iter().zip([2, 0, 0, 0]) {
             let new = placed(&romfs, files, town);
             let count = |name: &str| new.iter().filter(|a| gyaml(a) == name).count();
             assert_eq!(count(&look::actor(town.n)), 1);
@@ -340,7 +361,10 @@ mod tests {
                     .is_empty()
             });
             let drawn: Vec<String> = drawn.map(|s| s.name).collect();
-            assert_eq!(drawn.len(), 4, "{drawn:?}");
+            let layout = Layout::read(town.layout).unwrap();
+            // Two pairs of colors, the wire, and what tops a tree.
+            let shapes = 3 + usize::from(layout.topper.is_some());
+            assert_eq!(drawn.len(), shapes, "{drawn:?}");
             // A model rounds a point this far from its middle by as much.
             const NEAR: f32 = 0.04;
             for p in drawn.iter().flat_map(|s| positions(model, s).unwrap()) {
@@ -349,8 +373,10 @@ mod tests {
                     "{p:?}"
                 );
             }
-            // As wide as the village: from the front gate to the shed.
-            assert!(vec3::dist(lo, hi) > 60.0, "{lo:?} {hi:?}");
+            let strings = layout.strings.iter().flat_map(|s| s.points.iter().copied());
+            let (low, high) = vec3::bounds(strings);
+            let off = vec3::dist(lo, hi) - vec3::dist(low, high);
+            assert!((0.0..2.0).contains(&off), "{lo:?} {hi:?}");
             let sampled = materials(model).unwrap();
             let sampled = sampled.iter().flat_map(|m| m.textures.iter());
             for own in look::TEXTURES.map(|(_, own)| own) {
@@ -438,7 +464,10 @@ mod tests {
             }
         }
         for town in &TOWNS {
-            let layout = layout::Layout::read(town.layout).unwrap();
+            let layout = Layout::read(town.layout).unwrap();
+            if !layout.casts() {
+                continue;
+            }
             let lights: usize = layout.strings.iter().map(|s| s.lights.len()).sum();
             let (old, mut new) = (
                 groups(&romfs.read(&town.casts()).unwrap()),
@@ -488,7 +517,7 @@ mod tests {
         let Some((romfs, all)) = hung() else {
             return;
         };
-        let [child, adult] = &TOWNS;
+        let [child, adult, ..] = &TOWNS;
         for modded in [child.banc(), child.casts()] {
             let own = [modded.clone()];
             let (files, notes) = wrote(&romfs, "zootr-lights-modded", &own, |_| ());
@@ -498,9 +527,30 @@ mod tests {
             assert_eq!(files[&adult.banc()], all[&adult.banc()]);
         }
         // Every town dark: nothing at all is written.
-        let both = TOWNS.map(|t| t.banc());
-        let (files, notes) = wrote(&romfs, "zootr-lights-all-modded", &both, |_| ());
-        assert!(files.is_empty() && notes.len() == 2);
+        let every = TOWNS.map(|t| t.banc());
+        let (files, notes) = wrote(&romfs, "zootr-lights-all-modded", &every, |_| ());
+        assert!(files.is_empty() && notes.len() == TOWNS.len());
+    }
+
+    /// The adult's Market has no light of ours to size a setting by.
+    #[test]
+    fn a_town_that_casts_no_light_hangs_alone() {
+        let Some((romfs, all)) = hung() else {
+            return;
+        };
+        let [others @ .., last] = &TOWNS;
+        let modded: Vec<_> = others.iter().map(Town::banc).collect();
+        let (files, notes) = wrote(&romfs, "zootr-lights-lone", &modded, |_| ());
+        assert_eq!(notes.len(), others.len(), "{notes:?}");
+        assert_eq!(files[&last.banc()], all[&last.banc()]);
+        assert!(files.keys().all(|p| !p.contains(cast::DIR)), "no settings");
+    }
+
+    #[test]
+    fn the_spoiler_names_each_town() {
+        for town in ["Kakariko Village", "Market"] {
+            assert!(spoiler(true).contains(&format!("\n  {town}\n")), "{town}");
+        }
     }
 
     #[test]
