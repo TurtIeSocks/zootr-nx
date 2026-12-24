@@ -157,7 +157,7 @@ pub fn scene(
             .iter()
             .any(|&(a, b)| crossing(link, at, a, b).is_some_and(|t| (1.0 - t) * length > HOLE))
     };
-    let things = around::near(placed.to_vec(), link, yaw, radius, false)
+    let things = around::near(placed, link, yaw, radius, false)
         .into_iter()
         .map(|n| Entry {
             hour: n.hour,
