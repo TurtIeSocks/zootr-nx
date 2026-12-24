@@ -54,7 +54,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
             .find(|r| r.folder == folder && r.file.room == room)
             .map(|r| r.file.name.clone())
     };
-    let mut landmarks: HashMap<String, Vec<(String, [f32; 3])>> = HashMap::new();
+    let mut arrived: HashMap<String, Vec<(String, [f32; 3])>> = HashMap::new();
     for (at, c) in rows {
         println!();
         if let Some(rule) = Book::name(c.hash) {
@@ -72,10 +72,10 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
                 let named = named.map(|n| format!(" ({n})")).unwrap_or_default();
                 println!("# room {room}{named}, at {x:.0} {y:.0} {z:.0}, held {held}");
                 let map = placed::map_of(&c.file).to_owned();
-                if !landmarks.contains_key(&map) {
-                    landmarks.insert(map.clone(), arrivals(romfs, &map)?);
+                if !arrived.contains_key(&map) {
+                    arrived.insert(map.clone(), arrivals(romfs, &map)?);
                 }
-                let near = nearest(&landmarks[&map], [*x, *y, *z]);
+                let near = nearest(&arrived[&map], [*x, *y, *z]);
                 println!("# {} in {map}, near {near}", c.holder);
             }
             None => println!("# not placed ({}), held {held}", c.holder),
