@@ -92,7 +92,9 @@ impl Server {
 /// `item`'s answer: with a target, done as a hit only on its evidence,
 /// its line the shot's; without, done as what ZR came to hold.
 fn wield_said(wielded: &Wielded) -> Said {
+    let reloaded = (wielded.aimed.as_ref()).is_some_and(|aimed| aimed.reload.is_some());
     let (done, word) = match (wielded.hit, wielded.equipped) {
+        _ if reloaded => (false, "can't tell"),
         (Some(true), _) => (true, "hit"),
         (Some(false), _) => (false, "no hit"),
         (None, true) => (true, "equipped"),
@@ -104,14 +106,15 @@ fn wield_said(wielded: &Wielded) -> Said {
 
 /// What a shot was fired at and came to, and how far off the look was. A
 /// hook's says whether its tip flew and whether it pulled Link. A spell's
-/// has no look: Link faced the target and cast it.
+/// has no look: Link faced the target and cast it. After a map load nothing
+/// says what came of it.
 fn shot(aimed: &Aimed) -> String {
     let [x, y, z] = aimed.target;
     if aimed.item.cast() {
-        let word = if aimed.hit() {
-            "hit"
-        } else {
-            "no sign of a hit"
+        let word = match (&aimed.reload, aimed.hit()) {
+            (Some(why), _) => format!("can't tell: {why}"),
+            (None, true) => "hit".into(),
+            (None, false) => "no sign of a hit".into(),
         };
         return format!("cast {:?} facing {x:.1},{y:.1},{z:.1}: {word}", aimed.item);
     }
@@ -123,6 +126,7 @@ fn shot(aimed: &Aimed) -> String {
         (false, None) => "fired".into(),
     };
     let word = match (aimed.item.hook(), aimed.hit()) {
+        _ if aimed.reload.is_some() => "can't tell".into(),
         (true, _) if aimed.pulled >= 1.0 => format!("pulled Link {:.1} m", aimed.pulled),
         (true, false) => "Link not pulled".into(),
         (_, true) => "hit".into(),
@@ -411,6 +415,30 @@ mod tests {
             ": the target is in reach, and the map shows nothing in the way"
         );
         assert_eq!(why(None), "");
+    }
+
+    #[test]
+    fn a_shot_that_ends_in_a_map_load_says_it_cant_tell() {
+        let said = |item| {
+            let left = Some("Link went to FakeHill".into());
+            let aimed = Aimed {
+                item,
+                reload: left,
+                ..aimed(vec![])
+            };
+            let said = wield_said(&wielded(Some(aimed), false));
+            assert_eq!(said.outcome, "can't tell");
+            assert!(!said.why.contains("no sign") && !said.why.contains("not pulled"));
+            assert!(said.why.contains("can't tell"), "{}", said.why);
+            assert!(
+                said.why.ends_with(": Link went to FakeHill"),
+                "{}",
+                said.why
+            );
+        };
+        for item in [Weapon::DinsFire, Weapon::Hookshot, Weapon::Slingshot] {
+            said(item);
+        }
     }
 
     #[test]
