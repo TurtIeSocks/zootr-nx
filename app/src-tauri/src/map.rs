@@ -15,7 +15,7 @@ use tauri::{AppHandle, Manager};
 use zootr_derive::map::drawn::Drawn;
 use zootr_derive::map::with_plans;
 use zootr_game::per_dump::kept;
-use zootr_live::dev::on_map::Here;
+use zootr_live::dev::on_map::OnMap;
 use zootr_live::dev::stand::Spot;
 use zootr_logic::area_volumes::Regions;
 use zootr_seed::generate::DoorKind;
@@ -474,7 +474,7 @@ pub(crate) async fn plando_pins(app: AppHandle) -> Res<PlandoPins> {
 /// Where Link is in the running game, for Follow. Fails with no game.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
+pub(crate) async fn map_here(app: AppHandle) -> Res<OnMap> {
     blocking(move || here(&app)).await
 }
 
@@ -491,7 +491,7 @@ pub(crate) async fn map_states(app: AppHandle) -> Res<Following> {
 }
 
 /// Where Link is in the running game, as the map shows it.
-pub(crate) fn here(app: &AppHandle) -> anyhow::Result<Here> {
+pub(crate) fn here(app: &AppHandle) -> anyhow::Result<OnMap> {
     let dev = crate::dev_panel::dev_game()?;
     dev.on_map(app.state::<Maps>().dump(app)?.drawn.as_ref())
 }

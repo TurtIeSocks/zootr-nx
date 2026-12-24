@@ -182,7 +182,7 @@ impl fmt::Display for Hit {
 /// Link's map, for a find of things: its placements, each where it stands
 /// now, and where he stands.
 #[derive(Default)]
-pub struct Here {
+pub struct LinksMap {
     pub placed: Vec<Placement>,
     /// Those a flag keeps out of the map ([`evidence::now`]).
     pub absent: BTreeSet<u64>,
@@ -190,7 +190,7 @@ pub struct Here {
     pub map: String,
 }
 
-impl Here {
+impl LinksMap {
     /// The map Link is in.
     pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Self> {
         let map = dev.state()?.map;
@@ -208,7 +208,7 @@ impl Here {
 /// The names of `kind` that `text` names, best first: the exact name,
 /// then those holding it (case ignored, shortest first), then near misses.
 /// Things are Link's map's with `here`, else every map's names.
-pub fn find(romfs: &Romfs, text: &str, kind: Kind, here: Option<&Here>) -> Result<Found> {
+pub fn find(romfs: &Romfs, text: &str, kind: Kind, here: Option<&LinksMap>) -> Result<Found> {
     asked(text)?;
     let hits = match (kind, here) {
         (Kind::Thing, Some(here)) => things(text, here),
@@ -228,7 +228,7 @@ pub fn asked(text: &str) -> Result<()> {
 }
 
 /// Where a find of `kind` looked, for things.
-fn searched(kind: Kind, here: Option<&Here>) -> Option<Searched> {
+fn searched(kind: Kind, here: Option<&LinksMap>) -> Option<Searched> {
     match (kind, here) {
         (Kind::Thing, Some(here)) => Some(Searched::Map {
             map: here.map.clone(),
@@ -297,7 +297,7 @@ fn how(name: &str, text: &str) -> Option<u8> {
 /// The placements of `here` whose actor's name matches `text`, by how it
 /// matches ([`how`], then near misses), and within each nearest Link
 /// first. A hash finds its own placement.
-fn things(text: &str, here: &Here) -> Vec<Hit> {
+fn things(text: &str, here: &LinksMap) -> Vec<Hit> {
     let hashed: Vec<&Placement> = here.placed.iter().filter(|p| p.hash.is_some()).collect();
     let away = |p: &Placement| dist(here.link, p.pose.at);
     let hit = |p: &Placement| Hit {
@@ -461,14 +461,14 @@ mod tests {
     fn a_climb_is_found_by_a_players_word_and_one_a_flag_keeps_out_says_so() {
         const WALL: &str = "FldObj_FakeWall_ClimbPlayer";
         const IVY: &str = "Land_FakeIvyClimbable_A_01";
-        let here = Here {
+        let here = LinksMap {
             placed: vec![
                 placed(IVY, Some(1), [2.0, 0.0, 0.0]),
                 placed(WALL, Some(2), [1.0, 0.0, 0.0]),
                 placed(POT, Some(3), [1.0, 0.0, 0.0]),
             ],
             absent: BTreeSet::from([1]),
-            ..Here::default()
+            ..LinksMap::default()
         };
         for word in ["Ladder", "vine"] {
             let hashes: Vec<_> = things(word, &here).iter().map(|h| h.hash).collect();
@@ -481,7 +481,7 @@ mod tests {
 
     #[test]
     fn things_are_the_maps_placements_nearest_link_first() {
-        let here = Here {
+        let here = LinksMap {
             placed: vec![
                 placed(POT, Some(1), [9.0, 0.0, 0.0]),
                 placed("Obj_FakeSign", Some(5), [1.0, 0.0, 0.0]),
@@ -490,7 +490,7 @@ mod tests {
             ],
             link: [0.0; 3],
             map: "FakeHill_Child".into(),
-            ..Here::default()
+            ..LinksMap::default()
         };
         let hits = things("fakepot", &here);
         let hashes: Vec<_> = hits.iter().map(|h| h.hash).collect();
@@ -530,14 +530,14 @@ mod tests {
     /// whose check is marked says so.
     #[test]
     fn a_thing_whose_check_is_taken_says_so() {
-        let here = Here {
+        let here = LinksMap {
             placed: vec![
                 placed(POT, Some(1), [9.0, 0.0, 0.0]),
                 placed(POT, Some(2), [3.0, 0.0, 0.0]),
             ],
             link: [0.0; 3],
             map: "FakeHill_Child".into(),
-            ..Here::default()
+            ..LinksMap::default()
         };
         let mut found = bounded("fakepot", Kind::Thing, things("fakepot", &here), None);
         assert_eq!(found.hashes(), [2, 1]);
@@ -553,7 +553,7 @@ mod tests {
 
     #[test]
     fn a_hash_finds_its_own_placement() {
-        let here = Here {
+        let here = LinksMap {
             placed: vec![
                 placed(
                     POT,
@@ -564,7 +564,7 @@ mod tests {
             ],
             link: [0.0; 3],
             map: "FakeHill_Child".into(),
-            ..Here::default()
+            ..LinksMap::default()
         };
         let hits = things("3310819903461047792", &here);
         assert_eq!(hits.len(), 1, "{hits:?}");
@@ -578,11 +578,11 @@ mod tests {
     fn the_dump_finds_a_placement_of_either_of_its_maps_files_by_hash() {
         let Some(romfs) = dev_dump() else { return };
         let map = zootr_game::known::map::KAKARIKO_VILLAGE_ADULT.get();
-        let here = Here {
+        let here = LinksMap {
             placed: placed::placements_in(&romfs, map).unwrap(),
             link: [0.0; 3],
             map: map.into(),
-            ..Here::default()
+            ..LinksMap::default()
         };
         // A Gold Skulltula of its static file, and a chest of its dynamic.
         for hash in [Check::KakGSAboveImpasHouse, Check::KakWindmillAdultChest].map(|p| p.hash()) {
@@ -594,7 +594,7 @@ mod tests {
 
     #[test]
     fn things_matched_alike_are_nearest_first_whatever_their_names() {
-        let here = Here {
+        let here = LinksMap {
             placed: vec![
                 placed("Obj_FakeChestBig", Some(1), [9.0, 0.0, 0.0]),
                 placed("Obj_FakeChest", Some(2), [6.0, 0.0, 0.0]),
@@ -603,7 +603,7 @@ mod tests {
             ],
             link: [0.0; 3],
             map: "FakeHill_Child".into(),
-            ..Here::default()
+            ..LinksMap::default()
         };
         let hashes: Vec<_> = (things("Obj_FakeChest", &here).iter())
             .map(|h| h.hash.unwrap())

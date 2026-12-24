@@ -613,10 +613,10 @@ pub(super) fn find(
     text: &str,
     json: bool,
 ) -> Result<()> {
-    use zootr_live::find::{Here, Kind, find};
+    use zootr_live::find::{Kind, LinksMap, find};
     let here = match kind {
         Kind::Thing => (attach(false).and_then(zootr_live::dev::Dev::new))
-            .and_then(|game| Here::read(&game, romfs))
+            .and_then(|game| LinksMap::read(&game, romfs))
             .ok(),
         _ => None,
     };

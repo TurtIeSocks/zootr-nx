@@ -12,13 +12,13 @@ use zootr_ids::steps;
 
 /// A quest moved to a step, with the hook's word for it.
 #[derive(Debug, Serialize)]
-pub struct Stepped {
+pub struct QuestStepped {
     pub done: &'static str,
     pub challenge: String,
     pub step: String,
 }
 
-impl fmt::Display for Stepped {
+impl fmt::Display for QuestStepped {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{} {}={}", self.done, self.challenge, self.step)
     }
@@ -27,10 +27,10 @@ impl fmt::Display for Stepped {
 impl<M: Memory> Dev<M> {
     /// Move quest `challenge` to `step`, once GameData says it is one of
     /// its steps, and wait for the step's event to end.
-    pub fn stepped(&self, gd: &GameData, challenge: &str, step: &str) -> Result<Stepped> {
+    pub fn stepped(&self, gd: &GameData, challenge: &str, step: &str) -> Result<QuestStepped> {
         steps::check(gd, challenge, step)?;
         let done = self.step(challenge, step)?;
-        Ok(Stepped {
+        Ok(QuestStepped {
             done,
             challenge: challenge.into(),
             step: step.into(),
@@ -49,7 +49,7 @@ mod tests {
     fn a_step_says_what_the_hook_did() {
         let step = GotoHyruleCastle::Step01;
         let (challenge, name) = steps::named(step);
-        let stepped = Stepped {
+        let stepped = QuestStepped {
             done: "ran",
             challenge,
             step: name,
