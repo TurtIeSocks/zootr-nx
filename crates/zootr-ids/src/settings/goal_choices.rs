@@ -62,6 +62,36 @@ impl GoalPreset {
     }
 }
 
+/// The goal a gate's pick waits on, and its text. `$goalless` are the
+/// picks that wait on none.
+macro_rules! gate {
+    ($gate:ident, $($goalless:ident)|+) => {
+        impl $gate {
+            /// The goal this pick waits on, if it waits on one.
+            pub fn preset(self) -> Option<GoalPreset> {
+                match self {
+                    $(Self::$goalless)|+ => None,
+                    Self::SixMedallions => Some(GoalPreset::SixMedallions),
+                    Self::StonesAndMedallions => Some(GoalPreset::StonesAndMedallions),
+                    Self::EveryBoss => Some(GoalPreset::EveryBoss),
+                    Self::SkulltulaHunt => Some(GoalPreset::SkulltulaHunt),
+                    Self::Custom => Some(GoalPreset::Custom),
+                    Self::Random => Some(GoalPreset::Random),
+                }
+            }
+
+            /// The goal's text, Random rolled off `seed`, if this pick
+            /// waits on a goal.
+            pub fn goal_text(self, custom: &str, seed: u64) -> Option<String> {
+                Some(self.preset()?.text(custom, seed, Self::TURN))
+            }
+        }
+    };
+}
+
+gate!(Bridge, Vanilla | Open);
+gate!(GanonsBossKey, Keys);
+
 picks! {
     /// How Link wins.
     WinCondition for Setting::WinCondition {
@@ -103,25 +133,6 @@ impl Bridge {
     /// the Shadow and Spirit Temples.
     const VANILLA: &str = "beat:bongo-bongo and beat:twinrova";
 
-    /// The goal this option waits on, if it waits on one.
-    pub fn preset(self) -> Option<GoalPreset> {
-        match self {
-            Self::Vanilla | Self::Open => None,
-            Self::SixMedallions => Some(GoalPreset::SixMedallions),
-            Self::StonesAndMedallions => Some(GoalPreset::StonesAndMedallions),
-            Self::EveryBoss => Some(GoalPreset::EveryBoss),
-            Self::SkulltulaHunt => Some(GoalPreset::SkulltulaHunt),
-            Self::Custom => Some(GoalPreset::Custom),
-            Self::Random => Some(GoalPreset::Random),
-        }
-    }
-
-    /// The goal's text, Random rolled off `seed`, if the bridge waits on
-    /// a goal.
-    pub fn goal_text(self, custom: &str, seed: u64) -> Option<String> {
-        Some(self.preset()?.text(custom, seed, Self::TURN))
-    }
-
     /// What the bridge waits on, as goal text: a goal's, or Vanilla's
     /// bosses. `None` stands open.
     pub fn need_text(self, custom: &str, seed: u64) -> Option<String> {
@@ -157,24 +168,6 @@ picks! {
 impl GanonsBossKey {
     /// The rotation Random's roll takes, which no other roll uses.
     const TURN: u32 = 59;
-
-    /// The goal that gives the key, if one does.
-    pub fn preset(self) -> Option<GoalPreset> {
-        match self {
-            Self::Keys => None,
-            Self::SixMedallions => Some(GoalPreset::SixMedallions),
-            Self::StonesAndMedallions => Some(GoalPreset::StonesAndMedallions),
-            Self::EveryBoss => Some(GoalPreset::EveryBoss),
-            Self::SkulltulaHunt => Some(GoalPreset::SkulltulaHunt),
-            Self::Custom => Some(GoalPreset::Custom),
-            Self::Random => Some(GoalPreset::Random),
-        }
-    }
-
-    /// The goal's text, Random rolled off `seed`, if a goal gives the key.
-    pub fn goal_text(self, custom: &str, seed: u64) -> Option<String> {
-        Some(self.preset()?.text(custom, seed, Self::TURN))
-    }
 }
 
 picks! {
