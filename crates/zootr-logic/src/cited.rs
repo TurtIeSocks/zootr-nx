@@ -3,6 +3,8 @@
 
 use std::fmt::Write as _;
 
+use crate::lang::FLAG;
+
 /// After a placement that stands inside the room crossed from.
 pub const ACROSS: &str = " on the way across the room";
 /// Between a [`shut`] or [`still`] thing and the flag it waits on.
@@ -52,7 +54,7 @@ fn cite(part: &str) -> Option<Cite> {
         None => {
             let (head, flag) = part.split_once(UNTIL)?;
             let head = (head.strip_suffix(" shut")).or_else(|| head.strip_suffix(" still"))?;
-            (head, format!("flag:{}", flag.trim()))
+            (head, format!("{FLAG}{}", flag.trim()))
         }
     };
     let head = head.strip_suffix(ACROSS).unwrap_or(head);

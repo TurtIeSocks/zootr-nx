@@ -8,7 +8,7 @@ use zootr_game::world::Era;
 
 use super::Gives;
 use crate::files::{ALWAYS, NEVER};
-use crate::lang::flag_hash;
+use crate::lang::{FLAG, flag_hash};
 
 /// A rule resolved for one seed's settings.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -300,7 +300,7 @@ impl std::fmt::Display for Need {
             Need::Items { actors, count: 1 } => write!(f, "{}", actors.join("|")),
             Need::Items { actors, count } => write!(f, "{}*{count}", actors.join("|")),
             Need::Era(e) => write!(f, "{e}"),
-            Need::Flag(name) => write!(f, "flag:{name}"),
+            Need::Flag(name) => write!(f, "{FLAG}{name}"),
             Need::Setting(id) => write!(f, "setting:{id}"),
             Need::All(v) => join(f, v, "and"),
             Need::Any(v) => join(f, v, "or"),

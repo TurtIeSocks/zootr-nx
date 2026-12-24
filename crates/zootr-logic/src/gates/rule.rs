@@ -8,6 +8,7 @@ use oot_api::Ability;
 
 use super::{Atom, Expr};
 use crate::known::field;
+use crate::lang::FLAG;
 
 /// A gate in the rule language, or `None` when it needs nothing.
 pub fn rule(expr: &Expr) -> Option<String> {
@@ -106,7 +107,7 @@ pub(super) fn atom(a: &Atom) -> Rule {
     match a {
         Atom::Child => word("child"),
         Atom::Adult => word("adult"),
-        Atom::Flag(f) => Rule::Word(format!("flag:{f}")),
+        Atom::Flag(f) => Rule::Word(format!("{FLAG}{f}")),
         Atom::Enum { name, value } => Rule::Word(format!("enum:{name}={value}")),
         Atom::Todo(t) => Rule::Word(format!("todo:{t}")),
         Atom::After { name, value } => Rule::Word(format!("todo:{name}>{value}")),

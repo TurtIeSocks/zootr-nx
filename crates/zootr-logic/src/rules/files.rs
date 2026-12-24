@@ -14,7 +14,7 @@ use super::data::{self, Lines, Origin};
 use super::rooms::tree::AREAS;
 use super::{Book, CheckEntry, Ctx, Expr, PartRule, friendly, halves, kinds, parse, rooms, whole};
 use crate::entrances::warps::OWLS;
-use crate::lang::{SETTING, flag_hex, setting_id};
+use crate::lang::{FLAG, SETTING, flag_hex, setting_id};
 use crate::logic::regions::map_word;
 use crate::settings;
 use crate::vocab;
@@ -33,7 +33,7 @@ pub(super) const HAND: &[&str] = &[ABILITIES];
 /// What a source gives as logic names it: a flag as its `#1a2b3c4d`, as a
 /// room's `[[flag]]` gives it, else the game's id for the word.
 fn source_word(word: &str) -> Result<String> {
-    match word.strip_prefix("flag:") {
+    match word.strip_prefix(FLAG) {
         Some(hash) => {
             ensure!(
                 hash.strip_prefix('#').and_then(flag_hex).is_some(),
@@ -437,7 +437,7 @@ impl Book {
         for spanned in file.source {
             let (mut source, origin) = lines.take(spanned);
             source.place = vocab::node(&source.place).with_context(|| origin.to_string())?;
-            source.flag = source.item.starts_with("flag:");
+            source.flag = source.item.starts_with(FLAG);
             source.item = source_word(&source.item).with_context(|| origin.to_string())?;
             source.expr = need(&source.needs, &origin)?;
             source.origin = origin;
