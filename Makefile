@@ -72,13 +72,13 @@ open: ## Open the app `make release` built
 	$(OPEN) $(APP) >/dev/null 2>&1 &
 
 cli-release: ## Build the release CLI as release.yml does, signed for live reads
-	cargo build --release -p zootr-cli -p zootr-app --bin zootr
+	cargo build --release -p zootr-cli -p zootr-app --bin zootr --no-default-features
 	codesign -f -s - --entitlements crates/zootr-cli/live.entitlements target/release/zootr
 
 ##@ Check (what CI's Rust, App and File size jobs run)
 
-.PHONY: ci fmt fmt-check clippy clippy-emu test test-emu test-logic test-live app-install typecheck lint test-app app file-size pins
-ci: fmt-check clippy test app file-size ## Every PR check that runs without the dump or Archipelago
+.PHONY: ci fmt fmt-check clippy clippy-emu clippy-release test test-emu test-logic test-live app-install typecheck lint test-app app file-size pins
+ci: fmt-check clippy clippy-release test app file-size ## Every PR check that runs without the dump or Archipelago
 
 fmt: ## Format the Rust code
 	cargo fmt
@@ -91,6 +91,9 @@ clippy: ## Clippy with CI's denials
 
 clippy-emu: ## Clippy with the hook's unicorn tests, as CI's Linux job does
 	cargo clippy --all-targets $(EMU) -- $(CLIPPY_DENY)
+
+clippy-release: ## Clippy on the app and the CLI as a release has them, with no developer commands
+	cargo clippy -p zootr-cli -p zootr-app --all-targets --no-default-features -- $(CLIPPY_DENY)
 
 test: ## Every Rust test, with CI's settings
 	$(TEST) $(CI_CONFIG)

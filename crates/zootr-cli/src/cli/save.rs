@@ -7,16 +7,16 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::args::SaveCommand;
-use super::running::{named, stamp};
+use super::connect::stamp;
 use zootr_edits::inventory::Inventory;
 use zootr_edits::presets;
-use zootr_game::savefile;
+use zootr_game::{gamedata, savefile};
 use zootr_ids::pouch::Pouch;
 use zootr_ids::starting;
 use zootr_live::recorder;
 use zootr_services::config::Config;
 use zootr_services::playthroughs::{self, Lent, ToWrite};
-use zootr_services::{kept, save_editor};
+use zootr_services::save_editor;
 
 /// `zootr save`: a save slot read, compared, watched or edited.
 pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
@@ -24,7 +24,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
     let wanted = |grep: Option<&str>, e: ounce_formats::SaveEntry| named(&gd, grep, e.hash);
     match cmd {
         SaveCommand::Show { slot, grep, all } => {
-            let save = savefile::load(&zootr_services::config::Config::save_file(&slot)?)?;
+            let save = savefile::load(&Config::save_file(&slot)?)?;
             for &e in save.entries() {
                 if wanted(grep.as_deref(), e) && (all || savefile::changed(&gd, &save, e)) {
                     println!(
@@ -35,8 +35,8 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             }
         }
         SaveCommand::Diff { a, b, grep } => {
-            let a = savefile::load(&zootr_services::config::Config::save_file(&a)?)?;
-            let b = savefile::load(&zootr_services::config::Config::save_file(&b)?)?;
+            let a = savefile::load(&Config::save_file(&a)?)?;
+            let b = savefile::load(&Config::save_file(&b)?)?;
             for c in savefile::diff(&gd, &a, &b, |e| wanted(grep.as_deref(), e)) {
                 println!("{c}");
             }
@@ -46,7 +46,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             let start = std::time::Instant::now();
             println!("watching, Ctrl-C stops");
             loop {
-                let paths = zootr_services::config::Config::save_files(slot.as_deref())?;
+                let paths = Config::save_files(slot.as_deref())?;
                 for (path, lines) in watcher.look(&gd, &paths, |e| wanted(grep.as_deref(), e)) {
                     let name = path.parent().and_then(Path::file_name).unwrap_or_default();
                     println!("{} {} changed", stamp(start), name.display());
@@ -55,24 +55,8 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
                 std::thread::sleep(std::time::Duration::from_millis(500));
             }
         }
-        SaveCommand::Keep {
-            name,
-            slot,
-            from,
-            note,
-        } => {
-            let from = match from {
-                Some(from) => from,
-                None => Config::load()?.save_dir()?,
-            };
-            let kept = kept::keep(&name, &from, slot, note)?;
-            println!("kept {name}: {}", shown(&kept));
-        }
-        SaveCommand::Kept => {
-            for (name, kept) in kept::list()? {
-                println!("{name}: {}", shown(&kept));
-            }
-        }
+        #[cfg(feature = "developer")]
+        SaveCommand::Developer(command) => super::developer::save(command)?,
         SaveCommand::Set {
             slot,
             edits,
@@ -101,6 +85,11 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
     Ok(())
 }
 
+/// Whether `hash`'s name contains `grep`, or there's no `grep`.
+pub(super) fn named(gd: &gamedata::GameData, grep: Option<&str>, hash: u32) -> bool {
+    grep.is_none_or(|g| gd.name(hash).contains(g))
+}
+
 /// Slot `slot`'s save, to write ([`playthroughs::to_write`]), saying whose
 /// it is when a run's is lent there.
 fn to_write(slot: &str) -> Result<ToWrite> {
@@ -112,21 +101,6 @@ fn to_write(slot: &str) -> Result<ToWrite> {
         );
     }
     Ok(save)
-}
-
-/// A kept save's map, age, time and note on one line.
-fn shown(kept: &kept::Kept) -> String {
-    let age = match kept.child {
-        Some(true) => " (child)",
-        Some(false) => " (adult)",
-        None => "",
-    };
-    let map = if kept.map.is_empty() { "?" } else { &kept.map };
-    let note = match kept.note.is_empty() {
-        true => String::new(),
-        false => format!(", {}", kept.note),
-    };
-    format!("{map}{age}, kept {}{note}", kept.kept)
 }
 
 #[cfg(test)]

@@ -13,21 +13,27 @@ name = "zootr"
 path = "src/main.rs"
 doc = false
 
+[features]
+default = ["developer"]
+# The commands only a developer runs (`cli::developer`). A release is built
+# without them, and so is the app's own command line.
+developer = ["dep:jiff", "dep:oot-api", "dep:oot-dump", "dep:serde", "dep:serde_json", "dep:zootr-derive", "dep:zootr-devtools"]
+
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
-jiff.workspace = true
-oot-api.workspace = true
-oot-dump.workspace = true
+jiff = { workspace = true, optional = true }
+oot-api = { workspace = true, optional = true }
+oot-dump = { workspace = true, optional = true }
 ounce-formats.workspace = true
 ounce-romfs.workspace = true
-serde.workspace = true
-serde_json.workspace = true
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
 zootr-ap.workspace = true
 zootr-content.workspace = true
 zootr-cosmetics.workspace = true
-zootr-derive.workspace = true
-zootr-devtools.workspace = true
+zootr-derive = { workspace = true, optional = true }
+zootr-devtools = { workspace = true, optional = true }
 zootr-edits.workspace = true
 zootr-game.workspace = true
 zootr-ids.workspace = true
@@ -39,5 +45,6 @@ workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
 scratch.workspace = true
+serde_json.workspace = true
 # Its `fixture` is every lower crate's too
 zootr-services = { workspace = true, features = ["fixture"] }

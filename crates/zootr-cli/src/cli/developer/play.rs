@@ -204,7 +204,7 @@ pub(super) fn photo(
         let (target, mut input) = target_input()?;
         let dev = Dev::new(Game::attach(&target)?)?;
         let places = zootr_live::dev::places(romfs)?;
-        let stop = turn::kept(turn::session(), super::running::RENEW);
+        let stop = turn::kept(turn::session(), crate::cli::connect::RENEW);
         let stamp = (
             Some(env!("CARGO_PKG_VERSION").to_owned()),
             installed().ok().flatten(),
@@ -369,7 +369,7 @@ pub(super) fn drill(
     if drills.is_empty() {
         bail!("no drill fits");
     }
-    let turn = turn::harness(turn::session(), super::running::RENEW)?;
+    let turn = turn::harness(turn::session(), crate::cli::connect::RENEW)?;
     with_night(romfs, game, judge.judge()?, dir, |night| {
         night.ladder(&drills, repeat, &turn)
     })
@@ -412,7 +412,7 @@ pub(super) fn gauntlet_run(
     (pristine, sides): (Option<PathBuf>, Option<PathBuf>),
 ) -> Result<()> {
     let session = turn::session();
-    g.turn = Some(turn::harness(session.clone(), super::running::RENEW)?);
+    g.turn = Some(turn::harness(session.clone(), crate::cli::connect::RENEW)?);
     let dir = match out {
         Some(dir) => dir,
         None => play::folder("gauntlet", &format!("{:?}", g.run))?,
@@ -434,10 +434,8 @@ pub(super) fn gauntlet_run(
 
 #[cfg(test)]
 mod tests {
-    use clap::Parser;
-
     use super::*;
-    use crate::cli::args::{Cli, Command};
+    use crate::cli::developer::{Command, parsed};
     use zootr_live::play::Closed;
 
     /// A game whose quit goes as it says.
@@ -476,7 +474,7 @@ mod tests {
     #[test]
     fn quit_takes_the_session() {
         let line = ["zootr", "quit", "--session", "fake-mine"];
-        let Command::Quit { session } = Cli::try_parse_from(line).unwrap().command else {
+        let Command::Quit { session } = parsed(line) else {
             panic!("not a quit");
         };
         assert_eq!(session, "fake-mine");

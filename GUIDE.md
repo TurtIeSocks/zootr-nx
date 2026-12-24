@@ -692,11 +692,11 @@ and generate a seed.
 
 ## The CLI
 
-The app is also the CLI: run it with arguments and it skips the window. From
-a source checkout, run the `zootr` binary:
+The app is also the CLI: run it with arguments and it skips the window. Each
+release has the CLI alone too, as `zootr`. From a source checkout:
 
 ```sh
-cargo run -p zootr-cli -- --game path/to/oot.nup shuffle --help
+cargo run -p zootr-cli --no-default-features -- --game path/to/oot.nup shuffle --help
 ```
 
 `--game` defaults to the dump set in the app, then `dump/oot.nup`.
@@ -708,12 +708,10 @@ cargo run -p zootr-cli -- --game path/to/oot.nup shuffle --help
 | `target` | Add a target from a shared preset, print one to share, fill one in from a folder, or check one |
 | `save` | Read, compare or edit a save slot by flag name |
 | `colors`, `audio` | The palettes and music tracks a seed can use |
-| `live` | Print game values as the running game changes them |
-| `give`, `set` | Give Link an item (with the game's own grant, needs the dev panel seed) or write one value in the running game |
-| `census`, `items`, `flags`, `flag`, `exits`, `spawns`, `cutscenes`, `chest-events`, `effects`, `flow`, `flagmap`, `logic`, `probe`, `ap` | Research: questions about the game's data |
-| `selftest` | Round-trip the game's files through the format code |
-| `set-drop` | Make one placed actor drop a different item |
+| `ap` | Open an Archipelago slot's seed, or connect the running game to its server |
+| `census`, `items`, `exits`, `spawns` | What `shuffle` can name: every placement, item, exit and place to start |
 | `model` | Export a model to glTF, or import a glTF over one as a mod |
-| `mem`, `dev`, `listen`, `gauntlet` | Development: the running game's memory, dev panel requests, its audio and a sweep of every holder |
 
-`zootr help <command>` explains each one.
+`zootr help <command>` explains each one. Without `--no-default-features` a
+build from source also has the developer commands, and uses the play
+harness's targets in place of yours ([CONTRIBUTING.md](CONTRIBUTING.md)).

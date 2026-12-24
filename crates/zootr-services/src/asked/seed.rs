@@ -29,8 +29,8 @@ pub struct SeedArgs {
     /// number: `HASH.Translate.1+=0.2` lifts it 0.2. Repeatable.
     #[arg(long, value_name = "HASH.PATH=VALUE", value_parser = field)]
     pub field: Vec<String>,
-    /// Shuffle nothing: only `--place` changes chests. For the harness:
-    /// every check keeps its own item.
+    /// Shuffle nothing: only `--place` changes chests, and
+    /// every other check keeps its own item.
     #[arg(long)]
     pub vanilla: bool,
     /// A mod: a folder of files in romfs layout (or holding a `romfs/`;

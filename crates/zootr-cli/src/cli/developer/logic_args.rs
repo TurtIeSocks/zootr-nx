@@ -10,7 +10,7 @@ use zootr_logic::rules::LOGIC_DIR;
 
 /// `zootr logic`: what it does with the rule and room files.
 #[derive(Subcommand)]
-pub(super) enum LogicCommand {
+pub enum LogicCommand {
     /// Set one check's name, need or place in its hand rule, where the
     /// rules say it's written, keeping comments and order. A check with no
     /// hand rule gets one in its place's `checks.toml`; one a live room
@@ -276,7 +276,7 @@ pub(super) enum LogicCommand {
 
 /// A spot entry `logic room-add` writes. Spots are `x,y,z`.
 #[derive(Subcommand)]
-pub(super) enum RoomEntry {
+pub enum RoomEntry {
     /// A directed link from a spot in the room to another spot.
     Link {
         #[arg(long, allow_hyphen_values = true)]
@@ -327,14 +327,14 @@ fn flag_hash(s: &str) -> Result<u32, std::num::ParseIntError> {
 mod tests {
     use clap::Parser;
 
-    use super::super::args::{Cli, Command};
     use super::LogicCommand;
+    use crate::cli::args::Cli;
+    use crate::cli::developer::{Command, parsed};
 
     /// What a `zootr logic derive` line asks for: the areas it names,
     /// `--dungeons` and `--all`.
     fn asked(line: &str) -> (Vec<String>, bool, bool) {
-        let cli = Cli::try_parse_from(line.split(' ')).unwrap_or_else(|e| panic!("{e}"));
-        let Command::Logic { edit, .. } = cli.command else {
+        let Command::Logic { edit, .. } = parsed(line.split(' ')) else {
             panic!("not a logic command");
         };
         let Some(LogicCommand::Derive {

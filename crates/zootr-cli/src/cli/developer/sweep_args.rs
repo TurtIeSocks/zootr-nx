@@ -12,7 +12,7 @@ use zootr_live::sweep::gauntlet::hang::Limits;
 
 /// `zootr sweep`.
 #[derive(Args)]
-pub(super) struct SweepArgs {
+pub struct SweepArgs {
     #[command(subcommand)]
     pub(super) report: Option<SweepReport>,
     /// The night's folder.
@@ -53,7 +53,7 @@ pub(super) struct SweepArgs {
 
 /// `sweep report`.
 #[derive(Subcommand)]
-pub(super) enum SweepReport {
+pub enum SweepReport {
     /// Tally a sweep's rows by holder kind and verdict, and its failures by
     /// how the walk and use ended.
     Report {
@@ -75,7 +75,7 @@ pub(super) enum SweepReport {
 
 /// `zootr gauntlet`.
 #[derive(Args)]
-pub(super) struct GauntletArgs {
+pub struct GauntletArgs {
     /// What to run: `places` is the tour alone, `holders` and `items`
     /// one row or column of the grid, `quick` and `full` the tour and
     /// the grid.

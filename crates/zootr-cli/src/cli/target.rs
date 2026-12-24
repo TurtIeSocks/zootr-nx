@@ -49,11 +49,8 @@ pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
                 println!("{line}");
             }
         }
-        TargetCommand::Harness { mark: None } => println!("{}", Config::add_harness()?),
-        TargetCommand::Harness { mark: Some(name) } => {
-            Config::mark_harness(&name)?;
-            println!("{name}");
-        }
+        #[cfg(feature = "developer")]
+        TargetCommand::Developer(command) => super::developer::target(command)?,
     }
     Ok(())
 }

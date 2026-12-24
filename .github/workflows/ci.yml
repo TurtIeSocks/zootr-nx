@@ -82,6 +82,12 @@ jobs:
       - name: cargo clippy
         run: cargo clippy --all-targets ${{ matrix.emu }} -- -D warnings -D clippy::self_named_module_files
 
+      # As a release has them: the step above builds the developer commands
+      # in, and code only they use would go unseen until the release.
+      - name: cargo clippy, without the developer commands
+        if: matrix.emu
+        run: cargo clippy -p zootr-cli -p zootr-app --all-targets --no-default-features -- -D warnings -D clippy::self_named_module_files
+
       # A PR tests on Linux alone. On macOS and Windows the test step was
       # minutes of build for seconds of tests, and main's run after the
       # merge still tests all three (a red one opens the main-red issue).

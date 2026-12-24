@@ -10,9 +10,10 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::dev_args::{DevCommand, MemCommand};
+use crate::cli::connect::{RENEW, attach, stamp};
+use crate::cli::save::named;
 use zootr_content::notice::Shown;
 use zootr_derive::nav::bounds;
-use zootr_game::gamedata;
 use zootr_game::known::ItemName;
 use zootr_live::dev::death::Died;
 use zootr_live::dev::{self, Dev};
@@ -21,16 +22,6 @@ use zootr_live::nav::{act, drive, here, shove};
 use zootr_live::play::{self, Input};
 use zootr_live::{live, recorder};
 use zootr_services::config::{Config, Target, TestSetup};
-
-/// Whether `hash`'s name contains `grep`, or there's no `grep`.
-pub(super) fn named(gd: &gamedata::GameData, grep: Option<&str>, hash: u32) -> bool {
-    grep.is_none_or(|g| gd.name(hash).contains(g))
-}
-
-/// `[mm:ss]` since `start`.
-pub(super) fn stamp(start: std::time::Instant) -> String {
-    live::stamp(start.elapsed().as_secs())
-}
 
 /// The game's GameData values, printed as they change.
 pub(super) fn live(romfs: &Romfs, grep: Option<String>, all: bool, only_named: bool) -> Result<()> {
@@ -50,17 +41,6 @@ pub(super) fn live(romfs: &Romfs, grep: Option<String>, all: bool, only_named: b
             println!("{} {c}", stamp(start));
         }
     }
-}
-
-/// The target's running game, on this session's turn. Only a command
-/// that `plays` it renews the turn: one that only reads lets it lapse.
-pub(super) fn attach(plays: bool) -> Result<live::Game> {
-    let session = zootr_services::turn::session();
-    match plays {
-        true => zootr_services::turn::hold(&session)?,
-        false => zootr_services::turn::sees(&session)?,
-    }
-    live::Game::attach(&Config::load()?.target()?)
 }
 
 /// The configured target, and its way of pressing buttons and pushing the
@@ -100,44 +80,6 @@ pub(super) fn said<T: Display + Serialize>(report: &T, json: bool) -> Result<Str
         true => serde_json::to_string(report)?,
         false => report.to_string(),
     })
-}
-
-/// How often a long-running command renews its hold on the game.
-pub(super) const RENEW: Duration = Duration::from_secs(5 * 60);
-
-/// `zootr ap connect`: the client core on the live game, its notes
-/// printed until the process is stopped.
-pub(super) fn ap_connect(
-    romfs: &Romfs,
-    server: String,
-    slot: Option<String>,
-    password: Option<String>,
-    timings: Option<std::path::PathBuf>,
-) -> Result<()> {
-    use std::io::Write;
-
-    use zootr_ap::client::{self, Room};
-    let mut timings = timings.map(std::fs::File::create).transpose()?;
-    let gd = recorder::gamedata(romfs)?;
-    let mut client = zootr_live::ap::live::installed(romfs, gd.into(), attach(true)?)?;
-    let room = Room {
-        server,
-        slot: slot.unwrap_or(client.slot),
-        password,
-    };
-    // Well inside the queue's 15 min lease. The core stops if a renewal
-    // is refused.
-    let stop = zootr_services::turn::kept(zootr_services::turn::session(), RENEW);
-    let start = std::time::Instant::now();
-    client::run(&room, &client.book, &mut client.game, &stop, &mut |note| {
-        if let (Some(f), Some(line)) =
-            (&mut timings, zootr_ap::timing::line(start.elapsed(), &note))
-        {
-            writeln!(f, "{line}").ok();
-        }
-        println!("{} {note}", stamp(start));
-    });
-    Ok(())
 }
 
 pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {

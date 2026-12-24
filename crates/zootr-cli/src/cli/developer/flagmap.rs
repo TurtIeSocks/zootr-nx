@@ -4,7 +4,8 @@ use anyhow::Result;
 use clap::Subcommand;
 use ounce_romfs::Romfs;
 
-use super::running::{attach, said};
+use super::running::said;
+use crate::cli::connect::attach;
 use zootr_logic::flagmap::{self, Dir, Graph, Kind};
 
 /// Each query takes a node as its id (`state:NAME`, `event:FLOW/ENTRY`),

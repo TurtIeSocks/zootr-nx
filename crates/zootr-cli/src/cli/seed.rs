@@ -16,7 +16,7 @@ use zootr_services::playthroughs;
 
 pub(super) fn shuffle(game: &Path, args: Shuffle) -> Result<()> {
     ensure!(
-        !(args.install.hand && args.again > 0),
+        !(args.install.hands_over() && args.again > 0),
         "--hand hands over one seed: leave --again off"
     );
     let first = args.asked.seed.unwrap_or_else(zootr_game::rng::time_seed);
@@ -51,7 +51,7 @@ fn install(
     args: Install,
     file: Option<&Path>,
 ) -> Result<()> {
-    if args.hand {
+    if args.hands_over() {
         zootr_services::turn::hold(&zootr_services::turn::session())?;
         // The one command that takes her side: every load from here on.
         Side::Player.take();
@@ -68,7 +68,10 @@ fn install(
     if let Some(e) = placed.unrecorded {
         return Err(e);
     }
-    match (args.hand, placed.history.filter(|_| placed.installed)) {
+    match (
+        args.hands_over(),
+        placed.history.filter(|_| placed.installed),
+    ) {
         (false, _) => Ok(()),
         (true, Some(id)) => hand(id, file),
         (true, None) => bail!("not installed, so not handed over"),
