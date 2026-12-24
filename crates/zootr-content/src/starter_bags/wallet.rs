@@ -56,18 +56,22 @@ fn stock_entry() -> String {
 /// the hook fills its 200 then (live, 2026-12-09).
 fn opening_writes(rupees: i32) -> [opening::Write; 3] {
     let int = entry::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
+    let single = |action, name, value| opening::Write {
+        action,
+        name,
+        index: None,
+        value,
+    };
     [
-        (
+        single(
             entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
             slot_entry(),
-            opening::NO_LIST,
             flows::string(""),
         ),
-        (int, stock_entry(), opening::NO_LIST, Value::Int(vec![0])),
-        (
+        single(int, stock_entry(), Value::Int(vec![0])),
+        single(
             int,
             flag::PLAYER_STATUS_CURRENT_RUPEE.get().into(),
-            opening::NO_LIST,
             Value::Int(vec![rupees]),
         ),
     ]
@@ -240,9 +244,8 @@ mod tests {
     fn the_opening_sets_the_start_s_rupees_over_the_wallet_s_fill() {
         let rupees = |n| {
             let writes = opening_writes(n);
-            let at = (writes.iter())
-                .find(|(_, name, ..)| name == flag::PLAYER_STATUS_CURRENT_RUPEE.get());
-            at.map(|(action, .., value)| (*action, value.clone()))
+            let at = (writes.iter()).find(|w| w.name == flag::PLAYER_STATUS_CURRENT_RUPEE.get());
+            at.map(|w| (w.action, w.value.clone()))
         };
         let int = entry::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
         assert_eq!(rupees(0), Some((int, Value::Int(vec![0]))));

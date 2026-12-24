@@ -70,12 +70,12 @@ pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Result<()>
     if !on.has(Setting::SkipEponaRace) {
         return Ok(());
     }
-    let epona = (
-        entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
-        LINKS_HORSES.to_owned(),
-        0,
-        flows::string(actor::ANIMAL_EPONA_ADULT.get()),
-    );
+    let epona = opening::Write {
+        action: entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
+        name: LINKS_HORSES.to_owned(),
+        index: Some(0),
+        value: flows::string(actor::ANIMAL_EPONA_ADULT.get()),
+    };
     opening::write_data(romfs, rewrites, [epona])
 }
 
