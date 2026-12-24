@@ -16,7 +16,7 @@ use crate::gamedata;
 
 /// The six trap chests: the Water Trial's, the Light Trial's three, the
 /// Spirit Temple's and the Gerudo Training Ground's.
-pub const HASHES: [Check; 6] = [
+pub const CHECKS: [Check; 6] = [
     Check::GanonsCastleWaterTrialLeftChest,
     Check::GanonsCastleLightTrialFirstRightChest,
     Check::GanonsCastleLightTrialSecondLeftChest,
@@ -36,12 +36,12 @@ pub fn opened(hash: u64) -> String {
 
 /// [`opened`], when `hash` is a trap chest.
 pub fn opened_at(hash: u64) -> Option<String> {
-    HASHES.holds(hash).then(|| opened(hash))
+    CHECKS.holds(hash).then(|| opened(hash))
 }
 
 /// Each trap chest `drops` deals.
 fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = u64> + '_ {
-    (HASHES.iter().map(|p| p.hash())).filter(|h| drops.contains_key(h))
+    (CHECKS.iter().map(|p| p.hash())).filter(|h| drops.contains_key(h))
 }
 
 /// Each dealt trap chest and its placement, for the keys
@@ -83,14 +83,14 @@ mod tests {
             .map(|c| c.hash)
             .collect();
         traps.sort();
-        let mut hashes = HASHES.map(|p| p.hash());
+        let mut hashes = CHECKS.map(|p| p.hash());
         hashes.sort();
         assert_eq!(traps, hashes);
     }
 
     #[test]
     fn a_dealt_trap_chest_moves_to_a_hash_of_its_own_with_its_own_flag() {
-        let trap = HASHES[0].hash();
+        let trap = CHECKS[0].hash();
         let drops = HashMap::from([(
             trap,
             Drop {
@@ -100,7 +100,7 @@ mod tests {
         )]);
         let keyed: Vec<_> = keyed(&drops).collect();
         assert_eq!(keyed, [(trap, untrapped(trap))]);
-        assert!(!HASHES.holds(untrapped(trap)));
+        assert!(!CHECKS.holds(untrapped(trap)));
         assert_eq!(opened_at(trap), Some(opened(trap)));
         assert_eq!(opened_at(LIKE.hash()), None);
     }

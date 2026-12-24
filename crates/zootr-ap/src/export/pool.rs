@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
 use ounce_formats::par_map;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::{Ctx, Namer, USEFUL};
@@ -21,21 +22,46 @@ use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{IceTraps, Setting, Settings, choice_id};
 use zootr_logic::keys::KeyModes;
 
+/// How much an item asks of the world's fill, least first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Class {
+    Filler,
+    Trap,
+    Useful,
+    Progression,
+}
+
 /// Items a release shipped that no pool deals any more, with their class
 /// then. Each keeps its id and name (`ap::released`), so players' YAMLs
 /// naming it still load. Weird Egg ✅ holds the cucco now (`gifts::egg`).
-const RETIRED: [(&ItemName, &str); 1] = [(item::WEIRD_EGG, "progression")];
+const RETIRED: [(&ItemName, Class); 1] = [(item::WEIRD_EGG, Class::Progression)];
 
 /// Each pool item's count in each seed, by its AP name: the pool before
 /// the trade, then what settings add, which the world trades in for
 /// rupees itself (`pool::swap_in`). Which rupee depends on every
 /// other option, so no row could say it.
 pub(super) struct Counted<'s> {
-    /// Keyed by name, whether the trade may take it (a chest's rupee, not
-    /// a pot's, though both share a name) and whether a trap may.
-    counts: BTreeMap<(&'s str, bool, bool), (Vec<u32>, ItemName)>,
+    counts: BTreeMap<Key<'s>, Count>,
     /// In `pool::added`'s order, the order the world trades them.
-    added: Vec<(&'s str, (Vec<u32>, ItemName))>,
+    added: Vec<(&'s str, Count)>,
+}
+
+/// What a pool row is keyed by, in the order that sorts the rows.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Key<'s> {
+    name: &'s str,
+    /// Whether the trade may take it: a chest's rupee, not a pot's, though
+    /// both share a name.
+    junk: bool,
+    /// Whether a trap may.
+    trappable: bool,
+}
+
+/// An item's count in each seed.
+struct Count {
+    per_seed: Vec<u32>,
+    actor: ItemName,
 }
 
 impl<'s> Counted<'s> {
@@ -62,7 +88,12 @@ impl<'s> Counted<'s> {
             let before = (seed.dealt.before.iter()).map(|raw| {
                 let actor = *names::same(raw);
                 let name = names::dealt(&actor, false, &modes)?;
-                Ok(((name, junk_actor(raw), seed.trappable.contains(raw)), actor))
+                let key = Key {
+                    name,
+                    junk: junk_actor(raw),
+                    trappable: seed.trappable.contains(raw),
+                };
+                Ok((key, actor))
             });
             // Added items follow the seed's own settings, not the twin's:
             // a Magic Meter joins the pool for a progressive seed even with
@@ -82,23 +113,27 @@ impl<'s> Counted<'s> {
             added: Vec::new(),
         };
         let each: Vec<usize> = (0..seeds.len()).collect();
+        let none = |actor| Count {
+            per_seed: vec![0; seeds.len()],
+            actor,
+        };
         for (n, named) in par_map(&each, named).into_iter().enumerate() {
             let (before, added) = named?;
             for (key, actor) in before {
-                let name = key.0;
-                let row = (counted.counts.entry(key)).or_insert((vec![0; seeds.len()], actor));
-                ensure!(row.1 == actor, "{name} names two items");
-                row.0[n] += 1;
+                let name = key.name;
+                let row = counted.counts.entry(key).or_insert_with(|| none(actor));
+                ensure!(row.actor == actor, "{name} names two items");
+                row.per_seed[n] += 1;
             }
             for (name, actor) in added {
                 let at = match counted.added.iter().position(|(n, _)| *n == name) {
                     Some(at) => at,
                     None => {
-                        counted.added.push((name, (vec![0; seeds.len()], actor)));
+                        counted.added.push((name, none(actor)));
                         counted.added.len() - 1
                     }
                 };
-                counted.added[at].1.0[n] += 1;
+                counted.added[at].1.per_seed[n] += 1;
             }
         }
         Ok(counted)
@@ -114,26 +149,34 @@ impl<'s> Counted<'s> {
     ) -> Result<(Vec<Value>, Vec<Value>)> {
         let mut items: Vec<Value> = Vec::new();
         let mut pool = Vec::new();
-        let rows = (self.counts.iter()).map(|((n, junk, trap), c)| (*n, c, *junk, *trap, false));
-        let added_rows = self.added.iter().map(|(n, c)| (*n, c, false, false, true));
+        let rows = (self.counts.iter()).map(|(&key, c)| (key, c, false));
+        let added_rows = self.added.iter().map(|&(name, ref c)| {
+            let key = Key {
+                name,
+                junk: false,
+                trappable: false,
+            };
+            (key, c, true)
+        });
         let rows: Vec<_> = rows.chain(added_rows).collect();
         // Each row's sum reads every variant under every assignment of the
         // options that change it, and no other row: they're summed at once.
-        let summed = par_map(&rows, |(_, (count, _), ..)| {
+        let summed = par_map(&rows, |(_, count, _)| {
             let counts = Counts {
-                base: count[0],
-                by_variant: &count[1..],
+                base: count.per_seed[0],
+                by_variant: &count.per_seed[1..],
             };
             sums(cx.domains, cx.variants, &counts)
         });
         let mut keys: BTreeMap<&str, &ItemName> = BTreeMap::new();
         let class = |name: &str| match () {
-            _ if used.contains(name) => "progression",
-            _ if USEFUL.contains(&name) => "useful",
-            _ => "filler",
+            _ if used.contains(name) => Class::Progression,
+            _ if USEFUL.contains(&name) => Class::Useful,
+            _ => Class::Filler,
         };
         let rows = rows.into_iter().zip(summed);
-        for ((name, (_, actor), is_junk, is_trappable, is_added), (base, adds)) in rows {
+        for ((key, count, added), (base, adds)) in rows {
+            let (name, actor) = (key.name, &count.actor);
             if !items.iter().any(|i| i["name"] == name) {
                 // A line's key level keeps its first id for the line's name.
                 let line = names::line(actor)?;
@@ -157,13 +200,13 @@ impl<'s> Counted<'s> {
                     .map(|(n, when)| json!({ "count": n, "when": when }));
                 row["adds"] = adds.collect();
             }
-            if is_added {
+            if added {
                 row["added"] = true.into();
             }
-            if is_junk {
+            if key.junk {
                 row["junk"] = true.into();
             }
-            if is_trappable {
+            if key.trappable {
                 row["trappable"] = true.into();
             }
             pool.push(row);
@@ -176,7 +219,7 @@ impl<'s> Counted<'s> {
         // The traps the world swaps in for its trappable items.
         let trap = ice_traps::pooled();
         let name = cx.names.item(&trap)?;
-        items.push(json!({ "id": ids.item(&trap), "name": name, "class": "trap" }));
+        items.push(json!({ "id": ids.item(&trap), "name": name, "class": Class::Trap }));
         for (actor, class) in RETIRED {
             let name = cx.names.item(actor)?;
             items.push(json!({ "id": ids.item(actor), "name": name, "class": class }));
@@ -193,11 +236,11 @@ impl<'s> Counted<'s> {
                     .find(|(n, _)| *n == s.name)
                     .map(|(_, c)| c);
                 let pooled = (self.counts.iter())
-                    .find(|((n, ..), _)| *n == s.name)
+                    .find(|(k, _)| k.name == s.name)
                     .map(|(_, c)| c);
-                if let Some((_, actor)) = pooled.or(added) {
+                if let Some(count) = pooled.or(added) {
                     ensure!(
-                        actor.get() == s.item,
+                        count.actor.get() == s.item,
                         "{} names both an item and another's event",
                         s.name
                     );

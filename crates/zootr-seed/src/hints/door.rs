@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::area::Arrivals;
-use super::{Hint, Kind, Place, article, subject};
+use super::{Hint, Kind, Place, phrase, subject};
 use crate::entrances::{Entrances, Exit, Kind as ExitKind, Role, Shuffle, Table};
 use crate::rng::Rng;
 use crate::settings::NewGame;
@@ -200,10 +200,7 @@ pub fn line(rel: &str, from: (&str, &str), vanilla: (&str, &str), to: (&str, &st
 /// `to the Lost Woods`, or `into Jabu-Jabu's Belly` for an area whose name
 /// says "Inside" already.
 fn toward((label, name): (&str, &str)) -> String {
-    match name.strip_prefix("Inside ") {
-        Some(rest) => format!("into {rest}"),
-        None => format!("to {}{name}", article(label)),
-    }
+    phrase(label, name, "to", "into")
 }
 
 #[cfg(test)]

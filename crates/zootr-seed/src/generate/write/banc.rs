@@ -38,6 +38,8 @@ pub(super) struct Banc<'p, 'a> {
     /// A loud holder's copies, which get nodes of their own instead.
     loud: Vec<(u64, u64)>,
     creators: HashMap<u64, Vec<(String, usize)>>,
+    /// The dealt signs, by hash.
+    signs: HashMap<u64, &'p crate::signs::Sign>,
     /// Each step copy that stands by its module's own gate instead, so it gets
     /// no name in the group and no node (`pickups::nodes::gates`).
     unbound: HashSet<u64>,
@@ -67,11 +69,12 @@ impl<'p, 'a> Banc<'p, 'a> {
         fields: &'p [String],
     ) -> Result<Self> {
         let (romfs, pieces, steps) = (parts.romfs, &parts.reads.pieces, &parts.steps);
-        let (cows, signs) = (&parts.reads.cows, &parts.reads.signs);
+        let cows = &parts.reads.cows;
+        let signs: HashMap<u64, _> = parts.reads.signs.iter().map(|s| (s.hash, s)).collect();
         let chest_drops = (parts.drops.iter())
             .filter(|(h, _)| !pieces.iter().any(|p| p.hash == **h))
             .filter(|(h, _)| !cows.iter().any(|c| c.hash() == **h))
-            .filter(|(h, _)| !signs.iter().any(|s| s.hash == **h))
+            .filter(|(h, _)| !signs.contains_key(h))
             .filter(|(h, _)| **h != goron_pot::HASH)
             .map(|(h, d)| (*h, d.clone()))
             .collect();
@@ -114,6 +117,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             ran,
             loud,
             creators,
+            signs,
             unbound,
             wiring: pickups::nodes::Wiring::default(),
             tabled,
@@ -166,7 +170,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         edited |= entrances::Shuffle::of(new_game).interiors
             && entrances::let_out::place(romfs, &rel, root)?;
         // Before the fields too, so each sign's twin keeps its vanilla read.
-        edited |= crate::signs::place(root, &parts.reads.signs)? > 0;
+        edited |= crate::signs::place(root, &self.signs)? > 0;
         // Before the step gates and the fields, which give each seat its
         // gate and its pickup.
         edited |= parts.seats.place(root)?;

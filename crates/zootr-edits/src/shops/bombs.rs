@@ -8,7 +8,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
-use crate::flows::{self, GAME_DATA, IS_EXP, Rewrites, events, param};
+use crate::flows::{self, GAME_DATA, IS_EXP, Rewrites, running_on};
 use crate::known::{entry, flag, flow};
 
 /// Has the shop's check before a sale skip its bombs question.
@@ -19,12 +19,9 @@ pub fn write(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 /// The bombs question the check before a sale asks.
 fn question(flow: &Flowchart) -> Result<Option<u16>> {
     let checks = flows::reachable(flow, entry::SELECT_ITEM_CHECK_AVAILABLE)?;
-    let asks: Vec<u16> = (events(flow, IS_EXP).into_iter())
-        .filter(|(e, p)| {
-            checks.contains(e)
-                && param(p, GAME_DATA) == Some(flag::GET_STONE_OF_FIRE_IS_COMPLETED_EXP.get())
-        })
-        .map(|(e, _)| e)
+    let fire = flag::GET_STONE_OF_FIRE_IS_COMPLETED_EXP.get();
+    let asks: Vec<u16> = (running_on(flow, IS_EXP, GAME_DATA, fire).into_iter())
+        .filter(|e| checks.contains(e))
         .collect();
     ensure!(
         asks.len() <= 1,

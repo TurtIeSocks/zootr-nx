@@ -40,10 +40,10 @@ pub struct Tracker {
     /// he collects it (`picked::known_flag`). Only the known-able checks: a
     /// breakable's break or a pickup lying in the open's reach.
     known: HashMap<u64, Flag>,
-    /// Flags that check a spot beside its own: its stand-ins' taken Bools,
-    /// set without the hook (`pickups::taken`), and for one given at the
-    /// start, the opening's ([`flags::started`]).
-    taken: Vec<(u64, Flag)>,
+    /// Flags that check a spot beside its own, by spot: its stand-ins'
+    /// taken Bools, set without the hook (`pickups::taken`), and for one
+    /// given at the start, the opening's ([`flags::started`]).
+    taken: HashMap<u64, Vec<Flag>>,
     /// Tracked flags that are set.
     on: HashSet<Flag>,
     checked: BTreeSet<u64>,
@@ -204,11 +204,14 @@ impl Tracker {
             })
             .collect();
         let given = spots.iter().filter(|s| s.given);
-        let taken = (spots.iter())
+        let mut taken: HashMap<u64, Vec<Flag>> = HashMap::new();
+        for (spot, flag) in (spots.iter())
             .flat_map(|s| s.taken.iter().map(|t| (s.hash, Flag::Bool(murmur3(t)))))
             .chain(spots.iter().flat_map(|s| flags::seat_keys(gd, s)))
             .chain(given.map(|s| (s.hash, flags::started())))
-            .collect();
+        {
+            taken.entry(spot).or_default().push(flag);
+        }
         Ok(Self {
             flags,
             known,
@@ -236,7 +239,7 @@ impl Tracker {
     pub fn flags(&self) -> impl Iterator<Item = Flag> + '_ {
         let doors = self.doors.iter().map(|(_, f)| Flag::Bool(*f));
         let stones = self.stones.iter().map(|(_, f)| Flag::Bool(*f));
-        let taken = self.taken.iter().map(|(_, f)| *f);
+        let taken = self.taken.values().flatten().copied();
         (self.flags.values().copied())
             .chain(self.known.values().copied())
             .chain(taken)
@@ -263,8 +266,8 @@ impl Tracker {
     /// Every flag that ticks spot `hash`: its own, then the rest
     /// ([`Tracker::taken`]).
     pub fn ticks(&self, hash: u64) -> impl Iterator<Item = Flag> + '_ {
-        let taken = self.taken.iter().filter(move |&&(s, _)| s == hash);
-        self.flag(hash).into_iter().chain(taken.map(|&(_, f)| f))
+        let taken = self.taken.get(&hash).into_iter().flatten();
+        self.flag(hash).into_iter().chain(taken.copied())
     }
 
     /// Takes every flag from `set`, a save or values read live.
@@ -307,7 +310,7 @@ impl Tracker {
 
     fn flips(&mut self) -> Flips {
         let game: BTreeSet<u64> = (self.flags.iter().map(|(&s, &f)| (s, f)))
-            .chain(self.taken.iter().copied())
+            .chain((self.taken.iter()).flat_map(|(&s, fs)| fs.iter().map(move |&f| (s, f))))
             .filter(|(_, f)| self.on.contains(f))
             .map(|(s, _)| s)
             .collect();

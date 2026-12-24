@@ -309,7 +309,7 @@ pub fn build(
             never: world.never(c.hash),
             refused: match left_out {
                 Some(_) => Vec::new(),
-                None => refused(c, &items, &new_game),
+                None => refused(c, &items, &ctx),
             },
             left_out,
             tracker: tracker.flag(c.hash).map(|f| f.to_string()),
@@ -430,10 +430,9 @@ pub fn print(ledger: &Ledger, unknown: bool) -> Result<()> {
 /// Each item of the pool `c` refuses, and why: the shuffle's refusals,
 /// then logic's where it asks for all a dungeon's keys (keys kept out of
 /// their own dungeon). Counted room by room, a refusal is logic's own.
-fn refused(c: &ItemCheck, items: &BTreeSet<ItemName>, new_game: &NewGame) -> Vec<Refused> {
-    let ctx = crate::rules::Ctx::unrolled(new_game);
+fn refused(c: &ItemCheck, items: &BTreeSet<ItemName>, ctx: &crate::rules::Ctx) -> Vec<Refused> {
     let need = (!crate::key_rooms::by_room(c))
-        .then(|| crate::keys::dungeon_need(c, &ctx))
+        .then(|| crate::keys::dungeon_need(c, ctx))
         .flatten();
     let own_key = |item: &str| matches!(&need, Some(Need::Items { actors, .. }) if actors.iter().any(|a| a == item));
     (items.iter())

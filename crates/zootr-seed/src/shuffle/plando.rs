@@ -1,7 +1,7 @@
 //! Plando's placements: what a plando and the settings pin before the
 //! deal, each at the level the pool holds it.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail};
 
@@ -35,9 +35,11 @@ impl<'a> Dealer<'a, '_> {
     pub(super) fn plando(&self) -> Result<Vec<Placement<'a>>> {
         let mut placed = Vec::new();
         let mut seen = HashSet::new();
+        // Reversed, so a hash's first check wins.
+        let checks: HashMap<u64, _> = self.checks.iter().rev().map(|c| (c.hash, c)).collect();
         for (&hash, item) in self.fixed {
             let main = crate::pickups::variants::canonical(hash);
-            let check = self.checks.iter().find(|c| c.hash == main);
+            let check = checks.get(&main).copied();
             let check = check.with_context(|| format!("no check with hash {hash}"))?;
             let item = self.pinned(item)?;
             if !seen.insert(main) {

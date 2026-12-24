@@ -11,13 +11,12 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, BymlMap, EventKind, Fields, Flowchart, Link};
+use anyhow::{Context, Result};
+use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
-use crate::checks::{DYNAMIC, GYAML, actors, actors_mut, str_field};
 use crate::flows::{self, Bools, GAME_DATA, IS_BOOL, Rewrites};
-use crate::known::{ActorName, EntryName, FlagName, actor, entry, field, flag, item, map};
+use crate::known::{ActorName, EntryName, FlagName, actor, entry, field, flag, item};
 
 /// Dampé's flow.
 const DAMPE: &ActorName = actor::NPC_HYLIA_DAMPE_001;
@@ -37,20 +36,13 @@ const DIG_OUT: (&ActorName, &EntryName) = (DAMPE, entry::EVENT_MINI_GAME_DIGGING
 const CLOSE_RUPEES: (&ActorName, &EntryName) =
     (actor::UI_SYSTEM_ACTOR, entry::EVENT_CLOSE_RUPEE_DISPLAY);
 
-/// The dig soils, all one actor.
-const SOIL: &ActorName = actor::OBJ_GRAVEYARD_DIGGING_HOLE_SOIL_A_01;
-/// The soil type that can hold the piece: the three soils by the demo's
-/// camera locators.
-const BIG_HIT: i32 = 2;
-
 pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, DAMPE, first_dig)
 }
 
 /// Whether event `at` asks whether the piece is found.
 fn asks_found(f: &Flowchart, at: u16) -> bool {
-    (flows::events(f, IS_BOOL).iter())
-        .any(|(i, p)| *i == at && flows::param(p, GAME_DATA) == Some(FOUND.get()))
+    flows::running_on(f, IS_BOOL, GAME_DATA, FOUND.get()).contains(&at)
 }
 
 /// The one call to the flow's own dig demo raising the piece.
@@ -143,13 +135,7 @@ fn first_dig(f: &mut Flowchart) -> Result<()> {
             })
         })
         .collect();
-    if heart.len() != 1 {
-        bail!(
-            "{}'s lottery has {} heart piece outcomes asking the fee, not one",
-            f.name,
-            heart.len()
-        );
-    }
+    flows::one(f, heart, "heart piece outcomes asking the fee")?;
     let bools = Bools::load(f)?;
     let mut asked: BTreeMap<u16, u16> = BTreeMap::new();
     for (n, (_, to)) in cases.into_iter().enumerate() {
@@ -172,50 +158,8 @@ fn first_dig(f: &mut Flowchart) -> Result<()> {
     Ok(())
 }
 
-/// The Banc file the dig soils lie in.
-fn soils_file() -> String {
-    crate::placed::static_file(map::GRAVEYARD, map::GRAVEYARD_CHILD)
-}
-
-/// The fallback, should a plain soil frame the piece's rise badly: every
-/// dig soil in Banc file `rel` gets the big hit soil type, as the three by
-/// the demo's camera locators have. Returns how many changed. Off until a
-/// live test picks it over the rewire alone. Not safe alone: a soil it
-/// changes still links none of the anchors the demo warps Link to.
-#[allow(dead_code)]
-pub(crate) fn big_hit_soils(rel: &str, root: &mut Byml) -> Result<usize> {
-    if rel != soils_file() {
-        return Ok(0);
-    }
-    let soil = |a: &Byml| str_field(a, GYAML) == Some(SOIL.get());
-    let kind = |a: &Byml| {
-        let dynamic = a.look(DYNAMIC)?;
-        dynamic.look(field::SOIL_TYPE).cloned()
-    };
-    let big = (actors(root)?.iter())
-        .filter(|a| soil(a))
-        .filter_map(kind)
-        .find(|t| t.as_int::<i32>().ok() == Some(BIG_HIT))
-        .with_context(|| format!("no big hit soil in {rel}"))?;
-    let mut changed = 0;
-    for a in actors_mut(root)?.iter_mut().filter(|a| soil(a)) {
-        if kind(a).as_ref() == Some(&big) {
-            continue;
-        }
-        let placement = a.as_mut_map()?;
-        if placement.get(DYNAMIC).is_none() {
-            placement.insert(DYNAMIC.into(), Byml::Map(BymlMap::default()));
-        }
-        let dynamic = placement.get_mut(DYNAMIC).context("no Dynamic")?;
-        (dynamic.as_mut_map()?).insert(field::SOIL_TYPE.get().into(), big.clone());
-        changed += 1;
-    }
-    Ok(changed)
-}
-
 #[cfg(test)]
 mod tests {
-    use ounce_formats::BymlDoc;
 
     use super::super::tests::{dealt, fake, on, written};
     use super::super::walk::Walk;
@@ -335,33 +279,5 @@ mod tests {
             panic!("outcomes {prized:?} give the prize");
         };
         assert!(asked_fee(&f, &dig(&f, heart, false)));
-    }
-
-    #[test]
-    fn the_fallback_makes_every_soil_a_big_hit() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let rel = soils_file();
-        let mut doc = BymlDoc::parse(&romfs.read(&rel).unwrap()).unwrap();
-        let kinds = |root: &Byml| -> Vec<Option<i32>> {
-            (actors(root).unwrap().iter())
-                .filter(|a| str_field(a, GYAML) == Some(SOIL.get()))
-                .map(|a| {
-                    let dynamic = a.look(DYNAMIC)?;
-                    let t = dynamic.look(field::SOIL_TYPE)?;
-                    t.as_int::<i32>().ok()
-                })
-                .collect()
-        };
-        let before = kinds(&doc.root);
-        let big = before.iter().filter(|k| **k == Some(BIG_HIT)).count();
-        assert!(big > 0 && big < before.len(), "{before:?}");
-        let changed = big_hit_soils(&rel, &mut doc.root).unwrap();
-        assert_eq!(changed, before.len() - big);
-        assert!(kinds(&doc.root).iter().all(|k| *k == Some(BIG_HIT)));
-        // Another map is left alone.
-        let elsewhere = rel.replace(map::GRAVEYARD_CHILD.get(), "Elsewhere");
-        assert_eq!(big_hit_soils(&elsewhere, &mut doc.root).unwrap(), 0);
     }
 }

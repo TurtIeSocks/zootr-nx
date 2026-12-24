@@ -128,15 +128,18 @@ const THE: &[&MapName] = &[
 /// preposition and article its name takes. A name that says "Inside"
 /// already, and the Great Deku Tree, are gone inside.
 pub(crate) fn whereabouts(label: &str, name: &str) -> String {
-    if let Some(rest) = name.strip_prefix("Inside ") {
-        return format!("inside {rest}");
-    }
     let inside = *map::INSIDE_THE_DEKU_TREE == *label;
-    format!(
-        "{} {}{name}",
-        if inside { "inside" } else { "in" },
-        article(label)
-    )
+    let at = if inside { "inside" } else { "in" };
+    phrase(label, name, at, "inside")
+}
+
+/// Area `label`, named `name`, after `prep` and its article, or after
+/// `into` in place of the "Inside" its name already says.
+pub(crate) fn phrase(label: &str, name: &str, prep: &str, into: &str) -> String {
+    match name.strip_prefix("Inside ") {
+        Some(rest) => format!("{into} {rest}"),
+        None => format!("{prep} {}{name}", article(label)),
+    }
 }
 
 /// The article the English name of area `label` takes: "the " or nothing.

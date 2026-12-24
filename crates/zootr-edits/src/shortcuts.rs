@@ -123,7 +123,7 @@ impl Made {
     }
 }
 
-/// The three graphs' dungeons with their ways open.
+/// The three dungeons whose ways are in graphs, with those ways open.
 pub fn write(builder: &mut ModBuilder) -> Result<()> {
     for made in &MADE {
         let module = logic(made.graph);
@@ -175,8 +175,7 @@ mod tests {
                 .map(|(name, _)| node(&is, key, name).unwrap())
                 .collect();
             for (&at, (name, on)) in ours.iter().zip(made.nodes) {
-                let inputs = &is.nodes[at].inputs;
-                let set = |n: &Name| inputs.iter().find(|i| i.name == *n);
+                let set = |n: &Name| is.nodes[at].input(n.get());
                 let create = set(field::LOGIC_CREATE).or(set(field::PREFAB_ALL_CREATE));
                 let create = create.unwrap();
                 assert!(create.sources.is_empty(), "{name} reads a link");

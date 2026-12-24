@@ -17,19 +17,25 @@ use crate::per_dump::PerDump;
 /// The pause-map areas of each stone in `names`, the stones' order: where
 /// it stands in each map placing it. None for a stone no map places.
 pub fn of_stones(romfs: &Romfs, names: &[String]) -> Result<Vec<BTreeSet<String>>> {
-    let regions = every(romfs)?;
-    let pins = crate::map::pins::stones(romfs, &HashMap::new())?;
-    Ok(names
-        .iter()
-        .map(|name| {
-            (pins.iter().filter(|p| p.name == *name))
-                .map(|pin| {
-                    let at = stands(pin.room.as_deref(), pin.at);
-                    area_at(&regions, &pin.map, at, &pin.area)
-                })
-                .collect()
-        })
+    let placed = stone_areas(romfs)?;
+    Ok((names.iter())
+        .map(|name| placed.get(name).cloned().unwrap_or_default())
         .collect())
+}
+
+/// Each placed stone's areas, by its name. Read once a dump.
+fn stone_areas(romfs: &Romfs) -> Result<Arc<HashMap<String, BTreeSet<String>>>> {
+    static KEPT: PerDump<Arc<HashMap<String, BTreeSet<String>>>> = PerDump::new();
+    KEPT.get(romfs, || {
+        let regions = every(romfs)?;
+        let mut out: HashMap<String, BTreeSet<String>> = HashMap::new();
+        for pin in crate::map::pins::stones(romfs, &HashMap::new())? {
+            let at = stands(pin.room.as_deref(), pin.at);
+            let area = area_at(&regions, &pin.map, at, &pin.area);
+            out.entry(pin.name).or_default().insert(area);
+        }
+        Ok(Arc::new(out))
+    })
 }
 
 /// The pause-map area of each of `spots`, by hash: the area the game's

@@ -111,10 +111,7 @@ pub fn offline(
 /// One metric of one run, as the TSV keeps it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {
-    pub date: String,
-    pub commit: String,
-    pub target: String,
-    pub room: String,
+    pub run: RunInfo,
     pub preset: String,
     pub locations: usize,
     pub metric: String,
@@ -125,10 +122,7 @@ pub struct Row {
 impl Row {
     pub fn new(run: &RunInfo, preset: &str, locations: usize, s: &Sample) -> Self {
         Self {
-            date: run.date.clone(),
-            commit: run.commit.clone(),
-            target: run.target.clone(),
-            room: run.room.clone(),
+            run: run.clone(),
             preset: preset.to_owned(),
             locations,
             metric: s.metric.to_owned(),
@@ -140,10 +134,10 @@ impl Row {
     pub fn line(&self) -> String {
         format!(
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}",
-            self.date,
-            self.commit,
-            self.target,
-            self.room,
+            self.run.date,
+            self.run.commit,
+            self.run.target,
+            self.run.room,
             self.preset,
             self.locations,
             self.metric,
@@ -169,10 +163,12 @@ impl Row {
             return None;
         };
         Some(Self {
-            date: date.into(),
-            commit: commit.into(),
-            target: target.into(),
-            room: room.into(),
+            run: RunInfo {
+                date: date.into(),
+                commit: commit.into(),
+                target: target.into(),
+                room: room.into(),
+            },
             preset: preset.into(),
             locations: locations.parse().ok()?,
             metric: metric.into(),
@@ -182,10 +178,13 @@ impl Row {
     }
 
     fn same(&self, other: &Self) -> bool {
-        (self.metric == other.metric)
-            & (self.target == other.target)
-            & (self.room == other.room)
-            & (self.preset == other.preset)
+        let key = (&self.metric, &self.run.target, &self.run.room, &self.preset);
+        key == (
+            &other.metric,
+            &other.run.target,
+            &other.run.room,
+            &other.preset,
+        )
     }
 }
 
@@ -234,6 +233,7 @@ pub fn rows_there(there: &There, presets: &[String], seed: u64, offline: bool) -
 }
 
 /// What every row of one run shares.
+#[derive(Clone, Debug, PartialEq)]
 pub struct RunInfo {
     pub date: String,
     pub commit: String,
@@ -342,10 +342,12 @@ mod tests {
 
     fn row(metric: &str, median_ms: f64) -> Row {
         Row {
-            date: "2026-11-23 10:00".into(),
-            commit: "abc1234".into(),
-            target: "mac".into(),
-            room: "none".into(),
+            run: RunInfo {
+                date: "2026-11-23 10:00".into(),
+                commit: "abc1234".into(),
+                target: "mac".into(),
+                room: "none".into(),
+            },
             preset: "all-on".into(),
             locations: 400,
             metric: metric.into(),

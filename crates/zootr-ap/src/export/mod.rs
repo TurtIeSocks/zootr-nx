@@ -26,6 +26,8 @@ use super::seed::{
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
 pub(super) use namer::Namer;
+#[cfg(test)]
+pub(crate) use pool::Class;
 use zootr_edits::narrowing::{allowed, is_dungeon};
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::ItemName;

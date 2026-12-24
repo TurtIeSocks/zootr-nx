@@ -10,6 +10,7 @@ use crate::checks::{DYNAMIC, GYAML, actors, banc_area, bancs, hash_of, str_field
 use crate::gifts::GIFTS;
 use crate::known::{FlowName, Name, actor, field, flow, scene};
 use crate::opening;
+use crate::per_dump::PerDump;
 
 /// Givers no name leads to, by the gift's flow: what marks where it's
 /// given, an actor, a spot or the event a placement starts.
@@ -207,8 +208,14 @@ const MARKED: &[(&FlowName, &[&Name])] = &[
 /// Each gift's givers, by gift hash: in the gift's area, the placements
 /// [`MARKED`] names for its flow, else those of the actor its flow is named
 /// for, else of the requests that start it, else the same for the flow that
-/// calls it.
+/// calls it. Read once a dump.
 pub fn givers(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
+    static KEPT: PerDump<HashMap<u64, Vec<u64>>> = PerDump::new();
+    KEPT.get(romfs, || read(romfs))
+}
+
+/// [`givers`], read anew.
+fn read(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
     // Every placement by its area and each name it goes by: its actor's,
     // its spot's, and the event it starts or gives.
     let mut named: HashMap<(String, String), Vec<u64>> = HashMap::new();

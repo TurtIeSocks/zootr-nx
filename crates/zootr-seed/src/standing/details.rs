@@ -70,7 +70,11 @@ impl Standing {
                     && (!held || l.need.ever(era))
             })
         };
-        let ever = |era: Era| at(era, true).or_else(|| at(era, false));
+        let [child, adult] = Era::BOTH.map(|e| at(e, true).or_else(|| at(e, false)));
+        let ever = |era: Era| match era {
+            Era::Child => child,
+            Era::Adult => adult,
+        };
         let eras: Vec<Era> = Era::BOTH
             .into_iter()
             .filter(|e| ever(*e).is_some())

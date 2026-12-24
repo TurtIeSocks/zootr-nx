@@ -9,7 +9,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use super::slots;
+use super::{is_shop_param, slots};
 use crate::gamedata::Op;
 use crate::known::{ItemName, entry, field, item};
 use crate::shows::owned;
@@ -40,11 +40,10 @@ pub fn exps() -> Vec<(String, Vec<Op>)> {
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let slots = slots(romfs)?;
     let keepers: BTreeSet<&String> = slots.iter().flat_map(|s| &s.keepers).collect();
-    let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
     let mut found: BTreeSet<&ItemName> = BTreeSet::new();
     for keeper in keepers {
         let pack = ActorPack::load(romfs, keeper)?;
-        for param in pack.files().into_iter().filter(|f| f.ends_with(&suffix)) {
+        for param in pack.files().into_iter().filter(|f| is_shop_param(f)) {
             let data = pack.raw(&param).context("a listed file")?;
             let Some((_, sold)) = gated(data)? else {
                 continue;
@@ -99,6 +98,7 @@ fn gated(data: &[u8]) -> Result<Option<(Vec<u8>, Vec<&'static ItemName>)>> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::entry_at;
     use super::*;
     use crate::actors::pouch_actor;
     use crate::game::{dev_dump, read_built};
@@ -110,7 +110,6 @@ mod tests {
     /// What each of `slot`'s keepers sells at its index, and what releases
     /// it, in the mod at `dir`.
     fn sells(romfs: &Romfs, dir: &Path, slot: &Slot) -> Vec<(Byml, Option<Byml>)> {
-        let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
         let mut out = Vec::new();
         for keeper in &slot.keepers {
             let packed = pack_file(keeper);
@@ -120,17 +119,10 @@ mod tests {
                 false => romfs.read(&packed).unwrap(),
             };
             let pack = Sarc::new(data).unwrap();
-            for file in pack
-                .files()
-                .filter(|f| f.name.is_some_and(|n| n.ends_with(&suffix)))
-            {
-                let doc = BymlDoc::parse(file.data).unwrap();
-                let list = &doc.root.as_map().unwrap()[field::GOODS_LIST.get()];
-                let list = list.as_array().unwrap();
-                let Some(entry) = list.get(slot.goods_index as usize) else {
+            for file in pack.files().filter(|f| f.name.is_some_and(is_shop_param)) {
+                let Some(entry) = entry_at(file.data, slot.goods_index) else {
                     continue;
                 };
-                let entry = entry.as_map().unwrap();
                 let release = (entry.get(entry::RELEASE.get()))
                     .map(|r| r.as_map().unwrap()[field::RELEASE_GAME_DATA.get()].clone());
                 out.push((entry[field::ACTOR.get()].clone(), release));

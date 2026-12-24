@@ -118,7 +118,7 @@ impl<'a> Shelves<'a> {
             let slot_sold = by_name(&sold::flag(slot), Op::Bool);
             for (of, board) in boards::behind(slot, slots) {
                 let hash = boards::hash(of);
-                let name = format!("ZootrShelf.{hash}");
+                let name = shelf_exp(hash);
                 let program = within(slot.presence.get(&of), slot_sold.clone(), gd)?;
                 shelves.exps.push((name.clone(), program));
                 shelves.gates.insert(hash, name);
@@ -163,7 +163,7 @@ impl<'a> Shelves<'a> {
                     // The slot's own gate still holds: the Kokiri Shop's
                     // goods change once the Deku Tree is done.
                     let program = within(slot.presence.get(&of), program.clone(), gd)?;
-                    let name = format!("ZootrShelf.{hash}");
+                    let name = shelf_exp(hash);
                     shelves.exps.push((name.clone(), program));
                     if let Some(&named) = slot.signs.get(&of) {
                         let copy = copy_hash(named, k);
@@ -249,6 +249,11 @@ impl<'a> Shelves<'a> {
     }
 }
 
+/// The BoolExp gating what stands at `hash` on a shelf.
+fn shelf_exp(hash: u64) -> String {
+    format!("ZootrShelf.{hash}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::signs::COUNTED;
@@ -299,7 +304,7 @@ mod tests {
         .unwrap();
         ours.learn(&own.flag);
         let bang = if own.negated { "!" } else { "" };
-        let exp = ours.expr(&format!("ZootrShelf.{copy}")).unwrap().unwrap();
+        let exp = ours.expr(&shelf_exp(copy)).unwrap().unwrap();
         assert!(exp.starts_with(&format!("{bang}{} && ", own.flag)), "{exp}");
 
         let (_, banc) = (crate::checks::bancs(&romfs).unwrap())
@@ -321,7 +326,7 @@ mod tests {
         for (hash, k) in [(*of, 0), (copy, 1)] {
             let a = placed(hash);
             let gate = crate::world::presence_of(a).unwrap();
-            assert_eq!(gate.flag, format!("ZootrShelf.{hash}"), "step {k}");
+            assert_eq!(gate.flag, shelf_exp(hash), "step {k}");
             assert!(!gate.negated);
             let id = &a.as_map().unwrap()["Phive"].as_map().unwrap()["Placement"]
                 .as_map()

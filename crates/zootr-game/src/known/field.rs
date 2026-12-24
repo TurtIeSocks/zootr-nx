@@ -870,7 +870,6 @@ pub const SMALL_BAG_ACTOR: &Name = &n!(0x7ffc90c9bb8361f3);
 pub const SMALL_KEY: &Name = &n!(0x469053d10941ccfb);
 pub const SMALL_KEY_FOR_EVENT_01: &Name = &n!(0x5645fba06ae17634);
 pub const SMALL_KEY_NUM: &Name = &n!(0xa59933630496fbf9);
-pub const SOIL_TYPE: &Name = &n!(0x857d4a05626bedd2);
 pub const SOLAR_SWITCH: &Name = &n!(0xbcf7c2eccab00a1e);
 pub const SONG_OF_TIME_BLOCK: &Name = &n!(0x4cf36aa22239ca1d);
 pub const SPEAR_ATTACK: &Name = &n!(0x73b015c3c6451c1a);

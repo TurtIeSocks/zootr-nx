@@ -146,7 +146,7 @@ mod tests {
             .collect();
         assert_eq!(areas.len(), 3);
         for area in areas {
-            let input = area.inputs.iter().find(|i| i.name == create).unwrap();
+            let input = area.input(create).unwrap();
             assert!(input.sources.is_empty(), "an area still waits to be made");
         }
     }

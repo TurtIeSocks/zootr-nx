@@ -150,8 +150,7 @@ fn stock_once<'a>(
     let listed = RefCell::new(HashSet::new());
     for (keeper, goods) in keepers {
         let pack = ActorPack::load(romfs, keeper)?;
-        let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
-        for param in pack.files().into_iter().filter(|f| f.ends_with(&suffix)) {
+        for param in pack.files().into_iter().filter(|f| is_shop_param(f)) {
             builder
                 .edit_param(&[keeper], &param, |data| {
                     limited(data, &goods, &mut listed.borrow_mut())
@@ -168,6 +167,20 @@ fn stock_once<'a>(
         );
     }
     Ok(())
+}
+
+/// Whether `file` in a keeper's pack is a shop param.
+fn is_shop_param(file: &str) -> bool {
+    file.ends_with(&format!(".game__component__{}.bgyml", field::SHOP_PARAM))
+}
+
+/// The goods entry at `index` of a shop param, if it has one.
+#[cfg(test)]
+fn entry_at(data: &[u8], index: i32) -> Option<ounce_formats::BymlMap> {
+    let doc = BymlDoc::parse(data).unwrap();
+    let list = &doc.root.as_map().unwrap()[field::GOODS_LIST.get()];
+    let entry = list.as_array().unwrap().get(index as usize)?;
+    Some(entry.as_map().unwrap().clone())
 }
 
 /// A shop param with each of `goods` naming its stand-in, stocked once,
@@ -236,19 +249,15 @@ mod tests {
     #[test]
     fn every_slot_is_kept_and_a_check_slot_sells_its_stand_in_once() {
         let Some(romfs) = dev_dump() else { return };
-        let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
         let params = |keeper: &str| {
             let pack = ActorPack::load(&romfs, keeper).unwrap();
             (pack.files().into_iter())
-                .filter(|f| f.ends_with(&suffix))
+                .filter(|f| is_shop_param(f))
                 .map(|f| pack.raw(&f).unwrap().to_vec())
                 .collect::<Vec<_>>()
         };
         let stock = |data: &[u8], index: i32| {
-            let doc = BymlDoc::parse(data).unwrap();
-            let list = doc.root.as_map().unwrap()[field::GOODS_LIST.get()].clone();
-            let entry = list.as_array().unwrap()[index as usize].clone();
-            let entry = entry.as_map().unwrap().clone();
+            let entry = entry_at(data, index).unwrap();
             let actor = entry[field::ACTOR.get()].as_string().unwrap().to_string();
             let stock = entry.get(field::STOCK_NUM.get());
             (actor, stock.map(|s| s.as_int::<i32>().unwrap()))

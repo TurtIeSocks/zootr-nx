@@ -3487,10 +3487,10 @@ export type Spoiler = {
 	entrances: Door[],
 };
 
-/**  One chest in a seed. */
+/**  One check in a seed. */
 export type Spot = {
 	hash: string,
-	/**  The Banc folder the chest is placed in. */
+	/**  The Banc folder the check is placed in. */
 	area: string,
 	holder: string,
 	vanilla: string,
