@@ -316,10 +316,13 @@ pub(super) fn land(
 /// The textures `palette` lands on by material in the models the layered
 /// `romfs` draws in place of Link's, each with its write and whether a
 /// seed can redraw it: what the Model tab paints beside the palette's own.
-pub fn landed(romfs: &Romfs, palette: &'static Palette) -> Vec<(String, &'static Write, bool)> {
+pub fn landed(
+    romfs: &Romfs,
+    bodies: &Bodies,
+    palette: &'static Palette,
+) -> Vec<(String, &'static Write, bool)> {
     let read = |p: &str| romfs.read(p);
-    let bodies = Bodies::read(&read);
-    let landings = landings(&read, &bodies, [palette]).into_iter();
+    let landings = landings(&read, bodies, [palette]).into_iter();
     let redraws = |texture: &str| {
         let rel = textures::path(texture);
         romfs.layer_of(&rel).is_none()

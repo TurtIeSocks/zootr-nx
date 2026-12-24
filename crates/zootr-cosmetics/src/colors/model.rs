@@ -70,7 +70,7 @@ pub fn mesh(romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String
     let palette = super::palette(id)?;
     let read = |p: &str| romfs.read(p);
     let bodies = Bodies::read(&read);
-    let landed = super::bodies::landed(romfs, palette);
+    let landed = super::bodies::landed(romfs, &bodies, palette);
     let paints = |albedo: &str| {
         let mut textures = palette.writes.iter().filter_map(|w| w.texture());
         textures.any(|t| t.stem() == Some(albedo))

@@ -10,6 +10,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Texture;
 use ounce_romfs::Romfs;
 
+use super::bodies::Bodies;
 use super::files::{Tex, TexKey, stem};
 use super::paint::{self, Part};
 use super::{EFFECTS, Kind, PALETTES, Palette, Picked, SKY_PACK, jobs, model, paint_jobs, palette};
@@ -262,7 +263,10 @@ impl Previews {
         let mut kept = self.landed.lock().unwrap();
         let landed = kept.entry(palette.id);
         landed
-            .or_insert_with(|| Arc::new(super::bodies::landed(romfs, palette)))
+            .or_insert_with(|| {
+                let bodies = Bodies::read(&|p: &str| romfs.read(p));
+                Arc::new(super::bodies::landed(romfs, &bodies, palette))
+            })
             .clone()
     }
 
