@@ -17,7 +17,7 @@ use crate::derive::TORCHES;
 use crate::nav::air::air_boxes;
 use crate::nav::kinds;
 use crate::nav::kinds::seen;
-use zootr_game::known::actor;
+use zootr_game::known::{MapName, actor};
 use zootr_game::placed::{Placement, placements_in, rooms_in};
 use zootr_logic::rules::Book;
 use zootr_logic::rules::kinds::{Kind as Derived, Sets};
@@ -144,7 +144,7 @@ const ON_ZONE: f32 = 1.0;
 const NEAR_ZONE: f32 = 2.0;
 
 /// `map`'s objects and its floor zones, the objects' `zone` indexing them.
-pub fn objects(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Object>, Vec<Zone>)> {
+pub fn objects(romfs: &Romfs, game: &Path, map: &MapName) -> Result<(Vec<Object>, Vec<Zone>)> {
     let zones = zones(romfs, game, map)?;
     let book = Book::load()?;
     let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();

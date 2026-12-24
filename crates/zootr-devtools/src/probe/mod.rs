@@ -9,6 +9,7 @@ use ounce_formats::Texture;
 use ounce_romfs::Romfs;
 
 use zootr_game::items::show;
+use zootr_game::known::MapName;
 
 mod actors;
 mod args;
@@ -137,7 +138,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Objects { map } => objects::objects_of(romfs, game, &map),
         Probe::Hooks { map } => hooks::hooks_of(romfs, game, &map),
         Probe::Parts { map } => parts::parts(romfs, game, &map),
-        Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_deref()),
+        Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_ref()),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::DoorHints => doors::run(romfs),
         Probe::Silver => silver::names(romfs),
@@ -309,7 +310,7 @@ fn write_png(out: &Path, texture: &Texture) -> Result<()> {
 }
 
 /// `map`'s banc files, refused for a map the game doesn't have.
-fn map_files(romfs: &Romfs, map: &str) -> Result<Vec<String>> {
+fn map_files(romfs: &Romfs, map: &MapName) -> Result<Vec<String>> {
     let files = zootr_game::placed::files_of(romfs, map)?;
     ensure!(!files.is_empty(), "no map {map}");
     Ok(files)

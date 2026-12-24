@@ -10,6 +10,7 @@ use zootr_hook::Spot;
 
 use super::{After, Holder, LYING, flag, held, known_flag};
 use crate::checks::{self, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
+use crate::known::MapName;
 
 /// How far, in metres, a flying pot's drop may lie from where it stood
 /// ([`Spot::far`]), when its name is shared and [`alone`] can't let it
@@ -26,7 +27,7 @@ pub(super) const FLYING_REACH: u16 = 32;
 /// sit side by side ([`side_by_side`]). Run once the fields are written,
 /// so each names the shuffled item. `map` is the one `root` places them in.
 pub fn spots(
-    map: &str,
+    map: &MapName,
     root: &Byml,
     holders: &[Holder],
     copies: &[(u64, u64)],
@@ -90,7 +91,7 @@ pub fn spots(
 /// lies on `map` and its [`known_flag`], which Link coming near sets
 /// ([`Spot::revealed`]).
 pub fn walkups(
-    map: &str,
+    map: &MapName,
     root: &Byml,
     holders: &[Holder],
     pieces: &[ItemCheck],
@@ -201,7 +202,7 @@ mod tests {
         );
         place(&mut doc.root, &holders).unwrap();
         checks::set_fields(&mut doc.root, &[field]).unwrap();
-        let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
+        let spots = spots(&MapName::of("FakeHill_Child"), &doc.root, &holders, &[]).unwrap();
         let mine = spots
             .iter()
             .find(|s| s.flag == murmur3(flag(rock.hash)))
@@ -240,7 +241,7 @@ mod tests {
         let flying = pieces.iter().find(|c| FLYING_POTS.holds(c)).unwrap();
         let mut doc = checks::load_banc(&romfs, &flying.file).unwrap();
         place(&mut doc.root, &holders).unwrap();
-        let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
+        let spots = spots(&MapName::of("FakeHill_Child"), &doc.root, &holders, &[]).unwrap();
         let far = |hash| spots.iter().find(|s| s.placed == hash).unwrap().far;
         assert_eq!(far(flying.hash), FLYING_REACH);
         let pot = (pieces.iter())
@@ -371,7 +372,7 @@ mod tests {
         let pieces = LOOSE_KEYS.checks(&romfs).unwrap();
         let key = &pieces[0];
         let doc = checks::load_banc(&romfs, &key.file).unwrap();
-        let spots = walkups("FakeHill_Child", &doc.root, &[], &pieces).unwrap();
+        let spots = walkups(&MapName::of("FakeHill_Child"), &doc.root, &[], &pieces).unwrap();
         assert!(!spots.is_empty());
         for s in &spots {
             // It *is* the item, taken by the game: no flag, no drop, no
@@ -397,7 +398,7 @@ mod tests {
         let drops: HashMap<u64, checks::Dropped> = pieces.iter().map(stepped).collect();
         let holders = holders(&pieces, &drops);
         assert!(
-            walkups("FakeHill_Child", &doc.root, &holders, &pieces)
+            walkups(&MapName::of("FakeHill_Child"), &doc.root, &holders, &pieces)
                 .unwrap()
                 .is_empty()
         );

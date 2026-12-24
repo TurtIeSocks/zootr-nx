@@ -11,7 +11,7 @@ use super::{Edge, Scan, eras_of};
 use crate::entrances::{Kind, Role, Table};
 use crate::holders::silver::Puzzle;
 use crate::keys;
-use crate::known::{field, map};
+use crate::known::{MapName, field, map};
 use crate::rules::silver::need_behind;
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::{self, Era};
@@ -21,9 +21,9 @@ use crate::world::{self, Era};
 /// `adult-jabu-jabu` in its rule shuts it while the setting is off.
 pub fn adult_jabu_door() -> world::Exit {
     world::Exit {
-        from: map::ZORA_FOUNTAIN_ADULT.get().into(),
+        from: *map::ZORA_FOUNTAIN_ADULT,
         era: Era::Adult,
-        to: map::INSIDE_JABU_JABU_BELLY.get().into(),
+        to: *map::INSIDE_JABU_JABU_BELLY,
         to_start: field::INSIDE_JABU_JABU_BELLY_FROM_ZORA_FOUNTAIN
             .get()
             .into(),
@@ -38,9 +38,9 @@ pub fn adult_jabu_door() -> world::Exit {
 }
 
 /// Every arrival point the data's exits land at, by map.
-pub(super) fn arrivals(exits: &BTreeSet<world::Exit>) -> HashSet<(&str, &str)> {
+pub(super) fn arrivals(exits: &BTreeSet<world::Exit>) -> HashSet<(MapName, &str)> {
     (exits.iter())
-        .map(|e| (e.to.as_str(), e.to_start.as_str()))
+        .map(|e| (e.to, e.to_start.as_str()))
         .collect()
 }
 
@@ -52,8 +52,8 @@ pub(super) fn arrival<'a>(
     t: &'a crate::entrances::Exit,
     copy: Era,
     era: Era,
-    arrivals: &HashSet<(&str, &str)>,
-) -> Option<(&'a str, &'a str)> {
+    arrivals: &HashSet<(MapName, &str)>,
+) -> Option<(MapName, &'a str)> {
     let to = t.lands_at(copy, era)?;
     arrivals.contains(&to).then_some(to)
 }
@@ -91,7 +91,7 @@ pub(super) fn edges(
     book: &Book,
     ctx: &Ctx,
     scan: &Scan,
-    alternatives: &BTreeMap<String, String>,
+    alternatives: &BTreeMap<MapName, String>,
     exits: &BTreeSet<world::Exit>,
     table: &Table,
     rooms: &super::rooms::RoomPlaces,
@@ -105,7 +105,7 @@ pub(super) fn edges(
     if let Some(stale) = book
         .alternatives
         .iter()
-        .find(|a| !alternatives.contains_key(&a.place))
+        .find(|a| !alternatives.contains_key(&MapName::of(&a.place)))
     {
         bail!("{} has an alternative rule but no alternative", stale.place);
     }
@@ -208,7 +208,7 @@ pub(super) fn edges(
                     };
                     (to, start, inside, hidden)
                 }
-                None => (e.to.as_str(), e.to_start.as_str(), None, false),
+                None => (e.to, e.to_start.as_str(), None, false),
             };
             if let Some(inside) = inside {
                 theirs = inside.clone();
@@ -221,7 +221,8 @@ pub(super) fn edges(
             }
             // An exit behind a silver rupee door asks for the puzzle's rupees.
             let room = rooms.exit_room(&e.from, &e.to, &e.to_start);
-            let behind = |p: &Puzzle| p.map == e.from && room.is_some_and(|r| p.rooms.contains(&r));
+            let behind =
+                |p: &Puzzle| *p.map == e.from && room.is_some_and(|r| p.rooms.contains(&r));
             if let Some(rupees) = need_behind(behind, ctx) {
                 own = Need::All(vec![own, rupees.clone()]);
                 need = Need::All(vec![need, rupees]);
@@ -246,12 +247,12 @@ pub(super) fn edges(
             // instead, which can have a floor at the spot where the plain
             // map has none: the thawed Zora's Domain's way in from the lake,
             // which the frozen one's ice covers.
-            let alternative = (alternatives.contains_key(to_node))
-                .then(|| world::alternative_map(to_node))
+            let alternative = (alternatives.contains_key(&to_node))
+                .then(|| world::alternative_map(&to_node))
                 .filter(|alt| to_node != e.to || rooms.lands(alt, to_start));
             // A spot the map lacks lands no one through any door, not only
             // the target's own: the child fountain's from the Ice Cavern.
-            let lands_here = rooms.lands(to_node, to_start);
+            let lands_here = rooms.lands(&to_node, to_start);
             if !lands_here && alternative.is_none() {
                 continue;
             }
@@ -284,10 +285,10 @@ pub(super) fn edges(
                 if let Some(alternative) = &alternative {
                     let alternative = match to_node == e.to {
                         true => rooms.arrive(alternative, to_start)?,
-                        false => alternative.clone(),
+                        false => alternative.to_string(),
                     };
                     if let Ok(to) = at(&alternative, e.era) {
-                        let swaps = book.alternative(to_node, ctx)?;
+                        let swaps = book.alternative(&to_node, ctx)?;
                         let theirs = Need::All(vec![theirs.clone(), swaps.clone()]);
                         via(edges.len(), own.clone(), theirs, link.as_ref());
                         edges.push(Edge {
@@ -302,9 +303,9 @@ pub(super) fn edges(
                     continue;
                 }
                 let inner = to_node == e.to || beside_boss;
-                let lands = match inner || rooms.area_lands(to_node, to_start) {
-                    true => rooms.arrive(to_node, to_start)?,
-                    false => to_node.to_owned(),
+                let lands = match inner || rooms.area_lands(&to_node, to_start) {
+                    true => rooms.arrive(&to_node, to_start)?,
+                    false => to_node.to_string(),
                 };
                 let Ok(to) = at(&lands, e.era) else {
                     continue;

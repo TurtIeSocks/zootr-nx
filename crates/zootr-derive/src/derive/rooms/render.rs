@@ -8,6 +8,7 @@ use oot_api::Ability;
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
+use zootr_game::known::MapName;
 use zootr_logic::rules::Book;
 use zootr_logic::rules::kinds::Kind;
 use zootr_logic::rules::quote;
@@ -62,7 +63,7 @@ pub(super) struct Traced<'k> {
     pub flowers: HashMap<u64, BTreeSet<u32>>,
     /// Each flag by its game name and map, with the kinds of what sets
     /// it: each age's map sets it with its own placements.
-    pub flags: BTreeMap<(String, String), (Lock, Vec<&'k Kind>)>,
+    pub flags: BTreeMap<(String, MapName), (Lock, Vec<&'k Kind>)>,
     /// Each room's checks.
     pub checks: BTreeMap<u32, Vec<CheckOut>>,
     /// Each room's exits and arrival spots, by key, with their names.
@@ -101,8 +102,8 @@ pub(super) fn scope_files(
     traced: Traced<'_>,
     placed: &HashMap<u32, (u32, &Flag)>,
 ) -> Result<Written> {
-    let maps: BTreeMap<u32, &str> = (scope.maps.iter())
-        .filter_map(|(m, seed)| Some(((*seed)?, m.as_str())))
+    let maps: BTreeMap<u32, &MapName> = (scope.maps.iter())
+        .filter_map(|(m, seed)| Some(((*seed)?, m)))
         .collect();
     // The crater's heat waits on hearts (hazards spec 1): dungeons only.
     let hot = match scope.is_area() {
@@ -110,7 +111,7 @@ pub(super) fn scope_files(
         false => heat::hot_rooms(romfs, &scope.node)?,
     };
     let place = scope.place(&book.places);
-    let map_leaf = |map: &str| {
+    let map_leaf = |map: &MapName| {
         (place.and_then(|p| p.map_leaf(map)))
             .unwrap_or_else(|| format!("{place_path}/map-{}", folder(map)))
     };
@@ -142,8 +143,8 @@ pub(super) fn room_files(
     room_leaf: impl Fn(u32) -> Option<String>,
     place: &str,
     numbered: &BTreeSet<u32>,
-    maps: &BTreeMap<u32, &str>,
-    map_leaf: impl Fn(&str) -> String,
+    maps: &BTreeMap<u32, &MapName>,
+    map_leaf: impl Fn(&MapName) -> String,
     hot: &BTreeSet<u32>,
     mut traced: Traced<'_>,
     placed: &HashMap<u32, (u32, &Flag)>,
@@ -336,7 +337,7 @@ mod tests {
     use super::super::confirmed::node;
     use super::super::grotto::Found;
     use super::*;
-    use zootr_game::known::hash;
+    use zootr_game::known::{MapName, hash};
 
     /// A grotto is written in its map's spots: its mouth, its parts by
     /// key (its landing first), and the checks and stones in them.
@@ -368,8 +369,9 @@ mod tests {
         traced
             .stones
             .extend([(hash("FakeStone"), n(7)), (hash("FakeOut"), n(8))]);
-        let maps = BTreeMap::from([(3, "FakeHill_Child")]);
-        let leaf = |m: &str| format!("areas/fake-hill/{m}");
+        let hill = MapName::of("FakeHill_Child");
+        let maps = BTreeMap::from([(3, &hill)]);
+        let leaf = |m: &MapName| format!("areas/fake-hill/{m}");
         let (files, _) = room_files(
             |_| None,
             "areas/fake-hill",

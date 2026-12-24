@@ -182,7 +182,7 @@ mod tests {
         // Every dungeon's, at once: one fix often names doors in several.
         let mut wrong = vec![];
         for d in DUNGEONS {
-            let area = d.name().get();
+            let area = d.name();
             let placed = crate::placed::placements_in(&romfs, area).unwrap();
             let doors: BTreeSet<u64> = doors(&placed).into_values().collect();
             assert_eq!(

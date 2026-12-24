@@ -10,6 +10,7 @@ use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
+use zootr_game::known::MapName;
 use zootr_game::placed;
 use zootr_live::dev::{self, Dev, Place};
 use zootr_live::live::actors::Hidden;
@@ -165,7 +166,7 @@ fn check_name(hash: u64) -> Option<String> {
 #[specta::specta]
 pub(crate) async fn dev_actors(map: String) -> Res<Vec<DevActor>> {
     blocking(move || {
-        let placed = placed::actors_in(&Config::load()?.romfs()?, &map)?;
+        let placed = placed::actors_in(&Config::load()?.romfs()?, &MapName::of(&map))?;
         Ok(placed
             .into_iter()
             .map(|p| DevActor {
@@ -229,12 +230,12 @@ type Named = Arc<BTreeMap<u64, String>>;
 /// The [`Named`] of the map last asked about, by the dump and the map. The
 /// panel asks every two seconds.
 #[derive(Default)]
-pub(crate) struct Labels(Mutex<Option<((PathBuf, String), Named)>>);
+pub(crate) struct Labels(Mutex<Option<((PathBuf, MapName), Named)>>);
 
 impl Labels {
     /// The labels of `map`'s placements in `config`'s dump.
-    fn get(&self, config: &Config, map: String) -> anyhow::Result<Named> {
-        held(&self.0, (config.dump(), map.clone()), || {
+    fn get(&self, config: &Config, map: MapName) -> anyhow::Result<Named> {
+        held(&self.0, (config.dump(), map), || {
             let placed = placed::actors_in(&config.romfs()?, &map)?;
             Ok((placed.into_iter())
                 .filter_map(|p| Some((p.hash?, p.label?)))
@@ -250,7 +251,7 @@ pub(crate) async fn dev_nearby(app: AppHandle) -> Res<Vec<DevNear>> {
     blocking(move || {
         let dev = dev_game()?;
         let near = dev.nearby(false)?.0;
-        let labels = (app.state::<Labels>()).get(&Config::load()?, dev.state()?.map)?;
+        let labels = (app.state::<Labels>()).get(&Config::load()?, dev.map()?)?;
         Ok(near
             .into_iter()
             .filter_map(|n| {
@@ -400,7 +401,7 @@ pub(crate) fn apply(
 ) -> anyhow::Result<dev::Applied> {
     let gd = app.state::<Live>().gamedata(config)?;
     let game = dev_game()?;
-    let near = dev::near(&config.romfs()?, setup, || Ok(game.state()?.map))?;
+    let near = dev::near(&config.romfs()?, setup, || game.map())?;
     game.apply(&gd, setup, near)
 }
 

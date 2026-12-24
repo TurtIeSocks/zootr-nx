@@ -149,7 +149,6 @@ pub fn derive<G: Borrow<zootr_logic::flagmap::Graph> + Send>(
     let (mut faces, mut unplaced) = (0, 0);
     let mut auto_parts = BTreeMap::new();
     for (((map, seed), mut floor), flames) in scope.maps.iter().zip(floors).zip(&flames) {
-        let map = map.as_str();
         let (level, rooms_of) = (&floor.level, &floor.rooms_of);
         let gated = floor.obstacles.iter().map(|(h, ..)| *h);
         gates_paid.extend(gated.filter(|h| traced.gates.contains_key(h)));

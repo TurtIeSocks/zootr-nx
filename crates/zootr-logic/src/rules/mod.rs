@@ -39,6 +39,7 @@ pub use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
 pub use crate::engine::{Have, Need, texts};
+use crate::known::MapName;
 pub use crate::lang::{Expr, flag_hash, flag_named, parse};
 pub use crate::rule_shapes::{ALWAYS, NEVER, always};
 pub use check::{CheckEntry, PartRule, Takes};
@@ -95,7 +96,7 @@ impl Book {
 
     /// What loads `map`'s alternative, resolved. Every alternative the
     /// game has needs a rule: its own flag is out of logic's reach.
-    pub fn alternative(&self, map: &str, ctx: &Ctx) -> Result<Need> {
+    pub fn alternative(&self, map: &MapName, ctx: &Ctx) -> Result<Need> {
         let rule = self
             .alternatives
             .iter()

@@ -512,7 +512,7 @@ mod tests {
         let rail = line();
         let area = soils::Stop {
             anchor: soils::SoilPart {
-                map: "FakeMap_Adult".into(),
+                map: zootr_game::known::MapName::of("FakeMap_Adult"),
                 hash: 3,
                 actor: zootr_game::known::actor::AREA.get().to_owned(),
                 at: [20.0, 1.0, 0.0],

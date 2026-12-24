@@ -40,7 +40,7 @@ pub fn lines(
                 continue;
             };
             for era in Era::BOTH {
-                let lands = to.lands_at(era, era).map(|(map, _)| folder(map));
+                let lands = to.lands_at(era, era).map(|(map, _)| folder(map.get()));
                 edges.extend(lands.map(|to| (exit.door(era).0, to)));
             }
         }

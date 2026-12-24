@@ -13,6 +13,7 @@ use anyhow::{Context, Result};
 use ounce_formats::vec3::flat;
 use ounce_formats::{Connection, Face, NavMesh, paths};
 use ounce_romfs::Romfs;
+use zootr_game::known::MapName;
 
 const DIR: &str = "Phive/StitchedNavMesh/";
 /// A tile's side, in m.
@@ -48,7 +49,7 @@ impl Tile {
 }
 
 /// `map`'s tiles, none for a map with a navmesh of its own.
-pub fn tiles(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Tile>> {
+pub fn tiles(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Vec<Tile>> {
     let mut out = vec![];
     zootr_game::game::each(romfs, game, &format!("{DIR}{map}/"), |path, data| {
         let at = place(&path).with_context(|| format!("no tile in {path}"))?;
@@ -212,7 +213,7 @@ mod tests {
             return;
         };
         let game = Path::new(zootr_game::game::DEV_DUMP);
-        let map = zootr_game::known::map::HYRULE_FIELD_CHILD.get();
+        let map = zootr_game::known::map::HYRULE_FIELD_CHILD;
         let level = crate::nav::Level::of(&romfs, game, map).unwrap();
         let faces = level.mesh.faces.len();
         assert!(faces > 50_000, "{faces} faces");

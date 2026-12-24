@@ -8,9 +8,10 @@ use anyhow::Result;
 use clap::Subcommand;
 use ounce_romfs::Romfs;
 
-use super::args::point;
+use super::args::{map_name, point};
 use zootr_derive::nav::bounds::Reader;
 use zootr_derive::nav::kept;
+use zootr_game::known::MapName;
 use zootr_game::placed;
 use zootr_logic::rules::Have;
 
@@ -20,7 +21,8 @@ pub enum Probe {
     /// nothing, and each water whose box covers it.
     Where {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
         /// Where he stands: X,Y,Z.
         #[arg(long, required = true, value_parser = point, allow_hyphen_values = true)]
         at: Vec<[f32; 3]>,

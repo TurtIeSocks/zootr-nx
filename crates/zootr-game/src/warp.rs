@@ -9,7 +9,7 @@ use clap::ValueEnum;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use crate::known::actor;
+use crate::known::{MapName, actor};
 use crate::placed::{Placement, Pose, placements};
 
 /// How far from the actor, and above where it stands, Link lands.
@@ -44,8 +44,8 @@ pub enum Side {
 /// `actor`'s placement in `map`, refusing one `map` doesn't place and
 /// naming the maps that do.
 pub fn placed<'a>(
-    found: &'a BTreeMap<String, Placement>,
-    map: &str,
+    found: &'a BTreeMap<MapName, Placement>,
+    map: &MapName,
     actor: &str,
 ) -> Result<&'a Placement> {
     ensure!(
@@ -53,7 +53,7 @@ pub fn placed<'a>(
         "{actor} isn't placed in any map. `zootr probe actors` lists placed actors"
     );
     found.get(map).ok_or_else(|| {
-        let maps: Vec<_> = found.keys().cloned().collect();
+        let maps: Vec<_> = found.keys().map(|m| m.get()).collect();
         anyhow::anyhow!(
             "{actor} isn't placed in {map}. Maps that place it: {}",
             maps.join(", ")
@@ -162,7 +162,7 @@ pub fn ranked(first: Side, then: &[Side]) -> impl Iterator<Item = Side> {
 
 /// Where a warp to `side` of `actor`, a name or a placement's hash, in `map`
 /// puts Link: the side it's used from ([`facing`]).
-pub fn spot(romfs: &Romfs, map: &str, actor: &str, side: Side) -> Result<[f32; 3]> {
+pub fn spot(romfs: &Romfs, map: &MapName, actor: &str, side: Side) -> Result<[f32; 3]> {
     let found = placements(romfs, actor)?;
     let at = placed(&found, map, actor)?;
     Ok(landing(&facing(&at.name, &at.pose), side))

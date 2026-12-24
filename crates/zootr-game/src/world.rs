@@ -17,7 +17,7 @@ pub use zootr_raw::presence::*;
 
 use crate::checks::{actors, bancs, str_field};
 use crate::flows;
-use crate::known::{Name, field};
+use crate::known::{MapName, Name, field};
 use crate::per_dump::PerDump;
 use crate::placed;
 
@@ -86,16 +86,20 @@ impl fmt::Display for Era {
 
 /// An overworld map's child-era `_Static` file is that map's child node, child
 /// only. A dungeon file serves both eras.
-pub fn node_of(file: &str) -> (String, Vec<Era>) {
+pub fn node_of(file: &str) -> (MapName, Vec<Era>) {
+    (MapName::of(placed::map_of(file)), eras_of(file))
+}
+
+/// The eras a map serves, by its name or its file.
+pub fn eras_of(file: &str) -> Vec<Era> {
     let node = placed::map_of(file);
-    let eras = if node.contains(placed::CHILD) {
+    if node.contains(placed::CHILD) {
         vec![Era::Child]
     } else if node.contains(placed::ADULT) {
         vec![Era::Adult]
     } else {
         Era::BOTH.to_vec()
-    };
-    (node.to_owned(), eras)
+    }
 }
 
 /// `presence` as shown in a listing: its flag, or `-` for none.
@@ -104,8 +108,8 @@ pub fn shown(presence: Option<&Presence>) -> String {
 }
 
 /// The name of `map`'s alternative map.
-pub fn alternative_map(map: &str) -> String {
-    format!("{map}{ALTERNATIVE}")
+pub fn alternative_map(map: &MapName) -> MapName {
+    MapName::of(&format!("{map}{ALTERNATIVE}"))
 }
 
 /// The `to_start` of an exit that names no start position: it lands at the
@@ -117,9 +121,9 @@ pub const NO_START_POS: &str = "-";
 /// `to_start` in `to`.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Exit {
-    pub from: String,
+    pub from: MapName,
     pub era: Era,
-    pub to: String,
+    pub to: MapName,
     /// Its start position's name, else [`NO_START_POS`].
     pub to_start: String,
     /// The gate's own placement name, when it has one.
@@ -214,9 +218,9 @@ fn find_placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
                 };
                 out.push((
                     Exit {
-                        from: from.clone(),
+                        from,
                         era,
-                        to: to.clone(),
+                        to: MapName::of(to),
                         to_start: (trigger.start.clone())
                             .unwrap_or_else(|| NO_START_POS.to_owned()),
                         name: trigger.name.clone(),
@@ -230,10 +234,10 @@ fn find_placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
     Ok(out)
 }
 
-/// Maps the game swaps for an `_Alternative` copy while a flag is set,
+/// Maps the game swaps for an `_Alternative` copy while a flag is set, by map,
 /// e.g. Zora's Domain as an adult, which has its own flag.
 /// Named on the neighbours' GameBancParam `OptimizeChangeBancUnits`.
-pub fn alternatives(romfs: &Romfs) -> Result<BTreeMap<String, String>> {
+pub fn alternatives(romfs: &Romfs) -> Result<BTreeMap<MapName, String>> {
     let mut out = BTreeMap::new();
     for path in files_with_suffix(
         &romfs
@@ -250,7 +254,7 @@ pub fn alternatives(romfs: &Romfs) -> Result<BTreeMap<String, String>> {
                 str_field(unit, field::BANC_PARAM_NAME),
                 str_field(unit, field::ALTERNATIVE_GAME_DATA).filter(|f| !f.is_empty()),
             ) {
-                out.insert(banc.to_owned(), flag.to_owned());
+                out.insert(MapName::of(banc), flag.to_owned());
             }
         }
     }

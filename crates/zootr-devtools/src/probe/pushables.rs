@@ -13,7 +13,7 @@ use zootr_derive::derive::rooms::Scope;
 use zootr_game::checks::{
     GYAML, TRANSLATE, actors, hash_of, linked, room_of, str_field, vec3, xyz,
 };
-use zootr_game::known::{Name, actor, field};
+use zootr_game::known::{MapName, Name, actor, field};
 use zootr_game::placed::docs_of;
 use zootr_ids::dungeon::Dungeon;
 use zootr_logic::rules::Book;
@@ -121,7 +121,7 @@ fn in_dungeon(
 /// caches, per actor, whether Link grabs it.
 fn in_map(
     romfs: &Romfs,
-    map: &str,
+    map: &MapName,
     grabbed: &mut HashMap<String, bool>,
 ) -> Result<Vec<(Option<u32>, Pushable)>> {
     let docs = docs_of(romfs, map)?.collect::<Result<Vec<_>>>()?;

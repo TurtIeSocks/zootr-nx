@@ -230,7 +230,7 @@ impl Book {
                 _ => Expr::Any(
                     (by_room.into_iter())
                         .map(|(r, expr)| {
-                            let eras = crate::world::node_of(&r.node).1;
+                            let eras = crate::world::eras_of(&r.node);
                             let era = eras.iter().map(|e| Expr::Word(e.to_string()));
                             Expr::All(vec![Expr::Any(era.collect()), expr])
                         })

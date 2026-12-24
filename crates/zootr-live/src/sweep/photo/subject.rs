@@ -15,6 +15,7 @@ use crate::sweep::plan::{Planned, Steps, Trigger};
 use crate::sweep::spot::presets;
 use zootr_derive::nav::kinds;
 use zootr_edits::cows;
+use zootr_game::known::MapName;
 use zootr_game::placed;
 use zootr_game::warp::Side;
 use zootr_seed::ledger::Why;
@@ -65,7 +66,7 @@ pub struct Subject {
     pub hash: u64,
     pub child: Option<bool>,
     /// Its map and spot, or none to stand beside.
-    pub at: Option<(String, Spot)>,
+    pub at: Option<(MapName, Spot)>,
     /// What Hob looks for: `chest`, `person`, `heart container`.
     pub what: String,
     pub prep: Prep,
@@ -123,9 +124,9 @@ impl std::fmt::Display for Subject {
             None => "either",
         };
         let (map, spot) = match &self.at {
-            Some((map, Spot::Placed(h))) if *h == self.hash => (map.as_str(), "itself".into()),
-            Some((map, Spot::Placed(h))) => (map.as_str(), format!("placed {h}")),
-            Some((map, Spot::At(at))) => (map.as_str(), format!("giver at {at:?}")),
+            Some((map, Spot::Placed(h))) if *h == self.hash => (map.get(), "itself".into()),
+            Some((map, Spot::Placed(h))) => (map.get(), format!("placed {h}")),
+            Some((map, Spot::At(at))) => (map.get(), format!("giver at {at:?}")),
             None => ("-", "no spot".into()),
         };
         write!(f, "{}\t{map}\t{age}\t{spot}", self.hash)
@@ -139,7 +140,7 @@ pub fn subjects(romfs: &Romfs, area: Option<&str>, hashes: &[u64]) -> Result<Vec
     let preps: HashMap<u64, Prep> = (planned.iter())
         .map(|p| (p.spot.hash, Prep::of(p)))
         .collect();
-    let talks: HashMap<u64, (String, [f32; 3])> = (planned.into_iter())
+    let talks: HashMap<u64, (MapName, [f32; 3])> = (planned.into_iter())
         .filter_map(|p| match p.trigger {
             Trigger::Talk { map, face, .. } => Some((p.spot.hash, (map, face))),
             _ => None,
@@ -159,9 +160,9 @@ pub fn subjects(romfs: &Romfs, area: Option<&str>, hashes: &[u64]) -> Result<Vec
         let child = first_age(r.logic.iter().map(|n| n.era.as_str()));
         let maps = (poses[&r.area].iter())
             .filter(|(_, placed)| placed.contains_key(&r.hash))
-            .map(|(map, _)| map.as_str());
-        let placed = map_for(maps, child).map(|m| (m.to_owned(), Spot::Placed(r.hash)));
-        let at_giver = |(map, face): &(String, [f32; 3])| (map.clone(), Spot::At(*face));
+            .map(|(map, _)| *map);
+        let placed = map_for(maps, child).map(|m| (m, Spot::Placed(r.hash)));
+        let at_giver = |(map, face): &(MapName, [f32; 3])| (*map, Spot::At(*face));
         let talk = talks.get(&r.hash).map(at_giver);
         let at = match r.kind {
             "gift" => givers.get(&r.hash).map(at_giver).or(talk).or(placed),
@@ -199,8 +200,8 @@ fn first_age<'a>(eras: impl Iterator<Item = &'a str>) -> Option<bool> {
 
 /// The map of `maps` to shoot in as `child`: one of that age (child when
 /// either), else one with no age, else any.
-fn map_for<'a>(maps: impl Iterator<Item = &'a str>, child: Option<bool>) -> Option<&'a str> {
-    let maps: Vec<&str> = maps.collect();
+fn map_for(maps: impl Iterator<Item = MapName>, child: Option<bool>) -> Option<MapName> {
+    let maps: Vec<MapName> = maps.collect();
     let want = Some(child.unwrap_or(true));
     (maps.iter().find(|m| placed::era(m) == want))
         .or_else(|| maps.iter().find(|m| placed::era(m).is_none()))
@@ -289,16 +290,12 @@ mod tests {
 
     #[test]
     fn the_map_is_the_ages_then_an_ageless_one() {
-        let maps = ["FakeHill_Adult", "FakeHill_Child"];
-        assert_eq!(
-            map_for(maps.into_iter(), Some(false)),
-            Some("FakeHill_Adult")
-        );
-        assert_eq!(map_for(maps.into_iter(), None), Some("FakeHill_Child"));
-        assert_eq!(
-            map_for(["FakeTemple"].into_iter(), Some(false)),
-            Some("FakeTemple")
-        );
+        let [adult, child, temple] =
+            ["FakeHill_Adult", "FakeHill_Child", "FakeTemple"].map(MapName::of);
+        let maps = [adult, child];
+        assert_eq!(map_for(maps.into_iter(), Some(false)), Some(adult));
+        assert_eq!(map_for(maps.into_iter(), None), Some(child));
+        assert_eq!(map_for([temple].into_iter(), Some(false)), Some(temple));
         assert_eq!(map_for([].into_iter(), None), None);
     }
 

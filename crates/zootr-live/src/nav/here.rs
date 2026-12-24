@@ -19,6 +19,7 @@ use crate::dev::{Dev, State, evidence};
 use crate::live::Memory;
 use zootr_derive::nav::bounds::{Reader, Verdict, Where};
 use zootr_derive::nav::{Level, kept, kinds, route};
+use zootr_game::known::MapName;
 use zootr_game::placed;
 use zootr_game::placed::Placement;
 use zootr_logic::rules::Have;
@@ -34,9 +35,10 @@ pub(crate) const SETTLE: Duration = Duration::from_secs(3);
 /// Water Temple's levels.
 pub fn level<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Level> {
     let state = dev.state()?;
-    let placed = placed::placements_in(romfs, &state.map)?;
+    let map = MapName::of(&state.map);
+    let placed = placed::placements_in(romfs, &map)?;
     let flags = water_flags(dev, &placed);
-    Level::built(romfs, game, &state.map, state.child, &flags)
+    Level::built(romfs, game, &map, state.child, &flags)
 }
 
 /// Each flag a water of `placed` shows by, and whether the running game
@@ -85,10 +87,11 @@ pub fn floored_in<M: Memory>(
     romfs: &Romfs,
     game: &Path,
 ) -> Result<Arc<Level>> {
-    let read = || placed::placements_in(romfs, &state.map);
-    let placed = timed("placements", || kept::placements(game, &state.map, read))?;
+    let map = MapName::of(&state.map);
+    let read = || placed::placements_in(romfs, &map);
+    let placed = timed("placements", || kept::placements(game, &map, read))?;
     let flags = timed("water flags", || water_flags(dev, &placed));
-    kept::floored(romfs, game, &state.map, state.child, flags)
+    kept::floored(romfs, game, &map, state.child, flags)
 }
 
 /// The level a walk from Link goes over, to where `goal` says it ends there:
@@ -176,7 +179,7 @@ pub fn judged_at<M: Memory>(
     if !matches!(judged.verdict, Verdict::OutOfBounds(_)) {
         return Ok(judged);
     }
-    let (mut now, absent) = evidence::now(dev, romfs, &state.map, level.placed.clone())?;
+    let (mut now, absent) = evidence::now(dev, romfs, &level.map, level.placed.clone())?;
     now.retain(|p| p.hash.is_some_and(|h| !absent.contains(&h)));
     moved::on_moved(romfs, judged, &level.placed, now, at)
 }
@@ -251,9 +254,9 @@ mod tests {
     #[test]
     fn a_walk_goes_over_the_collision_floors_only_where_they_alone_join_it() {
         use zootr_derive::nav::fixture::{mesh, quad};
-        let level = |map| {
+        let level = |map: &str| {
             Arc::new(Level::new(
-                map,
+                &MapName::of(map),
                 mesh(&[quad(0.0, 0.0, 1.0, 1.0, 0.0)]),
                 vec![],
             ))
@@ -275,7 +278,7 @@ mod tests {
             let map = joining(level("FakePlain"), floored, joins)
                 .unwrap()
                 .map
-                .clone();
+                .to_string();
             (map, built)
         };
         assert_eq!(walked(true, true), ("FakePlain".to_owned(), false));
@@ -393,26 +396,26 @@ mod tests {
 
     /// The maps a first warp is timed in, each with Link a child or not:
     /// overworld and dungeons, both ages.
-    fn timed_maps() -> Vec<(&'static str, bool)> {
+    fn timed_maps() -> Vec<(&'static MapName, bool)> {
         use zootr_game::known::map;
         let named = std::env::var("ZOOTR_WARP_MAPS").unwrap_or_default();
-        let all: Vec<(&str, bool)> = vec![
-            (map::KAKARIKO_VILLAGE_CHILD.get(), true),
-            (map::KAKARIKO_VILLAGE_ADULT.get(), false),
-            (map::KOKIRI_FOREST_CHILD.get(), true),
-            (map::HYRULE_FIELD_CHILD.get(), true),
-            (map::HYRULE_FIELD_ADULT.get(), false),
-            (map::MARKET_CHILD.get(), true),
-            (map::ZORA_DOMAIN_CHILD.get(), true),
-            (map::DEATH_MOUNTAIN_TRAIL_ADULT.get(), false),
-            (map::GERUDO_VALLEY_ADULT.get(), false),
-            (map::INSIDE_THE_DEKU_TREE.get(), true),
-            (map::DODONGO_CAVERN.get(), true),
-            (map::FOREST_TEMPLE.get(), false),
-            (map::WATER_TEMPLE.get(), false),
-            (map::SPIRIT_TEMPLE.get(), true),
-            (map::SPIRIT_TEMPLE.get(), false),
-            (map::GANON_CASTLE.get(), false),
+        let all: Vec<(&MapName, bool)> = vec![
+            (map::KAKARIKO_VILLAGE_CHILD, true),
+            (map::KAKARIKO_VILLAGE_ADULT, false),
+            (map::KOKIRI_FOREST_CHILD, true),
+            (map::HYRULE_FIELD_CHILD, true),
+            (map::HYRULE_FIELD_ADULT, false),
+            (map::MARKET_CHILD, true),
+            (map::ZORA_DOMAIN_CHILD, true),
+            (map::DEATH_MOUNTAIN_TRAIL_ADULT, false),
+            (map::GERUDO_VALLEY_ADULT, false),
+            (map::INSIDE_THE_DEKU_TREE, true),
+            (map::DODONGO_CAVERN, true),
+            (map::FOREST_TEMPLE, false),
+            (map::WATER_TEMPLE, false),
+            (map::SPIRIT_TEMPLE, true),
+            (map::SPIRIT_TEMPLE, false),
+            (map::GANON_CASTLE, false),
         ];
         let wanted = |m: &str| named.is_empty() || named.split(',').any(|n| m.contains(n));
         all.into_iter().filter(|(m, _)| wanted(m)).collect()

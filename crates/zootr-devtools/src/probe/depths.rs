@@ -18,6 +18,7 @@ use zootr_derive::nav::Level;
 use zootr_derive::nav::filter::Filter;
 use zootr_derive::nav::mesh::{self, Wall};
 use zootr_derive::nav::water::{self, Water};
+use zootr_game::known::MapName;
 use zootr_game::placed::Placement;
 
 /// How far apart a surface is sampled, in m, unless it's so wide that
@@ -145,7 +146,7 @@ fn lava_look(name: &str, floors: &Floors) -> bool {
 /// most), and what that floor is made of. Water also says how much of it
 /// each age wades in rather than swims. Shares are of the samples over a
 /// floor.
-pub fn depths(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+pub fn depths(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     let level = Level::of(romfs, game, map)?;
     let floors = Floors::of(romfs, game, &level.placed)?;
     let looks = water::planes(

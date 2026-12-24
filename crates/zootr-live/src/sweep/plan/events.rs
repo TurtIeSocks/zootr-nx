@@ -12,7 +12,7 @@ use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, Gift, How};
 use zootr_game::known::{
-    ActorName, FlowName, ItemName, Name, actor, field, flag, flow, item, scene,
+    ActorName, FlowName, ItemName, MapName, Name, actor, field, flag, flow, item, scene,
 };
 use zootr_game::placed::{self, Pose};
 use zootr_game::warp::{self, Side};
@@ -258,7 +258,7 @@ impl Planner<'_> {
     /// the one its flow is named for, else the first its flow binds that
     /// the area places (Anju for her cuccos). Asked of any gift, planned
     /// or not.
-    pub(super) fn standing(&mut self, gift: &Gift) -> Result<Option<(String, Pose)>> {
+    pub(super) fn standing(&mut self, gift: &Gift) -> Result<Option<(MapName, Pose)>> {
         // Whoever the opening binds stands for nothing it gives.
         if matches!(gift.how, How::Opening) {
             return Ok(None);
@@ -281,7 +281,7 @@ impl Planner<'_> {
     }
 
     /// The map that places `giver` in `area`, and where.
-    pub(super) fn giver(&mut self, giver: &str, area: &str) -> Result<Option<(String, Pose)>> {
+    pub(super) fn giver(&mut self, giver: &str, area: &str) -> Result<Option<(MapName, Pose)>> {
         let placed = placed::placements(self.romfs, giver)?;
         let maps = self.maps(area)?;
         let here = placed.into_iter().find(|(map, _)| maps.contains_key(map));
@@ -303,7 +303,7 @@ impl Planner<'_> {
             _ => None,
         };
         let of_era = |era| maps.keys().find(|m| placed::era(m) == era);
-        let map = of_era(child).or_else(|| of_era(None)).cloned();
+        let map = of_era(child).or_else(|| of_era(None)).copied();
         let at = match &map {
             Some(map) => self.step_in(gift.area, map, &event)?,
             None => None,
@@ -324,7 +324,7 @@ impl Planner<'_> {
     pub(super) fn step_in(
         &mut self,
         area: &str,
-        map: &str,
+        map: &MapName,
         event: &str,
     ) -> Result<Option<[f32; 3]>> {
         let Some(request) = placed::requested(self.romfs, event)?.remove(map) else {
@@ -528,7 +528,7 @@ mod tests {
         else {
             panic!("{:?}", p.trigger);
         };
-        assert_eq!(map.as_deref(), Some(map::HYRULE_FIELD_CHILD.get()));
+        assert_eq!(map.as_ref(), Some(map::HYRULE_FIELD_CHILD));
         assert_eq!(event, flow::NPC_HYLIA_045_CHILD_DIVING_CHALLENGE);
         assert_eq!(p.child, Some(true));
         // His placement is at (-174.5, 422.3): Link lands a step in front.

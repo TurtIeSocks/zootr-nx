@@ -189,6 +189,7 @@ mod tests {
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::step_up;
+    use zootr_game::known::{MapName, Name, hash};
 
     /// A rupee 4 m over the floor under a hookshot target takes the
     /// Hookshot; one on the floor nothing; one with no target over it is a
@@ -220,9 +221,10 @@ mod tests {
         if zootr_game::game::dev_dump().is_none() {
             return;
         }
+        const TEMPLE: &MapName = &MapName(Name(hash("FakeTemple")));
         let book = Book::load().unwrap();
         let puzzle = |appears_from| Puzzle {
-            map: "FakeTemple",
+            map: TEMPLE,
             name: "Fake Room".into(),
             counter: 1,
             rooms: vec![],

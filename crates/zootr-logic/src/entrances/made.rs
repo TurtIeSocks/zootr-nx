@@ -13,7 +13,7 @@ use ounce_formats::Byml;
 
 use super::{BLOCK, Block, DOOR_ACTOR};
 use crate::checks::{DYNAMIC, GYAML, SCALE, placement, referring, triple};
-use crate::known::{actor, field, scene};
+use crate::known::{MapName, actor, field, scene};
 use crate::start_pos;
 
 /// A doorway a made door stands in, between its near side (a hallway, the
@@ -355,22 +355,30 @@ pub(super) fn place(rel: &str, root: &mut Byml, ways: &[Way]) -> Result<()> {
 
 /// Adds `way`'s arrival point to `root`, the arrival points by map, in
 /// `map`'s, like another of that map's.
-pub(super) fn arrival(root: &mut Byml, map: &str, way: &Way) -> Result<()> {
+pub(super) fn arrival(root: &mut Byml, map: &MapName, way: &Way) -> Result<()> {
     let (at, turn) = way.doorway.landing(way.side);
     arrive(root, map, way.name, at, turn)
 }
 
 /// [`arrival`], at `at` instead.
-pub(super) fn arrival_at(root: &mut Byml, map: &str, way: &Way, at: [f32; 3]) -> Result<()> {
+pub(super) fn arrival_at(root: &mut Byml, map: &MapName, way: &Way, at: [f32; 3]) -> Result<()> {
     let (_, turn) = way.doorway.landing(way.side);
     arrive(root, map, way.name, triple(at), turn)
 }
 
 /// Adds an arrival point named `name` at `at`, turned by `turn`, to
 /// `map`'s in the arrival points by map, like another of that map's.
-pub(super) fn arrive(root: &mut Byml, map: &str, name: &str, at: Byml, turn: Byml) -> Result<()> {
+pub(super) fn arrive(
+    root: &mut Byml,
+    map: &MapName,
+    name: &str,
+    at: Byml,
+    turn: Byml,
+) -> Result<()> {
     let maps = root.as_mut_map()?;
-    let spots = maps.get_mut(map).with_context(|| format!("no {map}"))?;
+    let spots = maps
+        .get_mut(map.get())
+        .with_context(|| format!("no {map}"))?;
     let spots = spots.as_mut_map()?;
     let like = spots.values().next();
     let mut spot = like.with_context(|| format!("{map} has no spot"))?.clone();

@@ -9,6 +9,7 @@ use ounce_romfs::Romfs;
 
 use super::Scope;
 use zootr_game::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};
+use zootr_game::known::MapName;
 use zootr_game::placed::map_of;
 use zootr_game::world::{Presence, presence_of};
 use zootr_ids::steps;
@@ -17,7 +18,7 @@ use zootr_ids::vocab::{Deed, IMPLIES};
 /// A placement whose presence a quest step sets.
 #[derive(Debug, PartialEq)]
 pub struct Gated {
-    pub map: String,
+    pub map: MapName,
     pub hash: u64,
     pub actor: String,
     pub presence: Presence,
@@ -74,7 +75,7 @@ fn deed_for(flag: &str) -> Option<Deed> {
 
 /// Every quest-gated placement in `scope`'s maps, in map order.
 pub fn gated(romfs: &Romfs, scope: &Scope) -> Result<Vec<Gated>> {
-    let maps: BTreeSet<&str> = scope.maps.iter().map(|(m, _)| m.as_str()).collect();
+    let maps: BTreeSet<&str> = scope.maps.iter().map(|(m, _)| m.get()).collect();
     let mut checks: BTreeSet<u64> = zootr_logic::holders::roster::all(romfs)?
         .iter()
         .map(|c| c.hash)
@@ -84,14 +85,14 @@ pub fn gated(romfs: &Romfs, scope: &Scope) -> Result<Vec<Gated>> {
     let own = |rel: &String| maps.contains(map_of(rel));
     let own = banc_files(romfs)?.into_iter().filter(own).collect();
     for (rel, doc) in load_bancs(romfs, own) {
-        let (map, doc) = (map_of(&rel), doc?);
+        let (map, doc) = (MapName::of(map_of(&rel)), doc?);
         for a in actors(&doc.root)? {
             let Some(presence) = presence_of(a).filter(|p| quest_step(&p.flag).is_some()) else {
                 continue;
             };
             let hash = hash_of(a).unwrap_or_default();
             out.push(Gated {
-                map: map.to_owned(),
+                map,
                 hash,
                 actor: str_field(a, GYAML).unwrap_or_default().to_owned(),
                 deed: deed_for(&presence.flag),

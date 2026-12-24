@@ -20,6 +20,7 @@ use zootr_derive::nav::graph::{DROP_MIN, FLOOR, LOOK, STEP_MIN, step_up};
 use zootr_derive::nav::kinds;
 use zootr_derive::nav::{clockwise, hour};
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 use zootr_game::placed::Placement;
 
 /// How far from a border a placement may be and still name it.
@@ -107,7 +108,7 @@ fn namer<'a>(namers: &[&'a Placement], at: [f32; 3], toward: [f32; 2]) -> Option
 
 /// What's within `radius` of Link at `link` facing by `yaw` in `map`.
 pub fn scene(
-    map: &str,
+    map: &MapName,
     mesh: &NavMesh,
     placed: &[Placement],
     link: [f32; 3],
@@ -184,7 +185,7 @@ pub fn scene(
     }
     entries.sort_by(near_first);
     Scene {
-        map: map.to_owned(),
+        map: map.to_string(),
         link,
         yaw,
         on_mesh: mesh.footing(link, FLOOR).is_some(),
@@ -293,7 +294,7 @@ mod tests {
 
     use super::*;
     use zootr_derive::nav::fixture::{mesh, quad};
-    use zootr_game::known::{MapName, actor, map};
+    use zootr_game::known::{actor, map};
     use zootr_game::placed::{self, Pose};
 
     fn placed(name: &str, hash: u64, at: [f32; 3]) -> Placement {
@@ -331,7 +332,14 @@ mod tests {
     fn borders_fall_in_the_hour_they_lie_and_say_what_is_past_them() {
         needs_names!();
         let placed = [placed(actor::LAND_KOKIRI_CLIFF_E_05, 1, [0.0, 0.0, 3.5])];
-        let s = scene("Test", &room(), &placed, [0.0; 3], 0.0, 4.0);
+        let s = scene(
+            &MapName::of("FakeTest"),
+            &room(),
+            &placed,
+            [0.0; 3],
+            0.0,
+            4.0,
+        );
         let ahead = entry(&s, 12, "wall");
         assert!((ahead.distance - 2.0).abs() < 1e-4, "{ahead:?}");
         assert_eq!(
@@ -349,7 +357,7 @@ mod tests {
     #[test]
     fn a_turn_moves_every_hour_with_him() {
         let s = scene(
-            "Test",
+            &MapName::of("FakeTest"),
             &room(),
             &[],
             [0.0; 3],
@@ -367,13 +375,13 @@ mod tests {
             quad(-2.0, -2.0, 2.0, 2.0, 0.0),
             quad(2.3, -2.0, 5.0, 2.0, 1.5),
         ]);
-        let s = scene("Test", &high, &[], [0.0; 3], 0.0, 4.0);
+        let s = scene(&MapName::of("FakeTest"), &high, &[], [0.0; 3], 0.0, 4.0);
         assert!(s.entries.iter().all(|e| e.what == "wall"), "{s}");
         let level = mesh(&[
             quad(-2.0, -2.0, 2.0, 2.0, 0.0),
             quad(2.3, -2.0, 5.0, 2.0, 0.1),
         ]);
-        let s = scene("Test", &level, &[], [0.0; 3], 0.0, 4.0);
+        let s = scene(&MapName::of("FakeTest"), &level, &[], [0.0; 3], 0.0, 4.0);
         assert!(s.entries.iter().all(|e| e.hour != 9), "{s}");
     }
 
@@ -386,7 +394,14 @@ mod tests {
             placed("Obj_M", 12, [0.0, 0.0, -1.5]),
             placed(actor::LAND_KOKIRI_FIELD_PROP_A_01, 13, [1.0, 0.0, 1.0]),
         ];
-        let s = scene("Test", &room(), &placed, [0.0; 3], 0.0, 6.0);
+        let s = scene(
+            &MapName::of("FakeTest"),
+            &room(),
+            &placed,
+            [0.0; 3],
+            0.0,
+            6.0,
+        );
         let chest = entry(&s, 12, "chest");
         assert!(chest.behind_wall, "{chest:?}");
         assert_eq!(chest.hash, Some(10));
@@ -409,7 +424,14 @@ mod tests {
             quad(-0.5, 2.0, 0.5, 3.0, 0.0),
         ]);
         let placed = [placed(actor::OBJ_T_BOX_A_01, 10, [0.0, 0.0, 1.2])];
-        let s = scene("Test", &holed, &placed, [0.0, 0.0, -2.0], 0.0, 6.0);
+        let s = scene(
+            &MapName::of("FakeTest"),
+            &holed,
+            &placed,
+            [0.0, 0.0, -2.0],
+            0.0,
+            6.0,
+        );
         assert!(!entry(&s, 12, "chest").behind_wall, "{s}");
     }
 
@@ -420,7 +442,14 @@ mod tests {
             placed("Obj_M", 1, [0.0, 0.0, 1.0]),
             placed(actor::OBJ_T_BOX_A_01, 2, [0.0, 0.0, 1.5]),
         ];
-        let s = scene("Test", &room(), &placed, [0.0; 3], 0.0, 4.0);
+        let s = scene(
+            &MapName::of("FakeTest"),
+            &room(),
+            &placed,
+            [0.0; 3],
+            0.0,
+            4.0,
+        );
         let at_12: Vec<_> = s.entries.iter().filter(|e| e.hour == 12).collect();
         assert!(at_12.iter().any(|e| e.what == "chest"), "{s}");
         assert!(at_12.iter().all(|e| e.what != "Obj_M"), "{s}");
@@ -433,10 +462,17 @@ mod tests {
             placed(actor::LAND_KOKIRI_CLIFF_E_05, 1, [0.0, 0.0, 3.5]),
             placed(actor::OBJ_T_BOX_A_01, 10, [-1.0, 0.0, 5.0]),
         ];
-        let s = scene("Test", &room(), &placed, [0.0, 0.0, 0.0], 0.0, 6.0);
+        let s = scene(
+            &MapName::of("FakeTest"),
+            &room(),
+            &placed,
+            [0.0, 0.0, 0.0],
+            0.0,
+            6.0,
+        );
         let text = s.to_string();
         assert!(
-            text.starts_with("Link in Test at 0.0,0.0,0.0, on the mesh"),
+            text.starts_with("Link in FakeTest at 0.0,0.0,0.0, on the mesh"),
             "{text}"
         );
         assert!(text.contains("12:00  wall 2.0 m (cliff)"), "{text}");

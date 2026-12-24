@@ -7,7 +7,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use zootr_game::known::ItemName;
+use zootr_game::known::{ItemName, MapName};
 use zootr_game::names::Names;
 use zootr_game::placed;
 use zootr_seed::generate::{Report, Spot};
@@ -82,7 +82,7 @@ pub fn timeline(
     let area = |map: &str| {
         let area = found
             .entry(map.to_owned())
-            .or_insert_with(|| placed::area_of(romfs, map).ok());
+            .or_insert_with(|| placed::area_of(romfs, &MapName::of(map)).ok());
         area.as_ref().map(|id| (id.clone(), names.area(id)))
     };
     Ok(assemble(entry, report, checked, area))
@@ -165,7 +165,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use zootr_game::known::{MapName, item, map};
+    use zootr_game::known::{item, map};
     use zootr_game::world::alternative_map;
     use zootr_ids::settings::Settings;
     use zootr_seed::generate::Extras;
@@ -358,7 +358,7 @@ mod tests {
         let entry = history.get(1).unwrap();
         let t = timeline(entry, &report, &BTreeSet::new(), &romfs).unwrap();
         let names = Names::load(&romfs, std::iter::empty()).unwrap();
-        let area = |map: &MapName| names.area(&placed::area_of(&romfs, map.get()).unwrap());
+        let area = |map: &MapName| names.area(&placed::area_of(&romfs, map).unwrap());
         let ages: Vec<_> = (t.moments.iter())
             .map(|m| match &m.what {
                 What::Area { area_name, age } => (area_name.clone(), *age),
@@ -435,7 +435,7 @@ mod tests {
         let entry = history.get(1).unwrap();
         let t = timeline(entry, &report, tracker.checked(), &romfs).unwrap();
         let names = Names::load(&romfs, std::iter::empty()).unwrap();
-        let area = |map: &str| names.area(&placed::area_of(&romfs, map).unwrap());
+        let area = |map: &str| names.area(&placed::area_of(&romfs, &MapName::of(map)).unwrap());
         let seen: Vec<_> = (t.moments.iter())
             .map(|m| match &m.what {
                 What::Area { area_name, .. } => (m.time, area_name.clone()),

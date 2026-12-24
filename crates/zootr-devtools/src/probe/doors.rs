@@ -26,8 +26,9 @@ pub(super) fn run(romfs: &Romfs) -> Result<()> {
     for (i, ends) in &named {
         let exit = table.exit(*i);
         for era in Era::BOTH {
-            if let Some(spot) = exit.leads(era).filter(|s| !arrivals.placed(*s)) {
-                println!("  {} leads to {spot:?}, which no file places", exit.id);
+            if let Some((map, spot)) = exit.leads(era).filter(|s| !arrivals.placed(*s)) {
+                let id = &exit.id;
+                println!("  {id} leads to {map}/{spot}, which no file places");
                 unplaced += 1;
             }
         }

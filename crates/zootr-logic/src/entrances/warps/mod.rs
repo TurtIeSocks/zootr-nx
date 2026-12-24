@@ -179,7 +179,7 @@ fn pick<T: Clone>(
 mod tests {
     use super::*;
     use crate::entrances::fixture::pool;
-    use crate::world::node_of;
+    use crate::world::eras_of;
 
     /// A shuffle of the warps alone.
     fn warping(songs: bool, owls: bool) -> Shuffle {
@@ -209,7 +209,7 @@ mod tests {
                 areas.push(landing.child.area());
             }
             for owl in warps.owls.values() {
-                assert!(node_of(&owl.map).1.contains(&Era::Child), "{owl:?}");
+                assert!(eras_of(&owl.map).contains(&Era::Child), "{owl:?}");
                 assert_ne!(owl.spot, field::LIGHT_PRELUDE.get());
                 areas.push(owl.area());
             }

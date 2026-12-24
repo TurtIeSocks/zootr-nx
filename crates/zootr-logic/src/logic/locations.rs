@@ -105,7 +105,7 @@ impl Build<'_> {
             );
         } else if check.file.starts_with("Banc/") {
             let (node, eras) = node_of(&check.file);
-            where_.extend(eras.into_iter().map(|e| (node.clone(), e)));
+            where_.extend(eras.into_iter().map(|e| (node.to_string(), e)));
         } else {
             let scrub = scrubs::of(check).map(|s| s.hashes().collect::<Vec<_>>());
             let shop = || {

@@ -121,7 +121,7 @@ fn named(f: &File, name: &Name) -> Result<usize> {
 }
 
 /// Patch the sequence graphs so a new file boots into `map` at `spot`.
-fn first_map(romfs: &Romfs, rewrites: &mut Rewrites, map: &str, spot: &str) -> Result<()> {
+fn first_map(romfs: &Romfs, rewrites: &mut Rewrites, map: &MapName, spot: &str) -> Result<()> {
     let rel = sequence(field::FORMAL_SEQUENCE, "root");
     let mut root = File::parse(&romfs.read(&rel)?)?;
     let title = named(&root, field::TITLE_MODULE)?;
@@ -176,8 +176,9 @@ pub fn boot(
     // An `_Alternative` map has its plain map's spots.
     let plain = crate::world::plain_map(map);
     check(romfs, &format!("{plain}/{spot}"))?;
-    first_map(romfs, rewrites, map, spot)?;
-    if map != FIRST.get() {
+    let map = MapName::of(map);
+    first_map(romfs, rewrites, &map, spot)?;
+    if map != *FIRST {
         away(romfs, rewrites)?;
     }
     if !adult {

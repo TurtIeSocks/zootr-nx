@@ -15,7 +15,8 @@ use crate::checks::banc_area;
 use crate::dungeon::Dungeon;
 use crate::generate::Spot;
 use crate::gifts::first_of;
-use crate::known::{FlowName, actor, scene};
+use crate::known::{FlowName, MapName, actor, map, scene};
+use zootr_logic::shape::cached;
 
 /// Each dungeon map's floors: the base game's, not the DLC's copy.
 const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
@@ -24,7 +25,7 @@ const DLC: &str = "AoC1/";
 /// Maps with no drawing: the Dream World's rest room, its chests all on one
 /// spot. Their checks pin at each way in instead (`ways_in`), and where
 /// none is found the map drops their pins, so they list off it.
-pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
+pub const LEFT_OUT: [&MapName; 1] = [map::BOSS_RUSH_INTERVAL_ROOM];
 /// Checks standing in a room their area's picture leaves out, by name,
 /// each pinned where the gift given in that room is: the Royal Family's
 /// Tomb's Sun's Song fairies at its Triforce, beside the song's check.
@@ -61,6 +62,13 @@ pub struct Pin {
     /// room's past its picture's edge. It draws there alone, where it
     /// stands, and its map's picture shows the room's badge instead.
     pub room: Option<String>,
+}
+
+impl Pin {
+    /// Whether its map has no drawing ([`LEFT_OUT`]).
+    pub fn left_out(&self) -> bool {
+        LEFT_OUT.iter().any(|&map| self.map == map)
+    }
 }
 
 /// A gossip stone where it stands.
@@ -144,7 +152,9 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
     let ways = ways_in(romfs)?;
     let mut out = Vec::new();
     for (area, spots) in by_area {
-        let maps = crate::placed::poses_in(romfs, area)?;
+        let maps: Vec<_> = (crate::placed::poses_in(romfs, area)?.into_iter())
+            .map(|(map, poses)| (MapName::of(crate::world::plain_map(&map)), poses))
+            .collect();
         let mut pinned = HashSet::new();
         for spot in spots {
             for (map, pose) in (maps.iter()).filter_map(|(m, poses)| {
@@ -153,11 +163,10 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
                 let pose = (own.into_iter())
                     .chain(stand_in)
                     .find_map(|h| poses.get(h))?;
-                Some((m, pose))
+                Some((*m, pose))
             }) {
-                let map = crate::world::plain_map(map);
-                let placed = match ways.get(map) {
-                    Some(ways) => ways.iter().map(|(m, at)| (m.as_str(), *at)).collect(),
+                let placed = match ways.get(&map) {
+                    Some(ways) => ways.clone(),
                     None => vec![(map, pose.at)],
                 };
                 for (map, at) in placed {
@@ -174,17 +183,17 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
                         twin.also.push(spot.hash);
                         continue;
                     }
-                    let floor = (floors.get(map)).map(|f| {
+                    let floor = (floors.get(map.get())).map(|f| {
                         named_floor(&spot.custom).unwrap_or_else(|| f.of(spot.hash, at[1]))
                     });
                     pinned.insert((spot.hash, map));
                     out.push(Pin {
                         hash: spot.hash,
                         also: Vec::new(),
-                        map: map.to_owned(),
+                        map: map.to_string(),
                         at,
                         floor,
-                        room: (grottos.check(map, spot.hash)).or_else(|| grottos.under(map, at)),
+                        room: (grottos.check(&map, spot.hash)).or_else(|| grottos.under(&map, at)),
                     });
                 }
             }
@@ -197,9 +206,9 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
 /// from and the arrival point it leaves beside, spelled as rule files
 /// spell them, and the map it leads to.
 struct WayIn {
-    from: String,
+    from: MapName,
     leaves: String,
-    to: String,
+    to: MapName,
 }
 
 /// The rides into [`LEFT_OUT`] maps that leave from an arrival point, read
@@ -209,12 +218,12 @@ fn rides_in() -> Result<&'static [WayIn]> {
     let book = crate::rules::Book::built_in()?;
     Ok(RIDES.get_or_init(|| {
         (book.rides.iter())
-            .filter(|r| LEFT_OUT.contains(&crate::world::plain_map(&r.to)))
             .filter_map(|r| {
+                let to = MapName::of(crate::world::plain_map(&r.to));
                 Some(WayIn {
-                    from: r.from.clone(),
-                    leaves: r.leaves.clone()?,
-                    to: crate::world::plain_map(&r.to).to_owned(),
+                    from: MapName::of(&r.from),
+                    leaves: r.leaves.clone().filter(|_| LEFT_OUT.contains(&&to))?,
+                    to,
                 })
             })
             .collect()
@@ -223,7 +232,7 @@ fn rides_in() -> Result<&'static [WayIn]> {
 
 /// Each way into each [`LEFT_OUT`] map, by that map: the map it leaves
 /// from, drawn, and where.
-type WaysIn = HashMap<String, Vec<(String, [f32; 3])>>;
+type WaysIn = HashMap<MapName, Vec<(MapName, [f32; 3])>>;
 
 /// Each way into a [`LEFT_OUT`] map. A bed into the Dream World stands
 /// beside the spot Link wakes on, which its ride leaves from.
@@ -231,12 +240,9 @@ fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
     let rides = rides_in()?;
     let mut placed = HashMap::new();
     for r in rides {
-        if !placed.contains_key(&r.from) {
-            placed.insert(
-                r.from.clone(),
-                crate::placed::placements_in(romfs, &r.from)?,
-            );
-        }
+        cached(&mut placed, r.from, || {
+            crate::placed::placements_in(romfs, &r.from)
+        })?;
     }
     ways_from(rides, &placed)
 }
@@ -245,7 +251,7 @@ fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
 /// in its map, by the map it leads to.
 fn ways_from(
     rides: &[WayIn],
-    placed: &HashMap<String, Vec<crate::placed::Placement>>,
+    placed: &HashMap<MapName, Vec<crate::placed::Placement>>,
 ) -> Result<WaysIn> {
     let mut out = WaysIn::new();
     for r in rides {
@@ -254,8 +260,9 @@ fn ways_from(
             .filter(|p| *actor::START_POS == p.name)
             .find(|p| p.label.as_deref().map(spelled).as_deref() == Some(r.leaves.as_str()))
             .with_context(|| format!("{} has no arrival {}", r.from, r.leaves))?;
-        let way = (crate::world::plain_map(&r.from).to_owned(), start.pose.at);
-        out.entry(r.to.clone()).or_default().push(way);
+        let from = MapName::of(crate::world::plain_map(&r.from));
+        let way = (from, start.pose.at);
+        out.entry(r.to).or_default().push(way);
     }
     Ok(out)
 }
@@ -277,7 +284,7 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
     for area in areas {
         let placed = crate::placed::placed_by_map(romfs, |rel| banc_area(rel) == Some(area))?;
         for (map, placements) in placed {
-            let map = crate::world::plain_map(&map);
+            let map = MapName::of(crate::world::plain_map(&map));
             let named = (placements.iter())
                 .filter(|p| *actor::OBJ_GOSSIP_STONE_A_01 == p.name)
                 .filter_map(|p| Some((p.label.as_ref()?, p.pose.at)));
@@ -285,11 +292,11 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
                 if (out.iter()).any(|s| s.name == *name && s.map == map) {
                     continue;
                 }
-                let room = grottos.stone(map, name);
-                let on = room.as_deref().unwrap_or(map);
+                let room = grottos.stone(&map, name);
+                let on = room.as_deref().unwrap_or(map.get());
                 out.push(StonePin {
                     name: name.clone(),
-                    map: map.to_owned(),
+                    map: map.to_string(),
                     area: area.to_owned(),
                     at,
                     floor: floors.get(on).map(|f| f.at(at[1])),
@@ -438,12 +445,12 @@ pub fn dungeon_floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floo
 /// `room`): the map whose picture draws it, and his floor where it has floors.
 pub fn followed(
     floors: &HashMap<String, Floors>,
-    map: &str,
+    map: &MapName,
     room: Option<i32>,
     y: f32,
-) -> (String, Option<String>) {
-    let map = crate::world::plain_map(map).to_owned();
-    let floor = (floors.get(&map)).map(|f| match room {
+) -> (MapName, Option<String>) {
+    let map = MapName::of(crate::world::plain_map(map));
+    let floor = (floors.get(map.get())).map(|f| match room {
         Some(room) => f.shown(room, y),
         None => f.at(y),
     });
@@ -492,29 +499,29 @@ mod tests {
         let start = actor::START_POS.get();
         let placed = HashMap::from([
             (
-                "FakeTown_Child".to_owned(),
+                MapName::of("FakeTown_Child"),
                 vec![
                     placed("FakeBed", "WakeFromFakeDream", [9.0, 0.0, 9.0]),
                     placed(start, "WakeFromFakeDream", [1.0, 0.0, 2.0]),
                 ],
             ),
             (
-                "FakeFarm_Adult_Alternative".to_owned(),
+                MapName::of("FakeFarm_Adult_Alternative"),
                 vec![placed(start, "WakeFromFakeDream", [3.0, 0.0, 4.0])],
             ),
         ]);
         let ride = |from: &str| WayIn {
-            from: from.to_owned(),
+            from: MapName::of(from),
             leaves: "wake-from-fake-dream".into(),
-            to: LEFT_OUT[0].into(),
+            to: *LEFT_OUT[0],
         };
         let rides = [ride("FakeTown_Child"), ride("FakeFarm_Adult_Alternative")];
         let ways = ways_from(&rides, &placed).unwrap();
         assert_eq!(
             ways[LEFT_OUT[0]],
             [
-                ("FakeTown_Child".to_owned(), [1.0, 0.0, 2.0]),
-                ("FakeFarm_Adult".to_owned(), [3.0, 0.0, 4.0]),
+                (MapName::of("FakeTown_Child"), [1.0, 0.0, 2.0]),
+                (MapName::of("FakeFarm_Adult"), [3.0, 0.0, 4.0]),
             ]
         );
         let nowhere = ways_from(&[ride("FakeShed_Child")], &placed);
@@ -626,7 +633,7 @@ mod tests {
         let checks: Vec<Spot> = (spots.iter())
             .map(|&(map, _, copy)| Spot {
                 hash: copy,
-                area: map.to_owned(),
+                area: map.to_string(),
                 ..Spot::default()
             })
             .collect();
@@ -652,7 +659,7 @@ mod tests {
         let checks: Vec<Spot> = (spots.iter())
             .map(|&(map, _, copy)| Spot {
                 hash: copy,
-                area: map.to_owned(),
+                area: map.to_string(),
                 ..Spot::default()
             })
             .collect();
@@ -696,7 +703,7 @@ mod tests {
         };
         let pins = pins_on(&romfs, &dungeon_floors(&romfs, game).unwrap(), &[spot]).unwrap();
         let maps: BTreeSet<&str> = pins.iter().map(|p| p.map.as_str()).collect();
-        assert!(!maps.iter().any(|m| LEFT_OUT.contains(m)), "{maps:?}");
+        assert!(!pins.iter().any(Pin::left_out), "{maps:?}");
         for m in [
             map::MARKET_CHILD,
             map::HYRULE_FIELD_CHILD,
@@ -710,7 +717,7 @@ mod tests {
         assert_eq!(maps.len(), pins.len(), "one bed a map");
         let regions = crate::area_volumes::Regions::all(&romfs).unwrap();
         for p in pins.iter().filter(|p| p.map.starts_with("HyruleField")) {
-            let at = regions.get(&p.map).and_then(|r| r.at(p.at));
+            let at = regions.get(&MapName::of(&p.map)).and_then(|r| r.at(p.at));
             assert_eq!(at, Some("LonLonRanch"), "{p:?}");
         }
     }

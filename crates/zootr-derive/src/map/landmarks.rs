@@ -15,7 +15,7 @@ use serde::Serialize;
 use super::rooms::LOCK as CHAIN;
 use crate::nav::Level;
 use crate::nav::bounds::rooms_on;
-use zootr_game::known::actor;
+use zootr_game::known::{MapName, actor};
 use zootr_logic::keys::doors;
 use zootr_logic::rules::Book;
 use zootr_logic::rules::kinds::{Kind, Sets};
@@ -86,7 +86,7 @@ fn by_hash(book: &Book) -> HashMap<u32, &Kind> {
 
 /// `map`'s landmarks, each with the links among `book`'s rooms there that
 /// name it.
-pub fn landmarks(romfs: &Romfs, game: &Path, map: &str, book: &Book) -> Result<Vec<Landmark>> {
+pub fn landmarks(romfs: &Romfs, game: &Path, map: &MapName, book: &Book) -> Result<Vec<Landmark>> {
     let level = Level::of(romfs, game, map)?;
     let kinds = by_hash(book);
     let mut out = vec![];

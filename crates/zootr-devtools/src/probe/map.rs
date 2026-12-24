@@ -2,6 +2,7 @@
 //! map's floor plan, which capture camera took its pause-map picture, what
 //! no picture shows, what Follow shows, and where its areas meet.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -10,8 +11,10 @@ use clap::Subcommand;
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
+use super::args::map_name;
 use super::or_dash;
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 use zootr_game::placed;
 
 #[derive(Subcommand)]
@@ -20,7 +23,8 @@ pub enum Probe {
     /// faces by room, every placement, and each locked door's two rooms.
     Map {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
     },
     /// Each map holding dealt checks that no pause map picture shows, and
     /// each dealt check no map places.
@@ -28,7 +32,8 @@ pub enum Probe {
     /// What the map's Follow shows for Link at height `y` on `map`: the map
     /// whose picture draws it, and his floor (`zootr dev here` gives each).
     MapHere {
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
         #[arg(allow_negative_numbers = true)]
         y: f32,
         /// The dungeon room he stands in.
@@ -40,7 +45,8 @@ pub enum Probe {
     /// Lon Ranch meets Hyrule Field on one map).
     Regions {
         /// A map, by its Banc param name.
-        map: String,
+        #[arg(value_parser = map_name)]
+        map: MapName,
     },
     /// How well each pause-map area's picture fits its map at the game's
     /// capture camera (1 is perfect), each age.
@@ -87,7 +93,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
     }
 }
 
-fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+fn map(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     println!(
         "{}",
         serde_json::to_string(&zootr_derive::map::plan::plan(romfs, game, map)?)?
@@ -114,7 +120,7 @@ fn fit(romfs: &Romfs, game: &Path, only: Option<&str>, out: Option<&Path>) -> Re
                 println!("{} {map}: no picture", area.name);
                 continue;
             };
-            let placed = placed::placements_in(romfs, map)?;
+            let placed = placed::placements_in(romfs, &MapName::of(map))?;
             let uvs: Vec<[f32; 2]> = (placed.iter())
                 .map(|p| fit::uv(frame, p.pose.at[0], p.pose.at[2]))
                 .collect();
@@ -164,7 +170,7 @@ fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
 }
 
 /// What Follow shows for Link at height `y` on `map`, in `room`.
-fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: f32) -> Result<()> {
+fn here(romfs: &Romfs, game: &Path, map: &MapName, room: Option<i32>, y: f32) -> Result<()> {
     let floors = zootr_derive::map::with_plans::floors(romfs, game)?;
     let (map, floor) = zootr_seed::map::pins::followed(&floors, map, room, y);
     println!("{map} {}", floor.as_deref().unwrap_or("-"));
@@ -211,7 +217,7 @@ fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     Ok(())
 }
 
-fn regions(romfs: &Romfs, map: &str) -> Result<()> {
+fn regions(romfs: &Romfs, map: &MapName) -> Result<()> {
     let all = zootr_logic::area_volumes::Regions::all(romfs)?;
     let Some(regions) = all.get(map) else {
         println!("{map} holds one area");
@@ -322,10 +328,11 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
         Vec<art::Area>,
         Vec<Vec<art::Floor>>,
         Vec<links::Link>,
-        std::collections::HashMap<String, pins::Floors>,
-        std::collections::HashMap<String, Regions>,
+        HashMap<String, pins::Floors>,
+        HashMap<String, Regions>,
         zootr_seed::generate::plando::PlandoPins,
     );
+    let regions: HashMap<&str, &Regions> = regions.iter().map(|(m, r)| (m.get(), r)).collect();
     let copies = serde_json::to_vec(&(&areas, &floors, &links, &heights, &regions, &plando))?;
     let at = Instant::now();
     serde_json::from_slice::<Copies>(&copies)?;
@@ -339,7 +346,7 @@ fn bench(romfs: &Romfs, seed: u64, name: &str) -> Result<()> {
     let book = Arc::new(zootr_logic::rules::Book::load()?);
     let bench =
         zootr_seed::generate::bench(romfs, seed, &config.draft.settings, &config.extras(), &book)?;
-    let names: std::collections::HashMap<u64, &str> = (bench.spots.iter())
+    let names: HashMap<u64, &str> = (bench.spots.iter())
         .map(|s| (s.hash, s.chest_name.as_str()))
         .collect();
     let name = name.to_lowercase();

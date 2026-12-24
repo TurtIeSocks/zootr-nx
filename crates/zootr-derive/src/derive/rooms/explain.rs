@@ -86,7 +86,7 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
     let mut out = String::new();
     let mut drawn = 0;
     for (map, seed) in &scope.maps {
-        let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kinds)?);
+        let floor = Floor::of(romfs, game, map, *seed, &kinds)?;
         let area = scope.is_area();
         let doors = super::doors::parting(area, &floor.level.placed);
         let mut graph = super::doors::linked(area, floor.level.graph(), &doors);

@@ -9,6 +9,7 @@ use ounce_romfs::Romfs;
 
 use zootr_derive::map::{outlines::outlines, with_plans};
 use zootr_derive::nav::bounds::rooms_on;
+use zootr_game::known::MapName;
 use zootr_logic::area_volumes::footprint;
 use zootr_logic::rules::rooms::room_part;
 use zootr_logic::rules::{ALWAYS, Book};
@@ -47,10 +48,10 @@ fn merged(parts: &BTreeSet<String>, free: &BTreeMap<String, BTreeSet<String>>) -
 /// Prints `map`'s parts (floor, label point, area, rings), then its links
 /// by need, then the groups left once every two parts that reach each
 /// other with no need merge.
-pub(super) fn parts(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+pub(super) fn parts(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     let book = Book::load()?;
     let floors = with_plans::floors(romfs, game)?;
-    let drawn = outlines(romfs, game, map, &book, floors.get(map))?;
+    let drawn = outlines(romfs, game, map, &book, floors.get(map.get()))?;
     let mut parts = BTreeSet::new();
     let mut small = 0;
     for s in &drawn.shapes {

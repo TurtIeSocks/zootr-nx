@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
+use std::hash::Hash;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlMap, Fields};
@@ -23,11 +24,11 @@ const ELASTIC: &str = "ElasticBody";
 
 /// `key`'s value in `map`, loaded by `load` the first time it's asked
 /// for.
-pub fn cached<'m, 'k, V>(
-    map: &'m mut HashMap<&'k str, V>,
-    key: &'k str,
+pub fn cached<K: Eq + Hash, V>(
+    map: &mut HashMap<K, V>,
+    key: K,
     load: impl FnOnce() -> Result<V>,
-) -> Result<&'m V> {
+) -> Result<&V> {
     Ok(match map.entry(key) {
         Entry::Occupied(e) => e.into_mut(),
         Entry::Vacant(e) => e.insert(load()?),

@@ -17,7 +17,7 @@ use zootr_edits::{pickups, scrubs, shops};
 use zootr_game::checks::CHEST;
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{ActorName, FlagName, ItemName, item};
+use zootr_game::known::{ActorName, FlagName, ItemName, MapName, item};
 use zootr_game::placed::{self, Placement, Pose};
 use zootr_game::rsdb;
 use zootr_game::warp::{self, Side};
@@ -42,7 +42,7 @@ fn lazy<T>(slot: &mut Option<T>, load: impl FnOnce() -> Result<T>) -> Result<&T>
 
 /// A map's name, its poses, the pose of the placement looked for, and the
 /// map's age.
-type PlacedIn<'a> = (&'a String, &'a HashMap<u64, Pose>, &'a Pose, Option<bool>);
+type PlacedIn<'a> = (&'a MapName, &'a HashMap<u64, Pose>, &'a Pose, Option<bool>);
 
 /// Where in `maps` the placement `hash` is: in a map of age `first`, else
 /// of the other age, else of none.
@@ -56,7 +56,7 @@ fn placed_in(maps: &Maps, hash: u64, first: bool) -> Option<PlacedIn<'_>> {
 }
 
 /// What `by` holds for `map` of `area`.
-fn in_map<'a, T>(by: &'a HashMap<String, Maps<Vec<T>>>, area: &str, map: &str) -> &'a [T] {
+fn in_map<'a, T>(by: &'a HashMap<String, Maps<Vec<T>>>, area: &str, map: &MapName) -> &'a [T] {
     (by.get(area).and_then(|m| m.get(map))).map_or(&[], Vec::as_slice)
 }
 
@@ -77,7 +77,7 @@ pub type Ready = Vec<String>;
 pub enum Trigger {
     /// Warp near the holder, then use it as `zootr dev use` does.
     Open {
-        map: String,
+        map: MapName,
         at: [f32; 3],
         /// Where the holder stands, to find its placement by.
         face: [f32; 3],
@@ -110,7 +110,7 @@ pub enum Trigger {
     },
     /// Warp near, use the holder, the judge steers the talk.
     Talk {
-        map: String,
+        map: MapName,
         at: [f32; 3],
         face: [f32; 3],
         steps: Steps,
@@ -134,7 +134,7 @@ pub enum Trigger {
     /// Play this event with Link as starter, after these quest steps and
     /// with these values set.
     Play {
-        map: Option<String>,
+        map: Option<MapName>,
         event: String,
         steps: Steps,
         ready: Ready,
@@ -174,10 +174,10 @@ impl Trigger {
 
     /// The map the spot is swept in: none for a skip, or an event played
     /// wherever Link stands.
-    pub fn map(&self) -> Option<&str> {
+    pub fn map(&self) -> Option<&MapName> {
         match self {
             Trigger::Open { map, .. } | Trigger::Talk { map, .. } => Some(map),
-            Trigger::Play { map, .. } => map.as_deref(),
+            Trigger::Play { map, .. } => map.as_ref(),
             Trigger::Skip(_) => None,
         }
     }
@@ -207,9 +207,9 @@ impl Planned {
     }
 
     /// A chest spot in `map`, for any age.
-    pub(crate) fn open(map: &str) -> Self {
+    pub(crate) fn open(map: &MapName) -> Self {
         Self::with(Trigger::Open {
-            map: map.into(),
+            map: *map,
             at: Default::default(),
             face: Default::default(),
             ready: vec![],
@@ -239,7 +239,7 @@ pub struct Halt {
 }
 
 /// Where the placement named `label` stands in `map`.
-fn anchor(romfs: &Romfs, map: &str, label: &str) -> Result<[f32; 3]> {
+fn anchor(romfs: &Romfs, map: &MapName, label: &str) -> Result<[f32; 3]> {
     let placed = placed::placements_in(romfs, map)?;
     (placed.iter())
         .find(|p| p.label.as_deref() == Some(label))
@@ -247,7 +247,7 @@ fn anchor(romfs: &Romfs, map: &str, label: &str) -> Result<[f32; 3]> {
         .with_context(|| format!("nothing in {map} is named {label}"))
 }
 
-type Maps<T = HashMap<u64, Pose>> = BTreeMap<String, T>;
+type Maps<T = HashMap<u64, Pose>> = BTreeMap<MapName, T>;
 /// A gated holder's ready entries, the quest steps it waits on, and the
 /// only age that opens it.
 type Raise = (Ready, Steps, Option<bool>);
@@ -268,7 +268,7 @@ pub fn plan(romfs: &Romfs, spots: &[Spot]) -> Result<Vec<Planned>> {
 
 /// Where each gift's giver stands, by check hash: its map and spot. A
 /// gift no one stands for, as a song's or a boss's, has none.
-pub fn givers(romfs: &Romfs) -> Result<HashMap<u64, (String, [f32; 3])>> {
+pub fn givers(romfs: &Romfs) -> Result<HashMap<u64, (MapName, [f32; 3])>> {
     let mut planner = Planner::new(romfs, BTreeSet::new());
     let mut found = HashMap::new();
     for gift in GIFTS.iter() {
@@ -317,7 +317,7 @@ struct Planner<'a> {
     /// area, then map: a swing breaks either kind.
     breaking: HashMap<String, Maps<Vec<[f32; 3]>>>,
     /// Every placement of each map asked for, read once.
-    placed: HashMap<String, Rc<[Placement]>>,
+    placed: HashMap<MapName, Rc<[Placement]>>,
 }
 
 impl<'a> Planner<'a> {
@@ -346,12 +346,12 @@ impl<'a> Planner<'a> {
 
 impl Planner<'_> {
     /// Every placement of `map`.
-    fn placements(&mut self, map: &str) -> Result<Rc<[Placement]>> {
+    fn placements(&mut self, map: &MapName) -> Result<Rc<[Placement]>> {
         if let Some(placed) = self.placed.get(map) {
             return Ok(placed.clone());
         }
         let placed: Rc<[Placement]> = placed::placements_in(self.romfs, map)?.into();
-        self.placed.insert(map.to_owned(), placed.clone());
+        self.placed.insert(*map, placed.clone());
         Ok(placed)
     }
 
@@ -428,7 +428,7 @@ impl Planner<'_> {
                     .filter_map(|h| Some(poses.get(h)?.at))
                     .collect();
                 let pose = &warp::facing(&spot.holder, pose);
-                let (map, at) = (map.clone(), clear_landing(pose, &others));
+                let (map, at) = (*map, clear_landing(pose, &others));
                 let face = pose.at;
                 let wield = self.wield(spot, &map, face)?;
                 let broken = pickups::broken(&spot.holder);
@@ -498,7 +498,7 @@ impl Planner<'_> {
         let Some(cow) = all.iter().find(|c| c.hash() == spot.hash) else {
             return Ok((Trigger::Skip(format!("no cow {}", spot.hash)), None));
         };
-        let map = placed::map_of(&cow.check().file).to_owned();
+        let map = MapName::of(placed::map_of(&cow.check().file));
         let child = placed::era(&map);
         let event = cow.event.clone();
         let trigger = Trigger::Play {
@@ -668,7 +668,7 @@ mod tests {
             };
             assert!(steps.is_empty());
             assert_eq!(*melody, Some(cows::MELODY));
-            let map = map.as_deref().unwrap();
+            let map = map.as_ref().unwrap();
             assert!(map.starts_with(&p.spot.area), "{map}");
             assert_eq!(p.child, placed::era(map));
             // A named cow's row is the game's, a plain cow's the seed's.

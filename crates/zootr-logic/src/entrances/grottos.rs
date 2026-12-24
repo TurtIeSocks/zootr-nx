@@ -231,9 +231,9 @@ pub fn land_in(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
 /// map, under each of its folder's maps, where its child map in `romfs`
 /// places them.
 pub fn arrivals(romfs: &Romfs, root: &mut Byml) -> Result<()> {
-    let maps: Vec<String> = root.as_map()?.keys().map(|k| k.to_string()).collect();
+    let maps: Vec<MapName> = root.as_map()?.keys().map(|k| MapName::of(k)).collect();
     let mut done = Vec::new();
-    for child in GROTTOS.iter().map(|s| s.map.get()) {
+    for child in GROTTOS.iter().map(|s| s.map) {
         if done.contains(&child) {
             continue;
         }

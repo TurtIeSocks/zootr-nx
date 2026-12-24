@@ -12,6 +12,7 @@ use super::stand::Spot;
 use super::teleport::Teleported;
 use super::{Dev, Place, spots};
 use crate::live::Memory;
+use zootr_game::known::MapName;
 use zootr_game::placed::{self, Pose};
 
 impl<M: Memory> Dev<M> {
@@ -40,18 +41,18 @@ impl<M: Memory> Dev<M> {
 /// A placement standing for a check: in which map, its hash, and where.
 #[derive(Debug, PartialEq)]
 struct Placed {
-    map: String,
+    map: MapName,
     hash: u64,
     at: [f32; 3],
 }
 
 /// Where the first of `hashes` each of an area's `maps` places stands.
-fn placed(maps: &BTreeMap<String, HashMap<u64, Pose>>, hashes: &[u64]) -> Vec<Placed> {
+fn placed(maps: &BTreeMap<MapName, HashMap<u64, Pose>>, hashes: &[u64]) -> Vec<Placed> {
     (maps.iter())
         .filter_map(|(map, poses)| {
             let (&hash, pose) = hashes.iter().find_map(|h| poses.get_key_value(h))?;
             Some(Placed {
-                map: map.clone(),
+                map: *map,
                 hash,
                 at: pose.at,
             })
@@ -79,13 +80,13 @@ fn arrival(
     on: &[Placed],
     places: &BTreeSet<Place>,
     child: bool,
-    spots: impl Fn(&str) -> Result<HashMap<String, [f32; 3]>>,
+    spots: impl Fn(&MapName) -> Result<HashMap<String, [f32; 3]>>,
 ) -> Result<Option<(Place, u64)>> {
     let mut maps: Vec<&Placed> = on.iter().collect();
     maps.sort_by_key(|p| {
         let plain = zootr_game::world::plain_map(&p.map);
         let switch = placed::era(&p.map).is_some_and(|c| c != child);
-        (switch, plain != p.map, p.map.clone())
+        (switch, plain != p.map, p.map)
     });
     for p in maps {
         let arrivals: Vec<&Place> = places.iter().filter(|a| a.map == p.map).collect();
@@ -111,7 +112,7 @@ mod tests {
 
     fn on(map: &str, hash: u64, at: [f32; 3]) -> Placed {
         Placed {
-            map: map.into(),
+            map: MapName::of(map),
             hash,
             at,
         }
@@ -128,7 +129,7 @@ mod tests {
         ])
     }
 
-    fn spots(_: &str) -> Result<HashMap<String, [f32; 3]>> {
+    fn spots(_: &MapName) -> Result<HashMap<String, [f32; 3]>> {
         Ok(HashMap::from([
             ("FakeGate".to_string(), [0.0, 0.0, 0.0]),
             ("FakeBridge".to_string(), [100.0, 0.0, 0.0]),
@@ -180,14 +181,14 @@ mod tests {
         };
         let maps = BTreeMap::from([
             (
-                "FakeField_Child".to_string(),
+                MapName::of("FakeField_Child"),
                 HashMap::from([(7, pose(1.0)), (8, pose(2.0))]),
             ),
             (
-                "FakeField_Adult".to_string(),
+                MapName::of("FakeField_Adult"),
                 HashMap::from([(8, pose(3.0))]),
             ),
-            ("FakeShed".to_string(), HashMap::new()),
+            (MapName::of("FakeShed"), HashMap::new()),
         ]);
         assert_eq!(
             placed(&maps, &[7]),

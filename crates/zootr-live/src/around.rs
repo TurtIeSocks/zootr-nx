@@ -262,11 +262,11 @@ pub fn surveyed<M: Memory>(
 
 /// What's around Link in the running game.
 pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32, all: bool) -> Result<Around> {
-    let map = dev.state()?.map;
+    let map = dev.map()?;
     let (link, yaw) = (dev.link()?, dev.yaw()?);
     let near = near(&placed::placements_in(romfs, &map)?, link, yaw, radius, all);
     Ok(Around {
-        map,
+        map: map.to_string(),
         link,
         yaw,
         near,
@@ -341,7 +341,7 @@ impl fmt::Display for Surveyed {
 #[cfg(test)]
 mod tests {
     use std::f32::consts::FRAC_PI_2;
-    use zootr_game::known::{actor, field, map};
+    use zootr_game::known::{MapName, actor, field, map};
 
     use super::*;
     use zootr_game::game::dev_dump;
@@ -590,6 +590,7 @@ mod tests {
         let hashes: Vec<_> = placed.iter().filter_map(|p| p.hash).collect();
         let unique: std::collections::HashSet<_> = hashes.iter().collect();
         assert_eq!(hashes.len(), unique.len());
-        assert!(placed::placements_in(&romfs, "Nowhere").unwrap().is_empty());
+        let nowhere = MapName::of("FakeNowhere");
+        assert!(placed::placements_in(&romfs, &nowhere).unwrap().is_empty());
     }
 }

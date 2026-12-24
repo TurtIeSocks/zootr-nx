@@ -36,7 +36,8 @@ impl Scan {
         };
         for (file, doc) in bancs(romfs)? {
             let doc = doc?;
-            let (node, eras) = node_of(&file);
+            let (map, eras) = node_of(&file);
+            let node = map.to_string();
             s.places.extend(eras.iter().map(|&e| (node.clone(), e)));
             for actor in actors(&doc.root)? {
                 if let Some(hash) = hash_of(actor) {

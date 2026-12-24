@@ -276,7 +276,7 @@ fn unplaced(level: &Level, hash: u64) -> Result<&Placement, target::Refused> {
         .placement(hash)
         .map_err(|_| target::Refused::Unplaced {
             target: hash.to_string(),
-            map: level.map.clone(),
+            map: level.map.to_string(),
             nearest: vec![],
         })
 }

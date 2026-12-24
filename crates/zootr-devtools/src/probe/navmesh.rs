@@ -14,11 +14,12 @@ use super::formats::print_types;
 use zootr_derive::nav::graph::Graph;
 use zootr_derive::nav::{Level, navmesh_file, route};
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 
 pub(super) fn nav(
     romfs: &Romfs,
     game: &Path,
-    map: &str,
+    map: &MapName,
     types: bool,
     at: Option<[f32; 3]>,
     within: f32,
@@ -112,7 +113,13 @@ fn gap(graph: &Graph, at: [f32; 3], to: [f32; 3]) -> Option<String> {
 
 /// The route from `at` to `to` in `map`, on the navmesh and then with the
 /// collision floors.
-pub(super) fn route(romfs: &Romfs, game: &Path, map: &str, at: [f32; 3], to: &str) -> Result<()> {
+pub(super) fn route(
+    romfs: &Romfs,
+    game: &Path,
+    map: &MapName,
+    at: [f32; 3],
+    to: &str,
+) -> Result<()> {
     let level = Level::of(romfs, game, map)?;
     let to = match to.parse() {
         Ok(hash) => level.placement(hash)?.pose.at,
@@ -157,7 +164,7 @@ mod tests {
             quad(2.0, 0.0, 4.0, 2.0, 0.0),
             quad(20.0, 0.0, 22.0, 2.0, 0.0),
         ];
-        let level = Level::new("FakeIslands", mesh(&floors), vec![]);
+        let level = Level::new(&MapName::of("FakeIslands"), mesh(&floors), vec![]);
         let (at, to) = ([1.0, 0.0, 1.0], [21.0, 0.0, 1.0]);
         assert!(route::plan(&level.graph(), at, to).is_err());
         assert_eq!(

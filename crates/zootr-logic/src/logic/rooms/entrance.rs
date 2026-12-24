@@ -44,7 +44,7 @@ pub(super) fn of(
         .filter(|e| e.to == plain && e.from != plain)
         .collect();
     ins.sort_by_key(|e| {
-        let role = crate::entrances::role(&e.from, [e.to.as_str()], &e.to_start);
+        let role = crate::entrances::role(&e.from, [e.to], &e.to_start);
         matches!(role, Some(crate::entrances::Role::OutOf(_)))
     });
     (front.or(start))

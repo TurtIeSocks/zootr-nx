@@ -16,8 +16,10 @@ use super::Place;
 use super::place::{nearest_first, spots_of};
 use super::stand::Spot;
 use zootr_game::events::scene_rest;
+use zootr_game::known::MapName;
 use zootr_game::placed::{self, Placement};
 use zootr_game::warp::{self, Side};
+use zootr_game::world::{alternative_map, plain_map};
 use zootr_logic::area_volumes::Regions;
 use zootr_logic::rules::rooms::{Room, spot};
 use zootr_seed::map::art::Area;
@@ -228,13 +230,13 @@ fn landings(
 
 /// What the menu calls an area's map: its age, and whether it's the
 /// alternative one.
-fn map_label(map: &str) -> String {
+fn map_label(map: &MapName) -> String {
     let age = match placed::era(map) {
         Some(true) => "Child",
         Some(false) => "Adult",
         None => "Map",
     };
-    match zootr_game::world::plain_map(map) != map {
+    match plain_map(map) != map.get() {
         true => format!("{age}, alternative"),
         false => age.into(),
     }
@@ -258,48 +260,51 @@ pub fn parts(
     rooms: &[Room],
     places: &BTreeSet<Place>,
 ) -> Result<Vec<MapPart>> {
-    let mut maps: BTreeSet<String> = (areas.iter())
-        .flat_map(|a| a.maps.iter().flatten().cloned())
-        .collect();
-    let alternatives: Vec<String> = (maps.iter())
-        .map(|m| zootr_game::world::alternative_map(m))
-        .filter(|m| places.iter().any(|p| &p.map == m))
+    let maps_of =
+        |a: &Area| -> Vec<MapName> { (a.maps.iter().flatten().map(|m| MapName::of(m))).collect() };
+    let mut maps: BTreeSet<MapName> = areas.iter().flat_map(maps_of).collect();
+    let alternatives: Vec<MapName> = (maps.iter())
+        .map(alternative_map)
+        .filter(|m| places.iter().any(|p| p.map == *m))
         .collect();
     maps.extend(alternatives);
-    let placed = placed::placed_by_map(romfs, |rel| maps.contains(placed::map_of(rel)))?;
-    let spots: HashMap<&str, HashMap<String, [f32; 3]>> = (maps.iter())
+    let placed = placed::placed_by_map(romfs, |rel| {
+        maps.contains(&MapName::of(placed::map_of(rel)))
+    })?;
+    let spots: HashMap<MapName, HashMap<String, [f32; 3]>> = (maps.iter())
         .map(|m| {
             let here = placed.get(m).map(Vec::as_slice).unwrap_or_default();
-            (m.as_str(), spots_of(here))
+            (*m, spots_of(here))
         })
         .collect();
-    let on = |map: &str| -> Vec<&Place> { places.iter().filter(|p| p.map == map).collect() };
+    let on = |map: &MapName| -> Vec<&Place> { places.iter().filter(|p| p.map == *map).collect() };
     let mut out = vec![];
-    let mut push = |area: &Area, map: &str, room: Option<u32>, label: String, l: Vec<Landing>| {
-        if !l.is_empty() {
-            out.push(MapPart {
-                area: area.name.clone(),
-                map: map.to_owned(),
-                room,
-                label,
-                landings: l,
-            });
-        }
-    };
+    let mut push =
+        |area: &Area, map: &MapName, room: Option<u32>, label: String, l: Vec<Landing>| {
+            if !l.is_empty() {
+                out.push(MapPart {
+                    area: area.name.clone(),
+                    map: map.to_string(),
+                    room,
+                    label,
+                    landings: l,
+                });
+            }
+        };
     for area in areas {
         let dungeon = area.pictures[0] == area.pictures[1];
-        let mut own: Vec<String> = area.maps.iter().flatten().cloned().collect();
+        let mut own = maps_of(area);
         own.dedup();
-        let alternatives: Vec<String> = (own.iter())
-            .map(|m| zootr_game::world::alternative_map(m))
+        let alternatives: Vec<MapName> = (own.iter())
+            .map(alternative_map)
             .filter(|m| maps.contains(m))
             .collect();
         own.extend(alternatives);
         for map in &own {
             let here = placed.get(map).map(Vec::as_slice).unwrap_or_default();
-            let spots = &spots[map.as_str()];
+            let spots = &spots[map];
             let all = on(map);
-            let split = regions.get(zootr_game::world::plain_map(map));
+            let split = regions.get(plain_map(map));
             let kept = |at: [f32; 3]| match split.map(|r| (r.at(at), r.main())) {
                 None => true,
                 Some((Some(name), _)) => name == area.name,
@@ -325,7 +330,7 @@ pub fn parts(
                 continue;
             }
             let rooms_of = placed::rooms_in(romfs, map)?;
-            let mut held: Vec<&Room> = rooms.iter().filter(|r| &r.node == map).collect();
+            let mut held: Vec<&Room> = rooms.iter().filter(|r| r.node == *map).collect();
             held.sort_by_key(|r| r.file.room);
             for room in held {
                 let n = room.file.room;
@@ -580,12 +585,10 @@ mod tests {
 
     #[test]
     fn a_part_is_named_by_its_age_or_its_room() {
-        assert_eq!(map_label("FakeField_Child"), "Child");
-        assert_eq!(
-            map_label("FakeField_Adult_Alternative"),
-            "Adult, alternative"
-        );
-        assert_eq!(map_label("FakeKeep"), "Map");
+        let label = |map| map_label(&MapName::of(map));
+        assert_eq!(label("FakeField_Child"), "Child");
+        assert_eq!(label("FakeField_Adult_Alternative"), "Adult, alternative");
+        assert_eq!(label("FakeKeep"), "Map");
         assert_eq!(room_label(3, "Fake Hall"), "03 Fake Hall");
         assert_eq!(room_label(8, "Room 08"), "Room 08");
     }

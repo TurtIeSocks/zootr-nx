@@ -188,11 +188,11 @@ pub fn name(way: Role) -> &'static str {
 /// through its own doorway, at each age.
 pub fn exits() -> impl Iterator<Item = Exit> {
     ways().flat_map(|way| {
-        let map = way.dungeon().name().get();
+        let map = *way.dungeon().name();
         Era::BOTH.map(|era| Exit {
-            from: map.to_owned(),
+            from: map,
             era,
-            to: map.to_owned(),
+            to: map,
             to_start: name(way.back()).to_owned(),
             name: Some(name(way).to_owned()),
             presence: None,
@@ -302,7 +302,7 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
 /// points by map, like another of its map's.
 pub fn arrivals(root: &mut Byml) -> Result<()> {
     for way in ways() {
-        made::arrival(root, way.dungeon().name().get(), &made(way)?)?;
+        made::arrival(root, way.dungeon().name(), &made(way)?)?;
     }
     Ok(())
 }

@@ -31,7 +31,7 @@ pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs
 /// that could be taken for another kind has a type saying its own:
 /// [`ActorName`], [`EntryName`], [`FlagName`], [`FlowName`], [`ItemName`] or
 /// [`MapName`].
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Name(pub u64);
 
 /// A game name written as its hash: `n!(0x…)`. Works in `const` items.

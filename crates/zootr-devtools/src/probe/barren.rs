@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use zootr_game::known::ItemName;
+use zootr_game::known::{ItemName, MapName};
 use zootr_game::names::{Names, TEXT};
 use zootr_ids::settings::Settings;
 use zootr_logic::area_volumes::Regions;
@@ -102,7 +102,7 @@ fn coverage(romfs: &Romfs) -> Result<()> {
     for ps in by_hash.values() {
         let mut seen = Vec::new();
         for p in ps {
-            let Some(r) = regions.get(&p.map) else {
+            let Some(r) = regions.get(&MapName::of(&p.map)) else {
                 *no_volume.entry(&p.map).or_default() += 1;
                 seen.push(
                     distinct

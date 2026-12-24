@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use super::room_plans::{Keep, Room};
+use zootr_game::known::MapName;
 use zootr_seed::map::art::Area;
 
 /// Places past a picture's edge, by words their checks' names hold: the
@@ -99,7 +100,7 @@ pub struct Named<'a> {
 /// (a field's grottos with no checks): each says which way its door lies
 /// from its host's picture's middle, then numbers those still alike.
 pub fn distinct(named: &mut [Named]) {
-    let key = |n: &Named| (n.host.name.clone(), n.room.map.clone(), n.label.clone());
+    let key = |n: &Named| (n.host.name.clone(), n.room.map, n.label.clone());
     let alike = |named: &[Named]| -> Vec<usize> {
         (0..named.len())
             .filter(|&i| (0..named.len()).any(|j| j != i && key(&named[j]) == key(&named[i])))
@@ -109,7 +110,7 @@ pub fn distinct(named: &mut [Named]) {
         let way = way(named[i].host, named[i].room.door);
         named[i].label = format!("{} ({way})", named[i].label);
     }
-    let mut counted: HashMap<(String, String, String), usize> = HashMap::new();
+    let mut counted: HashMap<(String, MapName, String), usize> = HashMap::new();
     for i in alike(named) {
         let n = counted.entry(key(&named[i])).or_default();
         *n += 1;

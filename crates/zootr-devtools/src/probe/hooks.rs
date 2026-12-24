@@ -10,10 +10,11 @@ use ounce_romfs::Romfs;
 use super::or_dash;
 use zootr_derive::map::hooks::hooks;
 use zootr_derive::map::zones::Zone;
+use zootr_game::known::MapName;
 
 /// Prints each target: its name, hash and aim point, where it lands, then
 /// each weapon's zones, each as its index, room and surface.
-pub(super) fn hooks_of(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+pub(super) fn hooks_of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     let (hooks, zones) = hooks(romfs, game, map)?;
     let zone = |z: usize| {
         let Zone { room, surface, .. } = &zones[z];

@@ -29,7 +29,7 @@ macro_rules! text {
 
         impl fmt::Display for $Kind {
             fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str(self.get())
+                f.pad(self.get())
             }
         }
 
@@ -142,26 +142,39 @@ kinds! {
     MapName;
 }
 
-impl ItemName {
+/// Makes `of` for the kinds read from the game's files or made up as a seed is
+/// built, and sorts them by their text, as what a seed walks, deals and writes
+/// has always been sorted: by hash it would come out another way.
+macro_rules! from_text {
+    ($($(#[$doc:meta])* $Kind:ident;)*) => {$(
+        impl $Kind {
+            $(#[$doc])*
+            pub fn of(text: &str) -> Self {
+                Self(made::name(text))
+            }
+        }
+
+        impl Ord for $Kind {
+            fn cmp(&self, other: &Self) -> Ordering {
+                self.get().cmp(other.get())
+            }
+        }
+
+        impl PartialOrd for $Kind {
+            fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+                Some(self.cmp(other))
+            }
+        }
+    )*};
+}
+
+from_text! {
     /// The item called `text`: one read from the game's files, or one made up
     /// as the seed is built. It doesn't ask whether the game has it.
-    pub fn of(text: &str) -> Self {
-        Self(made::name(text))
-    }
-}
-
-/// By its text, as a seed's items have always been sorted: by hash they'd be
-/// dealt another way.
-impl Ord for ItemName {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.get().cmp(other.get())
-    }
-}
-
-impl PartialOrd for ItemName {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
+    ItemName;
+    /// The map called `text`, one read from the game's files. It doesn't ask
+    /// whether the game has it.
+    MapName;
 }
 
 /// The names the game uses for two things, each said as the other.
@@ -230,6 +243,13 @@ mod tests {
     }
 
     #[test]
+    fn a_name_fills_the_column_its_text_would() {
+        let text = HILL.get();
+        assert_eq!(format!("{HILL:<30}|"), format!("{text:<30}|"));
+        assert_eq!(format!("{:>30}", HILL.name()), format!("{text:>30}"));
+    }
+
+    #[test]
     fn an_item_made_from_text_reads_back() {
         let made = ItemName::of("FakeMade_7");
         assert_eq!(made.get(), "FakeMade_7");
@@ -248,9 +268,8 @@ mod tests {
         }
     }
 
-    // A seed's order is its items' text order, so theirs can't be another.
-    #[test]
-    fn items_sort_as_their_text_does() {
+    /// Fails unless names made from text sort as the text does.
+    fn sorts_as_text<T: Ord + Copy + std::ops::Deref<Target = Name>>(of: fn(&str) -> T) {
         let mut text = [
             "b",
             "FakeMade_7",
@@ -259,9 +278,29 @@ mod tests {
             ours::MAGIC_BEANS,
             "FakeMade_10",
         ];
-        let mut items = text.map(ItemName::of);
+        let mut names = text.map(of);
         text.sort();
-        items.sort();
-        assert_eq!(items.map(|i| i.get()), text);
+        names.sort();
+        assert_eq!(names.map(|n| n.get()), text);
+    }
+
+    // A seed's order is its items' text order, so theirs can't be another.
+    #[test]
+    fn items_sort_as_their_text_does() {
+        sorts_as_text(ItemName::of);
+    }
+
+    // The maps a seed walks, plans and writes out are in text order too.
+    #[test]
+    fn maps_sort_as_their_text_does() {
+        sorts_as_text(MapName::of);
+    }
+
+    #[test]
+    fn a_map_made_from_text_is_the_constant_with_that_name() {
+        // Not `HILL`: once made, a name reads as its text in every test.
+        const VALE: &MapName = &MapName(Name(hash("FakeVale")));
+        assert!(MapName::of("FakeVale") == VALE);
+        assert_eq!(MapName::of("FakeVale").get(), "FakeVale");
     }
 }

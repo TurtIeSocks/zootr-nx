@@ -14,6 +14,7 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::art::{Area, DungeonFloors, Floor};
+use crate::known::MapName;
 
 /// What a mask texel holds where no room is.
 const NONE: u8 = u8::MAX;
@@ -470,7 +471,7 @@ const EDGES: [&str; 4] = ["Door", "Wall", "Shutter", "Counter"];
 /// it, over `frame`. Its floor is the one the pause map shows there.
 pub fn landings(
     romfs: &Romfs,
-    map: &str,
+    map: &MapName,
     frame: [f32; 4],
     masks: &BTreeMap<String, Mask>,
     floors: &super::pins::Floors,
@@ -508,12 +509,12 @@ pub struct Lookup {
 
 impl Lookup {
     /// `map`'s, or none for a map with no drawn floors, frame or heights.
-    pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Self>> {
+    pub fn of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Option<Self>> {
         let (areas, mut floors) = drawn(romfs, game)?;
         let area = areas
             .into_iter()
-            .find(|a| a.maps[0].as_deref() == Some(map));
-        let heights = super::pins::dungeon_floors(romfs, game)?.remove(map);
+            .find(|a| a.maps[0].as_deref() == Some(map.get()));
+        let heights = super::pins::dungeon_floors(romfs, game)?.remove(map.get());
         let (Some(area), Some(heights)) = (area.filter(|a| a.frame.is_some()), heights) else {
             return Ok(None);
         };
@@ -658,7 +659,7 @@ mod tests {
         assert_eq!(mask.room_at([0.0, 0.0, 6.0, 6.0], 0.5, 3.5), None);
     }
 
-    use crate::known::{MapName, map};
+    use crate::known::map;
 
     /// Each dungeon's masks, by its map.
     fn every_mask() -> Option<(Vec<Area>, Masks)> {
@@ -732,7 +733,7 @@ mod tests {
             else {
                 continue;
             };
-            let landed = landings(&romfs, map, frame, masks, heights).unwrap();
+            let landed = landings(&romfs, &MapName::of(map), frame, masks, heights).unwrap();
             let hits = landed.iter().filter(|l| l.lands()).count();
             rates.insert(map.clone(), (hits, landed.len()));
         }

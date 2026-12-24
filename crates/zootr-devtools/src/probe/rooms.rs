@@ -12,11 +12,12 @@ use super::or_dash;
 use zootr_derive::map::rooms::{LOCK, Rooms};
 use zootr_derive::nav::kinds;
 use zootr_game::checks::xyz;
+use zootr_game::known::MapName;
 use zootr_game::warp;
 
 /// Prints each room (the faces joined without a locked door) holding a
 /// chest or a lock, and each locked door's two rooms.
-pub(super) fn rooms(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+pub(super) fn rooms(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     drawn(romfs, game, map)?;
     links(romfs, game, map)?;
     split(romfs, game, map)
@@ -24,7 +25,7 @@ pub(super) fn rooms(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
 
 /// Prints the links between the mask's rooms and each exit's room, then
 /// the links test: the settled links between rooms against them.
-fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+fn links(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     use zootr_derive::map::room_links::{links, score, settled};
     let Some(found) = links(romfs, game, map)? else {
         eprintln!("{map}: no links, with no drawn floors");
@@ -73,10 +74,10 @@ fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
 /// Prints each floor's rooms from its mask, by size, with logic's name,
 /// then the room test: each placement its data puts in a room, against
 /// the room the mask holds under it, its misses listed.
-fn drawn(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+fn drawn(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     use zootr_seed::map::rooms as game_rooms;
     let (areas, floors) = game_rooms::drawn(romfs, game)?;
-    let Some(area) = (areas.iter()).find(|a| a.maps[0].as_deref() == Some(map)) else {
+    let Some(area) = (areas.iter()).find(|a| a.maps[0].as_deref() == Some(map.get())) else {
         println!("{map}: no drawn floors");
         return Ok(());
     };
@@ -102,7 +103,7 @@ fn drawn(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
         }
     }
     let heights = zootr_seed::map::pins::dungeon_floors(romfs, game)?;
-    let Some(heights) = heights.get(map) else {
+    let Some(heights) = heights.get(map.get()) else {
         eprintln!("{map}: no room test, with no floor heights");
         return Ok(());
     };
@@ -120,7 +121,7 @@ fn drawn(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
 }
 
 /// The navmesh's rooms: see [`rooms`].
-fn split(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+fn split(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     let level = Rooms::load(romfs, game, map)?;
     let placed = &level.placed;
     let (graph, locked, roots) = level.split();

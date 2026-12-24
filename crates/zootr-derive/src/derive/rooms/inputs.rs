@@ -12,6 +12,7 @@ use super::ride;
 use super::tuning::SHUTTER;
 use zootr_game::checks::{ItemCheck, banc_area, banc_files};
 use zootr_game::gamedata::GameData;
+use zootr_game::known::MapName;
 use zootr_game::per_dump::PerDump;
 use zootr_game::world::Exit;
 use zootr_ids::dungeon::Dungeon;
@@ -25,9 +26,9 @@ pub struct Scope {
     pub label: String,
     /// Its maps, each with the room its placements seed when the game
     /// numbers none there: an overworld map is one room.
-    pub maps: Vec<(String, Option<u32>)>,
+    pub maps: Vec<(MapName, Option<u32>)>,
     /// Its boss's map, whose exit the rule files add.
-    pub boss: Option<String>,
+    pub boss: Option<MapName>,
 }
 
 impl Scope {
@@ -35,9 +36,9 @@ impl Scope {
     /// numbers their rooms.
     pub fn dungeon(romfs: &Romfs, dungeon: Dungeon) -> Result<Self> {
         let node = dungeon.name().get();
-        let boss = dungeon.boss().map(|b| b.get().to_owned());
+        let boss = dungeon.boss().copied();
         let maps = (map_names(romfs)?.into_iter())
-            .filter(|m| m.starts_with(node) && boss.as_ref().is_none_or(|b| !m.starts_with(b)))
+            .filter(|m| m.starts_with(node) && boss.is_none_or(|b| !m.starts_with(b.get())))
             .map(|m| (m, None))
             .collect();
         Ok(Self {
@@ -111,7 +112,7 @@ impl Scope {
     /// Its place in `places`: a dungeon's by its map, an area's by its
     /// maps.
     pub fn place<'p>(&self, places: &'p [Place]) -> Option<&'p Place> {
-        let maps = self.maps.iter().map(|(m, _)| m.as_str());
+        let maps = self.maps.iter().map(|(m, _)| m.get());
         std::iter::once(self.node.as_str())
             .chain(maps)
             .find_map(|n| place_of(places, n))
@@ -142,7 +143,7 @@ impl Scope {
             .collect();
         anyhow::ensure!(!names.is_empty(), "no maps in the area `{area}`");
         let maps = (names.into_iter().zip(1..))
-            .map(|(m, n)| (m.to_owned(), Some(n)))
+            .map(|(m, n)| (MapName::of(m), Some(n)))
             .collect();
         Ok(Self {
             node: area.to_owned(),
@@ -161,10 +162,10 @@ fn own_map<'a>(rel: &'a str, area: &str) -> Option<&'a str> {
 }
 
 /// Every map the Banc files place.
-fn map_names(romfs: &Romfs) -> Result<BTreeSet<String>> {
+fn map_names(romfs: &Romfs) -> Result<BTreeSet<MapName>> {
     let files = banc_files(romfs)?;
     Ok((files.iter())
-        .map(|rel| zootr_game::placed::map_of(rel).to_owned())
+        .map(|rel| MapName::of(zootr_game::placed::map_of(rel)))
         .collect())
 }
 

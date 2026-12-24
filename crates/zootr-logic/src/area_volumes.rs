@@ -10,7 +10,7 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
-use crate::known::field;
+use crate::known::{MapName, field};
 use crate::placed::{Placement, files_of, map_of, pose_of};
 use crate::shape::{Part, Shape, Solid, link_param, shape_of, solid, tight};
 use crate::world::Era;
@@ -61,18 +61,18 @@ pub struct Regions {
 
 impl Regions {
     /// Each map holding more than one area, read in one pass.
-    pub fn all(romfs: &Romfs) -> Result<HashMap<String, Regions>> {
+    pub fn all(romfs: &Romfs) -> Result<HashMap<MapName, Regions>> {
         Self::holding(romfs, 2)
     }
 
     /// Each map holding at least one area, the single-area maps too: what
     /// names the area of a spot on any map ([`Self::main`]).
-    pub fn every(romfs: &Romfs) -> Result<HashMap<String, Regions>> {
+    pub fn every(romfs: &Romfs) -> Result<HashMap<MapName, Regions>> {
         Self::holding(romfs, 1)
     }
 
     /// Each map holding at least `least` areas, read in one pass.
-    fn holding(romfs: &Romfs, least: usize) -> Result<HashMap<String, Regions>> {
+    fn holding(romfs: &Romfs, least: usize) -> Result<HashMap<MapName, Regions>> {
         let mut by_map: BTreeMap<&str, Vec<String>> = BTreeMap::new();
         let files = banc_files(romfs)?;
         for rel in files.iter() {
@@ -85,14 +85,14 @@ impl Regions {
             let regions = Self::of(romfs, &rels, body, &mut shapes)?;
             let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
             if names.len() >= least {
-                out.insert(map.to_owned(), regions);
+                out.insert(MapName::of(map), regions);
             }
         }
         Ok(out)
     }
 
     /// `map`'s areas, when it holds more than one.
-    pub fn of_map(romfs: &Romfs, map: &str) -> Result<Option<Regions>> {
+    pub fn of_map(romfs: &Romfs, map: &MapName) -> Result<Option<Regions>> {
         let body = body_radius(romfs)?;
         let rels = files_of(romfs, map)?;
         let regions = Self::of(romfs, &rels, body, &mut HashMap::new())?;
@@ -301,7 +301,7 @@ mod tests {
             return;
         };
         let all = Regions::all(&romfs).unwrap();
-        let field = &all[crate::known::map::HYRULE_FIELD_CHILD.get()];
+        let field = &all[crate::known::map::HYRULE_FIELD_CHILD];
         let lap = [
             [-28.4, 151.4, 225.7],
             [-44.0, 150.5, 245.6],

@@ -7,6 +7,7 @@ use serde::Serialize;
 
 use super::Dev;
 use crate::live::Memory;
+use zootr_game::known::MapName;
 use zootr_ids::dungeon::Dungeon;
 
 /// Link's spot, map and, in a dungeon, its id and his room.
@@ -36,7 +37,7 @@ impl Dev {
         let dungeon = Dungeon::from_name(&map);
         Ok(Here {
             at,
-            map,
+            map: map.to_string(),
             dungeon: dungeon.map(Dungeon::word),
             room,
         })
@@ -44,7 +45,7 @@ impl Dev {
 
     /// Link's map and, in a dungeon, his room: [`Self::here`] without
     /// asking the hook where he stands.
-    pub fn map_room(&self) -> Result<(String, Option<i32>)> {
+    pub fn map_room(&self) -> Result<(MapName, Option<i32>)> {
         let map = self.map()?;
         let room = self.room(&map)?;
         Ok((map, room))
@@ -53,7 +54,7 @@ impl Dev {
 
 impl<M: Memory> Dev<M> {
     /// The room Link stands in, where `map` is a dungeon's.
-    pub(super) fn room(&self, map: &str) -> Result<Option<i32>> {
+    pub(super) fn room(&self, map: &MapName) -> Result<Option<i32>> {
         if Dungeon::from_name(map).is_none() {
             return Ok(None);
         }

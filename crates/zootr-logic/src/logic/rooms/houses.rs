@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use ounce_formats::vec3::flat;
 
 use crate::entrances::{self, Kind, Role, interiors, interiors::INTERIORS};
+use crate::known::MapName;
 use crate::rules::rooms::{Link, Room, Via, spot};
 
 use super::Part;
@@ -24,7 +25,8 @@ pub(super) fn find(node: &str, rooms: &[&Room]) -> Vec<Made> {
         .flat_map(|r| r.file.link.iter().map(move |l| (r.file.room, l)))
         .map(|(room, l)| (((room, l.from), (l.to, l.to_part)), l))
         .collect();
-    (here(node).filter(|&site| interiors::in_map(site, node)))
+    let map = MapName::of(node);
+    (here(node).filter(|&site| interiors::in_map(site, &map)))
         .filter_map(|site| {
             let room = inside(site, rooms)?;
             let doors = || {
@@ -60,7 +62,8 @@ pub(super) fn find(node: &str, rooms: &[&Room]) -> Vec<Made> {
 /// The keys of the spots outside the doors of the houses map `node` lacks:
 /// where the age without the house lands, out in the map's own part.
 pub(super) fn outside(node: &str) -> impl Iterator<Item = u32> {
-    (here(node).filter(move |&site| !interiors::in_map(site, node)))
+    let map = MapName::of(node);
+    (here(node).filter(move |&site| !interiors::in_map(site, &map)))
         .map(move |site| spot(node, interiors::name(Role::Into(site))))
 }
 
@@ -126,10 +129,11 @@ mod tests {
         let book = Book::load().unwrap();
         let mut missing = Vec::new();
         for (node, rooms) in maps(&book) {
+            let map = MapName::of(node);
             let houses = find(node, &rooms);
             let parts: BTreeSet<Part> = houses.iter().map(|h| h.room).collect();
             assert_eq!(parts.len(), houses.len(), "{node}: two houses, one part");
-            for site in here(node).filter(|&i| interiors::in_map(i, node)) {
+            for site in here(node).filter(|&i| interiors::in_map(i, &map)) {
                 if !houses
                     .iter()
                     .any(|h| h.into == Kind::Interior(Role::Into(site)))

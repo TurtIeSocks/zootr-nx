@@ -17,6 +17,7 @@ use super::rooms::{locked_doors, split};
 use crate::nav::Level;
 use crate::nav::bounds::{labels, rooms_on};
 use crate::nav::graph::Graph;
+use zootr_game::known::MapName;
 use zootr_logic::keys::doors;
 use zootr_logic::rules::Book;
 use zootr_logic::rules::rooms::{LOCK, MAIN, Room, room_part};
@@ -82,7 +83,7 @@ type Group = (u32, String, Option<String>);
 pub fn outlines(
     romfs: &Romfs,
     game: &Path,
-    map: &str,
+    map: &MapName,
     book: &Book,
     floors: Option<&Floors>,
 ) -> Result<RoomOutlines> {
@@ -177,7 +178,12 @@ pub fn outlines(
 /// Each face's dungeon room as the game tags it, as the ledger's plan
 /// does: the room of the nearest placement naming one, among those on the
 /// face's side of every locked door. None where no placement names one.
-fn game_rooms(romfs: &Romfs, map: &str, level: &Level, graph: &Graph) -> Result<Vec<Option<u32>>> {
+fn game_rooms(
+    romfs: &Romfs,
+    map: &MapName,
+    level: &Level,
+    graph: &Graph,
+) -> Result<Vec<Option<u32>>> {
     let named = zootr_game::placed::rooms_in(romfs, map)?;
     let roots = split(graph, &locked_doors(&level.placed));
     let marks: Vec<(usize, [f32; 3], u32)> = (level.placed.iter())

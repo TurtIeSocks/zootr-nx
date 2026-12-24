@@ -29,7 +29,7 @@ use zootr_derive::nav::{self as graphs, Level};
 use zootr_edits::carpenters::guards;
 use zootr_edits::shops;
 use zootr_game::gamedata::{GameData, got_flag};
-use zootr_game::known::{FlagName, ItemName, flag};
+use zootr_game::known::{FlagName, ItemName, MapName, flag};
 use zootr_game::names::slug;
 use zootr_game::placed::Placement;
 use zootr_game::savefile::Change;
@@ -387,7 +387,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// and `more` through the load. It goes, then lands with its writes,
     /// and writes nothing before the go: a second order to
     /// [`Dev::go_holding`]'s, on purpose.
-    fn reload(&mut self, p: &Planned, map: &str, more: &[String]) -> Result<()> {
+    fn reload(&mut self, p: &Planned, map: &MapName, more: &[String]) -> Result<()> {
         let place =
             arrival(self.places, map).with_context(|| format!("no arrival point in {map}"))?;
         teleport(self.dev, &mut *self.input, place, p.child)?;
@@ -403,7 +403,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     fn beat(
         &mut self,
         p: &Planned,
-        map: &str,
+        map: &MapName,
         at: [f32; 3],
         foes: &[u64],
         latch: &[String],
@@ -806,7 +806,7 @@ mod tests {
                 ..Default::default()
             },
             ..Planned::with(Trigger::Talk {
-                map: String::new(),
+                map: MapName::of(""),
                 at: [0.0; 3],
                 face: [0.0; 3],
                 steps,
@@ -844,6 +844,6 @@ mod tests {
             at: None,
         };
         assert!(pays(&Planned::with(play)));
-        assert!(!pays(&Planned::open("")));
+        assert!(!pays(&Planned::open(&MapName::of(""))));
     }
 }

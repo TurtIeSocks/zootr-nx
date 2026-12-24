@@ -17,7 +17,7 @@ use crate::logic::{Reach, WARP_SONGS};
 use crate::names::Names;
 use crate::rng::Rng;
 use crate::rules::Book;
-use crate::world::{self, Era, NO_START_POS, node_of};
+use crate::world::{self, Era, NO_START_POS, eras_of};
 
 /// Where one age starts: a map, its arrival point, and what the warp and
 /// the spoiler call it.
@@ -160,28 +160,29 @@ impl Pool {
         // Each age's overworld maps: where its copy of an overworld exit
         // leads. Ganon's Castle's grounds are adult's alone, though their
         // map has no era.
-        let overworld: BTreeSet<(Era, &str)> = (table.of_kind(Kind::Overworld))
+        let overworld: BTreeSet<(Era, MapName)> = (table.of_kind(Kind::Overworld))
             .flat_map(|i| Era::BOTH.map(|era| Some((era, table.exit(i).map(era)?))))
             .flatten()
             .collect();
         let exits = world::exits(romfs)?;
-        let mut arrivals: BTreeSet<(Era, &str, &str, bool)> = (exits.iter())
+        let mut arrivals: BTreeSet<(Era, MapName, &str, bool)> = (exits.iter())
             .filter(|e| e.to_start != NO_START_POS)
-            .map(|e| (e.era, e.to.as_str(), e.to_start.as_str(), false))
+            .map(|e| (e.era, e.to, e.to_start.as_str(), false))
             .collect();
         let rides = (book.rides.iter()).map(|r| (r.to.as_str(), r.lands.as_str()));
         let rides: BTreeSet<_> = rides.collect();
         // The bed is no flow's map change: the opening wakes Link there.
-        let vanilla = VANILLA.iter().map(|(_, m, s)| (m.get(), s.get()));
+        let vanilla = VANILLA.iter().map(|(_, m, s)| (**m, s.get()));
         let destinations = crate::world::destinations(romfs)?;
         let warps = (destinations.iter())
             .filter_map(|d| d.split_once('/'))
             .filter(|&(map, spot)| {
                 let song = WARP_SONGS.iter().any(|s| s.get() == spot);
                 song || rides.contains(&(map, crate::logic::regions::spelled(spot).as_str()))
-            });
+            })
+            .map(|(map, spot)| (MapName::of(map), spot));
         for (map, spot) in vanilla.chain(warps) {
-            for era in node_of(map).1 {
+            for era in eras_of(&map) {
                 arrivals.insert((era, map, spot, true));
             }
         }
@@ -195,13 +196,13 @@ impl Pool {
                 .any(|(e, s)| *e == era && s.map == map && s.spot == spot);
             // A child exit can land on an adult map (the fortress): never a
             // start for the age whose map it isn't.
-            let own = node_of(map).1.contains(&era);
+            let own = eras_of(&map).contains(&era);
             // Nor a spot its live area map doesn't have.
-            if !overworld.contains(&(era, map)) || !own || taken || !lands(map, spot) {
+            if !overworld.contains(&(era, map)) || !own || taken || !lands(&map, spot) {
                 continue;
             }
             let start = Start {
-                map: map.into(),
+                map: map.get().into(),
                 spot: spot.into(),
                 warp,
                 name: String::new(),
@@ -321,10 +322,11 @@ fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<StartRegions> {
     let maps: BTreeSet<&str> = starts.iter().map(|(_, s)| s.map.as_str()).collect();
     let mut out = StartRegions::new();
     for map in maps {
-        let Some(regions) = Regions::of_map(romfs, crate::world::plain_map(map))? else {
+        let plain = MapName::of(crate::world::plain_map(map));
+        let Some(regions) = Regions::of_map(romfs, &plain)? else {
             continue;
         };
-        let placed = crate::placed::placements_in(romfs, map)?;
+        let placed = crate::placed::placements_in(romfs, &MapName::of(map))?;
         for (_, s) in starts.iter().filter(|(_, s)| s.map == map) {
             let at = placed
                 .iter()
@@ -393,7 +395,7 @@ mod tests {
             "adult at Ganon's Castle"
         );
         for (era, s) in pool.starts() {
-            assert!(node_of(&s.map).1.contains(era), "{era} {}", s.spawn());
+            assert!(eras_of(&s.map).contains(era), "{era} {}", s.spawn());
             assert!(!s.name.is_empty(), "{}", s.spawn());
             assert!(Dungeon::holding(&s.map).is_none(), "{}", s.spawn());
         }

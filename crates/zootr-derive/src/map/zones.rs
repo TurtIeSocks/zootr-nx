@@ -14,7 +14,7 @@ use ounce_formats::NavMesh;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
-use zootr_game::known::field;
+use zootr_game::known::{MapName, field};
 use zootr_logic::shape::materials;
 use zootr_seed::map::paint::{Paint, Paintings};
 use zootr_seed::map::rooms::Lookup;
@@ -102,7 +102,7 @@ pub struct Zone {
 /// the navmesh in it is kept only from [`SMALL`] up: collision floors as
 /// zones of their own were slivers by the thousand (the maintainer,
 /// 2026-12-17).
-pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
+pub fn zones(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Vec<Zone>> {
     Ok(Floor::of(romfs, game, map)?.zones)
 }
 
@@ -119,7 +119,7 @@ pub struct Floor {
 
 impl Floor {
     /// [`zones`], with the faces each is drawn from.
-    pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
+    pub fn of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Self> {
         let rooms = Lookup::of(romfs, game, map)?;
         let level = Level::of(romfs, game, map)?.with_floors(romfs, &[])?;
         let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
@@ -560,7 +560,6 @@ fn heights(mesh: &NavMesh, faces: &[usize]) -> [f32; 2] {
 mod tests {
     use super::*;
     use ounce_formats::{Edge, Face};
-    use zootr_game::known::MapName;
 
     /// A row of unit squares along x, square `i` spanning x `i..i+1`,
     /// each joined to its neighbours unless `cut` names the seam's left
@@ -694,7 +693,7 @@ mod tests {
     /// `map`'s zones from the dev dump, or none without one.
     fn dumped(map: &MapName) -> Option<Vec<Zone>> {
         let romfs = zootr_game::game::dev_dump()?;
-        Some(zones(&romfs, Path::new(zootr_game::game::DEV_DUMP), map.get()).unwrap())
+        Some(zones(&romfs, Path::new(zootr_game::game::DEV_DUMP), map).unwrap())
     }
 
     fn of(zones: &[Zone], surface: Surface) -> Vec<&Zone> {

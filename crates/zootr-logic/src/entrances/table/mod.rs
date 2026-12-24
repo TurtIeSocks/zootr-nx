@@ -11,9 +11,9 @@ use ounce_romfs::Romfs;
 use super::{BLOCK, Role, door_of_actor, role};
 use crate::checks::{actors, bancs, str_field};
 use crate::dungeon::Dungeon;
-use crate::known::{Name, field};
+use crate::known::{MapName, Name, field};
 use crate::per_dump::PerDump;
-use crate::world::{Era, node_of};
+use crate::world::{Era, eras_of, node_of};
 
 mod boss;
 pub(super) mod by_age;
@@ -146,8 +146,8 @@ impl Exit {
 
     /// The map its `era` copy leads `era`'s Link to, if that era goes
     /// anywhere.
-    pub fn map(&self, era: Era) -> Option<&str> {
-        map_of(self.block(era), era)
+    pub fn map(&self, era: Era) -> Option<MapName> {
+        map_of(self.block(era), era).map(MapName::of)
     }
 
     /// The arrival point its child copy lands at.
@@ -162,7 +162,7 @@ impl Exit {
 
     /// Where its `era` copy leads `era`'s Link in the game: the map, then
     /// the arrival point.
-    pub fn leads(&self, era: Era) -> Option<(&str, &str)> {
+    pub fn leads(&self, era: Era) -> Option<(MapName, &str)> {
         Some((self.map(era)?, self.start_of(era)))
     }
 
@@ -174,13 +174,12 @@ impl Exit {
         }
     }
 
-    /// Which copy stands in map `node`, which is the one the writer
+    /// Which copy stands in `map`, which is the one the writer
     /// writes there: a map with no era holds the child's, unless only the
     /// adult's stands in its folder.
-    pub fn copy_in(&self, node: &str) -> Era {
-        let (_, eras) = node_of(node);
-        (eras.into_iter())
-            .find(|&era| self.door(era).0 == folder(node))
+    pub fn copy_in(&self, map: &MapName) -> Era {
+        (eras_of(map).into_iter())
+            .find(|&era| self.door(era).0 == folder(map))
             .unwrap_or_default()
     }
 
@@ -191,10 +190,10 @@ impl Exit {
 
     /// Where `era`'s Link lands through an exit's `copy` that takes this
     /// exit's target: the map, then the arrival point.
-    pub fn lands_at(&self, copy: Era, era: Era) -> Option<(&str, &str)> {
+    pub fn lands_at(&self, copy: Era, era: Era) -> Option<(MapName, &str)> {
         let block = self.landing(copy);
         Some((
-            map_of(block, era)?,
+            MapName::of(map_of(block, era)?),
             field_of(block, field::NEXT_START_POS_NAME).unwrap_or_default(),
         ))
     }
@@ -210,13 +209,20 @@ impl Exit {
         self.adult_door.is_some() || self.lent.iter().any(Option::is_some)
     }
 
-    fn maps(&self) -> impl Iterator<Item = &str> {
+    fn maps(&self) -> impl Iterator<Item = MapName> {
         Era::BOTH.into_iter().filter_map(|era| self.map(era))
+    }
+
+    /// The Banc folder each era's copy leads into.
+    fn folders(&self) -> impl Iterator<Item = &str> {
+        (Era::BOTH.into_iter())
+            .filter_map(|era| map_of(self.block(era), era))
+            .map(super::folder)
     }
 
     /// The Banc folder it leads into.
     pub fn leads_to(&self) -> Option<&str> {
-        self.maps().next().map(super::folder)
+        self.folders().next()
     }
 
     /// Its id in the spoiler and the tracker: a dungeon's front door goes
@@ -304,7 +310,7 @@ impl Table {
     fn scan(romfs: &Romfs) -> Result<Self> {
         // Each door once per folder, destination and name, with each era
         // copy's block.
-        type Seen = (String, [Option<Block>; 2]);
+        type Seen = (MapName, [Option<Block>; 2]);
         let mut seen: BTreeMap<(String, String, String), Seen> = BTreeMap::new();
         for (file, doc) in bancs(romfs)? {
             let doc = doc?;
@@ -328,7 +334,7 @@ impl Table {
                     field_of(&block, field::NEXT_START_POS_NAME).unwrap_or_default()
                 );
                 let entry = (seen.entry((folder(&node).to_owned(), to, name)))
-                    .or_insert_with(|| (node.clone(), [None, None]));
+                    .or_insert((node, [None, None]));
                 for era in &eras {
                     entry.1[*era as usize].get_or_insert_with(|| block.clone());
                 }
@@ -351,10 +357,10 @@ impl Table {
             .with_grottos()
     }
 
-    /// The table of `exits`: each one's folder, a map node it stands in,
+    /// The table of `exits`: each one's folder, a map it stands in,
     /// its name and its blocks. Works out ids, kinds and pairs.
-    pub(crate) fn new(exits: Vec<(String, String, String, [Block; 2])>) -> Result<Self> {
-        let mut exits: Vec<(Exit, String)> = exits
+    pub(crate) fn new(exits: Vec<(String, MapName, String, [Block; 2])>) -> Result<Self> {
+        let mut exits: Vec<(Exit, MapName)> = exits
             .into_iter()
             .map(|(from, node, name, blocks)| {
                 let exit = Exit {
@@ -367,7 +373,7 @@ impl Table {
             .collect();
         // Ids: `from>to`, made unique by the start where needed.
         let base = |e: &Exit| -> String {
-            let to = e.maps().next().map(folder).unwrap_or("nowhere");
+            let to = e.leads_to().unwrap_or("nowhere");
             format!("{}>{}", kebab(&e.from), kebab(to))
         };
         let mut uses: BTreeMap<String, usize> = BTreeMap::new();
@@ -406,21 +412,18 @@ impl Table {
                 let back = (exits.iter()).position(|(r, _)| {
                     !r.name.is_empty()
                         && r.name == e.start()
-                        && e.maps().any(|m| folder(m) == r.from)
-                        && r.maps().any(|m| folder(m) == e.from)
+                        && e.folders().any(|f| f == r.from)
+                        && r.folders().any(|f| f == e.from)
                 })?;
                 (exits[back].0.start() == e.name).then_some(back)
             })
             .collect();
         let dungeon = |name: &str| Dungeon::from_name(name).is_some();
-        for (i, (e, node)) in exits.iter_mut().enumerate() {
+        for (i, (e, map)) in exits.iter_mut().enumerate() {
             e.pair = pairs[i];
-            e.kind = match role(node, e.maps(), e.start()) {
+            e.kind = match role(map, e.maps(), e.start()) {
                 Some(r) => Kind::Dungeon(r),
-                None if e.pair.is_some()
-                    && !dungeon(&e.from)
-                    && !e.maps().any(|m| dungeon(folder(m))) =>
-                {
+                None if e.pair.is_some() && !dungeon(&e.from) && !e.folders().any(dungeon) => {
                     Kind::Overworld
                 }
                 None => Kind::Fixed,
@@ -542,17 +545,17 @@ impl Table {
         }
     }
 
-    /// The exit in map `node` that leads `era`'s Link to `to`, at `start`,
+    /// The exit in map `from` that leads `era`'s Link to `to`, at `start`,
     /// from a placement named `name`.
     pub fn find(
         &self,
-        node: &str,
+        from: &MapName,
         era: Era,
-        to: &str,
+        to: &MapName,
         start: &str,
         name: Option<&str>,
     ) -> Option<usize> {
-        let from = folder(node);
+        let (from, to) = (folder(from), to.get());
         let name = name.unwrap_or_default();
         (self.exits.iter()).position(|e| {
             Era::BOTH.into_iter().any(|copy| {
@@ -563,14 +566,14 @@ impl Table {
         })
     }
 
-    /// The exit a door `actor` is, in map `node`: by where it leads and
+    /// The exit a door `actor` is, in `map`: by where it leads and
     /// its name, so a block whose arrival event the reveal renamed still
     /// finds its doors.
-    pub(super) fn find_door(&self, node: &str, actor: &Byml, dynamic: &Byml) -> Option<usize> {
+    pub(super) fn find_door(&self, map: &MapName, actor: &Byml, dynamic: &Byml) -> Option<usize> {
         let block = block_of(dynamic);
         let start = field_of(&block, field::NEXT_START_POS_NAME).unwrap_or_default();
         let name = str_field(actor, "Name").unwrap_or_default();
-        let from = folder(node);
+        let from = folder(map);
         (self.exits.iter()).position(|e| {
             Era::BOTH.into_iter().any(|copy| {
                 e.door(copy) == (from, name)
@@ -652,7 +655,7 @@ pub(crate) mod tests {
             for (from, to) in [(a, b), (b, a)] {
                 exits.push((
                     from.to_string(),
-                    format!("{from}_Child"),
+                    MapName::of(&format!("{from}_Child")),
                     format!("{from}_To{to}"),
                     fake_blocks(
                         &format!("{to}_Child"),
@@ -684,9 +687,9 @@ pub(crate) mod tests {
         assert!(table.exits().iter().all(|e| e.kind == Kind::Overworld));
         assert_eq!(
             table.find(
-                "FakeHill_Adult",
+                &MapName::of("FakeHill_Adult"),
                 Era::Adult,
-                "FakeVale_Adult",
+                &MapName::of("FakeVale_Adult"),
                 "FakeVale_ToFakeHill",
                 Some("FakeHill_ToFakeVale")
             ),
@@ -698,7 +701,7 @@ pub(crate) mod tests {
     fn an_exit_without_a_way_back_is_fixed() {
         let mut exits = vec![(
             "FakeHill".to_string(),
-            "FakeHill_Child".to_string(),
+            MapName::of("FakeHill_Child"),
             "FakeHill_Drop".to_string(),
             fake_blocks("FakeVale_Child", "FakeVale_Adult", "Nowhere"),
         )];
@@ -716,7 +719,7 @@ pub(crate) mod tests {
             .map(|e| {
                 (
                     e.from.clone(),
-                    format!("{}_Child", e.from),
+                    MapName::of(&format!("{}_Child", e.from)),
                     e.name,
                     e.blocks,
                 )

@@ -7,6 +7,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use zootr_game::gamedata::GameData;
+use zootr_game::known::MapName;
 use zootr_game::progress::Run;
 use zootr_game::world::Era;
 use zootr_ids::settings::Settings;
@@ -102,11 +103,13 @@ impl Checked {
             near,
             ..test
         };
-        let map = || -> Result<String> {
+        let map = || -> Result<MapName> {
             let name = save.context("on a new file, near needs a spawn to name its map")?;
             let kept = kept::list()?.into_iter().find(|(n, _)| n == name);
             let map = kept.map(|(_, k)| k.map).filter(|m| !m.is_empty());
-            map.with_context(|| format!("kept save {name} names no map, so near needs a spawn"))
+            let map = map
+                .with_context(|| format!("kept save {name} names no map, so near needs a spawn"))?;
+            Ok(MapName::of(&map))
         };
         bad.extend(zootr_live::dev::refusals(
             &romfs,

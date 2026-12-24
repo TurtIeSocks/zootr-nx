@@ -23,7 +23,7 @@ use zootr_derive::nav::clear::{own, standing_in};
 use zootr_derive::nav::graph::Graph;
 use zootr_derive::nav::kinds;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::item;
+use zootr_game::known::{MapName, item};
 use zootr_game::placed::Placement;
 use zootr_game::warp::Side;
 
@@ -177,14 +177,14 @@ fn looked(
 fn watched<M: Memory>(
     dev: &Dev<M>,
     wall: &Wall,
-    map: &str,
+    map: &MapName,
     want: bool,
     long: Duration,
 ) -> Result<bool> {
     let live = || Ok(evidence::live(dev, wall.hash)?.is_some());
     let settled = || {
         let state = dev.state()?;
-        Ok(!state.loading && state.map == map)
+        Ok(!state.loading && state.map == *map)
     };
     looked(want, long, live, settled)
 }
@@ -217,7 +217,7 @@ fn bomb<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    (wall, map): (&Wall, &str),
+    (wall, map): (&Wall, &MapName),
 ) -> Result<Came> {
     let gd = GameData::load(romfs)?;
     let bombs = item::BOMB;
@@ -267,7 +267,7 @@ mod tests {
     fn by_a_chest(solids: Vec<Solid>, rule: &str) -> Option<Wall> {
         let chest = placed(actor::OBJ_T_BOX_A_01, Some(1), [0.0; 3]);
         let floor = mesh(&[quad(-4.0, -4.0, 4.0, 4.0, 0.0)]);
-        let mut level = Level::new("FakeMap", floor, vec![chest.clone()]);
+        let mut level = Level::new(&MapName::of("FakeMap"), floor, vec![chest.clone()]);
         level.solids = solids;
         let rules = |name: &str| Ok(name.contains("Crack").then(|| rule.to_owned()));
         found(&level.graph(), &chest, rules).unwrap()

@@ -4,9 +4,9 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use super::map;
 use crate::sweep::plan::{Planned, Trigger};
 use crate::sweep::report::{verdict_of, verdicts};
+use zootr_game::known::MapName;
 use zootr_game::warp::{self, Side};
 
 /// What earlier nights learned of each spot, by placement hash.
@@ -128,15 +128,15 @@ const STUBBORN_EVERY: u64 = 4;
 /// a different part of the game each time. The skips go last.
 pub(super) fn order(planned: &mut [Planned], known: &Known, seed: u64) {
     let due = seed.is_multiple_of(STUBBORN_EVERY);
-    let maps: Vec<String> = (planned.iter())
+    let maps: Vec<Option<MapName>> = (planned.iter())
         .filter(|p| !matches!(p.trigger, Trigger::Skip(_)))
-        .map(map)
+        .map(|p| p.trigger.map().copied())
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();
     let start = seed as usize % maps.len().max(1);
     let rank = |p: &Planned| {
-        let i = maps.binary_search(&map(p)).unwrap_or_default();
+        let i = (maps.binary_search(&p.trigger.map().copied())).unwrap_or_default();
         (i + maps.len() - start) % maps.len().max(1)
     };
     planned.sort_by_cached_key(|p| {
@@ -290,28 +290,33 @@ mod tests {
     fn a_round_starts_at_a_map_its_seed_picks() {
         let skip = Planned {
             trigger: Trigger::Skip("none".into()),
-            ..Planned::open("")
+            ..Planned::open(&MapName::of(""))
         };
         let order_of = |seed| {
             let mut planned = [
-                Planned::open("A"),
-                Planned::open("A"),
-                Planned::open("B"),
-                Planned::open("C"),
+                Planned::open(&MapName::of("FakeA")),
+                Planned::open(&MapName::of("FakeA")),
+                Planned::open(&MapName::of("FakeB")),
+                Planned::open(&MapName::of("FakeC")),
                 skip.clone(),
             ];
             order(&mut planned, &Known::default(), seed);
+            let map = |p: &Planned| p.trigger.map().map(|m| m.get()).unwrap_or_default();
             planned.iter().map(map).collect::<Vec<_>>()
         };
-        assert_eq!(order_of(0), ["A", "A", "B", "C", ""]);
-        assert_eq!(order_of(1), ["B", "C", "A", "A", ""]);
-        assert_eq!(order_of(5), ["C", "A", "A", "B", ""], "the skips stay last");
+        assert_eq!(order_of(0), ["FakeA", "FakeA", "FakeB", "FakeC", ""]);
+        assert_eq!(order_of(1), ["FakeB", "FakeC", "FakeA", "FakeA", ""]);
+        assert_eq!(
+            order_of(5),
+            ["FakeC", "FakeA", "FakeA", "FakeB", ""],
+            "the skips stay last"
+        );
     }
 
     #[test]
     fn the_least_tried_spots_go_first_and_confirmed_ones_last() {
         let at = |map: &str, hash: u64| {
-            let mut p = Planned::open(map);
+            let mut p = Planned::open(&MapName::of(map));
             p.spot.hash = hash;
             p
         };
@@ -327,7 +332,12 @@ mod tests {
         ];
         let mut known = Known::default();
         learn(&mut known, &rows.join("\n"));
-        let mut planned = [at("A", 1), at("A", 2), at("A", 3), at("B", 4)];
+        let mut planned = [
+            at("FakeA", 1),
+            at("FakeA", 2),
+            at("FakeA", 3),
+            at("FakeB", 4),
+        ];
         order(&mut planned, &known, 0);
         let hashes: Vec<u64> = planned.iter().map(|p| p.spot.hash).collect();
         assert_eq!(
@@ -340,7 +350,7 @@ mod tests {
     #[test]
     fn a_stubborn_spot_goes_first_one_round_in_four_and_last_otherwise() {
         let at = |hash: u64| {
-            let mut p = Planned::open("A");
+            let mut p = Planned::open(&MapName::of("FakeA"));
             p.spot.hash = hash;
             p
         };

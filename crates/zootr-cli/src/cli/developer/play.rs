@@ -120,7 +120,7 @@ pub(super) fn play(
         ..Default::default()
     };
     let near = match &setup {
-        Some(setup) => zootr_live::dev::near(romfs, setup, || Ok(dev.state()?.map))?,
+        Some(setup) => zootr_live::dev::near(romfs, setup, || dev.map())?,
         None => None,
     };
     let run = Run {

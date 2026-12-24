@@ -91,6 +91,7 @@ mod tests {
     use oot_api::Area;
 
     use super::*;
+    use zootr_game::known::MapName;
     use zootr_logic::rules::rooms;
 
     /// The committed room files of `id`, a dungeon or an area, against a
@@ -168,7 +169,7 @@ mod tests {
         Scope {
             node: "FakeHall".into(),
             label: "Fake Hall".into(),
-            maps: vec![("FakeHall_Child".into(), None)],
+            maps: vec![(MapName::of("FakeHall_Child"), None)],
             boss: None,
         }
     }

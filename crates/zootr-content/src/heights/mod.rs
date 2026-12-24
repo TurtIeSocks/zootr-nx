@@ -670,8 +670,8 @@ mod tests {
 
     #[test]
     fn the_table_is_sorted_and_its_rows_are_whole() {
-        assert!(MODELS.windows(2).all(|w| w[0].0 < w[1].0));
-        assert!(POSES.windows(2).all(|w| w[0].0 < w[1].0));
+        assert!(MODELS.windows(2).all(|w| w[0].0.0 < w[1].0.0));
+        assert!(POSES.windows(2).all(|w| w[0].0.0 < w[1].0.0));
         assert!(PLANKS.windows(2).all(|w| w[0].0 < w[1].0));
         assert!(MODELS.iter().all(|(.., p)| !p.is_empty()));
         let text = include_str!("table.rs");

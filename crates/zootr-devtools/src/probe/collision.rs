@@ -12,6 +12,7 @@ use super::formats::print_types;
 use zootr_derive::nav::filter::Filter;
 use zootr_derive::nav::mesh::{self, MeshUse};
 use zootr_game::checks::xyz;
+use zootr_game::known::{MapName, actor};
 use zootr_game::placed;
 
 /// How far below a placement's feet its floor may be and still count as
@@ -184,7 +185,7 @@ pub fn tagged(romfs: &Romfs, game: &Path, tag: &str) -> Result<()> {
 pub fn collision(
     romfs: &Romfs,
     game: &Path,
-    map: &str,
+    map: &MapName,
     under: bool,
     at: Option<[f32; 3]>,
     near: Option<f32>,
@@ -250,15 +251,14 @@ pub(super) fn material(filter: &Filter, m: &ounce_formats::Material) -> String {
 fn floors_under(
     romfs: &Romfs,
     game: &Path,
-    map: &str,
+    map: &MapName,
     placed: &[placed::Placement],
     uses: &HashMap<&str, Vec<MeshUse>>,
 ) -> Result<()> {
     let walls = mesh::walls(romfs, game, map, placed)?;
     let stands = |p: &&placed::Placement| {
         let held = p.name.starts_with("Obj_") && zootr_derive::nav::kinds::is_chest_or_pot(&p.name);
-        uses[p.name.as_str()].is_empty()
-            && (held || p.name == zootr_game::known::actor::START_POS.get())
+        uses[p.name.as_str()].is_empty() && (held || p.name == actor::START_POS.get())
     };
     let ring = [(0.0, 0.0)].into_iter().chain((0..8).flat_map(|i| {
         let a = i as f32 * std::f32::consts::FRAC_PI_4;
@@ -448,6 +448,6 @@ mod tests {
             return;
         };
         let game = Path::new(zootr_game::game::DEV_DUMP);
-        assert!(collision(&romfs, game, "FakeMap", false, None, None).is_err());
+        assert!(collision(&romfs, game, &MapName::of("FakeMap"), false, None, None).is_err());
     }
 }

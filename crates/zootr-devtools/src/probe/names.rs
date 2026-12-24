@@ -9,11 +9,12 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use zootr_ap::names::{item, locations};
-use zootr_game::known::actor;
+use zootr_game::known::{MapName, actor};
 use zootr_game::placed;
 use zootr_ids::areas::area;
 use zootr_logic::check_names::prefixes;
 use zootr_logic::rules::{Book, rooms::folder};
+use zootr_logic::shape::cached;
 use zootr_seed::generate::Spot;
 use zootr_seed::places;
 
@@ -54,7 +55,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
             .find(|r| r.folder == folder && r.file.room == room)
             .map(|r| r.file.name.clone())
     };
-    let mut arrived: HashMap<String, Vec<(String, [f32; 3])>> = HashMap::new();
+    let mut arrived: HashMap<MapName, Vec<(String, [f32; 3])>> = HashMap::new();
     for (at, c) in rows {
         println!();
         if let Some(rule) = Book::name(c.hash) {
@@ -71,11 +72,9 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
                     .and_then(|r| room_name(&c.area, r));
                 let named = named.map(|n| format!(" ({n})")).unwrap_or_default();
                 println!("# room {room}{named}, at {x:.0} {y:.0} {z:.0}, held {held}");
-                let map = placed::map_of(&c.file).to_owned();
-                if !arrived.contains_key(&map) {
-                    arrived.insert(map.clone(), arrivals(romfs, &map)?);
-                }
-                let near = nearest(&arrived[&map], [*x, *y, *z]);
+                let map = MapName::of(placed::map_of(&c.file));
+                let spots = cached(&mut arrived, map, || arrivals(romfs, &map))?;
+                let near = nearest(spots, [*x, *y, *z]);
                 println!("# {} in {map}, near {near}", c.holder);
             }
             None => println!("# not placed ({}), held {held}", c.holder),
@@ -89,7 +88,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
 }
 
 /// Each arrival point in `map` (a scene exit's landing), by name.
-fn arrivals(romfs: &Romfs, map: &str) -> Result<Vec<(String, [f32; 3])>> {
+fn arrivals(romfs: &Romfs, map: &MapName) -> Result<Vec<(String, [f32; 3])>> {
     Ok(placed::placements_in(romfs, map)?
         .into_iter()
         .filter(|p| p.name == **actor::START_POS)
