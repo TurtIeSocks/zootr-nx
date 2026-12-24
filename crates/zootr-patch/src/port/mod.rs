@@ -328,10 +328,7 @@ pub fn port(from: &Image, build: &Build, to: &Image, usual: Shifts, needs: Needs
         }
     }
     let globals = of_kind(|k| k == Kind::Global);
-    for (&i, o) in globals
-        .iter()
-        .zip(m.globals(&values(&globals), Some(usual)))
-    {
+    for (&i, o) in globals.iter().zip(m.globals(&values(&globals), usual)) {
         found[i] = Some(o);
     }
     let vtables = of_kind(|k| k == Kind::Vtable);

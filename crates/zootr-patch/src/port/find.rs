@@ -164,9 +164,11 @@ impl<'a> Matcher<'a> {
     /// What the matched calls say `from`'s function `callee` is, if they
     /// agree, and how many say so.
     pub fn called(&self, callee: u32) -> Option<(u32, usize)> {
-        let said = self.calls.get(&callee)?;
-        let (&to, &n) = said.iter().max_by_key(|&(_, n)| *n)?;
-        (said.len() == 1).then_some((to, n))
+        let mut said = self.calls.get(&callee)?.iter();
+        match (said.next(), said.next()) {
+            (Some((&to, &n)), None) => Some((to, n)),
+            _ => None,
+        }
     }
 
     /// The candidates whose calls agree with every call already matched,
@@ -625,7 +627,7 @@ impl<'a> Matcher<'a> {
 
     /// Each global (a GOT slot or what lives in bss) in `to`, by the code
     /// that loads it: straight, or through a slot that holds it.
-    pub fn globals(&mut self, addrs: &[u32], usual: Option<Shifts>) -> Vec<Outcome> {
+    pub fn globals(&mut self, addrs: &[u32], usual: Shifts) -> Vec<Outcome> {
         let values: Vec<u64> = addrs.iter().map(|&a| u64::from(a)).collect();
         let slots = self.from.data_holding(&values);
         let wanted: Vec<u32> = addrs
@@ -653,7 +655,7 @@ impl<'a> Matcher<'a> {
             .collect()
     }
 
-    fn global(&mut self, g: u32, uses: &[(u32, bool)], usual: Option<Shifts>) -> Outcome {
+    fn global(&mut self, g: u32, uses: &[(u32, bool)], usual: Shifts) -> Outcome {
         let mut votes = BTreeMap::new();
         for &(adrp, through) in uses {
             if let Some(v) = self.use_in_to(adrp, through) {
@@ -683,21 +685,19 @@ impl<'a> Matcher<'a> {
         } else {
             Confidence::Medium
         };
-        if let Some(usual) = usual {
-            let expected = if g < self.from.data.end {
-                usual.data
-            } else {
-                usual.bss
-            };
-            let shift = i64::from(value) - i64::from(g);
-            if shift != expected {
-                note += &format!(
-                    "; moved {}, not the usual {}",
-                    signed(shift),
-                    signed(expected)
-                );
-                confidence = confidence.min(Confidence::Medium);
-            }
+        let expected = if g < self.from.data.end {
+            usual.data
+        } else {
+            usual.bss
+        };
+        let shift = i64::from(value) - i64::from(g);
+        if shift != expected {
+            note += &format!(
+                "; moved {}, not the usual {}",
+                signed(shift),
+                signed(expected)
+            );
+            confidence = confidence.min(Confidence::Medium);
         }
         Ok(Found {
             value,
