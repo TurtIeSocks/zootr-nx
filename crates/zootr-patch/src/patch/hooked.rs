@@ -84,8 +84,8 @@ mod tests {
 
     #[test]
     fn each_release_checks_baba_bags_at_the_drop_selector_s_calls() {
-        for (release, selector) in [(Release::V100, 0x2e9_f060), (Release::V111, 0x2ef_45e0)] {
-            let hook = Hook::of(release);
+        for hook in Hook::all() {
+            let (release, selector) = (hook.release, hook.build.entries.select_drops);
             let (entry, on) = hook.run_bounds(selector).unwrap();
             assert_eq!(on, selector, "{}", release.name());
             assert_eq!(hook.site(selector), None, "{}", release.name());

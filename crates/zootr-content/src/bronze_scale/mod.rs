@@ -4,15 +4,15 @@
 //! dive depth of its own: owning it lets Link swim (`zootr_hook`'s
 //! `swim`), and he dives no deeper than he does with no scale.
 
-use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, Fields, redraw, top_level};
+use anyhow::{Context, Result};
+use ounce_formats::{Byml, BymlDoc, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, write_clone};
+use crate::actors::{TABLE, Tables, clone_pack, write_clone};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::known::{ItemName, Name, field, item, ours};
-use crate::made::Made;
+use crate::made::{Made, edit_own_row, without_component, write_icon};
 use crate::paint::{self, Color, Host, Look};
 use crate::text::{CopyLine, Says};
 
@@ -47,7 +47,7 @@ const BRONZE: Color = [205, 127, 50];
 const DIVE_FIELDS: [&Name; 2] = [field::EXPANSION_AVILITY, field::DIVE_DEPTH];
 
 /// `rgba` painted bronze.
-pub fn paint(rgba: &mut [u8]) {
+fn paint(rgba: &mut [u8]) {
     paint::tint(rgba, BRONZE);
 }
 
@@ -75,21 +75,7 @@ fn scale(t: &ounce_formats::Texture) -> Vec<usize> {
         let (_, s, v) = paint::hsv([px[0], px[1], px[2]]);
         px[3] > 200 && (s < 0.3 || v > 0.65)
     };
-    let mut seen = vec![false; w * h];
-    let (mut todo, mut found) = (vec![h / 2 * w + w / 2], vec![]);
-    while let Some(i) = todo.pop() {
-        if seen[i] || !on(i) {
-            continue;
-        }
-        seen[i] = true;
-        found.push(i);
-        let (x, y) = (i % w, i / w);
-        todo.extend((x > 0).then(|| i - 1));
-        todo.extend((x + 1 < w).then(|| i + 1));
-        todo.extend((y > 0).then(|| i - w));
-        todo.extend((y + 1 < h).then(|| i + w));
-    }
-    found
+    paint::flood(w, h, h / 2 * w + w / 2, on)
 }
 
 /// The pause menu's table at `bytes` with the copy's row after the Silver
@@ -97,10 +83,6 @@ fn scale(t: &ounce_formats::Texture) -> Vec<usize> {
 /// game lists the scales highest first.
 fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
     copies::with_menu_row(bytes, LIKE.get(), SCALE, true, Some(PREVIEW))
-}
-
-fn icon_path() -> String {
-    crate::paths::icon_path(SCALE)
 }
 
 fn model() -> String {
@@ -111,12 +93,7 @@ fn model() -> String {
 /// no GameParameterTable (its dive depth).
 fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {
     let mut files = copied(template, SCALE, model)?;
-    let (_, actor, _) = files.first_mut().context("no actor")?;
-    let mut param = actor.root.as_map()?.clone();
-    let mut refs = components(&param)?;
-    ensure!(refs.remove(TABLE.get()).is_some(), "no {}", *TABLE);
-    param.insert(COMPONENTS.into(), Byml::Map(refs));
-    *actor = doc(param, actor);
+    without_component(&mut files, TABLE)?;
     Ok(files)
 }
 
@@ -139,17 +116,11 @@ fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(SCALE, LIKE)?;
     tables.name_itself(SCALE)?;
     tables.show(SCALE, LIKE, &model())?;
-    let rows = tables.edit_pouch(|row| {
-        let id = row.text(crate::rsdb::ROW_ID);
-        if id != Some(SCALE.get()) {
-            return false;
-        }
+    edit_own_row(tables, SCALE, |row| {
         for f in DIVE_FIELDS {
             row.remove(f.get());
         }
-        true
     })?;
-    ensure!(rows == 1, "{rows} Bronze Scale rows");
     Ok(())
 }
 
@@ -168,9 +139,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
     let data = romfs.read(ICON)?;
     let t = painted(&data)?;
-    builder
-        .add(&icon_path(), &redraw(&data, &t.rgba, |_, _| false)?, ICON)
-        .context("the Bronze Scale's icon")
+    write_icon(builder, SCALE, ICON, &data, &t).context("the Bronze Scale's icon")
 }
 
 /// Its pause menu caption, which the Silver Scale's would get wrong.
@@ -201,6 +170,7 @@ mod tests {
     use super::*;
     use crate::actors::path_of;
     use crate::copies::MADE;
+    use ounce_formats::Fields;
 
     #[test]
     fn it_is_ours_and_its_model_as_long_as_the_silver_scales() {

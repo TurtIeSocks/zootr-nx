@@ -16,6 +16,7 @@ use super::{
 use crate::copies::Shows;
 use crate::known::{self, ActorName, Name, actor};
 use crate::n;
+use crate::plain_name;
 use crate::textures;
 
 /// Link's models an actor named otherwise draws, by the model's name: the
@@ -43,7 +44,7 @@ pub fn model(read: Read, actor: &str, vanilla: &str) -> String {
         let pack = ActorPack::from_bytes(actor, read(&ounce_romfs::pack_file(actor))?)?;
         let shows = Shows::actor(&pack)?;
         ensure!(
-            plain(&shows.project) && plain(&shows.fmdb),
+            plain_name(&shows.project) && plain_name(&shows.fmdb),
             "{actor} names a model outside Model/"
         );
         let path = format!("Model/{}.{}.bfres.zs", shows.project, shows.fmdb);
@@ -164,17 +165,11 @@ fn lands(write: &Write, link: &[ModelMaterial], theirs: &[ModelMaterial]) -> Vec
         let theirs = theirs.iter().find(|m| m.name == mine.name);
         let found = theirs.and_then(|m| m.textures.iter().find(|t| role(t) == role(sampled)));
         // A mod's name becomes a file path: only a plain file name lands.
-        if let Some(found) = found.filter(|f| plain(f) && !out.contains(*f)) {
+        if let Some(found) = found.filter(|f| plain_name(f) && !out.contains(*f)) {
             out.push(found.clone());
         }
     }
     out
-}
-
-/// Whether a name a mod's file gives (a texture, a model) is a plain file
-/// name, so the path made from it stays in its folder.
-fn plain(name: &str) -> bool {
-    !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\', '\0'])
 }
 
 /// A texture's role, its name's last part (`Alb`, `Gn0`, `Nrm`), with a
@@ -313,20 +308,27 @@ pub(super) fn land(
     Ok(own)
 }
 
+/// Whether a seed can redraw a mod's texture file `data`.
+pub(super) fn redraws(data: &[u8]) -> bool {
+    ounce_formats::format(data).is_ok_and(ounce_formats::redraws)
+}
+
 /// The textures `palette` lands on by material in the models the layered
 /// `romfs` draws in place of Link's, each with its write and whether a
 /// seed can redraw it: what the Model tab paints beside the palette's own.
-pub fn landed(romfs: &Romfs, palette: &'static Palette) -> Vec<(String, &'static Write, bool)> {
+pub fn landed(
+    romfs: &Romfs,
+    bodies: &Bodies,
+    palette: &'static Palette,
+) -> Vec<(String, &'static Write, bool)> {
     let read = |p: &str| romfs.read(p);
-    let bodies = Bodies::read(&read);
-    let landings = landings(&read, &bodies, [palette]).into_iter();
-    let redraws = |texture: &str| {
+    let landings = landings(&read, bodies, [palette]).into_iter();
+    let can = |texture: &str| {
         let rel = textures::path(texture);
-        romfs.layer_of(&rel).is_none()
-            || read(&rel).is_ok_and(|d| ounce_formats::format(&d).is_ok_and(ounce_formats::redraws))
+        romfs.layer_of(&rel).is_none() || read(&rel).is_ok_and(|d| redraws(&d))
     };
     landings
-        .map(|l| (l.texture.clone(), l.write, redraws(&l.texture)))
+        .map(|l| (l.texture.clone(), l.write, can(&l.texture)))
         .collect()
 }
 
@@ -359,15 +361,16 @@ mod tests {
 
     #[test]
     fn only_a_plain_name_makes_a_path() {
-        assert!(plain("FakeCloth_Alb.01"));
+        assert!(plain_name("FakeCloth_Alb.01"));
         for name in [
             "",
             "../FakeCloth_Alb",
             "Fake/FakeCloth_Alb",
             "Fake\\FakeCloth_Alb",
             ".FakeCloth_Alb",
+            "C:FakeCloth_Alb",
         ] {
-            assert!(!plain(name), "{name}");
+            assert!(!plain_name(name), "{name}");
         }
         let link = [material("Mt_FakeCloth", &[name(CLOTH_TILE.path())])];
         let theirs = [material("Mt_FakeCloth", &["../../FakeCloth_Alb"])];
@@ -629,8 +632,7 @@ mod tests {
             .position(|v| v.models().iter().any(|m| m == CHILD))
             .unwrap();
         let painted = |mesh: &[u8]| -> Vec<serde_json::Value> {
-            let len = u32::from_le_bytes(mesh[..4].try_into().unwrap()) as usize;
-            let heads: Vec<serde_json::Value> = serde_json::from_slice(&mesh[4..4 + len]).unwrap();
+            let heads = super::super::model::heads::<serde_json::Value>(mesh);
             let heads = heads.into_iter().filter(|h| h["albedo"] == *cloth);
             heads.map(|h| h["painted"].clone()).collect()
         };

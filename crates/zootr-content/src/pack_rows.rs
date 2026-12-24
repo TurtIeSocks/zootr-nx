@@ -36,12 +36,15 @@ fn recount(ammo: &Ammo, n: i32) -> (&'static ItemName, Count) {
     (source, count)
 }
 
+/// The caption's place in [`TEXT_PARTS`].
+const CAPTION: usize = 2;
+
 /// The pack's `part` of [`TEXT_PARTS`] with `n` in it.
 fn line(ammo: &Ammo, part: usize, n: i32) -> Option<CopyLine> {
     let label = |name: &ItemName| format!("{name}{}", TEXT_PARTS[part]);
     // A caption counts in words of its own, which one's leaves out.
-    let (source, says) = match part == 2 || n == 1 {
-        true if part == 2 && !ammo.counts => return None,
+    let (source, says) = match part == CAPTION || n == 1 {
+        true if part == CAPTION && !ammo.counts => return None,
         true => (ammo.one, Says::Over),
         false => {
             let (source, count) = recount(ammo, n);
@@ -221,7 +224,9 @@ mod tests {
         };
         let said = |code: &str, n: i32, name: &ItemName, part: usize| {
             let rels = crate::text::archives(&romfs).unwrap();
-            let rel = rels.iter().find(|r| r.contains(&format!("{code}.Product")));
+            let rel = rels
+                .iter()
+                .find(|r| crate::text::language_of(r).ends_with(code));
             let rel = rel.unwrap();
             let data = romfs.read(rel).unwrap();
             let data = crate::text::copied(&data, rel, &captions(&all(n))).unwrap();

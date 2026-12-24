@@ -13,7 +13,7 @@ use roead::sarc::Sarc;
 
 use super::bodies::Bodies;
 use super::files::{EYE_LAYERS, PLAYER_BASE, views};
-use super::preview::file_name;
+use super::preview::unaliased;
 use crate::known::field;
 
 /// One shape as the binary's head lists it.
@@ -70,13 +70,13 @@ pub fn mesh(romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String
     let palette = super::palette(id)?;
     let read = |p: &str| romfs.read(p);
     let bodies = Bodies::read(&read);
-    let landed = super::bodies::landed(romfs, palette);
+    let landed = super::bodies::landed(romfs, &bodies, palette);
     let paints = |albedo: &str| {
         let mut textures = palette.writes.iter().filter_map(|w| w.texture());
         textures.any(|t| t.stem() == Some(albedo))
             || landed
                 .iter()
-                .any(|(t, _, redraws)| *redraws && file_name(t) == albedo)
+                .any(|(t, _, redraws)| *redraws && unaliased(t) == albedo)
     };
     let mut drawn: Vec<Drawn> = Vec::new();
     for (i, path) in view.models().iter().enumerate() {
@@ -208,14 +208,14 @@ fn shapes(data: &[u8], paints: &impl Fn(&str) -> bool) -> Result<Vec<Drawn>> {
         let iris = named("_Iris_", "_Alb").zip(named("_Mask_", "_Gn3"));
         let albedo = (textures.iter())
             .find(|t| is_albedo(t) && Some(*t) != iris.map(|(i, _)| i))
-            .map(|t| file_name(t));
+            .map(|t| unaliased(t));
         out.push(Drawn {
             material: material.name.clone(),
             head: Head {
                 name: shape.name,
                 albedo: albedo.map(Into::into),
                 painted: (albedo.into_iter())
-                    .chain(iris.map(|(albedo, _)| file_name(albedo)))
+                    .chain(iris.map(|(albedo, _)| unaliased(albedo)))
                     .any(paints),
                 iris: iris.map(|(albedo, mask)| Iris {
                     size: (material.params.iter())
@@ -231,6 +231,13 @@ fn shapes(data: &[u8], paints: &impl Fn(&str) -> bool) -> Result<Vec<Drawn>> {
         });
     }
     Ok(out)
+}
+
+/// The JSON list at the head of a [`mesh`].
+#[cfg(test)]
+pub(super) fn heads<T: serde::de::DeserializeOwned>(mesh: &[u8]) -> Vec<T> {
+    let len = u32::from_le_bytes(mesh[..4].try_into().unwrap()) as usize;
+    serde_json::from_slice(&mesh[4..4 + len]).unwrap()
 }
 
 #[cfg(test)]
@@ -252,18 +259,13 @@ mod tests {
             return;
         };
         for view in 0..2 {
-            let heads = heads(&mesh(&romfs, "scales", view).unwrap().0);
+            let heads = heads::<Head>(&mesh(&romfs, "scales", view).unwrap().0);
             assert!(!heads.is_empty());
             assert!(heads.iter().all(|h| h.albedo.is_some()), "view {view}");
         }
     }
 
     /// The heads of a `mesh` binary.
-    fn heads(out: &[u8]) -> Vec<Head> {
-        let len = u32::from_le_bytes(out[..4].try_into().unwrap()) as usize;
-        serde_json::from_slice(&out[4..4 + len]).unwrap()
-    }
-
     #[test]
     fn every_palettes_every_view_draws_with_its_albedos() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -285,7 +287,7 @@ mod tests {
         };
         let child = labels("hair").iter().position(|l| *l == "Child").unwrap();
         let (out, _) = mesh(&romfs, "hair", child).unwrap();
-        let heads = heads(&out);
+        let heads = heads::<Head>(&out);
         let hair = files::HAIR.stem().unwrap();
         assert!(
             heads
@@ -307,7 +309,7 @@ mod tests {
         };
         let painted = |id: &str, view: usize| {
             let (out, _) = mesh(&romfs, id, view).unwrap();
-            let eyes = heads(&out).into_iter().filter(|h| h.iris.is_some());
+            let eyes = heads::<Head>(&out).into_iter().filter(|h| h.iris.is_some());
             eyes.map(|h| h.painted).collect::<Vec<_>>()
         };
         for view in 0..labels("eyes").len() {
@@ -343,7 +345,7 @@ mod tests {
         let (out, albedos) = mesh(&romfs, "hylian-shield", 0).unwrap();
         assert_eq!(albedos, [shield]);
         let len = u32::from_le_bytes(out[..4].try_into().unwrap()) as usize;
-        let heads: serde_json::Value = serde_json::from_slice(&out[4..4 + len]).unwrap();
+        let heads = heads::<serde_json::Value>(&out);
         let shape = &heads[0];
         assert_eq!(shape["albedo"], shield);
         assert_eq!(shape["painted"], true);
@@ -361,7 +363,7 @@ mod tests {
             return;
         };
         let (out, _) = mesh(&romfs, "goron-tunic", 0).unwrap();
-        let heads = heads(&out);
+        let heads = heads::<Head>(&out);
         let albedos: Vec<_> = heads.iter().filter_map(|h| h.albedo.as_deref()).collect();
         let has = |t: &files::Tex| albedos.contains(&t.stem().unwrap());
         assert!(has(&files::GORON_VEST));

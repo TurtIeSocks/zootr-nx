@@ -18,7 +18,7 @@ use ounce_romfs::ModBuilder;
 
 use super::custom::{self, Song};
 use super::{Audio, CHAOS, HELD, TABLE, Track, Via, cue, track, voice};
-use crate::known::{BANKS as BANK_LIST, SOUNDS};
+use crate::known::{BANKS, SOUNDS};
 
 /// Play each slot's new song, a custom one from `songs`. Writes nothing
 /// for a seed in vanilla music. `seed` draws the voice chaos.
@@ -86,23 +86,14 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, songs: &[Song], seed: u64)
                 ));
             }
             (Via::Cue(to), Via::Cue(from)) if to == from => {
-                let params: Vec<_> = (variants(&slink, from, donor.graph)?.into_iter())
-                    .map(|(_, call)| call.param)
-                    .collect();
-                for (i, (_, call)) in variants(&slink, to, slot.graph)?.into_iter().enumerate() {
-                    repoints.push((call.param_at(), params[i % params.len()]));
-                }
+                let theirs = variants(&slink, from, donor.graph)?;
+                repoint(&mut repoints, &theirs, variants(&slink, to, slot.graph)?);
             }
             (Via::Sfx(to), Via::Sfx(from)) => {
                 let (user, stem) = from[0];
-                let params: Vec<_> = (sfx_gives(&slink, user, stem)?.into_iter())
-                    .map(|(_, call)| call.param)
-                    .collect();
+                let theirs = sfx_gives(&slink, user, stem)?;
                 for &(to, stem) in to {
-                    // By place: a user may repeat a call's name.
-                    for (i, (_, call)) in sfx_variants(&slink, to, stem)?.into_iter().enumerate() {
-                        repoints.push((call.param_at(), params[i % params.len()]));
-                    }
+                    repoint(&mut repoints, &theirs, sfx_variants(&slink, to, stem)?);
                     loads.push((to, user));
                 }
             }
@@ -118,13 +109,26 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, songs: &[Song], seed: u64)
     }
     builder.write(SOUNDS, &slink)?;
     if !loads.is_empty() {
-        let banks = cue::load(&builder.read(BANK_LIST)?, &loads)?;
-        builder.write(BANK_LIST, &banks)?;
+        let banks = cue::load(&builder.read(BANKS)?, &loads)?;
+        builder.write(BANKS, &banks)?;
     }
     if table {
         builder.write(TABLE, &doc.to_binary())?;
     }
     Ok(())
+}
+
+/// Adds to `repoints` the param each of `ours` is to play: the one of
+/// `theirs` in its place, round again when there are fewer. By place, as a
+/// user may repeat a call's name.
+fn repoint(
+    repoints: &mut Vec<(usize, u32)>,
+    theirs: &[(String, XlinkCall)],
+    ours: Vec<(String, XlinkCall)>,
+) {
+    for (i, (_, call)) in ours.into_iter().enumerate() {
+        repoints.push((call.param_at(), theirs[i % theirs.len()].1.param));
+    }
 }
 
 /// Where a slot's user gets a song's call it lacks.
@@ -159,11 +163,9 @@ fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, call: Call, song: &str) 
 /// The voice calls of `user` in the cue `stem`: `stem` and a number, or
 /// numbers (`_01`, `00`, `_03_02`), maybe an `_alt` take, in their order.
 pub(super) fn variants(slink: &[u8], user: &str, stem: &str) -> Result<Vec<(String, XlinkCall)>> {
-    let found = takes(slink, user, |name, fields| {
+    takes(slink, user, ("voice", stem), |name, fields| {
         is_variant(name, stem) && fields.contains(&(2, VOICE))
-    })?;
-    ensure!(!found.is_empty(), "{user} has no voice calls {stem}");
-    Ok(found)
+    })
 }
 
 /// The calls of `user` in the sound cue `stem`: as [`variants`], or the
@@ -196,19 +198,19 @@ fn sfx_takes(
         Some(start) => name.starts_with(start),
         None => name == stem || is_variant(name, stem),
     };
-    let found = takes(slink, user, |name, fields| {
+    takes(slink, user, ("sound", stem), |name, fields| {
         named(name)
             && (fields.iter()).any(|&(bit, s)| bit == 1 && !s.contains("Blank"))
             && keep(fields)
-    })?;
-    ensure!(!found.is_empty(), "{user} has no sound calls {stem}");
-    Ok(found)
+    })
 }
 
 /// `user`'s asset calls that `keep` takes by name and fields, in order.
+/// None is an error, naming the `kind` of calls and the `stem` looked for.
 fn takes(
     slink: &[u8],
     user: &str,
+    (kind, stem): (&str, &str),
     keep: impl Fn(&str, &[(u32, &str)]) -> bool,
 ) -> Result<Vec<(String, XlinkCall)>> {
     let names = xlink_calls(slink, user)?;
@@ -218,6 +220,7 @@ fn takes(
             found.push((name.to_string(), call));
         }
     }
+    ensure!(!found.is_empty(), "{user} has no {kind} calls {stem}");
     Ok(found)
 }
 
@@ -278,10 +281,22 @@ fn rekey(graph: &mut Byml, song: &str) -> Result<Vec<String>> {
     Ok(replaced)
 }
 
+/// Every stream key `graph`'s nodes name, in their order.
+#[cfg(test)]
+pub(super) fn keys(graph: &Byml) -> Vec<String> {
+    use ounce_formats::Fields;
+    let mut graph = graph.clone();
+    let nodes = nodes(&mut graph).unwrap().into_iter();
+    nodes
+        .filter_map(|n| match n.look("Key") {
+            Some(Byml::String(k)) => Some(k.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use ounce_formats::Fields;
-
     use super::*;
     use crate::audio::OCARINA;
 
@@ -305,16 +320,11 @@ mod tests {
         let graphs = doc.root.as_map().unwrap()["BGM"].as_map().unwrap();
         for (slot, donor) in &audio {
             let (slot, song) = (track(slot).unwrap(), track(donor).unwrap().song.unwrap());
-            let mut graph = graphs[slot.graph].clone();
-            let keys: Vec<String> = (nodes(&mut graph).unwrap().into_iter())
-                .filter_map(|n| match n.look("Key") {
-                    Some(Byml::String(k)) => Some(k.to_string()),
-                    _ => None,
-                })
-                .collect();
+            let graph = &graphs[slot.graph];
+            let keys = keys(graph);
             assert!(keys.iter().all(|k| k == song || HELD.contains(&k.as_str())));
             assert!(keys.iter().any(|k| k == song), "{}", slot.id);
-            let user = user(&graph).unwrap();
+            let user = user(graph).unwrap();
             assert!(xlink_calls(&slink, &user).unwrap().contains(&song));
         }
     }
@@ -363,15 +373,10 @@ mod tests {
                 ounce_formats::bwav::header(head).unwrap().samples,
                 header.samples
             );
-            let mut graph = graphs[track(slot).unwrap().graph].clone();
-            let keys: Vec<String> = (nodes(&mut graph).unwrap().into_iter())
-                .filter_map(|n| match n.look("Key") {
-                    Some(Byml::String(k)) => Some(k.to_string()),
-                    _ => None,
-                })
-                .collect();
+            let graph = &graphs[track(slot).unwrap().graph];
+            let keys = keys(graph);
             assert!(keys.contains(&name), "{slot}: {keys:?}");
-            let call = asset(&slink, &user(&graph).unwrap(), &name).unwrap();
+            let call = asset(&slink, &user(graph).unwrap(), &name).unwrap();
             let names = xlink_asset_names(&slink, call.param).unwrap();
             assert!(names.iter().any(|(_, n)| *n == name), "{slot}: {names:?}");
         }
@@ -502,7 +507,7 @@ mod tests {
         write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
-        let list = crate::game::read_built(&romfs, &dir, BANK_LIST);
+        let list = crate::game::read_built(&romfs, &dir, BANKS);
         let pairs = |id: &str| match track(id).unwrap().via {
             Via::Sfx(pairs) => pairs,
             _ => unreachable!(),
@@ -514,7 +519,7 @@ mod tests {
         let (shipped, donor) = (romfs.read(SOUNDS).unwrap(), pairs("moo")[0]);
         let moos = params(&shipped, donor);
         let (old, new) = (
-            BymlDoc::parse(&romfs.read(BANK_LIST).unwrap()).unwrap(),
+            BymlDoc::parse(&romfs.read(BANKS).unwrap()).unwrap(),
             BymlDoc::parse(&list).unwrap(),
         );
         for &pair in pairs("bomb-explosion") {

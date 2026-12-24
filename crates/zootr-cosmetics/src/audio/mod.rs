@@ -16,6 +16,7 @@ mod pick;
 mod voice;
 mod write;
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -24,7 +25,9 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 pub use cue::banked_users;
-pub use files::{BANKS, HELD, LOUDNESS, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS};
+pub use files::{
+    HELD, LINK_BANKS, LOUDNESS, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS,
+};
 pub use n64_audio as n64;
 pub use pick::{
     Audio, CHAOS, Draft, PoolMode, VANILLA, draft, parse_n64_pool, parse_pool, parse_track, resolve,
@@ -127,19 +130,10 @@ impl Pool {
         }
     }
 
-    pub fn name(self) -> &'static str {
-        match self {
-            Pool::Area => "area",
-            Pool::Battle => "battle",
-            Pool::Event => "event",
-            Pool::Fanfare => "fanfare",
-            Pool::Ocarina => "ocarina",
-            Pool::VoiceAdult => "voice-adult",
-            Pool::VoiceChild => "voice-child",
-            Pool::NpcVoice => "npc-voice",
-            Pool::Sfx => "sfx",
-            Pool::Fixed => "fixed",
-        }
+    /// Its word, as the command line takes it.
+    pub fn name(self) -> String {
+        let value = clap::ValueEnum::to_possible_value(&self);
+        value.expect("no pool is skipped").get_name().to_owned()
     }
 }
 
@@ -206,7 +200,7 @@ impl Pool {
 }
 
 /// A stream by a track's id (its song) or its own name.
-pub fn stream_name(name: &str) -> Result<&str> {
+fn stream_name(name: &str) -> Result<&str> {
     match TRACKS.iter().find(|t| t.id == name) {
         Some(t) => t.song(),
         None => Ok(name),
@@ -228,10 +222,8 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
         .find(|t| t.via == Via::Voice && t.song == Some(name))
     {
         let path = voice::bank(t.graph, voice::ENGLISH);
-        let (_, data) = (crate::game::search(game, &path)?.into_iter())
-            .find(|(p, _)| *p == path)
-            .with_context(|| format!("no bank {path}"))?;
-        let bank = romfs.dicts().decompress(&path, &data)?;
+        let bank = crate::game::dump_file(&romfs, game, &path)?;
+        let bank = bank.with_context(|| format!("no bank {path}"))?;
         let clip = ounce_formats::bars::bwav(&bank, name)?;
         return Ok((
             name,
@@ -249,14 +241,20 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
         .map(|t| t.via)
     {
         let list = BymlDoc::parse(&romfs.read(crate::known::BANKS)?)?;
-        for bank in cue::banks_of(&list, pairs[0].0)? {
-            let path = format!("Sound/Resource/{bank}.zs");
-            let Some((_, data)) =
-                (crate::game::search(game, &path)?.into_iter()).find(|(p, _)| *p == path)
-            else {
-                continue;
-            };
-            let bank = romfs.dicts().decompress(&path, &data)?;
+        let paths: Vec<String> = (cue::banks_of(&list, pairs[0].0)?.iter())
+            .map(|bank| format!("Sound/Resource/{bank}.zs"))
+            .collect();
+        let mut banks = HashMap::new();
+        crate::game::each_where(
+            game,
+            |p| paths.iter().any(|path| path == p),
+            |path, data| {
+                banks.insert(path, data);
+                Ok(())
+            },
+        )?;
+        for (path, data) in (paths.iter()).filter_map(|p| Some((p, banks.get(p)?))) {
+            let bank = romfs.dicts().decompress(path, data)?;
             if let Some(data) = ounce_formats::bars::bwav(&bank, name)? {
                 return Ok((name, data.to_vec()));
             }
@@ -265,19 +263,22 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
     bail!("no stream {name}")
 }
 
-/// Link's banks from the dump at `game`, decompressed, in [`BANKS`] order.
+/// Link's banks from the dump at `game`, decompressed, in [`LINK_BANKS`] order.
 pub fn banks(romfs: &Romfs, game: &Path) -> Result<Vec<Vec<u8>>> {
     let mut found = vec![];
     crate::game::each_where(
         game,
-        |p| BANKS.contains(&p),
+        |p| LINK_BANKS.contains(&p),
         |path, data| {
             found.push((path.clone(), romfs.dicts().decompress(&path, &data)?));
             Ok(())
         },
     )?;
-    found.sort_by_key(|(path, _)| BANKS.iter().position(|b| b == path));
-    ensure!(found.len() == BANKS.len(), "the dump lacks Link's banks");
+    found.sort_by_key(|(path, _)| LINK_BANKS.iter().position(|b| b == path));
+    ensure!(
+        found.len() == LINK_BANKS.len(),
+        "the dump lacks Link's banks"
+    );
     Ok(found.into_iter().map(|(_, bank)| bank).collect())
 }
 
@@ -316,23 +317,19 @@ pub fn track(id: &str) -> Result<&'static Track> {
 /// a custom song by its title from `songs`. Nothing for a seed in vanilla
 /// music.
 pub fn spoiler(audio: &Audio, songs: &[custom::Song]) -> String {
-    let width = audio.keys().map(|id| id.len()).max().unwrap_or(0);
-    let lines = audio.iter().map(|(slot, donor)| {
+    let rows = audio.iter().map(|(slot, donor)| {
         let label = match songs.iter().find(|s| s.donor() == donor) {
             Some(song) => &song.title,
             None => track(donor).map_or("?", |t| t.label),
         };
-        format!("  {slot:<width$}  {donor} ({label})\n")
+        (slot.as_str(), format!("{donor} ({label})"))
     });
-    match audio.is_empty() {
-        true => String::new(),
-        false => format!("\nAudio\n{}", lines.collect::<String>()),
-    }
+    crate::section("Audio", rows)
 }
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{Byml, BymlDoc, Fields, xlink_calls};
+    use ounce_formats::{Byml, BymlDoc, xlink_calls};
 
     use super::*;
     use crate::known::SOUNDS;
@@ -479,19 +476,15 @@ mod tests {
             assert_eq!(head.loop_start.is_some(), t.looping, "{}", t.id);
         }
         for t in music {
-            let mut graph = graphs[t.graph].clone();
-            let mut keys: Vec<String> = (write::nodes(&mut graph).unwrap().into_iter())
-                .filter_map(|n| match n.look("Key") {
-                    Some(Byml::String(k)) if !HELD.contains(&k.as_str()) => Some(k.to_string()),
-                    _ => None,
-                })
-                .collect();
+            let graph = &graphs[t.graph];
+            let mut keys = write::keys(graph);
+            keys.retain(|k| !HELD.contains(&k.as_str()));
             keys.dedup();
             if t.pool == Pool::Fixed {
                 assert!(keys.is_empty() && t.song.is_none(), "{}", t.id);
                 continue;
             }
-            let user = write::user(&graph).unwrap();
+            let user = write::user(graph).unwrap();
             let calls = xlink_calls(&slink, &user).unwrap();
             if let Some(song) = t.song {
                 assert!(calls.contains(&song), "{}: {user} lacks {song}", t.id);

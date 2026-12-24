@@ -14,7 +14,7 @@ use crate::text::{Color, Line, NewFile};
 use zootr_hook::ui::znx;
 
 /// Which layout archive loads each layout, by archive.
-pub(super) const CATEGORIES: &str = "UI/LayoutArchiveCategory.Product.100.byml.zs";
+const CATEGORIES: &str = "UI/LayoutArchiveCategory.Product.100.byml.zs";
 const COMMON: &str = "Common";
 /// How many copies of each layout the Common archive keeps.
 const COPIES: usize = 4;
@@ -24,7 +24,7 @@ const ANIMS: usize = 0x140;
 const OFF_SCREEN: [f32; 2] = [0.0, -4000.0];
 /// The page's title line (znx menu step 2a): its label, which each order's
 /// title numbers, and its text.
-pub const TITLE: (&str, &str) = (
+const TITLE: (&str, &str) = (
     match std::str::from_utf8(znx::TITLE) {
         Ok(label) => label,
         Err(_) => unreachable!(),

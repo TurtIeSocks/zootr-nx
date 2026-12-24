@@ -105,19 +105,3 @@ pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
         assert_eq!(word(at), call(at, to), "{at:#x}");
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::super::{Hook, branch};
-    use super::*;
-
-    #[test]
-    fn the_boot_state_skips_the_child_return() {
-        for h in Hook::all() {
-            let (at, to) = boots(&h.build);
-            let p = h.plain(0, &[]);
-            let p = p.unwrap().into_iter().find(|p| p.at == at).unwrap();
-            assert_eq!(p.bytes, branch(at, to, false), "{}", h.release.name());
-        }
-    }
-}

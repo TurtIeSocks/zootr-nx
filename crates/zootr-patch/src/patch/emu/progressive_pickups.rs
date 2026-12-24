@@ -1,6 +1,8 @@
 use super::*;
 use crate::gamedata::got_flag;
 use crate::known::item;
+use std::mem::offset_of;
+use zootr_hook::Chest;
 use zootr_hook::layout::world::EventManager;
 
 #[test]
@@ -46,8 +48,8 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
             (cell + 8, gd),
             (at(b.bss.manager.at()), pouch),
             (list, 1),
-            (chest + 8, holder),
-            (chest + 16, table + name(quiver)),
+            (chest + offset_of!(Chest, holder) as u64, holder),
+            (chest + offset_of!(Chest, name) as u64, table + name(quiver)),
         ]);
         // The content slot, by its hash.
         let (names, slots) = ((holder.into(), entry.into()), (slots.into(), slot.into()));

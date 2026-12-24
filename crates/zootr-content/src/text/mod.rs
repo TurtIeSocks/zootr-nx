@@ -89,6 +89,15 @@ pub struct Copies<'a> {
     pub new: Vec<CopyLine>,
 }
 
+impl Copies<'_> {
+    /// Whether a line is made from the rest of the archive, which then has
+    /// to hold every copy before this one.
+    fn reads_archive(&self) -> bool {
+        let reads = |l: &CopyLine| matches!(l.says, Says::Trick(_) | Says::Tagged(_));
+        self.new.iter().any(reads)
+    }
+}
+
 /// One new line: its label, its sources in order, and what it says.
 pub struct CopyLine {
     pub label: String,
@@ -210,8 +219,9 @@ pub struct Last<'a> {
 
 type Pass<'a> = dyn Fn(Vec<u8>, &str, &HashMap<ItemName, String>) -> Result<Vec<u8>> + 'a;
 
-/// Write `files`, then `copies` and `lines`, one per message file, and
-/// `last` into every language's archive.
+/// Write `files`, then `copies`, `lines` and `last` into every
+/// language's archive. Copies that follow one another into one message
+/// file read and write it once.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -235,8 +245,8 @@ pub fn write(
         }
         // Copies first: a line names its item from the item text, which
         // holds a key copy's name only once its copy is in.
-        for c in &copies {
-            data = copied(&data, &rel, c)?;
+        for run in copies.chunk_by(|a, b| a.file == b.file && !b.reads_archive()) {
+            data = copied_all(&data, &rel, run)?;
         }
         for l in &lines {
             data = language(&data, &rel, l, &labels)?.0;
@@ -249,9 +259,16 @@ pub fn write(
     Ok(())
 }
 
+/// The language of the archive at `rel`, as `USen`: its region, then the
+/// language's two letters.
+pub(crate) fn language_of(rel: &str) -> &str {
+    let file = rel.rsplit('/').next().unwrap_or(rel);
+    file.split('.').next().unwrap_or(file)
+}
+
 /// Whether the archive at `rel` is one of the English ones.
 pub fn is_english(rel: &str) -> bool {
-    rel.contains("en.Product")
+    language_of(rel).ends_with("en")
 }
 
 /// The archive at `rel` with `file` added: a copy of its `from`, with
@@ -278,15 +295,20 @@ pub(crate) fn added(data: &[u8], rel: &str, file: &NewFile) -> Result<Vec<u8>> {
 
 /// The archive at `rel` with `copies` added where it has a source.
 pub fn copied(data: &[u8], rel: &str, copies: &Copies) -> Result<Vec<u8>> {
+    copied_all(data, rel, &[copies])
+}
+
+/// [`copied`] for each of `copies`, all into one message file.
+fn copied_all(data: &[u8], rel: &str, copies: &[&Copies]) -> Result<Vec<u8>> {
     let sarc = Sarc::new(data).with_context(|| format!("reading {rel}"))?;
-    let path = format!("{}.msbt", copies.file);
+    let path = format!("{}.msbt", copies[0].file);
     let file = sarc.get_data(&path);
     let mut msbt = Msbt::parse(file.with_context(|| format!("{rel} has no {path}"))?)?;
     let areas = sarc.get_data(AREAS);
     let places = Msbt::parse(areas.with_context(|| format!("{rel} has no {AREAS}"))?)?;
     // The language's words, read once its first trap's name needs them.
     let mut words = None;
-    for line in &copies.new {
+    for line in copies.iter().flat_map(|c| &c.new) {
         let replaces = matches!(
             line.says,
             Says::Tagged(_) | Says::Reworded(_) | Says::Over | Says::Counted(_)
@@ -429,7 +451,7 @@ fn naming(line: Vec<Part>, named: &Named, rel: &str, places: &Msbt) -> Result<Ve
         return Ok(line);
     }
     // Chinese and Japanese write full-width brackets, with no space.
-    let wide = ["zh.", "ja."].iter().any(|l| rel.contains(l));
+    let wide = ["zh", "ja"].iter().any(|l| language_of(rel).ends_with(l));
     let (open, close) = if wide { ("（", "）") } else { (" (", ")") };
     let mut out = line;
     out.push(Part::Text(open.into()));
@@ -447,6 +469,14 @@ mod tests {
 
     /// A line that takes an old one's place, with nothing to take it from,
     /// would keep the old words: it's refused.
+    #[test]
+    fn an_archives_language_is_read_from_its_name() {
+        let rel = "Mals/EUde.Product.110.sarc.zs";
+        assert_eq!(language_of(rel), "EUde");
+        assert!(!is_english(rel));
+        assert!(is_english("Mals/USen.Product.110.sarc.zs"));
+    }
+
     #[test]
     fn a_line_with_no_source_to_replace_it_is_refused() {
         let Some(romfs) = dev_dump() else { return };

@@ -7,6 +7,7 @@
 //! anything that would need relocating. It builds once for each build of
 //! the game, each against its own offsets, into a folder of its own.
 
+use std::ffi::CStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -196,11 +197,11 @@ fn code<'a>(d: &'a [u8], rooms: &[Room], packed: &[Packed]) -> Linked<'a> {
     let (shoff, size, count) = (u64_at(0x28) as usize, u16_at(0x3a), u16_at(0x3c));
     let header = |i: usize| shoff + i * size;
     let names = u64_at(header(u16_at(0x3e)) + 0x18) as usize;
-    let name = |h: usize| {
-        let at = names + u32_at(h) as usize;
-        let end = at + d[at..].iter().position(|&b| b == 0).unwrap();
-        std::str::from_utf8(&d[at..end]).unwrap()
+    let text = |at: usize| {
+        let ended = CStr::from_bytes_until_nul(&d[at..]).unwrap();
+        ended.to_str().unwrap()
     };
+    let name = |h: usize| text(names + u32_at(h) as usize);
     let mut sections = Vec::new();
     let mut symtab = None;
     for h in (0..count).map(header) {
@@ -231,17 +232,13 @@ fn code<'a>(d: &'a [u8], rooms: &[Room], packed: &[Packed]) -> Linked<'a> {
     }
     let (h, sym_off, sym_len) = symtab.expect("the hook has no symbols");
     let strings = u64_at(header(u32_at(h + 0x28) as usize) + 0x18) as usize;
+    let symbols = (sym_off..sym_off + sym_len).step_by(24);
+    let symbol_name = |s: usize| text(strings + u32_at(s) as usize);
     let symbol = |name: &str| {
-        let s = (sym_off..sym_off + sym_len).step_by(24).find(|&s| {
-            let at = strings + u32_at(s) as usize;
-            d[at..].starts_with(name.as_bytes()) && d[at + name.len()] == 0
-        });
+        let s = symbols.clone().find(|&s| symbol_name(s) == name);
         u64_at(s.unwrap_or_else(|| panic!("the hook has no {name}")) + 8)
     };
-    let outlined = (sym_off..sym_off + sym_len).step_by(24).any(|s| {
-        let at = strings + u32_at(s) as usize;
-        d[at..].starts_with(b"OUTLINED_FUNCTION")
-    });
+    let outlined = (symbols.clone()).any(|s| symbol_name(s).starts_with("OUTLINED_FUNCTION"));
     assert!(!outlined, "the hook has an outlined function");
     let linked: Vec<_> = (rooms.iter().zip(packed))
         .map(|(room, packed)| {

@@ -98,17 +98,6 @@ pub struct Laid {
     pub files: Vec<String>,
 }
 
-/// A piece of a mod that something above it already changed.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Clash {
-    /// A whole file, or one in an archive (`rel/inner`).
-    File,
-    /// A text line.
-    Line,
-    /// A new text line its file can't take.
-    Refused,
-}
-
 /// The mods laid so far: who put each piece and what each lost.
 #[derive(Default)]
 struct Stack {
@@ -118,7 +107,7 @@ struct Stack {
     owners: HashMap<String, String>,
     /// The pieces each mod lost, by kind and who kept them (`None` for
     /// the seed).
-    lost: BTreeMap<(String, Clash, Option<String>), Vec<String>>,
+    lost: BTreeMap<(String, NoteKind, Option<String>), Vec<String>>,
     /// Each file a mod put in, whole or merged into.
     files: BTreeSet<String>,
 }
@@ -216,17 +205,17 @@ impl Stack {
     ) -> Result<()> {
         if !(contents.starts_with(b"SARC") && current.starts_with(b"SARC")) {
             if current != contents {
-                self.lose(name, Clash::File, &[rel.to_owned()]);
+                self.lose(name, NoteKind::File, &[rel.to_owned()]);
             }
             return Ok(());
         }
         let m = merged(game.as_deref(), current, contents)?;
-        for (inner, label, clash) in &m.left {
+        for (inner, label, kind) in &m.left {
             let mut keys = vec![format!("{rel}/{inner}"), rel.to_owned()];
             if let Some(label) = label {
                 keys.insert(0, format!("{rel}/{inner}:{label}"));
             }
-            self.lose(name, clash.clone(), &keys);
+            self.lose(name, *kind, &keys);
         }
         for key in &m.owned {
             self.owners.insert(format!("{rel}/{key}"), name.to_owned());
@@ -241,19 +230,15 @@ impl Stack {
 
     /// The mod `name` lost the piece `keys[0]` to whoever holds the first
     /// of `keys` (the seed if none).
-    fn lose(&mut self, name: &str, clash: Clash, keys: &[String]) {
+    fn lose(&mut self, name: &str, kind: NoteKind, keys: &[String]) {
         let at = &keys[0];
         let owner = keys.iter().find_map(|k| self.owners.get(k)).cloned();
         let by = owner.as_deref().unwrap_or("the seed");
-        match clash {
-            Clash::Refused => log::warn!("{name}'s {at} is a new line its file can't take"),
+        match kind {
+            NoteKind::Refused => log::warn!("{name}'s {at} is a new line its file can't take"),
             _ => log::warn!("{name}'s {at} is left as {by} wrote it"),
         }
-        (self
-            .lost
-            .entry((name.to_owned(), clash, owner))
-            .or_default())
-        .push(at.clone());
+        (self.lost.entry((name.to_owned(), kind, owner)).or_default()).push(at.clone());
     }
 
     /// A note for each mod and kind of piece it lost, and to whom.
@@ -263,26 +248,20 @@ impl Stack {
             _ => format!("{n} {one}s"),
         };
         (self.lost.iter())
-            .map(|((name, clash, owner), pieces)| {
+            .map(|((name, kind, owner), pieces)| {
                 let n = pieces.len();
                 let to = match owner {
                     Some(o) => format!("left to {o}"),
                     None => "left as the seed wrote them".to_owned(),
                 };
-                let kind = match clash {
-                    Clash::File => NoteKind::File,
-                    Clash::Line => NoteKind::Line,
-                    Clash::Refused => NoteKind::Refused,
-                };
-                let line = match clash {
-                    Clash::File => format!("{name}: {} {to}", count(n, "file")),
-                    Clash::Line => format!("{name}: {} {to}", count(n, "text line")),
-                    Clash::Refused => {
-                        format!(
-                            "{name}: {} their files can't take",
-                            count(n, "new text line")
-                        )
-                    }
+                let line = match kind {
+                    NoteKind::Refused => format!(
+                        "{name}: {} their files can't take",
+                        count(n, "new text line")
+                    ),
+                    NoteKind::Line => format!("{name}: {} {to}", count(n, "text line")),
+                    // Whole files, and ones in an archive.
+                    _ => format!("{name}: {} {to}", count(n, "file")),
                 };
                 let mut pieces = pieces.clone();
                 pieces.sort();
@@ -290,7 +269,7 @@ impl Stack {
                     line,
                     pieces,
                     name: Some(name.clone()),
-                    kind,
+                    kind: *kind,
                 }
             })
             .collect()
@@ -303,7 +282,7 @@ impl Stack {
 /// new) and after, which its own RESTBL entry follows.
 struct Merged {
     data: Vec<u8>,
-    left: Vec<(String, Option<String>, Clash)>,
+    left: Vec<(String, Option<String>, NoteKind)>,
     owned: Vec<String>,
     put: Vec<(String, Option<usize>, usize)>,
 }
@@ -330,13 +309,13 @@ fn merged(game: Option<&[u8]>, current: &[u8], ours: &[u8]) -> Result<Merged> {
         }
         let data = match current {
             Some(_) if current != old && !name.ends_with(".msbt") => {
-                left.push((name.to_owned(), None, Clash::File));
+                left.push((name.to_owned(), None, NoteKind::File));
                 continue;
             }
             Some(cur) if current != old => {
                 let lines = merged_lines(old, cur, new)?;
-                for (label, clash) in lines.left {
-                    left.push((name.to_owned(), Some(label), clash));
+                for (label, kind) in lines.left {
+                    left.push((name.to_owned(), Some(label), kind));
                 }
                 owned.extend(lines.set.iter().map(|l| format!("{name}:{l}")));
                 if lines.set.is_empty() {
@@ -396,7 +375,7 @@ fn sized(builder: &mut ModBuilder, m: &Merged) -> Result<()> {
 /// build had them (or refused), and the lines set.
 struct Lines {
     data: Vec<u8>,
-    left: Vec<(String, Clash)>,
+    left: Vec<(String, NoteKind)>,
     set: Vec<String>,
 }
 
@@ -419,9 +398,9 @@ fn merged_lines(old: Option<&[u8]>, current: &[u8], ours: &[u8]) -> Result<Lines
             continue;
         }
         if current != was {
-            left.push((label.to_owned(), Clash::Line));
+            left.push((label.to_owned(), NoteKind::Line));
         } else if mine.set(label, &new.unwrap_or_default()).is_err() {
-            left.push((label.to_owned(), Clash::Refused));
+            left.push((label.to_owned(), NoteKind::Refused));
         } else {
             set.push(label.to_owned());
         }
@@ -706,7 +685,7 @@ mod tests {
         assert_eq!(m.get(a).unwrap(), Some(said("Fake seed")));
         assert_eq!(m.get(b).unwrap(), Some(said("Fake overlay too")));
         assert_eq!(owned, [format!("{name}:{b}")]);
-        assert_eq!(left, [(name, Some(a.to_owned()), Clash::Line)]);
+        assert_eq!(left, [(name, Some(a.to_owned()), NoteKind::Line)]);
     }
 
     /// A pack the seed and the overlay both changed: the overlay's other
@@ -747,7 +726,7 @@ mod tests {
         assert_eq!(out.get_data(a).unwrap(), changed(a, 1));
         assert_eq!(out.get_data(b).unwrap(), changed(b, 2));
         assert_eq!(out.get_data(new).unwrap(), changed(b, 3));
-        assert_eq!(m.left, [(a.to_owned(), None, Clash::File)]);
+        assert_eq!(m.left, [(a.to_owned(), None, NoteKind::File)]);
         assert_eq!(m.owned, [b, new]);
         let put: Vec<_> = m
             .put
@@ -893,9 +872,9 @@ mod tests {
     fn a_note_names_its_mod_and_what_it_counts() {
         let mut stack = Stack::default();
         stack.owners.insert("Fake/A.bin".into(), "top".into());
-        stack.lose("low", Clash::File, &["Fake/A.bin".into()]);
-        stack.lose("low", Clash::Line, &["Fake/B.sarc/C.msbt:L1".into()]);
-        stack.lose("low", Clash::Refused, &["Fake/B.sarc/C.msbt:L2".into()]);
+        stack.lose("low", NoteKind::File, &["Fake/A.bin".into()]);
+        stack.lose("low", NoteKind::Line, &["Fake/B.sarc/C.msbt:L1".into()]);
+        stack.lose("low", NoteKind::Refused, &["Fake/B.sarc/C.msbt:L2".into()]);
         let notes = stack.notes();
         let kinds: Vec<_> = notes.iter().map(|n| (n.kind, n.name.as_deref())).collect();
         assert_eq!(

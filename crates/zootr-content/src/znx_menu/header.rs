@@ -4,10 +4,10 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::layout::{Slot, Tree, key_pane};
-use ounce_formats::replace_every;
 use ounce_romfs::ModBuilder;
 
 use crate::known::{field, menu};
+use crate::layouts::edit_layout;
 use crate::paths::COMMON_UI;
 
 /// The root's dictionaries.
@@ -80,15 +80,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
         (menu::CATEGORY_LAYOUT.get(), category),
     ];
     for (name, edit) in edits {
-        let file = format!("{name}.buil");
-        let copies = ounce_formats::copies(&archive, &file)?;
-        let first = &archive[copies[0].clone()];
-        ensure!(
-            copies.iter().all(|c| archive[c.clone()] == *first),
-            "the copies of {file} differ"
-        );
-        let layout = edit(first).with_context(|| format!("editing {file}"))?;
-        archive = replace_every(&archive, &file, &layout)?;
+        archive = edit_layout(&archive, &format!("{name}.buil"), edit)?;
     }
     builder.write(COMMON_UI, &archive)
 }

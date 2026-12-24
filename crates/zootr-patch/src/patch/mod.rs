@@ -311,7 +311,8 @@ mod tests {
         (assembly.split(|c: char| !c.is_alphanumeric())).filter(|w| !w.is_empty())
     }
 
-    /// A seed that shares menu slots, which adds them to the table.
+    /// [`MENU_CYCLE`]: a seed that shares menu slots, which adds them to the
+    /// table.
     pub(super) const ALL: u32 = MENU_CYCLE;
     /// A holder that stands until picked.
     pub(super) const SPOT: Spot = Spot {
@@ -483,9 +484,9 @@ mod tests {
         }
     }
 
-    /// One hash for each thing `h`'s patch writes, for a fixed seed (every
-    /// setting that adds a site, a spot, credits and the progressive
-    /// lines). From `code` on they carry game names, which only the dump
+    /// One hash for each thing `h`'s patch writes, for a fixed seed (shared
+    /// menu slots, ice traps, free bombchus, a spot, credits and the
+    /// progressive lines). From `code` on they carry game names, which only the dump
     /// gives, so without it they hash stand-ins.
     fn pins(h: &Hook) -> Vec<(&'static str, u64)> {
         let credits = [

@@ -4,15 +4,17 @@
 
 use std::ops::Deref;
 
-use anyhow::Result;
-use ounce_formats::{Byml, Texture};
+use anyhow::{Context, Result, ensure};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Texture, redraw};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::Tables;
+use crate::actors::{COMPONENTS, Tables, components, doc};
 use crate::foreign::Foreign;
 use crate::keys::KeyModes;
-use crate::known::ItemName;
+use crate::known::{ItemName, Name};
 use crate::paint::Look;
+use crate::paths;
+use crate::rsdb;
 use crate::settings::NewGame;
 use crate::text::Copies;
 use crate::{
@@ -208,6 +210,51 @@ pub(crate) fn measured_as(model: &str) -> Option<&'static ItemName> {
             None => model.strip_prefix(look.copy).is_some_and(numbered),
         })
         .map(|(look, _)| look.host)
+}
+
+/// Adds `item`'s pouch icon: the file at `like`, whose bytes are `data`,
+/// holding `t`'s texels.
+pub(crate) fn write_icon(
+    builder: &mut ModBuilder,
+    item: &ItemName,
+    like: &str,
+    data: &[u8],
+    t: &Texture,
+) -> Result<()> {
+    let drawn = redraw(data, &t.rgba, |_, _| false)?;
+    builder.add(&paths::icon_path(item), &drawn, like)
+}
+
+/// Takes `component` off the actor of `files`, the files of a copy of
+/// another item's actor.
+pub(crate) fn without_component(
+    files: &mut [(String, BymlDoc, String)],
+    component: &Name,
+) -> Result<()> {
+    let (_, actor, _) = files.first_mut().context("no actor")?;
+    let mut param = actor.root.as_map()?.clone();
+    let mut refs = components(&param)?;
+    ensure!(refs.remove(component.get()).is_some(), "no {component}");
+    param.insert(COMPONENTS.into(), Byml::Map(refs));
+    *actor = doc(param, actor);
+    Ok(())
+}
+
+/// `edit` on `item`'s own pouch row, of which there is one.
+pub(crate) fn edit_own_row(
+    tables: &mut Tables,
+    item: &ItemName,
+    edit: impl Fn(&mut BymlMap),
+) -> Result<()> {
+    let rows = tables.edit_pouch(|row| {
+        let own = row.text(rsdb::ROW_ID) == Some(item.get());
+        if own {
+            edit(row);
+        }
+        own
+    })?;
+    ensure!(rows == 1, "{rows} pouch rows of {item}");
+    Ok(())
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 //! The − menu's Randomizer tab (znx menu spec): a fourth tab left of Key
-//! Items, on its own screen and layout. Step 1 is the empty tab: the header shows it,
-//! L and ZL from Key Items reach it, and it leaves as Key Items does.
+//! Items, on its own screen and layout. It lists each area's found and total
+//! checks, with a panel on the one the cursor is on. L and ZL from Key Items
+//! reach it, and it leaves as Key Items does.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Fields};
@@ -74,9 +75,8 @@ pub fn captions() -> Copies<'static> {
 const GUIDES: [(&str, &str); 2] = [("Key", "Sort"), ("Order", "Order")];
 
 /// A screen row's name.
-fn row_name(r: &Byml) -> Option<String> {
-    let n = r.look(menu::SCREEN_ROW_NAME)?;
-    Some(n.as_string().ok()?.to_string())
+fn row_name(r: &Byml) -> Option<&str> {
+    r.text(menu::SCREEN_ROW_NAME.get())
 }
 
 /// The screen table with our screen's row: Key Items', on our layout, with
@@ -85,7 +85,7 @@ fn row_name(r: &Byml) -> Option<String> {
 fn with_screen(doc: &mut BymlDoc) -> Result<()> {
     let rows = doc.root.as_mut_array()?;
     let key_items = (rows.iter())
-        .find(|r| row_name(r).as_deref() == Some(menu::KEY_ITEMS_SCREEN.get()))
+        .find(|r| row_name(r) == Some(menu::KEY_ITEMS_SCREEN.get()))
         .context("no Key Items screen")?;
     let mut row = key_items.as_map()?.clone();
     let layout = Byml::String(menu::KEY_ITEMS_LAYOUT.get().into());
@@ -112,7 +112,7 @@ fn with_screen(doc: &mut BymlDoc) -> Result<()> {
     let at =
         rows.partition_point(|r| row_name(r).is_some_and(|n| n.as_bytes() < SCREEN.as_bytes()));
     ensure!(
-        rows.get(at).and_then(row_name).as_deref() != Some(SCREEN),
+        rows.get(at).and_then(row_name) != Some(SCREEN),
         "a {SCREEN} row already"
     );
     rows.insert(at, Byml::Map(row));
@@ -143,12 +143,9 @@ mod tests {
         with_screen(&mut doc).unwrap();
         let rows = doc.root.as_array().unwrap();
         assert_eq!(rows.len(), before + 1);
-        let names: Vec<String> = rows.iter().filter_map(row_name).collect();
+        let names: Vec<&str> = rows.iter().filter_map(row_name).collect();
         assert!(names.windows(2).all(|w| w[0].as_bytes() < w[1].as_bytes()));
-        let ours = rows
-            .iter()
-            .find(|r| row_name(r).as_deref() == Some(SCREEN))
-            .unwrap();
+        let ours = rows.iter().find(|r| row_name(r) == Some(SCREEN)).unwrap();
         let ours = ours.as_map().unwrap();
         assert!(ours.get(menu::SCREEN_CLASS.get()).is_none());
         assert_eq!(

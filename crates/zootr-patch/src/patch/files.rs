@@ -20,7 +20,7 @@ const WORDS: usize = 0x100;
 const END_IF: &str = "20000000";
 
 /// One type 0 write into `main`: 8 bytes where aligned, else 4.
-fn writes(p: &Patch) -> impl Iterator<Item = (Vec<String>, usize)> + '_ {
+fn writes(p: &Patch) -> impl Iterator<Item = Vec<String>> + '_ {
     let mut at = 0;
     std::iter::from_fn(move || {
         let rest = p.bytes.get(at..).filter(|r| !r.is_empty())?;
@@ -34,7 +34,7 @@ fn writes(p: &Patch) -> impl Iterator<Item = (Vec<String>, usize)> + '_ {
         // Atmosphère takes an 8 byte value high word first.
         words.extend(rest[..width].chunks(4).rev().map(value));
         at += width;
-        Some((words, width / 4 + 2))
+        Some(words)
     })
 }
 
@@ -49,7 +49,7 @@ fn writes(p: &Patch) -> impl Iterator<Item = (Vec<String>, usize)> + '_ {
 /// is never the game's own, or alone, the table's end.
 pub fn cheat(patches: &[Patch]) -> String {
     let all: Vec<_> = patches.iter().flat_map(writes).collect();
-    let Some((last, _)) = all.last() else {
+    let Some(last) = all.last() else {
         return String::new();
     };
     // Type 1 compares memory with the value; condition 6 is "not equal".
@@ -58,7 +58,8 @@ pub fn cheat(patches: &[Patch]) -> String {
     let guard = guard.join(" ");
     let room = WORDS - last.len() - 1;
     let mut cheats: Vec<(usize, Vec<String>)> = vec![];
-    for (words, n) in all {
+    for words in all {
+        let n = words.len();
         match cheats.last_mut() {
             Some((used, lines)) if *used + n <= room => {
                 *used += n;
@@ -145,7 +146,7 @@ impl Hook {
     }
 }
 
-/// IPS32 writing `patches`, the same bytes as [`pchtxt`], for a Switch
+/// IPS32 writing `patches`, the same bytes as [`Hook::pchtxt`], for a Switch
 /// running Atmosphère, whose loader applies it as `main` loads: code and
 /// table both, since its cheats hold 0x400 words in all. Offsets count
 /// the NSO header. See `docs/research/console.md`.

@@ -54,7 +54,7 @@ pub(super) const fn breakables(mb: u32) -> u32 {
 /// grade go to `lift_target`, so a bag bomb lifts without the Power
 /// Bracelet. The equip request's read of whether Link has the Goron
 /// Bracelet goes to `bracelet_worn`, so a child keeps the Power Bracelet on
-/// his wrist. The gear sites are [`gear::sites`].
+/// his wrist. The gear sites are [`super::gear::sites`].
 pub(super) const fn calls(b: &Build) -> [(u32, u32); 11] {
     [
         (b.calls.content1, entry::CONTENT_NAME),
@@ -79,7 +79,7 @@ pub(super) fn hood_calls(b: &Build) -> [(u32, u32); 4] {
 }
 /// The controller device's three `GetNpadStates` calls (full key,
 /// handheld, joy dual) and their hook entries, which run the trade slot's
-/// cycle with the three Items page hooks, in a seed with [`MENU_CYCLE`].
+/// cycle with the three Items page hooks, in a seed with [`zootr_hook::MENU_CYCLE`].
 pub(super) const fn npad_calls(b: &Build) -> [(u32, u32); 3] {
     [
         (b.calls.npad_full, entry::NPAD_FULL),
@@ -247,7 +247,7 @@ const LDR_X0_X19_4B8: u32 = 0xf942_5e60;
 const LDR_X8_X19_18: u32 = 0xf940_0e68;
 
 /// The body hooks. Link's update runs the mailbox's requests and the dev
-/// switches in a seed with [`DEV`], and springs ice traps: its hook runs
+/// switches in a seed with [`zootr_hook::DEV`], and springs ice traps: its hook runs
 /// in its prologue, before the update. So does the Items page build's.
 /// The UI update's runs at its end, after the frame's work and before
 /// the tail call it ends with. The pickup update's runs where it drops a
@@ -327,35 +327,29 @@ const _: () = assert!(lists_fit(&V65536) && lists_fit(&V131072));
 
 #[cfg(test)]
 mod tests {
-    use super::super::Hook;
+    use super::super::{Hook, branch};
 
+    /// The gate's skips the recorder, the catch's the child test, the boot
+    /// state's the child return, and the fonts' six drivers.
     #[test]
-    fn the_gate_skips_the_recorder() {
+    fn each_skip_branches_over_what_it_leaves_out() {
         for h in Hook::all() {
-            let gate = &h.plain(0, &[]).unwrap()[0];
-            assert_eq!(gate.at, h.build.branches.gate);
-            // b gate_to, two words on
-            assert_eq!(gate.bytes, 0x1400_0002u32.to_le_bytes());
-        }
-    }
-
-    #[test]
-    fn the_fonts_skip_six_drivers() {
-        for h in Hook::all() {
-            let fonts = &h.plain(0, &[]).unwrap()[3];
-            assert_eq!(fonts.at, h.build.branches.fonts);
-            // b fonts_to, six registrations of four words on
-            assert_eq!(fonts.bytes, 0x1400_0018u32.to_le_bytes());
-        }
-    }
-
-    #[test]
-    fn the_catch_skips_the_child_test() {
-        for h in Hook::all() {
-            let catch = &h.plain(0, &[]).unwrap()[1];
-            assert_eq!(catch.at, h.build.branches.catch);
-            // b catch_to, over tbz w9, #8, catch_orig
-            assert_eq!(catch.bytes, 0x1400_0002u32.to_le_bytes());
+            let at = &h.build.branches;
+            let (boots, on) = super::super::gear::boots(&h.build);
+            let skips = [
+                // b gate_to, two words on
+                (at.gate, 0x1400_0002u32.to_le_bytes()),
+                // b catch_to, over tbz w9, #8, catch_orig
+                (at.catch, 0x1400_0002u32.to_le_bytes()),
+                (boots, branch(boots, on, false)),
+                // b fonts_to, six registrations of four words on
+                (at.fonts, 0x1400_0018u32.to_le_bytes()),
+            ];
+            let plain = h.plain(0, &[]).unwrap();
+            for (at, word) in skips {
+                let patch = plain.iter().find(|p| p.at == at).unwrap();
+                assert_eq!(patch.bytes, word, "{} {at:#x}", h.release.name());
+            }
         }
     }
 }

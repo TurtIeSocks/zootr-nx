@@ -15,6 +15,7 @@ use crate::pack_rows;
 use crate::packs::Packs;
 use crate::progressive::Lines;
 
+/// The English names a seed calls areas and items by.
 pub struct SeedNames {
     names: Names,
     /// What this seed calls an item in place of the game's text.
@@ -78,10 +79,12 @@ impl SeedNames {
         self
     }
 
+    /// The English name of the area `id`.
     pub fn area(&self, id: &str) -> String {
         self.names.area(id)
     }
 
+    /// The English name this seed gives `item`.
     pub fn item(&self, item: &ItemName) -> String {
         let own = self.own.get(item).cloned();
         own.unwrap_or_else(|| name_of(&self.names, item, &self.keys))

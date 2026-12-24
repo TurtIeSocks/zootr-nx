@@ -207,6 +207,26 @@ pub fn luma(px: &[u8]) -> u32 {
     (px[0] as u32 * 54 + px[1] as u32 * 183 + px[2] as u32 * 19 + 128) / 256
 }
 
+/// The cells of a grid `w` by `h` that `on` takes, reached from `start`
+/// through shared edges: none if it doesn't take `start`.
+pub(crate) fn flood(w: usize, h: usize, start: usize, on: impl Fn(usize) -> bool) -> Vec<usize> {
+    let mut seen = vec![false; w * h];
+    let (mut todo, mut found) = (vec![start], vec![]);
+    while let Some(i) = todo.pop() {
+        if seen[i] || !on(i) {
+            continue;
+        }
+        seen[i] = true;
+        found.push(i);
+        let (x, y) = (i % w, i / w);
+        todo.extend((x > 0).then(|| i - 1));
+        todo.extend((x + 1 < w).then(|| i + 1));
+        todo.extend((y > 0).then(|| i - w));
+        todo.extend((y + 1 < h).then(|| i + w));
+    }
+    found
+}
+
 /// Hue in turns, saturation and value, each 0 to 1.
 pub fn hsv([r, g, b]: Color) -> (f32, f32, f32) {
     let (r, g, b) = (r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0);
@@ -264,6 +284,24 @@ pub fn from_linear(c: [f32; 3]) -> Color {
     c.map(|v| (gamma(v.clamp(0.0, 1.0)) * 255.0).round() as u8)
 }
 
+/// The albedo's kind, the last part of its texture's name.
+pub(crate) const ALBEDO: &str = "Alb";
+
+/// The metal map's kind. Its red channel is how metal each texel is.
+pub(crate) const METAL: &str = "Mtl";
+
+/// The roughness map's kind. Its red channel is how rough each texel is.
+pub(crate) const ROUGH: &str = "Rgh";
+
+/// The ambient occlusion map's kind.
+pub(crate) const OCCLUSION: &str = "AO";
+
+/// The normal map's kind.
+pub(crate) const NORMAL: &str = "Nrm";
+
+/// A glow map's kind, after any prefix (`2_Emc`).
+pub(crate) const GLOW: &str = "Emc";
+
 /// The texel a flat map of `kind` holds: full ambient light, no
 /// metal, and for the rest the median of each channel of `rgba`, the map
 /// it replaces. A normal map's median is flat in whatever channels its
@@ -271,8 +309,8 @@ pub fn from_linear(c: [f32; 3]) -> Color {
 /// skin glow in daylight.
 pub fn flat(kind: &str, rgba: &[u8]) -> [u8; 4] {
     match kind {
-        "AO" => [255, 255, 255, 255],
-        "Mtl" => [0, 0, 0, 255],
+        OCCLUSION => [255, 255, 255, 255],
+        METAL => [0, 0, 0, 255],
         _ => std::array::from_fn(|c| {
             let mut channel: Vec<u8> = rgba.iter().skip(c).step_by(4).copied().collect();
             let mid = channel.len() / 2;

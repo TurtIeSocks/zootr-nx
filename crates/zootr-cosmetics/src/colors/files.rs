@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 use crate::ageless::files::{CLOTH, VEST};
 use crate::known::{Name, actor, field, item, texture};
 use crate::paths::model_path;
+use crate::textures;
 
 /// An albedo a palette paints, and its metal map when the paint needs the
 /// shine taken off to show.
@@ -20,16 +21,31 @@ pub struct Tex {
     pub metal: Option<&'static str>,
     /// Set when another character or item uses the texture too: the paint
     /// goes on a copy, named with this letter, in these models only.
-    pub copy: Option<Copy>,
+    pub copy: Option<SharedPaint>,
 }
 
-pub struct Copy {
+/// A paint kept off another character or item: it goes on a copy of the
+/// texture.
+pub struct SharedPaint {
     pub mark: u8,
     pub models: &'static [&'static str],
     /// Other names the game's texture table (UnifyTex) points at this
     /// texture, each with the models that name it: each gets a copy of
     /// its own, marked the same way.
     pub aliases: &'static [(&'static str, &'static [&'static str])],
+}
+
+impl SharedPaint {
+    /// Each name a copy of the texture at `path` goes by, its own first,
+    /// with the models that name it.
+    pub(crate) fn names<'a>(
+        &self,
+        path: &'a str,
+    ) -> impl Iterator<Item = (&'a str, &'static [&'static str])> {
+        [(textures::name(path), self.models)]
+            .into_iter()
+            .chain(self.aliases.iter().copied())
+    }
 }
 
 /// Which texture a `Tex` is: its file, and its name in a file of many.
@@ -225,7 +241,7 @@ pub const CLOTH_TILE: Tex = Tex {
     named: None,
     name: None,
     metal: None,
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'K',
         models: &LINK,
         aliases: &[],
@@ -285,7 +301,7 @@ pub const HAIR: Tex = Tex {
     named: None,
     name: None,
     metal: None,
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'L',
         models: &[ADULT],
         aliases: &[("Player_Child_Hairs_Alb", &[CHILD, CHILD_OP])],
@@ -297,7 +313,7 @@ pub const ADULT_HAIR: Tex = Tex {
     named: None,
     name: None,
     metal: None,
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'L',
         models: &[ADULT],
         aliases: &[],
@@ -378,7 +394,7 @@ pub const GOLD_BUBBLE: Models = Models::Named(path_of!(model_path(item::SCALE_GO
 
 // Link's irises. Most characters wear the same one, so his are a copy.
 pub const EYES: Tex = Tex {
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'I',
         models: &[ADULT, CHILD, CHILD_OP],
         aliases: &[],
@@ -404,7 +420,7 @@ pub const SILVER_GAUNTLETS: Tex = Tex {
     named: None,
     name: None,
     metal: Some("Tex/Mt_Silver_Armor_Adult_Gauntlet_Silver_Mtl.bntx.zs"),
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'S',
         models: &[SILVER],
         aliases: &[],
@@ -437,6 +453,8 @@ pub const BOOMERANG_GEM: &str = "Mt_Item_Boomerang_Gem";
 // shadow). Drawn plain, they cover the eyes (the child's shadow, with an
 // albedo, in black): the Model tab leaves them out.
 pub const EYE_LAYERS: [&str; 3] = ["Mt_Eye_Outer", "Mt_Eyeshadow", "Mt_EyeShadow_test"];
+
+// The boomerang's tiles, whose params a palette sets too.
 pub const BOOMERANG_TILE_1: &str = "Mt_Item_Boomerang_Tile_01";
 pub const BOOMERANG_TILE_2: &str = "Mt_Item_Boomerang_Tile_02";
 pub const BOOMERANG_TILE_3: &str = "Mt_Item_Boomerang_Tile_03";
@@ -849,4 +867,19 @@ const VIEWS: &[(&str, &[View])] = &[
 /// The views palette `id` shows on, none for one with no model.
 pub fn views(id: &str) -> &'static [View] {
     VIEWS.iter().find(|(p, _)| *p == id).map_or(&[], |(_, v)| v)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A mistyped id in a table would give its palette no mark or view, and
+    /// nothing else would say so.
+    #[test]
+    fn every_mark_and_view_names_a_palette() {
+        let marked = MATERIAL_MARKS.iter().map(|(id, _)| id);
+        for id in marked.chain(VIEWS.iter().map(|(id, _)| id)) {
+            assert!(crate::colors::palette(id).is_ok(), "{id}");
+        }
+    }
 }

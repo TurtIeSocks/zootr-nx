@@ -10,6 +10,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Texture;
 use ounce_romfs::Romfs;
 
+use super::bodies::Bodies;
 use super::files::{Tex, TexKey, stem};
 use super::paint::{self, Part};
 use super::{EFFECTS, Kind, PALETTES, Palette, Picked, SKY_PACK, jobs, model, paint_jobs, palette};
@@ -93,7 +94,7 @@ impl Previews {
         let source = match romfs.layer_of(texture.path()) {
             None => Source::Game,
             Some(_) => Source::Mod {
-                redraws: ounce_formats::format(&data).is_ok_and(ounce_formats::redraws),
+                redraws: super::bodies::redraws(&data),
             },
         };
         let kept = (Arc::new(texture.texels(&data)?), source);
@@ -240,7 +241,7 @@ impl Previews {
             let landed = self.landed(romfs, palette);
             let here = |w: &super::Write| {
                 (landed.iter()).any(|(t, l, redraws)| {
-                    *redraws && std::ptr::eq(*l, w) && super::preview::file_name(t) == name
+                    *redraws && std::ptr::eq(*l, w) && super::preview::unaliased(t) == name
                 })
             };
             let jobs: Vec<_> = (jobs(palette, picked)?.into_iter())
@@ -262,7 +263,10 @@ impl Previews {
         let mut kept = self.landed.lock().unwrap();
         let landed = kept.entry(palette.id);
         landed
-            .or_insert_with(|| Arc::new(super::bodies::landed(romfs, palette)))
+            .or_insert_with(|| {
+                let bodies = Bodies::read(&|p: &str| romfs.read(p));
+                Arc::new(super::bodies::landed(romfs, &bodies, palette))
+            })
             .clone()
     }
 
@@ -382,7 +386,7 @@ fn painted_as(name: &str) -> Option<&'static Tex> {
 
 /// The name of the file a model's texture name `name` reads: its own, or
 /// the one the texture table points it at (child Link's hair is Link's).
-pub fn file_name(name: &str) -> &str {
+pub fn unaliased(name: &str) -> &str {
     let aliased = painted_textures()
         .find(|t| (t.copy.as_ref()).is_some_and(|c| c.aliases.iter().any(|(a, _)| *a == name)));
     aliased.and_then(Tex::stem).unwrap_or(name)

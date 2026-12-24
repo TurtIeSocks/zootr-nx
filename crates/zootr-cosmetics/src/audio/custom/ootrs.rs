@@ -6,6 +6,7 @@
 //! loader, never from its code.
 
 use ounce_formats::paths;
+use std::fmt::{self, Display, Formatter};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
@@ -18,7 +19,16 @@ use crate::audio::n64::Sequence;
 /// A pack's extension.
 pub const KIND: &str = "ootrs";
 /// Why a pack with instruments of its own is left out.
-const OWN: &str = "brings its own instruments, which aren't read yet";
+#[derive(Debug)]
+struct Own;
+
+impl Display for Own {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        f.write_str("brings its own instruments, which aren't read yet")
+    }
+}
+
+impl std::error::Error for Own {}
 
 /// The songs in the pack at `file`, each by its name, or why it's left out.
 pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
@@ -32,7 +42,7 @@ pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
     let (seqs, metas) = (with(".seq"), with(".meta"));
     ensure!(
         with(".zbank").is_empty() && with(".bankmeta").is_empty(),
-        OWN
+        Own
     );
     ensure!(
         seqs.len() <= MOST_SONGS,
@@ -63,8 +73,8 @@ pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
         };
         out.push((name, track));
     }
-    let own = (out.iter()).any(|(_, t)| t.as_ref().is_err_and(|e| e.to_string() == OWN));
-    ensure!(!own, OWN);
+    let own = (out.iter()).any(|(_, t)| t.as_ref().is_err_and(|e| e.is::<Own>()));
+    ensure!(!own, Own);
     Ok(out)
 }
 
@@ -78,7 +88,7 @@ fn track(pack: &mut Pack, seq: &str, meta: &str) -> Result<Track> {
         .filter(|n| !n.is_empty())
         .with_context(|| format!("{meta} names no song"))?;
     let font = match lines.next() {
-        None | Some("" | "-") => anyhow::bail!(OWN),
+        None | Some("" | "-") => anyhow::bail!(Own),
         Some(hex) => u8::from_str_radix(hex.trim_start_matches("0x"), 16)
             .with_context(|| format!("{meta}'s font {hex} isn't a number"))?,
     };
@@ -243,7 +253,7 @@ pub(crate) mod tests {
             ),
         ] {
             let err = try_read(&format!("zootr-ootrs-{name}"), &files).unwrap_err();
-            assert_eq!(err.to_string(), OWN, "{name}");
+            assert!(err.is::<Own>(), "{name}: {err}");
         }
     }
 

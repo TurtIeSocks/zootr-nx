@@ -3,6 +3,7 @@
 //! text with every operand that relocates masked out, indexed so a window
 //! of it is found in milliseconds.
 
+use std::ffi::CStr;
 use std::ops::Range;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -368,8 +369,8 @@ impl Dynamic {
         let at = self.symbols.checked_add(sym.checked_mul(SYM)?)? as usize;
         let off = u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?);
         let from = (self.strings + off) as usize;
-        let len = bytes.get(from..)?.iter().position(|&b| b == 0)?;
-        std::str::from_utf8(&bytes[from..from + len]).ok()
+        let ended = CStr::from_bytes_until_nul(bytes.get(from..)?).ok()?;
+        ended.to_str().ok()
     }
 }
 

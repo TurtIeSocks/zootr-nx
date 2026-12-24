@@ -4,14 +4,14 @@
 //! name, worn by Kaepora Gaebora's feather in Ship's colors (`model`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, redraw, top_level};
+use ounce_formats::{Byml, Texture, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::known::{ItemName, item, ours};
-use crate::made::Made;
+use crate::made::{Made, write_icon};
 use crate::paint::{Host, Look};
 use crate::text::{CopyLine, Says};
 
@@ -45,15 +45,16 @@ fn model_name() -> String {
     LOOK.name(1)
 }
 
-fn icon_path() -> String {
-    crate::paths::icon_path(FEATHER)
+/// The feather's texture, decoded.
+fn feather(romfs: &Romfs) -> Result<Texture> {
+    top_level(&romfs.read(FEATHER_TEXTURE)?)
 }
 
-/// The copy's icon, decoded: the feather on the Stone of Agony's canvas.
-fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
-    let feather = top_level(&romfs.read(FEATHER_TEXTURE)?)?;
-    let mut t = top_level(&romfs.read(ICON)?)?;
-    model::icon(&feather, &mut t);
+/// The copy's icon, decoded: `feather` on the canvas of the Stone of
+/// Agony's icon, whose file is `data`.
+fn icon(feather: &Texture, data: &[u8]) -> Result<Texture> {
+    let mut t = top_level(data)?;
+    model::icon(feather, &mut t);
     Ok(t)
 }
 
@@ -92,8 +93,8 @@ fn rows(tables: &mut Tables) -> Result<()> {
 /// Scale, so starting with it works either way.
 fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let host = Host::read(romfs, &LOOK)?;
-    let mesh = mesh(romfs, &host)?;
-    let feather = top_level(&romfs.read(FEATHER_TEXTURE)?)?;
+    let feather = feather(romfs)?;
+    let mesh = model::mesh(&feather, &host.model)?;
     let albedo = |rgba: &mut [u8]| {
         let (w, h) = host.albedo_size();
         rgba.copy_from_slice(&model::albedo(&feather, w, h));
@@ -110,21 +111,16 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     rows(tables)?;
     cell::write(builder)?;
     let data = romfs.read(ICON)?;
-    let t = icon(romfs)?;
-    builder
-        .add(&icon_path(), &redraw(&data, &t.rgba, |_, _| false)?, ICON)
-        .context("Roc's Feather's icon")
+    let t = icon(&feather, &data)?;
+    write_icon(builder, FEATHER, ICON, &data, &t).context("Roc's Feather's icon")
 }
 
 /// Its model's name and mesh, as [`write`] writes it: the feather, not
 /// the Stone of Agony it's painted over, so `probe heights` measures it.
 fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
-    Ok((model_name(), mesh(romfs, &Host::read(romfs, &LOOK)?)?))
-}
-
-fn mesh(romfs: &Romfs, host: &Host) -> Result<Vec<u8>> {
-    let feather = top_level(&romfs.read(FEATHER_TEXTURE)?)?;
-    model::mesh(&feather, &host.model)
+    let host = Host::read(romfs, &LOOK)?;
+    let mesh = model::mesh(&feather(romfs)?, &host.model)?;
+    Ok((model_name(), mesh))
 }
 
 /// Its pause menu caption, which the Stone of Agony's would get wrong.
@@ -145,7 +141,7 @@ pub static OURS: Made = Made {
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
     captions: None,
-    icon: Some(|romfs, _| icon(romfs)),
+    icon: Some(|romfs, _| icon(&feather(romfs)?, &romfs.read(ICON)?)),
     models: Some(|romfs| Ok(vec![own_model(romfs)?])),
     looks: &[],
 };
@@ -211,7 +207,7 @@ mod tests {
         let ys = lods[0].vertices.iter().map(|v| v.position[1]);
         let (lo, hi) = ys.fold((f32::MAX, f32::MIN), |(l, h), y| (l.min(y), h.max(y)));
         assert!((hi - lo - model::HEIGHT).abs() < 1e-3, "{lo}..{hi}");
-        let t = icon(&romfs).unwrap();
+        let t = icon(&feather, &romfs.read(ICON).unwrap()).unwrap();
         let clear = t.rgba.chunks(4).filter(|px| px[3] == 0).count();
         let violet = (t.rgba.chunks(4))
             .filter(|px| px[3] > 128 && px[2] > px[1])

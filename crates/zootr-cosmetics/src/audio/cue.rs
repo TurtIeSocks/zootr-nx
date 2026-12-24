@@ -14,6 +14,14 @@ fn table(doc: &BymlDoc) -> Result<&BymlMap> {
         .as_map()?)
 }
 
+/// [`table`], to edit.
+fn table_mut(doc: &mut BymlDoc) -> Result<&mut BymlMap> {
+    let rows = doc.root.as_mut_map()?.get_mut(field::BARSLIST_TABLE.get());
+    Ok(rows
+        .with_context(|| format!("no {}", field::BARSLIST_TABLE))?
+        .as_mut_map()?)
+}
+
 /// Every user the bank list gives a bank, by name.
 pub fn banked_users(banks: &[u8]) -> Result<Vec<String>> {
     let doc = BymlDoc::parse(banks)?;
@@ -36,10 +44,8 @@ pub fn load(bytes: &[u8], pairs: &[(&str, &str)]) -> Result<Vec<u8>> {
     let shipped = BymlDoc::parse(bytes)?;
     for &(to, from) in pairs {
         let theirs = banks_of(&shipped, from)?;
-        let table = (doc.root.as_mut_map()?.get_mut(field::BARSLIST_TABLE.get()))
-            .context("no bank list")?
-            .as_mut_map()?;
-        let row = (table.get_mut(to)).with_context(|| format!("{to} has no banks"))?;
+        let row =
+            (table_mut(&mut doc)?.get_mut(to)).with_context(|| format!("{to} has no banks"))?;
         let Some(Byml::Array(list)) = row.as_mut_map()?.get_mut(field::BARS.get()) else {
             bail!("{to} has no {}", field::BARS);
         };
@@ -60,7 +66,7 @@ mod tests {
     use super::*;
     use crate::audio::write::{sfx_gives, sfx_variants};
     use crate::audio::{STREAMS, TRACKS, Track, Via};
-    use crate::known::{BANKS as BANK_LIST, SOUNDS};
+    use crate::known::{BANKS, SOUNDS};
 
     /// The sound cues and their pairs.
     fn cues() -> Vec<(&'static Track, &'static [(&'static str, &'static str)])> {
@@ -81,7 +87,7 @@ mod tests {
             return;
         };
         let slink = romfs.read(SOUNDS).unwrap();
-        let list = BymlDoc::parse(&romfs.read(BANK_LIST).unwrap()).unwrap();
+        let list = BymlDoc::parse(&romfs.read(BANKS).unwrap()).unwrap();
         let mut takes = BTreeMap::new();
         for (t, pairs) in cues() {
             for &(user, stem) in pairs {

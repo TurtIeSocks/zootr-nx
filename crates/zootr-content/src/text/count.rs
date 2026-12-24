@@ -3,7 +3,7 @@
 use anyhow::{Context, Result, bail};
 use ounce_formats::Part;
 
-use super::is_english;
+use super::{is_english, language_of};
 
 /// A line naming `from` of something, to name `to` of it.
 #[derive(Clone, Copy, Debug)]
@@ -92,7 +92,7 @@ impl Count {
     }
 
     fn decline(&self, text: String, rel: &str) -> String {
-        let speaks = |code: &str| rel.contains(&format!("{code}.Product"));
+        let speaks = |code: &str| language_of(rel).ends_with(code);
         match self.declined.iter().find(|(code, ..)| speaks(code)) {
             Some((_, old, new)) => text.replace(old, new),
             None => text,

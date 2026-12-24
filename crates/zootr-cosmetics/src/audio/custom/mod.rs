@@ -18,8 +18,10 @@ mod stream;
 mod vanilla;
 mod write;
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
+use std::time::SystemTime;
 
 use anyhow::{Context, Result};
 use ounce_formats::crc32;
@@ -321,27 +323,56 @@ fn song(file: &Path, path: &str, pools: Option<&Vec<Pool>>) -> Result<Song> {
         Some(pools) => checked(pools)?,
         None => default_pools(&title),
     };
-    let bytes = read(file)?;
-    let info = decode::info(&bytes, &ext)?;
-    let frames = match info.frames {
-        Some(frames) => frames,
-        None => decode::decode(&bytes, &ext, limit(&pools))?.channels[0].len() as u64,
-    };
-    made(
-        Heard {
+    static SONGS: Kept<Heard> = LazyLock::new(Mutex::default);
+    let most = limit(&pools);
+    let heard = kept(&SONGS, file, most, || {
+        let bytes = read(file)?;
+        let info = decode::info(&bytes, &ext)?;
+        let frames = match info.frames {
+            Some(frames) => frames,
+            None => decode::decode(&bytes, &ext, most)?.channels[0].len() as u64,
+        };
+        Ok(Heard {
             secs: frames as f32 / info.rate as f32,
             loop_start: info.looped.map(|l| l.start as f32 / info.rate as f32),
             source: Source::File(file.to_owned()),
             digest: Sha256::digest(&bytes).to_vec(),
-        },
-        path,
-        title,
-        pools,
-    )
+        })
+    })?;
+    made(heard, path, title, pools)
+}
+
+/// What reading files gave, by each one's path, size and time of change,
+/// and the longest it was read for.
+type Kept<T> = LazyLock<Mutex<HashMap<(PathBuf, u64, SystemTime, u32), T>>>;
+
+/// What `read` gives of `file`, read up to `most` seconds: kept for the
+/// process while the file's size and time hold, as the pane scans its
+/// folders again on every change.
+fn kept<T: Clone>(
+    seen: &Kept<T>,
+    file: &Path,
+    most: f32,
+    read: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    let meta = std::fs::metadata(file)?;
+    let key = (
+        file.to_owned(),
+        meta.len(),
+        meta.modified()?,
+        most.to_bits(),
+    );
+    if let Some(kept) = seen.lock().unwrap().get(&key) {
+        return Ok(kept.clone());
+    }
+    let given = read()?;
+    seen.lock().unwrap().insert(key, given.clone());
+    Ok(given)
 }
 
 /// What a song plays: its length and loop, where its audio is, and the
 /// digest its id comes from.
+#[derive(Clone)]
 struct Heard {
     secs: f32,
     loop_start: Option<f32>,
@@ -570,6 +601,17 @@ pub(crate) mod tests {
             found.songs[1].donor(),
             format!("custom:{}", found.songs[1].id)
         );
+    }
+
+    #[test]
+    fn a_song_that_changed_is_read_again() {
+        let dir = folder("zootr-custom-changed", &[("Town.wav", 1.0)], "");
+        let secs = || found(&Sources::of(&dir), false).songs[0].secs;
+        assert!((secs() - 1.0).abs() < 0.01);
+        let tone = vec![100; 2 * 44_100];
+        let wav = decode::tests::wav(&[tone], 44_100, None);
+        std::fs::write(dir.join("Town.wav"), wav).unwrap();
+        assert!((secs() - 2.0).abs() < 0.01);
     }
 
     /// [`folder`] with `Town.wav`, the pack fixture in `packs/`, an
