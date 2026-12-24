@@ -221,7 +221,8 @@ impl Report {
         line.strip_prefix(SEED_LINE)?.trim().parse().ok()
     }
 
-    /// Checks grouped by area, each with what it holds now.
+    /// The spoiler's text: the header, what was rolled, each check by area,
+    /// then the Way of the Hero, the playthrough and what's out of logic.
     pub fn spoiler(&self, icons: &[String]) -> String {
         let width = self.spots.iter().map(|s| s.name().chars().count());
         let width = width.max().unwrap_or(0);
