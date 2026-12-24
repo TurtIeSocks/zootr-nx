@@ -11,6 +11,7 @@
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Value};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
+use zootr_ids::prices::CAPS;
 
 use crate::actors::{
     COMPONENTS, TABLE, Tables, clone_pack, component, components, doc, path_of, raw, reference,
@@ -37,7 +38,7 @@ const SHOWS: &ItemName = item::WALLET_SMALL;
 /// The pouch slot rupees are capped by.
 pub const SLOT: &str = "Rupee";
 /// What the Kokiri Wallet holds.
-pub const CAP: i32 = 200;
+pub const CAP: i32 = CAPS[0];
 
 /// The save entry naming the wallet Link holds.
 pub fn slot_entry() -> String {
