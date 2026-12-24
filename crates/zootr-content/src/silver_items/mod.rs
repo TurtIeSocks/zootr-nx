@@ -10,7 +10,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::Tables;
 use crate::copies::{self, Sets, Shows};
 use crate::holders::silver::{
-    PER_PUZZLE, PUZZLES, Puzzle, copy_of, count, full_name, numbered, pouch, rupee,
+    PER_PUZZLE, Puzzle, copy_of, count, full_name, numbered, pouch, rupee,
 };
 use crate::keys::SMALL;
 use crate::known::{ItemName, actor, item};
@@ -33,19 +33,16 @@ pub(crate) static LOOK: Look = Look {
 };
 pub const SILVER: Color = [228, 232, 242];
 
-/// The copies `mode` makes, each with its puzzle's number and whether
-/// it's the pouch.
-fn made(mode: SilverRupees) -> Vec<(ItemName, usize, bool)> {
-    let pouches = match mode {
+/// The copies `mode` makes, rupees or pouches, each with its puzzle and
+/// the puzzle's number.
+fn made(mode: SilverRupees) -> Vec<(ItemName, usize, &'static Puzzle)> {
+    let copy: fn(usize) -> ItemName = match mode {
         SilverRupees::Vanilla => return Vec::new(),
-        SilverRupees::Shuffled => false,
-        SilverRupees::Pouches => true,
+        SilverRupees::Shuffled => rupee,
+        SilverRupees::Pouches => pouch,
     };
     (numbered())
-        .map(|(nn, _)| match pouches {
-            true => (pouch(nn), nn, true),
-            false => (rupee(nn), nn, false),
-        })
+        .map(|(nn, puzzle)| (copy(nn), nn, puzzle))
         .collect()
 }
 
@@ -76,11 +73,12 @@ pub fn write(
     }
     let chest = ActorPack::load(romfs, SMALL)?;
     let token = ActorPack::load(romfs, actor::OBJ_RUPEE_TOKEN_SILVER)?;
-    if mode == SilverRupees::Pouches {
+    let is_pouch = mode == SilverRupees::Pouches;
+    if is_pouch {
         Host::read(romfs, &LOOK)?.paint(builder, 1, SILVER)?;
     }
-    for (name, _, is_pouch) in &copies {
-        let shows = shows(&token, *is_pouch)?;
+    let shows = shows(&token, is_pouch)?;
+    for (name, ..) in &copies {
         copies::copy_showing(builder, tables, &chest, name, &shows, true)?;
     }
     let names: Vec<_> = copies.into_iter().map(|(c, ..)| c).collect();
@@ -121,8 +119,9 @@ fn lines(puzzle: &Puzzle, is_pouch: bool) -> Result<[String; 3]> {
 /// places: no game line names a silver rupee.
 pub fn captions(mode: SilverRupees) -> Result<Copies<'static>> {
     let mut new = Vec::new();
-    for (copy, nn, is_pouch) in made(mode) {
-        let lines = lines(&PUZZLES[nn - 1], is_pouch)?;
+    let is_pouch = mode == SilverRupees::Pouches;
+    for (copy, _, puzzle) in made(mode) {
+        let lines = lines(puzzle, is_pouch)?;
         new.extend(CopyLine::get_text(copy, SMALL, lines.map(Says::Text)));
     }
     Ok(Copies::of_items(new))
@@ -131,8 +130,9 @@ pub fn captions(mode: SilverRupees) -> Result<Copies<'static>> {
 /// What each copy sets as it's found: a rupee one more on its puzzle's
 /// count, a pouch the count full.
 pub fn sets(mode: SilverRupees) -> Vec<(ItemName, Sets)> {
+    let is_pouch = mode == SilverRupees::Pouches;
     (made(mode).into_iter())
-        .map(|(copy, nn, is_pouch)| {
+        .map(|(copy, nn, _)| {
             let sets = match is_pouch {
                 true => Sets::Int(count(nn), PER_PUZZLE as i32),
                 false => Sets::Add(count(nn), 1),
@@ -145,7 +145,7 @@ pub fn sets(mode: SilverRupees) -> Vec<(ItemName, Sets)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::holders::silver::english_name;
+    use crate::holders::silver::{PUZZLES, english_name};
 
     #[test]
     fn its_model_is_named_as_long_as_the_wallets() {
@@ -186,7 +186,7 @@ mod tests {
     fn each_mode_makes_its_copies_and_credits() {
         assert!(made(SilverRupees::Vanilla).is_empty());
         let rupees = sets(SilverRupees::Shuffled);
-        assert_eq!(rupees.len(), super::PUZZLES.len());
+        assert_eq!(rupees.len(), PUZZLES.len());
         assert_eq!(rupees[0], (rupee(1), Sets::Add(count(1), 1)));
         let pouches = sets(SilverRupees::Pouches);
         assert_eq!(pouches[16], (pouch(17), Sets::Int(count(17), 5)));
@@ -199,7 +199,7 @@ mod tests {
         assert_eq!(name, "Ice Cavern Silver Rupee Pouch (Block Puzzle)");
         assert_eq!(english_name(&ItemName::of("Item_Rando_FakeThing")), None);
         let text = captions(SilverRupees::Shuffled).unwrap();
-        assert_eq!(text.new.len(), 3 * super::PUZZLES.len());
+        assert_eq!(text.new.len(), 3 * PUZZLES.len());
         assert!(matches!(&text.new[0].says, Says::Text(t) if t.contains("Basement")));
     }
 
