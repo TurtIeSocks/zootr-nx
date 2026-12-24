@@ -580,10 +580,14 @@ impl Tree {
         }
     }
 
-    /// The items of array `id`, to change.
+    /// The items of array `id`, to change. A null array is one no longer,
+    /// so what's added gets written.
     pub fn items_mut(&mut self, id: usize) -> Result<&mut Vec<Slot>> {
         match &mut self.objs[id] {
-            Obj::Arr { items, .. } => Ok(items),
+            Obj::Arr { items, null } => {
+                *null = false;
+                Ok(items)
+            }
             _ => bail!("object {id} is no array"),
         }
     }
@@ -832,6 +836,27 @@ mod tests {
         let mut layout = bare();
         put(&mut layout, ROOT + 0xa0 + 24, &u32::MAX.to_le_bytes());
         assert!(Tree::parse(&layout).is_err());
+    }
+
+    #[test]
+    fn an_item_added_to_a_null_list_is_written() {
+        // The root's list of user entries, a null one in a bare layout.
+        let list = |tree: &Tree| match tree.slot(0, 0x120) {
+            Slot::Obj(id) => id,
+            other => panic!("{other:?} is no list"),
+        };
+        let mut tree = Tree::parse(&bare()).unwrap();
+        tree.objs.push(Obj::Node {
+            t: "UserEntry",
+            buf: vec![0; 0x10],
+            align: 8,
+            ptr: BTreeMap::new(),
+        });
+        let added = Slot::Obj(tree.objs.len() - 1);
+        let id = list(&tree);
+        tree.items_mut(id).unwrap().push(added);
+        let back = Tree::parse(&tree.build()).unwrap();
+        assert_eq!(back.items(list(&back)).len(), 1);
     }
 
     #[test]
