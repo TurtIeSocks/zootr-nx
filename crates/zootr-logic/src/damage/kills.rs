@@ -210,8 +210,12 @@ fn named(outcomes: Vec<(String, Outcome)>) -> Result<Words> {
     let mut needs: BTreeMap<String, String> = BTreeMap::new();
     for all in by_file.values() {
         let first = all.iter().map(|o| o.gyaml.as_str()).min().unwrap();
-        let o = all[0];
-        let (rule, high, far) = (o.rule(0.0), o.high(), o.far());
+        let ways = |o: &Outcome| (o.rule(0.0), o.high(), o.far());
+        ensure!(
+            all.iter().all(|o| ways(o) == ways(all[0])),
+            "{first} shares a table with a kind that dies another way"
+        );
+        let (rule, high, far) = ways(all[0]);
         let kinds: Vec<String> = all.iter().map(|o| o.gyaml.clone()).collect();
         let need = match plain(&rule) {
             true => rule.clone(),
@@ -441,5 +445,15 @@ mod tests {
             words.at("Enemy_FakeKeese_A", 5.0).unwrap(),
             "kill-fake-keese-far"
         );
+    }
+
+    #[test]
+    fn one_table_that_kills_two_ways_is_refused() {
+        let of = |gyaml, word| ("b.bgyml".into(), enemy(gyaml, vec![killer(word, 2.0)]));
+        let two = vec![
+            of("Enemy_FakeKeese_A", Ability::Melee),
+            of("Enemy_FakeKeese_B", Ability::Bow),
+        ];
+        assert!(named(two).is_err());
     }
 }
