@@ -267,7 +267,7 @@ fn check_line(c: &super::rooms::Check) -> RuleLine {
 }
 
 /// The hand rules in the `links.toml` of yours in folder `dir`: exits,
-/// insides, alternatives, rides and regions, each once.
+/// insides, alternatives and rides, each once.
 fn ways_at(book: &Book, dir: &str) -> Vec<RuleLine> {
     let file = format!("{dir}/links.toml");
     let mut out: Vec<RuleLine> = vec![];
@@ -304,15 +304,6 @@ fn ways_at(book: &Book, dir: &str) -> Vec<RuleLine> {
             &r.needs,
             &r.origin,
         );
-    }
-    for r in &book.regions {
-        for l in &r.link {
-            add(
-                format!("region {} to {}", r.name, l.to),
-                &l.needs,
-                &l.origin,
-            );
-        }
     }
     out.sort_by_key(|l| l.at.line);
     out

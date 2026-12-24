@@ -119,7 +119,7 @@ mod tests {
     use super::*;
     use crate::known::item;
     use crate::logic::scan::Scan;
-    use crate::logic::{Build, Graph, regions, waters};
+    use crate::logic::{Build, Graph, waters};
     use crate::rules::rooms::{Place, Water};
     use crate::rules::{Book, Ctx, Have, parse};
     use crate::world::Era;
@@ -229,7 +229,7 @@ mod tests {
         needs_names!();
         let (rooms, places) = fake_water();
         let mut book = Book::load().unwrap();
-        (book.rooms, book.places, book.regions) = (rooms, places, vec![]);
+        (book.rooms, book.places) = (rooms, places);
         let ctx = Ctx::for_checks();
         let field = |node: &str| (node.to_owned(), Era::Adult);
         let scan = Scan {
@@ -250,7 +250,6 @@ mod tests {
             waters: waters(&book, &ctx),
             scan: &scan,
             rooms,
-            regions: regions::RegionPlaces::default(),
             index: (all.iter().enumerate())
                 .map(|(i, p)| (p.clone(), i))
                 .collect(),

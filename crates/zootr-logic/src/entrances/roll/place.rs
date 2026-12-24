@@ -100,29 +100,24 @@ impl Lane {
         }
     }
 
+    /// Whether an exit landed here takes its way back with it.
+    pub(super) fn couples(&self) -> bool {
+        !matches!(self, Lane::OneWay { .. })
+    }
+
     /// Lands `exit` beside `beside`, with the way back when it couples.
     fn land(&mut self, table: &Table, out: &mut Entrances, exit: usize, beside: usize) {
-        let back = match self {
-            Lane::OneWay { from, to } => {
+        match self {
+            Lane::OneWay { from, to } | Lane::TwoWay { from, to } => {
                 take(from, exit);
                 take(to, beside);
-                false
-            }
-            Lane::TwoWay { from, to } => {
-                take(from, exit);
-                take(to, beside);
-                true
             }
             Lane::Pairs(exits) => {
                 take(exits, exit);
                 take(exits, beside);
-                true
             }
-        };
-        out.land(table, exit, beside);
-        if back {
-            out.land(table, beside, exit);
         }
+        out.join(table, exit, beside, self.couples());
     }
 }
 

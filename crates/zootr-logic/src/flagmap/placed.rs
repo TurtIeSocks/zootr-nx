@@ -10,7 +10,7 @@ use ounce_formats::{BymlDoc, Fields, par_map, paths};
 use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
 
-use super::{Graph, Kind, Link};
+use super::{Graph, Kind, Link, placement_name};
 use crate::checks::{GYAML, actors, banc_files, hash_of, str_field};
 use crate::events::Flows;
 use crate::items::follow;
@@ -34,7 +34,7 @@ pub(super) fn add(
     let found = par_map(&files, |rel| names(romfs, rel, flows, events));
     for names in found {
         for (actor, hash, area, param, event) in names? {
-            let place = g.node(Kind::Placement, &format!("{actor} {hash}"), || {
+            let place = g.node(Kind::Placement, &placement_name(&actor, hash), || {
                 Some(format!("in {area}"))
             });
             let row = g.node(Kind::Event, &event, || None);

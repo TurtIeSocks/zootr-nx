@@ -130,7 +130,12 @@ mod tests {
 
     fn rolled(romfs: &Romfs) -> Warps {
         let pool = crate::entrances::fixture::pool(romfs);
-        Warps::roll(&pool, &mut Rng::new(7), (true, true), None)
+        let shuffle = crate::entrances::Shuffle {
+            songs: true,
+            owls: true,
+            ..Default::default()
+        };
+        Warps::roll(&pool, &mut Rng::new(7), &shuffle, None)
     }
 
     #[test]

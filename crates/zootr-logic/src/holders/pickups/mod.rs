@@ -205,8 +205,8 @@ pub const BUTTERFLIES: Kind = Kind {
 };
 
 /// The four keys the Gerudo thieves carry, as the placements the carpenter
-/// flow moves to each thief once it's beaten. `logic` has them at the
-/// Fortress, for an adult.
+/// flow moves to each thief once it's beaten. `logic` has them for an adult
+/// alone, as its data has no child's map of the Fortress.
 pub const FORTRESS_KEYS: Kind = Kind {
     actors: &[
         item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01.actor(),

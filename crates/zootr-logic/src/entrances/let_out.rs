@@ -18,6 +18,7 @@ use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
+use super::{references_mut, referring};
 use crate::checks::{actor_list, actors, hash_of, load_banc, reference};
 use crate::graphs::logic;
 use crate::known::{Name, field, map};
@@ -56,18 +57,10 @@ pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
     let hung = actors(&from)?.iter().find(|a| sign(a));
     let hung = hung.context("no sign on Talon's door")?.clone();
     list.push(hung);
-    let groups = root.as_mut_map()?.get_mut(field::AI_GROUPS.get());
-    for group in groups.context("no groups")?.as_mut_array()? {
-        let Some(Byml::Array(refs)) = group.as_mut_map()?.get_mut("References") else {
-            continue;
-        };
+    for refs in references_mut(root)? {
         let door = Placement::LLRTalonsHouseChildDoor.hash();
         if refs.iter().any(|r| reference(r) == Some(door)) {
-            refs.push(Byml::from_iter([
-                ("Id", CALLED.into()),
-                ("Path", CALLED.into()),
-                (field::REFERENCE.get(), Byml::U64(SIGN.hash())),
-            ]));
+            refs.push(referring(CALLED, CALLED, SIGN.hash()));
             return Ok(true);
         }
     }

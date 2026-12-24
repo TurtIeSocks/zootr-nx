@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::{Deref, DerefMut};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
@@ -76,8 +77,8 @@ pub struct World {
     /// target other than its own.
     pub moved: HashSet<(usize, usize)>,
     pub starts: Starts,
-    /// Obstacle counts by tool, per node.
-    pub obstacles: BTreeMap<String, BTreeMap<String, usize>>,
+    /// What the Banc files hold, which every seed's world shares.
+    scan: Arc<Scan>,
 }
 
 impl Deref for World {
@@ -119,24 +120,15 @@ impl World {
             shop_slots,
             cows,
         } = data;
+        let shared = Arc::clone(scan);
         let scan: &Scan = scan;
         let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, exits)?;
-        let starts = (exits.iter().map(|e| (e.to.as_str(), e.to_start.as_str()))).chain(
-            scan.warps
-                .iter()
-                .map(|(node, song, _)| (node.as_str(), song.as_str())),
-        );
-        let regions = regions::RegionPlaces::new(book, &scan.places, starts)?;
         let mut places: Vec<Place> = scan.places.iter().cloned().collect();
         // Each added place's map, for Return to Start.
         let mut maps = HashMap::new();
         for (room, node) in rooms.added() {
             places.extend(places_of(&scan.places, node, &room));
             maps.insert(room, node.to_owned());
-        }
-        for (region, node) in regions.added(&scan.places) {
-            places.extend(places_of(&scan.places, node, &region));
-            maps.insert(region, node.to_owned());
         }
         let b = Build {
             book,
@@ -152,7 +144,6 @@ impl World {
             shop_slots,
             cows,
             rooms,
-            regions,
             moved_doors: (table.exits().iter().enumerate())
                 .filter(|(x, e)| rooms::is_made(e.kind) && exits::moves(ctx, table, *x))
                 .map(|(_, e)| e.kind)
@@ -168,7 +159,6 @@ impl World {
             exits,
             table,
             &b.rooms,
-            &b.regions,
             &b.waters,
             &at,
         )?;
@@ -179,7 +169,6 @@ impl World {
         let (warps, mut returns) = b.start_edges(&maps)?;
         returns.iter_mut().for_each(|(_, e)| *e += edges.len());
         edges.extend(warps);
-        edges.extend(b.regions.edges(book, ctx, &scan.places, &at)?);
         let locations = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
@@ -203,8 +192,13 @@ impl World {
             vias,
             moved,
             starts,
-            obstacles: scan.obstacles.clone(),
+            scan: shared,
         })
+    }
+
+    /// Obstacle counts by tool, per node.
+    pub fn obstacles(&self) -> &BTreeMap<String, BTreeMap<String, usize>> {
+        &self.scan.obstacles
     }
 
     /// The room link behind each boss door's edge through its own doorway,
@@ -245,7 +239,6 @@ struct Build<'a> {
     waters: HashMap<String, Ctx>,
     scan: &'a Scan,
     rooms: rooms::RoomPlaces,
-    regions: regions::RegionPlaces<'a>,
     /// Each place's index in the world's places.
     index: HashMap<Place, usize>,
     /// The boss rooms that count for either era ([`boss_rooms`]).

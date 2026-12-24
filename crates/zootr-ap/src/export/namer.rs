@@ -95,27 +95,20 @@ fn at_copy(name: &str) -> (&str, &str) {
     name.split_at(at.unwrap_or(name.len()))
 }
 
-/// A place's name. An overworld region, `{node}#{region}`, is the region,
-/// then its copy's era and kind, `gerudo-valley-fortress-side-adult`. A
-/// live room's part, `{node}#NN` or `{node}#NNb`, is its map's name with
-/// the room and part before the era, `goron-city-room-01-adult`, and a
-/// part's copy at a water level, `{node}#NN~low`, the level after them,
+/// A place's name. A room's part, `{node}#NN` or `{node}#NNb`, is its
+/// map's name with the room and part before the era,
+/// `goron-city-room-01-adult`, and a part's copy at a water level,
+/// `{node}#NN~low`, the level after them,
 /// `water-temple-room-08-water-low-adult`.
 fn place_name(place: &str, era: Era) -> String {
-    match zootr_logic::logic::regions::split(place) {
-        Some((node, region)) => {
+    match place.split_once('#') {
+        Some((node, room)) => {
+            let room = room.replace(zootr_logic::logic::LEVEL, "-water-");
             let name = named(node, era);
-            format!("{region}{}", at_copy(&name).1)
+            let (map, copy) = at_copy(&name);
+            format!("{map}-room-{room}{copy}")
         }
-        None => match place.split_once('#') {
-            Some((node, room)) => {
-                let room = room.replace(zootr_logic::logic::LEVEL, "-water-");
-                let name = named(node, era);
-                let (map, copy) = at_copy(&name);
-                format!("{map}-room-{room}{copy}")
-            }
-            None => named(place, era),
-        },
+        None => named(place, era),
     }
 }
 

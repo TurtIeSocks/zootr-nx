@@ -95,7 +95,6 @@ pub(super) fn edges(
     exits: &BTreeSet<world::Exit>,
     table: &Table,
     rooms: &super::rooms::RoomPlaces,
-    regions: &super::regions::RegionPlaces,
     waters: &HashMap<String, Ctx>,
     at: &impl Fn(&str, Era) -> Result<usize>,
 ) -> Result<(Vec<Edge>, Vec<Via>)> {
@@ -277,7 +276,6 @@ pub(super) fn edges(
                     _ => Need::All(vec![asks.clone(), need.clone()]),
                 };
                 let (need, own) = (and(&need), and(&own));
-                let leaves = regions.leave(&leaves, e.name.as_deref());
                 // A dungeon's copy for an era its exit's map doesn't have,
                 // like child Link leaving Ganon's Castle for the adult Market.
                 let Ok(from) = at(&leaves, e.era) else {
@@ -288,7 +286,6 @@ pub(super) fn edges(
                         true => rooms.arrive(alternative, to_start)?,
                         false => alternative.clone(),
                     };
-                    let alternative = regions.arrive(&alternative, to_start);
                     if let Ok(to) = at(&alternative, e.era) {
                         let swaps = book.alternative(to_node, ctx)?;
                         let theirs = Need::All(vec![theirs.clone(), swaps.clone()]);
@@ -309,7 +306,6 @@ pub(super) fn edges(
                     true => rooms.arrive(to_node, to_start)?,
                     false => to_node.to_owned(),
                 };
-                let lands = regions.arrive(&lands, to_start);
                 let Ok(to) = at(&lands, e.era) else {
                     continue;
                 };

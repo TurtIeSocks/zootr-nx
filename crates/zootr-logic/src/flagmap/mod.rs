@@ -106,11 +106,23 @@ pub struct Edge {
     pub song: Option<&'static str>,
 }
 
+/// A placement node's name: its actor and hash.
+fn placement_name(actor: &str, hash: u64) -> String {
+    format!("{actor} {hash}")
+}
+
+/// The hash in a placement node's name, [`placement_name`] undone.
+fn placement_hash(name: &str) -> Option<u64> {
+    name.rsplit(' ').next()?.parse().ok()
+}
+
 #[derive(Default)]
 pub struct Graph {
     pub nodes: Vec<Node>,
     pub edges: Vec<Edge>,
     ids: HashMap<String, usize>,
+    /// Each placement's first node, by its hash.
+    placements: HashMap<u64, usize>,
     outs: Vec<Vec<usize>>,
     ins: Vec<Vec<usize>>,
     /// What builds the graph's sources need: flows to print a cited event.
@@ -223,6 +235,11 @@ impl Graph {
             detail,
         });
         self.ids.insert(id, i);
+        if kind == Kind::Placement
+            && let Some(hash) = placement_hash(name)
+        {
+            self.placements.entry(hash).or_insert(i);
+        }
         self.outs.push(Vec::new());
         self.ins.push(Vec::new());
         i

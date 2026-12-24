@@ -3,10 +3,16 @@
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::files::NEVER;
+use crate::rule_shapes::NEVER;
 
 /// The prefix of a word that asks a setting.
 pub const SETTING: &str = "setting:";
+
+/// The prefix of a word that asks a flag.
+pub const FLAG: &str = "flag:";
+
+/// [`FLAG`] as a file writes it, before the flag's hash.
+pub const FLAG_HASH: &str = "flag:#";
 
 /// The setting a word asks: `bombchus` of `bombchus=free`.
 pub fn setting_id(word: &str) -> &str {
@@ -189,7 +195,7 @@ fn conjuncts(e: &Expr) -> Vec<&Expr> {
 /// The flag the rule word `word` names, `flag:` and its name or `#hash`,
 /// as its GameData hash.
 pub fn flag_named(word: &str) -> Option<u32> {
-    flag_hash(word.strip_prefix("flag:")?)
+    flag_hash(word.strip_prefix(FLAG)?)
 }
 
 /// The hash 8 hex digits spell, as a `#hash` flag writes them.

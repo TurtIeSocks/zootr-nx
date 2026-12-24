@@ -3,6 +3,7 @@
 use anyhow::{Result, bail};
 
 use super::Expr;
+use crate::lang::FLAG;
 use crate::vocab::{ITEM_PREFIXES, held, id};
 
 /// Swaps each friendly word in `expr` for the game's name, and refuses a
@@ -17,10 +18,7 @@ pub fn words(expr: &mut Expr) -> Result<()> {
             bail!("`{word}` names the game: use an `item:`, `beat:` or `event:` word");
         }
         // By name, a misspelt one would load and never be met.
-        if word
-            .strip_prefix("flag:")
-            .is_some_and(|f| !f.starts_with('#'))
-        {
+        if word.strip_prefix(FLAG).is_some_and(|f| !f.starts_with('#')) {
             bail!("`{word}`: a rule file writes a flag as `flag:#1a2b3c4d`");
         }
         if friendly {

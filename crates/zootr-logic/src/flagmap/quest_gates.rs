@@ -15,7 +15,7 @@ use serde::Serialize;
 
 use super::quests::{answers, last, state};
 use super::sides::{Reach, Term, terms};
-use super::{Graph, Kind, Link, Sides};
+use super::{Edge, Graph, Kind, Link, Sides};
 use crate::flows::{reachable_avoiding, reachable_from};
 use crate::gamedata::GameData;
 use crate::known::ItemName;
@@ -96,10 +96,8 @@ impl Graph {
     /// The gates before the placement `hash`. One the flag map has no node
     /// for is one no graph or flow touches, so nothing gates it.
     pub fn gates_of_placement(&self, hash: u64) -> Vec<QuestGate> {
-        let suffix = format!(" {hash}");
-        let node = (self.nodes.iter())
-            .position(|n| n.kind == Kind::Placement && n.name.ends_with(&suffix));
-        node.map(|n| self.gates(vec![(n, None)]))
+        let node = self.placements.get(&hash);
+        node.map(|&n| self.gates(vec![(n, None)]))
             .unwrap_or_default()
     }
 
@@ -124,8 +122,7 @@ impl Graph {
         let chart = self.flows.as_ref()?.charts.get(flow)?;
         let node = *self.ids.get(&format!("event:{flow}/{entry}"))?;
         let (saved, suffix) = (state(quest), format!(" {step}"));
-        let targets: Vec<u16> = (self.outs_of(node, Link::Writes))
-            .filter(|e| self.nodes[e.to].name == saved)
+        let targets: Vec<u16> = (self.writes_to(node, &saved))
             .filter(|e| e.label.ends_with(&suffix))
             .filter_map(|e| e.at)
             .collect();
@@ -237,7 +234,7 @@ impl Graph {
                 // yet, then moves it on: a guard, met the first time.
                 if let Some((chart, ..)) = flow
                     && side.has(Sides::BEFORE)
-                    && self.moves_quest(&chart.name, &cmp.quest)
+                    && self.moves_quest(chart, &cmp.quest)
                 {
                     continue;
                 }
@@ -266,13 +263,12 @@ impl Graph {
         let at = |step: &str| steps.iter().position(|s| s == step);
         let (mut seen, mut todo) = (BTreeSet::from([start]), vec![(start, DEPTH)]);
         while let Some((n, depth)) = todo.pop() {
-            for &e in &self.outs[n] {
-                let edge = &self.edges[e];
-                let written = edge.link == Link::Writes && self.nodes[edge.to].name == saved;
-                if written && at(last(&edge.label)).is_some_and(|i| i >= least) {
-                    return true;
-                }
-                if edge.link == Link::Runs && depth > 0 && seen.insert(edge.to) {
+            let mut writes = self.writes_to(n, &saved);
+            if writes.any(|e| at(last(&e.label)).is_some_and(|i| i >= least)) {
+                return true;
+            }
+            for edge in self.outs_of(n, Link::Runs) {
+                if depth > 0 && seen.insert(edge.to) {
                     todo.push((edge.to, depth - 1));
                 }
             }
@@ -292,7 +288,7 @@ impl Graph {
     /// Whether a graph's read `edge` feeds its node `target`, the one that
     /// drives or plays what's below: a read that only lights a room isn't
     /// a gate on the room's minigame. True when either end isn't known.
-    fn wired(&self, edge: &super::Edge, target: Option<u16>) -> bool {
+    fn wired(&self, edge: &Edge, target: Option<u16>) -> bool {
         let (Some(from), Some(to), Some(ainb)) = (edge.at, target, self.scene.get(&edge.file))
         else {
             return true;
@@ -312,13 +308,17 @@ impl Graph {
         false
     }
 
-    /// Whether an entry point of `flow` moves quest `quest`.
-    fn moves_quest(&self, flow: &str, quest: &str) -> bool {
-        let (prefix, saved) = (format!("{flow}/"), state(quest));
-        (self.nodes.iter().enumerate())
-            .filter(|(_, n)| n.kind == Kind::Event && n.name.starts_with(&prefix))
-            .flat_map(|(i, _)| self.outs_of(i, Link::Writes))
-            .any(|e| self.nodes[e.to].name == saved)
+    /// Whether an entry point of `chart` moves quest `quest`.
+    fn moves_quest(&self, chart: &Flowchart, quest: &str) -> bool {
+        let saved = state(quest);
+        (chart.entry_points.iter())
+            .filter_map(|ep| self.ids.get(&format!("event:{}/{}", chart.name, ep.name)))
+            .any(|&node| self.writes_to(node, &saved).next().is_some())
+    }
+
+    /// The edges by which `node` writes the state named `saved`.
+    fn writes_to<'a>(&'a self, node: usize, saved: &'a str) -> impl Iterator<Item = &'a Edge> {
+        (self.outs_of(node, Link::Writes)).filter(move |e| self.nodes[e.to].name == saved)
     }
 
     /// Every state that is a quest's step enum or a BoolExp built on one,

@@ -23,6 +23,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{INSIDE, find, latched};
 use super::boss;
+use super::{references_mut, referring};
 use crate::checks::{actor_list, hash_of, str_field};
 use crate::dungeon::Dungeon;
 use crate::graphs::logic;
@@ -194,22 +195,13 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
         None if node == map::MORPHA_STAGE.get() => boss::out_of_reach(Dungeon::WaterTemple),
         None => return Ok(false),
     };
-    let map = root.as_mut_map()?;
     let hash = hash_of(&area).context("an area with no hash")?;
-    let groups = (map.get_mut(field::AI_GROUPS.get())).context("no logic groups")?;
     let mut hung = 0;
-    for group in groups.as_mut_array()? {
-        let Some(Byml::Array(refs)) = group.as_mut_map()?.get_mut("References") else {
-            continue;
-        };
+    for refs in references_mut(root)? {
         let Some(path) = refs.iter().find_map(holder) else {
             continue;
         };
-        refs.push(Byml::from_iter([
-            ("Id", Byml::from(INSIDE)),
-            ("Path", format!("{path}{INSIDE}").into()),
-            (field::REFERENCE.get(), Byml::U64(hash)),
-        ]));
+        refs.push(referring(INSIDE, &format!("{path}{INSIDE}"), hash));
         hung += 1;
     }
     ensure!(hung == 1, "{rel}: {hung} boss doors on a chain");
@@ -364,7 +356,7 @@ mod tests {
                 named(b) || references(b).iter().any(named)
             };
             let groups = |root: &Byml| -> usize {
-                let list = root.as_map().unwrap().get("AiGroups");
+                let list = root.as_map().unwrap().get(field::AI_GROUPS.get());
                 list.map_or(0, |l| {
                     l.as_array().unwrap().iter().filter(|g| runs(g)).count()
                 })

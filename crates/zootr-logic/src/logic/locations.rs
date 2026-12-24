@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 
 use super::{Build, Location, Place, added, eras_of, places_of, start_of};
 use crate::checks::ItemCheck;
@@ -12,10 +12,11 @@ use crate::tools::Tools;
 use crate::world::node_of;
 
 impl Build<'_> {
-    /// The place of hand region `region` in `node`'s map: once its area is
-    /// live, the part that stands for it.
+    /// The place of hand region `region` in `node`'s map: the part that
+    /// stands for it.
     pub(super) fn in_region(&self, node: &str, region: &str) -> Result<String> {
-        (self.rooms.region(node, region)).map_or_else(|| self.regions.check(node, region), Ok)
+        (self.rooms.region(node, region))
+            .with_context(|| format!("region {region} isn't in {node}'s map"))
     }
 
     /// Every check at each of its places, with what it needs there. Fails

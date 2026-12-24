@@ -322,8 +322,11 @@ impl Table {
                     continue;
                 }
                 let block = block_of(dynamic);
-                let to = Exit::with(String::new(), [block.clone(), block.clone()]);
-                let to = format!("{:?} {}", Era::BOTH.map(|era| to.map(era)), to.start());
+                let to = format!(
+                    "{:?} {}",
+                    Era::BOTH.map(|era| map_of(&block, era)),
+                    field_of(&block, field::NEXT_START_POS_NAME).unwrap_or_default()
+                );
                 let entry = (seen.entry((folder(&node).to_owned(), to, name)))
                     .or_insert_with(|| (node.clone(), [None, None]));
                 for era in &eras {
@@ -397,9 +400,6 @@ impl Table {
             }
         }
         exits.sort_by(|a, b| a.0.id.cmp(&b.0.id));
-        if let Some(w) = exits.windows(2).find(|w| w[0].0.id == w[1].0.id) {
-            bail!("two exits named {}", w[0].0.id);
-        }
         // Pairs: each lands at the arrival point named after the other.
         let pairs: Vec<Option<usize>> = (exits.iter())
             .map(|(e, _)| {
@@ -568,14 +568,15 @@ impl Table {
     /// finds its doors.
     pub(super) fn find_door(&self, node: &str, actor: &Byml, dynamic: &Byml) -> Option<usize> {
         let block = block_of(dynamic);
-        let door = Exit::with(String::new(), [block.clone(), block]);
+        let start = field_of(&block, field::NEXT_START_POS_NAME).unwrap_or_default();
         let name = str_field(actor, "Name").unwrap_or_default();
         let from = folder(node);
         (self.exits.iter()).position(|e| {
             Era::BOTH.into_iter().any(|copy| {
                 e.door(copy) == (from, name)
-                    && e.start_of(copy) == door.start()
-                    && (Era::BOTH.iter()).all(|&era| map_of(e.block(copy), era) == door.map(era))
+                    && e.start_of(copy) == start
+                    && (Era::BOTH.iter())
+                        .all(|&era| map_of(e.block(copy), era) == map_of(&block, era))
             })
         })
     }

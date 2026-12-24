@@ -15,6 +15,7 @@ pub use zootr_raw::shape::*;
 
 use crate::known::{Name, actor, field};
 use crate::placed::Placement;
+use crate::world::Era;
 
 const EXTENSION: &Name = field::EXTENSION_PATH;
 /// What an elastic body's controller extension file is named for.
@@ -35,12 +36,11 @@ pub fn cached<'m, 'k, V>(
 
 /// One of Link's numbers at his age, from his game params, like his
 /// height or his body's radius.
-pub fn link_param(romfs: &Romfs, child: bool, key: &Name) -> Result<f32> {
+pub fn link_param(romfs: &Romfs, era: Era, key: &Name) -> Result<f32> {
     // The child's params are named for his actor, the adult's plain.
-    let (who, param) = if child {
-        (actor::PLAYER_CHILD, actor::PLAYER_CHILD.get())
-    } else {
-        (actor::PLAYER_ADULT, "Player")
+    let (who, param) = match era {
+        Era::Child => (actor::PLAYER_CHILD, actor::PLAYER_CHILD.get()),
+        Era::Adult => (actor::PLAYER_ADULT, "Player"),
     };
     let pack = ActorPack::load(romfs, who.get())?;
     let path = format!("Player/PlayerGameParam/{param}.game__player__PlayerGameParam.gyml");
@@ -290,13 +290,8 @@ pub fn soft(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Placement>> {
 /// through it meets.
 pub fn parts_of(romfs: &Romfs, placed: &Placement) -> Result<Vec<Solid>> {
     Ok((shape_of(romfs, &placed.name)?.into_iter())
-        .flat_map(|shape| {
-            shape
-                .parts
-                .into_iter()
-                .map(|part| solid(&part, placed))
-                .collect::<Vec<_>>()
-        })
+        .flat_map(|shape| shape.parts)
+        .map(|part| solid(&part, placed))
         .collect())
 }
 

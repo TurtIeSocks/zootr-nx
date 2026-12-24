@@ -8,11 +8,10 @@ use anyhow::{Result, bail};
 
 use super::Book;
 use super::rooms::tree::Place;
+use crate::lang::FLAG_HASH;
 
 /// The word a switch is shown by.
 const SWITCH: &str = "switch:";
-/// The word a file names a flag by its hash with.
-const FLAG: &str = "flag:#";
 
 /// A place's switches, each way.
 #[derive(Debug, Default)]
@@ -52,16 +51,16 @@ impl Switches {
     pub fn show(&self, rule: &str) -> String {
         let mut out = String::new();
         let mut rest = rule;
-        while let Some(at) = rest.find(FLAG) {
+        while let Some(at) = rest.find(FLAG_HASH) {
             out.push_str(&rest[..at]);
-            let after = &rest[at + FLAG.len()..];
+            let after = &rest[at + FLAG_HASH.len()..];
             let digits = after
                 .find(|c: char| !c.is_ascii_hexdigit())
                 .unwrap_or(after.len());
             let hash = crate::lang::flag_hex(&after[..digits]);
             match hash.and_then(|h| self.names.get(&h)) {
                 Some(name) => out.push_str(&format!("{SWITCH}{name}")),
-                None => out.push_str(&rest[at..at + FLAG.len() + digits]),
+                None => out.push_str(&rest[at..at + FLAG_HASH.len() + digits]),
             }
             rest = &after[digits..];
         }
@@ -81,7 +80,7 @@ impl Switches {
             let Some((hash, _)) = self.names.iter().find(|(_, n)| *n == name) else {
                 bail!("no switch named {name}");
             };
-            out.push_str(&format!("{FLAG}{hash:08x}"));
+            out.push_str(&format!("{FLAG_HASH}{hash:08x}"));
             rest = &after[len..];
         }
         Ok(out + rest)

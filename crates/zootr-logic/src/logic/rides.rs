@@ -17,7 +17,7 @@ impl Build<'_> {
                 (Some(region), _) => self.in_region(&ride.from, region)?,
                 (None, Some(spot)) => {
                     let start = self.arrival_named(&ride.from, spot)?;
-                    self.node_of_arrival(&ride.from, start)?
+                    self.rooms.arrive(&ride.from, start)?
                 }
                 (None, None) => ride.from.clone(),
             };
@@ -110,7 +110,12 @@ mod tests {
     /// A world on `on` whose warps roll from seed 7, with them.
     fn rolled(romfs: &ounce_romfs::Romfs, on: &[Setting]) -> (World, Warps) {
         let pool = crate::entrances::fixture::pool(romfs);
-        let warps = Warps::roll(&pool, &mut Rng::new(7), (true, true), None);
+        let both = crate::entrances::Shuffle {
+            songs: true,
+            owls: true,
+            ..Default::default()
+        };
+        let warps = Warps::roll(&pool, &mut Rng::new(7), &both, None);
         let new_game = NewGame {
             on: on.iter().map(|s| s.to_string()).collect(),
             ..Default::default()

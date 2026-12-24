@@ -39,8 +39,8 @@ pub use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
 pub use crate::engine::{Have, Need, texts};
-pub use crate::files::{ALWAYS, NEVER, always};
 pub use crate::lang::{Expr, flag_hash, flag_named, parse};
+pub use crate::rule_shapes::{ALWAYS, NEVER, always};
 pub use check::{CheckEntry, PartRule, Takes};
 pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};
@@ -183,6 +183,7 @@ mod tests {
     use oot_api::Check;
 
     use super::files::ABILITIES;
+    use super::rooms::{Key, Via};
     use super::*;
     use crate::holders::gifts;
     use crate::known::{item, map};
@@ -200,7 +201,7 @@ mod tests {
     }
 
     /// The gift `giver` hands over.
-    fn gift_of(giver: &str) -> &'static gifts::Gift {
+    pub(super) fn gift_of(giver: &str) -> &'static gifts::Gift {
         (gifts::GIFTS.iter().find(|g| g.giver == giver))
             .unwrap_or_else(|| panic!("no gift of {giver}"))
     }
@@ -376,6 +377,19 @@ mod tests {
         &room.file
     }
 
+    /// The rule of the room link by `via` from part `from` into the part of
+    /// `node`'s map that stands for hand region `region`.
+    fn way_in<'b>(book: &'b Book, node: &str, region: &str, from: Key, via: Via) -> &'b Expr {
+        let into = |room: &'b rooms::Room| {
+            let file = &room.file;
+            let part = (file.part.iter()).find(|p| p.region.as_deref() == Some(region))?;
+            let to = (file.room, part.key, from, via);
+            (file.link.iter()).find(|l| (l.to, l.to_part, l.from, l.via) == to)
+        };
+        let mut rooms = book.rooms.iter().filter(|r| r.node == node);
+        &rooms.find_map(into).unwrap().expr
+    }
+
     #[test]
     fn the_water_temples_dragon_chest_wants_low_water_boots_and_the_hookshot() {
         needs_names!();
@@ -480,19 +494,13 @@ mod tests {
         let tunic = item::ARMOR_ADULT_GORON;
         assert!(!needs.met(&have(&[]), Era::Adult), "she stands in the heat");
         assert!(needs.met(&have(&[tunic]), Era::Adult));
-        // The gap is the floor's link from the rest of the crater, and the
-        // Bolero pad lands past it.
-        let region = book.regions.iter().find(|r| r.name == floor).unwrap();
-        assert!(region.arrivals.iter().any(|a| a == "fire-bolero"));
-        let main = (book.regions.iter())
-            .find(|r| r.name == region.map)
-            .unwrap();
-        let gap = book.need(&main.link[0].expr, &c).unwrap();
-        let met = |items: &[&str]| gap.met(&have(items), Era::Adult);
-        assert!(!met(&[tunic]), "the tunic alone doesn't cross the gap");
-        assert!(!met(&[item::HOOKSHOT]), "the hookshot alone burns");
-        assert!(met(&[tunic, item::HOOKSHOT]));
-        assert!(met(&[tunic, item::HOVER_BOOT]));
+        // The gap is crossed from Goron City's side, to a target by the
+        // Bolero pad.
+        let node = map::DEATH_MOUNTAIN_CRATER_ADULT.get();
+        let way = way_in(&book, node, floor, Key(2), Via::Hookshot);
+        let gap = book.need(way, &c).unwrap();
+        assert!(!gap.met(&have(&[tunic]), Era::Adult));
+        assert!(gap.met(&have(&[item::HOOKSHOT]), Era::Adult));
     }
 
     // #622: the bean ride boards at the soil by the Bolero warp, on the
@@ -783,18 +791,16 @@ mod tests {
         assert!(!knife.met(&have(&[]), Era::Adult));
         assert!(!knife.met(&have(&[item::HAMMER]), Era::Child));
         // The bean seller sits upriver: the boulders at Zora River's mouth
-        // are its region link, so his rule doesn't ask for them.
+        // are on the room link up, so his rule doesn't ask for them.
         let upriver = "zora-river-upriver";
         let seller = gift_of("Bean seller");
         let seller = book.check(seller.hash()).unwrap();
         assert_eq!(seller.region.as_deref(), Some(upriver));
-        let past = book.regions.iter().find(|r| r.name == "zora-river");
-        let past = &past.unwrap().link[0];
-        assert_eq!(past.to, upriver);
-        let past = book.need(&past.expr, &c).unwrap();
+        let node = map::ZORA_RIVER_CHILD.get();
+        let way = way_in(&book, node, upriver, rooms::MAIN, Via::Walk);
+        let past = book.need(way, &c).unwrap();
         assert!(!past.met(&have(&[]), Era::Child));
         assert!(past.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));
-        assert!(past.met(&have(&[]), Era::Adult), "adult climbs past");
         assert!(gift("Bean seller").met(&have(&[]), Era::Child));
         let letter = have(
             &poes[1..3]

@@ -165,7 +165,7 @@ fn find_creators(romfs: &Romfs) -> Result<Vec<Creator>> {
             let Some(hash) = world.placement(i, node.str(field::INSTANCE_NAME)) else {
                 continue;
             };
-            let gate = world.named_input(i, n, CREATE, &Seen::default());
+            let gate = world.named_input(i, n, CREATE, &mut Seen::default());
             let skulltula = world.gyaml(hash) == actor::ENEMY_SKULLTULA_GOLD.get();
             if skulltula || gate.atoms().iter().any(|a| lives_of_another(a, hash)) {
                 quiet.insert((inst.banc, inst.group), false);
@@ -271,7 +271,7 @@ fn drives(
                 None => n.inputs.iter().collect(),
             };
             let reads = (read.into_iter())
-                .map(|input| world.input(i, input, &Seen::default()))
+                .map(|input| world.input(i, input, &mut Seen::default()))
                 .collect();
             let area = world.bancs[inst.banc].area.clone();
             let copies = &mut by_hash.entry(hash).or_insert((area, Vec::new())).1;
@@ -341,7 +341,7 @@ impl World {
 
 /// Nodes and flags already on the path being walked, which a loop reads as
 /// false: a latch only holds once something else sets it.
-#[derive(Clone, Default)]
+#[derive(Default)]
 struct Seen {
     outputs: HashSet<(usize, usize, String)>,
     flags: HashSet<String>,
@@ -350,7 +350,7 @@ struct Seen {
 /// The walk back from an input to what drives it.
 impl World {
     /// What drives an input: its sources, or its constant.
-    fn input(&self, inst: usize, input: &Input, seen: &Seen) -> Expr {
+    fn input(&self, inst: usize, input: &Input, seen: &mut Seen) -> Expr {
         if input.sources.is_empty() {
             return match input.value {
                 Value::Bool(b) => Expr::Const(b),
@@ -365,7 +365,7 @@ impl World {
         one_or(exprs, Expr::Or)
     }
 
-    fn named_input(&self, inst: usize, node: usize, name: &str, seen: &Seen) -> Expr {
+    fn named_input(&self, inst: usize, node: usize, name: &str, seen: &mut Seen) -> Expr {
         match self.graph(inst).nodes[node].input(name) {
             Some(input) => self.input(inst, input, seen),
             None => Expr::Atom(Atom::Todo(format!("no-input:{name}"))),
@@ -373,7 +373,7 @@ impl World {
     }
 
     /// Every linked bool input's sources, for the boolean nodes.
-    fn operands(&self, inst: usize, node: usize, seen: &Seen) -> Vec<Expr> {
+    fn operands(&self, inst: usize, node: usize, seen: &mut Seen) -> Vec<Expr> {
         self.graph(inst).nodes[node]
             .inputs
             .iter()
@@ -382,12 +382,19 @@ impl World {
             .collect()
     }
 
-    fn output(&self, inst: usize, n: usize, out: &str, seen: &Seen) -> Expr {
-        let mut seen = seen.clone();
-        if !seen.outputs.insert((inst, n, out.to_owned())) {
+    /// What drives a node's output, false where the path already holds it.
+    fn output(&self, inst: usize, n: usize, out: &str, seen: &mut Seen) -> Expr {
+        let step = (inst, n, out.to_owned());
+        if !seen.outputs.insert(step.clone()) {
             return Expr::Const(false);
         }
-        let seen = &seen;
+        let found = self.output_of(inst, n, out, seen);
+        seen.outputs.remove(&step);
+        found
+    }
+
+    /// What the node's class makes of its output.
+    fn output_of(&self, inst: usize, n: usize, out: &str, seen: &mut Seen) -> Expr {
         let node = &self.graph(inst).nodes[n];
         let truth = |e: Expr| match out {
             "False" => Expr::Not(Box::new(e)),
@@ -478,7 +485,7 @@ impl World {
 
     /// An actor's output, which only fires while the actor exists. Where
     /// the output needs nothing, like an enemy's death, so does meeting it.
-    fn actor(&self, inst: usize, n: usize, out: &str, seen: &Seen) -> Expr {
+    fn actor(&self, inst: usize, n: usize, out: &str, seen: &mut Seen) -> Expr {
         let node = &self.graph(inst).nodes[n];
         let exists = match node.input(CREATE) {
             Some(i) if !i.sources.is_empty() => Some(self.input(inst, i, seen)),
@@ -505,19 +512,18 @@ impl World {
     }
 
     /// A flag, through whatever graphs set it.
-    fn flag(&self, flag: &str, seen: &Seen) -> Expr {
+    fn flag(&self, flag: &str, seen: &mut Seen) -> Expr {
         let Some(setters) = self.setters.get(flag) else {
             return Expr::Atom(Atom::Flag(flag.to_owned()));
         };
-        if seen.flags.contains(flag) {
+        if !seen.flags.insert(flag.to_owned()) {
             return Expr::Const(false);
         }
-        let mut seen = seen.clone();
-        seen.flags.insert(flag.to_owned());
         let drives = setters
             .iter()
-            .map(|&(i, n)| self.named_input(i, n, field::IS_DRIVE, &seen))
+            .map(|&(i, n)| self.named_input(i, n, field::IS_DRIVE, seen))
             .collect();
+        seen.flags.remove(flag);
         Expr::SetFlag(flag.to_owned(), drives)
     }
 }
@@ -585,7 +591,7 @@ mod tests {
             node(field::HOLD_GENERAL_DELAY_BOOL, ("Fake", ""), &[0]),
         ]);
         let not = |a| Expr::Not(Box::new(Expr::Atom(a)));
-        let read = |n| world.output(0, n, "False", &Seen::default());
+        let read = |n| world.output(0, n, "False", &mut Seen::default());
         assert_eq!(read(0), not(Atom::Exp("FakeExp".into())));
         assert_eq!(read(1), not(Atom::Flag("FakeFlag".into())));
         assert_eq!(

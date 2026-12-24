@@ -4,6 +4,8 @@
 
 use std::fmt;
 
+use crate::world::Era;
+
 /// One thing a gate reads.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Atom {
@@ -156,30 +158,30 @@ impl Expr {
         found
     }
 
-    /// The age the gate opens for, `Some(true)` for a child, when only
-    /// one can: what the hand sets opens, and only the age atoms hold.
-    pub fn age(&self) -> Option<bool> {
-        match (self.opens(true), self.opens(false)) {
-            (true, false) => Some(true),
-            (false, true) => Some(false),
+    /// The age the gate opens for, when only one can: what the hand sets
+    /// opens, and only the age atoms hold.
+    pub fn age(&self) -> Option<Era> {
+        match (self.opens(Era::Child), self.opens(Era::Adult)) {
+            (true, false) => Some(Era::Child),
+            (false, true) => Some(Era::Adult),
             _ => None,
         }
     }
 
-    fn opens(&self, child: bool) -> bool {
+    fn opens(&self, era: Era) -> bool {
         match self {
             Expr::Const(b) => *b,
-            Expr::Atom(Atom::Child) => child,
-            Expr::Atom(Atom::Adult) => !child,
+            Expr::Atom(Atom::Child) => era == Era::Child,
+            Expr::Atom(Atom::Adult) => era == Era::Adult,
             Expr::Not(e) => match e.lone() {
                 Expr::Const(b) => !b,
-                Expr::Atom(Atom::Child) => !child,
-                Expr::Atom(Atom::Adult) => child,
+                Expr::Atom(Atom::Child) => era != Era::Child,
+                Expr::Atom(Atom::Adult) => era != Era::Adult,
                 _ => true,
             },
             Expr::Atom(_) | Expr::SetFlag(..) => true,
-            Expr::And(v) => v.iter().all(|e| e.opens(child)),
-            Expr::Or(v) => v.iter().any(|e| e.opens(child)),
+            Expr::And(v) => v.iter().all(|e| e.opens(era)),
+            Expr::Or(v) => v.iter().any(|e| e.opens(era)),
         }
     }
 
@@ -314,14 +316,17 @@ pub(super) mod tests {
             Expr::And(vec![actor("Switch", field::FIRST_ON), adult.clone()]),
             Expr::And(vec![adult.clone(), Expr::SetFlag("Latch".into(), vec![])]),
         ]);
-        assert_eq!(colossus.age(), Some(false));
+        assert_eq!(colossus.age(), Some(Era::Adult));
         let either = Expr::Or(vec![adult, flag("Shown")]);
         assert_eq!(either.age(), None);
         let grown = Expr::Not(Box::new(Expr::Atom(Atom::Child)));
-        assert_eq!(Expr::And(vec![grown, flag("Shown")]).age(), Some(false));
-        assert_eq!(Expr::Atom(Atom::Child).age(), Some(true));
+        assert_eq!(
+            Expr::And(vec![grown, flag("Shown")]).age(),
+            Some(Era::Adult)
+        );
+        assert_eq!(Expr::Atom(Atom::Child).age(), Some(Era::Child));
         // An `OperateAND`'s `False`: a NOT of an AND of one term.
         let lone = Expr::And(vec![Expr::Atom(Atom::Child)]);
-        assert_eq!(Expr::Not(Box::new(lone)).age(), Some(false));
+        assert_eq!(Expr::Not(Box::new(lone)).age(), Some(Era::Adult));
     }
 }

@@ -45,7 +45,7 @@ impl Dev {
         let child = self.child()?;
         let (map, mut floor) = pins::followed(&drawn.heights, &map, room, at[1]);
         let area = (drawn.regions.get(&map))
-            .and_then(|r| r.link_at(at, child))
+            .and_then(|r| r.link_at(at, child.into()))
             .map(str::to_owned);
         let room = (drawn.rooms.iter())
             .find(|r| r.map == map && r.holds(at))

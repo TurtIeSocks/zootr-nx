@@ -12,7 +12,7 @@ use super::rooms::{BEAN, RUPEE, WATER};
 use super::{Book, Ctx, Expr, NEVER, Need, flag_hash, item};
 use crate::dungeon::Dungeon;
 use crate::known::ItemName;
-use crate::lang::SETTING;
+use crate::lang::{FLAG, SETTING};
 use crate::vocab::{Deed, Item};
 use crate::world::Era;
 use ounce_romfs::Romfs;
@@ -135,7 +135,7 @@ impl Words {
     /// its rule.
     fn flag(&self, word: &str) -> Option<(u32, &(String, Expr))> {
         let own = word.starts_with(BEAN) || word.starts_with(RUPEE);
-        let flag = (word.strip_prefix("flag:")).or_else(|| own.then_some(word))?;
+        let flag = (word.strip_prefix(FLAG)).or_else(|| own.then_some(word))?;
         let hash = flag_hash(flag)?;
         Some((hash, self.flags.get(&hash)?))
     }
@@ -183,7 +183,7 @@ impl Words {
     /// [`Words::open`] for a compiled need settled at `era`.
     fn open_need(&self, need: &Need, era: Era, open: &mut Vec<u32>) -> Need {
         match need {
-            Need::Flag(f) => match self.flag(&format!("flag:{f}")) {
+            Need::Flag(f) => match self.flag(&format!("{FLAG}{f}")) {
                 Some((hash, (_, rule))) if !open.contains(&hash) => {
                     open.push(hash);
                     let rule = self.open_need(&self.need(rule, era), era, open);
@@ -308,7 +308,7 @@ impl Words {
             Need::Any(parts) => (parts.clone(), false),
             Need::Items { count: 1, .. } => (vec![need.clone()], false),
             Need::Items { .. } => return self.items_named(need),
-            Need::Flag(f) => return (self.label(&format!("flag:{f}")), false),
+            Need::Flag(f) => return (self.label(&format!("{FLAG}{f}")), false),
             leaf => return (leaf.to_string(), false),
         };
         let words: Vec<(String, bool)> = (forms.iter())
@@ -412,7 +412,7 @@ impl Words {
                     (text, false) => (text, None),
                 }
             }
-            Need::Flag(f) => (self.label(&format!("flag:{f}")), None),
+            Need::Flag(f) => (self.label(&format!("{FLAG}{f}")), None),
             Need::All(v) => group(v, " + "),
             Need::Any(v) => group(v, " or "),
             other => (self.label(&other.to_string()), None),
@@ -483,7 +483,7 @@ impl Words {
         let root = self.book.roots.contains(word);
         let named = (self.book.abilities.contains_key(word) && !root)
             || item::names(word)
-            || word.starts_with("flag:")
+            || word.starts_with(FLAG)
             || word.starts_with(BEAN);
         match say {
             Say::Word if !named => word.to_owned(),
@@ -561,7 +561,7 @@ impl Words {
         if let Some(level) = word.strip_prefix(WATER) {
             return water_word(level);
         }
-        let bare = ["item:", "event:", "flag:", SETTING]
+        let bare = ["item:", "event:", FLAG, SETTING]
             .iter()
             .find_map(|p| word.strip_prefix(p))
             .unwrap_or(word);
