@@ -45,6 +45,8 @@ mod aim;
 mod fska;
 mod sounds;
 
+pub use sounds::{write_boots as lend_boot_sounds, write_lift as lend_lift_sounds};
+
 /// RESTBL room past a holder, shooter or animation file's new size (research
 /// note, "The multi-copy limit was the RESTBL").
 const SLACK: usize = 64 << 10;
@@ -296,16 +298,6 @@ pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let edits = [listed(link, &pack, &param)?, (effects, 0)];
     rewrite_with(builder, &pack, edits)?;
     link.lend(romfs, builder, &own)
-}
-
-/// The child's boots sounds, for both settings: see [`sounds::write_boots`].
-pub fn lend_boot_sounds(builder: &mut ModBuilder) -> Result<()> {
-    sounds::write_boots(builder)
-}
-
-/// The child's yells as he lifts a silver rock: see [`sounds::write_lift`].
-pub fn lend_lift_sounds(builder: &mut ModBuilder) -> Result<()> {
-    sounds::write_lift(builder)
 }
 
 /// The animation graph `pack` plays, by its path in the romfs.
