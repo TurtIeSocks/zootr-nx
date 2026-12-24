@@ -86,23 +86,14 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, songs: &[Song], seed: u64)
                 ));
             }
             (Via::Cue(to), Via::Cue(from)) if to == from => {
-                let params: Vec<_> = (variants(&slink, from, donor.graph)?.into_iter())
-                    .map(|(_, call)| call.param)
-                    .collect();
-                for (i, (_, call)) in variants(&slink, to, slot.graph)?.into_iter().enumerate() {
-                    repoints.push((call.param_at(), params[i % params.len()]));
-                }
+                let theirs = variants(&slink, from, donor.graph)?;
+                repoint(&mut repoints, &theirs, variants(&slink, to, slot.graph)?);
             }
             (Via::Sfx(to), Via::Sfx(from)) => {
                 let (user, stem) = from[0];
-                let params: Vec<_> = (sfx_gives(&slink, user, stem)?.into_iter())
-                    .map(|(_, call)| call.param)
-                    .collect();
+                let theirs = sfx_gives(&slink, user, stem)?;
                 for &(to, stem) in to {
-                    // By place: a user may repeat a call's name.
-                    for (i, (_, call)) in sfx_variants(&slink, to, stem)?.into_iter().enumerate() {
-                        repoints.push((call.param_at(), params[i % params.len()]));
-                    }
+                    repoint(&mut repoints, &theirs, sfx_variants(&slink, to, stem)?);
                     loads.push((to, user));
                 }
             }
@@ -125,6 +116,19 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, songs: &[Song], seed: u64)
         builder.write(TABLE, &doc.to_binary())?;
     }
     Ok(())
+}
+
+/// Adds to `repoints` the param each of `ours` is to play: the one of
+/// `theirs` in its place, round again when there are fewer. By place, as a
+/// user may repeat a call's name.
+fn repoint(
+    repoints: &mut Vec<(usize, u32)>,
+    theirs: &[(String, XlinkCall)],
+    ours: Vec<(String, XlinkCall)>,
+) {
+    for (i, (_, call)) in ours.into_iter().enumerate() {
+        repoints.push((call.param_at(), theirs[i % theirs.len()].1.param));
+    }
 }
 
 /// Where a slot's user gets a song's call it lacks.
@@ -159,11 +163,9 @@ fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, call: Call, song: &str) 
 /// The voice calls of `user` in the cue `stem`: `stem` and a number, or
 /// numbers (`_01`, `00`, `_03_02`), maybe an `_alt` take, in their order.
 pub(super) fn variants(slink: &[u8], user: &str, stem: &str) -> Result<Vec<(String, XlinkCall)>> {
-    let found = takes(slink, user, |name, fields| {
+    takes(slink, user, ("voice", stem), |name, fields| {
         is_variant(name, stem) && fields.contains(&(2, VOICE))
-    })?;
-    ensure!(!found.is_empty(), "{user} has no voice calls {stem}");
-    Ok(found)
+    })
 }
 
 /// The calls of `user` in the sound cue `stem`: as [`variants`], or the
@@ -196,19 +198,19 @@ fn sfx_takes(
         Some(start) => name.starts_with(start),
         None => name == stem || is_variant(name, stem),
     };
-    let found = takes(slink, user, |name, fields| {
+    takes(slink, user, ("sound", stem), |name, fields| {
         named(name)
             && (fields.iter()).any(|&(bit, s)| bit == 1 && !s.contains("Blank"))
             && keep(fields)
-    })?;
-    ensure!(!found.is_empty(), "{user} has no sound calls {stem}");
-    Ok(found)
+    })
 }
 
 /// `user`'s asset calls that `keep` takes by name and fields, in order.
+/// None is an error, naming the `kind` of calls and the `stem` looked for.
 fn takes(
     slink: &[u8],
     user: &str,
+    (kind, stem): (&str, &str),
     keep: impl Fn(&str, &[(u32, &str)]) -> bool,
 ) -> Result<Vec<(String, XlinkCall)>> {
     let names = xlink_calls(slink, user)?;
@@ -218,6 +220,7 @@ fn takes(
             found.push((name.to_string(), call));
         }
     }
+    ensure!(!found.is_empty(), "{user} has no {kind} calls {stem}");
     Ok(found)
 }
 
