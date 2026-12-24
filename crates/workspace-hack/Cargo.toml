@@ -19,7 +19,6 @@ ahash = { version = "0.8", features = ["serde"] }
 bit-set = { version = "0.8" }
 bitflags = { version = "2", default-features = false, features = ["std"] }
 bytemuck = { version = "1", default-features = false, features = ["extern_crate_alloc"] }
-chrono = { version = "0.4", default-features = false, features = ["alloc"] }
 crossbeam-utils = { version = "0.8", default-features = false, features = ["std"] }
 fastrand = { version = "2" }
 foldhash = { version = "0.2" }
@@ -44,8 +43,7 @@ regex-automata = { version = "0.4", default-features = false, features = ["dfa-o
 regex-syntax = { version = "0.8" }
 rustls = { version = "0.23", features = ["ring"] }
 rustls-webpki = { version = "0.103", default-features = false, features = ["aws-lc-rs", "ring", "std"] }
-schemars-c38e5c1d305a1b54 = { package = "schemars", version = "0.8", features = ["preserve_order", "url", "uuid1"] }
-schemars-dff4ba8e3ae991db = { package = "schemars", version = "1", features = ["chrono04"] }
+schemars = { version = "0.8", features = ["preserve_order", "url", "uuid1"] }
 semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["alloc", "derive", "rc"] }
 serde_core = { version = "1", features = ["alloc", "rc"] }
@@ -66,7 +64,6 @@ ahash = { version = "0.8", features = ["serde"] }
 bit-set = { version = "0.8" }
 bitflags = { version = "2", default-features = false, features = ["std"] }
 bytemuck = { version = "1", default-features = false, features = ["extern_crate_alloc"] }
-chrono = { version = "0.4", default-features = false, features = ["alloc"] }
 crossbeam-utils = { version = "0.8", default-features = false, features = ["std"] }
 fastrand = { version = "2" }
 foldhash = { version = "0.2" }
@@ -91,8 +88,7 @@ regex-automata = { version = "0.4", default-features = false, features = ["dfa-o
 regex-syntax = { version = "0.8" }
 rustls = { version = "0.23", features = ["ring"] }
 rustls-webpki = { version = "0.103", default-features = false, features = ["aws-lc-rs", "ring", "std"] }
-schemars-c38e5c1d305a1b54 = { package = "schemars", version = "0.8", features = ["preserve_order", "url", "uuid1"] }
-schemars-dff4ba8e3ae991db = { package = "schemars", version = "1", features = ["chrono04"] }
+schemars = { version = "0.8", features = ["preserve_order", "url", "uuid1"] }
 semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["alloc", "derive", "rc"] }
 serde_core = { version = "1", features = ["alloc", "rc"] }

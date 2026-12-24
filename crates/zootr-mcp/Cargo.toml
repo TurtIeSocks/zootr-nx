@@ -27,7 +27,7 @@ zootr-live.workspace = true
 zootr-logic.workspace = true
 zootr-seed.workspace = true
 zootr-services.workspace = true
-rmcp = { version = "3.12.1", features = ["client", "server", "transport-io"] }
+rmcp = { version = "3.12.1", default-features = false, features = ["client", "macros", "server", "transport-io"] }
 tokio = { version = "1", features = ["fs", "io-std", "io-util", "macros", "process", "rt", "signal", "sync", "time"] }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
