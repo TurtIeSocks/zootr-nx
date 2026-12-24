@@ -402,6 +402,7 @@ pub const HEART_W_00_ASTC4X4: &Name = &n!(0x5f64b009e1c6f94d);
 pub const HIGH: &Name = &n!(0x9deeefd89ca8a81d);
 pub const HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO: &Name = &n!(0x4ade9682eccd9485);
 pub const HOLD_PLAYERR_CHECK_EVENT_QUERY_PLAYER_STATE: &Name = &n!(0xb3fb160014fa09ff);
+pub const HOOKSHOT_ANIMATION: &Name = &n!(0x0bbaec72e3086989);
 pub const HORSE_POS: &Name = &n!(0xc81fac500c78f70c);
 pub const HIDING_HOLE_HOLE_ENTRANCE: &Name = &n!(0xe035aaed15b4c79d);
 pub const HIDING_HOLE_HOLE_EXIT: &Name = &n!(0x938b59c09bc028ff);
