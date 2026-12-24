@@ -13,6 +13,7 @@ import { useUi } from "@/stores/ui";
 import {
   devAge,
   devLink,
+  devSlay,
   devSwitches,
   devTeleport,
   devTime,
@@ -20,6 +21,7 @@ import {
   err,
   game,
   ok,
+  slaying,
 } from "@/test/dev-game";
 import { fakeGame, renderReady } from "@/test/dev-window";
 import { shownItem, shownItems } from "@/test/native-menu";
@@ -123,6 +125,45 @@ test("the switch chips show what the game holds, and a toggle sets one", async (
     "Infinite magic on",
   );
   expect(magic.getAttribute("aria-pressed")).toBe("true");
+});
+
+test("the slay button follows the fight, and off says how many died", async () => {
+  await renderReady();
+  const slay = screen.getByRole("button", { name: "Slay enemies" });
+  expect(slay.getAttribute("aria-pressed")).toBe("false");
+
+  fireEvent.click(slay);
+  expect(devSlay).toHaveBeenLastCalledWith(true);
+  expect((await screen.findByRole("status")).textContent).toBe(
+    "Slay enemies on",
+  );
+  expect(slay.getAttribute("aria-pressed")).toBe("true");
+
+  slaying.killed = 2;
+  fireEvent.click(slay);
+  await waitFor(() =>
+    expect(screen.getByRole("status").textContent).toBe(
+      "Slay enemies off, 2 killed",
+    ),
+  );
+  expect(devSlay).toHaveBeenLastCalledWith(false);
+  expect(slay.getAttribute("aria-pressed")).toBe("false");
+});
+
+test("a fight that ends by itself turns the slay button off", async () => {
+  vi.useFakeTimers();
+  try {
+    slaying.on = true;
+    render(<Dev />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const slay = screen.getByRole("button", { name: "Slay enemies" });
+    expect(slay.getAttribute("aria-pressed")).toBe("true");
+    slaying.on = false;
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(slay.getAttribute("aria-pressed")).toBe("false");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("the mode button floats the window over the game", async () => {

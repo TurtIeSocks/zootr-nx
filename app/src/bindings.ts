@@ -654,6 +654,11 @@ export const commands = {
 	devSet: (name: string, value: string) => typedError<string, string>(__TAURI_INVOKE("dev_set", { name, value })),
 	/**  Turn the dev switches on or off, and say what the game holds after. */
 	devSwitches: (switches: DevSwitches) => typedError<DevSwitches, string>(__TAURI_INVOKE("dev_switches", { switches })),
+	/**
+	 *  Turn Slay enemies on or off, or leave it with `None`: whether it runs,
+	 *  and how many it killed.
+	 */
+	devSlay: (on: boolean | null) => typedError<Slaying, string>(__TAURI_INVOKE("dev_slay", { on })),
 	/**  Apply a saved test setup live, saying what it did. */
 	devApply: (name: string) => typedError<Applied, string>(__TAURI_INVOKE("dev_apply", { name })),
 	/**  The goals of every saved test setup that has any, read in one attach. */
@@ -3399,6 +3404,15 @@ export type ShownCard = {
 
 /**  Which side of the actor Link lands on, by its facing. */
 export type Side = "front" | "back" | "left" | "right";
+
+/**
+ *  Whether the fight runs, and how many it has killed since it was last
+ *  turned on.
+ */
+export type Slaying = {
+	on: boolean,
+	killed: number,
+};
 
 /**  One slot holding a save. */
 export type SlotRow = {

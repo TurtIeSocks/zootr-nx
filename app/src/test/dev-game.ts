@@ -200,6 +200,12 @@ export const devGive = vi.fn((item: string, count: number) =>
 );
 export const devAge = vi.fn(() => ok("now adult, to FakeHill_Adult/X"));
 export const devSwitches = vi.fn((s: DevSwitches) => ok(s));
+/** The fight Slay enemies runs. */
+export const slaying = { on: false, killed: 0 };
+export const devSlay = vi.fn((on: boolean | null) => {
+  if (on !== null) slaying.on = on;
+  return ok({ ...slaying });
+});
 export const devTime = vi.fn((_hour: number) => ok("set"));
 export const play = vi.fn((_t: string) => ok(null));
 /** The picked target's build status. */
@@ -335,6 +341,7 @@ export const bindings = {
     devGive: (i: string, c: number) => devGive(i, c),
     devAge: () => devAge(),
     devSwitches: (s: DevSwitches) => devSwitches(s),
+    devSlay: (on: boolean | null) => devSlay(on),
     gameClock: () => (clock.at ? ok(clock.at) : err("the game isn't running")),
     devTime: (hour: number) => devTime(hour),
     devGoals: () => ok(goals),
@@ -403,6 +410,7 @@ export function resetGame() {
   build.kind = "current";
   held.hookshot = 0;
   measure(null);
+  Object.assign(slaying, { on: false, killed: 0 });
   devNearby.mockImplementation(() => ok([]));
 }
 
