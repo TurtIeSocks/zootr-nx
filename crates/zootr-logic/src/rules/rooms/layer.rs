@@ -79,18 +79,15 @@ pub(super) fn lay_leaf(
                 let what = format!("{origin}: {key}");
                 named.extend(flags_named(expr).map(|h| (leaf.node.clone(), what.clone(), h)));
             }
-            let (placed, flags): (Vec<Flag>, Vec<Flag>) = std::mem::take(&mut file.flag)
+            let (mut placed, flags): (Vec<Flag>, Vec<Flag>) = std::mem::take(&mut file.flag)
                 .into_iter()
                 .partition(|f| f.at.is_some());
-            for mut l in std::mem::take(&mut file.spot_link) {
-                l.settle()?;
-                spots.link.push(l);
-            }
-            for mut f in placed {
-                f.settle()?;
-                spots.flag.push(f);
-            }
-            spots.floor.append(&mut file.floor);
+            let mut links = std::mem::take(&mut file.spot_link);
+            links.iter_mut().try_for_each(Entry::settle)?;
+            lay_spots(&mut spots.link, links, |l| (l.from, l.to, l.via));
+            placed.iter_mut().try_for_each(Entry::settle)?;
+            lay_spots(&mut spots.flag, placed, |f| f.hash);
+            lay_spots(&mut spots.floor, std::mem::take(&mut file.floor), |f| f.at);
             for p in &file.part {
                 ensure!(
                     !p.evidence.is_empty(),
@@ -99,7 +96,7 @@ pub(super) fn lay_leaf(
                     p.key
                 );
             }
-            spots.part.append(&mut file.part);
+            lay_spots(&mut spots.part, std::mem::take(&mut file.part), |p| p.key);
             for n in std::mem::take(&mut file.part_name) {
                 ensure!(
                     !n.name.trim().is_empty(),
@@ -119,7 +116,9 @@ pub(super) fn lay_leaf(
                     w.from
                 );
             }
-            spots.wall.append(&mut file.wall);
+            lay_spots(&mut spots.wall, std::mem::take(&mut file.wall), |w| {
+                (w.from, w.to)
+            });
             if let Some(g) = file.grotto.first() {
                 bail!(
                     "{}: a grotto is derive's: a wrong one is a derive fix",
@@ -193,6 +192,13 @@ pub(super) fn lay_leaf(
     overruled.extend(pair(&base.flag, by_flag));
     overruled.extend(pair(&base.rupee, by_rupee));
     Ok(())
+}
+
+/// `deeper` laid over `all`, each in place of the shallower entries with
+/// its `key`.
+fn lay_spots<T, K: PartialEq>(all: &mut Vec<T>, deeper: Vec<T>, key: impl Fn(&T) -> K) {
+    all.retain(|a| !deeper.iter().any(|d| key(d) == key(a)));
+    all.extend(deeper);
 }
 
 /// Each entry of yours in `laid` beside the derived rule it replaced.
@@ -476,5 +482,40 @@ mod tests {
             format!("{err:#}").contains("a grotto is derive's"),
             "{err:#}"
         );
+    }
+
+    #[test]
+    fn a_deeper_spot_entry_takes_the_shallower_ones_place() {
+        needs_names!();
+        let link = |needs: &str| {
+            format!(
+                "[[link]]\nfrom = \"1,2,3\"\nto = \"4,5,6\"\nvia = \"climb\"\n\
+                 needs = \"{needs}\"\nwhy = \"x\"\n"
+            )
+        };
+        let spots = |why: &str, tall: u32| {
+            format!(
+                "[[floor]]\nat = \"7,8,9\"\nwhy = \"{why}\"\n\
+                 [[wall]]\nfrom = \"1,1,1\"\nto = \"2,2,2\"\ntall = {tall}\n\
+                 why = \"x\"\nevidence = [\"fake-trace\"]\n"
+            )
+        };
+        let mut files = forest(&[]);
+        for (dir, needs, tall) in [("", "bombs", 3), ("map-adult/", "hammer", 5)] {
+            let folder = format!("areas/kokiri-forest/{dir}");
+            files.push((format!("{folder}links.toml"), link(needs)));
+            files.push((format!("{folder}spots.toml"), spots(needs, tall)));
+        }
+        let (rooms, _) = load(&pairs(&files)).unwrap();
+        let adult = &rooms.iter().find(|r| r.file.room == 3).unwrap().spots;
+        let [link] = &adult.link[..] else {
+            panic!("{:?}", adult.link)
+        };
+        assert_eq!(link.needs, "hammer");
+        assert_eq!(
+            (adult.floor.len(), adult.floor[0].why.as_str()),
+            (1, "hammer")
+        );
+        assert_eq!((adult.wall.len(), adult.wall[0].tall), (1, 5.0));
     }
 }
