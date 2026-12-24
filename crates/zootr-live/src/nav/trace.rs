@@ -24,7 +24,7 @@ pub const SETTLE: f32 = 1.5;
 pub const BUDGET: Duration = Duration::from_secs(60);
 /// How long the steps wait between looks at the clock once nothing is read.
 const IDLE: Duration = Duration::from_millis(20);
-/// What the trace is saved as in its folder.
+/// What a trace or a leap is saved as in its folder.
 const FILE: &str = "trace.json";
 
 /// One step of the script, each starting as the one before it ends.
@@ -233,6 +233,15 @@ fn cues(steps: &[Step]) -> Result<Vec<(f32, Cue)>> {
     Ok(cues)
 }
 
+/// Save `what` in `dir`, whole or not at all.
+pub(super) fn save_trace(dir: &Path, what: &impl Serialize) -> Result<()> {
+    std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
+    let (file, next) = (dir.join(FILE), dir.join("trace.next.json"));
+    std::fs::write(&next, serde_json::to_string_pretty(what)?)
+        .and_then(|()| std::fs::rename(&next, &file))
+        .with_context(|| format!("writing {}", file.display()))
+}
+
 /// Refuses a `--settle` that a run would never get past, or a negative
 /// one, which is no time to wait.
 pub(super) fn check_settle(settle: f32) -> Result<()> {
@@ -283,9 +292,7 @@ pub fn trace<I: Input>(
     let played = play(dev, input, steps, settle, out, false)?;
     let traced = Traced::of(steps, played.samples, played.shots)?;
     if let Some(dir) = out {
-        let file = dir.join(FILE);
-        std::fs::write(&file, serde_json::to_string_pretty(&traced)?)
-            .with_context(|| format!("writing {}", file.display()))?;
+        save_trace(dir, &traced)?;
     }
     Ok(traced)
 }

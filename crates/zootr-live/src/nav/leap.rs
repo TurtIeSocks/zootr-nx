@@ -17,12 +17,12 @@ use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::vec3::flat;
 use serde::Serialize;
 
 use super::shove::LEVEL;
-use super::trace::{Sample, Step, Traced, check_settle};
+use super::trace::{Sample, Step, Traced, check_settle, save_trace};
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::{Input, Line, stick};
@@ -49,9 +49,6 @@ const PACE: f32 = 0.35;
 /// The jump is over at the first sample past its apex within this of
 /// the height X went in at, in m.
 const DOWN: f32 = 0.08;
-/// What the leap is saved as in its folder.
-const FILE: &str = "trace.json";
-
 /// What a leap did.
 #[derive(Debug, Serialize)]
 pub struct Leap {
@@ -233,10 +230,7 @@ pub fn leap<M: Memory, I: Input>(
         traced,
     };
     if let Some(dir) = out {
-        std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
-        let file = dir.join(FILE);
-        std::fs::write(&file, serde_json::to_string_pretty(&went)?)
-            .with_context(|| format!("writing {}", file.display()))?;
+        save_trace(dir, &went)?;
     }
     Ok(went)
 }
