@@ -349,8 +349,8 @@ pub(super) fn small_keys(
 }
 
 /// What the way into `room` at `era` adds where it's a boss room: its
-/// boss key and the small keys its rule asks, or every small key where
-/// its dungeon keeps its hand table.
+/// boss key and the small keys its rule asks, or its hand table's count
+/// ([`crate::key_rooms::boss_door`]) where its dungeon keeps one.
 pub(super) fn boss_door_need(
     book: &Book,
     rooms: &RoomPlaces,
@@ -375,7 +375,7 @@ pub(super) fn door_need(
     };
     let small = match small_keys(book, rooms, place, ctx)? {
         Some(small) => small,
-        None => crate::keys::smalls(dungeon, dungeon.keys(), ctx),
+        None => crate::keys::smalls(dungeon, crate::key_rooms::boss_door(dungeon), ctx),
     };
     // Ganon's Castle's key may come from a goal: its word says which.
     let key = match dungeon == Dungeon::GanonsCastle {

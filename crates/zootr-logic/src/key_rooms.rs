@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
 use crate::keys;
+use crate::logic::rooms_past_boss_door;
 use crate::rules::rooms::tree::{AREAS, PLACE};
 use crate::vocab;
 
@@ -107,9 +108,21 @@ pub fn count(check: &ItemCheck) -> Option<(Dungeon, u32)> {
     Some((dungeon, need(dungeon, check.room, Some(check.hash))))
 }
 
+/// How many of `dungeon`'s small keys its boss door asks: what the room past
+/// it needs.
+pub(crate) fn boss_door(dungeon: Dungeon) -> u32 {
+    let past = rooms_past_boss_door(dungeon.name()).first();
+    need(dungeon, past.map(|&room| room.into()), None)
+}
+
 /// `dungeon`'s table, if it has one.
 fn tabled(dungeon: Dungeon) -> Option<&'static Counts> {
     TABLED.iter().find(|(d, _)| *d == dungeon).map(|(_, c)| c)
+}
+
+/// Whether `dungeon` has a table. If not, every room needs all its keys.
+pub fn is_tabled(dungeon: Dungeon) -> bool {
+    tabled(dungeon).is_some()
 }
 
 /// How many of `dungeon`'s small keys a check in `room` needs: its own
@@ -145,7 +158,7 @@ pub fn rooms_of(area: &str, rooms: impl IntoIterator<Item = u32>) -> Option<Room
     let dungeon = keys::dungeon_in(area)?;
     Some(RoomKeys {
         total: dungeon.keys(),
-        by_room: tabled(dungeon).is_some(),
+        by_room: is_tabled(dungeon),
         rooms: rooms
             .into_iter()
             .map(|r| (r, need(dungeon, Some(r), None)))
@@ -265,7 +278,7 @@ mod tests {
             .collect();
         assert!(!past.is_empty() && past.iter().all(|c| count(c).map(|c| c.1) == Some(1)));
         // Every check in a tabled dungeon names its room, but a boss's gift.
-        let tabled = |c: &&ItemCheck| keys::dungeon_in(&c.area).and_then(tabled).is_some();
+        let tabled = |c: &&ItemCheck| keys::dungeon_in(&c.area).is_some_and(is_tabled);
         let roomless: Vec<_> = (checks.iter().filter(tabled))
             .filter(|c| !by_room(c) && crate::holders::gifts::of(c).is_none())
             .map(|c| (&c.holder, c.hash, &c.item))

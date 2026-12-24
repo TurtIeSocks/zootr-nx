@@ -41,14 +41,14 @@ guess = true
 # off the lobby's north ledge at the highest water.
 [[link]]
 to = 23
-needs = "longshot and iron-boots and zora-tunic and zeldas-lullaby and water:high"
+needs = "longshot and iron-boots and (hover-boots or swim) and water:high"
 via = "jump"
 why = "the way to Morpha's door: at the highest water, the Longshot reaches the target over the north doorway, and the Iron Boots hold Link on the slope against the water rushing down it"
 guess = true
 evidence = [
     "guides (raw/ign/water-temple.md:254-256): raise the water to 3F, Longshot to the far target over the north side to reach the high ledge, then the Iron Boots up the slope with water rushing down",
     "guides (raw/game8/water-temple.md:371-383): raise the water to the third level with Zelda's Lullaby, Longshot to the target above the north entryway, then up the waterway to the boss door",
-    "the Zora's Tunic, the Lullaby and the Bow or fire: what the temple's boss exit asked (docs/research/ship-boss-logic.md) before the route moved here",
+    "the maintainer, 2026-12-22: the way asks the Longshot, the Iron Boots, the boss key, and the Hover Boots or swimming to cross the lobby from the entrance to where the Longshot reaches. A new file starts at the high water, so nobody needs the Lullaby here but a player who lowered it himself",
     "game data: derive's own link reaches the boss door over the seam under Door Chain Lock A 02 8150285017328247978 from the corridor's foot, with no level of water modelled",
     "the level: high, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
     "guides: the Lullaby to the top level, the Longshot to the target over the north doorway and the Iron Boots up the slope, with no Bow or fire on the way (IGN 252-256, Game8 371-383, Zelda Dungeon 188-192, Nintendo Life 199-203, Polygon 163; raw/<guide>/water-temple.md): the guides' way drops the boss exit's old Bow or fire",

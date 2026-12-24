@@ -21,7 +21,7 @@ use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
 use crate::vocab::place_path;
 use crate::world::Era;
-use crate::{cows, gifts, pickups, scrubs, shops};
+use crate::{cows, gifts, key_rooms, keys, pickups, scrubs, shops};
 
 /// Bumped whenever a row changes shape, so the app refuses a ledger it
 /// can't read.
@@ -30,7 +30,7 @@ pub const SCHEMA: u32 = 1;
 /// The EIE debt today. A PR that pays some off lowers it in the same PR,
 /// and the `accounting` test fails one that adds debt.
 pub const BASELINE: Debt = Debt {
-    refused: 6,
+    refused: 0,
     left_out: 33,
 };
 
@@ -208,7 +208,7 @@ impl Why {
 /// EIE #12: a breakable the shuffle doesn't deal, its drop random or not.
 const BREAKABLES: u8 = 12;
 /// EIE #2: a key logic keeps out of its own dungeon, by asking for all
-/// the dungeon's keys at each of its checks.
+/// a dungeon's keys at each of its checks.
 const OWN_DUNGEON_KEYS: u8 = 2;
 
 /// The EIE debt the code may carry: neither count may grow.
@@ -309,7 +309,7 @@ pub fn build(
             never: world.never(c.hash),
             refused: match left_out {
                 Some(_) => Vec::new(),
-                None => refused(c, &items, &ctx),
+                None => refused(c, &items),
             },
             left_out,
             tracker: tracker.flag(c.hash).map(|f| f.to_string()),
@@ -428,18 +428,17 @@ pub fn print(ledger: &Ledger, unknown: bool) -> Result<()> {
 }
 
 /// Each item of the pool `c` refuses, and why: the shuffle's refusals,
-/// then logic's where it asks for all a dungeon's keys (keys kept out of
-/// their own dungeon). Counted room by room, a refusal is logic's own.
-fn refused(c: &ItemCheck, items: &BTreeSet<ItemName>, ctx: &crate::rules::Ctx) -> Vec<Refused> {
-    let need = (!crate::key_rooms::by_room(c))
-        .then(|| crate::keys::dungeon_need(c, ctx))
-        .flatten();
-    let own_key = |item: &str| matches!(&need, Some(Need::Items { actors, .. }) if actors.iter().any(|a| a == item));
+/// then its own dungeon's key where the dungeon has no key table, so logic
+/// asks for them all. Counted lock by lock, a refusal is logic's own.
+fn refused(c: &ItemCheck, items: &BTreeSet<ItemName>) -> Vec<Refused> {
+    let own_key = keys::dungeon_in(&c.area)
+        .filter(|&d| !key_rooms::is_tabled(d))
+        .map(keys::ring);
     (items.iter())
         .filter_map(|item| {
             let eie = match narrowing::refusal(c, item) {
                 Some(n) => n.number(),
-                None if own_key(item) => OWN_DUNGEON_KEYS,
+                None if own_key == Some(*item) => OWN_DUNGEON_KEYS,
                 None => return None,
             };
             Some(Refused {
