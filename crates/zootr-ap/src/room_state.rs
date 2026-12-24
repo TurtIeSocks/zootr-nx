@@ -105,13 +105,16 @@ fn room_hints(
     RoomHints { ours, elsewhere }
 }
 
+/// Asked until it gives the room's hint list, or why it won't come.
+type First = Box<dyn FnMut() -> Option<Result<Value, ap::Error>>>;
+
 /// The room's checks and hints for one connection.
 #[derive(Default)]
 pub(super) struct Watch {
     /// The room's hint list key for our slot.
     key: String,
     /// The list's first value, or why it won't come, until either does.
-    first: Option<Box<dyn FnMut() -> Option<Result<Value, ap::Error>>>>,
+    first: Option<First>,
 }
 
 impl Watch {
