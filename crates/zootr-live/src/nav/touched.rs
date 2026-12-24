@@ -146,37 +146,37 @@ fn took(gone: bool, loose: bool, got: bool, moved: bool) -> bool {
     gone && (!loose || got || moved)
 }
 
-/// `use` `target`: a pickup is collected, anything else walked to and used,
-/// saving a frame as `shot` when given: a pickup's while its get plays,
-/// else once it is taken. While what it opened is open, `opened` has its
-/// turn (to save its frame; a chest's once its get window is up), then it
-/// is closed and the flags are read.
+/// What [`touched`] uses, and how.
+pub struct Touching<'a> {
+    /// The dump's romfs and the dump itself.
+    pub files: (&'a Romfs, &'a Path),
+    pub target: &'a Target,
+    /// Where to save the frame, when one is wanted.
+    pub shot: Option<PathBuf>,
+    /// Link is under water: even a pickup is used the way
+    /// [`sink::touch_under`] takes a thing down there, its picture saved
+    /// as `shot` (else as [`act::frame`] names it).
+    pub under: bool,
+}
+
+/// `use` the target: a pickup is collected, anything else walked to and
+/// used, saving a frame as `shot` when given: a pickup's while its get
+/// plays, else once it is taken. While what it opened is open, `opened`
+/// has its turn (to save its frame; a chest's once its get window is up),
+/// then it is closed and the flags are read.
 pub fn touched<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    files: (&Romfs, &Path),
-    target: &Target,
-    shot: Option<PathBuf>,
-    opened: impl FnMut(&mut I) -> Result<()>,
-) -> Result<Touched> {
-    touched_in(dev, gd, input, files, target, shot, false, opened)
-}
-
-/// [`touched`], with Link `under` water or not. Under water, even a pickup
-/// is used the way [`sink::touch_under`] takes a thing down there, its
-/// picture saved as `shot` (else as [`act::frame`] names it).
-#[allow(clippy::too_many_arguments)]
-pub fn touched_in<M: Memory, I: Input>(
-    dev: &Dev<M>,
-    gd: &GameData,
-    input: &mut I,
-    (romfs, game): (&Romfs, &Path),
-    target: &Target,
-    shot: Option<PathBuf>,
-    under: bool,
+    asked: Touching,
     mut opened: impl FnMut(&mut I) -> Result<()>,
 ) -> Result<Touched> {
+    let Touching {
+        files: (romfs, game),
+        target,
+        shot,
+        under,
+    } = asked;
     let picked = target.picked(dev, romfs)?;
     let which = picked.which().ok_or_else(|| target.refused_point())?;
     let live = which.live(dev)?;

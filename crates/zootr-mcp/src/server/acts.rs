@@ -20,7 +20,7 @@ use zootr_live::live::Deadline;
 use zootr_live::nav::breach::{self, Breach};
 use zootr_live::nav::drive::{self, Drive};
 use zootr_live::nav::scene::Entry;
-use zootr_live::nav::touched::{self, Touched, Way};
+use zootr_live::nav::touched::{self, Touched, Touching, Way};
 use zootr_live::nav::went::{Done, Reason, Went};
 use zootr_live::nav::{here, plan, shove};
 use zootr_live::play::Input;
@@ -223,13 +223,25 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         let input = &mut *drive.input;
         if !under {
             let opened = opening(&mut turn, runner, deadline);
-            return touched::touched_in(dev, gd, input, files, &target, None, false, opened);
+            let asked = Touching {
+                files,
+                target: &target,
+                shot: None,
+                under: false,
+            };
+            return touched::touched(dev, gd, input, asked, opened);
         }
         // Under water the use saves its own picture, as the act's frame.
         let mut touched = None;
         let frame = runner.shots.taken_by(|to| {
             let shot = Some(to.to_path_buf());
-            let used = touched::touched_in(dev, gd, input, files, &target, shot, true, |_| Ok(()));
+            let asked = Touching {
+                files,
+                target: &target,
+                shot,
+                under: true,
+            };
+            let used = touched::touched(dev, gd, input, asked, |_| Ok(()));
             let landed = match &used {
                 Ok(_) => landed(to, deadline),
                 Err(_) => Err(anyhow!("the use under water saved no picture")),
@@ -308,7 +320,13 @@ fn used(game: Reached, runner: &Runner, target: Target) -> anyhow::Result<Said> 
     let mut turn = None;
     let opened = opening(&mut turn, runner, deadline);
     let files = reader.files();
-    let touched = touched::touched(dev, gd, input, files, &target, None, opened)?;
+    let asked = Touching {
+        files,
+        target: &target,
+        shot: None,
+        under: false,
+    };
+    let touched = touched::touched(dev, gd, input, asked, opened)?;
     Ok(kept(turn, touch(&touched)))
 }
 

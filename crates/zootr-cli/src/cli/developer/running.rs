@@ -19,7 +19,7 @@ use zootr_derive::nav::bounds;
 use zootr_game::known::ItemName;
 use zootr_live::dev::death::Died;
 use zootr_live::dev::{self, Dev};
-use zootr_live::nav::touched::touched;
+use zootr_live::nav::touched::{Touching, touched};
 use zootr_live::nav::{act, drive, here, shove};
 use zootr_live::play::{self, Input};
 use zootr_live::{live, recorder};
@@ -472,8 +472,13 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         } => {
             let gd = recorder::gamedata(romfs)?;
             let which = target.which(game, romfs)?;
-            let (input, paths, shot) = (&mut input()?, (romfs, game_path), act::frame(which)?);
-            let touched = touched(game, &gd, input, paths, &target, Some(shot), |_| Ok(()))?;
+            let asked = Touching {
+                files: (romfs, game_path),
+                target: &target,
+                shot: Some(act::frame(which)?),
+                under: false,
+            };
+            let touched = touched(game, &gd, &mut input()?, asked, |_| Ok(()))?;
             said(&touched, json)?
         }
         DevCommand::Use { target, json, .. } => {
