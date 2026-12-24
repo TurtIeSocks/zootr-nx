@@ -467,12 +467,11 @@ impl FrameDecoder {
                     && state.check_sum.is_none()
                 {
                     //this block is needed if the checksum were the only 4 bytes that were not included in the last decode_from_to call for a frame
-                    if mt_source.len() >= 4 {
-                        let chksum = mt_source[..4].try_into().expect("optimized away");
-                        state.bytes_read_counter += 4;
-                        let chksum = u32::from_le_bytes(chksum);
-                        state.check_sum = Some(chksum);
-                    }
+                    let Some(&chksum) = mt_source.first_chunk() else {
+                        return Ok((0, 0));
+                    };
+                    state.bytes_read_counter += 4;
+                    state.check_sum = Some(u32::from_le_bytes(chksum));
                     return Ok((4, 0));
                 }
 
