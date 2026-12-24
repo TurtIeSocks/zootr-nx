@@ -12,6 +12,7 @@ use ounce_romfs::ModBuilder;
 use roead::sarc::{Sarc, SarcWriter};
 use serde::{Deserialize, Serialize};
 
+use crate::modded::Mods;
 use crate::rng::Rng;
 
 /// The season a seed's world is in.
@@ -127,10 +128,7 @@ const AUTUMN: Look = Look {
 /// it leaves alone, and on either side of the colors: a sky's color and
 /// falling snow are different parts of one pack.
 pub fn write(builder: &mut ModBuilder, season: Season, modded: &[String]) -> Result<Vec<String>> {
-    let mut mods = Mods {
-        files: modded,
-        notes: Vec::new(),
-    };
+    let mut mods = Mods::new("Season", modded);
     let look = match season {
         Season::Vanilla => return Ok(mods.notes),
         Season::Winter | Season::Snowstorm => &WINTER,
@@ -145,25 +143,6 @@ pub fn write(builder: &mut ModBuilder, season: Season, modded: &[String]) -> Res
         weather::storm(builder, &mut mods)?;
     }
     Ok(mods.notes)
-}
-
-/// The files the seed's mods hold, and what a season left for them.
-struct Mods<'a> {
-    files: &'a [String],
-    notes: Vec<String>,
-}
-
-impl Mods<'_> {
-    /// Whether a mod has `path`: then it stays, and a note says so once for
-    /// `what`, the file or the folder it's one of.
-    fn have(&mut self, path: &str, what: &str) -> bool {
-        let has = self.files.iter().any(|f| f == path);
-        let note = format!("Season: {what} skipped, a mod has its own");
-        if has && !self.notes.contains(&note) {
-            self.notes.push(note);
-        }
-        has
-    }
 }
 
 /// Edits each BYML in the pack at `path` that `picks` takes by its name, and

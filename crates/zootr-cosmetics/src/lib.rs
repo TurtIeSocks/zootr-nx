@@ -8,6 +8,7 @@ use zootr_game::{
 
 pub mod audio;
 pub mod colors;
+mod modded;
 pub mod model;
 pub mod season;
 
