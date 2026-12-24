@@ -2,8 +2,9 @@
 //! ring or small key, its boss key, a puzzle's silver rupee or pouch.
 
 use super::{BOSS, KeyMode, KeyModes, KeyPlace, SMALL, boss_copy, ring};
+use crate::english;
 use crate::holders::silver;
-use crate::known::{AreaName, ItemName};
+use crate::known::{AreaName, ItemName, is_ours};
 use crate::names::Names;
 
 /// The key `item` copies and whose it is.
@@ -70,9 +71,13 @@ pub fn copy_name(
 }
 
 /// `item`'s name: a key's or another dungeon item's copy by its dungeon
-/// ([`copy_name`]), any other item as the game's text has it.
+/// ([`copy_name`]), one of our own as our item list has it, any other item as
+/// the game's text has it.
 pub fn name_of(names: &Names, item: &ItemName, modes: &KeyModes) -> String {
-    copy_name(item, |a| names.area(a), modes).unwrap_or_else(|| names.item(item))
+    let ours = || is_ours(item).then(|| english::item(item)).flatten();
+    copy_name(item, |a| names.area(a), modes)
+        .or_else(|| ours().map(str::to_owned))
+        .unwrap_or_else(|| names.item(item))
 }
 
 #[cfg(test)]
@@ -81,7 +86,21 @@ mod tests {
     use crate::dungeon::Dungeon;
     use crate::keys;
     use crate::known::item;
+    use crate::known::ours::name;
     use crate::settings::DungeonKeys;
+
+    #[test]
+    fn an_item_of_ours_goes_by_our_name_for_it() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let names = Names::load(&romfs, []).unwrap();
+        let named = |i| name_of(&names, i, &KeyModes::unrolled());
+        assert_eq!(named(name::KEY_TALONS_HOUSE), "Talon's House Key");
+        assert_eq!(named(name::ROCS_FEATHER), "Roc's Feather");
+        assert_eq!(named(name::SOUL_GOHMA), "Gohma's Soul");
+        assert_eq!(named(name::BOMBCHU_BAG_MEDIUM), "Bombchu Bag (30)");
+    }
 
     #[test]
     fn a_copy_is_named_after_its_dungeon() {
