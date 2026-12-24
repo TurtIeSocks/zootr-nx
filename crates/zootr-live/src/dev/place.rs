@@ -103,15 +103,24 @@ pub fn known(place: &Place, places: &BTreeSet<Place>) -> Result<()> {
     .into())
 }
 
-/// Refuses `place` unless the game itself takes Link there, by a scene exit
-/// ([`known`]) or by an event, as into the Iron Knuckle's arena.
-pub fn sendable(romfs: &Romfs, place: &Place) -> Result<()> {
+/// How the game itself takes Link to a place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Way {
+    Exit,
+    /// An event alone, as into the Iron Knuckle's arena. Nothing there bears
+    /// the arrival's name, so nothing could start it.
+    Event,
+}
+
+/// The way the game takes Link to `place`, refused when there's none
+/// ([`known`]).
+pub fn way_to(romfs: &Romfs, place: &Place) -> Result<Way> {
     let refused = match known(place, &places(romfs)?) {
-        Ok(()) => return Ok(()),
+        Ok(()) => return Ok(Way::Exit),
         Err(refused) => refused,
     };
     match world::destinations(romfs)?.contains(&place.to_string()) {
-        true => Ok(()),
+        true => Ok(Way::Event),
         false => Err(refused),
     }
 }
@@ -275,8 +284,8 @@ mod tests {
         let place = |spot: &str| place(&format!("{arena}/{spot}"));
         // No exit arrives there: an event takes him in.
         assert!(!places(&romfs).unwrap().contains(&place(arena)));
-        assert!(sendable(&romfs, &place(arena)).is_ok());
-        assert!(sendable(&romfs, &place("Nowhere")).is_err());
+        assert_eq!(way_to(&romfs, &place(arena)).unwrap(), Way::Event);
+        assert!(way_to(&romfs, &place("Nowhere")).is_err());
     }
 
     #[test]

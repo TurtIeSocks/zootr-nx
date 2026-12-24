@@ -74,7 +74,7 @@ use give::{Grant, KeyCounter, Named, grants, key_counter, levels, named, plan_gi
 pub use hide::Near;
 pub use land::NEVER_LANDED;
 pub use place::{
-    Place, UnknownPlace, known, nearest_first, other_age, places, sendable, spots, twin,
+    Place, UnknownPlace, Way, known, nearest_first, other_age, places, spots, twin, way_to,
 };
 pub use redirect::REDIRECT_WAIT;
 pub use setup::{
