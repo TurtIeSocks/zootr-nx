@@ -583,7 +583,8 @@ mod tests {
 
     /// Where the castle's quest step is saved.
     fn castle() -> String {
-        format!("Step_{}", crate::known::flow::GOTO_HYRULE_CASTLE)
+        let castle = crate::known::flow::GOTO_HYRULE_CASTLE;
+        format!("{}{castle}", crate::game::SAVED)
     }
 
     #[test]

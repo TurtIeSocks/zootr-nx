@@ -86,7 +86,7 @@ fn learn_all(gd: &mut GameData, v: &Byml) {
 fn learn(gd: &mut GameData, s: &str) {
     gd.learn(s);
     // Quest step enums are named after their challenge.
-    gd.learn(&format!("Step_{s}"));
+    gd.learn(&format!("{}{s}", crate::game::SAVED));
     // The game sets an event's played flag, named after the event.
     gd.learn(&played_flag(s));
 }

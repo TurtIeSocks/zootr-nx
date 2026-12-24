@@ -20,7 +20,7 @@ mod release;
 pub mod version;
 #[cfg(any(test, feature = "fixture"))]
 pub use dev::*;
-pub use oot_dump::{TITLE, UPDATE};
+pub use oot_dump::{SAVED, TITLE, UPDATE};
 #[cfg(any(test, feature = "fixture"))]
 pub use release::dumped_main;
 pub use release::{Release, main_image, main_nso};
