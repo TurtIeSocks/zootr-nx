@@ -178,16 +178,17 @@ fn add(
     names: &[String],
     like: impl Fn(&BymlMap) -> bool,
 ) -> Result<()> {
-    add_sized(root, kind, names, like, text_size(kind))
+    add_sized(root, kind, names, like, text_size(kind)?)
 }
 
 /// The bytes of value an entry of table `kind` keeps after the save's
-/// table.
-fn text_size(kind: &str) -> i64 {
-    match kind == STRING64 {
-        true => STRING64_TEXT,
-        false => 0,
-    }
+/// table. Fails on a kind whose size there we don't know, an array's say.
+fn text_size(kind: &str) -> Result<i64> {
+    Ok(match kind {
+        "Bool" | "Int" | "UInt" | "Float" | "Enum" => 0,
+        STRING64 => STRING64_TEXT,
+        _ => bail!("what a saved {kind} takes in a save isn't known"),
+    })
 }
 
 /// [`add`], each entry taking `text` bytes of value after the save's
@@ -394,7 +395,7 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str, taken: &mut HashSet<u64>) -
     let file = save_file(&entry)?;
     entries.push(Byml::Map(entry));
     if file >= 0 {
-        grow_saves(root, file, 1, text_size(&kind))?;
+        grow_saves(root, file, 1, text_size(&kind)?)?;
     }
     for (was, child) in inner {
         copy_entry(root, was, &child, taken)?;
@@ -728,6 +729,19 @@ mod tests {
         add_ints(&mut doc.root, &["FakeInt_00".to_owned()]).unwrap();
         let back = BymlDoc::parse(&doc.to_binary()).unwrap();
         assert_eq!(layout(&back.root), before.map(|n| n + 3 * SAVE_PAIR));
+    }
+
+    /// A saved entry wider than the table's pair, of a kind whose size in
+    /// a save we don't know, would leave the save's layout short.
+    #[test]
+    fn a_saved_entry_of_unknown_size_is_not_copied() {
+        let Some(mut doc) = dump() else { return };
+        let saved = |e: &&Byml| save_file(e.as_map().unwrap()).unwrap() >= 0;
+        let array = table(&mut doc.root, "IntArray").unwrap();
+        let was = hash_of(array.iter().find(saved).unwrap()).unwrap() as u32;
+        let copied = copy_entry(&mut doc.root, was, "FakeArray", &mut HashSet::new());
+        let said = copied.unwrap_err().to_string();
+        assert!(said.contains("IntArray"), "{said}");
     }
 
     #[test]
