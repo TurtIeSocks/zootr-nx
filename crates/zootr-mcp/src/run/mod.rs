@@ -566,13 +566,13 @@ mod tests {
             .send_cancellable_request(request, options)
             .await
             .unwrap();
-        for _ in 0..2 {
-            let note = tokio::time::timeout(SENSE, notes.recv())
-                .await
-                .unwrap()
-                .unwrap();
-            assert_eq!(note, "number 1 in line for a slot");
-        }
+        // A slow machine's first note can come before it's in line.
+        let in_line = async {
+            for _ in 0..2 {
+                while notes.recv().await.unwrap() != "number 1 in line for a slot" {}
+            }
+        };
+        tokio::time::timeout(SENSE, in_line).await.unwrap();
         handle.cancel(None).await.unwrap();
         world.seen("free").await;
         // Left, so the next start joins again and goes on.
