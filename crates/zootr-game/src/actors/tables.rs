@@ -47,6 +47,13 @@ pub fn row(doc: &BymlDoc, id: &str) -> Result<BymlMap> {
     Ok(rows[position(rows, id)?].as_map()?.clone())
 }
 
+/// Row `id` of `doc`, to change.
+fn row_mut<'a>(doc: &'a mut BymlDoc, id: &str) -> Result<&'a mut BymlMap> {
+    let rows = doc.root.as_mut_array()?;
+    let at = position(rows, id)?;
+    Ok(rows[at].as_mut_map()?)
+}
+
 /// The flow and the entry an `EventSetting` row runs.
 pub fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
     let (flow, entry) = runs(events, id)?;
@@ -234,9 +241,7 @@ impl Tables {
     }
 
     pub fn replace(&mut self, name: &str, actor: BymlMap) -> Result<()> {
-        let rows = self.actor.root.as_mut_array()?;
-        let at = position(rows, name)?;
-        rows[at] = Byml::Map(actor);
+        *row_mut(&mut self.actor, name)? = actor;
         self.dirty = true;
         Ok(())
     }
@@ -245,9 +250,7 @@ impl Tables {
     /// game asks its game actor's row, not its pack: without this a broken
     /// actor's key stays off and it stands again at the next load.
     pub fn keep_broken(&mut self, name: &str) -> Result<()> {
-        let rows = self.game.root.as_mut_array()?;
-        let at = position(rows, name)?;
-        let row = rows[at].as_mut_map()?;
+        let row = row_mut(&mut self.game, name)?;
         row.insert(field::IS_RESPAWN.get().into(), Byml::Bool(true));
         self.dirty = true;
         Ok(())
@@ -272,9 +275,7 @@ impl Tables {
     /// `name`'s actor row answers to its own name. A copied row answers to
     /// its source's, and the game asks that field who an actor is.
     pub fn name_itself(&mut self, name: &str) -> Result<()> {
-        let rows = self.actor.root.as_mut_array()?;
-        let at = position(rows, name)?;
-        let row = rows[at].as_mut_map()?;
+        let row = row_mut(&mut self.actor, name)?;
         row.insert(field::ACTOR_NAME.get().into(), Byml::String(name.into()));
         self.dirty = true;
         Ok(())
@@ -316,16 +317,12 @@ impl Tables {
             field::ADULT_EQUIPMENT,
             field::CHILD_EQUIPMENT,
         ];
-        let changed = self.edit_pouch(|row| {
-            let hit = row.text(rsdb::ROW_ID) == Some(name);
-            if hit {
-                for key in keys {
-                    row.remove(key.get());
-                }
-            }
-            hit
-        })?;
-        ensure!(changed == 1, "{name} has no pouch row");
+        let row =
+            row_mut(&mut self.pouch, name).with_context(|| format!("{name} has no pouch row"))?;
+        for key in keys {
+            row.remove(key.get());
+        }
+        self.dirty = true;
         Ok(())
     }
 
@@ -334,14 +331,10 @@ impl Tables {
         let key = field::POUCH_SPECIAL_DEAL.get();
         let deal = row(&self.pouch, like)?.get(key).cloned();
         let deal = deal.with_context(|| format!("{like} has no deal"))?;
-        let changed = self.edit_pouch(|row| {
-            let hit = row.text(rsdb::ROW_ID) == Some(name);
-            if hit {
-                row.insert(key.into(), deal.clone());
-            }
-            hit
-        })?;
-        ensure!(changed == 1, "{name} has no pouch row");
+        let row =
+            row_mut(&mut self.pouch, name).with_context(|| format!("{name} has no pouch row"))?;
+        row.insert(key.into(), deal);
+        self.dirty = true;
         Ok(())
     }
 
