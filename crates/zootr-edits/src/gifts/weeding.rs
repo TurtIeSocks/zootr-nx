@@ -25,7 +25,7 @@ mod tests {
 
     use super::*;
     use crate::flows::GAME_DATA;
-    use crate::gifts::{GIFTS, WEEDING};
+    use crate::gifts::{WEEDING, first_of};
 
     /// After the edit the talk asks the paid Bool: unset runs the early
     /// talk, set runs the castle and stone questions as before.
@@ -34,9 +34,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let paid = (GIFTS.iter().find(|g| g.flow == WEEDING))
-            .and_then(|g| g.found())
-            .unwrap();
+        let paid = first_of(WEEDING).and_then(|g| g.found()).unwrap();
         let mut flow = flows::load(&romfs, WEEDING).unwrap().unwrap();
         let talk = |f: &Flowchart| f.start(entry::TALK).unwrap();
         let was = talk(&flow);

@@ -22,6 +22,11 @@ pub fn of_scene(scene: &str) -> Vec<&'static Gift> {
     GIFTS.iter().filter(|g| g.flow == scene).collect()
 }
 
+/// The first gift a flow or scene hands over.
+pub fn first_of(flow: &str) -> Option<&'static Gift> {
+    GIFTS.iter().find(|g| g.flow == flow)
+}
+
 /// One check per gift.
 pub fn checks() -> Vec<ItemCheck> {
     GIFTS

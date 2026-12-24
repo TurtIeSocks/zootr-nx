@@ -41,7 +41,7 @@ pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> 
 mod tests {
     use super::*;
     use crate::flows::{self, GAME_DATA};
-    use crate::gifts::GIFTS;
+    use crate::gifts::first_of;
 
     fn switch(flow: &Flowchart, at: u16) -> (String, u16, u16) {
         let params = flows::params_of(&flow.events[at as usize].kind).unwrap();
@@ -57,9 +57,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let paid = (GIFTS.iter().find(|g| g.flow == FLOW))
-            .and_then(|g| g.found())
-            .unwrap();
+        let paid = first_of(FLOW).and_then(|g| g.found()).unwrap();
         let mut flow = flows::load(&romfs, FLOW).unwrap().unwrap();
         let talk = |f: &Flowchart| f.start(entry::TALK).unwrap();
         let was = talk(&flow);

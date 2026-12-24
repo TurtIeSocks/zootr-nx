@@ -29,7 +29,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
 use super::lines;
-use super::{GIFTS, item_at};
+use super::{first_of, item_at};
 use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::SET_BOOL;
@@ -99,7 +99,7 @@ pub(super) const PROP: Prop = Prop {
 
 /// What the gift's check holds: its vanilla item when the seed leaves it.
 fn dealt(drops: &HashMap<u64, Drop>) -> &ItemName {
-    let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
+    let gift = first_of(FLOW).unwrap();
     item_at(drops, gift.hash(), gift.item)
 }
 
@@ -159,7 +159,7 @@ mod tests {
     use ounce_formats::BymlDoc;
     use ounce_romfs::Romfs;
 
-    use super::super::{GIFTS, give_all};
+    use super::super::give_all;
     use super::*;
     use crate::checks;
     use crate::known::{EntryName, entry, map};
@@ -208,7 +208,7 @@ mod tests {
     /// The tutorial's talk, as `give_all` writes it with its gift dealt
     /// `dealt`: its flow, and every event it runs, in order.
     fn talk(romfs: &Romfs, dealt: &ItemName) -> (Flowchart, Vec<u16>) {
-        let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
+        let gift = first_of(FLOW).unwrap();
         let flows = crate::events::Flows::shared(romfs).unwrap();
         let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(dealt))]);
         let mut rewrites = flows::Rewrites::default();

@@ -87,10 +87,7 @@ mod tests {
     ) -> Rewrites {
         let all = Flows::shared(romfs).unwrap();
         let (mut rewrites, _) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
-        let gift = GIFTS
-            .iter()
-            .find(|g| g.flow == scene::MELODY_GET_STORM)
-            .unwrap();
+        let gift = first_of(scene::MELODY_GET_STORM).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
         let on = match shuffled {
             true => Words::of([Setting::Songs]),

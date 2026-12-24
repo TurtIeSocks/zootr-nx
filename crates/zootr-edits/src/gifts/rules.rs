@@ -40,7 +40,7 @@ impl<'a> Rules<'a> {
 /// the story is.
 pub(super) fn paid_late(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let paid = |flow: &FlowName| {
-        (GIFTS.iter().find(|g| g.flow == flow))
+        first_of(flow)
             .and_then(Gift::found)
             .with_context(|| format!("{flow} pays no Bool"))
     };

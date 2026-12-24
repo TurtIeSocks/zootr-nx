@@ -611,7 +611,7 @@ mod tests {
         let drops: HashMap<u64, Drop> = dealt
             .into_iter()
             .map(|(flow, item)| {
-                let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+                let gift = first_of(flow).unwrap();
                 let drop = Drop {
                     item: *item,
                     swap: None,
@@ -708,9 +708,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let race = (GIFTS.iter())
-            .find(|g| g.flow == actor::NPC_HYLIA_RUNNING_MAN_ADULT.flow())
-            .unwrap();
+        let race = first_of(actor::NPC_HYLIA_RUNNING_MAN_ADULT.flow()).unwrap();
         let on = |ids: &[Setting]| ids.iter().map(|i| i.to_string()).collect();
         assert!(race.dealt(&on(&[Setting::RunningRace])));
         assert!(!race.dealt(&on(&[Setting::NpcGifts])));

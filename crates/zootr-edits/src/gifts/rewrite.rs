@@ -535,7 +535,7 @@ mod tests {
             return;
         };
         for (gift, flow, call) in FORETOLD {
-            let gift = GIFTS.iter().find(|g| g.flow == gift).unwrap();
+            let gift = first_of(gift).unwrap();
             let mut flow = flows::load(&romfs, flow).unwrap().unwrap();
             rename_calls(&mut flow, call, gift.item, &ItemName::of("Item_A")).unwrap();
             assert!(flows::render(&flow).contains(&format!(r#"{}="Item_A""#, field::ACTOR_NAME)));

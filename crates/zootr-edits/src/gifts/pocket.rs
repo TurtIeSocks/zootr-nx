@@ -65,11 +65,11 @@ mod tests {
     }
 
     fn hash_of(flow: &FlowName) -> u64 {
-        GIFTS.iter().find(|g| g.flow == flow).unwrap().hash()
+        first_of(flow).unwrap().hash()
     }
 
     fn rauru() -> &'static Gift {
-        GIFTS.iter().find(|g| g.flow == RAURU).unwrap()
+        first_of(RAURU).unwrap()
     }
 
     #[test]

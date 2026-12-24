@@ -259,7 +259,7 @@ mod tests {
     use crate::dampe;
     use crate::events::Flows;
     use crate::game::dev_dump;
-    use crate::gifts::GIFTS;
+    use crate::gifts::{GIFTS, first_of};
     use crate::known::{FlowName, actor, flow, item, scene};
     use crate::text::fixture::in_english;
 
@@ -272,7 +272,7 @@ mod tests {
     }
 
     fn goron_gives(item: &ItemName) -> HashMap<u64, Drop> {
-        let gift = (GIFTS.iter()).find(|g| g.flow == gift_flow(&NAMED[0]));
+        let gift = first_of(gift_flow(&NAMED[0]));
         let gift = gift.unwrap();
         HashMap::from([(gift.hash(), Drop::from(item))])
     }
@@ -363,7 +363,7 @@ mod tests {
         };
         let n = &NAMED[1];
         let (flow, file, line) = (gift_flow(n), &n.file, n.line);
-        let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+        let gift = first_of(flow).unwrap();
         let mut rewrites = Rewrites::default();
         let drops = HashMap::from([(gift.hash(), Drop::from(ItemName::of("Item_A")))]);
         super::super::give_all(
@@ -584,7 +584,7 @@ mod tests {
     /// Anju's flow after the gift pass, her check dealt `item`.
     fn anju_after(item: &ItemName) -> (HashMap<u64, Drop>, Flowchart) {
         let flow = flow::MINIGAME_CATCH_CUCCO;
-        let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+        let gift = first_of(flow).unwrap();
         flow_after(flow, gift.hash(), item, false)
     }
 
@@ -641,7 +641,7 @@ mod tests {
     /// Anju's flow as adult after the gift pass, her check dealt `item`.
     fn anju_adult_after(item: &ItemName) -> (HashMap<u64, Drop>, Flowchart) {
         let flow = actor::NPC_HYLIA_049_ADULT.flow();
-        let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+        let gift = first_of(flow).unwrap();
         flow_after(flow, gift.hash(), item, false)
     }
 
@@ -734,7 +734,7 @@ mod tests {
     fn anju_promises(cuccos: Option<i32>) -> Vec<(String, String)> {
         let romfs = dev_dump().unwrap();
         let flow = crate::known::flow::MINIGAME_CATCH_CUCCO;
-        let anju = GIFTS.iter().find(|g| g.flow == flow);
+        let anju = first_of(flow);
         let hash = anju.unwrap().hash();
         let drops = HashMap::from([(hash, Drop::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());
@@ -788,9 +788,7 @@ mod tests {
     /// line's words, and its copy's.
     fn anju_adult_offers() -> Vec<(String, String)> {
         let romfs = dev_dump().unwrap();
-        let anju = GIFTS
-            .iter()
-            .find(|g| g.flow == actor::NPC_HYLIA_049_ADULT.flow());
+        let anju = first_of(actor::NPC_HYLIA_049_ADULT.flow());
         let hash = anju.unwrap().hash();
         let drops = HashMap::from([(hash, Drop::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());

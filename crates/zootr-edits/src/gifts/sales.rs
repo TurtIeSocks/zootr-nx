@@ -286,7 +286,7 @@ mod tests {
     use crate::settings::{At, Beans, Setting, Words};
 
     fn sale(flow: &str) -> (&'static Gift, &'static [Call], &'static ItemName, i32) {
-        let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+        let gift = first_of(flow).unwrap();
         let How::Sale {
             call, sold, price, ..
         } = gift.how
