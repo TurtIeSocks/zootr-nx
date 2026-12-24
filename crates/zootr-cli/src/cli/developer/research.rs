@@ -351,14 +351,14 @@ pub(super) fn logic_command(
         LogicCommand::Keys { dungeon, write, .. } => {
             let book = zootr_logic::rules::Book::load()?;
             let files = write
-                .then(|| audits::keys::files(romfs, &book))
+                .then(|| zootr_seed::key_counts::files(romfs, &book))
                 .transpose()?;
             for (path, text) in files.into_iter().flatten() {
                 let path = std::path::Path::new(zootr_logic::rules::LOGIC_DIR).join(path);
                 zootr_game::durable::replace(&path, text)?;
                 println!("{}", path.display());
             }
-            let shown = (!write).then(|| audits::keys::every(romfs, &book, dungeon));
+            let shown = (!write).then(|| zootr_seed::key_counts::every(romfs, &book, dungeon));
             for (_, rules) in shown.transpose()?.into_iter().flatten() {
                 for r in rules {
                     let Some(needs) = r.needs else { continue };

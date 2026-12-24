@@ -3,19 +3,21 @@
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
-use zootr_logic::engine::worst::{Pair, Words};
-
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::{At, NewGame};
 use zootr_ids::vocab;
+use zootr_logic::engine::worst::{Pair, Words};
 use zootr_logic::logic::Place;
 use zootr_logic::logic::scope::Scope;
 use zootr_logic::logic::worst::{Atom, Built, OPEN, SETTING, counted, graph, label};
+use zootr_logic::rules::data;
+use zootr_logic::rules::rooms::draw::Files;
 use zootr_logic::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use zootr_logic::rules::rooms::tree::DERIVED;
 use zootr_logic::rules::{Book, Ctx, Expr, NEVER, always};
-use zootr_seed::bare::{self, Bare};
+
+use crate::bare::{self, Bare};
 
 /// One node's rule: a part of the dungeon at one age.
 #[derive(Debug)]
@@ -216,16 +218,62 @@ fn entries(rules: &[Rule]) -> Vec<KeyRule> {
 /// Each dungeon's `keys.derived.toml` but the Water Temple's ([`every`]),
 /// by its path under the logic folder.
 pub fn files(romfs: &Romfs, book: &Book) -> Result<Vec<(String, String)>> {
-    let mut out = Vec::new();
-    for (dungeon, rules) in every(romfs, book, None)? {
-        let node = dungeon.name().get();
-        let place = (book.places.iter())
-            .find(|p| p.rooms.as_deref() == Some(node))
-            .with_context(|| format!("{node}: no place"))?;
-        let path = format!("{}/{KEYS}{DERIVED}", place.path());
-        out.push((path, key_rules::text(&entries(&rules))));
+    (every(romfs, book, None)?.into_iter())
+        .map(|(dungeon, rules)| Ok((path(book, dungeon)?, key_rules::text(&entries(&rules)))))
+        .collect()
+}
+
+/// Where `dungeon`'s `keys.derived.toml` is under the logic folder.
+fn path(book: &Book, dungeon: Dungeon) -> Result<String> {
+    let node = dungeon.name().get();
+    let place = (book.places.iter())
+        .find(|p| p.rooms.as_deref() == Some(node))
+        .with_context(|| format!("{node}: no place"))?;
+    Ok(format!("{}/{KEYS}{DERIVED}", place.path()))
+}
+
+/// Whether `dungeon`'s counts name a part of the map `node`: its own, or
+/// one outside that Link leaves it to, as the Spirit Temple's hands are.
+fn counts_in(book: &Book, dungeon: Dungeon, node: &str) -> bool {
+    let own = dungeon.name().get();
+    let outside = |k: &KeyRule| {
+        let map = k
+            .part
+            .split_once('#')
+            .and_then(|(map, _)| vocab::Place::from_word(map));
+        map.is_some_and(|m| m.name().get() == node)
+    };
+    own == node
+        || (book.places.iter())
+            .filter(|p| p.rooms.as_deref() == Some(own))
+            .any(|p| p.keys.iter().any(outside))
+}
+
+/// Writes the counts that name the map `node` in `files` anew, from the
+/// rest of them. `book` is what they were before an edit there.
+pub fn recount(romfs: &Romfs, book: &Book, files: &mut Files, node: &str) -> Result<()> {
+    let stale = (counted().filter(|&d| counts_in(book, d, node)))
+        .map(|d| Ok((d, path(book, d)?)))
+        .collect::<Result<Vec<_>>>()?;
+    if stale.is_empty() {
+        return Ok(());
     }
-    Ok(out)
+    // The old counts may name parts there are no more.
+    let mut rest = files.clone();
+    rest.retain(|(path, _)| stale.iter().all(|(_, old)| old != path));
+    let book = Book::from_tree(&data::pairs(&rest))?;
+    for (dungeon, path) in stale {
+        let rules = every(romfs, &book, Some(dungeon))?;
+        let (_, rules) = rules
+            .first()
+            .with_context(|| format!("{dungeon}: no rules"))?;
+        let text = key_rules::text(&entries(rules));
+        match files.iter_mut().find(|(p, _)| *p == path) {
+            Some((_, old)) => *old = text,
+            None => files.push((path, text)),
+        }
+    }
+    Ok(())
 }
 
 /// Each [`counted`] dungeon's rules, or only `only`'s when given.
@@ -260,6 +308,21 @@ pub fn every(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A dungeon's counts are the same worked out from files without them.
+    #[test]
+    fn a_recount_needs_no_older_count() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let dir = std::path::Path::new(zootr_logic::rules::LOGIC_DIR);
+        let (files, book) = zootr_logic::rules::rooms::draw::load(dir).unwrap();
+        for d in [Dungeon::ForestTemple, Dungeon::SpiritTemple] {
+            let mut after = files.clone();
+            recount(&romfs, &book, &mut after, d.name().get()).unwrap();
+            assert!(after == files, "{d}");
+        }
+    }
 
     /// Each dungeon's `keys.derived.toml` is what the calculator makes of
     /// the logic now, and every one it makes is read back as written.

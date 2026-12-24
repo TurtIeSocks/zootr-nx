@@ -103,10 +103,10 @@ const loadOutlines = kept(async (map) =>
 );
 
 /** The version of the logic dev mode reads: each new one reads again. */
-const versionOf = (s: PanelState) => s.dev.logic?.version ?? 0;
+export const versionOf = (s: PanelState) => s.dev.logic?.version ?? 0;
 
 /** The game map a panel shows at its level, if any. */
-const mapOf = (s: PanelState) =>
+export const mapOf = (s: PanelState) =>
   s.state.areas.find((a) => a.name === s.level.area)?.maps[s.level.age] ?? null;
 
 /** The floor panel `s` shows, none off a dungeon. */

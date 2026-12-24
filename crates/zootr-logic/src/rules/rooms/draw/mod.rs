@@ -5,31 +5,37 @@
 //! loses its `guess` mark. Nothing is written unless the whole tree
 //! still loads with it.
 
-use std::collections::BTreeSet;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 
 use super::edit::{LinkAt, room_at};
-use super::tree::{DRAWN, is_baseline};
-use super::{Key, Link, MAIN, Point, Room, Via, part_of, pins, room_part};
+use super::tree::DRAWN;
+use super::{Key, Link, MAIN, Room, Via, room_part};
 use crate::logic::reviewed::{cleared, guessed};
 use crate::rules::Book;
 use crate::rules::data::{self, Origin};
-use crate::rules::set::{
-    by_path_last_first, entry_at, file_at, file_or_new, quote, set_lines, write_checked,
-};
+use crate::rules::set::{by_path_last_first, entry_at, file_at, file_or_new, quote, set_lines};
 use crate::rules::switches::Switches;
 
 mod checks;
+mod clear;
 mod outline;
+mod save;
+mod zones;
 
 pub use checks::set_check;
 pub(super) use checks::set_checks;
+pub use clear::{Clears, clear, clears};
 pub use outline::{Outline, Sorted, Stands, Thing, outline_zone};
+pub use save::{Undo, save};
+pub(super) use zones::name_part;
+pub use zones::{add_zone, delete_zone, set_exit_zone};
+use zones::{standing, zone, zone_at};
 
 /// The data's files, by path, with their text.
-type Files = Vec<(String, String)>;
+pub type Files = Vec<(String, String)>;
 
 /// Fields an edit sets, each `key = value`.
 type Fields = Vec<(&'static str, String)>;
@@ -101,10 +107,14 @@ impl Edits {
     }
 
     /// Applies every change to `files` and writes the files changed.
-    fn write(self, dir: &Path, mut files: Files) -> Result<Vec<PathBuf>> {
+    fn write(self, dir: &Path, files: Files) -> Result<Vec<PathBuf>> {
+        save(dir, &files, &self.apply(files.clone())?)
+    }
+
+    /// `files` with every change made.
+    fn apply(self, mut files: Files) -> Result<Files> {
         let mut at = self.at;
         at.sort_by(|(a, ..), (b, ..)| by_path_last_first(a, b));
-        let mut changed = BTreeSet::new();
         for (o, table, op) in at {
             let i = file_at(&files, &o.path)?;
             let range = entry_at(&files[i].1, table, o.line)
@@ -114,10 +124,9 @@ impl Edits {
                 Op::Set(fields, drop) => {
                     let mut range = range;
                     for key in drop {
-                        let prefix = format!("{key} = ");
-                        while let Some(l) = range.clone().find(|&l| lines[l].starts_with(&prefix)) {
-                            lines.remove(l);
-                            range.end -= 1;
+                        while let Some(value) = value_at(&lines, range.clone(), key) {
+                            range.end -= value.len();
+                            lines.drain(value);
                         }
                     }
                     set_lines(&mut lines, range, fields);
@@ -127,19 +136,32 @@ impl Edits {
                 }
             }
             files[i].1 = lines.join("\n") + "\n";
-            changed.insert(i);
         }
         for (path, table, lines) in self.new {
             let i = file_or_new(&mut files, path, NEW);
             files[i].1 = super::write::append(&files[i].1, table, &lines);
-            changed.insert(i);
         }
-        write_checked(dir, &files, &changed.into_iter().collect::<Vec<_>>())
+        Ok(files)
     }
 }
 
+/// The lines `key`'s value takes in an entry's `range`: an array may run
+/// over several.
+fn value_at(lines: &[String], range: Range<usize>, key: &str) -> Option<Range<usize>> {
+    let prefix = format!("{key} = ");
+    let at = range.clone().find(|&l| lines[l].starts_with(&prefix))?;
+    let end = match lines[at].ends_with('[') {
+        true => range
+            .clone()
+            .skip(at - range.start)
+            .find(|&l| lines[l] == "]")?,
+        false => at,
+    };
+    Some(at..end + 1)
+}
+
 /// An entry's lines with the comment over it and one blank line beside.
-fn with_its_comment(lines: &[String], range: std::ops::Range<usize>) -> std::ops::Range<usize> {
+fn with_its_comment(lines: &[String], range: Range<usize>) -> Range<usize> {
     let (mut start, mut end) = (range.start, range.end);
     while start > 0 && lines[start - 1].trim_start().starts_with('#') {
         start -= 1;
@@ -154,7 +176,7 @@ fn with_its_comment(lines: &[String], range: std::ops::Range<usize>) -> std::ops
 }
 
 /// The tree under `dir` and the book it loads.
-pub(super) fn load(dir: &Path) -> Result<(Files, Book)> {
+pub fn load(dir: &Path) -> Result<(Files, Book)> {
     let files = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&files))?;
     Ok((files, book))
@@ -199,16 +221,20 @@ fn back<'b>(book: &'b Book, room: &Room, l: &Link) -> Result<(&'b Room, Option<(
     ))
 }
 
-/// A drawn link's lines.
-fn link_lines(from: Key, to: u32, to_part: Key, via: Via, needs: &str, why: &str) -> Vec<String> {
-    let to = match to_part {
+/// A link's `to` as a drawn file writes it.
+fn far_end(to: u32, to_part: Key) -> String {
+    match to_part {
         MAIN => to.to_string(),
         _ => quote(&room_part(to, to_part)),
-    };
+    }
+}
+
+/// A drawn link's lines.
+fn link_lines(from: Key, to: u32, to_part: Key, via: Via, needs: &str, why: &str) -> Vec<String> {
     let from = (from != MAIN).then(|| format!("from = {}", quote(&from.to_string())));
     (from.into_iter())
         .chain([
-            format!("to = {to}"),
+            format!("to = {}", far_end(to, to_part)),
             format!("needs = {}", quote(needs)),
             format!("via = {}", quote(via.word())),
             format!("why = {}", quote(why)),
@@ -337,159 +363,6 @@ pub fn delete_link(dir: &Path, at: &LinkAt) -> Result<Vec<PathBuf>> {
     edits.write(dir, files)
 }
 
-/// Adds a zone named `name` to the room at `leaf`, its spot `at`: the
-/// next key after the room's highest, never a freed one between.
-/// Returns its key.
-pub fn add_zone(dir: &Path, leaf: &str, name: &str, at: Point) -> Result<Key> {
-    let name = name.trim();
-    ensure!(!name.is_empty(), "a zone's name says something");
-    let (files, book) = load(dir)?;
-    let room = drawn(&book, leaf)?;
-    let last = room.file.parts().into_iter().max().unwrap_or(MAIN);
-    let key = Key(last.0 + 1);
-    let mut edits = Edits::default();
-    let part = format!("key = {}", quote(&key.to_string()));
-    let lines = vec![
-        part,
-        format!("at = {}", quote(&at.to_string())),
-        format!("why = {}", quote(name)),
-    ];
-    edits.add(leaf, "spots", "[[part]]", lines);
-    add_name(&mut edits, leaf, key, name);
-    edits.write(dir, files)?;
-    Ok(key)
-}
-
-/// Adds part `key`'s name to the room at `leaf`'s drawn spots.
-fn add_name(edits: &mut Edits, leaf: &str, key: Key, name: &str) {
-    let lines = vec![
-        format!("part = {}", quote(&key.to_string())),
-        format!("name = {}", quote(name)),
-    ];
-    edits.add(leaf, "spots", "[[part-name]]", lines);
-}
-
-/// Names part `key`, which has no name yet, of the moved room at `leaf`
-/// in its drawn file. Returns the files written.
-pub(super) fn name_part(
-    dir: &Path,
-    files: Files,
-    leaf: &str,
-    key: Key,
-    name: &str,
-) -> Result<Vec<PathBuf>> {
-    let mut edits = Edits::default();
-    add_name(&mut edits, leaf, key, name);
-    edits.write(dir, files)
-}
-
-/// Deletes zone `key` of the room at `leaf`: refused while a link names
-/// it, or while it's all there is of a grotto. All that stands in it
-/// goes back to the room, but a check the room holds a copy of already:
-/// the room's stays. Returns the files written.
-pub fn delete_zone(dir: &Path, leaf: &str, key: Key) -> Result<Vec<PathBuf>> {
-    let (files, book) = load(dir)?;
-    let room = drawn(&book, leaf)?;
-    ensure!(key != MAIN, "the room itself isn't a zone");
-    let part = (room.file.part.iter())
-        .find(|p| p.key == key)
-        .with_context(|| format!("{leaf} has no zone {key}"))?;
-    let n = room.file.room;
-    let naming: Vec<String> = (book.rooms.iter())
-        .filter(|r| r.node == room.node)
-        .flat_map(|r| r.file.link.iter().map(move |l| (r, l)))
-        .filter(|(r, l)| (r.file.room == n && l.from == key) || (l.to == n && l.to_part == key))
-        .map(|(r, l)| {
-            let (from, to) = (room_part(r.file.room, l.from), room_part(l.to, l.to_part));
-            format!("{from} to {to} by {}", l.via.word())
-        })
-        .collect();
-    ensure!(
-        naming.is_empty(),
-        "links name zone {key}: {}",
-        naming.join(", ")
-    );
-    let mut edits = Edits::default();
-    edits.remove(&part.origin, "[[part]]")?;
-    for name in (room.file.part_name.iter()).filter(|p| room.file.part_named(p) == Some(key)) {
-        edits.take(&name.origin, "[[part-name]]");
-    }
-    let f = &room.file;
-    let twice = |hash: u64| (f.check.iter()).any(|c| c.hash == hash && part_of(c.part) == MAIN);
-    let mut back = vec![];
-    for c in f.check.iter().filter(|c| part_of(c.part) == key) {
-        match twice(c.hash) {
-            true => edits.remove(&c.origin, "[[check]]")?,
-            false => back.push((&c.origin, "[[check]]", c.part)),
-        }
-    }
-    back.extend(f.flag.iter().map(|e| (&e.origin, "[[flag]]", e.part)));
-    back.extend(f.bean.iter().map(|e| (&e.origin, "[[bean]]", e.part)));
-    back.extend(f.rupee.iter().map(|e| (&e.origin, "[[rupee]]", e.part)));
-    back.extend(f.level.iter().map(|e| (&e.origin, "[[level]]", e.part)));
-    back.extend(f.exit.iter().map(|e| (&e.origin, "[[exit]]", e.part)));
-    back.extend(f.arrival.iter().map(|e| (&e.origin, "[[arrival]]", e.part)));
-    for (o, table, _) in (back.into_iter()).filter(|(.., p)| part_of(*p) == key) {
-        // An entry of yours says the room: with no part of its own, the
-        // drawn one's under it holds.
-        let (room, drop) = match o.path.ends_with(DRAWN) {
-            true => (vec![], vec!["part", "part-at"]),
-            false => (vec![("part", quote(&MAIN.to_string()))], vec!["part-at"]),
-        };
-        edits.change(o, table, room, drop);
-    }
-    for g in f.grotto.iter().filter(|g| g.parts.contains(&key)) {
-        // With none left, logic would lead its hole nowhere.
-        ensure!(
-            g.parts.len() > 1,
-            "zone {key} is all there is of the grotto under the hole at {}: \
-             redraw or rename it instead",
-            g.mouth
-        );
-        let rest: Vec<String> = (g.parts.iter())
-            .filter(|&&p| p != key)
-            .map(|p| quote(&p.to_string()))
-            .collect();
-        let parts = format!("[{}]", rest.join(", "));
-        edits.change(&g.origin, "[[grotto]]", vec![("parts", parts)], vec![]);
-    }
-    edits.write(dir, files)
-}
-
-/// Puts the entry at `o` in zone `zone` of `room` (the room itself for
-/// [`MAIN`]): its fields set and its keys dropped. An entry of yours
-/// pins the zone's spot beside its letter.
-fn zone(book: &Book, room: &Room, o: &Origin, zone: Key) -> Result<(Fields, Vec<&'static str>)> {
-    zone_at(book, room, o, zone, None)
-}
-
-/// [`zone`], the zone's spot `at` when the same save moves it.
-fn zone_at(
-    book: &Book,
-    room: &Room,
-    o: &Origin,
-    zone: Key,
-    at: Option<Point>,
-) -> Result<(Fields, Vec<&'static str>)> {
-    if zone == MAIN {
-        return Ok((vec![], vec!["part", "part-at"]));
-    }
-    ensure!(
-        room.file.parts().contains(&zone),
-        "{} has no zone {zone}",
-        room.leaf
-    );
-    let mut fields = vec![("part", quote(&zone.to_string()))];
-    if !is_baseline(&o.path) {
-        let spot = match at {
-            Some(at) => at,
-            None => pins::spot(&book.rooms, room, room.file.room, zone)?,
-        };
-        fields.push(("part-at", quote(&spot.to_string())));
-    }
-    Ok((fields, vec![]))
-}
-
 /// Sets switch `hash` of the room at `leaf`: its rule and its zone.
 /// Returns the files written.
 pub fn set_switch(
@@ -506,20 +379,6 @@ pub fn set_switch(
     fields.push(("needs", quote(&kept(&book, room, needs)?)));
     let mut edits = Edits::default();
     edits.change(&f.origin, "[[flag]]", fields, saved(&drop));
-    edits.write(dir, files)
-}
-
-/// Puts exit `hash` of the room at `leaf` in zone `zone_`. Returns the
-/// files written.
-pub fn set_exit_zone(dir: &Path, leaf: &str, hash: u32, zone_: Key) -> Result<Vec<PathBuf>> {
-    let (files, book) = load(dir)?;
-    let room = drawn(&book, leaf)?;
-    let e = (room.file.exit.iter())
-        .find(|e| e.hash == hash)
-        .with_context(|| format!("{leaf} has no exit {hash:08x}"))?;
-    let (fields, drop) = zone(&book, room, &e.origin, zone_)?;
-    let mut edits = Edits::default();
-    edits.change(&e.origin, "[[exit]]", fields, drop);
     edits.write(dir, files)
 }
 
@@ -542,7 +401,7 @@ pub enum Entry<'a> {
 /// Marks `entry` reviewed: it loses its `guess` mark. Returns the files
 /// written.
 pub fn review(dir: &Path, entry: &Entry) -> Result<Vec<PathBuf>> {
-    let (mut files, book) = load(dir)?;
+    let (files, book) = load(dir)?;
     let origins: Vec<&Origin> = match entry {
         Entry::Link(at) => vec![&link(drawn(&book, at.leaf)?, at)?.origin],
         Entry::Check { leaf, hash, part } => {
@@ -559,13 +418,12 @@ pub fn review(dir: &Path, entry: &Entry) -> Result<Vec<PathBuf>> {
         }
         Entry::Room(leaf) => guessed(drawn(&book, leaf)?),
     };
-    let mut changed = vec![];
+    let mut after = files.clone();
     for (path, text) in cleared(&files, &origins)? {
-        let i = file_at(&files, &path)?;
-        files[i].1 = text;
-        changed.push(i);
+        let i = file_at(&after, &path)?;
+        after[i].1 = text;
     }
-    write_checked(dir, &files, &changed)
+    save(dir, &files, &after)
 }
 
 #[cfg(test)]
@@ -574,6 +432,7 @@ mod tests {
 
     use super::super::write::{derived_scratch, scratch};
     use super::*;
+    use crate::rules::rooms::Point;
 
     /// The leaf of the moved Deku Tree's room `n`.
     pub(super) fn deku(book: &Book, n: u32) -> String {
@@ -658,251 +517,6 @@ mod tests {
             data::read(&dir).unwrap() == before,
             "the files as they were"
         );
-    }
-
-    /// A zone takes the next key, is refused deletion while a link names
-    /// it, and gives its checks back to the room when it goes.
-    #[test]
-    fn a_zone_is_added_and_deleted_once_no_link_names_it() {
-        needs_names!();
-        let dir = scratch("draw-zone");
-        let book = Book::load_from(&dir).unwrap();
-        let lobby = deku(&book, 0);
-        let room = room_at(&book, &lobby).unwrap();
-        let last = room.file.parts().into_iter().max().unwrap();
-        let check = (room.file.check.iter())
-            .find(|c| c.part.is_none())
-            .unwrap()
-            .hash;
-        let key = add_zone(&dir, &lobby, "Fake Ledge", Point([1.0, 2.0, 3.0])).unwrap();
-        assert_eq!(key, Key(last.0 + 1));
-        let at = LinkAt {
-            leaf: &lobby,
-            from: MAIN,
-            to: 0,
-            to_part: key,
-            via: Via::Climb,
-        };
-        let new = NewLink {
-            at: LinkAt { ..at },
-            needs: "always",
-            why: "Fake climb",
-            both: false,
-        };
-        add_link(&dir, &new).unwrap();
-        let own = Rule::Own {
-            needs: "bow".into(),
-            why: "Fake shot".into(),
-        };
-        set_check(&dir, &lobby, check, MAIN, &own, key).unwrap();
-        let book = Book::load_from(&dir).unwrap();
-        let room = room_at(&book, &lobby).unwrap();
-        assert_eq!(room.file.part_names().get(&key), Some(&"Fake Ledge"));
-        let c = room.file.check.iter().find(|c| c.hash == check).unwrap();
-        assert_eq!(
-            (c.part, c.needs.as_str(), c.guess),
-            (Some(key), "bow", false)
-        );
-        let err = delete_zone(&dir, &lobby, key).unwrap_err().to_string();
-        assert!(err.contains("links name zone"), "{err}");
-        delete_link(&dir, &at).unwrap();
-        delete_zone(&dir, &lobby, key).unwrap();
-        let book = Book::load_from(&dir).unwrap();
-        let room = room_at(&book, &lobby).unwrap();
-        assert!(!room.file.parts().contains(&key) && !room.file.part_names().contains_key(&key));
-        let c = room.file.check.iter().find(|c| c.hash == check).unwrap();
-        assert_eq!((c.part, c.needs.as_str()), (None, "bow"));
-        set_check(&dir, &lobby, check, MAIN, &Rule::Kind, MAIN).unwrap();
-        let book = Book::load_from(&dir).unwrap();
-        let room = room_at(&book, &lobby).unwrap();
-        let c = room.file.check.iter().find(|c| c.hash == check).unwrap();
-        assert!(!c.own(), "its kind's need again");
-    }
-
-    /// Deletes every link of `leaf`'s map that names its zone `key`.
-    fn unlink(dir: &Path, leaf: &str, key: Key) {
-        loop {
-            let book = Book::load_from(dir).unwrap();
-            let room = room_at(&book, leaf).unwrap();
-            let n = room.file.room;
-            let named = (book.rooms.iter().filter(|r| r.node == room.node)).find_map(|r| {
-                let l = (r.file.link.iter())
-                    .find(|l| (r.leaf == leaf && l.from == key) || (l.to, l.to_part) == (n, key))?;
-                Some((r.leaf.clone(), l.clone()))
-            });
-            let Some((leaf, l)) = named else { return };
-            let at = LinkAt {
-                leaf: &leaf,
-                from: l.from,
-                to: l.to,
-                to_part: l.to_part,
-                via: l.via,
-            };
-            delete_link(dir, &at).unwrap();
-        }
-    }
-
-    /// A zone added and deleted again leaves the files as they were,
-    /// whatever `stand` put in it in between.
-    fn comes_and_goes(dir: &Path, leaf: &str, stand: impl Fn(&mut Edits, &Room, String)) {
-        let before = data::read(dir).unwrap();
-        let key = add_zone(dir, leaf, "Fake Ledge", Point([1.0, 2.0, 3.0])).unwrap();
-        let (files, book) = load(dir).unwrap();
-        let mut edits = Edits::default();
-        let part = quote(&key.to_string());
-        stand(&mut edits, room_at(&book, leaf).unwrap(), part);
-        edits.write(dir, files).unwrap();
-        assert!(data::read(dir).unwrap() != before);
-        delete_zone(dir, leaf, key).unwrap();
-        assert!(data::read(dir).unwrap() == before, "{leaf}: as it was");
-    }
-
-    /// A bean, a rupee and a level standing in a zone go back to the room
-    /// with it, and so does a check, but one the room has a copy of: the
-    /// zone's goes.
-    #[test]
-    fn a_deleted_zones_things_go_back_to_the_room() {
-        needs_names!();
-        let dir = scratch("draw-zone-things");
-        let (files, book) = load(&dir).unwrap();
-        // The data's one drawn bean stands in a zone already.
-        let mut edits = Edits::default();
-        let bean = ["soil = 1", "needs = \"always\"", "why = \"Fake bean\""];
-        edits.add(
-            &deku(&book, 0),
-            "flags",
-            "[[bean]]",
-            bean.map(String::from).into(),
-        );
-        edits.write(&dir, files).unwrap();
-        let book = Book::load_from(&dir).unwrap();
-        type Things = fn(&Room) -> Vec<(&Origin, &'static str)>;
-        let kinds: [Things; 3] = [
-            |r| {
-                let own = r.file.bean.iter().filter(|e| e.part.is_none());
-                own.map(|e| (&e.origin, "[[bean]]")).collect()
-            },
-            |r| {
-                let own = r.file.rupee.iter().filter(|e| e.part.is_none());
-                own.map(|e| (&e.origin, "[[rupee]]")).collect()
-            },
-            |r| {
-                let own = r.file.level.iter().filter(|e| e.part.is_none());
-                own.map(|e| (&e.origin, "[[level]]")).collect()
-            },
-        ];
-        for things in kinds {
-            let room = (book.rooms.iter())
-                .find(|r| r.drawn && !things(r).is_empty())
-                .expect("a moved room with one of the kind");
-            comes_and_goes(&dir, &room.leaf, |edits, room, part| {
-                for (o, table) in things(room) {
-                    edits.change(o, table, vec![("part", part.clone())], vec![]);
-                }
-            });
-        }
-        comes_and_goes(&dir, &deku(&book, 0), |edits, room, part| {
-            let c = (room.file.check.iter())
-                .find(|c| c.part.is_none() && !c.own())
-                .unwrap();
-            let lines = vec![format!("hash = {}", c.hash), format!("part = {part}")];
-            edits.add(&room.leaf, "checks", "[[check]]", lines);
-        });
-    }
-
-    /// A check with an entry of yours over the drawn one leaves the zone
-    /// too.
-    #[test]
-    fn a_check_of_yours_leaves_a_deleted_zone() {
-        needs_names!();
-        let dir = scratch("draw-zone-yours");
-        let book = Book::load_from(&dir).unwrap();
-        let leaf = deku(&book, 0);
-        let room = room_at(&book, &leaf).unwrap();
-        let hash = (room.file.check.iter())
-            .find(|c| c.part.is_none() && !c.own() && c.origin.path.ends_with(DRAWN))
-            .unwrap()
-            .hash;
-        let key = add_zone(&dir, &leaf, "Fake Ledge", Point([1.0, 2.0, 3.0])).unwrap();
-        set_check(&dir, &leaf, hash, MAIN, &Rule::Kind, key).unwrap();
-        let path = dir.join(&leaf).join("checks.toml");
-        let hand = std::fs::read_to_string(&path).unwrap_or_default();
-        let entry = format!(
-            "# Fake note.\n\n[[check]]\nhash = {hash}\nneeds = \"bow\"\nwhy = \"Fake shot\"\n"
-        );
-        std::fs::write(&path, format!("{hand}{entry}")).unwrap();
-        delete_zone(&dir, &leaf, key).unwrap();
-        let book = Book::load_from(&dir).unwrap();
-        let room = room_at(&book, &leaf).unwrap();
-        let c = room.file.check.iter().find(|c| c.hash == hash).unwrap();
-        assert_eq!((part_of(c.part), c.needs.as_str()), (MAIN, "bow"));
-    }
-
-    /// A grotto of two zones loses the one deleted. Its last is refused.
-    #[test]
-    fn a_grotto_keeps_a_zone() {
-        needs_names!();
-        let dir = scratch("draw-zone-grotto");
-        let book = Book::load_from(&dir).unwrap();
-        let (leaf, key) = (book.rooms.iter().filter(|r| r.drawn))
-            .find_map(|r| {
-                let g = r.file.grotto.iter().find(|g| g.parts.len() == 1)?;
-                Some((r.leaf.clone(), g.parts[0]))
-            })
-            .expect("a moved map with a grotto");
-        comes_and_goes(&dir, &leaf, |edits, room, part| {
-            let g = (room.file.grotto.iter())
-                .find(|g| g.parts == [key])
-                .unwrap();
-            let parts = format!("[\"{key}\", {part}]");
-            edits.change(&g.origin, "[[grotto]]", vec![("parts", parts)], vec![]);
-        });
-        unlink(&dir, &leaf, key);
-        let err = delete_zone(&dir, &leaf, key).unwrap_err().to_string();
-        assert!(err.contains("all there is of the grotto"), "{err}");
-    }
-
-    /// A zone named after it was drawn, or in a hand file from before the
-    /// move, is deleted with its name.
-    #[test]
-    fn a_zone_goes_with_its_name_whichever_file_has_it() {
-        needs_names!();
-        let dir = scratch("draw-zone-name");
-        let book = Book::load_from(&dir).unwrap();
-        let leaf = deku(&book, 0);
-        let unnamed = |dir: &Path| {
-            let key = add_zone(dir, &leaf, "Fake Ledge", Point([1.0, 2.0, 3.0])).unwrap();
-            let (files, book) = load(dir).unwrap();
-            let f = &room_at(&book, &leaf).unwrap().file;
-            let name = f.part_name.iter().find(|p| f.part_named(p) == Some(key));
-            let mut edits = Edits::default();
-            edits.take(&name.unwrap().origin, "[[part-name]]");
-            edits.write(dir, files).unwrap();
-            key
-        };
-        let name = |dir: &Path, key: Key| {
-            let book = Book::load_from(dir).unwrap();
-            let f = &room_at(&book, &leaf).unwrap().file;
-            f.part_names().get(&key).map(|n| (*n).to_owned())
-        };
-        let before = data::read(&dir).unwrap();
-        let key = unnamed(&dir);
-        let wrote = crate::rules::rooms::edit::set_part_name(&dir, &leaf, key, "Fake Shelf");
-        assert!(wrote.unwrap().ends_with("spots.drawn.toml"));
-        assert_eq!(name(&dir, key).as_deref(), Some("Fake Shelf"));
-        delete_zone(&dir, &leaf, key).unwrap();
-        assert!(data::read(&dir).unwrap() == before, "as it was");
-
-        let key = unnamed(&dir);
-        let path = dir.join(&leaf).join("spots.toml");
-        let hand = std::fs::read_to_string(&path).unwrap_or_default();
-        let entry = format!(
-            "# Fake note.\n\n[[part-name]]\npart = \"{key}\"\nat = \"1,2,3\"\nname = \"Fake Shelf\"\n"
-        );
-        std::fs::write(&path, format!("{hand}{entry}")).unwrap();
-        assert_eq!(name(&dir, key).as_deref(), Some("Fake Shelf"));
-        delete_zone(&dir, &leaf, key).unwrap();
-        assert_eq!(name(&dir, key), None);
     }
 
     /// A rule typed with a switch's name is kept by the switch's hash.

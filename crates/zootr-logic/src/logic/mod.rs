@@ -36,6 +36,7 @@ mod rooms;
 pub(crate) use doorways::rooms as rooms_past_boss_door;
 pub use rooms::LEVEL;
 pub use rooms::RoomPlaces;
+pub(crate) use rooms::{Part, insides};
 mod scan;
 pub mod scope;
 mod sources;

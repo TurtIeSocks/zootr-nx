@@ -4,7 +4,7 @@
 //! from that part and lands outside ([`super::made`]). The house's part is
 //! the one its room file calls `inside-` and its id.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ounce_formats::vec3::flat;
 
@@ -18,13 +18,60 @@ use super::made::Made;
 /// Each link of a map's rooms, with the parts it joins.
 type Joined<'a> = Vec<((Part, Part), &'a Link)>;
 
+/// A house among a map's parts.
+struct House<'a> {
+    site: usize,
+    /// The part its main door opens into.
+    room: Part,
+    /// The part before that door.
+    field: Part,
+    door: &'a Link,
+    /// Every part outside it that `field` leads on to.
+    out: BTreeSet<Part>,
+    /// Every part inside it, `room` too.
+    parts: BTreeSet<Part>,
+}
+
 /// The houses of map `node`'s live rooms. One whose part the files don't
 /// have is left out, and logic leads its door nowhere.
 pub(super) fn find(node: &str, rooms: &[&Room]) -> Vec<Made> {
-    let links: Joined = (rooms.iter())
+    let links = joined(rooms);
+    // Every link between the two, its second door's too: Link takes a
+    // moved house's doors, never its old walls.
+    let crossing = |from: &BTreeSet<Part>, to: &BTreeSet<Part>| {
+        let ends = links.iter().map(|(ends, _)| *ends);
+        ends.filter(|(f, t)| from.contains(f) && to.contains(t))
+            .collect()
+    };
+    (houses(node, rooms, &links).into_iter())
+        .map(|h| Made {
+            into: Kind::Interior(Role::Into(h.site)),
+            field: h.field,
+            room: h.room,
+            cover: h.door.expr.clone(),
+            ins: crossing(&h.out, &h.parts),
+            outs: crossing(&h.parts, &h.out),
+        })
+        .collect()
+}
+
+/// Each part inside a house of map `node`, with the one its door opens
+/// into.
+pub(crate) fn insides(node: &str, rooms: &[&Room]) -> BTreeMap<Part, Part> {
+    (houses(node, rooms, &joined(rooms)).into_iter())
+        .flat_map(|h| h.parts.into_iter().map(move |part| (part, h.room)))
+        .collect()
+}
+
+/// Each link of `rooms`, with the parts it joins.
+fn joined<'a>(rooms: &[&'a Room]) -> Joined<'a> {
+    (rooms.iter())
         .flat_map(|r| r.file.link.iter().map(move |l| (r.file.room, l)))
         .map(|(room, l)| (((room, l.from), (l.to, l.to_part)), l))
-        .collect();
+        .collect()
+}
+
+fn houses<'a>(node: &str, rooms: &[&Room], links: &Joined<'a>) -> Vec<House<'a>> {
     let map = MapName::of(node);
     (here(node).filter(|&site| interiors::in_map(site, &map)))
         .filter_map(|site| {
@@ -37,23 +84,16 @@ pub(super) fn find(node: &str, rooms: &[&Room]) -> Vec<Made> {
             // several the one that asks leads in from outside.
             let asks = |l: &Link| l.needs != "always";
             let ((field, _), door) = (doors().find(|(_, l)| asks(l))).or_else(|| doors().next())?;
-            let out = past(*field, &links, &|part| part == room);
-            let mut house = past(room, &links, &|part| out.contains(&part));
-            house.extend(named(site, rooms).map(|(part, _)| part));
-            // Every link between the two, its second door's too: Link
-            // takes a moved house's doors, never its old walls.
-            let crossing = |from: &BTreeSet<Part>, to: &BTreeSet<Part>| {
-                let ends = links.iter().map(|(ends, _)| *ends);
-                ends.filter(|(f, t)| from.contains(f) && to.contains(t))
-                    .collect()
-            };
-            Some(Made {
-                into: Kind::Interior(Role::Into(site)),
-                field: *field,
+            let out = past(*field, links, &|part| part == room);
+            let mut parts = past(room, links, &|part| out.contains(&part));
+            parts.extend(named(site, rooms).map(|(part, _)| part));
+            Some(House {
+                site,
                 room,
-                cover: door.expr.clone(),
-                ins: crossing(&out, &house),
-                outs: crossing(&house, &out),
+                field: *field,
+                door,
+                out,
+                parts,
             })
         })
         .collect()
