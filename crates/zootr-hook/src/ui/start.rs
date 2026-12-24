@@ -11,10 +11,10 @@ pub const CLOSE: Buttons = Buttons::B;
 /// How long the close is held, and how long the menu may take to shut
 /// before the hook gives up.
 pub const HOLD_MS: u64 = 100;
-pub const SHUT_MS: u64 = 1000;
+const SHUT_MS: u64 = 1000;
 /// How long Link's update keeps asking while the game is busy (the menu's
 /// fade, a map load), before it drops the warp.
-pub const ASK_MS: u64 = 3000;
+const ASK_MS: u64 = 3000;
 
 /// Idle, closing the menu since `since`, or asked at `since`, for Link's
 /// update to serve. All zeros is `Idle`.

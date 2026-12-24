@@ -5,7 +5,7 @@
 
 use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
-use crate::{LIST, Shared};
+use crate::Shared;
 
 /// The seed's event that springs a trap: it makes [`SENSOR`] on Link.
 pub const EVENT: &[u8] = b"Rando_IceTrap\0";
@@ -20,9 +20,6 @@ pub const SENSOR: &str = "Sensor_Rando_IceTrap";
 /// otherwise outgrow it.
 pub const ITEM: &str = "Item_Rando_IceTrap";
 
-/// Where the count of traps waiting sits in `main`.
-pub const TRAPS: u32 = LIST + core::mem::offset_of!(Shared, traps) as u32;
-
 /// The `Frozen` bad condition's bit: `Burning` is 0, `Frozen` 1. It's up
 /// from the hit until Link breaks free (live, 2026-11-18).
 pub const FROZEN: u32 = 1 << 1;
@@ -31,7 +28,7 @@ pub const FROZEN: u32 = 1 << 1;
 /// its event starts, its bit flickers for about 1.5 s, and the break plays
 /// after (live, 2026-11-18), so neither the bit alone nor the event can
 /// say he's free.
-pub const THAW: u64 = 4;
+const THAW: u64 = 4;
 
 /// [`Shared::sensing`] while a trap's sensor is out.
 const OUT: u16 = 1;

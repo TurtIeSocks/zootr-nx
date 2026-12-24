@@ -5,17 +5,6 @@
 
 use core::sync::atomic::{AtomicU32, Ordering};
 
-use crate::{LIST, Shared};
-
-/// Where the stick word sits in `main`: the clicks so far, and [`HELD`].
-/// Only the hook writes it, on each controller read.
-pub const STICK: u32 = LIST + core::mem::offset_of!(Shared, stick) as u32;
-/// Where the buttons taken from the game sit, and the buttons held while
-/// any are: see [`Shared::takes`]. The app writes the first, marked
-/// [`BY_APP`], while the controller drives its dev panel, and reads the
-/// second.
-pub const TAKES: u32 = LIST + core::mem::offset_of!(Shared, takes) as u32;
-pub const HELD_BUTTONS: u32 = LIST + core::mem::offset_of!(Shared, held) as u32;
 /// The mark on a take that's the app's: no button's bit. The Randomizer
 /// tab's page never lets go of a take so marked, and the app never takes
 /// over one that isn't.
@@ -24,7 +13,7 @@ pub const BY_APP: u32 = 1 << 31;
 /// the mark: each controller read spends one, and the take ends when
 /// they run out. The app renews it with every read of its own, so a take
 /// it left behind (quit or crashed) frees the game in about a second.
-pub const LEASE_SHIFT: u32 = 24;
+const LEASE_SHIFT: u32 = 24;
 pub const LEASE: u32 = 0x7f << LEASE_SHIFT;
 /// What an app's take holds besides its buttons.
 pub const APP_BITS: u32 = BY_APP | LEASE;
@@ -53,7 +42,7 @@ pub const HELD: u32 = 1 << 31;
 
 /// The stick word after a controller read with the click `pressed`: held
 /// or not, and one more click when it went down.
-pub fn after_read(word: u32, pressed: bool) -> u32 {
+fn after_read(word: u32, pressed: bool) -> u32 {
     let clicks = word & !HELD;
     let clicks = match pressed && word & HELD == 0 {
         true => clicks.wrapping_add(1) & !HELD,
