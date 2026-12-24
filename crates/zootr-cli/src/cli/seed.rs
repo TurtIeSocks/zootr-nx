@@ -61,8 +61,15 @@ fn install(
         note: args.note.clone(),
     };
     let run = Run::silent().with(progress::print);
-    let (placed, behind) =
-        install::place_warned(game, seed, settings, extras, label, args.to(), run)?;
+    let order = install::Order {
+        game,
+        seed,
+        settings,
+        extras,
+        label,
+        out: args.to(),
+    };
+    let (placed, behind) = install::place_warned(order, run)?;
     behind.iter().for_each(|line| eprintln!("{line}"));
     println!("{placed}");
     if let Some(e) = placed.unrecorded {

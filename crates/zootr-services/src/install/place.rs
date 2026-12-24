@@ -193,18 +193,29 @@ fn failed(e: &anyhow::Error, clear: impl FnOnce() -> Result<()>) {
     }
 }
 
-/// Build seed `seed` from the dump `game` and put it where `out` says,
-/// steps going to `run`. Records it in the history as `label` when it went
-/// nowhere, was installed, or `out` asks.
-pub fn place(
-    game: &Path,
-    seed: u64,
-    settings: Settings,
-    extras: Extras,
-    label: Label,
-    out: Out,
-    run: Run,
-) -> Result<Placed> {
+/// A seed to build from the dump `game`, what the history calls it, and
+/// where it goes.
+pub struct Order<'a> {
+    pub game: &'a Path,
+    pub seed: u64,
+    pub settings: Settings,
+    pub extras: Extras,
+    pub label: Label,
+    pub out: Out,
+}
+
+/// Builds `order`'s seed and puts it where it says, steps going to `run`.
+/// Records it in the history when it went nowhere, was installed, or the
+/// order asks.
+pub fn place(order: Order, run: Run) -> Result<Placed> {
+    let Order {
+        game,
+        seed,
+        settings,
+        extras,
+        label,
+        out,
+    } = order;
     let config = Config::load()?;
     let (out, held) = out.or_held(&config.targets);
     let about = About {
@@ -229,16 +240,8 @@ pub fn place(
 
 /// [`place`] as the command line and the server put a seed, with a line
 /// for each target that took it whose game's build is behind its hook.
-pub fn place_warned(
-    game: &Path,
-    seed: u64,
-    settings: Settings,
-    extras: Extras,
-    label: Label,
-    out: Out,
-    run: Run,
-) -> Result<(Placed, Vec<String>)> {
-    let placed = place(game, seed, settings, extras, label, out, run)?;
+pub fn place_warned(order: Order, run: Run) -> Result<(Placed, Vec<String>)> {
+    let placed = place(order, run)?;
     let behind = (placed.took.iter())
         .filter_map(|t| crate::build::status(t).and_then(|s| s.text(&t.name)))
         .collect();

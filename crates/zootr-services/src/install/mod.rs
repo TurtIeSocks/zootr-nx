@@ -19,7 +19,7 @@ mod job;
 mod place;
 
 pub use job::{Job, Place};
-pub use place::{Out, Placed, Put, place, place_warned};
+pub use place::{Order, Out, Placed, Put, place, place_warned};
 
 /// Held while a seed is being installed, so two can't overlap.
 static INSTALLING: Mutex<()> = Mutex::new(());

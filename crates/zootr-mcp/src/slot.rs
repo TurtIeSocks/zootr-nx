@@ -20,7 +20,6 @@ use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{self, Input, Launch};
 use zootr_services::build::status;
 use zootr_services::config::{Config, TestSetup};
-use zootr_services::history::Label;
 use zootr_services::install::{self, Out};
 use zootr_services::turn::held::{self, Kept};
 use zootr_services::turn::{self, Ask};
@@ -28,7 +27,6 @@ use zootr_services::turn::{self, Ask};
 use crate::build::Build;
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
-use crate::start::numbered;
 use crate::timings::part;
 use crate::world::{Known, Seeded, World};
 
@@ -131,24 +129,18 @@ impl World for Slot {
 
     fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<Seeded> {
         self.held()?;
-        let label = Label {
-            name: checked.name.clone(),
-            note: checked.note.clone(),
-        };
-        let (seed, extras) = numbered(checked.seed, &checked.extras)?;
-        let settings = checked.settings.clone();
         let dump = Config::load()?.dump();
         let run = Run::silent();
         stopper(run.stopper());
-        let out = Out::Targets;
-        let placed = install::place(&dump, seed, settings, extras, label, out, run)?;
+        let placed = install::place(checked.order(&dump, Out::Targets)?, run)?;
         // A stale build isn't said: the bake after this rebuilds it.
         let mut warnings: Vec<String> = (placed.took.iter())
             .filter_map(|t| status(t).filter(|s| !s.stale())?.text(&t.name))
             .collect();
         ensure!(
             placed.installed,
-            "seed {seed} was built but not installed{}",
+            "seed {} was built but not installed{}",
+            placed.seed,
             (placed.running).map_or(String::new(), |t| format!(": {t} has a game up"))
         );
         warnings.extend((placed.unrecorded).map(|e| format!("not in the history: {e:#}")));
