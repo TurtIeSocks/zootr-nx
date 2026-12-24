@@ -90,6 +90,7 @@ fn nameless(quest: &Quest) -> Quest {
 mod tests {
     use super::*;
     use crate::fixture;
+    use crate::write_all;
 
     fn found(name: &str, text: &str) -> Vec<(usize, String, String)> {
         let quests = Dump::open(&fixture::dump(name)).unwrap().quests().unwrap();
@@ -122,16 +123,13 @@ MySageOfFake::Step02; SageOfFake::saved(3); Other::Step02;
     /// A workspace with `text` as one crate's source.
     fn workspace(name: &str, text: &str) -> scratch::Scratch {
         let root = scratch::dir(name);
-        for (rel, text) in [
+        let files = [
             ("crates/fake/src/a/b.rs", text),
             ("crates/fake/src/notes.txt", "SageOfFake::Step09"),
             ("crates/fake/target/x.rs", "SageOfFake::Step09"),
             ("crates/oot-api/src/lib.rs", "SageOfFake::Step09"),
-        ] {
-            let path = root.join(rel);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, text).unwrap();
-        }
+        ];
+        write_all(&root, &files);
         root
     }
 

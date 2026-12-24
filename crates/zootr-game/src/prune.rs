@@ -5,13 +5,15 @@
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Link};
 
+use crate::flows::next_of;
+
 /// Takes `e` out of every way that runs it: what ran it runs what it ran.
 /// A fork's branch left with nothing goes, and a fork left with no branch
 /// is passed straight to what its join runs.
 pub fn remove(f: &mut Flowchart, e: u16) -> Result<()> {
-    match f.events[e as usize].kind {
-        EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => bypass(f, e, next),
-        _ => Ok(()),
+    match next_of(&f.events[e as usize].kind) {
+        Some(next) => bypass(f, e, next),
+        None => Ok(()),
     }
 }
 

@@ -28,10 +28,7 @@ pub fn add_cleared_bools(root: &mut Byml, names: &[String]) -> Result<()> {
     let values: Vec<_> = (names.iter())
         .map(|n| (murmur3(n), Byml::Bool(false)))
         .collect();
-    add_unsaved(root, "Bool", &values, |e| {
-        e.get(&**field::RESET_TYPE_VALUE)
-            .is_some_and(|v| int(v).ok() == Some(ON_LOAD))
-    })
+    add_unsaved(root, "Bool", &values, |e| reset_type(e) == Some(ON_LOAD))
 }
 
 /// [`add_u64s`] for the `String64` table, each `(hash, text)`.

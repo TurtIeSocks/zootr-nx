@@ -9,7 +9,7 @@ use super::{
     ACTOR_INFO, ANIMATIONS, BUYING, GAME_ACTOR_INFO, HEAPS, MODEL_FIELDS, POUCH_ACTOR_INFO,
 };
 use crate::known::{ItemName, Name, field};
-use crate::rsdb;
+use crate::rsdb::{self, insert, number, row, row_mut};
 
 /// The deal of an item the game stores and counts no other way.
 pub const PLAIN_DEAL: &str = "None";
@@ -30,23 +30,6 @@ pub struct Tables {
     dirty: bool,
 }
 
-/// A table row's id, empty where it has none.
-pub fn row_id(row: &Byml) -> &str {
-    row.text(rsdb::ROW_ID).unwrap_or_default()
-}
-
-/// Where row `id` sits in `rows`, sorted by id.
-fn position(rows: &[Byml], id: &str) -> Result<usize> {
-    let at = rows.partition_point(|r| row_id(r) < id);
-    let found = rows.get(at).is_some_and(|r| row_id(r) == id);
-    found.then_some(at).with_context(|| format!("no row {id}"))
-}
-
-pub fn row(doc: &BymlDoc, id: &str) -> Result<BymlMap> {
-    let rows = doc.root.as_array()?;
-    Ok(rows[position(rows, id)?].as_map()?.clone())
-}
-
 /// The flow and the entry an `EventSetting` row runs.
 pub fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
     let (flow, entry) = runs(events, id)?;
@@ -55,38 +38,19 @@ pub fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
 }
 
 /// The flow an `EventSetting` row runs, and its entry when it names one:
-/// a row naming none runs the flow's first.
+/// a row naming none, or an empty one, runs the flow's first.
 pub fn runs(events: &BymlDoc, id: &str) -> Result<(String, Option<String>)> {
     let row = row(events, id)?;
-    let text = |key: &str| row.text(key).map(|s| s.to_string());
+    let text = |key: &str| {
+        let held = row.text(key).filter(|s| !s.is_empty());
+        held.map(|s| s.to_string())
+    };
     let file = text(field::FLOWCHART_FILE_NAME)
         .with_context(|| format!("{id} has no {}", field::FLOWCHART_FILE_NAME))?;
     Ok((
         ounce_formats::paths::stem(&file).to_owned(),
         text(field::ENTRY_POINT_NAME),
     ))
-}
-
-pub fn insert(doc: &mut BymlDoc, id: &str, mut row: BymlMap) -> Result<()> {
-    row.insert(rsdb::ROW_ID.into(), Byml::String(id.into()));
-    let rows = doc.root.as_mut_array()?;
-    let at = rows.partition_point(|r| row_id(r) < id);
-    ensure!(
-        rows.get(at).is_none_or(|r| row_id(r) != id),
-        "a row {id} already"
-    );
-    rows.insert(at, Byml::Map(row));
-    Ok(())
-}
-
-pub fn number(b: &Byml) -> i64 {
-    match b {
-        Byml::I32(n) => *n as i64,
-        Byml::U32(n) => *n as i64,
-        Byml::I64(n) => *n,
-        Byml::U64(n) => *n as i64,
-        _ => 0,
-    }
 }
 
 /// `row` takes `theirs`'s `fields` and heaps big enough for its model.
@@ -138,6 +102,7 @@ fn name_worn(pouch: &mut BymlMap, item: &ItemName) {
 }
 
 impl Tables {
+    /// The game's own three tables.
     pub fn load(romfs: &Romfs) -> Result<Self> {
         let load = |rel: &str| BymlDoc::parse(&romfs.read(rel)?).with_context(|| rel.to_owned());
         Ok(Self {
@@ -233,10 +198,9 @@ impl Tables {
         self.replace(name, actor)
     }
 
+    /// `actor` becomes `name`'s actor row.
     pub fn replace(&mut self, name: &str, actor: BymlMap) -> Result<()> {
-        let rows = self.actor.root.as_mut_array()?;
-        let at = position(rows, name)?;
-        rows[at] = Byml::Map(actor);
+        *row_mut(&mut self.actor, name)? = actor;
         self.dirty = true;
         Ok(())
     }
@@ -245,9 +209,7 @@ impl Tables {
     /// game asks its game actor's row, not its pack: without this a broken
     /// actor's key stays off and it stands again at the next load.
     pub fn keep_broken(&mut self, name: &str) -> Result<()> {
-        let rows = self.game.root.as_mut_array()?;
-        let at = position(rows, name)?;
-        let row = rows[at].as_mut_map()?;
+        let row = row_mut(&mut self.game, name)?;
         row.insert(field::IS_RESPAWN.get().into(), Byml::Bool(true));
         self.dirty = true;
         Ok(())
@@ -272,9 +234,7 @@ impl Tables {
     /// `name`'s actor row answers to its own name. A copied row answers to
     /// its source's, and the game asks that field who an actor is.
     pub fn name_itself(&mut self, name: &str) -> Result<()> {
-        let rows = self.actor.root.as_mut_array()?;
-        let at = position(rows, name)?;
-        let row = rows[at].as_mut_map()?;
+        let row = row_mut(&mut self.actor, name)?;
         row.insert(field::ACTOR_NAME.get().into(), Byml::String(name.into()));
         self.dirty = true;
         Ok(())
@@ -316,16 +276,12 @@ impl Tables {
             field::ADULT_EQUIPMENT,
             field::CHILD_EQUIPMENT,
         ];
-        let changed = self.edit_pouch(|row| {
-            let hit = row.text(rsdb::ROW_ID) == Some(name);
-            if hit {
-                for key in keys {
-                    row.remove(key.get());
-                }
-            }
-            hit
-        })?;
-        ensure!(changed == 1, "{name} has no pouch row");
+        let row =
+            row_mut(&mut self.pouch, name).with_context(|| format!("{name} has no pouch row"))?;
+        for key in keys {
+            row.remove(key.get());
+        }
+        self.dirty = true;
         Ok(())
     }
 
@@ -334,14 +290,10 @@ impl Tables {
         let key = field::POUCH_SPECIAL_DEAL.get();
         let deal = row(&self.pouch, like)?.get(key).cloned();
         let deal = deal.with_context(|| format!("{like} has no deal"))?;
-        let changed = self.edit_pouch(|row| {
-            let hit = row.text(rsdb::ROW_ID) == Some(name);
-            if hit {
-                row.insert(key.into(), deal.clone());
-            }
-            hit
-        })?;
-        ensure!(changed == 1, "{name} has no pouch row");
+        let row =
+            row_mut(&mut self.pouch, name).with_context(|| format!("{name} has no pouch row"))?;
+        row.insert(key.into(), deal);
+        self.dirty = true;
         Ok(())
     }
 
@@ -376,26 +328,6 @@ impl Tables {
 mod tests {
     use super::*;
     use crate::known::item;
-
-    fn rows(ids: &[&str]) -> Vec<Byml> {
-        let row = |id: &str| {
-            let mut row = BymlMap::default();
-            row.insert(rsdb::ROW_ID.into(), Byml::String(id.into()));
-            Byml::Map(row)
-        };
-        ids.iter().map(|id| row(id)).collect()
-    }
-
-    #[test]
-    fn a_missing_row_has_no_position_to_replace() {
-        let rows = rows(&["FakeA", "FakeC"]);
-        assert_eq!(position(&rows, "FakeA").unwrap(), 0);
-        assert_eq!(position(&rows, "FakeC").unwrap(), 1);
-        // Between rows and past the end, where `replace` once overwrote
-        // FakeC or indexed out of bounds.
-        assert!(position(&rows, "FakeB").is_err());
-        assert!(position(&rows, "FakeD").is_err());
-    }
 
     /// A pickup stand-in for `item`, and its pouch row.
     fn pickup(tables: &mut Tables, item: &ItemName) -> BymlMap {

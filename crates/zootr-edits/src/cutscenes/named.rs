@@ -398,10 +398,8 @@ pub(super) fn field_entry(
                 if saves.contains(&e) {
                     break e;
                 }
-                at = match &f.events[e as usize].kind {
-                    EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => *next,
-                    _ => bail!("{} branches at #{e}", FIELD_ARRIVE.1),
-                };
+                at = flows::next_of(&f.events[e as usize].kind)
+                    .with_context(|| format!("{} branches at #{e}", FIELD_ARRIVE.1))?;
             };
             let links = f.links_to(save);
             let first = crate::cut::chain(f, &rest, Some(save), |f, e| e.event(f));
@@ -563,12 +561,8 @@ mod tests {
         };
         let mut at = next;
         while let Some(e) = at.filter(|e| !saves.contains(e)) {
-            let (EventKind::Action { next, .. } | EventKind::SubFlow { next, .. }) =
-                &f.events[e as usize].kind
-            else {
-                panic!("#{e} branches before the save");
-            };
-            at = *next;
+            at = flows::next_of(&f.events[e as usize].kind)
+                .unwrap_or_else(|| panic!("#{e} branches before the save"));
         }
         assert!(
             at.is_some_and(|e| saves.contains(&e)),

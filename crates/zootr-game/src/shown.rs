@@ -64,14 +64,11 @@ impl Shown {
             Ok(v.as_string()?.to_string())
         };
         let anims = info.get(field::MODEL_VARIATION_ANIMS.get());
-        let anims = anims
-            .map(|a| a.as_array().map(<[Byml]>::to_vec))
-            .transpose()?
-            .unwrap_or_default();
+        let anims = anims.map(Byml::as_array).transpose()?;
         Ok(Self {
             project: text(field::MODEL_PROJECT_NAME)?,
             fmdb: text(field::FMDB_NAME)?,
-            variations: anims.iter().filter_map(variation).collect(),
+            variations: anims.into_iter().flatten().filter_map(variation).collect(),
         })
     }
 

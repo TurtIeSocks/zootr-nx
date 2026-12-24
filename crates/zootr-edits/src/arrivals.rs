@@ -135,7 +135,7 @@ fn find(romfs: &Romfs, flows: &Flows) -> Result<Vec<Arrival>> {
     for (name, chart) in &flows.charts {
         let flag = played_flag(name);
         if crate::cutscenes::scene_rest(name).is_none()
-            && gd.table(&flag) == Some("Bool")
+            && gd.kind_of(&flag) == Some("Bool")
             && !found.iter().any(|(_, f)| *f == flag)
             && chart
                 .events
@@ -196,7 +196,7 @@ fn skip_for(flows: &Flows, gd: &GameData, event: &str, flag: &str) -> Result<Ski
 /// played flag a BoolExp `flag` reads.
 fn settable(gd: &GameData, event: &str, flag: &str) -> Result<Option<String>> {
     let played = played_flag(event);
-    Ok(match gd.table(flag) {
+    Ok(match gd.kind_of(flag) {
         Some(t) if t == field::BOOL_EXP && gd.implied_by(flag, &played)? => Some(played),
         Some("Bool") => Some(flag.to_owned()),
         _ => None,

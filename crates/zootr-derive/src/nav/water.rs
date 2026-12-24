@@ -223,7 +223,7 @@ pub fn model_shape(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bo
 /// The box an actor's model spans, whether it has volume meshes, and
 /// their triangles: none when a mesh's can't be read.
 fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bool, Triangles)>> {
-    let Some((project, model)) = zootr_game::actors::model_file(&ActorPack::load(romfs, actor)?)?
+    let Some((project, model)) = zootr_game::actors::shown_model(&ActorPack::load(romfs, actor)?)?
     else {
         return Ok(None);
     };

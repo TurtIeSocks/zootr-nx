@@ -488,7 +488,7 @@ fn held_term(gd: &GameData, word: &str, item: &ItemName, n: i64) -> Result<Term>
                 above: Some(n - 1),
             });
         }
-        if crate::gamedata::has_flag(gd, actor) {
+        if crate::gamedata::has_got_flag(gd, actor) {
             ensure!(n == 1, "`{word}`: the game only says whether Link has it");
             return Ok(Term {
                 hash: got_key(actor),
@@ -610,8 +610,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::gamedata::{add_exps, got_flag};
-    use crate::known::field;
+    use crate::gamedata::{add_exps, got_flag, stock_flag};
     use crate::rules::Have;
     use crate::settings::{NewGame, Settings};
     use crate::world::Era;
@@ -827,7 +826,7 @@ mod tests {
         })
         .unwrap();
         let medal = crate::rules::MEDALLIONS[0];
-        let stock = format!("PouchData.{medal}.{}", field::STOCK_NUM);
+        let stock = stock_flag(medal);
         let song = got_flag(Item::ZeldasLullaby.held().unwrap());
         [&stock, &song].iter().for_each(|n| edited.learn(n));
         let text = edited.expr(&name).unwrap().unwrap();

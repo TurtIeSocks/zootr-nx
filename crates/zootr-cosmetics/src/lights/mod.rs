@@ -320,7 +320,7 @@ mod tests {
             let name = look::actor(town.n);
             let pack = &files[&ounce_romfs::pack_file(&name)];
             let pack = ounce_romfs::ActorPack::from_bytes(&name, pack.clone()).unwrap();
-            let (project, fmdb) = crate::actors::model_file(&pack).unwrap().unwrap();
+            let (project, fmdb) = crate::actors::shown_model(&pack).unwrap().unwrap();
             let physics = crate::actors::path_of(&pack, crate::actors::PHYSICS);
             assert!(physics.is_err(), "no floor of the furnace's in the air");
             let info = row(&table(ACTOR_INFO), &name).unwrap();

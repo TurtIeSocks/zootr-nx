@@ -6,7 +6,7 @@
 
 use std::fmt;
 use std::mem::offset_of;
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -447,7 +447,7 @@ impl<M: Memory> Dev<M> {
 
     /// Hand `request` to the hook and wait for its answer.
     fn send(&self, request: &Request) -> Result<Outcome> {
-        let _one = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
+        let _one = zootr_game::lock(&self.asking);
         let mail = self.mailbox();
         let field = |off: usize| mail + off as u64;
         let (ask, hour, texts) = match request {

@@ -8,7 +8,7 @@ use anyhow::Result;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::copies::{self, Sets, Shows};
+use crate::copies::{self, AnswersTo, Sets, Shows};
 use crate::holders::silver::{
     PER_PUZZLE, Puzzle, copy_of, count, full_name, numbered, pouch, rupee,
 };
@@ -79,7 +79,7 @@ pub fn write(
     }
     let shows = shows(&token, is_pouch)?;
     for (name, ..) in &copies {
-        copies::copy_showing(builder, tables, &chest, name, &shows, true)?;
+        copies::copy_showing(builder, tables, &chest, name, &shows, AnswersTo::Itself)?;
     }
     let names: Vec<_> = copies.into_iter().map(|(c, ..)| c).collect();
     tables.plain_deal(&names)

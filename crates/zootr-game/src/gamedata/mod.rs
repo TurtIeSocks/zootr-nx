@@ -3,10 +3,11 @@
 
 use std::collections::HashMap;
 use std::fmt::Display;
+use std::num::ParseIntError;
 use std::sync::RwLock;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, KEYED, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, KEYED, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -24,7 +25,7 @@ pub mod heap;
 pub use edit::*;
 
 /// The Struct holding whether Link has each item, `IsGet.ITEM`.
-pub const IS_GET: &str = "IsGet";
+const IS_GET: &str = "IsGet";
 
 const POUCH: &str = "PouchData";
 
@@ -33,12 +34,13 @@ const STOCK: &Name = field::STOCK_NUM;
 /// A GameData name's hash, or a hash as given: `0x612320f9`, or
 /// `#612320f9` as `probe data` and the live log print it.
 pub fn hash(name: &str) -> Result<u32> {
-    Ok(
-        match (name.strip_prefix("0x")).or_else(|| name.strip_prefix('#')) {
-            Some(hex) => u32::from_str_radix(hex, 16)?,
-            None => murmur3(name),
-        },
-    )
+    Ok(written_hash(name).unwrap_or_else(|| Ok(murmur3(name)))?)
+}
+
+/// The hash `text` spells out after `0x` or `#`, `None` when it has neither.
+pub fn written_hash(text: &str) -> Option<Result<u32, ParseIntError>> {
+    let hex = text.strip_prefix("0x").or_else(|| text.strip_prefix('#'))?;
+    Some(u32::from_str_radix(hex, 16))
 }
 
 /// The table of derived flags.
@@ -66,6 +68,7 @@ pub struct GameData {
 pub struct Info {
     /// The table: `Bool`, `Enum`, `Int`...
     pub kind: String,
+    /// How a value of it is edited.
     pub input: Input,
     /// `true` and `false` for a Bool, an Enum's value names in the
     /// definition's order, else empty.
@@ -157,12 +160,8 @@ impl GameData {
     /// Placements' own flags are [`GameData::key_resets`].
     pub fn resets(&self) -> impl Iterator<Item = (u32, &str, i64)> {
         self.entries.iter().map(|(&h, (table, e))| {
-            let reset = e.look(field::RESET_TYPE_VALUE);
-            (
-                h,
-                table.as_str(),
-                reset.and_then(|r| int(r).ok()).unwrap_or(0),
-            )
+            let reset = e.as_map().ok().and_then(reset_type);
+            (h, table.as_str(), reset.unwrap_or(0))
         })
     }
 
@@ -290,7 +289,7 @@ impl GameData {
     }
 
     /// [`Self::kind`] of the entry `name`.
-    pub fn table(&self, name: &str) -> Option<&str> {
+    pub fn kind_of(&self, name: &str) -> Option<&str> {
         self.kind(murmur3(name))
     }
 
@@ -396,42 +395,58 @@ fn int_of(m: &BymlMap, key: &str) -> Result<i64> {
     int(m.get(key).with_context(|| format!("no {key}"))?)
 }
 
+/// Entry `e`'s `ResetTypeValue`, when it has one that's a number.
+fn reset_type(e: &BymlMap) -> Option<i64> {
+    int(e.get(&**field::RESET_TYPE_VALUE)?).ok()
+}
+
 /// The value that says Link holds an actor: its pouch's `StockNum`, or
 /// `IsGet` for what the pouch doesn't keep.
 pub fn held_key(gd: &GameData) -> Result<impl Fn(&str) -> u32 + use<>> {
     let stock: HashMap<u32, u32> = stock_keys(gd)?.into_iter().collect();
-    Ok(move |actor: &str| match stock.get(&murmur3(actor)) {
-        Some(&k) => k,
-        None => got_key(actor),
-    })
+    Ok(move |actor: &str| held_in(&stock, actor))
+}
+
+/// [`held_key`]'s value for `actor`, from [`stock_keys`] already read.
+pub fn held_in(stock: &HashMap<u32, u32>, actor: &str) -> u32 {
+    let count = stock.get(&murmur3(actor)).copied();
+    count.unwrap_or_else(|| got_key(actor))
 }
 
 /// Each pouch actor's hash and the hash of its `StockNum` Int.
 pub fn stock_keys(gd: &GameData) -> Result<Vec<(u32, u32)>> {
+    (gd.members(murmur3(POUCH))?.into_iter())
+        .map(|(actor, entry)| Ok((actor, stock_num(gd, actor, entry)?)))
+        .collect()
+}
+
+/// The hash of the `StockNum` in `actor`'s pouch struct `entry`.
+fn stock_num(gd: &GameData, actor: u32, entry: u32) -> Result<u32> {
     let stock = murmur3(STOCK);
-    let mut keys = Vec::new();
-    for (actor, entry) in gd.members(murmur3(POUCH))? {
-        let found = gd.members(entry)?.into_iter().find(|&(m, _)| m == stock);
-        keys.push((
-            actor,
-            found
-                .with_context(|| format!("{actor:08x} has no {STOCK}"))?
-                .1,
-        ));
-    }
-    Ok(keys)
+    let found = gd.members(entry)?.into_iter().find(|&(m, _)| m == stock);
+    let (_, value) = found.with_context(|| format!("{actor:08x} has no {STOCK}"))?;
+    Ok(value)
 }
 
 /// The hash of `item`'s pouch count, when it has one. Songs and the like
 /// are owned by their `IsGet` alone.
 pub fn stock(gd: &GameData, item: &ItemName) -> Result<Option<u32>> {
     let hash = murmur3(item);
-    Ok((stock_keys(gd)?.into_iter()).find_map(|(a, s)| (a == hash).then_some(s)))
+    let mut pouch = gd.members(murmur3(POUCH))?.into_iter();
+    let found = pouch.find(|&(actor, _)| actor == hash);
+    found
+        .map(|(actor, entry)| stock_num(gd, actor, entry))
+        .transpose()
 }
 
 /// The name of `item`'s `IsGet`, which says Link has had one.
 pub fn got_flag(item: impl Display) -> String {
     format!("{IS_GET}.{item}")
+}
+
+/// The name of `item`'s pouch count, its `StockNum`.
+pub fn stock_flag(item: impl Display) -> String {
+    format!("{POUCH}.{item}.{STOCK}")
 }
 
 /// The hash of `item`'s [`got_flag`].
@@ -445,7 +460,7 @@ pub fn got_item(name: &str) -> Option<&str> {
 }
 
 /// Whether the game has an `IsGet` flag for `item`.
-pub fn has_flag(gd: &GameData, item: &ItemName) -> bool {
+pub fn has_got_flag(gd: &GameData, item: &ItemName) -> bool {
     gd.kind(got_key(item)).is_some()
 }
 
@@ -570,7 +585,8 @@ mod tests {
 
     /// Where the castle's quest step is saved.
     fn castle() -> String {
-        format!("Step_{}", crate::known::flow::GOTO_HYRULE_CASTLE)
+        let castle = crate::known::flow::GOTO_HYRULE_CASTLE;
+        format!("{}{castle}", crate::game::SAVED)
     }
 
     #[test]

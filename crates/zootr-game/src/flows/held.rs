@@ -14,6 +14,14 @@ pub fn string(s: &str) -> Value {
     Value::String(vec![s.into()])
 }
 
+/// What an action or call runs next, `None` when `kind` is neither.
+pub fn next_of(kind: &EventKind) -> Option<Option<u16>> {
+    match kind {
+        EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => Some(*next),
+        _ => None,
+    }
+}
+
 /// [`params_of`], to change.
 pub fn params_mut(kind: &mut EventKind) -> &mut Params {
     match kind {

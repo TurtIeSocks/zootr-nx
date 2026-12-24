@@ -46,8 +46,7 @@ impl Dump {
     /// Every quest, each step named.
     pub fn quests(&self) -> Result<Quests> {
         let data = self.table(GAME_DATA)?;
-        let enums = data.as_map()?.get("Data").context("no Data")?;
-        let enums = enums.as_map()?.get("Enum").context("no Enum")?.as_array()?;
+        let enums = field(field(&data, "Data")?, "Enum")?.as_array()?;
         let mut quests = Quests::new();
         for row in self.table(QUESTS)?.as_array()? {
             let id = field(row, "__RowId")?.as_string()?;

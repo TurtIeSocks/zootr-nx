@@ -4,6 +4,9 @@ use std::fmt::Write;
 
 use ounce_formats::{EventKind, Flowchart, Params, Value};
 
+use super::params_of;
+
+/// A param's value on one line.
 pub fn value(v: &Value) -> String {
     let list = |items: Vec<String>| match items.len() {
         1 => items.into_iter().next().unwrap(),
@@ -20,6 +23,7 @@ pub fn value(v: &Value) -> String {
     }
 }
 
+/// Params on one line, `key=value` with spaces between.
 pub fn params(p: &Params) -> String {
     p.iter()
         .map(|(k, v)| format!("{k}={}", value(v)))
@@ -137,26 +141,21 @@ pub fn strings(flow: &Flowchart) -> Vec<&str> {
     let mut out = vec![flow.name.as_str()];
     out.extend(flow.entry_points.iter().map(|e| e.name.as_str()));
     for e in &flow.events {
-        match &e.kind {
-            EventKind::Action { params, .. } | EventKind::Switch { params, .. } => {
-                collect(params, &mut out)
-            }
-            EventKind::SubFlow {
-                params,
-                flowchart,
-                entry_point,
-                ..
-            }
-            | EventKind::SubFlowSwitch {
-                params,
-                flowchart,
-                entry_point,
-                ..
-            } => {
-                collect(params, &mut out);
-                out.extend([flowchart.as_str(), entry_point.as_str()]);
-            }
-            _ => {}
+        if let Some(params) = params_of(&e.kind) {
+            collect(params, &mut out);
+        }
+        if let EventKind::SubFlow {
+            flowchart,
+            entry_point,
+            ..
+        }
+        | EventKind::SubFlowSwitch {
+            flowchart,
+            entry_point,
+            ..
+        } = &e.kind
+        {
+            out.extend([flowchart.as_str(), entry_point.as_str()]);
         }
     }
     out

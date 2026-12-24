@@ -47,10 +47,13 @@ impl About<'_> {
     }
 
     /// `run`, also logged to a new `generate-<time>.log` beside the live
-    /// logs, or where [`Run::logging_in`] says. A log that can't be opened
+    /// logs, or where [`Run::in_log_dir`] says. A log that can't be opened
     /// is left out, with a warning.
     pub fn log(&self, run: Run) -> Run {
-        match run.logs().map_or_else(logging::logs, |d| Ok(d.to_owned())) {
+        match run
+            .log_dir()
+            .map_or_else(logging::logs, |d| Ok(d.to_owned()))
+        {
             Ok(dir) => self.log_in(run, &dir, platform::home().as_deref()),
             Err(e) => {
                 log::warn!("no folder for the run's log: {e:#}");
@@ -78,7 +81,7 @@ impl About<'_> {
             let _ = writeln!(file.lock().unwrap(), "{text}");
         };
         self.lines().iter().for_each(|l| write(l));
-        run.logged_to(path).with(move |e| {
+        run.with_log_file(path).with(move |e| {
             if let Some(l) = line(e) {
                 write(&l);
             }
@@ -112,8 +115,8 @@ mod tests {
             game: Path::new("fake.nup"),
             folders: vec![],
         };
-        let run = about.log(Run::silent().logging_in(&dir));
-        assert_eq!(run.log().and_then(Path::parent), Some(&*dir));
+        let run = about.log(Run::silent().in_log_dir(&dir));
+        assert_eq!(run.log_file().and_then(Path::parent), Some(&*dir));
     }
 
     #[test]
@@ -136,7 +139,7 @@ mod tests {
         run.step(Step::Checks).unwrap();
         let err = anyhow::anyhow!("broke at {}", home.join("x").display());
         run.end(&Err::<(), _>(err));
-        let text = std::fs::read_to_string(run.log().unwrap()).unwrap();
+        let text = std::fs::read_to_string(run.log_file().unwrap()).unwrap();
         let tilde = |rest: &str| Path::new("~").join(rest).display().to_string();
         assert!(!text.contains(&*home.to_string_lossy()), "{text}");
         assert!(

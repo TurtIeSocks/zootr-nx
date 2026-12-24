@@ -24,7 +24,7 @@ use crate::actors::{CopyFile, Tables, raw};
 use crate::checks::{self, DROP_ACTOR, GYAML};
 #[cfg(any(test, feature = "fixture"))]
 use crate::copies::as_credits;
-use crate::copies::{Sets, copy, own_pack, pointed};
+use crate::copies::{AnswersTo, Sets, copy, own_pack, pointed};
 use crate::dungeon::Dungeon;
 use crate::keys::copies::{copied_as, copy_text};
 use crate::keys::{
@@ -262,22 +262,50 @@ pub fn write(
         let place = KeyPlace::from(d);
         let tint = key_color(place).with_context(|| format!("no color for {d}"))?;
         let name = small.paint(builder, place.number(), tint)?;
-        copy(builder, tables, &chest, &chest_key(d), &name, false)?;
-        copy(builder, tables, &floor, &ItemName::of(&name), &name, false)?;
+        copy(
+            builder,
+            tables,
+            &chest,
+            &chest_key(d),
+            &name,
+            AnswersTo::Template,
+        )?;
+        copy(
+            builder,
+            tables,
+            &floor,
+            &ItemName::of(&name),
+            &name,
+            AnswersTo::Template,
+        )?;
         let model = ring_of(builder, place, tint)?;
         if modes.copies() {
-            copy(builder, tables, &chest, &ring(d), &model, true)?;
+            copy(builder, tables, &chest, &ring(d), &model, AnswersTo::Itself)?;
         }
         if bosses.has(d) {
             let model = boss_look.paint(builder, place.number(), tint)?;
-            copy(builder, tables, &boss_chest, &boss(d), &model, true)?;
+            copy(
+                builder,
+                tables,
+                &boss_chest,
+                &boss(d),
+                &model,
+                AnswersTo::Itself,
+            )?;
         }
     }
     let place = KeyPlace::Fortress;
     small.paint(builder, place.number(), FORTRESS_COLOR)?;
     if fortress {
         let model = ring_of(builder, place, FORTRESS_COLOR)?;
-        copy(builder, tables, &chest, &self::fortress(), &model, true)?;
+        copy(
+            builder,
+            tables,
+            &chest,
+            &self::fortress(),
+            &model,
+            AnswersTo::Itself,
+        )?;
     }
     uncounted(tables, bosses, modes.copies(), fortress)
 }

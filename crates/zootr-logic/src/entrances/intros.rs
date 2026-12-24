@@ -272,7 +272,7 @@ mod tests {
                 "{way:?}"
             );
             if let Some(flag) = flag {
-                assert_eq!(gd.table(&flag), Some("Bool"), "{flag}");
+                assert_eq!(gd.kind_of(&flag), Some("Bool"), "{flag}");
             }
         }
     }

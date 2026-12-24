@@ -12,7 +12,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use super::look::RELIEF;
 use super::model;
 use crate::actors::Tables;
-use crate::copies::{self, Sets, Shows};
+use crate::copies::{self, AnswersTo, Sets, Shows};
 use crate::keys::SMALL;
 use crate::known::{ActorName, ItemName, actor, item, ours};
 use crate::made::Made;
@@ -62,7 +62,14 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     )?;
     let key = ActorPack::load(romfs, SMALL)?;
     let shows = ActorPack::load(romfs, POSED)?;
-    copies::copy_showing(builder, tables, &key, PIECE, &own(&shows)?, true)?;
+    copies::copy_showing(
+        builder,
+        tables,
+        &key,
+        PIECE,
+        &own(&shows)?,
+        AnswersTo::Itself,
+    )?;
     tables.plain_deal(&[*PIECE])
 }
 

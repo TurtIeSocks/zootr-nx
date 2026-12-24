@@ -39,6 +39,7 @@ pub fn pack_actors(romfs: &Romfs) -> Result<Vec<String>> {
     Ok(names)
 }
 
+/// How the maps use one flag.
 #[derive(Default)]
 pub struct Usage {
     /// Actors that exist while the flag is set.
@@ -67,6 +68,7 @@ pub fn set_in(chart: &Flowchart) -> impl Iterator<Item = &str> {
     })
 }
 
+/// What the maps and flows say of the game's flags.
 pub struct Survey {
     pub gamedata: GameData,
     pub presence: BTreeMap<String, Usage>,
@@ -86,12 +88,13 @@ fn learn_all(gd: &mut GameData, v: &Byml) {
 fn learn(gd: &mut GameData, s: &str) {
     gd.learn(s);
     // Quest step enums are named after their challenge.
-    gd.learn(&format!("Step_{s}"));
+    gd.learn(&format!("{}{s}", crate::game::SAVED));
     // The game sets an event's played flag, named after the event.
     gd.learn(&played_flag(s));
 }
 
 impl Survey {
+    /// Reads every map and `flows`.
     pub fn load(romfs: &Romfs, flows: &Flows) -> Result<Self> {
         let mut gamedata = GameData::load(romfs)?;
         let mut presence = BTreeMap::<String, Usage>::new();
@@ -144,7 +147,7 @@ impl Survey {
     /// One line on what `flag` is: its expression, its setters, or that
     /// nothing in the data sets it.
     pub fn describe(&self, flag: &str) -> Result<String> {
-        let table = (self.gamedata.table(flag))
+        let table = (self.gamedata.kind_of(flag))
             .map_or_else(|| format!("not in {}", field::GAME_DATA), str::to_owned);
         if let Some(expr) = self.gamedata.expr(flag)? {
             return Ok(format!("{table}: {expr}"));

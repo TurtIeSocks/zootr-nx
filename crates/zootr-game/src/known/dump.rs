@@ -64,7 +64,7 @@ const MODELS: [&Name; 11] = [
     field::PLAYER_ADULT_02_ANIMATION,
     item::HOOKSHOT.name(),
     // The Hookshot's clips.
-    &crate::n!(0x0bbaec72e3086989),
+    field::HOOKSHOT_ANIMATION,
     item::BOTTLE_FAIRY.name(),
     item::MEDAL_FOREST.name(),
     item::OBJ_DUNGEON_SMALL_KEY.name(),

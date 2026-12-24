@@ -690,7 +690,7 @@ mod tests {
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
         for twin in &twins.twins {
             let flag = played_flag(&twin.base);
-            assert_eq!(gd.table(&flag), Some("Bool"), "{flag}");
+            assert_eq!(gd.kind_of(&flag), Some("Bool"), "{flag}");
         }
     }
 

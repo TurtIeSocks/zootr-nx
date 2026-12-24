@@ -116,7 +116,7 @@ pub(super) fn plan_give(gd: &GameData, item: &ItemName, count: i32) -> Result<Ve
     // Swords and shields have neither, and the starting inventory's items
     // are known to grant.
     let givable = stock.is_some()
-        || gamedata::has_flag(gd, item)
+        || gamedata::has_got_flag(gd, item)
         || Item::all_slots().any(|(_, a)| starting::chest_item(a) == item);
     if !givable {
         let items = crate::find::listed(gd);

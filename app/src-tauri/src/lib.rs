@@ -1,7 +1,7 @@
 //! The zootr window: Tauri commands over the crates below.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use anyhow::{Context, bail};
 use baked::Icons;
@@ -12,6 +12,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::{collect_commands, collect_events};
 use zootr_edits::inventory;
+use zootr_game::lock as lock_kept;
 use zootr_game::platform;
 use zootr_game::progress::{self, Run};
 use zootr_ids::settings::SettingDef;
@@ -150,12 +151,6 @@ fn lock_fresh<T: Default>(held: &Mutex<T>) -> MutexGuard<'_, T> {
         *fresh = T::default();
         fresh
     })
-}
-
-/// Locks `held`, which stays usable wherever a panic left it and which
-/// nothing could build again, so a poisoned one is taken as it is.
-fn lock_kept<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
-    held.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The check hash `s` writes, as the pages send one: a JavaScript number

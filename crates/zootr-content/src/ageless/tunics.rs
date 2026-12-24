@@ -103,7 +103,7 @@ pub fn write(
     for (adult, mark, tunic, palette) in TUNICS.iter().filter(|(a, ..)| worn.contains(a)) {
         let tunic = tunic.or(cloth(palette.word())?);
         let name = child_name(adult)?;
-        let model = model_file(&name, actor::PLAYER_CHILD.get());
+        let model = model_file(&name, actor::PLAYER_CHILD);
         builder.add(&model, &cloth_only(&child, *mark)?, MODEL)?;
         let tiles = CLOTH.iter().map(|path| (path, tunic.cloth));
         for (path, color) in tiles.chain([(&VEST, tunic.vest)]) {

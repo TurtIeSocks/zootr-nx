@@ -13,7 +13,7 @@ use crate::gamedata::GameData;
 use crate::known::field;
 use crate::plain::Plain;
 use crate::saved::{PLAY_TIME, Reads, Saved};
-use crate::{clock, durable, rng, value};
+use crate::{clock, durable, value};
 
 /// Slot `n`'s save under a save folder.
 pub fn slot_file(dir: &Path, n: u8) -> PathBuf {
@@ -42,6 +42,7 @@ pub fn slots(dir: &Path) -> Result<Vec<u8>> {
     Ok(slots)
 }
 
+/// The save file at `path`, read and parsed.
 pub fn load(path: &Path) -> Result<Save> {
     let read = std::fs::read(path).with_context(|| format!("reading {}", path.display()));
     read.and_then(Save::parse).context(Plain(
@@ -131,6 +132,7 @@ impl Change {
         }
     }
 
+    /// `hash` of table `kind` changing as `change` says, named from `gd`.
     pub fn new(gd: &GameData, hash: u32, kind: &str, change: impl Into<String>) -> Self {
         Self {
             hash,
@@ -286,25 +288,6 @@ pub fn newest(dir: &Path) -> Result<Option<PathBuf>> {
     Ok(slot.map(|n| slot_file(dir, n)))
 }
 
-/// The slot under `dir` written last, if it was written at or after
-/// `since` (the installed seed's install time): an older one belongs to
-/// another seed.
-pub fn newest_since(dir: &Path, since: Option<u32>) -> Result<Option<PathBuf>> {
-    Ok(newest(dir)?.filter(|s| written_since(s, since)))
-}
-
-/// Whether `path` was written at or after `since`, in Unix seconds. With no
-/// time, every save counts.
-pub fn written_since(path: &Path, since: Option<u32>) -> bool {
-    let Some(since) = since else {
-        return true;
-    };
-    let at = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(since.into());
-    std::fs::metadata(path)
-        .and_then(|m| m.modified())
-        .is_ok_and(|m| m >= at)
-}
-
 /// Each save as last read, to diff the next write against.
 #[derive(Default)]
 pub struct Watcher {
@@ -389,7 +372,7 @@ pub fn write(path: &Path, save: &Save) -> Result<PathBuf> {
 /// older one: a second write inside the same second gets `-1`, `-2` and on,
 /// so the first backup keeps the save from before any edit.
 fn back_up(path: &Path) -> Result<PathBuf> {
-    back_up_as(path, rng::time_seed() / 1_000_000_000)
+    back_up_as(path, clock::now())
 }
 
 /// [`back_up`] at the second `secs`. The backup keeps the save's
@@ -432,6 +415,7 @@ pub struct Edit {
 }
 
 impl Edit {
+    /// Set `hash`, not an array, to `value`.
     pub fn new(hash: u32, value: impl Into<String>) -> Self {
         Self {
             hash,
@@ -500,13 +484,6 @@ mod tests {
     use super::*;
     use crate::saved;
 
-    fn unix_now() -> u32 {
-        SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .unwrap()
-            .as_secs() as u32
-    }
-
     #[test]
     fn an_entry_reads_as_its_own_type_from_a_save() {
         let mut text = b"FakeHill_Child".to_vec();
@@ -523,31 +500,6 @@ mod tests {
         assert_eq!(map.as_deref(), Some("FakeHill_Child"));
         assert_eq!(read(&save, Saved::<saved::Bool>::at(1)), None, "an Int");
         assert_eq!(read(&save, Saved::<saved::Int>::at(9)), None);
-    }
-
-    #[test]
-    fn a_save_counts_from_the_install_on() {
-        let dir = scratch::dir("zootr-since");
-        std::fs::create_dir_all(&dir).unwrap();
-        let save = dir.join("progress.sav");
-        std::fs::write(&save, b"save").unwrap();
-        let now = unix_now();
-        assert!(written_since(&save, None));
-        assert!(written_since(&save, Some(now - 60)));
-        assert!(!written_since(&save, Some(now + 60)));
-        assert!(!written_since(&dir.join("gone.sav"), Some(0)));
-    }
-
-    #[test]
-    fn the_newest_save_counts_only_once_played_since_the_install() {
-        let dir = scratch::dir("zootr-newest");
-        let save = slot_file(&dir, 1);
-        std::fs::create_dir_all(save.parent().unwrap()).unwrap();
-        std::fs::write(&save, b"save").unwrap();
-        let now = unix_now();
-        assert_eq!(newest_since(&dir, None).unwrap(), Some(save.clone()));
-        assert_eq!(newest_since(&dir, Some(now - 60)).unwrap(), Some(save));
-        assert_eq!(newest_since(&dir, Some(now + 60)).unwrap(), None);
     }
 
     #[test]

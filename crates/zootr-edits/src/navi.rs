@@ -239,10 +239,8 @@ fn is_framing(flow: &Flowchart, e: u16) -> bool {
 /// talks. `None` is the end of the flow.
 fn past(flow: &Flowchart, mut at: u16, talks: &BTreeSet<u16>) -> Result<Option<u16>> {
     for _ in 0..flow.events.len() {
-        let next = match &flow.events[at as usize].kind {
-            EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => *next,
-            _ => bail!("talk {at} has no next"),
-        };
+        let next = flows::next_of(&flow.events[at as usize].kind)
+            .with_context(|| format!("talk {at} has no next"))?;
         match next {
             Some(n) if talks.contains(&n) => at = n,
             _ => return Ok(next),

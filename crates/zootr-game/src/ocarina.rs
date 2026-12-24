@@ -59,5 +59,5 @@ impl Models {
 
 /// Whether `params` sets `key` to `value`.
 fn holds(params: &Params, key: &Name, value: Value) -> bool {
-    params.iter().any(|(k, v)| k == key.get() && *v == value)
+    flows::held(params, key.get()) == Some(&value)
 }

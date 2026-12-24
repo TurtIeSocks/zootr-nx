@@ -213,7 +213,7 @@ fn stump(data: Vec<u8>) -> Result<Vec<u8>> {
 /// Fado waits at the stump while Link holds the Odd Powder and not Cojiro,
 /// Grog the rest of the time: each stands there while Link holds his item.
 pub fn by_pouch(root: &mut Byml) -> Result<()> {
-    let stock = |item: &Name| murmur3(format!("PouchData.{item}.{}", field::STOCK_NUM));
+    let stock = |item: &Name| murmur3(gamedata::stock_flag(item));
     let powder_alone = [
         Op::IntIs(stock(item::COJIRO_CUCCO), 0),
         Op::IntAbove(stock(item::ODD_POWDER), 0),
@@ -402,8 +402,8 @@ mod tests {
         let waits = |gd: &GameData| gd.expr(FADO_WAITS).unwrap().unwrap();
         let vanilla = waits(&GameData::load(&romfs).unwrap());
         assert!(vanilla.contains(SubEventGetSwordBigGoron::Step04.name()));
-        let stock = |item: &Name| format!("PouchData.{item}.{}", field::STOCK_NUM);
-        let (cojiro, powder) = (stock(item::COJIRO_CUCCO), stock(item::ODD_POWDER));
+        let cojiro = gamedata::stock_flag(item::COJIRO_CUCCO);
+        let powder = gamedata::stock_flag(item::ODD_POWDER);
         let mut gd = GameData::edited(&romfs, by_pouch).unwrap();
         gd.learn(&cojiro);
         gd.learn(&powder);

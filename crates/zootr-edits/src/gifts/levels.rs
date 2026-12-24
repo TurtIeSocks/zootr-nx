@@ -500,11 +500,7 @@ pub(super) mod tests {
                 .map(|(e, _)| e)
                 .collect();
             for &g in &grants {
-                let next = flow.events[g as usize].kind.clone();
-                let after = match next {
-                    EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => next,
-                    _ => None,
-                };
+                let after = crate::flows::next_of(&flow.events[g as usize].kind).flatten();
                 let reached = flows::reachable_avoiding(&flow, after, guard);
                 let twice: Vec<_> = grants.iter().filter(|e| reached.contains(e)).collect();
                 assert!(twice.is_empty(), "{}: #{g} then {twice:?}", flow.name);

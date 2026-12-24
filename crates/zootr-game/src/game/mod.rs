@@ -20,7 +20,7 @@ mod release;
 pub mod version;
 #[cfg(any(test, feature = "fixture"))]
 pub use dev::*;
-pub use oot_dump::{TITLE, UPDATE};
+pub use oot_dump::{SAVED, TITLE, UPDATE};
 #[cfg(any(test, feature = "fixture"))]
 pub use release::dumped_main;
 pub use release::{Release, main_image, main_nso};
@@ -167,7 +167,7 @@ fn open(path: &Path) -> Result<Arc<Dump>> {
     let key = fs::metadata(path)
         .ok()
         .map(|m| (path.to_owned(), m.len(), m.modified().ok()));
-    let kept = || OPENED.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = || crate::lock(&OPENED);
     if let Some((opened, dump)) = &*kept()
         && Some(opened) == key.as_ref()
     {
@@ -223,7 +223,7 @@ pub fn prepare(path: &Path, release: Option<Release>, run: &Run) -> Result<Romfs
             Romfs::open(out)?.over(nup, dir)
         }
     };
-    crate::known::found(&romfs);
+    crate::known::names_from(&romfs);
     Ok(romfs)
 }
 

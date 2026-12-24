@@ -16,6 +16,7 @@ use super::{
 use crate::copies::Shows;
 use crate::known::{self, ActorName, Name, actor};
 use crate::n;
+use crate::paths;
 use crate::plain_name;
 use crate::textures;
 
@@ -47,7 +48,7 @@ pub fn model(read: Read, actor: &str, vanilla: &str) -> String {
             plain_name(&shows.project) && plain_name(&shows.fmdb),
             "{actor} names a model outside Model/"
         );
-        let path = format!("Model/{}.{}.bfres.zs", shows.project, shows.fmdb);
+        let path = paths::model_file(&shows.project, &shows.fmdb);
         read(&path)?;
         Ok(path)
     };

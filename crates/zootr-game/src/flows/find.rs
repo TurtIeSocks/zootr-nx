@@ -159,6 +159,7 @@ pub fn reachable_avoiding(
     seen
 }
 
+/// Whether a call from `flow` naming `named` stays in `flow`.
 pub fn is_local(flow: &Flowchart, named: &str) -> bool {
     callee(&flow.name, named) == flow.name
 }

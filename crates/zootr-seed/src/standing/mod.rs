@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::entrances::Spawns;
 use crate::gamedata::GameData;
-use crate::gamedata::{got_key, has_flag, held_key};
+use crate::gamedata::{got_key, has_got_flag, held_key};
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::kept_as;
@@ -153,7 +153,7 @@ impl Standing {
             .collect();
         let got = (keys.iter())
             .map(|(a, k)| (a, k, kept_as(gd, a)))
-            .filter(|(_, k, kept)| **k == got_key(kept) || has_flag(gd, kept))
+            .filter(|(_, k, kept)| **k == got_key(kept) || has_got_flag(gd, kept))
             .map(|(a, _, kept)| (a.to_string(), got_key(kept)))
             .collect();
         let mut events = Event::all()?;

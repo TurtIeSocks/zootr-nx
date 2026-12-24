@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
+use oot_dump::in_word;
 use serde::Deserialize;
 
 /// The prefixes the game's identifiers start with.
@@ -96,7 +97,6 @@ fn is_name(word: &str) -> bool {
 /// (`Item_FakeBow`) makes a test's name read as made up, and one marked
 /// `Rando` names an actor of our own.
 fn names_in(line: &str) -> Vec<String> {
-    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let mut found = Vec::new();
     for prefix in PREFIXES {
         for (at, _) in line.match_indices(prefix) {
@@ -104,10 +104,10 @@ fn names_in(line: &str) -> Vec<String> {
             let Some(rest) = after.strip_prefix('_') else {
                 continue;
             };
-            if before.ends_with(word) {
+            if before.ends_with(in_word) {
                 continue;
             }
-            let end = rest.find(|c: char| !word(c)).unwrap_or(rest.len());
+            let end = rest.find(|c| !in_word(c)).unwrap_or(rest.len());
             let made_up =
                 (rest[..end].split('_')).any(|p| p.starts_with("Fake") || p.starts_with("Rando"));
             if is_name(&rest[..end]) && !made_up {
@@ -118,29 +118,17 @@ fn names_in(line: &str) -> Vec<String> {
     found
 }
 
-/// The files with `extension` under `dir`. A link is never followed: the
-/// checkout may be someone's branch, and a link could lead out of it or
-/// back into itself.
-pub(crate) fn files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) -> Result<()> {
-    let listing = || format!("listing {}", dir.display());
-    for entry in std::fs::read_dir(dir).with_context(listing)? {
-        let entry = entry.with_context(listing)?;
-        let path = entry.path();
-        let name = entry.file_name();
-        // The entry's own type, not what a link points at.
-        let kind = entry.file_type().with_context(listing)?;
-        if kind.is_dir() {
-            if name != "target"
-                && name != "node_modules"
-                && !name.to_string_lossy().starts_with('.')
-            {
-                files(&path, extension, out)?;
-            }
-        } else if kind.is_file() && path.extension().is_some_and(|e| e == extension) {
-            out.push(path);
-        }
-    }
-    Ok(())
+/// The files with `extension` under `folder` of the checkout at `root`, but
+/// for those in builds and dot folders.
+pub(crate) fn source(root: &Path, folder: &str, extension: &str) -> Result<Vec<(String, PathBuf)>> {
+    let entered = |rel: &str| {
+        let name = rel.rsplit('/').next().unwrap_or(rel);
+        name != "target" && name != "node_modules" && !name.starts_with('.')
+    };
+    let wanted = Some(std::ffi::OsStr::new(extension));
+    let mut found = oot_dump::files(root, folder, entered)?;
+    found.retain(|(_, path)| path.extension() == wanted);
+    Ok(found)
 }
 
 /// Each scanned file under `root` as `(relative path, text)`, sorted. Fails
@@ -150,7 +138,7 @@ fn scanned_texts(root: &Path, lists: &Lists) -> Result<Vec<(String, String)>> {
     let mut paths = Vec::new();
     for Scanned { folder, extension } in &lists.scanned {
         let before = paths.len();
-        files(&root.join(folder), extension, &mut paths)?;
+        paths.extend(source(root, folder, extension)?);
         ensure!(
             paths.len() > before,
             "`{folder}` has no .{extension} file to scan"
@@ -158,9 +146,7 @@ fn scanned_texts(root: &Path, lists: &Lists) -> Result<Vec<(String, String)>> {
     }
     paths.sort();
     let mut out = Vec::new();
-    for path in paths {
-        let rel = path.strip_prefix(root).unwrap_or(&path);
-        let rel = rel.to_string_lossy().replace('\\', "/");
+    for (rel, path) in paths {
         let skipped = lists.own_examples.iter().chain(&lists.no_dump);
         if skipped.into_iter().any(|p| rel.starts_with(p.as_str())) {
             continue;
@@ -189,15 +175,12 @@ pub(crate) fn each_line(
 /// The identifier-shaped words in `line` with an underscore, as written:
 /// `[A-Z][A-Za-z0-9]*(_[A-Za-z0-9]+)+`, whole (not part of a longer word).
 fn underscored_words(line: &str) -> Vec<&str> {
-    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let shaped = |w: &str| {
         w.starts_with(|c: char| c.is_ascii_uppercase())
             && w.contains('_')
             && w.split('_').skip(1).all(|part| !part.is_empty())
     };
-    line.split(|c: char| !word(c))
-        .filter(|w| shaped(w))
-        .collect()
+    line.split(|c| !in_word(c)).filter(|w| shaped(w)).collect()
 }
 
 /// The words of `line` that `in_dump` says are names in the dump, unless

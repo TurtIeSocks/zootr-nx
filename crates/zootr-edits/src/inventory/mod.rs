@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use crate::checks::{self, ItemCheck};
 use crate::dungeon::Dungeon;
-use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_keys};
+use crate::gamedata::{GameData, got_flag, got_key, has_got_flag, held_in, stock_keys};
 use crate::grid::{CHECKS_ONLY, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys::{self, KeyPlace};
 use crate::known::{ItemName, field, item};
@@ -180,8 +180,7 @@ impl Inventory {
 
     fn build(gd: GameData, found: &[ItemCheck]) -> Result<Self> {
         let stock: HashMap<u32, u32> = stock_keys(&gd)?.into_iter().collect();
-        let key = held_key(&gd)?;
-        let keys = actors().map(|a| (a, key(a))).collect();
+        let keys = actors().map(|a| (a, held_in(&stock, a))).collect();
         let owned = actors()
             .filter_map(|a| {
                 let count = *stock.get(&murmur3(a))?;
@@ -361,7 +360,7 @@ pub fn with_ours(romfs: &Romfs) -> Result<GameData> {
 /// a shop gives as an actor of its own, the one Link wears (the Goron
 /// Bracelet's gauntlets).
 pub fn kept_as<'a>(gd: &GameData, actor: &'a ItemName) -> &'a ItemName {
-    match has_flag(gd, actor) {
+    match has_got_flag(gd, actor) {
         true => actor,
         false => crate::starting::cell_name(actor),
     }
@@ -631,8 +630,8 @@ pub(super) mod tests {
         let gd = GameData::load(&romfs).unwrap();
         assert_eq!(stock(&gd, item::BOOMERANG).unwrap(), Some(0xa1d7_6d31));
         assert_eq!(stock(&gd, item::MELODY_SUN_SONG).unwrap(), None);
-        assert!(has_flag(&gd, item::MELODY_SUN_SONG));
-        assert!(!has_flag(&gd, &ItemName::of("Item_A")));
+        assert!(has_got_flag(&gd, item::MELODY_SUN_SONG));
+        assert!(!has_got_flag(&gd, &ItemName::of("Item_A")));
     }
 
     #[test]

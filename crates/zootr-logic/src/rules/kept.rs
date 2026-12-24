@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use anyhow::{Context, Error, Result};
 use serde::Serialize;
@@ -75,7 +75,7 @@ impl Kept {
     /// Held after a panic too: what's kept changes only once new logic has
     /// loaded, so a load that panicked left it whole.
     fn held(&self) -> MutexGuard<'_, Held> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        zootr_game::lock(&self.0)
     }
 
     /// The logic from the files just `read`.

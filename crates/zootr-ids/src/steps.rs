@@ -35,8 +35,9 @@ pub const QUIET: &Name = field::IS_IGNORE_CHALLENGE_PROGRESS_UI;
 pub const BANC: &FlowName = scene::SY_BANC_CHANGE_GO;
 pub const ENTRY: &EntryName = entry::ENTRY_POINT0;
 pub const IS_BOOL: (&ActorName, &EntryName) = (actor::GAME_DATA_ACTOR, entry::EVENT_QUERY_IS_BOOL);
-/// The challenge's saved step, an Enum whose values are its steps.
-pub const SAVED: &str = "Step_";
+/// The prefix of a challenge's saved step, an Enum whose values are its
+/// steps.
+pub use zootr_game::game::SAVED;
 
 /// The quest flow, which holds the shape of each event the steps copy.
 pub fn template(romfs: &Romfs) -> Result<Flowchart> {

@@ -95,7 +95,7 @@ pub fn unopened<T>(f: impl FnOnce() -> T) -> T {
 
 /// Names come from `romfs`, once it has opened. The first call wins: one
 /// dump per process.
-pub fn found(romfs: &Romfs) {
+pub fn names_from(romfs: &Romfs) {
     let _ = ROMFS.set(romfs.clone());
 }
 
@@ -236,7 +236,7 @@ impl Name {
         #[cfg(any(test, feature = "fixture"))]
         if !UNOPENED.get() {
             let missing = MISSING.get_or_init(Default::default);
-            let mut missing = missing.lock().unwrap_or_else(|e| e.into_inner());
+            let mut missing = crate::lock(missing);
             return missing
                 .entry(self.0)
                 .or_insert_with(|| self.placeholder().leak());
@@ -319,10 +319,15 @@ mod tests {
 
     #[test]
     fn a_name_sits_in_one_list() {
+        // A drop table named for its actor is that actor's name too.
+        const OWN: &str = "drop_table::OBJ_GERUDO_COW_BONE_DECORATION_A_01";
+        let others = ["field", "drop_table", "menu", "pane", "texture"];
         let mut lists: HashMap<u64, Vec<String>> = HashMap::new();
-        for (list, ident, hash) in all_of(SORTED.into_iter().chain(["field"])) {
-            let at = lists.entry(hash).or_default();
-            at.push(format!("{list}::{ident}"));
+        for (list, ident, hash) in all_of(SORTED.into_iter().chain(others)) {
+            let at = format!("{list}::{ident}");
+            if at != OWN {
+                lists.entry(hash).or_default().push(at);
+            }
         }
         lists.retain(|_, at| at.len() > 1);
         assert!(lists.is_empty(), "{lists:#?}");
@@ -355,7 +360,7 @@ mod tests {
             return;
         };
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
-        let flag = |hash| lookup(hash).is_some_and(|n| gd.table(n).is_some());
+        let flag = |hash| lookup(hash).is_some_and(|n| gd.kind_of(n).is_some());
         // Two are spelled in the dump only in parts, so nothing reads them here.
         sorted_right("flag", flag, |hash| lookup(hash).is_some() && !flag(hash));
     }

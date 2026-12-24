@@ -324,10 +324,7 @@ pub enum RoomEntry {
 
 /// `0x1a2b3c4d`, `#1a2b3c4d` or decimal.
 fn flag_hash(s: &str) -> Result<u32, std::num::ParseIntError> {
-    match s.strip_prefix("0x").or_else(|| s.strip_prefix('#')) {
-        Some(hex) => u32::from_str_radix(hex, 16),
-        None => s.parse(),
-    }
+    zootr_game::gamedata::written_hash(s).unwrap_or_else(|| s.parse())
 }
 
 #[cfg(test)]

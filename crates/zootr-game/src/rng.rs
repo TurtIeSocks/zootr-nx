@@ -1,9 +1,11 @@
 //! Seeded RNG. Our own SplitMix64 rather than `rand`, so a seed produces the
 //! same shuffle forever, whatever crate versions do.
 
+/// A seeded stream of random numbers.
 pub struct Rng(u64);
 
 impl Rng {
+    /// The stream `seed` starts.
     pub fn new(seed: u64) -> Self {
         Self(seed)
     }
@@ -15,6 +17,7 @@ impl Rng {
         Self::new(seed ^ id.rotate_left(32))
     }
 
+    /// The stream's next number.
     pub fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;

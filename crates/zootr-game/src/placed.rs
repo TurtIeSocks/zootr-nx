@@ -85,16 +85,17 @@ pub fn placed_by_map(
     keep: impl Fn(&str) -> bool,
 ) -> Result<BTreeMap<String, Vec<Placement>>> {
     let mut found: BTreeMap<String, Vec<Placement>> = BTreeMap::new();
+    let files = banc_files(romfs)?;
     let mut seen = HashSet::new();
-    for rel in banc_files(romfs)?.iter().filter(|rel| keep(rel)) {
+    for rel in files.iter().filter(|rel| keep(rel)) {
         let map = map_of(rel);
         let doc = load_banc(romfs, rel)?;
-        for a in actors(&doc.root)? {
-            let hash = hash_of(a);
-            if hash.is_none_or(|h| seen.insert((map.to_owned(), h))) {
-                let all = found.entry(map.to_owned()).or_default();
-                all.push(Placement::read(a));
-            }
+        let new: Vec<_> = (actors(&doc.root)?.iter())
+            .filter(|a| hash_of(a).is_none_or(|h| seen.insert((map, h))))
+            .map(Placement::read)
+            .collect();
+        if !new.is_empty() {
+            found.entry(map.to_owned()).or_default().extend(new);
         }
     }
     Ok(found)

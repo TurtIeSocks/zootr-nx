@@ -45,11 +45,6 @@ pub fn slot_entry() -> String {
     crate::pouch::Pouch::expansion_entry(SLOT)
 }
 
-/// The save entry counting the game's Kokiri Wallet.
-fn stock_entry() -> String {
-    format!("PouchData.{SHOWS}.{}", field::STOCK_NUM)
-}
-
 /// The opening's writes: the rupee slot emptied, the Kokiri Wallet's
 /// count zeroed, and the rupees set to the start's `rupees`. A new game
 /// is given the Kokiri Wallet before the opening, and with Full Wallets
@@ -68,7 +63,7 @@ fn opening_writes(rupees: i32) -> [opening::Write; 3] {
             slot_entry(),
             flows::string(""),
         ),
-        single(int, stock_entry(), Value::Int(vec![0])),
+        single(int, gamedata::stock_flag(SHOWS), Value::Int(vec![0])),
         single(
             int,
             flag::PLAYER_STATUS_CURRENT_RUPEE.get().into(),
@@ -237,7 +232,7 @@ mod tests {
         let hash = |s: &str| murmur3(s);
         // As `zootr save show` reads a fresh save (2026-11-29).
         assert_eq!(hash(&slot_entry()), crate::saved::WALLET.id());
-        assert_eq!(hash(&stock_entry()), 0x1d74617e);
+        assert_eq!(hash(&gamedata::stock_flag(SHOWS)), 0x1d74617e);
     }
 
     #[test]

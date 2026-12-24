@@ -112,16 +112,12 @@ pub fn junk<'a>(
 fn is_junk(romfs: &Romfs, item: &ItemName) -> Result<bool> {
     static KEPT: PerDump<Arc<Mutex<HashMap<ItemName, bool>>>> = PerDump::new();
     let kept = KEPT.get(romfs, || Ok(Default::default()))?;
-    let known = |kept: &Mutex<HashMap<ItemName, bool>>| {
-        let kept = kept.lock().unwrap_or_else(|e| e.into_inner());
-        kept.get(item).copied()
-    };
+    let known = |kept: &Mutex<HashMap<ItemName, bool>>| zootr_game::lock(kept).get(item).copied();
     if let Some(junk) = known(&kept) {
         return Ok(junk);
     }
     let junk = crate::items::get(romfs, item)?.is_some_and(|i| JUNK.contains(&i.category()));
-    let mut kept = kept.lock().unwrap_or_else(|e| e.into_inner());
-    kept.insert(*item, junk);
+    zootr_game::lock(&kept).insert(*item, junk);
     Ok(junk)
 }
 

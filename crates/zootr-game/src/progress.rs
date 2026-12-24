@@ -10,6 +10,8 @@ use std::time::Instant;
 use anyhow::{Result, anyhow};
 use serde::Serialize;
 
+use crate::lock;
+
 /// The steps of generating and installing a seed, in order, and the one
 /// of rebuilding a game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -26,6 +28,7 @@ pub enum Step {
     Rebuilding,
 }
 
+/// Every step, in the order a run takes them.
 pub const STEPS: [Step; 8] = [
     Step::Dump,
     Step::Checks,
@@ -38,6 +41,7 @@ pub const STEPS: [Step; 8] = [
 ];
 
 impl Step {
+    /// What the step is doing, as shown.
     pub fn name(self) -> &'static str {
         match self {
             Step::Dump => "reading the dump",
@@ -60,6 +64,7 @@ pub struct Named {
     pub name: &'static str,
 }
 
+/// Every step with its name, in order.
 pub fn names() -> Vec<Named> {
     (STEPS.into_iter())
         .map(|step| Named {
@@ -164,6 +169,7 @@ pub fn caught<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
 pub struct Stopper(Arc<AtomicBool>);
 
 impl Stopper {
+    /// Ask the run to stop.
     pub fn stop(&self) {
         self.0.store(true, Ordering::Relaxed);
     }
@@ -188,27 +194,27 @@ pub struct Run {
     stop: Stopper,
     started: Instant,
     now: Mutex<Now>,
-    log: Option<PathBuf>,
+    log_file: Option<PathBuf>,
     /// The folder its log goes in, when not the config's logs folder.
-    logs: Option<PathBuf>,
+    log_dir: Option<PathBuf>,
 }
 
 impl Run {
-    /// No sinks and never stopped, for tests and the sweep.
+    /// A run with no sinks yet.
     pub fn silent() -> Run {
         Run {
             sinks: Vec::new(),
             stop: Stopper::default(),
             started: Instant::now(),
             now: Mutex::default(),
-            log: None,
-            logs: None,
+            log_file: None,
+            log_dir: None,
         }
     }
 
     /// This run, its log kept in `dir` instead of the config's logs folder.
-    pub fn logging_in(mut self, dir: &Path) -> Run {
-        self.logs = Some(dir.to_owned());
+    pub fn in_log_dir(mut self, dir: &Path) -> Run {
+        self.log_dir = Some(dir.to_owned());
         self
     }
 
@@ -218,22 +224,23 @@ impl Run {
         self
     }
 
-    /// The folder its log goes in, when [`Run::logging_in`] named one.
-    pub fn logs(&self) -> Option<&Path> {
-        self.logs.as_deref()
+    /// The folder its log goes in, when [`Run::in_log_dir`] named one.
+    pub fn log_dir(&self) -> Option<&Path> {
+        self.log_dir.as_deref()
     }
 
     /// This run, its log kept at `path`.
-    pub fn logged_to(mut self, path: PathBuf) -> Run {
-        self.log = Some(path);
+    pub fn with_log_file(mut self, path: PathBuf) -> Run {
+        self.log_file = Some(path);
         self
     }
 
     /// The run's log file, if it has one.
-    pub fn log(&self) -> Option<&Path> {
-        self.log.as_deref()
+    pub fn log_file(&self) -> Option<&Path> {
+        self.log_file.as_deref()
     }
 
+    /// A handle that stops this run.
     pub fn stopper(&self) -> Stopper {
         self.stop.clone()
     }
@@ -254,7 +261,7 @@ impl Run {
     /// Start a step. Errors with `Stopped` once a stop was asked.
     pub fn step(&self, step: Step) -> Result<()> {
         self.check()?;
-        let mut now = self.now.lock().unwrap();
+        let mut now = lock(&self.now);
         self.close(&mut now);
         now.step = Some((step, Instant::now()));
         now.reached.push(step);
@@ -271,29 +278,29 @@ impl Run {
     /// What the current step is doing now: "try 3 of 20".
     pub fn detail(&self, text: impl Into<String>) {
         let text = text.into();
-        self.now.lock().unwrap().detail = text.clone();
+        lock(&self.now).detail = text.clone();
         self.send(StepEvent::Detail { text });
     }
 
     /// The target the mod is written for next.
     pub fn target(&self, name: &str) {
-        self.now.lock().unwrap().target = name.to_owned();
+        lock(&self.now).target = name.to_owned();
     }
 
     /// Notes that writing replaced a mod folder: a failure from here on
     /// leaves the targets holding a mix of seeds.
     pub fn mark_replaced(&self) {
-        self.now.lock().unwrap().replaced = true;
+        lock(&self.now).replaced = true;
     }
 
     /// Whether writing replaced a mod folder.
     pub fn replaced(&self) -> bool {
-        self.now.lock().unwrap().replaced
+        lock(&self.now).replaced
     }
 
     /// Whether `step` has started.
     pub fn reached(&self, step: Step) -> bool {
-        self.now.lock().unwrap().reached.contains(&step)
+        lock(&self.now).reached.contains(&step)
     }
 
     /// A checkpoint inside a long step. Errors with `Stopped` too.
@@ -306,7 +313,7 @@ impl Run {
 
     /// Ends the run: the last step's time, and done, failed or stopped.
     pub fn end(&self, result: &Result<impl Sized>) {
-        self.close(&mut self.now.lock().unwrap());
+        self.close(&mut lock(&self.now));
         let end = match result {
             Ok(_) => End::Done,
             Err(e) => match stopped(e) {
@@ -353,6 +360,17 @@ pub fn print(event: &StepEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sink_that_panicked_leaves_the_run_usable() {
+        let run = Run::silent().with(|e| {
+            let began = matches!(e, StepEvent::Began { .. });
+            assert!(!began, "a sink that panics");
+        });
+        let started = std::thread::scope(|s| s.spawn(|| run.step(Step::Writing)).join());
+        assert!(started.is_err());
+        assert!(run.reached(Step::Writing));
+    }
 
     /// A run whose events land in the returned list.
     fn heard() -> (Run, Arc<Mutex<Vec<StepEvent>>>) {

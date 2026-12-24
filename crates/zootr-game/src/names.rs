@@ -15,10 +15,8 @@ use crate::known::{ItemName, field, item, ours};
 pub const TEXT: &str = "Mals/USen.Product.110.sarc.zs";
 pub const AREAS: &str = "LocationMsg/Location.msbt";
 pub const ITEMS: &str = "ActorMsg/PouchContent.msbt";
-/// Actor prefixes that mean nothing to a player.
-/// Longest first: our own items (`Item_Rando_`) have no game text to name
-/// them, and the prefix says nothing to a player.
-const PREFIXES: [&str; 4] = ["Item_Rando_", "Item_", "TBox_", "Obj_"];
+/// The actor prefixes to strip from a name, longest first.
+const PREFIXES: [&str; 4] = [MADE, "Item_", "TBox_", "Obj_"];
 
 /// Items whose game text names something else: Ruto's Letter goes by its
 /// bottle's name, a Gold Skulltula Token by `Token`.
@@ -28,7 +26,7 @@ const OWN: [(&ItemName, &str); 2] = [
 ];
 
 /// What the game's text calls its areas and items. How a seed deals them
-/// is [`crate::seed_names::SeedNames`]'s.
+/// is zootr-seed's.
 pub struct Names {
     areas: HashMap<String, String>,
     items: HashMap<ItemName, String>,
@@ -144,9 +142,8 @@ pub fn name_label(romfs: &Romfs, item: &ItemName) -> Result<Option<String>> {
     let Some(param) = ActorPack::load(romfs, item)?.actor_param()? else {
         return Ok(None);
     };
-    let label =
-        component(&param, field::ACTOR_NAME_REF).map(|r| format!("{}_Name", paths::stem(r)));
-    Ok(label)
+    let named = component(&param, field::ACTOR_NAME_REF);
+    Ok(named.map(|r| copies::label(&ItemName::of(paths::stem(r)))))
 }
 
 #[cfg(test)]

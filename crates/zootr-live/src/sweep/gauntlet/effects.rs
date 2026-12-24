@@ -69,7 +69,7 @@ impl Checks {
                     vec![stock.with_context(|| format!("{counted} has no count"))?]
                 }
                 Effect::Level => (progressive::line(&item).into_iter().flatten())
-                    .filter(|(_, pouch)| gamedata::has_flag(gd, pouch))
+                    .filter(|(_, pouch)| gamedata::has_got_flag(gd, pouch))
                     .map(|(_, pouch)| live::hash(&got_flag(pouch)))
                     .collect::<Result<_>>()?,
             };

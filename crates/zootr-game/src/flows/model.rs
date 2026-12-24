@@ -4,7 +4,7 @@
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Actor, EventKind, Flowchart, Link, Params, Value};
 
-use super::{running, set, string};
+use super::{next_of, running, set, string};
 use crate::known::{ActorName, EntryName, Name, actor, entry, field};
 
 /// Adds or removes a pouch item, e.g. Saria's ocarina.
@@ -17,7 +17,7 @@ pub const GRANT: (&ActorName, &EntryName) = (
 pub const ACTOR: &Name = field::ACTOR;
 
 /// How many a `GRANT` adds, or takes when negative.
-pub const NUM: &str = "Num";
+pub const NUM: &Name = field::NUM;
 
 /// The param naming the GameData entry an event reads or sets.
 pub const GAME_DATA: &Name = field::GAME_DATA_NAME;
@@ -84,6 +84,7 @@ pub const GREATER: u32 = 2;
 pub const BANC_CHANGE: (&ActorName, &EntryName) =
     (actor::GAME_SYSTEM_ACTOR, entry::EVENT_RESERVE_BANC_CHANGE);
 
+/// The setter of a GameData Bool.
 pub const SET_BOOL: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
     entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
@@ -124,11 +125,8 @@ pub fn set_after(
 /// Set Bool `name` to true right after the action or call at `at`,
 /// modelled on the flow's first Bool set.
 pub fn set_true_after(flow: &mut Flowchart, at: u16, name: &str) -> Result<()> {
-    let (EventKind::Action { next, .. } | EventKind::SubFlow { next, .. }) =
-        flow.events[at as usize].kind
-    else {
-        bail!("{} event {at} is neither an action nor a call", flow.name);
-    };
+    let next = next_of(&flow.events[at as usize].kind)
+        .with_context(|| format!("{} event {at} is neither an action nor a call", flow.name))?;
     let mark = set_true(flow, name, next)?;
     flow.link(Link::Next(at), Some(mark))
 }
@@ -280,6 +278,7 @@ pub struct Bools {
 }
 
 impl Bools {
+    /// Models `flow`'s first Bool question and first Bool set.
     pub fn load(flow: &Flowchart) -> Result<Self> {
         Ok(Self {
             is_bool: Model::first(flow, IS_BOOL)?,

@@ -76,7 +76,7 @@ fn a_written_placement_waits_only_on_flags_the_seed_has() {
                 continue;
             };
             out += usize::from(gate.flag == crate::checks::NEVER);
-            if gd.table(&gate.flag).is_none() {
+            if gd.kind_of(&gate.flag).is_none() {
                 unknown.push(format!("{rel}: {gate}"));
             }
         }

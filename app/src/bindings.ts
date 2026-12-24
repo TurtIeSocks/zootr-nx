@@ -2071,6 +2071,7 @@ export type IconSize = "Small" | "Medium" | "Large";
 export type Info = {
 	/**  The table: `Bool`, `Enum`, `Int`... */
 	kind: string,
+	/**  How a value of it is edited. */
 	input: Input,
 	/**
 	 *  `true` and `false` for a Bool, an Enum's value names in the
