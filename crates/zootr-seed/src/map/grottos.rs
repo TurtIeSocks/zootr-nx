@@ -10,6 +10,7 @@ use anyhow::Result;
 use ounce_formats::vec3::dist;
 use serde::{Deserialize, Serialize};
 
+use crate::known::MapName;
 use crate::rules::Book;
 use crate::rules::rooms::{Check, Grotto, Key, Part, UNDER};
 
@@ -56,8 +57,8 @@ struct Held<'a> {
 #[derive(Debug, Default)]
 pub struct Grottos {
     pub pins: Vec<GrottoPin>,
-    checks: HashMap<(String, u64), String>,
-    stones: HashMap<(String, u64), String>,
+    checks: HashMap<(MapName, u64), String>,
+    stones: HashMap<(MapName, u64), String>,
 }
 
 impl Grottos {
@@ -86,7 +87,7 @@ impl Grottos {
             checks,
         } in maps
         {
-            let map = crate::world::plain_map(node);
+            let map = MapName::of(crate::world::plain_map(node));
             for g in grottos {
                 let Some(land) = g.parts.first() else {
                     continue;
@@ -116,7 +117,7 @@ impl Grottos {
                         let id = format!("{map}#{land}");
                         out.pins.push(GrottoPin {
                             id: id.clone(),
-                            map: map.to_owned(),
+                            map: map.to_string(),
                             at: mouth,
                             on: on.collect(),
                         });
@@ -124,11 +125,11 @@ impl Grottos {
                     }
                 };
                 for &hash in &g.checks {
-                    let key = (map.to_owned(), hash);
+                    let key = (map, hash);
                     out.checks.entry(key).or_insert_with(|| id.clone());
                 }
                 for &s in &g.stones {
-                    let key = (map.to_owned(), s);
+                    let key = (map, s);
                     out.stones.entry(key).or_insert_with(|| id.clone());
                 }
             }
@@ -147,15 +148,15 @@ impl Grottos {
     }
 
     /// The grotto holding check `hash` in `map`, the map drawing it.
-    pub fn check(&self, map: &str, hash: u64) -> Option<String> {
-        self.checks.get(&(map.to_owned(), hash)).cloned()
+    pub fn check(&self, map: &MapName, hash: u64) -> Option<String> {
+        self.checks.get(&(*map, hash)).cloned()
     }
 
     /// The grotto a check standing at `at` in `map` stands in, though
     /// derive puts it in none: the one whose floor it stands nearest,
     /// within [`STRAY`] of a spot on it and [`STRAY_HEIGHT`] of its
     /// height, and more than [`UNDER`] under its mouth.
-    pub fn under(&self, map: &str, at: [f32; 3]) -> Option<String> {
+    pub fn under(&self, map: &MapName, at: [f32; 3]) -> Option<String> {
         let near = |g: &GrottoPin| {
             (g.on.iter())
                 .filter(|o| (o[1] - at[1]).abs() <= STRAY_HEIGHT)
@@ -163,14 +164,14 @@ impl Grottos {
                 .fold(f32::MAX, f32::min)
         };
         (self.pins.iter())
-            .filter(|g| g.map == map && at[1] < g.at[1] - UNDER && near(g) <= STRAY)
+            .filter(|g| g.map == *map && at[1] < g.at[1] - UNDER && near(g) <= STRAY)
             .min_by(|a, b| near(a).total_cmp(&near(b)))
             .map(|g| g.id.clone())
     }
 
     /// The grotto holding the gossip stone `name` in `map`.
-    pub fn stone(&self, map: &str, name: &str) -> Option<String> {
-        let key = (map.to_owned(), crate::known::hash(name));
+    pub fn stone(&self, map: &MapName, name: &str) -> Option<String> {
+        let key = (*map, crate::known::hash(name));
         self.stones.get(&key).cloned()
     }
 }
@@ -185,7 +186,7 @@ pub fn grottos() -> Result<&'static Grottos> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{MapName, map};
+    use crate::known::map;
     use ounce_formats::vec3::flat;
 
     /// The word naming a grotto's checks.
@@ -295,22 +296,20 @@ mod tests {
             [[1.0, 80.0, 3.0], [2.0, 80.0, 4.0], [9.0, 80.0, 4.0]]
         );
         assert_eq!(g.checks_in("FakeVillage_Adult#h"), [5, 6]);
+        let village = MapName::of("FakeVillage_Adult");
+        assert_eq!(g.check(&village, 6).as_deref(), Some("FakeVillage_Adult#h"));
         assert_eq!(
-            g.check("FakeVillage_Adult", 6).as_deref(),
+            g.stone(&village, "FakeStone").as_deref(),
             Some("FakeVillage_Adult#h")
         );
         assert_eq!(
-            g.stone("FakeVillage_Adult", "FakeStone").as_deref(),
-            Some("FakeVillage_Adult#h")
-        );
-        assert_eq!(
-            g.check("FakeVillage_Adult_Alternative", 6),
+            g.check(&crate::world::alternative_map(&village), 6),
             None,
             "keyed by the drawn map"
         );
         // A check derive puts in no grotto is in the one whose floor it
         // stands on, under its mouth, and in none on the surface.
-        let under = |at| g.under("FakeVillage_Adult", at);
+        let under = |at| g.under(&village, at);
         assert_eq!(
             under([39.0, 80.0, 5.0]).as_deref(),
             Some("FakeVillage_Adult#d")
@@ -418,7 +417,7 @@ mod tests {
                 held.filter(|&&h| !seen.insert(h))
                     .map(|h| format!("{} {h}", room.node)),
             );
-            let here = (placed.get(&room.node).into_iter().flatten())
+            let here = (placed.get(&MapName::of(&room.node)).into_iter().flatten())
                 .filter(|p| **mouth == p.name)
                 .map(|p| p.pose.at);
             for at in here {

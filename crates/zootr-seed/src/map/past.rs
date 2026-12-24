@@ -14,6 +14,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use super::pins::Pin;
+use crate::known::MapName;
 
 /// Where derive writes the walked pins: this checkout's copy of the file
 /// the map reads.
@@ -38,7 +39,7 @@ pub struct Past {
     /// The map placing it, drawn, and where it stands there: x, y (up), z
     /// in m. The file writes the map as the rule files' place word.
     #[serde(with = "place")]
-    pub map: String,
+    pub map: MapName,
     /// Its room's number among its map's: checks whose rooms share floor
     /// share one ([`room_id`]).
     pub room: u32,
@@ -50,7 +51,7 @@ pub struct Past {
 
 /// The name of `map`'s room `n` past its picture's edge: its room plan's
 /// area, which its pins name.
-pub fn room_id(map: &str, n: u32) -> String {
+pub fn room_id(map: &MapName, n: u32) -> String {
     format!("{map}#past-{n}")
 }
 
@@ -59,16 +60,18 @@ pub fn room_id(map: &str, n: u32) -> String {
 mod place {
     use serde::{Deserialize, Deserializer, Serializer, de::Error, ser};
 
+    use crate::known::MapName;
     use crate::vocab::{self, Place};
 
-    pub fn serialize<S: Serializer>(map: &str, s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(map: &MapName, s: S) -> Result<S::Ok, S::Error> {
         let place = Place::from_name(map);
         let place = place.ok_or_else(|| ser::Error::custom(format!("no place word for {map}")))?;
         s.serialize_str(place.word())
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
-        vocab::node(&String::deserialize(d)?).map_err(D::Error::custom)
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<MapName, D::Error> {
+        let map = vocab::node(&String::deserialize(d)?).map_err(D::Error::custom)?;
+        Ok(MapName::of(&map))
     }
 }
 
@@ -125,7 +128,7 @@ mod tests {
         let past = [Past {
             name: "FakeFountain Reward".into(),
             hash: 1,
-            map: "FakeFountain_Adult".into(),
+            map: MapName::of("FakeFountain_Adult"),
             room: 2,
             from: [60.0, 0.0, 100.0],
             at: [20.0, 0.0, 50.0],

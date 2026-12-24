@@ -12,7 +12,7 @@ use super::Spot;
 use crate::checks::ItemCheck;
 use crate::grid::Section;
 use crate::known::ItemName;
-use crate::map::pins::{self, Floors, LEFT_OUT, Pin};
+use crate::map::pins::{self, Floors, Pin};
 use crate::progressive::{self, Line, Lines};
 use crate::seed_names::SeedNames;
 use crate::settings::{self, NewGame, Setting, Settings, group};
@@ -233,7 +233,7 @@ pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPin
     let mut spots: Vec<Spot> = unique.iter().map(|c| pooled_spot(c, &names)).collect();
     places::fill(romfs, &mut spots)?;
     let mut pins = pins::pins_on(romfs, floors, &spots)?;
-    pins.retain(|p| !LEFT_OUT.contains(&p.map.as_str()));
+    pins.retain(|p| !p.left_out());
     Ok(PlandoPins { spots, pins })
 }
 
@@ -531,7 +531,7 @@ mod tests {
             got.pins.iter().any(|p| p.floor.is_some()),
             "dungeon pins keep floors"
         );
-        assert!(got.pins.iter().all(|p| !LEFT_OUT.contains(&p.map.as_str())));
+        assert!(!got.pins.iter().any(Pin::left_out));
         let kept_out: BTreeSet<u64> = (crate::holders::roster::all(&romfs).unwrap().iter())
             .filter(|c| crate::ledger::kept_out(c))
             .map(|c| c.hash)

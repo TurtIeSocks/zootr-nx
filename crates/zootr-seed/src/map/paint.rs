@@ -14,6 +14,7 @@ use ounce_romfs::Romfs;
 use super::art::{self, Area, Floor};
 use super::pins::Floors;
 use super::rooms;
+use crate::known::MapName;
 
 /// A surface as the map paints it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -165,7 +166,7 @@ impl Paintings {
 
     /// An area's: its picture for `map`'s age, or none for a map the
     /// pause map has no art of.
-    pub fn area(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Self>> {
+    pub fn area(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Option<Self>> {
         let areas = art::areas(romfs, game)?;
         let Some((area, age)) = of_map(&areas, map) else {
             return Ok(None);
@@ -198,9 +199,12 @@ impl Paintings {
 }
 
 /// The area whose map for an age is `map`, and that age.
-fn of_map<'a>(areas: &'a [Area], map: &str) -> Option<(&'a Area, usize)> {
+fn of_map<'a>(areas: &'a [Area], map: &MapName) -> Option<(&'a Area, usize)> {
     areas.iter().find_map(|a| {
-        let age = a.maps.iter().position(|m| m.as_deref() == Some(map))?;
+        let age = a
+            .maps
+            .iter()
+            .position(|m| m.as_deref() == Some(map.get()))?;
         Some((a, age))
     })
 }

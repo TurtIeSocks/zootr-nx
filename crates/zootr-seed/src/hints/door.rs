@@ -13,6 +13,7 @@ use ounce_romfs::Romfs;
 use super::area::Arrivals;
 use super::{Hint, Kind, Place, phrase, subject};
 use crate::entrances::{Entrances, Exit, Kind as ExitKind, Role, Shuffle, Table};
+use crate::known::MapName;
 use crate::rng::Rng;
 use crate::settings::NewGame;
 use crate::text;
@@ -77,7 +78,7 @@ pub fn named(table: &Table, arrivals: &Arrivals) -> Vec<(usize, Option<Named>)> 
 pub fn lands<'a>(
     exit: &'a Exit,
     arrivals: &Arrivals,
-    at: impl Fn(&'a Exit, Era) -> Option<(&'a str, &'a str)>,
+    at: impl Fn(&'a Exit, Era) -> Option<(MapName, &'a str)>,
 ) -> Option<String> {
     let mut spots: Vec<_> = (Era::BOTH.into_iter())
         .filter_map(|era| at(exit, era))

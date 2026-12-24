@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use super::pins::Floors;
 use crate::area_volumes::Regions;
+use crate::known::MapName;
 use crate::placed::Placement;
 use crate::world::plain_map;
 
@@ -44,22 +45,22 @@ pub struct Link {
 pub fn links(
     romfs: &Romfs,
     floors: &HashMap<String, Floors>,
-    regions: &HashMap<String, Regions>,
+    regions: &HashMap<MapName, Regions>,
 ) -> Result<Vec<Link>> {
-    let mut boxes: BTreeMap<(String, String, Option<String>), Vec<[f32; 3]>> = BTreeMap::new();
+    let mut boxes: BTreeMap<(MapName, MapName, Option<String>), Vec<[f32; 3]>> = BTreeMap::new();
     // Where each way in lands Link, by (map, the map it's from).
-    let mut arrivals: HashMap<(String, String), Vec<[f32; 3]>> = HashMap::new();
-    let mut placed: HashMap<String, Vec<Placement>> = HashMap::new();
+    let mut arrivals: HashMap<(MapName, MapName), Vec<[f32; 3]>> = HashMap::new();
+    let mut placed: HashMap<MapName, Vec<Placement>> = HashMap::new();
     for (exit, at) in crate::world::placed_exits(romfs)? {
-        let (map, to) = (plain_map(&exit.from), plain_map(&exit.to));
+        let [map, to] = [exit.from, exit.to].map(|m| MapName::of(plain_map(&m)));
         if map == to {
             continue;
         }
-        let start = match regions.contains_key(to) || floors.contains_key(to) {
+        let start = match regions.contains_key(&to) || floors.contains_key(to.get()) {
             true => {
-                let here = match placed.entry(to.to_owned()) {
+                let here = match placed.entry(to) {
                     Entry::Occupied(e) => e.into_mut(),
-                    Entry::Vacant(e) => e.insert(crate::placed::placements_in(romfs, to)?),
+                    Entry::Vacant(e) => e.insert(crate::placed::placements_in(romfs, &to)?),
                 };
                 (here.iter())
                     .find(|p| p.label.as_deref() == Some(&exit.to_start))
@@ -67,46 +68,43 @@ pub fn links(
             }
             false => None,
         };
-        let lands = (regions.get(to))
+        let lands = (regions.get(&to))
             .and_then(|r| start.and_then(|s| r.at(s)).or(r.main()))
             .map(str::to_owned);
-        boxes
-            .entry((map.into(), to.into(), lands))
-            .or_default()
-            .push(at);
+        boxes.entry((map, to, lands)).or_default().push(at);
         if let Some(start) = start
             && exit.to_start != crate::world::NO_START_POS
         {
-            let back = arrivals.entry((to.into(), map.into()));
+            let back = arrivals.entry((to, map));
             back.or_default().push(start);
         }
     }
     let mut out = Vec::new();
     for ((map, to, to_area), at) in boxes {
-        let back = arrivals.get(&(map.clone(), to.clone()));
+        let back = arrivals.get(&(map, to));
         // A pair of maps may have several doors: the arrival nearest a way
         // out is the one by its own.
         let floor = |out: [f32; 3]| {
             let near = (back.into_iter().flatten())
                 .min_by(|a, b| flat(**a, out).total_cmp(&flat(**b, out)));
             let y = near.map_or(out[1], |a| a[1]);
-            floors.get(&map).map(|f| f.at(y))
+            floors.get(map.get()).map(|f| f.at(y))
         };
         for at in entrances(&at) {
             out.push(Link {
                 floor: floor(at),
                 area: regions.get(&map).and_then(|r| r.at(at)).map(str::to_owned),
                 to_area: to_area.clone(),
-                map: map.clone(),
-                to: to.clone(),
+                map: map.to_string(),
+                to: to.to_string(),
                 at,
             });
         }
     }
     for (map, r) in regions {
         out.extend(r.crossings.iter().map(|c| Link {
-            map: map.clone(),
-            to: map.clone(),
+            map: map.to_string(),
+            to: map.to_string(),
             at: c.at,
             floor: None,
             area: Some(c.from.clone()),

@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 
 use crate::area_volumes::Regions;
 use crate::generate::Spot;
-use crate::known::{actor, map::DREAM_WORLD};
+use crate::known::{MapName, actor, map::DREAM_WORLD};
 use crate::per_dump::PerDump;
 
 /// The pause-map areas of each stone in `names`, the stones' order: where
@@ -31,7 +31,7 @@ fn stone_areas(romfs: &Romfs) -> Result<Arc<HashMap<String, BTreeSet<String>>>> 
         let mut out: HashMap<String, BTreeSet<String>> = HashMap::new();
         for pin in crate::map::pins::stones(romfs, &HashMap::new())? {
             let at = stands(pin.room.as_deref(), pin.at);
-            let area = area_at(&regions, &pin.map, at, &pin.area);
+            let area = area_at(&regions, &MapName::of(&pin.map), at, &pin.area);
             out.entry(pin.name).or_default().insert(area);
         }
         Ok(Arc::new(out))
@@ -49,7 +49,7 @@ pub fn of_spots(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, String>> {
     for pin in crate::map::pins::pins_on(romfs, &HashMap::new(), spots)? {
         let folder = folders.get(&pin.hash).copied().unwrap_or_default();
         let at = stands(pin.room.as_deref(), pin.at);
-        let area = area_at(&regions, &pin.map, at, folder);
+        let area = area_at(&regions, &MapName::of(&pin.map), at, folder);
         for hash in std::iter::once(pin.hash).chain(pin.also) {
             out.entry(hash).or_insert_with(|| area.clone());
         }
@@ -75,12 +75,12 @@ pub fn folder(area: &str) -> &str {
 }
 
 /// Where each arrival point stands, by its map and its name.
-type Points = Arc<HashMap<(String, String), [f32; 3]>>;
+type Points = Arc<HashMap<(MapName, String), [f32; 3]>>;
 
 /// The pause-map area each arrival point stands in.
 #[derive(Clone)]
 pub struct Arrivals {
-    regions: Arc<HashMap<String, Regions>>,
+    regions: Arc<HashMap<MapName, Regions>>,
     at: Points,
 }
 
@@ -93,7 +93,7 @@ impl Arrivals {
             let points = placed.into_iter().flat_map(|(map, placed)| {
                 (placed.into_iter())
                     .filter(|p| p.name == **actor::START_POS)
-                    .filter_map(move |p| Some(((map.clone(), p.label?), p.pose.at)))
+                    .filter_map(move |p| Some(((map, p.label?), p.pose.at)))
             });
             Ok(Arc::new(points.collect()))
         })?;
@@ -105,19 +105,19 @@ impl Arrivals {
 
     /// The area of arrival point `spot` on `map`, or the map's widest for a
     /// spot no file places.
-    pub fn area(&self, (map, spot): (&str, &str)) -> String {
-        let folder = crate::entrances::folder(map);
-        match self.at.get(&(map.to_owned(), spot.to_owned())) {
-            Some(&at) => area_at(&self.regions, map, at, folder),
-            None => (self.regions.get(map).and_then(Regions::main))
+    pub fn area(&self, (map, spot): (MapName, &str)) -> String {
+        let folder = crate::entrances::folder(&map);
+        match self.at.get(&(map, spot.to_owned())) {
+            Some(&at) => area_at(&self.regions, &map, at, folder),
+            None => (self.regions.get(&map).and_then(Regions::main))
                 .unwrap_or(folder)
                 .to_owned(),
         }
     }
 
     /// Whether a file places `spot` on `map`.
-    pub fn placed(&self, (map, spot): (&str, &str)) -> bool {
-        (self.at).contains_key(&(map.to_owned(), spot.to_owned()))
+    pub fn placed(&self, (map, spot): (MapName, &str)) -> bool {
+        (self.at).contains_key(&(map, spot.to_owned()))
     }
 }
 
@@ -140,7 +140,12 @@ fn stands(room: Option<&str>, at: [f32; 3]) -> [f32; 3] {
 }
 
 /// The area at `at` on `map`, or `folder` for a map with no area volume.
-fn area_at(regions: &HashMap<String, Regions>, map: &str, at: [f32; 3], folder: &str) -> String {
+fn area_at(
+    regions: &HashMap<MapName, Regions>,
+    map: &MapName,
+    at: [f32; 3],
+    folder: &str,
+) -> String {
     (regions.get(map))
         .and_then(|r| r.at(at).or_else(|| r.main()))
         .unwrap_or(folder)
@@ -148,8 +153,8 @@ fn area_at(regions: &HashMap<String, Regions>, map: &str, at: [f32; 3], folder: 
 }
 
 /// Every map's areas, single-area maps too, read once per dump.
-fn every(romfs: &Romfs) -> Result<Arc<HashMap<String, Regions>>> {
-    static EVERY: PerDump<Arc<HashMap<String, Regions>>> = PerDump::new();
+fn every(romfs: &Romfs) -> Result<Arc<HashMap<MapName, Regions>>> {
+    static EVERY: PerDump<Arc<HashMap<MapName, Regions>>> = PerDump::new();
     EVERY.get(romfs, || Ok(Arc::new(Regions::every(romfs)?)))
 }
 

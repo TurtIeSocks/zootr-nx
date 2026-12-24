@@ -445,6 +445,7 @@ pub fn names(dir: &Path) -> Result<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::MapName;
 
     /// An area showing one picture for both ages is a dungeon only where
     /// that picture has floors.
@@ -578,7 +579,7 @@ mod tests {
                     .find_map(|n| picture(&romfs, game, n).unwrap())
                     .unwrap_or_else(|| panic!("{} has no picture", area.name));
                 let mask = super::super::fit::Mask::of(&pic);
-                let placed = crate::placed::placements_in(&romfs, map).unwrap();
+                let placed = crate::placed::placements_in(&romfs, &MapName::of(map)).unwrap();
                 let score = |cam: Capture| {
                     let frame = cam.frame(pic.width, pic.height);
                     let uvs: Vec<[f32; 2]> = (placed.iter())
