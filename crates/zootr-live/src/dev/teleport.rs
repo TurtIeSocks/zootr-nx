@@ -3,15 +3,17 @@
 
 use std::fmt;
 use std::path::Path;
+use std::time::Duration;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::stand::{self, Spot, Warped};
 use super::timing::timed;
-use super::{Dev, Place, State, hold, sendable};
-use crate::live::Memory;
+use super::{Dev, Place, SETTLE, State, Way, hold, wait_while, way_to};
+use crate::live::{self, Memory};
+use zootr_game::saved::{NEXT_MAP, NEXT_STARTER};
 use zootr_game::world::Era;
 
 /// A teleport, and the warp beside an actor after it.
@@ -66,7 +68,7 @@ impl<M: Memory> Dev<M> {
         hold: Option<&[String]>,
     ) -> Result<Teleported> {
         let place = Place::parse(place)?;
-        timed("places", || sendable(romfs, &place))?;
+        let way = timed("places", || way_to(romfs, &place))?;
         let aim = timed("aim", || {
             near.map(|actor| stand::aim(romfs, &place.map, &actor.parse()?, spot, None))
                 .transpose()
@@ -75,7 +77,13 @@ impl<M: Memory> Dev<M> {
         hold::check(self, entries)?;
         let child = age.map(|a| a == Era::Child);
         let there = aim.is_some() && already_there(&self.state()?, &place, child);
-        let go = || timed("go", || self.go_as(&place, child));
+        let go = || {
+            let went = timed("go", || self.go_as(&place, child))?;
+            if way == Way::Event {
+                self.start_by_itself(&place)?;
+            }
+            Ok(went)
+        };
         let went = match (there, aim.is_some() || hold.is_some()) {
             (true, _) => {
                 hold::hold(self, entries)?;
@@ -90,7 +98,21 @@ impl<M: Memory> Dev<M> {
         };
         Ok(Teleported { went, beside })
     }
+
+    /// Empties the starter of the arrival in `place` the game is about to
+    /// load, as its own way there leaves it. A teleport names the spot as
+    /// one, and an arrival waits for its starter on a black screen.
+    fn start_by_itself(&self, place: &Place) -> Result<()> {
+        wait_while(|| Ok(self.read(NEXT_MAP)? != place.map), SETTLE, LOOK)
+            .context("the map change never came")?;
+        let (_, starter, _) = live::locate(&self.game, self.global, NEXT_STARTER.id())?;
+        self.game.write(starter, &[0])
+    }
 }
+
+/// How often a teleport looks for its map change: it's there from the fade
+/// to the end of the load, which reads the starter.
+const LOOK: Duration = Duration::from_millis(20);
 
 /// What a teleport says when Link was already where it goes.
 const ALREADY_THERE: &str = "already there";
