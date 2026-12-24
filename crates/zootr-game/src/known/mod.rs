@@ -236,9 +236,9 @@ impl Name {
         listed(self.0)
     }
 
-    /// The name. In tests, its hash in hex when there's no dump or the dump
-    /// lacks it. Outside tests, and in [`unopened`], either is a bug, and
-    /// panics: the name would reach the game as its hash.
+    /// The name. A name the dump lacks is a bug, and panics: it would reach
+    /// the game as its hash. So does reading one with no dump open, but in
+    /// tests, where it reads as its hash in hex ([`unopened`] aside).
     pub fn get(self) -> &'static str {
         #[cfg(any(test, feature = "fixture"))]
         static MISSING: OnceLock<std::sync::Mutex<HashMap<u64, &'static str>>> = OnceLock::new();
@@ -246,7 +246,7 @@ impl Name {
             return name;
         }
         #[cfg(any(test, feature = "fixture"))]
-        if !UNOPENED.get() {
+        if !UNOPENED.get() && romfs().is_none() {
             let missing = MISSING.get_or_init(Default::default);
             let mut missing = crate::lock(missing);
             return missing
@@ -328,6 +328,15 @@ mod tests {
             .map(|(list, ident, _)| format!("{list}::{ident}"))
             .collect();
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// An ice trap's short name wasn't in the tables. Its tests read the hash
+    /// in its place and passed, and the first seed to deal one stopped.
+    #[test]
+    fn a_name_the_dump_lacks_stops_a_test_as_it_stops_a_seed() {
+        let name = Name(hash("FakeNameNoDumpHolds"));
+        let read = std::panic::catch_unwind(|| name.get());
+        assert_eq!(read.is_err(), romfs().is_some());
     }
 
     /// A tier that can't be read says so, and isn't read again, rather
