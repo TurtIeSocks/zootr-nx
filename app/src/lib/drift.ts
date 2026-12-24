@@ -9,6 +9,7 @@ import type {
 import { same } from "@/lib/api";
 import { tidy } from "@/lib/audio";
 import type { FullConfig, Settings } from "@/lib/config";
+import { LIGHTS } from "@/lib/lights";
 import type { Change } from "@/lib/saved-sets";
 import { SEASON } from "@/lib/season";
 
@@ -18,7 +19,7 @@ export type Pane = "colors" | "audio" | "plando" | "locations";
 /** What the panes' drafts are measured from: a seed's, as asked. */
 export type PaneBase = Pick<
   Summary,
-  "colors" | "audio" | "place" | "exclude" | "season"
+  "colors" | "audio" | "place" | "exclude" | "season" | "christmas_lights"
 >;
 
 /** The panes with nothing set: what the defaults are. */
@@ -28,6 +29,7 @@ export const NO_PANES: PaneBase = {
   place: {},
   exclude: [],
   season: "vanilla",
+  christmas_lights: false,
 };
 
 /** A draft a source keeps — a seed's or a favorite's. A pane it says nothing
@@ -38,6 +40,7 @@ export type Draft = {
   place?: PaneBase["place"] | null;
   exclude?: PaneBase["exclude"] | null;
   season?: PaneBase["season"] | null;
+  christmas_lights?: PaneBase["christmas_lights"] | null;
 };
 
 /** A draft with its settings: what a History row or a favorite row keeps. */
@@ -51,13 +54,15 @@ export const named = (base: Draft, c: FullConfig): PaneBase => ({
   place: base.place ?? c.place,
   exclude: base.exclude ?? c.exclude,
   season: base.season ?? c.season,
+  christmas_lights: base.christmas_lights ?? c.christmas_lights,
 });
 
-/** One pane entry that differs from the base: a palette, the season, a pool,
- * a track override or a pin, as it was and is. Unset is undefined. */
+/** One pane entry that differs from the base: a palette, the season, the
+ * Christmas lights, a pool, a track override or a pin, as it was and is. Unset is undefined. */
 export type PaneChange =
   | { kind: "palette"; key: string; before?: ColorPick; after?: ColorPick }
   | { kind: "season"; key: string; before?: SeasonPick; after?: SeasonPick }
+  | { kind: "lights"; key: string; before?: boolean; after?: boolean }
   | { kind: "pool"; key: Pool; before?: PoolMode; after?: PoolMode }
   | { kind: "track"; key: string; before?: string; after?: string }
   | { kind: "pin"; key: string; before?: string; after?: string }
@@ -67,6 +72,7 @@ export type PaneChange =
 export const PANE_OF: Record<PaneChange["kind"], Pane> = {
   palette: "colors",
   season: "colors",
+  lights: "colors",
   pool: "audio",
   track: "audio",
   pin: "plando",
@@ -90,7 +96,7 @@ function differ<T>(a: Record<string, T>, b: Record<string, T>) {
 const listed = (names: string[]) =>
   Object.fromEntries(names.map((n) => [n, "excluded"]));
 
-/** Every palette, season, pool, track and pin `config` sets differently from
+/** Every palette, season, light, pool, track and pin `config` sets differently from
  * `base`. Vanilla palettes and pools count as unset, as the backend reads
  * them. */
 export function paneChanges(
@@ -106,6 +112,10 @@ export function paneChanges(
     ...differ({ [SEASON]: base.season }, { [SEASON]: config.season }).map(
       (c) => ({ kind: "season" as const, ...c }),
     ),
+    ...differ(
+      { [LIGHTS]: base.christmas_lights },
+      { [LIGHTS]: config.christmas_lights },
+    ).map((c) => ({ kind: "lights" as const, ...c })),
     ...differ(pools(base.audio), pools(config.audio)).map((c) => ({
       kind: "pool" as const,
       ...c,
@@ -127,7 +137,7 @@ export function paneChanges(
 }
 
 /** Pane `pane`'s draft back to `base`'s. A locked palette keeps its pick,
- * and a locked season its own: locks hold against every reset. */
+ * and a locked season or lights their own: locks hold against every reset. */
 export function resetPane(pane: Pane, base: PaneBase): Change {
   switch (pane) {
     case "colors":
@@ -140,6 +150,9 @@ export function resetPane(pane: Pane, base: PaneBase): Change {
         return {
           colors: unset(colors, "vanilla" as ColorPick),
           season: c.color_locks.includes(SEASON) ? c.season : base.season,
+          christmas_lights: c.color_locks.includes(LIGHTS)
+            ? c.christmas_lights
+            : base.christmas_lights,
         };
       };
     case "audio":

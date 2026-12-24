@@ -20,6 +20,7 @@ export const fullDraft = (d: Draft = {}): FullDraft => ({
   colors: {},
   audio: {},
   season: "vanilla",
+  christmas_lights: false,
   overlays: [],
   music: [],
   n64_rom: null,

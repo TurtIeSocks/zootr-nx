@@ -324,3 +324,33 @@ test("Winter alone has a snowstorm, and another season drops it", async () => {
   await waitFor(() => expect(saved()?.season).toBe("autumn"));
   expect(storm()).toBeNull();
 });
+
+test("the World tab hangs Christmas lights, right under the season", async () => {
+  show(full({}));
+  await openWorld();
+  const rows = [...(within("Season").parentElement?.children ?? [])];
+  expect(rows.indexOf(within("Christmas lights"))).toBe(
+    rows.indexOf(within("Season")) + 1,
+  );
+  const lights = () => screen.getByRole("switch", { name: "Christmas lights" });
+  expect(lights().getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(lights());
+  await waitFor(() => expect(saved()?.christmas_lights).toBe(true));
+  expect(saved()?.season).toBe("vanilla");
+  press("Christmas lights", "Reset Christmas lights");
+  await waitFor(() => expect(saved()?.christmas_lights).toBe(false));
+});
+
+test("Randomize never turns the Christmas lights on, nor off", async () => {
+  show(full({ christmas_lights: true }));
+  await openWorld();
+  fireEvent.click(screen.getByRole("button", { name: "Randomize" }));
+  await waitFor(() => expect(saved()?.season).toBe("random"));
+  expect(saved()?.christmas_lights).toBe(true);
+  cleanup();
+  show(full({}));
+  await openWorld();
+  fireEvent.click(screen.getByRole("button", { name: "Randomize" }));
+  await waitFor(() => expect(saved()?.season).toBe("random"));
+  expect(saved()?.christmas_lights).toBe(false);
+});

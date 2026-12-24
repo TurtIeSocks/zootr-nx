@@ -1579,6 +1579,8 @@ export type Draft = {
 	audio?: AudioDraft,
 	/**  The Colors pane's season. Random is drawn when a seed is built. */
 	season?: SeasonPick,
+	/**  Christmas lights in the towns, whatever the season. */
+	christmas_lights?: boolean,
 	/**
 	 *  The mods every seed gets, top first: where two change the same
 	 *  file or line, the higher wins.
@@ -1698,6 +1700,8 @@ export type Favorite = {
 	audio?: AudioDraft | null,
 	/**  The season as the Colors pane asked for it. */
 	season?: SeasonPick | null,
+	/**  Whether it hangs Christmas lights in the towns. */
+	christmas_lights?: boolean | null,
 };
 
 /**  One test of [`Target::check`] and what it found, in one sentence. */
@@ -3776,6 +3780,8 @@ export type Summary = {
 	audio: AudioDraft,
 	/**  The season as the Colors pane asked for it. */
 	season: SeasonPick,
+	/**  Whether it hangs Christmas lights in the towns. */
+	christmas_lights: boolean,
 	/**  The plando: chest hash to the item it holds. */
 	place: { [key in string]: string },
 	/**  The exclusion list: checks by name that hold filler only. */

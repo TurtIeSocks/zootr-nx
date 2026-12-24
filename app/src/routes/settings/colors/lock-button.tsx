@@ -7,7 +7,7 @@ import { useConfig } from "@/stores/config";
 
 /** Props for {@link LockButton}. */
 interface LockButtonProps {
-  /** The palette's id, or the season's. */
+  /** The palette's id, the season's or the lights'. */
   id: string;
   label: string;
 }

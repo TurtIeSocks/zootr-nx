@@ -55,6 +55,8 @@ pub struct Summary {
     pub(super) audio: zootr_cosmetics::audio::Draft,
     /// The season as the Colors pane asked for it.
     pub(super) season: zootr_cosmetics::season::Pick,
+    /// Whether it hangs Christmas lights in the towns.
+    pub(super) christmas_lights: bool,
     /// The plando: chest hash to the item it holds.
     #[cfg_attr(feature = "specta", specta(type = std::collections::BTreeMap<String, String>))]
     pub(super) place: Fixed,
@@ -121,6 +123,7 @@ impl From<&Entry> for Summary {
             colors: asked.colors,
             audio: asked.audio,
             season: asked.season,
+            christmas_lights: asked.christmas_lights,
             place: e.extras.place.clone(),
             exclude: e.extras.exclude.clone(),
             starred: e.starred,

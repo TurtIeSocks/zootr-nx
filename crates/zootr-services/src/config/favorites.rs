@@ -45,6 +45,9 @@ pub struct Favorite {
     /// The season as the Colors pane asked for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub season: Option<season::Pick>,
+    /// Whether it hangs Christmas lights in the towns.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub christmas_lights: Option<bool>,
 }
 
 /// The settings of the favorite called `name`: a built-in by its id or
@@ -111,6 +114,7 @@ mod tests {
             colors: None,
             audio: None,
             season: None,
+            christmas_lights: None,
         }
     }
 
@@ -125,6 +129,7 @@ mod tests {
             )])),
             audio: Some(AudioDraft::default()),
             season: Some(season::Pick::Winter),
+            christmas_lights: Some(true),
             ..mine(name, Settings::new())
         }
     }
@@ -142,6 +147,7 @@ mod tests {
         let read: Favorite = serde_json::from_str(&old).unwrap();
         assert_eq!((read.place, read.colors, read.audio), (None, None, None));
         assert_eq!((read.exclude, read.season), (None, None));
+        assert_eq!(read.christmas_lights, None);
 
         // An empty pane is "nothing here", not silence: it clears.
         let cleared: Favorite = serde_json::from_str(

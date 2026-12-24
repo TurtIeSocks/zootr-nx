@@ -22,14 +22,16 @@ function pickWords(pick: Pick) {
   return PRESETS.find(([, hex]) => hex === pick.hex)?.[0] ?? pick.hex;
 }
 
-/** The Colors tile: the season and each palette set off vanilla. Null with
- * none. */
+/** The Colors tile: the season, the Christmas lights and each palette set
+ * off vanilla. Null with none. */
 export function colorsView(
   colors: Record<string, Pick>,
   season: SeasonPick,
+  lights: boolean,
 ): ExtraView | null {
   const chips = [
     ...(season === "vanilla" ? [] : [`Season: ${seasonWords(season)}`]),
+    ...(lights ? ["Christmas lights"] : []),
     ...Object.entries(colors)
       .filter(([, p]) => p !== "vanilla")
       .map(([id, p]) => `${paletteName(id)}: ${pickWords(p)}`),

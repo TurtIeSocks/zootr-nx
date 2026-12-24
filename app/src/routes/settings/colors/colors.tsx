@@ -28,6 +28,7 @@ import { useSaveDraft } from "@/lib/use-save-config";
 import { CatalogContext } from "@/routes/settings/colors/catalog-context";
 import { CatalogProvider } from "@/routes/settings/colors/catalog-provider";
 import { HudPreview } from "@/routes/settings/colors/hud-preview";
+import { LightsRow } from "@/routes/settings/colors/lights-row";
 import { Loading } from "@/routes/settings/colors/loading";
 import { PaletteRow } from "@/routes/settings/colors/palette-row";
 import { PreviewPanel } from "@/routes/settings/colors/preview-panel";
@@ -61,7 +62,7 @@ export function Colors() {
         <PageHeader
           title="Colors"
           help="colors"
-          description="Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes, the sky and the HUD, and put the world in a season."
+          description="Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes, the sky and the HUD, put the world in a season, and hang Christmas lights."
           actions={<Actions />}
         />
         <SavedSets
@@ -165,6 +166,7 @@ function Palettes() {
     <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <ul className="flex flex-col divide-y divide-line">
         {group === "world" && <SeasonRow />}
+        {group === "world" && <LightsRow />}
         {shown.map((p) => (
           <PaletteRow
             key={p.id}

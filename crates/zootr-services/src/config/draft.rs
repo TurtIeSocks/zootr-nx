@@ -36,6 +36,9 @@ pub struct Draft {
     /// The Colors pane's season. Random is drawn when a seed is built.
     #[serde(skip_serializing_if = "zootr_cosmetics::season::Pick::is_vanilla")]
     pub season: zootr_cosmetics::season::Pick,
+    /// Christmas lights in the towns, whatever the season.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub christmas_lights: bool,
     /// The mods every seed gets, top first: where two change the same
     /// file or line, the higher wins.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -84,17 +87,18 @@ impl Draft {
             colors: self.colors.clone(),
             audio: self.audio.clone(),
             season: self.season,
-            ..Default::default()
+            christmas_lights: self.christmas_lights,
         }
     }
 
-    /// This draft with `other`'s colors, audio and season: what a started run may
-    /// still change.
+    /// This draft with `other`'s colors, audio, season and lights: what a
+    /// started run may still change.
     pub fn restyled(&self, other: &Draft) -> Draft {
         Draft {
             colors: other.colors.clone(),
             audio: other.audio.clone(),
             season: other.season,
+            christmas_lights: other.christmas_lights,
             ..self.clone()
         }
     }
@@ -130,10 +134,12 @@ mod tests {
                 zootr_cosmetics::colors::Pick::Mode(zootr_cosmetics::colors::Mode::Random),
             )]),
             season: zootr_cosmetics::season::Pick::Winter,
+            christmas_lights: true,
             ..Default::default()
         };
         let styled = old.restyled(&new);
         assert_eq!((&styled.colors, styled.season), (&new.colors, new.season));
+        assert!(styled.christmas_lights && styled.drafts().christmas_lights);
         assert!(styled.no_randomizer_tab, "the rest stays the old draft's");
     }
 }
