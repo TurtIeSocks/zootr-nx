@@ -12,7 +12,7 @@ use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::logic;
-use crate::known::{field, map};
+use crate::known::{field, module};
 
 /// Each way's second area, as its group names it, in the room
 /// ([`super::made::Doorway`] says where).
@@ -48,8 +48,8 @@ impl Kind {
 
 /// Writes each kind of way's module.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let set = logic(field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
-    let (graph, parts) = (romfs.read(&set)?, romfs.read(&logic(map::BIG_POE_SET))?);
+    let set = logic(module::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
+    let (graph, parts) = (romfs.read(&set)?, romfs.read(&logic(module::BIG_POE_SET))?);
     for kind in [Kind::In, Kind::Door, Kind::Open] {
         let path = format!("Logic/{}.logic.module.ainb", kind.module());
         builder.add(&path, &walked(kind, &graph, &parts)?, &set)?;
@@ -137,8 +137,8 @@ pub(super) mod tests {
     pub fn made_links(make: impl Fn(&[u8], &[u8]) -> Vec<u8>) -> Option<Vec<String>> {
         let romfs = crate::game::dev_dump()?;
         let read = |name| romfs.read(&logic(name)).unwrap();
-        let set = read(field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
-        let made = make(&set, &read(map::BIG_POE_SET));
+        let set = read(module::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
+        let made = make(&set, &read(module::BIG_POE_SET));
         let of = |bytes: &[u8]| -> Vec<String> {
             let g = Graph::parse(bytes).unwrap();
             let name = |n: usize| format!("{}#{n}", g.nodes[n].name);

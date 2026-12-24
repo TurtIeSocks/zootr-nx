@@ -26,66 +26,66 @@ use super::boss;
 use crate::checks::{actor_list, hash_of, references_mut, referring, str_field};
 use crate::dungeon::Dungeon;
 use crate::graphs::logic;
-use crate::known::{MapName, Name, field, map};
+use crate::known::{ModuleName, Name, field, map, module};
 use crate::placed::is_static;
 use crate::world::node_of;
 
 /// Each room's graph that locks its boss door, and the input it locks it by.
-const LOCKS: [(&MapName, &Name); 6] = [
+const LOCKS: [(&ModuleName, &Name); 6] = [
     (
-        map::INSIDE_JABU_JABU_BELLY_LEVEL_ROOM_15_PREFAB_39E3,
+        module::INSIDE_JABU_JABU_BELLY_LEVEL_ROOM_15_PREFAB_39E3,
         field::LOCK_DOOR,
     ),
     (
-        map::FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60,
+        module::FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60,
         field::LOCK_PLUS_Z,
     ),
     (
-        map::FIRE_TEMPLE_LEVEL_ROOM_02_PREFAB_BDC7,
+        module::FIRE_TEMPLE_LEVEL_ROOM_02_PREFAB_BDC7,
         field::LOCK_PLUS_Z,
     ),
     (
-        map::WATER_TEMPLE_LEVEL_ROOM_23_PREFAB_EB85,
+        module::WATER_TEMPLE_LEVEL_ROOM_23_PREFAB_EB85,
         field::CLOSE_SHUTTER,
     ),
     (
-        map::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595,
+        module::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595,
         field::LOCK_PLUS_Z,
     ),
     (
-        map::SPIRIT_TEMPLE_LEVEL_ROOM_33_PREFAB_B8EC,
+        module::SPIRIT_TEMPLE_LEVEL_ROOM_33_PREFAB_B8EC,
         field::LOCK_PLUS_Z,
     ),
 ];
 
 /// Each graph that hangs a boss door's chain, by dungeon.
 /// Morpha's is the fight's own.
-const CHAINS: [(Dungeon, &MapName); 5] = [
+const CHAINS: [(Dungeon, &ModuleName); 5] = [
     (
         Dungeon::ForestTemple,
-        map::FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60,
+        module::FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60,
     ),
     (
         Dungeon::FireTemple,
-        map::FIRE_TEMPLE_LEVEL_ROOM_02_PREFAB_BDC7,
+        module::FIRE_TEMPLE_LEVEL_ROOM_02_PREFAB_BDC7,
     ),
     (
         Dungeon::WaterTemple,
-        map::ENEMY_DUNGEON_BOSS_MORPHA_PREFAB_870E,
+        module::ENEMY_DUNGEON_BOSS_MORPHA_PREFAB_870E,
     ),
     (
         Dungeon::ShadowTemple,
-        map::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595,
+        module::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595,
     ),
     (
         Dungeon::SpiritTemple,
-        map::SPIRIT_TEMPLE_LEVEL_ROOM_33_PREFAB_B8EC,
+        module::SPIRIT_TEMPLE_LEVEL_ROOM_33_PREFAB_B8EC,
     ),
 ];
 
 /// Writes the graphs of both, over what the seed has made of them so far.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let mut edit = |graph: &Name, change: &dyn Fn(&[u8]) -> Result<Vec<u8>>| {
+    let mut edit = |graph: &ModuleName, change: &dyn Fn(&[u8]) -> Result<Vec<u8>>| {
         let rel = logic(graph);
         let made = change(&builder.read(&rel)?).with_context(|| rel.clone())?;
         builder.write(&rel, &made)
@@ -94,10 +94,10 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         edit(graph, &|g| opened(g, input))?;
     }
     edit(
-        map::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6,
+        module::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6,
         &told_of_no_chain,
     )?;
-    let parts = romfs.read(&logic(map::BIG_POE_SET))?;
+    let parts = romfs.read(&logic(module::BIG_POE_SET))?;
     for (_, graph) in CHAINS {
         edit(graph, &|g| unchained(g, &parts))?;
     }
@@ -269,7 +269,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let module = map::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6;
+        let module = module::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6;
         let was = romfs.read(&logic(module)).unwrap();
         let now = Graph::parse(&told_of_no_chain(&was).unwrap()).unwrap();
         let was = Graph::parse(&was).unwrap();
@@ -308,7 +308,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let parts = romfs.read(&logic(map::BIG_POE_SET)).unwrap();
+        let parts = romfs.read(&logic(module::BIG_POE_SET)).unwrap();
         let latch = field::OPERATE_OR_FIX_INPUT_TRUE_WITH_RESET_MODULE.get();
         let (delete, multi) = (field::DELETE_CHAIN.get(), field::BOOL_MULTI.get());
         for (d, graph) in CHAINS {

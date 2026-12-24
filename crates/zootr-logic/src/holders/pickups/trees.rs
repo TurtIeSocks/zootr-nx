@@ -47,7 +47,7 @@ mod tests {
     use super::*;
     use crate::checks::{self, banc_files, load_banc, str_field};
     use crate::game::dev_dump;
-    use crate::known::{field, map};
+    use crate::known::field;
 
     /// Every placement a swaying tree module names: the logic module that
     /// makes a Gold Skulltula fall from its tree.
@@ -59,9 +59,9 @@ mod tests {
                 continue;
             };
             for g in groups.as_array().unwrap() {
-                if !str_field(g, "Logic")
-                    .is_some_and(|l| l.contains(map::GIMMICK_SWAYING_TREE_SKULLTULA_GOLD_00.get()))
-                {
+                if !str_field(g, "Logic").is_some_and(|l| {
+                    l.contains(field::GIMMICK_SWAYING_TREE_SKULLTULA_GOLD_00.get())
+                }) {
                     continue;
                 }
                 named.extend(checks::references(g).iter().filter_map(checks::reference));
