@@ -56,7 +56,7 @@ pub enum Hang {
     /// over many seconds mean slow shots: a game starved of its GPU (a
     /// model loaded beside it) loads slowly too.
     Black { secs: f32, frames: u32, map: String },
-    /// Still loading after the load limit. `secs` here and below count
+    /// Still loading after the load limit. A `secs` here or below counts
     /// from the watch's start, just after the teleport answered.
     Loading { secs: f32, map: String },
     /// On another map than the one asked for, past the load limit.
