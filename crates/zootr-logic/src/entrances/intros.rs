@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
@@ -133,13 +133,7 @@ fn stand_past_the_way_out(
     let runs = flows::runs_itself(flow, Some(whole));
     let mut marks = flows::running(flow, STAND);
     marks.retain(|e| runs.contains(e));
-    ensure!(
-        marks.len() == 1,
-        "{} has {} marks",
-        intro.event,
-        marks.len()
-    );
-    let mark = marks[0];
+    let mark = flows::single(marks, format_args!("marks in {}", intro.event))?;
     let mut kind = flow.events[mark as usize].kind.clone();
     let lands = boss::lands(Role::OutOf(intro.dungeon));
     flows::set(
@@ -161,9 +155,9 @@ fn past_door(flow: &mut Flowchart, whole: u16, intro: &Intro) -> Result<u16> {
         let all = flows::running(flow, what);
         all.into_iter().filter(|e| runs.contains(e)).collect()
     };
-    let ends = does(intro.door_ends);
-    ensure!(ends.len() == 1, "{} ends {} doors", intro.event, ends.len());
-    let next = flow.next(ends[0]);
+    let what = format_args!("door ends in {}", intro.event);
+    let end = flows::single(does(intro.door_ends), what)?;
+    let next = flow.next(end);
     let joins = runs.iter().rev().filter_map(|&e| {
         let kind = &flow.events[e as usize].kind;
         let EventKind::Action { actor, action, .. } = kind else {

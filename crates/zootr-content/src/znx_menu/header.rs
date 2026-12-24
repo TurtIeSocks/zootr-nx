@@ -6,6 +6,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::layout::{Slot, Tree, key_pane};
 use ounce_romfs::ModBuilder;
 
+use crate::flows;
 use crate::known::{field, menu};
 use crate::layouts::edit_layout;
 use crate::paths::COMMON_UI;
@@ -223,8 +224,8 @@ fn category(layout: &[u8]) -> Result<Vec<u8>> {
 /// Material `name`'s one texture map.
 fn tex_map(tree: &Tree, name: &str) -> Result<usize> {
     let maps = tree.items(obj(tree.slot(named(tree, MATERIALS, name)?, TEX_MAPS))?);
-    ensure!(maps.len() == 1, "{name} has {} texture maps", maps.len());
-    obj(maps[0])
+    let map = flows::single(maps, format_args!("texture maps on {name}"))?;
+    obj(*map)
 }
 
 /// An animation target's pane, group and property.
