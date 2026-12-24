@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use zootr_derive::nav::bounds::{self, Where};
 use zootr_game::game;
 use zootr_game::gamedata::GameData;
@@ -28,7 +28,7 @@ use crate::build::Build;
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
 use crate::timings::part;
-use crate::world::{Known, Seeded, World};
+use crate::world::{Known, Near, Seeded, World};
 
 /// Why a slot's game reached through a socket can't be played off Linux.
 const OFF_LINUX: &str = "a game reached through a socket is quit through that socket's peer, which \
@@ -205,13 +205,18 @@ impl World for Slot {
         let enemies = dev::enemies(&romfs)?;
         let events = dev::event::installed(&romfs)?;
         let reader = Arc::new(bounds::Reader::new(romfs, &dump)?);
+        let read = reader.clone();
+        let near: Near = Box::new(move |setup| {
+            let unread = || bail!("Link's map is read once the game is reached");
+            dev::near(read.romfs(), setup, unread)
+        });
         let known = Arc::new(Known {
             gd: gd.clone(),
             places,
             items,
             enemies,
             events,
-            files: Some(reader.clone()),
+            near,
         });
         let reach: Reach = Box::new(move |deadline: &Deadline| {
             // A socket's game obeys the call's deadline; one read by its
