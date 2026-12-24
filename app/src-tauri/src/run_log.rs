@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use specta::Type;
 
-use crate::app_log::{self, Level, Line};
+use crate::app_log::{self, Line};
 use crate::{Res, blocking};
 
 /// What the run's Logs page opens on.
@@ -49,7 +49,7 @@ fn read(path: &Path) -> anyhow::Result<String> {
 fn parse(text: &str, run: &str) -> Vec<Line> {
     let mut lines: Vec<Line> = Vec::new();
     for raw in text.lines() {
-        match one(raw) {
+        match Line::read(raw) {
             Some((time, level, said)) => lines.push(Line {
                 seq: lines.len() as u32,
                 time: time.into(),
@@ -69,18 +69,10 @@ fn parse(text: &str, run: &str) -> Vec<Line> {
     lines
 }
 
-/// `HH:MM:SS  level  text`.
-fn one(raw: &str) -> Option<(&str, Level, &str)> {
-    let (time, rest) = raw.split_once("  ")?;
-    let timed = time.len() == 8 && time.bytes().all(|b| b.is_ascii_digit() || b == b':');
-    let (level, said) = rest.split_once(' ')?;
-    let level = Level::from_word(level)?;
-    timed.then_some((time, level, said.trim_start()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app_log::Level;
 
     #[test]
     fn each_written_line_reads_back_and_a_backtrace_joins_its_line() {

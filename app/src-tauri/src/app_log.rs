@@ -75,7 +75,7 @@ impl Level {
     }
 
     /// The level a log line's `word` names.
-    pub(crate) fn from_word(word: &str) -> Option<Self> {
+    fn from_word(word: &str) -> Option<Self> {
         let all = [Self::Error, Self::Warn, Self::Info, Self::Debug];
         all.into_iter().find(|l| l.word() == word)
     }
@@ -98,6 +98,22 @@ pub(crate) struct Line {
     pub(crate) text: String,
     /// The run whose work logged it.
     pub(crate) run: Option<String>,
+}
+
+impl Line {
+    /// The line as a log file holds it: `HH:MM:SS  level  text`.
+    fn written(&self) -> String {
+        format!("{}  {:<5}  {}", self.time, self.level, self.text)
+    }
+
+    /// The time, level and text of a line as [`Line::written`] has it.
+    pub(crate) fn read(raw: &str) -> Option<(&str, Level, &str)> {
+        let (time, rest) = raw.split_once("  ")?;
+        let timed = time.len() == 8 && time.bytes().all(|b| b.is_ascii_digit() || b == b':');
+        let (level, said) = rest.split_once(' ')?;
+        let level = Level::from_word(level)?;
+        timed.then_some((time, level, said.trim_start()))
+    }
 }
 
 thread_local! {
@@ -195,7 +211,7 @@ impl Book {
             run,
         };
         self.next += 1;
-        let written = format!("{}  {:<5}  {}", line.time, line.level, line.text);
+        let written = line.written();
         if let Some(file) = &mut self.file {
             let _ = writeln!(file, "{written}");
         }
