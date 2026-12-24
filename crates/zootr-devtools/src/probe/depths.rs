@@ -242,9 +242,7 @@ fn hot(floors: &Floors) {
     {
         let ts: Vec<_> = floors.triangles.iter().filter(|(_, k)| *k == l).collect();
         let area: f32 = (ts.iter())
-            .map(|([p, q, r], _)| {
-                ((q[0] - p[0]) * (r[2] - p[2]) - (r[0] - p[0]) * (q[2] - p[2])).abs() / 2.0
-            })
+            .map(|&&([p, q, r], _)| ounce_formats::vec3::flat_area(p, q, r))
             .sum();
         let ys = ts.iter().flat_map(|(t, _)| t.iter().map(|v| v[1]));
         let (lo, hi) = ys.fold((f32::MAX, f32::MIN), |(lo, hi), y| (lo.min(y), hi.max(y)));

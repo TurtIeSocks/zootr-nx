@@ -43,6 +43,11 @@ pub fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
     (a[0] - b[0]).hypot(a[2] - b[2])
 }
 
+/// The area of the triangle `a`, `b`, `c` seen from above.
+pub fn flat_area(a: [f32; 3], b: [f32; 3], c: [f32; 3]) -> f32 {
+    ((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])).abs() / 2.0
+}
+
 /// `a` scaled to length 1: not a number for a zero vector, so callers
 /// that can meet one check first.
 pub fn normalized(a: [f32; 3]) -> [f32; 3] {
@@ -87,6 +92,9 @@ mod tests {
         let (a, b) = ([1.0, 2.0, 3.0], [4.0, 14.0, 7.0]);
         assert_eq!([dist(a, b), dist(b, a)], [13.0; 2]);
         assert_eq!([flat(a, b), flat(b, a)], [5.0; 2]);
+        let corners = [[0.0, 1.0, 0.0], [4.0, 9.0, 0.0], [0.0, -2.0, 3.0]];
+        let [a, b, c] = corners;
+        assert_eq!([flat_area(a, b, c), flat_area(a, c, b)], [6.0; 2]);
     }
 
     #[test]

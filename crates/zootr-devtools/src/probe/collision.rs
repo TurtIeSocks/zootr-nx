@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::vec3::{add, cross, dot, length, normalized, scale, sub};
+use ounce_formats::vec3::{add, cross, dot, flat_area, length, normalized, scale, sub};
 use ounce_romfs::Romfs;
 
 use super::tally;
@@ -59,8 +59,7 @@ pub fn boxes(romfs: &Romfs, game: &Path) -> Result<()> {
                 if [a, b, c].iter().any(|v| (v[1] - hi[1]).abs() > 0.01) {
                     continue;
                 }
-                let cross = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]);
-                top += cross.abs() / 2.0;
+                top += flat_area(a, b, c);
                 material = m.materials.get(usize::from(mat));
             }
             if top < BOX_TOP * size[0] * size[2] {
