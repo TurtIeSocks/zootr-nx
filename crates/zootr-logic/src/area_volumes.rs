@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
 use crate::known::field;
 use crate::placed::{Placement, files_of, map_of, pose_of};
-use crate::shape::{Part, Solid, link_param, shape_of, solid, tight};
+use crate::shape::{Part, Shape, Solid, link_param, shape_of, solid, tight};
 
 /// The actors that mark an area: `LocationArea`, and kin with a shape of
 /// their own (the ranch's).
@@ -78,9 +78,10 @@ impl Regions {
             by_map.entry(map_of(rel)).or_default().push(rel.clone());
         }
         let body = body_radius(romfs)?;
+        let mut shapes = HashMap::new();
         let mut out = HashMap::new();
         for (map, rels) in by_map {
-            let regions = Self::of(romfs, &rels, body)?;
+            let regions = Self::of(romfs, &rels, body, &mut shapes)?;
             let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
             if names.len() >= least {
                 out.insert(map.to_owned(), regions);
@@ -92,13 +93,19 @@ impl Regions {
     /// `map`'s areas, when it holds more than one.
     pub fn of_map(romfs: &Romfs, map: &str) -> Result<Option<Regions>> {
         let body = body_radius(romfs)?;
-        let regions = Self::of(romfs, &files_of(romfs, map)?, body)?;
+        let rels = files_of(romfs, map)?;
+        let regions = Self::of(romfs, &rels, body, &mut HashMap::new())?;
         let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
         Ok((names.len() > 1).then_some(regions))
     }
 
     /// The volumes and anchors placed in one map's banc files.
-    fn of(romfs: &Romfs, rels: &[String], body: [f32; 2]) -> Result<Self> {
+    fn of(
+        romfs: &Romfs,
+        rels: &[String],
+        body: [f32; 2],
+        shapes: &mut HashMap<String, Option<Shape>>,
+    ) -> Result<Self> {
         let mut regions = Vec::new();
         // Each volume's area, by its placement hash.
         let mut volumes: HashMap<u64, String> = HashMap::new();
@@ -118,7 +125,10 @@ impl Regions {
                 } else if actor.starts_with(VOLUME)
                     && hash.is_none_or(|h| volumes.insert(h, name.to_owned()).is_none())
                 {
-                    regions.push(region(romfs, actor, a, name, dynamic)?);
+                    if !shapes.contains_key(actor) {
+                        shapes.insert(actor.to_owned(), shape_of(romfs, actor)?);
+                    }
+                    regions.push(region(shapes[actor].as_ref(), actor, a, name, dynamic));
                 }
             }
         }
@@ -200,15 +210,15 @@ fn shown_in(anchor: &Byml) -> Vec<u64> {
 }
 
 /// A volume placement `a` of `actor` as the area `name`: its pack's own
-/// parts, each polytope by its corners (the ranch's rounded walls), else a
-/// box or a cylinder its scale sizes.
+/// parts in `shape`, each polytope by its corners (the ranch's rounded
+/// walls), else a box or a cylinder its scale sizes.
 fn region(
-    romfs: &Romfs,
+    shape: Option<&Shape>,
     actor: &str,
     a: &Byml,
     name: &str,
     dynamic: Option<&Byml>,
-) -> Result<Region> {
+) -> Region {
     let round = (dynamic.and_then(|d| d.look("RigidBodyShapeType")))
         .and_then(|t| t.as_int::<i32>().ok())
         == Some(ROUND);
@@ -219,16 +229,16 @@ fn region(
         pose: pose_of(a),
         presence: None,
     };
-    let solids: Vec<Solid> = match shape_of(romfs, actor)? {
+    let solids: Vec<Solid> = match shape {
         Some(s) if !s.parts.is_empty() => s.parts.iter().map(|p| tight(p, &placed)).collect(),
         _ if round => vec![cylinder(&placed)],
         _ => vec![solid(&unit(), &placed)],
     };
-    Ok(Region {
+    Region {
         name: name.to_owned(),
         size: solids.iter().map(|s| footprint(&s.ring)).sum(),
         solids,
-    })
+    }
 }
 
 /// A box volume's shape at scale 1, about its middle.
