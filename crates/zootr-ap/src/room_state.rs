@@ -110,8 +110,8 @@ fn room_hints(
 pub(super) struct Watch {
     /// The room's hint list key for our slot.
     key: String,
-    /// The list's first value, until it comes.
-    first: Option<Box<dyn FnMut() -> Option<Value>>>,
+    /// The list's first value, or why it won't come, until either does.
+    first: Option<Box<dyn FnMut() -> Option<Result<Value, ap::Error>>>>,
 }
 
 impl Watch {
@@ -128,12 +128,16 @@ impl Watch {
         let me = client.this_player();
         self.key = format!("_read_hints_{}_{}", me.team(), me.slot());
         // A watch only says the changes: the list so far is a get.
-        let _ = client.watch([self.key.clone()]);
+        if let Err(e) = client.watch([self.key.clone()]) {
+            note(Note::Trouble(format!(
+                "new hints of the room's won't show: {e}"
+            )));
+        }
         let reply = client.get([self.key.clone()]);
         let key = self.key.clone();
         self.first = Some(Box::new(move || {
-            let mut keys = reply.try_recv().ok()?.ok()?;
-            Some(keys.remove(&key).unwrap_or(Value::Null))
+            let keys = reply.try_recv().ok()?;
+            Some(keys.map(|mut keys| keys.remove(&key).unwrap_or(Value::Null)))
         }));
     }
 
@@ -167,7 +171,12 @@ impl Watch {
             return;
         };
         self.first = None;
-        Self::hints(client, book, &value, note);
+        match value {
+            Ok(value) => Self::hints(client, book, &value, note),
+            Err(e) => note(Note::Trouble(format!(
+                "the room's hints so far didn't come: {e}"
+            ))),
+        }
     }
 
     fn hints(client: &ap::Client, book: &Book, list: &Value, note: &mut impl FnMut(Note)) {
