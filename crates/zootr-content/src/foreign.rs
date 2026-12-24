@@ -86,20 +86,33 @@ pub(crate) const fn spirit(copy: &'static str) -> Look {
 const GLOW: u64 = ounce_formats::BASE_COLOR;
 const GLOW_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
 
-/// Each class's color, as Archipelago's text client shows it: plum,
-/// slate blue and cyan.
-const CLASSES: [(&str, Color); 3] = [
-    ("progression", [221, 160, 221]),
-    ("useful", [106, 90, 205]),
-    ("filler", [0, 255, 255]),
-];
+/// What Archipelago says another game's item is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Class {
+    Progression,
+    Useful,
+    Filler,
+}
 
-/// The model another game's item of `class` shows. A trap shows as
-/// filler, as does a class this version doesn't know.
-pub fn class_model(class: &str) -> String {
-    let filler = CLASSES.len() - 1;
-    let n = CLASSES.iter().position(|(c, _)| *c == class);
-    CLASS_LOOK.name(n.unwrap_or(filler) + 1)
+/// Reads Archipelago's word for a class. A trap reads as filler, as does a
+/// class this version doesn't know.
+impl From<&str> for Class {
+    fn from(class: &str) -> Self {
+        match class {
+            "progression" => Self::Progression,
+            "useful" => Self::Useful,
+            _ => Self::Filler,
+        }
+    }
+}
+
+/// Each class's color, in the order of [`Class`], as Archipelago's text
+/// client shows it: plum, slate blue and cyan.
+const COLORS: [Color; 3] = [[221, 160, 221], [106, 90, 205], [0, 255, 255]];
+
+/// The model another game's item of `class` shows.
+pub fn class_model(class: Class) -> String {
+    CLASS_LOOK.name(class as usize + 1)
 }
 
 /// The spirit's model glowing `color`: the flame in it, and the light
@@ -434,7 +447,7 @@ pub fn write(
     }
     if foreign.iter().any(|f| f.model.is_some()) {
         let host = Host::read(romfs, &CLASS_LOOK)?;
-        for (n, (_, color)) in CLASSES.iter().enumerate() {
+        for (n, color) in COLORS.iter().enumerate() {
             write_spirit(builder, &host, &CLASS_LOOK.name(n + 1), *color)?;
         }
     }
@@ -482,7 +495,7 @@ mod tests {
 
     #[test]
     fn each_class_shows_its_own_copy_and_a_trap_or_new_class_filler_s() {
-        let model = |class| class_model(class);
+        let model = |class: &str| class_model(class.into());
         let [progression, useful, filler] = [1, 2, 3].map(|n| CLASS_LOOK.name(n));
         assert_eq!(model("progression"), progression);
         assert_eq!(model("useful"), useful);
@@ -495,7 +508,7 @@ mod tests {
     fn a_class_copy_shows_its_tinted_model_and_every_class_s_is_written() {
         let Some(romfs) = dev_dump() else { return };
         let mut copy = hookshot_for("Player2");
-        copy.model = Some(class_model("useful"));
+        copy.model = Some(class_model(Class::Useful));
         let foreign = [copy];
         let dir = scratch::dir("zootr-foreign-class");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
@@ -509,7 +522,7 @@ mod tests {
         )
         .unwrap();
         builder.finish().unwrap();
-        let painted: Vec<bool> = (1..=CLASSES.len())
+        let painted: Vec<bool> = (1..=COLORS.len())
             .map(|n| {
                 dir.join("romfs")
                     .join(model_path(&CLASS_LOOK.name(n)))
