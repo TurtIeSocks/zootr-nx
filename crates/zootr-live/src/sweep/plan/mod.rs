@@ -14,9 +14,10 @@ use zootr_edits::cows::{self, Cow};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, GIFTS};
 use zootr_edits::{pickups, scrubs, shops};
+use zootr_game::checks::CHEST;
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{ActorName, FlagName, ItemName, actor, item};
+use zootr_game::known::{ActorName, FlagName, ItemName, item};
 use zootr_game::placed::{self, Placement, Pose};
 use zootr_game::rsdb;
 use zootr_game::warp::{self, Side};
@@ -224,11 +225,6 @@ impl Planned {
     }
 }
 
-// Not a word of the dump's name tables: only the start of chests' names.
-/// A chest actor's name before its model and number.
-fn chest() -> &'static str {
-    actor::OBJ_T_BOX_A_01.trim_end_matches("_A_01")
-}
 const NPC: &str = "Npc_";
 /// How the sweep stops a giver who rolls a track: the Bool true while he
 /// passes the one spot he can be stopped at, and the Bool a bomb hit there
@@ -259,7 +255,7 @@ type Raise = (Ready, Steps, Option<bool>);
 /// Plan every spot, in order.
 pub fn plan(romfs: &Romfs, spots: &[Spot]) -> Result<Vec<Planned>> {
     let chests = (spots.iter())
-        .filter(|s| s.holder.starts_with(chest()))
+        .filter(|s| s.holder.starts_with(CHEST))
         .map(|s| s.hash)
         .collect();
     let mut planner = Planner::new(romfs, chests);
@@ -366,7 +362,7 @@ impl Planner<'_> {
         let (trigger, child, side) = match gift {
             Some(gift) => front(self.gift(gift)?),
             None if cows::is_holder(&spot.holder) => front(self.cow(spot)?),
-            None if spot.holder.starts_with(chest())
+            None if spot.holder.starts_with(CHEST)
                 || spot.holder.starts_with(scrubs::HOLDER)
                 || pickups::within_reach(&spot.holder)
                 // Ruto's bottle on the lake bed: a dive onto it takes it.
@@ -692,7 +688,7 @@ mod tests {
         };
         let chests: Vec<_> = planned
             .iter()
-            .filter(|p| p.spot.holder.starts_with(chest()))
+            .filter(|p| p.spot.holder.starts_with(CHEST))
             .collect();
         let mut opens = 0;
         for p in &chests {
