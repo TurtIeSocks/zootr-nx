@@ -67,6 +67,8 @@ struct Taken {
     landed: BTreeSet<String>,
     /// Evidence by frame id.
     evidence: BTreeMap<String, Evidenced>,
+    /// The report's file, once it's written.
+    report: Option<String>,
 }
 
 impl Taken {
@@ -271,7 +273,7 @@ impl Shots {
         }
         let dir = self.made()?;
         let picture = self.picture(id)?;
-        let (file, mut out) = fresh(&dir, name)?;
+        let (file, mut out) = fresh(&dir, name, "jpg")?;
         let path = dir.join(&file);
         out.write_all(&picture)
             .with_context(|| format!("writing {}", path.display()))?;
@@ -293,6 +295,22 @@ impl Shots {
         };
         self.taken().evidence.insert(id.into(), evidenced.clone());
         Ok(evidenced)
+    }
+
+    /// Write the run's report as `text`: its file's name, `report.md`,
+    /// numbered past an earlier server's as its evidence is.
+    pub fn write_report(&self, text: &str) -> Result<String> {
+        let dir = self.made()?;
+        let (file, mut out) = fresh(&dir, "report", "md")?;
+        out.write_all(text.as_bytes())
+            .with_context(|| format!("writing {file}"))?;
+        self.taken().report = Some(file.clone());
+        Ok(file)
+    }
+
+    /// The report's file in the evidence folder, once it's written.
+    pub fn report(&self) -> Option<String> {
+        self.taken().report.clone()
     }
 
     /// Frame `id` as a JPEG no side of which passes [`SIDE`].
@@ -319,10 +337,10 @@ pub(crate) fn kept(turn: Option<Result<String>>, said: Said) -> Said {
     }
 }
 
-/// A new `NAME.jpg` in `dir`, numbered past those there: its name, and the
+/// A new `NAME.KIND` in `dir`, numbered past those there: its name, and the
 /// file open to write.
-fn fresh(dir: &Path, name: &str) -> Result<(String, File)> {
-    let mut file = format!("{name}.jpg");
+fn fresh(dir: &Path, name: &str, kind: &str) -> Result<(String, File)> {
+    let mut file = format!("{name}.{kind}");
     let mut n = 1;
     loop {
         let path = dir.join(&file);
@@ -330,7 +348,7 @@ fn fresh(dir: &Path, name: &str) -> Result<(String, File)> {
             Ok(out) => return Ok((file, out)),
             Err(e) if e.kind() == ErrorKind::AlreadyExists => {
                 n += 1;
-                file = format!("{name}-{n}.jpg");
+                file = format!("{name}-{n}.{kind}");
             }
             Err(e) => return Err(e).with_context(|| format!("making {}", path.display())),
         }
@@ -522,6 +540,7 @@ mod tests {
         let old = shoot(&first, [200, 0, 0], "f001");
         shoot(&first, [200, 0, 0], "FakeDoor");
         let red = std::fs::read(&old).unwrap();
+        assert_eq!(first.write_report("the first").unwrap(), "report.md");
         drop(first);
         let second = shots(&dir);
         second.claim().unwrap();
@@ -529,6 +548,10 @@ mod tests {
         assert_eq!(std::fs::read(&old).unwrap(), red, "written over");
         assert_eq!(new.file_name().unwrap(), "f001-2.jpg");
         assert!(second.named("FakeDoor"), "a name taken by the one before");
+        assert_eq!(second.report(), None, "the one before's");
+        assert_eq!(second.write_report("the second").unwrap(), "report-2.md");
+        let report = second.evidence_dir().join("report.md");
+        assert_eq!(std::fs::read_to_string(report).unwrap(), "the first");
     }
 
     #[test]
