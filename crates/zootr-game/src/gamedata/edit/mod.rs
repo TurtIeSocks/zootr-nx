@@ -31,10 +31,10 @@ pub fn add_keys(root: &mut Byml, twins: &[(u64, u64)]) -> Result<usize> {
     let entries = table(root, KEYED)?;
     let mut added = Vec::new();
     for &(of, copy) in twins {
-        let Some(like) = entries.iter().find(|e| hash_of(e) == Some(of)) else {
+        let Ok(at) = entries.binary_search_by_key(&Some(of), hash_of) else {
             continue;
         };
-        let mut entry = like.as_map()?.clone();
+        let mut entry = entries[at].as_map()?.clone();
         entry.insert("Hash".into(), Byml::U64(copy));
         added.push(Byml::Map(entry));
     }
