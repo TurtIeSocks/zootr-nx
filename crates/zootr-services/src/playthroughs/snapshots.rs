@@ -177,6 +177,7 @@ impl Runs {
             bail!("Close the game first: {} is running", on);
         }
         let from = self.snapshot_dir(id, name)?;
+        self.unstrand(config, id)?;
         self.snapshot_unpruned(config, id, Why::Restore)?;
         self.rewrite_save(config, id, |runs| {
             let save = runs.save_dir(runs.get(id)?);

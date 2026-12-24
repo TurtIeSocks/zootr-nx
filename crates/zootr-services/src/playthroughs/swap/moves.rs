@@ -66,6 +66,7 @@ impl Runs {
         if let Some(target) = self.on_loan(config, &run, running)? {
             bail!("{} is playing on {target}: close the game first", run.name);
         }
+        self.unstrand(config, id)?;
         for (target, folder) in self.lent(config, id)? {
             let mut loans = self.loans(config, target)?;
             if (loans.get(&target.name)).is_some_and(|l| l.run == id && l.filled) {

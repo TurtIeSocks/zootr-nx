@@ -28,6 +28,21 @@ impl Runs {
         loans.save()
     }
 
+    /// Gives run `id`'s save back from every folder its target no longer
+    /// plays from, so its newest is where [`Runs::save_now`] looks, before
+    /// it changes or moves. The caller refuses while the game runs.
+    pub(in crate::playthroughs) fn unstrand(&mut self, config: &Config, id: &str) -> Result<()> {
+        let mut loans = Loans::read(&self.dir)?;
+        let lent: Vec<String> = loans.naming(id).map(str::to_owned).collect();
+        for name in lent {
+            match config.named(&name) {
+                Ok(target) => loans = self.loans(config, target)?,
+                Err(_) => self.stranded(&name, &mut loans)?,
+            }
+        }
+        Ok(())
+    }
+
     /// The folder `loan` names, when it holds the save of a run there is.
     fn owed<'l>(&self, loan: &'l Loan) -> Option<&'l Path> {
         let folder = loan.folder.as_deref()?;
@@ -82,6 +97,7 @@ mod tests {
     use super::super::super::Runs;
     use super::super::super::loans::{Loan, Loans};
     use super::super::tests::{idle, lend, loan, new, read, save, setup, slot, unowned};
+    use crate::config::Config;
     use crate::config::tests::target;
     use crate::history::History;
 
@@ -209,6 +225,55 @@ mod tests {
         config.targets.clear();
         assert!((runs.reconcile(&config, &History::default(), idle)).is_err());
         assert_eq!(loan(&runs, "FakeTarget").unwrap().run, a);
+    }
+
+    /// The game's folder, played since, held run `a`'s newest save when its
+    /// target stopped swapping.
+    fn stopped(dir: &std::path::Path) -> (Config, Runs, String) {
+        let (mut config, mut runs, folder) = setup(dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        slot(&save(&runs, &a), "a before");
+        lend(&mut runs, &config, &a).unwrap();
+        slot(&folder, "a played");
+        config.targets[0].env = vec!["SAVES={save}".into()];
+        (config, runs, a)
+    }
+
+    #[test]
+    fn a_game_that_quits_after_its_target_stopped_swapping_gives_its_save_back() {
+        let dir = scratch::dir("zootr-swap-stray-quit");
+        let (config, mut runs, a) = stopped(&dir);
+        runs.returned(&config, &a, |_| true).unwrap();
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a before"));
+        runs.returned(&config, &a, idle).unwrap();
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a played"));
+        assert_eq!(loan(&runs, "FakeTarget"), None);
+    }
+
+    /// Else the start's check would copy the old folder over the save the
+    /// run played on its new target.
+    #[test]
+    fn a_run_that_moves_takes_its_save_from_a_target_that_stopped_swapping() {
+        let dir = scratch::dir("zootr-swap-stray-move");
+        let (config, mut runs, a) = stopped(&dir);
+        runs.leave(&config, &a, idle).unwrap();
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a played"));
+        assert_eq!(loan(&runs, "FakeTarget"), None);
+    }
+
+    #[test]
+    fn a_restore_keeps_the_save_a_target_that_stopped_swapping_held() {
+        let dir = scratch::dir("zootr-swap-stray-restore");
+        let (config, mut runs, a) = stopped(&dir);
+        let before = runs.snapshots(&a).unwrap()[0].name.clone();
+        runs.restore(&config, &a, &before, idle).unwrap();
+        let newest = &runs.snapshots(&a).unwrap()[0];
+        let kept = runs.snapshot_dir(&a, &newest.name).unwrap();
+        assert_eq!(read(&kept).as_deref(), Some("a played"), "the newest");
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a before"));
+        runs.reconcile(&config, &History::default(), idle).unwrap();
+        let after = read(&save(&runs, &a));
+        assert_eq!(after.as_deref(), Some("a before"), "the restored one");
     }
 
     /// The game is still writing the folder it was started on.
