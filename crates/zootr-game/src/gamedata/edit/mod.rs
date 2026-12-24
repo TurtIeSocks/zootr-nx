@@ -158,8 +158,7 @@ const KEPT: i64 = 8;
 
 /// Whether the save keeps entry `e` the way it keeps Link's rupees.
 fn is_kept(e: &BymlMap) -> bool {
-    e.get(&**field::RESET_TYPE_VALUE)
-        .is_some_and(|v| int(v).ok() == Some(KEPT))
+    reset_type(e) == Some(KEPT)
 }
 
 /// Append a saved `UInt64Array` of `len` zeros named each of `names`.

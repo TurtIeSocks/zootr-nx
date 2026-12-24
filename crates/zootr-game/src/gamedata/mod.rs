@@ -7,7 +7,7 @@ use std::num::ParseIntError;
 use std::sync::RwLock;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, KEYED, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, KEYED, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -159,12 +159,8 @@ impl GameData {
     /// Placements' own flags are [`GameData::key_resets`].
     pub fn resets(&self) -> impl Iterator<Item = (u32, &str, i64)> {
         self.entries.iter().map(|(&h, (table, e))| {
-            let reset = e.look(field::RESET_TYPE_VALUE);
-            (
-                h,
-                table.as_str(),
-                reset.and_then(|r| int(r).ok()).unwrap_or(0),
-            )
+            let reset = e.as_map().ok().and_then(reset_type);
+            (h, table.as_str(), reset.unwrap_or(0))
         })
     }
 
@@ -396,6 +392,11 @@ impl GameData {
 /// The integer in map `m`'s field `key`, which a damaged file may lack.
 fn int_of(m: &BymlMap, key: &str) -> Result<i64> {
     int(m.get(key).with_context(|| format!("no {key}"))?)
+}
+
+/// Entry `e`'s `ResetTypeValue`, when it has one that's a number.
+fn reset_type(e: &BymlMap) -> Option<i64> {
+    int(e.get(&**field::RESET_TYPE_VALUE)?).ok()
 }
 
 /// The value that says Link holds an actor: its pouch's `StockNum`, or
