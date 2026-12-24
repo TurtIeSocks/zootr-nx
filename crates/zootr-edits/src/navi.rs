@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
@@ -135,6 +135,9 @@ fn silence(flow: &mut Flowchart, entries: &[&EntryName]) -> Result<()> {
         .into_iter()
         .filter(|&e| is_talk(flow, e) || (is_framing(flow, e) && !kept.contains(&e)))
         .collect();
+    // With none found she'd still talk.
+    let talking = talks.iter().any(|&e| is_talk(flow, e));
+    ensure!(talking, "{} has no Navi talk to quiet", flow.name);
     let end = flows::ending(flow);
     for &at in &talks {
         let to = past(flow, at, &talks)?;
@@ -299,6 +302,36 @@ mod tests {
                 .collect();
             assert!(asked.is_empty(), "{name} asks at {asked:?}");
         }
+    }
+
+    #[test]
+    fn a_flow_with_no_talk_left_to_quiet_is_refused() {
+        let Some((_, rewrites)) = quieted() else {
+            return;
+        };
+        for (name, entries) in FORCED {
+            let err = silence(&mut parse(&rewrites, name), entries).unwrap_err();
+            assert!(err.to_string().contains("no Navi talk"), "{name}: {err}");
+        }
+    }
+
+    /// The skips rewrite these flows first, and leave each a talk.
+    #[test]
+    fn every_forced_flow_still_talks_after_the_skips() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let flows = crate::events::Flows::shared(&romfs).unwrap();
+        let skips = crate::settings::Skips {
+            intro: true,
+            saria: true,
+            owl: true,
+            great_deku: true,
+            arrivals: true,
+            areas: crate::settings::skip::AREAS.iter().map(|a| a.0).collect(),
+        };
+        let (mut rewrites, _) = crate::cutscenes::skip(&romfs, &flows, &skips).unwrap();
+        quiet(&romfs, &mut rewrites).unwrap();
     }
 
     #[test]
