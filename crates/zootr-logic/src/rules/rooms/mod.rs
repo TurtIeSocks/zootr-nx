@@ -119,7 +119,9 @@ impl RoomFile {
     pub fn part_named(&self, name: &PartName) -> Option<Key> {
         match name.at {
             None => Some(name.part),
-            Some(at) => (self.part.iter()).find(|p| p.at == at).map(|p| p.key),
+            Some(at) => (self.part.iter())
+                .find(|p| pins::near(p.at, at))
+                .map(|p| p.key),
         }
     }
 

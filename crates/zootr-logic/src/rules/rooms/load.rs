@@ -224,7 +224,7 @@ pub(in crate::rules) mod tests {
     use crate::rules::Book;
     use crate::rules::data::pairs;
     use crate::rules::rooms::tree::tests::split;
-    use crate::rules::rooms::{Knowledge, Point, Via, place_of};
+    use crate::rules::rooms::{Key, Knowledge, Point, Via, place_of};
 
     /// The hand rule files built in.
     pub(in crate::rules) fn hand() -> Vec<(&'static str, &'static str)> {
@@ -411,6 +411,9 @@ pub(in crate::rules) mod tests {
         };
         assert!(named("part = \"b\"").is_ok());
         assert!(named("part = \"d\"\nat = \"9,9,9\"").is_ok());
+        // A pinned name stands on its spot as closely as a pin does.
+        let rooms = named("part = \"d\"\nat = \"1,2,3.001\"").unwrap();
+        assert_eq!(rooms[0].file.part_names().get(&Key(1)), Some(&"Fake"));
         let err = format!("{:#}", named("part = \"d\"").unwrap_err());
         assert!(err.contains("part d"), "{err}");
     }
