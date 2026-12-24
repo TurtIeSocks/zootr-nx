@@ -65,7 +65,7 @@ impl Try {
 
 /// Where a try starts: [`BACK`] m from `target` toward `link`, flat, at the
 /// target's height. Straight behind +Z when he stands on it.
-pub fn start(target: [f32; 3], link: [f32; 3]) -> [f32; 3] {
+fn start(target: [f32; 3], link: [f32; 3]) -> [f32; 3] {
     let (dx, dz) = (link[0] - target[0], link[2] - target[2]);
     let len = dx.hypot(dz);
     let (dx, dz) = match len > 0.1 {

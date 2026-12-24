@@ -33,7 +33,8 @@ pub const BUDGET: Duration = Duration::from_secs(60);
 
 mod judge;
 
-pub use judge::{Ended, Heights, allowance, at_end, ended, gap, judged, mounts, walked, way_from};
+pub use judge::Ended;
+use judge::{Heights, allowance, at_end, ended, gap, mounts, walked, way_from};
 
 /// How many of the nearest climbs a refusal offers.
 const CLOSEST: usize = 5;
@@ -69,7 +70,7 @@ pub struct Nearby {
 /// The climbs of `climbs` the planner links in `graph`, with a hash and
 /// not `not` (the target), nearest `from` first (by their foot), at most
 /// [`CLOSEST`].
-pub fn nearest(climbs: &[Climb], graph: &Graph, from: [f32; 3], not: u64) -> Vec<Nearby> {
+fn nearest(climbs: &[Climb], graph: &Graph, from: [f32; 3], not: u64) -> Vec<Nearby> {
     let mut named: Vec<(f32, Nearby)> = (climbs.iter())
         .filter(|c| c.hash != Some(not) && graph.climb_ends(c).is_ok())
         .filter_map(|c| {

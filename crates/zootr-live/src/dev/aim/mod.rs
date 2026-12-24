@@ -275,7 +275,7 @@ fn flew(tip: &ActorName, scene: &[actors::Actor]) -> bool {
 /// the Longshot given over the Hookshot left the Items page's cursor on
 /// the Deku Nuts, and the next give moved it to the Longshot (other
 /// machine, 2026-12-02).
-pub fn equip<M: Memory, I: Input>(
+fn equip<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,

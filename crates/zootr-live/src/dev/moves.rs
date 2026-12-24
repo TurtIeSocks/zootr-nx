@@ -143,7 +143,7 @@ impl fmt::Display for Acted {
 /// Which way Link went from `start` to `end`, by clock hour from `yaw`,
 /// and whether it's the trick's own hour, an hour either side allowed.
 /// A trick that barely moved him went nowhere.
-pub fn judged(m: Move, yaw: f32, start: [f32; 3], end: [f32; 3]) -> (u8, bool) {
+fn judged(m: Move, yaw: f32, start: [f32; 3], end: [f32; 3]) -> (u8, bool) {
     let at = hour(clockwise(yaw, start, end));
     let apart = (i16::from(at) - i16::from(m.hour())).rem_euclid(12);
     let moved = flat(start, end) >= 0.5;

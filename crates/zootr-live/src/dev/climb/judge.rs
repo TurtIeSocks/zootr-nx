@@ -122,7 +122,7 @@ impl Heights {
 }
 
 /// How a ride that read `heights` ended, `timed_out` when its budget did.
-pub fn judged(way: Way, heights: &Heights, timed_out: bool) -> Ended {
+fn judged(way: Way, heights: &Heights, timed_out: bool) -> Ended {
     let far = match way {
         Way::Up => heights.top,
         Way::Down => heights.foot,
