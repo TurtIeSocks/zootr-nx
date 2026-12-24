@@ -15,7 +15,7 @@ use crate::flows::{self, Rewrites, param, params_mut, string};
 use crate::known::{FlowName, ItemName, Name, field};
 use crate::text::Lines;
 use crate::{progressive, scrubs};
-use table::{NAMED, Source};
+use table::{NAMED, Source, Write};
 
 /// The line Granny's offer says, which [`retalk`] points at the copy naming
 /// her check's item.
@@ -57,7 +57,7 @@ fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
         // game's files lack: the line names the ammo, by level.
         let item = item_at(drops, hash, vanilla);
         let item = crate::ammo::copied(item).unwrap_or(item);
-        let moved = !n.keeps && drops.contains_key(&hash);
+        let moved = n.write == Write::CopyAlways && drops.contains_key(&hash);
         let sold = match gift.map(|g| &g.how) {
             Some(How::Sale { sold, .. }) => sold,
             _ => vanilla,
@@ -71,7 +71,7 @@ fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
             item,
             sold,
             after,
-            in_place: n.in_place,
+            in_place: n.write == Write::InPlace,
         })
     })
 }

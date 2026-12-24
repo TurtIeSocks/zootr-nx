@@ -45,11 +45,18 @@ pub(super) struct Named {
     /// The item whose name it holds. A line that holds no spelling of it
     /// names its one red run instead (`text::lines`).
     pub named: &'static ItemName,
-    /// Whether the line stays while the check is dealt its own item.
-    pub keeps: bool,
-    /// Whether the dealt item's line takes the vanilla line's label, not a
-    /// copy's: for a line only the dealt check says.
-    pub in_place: bool,
+    pub write: Write,
+}
+
+/// How a line is written once its check is dealt.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Write {
+    /// As a copy, only while the check holds another item.
+    Copy,
+    /// As a copy even while the check holds its own item.
+    CopyAlways,
+    /// Under the line's own label: only the dealt check says it.
+    InPlace,
 }
 
 /// A line of the message file named for `speaker`.
@@ -60,8 +67,7 @@ fn own(from: Source, speaker: &Name, line: &'static Name, named: &'static ItemNa
         file,
         line: line.get(),
         named,
-        keeps: true,
-        in_place: false,
+        write: Write::Copy,
     }
 }
 
@@ -85,8 +91,7 @@ fn bean_seller(line: &'static str) -> Named {
         file,
         line,
         named: item::MAGIC_BEAN,
-        keeps: true,
-        in_place: true,
+        write: Write::InPlace,
     }
 }
 
@@ -165,8 +170,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
             file: scrubs::TEXT.clone(),
             line: scrubs::PRICED.get(),
             named: HEART,
-            keeps: false,
-            in_place: false,
+            write: Write::CopyAlways,
         },
         // Dampe, as the first race's chest rises ("I call it...the
         // Hookshot!"), talked to before it's opened ("The Hookshot's in
