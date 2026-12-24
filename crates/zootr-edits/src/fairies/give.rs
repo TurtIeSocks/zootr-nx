@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use ounce_formats::Flowchart;
 use ounce_romfs::Romfs;
 use zootr_hook::fairies::EVENT;
 
@@ -15,6 +16,7 @@ use crate::checks::{self, Drop};
 use crate::flows::{self, Rewrites, string};
 use crate::gamedata::{GameData, Op};
 use crate::gifts::levels::Level;
+use crate::known::ItemName;
 use crate::shows::{and, any, by_name, not};
 use crate::steps::{BANC, arg};
 use crate::{grant, rsdb};
@@ -70,13 +72,29 @@ pub fn entry(
         let mut next = crate::steps::quiet_end(flow, &wait);
         for f in dealt(fairies, drops).rev() {
             let item = checks::item_at(drops, f.hash, VANILLA);
-            let grant = inline.push(flow, string(item), Some(next))?;
-            let got = bools.once(flow, string(&f.got()), next, grant)?;
-            level.chain(flow, item, grant)?;
-            next = bools.ask(flow, string(&f.touched()), got, next)?;
+            let asked = (item, &*f.touched(), &*f.got());
+            next = once_if(flow, &bools, &inline, level, asked, next, next)?;
         }
         flow.add_entry(arg(EVENT), next)
     })
+}
+
+/// Ask Bool `asked`, then once by Bool `got`: grant `item` at the level
+/// Link needs and go on to `after`. Unasked or got, go on to `skip`.
+/// Returns the question.
+pub(crate) fn once_if(
+    flow: &mut Flowchart,
+    bools: &flows::Bools,
+    inline: &grant::Models,
+    level: Level,
+    (item, asked, got): (&ItemName, &str, &str),
+    skip: u16,
+    after: u16,
+) -> Result<u16> {
+    let grant = inline.push(flow, string(item), Some(after))?;
+    let once = bools.once(flow, string(got), skip, grant)?;
+    level.chain(flow, item, grant)?;
+    bools.ask(flow, string(asked), once, skip)
 }
 
 /// [`EVENT`]'s event row: the map change's own. Its grant is inline, so
@@ -87,10 +105,11 @@ pub fn event(events: &mut rsdb::Events) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{EventKind, Flowchart, murmur3};
+    use ounce_formats::{Flowchart, murmur3};
 
     use super::*;
-    use crate::flows::{GAME_DATA, IS_BOOL, SET_BOOL, param};
+    use crate::fairies::built::{asks, runs};
+    use crate::flows::{IS_BOOL, SET_BOOL};
     use crate::game::dev_dump;
     use crate::gifts::levels;
     use crate::known::item;
@@ -117,41 +136,22 @@ mod tests {
             .unwrap()
             .unwrap();
         let main = flow.start(&arg(EVENT)).unwrap();
-        let switch = |e: u16| match &flow.events[e as usize].kind {
-            EventKind::Switch { params, .. } => (
-                param(params, GAME_DATA).unwrap().to_owned(),
-                flow.case(e, EventKind::YES).unwrap(),
-                flow.case(e, EventKind::NO).unwrap(),
-            ),
-            other => panic!("event {e} isn't a question: {other:?}"),
-        };
-        let runs = |e: u16| match &flow.events[e as usize].kind {
-            EventKind::Action {
-                actor,
-                action,
-                next,
-                ..
-            } => {
-                let a = flow.actor_of(*actor);
-                (
-                    (a.name.as_str(), a.actions[*action as usize].as_str()),
-                    *next,
-                )
-            }
-            other => panic!("event {e} isn't an action: {other:?}"),
-        };
         let mut head = main;
         for f in dealt {
-            let (asked, got, skip) = switch(head);
+            let (asked, got, skip) = asks(&flow, head);
             assert_eq!(asked, f.touched());
-            let (asked, done, mark) = switch(got);
-            assert_eq!((asked, done), (f.got(), skip));
-            let (set, grant) = runs(mark);
-            assert_eq!(set, flows::said(SET_BOOL));
-            assert_eq!(runs(grant.unwrap()).0, flows::said(flows::GRANT));
+            let (asked, done, mark) = asks(&flow, got);
+            assert_eq!((asked, done), (f.got().as_str(), skip));
+            assert_eq!(runs(&flow, mark), flows::said(SET_BOOL));
+            let grant = flow.next(mark).unwrap();
+            assert_eq!(runs(&flow, grant), flows::said(flows::GRANT));
             head = skip;
         }
-        assert_ne!(flows::said(IS_BOOL), runs(head).0, "past the last, the end");
+        assert_ne!(
+            flows::said(IS_BOOL),
+            runs(&flow, head),
+            "past the last, the end"
+        );
         let gd = GameData::load(&romfs).unwrap();
         let (_, program) = exp(&gd, &fairies, &drops).unwrap();
         for f in dealt {

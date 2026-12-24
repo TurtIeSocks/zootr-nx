@@ -13,6 +13,8 @@
 //! tracker reads and its placement copies stand by. A spirit a song calls
 //! up, dealt another item, rises as a loose fairy drawing it ([`call`]).
 
+#[cfg(test)]
+pub(crate) mod built;
 pub mod call;
 pub mod give;
 
