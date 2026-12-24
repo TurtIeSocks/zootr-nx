@@ -407,7 +407,7 @@ impl<M: Memory> Dev<M> {
     /// ([`give::key_counter`]).
     pub fn give_item(&self, gd: &GameData, item: &ItemName, count: i32) -> Result<()> {
         let grants = plan_give(gd, item, count)?;
-        let counter = key_counter(&self.state()?.map, item);
+        let counter = key_counter(&self.map()?, item);
         let before = match &counter {
             Some(KeyCounter::Small(name)) => self.int(name)?,
             _ => 0,

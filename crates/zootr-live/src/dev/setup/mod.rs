@@ -26,7 +26,7 @@ pub const APPLY: Duration = Duration::from_secs(120);
 impl<M: Memory> Dev<M> {
     /// [`Dev::apply`] `setup` near its `near` actor, as `dev apply` does.
     pub fn apply_in(&self, romfs: &Romfs, setup: &TestSetup) -> Result<Applied> {
-        let near = near(romfs, setup, || Ok(self.state()?.map))?;
+        let near = near(romfs, setup, || self.map())?;
         self.apply(&crate::recorder::gamedata(romfs)?, setup, near)
     }
 

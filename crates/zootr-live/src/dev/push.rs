@@ -375,7 +375,7 @@ pub fn push<M: Memory, I: Input>(
         Toward::Goal(goal) => (self::axis(start, goal), Some(goal)),
         Toward::Hour(hour) => (axis_of_hour(dev.yaw()?, hour), None),
     };
-    let map = dev.state()?.map;
+    let map = dev.map()?;
     let placed = zootr_game::placed::placements_in(romfs, &map)?;
     let scale = (placed.iter().find(|p| p.hash == Some(hash))).map_or([1.0; 3], |p| p.pose.scale);
     let [hx, hz] = halves(romfs, &block.name, scale)?;

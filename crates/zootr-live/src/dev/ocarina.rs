@@ -310,7 +310,7 @@ pub fn play<M: Memory, I: Input>(
         Some(notes) => notes,
         None => recorded(dev, gd)?,
     };
-    let map = dev.state()?.map;
+    let map = dev.map()?;
     if !out(dev)? {
         input.press("Left")?;
         if !until(dev, true, OUT)? {
@@ -334,7 +334,7 @@ pub fn play<M: Memory, I: Input>(
     let (registered, mut changes, mut watch) = heard.inspect_err(|_| drop(input.press("B")))?;
     changes.extend(watch.changes()?);
     let (flags, changed) = evidence::split(&changes);
-    let now = dev.state()?.map;
+    let now = dev.map()?;
     Ok(Played {
         song,
         notes: buttons(&notes),

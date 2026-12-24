@@ -137,7 +137,7 @@ impl<M: Memory> Dev<M> {
             Quarry::Name(name) => (name.clone(), None),
             Quarry::At(name, at) => (name.clone(), Some(*at)),
             Quarry::Placement(hash) => {
-                let map = self.state()?.map;
+                let map = self.map()?;
                 let placed = (placed::placements_in(romfs, &map)?.into_iter())
                     .find(|p| p.hash == Some(*hash));
                 let (target, nearest) = (hash.to_string(), Vec::new());
@@ -183,7 +183,7 @@ impl<M: Memory> Dev<M> {
         let until = Instant::now() + budget;
         let link = self.link()?;
         let all = actors::actors(&self.game, self.main)?;
-        let map = self.state()?.map;
+        let map = self.map()?;
         let room = match self.room(&map)? {
             Some(room) => Some((room, Rooms::read(romfs, &map)?)),
             None => None,
