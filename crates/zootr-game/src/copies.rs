@@ -231,6 +231,15 @@ pub fn pointed_at(
     Ok([(actor_path(name), doc(actor, &actor_doc), actor_like), info])
 }
 
+/// Names `fmdb` in model project `project` in the ModelInfo `info`.
+pub fn name_model(info: &mut BymlMap, project: &str, fmdb: &str) {
+    info.insert(field::FMDB_NAME.get().into(), Byml::String(fmdb.into()));
+    info.insert(
+        field::MODEL_PROJECT_NAME.get().into(),
+        Byml::String(project.into()),
+    );
+}
+
 /// `name`'s own ModelInfo: `template`'s, naming `fmdb` in model project
 /// `project`, as `(path, doc, the template file it copies)`.
 pub fn model_info(
@@ -242,11 +251,7 @@ pub fn model_info(
     let info_like = path_of(template, MODEL)?;
     let info_doc = BymlDoc::parse(&raw(template, &info_like)?)?;
     let mut info = info_doc.root.as_map()?.clone();
-    info.insert(field::FMDB_NAME.get().into(), Byml::String(fmdb.into()));
-    info.insert(
-        field::MODEL_PROJECT_NAME.get().into(),
-        Byml::String(project.into()),
-    );
+    name_model(&mut info, project, fmdb);
     Ok((renamed(&info_like, name), doc(info, &info_doc), info_like))
 }
 

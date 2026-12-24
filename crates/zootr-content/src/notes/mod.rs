@@ -18,6 +18,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors;
 use crate::actors::{ANIMATION, COMPONENTS, MODEL, Tables};
+use crate::copies::name_model;
 use crate::known::{ActorName, ItemName, Name, actor, field, item};
 use crate::paint::Color;
 use crate::paint::to_linear;
@@ -93,7 +94,7 @@ const COLORS: [(&ItemName, Color); 12] = [
 fn songs() -> impl Iterator<Item = (&'static str, &'static ItemName)> {
     (LAYOUT_ICONS.iter())
         .filter(|(_, item)| *item != item::MELODY_SCARECROW_SONG)
-        .filter_map(|&(tex, item)| Some((tex.get().strip_prefix("OcarinaMelodyIcon_")?, item)))
+        .filter_map(|&(tex, item)| Some((tex.get().strip_prefix(ICON)?, item)))
 }
 
 /// The note `item` shows, if it's a song: named by its songbook icon.
@@ -128,10 +129,7 @@ pub(crate) fn model_info(pack: &ActorPack) -> Result<Option<(String, Vec<u8>)>> 
     };
     let path = actors::path_of(pack, MODEL)?;
     let mut doc = BymlDoc::parse(&actors::raw(pack, &path)?)?;
-    let info = doc.root.as_mut_map()?;
-    for key in [field::FMDB_NAME, field::MODEL_PROJECT_NAME] {
-        info.insert((&**key).into(), Byml::String(name.as_str().into()));
-    }
+    name_model(doc.root.as_mut_map()?, &name, &name);
     Ok(Some((path, doc.to_binary())))
 }
 
