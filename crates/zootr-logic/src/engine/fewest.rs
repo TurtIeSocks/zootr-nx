@@ -30,10 +30,10 @@ pub(super) enum Rule {
 }
 
 impl Rule {
-    /// Into `out`, each group of two or more actors an `Items` counts.
+    /// Into `out`, the actors each `Items` counts.
     fn groups(&self, out: &mut Vec<Vec<u16>>) {
         match self {
-            Rule::Items(actors, _) if actors.len() > 1 => out.push(actors.clone()),
+            Rule::Items(actors, _) if !actors.is_empty() => out.push(actors.clone()),
             Rule::All(rules) | Rule::Any(rules) => rules.iter().for_each(|r| r.groups(out)),
             _ => {}
         }
@@ -149,9 +149,10 @@ impl Fewest {
     }
 
     /// The same rules with each group of actors a rule counts between
-    /// them (a bag's sizes, the scales, Hookshot and Longshot) as one,
-    /// joined across rules that share one: a set then names the group
-    /// once, where the actors alone make a set for each.
+    /// them (a bag's sizes, the bottles) as one, joined across rules that
+    /// share one: a set then names the group once, where the actors alone
+    /// make a set for each. A group some rule asks only part of (Hookshot
+    /// and Longshot) stays apart.
     pub(super) fn classed(mut self) -> Self {
         fn root(class: &mut [u16], a: u16) -> u16 {
             let up = class[a as usize];
@@ -171,14 +172,26 @@ impl Fewest {
         {
             r.groups(&mut groups);
         }
-        for g in groups {
+        for g in &groups {
             for &a in &g[1..] {
                 let (x, y) = (root(&mut self.class, g[0]), root(&mut self.class, a));
                 self.class[x.max(y) as usize] = x.min(y);
             }
         }
+        let mut size = vec![0; self.class.len()];
         for a in 0..self.class.len() as u16 {
-            root(&mut self.class, a);
+            size[usize::from(root(&mut self.class, a))] += 1;
+        }
+        // Joined, any actor of the group would meet the rule asking part.
+        let split: HashSet<u16> = (groups.iter())
+            .map(|g| (g.len(), self.class[usize::from(g[0])]))
+            .filter(|&(asked, c)| asked < size[usize::from(c)])
+            .map(|(_, c)| c)
+            .collect();
+        for (a, c) in self.class.iter_mut().enumerate() {
+            if split.contains(c) {
+                *c = a as u16;
+            }
         }
         let class = &self.class;
         for r in self

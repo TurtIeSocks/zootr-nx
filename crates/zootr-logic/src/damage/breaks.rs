@@ -13,6 +13,7 @@ use super::attacks::{Landed, attacks, land};
 use super::{Table, table};
 use crate::breakables::{BUSHES, CRATES, GRASS, POTS, ROCKS};
 use crate::known::{ActorName, actor};
+use crate::lang::{Expr, parse};
 use crate::rules::files;
 use crate::rules::{ALWAYS, quote};
 
@@ -209,30 +210,10 @@ fn from_table(t: &Table, landed: &[Landed], gyaml: &str) -> Outcome {
 
 /// The parts of a rule split at its top-level `or`s, outer brackets off.
 fn ors(rule: &str) -> Vec<String> {
-    let mut out = vec![];
-    let (mut depth, mut start) = (0, 0);
-    let bytes = rule.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'(' => depth += 1,
-            b')' => depth -= 1,
-            _ if depth == 0 && rule[i..].starts_with(" or ") => {
-                out.push(rule[start..i].trim().to_owned());
-                start = i + 4;
-                i += 3;
-            }
-            _ => {}
-        }
-        i += 1;
+    match parse(rule) {
+        Ok(Expr::Any(parts)) => parts.iter().map(Expr::to_string).collect(),
+        _ => vec![rule.to_owned()],
     }
-    out.push(rule[start..].trim().to_owned());
-    for part in &mut out {
-        if part.starts_with('(') && part.ends_with(')') {
-            *part = part[1..part.len() - 1].to_owned();
-        }
-    }
-    out
 }
 
 /// The hand ability words, each with its rule.
@@ -283,8 +264,10 @@ pub fn rule<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
     let lone: Vec<String> = out.iter().filter(|o| !o.contains(' ')).cloned().collect();
     out.retain(|o| {
         let own = all.get(o).filter(|_| !o.contains(' ')).unwrap_or(o);
-        !own.split(" and ")
-            .any(|atom| own.contains(' ') && lone.iter().any(|l| l == atom && l != o))
+        let Ok(Expr::All(atoms)) = parse(own) else {
+            return true;
+        };
+        !(atoms.iter()).any(|a| matches!(a, Expr::Word(w) if w != o && lone.contains(w)))
     });
     for (word, of) in folds(all) {
         if of.len() < 2 || !of.iter().all(|o| out.contains(o)) {
@@ -490,6 +473,15 @@ mod tests {
     fn rules_split_at_their_top_level_ors() {
         let parts = ors("master-sword or (adult and item:biggorons-sword)");
         assert_eq!(parts, ["master-sword", "adult and item:biggorons-sword"]);
+        let grouped = "(fake-a or fake-b) and (fake-c or fake-d)";
+        assert_eq!(ors(grouped), [grouped]);
+    }
+
+    #[test]
+    fn a_part_covers_only_the_ands_it_is_one_of() {
+        let either = "fake-a and fake-b or fake-c";
+        assert_eq!(rule(["fake-a", either]), format!("fake-a or {either}"));
+        assert_eq!(rule(["fake-a", "fake-a and fake-b"]), "fake-a");
     }
 
     fn breaker(word: Ability, reach: f32) -> Breaker {

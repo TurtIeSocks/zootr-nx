@@ -83,8 +83,9 @@ impl Build<'_> {
                         if super::doorways::past(&self.rooms, place) {
                             continue;
                         }
+                        let node = self.rooms.arrive(to.map, to.spot)?;
                         // A dungeon's copy for an era its entrance lacks.
-                        let Ok(lands) = self.lands(&to, era) else {
+                        let Some(&lands) = self.index.get(&(node, era)) else {
                             continue;
                         };
                         edges.push(Edge {
@@ -162,16 +163,70 @@ impl super::World {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use crate::dungeon::Dungeon;
     use crate::known::map;
+    use crate::logic::rooms::RoomPlaces;
+    use crate::logic::rooms::tests::{exit, room};
+    use crate::logic::scan::Scan;
     use crate::logic::tests::world;
-    use crate::logic::{doorways, start_of};
+    use crate::logic::{Build, doorways, start_of};
+    use crate::rules::rooms::spot;
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{At, NewGame, Setting};
+    use crate::settings::{At, NewGame, Setting, Words};
+    use crate::world::Era;
 
     /// Whether `place` stands in `map`: the map itself, or one of its rooms.
     fn in_map(place: &str, map: &str) -> bool {
         place == map || place.strip_prefix(map).is_some_and(|r| r.starts_with('#'))
+    }
+
+    /// A start at a spot no room of its live map holds fails the build,
+    /// rather than leave the warp's edges out.
+    #[test]
+    fn a_return_to_a_spot_in_no_room_is_an_error() {
+        needs_names!();
+        let dungeon = Dungeon::SpiritTemple.name().get();
+        let hall = format!(
+            "room = 1\nname = \"Hall\"\n[[arrival]]\nhash = {}\nname = \"in\"\n",
+            spot(dungeon, "Front")
+        );
+        let exits = BTreeSet::from([exit("FakeField", dungeon, "Front")]);
+        let rooms = RoomPlaces::new(&[room(dungeon, &hall)], &[], &exits).unwrap();
+        let book = Book::from_files(&[("player/abilities.toml", "")]).unwrap();
+        let mut ctx = Ctx::for_checks();
+        ctx.on = Words::of([Setting::ReturnToStart]);
+        for start in [&mut ctx.spawns.child, &mut ctx.spawns.adult] {
+            (start.map, start.spot) = (dungeon.into(), "Front".into());
+        }
+        let scan = Scan {
+            places: Default::default(),
+            obstacles: Default::default(),
+            warps: Default::default(),
+            starts: Default::default(),
+            nodes_of: Default::default(),
+        };
+        let (gates, ages) = Default::default();
+        let b = Build {
+            book: &book,
+            ctx: &ctx,
+            waters: Default::default(),
+            scan: &scan,
+            rooms,
+            index: (Era::BOTH.into_iter().enumerate())
+                .map(|(i, era)| ((dungeon.to_owned(), era), i))
+                .collect(),
+            boss_rooms: Default::default(),
+            gates: &gates,
+            creation_ages: &ages,
+            shop_slots: &[],
+            cows: &[],
+            moved_doors: Default::default(),
+            regions: Default::default(),
+        };
+        let err = b.start_edges(&Default::default()).err().unwrap();
+        assert!(format!("{err:#}").contains("is in no room"), "{err:#}");
     }
 
     #[test]
@@ -214,7 +269,6 @@ mod tests {
     fn every_start_a_spawn_rolls_lands_in_logic() {
         use crate::entrances::{Entrances, SpawnPool, Spawns, Table};
         use crate::logic::{Data, World};
-        use crate::world::Era;
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };

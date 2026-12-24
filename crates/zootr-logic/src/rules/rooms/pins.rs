@@ -91,9 +91,13 @@ pub(super) fn spot(rooms: &[Room], at: &Room, n: u32, part: Key) -> Result<Point
         .with_context(|| format!("{} has no part {}", at.node, room_part(n, part)))
 }
 
+/// Whether spot `a` is `b`'s, as closely as derive writes it.
+pub(super) fn near(a: Point, b: Point) -> bool {
+    (0..3).all(|i| (a.0[i] - b.0[i]).abs() < NEAR)
+}
+
 /// Each pinned part still starts at its pin's spot.
 pub(super) fn check(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()> {
-    let near = |a: Point, b: Point| (0..3).all(|i| (a.0[i] - b.0[i]).abs() < NEAR);
     for ((node, _), (file, _)) in rooms {
         for p in pins(file) {
             let (Some(at), Some((far, _))) = (p.at, rooms.get(&(node.clone(), p.room))) else {

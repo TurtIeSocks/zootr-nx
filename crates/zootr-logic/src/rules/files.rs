@@ -48,17 +48,35 @@ fn source_word(word: &str) -> Result<String> {
 /// The settings the logic files read, a room's too, by id:
 /// `setting:bombchus=free` reads `bombchus`.
 pub fn settings_read() -> &'static BTreeSet<String> {
-    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
-        let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '=');
-        (data::BUILT_IN.iter())
-            .flat_map(|(_, text)| text.split(move |c: char| !word(c)))
-            .filter_map(|w| w.strip_prefix(SETTING))
-            .map(setting_id)
-            .filter(|id| !id.is_empty())
-            .map(String::from)
-            .collect()
-    });
+    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| settings_in(data::BUILT_IN));
     &READ
+}
+
+/// The settings the files of `tree` name, their comments left out.
+fn settings_in(tree: &[(&str, &str)]) -> BTreeSet<String> {
+    let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '=');
+    (tree.iter())
+        .flat_map(|(_, text)| text.lines().map(code))
+        .flat_map(|line| line.split(move |c: char| !word(c)))
+        .filter_map(|w| w.strip_prefix(SETTING))
+        .map(setting_id)
+        .filter(|id| !id.is_empty())
+        .map(String::from)
+        .collect()
+}
+
+/// A TOML line without its comment, which a `#` outside a string opens.
+fn code(line: &str) -> &str {
+    let mut quote = None;
+    for (at, c) in line.char_indices() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None if c == '#' => return &line[..at],
+            _ => {}
+        }
+    }
+    line
 }
 
 /// The hand rule files in `tree`, in [`HAND`]'s order, each of which must
@@ -815,6 +833,20 @@ mod tests {
                 .any(|w| w == id || w.starts_with(&format!("{id}=")))
         };
         assert!(read.iter().all(known), "{read:?}");
+    }
+
+    /// A comment may name a setting no rule reads, and a flag's `#` opens
+    /// no comment.
+    #[test]
+    fn a_comment_reads_no_setting() {
+        let tree = [(
+            "a.toml",
+            "# setting:fake-head\n\
+             needs = \"flag:#0000000a or setting:fake-a\" # or setting:fake-tail\n\
+             needs = 'setting:fake-b=on'\n",
+        )];
+        let read: Vec<String> = settings_in(&tree).into_iter().collect();
+        assert_eq!(read, ["fake-a", "fake-b"]);
     }
 
     /// Each entry's origin is the line its table starts on, in the file

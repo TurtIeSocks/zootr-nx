@@ -1,6 +1,6 @@
 # Ability words, shared by the rule files and the obstacle tool table.
 # Each one is a rule over item actors, `child` or `adult`, `setting:<id>`,
-# `flag:<name>`, `always` and other abilities.
+# `flag:#<hash>`, `always` and other abilities.
 #
 # A word is its rule alone, or `{ needs = "...", root = true }`. A root
 # reads to the player as itself (`hover-jump`). Any other word that names

@@ -224,7 +224,7 @@ pub(in crate::rules) mod tests {
     use crate::rules::Book;
     use crate::rules::data::pairs;
     use crate::rules::rooms::tree::tests::split;
-    use crate::rules::rooms::{Knowledge, Point, Via, place_of};
+    use crate::rules::rooms::{Key, Knowledge, Point, Via, place_of};
 
     /// The hand rule files built in.
     pub(in crate::rules) fn hand() -> Vec<(&'static str, &'static str)> {
@@ -411,6 +411,9 @@ pub(in crate::rules) mod tests {
         };
         assert!(named("part = \"b\"").is_ok());
         assert!(named("part = \"d\"\nat = \"9,9,9\"").is_ok());
+        // A pinned name stands on its spot as closely as a pin does.
+        let rooms = named("part = \"d\"\nat = \"1,2,3.001\"").unwrap();
+        assert_eq!(rooms[0].file.part_names().get(&Key(1)), Some(&"Fake"));
         let err = format!("{:#}", named("part = \"d\"").unwrap_err());
         assert!(err.contains("part d"), "{err}");
     }
@@ -547,6 +550,13 @@ pub(in crate::rules) mod tests {
         assert!(ladder.guess, "no evidence");
         assert_eq!(room.spots.flag[0].at, Some(Point([1.0, 2.0, 3.0])));
         assert!(room.spots.flag[0].guess);
+        let marked = crate::logic::reviewed::guessed(room);
+        for (what, origin) in [
+            ("link", &ladder.origin),
+            ("flag", &room.spots.flag[0].origin),
+        ] {
+            assert!(marked.contains(&origin), "a review misses the spot {what}");
+        }
         assert_eq!(room.spots.floor[0].at, Point([4.0, 5.0, 6.0]));
         let err = loaded(&[base(SPOTS)]).unwrap_err();
         assert!(

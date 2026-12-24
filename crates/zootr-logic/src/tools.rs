@@ -2,7 +2,7 @@
 //! words of `player/abilities.toml`. The actor pack decides where it says
 //! anything, the actor's name where it doesn't.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use anyhow::Result;
@@ -12,10 +12,8 @@ use ounce_romfs::{ActorPack, Romfs};
 use zootr_raw::damage::burns;
 
 use crate::checks::{GYAML, str_field};
-use crate::files::NEVER;
 use crate::items::follow;
 use crate::known::{ActorName, Name, actor, field};
-use crate::rules::HIT;
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
 pub const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
@@ -230,6 +228,10 @@ pub struct Explained {
 pub struct Tools<'a> {
     romfs: &'a Romfs,
     packs: HashMap<String, Said>,
+    /// The actors being read now.
+    reading: HashSet<String>,
+    /// How often an actor being read was met again.
+    met: usize,
 }
 
 impl<'a> Tools<'a> {
@@ -241,6 +243,8 @@ impl<'a> Tools<'a> {
         Self {
             romfs,
             packs: HashMap::new(),
+            reading: HashSet::new(),
+            met: 0,
         }
     }
 
@@ -297,14 +301,21 @@ impl<'a> Tools<'a> {
         if let Some(said) = self.packs.get(gyaml) {
             return Ok(said.clone());
         }
-        // Saying nothing meanwhile ends a cycle of actors holding each other.
-        self.packs.insert(gyaml.to_owned(), Said::Nothing);
+        // Saying nothing for now ends a cycle of actors holding each other.
+        if !self.reading.insert(gyaml.to_owned()) {
+            self.met += 1;
+            return Ok(Said::Nothing);
+        }
+        let met = self.met;
         let said = self.read_pack(gyaml);
-        match &said {
-            Ok(said) => self.packs.insert(gyaml.to_owned(), said.clone()),
-            // Not cached, so the next ask meets the error again.
-            Err(_) => self.packs.remove(gyaml),
-        };
+        self.reading.remove(gyaml);
+        // Inside a cycle only the actor it began at has heard them all.
+        // An error isn't cached, so the next ask meets it again.
+        if let Ok(said) = &said
+            && (met == self.met || self.reading.is_empty())
+        {
+            self.packs.insert(gyaml.to_owned(), said.clone());
+        }
         said
     }
 
@@ -440,63 +451,6 @@ fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
         .collect())
 }
 
-/// Every attack Link has, the way an enemy's damage table lists them:
-/// the `damage` word's rule (`player/abilities.toml`).
-fn attacks() -> Vec<Ability> {
-    let dealt = DAMAGE.iter().map(|d| d.1);
-    std::iter::once(Ability::Melee).chain(dealt).collect()
-}
-
-/// `words` joined with `or`, or [`HIT`] when they're every attack.
-pub fn any_attack(words: &[Ability]) -> String {
-    let attacks = attacks();
-    match attacks.iter().all(|a| words.contains(a)) && words.len() == attacks.len() {
-        true => HIT.to_string(),
-        false => crate::damage::breaks::rule(words.iter().map(|w| w.word())),
-    }
-}
-
-/// Swings Link makes with what's in his hand, as an enemy's damage table
-/// names them, a sword or a stick: every free hit but his body's.
-const SWINGS: &[&str] = FREE.split_at(1).1;
-
-/// What hurts the enemy `gyaml`, joined with `or`, and why: `melee` for
-/// a swing, then each ability whose damage type its table doesn't zero.
-/// `None` with no damage table. It says what hits, not how the enemy
-/// fights (a scrub ducks, a Stalfos guards): a guess until a live test or
-/// a confirmed entry settles it.
-pub fn hurts(romfs: &Romfs, gyaml: &str) -> Result<Option<(String, String)>> {
-    let pack = ActorPack::load(romfs, gyaml)?;
-    let Some(param) = pack.actor_param()? else {
-        return Ok(None);
-    };
-    let rates = rates(&pack, &param)?;
-    if rates.is_empty() {
-        return Ok(None);
-    }
-    let hits = |t: &str| rates.get(&hash(t)).is_some_and(|r| *r > 0.0);
-    let mut tools = vec![];
-    let mut types = vec![];
-    if let Some(swing) = SWINGS.iter().find(|t| hits(t)) {
-        tools.push(Ability::Melee);
-        types.push(*swing);
-    }
-    for (t, tool) in DAMAGE.iter().filter(|(t, _)| hits(t)) {
-        tools.push(*tool);
-        types.push(t);
-    }
-    if tools.is_empty() {
-        return Ok(Some((
-            NEVER.into(),
-            "its damage table zeroes every hit".into(),
-        )));
-    }
-    Ok(Some((
-        any_attack(&tools),
-        format!("hurt by {}", types.join(", ")),
-    )))
-}
-
 /// The actors this one holds, by name.
 fn held(pack: &ActorPack, param: &BymlMap) -> Result<Vec<String>> {
     let Some(holder) = follow(pack, param, field::ACTOR_HOLDER_REF)? else {
@@ -595,6 +549,8 @@ mod tests {
     use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc};
     use crate::game::dev_dump;
     use crate::known::{actor, map};
+    use crate::rules::HIT;
+    use ounce_romfs::{actor_path, actor_ref, pack_file};
 
     fn named(gyaml: &str) -> Byml {
         Byml::Map(
@@ -619,6 +575,66 @@ mod tests {
             }
         }
         panic!("no placement {hash} in {area}")
+    }
+
+    /// `data` as a zstd frame of one stored block, which needs no encoder.
+    fn frame(data: &[u8]) -> Vec<u8> {
+        // One segment with a four byte size, then the last block, stored.
+        let mut out = vec![0x28, 0xB5, 0x2F, 0xFD, 0xA0];
+        let len = u32::try_from(data.len()).unwrap();
+        out.extend(len.to_le_bytes());
+        out.extend(&((len << 3) | 1).to_le_bytes()[..3]);
+        out.extend(data);
+        out
+    }
+
+    fn map<const N: usize>(pairs: [(&str, Byml); N]) -> Byml {
+        Byml::Map(pairs.into_iter().map(|(k, v)| (k.into(), v)).collect())
+    }
+
+    /// A file of `files` as the game packs them.
+    fn sarc(files: impl IntoIterator<Item = (String, Vec<u8>)>) -> Vec<u8> {
+        let writer = roead::sarc::SarcWriter::new(roead::Endian::Little);
+        frame(&writer.with_files(files).to_binary())
+    }
+
+    /// Writes a made-up pack for `name`, which holds the actors `holds`.
+    fn holder(root: &std::path::Path, name: &str, holds: &[&str]) {
+        let held = holds.iter().enumerate().map(|(i, h)| {
+            let actor = map([("Actor", Byml::String(actor_ref(h).into()))]);
+            (i.to_string().into(), actor)
+        });
+        let settings = (field::ACTOR_HOLD_SETTINGS.get(), Byml::Map(held.collect()));
+        let at = "Component/Fake.bgyml";
+        let components = map([(field::ACTOR_HOLDER_REF.get(), Byml::String(at.into()))]);
+        let binary = |doc: Byml| doc.to_binary(roead::Endian::Little);
+        let files = [
+            (actor_path(name), binary(map([("Components", components)]))),
+            (at.to_owned(), binary(map([settings]))),
+        ];
+        std::fs::write(root.join(pack_file(name)), sarc(files)).unwrap();
+    }
+
+    /// An actor met again inside a cycle says nothing only while it is
+    /// being read.
+    #[test]
+    fn actors_holding_each_other_still_say_what_a_third_says() {
+        needs_names!();
+        let root = scratch::dir("zootr-tools-cycle");
+        std::fs::create_dir_all(root.join("Pack/Actor")).unwrap();
+        let dicts = ["zs", "bcett.byml", "pack", "bkprb"];
+        let dicts = dicts.map(|n| (format!("{n}.zsdic"), b"fake".to_vec()));
+        std::fs::write(root.join(ounce_formats::DICT_PACK), sarc(dicts)).unwrap();
+        holder(&root, "FakeA", &["FakeB", "FakeC"]);
+        holder(&root, "FakeB", &["FakeA"]);
+        let cover = (format!("{COVER}/{STORM}.bgyml"), b"fake".to_vec());
+        std::fs::write(root.join(pack_file("FakeC")), sarc([cover])).unwrap();
+        let romfs = Romfs::open(&*root).unwrap();
+        let mut tools = Tools::new(&romfs);
+        for actor in ["FakeA", "FakeB"] {
+            let said = tools.said(actor).unwrap();
+            assert!(matches!(said, Said::Rule(..)), "{actor}");
+        }
     }
 
     /// A grotto's cover is a piece of scenery that stands in the way: the
@@ -685,19 +701,6 @@ mod tests {
             tools.of(&named(wall)).unwrap().as_deref(),
             Some(Ability::Smash.word())
         );
-    }
-
-    #[test]
-    fn an_enemy_is_hurt_by_what_its_table_doesnt_zero() {
-        let Some(romfs) = dev_dump() else { return };
-        let (rule, why) = hurts(&romfs, actor::ENEMY_SKULLTULA).unwrap().unwrap();
-        assert_eq!(rule, "melee or smash or shoot or fire");
-        assert!(
-            !why.contains("Boomerang") && !why.contains("Hookshot"),
-            "{why}"
-        );
-        let (gold, _) = hurts(&romfs, actor::ENEMY_SKULLTULA_GOLD).unwrap().unwrap();
-        assert_eq!(gold, HIT.word(), "every attack reads as the word");
     }
 
     #[test]
@@ -860,24 +863,17 @@ mod tests {
     }
 
     #[test]
-    fn every_attack_folds_into_the_damage_word() {
-        let attacks = attacks();
-        assert_eq!(any_attack(&attacks), HIT.word());
-        let mut shuffled = attacks.clone();
-        shuffled.reverse();
-        assert_eq!(any_attack(&shuffled), HIT.word());
-        assert_eq!(any_attack(&attacks[..7]), "melee or smash or projectile");
-        assert_eq!(
-            any_attack(&[Ability::Explosives, Ability::Hammer]),
-            Ability::Smash.word()
-        );
+    fn the_damage_word_is_every_attack() {
         // The book names dungeons, which only the dump resolves.
         if crate::game::dev_dump().is_none() {
             return;
         }
         let book = crate::rules::Book::load().unwrap();
         let ctx = crate::rules::Ctx::unrolled(&Default::default());
-        let every: Vec<&str> = attacks.iter().map(|a| a.word()).collect();
+        let every: Vec<_> = std::iter::once(Ability::Melee)
+            .chain(DAMAGE.iter().map(|d| d.1))
+            .map(|a| a.word())
+            .collect();
         for era in [crate::world::Era::Child, crate::world::Era::Adult] {
             assert_eq!(
                 book.resolve(HIT, &ctx).unwrap().in_era(era),
