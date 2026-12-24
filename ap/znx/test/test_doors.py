@@ -59,7 +59,7 @@ class TestStuckDoors(unittest.TestCase):
         table = doors.Doors.__new__(doors.Doors)
         table.might = {}
         table.layout = SimpleNamespace(moved=("a", "b", "c"))
-        table.world = SimpleNamespace(random=random.Random(0), roomy=lambda: True, fits=lambda: True)
+        table.world = SimpleNamespace(random=random.Random(0), settled=lambda: True)
         tried = []
 
         def place(sources: list[str]) -> str | None:
