@@ -12,7 +12,8 @@ use zootr_hook::layout::data::{Binary, String64, Table};
 use super::Shape::{Blob, Inline, List};
 use super::hex::unhex;
 use super::{
-    Memory, Row, TYPES, Values, entries_pointer, items, manager, quad, show, sized, table, word,
+    Memory, Row, TYPES, Values, entries_pointer, items, manager, map_pairs, quad, show, sized,
+    table,
 };
 use zootr_game::gamedata::GameData;
 use zootr_game::saved::{Reads, Saved, Writes};
@@ -325,8 +326,7 @@ fn scan(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<HashMap<u32, 
     let mut found = HashMap::new();
     for ((row, count, _), map) in maps.iter().zip(mem.read_many(&ranges)?) {
         let mut seen = HashSet::new();
-        for p in map.as_chunks::<8>().0 {
-            let (hash, i) = (word(&p[..], 0), word(&p[..], 4));
+        for (hash, i) in map_pairs(&map) {
             if wanted.contains(&hash)
                 && !found.contains_key(&hash)
                 && seen.insert(hash)

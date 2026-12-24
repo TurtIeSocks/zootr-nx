@@ -210,6 +210,11 @@ fn quad(b: &[u8], at: usize) -> u64 {
     u64::from_le_bytes(b[at..at + 8].try_into().unwrap())
 }
 
+/// A table map's pairs: each hash, and the entry it goes by.
+fn map_pairs(map: &[u8]) -> impl Iterator<Item = (u32, u32)> + '_ {
+    (map.as_chunks::<8>().0.iter()).map(|p| (word(p, 0), word(p, 4)))
+}
+
 /// The global holding the GameData manager, found through the inlined bool
 /// getter in `code`, which is loaded at `base`.
 pub fn global(code: &[u8], base: u64) -> Option<u64> {
@@ -315,8 +320,8 @@ fn values(mem: &impl Memory, manager: u64) -> Result<Vec<Value>> {
         let &(_, kind, stride, shape) = row;
         let entries = entries.chunks_exact(stride);
         let mut hashes = vec![0; entries.len()];
-        for pair in map.as_chunks::<8>().0 {
-            let (hash, i) = (word(pair, 0), word(pair, 4) as usize);
+        for (hash, i) in map_pairs(map) {
+            let i = i as usize;
             if hash != 0 && i < hashes.len() {
                 hashes[i] = hash;
             }
