@@ -8,7 +8,7 @@ use std::fmt;
 use anyhow::{Context, Result};
 use serde::Serialize;
 
-use super::{Edge, Graph, Kind, Link, Node};
+use super::{Edge, Graph, Kind, Link, Node, placement_hash, placement_name};
 use crate::flows;
 
 /// Edges a report lists before it says how many more there are.
@@ -175,8 +175,7 @@ impl Graph {
         for write in self.ins_of(state, Link::Writes) {
             let runs = self.ins_of(write.from, Link::Runs);
             let rows = runs.flat_map(|run| self.ins_of(run.from, Link::Plays));
-            let placed =
-                rows.filter_map(|p| self.nodes[p.from].name.rsplit(' ').next()?.parse().ok());
+            let placed = rows.filter_map(|p| placement_hash(&self.nodes[p.from].name));
             for p in placed {
                 let song = found.entry(p).or_insert(write.song);
                 if *song != write.song {
@@ -191,7 +190,8 @@ impl Graph {
     /// actor `actor` read: a switch candle's switches. Empty when no graph
     /// drives its burning.
     pub fn lit_by(&self, actor: &str, hash: u64) -> Vec<u64> {
-        let Some(&node) = self.ids.get(&format!("placement:{actor} {hash}")) else {
+        let id = format!("placement:{}", placement_name(actor, hash));
+        let Some(&node) = self.ids.get(&id) else {
             return Vec::new();
         };
         let burns = |e: &Edge| e.label.split(", ").any(|l| l == BURN);
@@ -201,7 +201,7 @@ impl Graph {
         let mut found: Vec<u64> = graphs
             .flat_map(|g| self.ins_of(g, Link::Reads))
             .filter(|e| e.from != node)
-            .filter_map(|e| self.nodes[e.from].name.rsplit(' ').next()?.parse().ok())
+            .filter_map(|e| placement_hash(&self.nodes[e.from].name))
             .collect();
         found.sort_unstable();
         found.dedup();

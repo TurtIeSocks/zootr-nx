@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use ounce_formats::ainb::{Graph as Ainb, Node as AinbNode, NodeKind, Value};
 
-use super::{Graph, Kind, Link, quests};
+use super::{Graph, Kind, Link, placement_name, quests};
 use crate::flags::played_flag;
 use crate::gamedata::GameData;
 use crate::gates::{Wiring, path};
@@ -36,7 +36,7 @@ pub(super) fn add(g: &mut Graph, wiring: &Wiring, gd: &GameData) {
         );
         for (n, hash, actor) in &placed.actors {
             let (node, at) = (&ainb.nodes[*n], Some(*n as u16));
-            let place = g.node(Kind::Placement, &format!("{actor} {hash}"), || {
+            let place = g.node(Kind::Placement, &placement_name(actor, *hash), || {
                 Some(format!("in {}", placed.area))
             });
             if !driven.insert((graph, place)) {
@@ -181,7 +181,7 @@ fn read_back(ainb: &Ainb, n: usize) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Graph, Link};
+    use super::super::{Graph, Link, placement_hash};
     use crate::gates::{self, Atom};
     use crate::known::{actor, field, map};
 
@@ -217,7 +217,7 @@ mod tests {
         let ids: std::collections::HashMap<u64, usize> = (0..g.nodes.len())
             .filter_map(|i| {
                 let id = g.nodes[i].id.strip_prefix("placement:")?;
-                Some((id.rsplit(' ').next()?.parse().ok()?, i))
+                Some((placement_hash(id)?, i))
             })
             .collect();
         let mut missing = Vec::new();

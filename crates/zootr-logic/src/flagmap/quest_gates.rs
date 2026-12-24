@@ -96,10 +96,8 @@ impl Graph {
     /// The gates before the placement `hash`. One the flag map has no node
     /// for is one no graph or flow touches, so nothing gates it.
     pub fn gates_of_placement(&self, hash: u64) -> Vec<QuestGate> {
-        let suffix = format!(" {hash}");
-        let node = (self.nodes.iter())
-            .position(|n| n.kind == Kind::Placement && n.name.ends_with(&suffix));
-        node.map(|n| self.gates(vec![(n, None)]))
+        let node = self.placements.get(&hash);
+        node.map(|&n| self.gates(vec![(n, None)]))
             .unwrap_or_default()
     }
 
