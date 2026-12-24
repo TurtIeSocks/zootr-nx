@@ -480,12 +480,17 @@ export const commands = {
 	 */
 	devDeleteZone: (leaf: string, zone: string) => typedError<null, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
 	/**
-	 *  Outlines zone `zone` of the room at `leaf` in `map` with `points` on
+	 *  One outline round map `map`'s floor zones `picked`, by their places in
+	 *  its list, all of one room and one floor.
+	 */
+	devJoinZones: (map: string, picked: number[]) => typedError<DevJoined, string>(__TAURI_INVOKE("dev_join_zones", { map, picked })),
+	/**
+	 *  Outlines zone `zone` of the room at `leaf` in `map` with `rings` on
 	 *  floor `floor`, then sorts the room's entries by where they stand: a
 	 *  check by its pin, a switch by its spot, an exit by where Link lands
 	 *  beside it, else its trigger.
 	 */
-	devOutlineZone: (map: string, leaf: string, zone: string, points: ([(number | null), (number | null)])[], floor: string) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zone", { map, leaf, zone, points, floor })),
+	devOutlineZone: (map: string, leaf: string, zone: string, rings: (([(number | null), (number | null)])[])[], floor: string) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zone", { map, leaf, zone, rings, floor })),
 	/**  Marks `entry` reviewed. */
 	devReview: (entry: DevEntry) => typedError<null, string>(__TAURI_INVOKE("dev_review", { entry })),
 	/**
@@ -1307,6 +1312,13 @@ export type DevExit = {
 	name: string,
 };
 
+/**  Floor zones joined, for a new zone. */
+export type DevJoined = {
+	rings: (([(number | null), (number | null)])[])[],
+	/**  The new zone's spot: a point well inside, on the floor there. */
+	at: [(number | null), (number | null), (number | null)],
+};
+
 /**
  *  A link as the front end names it: the room at `leaf`, the part it
  *  leaves from, the room and part it goes to, and its way.
@@ -1381,10 +1393,14 @@ export type DevRoom = {
 	/**  The game's exits that leave from here. */
 	exits: DevExit[],
 	/**
-	 *  Its outline drawn by hand, x and z: empty where its floor floods
-	 *  from its spot.
+	 *  Its outline drawn by hand, a ring round each stretch and each hole,
+	 *  by corners, x and z: empty where its floor floods from its spot.
 	 */
-	outline: ([(number | null), (number | null)])[],
+	outline: (([(number | null), (number | null)])[])[],
+	/**  The dungeon floor its outline is drawn on. */
+	floor: string | null,
+	/**  Where its name goes, x and z: inside its outline, none without one. */
+	label: [(number | null), (number | null)] | null,
 };
 
 /**  A map's parts and every room link between them. */
@@ -3045,6 +3061,8 @@ export type RoomShape = {
 	rings: (([(number | null), (number | null)])[])[],
 	/**  Where its label goes: its most central face's middle. */
 	label: [(number | null), (number | null), (number | null)],
+	/**  Outlined by hand: a zone, and not a piece derive cut. */
+	drawn: boolean,
 };
 
 /**  An item Link gets outside the shuffle, in the round that collects it. */

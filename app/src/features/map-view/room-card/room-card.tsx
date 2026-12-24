@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { commands, type DevRooms } from "@/bindings";
 import { InlineError } from "@/components/callout";
-import { clearOutline } from "@/features/map-view/outline-draft";
+import { dropWithCard } from "@/features/map-view/outline-draft";
 import { CardError } from "@/features/map-view/room-card/card-error";
 import { CardHead } from "@/features/map-view/room-card/card-head";
 import { Editor } from "@/features/map-view/room-card/editor";
@@ -30,12 +30,12 @@ interface RoomCardProps {
  * over derive's, the ways out and its checks. A check's logic is the way
  * into its part and its own needs, so a need set here reaches every check
  * in it. Its writes' failures show in it, as does a map's logic that
- * can't be read, and closing it drops an outline being drawn. */
+ * can't be read, and closing it drops an outline being drawn and the floor
+ * zones picked. */
 export function RoomCard({ at, onClose }: RoomCardProps) {
   const rooms = useRooms(at.map);
 
-  // The outline being drawn goes with the card.
-  useEffect(() => clearOutline, []);
+  useEffect(() => dropWithCard, []);
 
   return (
     <section
@@ -58,9 +58,12 @@ export function RoomCard({ at, onClose }: RoomCardProps) {
   );
 }
 
+/** What a part is called: the room itself, or a zone of it. */
+const kindOf = (at: RoomAt) => (at.part === "a" ? "room" : "zone");
+
 /** The card's title: the part's number, and its name if it has one. */
 const titleOf = (at: RoomAt, named?: string | null) =>
-  `Part ${partName(at.room, at.part)}${named ? ` · ${named}` : ""}`;
+  `${kindOf(at) === "room" ? "Room" : "Zone"} ${partName(at.room, at.part)}${named ? ` · ${named}` : ""}`;
 
 /** Props for {@link Loaded}. */
 interface LoadedProps extends RoomCardProps {
@@ -98,8 +101,8 @@ function Loaded({ at, data, onClose }: LoadedProps) {
           <SaveField
             key={roomKey(at)}
             value={room.part_name ?? ""}
-            label="Name of this part"
-            placeholder="Name this part"
+            label={`Name of this ${kindOf(at)}`}
+            placeholder={`Name this ${kindOf(at)}`}
             save={(name) =>
               call(commands.devSetPartName(room.leaf, room.part, name))
             }

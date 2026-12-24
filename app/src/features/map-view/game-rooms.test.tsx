@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { OFF } from "@/features/map-view/dev-view";
 import { keep } from "@/features/map-view/fixture";
+import { GameRoomMarks } from "@/features/map-view/game-room-marks";
 import { GameRooms } from "@/features/map-view/game-rooms";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { roomKey } from "@/features/map-view/rooms-data";
@@ -83,10 +84,18 @@ afterEach(() => {
 const level = { area: "FakeKeep", age: 0 as const, floor: "1F" };
 const onLevel = vi.fn();
 
+/** The layer's two halves, without the zones drawn between them. */
+const layer = () => (
+  <>
+    <GameRooms area={keep()} level={level} r={1} />
+    <GameRoomMarks area={keep()} level={level} r={1} onLevel={onLevel} />
+  </>
+);
+
 test("the layer draws each room of the floor, named, while its box is on", async () => {
   const { rerender } = render(
     <svg role="img" aria-label="map">
-      <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
+      {layer()}
     </svg>,
   );
   expect(document.querySelector("[data-game-rooms]")).toBeNull();
@@ -94,7 +103,7 @@ test("the layer draws each room of the floor, named, while its box is on", async
   useUi.setState({ mapGameRooms: true });
   rerender(
     <svg role="img" aria-label="map">
-      <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
+      {layer()}
     </svg>,
   );
   expect(await screen.findByText("3 Fake Hall")).toBeTruthy();
@@ -107,7 +116,7 @@ test("the layer draws a dot where each link crosses, a pit's lettered and openin
   useUi.setState({ mapGameRooms: true });
   render(
     <svg role="img" aria-label="map">
-      <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
+      {layer()}
     </svg>,
   );
   expect(
@@ -128,7 +137,7 @@ test("in dev mode the layer is on from the start, and a click on a room opens th
   render(
     <PanelContext value={createPanel({ dev: { ...OFF, on: true } })}>
       <svg role="img" aria-label="map">
-        <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
+        {layer()}
       </svg>
     </PanelContext>,
   );
@@ -145,7 +154,7 @@ test("out of dev mode a room takes no clicks", async () => {
   useUi.setState({ mapGameRooms: true });
   render(
     <svg role="img" aria-label="map">
-      <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
+      {layer()}
     </svg>,
   );
   await screen.findByText("3 Fake Hall");

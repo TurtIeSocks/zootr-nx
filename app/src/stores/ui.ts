@@ -175,9 +175,9 @@ export interface Ui {
   /** The map's dev mode: every check, whatever the seed, filter or reveal
    * setting. Each map window keeps its own. */
   mapDev: boolean;
-  /** Dev mode's Rooms layer: the logic's rooms and parts outlined over
-   * the map, with their links. */
-  mapRooms: boolean;
+  /** Dev mode's Derived pieces layer: the logic's parts with no outline of
+   * their own, faint under the map, and the links between parts. */
+  mapDerived: boolean;
   /** Dev mode's Key doors layer: each small-key door, with the keys the
    * key calculator asks behind it. */
   mapKeyDoors: boolean;
@@ -306,7 +306,7 @@ const INITIAL: Ui = {
   mapHiddenKinds: [],
   warpSpot: "auto",
   mapDev: false,
-  mapRooms: false,
+  mapDerived: false,
   mapKeyDoors: false,
   mapLandmarks: false,
   mapGameRooms: false,
@@ -405,6 +405,8 @@ const UPGRADES: Upgrade[] = [
     return { ...saved, checks };
   },
   upgradeDev,
+  // Dev mode's Rooms layer is Derived pieces now, off until it's turned on.
+  ({ mapRooms: _, ...saved }) => saved,
 ];
 
 /** The dev panel's Give tab became Items, a grid with nothing kept, and

@@ -50,7 +50,7 @@ export function Zones({ map, room, rooms }: ZonesProps) {
       ))}
       <AddZone map={map} room={room} />
       <li>
-        <OutlineButton map={map} room={room} />
+        <OutlineButton map={map} room={room} words="Outline a zone" />
       </li>
     </Section>
   );

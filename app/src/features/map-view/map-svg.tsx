@@ -4,16 +4,20 @@ import { AreaBadges } from "@/features/map-view/area-badges";
 import { AreaWarps } from "@/features/map-view/area-warps";
 import { ChainLayer } from "@/features/map-view/chain-layer";
 import { CheckPins } from "@/features/map-view/check-pins";
+import { DerivedPieces } from "@/features/map-view/derived-pieces";
 import { DoorBadges } from "@/features/map-view/door-badges";
 import { ExitMarks } from "@/features/map-view/exit-marks";
 import { FloorImages } from "@/features/map-view/floor-images";
 import { FloorZones } from "@/features/map-view/floor-zones";
 import { FollowedLink } from "@/features/map-view/followed-link";
+import { GameRoomMarks } from "@/features/map-view/game-room-marks";
 import { GameRooms } from "@/features/map-view/game-rooms";
 import { MapHooks } from "@/features/map-view/map-hooks";
 import { MapObjects } from "@/features/map-view/map-objects";
 import { OutlineLayer } from "@/features/map-view/outline-layer";
+import { OutlinedZones } from "@/features/map-view/outlined-zones";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import { PenLayer } from "@/features/map-view/pen-layer";
 import { rowsAt } from "@/features/map-view/pin-rows";
 import { Rooms } from "@/features/map-view/rooms";
 import { RulerLayer } from "@/features/map-view/ruler-layer";
@@ -157,8 +161,11 @@ export function MapSvg({
         pictures={pictures}
         onMissing={onMissing}
       />
+      <DerivedPieces area={area} level={level} frame={frame} r={r} />
+      <GameRooms area={area} level={level} r={r} />
       <FloorZones area={area} level={level} r={r} />
-      <GameRooms area={area} level={level} r={r} onLevel={onLevel} />
+      <OutlinedZones area={area} level={level} frame={frame} r={r} />
+      <GameRoomMarks area={area} level={level} r={r} onLevel={onLevel} />
       <MapHooks area={area} level={level} r={r} />
       <MapObjects area={area} level={level} r={r} />
       {!area && (
@@ -237,6 +244,7 @@ export function MapSvg({
         whole={whole}
         setBox={setBox}
       />
+      <PenLayer area={area} level={level} frame={frame} />
       <OutlineLayer area={area} level={level} frame={frame} r={r} />
       <RulerLayer area={area} level={level} frame={frame} r={r} />
       {marquee && (

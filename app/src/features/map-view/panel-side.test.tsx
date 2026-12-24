@@ -28,6 +28,8 @@ const part = (room: number, leaf: string, name: string): DevRoom => ({
   switches: [],
   exits: [],
   outline: [],
+  floor: null,
+  label: null,
 });
 
 /** The rooms read, by a logic version of each test's own: a map's are
@@ -83,7 +85,7 @@ import { field, keep, state } from "@/features/map-view/fixture";
 const layers = {
   mapGameRooms: false,
   mapDevGameRooms: true,
-  mapRooms: false,
+  mapDerived: false,
   mapKeyDoors: false,
   mapLandmarks: false,
 };
@@ -131,7 +133,7 @@ test("a click on a game room opens its card in the list's place with no logic la
   const hall = document.querySelector('[data-game-room="3"]');
   if (!hall) throw new Error("no room 3");
   fireEvent.click(hall);
-  expect((await card()).textContent).toContain("Part 3 · Fake Hall");
+  expect((await card()).textContent).toContain("Room 3 · Fake Hall");
   expect(list()).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Close room detail" }));
   await waitFor(() => expect(list()).not.toBeNull());

@@ -129,35 +129,43 @@ pub fn inside(ring: &[[f32; 2]], p: [f32; 2]) -> bool {
     ring.len() >= 3 && (0..ring.len()).all(|i| turn(ring[i], ring[(i + 1) % ring.len()], p) >= 0.0)
 }
 
-/// Whether `p` lies inside `ring`, any simple ring, convex or not: a ray
-/// from `p` crosses its edges an odd number of times.
-pub fn encloses(ring: &[[f32; 2]], p: [f32; 2]) -> bool {
-    let mut odd = false;
-    for (i, &a) in ring.iter().enumerate() {
-        let b = ring[(i + 1) % ring.len()];
-        if (a[1] > p[1]) != (b[1] > p[1])
-            && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0])
-        {
-            odd = !odd;
-        }
-    }
-    odd
+/// An outline: a ring round each stretch of it, and one round each hole.
+pub type Rings = Vec<Vec<[f32; 2]>>;
+
+/// Where the line at height `z` crosses `rings`, left to right: inside
+/// from the first to the second, and so on by twos.
+pub fn crossings(rings: &Rings, z: f32) -> Vec<f32> {
+    let mut xs: Vec<f32> = (rings.iter())
+        .flat_map(|r| r.iter().zip(r.iter().cycle().skip(1)))
+        .filter(|(a, b)| (a[1] > z) != (b[1] > z))
+        .map(|(a, b)| a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
+        .collect();
+    xs.sort_by(f32::total_cmp);
+    xs
 }
 
-/// A point inside `ring`: its corners' middle when that is, else the
-/// middle of the first corner's triangle with its neighbours that is.
-pub fn a_point_in(ring: &[[f32; 2]]) -> Option<[f32; 2]> {
-    let n = ring.len();
-    let middle = |ps: &[[f32; 2]]| {
-        let k = ps.len() as f32;
-        [0, 1].map(|i| ps.iter().map(|p| p[i]).sum::<f32>() / k)
-    };
-    let corners = (0..n).map(|i| middle(&[ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]]));
-    (n >= 3)
-        .then(|| std::iter::once(middle(ring)).chain(corners))
-        .into_iter()
-        .flatten()
-        .find(|&p| encloses(ring, p))
+/// Whether `p` lies inside `rings`, any simple rings, convex or not: in
+/// one and not in a hole of it.
+pub fn encloses(rings: &Rings, p: [f32; 2]) -> bool {
+    let left = crossings(rings, p[1]).into_iter().filter(|x| *x <= p[0]);
+    left.count() % 2 == 1
+}
+
+/// A point well inside `rings`: the middle of the biggest of the bands
+/// their corners' heights cut them in.
+pub fn a_point_in(rings: &Rings) -> Option<[f32; 2]> {
+    let mut heights: Vec<f32> = rings.iter().flatten().map(|p| p[1]).collect();
+    heights.sort_by(f32::total_cmp);
+    heights.dedup();
+    let bands = heights.windows(2).flat_map(|h| {
+        let z = (h[0] + h[1]) / 2.0;
+        let band = |[a, b]: &[f32; 2]| ((b - a) * (h[1] - h[0]), [(a + b) / 2.0, z]);
+        let xs = crossings(rings, z);
+        xs.as_chunks::<2>().0.iter().map(band).collect::<Vec<_>>()
+    });
+    (bands.filter(|(size, _)| *size > 0.0))
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, at)| at)
 }
 
 /// Every primitive in `actor`'s shape files a hookshot's tip sticks in
@@ -308,18 +316,30 @@ mod tests {
     /// between them, and offers a point inside it.
     #[test]
     fn a_ring_that_isnt_convex_holds_its_arms_alone() {
-        let l = [
+        let l = vec![vec![
             [0.0, 0.0],
             [4.0, 0.0],
             [4.0, 1.0],
             [1.0, 1.0],
             [1.0, 4.0],
             [0.0, 4.0],
-        ];
+        ]];
         assert!(encloses(&l, [3.0, 0.5]) && encloses(&l, [0.5, 3.0]));
         assert!(!encloses(&l, [3.0, 3.0]) && !encloses(&l, [5.0, 0.5]));
         assert!(a_point_in(&l).is_some_and(|p| encloses(&l, p)));
-        assert_eq!(a_point_in(&l[..2]), None);
+        assert_eq!(a_point_in(&vec![l[0][..2].to_vec()]), None);
+    }
+
+    /// A square with a hole holds what's round the hole and not what's in
+    /// it, and an island in the hole again.
+    #[test]
+    fn a_hole_is_outside_and_an_island_in_it_inside() {
+        let square = |low: f32, high: f32| vec![[low, low], [high, low], [high, high], [low, high]];
+        let rings = vec![square(0.0, 10.0), square(2.0, 8.0), square(4.0, 6.0)];
+        assert!(encloses(&rings, [1.0, 5.0]) && encloses(&rings, [5.0, 5.0]));
+        assert!(!encloses(&rings, [3.0, 5.0]) && !encloses(&rings, [11.0, 5.0]));
+        let at = a_point_in(&rings[..2].to_vec()).unwrap();
+        assert!(encloses(&rings[..2].to_vec(), at), "{at:?} is in the hole");
     }
 
     fn near(a: [f32; 2], b: [f32; 2]) -> bool {

@@ -2,8 +2,8 @@ import { memo } from "react";
 import { openPart, roomKey, tint } from "@/features/map-view/rooms-data";
 import { useChecks } from "@/stores/checks";
 
-/** Props for {@link RoomArea}. */
-interface RoomAreaProps {
+/** Props for {@link ZoneArea}. */
+interface ZoneAreaProps {
   map: string;
   room: number;
   part: string;
@@ -12,24 +12,24 @@ interface RoomAreaProps {
   r: number;
 }
 
-/** A part's floor, in its tint, which opens its card. Brighter while its
- * card is open. Subscribes to whether it's picked. Memoized: a field's
- * outlines are long, and most steps of a zoom change none. */
-export const RoomArea = memo(function RoomArea({
+/** A zone's floor, in its tint, which opens its card. Brighter while its
+ * card is open. Subscribes to whether it's picked. Memoized: a map's rooms
+ * read again redraw only the zone that changed. */
+export const ZoneArea = memo(function ZoneArea({
   map,
   room,
   part,
   d,
   r,
-}: RoomAreaProps) {
+}: ZoneAreaProps) {
   const lit = useChecks((s) => s.picked === roomKey({ map, room, part }));
 
   const colour = tint(room, part);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the part's label is its button, this the mouse's bigger target
+    // biome-ignore lint/a11y/noStaticElementInteractions: the zone's name is its button, this the mouse's bigger target
     <path
-      data-part={`${room}:${part}`}
+      data-zone={`${room}:${part}`}
       d={d}
       fill={colour}
       fillOpacity={lit ? 0.32 : 0.14}

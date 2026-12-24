@@ -87,6 +87,15 @@ impl Mask {
         out
     }
 
+    /// A mask `width` wide of one room, number 0, on the texels `inside`.
+    pub fn of_one(width: usize, inside: &[bool]) -> Self {
+        Mask {
+            width,
+            height: inside.len() / width,
+            cells: inside.iter().map(|&i| if i { 0 } else { NONE }).collect(),
+        }
+    }
+
     /// The room at texel `x`, `y`.
     pub fn room(&self, x: usize, y: usize) -> Option<u32> {
         let cell = *self
@@ -162,6 +171,11 @@ impl Mask {
 
     /// Each room's outline and label point, in m over `frame`.
     pub fn rooms(&self, frame: [f32; 4]) -> Vec<GameRoom> {
+        self.traced(frame, STRAY)
+    }
+
+    /// [`Mask::rooms`], each outline within `stray` texels of the edges.
+    pub fn traced(&self, frame: [f32; 4], stray: f32) -> Vec<GameRoom> {
         let metres = |[x, y]: [f32; 2]| {
             [
                 frame[0] + x / self.width as f32 * frame[2],
@@ -174,7 +188,7 @@ impl Mask {
                 room: u32::from(room),
                 name: None,
                 outline: (rings(edges).into_iter())
-                    .map(|r| simplify(&r, STRAY).into_iter().map(metres).collect())
+                    .map(|r| simplify(&r, stray).into_iter().map(metres).collect())
                     .collect(),
                 label: metres(labels[&room]),
             })

@@ -2,11 +2,16 @@ import { memo, useId, useMemo } from "react";
 import type { Area } from "@/bindings";
 import { useFloorZones } from "@/features/map-view/floor-zones-data";
 import { markKey } from "@/features/map-view/marks";
-import { usePanelStore } from "@/features/map-view/panel-store";
+import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
+import { PickedZones } from "@/features/map-view/picked-zones";
 import { ringsPath } from "@/features/map-view/rooms-data";
 import { stepped, strayAt, thin } from "@/features/map-view/thin";
+import { pickZone } from "@/features/map-view/zone-picks";
 import { SURFACE_COLOR } from "@/features/map-view/zone-surface";
 import { type Level, layerMap } from "@/lib/map/levels";
+import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link FloorZones}. */
@@ -19,7 +24,8 @@ interface FloorZonesProps {
 
 /** The Floor zones (game) layer (derive from rooms spec, step 3): each
  * room's floor cut by surface, filled by its surface, while its box is
- * on. A dungeon shows its floor's zones, an area its age's map's. */
+ * on. A dungeon shows its floor's zones, an area its age's map's. In dev
+ * mode a click picks one, to make a zone of (draw the logic spec, 3). */
 export function FloorZones({ area, level, r }: FloorZonesProps) {
   const on = useUi((s) => s.mapFloorZones);
 
@@ -29,7 +35,12 @@ export function FloorZones({ area, level, r }: FloorZonesProps) {
 
   if (!shown) return null;
 
-  return <ZonesDrawn map={shown.map} floor={shown.floor} r={r} />;
+  return (
+    <>
+      <ZonesDrawn map={shown.map} floor={shown.floor} r={r} />
+      <PickedZones map={shown.map} floor={shown.floor} r={r} />
+    </>
+  );
 }
 
 /** Props for {@link ZonesDrawn}. */
@@ -60,7 +71,7 @@ const ZonesDrawn = memo(function ZonesDrawn({
     () =>
       zones.status === "ok"
         ? zones.data
-            .map((z, i) => ({ ...z, id: String(i) }))
+            .map((z, id) => ({ ...z, id }))
             .filter((z) => floor === null || z.floor === floor)
             .map((z) => ({ ...z, d: ringsPath(thin(z.rings, stray)) }))
             // Lowest first, so a ledge's zone covers the pool under it.
@@ -101,6 +112,8 @@ const ZonesDrawn = memo(function ZonesDrawn({
           key={s.id}
           map={map}
           id={s.id}
+          room={s.room}
+          floor={s.floor}
           d={s.d}
           surface={s.surface}
           hatch={s.small ? hatchId(hatch, s.surface) : null}
@@ -117,26 +130,43 @@ const hatchId = (layer: string, surface: string) =>
 /** Props for {@link ZonePath}. */
 interface ZonePathProps {
   map: string;
-  id: string;
+  /** Its place in the map's list. */
+  id: number;
+  /** The game's room number, and the dungeon floor it draws on. */
+  room: number | null;
+  floor: string | null;
   d: string;
   surface: string;
   /** Its surface's hatch's id, for a small zone. */
   hatch: string | null;
 }
 
-/** One zone, its card opening on hover. Memoized: a floor has hundreds,
- * and a zoom changes none of them. */
+/** One zone, its card opening on hover, and in dev mode picked by a click,
+ * or dropped. Subscribes to dev mode and whether it's picked. Memoized: a
+ * floor has hundreds, and a zoom changes none of them. */
 const ZonePath = memo(function ZonePath({
   map,
   id,
+  room,
+  floor,
   d,
   surface,
   hatch,
 }: ZonePathProps) {
-  const { enter, leave } = usePanelStore().getState();
+  const picked = useShell(
+    (s) => s.pages?.picks?.map === map && s.pages.picks.ids.includes(id),
+  );
 
-  const pin = markKey({ kind: "zone", map, id });
+  const store = usePanelStore();
+  const dev = usePanel((s) => s.dev.on && !s.bare);
+
+  const { enter, leave } = store.getState();
+  const pin = markKey({ kind: "zone", map, id: String(id) });
   const color = SURFACE_COLOR[surface] ?? "var(--color-ink-muted)";
+  const pick = () =>
+    pickZone(store.getState(), { map, id, room, floor }).catch((e) =>
+      toast.error(e),
+    );
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
@@ -146,7 +176,9 @@ const ZonePath = memo(function ZonePath({
       role="button"
       tabIndex={-1}
       aria-label={`${surface} zone`}
-      className="pointer-events-auto"
+      aria-pressed={dev ? picked : undefined}
+      className={cn("pointer-events-auto", dev && "cursor-pointer")}
+      onClick={dev ? pick : undefined}
       // Not while a drag pans the map.
       onPointerEnter={(e) => !e.buttons && enter(pin)}
       onPointerLeave={leave}

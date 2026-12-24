@@ -2,8 +2,8 @@ import type { Area } from "@/bindings";
 import { usePanel } from "@/features/map-view/panel-store";
 import { KeyDoors } from "@/features/map-view/rooms/key-doors";
 import { Landmarks } from "@/features/map-view/rooms/landmarks";
+import { RoomLinks } from "@/features/map-view/rooms/room-links";
 import { roomsWhere } from "@/features/map-view/rooms/room-spots";
-import { RoomsOn } from "@/features/map-view/rooms/rooms-on";
 import type { Box, Level } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
@@ -18,11 +18,11 @@ interface RoomsProps {
 
 /** Dev mode's logic layers (map rooms layer spec, landmark derive spec)
  * over an area's or a dungeon floor's picture, each while dev mode and its
- * box are on: the Rooms layer, the logic's rooms and parts outlined with
- * their links; the Key doors layer, each small-key door with its keys;
+ * box are on: the links between the logic's parts, with the Derived pieces
+ * they run between; the Key doors layer, each small-key door with its keys;
  * and the Landmarks layer, what asks a skill of Link. */
 export function Rooms({ area, level, frame, r }: RoomsProps) {
-  const rooms = useUi((s) => s.mapRooms);
+  const rooms = useUi((s) => s.mapDerived);
   const doors = useUi((s) => s.mapKeyDoors);
   const landmarks = useUi((s) => s.mapLandmarks);
 
@@ -36,7 +36,7 @@ export function Rooms({ area, level, frame, r }: RoomsProps) {
 
   return (
     <>
-      {rooms && <RoomsOn map={map} floor={floor} frame={within} r={r} />}
+      {rooms && <RoomLinks map={map} floor={floor} frame={within} r={r} />}
       {doors && <KeyDoors map={map} floor={floor} frame={within} r={r} />}
       {landmarks && <Landmarks map={map} floor={floor} frame={within} r={r} />}
     </>

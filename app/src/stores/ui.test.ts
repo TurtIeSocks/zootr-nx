@@ -279,7 +279,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
   });
   expect(await backend.getItem("ui")).toEqual({
     state: { theme: "light" },
-    version: 6,
+    version: 7,
   });
 });
 
@@ -343,4 +343,13 @@ test("the checks' old Spoilers switch goes", async () => {
     sort: "area",
     folds: {},
   });
+});
+
+test("the old Rooms layer's switch goes, and Derived pieces starts off", async () => {
+  const storage = memory();
+  storage.setItem("ui", { state: { mapRooms: true } as never, version: 6 });
+  const ui = createUi(storage);
+  await ui.persist.rehydrate();
+  expect(ui.getState()).not.toHaveProperty("mapRooms");
+  expect(ui.getState().mapDerived).toBe(false);
 });

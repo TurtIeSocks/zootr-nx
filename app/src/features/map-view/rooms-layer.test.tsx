@@ -17,10 +17,12 @@ import {
   type RuleLine,
 } from "@/bindings";
 import { CheckPin } from "@/features/map-view/check-pin";
+import { DerivedPieces } from "@/features/map-view/derived-pieces";
 import type { DevView } from "@/features/map-view/dev-view";
 import { field, state } from "@/features/map-view/fixture";
 import { FlatCards } from "@/features/map-view/flat-cards";
 import { MarkCard } from "@/features/map-view/mark-card";
+import { OutlinedZones } from "@/features/map-view/outlined-zones";
 import {
   createPanel,
   type Panel,
@@ -39,7 +41,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   useUi.setState({
-    mapRooms: false,
+    mapDerived: false,
     mapKeyDoors: false,
     mapLandmarks: false,
     mapPinSize: 1,
@@ -82,6 +84,8 @@ const ROOMS: DevRooms = {
       switches: [],
       exits: [],
       outline: [],
+      floor: null,
+      label: null,
     },
     {
       room: 0,
@@ -98,6 +102,8 @@ const ROOMS: DevRooms = {
       switches: [],
       exits: [],
       outline: [],
+      floor: null,
+      label: null,
     },
   ],
   links: [
@@ -138,6 +144,7 @@ const OUTLINES: RoomOutlines = {
         ],
       ],
       label: [20, 0, 20],
+      drawn: false,
     },
     {
       room: 0,
@@ -151,6 +158,7 @@ const OUTLINES: RoomOutlines = {
         ],
       ],
       label: [80, 0, 20],
+      drawn: false,
     },
     // Off the field's frame: another area's on a shared map.
     {
@@ -165,6 +173,7 @@ const OUTLINES: RoomOutlines = {
         ],
       ],
       label: [505, 0, 2],
+      drawn: false,
     },
   ],
   doors: [
@@ -265,59 +274,111 @@ async function hoverCard(store: StoreApi<Panel>, mark: Element | null) {
     .join("\n");
 }
 
-test("the layer outlines each part in the area's frame, named, and its links", async () => {
-  mock();
-  useUi.setState({ mapRooms: true });
-  const { container } = render(
-    <PanelContext value={panel(1)}>
+/** The field's map in dev mode, `children` drawn on it. */
+const drawn = (version: number, children: React.ReactNode) =>
+  render(
+    <PanelContext value={panel(version)}>
       <svg>
         <title>map</title>
-        <Rooms
-          area={field()}
-          level={{ area: "FakeField", age: 0, floor: null }}
-          frame={[0, 0, 100, 72]}
-          r={1}
-        />
+        {children}
       </svg>
     </PanelContext>,
-  );
-  await screen.findByRole("button", { name: "Part 0t, Fake Ledge" });
-  expect(container.querySelectorAll("[data-part]")).toHaveLength(2);
+  ).container;
+
+const FIELD = {
+  area: field(),
+  level: { area: "FakeField", age: 0, floor: null },
+  frame: [0, 0, 100, 72],
+  r: 1,
+} satisfies React.ComponentProps<typeof Rooms>;
+
+test("a click on a link opens the card of the part it leads to, and an open part's links stand out", async () => {
+  mock();
+  useUi.setState({ mapDerived: true });
+  const map = drawn(1, <Rooms {...FIELD} />);
   await waitFor(() =>
-    expect(
-      container.querySelectorAll("[data-room-links] [data-via]"),
-    ).toHaveLength(2),
+    expect(map.querySelectorAll("[data-room-links] [data-via]")).toHaveLength(
+      2,
+    ),
   );
-  const up = container.querySelector('[data-via="walk"]');
-  expect(up?.getAttribute("stroke-dasharray")).not.toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Part 0t, Fake Ledge" }));
+  expect(
+    map.querySelector('[data-via="walk"]')?.getAttribute("stroke-dasharray"),
+  ).not.toBeNull();
+  act(() => useChecks.setPath("picked", `room:${MAP}#0:a`));
+  const up = screen.getByRole("button", { name: /to 0t$/ });
+  expect(up.getAttribute("opacity")).toBe("1");
+  fireEvent.click(up);
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
 });
 
-test("a click on a part's floor or on a link opens a card, and its links stand out", async () => {
+test("derived pieces draw only while their box is on, and take no clicks", async () => {
   mock();
-  useUi.setState({ mapRooms: true });
-  const { container } = render(
-    <PanelContext value={panel(1)}>
-      <svg>
-        <title>map</title>
-        <Rooms
-          area={field()}
-          level={{ area: "FakeField", age: 0, floor: null }}
-          frame={[0, 0, 100, 72]}
-          r={1}
-        />
-      </svg>
-    </PanelContext>,
+  const map = drawn(1, <DerivedPieces {...FIELD} />);
+  expect(map.querySelector("[data-derived-pieces]")).toBeNull();
+  act(() => useUi.setState({ mapDerived: true }));
+  // The third is off the area's frame.
+  await waitFor(() =>
+    expect(map.querySelectorAll("[data-piece]")).toHaveLength(2),
   );
-  await screen.findByRole("button", { name: "Part 0t, Fake Ledge" });
-  const floor = container.querySelector('[data-part="0:a"]');
-  if (!floor) throw new Error("no floor for part a");
+  const layer = map.querySelector("[data-derived-pieces]");
+  expect(layer?.getAttribute("class")).toContain("pointer-events-none");
+  expect(layer?.querySelector("[class*=pointer-events-auto]")).toBeNull();
+  expect(within(layer as HTMLElement).queryByRole("button")).toBeNull();
+  const ledge = map.querySelector('[data-piece="0:t"]');
+  if (!ledge) throw new Error("no ledge");
+  fireEvent.click(ledge);
+  expect(useChecks.getState().picked).toBeNull();
+});
+
+test("a zone with an outline isn't a derived piece", async () => {
+  vi.spyOn(commands, "devMapRooms").mockImplementation(() => ok(ROOMS));
+  vi.spyOn(commands, "devMapOutlines").mockImplementation(() =>
+    ok({
+      ...OUTLINES,
+      shapes: OUTLINES.shapes.map((s) => ({ ...s, drawn: s.part === "t" })),
+    }),
+  );
+  useUi.setState({ mapDerived: true });
+  const map = drawn(41, <DerivedPieces {...FIELD} />);
+  await waitFor(() =>
+    expect(map.querySelectorAll("[data-piece]")).toHaveLength(1),
+  );
+  expect(map.querySelector('[data-piece="0:t"]')).toBeNull();
+});
+
+test("a zone with an outline draws with every layer off, and its floor and its name each open its card", async () => {
+  const [main, ledge] = ROOMS.rooms;
+  if (!main || !ledge) throw new Error("no rooms");
+  vi.spyOn(commands, "devMapRooms").mockImplementation(() =>
+    ok({
+      ...ROOMS,
+      rooms: [
+        main,
+        {
+          ...ledge,
+          floor: "1F",
+          label: [80, 20],
+          outline: [
+            [
+              [60, 0],
+              [90, 0],
+              [90, 50],
+            ],
+          ],
+        },
+      ],
+    }),
+  );
+  const map = drawn(42, <OutlinedZones {...FIELD} />);
+  const name = await screen.findByRole("button", { name: "Zone Fake Ledge" });
+  expect(name.textContent).toBe("Fake Ledge · 2");
+  expect(map.querySelectorAll("[data-zone]")).toHaveLength(1);
+  const floor = map.querySelector('[data-zone="0:t"]');
+  if (!floor) throw new Error("no floor");
   fireEvent.click(floor);
-  expect(useChecks.getState().picked).toBe(`room:${MAP}#0:a`);
-  const up = await screen.findByRole("button", { name: /to 0t$/ });
-  expect(up.getAttribute("opacity")).toBe("1");
-  fireEvent.click(up);
+  expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
+  act(() => useChecks.setState({ picked: null }));
+  fireEvent.click(name);
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
 });
 
@@ -346,7 +407,7 @@ test("the key doors are a layer of their own, each with the keys past it", async
   expect(
     await hoverCard(store, container.querySelector("[data-door='7']")),
   ).toBe("Small-key door\ninto 0: no key asked\ninto 0t: 2–3 keys");
-  expect(container.querySelector("[data-part]")).toBeNull();
+  expect(container.querySelector("[data-via]")).toBeNull();
 });
 
 test("two ways between one pair of parts draw one arrow, both in its card", async () => {
@@ -359,7 +420,7 @@ test("two ways between one pair of parts draw one arrow, both in its card", asyn
     ok({ ...ROOMS, links: [...ROOMS.links, jump] }),
   );
   vi.spyOn(commands, "devMapOutlines").mockImplementation(() => ok(OUTLINES));
-  useUi.setState({ mapRooms: true });
+  useUi.setState({ mapDerived: true });
   const store = panel(4);
   const { container } = render(
     <PanelContext value={store}>
@@ -412,7 +473,7 @@ test("the landmarks are a layer of their own, each with the links through it", a
   expect(await hoverCard(store, crack)).toBe(
     "FakeCrack: smash\n0 > 0t by walk: smash",
   );
-  expect(container.querySelector("[data-part]")).toBeNull();
+  expect(container.querySelector("[data-via]")).toBeNull();
 });
 
 test("a bomb flower and a rock that ask alike read apart", async () => {
@@ -597,7 +658,7 @@ test("a shift click selects a pin in dev mode, and a click picks it", () => {
   expect(onPick).toHaveBeenCalled();
 });
 
-test("a part's card names the part", async () => {
+test("a zone's card names the zone", async () => {
   mock();
   const name = vi
     .spyOn(commands, "devSetPartName")
@@ -608,11 +669,11 @@ test("a part's card names the part", async () => {
       <RoomCard at={{ map: MAP, room: 0, part: "t" }} onClose={() => {}} />
     </PanelContext>,
   );
-  expect(await screen.findByText("Part 0t · Fake Ledge")).toBeTruthy();
-  fireEvent.change(screen.getByRole("textbox", { name: "Name of this part" }), {
+  expect(await screen.findByText("Zone 0t · Fake Ledge")).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox", { name: "Name of this zone" }), {
     target: { value: "Fake Shelf" },
   });
-  save(screen.getByRole("textbox", { name: "Name of this part" }));
+  save(screen.getByRole("textbox", { name: "Name of this zone" }));
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect(name).toHaveBeenCalledWith(LEAF, "t", "Fake Shelf");
 });

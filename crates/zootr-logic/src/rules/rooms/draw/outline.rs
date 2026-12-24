@@ -9,7 +9,7 @@ use anyhow::{Context, Result, ensure};
 use super::{Edits, Origin, drawn, load, zone_at};
 use crate::rules::rooms::{Key, MAIN, Point, part_of};
 use crate::rules::set::quote;
-use crate::shape::{a_point_in, encloses};
+use crate::shape::{Rings, a_point_in, encloses};
 
 /// One of a room's entries an outline sorts.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -29,12 +29,12 @@ pub struct Stands {
 
 /// A zone's outline as drawn.
 pub struct Outline {
-    /// Its corners, x and z.
-    pub points: Vec<[f32; 2]>,
+    /// A ring round each stretch of it and each hole, by corners, x and z.
+    pub rings: Rings,
     /// The label of the floor it's drawn on (`B1`).
     pub floor: String,
-    /// That floor's ground height, when the map knows it: where the
-    /// zone's spot moves when it lies outside the outline.
+    /// The ground's height there, when the map knows it: where the zone's
+    /// spot moves when it lies outside the outline.
     pub ground: Option<f32>,
 }
 
@@ -67,21 +67,23 @@ pub fn outline_zone(
     let part = (room.file.part.iter())
         .find(|p| p.key == key)
         .with_context(|| format!("{leaf} has no zone {key}"))?;
-    let points: Vec<[f32; 2]> = (outline.points.iter())
-        .map(|p| p.map(|n| (n * 100.0).round() / 100.0))
+    let near = |n: f32| (n * 100.0).round() / 100.0;
+    let rings: Rings = (outline.rings.iter())
+        .map(|r| r.iter().map(|p| p.map(near)).collect())
         .collect();
-    ensure!(points.len() >= 3, "an outline has three corners at least");
+    let closed = !rings.is_empty() && rings.iter().all(|r| r.len() >= 3);
+    ensure!(closed, "an outline has three corners at least");
     let [x, y, z] = part.at.0;
-    let at = match encloses(&points, [x, z]) {
+    let at = match encloses(&rings, [x, z]) {
         true => None,
         false => {
-            let [x, z] = a_point_in(&points).context("no point inside the outline")?;
+            let [x, z] = a_point_in(&rings).context("no point inside the outline")?;
             Some(Point([x, outline.ground.unwrap_or(y), z]))
         }
     };
     let mut edits = Edits::default();
     let mut fields = vec![
-        ("outline", corners(&points)),
+        ("outline", written(&rings)),
         ("floor", quote(&outline.floor)),
     ];
     fields.extend(at.map(|at| ("at", quote(&at.to_string()))));
@@ -121,7 +123,7 @@ pub fn outline_zone(
             continue;
         };
         let on_floor = s.floor.as_ref().is_none_or(|f| *f == outline.floor);
-        match (on_floor && encloses(&points, s.at), part_of(part) == key) {
+        match (on_floor && encloses(&rings, s.at), part_of(part) == key) {
             (true, false) => {
                 put(origin, table, key)?;
                 sorted.joined += 1;
@@ -137,12 +139,12 @@ pub fn outline_zone(
     Ok(sorted)
 }
 
-/// An outline's corners as a file writes them.
-fn corners(points: &[[f32; 2]]) -> String {
-    let each: Vec<String> = (points.iter())
-        .map(|[x, z]| format!("[{x:?}, {z:?}]"))
-        .collect();
-    format!("[{}]", each.join(", "))
+/// An outline as a file writes it.
+fn written(rings: &Rings) -> String {
+    let list = |each: Vec<String>| format!("[{}]", each.join(", "));
+    let corner = |[x, z]: &[f32; 2]| format!("[{x:?}, {z:?}]");
+    let ring = |r: &Vec<[f32; 2]>| list(r.iter().map(corner).collect());
+    list(rings.iter().map(ring).collect())
 }
 
 #[cfg(test)]
@@ -179,12 +181,12 @@ mod tests {
             _ => None,
         };
         let square = |far: f32| Outline {
-            points: vec![
+            rings: vec![vec![
                 [far, far],
                 [far + 2.0, far],
                 [far + 2.0, far + 2.0],
                 [far, far + 2.0],
-            ],
+            ]],
             floor: "1F".into(),
             ground: Some(7.0),
         };
@@ -206,7 +208,7 @@ mod tests {
         let room = room_at(&book, &lobby).unwrap();
         let p = room.file.part.iter().find(|p| p.key == key).unwrap();
         assert_eq!(p.floor.as_deref(), Some("1F"));
-        assert_eq!(p.outline.len(), 4);
+        assert_eq!(p.outline, square(0.0).rings);
         assert_eq!(p.at.0, [1.0, 7.0, 1.0], "its spot moved inside");
         let sorted = outline_zone(&dir, &lobby, key, &square(10.0), stands).unwrap();
         assert_eq!((sorted.joined, sorted.left), (0, 1));

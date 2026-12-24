@@ -1,8 +1,8 @@
 import type { Area } from "@/bindings";
+import { MapSurface } from "@/features/map-view/map-surface";
 import { usePanel } from "@/features/map-view/panel-store";
 import { RulerLine } from "@/features/map-view/ruler-line";
 import { sheetOf } from "@/features/map-view/ruler-tool";
-import { toWorld } from "@/features/map-view/use-zoom";
 import type { Box, Level } from "@/lib/map/levels";
 import { useDevTools } from "@/stores/config";
 import { aim, place, type Sheet, unplace } from "@/stores/measure";
@@ -38,36 +38,19 @@ export function RulerLayer({ area, level, frame, r }: RulerLayerProps) {
   );
 }
 
-/** While the ruler is out, the map under its clicks. A double-click's
- * second click takes the first back, as the double-click resets the
- * view. */
+/** While the ruler is out, the map under its clicks. */
 function Surface({ sheet, frame }: { sheet: Sheet; frame: Box }) {
   const on = useShell((s) => s.pages?.ruler);
 
   if (!on) return null;
 
-  const at = (e: React.MouseEvent<SVGRectElement>) =>
-    toWorld(e.currentTarget.ownerSVGElement, e.clientX, e.clientY);
-
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the map's surface, where a click puts an end
-    <rect
-      data-ruler-surface
-      x={frame[0]}
-      y={frame[1]}
-      width={frame[2]}
-      height={frame[3]}
-      fill="transparent"
-      className="pointer-events-auto cursor-crosshair"
-      onClick={(e) => {
-        if (e.detail > 1) return unplace();
-        const p = at(e);
-        if (p) place(sheet, p);
-      }}
-      onPointerMove={(e) => {
-        const p = at(e);
-        if (p) aim(sheet, p);
-      }}
+    <MapSurface
+      tool="ruler"
+      frame={frame}
+      onPoint={(p) => place(sheet, p)}
+      onTwice={unplace}
+      onAim={(p) => aim(sheet, p)}
     />
   );
 }

@@ -29,7 +29,7 @@ import {
   PanelContext,
 } from "@/features/map-view/panel-store";
 import { RoomCard } from "@/features/map-view/room-card";
-import { roomKey } from "@/features/map-view/rooms-data";
+import { closeCard, roomKey } from "@/features/map-view/rooms-data";
 import { row } from "@/routes/checks/fixture";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
@@ -67,6 +67,8 @@ const part = (
   switches: [],
   exits: [],
   outline: [],
+  floor: null,
+  label: null,
   ...patch,
 });
 
@@ -124,7 +126,16 @@ const ROOMS: DevRooms = {
 };
 
 const OUTLINES: RoomOutlines = {
-  shapes: [{ room: 2, part: "a", floor: "1F", rings: [], label: [10, 2, 30] }],
+  shapes: [
+    {
+      room: 2,
+      part: "a",
+      floor: "1F",
+      rings: [],
+      label: [10, 2, 30],
+      drawn: false,
+    },
+  ],
   doors: [],
   landmarks: [],
 };
@@ -172,6 +183,7 @@ const shown = (store: StoreApi<Panel>, part: string) => (
 const card = (store: StoreApi<Panel>, part = "a") => render(shown(store, part));
 
 const outline = () => useShell.getState().pages?.outline;
+const picked = () => useChecks.getState().picked;
 
 /** Draws a square ring from the map's side and closes it. */
 const square = () =>
@@ -352,7 +364,7 @@ test("a new zone's outline is named at its save, which adds it and sorts its roo
   fireEvent.click(
     await screen.findByRole("button", { name: "Outline a zone" }),
   );
-  expect(outline()).toMatchObject({ zone: null, floor: "1F", points: [] });
+  expect(outline()).toMatchObject({ zone: null, floor: "1F", rings: [] });
   await screen.findByText(/Click the map for each corner/);
   square();
   const name = await screen.findByRole("textbox", {
@@ -380,7 +392,7 @@ test("a new zone's outline is named at its save, which adds it and sorts its roo
     [4, 0],
     [4, 4],
   ];
-  expect(sort).toHaveBeenCalledWith(MAP, HALL, "c", ring, "1F");
+  expect(sort).toHaveBeenCalledWith(MAP, HALL, "c", [ring], "1F");
   expect(outline()).toMatchObject({ zone: "c", sorted: { joined: 1 } });
 });
 
@@ -396,6 +408,8 @@ test("a zone's outline saves on it, says what moved, and goes with the card", as
     await screen.findByRole("button", { name: "Outline Fake Ledge" }),
   );
   expect(outline()).toMatchObject({ zone: "b", closed: false });
+  // Its save is on the zone's own card, which opens.
+  expect(picked()).toMatch(/#2:b$/);
   view.rerender(shown(panel(11), "b"));
   square();
   fireEvent.click(
@@ -408,15 +422,18 @@ test("a zone's outline saves on it, says what moved, and goes with the card", as
     HALL,
     "b",
     [
-      [0, 0],
-      [4, 0],
-      [4, 4],
+      [
+        [0, 0],
+        [4, 0],
+        [4, 4],
+      ],
     ],
     "1F",
   );
   act(() =>
     startOutline({ map: MAP, leaf: HALL, room: 2, zone: "b", floor: "1F" }),
   );
+  act(closeCard);
   view.unmount();
   expect(outline()).toBeUndefined();
 });
@@ -428,21 +445,27 @@ test("a zone's saved outline opens closed, its corners to drag", async () => {
       r.part === "b"
         ? {
             ...r,
+            floor: "1F",
+            label: [2.5, 1.5] as [number, number],
             outline: [
-              [1, 1],
-              [3, 1],
-              [3, 3],
-            ],
+              [
+                [1, 1],
+                [3, 1],
+                [3, 3],
+              ],
+            ] as DevRoom["outline"],
           }
         : r,
     ),
   });
-  card(panel(12));
+  card(panel(12), "b");
   fireEvent.click(
-    await screen.findByRole("button", { name: "Outline Fake Ledge" }),
+    await screen.findByRole("button", { name: "Edit the outline" }),
   );
   expect(outline()).toMatchObject({ zone: "b", closed: true });
-  expect(outline()?.points).toHaveLength(3);
+  expect(outline()?.rings[0]).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button", { name: "To room 2 Fake Hall" }));
+  expect(picked()).toMatch(/#2:a$/);
 });
 
 /** The hall with its link to the stair needing `needs`. */
@@ -535,7 +558,9 @@ test("what's typed in a place not moved stays when its entry moves down the file
 
 /** The box of the name of the part a card shows. */
 const nameBox = () =>
-  screen.findByRole<HTMLInputElement>("textbox", { name: "Name of this part" });
+  screen.findByRole<HTMLInputElement>("textbox", {
+    name: /^Name of this (room|zone)$/,
+  });
 
 test("a part named in its file shows the name", async () => {
   mock();

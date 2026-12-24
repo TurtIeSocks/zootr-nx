@@ -87,9 +87,15 @@ function Save({ map, room }: OutlineBarProps) {
   );
 }
 
-/** A new zone's name, which saves it with its outline. */
+/** A new zone's name, which saves it with its outline. Its spot is the one
+ * its floor zones gave, or where the room's label stands. Subscribes to the
+ * first. */
 function NewZone({ map, room }: OutlineBarProps) {
-  const at = useRoomLabel(map, room);
+  const spot = useShell((s) => s.pages?.outline?.at);
+
+  const label = useRoomLabel(map, room);
+
+  const at = spot ?? label;
 
   return (
     <SaveField

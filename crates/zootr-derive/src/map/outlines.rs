@@ -38,6 +38,8 @@ pub struct RoomShape {
     pub rings: Vec<Vec<[f32; 2]>>,
     /// Where its label goes: its most central face's middle.
     pub label: [f32; 3],
+    /// Outlined by hand: a zone, and not a piece derive cut.
+    pub drawn: bool,
 }
 
 /// A small-key door, where its chain locks stand.
@@ -129,6 +131,7 @@ pub fn outlines(
             room,
             part,
             floor,
+            drawn: false,
         })
         .collect();
     // A zone outlined by hand draws its outline in place of its flood.
@@ -140,8 +143,9 @@ pub fn outlines(
                 room: n,
                 part: key,
                 floor: floors.and(p.floor.clone()),
-                rings: vec![p.outline.clone()],
+                rings: p.outline.clone(),
                 label: p.at.0,
+                drawn: true,
             });
         }
     }

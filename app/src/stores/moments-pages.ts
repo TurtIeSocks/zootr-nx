@@ -1,5 +1,6 @@
 import type { DevSorted, SaveEdit, SlotRow } from "@/bindings";
 import type { Level } from "@/lib/map/levels";
+import type { Rings } from "@/lib/map/rings";
 
 /** A switch of save slots waiting on Discard: the slot asked for, the one
  * it leaves, and how many changes it drops. */
@@ -52,12 +53,26 @@ export interface OutlineDraft {
   zone: string | null;
   /** The floor it's drawn on, none off a dungeon. */
   floor: string | null;
-  /** Its corners, x and z. */
-  points: [number, number][];
-  /** Its ring is closed: its corners drag, and it can be saved. */
+  /** Its rings. While it's open, the last is the one being drawn. */
+  rings: Rings;
+  /** Its rings are all closed: their corners drag, and it can be saved. */
   closed: boolean;
+  /** A new zone's spot, where the floor zones it's made of give one. */
+  at?: [number, number, number];
   /** What its save moved, once saved. */
   sorted?: DevSorted;
+}
+
+/** The floor zones picked to make a zone of (draw the logic spec, 3): all
+ * of one map, room and floor. */
+export interface ZonePicks {
+  map: string;
+  /** The game's room number, none on an area's map. */
+  room: number | null;
+  /** The dungeon floor, none on an area's map. */
+  floor: string | null;
+  /** Their places in the map's list. */
+  ids: number[];
 }
 
 /** Save's, the map view's, the items editor's, setup's and the targets' dialogs and drafts: state one part of a page writes and another reads, kept in
@@ -80,6 +95,11 @@ export type PagesMoments = {
   };
   /** The outline being drawn, while the card that started it is open. */
   outline?: OutlineDraft;
+  /** The Draw button's pen is out: the map's next click is a new zone's
+   * first corner. */
+  pen?: boolean;
+  /** The floor zones picked, while their room's card is open. */
+  picks?: ZonePicks;
   /** The map's ruler is out, taking its clicks. */
   ruler?: boolean;
   /** The Summed up step of a check's card. */

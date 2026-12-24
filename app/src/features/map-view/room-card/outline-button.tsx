@@ -4,41 +4,46 @@ import { GhostButton, GhostIconButton } from "@/components/buttons/ghost";
 import { Tip } from "@/components/tip";
 import { startOutline } from "@/features/map-view/outline-draft";
 import { usePanelStore } from "@/features/map-view/panel-store";
-import { floorOf } from "@/features/map-view/rooms-data";
+import type { ZoneOption } from "@/features/map-view/room-card/zones-of";
+import { floorOf, openPart } from "@/features/map-view/rooms-data";
+import { step } from "@/features/map-view/use-follow";
 
 /** Props for {@link OutlineButton}. */
 interface OutlineButtonProps {
   map: string;
   /** The room itself. */
   room: DevRoom;
-  /** The zone to outline, with its name and its outline if it has one;
-   * none for a new zone. */
-  zone?: { id: string; label: string; outline: [number, number][] };
+  /** The zone to outline, none for a new one. */
+  zone?: ZoneOption;
+  /** The button's words, none for an icon. */
+  words?: string;
 }
 
-/** Starts drawing a zone's outline on the floor shown: a zone's own,
- * its saved corners to drag, or a new zone's, named at the save. */
-export function OutlineButton({ map, room, zone }: OutlineButtonProps) {
+/** Starts drawing a zone's outline: a new zone's on the floor shown, named
+ * at the save, or a zone's own, with the corners it has to drag on their
+ * floor, which the map goes to. A zone's card opens: its save is there. */
+export function OutlineButton({ map, room, zone, words }: OutlineButtonProps) {
   const store = usePanelStore();
 
-  const start = () =>
+  const start = () => {
+    const panel = store.getState();
+    const shown = floorOf(panel);
+    const floor = shown && zone?.outline.length ? zone.floor : shown;
+    if (floor !== shown)
+      step(panel.mode, { type: "pick", level: { ...panel.level, floor } });
     startOutline(
-      {
-        map,
-        leaf: room.leaf,
-        room: room.room,
-        zone: zone?.id ?? null,
-        floor: floorOf(store.getState()),
-      },
+      { map, leaf: room.leaf, room: room.room, zone: zone?.id ?? null, floor },
       zone?.outline,
     );
+    if (zone) openPart({ map, room: room.room, part: zone.id });
+  };
   const off = !room.drawn;
 
   return (
     <Tip tip={off ? "Move this place first" : null} wrap>
-      {zone ? (
+      {words === undefined ? (
         <GhostIconButton
-          aria-label={`Outline ${zone.label}`}
+          aria-label={`Outline ${zone?.label}`}
           disabled={off}
           onClick={start}
         >
@@ -46,7 +51,7 @@ export function OutlineButton({ map, room, zone }: OutlineButtonProps) {
         </GhostIconButton>
       ) : (
         <GhostButton disabled={off} onClick={start}>
-          <Pentagon /> Outline a zone
+          <Pentagon /> {words}
         </GhostButton>
       )}
     </Tip>

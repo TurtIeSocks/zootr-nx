@@ -1,24 +1,21 @@
-import { useId } from "react";
-import type { LinkLine, RoomShape } from "@/bindings";
+import { memo, useId } from "react";
+import type { LinkLine } from "@/bindings";
 import { markKey, pairs } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import {
+  type RoomsWhere,
+  shapesOn,
+} from "@/features/map-view/rooms/room-spots";
 import { VIA_COLOR } from "@/features/map-view/rooms/via-color";
 import {
   openPart,
   partName,
   roomOf,
+  useOutlines,
   useRooms,
 } from "@/features/map-view/rooms-data";
 import { xz } from "@/lib/map/levels";
 import { useChecks } from "@/stores/checks";
-
-/** Props for {@link RoomLinks}. */
-interface RoomLinksProps {
-  map: string;
-  /** The parts drawn, whose labels the links run between. */
-  shapes: RoomShape[];
-  r: number;
-}
 
 /** The way a pair's arrow draws: a free one if any, else its first. */
 const lead = (ways: LinkLine[]) =>
@@ -32,16 +29,27 @@ const GAP = 1.6;
  * colour is its way (walk, drop, climb…), a free one's where it has one,
  * dashed where every way needs something, its ways in its hover card. While a
  * part's card is open its own links stand out and the rest fade. A click
- * opens the card of the part it leads into, where its need is edited. */
-export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
+ * opens the card of the part it leads into, where its need is edited.
+ * Memoized: the map redraws on every pan, which changes none of this. */
+export const RoomLinks = memo(function RoomLinks({
+  map,
+  floor,
+  frame,
+  r,
+}: RoomsWhere & { r: number }) {
   const picked = useChecks((s) => s.picked);
 
   const rooms = useRooms(map);
+  const outlines = useOutlines(map);
 
   const marker = useId();
   const { enter, leave } = usePanelStore().getState();
 
   const links = rooms.status === "ok" ? rooms.data.links : [];
+  const shapes =
+    outlines.status === "ok"
+      ? shapesOn(outlines.data.shapes, floor, frame)
+      : [];
   const at = new Map(shapes.map((s) => [`${s.room}:${s.part}`, s.label]));
   const focus = picked ? roomOf(picked) : null;
   const mine = (room: number, part: string) =>
@@ -118,4 +126,4 @@ export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
       })}
     </g>
   );
-}
+});
