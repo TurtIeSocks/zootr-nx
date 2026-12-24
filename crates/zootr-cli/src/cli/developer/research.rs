@@ -163,7 +163,7 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
             .map(|l| l.hash)
             .collect();
         let proved = here.iter().filter(|h| all.reached.contains(h)).count();
-        let obstacles = world.obstacles.get(node).map_or(String::new(), |o| {
+        let obstacles = world.obstacles().get(node).map_or(String::new(), |o| {
             o.iter()
                 .map(|(tool, n)| format!("{tool} {n}"))
                 .collect::<Vec<_>>()

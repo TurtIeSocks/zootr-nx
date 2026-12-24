@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::{Deref, DerefMut};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
@@ -76,8 +77,8 @@ pub struct World {
     /// target other than its own.
     pub moved: HashSet<(usize, usize)>,
     pub starts: Starts,
-    /// Obstacle counts by tool, per node.
-    pub obstacles: BTreeMap<String, BTreeMap<String, usize>>,
+    /// What the Banc files hold, which every seed's world shares.
+    scan: Arc<Scan>,
 }
 
 impl Deref for World {
@@ -119,6 +120,7 @@ impl World {
             shop_slots,
             cows,
         } = data;
+        let shared = Arc::clone(scan);
         let scan: &Scan = scan;
         let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, exits)?;
         let mut places: Vec<Place> = scan.places.iter().cloned().collect();
@@ -190,8 +192,13 @@ impl World {
             vias,
             moved,
             starts,
-            obstacles: scan.obstacles.clone(),
+            scan: shared,
         })
+    }
+
+    /// Obstacle counts by tool, per node.
+    pub fn obstacles(&self) -> &BTreeMap<String, BTreeMap<String, usize>> {
+        &self.scan.obstacles
     }
 
     /// The room link behind each boss door's edge through its own doorway,
