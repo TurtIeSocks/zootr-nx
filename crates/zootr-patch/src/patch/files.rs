@@ -510,13 +510,7 @@ mod tests {
         let pchtxt = bytes_at(text.lines().filter_map(|l| {
             let (at, hex) = l.split_once(' ')?;
             let at = u32::from_str_radix(at, 16).ok()?;
-            let bytes = (0..hex.len()).step_by(2);
-            Some((
-                at,
-                bytes
-                    .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
-                    .collect(),
-            ))
+            Some((at, ounce_formats::unhex(hex).unwrap()))
         }));
         assert!(
             ips.keys().any(|at| (r.table..r.table_end).contains(at)),

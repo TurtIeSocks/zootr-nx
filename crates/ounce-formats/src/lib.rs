@@ -36,6 +36,7 @@ mod evfl;
 mod fields;
 mod fnv;
 pub mod fska;
+mod hex;
 pub mod layout;
 mod material;
 mod msbt;
@@ -77,6 +78,7 @@ pub use evfl::{Actor, EntryPoint, Event, EventKind, Flowchart, Link, Params, Val
 pub use fields::Fields;
 pub use fnv::{fnv1a, fnv1a64};
 pub use fska::{Base, bases, names as animation_names};
+pub use hex::{hex, unhex};
 pub use material::{
     BASE_COLOR, ModelMaterial, material_param, materials, param, set_material_param, set_param,
 };

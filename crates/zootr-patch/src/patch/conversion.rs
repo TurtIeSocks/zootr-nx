@@ -67,7 +67,7 @@ fn the_mac_game_lays_out_main_as_the_regions_say() {
         };
         let at = |key: &str| u32::from_str_radix(&fixup(key)[2..], 16).unwrap();
         let (r, build) = (&h.build.regions, h.release.name());
-        let id: String = h.id[..16].iter().map(|b| format!("{b:02x}")).collect();
+        let id = ounce_formats::hex(&h.id[..16]);
         assert_eq!(fixup("BUILD_ID"), id, "{build}");
         assert_eq!(at("DATA_OFF"), r.table_end, "{build}");
         assert_eq!(at("TEXT_END"), r.text_end, "{build}");

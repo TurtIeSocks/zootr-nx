@@ -21,7 +21,7 @@ use std::fmt;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::murmur3;
+use ounce_formats::{hex, murmur3};
 use serde::{Deserialize, Serialize};
 use zootr_hook::ui::Buttons;
 use zootr_hook::ui::songs::{self, Note, Notes};
@@ -75,7 +75,7 @@ pub(super) fn take() -> String {
     let bytes: Vec<u8> = (songs::GIVEN_TAKE.iter())
         .flat_map(|w| w.to_le_bytes())
         .collect();
-    live::hex(&bytes)
+    hex(&bytes)
 }
 
 /// How long the game gets to close the prompt after the last note.

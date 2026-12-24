@@ -86,7 +86,7 @@ pub(super) fn accept(profile: &Path, mod_dir: &Path) {
 }
 
 fn hex(h: Sha256) -> String {
-    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+    ounce_formats::hex(&h.finalize())
 }
 
 #[cfg(test)]

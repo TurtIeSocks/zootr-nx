@@ -6,11 +6,11 @@ use std::sync::Mutex;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
+use ounce_formats::unhex;
 use zootr_hook::layout::At;
 use zootr_hook::layout::data::{Binary, String64, Table};
 
 use super::Shape::{Blob, Inline, List};
-use super::hex::unhex;
 use super::{
     Memory, Row, TYPES, Values, entries_pointer, items, manager, map_pairs, quad, show, sized,
     table,
@@ -541,7 +541,7 @@ fn set_blob(mem: &impl Memory, at: u64, e: &[u8], copy: usize, value: &str) -> R
         hex.len().is_multiple_of(2),
         "a Binary takes hex, two digits a byte"
     );
-    let given = unhex(&hex).map_err(|_| anyhow!("a Binary takes hex"))?;
+    let given = unhex(&hex).context("a Binary takes hex")?;
     let copies = [copy, copy + Binary::SAVED.at()];
     for c in copies {
         let cap = sized("Binary", Binary::ROOM.read(&e[c..]))?;
