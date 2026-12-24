@@ -128,7 +128,10 @@ fn a_dealt_sign_reads_by_its_own_row_and_its_twin_by_the_vanilla() {
         ("Hash", Byml::U64(8)),
     ]);
     let mut root = Byml::from_iter([("Actors", Byml::Array(vec![placed, other]))]);
-    assert_eq!(place(&mut root, std::slice::from_ref(&sign)).unwrap(), 1);
+    assert_eq!(
+        place(&mut root, &HashMap::from([(sign.hash, &sign)])).unwrap(),
+        1
+    );
     let list = root.as_map().unwrap()["Actors"].as_array().unwrap();
     assert_eq!(list.len(), 3, "the twin beside it");
     let (holder, twin) = (&list[0], &list[2]);

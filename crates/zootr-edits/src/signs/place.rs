@@ -2,6 +2,8 @@
 //! marked copy until its Bool is set. Its vanilla twin, placed beside it
 //! under a new hash, stands from then, from the next load.
 
+use std::collections::HashMap;
+
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlMap};
 
@@ -15,11 +17,11 @@ pub(super) fn twin(sign: &Sign) -> u64 {
 
 /// Point each of `signs` placed in `root`, a Banc file's doc, at its own
 /// row, with its twin beside it. Returns how many it changed.
-pub fn place(root: &mut Byml, signs: &[Sign]) -> Result<usize> {
+pub fn place(root: &mut Byml, signs: &HashMap<u64, &Sign>) -> Result<usize> {
     let mut twins = Vec::new();
     let mut changed = 0;
     for actor in checks::actors_mut(root)? {
-        let Some(sign) = hash_of(actor).and_then(|h| signs.iter().find(|s| s.hash == h)) else {
+        let Some(&sign) = hash_of(actor).and_then(|h| signs.get(&h)) else {
             continue;
         };
         changed += 1;
