@@ -72,10 +72,10 @@ pub(super) fn tune() -> String {
 /// [`songs::GIVEN_TAKE`], the take the "You played" card replays, as the
 /// hex [`live::set`] writes a Binary from.
 pub(super) fn take() -> String {
-    (songs::GIVEN_TAKE.iter())
+    let bytes: Vec<u8> = (songs::GIVEN_TAKE.iter())
         .flat_map(|w| w.to_le_bytes())
-        .map(|b| format!("{b:02x}"))
-        .collect()
+        .collect();
+    live::hex(&bytes)
 }
 
 /// How long the game gets to close the prompt after the last note.

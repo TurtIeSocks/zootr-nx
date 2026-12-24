@@ -384,7 +384,8 @@ fn address(at: u64) -> String {
 
 const DIGITS: &[u8; 16] = b"0123456789abcdef";
 
-fn hex(bytes: &[u8]) -> String {
+/// `bytes` as lowercase hex, two digits each.
+pub(crate) fn hex(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len() * 2);
     for &b in bytes {
         out.push(DIGITS[usize::from(b >> 4)].into());

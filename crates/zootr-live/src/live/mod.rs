@@ -483,6 +483,7 @@ mod setting;
 pub mod snap;
 pub mod swim;
 
+pub(crate) use bridge::hex;
 pub use bridge::{Bridge, CLOSED, FULL, GONE, PATIENCE, Refused, Unanswered};
 pub use deadline::{Deadline, GRACE, OutOfTime, is_final};
 pub use exps::{ExpOp, exp_ops, flags};
