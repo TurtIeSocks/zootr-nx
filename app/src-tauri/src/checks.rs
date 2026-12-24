@@ -387,22 +387,25 @@ impl Checks {
         flipped(app, s, &flips, held, false);
     }
 
-    /// Takes what the Archipelago room says about seed `seed`. A tracker of
-    /// another one, played since, isn't told.
-    pub(crate) fn room(&self, app: &AppHandle, seed: u32, note: &Note) {
-        // Kept first, apart, so a tracker built meanwhile still gets it.
-        {
-            let mut room = self.room_said();
-            room.about(seed);
-            match note {
-                Note::RoomChecked(spots) => room.checked.extend(spots),
-                Note::RoomHints(hints) => {
-                    room.hints.clone_from(&hints.ours);
-                    room.elsewhere.clone_from(&hints.elsewhere);
-                }
-                _ => return,
+    /// Keeps what the Archipelago room says about seed `seed`. Done before
+    /// [`Checks::tell_room`], so a tracker built meanwhile still gets it.
+    pub(crate) fn keep_room(&self, seed: u32, note: &Note) {
+        let mut room = self.room_said();
+        room.about(seed);
+        match note {
+            Note::RoomChecked(spots) => room.checked.extend(spots),
+            Note::RoomHints(hints) => {
+                room.hints.clone_from(&hints.ours);
+                room.elsewhere.clone_from(&hints.elsewhere);
             }
+            _ => {}
         }
+    }
+
+    /// Tells the tracker of the run playing what the Archipelago room says
+    /// about seed `seed`. A tracker of another one, played since, isn't
+    /// told.
+    pub(crate) fn tell_room(&self, app: &AppHandle, seed: u32, note: &Note) {
         let mut held = self.trackers();
         let Some(s) = held.live.as_mut().filter(|s| s.id == seed) else {
             return;

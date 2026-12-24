@@ -119,12 +119,20 @@ impl Ap {
     fn note(&self, app: &AppHandle, run: u64, seed: u32, note: &Note) {
         // What the room knows goes to the Checks tab, not the log.
         if let Note::RoomChecked(_) | Note::RoomHints(_) = note {
+            let checks = app.state::<Checks>();
+            let mut latest = false;
             self.apply(app, |held| {
-                if held.run == run {
-                    app.state::<Checks>().room(app, seed, note);
+                latest = held.run == run;
+                if latest {
+                    checks.keep_room(seed, note);
                 }
                 None
             });
+            // The trackers can be held while one is built, so they're told
+            // with the client let go: its page and Disconnect never wait.
+            if latest {
+                checks.tell_room(app, seed, note);
+            }
             return;
         }
         let status = match note {
