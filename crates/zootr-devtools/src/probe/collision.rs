@@ -295,7 +295,7 @@ fn triangles_at(
                     continue;
                 };
                 let k = usize::from(m.triangle_materials.get(i).copied().unwrap_or(0));
-                let touch = touches.get(k).copied().unwrap_or_default();
+                let touch = mesh::touch_of(&touches, k);
                 let material = m
                     .materials
                     .get(k)

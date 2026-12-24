@@ -72,10 +72,7 @@ impl Floors {
                 let posed = Wall::posed(&u.name, m, &p.pose);
                 for (i, t) in posed.triangles.into_iter().enumerate() {
                     let k = usize::from(m.triangle_materials.get(i).copied().unwrap_or(0));
-                    let on_foot = touches
-                        .get(k)
-                        .or(touches.first())
-                        .is_some_and(|t| t.on_foot);
+                    let on_foot = mesh::touch_of(&touches, k).on_foot;
                     if !on_foot || !mesh::floor_normal(&t) || !mesh::facing_up(&t) {
                         continue;
                     }

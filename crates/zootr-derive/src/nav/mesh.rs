@@ -150,6 +150,13 @@ pub(super) fn through(a: [f32; 3], b: [f32; 3], tri: &[[f32; 3]; 3]) -> bool {
     })
 }
 
+/// What material `k` does to Link by `touches`, one a material. An index
+/// past them goes by the first.
+pub fn touch_of(touches: &[Touch], k: usize) -> Touch {
+    let touch = touches.get(k).or(touches.first());
+    touch.copied().unwrap_or_default()
+}
+
 /// What a mesh does to Link as a whole: it touches him if any of its
 /// materials does, and is ridable only if all are.
 pub fn touch(filter: &Filter, body: [u64; 2], mesh: &ShapeMesh) -> Touch {
@@ -352,11 +359,7 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
             let touches = touches(filter, u.body, mesh);
             let of = |i: usize| {
                 let m = mesh.triangle_materials.get(i).copied().unwrap_or(0);
-                touches
-                    .get(usize::from(m))
-                    .or(touches.first())
-                    .copied()
-                    .unwrap_or_default()
+                touch_of(&touches, usize::from(m))
             };
             for ridable in [true, false] {
                 let keep = |i: usize| of(i).on_foot && of(i).ridable == ridable;
@@ -439,6 +442,17 @@ mod tests {
         let jump = super::super::limits::limits().level_jump();
         (graph.gaps(jump).into_iter().chain(graph.plunges()))
             .any(|hop| island[hop.from] != island[hop.to])
+    }
+
+    #[test]
+    fn a_material_past_the_table_touches_as_the_first_does() {
+        let on_foot = Touch {
+            on_foot: true,
+            ..Default::default()
+        };
+        assert_eq!(touch_of(&[on_foot, Touch::default()], 1), Touch::default());
+        assert_eq!(touch_of(&[on_foot, Touch::default()], 2), on_foot);
+        assert_eq!(touch_of(&[], 0), Touch::default());
     }
 
     #[test]
