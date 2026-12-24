@@ -1,7 +1,7 @@
 //! New-game presets: GameData defaults a fresh save starts from, or edits
 //! applied to an existing save.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail};
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
@@ -363,6 +363,8 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
         .context("no Data")?
         .as_mut_map()?;
     let mut log = Vec::new();
+    // Where each entry lies in its table, by hash.
+    let mut indexed: HashMap<&str, HashMap<u64, usize>> = HashMap::new();
     for edit in edits {
         let (name, text) = savefile::split(edit)?;
         let hash = savefile::hash_of(name);
@@ -371,12 +373,15 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
             .with_context(|| format!("{name} isn't in {}", field::GAME_DATA))?;
         let raw =
             value::scalar(gd, table, text).with_context(|| format!("setting {name} to {text}"))?;
-        let entry = tables
+        let entries = tables
             .get_mut(table)
             .with_context(|| format!("no {table} table"))?
-            .as_mut_array()?
-            .iter_mut()
-            .find(|e| hash_of(e) == Some(hash.into()))
+            .as_mut_array()?;
+        let at = indexed.entry(table).or_insert_with(|| {
+            let at = entries.iter().zip(0..);
+            at.filter_map(|(e, i)| Some((hash_of(e)?, i))).collect()
+        });
+        let entry = (at.get(&hash.into()).map(|&i| &mut entries[i]))
             .with_context(|| format!("{name} isn't in the {table} table"))?
             .as_mut_map()?;
         let old = entry
