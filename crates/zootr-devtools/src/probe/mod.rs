@@ -217,7 +217,10 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             at,
             near,
             ..
-        } => collision::collision(romfs, game, &map, under, at, near),
+        } => {
+            let map = map.context("a map's name")?;
+            collision::collision(romfs, game, &map, under, at, near)
+        }
         Probe::Nav {
             map,
             at: Some(at),

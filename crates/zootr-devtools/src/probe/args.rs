@@ -22,11 +22,11 @@ pub enum Probe {
         #[arg(long)]
         holders: bool,
         /// Instead, every BoolExp whose name or expression contains `key`.
-        #[arg(long)]
+        #[arg(long, conflicts_with_all = ["holders", "member"])]
         exps: bool,
         /// Instead, every Struct with a member named `key`, and the entry
         /// that member points at.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "holders")]
         member: bool,
     },
     /// What each `ResetGameData` type clears: every GameData entry whose
@@ -383,7 +383,7 @@ pub enum Probe {
     Gates {
         /// Every chest a graph drives, gated or not, with the wiring
         /// behind its rule.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "node")]
         trace: bool,
         /// Instead, every placement a logic node of this class drives,
         /// with the wiring behind each input, like
@@ -398,7 +398,7 @@ pub enum Probe {
         /// actor, the graph and node, how many times the graph is placed,
         /// and whether its group is quiet (reads state and asks for actors,
         /// nothing else).
-        #[arg(long)]
+        #[arg(long, conflicts_with_all = ["trace", "node"])]
         creators: bool,
         /// With `--creators`, only the pickup checks.
         #[arg(long, requires = "creators")]
@@ -648,7 +648,7 @@ pub enum Probe {
         gyaml: Option<String>,
         /// Instead, walk across each solid the route keeps clear of, with
         /// and without the solids, and tell which walks now go round.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "gyaml")]
         cross: bool,
     },
     /// A map's ladders and climb walls: each one's foot and top, and the
@@ -671,14 +671,14 @@ pub enum Probe {
         map: String,
         /// Also draw it from above to this SVG file: the mesh shaded by
         /// height, each water's box, its shore points and its swims.
-        #[arg(long)]
+        #[arg(long, conflicts_with_all = ["from", "to"])]
         svg: Option<std::path::PathBuf>,
         /// Draw only around this point X,Y,Z: faces within 8 m of its
         /// height, waters within 4 m.
-        #[arg(long, value_parser = point, allow_hyphen_values = true)]
+        #[arg(long, value_parser = point, allow_hyphen_values = true, requires = "svg")]
         at: Option<[f32; 3]>,
         /// How far round `--at` to draw, in m.
-        #[arg(long, default_value_t = 30.0)]
+        #[arg(long, default_value_t = 30.0, requires = "svg")]
         within: f32,
         /// Instead, the route from this point X,Y,Z to `--to`, swims and
         /// all.
@@ -753,8 +753,9 @@ pub enum Probe {
     /// other placement instead (chests, pots, start spots).
     Collision {
         /// A map, by its Banc param name.
-        map: String,
-        #[arg(long)]
+        #[arg(required_unless_present_any = ["types", "tagged"])]
+        map: Option<String>,
+        #[arg(long, conflicts_with = "at")]
         under: bool,
         /// Every collision triangle over or under a point X,Y,Z instead.
         #[arg(long, value_parser = point, allow_hyphen_values = true)]
@@ -765,12 +766,12 @@ pub enum Probe {
         near: Option<f32>,
         /// Every type one mesh's tagfile declares, by its name like
         /// `<piece>__Physical`, instead.
-        #[arg(long)]
+        #[arg(long, conflicts_with_all = ["tagged", "under", "at"])]
         types: Option<String>,
         /// Every mesh in the dump with a material carrying this shape tag
         /// (like `StickHookshot`), and how many of its triangles do,
         /// instead.
-        #[arg(long)]
+        #[arg(long, conflicts_with_all = ["under", "at"])]
         tagged: Option<String>,
     },
     /// A map's navmesh (`Phive/NavMesh/MAP`): counts and bounds, or with
@@ -850,5 +851,63 @@ mod tests {
     fn points_parse_with_negatives() {
         assert_eq!(point("1,-2.5, 3").unwrap(), [1.0, -2.5, 3.0]);
         assert!(point("1,2").is_err());
+    }
+
+    #[test]
+    fn a_flag_a_probe_would_ignore_is_refused() {
+        #[derive(clap::Parser)]
+        struct Args {
+            #[command(subcommand)]
+            probe: Probe,
+        }
+        let refused = |line: &str| {
+            let words = std::iter::once("zootr").chain(line.split(' '));
+            <Args as clap::Parser>::try_parse_from(words).is_err()
+        };
+        for line in [
+            "data Fake --exps --holders",
+            "data Fake --exps --member",
+            "data Fake --holders --member",
+            "collision --types Fake --tagged Fake",
+            "collision --types Fake --under",
+            "collision --types Fake --at 1,2,3",
+            "collision --tagged Fake --under",
+            "collision --tagged Fake --at 1,2,3",
+            "collision FakeMap --under --at 1,2,3",
+            "water FakeMap --svg a.svg --from 1,2,3 --to 4,5,6",
+            "water FakeMap --at 1,2,3",
+            "water FakeMap --within 5",
+            "shapes FakeMap --cross --gyaml Fake",
+            "gates --creators --trace",
+            "gates --creators --node Fake",
+            "gates --node Fake --trace",
+            "pushables fake-temple",
+        ] {
+            assert!(refused(line), "{line}");
+        }
+        for line in [
+            "data Fake",
+            "data Fake --exps",
+            "data Fake --holders",
+            "data Fake --member",
+            "collision FakeMap",
+            "collision FakeMap --under",
+            "collision FakeMap --at 1,2,3 --near 2",
+            "collision --types Fake",
+            "collision --tagged Fake",
+            "collision FakeMap --tagged Fake",
+            "water FakeMap",
+            "water FakeMap --svg a.svg --at 1,2,3 --within 5",
+            "water FakeMap --from 1,2,3 --to 4,5,6",
+            "shapes FakeMap --cross",
+            "shapes FakeMap --gyaml Fake",
+            "gates --trace",
+            "gates --node Fake --inputs Open",
+            "gates --creators --checks",
+            "pushables",
+            "pushables deku-tree",
+        ] {
+            assert!(!refused(line), "{line}");
+        }
     }
 }
