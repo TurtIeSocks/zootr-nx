@@ -9,7 +9,7 @@ use anyhow::{Result, ensure};
 use ounce_formats::{Event, EventKind, Flowchart, Params};
 use ounce_romfs::Romfs;
 
-use super::{Gift, NAME, item_at, later, levels};
+use super::{Gift, How, NAME, item_at, later, levels};
 use crate::checks::Drop;
 use crate::flows::{self, Rewrites, param, params_mut, string};
 use crate::known::{FlowName, ItemName, Name, field};
@@ -37,6 +37,8 @@ struct Dealt<'a> {
     line: &'static str,
     named: &'static ItemName,
     item: &'a ItemName,
+    /// What a sale saying it names in the game's flow.
+    sold: &'static ItemName,
     after: bool,
     in_place: bool,
 }
@@ -56,6 +58,10 @@ fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
         let item = item_at(drops, hash, vanilla);
         let item = crate::ammo::copied(item).unwrap_or(item);
         let moved = !n.keeps && drops.contains_key(&hash);
+        let sold = match gift.map(|g| &g.how) {
+            Some(How::Sale { sold, .. }) => sold,
+            _ => vanilla,
+        };
         (item != vanilla || moved).then_some(Dealt {
             flow,
             gift,
@@ -63,6 +69,7 @@ fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
             line: n.line,
             named: n.named,
             item,
+            sold,
             after,
             in_place: n.in_place,
         })
@@ -165,16 +172,25 @@ pub(super) fn retalk(
         {
             continue;
         }
-        let from = format!("{}:{}", d.file, d.line);
-        // A skip may have cut the line (a Great Fairy's word on her spell).
-        let flow = flows::current(romfs, rewrites, d.flow)?;
-        if sayers(&flow, &from, d.item).is_empty() {
-            continue;
-        }
-        let to = copy(d.file, d.line, d.item);
-        flows::edit(romfs, rewrites, d.flow, |f| point(f, &from, &to, d.item))?;
+        swap(romfs, rewrites, &d)?;
     }
     Ok(())
+}
+
+/// Point the talks of `d`'s flow saying its line at the copy naming its item.
+fn swap(romfs: &Romfs, rewrites: &mut Rewrites, d: &Dealt) -> Result<()> {
+    let from = format!("{}:{}", d.file, d.line);
+    let flow = flows::current(romfs, rewrites, d.flow)?;
+    if sayers(&flow, &from, d.item).is_empty() {
+        // A skip may have cut the line (a Great Fairy's word on her spell),
+        // but the game's own flow has to say it.
+        let vanilla = flows::current(romfs, &Rewrites::new(), d.flow)?;
+        let said = !sayers(&vanilla, &from, d.sold).is_empty();
+        ensure!(said, "{} never says {from}", d.flow);
+        return Ok(());
+    }
+    let to = copy(d.file, d.line, d.item);
+    flows::edit(romfs, rewrites, d.flow, |f| point(f, &from, &to, d.item))
 }
 
 /// A dealt check's line, said before Link gets its item or after
@@ -292,6 +308,16 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn a_line_the_games_flow_never_says_is_refused() {
+        let Some(romfs) = dev_dump() else { return };
+        let drops = goron_gives(item::HAMMER);
+        let mut d = dealt(&drops).next().unwrap();
+        d.line = "FakeLine";
+        let err = swap(&romfs, &mut Rewrites::default(), &d).unwrap_err();
+        assert!(err.to_string().contains("never says"), "{err}");
     }
 
     #[test]
