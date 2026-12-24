@@ -272,9 +272,11 @@ pub struct Shared {
     /// has no byte to spare.
     pub traps: AtomicU32,
     pub ui: Locked<Store>,
-    /// The system counter when the last trap sprang, 0 before any.
+    /// The system counter when the last trap sprang, or the game last
+    /// refused one, 0 before any.
     pub sprung: AtomicU64,
-    /// 1 while a trap's sensor is out, until the hook takes it away.
+    /// Not 0 while a trap's sensor is out, until the hook takes it away,
+    /// see [`crate::traps::step`].
     pub sensing: AtomicU16,
     /// The dungeon room [`crate::low`] was last worked out in, plus 2, or
     /// 0 since the map loaded.
@@ -332,6 +334,13 @@ impl Shared {
             &raw const (*chests.cast::<Chest>().add(i)).name
         }
     }
+
+    /// The hook's memory as the game starts it.
+    #[cfg(test)]
+    pub fn zeroed() -> Box<Self> {
+        // SAFETY: each field's zero is its default.
+        unsafe { Box::new_zeroed().assume_init() }
+    }
 }
 
 #[cfg(test)]
@@ -348,14 +357,9 @@ mod tests {
         }
     }
 
-    fn list() -> Box<Shared> {
-        // SAFETY: zeroed, as the game's memory starts.
-        unsafe { Box::new_zeroed().assume_init() }
-    }
-
     #[test]
     fn a_notice_s_popup_credits_nothing_and_excuses_one_window() {
-        let shared = list();
+        let shared = Shared::zeroed();
         shared.with(|l| {
             // An AP give, then its notice: the popup opens the window on
             // the same item after the give's event is over.
@@ -369,7 +373,7 @@ mod tests {
 
     #[test]
     fn a_dream_get_outlasts_idle_frames_until_its_item_or_the_next_map() {
-        let shared = list();
+        let shared = Shared::zeroed();
         let get = DreamGet { flag: 9, item: 4 };
         shared.with(|l| {
             assert_eq!(l.dream(), None);
@@ -386,7 +390,7 @@ mod tests {
 
     #[test]
     fn one_get_seen_by_both_hooks_credits_once_in_either_order() {
-        let shared = list();
+        let shared = Shared::zeroed();
         let add = |name| Credited {
             name,
             picked: false,
@@ -420,7 +424,7 @@ mod tests {
 
     #[test]
     fn chests_are_added_updated_and_opened() {
-        let shared = list();
+        let shared = Shared::zeroed();
         shared.with(|l| {
             l.made(chest(1));
             l.made(chest(2));
@@ -450,7 +454,7 @@ mod tests {
 
     #[test]
     fn a_listed_holder_keeps_its_level_until_its_actor_is_remade() {
-        list().with(|l| {
+        Shared::zeroed().with(|l| {
             let first = chest(1);
             l.made(chest(2));
             assert_eq!(l.listed(first), Some(1));
@@ -468,7 +472,7 @@ mod tests {
 
     #[test]
     fn a_full_list_skips() {
-        let shared = list();
+        let shared = Shared::zeroed();
         shared.with(|l| {
             (0..=CHESTS).for_each(|a| l.made(chest(a + 1)));
             assert_eq!(l.chests().len(), CHESTS);
@@ -478,7 +482,7 @@ mod tests {
 
     #[test]
     fn each_grant_batch_is_reported_once_until_the_map_changes() {
-        list().with(|l| {
+        Shared::zeroed().with(|l| {
             assert!(!l.idle());
             l.inventory_changed();
             l.inventory_changed();
@@ -499,7 +503,7 @@ mod tests {
             at: [0.0; 3],
             restart: Restart::default(),
         };
-        list().with(|l| {
+        Shared::zeroed().with(|l| {
             l.ground().frame(frame(false));
             l.ground().frame(frame(false));
             assert!(l.ground().frame(frame(true)).is_some());
@@ -510,7 +514,7 @@ mod tests {
 
     #[test]
     fn a_take_in_an_event_waits_for_its_end() {
-        list().with(|l| {
+        Shared::zeroed().with(|l| {
             assert_eq!(l.defer(7), None);
             assert_eq!(l.due(), Some(7));
             assert_eq!(l.due(), None);

@@ -158,7 +158,8 @@ word_enum! {
     /// How the hook answered.
     Outcome {
         Done = 1,
-        /// The event manager took the request but answered 0.
+        /// The event manager answered 0: it refused the request, and
+        /// nothing will play.
         Unanswered = 2,
         /// Within [`GUARD`] seconds of the last teleport, or a swap is
         /// already under way.
@@ -180,13 +181,6 @@ word_enum! {
         NoResident = 12,
         /// The new Link never came: the swap went back to the old age.
         Stuck = 13,
-    }
-}
-
-impl Outcome {
-    /// Whether the event manager took the request, whatever it answered.
-    pub const fn asked(self) -> bool {
-        matches!(self, Self::Done | Self::Unanswered)
     }
 }
 
