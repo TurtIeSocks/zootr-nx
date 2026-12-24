@@ -35,6 +35,9 @@ pub struct Kept {
 
 const META: &str = "kept.json";
 
+/// The lock file in the library, held while a save is kept.
+const LOCK: &str = ".lock";
+
 /// The library's folder.
 pub fn library() -> Result<PathBuf> {
     Ok(zootr_game::platform::config_file()?.with_file_name("saves"))
@@ -72,8 +75,12 @@ pub fn keep(name: &str, from: &Path, slot: Option<u8>, note: String) -> Result<K
     keep_in(&folder(name)?, from, slot, note)
 }
 
-/// [`keep`], as the folder `to`.
+/// [`keep`], as the folder `to`, one at a time: two would each remove the
+/// copy the other is making.
 fn keep_in(to: &Path, from: &Path, slot: Option<u8>, note: String) -> Result<Kept> {
+    let lock = to.with_file_name(LOCK);
+    let _one =
+        zootr_game::durable::hold(&lock).with_context(|| format!("locking {}", lock.display()))?;
     holds_a_save(from, slot)?;
     staged(from, to, slot, |part| described(part, from, slot, note))
 }
@@ -682,6 +689,23 @@ mod tests {
         assert!(!saves.join("target/save/p/slot_03").exists());
         assert_eq!(read("target/save/p/stray.sav"), None);
         assert_eq!(read("containers/keep").as_deref(), Some("the target's own"));
+    }
+
+    /// Two at once would each remove the copy the other is making.
+    #[test]
+    fn a_keep_waits_for_the_one_under_way() {
+        let root = scratch::dir("zootr-keep-wait");
+        let (from, to) = (root.join("save"), root.join("saves/kept"));
+        std::fs::create_dir_all(from.join("slot_00")).unwrap();
+        let other = zootr_game::durable::hold(&to.with_file_name(LOCK)).unwrap();
+        std::thread::scope(|s| {
+            let keeping = s.spawn(|| keep_in(&to, &from, None, String::new()).unwrap());
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            assert!(!keeping.is_finished(), "kept beside another keep");
+            drop(other);
+            keeping.join().unwrap();
+        });
+        assert!(to.join("slot_00").is_dir());
     }
 
     #[test]
