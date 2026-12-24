@@ -2,7 +2,7 @@
 //! words of `player/abilities.toml`. The actor pack decides where it says
 //! anything, the actor's name where it doesn't.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use anyhow::Result;
@@ -230,6 +230,10 @@ pub struct Explained {
 pub struct Tools<'a> {
     romfs: &'a Romfs,
     packs: HashMap<String, Said>,
+    /// The actors being read now.
+    reading: HashSet<String>,
+    /// How often an actor being read was met again.
+    met: usize,
 }
 
 impl<'a> Tools<'a> {
@@ -241,6 +245,8 @@ impl<'a> Tools<'a> {
         Self {
             romfs,
             packs: HashMap::new(),
+            reading: HashSet::new(),
+            met: 0,
         }
     }
 
@@ -297,14 +303,21 @@ impl<'a> Tools<'a> {
         if let Some(said) = self.packs.get(gyaml) {
             return Ok(said.clone());
         }
-        // Saying nothing meanwhile ends a cycle of actors holding each other.
-        self.packs.insert(gyaml.to_owned(), Said::Nothing);
+        // Saying nothing for now ends a cycle of actors holding each other.
+        if !self.reading.insert(gyaml.to_owned()) {
+            self.met += 1;
+            return Ok(Said::Nothing);
+        }
+        let met = self.met;
         let said = self.read_pack(gyaml);
-        match &said {
-            Ok(said) => self.packs.insert(gyaml.to_owned(), said.clone()),
-            // Not cached, so the next ask meets the error again.
-            Err(_) => self.packs.remove(gyaml),
-        };
+        self.reading.remove(gyaml);
+        // Inside a cycle only the actor it began at has heard them all.
+        // An error isn't cached, so the next ask meets it again.
+        if let Ok(said) = &said
+            && (met == self.met || self.reading.is_empty())
+        {
+            self.packs.insert(gyaml.to_owned(), said.clone());
+        }
         said
     }
 
@@ -595,6 +608,7 @@ mod tests {
     use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc};
     use crate::game::dev_dump;
     use crate::known::{actor, map};
+    use ounce_romfs::{actor_path, actor_ref, pack_file};
 
     fn named(gyaml: &str) -> Byml {
         Byml::Map(
@@ -619,6 +633,66 @@ mod tests {
             }
         }
         panic!("no placement {hash} in {area}")
+    }
+
+    /// `data` as a zstd frame of one stored block, which needs no encoder.
+    fn frame(data: &[u8]) -> Vec<u8> {
+        // One segment with a four byte size, then the last block, stored.
+        let mut out = vec![0x28, 0xB5, 0x2F, 0xFD, 0xA0];
+        let len = u32::try_from(data.len()).unwrap();
+        out.extend(len.to_le_bytes());
+        out.extend(&((len << 3) | 1).to_le_bytes()[..3]);
+        out.extend(data);
+        out
+    }
+
+    fn map<const N: usize>(pairs: [(&str, Byml); N]) -> Byml {
+        Byml::Map(pairs.into_iter().map(|(k, v)| (k.into(), v)).collect())
+    }
+
+    /// A file of `files` as the game packs them.
+    fn sarc(files: impl IntoIterator<Item = (String, Vec<u8>)>) -> Vec<u8> {
+        let writer = roead::sarc::SarcWriter::new(roead::Endian::Little);
+        frame(&writer.with_files(files).to_binary())
+    }
+
+    /// Writes a made-up pack for `name`, which holds the actors `holds`.
+    fn holder(root: &std::path::Path, name: &str, holds: &[&str]) {
+        let held = holds.iter().enumerate().map(|(i, h)| {
+            let actor = map([("Actor", Byml::String(actor_ref(h).into()))]);
+            (i.to_string().into(), actor)
+        });
+        let settings = (field::ACTOR_HOLD_SETTINGS.get(), Byml::Map(held.collect()));
+        let at = "Component/Fake.bgyml";
+        let components = map([(field::ACTOR_HOLDER_REF.get(), Byml::String(at.into()))]);
+        let binary = |doc: Byml| doc.to_binary(roead::Endian::Little);
+        let files = [
+            (actor_path(name), binary(map([("Components", components)]))),
+            (at.to_owned(), binary(map([settings]))),
+        ];
+        std::fs::write(root.join(pack_file(name)), sarc(files)).unwrap();
+    }
+
+    /// An actor met again inside a cycle says nothing only while it is
+    /// being read.
+    #[test]
+    fn actors_holding_each_other_still_say_what_a_third_says() {
+        needs_names!();
+        let root = scratch::dir("zootr-tools-cycle");
+        std::fs::create_dir_all(root.join("Pack/Actor")).unwrap();
+        let dicts = ["zs", "bcett.byml", "pack", "bkprb"];
+        let dicts = dicts.map(|n| (format!("{n}.zsdic"), b"fake".to_vec()));
+        std::fs::write(root.join(ounce_formats::DICT_PACK), sarc(dicts)).unwrap();
+        holder(&root, "FakeA", &["FakeB", "FakeC"]);
+        holder(&root, "FakeB", &["FakeA"]);
+        let cover = (format!("{COVER}/{STORM}.bgyml"), b"fake".to_vec());
+        std::fs::write(root.join(pack_file("FakeC")), sarc([cover])).unwrap();
+        let romfs = Romfs::open(&*root).unwrap();
+        let mut tools = Tools::new(&romfs);
+        for actor in ["FakeA", "FakeB"] {
+            let said = tools.said(actor).unwrap();
+            assert!(matches!(said, Said::Rule(..)), "{actor}");
+        }
     }
 
     /// A grotto's cover is a piece of scenery that stands in the way: the
