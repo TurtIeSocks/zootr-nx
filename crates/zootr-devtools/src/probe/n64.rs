@@ -36,13 +36,20 @@ pub fn n64(rom: &Path, sample: Option<&str>, render: Option<usize>, out: &Path) 
         }
     }
     for i in 0..rom.sequences() {
-        let size = rom.sequence(i).map_or(0, <[u8]>::len);
         println!(
-            "sequence {i}: {size} bytes, fonts {:?}",
-            rom.sequence_fonts(i)
+            "{}",
+            sequence_line(i, rom.sequence(i), rom.sequence_fonts(i))
         );
     }
     Ok(())
+}
+
+/// Sequence `i`'s line: its size and fonts.
+fn sequence_line(i: usize, data: Result<&[u8]>, fonts: &[u8]) -> String {
+    match data {
+        Ok(data) => format!("sequence {i}: {} bytes, fonts {fonts:?}", data.len()),
+        Err(e) => format!("sequence {i}: {e:#}"),
+    }
 }
 
 fn write(rom: &Rom, pick: &str, out: &Path) -> Result<()> {
@@ -83,4 +90,19 @@ fn write_render(rom: &Rom, seq: usize, out: &Path) -> Result<()> {
         println!("not modelled: {odd}");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bad_sequence_entry_says_why() {
+        assert_eq!(
+            sequence_line(3, Ok(b"ab"), &[1]),
+            "sequence 3: 2 bytes, fonts [1]"
+        );
+        let bad = Err(anyhow::anyhow!("a fake entry"));
+        assert_eq!(sequence_line(3, bad, &[1]), "sequence 3: a fake entry");
+    }
 }
