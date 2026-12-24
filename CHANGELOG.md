@@ -3,6 +3,679 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.39.0] - 2026-12-24
+
+### Added
+
+- Triforce Hunt, a win by pieces
+- The Triforce piece wears a gold triangle
+- The Triforce piece spins and shines
+- Blue Fire leaves the EIE debt
+- Butterflies that turn into fairies are checks
+- A butterfly holding a check is tinted gold
+- A cow holding a check stands gold until it has given
+- Shuffle warp songs and owl drops (stage 6)
+- Name the dealt item where a gift's talk says its prize in red
+- Talon's cucco game shows its dealt prize on the crate
+- Open Forest splits by age
+- Older settings open the forest for both ages
+- Archipelago's Open Forest opens it for both ages
+- Ferns and leafy plants as checks
+- The trees that drop when bonked as checks
+- A tree holding a check is tinted gold
+- The signs Link reads as checks
+- A link switches off, and a zone keeps its outline
+- Roll is an ability word
+- `zootr logic move` makes a derived place hand-owned
+- A place and a check in words (`logic show`, `why`, `reviewed`)
+- The editor's writers for a hand-owned place
+- The rule box's words and check
+- Room doors as made doors, a spike (stage 5)
+- Grottos as warps, in one map or across two (stage 5 spike)
+- Grottos shuffle as real exits (stage 5)
+- Grottos lead where the roll sends them (stage 5)
+- The map editor's popup for moved places
+- Deal the 199 fairies as checks
+- Wear the dealt item on each fairy's own body
+- The fairies' rules
+- Place the fairies, each stone spirit at its stone
+- A song at a stone calls its dealt fairy up as a loose fairy
+- A fairy copy's take sets Touched through its own key
+- A touched fairy gives its item through a hook-asked event
+- A fountain fairy dealt another item draws as a loose fairy
+- Song spots and bean sprouts call their dealt fairy
+- The Graveyard fountain's fairies need the cracked wall broken
+- The outline tool for a moved place's zones
+- Encode DSP-ADPCM streams and write a bank's head of one
+- Add new files to a sound bank
+- Add a user an asset call that names a stream of its own
+- Custom songs from a music folder
+- Level custom songs to their pools' loudness
+- The spoiler names a custom song by its title
+- The music folder in the draft, a song's pools written back
+- A custom music folder in the Audio pane
+- Ship's .o2r music packs in the custom music folder
+- Read the N64 game's fonts and samples from the player's ROM
+- The N64 sequence driver plays a sequence tick by tick
+- The N64 synthesis renders a sequence as the console plays it
+- The N64 driver plays any sequence, and measures one without rendering it
+- Music packs' N64 sequences play through the player's N64 ROM
+- The Audio pane picks the N64 ROM that plays the packs' sequences
+- The N64 game's own songs can stand in for the remake's
+- An N64 music switch puts the N64 game's songs in the pools
+- The N64 songs show in their pools' tabs, not the folder's list
+- Forest-temple's draft
+- Fire-temple's draft
+- Water-temple's draft
+- Shadow-temple's draft
+- Spirit-temple's draft
+- Ice-cavern's draft
+- Gerudo-training-ground's draft
+- Inside-ganons-castle's draft
+- Custom songs come from several music folders
+- The Audio pane keeps several music folders
+- Extract the glass's reflection ball too
+- Song notes in clear, flat glass
+- Show barren hints in the checks list
+- List what each of Link's abilities reaches
+- Measure between two places Link stood
+- Add a Measure tab to the dev panel
+- Hold a measurement drawn on the map
+- Add a ruler to the map
+- A typed API for the game's quest steps and placements
+- Leave a boss room by its own door
+- Bombchus drop in every randomized seed
+- Send Link back to the dungeon he walked in from
+- Ammo Link can't fire gives what he's low on
+- Say when Link is dead, and stop the commands that play him
+- Go bombs a cracked wall in the way
+- Every named check is a variant of Check
+- Agent runs lists the games agents started
+- A Resources section, with Bombchu Drops a setting
+- Open Forest is Closed, Exit Only or Open
+- The Song of Time can open the Door of Time by itself
+- A bean soil goes by a name, not its placement number
+- Dungeon rewards can be shuffled among the bosses
+- Link's Pocket is a check of its own
+- Pack Sizes, and what ammo Link can't use gives
+- Filler rows, and rupees traded for ammo
+- Archipelago offers boss rewards and Link's Pocket
+- A room preset with the rewards on the bosses
+- Both Ages covers the gauntlets, and logic lets a child use Blue Fire
+- Child Link wears the gauntlets he lifts with
+- Every house's door gets a made way, just past the door
+- Logic follows the shuffled houses
+- Lake Hylia can be full for adult Link from the start
+- The Fire Arrows can come before Morpha
+- Zora's Domain can be thawed before Morpha
+- The Kakariko gate can open with Zelda's Letter in hand
+- The dungeons' shortcuts can stand open from the start
+- List the game's memory heaps
+- A grotto that stays in its map is revealed too
+- Drop Sizes, Breakable Drops and Enemy Drops
+- Custom sets arrows and Deku Seeds too
+- Menu icons take their palette's color
+- Link's eyes, undershirt, feather and sheaths, and Epona
+- Masks, bombs, Bombchus, bags and scales
+- Zootr app opens the app out of sight and drives it
+- The Randomizer tab counts the keys held, found and there are
+- An effect call can be given a color
+- Each of Link's swords can slash in a color
+- Sword Slashes shows its colors by name
+- Zootr app runs on a copy of the data, its doors shut
+- Zootr app finds things by name and takes every input
+- The sky takes a color by time of day
+- The Sky panel says its colors come out close, not exact
+- A terrain tile's ground and a texture's end colors can change
+- A seed can be in winter
+- The Colors page puts the world in a season
+- Autumn, and a snowstorm for winter
+- A hook that caught nothing says why
+- No route says when the goal lies under water
+- A release takes only the commands a player uses
+- Slay --follow kills every enemy Link comes near
+- A Slay enemies button in the dev panel
+- Winter frosts its plants instead of painting them white
+- A shape in several parts takes a new mesh
+- Write a material animation's curves
+- The names the town lights go by
+- Christmas lights in Kakariko
+- --christmas-lights hangs them in a seed
+- Christmas lights is a switch on the Colors page
+
+### Fixed
+
+- The port reads the hook's hunt file too
+- The name guard lets the piece's look name its files
+- The bindings carry the butterfly's doc comment
+- The butterfly's mark test waits for the game's names
+- Measure the Triforce piece's own model
+- Pin Zelda's Courtyard's two butterflies on its room plan
+- The Shadow Temple's last silver rupee takes the Lens
+- Ganon's Castle's fan room and trial rupees ask for what the guides do
+- The Gerudo guards stand between Link and the 2 Torches jail
+- The Well's fake walls and pits take the Lens
+- The Forest Temple's raised island Skulltula takes the Hookshot
+- The river's open grotto island takes a lifted Cucco
+- Gerudo Valley's grotto chest is no hook target
+- A play backs the Cucco over Zora's River
+- The island Skulltula's entry cites the play that tried the floor
+- The Shadow Trial's far switch asks the Bow and the Hover Boots
+- The Light Trial's Hookshot pull is closed by play, not by guess
+- The grotto chest's Hookshot pull is closed by play
+- The Forest Trial's fan room rupees are closed to a walk by play
+- Two of the Spirit Trial's Armos room rupees ask their enemy gone
+- The Shadow Temple's wind hall pots ask the Longshot
+- The Water Temple's entrance swim, compass wall and block push
+- The Training Ground's silver rupees ask what play found
+- The Training Ground's hop and eye switch ask the Lens
+- The Spirit Temple lobby no longer walks into the compass room
+- The Spirit Temple's lobby walk to the compass room is closed by play
+- Adult Mido stands in the Lost Woods' way
+- The way past adult Mido needs the song or an open forest
+- Ask the refilled lake and a swim for the south-west shore chest
+- Keep a check's nearest pin when Nearest measures it
+- Adult Mido's gate reads the adult preset
+- An adult start leaves adult Mido to his own preset
+- The bushes setting joins the AP contract
+- The all-on preset turns bushes on
+- A drawn check that takes its kind's need holds to its schema
+- `logic show` names a check its room file leaves unnamed
+- A moved place's reviewed links count as settled
+- A move keeps a played spot link's evidence and its review
+- A move keeps the evidence of a part's hand seeds
+- Name a room door's module once
+- Room door zones 2 m deep
+- Room doors start the plain map change, Link's House faces right
+- Grotto arrival points stand in each map's dynamic file
+- Each grotto arrival starts from a starter of its own
+- A grotto door's map change names no starter
+- A fish dealt a song draws its note's glass
+- Name the bushes, trees and signs
+- Draw the dealt item 40 cm long, past the fairy's glow
+- A song spot's clone runs its own row
+- A dealt fairy refuses the bottle
+- A fairy's song rule keeps the wall or ice in front of it
+- Rederive the kinds after the signs got names
+- The outline tool keeps its card, and long names wrap left
+- A head that files share stays shared, with music bank dump tests
+- Bound a custom song's sample rate, length and file size
+- Hold a pack song's tuned rate to the rates a song may have
+- A pack's N64 sequences and descriptions are read within real sizes
+- Three checks named for the area the pause map puts them in
+- The Royal Family's Tomb's fairies pin at its Triforce
+- Forest-temple's push blocks take the Power Bracelet
+- Fire-temple's push blocks take the Power Bracelet
+- Water-temple's push blocks take the Power Bracelet
+- Shadow-temple's push blocks take the Power Bracelet
+- Spirit-temple's push blocks take the Power Bracelet
+- A check's rule is saved in both ages' maps
+- A named zone in a moved place can be deleted
+- A deleted zone gives back all that stands in it
+- A refused save shows in a long room card
+- The Selection card edits a moved place's own entries
+- A hand entry over a drawn check leaves a deleted zone too
+- Say what to do when a share code can't be read
+- Refuse a share code with a changed character
+- Write fast fishing into the fishsanity look copies too
+- Make dev fish land pond fish again
+- Rent the rod from the pond's start spot
+- Rent the rod from the fishman's front, facing him
+- Read step gates eagerly, so a lying step's get can't freeze Link
+- A panic no longer bricks the item grid, and run reports carry the app log
+- The Lizalfos fights start from either door
+- The Lizalfos show from the exit too
+- Keep one logic group for a Gold Skulltula dealt an upgrade
+- Keep a taken Gold Skulltula's web from coming back
+- List a named step copy with its holder's group
+- Open a boss door whose chain was taken away
+- Tell a boss's hallway from his room by the door
+- Bombchu stand-ins wait for the first Bombchu found
+- Count the game's frames, so a slow game's rescue lands
+- A build it stops says why, and only that
+- A bean's ride asks for its soil planted, not a bean held
+- An item counts once Link has had it, a bean spot once it's planted
+- Gear counts under the name the save keeps it by
+- One edit at a time, over every thread and process
+- A chest's model is tried again when a map load refuses it
+- A new game picks its low supply once the starting items are in
+- Name each gold shrub's leaves for its own copy
+- Link's Pocket is pinned at his bed
+- A seed's flags get the memory they need
+- The heap table ships without a dictionary
+- A copy with more in its files is sized in proportion
+- A leafy plant's twin is gated lazily
+- A rock child Link holds rests on his hands
+- With room doors on, no map change names a starter
+- The adult fountain's Jabu-Jabu stops Link
+- The same seed writes the same game data every time
+- A shuffled room never keeps Link inside
+- Talon's sign no longer blocks the way out of his house
+- A leafy plant's upgrade steps are gated lazily too
+- A copy joins the lists its holder comes and goes with
+- A cut bush sets its key, so its check ticks
+- A leafy plant with a check shows gold
+- The dev panel asks world where a spawn can name
+- The goron pot's hook test asks for a pickup by reference
+- Give the breakables' heap room for shuffled pots
+- Only doors join a house to its map
+- Keep enough of each ammo ready for a whole drop
+- Share the pieces the game keeps ready by need
+- The name guard skips the file the paths moved to
+- A test's made-up address isn't a field
+- Find an area's name by text, so a checkout with no dump has it
+- From_name compares a name's text again
+- The bindings name where a goal's text lives now
+- --start reads its words before a dump is open
+- Eleven small bugs found while the clients moved
+- The slow tier's test is found in zootr-ap
+- A tinted icon takes its model's tint
+- Two unicorn tests import only the item list
+- An old seed takes nothing newer than itself
+- An unreadable starting inventory isn't replaced
+- Every shuffle deals the beans, the maps and the compasses
+- Moving an input's source moves the plug that names it
+- A graph refuses the two links that leave a stale plug
+- An edited save is swapped in whole, its backup flushed first
+- An old mod that can't be deleted doesn't fail the install
+- Gear Link starts with leaves the pool by its shop name too
+- A give goes by the name a start grants, and counts bottles
+- A warp lands on the side a chest or a sign is used from
+- Starting with none of an item brings none of its tiers
+- A target handed to the harness leaves the others in place
+- An exported target can be a harness one
+- A target's settings file is replaced whole
+- A save that won't read never replaces the kept one
+- A runs index that won't read keeps every seed
+- Setting a history aside takes the old file along
+- An old entry with no id is an error, not a crash
+- A run's save isn't lost when its target changes
+- Two saves at once both land
+- Mem snap deletes only its own folder
+- A bug report keeps private things out and always gets made
+- The preview draws a scale without its glitter or drop
+- A lost connection or a failed write loses and doubles nothing
+- One odd hint no longer empties the room's hint list
+- A loop that holds nothing is no loop
+- A pack song the build can't play is left out when it's read
+- Two songs of one name in an .ootrs pack stay two songs
+- A music folder says why it skips an .mp3
+- A silent track says it's silent
+- A song moved to a louder pool is made again
+- Listen refuses one channel and a step of zero
+- The Blue Rupee tree leaves Ruto's letter alone
+- Dampe's dig shows what Link gets
+- Two levels of a line pinned both leave the pool
+- A seed with no logic keeps its exclusions
+- The hook's patches are built before the last install goes
+- What a seed leaves out reaches the log
+- Damage data we can't read is an error, not a miss
+- Two groups of items in another order are one group
+- A check in two parts of a map keeps each part's rule
+- Every entry of a room file has its rule read at load
+- A need for no key is met
+- A link into a hot room stays off once it's switched off
+- A key rule of ours with no age beats both ages' derived ones
+- A part key too long to be one is refused
+- Boots taken off no longer read as worn
+- A refused Hookshot names the Longshot that took its cell
+- An aim turns on both axes, leaves aim and says a hook found nothing
+- A song whose scene outlasts the wait counts as heard
+- Apply says when a quest step didn't take
+- Find, face and around go by the game, not the placed spot
+- Start says when the game has quit, and drops a stale warning
+- Use works the Master Sword, the Fire Arrow and sliding doors
+- Dismiss backs out of a shop, and a get's frame waits for its text
+- Dismiss presses B all the way out of a shop
+- Use knows the Master Sword by its placed name
+- The Master Sword is used from the Door of Time's side
+- Use says entered for a door whose room plays a scene
+- A dungeon's key count shows from the start when keys are moved
+- The keys' total sits right after the found count
+- A step read behind ! or || keeps its real side
+- A loop of talks doesn't drop the gate before it
+- A ride naming an owl there isn't is refused
+- Random never draws a sword slash near white
+- A placement field keeps the kind of value it replaces
+- A seed's start lists every setting its logic reads
+- A `defeat:` naming no flag fails at load
+- A hand entry naming a flag or part that isn't there fails
+- Four mistakes in the logic files fail at load
+- A hot room's tunic stays out of a link's written need
+- A read error goes away once the logic folder reads again
+- The rule box refuses a bean or water level the place lacks
+- Room-add refuses a moved place, room-set keeps the part
+- The Selection card and a link's need take a switch by name
+- A goal refuses a count of none, or one past all
+- A win asks for the tower's floors, not just its door
+- A wait to run an event starts over once nothing is due
+- The Randomizer tab's sort order lasts past a reload
+- A sky pack whose palettes loop is refused
+- A gate reads the age inside a NOT of a single term
+- The relay hears its server crash, and passes on a cancel
+- A signal stops the relay while its input is open
+- Goals a gone game can't answer for aren't unmet
+- A walk whose warp was thrown back gives up
+- A new file's Scarecrow's Song is given by its word too
+- A mod's models, effects and menus take the picked colors
+- A model import refuses a name given twice
+- Every note with an odd setting is told of
+- A file cut short or out of range is an error, not a guess
+- A param file that is its own parent is refused
+- A mod lists a file it wrote twice once
+- A block's header and body each say their own name
+- An edit that finds nothing to change stops the seed
+- What a newer build saved survives this one's save
+- One rebuild per build, and one target per folder
+- A session back in line isn't told of the game it lost
+- A mod taken off some targets leaves none installed
+- A run's color previews are drawn through its own mods
+- The live tracker follows the seed being played
+- A changed dump is read again, and errors say their cause
+- The room bench plays the dump it was given
+- A line a skip cut no longer stops the seed
+- Slay writes only to enemies that are still there
+- The dev tools say what happened
+- A memory search tells a game that quit from no match
+- A game that reads nothing no longer hangs a request
+- Setting a value writes every copy the game keeps of it
+- Starts, quits and recordings say what went wrong
+- Fishing, dives and gear give back what they took
+- A run can't pass what it didn't test
+- A check that couldn't be stood at is tried again
+- Adult Jabu-Jabu and a thawed Zora's Domain work together
+- Any boss soul can be dealt to a fish or a fairy
+- A seed with no room for its keys says what to turn on
+- A far pine is white from every side
+- A marked tree far off is gold from every side
+- Animation keys stored as floats are read and resized
+- A table whose rooms don't fit is refused
+- A match that was refused no longer speaks for others
+- Autumn is orange and brown, where it was red
+- Face turns Link by a camera it waits for, in water too
+- A Dream World chest is hinted in the Dream World
+- An area takes its article in every stone's line
+- The Ocarina of Time hint never names the Fairy Ocarina
+- A long place shows whole in a subtitle hint
+- Check where a single literals stream ends
+- Refuse 256 or more Huffman weights however the loop ends
+- Read a stamped name the package has as it is
+- Name a bad RLE code, with one update for the code tables
+- Find an NSO's first segment past empty ones, and no panics
+- Show an inner error's message, not its debug form
+- `dev where` judges Link by the waters the game shows now
+- A warp under water floats up, it isn't thrown back
+- A spot logic doesn't list reads as unknown, not out of bounds
+- A flag the game works out is worked out for the waters
+- `go` takes the collision floors where the navmesh has no route
+- A short push that brings Link nearer isn't a block
+- A walk blocked twice steps aside before planning again
+- An alternative map is its plain map's age
+- Another player's check reads the same after a reinstall
+- A barren hint shows in the three areas that share a map
+- Stop keeps reaching the job that is building
+- A panic under a lock no longer breaks later calls
+- A connect overtaken by a new seed gives up
+- Map outlines are kept by their dump too
+- A new rescue forgets the last one's arrival
+- A shared target file is replaced, not written over
+- The main window's label is in scope on the Mac
+- A view save waits for the one before it
+- Refuse a layout name past the end or unended
+- Copy no property in another kind of XLink2 file
+- A call tree that loops is refused
+- A layout leaf past its objects is an error
+- A message file with no label buckets takes no new label
+- A new case extends a switch that shares its params
+- A damaged save is refused, not read as empty
+- Check every SARC file's range as it is read
+- A locked door's answers name the new door
+- Decode reads a channel at its offset in this file
+- A teleport goes wherever the game itself takes Link
+- A room isn't forgotten while its server may be up
+- A room's process ends with its server
+- The kept contract is read from the checkout that's running
+- A DeathLink's words are cleaned before a log shows them
+- A climb starts in front of it and holds the stick up
+- A thing moved off its placement isn't "below the floor"
+- Auto lands Link where he can stand and see the thing
+- A platform a flag lowered is found where it hangs
+- Word a bench seed's rules from the caller's book
+- Give each way out of a dungeon its own arrival's floor
+- An adult has a swim to Lake Hylia's islet
+- Link out in the water swims straight to the far shore
+- A panicked seed write no longer blocks the next
+- A turn wait notices a queue host that went quiet
+- The files it rewrites are replaced whole
+- A couldn't test is kept when the game can't be read
+- The relay minds a start's text and lets an ended run go
+- An apply of goals alone is a read, not a write
+- Gated counts no link that is switched off
+- A silver rupee reads as what taking it asks
+- The rule box knows its doors, beans and water levels
+- One repeat rule for the page and the app's panel
+- A teleport into a place only an event leads to arrives
+- A way's edge is weighed at the era it starts in
+- Every bool node's False output reads as not
+- A goal card's text refuses what its words can't say
+- Two kill tables never share a variant's name
+- An update keeps a bypass list it can't read
+- A looseness baseline needs its header
+- Quest-gates fails on what it couldn't read
+- Shuffling one kind of key recolors no other
+- Frosted grass is pale at its tips, not its roots
+- A child needs the letter to pass King Zora
+- A material animation is read as the game keeps it
+- Setting the history aside waits for an edit under way
+- The build stamp is written whole
+- Two programs never rebuild one build at once
+- A restore that fails names the file
+- A running game keeps its loan when swapping stops
+- Listing snapshots never takes a swap's save
+- Only the watched game counts as the one playing
+- The quest step check is tested on two made up steps
+- One save is kept at a time
+- A slow or endless asker can't hold the turn service
+- Evidence never goes over an earlier server's picture
+- A save lent before a target stopped swapping stays newest
+- The game being recorded stays the one playing
+- Every program finds the same rebuild lock
+- A second server's report keeps the first one's
+- Stones may name the copy no dedicated hint named
+- No stone names either area of a stone two maps place
+- Fill every stone before hints are kept apart
+- Say so when the room's hints can't be read
+- A death from a namesake still reaches Link
+- The bench words its checks as Generate does
+- Stop a started server whose room file won't save
+- Find the compat file under another crate's cargo run
+- A room printed for debugging hides its password
+- Fail the seed when no keeper lists a check's slot
+- Fail when no keeper sells a shield or tunic to gate
+- Check the Water Temple's mouth wall comes out once
+- Find a sign's read through calls that loop
+- A stone says something a dedicated hint doesn't
+- A call back to a sign's own entry goes to its copy
+- A child fountain short a piece of Jabu stops the seed
+- A gift with no grant to mark after is an error
+- Dampe's dig keeps earlier edits of the Heart Piece's pack
+- A cut scene's effects are copied in the order it runs them
+- A cut copies an effect a scene runs twice on one path
+- A dealt line the game's flow never says is refused
+- A sale that would charge a price it never names is refused
+- Quiet Navi fails where it finds no talk to step over
+- A game file that can't be read is an error
+- A failed read or write of a copy stops the seed
+- Refuse a glTF mesh that would import looking wrong
+- Save the tab's entries only with randomizer-tab on
+- Say when tests pass without the dump or the Mac main
+- Say what a confirmed field offset means
+- Refuse a step's drop with no row to point at it
+- Refuse a replacing line that has no source
+- A pose the archive lacks is an error
+- A comment names no setting a rule reads
+- Yours lies over derived in the room files gated reads
+- A deeper spot entry of yours beats a shallower one
+- A part's pinned name finds its spot as a pin does
+- A rule asking one item of a group isn't met by another
+- A Return to Start that lands nowhere fails the build
+- A dungeon's place no keys file can name is an error
+- A rule file names a flag by its hash alone
+- Actors holding each other no longer cache "nothing"
+- Signing a place off clears its spot entries' marks
+- Joined rules are split by the parser, not at each "or"
+- A house's lights hang outside its walls
+- Refuse a shop map without its back door group
+- Refuse a magic bean with no action guide
+- Check what a lent animation archive changed
+- Keep a bomb bag's list from losing entries
+- Refuse a get flow with no default trap window
+- A tier of names that can't be read says so
+- A negated Bool implies nothing
+- Clear a hand-written label like one of ours
+- One extraction of a dump at a time, across processes
+- A default start is no spawn
+- A walk of the .nup reads the romfs's own release
+- Measure a bean ride along its curve
+- Scan for game-shaped names without a dump too
+- Fail rather than pass what it could not scan
+- A loose file in the areas folder is no area
+- A name taken in one table is taken in all
+- Check the key file can be opened
+- Refuse to copy a saved entry of unknown size
+- Refuse an unsaved hash given twice
+- A missing field is an error, not a panic
+- A tag table cut short is an error, not a panic
+- Renaming the actor of a fork or join is an error
+- A trap or an age swap the game refuses isn't counted as done
+- Name the BoolExp that will not decode in selftest
+- Read an empty entry point name as none
+- A request the hook claimed isn't called unpicked
+- A switch or minimap toggle can't re-arm a taken kill
+- A give, take or step the game answers 0 to fails
+- A map load isn't read as a pickup taken or a target hit
+- A give's count stops at what Link's bag holds
+- A redirect checks the reserve again before it writes
+- An ocarina error puts it away, a cleared flag isn't heard
+- A request whose caller ran out of time is taken back
+- What comes with a declined item is asked for again
+- Slay says when a boss's death event didn't start
+- A shot that ends in a map load says it can't tell
+- A hash asked while its map is empty is asked again
+- A build ID that can't be read is no build
+- Stopping a saves session looks once more
+- Ammo must rise or be full after a get
+- The menu walk checks the menu opened and closed
+- End the heap walks and refuse a null list or movement
+- A wall unseen during a load is not broken or open
+- Sample the target's process for CPU
+- A spot below the holder says nothing of its reach
+- Give up on a request an event keeps refusing
+- Link has landed only once his height holds still
+- A ride keeps the void as its reason
+- A sink puts back the drive's sides and stance
+- A reply with no answers in it is shown
+- The door that failed last is placed first on the next roll
+- A bone over a smooth one doesn't move
+- --field reaches past a list in the middle of its path
+- Say a graph's Vec3 and Pointer values aren't written
+- Rule words name hidden picks too
+- Refuse a graph with short module lists, jumps or plugs
+- Check a model's offsets and bone numbers when read
+- A name past the end is no longer read as empty
+- Refuse a texture with more levels than any size has
+- Refuse a message tag too long for its size field
+- Check a tagfile's type numbers and lengths
+- Read no calls from another kind of XLink2 file
+- Check a navigation mesh's face, edge and vertex numbers
+- Reserve no memory on a file's word alone
+- Don't take a broken name table for a missing name
+- Write what's added to a layout's null list
+- Say where the old mod is when it can't be moved back
+- Refuse two entries of one name in a folder
+- Cap the memory an executable's header can ask for
+- Give a unit and the right limit in two decoder errors
+- Count all output against a dictionary's reach
+- Claim no bytes of a checksum not yet all there
+- Refuse a table with a total before its first symbol
+- Dodongo's first pan leaves the first cracked wall standing
+
+### Faster
+
+- One setting's definition no longer builds them all
+- The map's shape layers pan and zoom smoothly
+- Every setting is built once, not on each call
+- What building the logic reads is read once
+- An upgrade line is asked about an item, not its text
+- Commands that wait on files or locks leave the UI thread
+- Reveal, report name and view saves leave the UI thread
+- A game that isn't there is tried less often
+- Nearest reads the pins in place
+- A run's save is parsed only when it changed
+- Run progress reads the save editor's grid
+- The export looks a check up only for a new row
+- Parse the built-in book once
+- Find the vanilla heart checks once per dump
+- Read the givers' maps on every core
+- Link's body radius is read once for all maps
+- The Great Fairies' check hashes are worked out once
+- A repaint writes its layers into one copy
+- A room's message never holds up its own page
+- The map reads its config and dump once
+- The queue is saved only when it changed
+- The actor list keeps a map's names
+- The dev logic's rules are copied only when shown
+- The chest twins load each chest flow once
+- A fish display reads each item and host once
+- Difficulty reads each enemy pack once
+- Walk each sign entry once
+- Look each actor's sign up by hash
+- Read the gift givers and the stones' areas once a dump
+- Keep the pinned checks in a set
+- The ledger reuses its settings context
+- The tracker keeps its stand-in flags by spot
+- The check panel finds a check's copies once an age
+- Look plando's pins up by hash
+- Build the base settings once per export pass
+- Decode the feather once a write
+- Keep what a music file gave
+- One dump walk for the cue banks
+- Read the actor packs once for a model view
+- Read a message file once for copies in a row
+- Each flow of dealt lines is read and written once
+- Sizing the Goron pot's prize reads the tables once less
+- Jabu's pack is written once, not once per still body
+- Each pack a moved item builds on is read once
+- Holders are looked up by hash, not searched for
+- Preset edits find their GameData entry by an index
+- An area volume's actor pack is read once
+- Finding a door's marker builds no list of slots
+- A start's region is found without copying its map and spot
+- The gate walk keeps one set of the path it is on
+- A world shares the scan's obstacle counts
+- The key rules reach each set of open locks once
+- A flow's quest moves are looked up by its entry points
+- Parse each Link's skeleton once for all he borrows
+- Find each door kind's outside once per map
+- Place the song icon once per note glyph
+- Read a marked lifter's name without building it
+- Read one pouch entry to find one item's count
+- Find the key to copy by binary search
+- Format an action's params only when it's wanted
+- Compare category hashes as numbers
+- Copy a map's name once a file, not once a placement
+- Borrow the variation list rather than copy it
+- A list of checks reads the game's flags once
+- Read only the map or the age where that is all
+- A map's spots come from the placements already read
+- A slay compares actors without cloning their names
+- Read a free block's size and link together
+- Copy only the placements around Link
+- Work out which switches are on once per use
+- Fill the reserved list of probabilities
+- Size a packaged file from its first bytes
+- The silver rupee links are read once a dump
+
 ## [0.38.0] - 2026-12-19
 
 ### Added
