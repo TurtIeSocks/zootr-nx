@@ -19,6 +19,7 @@ use crate::known::{Name, field};
 use crate::per_dump::PerDump;
 use crate::placed;
 
+/// Which age Link is, and the maps as he finds them then.
 #[derive(
     Clone,
     Copy,
@@ -42,6 +43,7 @@ pub enum Era {
 }
 
 impl Era {
+    /// Both ages, child first.
     pub const BOTH: [Era; 2] = [Era::Child, Era::Adult];
 
     /// The era a logic file's `era` word names, `child` or `adult`. The

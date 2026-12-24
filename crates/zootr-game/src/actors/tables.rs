@@ -99,6 +99,7 @@ fn name_worn(pouch: &mut BymlMap, item: &ItemName) {
 }
 
 impl Tables {
+    /// The game's own three tables.
     pub fn load(romfs: &Romfs) -> Result<Self> {
         let load = |rel: &str| BymlDoc::parse(&romfs.read(rel)?).with_context(|| rel.to_owned());
         Ok(Self {
@@ -194,6 +195,7 @@ impl Tables {
         self.replace(name, actor)
     }
 
+    /// `actor` becomes `name`'s actor row.
     pub fn replace(&mut self, name: &str, actor: BymlMap) -> Result<()> {
         *row_mut(&mut self.actor, name)? = actor;
         self.dirty = true;

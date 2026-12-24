@@ -15,8 +15,7 @@ use crate::known::{ItemName, field, item, ours};
 pub const TEXT: &str = "Mals/USen.Product.110.sarc.zs";
 pub const AREAS: &str = "LocationMsg/Location.msbt";
 pub const ITEMS: &str = "ActorMsg/PouchContent.msbt";
-/// Actor prefixes that mean nothing to a player.
-/// Longest first: our own items have no game text to name them.
+/// The actor prefixes to strip from a name, longest first.
 const PREFIXES: [&str; 4] = [MADE, "Item_", "TBox_", "Obj_"];
 
 /// Items whose game text names something else: Ruto's Letter goes by its
@@ -27,7 +26,7 @@ const OWN: [(&ItemName, &str); 2] = [
 ];
 
 /// What the game's text calls its areas and items. How a seed deals them
-/// is [`crate::seed_names::SeedNames`]'s.
+/// is zootr-seed's.
 pub struct Names {
     areas: HashMap<String, String>,
     items: HashMap<ItemName, String>,

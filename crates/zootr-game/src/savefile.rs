@@ -42,6 +42,7 @@ pub fn slots(dir: &Path) -> Result<Vec<u8>> {
     Ok(slots)
 }
 
+/// The save file at `path`, read and parsed.
 pub fn load(path: &Path) -> Result<Save> {
     let read = std::fs::read(path).with_context(|| format!("reading {}", path.display()));
     read.and_then(Save::parse).context(Plain(
@@ -131,6 +132,7 @@ impl Change {
         }
     }
 
+    /// `hash` of table `kind` changing as `change` says, named from `gd`.
     pub fn new(gd: &GameData, hash: u32, kind: &str, change: impl Into<String>) -> Self {
         Self {
             hash,
@@ -413,6 +415,7 @@ pub struct Edit {
 }
 
 impl Edit {
+    /// Set `hash`, not an array, to `value`.
     pub fn new(hash: u32, value: impl Into<String>) -> Self {
         Self {
             hash,

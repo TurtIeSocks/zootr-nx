@@ -6,6 +6,7 @@ use ounce_formats::{EventKind, Flowchart, Params, Value};
 
 use super::params_of;
 
+/// A param's value on one line.
 pub fn value(v: &Value) -> String {
     let list = |items: Vec<String>| match items.len() {
         1 => items.into_iter().next().unwrap(),
@@ -22,6 +23,7 @@ pub fn value(v: &Value) -> String {
     }
 }
 
+/// Params on one line, `key=value` with spaces between.
 pub fn params(p: &Params) -> String {
     p.iter()
         .map(|(k, v)| format!("{k}={}", value(v)))

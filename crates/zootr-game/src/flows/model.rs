@@ -84,6 +84,7 @@ pub const GREATER: u32 = 2;
 pub const BANC_CHANGE: (&ActorName, &EntryName) =
     (actor::GAME_SYSTEM_ACTOR, entry::EVENT_RESERVE_BANC_CHANGE);
 
+/// The setter of a GameData Bool.
 pub const SET_BOOL: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
     entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
@@ -277,6 +278,7 @@ pub struct Bools {
 }
 
 impl Bools {
+    /// Models `flow`'s first Bool question and first Bool set.
     pub fn load(flow: &Flowchart) -> Result<Self> {
         Ok(Self {
             is_bool: Model::first(flow, IS_BOOL)?,

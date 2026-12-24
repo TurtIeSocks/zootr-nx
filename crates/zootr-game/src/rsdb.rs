@@ -33,6 +33,7 @@ fn position(rows: &[Byml], id: &str) -> Result<usize> {
     found.then_some(at).with_context(|| format!("no row {id}"))
 }
 
+/// A copy of row `id` of table `doc`.
 pub fn row(doc: &BymlDoc, id: &str) -> Result<BymlMap> {
     let rows = doc.root.as_array()?;
     Ok(rows[position(rows, id)?].as_map()?.clone())
@@ -45,6 +46,7 @@ pub(crate) fn row_mut<'a>(doc: &'a mut BymlDoc, id: &str) -> Result<&'a mut Byml
     Ok(rows[at].as_mut_map()?)
 }
 
+/// Adds `row` as `id` in its sorted place. Errors on an id already there.
 pub fn insert(doc: &mut BymlDoc, id: &str, mut row: BymlMap) -> Result<()> {
     row.insert(ROW_ID.into(), Byml::String(id.into()));
     let rows = doc.root.as_mut_array()?;
@@ -57,6 +59,7 @@ pub fn insert(doc: &mut BymlDoc, id: &str, mut row: BymlMap) -> Result<()> {
     Ok(())
 }
 
+/// Any integer value, 0 for anything else.
 pub fn number(b: &Byml) -> i64 {
     match b {
         Byml::I32(n) => *n as i64,
@@ -84,10 +87,12 @@ pub struct Tags {
 const RANK_RUN: usize = 32;
 
 impl Tags {
+    /// The game's own tag table.
     pub fn load(romfs: &Romfs) -> Result<Self> {
         Self::parse(&romfs.read(&path(TAGS))?)
     }
 
+    /// A tag table from its file's bytes.
     pub fn parse(data: &[u8]) -> Result<Self> {
         let doc = BymlDoc::parse(data)?;
         let root = doc.root.as_map()?;
@@ -246,6 +251,7 @@ pub struct Events {
 }
 
 impl Events {
+    /// The game's own event tables.
     pub fn load(romfs: &Romfs) -> Result<Self> {
         let load = |table: &str| {
             let rel = path(table);

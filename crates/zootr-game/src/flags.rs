@@ -39,6 +39,7 @@ pub fn pack_actors(romfs: &Romfs) -> Result<Vec<String>> {
     Ok(names)
 }
 
+/// How the maps use one flag.
 #[derive(Default)]
 pub struct Usage {
     /// Actors that exist while the flag is set.
@@ -67,6 +68,7 @@ pub fn set_in(chart: &Flowchart) -> impl Iterator<Item = &str> {
     })
 }
 
+/// What the maps and flows say of the game's flags.
 pub struct Survey {
     pub gamedata: GameData,
     pub presence: BTreeMap<String, Usage>,
@@ -92,6 +94,7 @@ fn learn(gd: &mut GameData, s: &str) {
 }
 
 impl Survey {
+    /// Reads every map and `flows`.
     pub fn load(romfs: &Romfs, flows: &Flows) -> Result<Self> {
         let mut gamedata = GameData::load(romfs)?;
         let mut presence = BTreeMap::<String, Usage>::new();

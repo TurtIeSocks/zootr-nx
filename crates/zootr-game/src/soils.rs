@@ -75,6 +75,7 @@ pub struct Slow {
     pub speed: f32,
 }
 
+/// A place a bean's ride slows at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stop {
     /// The anchor, or the area whose centre stands for the stop.

@@ -28,6 +28,7 @@ pub enum Step {
     Rebuilding,
 }
 
+/// Every step, in the order a run takes them.
 pub const STEPS: [Step; 8] = [
     Step::Dump,
     Step::Checks,
@@ -40,6 +41,7 @@ pub const STEPS: [Step; 8] = [
 ];
 
 impl Step {
+    /// What the step is doing, as shown.
     pub fn name(self) -> &'static str {
         match self {
             Step::Dump => "reading the dump",
@@ -62,6 +64,7 @@ pub struct Named {
     pub name: &'static str,
 }
 
+/// Every step with its name, in order.
 pub fn names() -> Vec<Named> {
     (STEPS.into_iter())
         .map(|step| Named {
@@ -166,6 +169,7 @@ pub fn caught<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
 pub struct Stopper(Arc<AtomicBool>);
 
 impl Stopper {
+    /// Ask the run to stop.
     pub fn stop(&self) {
         self.0.store(true, Ordering::Relaxed);
     }
@@ -196,7 +200,7 @@ pub struct Run {
 }
 
 impl Run {
-    /// No sinks and never stopped, for tests and the sweep.
+    /// A run with no sinks yet.
     pub fn silent() -> Run {
         Run {
             sinks: Vec::new(),
@@ -236,6 +240,7 @@ impl Run {
         self.log_file.as_deref()
     }
 
+    /// A handle that stops this run.
     pub fn stopper(&self) -> Stopper {
         self.stop.clone()
     }

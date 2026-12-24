@@ -68,6 +68,7 @@ pub struct GameData {
 pub struct Info {
     /// The table: `Bool`, `Enum`, `Int`...
     pub kind: String,
+    /// How a value of it is edited.
     pub input: Input,
     /// `true` and `false` for a Bool, an Enum's value names in the
     /// definition's order, else empty.

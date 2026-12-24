@@ -19,26 +19,36 @@ pub use tables::{PLAIN_DEAL, Tables, runs, target};
 
 /// How every enemy's name starts.
 pub const ENEMY: &str = "Enemy_";
+/// An ActorParam's model info component.
 pub const MODEL: &Name = field::MODEL_INFO_REF;
+/// An ActorParam's animation component.
 pub const ANIMATION: &Name = field::ANIMATION_REF;
 /// The animation archives an actor plays from, in its AnimationParam and
 /// its `ActorInfo` row alike.
 pub const ANIMATIONS: &Name = field::ANIMATION_RESOURCES;
+/// A model info's field naming its model project.
 pub const ARCHIVE: &Name = field::MODEL_PROJECT_NAME;
 /// An item's own pose archive is its model's name and this.
 pub const OWN_POSE: &str = "_Animation";
+/// An ActorParam's pouch content component.
 pub const POUCH: &Name = field::POUCH_CONTENT_REF;
+/// An ActorParam's component listing its game parameter files.
 pub const TABLE: &Name = field::GAME_PARAMETER_TABLE_REF;
+/// An ActorParam's component saying what of it is saved.
 pub const RESPAWN: &Name = field::ACTOR_GAME_DATA_SETTING;
+/// The game's setting file that saves nothing of an actor.
 pub const NO_RESPAWN: &str =
     "?Component/ActorGameDataSetting/NoRespawn.game__component__ActorGameDataSetting.bgyml";
+/// A pouch content's field naming the actor the pouch gets.
 pub const POUCH_ACTOR: &Name = field::POUCH_ACTOR;
+/// A parameter table's entry for the price file.
 pub const PRICE: &Name = field::PRICE_PARAM;
 /// On in every item's pouch content and off in every field drop's
 /// (`item::OBJ_ARROW_FIRE`). A pickup stand-in with it on opened its get window
 /// and gave nothing. Off, the Fire Arrow and Hookshot reached the
 /// pouch (Mac, 2026-11-15). A shop grants by name, and keeps the item's.
 pub const COUNT_CHECK: &Name = field::IS_COUNT_CHECK_ON_FIRST_GET;
+/// A price file's field for what a shop asks.
 pub const BUYING: &Name = field::BUYING_PRICE;
 /// The template's own, which stays when the item's table replaces the rest.
 pub const PUT_IN_POUCH: &Name = field::ITEM_PUT_IN_POUCH_PARAM;
@@ -48,10 +58,14 @@ pub const FALLS: [&Name; 2] = [
     field::GAME_PHYSICS_CONTROLLER_PARAM,
     field::DROP_BOUND_PARAM,
 ];
+/// An ActorParam's physics component.
 pub const PHYSICS: &Name = field::PHYSICS_REF;
 
+/// The table with a row of model and memory facts for each actor.
 pub const ACTOR_INFO: &str = "RSDB/ActorInfo.Product.111.rstbl.byml.zs";
+/// The table the game asks about an actor's saved state.
 pub const GAME_ACTOR_INFO: &str = "RSDB/GameActorInfo.Product.111.rstbl.byml.zs";
+/// The table with a row for each actor the pouch can hold.
 pub const POUCH_ACTOR_INFO: &str = "RSDB/PouchActorInfo.Product.111.rstbl.byml.zs";
 /// `ActorInfo` fields that follow the model, the actor's name first.
 pub(crate) const MODEL_FIELDS: [&Name; 6] = [
@@ -108,6 +122,7 @@ pub fn component(param: &BymlMap, key: &str) -> Option<String> {
     crate::items::component(param, key).map(str::to_owned)
 }
 
+/// A param's `Components`, empty when it has none.
 pub fn components(param: &BymlMap) -> Result<BymlMap> {
     Ok(param
         .get(COMPONENTS)
@@ -116,6 +131,7 @@ pub fn components(param: &BymlMap) -> Result<BymlMap> {
         .unwrap_or_default())
 }
 
+/// `map` as a document written the way `like` is.
 pub fn doc(map: BymlMap, like: &BymlDoc) -> BymlDoc {
     BymlDoc {
         root: Byml::Map(map),
@@ -163,6 +179,7 @@ pub fn buying_price(romfs: &Romfs, actor: &str) -> Result<i32> {
     }
 }
 
+/// The param at `path` in `pack` with its parents merged in.
 pub fn resolved(pack: &ActorPack, path: &str) -> Result<BymlMap> {
     pack.resolve(path)?
         .with_context(|| format!("{} has no {path}", pack.name))
@@ -173,6 +190,7 @@ pub fn bytes<'a>(pack: &'a ActorPack, path: &str) -> Result<&'a [u8]> {
     (pack.raw(path)).with_context(|| format!("{} has no {path}", pack.name))
 }
 
+/// A copy of a file of `pack`.
 pub fn raw(pack: &ActorPack, path: &str) -> Result<Vec<u8>> {
     Ok(bytes(pack, path)?.to_vec())
 }
@@ -259,6 +277,7 @@ pub fn renamed(path: &str, name: &str) -> String {
     format!("{dir}/{name}.{kind}")
 }
 
+/// Any number as an f32.
 pub fn float(b: &Byml) -> Option<f32> {
     match b {
         Byml::Float(f) => Some(*f),

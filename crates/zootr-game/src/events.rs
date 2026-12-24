@@ -114,6 +114,7 @@ impl Flows {
         crate::per_seed::shared(romfs, || Self::load(romfs))
     }
 
+    /// Every flowchart and event row of the dump.
     pub fn load(romfs: &Romfs) -> Result<Self> {
         let names = flows::names(romfs)?;
         let loaded = par_map(&names, |name| flows::load(romfs, name));
