@@ -51,6 +51,7 @@ pub(super) fn children(file: &[u8], user: &User, i: usize) -> Result<std::ops::R
 }
 
 pub(super) fn user(file: &[u8], name: &str) -> Result<User> {
+    known(file)?;
     let r = Reader(file);
     let count = r.u32(NUM_USER)? as usize;
     let hash = crc32(name.as_bytes());
