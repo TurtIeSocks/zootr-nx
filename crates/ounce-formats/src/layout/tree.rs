@@ -228,7 +228,7 @@ impl Parse<'_> {
             stride == 8 && names != 0 && values != 0 && hashes != 0,
             "a bad dictionary at {at:#x}"
         );
-        let mut items = Vec::with_capacity(n);
+        let mut items = Vec::new();
         for i in 0..n {
             let Slot::Pool(name) = self.pool(self.r.ptr(names + 8 * i)?, false)? else {
                 bail!("an unnamed dictionary entry at {at:#x}");
@@ -242,7 +242,7 @@ impl Parse<'_> {
 
     fn pdict(&mut self, at: usize) -> Result<Slot> {
         let (names, values, hashes, n, stride) = self.header(at)?;
-        let mut items = Vec::with_capacity(n);
+        let mut items = Vec::new();
         for i in 0..n {
             let Slot::Pool(name) = self.pool(self.r.ptr(names + 8 * i)?, false)? else {
                 bail!("an unnamed dictionary entry at {at:#x}");
@@ -825,6 +825,13 @@ mod tests {
         let built = tree.build();
         assert_eq!(built.windows(5).filter(|w| w == b"Fake\0").count(), 1);
         assert_eq!(Tree::parse(&built).unwrap().build(), built);
+    }
+
+    #[test]
+    fn a_count_past_the_file_is_refused() {
+        let mut layout = bare();
+        put(&mut layout, ROOT + 0xa0 + 24, &u32::MAX.to_le_bytes());
+        assert!(Tree::parse(&layout).is_err());
     }
 
     #[test]
