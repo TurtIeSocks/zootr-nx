@@ -63,7 +63,7 @@ impl Runs {
         running: impl Fn(&Target) -> bool,
     ) -> Result<()> {
         let run = self.get(id)?.clone();
-        if let Some(target) = self.on_loan(config, &run, running)? {
+        if let Some(target) = self.playing_own(config, &run, &running)? {
             bail!("{} is playing on {target}: close the game first", run.name);
         }
         self.unstrand(config, id)?;

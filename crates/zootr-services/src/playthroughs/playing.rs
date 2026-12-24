@@ -65,14 +65,15 @@ impl Runs {
     ) -> Result<ToWrite> {
         let holds = |t: &&Target| t.save_dir.as_deref().is_some_and(|d| within(&path, d));
         let targets: Vec<_> = config.targets.iter().filter(holds).collect();
-        if let Some(t) = targets.iter().find(|t| running(t)) {
-            bail!("Close the game first: {} is running", t.name);
-        }
+        let mut up = (targets.iter().find(|t| running(t))).map(|t| t.name.clone());
         let own = |run: &&Playthrough| within(&path, &self.save_dir(run));
         for run in self.runs.iter().filter(own) {
-            if let Some(up) = self.playing_own(config, run, &running)? {
-                bail!("Close the game first: {up} is running");
+            if up.is_none() {
+                up = self.playing_own(config, run, &running)?;
             }
+        }
+        if let Some(up) = up {
+            bail!("Close the game first: {up} is running");
         }
         let mut lent = None;
         for dir in targets.iter().filter_map(|t| t.save_dir.as_deref()) {
@@ -88,10 +89,9 @@ impl Runs {
         Ok(ToWrite { path, lent })
     }
 
-    /// The running game that uses `run`'s own save folder: its target's when
-    /// that takes a save path, else one a loan names the run in, which is
-    /// copied over it.
-    fn playing_own(
+    /// The running game that has `run`'s own save folder open, its target
+    /// taking a save path, or will copy over it, having the run on loan.
+    pub(in crate::playthroughs) fn playing_own(
         &self,
         config: &Config,
         run: &Playthrough,
@@ -432,6 +432,48 @@ mod tests {
         let own = savefile::slot_file(&runs.save_now(&config, &a).unwrap(), 0);
         assert_eq!(refused(&runs, &config, &own, "FakeOther"), None);
         assert_eq!(refused(&runs, &config, &own, "FakeTarget").as_deref(), UP);
+    }
+
+    /// Moved or deleted, the run would no longer keep the folder its game
+    /// has open from a write.
+    #[test]
+    fn a_run_stays_as_it_is_while_a_game_has_its_own_folder() {
+        use crate::playthroughs::Edit;
+        use crate::playthroughs::swap::tests::new;
+        let dir = scratch::dir("zootr-write-moved");
+        let (mut config, mut runs, _) = two(&dir);
+        config.targets[0].env = vec!["SAVES={save}".into()];
+        let mut history = History::load_from(dir.join("history")).unwrap();
+        let a = new(&mut runs, &config, "FakeTarget");
+        let edit = || Edit {
+            target: "FakeOther",
+            ..Default::default()
+        };
+        let up = |t: &Target| t.name == "FakeTarget";
+        let moved = runs.update(&config, &a, edit(), up).map(drop);
+        let deleted = runs.delete(&config, &a, &mut history, up);
+        for refused in [moved, deleted] {
+            let why = refused.unwrap_err().to_string();
+            assert!(why.ends_with("is playing on FakeTarget: close the game first"));
+        }
+        assert!(runs.get(&a).is_ok_and(|run| run.target == "FakeTarget"));
+        let other = |t: &Target| t.name == "FakeOther";
+        runs.update(&config, &a, edit(), other).unwrap();
+        assert_eq!(runs.get(&a).unwrap().target, "FakeOther");
+    }
+
+    /// A slot can itself be a link out of the game's folder.
+    #[cfg(unix)]
+    #[test]
+    fn a_slot_kept_elsewhere_is_still_the_games() {
+        let dir = scratch::dir("zootr-write-slot-link");
+        let (config, runs, folder) = two(&dir);
+        let slot = savefile::slot_file(&folder, 3);
+        let kept = dir.join("kept.sav");
+        std::fs::write(&kept, "").unwrap();
+        std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&kept, &slot).unwrap();
+        assert_eq!(refused(&runs, &config, &slot, "FakeTarget").as_deref(), UP);
     }
 
     /// One side names the folder by a link, the other as it is, at a slot
