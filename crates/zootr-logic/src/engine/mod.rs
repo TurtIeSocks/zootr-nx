@@ -13,6 +13,7 @@ mod graph;
 mod need;
 pub mod opened;
 mod play;
+mod search;
 pub mod sets;
 mod way;
 pub mod worst;
