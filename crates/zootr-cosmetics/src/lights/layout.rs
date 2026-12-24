@@ -226,7 +226,7 @@ mod tests {
             .flat_map(|l| &l.strings)
             .filter(|s| !s.lights.is_empty())
             .partition(round);
-        assert_eq!((rounds.len(), fronts.len()), (3, 37 + 13 + 16));
+        assert_eq!((rounds.len(), fronts.len()), (3, 37 + 16 + 16));
         for front in fronts {
             let ways = front.lights.iter().map(|l| match *l {
                 Light::Spot([.., longitude, _]) => longitude.to_radians(),
