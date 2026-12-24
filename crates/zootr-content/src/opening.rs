@@ -163,7 +163,7 @@ const GAUGE: [(&ActorName, &EntryName); 3] = [
 
 /// [`GAUGE`]'s calls, copied from the get flow, when `grants` holds a
 /// heart container. None otherwise.
-fn redraw(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
+fn gauge_calls(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
     if !grants.iter().any(|g| g.item == item::OBJ_HEART_CONTAINER) {
         return Ok(Vec::new());
     }
@@ -187,7 +187,7 @@ pub fn grant(romfs: &Romfs, rewrites: &mut Rewrites, grants: &[Grant]) -> Result
     }
     let (template, pouch) = inline::Models::load(romfs)?;
     let wait = inline::frame(&pouch)?;
-    let gauge = redraw(romfs, grants)?;
+    let gauge = gauge_calls(romfs, grants)?;
     flows::edit(romfs, rewrites, OPENING, |flow| {
         chain(flow, &template, &wait, grants).context("granting the starting items")?;
         let gauge = gauge.iter().map(|m| (&m.actor, m.name, m.params.clone()));
