@@ -4,10 +4,7 @@
 //! Link (`zootr_hook::look`). The layout is in `docs/research/ice-traps.md`.
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{
-    XlinkCall, xlink_asset_params, xlink_call_children, xlink_call_table, xlink_calls,
-    xlink_direct_values,
-};
+use ounce_formats::xlink;
 use ounce_romfs::{ModBuilder, Romfs};
 use zootr_hook::look::{LookSpec, Sizes};
 
@@ -60,19 +57,19 @@ fn found(file: &[u8]) -> Result<Found> {
         "no {} magic",
         String::from_utf8_lossy(MAGIC)
     );
-    let calls = xlink_call_table(file, USER)?;
-    let frozen = (xlink_calls(file, USER)?.iter())
+    let calls = xlink::calls(file, USER)?;
+    let frozen = (xlink::call_names(file, USER)?.iter())
         .position(|name| *name == FROZEN.get())
         .with_context(|| format!("{} has no {}", USER, FROZEN))?;
     let (full, records) = full_body(file, &calls, frozen)?;
-    let child_scale = (xlink_direct_values(file)?.iter())
+    let child_scale = (xlink::direct_values(file)?.iter())
         .position(|&v| f32::from_bits(v) == CHILD_SIZE)
         .with_context(|| format!("no direct value is {CHILD_SIZE}"))?;
     Ok(Found {
         frozen: calls[frozen].param_at(),
         full_body: calls[full].param,
         records,
-        fields: xlink_asset_params(file)?,
+        fields: xlink::asset_params(file)?,
         child_scale: child_scale as u32,
     })
 }
@@ -82,8 +79,8 @@ fn found(file: &[u8]) -> Result<Found> {
 /// [`SHELLS`] beside them, and the pieces the head, the upper body, the
 /// hands and a lower body switch, so it's the cell whose own assets the
 /// other cell all plays too.
-fn full_body(file: &[u8], calls: &[XlinkCall], frozen: usize) -> Result<(usize, Vec<u32>)> {
-    let under = |i: usize| xlink_call_children(file, USER, i);
+fn full_body(file: &[u8], calls: &[xlink::Call], frozen: usize) -> Result<(usize, Vec<u32>)> {
+    let under = |i: usize| xlink::call_children(file, USER, i);
     let cells = under(frozen)?;
     ensure!(
         cells.len() == 2,
@@ -179,7 +176,7 @@ mod tests {
         assert_eq!(found.full_body, 0x1c10);
         assert_eq!(found.fields, 0x4640);
         assert_eq!(found.child_scale, 0x6b);
-        let calls = xlink_call_table(&romfs.read(EFFECTS).unwrap(), USER).unwrap();
+        let calls = xlink::calls(&romfs.read(EFFECTS).unwrap(), USER).unwrap();
         let shells: Vec<_> = (0x38d..=0x39c).map(|i| calls[i].param).collect();
         assert_eq!(found.records, shells);
     }

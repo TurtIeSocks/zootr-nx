@@ -10,10 +10,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{
-    Byml, BymlDoc, XlinkCall, xlink_add_asset, xlink_asset_names, xlink_call_table, xlink_calls,
-    xlink_copy_call,
-};
+use ounce_formats::{Byml, BymlDoc, xlink};
 use ounce_romfs::ModBuilder;
 
 use super::custom::{self, Song};
@@ -123,8 +120,8 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, songs: &[Song], seed: u64)
 /// user may repeat a call's name.
 fn repoint(
     repoints: &mut Vec<(usize, u32)>,
-    theirs: &[(String, XlinkCall)],
-    ours: Vec<(String, XlinkCall)>,
+    theirs: &[(String, xlink::Call)],
+    ours: Vec<(String, xlink::Call)>,
 ) {
     for (i, (_, call)) in ours.into_iter().enumerate() {
         repoints.push((call.param_at(), theirs[i % theirs.len()].1.param));
@@ -146,7 +143,7 @@ fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, call: Call, song: &str) 
         asset(&slink, from, song)?;
     }
     let to = user(graph)?;
-    let own = xlink_calls(&slink, &to)?;
+    let own = xlink::call_names(&slink, &to)?;
     let replaced = rekey(graph, song)?;
     ensure!(!replaced.is_empty(), "{}: no stream to replace", slot.id);
     // A key its own user lacks: the table isn't the one the dump has.
@@ -155,14 +152,14 @@ fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, call: Call, song: &str) 
     }
     match (own.contains(&song), call) {
         (true, _) => Ok(slink),
-        (false, Call::Copy(from)) => xlink_copy_call(&slink, from, song, &to, song),
-        (false, Call::New) => xlink_add_asset(&slink, &to, &replaced[0], &to, song),
+        (false, Call::Copy(from)) => xlink::copy_call(&slink, from, song, &to, song),
+        (false, Call::New) => xlink::add_asset(&slink, &to, &replaced[0], &to, song),
     }
 }
 
 /// The voice calls of `user` in the cue `stem`: `stem` and a number, or
 /// numbers (`_01`, `00`, `_03_02`), maybe an `_alt` take, in their order.
-pub(super) fn variants(slink: &[u8], user: &str, stem: &str) -> Result<Vec<(String, XlinkCall)>> {
+pub(super) fn variants(slink: &[u8], user: &str, stem: &str) -> Result<Vec<(String, xlink::Call)>> {
     takes(slink, user, ("voice", stem), |name, fields| {
         is_variant(name, stem) && fields.contains(&(2, VOICE))
     })
@@ -175,14 +172,18 @@ pub(super) fn sfx_variants(
     slink: &[u8],
     user: &str,
     stem: &str,
-) -> Result<Vec<(String, XlinkCall)>> {
+) -> Result<Vec<(String, xlink::Call)>> {
     sfx_takes(slink, user, stem, |_| true)
 }
 
 /// The takes of [`sfx_variants`] a cue gives as a donor: those playing
 /// one recording, not one picked by the ground (field 25), whose choice
 /// table only their own user loads.
-pub(super) fn sfx_gives(slink: &[u8], user: &str, stem: &str) -> Result<Vec<(String, XlinkCall)>> {
+pub(super) fn sfx_gives(
+    slink: &[u8],
+    user: &str,
+    stem: &str,
+) -> Result<Vec<(String, xlink::Call)>> {
     sfx_takes(slink, user, stem, |fields| {
         fields.iter().all(|&(bit, _)| bit != 25)
     })
@@ -193,7 +194,7 @@ fn sfx_takes(
     user: &str,
     stem: &str,
     keep: impl Fn(&[(u32, &str)]) -> bool,
-) -> Result<Vec<(String, XlinkCall)>> {
+) -> Result<Vec<(String, xlink::Call)>> {
     let named = |name: &str| match stem.strip_suffix('*') {
         Some(start) => name.starts_with(start),
         None => name == stem || is_variant(name, stem),
@@ -212,11 +213,11 @@ fn takes(
     user: &str,
     (kind, stem): (&str, &str),
     keep: impl Fn(&str, &[(u32, &str)]) -> bool,
-) -> Result<Vec<(String, XlinkCall)>> {
-    let names = xlink_calls(slink, user)?;
+) -> Result<Vec<(String, xlink::Call)>> {
+    let names = xlink::call_names(slink, user)?;
     let mut found = vec![];
-    for (name, call) in names.into_iter().zip(xlink_call_table(slink, user)?) {
-        if !call.container && keep(name, &xlink_asset_names(slink, call.param)?) {
+    for (name, call) in names.into_iter().zip(xlink::calls(slink, user)?) {
+        if !call.container && keep(name, &xlink::asset_names(slink, call.param)?) {
             found.push((name.to_string(), call));
         }
     }
@@ -240,10 +241,12 @@ fn is_variant(name: &str, stem: &str) -> bool {
 }
 
 /// `user`'s call `name`, which must play an asset of its own.
-pub(super) fn asset(slink: &[u8], user: &str, name: &str) -> Result<XlinkCall> {
-    let i = (xlink_calls(slink, user)?.iter().position(|n| *n == name))
-        .with_context(|| format!("{user} has no call {name}"))?;
-    let call = xlink_call_table(slink, user)?.swap_remove(i);
+pub(super) fn asset(slink: &[u8], user: &str, name: &str) -> Result<xlink::Call> {
+    let i = (xlink::call_names(slink, user)?
+        .iter()
+        .position(|n| *n == name))
+    .with_context(|| format!("{user} has no call {name}"))?;
+    let call = xlink::calls(slink, user)?.swap_remove(i);
     ensure!(!call.container, "{user}'s {name} isn't an asset");
     Ok(call)
 }
@@ -325,7 +328,7 @@ mod tests {
             assert!(keys.iter().all(|k| k == song || HELD.contains(&k.as_str())));
             assert!(keys.iter().any(|k| k == song), "{}", slot.id);
             let user = user(graph).unwrap();
-            assert!(xlink_calls(&slink, &user).unwrap().contains(&song));
+            assert!(xlink::call_names(&slink, &user).unwrap().contains(&song));
         }
     }
 
@@ -377,7 +380,7 @@ mod tests {
             let keys = keys(graph);
             assert!(keys.contains(&name), "{slot}: {keys:?}");
             let call = asset(&slink, &user(graph).unwrap(), &name).unwrap();
-            let names = xlink_asset_names(&slink, call.param).unwrap();
+            let names = xlink::asset_names(&slink, call.param).unwrap();
             assert!(names.iter().any(|(_, n)| *n == name), "{slot}: {names:?}");
         }
         let vanilla =
@@ -403,10 +406,10 @@ mod tests {
         let (from, to) = (user_of("goron-city"), user_of("kokiri-forest"));
         let song = track("goron-city").unwrap().song.unwrap();
         let name = "BGM_FakeSong";
-        let built = xlink_add_asset(&vanilla, &from, song, &to, name).unwrap();
+        let built = xlink::add_asset(&vanilla, &from, song, &to, name).unwrap();
         let names = |file: &[u8], user: &str, call: &str| {
             let call = asset(file, user, call).unwrap();
-            let names = xlink_asset_names(file, call.param).unwrap();
+            let names = xlink::asset_names(file, call.param).unwrap();
             names
                 .into_iter()
                 .map(|(bit, n)| (bit, n.to_string()))
@@ -419,7 +422,7 @@ mod tests {
         assert_ne!(donor, renamed);
         assert_eq!(names(&built, &to, name), renamed);
         assert_eq!(names(&built, &from, song), donor);
-        let own = xlink_calls(&vanilla, &to).unwrap();
+        let own = xlink::call_names(&vanilla, &to).unwrap();
         for call in own.iter().filter(|c| asset(&vanilla, &to, c).is_ok()) {
             assert_eq!(
                 names(&built, &to, call),
@@ -427,7 +430,7 @@ mod tests {
                 "{call}"
             );
         }
-        let grown = xlink_calls(&built, &to).unwrap();
+        let grown = xlink::call_names(&built, &to).unwrap();
         assert_eq!(grown.len(), own.len() + 1);
         assert!(grown.contains(&name));
     }
@@ -451,12 +454,12 @@ mod tests {
         let wrote_table = dir.join("romfs").join(TABLE).exists();
         assert!(!wrote_table);
         let param = |file: &[u8], id: &str| {
-            let names = xlink_calls(file, OCARINA).unwrap();
+            let names = xlink::call_names(file, OCARINA).unwrap();
             let i = names
                 .iter()
                 .position(|n| *n == track(id).unwrap().graph)
                 .unwrap();
-            xlink_call_table(file, OCARINA).unwrap()[i].param
+            xlink::calls(file, OCARINA).unwrap()[i].param
         };
         let vanilla = romfs.read(SOUNDS).unwrap();
         for (slot, donor) in &audio {
@@ -555,7 +558,7 @@ mod tests {
             Via::Sfx(pairs) => pairs[0],
             _ => unreachable!(),
         };
-        let params = |found: Vec<(String, XlinkCall)>| -> Vec<u32> {
+        let params = |found: Vec<(String, xlink::Call)>| -> Vec<u32> {
             found.into_iter().map(|(_, call)| call.param).collect()
         };
         let ((horse, trot), (cow, moo)) = (first("horse-trot"), first("moo"));
@@ -594,7 +597,7 @@ mod tests {
         write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
-        let params = |found: Vec<(String, XlinkCall)>| -> Vec<u32> {
+        let params = |found: Vec<(String, xlink::Call)>| -> Vec<u32> {
             found.into_iter().map(|(_, call)| call.param).collect()
         };
         for (slot, donor) in &audio {

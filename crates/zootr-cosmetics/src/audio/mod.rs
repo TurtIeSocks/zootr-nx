@@ -331,7 +331,7 @@ pub fn spoiler(audio: &Audio, songs: &[custom::Song]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{Byml, BymlDoc, xlink_calls};
+    use ounce_formats::{Byml, BymlDoc, xlink};
 
     use super::*;
     use crate::known::SOUNDS;
@@ -439,7 +439,7 @@ mod tests {
             };
             let heard: Vec<_> = (write::variants(&slink, user, t.graph).unwrap().iter())
                 .map(|(_, call)| {
-                    let names = ounce_formats::xlink_asset_names(&slink, call.param).unwrap();
+                    let names = ounce_formats::xlink::asset_names(&slink, call.param).unwrap();
                     let (_, stream) = names.into_iter().find(|(bit, _)| *bit == 1).unwrap();
                     (stream.to_owned(), header(stream))
                 })
@@ -466,7 +466,7 @@ mod tests {
             };
             let call = write::asset(&slink, user, t.graph).unwrap();
             // Field 1 of an asset's param record names the stream it plays.
-            let names = ounce_formats::xlink_asset_names(&slink, call.param).unwrap();
+            let names = ounce_formats::xlink::asset_names(&slink, call.param).unwrap();
             assert!(names.contains(&(1, t.song.unwrap())), "{}: {names:?}", t.id);
             let head = header(t.song.unwrap());
             assert!(
@@ -487,7 +487,7 @@ mod tests {
                 continue;
             }
             let user = write::user(graph).unwrap();
-            let calls = xlink_calls(&slink, &user).unwrap();
+            let calls = xlink::call_names(&slink, &user).unwrap();
             if let Some(song) = t.song {
                 assert!(calls.contains(&song), "{}: {user} lacks {song}", t.id);
             }

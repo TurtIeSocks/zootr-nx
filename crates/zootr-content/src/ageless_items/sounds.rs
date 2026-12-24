@@ -20,9 +20,7 @@
 //! child plays the adult's with arrows.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{
-    Byml, BymlDoc, xlink_add_case, xlink_calls, xlink_copy_call, xlink_copy_property, xlink_nest,
-};
+use ounce_formats::{Byml, BymlDoc, xlink};
 use ounce_romfs::ModBuilder;
 
 use crate::known::{ActorName, BANKS, Name, SOUNDS, actor, field};
@@ -211,7 +209,7 @@ pub fn write_lift(builder: &mut ModBuilder) -> Result<()> {
 fn heaved(bytes: &[u8]) -> Result<Vec<u8>> {
     let child = actor::PLAYER_CHILD.get();
     HEAVED.iter().try_fold(bytes.to_vec(), |file, (name, own)| {
-        xlink_copy_call(&file, child, own, child, name)
+        xlink::copy_call(&file, child, own, child, name)
     })
 }
 
@@ -222,11 +220,11 @@ fn heaved(bytes: &[u8]) -> Result<Vec<u8>> {
 fn booted(bytes: &[u8]) -> Result<Vec<u8>> {
     let (child, adult) = (actor::PLAYER_CHILD.get(), actor::PLAYER_ADULT.get());
     let (steps, plain) = (field::FOOT_STEP.get(), field::FOOT_STEP_NORMAL_BOOTS.get());
-    let stepped = xlink_nest(bytes, adult, steps, plain, child)?;
+    let stepped = xlink::nest(bytes, adult, steps, plain, child)?;
     let booted = BOOTED.iter().try_fold(stepped, |file, call| {
-        xlink_copy_call(&file, adult, call, child, call)
+        xlink::copy_call(&file, adult, call, child, call)
     })?;
-    xlink_copy_property(&booted, adult, field::HOVER_WALK_ON_AIR.get(), child)
+    xlink::copy_property(&booted, adult, field::HOVER_WALK_ON_AIR.get(), child)
 }
 
 /// The sound users at `bytes` with each Link's [`GAINED`] calls and the
@@ -242,10 +240,10 @@ fn gained(bytes: &[u8]) -> Result<Vec<u8>> {
     let file = GAINED
         .iter()
         .try_fold(bytes.to_vec(), |file, (link, name, from, call)| {
-            xlink_copy_call(&file, from, call, link, name)
+            xlink::copy_call(&file, from, call, link, name)
         })?;
     yells(bytes)?.iter().try_fold(file, |file, (name, own)| {
-        xlink_copy_call(&file, child, own, child, name)
+        xlink::copy_call(&file, child, own, child, name)
     })
 }
 
@@ -255,7 +253,7 @@ fn drawn(bytes: &[u8]) -> Result<Vec<u8>> {
         .iter()
         .try_fold(bytes.to_vec(), |file, (link, cases)| {
             cases.iter().try_fold(file, |file, (case, body)| {
-                xlink_add_case(&file, other(link).get(), case, body, link)
+                xlink::add_case(&file, other(link).get(), case, body, link)
             })
         })
 }
@@ -271,8 +269,8 @@ fn other(link: &ActorName) -> &'static ActorName {
 /// Each [`YELLS`] call the adult has and the child lacks, and the child's
 /// own it copies.
 fn yells(bytes: &[u8]) -> Result<Vec<(String, String)>> {
-    let child = xlink_calls(bytes, actor::PLAYER_CHILD.get())?;
-    let found: Vec<_> = (xlink_calls(bytes, actor::PLAYER_ADULT.get())?.into_iter())
+    let child = xlink::call_names(bytes, actor::PLAYER_CHILD.get())?;
+    let found: Vec<_> = (xlink::call_names(bytes, actor::PLAYER_ADULT.get())?.into_iter())
         .filter(|name| !child.contains(name))
         .filter_map(|name| {
             let own = YELLS.iter().find_map(|y| name.strip_prefix(y))?;
@@ -311,7 +309,7 @@ fn banked(bytes: &[u8], loaded: &[Loaded]) -> Result<Vec<u8>> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use ounce_formats::{xlink_children, xlink_properties, xlink_tree, xlink_triggers};
+    use ounce_formats::xlink;
 
     #[test]
     fn the_childs_steps_pick_by_his_boots_and_plain_ones_stay_his() {
@@ -320,10 +318,10 @@ mod tests {
         let ours = booted(&shipped).unwrap();
         let (child, adult) = (actor::PLAYER_CHILD.get(), actor::PLAYER_ADULT.get());
         fn under<'a>(f: &'a [u8], user: &str, key: &Name) -> Vec<&'a str> {
-            xlink_children(f, user, key.get()).unwrap()
+            xlink::child_names(f, user, key.get()).unwrap()
         }
         fn tree<'a>(f: &'a [u8], user: &str, key: &Name) -> Vec<&'a str> {
-            xlink_tree(f, user, key.get()).unwrap()
+            xlink::tree_names(f, user, key.get()).unwrap()
         }
         assert_eq!(
             under(&ours, child, field::FOOT_STEP),
@@ -339,7 +337,7 @@ mod tests {
             tree(&shipped, child, field::FOOT_STEP)[1..],
             "plain boots play his own steps"
         );
-        assert!(xlink_tree(&shipped, child, field::FOOT_STEP_HOVER_BOOTS.get()).is_err());
+        assert!(xlink::tree_names(&shipped, child, field::FOOT_STEP_HOVER_BOOTS.get()).is_err());
         let hover = field::FOOT_STEP_HOVER_BOOTS;
         assert_eq!(tree(&ours, child, hover), tree(&shipped, adult, hover));
         // As names, sorted: the adult's tree without his plain steps,
@@ -357,19 +355,19 @@ mod tests {
             assert_eq!(tree(&ours, child, call), tree(&shipped, adult, call));
         }
         let (was, now) = (
-            xlink_calls(&shipped, child).unwrap(),
-            xlink_calls(&ours, child).unwrap(),
+            xlink::call_names(&shipped, child).unwrap(),
+            xlink::call_names(&ours, child).unwrap(),
         );
         assert_eq!(now[..was.len()], was[..], "his calls stay where they were");
         let (was, now) = (
-            xlink_triggers(&shipped, child).unwrap(),
-            xlink_triggers(&ours, child).unwrap(),
+            xlink::trigger_names(&shipped, child).unwrap(),
+            xlink::trigger_names(&ours, child).unwrap(),
         );
         let float = field::HOVER_WALK_ON_AIR.get();
         let kept: Vec<_> = now.into_iter().filter(|&c| c != float).collect();
         assert_eq!(kept, was, "each trigger plays what it did");
         fn props<'a>(f: &'a [u8], user: &str) -> Vec<(&'a str, Vec<&'a str>)> {
-            xlink_properties(f, user).unwrap()
+            xlink::property_names(f, user).unwrap()
         }
         // His properties with the adult's float time among them, where
         // the adult has it, playing the float.
@@ -379,8 +377,8 @@ mod tests {
         want.insert(at, theirs[at].clone());
         assert_eq!(props(&ours, child), want);
         assert_eq!(
-            xlink_calls(&ours, adult).unwrap(),
-            xlink_calls(&shipped, adult).unwrap()
+            xlink::call_names(&ours, adult).unwrap(),
+            xlink::call_names(&shipped, adult).unwrap()
         );
     }
 
@@ -390,7 +388,7 @@ mod tests {
         let shipped = romfs.read(SOUNDS).unwrap();
         let ours = heaved(&shipped).unwrap();
         let calls = |f: &[u8], user: &Name| -> Vec<String> {
-            let calls = xlink_calls(f, user.get()).unwrap();
+            let calls = xlink::call_names(f, user.get()).unwrap();
             calls.into_iter().map(str::to_owned).collect()
         };
         let (child, adult) = (actor::PLAYER_CHILD, actor::PLAYER_ADULT);
@@ -411,15 +409,15 @@ mod tests {
         let ours = gained(&shipped).unwrap();
         let (child, adult) = (actor::PLAYER_CHILD.get(), actor::PLAYER_ADULT.get());
         let (was, now) = (
-            xlink_calls(&shipped, child).unwrap(),
-            xlink_calls(&ours, child).unwrap(),
+            xlink::call_names(&shipped, child).unwrap(),
+            xlink::call_names(&ours, child).unwrap(),
         );
         assert_eq!(
             now[..was.len()],
             was[..],
             "his own calls stay where they were"
         );
-        let slam = xlink_tree(&shipped, adult, field::SHOCK_WAVE_GROUND).unwrap();
+        let slam = xlink::tree_names(&shipped, adult, field::SHOCK_WAVE_GROUND).unwrap();
         assert!(slam.len() > 10, "the clang and the splashes: {slam:?}");
         let mut gained: Vec<&str> = [field::HAMMER_01, field::HAMMER_02, field::HAMMER_03]
             .map(|n| n.get())
@@ -429,13 +427,13 @@ mod tests {
         gained.extend(yells.iter().map(|(name, _)| name.as_str()));
         assert_eq!(now[was.len()..], gained[..]);
         assert_eq!(
-            xlink_tree(&ours, child, field::SHOCK_WAVE_GROUND).unwrap(),
+            xlink::tree_names(&ours, child, field::SHOCK_WAVE_GROUND).unwrap(),
             slam
         );
         // The adult's user lies after the child's, so its offsets moved.
         let (was, now) = (
-            xlink_calls(&shipped, adult).unwrap(),
-            xlink_calls(&ours, adult).unwrap(),
+            xlink::call_names(&shipped, adult).unwrap(),
+            xlink::call_names(&ours, adult).unwrap(),
         );
         assert_eq!(now[..was.len()], was[..], "his own calls stay too");
         let mut gained = vec![];
@@ -444,8 +442,8 @@ mod tests {
             field::BOOMERANG_CATCH,
             field::BOOMERANG_CATCH_NO_HAND,
         ] {
-            let tree = xlink_tree(&shipped, child, call).unwrap();
-            assert_eq!(xlink_tree(&ours, adult, call).unwrap(), tree);
+            let tree = xlink::tree_names(&shipped, child, call).unwrap();
+            assert_eq!(xlink::tree_names(&ours, adult, call).unwrap(), tree);
             gained.extend(tree);
         }
         gained.extend(
@@ -458,7 +456,7 @@ mod tests {
         );
         assert_eq!(now[was.len()..], gained[..]);
         assert_eq!(
-            xlink_tree(&ours, adult, field::SHOCK_WAVE_GROUND).unwrap(),
+            xlink::tree_names(&ours, adult, field::SHOCK_WAVE_GROUND).unwrap(),
             slam
         );
     }
@@ -470,10 +468,10 @@ mod tests {
         let now = drawn(&was).unwrap();
         for (link, cases) in DRAWN {
             let (link, from) = (link.get(), other(link).get());
-            let mut want = xlink_calls(&was, link).unwrap();
+            let mut want = xlink::call_names(&was, link).unwrap();
             for switch in [field::EQUIP, field::UN_EQUIP] {
-                let mut cased = xlink_children(&was, link, switch).unwrap();
-                let theirs = xlink_children(&was, from, switch).unwrap();
+                let mut cased = xlink::child_names(&was, link, switch).unwrap();
+                let theirs = xlink::child_names(&was, from, switch).unwrap();
                 cased.extend(
                     cases
                         .iter()
@@ -481,25 +479,25 @@ mod tests {
                         .filter(|c| theirs.contains(c)),
                 );
                 assert_eq!(
-                    xlink_children(&now, link, switch).unwrap(),
+                    xlink::child_names(&now, link, switch).unwrap(),
                     cased,
                     "{switch}"
                 );
             }
             for (case, body) in cases {
-                let mut copied = xlink_tree(&was, from, body).unwrap();
+                let mut copied = xlink::tree_names(&was, from, body).unwrap();
                 copied[0] = case.get();
-                assert_eq!(xlink_tree(&now, link, case).unwrap(), copied);
+                assert_eq!(xlink::tree_names(&now, link, case).unwrap(), copied);
                 want.extend(copied);
             }
-            let mut have = xlink_calls(&now, link).unwrap();
+            let mut have = xlink::call_names(&now, link).unwrap();
             have.sort();
             want.sort();
             assert_eq!(have, want, "{link} gains each tree and keeps his own");
             for user in [link, from] {
                 assert_eq!(
-                    xlink_triggers(&now, user).unwrap(),
-                    xlink_triggers(&was, user).unwrap(),
+                    xlink::trigger_names(&now, user).unwrap(),
+                    xlink::trigger_names(&was, user).unwrap(),
                     "each of {user}'s triggers plays what it did"
                 );
             }
@@ -551,7 +549,7 @@ mod tests {
             assert!(name.ends_with(own.as_str()), "{name} from {own}");
         }
         let ours = called(&shipped).unwrap();
-        let child = xlink_calls(&ours, actor::PLAYER_CHILD.get()).unwrap();
+        let child = xlink::call_names(&ours, actor::PLAYER_CHILD.get()).unwrap();
         for (name, _) in &yells {
             assert!(child.contains(&name.as_str()), "{name}");
         }

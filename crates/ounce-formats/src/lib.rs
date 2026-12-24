@@ -54,7 +54,7 @@ mod tagfile;
 pub mod terrain;
 pub mod vec3;
 pub mod vfx;
-mod xlink;
+pub mod xlink;
 mod zs;
 
 pub use bfres::{
@@ -92,15 +92,6 @@ pub use save::{BOOL, Entry as SaveEntry, KEYED, Save, width as save_width};
 pub use shape_mesh::{Material, ShapeMesh};
 pub use stamp::{stamp, stamped_among};
 pub use tagfile::{Field, Item, Obj, Tagfile, Type};
-pub use xlink::{
-    Call as XlinkCall, Tint as XlinkTint, add_asset as xlink_add_asset, add_case as xlink_add_case,
-    asset_names as xlink_asset_names, asset_params as xlink_asset_params,
-    call_children as xlink_call_children, call_names as xlink_calls, calls as xlink_call_table,
-    child_names as xlink_children, copy_call as xlink_copy_call,
-    copy_property as xlink_copy_property, direct_values as xlink_direct_values, nest as xlink_nest,
-    property_names as xlink_properties, tint_calls as xlink_tint_calls, tint_of as xlink_tint,
-    tree_names as xlink_tree, trigger_names as xlink_triggers,
-};
 pub use zs::{Dicts, FRAME_START, PACK as DICT_PACK, frame_dict_id};
 
 /// `data` with three floats at `at` set to `rgb`, the fourth after them
