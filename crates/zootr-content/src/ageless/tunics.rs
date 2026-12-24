@@ -18,6 +18,7 @@ use crate::known::{ItemName, Name, actor, field, item};
 use crate::paint::{self, Band, Color};
 use crate::paths::model_file;
 use crate::textures::{marked, name as texture};
+use crate::vocab::Item;
 
 /// The color a seed picks for a tunic's palette, `None` for the game's own.
 pub type Cloth<'a> = &'a dyn Fn(&str) -> Result<Option<Color>>;
@@ -50,7 +51,7 @@ impl TunicColors {
 /// Each tunic a child wears in his own cloth: the adult's armor, the
 /// letter that marks its texture copies, its colors, and the Colors
 /// palette that recolors it.
-pub const TUNICS: [(&ItemName, u8, TunicColors, &str); 2] = [
+pub const TUNICS: [(&ItemName, u8, TunicColors, Item); 2] = [
     (
         item::ARMOR_ADULT_ZORA,
         b'Z',
@@ -58,7 +59,7 @@ pub const TUNICS: [(&ItemName, u8, TunicColors, &str); 2] = [
             cloth: [36, 84, 168],
             vest: [28, 62, 132],
         },
-        "zora-tunic",
+        Item::ZoraTunic,
     ),
     (
         item::ARMOR_ADULT_GORON,
@@ -67,7 +68,7 @@ pub const TUNICS: [(&ItemName, u8, TunicColors, &str); 2] = [
             cloth: [168, 40, 32],
             vest: [128, 32, 26],
         },
-        "goron-tunic",
+        Item::GoronTunic,
     ),
 ];
 
@@ -100,7 +101,7 @@ pub fn write(
 ) -> Result<()> {
     let child = builder.read(MODEL)?;
     for (adult, mark, tunic, palette) in TUNICS.iter().filter(|(a, ..)| worn.contains(a)) {
-        let tunic = tunic.or(cloth(palette)?);
+        let tunic = tunic.or(cloth(palette.word())?);
         let name = child_name(adult)?;
         let model = model_file(&name, actor::PLAYER_CHILD.get());
         builder.add(&model, &cloth_only(&child, *mark)?, MODEL)?;
