@@ -18,10 +18,8 @@ use crate::world::Era;
 
 /// The targets whose landing differs by age, by index in `table`, in slot
 /// order: the castle's merged exits and the borrowed landings.
-pub fn slots(table: &Table) -> Vec<usize> {
-    (0..table.exits().len())
-        .filter(|&i| table.exit(i).splits())
-        .collect()
+pub fn slots(table: &Table) -> impl Iterator<Item = usize> {
+    (0..table.exits().len()).filter(|&i| table.exit(i).splits())
 }
 
 /// The marker event slot `slot`'s doors boot.
@@ -34,7 +32,7 @@ pub fn marker(slot: usize) -> String {
 /// no first-time event, the door always boots the marker, and the hook
 /// picks the first-time event or the next one.
 pub fn marked(table: &Table, target: usize) -> Option<Block> {
-    let slot = slots(table).iter().position(|&t| t == target)?;
+    let slot = slots(table).position(|t| t == target)?;
     let landing = table.exit(target).landing(Era::Child);
     Some(made::booting(landing, &marker(slot)))
 }
@@ -45,7 +43,7 @@ pub fn marked(table: &Table, target: usize) -> Option<Block> {
 #[allow(clippy::type_complexity)]
 pub fn rows(table: &Table) -> Result<(Vec<(u32, String)>, Vec<(u32, u64)>)> {
     let (mut texts, mut flags) = (Vec::new(), Vec::new());
-    for (slot, &t) in slots(table).iter().enumerate() {
+    for (slot, t) in slots(table).enumerate() {
         let exit = table.exit(t);
         for era in Era::BOTH {
             let block = exit.landing(era);
@@ -71,8 +69,8 @@ pub fn rows(table: &Table) -> Result<(Vec<(u32, String)>, Vec<(u32, u64)>)> {
 /// Each marker and the event it stands in for, should the hook not
 /// redirect: the child landing's next event, from the vanilla `table`.
 pub fn fallbacks(table: &Table) -> Result<Vec<(String, String)>> {
-    (slots(table).iter().enumerate())
-        .map(|(slot, &t)| {
+    (slots(table).enumerate())
+        .map(|(slot, t)| {
             let exit = table.exit(t);
             let next = field_of(exit.landing(Era::Child), field::NEXT_EVENT_NAME);
             let next = next.with_context(|| format!("{} boots no child event", exit.id))?;
@@ -138,7 +136,7 @@ mod tests {
             return;
         };
         let table = Table::read(&romfs).unwrap();
-        let slots = slots(&table);
+        let slots: Vec<usize> = slots(&table).collect();
         let rooms = (interiors::ways())
             .filter(|&w| {
                 Era::BOTH
@@ -169,12 +167,12 @@ mod tests {
             return;
         };
         let table = Table::read(&romfs).unwrap();
-        let t = slots(&table)[3];
+        let t = slots(&table).nth(3).unwrap();
         let block = marked(&table, t).unwrap();
         assert_eq!(field_of(&block, field::NEXT_EVENT_NAME), Some(&*marker(3)));
         assert_eq!(field_of(&block, field::INIT_EVENT_NAME), None);
         assert_eq!(field_of(&block, field::INIT_EVENT_FLAG), None);
-        let unsplit = (0..table.exits().len()).find(|i| !slots(&table).contains(i));
+        let unsplit = (0..table.exits().len()).find(|&i| slots(&table).all(|t| t != i));
         assert_eq!(marked(&table, unsplit.unwrap()), None);
     }
 }
