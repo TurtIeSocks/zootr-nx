@@ -132,7 +132,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new("../../dump/oot.nup");
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let level = Level::of(&romfs, game, map::KOKIRI_FOREST_CHILD).unwrap();
         let (chest, door) = (
             Picked::Hash(Check::KFMidosBottomLeftChest.hash()),

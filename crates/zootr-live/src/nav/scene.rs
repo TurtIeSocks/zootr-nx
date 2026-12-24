@@ -456,7 +456,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
+        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let map = map::KOKIRI_FOREST_CHILD;
         let mesh = zootr_derive::nav::load(&romfs, game, map).unwrap();
         let placed = placed::placements_in(&romfs, map).unwrap();
@@ -497,7 +497,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
+        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let mut said = String::new();
         for (map, link, radius) in SURVEYED {
             let level = zootr_derive::nav::kept::floored_off(&romfs, game, map, true).unwrap();
