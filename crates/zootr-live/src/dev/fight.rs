@@ -141,11 +141,7 @@ pub fn slash<M: Memory, I: Input>(
     let changes = watch.changes()?;
     let (there, now) = life(dev, hash)?;
     let reload = evidence::reloaded(dev, &map)?;
-    let flags: Vec<_> = evidence::flags(&changes).into_iter().cloned().collect();
-    let others: Vec<_> = (changes.iter())
-        .filter(|c| c.turned_on().is_none())
-        .cloned()
-        .collect();
+    let (flags, changed) = evidence::split(&changes);
     Ok(Fought {
         r#move: Move::Slash,
         target: hash,
@@ -155,8 +151,8 @@ pub fn slash<M: Memory, I: Input>(
         there: reload.is_none().then_some(there),
         reload,
         hearts: (hearts, dev.hearts()?),
-        flags: evidence::lines(&flags),
-        changed: evidence::lines(&others),
+        flags,
+        changed,
     })
 }
 
