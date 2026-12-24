@@ -24,6 +24,8 @@ export interface ToastItem {
   action?: ToastAction;
   /** A click on the toast itself. */
   onOpen?: () => void;
+  /** Stays until it's closed or acted on, as an error does. */
+  lasting?: boolean;
   /** When it was shown, in milliseconds. Show in Logs finds its line by it. */
   at?: number;
 }
@@ -90,6 +92,8 @@ export interface ToastOptions {
   action?: ToastAction;
   /** A click on the toast itself. */
   onOpen?: () => void;
+  /** Stays until it's closed or acted on, as an error does. */
+  lasting?: boolean;
 }
 
 /** What a progress toast says. */

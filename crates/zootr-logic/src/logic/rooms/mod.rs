@@ -20,6 +20,7 @@ mod grottos;
 mod houses;
 mod made;
 mod water;
+pub(crate) use houses::insides;
 pub(super) use made::is_made;
 pub use water::LEVEL;
 
@@ -98,7 +99,7 @@ impl RoomPlaces {
                 .flat_map(|r| r.file.parts().into_iter().map(|p| (r.file.room, p)))
                 .collect();
             arrivals.extend(
-                super::doorways::arrivals(node)
+                super::doorways::arrivals(node, &rooms)
                     .filter(|(_, part)| every.contains(part))
                     .map(|(name, part)| (spot(node, name), part)),
             );

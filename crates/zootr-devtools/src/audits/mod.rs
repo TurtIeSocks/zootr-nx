@@ -5,7 +5,6 @@
 pub mod benchmark;
 pub mod bypass;
 pub mod evidence;
-pub mod keys;
 pub mod proof;
 pub mod quest_gates;
 pub mod show;

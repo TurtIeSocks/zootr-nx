@@ -1,4 +1,4 @@
-import type { DevSorted, SaveEdit, SlotRow } from "@/bindings";
+import type { DevClears, DevSorted, SaveEdit, SlotRow } from "@/bindings";
 import type { Level } from "@/lib/map/levels";
 import type { Rings } from "@/lib/map/rings";
 
@@ -75,6 +75,15 @@ export interface ZonePicks {
   ids: number[];
 }
 
+/** A clear of a map the dialog asks about (draw the logic spec, 5). */
+export interface Clearing {
+  map: string;
+  /** The map as the dialog names it. */
+  label: string;
+  /** What it takes away. */
+  takes: DevClears;
+}
+
 /** Save's, the map view's, the items editor's, setup's and the targets' dialogs and drafts: state one part of a page writes and another reads, kept in
  * the shell store (`useShell.pages`) so each reader subscribes for itself.
  * Not saved. */
@@ -100,6 +109,8 @@ export type PagesMoments = {
   pen?: boolean;
   /** The floor zones picked, while their room's card is open. */
   picks?: ZonePicks;
+  /** The clear of a map being asked about. */
+  clearing?: Clearing;
   /** The map's ruler is out, taking its clicks. */
   ruler?: boolean;
   /** The Summed up step of a check's card. */

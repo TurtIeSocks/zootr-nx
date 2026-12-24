@@ -14,39 +14,38 @@ use crate::dungeon::Dungeon;
 use crate::entrances::{self, Role};
 use crate::keys;
 use crate::rules::rooms::heat::TUNIC;
-use crate::rules::rooms::{Key, Link, MAIN, Room};
+use crate::rules::rooms::{Link, MAIN, Room};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::Era;
 
 /// One dungeon's doorway, in its rooms.
 struct Doorway {
     dungeon: Dungeon,
-    /// The part Link stands in before the door.
-    hall: Part,
+    /// The room before the door.
+    hall: u32,
     /// The rooms past it, the one it opens into first.
     rooms: &'static [u8],
 }
 
 /// Each doorway, in [`Dungeon`]'s order.
 const DOORWAYS: [Doorway; 8] = [
-    doorway(Dungeon::DekuTree, 9, MAIN, &[10]),
+    doorway(Dungeon::DekuTree, 9, &[10]),
     // The cracked floor, then King Dodongo's room under it.
-    doorway(Dungeon::DodongosCavern, 19, MAIN, &[21, 22]),
-    doorway(Dungeon::JabuJabu, 16, MAIN, &[15]),
-    doorway(Dungeon::ForestTemple, 27, MAIN, &[29]),
-    doorway(Dungeon::FireTemple, 2, MAIN, &[33]),
-    doorway(Dungeon::WaterTemple, 11, MAIN, &[23]),
+    doorway(Dungeon::DodongosCavern, 19, &[21, 22]),
+    doorway(Dungeon::JabuJabu, 16, &[15]),
+    doorway(Dungeon::ForestTemple, 27, &[29]),
+    doorway(Dungeon::FireTemple, 2, &[33]),
+    doorway(Dungeon::WaterTemple, 11, &[23]),
     // The ledge over Bongo Bongo's hole, then his room.
-    doorway(Dungeon::ShadowTemple, 22, MAIN, &[23, 24]),
-    // Part `d` of the statue hall, the Iron Knuckle's room, then
-    // Twinrova's.
-    doorway(Dungeon::SpiritTemple, 7, Key(3), &[32, 33]),
+    doorway(Dungeon::ShadowTemple, 22, &[23, 24]),
+    // The statue hall, then the Iron Knuckle's room and Twinrova's.
+    doorway(Dungeon::SpiritTemple, 7, &[32, 33]),
 ];
 
-const fn doorway(dungeon: Dungeon, hall: u32, part: Key, rooms: &'static [u8]) -> Doorway {
+const fn doorway(dungeon: Dungeon, hall: u32, rooms: &'static [u8]) -> Doorway {
     Doorway {
         dungeon,
-        hall: (hall, part),
+        hall,
         rooms,
     }
 }
@@ -70,6 +69,14 @@ impl Doorway {
         self.rooms.iter().any(|&p| u32::from(p) == r)
     }
 
+    /// The part before the door: the one the hall's link through it leaves
+    /// from.
+    fn before(&self, rooms: &[&Room]) -> Part {
+        let hall = rooms.iter().find(|r| r.file.room == self.hall);
+        let through = hall.and_then(|r| r.file.link.iter().find(|l| self.past(l.to)));
+        (self.hall, through.map_or(MAIN, |l| l.from))
+    }
+
     /// The part the door opens into.
     fn room(&self) -> Part {
         (self.rooms[0].into(), MAIN)
@@ -87,11 +94,15 @@ pub(super) fn crosses(room: &Room, link: &Link) -> bool {
     of(&room.node).is_some_and(|door| door.past(room.file.room) != door.past(link.to))
 }
 
-/// The part each arrival point of `node`'s boss doorway is in, by name.
-pub(super) fn arrivals(node: &str) -> impl Iterator<Item = (&'static str, Part)> {
+/// The part each arrival point of `node`'s boss doorway is in, by name,
+/// `rooms` its rooms.
+pub(super) fn arrivals(node: &str, rooms: &[&Room]) -> impl Iterator<Item = (&'static str, Part)> {
     of(node).into_iter().flat_map(|door| {
         [
-            (entrances::boss::name(Role::Into(door.dungeon)), door.hall),
+            (
+                entrances::boss::name(Role::Into(door.dungeon)),
+                door.before(rooms),
+            ),
             (
                 entrances::boss::name(Role::OutOf(door.dungeon)),
                 door.room(),
@@ -208,7 +219,7 @@ impl Doorways<'_> {
         let node = d.name().get();
         let room = match way {
             Role::Into(_) => door.room().0,
-            Role::OutOf(_) => door.hall.0,
+            Role::OutOf(_) => door.hall,
         };
         let mut asks = Vec::new();
         let hot = |r: &Room| r.live && r.node == node && r.file.room == room && r.file.hot;

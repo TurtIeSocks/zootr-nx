@@ -454,6 +454,9 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::dev_open,
             map_dev::dev_override_check,
             map_dev::dev_override_link,
+            map_dev::clear::dev_clear_map,
+            map_dev::clear::dev_clears,
+            map_dev::clear::dev_undo_clear,
             map_dev::draw::dev_add_link,
             map_dev::draw::dev_add_zone,
             map_dev::draw::dev_change_link,
@@ -652,6 +655,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(map::Maps::default());
             app.manage(bench::Benches::default());
             app.manage(map_dev::DevLogics::default());
+            app.manage(map_dev::clear::LastClear::default());
             app.manage(map_dev::watch::Watched::default());
             app.manage(map_dev::rooms::KeptOutlines::default());
             app.manage(colors::ColorPreviews::default());

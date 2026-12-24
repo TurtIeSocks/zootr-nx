@@ -458,6 +458,18 @@ export const commands = {
 	 */
 	devOverrideLink: (leaf: string, from: string, to: number, toPart: string, via: string) => typedError<null, string>(__TAURI_INVOKE("dev_override_link", { leaf, from, to, toPart, via })),
 	/**
+	 *  Clears map `map` in the checkout, kept to undo. Returns the version of
+	 *  the logic it makes.
+	 */
+	devClearMap: (map: string) => typedError<number, string>(__TAURI_INVOKE("dev_clear_map", { map })),
+	/**  What clearing map `map` would take away. */
+	devClears: (map: string) => typedError<DevClears, string>(__TAURI_INVOKE("dev_clears", { map })),
+	/**
+	 *  Puts the files the last clear changed back as they were, refused once
+	 *  any logic file changed since.
+	 */
+	devUndoClear: () => typedError<null, string>(__TAURI_INVOKE("dev_undo_clear")),
+	/**
 	 *  Adds the link `at` with its rule and note, and the link back when
 	 *  `both`.
 	 */
@@ -1299,6 +1311,21 @@ export type DevCheckRule = {
 	 *  asks nothing, or the game isn't read.
 	 */
 	kind: string | null,
+};
+
+/**  What clearing a map takes away. */
+export type DevClears = {
+	zones: number,
+	/**  How many of them have an outline drawn by hand. */
+	drawn: number,
+	/**  The links inside one room. */
+	links: number,
+	/**  How many of them were reviewed. */
+	reviewed: number,
+	/**  The small-key doors inside one room, which open with its zones gone. */
+	locks: number,
+	/**  The zones that stay, each a place of its own. */
+	kept: number,
 };
 
 /**  An entry to mark reviewed. */

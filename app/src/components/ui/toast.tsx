@@ -41,7 +41,7 @@ export function Toaster() {
 
 /** One toast: its icon, words, action and a way to close it. */
 function ToastCard({ item }: { item: ToastItem }) {
-  const { kind, onOpen } = item;
+  const { kind, onOpen, lasting } = item;
 
   const { Icon, className } = MARKS[kind];
 
@@ -50,7 +50,7 @@ function ToastCard({ item }: { item: ToastItem }) {
       data-slot="toast"
       type={kind === "error" ? "foreground" : "background"}
       duration={
-        kind === "success" || kind === "info"
+        !lasting && (kind === "success" || kind === "info")
           ? SHOWN_MS
           : Number.POSITIVE_INFINITY
       }
