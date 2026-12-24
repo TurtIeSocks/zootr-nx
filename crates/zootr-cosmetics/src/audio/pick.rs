@@ -384,4 +384,9 @@ mod tests {
             (Pool::NpcVoice, PoolMode::Chaos)
         );
     }
+
+    #[test]
+    fn each_mode_is_saved_as_its_word() {
+        zootr_game::world::same_words::<PoolMode>();
+    }
 }

@@ -546,4 +546,9 @@ mod tests {
             assert_eq!(map["NpcVoiceType"], Byml::U32(hash), "{pack}");
         }
     }
+
+    #[test]
+    fn each_pool_is_saved_as_its_word() {
+        zootr_game::world::same_words::<Pool>();
+    }
 }

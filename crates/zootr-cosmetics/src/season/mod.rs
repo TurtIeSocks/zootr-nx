@@ -599,4 +599,9 @@ mod tests {
         let [r, g, b] = mean(file(&files, &turf));
         assert!(r > g + 20 && g > b + 20, "{r} {g} {b}");
     }
+
+    #[test]
+    fn each_season_is_saved_as_its_word() {
+        zootr_game::world::same_words::<Pick>();
+    }
 }

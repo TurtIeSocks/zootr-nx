@@ -34,7 +34,8 @@ pub fn said(doc: &'static str) -> Option<&'static str> {
 
 /// An enum that is [`Worded`]: each row is a variant and its word, and its
 /// doc comment is its help. The word is written out: renaming a variant
-/// mustn't change what a command line or a saved seed says.
+/// mustn't change what a command line says. One serde saves too is held to
+/// the same words by [`same_words`](crate::world::same_words) in its tests.
 ///
 /// A row marked `hidden` is left out of help, and one marked `untyped`
 /// can't be asked for by its word at all.

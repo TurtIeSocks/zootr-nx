@@ -64,10 +64,19 @@ pub fn same_words<T>()
 where
     T: Worded + serde::Serialize + serde::de::DeserializeOwned + PartialEq + fmt::Debug,
 {
+    written_words::<T>();
+    for value in T::ALL {
+        let word = serde_json::Value::from(value.word());
+        assert_eq!(&serde_json::from_value::<T>(word).unwrap(), value);
+    }
+}
+
+/// Each word the command line takes for `T` is what serde writes for it.
+#[cfg(any(test, feature = "fixture"))]
+pub fn written_words<T: Worded + serde::Serialize>() {
     for value in T::ALL {
         let word = serde_json::Value::from(value.word());
         assert_eq!(serde_json::to_value(value).unwrap(), word);
-        assert_eq!(&serde_json::from_value::<T>(word).unwrap(), value);
     }
 }
 

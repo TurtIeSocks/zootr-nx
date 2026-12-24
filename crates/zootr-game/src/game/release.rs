@@ -136,4 +136,9 @@ mod tests {
         let to_end = i32::from_le_bytes(image[mod0 + 12..][..4].try_into().unwrap());
         assert_eq!(mod0 as i64 + i64::from(to_end), 0x4e9_a4c8);
     }
+
+    #[test]
+    fn each_release_is_saved_as_its_word() {
+        crate::world::same_words::<Release>();
+    }
 }

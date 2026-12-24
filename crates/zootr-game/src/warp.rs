@@ -326,4 +326,9 @@ mod tests {
         let err = placed(&none, map::HYRULE_CASTLE, "Npc_N").unwrap_err();
         assert!(err.to_string().contains("isn't placed in any map"), "{err}");
     }
+
+    #[test]
+    fn each_side_is_saved_as_its_word() {
+        crate::world::same_words::<Side>();
+    }
 }

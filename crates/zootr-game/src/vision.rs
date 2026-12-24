@@ -582,4 +582,9 @@ mod tests {
         .unwrap();
         assert_eq!((own.url.as_str(), own.model.as_str()), ("http://p", "x"));
     }
+
+    #[test]
+    fn each_effort_is_sent_as_its_word() {
+        crate::world::written_words::<Effort>();
+    }
 }

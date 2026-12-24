@@ -442,4 +442,9 @@ mod tests {
                 .is_some_and(|e| e.contains("isn't a state"))
         );
     }
+
+    #[test]
+    fn each_kind_is_written_as_its_word() {
+        zootr_game::world::written_words::<Kind>();
+    }
 }
