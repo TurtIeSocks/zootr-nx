@@ -134,12 +134,9 @@ impl Asked {
         }
         out.extend((self.skips.iter()).map(|&s| (Setting::Skip(s), true.into())));
         let mut start = starting::Start::default();
-        for (word, n) in self.start.iter().filter(|(w, _)| w != starting::NONE) {
-            start.add_word(word, *n).expect("--start checks its words");
-        }
+        (start.add_words(&self.start)).expect("--start checks its words");
         if !self.start.is_empty() {
-            let start = serde_json::to_value(start).expect("a map");
-            out.set(Setting::StartInventory, start);
+            out.set(Setting::StartInventory, &start);
         }
         out.lay(Settings::spelled(self.raw.iter().cloned()));
         // Old preset names and toggle ids, as the settings they became.

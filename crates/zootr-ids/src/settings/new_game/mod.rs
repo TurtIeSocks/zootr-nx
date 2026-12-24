@@ -101,9 +101,6 @@ pub struct NewGame {
     pub enemy_odds: EnemyOdds,
     /// How hard Link is hit, and how tough and fast enemies are.
     pub difficulty: Difficulty,
-    /// The enemy families Shuffled draws, by id
-    /// ([`ENEMY_KINDS`]).
-    pub enemy_kinds: Vec<Setting>,
     /// How many cuccos Anju wants in her pen, when not all of them.
     pub anju_cuccos: Option<i32>,
     /// How many Big Poes the Poe collector's last check takes, when not the
@@ -155,6 +152,12 @@ pub struct NewGame {
 }
 
 impl NewGame {
+    /// The enemy families Shuffled draws, by id ([`ENEMY_KINDS`]).
+    pub fn enemy_kinds(&self) -> Vec<Setting> {
+        let kinds = ENEMY_KINDS.map(|(id, _)| id).into_iter();
+        kinds.filter(|&id| self.on.has(At::On(id))).collect()
+    }
+
     /// What `prices`' checks ask on this seed.
     pub fn asking(&self, prices: crate::prices::Prices) -> crate::prices::Asking {
         crate::prices::Asking {

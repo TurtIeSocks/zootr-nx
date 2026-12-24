@@ -156,7 +156,7 @@ pub const CHALLENGES: &str = "Challenge";
 /// `quest`'s row in the quest `table`.
 pub fn row<'a>(table: &'a mut Byml, quest: &Name) -> Result<&'a mut BymlMap> {
     let row = (table.as_mut_array()?.iter_mut())
-        .find(|r| row_id(r).contains(&format!("/{quest}.")))
+        .find(|r| challenge_of(row_id(r)) == Some(quest.get()))
         .with_context(|| format!("the quest table has no {quest}"))?;
     Ok(row.as_mut_map()?)
 }

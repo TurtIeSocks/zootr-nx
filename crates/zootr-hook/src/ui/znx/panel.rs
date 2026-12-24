@@ -17,15 +17,15 @@ pub const STONES: &[u8] = b"Stones\0";
 pub const LINES: usize = super::ROWS;
 
 /// The panel's words, as (label, text).
-pub const SMALL_KEYS: (&str, &str) = ("WordKeys", "Small Keys");
-pub const BOSS_KEY: (&str, &str) = ("WordBossKey", "Boss Key");
+const SMALL_KEYS: (&str, &str) = ("WordKeys", "Small Keys");
+const BOSS_KEY: (&str, &str) = ("WordBossKey", "Boss Key");
 pub const MAP: (&str, &str) = ("WordMap", "Map");
 pub const COMPASS: (&str, &str) = ("WordCompass", "Compass");
 pub const REWARD: (&str, &str) = ("WordReward", "Reward");
-pub const HINT: (&str, &str) = ("WordHint", "Hint");
+const HINT: (&str, &str) = ("WordHint", "Hint");
 pub const HAS: (&str, &str) = ("Has", "Yes");
-pub const LACKS: (&str, &str) = ("Lacks", "No");
-pub const UNKNOWN: (&str, &str) = ("Unknown", "?");
+const LACKS: (&str, &str) = ("Lacks", "No");
+const UNKNOWN: (&str, &str) = ("Unknown", "?");
 pub const WORDS: [(&str, &str); 9] = [
     SMALL_KEYS, BOSS_KEY, MAP, COMPASS, REWARD, HINT, HAS, LACKS, UNKNOWN,
 ];

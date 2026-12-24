@@ -69,9 +69,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
         }
         SaveCommand::Give { slot, words } => {
             let mut start = starting::Start::default();
-            for (word, n) in words.iter().filter(|(w, _)| w != starting::NONE) {
-                start.add_word(word, *n)?;
-            }
+            start.add_words(&words)?;
             let ToWrite { path, lent } = to_write(&slot)?;
             let run = lent.as_ref().map(|l| l.run.as_str());
             let pouch = save_editor::dealt(&Pouch::load(romfs)?, run)?;

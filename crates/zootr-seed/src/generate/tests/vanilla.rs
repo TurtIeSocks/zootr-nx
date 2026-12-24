@@ -137,7 +137,11 @@ fn keys_left_in_their_dungeons_take_its_color_only_with_the_setting() {
                 assert_eq!(now.1.as_deref(), Some(color.get()), "{rel}");
                 *colored.entry(dungeon).or_default() += 1;
             } else if held.is_some_and(|h| h == keys::BOSS) {
-                assert_eq!(now.1.as_deref(), Some(keys::boss(dungeon).get()), "{rel}");
+                assert_eq!(
+                    now.1.as_deref(),
+                    Some(keys::boss_copy(dungeon).get()),
+                    "{rel}"
+                );
             }
         }
     }

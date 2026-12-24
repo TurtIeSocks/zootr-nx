@@ -74,7 +74,7 @@ pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub use words::Words;
 pub(crate) use words::is_on;
 pub use words::value_word;
-pub use words::{toggles, toggles_on, valued};
+pub use words::{rule_words, valued, words_on};
 
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -120,6 +120,12 @@ impl SettingDef {
     /// A setting's value that meets what this one requires, if one does.
     pub fn needed(&self) -> Option<(Setting, Value)> {
         self.requires.iter().find_map(|r| r.value())
+    }
+
+    /// What `settings` hold for this setting, else its default.
+    pub(crate) fn value(&self, settings: &Settings) -> Value {
+        let saved = settings.get(self.id).cloned();
+        saved.unwrap_or_else(|| self.kind.default_value())
     }
 }
 
@@ -170,28 +176,17 @@ impl Kind {
         match self {
             Kind::Toggle { default } => (*default).into(),
             Kind::Choice { default, .. } => default.as_str().into(),
-            Kind::Inventory { default } => {
-                serde_json::to_value(default).expect("a start is plain words and counts")
-            }
+            Kind::Inventory { default } => default.into(),
             Kind::Number { default, .. } => (*default).into(),
             Kind::Goal { default } => default.as_str().into(),
         }
     }
 }
 
-/// Choice `id`'s pick in `settings`, else its default in `schema`: for a
+/// Choice `id`'s pick in `settings`, else its setting's default: for a
 /// choice whose default isn't its type's, like each seller's price mode.
-pub(crate) fn pick_of<T: ValueEnum + Default>(
-    schema: &[SettingDef],
-    settings: &Settings,
-    id: Setting,
-) -> T {
-    let default = schema
-        .iter()
-        .find(|d| d.id == id)
-        .map(|d| d.kind.default_value());
-    (settings.get(id).or(default.as_ref()))
-        .and_then(Value::as_str)
+pub(crate) fn pick_of<T: ValueEnum + Default>(settings: &Settings, id: Setting) -> T {
+    (def(id).value(settings).as_str())
         .and_then(|v| T::from_str(v, false).ok())
         .unwrap_or_default()
 }
@@ -488,7 +483,7 @@ pub const ABILITIES: [(Setting, Item); 3] = [
 ];
 
 /// The items of the abilities a seed whose setting words are `on`
-/// ([`toggles_on`]) leaves unshuffled, which a randomizer's new game holds.
+/// ([`words_on`]) leaves unshuffled, which a randomizer's new game holds.
 pub fn unshuffled(on: &Words) -> Vec<&'static ItemName> {
     (ABILITIES.iter())
         .filter(|(id, _)| on.has(At::Off(*id)))
@@ -759,7 +754,7 @@ mod tests {
 
     #[test]
     fn the_running_race_and_the_hundred_token_reward_start_off() {
-        let on = toggles_on(&Settings::new());
+        let on = words_on(&Settings::new());
         assert!(!on.has(Setting::RunningRace));
         assert!(!on.has(Setting::HundredTokenReward));
     }

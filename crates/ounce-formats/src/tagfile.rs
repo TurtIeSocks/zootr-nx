@@ -455,11 +455,7 @@ impl<'a> Obj<'a> {
 
     /// `n` floats from here, like an `hkVector4`'s x, y, z.
     pub fn floats<const N: usize>(&self) -> Result<[f32; N]> {
-        let mut out = [0.0; N];
-        for (i, v) in out.iter_mut().enumerate() {
-            *v = self.r().f32(self.at + 4 * i)?;
-        }
-        Ok(out)
+        self.r().f32s(self.at)
     }
 }
 

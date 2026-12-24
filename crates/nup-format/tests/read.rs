@@ -58,6 +58,15 @@ fn reads_raw_and_zstd() {
 }
 
 #[test]
+fn a_file_s_head_is_its_first_bytes() {
+    let bytes = base(&[("romfs/a.txt", b"hi"), ("romfs/big.bin", BIG)]);
+    let nup = open("head", &bytes).unwrap();
+    // Stored raw, then packed with zstd.
+    assert_eq!(nup.head(file(&nup, "a.txt"), 5).unwrap(), b"hi");
+    assert_eq!(nup.head(file(&nup, "big.bin"), 5).unwrap(), b"zzzzz");
+}
+
+#[test]
 fn extracts_a_tree() {
     let bytes = base(&[
         ("romfs/a.txt", b"hi"),

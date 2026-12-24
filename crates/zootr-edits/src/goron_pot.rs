@@ -524,7 +524,10 @@ mod tests {
         }
         let arrows = item::T_BOX_ARROW_BUNDLE_SMALL;
         assert_eq!(held(arrows, &[]), NEW);
-        assert_eq!(held(arrows, &[&ammo::any(item::RANGE_BOW)]), stand_in(1));
+        assert_eq!(
+            held(arrows, &[&ammo::owns_exp(item::RANGE_BOW)]),
+            stand_in(1)
+        );
     }
 
     #[test]

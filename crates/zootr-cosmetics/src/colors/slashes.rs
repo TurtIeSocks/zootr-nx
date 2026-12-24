@@ -1,6 +1,6 @@
 //! The trail a weapon's swing leaves: a white effect, tinted.
 
-use ounce_formats::{XlinkTint, xlink_tint, xlink_tint_calls};
+use ounce_formats::xlink;
 
 use super::*;
 use crate::known::{ItemName, Name};
@@ -18,13 +18,13 @@ pub(super) fn paint_calls(file: &[u8], jobs: &[Job]) -> Result<Vec<u8>> {
     let tints = picked.map(|job| {
         let (user, call) = called(job.write)?;
         let [r, g, b, _] = param_value(job.goal, [STRENGTH; 4]);
-        Ok(XlinkTint {
+        Ok(xlink::Tint {
             user: user.get(),
             call: call.get(),
             rgb: [r, g, b],
         })
     });
-    xlink_tint_calls(file, &tints.collect::<Result<Vec<_>>>()?)
+    xlink::tint_calls(file, &tints.collect::<Result<Vec<_>>>()?)
 }
 
 /// Fails unless `write`'s call plays an effect in `file` with no tint.
@@ -39,7 +39,7 @@ pub(super) fn check_call(file: &[u8], write: &Write) -> Result<()> {
 /// effect there.
 pub(super) fn tint_of(file: &[u8], write: &Write) -> Result<Option<[f32; 3]>> {
     let (user, call) = called(write)?;
-    xlink_tint(file, user, call)
+    xlink::tint_of(file, user, call)
 }
 
 fn called(write: &Write) -> Result<(&'static ItemName, &'static Name)> {
@@ -53,10 +53,10 @@ fn called(write: &Write) -> Result<(&'static ItemName, &'static Name)> {
 mod tests {
     use super::*;
     use crate::known::{EFFECTS, field, item};
-    use ounce_formats::xlink_direct_values;
+    use ounce_formats::xlink;
 
     fn tint(file: &[u8], user: &ItemName, call: &Name) -> Option<[f32; 3]> {
-        xlink_tint(file, user, call).unwrap()
+        xlink::tint_of(file, user, call).unwrap()
     }
 
     /// Split, each weapon takes its own color, and one left white is the
@@ -107,7 +107,7 @@ mod tests {
         }
         // Enemies' slashes share the effect, not the color.
         let lizalfos = crate::known::actor::ENEMY_LIZALFOS;
-        let theirs = xlink_tint(&file, lizalfos, field::BLUR_DEFAULT).unwrap();
+        let theirs = xlink::tint_of(&file, lizalfos, field::BLUR_DEFAULT).unwrap();
         assert_eq!(theirs, None);
     }
 
@@ -125,10 +125,10 @@ mod tests {
         write(&mut builder, &colors, &[]).unwrap();
         let after = builder.read(EFFECTS).unwrap();
         let scale = spec.sizes.values[1] as usize;
-        let value = |file: &[u8]| xlink_direct_values(file).unwrap()[scale];
+        let value = |file: &[u8]| xlink::direct_values(file).unwrap()[scale];
         assert_eq!(value(&after), value(&before));
         assert!(before != after);
-        let start = ounce_formats::xlink_asset_params(&after).unwrap();
+        let start = ounce_formats::xlink::asset_params(&after).unwrap();
         for at in spec.records.iter().map(|r| start + *r as usize) {
             assert_eq!(after[at..at + 16], before[at..at + 16]);
         }

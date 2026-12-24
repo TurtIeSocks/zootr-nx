@@ -567,6 +567,24 @@ impl Nup {
         Ok(())
     }
 
+    /// A file's first `n` bytes, or all it has, without checking its hash:
+    /// enough for a header that says how big what it holds is.
+    pub fn head(&self, file: File, n: u64) -> Result<Vec<u8>> {
+        let f = &self.files[file.0 as usize];
+        let range = Range {
+            file: &self.file,
+            pos: f.offset,
+            end: f.offset + f.stored,
+        };
+        let mut out = Vec::new();
+        if f.zstd {
+            zstd::Decoder::new(range)?.take(n).read_to_end(&mut out)?;
+        } else {
+            range.take(n).read_to_end(&mut out)?;
+        }
+        Ok(out)
+    }
+
     pub fn read(&self, file: File) -> Result<Vec<u8>> {
         let mut out = Vec::new();
         self.copy(file, &mut out)?;

@@ -35,7 +35,7 @@ pub const DRAWN: &str = ".drawn.toml";
 /// The kind of a leaf's baseline file by its name or path, derive's or
 /// drawn: `checks` of `checks.derived.toml` and of `checks.drawn.toml`.
 pub fn baseline(name: &str) -> Option<&str> {
-    let name = name.rsplit_once('/').map_or(name, |(_, n)| n);
+    let name = paths::file_name(name);
     name.strip_suffix(DERIVED)
         .or_else(|| name.strip_suffix(DRAWN))
 }

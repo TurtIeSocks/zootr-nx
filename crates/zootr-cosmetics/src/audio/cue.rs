@@ -98,7 +98,7 @@ mod tests {
                 .unwrap()
                 .into_iter())
             .map(|(_, call)| {
-                let names = ounce_formats::xlink_asset_names(&slink, call.param).unwrap();
+                let names = ounce_formats::xlink::asset_names(&slink, call.param).unwrap();
                 names
                     .into_iter()
                     .find(|(bit, _)| *bit == 1)

@@ -29,6 +29,7 @@ pub(crate) use names::{find_magic, name_at};
 use names::{shape_at, try_name_at};
 use relocate::Pool;
 pub use relocate::pointers;
+pub(crate) use relocate::put_floats;
 pub use shape::{Shape, shapes_of};
 pub use skeleton::{
     Affine, Parts, Skeleton, angles, invert, model_vertices, move_smooth_matrix, multiply,

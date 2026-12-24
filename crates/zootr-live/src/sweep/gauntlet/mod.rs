@@ -83,8 +83,7 @@ pub fn settings() -> Result<Settings> {
     let start: Vec<Item> = (night::START.into_iter())
         .filter(|&item| item != Item::Slingshot)
         .collect();
-    let start = serde_json::to_value(starting::Start::of(&start))?;
-    s.set(Setting::StartInventory, start);
+    s.set(Setting::StartInventory, &starting::Start::of(&start));
     s.set(Setting::Keys, DungeonKeys::Singles);
     s.set(Setting::IceTraps, IceTraps::Some);
     for id in [

@@ -8,7 +8,7 @@
 
 use std::sync::LazyLock;
 
-use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
+use zootr_hook::starts::{self, Arrival, Doorway, StartSpec};
 
 use crate::dungeon::Dungeon;
 use crate::entrances::{Spawns, boss};
@@ -77,7 +77,7 @@ pub fn starts(spawns: &Spawns) -> Vec<StartSpec<'_>> {
 /// The starts each seed writes in its table: each age's, which shuffled
 /// spawns change.
 pub fn seed_starts(spawns: &Spawns) -> Vec<StartSpec<'_>> {
-    let from = [From::Child, From::Adult];
+    let from = [starts::Place::Child, starts::Place::Adult];
     (from.into_iter().zip(Era::BOTH).enumerate())
         .map(|(i, (from, era))| {
             let start = spawns.of(era);
@@ -118,9 +118,9 @@ pub fn fixed_starts() -> Vec<StartSpec<'static>> {
             rooms: rooms_past_boss_door(d.name()),
             line: boss::line(d).unwrap_or_default(),
         };
-        (From::Map(d.name().get(), door), Some(to))
+        (starts::Place::Map(d.name().get(), door), Some(to))
     });
-    let refused = REFUSED.map(|m| (From::Map(m.get(), Doorway::default()), None));
+    let refused = REFUSED.map(|m| (starts::Place::Map(m.get(), Doorway::default()), None));
     (dungeons.chain(refused))
         .map(|(from, to)| StartSpec { from, to })
         .collect()

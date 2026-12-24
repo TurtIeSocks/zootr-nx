@@ -168,7 +168,7 @@ pub(super) fn pad(out: &mut Vec<u8>, align: usize) {
 }
 
 /// `values` written one after the other at `at`.
-pub(super) fn put_floats(out: &mut [u8], at: usize, values: &[f32]) {
+pub(crate) fn put_floats(out: &mut [u8], at: usize, values: &[f32]) {
     for (i, f) in values.iter().enumerate() {
         out[at + 4 * i..at + 4 * i + 4].copy_from_slice(&f.to_le_bytes());
     }

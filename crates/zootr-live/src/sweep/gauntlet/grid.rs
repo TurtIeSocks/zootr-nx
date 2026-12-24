@@ -207,7 +207,7 @@ pub const ITEMS: [ItemKind; 21] = [
     kind("trade", false, || *item::POCKET_EGG, OWNED),
     kind("token", false, || *item::TOKEN_GOLD, OWNED),
     kind("small-key", true, || keys::ring(KEYS_OF), OWNED),
-    kind("boss-key", false, || keys::boss(KEYS_OF), OWNED),
+    kind("boss-key", false, || keys::boss_copy(KEYS_OF), OWNED),
     kind("map", false, || *item::DUNGEON_MAP, OWNED),
     kind("heart-piece", true, || *item::OBJ_HEART_PIECE, OWNED),
     kind(

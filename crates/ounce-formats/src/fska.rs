@@ -79,10 +79,7 @@ fn take<const N: usize>(
     if flags & has == 0 {
         return Ok(None);
     }
-    let mut v = [0.0; N];
-    for (i, f) in v.iter_mut().enumerate() {
-        *f = r.f32(*cursor + i * 4)?;
-    }
+    let v = r.f32s(*cursor)?;
     *cursor += N * 4;
     Ok(Some(v))
 }

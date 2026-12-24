@@ -32,7 +32,7 @@ pub fn fit_bottles(settings: &mut Settings) -> Result<Option<String>> {
     if !fit_start(&mut start, settings) {
         return Ok(None);
     }
-    settings.set(Setting::StartInventory, serde_json::to_value(start)?);
+    settings.set(Setting::StartInventory, &start);
     Ok(Some(
         "Dropped bottle 5 from the start inventory: five starting bottles need King Zora Moved"
             .into(),
@@ -53,10 +53,7 @@ mod tests {
             Item::Bottle5,
         ]);
         let mut settings = Settings::from([
-            (
-                Setting::StartInventory,
-                serde_json::to_value(&start).unwrap(),
-            ),
+            (Setting::StartInventory, (&start).into()),
             (Setting::KingZoraMoved, true.into()),
         ]);
         assert_eq!(fit_bottles(&mut settings).unwrap(), None);

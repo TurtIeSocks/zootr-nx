@@ -3,8 +3,9 @@
 use anyhow::{Result, bail};
 
 use super::Expr;
+use super::item::names;
 use crate::lang::FLAG;
-use crate::vocab::{ITEM_PREFIXES, held, id};
+use crate::vocab::id;
 
 /// Swaps each friendly word in `expr` for the game's name, and refuses a
 /// name written out in a rule file.
@@ -13,7 +14,7 @@ pub fn words(expr: &mut Expr) -> Result<()> {
         let friendly = ["item:", "beat:", "event:"]
             .iter()
             .any(|k| word.starts_with(k));
-        let written_out = ITEM_PREFIXES.iter().any(|p| word.starts_with(p)) || held(word);
+        let written_out = names(word);
         if written_out {
             bail!("`{word}` names the game: use an `item:`, `beat:` or `event:` word");
         }

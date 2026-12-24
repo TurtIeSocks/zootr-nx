@@ -18,6 +18,7 @@ pub mod dsp;
 use anyhow::{Result, ensure};
 
 use crate::crc32::crc32;
+use crate::reader::Reader;
 
 const MAGIC: &[u8; 4] = b"BWAV";
 const INFO: usize = 0x10;
@@ -43,28 +44,22 @@ impl Header {
     }
 }
 
-fn u16_at(b: &[u8], at: usize) -> u16 {
-    u16::from_le_bytes([b[at], b[at + 1]])
-}
-
-fn u32_at(b: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes(b[at..at + 4].try_into().expect("4 bytes"))
-}
-
 /// The header, from the stream's first `0x10 + 0x4C` bytes at least.
 pub fn header(b: &[u8]) -> Result<Header> {
     ensure!(
         b.len() >= INFO + INFO_SIZE && &b[..4] == MAGIC,
         "not a BWAV"
     );
-    let channels = u16_at(b, 0x0E);
+    let r = Reader(b);
+    let channels = r.u16(0x0E)?;
     ensure!(channels > 0, "a BWAV with no channels");
-    let loop_end = u32_at(b, INFO + 0x3C) as i32;
+    let loop_end = r.i32(INFO + 0x3C)?;
+    let looped = r.u32(INFO + 0x40)?;
     Ok(Header {
         channels,
-        rate: u32_at(b, INFO + 4),
-        samples: u32_at(b, INFO + 8),
-        loop_start: (loop_end != -1).then(|| u32_at(b, INFO + 0x40)),
+        rate: r.u32(INFO + 4)?,
+        samples: r.u32(INFO + 8)?,
+        loop_start: (loop_end != -1).then_some(looped),
     })
 }
 
@@ -75,17 +70,18 @@ pub fn decode(b: &[u8]) -> Result<Vec<Vec<i16>>> {
         b.len() >= INFO + INFO_SIZE * head.channels as usize,
         "BWAV cut short"
     );
+    let r = Reader(b);
     (0..head.channels as usize)
         .map(|c| {
             let info = INFO + c * INFO_SIZE;
-            ensure!(u16_at(b, info) == DSP_ADPCM, "channel {c} isn't DSP-ADPCM");
+            ensure!(r.u16(info)? == DSP_ADPCM, "channel {c} isn't DSP-ADPCM");
             let mut coefs = [0i16; 16];
             for (i, c) in coefs.iter_mut().enumerate() {
-                *c = u16_at(b, info + 0x10 + 2 * i) as i16;
+                *c = r.u16(info + 0x10 + 2 * i)? as i16;
             }
-            let data = u32_at(b, info + 0x34) as usize;
+            let data = r.offset(info + 0x34)?;
             ensure!(data <= b.len(), "channel {c}'s data is past the end");
-            dsp::decode(&b[data..], u32_at(b, info + 8) as usize, &coefs)
+            dsp::decode(&b[data..], r.offset(info + 8)?, &coefs)
         })
         .collect()
 }
@@ -174,7 +170,7 @@ pub fn head(stream: &[u8], prefetch: bool) -> Result<Vec<u8>> {
         let (held, at) = match prefetch {
             false => (0, top),
             true => {
-                let samples = u32_at(stream, info + 8) as usize;
+                let samples = Reader(stream).offset(info + 8)?;
                 let held = samples.min(PREFETCH / dsp::FRAME_BYTES * dsp::FRAME_SAMPLES);
                 (held, top + c * PREFETCH)
             }
@@ -184,7 +180,7 @@ pub fn head(stream: &[u8], prefetch: bool) -> Result<Vec<u8>> {
     }
     if prefetch {
         for c in 0..channels {
-            let from = u32_at(stream, INFO + c * INFO_SIZE + 0x30) as usize;
+            let from = Reader(stream).offset(INFO + c * INFO_SIZE + 0x30)?;
             let end = (from + PREFETCH).min(stream.len());
             ensure!(from <= end, "channel {c}'s data is past the end");
             out.extend_from_slice(&stream[from..end]);
@@ -237,6 +233,14 @@ pub fn wav(channels: &[Vec<i16>], rate: u32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn u16_at(b: &[u8], at: usize) -> u16 {
+        Reader(b).u16(at).unwrap()
+    }
+
+    fn u32_at(b: &[u8], at: usize) -> u32 {
+        Reader(b).u32(at).unwrap()
+    }
 
     /// A one-channel stream of `frames`, its coefficients `coefs`.
     fn stream(coefs: [i16; 16], samples: u32, loop_end: i32, frames: &[[u8; 8]]) -> Vec<u8> {

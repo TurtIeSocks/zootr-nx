@@ -57,6 +57,7 @@
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
+use zootr_ids::grid::BOTH_OCARINAS;
 
 use crate::actors;
 use crate::actors::{ANIMATION, COMPONENTS, Tables};
@@ -69,7 +70,7 @@ use crate::standins::{Stand, StandIn};
 pub(crate) mod fixture;
 
 /// The items the game leaves out of Link's hands.
-pub(crate) const UNBOUND: [&ItemName; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
+pub(crate) const UNBOUND: [&ItemName; 2] = BOTH_OCARINAS;
 /// Whose actor each becomes.
 const LENDER: &ItemName = item::HOOKSHOT;
 const PERFORMER: &Name = field::EVENT_PERFORMER_REF;

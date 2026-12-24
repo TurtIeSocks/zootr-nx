@@ -24,16 +24,16 @@ pub(super) fn calls(
             false => vec![user],
         };
         for user in users {
-            let table = match ounce_formats::xlink_call_table(&file, &user) {
+            let table = match ounce_formats::xlink::calls(&file, &user) {
                 Err(_) if every => continue,
                 table => table?,
             };
-            let names = ounce_formats::xlink_calls(&file, &user)?;
+            let names = ounce_formats::xlink::call_names(&file, &user)?;
             for (name, call) in names.iter().zip(&table) {
                 let (kind, names) = match call.container {
                     true => ("container", String::new()),
                     false => {
-                        let names = ounce_formats::xlink_asset_names(&file, call.param)?;
+                        let names = ounce_formats::xlink::asset_names(&file, call.param)?;
                         let names = names.iter().map(|(bit, n)| format!("{bit}:{n}"));
                         ("asset", names.collect::<Vec<_>>().join(" "))
                     }
@@ -55,10 +55,10 @@ pub(super) fn calls(
         return Ok(());
     }
     let names = match (tree, children) {
-        (Some(key), _) => ounce_formats::xlink_tree(&file, &user, &key)?,
-        (_, Some(key)) => ounce_formats::xlink_children(&file, &user, &key)?,
-        _ if triggers => ounce_formats::xlink_triggers(&file, &user)?,
-        _ => ounce_formats::xlink_calls(&file, &user)?,
+        (Some(key), _) => ounce_formats::xlink::tree_names(&file, &user, &key)?,
+        (_, Some(key)) => ounce_formats::xlink::child_names(&file, &user, &key)?,
+        _ if triggers => ounce_formats::xlink::trigger_names(&file, &user)?,
+        _ => ounce_formats::xlink::call_names(&file, &user)?,
     };
     for name in names {
         if name.to_lowercase().contains(&grep) {

@@ -19,7 +19,7 @@ pub struct Difficulty {
 
 impl Difficulty {
     pub(super) fn of(schema: &[SettingDef], settings: &Settings) -> Self {
-        let percent = |id| Percent(number_of(schema, settings, id));
+        let percent = |id| Percent(number_of(settings, id));
         Self {
             one_hit_ko: is_on(schema, settings, Setting::OneHitKo),
             damage: percent(Setting::DamageMultiplier),

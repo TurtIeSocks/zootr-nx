@@ -36,8 +36,8 @@ impl NewGame {
         let hunt = match chosen::<WinCondition>(settings, Setting::WinCondition) {
             WinCondition::DefeatGanon => None,
             WinCondition::TriforceHunt => Some(Hunt::new(
-                number_of(schema, settings, Setting::TriforcePieces),
-                number_of(schema, settings, Setting::TriforcePiecesNeeded),
+                number_of(settings, Setting::TriforcePieces),
+                number_of(settings, Setting::TriforcePiecesNeeded),
             )?),
         };
         let bridge = chosen::<Bridge>(settings, Setting::RainbowBridge);
@@ -47,8 +47,7 @@ impl NewGame {
             if !custom {
                 return String::new();
             }
-            let value = settings.get(id).cloned();
-            let value = value.unwrap_or_else(|| def(id).kind.default_value());
+            let value = def(id).value(settings);
             value.as_str().unwrap_or_default().to_owned()
         };
         let bridge_custom = text(Setting::BridgeGoal, bridge == Bridge::Custom);
@@ -78,6 +77,7 @@ impl NewGame {
                 .filter(|&a| on(Setting::Skip(a)))
                 .collect(),
         };
+        let words = words_on(settings);
         Ok(Self {
             defaults: start.defaults(),
             skips,
@@ -89,16 +89,16 @@ impl NewGame {
             packs: match randomized {
                 true => Packs {
                     sizes: chosen(settings, Setting::PackSizes),
-                    custom: PACKS.map(|id| number_of(schema, settings, id)),
+                    custom: PACKS.map(|id| number_of(settings, id)),
                 },
                 false => Packs::default(),
             },
-            drops: Drops::read(schema, settings),
+            drops: Drops::read(settings),
             unusable_ammo: chosen(pool, Setting::UnusableAmmo),
             stand_in_rupee: chosen(pool, Setting::StandInRupee),
             fillers: Fillers {
                 picks: std::array::from_fn(|at| chosen_or(pool, FILLERS[at], Fillers::USUAL[at])),
-                traded: number_of(schema, pool, Setting::RupeesForAmmo) as usize,
+                traded: number_of(pool, Setting::RupeesForAmmo) as usize,
             },
             keep_chests: !on(Setting::Chests),
             keep_gifts: !on(Setting::NpcGifts),
@@ -134,12 +134,9 @@ impl NewGame {
             enemies: chosen(settings, Setting::Enemies),
             enemy_odds: chosen(settings, Setting::EnemyOdds),
             difficulty: Difficulty::of(schema, settings),
-            enemy_kinds: (ENEMY_KINDS.map(|(id, _)| id).into_iter())
-                .filter(|&id| on(id))
-                .collect(),
-            anju_cuccos: number_moved(schema, settings, Setting::AnjuCuccoCount),
-            big_poes: number_moved(schema, settings, Setting::BigPoeCount),
-            bunny_hood: Percent(number_of(schema, settings, Setting::BunnyHoodSpeed)),
+            anju_cuccos: number_moved(settings, Setting::AnjuCuccoCount),
+            big_poes: number_moved(settings, Setting::BigPoeCount),
+            bunny_hood: Percent(number_of(settings, Setting::BunnyHoodSpeed)),
             hunt,
             bridge,
             bridge_custom,
@@ -151,18 +148,18 @@ impl NewGame {
             hint_clarity: chosen(settings, Setting::HintClarity),
             barren_hints: match hint_distribution {
                 HintDistribution::TheWay => 0,
-                _ => number_of(schema, settings, Setting::BarrenHints) as usize,
+                _ => number_of(settings, Setting::BarrenHints) as usize,
             },
             entrance_hints: match hint_distribution {
                 HintDistribution::TheWay => 0,
-                _ => number_of(schema, settings, Setting::EntranceHints) as usize,
+                _ => number_of(settings, Setting::EntranceHints) as usize,
             },
             logic: chosen(settings, Setting::Logic),
-            on: toggles_on(settings),
-            give: (super::unshuffled(&toggles_on(settings)).iter())
+            give: (super::unshuffled(&words).iter())
                 .filter(|_| randomized)
                 .map(|&&item| item)
                 .collect(),
+            on: words,
             spawn: None,
             fields: vec![],
             ints: vec![],
@@ -233,7 +230,6 @@ mod tests {
                 enemies: Enemies::Vanilla,
                 enemy_odds: EnemyOdds::Weighted,
                 difficulty: Difficulty::default(),
-                enemy_kinds: ENEMY_KINDS.map(|(id, _)| id).to_vec(),
                 anju_cuccos: None,
                 big_poes: None,
                 bunny_hood: Percent::VANILLA,
@@ -256,7 +252,7 @@ mod tests {
                 major: BTreeSet::new(),
                 no_randomizer_tab: false,
                 logic: Logic::Glitchless,
-                on: toggles_on(&Settings::new()),
+                on: words_on(&Settings::new()),
             }
         );
     }

@@ -369,23 +369,11 @@ pub fn line(actor: &ItemName) -> Option<&'static [Level]> {
         .find(|l| l.iter().any(|&(drop, _)| drop == actor))
 }
 
-/// The first level of `actor`'s line, or `actor` outside every line.
-#[cfg(any(test, feature = "fixture"))]
-pub fn first(actor: &ItemName) -> &ItemName {
-    line(actor).map_or(actor, |l| l[0].0)
-}
-
 /// Every name of `actor`'s line, each level's drop then its pouch name,
 /// lowest first: none outside every line.
 pub fn levels(item: &ItemName) -> Vec<ItemName> {
     let levels = line(item).into_iter().flatten();
     levels.flat_map(|&(drop, pouch)| [*drop, *pouch]).collect()
-}
-
-/// Whether `actor` is a level of some line.
-#[cfg(any(test, feature = "fixture"))]
-pub fn in_line(actor: &ItemName) -> bool {
-    line(actor).is_some()
 }
 
 #[cfg(test)]
@@ -511,15 +499,16 @@ mod tests {
     #[test]
     fn every_level_starts_its_line() {
         needs_names!();
+        let all = Lines::widest(true);
         for line in LINES {
             for &(drop, _) in line {
-                assert_eq!(first(drop), line[0].0);
-                assert!(in_line(drop));
+                assert_eq!(all.first(drop), line[0].0);
+                assert!(all.in_line(drop));
             }
         }
         let other = ItemName::of("Item_A");
-        assert_eq!(first(&other), &other);
-        assert!(!in_line(&other));
+        assert_eq!(all.first(&other), &other);
+        assert!(!all.in_line(&other));
     }
 
     #[test]

@@ -37,7 +37,7 @@ const REFILL_EVERY: u16 = 30;
 pub const FILL_A_FRAME: usize = 4;
 /// The prefixes of an area's name's labels: as is, and in the done color.
 pub const AREA: &[u8] = b"A";
-pub const AREA_DONE: &[u8] = b"D";
+const AREA_DONE: &[u8] = b"D";
 /// The buttons the page takes from the game while it's showing: moves,
 /// X for the sort key (or hiding done checks), Y for its direction, A
 /// into an area's checks. B too in the check view ([`Page::takes`]).

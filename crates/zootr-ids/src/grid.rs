@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::ammo::BOMBCHU_BAGS;
 use crate::bottles::FIELDS;
 use crate::buildings::{BUILDINGS, COUNT, TIERS};
 use crate::joined::joined;
@@ -129,7 +130,25 @@ const fn bottle(label: &'static str, tiers: &'static [&'static ItemName]) -> Slo
     }
 }
 
-pub const OCARINAS: &[&ItemName] = &[item::OCARINA_FAIRY, item::OCARINA_TIME];
+/// Both ocarinas, the Fairy's first.
+pub const BOTH_OCARINAS: [&ItemName; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
+pub const OCARINAS: &[&ItemName] = &BOTH_OCARINAS;
+/// Each upgrade's bags, smallest first.
+pub const STICK_BAGS: [&ItemName; 3] = [
+    item::STICK_BAG_SMALL,
+    item::STICK_BAG_MEDIUM,
+    item::STICK_BAG_LARGE,
+];
+pub const NUT_BAGS: [&ItemName; 3] = [
+    item::NUT_BAG_SMALL,
+    item::NUT_BAG_MEDIUM,
+    item::NUT_BAG_LARGE,
+];
+pub const BOMB_BAGS: [&ItemName; 3] = [
+    item::BOMB_BAG_SMALL,
+    item::BOMB_BAG_MEDIUM,
+    item::BOMB_BAG_LARGE,
+];
 /// The strength line: the Power Bracelet lifts nothing by grade.
 pub const STRENGTH: &[&ItemName] = &[
     ours::name::POWER_BRACELET,
@@ -158,9 +177,9 @@ const DOOR_KEYS: [Slot; COUNT] = {
 
 #[rustfmt::skip]
 const PAUSE: &[Slot] = &[
-    ammo("Deku Sticks", &[item::STICK_BAG_SMALL, item::STICK_BAG_MEDIUM, item::STICK_BAG_LARGE], Some(item::DEKU_STICK), item::DEKU_STICK),
-    ammo("Deku Nuts", &[item::NUT_BAG_SMALL, item::NUT_BAG_MEDIUM, item::NUT_BAG_LARGE], Some(item::DEKU_NUT), item::DEKU_NUT),
-    ammo("Bombs", &[item::BOMB_BAG_SMALL, item::BOMB_BAG_MEDIUM, item::BOMB_BAG_LARGE], Some(item::BOMB), item::BOMB),
+    ammo("Deku Sticks", &STICK_BAGS, Some(item::DEKU_STICK), item::DEKU_STICK),
+    ammo("Deku Nuts", &NUT_BAGS, Some(item::DEKU_NUT), item::DEKU_NUT),
+    ammo("Bombs", &BOMB_BAGS, Some(item::BOMB), item::BOMB),
     ammo("Fairy Bow", &[item::WEAPON_RANGE_BOW], None, item::ARROW_NORMAL),
     slot(Inventory, "Fire Arrow", &[item::ARROW_FIRE]),
     slot(Inventory, "Din's Fire", &[item::DIN_FIRE]),
@@ -219,12 +238,12 @@ const PAUSE: &[Slot] = &[
     slot(Upgrades, "Strength", STRENGTH),
     slot(Upgrades, "Scale", SCALES),
     slot(Upgrades, "Wallet", &[item::WALLET_SMALL, item::WALLET_MEDIUM, item::WALLET_LARGE]),
-    slot(Upgrades, "Bomb Bag", &[item::BOMB_BAG_SMALL, item::BOMB_BAG_MEDIUM, item::BOMB_BAG_LARGE]),
-    slot(Upgrades, "Bombchu Bag", &[ours::name::BOMBCHU_BAG_SMALL, ours::name::BOMBCHU_BAG_MEDIUM, ours::name::BOMBCHU_BAG_LARGE]),
+    slot(Upgrades, "Bomb Bag", &BOMB_BAGS),
+    slot(Upgrades, "Bombchu Bag", &BOMBCHU_BAGS),
     slot(Upgrades, "Quiver", &[item::QUIVER_SMALL, item::QUIVER_MEDIUM, item::QUIVER_LARGE]),
     slot(Upgrades, "Bullet Bag", &[item::BULLET_BAG_SMALL, item::BULLET_BAG_MEDIUM, item::BULLET_BAG_LARGE]),
-    slot(Upgrades, "Stick Capacity", &[item::STICK_BAG_SMALL, item::STICK_BAG_MEDIUM, item::STICK_BAG_LARGE]),
-    slot(Upgrades, "Nut Capacity", &[item::NUT_BAG_SMALL, item::NUT_BAG_MEDIUM, item::NUT_BAG_LARGE]),
+    slot(Upgrades, "Stick Capacity", &STICK_BAGS),
+    slot(Upgrades, "Nut Capacity", &NUT_BAGS),
     Slot { count: Some(item::OBJ_HEART_PIECE), ..slot(Quest, "Heart Pieces", &[item::OBJ_HEART_PIECE]) },
     Slot { count: Some(CHECKS_ONLY), ..slot(Quest, "Heart Containers", &[CHECKS_ONLY]) },
     slot(Quest, "Magic", &[ours::name::MAGIC_METER, item::FAIRY_BLESS_MP_DOUBLE]),

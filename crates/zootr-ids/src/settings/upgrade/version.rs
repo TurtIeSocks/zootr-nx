@@ -84,10 +84,7 @@ pub(super) fn randomizer_defaults() -> Settings {
         (Setting::DoorOfTime, DoorOfTime::Open.into()),
         (Setting::Bombchus, Bombchus::Free.into()),
         (Setting::BunnyHoodSpeed, Percent::VANILLA.0.into()),
-        (
-            Setting::StartInventory,
-            serde_json::to_value(start).expect("a map"),
-        ),
+        (Setting::StartInventory, (&start).into()),
     ])
 }
 
@@ -113,10 +110,7 @@ mod tests {
             (Setting::DoorOfTime, DoorOfTime::Open.into()),
             (Setting::Bombchus, Bombchus::Free.into()),
             (Setting::BunnyHoodSpeed, 100.into()),
-            (
-                Setting::StartInventory,
-                serde_json::to_value(start).unwrap(),
-            ),
+            (Setting::StartInventory, (&start).into()),
             // What every seed did, a setting since.
             (Setting::ShuffleMagicMeter, true.into()),
             (Setting::BiggoronNoClock, true.into()),

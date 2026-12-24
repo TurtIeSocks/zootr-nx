@@ -111,25 +111,25 @@ pub fn table(sarc: &[u8]) -> Result<Vec<Entry>> {
 /// move by as much as keeps each on its old alignment. A name stored more
 /// than once has its last copy replaced.
 pub fn replace_file(sarc: &[u8], name: &str, data: &[u8]) -> Result<Vec<u8>> {
-    replace(sarc, name, data, |nodes| {
-        nodes.last().into_iter().copied().collect()
-    })
+    replace(sarc, name, data, Which::Last)
 }
 
 /// [`replace_file`] for every copy of `name`: a layout archive's four
 /// copies of a layout all change, as the game may read any of them.
 pub fn replace_every(sarc: &[u8], name: &str, data: &[u8]) -> Result<Vec<u8>> {
-    replace(sarc, name, data, |nodes| nodes.to_vec())
+    replace(sarc, name, data, Which::Every)
 }
 
-/// `sarc` with the copies of `name` that `pick` keeps (from their SFAT
-/// nodes' offsets, in SFAT order) holding `data`.
-fn replace(
-    sarc: &[u8],
-    name: &str,
-    data: &[u8],
-    pick: impl Fn(&[usize]) -> Vec<usize>,
-) -> Result<Vec<u8>> {
+/// Which copies of a name to replace.
+#[derive(Clone, Copy)]
+enum Which {
+    /// The last in SFAT order.
+    Last,
+    Every,
+}
+
+/// `sarc` with `which` copies of `name` holding `data`.
+fn replace(sarc: &[u8], name: &str, data: &[u8], which: Which) -> Result<Vec<u8>> {
     let r = Reader(sarc);
     let (base, mut nodes) = nodes(sarc)?;
     let named: Vec<usize> = nodes
@@ -138,7 +138,10 @@ fn replace(
         .map(|n| n.at)
         .collect();
     ensure!(!named.is_empty(), "SARC has no {name}");
-    let targets = pick(&named);
+    let targets = match which {
+        Which::Last => &named[named.len() - 1..],
+        Which::Every => &named[..],
+    };
     nodes.sort_by_key(|n| n.start);
     let mut out = r.bytes(0, base)?.to_vec();
     let mut tail = 0;

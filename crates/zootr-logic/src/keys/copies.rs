@@ -1,7 +1,7 @@
 //! What a copy of a dungeon's item is called: its map and compass, its key
 //! ring or small key, its boss key, a puzzle's silver rupee or pouch.
 
-use super::{BOSS, KeyMode, KeyModes, KeyPlace, SMALL, boss, ring};
+use super::{BOSS, KeyMode, KeyModes, KeyPlace, SMALL, boss_copy, ring};
 use crate::holders::silver;
 use crate::known::ItemName;
 use crate::names::Names;
@@ -10,7 +10,7 @@ use crate::names::Names;
 pub fn copied_as(item: &ItemName) -> Option<(&'static ItemName, KeyPlace)> {
     KeyPlace::all().find_map(|place| match place {
         _ if *item == ring(place) => Some((SMALL, place)),
-        KeyPlace::Dungeon(d) if d.boss_key() && *item == boss(d) => Some((BOSS, place)),
+        KeyPlace::Dungeon(d) if d.boss_key() && *item == boss_copy(d) => Some((BOSS, place)),
         _ => None,
     })
 }
@@ -93,7 +93,7 @@ mod tests {
             format!("<{}> Key Ring", forest.name())
         );
         assert_eq!(
-            named(keys::boss(forest)).unwrap(),
+            named(keys::boss_copy(forest)).unwrap(),
             format!("<{}> Boss Key", forest.name())
         );
         assert!(named(*item::HOOKSHOT).is_none());

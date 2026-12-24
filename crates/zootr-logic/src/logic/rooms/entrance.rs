@@ -4,7 +4,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
-use zootr_hook::starts::From;
+use zootr_hook::starts;
 
 use super::Part;
 use super::made::Made;
@@ -30,7 +30,7 @@ pub(super) fn of(
     // lands in. Rooms are shared by every seed, so never a rolled one.
     let vanilla = crate::entrances::Spawns::default();
     let start = (crate::return_start::starts(&vanilla).into_iter())
-        .filter(|s| matches!(s.from, From::Child | From::Adult))
+        .filter(|s| matches!(s.from, starts::Place::Child | starts::Place::Adult))
         .filter_map(|s| s.to)
         .filter(|to| to.map == node)
         .find_map(|to| arrivals.get(&spot(node, to.spot)).copied())

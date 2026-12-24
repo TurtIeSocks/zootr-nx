@@ -6,7 +6,7 @@ use anyhow::{Context, Result, ensure};
 use super::Need;
 use crate::known::{ItemName, Name};
 use crate::progressive::Lines;
-use crate::vocab::{ITEM_PREFIXES, held};
+use crate::vocab::{ITEM_PREFIXES, is_deed_id};
 
 /// Link holding each of `items`, once.
 #[cfg(any(test, feature = "fixture"))]
@@ -34,7 +34,7 @@ pub const MEDALLIONS: [&ItemName; 6] = {
 
 /// Whether `word` names an item, a boss defeat or a story event.
 pub(crate) fn names(word: &str) -> bool {
-    is_item(word) || held(word)
+    is_item(word) || is_deed_id(word)
 }
 
 fn is_item(word: &str) -> bool {
@@ -153,7 +153,7 @@ mod tests {
         // A key copy is the seed's own item, made as it's dealt.
         let missing: Vec<_> = used
             .iter()
-            .filter(|a| !known.contains(**a) && !held(a))
+            .filter(|a| !known.contains(**a) && !is_deed_id(a))
             .filter(|a| !crate::keys::is_shuffled(&ItemName::of(a)))
             .collect();
         assert!(missing.is_empty(), "not items: {missing:?}");

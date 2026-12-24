@@ -148,14 +148,12 @@ pub(super) fn short(schema: &[SettingDef], settings: &Settings, needs: &[Require
         let Subject::Setting(id) = r.id else {
             return super::randomized_in(schema, settings);
         };
-        let Some(needed) = schema.iter().find(|d| d.id == id) else {
-            return true;
-        };
+        let needed = super::def(id);
         if waits(schema, settings, needed) {
             return false;
         }
-        let default = needed.kind.default_value();
-        let pick = settings.get(id).unwrap_or(&default).as_str();
+        let value = needed.value(settings);
+        let pick = value.as_str();
         match (r.holds, r.not, r.is) {
             (Some(item), ..) => {
                 starting::Start::from_settings(settings).is_ok_and(|s| s.holds(item))
@@ -183,7 +181,7 @@ mod tests {
                 (Setting::DungeonRewards, rewards.into()),
                 (Setting::LinksPocket, pocket.into()),
             ]);
-            (toggles_on(&settings), randomized(&settings))
+            (words_on(&settings), randomized(&settings))
         };
         for pick in [
             LinksPocket::StoneOrMedallion,
@@ -219,7 +217,8 @@ mod tests {
             .collect();
         let (packs, needs): (Vec<_>, Vec<_>) =
             (needs.into_iter()).partition(|(id, _)| PACKS.contains(id));
-        assert_eq!(packs, PACKS.map(|p| (p, Requires::is(Sizes::Custom))));
+        let custom = Requires::is(Pick(Setting::PackSizes, Sizes::Custom.word()));
+        assert_eq!(packs, PACKS.map(|p| (p, custom)));
         // Each drops row's own rows wait for its Custom.
         let drops = [
             (Setting::DropSizes, DROP_AMMO.map(|(id, _)| id).to_vec()),

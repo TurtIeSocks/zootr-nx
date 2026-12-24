@@ -162,25 +162,28 @@ pub fn copied(item: &ItemName) -> Option<&'static ItemName> {
 
 /// The hook's keyed line for a chest dropping `item`'s copy in a seed with
 /// `lines`: its copy by number, then `item` once Link owns any pouch name
-/// that fires it ([`any`]).
+/// that fires it ([`owns_exp`]).
 pub fn line(item: &ItemName, lines: Lines) -> Option<Vec<(String, String)>> {
     let (bundle, fires) = need(item, lines)?;
     let copy = number(item)?.to_string();
-    Some(vec![(copy.clone(), copy), (bundle.to_string(), any(fires))])
+    Some(vec![
+        (copy.clone(), copy),
+        (bundle.to_string(), owns_exp(fires)),
+    ])
 }
 
 /// The BoolExp true once Link owns any of `fires`' [`pouches`], which the
 /// hook asks: listing them on every line would overflow its table.
-pub fn any(fires: &ItemName) -> String {
+pub fn owns_exp(fires: &ItemName) -> String {
     let row = NEEDS.iter().position(|(_, f)| *f == fires);
     format!("{IF}{}", row.expect("a row names what fires it"))
 }
 
-/// The BoolExp of each row's [`any`] in a seed with `lines`.
+/// The BoolExp of each row's [`owns_exp`] in a seed with `lines`.
 pub fn exps(lines: Lines) -> BTreeMap<String, Vec<Op>> {
     let needs = NEEDS.iter().filter_map(|(item, _)| need(item, lines));
     needs
-        .map(|(_, fires)| (any(fires), owns(fires, lines)))
+        .map(|(_, fires)| (owns_exp(fires), owns(fires, lines)))
         .collect()
 }
 
@@ -280,7 +283,7 @@ mod tests {
         };
         let arrows = item::T_BOX_ARROW_BUNDLE_SMALL;
         let line = line(arrows, Lines::default()).unwrap();
-        let fires = any(item::RANGE_BOW);
+        let fires = owns_exp(item::RANGE_BOW);
         let want = [("2", "2"), (arrows.get(), fires.as_str())];
         assert_eq!(line, want.map(|(d, p)| (d.to_owned(), p.to_owned())));
         assert!(copy(arrows, Lines::default()).unwrap().ends_with("02"));
@@ -386,8 +389,11 @@ mod tests {
             };
             Some(line(chus, lines)?.pop()?.1)
         };
-        assert_eq!(keyed(Bombchus::BombBag), Some(any(item::BOMB_BAG_SMALL)));
-        assert_eq!(keyed(Bombchus::Bag), Some(any(BOMBCHU_BAG_SMALL)));
+        assert_eq!(
+            keyed(Bombchus::BombBag),
+            Some(owns_exp(item::BOMB_BAG_SMALL))
+        );
+        assert_eq!(keyed(Bombchus::Bag), Some(owns_exp(BOMBCHU_BAG_SMALL)));
         assert_eq!(keyed(Bombchus::Free), None);
     }
 }

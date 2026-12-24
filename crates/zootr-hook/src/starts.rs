@@ -35,7 +35,7 @@ impl Doorway<'_> {
 /// What a start is for: an age anywhere else, or one map, with its boss
 /// doorway.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum From<'a> {
+pub enum Place<'a> {
     Child,
     Adult,
     Map(&'a str, Doorway<'a>),
@@ -67,7 +67,7 @@ impl<S: ?Sized> Copy for Arrival<'_, S> {}
 #[cfg(not(target_os = "none"))]
 #[derive(Clone, Copy, Debug)]
 pub struct StartSpec<'a> {
-    pub from: From<'a>,
+    pub from: Place<'a>,
     pub to: Option<Arrival<'a, str>>,
 }
 
@@ -119,9 +119,9 @@ pub fn bytes(starts: &[StartSpec], doors: &[u8]) -> Vec<u8> {
     list(&mut out, doors);
     for s in starts {
         let (kind, map, door) = match s.from {
-            From::Child => (CHILD, "", Doorway::default()),
-            From::Adult => (ADULT, "", Doorway::default()),
-            From::Map(map, door) => (MAP, map, door),
+            Place::Child => (CHILD, "", Doorway::default()),
+            Place::Adult => (ADULT, "", Doorway::default()),
+            Place::Map(map, door) => (MAP, map, door),
         };
         out.push(kind);
         name(&mut out, map);
@@ -299,15 +299,15 @@ mod tests {
 
     const STARTS: &[StartSpec] = &[
         StartSpec {
-            from: From::Child,
+            from: Place::Child,
             to: Some(to("FakeForest_Child", "FakeBed", true)),
         },
         StartSpec {
-            from: From::Adult,
+            from: Place::Adult,
             to: Some(to("FakeMarket_Adult", "FakePad", true)),
         },
         StartSpec {
-            from: From::Map(
+            from: Place::Map(
                 "FakeTemple",
                 Doorway {
                     rooms: &[7, 8],
@@ -317,7 +317,7 @@ mod tests {
             to: Some(to("FakeTemple", "FakeTemple_Entrance", false)),
         },
         StartSpec {
-            from: From::Map(
+            from: Place::Map(
                 "FakeCave",
                 Doorway {
                     rooms: &[4],
@@ -327,7 +327,7 @@ mod tests {
             to: Some(to("FakeCave", "FakeCave_Entrance", false)),
         },
         StartSpec {
-            from: From::Map(
+            from: Place::Map(
                 "FakeCollapse",
                 Doorway {
                     rooms: &[],

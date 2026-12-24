@@ -2,6 +2,7 @@
 //! and each setting's value as `id=value`.
 
 use std::ops::Deref;
+use std::sync::LazyLock;
 
 use super::*;
 
@@ -63,15 +64,17 @@ impl Extend<String> for Words {
 
 /// Every toggle that's on, by id, counting parents, and each setting's
 /// value as rules name it ([`value_word`]).
-pub fn toggles_on(settings: &Settings) -> Words {
+pub fn words_on(settings: &Settings) -> Words {
     let schema = schema();
     let settings = &super::with_picks(schema, settings);
-    let on = (schema.iter())
-        .filter(|d| is_on(schema, settings, d.id))
-        .map(|d| d.id.word().to_owned());
-    let values = (schema.iter()).filter_map(|d| {
+    let mut words = BTreeSet::new();
+    for d in schema {
+        let on = is_on(schema, settings, d.id);
+        if on {
+            words.insert(d.id.word().to_owned());
+        }
         let value = match &d.kind {
-            Kind::Toggle { .. } => [OFF, ON][usize::from(is_on(schema, settings, d.id))],
+            Kind::Toggle { .. } => [OFF, ON][usize::from(on)],
             Kind::Choice {
                 default,
                 options,
@@ -83,22 +86,22 @@ pub fn toggles_on(settings: &Settings) -> Words {
                 .unwrap_or(default),
             // Rules never read a number or a goal: the code that needs one
             // reads it.
-            Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => return None,
+            Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => continue,
         };
-        Some(value_word(d.id, value))
-    });
-    on.chain(values).collect()
+        words.insert(value_word(d.id, value));
+    }
+    Words(words)
 }
 
 /// `on` with the default value word of every setting it names no value
 /// for. A new game from settings names them all; one built by hand (a
 /// test's) reads the defaults, as `shuffle-jump=off`, for the rest.
 pub fn valued(on: &Words) -> Words {
+    static DEFAULTS: LazyLock<Words> = LazyLock::new(|| words_on(&Settings::new()));
     let id = |w: &str| w.split_once('=').map(|(id, _)| id.to_owned());
     let named: BTreeSet<String> = on.iter().filter_map(|w| id(w)).collect();
-    let defaults = toggles_on(&Settings::new()).0.into_iter();
-    let missing = defaults.filter(|w| id(w).is_some_and(|i| !named.contains(&i)));
-    on.iter().cloned().chain(missing).collect()
+    let missing = (DEFAULTS.iter()).filter(|w| id(w).is_some_and(|i| !named.contains(&i)));
+    on.iter().chain(missing).cloned().collect()
 }
 
 /// A toggle's value words.
@@ -113,7 +116,7 @@ pub fn value_word(id: impl Into<Id>, value: &str) -> String {
 
 /// Every word a rule may read after `setting:`: each toggle's id, and each
 /// setting's values ([`value_word`]).
-pub fn toggles() -> BTreeSet<String> {
+pub fn rule_words() -> BTreeSet<String> {
     let words = schema().iter().flat_map(|d| {
         let values: Vec<String> = match &d.kind {
             Kind::Toggle { .. } => {
@@ -138,20 +141,16 @@ pub fn toggles() -> BTreeSet<String> {
 /// Whether setting `id` is on: its own value or default, its parent's, or
 /// as every randomizer has it.
 pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: Setting) -> bool {
-    schema.iter().find(|d| d.id == id).is_some_and(|d| {
-        let own = match d.kind {
-            Kind::Toggle { default } => {
-                settings.get(id).and_then(Value::as_bool).unwrap_or(default)
-            }
-            Kind::Choice { .. }
-            | Kind::Inventory { .. }
-            | Kind::Number { .. }
-            | Kind::Goal { .. } => false,
-        };
-        own || d.parent.is_some_and(|p| is_on(schema, settings, p))
-            || super::forced(schema, settings).0.contains(&At::On(id))
-            || d.always && super::randomized_in(schema, settings)
-    })
+    let d = def(id);
+    let own = match d.kind {
+        Kind::Toggle { default } => settings.get(id).and_then(Value::as_bool).unwrap_or(default),
+        Kind::Choice { .. } | Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => {
+            false
+        }
+    };
+    own || d.parent.is_some_and(|p| is_on(schema, settings, p))
+        || super::forced(schema, settings).0.contains(&At::On(id))
+        || d.always && super::randomized_in(schema, settings)
 }
 
 #[cfg(test)]
@@ -166,8 +165,8 @@ mod tests {
         for at in [Enemies::None.at(), ChestSize::Big.at()] {
             let mut settings = Settings::new();
             settings.choose(at);
-            assert!(toggles_on(&settings).has(at), "{at}");
-            assert!(toggles().contains(&*at.word()), "{at}");
+            assert!(words_on(&settings).has(at), "{at}");
+            assert!(rule_words().contains(&*at.word()), "{at}");
         }
     }
 
@@ -180,7 +179,7 @@ mod tests {
         ] {
             let mut settings = Settings::new();
             settings.choose(at);
-            let on = toggles_on(&settings);
+            let on = words_on(&settings);
             assert!(on.has(at), "{at}");
             assert!(Words::of([at]).is_subset(&on), "{at}");
         }

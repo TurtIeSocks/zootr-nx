@@ -6,7 +6,7 @@ use crate::known::{ItemName, item};
 
 picks! {
     /// How much one of a supply gives, by its kind ([`crate::packs`]).
-    Sizes for Setting::PackSizes {
+    Sizes {
         /// As the game has it.
         Vanilla = "vanilla": "Vanilla";
         Sparse = "sparse": "Sparse";

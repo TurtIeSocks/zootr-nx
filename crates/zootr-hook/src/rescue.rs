@@ -4,7 +4,6 @@
 use core::sync::atomic::{AtomicU16, AtomicU32, AtomicU64};
 
 use crate::saved::{self, Saved, String64};
-use crate::{LIST, Shared};
 
 /// A map change in GameData: the map, the arrival point, the arrival event.
 pub type Change = [Saved<String64>; 3];
@@ -46,7 +45,7 @@ pub const TOLD: &[u8] = b"Rando_Rescued\0";
 /// event within a frame or two on the Mac, but a slow runner took past a
 /// second (#966), and a stuck one never starts, so waiting longer costs a
 /// real rescue little.
-pub const STUCK_MS: u64 = 5000;
+const STUCK_MS: u64 = 5000;
 /// And how many of the game's frames it must outlive the load by. The
 /// arrival's sequence waits up to 120 frames for the point that starts the
 /// event, and a rescue inside that wait is lost: the sequence goes on
@@ -58,7 +57,7 @@ pub const STUCK_MS: u64 = 5000;
 ///
 /// Never count Link's updates instead: in that black they run about 50
 /// times a frame.
-pub const STUCK_FRAMES: u32 = 180;
+const STUCK_FRAMES: u32 = 180;
 
 /// What Link's update sees.
 #[derive(Clone, Copy, Debug, Default)]
@@ -156,10 +155,6 @@ pub enum Stage {
     /// Back: show the message.
     Tell = 4,
 }
-
-/// Where the watch's stage word sits in `main`.
-pub const STAGE: u32 =
-    LIST + (core::mem::offset_of!(Shared, rescue) + core::mem::offset_of!(Watch, stage)) as u32;
 
 /// What the hook keeps between Link's updates, all zeros at boot.
 #[repr(C)]

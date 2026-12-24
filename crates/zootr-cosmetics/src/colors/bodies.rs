@@ -311,7 +311,7 @@ pub(super) fn land(
 
 /// Whether a seed can redraw a mod's texture file `data`.
 pub(super) fn redraws(data: &[u8]) -> bool {
-    ounce_formats::format(data).is_ok_and(ounce_formats::redraws)
+    ounce_formats::texture_format(data).is_ok_and(ounce_formats::redraws)
 }
 
 /// The textures `palette` lands on by material in the models the layered

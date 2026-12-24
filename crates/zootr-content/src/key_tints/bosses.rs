@@ -8,7 +8,7 @@ use super::{BOSS_LOOK, copy, key_color, uncounted};
 use crate::actors::Tables;
 use crate::copies::AnswersTo;
 use crate::dungeon::Dungeon;
-use crate::keys::{BOSS, KeyPlace, boss};
+use crate::keys::{BOSS, KeyPlace, boss_copy};
 use crate::paint::Host;
 
 /// Ganon's Castle's boss key copy alone, for its goal to give
@@ -21,7 +21,7 @@ pub fn write_castle(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables
         builder,
         tables,
         &ActorPack::load(romfs, BOSS)?,
-        &boss(Dungeon::GanonsCastle),
+        &boss_copy(Dungeon::GanonsCastle),
         &model,
         AnswersTo::Itself,
     )?;

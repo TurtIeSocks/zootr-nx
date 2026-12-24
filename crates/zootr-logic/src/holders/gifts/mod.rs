@@ -265,7 +265,7 @@ mod tests {
         );
         assert_eq!(dealt(&[Setting::NpcGifts]), house.len() - 1);
         assert_eq!(dealt(&[Setting::HundredTokenReward]), 0);
-        let defaults = crate::settings::toggles_on(&Default::default());
+        let defaults = crate::settings::words_on(&Default::default());
         assert!(!defaults.has(Setting::HundredTokenReward));
     }
 }

@@ -13,6 +13,7 @@ use crate::ammo::BOMBCHU_BAGS;
 use crate::buildings::{self, BUILDINGS};
 use crate::gamedata::got_flag;
 use crate::grid::{self, Held, Section};
+use crate::grid::{NUT_BAGS, STICK_BAGS};
 use crate::known::{FlagName, ItemName, flag, item};
 use crate::pouch::Pouch;
 use crate::saved::{self, MAX_HEARTS, RUPEES};
@@ -32,7 +33,7 @@ pub const ARSENAL: &str = "arsenal";
 /// What [`ARSENAL`] holds of each item, beside every building's key, the
 /// heart containers and the biggest wallet's rupees.
 #[rustfmt::skip]
-const GEAR: &[(Item, i32)] = &[
+const KIT: &[(Item, i32)] = &[
     (Item::KokiriSword, 1), (Item::MasterSword, 1), (Item::BiggoronsSword, 1),
     (Item::DekuShield, 1), (Item::HylianShield, 1), (Item::MirrorShield, 1),
     (Item::GoronTunic, 1), (Item::ZoraTunic, 1), (Item::IronBoots, 1), (Item::HoverBoots, 1), (Item::RocsFeather, 1),
@@ -88,24 +89,8 @@ pub const RUPEE_WORD: &str = "rupees";
 /// bag held from the start marks its ammo got, or the menu hides the slot
 /// and the first pickup shows its first-time text, as though no bag were
 /// held.
-const BAGGED: [(&ItemName, [&ItemName; 3]); 2] = [
-    (
-        item::DEKU_NUT,
-        [
-            item::NUT_BAG_SMALL,
-            item::NUT_BAG_MEDIUM,
-            item::NUT_BAG_LARGE,
-        ],
-    ),
-    (
-        item::DEKU_STICK,
-        [
-            item::STICK_BAG_SMALL,
-            item::STICK_BAG_MEDIUM,
-            item::STICK_BAG_LARGE,
-        ],
-    ),
-];
+const BAGGED: [(&ItemName, [&ItemName; 3]); 2] =
+    [(item::DEKU_NUT, NUT_BAGS), (item::DEKU_STICK, STICK_BAGS)];
 
 /// Set as the child plays for Bonooru. Until then the adult's playing is
 /// free play to him.
@@ -123,6 +108,13 @@ const ALWAYS: [&ItemName; 1] = [item::WALLET_SMALL];
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(transparent, rename = "StartInventory")]
 pub struct Start(pub BTreeMap<String, i32>);
+
+/// As a setting holds it.
+impl From<&Start> for serde_json::Value {
+    fn from(start: &Start) -> Self {
+        serde_json::to_value(start).expect("a start is plain words and counts")
+    }
+}
 
 impl Start {
     /// So many of each of `items`, as a saved start holds them, for tests.
@@ -223,12 +215,17 @@ impl Start {
         self.add_word(item.word(), n)
     }
 
+    /// [`Self::add_word`] for each of `words`, but [`NONE`].
+    pub fn add_words(&mut self, words: &[(String, i32)]) -> Result<()> {
+        (words.iter().filter(|(w, _)| w != NONE)).try_for_each(|(w, n)| self.add_word(w, *n))
+    }
+
     /// [`Self::add`] for any word `--start` takes: an item's, a count of
     /// hearts or rupees, a progressive line's or [`ARSENAL`].
     pub fn add_word(&mut self, word: &str, n: i32) -> Result<()> {
         if word == ARSENAL {
             let keys = BUILDINGS.iter().map(|b| (b.item, 1));
-            (GEAR.iter().copied().chain(keys)).try_for_each(|(i, n)| self.add(i, n))?;
+            (KIT.iter().copied().chain(keys)).try_for_each(|(i, n)| self.add(i, n))?;
             self.add_word(HEARTS, CONTAINERS)?;
             return self.add_word(RUPEE_WORD, crate::prices::MOST);
         }
@@ -256,7 +253,7 @@ impl Start {
             .levels
             .iter()
             .filter_map(|&(_, pouch)| Item::from_slot(pouch));
-        let levels: Vec<_> = levels.filter(|i| parse(i.word()).is_ok()).collect();
+        let levels: Vec<_> = levels.filter(|i| startable(i.word()).is_ok()).collect();
         let fits = usize::try_from(n).is_ok_and(|n| (1..=levels.len()).contains(&n));
         if !fits {
             bail!(
@@ -550,7 +547,7 @@ mod tests {
         s.add_word(ARSENAL, 1).unwrap();
         s.check().unwrap();
         assert!(!s.0.contains_key(ARSENAL));
-        for &(item, n) in GEAR {
+        for &(item, n) in KIT {
             assert_eq!(s.count(item), n, "{item}");
         }
         assert!(BUILDINGS.iter().all(|b| s.holds(b.item)));

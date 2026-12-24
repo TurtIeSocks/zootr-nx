@@ -1,5 +1,5 @@
-//! Work spread over every core, for the independent jobs a seed is made
-//! of: blocks to encode, files to read and parse, files to compress.
+//! Work spread over every core, for independent jobs: blocks to encode,
+//! files to read and parse, files to compress.
 
 use std::num::NonZero;
 use std::sync::OnceLock;

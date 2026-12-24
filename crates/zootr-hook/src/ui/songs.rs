@@ -259,7 +259,7 @@ pub const SETTLE_MS: u64 = 150;
 pub const HOLD_MS: u64 = 100;
 pub const GAP_MS: u64 = 100;
 /// How long the book may take to close before the hook gives up.
-pub const CLOSE_MS: u64 = 1000;
+const CLOSE_MS: u64 = 1000;
 
 /// Every button: none reaches the game while the notes go in.
 const ALL: Buttons = Buttons(u32::MAX);
