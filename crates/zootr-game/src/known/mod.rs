@@ -65,9 +65,11 @@ pub use ours::{is_ours, ours};
 
 /// The dump the names come from.
 static ROMFS: OnceLock<Romfs> = OnceLock::new();
-/// Each tier's names by hash, once read.
-static TABLES: [OnceLock<HashMap<u64, &'static str>>; dump::TIERS] =
-    [const { OnceLock::new() }; dump::TIERS];
+/// Each tier's names, once read.
+static TABLES: [OnceLock<Table>; dump::TIERS] = [const { OnceLock::new() }; dump::TIERS];
+
+/// A tier's names by hash, else why they couldn't be read.
+type Table = std::result::Result<HashMap<u64, &'static str>, String>;
 
 #[cfg(any(test, feature = "fixture"))]
 thread_local! {
@@ -122,9 +124,34 @@ fn seen(hash: u64, read: impl FnOnce() -> Option<&'static str>) -> Option<&'stat
     Some(name)
 }
 
+/// The dump the names come from, once one is found.
+fn romfs() -> Option<&'static Romfs> {
+    #[cfg(any(test, feature = "fixture"))]
+    if ROMFS.get().is_none() {
+        // Tests read names whichever runs first: open the dev dump if there is one.
+        let _ = crate::game::dev_dump();
+    }
+    ROMFS.get()
+}
+
+/// `cell`'s names, read by `read` the first time. A failure is kept too: it
+/// is told again, never read again, and never taken for a tier of no names.
+fn kept(
+    cell: &OnceLock<Table>,
+    read: impl FnOnce() -> anyhow::Result<HashMap<u64, &'static str>>,
+) -> std::result::Result<&HashMap<u64, &'static str>, &str> {
+    let table = cell.get_or_init(|| {
+        read()
+            .map_err(|e| format!("{e:#}"))
+            .inspect_err(|e| log::warn!("reading the game's names: {e}"))
+    });
+    table.as_ref().map_err(String::as_str)
+}
+
 /// The name hashed `hash`, reading each tier of the dump on first use
 /// until one has it. Our own items ([`ours`]) answer without a dump.
-/// `None` before any dump is found, or when none has it.
+/// `None` before any dump is found, or when none has it. Panics on a tier
+/// that can't be read, which may hold it.
 fn listed(hash: u64) -> Option<&'static str> {
     const EMPTY: u64 = self::hash("");
     if hash == EMPTY {
@@ -137,18 +164,10 @@ fn listed(hash: u64) -> Option<&'static str> {
     if UNOPENED.get() {
         return None;
     }
-    #[cfg(any(test, feature = "fixture"))]
-    if ROMFS.get().is_none() {
-        // Tests read names whichever runs first: open the dev dump if there is one.
-        let _ = crate::game::dev_dump();
-    }
-    let romfs = ROMFS.get()?;
-    TABLES.iter().enumerate().find_map(|(tier, table)| {
-        let table = table.get_or_init(|| {
-            dump::load(romfs, tier)
-                .inspect_err(|e| log::warn!("reading the game's names: {e:#}"))
-                .unwrap_or_default()
-        });
+    let romfs = romfs()?;
+    TABLES.iter().enumerate().find_map(|(tier, cell)| {
+        let table = kept(cell, || dump::load(romfs, tier))
+            .unwrap_or_else(|e| panic!("reading the game's names: {e}"));
         table.get(&hash).copied()
     })
 }
@@ -158,10 +177,14 @@ pub fn is_dump_name(text: &str) -> bool {
     ours::hashed(hash(text)).is_none() && listed(hash(text)) == Some(text)
 }
 
-/// Whether the open dump's names can be read. [`is_dump_name`] says `false`
-/// to every word when they can't, which a guard must not take for clean.
+/// Whether every tier of the open dump's names can be read. A guard must
+/// not take a dump it can't read for a clean checkout.
 pub fn names_loaded() -> bool {
-    listed(item::BOMB.0.0).is_some()
+    let read = romfs().is_some_and(|romfs| {
+        let mut tiers = TABLES.iter().enumerate();
+        tiers.all(|(tier, cell)| kept(cell, || dump::load(romfs, tier)).is_ok())
+    });
+    read && listed(item::BOMB.0.0).is_some()
 }
 
 impl Name {
@@ -281,6 +304,17 @@ mod tests {
             .map(|(list, ident, _)| format!("{list}::{ident}"))
             .collect();
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// A tier that can't be read says so, and isn't read again, rather
+    /// than standing as a dump with no names.
+    #[test]
+    fn a_tier_that_fails_to_load_is_told_not_kept_empty() {
+        let cell = OnceLock::new();
+        let first = kept(&cell, || anyhow::bail!("FakeFile is cut short")).map(|t| t.len());
+        assert_eq!(first, Err("FakeFile is cut short"));
+        let again = kept(&cell, || panic!("read twice")).map(|t| t.len());
+        assert_eq!(again, Err("FakeFile is cut short"));
     }
 
     #[test]
