@@ -12,6 +12,9 @@ use crate::known::field;
 /// game doesn't know stands (live, 2026-12-15).
 pub const NEVER: &str = "ZootrNever";
 
+/// The field a placement waits in to stand.
+pub const PRESENCE: &str = "Presence";
+
 /// [`actors`], to change.
 pub fn actors_mut(root: &mut Byml) -> Result<&mut [Byml]> {
     Ok(actor_list(root)?.map_or(&mut [], Vec::as_mut_slice))
@@ -82,12 +85,12 @@ pub fn gate_eager(actor: &mut Byml, flag: &str, negated: bool) -> Result<()> {
 
 fn presence(actor: &mut Byml, flag: &str, negated: bool, lazy: bool) -> Result<()> {
     let map = actor.as_mut_map()?;
-    ensure!(!map.contains_key("Presence"), "{flag}: already gated");
+    ensure!(!map.contains_key(PRESENCE), "{flag}: already gated");
     let mut presence = BymlMap::default();
     presence.insert(field::FLAG_NAME.get().into(), Byml::String(flag.into()));
     presence.insert(field::IS_CHECK_LAZY.get().into(), Byml::Bool(lazy));
     presence.insert(field::IS_NEGATION.get().into(), Byml::Bool(negated));
-    map.insert("Presence".into(), Byml::Map(presence));
+    map.insert(PRESENCE.into(), Byml::Map(presence));
     Ok(())
 }
 
@@ -115,6 +118,6 @@ pub fn triple(v: [f32; 3]) -> Byml {
 /// Takes `actor` out of its map, whatever it stood on before. It stays
 /// placed, since logic graphs, groups and links name it by hash.
 pub fn take_out(actor: &mut Byml) -> Result<()> {
-    actor.as_mut_map()?.remove("Presence");
+    actor.as_mut_map()?.remove(PRESENCE);
     gate(actor, NEVER, false)
 }

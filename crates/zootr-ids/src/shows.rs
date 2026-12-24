@@ -159,7 +159,7 @@ pub fn gate(
     lazy: impl Fn(&str) -> bool,
 ) -> Result<bool> {
     each_placed(root, gates, |actor, _, gate| {
-        actor.as_mut_map()?.remove("Presence");
+        actor.as_mut_map()?.remove(checks::PRESENCE);
         let read = match checks::str_field(actor, checks::GYAML).is_some_and(&lazy) {
             true => checks::gate,
             false => checks::gate_eager,
@@ -172,7 +172,7 @@ pub fn gate(
 /// before. Whether `root`, a map's doc, changed.
 pub fn repoint(root: &mut Byml, flags: &HashMap<u64, String>) -> Result<bool> {
     each_placed(root, flags, |actor, hash, flag| {
-        let presence = actor.as_mut_map()?.get_mut("Presence");
+        let presence = actor.as_mut_map()?.get_mut(checks::PRESENCE);
         let presence = presence.with_context(|| format!("{hash} isn't gated"))?;
         let name = field::FLAG_NAME.get().into();
         (presence.as_mut_map()?).insert(name, Byml::String(flag.as_str().into()));
