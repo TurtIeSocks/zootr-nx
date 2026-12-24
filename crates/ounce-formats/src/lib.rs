@@ -66,7 +66,7 @@ pub use bfres::{
     skinned_lods, triangles, unpack, vertices, weights,
 };
 pub use bntx::{
-    Texture, format, layers, levels, recolor, redraw, redraw_named, redraws, repaint,
+    Texture, layers, levels, recolor, redraw, redraw_named, redraws, repaint, texture_format,
     texture_named, textures, textures_named, top_level,
 };
 pub use byml_doc::BymlDoc;

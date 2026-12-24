@@ -111,7 +111,7 @@ pub(super) fn bounds(romfs: &Romfs, game: &Path, path: &str, pose: Option<&[f32]
         if path.contains(".bntx") {
             let (top, format) = (
                 ounce_formats::top_level(data)?,
-                ounce_formats::format(data)?,
+                ounce_formats::texture_format(data)?,
             );
             let redraws = ounce_formats::redraws(format);
             println!(

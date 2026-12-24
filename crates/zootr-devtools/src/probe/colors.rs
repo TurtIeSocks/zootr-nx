@@ -32,7 +32,7 @@ pub(super) fn materials(romfs: &Romfs, game: &Path, model: &str) -> Result<()> {
 /// `probe textures`.
 pub(super) fn textures(romfs: &Romfs, game: &Path, file: &str, out: Option<&Path>) -> Result<()> {
     let data = load(romfs, game, file, file, "texture file")?;
-    let format = ounce_formats::format(&data)?;
+    let format = ounce_formats::texture_format(&data)?;
     let redraws = ounce_formats::redraws(format);
     for t in ounce_formats::textures(&data)? {
         println!(

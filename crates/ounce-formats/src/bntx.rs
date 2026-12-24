@@ -261,7 +261,7 @@ fn first(data: &[u8]) -> Result<usize> {
 }
 
 /// A file's first texture's format, as its BRTI stores it.
-pub fn format(data: &[u8]) -> Result<u32> {
+pub fn texture_format(data: &[u8]) -> Result<u32> {
     Ok(Info::read(data, first(data)?)?.format)
 }
 
@@ -761,9 +761,9 @@ mod tests {
     fn more_levels_than_any_size_has_are_refused() {
         let mut data = rgba8_file();
         data[0x56] = 16;
-        assert!(format(&data).is_ok());
+        assert!(texture_format(&data).is_ok());
         data[0x56] = 70;
-        assert!(format(&data).is_err());
+        assert!(texture_format(&data).is_err());
     }
 
     #[test]

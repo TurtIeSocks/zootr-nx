@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 
 use ounce_formats::vec3::bounds;
 use ounce_formats::{
-    Lod, Texture, Vertex, bones, format, lods, pack, positions, redraw, rename, replace_mesh_like,
-    top_level, unpack,
+    Lod, Texture, Vertex, bones, lods, pack, positions, redraw, rename, replace_mesh_like,
+    texture_format, top_level, unpack,
 };
 use ounce_romfs::{ModBuilder, Romfs};
 
@@ -279,7 +279,7 @@ const BC4: u32 = 0x1d;
 /// grey where it holds only red (BC4).
 fn resample(data: &[u8], w: usize, h: usize) -> Result<Vec<u8>> {
     let top = top_level(data)?;
-    let red_only = format(data)? >> 8 == BC4;
+    let red_only = texture_format(data)? >> 8 == BC4;
     let mut out = Vec::with_capacity(w * h * 4);
     for y in 0..h {
         for x in 0..w {

@@ -419,7 +419,7 @@ pub(super) fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Re
         }
         match ounce_formats::textures(data) {
             Ok(all) => {
-                let redrawn = match ounce_formats::format(data) {
+                let redrawn = match ounce_formats::texture_format(data) {
                     Ok(f) if ounce_formats::redraws(f) => format!("format {f:#06x}, redrawable"),
                     Ok(f) => format!("format {f:#06x}, not redrawable"),
                     Err(e) => format!("format unread: {e:#}"),
