@@ -29,7 +29,7 @@ macro_rules! text {
 
         impl fmt::Display for $Kind {
             fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str(self.get())
+                f.pad(self.get())
             }
         }
 
@@ -240,6 +240,13 @@ mod tests {
         assert!(HILL.get().starts_with('#'));
         assert!(*HILL == *HILL.get() && **HILL == HILL.to_string());
         assert!(*HILL != *Name(hash("FakeDale")).get());
+    }
+
+    #[test]
+    fn a_name_fills_the_column_its_text_would() {
+        let text = HILL.get();
+        assert_eq!(format!("{HILL:<30}|"), format!("{text:<30}|"));
+        assert_eq!(format!("{:>30}", HILL.name()), format!("{text:>30}"));
     }
 
     #[test]
