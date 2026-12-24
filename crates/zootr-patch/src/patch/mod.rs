@@ -16,7 +16,7 @@ use crate::progressive::Lines;
 mod files;
 mod rooms;
 pub use files::{
-    Built, EXEFS, SeedTable, carries_table, exefs, install, remove, remove_cheat, split,
+    Built, EXEFS, SeedTable, carries_table, exefs, gone, install, remove, remove_cheat, split,
 };
 pub use rooms::needs;
 use rooms::{Code, Linked};

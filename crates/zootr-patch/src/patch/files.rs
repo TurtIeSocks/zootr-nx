@@ -347,7 +347,12 @@ pub fn remove_cheat(mod_dir: &Path) -> Result<()> {
 
 /// Delete `path` if it's there.
 fn take(path: &Path) -> Result<()> {
-    match std::fs::remove_file(path) {
+    gone(std::fs::remove_file(path), path)
+}
+
+/// `removed`, the removal of `path`, done when it was already gone.
+pub fn gone(removed: std::io::Result<()>, path: &Path) -> Result<()> {
+    match removed {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
             Err(e).with_context(|| format!("removing {}", path.display()))
         }

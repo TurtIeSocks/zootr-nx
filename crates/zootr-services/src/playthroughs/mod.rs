@@ -40,6 +40,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zootr_game::clock::now;
 use zootr_game::rng::{Rng, time_seed};
+use zootr_patch::patch::gone;
 
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
@@ -562,12 +563,7 @@ impl Runs {
         if let Some(seed) = run.seed_id() {
             self.forget_seed(seed, history)?;
         }
-        match std::fs::remove_dir_all(&folder) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                Err(e).with_context(|| format!("removing {}", folder.display()))
-            }
-            _ => Ok(()),
-        }
+        gone(std::fs::remove_dir_all(&folder), &folder)
     }
 
     /// Removes History entry `seed` from `history`, a run having let go of

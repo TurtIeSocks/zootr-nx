@@ -12,7 +12,7 @@ use crate::config::Target;
 use ounce_romfs::copy_mod;
 use zootr_game::game::Release;
 use zootr_game::progress::{self, Run, Step, Stopped, TookOff};
-use zootr_patch::patch;
+use zootr_patch::patch::{self, gone};
 use zootr_seed::generate::{STAMP, Stamp, keeps};
 
 mod job;
@@ -239,16 +239,6 @@ fn take_off_one(t: &Target) -> Result<()> {
         line.remove(t.control.as_deref())?;
     }
     Ok(())
-}
-
-/// `removed`, the removal of `path`, done when it was already gone.
-fn gone(removed: std::io::Result<()>, path: &Path) -> Result<()> {
-    match removed {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(e).with_context(|| format!("removing {}", path.display()))
-        }
-        _ => Ok(()),
-    }
 }
 
 #[cfg(test)]
