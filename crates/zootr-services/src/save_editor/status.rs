@@ -141,6 +141,11 @@ const FIELDS: &[Spec] = &[
     number(Counters, "Giant's Knife hits left", saved::KNIFE_HITS, 1),
 ];
 
+/// The most rupees `save`'s wallet holds.
+pub(super) fn wallet_cap(pouch: &Pouch, save: &Save) -> Option<i32> {
+    pouch.cap_of_bag(item::WALLET_SMALL, save)
+}
+
 /// Every field `save` holds, read from it, with `pouch` saying what the
 /// wallet allows.
 pub fn status(gd: &GameData, pouch: &Pouch, save: &Save) -> Vec<StatusField> {
@@ -160,7 +165,7 @@ pub fn status(gd: &GameData, pouch: &Pouch, save: &Save) -> Vec<StatusField> {
                 h if h == saved::MAX_HEARTS.id() => Some(MAX_HEARTS),
                 h if h == saved::HEARTS.id() => savefile::read(save, saved::MAX_HEARTS),
                 h if h == saved::MAGIC.id() => savefile::read(save, saved::MAX_MAGIC),
-                h if h == saved::RUPEES.id() => pouch.cap_of_bag(item::WALLET_SMALL, save),
+                h if h == saved::RUPEES.id() => wallet_cap(pouch, save),
                 _ => None,
             };
             let over = max
