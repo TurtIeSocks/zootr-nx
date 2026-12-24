@@ -4,14 +4,14 @@ use super::call::{FAIRY, FISHING, GET, GET_QUIETLY, HAND_OVER, POUCH_GRANT, call
 use super::givers::*;
 use super::{Call, Gift, How, Merchant, Payer, Song};
 use crate::known::{
-    FlagName, FlowName, ItemName, MapName, actor, entry, flag, flow, item, map, scene,
+    AreaName, FlagName, FlowName, ItemName, actor, area, entry, flag, flow, item, scene,
 };
 use crate::settings::{At, Beans, DungeonRewards, Frogs, LinksPocket, Setting};
 
 /// An NPC's gift the game marks `found` for.
 const fn npc(
     flow: &'static FlowName,
-    area: &'static MapName,
+    area: &'static AreaName,
     giver: &'static str,
     item: &'static ItemName,
     call: &'static [Call],
@@ -29,7 +29,7 @@ const fn npc(
 /// An NPC's gift the game marks with nothing of its own.
 const fn unmarked(
     flow: &'static FlowName,
-    area: &'static MapName,
+    area: &'static AreaName,
     giver: &'static str,
     item: &'static ItemName,
     call: &'static [Call],
@@ -50,7 +50,7 @@ const fn frogs_heart(giver: &'static str, call: &'static [Call], found: &'static
         setting: Some(Frogs::HeartPieces.at()),
         ..npc(
             flow::MINI_GAME_FROG_TENORS,
-            map::ZORA_RIVER,
+            area::ZORA_RIVER,
             giver,
             HEART,
             call,
@@ -65,7 +65,7 @@ const fn frogs_heart(giver: &'static str, call: &'static [Call], found: &'static
 const fn frogs(giver: &'static str, song: Song) -> Gift {
     Gift {
         flow: flow::MINI_GAME_FROG_TENORS,
-        area: map::ZORA_RIVER,
+        area: area::ZORA_RIVER,
         giver,
         item: item::OBJ_RUPEE_PURPLE,
         how: How::Frogs { song },
@@ -76,7 +76,7 @@ const fn frogs(giver: &'static str, song: Song) -> Gift {
 /// A step of the adult trade chain, given for the item shown.
 const fn trade(
     flow: &'static FlowName,
-    area: &'static MapName,
+    area: &'static AreaName,
     giver: &'static str,
     item: &'static ItemName,
     call: &'static [Call],
@@ -91,7 +91,7 @@ const fn trade(
 /// no lesson.
 const fn song(
     flow: &'static FlowName,
-    area: &'static MapName,
+    area: &'static AreaName,
     giver: &'static str,
     item: &'static ItemName,
 ) -> Gift {
@@ -109,7 +109,7 @@ const fn song(
 /// that scene's played flag.
 const fn reward(
     flow: &'static FlowName,
-    area: &'static MapName,
+    area: &'static AreaName,
     giver: &'static str,
     item: &'static ItemName,
     found: &'static FlagName,
@@ -130,7 +130,7 @@ const fn reward(
 pub const GIFTS: [Gift; 98] = [
     Gift {
         flow: scene::KOKIRI_0155,
-        area: map::KOKIRI_FOREST,
+        area: area::KOKIRI_FOREST,
         giver: "Saria",
         item: item::OCARINA_FAIRY,
         how: How::InPlace,
@@ -138,7 +138,7 @@ pub const GIFTS: [Gift; 98] = [
     },
     Gift {
         flow: scene::MELODY_GET_TIME,
-        area: map::HYRULE_FIELD,
+        area: area::HYRULE_FIELD,
         giver: "Zelda",
         item: item::OCARINA_TIME,
         how: How::Cut {
@@ -148,7 +148,7 @@ pub const GIFTS: [Gift; 98] = [
     },
     npc(
         actor::NPC_SKULL_KID_CHILD.flow(),
-        map::LOST_WOOD,
+        area::LOST_WOOD,
         "Skull Kid",
         HEART,
         &[GET_QUIETLY],
@@ -156,7 +156,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         actor::NPC_SKULL_KID_CHILD_02.flow(),
-        map::LOST_WOOD,
+        area::LOST_WOOD,
         "Skull Kid's Memory Game",
         HEART,
         &[GET_QUIETLY],
@@ -166,7 +166,7 @@ pub const GIFTS: [Gift; 98] = [
     // the one Link holds, so a moved gift goes straight to its Medium call.
     npc(
         scene::LOST_WOOD_0040,
-        map::LOST_WOOD,
+        area::LOST_WOOD,
         "Lost Woods target",
         item::BULLET_BAG_MEDIUM,
         &[get(entry::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
@@ -174,7 +174,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::LOST_WOOD_SCRUB_FOREST_STAGE_ELDER_SKULL_MASK_FIRST,
-        map::LOST_WOOD,
+        area::LOST_WOOD,
         "Deku Theater: Skull Mask",
         item::STICK_BAG_MEDIUM,
         &[get(entry::GET_IN_EVENT_NOT_TURN)],
@@ -182,7 +182,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::LOST_WOOD_SCRUB_FOREST_STAGE_ELDER_TRUE_MASK_FIRST,
-        map::LOST_WOOD,
+        area::LOST_WOOD,
         "Deku Theater: Mask of Truth",
         item::NUT_BAG_MEDIUM,
         &[get(entry::GET_IN_EVENT_NOT_TURN)],
@@ -200,7 +200,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::SUB_EVENT_FIND_RICHARD,
-        map::MARKET,
+        area::MARKET,
         "Richard's Owner",
         HEART,
         &[HAND_OVER],
@@ -208,7 +208,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     unmarked(
         actor::NPC_HYLIA_048_BOTTLE_SHOP.flow(),
-        map::MARKET,
+        area::MARKET,
         "Poe collector",
         item::BOTTLE,
         &[get(entry::GET_IN_EVENT_POESHOP)],
@@ -219,7 +219,7 @@ pub const GIFTS: [Gift; 98] = [
     // once and this call runs once.
     unmarked(
         actor::NPC_HYLIA_048_BOTTLE_SHOP.flow(),
-        map::MARKET,
+        area::MARKET,
         "Poe collector: 1000 points",
         item::OBJ_RUPEE_GOLD,
         &[get(entry::GET_IN_EVENT_POESHOP)],
@@ -228,7 +228,7 @@ pub const GIFTS: [Gift; 98] = [
     // rocks around him, then sets his paid Bool.
     npc(
         actor::NPC_KOKIRI_008_CHILD.flow(),
-        map::KOKIRI_FOREST,
+        area::KOKIRI_FOREST,
         "Kokiri rock clearing",
         item::OBJ_RUPEE_BLUE,
         &[get(entry::GET_IN_EVENT_NOT_TURN)],
@@ -238,7 +238,7 @@ pub const GIFTS: [Gift; 98] = [
     // either of his talks, each setting the same Bool.
     npc(
         actor::NPC_KOKIRI_005_CHILD.flow(),
-        map::KOKIRI_FOREST,
+        area::KOKIRI_FOREST,
         "Kokiri yard weeding",
         item::OBJ_RUPEE_BLUE,
         &[get(entry::GET_IN_EVENT_NOT_TURN)],
@@ -249,7 +249,7 @@ pub const GIFTS: [Gift; 98] = [
     // call, which names its own rupee, so it stays vanilla.
     Gift {
         flow: actor::NPC_HYLIA_RUNNING_MAN_ADULT.flow(),
-        area: map::GERUDO_VALLEY,
+        area: area::GERUDO_VALLEY,
         giver: "Running man's race",
         item: item::OBJ_RUPEE_PURPLE,
         how: How::Calls {
@@ -262,7 +262,7 @@ pub const GIFTS: [Gift; 98] = [
     },
     npc(
         potion::FLOW,
-        map::MARKET,
+        area::MARKET,
         "Potion shop bottle",
         item::BOTTLE,
         potion::CALL,
@@ -270,7 +270,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         actor::NPC_HYLIA_001_ADULT.flow(),
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "Man on the Roof",
         HEART,
         &[GET],
@@ -278,7 +278,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         actor::NPC_HYLIA_045_CHILD.flow(),
-        map::HYRULE_FIELD,
+        area::HYRULE_FIELD,
         "Lake Scientist",
         HEART,
         &[HAND_OVER],
@@ -286,7 +286,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINIGAME_CATCH_CUCCO,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "Anju",
         item::BOTTLE,
         &[HAND_OVER],
@@ -296,7 +296,7 @@ pub const GIFTS: [Gift; 98] = [
     // milk sale fill an empty one, and stay milk.
     npc(
         cucco::FLOW,
-        map::HYRULE_FIELD,
+        area::HYRULE_FIELD,
         "Talon's cuccos",
         cucco::MILK,
         cucco::CALL,
@@ -304,7 +304,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         scene::FAIRY_FOUNTAIN_POWER,
-        map::HYRULE_CASTLE,
+        area::HYRULE_CASTLE,
         "Great Fairy of Power",
         item::FAIRY_BLESS_MP,
         &[FAIRY],
@@ -312,7 +312,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         scene::FAIRY_FOUNTAIN_DIN,
-        map::DEATH_MOUNTAIN_TRAIL,
+        area::DEATH_MOUNTAIN_TRAIL,
         "Great Fairy of Din",
         item::DIN_FIRE,
         &[get(entry::GET_IN_EVENT_GREAT_FAIRY_DIN)],
@@ -320,7 +320,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         scene::FAIRY_FOUNTAIN_FRORE,
-        map::ZORA_FOUNTAIN,
+        area::ZORA_FOUNTAIN,
         "Great Fairy of Farore",
         item::FARORE_WIND,
         &[FAIRY],
@@ -328,7 +328,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         scene::FAIRY_FOUNTAIN_WISDOM,
-        map::DEATH_MOUNTAIN_CRATER,
+        area::DEATH_MOUNTAIN_CRATER,
         "Great Fairy of Wisdom",
         item::FAIRY_BLESS_MP_DOUBLE,
         &[get(entry::GET_IN_EVENT_GREAT_FAIRY_WISDOM)],
@@ -336,7 +336,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         scene::FAIRY_FOUNTAIN_NAYRU,
-        map::DESERT_COLOSSUS,
+        area::DESERT_COLOSSUS,
         "Great Fairy of Nayru",
         item::NAYRU_LOVE,
         &[FAIRY],
@@ -344,7 +344,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         scene::FAIRY_FOUNTAIN_COURAGE,
-        map::GANON_CASTLE,
+        area::GANON_CASTLE,
         "Great Fairy of Courage",
         item::FAIRY_BLESS_DEFENSE_DOUBLE,
         &[get(entry::GET_IN_EVENT_GREAT_FAIRY_COURGE)],
@@ -357,7 +357,7 @@ pub const GIFTS: [Gift; 98] = [
     // the quest flow that starts the scene, as with the letter.
     Gift {
         flow: scene::GORON_0030,
-        area: map::GORON_CITY,
+        area: area::GORON_CITY,
         giver: "Darunia",
         item: item::GAUNTLET_GORON,
         how: How::Later {
@@ -371,7 +371,7 @@ pub const GIFTS: [Gift; 98] = [
     // the only way to the grant, and it sets his quest step's Bool.
     npc(
         flow::SAGE_OF_FIRE,
-        map::GORON_CITY,
+        area::GORON_CITY,
         "Link the Goron",
         item::OBJ_ARMOR_GORON,
         &[get(entry::GET_IN_EVENT_NOT_TURN)],
@@ -381,7 +381,7 @@ pub const GIFTS: [Gift; 98] = [
     // (`kokiri_shop`).
     unmarked(
         kokiri_shop::FLOW,
-        map::KOKIRI_FOREST,
+        area::KOKIRI_FOREST,
         "Kokiri Shopkeeper",
         item::OBJ_SHIELD_DEKU,
         &kokiri_shop::CALL,
@@ -389,7 +389,7 @@ pub const GIFTS: [Gift; 98] = [
     // King Zora, thawed. The grant is in the melt, which happens once.
     unmarked(
         flow::SAGE_OF_WATER,
-        map::ZORA_DOMAIN,
+        area::ZORA_DOMAIN,
         "King Zora",
         item::OBJ_ARMOR_ZORA,
         &[get(entry::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
@@ -398,7 +398,7 @@ pub const GIFTS: [Gift; 98] = [
     // holds, so a moved gift first goes straight to its call.
     npc(
         rolling::FLOW,
-        map::GORON_CITY,
+        area::GORON_CITY,
         "Rolling Goron",
         rolling::BAG,
         rolling::CALL,
@@ -406,64 +406,70 @@ pub const GIFTS: [Gift; 98] = [
     ),
     reward(
         scene::KOKIRI_0130,
-        map::INSIDE_THE_DEKU_TREE,
+        area::INSIDE_THE_DEKU_TREE,
         "Queen Gohma",
         item::STONE_FOREST,
         SCENE_PLAYED,
     ),
     reward(
         scene::DEATH_MT_TRAIL_0025,
-        map::DODONGO_CAVERN,
+        area::DODONGO_CAVERN,
         "King Dodongo",
         item::STONE_FIRE,
         SCENE_PLAYED,
     ),
     reward(
         scene::ZORA_FOUNTAIN_0030,
-        map::INSIDE_JABU_JABU_BELLY,
+        area::INSIDE_JABU_JABU_BELLY,
         "Barinade",
         item::STONE_WATER,
         SCENE_PLAYED,
     ),
     reward(
         scene::AWAKE_FOREST_GET,
-        map::FOREST_TEMPLE,
+        area::FOREST_TEMPLE,
         "Phantom Ganon",
         item::MEDAL_FOREST,
         SCENE_PLAYED,
     ),
     reward(
         scene::AWAKE_FIRE_GET,
-        map::FIRE_TEMPLE,
+        area::FIRE_TEMPLE,
         "Volvagia",
         item::MEDAL_FIRE,
         SCENE_PLAYED,
     ),
     reward(
         scene::AWAKE_WATER_GET,
-        map::WATER_TEMPLE,
+        area::WATER_TEMPLE,
         "Morpha",
         item::MEDAL_WATER,
         SCENE_PLAYED,
     ),
     reward(
         scene::AWAKE_SHADOW_GET,
-        map::SHADOW_TEMPLE,
+        area::SHADOW_TEMPLE,
         "Bongo Bongo",
         item::MEDAL_SHADOW,
         SCENE_PLAYED,
     ),
     reward(
         scene::AWAKE_SPIRIT_GET,
-        map::SPIRIT_TEMPLE,
+        area::SPIRIT_TEMPLE,
         "Twinrova",
         item::MEDAL_SPIRIT,
         SCENE_PLAYED,
     ),
-    reward(RAURU, map::MARKET, "Rauru", item::MEDAL_LIGHT, SCENE_PLAYED),
+    reward(
+        RAURU,
+        area::MARKET,
+        "Rauru",
+        item::MEDAL_LIGHT,
+        SCENE_PLAYED,
+    ),
     Gift {
         flow: pedestal::FLOW,
-        area: map::MARKET,
+        area: area::MARKET,
         giver: "Master Sword pedestal",
         item: item::WEAPON_SWORD_MASTER,
         how: How::Pedestal,
@@ -471,7 +477,7 @@ pub const GIFTS: [Gift; 98] = [
     },
     npc(
         flow::GATHERING_TOKEN_GOLD,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "House of Skulltula: 10",
         item::WALLET_MEDIUM,
         &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
@@ -479,7 +485,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::GATHERING_TOKEN_GOLD,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "House of Skulltula: 20",
         item::AGONY_STONE,
         &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
@@ -487,7 +493,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::GATHERING_TOKEN_GOLD,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "House of Skulltula: 30",
         item::WALLET_LARGE,
         &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
@@ -495,7 +501,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::GATHERING_TOKEN_GOLD,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "House of Skulltula: 40",
         item::BOMBCHU_BUNDLE_LARGE,
         &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
@@ -503,7 +509,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::GATHERING_TOKEN_GOLD,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "House of Skulltula: 50",
         HEART,
         &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
@@ -511,7 +517,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::GATHERING_TOKEN_GOLD,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "House of Skulltula: 100",
         item::OBJ_RUPEE_GOLD,
         &[local(entry::TAKEN_REWARD_COMMON_EVENT_200_RUPEE)],
@@ -522,7 +528,7 @@ pub const GIFTS: [Gift; 98] = [
     // the flow that starts the scene.
     Gift {
         flow: scene::HRL_CASTLE_0050,
-        area: map::HYRULE_CASTLE,
+        area: area::HYRULE_CASTLE,
         giver: "Zelda's letter",
         item: item::ZELDA_LETTER,
         how: How::Later {
@@ -534,14 +540,14 @@ pub const GIFTS: [Gift; 98] = [
     },
     unmarked(
         flow::GOTO_HYRULE_CASTLE,
-        map::HYRULE_CASTLE,
+        area::HYRULE_CASTLE,
         "Weird Egg",
         item::WEIRD_EGG,
         &[get(entry::GET_IN_EVENT_NOT_TURN)],
     ),
     npc(
         scene::TIME_TEMPLE_0130,
-        map::MARKET,
+        area::MARKET,
         "Light Arrows",
         item::ARROW_LIGHT,
         &[POUCH_GRANT],
@@ -549,7 +555,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         scene::GERUDO_0025,
-        map::GERUDO_FORTRESS,
+        area::GERUDO_FORTRESS,
         "Gerudo membership card",
         item::TOKEN_GERUDO,
         &[get(entry::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
@@ -559,7 +565,7 @@ pub const GIFTS: [Gift; 98] = [
     // by this call.
     npc(
         actor::NPC_HYLIA_DAMPE_001.flow(),
-        map::GRAVEYARD,
+        area::GRAVEYARD,
         "Dampe's dig",
         HEART,
         &[get(entry::GET_IN_EVENT_NOT_TURN_NOT_NPC_DAMPE)],
@@ -567,7 +573,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINI_GAME_FISHING,
-        map::HYRULE_FIELD,
+        area::HYRULE_FIELD,
         "Fishing as a child",
         HEART,
         &FISHING,
@@ -575,7 +581,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINI_GAME_FISHING,
-        map::HYRULE_FIELD,
+        area::HYRULE_FIELD,
         "Fishing as an adult",
         item::SCALE_GOLD,
         &FISHING,
@@ -583,7 +589,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINIGAME_HORSEBACK_ARCHERY,
-        map::GERUDO_FORTRESS,
+        area::GERUDO_FORTRESS,
         "Horseback archery",
         HEART,
         &[get(entry::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
@@ -591,7 +597,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINIGAME_HORSEBACK_ARCHERY,
-        map::GERUDO_FORTRESS,
+        area::GERUDO_FORTRESS,
         "Horseback archery: quiver",
         item::QUIVER_MEDIUM,
         &[get(entry::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
@@ -599,7 +605,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINI_GAME_DIVING,
-        map::ZORA_DOMAIN,
+        area::ZORA_DOMAIN,
         "Diving game",
         item::SCALE_SILVER,
         &[GET_QUIETLY],
@@ -607,7 +613,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINI_GAME_BOMBCHU_BOWLING,
-        map::MARKET,
+        area::MARKET,
         "Bombchu bowling: first prize",
         item::BOMBCHU_BUNDLE_MEDIUM,
         &[HAND_OVER],
@@ -615,7 +621,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINI_GAME_BOMBCHU_BOWLING,
-        map::MARKET,
+        area::MARKET,
         "Bombchu bowling: second prize",
         item::BOMB_BAG_MEDIUM,
         &[HAND_OVER],
@@ -624,14 +630,14 @@ pub const GIFTS: [Gift; 98] = [
     // The adult trade chain, each giver by what Link shows them.
     trade(
         actor::NPC_HYLIA_049_ADULT.flow(),
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "Anju as adult",
         item::POCKET_EGG,
         &[HAND_OVER],
     ),
     Gift {
         flow: actor::NPC_HYLIA_TALON_ADULT_KAKARIKO.flow(),
-        area: map::KAKARIKO_VILLAGE,
+        area: area::KAKARIKO_VILLAGE,
         giver: "Talon: Pocket Cucco",
         item: item::COJIRO_CUCCO,
         how: How::Added {
@@ -641,70 +647,70 @@ pub const GIFTS: [Gift; 98] = [
     },
     trade(
         actor::NPC_HYLIA_017_ADULT.flow(),
-        map::LOST_WOOD,
+        area::LOST_WOOD,
         "Grog: Cojiro",
         item::ODD_MUSHROOM,
         &[HAND_OVER],
     ),
     trade(
         actor::NPC_HYLIA_053_ADULT.flow(),
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "Granny: Odd Mushroom",
         item::ODD_POWDER,
         &[HAND_OVER],
     ),
     trade(
         actor::NPC_KOKIRI_FADO_ADULT.flow(),
-        map::LOST_WOOD,
+        area::LOST_WOOD,
         "Fado: Odd Powder",
         item::POACHER_SAW,
         &[get(entry::GET_IN_EVENT_NOT_TURN_FADO)],
     ),
     trade(
         actor::NPC_HYLIA_012_ADULT.flow(),
-        map::GERUDO_VALLEY,
+        area::GERUDO_VALLEY,
         "Carpenter boss: Poacher's Saw",
         item::BROKEN_SWORD,
         &[HAND_OVER],
     ),
     trade(
         BIGGORON.flow(),
-        map::DEATH_MOUNTAIN_TRAIL,
+        area::DEATH_MOUNTAIN_TRAIL,
         "Biggoron: Broken Sword",
         item::PRESCRIPTION,
         &[get(entry::GET_IN_EVENT_NOT_TURN_FOR_POS_CAMERA_BIG_GORON)],
     ),
     trade(
         actor::NPC_ZORA_KING_ZORA_ADULT.flow(),
-        map::ZORA_DOMAIN,
+        area::ZORA_DOMAIN,
         "King Zora: Prescription",
         item::EYEBALL_FROG,
         &[get(entry::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
     ),
     trade(
         actor::NPC_HYLIA_045_ADULT.flow(),
-        map::HYRULE_FIELD,
+        area::HYRULE_FIELD,
         "Lake Scientist: Eyeball Frog",
         item::EYE_DROP,
         &[HAND_OVER],
     ),
     trade(
         scene::DEATH_MT_TRAIL_0050,
-        map::DEATH_MOUNTAIN_TRAIL,
+        area::DEATH_MOUNTAIN_TRAIL,
         "Biggoron: Eye Drops",
         item::CLAIM_CHECK,
         &[get(entry::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
     ),
     unmarked(
         BIGGORON.flow(),
-        map::DEATH_MOUNTAIN_TRAIL,
+        area::DEATH_MOUNTAIN_TRAIL,
         "Biggoron",
         item::SWORD_BIGGORON,
         &[get(entry::GET_IN_EVENT_ITEM_SWORD_BIGGORON)],
     ),
     Gift {
         flow: MEDIGORON.flow(),
-        area: map::GORON_CITY,
+        area: area::GORON_CITY,
         giver: "Medigoron",
         item: item::SWORD_GIANT,
         how: How::Sale {
@@ -718,7 +724,7 @@ pub const GIFTS: [Gift; 98] = [
     },
     Gift {
         flow: BEAN_SELLER.flow(),
-        area: map::ZORA_RIVER,
+        area: area::ZORA_RIVER,
         giver: "Bean seller",
         item: item::MAGIC_BEAN,
         how: How::Sale {
@@ -732,7 +738,7 @@ pub const GIFTS: [Gift; 98] = [
     },
     Gift {
         flow: CARPET_MERCHANT.flow(),
-        area: map::HOUNTED_WASTELAND,
+        area: area::HOUNTED_WASTELAND,
         giver: "Carpet merchant",
         item: item::BOMBCHU_BUNDLE_MEDIUM,
         how: How::Sale {
@@ -746,7 +752,7 @@ pub const GIFTS: [Gift; 98] = [
     },
     Gift {
         flow: granny::GRANNY,
-        area: map::KAKARIKO_VILLAGE,
+        area: area::KAKARIKO_VILLAGE,
         giver: "Granny",
         item: item::BOTTLE_BLUE_POTION,
         how: How::Shop,
@@ -754,7 +760,7 @@ pub const GIFTS: [Gift; 98] = [
     },
     npc(
         flow::MINI_GAME_BOMBCHU_BOWLING,
-        map::MARKET,
+        area::MARKET,
         "Bombchu bowling: third prize",
         HEART,
         &[HAND_OVER],
@@ -762,7 +768,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINI_GAME_HIT_TARGET,
-        map::MARKET,
+        area::MARKET,
         "Market shooting gallery",
         item::BULLET_BAG_MEDIUM,
         &[HAND_OVER],
@@ -770,7 +776,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     npc(
         flow::MINI_GAME_HIT_TARGET,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "Kakariko shooting gallery",
         item::QUIVER_MEDIUM,
         &[HAND_OVER],
@@ -778,61 +784,61 @@ pub const GIFTS: [Gift; 98] = [
     ),
     song(
         scene::MELODY_GET_ZELDA,
-        map::HYRULE_CASTLE,
+        area::HYRULE_CASTLE,
         "Impa",
         item::MELODY_ZELDA_LULLABY,
     ),
     song(
         scene::MELODY_GET_EPONA,
-        map::HYRULE_FIELD,
+        area::HYRULE_FIELD,
         "Malon",
         item::MELODY_EPONA_SONG,
     ),
     song(
         scene::MELODY_GET_SARIA,
-        map::SACRED_FOREST_MEADOW,
+        area::SACRED_FOREST_MEADOW,
         "Saria in the Meadow",
         item::MELODY_SARIA_SONG,
     ),
     song(
         scene::MELODY_GET_STORM,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "Windmill Man",
         item::MELODY_STORM_SONG,
     ),
     song(
         scene::MELODY_GET_FOREST,
-        map::SACRED_FOREST_MEADOW,
+        area::SACRED_FOREST_MEADOW,
         "Sheik in the Meadow",
         item::MELODY_FOREST_MINUET,
     ),
     song(
         scene::MELODY_GET_FIRE,
-        map::DEATH_MOUNTAIN_CRATER,
+        area::DEATH_MOUNTAIN_CRATER,
         "Sheik in the Crater",
         item::MELODY_FIRE_BOLERO,
     ),
     song(
         scene::MELODY_GET_WATER,
-        map::ICE_CAVERN,
+        area::ICE_CAVERN,
         "Sheik in the Ice Cavern",
         item::MELODY_WATER_SERENADE,
     ),
     song(
         scene::MELODY_GET_SPILIT,
-        map::DESERT_COLOSSUS,
+        area::DESERT_COLOSSUS,
         "Sheik at the Colossus",
         item::MELODY_SPIRIT_REQUIEM,
     ),
     song(
         scene::MELODY_GET_SHADOW,
-        map::KAKARIKO_VILLAGE,
+        area::KAKARIKO_VILLAGE,
         "Sheik in Kakariko",
         item::MELODY_SHADOW_NOCTURNE,
     ),
     song(
         scene::MELODY_GET_SHINE,
-        map::MARKET,
+        area::MARKET,
         "Sheik at the Temple of Time",
         item::MELODY_LIGHT_PRELUDE,
     ),
@@ -840,7 +846,7 @@ pub const GIFTS: [Gift; 98] = [
     // it again by name. `TAUGHT` empties the lesson.
     Gift {
         flow: scene::MELODY_GET_SUN_03,
-        area: map::GRAVEYARD,
+        area: area::GRAVEYARD,
         giver: "Royal Family's Tomb",
         item: item::MELODY_SUN_SONG,
         how: How::Calls {
@@ -853,7 +859,7 @@ pub const GIFTS: [Gift; 98] = [
     // makes the song its own check.
     Gift {
         flow: scene::MELODY_GET_TIME,
-        area: map::HYRULE_FIELD,
+        area: area::HYRULE_FIELD,
         giver: "Zelda's song",
         item: item::MELODY_TIME_SONG,
         how: How::Calls {
@@ -870,7 +876,7 @@ pub const GIFTS: [Gift; 98] = [
     // own and sets it right after the grant.
     Gift {
         flow: actor::NPC_BONOORU.flow(),
-        area: map::HYRULE_FIELD,
+        area: area::HYRULE_FIELD,
         giver: "Bonooru",
         item: item::MELODY_SCARECROW_SONG,
         how: How::Calls {
@@ -884,7 +890,7 @@ pub const GIFTS: [Gift; 98] = [
     // each a Purple Rupee in the pool, its pay in Ship.
     Gift {
         flow: actor::NPC_HYLIA_046_BOTTLE_SHOP_CHILD.flow(),
-        area: map::MARKET,
+        area: area::MARKET,
         giver: "Beggar",
         item: item::OBJ_RUPEE_PURPLE,
         how: How::Reward { by: Payer::Beggar },
@@ -892,7 +898,7 @@ pub const GIFTS: [Gift; 98] = [
     },
     Gift {
         flow: flow::MINI_GAME_FISHING_SUB,
-        area: map::HYRULE_FIELD,
+        area: area::HYRULE_FIELD,
         giver: "Fisherman's Hat",
         item: item::OBJ_RUPEE_PURPLE,
         how: How::Reward {
@@ -908,7 +914,7 @@ pub const GIFTS: [Gift; 98] = [
     // Last, so its level counts what the opening gives before it.
     Gift {
         flow: flow::OPENING_EVENT,
-        area: map::KOKIRI_FOREST,
+        area: area::KOKIRI_FOREST,
         giver: "Link's Pocket",
         item: item::OBJ_RUPEE_BLUE,
         how: How::Opening,

@@ -13,7 +13,7 @@ use ounce_romfs::Romfs;
 pub use zootr_raw::wiring::graph_name;
 
 use crate::checks::bancs;
-use crate::known::{ItemName, Name, actor, field, item};
+use crate::known::{AreaName, ItemName, Name, actor, field, item};
 use crate::per_dump::PerDump;
 
 mod age;
@@ -56,8 +56,8 @@ const LOUD: [&str; 2] = ["EventRequest", "Set"];
 #[derive(Clone, Debug)]
 pub struct Gate {
     pub hash: u64,
-    /// The Banc folder its graph is placed in, e.g. `SpiritTemple`.
-    pub area: String,
+    /// The area its graph is placed in.
+    pub area: AreaName,
     pub expr: Expr,
 }
 
@@ -117,7 +117,7 @@ pub fn trace_inputs(romfs: &Romfs, node: &str, inputs: &[&str]) -> Result<Vec<Ga
 pub struct Creator {
     pub hash: u64,
     pub gyaml: String,
-    pub area: String,
+    pub area: AreaName,
     file: String,
     /// The graph, as `Logic/` keeps it, and the node's index in it.
     pub graph: String,
@@ -179,7 +179,7 @@ fn find_creators(romfs: &Romfs) -> Result<Vec<Creator>> {
         out.push(Creator {
             hash,
             gyaml: world.gyaml(hash).to_owned(),
-            area: banc.area.clone(),
+            area: AreaName::of(&banc.area),
             file: banc.file.clone(),
             graph: inst.graph.clone(),
             node: n,
@@ -257,7 +257,7 @@ fn drives(
     inputs: Option<&[&str]>,
 ) -> Result<Vec<Gate>> {
     let world = World::load(romfs)?;
-    let mut by_hash: BTreeMap<u64, (String, Vec<Expr>)> = BTreeMap::new();
+    let mut by_hash: BTreeMap<u64, (AreaName, Vec<Expr>)> = BTreeMap::new();
     for (i, inst) in world.instances.iter().enumerate() {
         for n in world.graph(i).nodes.iter().filter(|n| n.name == node) {
             let Some(hash) = world.placement(i, n.str(field::INSTANCE_NAME)) else {
@@ -273,8 +273,11 @@ fn drives(
             let reads = (read.into_iter())
                 .map(|input| world.input(i, input, &mut Seen::default()))
                 .collect();
-            let area = world.bancs[inst.banc].area.clone();
-            let copies = &mut by_hash.entry(hash).or_insert((area, Vec::new())).1;
+            let banc = &world.bancs[inst.banc];
+            let copies = by_hash
+                .entry(hash)
+                .or_insert_with(|| (AreaName::of(&banc.area), vec![]));
+            let copies = &mut copies.1;
             copies.push(Expr::And(reads));
         }
     }

@@ -19,7 +19,7 @@ use crate::checks::{
     self, DROP_ACTOR, Filler, GYAML, ItemCheck, Watched, actors, banc_files, each_banc, hash_of,
     room_of, str_field,
 };
-use crate::known::{ActorName, ItemName, actor, field as fields, item};
+use crate::known::{ActorName, AreaName, ItemName, actor, field as fields, item};
 use crate::per_dump::PerDump;
 use crate::settings::{NewGame, Setting};
 use crate::shows::NAME;
@@ -429,9 +429,9 @@ impl Kind {
             }
         };
         let hash = hash_of(actor).context("actor without Hash")?;
-        let area = crate::checks::area_of(file);
+        let area = AreaName::of(checks::area_of(file));
         let mut check =
-            checks::event_check(file.into(), area, hash, holder.into(), &ItemName::of(item));
+            checks::event_check(file.into(), &area, hash, holder.into(), &ItemName::of(item));
         // A named holder is there once its event has put it there,
         // which the seed doesn't have to wait for.
         check.presence = presence_of(actor).filter(|_| self.named.is_none());

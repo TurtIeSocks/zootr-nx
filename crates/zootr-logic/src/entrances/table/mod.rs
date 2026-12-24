@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 use super::{BLOCK, Role, door_of_actor, role};
 use crate::checks::{actors, bancs, str_field};
 use crate::dungeon::Dungeon;
-use crate::known::{MapName, Name, field};
+use crate::known::{AreaName, MapName, Name, field};
 use crate::per_dump::PerDump;
 use crate::world::{Era, eras_of, node_of};
 
@@ -88,20 +88,20 @@ impl Kind {
 /// child and adult copies of one door are one exit.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Exit {
-    /// `from>to`, the maps' folders in kebab case, with `@start` where one
+    /// `from>to`, the maps' areas in kebab case, with `@start` where one
     /// pair of maps has several exits.
     pub id: String,
-    /// The Banc folder it stands in.
-    pub from: String,
+    /// The area it stands in.
+    pub from: AreaName,
     /// Its placement's name, which is also the arrival point beside it.
     /// Empty for an unnamed one, like the Lost Woods' wrong turns.
     pub name: String,
     /// Where it leads, the child copy's then the adult's: the copies can
     /// name different arrival events.
     blocks: [Block; 2],
-    /// Where the adult copy stands (folder, name) when it isn't beside the
+    /// Where the adult copy stands (area, name) when it isn't beside the
     /// child's: the castle's merged exits.
-    adult_door: Option<(String, String)>,
+    adult_door: Option<(AreaName, String)>,
     /// Where each era lands through an exit that takes this one's target:
     /// its own block, or a counterpart's for an era its maps lack.
     lands: [Block; 2],
@@ -113,11 +113,12 @@ pub struct Exit {
 }
 
 impl Exit {
-    /// An exit with `id` and `blocks`, its other fields still to fill.
-    fn with(id: String, blocks: [Block; 2]) -> Self {
+    /// An exit out of `from` with `id` and `blocks`, its other fields still to
+    /// fill.
+    fn with(id: String, from: AreaName, blocks: [Block; 2]) -> Self {
         Self {
             id,
-            from: String::new(),
+            from,
             name: String::new(),
             lands: blocks.clone(),
             blocks,
@@ -166,20 +167,20 @@ impl Exit {
         Some((self.map(era)?, self.start_of(era)))
     }
 
-    /// Where its `era` copy stands: its folder and its name.
-    pub fn door(&self, era: Era) -> (&str, &str) {
+    /// Where its `era` copy stands: its area and its name.
+    pub fn door(&self, era: Era) -> (AreaName, &str) {
         match (era, &self.adult_door) {
-            (Era::Adult, Some((from, name))) => (from, name),
-            _ => (&self.from, &self.name),
+            (Era::Adult, Some((from, name))) => (*from, name),
+            _ => (self.from, &self.name),
         }
     }
 
     /// Which copy stands in `map`, which is the one the writer
     /// writes there: a map with no era holds the child's, unless only the
-    /// adult's stands in its folder.
+    /// adult's stands in its area.
     pub fn copy_in(&self, map: &MapName) -> Era {
         (eras_of(map).into_iter())
-            .find(|&era| self.door(era).0 == folder(map))
+            .find(|&era| self.door(era).0 == *folder(map))
             .unwrap_or_default()
     }
 
@@ -213,16 +214,17 @@ impl Exit {
         Era::BOTH.into_iter().filter_map(|era| self.map(era))
     }
 
-    /// The Banc folder each era's copy leads into.
+    /// The area each era's copy leads into, as text: a table is built by
+    /// comparing every exit's.
     fn folders(&self) -> impl Iterator<Item = &str> {
         (Era::BOTH.into_iter())
             .filter_map(|era| map_of(self.block(era), era))
             .map(super::folder)
     }
 
-    /// The Banc folder it leads into.
-    pub fn leads_to(&self) -> Option<&str> {
-        self.folders().next()
+    /// The area it leads into.
+    pub fn leads_to(&self) -> Option<AreaName> {
+        self.folders().next().map(AreaName::of)
     }
 
     /// Its id in the spoiler and the tracker: a dungeon's front door goes
@@ -243,8 +245,14 @@ impl Exit {
     }
 }
 
-/// The folder a map node is in: its name without the era and the
-/// alternative copy.
+/// The area `map` is in by its name alone, without the era and the
+/// alternative copy. `zootr_game`'s `placed::area_of` asks the game's files.
+pub fn shared_area(map: &MapName) -> AreaName {
+    AreaName::of(folder(map))
+}
+
+/// [`shared_area`] as text, for a graph's node and where logic asks it over and
+/// over.
 pub fn folder(node: &str) -> &str {
     let node = crate::world::plain_map(node);
     (["_Child", "_Adult"].iter())
@@ -252,21 +260,20 @@ pub fn folder(node: &str) -> &str {
         .unwrap_or(node)
 }
 
-/// The exit of a made way of `kind`, out of the maps of folder `from`,
-/// leading as `block` says at both ages.
-fn made_exit(from: &str, name: &str, kind: Kind, id: String, block: Block) -> Exit {
+/// The exit of a made way of `kind`, out of `from`'s maps, leading as `block`
+/// says at both ages.
+fn made_exit(from: AreaName, name: &str, kind: Kind, id: String, block: Block) -> Exit {
     Exit {
-        from: from.to_owned(),
         name: name.to_owned(),
         kind,
-        ..Exit::with(id, [block.clone(), block])
+        ..Exit::with(id, from, [block.clone(), block])
     }
 }
 
-/// A made way's id: `map>room` into `room` from folder `folder`'s maps,
-/// `room>map` out of it.
-fn made_id<T>(way: Role<T>, folder: &str, room: &str) -> String {
-    let map = kebab(folder);
+/// A made way's id: `map>room` into `room` from `area`'s maps, `room>map` out
+/// of it.
+fn made_id<T>(way: Role<T>, area: &AreaName, room: &str) -> String {
+    let map = kebab(area);
     match way {
         Role::Into(_) => format!("{map}>{room}"),
         Role::OutOf(_) => format!("{room}>{map}"),
@@ -308,10 +315,10 @@ impl Table {
     }
 
     fn scan(romfs: &Romfs) -> Result<Self> {
-        // Each door once per folder, destination and name, with each era
+        // Each door once per area, destination and name, with each era
         // copy's block.
         type Seen = (MapName, [Option<Block>; 2]);
-        let mut seen: BTreeMap<(String, String, String), Seen> = BTreeMap::new();
+        let mut seen: BTreeMap<(AreaName, String, String), Seen> = BTreeMap::new();
         for (file, doc) in bancs(romfs)? {
             let doc = doc?;
             let (node, eras) = node_of(&file);
@@ -333,8 +340,8 @@ impl Table {
                     Era::BOTH.map(|era| map_of(&block, era)),
                     field_of(&block, field::NEXT_START_POS_NAME).unwrap_or_default()
                 );
-                let entry = (seen.entry((folder(&node).to_owned(), to, name)))
-                    .or_insert((node, [None, None]));
+                let entry =
+                    (seen.entry((shared_area(&node), to, name))).or_insert((node, [None, None]));
                 for era in &eras {
                     entry.1[*era as usize].get_or_insert_with(|| block.clone());
                 }
@@ -357,23 +364,22 @@ impl Table {
             .with_grottos()
     }
 
-    /// The table of `exits`: each one's folder, a map it stands in,
+    /// The table of `exits`: each one's area, a map it stands in,
     /// its name and its blocks. Works out ids, kinds and pairs.
-    pub(crate) fn new(exits: Vec<(String, MapName, String, [Block; 2])>) -> Result<Self> {
+    pub(crate) fn new(exits: Vec<(AreaName, MapName, String, [Block; 2])>) -> Result<Self> {
         let mut exits: Vec<(Exit, MapName)> = exits
             .into_iter()
             .map(|(from, node, name, blocks)| {
                 let exit = Exit {
-                    from,
                     name,
-                    ..Exit::with(String::new(), blocks)
+                    ..Exit::with(String::new(), from, blocks)
                 };
                 (exit, node)
             })
             .collect();
         // Ids: `from>to`, made unique by the start where needed.
         let base = |e: &Exit| -> String {
-            let to = e.leads_to().unwrap_or("nowhere");
+            let to = e.folders().next().unwrap_or("nowhere");
             format!("{}>{}", kebab(&e.from), kebab(to))
         };
         let mut uses: BTreeMap<String, usize> = BTreeMap::new();
@@ -412,8 +418,8 @@ impl Table {
                 let back = (exits.iter()).position(|(r, _)| {
                     !r.name.is_empty()
                         && r.name == e.start()
-                        && e.folders().any(|f| f == r.from)
-                        && r.folders().any(|f| f == e.from)
+                        && e.folders().any(|f| r.from == *f)
+                        && r.folders().any(|f| e.from == *f)
                 })?;
                 (exits[back].0.start() == e.name).then_some(back)
             })
@@ -518,21 +524,23 @@ impl Table {
         self
     }
 
-    /// Where a made way into `folder`'s maps leads until a roll moves it:
+    /// Where a made way into `area`'s maps leads until a roll moves it:
     /// like an overworld door into them, at `arrival`. One whose child
     /// block leads both ages there first: a field door into Hyrule Field
     /// can send an adult to Gerudo's Fortress instead.
-    fn aimed_into(&self, folder: &str, arrival: &str) -> Result<Block> {
+    fn aimed_into(&self, area: &AreaName, arrival: &str) -> Result<Block> {
         let doors = || {
-            (self.exits.iter())
-                .filter(|e| e.kind == Kind::Overworld && e.leads_to() == Some(folder))
+            (self.exits.iter()).filter(|e| {
+                e.kind == Kind::Overworld && e.folders().next().is_some_and(|f| *area == *f)
+            })
         };
         let both = |e: &&Exit| {
             let block = e.block(Era::Child);
-            (Era::BOTH.into_iter()).all(|era| map_of(block, era).map(super::folder) == Some(folder))
+            (Era::BOTH.into_iter())
+                .all(|era| map_of(block, era).is_some_and(|m| *area == *folder(m)))
         };
         let like = (doors().find(both).or_else(|| doors().next()))
-            .with_context(|| format!("no door into {folder}"))?;
+            .with_context(|| format!("no door into {area}"))?;
         Ok(super::made::aimed(like.block(Era::Child), arrival))
     }
 
@@ -555,7 +563,7 @@ impl Table {
         start: &str,
         name: Option<&str>,
     ) -> Option<usize> {
-        let (from, to) = (folder(from), to.get());
+        let (from, to) = (shared_area(from), to.get());
         let name = name.unwrap_or_default();
         (self.exits.iter()).position(|e| {
             Era::BOTH.into_iter().any(|copy| {
@@ -573,7 +581,7 @@ impl Table {
         let block = block_of(dynamic);
         let start = field_of(&block, field::NEXT_START_POS_NAME).unwrap_or_default();
         let name = str_field(actor, "Name").unwrap_or_default();
-        let from = folder(map);
+        let from = shared_area(map);
         (self.exits.iter()).position(|e| {
             Era::BOTH.into_iter().any(|copy| {
                 e.door(copy) == (from, name)
@@ -584,9 +592,9 @@ impl Table {
         })
     }
 
-    /// The exit whose child copy stands in folder `from`, named `name`.
-    pub fn door_named(&self, from: &str, name: &str) -> Option<usize> {
-        (self.exits.iter()).position(|e| e.door(Era::Child) == (from, name))
+    /// The exit whose child copy stands in `from`, named `name`.
+    pub fn door_named(&self, from: &AreaName, name: &str) -> Option<usize> {
+        (self.exits.iter()).position(|e| e.door(Era::Child) == (*from, name))
     }
 
     /// Give exit `i`'s child copy, and whatever door takes its target, the
@@ -654,7 +662,7 @@ pub(crate) mod tests {
         for (a, b) in links {
             for (from, to) in [(a, b), (b, a)] {
                 exits.push((
-                    from.to_string(),
+                    AreaName::of(from),
                     MapName::of(&format!("{from}_Child")),
                     format!("{from}_To{to}"),
                     fake_blocks(
@@ -673,6 +681,8 @@ pub(crate) mod tests {
         assert_eq!(folder("FakeHill_Child"), "FakeHill");
         assert_eq!(folder("FakeHill_Adult_Alternative"), "FakeHill");
         assert_eq!(folder("FakeCave"), "FakeCave");
+        let area = shared_area(&MapName::of("FakeHill_Adult_Alternative"));
+        assert_eq!(area, AreaName::of("FakeHill"));
         assert_eq!(kebab("FakeHillTop"), "fake-hill-top");
     }
 
@@ -700,7 +710,7 @@ pub(crate) mod tests {
     #[test]
     fn an_exit_without_a_way_back_is_fixed() {
         let mut exits = vec![(
-            "FakeHill".to_string(),
+            AreaName::of("FakeHill"),
             MapName::of("FakeHill_Child"),
             "FakeHill_Drop".to_string(),
             fake_blocks("FakeVale_Child", "FakeVale_Adult", "Nowhere"),
@@ -718,7 +728,7 @@ pub(crate) mod tests {
         let mut exits: Vec<_> = (table.exits.drain(..))
             .map(|e| {
                 (
-                    e.from.clone(),
+                    e.from,
                     MapName::of(&format!("{}_Child", e.from)),
                     e.name,
                     e.blocks,

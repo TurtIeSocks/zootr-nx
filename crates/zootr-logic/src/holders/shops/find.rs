@@ -15,7 +15,7 @@ use crate::actors::buying_price;
 use crate::checks::{
     self, GYAML, ROTATE, TRANSLATE, actors, bancs, hash_of, referred, str_field, vec3,
 };
-use crate::known::{ActorName, ItemName, MapName, actor, field, item, map};
+use crate::known::{ActorName, AreaName, ItemName, actor, area, field, item};
 use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
 
@@ -41,12 +41,12 @@ pub const BOARD: &ActorName = actor::SHOP_BOARD_SOLD_OUT;
 /// A vanilla board this close to goods is theirs.
 const BOARD_NEAR: f32 = 0.4;
 
-const TOWNS: [(&MapName, &str); 5] = [
-    (map::KOKIRI_FOREST, "Kokiri"),
-    (map::MARKET, "Market"),
-    (map::KAKARIKO_VILLAGE, "Kakariko"),
-    (map::GORON_CITY, "Goron"),
-    (map::ZORA_DOMAIN, "Zora"),
+const TOWNS: [(&AreaName, &str); 5] = [
+    (area::KOKIRI_FOREST, "Kokiri"),
+    (area::MARKET, "Market"),
+    (area::KAKARIKO_VILLAGE, "Kakariko"),
+    (area::GORON_CITY, "Goron"),
+    (area::ZORA_DOMAIN, "Zora"),
 ];
 
 /// The item `goods` is the vanilla source of, if any.
@@ -58,7 +58,7 @@ fn source_of(goods: &ItemName) -> Option<&'static ItemName> {
 }
 
 /// The shop selling `goods` in `area`.
-fn shop_name(area: &str, goods: &[&ItemName]) -> Result<&'static str> {
+fn shop_name(area: &AreaName, goods: &[&ItemName]) -> Result<&'static str> {
     let (_, town) = TOWNS
         .iter()
         .find(|(a, _)| *a == area)
@@ -83,7 +83,7 @@ fn shop_name(area: &str, goods: &[&ItemName]) -> Result<&'static str> {
 struct Found {
     /// False on child maps, so they sort first.
     adult: bool,
-    area: String,
+    area: AreaName,
     goods: ItemName,
     hash: u64,
     pos: [f32; 3],
@@ -121,14 +121,14 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
     let mut vanilla = Vec::new();
     for (file, doc) in bancs(romfs)? {
         let doc = doc?;
-        let area = checks::area_of(&file);
+        let area = AreaName::of(checks::area_of(&file));
         let adult = !checks::is_child(&file);
         let sold_out = sold_out(actors(&doc.root)?);
         for actor in actors(&doc.root)? {
             let goods = str_field(actor, GYAML).unwrap_or_default();
             if goods.starts_with(KEEPER) {
                 if let Some(pos) = vec3(actor, TRANSLATE) {
-                    npcs.push((area.to_owned(), goods.to_owned(), pos));
+                    npcs.push((area, goods.to_owned(), pos));
                 }
                 let links = checks::links(actor).iter();
                 let sells: Vec<u64> = (links.filter(|l| named(l, FOR_SALE)))
@@ -143,7 +143,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
             if goods == BOARD.get() {
                 vanilla.push(VanillaBoard {
                     adult,
-                    area: area.to_owned(),
+                    area,
                     pos: vec3(actor, TRANSLATE).context("a board without Translate")?,
                     presence: presence_of(actor),
                 });
@@ -154,7 +154,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
             }
             found.push(Found {
                 adult,
-                area: area.to_owned(),
+                area,
                 goods: ItemName::of(goods),
                 hash: hash_of(actor).context("a shelf actor without Hash")?,
                 pos: vec3(actor, TRANSLATE).context("a shelf actor without Translate")?,
@@ -280,7 +280,7 @@ fn goods_index(actor: &Byml) -> i32 {
 /// A vanilla board, in one map file.
 struct VanillaBoard {
     adult: bool,
-    area: String,
+    area: AreaName,
     pos: [f32; 3],
     presence: Option<Presence>,
 }

@@ -13,7 +13,7 @@ use super::scan::Scan;
 use crate::checks::ItemCheck;
 use crate::gates;
 use crate::holders::{cows, shops};
-use crate::known::{MapName, actor, map};
+use crate::known::{MapName, actor, area, map};
 use crate::rules::Book;
 use crate::tools::Tools;
 use crate::world::{self, Era};
@@ -82,8 +82,7 @@ impl<'a> Data<'a> {
     fn read_kinds(romfs: &'a Romfs, shops: bool, cows: bool) -> Result<Self> {
         let mut tools = Tools::new(romfs);
         let scan = Scan::read(romfs, &mut tools)?;
-        let spirit = map::SPIRIT_TEMPLE;
-        let spirit_file = crate::placed::static_file(spirit, spirit);
+        let spirit_file = crate::placed::static_file(area::SPIRIT_TEMPLE, map::SPIRIT_TEMPLE);
         let lobby_pots = gates::creation_ages(romfs, &spirit_file, actor::OBJ_POT_A_05)?;
         let table = crate::entrances::Table::read(romfs)?;
         let alternatives = world::alternatives(romfs)?;

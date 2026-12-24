@@ -67,10 +67,10 @@ pub(super) fn outside(node: &str) -> impl Iterator<Item = u32> {
         .map(move |site| spot(node, interiors::name(Role::Into(site))))
 }
 
-/// The houses of `node`'s folder, by index in [`INTERIORS`].
+/// The houses of `node`'s area, by index in [`INTERIORS`].
 fn here(node: &str) -> impl Iterator<Item = usize> {
-    let folder = entrances::folder(node);
-    (0..INTERIORS.len()).filter(move |&i| interiors::folder_of(Role::Into(i)) == folder)
+    let area = entrances::folder(node);
+    (0..INTERIORS.len()).filter(move |&i| entrances::folder(INTERIORS[i].map) == area)
 }
 
 /// The parts of `rooms` named for house `site`, each with where it is.

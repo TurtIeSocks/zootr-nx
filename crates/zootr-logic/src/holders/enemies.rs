@@ -9,8 +9,8 @@ use anyhow::Result;
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
-use crate::checks::{GYAML, actors, banc_area, bancs, hash_of, room_of, str_field};
-use crate::known::{ActorName, actor};
+use crate::checks::{GYAML, actors, area_of, bancs, hash_of, room_of, str_field};
+use crate::known::{ActorName, AreaName, actor};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
 use crate::settings::{Enemies, EnemyOdds, NewGame, Setting};
@@ -215,8 +215,8 @@ pub type EnemyMap = BTreeMap<u64, String>;
 pub struct Placed {
     /// Its kind, as the game places it.
     pub kind: String,
-    /// The map folder it's placed in, like `ShadowTemple`.
-    pub map: String,
+    /// The area it's placed in.
+    pub area: AreaName,
     /// Its dungeon room (`DefaultDungeonRoomIndex`), in a dungeon.
     pub room: Option<u32>,
 }
@@ -239,7 +239,7 @@ impl Dump {
     fn read(romfs: &Romfs) -> Result<Self> {
         let mut placed = BTreeMap::new();
         for (rel, doc) in bancs(romfs)? {
-            let map = banc_area(&rel).unwrap_or_default().to_owned();
+            let area = AreaName::of(area_of(&rel));
             for a in actors(&doc?.root)? {
                 let (Some(hash), Some(kind)) = (hash_of(a), str_field(a, GYAML)) else {
                     continue;
@@ -250,7 +250,7 @@ impl Dump {
                 let room = room_of(a);
                 let at = Placed {
                     kind: kind.to_owned(),
-                    map: map.clone(),
+                    area,
                     room,
                 };
                 placed.entry(hash).or_insert(at);

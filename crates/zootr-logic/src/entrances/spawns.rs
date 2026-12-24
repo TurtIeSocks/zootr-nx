@@ -10,9 +10,9 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use super::{Kind, Table, folder};
+use super::{Kind, Table, folder, shared_area};
 use crate::area_volumes::Regions;
-use crate::known::{MapName, Name, field, map};
+use crate::known::{AreaName, MapName, Name, field, map};
 use crate::logic::{Reach, WARP_SONGS};
 use crate::names::Names;
 use crate::rng::Rng;
@@ -46,8 +46,8 @@ impl Start {
     }
 
     /// Its map's area, either era's copy.
-    pub fn area(&self) -> &str {
-        folder(&self.map)
+    pub fn area(&self) -> AreaName {
+        AreaName::of(folder(&self.map))
     }
 
     /// The event a map change boots on arrival here: the warp songs' for a
@@ -149,7 +149,7 @@ type StartRegions = HashMap<String, HashMap<String, String>>;
 /// map's area.
 fn region_of<'a>(regions: &'a StartRegions, start: &'a Start) -> &'a str {
     let region = regions.get(&start.map).and_then(|m| m.get(&start.spot));
-    region.map_or(start.area(), String::as_str)
+    region.map_or_else(|| folder(&start.map), String::as_str)
 }
 
 impl Pool {
@@ -234,13 +234,13 @@ impl Pool {
     pub fn roll(&self, rng: &mut Rng, keep: &dyn Fn(usize) -> bool) -> Spawns {
         let pick = |era: Era, rng: &mut Rng, not: Option<&str>| {
             let kept = (self.starts.iter().enumerate())
-                .filter(|(i, (e, s))| *e == era && Some(s.area()) != not && keep(*i))
+                .filter(|(i, (e, s))| *e == era && Some(folder(&s.map)) != not && keep(*i))
                 .map(|(_, (_, s))| s);
             let picked = self.pick(rng, kept, |s| s).cloned();
             picked.unwrap_or_else(|| Spawns::default().of(era).clone())
         };
         let child = pick(Era::Child, rng, None);
-        let adult = pick(Era::Adult, rng, Some(child.area()));
+        let adult = pick(Era::Adult, rng, Some(folder(&child.map)));
         Spawns { child, adult }
     }
 
@@ -346,7 +346,7 @@ fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<StartRegions> {
 /// (Lake Hylia, not the field whose map holds it).
 fn name_of(start: &Start, region: &str, names: &Names) -> String {
     let vanilla =
-        (VANILLA.iter()).find(|(_, m, s)| folder(m.get()) == start.area() && s.get() == start.spot);
+        (VANILLA.iter()).find(|(_, m, s)| s.get() == start.spot && shared_area(m) == start.area());
     match vanilla {
         Some((name, ..)) => (*name).into(),
         None => names.area(region),

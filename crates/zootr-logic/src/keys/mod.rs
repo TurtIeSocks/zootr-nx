@@ -181,8 +181,7 @@ mod tests {
     use std::collections::HashMap;
 
     use super::*;
-    use crate::known::Name;
-    use crate::known::{actor, item, map};
+    use crate::known::{AreaName, actor, item, map};
     use crate::settings::{FortressKeys, Words};
 
     #[test]
@@ -286,7 +285,7 @@ mod tests {
         // A copy placed by hand is one of them.
         assert_eq!(dealt(fortress(FortressKeys::Singles, 4), &[copy]), 3);
         assert!(is_shuffled(&copy));
-        let area = |id: &str| format!("<{id}>");
+        let area = |a: &AreaName| format!("<{a}>");
         let name = copies::copy_name(&copy, area, &fortress(FortressKeys::Singles, 4));
         assert_eq!(
             name,
@@ -316,7 +315,7 @@ mod tests {
     fn logic_asks_a_dungeon_s_checks_for_its_ring_and_its_boss_door_for_both() {
         needs_names!();
         let at = |file: String| ItemCheck {
-            area: crate::checks::area_of(&file).into(),
+            area: AreaName::of(crate::checks::area_of(&file)),
             file,
             ..crate::checks::chest(1, &ItemName::of("Fake_Item"))
         };
@@ -401,9 +400,9 @@ mod tests {
     fn a_mixed_seed_asks_its_ring_dungeons_for_one_copy_and_the_rest_for_their_own_count() {
         needs_names!();
         let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
-        let at = |dungeon: &Name| ItemCheck {
-            area: dungeon.get().into(),
-            file: format!("Banc/{}/Fake.bcett.byml.zs", dungeon.get()),
+        let at = |dungeon: Dungeon| ItemCheck {
+            area: dungeon.area(),
+            file: format!("Banc/{}/Fake.bcett.byml.zs", dungeon.area()),
             ..crate::checks::chest(1, &ItemName::of("Fake_Item"))
         };
         for d in DUNGEONS {
@@ -411,7 +410,7 @@ mod tests {
                 keys: modes,
                 ..Ctx::for_checks()
             };
-            let Need::Items { actors, count } = dungeon_need(&at(d.name()), &ctx).unwrap() else {
+            let Need::Items { actors, count } = dungeon_need(&at(d), &ctx).unwrap() else {
                 panic!("{modes:?}")
             };
             assert_eq!(actors, vec![ring(d)], "{d}");
@@ -467,7 +466,7 @@ mod tests {
         needs_names!();
         let chest = |item| {
             let holder = actor::OBJ_T_BOX_A_02.to_string();
-            crate::checks::event_check(String::new(), "A", 1, holder, item)
+            crate::checks::event_check(String::new(), &AreaName::of("FakeArea"), 1, holder, item)
         };
         assert_eq!(pooled(&chest(SMALL)), INSTEAD);
         assert_eq!(pooled(&chest(BOSS)), INSTEAD);

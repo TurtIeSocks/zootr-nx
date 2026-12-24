@@ -14,10 +14,10 @@ impl Table {
     /// door into its maps, at its own arrival.
     pub(super) fn with_grottos(self) -> Result<Self> {
         let made = grottos::ways().map(|way| {
-            let folder = grottos::folder_of(way);
-            let block = self.aimed_into(folder, &grottos::name(way.back()))?;
+            let area = grottos::area_of(way);
+            let block = self.aimed_into(&area, &grottos::name(way.back()))?;
             let name = grottos::door_name(way);
-            let exit = made_exit(folder, &name, Kind::Grotto(way), id(way), block);
+            let exit = made_exit(area, &name, Kind::Grotto(way), id(way), block);
             Ok((exit, id(way.back())))
         });
         let made = made.collect::<Result<_>>()?;
@@ -31,11 +31,7 @@ impl Table {
 }
 
 fn id(way: Role<usize>) -> String {
-    made_id(
-        way,
-        grottos::folder_of(way),
-        grottos::GROTTOS[way.room()].id,
-    )
+    made_id(way, &grottos::area_of(way), grottos::GROTTOS[way.room()].id)
 }
 
 #[cfg(test)]
@@ -56,7 +52,7 @@ mod tests {
             let exit = table.exit(table.grotto(way).unwrap());
             for era in Era::BOTH {
                 let to = map_of(exit.block(Era::Child), era).map(folder);
-                assert_eq!(to, Some(grottos::folder_of(way)), "{} {era:?}", exit.id);
+                assert_eq!(to, Some(grottos::area_of(way).get()), "{} {era:?}", exit.id);
             }
         }
     }

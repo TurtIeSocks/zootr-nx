@@ -15,11 +15,11 @@ impl Table {
     /// age's map lacks lends that age a landing.
     pub(super) fn with_interiors(self) -> Result<Self> {
         let lands_in = |way: Role<usize>| {
-            self.aimed_into(interiors::folder_of(way), interiors::name(way.back()))
+            self.aimed_into(&interiors::area_of(way), interiors::name(way.back()))
         };
         let made = interiors::ways().map(|way| {
             let block = lands_in(way)?;
-            let (from, name) = (interiors::folder_of(way), interiors::name(way));
+            let (from, name) = (interiors::area_of(way), interiors::name(way));
             let mut exit = made_exit(from, name, Kind::Interior(way), id(way), block);
             for era in Era::BOTH {
                 if let Some(by) = interiors::lent_by(way, era) {
@@ -42,7 +42,7 @@ impl Table {
 fn id(way: Role<usize>) -> String {
     made_id(
         way,
-        interiors::folder_of(way),
+        &interiors::area_of(way),
         interiors::INTERIORS[way.room()].id,
     )
 }

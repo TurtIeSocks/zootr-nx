@@ -496,7 +496,7 @@ fn pins_of(table: &Table, (exit, beside): (usize, usize)) -> String {
 pub(super) mod tests {
     use super::super::table::tests::{fake_blocks, fake_table};
     use super::*;
-    use crate::known::MapName;
+    use crate::known::{AreaName, MapName};
 
     /// Every dungeon behind a made-up door, as the data pairs them.
     pub(super) fn dungeon_table() -> Table {
@@ -504,13 +504,13 @@ pub(super) mod tests {
         for (i, d) in Dungeon::ALL.iter().enumerate() {
             let door = format!("FakeDoor{i}");
             exits.push((
-                door.clone(),
+                AreaName::of(&door),
                 MapName::of(&format!("{door}_Child")),
                 d.outside().to_string(),
                 fake_blocks(d.name(), d.name(), d.inside()),
             ));
             exits.push((
-                d.name().to_string(),
+                d.area(),
                 *d.name(),
                 d.inside().to_string(),
                 fake_blocks(
@@ -830,7 +830,7 @@ pub(super) mod tests {
             .map(|e| {
                 let blocks = crate::world::Era::BOTH.map(|era| e.block(era).clone());
                 (
-                    e.from.clone(),
+                    e.from,
                     MapName::of(&format!("{}_Child", e.from)),
                     e.name.clone(),
                     blocks,

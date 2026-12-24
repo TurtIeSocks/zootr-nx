@@ -4,7 +4,7 @@
 use oot_api::Check;
 
 use crate::checks::{self, ItemCheck};
-use crate::known::{ActorName, FlagName, ItemName, actor, flag, item, map};
+use crate::known::{ActorName, FlagName, ItemName, actor, area, flag, item, map};
 
 /// The pot's placement, in child Goron City's static file.
 pub const HASH: Check = Check::GCPotFreestandingPoH;
@@ -17,13 +17,19 @@ pub const TAKEN: &FlagName = flag::GORON_LARGE_POT_IS_GET_HEART_PIECE;
 
 /// The Banc file the pot is placed in.
 pub fn file() -> String {
-    crate::placed::static_file(map::GORON_CITY, map::GORON_CITY_CHILD)
+    crate::placed::static_file(area::GORON_CITY, map::GORON_CITY_CHILD)
 }
 
 /// The pot's check, dealt with the freestanding setting like every other
 /// heart piece lying in the world.
 pub fn check() -> ItemCheck {
-    checks::event_check(file(), map::GORON_CITY, HASH.hash(), POT.to_string(), PIECE)
+    checks::event_check(
+        file(),
+        area::GORON_CITY,
+        HASH.hash(),
+        POT.to_string(),
+        PIECE,
+    )
 }
 
 /// Whether `check` is the pot's.

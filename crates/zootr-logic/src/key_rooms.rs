@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
 use crate::keys;
+use crate::known::AreaName;
 use crate::logic::rooms_past_boss_door;
 use crate::rules::rooms::tree::{AREAS, PLACE};
 use crate::vocab;
@@ -154,7 +155,7 @@ pub struct RoomKeys {
 
 /// The small keys of the dungeon `area` and what each of `rooms` needs.
 /// `None` outside a dungeon with keys.
-pub fn rooms_of(area: &str, rooms: impl IntoIterator<Item = u32>) -> Option<RoomKeys> {
+pub fn rooms_of(area: &AreaName, rooms: impl IntoIterator<Item = u32>) -> Option<RoomKeys> {
     let dungeon = keys::dungeon_in(area)?;
     Some(RoomKeys {
         total: dungeon.keys(),
@@ -178,13 +179,14 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::known::{ItemName, MapName, map};
+    use crate::known::{AreaName, ItemName, MapName, area};
     use crate::settings::Setting;
 
     fn at(dungeon: &MapName, room: Option<u32>) -> ItemCheck {
+        let area = AreaName::of(dungeon);
         ItemCheck {
-            file: crate::placed::dynamic_file(dungeon, dungeon),
-            area: dungeon.to_string(),
+            file: crate::placed::dynamic_file(&area, dungeon),
+            area,
             room,
             ..crate::checks::chest(1, &ItemName::of("Fake_Item"))
         }
@@ -224,10 +226,10 @@ mod tests {
     #[test]
     fn a_map_gets_each_room_s_count_and_the_dungeon_s_total() {
         needs_names!();
-        let well = rooms_of(map::BOTTOM_OF_THE_WELL.get(), [1, 4]).unwrap();
+        let well = rooms_of(area::BOTTOM_OF_THE_WELL, [1, 4]).unwrap();
         assert_eq!((well.total, well.by_room), (2, true));
         assert_eq!(well.rooms, BTreeMap::from([(1, 0), (4, 2)]));
-        assert!(rooms_of("FakeField", [1]).is_none());
+        assert!(rooms_of(&AreaName::of("FakeField"), [1]).is_none());
     }
 
     #[test]
@@ -248,7 +250,7 @@ mod tests {
         let settings = crate::settings::Settings::from([(Setting::Pots, true.into())]);
         let new_game = crate::settings::NewGame::from_settings(&settings).unwrap();
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let well = |c: &&ItemCheck| c.area == map::BOTTOM_OF_THE_WELL.get();
+        let well = |c: &&ItemCheck| c.area == area::BOTTOM_OF_THE_WELL.get();
         let by_hash = |hash| checks.iter().find(|c| c.hash == hash).unwrap();
         // Its key chest and a pot in the hall, and the purple rupee chest
         // past it: no key.
@@ -273,7 +275,7 @@ mod tests {
             Some(0)
         );
         let past: Vec<_> = (checks.iter())
-            .filter(|c| c.area == map::INSIDE_GANON_CASTLE.get())
+            .filter(|c| c.area == area::INSIDE_GANON_CASTLE.get())
             .filter(|c| matches!(c.room, Some(14 | 15)))
             .collect();
         assert!(!past.is_empty() && past.iter().all(|c| count(c).map(|c| c.1) == Some(1)));
