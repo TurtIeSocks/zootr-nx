@@ -294,7 +294,9 @@ pub struct Shared {
     /// before each use: the hook holds no pointers, having no relocations.
     pub gear_name: AtomicUsize,
     /// 1 from the equip request's `IsGet` read answering true for the Power
-    /// Bracelet until the bracelet is made, see [`crate::GORON_WORN`].
+    /// Bracelet until the bracelet is made, see [`crate::GORON_WORN`]. The
+    /// request always makes one after a true answer, before it returns, so
+    /// this never reaches the Goron Bracelet's get.
     pub bracelet_forced: AtomicU32,
     /// The left stick's clicks, for the app's overlays, see
     /// [`crate::overlay`]. In the 4 bytes [`Self::rescue`]'s alignment
