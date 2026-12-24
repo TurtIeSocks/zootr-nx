@@ -13,6 +13,7 @@ use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_
 use crate::known::field;
 use crate::placed::{Placement, files_of, map_of, pose_of};
 use crate::shape::{Part, Shape, Solid, link_param, shape_of, solid, tight};
+use crate::world::Era;
 
 /// The actors that mark an area: `LocationArea`, and kin with a shape of
 /// their own (the ranch's).
@@ -182,8 +183,8 @@ impl Regions {
 
     /// The area Link stands in at `at`: the smallest volume his body at
     /// his age touches, as the game's sensors find him.
-    pub fn link_at(&self, at: [f32; 3], child: bool) -> Option<&str> {
-        self.within(at, self.body[usize::from(!child)])
+    pub fn link_at(&self, at: [f32; 3], era: Era) -> Option<&str> {
+        self.within(at, self.body[era as usize])
     }
 
     /// The smallest volume a circle `radius` round `(x, _, z)` touches.
@@ -196,7 +197,7 @@ impl Regions {
 
 /// Link's body radius at each age, the child's first.
 fn body_radius(romfs: &Romfs) -> Result<[f32; 2]> {
-    let body = [true, false].map(|child| link_param(romfs, child, field::CCT_RADIUS));
+    let body = Era::BOTH.map(|era| link_param(romfs, era, field::CCT_RADIUS));
     let [Ok(child), Ok(adult)] = body else {
         anyhow::bail!("Link's body radius: {body:?}");
     };
@@ -314,14 +315,14 @@ mod tests {
             [-108.9, 150.6, 206.6],
         ];
         for at in lap {
-            assert_eq!(field.link_at(at, true), Some("LonLonRanch"), "{at:?}");
+            assert_eq!(field.link_at(at, Era::Child), Some("LonLonRanch"), "{at:?}");
         }
         for at in [
             [-134.0, 150.0, 200.0],
             [-70.0, 150.0, 170.0],
             [-5.0, 151.0, 260.0],
         ] {
-            assert_eq!(field.link_at(at, true), Some("HyruleField"), "{at:?}");
+            assert_eq!(field.link_at(at, Era::Child), Some("HyruleField"), "{at:?}");
         }
     }
 }
