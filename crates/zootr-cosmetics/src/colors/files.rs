@@ -21,10 +21,12 @@ pub struct Tex {
     pub metal: Option<&'static str>,
     /// Set when another character or item uses the texture too: the paint
     /// goes on a copy, named with this letter, in these models only.
-    pub copy: Option<Copy>,
+    pub copy: Option<SharedPaint>,
 }
 
-pub struct Copy {
+/// A paint kept off another character or item: it goes on a copy of the
+/// texture.
+pub struct SharedPaint {
     pub mark: u8,
     pub models: &'static [&'static str],
     /// Other names the game's texture table (UnifyTex) points at this
@@ -33,7 +35,7 @@ pub struct Copy {
     pub aliases: &'static [(&'static str, &'static [&'static str])],
 }
 
-impl Copy {
+impl SharedPaint {
     /// Each name a copy of the texture at `path` goes by, its own first,
     /// with the models that name it.
     pub(crate) fn names<'a>(
@@ -239,7 +241,7 @@ pub const CLOTH_TILE: Tex = Tex {
     named: None,
     name: None,
     metal: None,
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'K',
         models: &LINK,
         aliases: &[],
@@ -299,7 +301,7 @@ pub const HAIR: Tex = Tex {
     named: None,
     name: None,
     metal: None,
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'L',
         models: &[ADULT],
         aliases: &[("Player_Child_Hairs_Alb", &[CHILD, CHILD_OP])],
@@ -311,7 +313,7 @@ pub const ADULT_HAIR: Tex = Tex {
     named: None,
     name: None,
     metal: None,
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'L',
         models: &[ADULT],
         aliases: &[],
@@ -392,7 +394,7 @@ pub const GOLD_BUBBLE: Models = Models::Named(path_of!(model_path(item::SCALE_GO
 
 // Link's irises. Most characters wear the same one, so his are a copy.
 pub const EYES: Tex = Tex {
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'I',
         models: &[ADULT, CHILD, CHILD_OP],
         aliases: &[],
@@ -418,7 +420,7 @@ pub const SILVER_GAUNTLETS: Tex = Tex {
     named: None,
     name: None,
     metal: Some("Tex/Mt_Silver_Armor_Adult_Gauntlet_Silver_Mtl.bntx.zs"),
-    copy: Some(Copy {
+    copy: Some(SharedPaint {
         mark: b'S',
         models: &[SILVER],
         aliases: &[],
