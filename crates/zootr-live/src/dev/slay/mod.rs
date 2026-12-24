@@ -289,7 +289,7 @@ impl<M: Memory> Dev<M> {
     /// Where `a` is now, if it's still in the actor table at the same address.
     fn whereabouts(&self, a: &Actor) -> Result<Option<[f32; 3]>> {
         let table = actors::actors(&self.game, self.main)?;
-        let now = table.iter().find(|b| key(b) == key(a));
+        let now = table.iter().find(|b| same(a, b));
         Ok(now.map(|b| b.pos))
     }
 
@@ -363,7 +363,7 @@ impl<M: Memory> Dev<M> {
         now: Instant,
     ) -> Result<()> {
         for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
-            let seen = table.iter().find(|b| key(b) == key(&m.actor));
+            let seen = table.iter().find(|b| same(&m.actor, b));
             let stirred = seen.is_some_and(|b| dist(b.pos, m.actor.pos) > STIRRED);
             let awake = m.moved;
             m.moved |= stirred;
@@ -480,6 +480,11 @@ fn own(near: Vec<&Actor>, hash: u64, at: [f32; 3]) -> Option<&Actor> {
 /// a new actor may take a dead one's address.
 fn key(a: &Actor) -> (u64, String) {
     (a.at, a.name.clone())
+}
+
+/// Whether `a` and `b` have one [`key`], with nothing cloned.
+fn same(a: &Actor, b: &Actor) -> bool {
+    (a.at, &a.name) == (b.at, &b.name)
 }
 
 /// One enemy in a fight, from its first write.
