@@ -98,9 +98,6 @@ const LANDING: ([f32; 3], f32) = (
     SPOT.turn - std::f32::consts::FRAC_PI_2,
 );
 
-/// The Banc key of an actor's turn, in radians.
-const ROTATE: &str = "Rotate";
-
 /// Jabu himself, among [`PIECES`].
 const JABU: Placement = Placement::ZFJabu;
 
@@ -161,7 +158,7 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
     let centre = centre(romfs)?;
     for actor in &mut copies {
         match checks::hash_of(actor) == Some(ARRIVAL.hash()) {
-            true => land(actor, checks::TRANSLATE, ROTATE)?,
+            true => land(actor, checks::TRANSLATE, checks::ROTATE)?,
             false => place(actor, centre, &SPOT)?,
         }
         if checks::hash_of(actor) == Some(WALL.hash()) {
@@ -247,7 +244,7 @@ fn centre(romfs: &Romfs) -> Result<[f32; 3]> {
 /// Turns `node` about `centre` by the spot's turn, then moves it as far as
 /// the centre moves.
 fn place(node: &mut Byml, centre: [f32; 3], spot: &Spot) -> Result<()> {
-    let (at, rot) = (checks::TRANSLATE, ROTATE);
+    let (at, rot) = (checks::TRANSLATE, checks::ROTATE);
     let map = node.as_mut_map()?;
     if let Some(pos) = map.get_mut(at) {
         let v = triple(pos, at)?;
@@ -660,11 +657,14 @@ mod tests {
             turn: std::f32::consts::FRAC_PI_2,
         };
         let node = |pos: [f32; 3], rot: [f32; 3]| {
-            let v = |a: [f32; 3]| Byml::Array(a.iter().map(|f| Byml::Float(*f)).collect());
+            let (pos, rot) = (checks::triple(pos), checks::triple(rot));
             Byml::Map(
-                [("Translate".into(), v(pos)), ("Rotate".into(), v(rot))]
-                    .into_iter()
-                    .collect(),
+                [
+                    (checks::TRANSLATE.into(), pos),
+                    (checks::ROTATE.into(), rot),
+                ]
+                .into_iter()
+                .collect(),
             )
         };
         let close = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-4);
@@ -674,11 +674,11 @@ mod tests {
         place(&mut mouth, centre, &spot).unwrap();
         // Facing -x turned a quarter faces +z (yaw 0): 5 along +z.
         assert!(close(
-            checks::vec3(&mouth, "Translate").unwrap(),
+            checks::vec3(&mouth, checks::TRANSLATE).unwrap(),
             [0.0, 1.0, 5.0]
         ));
         assert!(close(
-            checks::vec3(&mouth, "Rotate").unwrap(),
+            checks::vec3(&mouth, checks::ROTATE).unwrap(),
             [0.0, 0.0, 0.0]
         ));
         // An upside-down Euler turns its yaw the other way.
@@ -686,14 +686,14 @@ mod tests {
         let mut flipped = node([10.0, 0.0, 0.0], [pi, 0.0, pi]);
         place(&mut flipped, centre, &spot).unwrap();
         assert!(close(
-            checks::vec3(&flipped, "Rotate").unwrap(),
+            checks::vec3(&flipped, checks::ROTATE).unwrap(),
             [pi, -half, pi]
         ));
         // A roll about Z rides along.
         let mut rolled = node([10.0, 0.0, 0.0], [0.0, -half, half]);
         place(&mut rolled, centre, &spot).unwrap();
         assert!(close(
-            checks::vec3(&rolled, "Rotate").unwrap(),
+            checks::vec3(&rolled, checks::ROTATE).unwrap(),
             [0.0, 0.0, half]
         ));
         // A tilt about X can't turn about Y.
@@ -709,14 +709,21 @@ mod tests {
         };
         let short = |key: &str| {
             let v = |n: usize| Byml::Array(vec![Byml::Float(0.0); n]);
-            let (pos, rot) = if key == "Translate" { (1, 3) } else { (3, 1) };
+            let (pos, rot) = if key == checks::TRANSLATE {
+                (1, 3)
+            } else {
+                (3, 1)
+            };
             Byml::Map(
-                [("Translate".into(), v(pos)), ("Rotate".into(), v(rot))]
-                    .into_iter()
-                    .collect(),
+                [
+                    (checks::TRANSLATE.into(), v(pos)),
+                    (checks::ROTATE.into(), v(rot)),
+                ]
+                .into_iter()
+                .collect(),
             )
         };
-        for key in ["Translate", "Rotate"] {
+        for key in [checks::TRANSLATE, checks::ROTATE] {
             let err = place(&mut short(key), [0.0; 3], &spot);
             assert!(err.is_err(), "{key}");
         }

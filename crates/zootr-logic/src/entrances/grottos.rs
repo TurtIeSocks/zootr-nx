@@ -22,8 +22,8 @@ use super::table::folder;
 use super::{Block, DOOR_ACTOR, Entrances, Kind, Role, Table};
 use super::{made, reveal};
 use crate::checks::{
-    DYNAMIC, GYAML, ROTATE, actor_list, actors, actors_mut, hash_of, linked, load_banc, placement,
-    str_field, triple, vec3,
+    DYNAMIC, GYAML, ROTATE, TRANSLATE, actor_list, actors, actors_mut, hash_of, linked, load_banc,
+    placement, str_field, triple, vec3,
 };
 use crate::known::{MapName, actor, field, map, scene};
 use crate::placed::{is_dynamic, is_static, static_file, twin};
@@ -313,7 +313,7 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
         let a = by_hash[&hash];
         Ok(Anchor {
             hash,
-            at: vec3(a, "Translate").context("an anchor with no place")?,
+            at: vec3(a, TRANSLATE).context("an anchor with no place")?,
             turn: vec3(a, ROTATE).unwrap_or_default(),
         })
     };
@@ -327,7 +327,7 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
     let leaf = actor::OBJ_PLANT_MAGIC_BEAN_LEAF_A_02.get();
     let restarts: Vec<[f32; 3]> = (all.iter())
         .filter(|a| str_field(a, "Name") == Some(field::SWAP_RESTART_POS_ANCHOR.get()))
-        .filter_map(|a| vec3(a, "Translate"))
+        .filter_map(|a| vec3(a, TRANSLATE))
         .collect();
     let mut out = Vec::new();
     for entry in all
@@ -338,7 +338,7 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
         let into = anchor(&ins, field::HIDING_HOLE_HOLE_ENTRANCE.get())?;
         // The leaf's actor stands in the room under the hole. Not every
         // hole links the leaf.
-        let near = |x: &&&Byml| vec3(x, "Translate").map_or(f32::MAX, |at| flat(at, into.at));
+        let near = |x: &&&Byml| vec3(x, TRANSLATE).map_or(f32::MAX, |at| flat(at, into.at));
         let exit = *(exits.iter().min_by(|a, b| near(a).total_cmp(&near(b))))
             .filter(|x| near(x) < ROOM)
             .with_context(|| format!("no leaf under the hole at {:?}", into.at))?;
@@ -357,7 +357,7 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
             out_go: anchor(&outs, field::HIDING_HOLE_HOLE_EXIT_GO.get())?,
             horse: named(&outs, field::HIDING_HOLE_HOSE_MOVE_POS.get()),
             restart,
-            mouth: vec3(entry, "Translate").context("a hole with no place")?,
+            mouth: vec3(entry, TRANSLATE).context("a hole with no place")?,
         });
     }
     Ok(out)
@@ -741,6 +741,6 @@ mod tests {
         let spot = (landed.iter())
             .find(|a| str_field(a, "Name") == Some(name(Role::OutOf(16)).as_str()))
             .unwrap();
-        assert!(flat(vec3(spot, "Translate").unwrap(), house.into.at) > 1.0);
+        assert!(flat(vec3(spot, TRANSLATE).unwrap(), house.into.at) > 1.0);
     }
 }

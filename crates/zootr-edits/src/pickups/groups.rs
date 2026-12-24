@@ -172,7 +172,7 @@ mod tests {
                 assert!(seen.insert(*clone), "a clone shared between copies");
                 assert!(!areas.contains(clone), "a copy names the holder's area");
                 // The same sensor, in the same place.
-                let at = |h: &u64| checks::vec3(placed[h], "Translate");
+                let at = |h: &u64| checks::vec3(placed[h], checks::TRANSLATE);
                 assert_eq!(at(mine), at(clone));
             }
             // Its other references stay shared.

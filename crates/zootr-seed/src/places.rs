@@ -12,7 +12,7 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::check_names;
-use crate::checks::{GYAML, actors, area_of, bancs, hash_of, str_field, vec3};
+use crate::checks::{GYAML, ROTATE, TRANSLATE, actors, area_of, bancs, hash_of, str_field, vec3};
 use crate::generate::Spot;
 use crate::known::{ActorName, Name, actor, field};
 use crate::per_dump::PerDump;
@@ -142,7 +142,7 @@ fn read(romfs: &Romfs) -> Result<Arc<HashMap<String, Area>>> {
 
 impl Area {
     fn add(&mut self, actor: &Byml) {
-        let Some(pos) = vec3(actor, "Translate") else {
+        let Some(pos) = vec3(actor, TRANSLATE) else {
             return;
         };
         self.sum[0] += pos[0];
@@ -154,7 +154,7 @@ impl Area {
             self.entrance.get_or_insert(pos[1]);
         }
         if let Some((_, name)) = HOUSES.iter().find(|(m, _)| gyaml.starts_with(m.stem())) {
-            let rot_y = vec3(actor, "Rotate").map_or(0.0, |r| r[1]);
+            let rot_y = vec3(actor, ROTATE).map_or(0.0, |r| r[1]);
             self.houses.push(House { name, pos, rot_y });
         }
         let Some(hash) = hash_of(actor) else {

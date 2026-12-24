@@ -19,7 +19,7 @@ use ounce_formats::{Byml, BymlMap};
 
 use super::Slot;
 use super::gaps::ROW;
-use crate::checks::{DYNAMIC, GYAML, actor_list, hash_of, vec3};
+use crate::checks::{DYNAMIC, GYAML, ROTATE, TRANSLATE, actor_list, hash_of, triple, vec3};
 use crate::checks::{copy_hash, rehash};
 use crate::heights;
 use crate::holders::shops::BOARD;
@@ -87,7 +87,7 @@ pub(super) fn place(root: &mut Byml, boards: &HashMap<u64, Board>) -> Result<boo
     let mut new = Vec::new();
     for goods in list.iter_mut() {
         let Some(of) = hash_of(goods) else { continue };
-        let (Some(board), Some(pos)) = (boards.get(&of), vec3(goods, "Translate")) else {
+        let (Some(board), Some(pos)) = (boards.get(&of), vec3(goods, TRANSLATE)) else {
             continue;
         };
         new.push(board.stand(goods, of, pos)?);
@@ -112,11 +112,10 @@ impl Board {
         map.remove("Links");
         map.remove(DYNAMIC);
         map.insert(GYAML.into(), Byml::String(BOARD.get().into()));
-        let floats = |v: [f32; 3]| Byml::Array(v.map(Byml::Float).into());
         let (sin, cos) = self.yaw.sin_cos();
         let at = [x - BEHIND * sin, y + self.rise, z - BEHIND * cos];
-        map.insert("Translate".into(), floats(at));
-        map.insert("Rotate".into(), floats([0.0, self.yaw, 0.0]));
+        map.insert(TRANSLATE.into(), triple(at));
+        map.insert(ROTATE.into(), triple([0.0, self.yaw, 0.0]));
         Ok(board)
     }
 }
@@ -158,7 +157,7 @@ mod tests {
 
     /// A placement's turn about the up axis.
     fn yaw(actor: &Byml) -> f32 {
-        let turn = rotation(vec3(actor, "Rotate").unwrap_or_default());
+        let turn = rotation(vec3(actor, ROTATE).unwrap_or_default());
         turn[0][2].atan2(turn[2][2])
     }
 
@@ -175,19 +174,19 @@ mod tests {
             for slot in &slots {
                 for of in &slot.placements {
                     let Some(goods) = by.get(of) else { continue };
-                    let at = vec3(goods, "Translate").unwrap();
+                    let at = vec3(goods, TRANSLATE).unwrap();
                     let board = Board {
                         yaw: facing(slot, &slots),
                         rise: heights::plank(slot.hash()).unwrap_or_default(),
                     };
                     let mine = board.stand(goods, *of, at).unwrap();
-                    let pos = vec3(&mine, "Translate").unwrap();
+                    let pos = vec3(&mine, TRANSLATE).unwrap();
                     for sign in signs_of(goods).map(|s| by[&s]) {
                         let off = apart(yaw(sign), yaw(&mine));
                         assert!(off < 0.35, "{} {}: {off}", slot.shop, slot.number);
                         seen.0 += 1;
                         if str_field(sign, GYAML) == Some(BOARD.get()) {
-                            let far = dist(vec3(sign, "Translate").unwrap(), pos);
+                            let far = dist(vec3(sign, TRANSLATE).unwrap(), pos);
                             assert!(far < 0.15, "{} {}: {far}", slot.shop, slot.number);
                             seen.1 += 1;
                         }
