@@ -12,7 +12,7 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 
 use crate::crc32::crc32;
 use crate::reader::Reader;
@@ -111,7 +111,9 @@ pub fn names(bank: &[u8]) -> Result<Vec<String>> {
         .map(|f| {
             let amta = bank.blob(f.amta)?;
             let at = 0x24 + Reader(amta).offset(0x24)?;
-            let name = amta.get(at..).unwrap_or_default().split(|&b| b == 0).next();
+            let name = amta.get(at..).filter(|n| !n.is_empty());
+            let name = name.context("a name past its AMTA")?;
+            let name = name.split(|&b| b == 0).next();
             Ok(String::from_utf8_lossy(name.unwrap_or_default()).into_owned())
         })
         .collect()
@@ -413,6 +415,12 @@ mod tests {
             name: "Fake_B",
         };
         assert!(rebuild(&nameless, |_| Some(swap)).is_err());
+        assert!(names(&nameless).is_err());
+        // Or right at it.
+        let bank = Bank::new(&good).unwrap();
+        let end = bank.blob(bank.files[0].amta).unwrap().len() as u32 - 0x24;
+        nameless[at + 0x24..at + 0x28].copy_from_slice(&end.to_le_bytes());
+        assert!(names(&nameless).is_err());
         // And before the table it should follow.
         let mut early = good;
         early[table..table + 4].copy_from_slice(&0u32.to_le_bytes());

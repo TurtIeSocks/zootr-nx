@@ -23,7 +23,9 @@ impl<'a> Reader<'a> {
     }
     /// A string in a file's pool: its length as a u16, then its bytes.
     pub(crate) fn pool_string(&self, at: usize) -> Result<&'a [u8]> {
-        self.bytes(at + 2, self.u16(at)? as usize)
+        // The length first: once it reads, `at + 2` can't overflow.
+        let len = self.u16(at)? as usize;
+        self.bytes(at + 2, len)
     }
     pub(crate) fn u8(&self, at: usize) -> Result<u8> {
         Ok(self.bytes(at, 1)?[0])

@@ -32,14 +32,16 @@ pub(super) fn shape_named(data: &[u8], name: &str) -> Result<Shape> {
         .with_context(|| format!("no shape {name}"))
 }
 
-/// Every shape of a model, in file order.
+/// Every shape of a model that [`super::shape_names`] names, in file order.
 pub fn shapes_of(data: &[u8]) -> Result<Vec<Shape>> {
     let r = Reader(data);
     shapes(data)
-        .map(|at| {
+        // A nameless one is its mark turning up by chance, as in one of the
+        // game's animation files.
+        .filter_map(|at| Some((at, shape_name(data, at)?)))
+        .map(|(at, name)| {
             Ok(Shape {
-                name: String::from_utf8_lossy(shape_name(data, at).unwrap_or_default())
-                    .into_owned(),
+                name: String::from_utf8_lossy(name).into_owned(),
                 material: r.u16(at + MATERIAL)? as usize,
                 bone: r.u16(at + BONE)? as usize,
                 skin: r.u8(at + SKIN)?,

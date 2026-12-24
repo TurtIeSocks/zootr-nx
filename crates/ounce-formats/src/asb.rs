@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 
 use crate::reader::Reader;
 
@@ -104,7 +104,8 @@ impl<'a> Asb<'a> {
     }
 
     fn string(&self, at: u32) -> Result<&'a str> {
-        let rest = &self.r.0[(self.pool + at as usize).min(self.r.0.len())..];
+        let rest = self.r.0.get(self.pool + at as usize..);
+        let rest = (rest.filter(|r| !r.is_empty())).context("a string past the pool")?;
         let end = rest.iter().position(|&b| b == 0).unwrap_or(rest.len());
         Ok(std::str::from_utf8(&rest[..end])?)
     }
@@ -428,6 +429,21 @@ mod tests {
         );
         assert_eq!(asb.node(0).unwrap(), Node::Other(vec![]));
         assert!(select_int(&mut bytes, 2, 2, &[], 3).is_err());
+    }
+
+    #[test]
+    fn a_name_past_the_end_is_refused() {
+        // A clip whose name sits past the file, or right at its end.
+        let mut bytes = graph(1);
+        let params = bytes.len();
+        bytes[0x40..0x42].copy_from_slice(&CLIP.to_le_bytes());
+        bytes[0x48..0x4c].copy_from_slice(&(params as u32).to_le_bytes());
+        // Its two params, then its plug table with no plugs.
+        bytes.resize(params + 8 + 0x40, 0);
+        for at in [0xffff, bytes.len() as u32] {
+            bytes[params + 4..params + 8].copy_from_slice(&at.to_le_bytes());
+            assert!(Asb::parse(&bytes).unwrap().node(0).is_err(), "{at:#x}");
+        }
     }
 
     #[test]

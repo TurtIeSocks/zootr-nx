@@ -617,6 +617,17 @@ mod tests {
         assert!(skeleton(&model(4, 0, 9, 0x20)).is_err());
     }
 
+    /// A name pointer past the file, on the shape and on the bone.
+    #[test]
+    fn a_name_past_the_end_is_no_empty_name() {
+        let mut data = model(4, 0, 0, 0x20);
+        data[0x10 + SHAPE_NAME..][..8].copy_from_slice(&0xffffu64.to_le_bytes());
+        assert_eq!(shapes_of(&data).unwrap(), []);
+        assert_eq!(shape_names(&data), [""; 0]);
+        data[0x1c0..][..8].copy_from_slice(&0xffffu64.to_le_bytes());
+        assert!(skeleton(&data).is_err());
+    }
+
     #[test]
     fn an_attribute_search_reads_records_up_to_its_match() {
         // A vertex buffer header at 0 with two records, the second past

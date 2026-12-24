@@ -190,9 +190,8 @@ fn read(data: &[u8], at: usize) -> Result<Skeleton> {
     let mut compensates = Vec::new();
     for i in 0..r.u16(at + BONE_COUNT)? as usize {
         let b = first + BONE_SIZE * i;
-        names.push(
-            String::from_utf8_lossy(name_at(data, b + BONE_NAME).unwrap_or_default()).into_owned(),
-        );
+        let name = name_at(data, b + BONE_NAME).context("a bone without a name")?;
+        names.push(String::from_utf8_lossy(name).into_owned());
         let floats = |at: usize, n: usize| -> Result<Vec<f32>> {
             (0..n).map(|k| r.f32(at + 4 * k)).collect()
         };
