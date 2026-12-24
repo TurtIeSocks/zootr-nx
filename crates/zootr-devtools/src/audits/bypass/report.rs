@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{Finding, List, Status, Verdict};
+use super::{Finding, List, Verdict};
 
 /// Each of `found` with what `list` says of it, short of those that hold or
 /// that nothing reaches, then how many of each kind there are.
@@ -14,8 +14,7 @@ pub fn report(found: &[Finding], list: &List) -> String {
             (Verdict::Holds, _) => "holds",
             (Verdict::Unreached, _) => "unreached",
             (Verdict::Unread(_), _) => "unread",
-            (_, Some(Status::Ok)) => "ok",
-            (_, Some(Status::Open)) => "open",
+            (_, Some(status)) => status.word(),
             (_, None) => "new",
         };
         *count.entry(kind).or_default() += 1;

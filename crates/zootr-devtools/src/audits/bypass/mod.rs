@@ -489,6 +489,23 @@ pub enum Status {
     Ok,
 }
 
+impl Status {
+    /// The word [`FILE`] and the report have for it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Status::Open => "open",
+            Status::Ok => "ok",
+        }
+    }
+
+    /// The status `word` names.
+    fn of(word: &str) -> Option<Self> {
+        [Status::Open, Status::Ok]
+            .into_iter()
+            .find(|s| s.word() == word)
+    }
+}
+
 /// A row of [`FILE`].
 #[derive(Debug, PartialEq)]
 pub struct Row {
@@ -518,17 +535,13 @@ impl Row {
     }
 
     fn line(&self) -> String {
-        let status = match self.status {
-            Status::Open => "open",
-            Status::Ok => "ok",
-        };
         [
             &self.place,
             &self.gate.to_string(),
             &self.era.to_string(),
             &self.need,
             &self.rooms,
-            status,
+            self.status.word(),
             &self.why,
             &self.evidence,
         ]
@@ -561,11 +574,8 @@ impl List {
                 "adult" => Era::Adult,
                 age => anyhow::bail!("`{line}`: no age `{age}`"),
             };
-            let status = match c[5] {
-                "open" => Status::Open,
-                "ok" => Status::Ok,
-                s => anyhow::bail!("`{line}`: status `{s}` is neither open nor ok"),
-            };
+            let status = Status::of(c[5])
+                .with_context(|| format!("`{line}`: status `{}` is neither open nor ok", c[5]))?;
             anyhow::ensure!(
                 status == Status::Open || !(c[6].is_empty() || c[7].is_empty()),
                 "`{line}`: an ok row needs its why and its evidence"
