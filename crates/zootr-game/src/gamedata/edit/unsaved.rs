@@ -9,7 +9,7 @@ use super::*;
 /// Append an unsaved `UInt64` for each `(hash, value)`, a copy of the
 /// table's first unsaved entry. A save never holds one, so it can't carry
 /// one seed's values into another, and the save layout stays as it is.
-/// Refuses a hash any table already has.
+/// Refuses a hash any table already has, or one given twice.
 pub fn add_u64s(root: &mut Byml, values: &[(u32, u64)]) -> Result<()> {
     let values: Vec<_> = values.iter().map(|&(h, v)| (h, Byml::U64(v))).collect();
     add_unsaved(root, "UInt64", &values, |_| true)
@@ -51,8 +51,8 @@ fn add_unsaved(
     values: &[(u32, Byml)],
     like: impl Fn(&BymlMap) -> bool,
 ) -> Result<()> {
-    let hashes = taken(root)?;
-    if let Some((hash, _)) = values.iter().find(|(h, _)| hashes.contains(&u64::from(*h))) {
+    let mut hashes = taken(root)?;
+    if let Some((hash, _)) = values.iter().find(|(h, _)| !hashes.insert((*h).into())) {
         bail!("{} already has an entry {hash:#010x}", field::GAME_DATA);
     }
     let entries = table(root, kind)?;
@@ -97,6 +97,8 @@ mod tests {
             add_u64s(&mut doc.root, &values[..1]).is_err(),
             "added twice"
         );
+        let twice = [(0xfa4e_0004, 1), (0xfa4e_0004, 2)];
+        assert!(add_u64s(&mut doc.root, &twice).is_err(), "twice at once");
     }
 
     #[test]
