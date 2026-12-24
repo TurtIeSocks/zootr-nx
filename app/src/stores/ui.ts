@@ -187,6 +187,9 @@ export interface Ui {
   /** The Rooms (game) layer: each dungeon floor's rooms as the game's map
    * draws them, tinted, outlined and named. For everyone, not dev mode's. */
   mapGameRooms: boolean;
+  /** The same layer in dev mode, where a click on a room opens its card:
+   * a box of its own, on from the start. */
+  mapDevGameRooms: boolean;
   /** The Floor zones (game) layer: each room's floor cut by surface
    * (ground, water, poison, lava), on dungeons and areas alike. */
   mapFloorZones: boolean;
@@ -307,6 +310,7 @@ const INITIAL: Ui = {
   mapKeyDoors: false,
   mapLandmarks: false,
   mapGameRooms: false,
+  mapDevGameRooms: true,
   mapFloorZones: false,
   mapObjects: false,
   mapHooks: false,

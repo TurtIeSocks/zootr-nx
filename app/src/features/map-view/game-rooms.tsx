@@ -1,10 +1,19 @@
 import { memo, useMemo } from "react";
 import type { Area } from "@/bindings";
 import { GameLinks } from "@/features/map-view/game-links";
-import { useGameRooms } from "@/features/map-view/game-rooms-data";
+import {
+  useGameRooms,
+  useGameRoomsLayer,
+} from "@/features/map-view/game-rooms-data";
 import { usePanel } from "@/features/map-view/panel-store";
-import { openPart, ringsPath, tint } from "@/features/map-view/rooms-data";
+import {
+  openPart,
+  ringsPath,
+  roomKey,
+  tint,
+} from "@/features/map-view/rooms-data";
 import { isDungeon, type Level } from "@/lib/map/levels";
+import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link GameRooms}. */
@@ -21,7 +30,9 @@ interface GameRoomsProps {
  * floor's rooms as the game's map draws them, from its room mask, while
  * its box is on. */
 export function GameRooms({ area, level, r, onLevel }: GameRoomsProps) {
-  const on = useUi((s) => s.mapGameRooms);
+  const layer = useGameRoomsLayer();
+
+  const on = useUi((s) => s[layer]);
 
   if (!on || !area || !isDungeon(area) || !level.floor) return null;
 
@@ -126,23 +137,28 @@ interface GameRoomPathProps {
 }
 
 /** A room's floor as the game draws it, which in dev mode opens the room
- * itself (hand-owned places spec, C3). Subscribes to dev mode. */
+ * itself (hand-owned places spec, C3), and is brighter while its card is
+ * open. Subscribes to dev mode and whether it's picked. */
 function GameRoomPath({ map, room, d, tint, r }: GameRoomPathProps) {
   const dev = usePanel((s) => s.dev.on);
 
-  const open =
-    dev && map ? () => openPart({ map, room, part: "a" }) : undefined;
+  const at = map ? { map, room, part: "a" } : null;
+  const key = at && roomKey(at);
+
+  const lit = useChecks((s) => key !== null && s.picked === key);
+
+  const open = dev && at ? () => openPart(at) : undefined;
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the room's card also opens from its label in the Rooms layer; this is the mouse's target
+    // biome-ignore lint/a11y/noStaticElementInteractions: a floor has no box to focus; this is the mouse's target
     <path
       data-game-room={room}
       d={d}
       fill={tint}
-      fillOpacity={0.22}
+      fillOpacity={lit ? 0.4 : 0.22}
       fillRule="evenodd"
       stroke={tint}
-      strokeWidth={r * 0.12}
+      strokeWidth={r * (lit ? 0.3 : 0.12)}
       strokeLinejoin="round"
       className={
         open

@@ -76,7 +76,7 @@ vi.mock("@/bindings", () => ({
 
 afterEach(() => {
   cleanup();
-  useUi.setState({ mapGameRooms: false });
+  useUi.setState({ mapGameRooms: false, mapDevGameRooms: true });
   useChecks.setState({ picked: null });
 });
 
@@ -124,8 +124,7 @@ test("the layer draws a dot where each link crosses, a pit's lettered and openin
   expect(onLevel).toHaveBeenCalledWith({ ...level, floor: "B1" });
 });
 
-test("in dev mode a click on a room opens the room itself", async () => {
-  useUi.setState({ mapGameRooms: true });
+test("in dev mode the layer is on from the start, and a click on a room opens the room itself", async () => {
   render(
     <PanelContext value={createPanel({ dev: { ...OFF, on: true } })}>
       <svg role="img" aria-label="map">

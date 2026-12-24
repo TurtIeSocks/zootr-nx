@@ -2,8 +2,7 @@ import type { ComponentProps } from "react";
 import { CheckCard } from "@/features/map-view/check-card";
 import { MarkCard } from "@/features/map-view/mark-card";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
-import { RoomCard } from "@/features/map-view/room-card";
-import { roomOf } from "@/features/map-view/rooms-data";
+import { closeCard } from "@/features/map-view/rooms-data";
 import { StoneCard } from "@/features/map-view/stone-card";
 import { useAnchor } from "@/features/map-view/use-anchor";
 import { useHovered } from "@/features/map-view/use-hovered";
@@ -28,11 +27,9 @@ export function PanelCards({ box }: { box: Box }) {
   );
 }
 
-/** The Checks tab's pick closes. */
-const unpick = () => useChecks.setPath("picked", null);
-
 /** The picked mark's card, beside it, once there's a pick, and not on the
- * minimap. It subscribes to the pick and the minimap. */
+ * minimap. A room's isn't here: it docks beside the map (`PanelSide`).
+ * It subscribes to the pick and the minimap. */
 function PickedCards({ box }: { box: Box }) {
   const picked = useChecks((s) => s.picked);
 
@@ -42,23 +39,10 @@ function PickedCards({ box }: { box: Box }) {
 
   return (
     <>
-      <CardOfCheck hash={picked} box={box} pinned onClose={unpick} />
-      <CardOfStone hash={picked} box={box} onClose={unpick} />
-      <CardOfRoom picked={picked} box={box} />
+      <CardOfCheck hash={picked} box={box} pinned onClose={closeCard} />
+      <CardOfStone hash={picked} box={box} onClose={closeCard} />
     </>
   );
-}
-
-/** The card of the room part a pick names, if it names one, beside its
- * label. */
-function CardOfRoom({ picked, box }: { picked: string; box: Box }) {
-  const anchor = useAnchor(box, picked);
-
-  const at = roomOf(picked);
-
-  if (!at) return null;
-
-  return <RoomCard at={at} anchor={anchor} onClose={unpick} />;
 }
 
 /** The hovered mark's card (a check's, a stone's, or a dev layer's),
@@ -121,7 +105,7 @@ function DrawerFeed() {
   // Not while the minimap's being arranged.
   const arranging = useArranging();
   useMinimapDrawer(true, arranging ? null : (hover ?? picked), () => {
-    unpick();
+    closeCard();
     store.getState().unhover();
   });
 

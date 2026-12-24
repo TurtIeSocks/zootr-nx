@@ -18,7 +18,6 @@ import {
 } from "@/bindings";
 import type { DevView } from "@/features/map-view/dev-view";
 import { state } from "@/features/map-view/fixture";
-import { FlatCards } from "@/features/map-view/flat-cards";
 import {
   addCorner,
   closeRing,
@@ -166,13 +165,7 @@ const mock = (rooms = ROOMS) => {
 
 const shown = (store: StoreApi<Panel>, part: string) => (
   <PanelContext value={store}>
-    <FlatCards value>
-      <RoomCard
-        at={{ map: MAP, room: 2, part }}
-        anchor={null}
-        onClose={() => {}}
-      />
-    </FlatCards>
+    <RoomCard at={{ map: MAP, room: 2, part }} onClose={() => {}} />
   </PanelContext>
 );
 
