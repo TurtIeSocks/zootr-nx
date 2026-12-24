@@ -74,7 +74,7 @@ pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub use words::Words;
 pub(crate) use words::is_on;
 pub use words::value_word;
-pub use words::{toggles, toggles_on, valued};
+pub use words::{rule_words, valued, words_on};
 
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -483,7 +483,7 @@ pub const ABILITIES: [(Setting, Item); 3] = [
 ];
 
 /// The items of the abilities a seed whose setting words are `on`
-/// ([`toggles_on`]) leaves unshuffled, which a randomizer's new game holds.
+/// ([`words_on`]) leaves unshuffled, which a randomizer's new game holds.
 pub fn unshuffled(on: &Words) -> Vec<&'static ItemName> {
     (ABILITIES.iter())
         .filter(|(id, _)| on.has(At::Off(*id)))
@@ -754,7 +754,7 @@ mod tests {
 
     #[test]
     fn the_running_race_and_the_hundred_token_reward_start_off() {
-        let on = toggles_on(&Settings::new());
+        let on = words_on(&Settings::new());
         assert!(!on.has(Setting::RunningRace));
         assert!(!on.has(Setting::HundredTokenReward));
     }

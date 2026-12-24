@@ -172,7 +172,7 @@ impl Book {
             rides: Vec::new(),
             keepers: BTreeMap::new(),
             origins: super::Origins::default(),
-            toggles: settings::toggles(),
+            toggles: settings::rule_words(),
             rooms: Vec::new(),
             places: Vec::new(),
             kinds: Vec::new(),
@@ -826,7 +826,7 @@ mod tests {
             read.contains("dungeon-shortcuts"),
             "a room file reads it, no rule file does"
         );
-        let words = settings::toggles();
+        let words = settings::rule_words();
         let known = |id: &String| {
             words
                 .iter()

@@ -181,7 +181,7 @@ mod tests {
                 (Setting::DungeonRewards, rewards.into()),
                 (Setting::LinksPocket, pocket.into()),
             ]);
-            (toggles_on(&settings), randomized(&settings))
+            (words_on(&settings), randomized(&settings))
         };
         for pick in [
             LinksPocket::StoneOrMedallion,

@@ -295,7 +295,7 @@ fn skipped(
     settings: &Settings,
     dealt: &BTreeSet<u64>,
 ) -> Result<BTreeMap<u64, (String, ItemCheck)>> {
-    let on = settings::toggles_on(settings);
+    let on = settings::words_on(settings);
     let off: Vec<(String, Setting, Value)> = (settings::schema().iter())
         .filter(|d| d.group == group::SHUFFLES)
         .flat_map(|d| match &d.kind {

@@ -64,7 +64,7 @@ impl Extend<String> for Words {
 
 /// Every toggle that's on, by id, counting parents, and each setting's
 /// value as rules name it ([`value_word`]).
-pub fn toggles_on(settings: &Settings) -> Words {
+pub fn words_on(settings: &Settings) -> Words {
     let schema = schema();
     let settings = &super::with_picks(schema, settings);
     let mut words = BTreeSet::new();
@@ -97,7 +97,7 @@ pub fn toggles_on(settings: &Settings) -> Words {
 /// for. A new game from settings names them all; one built by hand (a
 /// test's) reads the defaults, as `shuffle-jump=off`, for the rest.
 pub fn valued(on: &Words) -> Words {
-    static DEFAULTS: LazyLock<Words> = LazyLock::new(|| toggles_on(&Settings::new()));
+    static DEFAULTS: LazyLock<Words> = LazyLock::new(|| words_on(&Settings::new()));
     let id = |w: &str| w.split_once('=').map(|(id, _)| id.to_owned());
     let named: BTreeSet<String> = on.iter().filter_map(|w| id(w)).collect();
     let missing = (DEFAULTS.iter()).filter(|w| id(w).is_some_and(|i| !named.contains(&i)));
@@ -116,7 +116,7 @@ pub fn value_word(id: impl Into<Id>, value: &str) -> String {
 
 /// Every word a rule may read after `setting:`: each toggle's id, and each
 /// setting's values ([`value_word`]).
-pub fn toggles() -> BTreeSet<String> {
+pub fn rule_words() -> BTreeSet<String> {
     let words = schema().iter().flat_map(|d| {
         let values: Vec<String> = match &d.kind {
             Kind::Toggle { .. } => {
@@ -165,8 +165,8 @@ mod tests {
         for at in [Enemies::None.at(), ChestSize::Big.at()] {
             let mut settings = Settings::new();
             settings.choose(at);
-            assert!(toggles_on(&settings).has(at), "{at}");
-            assert!(toggles().contains(&*at.word()), "{at}");
+            assert!(words_on(&settings).has(at), "{at}");
+            assert!(rule_words().contains(&*at.word()), "{at}");
         }
     }
 
@@ -179,7 +179,7 @@ mod tests {
         ] {
             let mut settings = Settings::new();
             settings.choose(at);
-            let on = toggles_on(&settings);
+            let on = words_on(&settings);
             assert!(on.has(at), "{at}");
             assert!(Words::of([at]).is_subset(&on), "{at}");
         }

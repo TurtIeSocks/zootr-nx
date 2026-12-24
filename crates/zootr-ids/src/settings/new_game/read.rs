@@ -77,7 +77,7 @@ impl NewGame {
                 .filter(|&a| on(Setting::Skip(a)))
                 .collect(),
         };
-        let words = toggles_on(settings);
+        let words = words_on(settings);
         Ok(Self {
             defaults: start.defaults(),
             skips,
@@ -252,7 +252,7 @@ mod tests {
                 major: BTreeSet::new(),
                 no_randomizer_tab: false,
                 logic: Logic::Glitchless,
-                on: toggles_on(&Settings::new()),
+                on: words_on(&Settings::new()),
             }
         );
     }
