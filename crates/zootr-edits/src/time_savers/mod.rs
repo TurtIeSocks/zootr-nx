@@ -102,7 +102,7 @@ fn reworded(file: &'static str, lines: &[(&Name, Runs)]) -> crate::text::Copies<
 /// Rewrite the flows of each time saver `game` has.
 pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, game: &NewGame) -> Result<()> {
     for (id, edit) in EDITS {
-        if game.on.contains(id.word()) {
+        if game.on.has(id) {
             edit(romfs, rewrites)?;
         }
     }
