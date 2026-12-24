@@ -22,7 +22,7 @@ use zootr_services::build::status;
 use zootr_services::config::{Config, TestSetup};
 use zootr_services::install::{self, Out};
 use zootr_services::turn::held::{self, Kept};
-use zootr_services::turn::{self, Ask};
+use zootr_services::turn::{self, Ask, JoinRequest};
 
 use crate::build::Build;
 use crate::check::Checked;
@@ -88,14 +88,14 @@ impl World for Slot {
     }
 
     fn join(&self, note: &str, on: Option<&str>) -> Result<usize> {
-        let joined = queue()?.ask(Ask::Join {
+        let joined = queue()?.ask(Ask::Join(JoinRequest {
             session: self.session.clone(),
             note: note.into(),
             urgent: false,
             both: false,
             on: on.map(Into::into).or_else(|| self.on.clone()),
             patch: None,
-        })?;
+        }))?;
         Ok(joined.place.unwrap_or_default())
     }
 

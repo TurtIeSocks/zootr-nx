@@ -20,6 +20,24 @@ pub struct Queue {
     pub builds: Vec<Build>,
 }
 
+/// What a session asks for as it joins the line.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct JoinRequest {
+    pub session: String,
+    pub note: String,
+    pub urgent: bool,
+    /// Wait for a game of every machine at once.
+    #[serde(default)]
+    pub both: bool,
+    /// Wait for this game or one of its slots alone ([`suits`]).
+    #[serde(default)]
+    pub on: Option<String>,
+    /// The hash of the session's installed hook patch: a free game baked
+    /// with it comes first. A server from before ignores it.
+    #[serde(default)]
+    pub patch: Option<String>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Game {
     pub name: String,
@@ -237,7 +255,7 @@ impl Queue {
         (!swept || self.taken(m, claimed) == 0) && self.load(m, claimed, Some(j)) < self.slots(m)
     }
 
-    /// [`join_patch`](Self::join_patch) with no patch.
+    /// [`Queue::join_line`] by a session with no patch.
     #[cfg(test)]
     pub fn join(
         &mut self,
@@ -248,40 +266,43 @@ impl Queue {
         on: Option<&str>,
         now: i64,
     ) -> Result<usize> {
-        self.join_patch(session, note, urgent, both, on, None, now)
+        let ask = JoinRequest {
+            session: session.into(),
+            note: note.into(),
+            urgent,
+            both,
+            on: on.map(Into::into),
+            patch: None,
+        };
+        self.join_line(ask, now)
     }
 
-    /// Queue `session`, or update its note, urgency, `both` and `on` if it
-    /// waits already. With `both` it waits for a game of every machine at
-    /// once, with `on` for that game or one of its slots ([`suits`]). With
-    /// `patch`, the hash of the hook patch the session has installed, it's
-    /// offered a game baked with it first. Returns its place, from 1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn join_patch(
-        &mut self,
-        session: &str,
-        note: &str,
-        urgent: bool,
-        both: bool,
-        on: Option<&str>,
-        patch: Option<&str>,
-        now: i64,
-    ) -> Result<usize> {
+    /// Queue `ask`'s session, or update what it asks if it waits already.
+    /// Returns its place, from 1.
+    pub fn join_line(&mut self, ask: JoinRequest, now: i64) -> Result<usize> {
+        let JoinRequest {
+            session,
+            note,
+            urgent,
+            both,
+            on,
+            patch,
+        } = ask;
         if session.is_empty() {
             bail!("name the session with --session");
         }
-        if let Some(game) = on {
+        if let Some(game) = &on {
             if both {
                 bail!("--on names one game, --both every machine: pick one");
             }
             self.game(game)?;
         }
-        if let Some(g) = self.held(session) {
+        if let Some(g) = self.held(&session) {
             bail!("{session} holds {} already", g.name);
         }
         // Back in line, it knows it lost its game.
         for g in &mut self.games {
-            g.bumped.take_if(|b| b == session);
+            g.bumped.take_if(|b| *b == session);
         }
         let since = match self.waiting.iter().position(|w| w.session == session) {
             Some(i) => self.waiting.remove(i).since,
@@ -294,13 +315,13 @@ impl Queue {
         self.waiting.insert(
             at,
             Waiter {
-                session: session.into(),
-                note: note.into(),
+                session,
+                note,
                 urgent,
                 since,
                 both,
-                on: on.map(Into::into),
-                patch: patch.map(str::to_ascii_lowercase),
+                on,
+                patch: patch.map(|p| p.to_ascii_lowercase()),
             },
         );
         Ok(at + 1)
@@ -600,8 +621,12 @@ mod tests {
     }
 
     fn join_with(q: &mut Queue, session: &str, patch: Option<&str>) {
-        q.join_patch(session, "", false, false, None, patch, 0)
-            .unwrap();
+        let ask = JoinRequest {
+            session: session.into(),
+            patch: patch.map(Into::into),
+            ..Default::default()
+        };
+        q.join_line(ask, 0).unwrap();
     }
 
     #[test]

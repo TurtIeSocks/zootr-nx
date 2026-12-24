@@ -87,24 +87,7 @@ impl Shared {
         let mut answer = Answer::default();
         match ask {
             Ask::Status => answer.queue = Some(q.clone()),
-            Ask::Join {
-                session,
-                note,
-                urgent,
-                both,
-                on,
-                patch,
-            } => {
-                answer.place = Some(q.join_patch(
-                    &session,
-                    &note,
-                    urgent,
-                    both,
-                    on.as_deref(),
-                    patch.as_deref(),
-                    now(),
-                )?)
-            }
+            Ask::Join(ask) => answer.place = Some(q.join_line(ask, now())?),
             Ask::Wait { session } => loop {
                 let held: Vec<_> = q.holds(&session).map(|g| g.name.as_str()).collect();
                 if !held.is_empty() {
@@ -303,6 +286,7 @@ fn serve_on(listener: TcpListener, turn: &TurnConfig, bakes: Vec<Bake>) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::turn::queue::JoinRequest;
     use crate::turn::remote::Ask;
 
     /// A service on a free local port, and a config that reaches it,
@@ -332,14 +316,14 @@ mod tests {
     }
 
     fn join(turn: &TurnConfig, session: &str) -> Answer {
-        let ask = Ask::Join {
+        let ask = Ask::Join(JoinRequest {
             session: session.into(),
             note: "".into(),
             urgent: false,
             both: false,
             on: None,
             patch: None,
-        };
+        });
         turn.ask(ask).unwrap()
     }
 
@@ -409,14 +393,14 @@ mod tests {
     #[test]
     fn a_both_wait_names_every_game_and_renew_names_this_machine_s() {
         let (turn, _dir) = started("both", &["near", "far"]);
-        let ask = Ask::Join {
+        let ask = Ask::Join(JoinRequest {
             session: "ab".into(),
             note: "".into(),
             urgent: false,
             both: true,
             on: None,
             patch: None,
-        };
+        });
         turn.ask(ask).unwrap();
         let wait = turn.ask(Ask::Wait {
             session: "ab".into(),
@@ -435,12 +419,12 @@ mod tests {
         let join = r#"{"op":"join","session":"a","note":"","urgent":false}"#;
         assert!(matches!(
             serde_json::from_str(join).unwrap(),
-            Ask::Join {
+            Ask::Join(JoinRequest {
                 both: false,
                 on: None,
                 patch: None,
                 ..
-            }
+            })
         ));
         let renew: Ask = serde_json::from_str(r#"{"op":"renew","session":"a"}"#).unwrap();
         assert!(matches!(renew, Ask::Renew { here, .. } if here.is_empty()));

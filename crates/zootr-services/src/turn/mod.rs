@@ -23,6 +23,7 @@ pub mod serve;
 pub mod sweep;
 
 use held::Renewed;
+pub use queue::JoinRequest;
 pub use remote::{Ask, TurnConfig};
 
 /// Names the Claude session running a command, for every command that
@@ -166,7 +167,7 @@ pub fn free(session: &str) -> Result<()> {
         return Ok(());
     }
     let now = zootr_game::clock::now() as i64;
-    let free = |turn: Turn| turn.hand(None, String::new(), session.into(), now, true, false);
+    let free = |turn: Turn| turn.hand(None, String::new(), session.into(), now, Who::Claude);
     Turn::edit(free).map(drop)
 }
 
@@ -287,6 +288,16 @@ pub(crate) fn unreachable(e: &anyhow::Error) -> bool {
         .any(|c| c.downcast_ref::<std::io::Error>().is_some())
 }
 
+/// Who hands the turn over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Who {
+    /// The maintainer, or Claude told to with `--force`: any turn, to
+    /// anyone.
+    Maintainer,
+    /// Claude's shell, which hands over only what's its own.
+    Claude,
+}
+
 impl Turn {
     pub fn path() -> Result<PathBuf> {
         Ok(zootr_game::platform::config_file()?.with_file_name("turn.json"))
@@ -333,20 +344,19 @@ impl Turn {
         Ok(())
     }
 
-    /// The turn handed to `to` by Claude session `session`. From Claude's
-    /// shell, unless `force`: the maintainer's turn can only be handed back
-    /// by her, a Claude turn only by the session holding it, and Claude
-    /// takes a turn only naming its session.
+    /// The turn handed to `to` by `who`, for Claude session `session`. By
+    /// Claude: the maintainer's turn can only be handed back by her, a
+    /// Claude turn only by the session holding it, and Claude takes a turn
+    /// only naming its session.
     pub fn hand(
         &self,
         to: Option<Player>,
         note: String,
         session: String,
         now: i64,
-        claude: bool,
-        force: bool,
+        who: Who,
     ) -> Result<Self> {
-        if claude && !force {
+        if who == Who::Claude {
             if self.player == Some(Player::Maintainer) && to != Some(Player::Maintainer) {
                 bail!(
                     "it's the maintainer's turn: only she hands it over (from her own terminal, or with --force)"
@@ -482,7 +492,7 @@ mod tests {
                     s.spawn(move || {
                         let to = Some(Player::Claude);
                         Turn::edit_at(path, |turn| {
-                            turn.hand(to, String::new(), format!("s{n}"), 1, true, false)
+                            turn.hand(to, String::new(), format!("s{n}"), 1, Who::Claude)
                         })
                         .is_ok()
                     })
@@ -534,13 +544,12 @@ mod tests {
                 String::new(),
                 "fake-mine".into(),
                 2,
-                true,
-                false
+                Who::Claude
             )
             .is_err()
         );
         assert!(
-            hers.hand(None, String::new(), "fake-mine".into(), 2, true, false)
+            hers.hand(None, String::new(), "fake-mine".into(), 2, Who::Claude)
                 .is_err()
         );
         assert!(
@@ -549,8 +558,7 @@ mod tests {
                 String::new(),
                 "fake-mine".into(),
                 2,
-                true,
-                true
+                Who::Maintainer
             )
             .is_ok()
         );
@@ -560,8 +568,7 @@ mod tests {
                 String::new(),
                 String::new(),
                 2,
-                false,
-                false
+                Who::Maintainer
             )
             .is_ok()
         );
@@ -574,8 +581,7 @@ mod tests {
             "notes".into(),
             "fake-mine".into(),
             2,
-            true,
-            false,
+            Who::Claude,
         );
         let mine = free.unwrap();
         assert_eq!((mine.player, mine.since), (Some(Player::Claude), 2));
@@ -585,13 +591,12 @@ mod tests {
                 String::new(),
                 "fake-mine".into(),
                 3,
-                true,
-                false
+                Who::Claude
             )
             .is_ok()
         );
         assert!(
-            mine.hand(None, String::new(), "fake-mine".into(), 3, true, false)
+            mine.hand(None, String::new(), "fake-mine".into(), 3, Who::Claude)
                 .is_ok()
         );
     }
@@ -599,17 +604,15 @@ mod tests {
     #[test]
     fn a_session_hands_over_only_its_own_turn() {
         let theirs = claudes("fake-other");
-        let to = |to, session: &str, force| {
-            theirs.hand(to, String::new(), session.into(), 2, true, force)
-        };
-        assert!(to(None, "fake-mine", false).is_err());
-        assert!(to(Some(Player::Claude), "fake-mine", false).is_err());
-        assert!(to(None, "", false).is_err());
-        assert!(to(None, "fake-other", false).is_ok());
-        assert!(to(Some(Player::Claude), "fake-mine", true).is_ok());
+        let to = |to, session: &str, who| theirs.hand(to, String::new(), session.into(), 2, who);
+        assert!(to(None, "fake-mine", Who::Claude).is_err());
+        assert!(to(Some(Player::Claude), "fake-mine", Who::Claude).is_err());
+        assert!(to(None, "", Who::Claude).is_err());
+        assert!(to(None, "fake-other", Who::Claude).is_ok());
+        assert!(to(Some(Player::Claude), "fake-mine", Who::Maintainer).is_ok());
         assert!(
             theirs
-                .hand(None, String::new(), String::new(), 2, false, false)
+                .hand(None, String::new(), String::new(), 2, Who::Maintainer)
                 .is_ok()
         );
     }
@@ -618,11 +621,11 @@ mod tests {
     fn a_turn_without_a_session_is_handed_back_without_one() {
         let old = claudes("");
         assert!(
-            old.hand(None, String::new(), String::new(), 2, true, false)
+            old.hand(None, String::new(), String::new(), 2, Who::Claude)
                 .is_ok()
         );
         assert!(
-            old.hand(None, String::new(), "fake-mine".into(), 2, true, false)
+            old.hand(None, String::new(), "fake-mine".into(), 2, Who::Claude)
                 .is_err()
         );
     }
@@ -636,8 +639,7 @@ mod tests {
                 String::new(),
                 session.into(),
                 2,
-                true,
-                false,
+                Who::Claude,
             )
         };
         assert!(take("").is_err());
@@ -652,7 +654,7 @@ mod tests {
     #[test]
     fn a_turn_handed_away_from_claude_drops_the_session() {
         let back =
-            claudes("fake-mine").hand(None, String::new(), "fake-mine".into(), 2, true, false);
+            claudes("fake-mine").hand(None, String::new(), "fake-mine".into(), 2, Who::Claude);
         assert_eq!(back.unwrap().session, "");
     }
 

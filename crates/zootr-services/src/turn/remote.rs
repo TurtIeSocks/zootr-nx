@@ -10,7 +10,7 @@ use std::time::Duration;
 use anyhow::{Context, Result, anyhow};
 use serde::{Deserialize, Serialize};
 
-use super::queue::Queue;
+use super::queue::{JoinRequest, Queue};
 
 /// The `turn` part of the config: where the queue is, and the games it
 /// hands out. Without a `url`, the turn stays the local `turn.json`.
@@ -68,19 +68,7 @@ impl Default for ServeConfig {
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Ask {
     Status,
-    Join {
-        session: String,
-        note: String,
-        urgent: bool,
-        #[serde(default)]
-        both: bool,
-        #[serde(default)]
-        on: Option<String>,
-        /// The hash of the session's installed hook patch: a free game
-        /// baked with it comes first. A server from before ignores it.
-        #[serde(default)]
-        patch: Option<String>,
-    },
+    Join(JoinRequest),
     Wait {
         session: String,
     },
