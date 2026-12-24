@@ -234,7 +234,7 @@ impl Graph {
                 // yet, then moves it on: a guard, met the first time.
                 if let Some((chart, ..)) = flow
                     && side.has(Sides::BEFORE)
-                    && self.moves_quest(&chart.name, &cmp.quest)
+                    && self.moves_quest(chart, &cmp.quest)
                 {
                     continue;
                 }
@@ -308,12 +308,12 @@ impl Graph {
         false
     }
 
-    /// Whether an entry point of `flow` moves quest `quest`.
-    fn moves_quest(&self, flow: &str, quest: &str) -> bool {
-        let (prefix, saved) = (format!("{flow}/"), state(quest));
-        (self.nodes.iter().enumerate())
-            .filter(|(_, n)| n.kind == Kind::Event && n.name.starts_with(&prefix))
-            .any(|(i, _)| self.writes_to(i, &saved).next().is_some())
+    /// Whether an entry point of `chart` moves quest `quest`.
+    fn moves_quest(&self, chart: &Flowchart, quest: &str) -> bool {
+        let saved = state(quest);
+        (chart.entry_points.iter())
+            .filter_map(|ep| self.ids.get(&format!("event:{}/{}", chart.name, ep.name)))
+            .any(|&node| self.writes_to(node, &saved).next().is_some())
     }
 
     /// The edges by which `node` writes the state named `saved`.
