@@ -124,11 +124,14 @@ pub fn doc(map: BymlMap, like: &BymlDoc) -> BymlDoc {
     }
 }
 
+/// What `key` names in `pack`'s own ActorParam.
+fn own_ref(pack: &ActorPack, key: &str) -> Result<String> {
+    component(&pack.param()?, key).with_context(|| format!("{} has no {key}", pack.name))
+}
+
 /// The pack file a component of `pack`'s resolved ActorParam names.
 pub fn path_of(pack: &ActorPack, key: &str) -> Result<String> {
-    let r =
-        component(&pack.param()?, key).with_context(|| format!("{} has no {key}", pack.name))?;
-    Ok(pack_path(&r))
+    Ok(pack_path(&own_ref(pack, key)?))
 }
 
 /// The `EventSetting` row the `EventName` of `pack`'s table component
@@ -232,8 +235,7 @@ pub fn lend(
     key: &str,
     lender: &ActorPack,
 ) -> Result<()> {
-    let r = component(&lender.param()?, key)
-        .with_context(|| format!("{} has no {key}", lender.name))?;
+    let r = own_ref(lender, key)?;
     if let Some((path, data)) = lender.find(&r) {
         writer.add_file(path, data.to_vec());
     }
