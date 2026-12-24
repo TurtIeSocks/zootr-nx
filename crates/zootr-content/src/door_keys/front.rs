@@ -93,16 +93,15 @@ pub(super) fn hang(root: &mut Byml) -> Result<()> {
         list(villager, "Links")?.extend(doors.iter().map(|(_, door, _)| link(who, *door)));
     }
     actors.extend(doors.map(|(kind, own, pose)| {
-        let floats = |v: [f32; 3]| Byml::Array(v.map(Byml::Float).to_vec());
         let id = Byml::Map(BymlMap::from_iter([("ID".into(), Byml::U64(own))]));
         let placement = BymlMap::from_iter([("Placement".into(), id)]);
         Byml::Map(BymlMap::from_iter([
             (GYAML.into(), Byml::String(kind.get().into())),
             ("Hash".into(), Byml::U64(own)),
             ("Phive".into(), Byml::Map(placement)),
-            (ROTATE.into(), floats(pose.rotate)),
-            (SCALE.into(), floats(pose.scale)),
-            (TRANSLATE.into(), floats(pose.at)),
+            (ROTATE.into(), checks::triple(pose.rotate)),
+            (SCALE.into(), checks::triple(pose.scale)),
+            (TRANSLATE.into(), checks::triple(pose.at)),
         ]))
     }));
     Ok(())

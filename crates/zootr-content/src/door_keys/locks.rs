@@ -266,7 +266,6 @@ pub(super) fn link(from: u64, to: u64) -> Byml {
 /// The anchor `name` placed as `hash` at `at`, turned by `yaw`.
 fn stood(name: &Name, hash: u64, at: [f32; 3], yaw: f32) -> Byml {
     let text = |s: &str| Byml::String(s.into());
-    let floats = |v: [f32; 3]| Byml::Array(v.map(Byml::Float).to_vec());
     let own = Byml::Map(BymlMap::from_iter([("ID".into(), Byml::U64(hash))]));
     let placement = BymlMap::from_iter([("Placement".into(), own)]);
     Byml::Map(BymlMap::from_iter([
@@ -274,8 +273,8 @@ fn stood(name: &Name, hash: u64, at: [f32; 3], yaw: f32) -> Byml {
         ("Hash".into(), Byml::U64(hash)),
         ("Name".into(), text(name)),
         ("Phive".into(), Byml::Map(placement)),
-        (ROTATE.into(), floats([0.0, yaw, 0.0])),
-        (TRANSLATE.into(), floats(at)),
+        (ROTATE.into(), checks::triple([0.0, yaw, 0.0])),
+        (TRANSLATE.into(), checks::triple(at)),
     ]))
 }
 
