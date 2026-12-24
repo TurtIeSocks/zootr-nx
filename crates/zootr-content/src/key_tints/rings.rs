@@ -1,10 +1,10 @@
-//! A key ring's model: the small key repeated in a fan around an iron hoop
-//! threaded through their bows, with gold Triforces on the hoop's faces,
-//! built from the key's own model. Each level of detail is the key's at
-//! that level, so many times over, and a hoop as fine. The hoop and its
-//! Triforces are drawn from a corner of the key's textures no key uses,
-//! painted the key's own iron and gold, so they stay untinted while the keys take the
-//! dungeon's color.
+//! A key ring's model: the small key repeated in a fan around a bare iron
+//! hoop threaded through their bows, built from the key's own model. Each
+//! level of detail is the key's at that level, so many times over, and a
+//! hoop as fine. The hoop is drawn from a corner of the key's textures no
+//! key uses, painted the key's own iron, so it stays untinted while the keys
+//! take the dungeon's color. Gold Triforces for the hoop's faces are built
+//! and tested too, and off (`SHOW_TRIFORCES`).
 
 use std::f32::consts::{PI, TAU};
 
