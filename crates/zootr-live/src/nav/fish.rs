@@ -46,6 +46,8 @@ const REEL_MS: u64 = 5000;
 /// A lure farther out than any cast is the idle one the game keeps at the
 /// world's origin while Link holds no rod.
 const LINE: f32 = 30.0;
+/// A lure this near Link is reeled in.
+const REELED: f32 = 1.0;
 /// Every pond fish's actor name starts so: the bass, the loach and their
 /// fishsanity copies.
 const FISH: &str = "Animal_Fish_";
@@ -240,6 +242,11 @@ fn water<M: Memory>(dev: &Dev<M>, hash: u64) -> Result<Water> {
     })
 }
 
+/// The lure is still out from Link.
+fn lure_out(w: &Water) -> bool {
+    w.lure.is_some_and(|lure| flat(lure, w.link) > REELED)
+}
+
 /// How near the lure the nearest pond fish swims, in metres.
 fn bite(near: &[Near], lure: [f32; 3]) -> f32 {
     (near.iter())
@@ -304,10 +311,10 @@ fn reel_empty<M: Memory, I: Input>(
     for _ in 0..40 {
         held(lost)?;
         let w = water(dev, 0)?;
-        match w.lure {
-            Some(lure) if flat(lure, w.link) > 1.0 => input.hold("X", 1000)?,
-            _ => break,
+        if !lure_out(&w) {
+            break;
         }
+        input.hold("X", 1000)?;
     }
     Ok(())
 }
@@ -438,10 +445,10 @@ fn reel<M: Memory, I: Input>(
             continue;
         }
         let w = water(dev, 0)?;
-        match w.lure {
-            Some(lure) if flat(lure, w.link) > 1.0 => input.hold("ZR", REEL_MS)?,
-            _ => return landed(casts),
+        if !lure_out(&w) {
+            return landed(casts);
         }
+        input.hold("ZR", REEL_MS)?;
     }
     landed(casts)
 }
