@@ -1,8 +1,8 @@
 //! The logic data tree: every `*.toml` under [`LOGIC_DIR`], by its path
-//! there, `/` between folders. It's built into the binary, or read from a
-//! folder on disk (a worktree's edits) the same way. Every loader takes
-//! its files from this one list, by path, and every entry it loads keeps
-//! its [`Origin`].
+//! there, `/` between folders. A release build holds it, any other reads it
+//! from the checkout, and a folder on disk (a worktree's edits) is read the
+//! same way. Every loader takes its files from this one list, by path, and
+//! every entry it loads keeps its [`Origin`].
 
 use std::fmt;
 use std::path::Path;
@@ -14,16 +14,33 @@ use crate::walk;
 /// The data tree's folder in this checkout.
 pub const LOGIC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/data");
 
-/// Every data file, built in, by its path under [`LOGIC_DIR`]. `build.rs`
-/// walks the folder, so no hand-kept list.
-pub const BUILT_IN: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/logic_files.rs"));
+/// Every data file, by its path under [`LOGIC_DIR`], in order. A release build
+/// holds them (`build.rs` lists the folder).
+#[cfg(logic_built_in)]
+pub fn tree() -> &'static [(&'static str, &'static str)] {
+    include!(concat!(env!("OUT_DIR"), "/logic_files.rs"))
+}
 
-/// A built-in file's text, by its path.
+/// Every data file, by its path under [`LOGIC_DIR`], in order. A dev build
+/// reads them there, once, so an edited file is no change to this crate.
+#[cfg(not(logic_built_in))]
+pub fn tree() -> &'static [(&'static str, &'static str)] {
+    static TREE: std::sync::LazyLock<Vec<(&str, &str)>> = std::sync::LazyLock::new(|| {
+        let files = read(Path::new(LOGIC_DIR))
+            .unwrap_or_else(|e| panic!("no logic in the checkout this was built in: {e:#}"));
+        (files.into_iter())
+            .map(|(path, text)| (&*path.leak(), &*text.leak()))
+            .collect()
+    });
+    &TREE
+}
+
+/// A data file's text in [`tree`], by its path.
 pub fn built_in(path: &str) -> &'static str {
-    (BUILT_IN.iter())
+    (tree().iter())
         .find(|(p, _)| *p == path)
         .map(|(_, text)| *text)
-        .unwrap_or_else(|| panic!("{path} isn't built in under the data root"))
+        .unwrap_or_else(|| panic!("{path} isn't under the data root"))
 }
 
 /// Every data file under `dir` as it is on disk now, by its path there,
@@ -170,11 +187,10 @@ mod tests {
 
     #[test]
     fn the_walk_on_disk_finds_what_is_built_in() {
-        let disk: Vec<String> = (read(Path::new(LOGIC_DIR)).unwrap().into_iter())
-            .map(|(p, _)| p)
-            .collect();
-        let built: Vec<&str> = BUILT_IN.iter().map(|(p, _)| *p).collect();
-        assert_eq!(disk, built);
+        let disk = read(Path::new(LOGIC_DIR)).unwrap();
+        let built: Vec<&str> = tree().iter().map(|(p, _)| *p).collect();
+        assert_eq!(disk.iter().map(|(p, _)| p).collect::<Vec<_>>(), built);
+        assert!(pairs(&disk) == tree(), "the same text in every file");
         assert!(
             built.contains(&"actors/enemies.derived.toml")
                 && built.contains(&"player/abilities.toml")
@@ -184,7 +200,8 @@ mod tests {
     #[test]
     fn a_walk_from_no_folder_fails_and_an_empty_one_finds_nothing() {
         let dir = scratch::dir("zootr-data-walk");
-        assert!(read(&dir).is_err());
+        let missing = format!("{:#}", read(&dir).unwrap_err());
+        assert!(missing.contains(&dir.display().to_string()), "{missing}");
         std::fs::create_dir_all(dir.join("actors")).unwrap();
         std::fs::write(dir.join("notes.txt"), "not data").unwrap();
         assert!(read(&dir).unwrap().is_empty());

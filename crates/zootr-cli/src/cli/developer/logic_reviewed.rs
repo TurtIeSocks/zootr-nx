@@ -25,7 +25,7 @@ pub(super) fn run(place: &str, room: Option<u32>, dir: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use zootr_game::needs_names;
-    use zootr_logic::rules::data::BUILT_IN;
+    use zootr_logic::rules::data::tree;
 
     use super::*;
 
@@ -36,7 +36,7 @@ mod tests {
     fn a_cleared_file_is_replaced_whole() {
         needs_names!();
         let dir = scratch::dir("zootr-cli-reviewed");
-        for (path, text) in BUILT_IN {
+        for (path, text) in tree() {
             let path = dir.join(path);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, text).unwrap();

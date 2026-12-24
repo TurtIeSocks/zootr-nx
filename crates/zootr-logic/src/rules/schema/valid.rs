@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::super::data::BUILT_IN;
+use super::super::data::tree;
 
 /// The repository's root, where `.taplo.toml` is.
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
@@ -80,7 +80,7 @@ fn every_logic_file_holds_to_its_schema() {
     let rules = rules();
     let mut validators = BTreeMap::new();
     let mut wrong = vec![];
-    for (path, text) in BUILT_IN {
+    for (path, text) in tree() {
         let full = format!("{DATA}{path}");
         let schemas: Vec<&String> = (rules.iter())
             .filter(|(globs, _)| globs.iter().any(|g| glob(g, &full)))

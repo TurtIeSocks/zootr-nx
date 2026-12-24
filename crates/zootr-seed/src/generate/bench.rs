@@ -89,7 +89,7 @@ mod tests {
     use oot_api::{Ability, Check};
 
     use super::*;
-    use crate::rules::data::BUILT_IN;
+    use crate::rules::data::tree;
 
     fn placed(spots: &[Spot]) -> Vec<(u64, &str, Option<u16>, bool)> {
         let placed = spots
@@ -124,7 +124,7 @@ mod tests {
     /// The built-in book with Cuccos added to what `explosives` takes, as
     /// an edit to a rule file in the Dev app would have it.
     fn edited_book() -> Arc<Book> {
-        let edited = (BUILT_IN.iter()).map(|&(path, text)| {
+        let edited = (tree().iter()).map(|&(path, text)| {
             let text = text.replace(
                 r#"needs = "bombs or bombchus""#,
                 r#"needs = "bombs or bombchus or item:cucco""#,

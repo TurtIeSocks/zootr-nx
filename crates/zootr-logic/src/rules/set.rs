@@ -406,7 +406,7 @@ mod tests {
     /// The data tree built in, written under a scratch dir.
     fn scratch_tree(name: &str) -> scratch::Scratch {
         let dir = scratch::dir(name);
-        for (path, text) in data::BUILT_IN {
+        for (path, text) in data::tree() {
             let path = dir.join(path);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, text).unwrap();

@@ -274,7 +274,7 @@ mod tests {
         };
         let game = Checks::read(&romfs).unwrap();
         let book = Book::load().unwrap();
-        let marks = crate::impossible::marks(data::BUILT_IN).unwrap();
+        let marks = crate::impossible::marks(data::tree()).unwrap();
         // The vanilla game deals nothing: no shuffle is on.
         let vanilla = NewGame::default();
         let dealt: std::collections::HashSet<u64> =

@@ -120,7 +120,7 @@ impl Kept {
 
 /// The built-in data, as [`data::read`] gives a folder's.
 fn built_in() -> Vec<(String, String)> {
-    (data::BUILT_IN.iter())
+    (data::tree().iter())
         .map(|(p, t)| ((*p).to_owned(), (*t).to_owned()))
         .collect()
 }

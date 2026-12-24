@@ -230,7 +230,7 @@ pub(in crate::rules) mod tests {
     /// The hand rule files built in.
     pub(in crate::rules) fn hand() -> Vec<(&'static str, &'static str)> {
         static HAND: std::sync::LazyLock<Vec<(String, String)>> = std::sync::LazyLock::new(|| {
-            crate::rules::files::hand_files(crate::rules::data::BUILT_IN).unwrap()
+            crate::rules::files::hand_files(crate::rules::data::tree()).unwrap()
         });
         crate::rules::data::pairs(&HAND)
     }
@@ -240,7 +240,7 @@ pub(in crate::rules) mod tests {
     pub(in crate::rules) fn placed(files: &[(String, String)]) -> Vec<(&str, &str)> {
         static ROOMS: std::sync::LazyLock<Vec<(String, String)>> = std::sync::LazyLock::new(|| {
             let real = |hash| crate::check_names::of(hash).is_some();
-            (crate::rules::halves::split(crate::rules::data::BUILT_IN, real).unwrap()).rooms
+            (crate::rules::halves::split(crate::rules::data::tree(), real).unwrap()).rooms
         });
         let folder = |p: &str| p.split('/').nth(1).unwrap_or_default().to_owned();
         let given: Vec<String> = files.iter().map(|(p, _)| folder(p)).collect();

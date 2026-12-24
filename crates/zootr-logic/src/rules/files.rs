@@ -48,7 +48,7 @@ fn source_word(word: &str) -> Result<String> {
 /// The settings the logic files read, a room's too, by id:
 /// `setting:bombchus=free` reads `bombchus`.
 pub fn settings_read() -> &'static BTreeSet<String> {
-    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| settings_in(data::BUILT_IN));
+    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| settings_in(data::tree()));
     &READ
 }
 
@@ -115,7 +115,7 @@ pub(super) fn hand_files(tree: &[(&str, &str)]) -> Result<Vec<(String, String)>>
 impl Book {
     /// The book from the data built in.
     pub fn load() -> Result<Self> {
-        Self::from_tree(data::BUILT_IN)
+        Self::from_tree(data::tree())
     }
 
     /// [`Self::load`]'s book, parsed once and shared.

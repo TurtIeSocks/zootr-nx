@@ -1,6 +1,6 @@
 //! The rule language: short sentences saying what Link needs, like
-//! `bombs or (adult and item:megaton-hammer)`. Rule files live in `logic/`
-//! and are built into the binary. They speak in friendly words that
+//! `bombs or (adult and item:megaton-hammer)`. Rule files are the
+//! logic data ([`data::tree`]). They speak in friendly words that
 //! [`crate::vocab`] maps to the game's names.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -124,7 +124,7 @@ impl Book {
     /// yours, line by line, `#` kept: where it is and how its rule was read.
     pub fn comment(hash: u64) -> Vec<&'static str> {
         let wanted = format!("hash = {hash}");
-        let yours = (data::BUILT_IN.iter()).filter(|(p, _)| crate::check_names::holds_names(p));
+        let yours = (data::tree().iter()).filter(|(p, _)| crate::check_names::holds_names(p));
         for (_, text) in yours {
             let lines: Vec<&str> = text.lines().collect();
             let Some(at) = lines.iter().position(|l| l.trim() == wanted) else {

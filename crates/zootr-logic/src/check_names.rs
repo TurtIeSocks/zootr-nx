@@ -26,7 +26,7 @@ pub(crate) fn holds_names(path: &str) -> bool {
 
 /// Every checks file of yours built in, by its path in the data tree.
 fn files() -> Vec<(&'static str, &'static str)> {
-    (crate::rules::data::BUILT_IN.iter().copied())
+    (crate::rules::data::tree().iter().copied())
         .filter(|(p, _)| holds_names(p))
         .collect()
 }
@@ -242,7 +242,7 @@ mod tests {
     fn every_name_is_in_exactly_one_file() {
         let names = parse(&files()).unwrap();
         let mut at: BTreeMap<u64, Vec<&str>> = BTreeMap::new();
-        for (path, text) in crate::rules::data::BUILT_IN {
+        for (path, text) in crate::rules::data::tree() {
             if !path.starts_with(AREAS) || !path.contains("/checks") {
                 continue;
             }

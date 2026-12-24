@@ -388,7 +388,7 @@ mod tests {
     /// there names one, nor does any word that says what kills a boss.
     #[test]
     fn dream_world_and_the_kill_words_name_no_soul() {
-        let files = zootr_logic::data::BUILT_IN;
+        let files = zootr_logic::data::tree();
         let dream = files
             .iter()
             .filter(|(at, _)| at.contains(Area::DreamWorld.word()));

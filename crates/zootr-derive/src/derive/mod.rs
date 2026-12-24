@@ -344,7 +344,7 @@ mod tests {
         let fresh: BTreeMap<String, String> = (kinds_text(&romfs).unwrap().files.into_iter())
             .map(|(g, text)| (g.derived(), text))
             .collect();
-        let committed: BTreeMap<String, String> = (zootr_logic::rules::data::BUILT_IN.iter())
+        let committed: BTreeMap<String, String> = (zootr_logic::rules::data::tree().iter())
             .filter(|(p, _)| {
                 p.starts_with(zootr_logic::rules::kinds::DIR) && p.ends_with(".derived.toml")
             })
