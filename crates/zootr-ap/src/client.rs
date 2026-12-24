@@ -6,6 +6,7 @@
 //! against a fake in tests.
 
 use std::collections::{BTreeSet, HashMap};
+use std::fmt;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
@@ -217,12 +218,23 @@ fn own_death(source: &str, at: SystemTime, me: &str, sent: Option<SystemTime>) -
 }
 
 /// Where and as whom to connect.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Room {
     /// `host[:port]` or a `ws://`/`wss://` url.
     pub server: String,
     pub slot: String,
     pub password: Option<String>,
+}
+
+/// As derived, but for the password.
+impl fmt::Debug for Room {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.debug_struct("Room")
+            .field("server", &self.server)
+            .field("slot", &self.slot)
+            .field("password", &self.password.as_ref().map(|_| "***"))
+            .finish()
+    }
 }
 
 impl Room {
@@ -945,5 +957,16 @@ mod tests {
         assert!(!own("FakeSlot", later), "a namesake's");
         assert!(!own("Fake2", sent));
         assert!(!own_death("FakeSlot", sent, "FakeSlot", None));
+    }
+
+    #[test]
+    fn a_room_printed_for_debugging_hides_its_password() {
+        let room = Room {
+            server: "localhost".into(),
+            slot: "FakeSlot".into(),
+            password: Some("FakeSecret".into()),
+        };
+        let shown = format!("{room:?}");
+        assert!(!shown.contains("FakeSecret"), "{shown}");
     }
 }
