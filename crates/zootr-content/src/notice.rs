@@ -23,6 +23,7 @@ use crate::keys::SMALL;
 use crate::known::{
     ActorName, EntryName, FlagName, ItemName, Name, actor, entry, field, flag, scene,
 };
+use crate::steps::arg;
 use crate::text::{Copies, CopyLine, Piece, Says, Tagged};
 
 /// The GameData the banner reads: the item's actor, the sender's
@@ -238,11 +239,6 @@ impl Shows {
             None,
         )
     }
-}
-
-/// A hook argument's name, as a flow reads it.
-fn arg(name: &[u8]) -> String {
-    crate::steps::arg(name)
 }
 
 #[cfg(test)]
