@@ -234,8 +234,7 @@ pub fn credits(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(ItemNam
 /// Writes each dungeon's model and actor copies, the boss key's only with
 /// `bosses`, and with `modes` dealing copies the ring: showing a ring where
 /// a dungeon's keys come as one, a single key where they come one at a
-/// time. Points the Fortress keys at a model of their own, and with
-/// `fortress` makes their copy.
+/// time. With `fortress` it makes the Fortress key's copy too.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -275,17 +274,25 @@ pub fn write(
         }
     }
     let place = KeyPlace::Fortress;
-    let name = small.paint(builder, place.number(), FORTRESS_COLOR)?;
-    for k in 1..=place.keys() {
-        let pack = ActorPack::load(romfs, &format!("{FORTRESS_KEY}{k:02}"))?;
-        repoint(builder, &pack, &name)?;
-        tables.show(&pack.name, SMALL_LOOK.host, &name)?;
-    }
+    small.paint(builder, place.number(), FORTRESS_COLOR)?;
     if fortress {
         let model = ring_of(builder, place, FORTRESS_COLOR)?;
         copy(builder, tables, &chest, &self::fortress(), &model, true)?;
     }
     uncounted(tables, bosses, modes.copies(), fortress)
+}
+
+/// Points the game's own Fortress keys, the thieves', at the model [`write`]
+/// paints for them.
+pub fn tint_thieves(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+    let place = KeyPlace::Fortress;
+    let name = SMALL_LOOK.name(place.number());
+    for k in 1..=place.keys() {
+        let pack = ActorPack::load(romfs, &format!("{FORTRESS_KEY}{k:02}"))?;
+        repoint(builder, &pack, &name)?;
+        tables.show(&pack.name, SMALL_LOOK.host, &name)?;
+    }
+    Ok(())
 }
 
 /// Every credited copy's pouch row is a plain item. The template's deal
@@ -766,6 +773,7 @@ mod tests {
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
         write(romfs, &mut builder, &mut tables, true.into(), keys, false).unwrap();
+        tint_thieves(romfs, &mut builder, &mut tables).unwrap();
         builder.finish().unwrap();
         let read = |rel: &str| crate::game::read_built(romfs, &dir, rel);
         let info = |name: &str| path_of(&ActorPack::load(romfs, name).unwrap(), MODEL).unwrap();
