@@ -8,7 +8,6 @@ mod effects;
 pub mod files;
 mod icons;
 mod layouts;
-mod names;
 pub use files::LAYOUT_ARCHIVES;
 pub mod model;
 mod oklch;
@@ -25,13 +24,13 @@ use ounce_romfs::ModBuilder;
 
 use crate::known::{EFFECTS, SKY_PACK};
 use crate::paint::{self, Band, Color, Part};
+pub(crate) use crate::textures::{marked, marked_kind, name, unvaried};
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
 pub use effects::in_esets;
 use effects::{check_vfx, paint_bundle};
 use files::Tex;
 use layouts::{check_layout, paint_archive};
-pub(crate) use names::{copies, marked, marked_kind, name, unvaried};
 pub use pick::{
     Colors, Draft, Mode, Pick, Picked, draft, drawn, hex, parse_arg, parse_hex, resolve,
 };
@@ -376,7 +375,9 @@ fn paint_texture(
     let drawn = redraw(&data, &rgba, |_, _| false)?;
     let copy = texture.copy.as_ref();
     let names = copy.map(|c| {
-        let names = copies(texture.path(), c).map(|(a, ms)| (a, reach.models(a, ms)));
+        let names = c
+            .names(texture.path())
+            .map(|(a, ms)| (a, reach.models(a, ms)));
         (c.mark, names.collect())
     });
     write_painted(builder, texture.path(), &drawn, names)?;
@@ -728,7 +729,7 @@ mod tests {
                     None => texture.path().to_owned(),
                     Some(copy) => {
                         let name = name(texture.path());
-                        for (alias, models) in copies(texture.path(), copy) {
+                        for (alias, models) in copy.names(texture.path()) {
                             let to = marked(alias, copy.mark).unwrap();
                             let path = texture.path().replace(name, &to);
                             assert!(dir.join("romfs").join(&path).exists(), "{path} is written");

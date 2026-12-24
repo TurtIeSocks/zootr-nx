@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 use crate::ageless::files::{CLOTH, VEST};
 use crate::known::{Name, actor, field, item, texture};
 use crate::paths::model_path;
+use crate::textures;
 
 /// An albedo a palette paints, and its metal map when the paint needs the
 /// shine taken off to show.
@@ -30,6 +31,19 @@ pub struct Copy {
     /// texture, each with the models that name it: each gets a copy of
     /// its own, marked the same way.
     pub aliases: &'static [(&'static str, &'static [&'static str])],
+}
+
+impl Copy {
+    /// Each name a copy of the texture at `path` goes by, its own first,
+    /// with the models that name it.
+    pub(crate) fn names<'a>(
+        &self,
+        path: &'a str,
+    ) -> impl Iterator<Item = (&'a str, &'static [&'static str])> {
+        [(textures::name(path), self.models)]
+            .into_iter()
+            .chain(self.aliases.iter().copied())
+    }
 }
 
 /// Which texture a `Tex` is: its file, and its name in a file of many.
