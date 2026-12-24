@@ -58,7 +58,7 @@ pub struct Host {
 pub static BASS: Host = fish(actor::ANIMAL_FISH_BASS);
 pub static LOACH: Host = fish(actor::ANIMAL_FISH_LOACH);
 
-/// Every host, for the files a look reads.
+/// Every host, for finding one by its actor.
 pub static HOSTS: [&Host; 4] = [&BASS, &LOACH, &FAIRY, &SPIRIT];
 
 /// The loose fairy: an oasis's, and a fountain's drawing another item,
@@ -136,18 +136,6 @@ const ALBEDO: &str = "Alb";
 pub(crate) type File = (String, Vec<u8>, String);
 
 impl Host {
-    /// The host's model and texture files.
-    pub fn files(&self) -> Vec<String> {
-        let name = self.model.get();
-        let mut files = vec![model_file(name, name)];
-        files.extend(
-            self.kinds
-                .iter()
-                .map(|(k, _)| self.texture(self.stem.get(), k)),
-        );
-        files
-    }
-
     /// Whether `other` samples maps of the same names, so their looks
     /// share a numbering.
     pub(crate) fn shares_maps(&self, other: &Host) -> bool {
