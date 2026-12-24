@@ -6,7 +6,7 @@
 use anyhow::{Context, Result, ensure};
 use ounce_formats::murmur3;
 use ounce_romfs::{ActorPack, Romfs};
-pub use zootr_raw::damage::{Condition, Exception, Hit, Table, file, hash, hashes};
+pub use zootr_raw::damage::{Condition, Exception, Hit, Table, file};
 
 pub mod attacks;
 pub mod breaks;
