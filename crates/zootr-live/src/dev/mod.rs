@@ -421,9 +421,16 @@ impl<M: Memory> Dev<M> {
         live::set(&self.game, self.global, live::hash(&name)?, &value)
     }
 
+    /// The first four bytes of the value `hash` names.
+    fn word(&self, hash: u32) -> Result<[u8; 4]> {
+        let value = live::value(&self.game, self.global, hash)?;
+        let word = value.first_chunk().copied();
+        word.with_context(|| format!("{hash:#010x} is no four-byte value"))
+    }
+
     /// The Int named `name`.
     fn int(&self, name: &str) -> Result<i32> {
-        Ok(i32::from_le_bytes(self.value(name)?[..4].try_into()?))
+        Ok(i32::from_le_bytes(self.word(live::hash(name)?)?))
     }
 
     /// One of an item a seed deals, as a chest gives it: a progressive
