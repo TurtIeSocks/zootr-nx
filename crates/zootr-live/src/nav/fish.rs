@@ -13,8 +13,9 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::here;
+use crate::dev::calm::calmly;
 use crate::dev::stand::{self, Spot};
-use crate::dev::{Dev, EventPlaying, Near};
+use crate::dev::{Dev, Near};
 use crate::live::actors::is_link;
 use crate::live::{self, Memory};
 use crate::play::Input;
@@ -56,6 +57,8 @@ const CAST: Duration = Duration::from_secs(40);
 const FIGHT: Duration = Duration::from_secs(90);
 /// How long an event may run while A is pressed through it.
 const EVENT: Duration = Duration::from_secs(60);
+/// The wait before a request an event refused is asked again.
+const BEAT: Duration = Duration::from_secs(1);
 
 /// What came of fishing.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -168,7 +171,8 @@ pub fn fish<M: Memory, I: Input>(
         let Some(at) = water(dev, hash)?.fish else {
             return Ok(Fished::NoFish);
         };
-        calm(dev, input, lost, |i| cast(dev, i, at, lost))?;
+        let press = |i: &mut I| through(dev, i, lost);
+        calm(input, lost, press, |i| cast(dev, i, at, lost))?;
         if water(dev, hash)?.lure.is_none() {
             anyhow::ensure!(!rented, "a cast left no lure, with the rod rented");
             rent(dev, input, romfs, game, lost)?;
@@ -195,24 +199,28 @@ fn held(lost: &dyn Fn() -> bool) -> Result<()> {
     Ok(())
 }
 
-/// Run `ask`, pressing on through an event that refuses it: the
-/// fishman's tips come up mid-cast, and the hook refuses every request
+/// [`calmly`], pressing on with `through` past an event that refuses `ask`:
+/// the fishman's tips come up mid-cast, and the hook refuses every request
 /// under them, even where Link stands.
-fn calm<M: Memory, I: Input, T>(
-    dev: &Dev<M>,
+fn calm<I, T>(
     input: &mut I,
     lost: &dyn Fn() -> bool,
+    mut through: impl FnMut(&mut I) -> Result<bool>,
     mut ask: impl FnMut(&mut I) -> Result<T>,
 ) -> Result<T> {
-    loop {
-        held(lost)?;
-        match ask(input) {
-            Err(e) if e.is::<EventPlaying>() => {
-                anyhow::ensure!(through(dev, input, lost)?, "an event outlasted {EVENT:?}");
-            }
-            done => return done,
-        }
-    }
+    calmly(
+        input,
+        |i| {
+            held(lost)?;
+            ask(i)
+        },
+        |i| {
+            anyhow::ensure!(through(i)?, "an event outlasted {EVENT:?}");
+            // The hook may refuse a beat after the event reads as over.
+            sleep(BEAT);
+            Ok(())
+        },
+    )
 }
 
 /// The live fish of placement `hash`, the lure and Link, from the actor
@@ -346,7 +354,8 @@ fn rent<M: Memory, I: Input>(
     let rupees = || dev.read(RUPEES);
     let was = rupees()?;
     let front = Spot::Side(Side::Front);
-    calm(dev, input, lost, |_| {
+    let press = |i: &mut I| through(dev, i, lost);
+    calm(input, lost, press, |_| {
         stand::warp(dev, romfs, game, &man.into(), front)
     })?;
     sleep(Duration::from_millis(1500));
@@ -440,7 +449,21 @@ fn reel<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dev::EventPlaying;
     use crate::live::actors::Hidden;
+
+    #[test]
+    fn a_request_an_event_always_refuses_is_given_up() {
+        let looks = std::cell::Cell::new(0);
+        // The turn is lost after many tries, so one without an end stops.
+        let lost = || {
+            looks.set(looks.get() + 1);
+            looks.get() > 20
+        };
+        let refused = |_: &mut ()| Err::<(), _>(EventPlaying.into());
+        let err = calm(&mut (), &lost, |_| Ok(true), refused).unwrap_err();
+        assert!(err.is::<EventPlaying>(), "{err:#}");
+    }
 
     #[test]
     fn a_cast_begins_from_the_spot_nearest_twelve_metres() {

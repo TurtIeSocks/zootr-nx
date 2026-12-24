@@ -16,6 +16,7 @@ use super::plan::{Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, mismatch, named, swapped, wielded};
 use super::wield::{self, Wield};
+use crate::dev::calm::calmly;
 use crate::dev::hold::{held, preset};
 use crate::dev::{Dev, Place, Quarry};
 use crate::gear;
@@ -36,7 +37,6 @@ use zootr_game::savefile::Change;
 mod arrive;
 mod drop;
 
-use arrive::calmly;
 pub use arrive::gone;
 pub(super) use arrive::{arrival, quiet, teleport};
 use drop::neighbour;
@@ -311,7 +311,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// [`calmly`] with this spot's game.
     fn calmly<T>(&mut self, ask: impl Fn(&Dev) -> Result<T>) -> Result<T> {
         let dev = self.dev;
-        calmly(|| ask(dev), || self.calm())
+        calmly(self, |_| ask(dev), |s| s.calm())
     }
 
     /// [`quiet`] with this spot's game.

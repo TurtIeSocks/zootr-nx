@@ -9,28 +9,11 @@ use std::time::Instant;
 use anyhow::{Result, bail};
 
 use super::{BEAT, CALM};
-use crate::dev::{Dev, EventPlaying, NotTaken, Place};
+use crate::dev::calm::calmly;
+use crate::dev::{Dev, NotTaken, Place};
 use crate::live;
 use crate::play::Input;
 use zootr_game::known::{MapName, Name, field, map};
-
-/// How many times a request refused for an event is asked again.
-const AGAIN: usize = 3;
-
-/// `ask`, and again after `calm` while it's refused for an event: Navi or
-/// an enemy's scene can start between one request and the next.
-pub(super) fn calmly<T>(
-    mut ask: impl FnMut() -> Result<T>,
-    mut calm: impl FnMut() -> Result<()>,
-) -> Result<T> {
-    for _ in 0..AGAIN {
-        match ask() {
-            Err(e) if e.is::<EventPlaying>() => calm()?,
-            done => return done,
-        }
-    }
-    ask()
-}
 
 /// Whether `e` means the game is gone rather than a request refused.
 pub fn gone(e: &anyhow::Error) -> bool {
@@ -67,7 +50,7 @@ pub(in crate::sweep) fn teleport<I: Input>(
 ) -> Result<()> {
     let start = Instant::now();
     loop {
-        match calmly(|| dev.go_as(place, child), || quiet(dev, &mut *input)) {
+        match calmly(input, |_| dev.go_as(place, child), |i| quiet(dev, i)) {
             Err(e) if e.is::<NotTaken>() && start.elapsed() < CALM => sleep(BEAT),
             done => return done.map(drop),
         }
@@ -119,30 +102,5 @@ mod tests {
             assert!(gone(&anyhow::anyhow!("{text} mem_read")), "{text}");
         }
         assert!(!gone(&anyhow::anyhow!("an event is playing")));
-    }
-
-    #[test]
-    fn a_request_refused_for_an_event_waits_and_goes_again() {
-        let (mut asks, mut calms) = (0, 0);
-        let got = calmly(
-            || {
-                asks += 1;
-                match asks {
-                    1 | 2 => Err(anyhow::Error::new(EventPlaying).context("refused")),
-                    _ => Ok(asks),
-                }
-            },
-            || {
-                calms += 1;
-                Ok(())
-            },
-        );
-        assert_eq!(got.unwrap(), 3);
-        assert_eq!(calms, 2);
-        let other = calmly(
-            || Err::<(), _>(anyhow::anyhow!("a map is loading")),
-            || Ok(()),
-        );
-        assert!(other.is_err(), "only an event is waited out");
     }
 }

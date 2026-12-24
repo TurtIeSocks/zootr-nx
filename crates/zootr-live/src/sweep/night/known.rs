@@ -181,7 +181,10 @@ mod tests {
         ];
         let mut known = Known::default();
         learn(&mut known, &rows.join("\n"));
-        assert_eq!(known.ages, HashMap::from([(1, true), (4, false), (5, true)]));
+        assert_eq!(
+            known.ages,
+            HashMap::from([(1, true), (4, false), (5, true)])
+        );
         assert_eq!(known.confirmed, HashSet::from([1, 3, 4]));
         let spot = |hash| Planned {
             spot: zootr_seed::generate::Spot {
