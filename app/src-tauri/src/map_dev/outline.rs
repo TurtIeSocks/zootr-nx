@@ -1,8 +1,10 @@
-//! Saving a zone's outline (hand-owned places spec, C4): where the map's
-//! data puts each check, switch and exit, for the writer to sort.
+//! A zone's outline (hand-owned places spec, C4): joined from the game's
+//! floor zones, and saved, with where the map's data puts each check,
+//! switch and exit for the writer to sort.
 
 use std::collections::HashMap;
 
+use anyhow::{Context, ensure};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -10,10 +12,12 @@ use zootr_game::known::MapName;
 use zootr_game::world::placed_exits;
 use zootr_logic::rules::rooms::draw::{self, Outline, Stands, Thing};
 use zootr_logic::rules::rooms::spot;
+use zootr_logic::shape::{Rings, a_point_in, encloses};
+use zootr_seed::map::join::joined;
 use zootr_services::config::Config;
 
 use super::checkout;
-use crate::map::Maps;
+use crate::map::{FloorZone, Maps, floor_zones};
 use crate::{Res, blocking};
 
 /// What saving an outline moved.
@@ -27,7 +31,49 @@ pub(crate) struct DevSorted {
     unplaced: Vec<String>,
 }
 
-/// Outlines zone `zone` of the room at `leaf` in `map` with `points` on
+/// Floor zones joined, for a new zone.
+#[derive(Serialize, Type)]
+pub(crate) struct DevJoined {
+    rings: Rings,
+    /// The new zone's spot: a point well inside, on the floor there.
+    at: [f32; 3],
+}
+
+/// One outline round map `map`'s floor zones `picked`, by their places in
+/// its list, all of one room and one floor.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_join_zones(map: String, picked: Vec<u32>) -> Res<DevJoined> {
+    blocking(move || {
+        let zones = floor_zones(&map)?;
+        let (mine, others): (Vec<_>, Vec<_>) =
+            (zones.iter().zip(0u32..)).partition(|(_, i)| picked.contains(i));
+        let mine: Vec<&FloorZone> = mine.into_iter().map(|(z, _)| z).collect();
+        let first = *mine.first().context("no floor zone picked")?;
+        let beside = |z: &FloorZone| z.room == first.room && z.floor == first.floor;
+        ensure!(
+            mine.iter().all(|z| beside(z)),
+            "the floor zones picked aren't of one room and floor"
+        );
+        // A sliver in a gap is no floor to keep out of it.
+        let others: Vec<&Rings> = (others.iter())
+            .filter(|(z, _)| beside(z) && !z.small)
+            .map(|(z, _)| &z.rings)
+            .collect();
+        let rings = joined(&mine.iter().map(|z| &z.rings).collect::<Vec<_>>(), &others)
+            .context("too little floor to outline")?;
+        let [x, z] = a_point_in(&rings).context("no point inside the outline")?;
+        let under = mine.iter().find(|m| encloses(&m.rings, [x, z]));
+        let [low, high] = under.unwrap_or(&first).heights;
+        Ok(DevJoined {
+            rings,
+            at: [x, (low + high) / 2.0, z],
+        })
+    })
+    .await
+}
+
+/// Outlines zone `zone` of the room at `leaf` in `map` with `rings` on
 /// floor `floor`, then sorts the room's entries by where they stand: a
 /// check by its pin, a switch by its spot, an exit by where Link lands
 /// beside it, else its trigger.
@@ -38,7 +84,7 @@ pub(crate) async fn dev_outline_zone(
     map: String,
     leaf: String,
     zone: String,
-    points: Vec<[f32; 2]>,
+    rings: Rings,
     floor: String,
 ) -> Res<DevSorted> {
     blocking(move || {
@@ -70,7 +116,7 @@ pub(crate) async fn dev_outline_zone(
         };
         let outline = Outline {
             ground: floors.as_ref().and_then(|f| f.ground(&floor)),
-            points,
+            rings,
             floor,
         };
         let sorted = draw::outline_zone(&checkout()?, &leaf, zone.parse()?, &outline, stands)?;

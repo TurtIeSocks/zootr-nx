@@ -96,14 +96,17 @@
         },
         "outline": {
           "default": [],
-          "description": "A zone's outline on the map, drawn by hand: its corners on the\nground, x and z in the map's own metres. Only the map reads it\n(hand-owned places spec, A4).",
+          "description": "A zone's outline on the map, drawn by hand: a ring round each\nstretch of it and each hole, by its corners on the ground, x and z\nin the map's own metres. Only the map reads it (hand-owned places\nspec, A4).",
           "items": {
             "items": {
-              "format": "float",
-              "type": "number"
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
             },
-            "maxItems": 2,
-            "minItems": 2,
             "type": "array"
           },
           "type": "array"

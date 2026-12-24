@@ -19,6 +19,7 @@ use zootr_logic::rules::rooms::edit::{self, CheckEdit};
 use zootr_logic::rules::rooms::{Key, Room, part_of, room_part};
 use zootr_logic::rules::switches::Switches;
 use zootr_logic::rules::waterfall::{LinkLine, links_of};
+use zootr_logic::shape::{Rings, a_point_in};
 use zootr_services::config::Config;
 
 use super::draw::{DevLinkAt, given};
@@ -54,9 +55,13 @@ pub(crate) struct DevRoom {
     switches: Vec<DevSwitch>,
     /// The game's exits that leave from here.
     exits: Vec<DevExit>,
-    /// Its outline drawn by hand, x and z: empty where its floor floods
-    /// from its spot.
-    outline: Vec<[f32; 2]>,
+    /// Its outline drawn by hand, a ring round each stretch and each hole,
+    /// by corners, x and z: empty where its floor floods from its spot.
+    outline: Rings,
+    /// The dungeon floor its outline is drawn on.
+    floor: Option<String>,
+    /// Where its name goes, x and z: inside its outline, none without one.
+    label: Option<[f32; 2]>,
 }
 
 /// A check's entry, as its card edits it.
@@ -137,6 +142,7 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
     (room.file.parts().into_iter())
         .map(|key| {
             let here = |part: Option<Key>| part_of(part) == key;
+            let zone = room.file.part.iter().find(|p| p.key == key);
             let spot = room_part(n, key);
             let keys = (book.places.iter())
                 .flat_map(|p| &p.keys)
@@ -187,10 +193,9 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                         name: e.name.clone(),
                     })
                     .collect(),
-                outline: (room.file.part.iter())
-                    .find(|p| p.key == key)
-                    .map(|p| p.outline.clone())
-                    .unwrap_or_default(),
+                outline: zone.map(|p| p.outline.clone()).unwrap_or_default(),
+                floor: zone.and_then(|p| p.floor.clone()),
+                label: zone.and_then(|p| a_point_in(&p.outline)),
             }
         })
         .collect()

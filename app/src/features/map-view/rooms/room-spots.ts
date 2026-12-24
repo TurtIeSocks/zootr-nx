@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Area, KeyDoor, Landmark } from "@/bindings";
+import type { Area, KeyDoor, Landmark, RoomShape } from "@/bindings";
 import type { Spot } from "@/features/map-view/fan";
 import { landmarkId, markKey } from "@/features/map-view/marks";
 import { usePanel } from "@/features/map-view/panel-store";
@@ -38,6 +38,13 @@ const on = (
   floor: string | null,
   frame: Box | null,
 ) => p.floor === floor && (!frame || inside(frame, ...xz(p)));
+
+/** The parts drawn, by where their labels stand. */
+export const shapesOn = (
+  shapes: RoomShape[],
+  floor: string | null,
+  frame: Box | null,
+) => shapes.filter((s) => on({ floor: s.floor, at: s.label }, floor, frame));
 
 /** The small-key doors the Key doors layer draws. */
 export const doorsOn = (

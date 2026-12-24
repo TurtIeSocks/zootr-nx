@@ -146,19 +146,21 @@ mod tests {
                 1,
             )
         };
-        let drawn = with("outline = [[0, 0], [4, 0], [4, 5]]\nfloor = \"B1\"");
+        let drawn = with("outline = [[[0, 0], [4, 0], [4, 5]]]\nfloor = \"B1\"");
         let rooms = loaded(&[base(&drawn)]).unwrap();
         let part = &rooms[0].file.part[0];
-        assert_eq!((part.outline.len(), part.floor.as_deref()), (3, Some("B1")));
+        let corners: Vec<usize> = part.outline.iter().map(Vec::len).collect();
+        assert_eq!((corners, part.floor.as_deref()), (vec![3], Some("B1")));
         assert!(
             loaded(&[base(PARTS)]).unwrap()[0].file.part[0]
                 .outline
                 .is_empty()
         );
         for bad in [
-            "outline = [[0, 0], [4, 0], [4, 5]]",
+            "outline = [[[0, 0], [4, 0], [4, 5]]]",
             "floor = \"B1\"",
-            "outline = [[0, 0], [4, 0]]\nfloor = \"B1\"",
+            "outline = [[[0, 0], [4, 0]]]\nfloor = \"B1\"",
+            "outline = [[[0, 0], [4, 0], [4, 5]], []]\nfloor = \"B1\"",
         ] {
             assert!(loaded(&[base(&with(bad))]).is_err(), "{bad}");
         }

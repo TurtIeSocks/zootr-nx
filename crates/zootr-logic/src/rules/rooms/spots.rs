@@ -11,6 +11,7 @@ use super::{Check, Entry, Flag, Knowledge, Link, MAIN, RoomFile, Spot, Via};
 use crate::rules::Expr;
 use crate::rules::data::{Lines, Origin, debug_but_origin, placed};
 use crate::rules::files::always;
+use crate::shape::Rings;
 
 /// A room file as written, before its links split into room links and
 /// spot links.
@@ -100,11 +101,12 @@ pub struct Part {
     pub region: Option<String>,
     #[serde(default)]
     pub evidence: Vec<String>,
-    /// A zone's outline on the map, drawn by hand: its corners on the
-    /// ground, x and z in the map's own metres. Only the map reads it
-    /// (hand-owned places spec, A4).
+    /// A zone's outline on the map, drawn by hand: a ring round each
+    /// stretch of it and each hole, by its corners on the ground, x and z
+    /// in the map's own metres. Only the map reads it (hand-owned places
+    /// spec, A4).
     #[serde(default)]
-    pub outline: Vec<[f32; 2]>,
+    pub outline: Rings,
     /// The floor its outline is drawn on, by its label (`B1`): given with
     /// `outline` or not at all.
     #[serde(default)]
@@ -124,16 +126,17 @@ debug_but_origin!(Part {
 });
 
 impl Part {
-    /// An outline and its floor come together, the outline with three
-    /// corners at least.
+    /// An outline and its floor come together, each of the outline's rings
+    /// with three corners at least.
     pub fn outlined(&self) -> Result<()> {
-        match (self.outline.len(), &self.floor) {
-            (0, None) => Ok(()),
-            (3.., Some(f)) if !f.trim().is_empty() => Ok(()),
-            (0, Some(_)) => bail!("part {}: a `floor` with no `outline`", self.key),
-            (_, None) => bail!("part {}: an `outline` names its `floor`", self.key),
+        let closed = self.outline.iter().all(|ring| ring.len() >= 3);
+        match (self.outline.is_empty(), &self.floor) {
+            (true, None) => Ok(()),
+            (false, Some(f)) if closed && !f.trim().is_empty() => Ok(()),
+            (true, Some(_)) => bail!("part {}: a `floor` with no `outline`", self.key),
+            (false, None) => bail!("part {}: an `outline` names its `floor`", self.key),
             _ => bail!(
-                "part {}: an outline has three corners at least, and its floor a label",
+                "part {}: an outline's ring has three corners at least, and its floor a label",
                 self.key
             ),
         }

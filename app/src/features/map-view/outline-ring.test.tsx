@@ -64,19 +64,21 @@ test("clicks add corners, Backspace drops one, a double-click takes its second b
   click(5, 5);
   click(5, 5, 2);
   click(5, 5);
-  expect(outline()?.points).toEqual([
-    [1, 1],
-    [5, 1],
-    [5, 5],
+  expect(outline()?.rings).toEqual([
+    [
+      [1, 1],
+      [5, 1],
+      [5, 5],
+    ],
   ]);
-  const first = map.querySelector('[data-corner="0"]');
+  const first = map.querySelector('[data-corner="0:0"]');
   if (!first) throw new Error("no corner");
   fireEvent.click(first);
   expect(outline()?.closed).toBe(true);
   expect(surface()).toBeNull();
 });
 
-test("a closed ring's corner drags, and Escape drops the draft", () => {
+test("a closed outline's corner drags on its own ring, and Escape drops the draft", () => {
   act(() =>
     startOutline(
       {
@@ -87,19 +89,28 @@ test("a closed ring's corner drags, and Escape drops the draft", () => {
         floor: "1F",
       },
       [
-        [0, 0],
-        [4, 0],
-        [4, 4],
+        [
+          [0, 0],
+          [9, 0],
+          [9, 9],
+        ],
+        [
+          [5, 1],
+          [8, 1],
+          [8, 4],
+        ],
       ],
     ),
   );
   const map = ring();
-  const corner = map.querySelector('[data-corner="2"]');
+  expect(map.querySelectorAll("[data-corner]")).toHaveLength(6);
+  const corner = map.querySelector('[data-corner="1:2"]');
   if (!corner) throw new Error("no corner");
-  fireEvent.pointerDown(corner, { pointerId: 1, clientX: 4, clientY: 4 });
+  fireEvent.pointerDown(corner, { pointerId: 1, clientX: 8, clientY: 4 });
   fireEvent.pointerMove(corner, { pointerId: 1, clientX: 6, clientY: 7 });
   fireEvent.pointerUp(corner, { pointerId: 1 });
-  expect(outline()?.points[2]).toEqual([6, 7]);
+  expect(outline()?.rings[1]?.[2]).toEqual([6, 7]);
+  expect(outline()?.rings[0]?.[2]).toEqual([9, 9]);
   fireEvent.keyDown(window, { key: "Escape" });
   expect(outline()).toBeUndefined();
 });

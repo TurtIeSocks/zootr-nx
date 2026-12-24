@@ -1,10 +1,9 @@
 import { X } from "lucide-react";
-import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { POPOVER_SURFACE } from "@/components/ui/popover";
 import { closeRuler } from "@/features/map-view/ruler-tool";
+import { usePutAway } from "@/features/map-view/use-put-away";
 import { MeasureCard } from "@/features/measure";
-import { typing } from "@/lib/typing";
 import { cn } from "@/lib/utils";
 import { useDevTools } from "@/stores/config";
 import { useShell } from "@/stores/shell";
@@ -21,18 +20,9 @@ export function RulerCard() {
   return <OpenCard />;
 }
 
-/** The card, which Escape closes. It's taken before a check's or a room's
- * card sees it, which would close too. */
+/** The card, which Escape closes. */
 function OpenCard() {
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || typing(e)) return;
-      e.stopPropagation();
-      closeRuler();
-    };
-    window.addEventListener("keydown", key, true);
-    return () => window.removeEventListener("keydown", key, true);
-  }, []);
+  usePutAway(closeRuler);
 
   return (
     <section

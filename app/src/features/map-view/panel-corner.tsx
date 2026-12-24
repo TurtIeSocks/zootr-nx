@@ -11,6 +11,7 @@ import { MapDevButton } from "@/features/map-view/map-dev-button";
 import { MapLayers } from "@/features/map-view/map-layers";
 import { MapSettings } from "@/features/map-view/map-settings";
 import { usePanel } from "@/features/map-view/panel-store";
+import { PenButton } from "@/features/map-view/pen-button";
 import { RulerButton } from "@/features/map-view/ruler-button";
 import { RulerCard } from "@/features/map-view/ruler-card";
 import { SelectionCard } from "@/features/map-view/selection-card";
@@ -26,6 +27,7 @@ export function PanelCorner() {
       <MapLayers />
       <MapDevButton />
       <RulerButton />
+      <PenButton />
       <div className="absolute top-full right-0 mt-2 flex w-80 flex-col gap-2">
         <RulerCard />
         <SelectionCard />

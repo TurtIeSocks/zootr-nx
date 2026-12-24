@@ -271,7 +271,7 @@ pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
 #[derive(Clone, Serialize, Deserialize, Type)]
 pub(crate) struct FloorZone {
     /// The game's room number, none on an area's map.
-    room: Option<u32>,
+    pub(crate) room: Option<u32>,
     /// Its room's name in logic's rooms, when logic has it.
     name: Option<String>,
     /// ground, water, poison water, poison bog or lava.
@@ -279,13 +279,13 @@ pub(crate) struct FloorZone {
     /// Its area seen from above, in m2.
     area: f32,
     /// Its lowest and highest floor, in m.
-    heights: [f32; 2],
+    pub(crate) heights: [f32; 2],
     /// The dungeon floor it draws on, none on an area's map.
-    floor: Option<String>,
+    pub(crate) floor: Option<String>,
     /// Its outline: rings of x, z points in m, drawn even-odd.
-    rings: Vec<Vec<[f32; 2]>>,
+    pub(crate) rings: Vec<Vec<[f32; 2]>>,
     /// Under 1 m2: most likely a navmesh sliver.
-    small: bool,
+    pub(crate) small: bool,
 }
 
 /// What `build` reads from the dump for map `map`, kept as
@@ -310,7 +310,12 @@ fn kept_for<T: Serialize + DeserializeOwned>(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_floor_zones(map: String) -> Res<Vec<FloorZone>> {
-    blocking(move || kept_for("zones", &map, floor_zones_of)).await
+    blocking(move || floor_zones(&map)).await
+}
+
+/// [`map_floor_zones`], for a caller that already waits.
+pub(crate) fn floor_zones(map: &str) -> anyhow::Result<Vec<FloorZone>> {
+    kept_for("zones", map, floor_zones_of)
 }
 
 /// [`map_floor_zones`], built.

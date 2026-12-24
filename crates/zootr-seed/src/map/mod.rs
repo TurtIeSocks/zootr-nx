@@ -5,6 +5,7 @@ pub mod art;
 pub mod fit;
 pub mod givers;
 pub mod grottos;
+pub mod join;
 pub mod links;
 pub mod nearby;
 pub mod paint;

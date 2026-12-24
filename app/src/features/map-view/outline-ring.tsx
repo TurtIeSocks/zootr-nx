@@ -1,17 +1,18 @@
 import { useEffect } from "react";
+import { MapSurface } from "@/features/map-view/map-surface";
 import { OutlineCorner } from "@/features/map-view/outline-corner";
 import {
   addCorner,
   clearOutline,
   dropCorner,
 } from "@/features/map-view/outline-draft";
-import { toWorld } from "@/features/map-view/use-zoom";
+import { ringsPath } from "@/features/map-view/rooms-data";
 import type { Box } from "@/lib/map/levels";
 import { typing } from "@/lib/typing";
 import { useShell } from "@/stores/shell";
 
 /** The draft on the map: the surface its corners are clicked on, its
- * ring and its corners. Backspace drops the last corner and Escape the
+ * rings and their corners. Backspace drops the last corner and Escape the
  * draft. Escape is taken before an open card sees it, which would close
  * too. */
 export function OutlineRing({ frame, r }: { frame: Box; r: number }) {
@@ -40,52 +41,38 @@ export function OutlineRing({ frame, r }: { frame: Box; r: number }) {
   );
 }
 
-/** While the ring is open, the map under a click that adds a corner: a
- * double-click's second click takes it back, as the double-click resets
- * the view. Subscribes to whether it's closed. */
+/** While the ring is open, the map under a click that adds a corner.
+ * Subscribes to whether it's closed. */
 function Surface({ frame }: { frame: Box }) {
   const closed = useShell((s) => s.pages?.outline?.closed);
 
   if (closed) return null;
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the map's surface, where a click puts a corner
-    <rect
-      data-outline-surface
-      x={frame[0]}
-      y={frame[1]}
-      width={frame[2]}
-      height={frame[3]}
-      fill="transparent"
-      className="pointer-events-auto cursor-crosshair"
-      onClick={(e) => {
-        if (e.detail > 1) return dropCorner();
-        const p = toWorld(
-          e.currentTarget.ownerSVGElement,
-          e.clientX,
-          e.clientY,
-        );
-        if (p) addCorner([p[0], p[1]]);
-      }}
+    <MapSurface
+      tool="outline"
+      frame={frame}
+      onPoint={addCorner}
+      onTwice={dropCorner}
     />
   );
 }
 
-/** The ring through the corners, filled once closed. Subscribes to the
- * corners and whether it's closed. */
+/** The rings through the corners, filled once closed. Subscribes to the
+ * corners and whether they're closed. */
 function Ring({ r }: { r: number }) {
-  const points = useShell((s) => s.pages?.outline?.points);
+  const rings = useShell((s) => s.pages?.outline?.rings);
   const closed = useShell((s) => s.pages?.outline?.closed);
 
-  const d = points?.length
-    ? `M${points.map(([x, z]) => `${x} ${z}`).join("L")}${closed ? "Z" : ""}`
-    : "";
+  // The path closes each ring, so the one being drawn loses its last "Z".
+  const d = ringsPath(rings ?? []);
 
   return (
     <path
-      d={d}
+      d={closed ? d : d.slice(0, -1)}
       fill="var(--color-focus)"
       fillOpacity={closed ? 0.18 : 0}
+      fillRule="evenodd"
       stroke="var(--color-focus)"
       strokeWidth={r * 0.15}
       strokeLinejoin="round"
@@ -94,14 +81,14 @@ function Ring({ r }: { r: number }) {
   );
 }
 
-/** A handle on each corner. Subscribes to how many there are. */
+/** A handle on each corner of each ring. Subscribes to the rings. */
 function Corners({ r }: { r: number }) {
-  const points = useShell((s) => s.pages?.outline?.points);
+  const rings = useShell((s) => s.pages?.outline?.rings);
 
-  if (!points) return null;
-
-  return points.map((_, i) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: a corner is its place in the ring
-    <OutlineCorner key={i} i={i} r={r} />
-  ));
+  return rings?.flatMap((ring, k) =>
+    ring.map((_, i) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: a corner is its place in its ring
+      <OutlineCorner key={`${k}:${i}`} ring={k} i={i} r={r} />
+    )),
+  );
 }
