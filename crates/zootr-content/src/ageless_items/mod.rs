@@ -53,12 +53,10 @@ const SLACK: usize = 64 << 10;
 const GROWN: &str = "Grown";
 const SMALL: &str = "Small";
 
-/// An archive a Link borrows from the other: `from`, resized to the
-/// skeleton the other Link's archive `skeleton` has, renamed with `word`
-/// for the other Link's age word.
+/// An archive a Link borrows from the other: `from`, resized to his
+/// skeleton, renamed with `word` for the other Link's age word.
 struct Archive {
     from: &'static Name,
-    skeleton: &'static Name,
     word: Word,
 }
 
@@ -80,6 +78,9 @@ struct Link {
     /// roll with the hook is the plain long roll's name with `_Hook` added,
     /// with a two-handed sword `_LSword`.
     words: &'static [&'static str],
+    /// The archive of his own whose skeleton the borrowed ones are resized
+    /// to.
+    skeleton: &'static Name,
     archives: &'static [Archive],
 }
 
@@ -93,6 +94,7 @@ const CHILD: Link = Link {
         item::WEAPON_RANGE_BOW,
     ],
     words: &["Hook", "Hammer", "Bow", "LSword"],
+    skeleton: field::PLAYER_CHILD_01_ANIMATION,
     // Every one of the adult's: a held item's clips are spread over all
     // six (the Hook's draw in 01, lock-on in 02, its shots in 02_H, poses
     // and rolls in 03, waits in 04, a two-handed sword's charge start in
@@ -102,32 +104,26 @@ const CHILD: Link = Link {
     archives: &[
         Archive {
             from: field::PLAYER_ADULT_01_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
         Archive {
             from: field::PLAYER_ADULT_02_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
         Archive {
             from: field::PLAYER_ADULT_02_H_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Own,
         },
         Archive {
             from: field::PLAYER_ADULT_03_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
         Archive {
             from: field::PLAYER_ADULT_04_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
         Archive {
             from: field::PLAYER_ADULT_CBA_ANIMATION,
-            skeleton: field::PLAYER_CHILD_01_ANIMATION,
             word: Word::Other(SMALL),
         },
     ],
@@ -140,31 +136,27 @@ const ADULT: Link = Link {
     from: actor::PLAYER_CHILD,
     holds: &[item::DEKU_STICK, item::WEAPON_RANGE_SLING_SHOT],
     words: &["DekuStick", "Boomerang", "Sling"],
+    skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
     // Every one of the child's, as for the child.
     archives: &[
         Archive {
             from: field::PLAYER_CHILD_01_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
         Archive {
             from: field::PLAYER_CHILD_02_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
         Archive {
             from: field::PLAYER_CHILD_03_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
         Archive {
             from: field::PLAYER_CHILD_04_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
         Archive {
             from: field::PLAYER_CHILD_CBA_ANIMATION,
-            skeleton: field::PLAYER_ADULT_02_H_ANIMATION,
             word: Word::Other(GROWN),
         },
     ],
@@ -207,10 +199,16 @@ impl Link {
     /// hidden, each item clip given the root of his plain one, and
     /// renamed. Its events are the original's. Hidden and rooted clips go
     /// uncounted: they follow his own archives, and some need none.
-    fn lent(&self, romfs: &Romfs, archive: &Archive, own: &Own) -> Result<(String, Vec<u8>)> {
+    fn lent(
+        &self,
+        romfs: &Romfs,
+        archive: &Archive,
+        to: &fska::Skeleton,
+        own: &Own,
+    ) -> Result<(String, Vec<u8>)> {
         let (name, from) = (self.renamed(archive)?, archive.from.get());
         let mut bytes = romfs.read(&model(from))?;
-        let sized = fska::resize(&mut bytes, &romfs.read(&model(archive.skeleton))?)?;
+        let sized = fska::resize(&mut bytes, to)?;
         ensure!(sized.bones > 0 && sized.curves > 0, "{from} didn't resize");
         let unbound = fska::unbind_eyelids(&mut bytes);
         ensure!(unbound > 0, "{from} has no eyelids to unbind");
@@ -223,8 +221,10 @@ impl Link {
     /// Add each archive he borrows, as [`Link::lent`] makes it, with its
     /// events.
     fn lend(&self, romfs: &Romfs, builder: &mut ModBuilder, own: &Own) -> Result<()> {
+        let skeleton = romfs.read(&model(self.skeleton))?;
+        let to = fska::skeleton(&skeleton)?;
         for archive in self.archives {
-            let (name, bytes) = self.lent(romfs, archive, own)?;
+            let (name, bytes) = self.lent(romfs, archive, &to, own)?;
             let from = archive.from.get();
             builder.add(&model(&name), &bytes, &model(from))?;
             builder.add(&events(&name), &romfs.read(&events(from))?, &events(from))?;
@@ -558,16 +558,13 @@ mod tests {
         for link in &LINKS {
             let pack = ActorPack::load(&romfs, link.who).unwrap();
             read.extend(own_archives(&pack).unwrap().iter().map(|a| model(a)));
+            read.push(model(link.skeleton));
             for archive in link.archives {
                 let name = link.renamed(archive).unwrap();
                 assert_eq!(name.len(), archive.from.len());
                 assert!(romfs.read(&model(&name)).is_err(), "{name} ships");
                 assert!(names.insert(name));
-                read.extend([
-                    model(archive.from),
-                    events(archive.from),
-                    model(archive.skeleton),
-                ]);
+                read.extend([model(archive.from), events(archive.from)]);
             }
         }
         read.extend([crate::known::SOUNDS, crate::known::BANKS].map(String::from));
@@ -575,6 +572,13 @@ mod tests {
         for file in read {
             assert!(romfs.has(&file), "{file}");
         }
+    }
+
+    /// What [`Link::lent`] makes of `archive`, his skeleton read for it.
+    fn lent_to(romfs: &Romfs, link: &Link, archive: &Archive, own: &Own) -> (String, Vec<u8>) {
+        let skeleton = romfs.read(&model(link.skeleton)).unwrap();
+        let to = fska::skeleton(&skeleton).unwrap();
+        link.lent(romfs, archive, &to, own).unwrap()
     }
 
     #[test]
@@ -591,7 +595,7 @@ mod tests {
             for archive in link.archives {
                 let shipped = romfs.read(&model(archive.from)).unwrap();
                 let shipped: Vec<&str> = fska::clips(&shipped).map(|(c, _)| c).collect();
-                let (_, lent) = link.lent(&romfs, archive, &mine).unwrap();
+                let (_, lent) = lent_to(&romfs, link, archive, &mine);
                 let lent: Vec<&str> = fska::clips(&lent).map(|(c, _)| c).collect();
                 assert_eq!(lent.len(), shipped.len());
                 for (was, now) in shipped.iter().zip(&lent) {
@@ -637,7 +641,7 @@ mod tests {
             .unwrap();
             let (mut rooted, mut two_handed) = (0, 0);
             for archive in link.archives {
-                let (_, lent) = link.lent(&romfs, archive, &own).unwrap();
+                let (_, lent) = lent_to(&romfs, link, archive, &own);
                 for (clip, at) in fska::clips(&lent) {
                     let Some((plain, from)) = own.plain(link, clip) else {
                         continue;
@@ -683,9 +687,9 @@ mod tests {
             )
             .unwrap();
             for archive in link.archives {
-                let (_, first) = link.lent(&romfs, archive, &own).unwrap();
+                let (_, first) = lent_to(&romfs, link, archive, &own);
                 for _ in 0..3 {
-                    let (_, again) = link.lent(&romfs, archive, &own).unwrap();
+                    let (_, again) = lent_to(&romfs, link, archive, &own);
                     assert!(first == again, "{}", archive.from);
                 }
             }
