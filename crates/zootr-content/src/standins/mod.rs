@@ -97,9 +97,8 @@ pub enum Stand {
     /// Placed where this actor stood, or on the floor at its placement
     /// without one (a boulder's seat: the rock reaches into the ground).
     Placed(Option<ActorPack>),
-    /// A display prop shown like a shop shelf item, standing where
-    /// `goods` stood: the shelf's scale and pose, its lowest point at the
-    /// goods'.
+    /// A display prop at the shelf's scale, posed as on the ground, standing
+    /// where `goods` stood, its lowest point at the goods'.
     ShelfAt(ActorPack),
     /// Falling or hovering, so its body sets its height.
     Body,
