@@ -518,6 +518,11 @@ pub fn text(rows: &[Row]) -> String {
     out
 }
 
+/// `text` with each run of white space, line breaks too, as one space.
+fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// A table under `title` with a column for each verdict: each row's label,
 /// then how many of its verdicts are each.
 fn table<'a>(title: &str, rows: impl IntoIterator<Item = (&'a str, Vec<Verdict>)>) -> String {
@@ -561,8 +566,8 @@ pub fn report(rows: &[Row]) -> String {
             r.label.word(),
             r.place,
             r.key,
-            r.hand.split_whitespace().collect::<Vec<_>>().join(" "),
-            r.derived.split_whitespace().collect::<Vec<_>>().join(" "),
+            one_line(&r.hand),
+            one_line(&r.derived),
         ));
     }
     out

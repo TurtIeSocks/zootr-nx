@@ -15,7 +15,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
-use super::{Row, Verdict, short_of};
+use super::{Row, Verdict, one_line, short_of};
 use crate::audits::bypass::Without;
 use zootr_game::world::Era;
 use zootr_logic::logic::Graph;
@@ -70,12 +70,11 @@ pub fn rows(
     let theirs = data::read(&at).with_context(|| format!("reading {}", at.display()))?;
     let held = Book::from_tree(&mixed(data::BUILT_IN, &theirs))
         .with_context(|| format!("{}'s hand rules over this build's", at.display()))?;
-    let norm = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
     let ours: BTreeSet<(String, String, String)> = (super::rows(book, ctx, place)?.into_iter())
-        .map(|r| (r.place, r.key, norm(&r.hand)))
+        .map(|r| (r.place, r.key, one_line(&r.hand)))
         .collect();
     let mut rows: Vec<Row> = (super::rows(&held, ctx, place)?.into_iter())
-        .filter(|r| !ours.contains(&(r.place.clone(), r.key.clone(), norm(&r.hand))))
+        .filter(|r| !ours.contains(&(r.place.clone(), r.key.clone(), one_line(&r.hand))))
         .collect();
     if rows.is_empty() {
         return Ok(rows);
