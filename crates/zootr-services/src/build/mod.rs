@@ -21,6 +21,7 @@ use serde::Serialize;
 
 use crate::config::{Config, Target};
 use zootr_game::plain::{DETAILS, Plain};
+use zootr_game::platform::{Folder, user_dir};
 use zootr_game::progress::{Run, Step, StepEvent};
 use zootr_patch::patch;
 
@@ -151,19 +152,26 @@ fn built(target: &Target) -> Option<Status> {
     })
 }
 
-/// The lock file `target`'s build is rebuilt under, named for its patch
-/// list: slots can share a build. In the temporary folder, which the app and
-/// the command line share, since a rebuild may clear the build's own.
-fn lock_path(target: &Target) -> PathBuf {
+/// Where every program of this user's keeps its rebuild locks: a rebuild
+/// may clear the build's own folder, and a temporary one can differ by
+/// program.
+fn locks() -> Result<PathBuf> {
+    Ok(user_dir(Folder::Cache, "HOME")?.join("rebuilds"))
+}
+
+/// The lock file in `locks` that `target`'s build is rebuilt under, named
+/// for its patch list: slots can share a build.
+fn lock_path(target: &Target, locks: &Path) -> PathBuf {
     let build = (target.manifest()).unwrap_or_else(|| target.mod_dir.clone());
     let build = fnv1a(build.as_os_str().as_encoded_bytes());
-    std::env::temp_dir().join(format!("zootr-rebuild-{build:08x}.lock"))
+    locks.join(format!("{build:08x}.lock"))
 }
 
 /// `target`'s build held for a rebuild until the file drops, refused while
 /// this program or another holds it.
-fn held(target: &Target) -> Result<File> {
-    let path = lock_path(target);
+fn held(target: &Target, locks: &Path) -> Result<File> {
+    std::fs::create_dir_all(locks).with_context(|| format!("making {}", locks.display()))?;
+    let path = lock_path(target, locks);
     let file = (File::options().create(true).truncate(false).write(true))
         .open(&path)
         .with_context(|| format!("opening {}", path.display()))?;
@@ -182,16 +190,18 @@ fn held(target: &Target) -> Result<File> {
 /// Refuses while the game runs or another rebuild of it does.
 pub fn rebuild(target: &Target, game: Option<&Path>, run: &Run) -> Result<Status> {
     let proc = Path::new(zootr_game::platform::PROC);
-    rebuild_among(target, Config::load_all(), proc, game, run)
+    rebuild_among(target, Config::load_all(), proc, &locks()?, game, run)
 }
 
 /// [`rebuild`], checking the targets in `saved`, the saved config, for a
-/// running slot that shares the build, by the process list `proc`. Refuses
-/// when the config didn't load, since then it can't tell.
+/// running slot that shares the build, by the process list `proc`, under a
+/// lock in `locks`. Refuses when the config didn't load, since then it can't
+/// tell.
 fn rebuild_among(
     target: &Target,
     saved: Result<Config>,
     proc: &Path,
+    locks: &Path,
     game: Option<&Path>,
     run: &Run,
 ) -> Result<Status> {
@@ -213,7 +223,7 @@ fn rebuild_among(
         "{name}'s exefs patch carries a seed's table, so every seed would rebuild it: \
          install seeds with zootr shuffle or the app, which splits it out"
     );
-    let _held = held(target)?;
+    let _held = held(target, locks)?;
     run.step(Step::Rebuilding)?;
     let (program, rest) = args.split_first().context("an empty rebuild command")?;
     let mut command = zootr_game::platform::command(program);
@@ -554,6 +564,12 @@ mod tests {
         }
     }
 
+    /// Where the tests' rebuilds lock, never the player's own folder. Each
+    /// test's build has a lock of its own there.
+    fn scratch() -> PathBuf {
+        std::env::temp_dir().join("zootr-test-rebuilds")
+    }
+
     /// A process list that isn't there, never the machine's own.
     #[cfg(unix)]
     const NO_PROC: &str = "/nowhere/proc";
@@ -561,7 +577,8 @@ mod tests {
     /// `t` rebuilt with no other slot saved, never the real config.
     #[cfg(unix)]
     fn rebuilt(t: &Target, run: &Run) -> Result<Status> {
-        rebuild_among(t, Ok(Config::default()), Path::new(NO_PROC), None, run)
+        let (saved, proc) = (Ok(Config::default()), Path::new(NO_PROC));
+        rebuild_among(t, saved, proc, &scratch(), None, run)
     }
 
     #[cfg(unix)]
@@ -575,6 +592,7 @@ mod tests {
             &t,
             Err(anyhow!("fake unreadable config")),
             Path::new(NO_PROC),
+            &scratch(),
             None,
             &run,
         )
@@ -618,13 +636,14 @@ mod tests {
             std::fs::write(proc.join("7/cmdline"), args).unwrap();
         };
         in_build(&one);
-        let _ = rebuild_among(&mine, both(), &proc, None, &Run::silent());
+        let _ = rebuild_among(&mine, both(), &proc, &scratch(), None, &Run::silent());
         assert!(
             marker.exists(),
             "the other build's game blocked the rebuild"
         );
         in_build(&two);
-        let err = rebuild_among(&mine, both(), &proc, None, &Run::silent()).unwrap_err();
+        let err =
+            rebuild_among(&mine, both(), &proc, &scratch(), None, &Run::silent()).unwrap_err();
         assert!(
             format!("{err:#}").contains("Close the game first"),
             "{err:#}"
@@ -822,15 +841,15 @@ mod tests {
             ..one.clone()
         };
         let apart = target(&game("held-apart"));
-        let first = held(&one).unwrap();
-        assert!(held(&one).is_err());
-        assert!(held(&slot).is_err());
-        let other = held(&apart).unwrap();
+        let first = held(&one, &scratch()).unwrap();
+        assert!(held(&one, &scratch()).is_err());
+        assert!(held(&slot, &scratch()).is_err());
+        let other = held(&apart, &scratch()).unwrap();
         drop((first, other));
         // A child another test spawns can inherit a handle for a moment
         // before its exec closes it, so freeing can lag the drops.
         let freed = (0..100).any(|_| {
-            held(&slot).is_ok() || {
+            held(&slot, &scratch()).is_ok() || {
                 std::thread::sleep(TICK);
                 false
             }
@@ -842,7 +861,7 @@ mod tests {
     #[test]
     fn a_build_another_program_rebuilds_is_refused() {
         let one = target(&game("held-elsewhere"));
-        let _other = zootr_game::durable::hold(&lock_path(&one)).unwrap();
-        assert!(held(&one).is_err());
+        let _other = zootr_game::durable::hold(&lock_path(&one, &scratch())).unwrap();
+        assert!(held(&one, &scratch()).is_err());
     }
 }
