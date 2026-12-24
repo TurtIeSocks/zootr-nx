@@ -134,6 +134,7 @@ pub(super) fn actor_of(word: &str) -> Result<Option<&'static ItemName>> {
     }
 }
 
+/// The word for the pouch actor `actor`. Fails on an actor with none.
 pub fn item_of(actor: &ItemName) -> Result<Item> {
     Item::from_slot(actor).with_context(|| format!("{actor} has no word"))
 }
