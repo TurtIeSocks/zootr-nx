@@ -36,6 +36,7 @@ use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use crate::target::Target;
 pub use miss::Miss;
+use zootr_game::checks::xyz;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ActorName, ItemName, actor, item};
 use zootr_game::saved::RETICLE;
@@ -238,8 +239,7 @@ impl fmt::Display for Aimed {
             (None, true) => "hit",
             (None, false) => "no sign of a hit",
         };
-        let [x, y, z] = self.target;
-        writeln!(f, "aim {:?} at {x:.1},{y:.1},{z:.1}: {word}", self.item)?;
+        writeln!(f, "aim {:?} at {}: {word}", self.item, xyz(self.target))?;
         write!(
             f,
             "look {:.1} deg up, {:.1} deg off in pitch and {:.1} in yaw after {} turns",

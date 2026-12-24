@@ -18,9 +18,9 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::{ActorPack, Romfs};
 use serde::{Deserialize, Serialize};
 
-use super::Dev;
 use super::body;
 use super::evidence;
+use super::{Dev, xyz_fine};
 use crate::live::Memory;
 use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
@@ -156,10 +156,6 @@ pub struct Pushed {
     pub ended: Ended,
 }
 
-fn xyz(at: [f32; 3]) -> String {
-    format!("{:.2},{:.2},{:.2}", at[0], at[1], at[2])
-}
-
 impl fmt::Display for Pushed {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let way = match self.way {
@@ -171,27 +167,32 @@ impl fmt::Display for Pushed {
             "{} {} at {}: {way} {}",
             self.name,
             self.hash,
-            xyz(self.start),
+            xyz_fine(self.start),
             self.axis
         )?;
         if let Some(goal) = self.goal {
-            write!(f, " to {} ({:.2} m)", xyz(goal), flat(self.start, goal))?;
+            write!(
+                f,
+                " to {} ({:.2} m)",
+                xyz_fine(goal),
+                flat(self.start, goal)
+            )?;
         }
         write!(
             f,
             "\nLink at {}, {:.2} m off its face ({:.2} m from its middle)",
-            xyz(self.link),
+            xyz_fine(self.link),
             self.off,
             self.half
         )?;
         for (i, s) in self.steps.iter().enumerate() {
-            let block = s.block.map_or("gone".into(), xyz);
+            let block = s.block.map_or("gone".into(), xyz_fine);
             write!(
                 f,
                 "\nstep {}: block {block} (moved {:.2} m), Link {}",
                 i + 1,
                 s.moved,
-                xyz(s.link)
+                xyz_fine(s.link)
             )?;
         }
         write!(f, "\n{}", self.ended)?;

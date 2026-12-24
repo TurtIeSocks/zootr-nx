@@ -570,6 +570,12 @@ impl fmt::Display for StillBusy {
 
 impl std::error::Error for StillBusy {}
 
+/// A point as `x,y,z`, to a hundredth: [`zootr_game::checks::xyz`] with one
+/// digit more.
+fn xyz_fine(at: [f32; 3]) -> String {
+    format!("{:.2},{:.2},{:.2}", at[0], at[1], at[2])
+}
+
 /// Poll `busy` every `tick` until it's false, or fail with [`StillBusy`]
 /// after `limit`.
 fn wait_while(
