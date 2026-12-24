@@ -286,15 +286,18 @@ pub fn move_smooth_matrix(data: &[u8], slot: usize, bone: &str) -> Result<Vec<u8
 
 /// `data` with the bone named `bone` resting at `translate` under its
 /// parent. A smooth matrix's inverse bind would still hold the old rest,
-/// so only a bone without one moves.
+/// so a bone moves only when neither it nor one under it has one.
 pub fn set_bone_translation(data: &[u8], bone: &str, translate: [f32; 3]) -> Result<Vec<u8>> {
     let r = Reader(data);
     let at = skeleton_at(data)?;
     let s = read(data, at)?;
     let b = s.bone(bone).with_context(|| format!("no bone {bone}"))?;
+    let up = |m| std::iter::successors(Some(m), |&i| s.parents.get(i).copied().flatten());
     ensure!(
-        !s.matrices[..s.smooth].contains(&b),
-        "{bone} has a smooth matrix"
+        !s.matrices[..s.smooth]
+            .iter()
+            .any(|&m| up(m).any(|i| i == b)),
+        "{bone}, or a bone under it, has a smooth matrix"
     );
     let place = r.ptr(at + BONES)? + BONE_SIZE * b + BONE_TRANSLATION;
     let mut out = data.to_vec();
@@ -628,6 +631,42 @@ mod tests {
                 IDENTITY[row][..3].try_into().unwrap()
             ));
             assert!(back[row][3].abs() < 1e-5);
+        }
+    }
+
+    /// A skeleton of a root bone and a tip under it, which has the one
+    /// smooth matrix.
+    fn smooth_tip() -> Vec<u8> {
+        let mut data = vec![0; 0x140];
+        data[..4].copy_from_slice(b"FSKL");
+        let mut put = |at: usize, v: &[u8]| data[at..at + v.len()].copy_from_slice(v);
+        let (bones, list, binds, pool) = (0x40, 0xf0, 0x100, 0x130);
+        for (field, at) in [(BONES, bones), (MATRIX_BONES, list), (INVERSE_BINDS, binds)] {
+            put(field, &(at as u64).to_le_bytes());
+        }
+        put(BONE_COUNT, &2u16.to_le_bytes());
+        put(SMOOTH_COUNT, &1u16.to_le_bytes());
+        put(list, &1u16.to_le_bytes());
+        for (i, (name, parent, smooth)) in [("root", NO_PARENT, NO_MATRIX), ("tip", 0, 0)]
+            .into_iter()
+            .enumerate()
+        {
+            let (bone, text) = (bones + BONE_SIZE * i, pool + 8 * i);
+            put(text, &(name.len() as u16).to_le_bytes());
+            put(text + 2, name.as_bytes());
+            put(bone + BONE_NAME, &(text as u64).to_le_bytes());
+            put(bone + BONE_PARENT, &parent.to_le_bytes());
+            put(bone + BONE_SMOOTH, &smooth.to_le_bytes());
+        }
+        data
+    }
+
+    #[test]
+    fn a_bone_over_a_smooth_one_stays_put() {
+        let data = smooth_tip();
+        for name in ["tip", "root"] {
+            let err = set_bone_translation(&data, name, [1.0; 3]).unwrap_err();
+            assert!(err.to_string().contains("smooth matrix"), "{err}");
         }
     }
 
