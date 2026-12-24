@@ -121,6 +121,7 @@ mod tests {
             .collect();
         let mut found = BTreeMap::new();
         crate::game::each_where(
+            romfs,
             std::path::Path::new(crate::game::DEV_DUMP),
             |p| names.contains(p),
             |path, data| {

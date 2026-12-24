@@ -212,11 +212,11 @@ fn stream_name(name: &str) -> Result<&str> {
 pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
     let name = stream_name(name)?;
     let path = format!("{STREAMS}{name}.bwav");
-    let found = crate::game::search(game, &path)?;
+    let romfs = crate::game::prepare(game, None, &crate::progress::Run::silent())?;
+    let found = crate::game::search(&romfs, game, &path)?;
     if let Some((_, data)) = found.into_iter().find(|(p, _)| *p == path) {
         return Ok((name, data));
     }
-    let romfs = crate::game::prepare(game, None, &crate::progress::Run::silent())?;
     if let Some(t) = TRACKS
         .iter()
         .find(|t| t.via == Via::Voice && t.song == Some(name))
@@ -246,6 +246,7 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
             .collect();
         let mut banks = HashMap::new();
         crate::game::each_where(
+            &romfs,
             game,
             |p| paths.iter().any(|path| path == p),
             |path, data| {
@@ -267,6 +268,7 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
 pub fn banks(romfs: &Romfs, game: &Path) -> Result<Vec<Vec<u8>>> {
     let mut found = vec![];
     crate::game::each_where(
+        romfs,
         game,
         |p| LINK_BANKS.contains(&p),
         |path, data| {
@@ -416,7 +418,7 @@ mod tests {
         names.sort();
         listed.sort();
         assert_eq!(names, listed);
-        let streams = crate::game::search(game, STREAMS).unwrap();
+        let streams = crate::game::search(&romfs, game, STREAMS).unwrap();
         let banks = banks(&romfs, game).unwrap();
         let header = |name: &str| {
             let path = format!("{STREAMS}{name}.bwav");
@@ -505,6 +507,7 @@ mod tests {
     fn voices_match_the_dump(romfs: &Romfs, game: &Path, voices: &[&Track]) {
         let mut banks = std::collections::BTreeMap::new();
         crate::game::each_where(
+            romfs,
             game,
             |p| {
                 voices

@@ -97,12 +97,12 @@ mod tests {
     /// again, as `probe loudness` does.
     #[test]
     fn the_catalogs_loudness_is_the_dumps() {
-        if crate::game::dev_dump().is_none() {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
-        }
+        };
         let game = std::path::Path::new(crate::game::DEV_DUMP);
         let mut heard = std::collections::BTreeMap::<Pool, Vec<Loudness>>::new();
-        for (path, data) in crate::game::search(game, crate::audio::STREAMS).unwrap() {
+        for (path, data) in crate::game::search(&romfs, game, crate::audio::STREAMS).unwrap() {
             let name = &path[crate::audio::STREAMS.len()..path.len() - ".bwav".len()];
             if let Some(pool) = pool_of(name) {
                 heard

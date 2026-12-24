@@ -198,6 +198,7 @@ impl Previews {
             wanted.contains(&stem).then(|| stem.to_owned())
         };
         crate::game::each_where(
+            romfs,
             game,
             |p| named(p).is_some(),
             |path, data| {

@@ -228,7 +228,7 @@ fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bo
         return Ok(None);
     };
     let path = format!("Model/{project}.{model}.bfres.zs");
-    let [(path, data)] = &zootr_game::game::search(game, &path)?[..] else {
+    let [(path, data)] = &zootr_game::game::search(romfs, game, &path)?[..] else {
         anyhow::bail!("no one model file {path} in the game");
     };
     let data = romfs.dicts().decompress(path, data)?;

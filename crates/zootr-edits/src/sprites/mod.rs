@@ -73,7 +73,7 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
     std::fs::create_dir_all(part)?;
     let wanted: HashSet<&str> = inventory::icons().collect();
     let mut small_key = None;
-    for (path, data) in game::search(game, ICONS)? {
+    for (path, data) in game::search(romfs, game, ICONS)? {
         // The search matches anywhere in a path, so not every hit is an icon.
         let Some(name) = path.strip_prefix(ICONS) else {
             continue;
@@ -107,7 +107,7 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
         }
     }
     let renamed = |tex: &str| LAYOUT_ICONS.iter().find(|(t, _)| *t == tex).map(|r| r.1);
-    for (path, data) in game::search(game, UI_TEXTURES)? {
+    for (path, data) in game::search(romfs, game, UI_TEXTURES)? {
         let data = romfs.dicts().decompress(&path, &data)?;
         for t in textures_named(&data, |tex| renamed(tex).is_some()).unwrap_or_default() {
             if let Some(name) = renamed(&t.name) {
@@ -236,7 +236,7 @@ mod tests {
             return;
         };
         let game = Path::new(game::DEV_DUMP);
-        let (path, data) = game::search(game, &format!("UI/Tex/Icon/{}.", item::HOOKSHOT))
+        let (path, data) = game::search(&romfs, game, &format!("UI/Tex/Icon/{}.", item::HOOKSHOT))
             .unwrap()
             .remove(0);
         let t = &decode(&romfs.dicts().decompress(&path, &data).unwrap())[0];

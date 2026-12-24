@@ -232,7 +232,7 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
         read(&format!("{name}.{name}{MODEL}"), &data)?;
     }
     let mut clips: HashMap<String, Vec<u8>> = HashMap::new();
-    zootr_game::game::each(game, MODELS, |path, data| {
+    zootr_game::game::each(romfs, game, MODELS, |path, data| {
         let Some(file) = path.strip_prefix(MODELS) else {
             return Ok(());
         };

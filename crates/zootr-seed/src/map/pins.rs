@@ -391,7 +391,7 @@ impl Floors {
 /// Each dungeon map's floors, from `MapParam`: floor `i` is level
 /// `MinFloor + i`, where 0 is 1F and -1 is B1.
 pub fn dungeon_floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
-    let found = crate::game::search(game, MAP_PARAM)?;
+    let found = crate::game::search(romfs, game, MAP_PARAM)?;
     let (path, data) = (found.iter())
         .find(|(p, _)| !p.starts_with(DLC))
         .context("no map params")?;
