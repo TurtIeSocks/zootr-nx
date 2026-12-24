@@ -1,6 +1,7 @@
 //! The − menu's Randomizer tab (znx menu spec): a fourth tab left of Key
-//! Items, on its own screen and layout. Step 1 is the empty tab: the header shows it,
-//! L and ZL from Key Items reach it, and it leaves as Key Items does.
+//! Items, on its own screen and layout. It lists each area's found and total
+//! checks, with a panel on the one the cursor is on. L and ZL from Key Items
+//! reach it, and it leaves as Key Items does.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Fields};
