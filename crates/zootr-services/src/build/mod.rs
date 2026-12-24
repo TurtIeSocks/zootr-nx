@@ -8,10 +8,10 @@
 mod trust;
 
 use ounce_formats::paths;
+use std::fs::{File, TryLockError};
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ExitStatus, Stdio};
-use std::sync::Mutex;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
@@ -151,27 +151,28 @@ fn built(target: &Target) -> Option<Status> {
     })
 }
 
-/// The builds being rebuilt, by patch list: slots can share one.
-static REBUILDING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
-
-/// A build's place in [`REBUILDING`], given up on drop.
-struct Held(PathBuf);
-
-impl Held {
-    fn take(target: &Target) -> Result<Held> {
-        let build = (target.manifest()).unwrap_or_else(|| target.mod_dir.clone());
-        let mut builds = REBUILDING.lock().unwrap();
-        if builds.contains(&build) {
-            bail!("{} is already being rebuilt", target.name);
-        }
-        builds.push(build.clone());
-        Ok(Held(build))
-    }
+/// The lock file `target`'s build is rebuilt under, named for its patch
+/// list: slots can share a build. In the temporary folder, which the app and
+/// the command line share, since a rebuild may clear the build's own.
+fn lock_path(target: &Target) -> PathBuf {
+    let build = (target.manifest()).unwrap_or_else(|| target.mod_dir.clone());
+    let build = fnv1a(build.as_os_str().as_encoded_bytes());
+    std::env::temp_dir().join(format!("zootr-rebuild-{build:08x}.lock"))
 }
 
-impl Drop for Held {
-    fn drop(&mut self) {
-        REBUILDING.lock().unwrap().retain(|n| *n != self.0);
+/// `target`'s build held for a rebuild until the file drops, refused while
+/// this program or another holds it.
+fn held(target: &Target) -> Result<File> {
+    let path = lock_path(target);
+    let file = (File::options().create(true).truncate(false).write(true))
+        .open(&path)
+        .with_context(|| format!("opening {}", path.display()))?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(TryLockError::WouldBlock) => bail!("{} is already being rebuilt", target.name),
+        Err(TryLockError::Error(e)) => {
+            Err(e).with_context(|| format!("locking {}", path.display()))
+        }
     }
 }
 
@@ -212,7 +213,7 @@ fn rebuild_among(
         "{name}'s exefs patch carries a seed's table, so every seed would rebuild it: \
          install seeds with zootr shuffle or the app, which splits it out"
     );
-    let _held = Held::take(target)?;
+    let _held = held(target)?;
     run.step(Step::Rebuilding)?;
     let (program, rest) = args.split_first().context("an empty rebuild command")?;
     let mut command = zootr_game::platform::command(program);
@@ -356,7 +357,7 @@ pub fn echo(event: &StepEvent) {
 #[cfg(test)]
 mod tests {
     #[cfg(unix)]
-    use std::sync::Arc;
+    use std::sync::{Arc, Mutex};
 
     use super::*;
     use crate::config::Rebuild;
@@ -821,11 +822,27 @@ mod tests {
             ..one.clone()
         };
         let apart = target(&game("held-apart"));
-        let held = Held::take(&one).unwrap();
-        assert!(Held::take(&one).is_err());
-        assert!(Held::take(&slot).is_err());
-        let other = Held::take(&apart).unwrap();
-        drop((held, other));
-        assert!(Held::take(&slot).is_ok());
+        let first = held(&one).unwrap();
+        assert!(held(&one).is_err());
+        assert!(held(&slot).is_err());
+        let other = held(&apart).unwrap();
+        drop((first, other));
+        // A child another test spawns can inherit a handle for a moment
+        // before its exec closes it, so freeing can lag the drops.
+        let freed = (0..100).any(|_| {
+            held(&slot).is_ok() || {
+                std::thread::sleep(TICK);
+                false
+            }
+        });
+        assert!(freed, "free once dropped");
+    }
+
+    /// The app and the command line can each be asked to rebuild it.
+    #[test]
+    fn a_build_another_program_rebuilds_is_refused() {
+        let one = target(&game("held-elsewhere"));
+        let _other = zootr_game::durable::hold(&lock_path(&one)).unwrap();
+        assert!(held(&one).is_err());
     }
 }
