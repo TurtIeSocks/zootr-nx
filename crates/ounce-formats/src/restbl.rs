@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use anyhow::{Context, Result, ensure};
 
 use crate::crc32;
-use crate::reader::Reader;
+use crate::reader::{Reader, until_nul};
 
 const MAGIC: &[u8; 6] = b"RESTBL";
 const HEADER_LEN: usize = 22;
@@ -59,8 +59,7 @@ impl Restbl {
             .map(|i| {
                 let off = names_at + i * (name_len + 4);
                 let raw = &data[off..off + name_len];
-                let end = raw.iter().position(|&b| b == 0).unwrap_or(name_len);
-                let name = String::from_utf8_lossy(&raw[..end]).into_owned();
+                let name = String::from_utf8_lossy(until_nul(raw)).into_owned();
                 Ok((name, r.u32(off + name_len)?))
             })
             .collect::<Result<_>>()?;

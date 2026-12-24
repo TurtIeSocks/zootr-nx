@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::{BymlDoc, Fields, Save, murmur3, paths};
+use ounce_formats::{BymlDoc, Fields, Save, murmur3, paths, until_nul};
 use ounce_romfs::Romfs;
 
 use crate::actors::POUCH_ACTOR_INFO;
@@ -25,8 +25,7 @@ pub trait Texts {
 impl Texts for Save {
     fn text(&self, hash: u32) -> Option<Cow<'_, str>> {
         let text = self.element(self.get(hash)?, 0)?;
-        let end = text.iter().position(|&c| c == 0).unwrap_or(text.len());
-        std::str::from_utf8(&text[..end]).ok().map(Cow::Borrowed)
+        std::str::from_utf8(until_nul(text)).ok().map(Cow::Borrowed)
     }
 }
 

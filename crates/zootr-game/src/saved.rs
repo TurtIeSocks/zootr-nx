@@ -3,6 +3,8 @@
 
 use std::fmt::Display;
 
+use ounce_formats::until_nul;
+
 pub use zootr_hook::saved::*;
 
 /// A kind of entry whose value the host reads as a type of its own. An
@@ -41,10 +43,7 @@ reads! {
     Enum: u32 = |b| Some(u32::from_le_bytes(*b.first_chunk()?));
     Float: f32 = |b| Some(f32::from_le_bytes(*b.first_chunk()?));
     Int64: i64 = |b| Some(i64::from_le_bytes(*b.first_chunk()?));
-    String64: String = |b| {
-        let text = b.split(|&c| c == 0).next()?;
-        Some(String::from_utf8_lossy(text).into_owned())
-    };
+    String64: String = |b| Some(String::from_utf8_lossy(until_nul(b)).into_owned());
 }
 
 impl Writes for Bool {}

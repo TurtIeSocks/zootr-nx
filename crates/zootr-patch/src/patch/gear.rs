@@ -85,7 +85,7 @@ pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
         (f.bullet_bag_small, item::BULLET_BAG_SMALL),
         (f.quiver_small, item::QUIVER_SMALL),
     ] {
-        let found = main[at as usize..].split(|&b| b == 0).next().unwrap();
+        let found = ounce_formats::until_nul(&main[at as usize..]);
         assert_eq!(found, name.get().as_bytes(), "{at:#x}");
     }
     assert_eq!(word(c.gear_menu), 0x3400_0179, "cbz w25, +0x2c");

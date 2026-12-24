@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use anyhow::{Context, Result, ensure};
 
 use crate::crc32::crc32;
-use crate::reader::Reader;
+use crate::reader::{Reader, until_nul};
 
 const MAGIC: &[u8; 4] = b"BARS";
 const HASHES: usize = 0x10;
@@ -113,8 +113,7 @@ pub fn names(bank: &[u8]) -> Result<Vec<String>> {
             let at = 0x24 + Reader(amta).offset(0x24)?;
             let name = amta.get(at..).filter(|n| !n.is_empty());
             let name = name.context("a name past its AMTA")?;
-            let name = name.split(|&b| b == 0).next();
-            Ok(String::from_utf8_lossy(name.unwrap_or_default()).into_owned())
+            Ok(String::from_utf8_lossy(until_nul(name)).into_owned())
         })
         .collect()
 }
