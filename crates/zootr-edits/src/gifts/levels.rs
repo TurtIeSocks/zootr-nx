@@ -199,9 +199,7 @@ pub(super) fn talks_by_level(
 /// The events of `flow` granting `item`, each with how many levels past
 /// the highest owned it gives: 1 for a grant, 0 for a window alone.
 fn events(flow: &Flowchart, item: &ItemName) -> Vec<(u16, usize)> {
-    let grants = (flows::running(flow, GRANT).into_iter())
-        .filter(|&i| param(params(&flow.events[i as usize].kind), ACTOR) == Some(item))
-        .map(|i| (i, 1));
+    let grants = (flows::running_on(flow, GRANT, ACTOR, item).into_iter()).map(|i| (i, 1));
     let calls = (0u16..)
         .zip(&flow.events)
         .filter_map(|(i, e)| match &e.kind {
@@ -222,14 +220,6 @@ fn events(flow: &Flowchart, item: &ItemName) -> Vec<(u16, usize)> {
 /// Whether anything in `flow` leads to event `at`.
 fn led_to(flow: &Flowchart, at: u16) -> bool {
     !flow.links_to(at).is_empty()
-}
-
-/// An event's params.
-fn params(kind: &EventKind) -> &Params {
-    match kind {
-        EventKind::Action { params, .. } | EventKind::SubFlow { params, .. } => params,
-        _ => unreachable!("only actions and calls grant"),
-    }
 }
 
 /// Send whatever led to event `at` through the pouch questions instead.

@@ -26,11 +26,8 @@ pub(super) fn level<'a>(
     lines: crate::progressive::Lines,
 ) -> Result<&'a ItemName> {
     let opening = flows::current(romfs, rewrites, crate::opening::OPENING)?;
-    let owned = (flows::running(&opening, GRANT).into_iter())
-        .filter_map(|at| match &opening.events[at as usize].kind {
-            EventKind::Action { params, .. } => param(params, ACTOR).map(str::to_owned),
-            _ => None,
-        })
+    let owned = (flows::events(&opening, GRANT).into_iter())
+        .filter_map(|(_, p)| param(p, ACTOR).map(str::to_owned))
         .collect();
     Ok(levels::owned_level(item, &owned, lines))
 }
@@ -148,11 +145,8 @@ mod tests {
             ])),
         );
         let opening = written(&rewrites, crate::opening::OPENING);
-        let granted: Vec<String> = (flows::running(&opening, GRANT).into_iter())
-            .filter_map(|at| match &opening.events[at as usize].kind {
-                EventKind::Action { params, .. } => param(params, ACTOR).map(str::to_owned),
-                _ => None,
-            })
+        let granted: Vec<String> = (flows::events(&opening, GRANT).into_iter())
+            .filter_map(|(_, p)| param(p, ACTOR).map(str::to_owned))
             .filter(|i| [item::HOOKSHOT.get(), item::LONGSHOT.get()].contains(&i.as_str()))
             .collect();
         assert_eq!(granted.len(), 2, "{granted:?}");

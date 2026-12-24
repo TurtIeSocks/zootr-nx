@@ -508,9 +508,9 @@ mod tests {
                 copy(&file, line, item::HOOKSHOT),
                 "#{at}"
             );
-            let copies: Vec<&str> = (0..flow.events.len() as u16)
-                .filter(|&i| matches!(flow.events[i as usize].kind, EventKind::Action { .. }))
-                .filter_map(|i| param(params_of(&flow, i), MESSAGE))
+            let copies: Vec<&str> = (flow.events.iter())
+                .filter(|e| matches!(e.kind, EventKind::Action { .. }))
+                .filter_map(|e| param(flows::params_of(&e.kind)?, MESSAGE))
                 .filter(|m| m.starts_with(&format!("{file}:{line}_")))
                 .collect();
             for level in levels {
@@ -542,9 +542,9 @@ mod tests {
         // As the chest rises, a pouch question picks the copy naming the
         // ammo once Link owns what fires it.
         let rises = format!("{file}:{}_", field::TALK_03);
-        let said: Vec<&str> = (0..flow.events.len() as u16)
-            .filter(|&i| matches!(flow.events[i as usize].kind, EventKind::Action { .. }))
-            .filter_map(|i| param(params_of(&flow, i), MESSAGE))
+        let said: Vec<&str> = (flow.events.iter())
+            .filter(|e| matches!(e.kind, EventKind::Action { .. }))
+            .filter_map(|e| param(flows::params_of(&e.kind)?, MESSAGE))
             .filter(|m| m.starts_with(&rises))
             .collect();
         assert!(
@@ -659,13 +659,6 @@ mod tests {
             }
             let lines = lines(&drops, crate::progressive::Lines::default());
             assert!(lines.iter().all(|l| l.file != her.file()));
-        }
-    }
-
-    fn params_of(flow: &Flowchart, at: u16) -> &Params {
-        match &flow.events[at as usize].kind {
-            EventKind::Action { params, .. } => params,
-            _ => unreachable!(),
         }
     }
 
