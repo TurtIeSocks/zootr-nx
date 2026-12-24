@@ -26,14 +26,14 @@ const EXIT_GIVERS: &[(Place, Place, (&FlowName, &EntryName), Step)] = &[(
 )];
 
 /// A word's promise: quest `quest` at step `step` or past it.
-pub struct Implied {
+struct Implied {
     pub word: String,
     pub quest: String,
     pub step: String,
 }
 
 /// The [`IMPLIES`] rows, their words as rules hold them.
-pub fn implies() -> Vec<Implied> {
+fn implies() -> Vec<Implied> {
     (IMPLIES.iter())
         .map(|&(deed, step)| {
             let (quest, step) = steps::named(step);
@@ -136,7 +136,7 @@ impl Report {
 }
 
 /// Whether one of `words` promises `gate`, quest `steps` in order.
-pub fn promised(
+fn promised(
     gate: &QuestGate,
     steps: &[String],
     words: &BTreeSet<String>,

@@ -9,7 +9,7 @@ use ounce_romfs::{ActorPack, Romfs};
 use super::or_dash;
 use zootr_game::items::show;
 use zootr_game::known::{ActorName, actor, item};
-pub(super) use zootr_logic::damage::file;
+use zootr_logic::damage::file;
 
 /// Link's own files, by the folder they sit in.
 const LINK: &[&str] = &["PlayerGameParam", "CctComponentPlayerClimbParam"];

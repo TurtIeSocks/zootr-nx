@@ -86,7 +86,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
     }
 }
 
-pub(super) fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     println!(
         "{}",
         serde_json::to_string(&zootr_derive::map::plan::plan(romfs, game, map)?)?
@@ -94,12 +94,7 @@ pub(super) fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn fit(
-    romfs: &Romfs,
-    game: &Path,
-    only: Option<&str>,
-    out: Option<&Path>,
-) -> Result<()> {
+fn fit(romfs: &Romfs, game: &Path, only: Option<&str>, out: Option<&Path>) -> Result<()> {
     use zootr_seed::map::{art, fit};
     for area in art::areas(romfs, game)? {
         if only.is_some_and(|o| o != area.name) {
@@ -168,7 +163,7 @@ fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
 }
 
 /// What Follow shows for Link at height `y` on `map`, in `room`.
-pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: f32) -> Result<()> {
+fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: f32) -> Result<()> {
     let floors = zootr_derive::map::with_plans::floors(romfs, game)?;
     let (map, floor) = zootr_seed::map::pins::followed(&floors, map, room, y);
     println!("{map} {}", floor.as_deref().unwrap_or("-"));
@@ -177,7 +172,7 @@ pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: 
 
 /// Each map holding dealt checks that no pause map picture shows, with how
 /// many and which: those off every picture's edge, and those with no picture at all.
-pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
+fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     use zootr_derive::map::{drawn, with_plans};
     use zootr_seed::map::pins;
     let areas = drawn::areas(romfs, game)?;
@@ -215,7 +210,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
+fn regions(romfs: &Romfs, map: &str) -> Result<()> {
     let all = zootr_logic::area_volumes::Regions::all(romfs)?;
     let Some(regions) = all.get(map) else {
         println!("{map} holds one area");
@@ -233,7 +228,7 @@ pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
+fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
     use zootr_derive::map::with_plans;
     use zootr_seed::map::pins;
     let pins = with_plans::pins(romfs, game, &pins::every_check(romfs)?)?;
