@@ -199,6 +199,7 @@ fn add_sized(
     like: impl Fn(&BymlMap) -> bool,
     text: i64,
 ) -> Result<()> {
+    let mut taken = taken(root)?;
     let entries = table(root, kind)?;
     let template = entries
         .iter()
@@ -208,7 +209,7 @@ fn add_sized(
         .clone();
     let file = save_file(&template)?;
     for name in names {
-        let hash = new_hash(entries, name)?;
+        let hash = new_hash(&mut taken, name)?;
         let mut entry = template.clone();
         set(&mut entry, "Hash", hash)?;
         let value = zero(template.get(&**field::DEFAULT_VALUE))
@@ -333,7 +334,8 @@ pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str
     set(&mut member, "Hash", murmur3(name))?;
     set(&mut member, "Value", murmur3(value))?;
     members.push(Byml::Map(member));
-    copy_entry(root, was, value)
+    let mut taken = taken(root)?;
+    copy_entry(root, was, value, &mut taken)
 }
 
 /// Point every member of Struct `of` at entry `at`, so each reads and
@@ -361,7 +363,7 @@ fn members_mut(root: &mut Byml, of: u32) -> Result<&mut Vec<Byml>> {
 /// Copy entry `was` as `name`. A Struct's copy points at copies of its
 /// members' entries, each named `name.` and its member's hash, so no two
 /// items share a count. Only a saved entry takes room in the save.
-fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
+fn copy_entry(root: &mut Byml, was: u32, name: &str, taken: &mut HashSet<u64>) -> Result<()> {
     let (kind, entries) = (tables(root)?.iter_mut())
         .filter(|(kind, _)| kind.as_str() != KEYED)
         .find_map(|(kind, list)| {
@@ -375,7 +377,7 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
         .context("the entry went missing")?
         .as_map()?
         .clone();
-    set(&mut entry, "Hash", new_hash(entries, name)?)?;
+    set(&mut entry, "Hash", new_hash(taken, name)?)?;
     let mut inner = Vec::new();
     if kind == "Struct" {
         let members = (entry.get_mut(field::DEFAULT_VALUE.get()))
@@ -395,7 +397,7 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
         grow_saves(root, file, 1, text_size(&kind))?;
     }
     for (was, child) in inner {
-        copy_entry(root, was, &child)?;
+        copy_entry(root, was, &child, taken)?;
     }
     Ok(())
 }
@@ -416,11 +418,22 @@ fn has_hash(e: &Byml, hash: u32) -> bool {
     hash_of(e) == Some(hash.into())
 }
 
-/// `name`'s hash, refused if one of `entries` has it already.
-fn new_hash(entries: &[Byml], name: &str) -> Result<u32> {
+/// Every hash an entry of any table has, but the keys'. [`GameData`] holds
+/// them all in one map by hash, so one taken in a table is taken in all.
+fn taken(root: &mut Byml) -> Result<HashSet<u64>> {
+    Ok((tables(root)?.iter())
+        .filter(|(kind, _)| kind.as_str() != KEYED)
+        .filter_map(|(_, list)| list.as_array().ok())
+        .flatten()
+        .filter_map(hash_of)
+        .collect())
+}
+
+/// `name`'s hash, added to `taken`, refused if it's there already.
+fn new_hash(taken: &mut HashSet<u64>, name: &str) -> Result<u32> {
     let hash = murmur3(name);
-    let taken = entries.iter().any(|e| has_hash(e, hash));
-    ensure!(!taken, "{} already has {name}", field::GAME_DATA);
+    let new = taken.insert(hash.into());
+    ensure!(new, "{} already has {name}", field::GAME_DATA);
     Ok(hash)
 }
 
@@ -647,6 +660,20 @@ mod tests {
         assert_eq!(int(&entry[&**field::DEFAULT_VALUE]).unwrap(), 0);
         assert_eq!(int(&entry[&**field::RESET_TYPE_VALUE]).unwrap(), KEPT);
         assert!(add_ints(&mut doc.root, &[name]).is_err());
+    }
+
+    /// Every table's entries share one map by hash, so a name one table has
+    /// is taken in them all, but for the keys'.
+    #[test]
+    fn a_name_another_table_has_is_taken() {
+        let Some(mut doc) = dump() else { return };
+        let name = "FakeTwice".to_owned();
+        add_ints(&mut doc.root, std::slice::from_ref(&name)).unwrap();
+        let again = add_bools(&mut doc.root, std::slice::from_ref(&name));
+        assert!(again.is_err(), "an Int's name, added as a Bool");
+        let caps = crate::saved::POUCH_CAPS.id();
+        let copied = copy_member(&mut doc.root, caps, "DekuNut", "FakeAmmo", &name);
+        assert!(copied.is_err(), "an Int's name, taken by a copy");
     }
 
     #[test]

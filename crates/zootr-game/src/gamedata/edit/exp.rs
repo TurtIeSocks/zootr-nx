@@ -39,6 +39,7 @@ impl Op {
 /// names one flag, so this is how one reads a Bool whose name isn't known
 /// (a chest's opened flag), or two Bools at once.
 pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
+    let mut taken = taken(root)?;
     let table = table(root, BOOL_EXP.get())?;
     let first = table
         .first()
@@ -50,7 +51,7 @@ pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
         .find_map(template)
         .context("no BoolExp reads an entry")?;
     for (name, program) in exps {
-        let hash = new_hash(table, name)?;
+        let hash = new_hash(&mut taken, name)?;
         let mut entry = first.clone();
         set(&mut entry, "Hash", hash)?;
         let values = instructions(&template, program)?;

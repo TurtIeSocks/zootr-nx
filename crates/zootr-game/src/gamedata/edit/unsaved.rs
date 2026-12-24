@@ -51,12 +51,7 @@ fn add_unsaved(
     values: &[(u32, Byml)],
     like: impl Fn(&BymlMap) -> bool,
 ) -> Result<()> {
-    let hashes: HashSet<u64> = (tables(root)?.iter())
-        .filter(|(kind, _)| kind.as_str() != KEYED)
-        .filter_map(|(_, list)| list.as_array().ok())
-        .flatten()
-        .filter_map(hash_of)
-        .collect();
+    let hashes = taken(root)?;
     if let Some((hash, _)) = values.iter().find(|(h, _)| hashes.contains(&u64::from(*h))) {
         bail!("{} already has an entry {hash:#010x}", field::GAME_DATA);
     }
