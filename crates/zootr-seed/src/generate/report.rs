@@ -393,7 +393,12 @@ mod tests {
             way: None,
         };
         let json = serde_json::to_value(stone(Kind::Item)).unwrap();
-        assert!(json.get("kind").is_none(), "an item hint reads as it did");
+        for key in ["kind", "place", "way"] {
+            assert!(
+                json.get(key).is_none(),
+                "{key}: an item hint reads as it did"
+            );
+        }
         let old: StoneHint = serde_json::from_value(json).unwrap();
         assert_eq!(old, stone(Kind::Item));
         let json = serde_json::to_value(stone(Kind::Barren)).unwrap();

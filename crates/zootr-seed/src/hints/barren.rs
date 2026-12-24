@@ -110,10 +110,7 @@ pub fn line(rel: &str, label: &str, area: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hints::pick::tests::seeded;
-    use crate::hints::{STONES, area};
     use crate::known::item;
-    use crate::settings::Setting;
 
     use std::collections::BTreeSet;
 
@@ -268,92 +265,6 @@ mod tests {
             ),
             "Temple du Feu:\n-"
         );
-    }
-
-    #[test]
-    fn a_barren_area_holds_nothing_on_the_way_of_the_hero() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let (report, _dir) = seeded(&romfs, "barren-holds", &[(Setting::BarrenHints, 10.into())]);
-        assert!(
-            report.spots.iter().any(|s| s.hero),
-            "the Way is on the spots"
-        );
-        let areas = area::of_spots(&romfs, &report.spots).unwrap();
-        let all = candidates(&report.spots, &areas);
-        assert!(all.len() >= 5, "a handful on the favorite: {all:?}");
-        for c in &all {
-            let spots: Vec<&Spot> = (report.spots.iter())
-                .filter(|s| !s.impossible && !s.given && areas[&s.hash] == c.area)
-                .collect();
-            assert!(spots.iter().all(|s| !s.hero), "{c:?}");
-            assert_eq!(spots.iter().filter(|s| !s.kept).count(), c.weight, "{c:?}");
-        }
-        // The stones name the first ten of them, each once.
-        let barren: Vec<&str> = (report.stones.iter())
-            .filter(|s| s.kind == Kind::Barren)
-            .map(|s| s.area.as_str())
-            .collect();
-        let distinct: BTreeSet<&str> = barren.iter().copied().collect();
-        assert!(!distinct.is_empty());
-        assert!(distinct.iter().all(|a| all.iter().any(|c| c.area == *a)));
-        assert!(
-            report
-                .stones
-                .iter()
-                .all(|s| (s.kind == Kind::Barren) == (s.item.is_empty() && s.hash.is_none()))
-        );
-    }
-
-    #[test]
-    fn barren_stones_read_their_area_and_never_stand_in_it() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let (report, dir) = seeded(
-            &romfs,
-            "barren-stones",
-            &[(Setting::BarrenHints, 10.into())],
-        );
-        assert_eq!(report.stones.len(), STONES);
-        let barren: Vec<_> = (report.stones.iter())
-            .filter(|s| s.kind == Kind::Barren)
-            .collect();
-        assert!(barren.len() == 10, "ten areas drawn, a stone each");
-        // Item hints never name a barren area.
-        let said: BTreeSet<&str> = barren.iter().map(|s| s.area_name.as_str()).collect();
-        let items = report.stones.iter().filter(|s| s.kind == Kind::Item);
-        assert!(items.clone().count() > 0);
-        assert!(
-            items.clone().all(|s| !said.contains(s.area_name.as_str())),
-            "{said:?}"
-        );
-        assert!(
-            items
-                .clone()
-                .all(|s| s.hash.is_some() && !s.item.is_empty())
-        );
-        // No stone names the area it stands in.
-        let names: Vec<String> = report.stones.iter().map(|s| s.name.clone()).collect();
-        let at = area::of_stones(&romfs, &names).unwrap();
-        for (s, here) in report.stones.iter().zip(&at) {
-            assert!(s.kind == Kind::Item || !here.contains(&s.area), "{s:?}");
-        }
-        // The archive says so.
-        let rel = crate::names::TEXT;
-        let raw = std::fs::read(dir.join("romfs").join(rel)).unwrap();
-        let data = romfs.dicts().decompress(rel, &raw).unwrap();
-        let sarc = roead::sarc::Sarc::new(&data).unwrap();
-        let lines =
-            ounce_formats::messages(sarc.get_data("EventFlowMsg/GossipStone.msbt").unwrap())
-                .unwrap();
-        let says: Vec<&String> = (lines.iter())
-            .filter(|(l, _)| l.starts_with("GOSSIP_") && !l.contains("Rumor"))
-            .map(|(_, t)| t)
-            .filter(|t| t.ends_with("hides nothing you need."))
-            .collect();
-        assert_eq!(says.len(), barren.len());
     }
 
     #[test]

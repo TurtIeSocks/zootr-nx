@@ -20,12 +20,12 @@ pub(super) fn barren(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     let names = zootr_content::seed_names::SeedNames::load(romfs, checks.iter().map(|c| &c.item))?;
     for seed in 1..=seeds {
         let report = zootr_seed::generate::throwaway(|dir| {
-            zootr_seed::generate::shuffle(
+            zootr_seed::generate::generate(
                 romfs,
                 dir,
                 seed,
-                &zootr_seed::shuffle::Fixed::new(),
-                &new_game,
+                &base,
+                &zootr_seed::generate::Extras::default(),
                 &zootr_game::progress::Run::silent(),
             )
         })?;

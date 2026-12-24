@@ -215,12 +215,8 @@ pub fn spend_sim(
 mod tests {
     use super::*;
     use crate::checks::chest;
-    use crate::generate::{Extras, Spot, frozen, generate};
+    use crate::generate::Spot;
     use crate::hints::Kind;
-    use crate::progress::Run;
-    use crate::settings::{
-        self, DungeonEntrances, IceTraps, OpenForest, Setting, Settings, StoneHints,
-    };
 
     /// A report of `spots`, each `(hash, item)` in area `FakeArea`.
     fn report(spots: &[(u64, &str)]) -> Report {
@@ -399,67 +395,5 @@ mod tests {
         let area = "FakeArea4".to_owned();
         let got = hints(&[stone(4, &name)]);
         assert_eq!(got[0].place, Place::Check { area, name });
-    }
-
-    /// A seed built again from its report under another seed number, whose
-    /// fill would draw another seed, places, leads and hints as the report
-    /// says.
-    #[test]
-    fn a_frozen_build_keeps_the_reports_seed_whatever_the_draw() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = scratch::dir("frozen");
-        let settings = settings::favorites::randomizer_and(Settings::from([
-            (Setting::OpenForest, OpenForest::Open.into()),
-            (Setting::KakarikoGate, true.into()),
-            (
-                Setting::ShuffleDungeonEntrances,
-                DungeonEntrances::On.into(),
-            ),
-            (Setting::ShuffleSpawns, true.into()),
-            (Setting::Hints, StoneHints::Always.into()),
-            (Setting::IceTraps, IceTraps::Lots.into()),
-        ]));
-        let extras = Extras {
-            exclude: crate::check_names::all()
-                .values()
-                .step_by(40)
-                .cloned()
-                .collect(),
-            ..Extras::default()
-        };
-        let run = Run::silent();
-        let made = generate(&romfs, &dir.join("a"), 1, &settings, &extras, &run).unwrap();
-        assert!(made.spots.iter().any(|s| s.excluded));
-        assert!(!made.entrances.is_empty() && !made.stones.is_empty());
-        assert!(
-            made.spots
-                .iter()
-                .any(|s| ice_traps::is_trap(&ItemName::of(&s.item)))
-        );
-        let drawn = generate(&romfs, &dir.join("b"), 2, &settings, &extras, &run).unwrap();
-        // A trap's disguise is drawn again, from the seed: it stays a trap.
-        let items = |r: &Report| -> Vec<(u64, ItemName)> {
-            let item = |s: &Spot| match ItemName::of(&s.item) {
-                held if ice_traps::is_trap(&held) => ice_traps::pooled(),
-                held => held,
-            };
-            let mut at: Vec<_> = r.spots.iter().map(|s| (s.hash, item(s))).collect();
-            at.sort();
-            at
-        };
-        assert_ne!(items(&made), items(&drawn), "the other draw moves items");
-        let again = frozen(&romfs, &dir.join("c"), 2, &settings, &extras, &made, &run).unwrap();
-        assert_eq!(items(&again), items(&made));
-        let excluded = |r: &Report| -> Vec<u64> {
-            let listed = r.spots.iter().filter(|s| s.excluded);
-            listed.map(|s| s.hash).collect()
-        };
-        assert_eq!(excluded(&again), excluded(&made));
-        assert_eq!(again.entrances, made.entrances);
-        assert_eq!(again.spawns, made.spawns);
-        assert_eq!(again.stones, made.stones);
-        assert_eq!(again.start, made.start);
     }
 }

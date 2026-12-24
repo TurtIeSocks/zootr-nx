@@ -297,11 +297,17 @@ impl ApSeed {
         settings
     }
 
-    /// The pins, copies and start inventory, checked against the deal: AP
-    /// must have placed every check the deal shuffles, and no other.
+    /// [`resolve_in`] the deal its settings make.
+    ///
+    /// [`resolve_in`]: Self::resolve_in
     pub fn resolve(&self, romfs: &Romfs) -> Result<Resolved> {
         self.check_compat()?;
-        let dealt = Dealt::new(romfs, &self.full_settings())?;
+        self.resolve_in(romfs, &Dealt::new(romfs, &self.full_settings())?)
+    }
+
+    /// The pins, copies and start inventory, checked against `dealt`: AP
+    /// must have placed every check the deal shuffles, and no other.
+    fn resolve_in(&self, romfs: &Romfs, dealt: &Dealt) -> Result<Resolved> {
         let placed: BTreeSet<u64> = self.placements.keys().copied().collect();
         let missing: Vec<_> = dealt.free.difference(&placed).collect();
         let extra: Vec<_> = placed.difference(&dealt.free).collect();
@@ -407,14 +413,10 @@ fn by_id(table: &HashMap<u64, ItemName>, id: u64) -> Result<ItemName> {
 
 #[cfg(test)]
 mod tests {
+    use super::deal::tests::chests;
     use super::*;
-    use crate::english::same;
     use crate::game::dev_dump;
-    use crate::generate::{Extras, generate};
-    use crate::progress::Run;
-    use crate::settings::{
-        At, BossEntrances, DungeonEntrances, FortressKeys, Frogs, OpenForest, Setting,
-    };
+    use crate::settings::{Frogs, OpenForest, Setting};
 
     /// [`SAMPLE`], as if an older version's world wrote it under this
     /// AP contract.
@@ -422,6 +424,12 @@ mod tests {
         let mut seed = ApSeed::from_zip(SAMPLE).unwrap();
         seed.compat = Some(AP_COMPAT);
         seed
+    }
+
+    /// `seed` resolved in a deal of a chest for each check it places at.
+    fn resolved(romfs: &Romfs, seed: &ApSeed) -> Resolved {
+        let dealt = chests(&seed.full_settings(), seed.placements.keys());
+        seed.resolve_in(romfs, &dealt).unwrap()
     }
 
     /// [`SAMPLE`] as the room page serves it: its server stamped into
@@ -591,7 +599,7 @@ mod tests {
     fn a_seed_resolves_to_a_pin_for_every_free_check_and_a_copy_per_item_and_player() {
         let Some(romfs) = dev_dump() else { return };
         let seed = two_slots();
-        let resolved = seed.resolve(&romfs).unwrap();
+        let resolved = resolved(&romfs, &seed);
         assert!(resolved.fixed.keys().eq(seed.placements.keys()));
         let copies: BTreeSet<_> = (resolved.fixed.values())
             .map(|i| ItemName::of(i))
@@ -629,7 +637,7 @@ mod tests {
             class: "progression".into(),
             id: Some(id),
         });
-        let resolved = seed.resolve(&romfs).unwrap();
+        let resolved = resolved(&romfs, &seed);
         assert!(resolved.foreign.iter().any(|f| f.shows == medal));
     }
 
@@ -647,7 +655,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut seed = two_slots();
         // Written before hints, the fixture has none.
-        let before = seed.resolve(&romfs).unwrap();
+        let before = resolved(&romfs, &seed);
         assert!(before.hints.is_empty() && before.dedicated.is_empty());
         let own = |(&hash, p): (&u64, &Placed)| match p {
             Placed::Own(id) => Some((hash, *id)),
@@ -665,15 +673,8 @@ mod tests {
             },
         ];
         seed.dedicated = seed.hints.clone();
-        let resolved = seed.resolve(&romfs).unwrap();
-        let dealt = Dealt::new(&romfs, &seed.full_settings()).unwrap();
-        let area = dealt
-            .checks
-            .iter()
-            .find(|c| c.hash == own)
-            .unwrap()
-            .area
-            .to_string();
+        let resolved = resolved(&romfs, &seed);
+        let area = "FakeArea".to_string();
         let item = Some(ItemName::of(&resolved.fixed[&own]));
         let words = Place::Words("Fake Pot 3 (Zelda)".into());
         let want = [(Place::Area(area), Some(own)), (words, None)].map(|(place, hash)| Hint {
@@ -701,7 +702,7 @@ mod tests {
                 id: None,
             });
         }
-        let resolved = seed.resolve(&romfs).unwrap();
+        let resolved = resolved(&romfs, &seed);
         let shown = |class: &str| {
             let f = resolved
                 .foreign
@@ -726,7 +727,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut seed = two_slots();
         let trap = &crate::ice_traps::pooled();
-        let without = seed.resolve(&romfs).unwrap();
+        let without = resolved(&romfs, &seed);
         assert!(!without.foreign.iter().any(|f| f.actor == trap));
         let id = Ids::load().unwrap().item_id(trap).unwrap();
         let mut spots = seed.placements.values_mut();
@@ -741,7 +742,7 @@ mod tests {
             id: Some(id),
         });
         seed.settings.set(Setting::IceTraps, IceTraps::Some);
-        let resolved = seed.resolve(&romfs).unwrap();
+        let resolved = resolved(&romfs, &seed);
         assert!(resolved.fixed.values().any(|i| i == trap));
         let received = resolved.foreign.iter().find(|f| f.actor == trap).unwrap();
         assert!(matches!(received.owner, Owner::Trap { .. }));
@@ -756,118 +757,6 @@ mod tests {
         assert_eq!(hers.model, Some(foreign::class_model(Class::Filler)));
     }
 
-    /// What `extras` installs from `seed` with the fixture's settings.
-    fn installed(romfs: &Romfs, seed: u64, extras: &Extras) -> crate::generate::Report {
-        let settings = two_slots().full_settings();
-        let dir = scratch::dir(&format!("zootr-ap-{seed}"));
-        generate(romfs, &dir, seed, &settings, extras, &Run::silent()).unwrap()
-    }
-
-    #[test]
-    fn a_seed_from_ap_always_installs_the_same_mod_with_its_items_for_others() {
-        let Some(romfs) = dev_dump() else { return };
-        let ap = two_slots();
-        let extras = Extras::ap(ap.clone());
-        let report = installed(&romfs, ap.seed, &extras);
-        assert_eq!(report, installed(&romfs, ap.seed, &extras));
-        let others = (report.spots.iter())
-            .filter(|s| foreign::is_foreign(&ItemName::of(&s.item)))
-            .count();
-        let foreign = (ap.placements.values())
-            .filter(|p| matches!(p, Placed::Foreign(_)))
-            .count();
-        assert_eq!(others, foreign);
-        assert!(
-            report
-                .spots
-                .iter()
-                .any(|s| s.item_name.ends_with(" for Zelda"))
-        );
-    }
-
-    #[test]
-    fn a_seed_from_ap_of_our_own_items_installs_what_the_shuffle_dealt() {
-        let Some(romfs) = dev_dump() else { return };
-        let shuffled = installed(&romfs, 7, &Extras::default());
-        let ids = Ids::load().unwrap();
-        let mut ap = two_slots();
-        let free = Dealt::new(&romfs, &ap.full_settings()).unwrap().free;
-        ap.placements = (shuffled.spots.iter())
-            .filter(|s| free.contains(&s.hash))
-            .map(|s| {
-                (
-                    s.hash,
-                    Placed::Own(ids.item_id(same(&ItemName::of(&s.item))).unwrap()),
-                )
-            })
-            .collect();
-        ap.start.clear();
-        let from_ap = installed(&romfs, 7, &Extras::ap(ap));
-        let items = |r: &crate::generate::Report| {
-            (r.spots.iter())
-                .map(|s| (s.hash, *same(&ItemName::of(&s.item))))
-                .collect::<BTreeMap<_, _>>()
-        };
-        assert_eq!(items(&from_ap), items(&shuffled));
-    }
-
-    /// Why a seed from AP won't install once a setting is put at `at`.
-    fn refusal(romfs: &Romfs, at: At) -> String {
-        let ap = two_slots();
-        let mut settings = ap.full_settings();
-        settings.choose(at);
-        refused(romfs, ap, &settings)
-    }
-
-    /// Why `ap` won't install with `settings`.
-    fn refused(romfs: &Romfs, ap: ApSeed, settings: &Settings) -> String {
-        let dir = scratch::dir("zootr-ap-refused");
-        let refused = generate(
-            romfs,
-            &dir,
-            ap.seed,
-            settings,
-            &Extras::ap(ap),
-            &Run::silent(),
-        );
-        refused.unwrap_err().to_string()
-    }
-
-    /// The world rolls the doors and starts, so a seed that moves any
-    /// carries every one.
-    #[test]
-    fn a_seed_from_ap_refuses_doors_its_world_didnt_roll() {
-        let Some(romfs) = dev_dump() else { return };
-        let (doors, starts) = ("doors its world rolled", "starts its world rolled");
-        for (at, why) in [
-            (DungeonEntrances::On.at(), doors),
-            (At::On(Setting::ShuffleOverworldEntrances), doors),
-            (BossEntrances::On.at(), doors),
-            (At::On(Setting::ShuffleSpawns), starts),
-        ] {
-            let refused = refusal(&romfs, at);
-            assert!(refused.contains(why), "{refused}");
-        }
-    }
-
-    /// The world rolls the prices, so a seed file carries them.
-    #[test]
-    fn a_seed_from_ap_without_its_prices_is_refused() {
-        let Some(romfs) = dev_dump() else { return };
-        let mut ap = two_slots();
-        ap.rolls.prices.clear();
-        let refused = refused(&romfs, ap.clone(), &ap.full_settings());
-        assert!(refused.contains("prices its world rolled"), "{refused}");
-    }
-
-    /// The world rolls Fortress Keys Mixed, so a seed file never holds it.
-    #[test]
-    fn a_seed_from_ap_refuses_an_option_its_world_rolls() {
-        let Some(romfs) = dev_dump() else { return };
-        let refused = refusal(&romfs, FortressKeys::Mixed.at());
-        assert!(refused.contains("never fortress-keys=mixed"), "{refused}");
-    }
-
     #[test]
     fn a_start_item_outside_the_pool_is_given() {
         let Some(romfs) = dev_dump() else { return };
@@ -875,15 +764,16 @@ mod tests {
         // The fixture deals no medallions: only AP's start inventory could.
         let medal = crate::known::item::MEDAL_LIGHT;
         seed.start = vec![Ids::load().unwrap().item_id(medal).unwrap()];
-        assert_eq!(seed.resolve(&romfs).unwrap().give, [*medal]);
+        assert_eq!(resolved(&romfs, &seed).give, [*medal]);
     }
 
     #[test]
     fn a_seed_missing_a_check_is_refused() {
         let Some(romfs) = dev_dump() else { return };
         let mut seed = two_slots();
+        let dealt = chests(&seed.full_settings(), seed.placements.keys());
         seed.placements.pop_first();
-        let refused = seed.resolve(&romfs).err().unwrap().to_string();
+        let refused = seed.resolve_in(&romfs, &dealt).err().unwrap().to_string();
         assert!(refused.contains("none placed at"), "{refused}");
     }
 }

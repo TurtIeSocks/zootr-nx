@@ -642,7 +642,7 @@ mod tests {
     /// its table in the exefs patch, and a game that builds the patch in
     /// rebuilds for every seed. A new caller goes through `install` or
     /// `throwaway`, and is added here on purpose.
-    const WRITERS: [(&str, &str); 4] = [
+    const WRITERS: [(&str, &str); 5] = [
         (
             "crates/zootr-services/src/install/place.rs",
             "Out::write installs, or writes a folder no target reads",
@@ -655,6 +655,10 @@ mod tests {
         (
             "crates/zootr-services/src/install/job.rs",
             "install or throwaway",
+        ),
+        (
+            "crates/zootr-devtools/src/probe/barren.rs",
+            "into a throwaway folder",
         ),
     ];
 

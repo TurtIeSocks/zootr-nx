@@ -18,8 +18,9 @@ use zootr_game::known::{FlowName, item};
 use zootr_game::progress::{Run, Step, StepEvent};
 use zootr_game::{checks, flows};
 use zootr_ids::settings::{
-    AdultJabu, Bombchus, Bridge, DungeonKeys, GanonsBossKey, GerudoFortress, MapsCompasses,
-    NewGame, Setting, Settings, Skip, StoneHints, every_shuffle, favorites,
+    AdultJabu, Bombchus, BossEntrances, Bridge, DungeonEntrances, DungeonKeys, GanonsBossKey,
+    GerudoFortress, HintClarity, HintDistribution, IceTraps, MapsCompasses, NewGame, OpenForest,
+    Setting, Settings, Skip, StoneHints, every_shuffle, favorites,
 };
 use zootr_ids::starting::Start;
 use zootr_ids::vocab::Item;
@@ -47,14 +48,15 @@ impl Mod {
     pub fn write(name: &str, settings: Settings, extras: Extras) -> Option<Self> {
         Some(Self::of(
             zootr_game::game::dev_dump()?,
+            7,
             name,
             settings,
             extras,
         ))
     }
 
-    /// [`Mod::write`] on the build `romfs`.
-    fn of(romfs: Romfs, name: &str, settings: Settings, extras: Extras) -> Self {
+    /// [`Mod::write`] on the build `romfs`, for `seed`.
+    fn of(romfs: Romfs, seed: u64, name: &str, settings: Settings, extras: Extras) -> Self {
         let dir = scratch::dir(name);
         let began = Arc::new(Mutex::new(Vec::new()));
         let heard = began.clone();
@@ -63,7 +65,7 @@ impl Mod {
                 heard.lock().unwrap().push(*step);
             }
         });
-        let report = generate(&romfs, &dir, 7, &settings, &extras, &run).unwrap();
+        let report = generate(&romfs, &dir, seed, &settings, &extras, &run).unwrap();
         let steps = began.lock().unwrap().clone();
         let mut files = BTreeMap::new();
         gather(&dir.join("romfs"), "", &mut files);
@@ -241,6 +243,42 @@ pub fn every() -> Option<&'static Mod> {
     MOD.get(|| every_anew("suite-every"))
 }
 
+/// How many of [`ways`]' stones tell of a way, and how many of a barren area.
+pub const TOLD: (usize, usize) = (6, 10);
+
+/// A seed whose dungeons, bosses, ways between areas and starts all move,
+/// with a trap in many a check and one check in forty excluded. Its stones
+/// tell of ways, barren areas and the very check.
+pub fn ways() -> Option<&'static Mod> {
+    static MOD: Shared<Mod> = Shared::new();
+    MOD.get(|| {
+        let mut settings = favorites::randomizer();
+        for on in [
+            Setting::ShuffleOverworldEntrances,
+            Setting::ShuffleSpawns,
+            Setting::KakarikoGate,
+        ] {
+            settings.set(on, true);
+        }
+        settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::On);
+        settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
+        settings.set(Setting::OpenForest, OpenForest::Open);
+        settings.set(Setting::IceTraps, IceTraps::Lots);
+        settings.set(Setting::Hints, StoneHints::Always);
+        settings.set(Setting::HintClarity, HintClarity::Place);
+        settings.set(Setting::HintDistribution, HintDistribution::Everything);
+        settings.set(Setting::EntranceHints, TOLD.0);
+        settings.set(Setting::BarrenHints, TOLD.1);
+        let extras = Extras {
+            exclude: check_names::all().values().step_by(40).cloned().collect(),
+            ..Extras::default()
+        };
+        let romfs = zootr_game::game::dev_dump()?;
+        // 12 is beaten with its second layout: 7 takes 36 of them.
+        Some(Mod::of(romfs, 12, "suite-ways", settings, extras))
+    })
+}
+
 /// A new game with nothing turned on.
 pub fn off() -> Option<&'static Mod> {
     static MOD: Shared<Mod> = Shared::new();
@@ -283,7 +321,7 @@ pub fn first_build() -> Option<&'static Mod> {
             christmas_lights: true,
             ..Extras::default()
         };
-        Some(Mod::of(romfs, "suite-first-build", settings, extras))
+        Some(Mod::of(romfs, 7, "suite-first-build", settings, extras))
     })
 }
 

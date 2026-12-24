@@ -1,12 +1,30 @@
-//! The gossip stones. How a hint reads is tested beside it.
+//! The gossip stones. How a hint is drawn and how it reads are tested
+//! beside it.
 
-use ounce_formats::Msbt;
+use std::collections::BTreeSet;
+
+use ounce_formats::{Msbt, Part};
 use roead::sarc::Sarc;
 use zootr_content::text::{self, fixture::split};
 use zootr_game::known::flow;
-use zootr_seed::hints;
+use zootr_game::names;
+use zootr_seed::generate::StoneHint;
+use zootr_seed::hints::{self, Kind, area, barren};
 
 use crate::written::{self, Mod};
+
+/// The stones' lines in `seed`'s text archive `rel`.
+fn lines(seed: &Mod, rel: &str) -> Msbt {
+    let archive = seed.read(rel);
+    let archive = Sarc::new(&archive[..]).unwrap();
+    let file = archive.get_data(&format!("{}.msbt", hints::FILE));
+    Msbt::parse(file.unwrap()).unwrap()
+}
+
+/// `seed`'s stones that say a hint of `kind`.
+fn of_kind(seed: &Mod, kind: Kind) -> impl Iterator<Item = &StoneHint> {
+    seed.report.stones.iter().filter(move |s| s.kind == kind)
+}
 
 #[test]
 fn every_stone_hints_only_with_the_option() {
@@ -34,15 +52,9 @@ fn a_stone_says_the_item_its_hint_is_of() {
     let Some(every) = written::every() else {
         return;
     };
-    let archives = text::archives(&every.romfs).unwrap();
-    let english = archives.iter().find(|r| r.contains("USen")).unwrap();
-    let english = every.read(english);
-    let english = Sarc::new(&english[..]).unwrap();
-    let lines = english.get_data(&format!("{}.msbt", hints::FILE));
-    let lines = Msbt::parse(lines.unwrap()).unwrap();
-    let of_items = every.report.stones.iter().filter(|s| s.kind.is_item());
+    let lines = lines(every, names::TEXT);
     let mut asked = 0;
-    for stone in of_items {
+    for stone in of_kind(every, Kind::Item) {
         let (said, _) = split(&lines.get(&stone.name).unwrap().unwrap());
         // The space a line breaks at is gone.
         let said: String = said.split_whitespace().collect();
@@ -53,4 +65,101 @@ fn a_stone_says_the_item_its_hint_is_of() {
         asked += 1;
     }
     assert!(asked > 10, "{asked}");
+}
+
+#[test]
+fn a_stone_names_its_check_s_area_on_the_pause_map() {
+    for seed in [written::every(), written::ways()].into_iter().flatten() {
+        let areas = area::of_spots(&seed.romfs, &seed.report.spots).unwrap();
+        let mut asked = 0;
+        for stone in of_kind(seed, Kind::Item) {
+            assert_eq!(stone.area, areas[&stone.hash.unwrap()], "{stone:?}");
+            asked += 1;
+        }
+        assert!(asked > 10, "{asked}");
+    }
+}
+
+#[test]
+fn no_stone_repeats_another_or_speaks_of_where_it_stands() {
+    for seed in [written::every(), written::ways()].into_iter().flatten() {
+        let stones = &seed.report.stones;
+        let said = stones.iter().map(|s| {
+            let way = s.way.as_ref().map(|w| &w.way.exit);
+            (&s.area, &s.place, &s.item, way)
+        });
+        assert_eq!(said.collect::<BTreeSet<_>>().len(), hints::STONES);
+        let names: Vec<String> = stones.iter().map(|s| s.name.clone()).collect();
+        let stand = area::of_stones(&seed.romfs, &names).unwrap();
+        for (stone, here) in stones.iter().zip(&stand) {
+            assert!(!here.is_empty(), "{} stands nowhere", stone.name);
+            assert!(!here.contains(&stone.area), "{stone:?}");
+        }
+    }
+}
+
+#[test]
+fn a_stone_tells_where_a_way_leads() {
+    let Some(ways) = written::ways() else {
+        return;
+    };
+    let told: Vec<_> = of_kind(ways, Kind::Door).collect();
+    assert_eq!(told.len(), written::TOLD.0);
+    for stone in told {
+        let way = &stone.way.as_ref().unwrap().way;
+        let mut doors = ways.report.entrances.iter();
+        let door = doors.find(|d| d.id == way.exit).unwrap();
+        assert_eq!(door.dungeon, way.target, "{stone:?}");
+    }
+}
+
+#[test]
+fn a_barren_area_holds_nothing_on_the_way() {
+    let Some(ways) = written::ways() else {
+        return;
+    };
+    let told: BTreeSet<&str> = of_kind(ways, Kind::Barren).map(|s| &*s.area).collect();
+    assert_eq!(told.len(), written::TOLD.1);
+    let areas = area::of_spots(&ways.romfs, &ways.report.spots).unwrap();
+    let all = barren::candidates(&ways.report.spots, &areas);
+    assert!(told.iter().all(|a| all.iter().any(|c| c.area == *a)));
+    let on_the_way = ways.report.spots.iter().filter(|s| s.hero);
+    let on_the_way: BTreeSet<&str> = on_the_way.map(|s| &*areas[&s.hash]).collect();
+    assert!(!on_the_way.is_empty() && told.is_disjoint(&on_the_way));
+    let lines = lines(ways, names::TEXT);
+    for stone in of_kind(ways, Kind::Barren) {
+        let (said, _) = split(&lines.get(&stone.name).unwrap().unwrap());
+        assert!(said.ends_with("hides nothing you need."), "{said}");
+    }
+    // Nor does a stone send Link there for an item.
+    assert!(of_kind(ways, Kind::Item).all(|s| !told.contains(&*s.area)));
+}
+
+#[test]
+fn a_check_s_name_fits_the_bubble_in_every_language() {
+    let Some(ways) = written::ways() else {
+        return;
+    };
+    let archives = text::archives(&ways.romfs).unwrap();
+    assert_eq!(archives.len(), 16);
+    for rel in archives {
+        let lines = lines(ways, &rel);
+        for stone in of_kind(ways, Kind::Item) {
+            assert!(!stone.place.is_empty(), "{stone:?}");
+            let parts = lines.get(&stone.name).unwrap().unwrap();
+            let pages = parts.iter().filter_map(|p| match p {
+                Part::Text(page) => Some(page.as_str()),
+                _ => None,
+            });
+            let pages: Vec<&str> = pages.collect();
+            assert!(pages.len() <= 2, "{rel}: {pages:?}");
+            for page in &pages {
+                assert!(page.lines().count() <= 2, "{rel}: {page}");
+                let widest = page.lines().map(|l| l.chars().count()).max();
+                assert!(widest <= Some(50), "{rel}: {page}");
+            }
+            let all = pages.join(" ").replace('\n', " ");
+            assert!(all.contains(&stone.place), "{rel}: {all}");
+        }
+    }
 }

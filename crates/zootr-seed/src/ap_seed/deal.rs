@@ -159,8 +159,10 @@ pub fn parts() -> impl Iterator<Item = (Id, &'static [&'static str])> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
+    use crate::checks::chest;
+    use crate::known::item;
 
     /// With every option at its base, the world still shuffles chests.
     #[test]
@@ -168,34 +170,43 @@ mod tests {
         assert!(crate::settings::randomized(&base()));
     }
 
+    /// A deal of a chest at each of `hashes`, playing `settings`.
+    pub(in crate::ap_seed) fn chests<'a>(
+        settings: &Settings,
+        hashes: impl Iterator<Item = &'a u64>,
+    ) -> Dealt {
+        let rupee = item::T_BOX_RUPEE_GREEN;
+        let checks: Vec<ItemCheck> = hashes.map(|h| chest(*h, rupee)).collect();
+        Dealt {
+            new_game: crate::start_edits::new_game(settings).unwrap(),
+            free: checks.iter().map(|c| c.hash).collect(),
+            checks,
+            kept: HashMap::new(),
+            pool: vec![],
+            before: vec![],
+            added: vec![],
+        }
+    }
+
     /// With progressive items on, a received line gives the seed's own
     /// first level of it, which the hook climbs from.
     #[test]
     fn a_line_s_id_gives_the_seed_s_first_level() {
-        use crate::known::item;
-
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
+        needs_names!();
         let ids = Ids::load().unwrap();
-        let gives = |on: &[Setting], key: &ItemName| {
-            let mut settings = base();
-            for &id in [Setting::ProgressiveItems, Setting::NpcGifts]
-                .iter()
-                .chain(on)
-            {
-                settings.set(id, true);
-            }
-            let dealt = Dealt::new(&romfs, &settings).unwrap();
-            let id = ids.item_id(key).unwrap();
-            dealt.by_id(&ids).unwrap()[&id]
+        let gives = |progressive: bool, dealt: &ItemName, key: &ItemName| {
+            let settings = base().with(Setting::ProgressiveItems, progressive);
+            let dealt = Dealt {
+                pool: vec![*dealt],
+                ..chests(&settings, [].iter())
+            };
+            dealt.by_id(&ids).unwrap()[&ids.item_id(key).unwrap()]
         };
-        let (nuts, meter) = (item::NUT_BAG_MEDIUM, crate::magic::meter::METER);
-        assert_eq!(gives(&[], nuts), *nuts);
-        assert_eq!(gives(&[Setting::ShuffleNutBag], nuts), *item::NUT_BAG_SMALL);
-        assert_eq!(gives(&[], meter), *meter);
-        // Progressive items keep the meter in the line even with the
-        // setting on, so the line's first level is the meter.
-        assert_eq!(gives(&[Setting::ShuffleMagicMeter], meter), *meter);
+        let (small, medium) = (item::NUT_BAG_SMALL, item::NUT_BAG_MEDIUM);
+        assert_eq!(gives(true, medium, medium), *medium);
+        assert_eq!(gives(true, small, medium), *small);
+        assert_eq!(gives(false, small, small), *small);
+        let meter = crate::magic::meter::METER;
+        assert_eq!(gives(true, meter, meter), *meter);
     }
 }
