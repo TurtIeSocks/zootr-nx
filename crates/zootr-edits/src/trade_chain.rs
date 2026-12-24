@@ -21,8 +21,8 @@ use crate::grant::Models;
 use crate::graphs::{logic, node};
 use crate::holders::gifts::givers::TALON_GAVE;
 use crate::known::{
-    ActorName, EntryName, FlagName, FlowName, ItemName, MapName, Name, actor, entry, field, flag,
-    flow, item, map,
+    ActorName, EntryName, FlagName, FlowName, ItemName, ModuleName, Name, actor, entry, field,
+    flag, flow, item, module,
 };
 use crate::settings::{Setting, Words};
 
@@ -101,13 +101,13 @@ const TALONS: [(&ActorName, &EntryName); 2] = [
     ),
 ];
 /// Grog and Fado's spot in the Lost Woods, and who stands there.
-const STUMP: &MapName = map::LOST_WOOD_ADULT_PREFAB_B5E7;
-const GROG: &MapName = map::NPC_HYLIA_017_ADULT_7D7E;
-const FADO: &MapName = map::NPC_KOKIRI_FADO_ADULT_7409;
-const SKULL_KID: &MapName = map::ENEMY_SKULL_KID_5A60;
+const STUMP: &ModuleName = module::LOST_WOOD_ADULT_PREFAB_B5E7;
+const GROG: &Name = field::NPC_HYLIA_017_ADULT_7D7E;
+const FADO: &Name = field::NPC_KOKIRI_FADO_ADULT_7409;
+const SKULL_KID: &Name = field::ENEMY_SKULL_KID_5A60;
 /// A system actor the graph always creates and never deletes, so its
 /// alive output is always true and its dead one always false.
-const ALWAYS: &MapName = map::SUPPLY_ITEM_RESET_SYSTEM_ACTOR_56CD;
+const ALWAYS: &Name = field::SUPPLY_ITEM_RESET_SYSTEM_ACTOR_56CD;
 /// Grog's Presence, negated, and Fado's: a step past Grog's.
 const FADO_WAITS: &FlagName = flag::SUB_EVENT_GET_SWORD_BIG_GORON_IS_AFTER_STEP04_EXP;
 

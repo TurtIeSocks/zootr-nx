@@ -10,11 +10,11 @@ use anyhow::Result;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{logic, npc_made};
-use crate::known::{field, map};
+use crate::known::{field, module};
 
 /// Writes the field's group with him standing always.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let module = logic(map::HYRULE_FIELD_CHILD_PREFAB_592D);
+    let module = logic(module::HYRULE_FIELD_CHILD_PREFAB_592D);
     let there = npc_made(
         &romfs.read(&module)?,
         field::NPC_HYLIA_RUNNING_MAN_CHILD_784C,
@@ -35,7 +35,7 @@ mod tests {
             return;
         };
         let vanilla = romfs
-            .read(&logic(map::HYRULE_FIELD_CHILD_PREFAB_592D))
+            .read(&logic(module::HYRULE_FIELD_CHILD_PREFAB_592D))
             .unwrap();
         // What he's made and removed on: a link, or the value it reads.
         let gates = |module: &[u8]| {

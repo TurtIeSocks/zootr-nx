@@ -18,19 +18,19 @@ use anyhow::Result;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{entrance_sets_made, logic};
-use crate::known::{MapName, Name, field, map};
+use crate::known::{ModuleName, Name, field, module};
 
 /// Each side's group, with its `_before` and `_after` entrance sets.
-const GROUPS: [(&MapName, [&Name; 2]); 2] = [
+const GROUPS: [(&ModuleName, [&Name; 2]); 2] = [
     (
-        map::GORON_CITY_COMMON_2AA4,
+        module::GORON_CITY_COMMON_2AA4,
         [
             field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_3A59,
             field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_D177,
         ],
     ),
     (
-        map::LOST_WOOD_COMMON_91CD,
+        module::LOST_WOOD_COMMON_91CD,
         [
             field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_FF20,
             field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_D839,

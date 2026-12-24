@@ -18,7 +18,7 @@ use crate::checks::swap_strings;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, Op};
 use crate::graphs::{logic, with_value};
-use crate::known::{ActorName, FlagName, MapName, actor, field, flag, map};
+use crate::known::{ActorName, FlagName, MapName, ModuleName, actor, field, flag, map, module};
 use crate::settings::{Setting, Words};
 
 const WATER: &FlagName = flag::ZORA_DOMAIN_EXIST_WATER;
@@ -60,14 +60,14 @@ const ZORAS: [&ActorName; 9] = [
 const TALKS: [&ActorName; 2] = [actor::NPC_ZORA_010_ADULT, actor::NPC_ZORA_011_SHOP_ADULT];
 
 /// The graphs that ask for [`SAGE`] or [`REMARKS`].
-const GRAPHS: [&MapName; 7] = [
-    map::ZORA_DOMAIN_ADULT_COMMON_1185,
-    map::ZORA_DOMAIN_ADULT_COMMON_3B0A,
-    map::ZORA_DOMAIN_ADULT_COMMON_8AC9,
-    map::ZORA_DOMAIN_ADULT_COMMON_F0E4,
-    map::ZORA_FOUNTAIN_ADULT_PREFAB_C60B,
-    map::ZORA_RIVER_ADULT_PREFAB_0AD7,
-    map::ZORA_RIVER_ADULT_PREFAB_3667,
+const GRAPHS: [&ModuleName; 7] = [
+    module::ZORA_DOMAIN_ADULT_COMMON_1185,
+    module::ZORA_DOMAIN_ADULT_COMMON_3B0A,
+    module::ZORA_DOMAIN_ADULT_COMMON_8AC9,
+    module::ZORA_DOMAIN_ADULT_COMMON_F0E4,
+    module::ZORA_FOUNTAIN_ADULT_PREFAB_C60B,
+    module::ZORA_RIVER_ADULT_PREFAB_0AD7,
+    module::ZORA_RIVER_ADULT_PREFAB_3667,
 ];
 
 /// The Domain always has its water, and any adult gets its thawed map.

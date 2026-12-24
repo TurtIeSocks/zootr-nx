@@ -19,7 +19,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use super::{Runs, revalue, reworded};
 use crate::flows::{self, Rewrites, SET_INT};
 use crate::graphs::logic;
-use crate::known::{Name, actor, field, flag, flow, map};
+use crate::known::{Name, actor, field, flag, flow, module};
 use crate::settings::CUCCOS as ALL;
 use crate::text::Copies;
 
@@ -125,7 +125,7 @@ pub(super) fn captions(n: i32) -> Copies<'static> {
 
 /// Writes the pen's graph wanting `n` cuccos.
 pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder, n: i32) -> Result<()> {
-    let path = logic(map::MINI_GAME_CATCH_CUCCO_C69B);
+    let path = logic(module::MINI_GAME_CATCH_CUCCO_C69B);
     builder.write(&path, &wanting(&romfs.read(&path)?, n)?)
 }
 
@@ -185,7 +185,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let vanilla = romfs.read(&logic(map::MINI_GAME_CATCH_CUCCO_C69B)).unwrap();
+        let vanilla = romfs
+            .read(&logic(module::MINI_GAME_CATCH_CUCCO_C69B))
+            .unwrap();
         let was = Graph::parse(&vanilla).unwrap();
         let at = counter(&was).unwrap();
         for n in 1..ALL {

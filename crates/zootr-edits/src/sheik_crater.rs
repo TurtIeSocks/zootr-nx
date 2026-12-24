@@ -11,11 +11,11 @@ use ounce_formats::ainb::{File, Graph, Link};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::logic;
-use crate::known::{Name, field, map};
+use crate::known::{Name, field, module};
 
 /// Writes the crater graph with the area waiting on the scene alone.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let module = logic(map::DEATH_MOUNTAIN_CRATER_ADULT_PREFAB_E63C);
+    let module = logic(module::DEATH_MOUNTAIN_CRATER_ADULT_PREFAB_E63C);
     builder.write(&module, &staying(&romfs.read(&module)?)?)
 }
 
@@ -95,7 +95,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let module = logic(map::DEATH_MOUNTAIN_CRATER_ADULT_PREFAB_E63C);
+        let module = logic(module::DEATH_MOUNTAIN_CRATER_ADULT_PREFAB_E63C);
         let mut g = Graph::parse(&romfs.read(&module).unwrap()).unwrap();
         g.nodes[0].inputs.clear();
         let err = sources(&g, 0, field::LOGIC_CREATE).unwrap_err().to_string();
@@ -110,7 +110,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let module = logic(map::DEATH_MOUNTAIN_CRATER_ADULT_PREFAB_E63C);
+        let module = logic(module::DEATH_MOUNTAIN_CRATER_ADULT_PREFAB_E63C);
         let g = Graph::parse(&staying(&romfs.read(&module).unwrap()).unwrap()).unwrap();
         let node = |name: &Name| g.nodes.iter().position(|n| n.name == name.get()).unwrap();
         let reads = |n: usize, input: &Name| {

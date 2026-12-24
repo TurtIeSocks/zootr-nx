@@ -179,8 +179,8 @@ mod tests {
         let tower = flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090;
         assert!(trials_done().contains(&format!("{tower}=true")));
         for module in [
-            crate::known::map::INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_75AF,
-            crate::known::map::INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_E183,
+            crate::known::module::INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_75AF,
+            crate::known::module::INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_E183,
         ] {
             let graph = Graph::parse(&romfs.read(&crate::graphs::logic(module)).unwrap()).unwrap();
             let reads = graph

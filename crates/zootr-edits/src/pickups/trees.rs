@@ -18,10 +18,10 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{logic, node};
 pub use crate::holders::pickups::trees::*;
-use crate::known::{MapName, field, flag, map};
+use crate::known::{ModuleName, field, flag, module};
 
 /// The module that swaps the Blue Rupee tree for [`AFTER`].
-const SWAP: &MapName = map::HYRULE_FIELD_CHILD_PREFAB_F06D;
+const SWAP: &ModuleName = module::HYRULE_FIELD_CHILD_PREFAB_F06D;
 
 /// The swap module, reading the Blue Rupee tree's picked flag where it read
 /// the shake's.
