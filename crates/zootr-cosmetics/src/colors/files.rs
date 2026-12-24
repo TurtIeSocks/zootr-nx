@@ -453,6 +453,8 @@ pub const BOOMERANG_GEM: &str = "Mt_Item_Boomerang_Gem";
 // shadow). Drawn plain, they cover the eyes (the child's shadow, with an
 // albedo, in black): the Model tab leaves them out.
 pub const EYE_LAYERS: [&str; 3] = ["Mt_Eye_Outer", "Mt_Eyeshadow", "Mt_EyeShadow_test"];
+
+// The boomerang's tiles, whose params a palette sets too.
 pub const BOOMERANG_TILE_1: &str = "Mt_Item_Boomerang_Tile_01";
 pub const BOOMERANG_TILE_2: &str = "Mt_Item_Boomerang_Tile_02";
 pub const BOOMERANG_TILE_3: &str = "Mt_Item_Boomerang_Tile_03";
