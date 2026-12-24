@@ -24,7 +24,8 @@ pub fn lines(
     let mut maps = BTreeSet::new();
     for rel in checks::banc_files(romfs)? {
         let map = placed::map_of(&rel);
-        if let Some(&a) = area_of.get(folder(map)) {
+        // Its folder, not its name: Ganon's last maps are filed under his castle.
+        if let Some(&a) = checks::banc_area(&rel).and_then(|f| area_of.get(f)) {
             maps.insert((zootr_hook::fnv(map.as_bytes()), a));
         }
     }
@@ -106,6 +107,7 @@ fn hops(
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::MapName;
     use zootr_hook::ui::znx::{hops as read, map_area};
 
     #[test]
@@ -125,6 +127,26 @@ mod tests {
         let hash = zootr_hook::fnv(forest.as_bytes());
         assert_eq!(map_area(maps.as_bytes(), hash), Some(0));
         assert_eq!(read(hops.as_bytes(), 2, 0, 1), 1);
+    }
+
+    #[test]
+    fn a_map_filed_under_another_name_is_in_its_folders_area() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        use crate::known::map::*;
+        let area_of = HashMap::from([(GANON_CASTLE.to_string(), 0), (DREAM_WORLD.to_string(), 1)]);
+        let [maps, _] = lines(&romfs, &Entrances::default(), &area_of, 2).unwrap();
+        let area = |map: &MapName| map_area(maps.as_bytes(), zootr_hook::fnv(map.as_bytes()));
+        for map in [GANON_CASTLE, CRUMBLING_GANON_CASTLE, FINAL_BATTLE_FIELD] {
+            assert_eq!(area(map), Some(0), "{map}");
+        }
+        // The stages are the Boss Rush's copies: a real boss's room is part
+        // of its dungeon's map.
+        for map in [BOSS_RUSH_INTERVAL_ROOM, GOHMA_STAGE] {
+            assert_eq!(area(map), Some(1), "{map}");
+        }
+        assert_eq!(area(INSIDE_THE_DEKU_TREE), None);
     }
 
     #[test]
