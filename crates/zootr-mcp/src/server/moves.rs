@@ -11,7 +11,7 @@ use zootr_live::dev::fight::{self, Fought};
 use zootr_live::dev::moves::{self, Acted, Move};
 use zootr_live::nav::act::{self, Faced};
 use zootr_live::nav::drive::{self, Sense};
-use zootr_live::nav::shove::{self, Contact, Moved};
+use zootr_live::nav::shove::{self, Moved};
 use zootr_live::nav::trace::{self, Pressed, Step};
 use zootr_live::play::Input;
 use zootr_live::target::Target;
@@ -158,17 +158,8 @@ impl Server {
 /// `move`'s answer: done where the push took Link somewhere, else given
 /// up as what stopped it.
 fn moved(moved: &Moved) -> Said {
-    let (done, word) = match moved.contact {
-        Contact::Free => (true, "free"),
-        Contact::Slowed => (true, "slowed"),
-        Contact::Dropped(_) => (true, "dropped"),
-        Contact::Climbed(_) => (true, "climbed"),
-        Contact::LeftMap => (true, "left map"),
-        Contact::Blocked => (false, "blocked"),
-        Contact::Cornered => (false, "cornered"),
-        Contact::VoidedOut => (false, "voided out"),
-    };
-    told(done, word, first(moved), moved)
+    let contact = moved.contact;
+    told(!contact.stopped(), contact.word(), first(moved), moved)
 }
 
 /// How far the taps must turn Link, in degrees, for a miss to be the
@@ -229,12 +220,11 @@ fn tricked(acted: &Acted) -> Said {
             ..Said::done("swung", format!("pressed {}", steps.join(", ")))
         };
     }
-    let word = serde_json::to_value(acted.r#move).expect("a move is a word");
     let word = match acted.went_right {
-        true => word.as_str().unwrap_or("moved").to_owned(),
-        false => "not its way".to_owned(),
+        true => acted.r#move.word(),
+        false => "not its way",
     };
-    unsampled(told(acted.went_right, &word, first(acted), acted))
+    unsampled(told(acted.went_right, word, first(acted), acted))
 }
 
 /// A slash and whether the evidence shows it hit.
@@ -329,6 +319,7 @@ mod tests {
     use std::time::Duration;
 
     use serde_json::json;
+    use zootr_live::nav::shove::Contact;
     use zootr_live::nav::trace::{Sample, Traced};
 
     use super::*;
