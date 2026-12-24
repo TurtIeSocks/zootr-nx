@@ -347,7 +347,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             json,
         } => {
             let hash = target.hash(game, romfs)?;
-            let plan = zootr_live::nav::reach::Plan {
+            let plan = zootr_live::nav::reach::ReachPlan {
                 angles,
                 far,
                 near,

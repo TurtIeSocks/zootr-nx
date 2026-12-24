@@ -36,7 +36,7 @@ const LIFT: f32 = 0.3;
 
 /// Where to stand: lines out from the holder, and the steps along each.
 #[derive(Debug, Clone)]
-pub struct Plan {
+pub struct ReachPlan {
     /// Degrees off the holder's front, clockwise seen from above.
     pub angles: Vec<f32>,
     pub far: f32,
@@ -101,7 +101,7 @@ impl fmt::Display for Reach {
 }
 
 /// The distances along a line, `far` down to `near` by `step`.
-fn steps(plan: &Plan) -> Result<Vec<f32>> {
+fn steps(plan: &ReachPlan) -> Result<Vec<f32>> {
     ensure!(
         plan.step.is_finite() && plan.step > 0.0,
         "--step {} isn't a distance over 0 m",
@@ -167,7 +167,7 @@ pub fn reach<M: Memory, I: Input>(
     romfs: &Romfs,
     vision: &Vision,
     hash: u64,
-    plan: &Plan,
+    plan: &ReachPlan,
     out: Option<&Path>,
 ) -> Result<Reach> {
     let map = dev.state()?.map;
@@ -243,7 +243,7 @@ mod tests {
 
     #[test]
     fn steps_run_far_to_near() {
-        let plan = Plan {
+        let plan = ReachPlan {
             angles: vec![0.0],
             far: 1.6,
             near: 1.0,
@@ -257,7 +257,7 @@ mod tests {
 
     #[test]
     fn steps_refuse_a_step_that_never_ends() {
-        let plan = |far: f32, step: f32| Plan {
+        let plan = |far: f32, step: f32| ReachPlan {
             angles: vec![0.0],
             far,
             near: 1.0,
