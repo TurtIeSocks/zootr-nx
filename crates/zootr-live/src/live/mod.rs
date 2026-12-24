@@ -210,6 +210,17 @@ fn quad(b: &[u8], at: usize) -> u64 {
     u64::from_le_bytes(b[at..at + 8].try_into().unwrap())
 }
 
+/// The most one request reads or writes, so none stalls the game.
+const CHUNK: usize = 1 << 20;
+
+/// `size` bytes in pieces of at most [`CHUNK`]: each one's offset and
+/// length.
+fn chunks(size: usize) -> impl Iterator<Item = (usize, usize)> {
+    (0..size)
+        .step_by(CHUNK)
+        .map(move |from| (from, CHUNK.min(size - from)))
+}
+
 /// A table map's pairs: each hash, and the entry it goes by.
 fn map_pairs(map: &[u8]) -> impl Iterator<Item = (u32, u32)> + '_ {
     (map.as_chunks::<8>().0.iter()).map(|p| (word(p, 0), word(p, 4)))
