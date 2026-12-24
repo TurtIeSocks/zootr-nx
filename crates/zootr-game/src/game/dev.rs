@@ -36,8 +36,13 @@ pub fn dev_dump() -> Option<Romfs> {
 }
 
 /// The dev dump's romfs of `release`, or `None` without the dump. Opened
-/// once a process: each test gets a clone, which shares it.
+/// once a process: each test gets a clone, which shares it. 1.1.1 is opened
+/// first whichever is asked for: a process reads its names from one dump, and
+/// 1.0.0 lacks some.
 pub fn dev_dump_of(release: Release) -> Option<Romfs> {
+    if release != Release::V111 {
+        dev_dump()?;
+    }
     static DUMPS: [OnceLock<Option<Romfs>>; 2] = [OnceLock::new(), OnceLock::new()];
     DUMPS[release as usize]
         .get_or_init(|| {
