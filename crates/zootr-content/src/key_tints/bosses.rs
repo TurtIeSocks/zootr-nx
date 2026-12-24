@@ -6,6 +6,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{BOSS_LOOK, copy, key_color, uncounted};
 use crate::actors::Tables;
+use crate::copies::AnswersTo;
 use crate::dungeon::Dungeon;
 use crate::keys::{BOSS, KeyPlace, boss};
 use crate::paint::Host;
@@ -22,7 +23,7 @@ pub fn write_castle(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables
         &ActorPack::load(romfs, BOSS)?,
         &boss(Dungeon::GanonsCastle),
         &model,
-        true,
+        AnswersTo::Itself,
     )?;
     uncounted(tables, Bosses::Castle, false, false)
 }

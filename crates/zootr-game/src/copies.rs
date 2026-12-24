@@ -158,16 +158,23 @@ pub fn as_credits(sets: Vec<(ItemName, Sets)>) -> Vec<(ItemName, Credit)> {
         .collect()
 }
 
-/// `template` copied as `name`, showing `model`, with its rows. An `own`
-/// copy answers to its own name (a ring, boss key, map or compass copy the
-/// hook credits), any other to the template's, as the game's own key.
+/// Whose name a copy answers to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AnswersTo {
+    /// Its own: a ring, boss key, map or compass copy the hook credits.
+    Itself,
+    /// The template's, as the game's own key does.
+    Template,
+}
+
+/// `template` copied as `name`, showing `model`, with its rows.
 pub fn copy(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     template: &ActorPack,
     name: &ItemName,
     model: &str,
-    own: bool,
+    answers: AnswersTo,
 ) -> Result<()> {
     copy_showing(
         builder,
@@ -175,7 +182,7 @@ pub fn copy(
         template,
         name,
         &Shows::own(template, model),
-        own,
+        answers,
     )
 }
 
@@ -186,15 +193,15 @@ pub fn copy_showing(
     template: &ActorPack,
     name: &ItemName,
     shows: &Shows,
-    own: bool,
+    answers: AnswersTo,
 ) -> Result<()> {
-    let files = match own {
-        true => copied_showing(template, name, shows)?,
-        false => pointed_showing(template, name, shows)?,
+    let files = match answers {
+        AnswersTo::Itself => copied_showing(template, name, shows)?,
+        AnswersTo::Template => pointed_showing(template, name, shows)?,
     };
     write_clone(builder, template, name, files)?;
     tables.copy_item(name, &ItemName::of(&template.name))?;
-    if own {
+    if answers == AnswersTo::Itself {
         tables.name_itself(name)?;
     }
     tables.show_at(name, shows.like, &shows.project, &shows.fmdb)

@@ -9,7 +9,7 @@ use anyhow::Result;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::copies::{self, Sets};
+use crate::copies::{self, AnswersTo, Sets};
 use crate::keys;
 use crate::known::ItemName;
 use crate::settings::MapsCompasses;
@@ -99,7 +99,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     for kind in Kind::ALL {
         let template = ActorPack::load(romfs, kind.template())?;
         for (copy, ..) in COPIES.iter().filter(|(_, k, _)| *k == kind) {
-            copies::copy(builder, tables, &template, copy, &template.name, true)?;
+            let model = &template.name;
+            copies::copy(builder, tables, &template, copy, model, AnswersTo::Itself)?;
         }
     }
     tables.plain_deal(&copies().collect::<Vec<_>>())

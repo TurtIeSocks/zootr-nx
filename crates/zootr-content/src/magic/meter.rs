@@ -7,7 +7,7 @@ use ounce_formats::{Byml, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{PLAIN_DEAL, Tables, clone_pack};
-use crate::copies::{self, copied};
+use crate::copies::{self, AnswersTo, copied};
 use crate::gamedata;
 use crate::known::{ItemName, field, item, ours};
 use crate::made::{Made, edit_own_row, write_icon};
@@ -91,7 +91,7 @@ fn game_data(root: &mut Byml) -> Result<()> {
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let model = Host::read(romfs, &LOOK)?.paint_with(builder, 1, &paint)?;
     let template = ActorPack::load(romfs, LIKE)?;
-    copies::copy(builder, tables, &template, METER, &model, true)?;
+    copies::copy(builder, tables, &template, METER, &model, AnswersTo::Itself)?;
     edit_own_row(tables, METER, |row| {
         row.insert(SIZE.into(), Byml::I32(SINGLE));
         row.insert(field::POUCH_SPECIAL_DEAL.get().into(), PLAIN_DEAL.into());

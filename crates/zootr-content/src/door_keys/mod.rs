@@ -12,7 +12,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
 use crate::buildings::{ACTORS, BUILDINGS, is_key};
-use crate::copies;
+use crate::copies::{self, AnswersTo};
 use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
 use crate::keys::SMALL;
@@ -81,7 +81,7 @@ fn write(
     let model = Host::read(romfs, &LOOK)?.paint(builder, 1, BRASS)?;
     let key = ActorPack::load(romfs, SMALL)?;
     for item in keys {
-        copies::copy(builder, tables, &key, item, &model, true)?;
+        copies::copy(builder, tables, &key, item, &model, AnswersTo::Itself)?;
     }
     tables.plain_deal(keys)
 }
