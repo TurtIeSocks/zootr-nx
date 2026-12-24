@@ -22,9 +22,11 @@ const FELL: f32 = 1.0;
 /// in m: Dodongo's Cavern's ladder in the blade trap room hangs 1.5 m.
 const GAP: f32 = 0.5;
 /// How near, flat, Link stands to a climb's foot to mount it from where he
-/// is, in m, and how far above the floor at its foot he must be, in m.
+/// is, in m.
 const MOUNT: f32 = 1.5;
+/// How far above the floor at its foot he must be for that, in m.
 const BLOCK: f32 = 0.5;
+
 /// How a climb ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
