@@ -12,7 +12,7 @@ use ounce_romfs::{ActorPack, ModBuilder};
 
 use super::layout::Layout;
 use super::mesh::{COLORS, Mesh, bulbs};
-use crate::actors::{COMPONENTS, PHYSICS, actor_path, model_file, write_clone};
+use crate::actors::{COMPONENTS, PHYSICS, actor_path, shown_model, write_clone};
 use crate::copies::pointed_at;
 use crate::known::{Name, actor, field, texture};
 use crate::paths;
@@ -113,7 +113,7 @@ impl Furnace {
     pub fn load(builder: &ModBuilder) -> Result<Self> {
         let romfs = builder.romfs();
         let pack = ActorPack::load(romfs, actor::LAND_GORON_GROUND_A_10)?;
-        let (project, fmdb) = model_file(&pack)?.context("the furnace has no model")?;
+        let (project, fmdb) = shown_model(&pack)?.context("the furnace has no model")?;
         let file = paths::model_file(&project, &fmdb);
         Ok(Self {
             model: romfs.read(&file)?,

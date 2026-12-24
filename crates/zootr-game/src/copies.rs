@@ -10,7 +10,7 @@ use zootr_hook::Credit;
 
 use crate::actors::{
     ANIMATION, CopyFile, MODEL, POUCH, POUCH_ACTOR, Tables, actor_path, clone_pack, doc, path_of,
-    pouch_actor, raw, renamed, resolved, with_ref, write_clone,
+    pouch_actor, raw, renamed, resolved, shown_model, with_ref, write_clone,
 };
 use crate::known::{ItemName, Name, field, item};
 
@@ -112,18 +112,12 @@ impl<'a> Shows<'a> {
     /// The model `actor` shows, as its own ModelInfo names it, posed as
     /// `actor` poses it.
     pub fn actor(actor: &'a ActorPack) -> Result<Self> {
-        let info = BymlDoc::parse(&raw(actor, &path_of(actor, MODEL)?)?)?;
-        let info = info.root.as_map()?;
-        let named = |key: &Name| {
-            let value = info.text(key);
-            value
-                .map(|s| s.to_string())
-                .with_context(|| format!("{} has no {key}", actor.name))
-        };
+        let model = shown_model(actor)?;
+        let (project, fmdb) = model.with_context(|| format!("{} names no model", actor.name))?;
         Ok(Self {
             like: &actor.name,
-            project: named(field::MODEL_PROJECT_NAME)?,
-            fmdb: named(field::FMDB_NAME)?,
+            project,
+            fmdb,
             poses: Some(actor),
         })
     }

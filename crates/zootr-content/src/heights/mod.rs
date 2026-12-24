@@ -204,7 +204,7 @@ pub fn shown(
         Some(medal) => format!("{medal}.{medal}"),
         None => {
             let pack = if names(MODEL)? { item } else { template };
-            let (project, model) = actors::model_file(pack)?
+            let (project, model) = actors::shown_model(pack)?
                 .with_context(|| format!("{} shows no model", pack.name))?;
             match crate::made::measured_as(&model) {
                 Some(host) => format!("{host}.{host}"),

@@ -87,7 +87,7 @@ pub fn model(actor: &BymlDoc, item: &ItemName) -> Result<Option<String>> {
 
 /// The model file an actor pack shows: its model info's project and
 /// model names, as in `Model/PROJECT.MODEL.bfres.zs`.
-pub fn model_file(pack: &ActorPack) -> Result<Option<(String, String)>> {
+pub fn shown_model(pack: &ActorPack) -> Result<Option<(String, String)>> {
     let info = resolved(pack, &path_of(pack, MODEL)?)?;
     let name = |key: &Name| info.text(key).map(|v| v.to_string());
     Ok(name(field::MODEL_PROJECT_NAME).zip(name(field::FMDB_NAME)))
