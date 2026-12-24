@@ -340,14 +340,8 @@ pub(super) fn entrances(
 /// ([`super::Probe::Spheres`]): `seed hash era round`, sorted. Seed 0
 /// is vanilla. Seed `s` holds `s / (seeds + 1)` of the pool from the
 /// start, picked at random, and shuffles the rest over the free checks.
-pub(super) fn spheres(
-    romfs: &Romfs,
-    seeds: u64,
-    mut base: Settings,
-    settings: &[(String, serde_json::Value)],
-) -> Result<()> {
+pub(super) fn spheres(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     use std::collections::BTreeMap;
-    base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let book = zootr_logic::rules::Book::load()?;
@@ -399,14 +393,9 @@ pub(super) fn spheres(
     Ok(())
 }
 
-/// Prints what the app's Plando page offers with `base` under `settings`:
-/// its items, the items outside its pool and its checks.
-pub(super) fn plando(
-    romfs: &Romfs,
-    mut base: Settings,
-    settings: &[(String, serde_json::Value)],
-) -> Result<()> {
-    base.lay(Settings::spelled(settings.iter().cloned()));
+/// Prints what the app's Plando page offers with `base`: its items, the
+/// items outside its pool and its checks.
+pub(super) fn plando(romfs: &Romfs, base: Settings) -> Result<()> {
     let got = zootr_seed::generate::plando::options(romfs, &base, &Default::default())?;
     let art = |i: &zootr_seed::generate::plando::PlandoItem| match &i.got {
         Some(g) => format!("{g:?}"),
@@ -437,14 +426,8 @@ pub(super) fn plando(
 }
 
 /// Fills seeds 1 to `seeds` and prints how many logic beats within its
-/// tries, and the last failure's reason. `settings` lie over `base`.
-pub(super) fn seeds(
-    romfs: &Romfs,
-    seeds: u64,
-    mut base: Settings,
-    settings: &[(String, serde_json::Value)],
-) -> Result<()> {
-    base.lay(Settings::spelled(settings.iter().cloned()));
+/// tries, and the last failure's reason. `base` is the settings they take.
+pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     if !new_game.fills() {
         println!("no fill runs: logic is off, so a seed places items without one");

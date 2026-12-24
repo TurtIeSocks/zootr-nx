@@ -5,8 +5,30 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use clap::Subcommand;
 use zootr_ids::dungeon::Dungeon;
+use zootr_ids::settings::Settings;
 
 use super::{Filter, guard, map, stands, warp_spots};
+
+/// The settings a probe deals its seeds with.
+#[derive(clap::Args)]
+pub struct Dealt {
+    /// Start from a favorite's settings, as `shuffle` does, then lay each
+    /// `--setting` over it.
+    #[arg(long, value_name = "NAME", value_parser = zootr_services::asked::favorite)]
+    favorite: Option<Settings>,
+    /// A setting by id, as `shuffle` takes it. Repeatable.
+    #[arg(long = "setting", value_name = "ID=VALUE", value_parser = zootr_services::asked::setting)]
+    settings: Vec<(String, serde_json::Value)>,
+}
+
+impl Dealt {
+    /// The favorite's settings, or none, with each `--setting` over them.
+    pub(super) fn settings(self) -> Settings {
+        let mut out = self.favorite.unwrap_or_default();
+        out.lay(Settings::spelled(self.settings));
+        out
+    }
+}
 
 #[derive(Subcommand)]
 pub enum Probe {
@@ -478,29 +500,20 @@ pub enum Probe {
     Spheres {
         #[arg(long, default_value_t = 8)]
         seeds: u64,
-        /// Start from a favorite's settings, as `shuffle` does.
-        #[arg(long, value_name = "NAME", value_parser = zootr_services::asked::favorite)]
-        favorite: Option<zootr_ids::settings::Settings>,
-        /// A setting by id, as `shuffle` takes it. Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = zootr_services::asked::setting)]
-        settings: Vec<(String, serde_json::Value)>,
+        #[command(flatten)]
+        dealt: Dealt,
     },
     /// How many of `seeds` seeds logic fills within its tries, and the
     /// last failure's reason: a dungeon PR's before and after. First, the
     /// pool: its items logic mentions, its filler, and the provable checks
     /// left over once those items have one each, which is how many checks
-    /// an exclusion list can hold.
+    /// an exclusion list can hold. `--favorite randomizer` gives a dungeon
+    /// PR's table.
     Seeds {
         #[arg(long, default_value_t = 50, value_parser = clap::value_parser!(u64).range(1..))]
         seeds: u64,
-        /// Start from a favorite's settings, as `shuffle` does
-        /// (`randomizer` for a dungeon PR's table), then lay each
-        /// `--setting` over it.
-        #[arg(long, value_name = "NAME", value_parser = zootr_services::asked::favorite)]
-        favorite: Option<zootr_ids::settings::Settings>,
-        /// A setting by id, as `shuffle` takes it. Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = zootr_services::asked::setting)]
-        settings: Vec<(String, serde_json::Value)>,
+        #[command(flatten)]
+        dealt: Dealt,
     },
     /// What the app's Plando page offers with a favorite's settings and
     /// each `--setting`: its items (`item`, section, actor, name, art), the items
@@ -508,11 +521,8 @@ pub enum Probe {
     /// (`check`, hash, area, place, vanilla item, the setting that deals
     /// it when these don't).
     Plando {
-        #[arg(long, value_name = "NAME", value_parser = zootr_services::asked::favorite)]
-        favorite: Option<zootr_ids::settings::Settings>,
-        /// A setting by id, as `shuffle` takes it. Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = zootr_services::asked::setting)]
-        settings: Vec<(String, serde_json::Value)>,
+        #[command(flatten)]
+        dealt: Dealt,
     },
     /// The check ledger as JSON: every check with every shuffle on, dealt
     /// or left out, with what the code knows of it. `--unknown` lists only
@@ -571,12 +581,8 @@ pub enum Probe {
     Barren {
         #[arg(long, default_value_t = 3, value_parser = clap::value_parser!(u64).range(1..))]
         seeds: u64,
-        /// Start from a favorite's settings, as `shuffle` does.
-        #[arg(long, value_name = "NAME", value_parser = zootr_services::asked::favorite)]
-        favorite: Option<zootr_ids::settings::Settings>,
-        /// A setting by id, as `shuffle` takes it. Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = zootr_services::asked::setting)]
-        settings: Vec<(String, serde_json::Value)>,
+        #[command(flatten)]
+        dealt: Dealt,
     },
     /// What an entrance hint could say of each shuffled way: the two areas
     /// it names the way by, the ways those areas can't tell apart, the ones
@@ -908,6 +914,26 @@ mod tests {
             "pushables deku-tree",
         ] {
             assert!(!refused(line), "{line}");
+        }
+    }
+
+    #[test]
+    fn a_probe_that_deals_seeds_keeps_its_own_help() {
+        #[derive(clap::Parser)]
+        struct Args {
+            #[command(subcommand)]
+            probe: Probe,
+        }
+        let command = <Args as clap::CommandFactory>::command();
+        for (name, starts) in [
+            ("spheres", "Each check's sphere"),
+            ("seeds", "How many"),
+            ("plando", "What the app's"),
+            ("barren", "Which areas"),
+        ] {
+            let probe = command.find_subcommand(name).unwrap();
+            let about = probe.get_about().unwrap().to_string();
+            assert!(about.starts_with(starts), "{name}: {about}");
         }
     }
 }

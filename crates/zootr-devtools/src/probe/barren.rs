@@ -13,14 +13,8 @@ use zootr_seed::hints::{area, barren};
 use zootr_seed::map::pins;
 
 /// First every check's area, then each seed's tallies.
-pub(super) fn barren(
-    romfs: &Romfs,
-    seeds: u64,
-    mut base: Settings,
-    settings: &[(String, serde_json::Value)],
-) -> Result<()> {
+pub(super) fn barren(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     coverage(romfs)?;
-    base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let names = zootr_content::seed_names::SeedNames::load(romfs, checks.iter().map(|c| &c.item))?;

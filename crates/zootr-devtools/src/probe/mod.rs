@@ -144,11 +144,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::DoorHints => doors::run(romfs),
         Probe::Silver => silver::names(romfs),
-        Probe::Barren {
-            seeds,
-            favorite,
-            settings,
-        } => barren::barren(romfs, seeds, favorite.unwrap_or_default(), &settings),
+        Probe::Barren { seeds, dealt } => barren::barren(romfs, seeds, dealt.settings()),
         Probe::SpawnPool { new_game } => spawn_pool::run(romfs, &new_game.resolve()?),
         Probe::Climbs { map } => climbs::climbs(romfs, game, &map),
         Probe::Depths { map } => depths::depths(romfs, game, &map),
@@ -279,19 +275,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             ids,
             placed,
         } => entrances(romfs, rolls, &settings, why, ids, placed),
-        Probe::Spheres {
-            seeds,
-            favorite,
-            settings,
-        } => spheres(romfs, seeds, favorite.unwrap_or_default(), &settings),
-        Probe::Seeds {
-            seeds,
-            favorite,
-            settings,
-        } => logic::seeds(romfs, seeds, favorite.unwrap_or_default(), &settings),
-        Probe::Plando { favorite, settings } => {
-            logic::plando(romfs, favorite.unwrap_or_default(), &settings)
-        }
+        Probe::Spheres { seeds, dealt } => spheres(romfs, seeds, dealt.settings()),
+        Probe::Seeds { seeds, dealt } => logic::seeds(romfs, seeds, dealt.settings()),
+        Probe::Plando { dealt } => logic::plando(romfs, dealt.settings()),
         Probe::Byml { pattern, file } => byml(romfs, game, &pattern, file),
         Probe::Ainb { path, out } => ainb(romfs, &path, out.as_deref()),
         Probe::Ainbs => ainbs(romfs),
