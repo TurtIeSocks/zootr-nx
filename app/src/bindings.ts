@@ -1322,6 +1322,8 @@ export type DevClears = {
 	links: number,
 	/**  How many of them were reviewed. */
 	reviewed: number,
+	/**  The small-key doors inside one room, which open with its zones gone. */
+	locks: number,
 	/**  The zones that stay, each a place of its own. */
 	kept: number,
 };

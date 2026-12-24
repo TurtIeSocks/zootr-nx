@@ -40,6 +40,7 @@ const TAKES: DevClears = {
   drawn: 4,
   links: 19,
   reviewed: 2,
+  locks: 3,
   kept: 1,
 };
 
@@ -114,6 +115,7 @@ test("the dialog says what goes, and Cancel clears nothing", async () => {
   const dialog = await screen.findByRole("dialog");
   expect(dialog.textContent).toContain(taken(TAKES));
   expect(dialog.textContent).toContain("(1 zone)");
+  expect(dialog.textContent).toContain("3 locked doors inside a single room");
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(answers.clear).not.toHaveBeenCalled();

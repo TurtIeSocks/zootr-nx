@@ -30,6 +30,8 @@ export function ClearDialog() {
           two rooms stay.
           {takes.kept > 0 &&
             ` So do the places of their own, like a grotto or a house's inside (${count(takes.kept, "zone")}).`}
+          {takes.locks > 0 &&
+            ` ${count(takes.locks, "locked door")} inside a single room can't stay without its zones, so logic opens what's behind.`}
         </p>
         <RequestError />
         <CancelFooter>

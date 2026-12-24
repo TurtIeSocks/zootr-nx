@@ -12,8 +12,9 @@ use anyhow::{Context, Result, ensure};
 
 use super::zones::{CHECK, in_file};
 use super::{Edits, Fields, Files, drawn, far_end, standing};
+use crate::lang::FLAG;
 use crate::logic::{Part, insides};
-use crate::rules::rooms::{Check, Key, Link, MAIN, Room, part_of};
+use crate::rules::rooms::{Check, Key, LOCK, Link, MAIN, Room, part_of};
 use crate::rules::set::quote;
 use crate::rules::{ALWAYS, Book, Expr, NEVER, parse};
 
@@ -30,6 +31,8 @@ pub struct Clears {
     pub links: usize,
     /// How many of them were reviewed.
     pub reviewed: usize,
+    /// The small-key doors inside one room, which open with its zones gone.
+    pub locks: usize,
     /// The zones that stay, each a place of its own.
     pub kept: usize,
 }
@@ -72,6 +75,63 @@ impl<'b> Map<'b> {
         let (from, to) = self.ends(n, l);
         from == to
     }
+
+    /// The small keys and switches that stood between link `l` of `room`
+    /// and where its two ends go, and that its own rule doesn't ask.
+    fn asked(&self, room: &'b Room, l: &'b Link) -> BTreeSet<&'b str> {
+        let (from, to) = self.ends(room.file.room, l);
+        let far = self.rooms.iter().find(|r| r.file.room == l.to);
+        let mut out = asked(room, from.1, l.from);
+        out.extend(far.map_or(BTreeSet::new(), |r| asked(r, l.to_part, to.1)));
+        let own: BTreeSet<&str> = held(&l.expr).collect();
+        out.retain(|w| !own.contains(w));
+        out
+    }
+}
+
+/// The small keys and switches every way inside `room` from part `from` to
+/// part `to` asks for. The game's data puts a door's lock on such a link
+/// where a zone stands in its doorway.
+fn asked(room: &Room, from: Key, to: Key) -> BTreeSet<&str> {
+    let own = |l: &&Link| l.to == room.file.room && !shut(l);
+    let mut at = BTreeMap::from([(from, BTreeSet::new())]);
+    loop {
+        let mut moved = false;
+        for l in room.file.link.iter().filter(own) {
+            let Some(mut words) = at.get(&l.from).cloned() else {
+                continue;
+            };
+            words.extend(held(&l.expr));
+            let old = at.get(&l.to_part);
+            if let Some(old) = old {
+                words.retain(|w| old.contains(w));
+            }
+            if old != Some(&words) {
+                at.insert(l.to_part, words);
+                moved = true;
+            }
+        }
+        if !moved {
+            return at.remove(&to).unwrap_or_default();
+        }
+    }
+}
+
+/// The small keys and switches a whole rule waits on.
+fn held(rule: &Expr) -> impl Iterator<Item = &str> {
+    let parts = match rule {
+        Expr::All(parts) => parts.as_slice(),
+        _ => std::slice::from_ref(rule),
+    };
+    parts.iter().filter_map(|p| match p {
+        Expr::Word(w) if w.starts_with(LOCK) || w.starts_with(FLAG) => Some(w.as_str()),
+        _ => None,
+    })
+}
+
+/// Whether link `l` never opens.
+fn shut(l: &Link) -> bool {
+    l.off || l.needs == NEVER
 }
 
 /// Whether part `key` of `room` is a place of its own.
@@ -81,10 +141,18 @@ fn stays(room: &Room, key: Key) -> bool {
         || (f.part.iter()).any(|p| p.key == key && p.region.is_some())
 }
 
+/// The small-key doors a rule names.
+fn locks(needs: &str) -> impl Iterator<Item = String> {
+    (needs.split(|c: char| c.is_whitespace() || "()\"".contains(c)))
+        .filter(|w| w.starts_with(LOCK))
+        .map(str::to_owned)
+}
+
 /// What clearing the map `node` would take away.
 pub fn clears(book: &Book, node: &str) -> Result<Clears> {
     let map = Map::of(book, node)?;
     let mut out = Clears::default();
+    let (mut had, mut has) = (BTreeSet::new(), BTreeSet::new());
     for r in &map.rooms {
         let n = r.file.room;
         for p in &r.file.part {
@@ -100,7 +168,14 @@ pub fn clears(book: &Book, node: &str) -> Result<Clears> {
             out.links += 1;
             out.reviewed += usize::from(!l.guess);
         }
+        had.extend((r.file.link.iter()).flat_map(|l| locks(&l.needs)));
+        for j in map.joins(r).0 {
+            let (rule, _) = j.rule(&map, r)?;
+            let now = rule.iter().find(|(key, _)| *key == "needs");
+            has.extend(locks(now.map_or(&j.links[0].needs, |(_, needs)| needs)));
+        }
     }
+    out.locks = had.difference(&has).count();
     Ok(out)
 }
 
@@ -191,63 +266,118 @@ fn checks(edits: &mut Edits, book: &Book, room: &Room, map: &Map) -> Result<()> 
     Ok(())
 }
 
-/// Sends `room`'s links home. One left inside a part goes. Of those that
-/// come to join the same two parts, the ones by one way become one, by
-/// the easier rule, and one never open goes when another is.
-fn links(edits: &mut Edits, room: &Room, map: &Map) -> Result<()> {
-    let n = room.file.room;
-    let mut between: BTreeMap<(Part, Part), Vec<&Link>> = BTreeMap::new();
-    for l in &room.file.link {
-        match map.within(n, l) {
-            true => edits.remove(&l.origin, LINK)?,
-            false => between.entry(map.ends(n, l)).or_default().push(l),
+/// Links of a room that come to join the same two parts by one way, which
+/// become one.
+struct Joined<'b> {
+    from: Part,
+    to: Part,
+    links: Vec<&'b Link>,
+}
+
+impl<'b> Joined<'b> {
+    /// The rule they make, by the easier one: the fields it changes on the
+    /// first and the keys it drops. A small key or a switch asked on the
+    /// way to one inside its room stays on it.
+    fn rule(&self, map: &Map<'b>, room: &'b Room) -> Result<(Fields, Vec<&'static str>)> {
+        let needs: Vec<String> = (self.links.iter())
+            .map(|l| waits(l, &map.asked(room, l)))
+            .collect();
+        match self.links[..] {
+            [l] if l.needs == needs[0] => Ok((vec![], vec![])),
+            [_] => Ok((vec![("needs", quote(&needs[0]))], vec![])),
+            _ => joined(self.links.iter().zip(&needs).map(|(l, needs)| Ruled {
+                needs,
+                why: &l.why,
+                guess: l.guess,
+                evidence: &l.evidence,
+            })),
         }
     }
-    for ((from, (to, to_part)), links) in between {
-        let shut = |l: &&Link| l.off || l.needs == NEVER;
-        let moved = links
-            .iter()
-            .any(|l| (l.from, l.to_part) != (from.1, to_part));
-        if !moved {
-            continue;
+}
+
+impl<'b> Map<'b> {
+    /// `room`'s links between two parts there still are, those that come
+    /// to join the same two by one way together, and the ones that go: one
+    /// left inside a part, and one never open beside another that is.
+    fn joins(&self, room: &'b Room) -> (Vec<Joined<'b>>, Vec<&'b Link>) {
+        let n = room.file.room;
+        let mut between: BTreeMap<(Part, Part), Vec<&Link>> = BTreeMap::new();
+        let mut gone = vec![];
+        for l in &room.file.link {
+            match self.within(n, l) {
+                true => gone.push(l),
+                false => between.entry(self.ends(n, l)).or_default().push(l),
+            }
         }
-        let (shut, open): (Vec<&Link>, Vec<&Link>) = links.into_iter().partition(shut);
-        let (stay, go) = match open.is_empty() {
-            true => (shut, open),
-            false => (open, shut),
-        };
-        for l in go {
+        let mut out = vec![];
+        for ((from, to), links) in between {
+            let moved = |l: &&Link| (l.from, l.to_part) != (from.1, to.1);
+            if !links.iter().any(moved) {
+                out.extend(links.into_iter().map(|l| Joined {
+                    from,
+                    to,
+                    links: vec![l],
+                }));
+                continue;
+            }
+            let (shut, open): (Vec<&Link>, Vec<&Link>) = links.into_iter().partition(|l| shut(l));
+            let stay = if open.is_empty() {
+                shut
+            } else {
+                gone.extend(shut);
+                open
+            };
+            let mut by_way: BTreeMap<&str, Vec<&Link>> = BTreeMap::new();
+            for l in stay {
+                by_way.entry(l.via.word()).or_default().push(l);
+            }
+            out.extend(by_way.into_values().map(|links| Joined { from, to, links }));
+        }
+        (out, gone)
+    }
+}
+
+/// Sends `room`'s links home, those that come to join the same two parts
+/// by one way as one.
+fn links(edits: &mut Edits, room: &Room, map: &Map) -> Result<()> {
+    let (joins, gone) = map.joins(room);
+    for l in gone {
+        edits.remove(&l.origin, LINK)?;
+    }
+    for j in joins {
+        let (from, (to, to_part)) = (j.from.1, j.to);
+        let (stay, rest) = j.links.split_first().context("a way with no link")?;
+        for l in rest {
             edits.remove(&l.origin, LINK)?;
         }
-        let mut by_way: BTreeMap<&str, Vec<&Link>> = BTreeMap::new();
-        for l in stay {
-            by_way.entry(l.via.word()).or_default().push(l);
+        if rest.is_empty() && (stay.from, stay.to_part) == (from, to_part) {
+            continue;
         }
-        for links in by_way.into_values() {
-            let (&stay, rest) = links.split_first().context("a way with no link")?;
-            for l in rest {
-                edits.remove(&l.origin, LINK)?;
-            }
-            let mut fields = vec![("to", far_end(to, to_part))];
-            let mut drop = vec!["from-at", "to-at"];
-            match from.1 {
-                MAIN => drop.push("from"),
-                key => fields.push(("from", quote(&key.to_string()))),
-            }
-            if !rest.is_empty() {
-                let (rule, gone) = joined(links.iter().map(|l| Ruled {
-                    needs: &l.needs,
-                    why: &l.why,
-                    guess: l.guess,
-                    evidence: &l.evidence,
-                }))?;
-                fields.extend(rule);
-                drop.extend(gone);
-            }
-            edits.change(&stay.origin, LINK, fields, drop);
+        let mut fields = vec![("to", far_end(to, to_part))];
+        let mut drop = vec!["from-at", "to-at"];
+        match from {
+            MAIN => drop.push("from"),
+            key => fields.push(("from", quote(&key.to_string()))),
         }
+        let (rule, dropped) = j.rule(map, room)?;
+        fields.extend(rule);
+        drop.extend(dropped);
+        edits.change(&stay.origin, LINK, fields, drop);
     }
     Ok(())
+}
+
+/// Link `l`'s rule, with the small keys and switches `asked` too.
+fn waits(l: &Link, asked: &BTreeSet<&str>) -> String {
+    if asked.is_empty() || shut(l) {
+        return l.needs.clone();
+    }
+    let asked = asked.iter().copied().collect::<Vec<_>>().join(" and ");
+    match &l.expr {
+        _ if l.needs == ALWAYS => asked,
+        Expr::Any(_) => format!("{asked} and ({})", l.needs),
+        _ => format!("{asked} and {}", l.needs),
+    }
 }
 
 /// An entry's rule, as written.
@@ -445,6 +575,37 @@ mod tests {
         let c = room.file.check.iter().find(|c| c.hash == hash).unwrap();
         assert_eq!((part_of(c.part), c.needs.as_str()), (MAIN, "bow"));
         assert_eq!(part_of(c.replaced.as_ref().unwrap().part), MAIN);
+    }
+
+    /// A small-key door between two rooms stays locked, though its lock
+    /// stood on a link inside one of them. One inside a room goes with
+    /// the zones it stood between, and the count says so.
+    #[test]
+    fn a_door_between_two_rooms_stays_locked() {
+        needs_names!();
+        let (_, book, each) = cleared();
+        // Each lock's word, with whether it's on a link between two rooms.
+        let locks = |book: &Book, node: &str| -> BTreeSet<(String, bool)> {
+            let rooms = book.rooms.iter().filter(|r| r.node == node);
+            let links = rooms.flat_map(|r| r.file.link.iter().map(|l| (l, l.to != r.file.room)));
+            links
+                .flat_map(|(l, two)| l.expr.words().map(move |w| (w.to_owned(), two)))
+                .filter(|(w, _)| w.starts_with(LOCK))
+                .collect()
+        };
+        let words = |locks: BTreeSet<(String, bool)>| -> BTreeSet<String> {
+            locks.into_iter().map(|(w, _)| w).collect()
+        };
+        let (mut doors, mut opened) = (0, 0);
+        for (node, files) in &each {
+            let (had, has) = (locks(&book, node), locks(&read(files), node));
+            assert!(has.iter().all(|(_, two)| *two), "{node}: {has:?}");
+            let (had, has) = (words(had), words(has));
+            let gone = clears(&book, node).unwrap().locks;
+            assert_eq!(had.len(), has.len() + gone, "{node}");
+            (doors, opened) = (doors + has.len(), opened + gone);
+        }
+        assert_eq!((doors, opened), (30, 7));
     }
 
     /// A clear's undo puts every file back as it was, and is refused once

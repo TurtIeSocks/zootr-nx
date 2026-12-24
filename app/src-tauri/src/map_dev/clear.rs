@@ -29,6 +29,8 @@ pub(crate) struct DevClears {
     links: u32,
     /// How many of them were reviewed.
     reviewed: u32,
+    /// The small-key doors inside one room, which open with its zones gone.
+    locks: u32,
     /// The zones that stay, each a place of its own.
     kept: u32,
 }
@@ -45,6 +47,7 @@ pub(crate) async fn dev_clears(app: AppHandle, map: String) -> Res<DevClears> {
             drawn: c.drawn as u32,
             links: c.links as u32,
             reviewed: c.reviewed as u32,
+            locks: c.locks as u32,
             kept: c.kept as u32,
         })
     })
