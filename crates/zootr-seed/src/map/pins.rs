@@ -147,6 +147,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
     let mut out = Vec::new();
     for (area, spots) in by_area {
         let maps = crate::placed::poses_in(romfs, area)?;
+        let mut pinned = HashSet::new();
         for spot in spots {
             for (map, pose) in (maps.iter()).filter_map(|(m, poses)| {
                 let stand_in = stand_ins.get(&spot.hash).into_iter().flatten();
@@ -162,7 +163,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
                     None => vec![(map, pose.at)],
                 };
                 for (map, at) in placed {
-                    if (out.iter()).any(|p: &Pin| p.hash == spot.hash && p.map == map) {
+                    if pinned.contains(&(spot.hash, map)) {
                         continue;
                     }
                     // Two puzzles can stand their rupees on the same spots (the
@@ -178,6 +179,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
                     let floor = (floors.get(map)).map(|f| {
                         named_floor(&spot.custom).unwrap_or_else(|| f.of(spot.hash, at[1]))
                     });
+                    pinned.insert((spot.hash, map));
                     out.push(Pin {
                         hash: spot.hash,
                         also: Vec::new(),
