@@ -14,20 +14,20 @@ type Node = (u32, Key);
 
 /// One folder's rooms with some links closed, against all of them open.
 #[derive(Debug, Default, PartialEq)]
-pub struct Gated {
+struct Gated {
     /// Checks in a part reached with every link and lost with some
     /// closed: room, hash and name.
-    pub checks: Vec<(u32, u64, String)>,
+    checks: Vec<(u32, u64, String)>,
     /// Parts still reached that reach no exit once the links close, though
     /// they did with them open.
-    pub stuck: Vec<Node>,
+    stuck: Vec<Node>,
     /// The closed links that leave a part Link reaches.
-    pub closed: Vec<String>,
+    closed: Vec<String>,
 }
 
 /// `rooms` with every link `closed` picks shut. Link starts at each
 /// arrival's part and leaves through each exit's.
-pub fn gated(rooms: &[RoomFile], closed: impl Fn(&Link) -> bool) -> Gated {
+fn gated(rooms: &[RoomFile], closed: impl Fn(&Link) -> bool) -> Gated {
     let node = |r: &RoomFile, part: Option<Key>| (r.room, part.unwrap_or(MAIN));
     let starts: BTreeSet<Node> = (rooms.iter())
         .flat_map(|r| r.arrival.iter().map(move |a| node(r, a.part)))
@@ -150,7 +150,7 @@ pub fn print(texts: &[(String, String)]) -> anyhow::Result<()> {
 /// navmesh leaves at a door, a shutter or a Lens floor, and names the
 /// actor after the gap (`level gap 1.2 m: ...; Door Chain Lock ...`):
 /// Link walks those. Terrain no run has walked is still a gap.
-pub fn real_jump(l: &Link) -> bool {
+fn real_jump(l: &Link) -> bool {
     const TERRAIN: &str = "on terrain floor no live run has walked";
     l.via == Via::Jump && l.why.split("; ").skip(1).all(|s| s == TERRAIN)
 }
