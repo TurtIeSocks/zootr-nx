@@ -217,7 +217,8 @@ mod tests {
             .collect();
         let (packs, needs): (Vec<_>, Vec<_>) =
             (needs.into_iter()).partition(|(id, _)| PACKS.contains(id));
-        assert_eq!(packs, PACKS.map(|p| (p, Requires::is(Sizes::Custom))));
+        let custom = Requires::is(Pick(Setting::PackSizes, Sizes::Custom.word()));
+        assert_eq!(packs, PACKS.map(|p| (p, custom)));
         // Each drops row's own rows wait for its Custom.
         let drops = [
             (Setting::DropSizes, DROP_AMMO.map(|(id, _)| id).to_vec()),

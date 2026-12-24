@@ -212,7 +212,7 @@ fn custom_packs() -> impl Iterator<Item = SettingDef> {
     let rows = PACKS.into_iter().zip(LABELS).zip(&crate::packs::AMMO);
     rows.map(|((id, (label, description)), ammo)| {
         any_of(
-            &[Requires::is(Sizes::Custom)],
+            &[Requires::is(Pick(Setting::PackSizes, Sizes::Custom.word()))],
             number(
                 id,
                 place::RESOURCE_POOL,
