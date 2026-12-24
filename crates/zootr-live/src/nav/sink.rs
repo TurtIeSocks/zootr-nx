@@ -52,7 +52,8 @@ pub fn floated(link: [f32; 3], spot: [f32; 3]) -> bool {
 }
 
 /// Use `holder` from where Link floats over it. One he takes by touch
-/// within a dive's reach, he dives onto. For any other: a stroke to find
+/// within a dive's reach, he dives onto, given the Gold Scale for it and
+/// keeping it. For any other: a stroke to find
 /// his heading (the game's doesn't change in water), the Zora Tunic and
 /// the Iron Boots on, then each side in turn, then the boots off to float
 /// up.
