@@ -113,7 +113,7 @@ impl Server {
             let romfs = game.reader.romfs();
             // A game is up: where Link is is read, or the find gives up.
             let here = match kind {
-                find::Kind::Thing => Some(find::Here::read(game.dev, romfs)?),
+                find::Kind::Thing => Some(find::LinksMap::read(game.dev, romfs)?),
                 _ => None,
             };
             let mut hits = find::find(romfs, &text, kind, here.as_ref())?;

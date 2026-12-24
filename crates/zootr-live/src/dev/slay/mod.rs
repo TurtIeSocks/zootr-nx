@@ -19,7 +19,7 @@ use ounce_formats::vec3::dist;
 use ounce_formats::{BymlMap, paths};
 use ounce_romfs::{ActorPack, Romfs};
 
-use super::Dev;
+use super::{Dev, body};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
 use crate::target::Refused::Unplaced;
@@ -137,7 +137,7 @@ impl<M: Memory> Dev<M> {
             Quarry::Name(name) => (name.clone(), None),
             Quarry::At(name, at) => (name.clone(), Some(*at)),
             Quarry::Placement(hash) => {
-                let map = self.state()?.map;
+                let map = self.map()?;
                 let placed = (placed::placements_in(romfs, &map)?.into_iter())
                     .find(|p| p.hash == Some(*hash));
                 let (target, nearest) = (hash.to_string(), Vec::new());
@@ -183,7 +183,7 @@ impl<M: Memory> Dev<M> {
         let until = Instant::now() + budget;
         let link = self.link()?;
         let all = actors::actors(&self.game, self.main)?;
-        let map = self.state()?.map;
+        let map = self.map()?;
         let room = match self.room(&map)? {
             Some(room) => Some((room, Rooms::read(romfs, &map)?)),
             None => None,
@@ -289,7 +289,7 @@ impl<M: Memory> Dev<M> {
     /// Where `a` is now, if it's still in the actor table at the same address.
     fn whereabouts(&self, a: &Actor) -> Result<Option<[f32; 3]>> {
         let table = actors::actors(&self.game, self.main)?;
-        let now = table.iter().find(|b| key(b) == key(a));
+        let now = table.iter().find(|b| same(a, b));
         Ok(now.map(|b| b.pos))
     }
 
@@ -363,7 +363,7 @@ impl<M: Memory> Dev<M> {
         now: Instant,
     ) -> Result<()> {
         for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
-            let seen = table.iter().find(|b| key(b) == key(&m.actor));
+            let seen = table.iter().find(|b| same(&m.actor, b));
             let stirred = seen.is_some_and(|b| dist(b.pos, m.actor.pos) > STIRRED);
             let awake = m.moved;
             m.moved |= stirred;
@@ -480,6 +480,11 @@ fn own(near: Vec<&Actor>, hash: u64, at: [f32; 3]) -> Option<&Actor> {
 /// a new actor may take a dead one's address.
 fn key(a: &Actor) -> (u64, String) {
     (a.at, a.name.clone())
+}
+
+/// Whether `a` and `b` have one [`key`], with nothing cloned.
+fn same(a: &Actor, b: &Actor) -> bool {
+    (a.at, &a.name) == (b.at, &b.name)
 }
 
 /// One enemy in a fight, from its first write.
@@ -627,20 +632,12 @@ pub(crate) fn death_event(romfs: &Romfs, actor: &str) -> Result<Option<String>> 
     Ok(pack.resolve(&file)?.as_ref().and_then(died))
 }
 
-/// `map`'s entry for `key`, matched by hash: the dump's name tables don't
-/// spell every key out (`Die` reads back as its hash).
-fn entry<'a>(map: &'a BymlMap, key: &Name) -> Option<&'a ounce_formats::Byml> {
-    map.iter()
-        .find(|(k, _)| zootr_game::known::hash(k) == key.0)
-        .map(|(_, v)| v)
-}
-
 /// The event a boss parameter file's `Die` entry names, by its file's stem:
 /// `Work/Event/EventSetting/NAME.engine__….gyml` is `NAME`.
 fn died(param: &BymlMap) -> Option<String> {
-    let at = |map: &BymlMap, key: &Name| entry(map, key)?.as_map().ok().cloned();
+    let at = |map: &BymlMap, key: &Name| body::key(map, key)?.as_map().ok().cloned();
     let die = at(&at(param, field::EVENT_START_PARAMETERS)?, field::DIE)?;
-    let path = entry(&die, field::EVENT_NAME)?.as_string().ok()?;
+    let path = body::key(&die, field::EVENT_NAME)?.as_string().ok()?;
     Some(paths::stem(path).to_owned())
 }
 

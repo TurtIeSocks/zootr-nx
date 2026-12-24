@@ -26,7 +26,7 @@ pub const APPLY: Duration = Duration::from_secs(120);
 impl<M: Memory> Dev<M> {
     /// [`Dev::apply`] `setup` near its `near` actor, as `dev apply` does.
     pub fn apply_in(&self, romfs: &Romfs, setup: &TestSetup) -> Result<Applied> {
-        let near = near(romfs, setup, || Ok(self.state()?.map))?;
+        let near = near(romfs, setup, || self.map())?;
         self.apply(&crate::recorder::gamedata(romfs)?, setup, near)
     }
 
@@ -239,8 +239,8 @@ fn jobs(
     // turns Link adult in name only, a child's body under it.
     let mut child = None;
     for line in &setup.defaults {
-        if let Some(adult) = setup.spawn.as_ref().and(childhood(line)) {
-            match adult {
+        if let Some(is_child) = setup.spawn.as_ref().and(childhood(line)) {
+            match is_child {
                 Ok(is) => child = Some(is),
                 Err(e) => take(Err(e)),
             }

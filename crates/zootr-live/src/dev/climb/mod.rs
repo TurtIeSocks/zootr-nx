@@ -15,7 +15,7 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use super::Dev;
+use super::{Dev, xyz_fine};
 use crate::live::Memory;
 use crate::nav::drive::{ARRIVE, Drive, Ride};
 use crate::nav::here;
@@ -33,7 +33,8 @@ pub const BUDGET: Duration = Duration::from_secs(60);
 
 mod judge;
 
-pub use judge::{Ended, Heights, allowance, at_end, ended, gap, judged, mounts, walked, way_from};
+pub use judge::Ended;
+use judge::{Heights, allowance, at_end, ended, gap, mounts, walked, way_from};
 
 /// How many of the nearest climbs a refusal offers.
 const CLOSEST: usize = 5;
@@ -69,7 +70,7 @@ pub struct Nearby {
 /// The climbs of `climbs` the planner links in `graph`, with a hash and
 /// not `not` (the target), nearest `from` first (by their foot), at most
 /// [`CLOSEST`].
-pub fn nearest(climbs: &[Climb], graph: &Graph, from: [f32; 3], not: u64) -> Vec<Nearby> {
+fn nearest(climbs: &[Climb], graph: &Graph, from: [f32; 3], not: u64) -> Vec<Nearby> {
     let mut named: Vec<(f32, Nearby)> = (climbs.iter())
         .filter(|c| c.hash != Some(not) && graph.climb_ends(c).is_ok())
         .filter_map(|c| {
@@ -127,10 +128,6 @@ impl fmt::Display for Refused {
 
 impl std::error::Error for Refused {}
 
-fn xyz(at: [f32; 3]) -> String {
-    format!("{:.2},{:.2},{:.2}", at[0], at[1], at[2])
-}
-
 /// What a climb did.
 #[derive(Debug, Serialize)]
 pub struct Climbed {
@@ -165,7 +162,7 @@ impl fmt::Display for Climbed {
             Ended::Climbed => write!(
                 f,
                 "climbed {way} {gained:.1} m in {secs:.1} s, Link at {}",
-                xyz(self.at)
+                xyz_fine(self.at)
             ),
             Ended::NoHold => {
                 write!(f, "no hold: {way} only {gained:.1} m in {secs:.1} s")?;
@@ -177,7 +174,12 @@ impl fmt::Display for Climbed {
                     _ => Ok(()),
                 }
             }
-            Ended::Fell => write!(f, "fell: lost {:.1} m, Link at {}", self.lost, xyz(self.at)),
+            Ended::Fell => write!(
+                f,
+                "fell: lost {:.1} m, Link at {}",
+                self.lost,
+                xyz_fine(self.at)
+            ),
             Ended::NoRoute => write!(f, "no route to where it starts"),
             Ended::OutOfTime => write!(f, "out of time: {way} {gained:.1} m so far"),
             Ended::Stuck => write!(f, "stuck: {way} {gained:.1} m, then no further"),

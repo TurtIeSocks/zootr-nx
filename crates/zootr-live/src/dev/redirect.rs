@@ -16,16 +16,26 @@ use zootr_game::saved::{NEXT_STARTER, PENDING_MAP};
 /// How long a redirect waits for a map change, unless told otherwise.
 pub const REDIRECT_WAIT: Duration = Duration::from_secs(60);
 
+/// The names a redirect writes over a reserved map change: an empty one is
+/// left alone and `-` empties it.
+pub struct Reserved<'a> {
+    pub map: &'a str,
+    pub spot: &'a str,
+    pub event: &'a str,
+    /// The event's starter, the spot when empty.
+    pub starter: &'a str,
+}
+
 impl<M: Memory> Dev<M> {
-    /// Waits up to `secs` for a map change to reserve, then writes `to`
-    /// (the map, the spot, the event and the event's starter; an empty
-    /// text leaves that name alone, `-` empties it, and an empty starter is
-    /// the spot) and
-    /// says what it replaced, how fast, and whether the game was loading
-    /// by then.
-    pub fn redirect(&self, to: [&str; 4], secs: u64, after: u64) -> Result<String> {
-        let starter = if to[3].is_empty() { to[1] } else { to[3] };
-        let to = [to[0], to[1], to[2], starter];
+    /// Waits up to `secs` for a map change and writes `to` over it `after` ms
+    /// on. Says what it replaced, its own timings and when the load showed.
+    pub fn redirect(&self, to: &Reserved, secs: u64, after: u64) -> Result<String> {
+        let starter = if to.starter.is_empty() {
+            to.spot
+        } else {
+            to.starter
+        };
+        let to = [to.map, to.spot, to.event, starter];
         let [map, spot, event] = RESERVED;
         let names = [map, spot, event, NEXT_STARTER];
         let locate = || -> Result<Vec<(u64, usize)>> {
@@ -45,42 +55,28 @@ impl<M: Memory> Dev<M> {
                 bail!("no map change reserved in {secs} s");
             }
         }
-        let seen = start.elapsed();
+        let (reserved, seen) = (Instant::now(), start.elapsed());
         // The rescue's `armed` word, which the hook's map load sets.
         let armed_at = self
             .main
             .shared(offset_of!(Shared, rescue) + offset_of!(Watch, armed));
-        let armed = |g: &M| g.u32(armed_at).map(|a| a != 0);
-        let armed_then = armed(&self.game)?;
-        let mut marks = vec![];
-        let mut was_armed = armed_then;
+        let armed_then = self.game.u32(armed_at)? != 0;
         // The rescue's copy, which Link's update makes once it sees the
         // reserve (and the map load, which `armed` marks).
-        let (pending_at, _) =
-            live::locate(&self.game, self.global, PENDING_MAP.id()).map(|(_, a, len)| (a, len))?;
-        let pending = |g: &M| g.read(pending_at, 1).map(|b| b[0] != 0);
-        let mut was_pending = pending(&self.game)?;
-        if was_pending {
-            marks.push("pending already at the reserve".into());
+        let (_, pending_at, _) = live::locate(&self.game, self.global, PENDING_MAP.id())?;
+        let mut marks = Marks {
+            pending: (pending_at, self.game.read(pending_at, 1)?[0] != 0),
+            armed: (armed_at, armed_then),
+            said: vec![],
+        };
+        if marks.pending.1 {
+            marks.said.push("pending already at the reserve".into());
         }
-        while start.elapsed() - seen < Duration::from_millis(after) {
-            if !was_pending && pending(&self.game)? {
-                was_pending = true;
-                marks.push(format!(
-                    "pending at +{} ms",
-                    (start.elapsed() - seen).as_millis()
-                ));
-            }
-            if !was_armed && armed(&self.game)? {
-                was_armed = true;
-                marks.push(format!(
-                    "armed at +{} ms",
-                    (start.elapsed() - seen).as_millis()
-                ));
-            }
+        while reserved.elapsed() < Duration::from_millis(after) {
+            marks.look(&self.game, reserved)?;
         }
         let was: Vec<String> = (at.iter())
-            .map(|&(a, len)| self.game.read(a, len).map(|b| text(&b)))
+            .map(|&(a, len)| (self.game.read(a, len)).map(|b| live::cstr(&b).into_owned()))
             .collect::<Result<_>>()?;
         // The waits are long: a reload moves the names, and the game may
         // have used the reserve, which a late write would make again.
@@ -100,29 +96,13 @@ impl<M: Memory> Dev<M> {
                 self.game.write(a, &bytes)?;
             }
         }
-        let wrote = start.elapsed() - seen;
+        let wrote = reserved.elapsed();
         let mut used = false;
-        while start.elapsed() - seen < Duration::from_secs(15) {
-            if !was_pending && pending(&self.game)? {
-                was_pending = true;
-                marks.push(format!(
-                    "pending at +{} ms",
-                    (start.elapsed() - seen).as_millis()
-                ));
-            }
-            if !was_armed && armed(&self.game)? {
-                was_armed = true;
-                marks.push(format!(
-                    "armed at +{} ms",
-                    (start.elapsed() - seen).as_millis()
-                ));
-            }
+        while reserved.elapsed() < Duration::from_secs(15) {
+            marks.look(&self.game, reserved)?;
             if !used && self.game.read(at[0].0, 1)?[0] == 0 {
                 used = true;
-                marks.push(format!(
-                    "emptied at +{} ms",
-                    (start.elapsed() - seen).as_millis()
-                ));
+                (marks.said).push(format!("emptied at +{} ms", reserved.elapsed().as_millis()));
             }
         }
         Ok(format!(
@@ -130,14 +110,34 @@ impl<M: Memory> Dev<M> {
             was.join(" / "),
             seen.as_millis(),
             wrote.as_millis(),
-            marks.join(", ")
+            marks.said.join(", ")
         ))
     }
 }
 
-fn text(bytes: &[u8]) -> String {
-    let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
-    String::from_utf8_lossy(&bytes[..end]).into()
+/// What a redirect's looks saw the game do after the reserve, and when.
+struct Marks {
+    /// Where the rescue's copy of the map change is, and whether it was seen.
+    pending: (u64, bool),
+    /// Where the rescue's `armed` word is, and whether it was seen set.
+    armed: (u64, bool),
+    said: Vec<String>,
+}
+
+impl Marks {
+    /// Note what showed up, timed from the reserve at `since`.
+    fn look(&mut self, mem: &impl Memory, since: Instant) -> Result<()> {
+        let now = || since.elapsed().as_millis();
+        if !self.pending.1 && mem.read(self.pending.0, 1)?[0] != 0 {
+            self.pending.1 = true;
+            self.said.push(format!("pending at +{} ms", now()));
+        }
+        if !self.armed.1 && mem.u32(self.armed.0)? != 0 {
+            self.armed.1 = true;
+            self.said.push(format!("armed at +{} ms", now()));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -172,6 +172,25 @@ mod tests {
     }
 
     #[test]
+    fn a_look_marks_each_thing_once() {
+        let fake = Fake::new(vec![(0x100, vec![1]), (0x200, vec![0; 4])]);
+        let mut marks = Marks {
+            pending: (0x100, false),
+            armed: (0x200, false),
+            said: vec![],
+        };
+        let since = Instant::now();
+        marks.look(&fake, since).unwrap();
+        fake.write(0x200, &[1]).unwrap();
+        marks.look(&fake, since).unwrap();
+        marks.look(&fake, since).unwrap();
+        let said: Vec<_> = (marks.said.iter())
+            .map(|m| m.split_once(" at +").unwrap().0)
+            .collect();
+        assert_eq!(said, ["pending", "armed"]);
+    }
+
+    #[test]
     fn a_reserve_the_game_took_during_the_wait_isnt_written_over() {
         let [map, spot, event] = RESERVED;
         let names = [map, spot, event, NEXT_STARTER, PENDING_MAP];
@@ -190,8 +209,13 @@ mod tests {
             global: 0x1000,
             ..Dev::unchecked(game, main)
         };
-        let to = ["FakeVillage", "FakeGate", "", ""];
-        assert!(dev.redirect(to, 1, 0).is_err());
+        let to = Reserved {
+            map: "FakeVillage",
+            spot: "FakeGate",
+            event: "",
+            starter: "",
+        };
+        assert!(dev.redirect(&to, 1, 0).is_err());
         assert_eq!(dev.game.fake.read(reserve, 1).unwrap(), [0]);
     }
 }

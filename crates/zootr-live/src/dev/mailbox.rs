@@ -97,7 +97,7 @@ impl std::error::Error for Declined {}
 
 /// What a request the event manager answered 0 to did: it answers so only
 /// when it queues nothing.
-pub(super) const UNANSWERED: &str = "sent, but the event manager answered 0";
+const UNANSWERED: &str = "sent, but the event manager answered 0";
 
 /// What's left to say of a request that wasn't answered or taken back.
 const MAYBE: &str = "it may still take effect";

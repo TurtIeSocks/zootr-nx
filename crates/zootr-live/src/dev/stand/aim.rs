@@ -15,6 +15,7 @@ use crate::live::Memory;
 use crate::nav::here;
 use crate::target::Target;
 use zootr_derive::nav::bounds::Sight;
+use zootr_derive::nav::graph::Graph;
 use zootr_game::placed;
 use zootr_game::placed::{Placement, Pose};
 
@@ -101,7 +102,7 @@ impl Aim {
             asked_for => {
                 let floor = |under| {
                     let level = here::level(dev, romfs, game)?;
-                    Ok((level.graph().floor_under(under, DOWN, |_| true)).map(|s| s.at[1]))
+                    Ok(floor_at(&level.graph(), under))
                 };
                 let at = asked(&placed.name, &pose, asked_for, body, floor)
                     .with_context(|| format!("{} {target}", asked_for.words()))?;
@@ -120,6 +121,17 @@ impl Aim {
             },
         })
     }
+}
+
+/// Just under the body of a thing standing at `at`, where the floor under
+/// it is looked for from.
+pub(super) fn under(at: [f32; 3], body: Body) -> [f32; 3] {
+    [at[0], at[1] + body.min[1] - 0.05, at[2]]
+}
+
+/// The height of `graph`'s floor under `p`, no further than [`DOWN`] down.
+pub(super) fn floor_at(graph: &Graph, p: [f32; 3]) -> Option<f32> {
+    graph.floor_under(p, DOWN, |_| true).map(|s| s.at[1])
 }
 
 /// The red ice `thing`, standing at `at`, is frozen in, while it stands: it

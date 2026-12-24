@@ -9,7 +9,7 @@ use std::time::Instant;
 use anyhow::{Result, bail};
 
 use super::{BEAT, CALM};
-use crate::dev::{Dev, EVENT_PLAYING, NOT_TAKEN, Place};
+use crate::dev::{Dev, EventPlaying, NotTaken, Place};
 use crate::live;
 use crate::play::Input;
 use zootr_game::known::{MapName, Name, field, map};
@@ -25,7 +25,7 @@ pub(super) fn calmly<T>(
 ) -> Result<T> {
     for _ in 0..AGAIN {
         match ask() {
-            Err(e) if format!("{e:#}").contains(EVENT_PLAYING) => calm()?,
+            Err(e) if e.is::<EventPlaying>() => calm()?,
             done => return done,
         }
     }
@@ -68,7 +68,7 @@ pub(in crate::sweep) fn teleport<I: Input>(
     let start = Instant::now();
     loop {
         match calmly(|| dev.go_as(place, child), || quiet(dev, &mut *input)) {
-            Err(e) if format!("{e:#}").contains(NOT_TAKEN) && start.elapsed() < CALM => sleep(BEAT),
+            Err(e) if e.is::<NotTaken>() && start.elapsed() < CALM => sleep(BEAT),
             done => return done.map(drop),
         }
     }
@@ -128,7 +128,7 @@ mod tests {
             || {
                 asks += 1;
                 match asks {
-                    1 | 2 => Err(anyhow::anyhow!("refused: {EVENT_PLAYING}")),
+                    1 | 2 => Err(anyhow::Error::new(EventPlaying).context("refused")),
                     _ => Ok(asks),
                 }
             },

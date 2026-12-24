@@ -45,7 +45,7 @@ impl Dev {
     /// Link's map and, in a dungeon, his room: [`Self::here`] without
     /// asking the hook where he stands.
     pub fn map_room(&self) -> Result<(String, Option<i32>)> {
-        let map = self.state()?.map;
+        let map = self.map()?;
         let room = self.room(&map)?;
         Ok((map, room))
     }

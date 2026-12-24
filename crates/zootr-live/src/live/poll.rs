@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use anyhow::Result;
 
-use super::{BURST, Game, Memory, Value, WINDOW, changes, keys_of, manager, values};
+use super::{BURST, Game, Memory, Value, WINDOW, changes, cstr, keys_of, manager, values};
 use zootr_game::gamedata::GameData;
 use zootr_game::saved;
 use zootr_game::savefile::{self, Change};
@@ -111,11 +111,7 @@ pub fn words(values: &[Value]) -> HashMap<u32, u32> {
 pub fn texts(values: &[Value]) -> HashMap<u32, String> {
     (values.iter())
         .filter(|v| v.kind == "String64")
-        .filter_map(|v| {
-            let b = v.items.first()?;
-            let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
-            Some((v.hash, String::from_utf8_lossy(&b[..end]).into_owned()))
-        })
+        .filter_map(|v| Some((v.hash, cstr(v.items.first()?).into_owned())))
         .collect()
 }
 

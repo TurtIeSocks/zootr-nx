@@ -72,8 +72,8 @@ impl<M: Memory> Dev<M> {
     /// the grid gives: the guards' quest moved on while they're still on
     /// watch, and the Haunted Wasteland's gate open. A take leaves both.
     fn card_follows(&self) -> Result<()> {
-        let saved = self.value(&steps::saved(guards::CHALLENGE))?;
-        let at = u32::from_le_bytes(saved[..4].try_into()?);
+        let saved = live::hash(&steps::saved(guards::CHALLENGE))?;
+        let at = u32::from_le_bytes(self.word(saved)?);
         if CLEARED.still_before(at) {
             self.step(guards::CHALLENGE.get(), CLEARED.name())?;
         }

@@ -26,7 +26,7 @@ use ounce_romfs::Romfs;
 use zootr_game::gamedata::GameData;
 
 /// How near Link stands for a slash, flat, in m: the Kokiri Sword's reach.
-pub const REACH: f32 = 1.2;
+const REACH: f32 = 1.2;
 /// How long ZL is held to lock on before the swing, in s.
 const LOCK: f32 = 0.3;
 /// How long to keep reading after the last step, in s.
@@ -34,7 +34,7 @@ const SETTLE: f32 = 1.0;
 
 /// A slash's control steps: a lock on with ZL, then Y swings, ZL held
 /// throughout.
-pub fn steps() -> Vec<Step> {
+pub(super) fn steps() -> Vec<Step> {
     let hold = |b: &str, s| Step::Hold(b.into(), s);
     vec![hold("ZL", LOCK), hold("ZL+Y", 0.2), hold("ZL", 0.6)]
 }
@@ -141,11 +141,7 @@ pub fn slash<M: Memory, I: Input>(
     let changes = watch.changes()?;
     let (there, now) = life(dev, hash)?;
     let reload = evidence::reloaded(dev, &map)?;
-    let flags: Vec<_> = evidence::flags(&changes).into_iter().cloned().collect();
-    let others: Vec<_> = (changes.iter())
-        .filter(|c| c.turned_on().is_none())
-        .cloned()
-        .collect();
+    let (flags, changed) = evidence::split(&changes);
     Ok(Fought {
         r#move: Move::Slash,
         target: hash,
@@ -155,8 +151,8 @@ pub fn slash<M: Memory, I: Input>(
         there: reload.is_none().then_some(there),
         reload,
         hearts: (hearts, dev.hearts()?),
-        flags: evidence::lines(&flags),
-        changed: evidence::lines(&others),
+        flags,
+        changed,
     })
 }
 

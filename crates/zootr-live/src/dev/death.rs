@@ -4,11 +4,11 @@
 //! its menu.
 
 use std::fmt;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Result, ensure};
 
-use super::Dev;
+use super::{Dev, wait_until};
 use crate::live::Memory;
 
 /// How long a bottled fairy gets to bring him back: his hearts were back
@@ -65,14 +65,7 @@ impl<M: Memory> Dev<M> {
 
 /// Whether `dead` holds at every look, one a `tick`, for `within`.
 fn stays(within: Duration, tick: Duration, mut dead: impl FnMut() -> Result<bool>) -> Result<bool> {
-    let start = Instant::now();
-    while dead()? {
-        if start.elapsed() >= within {
-            return Ok(true);
-        }
-        std::thread::sleep(tick);
-    }
-    Ok(false)
+    Ok(!wait_until(|| Ok(!dead()?), within, tick)?)
 }
 
 #[cfg(test)]

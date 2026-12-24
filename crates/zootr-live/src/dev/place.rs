@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use zootr_game::known::actor;
-use zootr_game::placed::{ADULT, CHILD};
+use zootr_game::placed::{ADULT, CHILD, Placement};
 use zootr_game::{placed, world};
 
 /// A map and an arrival point in it, written `MAP/SPOT`.
@@ -127,11 +127,15 @@ pub fn way_to(romfs: &Romfs, place: &Place) -> Result<Way> {
 
 /// Where each arrival point in `map` is, by its spot's name.
 pub fn spots(romfs: &Romfs, map: &str) -> Result<HashMap<String, [f32; 3]>> {
-    Ok(placed::placements_in(romfs, map)?
-        .into_iter()
+    Ok(spots_of(&placed::placements_in(romfs, map)?))
+}
+
+/// [`spots`] among a map's placements, already read.
+pub(super) fn spots_of(placed: &[Placement]) -> HashMap<String, [f32; 3]> {
+    (placed.iter())
         .filter(|p| p.name == **actor::START_POS)
-        .filter_map(|p| Some((p.label?, p.pose.at)))
-        .collect())
+        .filter_map(|p| Some((p.label.clone()?, p.pose.at)))
+        .collect()
 }
 
 /// The other age's version of `map`, when it has one. An alternative map has
@@ -156,16 +160,9 @@ pub fn other_age(
     link: [f32; 3],
     spots: &HashMap<String, [f32; 3]>,
 ) -> Option<Place> {
-    let away = |p: &Place| {
-        spots
-            .get(&p.spot)
-            .map_or(f32::INFINITY, |&at| dist(at, link))
-    };
-    twin(map, child)
-        .and_then(|twin| {
-            (places.iter().filter(|p| p.map == twin)).min_by(|a, b| away(a).total_cmp(&away(b)))
-        })
-        .cloned()
+    let twin = twin(map, child)?;
+    let there = places.iter().filter(|p| p.map == twin);
+    nearest_first(there, spots, link).first().copied().cloned()
 }
 
 /// `arrivals` by where `spots` puts each, the nearest `at` first. One
@@ -175,11 +172,7 @@ pub fn nearest_first<'a>(
     spots: &HashMap<String, [f32; 3]>,
     at: [f32; 3],
 ) -> Vec<&'a Place> {
-    let away = |a: &Place| {
-        (spots.get(&a.spot)).map_or(f32::INFINITY, |s| {
-            (0..3).map(|i| (s[i] - at[i]).powi(2)).sum::<f32>()
-        })
-    };
+    let away = |a: &Place| (spots.get(&a.spot)).map_or(f32::INFINITY, |&s| dist(s, at));
     let mut sorted: Vec<&Place> = arrivals.into_iter().collect();
     sorted.sort_by(|a, b| away(a).total_cmp(&away(b)));
     sorted

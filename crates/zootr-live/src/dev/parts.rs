@@ -8,13 +8,13 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::vec3::flat;
+use ounce_formats::vec3::{dist, flat};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::place::nearest_first;
+use super::Place;
+use super::place::{nearest_first, spots_of};
 use super::stand::Spot;
-use super::{Place, spots as spots_in};
 use zootr_game::placed::{self, Placement};
 use zootr_game::warp::{self, Side};
 use zootr_logic::area_volumes::Regions;
@@ -204,7 +204,7 @@ fn landings(
         false => (doors.to_vec(), usize::MAX),
     };
     if let Some(at) = middle {
-        let away = |d: &Beside| (0..3).map(|i| (d.at[i] - at[i]).powi(2)).sum::<f32>();
+        let away = |d: &Beside| dist(d.at, at);
         by.sort_by(|a, b| away(a).total_cmp(&away(b)));
     }
     (by.iter())
@@ -266,10 +266,12 @@ pub fn parts(
         .collect();
     maps.extend(alternatives);
     let placed = placed::placed_by_map(romfs, |rel| maps.contains(placed::map_of(rel)))?;
-    let mut spots: HashMap<&str, HashMap<String, [f32; 3]>> = HashMap::new();
-    for m in &maps {
-        spots.insert(m, spots_in(romfs, m)?);
-    }
+    let spots: HashMap<&str, HashMap<String, [f32; 3]>> = (maps.iter())
+        .map(|m| {
+            let here = placed.get(m).map(Vec::as_slice).unwrap_or_default();
+            (m.as_str(), spots_of(here))
+        })
+        .collect();
     let on = |map: &str| -> Vec<&Place> { places.iter().filter(|p| p.map == map).collect() };
     let mut out = vec![];
     let mut push = |area: &Area, map: &str, room: Option<u32>, label: String, l: Vec<Landing>| {

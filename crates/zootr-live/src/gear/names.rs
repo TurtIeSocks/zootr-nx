@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+use clap::ValueEnum;
 use serde::Serialize;
 
 use super::named;
@@ -177,7 +178,7 @@ pub(super) fn already_on(names: &[ItemName], ring: Option<Weapon>) -> Option<Wea
 fn aimable(typed: &str, names: &[ItemName]) -> Result<Weapon, Refused> {
     weapons(names).next().ok_or_else(|| Refused::Unaimed {
         item: typed.into(),
-        aimed: (Weapon::ALL.iter())
+        aimed: (Weapon::value_variants().iter())
             .map(|w| w.item().get().to_owned())
             .collect(),
     })

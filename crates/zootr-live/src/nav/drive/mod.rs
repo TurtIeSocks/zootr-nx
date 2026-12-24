@@ -10,7 +10,7 @@ use ounce_formats::vec3::flat;
 
 use super::shove::{LEVEL, Shove, rise};
 use super::went::{Done, Reason, Went};
-use crate::dev::{Dev, State};
+use crate::dev::{Dev, State, wait_until};
 use crate::live::Memory;
 use crate::play::Input;
 use zootr_derive::nav::clockwise;
@@ -383,16 +383,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
 
     /// Wait up to `wait` for the game's state to answer `yes`.
     pub(super) fn watch(&self, yes: impl Fn(&State) -> bool) -> Result<bool> {
-        let start = Instant::now();
-        loop {
-            if yes(&self.sense.state()?) {
-                return Ok(true);
-            }
-            if start.elapsed() >= self.wait {
-                return Ok(false);
-            }
-            sleep(TICK);
-        }
+        wait_until(|| Ok(yes(&self.sense.state()?)), self.wait, TICK)
     }
 
     /// One push toward a clock hour from Link's facing, for `secs`.

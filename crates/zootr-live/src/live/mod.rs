@@ -3,6 +3,7 @@
 //! Reading the table is here; `game` attaches to the running game and `poll`
 //! watches it for changes.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -404,6 +405,12 @@ fn text(kind: &str, b: &[u8]) -> Vec<u8> {
     b[..end.unwrap_or(b.len())].to_vec()
 }
 
+/// The text in `b` up to its first NUL, or all of it without one.
+pub(crate) fn cstr(b: &[u8]) -> Cow<'_, str> {
+    let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
+    String::from_utf8_lossy(&b[..end])
+}
+
 fn show(gd: &GameData, kind: &str, b: &[u8]) -> String {
     let text = value::decode(gd, kind, b);
     match value::input(kind) {
@@ -476,13 +483,15 @@ mod setting;
 pub mod snap;
 pub mod swim;
 
+pub(crate) use bridge::hex;
 pub use bridge::{Bridge, CLOSED, FULL, GONE, PATIENCE, Refused, Unanswered};
 pub use deadline::{Deadline, GRACE, OutOfTime, is_final};
 pub use exps::{ExpOp, exp_ops, flags};
 pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported, never_attaches};
 // A name's hash is GameData's own: the crates below read it too.
 pub use lookup::{
-    Places, Unheld, bools, inline, locate, nonzero, read, read_as, set, value, value_with, write_as,
+    Places, Unheld, bools, held_bools, inline, locate, nonzero, read, read_as, set, value,
+    value_with, write_as,
 };
 pub use poll::{Baseline, Noise, Poll, texts, words};
 pub use setting::{Failed, Set, set_named};

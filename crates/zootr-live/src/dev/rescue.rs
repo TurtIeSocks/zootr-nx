@@ -7,7 +7,7 @@ use std::mem::offset_of;
 use anyhow::Result;
 use serde::Serialize;
 use zootr_hook::Shared;
-use zootr_hook::rescue::Watch;
+use zootr_hook::rescue::{Stage, Watch};
 
 use super::Dev;
 use crate::live::{Memory, Unheld};
@@ -49,9 +49,9 @@ impl<M: Memory> Dev<M> {
 impl fmt::Display for Rescue {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let running = match self.stage {
-            0 => "",
-            1 | 2 => ", sending Link back",
-            3 => ", waiting for Link to arrive",
+            s if s == Stage::None as u32 => "",
+            s if s == Stage::Last as u32 || s == Stage::Start as u32 => ", sending Link back",
+            s if s == Stage::Sent as u32 => ", waiting for Link to arrive",
             _ => ", telling Link",
         };
         write!(

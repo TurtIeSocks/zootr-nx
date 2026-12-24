@@ -9,7 +9,7 @@ use std::mem::offset_of;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 use zootr_hook::layout::At;
 use zootr_hook::layout::world::EventManager;
@@ -74,12 +74,12 @@ pub use give::Ungiven;
 use give::{Grant, KeyCounter, Named, grants, key_counter, levels, named, plan_give};
 pub use hide::Near;
 pub use land::NEVER_LANDED;
+use mailbox::SWAP_WAIT;
 pub use mailbox::{Declined, EVENT_PLAYING, EventPlaying, Request, Unpicked};
-use mailbox::{SWAP_WAIT, UNANSWERED};
 pub use place::{
     Place, UnknownPlace, Way, known, nearest_first, other_age, places, spots, twin, way_to,
 };
-pub use redirect::REDIRECT_WAIT;
+pub use redirect::{REDIRECT_WAIT, Reserved};
 pub use setup::{
     APPLY, Applied, Goal, Halted, NoSpot, Value, goal_line, near, refusals, refused, value,
     value_shown,
@@ -123,6 +123,18 @@ pub struct State {
 /// How [`Dev::go_as`] fails when the game ignores the teleport, as it
 /// does right after a save loads.
 pub const NOT_TAKEN: &str = "the game didn't take the teleport";
+
+/// The failure [`NOT_TAKEN`] words, with the place asked for.
+#[derive(Debug)]
+pub struct NotTaken(String);
+
+impl fmt::Display for NotTaken {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{NOT_TAKEN} to {}", self.0)
+    }
+}
+
+impl std::error::Error for NotTaken {}
 
 /// The running game, with our hook in it.
 pub struct Dev<M = Game> {
@@ -239,9 +251,7 @@ impl<M: Memory> Dev<M> {
 
     /// The item the last get window named, until another names one.
     pub fn shown(&self) -> Result<String> {
-        let shown = self.value(SHOWN)?;
-        let shown = shown.split(|&b| b == 0).next().unwrap_or_default();
-        Ok(String::from_utf8_lossy(shown).into())
+        Ok(live::cstr(&self.value(SHOWN)?).into())
     }
 
     /// The shelf spot a shop's cursor points at, -1 before a first look.
@@ -325,7 +335,7 @@ impl<M: Memory> Dev<M> {
     /// that names no age (a dungeon) keeps Link's unless `child` says.
     /// A teleport the event manager answers 0 to leaves Link where he is,
     /// and an age switch's flag flipped (the hook keeps it), so the flag
-    /// goes back and it fails as [`NOT_TAKEN`].
+    /// goes back and it fails as [`NotTaken`].
     pub fn go_as(&self, place: &Place, child: Option<bool>) -> Result<&'static str> {
         self.arrive(place, child, None)
     }
@@ -344,14 +354,15 @@ impl<M: Memory> Dev<M> {
             Some(child) if child != was => Request::Age(place.clone(), arrive),
             _ => Request::Teleport(place.clone(), arrive),
         };
-        let done = self.ask(&request)?;
-        if done == UNANSWERED {
-            if matches!(request, Request::Age(..)) {
-                self.write(saved::CHILDHOOD, was)?;
+        match self.ask_run(&request) {
+            Err(e) if e.is::<Declined>() => {
+                if matches!(request, Request::Age(..)) {
+                    self.write(saved::CHILDHOOD, was)?;
+                }
+                Err(NotTaken(place.to_string()).into())
             }
-            bail!("{NOT_TAKEN} to {place}");
+            done => done,
         }
-        Ok(done)
     }
 
     /// Give Link `count` of what `word` names, as `zootr give` does. A
@@ -407,7 +418,7 @@ impl<M: Memory> Dev<M> {
     /// ([`give::key_counter`]).
     pub fn give_item(&self, gd: &GameData, item: &ItemName, count: i32) -> Result<()> {
         let grants = plan_give(gd, item, count)?;
-        let counter = key_counter(&self.state()?.map, item);
+        let counter = key_counter(&self.map()?, item);
         let before = match &counter {
             Some(KeyCounter::Small(name)) => self.int(name)?,
             _ => 0,
@@ -423,9 +434,16 @@ impl<M: Memory> Dev<M> {
         live::set(&self.game, self.global, live::hash(&name)?, &value)
     }
 
+    /// The first four bytes of the value `hash` names.
+    fn word(&self, hash: u32) -> Result<[u8; 4]> {
+        let value = live::value(&self.game, self.global, hash)?;
+        let word = value.first_chunk().copied();
+        word.with_context(|| format!("{hash:#010x} is no four-byte value"))
+    }
+
     /// The Int named `name`.
     fn int(&self, name: &str) -> Result<i32> {
-        Ok(i32::from_le_bytes(self.value(name)?[..4].try_into()?))
+        Ok(i32::from_le_bytes(self.word(live::hash(name)?)?))
     }
 
     /// One of an item a seed deals, as a chest gives it: a progressive
@@ -510,8 +528,8 @@ impl<M: Memory> Dev<M> {
     fn given(&self) -> Result<Option<ItemName>> {
         let at = self.mailbox() + offset_of!(Mailbox, arrive) as u64;
         let raw = self.game.read(at, NAME)?;
-        let name = raw.split(|&b| b == 0).next().unwrap_or_default();
-        Ok((!name.is_empty()).then(|| ItemName::of(&String::from_utf8_lossy(name))))
+        let name = live::cstr(&raw);
+        Ok((!name.is_empty()).then(|| ItemName::of(&name)))
     }
 
     /// Show `shown`'s banner: write the GameData its words read, then ask
@@ -564,6 +582,12 @@ impl fmt::Display for StillBusy {
 }
 
 impl std::error::Error for StillBusy {}
+
+/// A point as `x,y,z`, to a hundredth: [`zootr_game::checks::xyz`] with one
+/// digit more.
+fn xyz_fine(at: [f32; 3]) -> String {
+    format!("{:.2},{:.2},{:.2}", at[0], at[1], at[2])
+}
 
 /// Poll `busy` every `tick` until it's false, or fail with [`StillBusy`]
 /// after `limit`.
@@ -708,7 +732,7 @@ pub(crate) mod tests {
         for answer in answers {
             let err = answer.unwrap_err();
             assert!(!err.is::<Landed>(), "{err:#}");
-            assert_eq!(err.to_string(), UNANSWERED);
+            assert!(err.is::<Declined>(), "{err:#}");
         }
     }
 

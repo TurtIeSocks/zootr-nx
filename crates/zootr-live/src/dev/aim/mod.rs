@@ -21,13 +21,14 @@ use std::path::Path;
 use std::thread::sleep;
 use std::time::Instant;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Result, bail, ensure};
+use clap::ValueEnum;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::Dev;
-use super::camera::{turn_to, view};
+use super::camera::{camera, turn_to, view};
 use super::evidence::{self, Watch, Which};
 use crate::gear;
 use crate::live::{Memory, actors};
@@ -36,6 +37,7 @@ use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use crate::target::Target;
 pub use miss::Miss;
+use zootr_game::checks::xyz;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ActorName, ItemName, actor, item};
 use zootr_game::saved::RETICLE;
@@ -63,15 +65,6 @@ pub enum Weapon {
 }
 
 impl Weapon {
-    pub(crate) const ALL: [Weapon; 6] = [
-        Weapon::Bow,
-        Weapon::Hookshot,
-        Weapon::Longshot,
-        Weapon::Slingshot,
-        Weapon::Boomerang,
-        Weapon::DinsFire,
-    ];
-
     /// Its name in the ZR item's Enum ([`gear::on_zr`]).
     fn ring(self) -> &'static str {
         match self {
@@ -86,7 +79,8 @@ impl Weapon {
 
     /// The one the ZR item's Enum names `name`.
     pub(crate) fn on_ring(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|w| w.ring() == name)
+        let mut all = Self::value_variants().iter().copied();
+        all.find(|w| w.ring() == name)
     }
 
     /// The item to give and equip it by.
@@ -238,8 +232,7 @@ impl fmt::Display for Aimed {
             (None, true) => "hit",
             (None, false) => "no sign of a hit",
         };
-        let [x, y, z] = self.target;
-        writeln!(f, "aim {:?} at {x:.1},{y:.1},{z:.1}: {word}", self.item)?;
+        writeln!(f, "aim {:?} at {}: {word}", self.item, xyz(self.target))?;
         write!(
             f,
             "look {:.1} deg up, {:.1} deg off in pitch and {:.1} in yaw after {} turns",
@@ -282,7 +275,7 @@ fn flew(tip: &ActorName, scene: &[actors::Actor]) -> bool {
 /// the Longshot given over the Hookshot left the Items page's cursor on
 /// the Deku Nuts, and the next give moved it to the Longshot (other
 /// machine, 2026-12-02).
-pub fn equip<M: Memory, I: Input>(
+fn equip<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
@@ -311,7 +304,8 @@ pub(crate) fn equip_with<M: Memory, I: Input>(
 
 /// The weapon `item` is, if any.
 pub fn weapon(item: &ItemName) -> Option<Weapon> {
-    Weapon::ALL.into_iter().find(|w| w.item() == item)
+    let mut all = Weapon::value_variants().iter().copied();
+    all.find(|w| w.item() == item)
 }
 
 /// Aim `item` at `target` and fire, with the item put on ZR first unless
@@ -340,9 +334,7 @@ pub fn aim<M: Memory, I: Input>(
         (None, Some(held)) => held,
         (None, None) => bail!("ZR holds nothing that fires: put a weapon on it first"),
     };
-    let camera = evidence::named(dev, actor::PLAYER_CAMERA)?
-        .context("no camera actor in the game")?
-        .at;
+    let camera = camera(dev)?;
     // Facing it first: the aim turns Link to the camera's yaw, and a big
     // turn by the stick alone swings the camera round him. A spell needs
     // no more.
@@ -480,7 +472,7 @@ mod tests {
 
     #[test]
     fn each_weapon_is_known_by_its_ring_name() {
-        for w in Weapon::ALL {
+        for &w in Weapon::value_variants() {
             assert_eq!(Weapon::on_ring(w.ring()), Some(w));
         }
         assert_eq!(Weapon::on_ring("Empty"), None);
@@ -492,7 +484,7 @@ mod tests {
             .info(&zootr_game::saved::ZR_ADULT.to_string())
             .unwrap()
             .choices;
-        for w in Weapon::ALL {
+        for &w in Weapon::value_variants() {
             assert!(names.iter().any(|n| n == w.ring()), "{w:?}");
         }
     }

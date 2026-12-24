@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use zootr_hook::{Shared, overlay, switches};
 
-use super::{Dev, StillBusy, TICK, wait_while};
+use super::{Dev, StillBusy, Switch, TICK, wait_while};
 use crate::live::Memory;
 
 /// How long a kill in the switches word gets to be taken: Link updates many
@@ -28,22 +28,23 @@ pub struct Switches {
 }
 
 impl Switches {
-    const BITS: [u32; 3] = [switches::HEALTH, switches::MAGIC, switches::RESOURCES];
-
     /// The word the hook reads.
     pub fn word(self) -> u32 {
-        let on = [self.health, self.magic, self.resources];
-        (Self::BITS.iter().zip(on))
-            .filter(|(_, on)| *on)
-            .fold(0, |word, (bit, _)| word | bit)
+        let on = [
+            (Switch::Health, self.health),
+            (Switch::Magic, self.magic),
+            (Switch::Resources, self.resources),
+        ];
+        (on.iter().filter(|(_, on)| *on)).fold(0, |word, (switch, _)| word | switch.bit())
     }
 
+    /// The switches on in the hook's `word`.
     pub fn from_word(word: u32) -> Self {
-        let [health, magic, resources] = Self::BITS.map(|bit| word & bit != 0);
+        let on = |switch: Switch| word & switch.bit() != 0;
         Self {
-            health,
-            magic,
-            resources,
+            health: on(Switch::Health),
+            magic: on(Switch::Magic),
+            resources: on(Switch::Resources),
         }
     }
 }

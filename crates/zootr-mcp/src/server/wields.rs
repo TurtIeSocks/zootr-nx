@@ -5,6 +5,7 @@ use rmcp::model::CallToolResult;
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
+use zootr_game::checks::xyz;
 use zootr_live::dev::aim::Aimed;
 use zootr_live::dev::ocarina::{self, Played, Song};
 use zootr_live::gear::{self, Wielded};
@@ -109,14 +110,14 @@ fn wield_said(wielded: &Wielded) -> Said {
 /// has no look: Link faced the target and cast it. After a map load nothing
 /// says what came of it.
 fn shot(aimed: &Aimed) -> String {
-    let [x, y, z] = aimed.target;
+    let target = xyz(aimed.target);
     if aimed.item.cast() {
         let word = match (&aimed.reload, aimed.hit()) {
             (Some(why), _) => format!("can't tell: {why}"),
             (None, true) => "hit".into(),
             (None, false) => "no sign of a hit".into(),
         };
-        return format!("cast {:?} facing {x:.1},{y:.1},{z:.1}: {word}", aimed.item);
+        return format!("cast {:?} facing {target}: {word}", aimed.item);
     }
     let fired = match (aimed.item.hook(), aimed.fired) {
         (true, Some(0)) => "never fired".into(),
@@ -135,7 +136,7 @@ fn shot(aimed: &Aimed) -> String {
     let (pitch, yaw) = aimed.off;
     let why = (aimed.why()).map_or_else(String::new, |why| format!(": {why}"));
     format!(
-        "{fired} {:?} at {x:.1},{y:.1},{z:.1}: {word}, the look {pitch:.1} deg off in pitch \
+        "{fired} {:?} at {target}: {word}, the look {pitch:.1} deg off in pitch \
          and {yaw:.1} in yaw{why}",
         aimed.item
     )

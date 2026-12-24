@@ -230,8 +230,13 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         } if !hold.is_empty() => {
             let reader = bounds::Reader::new(romfs.clone(), game_path)?;
             let to = place.parse()?;
-            let arrived =
-                dev::arrive::arrive(game, &reader, &to, near.as_deref(), side, age, &hold)?;
+            let warp = dev::arrive::Warp {
+                near: near.as_deref(),
+                side,
+                age,
+                hold: &hold,
+            };
+            let arrived = dev::arrive::arrive(game, &reader, &to, &warp)?;
             said(&arrived, false)?
         }
         DevCommand::Teleport {
@@ -563,7 +568,15 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             secs,
             after,
             starter,
-        } => game.redirect([&map, &spot, &event, &starter], secs, after)?,
+        } => {
+            let to = dev::Reserved {
+                map: &map,
+                spot: &spot,
+                event: &event,
+                starter: &starter,
+            };
+            game.redirect(&to, secs, after)?
+        }
         DevCommand::Step { challenge, step } => {
             let stepped = game.stepped(&recorder::gamedata(romfs)?, &challenge, &step)?;
             said(&stepped, false)?
@@ -600,10 +613,10 @@ pub(super) fn find(
     text: &str,
     json: bool,
 ) -> Result<()> {
-    use zootr_live::find::{Here, Kind, find};
+    use zootr_live::find::{Kind, LinksMap, find};
     let here = match kind {
         Kind::Thing => (attach(false).and_then(zootr_live::dev::Dev::new))
-            .and_then(|game| Here::read(&game, romfs))
+            .and_then(|game| LinksMap::read(&game, romfs))
             .ok(),
         _ => None,
     };

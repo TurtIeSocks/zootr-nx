@@ -15,7 +15,8 @@ use zootr_seed::map::states::{self, Following};
 /// Where Link is, as the map shows it.
 #[derive(Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct Here {
+#[serde(rename = "Here")]
+pub struct OnMap {
     /// His map, by Banc param name.
     pub map: String,
     /// x, y (up), z in m: the lake and the ranch share Hyrule Field's
@@ -37,7 +38,7 @@ pub struct Here {
 
 impl Dev {
     /// Where Link is on the map `drawn`.
-    pub fn on_map(&self, drawn: &Drawn) -> Result<Here> {
+    pub fn on_map(&self, drawn: &Drawn) -> Result<OnMap> {
         // One question to the hook: the map polls this often.
         let at = self.link()?;
         let (map, room) = self.map_room()?;
@@ -53,7 +54,7 @@ impl Dev {
         if let Some(room) = &room {
             floor = drawn.heights.get(room).map(|f| f.at(at[1]));
         }
-        Ok(Here {
+        Ok(OnMap {
             map,
             at,
             floor,

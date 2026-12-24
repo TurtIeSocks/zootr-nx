@@ -8,7 +8,7 @@ use zootr_game::known::actor;
 use zootr_hook::layout::{At, Field, InRows, Plain, actor as layout};
 
 use super::deadline::or_none;
-use super::{Main, Memory, quad, sized};
+use super::{Main, Memory, cstr, quad, sized};
 
 /// How much of an actor the walk reads.
 const BODY: usize = layout::Actor::PLACEMENT.end();
@@ -110,12 +110,11 @@ pub fn actors(mem: &impl Memory, main: Main) -> Result<Vec<Actor>> {
                 return None;
             };
             let name = name.as_ref()?;
-            let name = name.split(|&c| c == 0).next().unwrap_or_default();
             let ptr = |r: &Option<Vec<u8>>| r.as_ref().map(|v| quad(v, 0)).filter(|&p| p != 0);
             Some((
                 at,
                 b,
-                String::from_utf8_lossy(name).into_owned(),
+                cstr(name).into_owned(),
                 // All ones marks a record no placement made.
                 ptr(hash).filter(|&h| h != u64::MAX),
                 ptr(model),

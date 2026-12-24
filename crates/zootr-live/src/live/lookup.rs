@@ -336,6 +336,12 @@ fn scan(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<HashMap<u32, 
 /// are known: one request over a bridge. A hash the game doesn't hold as a
 /// Bool reads false.
 pub fn bools(mem: &impl Memory, global: u64, hashes: &[u32]) -> Result<Vec<bool>> {
+    let held = held_bools(mem, global, hashes)?;
+    Ok(held.into_iter().map(|on| on == Some(true)).collect())
+}
+
+/// [`bools`], `None` for a hash the game doesn't hold as a Bool.
+pub fn held_bools(mem: &impl Memory, global: u64, hashes: &[u32]) -> Result<Vec<Option<bool>>> {
     nonzero_of(mem, global, hashes, |row| row.1 == "Bool")
 }
 
@@ -343,7 +349,8 @@ pub fn bools(mem: &impl Memory, global: u64, hashes: &[u32]) -> Result<Vec<bool>
 /// zero: [`bools`] for Ints and the rest too. A hash the game doesn't hold
 /// inline reads false.
 pub fn nonzero(mem: &impl Memory, global: u64, hashes: &[u32]) -> Result<Vec<bool>> {
-    nonzero_of(mem, global, hashes, |_| true)
+    let held = nonzero_of(mem, global, hashes, |_| true)?;
+    Ok(held.into_iter().map(|on| on == Some(true)).collect())
 }
 
 /// Whether each of `hashes` held inline in a row `kept` keeps is other
@@ -353,17 +360,14 @@ fn nonzero_of(
     global: u64,
     hashes: &[u32],
     kept: impl Fn(&Row) -> bool,
-) -> Result<Vec<bool>> {
+) -> Result<Vec<Option<bool>>> {
     let value = |row: &'static Row, entry| match row.3 {
         Inline(at, len) if kept(row) => Some((entry + at as u64, len)),
         _ => None,
     };
     let (got, _) = read_checked(mem, global, hashes, value, &[])?;
     Ok((got.into_iter())
-        .map(|g| {
-            g.and_then(|(_, _, b)| b)
-                .is_some_and(|b| b.iter().any(|&b| b != 0))
-        })
+        .map(|g| g.and_then(|(_, _, b)| b).map(|b| b.iter().any(|&b| b != 0)))
         .collect())
 }
 
@@ -617,6 +621,9 @@ mod tests {
         // the manager, the Bool and Int tables' entries): no map again,
         // even for the hash the game doesn't hold.
         assert_eq!(mem.reads(), [Many(4 + 3)]);
+        // An Int and the unknown hash are no Bool, not a Bool that's off.
+        let held = [Some(true), Some(false), Some(true), None, None];
+        assert_eq!(held_bools(&mem, 0x1000, &hashes).unwrap(), held);
     }
 
     #[test]

@@ -27,6 +27,7 @@ pub mod counter;
 mod ice;
 
 pub use aim::{Aim, Planned, Resolved, aim, resolve, warp};
+use aim::{floor_at, under};
 
 /// How far past its body a side warp lands, in m.
 const CLEAR: f32 = 0.6;
@@ -236,10 +237,7 @@ fn asked(
     Ok(match (spot, body) {
         (Spot::Side(side), body) => warp::landing_at(&warp::facing(name, pose), side, ahead(body)),
         (Spot::Top, Some(body)) => top(pose.at, body),
-        (Spot::Below, Some(body)) => {
-            let under = [pose.at[0], pose.at[1] + body.min[1] - 0.05, pose.at[2]];
-            below(pose.at, body, floor(under)?)?
-        }
+        (Spot::Below, Some(body)) => below(pose.at, body, floor(under(pose.at, body))?)?,
         (Spot::Auto, _) => unreachable!("auto is chosen, not asked"),
         (_, None) => unreachable!("aim refuses top and below without a body"),
     })
@@ -380,8 +378,7 @@ pub fn choose(
     spots.extend((sides.into_iter()).map(|(side, p)| (Try::At(Spot::Side(side)), Ok(p))));
     spots.extend(high);
     if let Some(body) = body {
-        let under = [at[0], at[1] + body.min[1] - 0.05, at[2]];
-        let floor = (graph.floor_under(under, DOWN, |_| true)).map(|s| s.at[1]);
+        let floor = floor_at(graph, under(at, body));
         let p = below(at, body, floor).map_err(|e| e.to_string());
         spots.push((Try::At(Spot::Below), p));
     }

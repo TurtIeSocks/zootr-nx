@@ -20,6 +20,7 @@ use crate::live::actors::Hidden;
 use crate::nav::drive::{Drive, Sense};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
+use zootr_game::checks::xyz;
 use zootr_game::gamedata::GameData;
 
 /// How far from the pickup each try starts, in m.
@@ -64,7 +65,7 @@ impl Try {
 
 /// Where a try starts: [`BACK`] m from `target` toward `link`, flat, at the
 /// target's height. Straight behind +Z when he stands on it.
-pub fn start(target: [f32; 3], link: [f32; 3]) -> [f32; 3] {
+fn start(target: [f32; 3], link: [f32; 3]) -> [f32; 3] {
     let (dx, dz) = (link[0] - target[0], link[2] - target[2]);
     let len = dx.hypot(dz);
     let (dx, dz) = match len > 0.1 {
@@ -95,14 +96,13 @@ pub struct Collected {
 
 impl fmt::Display for Collected {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let [x, y, z] = self.at;
         let how = match (&self.reload, self.gone, self.tries.last()) {
             (Some(why), ..) => format!("{why}, so nothing says it went"),
             (None, true, Some(last)) => format!("gone after {last:?}"),
             _ => "still there".to_string(),
         };
         let name = evidence::called(&self.name, self.hash);
-        write!(f, "{name} at {x:.1},{y:.1},{z:.1}: {how}")?;
+        write!(f, "{name} at {}: {how}", xyz(self.at))?;
         write!(f, "\ntried {:?}", self.tries)?;
         for line in &self.flags {
             write!(f, "\nflag {line}")?;

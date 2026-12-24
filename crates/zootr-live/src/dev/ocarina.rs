@@ -18,7 +18,7 @@
 //! puts the ocarina away.
 
 use std::fmt;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::murmur3;
@@ -26,8 +26,8 @@ use serde::{Deserialize, Serialize};
 use zootr_hook::ui::Buttons;
 use zootr_hook::ui::songs::{self, Note, Notes};
 
-use super::Dev;
 use super::evidence::{self, Watch};
+use super::{Dev, wait_until};
 use crate::live::{self, Memory};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
@@ -72,10 +72,10 @@ pub(super) fn tune() -> String {
 /// [`songs::GIVEN_TAKE`], the take the "You played" card replays, as the
 /// hex [`live::set`] writes a Binary from.
 pub(super) fn take() -> String {
-    (songs::GIVEN_TAKE.iter())
+    let bytes: Vec<u8> = (songs::GIVEN_TAKE.iter())
         .flat_map(|w| w.to_le_bytes())
-        .map(|b| format!("{b:02x}"))
-        .collect()
+        .collect();
+    live::hex(&bytes)
 }
 
 /// How long the game gets to close the prompt after the last note.
@@ -255,16 +255,7 @@ fn out<M: Memory>(dev: &Dev<M>) -> Result<bool> {
 
 /// Wait up to `within` for the ocarina to be `want` (out or away).
 fn until<M: Memory>(dev: &Dev<M>, want: bool, within: Duration) -> Result<bool> {
-    let start = Instant::now();
-    loop {
-        if out(dev)? == want {
-            return Ok(true);
-        }
-        if start.elapsed() >= within {
-            return Ok(false);
-        }
-        std::thread::sleep(TICK);
-    }
+    wait_until(|| Ok(out(dev)? == want), within, TICK)
 }
 
 /// Whether the game heard the notes just played, and the changes seen while
@@ -310,7 +301,7 @@ pub fn play<M: Memory, I: Input>(
         Some(notes) => notes,
         None => recorded(dev, gd)?,
     };
-    let map = dev.state()?.map;
+    let map = dev.map()?;
     if !out(dev)? {
         input.press("Left")?;
         if !until(dev, true, OUT)? {
@@ -334,7 +325,7 @@ pub fn play<M: Memory, I: Input>(
     let (registered, mut changes, mut watch) = heard.inspect_err(|_| drop(input.press("B")))?;
     changes.extend(watch.changes()?);
     let (flags, changed) = evidence::split(&changes);
-    let now = dev.state()?.map;
+    let now = dev.map()?;
     Ok(Played {
         song,
         notes: buttons(&notes),

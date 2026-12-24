@@ -12,6 +12,7 @@ use super::timing::timed;
 use super::{Dev, State, Switches};
 use crate::live::Memory;
 use zootr_game::world::Era;
+use zootr_hook::switches;
 
 /// What the game is doing, and the black screen rescue's record when the
 /// seed keeps one.
@@ -58,6 +59,15 @@ pub enum Switch {
 }
 
 impl Switch {
+    /// Its bit in the hook's switches word.
+    pub(super) fn bit(self) -> u32 {
+        match self {
+            Switch::Health => switches::HEALTH,
+            Switch::Magic => switches::MAGIC,
+            Switch::Resources => switches::RESOURCES,
+        }
+    }
+
     fn name(self) -> String {
         let value = self.to_possible_value().expect("no switch is skipped");
         value.get_name().to_owned()
@@ -72,11 +82,7 @@ fn names() -> Vec<String> {
 impl Switches {
     /// The switches `on` names on and the rest off.
     pub fn of(on: &[Switch]) -> Self {
-        Self {
-            health: on.contains(&Switch::Health),
-            magic: on.contains(&Switch::Magic),
-            resources: on.contains(&Switch::Resources),
-        }
+        Self::from_word(on.iter().fold(0, |word, switch| word | switch.bit()))
     }
 
     /// The switches `names` names on and the rest off. Refuses every name
@@ -100,10 +106,11 @@ impl Switches {
 
 impl fmt::Display for Switches {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let held = names()
-            .into_iter()
-            .zip([self.health, self.magic, self.resources]);
-        let on: Vec<_> = held.filter(|(_, on)| *on).map(|(n, _)| n).collect();
+        let word = self.word();
+        let on: Vec<_> = (Switch::value_variants().iter())
+            .filter(|switch| word & switch.bit() != 0)
+            .map(|switch| switch.name())
+            .collect();
         match on.is_empty() {
             true => write!(f, "no switches on"),
             false => write!(f, "on: {}", on.join(", ")),

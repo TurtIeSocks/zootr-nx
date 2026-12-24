@@ -8,7 +8,7 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::{Dev, Place, Request, State, known, other_age, spots, twin};
+use super::{Dev, Place, Request, known, other_age, spots, twin};
 use crate::live::Memory;
 use zootr_game::world::Era;
 
@@ -49,14 +49,14 @@ impl<M: Memory> Dev<M> {
     /// arrives at is refused: the game would sit on a black screen. On one
     /// without (a dungeon, an interior), swap where Link stands.
     pub fn switch_age(&self, romfs: &Romfs, places: &BTreeSet<Place>) -> Result<Aged> {
-        let State { map, child, .. } = self.state()?;
+        let (map, child) = (self.map()?, self.child()?);
         let spots = match twin(&map, child) {
             Some(twin) => spots(romfs, &twin)?,
             None => {
                 let was = self.link()?;
                 let done = self.ask(&Request::AgeHere)?;
                 let moved = dist(was, self.link()?);
-                let child = self.state()?.child;
+                let child = self.child()?;
                 return Ok(Aged::InPlace { done, child, moved });
             }
         };
