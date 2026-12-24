@@ -8,7 +8,7 @@
 use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart};
 
-use crate::flows::{ask_bool, is_local, set_true};
+use crate::flows::{self, ask_bool, set_true};
 use crate::known::{FlowName, actor, entry, flag};
 
 /// The rock circle Kokiri's flow.
@@ -19,15 +19,9 @@ pub(super) const FLOW: &FlowName = actor::NPC_KOKIRI_008_CHILD.flow();
 pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> {
     let first = flow.start(entry::TALK)?;
     let reward = entry::LIFT_ROCK_ALL_BROKEN_TALK.get();
-    let calls_reward = |e: &EventKind| {
-        matches!(e, EventKind::SubFlow { flowchart, entry_point, .. }
-            if is_local(flow, flowchart) && entry_point == reward)
-    };
-    let mut call = (flow.events.iter())
-        .find(|e| calls_reward(&e.kind))
-        .with_context(|| format!("{} never calls its reward talk", flow.name))?
-        .kind
-        .clone();
+    let at = flows::calls(flow, reward).first().copied();
+    let at = at.with_context(|| format!("{} never calls its reward talk", flow.name))?;
+    let mut call = flow.events[at as usize].kind.clone();
     let pay = set_true(flow, paid, None)?;
     call.set_next(Some(pay));
     let call = flow.push(call);
@@ -40,7 +34,7 @@ pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::flows::{self, GAME_DATA};
+    use crate::flows::GAME_DATA;
     use crate::gifts::first_of;
 
     fn switch(flow: &Flowchart, at: u16) -> (String, u16, u16) {
