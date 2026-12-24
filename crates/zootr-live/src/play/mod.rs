@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
+use zootr_game::names::slug;
 use zootr_services::config::Target;
 
 pub mod boot;
@@ -58,23 +59,9 @@ pub fn input(target: &Target, game: Option<&Path>) -> Result<Box<dyn Input + Sen
 /// logs.
 pub fn folder(kind: &str, name: &str) -> Result<PathBuf> {
     let time = jiff::ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S");
-    let slug: String = (name.chars())
-        .map(|c| {
-            if c.is_ascii_alphanumeric() {
-                c.to_ascii_lowercase()
-            } else {
-                '-'
-            }
-        })
-        .collect();
-    let slug = slug
-        .split('-')
-        .filter(|w| !w.is_empty())
-        .collect::<Vec<_>>()
-        .join("-");
     Ok(crate::recorder::logs()?
         .with_file_name(kind)
-        .join(format!("{time}-{slug}")))
+        .join(format!("{time}-{}", slug(name))))
 }
 
 #[cfg(test)]
