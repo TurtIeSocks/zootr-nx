@@ -241,7 +241,7 @@ impl Previews {
             let landed = self.landed(romfs, palette);
             let here = |w: &super::Write| {
                 (landed.iter()).any(|(t, l, redraws)| {
-                    *redraws && std::ptr::eq(*l, w) && super::preview::file_name(t) == name
+                    *redraws && std::ptr::eq(*l, w) && super::preview::unaliased(t) == name
                 })
             };
             let jobs: Vec<_> = (jobs(palette, picked)?.into_iter())
@@ -386,7 +386,7 @@ fn painted_as(name: &str) -> Option<&'static Tex> {
 
 /// The name of the file a model's texture name `name` reads: its own, or
 /// the one the texture table points it at (child Link's hair is Link's).
-pub fn file_name(name: &str) -> &str {
+pub fn unaliased(name: &str) -> &str {
     let aliased = painted_textures()
         .find(|t| (t.copy.as_ref()).is_some_and(|c| c.aliases.iter().any(|(a, _)| *a == name)));
     aliased.and_then(Tex::stem).unwrap_or(name)

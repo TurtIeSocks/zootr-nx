@@ -13,7 +13,7 @@ use roead::sarc::Sarc;
 
 use super::bodies::Bodies;
 use super::files::{EYE_LAYERS, PLAYER_BASE, views};
-use super::preview::file_name;
+use super::preview::unaliased;
 use crate::known::field;
 
 /// One shape as the binary's head lists it.
@@ -76,7 +76,7 @@ pub fn mesh(romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String
         textures.any(|t| t.stem() == Some(albedo))
             || landed
                 .iter()
-                .any(|(t, _, redraws)| *redraws && file_name(t) == albedo)
+                .any(|(t, _, redraws)| *redraws && unaliased(t) == albedo)
     };
     let mut drawn: Vec<Drawn> = Vec::new();
     for (i, path) in view.models().iter().enumerate() {
@@ -208,14 +208,14 @@ fn shapes(data: &[u8], paints: &impl Fn(&str) -> bool) -> Result<Vec<Drawn>> {
         let iris = named("_Iris_", "_Alb").zip(named("_Mask_", "_Gn3"));
         let albedo = (textures.iter())
             .find(|t| is_albedo(t) && Some(*t) != iris.map(|(i, _)| i))
-            .map(|t| file_name(t));
+            .map(|t| unaliased(t));
         out.push(Drawn {
             material: material.name.clone(),
             head: Head {
                 name: shape.name,
                 albedo: albedo.map(Into::into),
                 painted: (albedo.into_iter())
-                    .chain(iris.map(|(albedo, _)| file_name(albedo)))
+                    .chain(iris.map(|(albedo, _)| unaliased(albedo)))
                     .any(paints),
                 iris: iris.map(|(albedo, mask)| Iris {
                     size: (material.params.iter())
