@@ -34,7 +34,7 @@ use crate::shown::Shown;
 use crate::shows::{self, and, by_name, not};
 
 /// One clone: the host it's like, its look's number, and what it draws.
-struct Clone {
+struct Look {
     host: &'static Host,
     actor: String,
     look: usize,
@@ -64,7 +64,7 @@ pub struct Display {
     /// Each placement's BoolExp and its program.
     pub exps: Vec<(String, Vec<Op>)>,
     pub spots: Vec<Spot>,
-    clones: Vec<Clone>,
+    clones: Vec<Look>,
     /// What each item a clone draws shows, read once.
     shown: HashMap<ItemName, Shown>,
     /// Where each copy standing apart from its holder stands, by its hash.
@@ -211,7 +211,7 @@ impl Display {
             .count()
             + 1;
         let actor = format!("{}_Rando{n:03}", host.actor.get());
-        self.clones.push(Clone {
+        self.clones.push(Look {
             host,
             actor: actor.clone(),
             look: n,
