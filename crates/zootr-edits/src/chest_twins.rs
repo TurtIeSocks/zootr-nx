@@ -209,6 +209,16 @@ impl Twins {
     /// Add each twin that copies a scene. Last, so it copies every other
     /// rewrite of its scene.
     pub fn write_pointed(&self, romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+        // A pointed twin calls its opening's entry in whichever chest flow
+        // it lands.
+        let chests = BTreeSet::from_iter(self.openings.iter().map(|o| o.flow.as_str()));
+        for to in chests {
+            let chest = flows::timeline(romfs, to)?;
+            for twin in (self.twins.iter()).filter(|t| matches!(t.kind, Kind::Pointed)) {
+                let entry = &twin.opening.entry;
+                ensure!(chest.entry(entry).is_some(), "{to} lacks {entry}");
+            }
+        }
         self.write(romfs, rewrites, |k| matches!(k, Kind::Pointed))
     }
 
@@ -221,16 +231,6 @@ impl Twins {
             };
             let played = played(model, &twin.base)?;
             let opening = &twin.opening;
-            if matches!(twin.kind, Kind::Pointed) {
-                let flows = (self.openings.iter()).map(|o| o.flow.as_str());
-                for to in BTreeSet::from_iter(flows) {
-                    ensure!(
-                        flows::timeline(romfs, to)?.entry(&opening.entry).is_some(),
-                        "{to} lacks {}",
-                        opening.entry
-                    );
-                }
-            }
             flows::edit(romfs, rewrites, twin.flow(), |f| {
                 let mut setters = vec![played];
                 match &twin.kind {
