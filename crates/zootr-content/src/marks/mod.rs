@@ -9,7 +9,7 @@
 //! check shows the marked cow ([`COW`]), which `cows` points its copies at.
 
 mod lifted;
-pub mod paint;
+mod paint;
 mod shrubs;
 
 pub use lifted::{Dealt, TABLE, dropped, lifts};
@@ -22,10 +22,11 @@ use crate::actors::{CopyFile, Tables, write_clone};
 use crate::checks::{self, GYAML};
 use crate::copies::{lettered, pointed_at};
 use crate::known::{ActorName, Name, actor, field, texture};
+use crate::paint::{Canvas, Upright};
 use crate::paths::{anim_file, model_file};
 use crate::rsdb::Tags;
 use crate::textures;
-use paint::{Canvas, Mark, Upright};
+use paint::Mark;
 
 /// How a model's copy is painted.
 #[derive(Clone, Copy)]

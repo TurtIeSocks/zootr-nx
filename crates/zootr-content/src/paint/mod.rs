@@ -2,7 +2,11 @@
 //! tinted by its brightness. The one copy of each, for Colors and every
 //! feature that paints a model (medallions, key tints, tunics, bags).
 
+mod canvas;
 mod look;
+
+pub use canvas::{Canvas, GOLD, sample};
+pub(crate) use canvas::{Place, Upright, lit};
 pub(crate) use look::{Corner, Host, Look};
 
 pub type Color = [u8; 3];

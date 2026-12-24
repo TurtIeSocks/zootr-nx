@@ -11,11 +11,11 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
 use super::marked;
-use super::paint::GOLD;
 use crate::actors::{
     CopyFile, Tables, actor_path, doc, path_of, raw, renamed, with_ref, write_clone,
 };
 use crate::known::{FOLIAGE_PACK, Name, field};
+use crate::paint::GOLD;
 use crate::rsdb::Tags;
 
 /// How strongly the gold colors a marked shrub's leaves, 0 to 1.
