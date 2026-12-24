@@ -3,10 +3,11 @@
 //! stands from them. Derive's pulls, its silver rupees and the map's
 //! hookshot reach all read it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use oot_api::Ability;
+use ounce_formats::murmur3;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
@@ -14,6 +15,7 @@ use crate::nav::kinds::seen;
 use zootr_game::actors::ENEMY;
 use zootr_game::known::actor;
 use zootr_game::placed::{Placement, Pose};
+use zootr_logic::rules::Book;
 use zootr_logic::shape::{Face, cached, center, distance, hook_faces};
 
 /// What a Scarecrow Marker's kind asks: Pierre stands on the marker
@@ -25,6 +27,16 @@ pub const PIERRE: Ability = Ability::ScarecrowsSong;
 /// hookshot (body 1.15 m up, crossbar 1.32, head 1.75). Aimed
 /// at the marker, a pull from below clips the ledge he stands on.
 pub const PIERRE_BODY: f32 = 1.15;
+
+/// Whether a placement's kind in `book` is a scarecrow marker, where
+/// [`PIERRE`] calls him.
+pub fn pierre(book: &Book) -> impl Fn(&Placement) -> bool {
+    let kinds: HashSet<u32> = (book.kinds.iter())
+        .filter(|k| k.needs == PIERRE.word())
+        .map(|k| k.hash)
+        .collect();
+    move |p| kinds.contains(&murmur3(&p.name))
+}
 
 /// A placement a hook's tip sticks in, as a pull reads it.
 pub struct Target<'p> {
@@ -99,12 +111,10 @@ pub fn far(faces: &[Face], pose: &Pose, at: [f32; 3], hand: [f32; 3]) -> f32 {
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
-    use ounce_formats::murmur3;
 
     use super::*;
     use zootr_game::known::{ActorName, MapName, actor, map};
     use zootr_game::placed::placements_in;
-    use zootr_logic::rules::Book;
 
     /// The targets in `map` as `check` reads them, Pierre's markers known
     /// by their kind, as derive and the map know them.
@@ -113,12 +123,8 @@ mod tests {
             return;
         };
         let book = Book::load().unwrap();
-        let pierre = |p: &Placement| {
-            let hash = murmur3(&p.name);
-            (book.kinds.iter()).any(|k| k.hash == hash && k.needs == PIERRE.word())
-        };
         let placed = placements_in(&romfs, map.get()).unwrap();
-        check(&targets(&romfs, &placed, pierre).unwrap());
+        check(&targets(&romfs, &placed, pierre(&book)).unwrap());
     }
 
     fn count(targets: &[Target], name: &ActorName) -> usize {
