@@ -259,9 +259,16 @@ pub fn write(
     Ok(())
 }
 
+/// The language of the archive at `rel`, as `USen`: its region, then the
+/// language's two letters.
+pub(crate) fn language_of(rel: &str) -> &str {
+    let file = rel.rsplit('/').next().unwrap_or(rel);
+    file.split('.').next().unwrap_or(file)
+}
+
 /// Whether the archive at `rel` is one of the English ones.
 pub fn is_english(rel: &str) -> bool {
-    rel.contains("en.Product")
+    language_of(rel).ends_with("en")
 }
 
 /// The archive at `rel` with `file` added: a copy of its `from`, with
@@ -444,7 +451,7 @@ fn naming(line: Vec<Part>, named: &Named, rel: &str, places: &Msbt) -> Result<Ve
         return Ok(line);
     }
     // Chinese and Japanese write full-width brackets, with no space.
-    let wide = ["zh.", "ja."].iter().any(|l| rel.contains(l));
+    let wide = ["zh", "ja"].iter().any(|l| language_of(rel).ends_with(l));
     let (open, close) = if wide { ("（", "）") } else { (" (", ")") };
     let mut out = line;
     out.push(Part::Text(open.into()));
@@ -462,6 +469,14 @@ mod tests {
 
     /// A line that takes an old one's place, with nothing to take it from,
     /// would keep the old words: it's refused.
+    #[test]
+    fn an_archives_language_is_read_from_its_name() {
+        let rel = "Mals/EUde.Product.110.sarc.zs";
+        assert_eq!(language_of(rel), "EUde");
+        assert!(!is_english(rel));
+        assert!(is_english("Mals/USen.Product.110.sarc.zs"));
+    }
+
     #[test]
     fn a_line_with_no_source_to_replace_it_is_refused() {
         let Some(romfs) = dev_dump() else { return };

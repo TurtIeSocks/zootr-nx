@@ -5,7 +5,7 @@ use ounce_romfs::Romfs;
 use roead::sarc::Sarc;
 
 use super::lines::{language, name_labels};
-use super::{Copies, Lines, archives, copied};
+use super::{Copies, Lines, archives, copied, language_of};
 
 /// A message's text runs joined, and its tags.
 pub fn split(parts: &[Part]) -> (String, Vec<&Part>) {
@@ -48,7 +48,7 @@ pub fn fell_back(romfs: &Romfs, lines: &Lines) -> Vec<String> {
     for rel in archives(romfs).unwrap() {
         let data = romfs.read(&rel).unwrap();
         let (_, missed) = language(&data, &rel, lines, &labels).unwrap();
-        let lang = rel.trim_start_matches("Mals/").split('.').next().unwrap();
+        let lang = language_of(&rel);
         out.extend(missed.iter().map(|m| format!("{lang} {m}")));
     }
     out

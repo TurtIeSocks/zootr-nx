@@ -492,7 +492,8 @@ mod tests {
                 }
                 continue;
             }
-            let wide = rel.contains("zh.") || rel.contains("ja.");
+            let code = crate::text::language_of(&rel);
+            let wide = code.ends_with("zh") || code.ends_with("ja");
             let (open, close) = if wide { ("（", "）") } else { (" (", ")") };
             let bracketed = |source: String, place: &Name| {
                 let mut want = line(&old, source);

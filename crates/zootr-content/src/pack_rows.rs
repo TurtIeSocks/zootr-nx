@@ -224,7 +224,9 @@ mod tests {
         };
         let said = |code: &str, n: i32, name: &ItemName, part: usize| {
             let rels = crate::text::archives(&romfs).unwrap();
-            let rel = rels.iter().find(|r| r.contains(&format!("{code}.Product")));
+            let rel = rels
+                .iter()
+                .find(|r| crate::text::language_of(r).ends_with(code));
             let rel = rel.unwrap();
             let data = romfs.read(rel).unwrap();
             let data = crate::text::copied(&data, rel, &captions(&all(n))).unwrap();
