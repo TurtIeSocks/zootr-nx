@@ -538,7 +538,7 @@ fn wait_while(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::live::tests::Fake;
+    use crate::live::tests::{Fake, holding};
     use zootr_hook::Outcome;
 
     /// A mailbox the fake hook answers once `asked` is written, noting
@@ -639,6 +639,28 @@ pub(crate) mod tests {
             let err = answer.unwrap_err();
             assert!(!err.is::<Landed>(), "{err:#}");
             assert_eq!(err.to_string(), UNANSWERED);
+        }
+    }
+
+    /// [`hooked`] in play in `map`, with no event and no switch on, holding
+    /// `values` beside where Link is (see [`holding`]).
+    pub(super) fn playing(map: &str, values: &[(&str, u32, &[u8])]) -> Dev<Hook> {
+        let mut held = vec![
+            ("String64", saved::MAP.id(), map.as_bytes()),
+            ("Bool", saved::CHILDHOOD.id(), &[1]),
+            ("Bool", saved::LOADING.id(), &[0]),
+        ];
+        held.extend_from_slice(values);
+        let game = holding(&held);
+        let dev = hooked_with(|main| {
+            let mut blocks = game.blocks();
+            blocks.extend(no_event(main));
+            blocks.push((main.shared(0), vec![0; size_of::<Shared>()]));
+            blocks
+        });
+        Dev {
+            global: 0x1000,
+            ..dev
         }
     }
 

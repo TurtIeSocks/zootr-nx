@@ -480,6 +480,8 @@ pub use zootr_game::gamedata::hash;
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use std::collections::BTreeMap;
+
     use anyhow::Context;
 
     use super::*;
@@ -609,6 +611,32 @@ pub(crate) mod tests {
         mem.push((at, entries.collect()));
         mem.extend(heap.iter().cloned());
         Fake::new(mem)
+    }
+
+    /// A game holding these values, each a type's name, a hash and the bytes
+    /// of its current value.
+    pub(crate) fn holding(values: &[(&str, u32, &[u8])]) -> Fake {
+        let mut tables = BTreeMap::<usize, Vec<(u32, Vec<u8>)>>::new();
+        for &(kind, hash, bytes) in values {
+            let row = TYPES.iter().find(|t| t.1 == kind).unwrap();
+            let Inline(at, _) = row.3 else {
+                panic!("{kind} isn't held inline");
+            };
+            let held = entry(row.0, &[(at, bytes)]);
+            tables.entry(row.0).or_default().push((hash, held));
+        }
+        let entries: Vec<_> = (tables.iter())
+            .map(|(&slot, held)| (slot, held.iter().map(|h| h.1.clone()).collect()))
+            .collect();
+        let fake = game(&entries, &[]);
+        // Each table's map, which lists its entries backwards.
+        for (n, held) in tables.values().enumerate() {
+            let map = 0x10000 * (n as u64 + 1) + 0x8000;
+            for (i, (hash, _)) in held.iter().rev().enumerate() {
+                fake.write(map + i as u64 * 8, &hash.to_le_bytes()).unwrap();
+            }
+        }
+        fake
     }
 
     pub(crate) fn hash(slot: usize, i: u32) -> u32 {

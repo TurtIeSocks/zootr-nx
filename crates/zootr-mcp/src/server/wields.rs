@@ -268,6 +268,7 @@ mod tests {
             changed: vec!["#63696a32 1 -> 2".into()],
             pulled: 0.0,
             there: None,
+            reload: None,
             moved,
             event: false,
             fired: Some(1),

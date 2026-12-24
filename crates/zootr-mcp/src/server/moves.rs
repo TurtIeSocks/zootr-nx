@@ -733,7 +733,8 @@ mod tests {
             off: 1.0,
             life,
             live: true,
-            there: true,
+            there: Some(true),
+            reload: None,
             hearts: (12, 12),
             flags: vec![],
             changed: vec!["FakeRupees 0 -> 5".into(), "#63696a32 1 -> 2".into()],
@@ -756,7 +757,7 @@ mod tests {
         );
         let never = Fought {
             live: false,
-            there: false,
+            there: Some(false),
             ..fought(None)
         };
         let never = slashed(&never);

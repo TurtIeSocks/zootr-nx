@@ -193,6 +193,8 @@ pub struct Aimed {
     pub pulled: f32,
     /// Whether the target's live actor was there after, for a placement.
     pub there: Option<bool>,
+    /// Why the actors' going says nothing ([`evidence::reloaded`]).
+    pub reload: Option<String>,
     /// The placed things near the target that moved (a shutter opening),
     /// and whether an event started (a switch's camera).
     pub moved: Vec<String>,
@@ -215,22 +217,26 @@ impl Aimed {
     /// was another thing's: a guard's flag flipped as a hook fired that
     /// never pulled Link (2026-12-06).
     pub fn hit(&self) -> bool {
+        if self.reload.is_some() {
+            return false;
+        }
         let latched = self.pulled >= 1.0 || self.there == Some(false) || !self.moved.is_empty();
         latched || (!self.item.hook() && (self.event || !self.flags.is_empty()))
     }
 
-    /// Why a hook caught nothing.
+    /// Why nothing says it hit after a map load, else why a hook caught
+    /// nothing.
     pub fn why(&self) -> Option<String> {
-        self.miss.map(Miss::said)
+        self.reload.clone().or_else(|| self.miss.map(Miss::said))
     }
 }
 
 impl fmt::Display for Aimed {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let word = if self.hit() {
-            "hit"
-        } else {
-            "no sign of a hit"
+        let word = match (&self.reload, self.hit()) {
+            (Some(_), _) => "can't tell",
+            (None, true) => "hit",
+            (None, false) => "no sign of a hit",
         };
         let [x, y, z] = self.target;
         writeln!(f, "aim {:?} at {x:.1},{y:.1},{z:.1}: {word}", self.item)?;
@@ -350,6 +356,7 @@ pub fn aim<M: Memory, I: Input>(
     // The evidence's first looks before aiming: in aim, a hook fires the
     // moment ZR is let go.
     let before = dev.link()?;
+    let map = dev.map()?;
     let still = evidence::scene(dev)?;
     let mut watch = Watch::start(dev, gd)?;
     let scene = evidence::scene(dev)?;
@@ -404,8 +411,9 @@ pub fn aim<M: Memory, I: Input>(
     };
     let changes = watch.changes()?;
     let after = evidence::scene(dev)?;
+    let reload = evidence::reloaded(dev, &map)?;
     let moved = (evidence::moved(&scene, &after, at, NEARBY).into_iter())
-        .filter(|m| !busy.iter().any(|b| b.hash == m.hash))
+        .filter(|m| reload.is_none() && !busy.iter().any(|b| b.hash == m.hash))
         .map(|m| m.to_string())
         .collect();
     ensure!(!samples.is_empty(), "Link's position was never read");
@@ -415,7 +423,7 @@ pub fn aim<M: Memory, I: Input>(
     // A target with no live actor of its own (a hook target is part of the
     // room) says nothing by being absent after.
     let seen = |w: &Which, all: &[actors::Actor]| all.iter().any(|a| w.is(a));
-    let there = (which.filter(|w| seen(w, &scene))).map(|w| seen(&w, &after));
+    let there = (which.filter(|w| reload.is_none() && seen(w, &scene))).map(|w| seen(&w, &after));
     let (flags, changed) = evidence::split(&changes);
     lower(dev, gd, input)?;
     let mut aimed = Aimed {
@@ -427,14 +435,19 @@ pub fn aim<M: Memory, I: Input>(
         reticle,
         flags,
         changed,
-        pulled: dist(before, at) - nearest,
+        // Positions in another map's frame measure no pull.
+        pulled: match reload {
+            None => dist(before, at) - nearest,
+            Some(_) => 0.0,
+        },
         there,
+        reload,
         moved,
         event,
         fired,
         miss: None,
     };
-    if item.hook() && !aimed.hit() {
+    if item.hook() && aimed.reload.is_none() && !aimed.hit() {
         let shot = (before, &picked, at);
         aimed.miss = Some(miss::read(
             dev,
@@ -542,6 +555,7 @@ mod tests {
             changed: vec![],
             pulled,
             there,
+            reload: None,
             moved: vec![],
             event: false,
             fired: None,
@@ -551,6 +565,12 @@ mod tests {
         assert!(aimed(vec!["FakeEye true".into()], 0.0, None).hit());
         assert!(aimed(vec![], 6.0, None).hit());
         assert!(aimed(vec![], 0.0, Some(false)).hit());
+        let left = Aimed {
+            reload: Some("Link went to FakeHill".into()),
+            ..aimed(vec!["FakeEye true".into()], 6.0, None)
+        };
+        assert!(!left.hit(), "a map load is no hit");
+        assert!(left.to_string().contains("Link went to FakeHill"), "{left}");
         let twice = Aimed {
             fired: Some(2),
             ..aimed(vec![], 0.0, None)
