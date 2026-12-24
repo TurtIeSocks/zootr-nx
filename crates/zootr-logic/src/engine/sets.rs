@@ -457,6 +457,28 @@ mod tests {
         );
     }
 
+    /// A rule asking one actor of a group keeps the group apart, else any
+    /// of them would meet it.
+    #[test]
+    fn a_group_a_rule_asks_part_of_stays_apart() {
+        let either = Need::Items {
+            actors: vec![A.into(), B.into()],
+            count: 1,
+        };
+        let world = hill(
+            Need::Never,
+            vec![at(1, 1, item(A)), at(2, 1, either)],
+            vec![],
+        );
+        let pool = HashMap::new();
+        let within = Sets::within(&world, &Have::default(), &pool, KEEP, &[1], &|p| p == 1);
+        assert_eq!(within.of(&world, 1), [vec![(A.to_owned(), 1)]]);
+        assert_eq!(
+            within.of(&world, 2),
+            [vec![(A.to_owned(), 1)], vec![(B.to_owned(), 1)]]
+        );
+    }
+
     #[test]
     fn a_set_holding_another_is_dropped() {
         let world = hill(
