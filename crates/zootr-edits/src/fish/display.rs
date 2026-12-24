@@ -54,10 +54,10 @@ pub(crate) struct Holder<'a> {
 /// Every placement of one kind of holder: each copy, what each is drawn
 /// as, and the BoolExp each stands by.
 pub struct Display {
-    /// Each placement past a fish's own, by the placement it copies.
+    /// Each placement past a holder's own, by the placement it copies.
     copies: Vec<(u64, u64)>,
     /// The actor each placement is drawn as, by its hash: a clone, or the
-    /// plain fish.
+    /// plain holder.
     gyamls: HashMap<u64, String>,
     /// Each placement's BoolExp, by its hash.
     gates: HashMap<u64, String>,
@@ -237,7 +237,7 @@ impl Display {
         });
     }
 
-    /// Copy in each fish's placements past its own, draw each as its
+    /// Copy in each holder's placements past its own, draw each as its
     /// actor, move each standing apart, and gate each on its BoolExp. Whether `root`, a map's doc,
     /// changed.
     pub fn place_in(&self, root: &mut Byml) -> Result<bool> {
@@ -264,7 +264,7 @@ impl Display {
         &self.copies
     }
 
-    /// Each look's actor, by the fish it copies.
+    /// Each look's actor, by the actor it copies.
     pub fn looks(&self) -> Vec<(&'static ActorName, &str)> {
         (self.clones.iter())
             .map(|c| (c.host.actor, c.actor.as_str()))
@@ -272,8 +272,8 @@ impl Display {
     }
 
     /// Each clone's files: its look, read as the mod has it so far (a key
-    /// copy's model is the seed's), and the fish's pack pointed at it, in
-    /// the fish's own model project.
+    /// copy's model is the seed's), and its host's pack pointed at it, in
+    /// the host's own model project.
     /// Run once every model a look may draw is written.
     pub fn write(
         &self,
