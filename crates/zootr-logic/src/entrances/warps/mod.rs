@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use super::{SpawnPool, Spawns, Start};
+use super::{Shuffle, SpawnPool, Spawns, Start};
 
 use crate::known::{FlowName, Name, actor, field};
 use crate::rng::Rng;
@@ -85,14 +85,14 @@ impl Warps {
     pub fn roll(
         pool: &SpawnPool,
         rng: &mut Rng,
-        (songs, owls): (bool, bool),
+        shuffle: &Shuffle,
         spawns: Option<&Spawns>,
     ) -> Self {
         let mut taken: BTreeSet<String> = (spawns.into_iter())
             .flat_map(|s| Era::BOTH.map(|e| s.of(e).area().to_owned()))
             .collect();
         let mut out = Self::default();
-        if songs {
+        if shuffle.songs {
             let targets = song_targets(pool);
             for song in SONGS.map(|s| s.pad) {
                 let Some(landing) = pick(pool, rng, &targets, &taken, |l| &l.child) else {
@@ -102,7 +102,7 @@ impl Warps {
                 out.songs.insert(song.get().to_owned(), landing);
             }
         }
-        if owls {
+        if shuffle.owls {
             let targets = owl_targets(pool);
             for owl in OWLS {
                 let Some(start) = pick(pool, rng, &targets, &taken, |s| s) else {
@@ -181,6 +181,15 @@ mod tests {
     use crate::entrances::fixture::pool;
     use crate::world::node_of;
 
+    /// A shuffle of the warps alone.
+    fn warping(songs: bool, owls: bool) -> Shuffle {
+        Shuffle {
+            songs,
+            owls,
+            ..Shuffle::default()
+        }
+    }
+
     #[test]
     fn each_song_and_owl_lands_in_an_area_of_its_own() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -190,7 +199,7 @@ mod tests {
         for seed in 0..20 {
             let rng = &mut Rng::new(seed);
             let spawns = pool.roll(rng, &|_| true);
-            let warps = Warps::roll(&pool, rng, (true, true), Some(&spawns));
+            let warps = Warps::roll(&pool, rng, &warping(true, true), Some(&spawns));
             assert_eq!(warps.songs.len(), SONGS.len(), "seed {seed}");
             assert_eq!(warps.owls.len(), OWLS.len(), "seed {seed}");
             let mut areas: Vec<&str> = Era::BOTH.map(|e| spawns.of(e).area()).to_vec();
@@ -214,9 +223,14 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let warps = Warps::roll(&pool(&romfs), &mut Rng::new(1), (false, false), None);
+        let warps = Warps::roll(
+            &pool(&romfs),
+            &mut Rng::new(1),
+            &warping(false, false),
+            None,
+        );
         assert!(warps.is_vanilla());
-        let songs = Warps::roll(&pool(&romfs), &mut Rng::new(1), (true, false), None);
+        let songs = Warps::roll(&pool(&romfs), &mut Rng::new(1), &warping(true, false), None);
         assert!(songs.owls.is_empty() && songs.songs.len() == SONGS.len());
     }
 }

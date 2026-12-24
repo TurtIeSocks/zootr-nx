@@ -78,7 +78,7 @@ pub(super) fn deal<'a>(
     let warps = |pool: &SpawnPool, rng: &mut Rng, spawns: Option<&Spawns>| match &new_game.warp_pins
     {
         Some(pins) => pins.clone(),
-        None => Warps::roll(pool, rng, (shuffles.songs, shuffles.owls), spawns),
+        None => Warps::roll(pool, rng, &shuffles, spawns),
     };
     let spawned = |mut entrances: Entrances, rng: &mut Rng, data: Option<&mut Data>| {
         let Some(pool) = &starts else {
