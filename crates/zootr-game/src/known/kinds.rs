@@ -141,8 +141,10 @@ kinds! {
     FlowName;
     /// An item: a row of the game's own item table.
     ItemName;
-    /// A map, or a part of a map with logic of its own.
+    /// A map.
     MapName;
+    /// A logic module: a graph the game runs for a map, a room or an actor.
+    ModuleName;
 }
 
 /// Makes `of` for the kinds read from the game's files or made up as a seed is

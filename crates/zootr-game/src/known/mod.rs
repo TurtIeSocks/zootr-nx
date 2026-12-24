@@ -30,7 +30,7 @@ pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs
 /// A game name by its [`hash`]. Derefs to the name read from the dump. One
 /// that could be taken for another kind has a type saying its own:
 /// [`ActorName`], [`AreaName`], [`EntryName`], [`FlagName`], [`FlowName`],
-/// [`ItemName`] or [`MapName`].
+/// [`ItemName`], [`MapName`] or [`ModuleName`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Name(pub u64);
 
@@ -56,12 +56,15 @@ mod kinds;
 mod made;
 pub mod map;
 pub mod menu;
+pub mod module;
 pub mod ours;
 pub mod pane;
 pub mod scene;
 pub mod texture;
 
-pub use kinds::{ActorName, AreaName, EntryName, FlagName, FlowName, ItemName, MapName};
+pub use kinds::{
+    ActorName, AreaName, EntryName, FlagName, FlowName, ItemName, MapName, ModuleName,
+};
 pub use ours::{is_ours, ours};
 
 /// The dump the names come from.
@@ -294,8 +297,8 @@ mod tests {
     }
 
     /// The lists that sort names by what the game has them for.
-    const SORTED: [&str; 8] = [
-        "actor", "area", "entry", "flag", "flow", "item", "map", "scene",
+    const SORTED: [&str; 9] = [
+        "actor", "area", "entry", "flag", "flow", "item", "map", "module", "scene",
     ];
 
     /// What `lists` hold, each as its list, its const and its hash.
@@ -382,11 +385,24 @@ mod tests {
         let maps: BTreeSet<u64> = (files.iter())
             .map(|rel| hash(crate::placed::map_of(rel)))
             .collect();
-        // A part of a map has no file under its own name.
-        let (actors, areas) = (actors(&romfs), areas(&files));
-        let another = |hash| actors.contains(&hash) || areas.contains(&hash);
         let map = |hash| maps.contains(&hash);
-        sorted_right("map", map, |hash| !map(hash) && another(hash));
+        // One map's settings file spells its name another way.
+        let settings = |hash| hash == map::GRUMBLING_GANON_CASTLE.0.0;
+        sorted_right("map", map, |hash| !map(hash) && !settings(hash));
+    }
+
+    #[test]
+    fn a_module_is_in_the_module_list() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        // `Logic/<module>.logic.module.ainb`.
+        let modules: BTreeSet<u64> = (romfs.files("Logic").unwrap().iter())
+            .filter_map(|rel| paths::file_name(rel).strip_suffix(".logic.module.ainb"))
+            .map(hash)
+            .collect();
+        let module = |hash| modules.contains(&hash);
+        sorted_right("module", module, |hash| !module(hash));
     }
 
     #[test]
