@@ -241,7 +241,8 @@ mod tests {
                 .map(|p| p.actor.as_str())
                 .collect();
             assert!(!actors.is_empty(), "{d}");
-            let fights_or_manages = |a: &&str| a.starts_with("Enemy") || a.ends_with("Manager");
+            let fights_or_manages =
+                |a: &&str| a.starts_with(zootr_game::actors::ENEMY) || a.ends_with("Manager");
             assert!(!actors.iter().any(fights_or_manages), "{d}: {actors:?}");
         }
     }
