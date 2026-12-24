@@ -277,7 +277,7 @@ pub fn join_structs(root: &mut Byml, like: &ItemName, names: &[ItemName]) -> Res
     let mut values = Vec::new();
     for s in table(root, "Struct")?.iter_mut() {
         let s = s.as_mut_map()?;
-        let struct_hash = int(s.get("Hash").context("a Struct with no hash")?)? as u32;
+        let struct_hash = int_of(s, "Hash")? as u32;
         let members = s
             .get_mut(field::DEFAULT_VALUE.get())
             .context("a Struct with no members")?
@@ -286,7 +286,7 @@ pub fn join_structs(root: &mut Byml, like: &ItemName, names: &[ItemName]) -> Res
             continue;
         };
         let member = member.as_map()?.clone();
-        let value = int(&member["Value"])? as u32;
+        let value = int_of(&member, "Value")? as u32;
         if !bools.contains(&value.into()) {
             continue;
         }
@@ -331,7 +331,7 @@ pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str
         .with_context(|| format!("{like} isn't in Struct {of:#010x}"))?
         .as_map()?
         .clone();
-    let was = int(&member["Value"])? as u32;
+    let was = int_of(&member, "Value")? as u32;
     set(&mut member, "Hash", murmur3(name))?;
     set(&mut member, "Value", murmur3(value))?;
     members.push(Byml::Map(member));
@@ -386,9 +386,9 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str, taken: &mut HashSet<u64>) -
             .as_mut_array()?;
         for m in members.iter_mut() {
             let m = m.as_mut_map()?;
-            let key = int(&m["Hash"])? as u32;
+            let key = int_of(m, "Hash")? as u32;
             let child = format!("{name}.{key:08x}");
-            inner.push((int(&m["Value"])? as u32, child.clone()));
+            inner.push((int_of(m, "Value")? as u32, child.clone()));
             set(m, "Value", murmur3(child))?;
         }
     }
@@ -440,8 +440,7 @@ fn new_hash(taken: &mut HashSet<u64>, name: &str) -> Result<u32> {
 
 /// The save file entry `e` is kept in, -1 for none.
 fn save_file(e: &BymlMap) -> Result<i64> {
-    let key = field::SAVE_FILE_INDEX;
-    int(e.get(&**key).context(key)?)
+    int_of(e, &field::SAVE_FILE_INDEX)
 }
 
 /// Each table of `Data`, by its kind.

@@ -6,7 +6,7 @@ use std::fmt::Display;
 use std::sync::RwLock;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, Fields, KEYED, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, KEYED, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -125,7 +125,7 @@ impl GameData {
             .as_map()?
         {
             for e in list.as_array()? {
-                let hash = int(&e.as_map()?["Hash"])?;
+                let hash = int_of(e.as_map()?, "Hash").context(PATH)?;
                 if table == KEYED {
                     let reset = e.as_map()?.get(&**field::RESET_TYPE_VALUE);
                     keys.insert(hash as u64, reset.map(int).transpose()?.unwrap_or(0));
@@ -374,12 +374,13 @@ impl GameData {
         let e = self
             .entry(hash)
             .with_context(|| format!("no struct {hash:08x}"))?;
-        e.as_map()?[&**field::DEFAULT_VALUE]
+        (e.as_map()?.get(&**field::DEFAULT_VALUE))
+            .context("a Struct with no members")?
             .as_array()?
             .iter()
             .map(|m| {
                 let m = m.as_map()?;
-                Ok((int(&m["Hash"])? as u32, int(&m["Value"])? as u32))
+                Ok((int_of(m, "Hash")? as u32, int_of(m, "Value")? as u32))
             })
             .collect()
     }
@@ -388,6 +389,11 @@ impl GameData {
     pub fn hashes(&self) -> impl Iterator<Item = u32> + '_ {
         self.entries.keys().copied()
     }
+}
+
+/// The integer in map `m`'s field `key`, which a damaged file may lack.
+fn int_of(m: &BymlMap, key: &str) -> Result<i64> {
+    int(m.get(key).with_context(|| format!("no {key}"))?)
 }
 
 /// The value that says Link holds an actor: its pouch's `StockNum`, or
@@ -518,6 +524,34 @@ mod tests {
         assert_eq!(gd.name(1), "#00000001 (one)");
         gd.set_label(1, " ");
         assert!(!gd.known(1));
+    }
+
+    /// A damaged file is an error that says what it lacks, not a panic.
+    #[test]
+    fn an_entry_missing_a_field_is_an_error() {
+        needs_names!();
+        let map = |fields: &[(&str, Byml)]| {
+            let fields = fields.iter().map(|(k, v)| ((*k).into(), v.clone()));
+            Byml::Map(fields.collect())
+        };
+        let data = map(&[("Bool", Byml::Array(vec![map(&[])]))]);
+        let doc = BymlDoc {
+            root: map(&[("Data", data)]),
+            endian: roead::Endian::Little,
+            version: 7,
+        };
+        let said = GameData::parse(&doc.to_binary()).err().unwrap();
+        assert!(format!("{said:#}").contains("no Hash"), "{said:#}");
+        for member in [map(&[]), map(&[("Hash", Byml::U32(1))])] {
+            let members = Byml::Array(vec![member]);
+            let gd = GameData::default().with_entry(
+                "Struct",
+                "FakeStruct",
+                field::DEFAULT_VALUE,
+                members,
+            );
+            assert!(gd.members(murmur3(b"FakeStruct")).is_err());
+        }
     }
 
     fn dump() -> Option<GameData> {
