@@ -263,14 +263,6 @@ impl Pool {
         Some(*rng.pick(of))
     }
 
-    /// Each start as [`crate::rules::Ctx::landing`] takes it, so a world
-    /// says where each lands.
-    pub fn landing(&self) -> Vec<(Era, String, String)> {
-        (self.starts.iter())
-            .map(|(era, s)| (*era, s.map.clone(), s.spot.clone()))
-            .collect()
-    }
-
     /// How far Link goes from each start ([`Pool::starts`]' order) on
     /// `new_game`'s settings and `entrances`, with what he starts with: `None`
     /// for one that lands nowhere.
@@ -283,7 +275,7 @@ impl Pool {
         entrances: &super::Entrances,
     ) -> Result<Vec<Option<Reach>>> {
         let ctx = crate::rules::Ctx {
-            landing: self.landing(),
+            landing: self.starts.clone(),
             ..crate::rules::Ctx::new(new_game, entrances)
         };
         let world = crate::logic::World::from_data(data, book, &ctx, checks)?;

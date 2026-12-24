@@ -178,7 +178,7 @@ impl Seed {
             // Read for the world's rules, with words left open: each
             // player's world rolls the prices.
             carried_prices: !open.is_empty(),
-            landing: dump.spawns.landing(),
+            landing: dump.spawns.starts().to_vec(),
             ..Ctx::new(new_game, &doors)
         };
         let mut data = dump.data.only(checks);

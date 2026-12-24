@@ -106,7 +106,7 @@ impl Build<'_> {
         Starts {
             returns,
             landings: (self.ctx.landing.iter())
-                .map(|(era, map, spot)| self.lands_at(map, spot, *era).ok())
+                .map(|(era, s)| self.lands_at(&s.map, &s.spot, *era).ok())
                 .collect(),
             pocket: crate::holders::gifts::pocket(&self.ctx.on),
         }

@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 
 use super::Need;
 use super::rooms::{Place, place_of};
-use crate::entrances::{Entrances, Shuffle, Spawns, Warps};
+use crate::entrances::{Entrances, Shuffle, Spawns, Start, Warps};
 use crate::holders::enemies::{Defeats, Draw, Dump};
 use crate::keys::KeyModes;
 use crate::settings::{
@@ -46,9 +46,9 @@ pub struct Ctx {
     pub spawns: Spawns,
     /// Where each warp song and owl lands, those that shuffle.
     pub warps: Warps,
-    /// Starts (age, map, spot) the world says where each lands
+    /// Starts, each with its age, the world says where each lands
     /// ([`crate::logic::Starts::landings`]). Only the export asks.
-    pub landing: Vec<(Era, String, String)>,
+    pub landing: Vec<(Era, Start)>,
     /// When Jabu-Jabu waits in the adult fountain, read by the word
     /// `adult-jabu-jabu`.
     pub adult_jabu: AdultJabu,
