@@ -418,11 +418,17 @@ impl Graph<'_> {
 
     /// Whether `p` stands on land Link walks: mesh under it from
     /// above his [`float`] depth under `surface` to his climb out of the
-    /// water over it.
+    /// water over it. The sheet the navmesh lays over deep water is none:
+    /// it lies where a child floats, so an adult's float depth alone took
+    /// it for a bed to wade on, and no shore beside it was one.
     fn land(&self, p: [f32; 3], surface: f32) -> bool {
         let up = limits().climb_out();
-        (self.floor([p[0], surface, p[2]], self.float.max(up)))
-            .is_some_and(|f| f.height > surface - self.float && f.height <= surface + up)
+        let sheet = surface - float(true);
+        (self.floor([p[0], surface, p[2]], self.float.max(up))).is_some_and(|f| {
+            f.height > surface - self.float
+                && f.height <= surface + up
+                && (self.float == float(true) || (f.height - sheet).abs() > SHEET)
+        })
     }
 
     /// The shores of each water: each border edge's middle from Link's
@@ -558,6 +564,18 @@ impl Graph<'_> {
         ))
     }
 
+    /// Whether Link, floating at `p`, swims straight to `to` on the shore of
+    /// the water he's in.
+    pub fn swims_to(&self, p: [f32; 3], to: [f32; 3]) -> bool {
+        let waters = &self.waters;
+        let Some(w) = waters.iter().position(|w| w.holds(p)) else {
+            return false;
+        };
+        self.in_water(p)
+            && (bodies(waters).iter())
+                .any(|b| b.contains(&w) && self.swims(waters, b, p, to).is_none())
+    }
+
     /// Each two stretches of shore of each body of water: its shore points
     /// within [`STRETCH`] of each other and at one water's shore, chained. The nearest pair between
     /// them that [`Graph::swims`], or the nearest pair and why not when none
@@ -687,6 +705,47 @@ pub(crate) mod tests {
             matches!(route.waypoints[1].via, Via::Swim(Some(_))),
             "{route:?}"
         );
+    }
+
+    /// Lake Hylia's rupee islet, once the lake is full again: a player swam
+    /// there by hand from the lab's shore and climbed out, and `go` had no
+    /// route (2026-12-22). The navmesh's sheet beside it lies a child's
+    /// float depth down, which isn't ground for an adult to wade on.
+    #[test]
+    fn an_adult_swims_to_lake_hylias_islet_and_climbs_out() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let game = std::path::Path::new("../../dump/oot.nup");
+        let field = zootr_game::known::map::HYRULE_FIELD_ADULT.get();
+        let mut level = crate::nav::Level::of(&romfs, game, field).unwrap();
+        level.waters = waters(&romfs, game, &level.placed, |_| true).unwrap();
+        let (lab, rupee) = ([-162.9, 136.0, 427.1], [-214.9, 131.3, 531.2]);
+        let route = crate::nav::route::plan(&level.graph(), lab, rupee).unwrap();
+        let swims = |w: &crate::nav::route::Waypoint| matches!(w.via, Via::Swim(Some(_)));
+        assert!(route.waypoints.iter().any(swims), "{route:?}");
+        // Out in the lake he heads straight there. The swim the graph
+        // knows starts at a cliff behind him, and he was stuck on it.
+        let out = [-204.3, 129.4, 473.0];
+        let route = crate::nav::route::plan(&level.graph(), out, rupee).unwrap();
+        assert!(swims(&route.waypoints[1]), "{route:?}");
+        assert!(route.length < 70.0, "{route:?}");
+    }
+
+    #[test]
+    fn a_goal_with_no_route_under_water_says_so() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let game = std::path::Path::new("../../dump/oot.nup");
+        let map = zootr_game::known::map::WATER_TEMPLE.get();
+        let level = crate::nav::Level::of(&romfs, game, map).unwrap();
+        // The central pillar's chest, 7 m under the surface.
+        let chest = Some(oot_api::Check::WaterTempleB1CentralPillarChest.hash());
+        let chest = level.placed.iter().find(|p| p.hash == chest).unwrap();
+        let entrance = [-4.5, 118.6, 43.6];
+        let none = crate::nav::route::plan(&level.graph(), entrance, chest.pose.at).unwrap_err();
+        assert_eq!(none.to_string(), "no route: the goal lies under water");
     }
 
     /// The ivy from the Deku Tree's lobby ends in the basement's pool,
