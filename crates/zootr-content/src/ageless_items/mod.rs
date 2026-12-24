@@ -205,12 +205,15 @@ impl Link {
     /// `archive`'s model as this Link has it, and its name: resized to
     /// his skeleton, his eyelids left to him, each clip of his `own`
     /// hidden, each item clip given the root of his plain one, and
-    /// renamed. Its events are the original's.
+    /// renamed. Its events are the original's. Hidden and rooted clips go
+    /// uncounted: they follow his own archives, and some need none.
     fn lent(&self, romfs: &Romfs, archive: &Archive, own: &Own) -> Result<(String, Vec<u8>)> {
         let (name, from) = (self.renamed(archive)?, archive.from.get());
         let mut bytes = romfs.read(&model(from))?;
-        fska::resize(&mut bytes, &romfs.read(&model(archive.skeleton))?)?;
-        fska::unbind_eyelids(&mut bytes);
+        let sized = fska::resize(&mut bytes, &romfs.read(&model(archive.skeleton))?)?;
+        ensure!(sized.bones > 0 && sized.curves > 0, "{from} didn't resize");
+        let unbound = fska::unbind_eyelids(&mut bytes);
+        ensure!(unbound > 0, "{from} has no eyelids to unbind");
         fska::hide(&mut bytes, |clip| own.clips.contains_key(clip));
         fska::rooted(&mut bytes, |clip| own.plain(self, clip))?;
         fska::rename(&mut bytes, from, &name)?;

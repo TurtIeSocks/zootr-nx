@@ -371,7 +371,7 @@ fn take(room: &mut [(usize, usize)], len: usize) -> Option<usize> {
 /// copied, data and all, into the room hidden clips left. A lent item
 /// clip's root, scaled from the other Link's, keeps the other Link's
 /// timing: his body drifts from where he stands and the camera trails
-/// him. How many clips.
+/// him. How many clips got one.
 pub fn rooted<'a>(
     archive: &mut [u8],
     base: impl Fn(&str) -> Option<(&'a [u8], usize)>,
@@ -380,8 +380,10 @@ pub fn rooted<'a>(
     let paired: Vec<(usize, &[u8], usize)> = (clips(archive))
         .filter_map(|(name, at)| base(name).map(|(own, from)| (at, own, from)))
         .collect();
+    let mut rooted = 0;
     for &(at, own, from) in &paired {
         let mine = roots(archive, at);
+        let mut copied = false;
         for (target, theirs) in roots(own, from) {
             let Some(&to) = mine.get(&target) else {
                 continue;
@@ -400,9 +402,11 @@ pub fn rooted<'a>(
                 .copy_from_slice(theirs);
             put_offset(archive, to + FRAMES, put[0]).context("a root curve doesn't write")?;
             put_offset(archive, to + KEYS, put[1]).context("a root curve doesn't write")?;
+            copied = true;
         }
+        rooted += usize::from(copied);
     }
-    Ok(paired.len())
+    Ok(rooted)
 }
 
 /// The frames and keys of every curve in the clips that aren't hidden, by
@@ -471,6 +475,36 @@ mod tests {
         d[CURVE_COUNT] = 1;
         d[name..].copy_from_slice(&[1, 0, b'a']);
         d
+    }
+
+    /// A clip `FakeLend` with one root bone and `count` curves on it.
+    fn root_clip(count: usize) -> Vec<u8> {
+        let bone = field::ROOT.get().as_bytes();
+        let (track, curves) = (0x50, 0x88);
+        let clip = curves + count * curve::SIZE;
+        let name = clip + 10;
+        let mut d = vec![0; name + 2 + bone.len()];
+        d[..4].copy_from_slice(fska::MAGIC);
+        put_offset(&mut d, NAME, clip).unwrap();
+        put_offset(&mut d, TRACKS, track).unwrap();
+        d[TRACK_COUNT] = 1;
+        d[clip..name].copy_from_slice(b"\x08\0FakeLend");
+        put_offset(&mut d, track, name).unwrap();
+        put_offset(&mut d, track + CURVES, curves).unwrap();
+        d[track + CURVE_COUNT] = count as u8;
+        d[name] = bone.len() as u8;
+        d[name + 2..].copy_from_slice(bone);
+        d
+    }
+
+    /// A clip with no curve to take the root's was counted as rooted.
+    #[test]
+    fn a_clip_is_rooted_only_once_a_curve_is_copied() {
+        needs_names!();
+        let own = root_clip(1);
+        let (_, from) = clips(&own).next().unwrap();
+        let mut lent = root_clip(0);
+        assert_eq!(rooted(&mut lent, |_| Some((&own[..], from))).unwrap(), 0);
     }
 
     #[test]
