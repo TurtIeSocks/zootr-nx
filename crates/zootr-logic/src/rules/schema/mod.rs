@@ -65,7 +65,7 @@ fn standard(kind: &str) -> Value {
         .unwrap_or_default();
     // Only a spots file has the room's own keys at its top.
     if kind == "spots" {
-        rooms.extend(["room", "hot"]);
+        rooms.extend(["room", "hot", "hot-parts"]);
     }
     let mut hand: Vec<&str> = (HAND_TABLES.iter())
         .find(|(k, _)| *k == kind)
@@ -432,6 +432,7 @@ mod tests {
                 "floor",
                 "grotto",
                 "hot",
+                "hot-parts",
                 "part",
                 "part-name",
                 "room",

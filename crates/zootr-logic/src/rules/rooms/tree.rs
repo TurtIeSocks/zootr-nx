@@ -518,6 +518,7 @@ pub(super) fn room(number: Option<u32>, files: &[File]) -> Result<(Top, RoomFile
         out.append(piece);
     }
     out.hot = kept.hot.unwrap_or(false);
+    out.hot_parts = kept.hot_parts.clone().unwrap_or_default();
     Ok((kept, out))
 }
 

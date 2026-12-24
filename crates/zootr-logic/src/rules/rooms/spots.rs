@@ -20,6 +20,8 @@ pub(in crate::rules) struct RawFile {
     room: Option<u32>,
     name: Option<String>,
     hot: Option<bool>,
+    #[serde(rename = "hot-parts")]
+    hot_parts: Option<Vec<super::Key>>,
     #[serde(default)]
     #[schemars(with = "Vec<RawLink>")]
     link: Vec<Spanned<RawLink>>,
@@ -251,6 +253,7 @@ struct RawLink {
 pub(super) struct Top {
     pub room: Option<u32>,
     pub hot: Option<bool>,
+    pub hot_parts: Option<Vec<super::Key>>,
 }
 
 impl RawFile {
@@ -310,10 +313,10 @@ impl RoomFile {
             raw.name.is_none(),
             "a room's name is its folder's: no `name` at a file's top"
         );
-        let top = raw.room.is_some() || raw.hot.is_some();
+        let top = raw.room.is_some() || raw.hot.is_some() || raw.hot_parts.is_some();
         ensure!(
             !top || kind == "spots",
-            "a room's own keys (room, hot) go at the top of its spots"
+            "a room's own keys (room, hot, hot-parts) go at the top of its spots"
         );
         RoomFile::from_raw(raw, room, &Lines::new(path, text))
     }
@@ -324,6 +327,7 @@ impl RoomFile {
         Ok(Top {
             room: raw.room,
             hot: raw.hot,
+            hot_parts: raw.hot_parts,
         })
     }
 
@@ -333,6 +337,7 @@ impl RoomFile {
             room: _,
             name: _,
             hot: _,
+            hot_parts: _,
             link,
             check,
             flag,
@@ -435,6 +440,7 @@ impl RoomFile {
             room,
             name: raw.name.unwrap_or_default(),
             hot: raw.hot.unwrap_or(false),
+            hot_parts: raw.hot_parts.clone().unwrap_or_default(),
             link,
             check: lines.place(raw.check),
             flag: lines.place(raw.flag),
@@ -455,6 +461,7 @@ impl RoomFile {
         let top = Top {
             room: raw.room,
             hot: raw.hot,
+            hot_parts: raw.hot_parts,
         };
         Ok((top, file))
     }

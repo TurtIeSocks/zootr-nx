@@ -74,6 +74,9 @@ pub(super) fn lay_leaf(
         if let Some(hot) = top.hot {
             base.hot = hot;
         }
+        if let Some(parts) = top.hot_parts {
+            base.hot_parts = parts;
+        }
         let mut lay = || -> Result<Vec<(Origin, String, bool)>> {
             for (expr, key, origin) in file.rules() {
                 let what = format!("{origin}: {key}");
