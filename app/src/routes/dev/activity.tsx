@@ -11,6 +11,7 @@ import {
   Play,
   RefreshCw,
   Signpost,
+  Swords,
   ToggleRight,
   Variable,
 } from "lucide-react";
@@ -26,6 +27,7 @@ const ICONS: Record<Kind, LucideIcon> = {
   hide: Eye,
   age: RefreshCw,
   switch: ToggleRight,
+  slay: Swords,
   give: Gift,
   step: Signpost,
   set: Variable,

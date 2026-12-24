@@ -78,6 +78,7 @@ export type Kind =
   | "hide"
   | "age"
   | "switch"
+  | "slay"
   | "give"
   | "step"
   | "set"
@@ -104,6 +105,8 @@ export const HISTORY = 20;
  * offers. */
 interface Dev {
   game: Game;
+  /** Slay enemies runs, as last read. */
+  slaying: boolean;
   /** What the game's clock reads: null with no game to read. */
   clock: GameClock | null;
   /** The game can be read, so requests can go. */
@@ -173,6 +176,7 @@ export const useDev = create<Dev>()(
   dotPath(
     (): Dev => ({
       game: {},
+      slaying: false,
       clock: null,
       ready: false,
       gameValue: "",
@@ -222,6 +226,7 @@ async function readGame() {
   } catch (e) {
     useDev.setPath("game", keep<Game>({ error: message(e) }));
   }
+  await slay(null).catch(() => undefined);
   const clock = await commands.gameClock();
   useDev.setPath("clock", clock.status === "ok" ? clock.data : null);
   void readHere();
@@ -312,6 +317,14 @@ export async function send(
     running: null,
   }));
   return entry.ok;
+}
+
+/** Turns Slay enemies on or off, or only reads it with null, and shows
+ * whether it runs. */
+export async function slay(on: boolean | null) {
+  const now = await call(commands.devSlay(on));
+  useDev.setPath("slaying", now.on);
+  return now;
 }
 
 /** Whether a request can go now: the game can be read and none is

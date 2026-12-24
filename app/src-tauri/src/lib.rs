@@ -51,6 +51,7 @@ mod running;
 mod runs;
 mod save_editor;
 mod seeds;
+mod slaying;
 mod status;
 mod targets;
 mod timeline;
@@ -516,6 +517,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             dev_panel::dev_value,
             dev_panel::dev_set,
             dev_panel::dev_switches,
+            slaying::dev_slay,
             dev_panel::dev_apply,
             dev_panel::dev_goals,
             measure::abilities,
@@ -656,6 +658,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(map_dev::rooms::KeptOutlines::default());
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
+            app.manage(slaying::Fight::default());
             app.manage(measure::Tape::default());
             app.manage(ui::UiFile::default());
             app.manage(pop_out::Placed::default());
@@ -680,7 +683,14 @@ pub fn run() -> tauri::Result<()> {
             app.manage(Live::new(app.handle().clone()));
             Ok(app.state::<Live>().watch(app.handle())?)
         })
-        .run(context)
+        .build(context)?
+        .run(|app, event| {
+            // Before the process goes, so no enemy is left at 0.
+            if let tauri::RunEvent::Exit = event {
+                app.state::<slaying::Fight>().stop();
+            }
+        });
+    Ok(())
 }
 
 /// Brings the main window to the front.
