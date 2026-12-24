@@ -12,15 +12,7 @@ use zootr_game::names::TEXT;
 use zootr_ids::settings::IceTrapNames;
 
 pub(super) fn text(romfs: &Romfs, pattern: &str, mod_dir: Option<&Path>, tags: bool) -> Result<()> {
-    let data = match mod_dir {
-        Some(dir) => {
-            let path = dir.join("romfs").join(TEXT);
-            let raw =
-                std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-            romfs.dicts().decompress(TEXT, &raw)?
-        }
-        None => romfs.read(TEXT)?,
-    };
+    let data = super::read_from(romfs, mod_dir, TEXT)?;
     let sarc = Sarc::new(&data).with_context(|| format!("reading {TEXT}"))?;
     let want = pattern.to_lowercase();
     for f in sarc.files() {

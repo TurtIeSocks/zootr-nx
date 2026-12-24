@@ -365,15 +365,8 @@ pub(super) fn pack(
     mod_dir: Option<&Path>,
     out: Option<&Path>,
 ) -> Result<()> {
-    let pack = match mod_dir {
-        None => ActorPack::load(romfs, actor)?,
-        Some(dir) => {
-            let rel = pack_file(actor);
-            let at = dir.join("romfs").join(&rel);
-            let raw = std::fs::read(&at).with_context(|| format!("reading {}", at.display()))?;
-            ActorPack::from_bytes(actor, romfs.dicts().decompress(&rel, &raw)?)?
-        }
-    };
+    let data = super::read_from(romfs, mod_dir, &pack_file(actor))?;
+    let pack = ActorPack::from_bytes(actor, data)?;
     for name in pack.files() {
         match file {
             None => println!("{name}"),

@@ -397,6 +397,17 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
     }
 }
 
+/// The romfs file `rel`, decompressed: a mod folder's when `mod_dir` is
+/// given, else the dump's.
+fn read_from(romfs: &Romfs, mod_dir: Option<&Path>, rel: &str) -> Result<Vec<u8>> {
+    let Some(dir) = mod_dir else {
+        return romfs.read(rel);
+    };
+    let path = dir.join("romfs").join(rel);
+    let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
+    romfs.dicts().decompress(rel, &raw)
+}
+
 /// `map`'s banc files, refused for a map the game doesn't have.
 fn map_files(romfs: &Romfs, map: &str) -> Result<Vec<String>> {
     let files = zootr_game::placed::files_of(romfs, map)?;
