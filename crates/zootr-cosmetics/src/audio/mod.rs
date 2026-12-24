@@ -128,19 +128,10 @@ impl Pool {
         }
     }
 
-    pub fn name(self) -> &'static str {
-        match self {
-            Pool::Area => "area",
-            Pool::Battle => "battle",
-            Pool::Event => "event",
-            Pool::Fanfare => "fanfare",
-            Pool::Ocarina => "ocarina",
-            Pool::VoiceAdult => "voice-adult",
-            Pool::VoiceChild => "voice-child",
-            Pool::NpcVoice => "npc-voice",
-            Pool::Sfx => "sfx",
-            Pool::Fixed => "fixed",
-        }
+    /// Its word, as the command line takes it.
+    pub fn name(self) -> String {
+        let value = clap::ValueEnum::to_possible_value(&self);
+        value.expect("no pool is skipped").get_name().to_owned()
     }
 }
 

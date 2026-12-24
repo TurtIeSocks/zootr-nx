@@ -100,7 +100,7 @@ pub fn resolve(draft: &Draft, seed: u64, custom: &[Song]) -> Result<Audio> {
             }
             PoolMode::Shuffle | PoolMode::Random => {}
         }
-        let mut rng = Rng::named(seed, pool.name());
+        let mut rng = Rng::named(seed, &pool.name());
         let bands: BTreeSet<usize> = tracks.iter().map(|t| t.band()).collect();
         for band in bands {
             let here: Vec<&Track> = tracks
