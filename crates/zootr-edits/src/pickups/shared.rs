@@ -40,7 +40,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, need: stale::Branches) -> 
 }
 
 /// Copies the pack's first node of class `class` onto the end of `f`.
-pub fn copy(pack: &Sarc, f: &mut File, class: &str) -> Result<usize> {
+pub(crate) fn copy(pack: &Sarc, f: &mut File, class: &str) -> Result<usize> {
     let (from, node) = template(pack, class)?;
     f.copy_node(&from, node)
 }
@@ -49,7 +49,7 @@ pub fn copy(pack: &Sarc, f: &mut File, class: &str) -> Result<usize> {
 /// of the pickup's own actor, whether it starts with `token`, and a node of
 /// class `class` on the Bool `bool_prefix` + that name. Returns the check,
 /// whose `Result` reads it, and that node.
-pub fn name_check(
+pub(crate) fn name_check(
     pack: &Sarc,
     f: &mut File,
     token: &str,
@@ -72,7 +72,7 @@ pub fn name_check(
 }
 
 /// Whether the pickup's own actor file name starts with the prefix.
-pub fn starts_with(pack: &Sarc, f: &mut File, prefix: &str) -> Result<(usize, usize)> {
+pub(crate) fn starts_with(pack: &Sarc, f: &mut File, prefix: &str) -> Result<(usize, usize)> {
     let own = copy(pack, f, field::QUERY_GENERIC_GET_OWN_ACTOR_LINK)?;
     let name = copy(pack, f, field::QUERY_GENERIC_GET_ACTOR_NAME)?;
     let starts = copy(pack, f, field::QUERY_GENERIC_STRING_STARTS_WITH)?;
@@ -83,7 +83,7 @@ pub fn starts_with(pack: &Sarc, f: &mut File, prefix: &str) -> Result<(usize, us
 }
 
 /// `vanilla`'s own bool selector and do-nothing leaf, for copying.
-pub fn selector_and_leaf(vanilla: &File) -> Result<(usize, usize)> {
+pub(crate) fn selector_and_leaf(vanilla: &File) -> Result<(usize, usize)> {
     let select = vanilla.find_bool_selector().context("no bool selector")?;
     let nothing = (vanilla.find(field::ONESHOT_DO_NOTHING.get())).context("no do-nothing leaf")?;
     Ok((select, nothing))

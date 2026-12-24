@@ -12,7 +12,7 @@ pub mod groups;
 mod moves;
 pub mod nodes;
 pub mod seats;
-pub(crate) mod shared;
+pub mod shared;
 mod stale;
 pub mod steps;
 pub mod taken;
