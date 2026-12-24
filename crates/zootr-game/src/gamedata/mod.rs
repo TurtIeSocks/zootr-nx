@@ -402,33 +402,39 @@ fn int_of(m: &BymlMap, key: &str) -> Result<i64> {
 /// `IsGet` for what the pouch doesn't keep.
 pub fn held_key(gd: &GameData) -> Result<impl Fn(&str) -> u32 + use<>> {
     let stock: HashMap<u32, u32> = stock_keys(gd)?.into_iter().collect();
-    Ok(move |actor: &str| match stock.get(&murmur3(actor)) {
-        Some(&k) => k,
-        None => got_key(actor),
-    })
+    Ok(move |actor: &str| held_in(&stock, actor))
+}
+
+/// [`held_key`]'s value for `actor`, from [`stock_keys`] already read.
+pub fn held_in(stock: &HashMap<u32, u32>, actor: &str) -> u32 {
+    let count = stock.get(&murmur3(actor)).copied();
+    count.unwrap_or_else(|| got_key(actor))
 }
 
 /// Each pouch actor's hash and the hash of its `StockNum` Int.
 pub fn stock_keys(gd: &GameData) -> Result<Vec<(u32, u32)>> {
+    (gd.members(murmur3(POUCH))?.into_iter())
+        .map(|(actor, entry)| Ok((actor, stock_num(gd, actor, entry)?)))
+        .collect()
+}
+
+/// The hash of the `StockNum` in `actor`'s pouch struct `entry`.
+fn stock_num(gd: &GameData, actor: u32, entry: u32) -> Result<u32> {
     let stock = murmur3(STOCK);
-    let mut keys = Vec::new();
-    for (actor, entry) in gd.members(murmur3(POUCH))? {
-        let found = gd.members(entry)?.into_iter().find(|&(m, _)| m == stock);
-        keys.push((
-            actor,
-            found
-                .with_context(|| format!("{actor:08x} has no {STOCK}"))?
-                .1,
-        ));
-    }
-    Ok(keys)
+    let found = gd.members(entry)?.into_iter().find(|&(m, _)| m == stock);
+    let (_, value) = found.with_context(|| format!("{actor:08x} has no {STOCK}"))?;
+    Ok(value)
 }
 
 /// The hash of `item`'s pouch count, when it has one. Songs and the like
 /// are owned by their `IsGet` alone.
 pub fn stock(gd: &GameData, item: &ItemName) -> Result<Option<u32>> {
     let hash = murmur3(item);
-    Ok((stock_keys(gd)?.into_iter()).find_map(|(a, s)| (a == hash).then_some(s)))
+    let mut pouch = gd.members(murmur3(POUCH))?.into_iter();
+    let found = pouch.find(|&(actor, _)| actor == hash);
+    found
+        .map(|(actor, entry)| stock_num(gd, actor, entry))
+        .transpose()
 }
 
 /// The name of `item`'s `IsGet`, which says Link has had one.

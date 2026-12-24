@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use crate::checks::{self, ItemCheck};
 use crate::dungeon::Dungeon;
-use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_keys};
+use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_in, stock_keys};
 use crate::grid::{CHECKS_ONLY, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys::{self, KeyPlace};
 use crate::known::{ItemName, field, item};
@@ -180,8 +180,7 @@ impl Inventory {
 
     fn build(gd: GameData, found: &[ItemCheck]) -> Result<Self> {
         let stock: HashMap<u32, u32> = stock_keys(&gd)?.into_iter().collect();
-        let key = held_key(&gd)?;
-        let keys = actors().map(|a| (a, key(a))).collect();
+        let keys = actors().map(|a| (a, held_in(&stock, a))).collect();
         let owned = actors()
             .filter_map(|a| {
                 let count = *stock.get(&murmur3(a))?;
