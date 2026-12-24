@@ -185,8 +185,15 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
         }
     }
     for copied in &own {
-        if let Err(e) = copied.paint(builder) {
-            skip(&copied.path(), e);
+        let path = copied.path();
+        // A mod's model may name a texture nobody ships.
+        if !builder.has(&path) {
+            skip(&path, anyhow::anyhow!("there's no such texture"));
+            continue;
+        }
+        match copied.drawn(&builder.read(&path)?) {
+            Ok(drawn) => copied.write(builder, &drawn).with_context(|| path)?,
+            Err(e) => skip(&path, e),
         }
     }
     // After the textures: a copy renames its texture in these models too.
