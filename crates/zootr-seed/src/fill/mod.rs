@@ -151,18 +151,6 @@ pub fn fill<'a>(
     bail!("no beatable seed in {TRIES} tries{list}. The last: {why}")
 }
 
-/// Why a test fails `filled`: a try the spend sim found stuck, where its
-/// key mode refuses one. Vanilla mode's are printed as warnings.
-#[cfg(test)]
-pub(crate) fn sim_failure(new_game: &NewGame, filled: &Filled) -> Option<String> {
-    let why = filled.stuck.first()?;
-    if spend::refuses(new_game.keys) {
-        return Some(format!("the spend sim: {why}"));
-    }
-    eprintln!("warning, the spend sim in Vanilla key mode: {why}");
-    None
-}
-
 /// One try: Link's Pocket its reward and each boss theirs first, where the
 /// picks say so ([`boss_rewards`]), then the copies a region pick pins, then
 /// the important items, each where Link reaches it without it at one of the

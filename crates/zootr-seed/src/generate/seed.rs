@@ -714,7 +714,8 @@ mod tests {
     use crate::known::item;
     use crate::prices::{Mode, Part, Seller};
     use crate::progress::StepEvent;
-    use crate::settings::{BossEntrances, DungeonEntrances, OpenForest, Setting, StartingAge};
+    use crate::settings::{At, BossEntrances, DungeonEntrances, OpenForest, Setting, StartingAge};
+    use crate::vocab::Item;
 
     #[test]
     fn extra_fields_join_the_presets_fields() {
@@ -929,5 +930,32 @@ mod tests {
         let targets: std::collections::BTreeSet<_> = ways.iter().map(|d| &d.dungeon).collect();
         assert_eq!(targets.len(), pool, "each arrival taken once");
         assert!(ways.iter().any(|d| d.id != d.dungeon), "something moved");
+    }
+
+    /// A starting item names the check whose pool slot it left, and one that
+    /// left none what gave it.
+    #[test]
+    fn a_start_lists_what_link_holds_and_where_it_came_from() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = NewGame {
+            start: crate::starting::Start::of(&[Item::KokiriSword]),
+            on: Words::of([OpenForest::Open.at(), At::On(Setting::NoPickupTexts)]),
+            ..NewGame::default()
+        };
+        let mut have = Have::default();
+        let (sword, heart) = (item::SWORD_KOKIRI, item::OBJ_HEART);
+        have.add(sword);
+        have.add(heart);
+        let names = SeedNames::load(&romfs, [sword, heart]).unwrap();
+        let start = start(&have, &new_game, &names, &[(*sword, 5)]);
+        let held = |item: &ItemName| start.items.iter().find(|h| *item == *h.item).unwrap();
+        let (sword, heart) = (held(sword), held(heart));
+        assert_eq!((sword.name.as_str(), sword.count), ("Kokiri Sword", 1));
+        assert_eq!((&sword.from[..], &sword.via), (&[5][..], &None));
+        assert!(heart.from.is_empty());
+        assert_eq!(heart.via.as_deref(), Some("No Pickup Texts"));
+        assert!(start.settings.contains(&"Open Forest: Open".to_owned()));
     }
 }

@@ -89,6 +89,8 @@ pub fn dealt_of(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use anyhow::Context;
     use ounce_romfs::ActorPack;
 
@@ -97,6 +99,7 @@ mod tests {
     use crate::items::Category;
     use crate::known::{ItemName, actor, item};
     use crate::progressive::Lines;
+    use crate::settings::{At, DungeonRewards, Scrubs, ShopSlots, Words};
 
     #[test]
     fn the_boss_rush_chests_are_dealt_only_with_their_setting() {
@@ -120,6 +123,77 @@ mod tests {
         assert_eq!(remix(&game), (0, 0));
         game.on.insert(Setting::BossRushChests);
         assert_eq!(remix(&game).1, 10);
+    }
+
+    /// How many checks each setting adds to a game that deals none of its
+    /// kind, and that it takes none away.
+    #[test]
+    fn each_setting_deals_its_own_checks() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = all(&romfs).unwrap();
+        let hashes = |game: &NewGame| -> BTreeSet<u64> {
+            let dealt = dealt_of(&romfs, all.clone(), game).unwrap();
+            dealt.iter().map(|c| c.hash).collect()
+        };
+        let off = hashes(&NewGame::default());
+        let adds = |game: NewGame| {
+            let on = hashes(&game);
+            assert!(off.is_subset(&on), "{game:?} takes a check away");
+            on.len() - off.len()
+        };
+        // With the 100-token reward on, as it is unless turned off.
+        let on = |setting: At| {
+            adds(NewGame {
+                on: Words::of([setting, At::On(Setting::HundredTokenReward)]),
+                ..Default::default()
+            })
+        };
+        let gifts = |setting: At| {
+            let of = |g: &&gifts::Gift| g.setting == Some(setting);
+            gifts::GIFTS.iter().filter(of).count()
+        };
+        // Rocks deal the boulders too, and pots the flying ones.
+        let counts = [
+            (Setting::BossHearts, 8),
+            (Setting::Bushes, 160),
+            (Setting::Cows, 8),
+            (Setting::Crates, 37),
+            (Setting::Fairies, 199),
+            (Setting::Fishsanity, 38),
+            (Setting::Freestanding, 15),
+            (Setting::GoldSkulltulas, 100),
+            (Setting::Grass, 160),
+            (Setting::Hives, 21),
+            (Setting::Pots, 531),
+            (Setting::Rocks, 253),
+            (Setting::Signs, 114),
+            (Setting::Trees, 51),
+        ];
+        assert_eq!(counts.map(|(s, _)| (s, on(At::On(s)))), counts);
+        for setting in [
+            At::On(Setting::Merchants),
+            At::On(Setting::Songs),
+            At::On(Setting::TradeChain),
+            DungeonRewards::Anywhere.at(),
+        ] {
+            assert_eq!(on(setting), gifts(setting), "{setting}");
+            assert!(gifts(setting) > 0, "{setting}");
+        }
+        // The Fire Arrows and Ruto's letter lie by the lake, given by no one.
+        let npc = At::On(Setting::NpcGifts);
+        assert_eq!(on(npc), gifts(npc) + 2);
+        let scrubs = adds(NewGame {
+            scrubs: Scrubs::All,
+            ..Default::default()
+        });
+        assert_eq!(scrubs, scrubs::SCRUBS.len());
+        let shops = adds(NewGame {
+            shop_slots: Some(ShopSlots::Four),
+            ..Default::default()
+        });
+        assert_eq!(shops, 32);
     }
 
     /// `checks` keeps a scrub's room by its actor's name, not knowing which

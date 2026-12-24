@@ -10,16 +10,19 @@ use std::sync::Arc;
 
 use oot_api::Check;
 use ounce_romfs::Romfs;
-use zootr_edits::carpenters;
-use zootr_game::known::{ItemName, item};
+use zootr_edits::{carpenters, narrowing};
+use zootr_game::known::{AreaName, ItemName, item};
 use zootr_ids::settings::{
-    DoorOfTime, DungeonKeys, DungeonRewards, FortressKeys, IceTraps, LinksPocket, MapsCompasses,
-    Setting, Settings, favorites,
+    BossKeys, DoorOfTime, DungeonKeys, DungeonRewards, FortressKeys, IceTraps, LinksPocket, Logic,
+    MapsCompasses, Setting, Settings, favorites,
 };
+use zootr_logic::keys::maps;
 use zootr_logic::rules::Book;
 use zootr_logic::{check_names, keys};
 use zootr_seed::boss_rewards;
-use zootr_seed::generate::{Bench, Extras, bench};
+use zootr_seed::generate::{Bench, Extras, Spot, bench};
+
+use crate::written::Shared;
 
 /// Seed 7 of the Randomizer favorite with `over` laid over it.
 fn seed(romfs: &Romfs, over: Settings, extras: &Extras) -> Bench {
@@ -70,6 +73,11 @@ fn each_mix_of_settings_fills_a_seed() {
         ]),
         Settings::from([(Setting::Keys, DungeonKeys::Mixed.into())]),
         with_gifts(Settings::from([(Setting::Keys, DungeonKeys::Rings.into())])),
+        Settings::from([
+            (Setting::Keys, DungeonKeys::Start.into()),
+            (Setting::BossKeys, BossKeys::Start.into()),
+            (Setting::FortressKeys, FortressKeys::Start.into()),
+        ]),
     ];
     ounce_formats::par_map(&mixes, |mix| {
         let dealt = seed(&romfs, mix.clone(), &Extras::default());
@@ -130,4 +138,104 @@ fn a_seed_of_traps_and_fortress_keys_deals_both() {
     assert_eq!(keys.len(), 4);
     // The card waits on all four cells, so a key there locks itself in.
     assert!(keys.iter().all(|s| carpenters::CARD.get() != s.vanilla));
+}
+
+/// A seed with Zelda met and every rock a check: what no item reaches, and
+/// what Link has been given before he starts.
+fn met_and_rocks() -> Option<&'static Bench> {
+    static SEED: Shared<Bench> = Shared::new();
+    SEED.get(|| {
+        let on = [Setting::MetZelda, Setting::Rocks];
+        let settings = with_gifts(on.map(|id| (id, true.into())).into());
+        Some(seed(
+            &zootr_game::game::dev_dump()?,
+            settings,
+            &Extras::default(),
+        ))
+    })
+}
+
+#[test]
+fn a_check_no_item_reaches_keeps_its_own() {
+    let Some(dealt) = met_and_rocks() else {
+        return;
+    };
+    // Past the big bridge in the child's map, which only an adult crosses.
+    let rock = Check::GVNearBridgeChildRock.hash();
+    let rock = dealt.spots.iter().find(|s| s.hash == rock).unwrap();
+    assert!(rock.impossible && rock.kept, "{rock:?}");
+    assert_eq!(rock.item, rock.vanilla);
+    let moved = |s: &Spot| !s.impossible && s.item != s.vanilla;
+    assert!(dealt.spots.iter().any(moved), "the rest still shuffle");
+}
+
+#[test]
+fn zelda_met_gives_her_letter_and_deals_no_second_and_no_egg() {
+    let Some(dealt) = met_and_rocks() else {
+        return;
+    };
+    let letters = (dealt.spots.iter()).filter(|s| *item::ZELDA_LETTER == *s.item);
+    let letters: Vec<_> = letters.collect();
+    assert!(
+        matches!(letters[..], [letter] if letter.given),
+        "{letters:?}"
+    );
+    assert!(dealt.spots.iter().all(|s| *item::WEIRD_EGG != *s.item));
+    let hers = [
+        Check::HCSongFromImpa,
+        Check::HCZeldasLetter,
+        Check::HCMalonEgg,
+    ];
+    for check in hers {
+        let spot = dealt.spots.iter().find(|s| s.hash == check.hash());
+        assert!(spot.unwrap().given, "{check:?}");
+    }
+}
+
+#[test]
+fn maps_and_compasses_lie_where_their_setting_says() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let picks = [
+        MapsCompasses::OwnDungeon,
+        MapsCompasses::AnyDungeon,
+        MapsCompasses::Overworld,
+        MapsCompasses::Anywhere,
+    ];
+    let runs = [Logic::Glitchless, Logic::NoLogic].map(|l| picks.map(|p| (l, p)));
+    ounce_formats::par_map(runs.as_flattened(), |&(logic, pick)| {
+        let settings = Settings::from([
+            (Setting::MapsCompasses, pick.into()),
+            (Setting::Logic, logic.into()),
+        ]);
+        let dealt = seed(&romfs, settings, &Extras::default());
+        let mut copies = 0;
+        let mut away = false;
+        for s in &dealt.spots {
+            let item = ItemName::of(&s.item);
+            let Some(home) = maps::copy_name(&item, |a| a.to_string()) else {
+                continue;
+            };
+            copies += 1;
+            let area = AreaName::of(&s.area);
+            let own = home.starts_with(area.get());
+            away |= !own;
+            assert!(
+                match pick {
+                    MapsCompasses::OwnDungeon => own,
+                    MapsCompasses::AnyDungeon => narrowing::is_dungeon(&area),
+                    MapsCompasses::Overworld => !narrowing::is_dungeon(&area),
+                    _ => true,
+                },
+                "{logic:?} {pick:?}: {home} in {area}"
+            );
+        }
+        assert_eq!(copies, 20, "{logic:?} {pick:?}");
+        assert_eq!(
+            away,
+            pick != MapsCompasses::OwnDungeon,
+            "{logic:?} {pick:?}"
+        );
+    });
 }

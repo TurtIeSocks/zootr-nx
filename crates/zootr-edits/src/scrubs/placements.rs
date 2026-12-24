@@ -157,3 +157,84 @@ pub fn events(drops: &HashMap<u64, Dropped>, which: Scrubs, events: &mut Events)
     let talks: BTreeSet<String> = own(drops, which).map(|(s, i)| sells(s, i)).collect();
     talks.iter().try_for_each(|t| events.copy(t, LIKE))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::dev_dump;
+    use crate::known::{area, item};
+    use crate::scrubs::SCRUBS;
+    use crate::text::fixture::{fell_back, in_each_language, in_english, split};
+
+    /// The hammer sold by the scrub at `at` in [`SCRUBS`].
+    fn hammer_at(at: usize) -> HashMap<u64, Dropped> {
+        HashMap::from([(SCRUBS[at].hash(), Dropped::from(item::HAMMER))])
+    }
+
+    /// In every language `lines`' line naming the hammer keeps its vanilla
+    /// line's tags, or is its fallback. In English it reads as the vanilla
+    /// line with the Piece of Heart swapped out.
+    fn names_the_hammer(lines: &Lines) {
+        let romfs = dev_dump().unwrap();
+        let (label, _) = lines.new.iter().find(|(_, i)| *i == item::HAMMER).unwrap();
+        let languages = in_each_language(&romfs, lines);
+        assert_eq!(languages.len(), 16);
+        for (rel, msbt) in &languages {
+            let line = |label: &str| msbt.get(label).unwrap().unwrap();
+            let (new, like) = (line(label), line(lines.like.0));
+            let ((new_text, new_tags), (old_text, old_tags)) = (split(&new), split(&like));
+            assert!(new == line(lines.fallback) || new_tags == old_tags, "{rel}");
+            if rel.contains("USen") {
+                assert!(old_text.contains("Piece of Heart"));
+                let named = old_text.replace("Piece of Heart", "Megaton Hammer");
+                assert_eq!(new_text, named);
+                assert!(!new_tags.is_empty() && new_tags == old_tags);
+            }
+        }
+    }
+
+    #[test]
+    fn a_sale_names_the_hammer_in_every_language() {
+        if dev_dump().is_none() {
+            return;
+        }
+        names_the_hammer(&lines(&hammer_at(0), Scrubs::All, Default::default()));
+    }
+
+    #[test]
+    fn only_a_language_without_item_names_falls_back() {
+        let Some(romfs) = dev_dump() else { return };
+        let drops = hammer_at(0);
+        let lines = lines(&drops, Scrubs::All, Default::default());
+        // Polish item names are empty in this file.
+        let polish = lines.new.iter().map(|(l, _)| format!("EUpl {l}"));
+        assert_eq!(fell_back(&romfs, &lines), polish.collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn the_riddle_scrub_says_a_fairy_bought_what_it_was_dealt() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let is_riddle = |s: &Scrub| s.area == area::HYRULE_FIELD && s.name == "heart piece";
+        let drops = hammer_at(SCRUBS.iter().position(is_riddle).unwrap());
+        let lines = sold_out(&drops, Scrubs::All);
+        assert_eq!(lines.len(), 3);
+        lines.iter().for_each(names_the_hammer);
+    }
+
+    #[test]
+    fn a_key_copy_is_sold_by_its_dungeons_name() {
+        use crate::keys::{self, KeyModes};
+        let Some(romfs) = dev_dump() else { return };
+        let copy = keys::boss_copy(crate::dungeon::Dungeon::ForestTemple);
+        let drops = HashMap::from([(SCRUBS[0].hash(), Dropped::from(copy))]);
+        let lines = lines(&drops, Scrubs::All, Default::default());
+        let modes = KeyModes::fixed(crate::settings::DungeonKeys::Singles);
+        let copies = [crate::key_tints::captions(&modes, true.into(), false)];
+        let said = in_english(&romfs, &copies, std::slice::from_ref(&lines), lines.file);
+        // The copy's own name, not the line naming no item.
+        let text = said(&line(copy.get()));
+        assert!(text.contains("Forest Temple"), "{text}");
+    }
+}
