@@ -2764,7 +2764,7 @@ dependencies = [
 
 [[package]]
 name = "n64-audio"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "sha1",
@@ -2886,7 +2886,7 @@ dependencies = [
 
 [[package]]
 name = "nup-format"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "nup-format",
  "scratch",
@@ -3147,7 +3147,7 @@ checksum = "cfe21416a02c693fb9f980befcb230ecc70b0b3d1cc4abf88b9675c4c1457f0c"
 
 [[package]]
 name = "oot-api"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "oot-api-macros",
  "oot-dump",
@@ -3156,7 +3156,7 @@ dependencies = [
 
 [[package]]
 name = "oot-api-macros"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "oot-dump",
@@ -3165,7 +3165,7 @@ dependencies = [
 
 [[package]]
 name = "oot-dump"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "nup-format",
@@ -3233,7 +3233,7 @@ dependencies = [
 
 [[package]]
 name = "ounce-formats"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "memchr",
@@ -3246,7 +3246,7 @@ dependencies = [
 
 [[package]]
 name = "ounce-romfs"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "nup-format",
@@ -4144,7 +4144,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "scratch"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "workspace-hack",
 ]
@@ -6953,7 +6953,7 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zootr-ap"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "archipelago_rs",
@@ -6979,7 +6979,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-app"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "block2",
@@ -7026,7 +7026,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-cli"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -7056,7 +7056,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-content"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "log",
@@ -7078,7 +7078,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-cosmetics"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "gltf",
@@ -7104,7 +7104,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-derive"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -7132,7 +7132,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-devtools"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -7162,7 +7162,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-edits"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "log",
@@ -7185,7 +7185,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-game"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "flate2",
@@ -7213,14 +7213,14 @@ dependencies = [
 
 [[package]]
 name = "zootr-hook"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "workspace-hack",
 ]
 
 [[package]]
 name = "zootr-ids"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "oot-api",
@@ -7236,7 +7236,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-live"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -7272,7 +7272,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-logic"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "memchr",
@@ -7296,7 +7296,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-mcp"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -7321,7 +7321,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-patch"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "nup-format",
@@ -7340,7 +7340,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-raw"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "ounce-formats",
@@ -7352,7 +7352,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-seed"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "log",
@@ -7380,7 +7380,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-services"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "anyhow",
  "clap",

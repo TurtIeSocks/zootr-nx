@@ -3,6 +3,37 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.40.0] - 2026-12-24
+
+### Added
+
+- Christmas lights in the Market, both ages
+- Christmas lights in Kokiri Forest and at Lon Lon Ranch
+- Morpha's door asks no small key
+- The dev map follows the logic files by itself
+- Dress the Market's gate and west alleys, and tie down what floated
+- Light the forest's training yard and west cave, and clear Link's ladder
+
+### Fixed
+
+- An alternative map is its own map's age
+- Nearest knows the maps filed under another name
+- Refuse a save write wherever a game plays the save
+- The save editor refuses a write as the command line does
+- A run stays put while a game has its save open
+- Making a seed with ice traps on no longer crashes
+- Child Link needs the Goron Bracelet to enter Dodongo's Cavern
+- An adult on the crater floor needs the Goron Tunic
+- A tree of logic files goes by the names in it
+- A name kind fills the column its text would
+- One soft light on each side of the ranch's paddock gate
+- An ice trap always holds Link for its three seconds
+
+### Faster
+
+- A room link's edit doesn't rebuild oot-api
+- A dev build reads the logic files from disk
+
 ## [0.39.0] - 2026-12-24
 
 ### Added
