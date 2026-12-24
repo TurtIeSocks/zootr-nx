@@ -1,12 +1,14 @@
+# The rock over the door stands only in the child's map. Bombs don't break
+# it: only the bomb flower above it does, pulled and dropped (#1433).
 [[exit]]
 from = "death-mountain-trail-child"
 to = "dodongos-cavern"
-needs = "explosives or goron-bracelet"
+needs = "goron-bracelet"
 
 [[exit]]
 from = "death-mountain-trail-adult"
 to = "dodongos-cavern"
-needs = "explosives or goron-bracelet or hammer"
+needs = "always"
 
 # King Dodongo's door asks nothing: the rooms before it are derived and
 # ask the route themselves (the bombs, the bomb room's eye targets), and
