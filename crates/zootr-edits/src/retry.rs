@@ -94,8 +94,7 @@ fn arrive_where_last_entered(f: &mut File, source: &File, g: &Graph) -> Result<(
 
 /// Whether `node` reads the GameData entry `name`.
 fn reads(node: &Node, name: &str) -> bool {
-    let full = field::GAME_DATA_FULL_NAME.get();
-    (node.inputs.iter()).any(|i| i.name == full && i.value == Value::String(name.into()))
+    node.str(field::GAME_DATA_FULL_NAME.get()) == Some(name)
 }
 
 #[cfg(test)]
