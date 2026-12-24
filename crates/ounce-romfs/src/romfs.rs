@@ -134,8 +134,9 @@ impl Romfs {
         match self.stored(rel) {
             Stored::Folder(path) => self.size_at(&path, rel),
             Stored::Package(nup, file) => {
-                let raw = nup.read(file).with_context(|| reading(rel))?;
-                self.dicts.size(rel, raw.len(), &raw)
+                let start = nup.head(file, FRAME_START);
+                let start = start.with_context(|| reading(rel))?;
+                self.dicts.size(rel, nup.size(file) as usize, &start)
             }
         }
     }
@@ -327,7 +328,9 @@ mod tests {
         use nup_format::fixture::{Package, build};
         let base = scratch::dir(name);
         let root = base.join("romfs");
+        let framed = zstd::bulk::compress(&[7; 300], 3).unwrap();
         let files: &[(&str, &[u8])] = &[
+            ("romfs/Fake/framed.rsizetable.zs", &framed),
             ("romfs/Fake/here.bin", b"packaged"),
             ("romfs/Fake/left.bin", b"left out"),
             ("romfs/Fake/Deep/one.Product.100.bin", b"stamped"),
@@ -383,7 +386,8 @@ mod tests {
     #[test]
     fn a_file_s_size_is_what_reading_it_gives() {
         let (_base, romfs) = partial("ounce-size");
-        for rel in ["Fake/here.bin", "Fake/left.bin"] {
+        let framed = "Fake/framed.rsizetable.zs";
+        for rel in ["Fake/here.bin", "Fake/left.bin", framed] {
             assert_eq!(romfs.size(rel).unwrap(), romfs.read(rel).unwrap().len());
         }
         assert!(romfs.size("Fake/gone.bin").is_err());
@@ -395,6 +399,7 @@ mod tests {
         let all = [
             "Fake/Deep/one.Product.100.bin",
             "Fake/Deep/one.Product.90.bin",
+            "Fake/framed.rsizetable.zs",
             "Fake/here.bin",
             "Fake/left.bin",
         ];
