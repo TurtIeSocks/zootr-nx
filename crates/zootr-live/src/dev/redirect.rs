@@ -27,9 +27,8 @@ pub struct Reserved<'a> {
 }
 
 impl<M: Memory> Dev<M> {
-    /// Waits up to `secs` for a map change to reserve, writes `to` over it
-    /// and says what it replaced, how fast, and whether the game was loading
-    /// by then.
+    /// Waits up to `secs` for a map change and writes `to` over it `after` ms
+    /// on. Says what it replaced, its own timings and when the load showed.
     pub fn redirect(&self, to: &Reserved, secs: u64, after: u64) -> Result<String> {
         let starter = if to.starter.is_empty() {
             to.spot
