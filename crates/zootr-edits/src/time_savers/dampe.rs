@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
@@ -135,13 +135,7 @@ fn first_dig(f: &mut Flowchart) -> Result<()> {
             })
         })
         .collect();
-    if heart.len() != 1 {
-        bail!(
-            "{}'s lottery has {} heart piece outcomes asking the fee, not one",
-            f.name,
-            heart.len()
-        );
-    }
+    flows::one(f, heart, "heart piece outcomes asking the fee")?;
     let bools = Bools::load(f)?;
     let mut asked: BTreeMap<u16, u16> = BTreeMap::new();
     for (n, (_, to)) in cases.into_iter().enumerate() {
