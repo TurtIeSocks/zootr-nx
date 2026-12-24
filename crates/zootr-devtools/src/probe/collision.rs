@@ -3,11 +3,12 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::ShapeMesh;
 use ounce_formats::vec3::{add, bounds, cross, dot, flat_area, length, normalized, scale, sub};
 use ounce_romfs::Romfs;
 
+use super::formats::print_types;
 use super::tally;
 use zootr_derive::nav::filter::Filter;
 use zootr_derive::nav::mesh::{self, MeshUse};
@@ -71,6 +72,47 @@ pub fn boxes(romfs: &Romfs, game: &Path) -> Result<()> {
         println!(
             "{piece}: {:.2} wide, {:.2} deep, {:.2} tall, {vertices} vertices, top {surface}",
             size[0], size[2], size[1]
+        );
+    }
+    Ok(())
+}
+
+/// Prints the size of the dump's mesh `name`: its vertex and triangle
+/// counts and the box it fills.
+pub fn mesh(romfs: &Romfs, game: &Path, name: &str) -> Result<()> {
+    let mesh =
+        mesh::mesh(romfs, game, name)?.with_context(|| format!("the dump has no mesh {name}"))?;
+    let xyz = |p: [f32; 3]| format!("{:.3},{:.3},{:.3}", p[0], p[1], p[2]);
+    let (lo, hi) = mesh.bounds().context("the mesh has no vertices")?;
+    println!(
+        "{} vertices, {} triangles, from {} to {}",
+        mesh.vertices.len(),
+        mesh.triangles.len(),
+        xyz(lo),
+        xyz(hi)
+    );
+    Ok(())
+}
+
+/// Prints the dump's collision mesh `name` in full: its file's types, its
+/// sections, its tag runs and its materials.
+pub fn types(romfs: &Romfs, game: &Path, name: &str) -> Result<()> {
+    let bytes = zootr_derive::nav::dump_file(romfs, game, &format!("Phive/Shape/Dcc/{name}."))?;
+    let bytes = bytes.with_context(|| format!("no mesh {name}"))?;
+    print_types(&bytes)?;
+    let m = ShapeMesh::parse(&bytes)?;
+    println!("sections {:?}", m.section_sizes);
+    for (key, tag) in &m.tag_runs {
+        println!("tag run {key:#x} ({key}) -> {tag}");
+    }
+    let filter = Filter::get(romfs)?;
+    for (i, mat) in m.materials.iter().enumerate() {
+        let name = |names: &[String], n: u32| names.get(n as usize).cloned().unwrap_or_default();
+        println!(
+            "material {i}: {} / {}, tags {:?}",
+            name(&filter.materials, mat.material),
+            name(&filter.sub_materials, mat.sub),
+            filter.tag_names(mat.tags)
         );
     }
     Ok(())

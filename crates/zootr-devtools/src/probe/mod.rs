@@ -55,14 +55,14 @@ mod unmapped;
 mod uvs;
 mod warp_spots;
 mod water;
+mod xlink;
 mod zones;
 
 use actors::print_actors;
 pub use args::Probe;
 pub use filter::Filter;
 use formats::{
-    ainb, ainbs, byml, files, grep, icons, names, pack, pool, print_types, restbl, rsdb, tags,
-    unpack, unpacked,
+    ainb, ainbs, byml, files, grep, icons, names, pack, pool, restbl, rsdb, tags, unpack, unpacked,
 };
 use logic::{checks, entrances, exits, gates, groups, pouch, settings, shops, spheres, tools};
 use navmesh::nav;
@@ -130,21 +130,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             length,
         } => files(romfs, game, &pattern, out.as_deref(), length),
         Probe::Mesh { boxes: true, .. } => collision::boxes(romfs, game),
-        Probe::Mesh { name, .. } => {
-            let name = name.context("a mesh's name")?;
-            let mesh = zootr_derive::nav::mesh::mesh(romfs, game, &name)?
-                .with_context(|| format!("the dump has no mesh {name}"))?;
-            let xyz = |p: [f32; 3]| format!("{:.3},{:.3},{:.3}", p[0], p[1], p[2]);
-            let (lo, hi) = mesh.bounds().context("the mesh has no vertices")?;
-            println!(
-                "{} vertices, {} triangles, from {} to {}",
-                mesh.vertices.len(),
-                mesh.triangles.len(),
-                xyz(lo),
-                xyz(hi)
-            );
-            Ok(())
-        }
+        Probe::Mesh { name, .. } => collision::mesh(romfs, game, &name.context("a mesh's name")?),
         Probe::Map(p) => map::run(romfs, game, p),
         Probe::Guard(p) => guard::run(p),
         Probe::WarpSpots(p) => warp_spots::run(romfs, game, p),
@@ -185,29 +171,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Shapes { map, gyaml, .. } => shapes::shapes(romfs, game, &map, gyaml.as_deref()),
         Probe::Collision {
             types: Some(mesh), ..
-        } => {
-            let bytes =
-                zootr_derive::nav::dump_file(romfs, game, &format!("Phive/Shape/Dcc/{mesh}."))?;
-            let bytes = bytes.with_context(|| format!("no mesh {mesh}"))?;
-            print_types(&bytes)?;
-            let m = ounce_formats::ShapeMesh::parse(&bytes)?;
-            println!("sections {:?}", m.section_sizes);
-            for (key, tag) in &m.tag_runs {
-                println!("tag run {key:#x} ({key}) -> {tag}");
-            }
-            let filter = zootr_derive::nav::filter::Filter::get(romfs)?;
-            for (i, mat) in m.materials.iter().enumerate() {
-                let name =
-                    |names: &[String], n: u32| names.get(n as usize).cloned().unwrap_or_default();
-                println!(
-                    "material {i}: {} / {}, tags {:?}",
-                    name(&filter.materials, mat.material),
-                    name(&filter.sub_materials, mat.sub),
-                    filter.tag_names(mat.tags)
-                );
-            }
-            Ok(())
-        }
+        } => collision::types(romfs, game, &mesh),
         Probe::Collision {
             tagged: Some(tag), ..
         } => collision::tagged(romfs, game, &tag),
@@ -295,61 +259,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             children,
             triggers,
             params,
-        } => {
-            let file = romfs.read(zootr_game::known::SOUNDS)?;
-            let grep = grep.unwrap_or_default().to_lowercase();
-            if params {
-                let every = user == "*";
-                let users = match every {
-                    true => zootr_cosmetics::audio::banked_users(
-                        &romfs.read(zootr_game::known::BANKS)?,
-                    )?,
-                    false => vec![user],
-                };
-                for user in users {
-                    let table = match ounce_formats::xlink_call_table(&file, &user) {
-                        Err(_) if every => continue,
-                        table => table?,
-                    };
-                    let names = ounce_formats::xlink_calls(&file, &user)?;
-                    for (name, call) in names.iter().zip(&table) {
-                        let (kind, names) = match call.container {
-                            true => ("container", String::new()),
-                            false => {
-                                let names = ounce_formats::xlink_asset_names(&file, call.param)?;
-                                let names = names.iter().map(|(bit, n)| format!("{bit}:{n}"));
-                                ("asset", names.collect::<Vec<_>>().join(" "))
-                            }
-                        };
-                        let seen = match every {
-                            true => format!("{name} {names}"),
-                            false => name.to_string(),
-                        };
-                        if seen.to_lowercase().contains(&grep) {
-                            let at = if every {
-                                format!("{user}\t")
-                            } else {
-                                String::new()
-                            };
-                            println!("{at}{name}\t{kind}\t{:#x}\t{names}", call.param);
-                        }
-                    }
-                }
-                return Ok(());
-            }
-            let names = match (tree, children) {
-                (Some(key), _) => ounce_formats::xlink_tree(&file, &user, &key)?,
-                (_, Some(key)) => ounce_formats::xlink_children(&file, &user, &key)?,
-                _ if triggers => ounce_formats::xlink_triggers(&file, &user)?,
-                _ => ounce_formats::xlink_calls(&file, &user)?,
-            };
-            for name in names {
-                if name.to_lowercase().contains(&grep) {
-                    println!("{name}");
-                }
-            }
-            Ok(())
-        }
+        } => xlink::calls(romfs, user, grep, tree, children, triggers, params),
         Probe::Gates {
             trace,
             node,
