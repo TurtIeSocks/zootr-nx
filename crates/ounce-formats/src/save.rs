@@ -9,7 +9,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::reader::Reader;
+use crate::reader::{Reader, until_nul};
 
 const MAGIC: u32 = 0x0102_0304;
 const TABLE: usize = 0x20;
@@ -214,8 +214,7 @@ impl Save {
         (0..self.count(e)?)
             .map(|i| {
                 let b = self.element(e, i)?;
-                let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
-                Some(String::from_utf8_lossy(&b[..end]).into_owned())
+                Some(String::from_utf8_lossy(until_nul(b)).into_owned())
             })
             .collect()
     }

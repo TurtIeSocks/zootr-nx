@@ -43,7 +43,7 @@ const COUNTING: &FlagName = flag::SUB_EVENT_GET_SWORD_BIG_GORON_TIMER_COUNTING_S
 pub fn untimed(on: &Words) -> bool {
     [Setting::BiggoronNoClock, Setting::TradeChain]
         .iter()
-        .any(|s| on.contains(s.word()))
+        .any(|&s| on.has(s))
 }
 
 /// Each countdown entry runs only the short wait after its timer setting,

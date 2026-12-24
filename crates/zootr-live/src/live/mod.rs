@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use anyhow::{Result, bail};
 
-use ounce_formats::KEYED;
+use ounce_formats::{KEYED, until_nul};
 use zootr_hook::keys::find;
 use zootr_hook::layout::data::{
     self, Array, Binary, Bool, GameData as Manager, Int, Int64, Key, Kind, String16, String32,
@@ -407,24 +407,21 @@ fn value_of(kind: &str, e: &[u8], shape: Shape, bytes: &[u8]) -> Vec<Vec<u8>> {
 /// Text cut at its terminator, so leftovers past it don't count as changes.
 /// Other values pass through.
 fn text(kind: &str, b: &[u8]) -> Vec<u8> {
-    let end = if kind.starts_with("WString") {
-        b.as_chunks::<2>()
-            .0
-            .iter()
-            .position(|&c| c == [0, 0])
-            .map(|i| i * 2)
+    let cut = if kind.starts_with("WString") {
+        let chars = b.as_chunks::<2>().0;
+        let end = chars.iter().position(|&c| c == [0, 0]);
+        &b[..end.map_or(b.len(), |i| i * 2)]
     } else if kind.starts_with("String") {
-        b.iter().position(|&c| c == 0)
+        until_nul(b)
     } else {
-        None
+        b
     };
-    b[..end.unwrap_or(b.len())].to_vec()
+    cut.to_vec()
 }
 
 /// The text in `b` up to its first NUL, or all of it without one.
 pub(crate) fn cstr(b: &[u8]) -> Cow<'_, str> {
-    let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
-    String::from_utf8_lossy(&b[..end])
+    String::from_utf8_lossy(until_nul(b))
 }
 
 fn show(gd: &GameData, kind: &str, b: &[u8]) -> String {
@@ -489,7 +486,6 @@ mod deadline;
 mod exps;
 mod game;
 pub mod heaps;
-mod hex;
 mod lookup;
 mod mach;
 #[cfg(windows)]
@@ -504,7 +500,6 @@ pub use bridge::{Bridge, CLOSED, FULL, GONE, PATIENCE, Refused, Unanswered};
 pub use deadline::{Deadline, GRACE, OutOfTime, is_final};
 pub use exps::{ExpOp, exp_ops, flags};
 pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported, never_attaches};
-pub(crate) use hex::hex;
 // A name's hash is GameData's own: the crates below read it too.
 pub use lookup::{
     Places, Unheld, bools, held_bools, inline, int, locate, nonzero, read, read_as, set, value,

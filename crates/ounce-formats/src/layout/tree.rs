@@ -22,7 +22,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::schema::Field::{A, D, K, P, PD};
 use super::schema::schema;
 use crate::cityhash::city_hash64;
-use crate::reader::{Reader, put};
+use crate::reader::{Reader, put, until_nul};
 
 /// Where the root object starts: the `Default` section's start.
 pub const ROOT: usize = 0xf8;
@@ -339,8 +339,7 @@ impl Tree {
         for i in 0..r.u32(0x18)? as usize {
             let at = table + i * 0x28;
             ensure!(r.bytes(at, 4)? == b"BFSI", "a bad section entry");
-            let name = r.bytes(at + 24, 16)?;
-            let name = &name[..name.iter().position(|&b| b == 0).unwrap_or(16)];
+            let name = until_nul(r.bytes(at + 24, 16)?);
             let span = (r.u32(at + 4)? as usize, r.u32(at + 8)? as usize);
             sections.insert(name.to_vec(), span);
         }

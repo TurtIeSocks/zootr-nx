@@ -330,7 +330,7 @@ fn group(door: u64, building: &Building) -> Byml {
     let mut group = runs(&graph);
     group.insert("Hash".into(), Byml::U64(hash));
     group.insert("InstanceName".into(), Byml::String(called.into()));
-    let door = referring(&graph, door);
+    let door = checks::referring(&graph, &graph, door);
     group.insert("References".into(), Byml::Array(vec![door]));
     Byml::Map(group)
 }
@@ -339,16 +339,6 @@ fn group(door: u64, building: &Building) -> Byml {
 fn runs(graph: &str) -> BymlMap {
     let module = format!("Logic/Module/{graph}/{graph}.logic.module.ain");
     BymlMap::from_iter([("Logic".into(), Byml::String(module.into()))])
-}
-
-/// A group's entry that gives placement `hash` to its graph's node `name`.
-fn referring(name: &str, hash: u64) -> Byml {
-    let text = || Byml::String(name.into());
-    Byml::Map(BymlMap::from_iter([
-        ("Id".into(), text()),
-        ("Path".into(), text()),
-        ("Reference".into(), Byml::U64(hash)),
-    ]))
 }
 
 /// Points the group of the potion shop's back door at the graph of its own,
@@ -369,7 +359,8 @@ fn back(root: &mut Byml) -> Result<()> {
         .as_mut_array()?;
     let area: &str = field::FALL_LIFTED_CUCCO_AREA_870E;
     parts.retain(|r| str_field(r, "Id") == Some(area));
-    parts.push(referring(POTION_BACK_GRAPH, POTION_BACK.hash()));
+    let (graph, door) = (POTION_BACK_GRAPH, POTION_BACK.hash());
+    parts.push(checks::referring(graph, graph, door));
     Ok(())
 }
 

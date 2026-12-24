@@ -220,14 +220,11 @@ fn appear(flow: &Flowchart, song: &str, rises: &Rises) -> Result<u16> {
         })
         .map(|(i, _)| i)
         .collect();
-    ensure!(
-        asks.len() == 1,
-        "{song} asks whether the spirit may rise {} times",
-        asks.len()
-    );
-    let rises = flow.case(asks[0], rises.case);
+    let what = format_args!("times {song} asks whether the spirit may rise");
+    let ask = flows::single(asks, what)?;
+    let rises = flow.case(ask, rises.case);
     rises.with_context(|| format!("{song}'s spirit never rises"))?;
-    Ok(asks[0])
+    Ok(ask)
 }
 
 #[cfg(test)]

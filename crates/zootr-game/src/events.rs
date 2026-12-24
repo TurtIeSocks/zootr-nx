@@ -30,6 +30,14 @@ const PROP: &EntryName =
 /// What a chest with no event of its own plays.
 const CHEST: &FlowName = scene::SY_TREASUREBOX;
 
+/// How a cutscene's name starts.
+const SCENE: &str = "Dm_";
+
+/// `name` past `Dm_`, when it names a cutscene.
+pub fn scene_rest(name: &str) -> Option<&str> {
+    name.strip_prefix(SCENE)
+}
+
 /// How Link's warps' action names start.
 pub const PLAYER_WARP: &str = "EventPlayerWarp";
 /// Actors whose `EventTrigger*` and `EventGet*` actions change the save.

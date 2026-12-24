@@ -380,7 +380,7 @@ fn start(have: &Have, new_game: &NewGame, names: &SeedNames, started: &[(ItemNam
 /// its label, a choice away from the game's own pick with that pick.
 fn changed(def: &settings::SettingDef, on: &Words) -> Option<String> {
     let settings::Kind::Choice { options, off, .. } = &def.kind else {
-        return on.contains(def.id.word()).then(|| def.label.to_owned());
+        return on.has(def.id).then(|| def.label.to_owned());
     };
     let base = off.as_ref()?;
     let picked = |o: &&settings::Choice| on.contains(&settings::value_word(def.id, &o.id));

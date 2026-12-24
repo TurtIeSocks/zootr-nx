@@ -14,7 +14,7 @@ use crate::actors::float;
 use crate::checks::banc_area;
 use crate::dungeon::Dungeon;
 use crate::generate::Spot;
-use crate::gifts::GIFTS;
+use crate::gifts::first_of;
 use crate::known::{FlowName, actor, scene};
 
 /// Each dungeon map's floors: the base game's, not the DLC's copy.
@@ -131,9 +131,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
     let mut beside = HashSet::new();
     for (name, flow) in BESIDE {
         let check = crate::check_names::named(name).with_context(|| format!("no check {name}"))?;
-        let gift = (GIFTS.iter())
-            .find(|g| g.flow == flow)
-            .context("no gift there")?;
+        let gift = first_of(flow).context("no gift there")?;
         let givers = stand_ins.get(&gift.hash()).cloned().unwrap_or_default();
         stand_ins.insert(check, givers);
         beside.insert(check);

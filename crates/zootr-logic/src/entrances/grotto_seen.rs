@@ -93,7 +93,9 @@ fn after_warps(flow: &mut Flowchart, to: &Name, marks: &[String]) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, str_field, vec3};
+    use crate::checks::{
+        GYAML, TRANSLATE, actors, banc_files, hash_of, load_banc, str_field, vec3,
+    };
     use crate::entrances::Shuffle;
     use crate::flows::SET_BOOL;
     use crate::rng::Rng;
@@ -206,7 +208,7 @@ mod tests {
                 (all.iter())
                     .filter(|a| str_field(a, GYAML) == Some(actor::DESTINATION_ANCHOR.get()))
                     .filter(|a| str_field(a, "Name") == Some(name))
-                    .map(|a| vec3(a, "Translate").unwrap())
+                    .map(|a| vec3(a, TRANSLATE).unwrap())
                     .collect::<Vec<_>>()
             };
             let mine: Vec<_> = (marks.iter())
@@ -218,7 +220,7 @@ mod tests {
                 let named = |name: &str| {
                     (all.iter())
                         .filter(|a| str_field(a, "Name") == Some(name))
-                        .filter(|a| dist(vec3(a, "Translate").unwrap(), *at) < 0.01)
+                        .filter(|a| dist(vec3(a, TRANSLATE).unwrap(), *at) < 0.01)
                         .find_map(hash_of)
                         .unwrap()
                 };

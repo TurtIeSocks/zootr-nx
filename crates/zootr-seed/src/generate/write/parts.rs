@@ -411,7 +411,7 @@ impl<'a> Parts<'a> {
             let lines = Lines::of(new_game);
             fields.extend(carpenters::keys::fields(romfs, pieces, drops, lines)?);
         }
-        self.steps.write(romfs, builder)?;
+        pickups::shared::write(romfs, builder, self.steps.need)?;
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
         fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);

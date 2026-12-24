@@ -3,7 +3,7 @@
 //! value reads and writes the same way wherever it lives.
 
 use anyhow::{Result, bail, ensure};
-use ounce_formats::murmur3;
+use ounce_formats::{murmur3, until_nul};
 use serde::Serialize;
 
 use crate::gamedata::GameData;
@@ -154,10 +154,7 @@ pub fn decode(gd: &GameData, kind: &str, b: &[u8]) -> String {
                 .collect();
             String::from_utf16_lossy(&units)
         }
-        k if k.starts_with("String") => {
-            let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
-            String::from_utf8_lossy(&b[..end]).into_owned()
-        }
+        k if k.starts_with("String") => String::from_utf8_lossy(until_nul(b)).into_owned(),
         _ => format!("{} bytes", b.len()),
     }
 }

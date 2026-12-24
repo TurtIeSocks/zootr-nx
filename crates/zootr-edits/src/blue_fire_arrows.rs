@@ -15,7 +15,7 @@
 //! game's own branch either way. Only the spot is left out: it's where the
 //! flame stood, which an arrow doesn't send.
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Value};
 use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ModBuilder, Romfs, pack_file};
@@ -97,10 +97,8 @@ fn melted(ice: &[u8], asks: &File) -> Result<Vec<u8>> {
         .context("no melt in the red ice graph")?;
     // Up from the spot: the melt, whether the fire meant this ice, whether
     // any came.
-    let count = vanilla.node_count();
-    let parent = |node| parent(&vanilla, count, node);
-    let melt = parent(spot)?;
-    let came = parent(parent(melt)?)?;
+    let melt = vanilla.parent(spot)?;
+    let came = vanilla.parent(vanilla.parent(melt)?)?;
     let nothing = child(&vanilla, came, "False")?;
 
     let question = field::QUERY_SENSOR_HIT_IS_HIT_ATTACK_IDENTIFIER;
@@ -121,18 +119,6 @@ fn melted(ice: &[u8], asks: &File) -> Result<Vec<u8>> {
     f.set_child(arrow, "False", nothing)?;
     f.set_child(came, "False", arrow)?;
     f.to_bytes()
-}
-
-/// The one node of `f`'s `count` that `node` hangs under.
-fn parent(f: &File, count: usize, node: usize) -> Result<usize> {
-    let mut above = Vec::new();
-    for p in 0..count {
-        if f.children(p)?.iter().any(|(_, c)| *c == node as i32) {
-            above.push(p);
-        }
-    }
-    ensure!(above.len() == 1, "#{node} hangs under {above:?}");
-    Ok(above[0])
 }
 
 /// `node`'s child on `plug`.
@@ -174,15 +160,12 @@ mod tests {
         let (was, now) = graphs(&romfs);
         check(&now).unwrap();
         let (old, f) = (File::parse(&was).unwrap(), File::parse(&now).unwrap());
-        let (g, count) = (
-            Graph::parse(&now).unwrap(),
-            Graph::parse(&was).unwrap().nodes.len(),
-        );
+        let g = Graph::parse(&now).unwrap();
         let spot = f
             .find(field::ONE_SHOT_SET_REPRESENTATIVE_BONE_WORLD_POS)
             .unwrap();
-        let melt = parent(&old, count, spot).unwrap();
-        let came = parent(&old, count, parent(&old, count, melt).unwrap()).unwrap();
+        let melt = old.parent(spot).unwrap();
+        let came = old.parent(old.parent(melt).unwrap()).unwrap();
         // Blue fire's own side is as it was.
         assert_eq!(
             child(&f, came, "True").unwrap(),

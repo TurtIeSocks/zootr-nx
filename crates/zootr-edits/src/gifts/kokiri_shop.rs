@@ -72,25 +72,21 @@ fn sets(f: &Flowchart, name: &FlagName) -> Result<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::events::Flows;
+    use crate::gifts::tests::given_all;
     use crate::settings::Words;
 
     /// The shopkeeper's flow as `give_all` writes it with his gift dealt
     /// `item`, rendered, beside vanilla's.
     fn given(romfs: &Romfs, item: &ItemName) -> (String, String) {
-        let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
+        let gift = first_of(FLOW).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             romfs,
-            &Flows::shared(romfs).unwrap(),
-            &mut rewrites,
+            Rewrites::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Words::of([Setting::NpcGifts])),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let before = flows::load(romfs, FLOW).unwrap().unwrap();
         let after = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()

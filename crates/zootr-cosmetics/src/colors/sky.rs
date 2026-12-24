@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{PARENT, pack_path};
 use roead::sarc::{Sarc, SarcWriter};
+use zootr_game::events::scene_rest;
 
 use super::catalog::world::{DAY, NIGHT, TWILIGHT};
 use super::*;
@@ -156,7 +157,7 @@ pub(super) fn paint(pack: &[u8], jobs: &[Job]) -> Result<(Vec<u8>, Vec<Resized>)
     // isn't, like a storm's night, holds what it showed before. A scene
     // with no tint of its own shows the map's sky, and follows it.
     let mut held = Vec::new();
-    let follows = |name: &str, env: &Env| name.starts_with("Dm_") && !env.tints();
+    let follows = |name: &str, env: &Env| scene_rest(name).is_some() && !env.tints();
     for (name, _) in envs.0.iter().filter(|(n, env)| !follows(n, env)) {
         if envs.chain(name).any(|n| goal(n).is_some()) {
             let tint = |f| {
@@ -285,7 +286,7 @@ mod tests {
             return;
         };
         let follows =
-            |name: &str| slot(name).is_some() || name.starts_with("Dm_") && !old.0[name].tints();
+            |name: &str| slot(name).is_some() || scene_rest(name).is_some() && !old.0[name].tints();
         let mut kept = 0;
         for name in old.0.keys().filter(|n| !follows(n)) {
             kept += 1;

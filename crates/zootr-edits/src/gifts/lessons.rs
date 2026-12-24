@@ -88,7 +88,7 @@ fn with_ocarina(flow: &mut Flowchart, held: &Model) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gifts::tests::written;
+    use crate::gifts::tests::{given_all, written};
     use crate::settings::Words;
 
     fn scenes() -> Vec<&'static FlowName> {
@@ -106,7 +106,6 @@ mod tests {
     /// The flows of a game with the songs shuffled, each song's check
     /// holding a bottle when `moved` (Zelda's ocarina too), and Learning Songs not skipped.
     fn played(romfs: &Romfs, moved: bool, randomized: bool) -> Rewrites {
-        let all = Flows::shared(romfs).unwrap();
         let drops = (GIFTS.iter())
             .filter(|g| {
                 moved
@@ -124,11 +123,8 @@ mod tests {
             randomized,
             skip_lessons: false,
         };
-        let mut rewrites = Rewrites::default();
         let lines = crate::progressive::Lines::default();
-        let asking = crate::prices::Asking::vanilla();
-        give_all(romfs, &all, &mut rewrites, &drops, lines, rules, asking).unwrap();
-        rewrites
+        given_all(romfs, Rewrites::default(), &drops, lines, rules)
     }
 
     #[test]

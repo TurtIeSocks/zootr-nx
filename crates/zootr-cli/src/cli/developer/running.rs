@@ -762,7 +762,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
             let mut last = String::new();
             while start.elapsed().as_secs_f64() < secs {
                 let line = (game.read_many(&ranges)?.iter())
-                    .map(|data| data.iter().map(|b| format!("{b:02x}")).collect::<String>())
+                    .map(|data| ounce_formats::hex(data))
                     .collect::<Vec<_>>()
                     .join(" ");
                 if line != last {
@@ -852,16 +852,10 @@ fn bytes(text: &str) -> Result<Vec<u8>> {
     }
     let digits: String = text.chars().filter(|c| !c.is_whitespace()).collect();
     anyhow::ensure!(
-        digits.chars().all(|c| c.is_ascii_hexdigit()),
-        "{text} isn't hex"
-    );
-    anyhow::ensure!(
         digits.len().is_multiple_of(2),
         "{text} has an odd number of hex digits"
     );
-    (digits.as_bytes().chunks(2))
-        .map(|pair| Ok(u8::from_str_radix(std::str::from_utf8(pair)?, 16)?))
-        .collect()
+    ounce_formats::unhex(&digits).with_context(|| format!("{text} isn't hex"))
 }
 
 #[cfg(test)]

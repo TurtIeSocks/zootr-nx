@@ -36,6 +36,7 @@ mod evfl;
 mod fields;
 mod fnv;
 pub mod fska;
+mod hex;
 pub mod layout;
 mod material;
 mod msbt;
@@ -77,6 +78,7 @@ pub use evfl::{Actor, EntryPoint, Event, EventKind, Flowchart, Link, Params, Val
 pub use fields::Fields;
 pub use fnv::{fnv1a, fnv1a64};
 pub use fska::{Base, bases, names as animation_names};
+pub use hex::{hex, unhex};
 pub use material::{
     BASE_COLOR, ModelMaterial, material_param, materials, param, set_material_param, set_param,
 };
@@ -84,6 +86,7 @@ pub use msbt::{Msbt, Part, messages};
 pub use murmur3::murmur3;
 pub use navmesh::{Border, Connection, Edge, Face, Footing, NavMesh, closest};
 pub use par::{par_batches, par_few, par_join, par_map, threads};
+pub use reader::until_nul;
 pub use rename::{rename, rename_keeping, rename_whole};
 pub use restbl::Restbl;
 pub use roead::byml::{Byml, Map as BymlMap};

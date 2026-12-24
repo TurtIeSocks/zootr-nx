@@ -143,7 +143,7 @@ mod tests {
     use ounce_formats::murmur3;
 
     use super::*;
-    use crate::checks::{GYAML, hash_of, vec3};
+    use crate::checks::{GYAML, TRANSLATE, hash_of, vec3};
     use crate::game::dev_dump;
     use crate::known::{Name, item};
     use crate::settings::{NewGame, Setting, Words};
@@ -225,7 +225,7 @@ mod tests {
             let h = copy_hash(spirit.hash, k);
             let fairy = format!("{}_Rando", item::OBJ_FAIRY.get());
             assert!(gyaml(h).starts_with(&fairy), "{}", gyaml(h));
-            assert_eq!(vec3(placed(h), "Translate"), Some(spirit.called_at()));
+            assert_eq!(vec3(placed(h), TRANSLATE), Some(spirit.called_at()));
             let program = exp(h);
             assert!(program.contains(&crate::gamedata::Op::Bool(called)));
             assert!(program.contains(&crate::gamedata::Op::Bool(got)));

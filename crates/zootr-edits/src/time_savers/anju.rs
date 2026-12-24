@@ -16,8 +16,8 @@ use anyhow::{Result, bail};
 use ounce_formats::ainb::{File, Graph, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use super::{Runs, SET_INT, revalue, reworded};
-use crate::flows::{self, Rewrites};
+use super::{Runs, revalue, reworded};
+use crate::flows::{self, Rewrites, SET_INT};
 use crate::graphs::logic;
 use crate::known::{Name, actor, field, flag, flow, map};
 use crate::settings::CUCCOS as ALL;

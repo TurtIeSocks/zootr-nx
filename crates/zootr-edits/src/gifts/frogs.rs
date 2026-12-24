@@ -39,7 +39,7 @@ fn which_song(flow: &Flowchart) -> Result<u16> {
 mod tests {
     use super::*;
     use crate::gifts::levels::tests::giving;
-    use crate::gifts::tests::{grants, written};
+    use crate::gifts::tests::{given_all, grants, written};
     use crate::known::{FlagName, ItemName};
     use crate::settings::{Frogs, Words};
 
@@ -110,17 +110,13 @@ mod tests {
         let drops = (SONGS.iter())
             .map(|&(song, _, item)| (gift(song).hash(), Drop::from(item)))
             .collect();
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &Flows::shared(&romfs).unwrap(),
-            &mut rewrites,
+            Rewrites::default(),
             &drops,
             crate::progressive::Lines::default(),
             Rules::usual(&Words::of([Frogs::All])),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let after = written(&rewrites, name);
         let thanks = |flow: &Flowchart, song: Song| {
             let which = which_song(flow).unwrap();
@@ -168,26 +164,20 @@ mod tests {
             return;
         };
         let jar = item::OBJ_MAGIC_JAR_SMALL;
-        let ours = GIFTS
+        let ours = of_scene(flow::MINI_GAME_FROG_TENORS);
+        let heart = *ours.iter().find(|g| g.item == HEART).unwrap();
+        let song = *ours
             .iter()
-            .filter(|g| g.flow == flow::MINI_GAME_FROG_TENORS);
-        let heart = ours.clone().find(|g| g.item == HEART).unwrap();
-        let song = ours
-            .clone()
             .find(|g| matches!(g.how, How::Frogs { .. }))
             .unwrap();
         let drops = [heart, song].map(|g| (g.hash(), Drop::from(jar))).into();
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &Flows::shared(&romfs).unwrap(),
-            &mut rewrites,
+            Rewrites::default(),
             &drops,
             crate::progressive::Lines::default(),
             Rules::usual(&Words::of([Frogs::All])),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let after = written(&rewrites, heart.flow);
         let lines = crate::progressive::Lines::default();
         let steps: Vec<_> = levels::steps(jar, lines).collect();

@@ -18,15 +18,40 @@ use crate::vocab::Item;
 /// written list spread out, shows read-only.
 pub const MOST_CARDS: usize = 8;
 
-/// The groups a card counts, each a stepper in the grid, in the order a
-/// card's words name them. The `dungeons` group is the bosses again.
-pub const STEPPED: [&str; 6] = [
-    "rewards",
-    "medallions",
-    "stones",
-    "songs",
-    "bottles",
-    "bosses",
+/// A group a card counts. Goals' `dungeons` is the bosses again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    Rewards,
+    Medallions,
+    Stones,
+    Songs,
+    Bottles,
+    Bosses,
+}
+
+impl Group {
+    /// The word a goal names the group by.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Rewards => "rewards",
+            Self::Medallions => "medallions",
+            Self::Stones => "stones",
+            Self::Songs => "songs",
+            Self::Bottles => "bottles",
+            Self::Bosses => "bosses",
+        }
+    }
+}
+
+/// Every group, each a stepper in the grid, in the order a card's words
+/// name them.
+pub const STEPPED: [Group; 6] = [
+    Group::Rewards,
+    Group::Medallions,
+    Group::Stones,
+    Group::Songs,
+    Group::Bottles,
+    Group::Bosses,
 ];
 
 /// One card: an `and` of all it holds.
@@ -100,16 +125,17 @@ pub fn text(cards: &[GoalCard]) -> Result<String> {
 /// line by its top tier, then its bosses.
 fn card_text(card: &GoalCard) -> Result<String> {
     for (g, &n) in &card.groups {
-        let known = STEPPED.contains(&g.as_str());
+        let known = STEPPED.iter().any(|s| s.word() == g);
         ensure!(n == 0 || known, "a goal can't ask for {g}");
     }
     for (w, &n) in &card.items {
         let known = Item::all_slots().any(|(i, _)| i.word() == w);
         ensure!(n <= 0 || known, "a goal can't ask for {w}");
     }
-    let groups = (STEPPED.iter()).filter_map(|g| {
+    let groups = STEPPED.iter().filter_map(|group| {
+        let g = group.word();
         card.groups
-            .get(*g)
+            .get(g)
             .filter(|&&n| n > 0)
             .map(|n| format!("{n} of {g}"))
     });
@@ -184,7 +210,7 @@ fn spread(part: &Part) -> Result<Vec<GoalCard>> {
             n, group: Some(g), ..
         } => {
             let g = if g == "dungeons" {
-                "bosses"
+                Group::Bosses.word()
             } else {
                 g.as_str()
             };
@@ -242,7 +268,11 @@ fn word_card(word: &str) -> Result<GoalCard> {
     if let Some(c) = counted(word) {
         match c {
             // Slot k filled is k bottles.
-            Counted::Slot(i) => _ = card.groups.insert("bottles".into(), i as u32 + 1),
+            Counted::Slot(i) => {
+                _ = card
+                    .groups
+                    .insert(Group::Bottles.word().into(), i as u32 + 1)
+            }
             Counted::Hearts(n) => card.hearts = n.max(0) as u32,
             Counted::Pieces(_) => bail!("the grid has no cell for `{word}`"),
         }
@@ -319,7 +349,7 @@ mod tests {
             .map(|&(name, _)| name)
             .filter(|&name| name != "dungeons")
             .collect();
-        let mut stepped = STEPPED;
+        let mut stepped = STEPPED.map(Group::word);
         groups.sort_unstable();
         stepped.sort_unstable();
         assert_eq!(groups, stepped);

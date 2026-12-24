@@ -110,7 +110,7 @@ impl Deal {
                 }
             }
             if let (Some(rng), false) = (rng.as_mut(), letter(&items[i])) {
-                items[i] = *CONTENTS[rng.below(CONTENTS.len() as u64) as usize];
+                items[i] = **rng.pick(&CONTENTS);
             }
         }
         Ok(())

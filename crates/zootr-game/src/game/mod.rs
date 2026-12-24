@@ -317,7 +317,7 @@ pub fn dump_id(path: &Path) -> Result<String> {
 
 /// `nup`'s uuid, in hex.
 fn uuid(nup: &Nup) -> String {
-    nup.uuid().iter().map(|b| format!("{b:02x}")).collect()
+    ounce_formats::hex(&nup.uuid())
 }
 
 /// Every file in the dump's romfs whose path contains `pattern`, read

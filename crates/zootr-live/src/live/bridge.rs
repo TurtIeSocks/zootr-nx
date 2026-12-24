@@ -7,9 +7,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::{hex, unhex};
 use serde_json::{Value, json};
 
-use super::hex::{hex, unhex};
 use super::{CHUNK, Deadline, Memory, chunks};
 
 /// How long a reply may take before the game counts as hung.
@@ -245,7 +245,9 @@ impl Bridge {
                 part.len()
             );
             for (&(i, _, size), r) in part.iter().zip(got) {
-                let data = unhex(r["data"].as_str().unwrap_or_default())?;
+                let text = r["data"].as_str().unwrap_or_default();
+                let data = unhex(text);
+                let data = data.with_context(|| format!("bad hex from the game: {text:.40}"))?;
                 ensure!(
                     data.len() == size,
                     "the game read {} of {size} bytes",

@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::reader::Reader;
+use crate::reader::{Reader, until_nul};
 
 const MAGIC: &[u8] = b"ASB ";
 const VERSION: u32 = 0x41b;
@@ -106,8 +106,7 @@ impl<'a> Asb<'a> {
     fn string(&self, at: u32) -> Result<&'a str> {
         let rest = self.r.0.get(self.pool + at as usize..);
         let rest = (rest.filter(|r| !r.is_empty())).context("a string past the pool")?;
-        let end = rest.iter().position(|&b| b == 0).unwrap_or(rest.len());
-        Ok(std::str::from_utf8(&rest[..end])?)
+        Ok(std::str::from_utf8(until_nul(rest))?)
     }
 
     /// The index of the blackboard entry of `kind` named `name`.

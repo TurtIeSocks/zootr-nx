@@ -128,28 +128,6 @@ pub fn role<'a>(node: &str, to: impl IntoIterator<Item = &'a str>, start: &str) 
     })
 }
 
-/// A logic group's entry: placement `hash` as its graph's node `id` at
-/// `path`.
-fn referring(id: &str, path: &str, hash: u64) -> Byml {
-    Byml::from_iter([
-        ("Id", Byml::from(id)),
-        ("Path", path.into()),
-        (field::REFERENCE.get(), Byml::U64(hash)),
-    ])
-}
-
-/// Each logic group's references in the Banc `root`.
-fn references_mut(root: &mut Byml) -> Result<impl Iterator<Item = &mut Vec<Byml>>> {
-    let groups = root.as_mut_map()?.get_mut(field::AI_GROUPS.get());
-    let groups = groups.context("no logic groups")?.as_mut_array()?;
-    Ok(
-        (groups.iter_mut()).filter_map(|g| match g.as_mut_map().ok()?.get_mut("References") {
-            Some(Byml::Array(refs)) => Some(refs),
-            _ => None,
-        }),
-    )
-}
-
 /// Points each door in Banc `file` where `entrances` says, with `table`'s
 /// blocks (the writer's copy, its arrival events renamed by the reveal).
 /// Returns how many changed.

@@ -152,12 +152,7 @@ pub struct Enabled(Vec<&'static Toggle>);
 
 impl Enabled {
     pub fn of(on: &Words) -> Self {
-        Self(
-            TOGGLES
-                .iter()
-                .filter(|t| on.contains(t.id.word()))
-                .collect(),
-        )
+        Self(TOGGLES.iter().filter(|t| on.has(t.id)).collect())
     }
 
     /// The pause menu rows the toggles on open to both ages.

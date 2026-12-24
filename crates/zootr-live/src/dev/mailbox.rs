@@ -287,6 +287,7 @@ mod tests {
     use crate::live::OutOfTime;
     use crate::live::tests::Fake;
     use oot_api::GotoHyruleCastle;
+    use ounce_formats::until_nul;
     use zootr_game::game::Release;
     use zootr_game::known::item;
 
@@ -317,10 +318,7 @@ mod tests {
         assert!(names([&long, "Spot", ARRIVE]).is_err());
         let (quest, name) = zootr_ids::steps::named(GotoHyruleCastle::Step02);
         let step = names([&quest, &name, ""]).unwrap();
-        assert_eq!(
-            step[NAME..2 * NAME].split(|&b| b == 0).next(),
-            Some(name.as_bytes())
-        );
+        assert_eq!(until_nul(&step[NAME..2 * NAME]), name.as_bytes());
         assert!(step[2 * NAME..].iter().all(|&b| b == 0));
     }
 

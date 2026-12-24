@@ -4,6 +4,11 @@ use anyhow::{Context, Result};
 
 pub(crate) struct Reader<'a>(pub(crate) &'a [u8]);
 
+/// The bytes of `b` up to its first NUL, or all of it without one.
+pub fn until_nul(b: &[u8]) -> &[u8] {
+    &b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())]
+}
+
 /// Writes `bytes` over `out` at `at`, which it must reach.
 pub(crate) fn put(out: &mut [u8], at: usize, bytes: &[u8]) {
     out[at..at + bytes.len()].copy_from_slice(bytes);

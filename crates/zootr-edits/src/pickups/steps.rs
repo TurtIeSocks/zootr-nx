@@ -17,7 +17,6 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::Byml;
-use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{moved, stale};
 use crate::checks::copy_hash;
@@ -87,7 +86,7 @@ pub struct Steps {
     /// Each placement's BoolExp, then each step stand-in's own.
     pub exps: Vec<(String, Vec<Op>)>,
     /// The drop graph's branches the stand-ins need.
-    need: stale::Branches,
+    pub need: stale::Branches,
 }
 
 impl Steps {
@@ -189,12 +188,6 @@ impl Steps {
         let named = shows::name_apart(root, &self.named)?;
         let fallen = shows::repoint(root, &self.fallen)?;
         Ok(shows::gate(root, &self.gates, crate::marks::lazy_only)? || copied || named || fallen)
-    }
-
-    /// The shared pack's graphs: the take tick, and the drop graph's
-    /// branch when a step stand-in needs it.
-    pub fn write(&self, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-        super::shared::write(romfs, builder, self.need)
     }
 }
 

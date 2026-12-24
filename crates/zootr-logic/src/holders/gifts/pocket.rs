@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 use super::givers::{CARD_SCENE, IMPA, MALON, RAURU, ZELDA};
-use super::{GIFTS, Gift, How};
+use super::{GIFTS, Gift, How, first_of};
 use crate::holders::carpenters;
 use crate::known::{FlowName, ItemName};
 use crate::settings::{Setting, Words, past_rauru};
@@ -26,7 +26,7 @@ pub fn pocket(on: &Words) -> BTreeSet<u64> {
 /// story items its settings start Link with, so the pool holds no second.
 pub fn pinned(on: &Words) -> Vec<(u64, &'static ItemName)> {
     let pin = |flow: &FlowName, setting: Setting| {
-        let gift = GIFTS.iter().find(|g| g.flow == flow)?;
+        let gift = first_of(flow)?;
         on.has(setting).then(|| (gift.hash(), gift.item))
     };
     pin(ZELDA, Setting::MetZelda).into_iter().collect()
@@ -64,7 +64,7 @@ mod tests {
     }
 
     fn rauru() -> &'static Gift {
-        GIFTS.iter().find(|g| g.flow == RAURU).unwrap()
+        first_of(RAURU).unwrap()
     }
 
     #[test]
@@ -88,7 +88,7 @@ mod tests {
     }
 
     fn hash_of(flow: &FlowName) -> u64 {
-        GIFTS.iter().find(|g| g.flow == flow).unwrap().hash()
+        first_of(flow).unwrap().hash()
     }
 
     #[test]
@@ -115,7 +115,7 @@ mod tests {
 
     #[test]
     fn gerudo_fortress_freed_pockets_the_card_unless_the_gifts_are_shuffled() {
-        let card = GIFTS.iter().find(|g| g.flow == CARD_SCENE).unwrap();
+        let card = first_of(CARD_SCENE).unwrap();
         let freed = on(&[GerudoFortress::Freed.at()]);
         assert_eq!(pocket(&freed), [card.hash()].into());
         let shuffled = on(&[GerudoFortress::Freed.at(), At::On(Setting::NpcGifts)]);

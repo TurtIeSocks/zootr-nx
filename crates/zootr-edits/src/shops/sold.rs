@@ -62,11 +62,8 @@ fn talking(romfs: &Romfs, keepers: &[String]) -> Result<String> {
             }
         }
     }
-    ensure!(
-        found.len() == 1,
-        "keepers {keepers:?} shop by {found:?}, not one Bool"
-    );
-    Ok(found.pop_first().unwrap())
+    let what = format_args!("Bools of {found:?} that keepers {keepers:?} shop by");
+    flows::single(&found, what).cloned()
 }
 
 /// Make every sale in the shop flow set its check slot's Bool first, and

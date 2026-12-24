@@ -14,7 +14,7 @@ use roead::sarc::{Sarc, SarcWriter};
 
 use crate::actors::{COMPONENTS, MODEL, PARENT};
 use crate::checks::{self, Drop};
-use crate::gifts::GIFTS;
+use crate::gifts::first_of;
 use crate::known::{ActorName, ItemName, actor, item};
 use crate::made::Items;
 use crate::progressive::Lines;
@@ -75,10 +75,7 @@ pub fn write(
     drops: &HashMap<u64, Drop>,
     items: &Items,
 ) -> Result<()> {
-    let gift = GIFTS
-        .iter()
-        .find(|g| g.flow == DAMPE.flow())
-        .context("no gift for Dampe's dig")?;
+    let gift = first_of(DAMPE.flow()).context("no gift for Dampe's dig")?;
     let dealt = checks::item_at(drops, gift.hash(), gift.item);
     if dealt == gift.item {
         return Ok(());
@@ -114,7 +111,7 @@ mod tests {
     /// The piece's pack as `write` leaves it for `prize`, and the files it
     /// wrote.
     fn written(romfs: &Romfs, prize: &ItemName, items: &Items) -> (Vec<u8>, Vec<String>) {
-        let gift = GIFTS.iter().find(|g| g.flow == DAMPE.flow()).unwrap();
+        let gift = first_of(DAMPE.flow()).unwrap();
         let dir = scratch::dir(&format!("zootr-dig-{prize}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(prize))]);
@@ -188,7 +185,7 @@ mod tests {
         };
         let new_game = NewGame::rings();
         let items = Items::new(&new_game, &[]);
-        let gift = GIFTS.iter().find(|g| g.flow == DAMPE.flow()).unwrap();
+        let gift = first_of(DAMPE.flow()).unwrap();
         let dir = scratch::dir("zootr-dig-edited");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let rel = pack_file(PIECE);

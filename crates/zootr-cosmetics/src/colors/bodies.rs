@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Result, ensure};
+use ounce_formats::paths::plain_name;
 use ounce_formats::{ModelMaterial, materials, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
@@ -17,7 +18,6 @@ use crate::copies::Shows;
 use crate::known::{self, ActorName, Name, actor};
 use crate::n;
 use crate::paths;
-use crate::plain_name;
 use crate::textures;
 
 /// Link's models an actor named otherwise draws, by the model's name: the
@@ -361,18 +361,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_plain_name_makes_a_path() {
-        assert!(plain_name("FakeCloth_Alb.01"));
-        for name in [
-            "",
-            "../FakeCloth_Alb",
-            "Fake/FakeCloth_Alb",
-            "Fake\\FakeCloth_Alb",
-            ".FakeCloth_Alb",
-            "C:FakeCloth_Alb",
-        ] {
-            assert!(!plain_name(name), "{name}");
-        }
+    fn a_texture_named_by_a_path_lands_nowhere() {
         let link = [material("Mt_FakeCloth", &[name(CLOTH_TILE.path())])];
         let theirs = [material("Mt_FakeCloth", &["../../FakeCloth_Alb"])];
         let writes = palette("kokiri-tunic").unwrap().writes.iter();

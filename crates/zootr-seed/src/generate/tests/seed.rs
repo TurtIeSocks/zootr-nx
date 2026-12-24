@@ -226,9 +226,7 @@ fn a_seed_with_every_starter_bag_writes() {
         return;
     };
     let dir = scratch::dir("bags");
-    let carpet = (gifts::GIFTS.iter())
-        .find(|g| g.flow == actor::NPC_HYLIA_044_ADULT.flow())
-        .unwrap();
+    let carpet = gifts::first_of(actor::NPC_HYLIA_044_ADULT.flow()).unwrap();
     let bags = [Setting::ShuffleNutBag, Setting::ShuffleStickBag].map(At::On);
     let new_game = NewGame {
         bombchus: crate::settings::Bombchus::Bag,

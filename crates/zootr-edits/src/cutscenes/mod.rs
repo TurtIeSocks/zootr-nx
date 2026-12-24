@@ -18,7 +18,7 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3, relink};
 use ounce_romfs::Romfs;
 
-use crate::events::Flows;
+use crate::events::{Flows, scene_rest};
 use crate::flags::{PLAYED, played_flag, played_name};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::gamedata::GameData;
@@ -135,11 +135,6 @@ pub(crate) fn owned(name: &str) -> bool {
 /// Whether `name` is in any of `groups`.
 fn among(name: &str, groups: &[&[&FlowName]]) -> bool {
     groups.iter().any(|g| g.iter().any(|n| **n == name))
-}
-
-/// `name` past `Dm_`, when it names a cutscene.
-pub(crate) fn scene_rest(name: &str) -> Option<&str> {
-    name.strip_prefix("Dm_")
 }
 
 /// The skip of the area a cutscene is in, by its name.

@@ -5,6 +5,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use ounce_formats::paths::plain_name;
 use ounce_formats::{Affine, SkinnedVertex};
 use ounce_romfs::Romfs;
 use serde_json::{Value, json};
@@ -83,7 +84,7 @@ pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exp
 /// written beside the glTF under its texture's name, which comes from the
 /// model.
 fn plain(name: &str) -> Result<&str> {
-    let good = crate::plain_name(name);
+    let good = plain_name(name);
     anyhow::ensure!(good, "a texture named {name:?}: not a plain file name");
     Ok(name)
 }

@@ -417,7 +417,7 @@ pub(super) fn changed<'a>(before: &'a str, after: &'a str) -> Vec<(&'a str, &'a 
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     use crate::grant;
@@ -432,7 +432,7 @@ mod tests {
     ];
 
     /// `before`, with every gift then given its drop at vanilla prices.
-    pub(super) fn given_all(
+    pub(crate) fn given_all(
         romfs: &Romfs,
         mut before: Rewrites,
         drops: &HashMap<u64, Drop>,

@@ -15,6 +15,7 @@ use serde::Serialize;
 use super::Place;
 use super::place::{nearest_first, spots_of};
 use super::stand::Spot;
+use zootr_game::events::scene_rest;
 use zootr_game::placed::{self, Placement};
 use zootr_game::warp::{self, Side};
 use zootr_logic::area_volumes::Regions;
@@ -81,7 +82,7 @@ enum What {
 /// shutter, not an enemy passing for one or a cutscene's copy.
 fn door_like(name: &str) -> bool {
     !name.starts_with("Enemy_")
-        && !name.starts_with("Dm_")
+        && scene_rest(name).is_none()
         && (name.split('_')).any(|p| p.ends_with("Door") || p.ends_with("Shutter"))
 }
 
