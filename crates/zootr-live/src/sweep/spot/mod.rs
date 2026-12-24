@@ -353,9 +353,6 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// a scrub's seller flag) is read only as the map spawns. Quest
     /// steps are [`presets`].
     fn setup(&mut self, p: &Planned, reload: bool) -> Result<()> {
-        if let Trigger::Skip(_) = p.trigger {
-            return Ok(());
-        }
         // The ocarina plays only the songs in Link's songbook: a cow didn't
         // know Epona's Song until the game granted it (Mac, 2026-11-14). A
         // given item is the game's own grant for the same reason.
@@ -393,7 +390,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     fn reload(&mut self, p: &Planned, map: &str, more: &[String]) -> Result<()> {
         let place =
             arrival(self.places, map).with_context(|| format!("no arrival point in {map}"))?;
-        self.go(place, p.child)?;
+        teleport(self.dev, &mut *self.input, place, p.child)?;
         let held = [presets(p), more.to_vec()].concat();
         let dev = self.dev;
         dev.land_holding(map, || self.hold(&held).map(drop))
@@ -686,14 +683,6 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             }
         }
         Ok((Step::stalled(self.finish("A", Some(&song(p)))?), None))
-    }
-
-    /// Teleport to `place`, asking again while the game doesn't take it:
-    /// right after a restart's save loads it ignores the request, and Hob's
-    /// spots waited 30 s for a teleport that never left Link's house
-    /// (2026-11-14).
-    fn go(&mut self, place: &Place, child: Option<bool>) -> Result<()> {
-        teleport(self.dev, &mut *self.input, place, child)
     }
 
     /// Start the event `event`, asking again until it plays: right after a
