@@ -148,10 +148,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// Sweep `p`, named `name` in the report.
     pub fn sweep(&mut self, p: &Planned, name: &str) -> Swept {
         let mut evidence = Evidence::default();
+        // The `IsGet` flags Link held, taken away for the spot.
+        let mut taken = Vec::new();
         let verdict = match &p.trigger {
             Trigger::Skip(why) => Verdict::NotSwept(why.clone()),
             _ => self
-                .run(p, name, &mut evidence)
+                .run(p, name, &mut taken, &mut evidence)
                 .unwrap_or_else(|e| match gone(&e) {
                     true => Verdict::Crash(format!("{e:#}")),
                     false => Verdict::SetupFailed(format!("{e:#}")),
@@ -162,11 +164,24 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             Verdict::Pass | Verdict::NotSwept(_) | Verdict::Crash(_)
         ) {
             self.shot(p, name, "end", &mut evidence);
+            // A spot that failed may have given nothing back.
+            for flag in taken {
+                if let Err(e) = self.dev.game().set(flag, "true") {
+                    let note = format!("an item's flag wasn't put back: {e:#}");
+                    evidence.notes.push(note);
+                }
+            }
         }
         Swept { verdict, evidence }
     }
 
-    fn run(&mut self, p: &Planned, name: &str, evidence: &mut Evidence) -> Result<Verdict> {
+    fn run(
+        &mut self,
+        p: &Planned,
+        name: &str,
+        taken: &mut Vec<u32>,
+        evidence: &mut Evidence,
+    ) -> Result<Verdict> {
         let watch = Watch::new(self.gd, self.romfs, &ItemName::of(&p.spot.item))?;
         self.calm()?;
         if let Trigger::Open { steps, .. } = &p.trigger {
@@ -209,6 +224,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         }
         // Link may own it from an earlier spot or round: take it away.
         for &flag in &watch.flags {
+            if game.get(self.gd, flag)? == "true" {
+                taken.push(flag);
+            }
             game.set(flag, "false")?;
         }
         game.set(watch.message, "")?;
