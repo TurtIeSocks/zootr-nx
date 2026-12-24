@@ -225,7 +225,7 @@ fn live_maps(book: &crate::rules::Book) -> BTreeMap<&str, Vec<&Room>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(in crate::logic) mod tests {
     use oot_api::{Area, Check};
 
     use super::*;
@@ -236,7 +236,7 @@ mod tests {
     use crate::vocab::Item;
     use crate::world::Era;
 
-    pub(super) fn room(node: &str, text: &str) -> Room {
+    pub(in crate::logic) fn room(node: &str, text: &str) -> Room {
         let file: RoomFile = toml::from_str(text).unwrap();
         Room {
             node: node.into(),
@@ -250,7 +250,7 @@ mod tests {
         }
     }
 
-    pub(super) fn exit(from: &str, to: &str, start: &str) -> world::Exit {
+    pub(in crate::logic) fn exit(from: &str, to: &str, start: &str) -> world::Exit {
         world::Exit {
             from: from.into(),
             era: Era::Child,
