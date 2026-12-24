@@ -830,7 +830,7 @@ fn line_chests_hold_their_first_level_and_no_swap() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::progressive::in_line;
+    use crate::progressive::line;
     let checks = checks::scan(&romfs).unwrap();
     let dir = scratch::dir("prog");
     let new_game = NewGame {
@@ -843,7 +843,7 @@ fn line_chests_hold_their_first_level_and_no_swap() {
     // held from the start, so the next level opens the line.
     let lines = crate::progressive::Lines::of(&new_game);
     let mut moved = 0;
-    for chest in checks.iter().filter(|c| in_line(&c.item)) {
+    for chest in checks.iter().filter(|c| line(&c.item).is_some()) {
         let doc = match std::fs::read(dir.join("romfs").join(&chest.file)) {
             Ok(raw) => {
                 let raw = romfs.dicts().decompress(&chest.file, &raw).unwrap();
