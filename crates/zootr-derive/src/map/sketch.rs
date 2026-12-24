@@ -19,6 +19,7 @@ use super::room_names;
 use super::room_plans::{self, Room};
 use zootr_game::known::{MapName, map};
 use zootr_logic::area_volumes::Regions;
+use zootr_logic::shape::cached;
 use zootr_seed::map::art::{self, Area, PLAN, label};
 use zootr_seed::map::pins::{self, Floors};
 
@@ -324,11 +325,9 @@ fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
     let mut plans: HashMap<MapName, Arc<Plan>> = HashMap::new();
     let mut out = Vec::new();
     for room_names::Named { room, host, label } in named {
-        if !plans.contains_key(&room.map) {
-            let read = Arc::new(plan(romfs, game, &room.map)?);
-            plans.insert(room.map, read);
-        }
-        out.extend(Sketch::room(&plans[&room.map], room, host, label));
+        let read = || plan(romfs, game, &room.map).map(Arc::new);
+        let plan = cached(&mut plans, room.map, read)?;
+        out.extend(Sketch::room(plan, room, host, label));
     }
     Ok(out)
 }

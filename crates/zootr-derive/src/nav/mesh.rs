@@ -396,7 +396,9 @@ pub fn uses<'a>(
 ) -> Result<HashMap<&'a str, Vec<MeshUse>>> {
     let mut uses = HashMap::new();
     for p in placed {
-        cached(&mut uses, &p.name, || mesh_names(romfs, filter, &p.name))?;
+        cached(&mut uses, p.name.as_str(), || {
+            mesh_names(romfs, filter, &p.name)
+        })?;
     }
     Ok(uses)
 }
