@@ -57,7 +57,7 @@ use crate::checks::{self, Dropped, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::gamedata::Op;
 use crate::graphs::{logic, with_value};
-use crate::known::{ItemName, field, flag, map};
+use crate::known::{ItemName, field, flag, module};
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
 use crate::pickups::{
@@ -355,7 +355,7 @@ pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder])
     if !holders.iter().any(|h| h.hash == letter) {
         return Ok(());
     }
-    let rel = logic(map::HYRULE_FIELD_LAKE_HYLIA_CHILD_PREFAB_9E98);
+    let rel = logic(module::HYRULE_FIELD_LAKE_HYLIA_CHILD_PREFAB_9E98);
     let key = field::GAME_DATA_NAME_BOOL;
     let got = flag::GET_STONE_OF_WATER_GET_RUTO_LETTER.get();
     let asks =
@@ -867,7 +867,7 @@ mod tests {
         assert!(pairs(&holders).is_empty());
         let mut rewrites = Rewrites::new();
         delete_letter(&romfs, &mut rewrites, &holders).unwrap();
-        let rel = logic(map::HYRULE_FIELD_LAKE_HYLIA_CHILD_PREFAB_9E98);
+        let rel = logic(module::HYRULE_FIELD_LAKE_HYLIA_CHILD_PREFAB_9E98);
         let graph = ounce_formats::ainb::Graph::parse(&rewrites[&rel]).unwrap();
         let reads = |name: &str| {
             let nodes = graph.nodes.iter();

@@ -1,4 +1,4 @@
-//! The maps, and the parts of a map with logic of their own.
+//! The maps.
 
 use super::MapName;
 
@@ -6,10 +6,8 @@ pub const BARINADE_STAGE: &MapName = &MapName(n!(0x05f559107909a943));
 pub const BONGO_BONGO_STAGE: &MapName = &MapName(n!(0xe63668becb08826f));
 pub const BOSS_RUSH_INTERVAL_ROOM: &MapName = &MapName(n!(0x03a8e5bec67a0ca4));
 pub const BOTTOM_OF_THE_WELL: &MapName = &MapName(n!(0xab6c3eee1d36619a));
-pub const BIG_POE_SET: &MapName = &MapName(n!(0x579f67827be6470b));
 pub const CRUMBLING_GANON_CASTLE: &MapName = &MapName(n!(0xf31cbb5b8f726feb));
 pub const DEATH_MOUNTAIN_CRATER_ADULT: &MapName = &MapName(n!(0x139754452070af0e));
-pub const DEATH_MOUNTAIN_CRATER_ADULT_PREFAB_E63C: &MapName = &MapName(n!(0x672a6bef06c1260b));
 pub const DEATH_MOUNTAIN_CRATER_CHILD: &MapName = &MapName(n!(0xabc28ffe50103a28));
 pub const DEATH_MOUNTAIN_TRAIL_ADULT: &MapName = &MapName(n!(0x2736cb2ef62e5421));
 pub const DEATH_MOUNTAIN_TRAIL_CHILD: &MapName = &MapName(n!(0x2174e729edb2e40b));
@@ -17,17 +15,9 @@ pub const DESERT_COLOSSUS_ADULT: &MapName = &MapName(n!(0xcca545b284302562));
 pub const DESERT_COLOSSUS_CHILD: &MapName = &MapName(n!(0x982859adf2a0ddfc));
 pub const DODONGO_CAVERN: &MapName = &MapName(n!(0xd8d44ca517b7ce52));
 pub const DODONGO_STAGE: &MapName = &MapName(n!(0x62eae4e5002525fb));
-pub const DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6: &MapName =
-    &MapName(n!(0xf831b9c98cf3219f));
-pub const ENEMY_DUNGEON_BOSS_MORPHA_PREFAB_870E: &MapName = &MapName(n!(0x7be88f5a8f173c43));
-pub const ENEMY_DUNGEON_BOSS_VOLVAGIA_MAIN_E0CF: &MapName = &MapName(n!(0xb80f8d3e98092c86));
-pub const ENEMY_SKULL_KID_5A60: &MapName = &MapName(n!(0xe332a946b0ad9de4));
 pub const FINAL_BATTLE_FIELD: &MapName = &MapName(n!(0x714b1ea2e29769b7));
 pub const FIRE_TEMPLE: &MapName = &MapName(n!(0x66cd76e9faa40548));
-pub const FIRE_TEMPLE_LEVEL_ROOM_02_PREFAB_BDC7: &MapName = &MapName(n!(0x19cb46838a78f5b4));
 pub const FOREST_TEMPLE: &MapName = &MapName(n!(0x5327c5e3226e43f1));
-pub const FOREST_TEMPLE_LEVEL_ROOM_02_PREFAB_7182: &MapName = &MapName(n!(0x02517e0abba14fe3));
-pub const FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60: &MapName = &MapName(n!(0xa12102fd6a3f07c8));
 pub const GANONDORF_STAGE: &MapName = &MapName(n!(0xf3d473a35f32a391));
 pub const GANON_CASTLE: &MapName = &MapName(n!(0xf8105d1095601878));
 pub const GERUDO_FORTRESS_ADULT: &MapName = &MapName(n!(0x6dec0bdd68ff8f74));
@@ -35,96 +25,45 @@ pub const GERUDO_THIEF_STAGE: &MapName = &MapName(n!(0x2060a385f59b86bf));
 pub const GERUDO_TRAINING_GROUND: &MapName = &MapName(n!(0xdc3d6e0cec5d0018));
 pub const GERUDO_VALLEY_ADULT: &MapName = &MapName(n!(0x7ca3e2a427c73cad));
 pub const GERUDO_VALLEY_CHILD: &MapName = &MapName(n!(0xb13887e8c216c207));
-pub const GERUDO_VALLEY_ADULT_PREFAB_9E43: &MapName = &MapName(n!(0x131e54f64aefe67e));
-pub const GIMMICK_DODONGO_CAVERN_CRACK_FLOOR_64AB: &MapName = &MapName(n!(0x4e65e2ee1cca04f5));
-pub const GIMMICK_DODONGO_CAVERN_MIDDLE_BOSS01_2807: &MapName = &MapName(n!(0x58468dcbdbac48be));
-pub const GIMMICK_DODONGO_CAVERN_MIDDLE_BOSS02_6DEE: &MapName = &MapName(n!(0x4bf931d837158cf6));
-pub const GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9: &MapName = &MapName(n!(0xba33f21cf60935c1));
-pub const GIMMICK_SWAYING_TREE_SKULLTULA_GOLD_00: &MapName = &MapName(n!(0x3ff5ae1f04841905));
 pub const GOHMA_STAGE: &MapName = &MapName(n!(0x30ce997363c88783));
 pub const GORON_CITY_ADULT: &MapName = &MapName(n!(0xb654b6139e0eb236));
 pub const GORON_CITY_CHILD: &MapName = &MapName(n!(0x719f8144a9a0c0f0));
-pub const GORON_CITY_COMMON_2AA4: &MapName = &MapName(n!(0x9899a8c8ab301514));
 pub const GRAVEYARD_ADULT: &MapName = &MapName(n!(0xe55392a6fb716469));
 pub const GRAVEYARD_CHILD: &MapName = &MapName(n!(0x8ff626744e32b6d3));
 pub const GRUMBLING_GANON_CASTLE: &MapName = &MapName(n!(0xa0cf3d64a88c3587));
 pub const HOUNTED_WASTELAND_ADULT: &MapName = &MapName(n!(0x18b9a15b351d5510));
 pub const HOUNTED_WASTELAND_CHILD: &MapName = &MapName(n!(0x52f7a509914d13b6));
-pub const HRL_MARKET_CHILD_DOG_PREFAB_7574: &MapName = &MapName(n!(0x5f0ad4d3e9a0f33e));
 pub const HYRULE_CASTLE: &MapName = &MapName(n!(0x63110091494fa838));
 pub const HYRULE_FIELD_ADULT: &MapName = &MapName(n!(0xa19b5626903ea697));
 pub const HYRULE_FIELD_CHILD: &MapName = &MapName(n!(0x7d0a7a6d1096efc5));
-pub const HYRULE_FIELD_CHILD_PREFAB_32F7: &MapName = &MapName(n!(0xe03776a923158da3));
-pub const HYRULE_FIELD_CHILD_PREFAB_592D: &MapName = &MapName(n!(0x968dc8baa4187b11));
-pub const HYRULE_FIELD_CHILD_PREFAB_F06D: &MapName = &MapName(n!(0x297b28435073bc05));
-pub const HYRULE_FIELD_LAKE_HYLIA_ADULT_PREFAB_8C26: &MapName = &MapName(n!(0x9fef7e402d7e15b7));
-pub const HYRULE_FIELD_LAKE_HYLIA_CHILD_PREFAB_9E98: &MapName = &MapName(n!(0x36dfd20d9e9fec1f));
 pub const ICE_CAVERN: &MapName = &MapName(n!(0x5492622bcb6954b9));
 pub const INSIDE_GANON_CASTLE: &MapName = &MapName(n!(0x7e27f0fae8d92890));
-pub const INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_75AF: &MapName =
-    &MapName(n!(0x69a6ac7fe476ac1a));
-pub const INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_E183: &MapName =
-    &MapName(n!(0x37188409a0d31386));
 pub const INSIDE_JABU_JABU_BELLY: &MapName = &MapName(n!(0x22a5855b4b8f52bb));
-pub const INSIDE_JABU_JABU_BELLY_LEVEL_ROOM_15_PREFAB_39E3: &MapName =
-    &MapName(n!(0x470bbf143ce9dee3));
 pub const INSIDE_THE_DEKU_TREE: &MapName = &MapName(n!(0xcb9ca69e57d15e27));
-pub const INSIDE_THE_DEKU_TREE_LEVEL_ROOM_A_PREFAB_66A2: &MapName =
-    &MapName(n!(0x4e91e827053315cb));
-pub const INSIDE_THE_DEKU_TREE_LEVEL_ROOM_E_PREFAB_E259: &MapName =
-    &MapName(n!(0x4d84b03946d38f45));
 pub const IRON_KNUCKLE_WHITE_STAGE: &MapName = &MapName(n!(0xa03f8b8f9d6c3bcd));
 pub const KAKARIKO_VILLAGE_ADULT: &MapName = &MapName(n!(0x9a7b754cdb96d32d));
 pub const KAKARIKO_VILLAGE_ADULT_ALTERNATIVE: &MapName = &MapName(n!(0x0f3c63385c15ada9));
 pub const KAKARIKO_VILLAGE_CHILD: &MapName = &MapName(n!(0xcf101a9175e65887));
-pub const KAKARIKO_VILLAGE_CHILD_GATE_CLOSE_PREFAB_6B8B: &MapName =
-    &MapName(n!(0xfc477b7ab0d3da97));
-pub const KAKARIKO_VILLAGE_CHILD_OPEN_GATE_PREFAB_1FCC: &MapName = &MapName(n!(0xda736feab626d152));
 pub const KOKIRI_FOREST_ADULT: &MapName = &MapName(n!(0xfe78e70ed79161bc));
 pub const KOKIRI_FOREST_CHILD: &MapName = &MapName(n!(0x439a3bddcc5aa842));
 pub const LOST_WOOD_ADULT: &MapName = &MapName(n!(0xc2eeaaf52113ed15));
-pub const LOST_WOOD_ADULT_PREFAB_B5E7: &MapName = &MapName(n!(0xbd191302958d8f74));
 pub const LOST_WOOD_CHILD: &MapName = &MapName(n!(0x2a3ac7050011950f));
-pub const LOST_WOOD_COMMON_91CD: &MapName = &MapName(n!(0xa3f31d9626c03852));
 pub const MARKET_ADULT: &MapName = &MapName(n!(0x6e4cea6a414fb276));
-pub const MARKET_ADULT_PREFAB_7F43: &MapName = &MapName(n!(0xd53d3f0527f3ca4e));
-pub const MARKET_ADULT_PREFAB_89DA: &MapName = &MapName(n!(0xe87e05edd184ea1a));
 pub const MARKET_CHILD: &MapName = &MapName(n!(0x2997b59b4ce1c130));
-pub const MARKET_CHILD_PREFAB_0A39: &MapName = &MapName(n!(0x49b933cead22b357));
-pub const MARKET_CHILD_PREFAB_7C39: &MapName = &MapName(n!(0xd34aa1c79039b562));
-pub const MARKET_CHILD_PREFAB_7DCB: &MapName = &MapName(n!(0xede361c79f767a42));
-pub const MARKET_CHILD_PREFAB_F3A2: &MapName = &MapName(n!(0x6e7ab422b6bbbed0));
-pub const MARKET_COMMON_F252: &MapName = &MapName(n!(0x22980c4174e4b7db));
-pub const MINI_GAME_CATCH_CUCCO_C69B: &MapName = &MapName(n!(0xdabdd8603ef3cdde));
 pub const MORPHA_STAGE: &MapName = &MapName(n!(0x41d4fe58cc7b6f0a));
-pub const NPC_HYLIA_017_ADULT_7D7E: &MapName = &MapName(n!(0x9ab2670a3abab402));
-pub const NPC_KOKIRI_FADO_ADULT_7409: &MapName = &MapName(n!(0xfe105eaf14ecbf9d));
 pub const PHANTOM_GANON_STAGE: &MapName = &MapName(n!(0xef5ae8b8d7d98e4d));
 pub const SACRED_FOREST_MEADOW_ADULT: &MapName = &MapName(n!(0x6317e3d85e3ea00e));
 pub const SACRED_FOREST_MEADOW_CHILD: &MapName = &MapName(n!(0xfb431f918dde2b28));
 pub const SHADOW_TEMPLE: &MapName = &MapName(n!(0xe27391e204e5ef30));
-pub const SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595: &MapName =
-    &MapName(n!(0xadcc76f64c8fba1e));
 pub const SPIRIT_TEMPLE: &MapName = &MapName(n!(0xd60f6e68539fc539));
-pub const SPIRIT_TEMPLE_LEVEL_ROOM_33_PREFAB_B8EC: &MapName = &MapName(n!(0x6a6cf72c0bccaaf3));
-pub const SUPPLY_ITEM_RESET_SYSTEM_ACTOR_56CD: &MapName = &MapName(n!(0x98af5693ad7529c3));
 pub const TWINROVA_STAGE: &MapName = &MapName(n!(0x838dd55b0030322d));
 pub const VOLVAGIA_STAGE: &MapName = &MapName(n!(0x8047dc1b24fbf9b0));
 pub const WATER_TEMPLE: &MapName = &MapName(n!(0x4be6b8cf4a366761));
-pub const WATER_TEMPLE_LEVEL_ROOM_23_PREFAB_EB85: &MapName = &MapName(n!(0x67b80ea96968e940));
 pub const WOLFOS_STAGE: &MapName = &MapName(n!(0xa5d4c95c287e1c3f));
 pub const ZORA_DOMAIN_ADULT: &MapName = &MapName(n!(0x218a764f2cb785a4));
 pub const ZORA_DOMAIN_ADULT_ALTERNATIVE: &MapName = &MapName(n!(0x0ff368836010dd74));
-pub const ZORA_DOMAIN_ADULT_COMMON_1185: &MapName = &MapName(n!(0xbba47402eb7813d8));
-pub const ZORA_DOMAIN_ADULT_COMMON_3B0A: &MapName = &MapName(n!(0x4227b1129df0d563));
-pub const ZORA_DOMAIN_ADULT_COMMON_8AC9: &MapName = &MapName(n!(0xd3f7b04e376758ee));
-pub const ZORA_DOMAIN_ADULT_COMMON_F0E4: &MapName = &MapName(n!(0xe7c75989808e117a));
 pub const ZORA_DOMAIN_CHILD: &MapName = &MapName(n!(0x85f93a95fa34d18a));
 pub const ZORA_FOUNTAIN_ADULT: &MapName = &MapName(n!(0x242a11053b08a668));
-pub const ZORA_FOUNTAIN_ADULT_PREFAB_C60B: &MapName = &MapName(n!(0xcaa0646ad53a839b));
 pub const ZORA_FOUNTAIN_CHILD: &MapName = &MapName(n!(0xe43d8b79f10300ae));
-pub const ZORA_FOUNTAIN_CHILD_PREFAB_41C4: &MapName = &MapName(n!(0x98fc693e2a6c28f2));
 pub const ZORA_RIVER_ADULT: &MapName = &MapName(n!(0x1aabcbde46dd7294));
-pub const ZORA_RIVER_ADULT_PREFAB_0AD7: &MapName = &MapName(n!(0x6b3e51c5b7811666));
-pub const ZORA_RIVER_ADULT_PREFAB_3667: &MapName = &MapName(n!(0x1520d0dfbd323012));
 pub const ZORA_RIVER_CHILD: &MapName = &MapName(n!(0x17e087d328e4027a));

@@ -11,14 +11,14 @@ use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::ModBuilder;
 
 use crate::graphs::{logic, nodes_made};
-use crate::known::{field, flow, map};
+use crate::known::{field, flow, module};
 use crate::rsdb;
 use crate::steps::{self, CHALLENGES};
 
 /// The adult lake without its rain, and the shot's quest waiting on no
 /// flag, as the quests a new game starts with.
 pub fn write(builder: &mut ModBuilder) -> Result<()> {
-    let module = logic(map::HYRULE_FIELD_LAKE_HYLIA_ADULT_PREFAB_8C26);
+    let module = logic(module::HYRULE_FIELD_LAKE_HYLIA_ADULT_PREFAB_8C26);
     let dry = without_rain(&builder.read(&module)?)?;
     builder.write(&module, &dry)?;
     let rel = rsdb::path(CHALLENGES);
@@ -60,7 +60,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let module = logic(map::HYRULE_FIELD_LAKE_HYLIA_ADULT_PREFAB_8C26);
+        let module = logic(module::HYRULE_FIELD_LAKE_HYLIA_ADULT_PREFAB_8C26);
         let dry = without_rain(&romfs.read(&module).unwrap()).unwrap();
         let g = Graph::parse(&dry).unwrap();
         let class = field::ACTOR_LOGIC_WEATHER_PALETTE_CHANGE_AREA;

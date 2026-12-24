@@ -18,7 +18,7 @@ use crate::buildings::{BUILDINGS, Building, building_of};
 use crate::gamedata::got_flag;
 use crate::gates::{path, wiring};
 use crate::graphs::logic;
-use crate::known::{ItemName, Name, field};
+use crate::known::{ItemName, ModuleName, Name, field, module};
 
 /// A flag question's output, and an inverter's.
 const BOOL: &str = "Bool";
@@ -103,12 +103,12 @@ struct Parts {
 
 impl Parts {
     fn load(romfs: &Romfs) -> Result<Self> {
-        let file = |name: &Name| File::parse(&romfs.read(&logic(name))?);
-        let like = logic(field::NORMAL_DOOR_SINGLE_KAKARIKO_ADF3);
+        let file = |name: &ModuleName| File::parse(&romfs.read(&logic(name))?);
+        let like = logic(module::NORMAL_DOOR_SINGLE_KAKARIKO_ADF3);
         Ok(Self {
-            door: file(field::RESTRICTED_DOOR_SINGLE_KAKARIKO_ABSENCE_7DE2)?,
-            grave: file(field::RESTRICTED_DOOR_SINGLE_GRAVEYARD_831C)?,
-            asks: file(field::OBJ_DOOR_SHOP_HIT_TARGET_F80F)?,
+            door: file(module::RESTRICTED_DOOR_SINGLE_KAKARIKO_ABSENCE_7DE2)?,
+            grave: file(module::RESTRICTED_DOOR_SINGLE_GRAVEYARD_831C)?,
+            asks: file(module::OBJ_DOOR_SHOP_HIT_TARGET_F80F)?,
             plain: romfs.read(&like)?,
             like,
         })
@@ -195,7 +195,7 @@ impl Parts {
     /// game shares with the Boss House: its own, with the area that stands
     /// while the door is open.
     fn potion_back(&self, romfs: &Romfs, building: &Building) -> Result<Vec<u8>> {
-        let group = logic(field::KAKARIKO_VILLAGE_CHILD_PREFAB_6885);
+        let group = logic(module::KAKARIKO_VILLAGE_CHILD_PREFAB_6885);
         let group = File::parse(&romfs.read(&group)?)?;
         let own = self.own(POTION_BACK_GRAPH, building)?;
         let mut f = File::parse(&own)?;

@@ -15,7 +15,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, got_flag};
 use crate::graphs::{link_from, logic, node, with_value};
-use crate::known::{FlagName, FlowName, MapName, Name, actor, field, flag, flow, item, map};
+use crate::known::{FlagName, FlowName, ModuleName, Name, actor, field, flag, flow, item, module};
 use crate::settings::{Setting, Words};
 
 /// Set once the guard has seen the letter.
@@ -24,31 +24,31 @@ const SHOWN: &FlagName = flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN;
 /// The gate's two shutters, each with the output of the quest's step that
 /// makes it, and whether Link has the letter while it stands: the raised
 /// one with it, the shut one without.
-const SHUTTERS: [(&MapName, &Name, bool); 2] = [
+const SHUTTERS: [(&ModuleName, &Name, bool); 2] = [
     (
-        map::KAKARIKO_VILLAGE_CHILD_GATE_CLOSE_PREFAB_6B8B,
+        module::KAKARIKO_VILLAGE_CHILD_GATE_CLOSE_PREFAB_6B8B,
         field::IS_AFTER,
         true,
     ),
     (
-        map::KAKARIKO_VILLAGE_CHILD_OPEN_GATE_PREFAB_1FCC,
+        module::KAKARIKO_VILLAGE_CHILD_OPEN_GATE_PREFAB_1FCC,
         field::IS_BEFORE,
         false,
     ),
 ];
 
 /// The market's graphs that read [`SHOWN`].
-const GRAPHS: [&MapName; 5] = [
-    map::HRL_MARKET_CHILD_DOG_PREFAB_7574,
-    map::MARKET_CHILD_PREFAB_0A39,
-    map::MARKET_CHILD_PREFAB_7C39,
-    map::MARKET_CHILD_PREFAB_7DCB,
-    map::MARKET_CHILD_PREFAB_F3A2,
+const GRAPHS: [&ModuleName; 5] = [
+    module::HRL_MARKET_CHILD_DOG_PREFAB_7574,
+    module::MARKET_CHILD_PREFAB_0A39,
+    module::MARKET_CHILD_PREFAB_7C39,
+    module::MARKET_CHILD_PREFAB_7DCB,
+    module::MARKET_CHILD_PREFAB_F3A2,
 ];
 
 /// The one the shutters' new nodes are copied from: a Bool, and the node that
 /// turns one round.
-const MODEL: &MapName = map::MARKET_CHILD_PREFAB_7C39;
+const MODEL: &ModuleName = module::MARKET_CHILD_PREFAB_7C39;
 
 /// The flows that ask for [`SHOWN`].
 const FLOWS: [&FlowName; 6] = [

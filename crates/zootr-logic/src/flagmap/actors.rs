@@ -80,7 +80,7 @@ fn stem(file: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::super::Graph;
-    use crate::known::{actor, field, map};
+    use crate::known::{actor, field, module};
 
     /// Gold Skulltulas by day had three blockers, each connected to the
     /// Gold Skulltula: the night module that places it, its own graph,
@@ -94,7 +94,7 @@ mod tests {
         let path = |a: usize, b: usize| !g.trace(a, b).paths.is_empty();
         let gold = actor::ENEMY_SKULLTULA_GOLD.get();
         let skulltula = find(format!("actor:{gold}"));
-        let night = map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get();
+        let night = module::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get();
         let night = find(format!("graph:{night}.logic.module"));
         assert!(path(night, skulltula), "the night module");
         let own = find(format!("graph:{gold}/{gold}.utility.root"));

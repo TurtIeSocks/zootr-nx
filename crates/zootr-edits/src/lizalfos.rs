@@ -23,7 +23,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::{self, DYNAMIC, actors, actors_mut, hash_of, str_field};
 use crate::graphs::logic;
-use crate::known::{MapName, field, map};
+use crate::known::{ModuleName, field, module};
 
 /// Each fight's doors, the lower room's first: its entrance and its exit.
 const DOORS: [(Placement, Placement); 2] = [
@@ -41,9 +41,9 @@ const LINKS: &str = "Links";
 const NAME: &str = "Name";
 
 /// The two fights' modules, the lower room's first.
-const ROOMS: [&MapName; 2] = [
-    map::GIMMICK_DODONGO_CAVERN_MIDDLE_BOSS01_2807,
-    map::GIMMICK_DODONGO_CAVERN_MIDDLE_BOSS02_6DEE,
+const ROOMS: [&ModuleName; 2] = [
+    module::GIMMICK_DODONGO_CAVERN_MIDDLE_BOSS01_2807,
+    module::GIMMICK_DODONGO_CAVERN_MIDDLE_BOSS02_6DEE,
 ];
 
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
@@ -137,7 +137,7 @@ mod tests {
 
     use super::*;
     use crate::checks::{banc_files, load_banc};
-    use crate::known::Name;
+    use crate::known::{Name, map};
 
     /// Each exit plays its entrance's event, with everything the entrance
     /// links by name under the same names, and keeps its own links.

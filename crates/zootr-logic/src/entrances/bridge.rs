@@ -11,11 +11,11 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{find, latch};
 use crate::graphs::logic;
-use crate::known::{field, map};
+use crate::known::{field, module};
 
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let fight = logic(map::ENEMY_DUNGEON_BOSS_VOLVAGIA_MAIN_E0CF);
-    let parts = romfs.read(&logic(map::BIG_POE_SET))?;
+    let fight = logic(module::ENEMY_DUNGEON_BOSS_VOLVAGIA_MAIN_E0CF);
+    let parts = romfs.read(&logic(module::BIG_POE_SET))?;
     builder.write(&fight, &crossed_first(&romfs.read(&fight)?, &parts)?)
 }
 
@@ -57,9 +57,10 @@ mod tests {
             return;
         };
         let read = |name| romfs.read(&logic(name)).unwrap();
-        let fight = read(map::ENEMY_DUNGEON_BOSS_VOLVAGIA_MAIN_E0CF);
+        let fight = read(module::ENEMY_DUNGEON_BOSS_VOLVAGIA_MAIN_E0CF);
         let was = Graph::parse(&fight).unwrap();
-        let now = Graph::parse(&crossed_first(&fight, &read(map::BIG_POE_SET)).unwrap()).unwrap();
+        let now =
+            Graph::parse(&crossed_first(&fight, &read(module::BIG_POE_SET)).unwrap()).unwrap();
 
         let delete = field::LOGIC_DELETE.get();
         let links = |g: &Graph, n: usize| -> Vec<String> {

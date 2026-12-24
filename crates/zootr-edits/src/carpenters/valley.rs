@@ -15,7 +15,7 @@ use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, Rewrites, param, set, string};
 use crate::gamedata::{GameData, Op};
 use crate::graphs::{logic, with_value};
-use crate::known::{ActorName, FlagName, actor, field, flag, flow, map};
+use crate::known::{ActorName, FlagName, actor, field, flag, flow, map, module};
 
 /// True once all four carpenters are free.
 pub const FREED: &str = "Rando_CarpentersFreed_Exp";
@@ -94,7 +94,7 @@ pub fn check_banc(n: usize) -> Result<()> {
 /// Writes the bridge module, the valley's navmesh, the head carpenter's
 /// schedule and the map picture reading [`FREED`].
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let module = logic(map::GERUDO_VALLEY_ADULT_PREFAB_9E43);
+    let module = logic(module::GERUDO_VALLEY_ADULT_PREFAB_9E43);
     builder.write(&module, &bridge(&romfs.read(&module)?)?)?;
     for path in [
         navmesh(),
@@ -164,7 +164,7 @@ mod tests {
     #[test]
     fn the_bridge_module_reads_the_carpenters() {
         let Some(romfs) = dump() else { return };
-        let module = logic(map::GERUDO_VALLEY_ADULT_PREFAB_9E43);
+        let module = logic(module::GERUDO_VALLEY_ADULT_PREFAB_9E43);
         let new = bridge(&romfs.read(&module).unwrap()).unwrap();
         let g = Graph::parse(&new).unwrap();
         let key = field::GAME_DATA_NAME_BOOL_EXP.get();

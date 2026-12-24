@@ -11,7 +11,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{latch, stands_in, takes_if};
 use crate::graphs::logic;
-use crate::known::{field, map};
+use crate::known::{field, module};
 
 /// The areas of a way, as its group names them: the door's other side,
 /// where he opens it, and all from there to the way.
@@ -23,8 +23,8 @@ pub(super) const MODULE: &str = "ZootrRoomWay";
 
 /// Writes the module.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let set = logic(field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
-    let (graph, parts) = (romfs.read(&set)?, romfs.read(&logic(map::BIG_POE_SET))?);
+    let set = logic(module::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
+    let (graph, parts) = (romfs.read(&set)?, romfs.read(&logic(module::BIG_POE_SET))?);
     let path = format!("Logic/{MODULE}.logic.module.ainb");
     builder.add(&path, &through(&graph, &parts)?, &set)?;
     Ok(())

@@ -22,7 +22,7 @@ fn only_a_randomizer_carries_the_fortress_edits() {
         };
         let silent = Run::silent();
         shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &silent).unwrap();
-        let bridge = crate::graphs::logic(crate::known::map::GERUDO_VALLEY_ADULT_PREFAB_9E43);
+        let bridge = crate::graphs::logic(crate::known::module::GERUDO_VALLEY_ADULT_PREFAB_9E43);
         dir.join("romfs").join(bridge).is_file()
     };
     assert!(!edited("vanilla", false));

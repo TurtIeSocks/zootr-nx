@@ -19,7 +19,8 @@ use crate::flows::{self, IS_EXP, Model, Rewrites};
 use crate::gamedata;
 use crate::graphs::{logic, node, relinked};
 use crate::known::{
-    ActorName, EntryName, FlagName, FlowName, MapName, Name, actor, entry, field, flag, flow, map,
+    ActorName, EntryName, FlagName, FlowName, ModuleName, Name, actor, entry, field, flag, flow,
+    module,
 };
 use crate::opening;
 use crate::settings::DoorOfTime as Setting;
@@ -29,9 +30,9 @@ pub const OPENED: &FlagName = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED;
 /// While it holds, a song at the altar does nothing: before the quest step
 /// the moat scene leads to, and once the door is open.
 const DEAF: &FlagName = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OCARINA_REACTS;
-const DOOR: &MapName = map::MARKET_COMMON_F252;
-const PEDESTAL: &MapName = map::MARKET_ADULT_PREFAB_89DA;
-const SHEIK: &MapName = map::MARKET_ADULT_PREFAB_7F43;
+const DOOR: &ModuleName = module::MARKET_COMMON_F252;
+const PEDESTAL: &ModuleName = module::MARKET_ADULT_PREFAB_89DA;
+const SHEIK: &ModuleName = module::MARKET_ADULT_PREFAB_7F43;
 const CHECK_STEP: &Name = field::HOLD_CHALLENGE_CURRENT_STEP_CHECK_ORDER;
 /// The step that opens the door.
 const OPEN_STEP: Step = DoorOfTime::Step06;
@@ -202,7 +203,7 @@ pub fn write(
 /// An `adult` start grows up right after the opening, so the forest sage's
 /// step comes in the opening too, where it would wait for the first swap.
 fn past_rauru(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<()> {
-    let graphs: [(&MapName, Edit); 3] = [(DOOR, door), (PEDESTAL, pedestal), (SHEIK, sheik)];
+    let graphs: [(&ModuleName, Edit); 3] = [(DOOR, door), (PEDESTAL, pedestal), (SHEIK, sheik)];
     for (name, patch) in graphs {
         let rel = logic(name);
         let patched = patch(romfs.read(&rel)?).with_context(|| rel.clone())?;
@@ -237,7 +238,7 @@ mod tests {
     use crate::known::field;
 
     /// `name`'s graph once `patch`ed, its links made as the game's are.
-    fn patched(romfs: &Romfs, name: &Name, patch: Edit) -> Graph {
+    fn patched(romfs: &Romfs, name: &ModuleName, patch: Edit) -> Graph {
         let bytes = patch(romfs.read(&logic(name)).unwrap()).unwrap();
         ounce_formats::ainb::check(&bytes).unwrap();
         Graph::parse(&bytes).unwrap()

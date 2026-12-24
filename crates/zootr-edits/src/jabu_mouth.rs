@@ -28,7 +28,7 @@ use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{entrance_sets_made, logic};
-use crate::known::{field, map};
+use crate::known::{field, module};
 use crate::settings::{AdultJabu, NewGame, Setting};
 
 /// The adult copy's group, named as a module path names it.
@@ -40,7 +40,7 @@ pub const ADULT: &str = "ZootrAdultJabuMouth";
 /// areas made too under the preset.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
     let open = new_game.on.has(Setting::JabuOpen);
-    let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
+    let module = logic(module::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
     let vanilla = romfs.read(&module)?;
     if new_game.randomized {
         let door = door_made(&vanilla)?;
@@ -56,7 +56,10 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Res
 /// A group's module path `path` pointed at [`ADULT`] when it names the
 /// fountain group.
 pub fn to_adult(path: &str) -> Option<String> {
-    let name = format!("{}.logic.module.ain", map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
+    let name = format!(
+        "{}.logic.module.ain",
+        module::ZORA_FOUNTAIN_CHILD_PREFAB_41C4
+    );
     let dir = path.strip_suffix(&name)?;
     Some(format!("{dir}{ADULT}.logic.module.ain"))
 }
@@ -103,7 +106,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
+        let module = logic(module::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
         let new = door_made(&romfs.read(&module).unwrap()).unwrap();
         let g = Graph::parse(&new).unwrap();
         let gates = [
@@ -121,7 +124,7 @@ mod tests {
         needs_names!();
         let child = format!(
             "Logic/Module/X/{}.logic.module.ain",
-            map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4
+            module::ZORA_FOUNTAIN_CHILD_PREFAB_41C4
         );
         let adult = to_adult(&child).unwrap();
         assert_eq!(adult, format!("Logic/Module/X/{ADULT}.logic.module.ain"));
@@ -137,7 +140,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
+        let module = logic(module::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
         let new = opened(&romfs.read(&module).unwrap()).unwrap();
         let g = Graph::parse(&new).unwrap();
         let create = field::LOGIC_CREATE.get();

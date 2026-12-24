@@ -183,7 +183,7 @@ fn read_back(ainb: &Ainb, n: usize) -> Vec<String> {
 mod tests {
     use super::super::{Graph, Link, placement_hash};
     use crate::gates::{self, Atom};
-    use crate::known::{actor, field, map};
+    use crate::known::{actor, field, module};
 
     #[test]
     fn the_night_module_deletes_each_gold_skulltula_it_places() {
@@ -192,7 +192,7 @@ mod tests {
         };
         let module = format!(
             "graph:{}.logic.module",
-            map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get()
+            module::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get()
         );
         let module = g.find(&module).unwrap();
         let gold = format!("placement:{} ", actor::ENEMY_SKULLTULA_GOLD.get());

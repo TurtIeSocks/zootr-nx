@@ -19,7 +19,7 @@ use ounce_romfs::{ModBuilder, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::graphs::logic;
-use crate::known::{actor, field, map};
+use crate::known::{actor, field, module};
 
 /// The graph in the Gold Skulltula's pack that sends it off by day.
 fn graph() -> String {
@@ -41,7 +41,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
         .to_binary();
     builder.write(&path, &packed)?;
     builder.resize(&file, old, len)?;
-    let module = logic(map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9);
+    let module = logic(module::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9);
     let kept = kept(&builder.read(&module)?)?;
     builder.write(&module, &kept)
 }
@@ -163,7 +163,7 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let module = logic(map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9);
+        let module = logic(module::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9);
         // A step copy's node stands beside the Skulltula's own by now.
         let mut f = File::parse(&romfs.read(&module).unwrap()).unwrap();
         let gold = field::ACTOR_LOGIC_ENEMY_SKULLTULA_GOLD.get();

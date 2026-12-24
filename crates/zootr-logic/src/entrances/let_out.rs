@@ -20,18 +20,18 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::{actor_list, actors, hash_of, load_banc, reference, references_mut, referring};
 use crate::graphs::logic;
-use crate::known::{Name, field, map};
+use crate::known::{ModuleName, field, map, module};
 use crate::placed::{is_dynamic, map_of, twin};
 
 /// Each map's graph that quiets a door, and the door's own graph it runs.
-const QUIET: [(&Name, &Name); 2] = [
+const QUIET: [(&ModuleName, &ModuleName); 2] = [
     (
-        field::MARKET_CHILD_PREFAB_0C76,
-        field::OBJ_DOOR_SHOP_BOMB_CHU_26FC,
+        module::MARKET_CHILD_PREFAB_0C76,
+        module::OBJ_DOOR_SHOP_BOMB_CHU_26FC,
     ),
     (
-        field::LON_LON_RANCH_CHILD_NO_TERRAIN_PREFAB_72FC,
-        field::RESTRICTED_DOOR_SINGLE_MINIGAME_LON_LON_RANCH_727F,
+        module::LON_LON_RANCH_CHILD_NO_TERRAIN_PREFAB_72FC,
+        module::RESTRICTED_DOOR_SINGLE_MINIGAME_LON_LON_RANCH_727F,
     ),
 ];
 
@@ -71,7 +71,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
     for (graph, door) in QUIET {
         let rel = logic(graph);
         let mut let_out = answers(&builder.read(&rel)?, door).with_context(|| rel.clone())?;
-        if graph == field::LON_LON_RANCH_CHILD_NO_TERRAIN_PREFAB_72FC {
+        if graph == module::LON_LON_RANCH_CHILD_NO_TERRAIN_PREFAB_72FC {
             let_out = takes_down(&let_out, door)?;
         }
         builder.write(&rel, &let_out)?;
@@ -86,7 +86,7 @@ fn class(g: &Graph, name: &str) -> Option<usize> {
 
 /// `graph` with its `door` answering whenever it opens from inside, and
 /// asking from outside for what it waited on.
-fn answers(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
+fn answers(graph: &[u8], door: &ModuleName) -> Result<Vec<u8>> {
     let mut f = File::parse(graph)?;
     let g = f.graph()?;
     let at = class(&g, door.get()).context("no such door")?;
@@ -114,7 +114,7 @@ fn answers(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
 
 /// `graph`, the ranch's, with the sign gone while the door stands open. The
 /// game does the opposite there with an area, whose node this one copies.
-fn takes_down(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
+fn takes_down(graph: &[u8], door: &ModuleName) -> Result<Vec<u8>> {
     let mut f = File::parse(graph)?;
     let g = f.graph()?;
     let door = class(&g, door.get()).context("no such door")?;
@@ -135,10 +135,11 @@ mod tests {
 
     use super::*;
     use crate::checks::{self, banc_files};
+    use crate::known::Name;
     use crate::placed::is_static;
 
     /// What feeds the `input` of `graph`'s `door`: a class and its output.
-    fn feeds(graph: &[u8], door: &Name, input: &Name) -> Vec<(String, String)> {
+    fn feeds(graph: &[u8], door: &ModuleName, input: &Name) -> Vec<(String, String)> {
         let g = Graph::parse(graph).unwrap();
         let door = (g.nodes.iter()).find(|n| n.name.starts_with(door.get()));
         let sources = &door.unwrap().input(input.get()).unwrap().sources;

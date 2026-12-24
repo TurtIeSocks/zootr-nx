@@ -12,7 +12,7 @@ use ounce_formats::ainb::{File, Value};
 use ounce_romfs::ModBuilder;
 
 use crate::graphs::{logic, node, nodes_made};
-use crate::known::{FlagName, MapName, Name, field, flag, map};
+use crate::known::{FlagName, ModuleName, Name, field, flag, module};
 use crate::presets::all;
 use crate::saved::FIRE_TEMPLE_BOSS_PILLAR;
 
@@ -68,37 +68,37 @@ pub fn flags() -> Vec<String> {
 /// A graph's nodes of one class: each by its instance name, and whether its
 /// actor is made.
 struct Made {
-    graph: &'static MapName,
+    graph: &'static ModuleName,
     class: &'static Name,
     nodes: &'static [(&'static Name, bool)],
 }
 
 const MADE: [Made; 6] = [
     Made {
-        graph: map::INSIDE_THE_DEKU_TREE_LEVEL_ROOM_A_PREFAB_66A2,
+        graph: module::INSIDE_THE_DEKU_TREE_LEVEL_ROOM_A_PREFAB_66A2,
         class: field::ACTOR_LOGIC_SPIDERWEB,
         nodes: &[(field::OBJ_INSIDE_THE_DEKU_TREE_SPIDER_WEB_A_01_EAF1, false)],
     },
     Made {
-        graph: map::INSIDE_THE_DEKU_TREE_LEVEL_ROOM_E_PREFAB_E259,
+        graph: module::INSIDE_THE_DEKU_TREE_LEVEL_ROOM_E_PREFAB_E259,
         class: field::ACTOR_LOGIC_SPIDERWEB,
         nodes: &[(field::OBJ_INSIDE_THE_DEKU_TREE_SPIDER_WEB_A_01_6713, false)],
     },
     // The web over the passage to the basement's far side.
     Made {
-        graph: map::INSIDE_THE_DEKU_TREE_LEVEL_ROOM_E_PREFAB_E259,
+        graph: module::INSIDE_THE_DEKU_TREE_LEVEL_ROOM_E_PREFAB_E259,
         class: field::GIMMICK_SPIDERWEB_872D_LOGIC_MODULE,
         nodes: &[(field::GIMMICK_SPIDERWEB_872D_3E14, false)],
     },
     Made {
-        graph: map::GIMMICK_DODONGO_CAVERN_CRACK_FLOOR_64AB,
+        graph: module::GIMMICK_DODONGO_CAVERN_CRACK_FLOOR_64AB,
         class: field::ACTOR_LOGIC_DEATH_PROC_COMPLETE,
         nodes: &[(field::OBJ_DODONGO_CAVE_CRACK_FLOOR_A_01_400A, false)],
     },
     // The elevator that runs, in place of the one that stands still. Meg
     // keeps her own wait on the other three Poes.
     Made {
-        graph: map::FOREST_TEMPLE_LEVEL_ROOM_02_PREFAB_7182,
+        graph: module::FOREST_TEMPLE_LEVEL_ROOM_02_PREFAB_7182,
         class: field::ACTOR_LOGIC_ELEVATOR_LIFT_A_00,
         nodes: &[
             (field::OBJ_FOREST_TEMPLE_ELEVATOR_A_01_D8DB, true),
@@ -106,7 +106,7 @@ const MADE: [Made; 6] = [
         ],
     },
     Made {
-        graph: map::FOREST_TEMPLE_LEVEL_ROOM_02_PREFAB_7182,
+        graph: module::FOREST_TEMPLE_LEVEL_ROOM_02_PREFAB_7182,
         class: field::ACTOR_LOGIC_AREA_ACTOR,
         nodes: &[(field::AREA_837B, true), (field::AREA_BCEE, true)],
     },
@@ -130,7 +130,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
         let open = made.write(&builder.read(&module)?)?;
         builder.write(&module, &open)?;
     }
-    let module = logic(map::GIMMICK_DODONGO_CAVERN_CRACK_FLOOR_64AB);
+    let module = logic(module::GIMMICK_DODONGO_CAVERN_CRACK_FLOOR_64AB);
     let smoking = without_rock(&builder.read(&module)?)?;
     builder.write(&module, &smoking)
 }
@@ -193,7 +193,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let module = romfs.read(&logic(map::GIMMICK_DODONGO_CAVERN_CRACK_FLOOR_64AB));
+        let module = romfs.read(&logic(module::GIMMICK_DODONGO_CAVERN_CRACK_FLOOR_64AB));
         let g = Graph::parse(&without_rock(&module.unwrap()).unwrap()).unwrap();
         let rock = (g.nodes.iter().flat_map(|n| &n.inputs))
             .find(|i| i.name == *field::EXIST_ROCK)

@@ -5,7 +5,7 @@
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::ainb::{File, Graph, Node, Value};
 
-use crate::known::{Name, field};
+use crate::known::{ModuleName, Name, field};
 
 /// Node `i` on one line: index, kind, class, values, where each linked
 /// input comes from, and its outputs.
@@ -40,7 +40,7 @@ pub fn node_line(i: usize, node: &Node) -> String {
 }
 
 /// The romfs path of logic module `name`.
-pub fn logic(name: &Name) -> String {
+pub fn logic(name: &ModuleName) -> String {
     format!("Logic/{name}.logic.module.ainb")
 }
 
