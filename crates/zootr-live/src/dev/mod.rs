@@ -9,7 +9,7 @@ use std::mem::offset_of;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, anyhow, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use zootr_hook::layout::At;
 use zootr_hook::layout::world::EventManager;
@@ -575,6 +575,7 @@ fn wait_while(
 pub(crate) mod tests {
     use super::*;
     use crate::live::tests::{Fake, holding};
+    use anyhow::anyhow;
     use zootr_game::known::field;
     use zootr_hook::Outcome;
 

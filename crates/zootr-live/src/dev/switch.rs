@@ -212,9 +212,12 @@ mod tests {
         }
     }
 
+    /// A call that sets another of the switch word's bits.
+    type Toggle = fn(&Dev<Takes>) -> Result<()>;
+
     #[test]
     fn a_toggle_never_arms_again_a_kill_the_game_just_took() {
-        let toggles: [fn(&Dev<Takes>) -> Result<()>; 2] = [
+        let toggles: [Toggle; 2] = [
             |dev| dev.hide_minimap(true),
             |dev| dev.set_switches(Switches::default()),
         ];
