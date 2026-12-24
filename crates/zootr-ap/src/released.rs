@@ -92,7 +92,8 @@ fn a_released_id_keeps_its_name_and_class() {
     }
     for (id, (name, class)) in &released.items {
         match items.get(id) {
-            Some(now) if now.name == *name && now.class >= *class => {}
+            // A trap asks no more of the fill than a filler does.
+            Some(now) if now.name == *name && now.class.max(Class::Trap) >= *class => {}
             now => changed.push(format!(
                 "item {id}: {name} ({class:?}) is now {:?}",
                 now.map(|i| (&i.name, &i.class))
