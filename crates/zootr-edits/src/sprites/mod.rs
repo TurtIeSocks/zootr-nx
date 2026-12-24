@@ -32,9 +32,6 @@ const FILL: f32 = 0.82;
 /// The alpha past which a pixel counts as drawn when framing.
 const EDGE: u8 = 32;
 
-/// Heads the manifest, so a folder framed another way builds again.
-const FRAMING: &str = "framed 0.82 past 32";
-
 /// The folder of `<icon>.png` for the dump at `game`, built on first use and
 /// again whenever the grid wants other icons than it was built for. An icon
 /// that doesn't decode is left out, and the grid draws its own.
@@ -54,12 +51,14 @@ pub fn folder(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
     Ok(out)
 }
 
-/// Every icon name the grid wants, sorted, one per line.
+/// Every icon name the grid wants, sorted, one per line, headed by the
+/// framing, so a folder framed another way builds again.
 fn manifest() -> String {
     let mut names: Vec<_> = inventory::icons().collect();
     names.sort_unstable();
     names.dedup();
-    std::iter::once(FRAMING)
+    let framing = format!("framed {FILL} past {EDGE}");
+    std::iter::once(framing.as_str())
         .chain(names)
         .collect::<Vec<_>>()
         .join("\n")
