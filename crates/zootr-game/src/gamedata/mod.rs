@@ -25,7 +25,7 @@ pub mod heap;
 pub use edit::*;
 
 /// The Struct holding whether Link has each item, `IsGet.ITEM`.
-pub const IS_GET: &str = "IsGet";
+const IS_GET: &str = "IsGet";
 
 const POUCH: &str = "PouchData";
 

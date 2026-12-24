@@ -31,7 +31,7 @@ pub use typed::typed;
 /// What GameData calls a quest's saved step: this, then the quest.
 pub const SAVED: &str = "Step_";
 
-/// Each quest, by the name our code gives it ([`ident`]).
+/// Each quest, by the name our code gives it (`ident`).
 pub type Quests = BTreeMap<String, Quest>;
 
 /// The hash of each placement.
@@ -61,7 +61,7 @@ pub const fn hash(name: &str) -> u64 {
 
 /// What our code calls the quest `name`: the game's name with no
 /// underscores, which the name guard would take for the game's own.
-pub fn ident(name: &str) -> String {
+pub(crate) fn ident(name: &str) -> String {
     name.replace('_', "")
 }
 
