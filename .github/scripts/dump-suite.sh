@@ -385,12 +385,12 @@ pass() {
 }
 
 # The shard's tests build once: its libraries' and, for `live`, the
-# command line's. Cargo names each test binary as it goes, and a
-# library's is the one named for it. The patch's take the hook's unicorn
-# tests too, which skip on a hosted runner.
+# command line's, with the whole seeds of its `tests/`. Cargo names each
+# test binary as it goes, and a library's is the one named for it. The
+# patch's take the hook's unicorn tests too, which skip on a hosted runner.
 case $shard in
   zootr) targets=(--lib --features zootr-patch/emu) ;;
-  live) targets=(-p zootr-devtools -p zootr-cli --lib --bins) ;;
+  live) targets=(-p zootr-devtools -p zootr-cli --lib --bins --tests) ;;
 esac
 if [ -z "$(printf %s "${run[@]}" "$run_cli")" ]; then
   echo "nothing a test of this shard reads changed"
@@ -494,7 +494,7 @@ small() {
   keep "$out"
 }
 if [ -n "$run_cli" ]; then
-  small -p zootr-devtools -p zootr-cli --lib --bins
+  small -p zootr-devtools -p zootr-cli --lib --bins --tests
 fi
 if [ -n "${run[zootr-cosmetics]:-}" ] && [ -n "$changed_n64$everything" ]; then
   small -p n64-audio --lib

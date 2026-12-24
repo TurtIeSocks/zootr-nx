@@ -427,7 +427,7 @@ pub(super) fn plando(romfs: &Romfs, base: Settings) -> Result<()> {
 }
 
 /// Fills seeds 1 to `seeds` and prints how many logic beats within its
-/// tries, and the last failure's reason. `base` is the settings they take.
+/// tries, how many tries keys could strand, and the last failure's reason. `base` is the settings they take.
 pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     if !new_game.fills() {
@@ -442,15 +442,18 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     let fixed = zootr_seed::shuffle::Fixed::new();
     pool(&world, &checks, &fixed, &new_game)?;
     let run = zootr_game::progress::Run::silent();
-    let (mut beaten, mut last) = (0, None);
+    let (mut beaten, mut stuck, mut last) = (0, 0, None);
     for seed in 1..=seeds {
         let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
         match zootr_seed::fill::fill(&world, Some(&sim), &checks, deal, seed, &new_game, &run) {
-            Ok(_) => beaten += 1,
+            Ok(filled) => {
+                beaten += 1;
+                stuck += filled.stuck.len();
+            }
             Err(e) => last = Some(format!("seed {seed}: {e:#}")),
         }
     }
-    println!("{beaten}/{seeds} seeds beatable");
+    println!("{beaten}/{seeds} seeds beatable, {stuck} tries keys could strand");
     if let Some(last) = last {
         println!("last failure: {last}");
     }
