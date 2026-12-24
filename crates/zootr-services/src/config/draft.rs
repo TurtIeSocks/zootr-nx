@@ -84,6 +84,7 @@ impl Draft {
             colors: self.colors.clone(),
             audio: self.audio.clone(),
             season: self.season,
+            ..Default::default()
         }
     }
 

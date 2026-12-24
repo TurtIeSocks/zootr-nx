@@ -62,8 +62,8 @@ pub use bfres::{
     angles, attribute, attributes, bone_visibility, bones, hide_shape, invert, level_triangles,
     lods, material_anim, model_vertices, move_smooth_matrix, multiply, pack, pointers,
     posed_vertices, positions, replace_mesh, replace_mesh_like, replace_mesh_skinned, repose,
-    scale_points, set_bone_translation, shape_names, shapes_of, skeleton, skinned_lods, triangles,
-    unpack, vertices, weights,
+    scale_points, set_bone_translation, set_material_anim, shape_names, shapes_of, skeleton,
+    skinned_lods, triangles, unpack, vertices, weights,
 };
 pub use bntx::{
     Texture, format, layers, levels, recolor, redraw, redraw_named, redraws, repaint,

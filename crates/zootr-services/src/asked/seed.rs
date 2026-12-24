@@ -143,6 +143,9 @@ pub struct SeedArgs {
     /// far view and a sky color. Needs `--season winter`.
     #[arg(long)]
     pub snowstorm: bool,
+    /// Hang Christmas lights in the towns, whatever the season.
+    #[arg(long)]
+    pub christmas_lights: bool,
     #[command(flatten)]
     pub new_game: Asked,
 }
@@ -220,14 +223,19 @@ impl SeedArgs {
         self.season.stormy(self.snowstorm)
     }
 
-    /// The extras for the seed numbered `seed`, painted and scored as the
-    /// colors and music ask.
-    pub fn styled(&self, seed: u64) -> Result<Extras> {
-        let drafts = Drafts {
+    /// The colors, music, season and lights asked for, Random not drawn yet.
+    pub fn drafts(&self) -> Result<Drafts> {
+        Ok(Drafts {
             colors: self.color_draft()?,
             audio: self.audio_draft()?,
             season: self.season()?,
-        };
-        self.extras().styled(drafts, seed)
+            christmas_lights: self.christmas_lights,
+        })
+    }
+
+    /// The extras for the seed numbered `seed`, painted and scored as the
+    /// colors and music ask.
+    pub fn styled(&self, seed: u64) -> Result<Extras> {
+        self.extras().styled(self.drafts()?, seed)
     }
 }

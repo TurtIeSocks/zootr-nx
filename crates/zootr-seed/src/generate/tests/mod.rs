@@ -21,6 +21,7 @@ use crate::{cows, gamedata, gifts, hints, keys, opening, pickups, scrubs, shops,
 mod copies;
 mod game_data;
 mod gates;
+mod lights;
 mod lines;
 mod scrub_drops;
 mod seed;

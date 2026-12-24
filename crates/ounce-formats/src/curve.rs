@@ -14,6 +14,7 @@ pub const FLAGS: usize = 0x10;
 pub(crate) const KEY_COUNT: usize = 0x12;
 pub const TARGET: usize = 0x14;
 const START: usize = 0x18;
+const END: usize = 0x1c;
 /// What a stored frame of a curve with [`SCALED`] is worth in frames: the
 /// item spin's archive stores its 360 frames as 0 and 180, at 2.
 pub(crate) const FRAME_SCALE: usize = 0x20;
@@ -142,6 +143,34 @@ pub fn float_keys(data: &[u8], at: usize) -> Result<Option<(usize, usize)>> {
     let [_, (keys, len)] = spans(data, at)?;
     let flags = Reader(data).u16(at + FLAGS)? as usize;
     Ok(keyed_in_floats(flags).then_some((keys, len / 4)))
+}
+
+/// Makes the curve at `at` ease through `values`, evenly apart from frame 0
+/// to `end`. It has to be one whose keys are floats and whose frames are
+/// fixed point, with as many keys at least: nothing moves to make room.
+pub(crate) fn set_keys(data: &mut [u8], at: usize, end: u32, values: &[f32]) -> Result<()> {
+    let r = Reader(data);
+    let (flags, kind) = formats(&r, at)?;
+    ensure!(
+        kind == Kind::Hermite && keyed_in_floats(flags) && flags & (SCALED | 3) == 1,
+        "a curve of formats {flags:#x} isn't one to write"
+    );
+    let room = r.u16(at + KEY_COUNT)?;
+    let n = u16::try_from(values.len())?;
+    ensure!(
+        (2..=room).contains(&n),
+        "{n} values for a curve of {room} keys"
+    );
+    let [(frames, _), (keys, _)] = spans(data, at)?;
+    for (i, value) in values.iter().enumerate() {
+        let frame = i16::try_from(end as usize * 32 * i / (values.len() - 1))?;
+        data[frames + 2 * i..][..2].copy_from_slice(&frame.to_le_bytes());
+        data[keys + 8 * i..][..4].copy_from_slice(&value.to_le_bytes());
+        data[keys + 8 * i + 4..][..4].fill(0);
+    }
+    data[at + KEY_COUNT..][..2].copy_from_slice(&n.to_le_bytes());
+    data[at + END..][..4].copy_from_slice(&(end as f32).to_le_bytes());
+    Ok(())
 }
 
 impl Curve {

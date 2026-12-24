@@ -369,6 +369,9 @@ ours! {
     TRIFORCE_DUE: BoolExp = "Rando_TriforceGoal",
     /// How many Triforce pieces Link holds: each adds one.
     TRIFORCE_PIECES: Int = "Rando_TriforcePieces",
+    /// The towns' Christmas lights are off, in a seed that hangs them. Named
+    /// for off, so a file from before they were hung shows them.
+    LIGHTS_OFF: Bool = "Rando_Lights_Off",
     /// This file has seen the card about Warp (N64).
     WARP_CARD_SHOWN: Bool = "Rando_StartCard_Shown",
 

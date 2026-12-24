@@ -17,11 +17,14 @@ pub struct Drafts {
     pub audio: crate::audio::Draft,
     #[serde(skip_serializing_if = "crate::season::Pick::is_vanilla")]
     pub season: crate::season::Pick,
+    /// Whether the towns hang Christmas lights: the Colors pane's too.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub christmas_lights: bool,
 }
 
 impl Drafts {
     pub fn is_empty(&self) -> bool {
-        self.colors.is_empty() && self.audio.is_empty() && self.season.is_vanilla()
+        *self == Self::default()
     }
 }
 
@@ -82,6 +85,9 @@ pub struct Extras {
     /// The season the world is in, Random drawn. Cosmetic, as colors are.
     #[serde(skip_serializing_if = "crate::season::Season::is_vanilla")]
     pub season: crate::season::Season,
+    /// Whether the towns hang Christmas lights. Cosmetic, as colors are.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub christmas_lights: bool,
     /// The colors, music and season as the panes asked for them, Random still
     /// Random: what drift and Reset to Last Seed compare with. Cosmetic,
     /// as colors are.
@@ -131,6 +137,7 @@ impl Extras {
             colors: Default::default(),
             audio: Default::default(),
             season: Default::default(),
+            christmas_lights: false,
             drafts: Default::default(),
             overlays: vec![],
             music_folders: vec![],
@@ -155,6 +162,7 @@ impl Extras {
                 ),
             )?,
             season: crate::season::resolve(drafts.season, seed),
+            christmas_lights: drafts.christmas_lights,
             drafts,
             ..self
         })
@@ -182,6 +190,7 @@ impl Extras {
                 colors: crate::colors::draft(&self.colors),
                 audio: crate::audio::draft(&self.audio),
                 season: crate::season::draft(self.season),
+                christmas_lights: self.christmas_lights,
             },
         }
     }
@@ -234,11 +243,13 @@ mod tests {
                 ..Default::default()
             },
             season: season::Pick::Random,
+            christmas_lights: true,
         };
         let styled = Extras::default().styled(drafts.clone(), 7).unwrap();
         assert!(styled.colors.contains_key("hair"), "Random is drawn");
         assert!(!styled.audio.is_empty(), "the pool is dealt");
         assert_eq!(styled.season, season::resolve(season::Pick::Random, 7));
+        assert!(styled.christmas_lights);
         assert_eq!(styled.asked(), drafts, "Random stays Random");
         assert!(styled.cosmetic_free().is_empty(), "the drafts are cosmetic");
         let old = Extras {
@@ -249,6 +260,7 @@ mod tests {
         assert_eq!(asked.colors, crate::colors::draft(&styled.colors));
         assert_eq!(asked.audio, crate::audio::draft(&styled.audio));
         assert_eq!(asked.season, season::draft(styled.season));
+        assert!(asked.christmas_lights);
     }
 
     /// The music folders as saved: a list, or the one folder or none `music`
