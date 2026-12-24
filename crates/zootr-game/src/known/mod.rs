@@ -319,10 +319,15 @@ mod tests {
 
     #[test]
     fn a_name_sits_in_one_list() {
+        // A drop table named for its actor is that actor's name too.
+        const OWN: &str = "drop_table::OBJ_GERUDO_COW_BONE_DECORATION_A_01";
+        let others = ["field", "drop_table", "menu", "pane", "texture"];
         let mut lists: HashMap<u64, Vec<String>> = HashMap::new();
-        for (list, ident, hash) in all_of(SORTED.into_iter().chain(["field"])) {
-            let at = lists.entry(hash).or_default();
-            at.push(format!("{list}::{ident}"));
+        for (list, ident, hash) in all_of(SORTED.into_iter().chain(others)) {
+            let at = format!("{list}::{ident}");
+            if at != OWN {
+                lists.entry(hash).or_default().push(at);
+            }
         }
         lists.retain(|_, at| at.len() > 1);
         assert!(lists.is_empty(), "{lists:#?}");
