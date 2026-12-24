@@ -260,7 +260,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::gifts::tests::given_all;
     use crate::gifts::{GIFTS, first_of};
-    use crate::known::{FlowName, actor, flow, item, scene};
+    use crate::known::{ActorName, FlowName, actor, flow, item, scene};
     use crate::text::fixture::in_english;
 
     /// The flow of the gift saying `n`.
@@ -569,119 +569,97 @@ mod tests {
         }
     }
 
-    /// Anju's flow after the gift pass, her check dealt `item`.
-    fn anju_after(item: &ItemName) -> (HashMap<u64, Drop>, Flowchart) {
-        let flow = flow::MINIGAME_CATCH_CUCCO;
-        let gift = first_of(flow).unwrap();
-        flow_after(flow, gift.hash(), item, false)
+    /// One of Anju's two checks, as child and as adult.
+    struct Anju {
+        /// Who she is, naming her message file.
+        actor: &'static ActorName,
+        flow: &'static FlowName,
+        /// Her lines naming what she gives, by the talk saying each.
+        lines: [(u16, &'static Name); 3],
+        /// What her check holds in the game.
+        own: &'static ItemName,
+        /// What those lines name.
+        named: &'static ItemName,
     }
 
-    /// Anju's message file.
-    fn anjus() -> String {
-        format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_CHILD)
-    }
+    /// The child promises the bottle as she asks for help, as she's turned
+    /// down, and as she's taken up on it.
+    const CHILD: Anju = Anju {
+        actor: actor::NPC_HYLIA_049_CHILD,
+        flow: flow::MINIGAME_CATCH_CUCCO,
+        lines: [
+            (28, field::TALK_12),
+            (11, field::TALK_07),
+            (4, field::TALK_21),
+        ],
+        own: item::BOTTLE,
+        named: item::BOTTLE,
+    };
 
-    /// Her lines promising the bottle, by the talk saying each: as she asks
-    /// for help, as she's turned down, and as she's taken up on it.
-    const ANJU_PROMISES: [(u16, &Name); 3] = [
-        (28, field::TALK_12),
-        (11, field::TALK_07),
-        (4, field::TALK_21),
-    ];
+    /// The adult offers the egg's cucco in her first words on the egg, as
+    /// she asks Link to look after it, and once turned down.
+    const ADULT: Anju = Anju {
+        actor: actor::NPC_HYLIA_049_ADULT,
+        flow: actor::NPC_HYLIA_049_ADULT.flow(),
+        lines: [
+            (7, field::TALK_50),
+            (10, field::TALK_52),
+            (63, field::TALK_56),
+        ],
+        own: item::POCKET_EGG,
+        named: item::POCKET_CUCCO,
+    };
+
+    impl Anju {
+        /// The hash of her check.
+        fn hash(&self) -> u64 {
+            first_of(self.flow).unwrap().hash()
+        }
+
+        /// Her message file.
+        fn file(&self) -> String {
+            format!("{}/{}", field::EVENT_FLOW_MSG, self.actor)
+        }
+    }
 
     #[test]
     fn anju_promises_what_her_check_holds() {
         if dev_dump().is_none() {
             return;
         }
-        let (drops, flow) = anju_after(item::HAMMER);
-        let file = anjus();
-        for (at, line) in ANJU_PROMISES {
-            let said = said_at(&flow, at);
-            assert_eq!(said, copy(&file, line, item::HAMMER), "#{at}");
-        }
-        let lines = lines(&drops, crate::progressive::Lines::default());
-        let anju: Vec<_> = lines.iter().filter(|l| l.file == file).collect();
-        let labels: Vec<&str> = anju.iter().map(|l| l.like.0).collect();
-        assert_eq!(labels, ANJU_PROMISES.map(|(_, l)| l.get()));
-        for l in anju {
-            assert_eq!(l.like.1, item::BOTTLE.get());
-            let named = [(label(l.like.0, item::HAMMER), item::HAMMER)];
-            assert_eq!(l.new, named);
+        for her in [CHILD, ADULT] {
+            let (drops, flow) = flow_after(her.flow, her.hash(), item::HAMMER, false);
+            let file = her.file();
+            for (at, line) in her.lines {
+                let said = said_at(&flow, at);
+                assert_eq!(said, copy(&file, line, item::HAMMER), "#{at}");
+            }
+            let lines = lines(&drops, crate::progressive::Lines::default());
+            let anju: Vec<_> = lines.iter().filter(|l| l.file == file).collect();
+            let labels: Vec<&str> = anju.iter().map(|l| l.like.0).collect();
+            assert_eq!(labels, her.lines.map(|(_, l)| l.get()));
+            for l in anju {
+                assert_eq!(l.like.1, her.named.get());
+                let named = [(label(l.like.0, item::HAMMER), item::HAMMER)];
+                assert_eq!(l.new, named);
+            }
         }
     }
 
     #[test]
-    fn anju_keeps_her_promise_while_her_check_holds_the_bottle() {
+    fn anju_keeps_her_lines_while_her_check_holds_its_own_item() {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let (drops, flow) = anju_after(item::BOTTLE);
-        let vanilla = flows::load(&romfs, flow::MINIGAME_CATCH_CUCCO);
-        let vanilla = vanilla.unwrap().unwrap();
-        for (at, _) in ANJU_PROMISES {
-            assert_eq!(said_at(&flow, at), said_at(&vanilla, at), "#{at}");
+        for her in [CHILD, ADULT] {
+            let (drops, flow) = flow_after(her.flow, her.hash(), her.own, false);
+            let vanilla = flows::load(&romfs, her.flow).unwrap().unwrap();
+            for (at, _) in her.lines {
+                assert_eq!(said_at(&flow, at), said_at(&vanilla, at), "#{at}");
+            }
+            let lines = lines(&drops, crate::progressive::Lines::default());
+            assert!(lines.iter().all(|l| l.file != her.file()));
         }
-        let lines = lines(&drops, crate::progressive::Lines::default());
-        assert!(lines.iter().all(|l| l.file != anjus()));
-    }
-
-    /// Anju's flow as adult after the gift pass, her check dealt `item`.
-    fn anju_adult_after(item: &ItemName) -> (HashMap<u64, Drop>, Flowchart) {
-        let flow = actor::NPC_HYLIA_049_ADULT.flow();
-        let gift = first_of(flow).unwrap();
-        flow_after(flow, gift.hash(), item, false)
-    }
-
-    /// Anju's message file as adult.
-    fn anjus_adult() -> String {
-        format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_ADULT)
-    }
-
-    /// Her offer lines as adult, by the talk saying each: her first words
-    /// on the egg, her asking Link to look after it, and her offer once
-    /// turned down.
-    const ANJU_ADULT_OFFERS: [(u16, &Name); 3] = [
-        (7, field::TALK_50),
-        (10, field::TALK_52),
-        (63, field::TALK_56),
-    ];
-
-    #[test]
-    fn anju_adult_promises_what_her_check_holds() {
-        if dev_dump().is_none() {
-            return;
-        }
-        let (drops, flow) = anju_adult_after(item::HAMMER);
-        let file = anjus_adult();
-        for (at, line) in ANJU_ADULT_OFFERS {
-            let said = said_at(&flow, at);
-            assert_eq!(said, copy(&file, line, item::HAMMER), "#{at}");
-        }
-        let lines = lines(&drops, crate::progressive::Lines::default());
-        let anju: Vec<_> = lines.iter().filter(|l| l.file == file).collect();
-        let labels: Vec<&str> = anju.iter().map(|l| l.like.0).collect();
-        assert_eq!(labels, ANJU_ADULT_OFFERS.map(|(_, l)| l.get()));
-        for l in anju {
-            assert_eq!(l.like.1, item::POCKET_CUCCO.get());
-            let named = [(label(l.like.0, item::HAMMER), item::HAMMER)];
-            assert_eq!(l.new, named);
-        }
-    }
-
-    #[test]
-    fn anju_adult_keeps_her_offer_while_her_check_holds_the_egg() {
-        let Some(romfs) = dev_dump() else {
-            return;
-        };
-        let (drops, flow) = anju_adult_after(item::POCKET_EGG);
-        let vanilla = flows::load(&romfs, actor::NPC_HYLIA_049_ADULT);
-        let vanilla = vanilla.unwrap().unwrap();
-        for (at, _) in ANJU_ADULT_OFFERS {
-            assert_eq!(said_at(&flow, at), said_at(&vanilla, at), "#{at}");
-        }
-        let lines = lines(&drops, crate::progressive::Lines::default());
-        assert!(lines.iter().all(|l| l.file != anjus_adult()));
     }
 
     fn params_of(flow: &Flowchart, at: u16) -> &Params {
@@ -717,20 +695,17 @@ mod tests {
         );
     }
 
-    /// Anju's promises in English, her check dealt the Hammer, wanting
-    /// `cuccos` of hers or all: each line's words, and its copy's.
-    fn anju_promises(cuccos: Option<i32>) -> Vec<(String, String)> {
+    /// Anju's lines in English, her check dealt the Hammer, the child
+    /// wanting `cuccos` of hers or all: each line's words, and its copy's.
+    fn in_anjus_english(her: Anju, cuccos: Option<i32>) -> Vec<(String, String)> {
         let romfs = dev_dump().unwrap();
-        let flow = crate::known::flow::MINIGAME_CATCH_CUCCO;
-        let anju = first_of(flow);
-        let hash = anju.unwrap().hash();
-        let drops = HashMap::from([(hash, Drop::from(item::HAMMER))]);
+        let drops = HashMap::from([(her.hash(), Drop::from(item::HAMMER))]);
         let lines = lines(&drops, Default::default());
         let copies = crate::time_savers::captions(&crate::settings::NewGame {
             anju_cuccos: cuccos,
             ..Default::default()
         });
-        let file = format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_CHILD);
+        let file = her.file();
         let line = in_english(&romfs, &copies, &lines, &file);
         let anju = lines.iter().filter(|l| l.file == file);
         anju.map(|l| (line(l.like.0), line(&l.new[0].0))).collect()
@@ -741,7 +716,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let promises = anju_promises(None);
+        let promises = in_anjus_english(CHILD, None);
         assert_eq!(promises.len(), 3);
         for (old, new) in &promises {
             assert!(old.contains("empty bottle"), "{old}");
@@ -762,7 +737,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let promises = anju_promises(Some(1));
+        let promises = in_anjus_english(CHILD, Some(1));
         let (_, taken_up) = &promises[2];
         assert!(
             taken_up.contains(
@@ -772,26 +747,12 @@ mod tests {
         );
     }
 
-    /// Anju's offer as adult in English, her check dealt the Hammer: each
-    /// line's words, and its copy's.
-    fn anju_adult_offers() -> Vec<(String, String)> {
-        let romfs = dev_dump().unwrap();
-        let anju = first_of(actor::NPC_HYLIA_049_ADULT.flow());
-        let hash = anju.unwrap().hash();
-        let drops = HashMap::from([(hash, Drop::from(item::HAMMER))]);
-        let lines = lines(&drops, Default::default());
-        let file = format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_ADULT);
-        let line = in_english(&romfs, &[], &lines, &file);
-        let anju = lines.iter().filter(|l| l.file == file);
-        anju.map(|l| (line(l.like.0), line(&l.new[0].0))).collect()
-    }
-
     #[test]
     fn anju_adult_offers_the_hammer_her_check_holds_in_english() {
         if dev_dump().is_none() {
             return;
         }
-        let offers = anju_adult_offers();
+        let offers = in_anjus_english(ADULT, None);
         assert_eq!(offers.len(), 3);
         for (old, new) in &offers[..2] {
             assert!(old.contains("pocket cucco"), "{old}");
