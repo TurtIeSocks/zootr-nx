@@ -11,8 +11,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks;
 use crate::cutscenes::{played_set, transition};
-use crate::events::Flows;
-use crate::events::lasting;
+use crate::events::{Flows, lasting, scene_rest};
 use crate::flags::{played_flag, played_name};
 use crate::flows::{self, Rewrites, SET_BOOL};
 use crate::gamedata::GameData;
@@ -134,7 +133,7 @@ fn find(romfs: &Romfs, flows: &Flows) -> Result<Vec<Arrival>> {
     // Each opens its area's banner. A cutscene's own skip covers `Dm_` ones.
     for (name, chart) in &flows.charts {
         let flag = played_flag(name);
-        if crate::cutscenes::scene_rest(name).is_none()
+        if scene_rest(name).is_none()
             && gd.kind_of(&flag) == Some("Bool")
             && !found.iter().any(|(_, f)| *f == flag)
             && chart
