@@ -3,6 +3,7 @@
 //! Reading the table is here; `game` attaches to the running game and `poll`
 //! watches it for changes.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -402,6 +403,12 @@ fn text(kind: &str, b: &[u8]) -> Vec<u8> {
         None
     };
     b[..end.unwrap_or(b.len())].to_vec()
+}
+
+/// The text in `b` up to its first NUL, or all of it without one.
+pub(crate) fn cstr(b: &[u8]) -> Cow<'_, str> {
+    let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
+    String::from_utf8_lossy(&b[..end])
 }
 
 fn show(gd: &GameData, kind: &str, b: &[u8]) -> String {

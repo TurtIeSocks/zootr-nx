@@ -10,7 +10,7 @@ use zootr_hook::layout::heap::{
 };
 use zootr_hook::layout::{At, Field};
 
-use super::{Main, Memory};
+use super::{Main, Memory, cstr};
 
 /// The bytes of a running game's heap.
 type InGame = heap::Heap;
@@ -113,9 +113,8 @@ pub fn heaps(mem: &impl Memory, main: Main) -> Result<Vec<Heap>> {
         .map(|(name, heap)| {
             let text = (!name.is_null()).then(|| named.next()).flatten();
             let text = text.unwrap_or_default();
-            let text = text.split(|&c| c == 0).next().unwrap_or_default();
             Heap {
-                name: String::from_utf8_lossy(text).into_owned(),
+                name: cstr(&text).into_owned(),
                 ..heap
             }
         })

@@ -80,7 +80,7 @@ impl<M: Memory> Dev<M> {
             }
         }
         let was: Vec<String> = (at.iter())
-            .map(|&(a, len)| self.game.read(a, len).map(|b| text(&b)))
+            .map(|&(a, len)| (self.game.read(a, len)).map(|b| live::cstr(&b).into_owned()))
             .collect::<Result<_>>()?;
         // The waits are long: a reload moves the names, and the game may
         // have used the reserve, which a late write would make again.
@@ -133,11 +133,6 @@ impl<M: Memory> Dev<M> {
             marks.join(", ")
         ))
     }
-}
-
-fn text(bytes: &[u8]) -> String {
-    let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
-    String::from_utf8_lossy(&bytes[..end]).into()
 }
 
 #[cfg(test)]

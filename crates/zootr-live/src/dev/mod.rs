@@ -239,9 +239,7 @@ impl<M: Memory> Dev<M> {
 
     /// The item the last get window named, until another names one.
     pub fn shown(&self) -> Result<String> {
-        let shown = self.value(SHOWN)?;
-        let shown = shown.split(|&b| b == 0).next().unwrap_or_default();
-        Ok(String::from_utf8_lossy(shown).into())
+        Ok(live::cstr(&self.value(SHOWN)?).into())
     }
 
     /// The shelf spot a shop's cursor points at, -1 before a first look.
@@ -510,8 +508,8 @@ impl<M: Memory> Dev<M> {
     fn given(&self) -> Result<Option<ItemName>> {
         let at = self.mailbox() + offset_of!(Mailbox, arrive) as u64;
         let raw = self.game.read(at, NAME)?;
-        let name = raw.split(|&b| b == 0).next().unwrap_or_default();
-        Ok((!name.is_empty()).then(|| ItemName::of(&String::from_utf8_lossy(name))))
+        let name = live::cstr(&raw);
+        Ok((!name.is_empty()).then(|| ItemName::of(&name)))
     }
 
     /// Show `shown`'s banner: write the GameData its words read, then ask
