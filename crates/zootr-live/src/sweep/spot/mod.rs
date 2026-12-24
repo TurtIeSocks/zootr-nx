@@ -38,7 +38,7 @@ mod arrive;
 mod drop;
 
 pub use arrive::gone;
-pub(super) use arrive::{arrival, quiet, teleport};
+pub(super) use arrive::{arrival, press_through, quiet, teleport};
 use drop::neighbour;
 
 /// How long the harness presses through an event by itself before the

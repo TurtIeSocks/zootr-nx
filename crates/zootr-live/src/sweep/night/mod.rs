@@ -15,7 +15,7 @@ use serde_json::json;
 use super::judge::Judge;
 use super::plan::{Planned, Trigger, plan};
 use super::resume::{Resume, Yielding};
-use super::spot::Sweeper;
+use super::spot::{Sweeper, press_through};
 use super::verdict::Verdict;
 use crate::dev::{self, Dev};
 use crate::live::Game;
@@ -43,7 +43,7 @@ pub use mixes::{BASE, MIXES, mix, pinned};
 
 pub(super) const LOOK: Duration = Duration::from_secs(2);
 /// How long an event may hold off a give.
-pub(super) const CALM: Duration = Duration::from_secs(60);
+pub(super) const HELD_OFF: Duration = Duration::from_secs(60);
 /// Heart containers given at each start, for 20 hearts: the harness stands
 /// still beside enemies while it presses through a spot and the judge
 /// thinks. The health switch refills them, and 20 outlast any one hit.
@@ -464,17 +464,9 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     /// One `item`, pressing A through any event that holds it off: a new
     /// file's opening talk begins a moment after play does.
     fn give(&mut self, dev: &Dev, item: &ItemName) -> Result<()> {
-        let start = Instant::now();
-        loop {
-            match dev.give_item(self.gd, item, 1) {
-                Ok(()) => return Ok(()),
-                Err(_) if start.elapsed() < CALM => {
-                    self.input.press("A")?;
-                    sleep(LOOK);
-                }
-                Err(e) => return Err(e),
-            }
-        }
+        press_through(&mut self.input, HELD_OFF, || {
+            dev.give_item(self.gd, item, 1)
+        })
     }
 
     pub(super) fn results(&self) -> PathBuf {

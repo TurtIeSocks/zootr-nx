@@ -18,8 +18,9 @@ use crate::dev::{Dev, Place};
 use crate::live;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
-use crate::sweep::night::{self, CALM, LOOK, Live, Night, Round, append};
+use crate::sweep::night::{self, HELD_OFF, LOOK, Live, Night, Round, append};
 use crate::sweep::plan::{Planned, Trigger};
+use crate::sweep::spot::press_through;
 use crate::sweep::verdict::Verdict;
 use zootr_edits::autosave;
 use zootr_game::gamedata::GameData;
@@ -100,14 +101,9 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         // A menu or shop screen can take the event without saving: back out
         // of it and ask once more.
         for _ in 0..2 {
-            let start = Instant::now();
-            while let Err(e) = live.dev.start(autosave::EVENT) {
-                if start.elapsed() > CALM {
-                    return Err(e);
-                }
-                self.input.press("A")?;
-                sleep(LOOK);
-            }
+            press_through(&mut self.input, HELD_OFF, || {
+                live.dev.start(autosave::EVENT)
+            })?;
             let start = Instant::now();
             while start.elapsed() < SAVE_WAIT {
                 if newest(dir)? > before {
