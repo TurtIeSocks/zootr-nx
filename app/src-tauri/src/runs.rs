@@ -14,7 +14,7 @@ use zootr_seed::generate::Report;
 use zootr_services::config::{Config, Draft, Launching, Target};
 use zootr_services::history::History;
 use zootr_services::install::Job;
-use zootr_services::playthroughs::{self, Kind, Next, Playthrough, Row, Runs, Scope};
+use zootr_services::playthroughs::{self, Edit, Kind, Next, Playthrough, Row, Runs, Scope};
 
 use crate::generating::Generating;
 use crate::{Res, app_log, archipelago, blocking, game_gate, items};
@@ -62,17 +62,13 @@ pub(crate) async fn run_update(
     blocking(move || {
         let config = Config::load()?;
         Runs::edit(|runs| {
-            Ok(runs
-                .update(
-                    &config,
-                    &id,
-                    &name,
-                    &note,
-                    &target,
-                    file.as_deref(),
-                    Target::running,
-                )?
-                .clone())
+            let edit = Edit {
+                name: &name,
+                note: &note,
+                target: &target,
+                file: file.as_deref(),
+            };
+            Ok(runs.update(&config, &id, edit, Target::running)?.clone())
         })
     })
     .await
