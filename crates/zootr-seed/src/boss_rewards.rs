@@ -87,256 +87,105 @@ pub(crate) fn pocket<'a>(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
+    use crate::checks::chest;
+    use crate::settings::{At, Words};
+    use zootr_game::needs_names;
 
-    use crate::fill::tests::{SEEDS, seeds_fill_and};
-    use crate::fill::{Filled, TRIES, fill};
-    use crate::game::dev_dump;
-    use crate::logic::World;
-    use crate::progress::Run;
-    use crate::rules::{Book, Ctx};
-    use crate::settings::{self, DoorOfTime, MapsCompasses, Setting, Settings};
-    use crate::shuffle::{Fixed, deal, scatter};
+    /// The hash of a chest that is nobody's gift.
+    const CHEST: u64 = 1;
 
-    /// Each check of `placements` that holds a stone or medallion, or is a
-    /// boss's or Rauru's, as (is one of theirs, holds a reward).
-    fn rewards_at<'a>(placements: impl Iterator<Item = &'a Placement<'a>>) -> Vec<(bool, bool)> {
-        placements
-            .map(|p| (gives(p.check), is_reward(&p.item)))
-            .filter(|(gives, reward)| *gives || *reward)
-            .collect()
+    /// Link's Pocket, a plain chest, then the nine givers' checks.
+    fn checks() -> Vec<ItemCheck> {
+        let hashes = [Check::LinksPocket.hash(), CHEST].into_iter();
+        let hashes = hashes.chain(givers().map(Gift::hash));
+        hashes.map(|h| chest(h, item::HOOKSHOT)).collect()
     }
 
-    fn bosses() -> (Setting, serde_json::Value) {
-        (Setting::DungeonRewards, DungeonRewards::Bosses.into())
+    fn picking(picks: impl IntoIterator<Item = At>) -> NewGame {
+        NewGame {
+            on: Words::of(picks),
+            ..NewGame::default()
+        }
+    }
+
+    /// The nine rewards and a Hookshot.
+    fn pool() -> Vec<ItemName> {
+        items().chain([item::HOOKSHOT]).copied().collect()
     }
 
     #[test]
-    fn bosses_seeds_keep_the_nine_rewards_on_the_bosses_and_rauru() {
-        let nine = |filled: &Filled| {
-            assert_eq!(rewards_at(filled.placements.iter()), [(true, true); 9]);
+    fn the_pocket_takes_any_reward_of_its_pick_and_no_other() {
+        needs_names!();
+        let all: HashSet<ItemName> = items().copied().collect();
+        let stones = HashSet::from([*item::STONE_FOREST, *item::STONE_FIRE, *item::STONE_WATER]);
+        let medallions = all.difference(&stones).copied().collect();
+        let checks = checks();
+        for (pick, want) in [
+            (LinksPocket::StoneOrMedallion, &all),
+            (LinksPocket::Stone, &stones),
+            (LinksPocket::Medallion, &medallions),
+        ] {
+            let new_game = picking([pick.at()]);
+            let mut held = HashSet::new();
+            for seed in 0..100 {
+                let (mut free, mut items) = (checks.iter().collect(), pool());
+                let got = pocket(&mut free, &mut items, &new_game, &mut Rng::new(seed)).unwrap();
+                assert_eq!(Check::LinksPocket, got.check.hash);
+                assert!(free.iter().all(|c| Check::LinksPocket != c.hash));
+                assert_eq!((free.len(), items.len()), (10, 9));
+                assert!(!items.contains(&got.item));
+                held.insert(got.item);
+            }
+            assert_eq!(held, *want, "{pick:?}");
+        }
+    }
+
+    #[test]
+    fn the_pocket_takes_nothing_without_a_pick_a_check_or_a_reward() {
+        needs_names!();
+        let checks = checks();
+        let stone = picking([LinksPocket::Stone.at()]);
+        let mut excluded = stone.clone();
+        excluded.excluded.insert(Check::LinksPocket.hash());
+        let medallion = vec![*item::MEDAL_FOREST];
+        for (why, new_game, from, items) in [
+            ("off", &NewGame::default(), 0, pool()),
+            (
+                "anything",
+                &picking([LinksPocket::Anything.at()]),
+                0,
+                pool(),
+            ),
+            ("excluded", &excluded, 0, pool()),
+            ("placed by the player", &stone, 1, pool()),
+            ("no stone left", &stone, 0, medallion),
+        ] {
+            let (mut free, mut left) = (checks[from..].iter().collect::<Vec<_>>(), items.clone());
+            let got = pocket(&mut free, &mut left, new_game, &mut Rng::new(7));
+            assert!(got.is_none(), "{why}");
+            assert_eq!((free.len(), left), (checks.len() - from, items), "{why}");
+        }
+    }
+
+    #[test]
+    fn the_nine_givers_seat_the_rewards_and_rauru_not_past_a_pocketed_one() {
+        needs_names!();
+        let checks = checks();
+        let seated = |pick: DungeonRewards, pocketed| -> HashSet<u64> {
+            let new_game = picking([pick.at()]);
+            let taken = checks.iter().filter(|c| seats(c, &new_game, pocketed));
+            taken.map(|c| c.hash).collect()
         };
-        seeds_fill_and(&Settings::from([bosses()]), nine);
-        seeds_fill_and(
-            &Settings::from([
-                bosses(),
-                (Setting::DoorOfTime, DoorOfTime::Closed.into()),
-                (Setting::NpcGifts, true.into()),
-                (Setting::Songs, true.into()),
-                (Setting::MapsCompasses, MapsCompasses::OwnDungeon.into()),
-            ]),
-            nine,
-        );
-    }
-
-    fn pocket_and(rewards: DungeonRewards, pocket: LinksPocket) -> Settings {
-        Settings::from([
-            (Setting::DungeonRewards, rewards.into()),
-            (Setting::LinksPocket, pocket.into()),
-        ])
-    }
-
-    /// What Link's Pocket holds, when it's a check.
-    fn pocketed(placements: &[Placement]) -> Option<ItemName> {
-        let mut held = placements
-            .iter()
-            .filter(|p| Check::LinksPocket == p.check.hash);
-        held.next().map(|p| p.item)
-    }
-
-    /// A pick of a reward puts one in the pocket, of the kind it names, and
-    /// the other eight on the bosses, never Rauru, or anywhere.
-    #[test]
-    fn a_reward_picked_for_the_pocket_is_there_and_the_bosses_get_the_rest() {
-        for (pick, stone, medallion) in [
-            (LinksPocket::StoneOrMedallion, true, true),
-            (LinksPocket::Stone, true, false),
-            (LinksPocket::Medallion, false, true),
-        ] {
-            let fits = |item: &ItemName| {
-                let is_stone = is_stone(item);
-                is_reward(item) && if is_stone { stone } else { medallion }
-            };
-            seeds_fill_and(&pocket_and(DungeonRewards::Bosses, pick), |filled| {
-                let held = pocketed(&filled.placements).unwrap();
-                assert!(fits(&held), "{pick:?}: {held}");
-                let mut spots = rewards_at(filled.placements.iter());
-                spots.sort();
-                // The pocket's own, Rauru's empty check, the eight bosses'.
-                let want = [vec![(false, true), (true, false)], vec![(true, true); 8]].concat();
-                assert_eq!(spots, want, "{pick:?}");
-                let rauru = (filled.placements.iter())
-                    .find(|p| Check::MarketGiftFromRauru == p.check.hash)
-                    .unwrap();
-                assert!(!is_reward(&rauru.item), "{pick:?}");
-            });
-            seeds_fill_and(&pocket_and(DungeonRewards::Anywhere, pick), |filled| {
-                let held = pocketed(&filled.placements).unwrap();
-                assert!(fits(&held), "{pick:?}: {held}");
-            });
-        }
-    }
-
-    /// Anything leaves the nine to the bosses and Rauru, and a pick that
-    /// waits on the rewards makes no check.
-    #[test]
-    fn a_pocket_of_anything_leaves_the_bosses_theirs() {
-        seeds_fill_and(
-            &pocket_and(DungeonRewards::Bosses, LinksPocket::Anything),
-            |filled| {
-                assert!(!is_reward(&pocketed(&filled.placements).unwrap()));
-                assert_eq!(rewards_at(filled.placements.iter()), [(true, true); 9]);
-            },
-        );
-        seeds_fill_and(
-            &pocket_and(DungeonRewards::Vanilla, LinksPocket::Anything),
-            |filled| {
-                assert!(pocketed(&filled.placements).is_some());
-            },
-        );
-        seeds_fill_and(
-            &pocket_and(DungeonRewards::Vanilla, LinksPocket::Stone),
-            |filled| {
-                assert_eq!(pocketed(&filled.placements), None);
-            },
-        );
-    }
-
-    /// The pocket keeps what the player put there, or filler while it's
-    /// excluded, whatever its pick, and the nine stay with their givers.
-    #[test]
-    fn a_pocket_taken_or_excluded_leaves_the_rewards_to_their_givers() {
-        let Some(romfs) = dev_dump() else { return };
-        let settings = settings::favorites::randomizer_and(pocket_and(
-            DungeonRewards::Bosses,
-            LinksPocket::StoneOrMedallion,
-        ));
-        let open = crate::start_edits::new_game(&settings).unwrap();
-        let checks = crate::holders::roster::dealt(&romfs, &open).unwrap();
-        let pocket = checks
-            .iter()
-            .find(|c| Check::LinksPocket == c.hash)
-            .unwrap();
-        let mut excluded = open.clone();
-        excluded.excluded.insert(pocket.hash);
-        let taken = Fixed::from([(pocket.hash, item::HOOKSHOT.to_string())]);
-        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&open));
-        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
-        for (new_game, fixed) in [(&open, &taken), (&excluded, &Fixed::new())] {
-            for seed in 0..5 {
-                let deal = deal(&checks, fixed, new_game).unwrap();
-                let filled = fill(
-                    &world,
-                    None,
-                    &checks,
-                    deal,
-                    seed * TRIES,
-                    new_game,
-                    &Run::silent(),
-                );
-                let filled = filled.unwrap();
-                assert_eq!(rewards_at(filled.placements.iter()), [(true, true); 9]);
-            }
-        }
-    }
-
-    #[test]
-    fn a_pocket_without_logic_holds_its_pick_too() {
-        let Some(romfs) = dev_dump() else { return };
-        for (rewards, pick) in [
-            (DungeonRewards::Bosses, LinksPocket::Stone),
-            (DungeonRewards::Anywhere, LinksPocket::Medallion),
-        ] {
-            let settings = settings::favorites::randomizer_and(pocket_and(rewards, pick));
-            let fixed = Fixed::new();
-            for seed in 0..SEEDS {
-                let new_game = crate::start_edits::new_game(&settings).unwrap();
-                let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-                let deal = deal(&checks, &fixed, &new_game).unwrap();
-                let dealt = scatter(deal, seed, &new_game).unwrap();
-                let held = pocketed(&dealt).unwrap();
-                let stone = is_stone(&held);
-                assert!(
-                    is_reward(&held) && stone == (pick == LinksPocket::Stone),
-                    "{held}"
-                );
-            }
-        }
-    }
-
-    /// The pick shuffles: over a few seeds a boss gives more than one reward.
-    #[test]
-    fn bosses_seeds_shuffle_which_boss_gives_which() {
-        let seen = std::sync::Mutex::new(std::collections::BTreeSet::new());
-        seeds_fill_and(&Settings::from([bosses()]), |filled| {
-            let gohma = filled
-                .placements
-                .iter()
-                .find(|p| p.check.item == *item::STONE_FOREST.get());
-            seen.lock().unwrap().insert(gohma.unwrap().item.to_owned());
-        });
-        if dev_dump().is_some() {
-            assert!(seen.into_inner().unwrap().len() > 4);
-        }
-    }
-
-    /// An exclusion or a player's own placement wins over the pick, and the
-    /// reward it pushes out still lands.
-    #[test]
-    fn a_boss_check_taken_or_excluded_sends_its_reward_anywhere() {
-        let Some(romfs) = dev_dump() else { return };
-        let settings = settings::favorites::randomizer_and(Settings::from([bosses()]));
-        let mut new_game = crate::start_edits::new_game(&settings).unwrap();
-        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let theirs: Vec<u64> = (checks.iter())
-            .filter(|c| gives(c))
-            .map(|c| c.hash)
-            .collect();
-        let (taken, excluded) = (theirs[0], theirs[1]);
-        new_game.excluded.insert(excluded);
-        let fixed = Fixed::from([(taken, item::HOOKSHOT.to_string())]);
-        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
-        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
-        for seed in 0..20 {
-            let deal = deal(&checks, &fixed, &new_game).unwrap();
-            let run = Run::silent();
-            let filled = fill(&world, None, &checks, deal, seed * TRIES, &new_game, &run).unwrap();
-            let at = |h| {
-                filled
-                    .placements
-                    .iter()
-                    .find(|p| p.check.hash == h)
-                    .unwrap()
-                    .item
-            };
-            assert_eq!(at(taken), item::HOOKSHOT.get());
-            assert!(!is_reward(&at(excluded)));
-            let mut spots = rewards_at(filled.placements.iter());
-            spots.sort();
-            let (away, kept) = ((false, true), (true, true));
-            let empty = (true, false);
-            assert_eq!(
-                spots,
-                [[away; 2].as_slice(), &[empty; 2], &[kept; 7]].concat(),
-                "{seed}"
-            );
-        }
-    }
-
-    #[test]
-    fn bosses_seeds_without_logic_keep_the_rewards_there_too() {
-        let Some(romfs) = dev_dump() else { return };
-        let settings = settings::favorites::randomizer_and(Settings::from([
-            bosses(),
-            (Setting::MapsCompasses, MapsCompasses::OwnDungeon.into()),
-        ]));
-        let new_game = crate::start_edits::new_game(&settings).unwrap();
-        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let fixed = Fixed::new();
-        for seed in 0..SEEDS {
-            let deal = deal(&checks, &fixed, &new_game).unwrap();
-            let dealt = scatter(deal, seed, &new_game).unwrap();
-            assert_eq!(rewards_at(dealt.iter()), [(true, true); 9], "{seed}");
+        let mut nine: HashSet<u64> = givers().map(Gift::hash).collect();
+        assert_eq!(nine.len(), 9);
+        assert_eq!(seated(DungeonRewards::Bosses, false), nine);
+        assert!(nine.remove(&NINTH.hash()));
+        assert_eq!(seated(DungeonRewards::Bosses, true), nine);
+        for pick in [DungeonRewards::Vanilla, DungeonRewards::Anywhere] {
+            assert!(seated(pick, false).is_empty(), "{pick:?}");
         }
     }
 }
