@@ -53,17 +53,11 @@ fn keep(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
         skip_exchange(shop)
     })?;
     flows::edit(romfs, rewrites, flow::NPC_COMMON, |common| {
-        let takes = (flows::reachable_from(common, sell_start(common)?).into_iter())
+        let takes = (flows::reachable(common, entry::SELL_MASK)?.into_iter())
             .filter(|&e| is_action(common, e, entry::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT));
-        let takes: Vec<_> = takes.collect();
-        ensure!(takes.len() == 1, "SellMask takes {} times", takes.len());
-        flows::step_over(common, takes[0])
+        let take = flows::one(common, takes.collect(), "takes by SellMask")?;
+        flows::step_over(common, take)
     })
-}
-
-/// Where a buyer's SellMask starts.
-fn sell_start(common: &Flowchart) -> Result<Option<u16>> {
-    common.start(entry::SELL_MASK).map(Some)
 }
 
 /// Takes the masks off the shelf in `root`, a map's placements, and their
@@ -86,13 +80,6 @@ pub fn shut(root: &mut Byml, new_game: &NewGame) -> Result<bool> {
     Ok(went)
 }
 
-/// The events of `flow` that `pick` picks.
-fn events_where(flow: &Flowchart, pick: impl Fn(&EventKind) -> bool) -> Vec<u16> {
-    (0..flow.events.len() as u16)
-        .filter(|&e| pick(&flow.events[e as usize].kind))
-        .collect()
-}
-
 /// Whether event `e` runs `action`.
 fn is_action(flow: &Flowchart, e: u16, action: &str) -> bool {
     match &flow.events[e as usize].kind {
@@ -105,11 +92,9 @@ fn is_action(flow: &Flowchart, e: u16, action: &str) -> bool {
 
 /// Run the one event that runs `action` as though it weren't there.
 fn skip_action(flow: &mut Flowchart, action: &str) -> Result<()> {
-    let at: Vec<u16> = (0..flow.events.len() as u16)
-        .filter(|&e| is_action(flow, e, action))
-        .collect();
-    ensure!(at.len() == 1, "{action} runs {} times", at.len());
-    flows::step_over(flow, at[0])
+    let at = (0..flow.events.len() as u16).filter(|&e| is_action(flow, e, action));
+    let at = flows::one(flow, at.collect(), format_args!("events running {action}"))?;
+    flows::step_over(flow, at)
 }
 
 /// The events that ask "You already have an item checked out. Did you
@@ -121,7 +106,7 @@ fn exchange_asks(shop: &Flowchart) -> Vec<u16> {
         actor::NPC_HYLIA_023_SHOP_CHILD,
         field::TALK_30
     );
-    events_where(shop, |kind| match kind {
+    shop.matching(|kind| match kind {
         EventKind::Action { params, .. } => param(params, field::MESSAGE_ID) == Some(&line),
         _ => false,
     })
@@ -273,7 +258,7 @@ mod tests {
         let Some((_, common)) = kept() else {
             return;
         };
-        let reached = flows::reachable_from(&common, sell_start(&common).unwrap());
+        let reached = flows::reachable(&common, entry::SELL_MASK).unwrap();
         let add = entry::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT;
         assert!(!reached.iter().any(|&e| is_action(&common, e, add)));
         assert!(!reached.is_empty());
