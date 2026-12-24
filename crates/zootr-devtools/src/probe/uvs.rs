@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::{bounds, cross, dot, sub};
 use ounce_formats::{Texture, attribute, paths, shape_names, triangles};
 
 use super::unpacked;
@@ -46,18 +47,13 @@ pub(super) fn uvs(
                 }
             };
             let mut rgba = vec![0u8; SIDE * SIDE * 4];
-            let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
+            let corners = tris.as_chunks::<3>().0.iter().flatten();
+            let (lo, hi) = bounds(corners.map(|&i| [uv[i][0], uv[i][1]]));
             let mut stretch = Stretch::default();
             let mut heights = Heights::default();
             let mut rows = String::new();
             for tri in tris.as_chunks::<3>().0 {
                 let at = [tri[0], tri[1], tri[2]].map(|i| [uv[i][0], uv[i][1]]);
-                for p in &at {
-                    for k in 0..2 {
-                        lo[k] = lo[k].min(p[k]);
-                        hi[k] = hi[k].max(p[k]);
-                    }
-                }
                 stretch.add(tri.map(|i| position[i]), at);
                 for i in tri {
                     heights.add(uv[*i][1], position[*i][1]);
@@ -111,8 +107,8 @@ struct Stretch {
 
 impl Stretch {
     fn add(&mut self, p: [[f32; 4]; 3], uv: [[f32; 2]; 3]) {
-        let sub = |a: [f32; 4], b: [f32; 4]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-        let (e1, e2) = (sub(p[1], p[0]), sub(p[2], p[0]));
+        let [p0, p1, p2] = p.map(|[x, y, z, _]| [x, y, z]);
+        let (e1, e2) = (sub(p1, p0), sub(p2, p0));
         let (d1, d2) = (
             [uv[1][0] - uv[0][0], uv[1][1] - uv[0][1]],
             [uv[2][0] - uv[0][0], uv[2][1] - uv[0][1]],
@@ -124,13 +120,8 @@ impl Stretch {
         // The model's direction along u and along v: [e1 e2] times the
         // inverse of [d1 d2].
         let along = |a: f32, b: f32| [0, 1, 2].map(|k| (e1[k] * a + e2[k] * b) / det);
-        let length = |v: [f32; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-        let cross = [
-            e1[1] * e2[2] - e1[2] * e2[1],
-            e1[2] * e2[0] - e1[0] * e2[2],
-            e1[0] * e2[1] - e1[1] * e2[0],
-        ];
-        let area = length(cross) / 2.0;
+        let length = |v| dot(v, v).sqrt();
+        let area = length(cross(e1, e2)) / 2.0;
         self.sum[0] += area * length(along(d2[1], -d1[1]));
         self.sum[1] += area * length(along(-d2[0], d1[0]));
         self.area += area;

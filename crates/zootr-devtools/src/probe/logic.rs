@@ -3,11 +3,12 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
 use super::filter::{Filter, hits};
+use super::or_dash;
 use super::show;
 use zootr_game::checks::{banc_files, load_banc, str_field};
 use zootr_game::gamedata::{GameData, got_key};
@@ -35,7 +36,11 @@ pub(super) fn shops(romfs: &Romfs, seed: u64) -> Result<()> {
 }
 
 pub(super) fn groups(romfs: &Romfs, file: &str, logic: &str) -> Result<()> {
-    for rel in banc_files(romfs)?.into_iter().filter(|r| r.contains(file)) {
+    let mut files = banc_files(romfs)?;
+    files.retain(|r| r.contains(file));
+    ensure!(!files.is_empty(), "no Banc file has {file} in its path");
+    let mut found = false;
+    for rel in files {
         let doc = load_banc(romfs, &rel)?;
         let Some(groups) = doc.root.as_map()?.get(&**field::AI_GROUPS) else {
             continue;
@@ -43,8 +48,16 @@ pub(super) fn groups(romfs: &Romfs, file: &str, logic: &str) -> Result<()> {
         for g in groups.as_array()? {
             if str_field(g, "Logic").is_some_and(|l| l.contains(logic)) {
                 println!("{rel} {}", show(g));
+                found = true;
             }
         }
+    }
+    if !found {
+        ensure!(
+            logic.is_empty(),
+            "no AI group's graph in those files contains {logic}"
+        );
+        eprintln!("no AI groups in those files");
     }
     Ok(())
 }
@@ -327,14 +340,8 @@ pub(super) fn entrances(
 /// ([`super::Probe::Spheres`]): `seed hash era round`, sorted. Seed 0
 /// is vanilla. Seed `s` holds `s / (seeds + 1)` of the pool from the
 /// start, picked at random, and shuffles the rest over the free checks.
-pub(super) fn spheres(
-    romfs: &Romfs,
-    seeds: u64,
-    mut base: Settings,
-    settings: &[(String, serde_json::Value)],
-) -> Result<()> {
+pub(super) fn spheres(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     use std::collections::BTreeMap;
-    base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let book = zootr_logic::rules::Book::load()?;
@@ -379,21 +386,16 @@ pub(super) fn spheres(
             };
         }
         for ((hash, era), round) in by {
-            let round = round.map_or("-".into(), |r| r.to_string());
+            let round = or_dash(round);
             println!("{seed} {hash} {era} {round}");
         }
     }
     Ok(())
 }
 
-/// Fills seeds 1 to `seeds` and prints how many logic beats within its
-/// tries, and the last failure's reason. `settings` lie over `base`.
-pub(super) fn plando(
-    romfs: &Romfs,
-    mut base: Settings,
-    settings: &[(String, serde_json::Value)],
-) -> Result<()> {
-    base.lay(Settings::spelled(settings.iter().cloned()));
+/// Prints what the app's Plando page offers with `base`: its items, the
+/// items outside its pool and its checks.
+pub(super) fn plando(romfs: &Romfs, base: Settings) -> Result<()> {
     let got = zootr_seed::generate::plando::options(romfs, &base, &Default::default())?;
     let art = |i: &zootr_seed::generate::plando::PlandoItem| match &i.got {
         Some(g) => format!("{g:?}"),
@@ -423,13 +425,9 @@ pub(super) fn plando(
     Ok(())
 }
 
-pub(super) fn seeds(
-    romfs: &Romfs,
-    seeds: u64,
-    mut base: Settings,
-    settings: &[(String, serde_json::Value)],
-) -> Result<()> {
-    base.lay(Settings::spelled(settings.iter().cloned()));
+/// Fills seeds 1 to `seeds` and prints how many logic beats within its
+/// tries, and the last failure's reason. `base` is the settings they take.
+pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     if !new_game.fills() {
         println!("no fill runs: logic is off, so a seed places items without one");
@@ -617,4 +615,19 @@ fn actor_names(romfs: &Romfs) -> Result<HashMap<u32, String>> {
     Ok((zootr_game::flags::pack_actors(romfs)?.into_iter())
         .map(|name| (murmur3(&name), name))
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_group_pattern_that_matches_nothing_is_refused() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        assert!(groups(&romfs, "FakeNowhere", "").is_err());
+        let map = zootr_game::known::map::INSIDE_THE_DEKU_TREE.get();
+        assert!(groups(&romfs, map, "FakeGraph").is_err());
+    }
 }

@@ -8,6 +8,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::map::rooms::{LOCK, Rooms};
 use zootr_derive::nav::kinds;
 use zootr_game::checks::xyz;
@@ -26,6 +27,7 @@ pub(super) fn rooms(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
 fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     use zootr_derive::map::room_links::{links, score, settled};
     let Some(found) = links(romfs, game, map)? else {
+        eprintln!("{map}: no links, with no drawn floors");
         return Ok(());
     };
     let rooms = zootr_seed::map::rooms::Lookup::of(romfs, game, map)?;
@@ -101,6 +103,7 @@ fn drawn(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     }
     let heights = zootr_seed::map::pins::dungeon_floors(romfs, game)?;
     let Some(heights) = heights.get(map) else {
+        eprintln!("{map}: no room test, with no floor heights");
         return Ok(());
     };
     let landed = game_rooms::landings(romfs, map, frame, &masks, heights)?;
@@ -127,7 +130,7 @@ fn split(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
             continue;
         }
         let r = room(p.pose.at).map_or("off".into(), |r| r.to_string());
-        let hash = p.hash.map_or("-".into(), |h| h.to_string());
+        let hash = or_dash(p.hash);
         println!("{r} {} {hash} {}", p.name, xyz(p.pose.at));
     }
     let rooms: BTreeSet<usize> = roots.iter().copied().collect();

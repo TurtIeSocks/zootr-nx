@@ -10,6 +10,7 @@ use clap::Subcommand;
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_game::placed;
 
 #[derive(Subcommand)]
@@ -85,7 +86,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
     }
 }
 
-pub(super) fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     println!(
         "{}",
         serde_json::to_string(&zootr_derive::map::plan::plan(romfs, game, map)?)?
@@ -93,12 +94,7 @@ pub(super) fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn fit(
-    romfs: &Romfs,
-    game: &Path,
-    only: Option<&str>,
-    out: Option<&Path>,
-) -> Result<()> {
+fn fit(romfs: &Romfs, game: &Path, only: Option<&str>, out: Option<&Path>) -> Result<()> {
     use zootr_seed::map::{art, fit};
     for area in art::areas(romfs, game)? {
         if only.is_some_and(|o| o != area.name) {
@@ -167,7 +163,7 @@ fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
 }
 
 /// What Follow shows for Link at height `y` on `map`, in `room`.
-pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: f32) -> Result<()> {
+fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: f32) -> Result<()> {
     let floors = zootr_derive::map::with_plans::floors(romfs, game)?;
     let (map, floor) = zootr_seed::map::pins::followed(&floors, map, room, y);
     println!("{map} {}", floor.as_deref().unwrap_or("-"));
@@ -176,12 +172,13 @@ pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: 
 
 /// Each map holding dealt checks that no pause map picture shows, with how
 /// many and which: those off every picture's edge, and those with no picture at all.
-pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
+fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     use zootr_derive::map::{drawn, with_plans};
     use zootr_seed::map::pins;
     let areas = drawn::areas(romfs, game)?;
+    let pins = with_plans::pins(romfs, game, &pins::every_check(romfs)?)?;
     let mut off: std::collections::BTreeMap<String, Vec<&str>> = Default::default();
-    for pin in with_plans::pins(romfs, game, &pins::every_check(romfs)?)? {
+    for pin in &pins {
         let shown = areas.iter().any(|a| {
             a.maps.contains(&Some(pin.map.clone()))
                 && (a.pictures[0] == a.pictures[1]
@@ -191,7 +188,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
         });
         if !shown {
             let name = zootr_logic::check_names::of(pin.hash).unwrap_or("?");
-            off.entry(pin.map).or_default().push(name);
+            off.entry(pin.map.clone()).or_default().push(name);
         }
     }
     for (map, names) in off {
@@ -200,11 +197,9 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     // The checks no map places at all: gifts given in a flow, shop sales.
     let new_game = zootr_edits::start_edits::new_game(&zootr_ids::settings::every_shuffle())?;
     let dealt = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
-    let pinned: std::collections::HashSet<u64> =
-        (with_plans::pins(romfs, game, &pins::every_check(romfs)?)?)
-            .into_iter()
-            .flat_map(|p| std::iter::once(p.hash).chain(p.also))
-            .collect();
+    let pinned: std::collections::HashSet<u64> = (pins.into_iter())
+        .flat_map(|p| std::iter::once(p.hash).chain(p.also))
+        .collect();
     let unpinned: Vec<_> = dealt.iter().filter(|c| !pinned.contains(&c.hash)).collect();
     println!("no pin: {}", unpinned.len());
     for c in unpinned {
@@ -215,7 +210,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
+fn regions(romfs: &Romfs, map: &str) -> Result<()> {
     let all = zootr_logic::area_volumes::Regions::all(romfs)?;
     let Some(regions) = all.get(map) else {
         println!("{map} holds one area");
@@ -233,7 +228,7 @@ pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
+fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
     use zootr_derive::map::with_plans;
     use zootr_seed::map::pins;
     let pins = with_plans::pins(romfs, game, &pins::every_check(romfs)?)?;
@@ -356,7 +351,7 @@ fn bench(romfs: &Romfs, seed: u64, name: &str) -> Result<()> {
         .filter(|s| s.chest_name.to_lowercase().contains(&name))
     {
         println!("{}\t{}\t{}", s.hash, s.chest_name, s.item_name);
-        let round = s.round.map_or("-".into(), |r| r.to_string());
+        let round = or_dash(s.round);
         println!(
             "  round {round}, reached {}",
             bench.reached.contains(&s.hash)

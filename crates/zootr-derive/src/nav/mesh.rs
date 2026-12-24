@@ -150,6 +150,13 @@ pub(super) fn through(a: [f32; 3], b: [f32; 3], tri: &[[f32; 3]; 3]) -> bool {
     })
 }
 
+/// What material `k` does to Link by `touches`, one a material. An index
+/// past them goes by the first.
+pub fn touch_of(touches: &[Touch], k: usize) -> Touch {
+    let touch = touches.get(k).or(touches.first());
+    touch.copied().unwrap_or_default()
+}
+
 /// What a mesh does to Link as a whole: it touches him if any of its
 /// materials does, and is ridable only if all are.
 pub fn touch(filter: &Filter, body: [u64; 2], mesh: &ShapeMesh) -> Touch {
@@ -319,13 +326,9 @@ impl Walls {
 /// The collision meshes placed in a level, from one walk of the dump.
 pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Result<Walls> {
     let filter = Filter::get(romfs)?;
-    let mut names: HashMap<&str, Vec<MeshUse>> = HashMap::new();
-    for p in placed {
-        cached(&mut names, &p.name, || mesh_names(romfs, filter, &p.name))?;
-    }
-    let wanted: HashSet<&str> = names.values().flatten().map(|u| u.name.as_str()).collect();
+    let names = uses(romfs, filter, placed)?;
     let mut walls = Walls::default();
-    let meshes = meshes(romfs, game, &wanted)?;
+    let meshes = meshes(romfs, game, &names)?;
     for p in placed {
         if names[p.name.as_str()]
             .iter()
@@ -352,11 +355,7 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
             let touches = touches(filter, u.body, mesh);
             let of = |i: usize| {
                 let m = mesh.triangle_materials.get(i).copied().unwrap_or(0);
-                touches
-                    .get(usize::from(m))
-                    .or(touches.first())
-                    .copied()
-                    .unwrap_or_default()
+                touch_of(&touches, usize::from(m))
             };
             for ridable in [true, false] {
                 let keep = |i: usize| of(i).on_foot && of(i).ridable == ridable;
@@ -389,12 +388,26 @@ fn bog_materials(filter: &Filter, mesh: &ShapeMesh) -> Vec<u16> {
         .collect()
 }
 
-/// The meshes named in `wanted`, by name, from one walk of the dump.
+/// The meshes of each actor in `placed`, by the actor's name.
+pub fn uses<'a>(
+    romfs: &Romfs,
+    filter: &Filter,
+    placed: &'a [Placement],
+) -> Result<HashMap<&'a str, Vec<MeshUse>>> {
+    let mut uses = HashMap::new();
+    for p in placed {
+        cached(&mut uses, &p.name, || mesh_names(romfs, filter, &p.name))?;
+    }
+    Ok(uses)
+}
+
+/// The meshes `uses` names, by name, from one walk of the dump.
 pub fn meshes(
     romfs: &Romfs,
     game: &Path,
-    wanted: &HashSet<&str>,
+    uses: &HashMap<&str, Vec<MeshUse>>,
 ) -> Result<HashMap<String, ShapeMesh>> {
+    let wanted: HashSet<&str> = uses.values().flatten().map(|u| u.name.as_str()).collect();
     let mut meshes = HashMap::new();
     if wanted.is_empty() {
         return Ok(meshes);
@@ -439,6 +452,17 @@ mod tests {
         let jump = super::super::limits::limits().level_jump();
         (graph.gaps(jump).into_iter().chain(graph.plunges()))
             .any(|hop| island[hop.from] != island[hop.to])
+    }
+
+    #[test]
+    fn a_material_past_the_table_touches_as_the_first_does() {
+        let on_foot = Touch {
+            on_foot: true,
+            ..Default::default()
+        };
+        assert_eq!(touch_of(&[on_foot, Touch::default()], 1), Touch::default());
+        assert_eq!(touch_of(&[on_foot, Touch::default()], 2), on_foot);
+        assert_eq!(touch_of(&[], 0), Touch::default());
     }
 
     #[test]
@@ -579,12 +603,9 @@ mod tests {
         let both: Vec<_> = ridable.intersection(&unridable).collect();
         assert!(!both.is_empty(), "no mesh splits by material");
         let filter = Filter::get(&romfs).unwrap();
-        let uses: Vec<MeshUse> = (placed.iter())
-            .flat_map(|p| mesh_names(&romfs, filter, &p.name).unwrap())
-            .collect();
-        let wanted: HashSet<&str> = uses.iter().map(|u| u.name.as_str()).collect();
-        let meshes = meshes(&romfs, game, &wanted).unwrap();
-        let untouched: Vec<&str> = (uses.iter())
+        let uses = uses(&romfs, filter, &placed).unwrap();
+        let meshes = meshes(&romfs, game, &uses).unwrap();
+        let untouched: Vec<&str> = (uses.values().flatten())
             .filter(|u| {
                 meshes
                     .get(&u.name)

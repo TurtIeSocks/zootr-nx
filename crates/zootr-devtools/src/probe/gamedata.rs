@@ -21,7 +21,11 @@ pub(super) fn tables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
     if only == Some("MetaData") {
         println!("{:?}", root.get("MetaData"));
     }
-    for (table, list) in root.get("Data").context("no Data")?.as_map()? {
+    let data = root.get("Data").context("no Data")?.as_map()?;
+    if let Some(t) = only.filter(|&t| t != "MetaData") {
+        ensure!(data.contains_key(t), "no GameData table {t}");
+    }
+    for (table, list) in data {
         let list = list.as_array()?;
         match only {
             None => println!("{:>6} {table}", list.len()),
@@ -37,10 +41,7 @@ pub(super) fn key(romfs: &Romfs, hash: u64) -> Result<()> {
     let doc = document(romfs)?;
     let keyed = doc.root.as_map()?["Data"].as_map()?[ounce_formats::KEYED].as_array()?;
     let found = keyed.iter().find(|e| hash_of(e) == Some(hash));
-    match found {
-        Some(e) => println!("{e:?}"),
-        None => println!("no key {hash}"),
-    }
+    println!("{:?}", found.with_context(|| format!("no key {hash}"))?);
     Ok(())
 }
 
@@ -60,6 +61,10 @@ pub(super) fn data(
             .map(|h| Ok((gd.bare(h), gd.expr_of(h)?.unwrap_or_default())))
             .collect::<Result<_>>()?;
         found.retain(|(name, e)| name.contains(key) || e.contains(key));
+        ensure!(
+            !found.is_empty(),
+            "no BoolExp's name or expression contains {key}"
+        );
         found.sort();
         found.iter().for_each(|(name, e)| println!("{name}: {e}"));
         return Ok(());
@@ -70,18 +75,31 @@ pub(super) fn data(
         _ => murmur3(key),
     };
     if holders || member {
+        let mut found = Vec::new();
         for s in gd.of_kind("Struct") {
             let members = gd.members(s)?.into_iter();
             for (m, v) in members.filter(|&(m, v)| if member { m == hash } else { v == hash }) {
-                println!("{} member {} -> {}", gd.name(s), gd.name(m), gd.name(v));
+                let (s, m, v) = (gd.name(s), gd.name(m), gd.name(v));
+                found.push(format!("{s} member {m} -> {v}"));
             }
+        }
+        found.sort();
+        found.iter().for_each(|l| println!("{l}"));
+        if found.is_empty() {
+            ensure!(!member, "no Struct has a member {key}");
+            ensure!(
+                gd.entry(hash).is_some(),
+                "{} has no entry named or hashed {key}",
+                field::GAME_DATA
+            );
+            eprintln!("no Struct member points at {key}");
         }
         return Ok(());
     }
     let Some(entry) = gd.entry(hash) else {
         // The plain load only knows enum values. The flows name the rest.
         let gd = zootr_live::recorder::gamedata(romfs)?;
-        let like: Vec<_> = gd
+        let mut like: Vec<_> = gd
             .names()
             .filter(|n| n.to_lowercase().contains(&key.to_lowercase()))
             .collect();
@@ -90,6 +108,7 @@ pub(super) fn data(
             "{} has no entry named or hashed {key}",
             field::GAME_DATA
         );
+        like.sort();
         like.iter().for_each(|n| println!("{n}"));
         return Ok(());
     };
@@ -155,4 +174,23 @@ pub(super) fn resets(romfs: &Romfs, only: Option<u32>) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_table_or_key_that_matches_nothing_is_refused() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        assert!(tables(&romfs, Some("FakeTable")).is_err());
+        assert!(tables(&romfs, Some("MetaData")).is_ok());
+        assert!(key(&romfs, 1).is_err());
+        let name = "FakeNothing_zz";
+        assert!(data(&romfs, name, false, true, false).is_err(), "--exps");
+        assert!(data(&romfs, name, true, false, false).is_err(), "--holders");
+        assert!(data(&romfs, name, false, false, true).is_err(), "--member");
+    }
 }

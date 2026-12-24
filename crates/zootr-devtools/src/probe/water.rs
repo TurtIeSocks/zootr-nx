@@ -4,9 +4,10 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use ounce_formats::vec3::flat;
+use ounce_formats::vec3::{bounds, flat};
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::nav::Level;
 use zootr_derive::nav::disjoint::DisjointSet;
 use zootr_derive::nav::graph::{Graph, step_up};
@@ -47,7 +48,7 @@ pub fn water(
         println!("body {n}: {} planes, {on} shore points", body.len());
         for &i in body {
             let w = &level.waters[i];
-            let hash = w.hash.map_or("-".into(), |h| h.to_string());
+            let hash = or_dash(w.hash);
             let presence = w
                 .presence
                 .as_ref()
@@ -121,15 +122,8 @@ fn draw(
     let shown: Vec<usize> = (0..mesh.faces.len())
         .filter(|&f| near(graph.centers[f], SHOWN_TALL))
         .collect();
-    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-    for &f in &shown {
-        for e in mesh.ring(f) {
-            let v = mesh.vertices[e.a];
-            for i in 0..3 {
-                (lo[i], hi[i]) = (lo[i].min(v[i]), hi[i].max(v[i]));
-            }
-        }
-    }
+    let corners = shown.iter().flat_map(|&f| mesh.ring(f));
+    let (lo, hi) = bounds(corners.map(|e| mesh.vertices[e.a]));
     let rise = (hi[1] - lo[1]).max(1.0);
     let mut out = String::new();
     let _ = writeln!(

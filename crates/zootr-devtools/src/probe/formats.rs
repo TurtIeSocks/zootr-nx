@@ -3,11 +3,12 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Tagfile, paths};
 use ounce_romfs::{ActorPack, PACKS, Romfs, pack_file};
 use roead::sarc::Sarc;
 
+use super::or_dash;
 use zootr_game::items::{scalar, show};
 
 /// Every type a tagfile declares, with its fields.
@@ -108,48 +109,11 @@ pub(super) fn ainb(romfs: &Romfs, path: &str, out: Option<&Path>) -> Result<()> 
 /// by its first error line with one example each, and how many links it
 /// reads without knowing their output (`?N`).
 pub(super) fn ainbs(romfs: &Romfs) -> Result<()> {
-    use ounce_formats::par_map;
     use ounce_romfs::files_with_suffix;
     let mut files = files_with_suffix(romfs.root(), ".ainb")?;
     files.extend(files_with_suffix(romfs.root(), ".pack.zs")?);
     let unknown = std::sync::atomic::AtomicUsize::new(0);
-    let failed: Vec<(String, String)> = par_map(&files, |path| {
-        let Ok(rel) = romfs.rel(path) else {
-            return Vec::new();
-        };
-        let Ok(data) = romfs.read(&rel) else {
-            return Vec::new();
-        };
-        let graphs: Vec<(String, Vec<u8>)> = match rel.ends_with(".ainb") {
-            true => vec![(rel, data)],
-            false => match Sarc::new(&data) {
-                Ok(sarc) => (sarc.files())
-                    .filter_map(|f| Some((f.name?, f.data)))
-                    .filter(|(name, _)| name.ends_with(".ainb"))
-                    .map(|(name, g)| (format!("{rel}/{name}"), g.to_vec()))
-                    .collect(),
-                Err(_) => Vec::new(),
-            },
-        };
-        (graphs.into_iter())
-            .filter_map(|(name, g)| match ounce_formats::ainb::Graph::parse(&g) {
-                Ok(g) => {
-                    let links = g
-                        .nodes
-                        .iter()
-                        .flat_map(|n| &n.inputs)
-                        .flat_map(|i| &i.sources);
-                    let n = links.filter(|l| l.output.starts_with('?')).count();
-                    unknown.fetch_add(n, std::sync::atomic::Ordering::Relaxed);
-                    None
-                }
-                Err(e) => Some((format!("{e:#}"), name)),
-            })
-            .collect()
-    })
-    .into_iter()
-    .flatten()
-    .collect();
+    let failed = graph_failures(romfs, &files, &unknown);
     let mut by: std::collections::BTreeMap<String, (usize, String)> = Default::default();
     for (why, name) in &failed {
         let key = why.split(" from ").next().unwrap_or(why);
@@ -172,6 +136,55 @@ pub(super) fn ainbs(romfs: &Romfs) -> Result<()> {
         println!("{count:>6} {key}\n         e.g. {example}");
     }
     Ok(())
+}
+
+/// Each graph in `files` that fails, with why, adding to `unknown` the
+/// links read without knowing their output.
+fn graph_failures(
+    romfs: &Romfs,
+    files: &[std::path::PathBuf],
+    unknown: &std::sync::atomic::AtomicUsize,
+) -> Vec<(String, String)> {
+    ounce_formats::par_map(files, |path| {
+        let Ok(rel) = romfs.rel(path) else {
+            return Vec::new();
+        };
+        let graphs = match graphs_of(romfs, &rel) {
+            Ok(graphs) => graphs,
+            Err(e) => return vec![(format!("{e:#}"), rel)],
+        };
+        (graphs.into_iter())
+            .filter_map(|(name, g)| match ounce_formats::ainb::Graph::parse(&g) {
+                Ok(g) => {
+                    let links = g
+                        .nodes
+                        .iter()
+                        .flat_map(|n| &n.inputs)
+                        .flat_map(|i| &i.sources);
+                    let n = links.filter(|l| l.output.starts_with('?')).count();
+                    unknown.fetch_add(n, std::sync::atomic::Ordering::Relaxed);
+                    None
+                }
+                Err(e) => Some((format!("{e:#}"), name)),
+            })
+            .collect()
+    })
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+/// The graphs `rel` holds, by name: itself, or each in its pack.
+fn graphs_of(romfs: &Romfs, rel: &str) -> Result<Vec<(String, Vec<u8>)>> {
+    let data = romfs.read(rel)?;
+    if rel.ends_with(".ainb") {
+        return Ok(vec![(rel.to_owned(), data)]);
+    }
+    Ok((Sarc::new(&data)?.files())
+        .filter_map(|f| Some((f.name?, f.data)))
+        .filter(|(name, _)| name.ends_with(".ainb"))
+        .map(|(name, g)| (format!("{rel}/{name}"), g.to_vec()))
+        .collect())
 }
 
 /// A graph's bytes: a romfs file, or a file inside an actor pack when the
@@ -200,38 +213,10 @@ fn graph_bytes(romfs: &Romfs, path: &str) -> Result<Vec<u8>> {
     Ok(data.to_vec())
 }
 
-/// Each spot of the widest sweep mix: hash, area, trigger or skip reason,
-/// name.
-pub(super) fn pool(romfs: &Romfs, seed: u64, untracked: bool) -> Result<()> {
-    use zootr_live::sweep::night::{self, mix, pinned};
-    let (_, settings) = mix(pinned("everything")?);
-    let pool = super::plan::round(romfs, seed, &settings)?;
-    if untracked {
-        let spots: Vec<_> = pool.iter().map(|p| p.spot.clone()).collect();
-        let gd = zootr_game::gamedata::GameData::load(romfs)?;
-        let tracker = zootr_seed::tracker::Tracker::new(&gd, &spots)?;
-        let left = spots.iter().filter(|s| tracker.flag(s.hash).is_none());
-        for s in left {
-            println!("{:<20} {:<24} {}", s.hash, s.area, s.holder);
-        }
-        return Ok(());
-    }
-    for p in pool {
-        let how = night::how(&p.trigger);
-        println!(
-            "{:<20} {:<24} {how:<10} {}",
-            p.spot.hash,
-            p.spot.area,
-            night::name(&p)
-        );
-    }
-    Ok(())
-}
-
 pub(super) fn restbl(romfs: &Romfs, paths: &[String]) -> Result<()> {
     let table = ounce_formats::Restbl::parse(&romfs.read(&romfs.restbl_rel()?)?)?;
     for p in paths {
-        let size = table.get(p).map_or("-".into(), |s| s.to_string());
+        let size = or_dash(table.get(p));
         println!("{size} {p}");
     }
     Ok(())
@@ -255,14 +240,23 @@ pub(super) fn strings(data: &[u8]) -> Vec<String> {
 }
 
 /// Hands `f` each file whose path contains `pattern`, decompressed, or each
-/// member in its place when it's a SARC archive, marked as one.
+/// member in its place when it's a SARC archive, marked as one. A pattern
+/// no path has is refused.
 pub(super) fn unpacked(
     romfs: &Romfs,
     game: &Path,
     pattern: &str,
     f: impl FnMut(&str, &[u8], bool) -> Result<()>,
 ) -> Result<()> {
-    zootr_game::game::unpacked_where(romfs, game, |p| p.contains(pattern), f)
+    let hit = std::cell::Cell::new(false);
+    let keep = |p: &str| {
+        let keep = p.contains(pattern);
+        hit.set(hit.get() || keep);
+        keep
+    };
+    zootr_game::game::unpacked_where(romfs, game, keep, f)?;
+    ensure!(hit.get(), "no file in the dump has {pattern} in its path");
+    Ok(())
 }
 
 pub(super) fn grep(romfs: &Romfs, game: &Path, needle: &str, path: &str) -> Result<()> {
@@ -344,15 +338,8 @@ pub(super) fn pack(
     mod_dir: Option<&Path>,
     out: Option<&Path>,
 ) -> Result<()> {
-    let pack = match mod_dir {
-        None => ActorPack::load(romfs, actor)?,
-        Some(dir) => {
-            let rel = pack_file(actor);
-            let at = dir.join("romfs").join(&rel);
-            let raw = std::fs::read(&at).with_context(|| format!("reading {}", at.display()))?;
-            ActorPack::from_bytes(actor, romfs.dicts().decompress(&rel, &raw)?)?
-        }
-    };
+    let data = super::read_from(romfs, mod_dir, &pack_file(actor))?;
+    let pack = ActorPack::from_bytes(actor, data)?;
     for name in pack.files() {
         match file {
             None => println!("{name}"),
@@ -395,16 +382,20 @@ pub(super) fn names(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
 }
 
 pub(super) fn rsdb(romfs: &Romfs, game: &Path, table: &str, pattern: &str) -> Result<()> {
+    let mut found = false;
     unpacked(romfs, game, &format!("RSDB/{table}."), |_, data, _| {
         let doc = ounce_formats::BymlDoc::parse(data)?;
         for row in doc.root.as_array()? {
             let name = row.as_map()?.get("__RowId").map(scalar).unwrap_or_default();
             if name.contains(pattern) {
                 println!("{name} {}", show(row));
+                found = true;
             }
         }
         Ok(())
-    })
+    })?;
+    ensure!(found, "no row of {table} has {pattern} in its id");
+    Ok(())
 }
 
 pub(super) fn tags(romfs: &Romfs, game: &Path, actors: &[String]) -> Result<()> {
@@ -434,10 +425,7 @@ pub(super) fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Re
                     Err(e) => format!("format unread: {e:#}"),
                 };
                 for t in all {
-                    std::fs::write(
-                        out.join(format!("{}.png", t.name)),
-                        zootr_game::pictures::png(&t)?,
-                    )?;
+                    super::write_png(out, &t)?;
                     println!("{}x{} {} {path} ({redrawn})", t.width, t.height, t.name);
                 }
             }
@@ -502,5 +490,33 @@ mod tests {
         };
         let graph = ounce_formats::ainb::Graph::parse(&graph_bytes(&romfs, path).unwrap()).unwrap();
         assert!(!graph.nodes.is_empty());
+    }
+
+    #[test]
+    fn a_pack_that_wont_read_counts_as_a_failure() {
+        let Some(dump) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let root = scratch::dir("zootr-ainbs");
+        std::fs::create_dir_all(root.join("Pack")).unwrap();
+        let dicts = ounce_formats::DICT_PACK;
+        std::fs::copy(dump.root().join(dicts), root.join(dicts)).unwrap();
+        let bad = root.join("Pack/Fake.pack.zs");
+        std::fs::write(&bad, b"no pack").unwrap();
+        let romfs = Romfs::open(&*root).unwrap();
+        let failed = graph_failures(&romfs, &[bad], &Default::default());
+        assert_eq!(failed.len(), 1, "{failed:?}");
+        assert_eq!(failed[0].1, "Pack/Fake.pack.zs");
+    }
+
+    #[test]
+    fn a_path_or_row_pattern_that_matches_nothing_is_refused() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(zootr_game::game::DEV_DUMP);
+        assert!(unpacked(&romfs, game, "FakeNowhere/", |_, _, _| Ok(())).is_err());
+        assert!(rsdb(&romfs, game, "FakeTable", "").is_err());
+        assert!(rsdb(&romfs, game, "EventSetting", "FakeRow").is_err());
     }
 }

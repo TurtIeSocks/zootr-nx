@@ -30,6 +30,7 @@ use zootr_ids::{
 
 pub mod area_volumes;
 pub mod check_names;
+pub mod cited;
 pub mod damage;
 pub mod data;
 pub mod engine;

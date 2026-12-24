@@ -5,6 +5,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::nav::Level;
 use zootr_game::checks::xyz;
 
@@ -16,7 +17,7 @@ pub fn climbs(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     let graph = level.graph();
     let mut linked = 0;
     for c in &level.climbs {
-        let hash = c.hash.map_or("-".into(), |h| h.to_string());
+        let hash = or_dash(c.hash);
         let rise = c.top[1] - c.foot[1];
         let ends = match graph.climb_ends(c) {
             Ok((foot, top)) => {

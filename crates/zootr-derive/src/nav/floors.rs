@@ -6,7 +6,7 @@
 
 use crate::fx::FxHashMap;
 use anyhow::Result;
-use ounce_formats::vec3::{add, cross, dot, flat, sub};
+use ounce_formats::vec3::{add, bounds, cross, dot, flat, sub};
 use ounce_formats::{Edge, Face, NavMesh, par_map};
 use ounce_romfs::Romfs;
 
@@ -115,12 +115,7 @@ fn spans<'p>(
     size: f32,
     corners: impl Iterator<Item = &'p [f32; 3]>,
 ) -> [std::ops::RangeInclusive<i32>; 2] {
-    let (lo, hi) = corners.fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), v| {
-        (
-            [lo[0].min(v[0]), lo[1].min(v[2])],
-            [hi[0].max(v[0]), hi[1].max(v[2])],
-        )
-    });
+    let (lo, hi) = bounds(corners.map(|v| [v[0], v[2]]));
     [0, 1].map(|i| cell(size, lo[i])..=cell(size, hi[i]))
 }
 

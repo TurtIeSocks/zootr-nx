@@ -7,6 +7,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::map::zones::{Surface, zones};
 use zootr_game::checks::xyz;
 
@@ -14,7 +15,6 @@ use zootr_game::checks::xyz;
 /// then every zone under the small size, where it lies.
 pub(super) fn zones_of(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     let zones = zones(romfs, game, map)?;
-    let room = |r: Option<u32>| r.map_or("-".to_owned(), |r| r.to_string());
     let mut counts: BTreeMap<(Option<u32>, Surface), (usize, f32)> = BTreeMap::new();
     for z in &zones {
         let c = counts.entry((z.room, z.surface)).or_default();
@@ -24,14 +24,14 @@ pub(super) fn zones_of(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     println!("{map}: {} zones", zones.len());
     println!("room\tsurface\tzones\tm2");
     for ((r, s), (n, area)) in &counts {
-        println!("{}\t{}\t{n}\t{area:.1}", room(*r), s.name());
+        println!("{}\t{}\t{n}\t{area:.1}", or_dash(*r), s.name());
     }
     let small: Vec<_> = zones.iter().filter(|z| z.small).collect();
     println!("\n{} small (under 1 m2):", small.len());
     for z in small {
         println!(
             "  room {}\t{}\t{:.2} m2\tat {}",
-            room(z.room),
+            or_dash(z.room),
             z.surface.name(),
             z.area,
             xyz(z.label)

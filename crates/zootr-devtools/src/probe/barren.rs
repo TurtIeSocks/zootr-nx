@@ -13,29 +13,22 @@ use zootr_seed::hints::{area, barren};
 use zootr_seed::map::pins;
 
 /// First every check's area, then each seed's tallies.
-pub(super) fn barren(
-    romfs: &Romfs,
-    seeds: u64,
-    mut base: Settings,
-    settings: &[(String, serde_json::Value)],
-) -> Result<()> {
+pub(super) fn barren(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     coverage(romfs)?;
-    base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let names = zootr_content::seed_names::SeedNames::load(romfs, checks.iter().map(|c| &c.item))?;
     for seed in 1..=seeds {
-        let dir = std::env::temp_dir().join(format!("zootr-probe-barren-{}", std::process::id()));
-        let report = zootr_seed::generate::shuffle(
-            romfs,
-            &dir,
-            seed,
-            &zootr_seed::shuffle::Fixed::new(),
-            &new_game,
-            &zootr_game::progress::Run::silent(),
-        );
-        let _ = std::fs::remove_dir_all(&dir);
-        let report = report?;
+        let report = zootr_seed::generate::throwaway(|dir| {
+            zootr_seed::generate::shuffle(
+                romfs,
+                dir,
+                seed,
+                &zootr_seed::shuffle::Fixed::new(),
+                &new_game,
+                &zootr_game::progress::Run::silent(),
+            )
+        })?;
         let areas = area::of_spots(romfs, &report.spots)?;
         let tallies = barren::tallies(&report.spots, &areas);
         let candidates = tallies.values().filter(|t| t.barren()).count();
@@ -161,7 +154,7 @@ fn coverage(romfs: &Romfs) -> Result<()> {
         .iter()
         .for_each(|(m, n)| println!("    {m}: {n}"));
     println!("maps with several areas:");
-    for (m, r) in &regions {
+    for (m, r) in regions.iter().collect::<BTreeMap<_, _>>() {
         let names: std::collections::BTreeSet<&str> = r.sizes().map(|(n, _)| n).collect();
         if names.len() > 1 {
             let at = pinned.iter().filter(|p| p.map == *m).count();

@@ -231,7 +231,9 @@ impl Without {
             items: items.into_iter().map(|a| (a.to_owned(), 1)).collect(),
             ..Set::default()
         };
-        flags_of(need, &mut short.flags);
+        let mut flags = BTreeSet::new();
+        need.flags(&mut flags);
+        short.flags = flags.into_iter().map(str::to_owned).collect();
         Self::short(everything, &short)
     }
 
@@ -257,17 +259,6 @@ impl Without {
             Gives::Item => !self.items.contains(&s.item),
             Gives::Flag => flag_hash(&s.item).is_none_or(|h| !self.flags.contains(&h)),
         }
-    }
-}
-
-/// Every flag `need` asks.
-fn flags_of(need: &Need, out: &mut BTreeSet<String>) {
-    match need {
-        Need::Flag(f) => {
-            out.insert(f.clone());
-        }
-        Need::All(needs) | Need::Any(needs) => needs.iter().for_each(|n| flags_of(n, out)),
-        _ => {}
     }
 }
 
@@ -489,6 +480,23 @@ pub enum Status {
     Ok,
 }
 
+impl Status {
+    /// The word [`FILE`] and the report have for it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Status::Open => "open",
+            Status::Ok => "ok",
+        }
+    }
+
+    /// The status `word` names.
+    fn of(word: &str) -> Option<Self> {
+        [Status::Open, Status::Ok]
+            .into_iter()
+            .find(|s| s.word() == word)
+    }
+}
+
 /// A row of [`FILE`].
 #[derive(Debug, PartialEq)]
 pub struct Row {
@@ -518,17 +526,13 @@ impl Row {
     }
 
     fn line(&self) -> String {
-        let status = match self.status {
-            Status::Open => "open",
-            Status::Ok => "ok",
-        };
         [
             &self.place,
             &self.gate.to_string(),
             &self.era.to_string(),
             &self.need,
             &self.rooms,
-            status,
+            self.status.word(),
             &self.why,
             &self.evidence,
         ]
@@ -556,16 +560,9 @@ impl List {
         for line in lines.filter(|l| !l.is_empty()) {
             let c: Vec<&str> = line.split('\t').collect();
             anyhow::ensure!(c.len() == 8, "`{line}`: not 8 columns");
-            let era = match c[2] {
-                "child" => Era::Child,
-                "adult" => Era::Adult,
-                age => anyhow::bail!("`{line}`: no age `{age}`"),
-            };
-            let status = match c[5] {
-                "open" => Status::Open,
-                "ok" => Status::Ok,
-                s => anyhow::bail!("`{line}`: status `{s}` is neither open nor ok"),
-            };
+            let era = Era::of(c[2]).with_context(|| format!("`{line}`: no age `{}`", c[2]))?;
+            let status = Status::of(c[5])
+                .with_context(|| format!("`{line}`: status `{}` is neither open nor ok", c[5]))?;
             anyhow::ensure!(
                 status == Status::Open || !(c[6].is_empty() || c[7].is_empty()),
                 "`{line}`: an ok row needs its why and its evidence"
@@ -886,6 +883,26 @@ mod tests {
             .as_deref()
     }
 
+    /// [`FILE`] in `dir` as `ZOOTR_BYPASS=update` rewrites it for `found`.
+    fn updated(dir: &Path, found: &[Finding]) -> Result<String> {
+        let list = match dir.join(FILE).try_exists()? {
+            true => List::read(dir)?,
+            false => List::default(),
+        };
+        Ok(list.rewrite(found))
+    }
+
+    /// Only a list that isn't there yet starts empty: rewriting one that
+    /// won't read would drop its `ok` rows.
+    #[test]
+    fn an_update_keeps_a_list_it_cant_read() {
+        let dir = scratch::dir("zootr-bypass-update");
+        std::fs::create_dir_all(&*dir).unwrap();
+        assert_eq!(updated(&dir, &[]).unwrap(), format!("{HEADER}\n"));
+        std::fs::write(dir.join(FILE), format!("{HEADER}\na bad row\n")).unwrap();
+        assert!(updated(&dir, &[]).is_err());
+    }
+
     /// Fails on a bypass with no row, on a row whose bypass is gone, and
     /// on a gate whose need isn't a rule.
     #[test]
@@ -895,11 +912,7 @@ mod tests {
         };
         let dir = Path::new(zootr_logic::rules::LOGIC_DIR);
         if std::env::var("ZOOTR_BYPASS").as_deref() == Ok("update") {
-            let text = List::read(dir).map_or_else(
-                |_| List::default().rewrite(found),
-                |list| list.rewrite(found),
-            );
-            std::fs::write(dir.join(FILE), text).unwrap();
+            std::fs::write(dir.join(FILE), updated(dir, found).unwrap()).unwrap();
         }
         let list = List::read(dir).unwrap();
         let unread: Vec<String> = (found.iter())

@@ -41,7 +41,6 @@ pub(crate) mod args;
 mod dev_args;
 mod flagmap;
 mod logic_args;
-mod logic_move;
 mod logic_reviewed;
 mod logic_sets;
 mod logic_show;

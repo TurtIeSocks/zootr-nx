@@ -6,9 +6,10 @@ use std::collections::BTreeSet;
 use anyhow::{Context, Result};
 use ounce_romfs::{ActorPack, Romfs};
 
+use super::or_dash;
 use zootr_game::items::show;
 use zootr_game::known::{ActorName, actor, item};
-pub(super) use zootr_logic::damage::file;
+use zootr_logic::damage::file;
 
 /// Link's own files, by the folder they sit in.
 const LINK: &[&str] = &["PlayerGameParam", "CctComponentPlayerClimbParam"];
@@ -114,7 +115,7 @@ pub(super) fn arsenal(romfs: &Romfs, grep: Option<&str>) -> Result<()> {
         let keys: BTreeSet<&String> = a.iter().chain(&c).map(|(k, _)| k).collect();
         let of = |vs: &[(String, String)], k: &str| {
             let hit = vs.iter().find(|(key, _)| key == k);
-            hit.map_or("-".to_string(), |(_, v)| v.clone())
+            or_dash(hit.map(|(_, v)| v))
         };
         for k in keys.into_iter().filter(|k| wanted(k, grep)) {
             let (av, cv) = (of(&a, k), of(&c, k));

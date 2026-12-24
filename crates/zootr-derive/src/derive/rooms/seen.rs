@@ -7,6 +7,7 @@ use std::fmt::Write as _;
 use oot_api::Ability;
 
 use crate::nav::limits::limits;
+use zootr_logic::cited;
 use zootr_logic::rules::kinds::Kind;
 use zootr_logic::rules::rooms;
 
@@ -291,12 +292,8 @@ pub(super) fn link(
                 true => format!("({}) or {lifts}", k.needs),
                 false => format!("{} or {lifts}", k.needs),
             };
-            write!(
-                why,
-                "; {} {h}{across}: {uses}, a bomb flower in reach",
-                k.name
-            )
-            .unwrap();
+            let need = format!("{uses}, a bomb flower in reach");
+            cited::asks(&mut why, &k.name, *h, across, &need);
             guess = true;
             needs.push(uses);
             return;
@@ -310,11 +307,11 @@ pub(super) fn link(
         }
         let before = needs.len();
         if k.needs != ALWAYS {
-            write!(why, "; {} {h}{across}: {}", k.name, k.needs).unwrap();
+            cited::asks(&mut why, &k.name, *h, across, &k.needs);
             guess |= k.guess;
             needs.push(k.needs.clone());
         } else {
-            let what = format!("{} {h}{across} shut", k.name);
+            let what = cited::shut(&k.name, *h, across);
             wait_on(locks, *h, &what, (from, to), (&mut why, needs, &mut guess));
         }
         if let Some(g) = gate.filter(|_| needs.len() > before) {
@@ -347,7 +344,7 @@ pub(super) fn link(
     }
     let inside = &s.inside;
     for (h, k) in inside.on.iter().filter(|(h, _)| !s.on.contains_key(h)) {
-        pay(h, k, " on the way across the room", &mut needs);
+        pay(h, k, cited::ACROSS, &mut needs);
     }
     // A bean plant grows once the child plants its soil.
     if via == rooms::Via::Ride {
@@ -359,7 +356,7 @@ pub(super) fn link(
     // A moving floor waits on what starts it, as a shutter on what opens it.
     if via == rooms::Via::Ride {
         for h in &s.by {
-            let what = format!("moving floor {h} still");
+            let what = cited::still(*h);
             wait_on(
                 locks,
                 *h,
@@ -419,7 +416,7 @@ fn wait_on(
     flags.sort_unstable();
     flags.dedup_by_key(|f| f.0);
     for (flag, roomless) in flags {
-        write!(why, "; {what} until flag #{flag:08x}").unwrap();
+        cited::waits(why, what, flag);
         *guess |= roomless;
         needs.push(format!("flag:#{flag:08x}"));
     }

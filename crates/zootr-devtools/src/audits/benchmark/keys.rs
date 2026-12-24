@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 
 use anyhow::Result;
 
-use super::Verdict;
+use super::{Verdict, table};
+use crate::probe::or_dash;
 use zootr_ids::vocab::place_word;
 use zootr_logic::rules::Book;
 use zootr_seed::bare::Bare;
@@ -58,20 +59,13 @@ pub fn rows(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<String, 
 /// The rows as `zootr logic benchmark --keys` prints them: each
 /// dungeon's verdicts, then each row that isn't a match.
 pub fn report(rows: &BTreeMap<String, Vec<KeyRow>>) -> String {
-    let words: Vec<&str> = Verdict::ALL.iter().map(|v| v.word()).collect();
-    let mut out = format!("dungeon\t{}\n", words.join("\t"));
-    let count = |rs: &mut dyn Iterator<Item = &KeyRow>| -> String {
-        let rs: Vec<_> = rs.collect();
-        (Verdict::ALL.iter())
-            .map(|v| rs.iter().filter(|r| r.verdict == *v).count().to_string())
-            .collect::<Vec<_>>()
-            .join("\t")
-    };
-    for (d, rs) in rows {
-        out += &format!("{d}\t{}\n", count(&mut rs.iter()));
-    }
-    out += &format!("total\t{}\n\n", count(&mut rows.values().flatten()));
-    let shown = |k: Option<u32>| k.map_or("-".into(), |k| k.to_string());
+    let dungeons = rows.iter().map(|(d, rs)| {
+        let verdicts = rs.iter().map(|r| r.verdict).collect();
+        (d.as_str(), verdicts)
+    });
+    let total = rows.values().flatten().map(|r| r.verdict).collect();
+    let mut out = table("dungeon", dungeons.chain([("total", total)]));
+    out.push('\n');
     for (d, rs) in rows {
         for r in rs.iter().filter(|r| r.verdict != Verdict::Match) {
             out += &format!(
@@ -81,10 +75,50 @@ pub fn report(rows: &BTreeMap<String, Vec<KeyRow>>) -> String {
                 r.check,
                 r.name,
                 r.hand,
-                shown(r.derived.best),
-                shown(r.derived.alone),
+                or_dash(r.derived.best),
+                or_dash(r.derived.alone),
             );
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The dungeon table and the rows under it, column for column.
+    #[test]
+    fn a_key_report_counts_each_dungeon_and_shows_what_isnt_a_match() {
+        let row = |check, part: Option<&str>, hand, best, verdict| KeyRow {
+            check,
+            name: format!("Fake Chest {check}"),
+            part: part.map(str::to_owned),
+            hand,
+            derived: Fewest { best, alone: None },
+            verdict,
+        };
+        let rows = BTreeMap::from([
+            (
+                "fake-temple".to_owned(),
+                vec![
+                    row(1, Some("2b"), 1, Some(1), Verdict::Match),
+                    row(2, None, 3, Some(2), Verdict::Looser),
+                ],
+            ),
+            (
+                "fake-well".to_owned(),
+                vec![row(3, Some("4"), 0, None, Verdict::Stricter)],
+            ),
+        ]);
+        assert_eq!(
+            report(&rows),
+            "dungeon\tmatch\tlooser\tstricter\n\
+             fake-temple\t1\t1\t0\n\
+             fake-well\t0\t0\t1\n\
+             total\t1\t1\t1\n\n\
+             looser\tfake-temple\t-\t2\tFake Chest 2\thand: 3\tbest: 2\talone: -\n\
+             stricter\tfake-well\t4\t3\tFake Chest 3\thand: 0\tbest: -\talone: -\n"
+        );
+    }
 }

@@ -518,47 +518,44 @@ pub fn text(rows: &[Row]) -> String {
     out
 }
 
+/// `text` with each run of white space, line breaks too, as one space.
+fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A table under `title` with a column for each verdict: each row's label,
+/// then how many of its verdicts are each.
+fn table<'a>(title: &str, rows: impl IntoIterator<Item = (&'a str, Vec<Verdict>)>) -> String {
+    let words = Verdict::ALL.map(Verdict::word).join("\t");
+    let mut out = format!("{title}\t{words}\n");
+    for (label, verdicts) in rows {
+        let count = |v| verdicts.iter().filter(|&&x| x == v).count().to_string();
+        out += &format!("{label}\t{}\n", Verdict::ALL.map(count).join("\t"));
+    }
+    out
+}
+
 /// `rows` for people: their verdicts by place, the non-matches by cause
 /// and every verdict by the hand entries' evidence, then each non-match.
 pub fn report(rows: &[Row]) -> String {
-    let mut out = String::new();
-    let verdicts: Vec<&str> = Verdict::ALL.iter().map(|v| v.word()).collect();
-    let count = |of: &dyn Fn(&Row) -> bool| -> Vec<String> {
-        (Verdict::ALL.iter())
-            .map(|v| rows.iter().filter(|r| r.verdict == *v && of(r)).count())
-            .map(|n| n.to_string())
-            .collect()
+    let of = |keep: &dyn Fn(&Row) -> bool| -> Vec<Verdict> {
+        (rows.iter().filter(|r| keep(r)).map(|r| r.verdict)).collect()
     };
-    out.push_str(&format!("place\t{}\n", verdicts.join("\t")));
     let places: BTreeSet<&str> = rows.iter().map(|r| r.place.as_str()).collect();
-    for p in places {
-        out.push_str(&format!("{p}\t{}\n", count(&|r| r.place == p).join("\t")));
-    }
-    out.push_str(&format!("total\t{}\n", count(&|_| true).join("\t")));
-    out.push_str(&format!("\ncause\t{}\n", verdicts.join("\t")));
-    for c in Cause::ALL {
-        out.push_str(&format!(
-            "{}\t{}\n",
-            c.word(),
-            count(&|r| r.cause == Some(c)).join("\t")
-        ));
-    }
-    out.push_str(&format!("\nby\t{}\n", verdicts.join("\t")));
-    for b in By::ALL {
-        out.push_str(&format!(
-            "{}\t{}\n",
-            b.word(),
-            count(&|r| r.by == b).join("\t")
-        ));
-    }
-    out.push_str(&format!("\nevidence\t{}\n", verdicts.join("\t")));
-    for l in Label::ALL {
-        out.push_str(&format!(
-            "{}\t{}\n",
-            l.word(),
-            count(&|r| r.label == l).join("\t")
-        ));
-    }
+    let places = places.into_iter().map(|p| (p, of(&|r| r.place == p)));
+    let mut out = [
+        table("place", places.chain([("total", of(&|_| true))])),
+        table(
+            "cause",
+            Cause::ALL.map(|c| (c.word(), of(&|r| r.cause == Some(c)))),
+        ),
+        table("by", By::ALL.map(|b| (b.word(), of(&|r| r.by == b)))),
+        table(
+            "evidence",
+            Label::ALL.map(|l| (l.word(), of(&|r| r.label == l))),
+        ),
+    ]
+    .join("\n");
     out.push('\n');
     for r in rows.iter().filter(|r| r.verdict != Verdict::Match) {
         out.push_str(&format!(
@@ -569,26 +566,32 @@ pub fn report(rows: &[Row]) -> String {
             r.label.word(),
             r.place,
             r.key,
-            r.hand.split_whitespace().collect::<Vec<_>>().join(" "),
-            r.derived.split_whitespace().collect::<Vec<_>>().join(" "),
+            one_line(&r.hand),
+            one_line(&r.derived),
         ));
     }
     out
 }
 
-/// Each row `baseline` says matches that `rows` has as a non-match.
-pub fn lost<'a>(baseline: &str, rows: &'a [Row]) -> Vec<&'a Row> {
-    let matched: BTreeSet<(&str, &str)> = (baseline.lines().skip(1))
+/// Each row `baseline` says matches that `rows` has as a non-match. A
+/// baseline without the header is refused.
+pub fn lost<'a>(baseline: &str, rows: &'a [Row]) -> Result<Vec<&'a Row>> {
+    let mut lines = baseline.lines();
+    anyhow::ensure!(
+        lines.next() == Some(HEADER),
+        "the baseline's header isn't `{HEADER}`"
+    );
+    let matched: BTreeSet<(&str, &str)> = lines
         .filter_map(|l| {
             let mut cols = l.split('\t');
             let (place, key, verdict) = (cols.next()?, cols.next()?, cols.next()?);
             (verdict == Verdict::Match.word()).then_some((place, key))
         })
         .collect();
-    (rows.iter())
+    Ok((rows.iter())
         .filter(|r| r.verdict != Verdict::Match)
         .filter(|r| matched.contains(&(r.place.as_str(), r.key.as_str())))
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]
@@ -780,11 +783,72 @@ mod tests {
             fake("room-01-fake: check 2", Verdict::Match),
         ];
         let lost: Vec<&str> = lost(&baseline, &now)
+            .unwrap()
             .iter()
             .map(|r| r.key.as_str())
             .collect();
         assert_eq!(lost, ["room-01-fake: check 1"]);
-        assert!(super::lost(&baseline, &was).is_empty());
+        assert!(super::lost(&baseline, &was).unwrap().is_empty());
+    }
+
+    /// A baseline with no header, or other columns, matches nothing: it's
+    /// refused, not passed.
+    #[test]
+    fn a_baseline_without_its_header_is_refused() {
+        let now = [fake("room-01-fake: check 1", Verdict::Looser)];
+        for baseline in [
+            "",
+            "place\tverdict\tkey\tcause\n\
+             fake-temple\tmatch\troom-01-fake: check 1\t-\n",
+        ] {
+            assert!(lost(baseline, &now).is_err(), "{baseline:?}");
+        }
+    }
+
+    /// The report's tables, column for column.
+    #[test]
+    fn a_report_counts_each_verdict_by_place_cause_judge_and_evidence() {
+        let rows = [
+            fake("room-01-fake: check 1", Verdict::Match),
+            fake("room-01-fake: check 2", Verdict::Looser),
+        ];
+        assert_eq!(
+            report(&rows),
+            "place\tmatch\tlooser\tstricter\n\
+             fake-temple\t1\t1\t0\n\
+             total\t1\t1\t0\n\
+             \ncause\tmatch\tlooser\tstricter\n\
+             CAUSES\
+             \nby\tmatch\tlooser\tstricter\n\
+             BY\
+             \nevidence\tmatch\tlooser\tstricter\n\
+             LABELS\
+             \nlooser\tneed\treach\tplay\tfake-temple\troom-01-fake: check 2\t\
+             hand: hookshot\tderived: always\n"
+                .replace(
+                    "CAUSES",
+                    &counts(Cause::ALL.map(|c| (c.word(), c == Cause::Reach)))
+                )
+                .replace("BY", &every(By::ALL.map(|b| (b.word(), b == By::Need))))
+                .replace(
+                    "LABELS",
+                    &every(Label::ALL.map(|l| (l.word(), l == Label::Play)))
+                )
+        );
+    }
+
+    /// The lines of a table whose row marked `true` holds the looser check.
+    fn counts<const N: usize>(rows: [(&str, bool); N]) -> String {
+        (rows.iter())
+            .map(|(word, hit)| format!("{word}\t0\t{}\t0\n", u8::from(*hit)))
+            .collect()
+    }
+
+    /// [`counts`] where the marked row holds both checks.
+    fn every<const N: usize>(rows: [(&str, bool); N]) -> String {
+        (rows.iter())
+            .map(|(word, hit)| format!("{word}\t{0}\t{0}\t0\n", u8::from(*hit)))
+            .collect()
     }
 
     /// Fails when a hand entry derive matched in the committed baseline no
@@ -802,8 +866,8 @@ mod tests {
         if std::env::var("ZOOTR_BENCHMARK").as_deref() == Ok("update") {
             std::fs::write(&path, text(&rows)).unwrap();
         }
-        let baseline = std::fs::read_to_string(&path).unwrap_or_default();
-        let lost: Vec<String> = (lost(&baseline, &rows).iter())
+        let baseline = std::fs::read_to_string(&path).unwrap();
+        let lost: Vec<String> = (lost(&baseline, &rows).unwrap().iter())
             .map(|r| format!("{}\t{}\t{}", r.place, r.key, r.verdict.word()))
             .collect();
         assert!(

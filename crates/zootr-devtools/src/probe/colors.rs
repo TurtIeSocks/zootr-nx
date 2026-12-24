@@ -40,11 +40,7 @@ pub(super) fn textures(romfs: &Romfs, game: &Path, file: &str, out: Option<&Path
             t.name, t.width, t.height
         );
         if let Some(out) = out {
-            std::fs::create_dir_all(out)?;
-            std::fs::write(
-                out.join(format!("{}.png", t.name)),
-                zootr_game::pictures::png(&t)?,
-            )?;
+            super::write_png(out, &t)?;
         }
     }
     Ok(())
@@ -284,11 +280,7 @@ pub(super) fn atlas(romfs: &Romfs, name: &str, out: Option<&Path>, hues: bool) -
             }
         }
         if let Some(out) = out {
-            std::fs::create_dir_all(out)?;
-            std::fs::write(
-                out.join(format!("{}.png", t.name)),
-                zootr_game::pictures::png(&t)?,
-            )?;
+            super::write_png(out, &t)?;
         }
     }
     Ok(())

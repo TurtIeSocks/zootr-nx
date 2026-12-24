@@ -9,9 +9,11 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::bounds;
 use ounce_romfs::Romfs;
 
 use super::collision::material;
+use super::or_dash;
 use zootr_derive::nav::Level;
 use zootr_derive::nav::filter::Filter;
 use zootr_derive::nav::mesh::{self, Wall};
@@ -49,14 +51,8 @@ impl Floors {
     /// stand on, by a material that meets Link on foot.
     fn of(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Self> {
         let filter = Filter::get(romfs)?;
-        let mut uses = HashMap::new();
-        for p in placed {
-            if !uses.contains_key(p.name.as_str()) {
-                uses.insert(p.name.as_str(), mesh::mesh_names(romfs, filter, &p.name)?);
-            }
-        }
-        let wanted: HashSet<&str> = uses.values().flatten().map(|u| u.name.as_str()).collect();
-        let meshes = mesh::meshes(romfs, game, &wanted)?;
+        let uses = mesh::uses(romfs, filter, placed)?;
+        let meshes = mesh::meshes(romfs, game, &uses)?;
         let solid = (uses.iter())
             .filter(|(_, u)| u.iter().any(|u| !u.air))
             .map(|(name, _)| (*name).to_owned())
@@ -72,17 +68,11 @@ impl Floors {
                 let posed = Wall::posed(&u.name, m, &p.pose);
                 for (i, t) in posed.triangles.into_iter().enumerate() {
                     let k = usize::from(m.triangle_materials.get(i).copied().unwrap_or(0));
-                    let on_foot = touches
-                        .get(k)
-                        .or(touches.first())
-                        .is_some_and(|t| t.on_foot);
+                    let on_foot = mesh::touch_of(&touches, k).on_foot;
                     if !on_foot || !mesh::floor_normal(&t) || !mesh::facing_up(&t) {
                         continue;
                     }
-                    let label = m
-                        .materials
-                        .get(k)
-                        .map_or("-".to_owned(), |m| material(filter, m));
+                    let label = or_dash(m.materials.get(k).map(|m| material(filter, m)));
                     let n = labels.len();
                     triangles.push((t, *labels.entry(label).or_insert(n)));
                 }
@@ -94,10 +84,9 @@ impl Floors {
         }
         let mut cells: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
         for (i, (t, _)) in triangles.iter().enumerate() {
-            let lo = |a: usize| t.iter().map(|v| v[a]).fold(f32::MAX, f32::min);
-            let hi = |a: usize| t.iter().map(|v| v[a]).fold(f32::MIN, f32::max);
-            for x in cell(lo(0))..=cell(hi(0)) {
-                for z in cell(lo(2))..=cell(hi(2)) {
+            let (lo, hi) = bounds(*t);
+            for x in cell(lo[0])..=cell(hi[0]) {
+                for z in cell(lo[2])..=cell(hi[2]) {
                     cells.entry((x, z)).or_default().push(i);
                 }
             }
@@ -180,12 +169,7 @@ pub fn depths(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
 }
 
 fn report(kind: &str, w: &Water, floors: &Floors) {
-    let (lo, hi) = (w.corners.iter()).fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), c| {
-        (
-            [lo[0].min(c[0]), lo[1].min(c[1])],
-            [hi[0].max(c[0]), hi[1].max(c[1])],
-        )
-    });
+    let (lo, hi) = bounds(w.corners);
     let step = STEP.max(((hi[0] - lo[0]) * (hi[1] - lo[1]) / MOST).sqrt());
     let (mut depths, mut nothing, mut bank) = (vec![], 0, 0);
     let mut by: BTreeMap<usize, usize> = BTreeMap::new();
@@ -207,7 +191,7 @@ fn report(kind: &str, w: &Water, floors: &Floors) {
         }
         x += step;
     }
-    let hash = w.hash.map_or("-".into(), |h| h.to_string());
+    let hash = or_dash(w.hash);
     print!(
         "{kind} {} {hash} surface {:.1}: {} over a floor, {bank} on its bank, {nothing} over nothing",
         w.name,
@@ -245,9 +229,7 @@ fn hot(floors: &Floors) {
     {
         let ts: Vec<_> = floors.triangles.iter().filter(|(_, k)| *k == l).collect();
         let area: f32 = (ts.iter())
-            .map(|([p, q, r], _)| {
-                ((q[0] - p[0]) * (r[2] - p[2]) - (r[0] - p[0]) * (q[2] - p[2])).abs() / 2.0
-            })
+            .map(|&&([p, q, r], _)| ounce_formats::vec3::flat_area(p, q, r))
             .sum();
         let ys = ts.iter().flat_map(|(t, _)| t.iter().map(|v| v[1]));
         let (lo, hi) = ys.fold((f32::MAX, f32::MIN), |(lo, hi), y| (lo.min(y), hi.max(y)));

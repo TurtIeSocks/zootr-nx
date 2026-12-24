@@ -8,6 +8,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::derive::rooms::Scope;
 use zootr_game::checks::{GYAML, actors, hash_of, linked, room_of, str_field, vec3, xyz};
 use zootr_game::known::{Name, actor, field};
@@ -44,16 +45,16 @@ struct Pushable {
 /// `in-the-way` or `-`), then that room's `link` (to, via, needs), `check`
 /// (hash, name, needs) and `flag` (hash, name, needs) rows. A pushable naming no room goes under
 /// `-`.
-pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
+pub fn pushables(romfs: &Romfs, only: Option<Dungeon>) -> Result<()> {
     let book = Book::load()?;
     let mut grabbed: HashMap<String, bool> = HashMap::new();
-    for &dungeon in (Dungeon::ALL.iter()).filter(|d| only.is_none_or(|id| d.word() == id)) {
+    for &dungeon in (Dungeon::ALL.iter()).filter(|d| only.is_none_or(|o| o == **d)) {
         let dir = folder(dungeon.name().get());
         if !place_of(&book.places, dungeon.name().get()).is_some_and(|p| p.derived) {
             continue;
         }
         for (room, pushed) in &in_dungeon(romfs, dungeon, &mut grabbed)? {
-            let r = room.map_or("-".into(), |r| r.to_string());
+            let r = or_dash(*room);
             let file = (book.rooms.iter())
                 .find(|f| f.folder == dir && Some(f.file.room) == *room)
                 .map(|f| &f.file);

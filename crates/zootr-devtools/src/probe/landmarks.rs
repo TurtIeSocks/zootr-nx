@@ -40,27 +40,45 @@ pub(super) fn landmarks_of(romfs: &Romfs, game: &Path, map: Option<&str>) -> Res
     let maps: BTreeSet<&str> = book.rooms.iter().map(|r| r.node.as_str()).collect();
     println!("map\tlandmarks\tparts\tlinks\tby kind");
     for map in maps {
-        let Ok(marks) = landmarks(romfs, game, map, &book) else {
-            println!("{map}\t-\t-\t-\tno level");
-            continue;
-        };
-        let rooms = rooms_on(&book, map);
-        let parts: BTreeSet<(u32, String)> = (rooms.iter())
-            .flat_map(|r| r.file.link.iter().map(move |l| (r.file.room, l)))
-            .flat_map(|(room, l)| [(room, l.from.to_string()), (l.to, l.to_part.to_string())])
-            .collect();
-        let links: usize = rooms.iter().map(|r| r.file.link.len()).sum();
-        let mut by: BTreeMap<String, usize> = BTreeMap::new();
-        for m in &marks {
-            *by.entry(kind(m)).or_default() += 1;
-        }
-        let kinds: Vec<String> = by.iter().map(|(k, n)| format!("{n} {k}")).collect();
-        println!(
-            "{map}\t{}\t{}\t{links}\t{}",
-            marks.len(),
-            parts.len(),
-            kinds.join(", ")
-        );
+        println!("{}", line(&book, map, landmarks(romfs, game, map, &book)));
     }
     Ok(())
+}
+
+/// `map`'s line of the table of every map.
+fn line(book: &Book, map: &str, marks: Result<Vec<Landmark>>) -> String {
+    let marks = match marks {
+        Ok(marks) => marks,
+        Err(e) => return format!("{map}\t-\t-\t-\t{e:#}"),
+    };
+    let rooms = rooms_on(book, map);
+    let parts: BTreeSet<(u32, String)> = (rooms.iter())
+        .flat_map(|r| r.file.link.iter().map(move |l| (r.file.room, l)))
+        .flat_map(|(room, l)| [(room, l.from.to_string()), (l.to, l.to_part.to_string())])
+        .collect();
+    let links: usize = rooms.iter().map(|r| r.file.link.len()).sum();
+    let mut by: BTreeMap<String, usize> = BTreeMap::new();
+    for m in &marks {
+        *by.entry(kind(m)).or_default() += 1;
+    }
+    let kinds: Vec<String> = by.iter().map(|(k, n)| format!("{n} {k}")).collect();
+    format!(
+        "{map}\t{}\t{}\t{links}\t{}",
+        marks.len(),
+        parts.len(),
+        kinds.join(", ")
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_map_that_fails_says_why() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let failed = line(&book, "FakeMap", Err(anyhow::anyhow!("a fake failure")));
+        assert_eq!(failed, "FakeMap\t-\t-\t-\ta fake failure");
+    }
 }

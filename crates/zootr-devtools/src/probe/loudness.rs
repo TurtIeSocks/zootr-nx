@@ -5,6 +5,7 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use super::or_dash;
 use zootr_cosmetics::audio::STREAMS;
 use zootr_cosmetics::audio::custom::level::{Loudness, of_stream, pool_of, summed};
 
@@ -18,7 +19,7 @@ pub fn loudness(game: &Path, prefix: &str) -> Result<()> {
         };
         let l = of_stream(&data)?;
         let pool = pool_of(name);
-        let shown = pool.map_or("-".into(), |p| format!("{p:?}").to_lowercase());
+        let shown = or_dash(pool.map(|p| format!("{p:?}").to_lowercase()));
         println!("{:7.1} {:6.1}  {shown:<8} {name}", l.rms, l.peak);
         if let Some(pool) = pool {
             pools.entry(pool).or_default().push(l);

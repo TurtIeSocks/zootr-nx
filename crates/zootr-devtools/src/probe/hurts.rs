@@ -4,10 +4,11 @@
 
 use std::collections::BTreeSet;
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ounce_romfs::Romfs;
 
 use zootr_game::actors::ENEMY;
+use zootr_game::checks::banc_files;
 use zootr_logic::damage::{Rule, joined, named, rule, table};
 
 /// `actor`'s Life and how each damage type multiplies a hit, lowest first,
@@ -58,6 +59,10 @@ pub(super) fn print(
 ) -> Result<()> {
     let mut all: BTreeSet<String> = actors.iter().cloned().collect();
     if let Some(file) = map {
+        ensure!(
+            banc_files(romfs)?.iter().any(|r| r.contains(&file)),
+            "no Banc file has {file} in its path"
+        );
         let filter = super::filter::Filter {
             gyaml: Some(ENEMY.into()),
             file: Some(file),
@@ -69,4 +74,18 @@ pub(super) fn print(
         all.extend(hits.filter(|g| g.starts_with(ENEMY)));
     }
     all.iter().try_for_each(|a| hurts(romfs, a, by_link))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_actor_or_map_that_matches_nothing_is_refused() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        assert!(print(&romfs, &["FakeActor".into()], None, false).is_err());
+        assert!(print(&romfs, &[], Some("FakeNowhere".into()), false).is_err());
+    }
 }
