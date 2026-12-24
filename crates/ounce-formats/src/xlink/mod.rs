@@ -117,7 +117,8 @@ pub fn copy_call(file: &[u8], from: &str, key: &str, to: &str, name: &str) -> Re
     let (a, b) = (user(file, from)?, user(file, to)?);
     ensure!(find(file, &b, name)?.is_none(), "{to} already has {name}");
     let root = find(file, &a, key)?.with_context(|| format!("{from} has no {key}"))?;
-    let named = name_offset(file, name)? as u64;
+    let named = name_offset(file, name)?
+        .with_context(|| format!("{name} is not among the XLink2 names"))? as u64;
     let condition = Reader(file).u64(a.calls + root * CALL + CONDITION)?;
     let place = Place {
         at: b.count,
