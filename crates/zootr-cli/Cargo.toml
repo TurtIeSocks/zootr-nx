@@ -46,6 +46,7 @@ zootr-services.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
+oot-api.workspace = true
 scratch.workspace = true
 serde_json.workspace = true
 # Its `fixture` is every lower crate's too

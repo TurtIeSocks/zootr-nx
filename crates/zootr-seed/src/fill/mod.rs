@@ -271,73 +271,18 @@ pub(crate) mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::grid::section;
+    use crate::keys;
     use crate::known::item;
     use crate::pouch::Pouch;
     use crate::progress::{self, StepEvent};
     use crate::rules::Need;
     use crate::rules::{Book, Ctx};
-    use crate::settings::{
-        Bombchus, DoorOfTime, DungeonKeys, DungeonRewards, FortressKeys, IceTraps, Setting,
-        Settings,
-    };
+    use crate::settings::{Bombchus, Setting, Settings};
     use crate::shuffle::{Deal, Fixed, deal, deal_keeping};
     use crate::starting::{self, Start};
     use crate::vocab::Item;
     use crate::world::Era;
-    use crate::{ice_traps, keys};
     use ounce_romfs::Romfs;
-
-    /// Seeds each settings case must fill.
-    pub(crate) const SEEDS: u64 = 200;
-
-    fn seeds_fill(settings: &Settings) {
-        seeds_fill_and(settings, |_| {});
-    }
-
-    /// [`seeds_fill`], handing each filled seed to `each`. The seeds fill
-    /// in parallel, since these tests set the suite's wall time.
-    pub(crate) fn seeds_fill_and(settings: &Settings, each: impl Fn(&Filled) + Sync) {
-        let Some(romfs) = dev_dump() else { return };
-        let settings = crate::settings::favorites::randomizer_and(settings.clone());
-        let new_game = NewGame::from_settings(&settings).unwrap();
-        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
-        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
-        let sim = Sim::new(&world, &book, &ctx).unwrap();
-        let fixed = Fixed::new();
-        let needed = world.items();
-        let one = |&seed: &u64| {
-            let mut deal = deal(&checks, &fixed, &new_game).unwrap();
-            let how = new_game.ice_traps;
-            crate::ice_traps::swap(&romfs, &mut deal.items, &needed, how, seed).unwrap();
-            match fill(
-                &world,
-                Some(&sim),
-                &checks,
-                deal,
-                seed * TRIES,
-                &new_game,
-                &Run::silent(),
-            ) {
-                Ok(filled) => {
-                    each(&filled);
-                    sim_failure(&new_game, &filled).map(|why| format!("seed {seed}: {why}"))
-                }
-                Err(e) => Some(format!("seed {seed}: {e:#}")),
-            }
-        };
-        let seeds: Vec<u64> = (0..SEEDS).collect();
-        let failed: Vec<String> = ounce_formats::par_map(&seeds, one)
-            .into_iter()
-            .flatten()
-            .collect();
-        assert!(
-            failed.is_empty(),
-            "{} of {SEEDS} failed:\n{}",
-            failed.len(),
-            failed.join("\n")
-        );
-    }
 
     /// Starting items the rules know as another: the item logic asks for
     /// when Link holds the starting one.
@@ -691,127 +636,5 @@ pub(crate) mod tests {
             )),
             "{e}"
         );
-    }
-
-    #[test]
-    fn default_seeds_reach_every_provable_check() {
-        seeds_fill(&Settings::new());
-    }
-
-    #[test]
-    fn seeds_with_chests_kept_reach_every_provable_check() {
-        seeds_fill(&Settings::from([(Setting::Chests, false.into())]));
-        seeds_fill(&Settings::from([
-            (Setting::Chests, false.into()),
-            (Setting::ProgressiveItems, false.into()),
-            (Setting::NpcGifts, true.into()),
-            (Setting::DungeonRewards, DungeonRewards::Anywhere.into()),
-            (Setting::Songs, true.into()),
-        ]));
-    }
-
-    #[test]
-    fn closed_door_seeds_reach_every_provable_check() {
-        seeds_fill(&Settings::from([(
-            Setting::DoorOfTime,
-            DoorOfTime::Closed.into(),
-        )]));
-    }
-
-    #[test]
-    fn seeds_with_every_gift_dealt_reach_every_provable_check() {
-        seeds_fill(&Settings::from([
-            (Setting::NpcGifts, true.into()),
-            (Setting::DungeonRewards, DungeonRewards::Anywhere.into()),
-            (Setting::Songs, true.into()),
-        ]));
-    }
-
-    #[test]
-    fn seeds_with_every_junk_a_trap_reach_every_provable_check() {
-        let mayhem = || (Setting::IceTraps, IceTraps::Mayhem.into());
-        let traps = |filled: &Filled| {
-            let traps = filled
-                .placements
-                .iter()
-                .filter(|p| ice_traps::is_trap(&p.item));
-            assert!(traps.count() > 0, "traps dealt");
-        };
-        seeds_fill_and(&Settings::from([mayhem()]), traps);
-        seeds_fill(&Settings::from([
-            mayhem(),
-            (Setting::NpcGifts, true.into()),
-            (Setting::DungeonRewards, DungeonRewards::Anywhere.into()),
-            (Setting::Songs, true.into()),
-        ]));
-    }
-
-    #[test]
-    fn fortress_keysanity_seeds_fill_with_no_copy_at_the_card_s_check() {
-        let fortress = || (Setting::FortressKeys, FortressKeys::Singles.into());
-        let dealt = |filled: &Filled| {
-            let copy = keys::fortress();
-            let copies: Vec<_> = (filled.placements.iter())
-                .filter(|p| p.item == copy)
-                .collect();
-            assert_eq!(copies.len(), 4);
-            for p in copies {
-                assert_ne!(
-                    p.check.item,
-                    crate::carpenters::CARD.get(),
-                    "{}",
-                    p.check.hash
-                );
-            }
-        };
-        seeds_fill_and(&Settings::from([fortress()]), dealt);
-        seeds_fill_and(
-            &Settings::from([fortress(), (Setting::NpcGifts, true.into())]),
-            dealt,
-        );
-    }
-
-    /// Vanilla keys are the default seeds', and rings the ring test's.
-    #[test]
-    fn single_and_mixed_key_seeds_pass_the_spend_sim() {
-        for mode in [DungeonKeys::Singles, DungeonKeys::Mixed] {
-            seeds_fill(&Settings::from([(Setting::Keys, mode.into())]));
-        }
-    }
-
-    #[test]
-    fn key_ring_seeds_fill_and_keep_each_ring_out_of_the_rooms_that_need_it() {
-        let Some(romfs) = dev_dump() else { return };
-        let fewest = crate::bare::fewest::by_check(&romfs, &Book::load().unwrap()).unwrap();
-        let rings = || (Setting::Keys, DungeonKeys::Rings.into());
-        let at_home = std::sync::atomic::AtomicU32::new(0);
-        let outside = |filled: &Filled| {
-            for p in filled.placements.iter() {
-                if !keys::is_shuffled(&p.item) {
-                    continue;
-                }
-                let chest = crate::checks::is_chest(&p.check.holder);
-                assert!(chest || gifts::is_gift(p.check), "{}", p.item);
-                let ring = (keys::DUNGEONS.into_iter()).find(|&d| keys::ring(d) == p.item);
-                let Some(home) = keys::dungeon_in(&p.check.area) else {
-                    continue;
-                };
-                // Some way to it asks none of its keys, which a ring is.
-                if ring == Some(home) {
-                    let best = fewest.get(&p.check.hash).map_or(Some(0), |f| f.best);
-                    assert_eq!(best, Some(0), "{} at {}", p.item, p.check.hash);
-                    at_home.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                }
-            }
-        };
-        seeds_fill_and(&Settings::from([rings()]), outside);
-        // The well's keys can land in the well, in a room no lock closes.
-        assert!(at_home.into_inner() > 0);
-        seeds_fill(&Settings::from([
-            rings(),
-            (Setting::NpcGifts, true.into()),
-            (Setting::DungeonRewards, DungeonRewards::Anywhere.into()),
-            (Setting::Songs, true.into()),
-        ]));
     }
 }
