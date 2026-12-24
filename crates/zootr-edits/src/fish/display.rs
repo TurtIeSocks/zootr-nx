@@ -11,6 +11,7 @@
 //! ([`Display::holder`]).
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc};
@@ -27,6 +28,7 @@ use crate::gamedata::Op;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::known::{ActorName, ItemName};
 use crate::made::Items;
+use crate::paths::model_file;
 use crate::progressive::Lines;
 use crate::shown::Shown;
 use crate::shows::{self, and, by_name, not};
@@ -53,6 +55,8 @@ pub struct Display {
     pub exps: Vec<(String, Vec<Op>)>,
     pub spots: Vec<Spot>,
     clones: Vec<Clone>,
+    /// What each item a clone draws shows, read once.
+    shown: HashMap<ItemName, Shown>,
     /// Where each copy standing apart from its holder stands, by its hash.
     moves: HashMap<u64, [f32; 3]>,
     /// The BoolExp a placement stands by, by its hash.
@@ -74,6 +78,7 @@ impl Display {
             exps: Vec::new(),
             spots: Vec::new(),
             clones: Vec::new(),
+            shown: HashMap::new(),
             moves: HashMap::new(),
             gate,
         }
@@ -164,7 +169,13 @@ impl Display {
                 true => stand.to_vec(),
                 false => and(program, stand.to_vec()),
             };
-            let shown = look::shown(romfs, shows, items)?;
+            let shown = match self.shown.get(shows) {
+                Some(shown) => shown.clone(),
+                None => {
+                    let shown = look::shown(romfs, shows, items)?;
+                    self.shown.entry(*shows).or_insert(shown).clone()
+                }
+            };
             let actor = self.clone_of(host, shown)?;
             let spot = spot(&actor);
             self.place(hash, k, actor, program, spot);
@@ -260,26 +271,39 @@ impl Display {
         builder: &mut ModBuilder,
         tables: &mut Tables,
     ) -> Result<()> {
+        // Each host's pack and model, read once for all its clones.
+        let mut hosts: HashMap<&str, (ActorPack, String, Vec<u8>)> = HashMap::new();
         for c in &self.clones {
             let host = c.host.actor.get();
+            let (template, own, data) = match hosts.entry(host) {
+                Entry::Occupied(read) => read.into_mut(),
+                Entry::Vacant(new) => {
+                    let model = c.host.model.get();
+                    let own = model_file(model, model);
+                    let data = builder.read(&own)?;
+                    new.insert((ActorPack::load(romfs, host)?, own, data))
+                }
+            };
             let files = {
-                let read = |p: &str| builder.read(p);
+                let read = |p: &str| match p == own {
+                    true => Ok(data.clone()),
+                    false => builder.read(p),
+                };
                 c.host.build(&read, &c.shown, c.look)
             };
             let files = files.with_context(|| format!("{}'s look ({})", c.actor, c.shown.fmdb))?;
             for (path, bytes, like) in files {
                 builder.add(&path, &bytes, &like)?;
             }
-            let template = ActorPack::load(romfs, host)?;
             let (project, model) = (c.host.model.get(), c.host.look_name(c.look)?);
             let mut files =
-                crate::copies::pointed_at(&template, &c.actor, project, &model)?.to_vec();
-            if let Some([table, assign]) = unbottled(&template, &c.actor)? {
+                crate::copies::pointed_at(template, &c.actor, project, &model)?.to_vec();
+            if let Some([table, assign]) = unbottled(template, &c.actor)? {
                 let actor = &mut files[0].1;
                 actor.root = Byml::Map(with_ref(actor.root.as_map()?, TABLE, &table.0)?);
                 files.extend([table, assign]);
             }
-            write_clone(builder, &template, &c.actor, files)?;
+            write_clone(builder, template, &c.actor, files)?;
             tables.copy(&c.actor, host)?;
             tables.point_at(&c.actor, project, &model)?;
         }
