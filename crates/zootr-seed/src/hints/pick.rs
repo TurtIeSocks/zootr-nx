@@ -27,8 +27,8 @@ pub struct Pick<'a> {
     pub spots: &'a [Spot],
     /// Every item a rule names (`World::items`).
     pub wanted: &'a BTreeSet<&'a str>,
-    /// The items a [`super::Dedicated`] hint already names.
-    pub named: &'a BTreeSet<&'a ItemName>,
+    /// The checks a [`super::Dedicated`] hint already names.
+    pub named: &'a BTreeSet<u64>,
     /// How many stones name a barren area.
     pub barren: usize,
     /// The entrance hints the stones tell too ([`super::door::drawn`]).
@@ -75,7 +75,7 @@ impl Pick<'_> {
         most: usize,
     ) -> Vec<Hint> {
         let mut found: Vec<&Spot> = (self.spots.iter())
-            .filter(|s| self.draws(s) && !self.named.contains(&&ItemName::of(&s.item)))
+            .filter(|s| self.draws(s) && !self.named.contains(&s.hash))
             .collect();
         found.sort_by_key(|s| s.hash);
         Rng::new(self.seed ^ DRAW).shuffle(&mut found);
@@ -222,7 +222,7 @@ pub(super) mod tests {
     fn pick<'a>(
         spots: &'a [Spot],
         wanted: &'a BTreeSet<&'a str>,
-        named: &'a BTreeSet<&'a ItemName>,
+        named: &'a BTreeSet<u64>,
     ) -> Pick<'a> {
         Pick {
             spots,
@@ -234,6 +234,20 @@ pub(super) mod tests {
             clarity: HintClarity::Area,
             seed: 7,
         }
+    }
+
+    /// A dedicated hint names one copy, so the stones may name another.
+    #[test]
+    fn a_stone_names_the_copy_no_dedicated_hint_named() {
+        needs_names!();
+        let hook = item::HOOKSHOT.get();
+        let spots = [spot(1, "Area1", hook), spot(2, "Area2", hook)];
+        let on = crate::settings::Words::of([Setting::DampesDiary]);
+        let lines = crate::progressive::Lines::default();
+        let answered = crate::hints::dedicated(&spots, &on, None, &[], lines);
+        let (wanted, said) = (BTreeSet::from([hook]), crate::hints::named(&answered));
+        let hints = items(&pick(&spots, &wanted, &said));
+        assert_eq!(hints.iter().map(|h| h.hash).collect::<Vec<_>>(), [Some(2)]);
     }
 
     /// `pick`'s item hints with nothing barren, up to a stone each.
@@ -259,8 +273,8 @@ pub(super) mod tests {
         assert!(hints.iter().all(|h| h.hash.is_some_and(|h| h % 2 == 0)));
         assert_eq!(hints, items(&asked));
         assert_ne!(hints, items(&Pick { seed: 8, ..asked }));
-        // An item a dedicated hint already named stays off the stones.
-        let named = BTreeSet::from([item::HOOKSHOT]);
+        // A check a dedicated hint already named stays off the stones.
+        let named = (0..60).collect();
         assert!(items(&pick(&spots, &wanted, &named)).is_empty());
     }
 

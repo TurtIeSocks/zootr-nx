@@ -178,14 +178,13 @@ fn shown(foreign: &[Foreign], item: ItemName) -> (ItemName, Option<String>) {
     }
 }
 
-/// The items a dedicated hint already named where it is, which no stone
-/// names again. A hint naming what a check holds says no place, so it
-/// leaves its item for the stones.
-pub fn named(hints: &[Dedicated]) -> BTreeSet<&ItemName> {
-    hints
-        .iter()
+/// The checks a dedicated hint already placed an item at, which no stone
+/// names again. Another copy is still news. A hint naming what a check
+/// holds says no place, so it leaves its check for the stones.
+pub fn named(hints: &[Dedicated]) -> BTreeSet<u64> {
+    (hints.iter())
         .filter(|h| matches!(h.line.names, Names::Where(_)))
-        .map(|h| &h.item)
+        .filter_map(|h| h.hash)
         .collect()
 }
 mod specs;
@@ -319,7 +318,7 @@ mod tests {
             Place::Area(map::KOKIRI_FOREST.to_string())
         );
         assert_eq!(answered[0].hash, Some(7));
-        assert_eq!(named(&answered), BTreeSet::from([item::HOOKSHOT]));
+        assert_eq!(named(&answered), BTreeSet::from([7]));
         // Off, it says nothing.
         assert!(dedicated(&spots, &Words::default()).is_empty());
         // And with the Hookshot out of the pool, its setting says nothing.
@@ -417,8 +416,7 @@ mod tests {
             assert_eq!(hint.place, Place::Area(map::FIRE_TEMPLE.to_string()));
             assert_eq!(hint.hash, Some(600));
         }
-        let song = BTreeSet::from([item::MELODY_SUN_SONG]);
-        assert_eq!(named(&answered), song);
+        assert_eq!(named(&answered), BTreeSet::from([600]));
         // Off, or with the song out of this seed, the bird only tells the
         // hour.
         assert!(dedicated(&sun(), &Words::default()).is_empty());
@@ -453,7 +451,7 @@ mod tests {
             .find(|h| h.item == item::MEDAL_FOREST.get())
             .unwrap();
         assert_eq!(forest.area(), map::WATER_TEMPLE.get());
-        // A Where hint keeps its medallions off the stones.
+        // A Where hint keeps its medallions' checks off the stones.
         assert_eq!(named(&answered).len(), 5);
         // Off, the legend says nothing, and neither does a seed with no
         // medallions in its pool.
@@ -542,11 +540,8 @@ mod tests {
             ..spots[0].clone()
         };
         assert!(dedicated(&[none], &reveal_settings()).is_empty());
-        // Each one keeps its item off the stones.
-        assert_eq!(
-            named(&answered),
-            BTreeSet::from([item::ARROW_LIGHT, item::OCARINA_TIME])
-        );
+        // Each one keeps its check off the stones.
+        assert_eq!(named(&answered), BTreeSet::from([200, 201]));
     }
 
     /// With progressive items on, a fill deals an upgrade line as its first
@@ -570,7 +565,7 @@ mod tests {
         assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
         assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
         assert_eq!(answered[0].area(), map::WATER_TEMPLE.get());
-        assert_eq!(named(&answered), BTreeSet::from([item::OCARINA_FAIRY]));
+        assert_eq!(named(&answered), BTreeSet::from([202]));
         let apart = dedicated(&[fairy.clone(), time], &on);
         assert_eq!(apart[0].item, item::OCARINA_TIME);
         assert_eq!(apart[0].area(), map::FIRE_TEMPLE.get());
@@ -711,7 +706,7 @@ mod tests {
             Lines::default(),
         );
         assert_eq!((theirs[0].place.clone(), theirs[0].hash), (words, None));
-        assert_eq!(named(&theirs), BTreeSet::from([item::HOOKSHOT]));
+        assert!(named(&theirs).is_empty(), "no check of ours");
         // In our own world, it names the area AP put it in, not the seed's
         // own placement.
         let fire = Place::Area(map::FIRE_TEMPLE.to_string());
