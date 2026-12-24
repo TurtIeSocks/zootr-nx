@@ -98,6 +98,8 @@ pub const V65536: Build = Build {
         quiver_small: 0x3eb_4534,
         pot_may_drop: Func::new(0x269_dc80),
         pot_lay: Func::new(0x269_dd10),
+        condition_sensors: Func::new(0x28c_9600),
+        take_sensor: Func::new(0x323_2770),
     },
     calls: Calls {
         content1: 0x2a8_d7d8,
@@ -163,6 +165,7 @@ pub const V65536: Build = Build {
         world: Global::new(0x4c1_8bf0),
         pouch_menu: Global::new(0x4c1_8428),
         actors: Global::new(0x4c1_9738),
+        systems: Global::new(0x4c1_84d0),
     },
     bss: Bss {
         manager: Global::new(0x4e0_8a30),

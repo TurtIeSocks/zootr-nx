@@ -8,7 +8,7 @@ use crate::layout::data::GameData;
 use crate::layout::heap::ActorSystem;
 use crate::layout::menu::{Challenges, Messages, PouchMenu, Screens};
 use crate::layout::pouch::Pouch;
-use crate::layout::world::{Effects, EventManager, World};
+use crate::layout::world::{Effects, EventManager, Systems, World};
 
 typed! {
     /// The slots in the GOT that hold the address of a manager.
@@ -20,6 +20,8 @@ typed! {
         /// It holds the heap every actor's own is cut from. Only the host
         /// reads it, as the heaps' vtables.
         actors: Global<Pointers<ActorSystem>>;
+        /// It finds a system by its number.
+        systems: Global<Pointers<Systems>>;
     }
 }
 

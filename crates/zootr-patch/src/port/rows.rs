@@ -240,6 +240,8 @@ rows! {
         quiver_small: Text,
         pot_may_drop: Code,
         pot_lay: Code,
+        condition_sensors: Code,
+        take_sensor: Code,
     }
     calls: Calls {
         content1: Code,
@@ -305,6 +307,7 @@ rows! {
         world: Global,
         pouch_menu: Global,
         actors: Global,
+        systems: Global,
     }
     bss: Bss {
         manager: Global,
