@@ -20,6 +20,8 @@ words! {
         BottomOfTheWell = "bottom-of-the-well": map::BOTTOM_OF_THE_WELL;
         IceCavern = "ice-cavern": map::ICE_CAVERN;
         TrainingGround = "gerudo-training-ground": map::GERUDO_TRAINING_GROUND;
+        /// Saved seeds hold this id. As a place, `ganons-castle` is the
+        /// grounds outside, and the dungeon is `inside-ganons-castle`.
         GanonsCastle = "ganons-castle": map::INSIDE_GANON_CASTLE;
     }
 }
