@@ -433,13 +433,15 @@ mod tests {
             })
             .unwrap();
         let mut root = std::sync::Arc::unwrap_or_clone(banc).root;
+        let gate = |root: &Byml| {
+            let actors = crate::checks::actors(root).unwrap();
+            let placed = actors.iter().find(|a| hash_of(a) == Some(sign)).unwrap();
+            format!("{:?}", crate::world::presence_of(placed))
+        };
+        // Its goods keep their own gate, so their sign keeps its own.
+        let vanilla = gate(&root);
         shelves.place(&mut root).unwrap();
-        let placed = (crate::checks::actors(&root).unwrap())
-            .iter()
-            .find(|a| hash_of(a) == Some(sign))
-            .unwrap();
-        let gate = crate::world::presence_of(placed);
-        assert!(!gate.as_ref().is_some_and(|g| g.flag == BLANK), "{gate:?}");
+        assert_eq!(gate(&root), vanilla);
     }
 
     #[test]

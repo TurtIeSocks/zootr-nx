@@ -15,9 +15,10 @@ mod signs;
 pub mod sold;
 mod steps;
 
-use std::collections::HashMap;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
@@ -130,36 +131,49 @@ impl<'a> Kept<'a> {
 
 /// Each of `slots`' entries in its keepers' goods lists names its stand-in,
 /// whose price the game asks, with a stock of one, so the game sells it
-/// once, then shows it sold out. Every vanilla slot's stock is endless.
+/// once, then shows it sold out. Every vanilla slot's stock is endless. A
+/// slot in no keeper's list fails the seed.
 fn stock_once<'a>(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     slots: impl Iterator<Item = &'a Slot>,
 ) -> Result<()> {
+    let slots: Vec<&Slot> = slots.collect();
     let mut by_keeper: HashMap<&str, Vec<Kept>> = HashMap::new();
-    for slot in slots {
+    for slot in &slots {
         for keeper in &slot.keepers {
             by_keeper.entry(keeper).or_default().push(Kept::of(slot));
         }
     }
     let mut keepers: Vec<_> = by_keeper.into_iter().collect();
     keepers.sort_by_key(|(keeper, _)| *keeper);
+    let listed = RefCell::new(HashSet::new());
     for (keeper, goods) in keepers {
         let pack = ActorPack::load(romfs, keeper)?;
         let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
         for param in pack.files().into_iter().filter(|f| f.ends_with(&suffix)) {
             builder
-                .edit_param(&[keeper], &param, |data| limited(data, &goods))
+                .edit_param(&[keeper], &param, |data| {
+                    limited(data, &goods, &mut listed.borrow_mut())
+                })
                 .with_context(|| format!("{keeper}'s goods"))?;
         }
+    }
+    let listed = listed.into_inner();
+    for slot in slots {
+        let holder = slot.holder();
+        ensure!(
+            listed.contains(&slot.actor()),
+            "no keeper lists {holder} for sale"
+        );
     }
     Ok(())
 }
 
-/// A shop param with each of `goods` naming its stand-in, stocked once.
-/// An entry selling other goods at that index is left alone: that keeper
-/// doesn't keep the slot.
-fn limited(data: &[u8], goods: &[Kept]) -> Result<Vec<u8>> {
+/// A shop param with each of `goods` naming its stand-in, stocked once,
+/// and that stand-in added to `listed`. An entry selling other goods at
+/// that index is left alone: that keeper doesn't keep the slot.
+fn limited(data: &[u8], goods: &[Kept], listed: &mut HashSet<String>) -> Result<Vec<u8>> {
     let mut doc = BymlDoc::parse(data)?;
     let root = doc.root.as_mut_map()?;
     let list = (root.get_mut(field::GOODS_LIST.get()))
@@ -175,6 +189,7 @@ fn limited(data: &[u8], goods: &[Kept]) -> Result<Vec<u8>> {
             // The game asks the price of the entry's actor, not the shelf's.
             entry.insert(field::ACTOR.to_string().into(), pouch_actor(&kept.actor));
             entry.insert(field::STOCK_NUM.to_string().into(), Byml::I32(1));
+            listed.insert(kept.actor.clone());
         }
     }
     Ok(doc.to_binary())
@@ -244,7 +259,8 @@ mod tests {
             let mut kept = 0;
             for data in slot.keepers.iter().flat_map(|k| params(k)) {
                 let (actor, before) = stock(&data, index);
-                let (names, after) = stock(&limited(&data, &goods).unwrap(), index);
+                let sold = limited(&data, &goods, &mut HashSet::new()).unwrap();
+                let (names, after) = stock(&sold, index);
                 if Byml::String(actor.clone().into()) == pouch_actor(&slot.goods) {
                     kept += 1;
                     // Mostly endless. The keeper before the Deku Tree sells some
@@ -260,6 +276,19 @@ mod tests {
             }
             assert!(kept > 0, "{} has no keeper", slot.holder());
         }
+    }
+
+    /// Its shelf would show the stand-in while the keeper sold the vanilla
+    /// goods, endlessly.
+    #[test]
+    fn a_check_slot_no_keeper_lists_fails_the_seed() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut lost = slots(&romfs).unwrap().swap_remove(0);
+        lost.goods_index = i32::MAX;
+        let dir = scratch::dir("zootr-shop-lost");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let err = stock_once(&romfs, &mut builder, [&lost].into_iter()).unwrap_err();
+        assert!(err.to_string().contains(&lost.holder()), "{err:#}");
     }
 
     #[test]

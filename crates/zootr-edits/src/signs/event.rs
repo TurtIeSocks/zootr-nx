@@ -59,7 +59,6 @@ struct Charts<'a> {
     romfs: &'a Romfs,
     rewrites: &'a Rewrites,
     charts: HashMap<String, Flowchart>,
-    reads: HashMap<Entry, bool>,
 }
 
 impl Charts<'_> {
@@ -92,18 +91,18 @@ impl Charts<'_> {
 
     /// Whether running `entry` reaches a read, through calls too.
     fn reads(&mut self, entry: &Entry) -> Result<bool> {
-        if let Some(&reads) = self.reads.get(entry) {
-            return Ok(reads);
+        let (mut seen, mut todo) = (BTreeSet::new(), vec![entry.clone()]);
+        while let Some(entry) = todo.pop() {
+            if !seen.insert(entry.clone()) {
+                continue;
+            }
+            let (reads, calls) = self.run(&entry)?;
+            if !reads.is_empty() {
+                return Ok(true);
+            }
+            todo.extend(calls.into_iter().map(|(_, called)| called));
         }
-        // A call back into itself reads only if something else does.
-        self.reads.insert(entry.clone(), false);
-        let (reads, calls) = self.run(entry)?;
-        let mut found = !reads.is_empty();
-        for (_, called) in calls {
-            found = found || self.reads(&called)?;
-        }
-        self.reads.insert(entry.clone(), found);
-        Ok(found)
+        Ok(false)
     }
 }
 
@@ -137,12 +136,11 @@ fn plan(
         romfs,
         rewrites,
         charts: HashMap::new(),
-        reads: HashMap::new(),
     };
     let mut by_flow: BTreeMap<String, Vec<Copy>> = BTreeMap::new();
     for (i, sign) in signs.iter().enumerate() {
         let top = crate::actors::target(events, &sign.row)?;
-        let mut todo = vec![(top, true)];
+        let mut todo = vec![(top.clone(), true)];
         let mut seen = BTreeSet::new();
         while let Some((entry, first)) = todo.pop() {
             if !seen.insert(entry.clone()) {
@@ -152,7 +150,8 @@ fn plan(
             let mut onward = Vec::new();
             for (at, called) in calls {
                 if charts.reads(&called)? {
-                    onward.push((at, copy_name(sign, &called.1, false)));
+                    // A call back to the row's entry goes to its one copy.
+                    onward.push((at, copy_name(sign, &called.1, called == top)));
                     todo.push((called, false));
                 }
             }
@@ -250,4 +249,91 @@ pub fn rows(romfs: &Romfs, events: &mut rsdb::Events, signs: &[Sign]) -> Result<
     signs
         .iter()
         .try_for_each(|s| events.copy_binding(&s.event(), &s.row, &binds, &[]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::dev_dump;
+
+    /// Two entries that call each other, one of them reading through a
+    /// third: the other reaches that read too, whichever is asked first.
+    #[test]
+    fn an_entry_that_only_calls_back_into_a_reading_one_reads_too() {
+        let Some(romfs) = dev_dump() else { return };
+        let rewrites = Rewrites::new();
+        let mut chart = flows::current(&romfs, &rewrites, WOOD).unwrap();
+        let call = |name: &str| EventKind::SubFlow {
+            next: None,
+            params: Default::default(),
+            flowchart: String::new(),
+            entry_point: name.into(),
+        };
+        let back = chart.push(call("FakeFirst"));
+        chart.add_entry("FakeBack", back).unwrap();
+        let read = chart.events[flows::running(&chart, READ)[0] as usize]
+            .kind
+            .clone();
+        let read = chart.push(read);
+        chart.link(Link::Next(read), None).unwrap();
+        chart.add_entry("FakeRead", read).unwrap();
+        // The way back is asked before the way on.
+        let first = chart.push(call("FakeBack"));
+        let then = chart.push(call("FakeRead"));
+        chart.link(Link::Next(first), Some(then)).unwrap();
+        chart.add_entry("FakeFirst", first).unwrap();
+        let mut charts = Charts {
+            romfs: &romfs,
+            rewrites: &rewrites,
+            charts: HashMap::from([(WOOD.to_string(), chart)]),
+        };
+        let entry = |name: &str| (WOOD.to_string(), name.to_owned());
+        assert!(charts.reads(&entry("FakeFirst")).unwrap());
+        assert!(charts.reads(&entry("FakeBack")).unwrap());
+    }
+
+    /// A sign's row whose entry another calls back: every call the plan
+    /// points at a copy finds one.
+    #[test]
+    fn a_call_back_to_the_row_s_own_entry_finds_its_copy() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
+        let signs = super::super::find(&romfs).unwrap();
+        let mut row = crate::actors::row(&events, &signs[0].row).unwrap().clone();
+        let text = |s: &str| ounce_formats::Byml::String(s.into());
+        let field = crate::known::field::ENTRY_POINT_NAME;
+        row.insert(field.get().into(), text("FakeTop"));
+        let field = crate::known::field::FLOWCHART_FILE_NAME;
+        row.insert(field.get().into(), text(WOOD.get()));
+        crate::actors::insert(&mut events, "FakeRow", row).unwrap();
+        let mut rewrites = Rewrites::new();
+        flows::edit(&romfs, &mut rewrites, WOOD, |chart| {
+            let call = |name: &str| EventKind::SubFlow {
+                next: None,
+                params: Default::default(),
+                flowchart: String::new(),
+                entry_point: name.into(),
+            };
+            let read = flows::running(chart, READ)[0] as usize;
+            let read = chart.push(chart.events[read].kind.clone());
+            chart.link(Link::Next(read), None)?;
+            let top = chart.push(call("FakeBack"));
+            chart.link(Link::Next(top), Some(read))?;
+            chart.add_entry("FakeTop", top)?;
+            let back = chart.push(call("FakeTop"));
+            chart.add_entry("FakeBack", back)?;
+            Ok(())
+        })
+        .unwrap();
+        let sign = Sign {
+            row: "FakeRow".into(),
+            ..signs[0].clone()
+        };
+        let plan = plan(&romfs, &rewrites, &events, &[sign]).unwrap();
+        let copies = &plan[WOOD.get()];
+        assert_eq!(copies.len(), 2);
+        for (_, onward) in copies.iter().flat_map(|c| &c.calls) {
+            assert!(copies.iter().any(|c| c.name == *onward), "no {onward}");
+        }
+    }
 }

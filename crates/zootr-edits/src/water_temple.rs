@@ -18,7 +18,7 @@
 //! The child lake places the same wall over the same spot. It stays: there's
 //! no door to reach there, and no Iron Boots for a child to swim down with.
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use oot_api::Placement;
 use ounce_formats::Byml;
 
@@ -42,6 +42,15 @@ pub fn open(root: &mut Byml, randomized: bool) -> Result<bool> {
         return Ok(true);
     }
     Ok(false)
+}
+
+/// Fails unless [`open`] found the wall once in a randomizer's maps.
+pub fn check_banc(n: usize) -> Result<()> {
+    ensure!(
+        n == 1,
+        "{n} walls taken off the Water Temple's mouth, not 1"
+    );
+    Ok(())
 }
 
 #[cfg(test)]
@@ -83,6 +92,19 @@ mod tests {
         assert_eq!(wall(&root), game, "a Vanilla+ game's wall moved");
         assert!(open(&mut root, true).unwrap());
         assert_eq!(wall(&root), Some(NEVER.into()));
+    }
+
+    #[test]
+    fn the_maps_hold_one_wall_to_take_out() {
+        let Some(romfs) = dev_dump() else { return };
+        let files = crate::checks::banc_files(&romfs).unwrap();
+        let mut n = 0;
+        for (_, doc) in crate::checks::load_bancs(&romfs, files) {
+            let mut root = std::sync::Arc::unwrap_or_clone(doc.unwrap()).root;
+            n += usize::from(open(&mut root, true).unwrap());
+        }
+        check_banc(n).unwrap();
+        assert!(check_banc(0).is_err());
     }
 
     #[test]

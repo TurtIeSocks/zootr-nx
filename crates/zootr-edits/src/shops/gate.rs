@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
@@ -36,37 +36,43 @@ pub fn exps() -> Vec<(String, Vec<Op>)> {
 
 /// Gate every shield and tunic entry in every keeper's goods. A check slot
 /// is left alone: `shops::write`, which runs first, has its entry name its
-/// stand-in.
+/// stand-in. Fails when the keepers no longer sell one of [`GATED`].
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let slots = slots(romfs)?;
     let keepers: BTreeSet<&String> = slots.iter().flat_map(|s| &s.keepers).collect();
     let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
+    let mut found: BTreeSet<&ItemName> = BTreeSet::new();
     for keeper in keepers {
         let pack = ActorPack::load(romfs, keeper)?;
         for param in pack.files().into_iter().filter(|f| f.ends_with(&suffix)) {
             let data = pack.raw(&param).context("a listed file")?;
-            if gated(data)?.is_none() {
+            let Some((_, sold)) = gated(data)? else {
                 continue;
-            }
+            };
+            found.extend(sold);
             builder
                 .edit_param(&[keeper], &param, |data| {
-                    Ok(gated(data)?.unwrap_or_else(|| data.to_vec()))
+                    Ok(gated(data)?.map_or_else(|| data.to_vec(), |(new, _)| new))
                 })
                 .with_context(|| format!("{keeper}'s gated goods"))?;
         }
     }
+    let missing: Vec<_> = (GATED.iter())
+        .filter(|(shop, _)| !found.contains(shop))
+        .collect();
+    ensure!(missing.is_empty(), "no keeper sells {missing:?} to gate");
     Ok(())
 }
 
 /// A shop param with each shield and tunic entry released by its item's
-/// BoolExp. `None` when it sells none.
-fn gated(data: &[u8]) -> Result<Option<Vec<u8>>> {
+/// BoolExp, and the goods so released. `None` when it sells none.
+fn gated(data: &[u8]) -> Result<Option<(Vec<u8>, Vec<&'static ItemName>)>> {
     let mut doc = BymlDoc::parse(data)?;
     let root = doc.root.as_mut_map()?;
     let list = (root.get_mut(field::GOODS_LIST.get()))
         .context("a shop param without goods")?
         .as_mut_array()?;
-    let mut any = false;
+    let mut sold = Vec::new();
     for entry in list {
         let entry = entry.as_mut_map()?;
         let goods = (entry.get(field::ACTOR.get()))
@@ -75,7 +81,7 @@ fn gated(data: &[u8]) -> Result<Option<Vec<u8>>> {
         let item = GATED
             .iter()
             .find(|(shop, _)| goods.as_deref().and_then(ounce_romfs::actor_of) == Some(shop.get()));
-        let Some((_, item)) = item else { continue };
+        let Some(&(shop, item)) = item else { continue };
         let mut release = BymlMap::default();
         release.insert(
             field::IS_CHECK_RELEASE_GAME_DATA.to_string().into(),
@@ -86,9 +92,9 @@ fn gated(data: &[u8]) -> Result<Option<Vec<u8>>> {
             Byml::String(exp(item).into()),
         );
         entry.insert(entry::RELEASE.to_string().into(), Byml::Map(release));
-        any = true;
+        sold.push(shop);
     }
-    Ok(any.then(|| doc.to_binary()))
+    Ok((!sold.is_empty()).then(|| (doc.to_binary(), sold)))
 }
 
 #[cfg(test)]

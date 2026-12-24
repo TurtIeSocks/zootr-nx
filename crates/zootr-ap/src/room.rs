@@ -327,12 +327,18 @@ impl Room {
             log,
             on: None,
         };
-        if let Err(e) = room.wait_listening(Duration::from_secs(90)) {
-            room.stop().ok();
+        room.settle(home)
+    }
+
+    /// The room, once its server listens and its file is kept. A server
+    /// that can't be both is stopped.
+    fn settle(self, home: &Path) -> Result<Self> {
+        let listening = self.wait_listening(Duration::from_secs(90));
+        if let Err(e) = listening.and_then(|()| self.save(home)) {
+            self.stop().ok();
             return Err(e);
         }
-        room.save(home)?;
-        Ok(room)
+        Ok(self)
     }
 
     fn wait_listening(&self, limit: Duration) -> Result<()> {
@@ -619,6 +625,31 @@ mod tests {
     fn another_program_s_process_isnt_the_server() {
         let home = scratch::dir("zootr-pid");
         assert!(!room(&home, std::process::id()).running().unwrap());
+    }
+
+    /// A room nothing records would be left running with no way to it.
+    #[cfg(unix)]
+    #[test]
+    fn a_server_whose_room_file_wont_save_is_stopped() {
+        use std::os::unix::process::CommandExt;
+        let home = scratch::dir("zootr-unsaved");
+        std::fs::create_dir_all(state(&home)).unwrap();
+        let mut room = room(&home, 0);
+        std::fs::write(&room.log, LISTENING).unwrap();
+        // The shell's arguments name the multiworld, as the server's do.
+        let mut child = Command::new("sh")
+            .args(["-c", "sleep 30; :", "sh"])
+            .arg(&room.generated.multi)
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        room.pid = child.id();
+        assert!(room.settle(&home).is_err());
+        let start = Instant::now();
+        while child.try_wait().unwrap().is_none() {
+            assert!(start.elapsed() < Duration::from_secs(10), "it runs on");
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 
     #[test]

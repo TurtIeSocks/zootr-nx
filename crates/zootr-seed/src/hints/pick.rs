@@ -27,8 +27,8 @@ pub struct Pick<'a> {
     pub spots: &'a [Spot],
     /// Every item a rule names (`World::items`).
     pub wanted: &'a BTreeSet<&'a str>,
-    /// The items a [`super::Dedicated`] hint already names.
-    pub named: &'a BTreeSet<&'a ItemName>,
+    /// The checks a [`super::Dedicated`] hint already names.
+    pub named: &'a BTreeSet<u64>,
     /// How many stones name a barren area.
     pub barren: usize,
     /// The entrance hints the stones tell too ([`super::door::drawn`]).
@@ -62,11 +62,12 @@ impl Pick<'_> {
             hints.extend(drawn);
             Rng::new(self.seed ^ JOIN).shuffle(&mut hints);
         }
-        settled(romfs, hints)
+        settled(romfs, &hints)
     }
 
-    /// Up to `most` item hints, no two saying the same thing and none
-    /// naming an area of `barren`. `areas` is each spot's area.
+    /// Up to `most` item hints, no two saying the same thing, none saying
+    /// what a dedicated hint does and none naming an area of `barren`.
+    /// `areas` is each spot's area.
     fn items(
         &self,
         areas: &HashMap<u64, String>,
@@ -74,35 +75,40 @@ impl Pick<'_> {
         barren: &BTreeSet<String>,
         most: usize,
     ) -> Vec<Hint> {
+        let of = |s: &Spot| {
+            let area = areas.get(&s.hash).unwrap_or(&s.area).clone();
+            let name = area_name(&area);
+            (area, name)
+        };
+        let at = |s: &'_ Spot| match self.clarity {
+            HintClarity::Place => place_of(s).to_owned(),
+            HintClarity::Area => String::new(),
+        };
+        // What the dedicated hints say is no news from a stone.
+        let mut said: BTreeSet<(&str, String, String)> = (self.spots.iter())
+            .filter(|s| self.named.contains(&s.hash))
+            .map(|s| (s.item_name.as_str(), of(s).1, at(s)))
+            .collect();
         let mut found: Vec<&Spot> = (self.spots.iter())
-            .filter(|s| self.draws(s) && !self.named.contains(&&ItemName::of(&s.item)))
+            .filter(|s| self.draws(s) && !self.named.contains(&s.hash))
             .collect();
         found.sort_by_key(|s| s.hash);
         Rng::new(self.seed ^ DRAW).shuffle(&mut found);
         if self.from == HintDistribution::TheWay {
             found.sort_by_key(|s| s.round.unwrap_or(u16::MAX));
         }
-        let mut said = BTreeSet::new();
         (found.into_iter())
             .filter_map(|s| {
-                let area = areas.get(&s.hash).unwrap_or(&s.area).clone();
-                let name = area_name(&area);
+                let ((area, name), at) = (of(s), at(s));
                 if barren.contains(&name) {
                     return None;
                 }
-                let at = match self.clarity {
-                    HintClarity::Place => place_of(s),
-                    HintClarity::Area => "",
-                };
-                let new = said.insert((s.item_name.as_str(), name, at));
+                let new = said.insert((s.item_name.as_str(), name, at.clone()));
                 new.then(|| Hint {
                     kind: Kind::Item,
-                    place: match at {
-                        "" => Place::Area(area),
-                        at => Place::Check {
-                            area,
-                            name: at.to_owned(),
-                        },
+                    place: match at.is_empty() {
+                        true => Place::Area(area),
+                        false => Place::Check { area, name: at },
                     },
                     item: Some(ItemName::of(&s.item)),
                     hash: Some(s.hash),
@@ -152,7 +158,7 @@ fn spoken(name: &str) -> &str {
 pub fn given(romfs: &Romfs, spots: &[Spot], hints: &[Hint]) -> Result<Vec<Hint>> {
     let areas = area::of_spots(romfs, spots)?;
     let own = |h: &Hint| h.hash.and_then(|hash| areas.get(&hash));
-    let hints = (hints.iter().cycle().take(STONES))
+    let hints: Vec<Hint> = (hints.iter())
         .map(|h| match own(h) {
             Some(area) => Hint {
                 place: Place::Area(area.clone()),
@@ -161,11 +167,13 @@ pub fn given(romfs: &Romfs, spots: &[Spot], hints: &[Hint]) -> Result<Vec<Hint>>
             None => h.clone(),
         })
         .collect();
-    settled(romfs, hints)
+    settled(romfs, &hints)
 }
 
-/// `hints`, one for each stone, moved [`apart`] from the stones' own areas.
-fn settled(romfs: &Romfs, mut hints: Vec<Hint>) -> Result<Vec<Hint>> {
+/// `hints`, repeated to one for each stone, then moved [`apart`] from the
+/// stones' own areas.
+fn settled(romfs: &Romfs, hints: &[Hint]) -> Result<Vec<Hint>> {
+    let mut hints: Vec<Hint> = hints.iter().cycle().take(STONES).cloned().collect();
     if !hints.is_empty() {
         apart(&mut hints, &area::of_stones(romfs, &super::names(romfs)?)?);
     }
@@ -173,14 +181,13 @@ fn settled(romfs: &Romfs, mut hints: Vec<Hint>) -> Result<Vec<Hint>> {
 }
 
 /// Swap `hints` until no stone reads one naming the area it stands in:
-/// Link is there already. `stones` is each stone's area, in order. Each
+/// Link is there already. `stones` is each stone's areas, in order. Each
 /// clash trades with the nearest stone that leaves neither clashing, so
 /// the rest keep their order. One only stays when the other hints and the
 /// other stones are all of that area too, which no order mends.
-fn apart(hints: &mut [Hint], stones: &[Option<String>]) {
+fn apart(hints: &mut [Hint], stones: &[BTreeSet<String>]) {
     let len = hints.len().min(stones.len());
-    let clash =
-        |h: &Hint, at: usize| stones[at].is_some() && h.place.area() == stones[at].as_deref();
+    let clash = |h: &Hint, at: usize| h.place.area().is_some_and(|a| stones[at].contains(a));
     for at in 0..len {
         if !clash(&hints[at], at) {
             continue;
@@ -198,7 +205,7 @@ fn apart(hints: &mut [Hint], stones: &[Option<String>]) {
 pub(super) mod tests {
     use super::*;
     use crate::generate::Report;
-    use crate::known::item;
+    use crate::known::{item, map};
     use crate::settings::{DungeonEntrances, Setting, StoneHints, favorites};
     use scratch::Scratch;
 
@@ -222,7 +229,7 @@ pub(super) mod tests {
     fn pick<'a>(
         spots: &'a [Spot],
         wanted: &'a BTreeSet<&'a str>,
-        named: &'a BTreeSet<&'a ItemName>,
+        named: &'a BTreeSet<u64>,
     ) -> Pick<'a> {
         Pick {
             spots,
@@ -233,6 +240,79 @@ pub(super) mod tests {
             from: HintDistribution::Needed,
             clarity: HintClarity::Area,
             seed: 7,
+        }
+    }
+
+    /// A dedicated hint names one copy, so the stones may name another,
+    /// where that says something new.
+    #[test]
+    fn a_stone_names_the_copy_no_dedicated_hint_named() {
+        needs_names!();
+        let hook = item::HOOKSHOT.get();
+        let near = spot(3, "Area1", hook);
+        let spots = [spot(1, "Area1", hook), spot(2, "Area2", hook), near];
+        let on = crate::settings::Words::of([Setting::DampesDiary]);
+        let lines = crate::progressive::Lines::default();
+        let answered = crate::hints::dedicated(&spots, &on, None, &[], lines);
+        let (wanted, said) = (BTreeSet::from([hook]), crate::hints::named(&answered));
+        let hints = items(&pick(&spots, &wanted, &said));
+        assert_eq!(hints.iter().map(|h| h.hash).collect::<Vec<_>>(), [Some(2)]);
+    }
+
+    /// One stone stands in the Lost Woods' maps and in Kokiri Forest's, so
+    /// it names neither.
+    #[test]
+    fn a_stone_two_areas_place_names_neither() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let names = crate::hints::names(&romfs).unwrap();
+        let pins = crate::map::pins::stones(&romfs, &HashMap::new()).unwrap();
+        let in_both = |name: &String| {
+            [map::LOST_WOOD, map::KOKIRI_FOREST]
+                .iter()
+                .all(|a| pins.iter().any(|p| p.name == *name && **a == *p.area))
+        };
+        let at = names.iter().position(in_both).unwrap();
+        for area in [map::LOST_WOOD, map::KOKIRI_FOREST] {
+            let hint = |area: String| Hint {
+                kind: Kind::Barren,
+                place: Place::Area(area),
+                item: None,
+                hash: None,
+            };
+            let mut hints: Vec<Hint> = (0..STONES).map(|n| hint(format!("Fake{n}"))).collect();
+            hints[at] = hint(area.to_string());
+            let said = given(&romfs, &[], &hints).unwrap();
+            assert_ne!(said[at].place.area(), Some(area.get()), "{}", names[at]);
+        }
+    }
+
+    /// The stones are all filled before they're kept apart, so with two
+    /// door hints the ones that repeat keep out of their stone's area too.
+    #[test]
+    fn a_seed_with_only_door_hints_fills_every_stone() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let areas = area::of_stones(&romfs, &crate::hints::names(&romfs).unwrap()).unwrap();
+        // Repeated, the first hint falls on every other stone from here.
+        let near = (2..STONES).step_by(2).find_map(|at| areas[at].first());
+        let door = |area: &str| Hint {
+            kind: Kind::Door,
+            place: Place::Area(area.into()),
+            item: None,
+            hash: None,
+        };
+        let (wanted, none) = (BTreeSet::new(), BTreeSet::new());
+        let asked = Pick {
+            doors: vec![door(near.unwrap()), door("FakeHill")],
+            ..pick(&[], &wanted, &none)
+        };
+        let hints = asked.stones(&romfs, str::to_owned).unwrap();
+        assert_eq!(hints.len(), STONES);
+        for (at, (hint, areas)) in hints.iter().zip(&areas).enumerate() {
+            assert!(!areas.contains(hint.place.area().unwrap()), "stone {at}");
         }
     }
 
@@ -259,8 +339,8 @@ pub(super) mod tests {
         assert!(hints.iter().all(|h| h.hash.is_some_and(|h| h % 2 == 0)));
         assert_eq!(hints, items(&asked));
         assert_ne!(hints, items(&Pick { seed: 8, ..asked }));
-        // An item a dedicated hint already named stays off the stones.
-        let named = BTreeSet::from([item::HOOKSHOT]);
+        // A check a dedicated hint already named stays off the stones.
+        let named = (0..60).collect();
         assert!(items(&pick(&spots, &wanted, &named)).is_empty());
     }
 
@@ -419,10 +499,10 @@ pub(super) mod tests {
             item: Some(ItemName::of("Item_A")),
             hash: None,
         };
-        let at = |areas: &[&str]| -> Vec<Option<String>> {
-            areas.iter().map(|a| Some((*a).to_owned())).collect()
+        let at = |areas: &[&str]| -> Vec<BTreeSet<String>> {
+            areas.iter().map(|a| [(*a).to_owned()].into()).collect()
         };
-        let moved = |hints: &[&str], stones: &[Option<String>]| -> Vec<String> {
+        let moved = |hints: &[&str], stones: &[BTreeSet<String>]| -> Vec<String> {
             let mut hints: Vec<Hint> = hints.iter().map(|a| hint(a)).collect();
             apart(&mut hints, stones);
             (hints.iter())
@@ -440,7 +520,10 @@ pub(super) mod tests {
             ["B", "C", "A", "A"]
         );
         // A stone no map places clashes with nothing.
-        assert_eq!(moved(&["A", "B"], &[None, None]), ["A", "B"]);
+        assert_eq!(
+            moved(&["A", "B"], &[BTreeSet::new(), BTreeSet::new()]),
+            ["A", "B"]
+        );
         // Nothing else to say: it stays.
         assert_eq!(moved(&["A", "A"], &at(&["A", "X"])), ["A", "A"]);
         // A way stands in the area it leads out of.
@@ -549,8 +632,8 @@ pub(super) mod tests {
         let names: Vec<String> = report.stones.iter().map(|s| s.name.clone()).collect();
         let at = area::of_stones(romfs, &names).unwrap();
         for (s, here) in report.stones.iter().zip(&at) {
-            assert!(here.is_some(), "{} stands nowhere", s.name);
-            assert_ne!(here.as_deref(), Some(s.area.as_str()), "{s:?}");
+            assert!(!here.is_empty(), "{} stands nowhere", s.name);
+            assert!(!here.contains(&s.area), "{s:?}");
         }
     }
 

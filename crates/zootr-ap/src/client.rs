@@ -6,9 +6,10 @@
 //! against a fake in tests.
 
 use std::collections::{BTreeSet, HashMap};
+use std::fmt;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context, Result, ensure};
 use archipelago_rs::{self as ap, ClientStatus, ConnectionOptions, ConnectionState, ItemHandling};
@@ -126,8 +127,10 @@ struct Kept {
     notices: Notices,
     deaths: Deaths,
     troubles: Troubles,
-    /// The room's deaths, not yet told from our own.
-    heard: Vec<Death>,
+    /// The room's deaths, each with its time, not yet told from our own.
+    heard: Vec<(SystemTime, Death)>,
+    /// When we sent Link's last death, to know it when it comes back.
+    sent: Option<SystemTime>,
 }
 
 /// Give Link the next received item, if he's in play and one is left:
@@ -204,13 +207,34 @@ fn give_one(
     gave.is_some()
 }
 
+/// Whether a death the room tells of is the one we `sent`, come back: our
+/// alias, at our time. The room keeps the time to the second.
+fn own_death(source: &str, at: SystemTime, me: &str, sent: Option<SystemTime>) -> bool {
+    let near = |sent| {
+        let apart = at.duration_since(sent).unwrap_or_else(|e| e.duration());
+        apart <= Duration::from_secs(1)
+    };
+    source == me && sent.is_some_and(near)
+}
+
 /// Where and as whom to connect.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Room {
     /// `host[:port]` or a `ws://`/`wss://` url.
     pub server: String,
     pub slot: String,
     pub password: Option<String>,
+}
+
+/// As derived, but for the password.
+impl fmt::Debug for Room {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.debug_struct("Room")
+            .field("server", &self.server)
+            .field("slot", &self.slot)
+            .field("password", &self.password.as_ref().map(|_| "***"))
+            .finish()
+    }
 }
 
 impl Room {
@@ -363,8 +387,13 @@ fn session(
                     next_look = Instant::now();
                 }
                 ap::Event::Print(ap::Print::ItemSend { item, .. }) => printed.push(item),
-                ap::Event::DeathLink { source, cause, .. } if book.death_link => {
-                    kept.heard.push(Death { source, cause });
+                ap::Event::DeathLink {
+                    source,
+                    cause,
+                    time,
+                    ..
+                } if book.death_link => {
+                    kept.heard.push((time, Death { source, cause }));
                     next_look = Instant::now();
                 }
                 _ => {}
@@ -391,8 +420,9 @@ fn session(
                 if book.death_link {
                     // The room's own bounce comes back to us too.
                     let me = client.this_player().alias().to_string();
-                    (kept.heard.drain(..).filter(|d| d.source != me))
-                        .for_each(|d| kept.deaths.hold(d));
+                    (kept.heard.drain(..))
+                        .filter(|(at, d)| !own_death(&d.source, *at, &me, kept.sent))
+                        .for_each(|(_, d)| kept.deaths.hold(d));
                     // A game that can't be read has said so already.
                     if kept.troubles.reachable() {
                         death_link(client, game, kept, &me, note);
@@ -479,7 +509,11 @@ fn death_link(
     let look = kept.deaths.look(game);
     let said = match kept.troubles.take(Source::Death, look, note).flatten() {
         Some(Done::Died) => {
-            let options = ap::DeathLinkOptions::new().cause(format!("{me} died."));
+            let now = SystemTime::now();
+            let options = ap::DeathLinkOptions::new()
+                .cause(format!("{me} died."))
+                .time(now);
+            kept.sent = Some(now);
             let sent = client.death_link(options).map_err(Into::into);
             (kept.troubles)
                 .take(Source::DeathSent, sent, note)
@@ -910,5 +944,29 @@ mod tests {
             game.given.sort();
             assert_eq!(game.given, held, "what {} holds for it", other.slot);
         }
+    }
+
+    #[test]
+    fn only_the_death_we_sent_comes_back_as_our_own() {
+        let sent = SystemTime::now();
+        let own = |source, at| own_death(source, at, "FakeSlot", Some(sent));
+        // The room keeps the time to the second.
+        assert!(own("FakeSlot", sent + Duration::from_millis(500)));
+        assert!(own("FakeSlot", sent - Duration::from_millis(500)));
+        let later = sent + Duration::from_secs(3);
+        assert!(!own("FakeSlot", later), "a namesake's");
+        assert!(!own("Fake2", sent));
+        assert!(!own_death("FakeSlot", sent, "FakeSlot", None));
+    }
+
+    #[test]
+    fn a_room_printed_for_debugging_hides_its_password() {
+        let room = Room {
+            server: "localhost".into(),
+            slot: "FakeSlot".into(),
+            password: Some("FakeSecret".into()),
+        };
+        let shown = format!("{room:?}");
+        assert!(!shown.contains("FakeSecret"), "{shown}");
     }
 }

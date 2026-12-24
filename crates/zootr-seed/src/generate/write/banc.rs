@@ -52,6 +52,8 @@ pub(super) struct Banc<'p, 'a> {
     /// The carpenters' bridge actors placed, to check once at the end.
     valley: usize,
     thawed: usize,
+    /// The walls taken off the Water Temple's mouth, to check likewise.
+    mouths: usize,
     found: HashSet<u64>,
     actors: usize,
     spots: Vec<Spot>,
@@ -123,6 +125,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             changed_maps: Vec::new(),
             valley: 0,
             thawed: 0,
+            mouths: 0,
             found: HashSet::new(),
             actors: 0,
             spots: Vec::new(),
@@ -197,7 +200,9 @@ impl<'p, 'a> Banc<'p, 'a> {
         changed.extend(enemies::shuffle::place(root, &parts.enemies)?);
         // The wall over the temple's mouth, so the entrance is reachable the
         // way its logic rule already says it is (`water_temple`).
-        edited |= water_temple::open(root, new_game.randomized)?;
+        let opened = water_temple::open(root, new_game.randomized)?;
+        self.mouths += usize::from(opened);
+        edited |= opened;
         edited |= crate::masks::shut(root, new_game)?;
         // Before the door rewrite, which moves this door's block when it's shuffled.
         edited |= new_game.randomized && goron_door::place(root)?;
@@ -277,6 +282,9 @@ impl<'p, 'a> Banc<'p, 'a> {
         }
         if parts.new_game.on.has(Setting::ZorasDomainThawed) {
             crate::thaw::check_banc(self.thawed)?;
+        }
+        if parts.new_game.randomized {
+            water_temple::check_banc(self.mouths)?;
         }
         let shuffle = entrances::Shuffle::of(parts.new_game);
         if shuffle.bosses || shuffle.interiors || shuffle.grottos || adult_jabu != AdultJabu::Off {
