@@ -151,12 +151,18 @@ fn drawn(gift: &Gift) -> Option<&'static (&'static FlowName, &'static ActorName,
     (DRAWN.iter()).find(|(by, ..)| gift.caller() == Some(by.get()) || gift.flow == *by)
 }
 
+/// Whether `item` from `giver` comes in a scene of its own: a song, or a
+/// Great Fairy's gift.
+fn plays_a_scene(item: &str, giver: &str) -> bool {
+    item.starts_with(item::MELODY_FIRE_BOLERO.stem()) || giver.contains("Great Fairy")
+}
+
 impl Planner<'_> {
     pub(super) fn gift(&mut self, gift: &Gift) -> Result<(Trigger, Option<bool>)> {
         if let Some(&(_, giver, button)) = drawn(gift) {
             return self.talk(gift, giver, Some(button));
         }
-        if gift.item.starts_with("Item_Melody_") || gift.giver.contains("Great Fairy") {
+        if plays_a_scene(gift.item, gift.giver) {
             return self.play(gift);
         }
         let kind = (gift.setting == Some(DungeonRewards::Anywhere.at()))
@@ -403,9 +409,7 @@ mod tests {
     use zootr_game::known::{map, scene};
 
     fn songs_and_fairies(planned: &[Planned]) -> Vec<&Planned> {
-        let of = |p: &&Planned| {
-            p.spot.vanilla.starts_with("Item_Melody_") || p.spot.holder.contains("Great Fairy")
-        };
+        let of = |p: &&Planned| plays_a_scene(&p.spot.vanilla, &p.spot.holder);
         planned.iter().filter(of).collect()
     }
 
