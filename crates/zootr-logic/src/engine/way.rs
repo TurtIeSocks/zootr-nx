@@ -31,15 +31,17 @@ impl Graph {
     /// warp lands at, and the start when it's inside. A way in Link
     /// doesn't reach (`seen`) weighs more than any way from one he does.
     /// Only edges with both ends inside count, so no warp is ever a step.
+    /// It never starts at or crosses a place Link can't ever reach (`ever`).
     pub fn way_in(
         &self,
         have: &Have,
         hash: u64,
         inside: &dyn Fn(usize) -> bool,
         seen: &[bool],
+        ever: &[bool],
     ) -> Option<(usize, Vec<usize>)> {
-        let within = |e: &Edge| e.from.is_some_and(inside) && inside(e.to);
-        self.to_check(have, hash, &self.doors(inside, seen), &within)
+        let within = |e: &Edge| e.from.is_some_and(inside) && inside(e.to) && ever[e.to];
+        self.to_check(have, hash, &self.doors(inside, seen, ever), &within)
     }
 
     /// [`Graph::way_in`] to the source `source` (a flag's, or an item's)
@@ -51,22 +53,30 @@ impl Graph {
         source: usize,
         inside: &dyn Fn(usize) -> bool,
         seen: &[bool],
+        ever: &[bool],
     ) -> Option<Vec<usize>> {
         let s = &self.sources[source];
         let targets: Vec<(usize, &Need)> = s.places.iter().map(|&p| (p, &s.need)).collect();
-        let within = |e: &Edge| e.from.is_some_and(inside) && inside(e.to);
-        (self.search(have, &targets, &self.doors(inside, seen), &within)).map(|(_, edges)| edges)
+        let within = |e: &Edge| e.from.is_some_and(inside) && inside(e.to) && ever[e.to];
+        (self.search(have, &targets, &self.doors(inside, seen, ever), &within))
+            .map(|(_, edges)| edges)
     }
 
     /// The ways into the places `inside` keeps: the places an edge from
     /// outside or a warp lands at, and the start when it's inside, each
     /// with what starting there costs. A way in Link doesn't reach (`seen`)
     /// weighs more than any way from one he does.
-    fn doors(&self, inside: &dyn Fn(usize) -> bool, seen: &[bool]) -> Vec<(usize, u32)> {
+    fn doors(
+        &self,
+        inside: &dyn Fn(usize) -> bool,
+        seen: &[bool],
+        ever: &[bool],
+    ) -> Vec<(usize, u32)> {
         let mut doors: Vec<usize> = (self.edges.iter())
             .filter(|e| inside(e.to) && e.from.is_none_or(|f| !inside(f)))
             .map(|e| e.to)
             .chain(Some(self.start).filter(|&s| inside(s)))
+            .filter(|&p| ever[p])
             .collect();
         doors.sort_unstable();
         doors.dedup();
@@ -186,6 +196,7 @@ mod tests {
                 hash: 1,
                 place: 3,
                 need: Need::Always,
+                words: None,
             }],
             ..Default::default()
         }
@@ -215,12 +226,12 @@ mod tests {
         // The shortcut's door at 3 is one he doesn't reach yet.
         let seen = [true, true, true, false];
         assert_eq!(
-            world.way_in(&Have::default(), 1, &area, &seen),
+            world.way_in(&Have::default(), 1, &area, &seen, &[true; 4]),
             Some((0, vec![2])),
             "from the door at 2, not the start"
         );
         assert_eq!(
-            world.way_in(&Have::default(), 1, &area, &[true; 4]),
+            world.way_in(&Have::default(), 1, &area, &[true; 4], &[true; 4]),
             Some((0, vec![])),
             "the shortcut's door, once he reaches it"
         );
@@ -232,7 +243,7 @@ mod tests {
         world.edges[2].need = item(A);
         let seen = [true, true, true, false];
         assert_eq!(
-            world.way_in(&Have::default(), 1, &area, &seen),
+            world.way_in(&Have::default(), 1, &area, &seen, &[true; 4]),
             Some((0, vec![2])),
             "the step that says what he lacks, not the door past it"
         );
@@ -248,8 +259,25 @@ mod tests {
             need: Need::Always,
             words: None,
         });
-        let way = world.way_in(&Have::default(), 1, &area, &[true; 4]);
+        let way = world.way_in(&Have::default(), 1, &area, &[true; 4], &[true; 4]);
         assert_eq!(way, Some((0, vec![])), "it lands at the check");
+    }
+
+    /// The basement of the Forest Temple was once told by the child's copy
+    /// of its rooms, past a door only the adult opens.
+    #[test]
+    fn a_way_in_an_area_keeps_to_places_link_can_reach() {
+        let mut world = world();
+        // The check's copy in the shut room, and a way on from there.
+        world.places.push(("FakeShut".into(), Era::Child));
+        world.edges[2].need = item(A);
+        world.edges.push(edge(0, 4, Need::Flag(FLAG.into())));
+        world.edges.push(edge(4, 3, Need::Always));
+        world.locations.push(at(1, 4, Need::Always));
+        let seen = [true, true, true, false, false];
+        let way = |ever| world.way_in(&Have::default(), 1, &area, &seen, ever);
+        assert_eq!(way(&[true, true, true, true, false]), Some((0, vec![2])));
+        assert_eq!(way(&[true, true, false, false, true]), Some((1, vec![])));
     }
 
     /// An edge asks its need of Link as he stands where it starts.

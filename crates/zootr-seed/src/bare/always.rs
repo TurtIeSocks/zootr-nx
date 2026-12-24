@@ -124,6 +124,7 @@ mod tests {
             hash,
             place: 1,
             need,
+            words: None,
         };
         let rock = Need::Items {
             actors: vec!["Item_FakeHammer".into()],

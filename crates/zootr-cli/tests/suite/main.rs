@@ -3,6 +3,7 @@
 
 mod archipelago;
 mod benches;
+mod cards;
 mod gates;
 mod keys;
 mod mods;

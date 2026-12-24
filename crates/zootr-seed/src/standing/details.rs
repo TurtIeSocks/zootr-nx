@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::{Age, Standing};
 use crate::logic::Source;
-use crate::rules::Need;
+use crate::rules::{Expr, Need};
 use crate::world::Era;
 
 /// What a check takes.
@@ -31,7 +31,7 @@ pub struct NeedStep {
     /// check's own rule, `to` alone for its area's door.
     pub from: Option<String>,
     pub to: Option<String>,
-    /// Its rule in its rule file's words.
+    /// Its rule in its rule file's words, then what else logic asks there.
     pub words: String,
     /// Whether Link meets it.
     pub met: bool,
@@ -88,10 +88,16 @@ impl Standing {
             .map(|l| areas[l.place].as_str())
             .collect();
         let inside = |p: usize| homes.contains(&areas[p].as_str());
-        let path = world.way_in(&self.open, hash, &inside, &self.open_seen);
+        let (open, seen, ever_seen) = (&self.open, &self.open_seen, &self.ever);
+        let path = world.way_in(open, hash, &inside, seen, ever_seen);
         let first = path
             .as_ref()
             .map_or_else(|| ever(eras[0]), |(l, _)| Some(&world.locations[*l]));
+        // Each age's copy: the one the way leads to, at its age.
+        let copy = |era: Era| {
+            let led = first.filter(|l| world.places[l.place].1 == era);
+            led.or_else(|| ever(era))
+        };
         let mut steps: Vec<(NeedStep, Option<&Need>)> = Vec::new();
         // Its area's door, by the age of the copy its way leads to, unless
         // that age spawns there.
@@ -117,7 +123,8 @@ impl Standing {
         let edge_step = |e: usize, flag: Option<&String>| {
             let edge = &world.edges[e];
             let era = world.places[edge.to].1;
-            let said = words.said(edge.words.as_ref(), &edge.need, &[era])?;
+            let own = (edge.words.as_ref()).map(|w| words.at_water(w, &world.places[edge.to].0));
+            let said = words.said(&[(own.as_ref(), &edge.need, era)])?;
             let step = NeedStep {
                 from: edge.from.map(|f| words.place(&world.places[f].0)),
                 to: Some(words.place(&world.places[edge.to].0)),
@@ -147,7 +154,7 @@ impl Standing {
             let name = Some(&source.name);
             let homes: Vec<&str> = (source.places.iter()).map(|&p| areas[p].as_str()).collect();
             let home = |p: usize| homes.contains(&areas[p].as_str());
-            let way = world.way_to_source(&self.open, at, &home, &self.open_seen);
+            let way = world.way_to_source(open, at, &home, seen, ever_seen);
             let way = way.unwrap_or_default();
             for &e in &way {
                 steps.extend(edge_step(e, name));
@@ -160,7 +167,8 @@ impl Standing {
             let era = world.places[place].1;
             let step = NeedStep {
                 to: Some(words.place(&world.places[place].0)),
-                words: (words.said(None, &source.need, &[era])).unwrap_or_else(|| "nothing".into()),
+                words: (words.said(&[(None, &source.need, era)]))
+                    .unwrap_or_else(|| "nothing".into()),
                 met: source.need.met(&self.have, era),
                 items: words.actors(&source.need, era),
                 flag: name.cloned(),
@@ -168,16 +176,29 @@ impl Standing {
             };
             steps.push((step, Some(&source.need)));
         }
-        // The check's own rule, read across every age that gets it.
-        let rule = words.book().check(hash).map(|c| &c.needs);
-        if let Some(l) = first
-            && let Some(said) = words.said(rule, &l.need, &eras)
-        {
-            let met =
-                (eras.iter()).any(|&era| ever(era).is_some_and(|l| l.need.met(&self.have, era)));
-            let mut items: Vec<String> = (eras.iter())
-                .filter_map(|&era| Some(words.actors(&ever(era)?.need, era)))
-                .flatten()
+        // The check's own rule, read across every age that gets it, with
+        // what swaps its map in: the area's door is met by the plain one.
+        let copies: Vec<(Option<Expr>, Need, Era)> = (eras.iter())
+            .filter_map(|&era| Some((copy(era)?, era)))
+            .map(|(l, era)| {
+                let node = &world.places[l.place].0;
+                let own = (l.words.as_ref()).map(|w| words.at_water(w, node));
+                let need = match words.swapped_in(node) {
+                    Some(swap) => Need::All(vec![l.need.clone(), swap]),
+                    None => l.need.clone(),
+                };
+                (own, need, era)
+            })
+            .collect();
+        let rules: Vec<_> = (copies.iter())
+            .map(|(own, need, era)| (own.as_ref(), need, *era))
+            .collect();
+        if let Some(said) = words.said(&rules) {
+            let met = copies
+                .iter()
+                .any(|(_, need, era)| need.met(&self.have, *era));
+            let mut items: Vec<String> = (copies.iter())
+                .flat_map(|(_, need, era)| words.actors(need, *era))
                 .collect();
             items.sort();
             items.dedup();
@@ -197,7 +218,8 @@ impl Standing {
                         if step.reach {
                             return None;
                         }
-                        let need = need.or_else(|| ever(era).map(|l| &l.need))?;
+                        let own = || copies.iter().find(|(.., e)| *e == era);
+                        let need = need.or_else(|| own().map(|(_, need, _)| need))?;
                         words.items_at(need, era)
                     })
                     .collect(),

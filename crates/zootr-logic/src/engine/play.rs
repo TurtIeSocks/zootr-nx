@@ -264,6 +264,7 @@ mod tests {
                 hash: 1,
                 place: 0,
                 need: Need::Flag(flag.into()),
+                words: None,
             }],
             sources: vec![Source {
                 name: "Fake Room Unlocked".into(),
@@ -298,6 +299,7 @@ mod tests {
             hash,
             place,
             need: Need::Always,
+            words: None,
         };
         Graph {
             places: vec![
@@ -358,6 +360,7 @@ mod tests {
                     hash,
                     place,
                     need: Need::Always,
+                    words: None,
                 })
                 .collect(),
             start: 2,

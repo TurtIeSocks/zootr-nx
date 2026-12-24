@@ -30,6 +30,9 @@ pub struct Location {
     pub hash: u64,
     pub place: usize,
     pub need: Need,
+    /// The rule its rule file gives it there, as written: the check panel
+    /// reads it. `need` can ask more: keys, a price, what breaks a rock.
+    pub words: Option<Expr>,
 }
 
 /// An item Link gets outside the shuffle, or a flag he sets in a room.

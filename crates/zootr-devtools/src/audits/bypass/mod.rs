@@ -671,6 +671,7 @@ mod tests {
                 hash: 1,
                 place: 2,
                 need: Need::Always,
+                words: None,
             }],
             ..Default::default()
         }

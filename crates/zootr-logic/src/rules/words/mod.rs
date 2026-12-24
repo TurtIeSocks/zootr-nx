@@ -13,11 +13,13 @@ use super::{Book, Ctx, Expr, NEVER, Need, flag_hash, item};
 use crate::dungeon::Dungeon;
 use crate::known::ItemName;
 use crate::lang::{FLAG, SETTING};
+use crate::rule_shapes::ALWAYS;
 use crate::vocab::{Deed, Item};
 use crate::world::Era;
 use ounce_romfs::Romfs;
 
 mod places;
+mod said;
 
 pub use places::water_word;
 
@@ -324,35 +326,6 @@ impl Words {
         join(parts.collect(), if all { " and " } else { " or " })
     }
 
-    /// A path step's or a check's rule as the check panel says it: from its
-    /// rule file's own words when it has them (`words`), else `need` read
-    /// back, each room flag read as the rule that sets it and the parts
-    /// always met at every one of `eras` dropped. A soil's bean reads as
-    /// planted, since holding one doesn't meet it. None when nothing's left.
-    pub fn said(&self, words: Option<&Expr>, need: &Need, eras: &[Era]) -> Option<String> {
-        // Counted as open already, so each stays a word.
-        let beans = self.book.beans();
-        let mut soils: Vec<u32> = beans.filter_map(|b| flag_hash(&b.word())).collect();
-        if let Some(expr) = words {
-            let expr = self.open(expr, &mut soils);
-            return (self.prune(&expr, eras))
-                .and_then(|e| e.simplified())
-                .map(|e| self.spelled(&e));
-        }
-        let mut texts: Vec<(String, bool)> = Vec::new();
-        for &era in eras {
-            let need = self.open_need(need, era, &mut soils).in_era(era);
-            if matches!(need, Need::Always | Need::Never) {
-                continue;
-            }
-            let text = self.read(&need, self.forms(era, Say::Word));
-            if !texts.contains(&text) {
-                texts.push(text);
-            }
-        }
-        (!texts.is_empty()).then(|| join(texts, " or ").0)
-    }
-
     /// `need` at `era` as the items that meet it, by their game names: an
     /// `and` reads `+`. None when nothing could ever meet it there.
     pub fn items_at(&self, need: &Need, era: Era) -> Option<String> {
@@ -483,8 +456,7 @@ impl Words {
         let root = self.book.roots.contains(word);
         let named = (self.book.abilities.contains_key(word) && !root)
             || item::names(word)
-            || word.starts_with(FLAG)
-            || word.starts_with(BEAN);
+            || [FLAG, BEAN, WATER].iter().any(|p| word.starts_with(p));
         match say {
             Say::Word if !named => word.to_owned(),
             _ => self.label(word),
@@ -492,48 +464,16 @@ impl Words {
     }
 
     /// `expr` resolved and settled at `era`. A word the book can't resolve
-    /// reads as never.
+    /// reads as never. A water level asks nothing: a flag's rule names the
+    /// one it's set at, and Link brings the water there.
     fn need(&self, expr: &Expr, era: Era) -> Need {
-        (self.book.need(expr, &self.ctx))
+        let mut expr = expr.clone();
+        for word in expr.words_mut().filter(|w| w.starts_with(WATER)) {
+            *word = ALWAYS.to_owned();
+        }
+        (self.book.need(&expr, &self.ctx))
             .unwrap_or(Need::Never)
             .in_era(era)
-    }
-
-    /// `expr` without what's always met at every one of `eras` (None when
-    /// that's all of it), and without the `or` branches nothing could ever
-    /// open at any of them.
-    fn prune(&self, expr: &Expr, eras: &[Era]) -> Option<Expr> {
-        if eras.iter().all(|e| self.need(expr, *e) == Need::Always) {
-            return None;
-        }
-        let group = |parts: Vec<Expr>, all: bool| match parts.len() {
-            1 => parts.into_iter().next(),
-            _ if all => Some(Expr::All(parts)),
-            _ => Some(Expr::Any(parts)),
-        };
-        match expr {
-            Expr::Word(_) => Some(expr.clone()),
-            Expr::All(parts) => group(
-                parts.iter().filter_map(|p| self.prune(p, eras)).collect(),
-                true,
-            ),
-            Expr::Any(parts) => {
-                let open: Vec<Expr> = (parts.iter())
-                    .filter(|p| self.ever(p, eras))
-                    .filter_map(|p| self.prune(p, eras))
-                    .collect();
-                let needs: Vec<Vec<Need>> = (open.iter())
-                    .map(|p| eras.iter().map(|e| self.need(p, *e)).collect())
-                    .collect();
-                let open: Vec<Expr> = (kept(&needs, eras).into_iter())
-                    .map(|i| open[i].clone())
-                    .collect();
-                match open.is_empty() {
-                    true => Some(Expr::Word(NEVER.into())),
-                    false => group(open, false),
-                }
-            }
-        }
     }
 
     /// A word as a player says it: an item by its game name, an ability
@@ -724,36 +664,19 @@ fn title(words: &str) -> String {
     .join(" ")
 }
 
-/// Which branches of an `or` stay, by index, given each branch's need at
-/// each of `eras`: a branch goes when another one asks no more of Link at
-/// every era. `longshot` goes beside `hookshot`, since the Longshot's line
-/// holds the Hookshot. Of two that ask the same, the first stays.
-fn kept(needs: &[Vec<Need>], eras: &[Era]) -> Vec<usize> {
-    let implies = |i: usize, j: usize| {
-        (eras.iter().enumerate()).all(|(k, &era)| {
-            let both = Need::Any(vec![needs[i][k].clone(), needs[j][k].clone()]);
-            both.in_era(era) == needs[j][k]
-        })
-    };
-    let n = needs.len();
-    (0..n)
-        .filter(|&i| !(0..n).any(|j| j != i && implies(i, j) && (j < i || !implies(j, i))))
-        .collect()
-}
-
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::super::files::ABILITIES;
     use super::*;
 
-    fn items(actors: &[&str]) -> Need {
+    pub fn items(actors: &[&str]) -> Need {
         let actors = actors.iter().map(|a| (*a).to_owned()).collect();
         Need::Items { actors, count: 1 }
     }
 
     /// The words of `files`, each an ability file's path and text, with
     /// three items named.
-    fn words(files: &[(&str, &str)]) -> Words {
+    pub fn words(files: &[(&str, &str)]) -> Words {
         let named = [
             (Item::RocsFeather, "Roc's Feather"),
             (Item::HoverBoots, "Hover Boots"),
@@ -774,7 +697,7 @@ mod tests {
     fn reads(words: &Words, rule: &str) -> (String, String) {
         let expr = super::super::parse(rule).unwrap();
         let need = words.book.need(&expr, &words.ctx).unwrap();
-        let said = words.said(Some(&expr), &need, &[Era::Adult]).unwrap();
+        let said = words.said(&[(Some(&expr), &need, Era::Adult)]).unwrap();
         (said, words.texts(&[(&need, Era::Adult)]).0)
     }
 
@@ -782,7 +705,7 @@ mod tests {
         (needs.to_owned(), spoiler.to_owned())
     }
 
-    const ITEMS: &str = "jump = \"item:rocs-feather\"
+    pub const ITEMS: &str = "jump = \"item:rocs-feather\"
 hover-boots = \"adult and item:hover-boots\"
 bow = \"adult and item:bow\"
 ";
@@ -902,25 +825,6 @@ bow = \"adult and item:bow\"
         assert!(take(&mut parts, &form, true));
         assert_eq!(parts, vec![items(&["FakeHammer"])]);
         assert!(!take(&mut vec![lens], &form, true));
-    }
-
-    #[test]
-    fn an_or_drops_a_branch_another_one_asks_less_than() {
-        let line = |count| Need::Items {
-            actors: vec!["FakeHook".into(), "FakeLongHook".into()],
-            count,
-        };
-        let eras = [Era::Adult];
-        let needs = vec![vec![line(1)], vec![line(2)], vec![items(&["FakeBow"])]];
-        assert_eq!(kept(&needs, &eras), [0, 2], "the second level goes");
-        let twice = vec![vec![line(1)], vec![line(1)]];
-        assert_eq!(kept(&twice, &eras), [0], "of two the same, the first stays");
-        let eras = [Era::Child, Era::Adult];
-        let only_adult = vec![
-            vec![Need::Never, line(1)],
-            vec![items(&["FakeBow"]), items(&["FakeBow"])],
-        ];
-        assert_eq!(kept(&only_adult, &eras), [0, 1], "neither covers the other");
     }
 
     #[test]

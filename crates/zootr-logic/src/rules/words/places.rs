@@ -2,9 +2,11 @@
 //! its area's and its own, an event by where this seed has it happen.
 
 use super::super::rooms::place_of;
-use super::Words;
+use super::{Need, Words};
+use crate::known::MapName;
 use crate::logic::regions::{bare_map, map_of};
 use crate::vocab::Deed;
+use crate::world::alternative_map;
 
 impl Words {
     /// The water level the part's copy `node` stands at, and its place's
@@ -17,6 +19,15 @@ impl Words {
             level.map_or(water.start.as_str(), |(_, l)| l),
             &water.levels,
         ))
+    }
+
+    /// What swaps in the map the place `node` stands in: the bosses beaten
+    /// before Kakariko burns. None for a map that's always there.
+    pub fn swapped_in(&self, node: &str) -> Option<Need> {
+        let map = map_of(node);
+        let rule = (self.book.alternatives.iter())
+            .find(|a| alternative_map(&MapName::of(&a.place)).get() == map)?;
+        self.book.need(&rule.expr, &self.ctx).ok()
     }
 
     /// A place as the check panel names it: a dungeon room by its own
@@ -87,7 +98,30 @@ pub fn water_word(level: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::{ITEMS, words};
     use super::*;
+    use crate::rule_shapes::PlaceRule;
+    use crate::rules::files::ABILITIES;
+    use crate::rules::parse;
+    use crate::world::Era;
+
+    #[test]
+    fn a_swapped_map_asks_for_what_swaps_it_in() {
+        needs_names!();
+        let mut w = words(&[(ABILITIES, ITEMS)]);
+        let rule = PlaceRule {
+            place: "FakeHill".into(),
+            needs: String::new(),
+            expr: parse("bow").unwrap(),
+            origin: Default::default(),
+        };
+        let book = std::sync::Arc::get_mut(&mut w.book).unwrap();
+        book.alternatives.push(rule);
+        let hill = alternative_map(&MapName::of("FakeHill"));
+        let swap = w.swapped_in(&format!("{hill}#02a")).unwrap();
+        assert_eq!(w.items_at(&swap, Era::Adult).as_deref(), Some("Bow"));
+        assert_eq!(w.swapped_in("FakeHill#02a"), None);
+    }
 
     #[test]
     fn a_water_word_reads_as_the_water_at_its_level() {
