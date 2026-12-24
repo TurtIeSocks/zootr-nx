@@ -28,8 +28,10 @@ use zootr_game::actors::ENEMY;
 use zootr_game::known::{Name, field};
 use zootr_game::placed;
 
+mod follow;
 mod said;
 
+pub use follow::Followed;
 pub use said::{Fate, Foe, Lines, Quarry, Refused, Slain, enemies, hunted};
 
 /// How long an enemy gets to die, and how often it's looked at. One that
@@ -186,11 +188,8 @@ impl<M: Memory> Dev<M> {
             Some(room) => Some((room, Rooms::read(romfs, &map)?)),
             None => None,
         };
-        let picked = (all.iter()).filter(|a| {
-            a.name.starts_with(ENEMY)
-                && dist(link, a.pos) <= within
-                && room.as_ref().is_none_or(|(r, rooms)| rooms.holds(*r, a))
-        });
+        let near = room.as_ref().map(|(room, rooms)| (*room, rooms));
+        let picked = (all.iter()).filter(|a| reached(a, link, within, near));
         let slain = self.beat_all(romfs, link, &all, picked.collect(), until)?;
         ensure!(
             !slain.is_empty(),
@@ -232,7 +231,8 @@ impl<M: Memory> Dev<M> {
                 // ever getting up: it gets its 0 once it moves.
                 None => {
                     let armed = a.hash.is_some();
-                    marks.push(Mark::new(a.clone(), life, dist(link, a.pos), armed));
+                    let since = Instant::now();
+                    marks.push(Mark::new(a.clone(), life, dist(link, a.pos), armed, since));
                 }
             }
         }
@@ -297,7 +297,7 @@ impl<M: Memory> Dev<M> {
     /// within [`GRACE`]. An event the game won't start leaves it
     /// [`Fate::NeverWoke`], its Life put back.
     fn fell(&self, a: &Actor, life: &Life, event: &str) -> Result<Fate> {
-        self.game.write(life.left_at(), &0_i32.to_le_bytes())?;
+        self.floor(life)?;
         let start = Instant::now();
         while start.elapsed() < GRACE {
             std::thread::sleep(TICK);
@@ -326,9 +326,8 @@ impl<M: Memory> Dev<M> {
         marks: &mut Vec<Mark>,
         until: Instant,
     ) -> Result<()> {
-        let zero = 0_i32.to_le_bytes();
         for m in marks.iter().filter(|m| m.armed) {
-            self.game.write(m.life.left_at(), &zero)?;
+            self.floor(&m.life)?;
         }
         loop {
             let now = Instant::now();
@@ -348,62 +347,98 @@ impl<M: Memory> Dev<M> {
                 continue;
             }
             let table = actors::actors(&self.game, self.main)?;
+            self.round(link, known, marks, &table, Instant::now())?;
+        }
+    }
+
+    /// One look at a fight, by the actor `table` read just now: each mark
+    /// that died, woke or reset, and what their deaths let out, which joins
+    /// them. Whose time is up is the caller's to say.
+    fn round(
+        &self,
+        link: [f32; 3],
+        known: &HashMap<(u64, String), [f32; 3]>,
+        marks: &mut Vec<Mark>,
+        table: &[Actor],
+        now: Instant,
+    ) -> Result<()> {
+        for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
+            let seen = table.iter().find(|b| key(b) == key(&m.actor));
+            let stirred = seen.is_some_and(|b| dist(b.pos, m.actor.pos) > STIRRED);
+            let awake = m.moved;
+            m.moved |= stirred;
+            m.at = seen.map_or(m.at, |b| b.pos);
+            if !m.armed {
+                match (seen, stirred) {
+                    (None, _) => m.fate = Some(Fate::Died),
+                    (Some(_), true) => {
+                        self.floor(&m.life)?;
+                        (m.armed, m.since) = (true, now);
+                    }
+                    (Some(_), false) => {}
+                }
+                continue;
+            }
+            // Its Life stays where it was found while it's in the table.
+            let life = match seen {
+                Some(_) => Some(Life {
+                    left: i32::from_le_bytes(self.game.read(m.life.left_at(), 4)?[..].try_into()?),
+                    ..m.life
+                }),
+                None => None,
+            };
+            match look(seen.is_some(), life) {
+                Look::Gone => m.fate = Some(Fate::Died),
+                // One asleep at the write woke and its Life reset: again.
+                // One awake reset it itself: a Floormaster refills as
+                // it lets its hands out, and a 0 then stops them.
+                Look::Reset(reset) if !awake => {
+                    m.life = reset;
+                    self.floor(&m.life)?;
+                }
+                Look::Reset(_) | Look::Waiting => {}
+            }
+        }
+        let open: Vec<[f32; 3]> = (marks.iter())
+            .filter(|m| m.fate.is_none())
+            .map(|m| m.at)
+            .collect();
+        let taken: HashSet<_> = marks.iter().map(|m| key(&m.actor)).collect();
+        for a in roused(table, known, &taken, &open) {
+            // A new one's Life may come a frame after it does.
+            let Some(life) = a.life(&self.game, self.main)? else {
+                continue;
+            };
+            // Whatever let it out is awake and dying, though it stands still.
             for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
-                let now = table.iter().find(|b| key(b) == key(&m.actor));
-                let stirred = now.is_some_and(|b| dist(b.pos, m.actor.pos) > STIRRED);
-                let awake = m.moved;
-                m.moved |= stirred;
-                m.at = now.map_or(m.at, |b| b.pos);
-                if !m.armed {
-                    match (now, stirred) {
-                        (None, _) => m.fate = Some(Fate::Died),
-                        (Some(_), true) => {
-                            self.game.write(m.life.left_at(), &zero)?;
-                            (m.armed, m.since) = (true, Instant::now());
-                        }
-                        (Some(_), false) => {}
-                    }
-                    continue;
-                }
-                // Its Life stays where it was found while it's in the table.
-                let life = match now {
-                    Some(_) => Some(Life {
-                        left: i32::from_le_bytes(
-                            self.game.read(m.life.left_at(), 4)?[..].try_into()?,
-                        ),
-                        ..m.life
-                    }),
-                    None => None,
-                };
-                match look(now.is_some(), life) {
-                    Look::Gone => m.fate = Some(Fate::Died),
-                    // One asleep at the write woke and its Life reset: again.
-                    // One awake reset it itself: a Floormaster refills as
-                    // it lets its hands out, and a 0 then stops them.
-                    Look::Reset(reset) if !awake => {
-                        m.life = reset;
-                        self.game.write(m.life.left_at(), &zero)?;
-                    }
-                    Look::Reset(_) | Look::Waiting => {}
-                }
+                m.moved |= dist(m.at, a.pos) <= BROOD;
             }
-            let open: Vec<[f32; 3]> = (marks.iter())
-                .filter(|m| m.fate.is_none())
-                .map(|m| m.at)
-                .collect();
-            let taken: HashSet<_> = marks.iter().map(|m| key(&m.actor)).collect();
-            for a in roused(&table, known, &taken, &open) {
-                // A new one's Life may come a frame after it does.
-                let Some(life) = a.life(&self.game, self.main)? else {
-                    continue;
-                };
-                // Whatever let it out is awake and dying, though it stands still.
-                for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
-                    m.moved |= dist(m.at, a.pos) <= BROOD;
-                }
-                self.game.write(life.left_at(), &zero)?;
-                marks.push(Mark::new(a.clone(), life, dist(link, a.pos), true));
-            }
+            self.floor(&life)?;
+            marks.push(Mark::new(a.clone(), life, dist(link, a.pos), true, now));
+        }
+        Ok(())
+    }
+
+    /// `life` at 0.
+    fn floor(&self, life: &Life) -> Result<()> {
+        self.game.write(life.left_at(), &0_i32.to_le_bytes())
+    }
+
+    /// `m`'s fate, its Life put back unless it died.
+    fn close(&self, m: &Mark) -> Result<Fate> {
+        let fate = m.fate.unwrap_or(Fate::OutOfTime);
+        kept(Ok(fate), || self.there(m), || self.put_back(m))
+    }
+
+    fn there(&self, m: &Mark) -> Result<bool> {
+        Ok(self.whereabouts(&m.actor)?.is_some())
+    }
+
+    /// `m`'s Life at full again, if it was written.
+    fn put_back(&self, m: &Mark) -> Result<()> {
+        match m.armed {
+            true => (self.game).write(m.life.left_at(), &m.life.most.to_le_bytes()),
+            false => Ok(()),
         }
     }
 
@@ -411,19 +446,13 @@ impl<M: Memory> Dev<M> {
     /// in the fight, each one not dead gets its Life back while it's still
     /// in the table, and the error stays the one reported.
     fn reckon(&self, marks: Vec<Mark>, fought: Result<()>) -> Result<Vec<Slain>> {
-        let there = |m: &Mark| Ok(self.whereabouts(&m.actor)?.is_some());
-        let back = |m: &Mark| match m.armed {
-            true => (self.game).write(m.life.left_at(), &m.life.most.to_le_bytes()),
-            false => Ok(()),
-        };
         if let Err(e) = fought {
             let open = (marks.iter()).filter(|m| !m.fate.is_some_and(Fate::beaten));
-            return Err(open.fold(e, |e, m| restore(e, || there(m), || back(m))));
+            return Err(open.fold(e, |e, m| restore(e, || self.there(m), || self.put_back(m))));
         }
         // Every one, so a failure leaves none of the others at 0.
         let slain = marks.into_iter().map(|m| {
-            let fate = m.fate.unwrap_or(Fate::OutOfTime);
-            let fate = kept(Ok(fate), || there(&m), || back(&m))?;
+            let fate = self.close(&m)?;
             Ok(Slain {
                 name: m.actor.name,
                 distance: m.distance,
@@ -471,12 +500,12 @@ struct Mark {
 }
 
 impl Mark {
-    fn new(actor: Actor, life: Life, distance: f32, armed: bool) -> Self {
+    fn new(actor: Actor, life: Life, distance: f32, armed: bool, since: Instant) -> Self {
         Self {
             at: actor.pos,
             actor,
             life,
-            since: Instant::now(),
+            since,
             moved: false,
             armed,
             distance,
@@ -485,10 +514,15 @@ impl Mark {
     }
 }
 
+/// Whether a mark written at `since` had its patience.
+fn spent(since: Instant, moved: bool, now: Instant) -> bool {
+    now.duration_since(since) >= patience(moved)
+}
+
 /// A mark's fate once its time is up: its patience since its write
 /// (`since`), then the call's budget, ending at `until`.
 fn due(since: Instant, moved: bool, until: Instant, now: Instant) -> Option<Fate> {
-    if now.duration_since(since) >= patience(moved) {
+    if spent(since, moved, now) {
         Some(Fate::NeverWoke)
     } else if now >= until {
         Some(Fate::OutOfTime)
@@ -513,6 +547,14 @@ fn roused<'a>(
         .filter(|a| !taken.contains(&key(a)) && stirred(a))
         .filter(|a| near.iter().any(|&p| dist(p, a.pos) <= BROOD))
         .collect()
+}
+
+/// Whether `a` is an enemy within `within` of Link at `link`, and in his
+/// `room` in a dungeon.
+fn reached(a: &Actor, link: [f32; 3], within: f32, room: Option<(i32, &Rooms)>) -> bool {
+    a.name.starts_with(ENEMY)
+        && dist(link, a.pos) <= within
+        && room.is_none_or(|(room, rooms)| rooms.holds(room, a))
 }
 
 /// Which dungeon room each live actor is in, from the map's placements:

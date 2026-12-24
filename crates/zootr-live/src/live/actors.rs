@@ -4,6 +4,7 @@
 
 use anyhow::{Context, Result};
 use serde::Serialize;
+use zootr_game::known::actor;
 use zootr_hook::layout::{At, Field, InRows, Plain, actor as layout};
 
 use super::deadline::or_none;
@@ -139,6 +140,13 @@ pub fn actors(mem: &impl Memory, main: Main) -> Result<Vec<Actor>> {
             hidden: mask.map_or(Hidden::Shown, |m| Hidden::of(m[0])),
         });
     Ok(actors.collect())
+}
+
+/// Whether an actor of this name is Link, at either age.
+pub fn is_link(name: &str) -> bool {
+    [actor::PLAYER_CHILD, actor::PLAYER_ADULT]
+        .iter()
+        .any(|link| name == link.get())
 }
 
 /// Where `field` is behind the pointer `of`, unless that's null.

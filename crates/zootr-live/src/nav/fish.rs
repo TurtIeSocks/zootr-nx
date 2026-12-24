@@ -15,6 +15,7 @@ use serde::Serialize;
 use super::here;
 use crate::dev::stand::{self, Spot};
 use crate::dev::{Dev, EventPlaying, Near};
+use crate::live::actors::is_link;
 use crate::live::{self, Memory};
 use crate::play::Input;
 use zootr_game::known::{actor, flag, item};
@@ -219,9 +220,8 @@ fn calm<M: Memory, I: Input, T>(
 /// hook leaves its requests (even where he stands) unanswered.
 fn water<M: Memory>(dev: &Dev<M>, hash: u64) -> Result<Water> {
     let near = dev.nearby_from([0.0; 3], true)?.0;
-    let links = [actor::PLAYER_CHILD, actor::PLAYER_ADULT];
     let link = (near.iter())
-        .find(|n| links.iter().any(|l| n.name == l.get()))
+        .find(|n| is_link(&n.name))
         .map(|n| n.at)
         .ok_or_else(|| anyhow::anyhow!("Link's actor isn't loaded"))?;
     Ok(Water {

@@ -30,12 +30,15 @@ const KEPT: [&ActorName; 6] = [
     actor::ENEMY_SKULL_KID,
 ];
 
+/// Whether the actor named `gyaml` is of `kind`, or a variant of it (a
+/// scrub's leaf).
+pub fn of_kind(gyaml: &str, kind: &ActorName) -> bool {
+    (gyaml.strip_prefix(kind.get())).is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
+}
+
 /// Whether the actor named `gyaml` is an enemy of no kind kept whole.
 pub fn quiet(gyaml: &str) -> bool {
-    let kept = |k: &&ActorName| {
-        (gyaml.strip_prefix(k.get())).is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
-    };
-    gyaml.starts_with(crate::actors::ENEMY) && !KEPT.iter().any(kept)
+    gyaml.starts_with(crate::actors::ENEMY) && !KEPT.iter().any(|k| of_kind(gyaml, k))
 }
 
 /// The enemy placements a seed keeps by hash: the `dealt` checks, every

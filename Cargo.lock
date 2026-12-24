@@ -7298,6 +7298,7 @@ dependencies = [
  "scratch",
  "serde",
  "serde_json",
+ "tokio",
  "workspace-hack",
  "zootr-ap",
  "zootr-content",

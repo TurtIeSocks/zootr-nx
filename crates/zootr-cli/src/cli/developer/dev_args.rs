@@ -440,6 +440,10 @@ pub enum DevCommand {
         /// List the enemies in reach with their Life instead.
         #[arg(long, conflicts_with = "target")]
         list: bool,
+        /// Keep at it as Link walks, until Ctrl-C: every enemy that comes
+        /// in reach dies. Dungeon bosses and Business Scrubs are left alone.
+        #[arg(long, conflicts_with_all = ["target", "list", "budget", "json"])]
+        follow: bool,
         /// Seconds the whole call may take. What's still alive then is
         /// reported and given its Life back.
         #[arg(long, default_value_t = zootr_live::dev::BUDGET.as_secs())]
@@ -560,7 +564,8 @@ impl DevCommand {
     pub(super) fn plays(&self) -> bool {
         match self {
             Self::Go { plan, .. } => !plan,
-            Self::Slay { list, .. } => !list,
+            // His death ends no follow: it goes on once he's back.
+            Self::Slay { list, follow, .. } => !list && !follow,
             Self::Warp { .. }
             | Self::Move { .. }
             | Self::Trace { .. }
@@ -813,7 +818,14 @@ mod tests {
         ] {
             assert!(dev(&format!("zootr dev {line}")).plays(), "{line}");
         }
-        for line in ["state", "go 1 --plan", "slay --list", "kill", "switches"] {
+        for line in [
+            "state",
+            "go 1 --plan",
+            "slay --list",
+            "slay --follow",
+            "kill",
+            "switches",
+        ] {
             assert!(!dev(&format!("zootr dev {line}")).plays(), "{line}");
         }
     }
@@ -900,6 +912,17 @@ mod tests {
     }
 
     #[test]
+    fn a_follow_takes_only_how_far() {
+        assert!(parses("zootr dev slay --follow --within 12"));
+        for more in ["FakeFoe", "--list", "--budget 9", "--json"] {
+            assert!(
+                !parses(&format!("zootr dev slay --follow {more}")),
+                "{more}"
+            );
+        }
+    }
+
+    #[test]
     fn a_spot_is_three_finite_numbers() {
         let parses = |line: &str| Cli::try_parse_from(line.split(' ')).is_ok();
         assert!(parses("zootr dev leap -1,2,3 4,-5,6"));
@@ -929,6 +952,7 @@ mod tests {
             "switches --off",
             "switches health",
             "slay",
+            "slay --follow",
             "age",
         ] {
             assert!(!reads(line), "{line}");

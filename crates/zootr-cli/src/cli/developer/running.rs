@@ -3,6 +3,8 @@
 
 use std::fmt::Display;
 use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
@@ -139,6 +141,69 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         Err(e) => return Err(e),
     }
     game.alive()
+}
+
+/// `slay --follow`: each death as it comes, until a signal or the turn is
+/// lost.
+fn follow(game: &Dev, romfs: &Romfs, within: f32) -> Result<String> {
+    let turn = zootr_services::turn::kept(zootr_services::turn::session(), RENEW);
+    let stopped = stopped()?;
+    println!("slaying within {within} m, Ctrl-C stops");
+    let start = std::time::Instant::now();
+    let mut died = 0;
+    let stop = || stopped.load(Ordering::Relaxed) || zootr_services::turn::lost(&turn);
+    game.follow(romfs, within, stop, |f| {
+        died += i32::from(matches!(f, dev::Followed::Died(_)));
+        println!("{} {f}", stamp(start));
+    })?;
+    let why = match zootr_services::turn::lost(&turn) {
+        true => "the turn is lost",
+        false => "stopped",
+    };
+    Ok(format!("{why}, {died} died"))
+}
+
+/// Whether a signal has asked this command to stop. Once caught, each stays
+/// caught, so a second Ctrl-C can't cut its cleanup short.
+fn stopped() -> Result<Arc<AtomicBool>> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    // Caught from here on, before the first enemy is written.
+    let signal = {
+        let _in = runtime.enter();
+        signal()?
+    };
+    let stopped = Arc::new(AtomicBool::new(false));
+    let told = stopped.clone();
+    std::thread::spawn(move || {
+        runtime.block_on(signal);
+        told.store(true, Ordering::Relaxed);
+    });
+    Ok(stopped)
+}
+
+/// The first Ctrl-C, or the signal a stopped background job gets.
+#[cfg(unix)]
+fn signal() -> std::io::Result<impl Future<Output = ()>> {
+    use tokio::signal::unix::{SignalKind, signal};
+    let mut interrupt = signal(SignalKind::interrupt())?;
+    let mut terminate = signal(SignalKind::terminate())?;
+    Ok(async move {
+        tokio::select! {
+            _ = interrupt.recv() => {}
+            _ = terminate.recv() => {}
+        }
+    })
+}
+
+/// The first Ctrl-C.
+#[cfg(not(unix))]
+fn signal() -> std::io::Result<impl Future<Output = ()>> {
+    let mut interrupt = tokio::signal::windows::ctrl_c()?;
+    Ok(async move {
+        interrupt.recv().await;
+    })
 }
 
 /// What `cmd` did or read, as `dev` prints it.
@@ -427,11 +492,17 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             "sent".into()
         }
         DevCommand::Slay {
+            within,
+            follow: true,
+            ..
+        } => follow(game, romfs, within)?,
+        DevCommand::Slay {
             target,
             within,
             list,
             budget,
             json,
+            follow: false,
         } => {
             let budget = Duration::from_secs(budget);
             game.game().deadline().within(budget + live::GRACE);
