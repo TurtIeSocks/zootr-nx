@@ -89,6 +89,7 @@ fn draft(entry: &Entry) -> Draft {
         colors: asked.colors,
         audio: asked.audio,
         season: asked.season,
+        christmas_lights: asked.christmas_lights,
         overlays: (extras.overlays.iter())
             .map(|path| Overlay {
                 path: path.clone(),

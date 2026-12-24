@@ -70,6 +70,12 @@ export function usePaneNames(changes: PaneChange[]) {
             before: seasonWords(c.before),
             after: seasonWords(c.after),
           };
+        case "lights":
+          return {
+            label: "Christmas lights",
+            before: c.before ? "On" : "Off",
+            after: c.after ? "On" : "Off",
+          };
         case "pool": {
           const mode = (m?: string) => capital(m ?? "vanilla");
           return {

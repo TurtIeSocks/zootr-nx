@@ -16,6 +16,7 @@ const base: PaneBase = {
   place: { 7: "Item_A" },
   exclude: ["KF Fake Chest"],
   season: "winter",
+  christmas_lights: false,
 };
 
 test("a palette, a pool, a track, a pin and an exclusion each count once", () => {
@@ -99,10 +100,35 @@ test("a locked season holds against a reset", () => {
   expect(resetPane("colors", NO_PANES)(config)).toEqual({
     colors: {},
     season: "winter",
+    christmas_lights: false,
   });
 });
 
 test("a source that names no season leaves the one picked", () => {
   const config = full({ season: "winter" });
   expect(named({ colors: {} }, config).season).toBe("winter");
+});
+
+test("Christmas lights count once, and reset with the colors", () => {
+  const config = full({ ...base, christmas_lights: true });
+  expect(paneChanges(base, config)).toEqual([
+    { kind: "lights", key: "christmas-lights", before: false, after: true },
+  ]);
+  expect(PANE_OF.lights).toBe("colors");
+  expect(resetPane("colors", base)(config).christmas_lights).toBe(false);
+});
+
+test("locked lights hold against a reset", () => {
+  const config = full({
+    christmas_lights: true,
+    color_locks: ["christmas-lights"],
+  });
+  expect(resetPane("colors", NO_PANES)(config).christmas_lights).toBe(true);
+});
+
+test("a source that says nothing of the lights leaves them as they are", () => {
+  const config = full({ christmas_lights: true });
+  expect(named({ colors: {} }, config).christmas_lights).toBe(true);
+  const off = named({ christmas_lights: false }, config);
+  expect(off.christmas_lights).toBe(false);
 });

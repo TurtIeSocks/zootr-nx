@@ -22,6 +22,7 @@ export const summary = (patch: Partial<Summary> = {}): Summary => ({
   colors: {},
   audio: {},
   season: "vanilla",
+  christmas_lights: false,
   place: {},
   exclude: [],
   starred: false,

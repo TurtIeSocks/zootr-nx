@@ -66,8 +66,8 @@ export const TOPICS = {
     title: "Colors",
     at: { section: "colors" },
     body: [
-      "Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes, the sky and the HUD, or put the world in a season. Colors don't change the shuffle, and a share code leaves them out.",
-      "Random draws a color, or a season, when the seed is built. Shift-click Randomize to draw them now and tweak them.",
+      "Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes, the sky and the HUD, put the world in a season, or hang Christmas lights. Colors don't change the shuffle, and a share code leaves them out.",
+      "Random draws a color, or a season, when the seed is built. Shift-click Randomize to draw them now and tweak them. Christmas lights are yours to turn on: Randomize leaves them as they are.",
       "The next seed you generate is painted this way. To paint the installed seed again without a new shuffle, use Apply to Installed Seed on the bar at the foot of the page. Each change saves as you make it.",
     ],
   },

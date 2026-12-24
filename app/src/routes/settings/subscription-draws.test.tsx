@@ -107,9 +107,9 @@ test("a settings edit works out whether a colors reset changes anything once", (
   const stringify = vi.spyOn(JSON, "stringify");
   edit({ "fake-a": true });
   // With no seed both ways reset to the same base, compared once: the
-  // colors and the season, both sides of each stringified.
+  // colors, the season and the lights, both sides of each stringified.
   const compared = stringify.mock.calls.filter(([v]) => !Array.isArray(v));
-  expect(compared.length).toBe(4);
+  expect(compared.length).toBe(6);
 });
 
 /** Writes run `r1`'s draft, as a save of it does. */
