@@ -338,10 +338,7 @@ mod tests {
         let names: Vec<String> = report.stones.iter().map(|s| s.name.clone()).collect();
         let at = area::of_stones(&romfs, &names).unwrap();
         for (s, here) in report.stones.iter().zip(&at) {
-            assert!(
-                s.kind == Kind::Item || here.as_deref() != Some(s.area.as_str()),
-                "{s:?}"
-            );
+            assert!(s.kind == Kind::Item || !here.contains(&s.area), "{s:?}");
         }
         // The archive says so.
         let rel = crate::names::TEXT;

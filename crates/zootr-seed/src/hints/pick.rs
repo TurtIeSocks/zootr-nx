@@ -173,14 +173,13 @@ fn settled(romfs: &Romfs, mut hints: Vec<Hint>) -> Result<Vec<Hint>> {
 }
 
 /// Swap `hints` until no stone reads one naming the area it stands in:
-/// Link is there already. `stones` is each stone's area, in order. Each
+/// Link is there already. `stones` is each stone's areas, in order. Each
 /// clash trades with the nearest stone that leaves neither clashing, so
 /// the rest keep their order. One only stays when the other hints and the
 /// other stones are all of that area too, which no order mends.
-fn apart(hints: &mut [Hint], stones: &[Option<String>]) {
+fn apart(hints: &mut [Hint], stones: &[BTreeSet<String>]) {
     let len = hints.len().min(stones.len());
-    let clash =
-        |h: &Hint, at: usize| stones[at].is_some() && h.place.area() == stones[at].as_deref();
+    let clash = |h: &Hint, at: usize| h.place.area().is_some_and(|a| stones[at].contains(a));
     for at in 0..len {
         if !clash(&hints[at], at) {
             continue;
@@ -198,7 +197,7 @@ fn apart(hints: &mut [Hint], stones: &[Option<String>]) {
 pub(super) mod tests {
     use super::*;
     use crate::generate::Report;
-    use crate::known::item;
+    use crate::known::{item, map};
     use crate::settings::{DungeonEntrances, Setting, StoneHints, favorites};
     use scratch::Scratch;
 
@@ -248,6 +247,35 @@ pub(super) mod tests {
         let (wanted, said) = (BTreeSet::from([hook]), crate::hints::named(&answered));
         let hints = items(&pick(&spots, &wanted, &said));
         assert_eq!(hints.iter().map(|h| h.hash).collect::<Vec<_>>(), [Some(2)]);
+    }
+
+    /// One stone stands in the Lost Woods' maps and in Kokiri Forest's, so
+    /// it names neither.
+    #[test]
+    fn a_stone_two_areas_place_names_neither() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let names = crate::hints::names(&romfs).unwrap();
+        let pins = crate::map::pins::stones(&romfs, &HashMap::new()).unwrap();
+        let in_both = |name: &String| {
+            [map::LOST_WOOD, map::KOKIRI_FOREST]
+                .iter()
+                .all(|a| pins.iter().any(|p| p.name == *name && **a == *p.area))
+        };
+        let at = names.iter().position(in_both).unwrap();
+        for area in [map::LOST_WOOD, map::KOKIRI_FOREST] {
+            let hint = |area: String| Hint {
+                kind: Kind::Barren,
+                place: Place::Area(area),
+                item: None,
+                hash: None,
+            };
+            let mut hints: Vec<Hint> = (0..STONES).map(|n| hint(format!("Fake{n}"))).collect();
+            hints[at] = hint(area.to_string());
+            let said = given(&romfs, &[], &hints).unwrap();
+            assert_ne!(said[at].place.area(), Some(area.get()), "{}", names[at]);
+        }
     }
 
     /// `pick`'s item hints with nothing barren, up to a stone each.
@@ -433,10 +461,10 @@ pub(super) mod tests {
             item: Some(ItemName::of("Item_A")),
             hash: None,
         };
-        let at = |areas: &[&str]| -> Vec<Option<String>> {
-            areas.iter().map(|a| Some((*a).to_owned())).collect()
+        let at = |areas: &[&str]| -> Vec<BTreeSet<String>> {
+            areas.iter().map(|a| [(*a).to_owned()].into()).collect()
         };
-        let moved = |hints: &[&str], stones: &[Option<String>]| -> Vec<String> {
+        let moved = |hints: &[&str], stones: &[BTreeSet<String>]| -> Vec<String> {
             let mut hints: Vec<Hint> = hints.iter().map(|a| hint(a)).collect();
             apart(&mut hints, stones);
             (hints.iter())
@@ -454,7 +482,10 @@ pub(super) mod tests {
             ["B", "C", "A", "A"]
         );
         // A stone no map places clashes with nothing.
-        assert_eq!(moved(&["A", "B"], &[None, None]), ["A", "B"]);
+        assert_eq!(
+            moved(&["A", "B"], &[BTreeSet::new(), BTreeSet::new()]),
+            ["A", "B"]
+        );
         // Nothing else to say: it stays.
         assert_eq!(moved(&["A", "A"], &at(&["A", "X"])), ["A", "A"]);
         // A way stands in the area it leads out of.
@@ -563,8 +594,8 @@ pub(super) mod tests {
         let names: Vec<String> = report.stones.iter().map(|s| s.name.clone()).collect();
         let at = area::of_stones(romfs, &names).unwrap();
         for (s, here) in report.stones.iter().zip(&at) {
-            assert!(here.is_some(), "{} stands nowhere", s.name);
-            assert_ne!(here.as_deref(), Some(s.area.as_str()), "{s:?}");
+            assert!(!here.is_empty(), "{} stands nowhere", s.name);
+            assert!(!here.contains(&s.area), "{s:?}");
         }
     }
 

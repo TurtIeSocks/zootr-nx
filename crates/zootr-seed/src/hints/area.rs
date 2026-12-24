@@ -3,7 +3,7 @@
 //! its Banc folder. Lake Hylia and Lon Lon Ranch stand apart from Hyrule
 //! Field, and the Temple of Time from the Market.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use anyhow::Result;
@@ -14,17 +14,20 @@ use crate::generate::Spot;
 use crate::known::{actor, map::DREAM_WORLD};
 use crate::per_dump::PerDump;
 
-/// The pause-map area of each stone in `names`, the stones' order: where
-/// it stands, or `None` for a stone no map places.
-pub fn of_stones(romfs: &Romfs, names: &[String]) -> Result<Vec<Option<String>>> {
+/// The pause-map areas of each stone in `names`, the stones' order: where
+/// it stands in each map placing it. None for a stone no map places.
+pub fn of_stones(romfs: &Romfs, names: &[String]) -> Result<Vec<BTreeSet<String>>> {
     let regions = every(romfs)?;
     let pins = crate::map::pins::stones(romfs, &HashMap::new())?;
     Ok(names
         .iter()
         .map(|name| {
-            let pin = pins.iter().find(|p| p.name == *name)?;
-            let at = stands(pin.room.as_deref(), pin.at);
-            Some(area_at(&regions, &pin.map, at, &pin.area))
+            (pins.iter().filter(|p| p.name == *name))
+                .map(|pin| {
+                    let at = stands(pin.room.as_deref(), pin.at);
+                    area_at(&regions, &pin.map, at, &pin.area)
+                })
+                .collect()
         })
         .collect())
 }
