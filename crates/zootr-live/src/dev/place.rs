@@ -160,16 +160,9 @@ pub fn other_age(
     link: [f32; 3],
     spots: &HashMap<String, [f32; 3]>,
 ) -> Option<Place> {
-    let away = |p: &Place| {
-        spots
-            .get(&p.spot)
-            .map_or(f32::INFINITY, |&at| dist(at, link))
-    };
-    twin(map, child)
-        .and_then(|twin| {
-            (places.iter().filter(|p| p.map == twin)).min_by(|a, b| away(a).total_cmp(&away(b)))
-        })
-        .cloned()
+    let twin = twin(map, child)?;
+    let there = places.iter().filter(|p| p.map == twin);
+    nearest_first(there, spots, link).first().copied().cloned()
 }
 
 /// `arrivals` by where `spots` puts each, the nearest `at` first. One
@@ -179,11 +172,7 @@ pub fn nearest_first<'a>(
     spots: &HashMap<String, [f32; 3]>,
     at: [f32; 3],
 ) -> Vec<&'a Place> {
-    let away = |a: &Place| {
-        (spots.get(&a.spot)).map_or(f32::INFINITY, |s| {
-            (0..3).map(|i| (s[i] - at[i]).powi(2)).sum::<f32>()
-        })
-    };
+    let away = |a: &Place| (spots.get(&a.spot)).map_or(f32::INFINITY, |&s| dist(s, at));
     let mut sorted: Vec<&Place> = arrivals.into_iter().collect();
     sorted.sort_by(|a, b| away(a).total_cmp(&away(b)));
     sorted

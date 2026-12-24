@@ -8,6 +8,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
@@ -205,7 +206,7 @@ fn landings(
         false => (doors.to_vec(), usize::MAX),
     };
     if let Some(at) = middle {
-        let away = |d: &Beside| (0..3).map(|i| (d.at[i] - at[i]).powi(2)).sum::<f32>();
+        let away = |d: &Beside| dist(d.at, at);
         by.sort_by(|a, b| away(a).total_cmp(&away(b)));
     }
     (by.iter())
