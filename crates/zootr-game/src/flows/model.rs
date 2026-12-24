@@ -4,7 +4,7 @@
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Actor, EventKind, Flowchart, Link, Params, Value};
 
-use super::{running, set, string};
+use super::{next_of, running, set, string};
 use crate::known::{ActorName, EntryName, Name, actor, entry, field};
 
 /// Adds or removes a pouch item, e.g. Saria's ocarina.
@@ -124,11 +124,8 @@ pub fn set_after(
 /// Set Bool `name` to true right after the action or call at `at`,
 /// modelled on the flow's first Bool set.
 pub fn set_true_after(flow: &mut Flowchart, at: u16, name: &str) -> Result<()> {
-    let (EventKind::Action { next, .. } | EventKind::SubFlow { next, .. }) =
-        flow.events[at as usize].kind
-    else {
-        bail!("{} event {at} is neither an action nor a call", flow.name);
-    };
+    let next = next_of(&flow.events[at as usize].kind)
+        .with_context(|| format!("{} event {at} is neither an action nor a call", flow.name))?;
     let mark = set_true(flow, name, next)?;
     flow.link(Link::Next(at), Some(mark))
 }

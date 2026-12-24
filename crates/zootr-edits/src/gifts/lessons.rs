@@ -51,11 +51,8 @@ fn steps(flow: &Flowchart) -> Result<Vec<u16>> {
 
 /// What stands in for event `at`: nothing, then what followed it.
 fn without(flow: &Flowchart, at: u16) -> Result<EventKind> {
-    let (EventKind::SubFlow { next: after, .. } | EventKind::Action { next: after, .. }) =
-        flow.events[at as usize].kind
-    else {
-        bail!("{} #{at} branches", flow.name);
-    };
+    let after = flows::next_of(&flow.events[at as usize].kind)
+        .with_context(|| format!("{} #{at} branches", flow.name))?;
     let mut nothing = later::nothing(flow)?;
     nothing.set_next(after);
     Ok(nothing)

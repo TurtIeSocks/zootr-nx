@@ -277,9 +277,8 @@ fn fork_of(f: &Flowchart, join: u16) -> Option<u16> {
 
 /// The events from `e` along each one's `next`.
 fn chain(f: &Flowchart, e: u16) -> impl Iterator<Item = u16> + '_ {
-    std::iter::successors(Some(e), |&e| match f.events[e as usize].kind {
-        EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => next,
-        _ => None,
+    std::iter::successors(Some(e), |&e| {
+        flows::next_of(&f.events[e as usize].kind).flatten()
     })
     .take(ON)
 }

@@ -456,10 +456,7 @@ mod tests {
                 .find(|l| l.starts_with(&format!("#{e} ")))
                 .unwrap();
             out.push(line.split_once(' ').unwrap().1.to_owned());
-            at = match &flow.events[e as usize].kind {
-                EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => *next,
-                _ => None,
-            };
+            at = crate::flows::next_of(&flow.events[e as usize].kind).flatten();
         }
         out
     }
