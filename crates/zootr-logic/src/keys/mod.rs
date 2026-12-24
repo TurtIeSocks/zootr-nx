@@ -159,15 +159,6 @@ pub fn boss_door(key: Need, small: Option<Need>) -> Need {
     Need::All([Some(key), small].into_iter().flatten().collect())
 }
 
-/// With keys dealt as copies or left in their chests, what logic adds to
-/// the way into `room`, a boss room, where its dungeon has no derived key
-/// rules: its boss key and every small key.
-pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
-    let dungeon = boss_room_of(room)?;
-    let small = smalls(dungeon, dungeon.keys(), ctx);
-    Some(boss_door(boss_key(dungeon), small))
-}
-
 /// `dungeon`'s boss key copy, held.
 pub fn boss_key(dungeon: Dungeon) -> Need {
     Need::Items {
@@ -343,11 +334,15 @@ mod tests {
         // Keys from the start ask what Singles does: Link starts with them.
         let need = |keys| dungeon_need(&forest, &ctx(keys, &[])).map(|n| n.to_string());
         assert_eq!(need(DungeonKeys::Start), need(DungeonKeys::Singles));
-        let door = |keys, open| boss_door_need(map::PHANTOM_GANON_STAGE, &ctx(keys, open));
-        let ring_door = door(DungeonKeys::Rings, &[]).unwrap().to_string();
+        let door = |keys, open| {
+            let small = smalls(temple, temple.keys(), &ctx(keys, open));
+            boss_door(boss_key(temple), small)
+        };
+        let ring_door = door(DungeonKeys::Rings, &[]).to_string();
         assert!(ring_door.contains(boss_copy(temple).get()));
         assert!(ring_door.contains(ring(temple).get()));
-        assert!(boss_door_need(map::GOHMA_STAGE, &ctx(DungeonKeys::Rings, &[])).is_none());
+        assert_eq!(boss_room_of(map::PHANTOM_GANON_STAGE), Some(temple));
+        assert!(boss_room_of(map::GOHMA_STAGE).is_none());
         // Key rings left open: the same door and the same check whichever
         // the seed deals, one ring behind its word or every key.
         let each = [
@@ -360,8 +355,6 @@ mod tests {
         assert!(open.iter().all(|d| *d == open[0]));
         assert!(
             open[0]
-                .as_ref()
-                .unwrap()
                 .to_string()
                 .contains(&*DungeonKeys::Rings.at().word())
         );

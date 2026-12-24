@@ -248,7 +248,9 @@ mod tests {
     use crate::keys;
     use crate::known::{ItemName, item};
     use crate::logic::{World, held};
-    use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame, Setting};
+    use crate::settings::{
+        self, BossEntrances, BossKeys, DoorOfTime, DungeonKeys, NewGame, Setting, Settings,
+    };
     use crate::vocab::{Beat, Item};
 
     /// Each boss, by his dungeon.
@@ -338,11 +340,48 @@ mod tests {
             if d < Dungeon::ForestTemple {
                 continue;
             }
-            for key in keys_of(d) {
+            // Morpha's door is past none of his temple's locks.
+            for key in keys_of(d)
+                .into_iter()
+                .skip(usize::from(d == Dungeon::WaterTemple))
+            {
                 // The Hover Boots cross to Volvagia's door with no small key.
                 let without = [key.get(), item::HOVER_BOOT.get()];
                 assert!(!beats(&world, &new_game, d, &without), "{key}");
             }
+        }
+    }
+
+    /// A new file starts at the high water, so the way to Morpha asks no
+    /// small key and no Lullaby. The Hover Boots or a swim cross the lobby.
+    #[test]
+    fn morpha_asks_the_longshot_a_way_across_and_his_boss_key() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let settings = Settings::from([
+            (Setting::Keys, DungeonKeys::Singles.into()),
+            (Setting::BossKeys, BossKeys::Shuffled.into()),
+            (Setting::ShuffleSwim, true.into()),
+            // Or the diving game gives Link its scale.
+            (Setting::NpcGifts, true.into()),
+            // Closed, it opens only past child Link's swims.
+            (Setting::DoorOfTime, DoorOfTime::Open.into()),
+        ]);
+        let new_game = NewGame::from_settings(&settings).unwrap();
+        let world = built(&romfs, &new_game, &Entrances::default());
+        let water = Dungeon::WaterTemple;
+        let falls = |without: &[&str]| beats(&world, &new_game, water, without);
+        let [small, boss] = keys_of(water);
+        let held = |item: Item| item.held().unwrap().get();
+        let scales = [Item::BronzeScale, Item::SilverScale].map(held);
+        let boots = held(Item::HoverBoots);
+        assert!(falls(&[small.get(), held(Item::ZeldasLullaby)]));
+        assert!(falls(&scales));
+        assert!(falls(&[boots]));
+        assert!(!falls(&[scales[0], scales[1], boots]));
+        for needed in [boss.get(), held(Item::Longshot), held(Item::IronBoots)] {
+            assert!(!falls(&[needed]), "{needed}");
         }
     }
 
