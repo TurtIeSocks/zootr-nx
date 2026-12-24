@@ -1038,6 +1038,7 @@ pub const HYRULE_FIELD_02: &Name = &n!(0x75ed43a9b5a7df6f);
 pub const KAKARIKO_VILLAGE_01: &Name = &n!(0x9fe386e525208cfc);
 pub const KOKIRI_FOREST_01: &Name = &n!(0xb1c9dbbd60ada547);
 pub const LEAF_WITHER_COLOR: &Name = &n!(0x13bee92b49486d85);
+pub const LEAF_WITHER_COLOR_ENABLE: &Name = &n!(0x18446cafe783100e);
 pub const LOST_WOOD_01: &Name = &n!(0x499333dfbb219cc4);
 pub const SACRED_FOREST_01: &Name = &n!(0x2dadc3bb252862c2);
 pub const TEX_LIST: &Name = &n!(0x6dc242bbdc88eb2a);

@@ -1,6 +1,7 @@
 //! Seasons: the world in winter or autumn. Looks only, by romfs files: the hook patch
 //! never differs by season. See `superpowers/specs/2026-12-23-seasons-design.md`.
 
+mod frost;
 mod ground;
 mod leaves;
 mod weather;
@@ -21,7 +22,7 @@ pub enum Season {
     /// The game's own look. Nothing is written for it.
     #[default]
     Vanilla,
-    /// Snow on the ground, white leaves, grass and pines, and light snow
+    /// Snow on the ground, frosted leaves, grass and pines, and light snow
     /// falling.
     Winter,
     /// Winter under the game's snowstorm: a gray sky and thick fog.
@@ -103,33 +104,21 @@ pub fn spoiler(season: Season) -> String {
 struct Look {
     /// The ground texture laid over grass and soil.
     ground: u8,
-    /// A leaf's or a blade's color from the game's green.
-    leaf: fn([u8; 3]) -> [u8; 3],
-    /// The scale on each grass's and far tree's color.
-    grass_scale: [f32; 3],
-    /// The color the game lays over a plant's leaves.
-    leaf_mod: [f32; 3],
-    /// Whether the pines turn too.
-    pines: bool,
+    /// Writes its leaves, grass and trees.
+    plants: fn(&mut ModBuilder, &mut Mods) -> Result<()>,
     /// Whether snow falls.
     snows: bool,
 }
 
 const WINTER: Look = Look {
     ground: ground::SNOW,
-    leaf: leaves::snowy,
-    grass_scale: [1.0, 1.0, 1.05],
-    leaf_mod: [0.85, 0.88, 0.92],
-    pines: true,
+    plants: frost::write,
     snows: true,
 };
 
 const AUTUMN: Look = Look {
     ground: ground::LITTER,
-    leaf: leaves::turned,
-    grass_scale: [1.1, 1.0, 0.8],
-    leaf_mod: [0.9, 0.46, 0.08],
-    pines: false,
+    plants: leaves::write,
     snows: false,
 };
 
@@ -148,7 +137,7 @@ pub fn write(builder: &mut ModBuilder, season: Season, modded: &[String]) -> Res
         Season::Autumn => &AUTUMN,
     };
     ground::write(builder, &mut mods, look)?;
-    leaves::write(builder, &mut mods, look)?;
+    (look.plants)(builder, &mut mods)?;
     if look.snows {
         weather::snowfall(builder, &mut mods)?;
     }
@@ -218,7 +207,7 @@ mod tests {
     use ounce_romfs::Romfs;
 
     use super::*;
-    use crate::known::{FOLIAGE_PACK, MapName, SKY_PACK, field, map, texture};
+    use crate::known::{FOLIAGE_PACK, MapName, Name, SKY_PACK, field, map, texture};
 
     /// The files a season wrote, each with its contents.
     type Files = Vec<(String, Vec<u8>)>;
@@ -305,6 +294,140 @@ mod tests {
         shown.clone().filter(green).count() as f32 / shown.count() as f32
     }
 
+    /// Each layer of the texture `name`, vanilla's and winter's.
+    fn both(romfs: &Romfs, files: &Files, name: &Name) -> Vec<[ounce_formats::Texture; 2]> {
+        let path = crate::textures::path(name);
+        let layers = |data: &[u8]| ounce_formats::layers(data).unwrap();
+        let old = layers(&romfs.read(&path).unwrap());
+        (old.into_iter().zip(layers(file(files, &path))))
+            .map(|(old, new)| [old, new])
+            .collect()
+    }
+
+    /// The light of `picture`'s shown texels, darkest first.
+    fn lights(picture: &ounce_formats::Texture) -> Vec<f32> {
+        let texels = picture.rgba.as_chunks::<4>().0;
+        let shown = texels.iter().filter(|t| t[3] > 128);
+        let mut lights: Vec<f32> = shown.map(|t| frost::light(t)).collect();
+        lights.sort_by(f32::total_cmp);
+        lights
+    }
+
+    /// The game's own frosted ramie spreads from 147 to 224 around 187. White
+    /// alone was 157 to 172.
+    #[test]
+    fn a_frosted_plant_is_layered_as_the_games_own() {
+        let Some((romfs, files)) = winter() else {
+            return;
+        };
+        let leaves = both(&romfs, files, texture::FOLIAGE_SHOOT_LEAF_ALB);
+        let turned = leaves
+            .iter()
+            .filter(|[old, new]| green(old) > 0.9 && old.rgba != new.rgba);
+        let turned: Vec<_> = turned.map(|[_, new]| lights(new)).collect();
+        assert!(turned.len() > 20, "{}", turned.len());
+        let mut spreads = Vec::new();
+        for (i, lights) in turned.iter().enumerate() {
+            let [low, middle, high] = [5, 50, 95].map(|p| lights[lights.len() * p / 100]);
+            assert!(high - low > 40.0, "plant {i}: {low} {middle} {high}");
+            spreads.push(high - low);
+        }
+        spreads.sort_by(f32::total_cmp);
+        assert!(spreads[spreads.len() / 2] > 70.0, "{spreads:?}");
+    }
+
+    /// The desert's, Death Mountain's and the dungeons' plants, and those the
+    /// game frosted itself.
+    #[test]
+    fn a_plant_frost_passes_by_stays_as_it_was() {
+        let Some((romfs, files)) = winter() else {
+            return;
+        };
+        let names = leaves::layers(&romfs.read(FOLIAGE_PACK).unwrap()).unwrap();
+        let mut stay = 0;
+        let leaves = both(&romfs, files, texture::FOLIAGE_SHOOT_LEAF_ALB);
+        for (name, [old, new]) in names["ShootLeaf"].iter().zip(&leaves) {
+            let mean = lights(old).iter().sum::<f32>() / lights(old).len() as f32;
+            if leaves::stays(name) || mean > 145.0 {
+                assert!(old.rgba == new.rgba, "{name}");
+                stay += 1;
+            }
+        }
+        assert!(stay > 20, "{stay}");
+    }
+
+    /// A plant far off is a picture of its own: it must not turn darker or
+    /// paler as Link walks up to it.
+    #[test]
+    fn a_plant_is_as_light_from_afar_as_close_by() {
+        let Some((romfs, files)) = winter() else {
+            return;
+        };
+        let light = |name| {
+            let layers = both(&romfs, files, name);
+            let turned = layers.iter().filter(|[old, _]| green(old) > 0.9);
+            let lights: Vec<f32> = turned.flat_map(|[_, new]| lights(new)).collect();
+            lights.iter().sum::<f32>() / lights.len() as f32
+        };
+        let close = light(texture::FOLIAGE_SHOOT_LEAF_ALB);
+        for far in [
+            texture::FOLIAGE_SHOOT_LEAF_IMPOSTOR_ALB,
+            texture::FOLIAGE_LOW_TREE_IMPOSTOR_ALB,
+            texture::FOLIAGE_LOW_TREE_SHOOT_LEAF_IMPOSTOR_ALB,
+        ] {
+            let far = light(far);
+            assert!(
+                (close - far).abs() < 8.0,
+                "{close} close by, {far} from afar"
+            );
+        }
+    }
+
+    /// Each kind of grass's rows in the foliage pack at `data`: the texture
+    /// each blade takes, by its grass.
+    fn grasses(data: &[u8]) -> Vec<(String, Vec<String>)> {
+        let pack = Sarc::new(data).unwrap();
+        let kinds = pack.files().filter_map(|f| {
+            let kind = f.name()?.strip_prefix("Foliage/ResTurf/")?;
+            let doc = BymlDoc::parse(f.data()).unwrap();
+            let rows = doc.root.as_map().unwrap()[field::TEX_LIST.get()].as_array();
+            let rows = rows.unwrap().iter().map(|row| {
+                let row = row.as_map().unwrap();
+                row[frost::TEX].as_string().unwrap().to_string()
+            });
+            Some((kind.to_owned(), rows.collect()))
+        });
+        kinds.collect()
+    }
+
+    /// The frosted grass is one the desert's and the burnt grass used in a
+    /// row each: those take the plain one, which stays green.
+    #[test]
+    fn grass_is_frosted_but_for_the_deserts_and_the_burnt() {
+        let Some((romfs, files)) = winter() else {
+            return;
+        };
+        let grasses = grasses(file(files, FOLIAGE_PACK));
+        assert_eq!(grasses.len(), 14);
+        for (kind, rows) in &grasses {
+            let own = ["Burnt", "DeathMt", "Gerudo", "Icy"];
+            let own = own.iter().any(|o| kind.starts_with(o));
+            let frosted = rows.iter().filter(|r| r.contains(frost::GRASS)).count();
+            assert_eq!(frosted, if own { 0 } else { rows.len() }, "{kind}");
+        }
+        let layers = both(&romfs, files, texture::FOLIAGE_TURF_ALB);
+        let changed = layers.iter().filter(|[old, new]| old.rgba != new.rgba);
+        assert_eq!(changed.count(), 1);
+    }
+
+    /// How far the green of `picture`'s shown texels stands over their blue.
+    fn tint(picture: &ounce_formats::Texture) -> f32 {
+        let texels = picture.rgba.as_chunks::<4>().0;
+        let shown: Vec<_> = texels.iter().filter(|t| t[3] > 128).collect();
+        let over = shown.iter().map(|t| f32::from(t[1]) - f32::from(t[2]));
+        over.sum::<f32>() / shown.len() as f32
+    }
+
     #[test]
     fn a_pines_needles_turn_white_and_its_trunk_stays() {
         let Some((romfs, files)) = winter() else {
@@ -319,7 +442,8 @@ mod tests {
                 .into();
             for (side, (old, new)) in old.iter().zip(&new).enumerate() {
                 assert!(green(old) > 0.3, "{name}, side {side}: {}", green(old));
-                assert!(green(new) < 0.02, "{name}, side {side}: {}", green(new));
+                let (was, now) = (tint(old), tint(new));
+                assert!(now < was / 2.0, "{name}, side {side}: {was} to {now}");
             }
         }
         // The far tree's trunk is brown at its foot, before and after.
@@ -393,7 +517,8 @@ mod tests {
         let modded = [FOLIAGE_PACK.to_owned(), tile.clone()];
         let (kept, notes) = wrote(&romfs, "zootr-season-modded", Season::Winter, &modded);
         assert!(kept.iter().all(|(p, _)| !modded.contains(p)));
-        assert_eq!(kept.len(), files.len() - 2);
+        // Frosted grass is that pack's rows and a texture: neither, then.
+        assert_eq!(kept.len(), files.len() - 3);
         assert_eq!(notes.len(), 2, "{notes:?}");
         assert!(notes.iter().any(|n| n.contains(FOLIAGE_PACK)), "{notes:?}");
     }
