@@ -464,7 +464,7 @@ mod tests {
     use crate::checks::GYAML;
     use crate::game::dev_dump;
     use crate::gamedata;
-    use crate::known::{ActorName, actor, item};
+    use crate::known::{ActorName, MapName, actor, item};
     use crate::pickups;
     use crate::settings::{NewGame, Setting, Words};
     use crate::spots::Spot as Row;
@@ -773,7 +773,7 @@ mod tests {
             let placed = actors.iter().find(|a| hash_of(a) == Some(twin)).unwrap();
             let presence = presence_of(placed).unwrap();
             assert_eq!((presence.flag, presence.negated), (grown(hash), false));
-            let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
+            let spots = spots(&MapName::of("FakeHill_Child"), &doc.root, &holders, &[]).unwrap();
             let spot = spots.iter().find(|s| s.placed == hash).unwrap();
             let held = murmur3(held(hash));
             assert_eq!((spot.twin, spot.held), (twin, held));
@@ -882,7 +882,7 @@ mod tests {
         assert_eq!(place(&mut doc.root, &holders).unwrap(), 0);
         let field = format!("{LETTER}.{GYAML}=Obj_FakeStandIn_001");
         checks::set_fields(&mut doc.root, &[field]).unwrap();
-        let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
+        let spots = spots(&MapName::of("FakeHill_Child"), &doc.root, &holders, &[]).unwrap();
         assert_eq!(spots.len(), 1);
         assert_eq!(spots[0].name, Spot::name_hash(b"Obj_FakeStandIn_001"));
     }

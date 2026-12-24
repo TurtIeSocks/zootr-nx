@@ -10,7 +10,7 @@ use zootr_hook::Spot;
 use super::Parts;
 use crate::checks::{self, Dropped, Watched};
 use crate::events::Flows;
-use crate::known::ItemName;
+use crate::known::{ItemName, MapName};
 use crate::settings::{AdultJabu, Setting};
 use crate::{
     adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_door,
@@ -186,7 +186,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before the fields, which give each step's copy its stand-in.
         edited |= self.shelves.place(root)?;
         let mut changed = checks::set_fields(root, self.fields)?;
-        let (map, copies) = (crate::placed::map_of(&rel), &parts.copies);
+        let (map, copies) = (&MapName::of(crate::placed::map_of(&rel)), &parts.copies);
         self.spots
             .extend(picked::spots(map, root, &parts.picked, copies)?);
         self.spots.extend(picked::walkups(

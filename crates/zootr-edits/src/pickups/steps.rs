@@ -199,8 +199,7 @@ pub(super) mod tests {
     use super::*;
     use crate::checks::{self, hash_of};
     use crate::game::dev_dump;
-    use crate::known::item;
-    use crate::known::{field, flag};
+    use crate::known::{MapName, field, flag, item};
     use crate::pickups::seats::Seats;
     use crate::pickups::{BUSHES, FORTRESS_KEYS, FREESTANDING, Kind, POTS, ROCKS, SKULLTULAS};
     use crate::progressive::Lines;
@@ -257,7 +256,8 @@ pub(super) mod tests {
             .collect();
         checks::set_fields(&mut doc.root, &fields).unwrap();
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
-        let spots = picked::spots("FakeHill_Child", &doc.root, &holders, &copies).unwrap();
+        let spots =
+            picked::spots(&MapName::of("FakeHill_Child"), &doc.root, &holders, &copies).unwrap();
         (steps, doc.root, spots)
     }
 
