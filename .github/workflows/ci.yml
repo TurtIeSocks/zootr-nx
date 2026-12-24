@@ -315,13 +315,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          # A moved file counts where it was too.
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)')
           if grep -qE '^(ap/|\.github/actions/archipelago/|\.github/workflows/ci\.yml$)' <<<"$files"; then
             echo "ap=true" >> "$GITHUB_OUTPUT"
           else
             echo "ap=false" >> "$GITHUB_OUTPUT"
           fi
-          if grep -qvE '^app/' <<<"$files" || grep -qE '^app/(src-tauri/|src/bindings\.ts$)' <<<"$files"; then
+          # GitHub lists a PR's first 3000 files, and app/ sorts before crates/.
+          if grep -qvE '^app/' <<<"$files" || grep -qE '^app/(src-tauri/|src/bindings\.ts$)' <<<"$files" ||
+            [ "$(wc -l <<<"$files")" -ge 3000 ]; then
             echo "rust=true" >> "$GITHUB_OUTPUT"
           else
             echo "rust=false" >> "$GITHUB_OUTPUT"
