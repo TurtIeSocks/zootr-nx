@@ -208,6 +208,11 @@ impl Start {
         self.add_word(item.word(), n)
     }
 
+    /// [`Self::add_word`] for each of `words`, but [`NONE`].
+    pub fn add_words(&mut self, words: &[(String, i32)]) -> Result<()> {
+        (words.iter().filter(|(w, _)| w != NONE)).try_for_each(|(w, n)| self.add_word(w, *n))
+    }
+
     /// [`Self::add`] for any word `--start` takes: an item's, a count of
     /// hearts or rupees, a progressive line's or [`ARSENAL`].
     pub fn add_word(&mut self, word: &str, n: i32) -> Result<()> {
