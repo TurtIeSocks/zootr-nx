@@ -108,48 +108,11 @@ pub(super) fn ainb(romfs: &Romfs, path: &str, out: Option<&Path>) -> Result<()> 
 /// by its first error line with one example each, and how many links it
 /// reads without knowing their output (`?N`).
 pub(super) fn ainbs(romfs: &Romfs) -> Result<()> {
-    use ounce_formats::par_map;
     use ounce_romfs::files_with_suffix;
     let mut files = files_with_suffix(romfs.root(), ".ainb")?;
     files.extend(files_with_suffix(romfs.root(), ".pack.zs")?);
     let unknown = std::sync::atomic::AtomicUsize::new(0);
-    let failed: Vec<(String, String)> = par_map(&files, |path| {
-        let Ok(rel) = romfs.rel(path) else {
-            return Vec::new();
-        };
-        let Ok(data) = romfs.read(&rel) else {
-            return Vec::new();
-        };
-        let graphs: Vec<(String, Vec<u8>)> = match rel.ends_with(".ainb") {
-            true => vec![(rel, data)],
-            false => match Sarc::new(&data) {
-                Ok(sarc) => (sarc.files())
-                    .filter_map(|f| Some((f.name?, f.data)))
-                    .filter(|(name, _)| name.ends_with(".ainb"))
-                    .map(|(name, g)| (format!("{rel}/{name}"), g.to_vec()))
-                    .collect(),
-                Err(_) => Vec::new(),
-            },
-        };
-        (graphs.into_iter())
-            .filter_map(|(name, g)| match ounce_formats::ainb::Graph::parse(&g) {
-                Ok(g) => {
-                    let links = g
-                        .nodes
-                        .iter()
-                        .flat_map(|n| &n.inputs)
-                        .flat_map(|i| &i.sources);
-                    let n = links.filter(|l| l.output.starts_with('?')).count();
-                    unknown.fetch_add(n, std::sync::atomic::Ordering::Relaxed);
-                    None
-                }
-                Err(e) => Some((format!("{e:#}"), name)),
-            })
-            .collect()
-    })
-    .into_iter()
-    .flatten()
-    .collect();
+    let failed = graph_failures(romfs, &files, &unknown);
     let mut by: std::collections::BTreeMap<String, (usize, String)> = Default::default();
     for (why, name) in &failed {
         let key = why.split(" from ").next().unwrap_or(why);
@@ -172,6 +135,55 @@ pub(super) fn ainbs(romfs: &Romfs) -> Result<()> {
         println!("{count:>6} {key}\n         e.g. {example}");
     }
     Ok(())
+}
+
+/// Each graph in `files` that fails, with why, adding to `unknown` the
+/// links read without knowing their output.
+fn graph_failures(
+    romfs: &Romfs,
+    files: &[std::path::PathBuf],
+    unknown: &std::sync::atomic::AtomicUsize,
+) -> Vec<(String, String)> {
+    ounce_formats::par_map(files, |path| {
+        let Ok(rel) = romfs.rel(path) else {
+            return Vec::new();
+        };
+        let graphs = match graphs_of(romfs, &rel) {
+            Ok(graphs) => graphs,
+            Err(e) => return vec![(format!("{e:#}"), rel)],
+        };
+        (graphs.into_iter())
+            .filter_map(|(name, g)| match ounce_formats::ainb::Graph::parse(&g) {
+                Ok(g) => {
+                    let links = g
+                        .nodes
+                        .iter()
+                        .flat_map(|n| &n.inputs)
+                        .flat_map(|i| &i.sources);
+                    let n = links.filter(|l| l.output.starts_with('?')).count();
+                    unknown.fetch_add(n, std::sync::atomic::Ordering::Relaxed);
+                    None
+                }
+                Err(e) => Some((format!("{e:#}"), name)),
+            })
+            .collect()
+    })
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+/// The graphs `rel` holds, by name: itself, or each in its pack.
+fn graphs_of(romfs: &Romfs, rel: &str) -> Result<Vec<(String, Vec<u8>)>> {
+    let data = romfs.read(rel)?;
+    if rel.ends_with(".ainb") {
+        return Ok(vec![(rel.to_owned(), data)]);
+    }
+    Ok((Sarc::new(&data)?.files())
+        .filter_map(|f| Some((f.name?, f.data)))
+        .filter(|(name, _)| name.ends_with(".ainb"))
+        .map(|(name, g)| (format!("{rel}/{name}"), g.to_vec()))
+        .collect())
 }
 
 /// A graph's bytes: a romfs file, or a file inside an actor pack when the
@@ -502,5 +514,22 @@ mod tests {
         };
         let graph = ounce_formats::ainb::Graph::parse(&graph_bytes(&romfs, path).unwrap()).unwrap();
         assert!(!graph.nodes.is_empty());
+    }
+
+    #[test]
+    fn a_pack_that_wont_read_counts_as_a_failure() {
+        let Some(dump) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let root = scratch::dir("zootr-ainbs");
+        std::fs::create_dir_all(root.join("Pack")).unwrap();
+        let dicts = ounce_formats::DICT_PACK;
+        std::fs::copy(dump.root().join(dicts), root.join(dicts)).unwrap();
+        let bad = root.join("Pack/Fake.pack.zs");
+        std::fs::write(&bad, b"no pack").unwrap();
+        let romfs = Romfs::open(&*root).unwrap();
+        let failed = graph_failures(&romfs, &[bad], &Default::default());
+        assert_eq!(failed.len(), 1, "{failed:?}");
+        assert_eq!(failed[0].1, "Pack/Fake.pack.zs");
     }
 }
