@@ -4,7 +4,7 @@
 //! nothing. The drop is a pot's Red Rupee drop, its own copy named for
 //! the stand-in and pointed at the next step's actor.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, pack_path};
 use roead::sarc::SarcWriter;
@@ -97,13 +97,21 @@ pub(super) fn add(
 
     let mut sub = doc(&sub_table(red))?;
     let next = text(&work(&actor_path(then.next)));
+    let mut rows = 0;
     let one = |e: &mut Byml| -> Result<()> {
+        rows += 1;
         let e = e.as_mut_map()?;
         e.insert(field::DROP_ACTOR_NAME.get().into(), next.clone());
         e.insert(field::DROP_CREATE_COUNT.get().into(), Byml::I32(1));
         Ok(())
     };
     each_row(sub.root.as_mut_map()?, one)?;
+    ensure!(
+        rows > 0,
+        "{}'s drop has no row to point at {}",
+        like.name,
+        then.next
+    );
 
     let files = [
         (param(name), param(DEFAULT), drop),
@@ -122,4 +130,38 @@ pub(super) fn add(
     }
     refs.insert(field::DROP_REF.get().into(), reference(&param(name)));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::known::actor;
+
+    /// A drop with no row to rewrite would still give a Red Rupee, not the
+    /// next step: it's refused.
+    #[test]
+    fn a_drop_with_no_row_is_refused() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let pot = ActorPack::load(&romfs, actor::OBJ_POT_A_01.get()).unwrap();
+        let rows = sub_table(field::DROP_RUPEE_RED2.get());
+        let mut bare = BymlDoc::parse(&raw(&pot, &rows).unwrap()).unwrap();
+        for key in ROWS {
+            bare.root.as_mut_map().unwrap().remove(key.get());
+        }
+        let mut writer = pot.writer();
+        writer.add_file(&rows, bare.to_binary());
+        let like = ActorPack::from_bytes(&pot.name, writer.to_binary()).unwrap();
+        let then = Then {
+            next: "Fake_Next",
+            like: &like,
+        };
+        let dir = scratch::dir("zootr-chain-bare");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let (mut refs, mut writer) = (BymlMap::default(), pot.writer());
+        let added = add(Some(&then), "Fake", &mut refs, &mut writer, &mut builder);
+        let error = added.unwrap_err().to_string();
+        assert!(error.contains("Fake_Next"), "{error}");
+    }
 }

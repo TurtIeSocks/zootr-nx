@@ -74,6 +74,12 @@ impl<'a> ModBuilder<'a> {
         }
     }
 
+    /// Whether [`Self::read`] finds a file at `rel`, this mod's or the game's.
+    pub fn has(&self, rel: &str) -> bool {
+        let rel = self.romfs.resolve(rel);
+        !matches!(self.held(&rel), Held::Game) || self.romfs.has(&rel)
+    }
+
     /// How many bytes [`Self::read`] gives for `rel`, already resolved.
     fn size(&self, rel: &str) -> Result<usize> {
         match self.held(rel) {

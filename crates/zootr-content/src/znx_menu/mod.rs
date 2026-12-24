@@ -36,9 +36,10 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
     screen(builder)
 }
 
-/// The GameData entries the page keeps the player's order in, saved:
-/// the sort key, its direction, the maps Link last entered and whether
-/// the check view hides done checks.
+/// The GameData entries the page keeps the player's order in, saved, with
+/// `randomizer-tab` on: the sort key, its direction, the maps Link last
+/// entered and whether the check view hides done checks. The hook does
+/// without them when it's off.
 pub fn game_data(root: &mut Byml) -> Result<()> {
     use crate::saved::{HIDE_DONE, RECENT_MAPS, SORT_DOWN, SORT_KEY};
     use zootr_hook::ui::znx::RECENT;

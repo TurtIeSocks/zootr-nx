@@ -622,7 +622,8 @@ impl Port {
         let unconfirmed: Vec<&Field> = self.fields.iter().filter(|f| !f.confirmed).collect();
         let _ = writeln!(
             w,
-            "\nfield offsets no matched window reads ({} of {})",
+            "\nfield offsets no matched window reads ({} of {}). For the rest one does,\n\
+             whatever struct it reads",
             unconfirmed.len(),
             self.fields.len()
         );
@@ -863,6 +864,8 @@ mod tests {
             text.contains("measured 0.500, under the least: read by hand"),
             "{text}"
         );
+        // A read of the number is all the mark means.
+        assert!(text.contains("whatever struct it reads"), "{text}");
     }
 
     #[test]

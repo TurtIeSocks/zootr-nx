@@ -11,7 +11,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::files::{self, Tex};
 use super::{
-    Colors, Job, Palette, Write, jobs, name, paint_jobs, palette, unvaried, write_painted,
+    Colors, Job, Palette, Write, jobs, marked, name, paint_jobs, palette, unvaried, write_painted,
 };
 use crate::copies::Shows;
 use crate::known::{self, ActorName, Name, actor};
@@ -229,17 +229,22 @@ impl Copied {
         textures::path(&self.texture)
     }
 
-    pub(super) fn paint(&self, builder: &mut ModBuilder) -> Result<()> {
-        let path = self.path();
-        let data = builder.read(&path)?;
-        let mut rgba = top_level(&data)?.rgba;
+    /// Its texture's file `data` in its color. Fails for one the build
+    /// can't paint or name a copy of.
+    pub(super) fn drawn(&self, data: &[u8]) -> Result<Vec<u8>> {
+        let mut rgba = top_level(data)?.rgba;
         paint_jobs(&mut rgba, &self.jobs, false)?;
-        let drawn = redraw(&data, &rgba, |_, _| false)?;
+        marked(&self.texture, self.mark)?;
+        redraw(data, &rgba, |_, _| false)
+    }
+
+    /// Writes `drawn` as its copy, renamed in its models.
+    pub(super) fn write(&self, builder: &mut ModBuilder, drawn: &[u8]) -> Result<()> {
         let models = self.models.iter().map(String::as_str).collect();
         write_painted(
             builder,
-            &path,
-            &drawn,
+            &self.path(),
+            drawn,
             Some((self.mark, vec![(&self.texture, models)])),
         )
     }
@@ -335,7 +340,7 @@ pub fn mark(palette: &Palette) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::colors::{Picked, marked, palette};
+    use crate::colors::{Picked, palette};
     use files::{CHILD, CHILD_HAIR, CLOTH_TILE, HAIR};
 
     fn material(name: &str, textures: &[&str]) -> ModelMaterial {
@@ -518,6 +523,51 @@ mod tests {
         assert!(!written(&textures::path(&cloth)), "the boys keep theirs");
         let gradient = name(files::ADULT_HAIR.path());
         assert!(names(&model, gradient), "his hair is left alone");
+    }
+
+    /// A copy's texture that can't be read stops the seed: only a paint it
+    /// can't take is left out with a note.
+    #[test]
+    fn a_copy_that_cant_be_read_is_an_error() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (data, cloth) = kokiri(&romfs);
+        let rel = textures::path(&cloth);
+        let dir = scratch::dir("zootr-colors-damaged-copy");
+        let damaged = dir.join("damaged");
+        std::fs::create_dir_all(damaged.join("Tex")).unwrap();
+        std::fs::write(damaged.join(&rel), b"not a frame").unwrap();
+        let damaged = romfs.layered(vec![damaged]);
+        let mut builder = ModBuilder::new(&damaged, &dir.join("mod")).unwrap();
+        let pack = pointing(&mut builder, &romfs, &data);
+        let colors: Colors = [("kokiri-tunic".to_owned(), Picked::of(PURPLE))].into();
+        let written = super::super::write(&mut builder, &colors, &[pack, FAKE.to_owned()]);
+        let error = format!("{:#}", written.unwrap_err());
+        assert!(error.contains(&rel), "{error}");
+    }
+
+    /// A mod's model may name a texture neither it nor the game has: that
+    /// one is left out with a note, and the seed builds.
+    #[test]
+    fn a_copy_of_a_texture_nobody_has_is_skipped() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (mut data, cloth) = kokiri(&romfs);
+        let gone = format!("Fake{}", &cloth[4..]);
+        for at in 0..data.len() - cloth.len() {
+            if data[at..].starts_with(cloth.as_bytes()) {
+                data[at..at + cloth.len()].copy_from_slice(gone.as_bytes());
+            }
+        }
+        let dir = scratch::dir("zootr-colors-missing-copy");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let pack = pointing(&mut builder, &romfs, &data);
+        let colors: Colors = [("kokiri-tunic".to_owned(), Picked::of(PURPLE))].into();
+        let written = super::super::write(&mut builder, &colors, &[pack, FAKE.to_owned()]);
+        let notes = written.unwrap();
+        assert!(notes.iter().any(|n| n.contains(&gone)), "{notes:?}");
     }
 
     /// A mod may point the child's actor at a model the game has, which no

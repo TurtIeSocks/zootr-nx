@@ -352,9 +352,17 @@ impl Scene {
     fn mesh(&self, name: &str, normal_w: f32) -> Result<SkinnedLod> {
         let mesh = (self.doc.meshes().find(|m| m.name() == Some(name)))
             .with_context(|| format!("no mesh {name} in the glTF"))?;
+        let holds = |n: &gltf::Node| n.mesh().is_some_and(|m| m.index() == mesh.index());
         let skin = (self.doc.nodes())
-            .find(|n| n.mesh().is_some_and(|m| m.index() == mesh.index()) && n.skin().is_some())
+            .find(|n| holds(n) && n.skin().is_some())
             .and_then(|n| n.skin());
+        // A skin places its own vertices. Without one the node's transform
+        // and its parents' would, and they aren't applied here.
+        ensure!(
+            skin.is_some() || !self.doc.nodes().any(|n| moves(&n, false, &holds)),
+            "its node, or one above it, is moved, turned or scaled: apply its \
+             transform and export again"
+        );
         let joints: Vec<String> = skin
             .iter()
             .flat_map(|s| s.joints())
@@ -374,15 +382,16 @@ impl Scene {
             let positions: Vec<[f32; 3]> =
                 reader.read_positions().context("no positions")?.collect();
             let n = positions.len();
-            let normals: Vec<[f32; 3]> = match reader.read_normals() {
-                Some(r) => r.collect(),
-                None => vec![[0.0, 1.0, 0.0]; n],
-            };
+            let first = lod.vertices.len();
+            ensure!(first + n <= 1 << 16, "more than 65,536 vertices");
+            let normals: Vec<[f32; 3]> = (reader.read_normals())
+                .context("no normals: export the glTF with them")?
+                .collect();
             let tangents: Option<Vec<[f32; 4]>> = reader.read_tangents().map(Iterator::collect);
-            let uvs: Vec<[f32; 2]> = match reader.read_tex_coords(0) {
-                Some(r) => r.into_f32().collect(),
-                None => vec![[0.0; 2]; n],
-            };
+            let uvs: Vec<[f32; 2]> = (reader.read_tex_coords(0))
+                .context("no UVs: unwrap the mesh and export it again")?
+                .into_f32()
+                .collect();
             let tangent_count = tangents.as_ref().map_or(n, Vec::len);
             ensure!(
                 normals.len() == n && uvs.len() == n && tangent_count == n,
@@ -409,8 +418,6 @@ impl Scene {
                     }
                 }
             }
-            let first = lod.vertices.len();
-            ensure!(first + n <= 1 << 16, "more than 65,536 vertices");
             for i in 0..n {
                 let normal = normals[i];
                 let tangent = tangents.as_ref().map_or_else(|| across(normal), |t| t[i]);
@@ -435,6 +442,20 @@ impl Scene {
         ensure!(!lod.vertices.is_empty(), "no vertices");
         Ok(lod)
     }
+}
+
+/// Whether a node that `holds` the mesh, `node` or one under it, is moved:
+/// by its own transform or by one above it (`above`).
+fn moves(node: &gltf::Node, above: bool, holds: &dyn Fn(&gltf::Node) -> bool) -> bool {
+    let moved = above || !still(node);
+    (moved && holds(node)) || node.children().any(|n| moves(&n, moved, holds))
+}
+
+/// Whether `node` leaves its mesh where the vertices put it.
+fn still(node: &gltf::Node) -> bool {
+    let matrix = node.transform().matrix();
+    let same = |(c, r): (usize, usize)| (matrix[c][r] - f32::from(c == r)).abs() < 1e-5;
+    (0..4).all(|c| (0..4).all(|r| same((c, r))))
 }
 
 /// Refuses a map that names one `kind` twice: only the last would show.
@@ -775,6 +796,50 @@ mod tests {
             refused.contains("more than 65,536 vertices") && refused.contains(skinned),
             "{refused}"
         );
+    }
+
+    /// A mesh without normals or UVs, or moved by its node with no skin
+    /// to place it, would import looking wrong: it's refused.
+    #[test]
+    fn a_mesh_that_would_import_wrong_is_refused() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch("wrong");
+        let data = exported(&romfs, &dir, |_, _| {});
+        let shapes = ounce_formats::shapes_of(&data).unwrap();
+        let name = &*shapes[0].name;
+        let error = |edit: &dyn Fn(&mut Value, usize)| {
+            exported(&romfs, &dir, |doc, _| {
+                let meshes = doc["meshes"].as_array().unwrap();
+                let i = meshes.iter().position(|m| m["name"] == name).unwrap();
+                edit(doc, i);
+            });
+            format!(
+                "{:#}",
+                run(&romfs, &dir, &meshes(&[(name, name)])).unwrap_err()
+            )
+        };
+        for (attribute, said) in [("NORMAL", "no normals"), ("TEXCOORD_0", "no UVs")] {
+            let refused = error(&|doc, i| {
+                let attributes = &mut doc["meshes"][i]["primitives"][0]["attributes"];
+                attributes.as_object_mut().unwrap().remove(attribute);
+            });
+            assert!(refused.contains(said), "{refused}");
+        }
+        for by_parent in [false, true] {
+            let refused = error(&|doc, i| {
+                let nodes = doc["nodes"].as_array_mut().unwrap();
+                let at = nodes.iter().position(|n| n["mesh"] == i).unwrap();
+                nodes[at].as_object_mut().unwrap().remove("skin");
+                let up = json!([0.0, 1.0, 0.0]);
+                match by_parent {
+                    true => nodes.push(json!({"translation": up, "children": [at]})),
+                    false => nodes[at]["translation"] = up,
+                }
+            });
+            assert!(refused.contains("apply its transform"), "{refused}");
+        }
     }
 
     #[test]

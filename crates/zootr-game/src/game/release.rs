@@ -96,8 +96,10 @@ pub fn dumped_main(release: Release) -> Option<&'static (Nso, Vec<u8>)> {
     static MAINS: [OnceLock<(Nso, Vec<u8>)>; 2] = [OnceLock::new(), OnceLock::new()];
     let path = Path::new(DEV_DUMP);
     let read = || main_image(path, release).unwrap();
-    path.exists()
-        .then(|| MAINS[release as usize].get_or_init(read))
+    match path.exists() {
+        true => Some(MAINS[release as usize].get_or_init(read)),
+        false => super::skipped("dev dump"),
+    }
 }
 
 #[cfg(test)]

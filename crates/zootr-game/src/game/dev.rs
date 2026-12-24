@@ -1,9 +1,11 @@
 //! What tests ask of the dev dump: the game's own `.nup`, which a checkout
 //! may not have. A PR's CI never does.
 
+use std::collections::BTreeSet;
+use std::io::Write;
 use std::path::Path;
-use std::sync::OnceLock;
-use std::{env, fs};
+use std::sync::{Mutex, OnceLock};
+use std::{env, fs, io};
 
 use ounce_romfs::{ActorPack, Romfs};
 
@@ -12,6 +14,20 @@ use crate::progress::Run;
 
 /// Where tests find the dev dump.
 pub const DEV_DUMP: &str = "../../dump/oot.nup";
+
+/// `None`, saying once a process that the tests needing `what` pass
+/// untested. Written to stderr itself, which the test harness doesn't
+/// capture.
+pub fn skipped<T>(what: &str) -> Option<T> {
+    static SAID: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+    if SAID.lock().unwrap().insert(what.to_owned()) {
+        let _ = writeln!(
+            io::stderr(),
+            "skipped: no {what}, so tests that need it pass untested"
+        );
+    }
+    None
+}
 
 /// The dev dump's 1.1.1 romfs, or `None` without the dump so tests that
 /// need it pass vacuously.
@@ -26,14 +42,15 @@ pub fn dev_dump_of(release: Release) -> Option<Romfs> {
     DUMPS[release as usize]
         .get_or_init(|| {
             let path = Path::new(DEV_DUMP);
-            path.exists().then(|| {
-                let romfs = prepare(path, Some(release), &Run::silent()).unwrap();
-                // Every test reads the same dump, so what a seed parses of
-                // it is parsed once a test binary.
-                #[cfg(test)]
-                crate::per_seed::hold_for_good(&romfs);
-                romfs
-            })
+            if !path.exists() {
+                return skipped("dev dump");
+            }
+            let romfs = prepare(path, Some(release), &Run::silent()).unwrap();
+            // Every test reads the same dump, so what a seed parses of it
+            // is parsed once a test binary.
+            #[cfg(test)]
+            crate::per_seed::hold_for_good(&romfs);
+            Some(romfs)
         })
         .clone()
 }
@@ -56,7 +73,11 @@ pub fn read_built(romfs: &Romfs, dir: &Path, rel: &str) -> Vec<u8> {
 /// names. A test that reads a name returns early then, as the dump-backed
 /// tests do: the names never live in the repo.
 pub fn no_names() -> bool {
-    !Path::new(DEV_DUMP).exists()
+    let none = !Path::new(DEV_DUMP).exists();
+    if none {
+        skipped::<()>("dev dump");
+    }
+    none
 }
 
 /// Every actor pack holding `file`, sorted by name.

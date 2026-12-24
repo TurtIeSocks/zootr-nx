@@ -170,14 +170,16 @@ impl Stack {
         contents: &[u8],
     ) -> Result<()> {
         let resolved = romfs.resolve(rel).into_owned();
-        if builder.written().contains(&resolved) {
-            let game = romfs.read(rel).ok();
-            let current = builder.read(rel)?;
-            if game.as_ref() != Some(&current) {
-                return self.over(builder, rel, name, game, &current, contents);
+        let written = builder.written().contains(&resolved);
+        let has = romfs.has(rel);
+        let current = (written || has).then(|| builder.read(rel)).transpose()?;
+        if let Some(current) = current.as_ref().filter(|_| written) {
+            let game = has.then(|| romfs.read(rel)).transpose()?;
+            if game.as_ref() != Some(current) {
+                return self.over(builder, rel, name, game, current, contents);
             }
         }
-        if let Ok(current) = builder.read(rel) {
+        if let Some(current) = current {
             // An archive laid whole sizes each file it changes or adds as a
             // merge does: a lend into a file only the mod has resizes its entry.
             if contents.starts_with(b"SARC") && current.starts_with(b"SARC") {
@@ -858,6 +860,33 @@ mod tests {
         let mut files = vec![rel, tex];
         files.sort();
         assert_eq!(laid.files, files);
+    }
+
+    /// A file the game has but can't read is an error that names it, not
+    /// one the game lacks, which the mod's copy would replace unmerged.
+    #[test]
+    fn a_game_file_that_cant_be_read_is_not_taken_for_a_new_one() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let root = scratch::dir("zootr-overlay-damaged");
+        let mut textures = romfs.files("Tex").unwrap();
+        textures.retain(|n| n.ends_with(".bntx.zs"));
+        // Not the first, which a new texture would be sized from.
+        let rel = textures.swap_remove(1);
+        let put = |dir: &str, contents: &[u8]| {
+            let at = root.join(dir).join(&rel);
+            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+            std::fs::write(at, contents).unwrap();
+        };
+        let ours = romfs.dicts().compress(&rel, b"Fake mod").unwrap();
+        put("fake-mod", &ours);
+        put("damaged", b"not a frame");
+        let damaged = romfs.layered(vec![root.join("damaged")]);
+        let mut builder = ModBuilder::new(&damaged, &root.join("mod")).unwrap();
+        let laid = write(&damaged, &mut builder, &[root.join("fake-mod")]);
+        let error = format!("{:#}", laid.unwrap_err());
+        assert!(error.contains(&rel), "{error}");
     }
 
     #[test]
