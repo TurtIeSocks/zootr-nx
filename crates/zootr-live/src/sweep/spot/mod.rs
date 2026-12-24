@@ -14,7 +14,7 @@ use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
 use super::plan::{Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
-use super::watch::{MESSAGE, Watch, got_other, named, swapped, wielded};
+use super::watch::{MESSAGE, Watch, got_other, mismatch, named, swapped, wielded};
 use super::wield::{self, Wield};
 use crate::dev::hold::{held, preset};
 use crate::dev::{Dev, Place, Quarry};
@@ -272,6 +272,15 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         };
         let substitute = (swap.map(|i| Verdict::Substituted(i.to_string())))
             .or_else(|| next_door.map(|i| Verdict::Neighbour(i.to_string())));
+        // A broken holder gives through no window.
+        let odd = (!broken)
+            .then(|| mismatch(watch, &wanted, changes))
+            .flatten();
+        if !matches!(step, Step::Broke(_))
+            && let Some(why) = odd
+        {
+            return Verdict::Mismatch(why);
+        }
         match (step, ours, substitute, other) {
             (Step::Broke(v), ..) => v,
             (_, true, ..) => Verdict::Pass,

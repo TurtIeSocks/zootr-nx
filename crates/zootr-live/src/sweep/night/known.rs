@@ -52,7 +52,7 @@ pub(in crate::sweep) fn learn(known: &mut Known, rows: &str) {
         known.rows += 1;
         let verdict = verdict_of(&row);
         let gave = verdict.is_some_and(verdicts::gave);
-        let reached = gave || verdict == Some(verdicts::WRONG_ITEM);
+        let reached = gave || matches!(verdict, Some(verdicts::WRONG_ITEM | verdicts::MISMATCH));
         let Some(hash) = row["spot"]["hash"].as_str().and_then(|h| h.parse().ok()) else {
             continue;
         };
@@ -176,11 +176,12 @@ mod tests {
             row(2, Some(true), "nothing"),
             row(3, None, "pass"),
             row(4, Some(false), "substituted"),
+            row(5, Some(true), "mismatch"),
             json!({"round": 9, "error": "x"}).to_string(),
         ];
         let mut known = Known::default();
         learn(&mut known, &rows.join("\n"));
-        assert_eq!(known.ages, HashMap::from([(1, true), (4, false)]));
+        assert_eq!(known.ages, HashMap::from([(1, true), (4, false), (5, true)]));
         assert_eq!(known.confirmed, HashSet::from([1, 3, 4]));
         let spot = |hash| Planned {
             spot: zootr_seed::generate::Spot {
