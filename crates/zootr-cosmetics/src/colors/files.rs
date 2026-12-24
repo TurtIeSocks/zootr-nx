@@ -850,3 +850,18 @@ const VIEWS: &[(&str, &[View])] = &[
 pub fn views(id: &str) -> &'static [View] {
     VIEWS.iter().find(|(p, _)| *p == id).map_or(&[], |(_, v)| v)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A mistyped id in a table would give its palette no mark or view, and
+    /// nothing else would say so.
+    #[test]
+    fn every_mark_and_view_names_a_palette() {
+        let marked = MATERIAL_MARKS.iter().map(|(id, _)| id);
+        for id in marked.chain(VIEWS.iter().map(|(id, _)| id)) {
+            assert!(crate::colors::palette(id).is_ok(), "{id}");
+        }
+    }
+}
