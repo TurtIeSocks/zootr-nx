@@ -74,15 +74,20 @@ pub fn set_fields(root: &mut Byml, fields: &[String]) -> Result<Vec<u64>> {
             let (last, maps) = path.split_last().context("no field")?;
             let mut at = &mut *actor;
             for key in maps {
-                at = (at.as_mut_map()?.entry((*key).into())).or_insert_with(|| match *key {
-                    SCALE => Byml::Array(vec![1.0f32.into(); 3]),
-                    _ => Byml::Map(Default::default()),
-                });
+                at = match at {
+                    Byml::Array(items) => {
+                        item(items, key).with_context(|| format!("{hash}.{}", path.join(".")))?
+                    }
+                    map => (map.as_mut_map()?.entry((*key).into())).or_insert_with(|| match *key {
+                        SCALE => Byml::Array(vec![1.0f32.into(); 3]),
+                        _ => Byml::Map(Default::default()),
+                    }),
+                };
             }
             match at {
                 Byml::Array(items) => {
-                    let slot = items.get_mut(last.parse::<usize>()?);
-                    let slot = slot.with_context(|| format!("{hash} has no {}", path.join(".")))?;
+                    let slot =
+                        item(items, last).with_context(|| format!("{hash}.{}", path.join(".")))?;
                     *slot = like(slot, value)
                         .with_context(|| format!("{hash}.{}: {value}", path.join(".")))?;
                 }
@@ -117,14 +122,18 @@ fn like(old: &Byml, value: &str) -> Result<Byml> {
     })
 }
 
+/// The item of a list that `key` numbers.
+fn item<'a>(items: &'a mut [Byml], key: &str) -> Result<&'a mut Byml> {
+    (items.get_mut(key.parse::<usize>()?)).with_context(|| format!("no {key}"))
+}
+
 /// Raise the number at `path` in `at` by `by`.
 fn raised(mut at: &mut Byml, path: &[&str], by: f32) -> Result<()> {
     for key in path {
         at = match at {
-            Byml::Array(items) => items.get_mut(key.parse::<usize>()?),
-            map => map.as_mut_map()?.get_mut(*key),
-        }
-        .with_context(|| format!("no {key}"))?;
+            Byml::Array(items) => item(items, key)?,
+            map => (map.as_mut_map()?.get_mut(*key)).with_context(|| format!("no {key}"))?,
+        };
     }
     match at {
         Byml::Float(f) => *f += by,
@@ -248,6 +257,24 @@ mod tests {
         let wrong = [format!("1.{DYNAMIC}.FakeCount=many")];
         let err = format!("{:#}", set_fields(&mut root, &wrong).unwrap_err());
         assert!(err.contains("FakeCount") && err.contains("many"), "{err}");
+    }
+
+    #[test]
+    fn a_field_past_a_list_is_set() {
+        let item = Byml::from_iter([("FakeCount", Byml::I32(1))]);
+        let actor = Byml::from_iter([
+            ("Hash", Byml::from(1u64)),
+            ("FakeList", Byml::Array(vec![item])),
+        ]);
+        let mut root = Byml::from_iter([("Actors", Byml::Array(vec![actor]))]);
+        let fields = ["1.FakeList.0.FakeCount=2".to_owned()];
+        assert_eq!(set_fields(&mut root, &fields).unwrap(), [1]);
+        let actor = actors_mut(&mut root).unwrap()[0].as_map().unwrap();
+        let item = &actor["FakeList"].as_array().unwrap()[0];
+        assert_eq!(item.as_map().unwrap()["FakeCount"], Byml::I32(2));
+        let past = ["1.FakeList.1.FakeCount=2".to_owned()];
+        let err = format!("{:#}", set_fields(&mut root, &past).unwrap_err());
+        assert!(err.contains("FakeList") && err.contains("no 1"), "{err}");
     }
 
     #[test]
