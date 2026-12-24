@@ -31,12 +31,12 @@ unsafe fn projectile(main: usize, user: At<EquipmentUser>) -> Option<u32> {
         let name = f.shootable.of(main)(&bow);
         let mut fixed = Fixed {
             text: core::ptr::null_mut(),
-            capacity: 64,
-            buffer: [0; 64],
+            capacity: Fixed::ROOM as i32,
+            buffer: [0; Fixed::ROOM],
         };
         fixed.text = fixed.buffer.as_mut_ptr();
         f.name_copy.of(main)(&mut fixed, name);
-        fixed.buffer[63] = 0;
+        fixed.buffer[Fixed::ROOM - 1] = 0;
         if *fixed.text == 0 {
             return None;
         }

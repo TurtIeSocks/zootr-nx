@@ -122,10 +122,7 @@ pub unsafe extern "C" fn gear_create(name: *const *const u8, params: At<CreatePa
 /// game's own answer.
 #[unsafe(no_mangle)]
 extern "C" fn gear_hud(child: bool) -> bool {
-    match table() {
-        Some((_, table)) => crate::hud_child(child, table.flags),
-        None => child,
-    }
+    crate::hud_child(child, flags())
 }
 
 /// The equip of a pair of gauntlets, which notes them as worn at either

@@ -5,7 +5,7 @@ use core::sync::atomic::Ordering;
 
 use super::rt::{memcpy, memset};
 use super::{at, level_for, name, owned, shared};
-use crate::build::Global;
+use crate::build::{Getter, Global};
 use crate::layout::actor::{
     Actor, ActorLink, Buffer, Components, Controller, Movement, Player, Resource, Text,
 };
@@ -60,8 +60,7 @@ pub unsafe fn serve(main: usize, o: &Offsets, actor: At<Actor>) {
         Some(Ask::Notice) => unsafe { notice(main, o, mail, actor) },
         None => Outcome::Unknown,
     };
-    mail.outcome.store(outcome as u32, Ordering::Relaxed);
-    mail.answered.store(asked, Ordering::Release);
+    mail.answer(asked, outcome);
 }
 
 /// The event manager's reserved arrival name, empty once it starts.
@@ -109,15 +108,19 @@ unsafe fn unique(main: usize, slot: u32) -> Option<usize> {
     unsafe { At::<Pointers<()>>::new(at(main, slot as usize)?).pick(0) }.map(|it| it.0)
 }
 
+/// What `get`, one of GameData's getters, finds at `hash`.
+unsafe fn read(main: usize, get: Getter, gd: At<GameData>, hash: u32) -> Option<u64> {
+    let mut out = 0;
+    (unsafe { get.of(main)(gd, &mut out, hash) } & 1 == 1).then_some(out)
+}
+
 pub(super) unsafe fn get_bool(
     main: usize,
     o: &Offsets,
     gd: At<GameData>,
     id: Saved<Bool>,
 ) -> Option<bool> {
-    let get = unsafe { o.get_bool.of(main) };
-    let mut out = 0;
-    (unsafe { get(gd, &mut out, id.id()) } & 1 == 1).then_some(out & 1 == 1)
+    unsafe { read(main, o.get_bool, gd, id.id()) }.map(|v| v & 1 == 1)
 }
 
 /// The condition `id`'s value, its program run now.
@@ -127,9 +130,7 @@ pub(super) unsafe fn get_bool_exp(
     gd: At<GameData>,
     id: Saved<BoolExp>,
 ) -> Option<bool> {
-    let get = unsafe { o.get_bool_exp.of(main) };
-    let mut out = 0;
-    (unsafe { get(gd, &mut out, id.id()) } & 1 == 1).then_some(out & 1 == 1)
+    unsafe { read(main, o.get_bool_exp, gd, id.id()) }.map(|v| v & 1 == 1)
 }
 
 pub(super) unsafe fn get_u64(
@@ -138,9 +139,7 @@ pub(super) unsafe fn get_u64(
     gd: At<GameData>,
     id: Saved<UInt64>,
 ) -> Option<u64> {
-    let get = unsafe { o.get_u64.of(main) };
-    let mut out = 0;
-    (unsafe { get(gd, &mut out, id.id()) } & 1 == 1).then_some(out)
+    unsafe { read(main, o.get_u64, gd, id.id()) }
 }
 
 /// Cursor entry `i` of those the seed wrote to GameData.
@@ -210,6 +209,12 @@ unsafe extern "C" {
 pub(super) fn clock() -> (u64, u64) {
     // SAFETY: the game's functions, which take nothing and touch no state.
     unsafe { (tick_stub(), tick_frequency_stub()) }
+}
+
+/// The system clock, in milliseconds.
+pub(super) fn now() -> u64 {
+    let (now, rate) = clock();
+    now / (rate / 1000).max(1)
 }
 
 /// Copy `text` to `to`, NUL included, if it fits in `room`.
@@ -366,7 +371,7 @@ unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -
     }
     let texts = [&mail.map, &mail.spot, unsafe { &*mail.arrive.get() }];
     let outcome = unsafe { request_event(main, o, actor, EVENT, &texts, &map_change()) };
-    if matches!(outcome, Outcome::Done | Outcome::Unanswered) {
+    if outcome.asked() {
         mail.last.store(now, Ordering::Relaxed);
         if let Some(gd) = unsafe { single(main, o.gamedata) } {
             unsafe { set_bool(main, o, gd, saved::NO_MINIMAP, false) };
@@ -524,11 +529,8 @@ pub(super) unsafe fn controller(
     o: &Offsets,
     actor: At<Actor>,
 ) -> Option<At<Controller>> {
-    let mut controller = unsafe { actor.to(Actor::COMPONENTS) }.map(|parts| parts.0);
-    for off in Components::CONTROLLER.steps() {
-        controller = controller.and_then(|p| unsafe { at(p, off) });
-    }
-    let controller = controller.map(At::<Controller>::new);
+    let parts = unsafe { actor.to(Actor::COMPONENTS) };
+    let controller = parts.and_then(|p| unsafe { p.along(Components::CONTROLLER) });
     let vtable = main + o.controller_vtable as usize;
     controller.filter(|&c| unsafe { c.get(Controller::VTABLE) } == vtable)
 }
@@ -564,7 +566,7 @@ unsafe fn age(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Out
     };
     unsafe { set_child(main, o, gd, !child) };
     let outcome = unsafe { teleport(main, o, mail, actor) };
-    if !matches!(outcome, Outcome::Done | Outcome::Unanswered) {
+    if !outcome.asked() {
         unsafe { set_child(main, o, gd, child) };
     }
     outcome

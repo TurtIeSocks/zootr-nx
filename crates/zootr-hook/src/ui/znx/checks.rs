@@ -55,13 +55,9 @@ impl<'a> Checks<'a> {
         if self.next >= self.end {
             return None;
         }
-        let mut done = false;
-        for _ in 0..self.flags.flags()? {
-            let flag = self.flags.flag()?;
-            done |= game.done(flag);
-        }
+        let done = self.flags.check(true, |flag| game.done(flag))?;
         self.next += 1;
-        Some((self.next - 1, done))
+        Some((self.next - 1, done.unwrap_or(false)))
     }
 
     /// Its done and total checks.

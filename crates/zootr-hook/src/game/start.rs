@@ -4,10 +4,9 @@
 //! for [`RETURN_EVENT`] to the start the patch's fixed starts name for his
 //! map, else the table's for his age.
 
-use super::dev::{Arg, get_bool, idle, map_change, request_event, set_bool, single};
-use super::refill::{entry, get_int};
+use super::dev::{Arg, get_bool, idle, map_change, now, request_event, set_bool, single, start};
+use super::gamedata::{entry, get_int};
 use super::shared;
-use super::songbook::now;
 use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::layout::data::{GameData, STRING64, String64};
@@ -112,10 +111,7 @@ pub(super) unsafe fn card(main: usize, table: &Table, actor: At<Actor>) {
         }
         let free = idle(main, o).is_ok();
         if shared(main).ui.with(|s| s.card.step(free, now()))
-            && matches!(
-                request_event(main, o, actor, EVENT, &[], &[]),
-                Outcome::Done
-            )
+            && matches!(start(main, o, actor, EVENT), Outcome::Done)
         {
             set_bool(main, o, gd, WARP_CARD_SHOWN, true);
         }

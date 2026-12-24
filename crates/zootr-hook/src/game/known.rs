@@ -9,7 +9,7 @@
 //! back, pots that always respawn) are never marked: nothing the hook
 //! reads says they broke.
 
-use super::refill::{get_int, set_int};
+use super::gamedata::{get_int, set_int};
 use super::start::current_banc;
 use super::{dev, key_entries};
 use crate::layout::At;

@@ -1,12 +1,12 @@
 //! The − menu's Randomizer tab: its place in the header, first of four.
 
 use super::dev::{get_bool, set_bool, single};
-use super::refill::{entry, get_int, set_int};
+use super::gamedata::{entry, get_int, set_int};
 use super::start::current_banc;
 use super::table;
 use crate::build::Message;
 use crate::layout::At;
-use crate::layout::data::{Array, GameData, UINT64_ARRAY};
+use crate::layout::data::{GameData, UINT64_ARRAY};
 use crate::layout::menu::{
     Challenges, ItemList, LayoutRoot, Messages, Overlay, Screen, ScreenNames, ScreenNamesTable,
     Screens, Tab,
@@ -273,15 +273,13 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
                 _ => (0, 0),
             };
             Cell::ALL.map(|cell| match (area, cell) {
-                (None, _) => Label::word(znx::BLANK.0.as_bytes()),
-                (Some(a), Cell::Mark) if a == page.cursor as usize => {
-                    Label::word(znx::MARK.0.as_bytes())
-                }
-                (Some(_), Cell::Mark) => Label::word(znx::BLANK.0.as_bytes()),
+                (None, _) => Label::of(znx::BLANK),
+                (Some(a), Cell::Mark) if a == page.cursor as usize => Label::of(znx::MARK),
+                (Some(_), Cell::Mark) => Label::of(znx::BLANK),
                 (Some(a), Cell::Name) if total > 0 && found == total => Label::area_done(a),
                 (Some(a), Cell::Name) => Label::area(a),
                 (Some(_), Cell::Found) => Label::number(u32::from(found)),
-                (Some(_), Cell::Slash) => Label::word(znx::SLASH.0.as_bytes()),
+                (Some(_), Cell::Slash) => Label::of(znx::SLASH),
                 (Some(_), Cell::Total) => Label::number(u32::from(total)),
             })
         };
@@ -294,7 +292,7 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             put_text(main, o, root, file, pane, title.bytes());
             if n == 0 {
                 let pane = Cell::Name.pane(0);
-                let label = Label::word(znx::NO_DATA.0.as_bytes());
+                let label = Label::of(znx::NO_DATA);
                 put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes());
             }
         }
@@ -381,10 +379,9 @@ unsafe fn map_hash(gd: At<GameData>) -> Option<u32> {
 /// `gd` is GameData; the slice is good until GameData changes it.
 unsafe fn recent(gd: At<GameData>) -> Option<&'static mut [u64]> {
     unsafe {
-        let at = entry(gd, UINT64_ARRAY, RECENT_MAPS)?;
-        let len = at.get(Array::LEN);
-        let values = at.get(Array::VALUES);
-        (!values.is_null()).then(|| core::slice::from_raw_parts_mut(values.ptr(), len.min(RECENT)))
+        let maps = entry(gd, UINT64_ARRAY, RECENT_MAPS)?.values()?;
+        let kept = maps.len().min(RECENT);
+        maps.get_mut(..kept)
     }
 }
 
@@ -421,10 +418,10 @@ unsafe fn put_marks(
         return;
     };
     unsafe {
-        let blank = Label::word(znx::BLANK.0.as_bytes());
+        let blank = Label::of(znx::BLANK);
         let pane = Cell::Mark.pane(from.into());
         put_text(main, o, root, file, pane.bytes().as_ptr(), blank.bytes());
-        let mark = Label::word(znx::MARK.0.as_bytes());
+        let mark = Label::of(znx::MARK);
         let pane = Cell::Mark.pane(to.into());
         put_text(main, o, root, file, pane.bytes().as_ptr(), mark.bytes());
     }
@@ -464,7 +461,7 @@ unsafe fn check_view(
         }
         let title = Label::area(area);
         let labels = |page: &Page, row: usize| {
-            let blank = Label::word(znx::BLANK.0.as_bytes());
+            let blank = Label::of(znx::BLANK);
             let Some(view) = page.checks else {
                 return [blank; 5];
             };
@@ -478,7 +475,7 @@ unsafe fn check_view(
                     item = Label::new(CHECK_ITEM, i.into(), 1);
                 }
                 if rank == view.cursor {
-                    mark = Label::word(znx::MARK.0.as_bytes());
+                    mark = Label::of(znx::MARK);
                 }
             }
             match row < ROWS {
@@ -545,7 +542,7 @@ unsafe fn panel_labels(
             }
             _ => 0,
         };
-        let blank = Label::word(znx::BLANK.0.as_bytes());
+        let blank = Label::of(znx::BLANK);
         let shown = out.get(k).filter(|_| k < n);
         let numbers = match shown {
             Some(&Line::Keys { held, found, total }) => [

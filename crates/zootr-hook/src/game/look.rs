@@ -3,7 +3,7 @@
 use core::sync::atomic::Ordering;
 
 use super::dev::{get_bool, single};
-use super::{at, shared};
+use super::shared;
 use crate::Table;
 use crate::layout::world::Effects;
 use crate::saved::CHILDHOOD;
@@ -31,14 +31,12 @@ pub unsafe fn fit(main: usize, table: &Table) {
         return;
     }
     let system = unsafe { o.effects.of(main) };
-    const PATH: [usize; 4] = Effects::FIELDS.steps();
-    let found = system.and_then(|s| PATH.iter().try_fold(s.0, |p, &off| unsafe { at(p, off) }));
-    let Some(fields) = found else {
+    let Some(fields) = system.and_then(|s| unsafe { s.along(Effects::FIELDS) }) else {
         return;
     };
     let (s, age) = (look.sizes, child as usize);
     for record in look.records() {
-        let record = fields + record as usize;
+        let record = fields.0 + record as usize;
         // SAFETY: each record is in the effect file, which stays loaded.
         unsafe {
             (record as *mut u64).write_unaligned(s.masks[age]);

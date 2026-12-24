@@ -4,10 +4,10 @@ use core::sync::atomic::Ordering;
 
 use super::dev::{clock, player, playing, start};
 use super::shared;
+use crate::Table;
 use crate::layout::At;
 use crate::layout::actor::{Actor, BadConditions, Components};
 use crate::traps::{END, EVENT, spring, unmake};
-use crate::{Outcome, Table};
 
 /// Start the trap event for the next trap waiting, while no event plays
 /// and the last has thawed. A trap the game refuses waits for the next
@@ -34,12 +34,7 @@ pub unsafe fn freeze(main: usize, table: &Table, actor: At<Actor>) {
     let (now, rate) = clock();
     let last = shared.sprung.load(Ordering::Relaxed);
     let since = (last != 0).then(|| now.wrapping_sub(last));
-    let started = |event| {
-        matches!(
-            unsafe { start(main, o, actor, event) },
-            Outcome::Done | Outcome::Unanswered
-        )
-    };
+    let started = |event| unsafe { start(main, o, actor, event) }.asked();
     if out {
         if unmake(on, since, rate) && started(END) {
             shared.sensing.store(0, Ordering::Relaxed);

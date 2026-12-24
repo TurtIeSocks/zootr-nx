@@ -7,8 +7,9 @@ use super::dev::player;
 use super::shared;
 use crate::layout::At;
 use crate::layout::actor::Actor;
+use crate::layout::data::Int;
 use crate::saved::HEARTS;
-use crate::switches::{LIFE, hurt, meter};
+use crate::switches::{Meter, hurt, meter};
 use crate::{ONE_HIT_KO, Table};
 
 /// A map is loading: the life he lands with is no loss.
@@ -27,12 +28,11 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: At<Actor>) {
     let Some(owner) = (unsafe { player(main, table.offsets, actor) }) else {
         return;
     };
-    let Some(life) = (unsafe { meter(owner, LIFE, HEARTS) }) else {
+    let Some(life) = (unsafe { meter(owner, Meter::Life, HEARTS) }) else {
         return;
     };
-    let life = life as *mut i32;
-    let now = unsafe { *life }.max(0) as u16;
+    let now = unsafe { life.get(Int::NOW) }.max(0) as u16;
     if hurt(shared(main).life.swap(now, Relaxed), now) {
-        unsafe { *life = 0 };
+        unsafe { life.set(Int::NOW, 0) };
     }
 }

@@ -1,11 +1,13 @@
-//! What the hook keeps between frames for the slots Link cycles: each
+//! The hook's UI state between frames. For the slots Link cycles: each
 //! page's object, the controller, and for each slot what the menu showed
-//! last frame, its cycle, and Link's choice for each age. All zeros is a fresh start, as the game's
-//! memory starts. The choice lives here, so it lasts until the game closes.
+//! last frame, its cycle, and Link's choice for each age. Beside them the
+//! one-tap songs, Return to Start, its card, the asks' wait and Triforce
+//! Hunt's win. All zeros is a fresh start, as the game's memory starts. The
+//! choice lives here, so it lasts until the game closes.
 
 use super::songs::{self, OneTap};
 use super::start::Return;
-use super::{Age, Buttons, Cycle, Frame, Input, MAX_SLOTS, MultiSlot, Page};
+use super::{Age, Buttons, Cycle, Frame, Input, MAX_SLOTS, MultiSlot, Pads, Page};
 use crate::start_card::Settle;
 
 /// What the UI thread saw of the menu on its last frame.
@@ -130,15 +132,6 @@ pub struct Store {
     pub hunt: crate::hunt::Hunt,
 }
 
-/// What the hook does to the controller this read.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Pads {
-    /// Buttons to keep from the game.
-    pub hide: Buttons,
-    /// Buttons to press for the game.
-    pub press: Buttons,
-}
-
 impl Store {
     /// Takes the controller's buttons `now`, moves each slot's cycle, the
     /// one-tap songs (`ms` is the clock, `None` with that setting off) and
@@ -163,7 +156,7 @@ impl Store {
         let song = self.songs.step(pressed, book);
         let start = self.start.step(pressed, self.system_ms, clock);
         Pads {
-            hide: self.input.hide(cycles | song.swallow | start.swallow),
+            hide: self.input.hide(cycles | song.hide | start.hide),
             press: song.press | start.press,
         }
     }

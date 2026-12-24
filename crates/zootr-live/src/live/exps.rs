@@ -7,8 +7,9 @@ use anyhow::{Context, Result, bail, ensure};
 use zootr_game::gamedata::op;
 use zootr_hook::layout::data::{Exp, GameData as Manager, Op, Table};
 use zootr_hook::layout::{At, InRows};
+use zootr_hook::switches::index;
 
-use super::{Memory, bools, inline, manager, sized, word};
+use super::{Memory, bools, inline, manager, sized};
 
 /// One op of a BoolExp's program: its kind, operand hash and value.
 pub type ExpOp = (u8, u32, u32);
@@ -18,15 +19,14 @@ pub type ExpOp = (u8, u32, u32);
 pub fn exp_ops(mem: &impl Memory, global: u64, hash: u32) -> Result<Option<(u64, Vec<ExpOp>)>> {
     let exps = At::<Manager>::from(manager(mem, global)?).within(Manager::EXPS);
     let head = mem.read(exps.addr(), Table::SIZE)?;
-    let (count, cap) = (
-        Table::COUNT.read(&head),
-        Table::MAP_SIZE.read(&head) as usize,
-    );
+    let cap = Table::MAP_SIZE.read(&head) as usize;
     let map = mem.read(Table::MAP.read(&head).addr(), sized("BoolExp", cap * 8)?)?;
-    let i = (map.as_chunks::<8>().0.iter())
-        .find(|p| word(&p[..], 0) == hash && word(&p[..], 4) < count)
-        .map(|p| word(&p[..], 4) as usize);
-    let Some(i) = i else { return Ok(None) };
+    let words: Vec<u32> = (map.as_chunks().0.iter())
+        .map(|&w| u32::from_le_bytes(w))
+        .collect();
+    let Some(i) = index(words.as_chunks().0, Table::COUNT.read(&head), hash) else {
+        return Ok(None);
+    };
     let at = At::<Exp>::from(Table::ROWS.read(&head).addr()).nth(i);
     let record = mem.read(at.addr(), Exp::SIZE)?;
     let ops = mem.read(

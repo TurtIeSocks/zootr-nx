@@ -2,34 +2,11 @@
 //! effect, moved onto the selected stand-in's middle ([`crate::moved`]).
 
 use super::{dev, main, table};
-use crate::layout::At;
-use crate::layout::data::GameData;
-use crate::{Cursor, OFFSETS, Offsets};
+use crate::OFFSETS;
 
 /// More entries than every shop's slots together: the reads stop at the
 /// first entry the seed didn't write.
 const MOST: u32 = 256;
-
-/// The cursor entries the seed wrote to GameData, in order.
-struct Cursors {
-    main: usize,
-    o: &'static Offsets,
-    gd: At<GameData>,
-    next: u32,
-}
-
-impl Iterator for Cursors {
-    type Item = Cursor;
-
-    fn next(&mut self) -> Option<Cursor> {
-        if self.next == MOST {
-            return None;
-        }
-        let c = unsafe { dev::cursor(self.main, self.o, self.gd, self.next) }?;
-        self.next += 1;
-        Some(c)
-    }
-}
 
 /// Called in place of the shelf's placing of the cursor on the goods just
 /// selected, with its arguments. Places it on a copy of `pos` moved by the
@@ -50,15 +27,8 @@ pub unsafe extern "C" fn shop_select(
         let moved = table().and_then(|(main, table)| {
             let o = table.offsets;
             let gd = dev::single(main, o.gamedata)?;
-            crate::moved(
-                Cursors {
-                    main,
-                    o,
-                    gd,
-                    next: 0,
-                },
-                *pos,
-            )
+            let cursors = (0..MOST).map_while(|i| dev::cursor(main, o, gd, i));
+            crate::moved(cursors, *pos)
         });
         let place = OFFSETS.funcs.place_effect.of(main());
         match &moved {

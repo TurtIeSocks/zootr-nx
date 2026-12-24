@@ -232,6 +232,18 @@ super::layout! {
     }
 }
 
+impl PlayerComponent {
+    /// Restart slot `slot`'s position.
+    pub const fn restart_at(slot: usize) -> Field<Self, [f32; 3]> {
+        Self::RESTART_AT.nth(slot, 16)
+    }
+
+    /// Restart slot `slot`'s yaw.
+    pub const fn restart_yaw(slot: usize) -> Field<Self, f32> {
+        Self::RESTART_YAW.nth(slot, 4)
+    }
+}
+
 impl At<Actor> {
     /// One of the parts it's made of, or `None` if it has none like it.
     ///

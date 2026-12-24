@@ -82,8 +82,8 @@ pub fn swim(mem: &impl Memory, main: Main) -> Result<Swim> {
 /// Restart slot `i`'s position and yaw.
 fn restart_slot(i: usize) -> (RestartAt, RestartYaw) {
     (
-        PlayerComponent::RESTART_AT.nth(i, 16),
-        PlayerComponent::RESTART_YAW.nth(i, 4),
+        PlayerComponent::restart_at(i),
+        PlayerComponent::restart_yaw(i),
     )
 }
 

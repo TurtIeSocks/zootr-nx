@@ -4,13 +4,8 @@
 
 use core::ffi::CStr;
 
-use crate::table::{CHILD_GOLDEN, CHILD_SILVER, fnv};
+use crate::table::{CHILD_GEAR, CHILD_GOLDEN, CHILD_SILVER, fnv};
 
-/// The header's flag for a seed where child Link wears the boots and
-/// tunics: the equipment slots' child test lets their slots through
-/// ([`gear_through`]) and he wears the seed's armor for a tunic
-/// ([`child_armor`]).
-pub const CHILD_GEAR: u32 = 64;
 /// The equipment slot the tunics go in.
 pub const ARMOR_SLOT: u32 = 8;
 /// The equipment slot the boots go in.

@@ -65,8 +65,8 @@ pub(super) unsafe fn drown(main: usize, table: &Table, actor: At<Actor>) {
             return;
         };
         for slot in 0..2 {
-            restart.set(PlayerComponent::RESTART_AT.nth(slot, 16), back.at);
-            restart.set(PlayerComponent::RESTART_YAW.nth(slot, 4), back.yaw);
+            restart.set(PlayerComponent::restart_at(slot), back.at);
+            restart.set(PlayerComponent::restart_yaw(slot), back.yaw);
         }
         if verb != SWIM || dev::playing(main, o) != Some(false) {
             return;

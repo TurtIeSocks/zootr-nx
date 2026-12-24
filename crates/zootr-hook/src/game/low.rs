@@ -4,7 +4,8 @@
 use core::sync::atomic::Ordering;
 
 use super::dev::{get_bool, set_bool, single};
-use super::refill::{cap, get_int};
+use super::gamedata::get_int;
+use super::refill::cap;
 use super::shared;
 use crate::low::{Rule, SUPPLIES, SUPPLY, Stock, Supply, lowest};
 use crate::saved::{CHILDHOOD, DUNGEON_ROOM, LOW_RULE, Saved};

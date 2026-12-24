@@ -28,6 +28,7 @@ mod feather;
 mod fish;
 mod freeze;
 mod full_wallets;
+mod gamedata;
 mod gear;
 mod hunt;
 mod known;
@@ -542,6 +543,14 @@ unsafe fn name<'a>(p: *const u8) -> Option<&'a [u8]> {
     Some(unsafe { slice::from_raw_parts(p, len) })
 }
 
+/// `actor`'s name, as [`name`] reads it.
+///
+/// # Safety
+/// `actor` is null or a live actor.
+unsafe fn actor_name<'a>(actor: At<Actor>) -> Option<&'a [u8]> {
+    unsafe { name(actor.to(Actor::NAME)?.chars()) }
+}
+
 /// Called in place of the event argument setter, with its arguments
 /// and the opening node.
 ///
@@ -653,7 +662,7 @@ pub unsafe extern "C" fn pickup_count(
             && let Some(Credit::Int(counter, _) | Credit::Add(counter, _)) =
                 name(*got).and_then(|got| table.credit(got))
             && let Some(gd) = dev::single(main, table.offsets.gamedata)
-            && let Some(keys) = refill::get_int(gd, Saved::at(counter))
+            && let Some(keys) = gamedata::get_int(gd, Saved::at(counter))
         {
             return keys;
         }
@@ -783,12 +792,12 @@ unsafe fn credit(main: usize, table: &Table, added: &[u8], picked: bool) {
             Credit::Bool(hash) => dev::set_bool(main, table.offsets, gd, Saved::at(hash), true),
             Credit::Int(hash, n) => {
                 for counter in counters(hash) {
-                    refill::set_int(gd, Saved::at(counter), n.into());
+                    gamedata::set_int(gd, Saved::at(counter), n.into());
                 }
             }
             Credit::Add(hash, n) => {
                 for counter in counters(hash) {
-                    refill::add_int(gd, Saved::at(counter), n.into());
+                    gamedata::add_int(gd, Saved::at(counter), n.into());
                 }
             }
             Credit::Freeze => {}
@@ -841,7 +850,7 @@ unsafe fn pickup<'a>(pouched: usize) -> Option<(At<Actor>, &'a [u8])> {
         let actor = At::<PouchContent>::new(pouched)
             .within(PouchContent::PART)
             .to(Component::ACTOR)?;
-        Some((actor, name(actor.to(Actor::NAME)?.chars())?))
+        Some((actor, actor_name(actor)?))
     }
 }
 

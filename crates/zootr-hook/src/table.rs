@@ -34,8 +34,13 @@ pub const DEV: u32 = 16;
 /// The header's flag for a seed whose bombchus need a Bombchu Bag, which
 /// sets their own expansion value.
 pub const BOMBCHU_BAG: u32 = 32;
+/// The header's flag for a seed where child Link wears the boots and
+/// tunics: the equipment slots' child test lets their slots through
+/// ([`crate::gear_through`]) and he wears the seed's armor for a tunic
+/// ([`crate::child_armor`]).
+pub const CHILD_GEAR: u32 = 64;
 /// The header's flag for a seed where A on a songbook song plays it
-/// (`ui::songs`). 64 is [`crate::CHILD_GEAR`].
+/// (`ui::songs`).
 pub const ONE_TAP_SONGS: u32 = 128;
 /// The seed shuffles these bags, so a Baba's ammo needs its bag first.
 pub const SHUFFLED_NUT_BAG: u32 = 256;
@@ -312,10 +317,13 @@ impl Credit {
 }
 
 /// FNV-1a, the hook's name hash.
-pub fn fnv(name: &[u8]) -> u32 {
-    name.iter().fold(0x811c_9dc5_u32, |h, &b| {
-        (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
-    })
+pub const fn fnv(name: &[u8]) -> u32 {
+    let (mut h, mut i) = (0x811c_9dc5_u32, 0);
+    while i < name.len() {
+        h = (h ^ name[i] as u32).wrapping_mul(0x0100_0193);
+        i += 1;
+    }
+    h
 }
 
 /// A line's levels, lowest first.

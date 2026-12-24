@@ -9,8 +9,8 @@
 
 use core::slice;
 
-use super::dev::{clock, single};
-use super::refill::{entry, get_int};
+use super::dev::{now, single};
+use super::gamedata::{entry, get_int};
 use super::start::Y;
 use super::znx::line;
 use super::{hooked, shared};
@@ -34,12 +34,6 @@ const _: () = assert!(TAP.0 == crate::ui::Buttons::Y.0);
 /// one-tap songs.
 pub(super) fn ms(table: &Table) -> Option<u64> {
     (table.flags & ONE_TAP_SONGS != 0).then(now)
-}
-
-/// The system clock, in milliseconds.
-pub(super) fn now() -> u64 {
-    let (now, rate) = clock();
-    now / (rate / 1000).max(1)
 }
 
 /// The ocarina's input, each frame the ocarina is out: note what the
@@ -93,12 +87,12 @@ unsafe fn book(main: usize, table: &Table, ocarina: At<Ocarina>) -> Book {
     }
 }
 
-/// 1 if Link has `song`.
+/// Whether Link has `song`.
 ///
 /// # Safety
 /// As [`book`].
-unsafe fn owns(ocarina: At<Ocarina>, song: Song) -> u8 {
-    unsafe { ocarina.get(Ocarina::OWNED.nth(song as usize, 1)) }
+unsafe fn owns(ocarina: At<Ocarina>, song: Song) -> bool {
+    unsafe { ocarina.get(Ocarina::OWNED.nth(song as usize, 1)) == 1 }
 }
 
 /// The notes of the song the cursor is on, if Link has it.
@@ -109,8 +103,7 @@ unsafe fn hovered(main: usize, table: &Table, ocarina: At<Ocarina>) -> Option<No
     let gd = unsafe { single(main, table.offsets.gamedata)? };
     let index = unsafe { get_int(gd, HOVERED_SONG)? };
     let song = Song::from_index(usize::try_from(index).ok()?)?;
-    let owned = unsafe { owns(ocarina, song) };
-    if owned != 1 {
+    if !unsafe { owns(ocarina, song) } {
         return None;
     }
     song.notes().or_else(|| unsafe { scarecrow(gd) })
@@ -122,14 +115,8 @@ unsafe fn hovered(main: usize, table: &Table, ocarina: At<Ocarina>) -> Option<No
 /// # Safety
 /// `gd` is GameData.
 unsafe fn scarecrow(gd: At<GameData>) -> Option<Notes> {
-    let at = unsafe { entry(gd, UINT_ARRAY, SCARECROW_MELODY)? };
-    let len = unsafe { at.get(Array::LEN) };
-    let values = unsafe { at.get(Array::VALUES) };
-    if values.is_null() {
-        return None;
-    }
-    let pitches = unsafe { slice::from_raw_parts(values.ptr(), len.min(MAX_NOTES)) };
-    Notes::from_pitches(pitches)
+    let melody = unsafe { entry(gd, UINT_ARRAY, SCARECROW_MELODY)? };
+    Notes::from_pitches(unsafe { melody.values()? })
 }
 
 /// With the Scarecrow's Song owned and no take on the save, as after a
@@ -140,8 +127,7 @@ unsafe fn scarecrow(gd: At<GameData>) -> Option<Notes> {
 /// # Safety
 /// `ocarina` is the game's ocarina.
 unsafe fn teach_scarecrow(main: usize, table: &Table, ocarina: At<Ocarina>) {
-    let owned = unsafe { owns(ocarina, Song::Scarecrow) };
-    if owned != 1 {
+    if !unsafe { owns(ocarina, Song::Scarecrow) } {
         return;
     }
     let Some(gd) = (unsafe { single(main, table.offsets.gamedata) }) else {
@@ -174,13 +160,10 @@ unsafe fn teach_scarecrow(main: usize, table: &Table, ocarina: At<Ocarina>) {
             return;
         }
     }
-    for at in [melody.0, melody.within(Array::SAVED).0] {
-        let at = At::<Array<u32>>::new(at);
-        let (len, values) = unsafe { (at.get(Array::LEN), at.get(Array::VALUES)) };
-        if values.is_null() || len != MAX_NOTES {
-            continue;
+    for at in [melody, melody.within(Array::SAVED)] {
+        if let Some(notes) = unsafe { at.values() }.filter(|n| n.len() == MAX_NOTES) {
+            notes.copy_from_slice(&GIVEN_MELODY);
         }
-        unsafe { slice::from_raw_parts_mut(values.ptr(), len) }.copy_from_slice(&GIVEN_MELODY);
     }
     for at in copies {
         let at = At::<Binary>::new(at);

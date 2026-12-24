@@ -2,8 +2,8 @@
 //! then asks Link's update to start the warp once it's shut. Pure, so it
 //! tests on the host. See `game/start.rs`.
 
-use super::Buttons;
 use super::songs::FRESH_MS;
+use super::{Buttons, Pads};
 
 /// The press that asks, and the one that closes the menu for it.
 pub const ASK: Buttons = Buttons::Y;
@@ -31,24 +31,17 @@ pub enum Return {
     },
 }
 
-/// What the hook does for the warp this controller read.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Out {
-    pub swallow: Buttons,
-    pub press: Buttons,
-}
-
 impl Return {
     /// Moves on one controller read: this read's `pressed` buttons, when
     /// the System page's update last ran (`page_ms`, 0 never) and the clock.
-    pub fn step(&mut self, pressed: Buttons, page_ms: u64, ms: u64) -> Out {
+    pub fn step(&mut self, pressed: Buttons, page_ms: u64, ms: u64) -> Pads {
         let up = page_ms != 0 && ms.saturating_sub(page_ms) <= FRESH_MS;
         match *self {
             Self::Idle if up && pressed.any(ASK) => {
                 *self = Self::Closing { since: ms };
-                Out {
-                    swallow: ASK,
-                    ..Out::default()
+                Pads {
+                    hide: ASK,
+                    ..Pads::default()
                 }
             }
             Self::Closing { since } => {
@@ -59,12 +52,9 @@ impl Return {
                     *self = Self::Idle;
                 }
                 let press = if held < HOLD_MS { CLOSE } else { Buttons::NONE };
-                Out {
-                    swallow: ASK,
-                    press,
-                }
+                Pads { hide: ASK, press }
             }
-            _ => Out::default(),
+            _ => Pads::default(),
         }
     }
 
@@ -99,7 +89,7 @@ mod tests {
     fn y_on_the_system_page_closes_the_menu_then_asks() {
         let mut r = Return::default();
         let out = r.step(ASK, PAGE, PAGE + 10);
-        assert_eq!(out.swallow, ASK);
+        assert_eq!(out.hide, ASK);
         assert_eq!(r.step(Buttons::NONE, PAGE + 20, PAGE + 20).press, CLOSE);
         assert!(!r.asked(PAGE + 20));
         let late = PAGE + 20 + HOLD_MS;
@@ -114,8 +104,8 @@ mod tests {
     #[test]
     fn y_elsewhere_does_nothing() {
         let mut r = Return::default();
-        assert_eq!(r.step(ASK, 0, PAGE), Out::default());
-        assert_eq!(r.step(ASK, PAGE, PAGE + FRESH_MS + 1), Out::default());
+        assert_eq!(r.step(ASK, 0, PAGE), Pads::default());
+        assert_eq!(r.step(ASK, PAGE, PAGE + FRESH_MS + 1), Pads::default());
         assert_eq!(r, Return::Idle);
     }
 

@@ -28,10 +28,11 @@
 //! Link wears the hood.
 //!
 //! Link's update is hooked too. A seed with ice traps fits a trap's look
-//! there and freezes Link when one springs. Dev builds also run the request
-//! the app leaves in the [`Mailbox`] there: a teleport, an age switch, the
-//! time of day, a quest step, an item to give or an event to start. It also
-//! holds what the dev [`switches`] the app turns on keep full.
+//! there and freezes Link when one springs. Every seed (the patch sets
+//! [`DEV`]) also runs the request the app leaves in the [`Mailbox`] there: a
+//! teleport, an age switch, the time of day, a quest step, an item to give
+//! or an event to start. It also holds what the dev [`switches`] the app
+//! turns on keep full.
 
 #![cfg_attr(target_os = "none", no_std, no_main)]
 
@@ -86,10 +87,9 @@ macro_rules! znx_screen {
 /// name's hash (murmur3), which the screen manager finds it by.
 pub const ZNX_SCREEN: &str = znx_screen!();
 pub const ZNX_SCREEN_HASH: u32 = 0x15c0_9883;
-/// The page's message file and its title's line, which the seed adds,
-/// nul-terminated for the game's lookup.
+/// The page's message file, which the seed adds, nul-terminated for the
+/// game's lookup.
 pub const ZNX_PAGE_FILE: &str = concat!("LayoutMsg/", znx_screen!(), "\0");
-pub const ZNX_TITLE: &str = "Title\0";
 pub mod switches;
 mod table;
 pub mod traps;
@@ -101,9 +101,9 @@ pub use build::{
 };
 pub use cursors::{CURSOR_REACH, Cursor, moved};
 pub use gear::{
-    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, GORON_WORN, Gauntlets,
-    HANDS_SLOT, MENU_ARMOR, child_armor, child_gauntlets, every_kokiri_worn, gear_through,
-    hud_child, kokiri_worn, menu_category,
+    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, GORON_WORN, Gauntlets, HANDS_SLOT,
+    MENU_ARMOR, child_armor, child_gauntlets, every_kokiri_worn, gear_through, hud_child,
+    kokiri_worn, menu_category,
 };
 pub use mailbox::{
     ARG_ACTOR, ARG_ASK, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
@@ -117,10 +117,10 @@ pub use slots::SlotSpec;
 pub use spots::{ANYWHERE, REACH, Spot, break_together, look, nearest};
 pub use switches::SWITCHES;
 pub use table::{
-    AMMO_COPY, BOMBCHU_BAG, CHILD_GOLDEN, CHILD_SILVER, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS,
-    Found, GORON_POT, HEADER, Header, ICE_TRAPS, IF, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO,
-    ONE_TAP_SONGS, RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG,
-    SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Table, WARP, after_grant, fnv, give, pick,
+    AMMO_COPY, BOMBCHU_BAG, CHILD_GEAR, CHILD_GOLDEN, CHILD_SILVER, Credit, DEV, FREE_BOMBCHUS,
+    FULL_WALLETS, Found, GORON_POT, HEADER, Header, ICE_TRAPS, IF, Level, Levels, MAGIC,
+    MENU_CYCLE, ONE_HIT_KO, ONE_TAP_SONGS, RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT,
+    SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Table, WARP, after_grant, fnv, give, pick,
 };
 #[cfg(not(target_os = "none"))]
 pub use table::{TableSpec, encode};
@@ -140,12 +140,10 @@ const RUNTIME: Offsets = OFFSETS.offsets();
 /// Where our pieces go in `main`, from [`Build::regions`].
 pub const CAVE: u32 = OFFSETS.regions.cave;
 pub const TABLE: u32 = OFFSETS.regions.table;
-const BSS_END: u32 = OFFSETS.regions.bss_end;
 pub const PANIC: u32 = OFFSETS.regions.panic;
 /// The list sits at the page tail's top end, under [`PANIC`], and moves
 /// down as [`Shared`] grows.
 pub const LIST: u32 = list(&OFFSETS);
-const _: () = assert!(LIST >= BSS_END + 16, "the list reaches sloperinaGZ's slots");
 const _: () = assert!(list(&V65536) >= V65536.regions.bss_end + 16, "1.0.0's list");
 const _: () = assert!(
     list(&V131072) >= V131072.regions.bss_end + 16,

@@ -75,20 +75,16 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let Some((main, table)) = table() else {
         return n;
     };
-    // Every seed reads on: Return to Start is always on.
     if n <= 0 {
         return n;
     }
     let slots = table.slots.map(|s| s.map(|s| s.actors));
     let ms = songbook::ms(&table);
-    let clock = songbook::now();
+    let clock = dev::now();
     let state = |i: i32| At::<PadState>::new(states as usize).nth(i as usize);
     // SAFETY: the call wrote `n` states.
     let now = Buttons(unsafe { state(0).get(PadState::BUTTONS) } as u32);
-    crate::overlay::read(
-        &shared(main).stick,
-        now & Buttons::STICK_PRESS != Buttons::NONE,
-    );
+    crate::overlay::read(&shared(main).stick, now.any(Buttons::STICK_PRESS));
     let (pads, cycling) = shared(main)
         .ui
         .with(|s| (s.read(now, &slots, ms, clock), s.cycling()));
@@ -250,7 +246,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         // The wheel equips a trade item without the page: it's the pick.
         let worn = match slot.page {
             Page::Items => {
-                let kind = o.equipped.of(main)(o.manager.of(main)?, child.into(), 1);
+                let kind = on_zr(main, o, child)?;
                 (0..slot.actors.ages.len())
                     .find(|&i| slot.actor(i).is_some_and(|(_, k)| i32::from(k) == kind))
             }
@@ -283,11 +279,19 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         }
         if off {
             for &cell in cells {
-                draw(main, o, slot.page, &l, cell, actor, kind, child);
+                draw(main, o, slot.page, cell, actor, kind, child);
             }
         }
     }
     Some(())
+}
+
+/// The kind of the item on Link's ZR at the age `child` says, -1 for none.
+///
+/// # Safety
+/// The offsets are this build's.
+unsafe fn on_zr(main: usize, o: &crate::Offsets, child: bool) -> Option<i32> {
+    unsafe { Some(o.equipped.of(main)(o.manager.of(main)?, child.into(), 1)) }
 }
 
 /// Whether the cursor is on the cell whose button is `button`.
@@ -299,28 +303,25 @@ unsafe fn focused(button: At<Button>) -> bool {
     CURSOR_ON.contains(&unsafe { button.get(Button::STATE) })
 }
 
-/// Make one cell of a slot on `page`, laid out as `l`, show `actor`, drawn
-/// as `kind`.
+/// Make one cell of a slot on `page` show `actor`, drawn as `kind`.
 ///
 /// # Safety
 /// `cell` is a page's cell, and the offsets are this build's.
-#[allow(clippy::too_many_arguments)]
 unsafe fn draw(
     main: usize,
     o: &crate::Offsets,
     page: Page,
-    l: &Places,
     cell: At<Cell>,
     actor: &[u8],
     kind: u8,
     child: bool,
 ) -> Option<()> {
+    let l = page.places();
     unsafe {
         let on_button = match page {
             Page::Items => {
                 o.cell_set.of(main)(cell, &actor.as_ptr(), i32::from(kind), 0, 1);
-                let shown = o.equipped.of(main)(o.manager.of(main)?, child.into(), 1);
-                shown == i32::from(kind)
+                on_zr(main, o, child)? == i32::from(kind)
             }
             Page::Equipment => {
                 let size = cell.get(Cell::EQUIPMENT_NAME_ROOM) as usize;

@@ -3,7 +3,7 @@
 //! marker event, [`MARKER`] and the target's slot. On Link's update the
 //! hook writes the landing for Link's age over the reserved map change
 //! (`game/landing.rs`). Each slot's landings are unsaved GameData the
-//! seed adds, at [`key`]. Far, as the redirect.
+//! seed adds, at [`key`].
 
 use crate::saved::{self, Saved, String64, UInt64};
 

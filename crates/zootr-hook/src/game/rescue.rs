@@ -14,8 +14,8 @@
 use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::Relaxed;
 
-use super::dev::{self, arrival, get_bool, request_event, single};
-use super::refill::entry;
+use super::dev::{self, arrival, get_bool, single};
+use super::gamedata::entry;
 use super::rt::memcpy;
 use super::shared;
 use super::start::go;
@@ -33,9 +33,6 @@ use crate::{NAME, Offsets, Outcome, Table};
 /// Times a rescue's request may go unanswered before it stops.
 const ATTEMPTS: u16 = 30;
 
-/// The room a String64 has.
-const ROOM: usize = size_of::<[u8; 64]>();
-
 /// A map is loading: copy its change while it's whole.
 ///
 /// # Safety
@@ -49,7 +46,7 @@ pub(super) unsafe fn loaded(main: usize, o: &Offsets) {
 
 /// Copy the game's reserved change to pending while it's whole.
 unsafe fn keep(gd: At<GameData>) {
-    if unsafe { whole(gd, RESERVED[0]) } {
+    if unsafe { whole(gd, saved::NEXT_MAP) } {
         unsafe { copy(gd, &RESERVED, &PENDING) };
     }
 }
@@ -79,7 +76,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: At<Actor>) {
         let armed = state.armed.load(Relaxed) != 0;
         let from = state.from.load(Relaxed);
         let mut clock = Clock { since, from, armed };
-        let act = decide(&mut clock, seen, super::songbook::now());
+        let act = decide(&mut clock, seen, dev::now());
         // Link's update may run on two threads at once: only the one that
         // takes the clock or the load acts on it.
         let took =
@@ -152,14 +149,14 @@ unsafe fn send(
         let mut texts = [[0u8; NAME]; 3];
         for (t, &id) in texts.iter_mut().zip(to) {
             if let Some(from) = unsafe { text(gd, id) } {
-                unsafe { memcpy(t.as_mut_ptr(), chars(from), ROOM.min(NAME - 1)) };
+                unsafe { memcpy(t.as_mut_ptr(), chars(from), NAME - 1) };
             }
         }
         // The flow's own map change: a warp song's landing hangs from a
         // stuck arrival (live, 2026-11-30).
         unsafe { go(main, o, actor, EVENT, &texts, false) }
     } else if stage == Stage::Tell as u32 {
-        unsafe { request_event(main, o, actor, TOLD, &[], &[]) }
+        unsafe { dev::start(main, o, actor, TOLD) }
     } else {
         return;
     };
@@ -239,10 +236,10 @@ unsafe fn copy_texts(
         let copy = t.within(String64::SAVED).ptr().cast();
         let (t, f) = (chars(t), chars(f));
         unsafe {
-            memcpy(t, f, ROOM);
-            *t.add(ROOM - 1) = 0;
+            memcpy(t, f, NAME);
+            *t.add(NAME - 1) = 0;
             if saved {
-                memcpy(copy, t, ROOM);
+                memcpy(copy, t, NAME);
             }
         }
     }

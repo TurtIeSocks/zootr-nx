@@ -1,10 +1,10 @@
 //! The drop selector's hook: a Deku Baba drops no nuts or sticks while
 //! their bag is shuffled and not found.
 
-use super::{dev, name, refill, table};
+use super::{actor_name, dev, gamedata, table};
 use crate::fnv;
 use crate::layout::At;
-use crate::layout::actor::{Actor, DropRequest};
+use crate::layout::actor::DropRequest;
 
 /// Skip selecting a Baba's drop until Link owns the bag for that drop. The
 /// selector fills an initially empty result list, and an empty one tells
@@ -26,9 +26,7 @@ unsafe extern "C" fn skip_baba_drop(
         return false;
     }
     unsafe {
-        let actor_name = (request.to(DropRequest::SOURCE))
-            .and_then(|actor| actor.to(Actor::NAME))
-            .and_then(|text| name(text.chars()));
+        let actor_name = (request.to(DropRequest::SOURCE)).and_then(|actor| actor_name(actor));
         let Some(actor_name) = actor_name else {
             return false;
         };
@@ -41,7 +39,7 @@ unsafe extern "C" fn skip_baba_drop(
         };
         table.flags & setting != 0
             && dev::single(main, table.offsets.gamedata)
-                .and_then(|gd| refill::entry(gd, STRING64, slot))
+                .and_then(|gd| gamedata::entry(gd, STRING64, slot))
                 .is_some_and(|bag| bag.get(String64::FIRST) == 0)
     }
 }

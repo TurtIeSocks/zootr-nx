@@ -3,6 +3,7 @@
 //! cursor, over the areas or, in the check view, one area's checks. The hook reads the data labels in place, from the message
 //! file's text, so it keeps nothing of them between frames.
 
+use super::input::repeats;
 use super::{Buttons, Input};
 
 mod checks;
@@ -37,15 +38,11 @@ pub const FILL_A_FRAME: usize = 4;
 /// The prefixes of an area's name's labels: as is, and in the done color.
 pub const AREA: &[u8] = b"A";
 pub const AREA_DONE: &[u8] = b"D";
-/// UI frames a move key is held before it repeats, then between repeats.
-const REPEAT_AFTER: u16 = 10;
-const REPEAT_EVERY: u16 = 2;
-const UP: Buttons = Buttons(Buttons::D_UP.0 | Buttons::STICK_UP.0);
-const DOWN: Buttons = Buttons(Buttons::D_DOWN.0 | Buttons::STICK_DOWN.0);
 /// The buttons the page takes from the game while it's showing: moves,
 /// X for the sort key (or hiding done checks), Y for its direction, A
 /// into an area's checks. B too in the check view ([`Page::takes`]).
-const TAKEN: Buttons = Buttons(UP.0 | DOWN.0 | Buttons::X.0 | Buttons::Y.0 | Buttons::A.0);
+const TAKEN: Buttons =
+    Buttons(Buttons::UP.0 | Buttons::DOWN.0 | Buttons::X.0 | Buttons::Y.0 | Buttons::A.0);
 
 /// The data labels: each area's check count, and each check's flags.
 pub const AREAS: &[u8] = b"Areas\0";
@@ -148,6 +145,11 @@ impl Label {
         }
     }
 
+    /// The word of a (label, text) constant.
+    pub fn of((label, _): (&str, &str)) -> Self {
+        Self::word(label.as_bytes())
+    }
+
     /// The label of the number `n`.
     pub fn number(n: u32) -> Self {
         Self::new(b"", n, 1)
@@ -165,8 +167,7 @@ impl Label {
 
     /// The label, with its nul.
     pub fn bytes(&self) -> &[u8] {
-        // SAFETY: `len` stays under the buffer's length (`push_byte`).
-        unsafe { core::slice::from_raw_parts(self.buf.as_ptr(), self.len + 1) }
+        self.buf.get(..=self.len).unwrap_or_default()
     }
 
     #[cfg(not(target_os = "none"))]
@@ -279,15 +280,24 @@ impl<'a> Digits<'a> {
         })
     }
 
+    /// The next flag group: none past the end, `Some(None)` for an empty
+    /// one (a thing the dungeon doesn't have), else whether `set` says any
+    /// of its flags is, asked only when `ask`.
+    fn check(&mut self, ask: bool, mut set: impl FnMut(Flag) -> bool) -> Option<Option<bool>> {
+        let flags = self.flags()?;
+        let mut any = false;
+        for _ in 0..flags {
+            let flag = self.flag()?;
+            any |= ask && set(flag);
+        }
+        Some((flags > 0).then_some(any))
+    }
+
     /// Whether the next check is done: whether `set` says any of its
     /// flags is. None past the label's end.
     #[cfg(not(target_os = "none"))]
-    pub fn done(&mut self, mut set: impl FnMut(Flag) -> bool) -> Option<bool> {
-        let mut done = false;
-        for _ in 0..self.flags()? {
-            done |= set(self.flag()?);
-        }
-        Some(done)
+    pub fn done(&mut self, set: impl FnMut(Flag) -> bool) -> Option<bool> {
+        Some(self.check(true, set)?.unwrap_or(false))
     }
 }
 
@@ -473,7 +483,7 @@ impl Page {
     /// Which way the cursor moves this frame: on a press, then repeating
     /// while held.
     fn moves(&mut self, held: Buttons, pressed: Buttons) -> i32 {
-        let dir = match (held.any(UP), held.any(DOWN)) {
+        let dir = match (held.any(Buttons::UP), held.any(Buttons::DOWN)) {
             (true, false) => -1,
             (false, true) => 1,
             _ => 0,
@@ -483,9 +493,7 @@ impl Page {
         } else {
             self.held_for.saturating_add(1)
         };
-        let repeat = self.held_for > REPEAT_AFTER
-            && (self.held_for - REPEAT_AFTER).is_multiple_of(REPEAT_EVERY);
-        match pressed.any(Buttons(UP.0 | DOWN.0)) || repeat {
+        match pressed.any(Buttons::UP | Buttons::DOWN) || repeats(self.held_for) {
             true => dir,
             false => 0,
         }
@@ -558,6 +566,7 @@ impl Page {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::input::{REPEAT_AFTER, REPEAT_EVERY};
 
     /// A line as the game holds it: UTF-8, then its nul.
     fn held(s: &str) -> Vec<u8> {

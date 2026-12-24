@@ -11,7 +11,7 @@ use serde::Serialize;
 use specta::Type;
 use tauri::AppHandle;
 use tauri_specta::Event as _;
-use zootr_hook::ui::input::Buttons;
+use zootr_hook::ui::input::{Buttons, repeats};
 
 use zootr_live::dev::Dev;
 
@@ -23,10 +23,6 @@ const READ: Duration = Duration::from_millis(33);
 /// How long until a game that couldn't be attached to is tried again: each
 /// try loads the config and probes for it.
 const RETRY: Duration = Duration::from_secs(1);
-/// A held direction repeats after this many reads, then every so many,
-/// as the Randomizer tab's page does.
-const REPEAT_AFTER: u16 = 10;
-const REPEAT_EVERY: u16 = 2;
 
 /// The buttons the panel takes: all but the sticks' clicks (the left
 /// one puts the panel down) and the right stick (the camera).
@@ -74,11 +70,8 @@ impl PadButton {
         (Self::B, Buttons::B),
         (Self::L, Buttons::L),
         (Self::R, Buttons::R),
-        (Self::Up, Buttons(Buttons::D_UP.0 | Buttons::STICK_UP.0)),
-        (
-            Self::Down,
-            Buttons(Buttons::D_DOWN.0 | Buttons::STICK_DOWN.0),
-        ),
+        (Self::Up, Buttons::UP),
+        (Self::Down, Buttons::DOWN),
         (Self::Left, Buttons::LEFT),
         (Self::Right, Buttons::RIGHT),
     ];
@@ -99,11 +92,11 @@ impl tauri_specta::Event for PadPressed {
 }
 
 /// Presses from reads of what's held: each button as it goes down, and a
-/// held direction again every so often.
+/// held direction again as the Randomizer tab's page repeats it.
 #[derive(Default)]
 struct Presses {
     held: Vec<PadButton>,
-    /// Reads since what's held last changed.
+    /// Reads of what's held since it last changed, that one among them.
     since: u16,
 }
 
@@ -115,10 +108,9 @@ impl Presses {
             .collect();
         self.since = match now == self.held {
             true => self.since.saturating_add(1),
-            false => 0,
+            false => 1,
         };
-        let repeat =
-            self.since >= REPEAT_AFTER && (self.since - REPEAT_AFTER).is_multiple_of(REPEAT_EVERY);
+        let repeat = repeats(self.since);
         let pressed = (now.iter())
             .filter(|p| !self.held.contains(p) || (repeat && p.repeats()))
             .copied()
@@ -204,14 +196,16 @@ mod tests {
     #[test]
     fn a_held_direction_repeats_and_a_held_button_does_not() {
         let mut p = Presses::default();
-        let mut downs = 0;
+        let mut downs = vec![];
         let mut a = 0;
-        for _ in 0..=REPEAT_AFTER + 4 {
+        for read in 0..16 {
             let got = p.read(Buttons::D_DOWN | Buttons::A);
-            downs += got.iter().filter(|&&b| b == PadButton::Down).count();
+            if got.contains(&PadButton::Down) {
+                downs.push(read);
+            }
             a += got.iter().filter(|&&b| b == PadButton::A).count();
         }
-        // Down as it went down, then at REPEAT_AFTER and every 2 after.
-        assert_eq!((downs, a), (4, 1));
+        // Down as it went down, then as the Randomizer tab's page repeats it.
+        assert_eq!((downs, a), (vec![0, 11, 13, 15], 1));
     }
 }

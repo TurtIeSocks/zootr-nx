@@ -12,7 +12,7 @@ use super::{BOOL, COUNT, Digits, MAX_AREAS, ZERO};
 /// each pair of areas.
 pub const MAPS: &[u8] = b"Maps\0";
 pub const HOPS: &[u8] = b"Hops\0";
-/// The most hops a count says: one digit.
+/// No way, or too far to count: the most one digit says.
 pub const FAR: u8 = 63;
 /// No key: last, up or down.
 pub const NONE: u8 = u8::MAX;
@@ -113,7 +113,8 @@ pub fn map_area(maps: &[u8], hash: u32) -> Option<usize> {
 }
 
 /// The hops from area `a` to area `b` of `n`, from a `Hops` label:
-/// [`NONE`] past its end, as for a seed without one.
+/// [`NONE`] for a count of [`FAR`], and past its end, as for a seed without
+/// one.
 pub fn hops(text: &[u8], n: usize, a: usize, b: usize) -> u8 {
     if a == b {
         return 0;
