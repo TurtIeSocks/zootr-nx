@@ -264,6 +264,11 @@ pub fn plan(graph: &Graph, from: [f32; 3], to: [f32; 3]) -> Result<Route> {
     if let Some(via) = swim {
         pulled.insert(1, Waypoint { at: start.at, via });
     }
+    // Out in the water he needn't go back to where a swim starts.
+    let straight = |w: &Waypoint| matches!(w.via, Via::Swim(_)) && graph.swims_to(from, w.at);
+    if let Some(swim) = pulled.iter().rposition(straight) {
+        pulled.drain(1..swim);
+    }
     let waypoints = super::clear::clear(graph, pulled);
     let length = waypoints.windows(2).map(|w| dist(w[0].at, w[1].at)).sum();
     Ok(Route { waypoints, length })

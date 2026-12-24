@@ -564,6 +564,18 @@ impl Graph<'_> {
         ))
     }
 
+    /// Whether Link, floating at `p`, swims straight to `to` on the shore of
+    /// the water he's in.
+    pub fn swims_to(&self, p: [f32; 3], to: [f32; 3]) -> bool {
+        let waters = &self.waters;
+        let Some(w) = waters.iter().position(|w| w.holds(p)) else {
+            return false;
+        };
+        self.in_water(p)
+            && (bodies(waters).iter())
+                .any(|b| b.contains(&w) && self.swims(waters, b, p, to).is_none())
+    }
+
     /// Each two stretches of shore of each body of water: its shore points
     /// within [`STRETCH`] of each other and at one water's shore, chained. The nearest pair between
     /// them that [`Graph::swims`], or the nearest pair and why not when none
@@ -712,6 +724,12 @@ pub(crate) mod tests {
         let route = crate::nav::route::plan(&level.graph(), lab, rupee).unwrap();
         let swims = |w: &crate::nav::route::Waypoint| matches!(w.via, Via::Swim(Some(_)));
         assert!(route.waypoints.iter().any(swims), "{route:?}");
+        // Out in the lake he heads straight there. The swim the graph
+        // knows starts at a cliff behind him, and he was stuck on it.
+        let out = [-204.3, 129.4, 473.0];
+        let route = crate::nav::route::plan(&level.graph(), out, rupee).unwrap();
+        assert!(swims(&route.waypoints[1]), "{route:?}");
+        assert!(route.length < 70.0, "{route:?}");
     }
 
     #[test]
