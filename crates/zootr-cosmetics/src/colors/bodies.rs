@@ -632,8 +632,7 @@ mod tests {
             .position(|v| v.models().iter().any(|m| m == CHILD))
             .unwrap();
         let painted = |mesh: &[u8]| -> Vec<serde_json::Value> {
-            let len = u32::from_le_bytes(mesh[..4].try_into().unwrap()) as usize;
-            let heads: Vec<serde_json::Value> = serde_json::from_slice(&mesh[4..4 + len]).unwrap();
+            let heads = super::super::model::heads::<serde_json::Value>(mesh);
             let heads = heads.into_iter().filter(|h| h["albedo"] == *cloth);
             heads.map(|h| h["painted"].clone()).collect()
         };

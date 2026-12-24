@@ -281,10 +281,22 @@ fn rekey(graph: &mut Byml, song: &str) -> Result<Vec<String>> {
     Ok(replaced)
 }
 
+/// Every stream key `graph`'s nodes name, in their order.
+#[cfg(test)]
+pub(super) fn keys(graph: &Byml) -> Vec<String> {
+    use ounce_formats::Fields;
+    let mut graph = graph.clone();
+    let nodes = nodes(&mut graph).unwrap().into_iter();
+    nodes
+        .filter_map(|n| match n.look("Key") {
+            Some(Byml::String(k)) => Some(k.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use ounce_formats::Fields;
-
     use super::*;
     use crate::audio::OCARINA;
 
@@ -308,16 +320,11 @@ mod tests {
         let graphs = doc.root.as_map().unwrap()["BGM"].as_map().unwrap();
         for (slot, donor) in &audio {
             let (slot, song) = (track(slot).unwrap(), track(donor).unwrap().song.unwrap());
-            let mut graph = graphs[slot.graph].clone();
-            let keys: Vec<String> = (nodes(&mut graph).unwrap().into_iter())
-                .filter_map(|n| match n.look("Key") {
-                    Some(Byml::String(k)) => Some(k.to_string()),
-                    _ => None,
-                })
-                .collect();
+            let graph = &graphs[slot.graph];
+            let keys = keys(graph);
             assert!(keys.iter().all(|k| k == song || HELD.contains(&k.as_str())));
             assert!(keys.iter().any(|k| k == song), "{}", slot.id);
-            let user = user(&graph).unwrap();
+            let user = user(graph).unwrap();
             assert!(xlink_calls(&slink, &user).unwrap().contains(&song));
         }
     }
@@ -366,15 +373,10 @@ mod tests {
                 ounce_formats::bwav::header(head).unwrap().samples,
                 header.samples
             );
-            let mut graph = graphs[track(slot).unwrap().graph].clone();
-            let keys: Vec<String> = (nodes(&mut graph).unwrap().into_iter())
-                .filter_map(|n| match n.look("Key") {
-                    Some(Byml::String(k)) => Some(k.to_string()),
-                    _ => None,
-                })
-                .collect();
+            let graph = &graphs[track(slot).unwrap().graph];
+            let keys = keys(graph);
             assert!(keys.contains(&name), "{slot}: {keys:?}");
-            let call = asset(&slink, &user(&graph).unwrap(), &name).unwrap();
+            let call = asset(&slink, &user(graph).unwrap(), &name).unwrap();
             let names = xlink_asset_names(&slink, call.param).unwrap();
             assert!(names.iter().any(|(_, n)| *n == name), "{slot}: {names:?}");
         }

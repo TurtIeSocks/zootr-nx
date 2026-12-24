@@ -326,7 +326,7 @@ pub fn spoiler(audio: &Audio, songs: &[custom::Song]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{Byml, BymlDoc, Fields, xlink_calls};
+    use ounce_formats::{Byml, BymlDoc, xlink_calls};
 
     use super::*;
     use crate::known::SOUNDS;
@@ -473,19 +473,15 @@ mod tests {
             assert_eq!(head.loop_start.is_some(), t.looping, "{}", t.id);
         }
         for t in music {
-            let mut graph = graphs[t.graph].clone();
-            let mut keys: Vec<String> = (write::nodes(&mut graph).unwrap().into_iter())
-                .filter_map(|n| match n.look("Key") {
-                    Some(Byml::String(k)) if !HELD.contains(&k.as_str()) => Some(k.to_string()),
-                    _ => None,
-                })
-                .collect();
+            let graph = &graphs[t.graph];
+            let mut keys = write::keys(graph);
+            keys.retain(|k| !HELD.contains(&k.as_str()));
             keys.dedup();
             if t.pool == Pool::Fixed {
                 assert!(keys.is_empty() && t.song.is_none(), "{}", t.id);
                 continue;
             }
-            let user = write::user(&graph).unwrap();
+            let user = write::user(graph).unwrap();
             let calls = xlink_calls(&slink, &user).unwrap();
             if let Some(song) = t.song {
                 assert!(calls.contains(&song), "{}: {user} lacks {song}", t.id);
