@@ -225,22 +225,35 @@ impl Pool {
     /// leaves no start keeps its vanilla one.
     pub fn roll(&self, rng: &mut Rng, keep: &dyn Fn(usize) -> bool) -> Spawns {
         let pick = |era: Era, rng: &mut Rng, not: Option<&str>| {
-            let mut by_region: BTreeMap<&str, Vec<&Start>> = BTreeMap::new();
-            for (i, (e, s)) in self.starts.iter().enumerate() {
-                if *e == era && Some(s.area()) != not && keep(i) {
-                    by_region.entry(self.region(s)).or_default().push(s);
-                }
-            }
-            let regions: Vec<Vec<&Start>> = by_region.into_values().collect();
-            if regions.is_empty() {
-                return Spawns::default().of(era).clone();
-            }
-            let of = rng.pick(&regions);
-            (*rng.pick(of)).clone()
+            let kept = (self.starts.iter().enumerate())
+                .filter(|(i, (e, s))| *e == era && Some(s.area()) != not && keep(*i))
+                .map(|(_, (_, s))| s);
+            let picked = self.pick(rng, kept, |s| s).cloned();
+            picked.unwrap_or_else(|| Spawns::default().of(era).clone())
         };
         let child = pick(Era::Child, rng, None);
         let adult = pick(Era::Adult, rng, Some(child.area()));
         Spawns { child, adult }
+    }
+
+    /// One of `of` at random, none where it's empty: each region as likely
+    /// as another, then each in it, by the start `start` gives.
+    pub(super) fn pick<'a, T>(
+        &'a self,
+        rng: &mut Rng,
+        of: impl Iterator<Item = &'a T>,
+        start: impl Fn(&T) -> &Start,
+    ) -> Option<&'a T> {
+        let mut by_region: BTreeMap<&str, Vec<&T>> = BTreeMap::new();
+        for t in of {
+            by_region.entry(self.region(start(t))).or_default().push(t);
+        }
+        let regions: Vec<Vec<&T>> = by_region.into_values().collect();
+        if regions.is_empty() {
+            return None;
+        }
+        let of = rng.pick(&regions);
+        Some(*rng.pick(of))
     }
 
     /// Each start as [`crate::rules::Ctx::landing`] takes it, so a world

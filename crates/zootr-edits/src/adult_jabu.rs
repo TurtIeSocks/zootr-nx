@@ -277,10 +277,9 @@ fn triple<'a>(v: &'a mut Byml, key: &str) -> Result<&'a mut [Byml; 3]> {
 /// Takes [`INSIDE`] out of `root` and moves [`MOVED`]. Whether any of
 /// either was there.
 fn make_room(root: &mut Byml) -> Result<bool> {
-    let Some(list) = root.as_mut_map()?.get_mut("Actors") else {
+    let Some(list) = checks::actor_list(root)? else {
         return Ok(false);
     };
-    let list = list.as_mut_array()?;
     let before = list.len();
     list.retain(|a| !checks::hash_of(a).is_some_and(|h| INSIDE.holds(h)));
     let mut changed = list.len() < before;

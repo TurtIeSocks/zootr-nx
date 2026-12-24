@@ -23,7 +23,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{INSIDE, find, latched};
 use super::boss;
-use crate::checks::str_field;
+use crate::checks::{actor_list, hash_of, str_field};
 use crate::dungeon::Dungeon;
 use crate::graphs::logic;
 use crate::known::{MapName, Name, field, map};
@@ -130,7 +130,8 @@ fn told_of_no_chain(graph: &[u8]) -> Result<Vec<u8>> {
         .filter(|(_, n)| n.name == field::OPERATE_AND.get())
         .filter(|(_, n)| {
             let fed = n.input(multi).map(|i| &i.sources[..]).unwrap_or_default();
-            fed.iter().any(|s| s.node == chain && s.output == "Dead")
+            fed.iter()
+                .any(|s| s.node == chain && s.output == field::DEAD.get())
         })
         .map(|(at, _)| at)
         .collect();
@@ -144,9 +145,10 @@ fn told_of_no_chain(graph: &[u8]) -> Result<Vec<u8>> {
         })
         .context("no input says there's no chain")?;
     let either = f.copy_node(&own, find(&own, field::OPERATE_OR)?)?;
-    f.link(either, multi, chain, "Dead")?;
+    let (dead, on) = (field::DEAD.get(), field::TRUE.get());
+    f.link(either, multi, chain, dead)?;
     f.add_source(either, multi, told, "Bool")?;
-    f.swap_source(offer, multi, (chain, "Dead"), (either, "True"))?;
+    f.swap_source(offer, multi, (chain, dead), (either, on))?;
     f.to_bytes()
 }
 
@@ -162,14 +164,15 @@ fn unchained(graph: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
     let gone = (g.nodes[door].input(delete)).context("a chain nothing takes away")?;
     let (inside, been) = latched(&mut f, &File::parse(parts)?)?;
     f.link(been, "Bool", inside, field::IS_HIT)?;
-    f.link(door, field::IS_NOT_CHAIN, been, "True")?;
+    let on = field::TRUE.get();
+    f.link(door, field::IS_NOT_CHAIN, been, on)?;
     match &gone.sources[..] {
-        [] => f.link(door, delete, been, "True")?,
+        [] => f.link(door, delete, been, on)?,
         [was] => {
             let either = f.copy_node(&own, find(&own, field::OPERATE_OR)?)?;
             f.link(either, field::BOOL_MULTI, was.node, &was.output)?;
-            f.add_source(either, field::BOOL_MULTI, been, "True")?;
-            f.swap_source(door, delete, (was.node, &was.output), (either, "True"))?;
+            f.add_source(either, field::BOOL_MULTI, been, on)?;
+            f.swap_source(door, delete, (was.node, &was.output), (either, on))?;
         }
         many => anyhow::bail!("{} things take the chain away", many.len()),
     }
@@ -192,8 +195,8 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
         None => return Ok(false),
     };
     let map = root.as_mut_map()?;
-    let hash = area.as_map()?["Hash"].clone();
-    let groups = map.get_mut("AiGroups").context("no logic groups")?;
+    let hash = hash_of(&area).context("an area with no hash")?;
+    let groups = (map.get_mut(field::AI_GROUPS.get())).context("no logic groups")?;
     let mut hung = 0;
     for group in groups.as_mut_array()? {
         let Some(Byml::Array(refs)) = group.as_mut_map()?.get_mut("References") else {
@@ -205,13 +208,12 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
         refs.push(Byml::from_iter([
             ("Id", Byml::from(INSIDE)),
             ("Path", format!("{path}{INSIDE}").into()),
-            (field::REFERENCE.get(), hash.clone()),
+            (field::REFERENCE.get(), Byml::U64(hash)),
         ]));
         hung += 1;
     }
     ensure!(hung == 1, "{rel}: {hung} boss doors on a chain");
-    let actors = map.get_mut("Actors").context("no placements")?;
-    actors.as_mut_array()?.push(area);
+    actor_list(root)?.context("no placements")?.push(area);
     Ok(true)
 }
 
@@ -234,7 +236,7 @@ mod tests {
     use ounce_formats::ainb::Graph;
 
     use super::*;
-    use crate::checks::{actors, banc_files, hash_of, load_banc, references};
+    use crate::checks::{actors, banc_files, load_banc, references};
 
     /// What feeds `input` of `graph`'s node `at`, as `node.output`.
     fn feeds(g: &Graph, at: usize, input: &str) -> Vec<String> {

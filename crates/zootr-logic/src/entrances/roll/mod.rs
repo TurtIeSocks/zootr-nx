@@ -69,14 +69,7 @@ impl Shuffle {
             .map(|&d| table.front_of(d))
             .collect::<Result<_>>()?;
         for i in self.shuffled(table)? {
-            let way_out = matches!(
-                table.exit(i).kind,
-                Kind::Dungeon(Role::OutOf(_))
-                    | Kind::Boss(Role::OutOf(_))
-                    | Kind::Interior(Role::OutOf(_))
-                    | Kind::Grotto(Role::OutOf(_))
-            );
-            if !out.contains(&i) && (lone || !way_out) {
+            if !out.contains(&i) && (lone || !table.exit(i).kind.is_way_out()) {
                 out.push(i);
             }
         }

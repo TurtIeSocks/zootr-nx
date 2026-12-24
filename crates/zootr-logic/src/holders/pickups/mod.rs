@@ -22,6 +22,7 @@ use crate::checks::{
 use crate::known::{ActorName, ItemName, actor, field as fields, item};
 use crate::per_dump::PerDump;
 use crate::settings::{NewGame, Setting};
+use crate::shows::NAME;
 use crate::world::presence_of;
 
 mod drops;
@@ -346,13 +347,19 @@ const KINDS: [&Kind; 21] = [
 pub const THIEF: &str = "Gerudo Thief";
 
 pub const DROP: &str = "Dynamic.Drop__DropActor";
-const NAME: &str = "Name";
 /// A drop that's a creature (bugs from some shrubs and a rock), not an
 /// item Link gets. Its holder counts as having no fixed drop, as Ship's
 /// grass brings a rupee rather than its bugs.
 pub const ANIMAL: &str = "Animal_";
 /// The remix's Dream World, outside the story a seed plays.
 pub const REMIX: &str = "Banc/DreamWorld/";
+
+/// The Banc files of the story a seed plays: all but the remix's.
+pub fn story_files(romfs: &Romfs) -> Result<Vec<String>> {
+    let mut files = banc_files(romfs)?;
+    files.retain(|f| !f.starts_with(REMIX));
+    Ok(files)
+}
 
 impl Kind {
     /// Whether `actor` is one of the placed actors.
@@ -448,9 +455,7 @@ fn by_kind(romfs: &Romfs) -> Result<Arc<Vec<Vec<ItemCheck>>>> {
 
 /// [`by_kind`], reading each Banc file once for every kind.
 fn read_kinds(romfs: &Romfs) -> Result<Vec<Vec<ItemCheck>>> {
-    let files: Vec<_> = (banc_files(romfs)?.into_iter())
-        .filter(|f| !f.starts_with(REMIX))
-        .collect();
+    let files = story_files(romfs)?;
     let per_file = each_banc(romfs, &files, |file, doc| {
         let mut out = vec![Vec::new(); KINDS.len()];
         let list = actors(&doc.root)?;
@@ -559,6 +564,7 @@ pub fn watched(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
     Ok(checks)
 }
 
+/// The kind of pickup `check` is, if it's one.
 pub fn kind_of(check: &ItemCheck) -> Option<&'static Kind> {
     KINDS.into_iter().find(|k| k.holds(check))
 }

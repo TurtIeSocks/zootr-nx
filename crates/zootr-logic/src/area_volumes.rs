@@ -77,9 +77,10 @@ impl Regions {
         for rel in files.iter() {
             by_map.entry(map_of(rel)).or_default().push(rel.clone());
         }
+        let body = body_radius(romfs)?;
         let mut out = HashMap::new();
         for (map, rels) in by_map {
-            let regions = Self::of(romfs, &rels)?;
+            let regions = Self::of(romfs, &rels, body)?;
             let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
             if names.len() >= least {
                 out.insert(map.to_owned(), regions);
@@ -90,13 +91,14 @@ impl Regions {
 
     /// `map`'s areas, when it holds more than one.
     pub fn of_map(romfs: &Romfs, map: &str) -> Result<Option<Regions>> {
-        let regions = Self::of(romfs, &files_of(romfs, map)?)?;
+        let body = body_radius(romfs)?;
+        let regions = Self::of(romfs, &files_of(romfs, map)?, body)?;
         let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
         Ok((names.len() > 1).then_some(regions))
     }
 
     /// The volumes and anchors placed in one map's banc files.
-    fn of(romfs: &Romfs, rels: &[String]) -> Result<Self> {
+    fn of(romfs: &Romfs, rels: &[String], body: [f32; 2]) -> Result<Self> {
         let mut regions = Vec::new();
         // Each volume's area, by its placement hash.
         let mut volumes: HashMap<u64, String> = HashMap::new();
@@ -144,14 +146,10 @@ impl Regions {
             })
             .collect();
         crossings.extend(back);
-        let body = [true, false].map(|child| link_param(romfs, child, field::CCT_RADIUS));
-        let [Ok(child), Ok(adult)] = body else {
-            anyhow::bail!("Link's body radius: {body:?}");
-        };
         Ok(Self {
             regions,
             crossings,
-            body: [child, adult],
+            body,
         })
     }
 
@@ -184,6 +182,15 @@ impl Regions {
             .find(|r| r.solids.iter().any(|s| s.touches([x, z], radius)))
             .map(|r| r.name.as_str())
     }
+}
+
+/// Link's body radius at each age, the child's first.
+fn body_radius(romfs: &Romfs) -> Result<[f32; 2]> {
+    let body = [true, false].map(|child| link_param(romfs, child, field::CCT_RADIUS));
+    let [Ok(child), Ok(adult)] = body else {
+        anyhow::bail!("Link's body radius: {body:?}");
+    };
+    Ok([child, adult])
 }
 
 /// The placement hashes an anchor's links point at: the volumes it shows

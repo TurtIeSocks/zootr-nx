@@ -20,7 +20,7 @@ use std::str::FromStr;
 use anyhow::{Context, Error, Result, ensure};
 use ounce_formats::Byml;
 
-use crate::checks::{GYAML, actors_mut, placement, str_field, take_out, triple};
+use crate::checks::{GYAML, actor_list, actors_mut, placement, str_field, take_out, triple};
 use crate::known::{ActorName, actor, map};
 
 /// The arena's stone floor, off the carpets.
@@ -324,9 +324,8 @@ pub fn place(rel: &str, root: &mut Byml, course: Option<&Course>) -> Result<bool
         changed = true;
     }
     if crate::placed::is_dynamic(rel) {
-        let actors = (root.as_mut_map()?.get_mut("Actors"))
-            .context("the arena's Dynamic file has no Actors")?;
-        actors.as_mut_array()?.extend(course.blocks());
+        let actors = actor_list(root)?.context("the arena's Dynamic file has no Actors")?;
+        actors.extend(course.blocks());
         changed = true;
     }
     Ok(changed)

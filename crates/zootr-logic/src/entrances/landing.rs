@@ -5,12 +5,12 @@
 //! (`zootr_hook::landing`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, EntryPoint, murmur3};
+use ounce_formats::{EntryPoint, murmur3};
 use ounce_romfs::Romfs;
 use zootr_hook::landing::{self, Field, MARKER};
 
 use super::table::{field_of, map_of};
-use super::{BLOCK, Block, Table};
+use super::{Block, Table, made};
 use crate::flows::{self, Rewrites};
 use crate::known::field;
 use crate::rsdb::{Events, Runs};
@@ -35,15 +35,8 @@ pub fn marker(slot: usize) -> String {
 /// picks the first-time event or the next one.
 pub fn marked(table: &Table, target: usize) -> Option<Block> {
     let slot = slots(table).iter().position(|&t| t == target)?;
-    let mut block = table.exit(target).landing(Era::Child).clone();
-    for (k, v) in BLOCK.iter().zip(&mut block) {
-        if *k == field::NEXT_EVENT_NAME {
-            *v = Some(Byml::String(marker(slot).into()));
-        } else if *k == field::INIT_EVENT_NAME || *k == field::INIT_EVENT_FLAG {
-            *v = None;
-        }
-    }
-    Some(block)
+    let landing = table.exit(target).landing(Era::Child);
+    Some(made::booting(landing, &marker(slot)))
 }
 
 /// The GameData rows: each slot's landing for each age, from the writer's

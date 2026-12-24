@@ -196,8 +196,8 @@ mod tests {
         );
         let module = g.find(&module).unwrap();
         let gold = format!("placement:{} ", actor::ENEMY_SKULLTULA_GOLD.get());
-        let deletes = (g.outs[module].iter().map(|&e| &g.edges[e]))
-            .filter(|e| e.link == Link::Drives && g.nodes[e.to].id.starts_with(&gold))
+        let deletes = (g.outs_of(module, Link::Drives))
+            .filter(|e| g.nodes[e.to].id.starts_with(&gold))
             .filter(|e| e.label.contains(&**field::LOGIC_DELETE))
             .count();
         assert!(deletes >= 10, "{deletes} Gold Skulltulas deleted");

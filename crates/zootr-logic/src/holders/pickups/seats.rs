@@ -72,7 +72,7 @@ const DROPPING: [&Kind; 2] = [&BOULDERS, &RED_BOULDERS];
 
 /// Whether `holder` is a boulder whose item lies in a seat.
 pub fn places(holder: &str) -> bool {
-    SEATED.iter().any(|k| k.places(holder))
+    super::any_holds(&SEATED, holder)
 }
 
 /// Whether `check` is a boulder's or a heavy rock's.
@@ -82,7 +82,7 @@ pub fn holds(check: &ItemCheck) -> bool {
 
 /// Whether `check` is a boulder's, whose drop a dealt one stops.
 pub fn drops(check: &ItemCheck) -> bool {
-    DROPPING.iter().any(|k| k.holds(check))
+    super::any_holds(&DROPPING, &check.holder)
 }
 
 #[cfg(test)]

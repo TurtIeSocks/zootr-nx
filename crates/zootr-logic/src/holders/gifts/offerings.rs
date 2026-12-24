@@ -1,5 +1,7 @@
 //! What a Great Fairy asks for her gift.
 
+use std::sync::LazyLock;
+
 use super::GIFTS;
 use crate::known::{FlagName, FlowName, flag, scene};
 
@@ -43,7 +45,9 @@ const fn fairy(flow: &'static FlowName, rupees: i32, shown: &'static FlagName) -
 
 /// Each Great Fairy's check, by hash, and the offering she asks.
 pub fn offerings() -> impl Iterator<Item = (u64, i32)> {
-    OFFERINGS.iter().map(|o| (o.hash(), o.rupees))
+    static BY_HASH: LazyLock<[(u64, i32); OFFERINGS.len()]> =
+        LazyLock::new(|| OFFERINGS.each_ref().map(|o| (o.hash(), o.rupees)));
+    BY_HASH.iter().copied()
 }
 
 /// The offering the gift with check `hash` asks, if it's a Great Fairy's.

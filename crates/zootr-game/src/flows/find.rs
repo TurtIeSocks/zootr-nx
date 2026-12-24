@@ -150,8 +150,14 @@ pub fn reachable_avoiding(
     seen
 }
 
-pub fn is_local(flow: &Flowchart, callee: &str) -> bool {
-    callee.is_empty() || callee == flow.name
+pub fn is_local(flow: &Flowchart, named: &str) -> bool {
+    callee(&flow.name, named) == flow.name
+}
+
+/// The flowchart a call from `flow` that names `named` runs: `flow` itself
+/// where it names none.
+pub fn callee<'a>(flow: &'a str, named: &'a str) -> &'a str {
+    if named.is_empty() { flow } else { named }
 }
 
 /// The events running `start` runs itself, not following calls into other

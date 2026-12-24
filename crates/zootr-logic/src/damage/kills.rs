@@ -11,7 +11,7 @@ use oot_api::Ability;
 use ounce_romfs::Romfs;
 
 use super::attacks::{Landed, attacks, land};
-use super::breaks::{BLADE, Breaker, NEVER, Outcome, Words, family};
+use super::breaks::{BLADE, Breaker, NEVER, Outcome, Words, add, dedup, family, variants};
 use super::{Table, table};
 use crate::known::actor;
 use crate::rules::ALWAYS;
@@ -87,15 +87,10 @@ pub fn why(o: &Outcome) -> String {
         return "damage table: no Life, so no attack kills it".into();
     };
     let mut why = format!("damage table: Life {life}");
-    let mut what: Vec<&str> = vec![];
-    for b in &o.breakers {
-        if !what.contains(&b.what.as_str()) {
-            what.push(&b.what);
-        }
-    }
+    let what: Vec<&str> = o.breakers.iter().map(|b| b.what.as_str()).collect();
     match what.is_empty() {
         true => why += "; no attack hurts it",
-        false => write!(why, "; killed by {}", what.join(", ")).unwrap(),
+        false => write!(why, "; killed by {}", dedup(&what).join(", ")).unwrap(),
     }
     why
 }
@@ -172,9 +167,8 @@ pub fn hand(gyaml: &str) -> Option<&'static str> {
 /// How `gyaml` fights that the model doesn't see, when it is one of the
 /// [`MECHANICS`] kinds.
 pub fn mechanic(gyaml: &str) -> Option<&'static str> {
-    let words = format!(" {} ", crate::tools::words(gyaml));
     (MECHANICS.iter())
-        .find(|(name, _)| words.contains(&format!(" {name} ")))
+        .find(|(name, _)| of(gyaml, &[name]))
         .map(|(_, how)| *how)
 }
 
@@ -223,22 +217,12 @@ fn named(outcomes: Vec<(String, Outcome)>) -> Result<Words> {
             true => rule.clone(),
             false => name(first),
         };
-        let mut written = vec![];
-        if !plain(&rule) {
-            written.push(("", &rule));
-        }
-        if high != rule && high != far && !plain(&high) {
-            written.push(("-high", &high));
-        }
-        if far != rule && !plain(&far) {
-            written.push(("-far", &far));
-        }
-        if let Some(n) = words.iter().find(|(n, ..)| *n == name(first)) {
-            ensure!(written.is_empty(), "two tables are named {}", n.0);
-        }
-        for (suffix, r) in written {
-            words.push((format!("{}{suffix}", name(first)), r.clone(), kinds.clone()));
-        }
+        let written = variants(&rule, &high, &far);
+        let name = name(first);
+        ensure!(
+            written.is_empty() || add(&mut words, &name, &written, &kinds),
+            "two tables are named {name}"
+        );
         for k in &kinds {
             needs.insert(k.clone(), need.clone());
         }
@@ -417,6 +401,24 @@ mod tests {
     #[test]
     fn an_enemys_word_is_its_family_without_enemy() {
         assert_eq!(name("Enemy_FakeStalfos_A_01"), "kill-fake-stalfos");
+    }
+
+    /// Two tables of one family with only a far word each would give two
+    /// words one name.
+    #[test]
+    fn two_tables_never_share_a_variants_name() {
+        let kit = || {
+            let near = Breaker {
+                word: ALWAYS.into(),
+                ..killer(Ability::Melee, 1.0)
+            };
+            vec![near, killer(Ability::Bow, 17.0)]
+        };
+        let two = vec![
+            ("a.bgyml".into(), enemy("Enemy_FakeKeese_A", kit())),
+            ("b.bgyml".into(), enemy("Enemy_FakeKeese_B", kit())),
+        ];
+        assert!(named(two).is_err());
     }
 
     #[test]

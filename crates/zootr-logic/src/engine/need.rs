@@ -6,6 +6,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use zootr_game::world::Era;
 
+use super::Gives;
 use crate::files::{ALWAYS, NEVER};
 use crate::lang::flag_hash;
 
@@ -46,6 +47,14 @@ impl Have {
     pub fn set(&mut self, flag: &str) {
         self.hashes.extend(flag_hash(flag));
         self.flags.insert(flag.to_owned());
+    }
+
+    /// Hold what a check or a source gives.
+    pub fn gain(&mut self, item: &str, gives: Gives) {
+        match gives {
+            Gives::Item => self.add(item),
+            Gives::Flag => self.set(item),
+        }
     }
 
     /// Every flag held, as it was set.

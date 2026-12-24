@@ -1,3 +1,5 @@
+//! The age a placement is made for, told by what creates it.
+
 use std::collections::HashMap;
 
 use anyhow::Result;

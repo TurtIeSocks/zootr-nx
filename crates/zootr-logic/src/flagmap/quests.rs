@@ -130,13 +130,10 @@ impl Graph {
                     checks: Vec::new(),
                 })
                 .collect();
-            for &e in &self.ins[node] {
-                let edge = &self.edges[e];
-                if edge.link == Link::Writes
-                    && let Some(step) = named(&mut steps, last(&edge.label))
-                {
+            for edge in self.ins_of(node, Link::Writes) {
+                if let Some(step) = named(&mut steps, last(&edge.label)) {
                     let by = self.nodes[edge.from].id.clone();
-                    step.moved_by.push(Mover { by, edge: e });
+                    step.moved_by.push(Mover { by, edge: edge.id });
                 }
             }
             for (step, check) in self.checks(reads, name) {
@@ -160,9 +157,8 @@ impl Graph {
         for (&exp, cmps) in reads {
             for cmp in cmps.iter().filter(|c| c.quest == quest) {
                 let via = cmp.asks.is_some().then(|| self.nodes[exp].name.clone());
-                for &e in &self.outs[exp] {
-                    let edge = &self.edges[e];
-                    if edge.link != Link::Reads || self.nodes[edge.to].kind == Kind::State {
+                for edge in self.outs_of(exp, Link::Reads) {
+                    if self.nodes[edge.to].kind == Kind::State {
                         continue;
                     }
                     let answers = cmp.asks.unwrap_or_else(|| answers(&edge.label)).words();
@@ -177,7 +173,7 @@ impl Graph {
                             by,
                             answers,
                             via: via.clone(),
-                            edge: e,
+                            edge: edge.id,
                         },
                     ));
                 }

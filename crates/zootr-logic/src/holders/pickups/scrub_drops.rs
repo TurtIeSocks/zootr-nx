@@ -11,7 +11,7 @@ use anyhow::Result;
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
-use crate::checks::{DYNAMIC, actors, banc_files, each_banc, hash_of, str_field};
+use crate::checks::{DYNAMIC, actors, each_banc, hash_of, str_field};
 use crate::known::field;
 use crate::world::presence_of;
 
@@ -33,9 +33,7 @@ pub fn dropped(actor: &Byml, flags: &HashSet<&str>) -> bool {
 
 /// Every placement a scrub's beating makes appear, by hash.
 pub fn placements(romfs: &Romfs) -> Result<BTreeSet<u64>> {
-    let files: Vec<_> = (banc_files(romfs)?.into_iter())
-        .filter(|f| !f.starts_with(super::REMIX))
-        .collect();
+    let files = super::story_files(romfs)?;
     let per_file = each_banc(romfs, &files, |_, doc| {
         let list = actors(&doc.root)?;
         let flags = flags(list);

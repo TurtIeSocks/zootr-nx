@@ -13,7 +13,7 @@ use super::boards::{self, Board};
 use super::signs::{BLANK, relink, settle, sign};
 use super::{Counts, Slot, sells, sold};
 use crate::actors::Tables;
-use crate::checks::{Drop, copy_hash, dst, hash_of, links};
+use crate::checks::{Drop, actor_list, copy_hash, dst, hash_of, links};
 use crate::gamedata::{GameData, Op};
 use crate::known::ItemName;
 use crate::settings::NewGame;
@@ -214,7 +214,7 @@ impl<'a> Shelves<'a> {
         let boarded = boards::place(root, &self.boards)?;
         let copied = copy_in(root, &self.copies)?;
         let signed = copy_in(root, &self.sign_copies)?;
-        let Some(list) = root.as_mut_map()?.get_mut("Actors") else {
+        let Some(list) = actor_list(root)? else {
             return Ok(false);
         };
         let goods: HashSet<u64> = (self.stands.iter())
@@ -222,7 +222,7 @@ impl<'a> Shelves<'a> {
             .collect();
         let blank = |h: u64| self.gates.get(&h).is_some_and(|g| g == BLANK);
         let mut linked = false;
-        for actor in list.as_mut_array()?.iter_mut() {
+        for actor in list.iter_mut() {
             let mut more = Vec::new();
             if let Some(&(from, to)) = hash_of(actor).and_then(|h| self.relinks.get(&h)) {
                 linked |= relink(actor, from, to)?;

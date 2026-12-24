@@ -49,11 +49,7 @@ fn callee(flow: &Flowchart, kind: &EventKind) -> Option<Entry> {
     else {
         return None;
     };
-    let of = if flows::is_local(flow, flowchart) {
-        flow.name.clone()
-    } else {
-        flowchart.clone()
-    };
+    let of = flows::callee(&flow.name, flowchart).to_owned();
     Some((of, entry_point.clone()))
 }
 

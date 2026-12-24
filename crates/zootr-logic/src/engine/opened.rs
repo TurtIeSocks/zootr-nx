@@ -16,7 +16,7 @@ pub enum Opener {
 /// How a check needs its opener, in the spoiler's words: `All` where
 /// losing it loses the check, `Any` for one of several alternatives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Need {
+pub enum Dependence {
     All,
     Any,
 }
@@ -25,7 +25,7 @@ pub enum Need {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Opened {
     pub check: u64,
-    pub by: Vec<(Opener, Need)>,
+    pub by: Vec<(Opener, Dependence)>,
 }
 
 /// Something a round collected that a rule reads: a check's item or a
@@ -39,10 +39,7 @@ struct Gain<'a> {
 
 impl Gain<'_> {
     fn give(&self, have: &mut Have) {
-        match self.gives {
-            Gives::Item => have.add(self.item),
-            Gives::Flag => have.set(self.item),
-        }
+        have.gain(self.item, self.gives);
     }
 
     /// Two gains of one item or flag, whose removals are one reach.
@@ -90,14 +87,16 @@ pub fn opened(world: &Graph, start: &Have, items: &HashMap<u64, &str>, play: &Pl
             keys.into_iter().map(move |k| (r, k))
         })
         .collect();
+    let checks = |r: usize| {
+        (play.rounds[r].iter()).filter_map(|g| match g {
+            Got::Check(h) => Some(*h),
+            Got::Source(_) => None,
+        })
+    };
     // The round's checks a reach with `have` misses.
     let missed = |r: usize, have: &Have| {
         let reached = reached(world, have);
-        let checks = play.rounds[r].iter().filter_map(|g| match g {
-            Got::Check(h) => Some(*h),
-            Got::Source(_) => None,
-        });
-        checks
+        checks(r)
             .filter(|h| !reached.contains(h))
             .collect::<HashSet<u64>>()
     };
@@ -113,23 +112,19 @@ pub fn opened(world: &Graph, start: &Have, items: &HashMap<u64, &str>, play: &Pl
         missed(r, &have)
     });
     let lost: HashMap<(usize, &str), HashSet<u64>> = removals.iter().copied().zip(lost).collect();
-    let needed = |r: usize, check: u64| -> Vec<(Opener, Need)> {
+    let needed = |r: usize, check: u64| -> Vec<(Opener, Dependence)> {
         let loses = |g: &&Gain| lost[&(r, g.key())].contains(&check);
         (gains[r - 1].iter().filter(loses))
-            .map(|g| (g.opener.clone(), Need::All))
+            .map(|g| (g.opener.clone(), Dependence::All))
             .collect()
     };
     // A round with a check no single loss loses asks, of each new item,
     // what it opens alone: the round's earlier gains and it, no other.
-    let any_in = |r: usize| {
-        let checks = play.rounds[r].iter().filter_map(|g| match g {
-            Got::Check(h) => Some(*h),
-            Got::Source(_) => None,
-        });
-        checks.into_iter().any(|h| needed(r, h).is_empty())
-    };
+    let loose: HashSet<usize> = (1..play.rounds.len())
+        .filter(|&r| checks(r).any(|h| needed(r, h).is_empty()))
+        .collect();
     let alone: Vec<(usize, &str)> = (removals.iter().copied())
-        .filter(|&(r, _)| any_in(r))
+        .filter(|(r, _)| loose.contains(r))
         .collect();
     let opens = ounce_formats::par_map(&alone, |&(r, key)| {
         let mut have = start.clone();
@@ -147,7 +142,7 @@ pub fn opened(world: &Graph, start: &Have, items: &HashMap<u64, &str>, play: &Pl
         for got in round {
             let Got::Check(check) = *got else { continue };
             let by = match r {
-                0 => vec![(Opener::Start, Need::All)],
+                0 => vec![(Opener::Start, Dependence::All)],
                 _ => match needed(r, check) {
                     needed if !needed.is_empty() => needed,
                     _ => {
@@ -160,7 +155,7 @@ pub fn opened(world: &Graph, start: &Have, items: &HashMap<u64, &str>, play: &Pl
                             false => alone,
                         };
                         (by.into_iter())
-                            .map(|g| (g.opener.clone(), Need::Any))
+                            .map(|g| (g.opener.clone(), Dependence::Any))
                             .collect()
                     }
                 },
@@ -204,7 +199,8 @@ mod tests {
     use zootr_game::world::Era;
 
     use super::*;
-    use crate::engine::{self, Edge, Location, Source};
+    use crate::engine::fixture::{at, edge};
+    use crate::engine::{Need, Source};
 
     const GATE: &str = "#0f0f0f0f";
 
@@ -213,29 +209,23 @@ mod tests {
     /// longshot, and 9 two of the rupee, the hook and the boots. Check 6
     /// is in the yard, which the gate's flag opens.
     fn field() -> Graph {
-        let items = |names: &[&str], count| engine::Need::Items {
+        let items = |names: &[&str], count| Need::Items {
             actors: names.iter().map(|n| n.to_string()).collect(),
             count,
         };
-        let at = |hash, place, need| Location { hash, place, need };
         Graph {
             places: vec![
                 ("FakeField_Child".into(), Era::Child),
                 ("FakeYard_Child".into(), Era::Child),
             ],
-            edges: vec![Edge {
-                from: Some(0),
-                to: 1,
-                need: engine::Need::Flag(GATE.into()),
-                words: None,
-            }],
+            edges: vec![edge(0, 1, Need::Flag(GATE.into()))],
             locations: vec![
-                at(1, 0, engine::Need::Always),
-                at(2, 0, engine::Need::Always),
-                at(3, 0, engine::Need::Always),
+                at(1, 0, Need::Always),
+                at(2, 0, Need::Always),
+                at(3, 0, Need::Always),
                 at(4, 0, items(&["FakeHook"], 1)),
                 at(5, 0, items(&["FakeHook", "FakeBoots"], 1)),
-                at(6, 1, engine::Need::Always),
+                at(6, 1, Need::Always),
                 at(7, 0, items(&["FakeHook", "FakeBoots"], 2)),
                 at(8, 0, items(&["FakeLongshot"], 1)),
                 at(9, 0, items(&["FakeRupee", "FakeHook", "FakeBoots"], 2)),
@@ -245,7 +235,7 @@ mod tests {
                 places: vec![0],
                 item: GATE.into(),
                 gives: Gives::Flag,
-                need: engine::Need::Always,
+                need: Need::Always,
                 words: None,
             }],
             ..Default::default()
@@ -254,7 +244,7 @@ mod tests {
 
     /// What opened each check of [`field`], its hook at 2, its boots at 3
     /// and its longshot at 4.
-    fn field_opened() -> HashMap<u64, Vec<(Opener, Need)>> {
+    fn field_opened() -> HashMap<u64, Vec<(Opener, Dependence)>> {
         let world = field();
         let items = HashMap::from([
             (1, "FakeRupee"),
@@ -274,13 +264,17 @@ mod tests {
         let by = field_opened();
         let (hook, boots) = (Opener::Check(2), Opener::Check(3));
         for check in [1, 2, 3] {
-            assert_eq!(by[&check], [(Opener::Start, Need::All)], "{check}");
+            assert_eq!(by[&check], [(Opener::Start, Dependence::All)], "{check}");
         }
-        assert_eq!(by[&4], [(hook.clone(), Need::All)]);
+        assert_eq!(by[&4], [(hook.clone(), Dependence::All)]);
         let gate = Opener::Event("Fake Gate".into());
-        assert_eq!(by[&6], [(gate, Need::All)], "an event opens it");
-        assert_eq!(by[&7], [(hook, Need::All), (boots, Need::All)]);
-        assert_eq!(by[&8], [(Opener::Check(4), Need::All)], "a round later");
+        assert_eq!(by[&6], [(gate, Dependence::All)], "an event opens it");
+        assert_eq!(by[&7], [(hook, Dependence::All), (boots, Dependence::All)]);
+        assert_eq!(
+            by[&8],
+            [(Opener::Check(4), Dependence::All)],
+            "a round later"
+        );
         assert_eq!(by.len(), 9);
     }
 
@@ -289,7 +283,7 @@ mod tests {
     #[test]
     fn an_alternative_opens_the_check_alone() {
         let by = field_opened();
-        let any = [Opener::Check(2), Opener::Check(3)].map(|o| (o, Need::Any));
+        let any = [Opener::Check(2), Opener::Check(3)].map(|o| (o, Dependence::Any));
         assert_eq!(by[&5], any);
     }
 
@@ -309,10 +303,10 @@ mod tests {
             names(&mut by[&9].iter().map(|(o, _)| o)),
             names(&mut all.iter())
         );
-        assert!(by[&9].iter().all(|(_, need)| *need == Need::Any));
+        assert!(by[&9].iter().all(|(_, need)| *need == Dependence::Any));
     }
 
-    fn link(check: u64, by: &[(Opener, Need)]) -> Opened {
+    fn link(check: u64, by: &[(Opener, Dependence)]) -> Opened {
         Opened {
             check,
             by: by.to_vec(),
@@ -322,14 +316,17 @@ mod tests {
     #[test]
     fn a_chain_runs_back_to_the_start_each_check_once() {
         let all = [
-            link(1, &[(Opener::Start, Need::All)]),
-            link(2, &[(Opener::Check(1), Need::All)]),
-            link(3, &[(Opener::Check(1), Need::Any)]),
+            link(1, &[(Opener::Start, Dependence::All)]),
+            link(2, &[(Opener::Check(1), Dependence::All)]),
+            link(3, &[(Opener::Check(1), Dependence::Any)]),
             link(
                 4,
-                &[(Opener::Check(2), Need::Any), (Opener::Check(3), Need::Any)],
+                &[
+                    (Opener::Check(2), Dependence::Any),
+                    (Opener::Check(3), Dependence::Any),
+                ],
             ),
-            link(5, &[(Opener::Event("Fake Gate".into()), Need::All)]),
+            link(5, &[(Opener::Event("Fake Gate".into()), Dependence::All)]),
         ];
         let checks: Vec<u64> = chain(&all, 4).into_iter().map(|o| o.check).collect();
         assert_eq!(checks, [4, 2, 3, 1]);

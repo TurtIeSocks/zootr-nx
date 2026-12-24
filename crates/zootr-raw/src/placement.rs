@@ -28,6 +28,14 @@ pub fn actors(root: &Byml) -> Result<&[Byml]> {
     }
 }
 
+/// [`actors`], to add to or drop from: `None` where the map lists none.
+pub fn actor_list(root: &mut Byml) -> Result<Option<&mut Vec<Byml>>> {
+    match root.as_mut_map()?.get_mut("Actors") {
+        Some(actors) => Ok(Some(actors.as_mut_array()?)),
+        None => Ok(None),
+    }
+}
+
 /// The text of `map`'s field `key`, if it has one.
 pub fn str_field<'a>(map: &'a Byml, key: &str) -> Option<&'a str> {
     map.text(key)
@@ -63,6 +71,18 @@ pub fn dst(link: &Byml) -> Option<u64> {
 /// The placements `actor` links to, in order.
 pub fn linked(actor: &Byml) -> impl Iterator<Item = u64> {
     links(actor).iter().filter_map(dst)
+}
+
+/// Whether `link` is a `Reference` one.
+pub fn is_reference(link: &Byml) -> bool {
+    str_field(link, LABEL) == Some("Reference")
+}
+
+/// The placements `actor`'s `Reference` links name, in link order.
+pub fn referred(actor: &Byml) -> impl Iterator<Item = u64> {
+    (links(actor).iter())
+        .filter(|l| is_reference(l))
+        .filter_map(dst)
 }
 
 /// What a logic group runs, or nothing.

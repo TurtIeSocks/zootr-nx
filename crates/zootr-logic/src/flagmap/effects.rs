@@ -12,7 +12,13 @@ use super::{Graph, Link, Node};
 /// The `runs` labels that call an event and come back to the caller: a
 /// flow's call, and an event row playing its entry point. Any other `runs`
 /// hands off (a scene's transition, a map change's boot event).
-const CALLS: [&str; 2] = ["calls", "plays"];
+const CALLS: [&str; 2] = [CALL, PLAY];
+
+/// The `runs` label of a flow calling an entry point.
+pub(super) const CALL: &str = "calls";
+
+/// The `runs` label of an event row playing its entry point.
+pub(super) const PLAY: &str = "plays";
 
 #[derive(Serialize)]
 pub struct Write<'a> {

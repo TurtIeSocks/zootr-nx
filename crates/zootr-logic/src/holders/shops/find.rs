@@ -1,6 +1,7 @@
 //! Every shelf slot, read from the maps' placements: the goods, the signs and
 //! boards beside them, and the keepers who sell them.
 
+use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
@@ -11,8 +12,9 @@ use ounce_romfs::Romfs;
 use super::goods::Bundles;
 use super::{SHOPS, SOURCES, Slot};
 use crate::actors::buying_price;
-use crate::checks::{self, GYAML, actors, bancs, dst, hash_of, links, str_field, vec3};
+use crate::checks::{self, GYAML, TRANSLATE, actors, bancs, hash_of, referred, str_field, vec3};
 use crate::known::{ActorName, ItemName, MapName, actor, field, item, map};
+use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
 
 const GOODS: &str = "Shop_";
@@ -33,8 +35,6 @@ const SAME_SHOP: f32 = 5.0;
 pub const BOARD: &ActorName = actor::SHOP_BOARD_SOLD_OUT;
 /// A vanilla board this close to goods is theirs.
 const BOARD_NEAR: f32 = 0.4;
-/// The link from goods to their sign.
-const SIGN: &str = "Reference";
 
 const TOWNS: [(&MapName, &str); 5] = [
     (map::KOKIRI_FOREST, "Kokiri"),
@@ -122,7 +122,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
         for actor in actors(&doc.root)? {
             let goods = str_field(actor, GYAML).unwrap_or_default();
             if goods.starts_with(KEEPER) {
-                if let Some(pos) = vec3(actor, "Translate") {
+                if let Some(pos) = vec3(actor, TRANSLATE) {
                     npcs.push((area.to_owned(), goods.to_owned(), pos));
                 }
                 let links = checks::links(actor).iter();
@@ -139,7 +139,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
                 vanilla.push(VanillaBoard {
                     adult,
                     area: area.to_owned(),
-                    pos: vec3(actor, "Translate").context("a board without Translate")?,
+                    pos: vec3(actor, TRANSLATE).context("a board without Translate")?,
                     presence: presence_of(actor),
                 });
                 continue;
@@ -152,7 +152,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
                 area: area.to_owned(),
                 goods: ItemName::of(goods),
                 hash: hash_of(actor).context("a shelf actor without Hash")?,
-                pos: vec3(actor, "Translate").context("a shelf actor without Translate")?,
+                pos: vec3(actor, TRANSLATE).context("a shelf actor without Translate")?,
                 rotate: vec3(actor, "Rotate"),
                 goods_index: goods_index(actor),
                 presence: presence_of(actor),
@@ -179,12 +179,9 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
         group.sort_by(|a, b| {
             let key = |s: &Slot| (source_of(&s.goods).is_some(), s.pos);
             let (ka, kb) = (key(a), key(b));
-            ka.0.cmp(&kb.0).then_with(|| {
-                (0..3)
-                    .map(|i| ka.1[i].total_cmp(&kb.1[i]))
-                    .find(|o| o.is_ne())
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
+            (ka.1.iter().zip(&kb.1))
+                .map(|(a, b)| a.total_cmp(b))
+                .fold(ka.0.cmp(&kb.0), Ordering::then)
         });
         for (i, slot) in group.iter_mut().enumerate() {
             slot.shop = shop;
@@ -303,15 +300,10 @@ pub fn sold_out(actors: &[Byml]) -> HashSet<u64> {
 
 /// Whether `link` is named `name`.
 fn named(link: &Byml, name: &str) -> bool {
-    str_field(link, "Name") == Some(name)
-}
-
-/// Whether `link` goes from goods to a sign.
-pub fn is_sign(link: &Byml) -> bool {
-    named(link, SIGN)
+    str_field(link, NAME) == Some(name)
 }
 
 /// The signs a goods placement names: its count's, its "Sold Out" board.
 pub fn signs_of(actor: &Byml) -> impl Iterator<Item = u64> {
-    links(actor).iter().filter(|l| is_sign(l)).filter_map(dst)
+    referred(actor)
 }

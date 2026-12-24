@@ -7,6 +7,8 @@
 //! [`Fewest`] and [`sets::Sets`] find what a check still takes.
 
 mod fewest;
+#[cfg(test)]
+mod fixture;
 mod graph;
 mod need;
 pub mod opened;

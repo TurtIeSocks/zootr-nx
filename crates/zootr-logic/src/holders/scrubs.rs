@@ -31,15 +31,15 @@ pub struct Scrub {
     pub area: &'static MapName,
     /// Tells the scrubs of one area apart.
     pub name: &'static str,
-    /// The one at the spot, or the child's where each age has its own.
+    /// The spot's own.
     pub check: Check,
-    /// The adult's, where he has his own.
+    /// The other age's, where each has its own.
     pub copy: Option<Placement>,
     pub branch: Branch,
     pub item: &'static ItemName,
     /// The Bool the vanilla sale sets, which spots may share. A repeat spot
     /// sells forever and has none.
-    pub sold: Option<&'static FlagName>,
+    pub vanilla_sold: Option<&'static FlagName>,
     /// Whether the placements run their talk entry when hit, too.
     pub attacked: bool,
     /// What its first item sells for in the vanilla game: what Vanilla
@@ -63,7 +63,7 @@ const fn shop(area: &'static MapName, name: &'static str, check: Check, attacked
         copy: None,
         branch: Branch::Shop,
         item: RED,
-        sold: None,
+        vanilla_sold: None,
         attacked,
         vanilla: 0,
     }
@@ -86,7 +86,7 @@ const fn pouch(
         copy: None,
         branch: Branch::Pouch,
         item,
-        sold: Some(sold),
+        vanilla_sold: Some(sold),
         attacked,
         vanilla: 0,
     }
@@ -172,7 +172,7 @@ pub const SCRUBS: [Scrub; 15] = [
         copy: Some(Placement::HFDrawbridgeGrottoDekuScrubAdult),
         branch: Branch::Secret,
         item: item::OBJ_HEART_PIECE,
-        sold: Some(flag::HYRULE_FIELD_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01),
+        vanilla_sold: Some(flag::HYRULE_FIELD_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01),
         attacked: false,
         vanilla: 100,
     },
@@ -263,7 +263,7 @@ impl Scrub {
     /// sets, or the riddle scrub's vanilla one.
     pub fn sold(&self) -> Option<String> {
         match self.branch {
-            Branch::Secret => self.sold.map(|f| f.to_string()),
+            Branch::Secret => self.vanilla_sold.map(|f| f.to_string()),
             _ => Some(self.flag()),
         }
     }
@@ -287,6 +287,7 @@ pub fn checks() -> Vec<ItemCheck> {
         .collect()
 }
 
+/// The scrub who sells `check`, if one does.
 pub fn of(check: &ItemCheck) -> Option<&'static Scrub> {
     at(check.hash)
 }

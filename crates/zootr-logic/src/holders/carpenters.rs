@@ -252,7 +252,6 @@ mod tests {
             let p = placed.iter().find(|p| p.hash == Some(hash));
             p.unwrap_or_else(|| panic!("no placement {hash}"))
         };
-        let apart = |a: [f32; 3], b: [f32; 3]| flat(a, b);
         for c in &CELLS {
             let carpenter = at(c.placement.hash());
             assert_eq!(carpenter.name, c.carpenter.get(), "cell {}", c.n);
@@ -271,7 +270,7 @@ mod tests {
             );
             assert!(at(c.pot.hash()).name.contains("Pot"), "{}", c.n);
             for near in [c.shutter.hash(), c.pot.hash()] {
-                let d = apart(carpenter.pose.at, at(near).pose.at);
+                let d = flat(carpenter.pose.at, at(near).pose.at);
                 assert!(d < 6.0, "cell {}: {} is {d} m from him", c.n, near);
             }
         }

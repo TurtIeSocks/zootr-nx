@@ -82,6 +82,7 @@ pub fn is_holder(holder: &str) -> bool {
     SIGNS.iter().any(|s| *s == holder)
 }
 
+/// Whether `check` is a sign's.
 pub fn is_sign(check: &ItemCheck) -> bool {
     is_holder(&check.holder)
 }
@@ -166,14 +167,6 @@ pub fn checks(signs: &[Sign]) -> Vec<ItemCheck> {
         .collect()
 }
 
-/// The sign checks a new game deals: all of them with the setting on.
-pub fn dealt(romfs: &Romfs, on: bool) -> Result<Vec<ItemCheck>> {
-    match on {
-        true => Ok(checks(&find(romfs)?)),
-        false => Ok(Vec::new()),
-    }
-}
-
 /// The signs among `dealt`.
 pub fn of(romfs: &Romfs, dealt: &[ItemCheck]) -> Result<Vec<Sign>> {
     let hashes: std::collections::HashSet<u64> = dealt
@@ -190,17 +183,13 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
 
-    fn signs() -> Option<(Romfs, Vec<Sign>)> {
-        let romfs = dev_dump()?;
-        let signs = find(&romfs).unwrap();
-        Some((romfs, signs))
+    fn signs() -> Option<Vec<Sign>> {
+        Some(find(&dev_dump()?).unwrap())
     }
 
     #[test]
     fn every_readable_sign_but_the_puzzle_s_is_a_check() {
-        let Some((romfs, signs)) = signs() else {
-            return;
-        };
+        let Some(signs) = signs() else { return };
         assert_eq!(
             signs.len(),
             114,
@@ -213,18 +202,20 @@ mod tests {
         for a in SIGNS {
             assert!(signs.iter().any(|s| s.actor == *a), "{a}");
         }
-        assert_eq!(dealt(&romfs, true).unwrap().len(), signs.len());
+        assert_eq!(checks(&signs).len(), signs.len());
     }
 
     #[test]
     fn the_setting_off_deals_no_sign() {
         let Some(romfs) = dev_dump() else { return };
-        assert!(dealt(&romfs, false).unwrap().is_empty());
+        let new_game = crate::settings::NewGame::default();
+        let dealt = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
+        assert!(of(&romfs, &dealt).unwrap().is_empty());
     }
 
     #[test]
     fn every_sign_has_an_optional_logic_rule() {
-        let Some((_, signs)) = signs() else { return };
+        let Some(signs) = signs() else { return };
         let book = crate::rules::Book::load().unwrap();
         let missing: Vec<String> = (signs.iter())
             .filter(|s| book.check(s.hash).is_none_or(|r| !r.optional))

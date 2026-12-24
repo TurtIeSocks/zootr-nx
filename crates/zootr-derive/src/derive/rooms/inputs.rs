@@ -178,8 +178,10 @@ type StandIns = HashMap<u64, Vec<u64>>;
 fn checks(romfs: &Romfs) -> Result<(Vec<ItemCheck>, StandIns)> {
     let mut checks = zootr_logic::holders::roster::all(romfs)?;
     checks.extend(zootr_edits::pickups::every(romfs)?);
-    checks.extend(zootr_edits::signs::dealt(romfs, true)?);
-    checks.extend(zootr_edits::fairies::dealt(romfs, true)?);
+    let signs = zootr_edits::signs::find(romfs)?;
+    checks.extend(zootr_edits::signs::checks(&signs));
+    let fairies = zootr_edits::fairies::find(romfs)?;
+    checks.extend(zootr_edits::fairies::checks(&fairies));
     let slots = zootr_edits::shops::slots(romfs)?;
     checks.extend(zootr_edits::shops::checks(
         &slots,

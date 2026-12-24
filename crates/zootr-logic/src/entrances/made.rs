@@ -277,7 +277,7 @@ impl Way<'_> {
             Byml::from_iter([
                 ("Id", Byml::from(slot)),
                 ("Path", slot.into()),
-                ("Reference", Byml::U64(self.hash(piece))),
+                (field::REFERENCE.get(), Byml::U64(self.hash(piece))),
             ])
         };
         let mut references = vec![
@@ -297,7 +297,7 @@ impl Way<'_> {
             actors.push(placed(Piece::Spare, circle, at, turn, vec![]));
         }
         let group = Byml::from_iter([
-            ("Hash", Byml::U64(self.hash(Piece::Group))),
+            (field::HASH.get(), Byml::U64(self.hash(Piece::Group))),
             ("Logic", self.module.clone().into()),
             ("References", Byml::Array(references)),
         ]);
@@ -316,12 +316,21 @@ pub(super) fn module(module: &str) -> Result<String> {
 /// `like`, a door's way into some map, aimed at that map's arrival
 /// `arrival` instead, which the plain map change's arrival walks out of.
 pub(super) fn aimed(like: &Block, arrival: &str) -> Block {
-    let mut block = like.clone();
+    let mut block = booting(like, scene::SY_BANC_CHANGE_ARRIVE.get());
     for (key, value) in BLOCK.iter().zip(&mut block) {
         if *key == field::NEXT_START_POS_NAME {
             *value = Some(Byml::String(arrival.into()));
-        } else if *key == field::NEXT_EVENT_NAME {
-            *value = Some(Byml::String(scene::SY_BANC_CHANGE_ARRIVE.get().into()));
+        }
+    }
+    block
+}
+
+/// `like` arriving by `event`, with no first-time event of its own.
+pub(super) fn booting(like: &Block, event: &str) -> Block {
+    let mut block = like.clone();
+    for (key, value) in BLOCK.iter().zip(&mut block) {
+        if *key == field::NEXT_EVENT_NAME {
+            *value = Some(Byml::String(event.into()));
         } else if *key == field::INIT_EVENT_NAME || *key == field::INIT_EVENT_FLAG {
             *value = None;
         }
@@ -334,7 +343,7 @@ pub(super) fn place(rel: &str, root: &mut Byml, ways: &[Way]) -> Result<()> {
     for way in ways {
         let (actors, group) = way.zone();
         let map = root.as_mut_map()?;
-        for (key, more) in [("Actors", actors), ("AiGroups", vec![group])] {
+        for (key, more) in [("Actors", actors), (field::AI_GROUPS.get(), vec![group])] {
             let list = map
                 .get_mut(key)
                 .with_context(|| format!("{rel}: no {key}"))?;

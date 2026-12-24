@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use ounce_formats::{BymlDoc, EventKind, Fields, Flowchart};
 use ounce_romfs::Romfs;
 
-use crate::checks::{DYNAMIC, Drop, actors, banc_files, load_banc, str_field};
+use crate::checks::{DYNAMIC, Drop, actors, load_banc, str_field};
 use crate::generate::shuffle;
 use crate::known::{ItemName, field, flow, item, map};
 use crate::pickups::scrub_drops::{dropped, flag_of, flags};
@@ -134,8 +134,7 @@ fn a_seed_leaves_the_scrubs_and_their_drops_vanilla() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let file = (banc_files(&romfs).unwrap().into_iter())
-        .filter(|f| !f.starts_with(crate::pickups::REMIX))
+    let file = (crate::pickups::story_files(&romfs).unwrap().into_iter())
         .find(|f| !flags(actors(&load_banc(&romfs, f).unwrap().root).unwrap()).is_empty())
         .unwrap();
     let mut settings = crate::settings::every_shuffle();

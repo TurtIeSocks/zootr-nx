@@ -908,6 +908,6 @@ fn a_spot_is_sold_by_the_flag_its_seed_registers() {
         SCRUBS
             .iter()
             .filter(|s| s.branch == Branch::Shop)
-            .all(|s| s.sold.is_none())
+            .all(|s| s.vanilla_sold.is_none())
     );
 }

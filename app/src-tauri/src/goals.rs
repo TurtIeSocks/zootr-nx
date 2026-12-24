@@ -48,7 +48,7 @@ pub(crate) async fn goal_cards(app: AppHandle, text: String, settings: Settings)
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn goal_text(cards: Vec<GoalCard>) -> Res<String> {
-    goals::card_text(&cards).map_err(|e| format!("{e:#}"))
+    goals::cards_text(&cards).map_err(|e| format!("{e:#}"))
 }
 
 /// `card` on the grid, as a seed with `settings` deals it.

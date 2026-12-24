@@ -39,9 +39,7 @@ pub fn place(root: &mut Byml, signs: &[Sign]) -> Result<usize> {
     if twins.is_empty() {
         return Ok(changed);
     }
-    let list = (root.as_mut_map()?.get_mut("Actors"))
-        .context("no actors")?
-        .as_mut_array()?;
+    let list = checks::actor_list(root)?.context("no actors")?;
     for t in &twins {
         let hash = hash_of(t).context("a twin without a hash")?;
         ensure!(

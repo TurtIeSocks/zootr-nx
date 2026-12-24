@@ -99,6 +99,14 @@ pub fn text(cards: &[GoalCard]) -> Result<String> {
 /// One card's words: its groups, then its items in the grid's order, each
 /// line by its top tier, then its bosses.
 fn card_text(card: &GoalCard) -> Result<String> {
+    for (g, &n) in &card.groups {
+        let known = STEPPED.contains(&g.as_str());
+        ensure!(n == 0 || known, "a goal can't ask for {g}");
+    }
+    for (w, &n) in &card.items {
+        let known = Item::all_slots().any(|(i, _)| i.word() == w);
+        ensure!(n <= 0 || known, "a goal can't ask for {w}");
+    }
     let groups = (STEPPED.iter()).filter_map(|g| {
         card.groups
             .get(*g)
@@ -306,6 +314,18 @@ mod tests {
     }
 
     #[test]
+    fn a_card_steps_every_group_of_the_language_but_dungeons() {
+        let mut groups: Vec<&str> = (crate::lang::GROUPS.iter())
+            .map(|&(name, _)| name)
+            .filter(|&name| name != "dungeons")
+            .collect();
+        let mut stepped = STEPPED;
+        groups.sort_unstable();
+        stepped.sort_unstable();
+        assert_eq!(groups, stepped);
+    }
+
+    #[test]
     fn dungeons_count_as_the_bosses() {
         assert_eq!(round_trip("3 of dungeons"), "3 of bosses");
     }
@@ -352,6 +372,19 @@ mod tests {
     }
 
     #[test]
+    fn a_count_the_words_cant_say_is_refused() {
+        let card = |groups: &[(&str, u32)], items: &[(&str, i32)]| GoalCard {
+            groups: groups.iter().map(|&(g, n)| (g.into(), n)).collect(),
+            items: items.iter().map(|&(w, n)| (w.into(), n)).collect(),
+            hearts: 3,
+            ..Default::default()
+        };
+        assert!(text(&[card(&[("dungeons", 2)], &[])]).is_err());
+        assert!(text(&[card(&[], &[("fake-item", 1)])]).is_err());
+        assert!(text(&[card(&[("dungeons", 0)], &[("fake-item", 0)])]).is_ok());
+    }
+
+    #[test]
     fn every_word_a_card_writes_opens_as_that_card() {
         for (item, _) in Item::all_slots() {
             let Some(rule) = rule_item(item) else {
@@ -359,7 +392,7 @@ mod tests {
             };
             let text = format!("item:{rule}");
             let back = round_trip(&text);
-            assert!(Goal::parse(&back).is_ok(), "{item}: {back}");
+            assert_eq!(opened(&back), opened(&text), "{item}: {back}");
         }
     }
 }

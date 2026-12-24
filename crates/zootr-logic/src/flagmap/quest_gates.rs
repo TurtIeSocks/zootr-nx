@@ -30,7 +30,7 @@ const STARTS: [Link; 4] = [Link::Runs, Link::Plays, Link::Drives, Link::Places];
 
 /// One quest step gate.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-pub struct Gate {
+pub struct QuestGate {
     pub quest: String,
     pub step: String,
     /// The sides of `step` that pass.
@@ -41,7 +41,7 @@ pub struct Gate {
     pub edge: usize,
 }
 
-impl Gate {
+impl QuestGate {
     /// The lowest step index that passes, from the quest's steps in order,
     /// or none when a later step fails it too (a `before` side), which no
     /// logic word can promise.
@@ -95,7 +95,7 @@ impl Graph {
 
     /// The gates before the placement `hash`. One the flag map has no node
     /// for is one no graph or flow touches, so nothing gates it.
-    pub fn gates_of_placement(&self, hash: u64) -> Vec<Gate> {
+    pub fn gates_of_placement(&self, hash: u64) -> Vec<QuestGate> {
         let suffix = format!(" {hash}");
         let node = (self.nodes.iter())
             .position(|n| n.kind == Kind::Placement && n.name.ends_with(&suffix));
@@ -105,7 +105,7 @@ impl Graph {
 
     /// The gates before flow `flow` gives `item`: from every entry point
     /// that reaches an event naming it. None when no event names it.
-    pub fn gates_of_grant(&self, flow: &str, item: &ItemName) -> Option<Vec<Gate>> {
+    pub fn gates_of_grant(&self, flow: &str, item: &ItemName) -> Option<Vec<QuestGate>> {
         let chart = self.flows.as_ref()?.charts.get(flow)?;
         let quoted = format!("{:?}", item.get());
         let grants: Vec<u16> = chart.matching(|e| {
@@ -120,20 +120,19 @@ impl Graph {
         &self,
         (flow, entry): (&str, &str),
         (quest, step): (&str, &str),
-    ) -> Option<Vec<Gate>> {
+    ) -> Option<Vec<QuestGate>> {
         let chart = self.flows.as_ref()?.charts.get(flow)?;
         let node = *self.ids.get(&format!("event:{flow}/{entry}"))?;
         let (saved, suffix) = (state(quest), format!(" {step}"));
-        let targets: Vec<u16> = (self.outs[node].iter())
-            .map(|&e| &self.edges[e])
-            .filter(|e| e.link == Link::Writes && self.nodes[e.to].name == saved)
+        let targets: Vec<u16> = (self.outs_of(node, Link::Writes))
+            .filter(|e| self.nodes[e.to].name == saved)
             .filter(|e| e.label.ends_with(&suffix))
             .filter_map(|e| e.at)
             .collect();
         self.gates_of_targets(chart, &targets)
     }
 
-    fn gates_of_targets(&self, chart: &Flowchart, targets: &[u16]) -> Option<Vec<Gate>> {
+    fn gates_of_targets(&self, chart: &Flowchart, targets: &[u16]) -> Option<Vec<QuestGate>> {
         let mut starts = Vec::new();
         for ep in &chart.entry_points {
             let reached = reachable_from(chart, ep.main);
@@ -151,7 +150,7 @@ impl Graph {
 
     /// The gates every one of `starts` (a node, and the event in its flow
     /// that matters) has: any one of them is a way to the check.
-    fn gates(&self, starts: Vec<(usize, Option<u16>)>) -> Vec<Gate> {
+    fn gates(&self, starts: Vec<(usize, Option<u16>)>) -> Vec<QuestGate> {
         let cmps = self.step_reads();
         let ways = starts.into_iter().map(|(node, target)| {
             let mut seen = BTreeSet::from([node]);
@@ -170,7 +169,7 @@ impl Graph {
         target: Option<u16>,
         depth: usize,
         seen: &mut BTreeSet<usize>,
-    ) -> Option<Vec<Gate>> {
+    ) -> Option<Vec<QuestGate>> {
         let own = self.own(cmps, node, target);
         if !own.is_empty() || depth == 0 {
             return Some(own);
@@ -183,7 +182,7 @@ impl Graph {
         if starts.is_empty() {
             return Some(Vec::new());
         }
-        let ways: Vec<Option<Vec<Gate>>> = (starts.into_iter())
+        let ways: Vec<Option<Vec<QuestGate>>> = (starts.into_iter())
             .map(|(from, at)| {
                 if !seen.insert(from) {
                     return None;
@@ -197,7 +196,12 @@ impl Graph {
     }
 
     /// The gates `node` itself puts before event `target` of its flow.
-    fn own(&self, cmps: &HashMap<usize, Vec<Cmp>>, node: usize, target: Option<u16>) -> Vec<Gate> {
+    fn own(
+        &self,
+        cmps: &HashMap<usize, Vec<Cmp>>,
+        node: usize,
+        target: Option<u16>,
+    ) -> Vec<QuestGate> {
         let n = &self.nodes[node];
         let flow = match n.kind {
             Kind::Graph => None,
@@ -210,12 +214,8 @@ impl Graph {
             _ => return Vec::new(),
         };
         let mut out = BTreeSet::new();
-        for &e in &self.ins[node] {
-            let edge = &self.edges[e];
-            let Some(found) = (edge.link == Link::Reads)
-                .then(|| cmps.get(&edge.from))
-                .flatten()
-            else {
+        for edge in self.ins_of(node, Link::Reads) {
+            let Some(found) = cmps.get(&edge.from) else {
                 continue;
             };
             for cmp in found {
@@ -242,12 +242,12 @@ impl Graph {
                     continue;
                 }
                 let (quest, by) = (cmp.quest.clone(), n.id.clone());
-                out.insert(Gate {
+                out.insert(QuestGate {
                     quest,
                     step,
                     side,
                     by,
-                    edge: e,
+                    edge: edge.id,
                 });
             }
         }
@@ -317,9 +317,8 @@ impl Graph {
         let (prefix, saved) = (format!("{flow}/"), state(quest));
         (self.nodes.iter().enumerate())
             .filter(|(_, n)| n.kind == Kind::Event && n.name.starts_with(&prefix))
-            .flat_map(|(i, _)| &self.outs[i])
-            .map(|&e| &self.edges[e])
-            .any(|e| e.link == Link::Writes && self.nodes[e.to].name == saved)
+            .flat_map(|(i, _)| self.outs_of(i, Link::Writes))
+            .any(|e| self.nodes[e.to].name == saved)
     }
 
     /// Every state that is a quest's step enum or a BoolExp built on one,
@@ -396,9 +395,8 @@ impl Graph {
     /// asks of it.
     fn exps_on(&self, gd: &GameData, node: usize, mut take: impl FnMut(usize, &Term)) {
         let name = &self.nodes[node].name;
-        let exps: BTreeSet<usize> = (self.outs[node].iter())
-            .map(|&e| &self.edges[e])
-            .filter(|e| e.link == Link::Reads && self.nodes[e.to].kind == Kind::State)
+        let exps: BTreeSet<usize> = (self.outs_of(node, Link::Reads))
+            .filter(|e| self.nodes[e.to].kind == Kind::State)
             .map(|e| e.to)
             .collect();
         for exp in exps {
@@ -415,7 +413,7 @@ impl Graph {
 
 /// The gates every way has: what the check needs whichever way Link takes.
 /// None when none of them is a way.
-fn every(ways: impl IntoIterator<Item = Option<Vec<Gate>>>) -> Option<Vec<Gate>> {
+fn every(ways: impl IntoIterator<Item = Option<Vec<QuestGate>>>) -> Option<Vec<QuestGate>> {
     ways.into_iter().flatten().reduce(|kept, way| {
         (kept.into_iter())
             .filter(|g| way.iter().any(|w| w.ask() == g.ask()))
@@ -457,10 +455,10 @@ fn flow_side(cmp: &Cmp, chart: &Flowchart, entry: &str, q: u16, t: u16) -> Optio
 #[cfg(test)]
 mod tests {
     use super::super::{Graph, Kind, Link, Sides};
-    use super::{Cmp, Gate, Reach, every};
+    use super::{Cmp, QuestGate, Reach, every};
 
-    fn gate(step: &str, side: Sides, by: &str) -> Gate {
-        Gate {
+    fn gate(step: &str, side: Sides, by: &str) -> QuestGate {
+        QuestGate {
             quest: "FakeSage".into(),
             step: step.into(),
             side,

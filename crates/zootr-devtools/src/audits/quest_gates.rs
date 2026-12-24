@@ -13,7 +13,7 @@ use ounce_romfs::Romfs;
 use zootr_game::known::{EntryName, FlowName, entry, flow};
 use zootr_ids::steps;
 use zootr_ids::vocab::{IMPLIES, Place};
-use zootr_logic::flagmap::{Gate, Graph};
+use zootr_logic::flagmap::{Graph, QuestGate};
 use zootr_logic::rules::{Book, Expr, always};
 
 /// The hand exits a flow opens, by the step that flow moves its quest to
@@ -47,7 +47,7 @@ pub fn implies() -> Vec<Implied> {
 pub struct Finding {
     /// `check NAME HASH` or `exit FROM to TO`.
     pub what: String,
-    pub gate: Gate,
+    pub gate: QuestGate,
     pub rule: String,
 }
 
@@ -106,7 +106,7 @@ impl Report {
     fn add(
         &mut self,
         what: String,
-        gates: Option<Vec<Gate>>,
+        gates: Option<Vec<QuestGate>>,
         (book, rule, ok): (&Book, &Expr, Option<&str>),
         (graph, implied): (&Graph, &[Implied]),
     ) {
@@ -116,7 +116,7 @@ impl Report {
         };
         self.read += 1;
         let words = book.required(rule);
-        let unmet: Vec<Gate> = (gates.into_iter())
+        let unmet: Vec<QuestGate> = (gates.into_iter())
             .filter(|g| !promised(g, &graph.steps_of(&g.quest), &words, implied))
             .collect();
         if unmet.is_empty() {
@@ -137,7 +137,7 @@ impl Report {
 
 /// Whether one of `words` promises `gate`, quest `steps` in order.
 pub fn promised(
-    gate: &Gate,
+    gate: &QuestGate,
     steps: &[String],
     words: &BTreeSet<String>,
     implied: &[Implied],
@@ -190,14 +190,14 @@ mod tests {
     use super::{EXIT_GIVERS, Implied, audit, implies, promised};
     use zootr_game::known::scene;
     use zootr_ids::vocab::{Deed, IMPLIES};
-    use zootr_logic::flagmap::{Gate, Graph, Sides};
+    use zootr_logic::flagmap::{Graph, QuestGate, Sides};
     use zootr_logic::rules::{Book, Expr, parse};
 
     /// The moat's two gifts and the Closed Door of Time: their gates, and
     /// what the rules named before #298.
     const BEFORE_298: &str = "beat:gohma and beat:king-dodongo and beat:barinade";
 
-    fn met(graph: &Graph, book: &Book, gates: &[Gate], rule: &Expr) -> bool {
+    fn met(graph: &Graph, book: &Book, gates: &[QuestGate], rule: &Expr) -> bool {
         let (words, implied) = (book.required(rule), implies());
         (gates.iter()).all(|g| promised(g, &graph.steps_of(&g.quest), &words, &implied))
     }
@@ -304,7 +304,7 @@ mod tests {
     /// no word, and stops being one with a word that promises the step.
     #[test]
     fn a_step_gate_needs_a_word_that_promises_that_step_or_past_it() {
-        let gate = Gate {
+        let gate = QuestGate {
             quest: "FakeSage".into(),
             step: "Step01".into(),
             side: Sides::AFTER,
@@ -323,7 +323,7 @@ mod tests {
             !promised(&gate, &steps(), &words, &[sage("Step01")]),
             "after Step01 is Step02 on"
         );
-        let before = Gate {
+        let before = QuestGate {
             side: Sides::AFTER.others(),
             ..gate
         };

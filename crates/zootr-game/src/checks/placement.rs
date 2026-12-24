@@ -14,10 +14,7 @@ pub const NEVER: &str = "ZootrNever";
 
 /// [`actors`], to change.
 pub fn actors_mut(root: &mut Byml) -> Result<&mut [Byml]> {
-    match root.as_mut_map()?.get_mut("Actors") {
-        Some(actors) => Ok(actors.as_mut_array()?),
-        None => Ok(&mut []),
-    }
+    Ok(actor_list(root)?.map_or(&mut [], Vec::as_mut_slice))
 }
 
 /// Swap every string value `from` in `map` for `to`, keys left as they

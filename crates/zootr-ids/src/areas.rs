@@ -30,10 +30,15 @@ const AREAS: &[(&MapName, &str)] = &[
     (map::ZORA_RIVER, "Zora's River"),
 ];
 
+/// Every area's folder and name, the dungeons first.
+pub fn all() -> impl Iterator<Item = (&'static MapName, &'static str)> {
+    let dungeons = (Dungeon::ALL.iter()).map(|d| (d.name(), d.label()));
+    dungeons.chain(AREAS.iter().copied())
+}
+
 /// The name of the area `folder` holds.
 pub fn area(folder: &str) -> Result<&'static str> {
     // By text: with no dump a name is a stand-in, which its hash isn't of.
-    let dungeons = (Dungeon::ALL.iter()).map(|d| (d.name(), d.label()));
-    let named = (dungeons.chain(AREAS.iter().copied())).find(|(f, _)| f.get() == folder);
+    let named = all().find(|(f, _)| f.get() == folder);
     (named.map(|(_, name)| name)).with_context(|| format!("no English name for area {folder}"))
 }

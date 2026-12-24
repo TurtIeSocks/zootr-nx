@@ -15,10 +15,10 @@
 use anyhow::{Context, Result, bail};
 use oot_api::{Check, Placement};
 use ounce_formats::Byml;
-use ounce_formats::ainb::{File, Value};
+use ounce_formats::ainb::{File, Graph, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use crate::checks::{actors, hash_of, load_banc, reference};
+use crate::checks::{actor_list, actors, hash_of, load_banc, reference};
 use crate::graphs::logic;
 use crate::known::{Name, field, map};
 use crate::placed::{is_dynamic, map_of, twin};
@@ -47,15 +47,15 @@ pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
     if map_of(rel) != map::HYRULE_FIELD_CHILD.get() {
         return Ok(false);
     }
-    let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
+    let list = actor_list(root)?.context("no Actors")?;
     if is_dynamic(rel) {
-        list.as_mut_array()?.retain(|a| !sign(a));
+        list.retain(|a| !sign(a));
         return Ok(true);
     }
     let from = load_banc(romfs, &twin(rel))?.root;
     let hung = actors(&from)?.iter().find(|a| sign(a));
     let hung = hung.context("no sign on Talon's door")?.clone();
-    list.as_mut_array()?.push(hung);
+    list.push(hung);
     let groups = root.as_mut_map()?.get_mut(field::AI_GROUPS.get());
     for group in groups.context("no groups")?.as_mut_array()? {
         let Some(Byml::Array(refs)) = group.as_mut_map()?.get_mut("References") else {
@@ -66,7 +66,7 @@ pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
             refs.push(Byml::from_iter([
                 ("Id", CALLED.into()),
                 ("Path", CALLED.into()),
-                ("Reference", Byml::U64(SIGN.hash())),
+                (field::REFERENCE.get(), Byml::U64(SIGN.hash())),
             ]));
             return Ok(true);
         }
@@ -87,13 +87,17 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
     Ok(())
 }
 
+/// The first node of `g` of the class `name` starts.
+fn class(g: &Graph, name: &str) -> Option<usize> {
+    g.nodes.iter().position(|n| n.name.starts_with(name))
+}
+
 /// `graph` with its `door` answering whenever it opens from inside, and
 /// asking from outside for what it waited on.
 fn answers(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
     let mut f = File::parse(graph)?;
     let g = f.graph()?;
-    let class = |name: &str| g.nodes.iter().position(|n| n.name.starts_with(name));
-    let at = class(door.get()).context("no such door")?;
+    let at = class(&g, door.get()).context("no such door")?;
     let reads = |input: &str| {
         let input = g.nodes[at].input(input)?;
         input.sources.first().map(|s| (s.node, s.output.as_str()))
@@ -108,7 +112,7 @@ fn answers(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
     let opens = match reads(field::ENABLE_OPEN_INDOOR.get()) {
         Some(asks) => asks,
         None => (
-            class(field::OPERATE_OR.get()).context("no day or night")?,
+            class(&g, field::OPERATE_OR.get()).context("no day or night")?,
             field::TRUE.get(),
         ),
     };
@@ -121,9 +125,8 @@ fn answers(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
 fn takes_down(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
     let mut f = File::parse(graph)?;
     let g = f.graph()?;
-    let class = |name: &str| g.nodes.iter().position(|n| n.name.starts_with(name));
-    let door = class(door.get()).context("no such door")?;
-    let area = class(field::ACTOR_LOGIC_SIMPLE_ACTOR.get()).context("no area")?;
+    let door = class(&g, door.get()).context("no such door")?;
+    let area = class(&g, field::ACTOR_LOGIC_SIMPLE_ACTOR.get()).context("no area")?;
     let deleted = g.nodes[area].input(field::LOGIC_DELETE.get());
     let shut = deleted.and_then(|i| i.sources.first());
     let shut = shut.context("an area that stands for good")?;
@@ -137,7 +140,6 @@ fn takes_down(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::ainb::Graph;
 
     use super::*;
     use crate::checks::{self, banc_files};

@@ -92,10 +92,7 @@ pub fn place(root: &mut Byml, cows: &[Cow]) -> Result<bool> {
     if twins.is_empty() {
         return Ok(false);
     }
-    let list = (root.as_mut_map()?)
-        .get_mut("Actors")
-        .context("no actors")?
-        .as_mut_array()?;
+    let list = checks::actor_list(root)?.context("no actors")?;
     list.extend(twins);
     Ok(true)
 }
