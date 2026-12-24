@@ -15,6 +15,8 @@
 //! - [`keys`]: the thieves' keys as checks, and as copies.
 //! - `logic::carpenters`: what each cell's checks need.
 
+use std::collections::HashMap;
+
 use anyhow::Result;
 use ounce_romfs::{ModBuilder, Romfs};
 
@@ -33,7 +35,7 @@ pub use crate::holders::carpenters::*;
 /// valley's talk follows the clear event, and the head carpenter's intro
 /// never puts the guards back on watch. The intro's ask comes after the
 /// valley's, which points his flow's every read of the quest elsewhere.
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, drops: &DropMap) -> Result<()> {
+pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Drop>) -> Result<()> {
     guards::stand_down(romfs, rewrites, drops)?;
     valley::flows(romfs, rewrites)?;
     guards::never_back(romfs, rewrites)
@@ -46,5 +48,3 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     rescue::write(builder)?;
     valley::write(romfs, builder)
 }
-
-type DropMap = std::collections::HashMap<u64, Drop>;
