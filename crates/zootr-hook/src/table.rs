@@ -617,7 +617,7 @@ mod tests {
     }
 
     const STARTS: &[crate::starts::StartSpec] = &[crate::starts::StartSpec {
-        from: crate::starts::From::Child,
+        from: crate::starts::Place::Child,
         to: Some(crate::starts::Arrival {
             map: "FakeForest_Child",
             spot: "FakeBed",
@@ -926,7 +926,7 @@ mod tests {
     }
 
     fn look() -> LookSpec {
-        let sizes = crate::look::Sizes {
+        let sizes = crate::look::ShellSizes {
             masks: [1 << 12 | 3, 1 << 13 | 3],
             values: [0x0100_0040, 0x6b],
             value_at: 16,

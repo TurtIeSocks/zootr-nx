@@ -114,7 +114,7 @@ pub use shared::{CHESTS, Chest, Credited, List, Shared, Swap};
 pub use slots::Slot;
 #[cfg(not(target_os = "none"))]
 pub use slots::SlotSpec;
-pub use spots::{ANYWHERE, REACH, Spot, break_together, look, nearest};
+pub use spots::{ANYWHERE, REACH, Spot, break_together, look_range, nearest};
 pub use switches::SWITCHES;
 pub use table::{
     AMMO_COPY, BOMBCHU_BAG, CHILD_GEAR, CHILD_GOLDEN, CHILD_SILVER, Credit, DEV, FREE_BOMBCHUS,

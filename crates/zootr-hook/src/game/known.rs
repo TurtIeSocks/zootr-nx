@@ -3,7 +3,7 @@
 //! breakable is known once it breaks, and a pickup lying in the open once
 //! he comes near it ([`Spot::revealed`]).
 //!
-//! The poll goes round the spots a few at a time ([`look`]). A break key
+//! The poll goes round the spots a few at a time ([`look_range`]). A break key
 //! stays set until the area resets, so a break is still there to find when
 //! its spot comes up. The few breakables with no key (shrubs that grow
 //! back, pots that always respawn) are never marked: nothing the hook
@@ -15,7 +15,7 @@ use super::{dev, key_entries};
 use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::saved::{KNOWN_NEXT, Saved};
-use crate::{Spot, Table, keys, look};
+use crate::{Spot, Table, keys, look_range};
 
 /// Marks known what Link found out among the next few spots, while he's in
 /// play.
@@ -41,7 +41,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: At<Actor>) {
         let at = actor.get(Actor::POSITION);
         let reach = table.reach as f32 / 1000.0;
         let broken = |placed| keys::value(entries, placed).is_some_and(|v| v != 0);
-        let (spots, next) = look(next, table.spots);
+        let (spots, next) = look_range(next, table.spots);
         for i in spots {
             let Some(spot) = dev::spot(main, o, gd, i) else {
                 return;

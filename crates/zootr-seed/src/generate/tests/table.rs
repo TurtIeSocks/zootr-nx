@@ -79,7 +79,7 @@ fn the_fullest_table_fits() {
         .collect();
     // An Archipelago seed's ice traps: a look sized by its shells.
     let ice_trap_look = LookSpec {
-        sizes: look::Sizes {
+        sizes: look::ShellSizes {
             masks: [0; 2],
             values: [0; 2],
             value_at: 0,

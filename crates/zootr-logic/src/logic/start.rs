@@ -6,7 +6,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Result;
-use zootr_hook::starts::{Arrival, From};
+use zootr_hook::starts::{self, Arrival};
 
 use super::{Build, Edge, Place};
 use crate::dungeon::Dungeon;
@@ -60,8 +60,8 @@ impl Build<'_> {
         for start in crate::return_start::starts(&self.ctx.spawns) {
             let Some(to) = start.to else { continue };
             match start.from {
-                From::Child | From::Adult => {
-                    let era = if start.from == From::Child {
+                starts::Place::Child | starts::Place::Adult => {
+                    let era = if start.from == starts::Place::Child {
                         Era::Child
                     } else {
                         Era::Adult
@@ -74,7 +74,7 @@ impl Build<'_> {
                         words: None,
                     });
                 }
-                From::Map(map, _) => {
+                starts::Place::Map(map, _) => {
                     for &(i, era, _, place) in mapped.iter().filter(|(.., of, _)| *of == map) {
                         // Past a boss doorway the warp goes back to the
                         // dungeon whose door led there. Its places already

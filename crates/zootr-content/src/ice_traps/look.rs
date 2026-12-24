@@ -6,7 +6,7 @@
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::xlink;
 use ounce_romfs::{ModBuilder, Romfs};
-use zootr_hook::look::{LookSpec, Sizes};
+use zootr_hook::look::{LookSpec, ShellSizes};
 
 use crate::known::{ActorName, EFFECTS, Name, actor, field};
 
@@ -131,7 +131,7 @@ fn fitted(file: &mut [u8]) -> Result<LookSpec> {
     };
     ensure!(rest.iter().all(|a| a == first), "the shells' sizes differ");
     let (mask, bone, value_at) = *first;
-    let sizes = Sizes {
+    let sizes = ShellSizes {
         masks: [mask, mask & !(1 << BONE) | 1 << SCALE],
         values: [bone, found.child_scale],
         value_at,

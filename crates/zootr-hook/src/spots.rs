@@ -176,7 +176,7 @@ const LOOK: u32 = 64;
 
 /// The spots of `count` to look at from `next` on, and where the look after
 /// that starts.
-pub fn look(next: i32, count: u32) -> (core::ops::Range<u32>, i32) {
+pub fn look_range(next: i32, count: u32) -> (core::ops::Range<u32>, i32) {
     let from = u32::try_from(next).ok().filter(|&n| n < count).unwrap_or(0);
     let to = from.saturating_add(LOOK).min(count);
     (from..to, if to == count { 0 } else { to as i32 })
@@ -471,7 +471,7 @@ pub(crate) mod tests {
         for count in [0, 1, LOOK, LOOK + 1, 5 * LOOK + 3] {
             let (mut next, mut seen) = (0, Vec::new());
             loop {
-                let (spots, after) = look(next, count);
+                let (spots, after) = look_range(next, count);
                 assert!(spots.len() <= LOOK as usize);
                 seen.extend(spots);
                 next = after;
@@ -482,7 +482,7 @@ pub(crate) mod tests {
             assert_eq!(seen, (0..count).collect::<Vec<_>>());
         }
         // A cursor out of range starts over.
-        assert_eq!(look(-1, 10), (0..10, 0));
-        assert_eq!(look(10, 10), (0..10, 0));
+        assert_eq!(look_range(-1, 10), (0..10, 0));
+        assert_eq!(look_range(10, 10), (0..10, 0));
     }
 }

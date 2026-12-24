@@ -9,21 +9,21 @@
 /// follow.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Sizes {
+pub struct ShellSizes {
     pub masks: [u64; 2],
     pub values: [u32; 2],
     pub value_at: u32,
     pub count: u32,
 }
 
-const SIZES: usize = size_of::<Sizes>();
+const SIZES: usize = size_of::<ShellSizes>();
 const _: () = assert!(SIZES == 32);
 
-/// The look in the table: the [`Sizes`], then each shell record's place
+/// The look in the table: the [`ShellSizes`], then each shell record's place
 /// among the field records.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Look<'a> {
-    pub sizes: Sizes,
+    pub sizes: ShellSizes,
     records: &'a [u8],
 }
 
@@ -31,8 +31,8 @@ impl<'a> Look<'a> {
     /// The look in `bytes`, `None` when the seed wrote none.
     pub fn parse(bytes: &'a [u8]) -> Option<Self> {
         let (sizes, records) = bytes.split_at_checked(SIZES)?;
-        // SAFETY: `Sizes` is plain numbers, all of it in `sizes`.
-        let sizes = unsafe { sizes.as_ptr().cast::<Sizes>().read_unaligned() };
+        // SAFETY: `ShellSizes` is plain numbers, all of it in `sizes`.
+        let sizes = unsafe { sizes.as_ptr().cast::<ShellSizes>().read_unaligned() };
         let records = records.get(..4 * sizes.count as usize)?;
         Some(Self { sizes, records })
     }
@@ -52,7 +52,7 @@ impl<'a> Look<'a> {
 #[cfg(not(target_os = "none"))]
 #[derive(Clone, Debug, PartialEq)]
 pub struct LookSpec {
-    pub sizes: Sizes,
+    pub sizes: ShellSizes,
     pub records: Vec<u32>,
 }
 
@@ -72,7 +72,7 @@ impl LookSpec {
 mod tests {
     use super::*;
 
-    const SIZES_FAKE: Sizes = Sizes {
+    const SIZES_FAKE: ShellSizes = ShellSizes {
         masks: [1 << 12 | 3, 1 << 13 | 3],
         values: [1 << 24 | 0x40, 0x6b],
         value_at: 16,
