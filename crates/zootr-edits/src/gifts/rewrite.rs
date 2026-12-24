@@ -314,13 +314,7 @@ pub(super) fn one_of(
         _ => None,
     });
     let links = flow.links_to(first);
-    ensure!(
-        !links.is_empty(),
-        "nothing leads to {}'s {ask} questions",
-        flow.name
-    );
-    let to = runs.unwrap_or(call);
-    flow.link_all(links, Some(to))
+    relink(flow, first, links, runs.unwrap_or(call))
 }
 
 #[cfg(test)]

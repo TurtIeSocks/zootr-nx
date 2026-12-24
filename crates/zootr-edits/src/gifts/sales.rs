@@ -242,10 +242,9 @@ pub(super) fn sell_bombchus_after(flow: &mut Flowchart) -> Result<()> {
     let mut bombchus = flow.events[sale as usize].kind.clone();
     flows::set(params_mut(&mut bombchus), NAME, string(CARPET_BOMBCHUS))?;
     let links = flow.links_to(sale);
-    ensure!(!links.is_empty(), "nothing runs {}'s sale", flow.name);
     let bombchus = flow.push(bombchus);
     let ask = ask_bool(flow, CARPET_SOLD, bombchus, sale)?;
-    flow.link_all(links, Some(ask))
+    relink(flow, sale, links, ask)
 }
 
 /// The plain sale sets the carpet merchant's Bool beside the game's, and
