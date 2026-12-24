@@ -13,11 +13,11 @@ use ounce_romfs::Romfs;
 use super::args::{JudgeArgs, StartArgs};
 use super::running::{saved_test, target_input};
 use super::sweep_args::SweepArgs;
+use zootr_game::gamedata::GameData;
 use zootr_game::vision::Vision;
 use zootr_live::dev::Dev;
 use zootr_live::live::{self, Game};
 use zootr_live::play::{self, Launch, Report, Run, Script, boot};
-use zootr_live::recorder;
 use zootr_live::sweep::drills::{self, Skill};
 use zootr_live::sweep::gauntlet::{self, Gauntlet};
 use zootr_live::sweep::judge::{Judge, ModelJudge};
@@ -93,7 +93,7 @@ pub(super) fn play(
         Some(name) => Some(saved_test(name)?),
         None => script.setup.clone(),
     };
-    let gd = recorder::gamedata(romfs)?;
+    let gd = GameData::named(romfs)?;
     let (target, mut input) = target_input()?;
     let launch = match attach {
         true => None,
@@ -297,7 +297,7 @@ fn with_night<J: Judge, T>(
     go: impl FnOnce(&mut Night<Box<dyn play::Input>, J>) -> Result<T>,
 ) -> Result<T> {
     let (target, input) = target_input()?;
-    let gd = recorder::gamedata(romfs)?;
+    let gd = GameData::named(romfs)?;
     let mut night = Night {
         romfs,
         game,

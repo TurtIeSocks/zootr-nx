@@ -72,6 +72,7 @@ fn tower_escape() -> Shortcut {
 mod tests {
     use super::*;
     use zootr_game::game::dev_dump;
+    use zootr_game::gamedata::GameData;
 
     /// Each shortcut's lines name what the dump has: Apply would run every
     /// one, its spawn is a real arrival, and an area on the world map lists
@@ -79,7 +80,7 @@ mod tests {
     #[test]
     fn every_shortcut_applies_on_the_dump() {
         let Some(romfs) = dev_dump() else { return };
-        let gd = crate::recorder::gamedata(&romfs).unwrap();
+        let gd = GameData::named(&romfs).unwrap();
         let spawns = zootr_game::world::destinations(&romfs).unwrap();
         let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let world = zootr_seed::map::art::areas(&romfs, game).unwrap();

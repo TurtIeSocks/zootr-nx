@@ -16,18 +16,19 @@ use crate::cli::connect::{RENEW, attach, stamp};
 use crate::cli::save::named;
 use zootr_content::notice::Shown;
 use zootr_derive::nav::bounds;
+use zootr_game::gamedata::GameData;
 use zootr_game::known::ItemName;
 use zootr_live::dev::death::Died;
 use zootr_live::dev::{self, Dev};
+use zootr_live::live;
 use zootr_live::nav::touched::{Touching, touched};
 use zootr_live::nav::{act, drive, here, shove};
 use zootr_live::play::{self, Input};
-use zootr_live::{live, recorder};
 use zootr_services::config::{Config, Target, TestSetup};
 
 /// The game's GameData values, printed as they change.
 pub(super) fn live(romfs: &Romfs, grep: Option<String>, all: bool, only_named: bool) -> Result<()> {
-    let gd = recorder::gamedata(romfs)?;
+    let gd = GameData::named(romfs)?;
     let game = attach(false)?;
     println!("watching, Ctrl-C stops");
     if !all {
@@ -88,7 +89,7 @@ pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {
     use zootr_ids::pouch::Pouch;
     use zootr_services::save_editor::dealt;
 
-    let gd = recorder::gamedata(romfs)?;
+    let gd = GameData::named(romfs)?;
     let pouch = dealt(&Pouch::load(romfs)?, None)?;
     let held = zootr_live::dev::Dev::new(attach(true)?)?.give(&gd, &pouch, actor, count)?;
     let gave = match held {
@@ -365,7 +366,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             said(&reach, json)?
         }
         DevCommand::Equip { item } => {
-            let gd = recorder::gamedata(romfs)?;
+            let gd = GameData::named(romfs)?;
             let equipped = zootr_live::gear::equip_item(
                 game,
                 &gd,
@@ -379,12 +380,12 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             said(&faced, false)?
         }
         DevCommand::Aim { target, item, json } => {
-            let gd = recorder::gamedata(romfs)?;
+            let gd = GameData::named(romfs)?;
             let aimed = dev::aim::aim(game, &gd, &mut input()?, romfs, game_path, &target, item)?;
             said(&aimed, json)?
         }
         DevCommand::Item { name, at, json } => {
-            let gd = recorder::gamedata(romfs)?;
+            let gd = GameData::named(romfs)?;
             let input = &mut input()?;
             let wielded =
                 zootr_live::gear::item(game, &gd, input, romfs, game_path, &name, at.as_ref())?;
@@ -392,7 +393,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         }
         DevCommand::Collect { target, json } => {
             let pickup = target.which(game, romfs)?;
-            let gd = recorder::gamedata(romfs)?;
+            let gd = GameData::named(romfs)?;
             said(
                 &dev::collect::collect(game, &gd, &mut input()?, &pickup)?,
                 json,
@@ -423,7 +424,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             said(&climbed, json)?
         }
         DevCommand::Ocarina { song, json } => {
-            let gd = recorder::gamedata(romfs)?;
+            let gd = GameData::named(romfs)?;
             said(&dev::ocarina::play(game, &gd, &mut input()?, song)?, json)?
         }
         DevCommand::Act {
@@ -433,7 +434,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         } => match (r#move, target) {
             (dev::moves::Move::Slash, Some(target)) => {
                 let hash = target.hash(game, romfs)?;
-                let gd = recorder::gamedata(romfs)?;
+                let gd = GameData::named(romfs)?;
                 let input = &mut input()?;
                 said(
                     &dev::fight::slash(game, &gd, input, (romfs, game_path), hash)?,
@@ -470,7 +471,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             close: true,
             json,
         } => {
-            let gd = recorder::gamedata(romfs)?;
+            let gd = GameData::named(romfs)?;
             let which = target.which(game, romfs)?;
             let asked = Touching {
                 files: (romfs, game_path),
@@ -583,7 +584,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             game.redirect(&to, secs, after)?
         }
         DevCommand::Step { challenge, step } => {
-            let stepped = game.stepped(&recorder::gamedata(romfs)?, &challenge, &step)?;
+            let stepped = game.stepped(&GameData::named(romfs)?, &challenge, &step)?;
             said(&stepped, false)?
         }
         DevCommand::Play { event } => said(&game.play(romfs, &event)?, false)?,
@@ -591,7 +592,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         DevCommand::Checked { hash } => said(&game.checked(romfs, hash)?, false)?,
         DevCommand::Goals { name } => {
             let setup = saved_test(&name)?;
-            let goals = game.goals(&recorder::gamedata(romfs)?, &setup)?;
+            let goals = game.goals(&GameData::named(romfs)?, &setup)?;
             let lines = goals.iter().map(|g| {
                 let now = g.now.as_deref().or(g.error.as_deref()).unwrap_or("");
                 format!(

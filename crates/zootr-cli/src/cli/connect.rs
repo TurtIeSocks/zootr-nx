@@ -6,7 +6,8 @@ use std::time::Duration;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use zootr_live::{live, recorder};
+use zootr_game::gamedata::GameData;
+use zootr_live::live;
 use zootr_services::config::Config;
 
 /// `[mm:ss]` since `start`.
@@ -41,7 +42,7 @@ pub(super) fn ap_connect(
 
     use zootr_ap::client::{self, Room};
     let mut timings = timings.map(std::fs::File::create).transpose()?;
-    let gd = recorder::gamedata(romfs)?;
+    let gd = GameData::named(romfs)?;
     let mut client = zootr_live::ap::live::installed(romfs, gd.into(), attach(true)?)?;
     let room = Room {
         server,

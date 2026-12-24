@@ -108,7 +108,7 @@ pub(super) fn data(
     }
     let Some(entry) = gd.entry(hash) else {
         // The plain load only knows enum values. The flows name the rest.
-        let gd = zootr_live::recorder::gamedata(romfs)?;
+        let gd = GameData::named(romfs)?;
         let mut like: Vec<_> = gd
             .names()
             .filter(|n| n.to_lowercase().contains(&key.to_lowercase()))

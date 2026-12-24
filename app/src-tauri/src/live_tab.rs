@@ -71,7 +71,7 @@ impl Live {
 
     pub(crate) fn gamedata(&self, config: &Config) -> anyhow::Result<Arc<GameData>> {
         held(&self.gd, config.dump(), || {
-            recorder::gamedata(&config.romfs()?)
+            GameData::named(&config.romfs()?)
         })
     }
 

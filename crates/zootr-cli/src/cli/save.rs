@@ -10,17 +10,17 @@ use super::args::SaveCommand;
 use super::connect::stamp;
 use zootr_edits::inventory::Inventory;
 use zootr_edits::presets;
-use zootr_game::{gamedata, savefile};
+use zootr_game::gamedata::{self, GameData};
+use zootr_game::savefile;
 use zootr_ids::pouch::Pouch;
 use zootr_ids::starting;
-use zootr_live::recorder;
 use zootr_services::config::Config;
 use zootr_services::playthroughs::{self, Lent, ToWrite};
 use zootr_services::save_editor;
 
 /// `zootr save`: a save slot read, compared, watched or edited.
 pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
-    let gd = recorder::gamedata(romfs)?;
+    let gd = GameData::named(romfs)?;
     let wanted = |grep: Option<&str>, e: ounce_formats::SaveEntry| named(&gd, grep, e.hash);
     match cmd {
         SaveCommand::Show { slot, grep, all } => {

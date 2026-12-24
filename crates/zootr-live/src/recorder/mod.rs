@@ -12,7 +12,6 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
-use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::live::{self, Baseline, Game, Poll};
@@ -321,11 +320,6 @@ fn why(e: &anyhow::Error) -> String {
         Some((plain, _)) => plain.into(),
         None => e.to_string().lines().next().unwrap_or_default().into(),
     }
-}
-
-/// The game's GameData names, which take a while to gather.
-pub fn gamedata(romfs: &Romfs) -> Result<GameData> {
-    GameData::named(romfs)
 }
 
 type Rows = (Vec<Change>, Vec<u32>);

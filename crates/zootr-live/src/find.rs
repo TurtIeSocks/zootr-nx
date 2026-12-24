@@ -14,7 +14,6 @@ use serde::{Deserialize, Serialize};
 use crate::dev::Dev;
 use crate::dev::evidence;
 use crate::live::Memory;
-use crate::recorder;
 use zootr_derive::nav::kinds;
 use zootr_game::gamedata::{GameData, got_item};
 use zootr_game::nearest;
@@ -337,7 +336,7 @@ fn bounded(text: &str, kind: Kind, mut hits: Vec<Hit>, searched: Option<Searched
 fn gathered(romfs: &Romfs) -> Result<Arc<(Vec<String>, Vec<String>)>> {
     static GATHERED: PerDump<Arc<(Vec<String>, Vec<String>)>> = PerDump::new();
     GATHERED.get(romfs, || {
-        let gd = recorder::gamedata(romfs)?;
+        let gd = GameData::named(romfs)?;
         Ok(Arc::new((
             listed(&gd),
             gd.names().map(str::to_owned).collect(),
