@@ -477,11 +477,6 @@ pub(crate) fn copies(
     }
 }
 
-/// Whether `name` has a skip of its own, which the cut leaves alone.
-fn owned(name: &str) -> bool {
-    cutscenes::owned(name)
-}
-
 /// What the rule does with `c`, needing `all` to read its flow and its
 /// callers. The area's setting isn't asked.
 pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
@@ -492,7 +487,7 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
     if cutscenes::whole(&c.name) {
         return kept(FINALE);
     }
-    if owned(&c.name) {
+    if cutscenes::owned(&c.name) {
         return kept("has a skip of its own");
     }
     if fountain::FOUNTAINS.iter().any(|n| c.name == **n) {
