@@ -47,7 +47,7 @@ use crate::history::{History, Summary};
 
 pub use launch::{Opened, boot, play, settle_loans, wait_back};
 pub use next::{Next, next_seed, restyle};
-pub use playing::{Holds, Lent, ToWrite, stamp_of, to_write};
+pub use playing::{Holds, Lent, ToWrite, stamp_of, to_write, writable};
 pub use progress::{Progress, progress};
 pub use scope::Scope;
 pub use seed::Build;
@@ -544,8 +544,7 @@ impl Runs {
     /// Forgets run `id`: its entry, saving the index, then its seed in
     /// `history` (which the caller saves) unless another run points at it,
     /// then its folder. A save folder outside it, a target's own, is left
-    /// alone. Refused while its save is on loan to a game `running` says
-    /// runs.
+    /// alone. Refused while a game `running` says runs holds its save.
     pub fn delete(
         &mut self,
         config: &Config,
@@ -554,7 +553,7 @@ impl Runs {
         running: impl Fn(&Target) -> bool,
     ) -> Result<()> {
         let run = self.get(id)?.clone();
-        if let Some(target) = self.on_loan(config, &run, running)? {
+        if let Some(target) = self.playing_own(config, &run, &running)? {
             bail!("{} is playing on {target}: close the game first", run.name);
         }
         let folder = self.folder(&run)?;

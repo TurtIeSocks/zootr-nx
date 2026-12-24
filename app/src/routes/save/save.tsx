@@ -29,7 +29,7 @@ export function Save() {
       <PageHeader
         title="Save Editor"
         help="save-editor"
-        description="Changes a save you already have: items, hearts and the rest, and any flag. Close the game first. The old save is kept next to it as a backup."
+        description="Changes a save you already have: items, hearts and the rest, and any flag. Close the game that plays it first. The old save is kept next to it as a backup."
       />
       <SlotsLoader />
       <Saved />

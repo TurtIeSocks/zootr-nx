@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { ArmedButton } from "@/components/armed-button";
 import { InlineError } from "@/components/callout";
 import { FloatingBar } from "@/components/floating-bar";
-import { WhyButton } from "@/components/why-button";
+import { Button } from "@/components/ui/button";
 import { claimFoot } from "@/stores/shell";
 
 /** Props for {@link UnsavedBar}. */
@@ -15,8 +15,6 @@ interface UnsavedBarProps {
   busy: boolean;
   /** The Save button's text, naming what it saves. */
   saveLabel: string;
-  /** Why Save can't act now, if it can't. */
-  why?: string;
   onDiscard: () => void;
   onSave: () => void;
 }
@@ -28,7 +26,6 @@ export function UnsavedBar({
   error,
   busy,
   saveLabel,
-  why,
   onDiscard,
   onSave,
 }: UnsavedBarProps) {
@@ -41,9 +38,9 @@ export function UnsavedBar({
       <ArmedButton verb="discard" disabled={busy} onAct={onDiscard}>
         Discard
       </ArmedButton>
-      <WhyButton disabled={busy} why={why} onClick={onSave}>
+      <Button disabled={busy} onClick={onSave}>
         {saveLabel}
-      </WhyButton>
+      </Button>
     </FloatingBar>
   );
 }

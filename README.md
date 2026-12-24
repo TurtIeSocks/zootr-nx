@@ -138,7 +138,7 @@ there.
 
 The Save Editor changes a playthrough's save. Click an item to step it up
 a tier, set hearts and rupees, or change any flag by name. Close the game
-first. The old save stays beside the new one as a backup.
+that plays it first. The old save stays beside the new one as a backup.
 
 ![The Save Editor's items](assets/save-editor.png)
 
