@@ -31,11 +31,26 @@ const RETIRED: [(&ItemName, &str); 1] = [(item::WEIRD_EGG, "progression")];
 /// rupees itself (`pool::swap_in`). Which rupee depends on every
 /// other option, so no row could say it.
 pub(super) struct Counted<'s> {
-    /// Keyed by name, whether the trade may take it (a chest's rupee, not
-    /// a pot's, though both share a name) and whether a trap may.
-    counts: BTreeMap<(&'s str, bool, bool), (Vec<u32>, ItemName)>,
+    counts: BTreeMap<Key<'s>, Count>,
     /// In `pool::added`'s order, the order the world trades them.
-    added: Vec<(&'s str, (Vec<u32>, ItemName))>,
+    added: Vec<(&'s str, Count)>,
+}
+
+/// What a pool row is keyed by, in the order that sorts the rows.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Key<'s> {
+    name: &'s str,
+    /// Whether the trade may take it: a chest's rupee, not a pot's, though
+    /// both share a name.
+    junk: bool,
+    /// Whether a trap may.
+    trappable: bool,
+}
+
+/// An item's count in each seed.
+struct Count {
+    per_seed: Vec<u32>,
+    actor: ItemName,
 }
 
 impl<'s> Counted<'s> {
@@ -62,7 +77,12 @@ impl<'s> Counted<'s> {
             let before = (seed.dealt.before.iter()).map(|raw| {
                 let actor = *names::same(raw);
                 let name = names::dealt(&actor, false, &modes)?;
-                Ok(((name, junk_actor(raw), seed.trappable.contains(raw)), actor))
+                let key = Key {
+                    name,
+                    junk: junk_actor(raw),
+                    trappable: seed.trappable.contains(raw),
+                };
+                Ok((key, actor))
             });
             // Added items follow the seed's own settings, not the twin's:
             // a Magic Meter joins the pool for a progressive seed even with
@@ -82,23 +102,27 @@ impl<'s> Counted<'s> {
             added: Vec::new(),
         };
         let each: Vec<usize> = (0..seeds.len()).collect();
+        let none = |actor| Count {
+            per_seed: vec![0; seeds.len()],
+            actor,
+        };
         for (n, named) in par_map(&each, named).into_iter().enumerate() {
             let (before, added) = named?;
             for (key, actor) in before {
-                let name = key.0;
-                let row = (counted.counts.entry(key)).or_insert((vec![0; seeds.len()], actor));
-                ensure!(row.1 == actor, "{name} names two items");
-                row.0[n] += 1;
+                let name = key.name;
+                let row = counted.counts.entry(key).or_insert_with(|| none(actor));
+                ensure!(row.actor == actor, "{name} names two items");
+                row.per_seed[n] += 1;
             }
             for (name, actor) in added {
                 let at = match counted.added.iter().position(|(n, _)| *n == name) {
                     Some(at) => at,
                     None => {
-                        counted.added.push((name, (vec![0; seeds.len()], actor)));
+                        counted.added.push((name, none(actor)));
                         counted.added.len() - 1
                     }
                 };
-                counted.added[at].1.0[n] += 1;
+                counted.added[at].1.per_seed[n] += 1;
             }
         }
         Ok(counted)
@@ -114,15 +138,22 @@ impl<'s> Counted<'s> {
     ) -> Result<(Vec<Value>, Vec<Value>)> {
         let mut items: Vec<Value> = Vec::new();
         let mut pool = Vec::new();
-        let rows = (self.counts.iter()).map(|((n, junk, trap), c)| (*n, c, *junk, *trap, false));
-        let added_rows = self.added.iter().map(|(n, c)| (*n, c, false, false, true));
+        let rows = (self.counts.iter()).map(|(&key, c)| (key, c, false));
+        let added_rows = self.added.iter().map(|&(name, ref c)| {
+            let key = Key {
+                name,
+                junk: false,
+                trappable: false,
+            };
+            (key, c, true)
+        });
         let rows: Vec<_> = rows.chain(added_rows).collect();
         // Each row's sum reads every variant under every assignment of the
         // options that change it, and no other row: they're summed at once.
-        let summed = par_map(&rows, |(_, (count, _), ..)| {
+        let summed = par_map(&rows, |(_, count, _)| {
             let counts = Counts {
-                base: count[0],
-                by_variant: &count[1..],
+                base: count.per_seed[0],
+                by_variant: &count.per_seed[1..],
             };
             sums(cx.domains, cx.variants, &counts)
         });
@@ -133,7 +164,8 @@ impl<'s> Counted<'s> {
             _ => "filler",
         };
         let rows = rows.into_iter().zip(summed);
-        for ((name, (_, actor), is_junk, is_trappable, is_added), (base, adds)) in rows {
+        for ((key, count, added), (base, adds)) in rows {
+            let (name, actor) = (key.name, &count.actor);
             if !items.iter().any(|i| i["name"] == name) {
                 // A line's key level keeps its first id for the line's name.
                 let line = names::line(actor)?;
@@ -157,13 +189,13 @@ impl<'s> Counted<'s> {
                     .map(|(n, when)| json!({ "count": n, "when": when }));
                 row["adds"] = adds.collect();
             }
-            if is_added {
+            if added {
                 row["added"] = true.into();
             }
-            if is_junk {
+            if key.junk {
                 row["junk"] = true.into();
             }
-            if is_trappable {
+            if key.trappable {
                 row["trappable"] = true.into();
             }
             pool.push(row);
@@ -193,11 +225,11 @@ impl<'s> Counted<'s> {
                     .find(|(n, _)| *n == s.name)
                     .map(|(_, c)| c);
                 let pooled = (self.counts.iter())
-                    .find(|((n, ..), _)| *n == s.name)
+                    .find(|(k, _)| k.name == s.name)
                     .map(|(_, c)| c);
-                if let Some((_, actor)) = pooled.or(added) {
+                if let Some(count) = pooled.or(added) {
                     ensure!(
-                        actor.get() == s.item,
+                        count.actor.get() == s.item,
                         "{} names both an item and another's event",
                         s.name
                     );
