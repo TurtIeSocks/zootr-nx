@@ -8,10 +8,10 @@ import { call } from "@/lib/api";
 interface CardHeadProps {
   heading: string;
   /** The part shown, none where the map has no such part. */
-  room: DevRoom | undefined;
+  room?: DevRoom;
   /** How many of its entries she hasn't confirmed. */
-  unreviewed: number;
-  onClose?: () => void;
+  unreviewed?: number;
+  onClose: () => void;
 }
 
 /** The card's title, how many of its entries are unreviewed with a button
@@ -19,7 +19,7 @@ interface CardHeadProps {
 export function CardHead({
   heading,
   room,
-  unreviewed,
+  unreviewed = 0,
   onClose,
 }: CardHeadProps) {
   return (

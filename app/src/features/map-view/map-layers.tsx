@@ -4,6 +4,7 @@ import type { CheckKind } from "@/bindings";
 import { AllNone } from "@/components/checklist";
 import { CheckboxField } from "@/components/toggle-field";
 import { CornerPopover } from "@/features/map-view/corner-popover";
+import { useGameRoomsLayer } from "@/features/map-view/game-rooms-data";
 import { KindIcon } from "@/features/map-view/kind-icon";
 import { usePanel } from "@/features/map-view/panel-store";
 import { RULE_LOOKS, RULE_ORDER } from "@/features/map-view/rule-looks";
@@ -53,7 +54,7 @@ export function MapLayers() {
           </li>
         ))}
       </ul>
-      <LayerBox layer="mapGameRooms" label="Rooms (game)" />
+      <GameRoomsBox />
       <LayerBox layer="mapFloorZones" label="Floor zones (game)" />
       <LayerBox layer="mapObjects" label="Objects (game)" />
       <LayerBox layer="mapHooks" label="Hookshot reach (game)" />
@@ -91,6 +92,13 @@ function DevLegend() {
   );
 }
 
+/** The Rooms (game) layer's box. It subscribes to which one turns it on. */
+function GameRoomsBox() {
+  const layer = useGameRoomsLayer();
+
+  return <LayerBox layer={layer} label="Rooms (game)" />;
+}
+
 /** A layer's box. It subscribes to that layer. */
 function LayerBox({
   layer,
@@ -98,6 +106,7 @@ function LayerBox({
 }: {
   layer:
     | "mapGameRooms"
+    | "mapDevGameRooms"
     | "mapFloorZones"
     | "mapObjects"
     | "mapHooks"

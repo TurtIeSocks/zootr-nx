@@ -7,6 +7,7 @@ import { MapList } from "@/features/map-view/map-list";
 import { MapView } from "@/features/map-view/map-view";
 import { PanelCards } from "@/features/map-view/panel-cards";
 import { PanelCorner } from "@/features/map-view/panel-corner";
+import { PanelSide } from "@/features/map-view/panel-side";
 import {
   createPanel,
   type FilterPath,
@@ -82,7 +83,7 @@ export function MapPanel({
               corner={bare ? undefined : <PanelCorner />}
               follow={bare ? undefined : <FollowButton />}
             />
-            {list && <MapList />}
+            <PanelSide>{list && <MapList />}</PanelSide>
           </div>
         </RequestProvider>
         <PanelCards box={box} />

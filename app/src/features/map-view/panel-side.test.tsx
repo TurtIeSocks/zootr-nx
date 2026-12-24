@@ -1,0 +1,156 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Area, DevRoom } from "@/bindings";
+import { full } from "@/lib/config";
+import { useChecks } from "@/stores/checks";
+import { useConfig } from "@/stores/config";
+import { useUi } from "@/stores/ui";
+
+const part = (room: number, leaf: string, name: string): DevRoom => ({
+  room,
+  part: "a",
+  leaf,
+  name,
+  part_name: null,
+  checks: [],
+  keys: [],
+  live: true,
+  place: "fake",
+  drawn: true,
+  rules: [],
+  switches: [],
+  exits: [],
+  outline: [],
+});
+
+/** The rooms read, by a logic version of each test's own: a map's are
+ * kept for a version. */
+const answers = vi.hoisted(() => ({ rooms: vi.fn(), version: 0 }));
+vi.mock("@/bindings", () => {
+  const ok = (data: unknown) => async () => ({ status: "ok", data });
+  const no = async () => ({ status: "error", error: "no game" });
+  return {
+    commands: {
+      mapPopOut: ok(null),
+      mapStates: no,
+      mapHere: ok(null),
+      gameClock: no,
+      mapUnseen: ok({ unmapped: [], unvisited: [] }),
+      plandoPins: ok({ pins: [], spots: [] }),
+      devLogicWatch: ok(null),
+      devLogic: async () => ({
+        status: "ok",
+        data: { disk: true, error: null, rules: {}, version: answers.version },
+      }),
+      devMapParts: ok([]),
+      devShortcuts: ok([]),
+      devRuleWords: ok([]),
+      devRuleCheck: ok(null),
+      devMapRooms: answers.rooms,
+      devMapOutlines: ok({ shapes: [], doors: [], landmarks: [] }),
+      mapGameLinks: ok([]),
+      mapGameRooms: ok({
+        "1F": [
+          {
+            room: 3,
+            name: "Fake Hall",
+            outline: [
+              [
+                [0, 0],
+                [0, 10],
+                [10, 10],
+              ],
+            ],
+            label: [5, 5],
+          },
+        ],
+      }),
+    },
+    events: { devLogicChanged: { listen: async () => () => {} } },
+  };
+});
+
+import { MapPanel } from "@/features/map-view";
+import { field, keep, state } from "@/features/map-view/fixture";
+
+const layers = {
+  mapGameRooms: false,
+  mapDevGameRooms: true,
+  mapRooms: false,
+  mapKeyDoors: false,
+  mapLandmarks: false,
+};
+
+beforeEach(() => {
+  answers.version++;
+  answers.rooms.mockImplementation(async (map: string) => ({
+    status: "ok",
+    data: {
+      rooms: [
+        map === "FakeKeep"
+          ? part(3, "dungeons/fake-keep/room-03-fake-hall", "Fake Hall")
+          : part(0, "areas/fake-field", "Fake Field"),
+      ],
+      links: [],
+    },
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  useUi.setState({ mapDev: false, ...layers });
+  useChecks.setState({ picked: null });
+});
+
+/** The panel in dev mode at `area`, with its list, and no logic layer on. */
+async function shown(area: Area, floor: string | null) {
+  useConfig.setPath("config", full({ dev_tools: true }));
+  useUi.setState({ mapDev: true, ...layers });
+  useUi.setPath("map.follow", {
+    mode: "off",
+    level: { area: area.name, age: 0, floor },
+  });
+  useChecks.setState({ loaded: true, id: 7, rows: [], stones: [] });
+  render(<MapPanel state={state()} filter="map.filter" follow="off" list />);
+  await screen.findByRole("region", { name: "Checks on the map" });
+}
+
+const list = () => screen.queryByRole("region", { name: "Checks on the map" });
+const card = () => screen.findByRole("region", { name: "Room detail" });
+
+test("a click on a game room opens its card in the list's place with no logic layer on, and its close brings the list back", async () => {
+  await shown(keep(), "1F");
+  await screen.findByText("3 Fake Hall");
+  const hall = document.querySelector('[data-game-room="3"]');
+  if (!hall) throw new Error("no room 3");
+  fireEvent.click(hall);
+  expect((await card()).textContent).toContain("Part 3 · Fake Hall");
+  expect(list()).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Close room detail" }));
+  await waitFor(() => expect(list()).not.toBeNull());
+});
+
+test("an area's own card opens from its button with no logic layer on", async () => {
+  await shown(field(), null);
+  fireEvent.click(await screen.findByRole("button", { name: "Area" }));
+  expect((await card()).textContent).toContain("Fake Field");
+});
+
+test("the card says why a map's logic can't be read", async () => {
+  answers.rooms.mockImplementation(async () => ({
+    status: "error",
+    error: "a rule names no word",
+  }));
+  await shown(keep(), "1F");
+  await screen.findByText("3 Fake Hall");
+  act(() => useChecks.setPath("picked", "room:FakeKeep#3:a"));
+  await card();
+  expect(await screen.findByText("a rule names no word")).toBeTruthy();
+});

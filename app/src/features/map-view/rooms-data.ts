@@ -29,6 +29,9 @@ export const roomKey = ({ map, room, part }: RoomAt) =>
 export const openPart = (at: RoomAt) =>
   useChecks.setPath("picked", roomKey(at));
 
+/** Closes the card open. */
+export const closeCard = () => useChecks.setPath("picked", null);
+
 /** The part a pick names, or null for a pick of a check or a stone. */
 export function roomOf(picked: string): RoomAt | null {
   if (!picked.startsWith(PREFIX)) return null;

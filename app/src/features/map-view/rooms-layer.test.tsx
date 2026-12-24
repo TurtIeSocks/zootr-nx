@@ -512,13 +512,7 @@ test("a part's card saves a way in's need and reads the logic again", async () =
   const reload = vi.fn();
   render(
     <PanelContext value={panel(3, reload)}>
-      <FlatCards value>
-        <RoomCard
-          at={{ map: MAP, room: 0, part: "t" }}
-          anchor={null}
-          onClose={() => {}}
-        />
-      </FlatCards>
+      <RoomCard at={{ map: MAP, room: 0, part: "t" }} onClose={() => {}} />
     </PanelContext>,
   );
   const needs = await screen.findByRole("textbox", {
@@ -548,13 +542,7 @@ test("Select all here selects the part's checks, and the card writes to them", a
   const store = panel(4);
   render(
     <PanelContext value={store}>
-      <FlatCards value>
-        <RoomCard
-          at={{ map: MAP, room: 0, part: "t" }}
-          anchor={null}
-          onClose={() => {}}
-        />
-      </FlatCards>
+      <RoomCard at={{ map: MAP, room: 0, part: "t" }} onClose={() => {}} />
       <SelectionCard />
     </PanelContext>,
   );
@@ -617,13 +605,7 @@ test("a part's card names the part", async () => {
   const reload = vi.fn();
   render(
     <PanelContext value={panel(6, reload)}>
-      <FlatCards value>
-        <RoomCard
-          at={{ map: MAP, room: 0, part: "t" }}
-          anchor={null}
-          onClose={() => {}}
-        />
-      </FlatCards>
+      <RoomCard at={{ map: MAP, room: 0, part: "t" }} onClose={() => {}} />
     </PanelContext>,
   );
   expect(await screen.findByText("Part 0t · Fake Ledge")).toBeTruthy();
