@@ -27,12 +27,6 @@ mod talon;
 #[cfg(test)]
 mod walk;
 
-/// The setter of a GameData Int.
-const SET_INT: (&ActorName, &EntryName) = (
-    actor::GAME_DATA_ACTOR,
-    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
-);
-
 /// The actors of the horses Link owns, a list of ten in the save.
 const LINKS_HORSES: &str = "OwnedHorseList.ActorName";
 
@@ -283,15 +277,13 @@ mod tests {
         assert!(rewrites.is_empty());
         opening(&romfs, &mut rewrites, &on(&[Setting::SkipEponaRace]).on).unwrap();
         let flow = flows::current(&romfs, &rewrites, opening::OPENING).unwrap();
-        let set = (
-            actor::GAME_DATA_ACTOR,
-            entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
-        );
         let save = flows::only(&flow, opening::AUTOSAVE).unwrap();
-        let written = flows::running(&flow, set).into_iter().find_map(|e| {
-            let params = flows::params_of(&flow.events[e as usize].kind)?;
-            (flow.next(e) == Some(save)).then(|| params.clone())
-        });
+        let written = flows::running(&flow, flows::SET_STRING)
+            .into_iter()
+            .find_map(|e| {
+                let params = flows::params_of(&flow.events[e as usize].kind)?;
+                (flow.next(e) == Some(save)).then(|| params.clone())
+            });
         let want = [
             (field::GAME_DATA_NAME, flows::string(LINKS_HORSES)),
             (field::VALUE, flows::string(actor::ANIMAL_EPONA_ADULT.get())),

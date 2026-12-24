@@ -18,11 +18,6 @@ const BRANCH: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
     entry::EVENT_QUERY_GAME_DATA_INT_BRANCH,
 );
-/// The adder of an Int.
-const ADD: (&ActorName, &EntryName) = (
-    actor::GAME_DATA_ACTOR,
-    entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
-);
 
 /// The count's cases: no cucco counted yet, one, and two.
 const NONE: u32 = 0;
@@ -45,7 +40,7 @@ fn one_cucco(f: &mut Flowchart) -> Result<()> {
 /// The find's question on the count, whose none cheers and goes on to
 /// count the find, and his shout's, the other one.
 fn asks(f: &Flowchart) -> Result<(u16, u16)> {
-    let add = flows::one(f, valued(f, ADD, COUNT, 1), "counts of a find")?;
+    let add = flows::one(f, valued(f, flows::ADD_INT, COUNT, 1), "counts of a find")?;
     let counts = |q: &u16| {
         f.case(*q, NONE)
             .is_ok_and(|cheer| f.next(cheer) == Some(add))

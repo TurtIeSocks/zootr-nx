@@ -48,7 +48,6 @@ const FOREST_DONE: &FlagName = flag::SAGE_OF_FOREST_IS_COMPLETED_EXP;
 const PRELUDE: &FlagName = flag::MARKET_ADULT_GET_LIGHT_PRELUDE;
 /// True from the sages' first step, so from the start of a new game.
 const STARTED: &FlagName = flag::ALL_SAGE_IS_AFTER_READY_EXP;
-const SET_BOOL: &EntryName = entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL;
 const PROGRESS: &EntryName = entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP;
 /// Hides the quest progress banner.
 const QUIET: &Name = field::IS_IGNORE_CHALLENGE_PROGRESS_UI;
@@ -60,7 +59,7 @@ const CHILD_TO_ADULT: &FlowName = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
 /// True once the forest sage's quest has reached Step01.
 const FOREST_STARTED: &FlagName = flag::SAGE_OF_FOREST_IS_AFTER_STEP01_EXP;
 /// The swap's one Bool: Link is no longer a child.
-const SETS_ADULT: (&ActorName, &EntryName) = (actor::GAME_DATA_ACTOR, SET_BOOL);
+const SETS_ADULT: (&ActorName, &EntryName) = flows::SET_BOOL;
 /// Runs once Link has met Rauru and woken in the temple.
 const FIRST_ADULT: (&FlowName, &FlowName) = (flow::ALL_SAGE, flow::MARKET_ADULT_ALL_SAGE_START);
 
@@ -116,7 +115,7 @@ fn first_adult(flow: &Flowchart) -> Result<Vec<(&Actor, &str, Params)>> {
         let mut params = params.clone();
         if action == PROGRESS {
             flows::set(&mut params, QUIET, Value::Bool(vec![true]))?;
-        } else if action != SET_BOOL {
+        } else if action != flows::SET_BOOL.1 {
             continue;
         }
         events.push((actor, action, params));
