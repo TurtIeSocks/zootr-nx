@@ -14,8 +14,9 @@ use super::{Main, Memory, cstr};
 
 /// The bytes of a running game's heap.
 type InGame = heap::Heap;
-/// How much of a heap the walk reads.
-const HEAD: usize = 0xe0;
+/// How much of a heap the walk reads: through the last field any kind of
+/// heap has, a listed one's.
+const HEAD: usize = ListHeap::LINK_AT.end();
 const NAME_LEN: usize = 48;
 /// More children or free blocks than any list holds: a torn read.
 const MOST: usize = 100_000;
