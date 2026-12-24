@@ -33,6 +33,7 @@ mod tests {
     use super::*;
     use crate::game::Release;
     use crate::patch::Hook;
+    use std::ffi::CStr;
 
     /// The names [`GUIDES`] read, and the strings they end.
     const NAMES: [(&str, &str); 3] = [
@@ -49,8 +50,8 @@ mod tests {
             };
             let base = Hook::of(release).build.funcs.guide_base as usize;
             let name = |at: usize| {
-                let s = &bytes[base + at..];
-                std::str::from_utf8(&s[..s.iter().position(|&b| b == 0).unwrap()]).unwrap()
+                let ended = CStr::from_bytes_until_nul(&bytes[base + at..]).unwrap();
+                ended.to_str().unwrap()
             };
             let entry = |i: usize| {
                 let at = base + GUIDE_NAMES as usize + 4 * i;
