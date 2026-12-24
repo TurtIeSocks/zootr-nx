@@ -14,13 +14,13 @@ use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::checks::ItemCheck;
 use zootr_logic::logic::added;
 use zootr_logic::rules::Book;
-use zootr_logic::rules::rooms::edit::{self, CheckEdit, LinkAt};
-use zootr_logic::rules::rooms::{Key, Room, Via, part_of, room_part};
+use zootr_logic::rules::rooms::edit::{self, CheckEdit};
+use zootr_logic::rules::rooms::{Key, Room, part_of, room_part};
 use zootr_logic::rules::switches::Switches;
 use zootr_logic::rules::waterfall::{LinkLine, links_of};
 use zootr_services::config::Config;
 
-use super::draw::given;
+use super::draw::{DevLinkAt, given};
 use super::{DevLogics, checkout};
 use crate::map::Maps;
 use crate::{Res, blocking};
@@ -254,13 +254,6 @@ fn shown(book: &Book, rooms: &[&Room], mut links: Vec<LinkLine>) -> Vec<LinkLine
     links
 }
 
-/// A link as the front end names it: the part it leaves from, the part it
-/// goes to, and its way, each as a room file writes it.
-pub(super) fn link_key(from: &str, to_part: &str, via: &str) -> anyhow::Result<(Key, Key, Via)> {
-    let via = via.parse()?;
-    Ok((from.parse()?, to_part.parse()?, via))
-}
-
 /// Sets the need of the link `from` the room at `leaf` to room `to`'s
 /// part `to_part` by `via`: in its entry of yours, or a new one over the
 /// derived link.
@@ -275,15 +268,14 @@ pub(crate) async fn dev_set_link(
     needs: String,
 ) -> Res<()> {
     blocking(move || {
-        let (from, to_part, via) = link_key(&from, &to_part, &via)?;
-        let at = LinkAt {
-            leaf: &leaf,
+        let at = DevLinkAt {
+            leaf,
             from,
             to,
             to_part,
             via,
         };
-        edit::set_link(&checkout()?, &at, needs.trim()).map(drop)
+        edit::set_link(&checkout()?, &at.at()?, needs.trim()).map(drop)
     })
     .await
 }

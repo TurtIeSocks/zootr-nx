@@ -42,7 +42,12 @@ pub fn known() -> Arc<Known> {
         items: vec!["FakeSling".into()],
         enemies: vec!["Enemy_FakeFoe".into()],
         events: Arc::new(["FakeFlow".to_owned()].into()),
-        files: None,
+        near: Box::new(|setup| match &setup.near {
+            None => Ok(None),
+            Some(near) => {
+                anyhow::bail!("the game's files aren't here to find a spot beside {near}")
+            }
+        }),
     })
 }
 

@@ -81,7 +81,8 @@ pub fn steps() -> Vec<GoalStep> {
         "medallions" => Section::Medallions,
         "songs" => Section::Songs,
         "bottles" => Section::Inventory,
-        _ => Section::Bosses,
+        "bosses" => Section::Bosses,
+        _ => unreachable!("{g} has no section"),
     };
     (STEPPED.iter())
         .map(|&g| GoalStep {

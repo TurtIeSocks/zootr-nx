@@ -121,6 +121,13 @@ impl Link {
     }
 }
 
+/// The tool that begins the run.
+pub(crate) const START: &str = "start";
+/// The tool that ends it.
+pub(crate) const FINISH: &str = "finish";
+/// The tool that answers its open question.
+pub(crate) const ANSWER: &str = "answer";
+
 /// The outcome of a `start` or a `finish` that names another start than the
 /// run's. The relay keeps the run open on it.
 pub(crate) const ANOTHER_START: &str = "another start";

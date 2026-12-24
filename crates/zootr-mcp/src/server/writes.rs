@@ -162,17 +162,7 @@ fn refusals(known: &Known, setup: &TestSetup) -> Vec<String> {
         ..setup.clone()
     };
     let spawn = |spawn: &str| dev::known(&Place::parse(spawn)?, &known.places);
-    let near = |looked: &TestSetup| match (&known.files, &looked.near) {
-        (Some(files), _) => {
-            let unread = || anyhow::bail!("Link's map is read once the game is reached");
-            dev::near(files.romfs(), looked, unread)
-        }
-        (None, None) => Ok(None),
-        (None, Some(near)) => {
-            anyhow::bail!("the game's files aren't here to find a spot beside {near}")
-        }
-    };
-    let mut bad = dev::refused(&known.gd, &checked, spawn, near);
+    let mut bad = dev::refused(&known.gd, &checked, spawn, &known.near);
     bad.extend(crate::start::beside(setup.near.as_deref(), setup.side).err());
     let worded = |e: &anyhow::Error| Said::refusal(e).map_or_else(|| format!("{e:#}"), |s| s.why);
     bad.iter().map(worded).collect()

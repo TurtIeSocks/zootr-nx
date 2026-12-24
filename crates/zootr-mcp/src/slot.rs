@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use zootr_derive::nav::bounds::{self, Where};
 use zootr_game::game;
 use zootr_game::gamedata::GameData;
@@ -20,17 +20,15 @@ use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{self, Input, Launch};
 use zootr_services::build::status;
 use zootr_services::config::{Config, TestSetup};
-use zootr_services::history::Label;
 use zootr_services::install::{self, Out};
 use zootr_services::turn::held::{self, Kept};
-use zootr_services::turn::{self, Ask};
+use zootr_services::turn::{self, Ask, JoinRequest};
 
 use crate::build::Build;
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
-use crate::start::numbered;
 use crate::timings::part;
-use crate::world::{Known, Seeded, World};
+use crate::world::{Known, Near, Seeded, World};
 
 /// Why a slot's game reached through a socket can't be played off Linux.
 const OFF_LINUX: &str = "a game reached through a socket is quit through that socket's peer, which \
@@ -90,14 +88,14 @@ impl World for Slot {
     }
 
     fn join(&self, note: &str, on: Option<&str>) -> Result<usize> {
-        let joined = queue()?.ask(Ask::Join {
+        let joined = queue()?.ask(Ask::Join(JoinRequest {
             session: self.session.clone(),
             note: note.into(),
             urgent: false,
             both: false,
             on: on.map(Into::into).or_else(|| self.on.clone()),
             patch: None,
-        })?;
+        }))?;
         Ok(joined.place.unwrap_or_default())
     }
 
@@ -131,24 +129,18 @@ impl World for Slot {
 
     fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<Seeded> {
         self.held()?;
-        let label = Label {
-            name: checked.name.clone(),
-            note: checked.note.clone(),
-        };
-        let (seed, extras) = numbered(checked.seed, &checked.extras)?;
-        let settings = checked.settings.clone();
         let dump = Config::load()?.dump();
         let run = Run::silent();
         stopper(run.stopper());
-        let out = Out::Targets;
-        let placed = install::place(&dump, seed, settings, extras, label, out, run)?;
+        let placed = install::place(checked.order(&dump, Out::Targets)?, run)?;
         // A stale build isn't said: the bake after this rebuilds it.
         let mut warnings: Vec<String> = (placed.took.iter())
             .filter_map(|t| status(t).filter(|s| !s.stale())?.text(&t.name))
             .collect();
         ensure!(
             placed.installed,
-            "seed {seed} was built but not installed{}",
+            "seed {} was built but not installed{}",
+            placed.seed,
             (placed.running).map_or(String::new(), |t| format!(": {t} has a game up"))
         );
         warnings.extend((placed.unrecorded).map(|e| format!("not in the history: {e:#}")));
@@ -213,13 +205,18 @@ impl World for Slot {
         let enemies = dev::enemies(&romfs)?;
         let events = dev::event::installed(&romfs)?;
         let reader = Arc::new(bounds::Reader::new(romfs, &dump)?);
+        let read = reader.clone();
+        let near: Near = Box::new(move |setup| {
+            let unread = || bail!("Link's map is read once the game is reached");
+            dev::near(read.romfs(), setup, unread)
+        });
         let known = Arc::new(Known {
             gd: gd.clone(),
             places,
             items,
             enemies,
             events,
-            files: Some(reader.clone()),
+            near,
         });
         let reach: Reach = Box::new(move |deadline: &Deadline| {
             // A socket's game obeys the call's deadline; one read by its

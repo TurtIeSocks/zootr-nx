@@ -39,6 +39,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zootr_game::clock::now;
+use zootr_game::rng::{Rng, time_seed};
 
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
@@ -207,6 +208,18 @@ pub struct Runs {
     foreign: Vec<Value>,
     /// The index's fields this build doesn't know.
     other: serde_json::Map<String, Value>,
+}
+
+/// What [`Runs::update`] gives a run. A blank `name` counts it among the
+/// others.
+#[derive(Clone, Copy, Default)]
+pub struct Edit<'a> {
+    pub name: &'a str,
+    pub note: &'a str,
+    /// The target it's on, or moves to.
+    pub target: &'a str,
+    /// An Archipelago run's new slot file, none to keep the one it has.
+    pub file: Option<&'a Path>,
 }
 
 impl Runs {
@@ -407,10 +420,7 @@ impl Runs {
 
     /// A short random id no run has.
     fn new_id(&self) -> String {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos() as u64);
-        let mut rng = zootr_game::rng::Rng::new(nanos ^ u64::from(std::process::id()));
+        let mut rng = Rng::new(time_seed() ^ u64::from(std::process::id()));
         loop {
             let id = format!("{:08x}", rng.next_u64() as u32);
             if self.get(&id).is_err() && !self.dir.join(&id).exists() {
@@ -442,34 +452,32 @@ impl Runs {
     /// changes when any part is refused. A move to another target is
     /// refused while a game `running` says runs holds the run's save, and
     /// copies back every folder on loan to it first ([`Runs::leave`]).
-    #[allow(clippy::too_many_arguments)]
     pub fn update(
         &mut self,
         config: &Config,
         id: &str,
-        name: &str,
-        note: &str,
-        target: &str,
-        file: Option<&Path>,
+        edit: Edit,
         running: impl Fn(&Target) -> bool,
     ) -> Result<&Playthrough> {
         let settings = |file: &Path| Ok(zootr_ap::ApSeed::read(file)?.full_settings());
-        self.update_with(config, id, name, note, target, file, running, &settings)
+        self.update_with(config, id, edit, running, &settings)
     }
 
     /// [`Runs::update`], with `settings` reading a slot file's settings.
-    #[allow(clippy::too_many_arguments)]
     fn update_with(
         &mut self,
         config: &Config,
         id: &str,
-        name: &str,
-        note: &str,
-        target: &str,
-        file: Option<&Path>,
+        edit: Edit,
         running: impl Fn(&Target) -> bool,
         settings: &dyn Fn(&Path) -> Result<zootr_ids::settings::Settings>,
     ) -> Result<&Playthrough> {
+        let Edit {
+            name,
+            note,
+            target,
+            file,
+        } = edit;
         let to = config.named(target)?;
         let name = self.name_or_next(name, Some(id));
         let run = self.get_mut(id)?;
@@ -712,18 +720,54 @@ mod tests {
             .unwrap()
             .id
             .clone();
-        runs.update(&config, &id, "Mine", "", "FakeOld", None, |_| false)
-            .unwrap();
+        runs.update(
+            &config,
+            &id,
+            Edit {
+                name: "Mine",
+                target: "FakeOld",
+                ..Default::default()
+            },
+            |_| false,
+        )
+        .unwrap();
         assert_eq!(runs.get(&id).unwrap().target, "FakeOld", "not started");
-        runs.update(&config, &id, "Mine", "", "FakeA", None, |_| false)
-            .unwrap();
+        runs.update(
+            &config,
+            &id,
+            Edit {
+                name: "Mine",
+                target: "FakeA",
+                ..Default::default()
+            },
+            |_| false,
+        )
+        .unwrap();
         runs.get_mut(&id).unwrap().started = Some(1);
         assert!(
-            runs.update(&config, &id, "Mine", "", "FakeOld", None, |_| false)
-                .is_err()
+            runs.update(
+                &config,
+                &id,
+                Edit {
+                    name: "Mine",
+                    target: "FakeOld",
+                    ..Default::default()
+                },
+                |_| false
+            )
+            .is_err()
         );
-        runs.update(&config, &id, "", "a note", "FakeB", None, |_| false)
-            .unwrap();
+        runs.update(
+            &config,
+            &id,
+            Edit {
+                note: "a note",
+                target: "FakeB",
+                ..Default::default()
+            },
+            |_| false,
+        )
+        .unwrap();
         let run = runs.get(&id).unwrap();
         assert_eq!(
             (run.name.as_str(), run.target.as_str()),
@@ -755,10 +799,12 @@ mod tests {
             runs.update_with(
                 &config,
                 &id,
-                "Mine",
-                "",
-                "FakeA",
-                Some(Path::new(file)),
+                Edit {
+                    name: "Mine",
+                    target: "FakeA",
+                    file: Some(Path::new(file)),
+                    ..Default::default()
+                },
                 |_| false,
                 &read,
             )
@@ -811,7 +857,16 @@ mod tests {
         );
         // Renaming a started run still works, with no file.
         let run = runs
-            .update(&config, &id, "Renamed", "", "FakeA", None, |_| false)
+            .update(
+                &config,
+                &id,
+                Edit {
+                    name: "Renamed",
+                    target: "FakeA",
+                    ..Default::default()
+                },
+                |_| false,
+            )
             .unwrap();
         assert_eq!(run.name, "Renamed");
     }

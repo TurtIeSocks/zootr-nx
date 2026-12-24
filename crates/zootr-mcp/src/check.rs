@@ -15,7 +15,7 @@ use zootr_seed::generate::{self, Extras};
 use zootr_services::asked::SeedArgs;
 use zootr_services::config::{Config, TestSetup};
 use zootr_services::history::Label;
-use zootr_services::install::{self, Out, Placed};
+use zootr_services::install::{self, Order, Out, Placed};
 use zootr_services::kept;
 
 use crate::build::Build;
@@ -49,6 +49,23 @@ pub struct Checked {
 }
 
 impl Checked {
+    /// The start's seed as an install builds it from the dump `game`, bound
+    /// for `out`, its number drawn if the start names none.
+    pub fn order<'a>(&self, game: &'a Path, out: Out) -> Result<Order<'a>> {
+        let (seed, extras) = numbered(self.seed, &self.extras)?;
+        Ok(Order {
+            game,
+            seed,
+            settings: self.settings.clone(),
+            extras,
+            label: Label {
+                name: self.name.clone(),
+                note: self.note.clone(),
+            },
+            out,
+        })
+    }
+
     /// `start`, each name in it found in the dump at `game`. Refuses with
     /// every bad name at once, each offered the real names nearest it.
     pub fn new(game: &Path, start: &Start) -> Result<Checked> {
@@ -144,19 +161,13 @@ pub fn read(game: &Path, starts: &Path, name: &str, build: &Build) -> Result<Che
 /// folder gone after: no slot, game or turn is touched, and no history.
 pub fn check(game: &Path, starts: &Path, name: &str, build: &Build) -> Result<(Checked, Placed)> {
     let checked = read(game, starts, name, build)?;
-    let label = Label {
-        name: checked.name.clone(),
-        note: checked.note.clone(),
-    };
-    let (seed, extras) = numbered(checked.seed, &checked.extras)?;
-    let settings = checked.settings.clone();
     let placed = generate::throwaway(|dir| {
         let out = Out::Folder {
             dir: dir.join("mod"),
             history: false,
         };
         let run = Run::silent().logging_in(&dir.join("logs"));
-        install::place(game, seed, settings, extras, label, out, run)
+        install::place(checked.order(game, out)?, run)
     })?;
     Ok((checked, placed))
 }

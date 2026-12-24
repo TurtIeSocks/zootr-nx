@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use ounce_formats::Base;
 use ounce_formats::vec3;
 use ounce_romfs::Romfs;
@@ -98,7 +98,14 @@ pub(super) fn bones(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
 }
 
 pub(super) fn bounds(romfs: &Romfs, game: &Path, path: &str, pose: Option<&[f32]>) -> Result<()> {
-    let pose = pose.map(|p| heights::frame([p[3]; 3], [p[0], p[1], p[2]], [0.0, p[4], 0.0]));
+    // The five numbers `--pose` takes.
+    let pose = match pose {
+        Some(&[x, y, z, scale, lift]) => {
+            Some(heights::frame([scale; 3], [x, y, z], [0.0, lift, 0.0]))
+        }
+        Some(more) => bail!("--pose takes five numbers, once: {} given", more.len()),
+        None => None,
+    };
     unpacked(romfs, game, path, |path, data, _| {
         println!("{path}");
         if path.contains(".bntx") {

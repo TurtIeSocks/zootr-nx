@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use super::swap::tests::{read, slot};
-use super::{Kind, Runs};
+use super::{Edit, Kind, Runs};
 use crate::config::tests::target;
 use crate::config::{Config, Target};
 use crate::history::History;
@@ -178,7 +178,12 @@ impl World {
                 self.log.push(format!("move {id} to {to}"));
                 let run = self.runs.get(&id).unwrap().clone();
                 let running = self.running();
-                let moved = (self.runs).update(&self.config, &id, &run.name, "", to, None, running);
+                let edit = Edit {
+                    name: &run.name,
+                    target: to,
+                    ..Default::default()
+                };
+                let moved = (self.runs).update(&self.config, &id, edit, running);
                 if self.playing.as_ref().is_some_and(|(p, _)| *p == id) {
                     assert!(moved.is_err(), "{id} moved while it plays");
                     return;

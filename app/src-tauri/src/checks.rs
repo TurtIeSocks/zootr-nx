@@ -133,7 +133,10 @@ pub(crate) struct ChecksState {
 /// The runs' trackers and logic, and what the Archipelago room said
 /// about the seed playing.
 #[derive(Default)]
-pub(crate) struct Checks(Mutex<Trackers>, Mutex<Room>);
+pub(crate) struct Checks {
+    trackers: Mutex<Trackers>,
+    room: Mutex<RoomSaid>,
+}
 
 /// The trackers kept: the run playing's, kept current by the watcher's
 /// rows, the last run opened that isn't playing, read from its save, and
@@ -159,7 +162,7 @@ impl Trackers {
 /// What the Archipelago room said about the seed playing, kept for a
 /// tracker built after it said it.
 #[derive(Default)]
-struct Room {
+struct RoomSaid {
     /// The seed it spoke of.
     seed: Option<u32>,
     checked: BTreeSet<u64>,
@@ -167,13 +170,13 @@ struct Room {
     elsewhere: Vec<Elsewhere>,
 }
 
-impl Room {
+impl RoomSaid {
     /// Forgets what the room said of any other seed than `seed`.
     fn about(&mut self, seed: u32) {
         if self.seed != Some(seed) {
-            *self = Room {
+            *self = RoomSaid {
                 seed: Some(seed),
-                ..Room::default()
+                ..RoomSaid::default()
             };
         }
     }
@@ -259,12 +262,12 @@ impl Checks {
     /// The trackers, all dropped after a panic held them, since it may have
     /// left one half changed. Each is built again when next asked for.
     fn trackers(&self) -> MutexGuard<'_, Trackers> {
-        crate::lock_fresh(&self.0)
+        crate::lock_fresh(&self.trackers)
     }
 
     /// What the room said, kept through a panic: it won't say it again.
-    fn room_said(&self) -> MutexGuard<'_, Room> {
-        crate::lock_kept(&self.1)
+    fn room_said(&self) -> MutexGuard<'_, RoomSaid> {
+        crate::lock_kept(&self.room)
     }
 
     /// `source`'s checks: kept current while its run plays, else read from
@@ -387,22 +390,25 @@ impl Checks {
         flipped(app, s, &flips, held, false);
     }
 
-    /// Takes what the Archipelago room says about seed `seed`. A tracker of
-    /// another one, played since, isn't told.
-    pub(crate) fn room(&self, app: &AppHandle, seed: u32, note: &Note) {
-        // Kept first, apart, so a tracker built meanwhile still gets it.
-        {
-            let mut room = self.room_said();
-            room.about(seed);
-            match note {
-                Note::RoomChecked(spots) => room.checked.extend(spots),
-                Note::RoomHints(hints) => {
-                    room.hints.clone_from(&hints.ours);
-                    room.elsewhere.clone_from(&hints.elsewhere);
-                }
-                _ => return,
+    /// Keeps what the Archipelago room says about seed `seed`. Done before
+    /// [`Checks::tell_room`], so a tracker built meanwhile still gets it.
+    pub(crate) fn keep_room(&self, seed: u32, note: &Note) {
+        let mut room = self.room_said();
+        room.about(seed);
+        match note {
+            Note::RoomChecked(spots) => room.checked.extend(spots),
+            Note::RoomHints(hints) => {
+                room.hints.clone_from(&hints.ours);
+                room.elsewhere.clone_from(&hints.elsewhere);
             }
+            _ => {}
         }
+    }
+
+    /// Tells the tracker of the run playing what the Archipelago room says
+    /// about seed `seed`. A tracker of another one, played since, isn't
+    /// told.
+    pub(crate) fn tell_room(&self, app: &AppHandle, seed: u32, note: &Note) {
         let mut held = self.trackers();
         let Some(s) = held.live.as_mut().filter(|s| s.id == seed) else {
             return;
@@ -448,7 +454,7 @@ impl Checks {
 
     /// The seed playing changed: what the room said was about the last.
     pub(crate) fn forget_room(&self) {
-        *self.room_said() = Room::default();
+        *self.room_said() = RoomSaid::default();
     }
 
     /// Builds seed `id`'s logic again once a door guess changes.
@@ -614,7 +620,7 @@ mod tests {
 
     #[test]
     fn what_a_room_said_of_another_seed_is_forgotten() {
-        let mut room = Room::default();
+        let mut room = RoomSaid::default();
         room.about(1);
         room.checked.insert(7);
         room.about(1);
@@ -635,7 +641,7 @@ mod tests {
     #[test]
     fn a_panic_while_a_tracker_was_held_breaks_no_later_call() {
         let checks = Checks::default();
-        poison(&checks.0);
+        poison(&checks.trackers);
         assert_eq!(checks.live_seed(), None);
         assert_eq!(checks.checked(1), None);
         checks.details(&Source::Installed, 1, 7);
@@ -645,7 +651,7 @@ mod tests {
     fn a_panic_while_the_room_was_held_keeps_what_it_said() {
         let checks = Checks::default();
         checks.room_said().about(1);
-        poison(&checks.1);
+        poison(&checks.room);
         assert_eq!(checks.room_said().seed, Some(1));
         checks.forget_room();
         assert_eq!(checks.room_said().seed, None);

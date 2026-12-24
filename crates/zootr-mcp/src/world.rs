@@ -6,12 +6,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use zootr_derive::nav::bounds;
 use zootr_game::gamedata::GameData;
 use zootr_game::progress::Stopper;
 use zootr_live::dev::Place;
 use zootr_live::play::Input;
 use zootr_live::play::boot::Unbooted;
+use zootr_services::config::TestSetup;
 use zootr_services::turn::held::Kept;
 
 use crate::build::Build;
@@ -75,6 +75,9 @@ pub trait World: Send + Sync + 'static {
     }
 }
 
+/// Where a setup's `near` puts Link, `None` without one.
+pub type Near = Box<dyn Fn(&TestSetup) -> Result<Option<[f32; 3]>> + Send + Sync>;
+
 /// What a run's calls check their arguments by before they reach its
 /// game, built once with its reach.
 pub struct Known {
@@ -89,8 +92,8 @@ pub struct Known {
     pub enemies: Vec<String>,
     /// The events `play` takes: the installed seed's game's.
     pub events: Arc<BTreeSet<String>>,
-    /// The game files and the dump's path: none on a fake game.
-    pub files: Option<Arc<bounds::Reader>>,
+    /// Finds a setup's spot, before its game is reached.
+    pub near: Near,
 }
 
 /// A seed built and installed: its number, and what of it the run must

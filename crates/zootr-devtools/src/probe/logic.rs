@@ -14,6 +14,7 @@ use zootr_game::checks::{banc_files, load_banc, str_field};
 use zootr_game::gamedata::{GameData, got_key};
 use zootr_game::known::field;
 use zootr_ids::settings::{DungeonEntrances, Setting, Settings};
+use zootr_logic::rules::ALWAYS;
 use zootr_logic::tools::Tools;
 
 pub(super) fn shops(romfs: &Romfs, seed: u64) -> Result<()> {
@@ -73,7 +74,7 @@ pub(super) fn exits(romfs: &Romfs, node: &str) -> Result<()> {
     let book = zootr_logic::rules::Book::load()?;
     let rule = |from: &str, to: &str| {
         let r = book.exits.iter().find(|r| r.from == from && r.to == to);
-        r.map_or("always", |r| r.needs.as_str()).to_owned()
+        r.map_or(ALWAYS, |r| r.needs.as_str()).to_owned()
     };
     let row = |era: &str, from: &str, to: &str, gate: &str, need: &str| {
         format!("{era:<5} {from:<28} -> {to:<28} {gate:<24} {need}")

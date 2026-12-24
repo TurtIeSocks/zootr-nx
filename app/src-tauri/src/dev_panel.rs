@@ -223,17 +223,34 @@ pub(crate) struct DevNear {
     hidden: Hidden,
 }
 
+/// Placements' own `Name`s by their hash.
+type Named = Arc<BTreeMap<u64, String>>;
+
+/// The [`Named`] of the map last asked about, by the dump and the map. The
+/// panel asks every two seconds.
+#[derive(Default)]
+pub(crate) struct Labels(Mutex<Option<((PathBuf, String), Named)>>);
+
+impl Labels {
+    /// The labels of `map`'s placements in `config`'s dump.
+    fn get(&self, config: &Config, map: String) -> anyhow::Result<Named> {
+        held(&self.0, (config.dump(), map.clone()), || {
+            let placed = placed::actors_in(&config.romfs()?, &map)?;
+            Ok((placed.into_iter())
+                .filter_map(|p| Some((p.hash?, p.label?)))
+                .collect())
+        })
+    }
+}
+
 /// The live actors placements made, nearest Link first.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_nearby() -> Res<Vec<DevNear>> {
+pub(crate) async fn dev_nearby(app: AppHandle) -> Res<Vec<DevNear>> {
     blocking(move || {
         let dev = dev_game()?;
         let near = dev.nearby(false)?.0;
-        let placed = placed::actors_in(&Config::load()?.romfs()?, &dev.state()?.map)?;
-        let labels: BTreeMap<u64, String> = (placed.into_iter())
-            .filter_map(|p| Some((p.hash?, p.label?)))
-            .collect();
+        let labels = (app.state::<Labels>()).get(&Config::load()?, dev.state()?.map)?;
         Ok(near
             .into_iter()
             .filter_map(|n| {

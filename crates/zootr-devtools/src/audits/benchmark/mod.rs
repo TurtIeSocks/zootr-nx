@@ -6,7 +6,7 @@
 //! map has. Entries at a place's top folder (exits, events, the goal) and
 //! links between spots on the floor, which derive reads, are left out.
 //!
-//! [`FILE`] keeps each row's verdict and cause. The dump-backed test fails
+//! `benchmark.tsv` keeps each row's verdict and cause. The dump-backed test fails
 //! when a row the file says matches no longer does; `ZOOTR_BENCHMARK=update`
 //! rewrites it, so a derive change that adds matches shows them in its PR.
 
@@ -27,10 +27,6 @@ pub mod keys;
 pub mod whole;
 mod words;
 pub use words::{Cause, Label};
-
-/// The baseline, in the logic data folder.
-pub const FILE: &str = "benchmark.tsv";
-const HEADER: &str = "place\tkey\tverdict\tcause";
 
 /// The most ways one need is taken apart into before the benchmark gives
 /// up on it.
@@ -505,19 +501,6 @@ fn within(a: &Set, b: &Set) -> bool {
     items && a.flags.is_subset(&b.flags)
 }
 
-/// `rows` as [`FILE`] holds them: a header, then place, key, verdict and
-/// cause, tab apart.
-pub fn text(rows: &[Row]) -> String {
-    let mut out = format!("{HEADER}\n");
-    for r in rows {
-        let cause = r.cause.map_or("-", Cause::word);
-        let line = [r.place.as_str(), &r.key, r.verdict.word(), cause].join("\t");
-        out.push_str(&line);
-        out.push('\n');
-    }
-    out
-}
-
 /// `text` with each run of white space, line breaks too, as one space.
 fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -573,32 +556,16 @@ pub fn report(rows: &[Row]) -> String {
     out
 }
 
-/// Each row `baseline` says matches that `rows` has as a non-match. A
-/// baseline without the header is refused.
-pub fn lost<'a>(baseline: &str, rows: &'a [Row]) -> Result<Vec<&'a Row>> {
-    let mut lines = baseline.lines();
-    anyhow::ensure!(
-        lines.next() == Some(HEADER),
-        "the baseline's header isn't `{HEADER}`"
-    );
-    let matched: BTreeSet<(&str, &str)> = lines
-        .filter_map(|l| {
-            let mut cols = l.split('\t');
-            let (place, key, verdict) = (cols.next()?, cols.next()?, cols.next()?);
-            (verdict == Verdict::Match.word()).then_some((place, key))
-        })
-        .collect();
-    Ok((rows.iter())
-        .filter(|r| r.verdict != Verdict::Match)
-        .filter(|r| matched.contains(&(r.place.as_str(), r.key.as_str())))
-        .collect())
-}
-
 #[cfg(test)]
 mod tests {
     use std::path::Path;
 
     use super::*;
+
+    /// The baseline, in the logic data folder.
+    const FILE: &str = "benchmark.tsv";
+    /// Its first line.
+    const HEADER: &str = "place\tkey\tverdict\tcause";
 
     fn items(actors: &[&str], count: u32) -> Need {
         Need::Items {
@@ -751,6 +718,40 @@ mod tests {
         assert!(short_of(&Need::Always, Era::Child).unwrap().is_empty());
     }
 
+    /// `rows` as [`FILE`] holds them: a header, then place, key, verdict and
+    /// cause, tab apart.
+    fn text(rows: &[Row]) -> String {
+        let mut out = format!("{HEADER}\n");
+        for r in rows {
+            let cause = r.cause.map_or("-", Cause::word);
+            let line = [r.place.as_str(), &r.key, r.verdict.word(), cause].join("\t");
+            out.push_str(&line);
+            out.push('\n');
+        }
+        out
+    }
+
+    /// Each row `baseline` says matches that `rows` has as a non-match. A
+    /// baseline without the header is refused.
+    fn lost<'a>(baseline: &str, rows: &'a [Row]) -> Result<Vec<&'a Row>> {
+        let mut lines = baseline.lines();
+        anyhow::ensure!(
+            lines.next() == Some(HEADER),
+            "the baseline's header isn't `{HEADER}`"
+        );
+        let matched: BTreeSet<(&str, &str)> = lines
+            .filter_map(|l| {
+                let mut cols = l.split('\t');
+                let (place, key, verdict) = (cols.next()?, cols.next()?, cols.next()?);
+                (verdict == Verdict::Match.word()).then_some((place, key))
+            })
+            .collect();
+        Ok((rows.iter())
+            .filter(|r| r.verdict != Verdict::Match)
+            .filter(|r| matched.contains(&(r.place.as_str(), r.key.as_str())))
+            .collect())
+    }
+
     fn fake(key: &str, verdict: Verdict) -> Row {
         Row {
             place: "fake-temple".into(),
@@ -782,13 +783,13 @@ mod tests {
             fake("room-01-fake: check 1", Verdict::Looser),
             fake("room-01-fake: check 2", Verdict::Match),
         ];
-        let lost: Vec<&str> = lost(&baseline, &now)
+        let gone: Vec<&str> = lost(&baseline, &now)
             .unwrap()
             .iter()
             .map(|r| r.key.as_str())
             .collect();
-        assert_eq!(lost, ["room-01-fake: check 1"]);
-        assert!(super::lost(&baseline, &was).unwrap().is_empty());
+        assert_eq!(gone, ["room-01-fake: check 1"]);
+        assert!(lost(&baseline, &was).unwrap().is_empty());
     }
 
     /// A baseline with no header, or other columns, matches nothing: it's

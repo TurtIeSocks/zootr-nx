@@ -269,7 +269,9 @@ mod tests {
     use tokio::sync::oneshot;
 
     use crate::fake::{Act, Fakes};
-    use crate::fake_world::{Client, FakeWorld, QUICK, Renewal, call, client, served};
+    use crate::fake_world::{
+        Client, FakeWorld, QUICK, Renewal, call, client, playing_served, served,
+    };
     use crate::frame::SENSE;
     use crate::stream::Ended;
     use crate::world::Times;
@@ -428,11 +430,7 @@ mod tests {
 
     #[tokio::test]
     async fn signals_during_an_end_change_nothing_and_it_runs_once_with_the_first_ones_time() {
-        let (server, world) = served(SENSE, QUICK);
-        world.grant();
-        let (client, ..) = client(server.clone(), pending()).await;
-        let said = call(&client, "start", json!({ "name": "fake-run" })).await;
-        assert_eq!(said["kind"], "done", "{said}");
+        let (server, client, world) = playing_served().await;
         world.hold("quit");
         let first = tokio::spawn({
             let server = server.clone();

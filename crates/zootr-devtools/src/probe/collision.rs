@@ -115,9 +115,9 @@ pub fn types(romfs: &Romfs, game: &Path, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// The `n`th of the filter's `names`, empty past them.
+/// The `n`th of the filter's `names`, or `n` itself past them.
 fn named(names: &[String], n: u32) -> String {
-    names.get(n as usize).cloned().unwrap_or_default()
+    (names.get(n as usize).cloned()).unwrap_or_else(|| n.to_string())
 }
 
 /// Hands `f` each `Phive/Shape/Dcc/` mesh in the dump whose path contains
@@ -233,16 +233,11 @@ pub fn collision(
 /// A mesh material as `Material/Sub` and its shape tags, as `Stone/Hot`
 /// or `Stone/Undefined Slip+NoStick`.
 pub(super) fn material(filter: &Filter, m: &ounce_formats::Material) -> String {
-    let name = |list: &[String], i: u32| {
-        list.get(i as usize)
-            .cloned()
-            .unwrap_or_else(|| i.to_string())
-    };
     let tags = filter.tag_names(m.tags).join("+");
     format!(
         "{}/{}{}{}",
-        name(&filter.materials, m.material),
-        name(&filter.sub_materials, m.sub),
+        named(&filter.materials, m.material),
+        named(&filter.sub_materials, m.sub),
         if tags.is_empty() { "" } else { " " },
         tags,
     )

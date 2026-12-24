@@ -5,7 +5,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use super::migrate::{adopted, taking};
+use super::migrate::{run_for, taking};
 use super::{Kind, Playthrough, Runs};
 use crate::config::Config;
 use crate::history::History;
@@ -29,7 +29,7 @@ impl Runs {
         if self.runs.iter().any(|r| r.seed_id() == Some(seed)) {
             return Ok(None);
         }
-        let mut run = adopted(self, target, entry);
+        let mut run = run_for(self, target, entry);
         run.test = true;
         if let Some(file) = file {
             run.kind = Kind::Ap { file: file.into() };

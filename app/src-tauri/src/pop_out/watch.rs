@@ -125,7 +125,8 @@ impl Placed {
         if overlay.on.is_none()
             && let Some((game, picture)) = inner.picture()
         {
-            overlay.on = dock::logical_frame(window).map(|w| OnGame::from(&w, &game, &picture));
+            overlay.on =
+                dock::logical_frame(window).map(|w| OnGame::of_window(&w, &game, &picture));
         }
         match inner.overlays.iter_mut().find(|(l, _)| *l == label) {
             Some(entry) => entry.1 = overlay,
@@ -179,7 +180,7 @@ impl Placed {
         if !arranging && overlay.on.is_some() {
             return None;
         }
-        let on = OnGame::from(&dock::logical_frame(window)?, &game, &picture);
+        let on = OnGame::of_window(&dock::logical_frame(window)?, &game, &picture);
         overlay.on = Some(on);
         Some(on)
     }
@@ -416,7 +417,7 @@ fn place_overlays(
             continue;
         };
         if let Some(now) = dock::logical_frame(&window) {
-            place(&window, now, on.of(&game, &picture), overlay.fits);
+            place(&window, now, on.frame_in(&game, &picture), overlay.fits);
         }
     }
 }
@@ -460,7 +461,7 @@ fn snap_let_go(
             .on
             .filter(|o| still && (o.snap_x.or(o.snap_y)).is_some())
         {
-            place(&window, now, on.of(&game, &picture), overlay.fits);
+            place(&window, now, on.frame_in(&game, &picture), overlay.fits);
         }
     }
 }

@@ -60,17 +60,36 @@ pub enum Contact {
     VoidedOut,
 }
 
+impl Contact {
+    /// Its word, without how far.
+    pub fn word(self) -> &'static str {
+        match self {
+            Contact::Free => "free",
+            Contact::Slowed => "slowed",
+            Contact::Blocked => "blocked",
+            Contact::Dropped(_) => "dropped",
+            Contact::Climbed(_) => "climbed",
+            Contact::Cornered => "cornered",
+            Contact::LeftMap => "left map",
+            Contact::VoidedOut => "voided out",
+        }
+    }
+
+    /// Whether it kept Link where he was, or put him back.
+    pub fn stopped(self) -> bool {
+        matches!(
+            self,
+            Contact::Blocked | Contact::Cornered | Contact::VoidedOut
+        )
+    }
+}
+
 impl fmt::Display for Contact {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(self.word())?;
         match self {
-            Contact::Free => write!(f, "free"),
-            Contact::Slowed => write!(f, "slowed"),
-            Contact::Blocked => write!(f, "blocked"),
-            Contact::Dropped(m) => write!(f, "dropped {m:.1} m"),
-            Contact::Climbed(m) => write!(f, "climbed {m:.1} m"),
-            Contact::Cornered => write!(f, "cornered"),
-            Contact::LeftMap => write!(f, "left map"),
-            Contact::VoidedOut => write!(f, "voided out"),
+            Contact::Dropped(m) | Contact::Climbed(m) => write!(f, " {m:.1} m"),
+            _ => Ok(()),
         }
     }
 }

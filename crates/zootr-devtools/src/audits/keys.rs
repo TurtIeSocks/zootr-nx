@@ -228,16 +228,19 @@ pub fn files(romfs: &Romfs, book: &Book) -> Result<Vec<(String, String)>> {
     Ok(out)
 }
 
-/// Each [`counted`] dungeon's rules; only `only`'s when it names one by
-/// its id (`fire-temple`).
-pub fn every(romfs: &Romfs, book: &Book, only: Option<&str>) -> Result<Vec<(Dungeon, Vec<Rule>)>> {
+/// Each [`counted`] dungeon's rules, or only `only`'s when given.
+pub fn every(
+    romfs: &Romfs,
+    book: &Book,
+    only: Option<Dungeon>,
+) -> Result<Vec<(Dungeon, Vec<Rule>)>> {
     let bare = Bare::build(romfs, book)?;
     let mut opened = bare::settings();
     opened.extend([(OPEN, true.into())]);
     let open = Ctx::unrolled(&NewGame::from_settings(&opened)?);
     let mut out = Vec::new();
     for d in counted() {
-        if only.is_some_and(|o| o != d.word()) {
+        if only.is_some_and(|o| o != d) {
             continue;
         }
         let scope = Scope::of(&bare.world, book, &bare.ctx, d.word())?;

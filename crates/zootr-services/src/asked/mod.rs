@@ -61,8 +61,9 @@ pub fn favorite(name: &str) -> Result<Settings> {
 }
 
 /// `ID=VALUE`, where `true` and `false` (or `on` and `off`) are toggles
-/// and anything else a choice. The id must be one of the app's settings and the value one it
-/// takes: an unknown choice would quietly read as the default.
+/// and anything else a choice. The id must be one of the app's settings and
+/// the value one it takes: an unknown choice would quietly read as the
+/// default.
 pub fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
     let (id, value) = savefile::split(arg)?;
     // An old toggle id, read as the setting it became.

@@ -239,9 +239,10 @@ impl Config {
     }
 
     /// The saved config, or the default when there is none yet, with only
-    /// the targets of the game this shell plays ([`playing`](crate::turn::playing)) and of
-    /// this program's [`Side`]: a command on one slot never sees another's,
-    /// and the harness never sees the maintainer's games.
+    /// the targets of the game this shell plays
+    /// ([`playing`](crate::turn::playing)) and of this program's [`Side`]:
+    /// a command on one slot never sees another's, and the harness never
+    /// sees the maintainer's games.
     pub fn load() -> Result<Self> {
         Self::load_on(Side::now())
     }

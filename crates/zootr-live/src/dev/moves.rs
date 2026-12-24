@@ -48,6 +48,18 @@ pub enum Move {
 }
 
 impl Move {
+    /// Its word, as a tool names it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Move::Backflip => "backflip",
+            Move::SidehopLeft => "sidehop-left",
+            Move::SidehopRight => "sidehop-right",
+            Move::Roll => "roll",
+            Move::JumpAttack => "jump-attack",
+            Move::Slash => "slash",
+        }
+    }
+
     /// Its control steps: a lock (ZL held), then the stick and the button
     /// together, ZL held on through the landing.
     pub fn steps(self) -> Vec<Step> {

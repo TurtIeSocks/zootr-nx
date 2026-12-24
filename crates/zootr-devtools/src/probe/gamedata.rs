@@ -1,5 +1,6 @@
 //! `probe key`, `probe data` and `probe resets`: what GameData holds for a
-//! key or name, and what each reset type clears.
+//! key or name, and what each reset type clears. `probe hash`: a name's
+//! hashes.
 
 use std::collections::BTreeMap;
 
@@ -11,6 +12,15 @@ use zootr_game::checks::hash_of;
 use zootr_game::gamedata::{GameData, document};
 use zootr_game::items::show;
 use zootr_game::known::field;
+
+/// Prints each of `texts` with its hash in the game's data and its hash as
+/// our code names it.
+pub(super) fn hash(texts: &[String]) {
+    for t in texts {
+        let (data, ours) = (murmur3(t), zootr_game::known::hash(t));
+        println!("{data:08x} n!({ours:#018x}) {t}");
+    }
+}
 
 /// Each table of the GameData file and how many entries it holds, in the
 /// file's order, or with `only` that table's first three entries (or the

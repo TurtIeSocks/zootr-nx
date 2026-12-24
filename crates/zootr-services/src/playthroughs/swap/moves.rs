@@ -55,7 +55,7 @@ impl Runs {
     /// holding its save runs, and every folder on loan to it copied back,
     /// so its own save is its newest wherever it plays next, then lent to
     /// no run ([`NO_RUN`]). A loan dropped instead would let the folder be
-    /// adopted by another run ([`Runs::adopted`]).
+    /// adopted by another run ([`Runs::adopted_loan`]).
     pub(in crate::playthroughs) fn leave(
         &mut self,
         config: &Config,

@@ -25,8 +25,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
 
-use crate::said::{ANOTHER_START, GAME_UP};
-use crate::{Said, Server};
+use crate::said::{ANOTHER_START, FINISH, GAME_UP, START};
+use crate::{Said, Server, lock};
 
 /// `start`'s arguments through the relay: the server's, and the start
 /// itself when it isn't written yet.
@@ -148,7 +148,7 @@ impl ClientHandler for Notes {
         params: ProgressNotificationParam,
         _: NotificationContext<RoleClient>,
     ) {
-        let to = self.0.lock().unwrap().clone();
+        let to = lock(&self.0).clone();
         if let Some((peer, token)) = to {
             let mut params = params;
             params.progress_token = token;
@@ -264,7 +264,7 @@ impl<S: Spawn> Relay<S> {
         }
         let child = run.as_ref().expect("a run, just made or kept");
         let named = serde_json::json!({ "name": args.name });
-        let said = self.forward(child, "start", named, context).await;
+        let said = self.forward(child, START, named, context).await;
         // Refused, it began no run, or its run is over: it plays nothing.
         if field(&said, "kind") == Some("refused") || field(&said, "outcome") == Some(GAME_UP) {
             let child = run.take();
@@ -339,7 +339,7 @@ impl<S: Spawn> Relay<S> {
         let request = ClientRequest::CallToolRequest(CallToolRequest::new(params));
         let mut options = PeerRequestOptions::no_options();
         if let Some(token) = context.meta.get_progress_token() {
-            *self.notes.0.lock().unwrap() = Some((context.peer.clone(), token.clone()));
+            *lock(&self.notes.0) = Some((context.peer.clone(), token.clone()));
             options.meta = Some(RequestMetaObject::with_progress_token(token));
         }
         let sent = child.client.send_cancellable_request(request, options);
@@ -351,7 +351,7 @@ impl<S: Spawn> Relay<S> {
             answer = &mut sent.rx => Some(answer.unwrap_or(Err(ServiceError::TransportClosed))),
             () = context.ct.cancelled() => None,
         };
-        *self.notes.0.lock().unwrap() = None;
+        *lock(&self.notes.0) = None;
         match answer {
             Some(Ok(ServerResult::CallToolResult(result))) => result,
             Some(Ok(other)) => lost(&format!("it answered {other:?}")),
@@ -387,7 +387,7 @@ impl<S: Spawn> Relay<S> {
         let tool = request.name.to_string();
         let args = Value::Object(request.arguments.unwrap_or_default());
         let said = self.forward(child, &tool, args, context).await;
-        if tool == "finish" && said.is_error != Some(true) && finished(&said) {
+        if tool == FINISH && said.is_error != Some(true) && finished(&said) {
             let child = run.take();
             drop(run);
             if let Some(child) = child {
@@ -432,7 +432,7 @@ fn finished(said: &CallToolResult) -> bool {
 pub fn listed() -> Vec<rmcp::model::Tool> {
     (Server::listed().into_iter())
         .map(|mut tool| {
-            if tool.name == "start" {
+            if tool.name == START {
                 tool.input_schema = schema_for_type::<Starting>();
                 tool.description = tool.description.map(|d| format!("{d}{INLINE}").into());
             }
@@ -460,7 +460,7 @@ impl<S: Spawn> ServerHandler for Relay<S> {
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         let said = match request.name.as_ref() {
-            "start" => {
+            START => {
                 let args = Value::Object(request.arguments.unwrap_or_default());
                 match serde_json::from_value::<Starting>(args) {
                     Ok(args) => self.start(args, &context).await,

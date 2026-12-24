@@ -204,11 +204,7 @@ async fn past_the_questions_minutes_acts_are_refused_until_it_is_answered() {
 
 #[tokio::test]
 async fn after_a_busy_act_acts_are_refused_until_dismiss_reads_the_screen_quiet() {
-    let (server, world) =
-        crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK);
-    world.grant();
-    let (client, ..) = crate::fake_world::client(server.clone(), std::future::pending()).await;
-    crate::fake_world::call(&client, "start", json!({ "name": "fake-run" })).await;
+    let (server, client, world) = crate::fake_world::playing_served().await;
     let act = || {
         let verb = |_: &mut dyn Play, _: &Runner, _| Ok(Said::done("FakeActed", "fake"));
         let pending = std::future::pending();
@@ -239,11 +235,7 @@ async fn after_a_busy_act_acts_are_refused_until_dismiss_reads_the_screen_quiet(
 
 #[tokio::test]
 async fn an_act_cancelled_mid_way_leaves_the_screen_busy_for_the_next_act() {
-    let (server, world) =
-        crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK);
-    world.grant();
-    let (client, ..) = crate::fake_world::client(server.clone(), std::future::pending()).await;
-    crate::fake_world::call(&client, "start", json!({ "name": "fake-run" })).await;
+    let (server, client, world) = crate::fake_world::playing_served().await;
     world.fakes.opening(false);
     let (began, begun) = std::sync::mpsc::channel();
     let (go, gone) = std::sync::mpsc::channel::<()>();

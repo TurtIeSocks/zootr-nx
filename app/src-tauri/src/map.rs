@@ -82,27 +82,41 @@ pub(crate) struct Maps {
     plando: Mutex<Option<(PathBuf, Arc<PlandoPins>)>>,
 }
 
+/// What the map draws from one dump, with the config that named it, so
+/// what's read after goes with the same one.
+struct Dump {
+    config: Config,
+    game: PathBuf,
+    drawn: Arc<Drawn>,
+}
+
 impl Maps {
-    fn dump(&self, app: &AppHandle) -> anyhow::Result<Arc<Drawn>> {
+    /// The dump the config names now, and what it gives the map.
+    fn dump(&self, app: &AppHandle) -> anyhow::Result<Dump> {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        held(&self.dump, game.clone(), || {
+        let drawn = held(&self.dump, game.clone(), || {
             kept(&game, "map", || {
                 let pictures = app.state::<Pictures>().folder()?;
                 Drawn::read(&config.romfs()?, &game, &pictures)
             })
+        })?;
+        Ok(Dump {
+            config,
+            game,
+            drawn,
         })
     }
 
     fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<MapState> {
         let dump = self.dump(app)?;
         let (id, (mut pins, stones)) = match source {
-            Source::Bench => (None, self.bench_pins(app, &dump.heights)?),
+            Source::Bench => (None, self.bench_pins(app, &dump)?),
             _ => {
                 let history = History::load()?;
                 let id = tracked::tracked(app, source, &history)?.and_then(|t| t.seed);
                 let pins = match id {
-                    Some(id) => self.pins(id, &history, &dump.heights)?.as_ref().clone(),
+                    Some(id) => self.pins(id, &history, &dump)?.as_ref().clone(),
                     None => (vec![], vec![]),
                 };
                 (id, pins)
@@ -110,12 +124,13 @@ impl Maps {
         };
         // A map with no drawing keeps no pins: its checks list off the map.
         pins.retain(|p| !pins::LEFT_OUT.contains(&p.map.as_str()));
+        let drawn = &dump.drawn;
         Ok(MapState {
             id,
-            areas: dump.areas.clone(),
-            floors: dump.floors.clone(),
-            doors: dump.doors.clone(),
-            links: dump.links.clone(),
+            areas: drawn.areas.clone(),
+            floors: drawn.floors.clone(),
+            doors: drawn.doors.clone(),
+            links: drawn.links.clone(),
             pins,
             stones,
         })
@@ -124,25 +139,19 @@ impl Maps {
     /// Every check a plando can pin, where it stands.
     pub(crate) fn plando(&self, app: &AppHandle) -> anyhow::Result<Arc<PlandoPins>> {
         let dump = self.dump(app)?;
-        let config = Config::load()?;
-        let game = icon_dump(&config)?;
-        held(&self.plando, game.clone(), || {
-            kept(&game, "plando", || {
-                plando::pins(&config.romfs()?, &dump.heights)
+        held(&self.plando, dump.game.clone(), || {
+            kept(&dump.game, "plando", || {
+                plando::pins(&dump.config.romfs()?, &dump.drawn.heights)
             })
         })
     }
 
-    fn pins(
-        &self,
-        id: u32,
-        history: &History,
-        heights: &HashMap<String, Floors>,
-    ) -> anyhow::Result<Arc<Pins>> {
-        let config = Config::load()?;
-        held(&self.pins, (icon_dump(&config)?, id), || {
+    /// Seed `id`'s checks and stones where they stand.
+    fn pins(&self, id: u32, history: &History, dump: &Dump) -> anyhow::Result<Arc<Pins>> {
+        held(&self.pins, (dump.game.clone(), id), || {
             let report = history.report(id)?;
-            let romfs = config.romfs()?;
+            let romfs = dump.config.romfs()?;
+            let heights = &dump.drawn.heights;
             let stones = match report.stones.is_empty() {
                 true => vec![],
                 false => pins::stones(&romfs, heights)?,
@@ -153,18 +162,14 @@ impl Maps {
 
     /// The bench seed's checks where they stand, none before its first
     /// shuffle.
-    fn bench_pins(
-        &self,
-        app: &AppHandle,
-        heights: &HashMap<String, Floors>,
-    ) -> anyhow::Result<Pins> {
+    fn bench_pins(&self, app: &AppHandle, dump: &Dump) -> anyhow::Result<Pins> {
         let Some(benched) = app.state::<Benches>().held() else {
             return Ok((vec![], vec![]));
         };
-        let config = Config::load()?;
-        let seed = (icon_dump(&config)?, benched.version);
+        let seed = (dump.game.clone(), benched.version);
         let pins = held(&self.bench, seed, || {
-            pins::pins_on(&config.romfs()?, heights, &benched.bench.spots)
+            let heights = &dump.drawn.heights;
+            pins::pins_on(&dump.config.romfs()?, heights, &benched.bench.spots)
         })?;
         Ok((pins.as_ref().clone(), vec![]))
     }
@@ -175,13 +180,13 @@ impl Maps {
         &self,
         app: &AppHandle,
     ) -> anyhow::Result<(Vec<Area>, HashMap<String, Regions>)> {
-        let dump = self.dump(app)?;
-        Ok((dump.areas.clone(), dump.regions.clone()))
+        let drawn = self.dump(app)?.drawn;
+        Ok((drawn.areas.clone(), drawn.regions.clone()))
     }
 
     /// Map `map`'s floors by height, when it's a dungeon's or has a plan.
     pub(crate) fn heights(&self, app: &AppHandle, map: &str) -> anyhow::Result<Option<Floors>> {
-        Ok(self.dump(app)?.heights.get(map).cloned())
+        Ok(self.dump(app)?.drawn.heights.get(map).cloned())
     }
 
     /// Reads the dump's map and plando pins ahead of the first look.
@@ -206,8 +211,8 @@ pub(crate) async fn map_game_rooms(
     dungeon: String,
 ) -> Res<BTreeMap<String, Vec<GameRoom>>> {
     blocking(move || {
-        let dump = app.state::<Maps>().dump(&app)?;
-        Ok(dump.game_rooms.get(&dungeon).cloned().unwrap_or_default())
+        let drawn = app.state::<Maps>().dump(&app)?.drawn;
+        Ok(drawn.game_rooms.get(&dungeon).cloned().unwrap_or_default())
     })
     .await
 }
@@ -480,7 +485,7 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
 pub(crate) async fn map_states(app: AppHandle) -> Res<Following> {
     blocking(move || {
         let dev = crate::dev_panel::dev_game()?;
-        dev.floors_drawn(&app.state::<Maps>().dump(&app)?.floors)
+        dev.floors_drawn(&app.state::<Maps>().dump(&app)?.drawn.floors)
     })
     .await
 }
@@ -488,7 +493,7 @@ pub(crate) async fn map_states(app: AppHandle) -> Res<Following> {
 /// Where Link is in the running game, as the map shows it.
 pub(crate) fn here(app: &AppHandle) -> anyhow::Result<Here> {
     let dev = crate::dev_panel::dev_game()?;
-    dev.on_map(app.state::<Maps>().dump(app)?.as_ref())
+    dev.on_map(app.state::<Maps>().dump(app)?.drawn.as_ref())
 }
 
 /// A shuffled door as the Checks page has it: what Link found behind it.
@@ -531,7 +536,7 @@ pub(crate) async fn checks_nearby(
                 checks: HashMap::new(),
             });
         };
-        let held = maps.pins(id, &history, &dump.heights)?;
+        let held = maps.pins(id, &history, &dump)?;
         let (pins, _) = held.as_ref();
         let ways: Vec<Way> = (doors.iter())
             .map(|d| Way {
@@ -540,7 +545,7 @@ pub(crate) async fn checks_nearby(
                 found: d.found.as_deref(),
             })
             .collect();
-        let links = nearby::known(&dump.links, &ways);
+        let links = nearby::known(&dump.drawn.links, &ways);
         let spots = (pins.iter())
             .flat_map(|p| {
                 std::iter::once(p.hash)
@@ -577,8 +582,8 @@ pub(crate) struct Unseen {
 pub(crate) async fn map_unseen(app: AppHandle) -> Res<Unseen> {
     blocking(move || {
         let dev = crate::dev_panel::dev_game()?;
-        let dump = app.state::<Maps>().dump(&app)?;
-        let names = dump.areas.iter().map(|a| a.name.as_str());
+        let drawn = app.state::<Maps>().dump(&app)?.drawn;
+        let names = drawn.areas.iter().map(|a| a.name.as_str());
         Ok(Unseen {
             unmapped: dev.maps_unfound()?.into_iter().map(String::from).collect(),
             unvisited: dev

@@ -25,7 +25,7 @@ use crate::end::{End, Finished};
 use crate::frame::{Frame, Play, Run, completed, off, settle, survived};
 use crate::questions::Answer;
 use crate::run::Runner;
-use crate::said::{Kind, Link, Said};
+use crate::said::{FINISH, Kind, Link, START, Said};
 use crate::shots::Files;
 use crate::slot::Reached;
 use crate::stream::Ended;
@@ -76,7 +76,7 @@ const fn graced(verb: Duration) -> Option<Duration> {
 const STATE: Tool = played!(state, Role::Sense, None);
 const SEE: Tool = played!(see, Role::Sense, None);
 const FRAME: Tool = played!(frame, Role::Sense, None);
-const ANSWER: Tool = played!(answer, Role::Neither, None);
+const ANSWER: Tool = played!(answer as crate::said::ANSWER, Role::Neither, None);
 const DISMISS: Tool = played!(dismiss, Role::Clears, graced(collect::CLOSE));
 
 /// The tools on the run's game. `start` and `finish` run alone.
@@ -381,13 +381,13 @@ impl Server {
         let (runner, left) = (self.runner.clone(), self.runner.clone());
         let notes = self.notes(context.peer.clone(), context.meta.get_progress_token());
         let work = move |line: &mut Option<Run>| {
-            crate::timings::call("start", || runner.start(&named.name, line))
+            crate::timings::call(START, || runner.start(&named.name, line))
         };
         let left = move || left.left();
         let said = (self.frame)
-            .alone("start", context.ct.cancelled(), notes, work, left)
+            .alone(START, context.ct.cancelled(), notes, work, left)
             .await;
-        self.said("start", args, said)
+        self.said(START, args, said)
     }
 
     #[tool(
@@ -403,12 +403,12 @@ impl Server {
         let Finishing { start, surprises } = finishing;
         let (named, late) = (start.clone(), surprises.clone());
         let work = move |line: &mut Option<Run>| {
-            crate::timings::call("finish", || runner.finish(line, &start, surprises))
+            crate::timings::call(FINISH, || runner.finish(line, &start, surprises))
         };
         let left = || Said::gave_up("cancelled", "the finish goes on to its end");
         let said = (self.frame)
             .alone(
-                "finish",
+                FINISH,
                 context.ct.cancelled(),
                 std::future::pending(),
                 work,
@@ -423,7 +423,7 @@ impl Server {
             }
             false => said,
         };
-        self.said("finish", args, said)
+        self.said(FINISH, args, said)
     }
 
     #[tool(
@@ -645,14 +645,13 @@ mod tests {
     use std::path::Path;
     use std::sync::atomic::Ordering;
 
-    use rmcp::model::{CallToolRequest, CallToolRequestParams, ClientRequest, ServerResult};
-    use rmcp::serve_client;
-    use rmcp::service::{PeerRequestOptions, RoleClient, RunningService};
-    use serde_json::Value;
+    use rmcp::model::ServerResult;
+    use rmcp::service::PeerRequestOptions;
     use zootr_live::dev::Switches;
 
     use super::*;
     use crate::fake::{Act, Fakes};
+    use crate::fake_world::{QUICK, call, client, request, served};
 
     /// The release tool list, so a change to a name, a description or a
     /// schema is deliberate.
@@ -660,33 +659,12 @@ mod tests {
     /// Set to rewrite [`TOOLS`] from the code.
     const REWRITE: &str = "ZOOTR_MCP_REWRITE_TOOLS";
 
-    async fn client(server: Server) -> RunningService<RoleClient, ()> {
-        let (ours, theirs) = tokio::io::duplex(64 * 1024);
-        let (reader, writer) = tokio::io::split(theirs);
-        let never = std::future::pending();
-        tokio::spawn(crate::serve(server, reader, writer, never, drop));
-        serve_client((), ours).await.unwrap()
-    }
-
-    /// A `tools/call` of `tool`, as a request to send.
-    fn request(tool: &'static str) -> ClientRequest {
-        let params = CallToolRequestParams::new(tool);
-        ClientRequest::CallToolRequest(CallToolRequest::new(params))
-    }
-
-    async fn call(client: &RunningService<RoleClient, ()>, tool: &'static str) -> Value {
-        let result = client.call_tool(CallToolRequestParams::new(tool)).await;
-        let result = result.unwrap();
-        assert_eq!(result.is_error, Some(false));
-        result.structured_content.unwrap()
-    }
-
     #[tokio::test]
     async fn a_client_lists_the_tools_and_reads_the_state_of_a_fake_game() {
-        let server = crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0;
+        let server = served(Duration::from_secs(10), QUICK).0;
         let (run, fakes) = Fakes::run([]);
         server.hold(run).await;
-        let client = client(server).await;
+        let (client, ..) = client(server, std::future::pending()).await;
         let info = client.peer_info().unwrap();
         assert_eq!(info.server_info.as_ref().unwrap().name, "zootr");
         assert_eq!(info.instructions.as_deref(), Some(&*instructions()));
@@ -695,14 +673,14 @@ mod tests {
         let mut played: Vec<_> = PLAYED
             .iter()
             .map(|t| t.name)
-            .chain(["start", "finish"])
+            .chain([START, FINISH])
             .collect();
         played.sort();
         assert_eq!(
             names, played,
             "every tool on the game has its row, every row its tool"
         );
-        let said = call(&client, "state").await;
+        let said = call(&client, "state", json!({})).await;
         assert_eq!(said["kind"], "done");
         let link = json!({
             "map": "FakeHill_Child", "at": "1.0,2.0,3.0", "age": "child", "hearts": 3.0, "zr": "FakeSling",
@@ -715,18 +693,18 @@ mod tests {
             "the state read once"
         );
         fakes.opening(true);
-        assert_eq!(call(&client, "state").await["open"], true);
+        assert_eq!(call(&client, "state", json!({})).await["open"], true);
         client.cancel().await.unwrap();
     }
 
     #[tokio::test]
     async fn state_judges_where_link_settles_on_the_map_he_settles_on() {
-        let server = crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0;
+        let server = served(Duration::from_secs(10), QUICK).0;
         let (run, fakes) = Fakes::run([]);
         server.hold(run).await;
-        let client = client(server).await;
+        let (client, ..) = client(server, std::future::pending()).await;
         fakes.moving_to("FakeLake");
-        let said = call(&client, "state").await;
+        let said = call(&client, "state", json!({})).await;
         assert_eq!(said["link"]["map"], "FakeLake", "{said}");
         assert_eq!(said["evidence"]["map"], "FakeLake", "{said}");
         assert_eq!(said["evidence"]["where"]["map"], "FakeLake", "{said}");
@@ -735,10 +713,9 @@ mod tests {
 
     #[tokio::test]
     async fn with_no_game_state_is_refused_and_says_to_call_start() {
-        let client =
-            client(crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0)
-                .await;
-        let said = call(&client, "state").await;
+        let (server, _world) = served(Duration::from_secs(10), QUICK);
+        let (client, ..) = client(server, std::future::pending()).await;
+        let said = call(&client, "state", json!({})).await;
         assert_eq!(said["kind"], "refused");
         assert!(said["why"].as_str().unwrap().contains("call start"));
         client.cancel().await.unwrap();
@@ -746,17 +723,17 @@ mod tests {
 
     #[tokio::test]
     async fn a_client_cancel_ends_a_blocked_call_and_the_next_one_works() {
-        let server = crate::fake_world::served(Duration::from_secs(60), crate::fake_world::QUICK).0;
+        let server = served(Duration::from_secs(60), QUICK).0;
         let (run, fakes) = Fakes::run([Act::Hangs]);
         server.hold(run).await;
-        let client = client(server).await;
+        let (client, ..) = client(server, std::future::pending()).await;
         let options = PeerRequestOptions::no_options();
-        let handle = client.send_cancellable_request(request("state"), options);
+        let handle = client.send_cancellable_request(request("state", json!({})), options);
         let handle = handle.await;
         fakes.entered().await;
         let start = std::time::Instant::now();
         handle.unwrap().cancel(None).await.unwrap();
-        let said = call(&client, "state").await;
+        let said = call(&client, "state", json!({})).await;
         assert!(
             start.elapsed() < Duration::from_secs(5),
             "{:?}",
@@ -769,15 +746,15 @@ mod tests {
 
     #[tokio::test]
     async fn calls_written_together_run_in_the_order_they_came() {
-        let server = crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0;
+        let server = served(Duration::from_secs(10), QUICK).0;
         server.hold(Fakes::run([]).0).await;
-        let client = client(server).await;
+        let (client, ..) = client(server, std::future::pending()).await;
         let mut sent = vec![];
         for _ in 0..2 {
             let options = PeerRequestOptions::no_options();
             sent.push(
                 client
-                    .send_cancellable_request(request("state"), options)
+                    .send_cancellable_request(request("state", json!({})), options)
                     .await
                     .unwrap(),
             );

@@ -659,6 +659,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
             app.manage(slaying::Fight::default());
+            app.manage(dev_panel::Labels::default());
             app.manage(measure::Tape::default());
             app.manage(ui::UiFile::default());
             app.manage(pop_out::Placed::default());

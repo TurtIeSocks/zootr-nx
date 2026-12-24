@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use ounce_formats::Save;
 
+use super::status::wallet_cap;
 use super::{ItemsView, Opened};
 use zootr_edits::inventory::{Cell, Glyph, Intent, Inventory};
 use zootr_game::gamedata::GameData;
@@ -155,7 +156,7 @@ impl Extra {
     fn cap(&self, pouch: &Pouch, save: &Save) -> i32 {
         match self.word {
             HEARTS => CONTAINERS,
-            _ => (pouch.cap_of_bag(item::WALLET_SMALL, save)).unwrap_or(0),
+            _ => wallet_cap(pouch, save).unwrap_or(0),
         }
     }
 

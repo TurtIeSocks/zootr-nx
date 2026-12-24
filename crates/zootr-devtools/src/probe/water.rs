@@ -14,24 +14,26 @@ use zootr_derive::nav::graph::{Graph, step_up};
 use zootr_derive::nav::water::{NoSwim, Water, bodies};
 use zootr_game::checks::xyz;
 
+/// What `--svg` draws: the file, the point it's drawn round (all of the
+/// map when none is given) and how far round that, in m.
+pub struct Draw {
+    pub svg: PathBuf,
+    pub at: Option<[f32; 3]>,
+    pub within: f32,
+}
+
 /// Prints each body of water in `map`: its planes with their surface,
 /// depth and presence, then each two stretches of its shore and the swim
 /// between them, or that the way across is over land or off the water.
 /// Ends with how many crossings swim and how many islands of mesh there
 /// are without swims and with them. Waters show as with no flag set. With
-/// `svg`, also draws it to that file, round a point when one is given, and
-/// says whether each plane's box and surface lie over that point.
-pub fn water(
-    romfs: &Romfs,
-    game: &Path,
-    map: &str,
-    svg: Option<(PathBuf, Option<[f32; 3]>, f32)>,
-) -> Result<()> {
+/// `picture`, also draws it, and says whether each plane's box and surface lie over that point.
+pub fn water(romfs: &Romfs, game: &Path, map: &str, picture: Option<Draw>) -> Result<()> {
     let level = Level::of(romfs, game, map)?;
     let graph = level.graph();
     let crossings = graph.crossings();
     let shores = &graph.shores;
-    let at = svg.as_ref().and_then(|(_, at, _)| *at);
+    let at = picture.as_ref().and_then(|p| p.at);
     let over = |w: &Water| match at {
         Some(p) => {
             let yes = |b: bool| if b { "yes" } else { "no" };
@@ -86,9 +88,9 @@ pub fn water(
         islands(&dry),
         islands(&graph)
     );
-    if let Some((file, at, within)) = svg {
-        std::fs::write(&file, draw(&graph, &level.waters, &crossings, at, within))?;
-        println!("drawn to {}", file.display());
+    if let Some(Draw { svg, at, within }) = picture {
+        std::fs::write(&svg, draw(&graph, &level.waters, &crossings, at, within))?;
+        println!("drawn to {}", svg.display());
     }
     Ok(())
 }

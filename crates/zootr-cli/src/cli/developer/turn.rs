@@ -5,7 +5,7 @@ use anyhow::{Result, bail, ensure};
 
 use super::args::{Step, TurnArgs};
 use zootr_services::config::Config;
-use zootr_services::turn::{self, Ask, Player, Turn, TurnConfig};
+use zootr_services::turn::{self, Ask, JoinRequest, Player, Turn, TurnConfig, Who};
 
 /// Prints whose turn it is, after handing it to `to` when given, by Claude
 /// session `session`. With a queue configured, `to` is a step in line.
@@ -35,9 +35,12 @@ pub(super) fn turn(args: TurnArgs) -> Result<()> {
                 Step::Free => None,
                 _ => bail!("`{step}` needs a queue: set `turn.url` in the config"),
             };
-            let claude = turn::from_claude();
+            let who = match turn::from_claude() && !force {
+                true => Who::Claude,
+                false => Who::Maintainer,
+            };
             let secs = zootr_game::clock::now() as i64;
-            Turn::edit(|now| now.hand(to, note, session, secs, claude, force))?
+            Turn::edit(|now| now.hand(to, note, session, secs, who))?
         }
     };
     println!("{now}");
@@ -75,14 +78,14 @@ fn queued(config: &TurnConfig, args: TurnArgs) -> Result<()> {
                 Some(path) => Some(turn::baked::hash_of(&path)?),
                 None => None,
             };
-            let place = config.ask(Ask::Join {
+            let place = config.ask(Ask::Join(JoinRequest {
                 session,
                 note,
                 urgent,
                 both,
                 on: (!on.is_empty()).then_some(on),
                 patch,
-            })?;
+            }))?;
             println!("number {} in line", place.place.unwrap_or_default());
         }
         Some(Step::Wait) => {

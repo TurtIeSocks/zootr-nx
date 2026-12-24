@@ -8,7 +8,7 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use super::filter::{Filter, Hit, hits};
-use zootr_game::checks::{GYAML, str_field, xyz};
+use zootr_game::checks::{GYAML, TRANSLATE, str_field, xyz};
 use zootr_game::items::show;
 
 pub(super) fn print_actors(romfs: &Romfs, f: &Filter) -> Result<()> {
@@ -38,7 +38,7 @@ fn print_hits(hits: &[Hit], f: &Filter) -> Result<()> {
             line += &format!(" d={:.1}", flat(p, h.pos));
         }
         if f.fields {
-            let skip = [GYAML, "Hash", "Translate"];
+            let skip = [GYAML, "Hash", TRANSLATE];
             let map = h.actor.as_map()?;
             let mut rest: Vec<_> = map
                 .iter()

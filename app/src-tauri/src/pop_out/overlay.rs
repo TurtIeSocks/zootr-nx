@@ -104,7 +104,7 @@ pub(crate) struct OverlayShape {
 impl OnGame {
     /// The frame this part of `game` is, stuck to its `picture`'s edges as
     /// it says.
-    pub fn of(self, game: &Frame, picture: &Frame) -> Frame {
+    pub fn frame_in(self, game: &Frame, picture: &Frame) -> Frame {
         let mut at = Frame {
             x: game.x + self.x * game.width,
             y: game.y + self.y * game.height,
@@ -129,7 +129,7 @@ impl OnGame {
     /// and stuck to the edges of the `picture` it lies against. One that
     /// spans the picture's height sticks to its side alone, so it keeps
     /// spanning it.
-    pub fn from(window: &Frame, game: &Frame, picture: &Frame) -> Self {
+    pub fn of_window(window: &Frame, game: &Frame, picture: &Frame) -> Self {
         let width = (window.width / game.width).min(1.0);
         let height = (window.height / game.height).min(1.0);
         let snap_x = Edge::near(picture.x, picture.width, window.x, window.width);
@@ -231,7 +231,7 @@ mod tests {
 
     #[test]
     fn a_part_of_the_game_follows_it_and_scales_with_it() {
-        let at = MIDDLE.of(&GAME, &GAME);
+        let at = MIDDLE.frame_in(&GAME, &GAME);
         assert_eq!(
             (at.x, at.y, at.width, at.height),
             (420.0, 230.0, 320.0, 360.0)
@@ -241,8 +241,8 @@ mod tests {
             height: 1440.0,
             ..GAME
         };
-        assert_eq!(MIDDLE.of(&bigger, &bigger).width, 640.0);
-        assert_eq!(OnGame::from(&at, &GAME, &GAME), MIDDLE);
+        assert_eq!(MIDDLE.frame_in(&bigger, &bigger).width, 640.0);
+        assert_eq!(OnGame::of_window(&at, &GAME, &GAME), MIDDLE);
     }
 
     #[test]
@@ -257,14 +257,14 @@ mod tests {
             width: 300.0,
             height: 200.0,
         };
-        let on = OnGame::from(&left, &GAME, &shown);
+        let on = OnGame::of_window(&left, &GAME, &shown);
         assert_eq!((on.snap_x, on.snap_y), (Some(Edge::Start), None));
-        let at = on.of(&GAME, &shown);
+        let at = on.frame_in(&GAME, &shown);
         assert_eq!((at.x, at.y, at.height), (GAME.x, 78.0, 692.0));
         // Fullscreen, the same spot spans the whole window.
-        assert_eq!(on.of(&GAME, &GAME).height, GAME.height);
+        assert_eq!(on.frame_in(&GAME, &GAME).height, GAME.height);
         // Once it spans the height, it stays stuck to the side alone.
-        assert_eq!(OnGame::from(&at, &GAME, &shown).snap_y, None);
+        assert_eq!(OnGame::of_window(&at, &GAME, &shown).snap_y, None);
         // In the bottom right corner: flush both ways, its size kept.
         let corner = Frame {
             x: 1050.0,
@@ -272,13 +272,13 @@ mod tests {
             width: 320.0,
             height: 250.0,
         };
-        let on = OnGame::from(&corner, &GAME, &shown);
+        let on = OnGame::of_window(&corner, &GAME, &shown);
         assert_eq!((on.snap_x, on.snap_y), (Some(Edge::End), Some(Edge::End)));
-        let at = on.of(&GAME, &shown);
+        let at = on.frame_in(&GAME, &shown);
         assert_eq!((at.x + at.width, at.y + at.height), (1380.0, 770.0));
         assert_eq!(at.width, 320.0);
         // Away from every edge: stuck to none.
-        let free = OnGame::from(&MIDDLE.of(&GAME, &shown), &GAME, &shown);
+        let free = OnGame::of_window(&MIDDLE.frame_in(&GAME, &shown), &GAME, &shown);
         assert_eq!((free.snap_x, free.snap_y), (None, None));
     }
 
@@ -290,7 +290,7 @@ mod tests {
             width: 320.0,
             height: 180.0,
         };
-        let on = OnGame::from(&off, &GAME, &GAME);
+        let on = OnGame::of_window(&off, &GAME, &GAME);
         assert_eq!((on.x, on.y), (0.75, 0.0));
         let huge = Frame {
             width: 4000.0,
@@ -298,8 +298,8 @@ mod tests {
         };
         assert_eq!(
             (
-                OnGame::from(&huge, &GAME, &GAME).x,
-                OnGame::from(&huge, &GAME, &GAME).width
+                OnGame::of_window(&huge, &GAME, &GAME).x,
+                OnGame::of_window(&huge, &GAME, &GAME).width
             ),
             (0.0, 1.0)
         );

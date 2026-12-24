@@ -34,6 +34,9 @@ struct Shared {
     key: String,
     /// Where each game's build lists the patches it baked in.
     bakes: Vec<Bake>,
+    /// The queue as last saved, so one that hasn't changed isn't written
+    /// again.
+    saved: Mutex<Vec<u8>>,
 }
 
 /// The memory this machine has available, in kB, read where the queue
@@ -60,14 +63,18 @@ impl Shared {
     /// leaves a half-written queue.
     fn save(&self, q: &Queue) {
         let json = serde_json::to_vec_pretty(q).expect("a queue serializes");
-        if let Err(e) = durable::replace(&self.serve.state, json) {
-            eprintln!("saving the queue to {}: {e}", self.serve.state.display());
+        let mut saved = self.saved.lock().expect("the saved queue's lock");
+        if *saved == json {
+            return;
+        }
+        match durable::replace(&self.serve.state, &json) {
+            Ok(()) => *saved = json,
+            Err(e) => eprintln!("saving the queue to {}: {e}", self.serve.state.display()),
         }
     }
 
     /// Lapse, grant and save, then wake every waiter to look again.
     fn tick(&self, q: &mut Queue) {
-        q.set_baked(&baked::read(&self.bakes));
         for g in q.tick(now(), self.serve.lease, self.serve.yield_cap) {
             println!("{} gets {}", g.session, g.game);
         }
@@ -80,24 +87,7 @@ impl Shared {
         let mut answer = Answer::default();
         match ask {
             Ask::Status => answer.queue = Some(q.clone()),
-            Ask::Join {
-                session,
-                note,
-                urgent,
-                both,
-                on,
-                patch,
-            } => {
-                answer.place = Some(q.join_patch(
-                    &session,
-                    &note,
-                    urgent,
-                    both,
-                    on.as_deref(),
-                    patch.as_deref(),
-                    now(),
-                )?)
-            }
+            Ask::Join(ask) => answer.place = Some(q.join_line(ask, now())?),
             Ask::Wait { session } => loop {
                 let held: Vec<_> = q.holds(&session).map(|g| g.name.as_str()).collect();
                 if !held.is_empty() {
@@ -257,18 +247,23 @@ fn serve_on(listener: TcpListener, turn: &TurnConfig, bakes: Vec<Bake>) -> Resul
     };
     queue.configure(&turn.games);
     queue.loaded(now());
+    queue.set_baked(&baked::read(&bakes));
     let shared = Arc::new(Shared {
         queue: Mutex::new(queue),
         changed: Condvar::new(),
         serve,
         key: turn.key()?,
         bakes,
+        saved: Mutex::default(),
     });
     let ticker = Arc::clone(&shared);
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(TICK);
+            // Read here alone, not for each request: a build takes minutes.
+            let baked = baked::read(&ticker.bakes);
             let mut q = ticker.queue.lock().expect("the queue lock");
+            q.set_baked(&baked);
             ticker.tick(&mut q);
         }
     });
@@ -291,6 +286,7 @@ fn serve_on(listener: TcpListener, turn: &TurnConfig, bakes: Vec<Bake>) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::turn::queue::JoinRequest;
     use crate::turn::remote::Ask;
 
     /// A service on a free local port, and a config that reaches it,
@@ -320,14 +316,14 @@ mod tests {
     }
 
     fn join(turn: &TurnConfig, session: &str) -> Answer {
-        let ask = Ask::Join {
+        let ask = Ask::Join(JoinRequest {
             session: session.into(),
             note: "".into(),
             urgent: false,
             both: false,
             on: None,
             patch: None,
-        };
+        });
         turn.ask(ask).unwrap()
     }
 
@@ -397,14 +393,14 @@ mod tests {
     #[test]
     fn a_both_wait_names_every_game_and_renew_names_this_machine_s() {
         let (turn, _dir) = started("both", &["near", "far"]);
-        let ask = Ask::Join {
+        let ask = Ask::Join(JoinRequest {
             session: "ab".into(),
             note: "".into(),
             urgent: false,
             both: true,
             on: None,
             patch: None,
-        };
+        });
         turn.ask(ask).unwrap();
         let wait = turn.ask(Ask::Wait {
             session: "ab".into(),
@@ -423,12 +419,12 @@ mod tests {
         let join = r#"{"op":"join","session":"a","note":"","urgent":false}"#;
         assert!(matches!(
             serde_json::from_str(join).unwrap(),
-            Ask::Join {
+            Ask::Join(JoinRequest {
                 both: false,
                 on: None,
                 patch: None,
                 ..
-            }
+            })
         ));
         let renew: Ask = serde_json::from_str(r#"{"op":"renew","session":"a"}"#).unwrap();
         assert!(matches!(renew, Ask::Renew { here, .. } if here.is_empty()));
@@ -599,5 +595,19 @@ mod tests {
             }
         });
         assert!(asked(&stream, Duration::from_millis(400)).is_err());
+    }
+
+    /// A look changes nothing, so it writes nothing.
+    #[test]
+    fn a_status_leaves_the_saved_queue_alone() {
+        let (turn, dir) = started("unchanged", &["near"]);
+        let state = dir.join("queue.json");
+        join(&turn, "a");
+        assert!(state.exists(), "a change is saved");
+        std::fs::remove_file(&state).unwrap();
+        turn.ask(Ask::Status).unwrap();
+        assert!(!state.exists(), "saved with nothing changed");
+        join(&turn, "b");
+        assert!(state.exists(), "the next change is saved");
     }
 }

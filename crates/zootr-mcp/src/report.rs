@@ -18,7 +18,7 @@ use crate::lock;
 use crate::log::Called;
 use crate::questions::Answered;
 use crate::run::Runner;
-use crate::said::{Kind, Said};
+use crate::said::{ANSWER, Kind, Said};
 use crate::start::Question;
 
 /// The report as written, or why it wasn't.
@@ -187,7 +187,7 @@ impl Ran {
         let mut open = 1;
         for called in &self.called {
             steps.entry(open).or_default().push(called);
-            if called.tool == "answer" && called.kind == Kind::Done {
+            if called.tool == ANSWER && called.kind == Kind::Done {
                 open += 1;
             }
         }
@@ -322,7 +322,9 @@ mod tests {
     use serde_json::json;
 
     use crate::fake::Act;
-    use crate::fake_world::{FakeWorld, QUICK, call, client, playing_served, served, served_as};
+    use crate::fake_world::{
+        FakeWorld, QUICK, call, client, playing, playing_served, served, served_as,
+    };
     use crate::frame::SENSE;
     use crate::world::Times;
 
@@ -331,10 +333,7 @@ mod tests {
 
     #[tokio::test]
     async fn finish_writes_the_reports_seven_parts_from_a_scripted_run() {
-        let (server, world) = served(SENSE, QUICK);
-        world.grant();
-        let (client, ..) = client(server, pending()).await;
-        call(&client, "start", json!({ "name": "fake-run" })).await;
+        let (client, world) = playing().await;
         world.fakes.opening(true);
         world.fakes.sticking();
         let stuck = call(&client, "dismiss", json!({})).await;
@@ -537,10 +536,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_closed_input_writes_the_report() {
-        let (server, world) = served(SENSE, QUICK);
-        world.grant();
-        let (client, ..) = client(server.clone(), pending()).await;
-        call(&client, "start", json!({ "name": "fake-run" })).await;
+        let (server, client, _world) = playing_served().await;
         let finished = server.end(crate::Ended::Closed).await.unwrap();
         let path = finished.report.unwrap().path.unwrap();
         let md = reported(&path).await;
@@ -550,10 +546,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_lost_turn_writes_the_report() {
-        let (server, world) = served(SENSE, QUICK);
-        world.grant();
-        let (client, ..) = client(server, pending()).await;
-        call(&client, "start", json!({ "name": "fake-run" })).await;
+        let (client, world) = playing().await;
         world.lose();
         let md = reported(&world.evidence().join("report.md")).await;
         assert!(md.contains("the turn was lost"), "{md}");

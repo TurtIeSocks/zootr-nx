@@ -6,7 +6,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use zootr_game::known::ItemName;
-use zootr_game::names::Names;
+use zootr_game::names::{Names, TEXT};
 use zootr_ids::settings::Settings;
 use zootr_logic::area_volumes::Regions;
 use zootr_seed::hints::{area, barren};
@@ -165,7 +165,7 @@ fn coverage(romfs: &Romfs) -> Result<()> {
     println!("areas, with the game's text name, and the longest English line:");
     for (area, n) in &areas {
         let name = names.area(area);
-        let said = barren::line("Mals/USen.Product.110.sarc.zs", area, &name);
+        let said = barren::line(TEXT, area, &name);
         let widest = said.lines().map(|l| l.chars().count()).max().unwrap_or(0);
         let text = if names.knows_area(area) {
             ""

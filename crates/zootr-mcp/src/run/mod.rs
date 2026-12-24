@@ -258,7 +258,7 @@ impl Runner {
         let tried = || "tried start's read of where Link stands".to_owned();
         let read = |game: &mut dyn Play| {
             let placed = game.placed()?;
-            Ok(completed(game, self.answer(&placed), &mut false))
+            Ok(completed(game, self.in_play(&placed), &mut false))
         };
         let answer = match run.within(self.sense, tried, read) {
             Ok(answer) => answer,
@@ -276,7 +276,9 @@ impl Runner {
         self.boxes.opened(answer)
     }
 
-    fn answer(&self, placed: &Where) -> Said {
+    /// What `start` says once Link is in play at `placed`: the start, its
+    /// seed and slot, the questions and the card.
+    fn in_play(&self, placed: &Where) -> Said {
         let checked = self.checked();
         let record = self.record();
         let game = record.game.clone().unwrap_or_default();
