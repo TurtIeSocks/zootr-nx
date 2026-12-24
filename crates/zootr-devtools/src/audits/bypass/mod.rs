@@ -886,6 +886,26 @@ mod tests {
             .as_deref()
     }
 
+    /// [`FILE`] in `dir` as `ZOOTR_BYPASS=update` rewrites it for `found`.
+    fn updated(dir: &Path, found: &[Finding]) -> Result<String> {
+        let list = match dir.join(FILE).try_exists()? {
+            true => List::read(dir)?,
+            false => List::default(),
+        };
+        Ok(list.rewrite(found))
+    }
+
+    /// Only a list that isn't there yet starts empty: rewriting one that
+    /// won't read would drop its `ok` rows.
+    #[test]
+    fn an_update_keeps_a_list_it_cant_read() {
+        let dir = scratch::dir("zootr-bypass-update");
+        std::fs::create_dir_all(&*dir).unwrap();
+        assert_eq!(updated(&dir, &[]).unwrap(), format!("{HEADER}\n"));
+        std::fs::write(dir.join(FILE), format!("{HEADER}\na bad row\n")).unwrap();
+        assert!(updated(&dir, &[]).is_err());
+    }
+
     /// Fails on a bypass with no row, on a row whose bypass is gone, and
     /// on a gate whose need isn't a rule.
     #[test]
@@ -895,11 +915,7 @@ mod tests {
         };
         let dir = Path::new(zootr_logic::rules::LOGIC_DIR);
         if std::env::var("ZOOTR_BYPASS").as_deref() == Ok("update") {
-            let text = List::read(dir).map_or_else(
-                |_| List::default().rewrite(found),
-                |list| list.rewrite(found),
-            );
-            std::fs::write(dir.join(FILE), text).unwrap();
+            std::fs::write(dir.join(FILE), updated(dir, found).unwrap()).unwrap();
         }
         let list = List::read(dir).unwrap();
         let unread: Vec<String> = (found.iter())
