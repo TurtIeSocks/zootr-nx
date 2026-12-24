@@ -62,7 +62,8 @@ pub(super) fn mini(romfs: &Romfs, n: usize) -> Result<Mini> {
     let skel = skeleton(&data)?;
     let mut moved: BTreeMap<String, Base> = BTreeMap::new();
     for v in shown.variations.iter().filter(|v| v.kind == Anim::Pose) {
-        moved.extend(bases(&read(&v.archive())?, &v.anim)?.unwrap_or_default());
+        let posed = bases(&read(&v.archive())?, &v.anim)?;
+        moved.extend(posed.with_context(|| format!("no {} in {}", v.anim, v.archive()))?);
     }
     let parts = skel.posed_parts(|bone| moved.get(bone).copied());
     let hidden = shown.hidden(&read)?;
@@ -282,6 +283,32 @@ mod tests {
                 assert!((h[1] - hi[1]).abs() < 0.001, "soul {n} at {spin}");
             }
         }
+    }
+
+    /// A pose the boss's archive lacks would bake it in its bind pose: it's
+    /// refused.
+    #[test]
+    fn a_pose_the_archive_lacks_is_an_error() {
+        let Some(romfs) = dev_dump() else { return };
+        let (n, pose) = (1..=SOULS.len())
+            .find_map(|n| {
+                let shown = shown(&romfs, n).unwrap();
+                let pose = shown.variations.into_iter().find(|v| v.kind == Anim::Pose);
+                pose.map(|p| (n, p))
+            })
+            .unwrap();
+        // The boss's model in the archive's place: a file without the pose.
+        let model = romfs.read(&shown(&romfs, n).unwrap().model()).unwrap();
+        let (dir, rel) = (scratch::dir("zootr-soul-pose"), pose.archive());
+        let at = dir.join(&rel);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(at, romfs.dicts().compress(&rel, &model).unwrap()).unwrap();
+        let lacking = romfs.layered(vec![dir.to_path_buf()]);
+        let error = mini(&lacking, n).err().map(|e| format!("{e:#}"));
+        assert!(
+            error.as_deref().is_some_and(|e| e.contains(&pose.anim)),
+            "{error:?}"
+        );
     }
 
     #[test]
