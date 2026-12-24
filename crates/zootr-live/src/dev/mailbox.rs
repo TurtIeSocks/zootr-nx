@@ -218,9 +218,12 @@ impl<M: Memory> Dev<M> {
             Request::AgeHere => SWAP_WAIT,
             _ => WAIT,
         };
+        // A request nobody waits on any more mustn't run later.
+        let cancel = || self.game.write(field(offset_of!(Mailbox, ask)), &[0; 4]);
         loop {
             let polled = Instant::now();
-            let both = self.game.read(field(answered), outcome + 4 - answered)?;
+            let both = (self.game.read(field(answered), outcome + 4 - answered))
+                .inspect_err(|_| drop(cancel()))?;
             let word =
                 |at: usize| u32::from_le_bytes(both[at - answered..][..4].try_into().unwrap());
             if word(answered) == asked {
@@ -229,7 +232,12 @@ impl<M: Memory> Dev<M> {
             }
             if start.elapsed() > wait {
                 // Should Link pick it up later, the hook refuses it.
-                self.game.write(field(offset_of!(Mailbox, ask)), &[0; 4])?;
+                cancel()?;
+                let taken = self.game.u32(field(offset_of!(Mailbox, taken)))?;
+                ensure!(
+                    taken != asked,
+                    "Link picked the request up and hasn't answered: it may still take effect"
+                );
                 return Err(Unpicked.into());
             }
             // A read over a bridge waits a frame already.
@@ -324,5 +332,52 @@ mod tests {
         // The equip flag rides in the hour's word.
         let equip = mail + offset_of!(Mailbox, hour) as u64;
         assert_eq!(dev.game.u32(equip).unwrap(), 1);
+    }
+
+    /// A hook that claims a request and never answers it, or one whose
+    /// answer can't be read.
+    struct Stalls {
+        fake: Fake,
+        mail: u64,
+        claims: bool,
+    }
+
+    impl Memory for Stalls {
+        fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
+            let answer = self.mail + offset_of!(Mailbox, answered) as u64;
+            ensure!(self.claims || at != answer, "the game is gone");
+            self.fake.read(at, len)
+        }
+
+        fn write(&self, at: u64, data: &[u8]) -> Result<()> {
+            self.fake.write(at, data)?;
+            if self.claims && at == self.mail + offset_of!(Mailbox, asked) as u64 {
+                let taken = self.mail + offset_of!(Mailbox, taken) as u64;
+                self.fake.write(taken, data)?;
+            }
+            Ok(())
+        }
+    }
+
+    fn stalling(claims: bool) -> Dev<Stalls> {
+        let main = fake_main(Release::V111);
+        let mail = main.shared(offset_of!(Shared, dev));
+        let fake = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
+        Dev::unchecked(Stalls { fake, mail, claims }, main)
+    }
+
+    #[test]
+    fn a_request_the_hook_claimed_isnt_reported_unpicked() {
+        let err = stalling(true).link().unwrap_err();
+        assert!(!err.is::<Unpicked>(), "{err:#}");
+        assert!(err.to_string().contains("may still take effect"), "{err}");
+    }
+
+    #[test]
+    fn a_failed_look_for_the_answer_cancels_the_request() {
+        let dev = stalling(false);
+        assert_eq!(dev.link().unwrap_err().to_string(), "the game is gone");
+        let ask = dev.mailbox() + offset_of!(Mailbox, ask) as u64;
+        assert_eq!(dev.game.u32(ask).unwrap(), 0);
     }
 }
