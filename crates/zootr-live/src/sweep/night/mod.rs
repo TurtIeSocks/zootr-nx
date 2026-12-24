@@ -77,16 +77,8 @@ const START_PLAY: u32 = 30;
 /// The most play time any save under `dir` holds, `None` with no save.
 fn played(dir: &Path) -> Result<Option<u32>> {
     let mut most = None;
-    for entry in std::fs::read_dir(dir)? {
-        let path = entry?.path();
-        let time = if path.is_dir() {
-            played(&path)?
-        } else if path.file_name().is_some_and(|n| n == "progress.sav") {
-            savefile::read(&savefile::load(&path)?, PLAY_TIME)
-        } else {
-            None
-        };
-        most = most.max(time);
+    for path in savefile::files(dir)? {
+        most = most.max(savefile::read(&savefile::load(&path)?, PLAY_TIME));
     }
     Ok(most)
 }

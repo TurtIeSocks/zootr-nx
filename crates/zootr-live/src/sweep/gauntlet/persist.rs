@@ -25,6 +25,7 @@ use crate::sweep::spot::press_through;
 use crate::sweep::verdict::Verdict;
 use zootr_edits::autosave;
 use zootr_game::gamedata::GameData;
+use zootr_game::savefile;
 use zootr_ids::settings::Settings;
 use zootr_seed::tracker::{Flag, Tracker};
 
@@ -68,15 +69,8 @@ pub(super) const PERSIST_SEEDS: u64 = 2000;
 /// When a save under `dir` last changed, `None` with none.
 fn newest(dir: &Path) -> Result<Option<SystemTime>> {
     let mut most = None;
-    for entry in std::fs::read_dir(dir)? {
-        let path = entry?.path();
-        let time = match path.is_dir() {
-            true => newest(&path)?,
-            false => (path.file_name().is_some_and(|n| n == "progress.sav"))
-                .then(|| path.metadata().and_then(|m| m.modified()))
-                .transpose()?,
-        };
-        most = most.max(time);
+    for path in savefile::files(dir)? {
+        most = most.max(Some(path.metadata()?.modified()?));
     }
     Ok(most)
 }
