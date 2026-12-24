@@ -39,6 +39,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::actors::{Edit, component_edited, path_of, rewrite_with};
 use crate::known::{ActorName, ItemName, Name, actor, field, item};
+use crate::paths::anim_file;
 
 mod aim;
 mod fska;
@@ -164,10 +165,6 @@ const ADULT: Link = Link {
 
 const LINKS: [Link; 2] = [CHILD, ADULT];
 
-fn model(archive: &str) -> String {
-    format!("Model/{archive}.anim.bfres.zs")
-}
-
 fn events(archive: &str) -> String {
     format!("AnimationEvent/Animation/{archive}.anim.baev.zs")
 }
@@ -207,7 +204,7 @@ impl Link {
         own: &Own,
     ) -> Result<(String, Vec<u8>)> {
         let (name, from) = (self.renamed(archive)?, archive.from.get());
-        let mut bytes = romfs.read(&model(from))?;
+        let mut bytes = romfs.read(&anim_file(from))?;
         let sized = fska::resize(&mut bytes, to)?;
         ensure!(sized.bones > 0 && sized.curves > 0, "{from} didn't resize");
         let unbound = fska::unbind_eyelids(&mut bytes);
@@ -221,12 +218,12 @@ impl Link {
     /// Add each archive he borrows, as [`Link::lent`] makes it, with its
     /// events.
     fn lend(&self, romfs: &Romfs, builder: &mut ModBuilder, own: &Own) -> Result<()> {
-        let skeleton = romfs.read(&model(self.skeleton))?;
+        let skeleton = romfs.read(&anim_file(self.skeleton))?;
         let to = fska::skeleton(&skeleton)?;
         for archive in self.archives {
             let (name, bytes) = self.lent(romfs, archive, &to, own)?;
             let from = archive.from.get();
-            builder.add(&model(&name), &bytes, &model(from))?;
+            builder.add(&anim_file(&name), &bytes, &anim_file(from))?;
             builder.add(&events(&name), &romfs.read(&events(from))?, &events(from))?;
         }
         Ok(())
@@ -244,7 +241,7 @@ impl Own {
     /// Read the archives `pack` plays, each file through `read`.
     fn read(read: impl Fn(&str) -> Result<Vec<u8>>, pack: &ActorPack) -> Result<Self> {
         let archives: Vec<Vec<u8>> = (own_archives(pack)?.iter())
-            .map(|name| read(&model(name)))
+            .map(|name| read(&anim_file(name)))
             .collect::<Result<_>>()?;
         let clips = (archives.iter().enumerate())
             .flat_map(|(i, d)| fska::clips(d).map(move |(clip, at)| (clip.to_string(), (i, at))))
@@ -521,7 +518,7 @@ mod tests {
             .collect();
         let lent: HashSet<String> = (CHILD.archives.iter())
             .flat_map(|a| {
-                let bytes = romfs.read(&model(a.from.get())).unwrap();
+                let bytes = romfs.read(&anim_file(a.from.get())).unwrap();
                 fska::clips(&bytes)
                     .map(|(c, _)| c.to_string())
                     .collect::<Vec<_>>()
@@ -556,14 +553,14 @@ mod tests {
         let mut read = vec![];
         for link in &LINKS {
             let pack = ActorPack::load(&romfs, link.who).unwrap();
-            read.extend(own_archives(&pack).unwrap().iter().map(|a| model(a)));
-            read.push(model(link.skeleton));
+            read.extend(own_archives(&pack).unwrap().iter().map(anim_file));
+            read.push(anim_file(link.skeleton));
             for archive in link.archives {
                 let name = link.renamed(archive).unwrap();
                 assert_eq!(name.len(), archive.from.len());
-                assert!(romfs.read(&model(&name)).is_err(), "{name} ships");
+                assert!(romfs.read(&anim_file(&name)).is_err(), "{name} ships");
                 assert!(names.insert(name));
-                read.extend([model(archive.from), events(archive.from)]);
+                read.extend([anim_file(archive.from), events(archive.from)]);
             }
         }
         read.extend([crate::known::SOUNDS, crate::known::BANKS].map(String::from));
@@ -575,7 +572,7 @@ mod tests {
 
     /// What [`Link::lent`] makes of `archive`, his skeleton read for it.
     fn lent_to(romfs: &Romfs, link: &Link, archive: &Archive, own: &Own) -> (String, Vec<u8>) {
-        let skeleton = romfs.read(&model(link.skeleton)).unwrap();
+        let skeleton = romfs.read(&anim_file(link.skeleton)).unwrap();
         let to = fska::skeleton(&skeleton).unwrap();
         link.lent(romfs, archive, &to, own).unwrap()
     }
@@ -592,7 +589,7 @@ mod tests {
             let own = &mine.clips;
             assert!(own.len() > 1000, "{}: {} clips", link.who, own.len());
             for archive in link.archives {
-                let shipped = romfs.read(&model(archive.from)).unwrap();
+                let shipped = romfs.read(&anim_file(archive.from)).unwrap();
                 let shipped: Vec<&str> = fska::clips(&shipped).map(|(c, _)| c).collect();
                 let (_, lent) = lent_to(&romfs, link, archive, &mine);
                 let lent: Vec<&str> = fska::clips(&lent).map(|(c, _)| c).collect();
@@ -617,7 +614,7 @@ mod tests {
             let pack = ActorPack::load(&romfs, link.who).unwrap();
             let own = Own::read(|f| romfs.read(f), &pack).unwrap();
             for archive in link.archives {
-                let mut bytes = romfs.read(&model(archive.from.get())).unwrap();
+                let mut bytes = romfs.read(&anim_file(archive.from.get())).unwrap();
                 fska::hide(&mut bytes, |clip| own.clips.contains_key(clip));
                 let before = fska::playing(&bytes);
                 fska::rooted(&mut bytes, |clip| own.plain(link, clip)).unwrap();
@@ -765,7 +762,10 @@ mod tests {
         // His last archive under a name only the overlay ships.
         let last = own_archives(&pack).unwrap().pop().unwrap();
         let shipped = last.replacen(who.get(), &fake, 1);
-        put(&model(&shipped), &romfs.read(&model(&last)).unwrap());
+        put(
+            &anim_file(&shipped),
+            &romfs.read(&anim_file(&last)).unwrap(),
+        );
         let at = path_of(&pack, field::ANIMATION_REF).unwrap();
         let moved = at.replacen(who.get(), &fake, 1);
         let mut animations = BymlDoc::parse(pack.raw(&at).unwrap()).unwrap();

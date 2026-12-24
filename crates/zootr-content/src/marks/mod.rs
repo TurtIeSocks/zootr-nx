@@ -22,7 +22,7 @@ use crate::actors::{Tables, write_clone};
 use crate::checks::{self, GYAML};
 use crate::copies::{lettered, pointed_at};
 use crate::known::{ActorName, Name, actor, field, texture};
-use crate::paths::model_file;
+use crate::paths::{anim_file, model_file};
 use crate::rsdb::Tags;
 use crate::textures;
 use paint::{Canvas, Mark, Upright};
@@ -553,11 +553,6 @@ fn write_model(romfs: &Romfs, builder: &mut ModBuilder, model: &Model) -> Result
         builder.add(&anim_file(&project), &copy, &like)?;
     }
     Ok(())
-}
-
-/// A project's color animation.
-fn anim_file(project: &str) -> String {
-    format!("Model/{project}.anim.bfres.zs")
 }
 
 /// `data`, `project`'s color animation, renamed as its marked copy's: its

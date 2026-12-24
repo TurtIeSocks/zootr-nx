@@ -526,6 +526,7 @@ mod tests {
 mod dump_tests {
     use super::*;
     use crate::known::field;
+    use crate::paths::anim_file;
 
     /// A sleeve bone keyed in floats kept the adult's place on the child:
     /// its scale and offset are 0, so scaling those moved nothing.
@@ -534,8 +535,7 @@ mod dump_tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let read =
-            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let read = |name: &crate::known::Name| romfs.read(&anim_file(name)).unwrap();
         let child = read(field::PLAYER_CHILD_01_ANIMATION);
         let adult = read(field::PLAYER_ADULT_02_H_ANIMATION);
         let to = skeleton(&child).unwrap();
@@ -578,8 +578,7 @@ mod dump_tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let read =
-            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let read = |name: &crate::known::Name| romfs.read(&anim_file(name)).unwrap();
         let child = read(field::PLAYER_CHILD_01_ANIMATION);
         let adult = read(field::PLAYER_ADULT_02_H_ANIMATION);
         let mut resized = adult.clone();
@@ -604,8 +603,7 @@ mod dump_tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let read =
-            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let read = |name: &crate::known::Name| romfs.read(&anim_file(name)).unwrap();
         let child = read(field::PLAYER_CHILD_01_ANIMATION);
         let adult = read(field::PLAYER_ADULT_02_ANIMATION);
         let mut resized = adult.clone();
@@ -649,8 +647,7 @@ mod dump_tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let read =
-            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let read = |name: &crate::known::Name| romfs.read(&anim_file(name)).unwrap();
         for name in [
             field::PLAYER_ADULT_CBA_ANIMATION,
             field::PLAYER_CHILD_CBA_ANIMATION,
