@@ -8,6 +8,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::map::objects::{Kind, objects};
 
 /// Prints how many objects of each kind each room holds and how many
@@ -15,7 +16,6 @@ use zootr_derive::map::objects::{Kind, objects};
 /// wall actor with its count and what it stops.
 pub(super) fn objects_of(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     let (objects, _) = objects(romfs, game, map)?;
-    let room = |r: Option<u32>| r.map_or("-".to_owned(), |r| r.to_string());
     let mut counts: BTreeMap<(Option<u32>, Kind), (usize, usize)> = BTreeMap::new();
     let mut others: BTreeMap<&str, usize> = BTreeMap::new();
     let mut walls: BTreeMap<(&str, String), usize> = BTreeMap::new();
@@ -33,7 +33,7 @@ pub(super) fn objects_of(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     println!("{map}: {} objects", objects.len());
     println!("room\tkind\tobjects\toff any zone");
     for ((r, k), (n, off)) in &counts {
-        println!("{}\t{}\t{n}\t{off}", room(*r), k.name());
+        println!("{}\t{}\t{n}\t{off}", or_dash(*r), k.name());
     }
     println!("\nother, by name:");
     for (name, n) in others {

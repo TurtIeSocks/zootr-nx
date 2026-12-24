@@ -408,6 +408,11 @@ fn read_from(romfs: &Romfs, mod_dir: Option<&Path>, rel: &str) -> Result<Vec<u8>
     romfs.dicts().decompress(rel, &raw)
 }
 
+/// `value`, or `-` where there's none.
+pub(crate) fn or_dash<T: std::fmt::Display>(value: Option<T>) -> String {
+    value.map_or_else(|| "-".into(), |v| v.to_string())
+}
+
 /// Writes `texture` into the folder `out` as `NAME.png`, making the folder.
 fn write_png(out: &Path, texture: &Texture) -> Result<()> {
     std::fs::create_dir_all(out)?;

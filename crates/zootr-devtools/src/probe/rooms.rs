@@ -8,6 +8,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::map::rooms::{LOCK, Rooms};
 use zootr_derive::nav::kinds;
 use zootr_game::checks::xyz;
@@ -129,7 +130,7 @@ fn split(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
             continue;
         }
         let r = room(p.pose.at).map_or("off".into(), |r| r.to_string());
-        let hash = p.hash.map_or("-".into(), |h| h.to_string());
+        let hash = or_dash(p.hash);
         println!("{r} {} {hash} {}", p.name, xyz(p.pose.at));
     }
     let rooms: BTreeSet<usize> = roots.iter().copied().collect();

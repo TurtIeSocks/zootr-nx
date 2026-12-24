@@ -13,6 +13,7 @@ use ounce_formats::vec3::bounds;
 use ounce_romfs::Romfs;
 
 use super::collision::material;
+use super::or_dash;
 use zootr_derive::nav::Level;
 use zootr_derive::nav::filter::Filter;
 use zootr_derive::nav::mesh::{self, Wall};
@@ -77,10 +78,7 @@ impl Floors {
                     if !on_foot || !mesh::floor_normal(&t) || !mesh::facing_up(&t) {
                         continue;
                     }
-                    let label = m
-                        .materials
-                        .get(k)
-                        .map_or("-".to_owned(), |m| material(filter, m));
+                    let label = or_dash(m.materials.get(k).map(|m| material(filter, m)));
                     let n = labels.len();
                     triangles.push((t, *labels.entry(label).or_insert(n)));
                 }
@@ -199,7 +197,7 @@ fn report(kind: &str, w: &Water, floors: &Floors) {
         }
         x += step;
     }
-    let hash = w.hash.map_or("-".into(), |h| h.to_string());
+    let hash = or_dash(w.hash);
     print!(
         "{kind} {} {hash} surface {:.1}: {} over a floor, {bank} on its bank, {nothing} over nothing",
         w.name,

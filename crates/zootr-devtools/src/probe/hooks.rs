@@ -7,6 +7,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::map::hooks::hooks;
 use zootr_derive::map::zones::Zone;
 
@@ -16,8 +17,7 @@ pub(super) fn hooks_of(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     let (hooks, zones) = hooks(romfs, game, map)?;
     let zone = |z: usize| {
         let Zone { room, surface, .. } = &zones[z];
-        let room = room.map_or("-".to_owned(), |r| r.to_string());
-        format!("z{z} (room {room}, {})", surface.name())
+        format!("z{z} (room {}, {})", or_dash(*room), surface.name())
     };
     println!(
         "{map}: {} hookshot targets, {} zones",

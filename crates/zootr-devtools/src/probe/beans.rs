@@ -5,6 +5,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::derive::rooms::beans::{Near, checks_in, every_check, landings, passed};
 use zootr_game::checks::xyz;
 use zootr_game::soils::soils;
@@ -17,7 +18,7 @@ use zootr_game::world::shown;
 pub fn beans(romfs: &Romfs, game: &Path) -> Result<()> {
     let every = every_check(romfs)?;
     for s in soils(romfs)? {
-        let planted = s.planted.map_or("-".into(), |p| p.to_string());
+        let planted = or_dash(s.planted);
         let gate = format!("planted:{planted},{}", shown(s.presence.as_ref()));
         let head = format!(
             "{} soil={} at={} maps={},{} plant={} gate={gate}",
@@ -36,7 +37,7 @@ pub fn beans(romfs: &Romfs, game: &Path) -> Result<()> {
         let stops: Vec<String> = landings(romfs, game, &s.adult.map, ride, &all)?
             .iter()
             .map(|l| {
-                let floor = l.floor.map_or("-".into(), xyz);
+                let floor = or_dash(l.floor.map(xyz));
                 format!(
                     "{} {:.0}m {} floor={floor} [{}]",
                     s.adult.map,

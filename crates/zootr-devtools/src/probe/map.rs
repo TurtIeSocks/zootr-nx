@@ -10,6 +10,7 @@ use clap::Subcommand;
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_game::placed;
 
 #[derive(Subcommand)]
@@ -356,7 +357,7 @@ fn bench(romfs: &Romfs, seed: u64, name: &str) -> Result<()> {
         .filter(|s| s.chest_name.to_lowercase().contains(&name))
     {
         println!("{}\t{}\t{}", s.hash, s.chest_name, s.item_name);
-        let round = s.round.map_or("-".into(), |r| r.to_string());
+        let round = or_dash(s.round);
         println!(
             "  round {round}, reached {}",
             bench.reached.contains(&s.hash)

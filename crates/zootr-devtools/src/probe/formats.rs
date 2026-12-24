@@ -8,6 +8,7 @@ use ounce_formats::{Byml, BymlDoc, Tagfile, paths};
 use ounce_romfs::{ActorPack, PACKS, Romfs, pack_file};
 use roead::sarc::Sarc;
 
+use super::or_dash;
 use zootr_game::items::{scalar, show};
 
 /// Every type a tagfile declares, with its fields.
@@ -243,7 +244,7 @@ pub(super) fn pool(romfs: &Romfs, seed: u64, untracked: bool) -> Result<()> {
 pub(super) fn restbl(romfs: &Romfs, paths: &[String]) -> Result<()> {
     let table = ounce_formats::Restbl::parse(&romfs.read(&romfs.restbl_rel()?)?)?;
     for p in paths {
-        let size = table.get(p).map_or("-".into(), |s| s.to_string());
+        let size = or_dash(table.get(p));
         println!("{size} {p}");
     }
     Ok(())

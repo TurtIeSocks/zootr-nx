@@ -8,6 +8,7 @@ use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
 use super::filter::{Filter, hits};
+use super::or_dash;
 use super::show;
 use zootr_game::checks::{banc_files, load_banc, str_field};
 use zootr_game::gamedata::{GameData, got_key};
@@ -391,7 +392,7 @@ pub(super) fn spheres(
             };
         }
         for ((hash, era), round) in by {
-            let round = round.map_or("-".into(), |r| r.to_string());
+            let round = or_dash(round);
             println!("{seed} {hash} {era} {round}");
         }
     }

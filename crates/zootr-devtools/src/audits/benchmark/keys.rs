@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use anyhow::Result;
 
 use super::{Verdict, table};
+use crate::probe::or_dash;
 use zootr_ids::vocab::place_word;
 use zootr_logic::rules::Book;
 use zootr_seed::bare::Bare;
@@ -65,7 +66,6 @@ pub fn report(rows: &BTreeMap<String, Vec<KeyRow>>) -> String {
     let total = rows.values().flatten().map(|r| r.verdict).collect();
     let mut out = table("dungeon", dungeons.chain([("total", total)]));
     out.push('\n');
-    let shown = |k: Option<u32>| k.map_or("-".into(), |k| k.to_string());
     for (d, rs) in rows {
         for r in rs.iter().filter(|r| r.verdict != Verdict::Match) {
             out += &format!(
@@ -75,8 +75,8 @@ pub fn report(rows: &BTreeMap<String, Vec<KeyRow>>) -> String {
                 r.check,
                 r.name,
                 r.hand,
-                shown(r.derived.best),
-                shown(r.derived.alone),
+                or_dash(r.derived.best),
+                or_dash(r.derived.alone),
             );
         }
     }

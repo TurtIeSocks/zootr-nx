@@ -3,6 +3,7 @@
 use anyhow::{Result, ensure};
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_game::checks::xyz;
 
 /// Each rail of `map` (or only `hash`): its hash, whether it closes, and
@@ -18,7 +19,7 @@ pub fn rails(romfs: &Romfs, map: &str, hash: Option<u64>) -> Result<()> {
             let points: Vec<String> = rail.points.iter().copied().map(xyz).collect();
             println!(
                 "{rel} {} closed={} [{}]",
-                h.map_or("-".into(), |h| h.to_string()),
+                or_dash(h),
                 rail.closed,
                 points.join(" ; ")
             );

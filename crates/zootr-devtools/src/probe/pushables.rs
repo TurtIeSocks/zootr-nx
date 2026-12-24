@@ -8,6 +8,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::derive::rooms::Scope;
 use zootr_game::checks::{GYAML, actors, hash_of, linked, room_of, str_field, vec3, xyz};
 use zootr_game::known::{Name, actor, field};
@@ -53,7 +54,7 @@ pub fn pushables(romfs: &Romfs, only: Option<Dungeon>) -> Result<()> {
             continue;
         }
         for (room, pushed) in &in_dungeon(romfs, dungeon, &mut grabbed)? {
-            let r = room.map_or("-".into(), |r| r.to_string());
+            let r = or_dash(*room);
             let file = (book.rooms.iter())
                 .find(|f| f.folder == dir && Some(f.file.room) == *room)
                 .map(|f| &f.file);

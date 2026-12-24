@@ -7,6 +7,7 @@ use anyhow::Result;
 use ounce_formats::vec3::{bounds, flat};
 use ounce_romfs::Romfs;
 
+use super::or_dash;
 use zootr_derive::nav::Level;
 use zootr_derive::nav::disjoint::DisjointSet;
 use zootr_derive::nav::graph::{Graph, step_up};
@@ -47,7 +48,7 @@ pub fn water(
         println!("body {n}: {} planes, {on} shore points", body.len());
         for &i in body {
             let w = &level.waters[i];
-            let hash = w.hash.map_or("-".into(), |h| h.to_string());
+            let hash = or_dash(w.hash);
             let presence = w
                 .presence
                 .as_ref()
