@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Base;
+use ounce_formats::{Affine, Base, Skeleton};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use zootr_content::foreign::{Foreign, Owner};
@@ -219,10 +219,7 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
         if hull.is_empty() {
             return Ok(());
         }
-        let mm: Vec<[i16; 3]> = hull
-            .iter()
-            .map(|p| p.map(|c| (c * 1000.0).round() as i16))
-            .collect();
+        let mm = mm(&hull);
         for (model, _) in users {
             models.insert(hash(model), (kind, rest, mm.clone()));
         }
@@ -263,9 +260,7 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
                     continue;
                 };
                 let (kind, rest, points) = posed(data, anim, &name)?;
-                let mm: Vec<[i16; 3]> = (heights::extremes(&points, &dirs).iter())
-                    .map(|p| p.map(|c| (c * 1000.0).round() as i16))
-                    .collect();
+                let mm = mm(&heights::extremes(&points, &dirs));
                 if bind.as_ref() != Some(&mm) {
                     models.insert(s.posed_key(), (kind, rest, mm));
                 }
@@ -282,11 +277,7 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
             Err(_) => (Kind::Missing, vec![[0.0; 3]]),
         };
         eprintln!("{}: {kind:?}, from {row}", s.model);
-        let mm = points
-            .iter()
-            .map(|p| p.map(|c| (c * 1000.0).round() as i16))
-            .collect();
-        models.insert(s.model_key(), (kind, IDENTITY, mm));
+        models.insert(s.model_key(), (kind, IDENTITY, mm(&points)));
     }
     let mut poses: BTreeMap<u64, Vec<Frame>> = BTreeMap::new();
     for s in shown.keys() {
@@ -419,6 +410,22 @@ const POSES_DOC: &str = "\
 /// hash ([`super::pose_key`]), in hash order. None for a pose with no
 /// clip: the model keeps its bind.";
 
+/// `points` in whole millimetres, as the table holds them.
+fn mm(points: &[[f32; 3]]) -> Vec<[i16; 3]> {
+    (points.iter())
+        .map(|p| p.map(|c| (c * 1000.0).round() as i16))
+        .collect()
+}
+
+/// Where `bones`, in `skeleton`'s order, puts its root bones: no move
+/// where it has none.
+fn root_rest(skeleton: &Skeleton, bones: &[Affine]) -> Frame {
+    (skeleton.names.iter())
+        .position(|n| hash(n) == field::SKL_ROOT.0)
+        .and_then(|i| bones.get(i))
+        .map_or(IDENTITY, |b| std::array::from_fn(|i| b[i / 4][i % 4]))
+}
+
 /// A frame as the table writes it.
 fn row(f: &Frame) -> String {
     format!("[{}]", f.map(|v| format!("{v:.4}")).join(","))
@@ -433,10 +440,7 @@ fn row(f: &Frame) -> String {
 /// lift twice once its clip set the same 0.18 m.
 fn mesh(data: &[u8]) -> Result<(Kind, Frame, Vec<[f32; 3]>)> {
     let skeleton = ounce_formats::skeleton(data)?;
-    let rest = (skeleton.names.iter())
-        .position(|n| hash(n) == field::SKL_ROOT.0)
-        .and_then(|i| skeleton.bones.get(i))
-        .map_or(IDENTITY, |b| std::array::from_fn(|i| b[i / 4][i % 4]));
+    let rest = root_rest(&skeleton, &skeleton.bones);
     let under = heights::invert(&rest);
     let mut kind = Kind::Mesh;
     let mut points = Vec::new();
@@ -462,10 +466,7 @@ fn posed(data: &[u8], clip: &[u8], anim: &str) -> Result<(Kind, Frame, Vec<[f32;
         .into_iter()
         .collect();
     let pose = skeleton.posed(|bone| moved.get(bone).copied());
-    let rest = (skeleton.names.iter())
-        .position(|n| hash(n) == field::SKL_ROOT.0)
-        .and_then(|i| pose.get(i))
-        .map_or(IDENTITY, |b| std::array::from_fn(|i| b[i / 4][i % 4]));
+    let rest = root_rest(&skeleton, &pose);
     let under = heights::invert(&rest);
     let mut points = Vec::new();
     for shape in ounce_formats::shapes_of(data)? {
