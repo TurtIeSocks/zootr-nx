@@ -3329,6 +3329,7 @@ name = "oot-api"
 version = "0.39.0"
 dependencies = [
  "oot-api-macros",
+ "oot-dump",
  "workspace-hack",
 ]
 
