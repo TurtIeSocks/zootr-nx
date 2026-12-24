@@ -91,6 +91,9 @@ pub use switch::{Stick, Switches};
 // AP client's to read.
 pub use zootr_ap::client::Landed;
 
+/// How long to leave the event manager after it declines a request.
+const DECLINED: Duration = Duration::from_millis(100);
+
 /// How long a played event has to start before it's reported as not.
 const PLAY_WAIT: Duration = Duration::from_secs(3);
 /// GameData names the state reads.
@@ -469,7 +472,13 @@ impl<M: Memory> Dev<M> {
             }
             false => Request::Give(item.to_string(), equip),
         };
-        self.ask_run(&request)?;
+        // Nobody offers what comes with an item again once the item's there.
+        let within = if *landed { PLAY_WAIT } else { Duration::ZERO };
+        let given = || match self.ask_run(&request) {
+            Err(e) if e.is::<Declined>() => Ok(false),
+            ran => ran.map(|_| true),
+        };
+        ensure!(wait_until(given, within, DECLINED)?, Declined);
         *landed = true;
         // Every path that gives the Scarecrow's Song records its melody,
         // and the take the card replays.
@@ -511,7 +520,7 @@ impl<M: Memory> Dev<M> {
         for (name, value) in shown.gamedata() {
             live::set(&self.game, self.global, live::hash(name)?, &value)?;
         }
-        self.ask(&Request::Notice(shown.item_text(), shown.kind))
+        self.ask_run(&Request::Notice(shown.item_text(), shown.kind))
             .map(drop)
     }
 
@@ -563,12 +572,28 @@ fn wait_while(
     limit: Duration,
     tick: Duration,
 ) -> Result<()> {
+    let idle = wait_until(|| Ok(!busy()?), limit, tick)?;
+    ensure!(idle, StillBusy(limit));
+    Ok(())
+}
+
+/// Ask `yes` every `tick` until it answers true or `within` is up, and say
+/// whether it did.
+pub(crate) fn wait_until(
+    mut yes: impl FnMut() -> Result<bool>,
+    within: Duration,
+    tick: Duration,
+) -> Result<bool> {
     let start = Instant::now();
-    while busy()? {
-        ensure!(start.elapsed() <= limit, StillBusy(limit));
+    loop {
+        if yes()? {
+            return Ok(true);
+        }
+        if start.elapsed() >= within {
+            return Ok(false);
+        }
         std::thread::sleep(tick);
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -586,8 +611,8 @@ pub(crate) mod tests {
         pub(super) Fake,
         pub(super) u64,
         pub(super) std::cell::RefCell<Vec<usize>>,
-        /// What it answers each request with.
-        pub(super) Outcome,
+        /// What it answers each request with, the last from then on.
+        pub(super) Vec<Outcome>,
     );
 
     impl Memory for Hook {
@@ -603,7 +628,9 @@ pub(crate) mod tests {
             self.0.write(at, data)?;
             if field == offset_of!(Mailbox, asked) {
                 let outcome = self.1 + offset_of!(Mailbox, outcome) as u64;
-                self.0.write(outcome, &(self.3 as u32).to_le_bytes())?;
+                let asked = u32::from_le_bytes(data.try_into()?) as usize;
+                let answer = self.3[(asked - 1).min(self.3.len() - 1)];
+                self.0.write(outcome, &(answer as u32).to_le_bytes())?;
                 self.0
                     .write(self.1 + offset_of!(Mailbox, answered) as u64, data)?;
             }
@@ -645,7 +672,12 @@ pub(crate) mod tests {
         let mail = main.shared(offset_of!(Shared, dev));
         let mut blocks = blocks(main);
         blocks.insert(0, (mail, vec![0; size_of::<Mailbox>()]));
-        let hook = Hook(Fake::new(blocks), mail, Default::default(), Outcome::Done);
+        let hook = Hook(
+            Fake::new(blocks),
+            mail,
+            Default::default(),
+            vec![Outcome::Done],
+        );
         Dev::unchecked(hook, main)
     }
 
@@ -666,7 +698,7 @@ pub(crate) mod tests {
     #[test]
     fn a_give_take_or_step_the_event_manager_answers_0_to_fails() {
         let mut dev = hooked_with(no_event);
-        dev.game.3 = Outcome::Unanswered;
+        dev.game.3 = vec![Outcome::Unanswered];
         let sword = ItemName::of("Item_FakeSword");
         let answers = [
             dev.grant(vec![Grant::Game(sword, false)], false).map(drop),
@@ -678,6 +710,16 @@ pub(crate) mod tests {
             assert!(!err.is::<Landed>(), "{err:#}");
             assert_eq!(err.to_string(), UNANSWERED);
         }
+    }
+
+    #[test]
+    fn what_comes_with_an_item_is_asked_for_again_when_its_declined() {
+        let mut dev = hooked_with(no_event);
+        dev.game.3 = vec![Outcome::Done, Outcome::Unanswered, Outcome::Done];
+        let both = ["Item_FakeSling", "Item_FakeBag"].map(|i| Grant::Game(ItemName::of(i), false));
+        dev.grant(both.into(), false).unwrap();
+        let asked = dev.mailbox() + offset_of!(Mailbox, asked) as u64;
+        assert_eq!(dev.game.u32(asked).unwrap(), 3);
     }
 
     #[test]
