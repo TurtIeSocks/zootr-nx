@@ -53,7 +53,12 @@ impl<M: Memory> Dev<M> {
 
     /// Fails with [`Died`] once Link has [`Dev::died`].
     pub fn alive(&self) -> Result<()> {
-        ensure!(!self.died()?, Died);
+        self.alive_after(SAVED)
+    }
+
+    /// [`Dev::alive`], giving a fairy `within`.
+    fn alive_after(&self, within: Duration) -> Result<()> {
+        ensure!(!stays(within, TICK, || self.dead())?, Died);
         Ok(())
     }
 }
@@ -73,6 +78,8 @@ fn stays(within: Duration, tick: Duration, mut dead: impl FnMut() -> Result<bool
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dev::tests::playing;
+    use zootr_game::saved::HEARTS;
 
     #[test]
     fn link_died_only_if_no_fairy_brings_him_back() {
@@ -91,7 +98,13 @@ mod tests {
 
     #[test]
     fn a_death_is_told_apart_from_any_other_failure() {
-        let failed = anyhow::Error::new(Died).context("dev go");
-        assert!(failed.is::<Died>());
+        let dev = playing("FakeHill", &[("Int", HEARTS.id(), &[0; 4])]);
+        let failed = dev
+            .alive_after(Duration::ZERO)
+            .unwrap_err()
+            .context("dev go");
+        assert!(failed.is::<Died>(), "{failed:#}");
+        dev.write(HEARTS, 12).unwrap();
+        dev.alive_after(Duration::ZERO).unwrap();
     }
 }
