@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use zootr_game::known::actor;
-use zootr_game::placed::{ADULT, CHILD};
+use zootr_game::placed::{ADULT, CHILD, Placement};
 use zootr_game::{placed, world};
 
 /// A map and an arrival point in it, written `MAP/SPOT`.
@@ -127,11 +127,15 @@ pub fn way_to(romfs: &Romfs, place: &Place) -> Result<Way> {
 
 /// Where each arrival point in `map` is, by its spot's name.
 pub fn spots(romfs: &Romfs, map: &str) -> Result<HashMap<String, [f32; 3]>> {
-    Ok(placed::placements_in(romfs, map)?
-        .into_iter()
+    Ok(spots_of(&placed::placements_in(romfs, map)?))
+}
+
+/// [`spots`] among a map's placements, already read.
+pub(super) fn spots_of(placed: &[Placement]) -> HashMap<String, [f32; 3]> {
+    (placed.iter())
         .filter(|p| p.name == **actor::START_POS)
-        .filter_map(|p| Some((p.label?, p.pose.at)))
-        .collect())
+        .filter_map(|p| Some((p.label.clone()?, p.pose.at)))
+        .collect()
 }
 
 /// The other age's version of `map`, when it has one. An alternative map has
