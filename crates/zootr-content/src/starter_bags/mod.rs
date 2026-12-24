@@ -17,7 +17,7 @@ use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
 mod wallet;
-pub use wallet::{CAP as WALLET_CAP, OURS as WALLET_OURS, WALLET, take_in_opening as take_wallet};
+pub use wallet::{OURS as WALLET_OURS, WALLET, take_in_opening as take_wallet};
 
 /// A starter bag's ammo: the pouch slot its rows cap it by, then each
 /// pouch param that hands the bag over with the first one picked up and

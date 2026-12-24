@@ -57,7 +57,7 @@ const GRADE_FIELDS: [&Name; 3] = [
 ];
 
 /// `rgba` desaturated to steel.
-pub fn paint(rgba: &mut [u8]) {
+fn paint(rgba: &mut [u8]) {
     paint::tint(rgba, STEEL);
 }
 

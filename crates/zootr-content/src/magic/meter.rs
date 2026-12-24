@@ -45,7 +45,7 @@ const GOLD: Hues = (10.0 / 360.0, 65.0 / 360.0);
 const GREEN: (f32, f32, f32) = (125.0 / 360.0, 0.85, 0.7);
 
 /// `rgba`'s gold moved to the meter's green, its grain kept.
-pub fn paint(rgba: &mut [u8]) {
+fn paint(rgba: &mut [u8]) {
     paint::shift(
         rgba,
         &[Band {

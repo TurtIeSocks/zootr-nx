@@ -47,7 +47,7 @@ const BRONZE: Color = [205, 127, 50];
 const DIVE_FIELDS: [&Name; 2] = [field::EXPANSION_AVILITY, field::DIVE_DEPTH];
 
 /// `rgba` painted bronze.
-pub fn paint(rgba: &mut [u8]) {
+fn paint(rgba: &mut [u8]) {
     paint::tint(rgba, BRONZE);
 }
 
