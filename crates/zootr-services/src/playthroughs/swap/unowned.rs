@@ -31,9 +31,7 @@ impl Runs {
         if held.is_none_or(|held| held.is_empty()) {
             return Ok(None);
         }
-        let name: String = (target.name.chars())
-            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-            .collect();
+        let name = crate::report_bundle::dashed(&target.name);
         let (dir, at) = (self.dir.join(UNOWNED), now());
         let to = (0..)
             .map(|n| match n {

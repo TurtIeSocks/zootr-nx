@@ -197,13 +197,18 @@ fn public(extras: &Extras) -> Extras {
     extras
 }
 
-/// `name` as a file name's words: letters and digits, the rest dashes,
-/// `fallback` for none, at most 40 long.
-fn slug(name: &str, fallback: &str) -> String {
-    let name: String = name
-        .chars()
+/// `name` as a file or folder can be called: its letters and digits, the
+/// rest dashes.
+pub(crate) fn dashed(name: &str) -> String {
+    (name.chars())
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect();
+        .collect()
+}
+
+/// `name` [`dashed`] with none at its ends, `fallback` for none, at most
+/// 40 long.
+fn slug(name: &str, fallback: &str) -> String {
+    let name = dashed(name);
     let name = name.trim_matches('-');
     let name = if name.is_empty() { fallback } else { name };
     name.chars().take(40).collect()
