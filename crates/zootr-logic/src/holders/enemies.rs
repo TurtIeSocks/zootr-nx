@@ -281,7 +281,7 @@ impl Draw {
         Self {
             enemies: new_game.enemies,
             odds: new_game.enemy_odds,
-            kinds: new_game.enemy_kinds.clone(),
+            kinds: new_game.enemy_kinds(),
             seed: new_game.seed,
         }
     }

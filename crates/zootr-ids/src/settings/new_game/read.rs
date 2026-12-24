@@ -134,9 +134,6 @@ impl NewGame {
             enemies: chosen(settings, Setting::Enemies),
             enemy_odds: chosen(settings, Setting::EnemyOdds),
             difficulty: Difficulty::of(schema, settings),
-            enemy_kinds: (ENEMY_KINDS.map(|(id, _)| id).into_iter())
-                .filter(|&id| on(id))
-                .collect(),
             anju_cuccos: number_moved(settings, Setting::AnjuCuccoCount),
             big_poes: number_moved(settings, Setting::BigPoeCount),
             bunny_hood: Percent(number_of(settings, Setting::BunnyHoodSpeed)),
@@ -233,7 +230,6 @@ mod tests {
                 enemies: Enemies::Vanilla,
                 enemy_odds: EnemyOdds::Weighted,
                 difficulty: Difficulty::default(),
-                enemy_kinds: ENEMY_KINDS.map(|(id, _)| id).to_vec(),
                 anju_cuccos: None,
                 big_poes: None,
                 bunny_hood: Percent::VANILLA,
