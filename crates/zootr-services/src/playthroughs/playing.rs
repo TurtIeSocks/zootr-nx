@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 
 use super::loans::Loans;
-use super::swap::swapped;
+use super::swap::{busy, swapped};
 use super::{Playthrough, Runs};
 use crate::config::{Config, Target};
 use crate::history::{Entry, History};
@@ -44,33 +44,66 @@ pub struct Lent {
     pub name: String,
 }
 
-/// Slot `slot`'s save ([`Config::save_file`]), to write: refused while a
-/// game playing from its folder runs.
+/// Slot `slot`'s save ([`Config::save_file`]), to write ([`writable`]).
 pub fn to_write(slot: &str) -> Result<ToWrite> {
-    let path = Config::save_file(slot)?;
-    let config = Config::load()?;
-    let holds = |t: &&Target| t.save_dir.as_deref().is_some_and(|d| path.starts_with(d));
-    let targets: Vec<_> = config.targets.iter().filter(holds).collect();
-    let up = targets.iter().find(|t| t.running());
-    if let Some(t) = up {
-        bail!("Close the game first: {} is running", t.name);
-    }
-    let runs = Runs::load_from(&super::dir()?)?;
-    let mut lent = None;
-    for dir in targets.iter().filter_map(|t| t.save_dir.as_deref()) {
-        if let Some(run) = runs.lent_at(&config, dir)? {
-            lent = Some(Lent {
-                folder: dir.to_owned(),
-                run: run.id.clone(),
-                name: run.name.clone(),
-            });
-            break;
-        }
-    }
-    Ok(ToWrite { path, lent })
+    writable(&Config::load()?, Config::save_file(slot)?)
+}
+
+/// The save at `path`, to write: refused while a game that plays it runs,
+/// or will copy over it.
+pub fn writable(config: &Config, path: PathBuf) -> Result<ToWrite> {
+    Runs::load_from(&super::dir()?)?.may_write(config, path, Target::running)
 }
 
 impl Runs {
+    /// [`writable`], with `running` saying which games run.
+    fn may_write(
+        &self,
+        config: &Config,
+        path: PathBuf,
+        running: impl Fn(&Target) -> bool,
+    ) -> Result<ToWrite> {
+        let holds = |t: &&Target| t.save_dir.as_deref().is_some_and(|d| within(&path, d));
+        let targets: Vec<_> = config.targets.iter().filter(holds).collect();
+        if let Some(t) = targets.iter().find(|t| running(t)) {
+            bail!("Close the game first: {} is running", t.name);
+        }
+        let own = |run: &&Playthrough| within(&path, &self.save_dir(run));
+        for run in self.runs.iter().filter(own) {
+            if let Some(up) = self.playing_own(config, run, &running)? {
+                bail!("Close the game first: {up} is running");
+            }
+        }
+        let mut lent = None;
+        for dir in targets.iter().filter_map(|t| t.save_dir.as_deref()) {
+            if let Some(run) = self.lent_at(config, dir)? {
+                lent = Some(Lent {
+                    folder: dir.to_owned(),
+                    run: run.id.clone(),
+                    name: run.name.clone(),
+                });
+                break;
+            }
+        }
+        Ok(ToWrite { path, lent })
+    }
+
+    /// The running game that uses `run`'s own save folder: its target's when
+    /// that takes a save path, else one a loan names the run in, which is
+    /// copied over it.
+    fn playing_own(
+        &self,
+        config: &Config,
+        run: &Playthrough,
+        running: &impl Fn(&Target) -> bool,
+    ) -> Result<Option<String>> {
+        let takes = config.named(&run.target).ok().filter(|t| t.takes_save());
+        if let Some(up) = takes.and_then(|t| busy(config, t, running)) {
+            return Ok(Some(up.name.clone()));
+        }
+        self.on_loan(config, run, running)
+    }
+
     /// What `target`'s mod holds: the run whose seed it is, among the runs
     /// on a target with its mod folder, the one played last when several
     /// are.
@@ -176,6 +209,20 @@ impl Runs {
     }
 }
 
+/// Whether `path` is in folder `dir`, as named or as both are through links.
+fn within(path: &Path, dir: &Path) -> bool {
+    path.starts_with(dir) || real(path).starts_with(real(dir))
+}
+
+/// `path` with its links followed, as far as it's there.
+fn real(path: &Path) -> PathBuf {
+    let followed = |at: &Path| {
+        let real = std::fs::canonicalize(at).ok()?;
+        Some(real.join(path.strip_prefix(at).ok()?))
+    };
+    (path.ancestors().find_map(followed)).unwrap_or_else(|| path.to_path_buf())
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::Path;
@@ -183,6 +230,7 @@ mod tests {
     use super::*;
     use crate::config::tests::target;
     use crate::playthroughs::Kind;
+    use zootr_game::savefile;
     use zootr_seed::generate::Extras;
 
     /// A config with one target whose mod folder is under `dir`.
@@ -332,6 +380,77 @@ mod tests {
             gone.is_empty(),
             "a deleted run's folder is set aside, not watched"
         );
+    }
+
+    /// Runs on a swap target in `FakeTarget`'s folder, beside another
+    /// target with a folder of its own.
+    fn two(dir: &Path) -> (Config, Runs, PathBuf) {
+        let (mut config, runs, folder) = crate::playthroughs::swap::tests::setup(dir);
+        let other = target("FakeOther", dir.join("other").to_str());
+        config.targets.push(other);
+        (config, runs, folder)
+    }
+
+    /// Why `path` can't be written while only `up`'s game runs.
+    fn refused(runs: &Runs, config: &Config, path: &Path, up: &str) -> Option<String> {
+        let save = runs.may_write(config, path.to_owned(), |t| t.name == up);
+        save.err().map(|e| e.to_string())
+    }
+
+    const UP: Option<&str> = Some("Close the game first: FakeTarget is running");
+
+    /// The paths the app's editor writes: the installed game's slot, and a
+    /// run's where its save is now.
+    #[test]
+    fn only_a_game_that_plays_a_save_keeps_it_from_a_write() {
+        use crate::playthroughs::swap::tests::{lend, new, save};
+        let dir = scratch::dir("zootr-write-other-game");
+        let (config, mut runs, _) = two(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        let b = new(&mut runs, &config, "FakeTarget");
+        lend(&mut runs, &config, &a).unwrap();
+        let installed = savefile::slot_file(&config.save_dir().unwrap(), 0);
+        let lent = savefile::slot_file(&runs.save_now(&config, &a).unwrap(), 0);
+        // Its own copy, which the game's save is copied over once it quits.
+        let kept = savefile::slot_file(&save(&runs, &a), 0);
+        for path in [&installed, &lent, &kept] {
+            assert_eq!(refused(&runs, &config, path, "FakeOther"), None);
+            assert_eq!(refused(&runs, &config, path, "FakeTarget").as_deref(), UP);
+        }
+        // No game has the folder of a run that isn't lent.
+        let unlent = savefile::slot_file(&runs.save_now(&config, &b).unwrap(), 0);
+        assert_eq!(refused(&runs, &config, &unlent, "FakeTarget"), None);
+    }
+
+    #[test]
+    fn a_runs_own_folder_is_refused_while_the_game_that_takes_it_runs() {
+        use crate::playthroughs::swap::tests::new;
+        let dir = scratch::dir("zootr-write-own-folder");
+        let (mut config, mut runs, _) = two(&dir);
+        config.targets[0].env = vec!["SAVES={save}".into()];
+        let a = new(&mut runs, &config, "FakeTarget");
+        let own = savefile::slot_file(&runs.save_now(&config, &a).unwrap(), 0);
+        assert_eq!(refused(&runs, &config, &own, "FakeOther"), None);
+        assert_eq!(refused(&runs, &config, &own, "FakeTarget").as_deref(), UP);
+    }
+
+    /// One side names the folder by a link, the other as it is, at a slot
+    /// the game hasn't made yet.
+    #[cfg(unix)]
+    #[test]
+    fn a_save_folder_is_one_through_a_link_and_before_the_file_is_there() {
+        let dir = scratch::dir("zootr-write-linked");
+        let (mut config, runs, folder) = two(&dir);
+        let link = dir.join("link");
+        std::os::unix::fs::symlink(&folder, &link).unwrap();
+        let by_link = savefile::slot_file(&link, 3);
+        assert_eq!(
+            refused(&runs, &config, &by_link, "FakeTarget").as_deref(),
+            UP
+        );
+        config.targets[0].save_dir = Some(link);
+        let real = savefile::slot_file(&folder, 3);
+        assert_eq!(refused(&runs, &config, &real, "FakeTarget").as_deref(), UP);
     }
 
     #[test]
