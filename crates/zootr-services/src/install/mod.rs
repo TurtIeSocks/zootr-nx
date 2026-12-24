@@ -74,10 +74,11 @@ fn taking(targets: &[Target], release: Release) -> Result<Vec<Target>> {
 
 /// Run `write` once, into the first target taking a seed for `release`
 /// ([`Target::skips`] the rest), copy what it wrote to every other
-/// distinct folder, then write each target's settings line. A folder no target reads the cheat from keeps only the
-/// exefs patch, or, for a game that builds that in ([`Target::bakes`]),
-/// splits it (see [`patch::split`]). Refuses while another install runs or any target's game
-/// is open. Returns what `write` did.
+/// distinct folder, then write each target's settings line. A folder no
+/// target reads the cheat from keeps only the exefs patch, or, for a game
+/// that builds that in ([`Target::bakes`]), splits it (see
+/// [`patch::split`]). Refuses while another install runs or any target's
+/// game is open. Returns what `write` did.
 ///
 /// A stop or failure (a panic too) before any folder's mod is replaced
 /// changes nothing. After, the targets would hold a mix of seeds, or a mod
