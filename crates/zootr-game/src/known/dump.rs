@@ -41,6 +41,10 @@ const SOURCES: [&[&str]; TIERS] = [
         ENV_PACK,
         // The fields of the sky's color.
         SKY_PACK,
+        // The unseen lights each map lists, and their settings.
+        "System/GameGraphics/LocationalLightScenePlacement",
+        "System/GameGraphics/LocationalLightSpotSetting",
+        "System/GameGraphics/LocationalLightPointSetting",
         // The collision filter's layers, masks and material presets.
         BOOTUP,
         // The panes and pictures of the menus and the HUD, and their list.
