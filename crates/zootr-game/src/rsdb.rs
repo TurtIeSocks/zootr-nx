@@ -52,10 +52,14 @@ impl Tags {
                 .map(|v| Ok(v.as_string()?.to_string()))
                 .collect()
         };
-        let paths = strings(field::PATH_LIST)?
-            .chunks(3)
-            .map(|p| [p[0].clone(), p[1].clone(), p[2].clone()])
-            .collect();
+        let parts = strings(field::PATH_LIST)?;
+        let (paths, rest) = parts.as_chunks::<3>();
+        ensure!(
+            rest.is_empty(),
+            "{} ends in part of a path",
+            field::PATH_LIST
+        );
+        let paths = paths.to_vec();
         let bits = match root.get(field::BIT_TABLE.get()) {
             Some(Byml::BinaryData(b)) => b.clone(),
             _ => anyhow::bail!("no {}", field::BIT_TABLE),
@@ -308,6 +312,29 @@ mod tests {
 
     use super::*;
     use crate::known::{actor, field, item};
+
+    /// Each actor's path is three strings, so a list cut short is damaged.
+    #[test]
+    fn a_tag_table_with_part_of_a_path_is_an_error() {
+        needs_names!();
+        let strings = |all: &[&str]| {
+            let all = all.iter().map(|s| Byml::String((*s).into()));
+            Byml::Array(all.collect())
+        };
+        let parts = ["Fake/", "FakePot", ".engine", "Fake/"];
+        let root = [
+            (field::PATH_LIST, strings(&parts)),
+            (field::BIT_TABLE, Byml::BinaryData(Vec::new())),
+            (field::TAG_LIST, strings(&[])),
+        ];
+        let root = root.into_iter().map(|(k, v)| (k.get().into(), v));
+        let doc = BymlDoc {
+            root: Byml::Map(root.collect()),
+            endian: roead::Endian::Little,
+            version: 7,
+        };
+        assert!(Tags::parse(&doc.to_binary()).is_err());
+    }
 
     #[test]
     fn the_tag_table_reads_each_actors_tags() {
