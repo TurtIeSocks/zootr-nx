@@ -17,7 +17,7 @@ pub const GRANT: (&ActorName, &EntryName) = (
 pub const ACTOR: &Name = field::ACTOR;
 
 /// How many a `GRANT` adds, or takes when negative.
-pub const NUM: &str = "Num";
+pub const NUM: &Name = field::NUM;
 
 /// The param naming the GameData entry an event reads or sets.
 pub const GAME_DATA: &Name = field::GAME_DATA_NAME;
