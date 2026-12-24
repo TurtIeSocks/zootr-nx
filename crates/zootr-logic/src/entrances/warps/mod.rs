@@ -61,20 +61,7 @@ const fn song(pad: &'static Name, asks: &'static str, label: &'static str) -> So
 
 /// Where one warp song lands, for each age. Both share the spot, which the
 /// song's flow passes once.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Landing {
-    pub child: Start,
-    pub adult: Start,
-}
-
-impl Landing {
-    pub fn of(&self, era: Era) -> &Start {
-        match era {
-            Era::Child => &self.child,
-            Era::Adult => &self.adult,
-        }
-    }
-}
+pub type Landing = Spawns;
 
 /// Each rolled warp song, by its pad's spot (`ForestMinuet`), and each
 /// rolled owl, by its ride's word. One left out lands where it always does.
