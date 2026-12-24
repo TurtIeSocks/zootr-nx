@@ -74,6 +74,7 @@ pub(super) fn only_call(flow: &Flowchart, entry: &str, item: Option<&ItemName>) 
     flows::one(flow, calls, format_args!("calls to {POUCH}::{entry}"))
 }
 
+/// Rename the flow's one grant and its one window to `item`.
 pub(super) fn in_place(flow: &mut Flowchart, item: &ItemName) -> Result<()> {
     let grant = only(flow, GRANT)?;
     flows::set(

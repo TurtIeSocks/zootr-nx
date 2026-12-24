@@ -1,5 +1,5 @@
-//! A giver's line naming his vanilla item, said before he hands over a dealt
-//! one: a copy of the line names the dealt item instead.
+//! Lines naming a check's vanilla item, said where a dealt one is offered or
+//! handed over: a copy of each names the dealt item instead.
 
 mod table;
 
@@ -127,8 +127,8 @@ pub(super) fn said(flow: &Flowchart, label: &Name) -> Result<u16> {
     flows::one(flow, talks, format_args!("talks saying {label}"))
 }
 
-/// The copies the dealt gifts' lines need, one message file each: one
-/// naming each item the gift can give, every level of a chain by level.
+/// The copies the dealt lines need: one entry per dealt line, of a gift or a
+/// check, naming each item it can give, every level of a chain by level.
 pub fn lines(drops: &HashMap<u64, Drop>, progressive: progressive::Lines) -> Vec<Lines<'_>> {
     dealt(drops)
         .map(|d| {
@@ -163,7 +163,7 @@ pub fn lines(drops: &HashMap<u64, Drop>, progressive: progressive::Lines) -> Vec
         .collect()
 }
 
-/// Point every dealt gift's talk at its line's copy.
+/// Point every dealt line's talks and sales at its copy.
 pub(super) fn retalk(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
