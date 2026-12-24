@@ -75,6 +75,11 @@ pub fn cell_actor(item: &ItemName) -> Option<&'static ItemName> {
     gear.or_else(|| grid_actor(item))
 }
 
+/// The grid actor `item` gives, or `item` when the pool names it the same.
+pub fn cell_name(item: &ItemName) -> &ItemName {
+    cell_actor(item).unwrap_or(item)
+}
+
 /// One grant in the opening.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Grant {

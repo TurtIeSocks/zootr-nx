@@ -507,7 +507,7 @@ fn bags(items: &[Grant]) -> Vec<&ItemName> {
 
 mod grants;
 mod words;
-pub use grants::{Grant, cell_actor, chest_item, granted, grid_actor};
+pub use grants::{Grant, cell_actor, cell_name, chest_item, granted, grid_actor};
 pub use words::item_of;
 pub use words::{
     BARRED, Given, NotAnItem, given, parse, seed_gives, startable, ungiven, word_list,

@@ -363,7 +363,7 @@ pub fn with_ours(romfs: &Romfs) -> Result<GameData> {
 pub fn kept_as<'a>(gd: &GameData, actor: &'a ItemName) -> &'a ItemName {
     match has_flag(gd, actor) {
         true => actor,
-        false => crate::starting::cell_actor(actor).unwrap_or(actor),
+        false => crate::starting::cell_name(actor),
     }
 }
 

@@ -36,7 +36,7 @@ pub fn icons() -> impl Iterator<Item = &'static str> {
 /// it fills, a dungeon's copy taking its kind's. None for what the grid
 /// doesn't draw.
 pub fn art(actor: &ItemName) -> Option<(&'static str, Glyph)> {
-    let actor = crate::starting::cell_actor(actor).unwrap_or(actor);
+    let actor = crate::starting::cell_name(actor);
     let dungeon = match actor {
         a if keys::is_small(a) => Some(keys::SMALL),
         a if keys::is_boss(a) => Some(keys::BOSS),
@@ -66,7 +66,7 @@ fn own_cell(actor: &ItemName) -> Option<(usize, &'static Slot)> {
 /// compass or silver rupee) is in Dungeons, a bottle in the first
 /// bottle's cell. None for what the page doesn't show (rupees, ammo).
 pub fn place(actor: &ItemName) -> Option<(Section, usize)> {
-    let actor = crate::starting::cell_actor(actor).unwrap_or(actor);
+    let actor = crate::starting::cell_name(actor);
     let dungeon = keys::is_small(actor)
         || keys::is_boss(actor)
         || crate::map_copies::template(actor).is_some()
