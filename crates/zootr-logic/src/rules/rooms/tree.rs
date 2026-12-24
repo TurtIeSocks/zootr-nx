@@ -17,6 +17,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::RoomFile;
+use super::layer::overlay;
 use super::spots::Top;
 use crate::logic::regions::bare_map;
 use crate::rules::data::{Lines, Origin};
@@ -527,7 +528,8 @@ fn room_number(name: &str) -> Option<u32> {
 }
 
 /// The rooms in `files`, any standard files a report or a person names,
-/// merged by leaf folder: each with the name of the place it's in.
+/// merged by leaf folder, the links and checks of yours laid over the
+/// derived ones: each with the name of the place it's in.
 pub fn rooms_in(files: &[(String, String)]) -> Result<Vec<(String, RoomFile)>> {
     let mut leaves: BTreeMap<String, Vec<File>> = BTreeMap::new();
     for (path, text) in files {
@@ -541,7 +543,12 @@ pub fn rooms_in(files: &[(String, String)]) -> Result<Vec<(String, RoomFile)>> {
     for (dir, files) in leaves {
         let dir = dir.as_str();
         let name = paths::file_name(dir);
-        let (_, mut file) = room(room_number(name), &files)?;
+        let (derived, yours): (Vec<File>, Vec<File>) =
+            files.into_iter().partition(|f| is_baseline(f.0));
+        let (_, mut file) = room(room_number(name), &derived)?;
+        let (_, yours) = room(Some(file.room), &yours)?;
+        overlay(&mut file.link, yours.link)?;
+        overlay(&mut file.check, yours.check)?;
         file.name = room_name(dir, None);
         let place = match dir.split_once(AREAS) {
             Some((_, rest)) => rest.split('/').next().unwrap_or(rest),
@@ -713,5 +720,21 @@ pub(in crate::rules) mod tests {
             ("fake-hall", 3, "Fake")
         );
         assert_eq!(room.link.len(), 1);
+    }
+
+    #[test]
+    fn an_entry_of_yours_takes_its_derived_ones_place() {
+        let link = "[[link]]\nto = 4\nneeds = \"always\"\nvia = \"walk\"\nwhy = \"x\"\n";
+        let file =
+            |name: &str, text: String| (format!("x/areas/fake-hall/room-03-fake/{name}"), text);
+        let files = [
+            file("links.derived.toml", link.to_owned()),
+            file("spots.derived.toml", String::new()),
+            file("links.toml", format!("{link}off = true\n")),
+        ];
+        let rooms = rooms_in(&files).unwrap();
+        let links = &rooms[0].1.link;
+        assert_eq!(links.len(), 1);
+        assert!(links[0].off);
     }
 }

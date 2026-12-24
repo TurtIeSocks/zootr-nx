@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Entry, Link, MAIN, RoomFile, Via};
+use super::{Link, MAIN, RoomFile, Via};
 use crate::rules::rooms::Key;
 
 /// A room's part.
@@ -35,19 +35,8 @@ pub fn gated(rooms: &[RoomFile], closed: impl Fn(&Link) -> bool) -> Gated {
     let exits: BTreeSet<Node> = (rooms.iter())
         .flat_map(|r| r.exit.iter().map(move |e| node(r, e.part)))
         .collect();
-    // [`super::tree::rooms_in`] lays nothing over anything, so an `off`
-    // entry of yours sits beside the derived link it switches off.
-    let off: BTreeSet<(u32, String)> = (rooms.iter())
-        .flat_map(|r| (r.link.iter().filter(|l| l.off)).map(|l| (r.room, l.key())))
-        .collect();
-    let on = |room: u32, l: &Link| {
-        let mut keys = std::iter::once(l.key()).chain(l.loose());
-        !keys.any(|k| off.contains(&(room, k)))
-    };
     let all: Vec<(Node, &Link)> = (rooms.iter())
-        .flat_map(|r| {
-            (r.link.iter().filter(move |l| on(r.room, l))).map(move |l| ((r.room, l.from), l))
-        })
+        .flat_map(|r| (r.link.iter().filter(|l| !l.off)).map(move |l| ((r.room, l.from), l)))
         .collect();
     let open: Vec<(Node, &Link)> = all.iter().copied().filter(|(_, l)| !closed(l)).collect();
     let all_reach = reach(&starts, &all);
@@ -270,19 +259,13 @@ part = "c"
         assert!(g.stuck.is_empty(), "{g:?}");
     }
 
-    /// Alone, or one of yours beside the derived link it switches off:
-    /// `rooms_in` lays neither over the other.
     #[test]
     fn a_link_switched_off_is_no_way_through() {
-        let alone = ROOM.replace("via = \"jump\"", "via = \"jump\"\noff = true");
-        let beside = ROOM.to_owned()
-            + "\n[[link]]\nfrom = \"b\"\nto = \"c\"\nneeds = \"always\"\nvia = \"jump\"\noff = true\nwhy = \"x\"\n";
-        for text in [alone, beside] {
-            let g = gated(&[room(&text)], |_| false);
-            assert!(g.closed.is_empty() && g.checks.is_empty(), "{g:?}");
-            let shut = gated(&[room(&text)], real_jump);
-            assert!(shut.checks.is_empty() && shut.closed.is_empty(), "{shut:?}");
-        }
+        let off = ROOM.replace("via = \"jump\"", "via = \"jump\"\noff = true");
+        let g = gated(&[room(&off)], |_| false);
+        assert!(g.closed.is_empty() && g.checks.is_empty(), "{g:?}");
+        let shut = gated(&[room(&off)], real_jump);
+        assert!(shut.checks.is_empty() && shut.closed.is_empty(), "{shut:?}");
     }
 
     #[test]
