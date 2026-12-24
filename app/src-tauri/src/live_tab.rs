@@ -82,7 +82,12 @@ impl Live {
             .map(|(_, gd)| gd.clone())
     }
 
-    /// The target the watch follows: the one game whose changes come in.
+    /// The target whose game is being recorded, if one is.
+    pub(crate) fn recorded(&self) -> Option<String> {
+        self.hub.recorded()
+    }
+
+    /// The target the watch follows: the one it records next.
     pub(crate) fn watched(&self) -> anyhow::Result<Target> {
         let run = crate::lock_kept(&self.open).clone();
         let runs = run.as_ref().map(|_| Runs::load()).transpose()?;

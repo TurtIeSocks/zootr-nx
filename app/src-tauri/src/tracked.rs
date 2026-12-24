@@ -54,11 +54,13 @@ pub(crate) fn tracked(
     )
 }
 
-/// Whether a target's game runs and is the one watched. A second game's
-/// changes never come in, so its run reads its last save, and the watched
-/// game's never land on it.
+/// Whether a target's game runs and is the one watched: the one being
+/// recorded, whichever run is open since, else the one the watch follows. A
+/// second game's changes never come in, so its run reads its last save, and
+/// the watched game's never land on it.
 fn watched_running(app: &AppHandle) -> impl Fn(&Target) -> bool {
-    let watched = app.state::<Live>().watched().ok().map(|t| t.name);
+    let live = app.state::<Live>();
+    let watched = (live.recorded()).or_else(|| live.watched().ok().map(|t| t.name));
     move |target| watched.as_ref() == Some(&target.name) && crate::running::running(target)
 }
 

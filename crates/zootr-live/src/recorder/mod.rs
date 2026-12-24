@@ -213,6 +213,8 @@ pub struct Hub {
     emit: Box<dyn Fn(&Numbered) + Send + Sync>,
     attach: Box<dyn Fn(&Baseline) + Send + Sync>,
     asks: Mutex<Vec<Ask>>,
+    /// The target whose game a session records.
+    recorded: Mutex<Option<String>>,
 }
 
 impl Hub {
@@ -227,7 +229,19 @@ impl Hub {
             emit: Box::new(emit),
             attach: Box::new(attach),
             asks: Mutex::default(),
+            recorded: Mutex::default(),
         })
+    }
+
+    /// The target whose game is being recorded, from just before its
+    /// values are handed on until its session ends.
+    pub fn recorded(&self) -> Option<String> {
+        self.recorded.lock().unwrap().clone()
+    }
+
+    /// A session of `target`'s game starts.
+    fn records(&self, target: &str) {
+        *self.recorded.lock().unwrap() = Some(target.to_owned());
     }
 
     /// Hands on what a live session found set as it attached, which no
@@ -243,6 +257,9 @@ impl Hub {
     }
 
     pub fn send(&self, event: Event) {
+        if matches!(event, Event::Ended { .. }) {
+            *self.recorded.lock().unwrap() = None;
+        }
         self.with(|b| b.push(event));
     }
 
@@ -648,6 +665,21 @@ mod tests {
         let asks = hub.asks();
         assert_eq!(asks(), [Ask::Mark("door".into())]);
         assert!(asks().is_empty());
+    }
+
+    #[test]
+    fn the_hub_names_the_recorded_target_until_its_session_ends() {
+        let hub = Hub::new(|_| {}, |_| {});
+        assert_eq!(hub.recorded(), None);
+        hub.records("FakeTarget");
+        hub.send(Event::Marked {
+            at: 1,
+            text: "door".into(),
+        });
+        assert_eq!(hub.recorded().as_deref(), Some("FakeTarget"));
+        let reason = "gone".into();
+        hub.send(Event::Ended { reason });
+        assert_eq!(hub.recorded(), None);
     }
 
     #[test]

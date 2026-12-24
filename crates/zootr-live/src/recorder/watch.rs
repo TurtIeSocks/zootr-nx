@@ -139,6 +139,7 @@ impl Watch {
                         let ended = rec.as_ref().is_some_and(Recorder::finished);
                         let attach = || decide(Game::attach(&t).and_then(Poll::new), saves(&t));
                         if let Some((pick, reason)) = phase.tick(t.running(), ended, attach) {
+                            hub.records(&t.name);
                             if let Pick::Live(poll) = &pick {
                                 hub.attached(&poll.baseline());
                             }
