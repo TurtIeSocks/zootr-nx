@@ -105,6 +105,8 @@ impl Layout {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
 
     const LIKE: &str = "like = \"kakariko-village-child\"\n";
@@ -146,6 +148,33 @@ mod tests {
             let spots = lights.clone().filter(|l| matches!(l, Light::Spot(_)));
             assert!(lights.clone().count() < 200, "{name}");
             assert!(spots.count() > 100, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_buildings_lights_shine_at_it() {
+        // One that shines away from its building stands inside it, and lights
+        // up a room.
+        let child = Layout::read("kakariko-village-child").unwrap();
+        fn building(s: &Line) -> Option<&str> {
+            let (whose, _) = s.name.split_once(", ")?;
+            let built = ["House", "Cow shed", "Cucco hut"];
+            built.iter().any(|b| whose.starts_with(b)).then_some(whose)
+        }
+        let whose: BTreeSet<_> = child.strings.iter().filter_map(building).collect();
+        assert_eq!(whose.len(), 8);
+        for whose in whose {
+            let own = || child.strings.iter().filter(|s| building(s) == Some(whose));
+            let (lo, hi) = bounds(own().flat_map(|s| s.points.iter().copied()));
+            let middle = scale(add(lo, hi), 0.5);
+            for light in own().flat_map(|s| &s.lights) {
+                let Light::Spot([x, _, z, longitude, _]) = *light else {
+                    continue;
+                };
+                let (sin, cos) = longitude.to_radians().sin_cos();
+                let toward = -sin * (middle[0] - x) - cos * (middle[2] - z);
+                assert!(toward > 0.0, "{whose}: {light:?} shines away from it");
+            }
         }
     }
 }
