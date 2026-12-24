@@ -21,7 +21,7 @@ What changed in each release of zootr-nx, newest first. Releases before
 - Refuse a save write wherever a game plays the save
 - The save editor refuses a write as the command line does
 - A run stays put while a game has its save open
-- A name under four letters reads as its text
+- Making a seed with ice traps on no longer crashes
 - Child Link needs the Goron Bracelet to enter Dodongo's Cavern
 - An adult on the crater floor needs the Goron Tunic
 - A tree of logic files goes by the names in it
