@@ -1,18 +1,15 @@
 //! The fewest items Link must still find to get each check, from what he
 //! holds: the Checks tab's "Needs N".
 //!
-//! Each place, source and check carries the smallest item set found so
-//! far that gets Link there, the start's empty. Crossing an edge, or
-//! meeting a source's or a check's rule, adds the cheapest alternative's
-//! missing items to the set at its start. A node that gets a smaller set
-//! takes it and passes it on, until nothing changes. It's the fewest along
-//! the paths found, not a proven minimum: two branches that each need
-//! their own items may count a shared one once per branch.
+//! The shared search, keeping one set a node. It's the fewest along the paths
+//! found, not a proven minimum: two branches that each need their own
+//! items may count a shared one once per branch.
 
 use std::collections::{HashMap, HashSet};
 
 use zootr_game::world::Era;
 
+use super::search::Search;
 use super::*;
 use crate::lang::flag_hash;
 
@@ -39,6 +36,25 @@ impl Rule {
         }
     }
 
+    /// Into `out`, the sources it asks for a flag or an item they give.
+    fn asks(
+        &self,
+        by_flag: &HashMap<u32, Vec<usize>>,
+        by_item: &[Vec<usize>],
+        out: &mut Vec<usize>,
+    ) {
+        match self {
+            Rule::Flag(Some(h)) => out.extend(by_flag.get(h).into_iter().flatten()),
+            Rule::Items(actors, _) => {
+                out.extend(actors.iter().flat_map(|&a| &by_item[a as usize]));
+            }
+            Rule::All(rules) | Rule::Any(rules) => {
+                rules.iter().for_each(|r| r.asks(by_flag, by_item, out));
+            }
+            _ => {}
+        }
+    }
+
     /// Each actor as `class` counts it.
     fn classed(&mut self, class: &[u16]) {
         match self {
@@ -53,42 +69,6 @@ impl Rule {
     }
 }
 
-/// Items still to find, by actor, with how many copies, sorted by actor.
-pub(super) type Set = Vec<(u16, u32)>;
-
-pub(super) fn size(s: &Set) -> u32 {
-    s.iter().map(|(_, n)| n).sum()
-}
-
-pub(super) fn copies(s: &Set, a: u16) -> u32 {
-    s.binary_search_by_key(&a, |(b, _)| *b)
-        .map_or(0, |i| s[i].1)
-}
-
-pub(super) fn add(s: &mut Set, a: u16, n: u32) {
-    match s.binary_search_by_key(&a, |(b, _)| *b) {
-        Ok(i) => s[i].1 += n,
-        Err(i) => s.insert(i, (a, n)),
-    }
-}
-
-/// Both sets at once: each actor's larger count.
-pub(super) fn merge(a: &Set, b: &Set) -> Set {
-    let mut out = a.clone();
-    for &(x, n) in b {
-        let have = copies(&out, x);
-        if n > have {
-            add(&mut out, x, n - have);
-        }
-    }
-    out
-}
-
-/// Whether `new` beats what a node holds.
-fn smaller(new: &Set, old: Option<&Set>) -> bool {
-    old.is_none_or(|o| size(new) < size(o))
-}
-
 /// The world's rules, read once for counting.
 pub struct Fewest {
     /// Each item actor, then each flag a source sets, which only a source
@@ -101,6 +81,10 @@ pub struct Fewest {
     pub(super) by_flag: HashMap<u32, Vec<usize>>,
     /// The sources that give each actor, by its number.
     pub(super) by_item: Vec<Vec<usize>>,
+    /// The sources each edge's rule asks, for a flag or an item they give.
+    pub(super) edge_asks: Vec<Vec<usize>>,
+    /// The sources each source's rule asks, as [`Self::edge_asks`].
+    pub(super) source_asks: Vec<Vec<usize>>,
     /// The actor each counts as: itself, or with [`Fewest::classed`] the
     /// first of the actors rules count between them.
     class: Vec<u16>,
@@ -137,9 +121,24 @@ impl Fewest {
                 }
             }
         }
+        let edges: Vec<Rule> = world.edges.iter().map(|e| rule(&e.need)).collect();
+        let sources: Vec<Rule> = world.sources.iter().map(|s| rule(&s.need)).collect();
+        let asked = |rules: &[Rule]| {
+            (rules.iter())
+                .map(|r| {
+                    let mut out = Vec::new();
+                    r.asks(&by_flag, &by_item, &mut out);
+                    out.sort_unstable();
+                    out.dedup();
+                    out
+                })
+                .collect()
+        };
         Self {
-            edges: world.edges.iter().map(|e| rule(&e.need)).collect(),
-            sources: world.sources.iter().map(|s| rule(&s.need)).collect(),
+            edge_asks: asked(&edges),
+            source_asks: asked(&sources),
+            edges,
+            sources,
             locations: world.locations.iter().map(|l| rule(&l.need)).collect(),
             class: (0..names.len() as u16).collect(),
             names,
@@ -193,6 +192,8 @@ impl Fewest {
                 *c = a as u16;
             }
         }
+        // The sources each rule asks stay the same: a rule asking a joined
+        // group asks all of it.
         let class = &self.class;
         for r in self
             .edges
@@ -246,37 +247,11 @@ impl Fewest {
         pool: &HashMap<&str, u32>,
         withheld: &dyn Fn(&Source) -> bool,
     ) -> HashMap<u64, Vec<String>> {
-        let number = |s: &Source| self.names.iter().position(|n| *n == s.item);
-        let mut run = Run {
-            fewest: self,
-            held: self.held(have),
-            pool: self.pool(pool),
-            withheld: (world.sources.iter())
-                .map(|s| withheld(s).then(|| number(s)).flatten().map(|a| a as u16))
-                .collect(),
-            flags: have.flags().iter().filter_map(|f| flag_hash(f)).collect(),
-            places: vec![None; world.places.len()],
-            sources: vec![None; world.sources.len()],
-        };
-        run.places[world.start] = Some(Set::new());
-        run.settle(world);
-        let mut out: HashMap<u64, Set> = HashMap::new();
-        for (l, rule) in world.locations.iter().zip(&self.locations) {
-            let era = world.places[l.place].1;
-            let Some(base) = &run.places[l.place] else {
-                continue;
-            };
-            let Some(set) = run.cost(rule, era, base) else {
-                continue;
-            };
-            if smaller(&set, out.get(&l.hash)) {
-                out.insert(l.hash, set);
-            }
-        }
-        (out.into_iter())
-            .map(|(h, set)| {
-                let names = set
-                    .iter()
+        let mut search = Search::new(world, self, have, pool, withheld, 1);
+        search.settle(world, self, &[world.start], &|_| true);
+        (search.found(world, self, |_| true).into_iter())
+            .map(|(h, sets)| {
+                let names = (sets.iter().flatten())
                     .flat_map(|&(a, n)| std::iter::repeat_n(self.name(a), n as usize));
                 (h, names.collect())
             })
@@ -330,144 +305,6 @@ fn compile(need: &Need, index: &HashMap<&str, u16>) -> Rule {
     }
 }
 
-/// One count: what Link holds, and each node's set so far.
-struct Run<'a> {
-    fewest: &'a Fewest,
-    /// Copies held, by actor.
-    held: Vec<u32>,
-    /// Copies there are to find, by actor.
-    pool: Vec<u32>,
-    /// By source, what it gives when it's held back, by its number in
-    /// [`Fewest::names`]: reaching it still leaves that to get or do.
-    withheld: Vec<Option<u16>>,
-    flags: HashSet<u32>,
-    places: Vec<Option<Set>>,
-    sources: Vec<Option<Set>>,
-}
-
-impl Run<'_> {
-    /// Passes sets along edges and into sources until none gets smaller.
-    fn settle(&mut self, world: &Graph) {
-        let f = self.fewest;
-        loop {
-            let mut changed = false;
-            let mut era_best: [Option<Set>; 2] = [None, None];
-            for (p, set) in self.places.iter().enumerate() {
-                let Some(set) = set else { continue };
-                let best = &mut era_best[world.places[p].1 as usize];
-                if smaller(set, best.as_ref()) {
-                    *best = Some(set.clone());
-                }
-            }
-            for (e, rule) in world.edges.iter().zip(&f.edges) {
-                let (base, era) = match e.from {
-                    Some(from) => (&self.places[from], world.places[from].1),
-                    None => {
-                        let era = world.places[e.to].1;
-                        (&era_best[era as usize], era)
-                    }
-                };
-                let Some(set) = base.as_ref().and_then(|b| self.cost(rule, era, b)) else {
-                    continue;
-                };
-                if smaller(&set, self.places[e.to].as_ref()) {
-                    self.places[e.to] = Some(set);
-                    changed = true;
-                }
-            }
-            for (i, s) in world.sources.iter().enumerate() {
-                for &p in &s.places {
-                    let era = world.places[p].1;
-                    let Some(base) = &self.places[p] else {
-                        continue;
-                    };
-                    let Some(mut set) = self.cost(&f.sources[i], era, base) else {
-                        continue;
-                    };
-                    if let Some(a) = self.withheld[i] {
-                        set = merge(&set, &vec![(a, 1)]);
-                    }
-                    if smaller(&set, self.sources[i].as_ref()) {
-                        self.sources[i] = Some(set);
-                        changed = true;
-                    }
-                }
-            }
-            if !changed {
-                break;
-            }
-        }
-    }
-
-    /// `base` plus what `rule` still lacks in `era`, taking the cheapest
-    /// way. `None` when nothing meets it yet.
-    fn cost(&self, rule: &Rule, era: Era, base: &Set) -> Option<Set> {
-        match rule {
-            Rule::Always => Some(base.clone()),
-            Rule::Never | Rule::Flag(None) => None,
-            Rule::Era(e) => (*e == era).then(|| base.clone()),
-            Rule::Flag(Some(h)) if self.flags.contains(h) => Some(base.clone()),
-            Rule::Flag(Some(h)) => (self.fewest.by_flag.get(h)?.iter())
-                .filter_map(|&s| self.sources[s].as_ref())
-                .map(|s| merge(base, s))
-                .min_by_key(size),
-            Rule::Items(actors, count) => self.items(actors, *count, base),
-            Rule::All(rules) => {
-                let mut set = base.clone();
-                for r in rules {
-                    set = self.cost(r, era, &set)?;
-                }
-                Some(set)
-            }
-            Rule::Any(rules) => (rules.iter())
-                .filter_map(|r| self.cost(r, era, base))
-                .min_by_key(size),
-        }
-    }
-
-    /// `base` plus the copies of `actors` it lacks to make `count`: found,
-    /// or from the cheapest sources that give them.
-    fn items(&self, actors: &[u16], count: u32, base: &Set) -> Option<Set> {
-        let got: u32 = (actors.iter())
-            .map(|&a| self.held[a as usize].saturating_add(copies(base, a)))
-            .fold(0, u32::saturating_add);
-        if got >= count {
-            return Some(base.clone());
-        }
-        let missing = count - got;
-        let found = |mut set: Set, mut need: u32| {
-            for &a in actors {
-                let room = self.pool[a as usize].saturating_sub(copies(&set, a));
-                let take = room.min(need);
-                if take > 0 {
-                    add(&mut set, a, take);
-                    need -= take;
-                }
-            }
-            (need == 0).then_some(set)
-        };
-        let mut best = found(base.clone(), missing);
-        // A source already reached is in what Link holds.
-        let mut given: Vec<&Set> = (actors.iter())
-            .flat_map(|&a| &self.fewest.by_item[a as usize])
-            .filter_map(|&s| self.sources[s].as_ref())
-            .filter(|s| !s.is_empty())
-            .collect();
-        given.sort_by_key(|s| size(s));
-        let mut set = base.clone();
-        for (k, s) in given.into_iter().take(missing as usize).enumerate() {
-            set = merge(&set, s);
-            let Some(with) = found(set.clone(), missing - k as u32 - 1) else {
-                continue;
-            };
-            if smaller(&with, best.as_ref()) {
-                best = Some(with);
-            }
-        }
-        best
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -507,6 +344,17 @@ mod tests {
         assert_eq!(count(&world, &have, &[])[&1], [B]);
     }
 
+    /// Which way a tie names is the rules' order, on the way in too.
+    #[test]
+    fn a_tie_names_the_way_listed_first() {
+        let world = hill(
+            Need::Any(vec![item(C), item(A)]),
+            vec![at(1, 1, Need::Any(vec![item(B), item(A)]))],
+            vec![],
+        );
+        assert_eq!(count(&world, &Have::default(), &[])[&1], [B, C]);
+    }
+
     #[test]
     fn a_flag_costs_what_its_source_does() {
         let world = hill(
@@ -530,6 +378,49 @@ mod tests {
             [E],
             "a copy in the pool to find"
         );
+    }
+
+    /// The cave's own key would cost nothing more, but the hill's is the
+    /// cheaper way to a key. The number stays what the tracker has shown.
+    #[test]
+    fn a_missing_item_comes_from_its_cheapest_source() {
+        let world = hill(
+            Need::All(vec![item(A), item(B)]),
+            vec![at(1, 1, item(K))],
+            vec![
+                source(1, K, Gives::Item, Need::Always),
+                source(0, K, Gives::Item, item(C)),
+            ],
+        );
+        let found = count(&world, &Have::default(), &[(K, 0)]);
+        assert_eq!(found[&1], [A, B, C]);
+    }
+
+    /// The loft is as cheap by the warp, once an adult is anywhere, but the
+    /// way by the cave has B on it, which the check asks too. That way
+    /// wins the tie only by crossing both its edges in one pass.
+    #[test]
+    fn a_way_found_in_a_pass_goes_on_in_the_same_pass() {
+        let world = Graph {
+            places: vec![
+                ("FakeHill_Child".into(), Era::Child),
+                ("FakeCave_Child".into(), Era::Child),
+                ("FakeHill_Adult".into(), Era::Adult),
+                ("FakeLoft_Adult".into(), Era::Adult),
+            ],
+            edges: vec![
+                edge(2, 1, item(B)),
+                edge(1, 3, Need::Always),
+                edge(0, 2, Need::Always),
+                Edge {
+                    from: None,
+                    ..edge(0, 3, item(C))
+                },
+            ],
+            locations: vec![at(1, 3, item(B))],
+            ..Default::default()
+        };
+        assert_eq!(count(&world, &Have::default(), &[])[&1], [B]);
     }
 
     /// An event Link reaches but hasn't done: the tracker holds its source
