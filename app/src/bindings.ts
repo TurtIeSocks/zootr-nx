@@ -425,6 +425,12 @@ export const commands = {
 	 */
 	devLogic: () => typedError<DevLogic, string>(__TAURI_INVOKE("dev_logic")),
 	/**
+	 *  Looks at the logic files on disk for the calling window from now on,
+	 *  or no more. While any window asks, a change to them sends
+	 *  [`DevLogicChanged`].
+	 */
+	devLogicWatch: (on: boolean) => __TAURI_INVOKE<void>("dev_logic_watch", { on }),
+	/**
 	 *  Check `hash`'s card: its waterfall and what the code adds on History
 	 *  seed `seed`, the open run's.
 	 */
@@ -690,6 +696,7 @@ export const events = {
 	appLog: makeEvent<AppLogEvent, AppLogEvent>("app-log"),
 	arranging: makeEvent<Arranging, Arranging>("arranging"),
 	checksEvent: makeEvent<ChecksEvent, ChecksEvent>("checks-event"),
+	devLogicChanged: makeEvent<DevLogicChanged, DevLogicChanged>("dev-logic-changed"),
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
 	drawerCard: makeEvent<DrawerCard, DrawerCard>("drawer-card"),
 	gameFrame: makeEvent<GameFrame, GameFrame>("game-frame"),
@@ -1326,6 +1333,9 @@ export type DevLogic = {
 	/**  Up by one each time new logic loads, so a card reads again. */
 	version: number,
 };
+
+/**  The logic files on disk changed: time to read them again. */
+export type DevLogicChanged = null;
 
 /**  A live actor a placement made, for the panel's Live actors. */
 export type DevNear = {

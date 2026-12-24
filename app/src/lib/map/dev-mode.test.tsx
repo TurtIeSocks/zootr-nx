@@ -72,6 +72,7 @@ vi.mock("@/bindings", async () => {
   const ok = (data: unknown) => Promise.resolve({ status: "ok", data });
   return {
     commands: {
+      devLogicWatch: async () => {},
       devWarpCheck: (hash: string, spot: string) => {
         warps.checks.push(`${hash} ${spot}`);
         return warps.answer ?? ok("sent, then warped beside it");
@@ -125,7 +126,7 @@ vi.mock("@/bindings", async () => {
           data: { steps: [], ages: [] },
         }),
     },
-    events: {},
+    events: { devLogicChanged: { listen: async () => () => {} } },
   };
 });
 

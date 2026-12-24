@@ -18,6 +18,7 @@ vi.mock("@/bindings", () => ({
     }),
     devMapParts: async () => ({ status: "ok", data: [] }),
     devShortcuts: async () => ({ status: "ok", data: [] }),
+    devLogicWatch: async () => {},
     devLogic: async () =>
       logic.fail
         ? { status: "error", error: "broken" }
@@ -26,7 +27,7 @@ vi.mock("@/bindings", () => ({
             data: { disk: true, error: null, rules: {}, version: 1 },
           },
   },
-  events: {},
+  events: { devLogicChanged: { listen: async () => () => {} } },
 }));
 
 import { state } from "@/features/map-view/fixture";

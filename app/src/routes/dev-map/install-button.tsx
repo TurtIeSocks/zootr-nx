@@ -20,7 +20,7 @@ export function InstallButton() {
       size="sm"
       variant="secondary"
       why={why}
-      tip="Installs this seed with the built-in logic, not the logic files on disk"
+      tip="Installs this seed with the logic the app started with, not the logic files as they are now"
       onClick={() => void install()}
     >
       <Download />

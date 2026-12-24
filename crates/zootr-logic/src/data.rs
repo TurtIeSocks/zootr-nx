@@ -5,7 +5,8 @@
 //! every entry it loads keeps its [`Origin`].
 
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use anyhow::{Context, Result};
 
@@ -43,17 +44,37 @@ pub fn built_in(path: &str) -> &'static str {
         .unwrap_or_else(|| panic!("{path} isn't under the data root"))
 }
 
-/// Every data file under `dir` as it is on disk now, by its path there,
-/// in the order the build lists them.
-pub fn read(dir: &Path) -> Result<Vec<(String, String)>> {
+/// Every data file's path under `dir`, in the order the build lists them.
+fn paths(dir: &Path) -> Result<Vec<PathBuf>> {
     let mut paths = Vec::new();
     walk::tomls(dir, &mut paths).with_context(|| dir.display().to_string())?;
     paths.sort();
-    (paths.into_iter())
+    Ok(paths)
+}
+
+/// Every data file under `dir` as it is on disk now, by its path there,
+/// in the order the build lists them.
+pub fn read(dir: &Path) -> Result<Vec<(String, String)>> {
+    (paths(dir)?.into_iter())
         .map(|p| {
             let rel = walk::rel(dir, &p)?;
             let text = std::fs::read_to_string(&p).with_context(|| p.display().to_string())?;
             Ok((rel, text))
+        })
+        .collect()
+}
+
+/// A data file as [`look`] sees it: its path, its size, and when it was
+/// last written.
+pub type Seen = (PathBuf, u64, SystemTime);
+
+/// Every data file under `dir` without its text. Two looks differ once a
+/// file changed, came or went.
+pub fn look(dir: &Path) -> Result<Vec<Seen>> {
+    (paths(dir)?.into_iter())
+        .map(|p| {
+            let file = std::fs::metadata(&p).with_context(|| p.display().to_string())?;
+            Ok((p, file.len(), file.modified()?))
         })
         .collect()
 }
@@ -208,6 +229,30 @@ mod tests {
         std::fs::write(dir.join("actors/a.toml"), "x = 1").unwrap();
         let got = read(&dir).unwrap();
         assert_eq!(got, [("actors/a.toml".to_owned(), "x = 1".to_owned())]);
+    }
+
+    #[test]
+    fn a_look_tells_a_file_changed_added_or_removed() {
+        let dir = scratch::dir("zootr-data-look");
+        std::fs::create_dir_all(dir.join("actors")).unwrap();
+        let (a, b) = (dir.join("a.toml"), dir.join("actors/b.toml"));
+        std::fs::write(&a, "x = 1").unwrap();
+        let first = look(&dir).unwrap();
+        assert_eq!(look(&dir).unwrap(), first, "nothing changed");
+        std::fs::write(dir.join("notes.txt"), "not data").unwrap();
+        assert_eq!(look(&dir).unwrap(), first, "no data file changed");
+        // As long as it was, so only its time tells.
+        std::fs::write(&a, "x = 2").unwrap();
+        let later = first[0].2 + std::time::Duration::from_secs(1);
+        let file = std::fs::File::options().write(true).open(&a).unwrap();
+        file.set_modified(later).unwrap();
+        let changed = look(&dir).unwrap();
+        assert_ne!(changed, first);
+        std::fs::write(&b, "y = 1").unwrap();
+        let added = look(&dir).unwrap();
+        assert_ne!(added, changed);
+        std::fs::remove_file(&b).unwrap();
+        assert_eq!(look(&dir).unwrap(), changed);
     }
 
     #[test]

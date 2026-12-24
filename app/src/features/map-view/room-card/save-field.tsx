@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { useRefill } from "@/features/map-view/room-card/use-refill";
 import { useWrite } from "@/features/map-view/room-card/use-write";
 import { SubmitButton } from "@/features/map-view/submit-button";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,8 @@ export function SaveField({
 
   const [draft, setDraft] = useState(value);
 
+  const saved = useRefill(value, draft, setDraft);
+
   const next = draft.trim();
 
   return (
@@ -43,7 +46,10 @@ export function SaveField({
       className="mt-1 flex items-center gap-1"
       onSubmit={(e) => {
         e.preventDefault();
-        write(() => save(next));
+        write(async () => {
+          await save(next);
+          saved();
+        });
       }}
     >
       <Input

@@ -451,3 +451,119 @@ test("a zone's saved outline opens closed, its corners to drag", async () => {
   expect(outline()).toMatchObject({ zone: "b", closed: true });
   expect(outline()?.points).toHaveLength(3);
 });
+
+/** The hall with its link to the stair needing `needs`. */
+const needing = (needs: string): DevRooms => ({
+  ...ROOMS,
+  links: ROOMS.links.map((l, i) =>
+    i === 0 ? { ...l, line: { ...l.line, needs } } : l,
+  ),
+});
+
+test("what's typed in a rule stays when its files change on disk, and an untouched box follows them", async () => {
+  mock();
+  const store = panel(20);
+  card(store);
+  const box = () =>
+    screen.findByRole<HTMLInputElement>("textbox", {
+      name: `Needs of ${LINK}`,
+    });
+  const why = () =>
+    screen.findByRole<HTMLInputElement>("textbox", {
+      name: `Why: Needs of ${LINK}`,
+    });
+  const saved = (version: number, needs: string) => {
+    mock(needing(needs));
+    act(() => store.setState({ dev: panel(version).getState().dev }));
+  };
+  await box();
+  saved(21, "bow");
+  await waitFor(async () => expect((await box()).value).toBe("bow"));
+  fireEvent.change(await box(), { target: { value: "bow or hook" } });
+  fireEvent.change(await why(), { target: { value: "Fake guide" } });
+  const typing = await box();
+  saved(22, "hookshot");
+  await waitFor(() => expect(commands.devMapRooms).toHaveBeenCalledTimes(3));
+  await act(async () => {});
+  expect(await box()).toBe(typing);
+  expect(typing.value).toBe("bow or hook");
+  expect((await why()).value).toBe("Fake guide");
+});
+
+test("a rule saved shows as the file has it", async () => {
+  mock();
+  vi.spyOn(commands, "devChangeLink").mockImplementation(() => ok(null));
+  const reload = vi.fn();
+  const store = panel(23, reload);
+  card(store);
+  const needs = await screen.findByRole<HTMLInputElement>("textbox", {
+    name: `Needs of ${LINK}`,
+  });
+  fireEvent.change(needs, { target: { value: "bow  or hookshot" } });
+  const form = needs.closest("form");
+  if (!form) throw new Error("no form");
+  fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(reload).toHaveBeenCalled());
+  mock(needing("bow or hookshot"));
+  act(() => store.setState({ dev: panel(24).getState().dev }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole<HTMLInputElement>("textbox", {
+        name: `Needs of ${LINK}`,
+      }).value,
+    ).toBe("bow or hookshot"),
+  );
+});
+
+test("what's typed in a place not moved stays when its entry moves down the file", async () => {
+  const today = (line: number): DevRooms => ({
+    rooms: ROOMS.rooms.map((r) => ({ ...r, drawn: false })),
+    links: ROOMS.links.map((l) => ({
+      ...l,
+      line: { ...l.line, at: { ...l.line.at, line } },
+    })),
+  });
+  mock(today(1));
+  const store = panel(30);
+  card(store, "a");
+  const boxes = () =>
+    screen.findAllByRole<HTMLInputElement>("textbox", {
+      name: "Needs of the link",
+    });
+  const [box] = await boxes();
+  if (!box) throw new Error("no way in");
+  fireEvent.change(box, { target: { value: "bow or hook" } });
+  mock(today(9));
+  act(() => store.setState({ dev: panel(31).getState().dev }));
+  await waitFor(() => expect(commands.devMapRooms).toHaveBeenCalledTimes(2));
+  await act(async () => {});
+  expect((await boxes())[0]?.value).toBe("bow or hook");
+});
+
+/** The box of the name of the part a card shows. */
+const nameBox = () =>
+  screen.findByRole<HTMLInputElement>("textbox", { name: "Name of this part" });
+
+test("a part named in its file shows the name", async () => {
+  mock();
+  const store = panel(40);
+  card(store);
+  expect((await nameBox()).value).toBe("");
+  const [hall, ...others] = ROOMS.rooms;
+  if (!hall) throw new Error("no hall");
+  mock({
+    ...ROOMS,
+    rooms: [{ ...hall, part_name: "Fake Nave" }, ...others],
+  });
+  act(() => store.setState({ dev: panel(41).getState().dev }));
+  await waitFor(async () => expect((await nameBox()).value).toBe("Fake Nave"));
+});
+
+test("a name typed for one part isn't carried to the next", async () => {
+  mock();
+  const store = panel(42);
+  const { rerender } = card(store);
+  fireEvent.change(await nameBox(), { target: { value: "Fake Nave" } });
+  rerender(shown(store, "b"));
+  expect((await nameBox()).value).toBe("Fake Ledge");
+});

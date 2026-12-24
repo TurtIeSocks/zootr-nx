@@ -12,6 +12,7 @@ import {
   linksOutOf,
   partName,
   type RoomAt,
+  roomKey,
   useRooms,
 } from "@/features/map-view/rooms-data";
 import { call } from "@/lib/api";
@@ -70,7 +71,7 @@ export function RoomCard({ at, ...card }: RoomCardProps) {
               {room.drawn && " · moved"}
             </p>
             <SaveField
-              key={room.part_name ?? ""}
+              key={roomKey(at)}
               value={room.part_name ?? ""}
               label="Name of this part"
               placeholder="Name this part"
@@ -82,13 +83,14 @@ export function RoomCard({ at, ...card }: RoomCardProps) {
         )}
         {room?.drawn ? (
           <Editor
+            key={roomKey(at)}
             map={at.map}
             room={room}
             rooms={rooms.data.rooms}
             links={links}
           />
         ) : (
-          <Today at={at} room={room} links={links} />
+          <Today key={roomKey(at)} at={at} room={room} links={links} />
         )}
       </RequestProvider>
     </MapCard>

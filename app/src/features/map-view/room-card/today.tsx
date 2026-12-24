@@ -32,7 +32,7 @@ export function Today({ at, room, links }: TodayProps) {
       >
         {into.map((l) => (
           <LinkEdit
-            key={`${l.line.at.path}:${l.line.at.line}:${l.from_room}${l.from}:${l.line.needs}`}
+            key={`${l.leaf}:${l.from_room}${l.from}:${l.via}`}
             link={l}
           />
         ))}

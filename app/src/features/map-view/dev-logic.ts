@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { commands, type DevLogic } from "@/bindings";
-import { call, message } from "@/lib/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { commands, type DevLogic, events } from "@/bindings";
+import { listening } from "@/features/window-frame";
+import { call, keep, message } from "@/lib/api";
 
 /** What dev mode's logic read last, and why the read itself failed. */
 export interface DevLogicState {
@@ -13,30 +14,40 @@ export interface DevLogicRead extends DevLogicState {
   reload: () => void;
 }
 
+/** How many readers this window has. */
+let readers = 0;
+
+/** Has the app look at the files on disk while this window has a reader,
+ * until the returned stop. */
+function watching() {
+  if (readers++ === 0) void commands.devLogicWatch(true);
+  return () => {
+    if (--readers === 0) void commands.devLogicWatch(false);
+  };
+}
+
 /** Dev mode's logic, from the checkout on disk: read while `on`, and again
- * when the window gets focus back (after a save in the editor) and on ⌘R
- * (Ctrl+R). An answer that comes in after the next read starts is
- * dropped. */
+ * when a file there changes, when the window gets focus back and on ⌘R
+ * (Ctrl+R). An answer that comes in after the next read starts is dropped,
+ * and one that says what the last did changes nothing. */
 export function useDevLogic(on: boolean): DevLogicRead {
+  const asks = useRef(0);
+
   const [state, setState] = useState<DevLogicState>({ logic: null });
-  const [asked, setAsked] = useState(0);
 
-  const again = useCallback(() => setAsked((n) => n + 1), []);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each ask reads again
-  useEffect(() => {
-    if (!on) return;
-    let live = true;
+  const again = useCallback(() => {
+    const ask = ++asks.current;
+    const take = (next: (s: DevLogicState) => DevLogicState) => {
+      if (ask === asks.current) setState((s) => keep(next(s))(s));
+    };
     Promise.resolve()
       .then(() => call(commands.devLogic()))
       .then(
-        (logic) => live && setState({ logic }),
-        (e) => live && setState((s) => ({ ...s, failed: message(e) })),
+        (logic) => take(() => ({ logic })),
+        (e) => take((s) => ({ ...s, failed: message(e) })),
       );
-    return () => {
-      live = false;
-    };
-  }, [on, asked]);
+  }, []);
+
   useEffect(() => {
     if (!on) return;
     const key = (e: KeyboardEvent) => {
@@ -45,9 +56,15 @@ export function useDevLogic(on: boolean): DevLogicRead {
       e.preventDefault();
       again();
     };
+    const deaf = listening((cb) => events.devLogicChanged.listen(cb), again);
+    const unwatch = watching();
     window.addEventListener("focus", again);
     window.addEventListener("keydown", key);
+    again();
     return () => {
+      asks.current++;
+      deaf();
+      unwatch();
       window.removeEventListener("focus", again);
       window.removeEventListener("keydown", key);
     };

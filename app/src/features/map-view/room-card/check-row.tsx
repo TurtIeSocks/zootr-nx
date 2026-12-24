@@ -53,7 +53,6 @@ export function CheckRow({ rule, room, zones }: CheckRowProps) {
         </span>
       </div>
       <RuleForm
-        key={`${rule.needs}\n${rule.why}`}
         place={room.place}
         needs={rule.needs}
         why={rule.why}
