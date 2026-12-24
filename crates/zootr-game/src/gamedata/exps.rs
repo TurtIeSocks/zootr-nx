@@ -167,7 +167,7 @@ impl GameData {
     /// Every BoolExp, rendered, so a bad opcode shows up in selftest.
     /// Returns how many there are.
     pub fn check_all(&self) -> Result<usize> {
-        self.exps()
-            .try_fold(0, |n, exp| self.render(exp).map(|_| n + 1))
+        self.of_kind(BOOL_EXP.get())
+            .try_fold(0, |n, hash| self.expr_of(hash).map(|_| n + 1))
     }
 }
