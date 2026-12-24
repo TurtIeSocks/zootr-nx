@@ -115,7 +115,7 @@ mod imp {
 mod imp {
     use std::path::Path;
 
-    use anyhow::{Result, bail};
+    use anyhow::Result;
 
     pub fn pids(_: &Path) -> Result<Vec<i32>> {
         Err(crate::live::Unsupported.into())
@@ -130,11 +130,11 @@ mod imp {
     }
 
     pub fn read(_: u32, _: u64, _: usize) -> Result<Vec<u8>> {
-        bail!("live reads need macOS, or a target with a bridge")
+        Err(crate::live::Unsupported.into())
     }
 
     pub fn write(_: u32, _: u64, _: &[u8]) -> Result<()> {
-        bail!("live writes need macOS, or a target with a bridge")
+        Err(crate::live::Unsupported.into())
     }
 
     pub fn regions(_: u32) -> Vec<(u64, usize, i32)> {
