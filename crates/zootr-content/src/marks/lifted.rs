@@ -20,6 +20,7 @@ use ounce_romfs::{ActorPack, pack_path};
 
 use crate::actors::{actor_path, component, doc, raw, renamed, resolved, with_ref, work};
 use crate::checks::{self, DYNAMIC, GYAML};
+use crate::copies::letter_of;
 use crate::known::{ActorName, actor, field};
 use crate::standins::chain::each_row;
 
@@ -47,7 +48,7 @@ pub fn lifts(holder: &str) -> bool {
 pub fn dropped(placement: &Byml) -> Option<&str> {
     let dynamic = placement.look(DYNAMIC)?;
     let copy = checks::str_field(placement, GYAML)
-        .is_some_and(|g| (LIFTERS.iter()).any(|l| super::marked(l.get()).is_ok_and(|m| m == g)));
+        .is_some_and(|g| (LIFTERS.iter()).any(|l| letter_of(g, l.get()) == Some(super::MARK)));
     checks::str_field(dynamic, checks::DROP_ACTOR).or_else(|| {
         copy.then(|| checks::str_field(dynamic, field::DROP_DROP_TABLE))
             .flatten()

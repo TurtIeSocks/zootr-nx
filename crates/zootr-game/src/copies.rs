@@ -28,7 +28,7 @@ pub fn lettered(name: &str, letter: char) -> Option<String> {
 
 /// The letter `name` holds in `host`'s class part, when `name` is `host`
 /// [`lettered`]. Allocates nothing, for a check run on every actor.
-pub(crate) fn letter_of(name: &str, host: &str) -> Option<char> {
+pub fn letter_of(name: &str, host: &str) -> Option<char> {
     let (mut names, mut parts) = (name.split('_'), host.split('_'));
     let mut letter = None;
     loop {

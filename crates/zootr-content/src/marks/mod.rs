@@ -20,8 +20,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{Tables, write_clone};
 use crate::checks::{self, GYAML};
-use crate::copies::lettered;
-use crate::copies::pointed_at;
+use crate::copies::{lettered, pointed_at};
 use crate::known::{ActorName, Name, actor, field, texture};
 use crate::paths::model_file;
 use crate::rsdb::Tags;
@@ -477,6 +476,7 @@ const LAZY_ONLY: [&ActorName; 1] = [actor::LAND_KOKIRI_PLANT_G_01];
 
 /// Whether `name` is one of [`LAZY_ONLY`], marked or not.
 pub fn lazy_only(name: &str) -> bool {
+    // Its copy swaps a word, not the class letter `letter_of` reads.
     (LAZY_ONLY.iter()).any(|a| *a == name || marked(a).is_ok_and(|copy| copy == name))
 }
 
@@ -730,6 +730,17 @@ pub fn mark(actor: &mut Byml) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An eager gate on one crashes the game, whatever name it stands under.
+    #[test]
+    fn a_marked_leafy_plant_is_still_gated_lazily() {
+        needs_names!();
+        for plant in LAZY_ONLY {
+            assert!(lazy_only(plant));
+            assert!(lazy_only(&marked(plant).unwrap()), "{plant}");
+        }
+        assert!(!lazy_only(actor::OBJ_PLANT_GRASS_A_03));
+    }
 
     #[test]
     fn a_copy_names_its_marked_albedo_and_its_hosts_other_textures() {
