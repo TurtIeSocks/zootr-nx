@@ -5,11 +5,16 @@
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::mem::offset_of;
+use std::time::Duration;
 
 use zootr_hook::{Shared, overlay, switches};
 
-use super::Dev;
+use super::{Dev, StillBusy, TICK, wait_while};
 use crate::live::Memory;
+
+/// How long a kill in the switches word gets to be taken: Link updates many
+/// times in that, unless the game is paused.
+const TAKE: Duration = Duration::from_millis(250);
 
 /// The dev switches: what the hook keeps at its cap on Link's update.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -65,8 +70,24 @@ impl<M: Memory> Dev<M> {
     pub fn set_switches(&self, switches: Switches) -> Result<()> {
         let at = self.main.shared(offset_of!(Shared, switches));
         let every = switches::HEALTH | switches::MAGIC | switches::RESOURCES;
-        let keep = self.game.u32(at)? & !every;
+        let keep = self.switch_word()? & !every;
         self.game.write(at, &(switches.word() | keep).to_le_bytes())
+    }
+
+    /// The switches word to write over, read once the hook has taken a kill
+    /// in it: writing the bit back after that would kill Link again. A kill
+    /// still there after [`TAKE`] waits on a Link who isn't updating.
+    fn switch_word(&self) -> Result<u32> {
+        let at = self.main.shared(offset_of!(Shared, switches));
+        let mut word = 0;
+        let untaken = || {
+            word = self.game.u32(at)?;
+            Ok(word & switches::KILL != 0)
+        };
+        match wait_while(untaken, TAKE, TICK) {
+            Err(e) if !e.is::<StillBusy>() => Err(e),
+            _ => Ok(word),
+        }
     }
 
     /// The left stick's clicks, as the hook counts them for the app's
@@ -110,7 +131,7 @@ impl<M: Memory> Dev<M> {
     /// the app's own, or show it again.
     pub fn hide_minimap(&self, hide: bool) -> Result<()> {
         let at = self.main.shared(offset_of!(Shared, switches));
-        let word = self.game.u32(at)?;
+        let word = self.switch_word()?;
         let next = match hide {
             true => word | switches::HIDE_MINIMAP,
             false => word & !switches::HIDE_MINIMAP,
@@ -168,6 +189,44 @@ mod tests {
         dev.set_switches(Switches::default()).unwrap();
         let word = dev.main.shared(offset_of!(Shared, switches));
         assert_eq!(dev.game.u32(word).unwrap(), switches::KILL);
+    }
+
+    /// The hook taking a kill just after the app reads the switches word.
+    struct Takes {
+        fake: Fake,
+        word: u64,
+    }
+
+    impl Memory for Takes {
+        fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
+            let got = self.fake.read(at, len)?;
+            if at == self.word {
+                let word = self.fake.u32(at)? & !switches::KILL;
+                self.fake.write(at, &word.to_le_bytes())?;
+            }
+            Ok(got)
+        }
+
+        fn write(&self, at: u64, data: &[u8]) -> Result<()> {
+            self.fake.write(at, data)
+        }
+    }
+
+    #[test]
+    fn a_toggle_never_arms_again_a_kill_the_game_just_took() {
+        let toggles: [fn(&Dev<Takes>) -> Result<()>; 2] = [
+            |dev| dev.hide_minimap(true),
+            |dev| dev.set_switches(Switches::default()),
+        ];
+        for toggle in toggles {
+            let main = fake_main(Release::V111);
+            let word = main.shared(offset_of!(Shared, switches));
+            let fake = Fake::new(vec![(main.shared(0), vec![0; size_of::<Shared>()])]);
+            let dev = Dev::unchecked(Takes { fake, word }, main);
+            dev.kill().unwrap();
+            toggle(&dev).unwrap();
+            assert_eq!(dev.game.fake.u32(word).unwrap() & switches::KILL, 0);
+        }
     }
 
     fn the_dev_switches_on(release: Release) {
