@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::fmt::Display;
+use std::num::ParseIntError;
 use std::sync::RwLock;
 
 use anyhow::{Context, Result, ensure};
@@ -33,12 +34,13 @@ const STOCK: &Name = field::STOCK_NUM;
 /// A GameData name's hash, or a hash as given: `0x612320f9`, or
 /// `#612320f9` as `probe data` and the live log print it.
 pub fn hash(name: &str) -> Result<u32> {
-    Ok(
-        match (name.strip_prefix("0x")).or_else(|| name.strip_prefix('#')) {
-            Some(hex) => u32::from_str_radix(hex, 16)?,
-            None => murmur3(name),
-        },
-    )
+    Ok(written_hash(name).unwrap_or_else(|| Ok(murmur3(name)))?)
+}
+
+/// The hash `text` spells out after `0x` or `#`, `None` when it has neither.
+pub fn written_hash(text: &str) -> Option<Result<u32, ParseIntError>> {
+    let hex = text.strip_prefix("0x").or_else(|| text.strip_prefix('#'))?;
+    Some(u32::from_str_radix(hex, 16))
 }
 
 /// The table of derived flags.
