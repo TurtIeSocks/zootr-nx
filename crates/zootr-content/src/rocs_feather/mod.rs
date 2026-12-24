@@ -11,9 +11,9 @@ use crate::actors::{Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::known::{ItemName, item, ours};
-use crate::made::{Made, write_icon};
+use crate::made::{Made, caption, own_rows, write_icon};
 use crate::paint::{Host, Look};
-use crate::text::{CopyLine, Says};
+use crate::text::CopyLine;
 
 mod cell;
 mod look;
@@ -82,11 +82,9 @@ fn game_data(root: &mut Byml) -> Result<()> {
 /// only while Link held the Stone, and what the Stone wears: equipping
 /// the feather put the Stone on Link's head.
 fn rows(tables: &mut Tables) -> Result<()> {
-    tables.copy_item(FEATHER, LIKE)?;
-    tables.name_itself(FEATHER)?;
+    own_rows(tables, FEATHER, LIKE, &model_name())?;
     tables.plain_deal(&[*FEATHER])?;
-    tables.wear_nothing(FEATHER)?;
-    tables.show(FEATHER, LIKE, &model_name())
+    tables.wear_nothing(FEATHER)
 }
 
 /// Its model, icon, pack, rows and pause menu cell. Every seed has it, as the Bronze
@@ -110,9 +108,8 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     )?;
     rows(tables)?;
     cell::write(builder)?;
-    let data = romfs.read(ICON)?;
-    let t = icon(&feather, &data)?;
-    write_icon(builder, FEATHER, ICON, &data, &t).context("Roc's Feather's icon")
+    let paint = |data: &[u8]| icon(&feather, data);
+    write_icon(romfs, builder, FEATHER, ICON, paint).context("Roc's Feather's icon")
 }
 
 /// Its model's name and mesh, as [`write`] writes it: the feather, not
@@ -126,11 +123,7 @@ fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
 /// Its pause menu caption, which the Stone of Agony's would get wrong.
 /// Its name and get lines are `starter_bags`' `GET_TEXT`.
 pub fn text() -> CopyLine {
-    CopyLine {
-        label: format!("{FEATHER}_Caption"),
-        sources: vec![format!("{LIKE}_Caption")],
-        says: Says::Text("Lets you jump over small walls or gaps.".into()),
-    }
+    caption(FEATHER, LIKE, "Lets you jump over small walls or gaps.")
 }
 
 /// Roc's Feather, in every seed as the Power Bracelet is.

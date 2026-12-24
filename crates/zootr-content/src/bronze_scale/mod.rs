@@ -12,9 +12,9 @@ use crate::actors::{TABLE, Tables, clone_pack, write_clone};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::known::{ItemName, Name, field, item, ours};
-use crate::made::{Made, edit_own_row, without_component, write_icon};
+use crate::made::{Made, caption, edit_own_row, own_rows, without_component, write_icon};
 use crate::paint::{self, Color, Host, Look};
-use crate::text::{CopyLine, Says};
+use crate::text::CopyLine;
 
 mod look;
 use look::ICON;
@@ -113,9 +113,7 @@ fn game_data(root: &mut Byml) -> Result<()> {
 
 /// Its rows: the Silver Scale's, with no dive depth.
 fn rows(tables: &mut Tables) -> Result<()> {
-    tables.copy_item(SCALE, LIKE)?;
-    tables.name_itself(SCALE)?;
-    tables.show(SCALE, LIKE, &model())?;
+    own_rows(tables, SCALE, LIKE, &model())?;
     edit_own_row(tables, SCALE, |row| {
         for f in DIVE_FIELDS {
             row.remove(f.get());
@@ -137,19 +135,14 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     builder.write(crate::game::POUCH_TABLE, &table)?;
     let like = item::POUCH_SCALE_SILVER;
     copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
-    let data = romfs.read(ICON)?;
-    let t = painted(&data)?;
-    write_icon(builder, SCALE, ICON, &data, &t).context("the Bronze Scale's icon")
+    write_icon(romfs, builder, SCALE, ICON, painted).context("the Bronze Scale's icon")
 }
 
 /// Its pause menu caption, which the Silver Scale's would get wrong.
 /// Its name and get lines are `starter_bags`' `GET_TEXT`.
 pub fn text() -> CopyLine {
-    CopyLine {
-        label: format!("{SCALE}_Caption"),
-        sources: vec![format!("{LIKE}_Caption")],
-        says: Says::Text("A small Zora scale that lets you swim in deep water.".into()),
-    }
+    let says = "A small Zora scale that lets you swim in deep water.";
+    caption(SCALE, LIKE, says)
 }
 
 /// The Bronze Scale, in every seed as the Power Bracelet is.

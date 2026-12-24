@@ -17,7 +17,7 @@ pub use crate::ammo::BOMBCHU_BAGS as BAGS;
 use crate::copies;
 use crate::gamedata;
 use crate::known::{ItemName, field, item, ours};
-use crate::made::Made;
+use crate::made::{Made, own_rows};
 use crate::rsdb;
 use crate::settings::{Bombchus, NewGame};
 
@@ -183,9 +183,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
         look::write_icon(romfs, builder, at)?;
         let template = ActorPack::load(romfs, like)?;
         write_clone(builder, &template, bag, files(&template, bag, &model)?)?;
-        tables.copy_item(bag, like)?;
-        tables.name_itself(bag)?;
-        tables.show(bag, like, &model)?;
+        own_rows(tables, bag, like, &model)?;
     }
     let mut failed = None;
     let rows = tables.edit_pouch(|row| {

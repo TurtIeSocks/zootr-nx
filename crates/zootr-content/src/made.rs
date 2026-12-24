@@ -16,7 +16,7 @@ use crate::paint::Look;
 use crate::paths;
 use crate::rsdb;
 use crate::settings::NewGame;
-use crate::text::Copies;
+use crate::text::{Copies, CopyLine, Says};
 use crate::{
     beans, bombchu_bags, bronze_scale, door_keys, foreign, hunt, key_tints, magic, map_copies,
     power_bracelet, rocs_feather, silver_items, souls, starter_bags,
@@ -212,17 +212,40 @@ pub(crate) fn measured_as(model: &str) -> Option<&'static ItemName> {
         .map(|(look, _)| look.host)
 }
 
-/// Adds `item`'s pouch icon: the file at `like`, whose bytes are `data`,
-/// holding `t`'s texels.
+/// Adds `item`'s pouch icon: the file at `like`, holding the texels `paint`
+/// makes of it.
 pub(crate) fn write_icon(
+    romfs: &Romfs,
     builder: &mut ModBuilder,
     item: &ItemName,
     like: &str,
-    data: &[u8],
-    t: &Texture,
+    paint: impl FnOnce(&[u8]) -> Result<Texture>,
 ) -> Result<()> {
-    let drawn = redraw(data, &t.rgba, |_, _| false)?;
+    let data = romfs.read(like)?;
+    let drawn = redraw(&data, &paint(&data)?.rgba, |_, _| false)?;
     builder.add(&paths::icon_path(item), &drawn, like)
+}
+
+/// The rows of `name`, an item of ours: `like`'s, under its own name and
+/// showing `model`.
+pub(crate) fn own_rows(
+    tables: &mut Tables,
+    name: &ItemName,
+    like: &ItemName,
+    model: &str,
+) -> Result<()> {
+    tables.copy_item(name, like)?;
+    tables.name_itself(name)?;
+    tables.show(name, like, model)
+}
+
+/// The pause menu caption of our item `name`, where `like`'s would be wrong.
+pub(crate) fn caption(name: &ItemName, like: &ItemName, says: &str) -> CopyLine {
+    CopyLine {
+        label: format!("{name}_Caption"),
+        sources: vec![format!("{like}_Caption")],
+        says: Says::Text(says.into()),
+    }
 }
 
 /// Takes `component` off the actor of `files`, the files of a copy of
