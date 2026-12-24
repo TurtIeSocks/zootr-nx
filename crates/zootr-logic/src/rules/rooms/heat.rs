@@ -2,13 +2,18 @@
 //! Link without the Goron Tunic, so every way in from another room asks
 //! it. Derive marks the rooms (`hot = true`); links between a hot room's
 //! own parts are covered by the way in.
+//!
+//! Where only some of a map asks it, its spots name those parts
+//! (`hot-parts`). Link lands in one off a warp song, out of a dungeon or as
+//! a seed's start, with no link to ask it on, so all he does from there
+//! asks it instead. An exit's rule is in `links.toml`, and says it itself.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Context, Result};
 use oot_api::Ability;
 
-use super::{Expr, RoomFile, Spots, rule};
+use super::{Expr, Key, RoomFile, Spots, part_of};
+use crate::rules::ALWAYS;
 
 /// What the heat asks: the Pro trick lifts it, and the word keeps its age.
 pub const TUNIC: Ability = Ability::GoronTunic;
@@ -19,11 +24,23 @@ fn names(expr: &Expr) -> bool {
     expr.words().any(|w| w == TUNIC.word())
 }
 
-/// Each link into a hot room from another room asks [`TUNIC`] on top of
-/// its own needs, once confirmed entries are laid over the baseline. Its
-/// `needs` stays as its file has it: the editor writes that text, and pairs
-/// a link with the one back by it.
-pub(super) fn ask(rooms: &mut BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()> {
+/// `expr` and [`TUNIC`] both.
+fn also_asks(expr: &mut Expr) {
+    let tunic = Expr::Word(TUNIC.to_string());
+    if let Expr::All(asked) = expr {
+        asked.push(tunic);
+    } else if matches!(expr, Expr::Word(w) if w == ALWAYS) {
+        *expr = tunic;
+    } else {
+        *expr = Expr::All(vec![expr.clone(), tunic]);
+    }
+}
+
+/// Each link into a hot room from another room, and all done from a hot
+/// part, asks [`TUNIC`] on top of its own needs, once confirmed entries are
+/// laid over the baseline. Its `needs` stays as its file has it: the editor
+/// writes that text, and pairs a link with the one back by it.
+pub(super) fn ask(rooms: &mut BTreeMap<(String, u32), (RoomFile, Spots)>) {
     let hot: BTreeSet<(String, u32)> = (rooms.iter())
         .filter(|(_, (file, _))| file.hot)
         .map(|(key, _)| key.clone())
@@ -35,15 +52,25 @@ pub(super) fn ask(rooms: &mut BTreeMap<(String, u32), (RoomFile, Spots)>) -> Res
             .iter_mut()
             .filter(|l| !l.off && into(l.to) && !names(&l.expr))
         {
-            let asked = match &l.expr {
-                _ if l.needs == crate::rules::ALWAYS => TUNIC.to_string(),
-                Expr::Any(_) => format!("({}) and {TUNIC}", l.needs),
-                _ => format!("{} and {TUNIC}", l.needs),
-            };
-            l.expr = rule(&asked).with_context(|| format!("{node} room {n}"))?;
+            also_asks(&mut l.expr);
+        }
+        let hot = file.hot_parts.clone();
+        for (_, expr) in done_from(file).filter(|(part, e)| hot.contains(part) && !names(e)) {
+            also_asks(expr);
         }
     }
-    Ok(())
+}
+
+/// Each rule of `file`'s with the part Link meets it from, but a link's
+/// that is switched off.
+fn done_from(file: &mut RoomFile) -> impl Iterator<Item = (Key, &mut Expr)> {
+    let links = (file.link.iter_mut().filter(|l| !l.off)).map(|l| (l.from, &mut l.expr));
+    links
+        .chain((file.check.iter_mut()).map(|c| (part_of(c.part), &mut c.expr)))
+        .chain((file.flag.iter_mut()).map(|f| (part_of(f.part), &mut f.expr)))
+        .chain((file.bean.iter_mut()).map(|b| (part_of(b.part), &mut b.expr)))
+        .chain((file.rupee.iter_mut()).map(|r| (part_of(r.part), &mut r.expr)))
+        .chain((file.level.iter_mut()).map(|l| (part_of(l.part), &mut l.expr)))
 }
 
 #[cfg(test)]
@@ -169,6 +196,69 @@ mod tests {
         let link = &rooms[0].file.link[0];
         assert!(link.off);
         assert_eq!(link.expr.to_string(), crate::rules::NEVER);
+    }
+
+    /// Where a map's room is hot in part, all Link does from that part asks
+    /// the tunic, however he got there: its checks and its links out. The
+    /// way in from a cool part doesn't, nor what the cool part holds.
+    #[test]
+    fn all_done_from_a_hot_part_asks_the_goron_tunic() {
+        needs_names!();
+        let parts = r#"
+            room = 1
+            [[part]]
+            key = "b"
+            at = "1,2,3"
+            why = "fake lava shore"
+            [[link]]
+            to = "b"
+            needs = "hookshot"
+            via = "hookshot"
+            why = "over to the shore"
+            [[link]]
+            from = "b"
+            to = "a"
+            needs = "hookshot or bow"
+            via = "hookshot"
+            why = "back over"
+            [[link]]
+            from = "b"
+            to = "a"
+            needs = "always"
+            via = "drop"
+            why = "off the shore"
+            [[check]]
+            hash = 1
+            needs = "bombs"
+            why = "in the cool part"
+            [[check]]
+            hash = 2
+            part = "b"
+            needs = "bombs"
+            why = "on the shore"
+        "#;
+        let marked = |key: &str| {
+            let files = tree(&[
+                (1, true, parts),
+                (1, false, &format!("hot-parts = [{key:?}]\n")),
+            ]);
+            load(&pairs(&files))
+        };
+        let (rooms, _) = marked("b").unwrap();
+        let file = &rooms[0].file;
+        let links: Vec<String> = file.link.iter().map(|l| l.expr.to_string()).collect();
+        assert_eq!(
+            links,
+            [
+                "hookshot",
+                "(hookshot or bow) and goron-tunic",
+                "goron-tunic"
+            ]
+        );
+        let checks: Vec<String> = file.check.iter().map(|c| c.expr.to_string()).collect();
+        assert_eq!(checks, ["bombs", "bombs and goron-tunic"]);
+        let err = format!("{:#}", marked("d").unwrap_err());
+        assert!(err.contains("part d"), "{err}");
     }
 
     /// Derive marks a hot room from the data, and the top of your spots

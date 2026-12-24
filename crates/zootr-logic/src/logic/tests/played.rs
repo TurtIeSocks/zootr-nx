@@ -317,3 +317,56 @@ fn each_dungeon_reward_waits_for_its_boss() {
     assert_eq!(given, Vec::<&str>::new(), "given with no boss beaten");
     assert_eq!(held(&all, &|_| true), rewards, "had once beaten");
 }
+
+/// The crater floor burns an adult without the Goron Tunic, over the gap,
+/// off the Bolero pad and out of the Fire Temple alike, unless the trick
+/// goes without it. The child can't wear one, so his copy asks none.
+#[test]
+fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    use crate::known::item::{ARMOR_ADULT_GORON, BOTTLE, OBJ_ARMOR_GORON};
+    const ROCK: u64 = Check::DMCNearFireTempleRock1.hash();
+    const RUPEE: u64 = Check::DMCPurpleRupee.hash();
+    const SPIDER: u64 = Check::DMCGSBeanPatch.hash();
+    let shuffled = [Setting::Rocks, Setting::GoldSkulltulas, Setting::LooseItems].map(At::On);
+    let plain = super::world(&romfs, &shuffled);
+    let trick = At::On(Setting::TrickNoGoronTunic);
+    let trick = super::world(&romfs, &[&shuffled[..], &[trick]].concat());
+    let tunics = [ARMOR_ADULT_GORON, OBJ_ARMOR_GORON];
+    let kept = |s: &Source| tunics.iter().all(|t| *s.item != *t.get());
+    // Whether Link gets `check` from `place` with `have`, and no tunic given
+    // on the way.
+    let gets = |world: &World, (place, era): (String, Era), have: &Have, check: u64| {
+        let at = (world.places.iter()).position(|(p, e)| *p == place && *e == era);
+        let from = [at.unwrap_or_else(|| panic!("no place {place}"))];
+        let play = world.play_in(&from, &|_| true, &kept, have, &HashMap::new());
+        play.reached.contains(&check)
+    };
+    let adult = map::DEATH_MOUNTAIN_CRATER_ADULT;
+    let bare = crate::rules::holding(&[Item::Hookshot, Item::BombBag]);
+    let song = [Item::Longshot, Item::FairyOcarina, Item::ScarecrowsSong];
+    let song = crate::rules::holding(&song);
+    // Goron City's side of the gap, the floor itself, where the pad and a
+    // start land him, the temple, and the rim, where Pierre lifts him to his
+    // platform with no floor crossed.
+    for (from, bare, check) in [
+        (format!("{adult}#01c"), &bare, ROCK),
+        (format!("{adult}#01b"), &bare, ROCK),
+        (map::FIRE_TEMPLE.to_string(), &bare, ROCK),
+        (adult.to_string(), &song, RUPEE),
+    ] {
+        let from = (from, Era::Adult);
+        let mut dressed = bare.clone();
+        dressed.add(ARMOR_ADULT_GORON.get());
+        assert!(!gets(&plain, from.clone(), bare, check), "{from:?}, bare");
+        assert!(gets(&plain, from.clone(), &dressed, check), "{from:?}");
+        assert!(gets(&trick, from.clone(), bare, check), "{from:?}, trick");
+    }
+    let pad = format!("{}#02b", map::DEATH_MOUNTAIN_CRATER_CHILD);
+    // Bugs for the soil, and what beats the Skulltula.
+    let mut kit = crate::rules::holding(&[Item::BombBag]);
+    kit.add(BOTTLE.get());
+    assert!(gets(&plain, (pad, Era::Child), &kit, SPIDER));
+}

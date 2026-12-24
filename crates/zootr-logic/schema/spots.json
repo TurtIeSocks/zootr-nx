@@ -264,6 +264,16 @@
         "null"
       ]
     },
+    "hot-parts": {
+      "items": {
+        "pattern": "^[a-z]+$",
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
     "part": {
       "items": {
         "$ref": "#/definitions/Part"

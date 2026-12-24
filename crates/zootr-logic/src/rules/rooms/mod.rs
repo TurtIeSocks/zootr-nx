@@ -68,6 +68,9 @@ pub struct RoomFile {
     /// Scorching in the game's data: each way in from another room asks
     /// the Goron Tunic (`heat`).
     pub hot: bool,
+    /// The parts too hot to stand in, in a room that isn't `hot`: all Link
+    /// does from one asks the Goron Tunic (`heat`).
+    pub hot_parts: Vec<Key>,
     pub link: Vec<Link>,
     pub check: Vec<Check>,
     pub flag: Vec<Flag>,

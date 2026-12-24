@@ -33,6 +33,7 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
                     .chain(&file.arrival)
                     .map(|s| (s.key(), s.part)),
             )
+            .chain((file.hot_parts.iter()).map(|&p| ("hot-parts".into(), Some(p))))
             .chain((file.grotto.iter()).flat_map(|g| {
                 (g.parts.iter()).map(|&p| (format!("grotto at {}", g.mouth), Some(p)))
             }))
@@ -145,7 +146,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
             }
         }
     }
-    super::heat::ask(&mut rooms)?;
+    super::heat::ask(&mut rooms);
     super::named::check_named(&rooms, named)?;
     super::named::check_beans(&rooms)?;
     super::named::check_water(&rooms, &tree.places)?;
