@@ -27,6 +27,19 @@ pub enum Probe {
     },
 }
 
+/// Prints each place `dev warp` goes to by name, those whose line contains
+/// `filter` in any case.
+pub(super) fn places(romfs: &Romfs, filter: &str) -> Result<()> {
+    let filter = filter.to_lowercase();
+    for place in zootr_live::dev::places(romfs)? {
+        let place = place.to_string();
+        if place.to_lowercase().contains(&filter) {
+            println!("{place}");
+        }
+    }
+    Ok(())
+}
+
 /// Every check, by its Banc folder: the placed holders, pickups among
 /// them, then gifts and scrubs.
 fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<String, Vec<ItemCheck>>> {

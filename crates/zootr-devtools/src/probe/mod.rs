@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Texture, murmur3};
+use ounce_formats::Texture;
 use ounce_romfs::Romfs;
 
 use zootr_game::items::show;
@@ -100,10 +100,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             out.as_deref(),
         ),
         Probe::Hash { text } => {
-            text.iter().for_each(|t| {
-                let (data, ours) = (murmur3(t), zootr_game::known::hash(t));
-                println!("{data:08x} n!({ours:#018x}) {t}");
-            });
+            gamedata::hash(&text);
             Ok(())
         }
         Probe::Loudness { prefix } => loudness::loudness(game, &prefix),
@@ -236,16 +233,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Atlas { name, out, hues } => colors::atlas(romfs, &name, out.as_deref(), hues),
         Probe::Vfx { bundle, sum, raw } => colors::vfx(romfs, game, &bundle, &sum, raw.as_deref()),
         Probe::Pouch { slot, all } => pouch(romfs, &slot, all),
-        Probe::Places { filter } => {
-            let filter = filter.unwrap_or_default().to_lowercase();
-            for place in zootr_live::dev::places(romfs)? {
-                let place = place.to_string();
-                if place.to_lowercase().contains(&filter) {
-                    println!("{place}");
-                }
-            }
-            Ok(())
-        }
+        Probe::Places { filter } => warp_spots::places(romfs, &filter.unwrap_or_default()),
         Probe::DoorEvents { filter, all } => door_events::doors(romfs, filter.as_deref(), all),
         Probe::Rails { map, hash } => rails::rails(romfs, &map, hash),
         Probe::Beans => beans::beans(romfs, game),
