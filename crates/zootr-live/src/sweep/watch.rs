@@ -157,15 +157,19 @@ pub(super) fn mismatch(watch: &Watch, names: &[String], changes: &[Change]) -> O
 /// The pouch row fields naming the gear a pickup is owned as.
 pub(super) const GEAR: [&Name; 2] = [field::ADULT_EQUIPMENT, field::CHILD_EQUIPMENT];
 
+/// The pouch table, parsed for [`owned_as`].
+pub(super) fn pouch_table(romfs: &Romfs) -> Result<BymlDoc> {
+    let table = actors::POUCH_ACTOR_INFO;
+    BymlDoc::parse(&romfs.read(table)?).with_context(|| table.to_owned())
+}
+
 /// [`twins`], the gear its pouch row says `item` is owned as (a pickup's
 /// actor and its gear's flag can differ), and the `Item_` row of an `Obj_`
 /// pickup that counts the same thing: a Deku Stick in a pot lands as the
 /// stick's `Item_` row.
-pub(super) fn owned_as(romfs: &Romfs, item: &ItemName) -> Result<Vec<ItemName>> {
+pub(super) fn owned_as(pouch: &BymlDoc, item: &ItemName) -> Result<Vec<ItemName>> {
     let mut out = twins(item);
-    let table = actors::POUCH_ACTOR_INFO;
-    let doc = BymlDoc::parse(&romfs.read(table)?).with_context(|| table.to_owned())?;
-    let Ok(row) = actors::row(&doc, item) else {
+    let Ok(row) = actors::row(pouch, item) else {
         return Ok(out);
     };
     for path in GEAR.iter().filter_map(|k| row.text(k)) {
@@ -181,7 +185,7 @@ pub(super) fn owned_as(romfs: &Romfs, item: &ItemName) -> Result<Vec<ItemName>> 
     let item_row = item.strip_prefix("Obj_");
     let item_row = item_row.map(|rest| ItemName::of(&format!("Item_{rest}")));
     if let Some(other) = item_row.filter(|o| count.is_some() && !out.contains(o))
-        && actors::row(&doc, &other).is_ok_and(|o| counts(&o) == count)
+        && actors::row(pouch, &other).is_ok_and(|o| counts(&o) == count)
     {
         out.push(other);
     }
@@ -189,8 +193,8 @@ pub(super) fn owned_as(romfs: &Romfs, item: &ItemName) -> Result<Vec<ItemName>> 
 }
 
 impl Watch {
-    pub(super) fn new(gd: &GameData, romfs: &Romfs, item: &ItemName) -> Result<Self> {
-        let items = owned_as(romfs, item)?;
+    pub(super) fn new(gd: &GameData, pouch: &BymlDoc, item: &ItemName) -> Result<Self> {
+        let items = owned_as(pouch, item)?;
         let flags = (items.iter())
             .filter(|t| gamedata::has_got_flag(gd, t))
             .map(|t| live::hash(&got_flag(t)))
@@ -276,10 +280,11 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let names = owned_as(&romfs, item::OBJ_ARMOR_GORON).unwrap();
+        let pouch = pouch_table(&romfs).unwrap();
+        let names = owned_as(&pouch, item::OBJ_ARMOR_GORON).unwrap();
         assert_eq!(names, [item::OBJ_ARMOR_GORON, item::ARMOR_ADULT_GORON]);
         let item_a = ItemName::of("Item_A");
-        assert_eq!(owned_as(&romfs, &item_a).unwrap(), [item_a]);
+        assert_eq!(owned_as(&pouch, &item_a).unwrap(), [item_a]);
     }
 
     #[test]
@@ -287,9 +292,10 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
+        let pouch = pouch_table(&romfs).unwrap();
         let obj = |i: &ItemName| ItemName::of(&format!("Obj_{}", i.strip_prefix("Item_").unwrap()));
         for i in [item::DEKU_STICK, item::DEKU_NUT, item::BOMB] {
-            let names = owned_as(&romfs, &obj(i)).unwrap();
+            let names = owned_as(&pouch, &obj(i)).unwrap();
             assert!(names.contains(i), "{names:?}");
         }
     }

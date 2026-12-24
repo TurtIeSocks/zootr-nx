@@ -4,13 +4,14 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
+use ounce_formats::BymlDoc;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::grid::{Effect, ITEMS, ItemKind};
 use crate::dev::Dev;
 use crate::live;
-use crate::sweep::watch::Watch;
+use crate::sweep::watch::{Watch, pouch_table};
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag};
 use zootr_game::known::ItemName;
@@ -44,18 +45,21 @@ impl Checks {
     /// Each item kind's checks, in [`ITEMS`]' order.
     pub fn all(gd: &GameData, romfs: &Romfs) -> Result<Vec<Self>> {
         let pouch = Pouch::load(romfs)?;
+        let table = pouch_table(romfs)?;
         (ITEMS.iter())
-            .map(|k| Self::of(gd, romfs, &pouch, k).with_context(|| k.name))
+            .map(|k| Self::of(gd, &table, &pouch, k).with_context(|| k.name))
             .collect()
     }
 
-    fn of(gd: &GameData, romfs: &Romfs, pouch: &Pouch, kind: &ItemKind) -> Result<Self> {
+    /// `kind`'s checks, by the pouch `table` and the caps `pouch` read
+    /// from it.
+    fn of(gd: &GameData, table: &BymlDoc, pouch: &Pouch, kind: &ItemKind) -> Result<Self> {
         let item = kind.item();
         let checks = kind.effects.iter().map(|&effect| {
             let hashes = match effect {
                 // A key copy has no flag of its own: its dungeon counts it.
                 Effect::Owned => {
-                    let watch = Watch::new(gd, romfs, &item)?;
+                    let watch = Watch::new(gd, table, &item)?;
                     let copy = keys::copy_flag(&item).map(|f| live::hash(&f)).transpose()?;
                     (watch.flags.iter().copied())
                         .chain(watch.stock)

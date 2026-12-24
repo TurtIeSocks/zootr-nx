@@ -14,7 +14,7 @@ use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
 use super::plan::{Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
-use super::watch::{MESSAGE, Watch, got_other, mismatch, named, swapped, wielded};
+use super::watch::{MESSAGE, Watch, got_other, mismatch, named, pouch_table, swapped, wielded};
 use super::wield::{self, Wield};
 use crate::dev::calm::calmly;
 use crate::dev::hold::{held, preset};
@@ -182,7 +182,8 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         taken: &mut Vec<u32>,
         evidence: &mut Evidence,
     ) -> Result<Verdict> {
-        let watch = Watch::new(self.gd, self.romfs, &ItemName::of(&p.spot.item))?;
+        let item = ItemName::of(&p.spot.item);
+        let watch = Watch::new(self.gd, &pouch_table(self.romfs)?, &item)?;
         self.calm()?;
         if let Trigger::Open { steps, .. } = &p.trigger {
             for (challenge, step) in steps {
