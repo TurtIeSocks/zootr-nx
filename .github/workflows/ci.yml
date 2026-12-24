@@ -26,6 +26,9 @@ env:
 jobs:
   rust:
     name: Rust (${{ matrix.os }})
+    needs: changes
+    # `changes` is skipped off a PR, and an empty output runs the job.
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
     strategy:
       fail-fast: false
       matrix:
@@ -131,12 +134,28 @@ jobs:
           path: pins.txt
           if-no-files-found: error
 
+  # The same three names on a PR that changes nothing the Rust jobs read.
+  # They are required checks, and a skipped matrix job reports under its
+  # unexpanded name, which never passes them.
+  rust-untouched:
+    name: Rust (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.rust == 'false'
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: echo "This PR changes only the app's TypeScript."
+
   # The patch's pins from main's side of a PR's merge, for Patch to compare
   # with the PR's. The same steps and cargo line as the Linux Rust job, from
   # its cache.
   patch-base:
     name: Patch base
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.rust != 'false'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -177,8 +196,8 @@ jobs:
   # the PR's but the scripts, with a read-only token.
   patch:
     name: Patch
-    needs: [rust, patch-base]
-    if: ${{ !cancelled() }}
+    needs: [changes, rust, patch-base]
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -275,9 +294,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
-  # Whether a PR touches the AP world or how CI tests it. The AP jobs test
-  # only what's under ap/ (the export writes the Rust side there), so a PR
-  # that touches none of it skips them. Other events run them always.
+  # What a PR touches, for the jobs it can skip. Other events run them all.
+  # The AP jobs test only what's under ap/ (the export writes the Rust side
+  # there), so a PR that touches none of it skips them.
+  # The Rust jobs read nothing of the app but its own crate and the
+  # bindings that crate writes, so a PR that touches only the rest of app/
+  # skips them.
   changes:
     name: Changes
     if: github.event_name == 'pull_request'
@@ -286,6 +308,7 @@ jobs:
       pull-requests: read
     outputs:
       ap: ${{ steps.files.outputs.ap }}
+      rust: ${{ steps.files.outputs.rust }}
     steps:
       - id: files
         env:
@@ -297,6 +320,11 @@ jobs:
             echo "ap=true" >> "$GITHUB_OUTPUT"
           else
             echo "ap=false" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -qvE '^app/' <<<"$files" || grep -qE '^app/(src-tauri/|src/bindings\.ts$)' <<<"$files"; then
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rust=false" >> "$GITHUB_OUTPUT"
           fi
 
   # The AP world in ap/znx, against a pinned Archipelago: its own tests and
