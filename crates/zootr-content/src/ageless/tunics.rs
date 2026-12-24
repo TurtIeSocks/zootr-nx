@@ -16,6 +16,7 @@ use crate::actors::{Tables, actor_path, raw, write_clone};
 use crate::copies::pointed_at;
 use crate::known::{ItemName, Name, actor, field, item};
 use crate::paint::{self, Band, Color};
+use crate::paths::model_file;
 use crate::textures::{marked, name as texture};
 
 /// The color a seed picks for a tunic's palette, `None` for the game's own.
@@ -101,7 +102,7 @@ pub fn write(
     for (adult, mark, tunic, palette) in TUNICS.iter().filter(|(a, ..)| worn.contains(a)) {
         let tunic = tunic.or(cloth(palette)?);
         let name = child_name(adult)?;
-        let model = format!("Model/{name}.{}.bfres.zs", actor::PLAYER_CHILD);
+        let model = model_file(&name, actor::PLAYER_CHILD.get());
         builder.add(&model, &cloth_only(&child, *mark)?, MODEL)?;
         let tiles = CLOTH.iter().map(|path| (path, tunic.cloth));
         for (path, color) in tiles.chain([(&VEST, tunic.vest)]) {
