@@ -117,13 +117,12 @@ pub fn line(drops: &HashMap<u64, Drop>, lines: Lines) -> Option<Vec<(String, Str
 /// its lowest point meets the piece's. The scene and the pot set the prize
 /// down by its origin, and the pose it lies in tips a long one into the
 /// ground (the maintainer, 2026-12-17).
-fn rises(romfs: &Romfs, item: &ItemName, items: &Items) -> Result<Vec<f32>> {
-    let tables = Tables::load(romfs)?;
+fn rises(romfs: &Romfs, tables: &Tables, item: &ItemName, items: &Items) -> Result<Vec<f32>> {
     let piece = ActorPack::load(romfs, PIECE)?;
     let rise = |item: &ItemName| {
         let item = items.pack(romfs, item)?;
         let pose = standins::rest_pose(&tables.actor, &piece, &item)?;
-        standins::placed_rise(&tables, Some(&piece), &piece, &item, Some(&pose))
+        standins::placed_rise(tables, Some(&piece), &piece, &item, Some(&pose))
     };
     shown(item, items).into_iter().map(rise).collect()
 }
@@ -162,7 +161,7 @@ pub fn write(
         .with_context(|| format!("the Goron pot's stand-in for {shown}"))?;
     }
     // One spot for every step: the tallest's, so none sinks.
-    let rise = rises(romfs, item, items)?.into_iter();
+    let rise = rises(romfs, tables, item, items)?.into_iter();
     hold(romfs, builder, rise.fold(f32::MIN, f32::max))
 }
 
@@ -179,7 +178,7 @@ pub fn rename(
     };
     let asks = flows::timeline(romfs, ASKS)?;
     let asks = Model::first(&asks, IS_BOOL)?.asking(flows::IS_EXP);
-    let rises = rises(romfs, item, items)?;
+    let rises = rises(romfs, &Tables::load(romfs)?, item, items)?;
     flows::edit(romfs, rewrites, DROP, |flow| bind(flow, &asks, &rises))
 }
 
@@ -437,16 +436,29 @@ mod tests {
             spots.sort_by(f32::total_cmp);
             spots
         };
+        let tables = Tables::load(&romfs).unwrap();
         for (item, steps) in [(item::BOOMERANG, 1), (item::HOOKSHOT, 2)] {
-            let mut rises = rises(&romfs, item, &Items::new(&climbing(), &[])).unwrap();
+            let mut rises = rises(&romfs, &tables, item, &Items::new(&climbing(), &[])).unwrap();
             assert_eq!(rises.len(), steps, "{item}");
             rises.sort_by(f32::total_cmp);
             let set: Vec<f32> = rises.iter().map(|rise| 99.0 + rise).collect();
             assert_eq!(heights(&scene(&romfs, item)), set, "{item}");
         }
-        let long = rises(&romfs, item::HOOKSHOT, &Items::new(&climbing(), &[])).unwrap();
+        let long = rises(
+            &romfs,
+            &tables,
+            item::HOOKSHOT,
+            &Items::new(&climbing(), &[]),
+        )
+        .unwrap();
         assert!(long.iter().all(|r| (0.2..0.3).contains(r)), "{long:?}");
-        let flat = rises(&romfs, item::BOOMERANG, &Items::new(&climbing(), &[])).unwrap()[0];
+        let flat = rises(
+            &romfs,
+            &tables,
+            item::BOOMERANG,
+            &Items::new(&climbing(), &[]),
+        )
+        .unwrap()[0];
         assert!(flat.abs() < 0.05, "{flat}");
     }
 
@@ -457,8 +469,9 @@ mod tests {
             return;
         };
         let new_game = climbing();
+        let tables = Tables::load(&romfs).unwrap();
         for &(level, _) in crate::progressive::LINES.into_iter().flatten() {
-            let rises = rises(&romfs, level, &Items::new(&new_game, &[]));
+            let rises = rises(&romfs, &tables, level, &Items::new(&new_game, &[]));
             let rises = rises.unwrap_or_else(|e| panic!("{level}: {e:#}"));
             assert!(
                 rises.iter().all(|r| (-0.1..0.6).contains(r)),
