@@ -93,7 +93,8 @@ impl Hook {
 /// What the port checks another build's rooms against: 1.1.1's hook, in
 /// all its rooms together, and the table a seed with every shared slot and the
 /// progressive lines writes (a seed's credits and ammo lines come on top,
-/// which `the_fullest_table_fits` counts).
+/// which `the_fullest_table_fits` counts). [`MENU_CYCLE`] adds the slots.
+/// Ice traps and free bombchus only set a bit, so they add no size.
 pub fn needs() -> crate::port::Needs {
     use zootr_hook::{FREE_BOMBCHUS, ICE_TRAPS};
     let h = Hook::of(Release::V111);

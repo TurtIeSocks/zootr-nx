@@ -146,7 +146,7 @@ impl Hook {
     }
 }
 
-/// IPS32 writing `patches`, the same bytes as [`pchtxt`], for a Switch
+/// IPS32 writing `patches`, the same bytes as [`Hook::pchtxt`], for a Switch
 /// running Atmosphère, whose loader applies it as `main` loads: code and
 /// table both, since its cheats hold 0x400 words in all. Offsets count
 /// the NSO header. See `docs/research/console.md`.
