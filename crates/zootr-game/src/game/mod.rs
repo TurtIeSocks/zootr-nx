@@ -50,9 +50,6 @@ pub const SUBTREES: [&str; 9] = [
 /// Overrides where extracted dumps are cached.
 const ENV: &str = "ZOOTR_CACHE";
 
-/// Held while extracting, so a second caller waits and reuses the result.
-static EXTRACTING: Mutex<()> = Mutex::new(());
-
 /// Where extracted dumps and what's built from them are cached.
 pub fn cache() -> Result<PathBuf> {
     match std::env::var_os(ENV) {
@@ -231,8 +228,11 @@ pub fn prepare(path: &Path, release: Option<Release>, run: &Run) -> Result<Romfs
 /// Extract into `<cache>/<uuid>` (`<uuid>-v65536` for 1.0.0) each subtree
 /// an earlier run didn't finish, so a cache from before a subtree was
 /// added gains it. Builds in `<uuid>.part` so an interrupted run never
-/// looks finished, and a stop lands between subtrees. Gives the folder, and
-/// the package and romfs it came from.
+/// looks finished, and a stop lands between subtrees. `<uuid>.lock` is held
+/// the while, so a second caller, in this process or another, waits and
+/// reuses the result. A finished cache takes no lock: it may be in a folder
+/// that can only be read. Gives the folder, and the package and romfs it
+/// came from.
 fn extract(
     path: &Path,
     release: Option<Release>,
@@ -246,14 +246,21 @@ fn extract(
         Release::V111 => cache.join(&uuid),
         Release::V100 => cache.join(format!("{uuid}-v{BASE}")),
     };
-    let _lock = EXTRACTING.lock().unwrap_or_else(|e| e.into_inner());
-    let missing: Vec<&str> = (SUBTREES.into_iter())
-        .filter(|sub| !out.join(sub).exists())
-        .collect();
-    if missing.is_empty() {
-        run.detail("cached");
+    let missing = || {
+        let gone = |sub: &&str| !out.join(sub).exists();
+        SUBTREES.into_iter().filter(gone).collect::<Vec<_>>()
+    };
+    if !missing().is_empty() {
+        let lock = out.with_extension("lock");
+        let _lock =
+            crate::durable::hold(&lock).with_context(|| format!("locking {}", lock.display()))?;
+        // Another process may have finished it during the wait.
+        let missing = missing();
+        if !missing.is_empty() {
+            extract_missing(&nup, romfs, release, &out, &missing, run)?;
+        }
     } else {
-        extract_missing(&nup, romfs, release, &out, &missing, run)?;
+        run.detail("cached");
     }
     Ok((out, nup.nup.clone(), romfs))
 }
@@ -284,7 +291,7 @@ fn extract_missing(
     for sub in missing {
         let dest = out.join(sub);
         fs::create_dir_all(dest.parent().context("no parent")?)?;
-        fs::rename(part.join(sub), dest)?;
+        crate::durable::rename(&part.join(sub), &dest)?;
     }
     fs::remove_dir_all(&part)?;
     Ok(())
@@ -540,6 +547,52 @@ mod tests {
         assert_eq!(kind(&romfs), Some(BadDump::NotTheGame.words()));
         fs::create_dir_all(romfs.join("Pack")).unwrap();
         assert!(folder(&romfs, None, &Run::silent()).is_ok());
+    }
+
+    /// Another process extracting the same dump holds its lock: this one
+    /// waits for it rather than clearing that one's partial folder.
+    #[test]
+    fn an_extraction_waits_for_another_process() {
+        let (_dir, path, cache) = dump("wait", UPDATE);
+        let out = cache.join(uuid(&open(&path).unwrap()));
+        let held = crate::durable::hold(&out.with_extension("lock")).unwrap();
+        std::thread::scope(|s| {
+            let other = s.spawn(|| extracted(&path, None, &cache));
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            assert!(
+                !other.is_finished(),
+                "extracted while another held the lock"
+            );
+            drop(held);
+            assert_eq!(other.join().unwrap().unwrap(), out);
+        });
+    }
+
+    #[test]
+    fn what_another_process_extracted_during_the_wait_is_kept() {
+        let (_dir, path, cache) = dump("waited", UPDATE);
+        let out = cache.join(uuid(&open(&path).unwrap()));
+        let held = crate::durable::hold(&out.with_extension("lock")).unwrap();
+        std::thread::scope(|s| {
+            let other = s.spawn(|| extracted(&path, None, &cache));
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            for sub in SUBTREES {
+                fs::create_dir_all(out.join(sub)).unwrap();
+            }
+            drop(held);
+            assert_eq!(other.join().unwrap().unwrap(), out);
+        });
+        assert!(!out.join("Banc/new.bin").exists(), "extracted again");
+    }
+
+    #[test]
+    fn a_finished_cache_is_read_without_the_lock() {
+        let (_dir, path, cache) = dump("unlocked", UPDATE);
+        let out = extracted(&path, None, &cache).unwrap();
+        let lock = out.with_extension("lock");
+        fs::remove_file(&lock).unwrap();
+        assert_eq!(extracted(&path, None, &cache).unwrap(), out);
+        assert!(!lock.exists(), "locked with nothing to extract");
     }
 
     #[test]
