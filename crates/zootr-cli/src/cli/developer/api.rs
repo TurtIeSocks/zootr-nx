@@ -6,7 +6,7 @@ use oot_dump::{Dump, LOCK, root, uses};
 use zootr_game::durable;
 
 #[derive(Subcommand)]
-pub(super) enum ApiCommand {
+pub enum ApiCommand {
     /// Write the lock again from the workspace's dump: each quest step our
     /// source uses, and nothing else. Run it after using a new one. One the
     /// game doesn't have is an error, and leaves the lock as it was.

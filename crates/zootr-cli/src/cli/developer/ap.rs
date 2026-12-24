@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use super::args::Install;
+use crate::cli::args::Install;
 use zootr_ap::bench::{self, Row, RunInfo};
 use zootr_ap::room::{self, Archipelago, Room, SLOTS};
 use zootr_ap::there::There;
@@ -19,7 +19,7 @@ fn there(name: &str) -> Result<There> {
 }
 
 #[derive(clap::Subcommand)]
-pub(super) enum RoomCommand {
+pub enum RoomCommand {
     /// Generate a two-slot multiworld (Link and Zelda) from a preset, host
     /// it, and open Link's slot. One room at a time.
     Up {
@@ -66,7 +66,7 @@ pub(super) enum RoomCommand {
 }
 
 #[derive(clap::Args)]
-pub(super) struct At {
+pub struct At {
     /// The Archipelago checkout, with its `.venv`. Defaults to
     /// `ZOOTR_ARCHIPELAGO`.
     #[arg(long)]
@@ -74,7 +74,7 @@ pub(super) struct At {
 }
 
 #[derive(clap::Args)]
-pub(super) struct Bench {
+pub struct Bench {
     /// A table of `ap/bench/presets.toml`. Repeatable. Defaults to
     /// defaults and all-on.
     #[arg(long)]
@@ -145,7 +145,7 @@ pub(super) fn room_command(game: &Path, cmd: RoomCommand) -> Result<()> {
             for (slot, file) in SLOTS.iter().zip(&room.generated.slots) {
                 println!("{slot}: {}", file.display());
             }
-            super::seed::ap_open(game, &room.generated.slots[0], install)
+            crate::cli::seed::ap_open(game, &room.generated.slots[0], install)
         }
         RoomCommand::Send { item, to } => {
             up()?.send(&to, &item)?;
@@ -284,7 +284,7 @@ fn live(
         own(&["boot", "--session", &session, "--new"])?;
         own(&["dev", "switches", "health"])?;
         let room = Room::load(home)?.context("the room didn't come up")?;
-        let attach = || super::running::attach(true);
+        let attach = || crate::cli::connect::attach(true);
         zootr_live::ap::bench_live::live(romfs, &room, attach()?, attach()?, input()?.as_mut())
     };
     // A room that failed to come up may have left its server running.

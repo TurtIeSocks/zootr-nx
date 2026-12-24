@@ -13,9 +13,8 @@ use super::logic_args::{LogicCommand, RoomEntry};
 use zootr_derive::derive::rooms as derive_rooms;
 use zootr_devtools::audits;
 use zootr_edits::{arrivals, cut, cutscenes};
-use zootr_game::known::{ItemName, field};
 use zootr_game::world::Era;
-use zootr_game::{checks, events, flags, flows, items};
+use zootr_game::{checks, events, flags, flows};
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::vocab::Item;
 use zootr_logic::entrances::Spawns;
@@ -65,31 +64,6 @@ pub(super) fn cutscenes(romfs: &Romfs) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn census(romfs: &Romfs) -> Result<()> {
-    let checks = zootr_logic::holders::roster::all(romfs)?;
-    let mut kinds = HashSet::<&str>::new();
-    for c in &checks {
-        kinds.insert(&c.item);
-        println!(
-            "{:<60} {:<32} {:>20} {:<32} {:<48} {}",
-            c.file,
-            c.holder,
-            c.hash,
-            c.item,
-            c.get_event.as_deref().unwrap_or("-"),
-            zootr_game::world::shown(c.presence.as_ref())
-        );
-    }
-    let unique: HashSet<u64> = checks.iter().map(|c| c.hash).collect();
-    eprintln!(
-        "{} placements, {} unique actors, {} item kinds",
-        checks.len(),
-        unique.len(),
-        kinds.len()
-    );
-    Ok(())
-}
-
 /// `name` as `mod_dir` rewrote it, else the game's own.
 pub(super) fn flow(romfs: &Romfs, name: &str, mod_dir: Option<&Path>) -> Result<Option<Flowchart>> {
     let rel = flows::rel(name);
@@ -122,34 +96,6 @@ pub(super) fn chest_events(romfs: &Romfs) -> Result<()> {
         if flows.shows_off(event) {
             println!("    (only shows off the item: dropped once randomized)");
         }
-    }
-    Ok(())
-}
-
-pub(super) fn items(romfs: &Romfs) -> Result<()> {
-    let mut drops = HashMap::<ItemName, usize>::new();
-    for c in checks::scan(romfs)? {
-        *drops.entry(c.item).or_default() += 1;
-    }
-    let mut items = items::scan(romfs)?;
-    items.sort_by_cached_key(|i| (i.category(), i.item));
-    for i in &items {
-        println!(
-            "{:<8} {:<11} {:<11} {:<4} {:>3}  {}",
-            i.category(),
-            i.field(field::GET_TYPE),
-            i.field(field::TAB_CATEGORY),
-            if i.assignable.is_some() { "btn" } else { "-" },
-            drops.get(&i.item).copied().unwrap_or(0),
-            i.item,
-        );
-    }
-    // A line isn't an actor: its id stands for the level Link needs next.
-    for id in zootr_ids::progressive::ids() {
-        println!(
-            "{:<8} {:<11} {:<11} {:<4} {:>3}  {id}",
-            "line", "-", "-", "-", 0
-        );
     }
     Ok(())
 }

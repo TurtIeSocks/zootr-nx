@@ -72,6 +72,14 @@ On macOS, live reads need a binary signed with the debugger entitlement.
 `pnpm tauri dev` signs the app for you. For the CLI, `make zootr` builds
 and signs it, and `make live` runs `zootr live`.
 
+A release's CLI and the app take only the commands a player uses, the ones
+in the [guide](GUIDE.md#the-cli). The rest (`probe`, `logic`, `dev`, `play`
+and so on, all in `zootr --help`) are the `developer` feature of `zootr-cli`,
+on unless a build says `--no-default-features`. With it the CLI plays and
+installs on the targets `zootr target harness` makes, never the ones the app
+shows. A new command goes in `crates/zootr-cli/src/cli/developer/` unless
+players need it, and `make clippy-release` checks the CLI without them.
+
 ## Repository layout
 
 | Path | What it is |
@@ -110,6 +118,7 @@ and CI step the repo has.
 ```sh
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings -D clippy::self_named_module_files
+make clippy-release
 cargo test --workspace --lib --bins --tests
 ```
 

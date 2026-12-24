@@ -2,89 +2,79 @@
 //! crates below return.
 //!
 //! `args` holds the command tree and the handlers sit beside it, one module
-//! per family of commands.
+//! per family of commands. What only a developer runs is in `developer`,
+//! which a release leaves out.
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
 use clap::Parser;
 use ounce_romfs::Romfs;
 
-use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command, DrillReport};
-use dev_args::Dev;
-use logic_args::LogicCommand;
+use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command};
+use connect::ap_connect;
 use model::{ModelCommand, model_command};
-use play::{
-    Shoot, boot_command, drill, drill_report, gauntlet_run, look, photo, play, quit_command, sweep,
-    sweep_report,
-};
-use research::{
-    census, chest_events, cutscenes, flags, flow, items, logic, logic_sample, logic_set,
-};
-use running::{ap_connect, click, dev, find, give, live, mem, set, take};
 use save::save_command;
 use seed::shuffle;
-use sweep_args::{SweepArgs, SweepReport};
 use target::target_command;
-use turn::turn;
-use zootr_devtools::selftest::selftest;
-use zootr_game::known::ItemName;
+use zootr_game::game;
 use zootr_game::progress::Run;
-use zootr_game::{events, flows, game, world};
-use zootr_seed::generate;
 use zootr_services::config::Config;
 
-mod ap;
-mod api;
 pub(crate) mod args;
-mod dev_args;
-mod flagmap;
-mod logic_args;
-mod logic_reviewed;
-mod logic_sets;
-mod logic_show;
-mod logic_why;
+mod connect;
+#[cfg(feature = "developer")]
+mod developer;
+mod lists;
 mod model;
-mod play;
-mod research;
-mod running;
 mod save;
 mod seed;
-mod sweep_args;
 mod target;
-mod turn;
+
+/// The game dump the command line names, or the app's.
+struct Dump(Option<PathBuf>);
+
+impl Dump {
+    /// Where it is.
+    fn path(&self) -> Result<PathBuf> {
+        Ok(match &self.0 {
+            Some(path) => path.clone(),
+            None => Config::load()?.dump(),
+        })
+    }
+
+    /// Its files, and where it is.
+    fn open(&self) -> Result<(Romfs, PathBuf)> {
+        let path = self.path()?;
+        Ok((game::prepare(&path, None, &Run::silent())?, path))
+    }
+
+    /// Its files.
+    fn romfs(&self) -> Result<Romfs> {
+        Ok(self.open()?.0)
+    }
+}
 
 pub fn run() -> Result<()> {
     zootr_game::logging::to_stderr();
-    // Agents run the CLI: it plays and installs on the harness's games,
-    // never the maintainer's (`shuffle --hand` alone takes hers).
+    // Agents run a developer's build: it plays and installs on the
+    // harness's games, never the maintainer's (`shuffle --hand` alone takes
+    // hers). A released one has the player's, as the app does.
+    #[cfg(feature = "developer")]
     zootr_services::config::Side::Harness.take();
     let cli = Cli::parse();
-    let path = || -> Result<PathBuf> {
-        Ok(match cli.game.clone() {
-            Some(p) => p,
-            None => Config::load()?.dump(),
-        })
-    };
-    // The dump's files, and the dump, for the commands that read them.
-    let dump = || -> Result<(Romfs, PathBuf)> {
-        let path = path()?;
-        Ok((game::prepare(&path, None, &Run::silent())?, path))
-    };
-    let romfs = || Ok::<_, anyhow::Error>(dump()?.0);
+    let dump = Dump(cli.game);
     match cli.command {
-        Command::Turn(args) => turn(args),
         Command::Target(cmd) => target_command(cmd),
         Command::Extract => {
             println!(
                 "{}",
-                game::folder(&path()?, None, &Run::silent())?.display()
+                game::folder(&dump.path()?, None, &Run::silent())?.display()
             );
             Ok(())
         }
         // Its run reads the dump as its first step.
-        Command::Shuffle(args) => shuffle(&path()?, *args),
+        Command::Shuffle(args) => shuffle(&dump.path()?, *args),
         Command::Audio(AudioCommand::List { pool }) => {
             audio_list(pool);
             Ok(())
@@ -95,18 +85,10 @@ pub fn run() -> Result<()> {
             n64_music,
         }) => audio_songs(dirs, n64_rom, n64_music),
         Command::Audio(AudioCommand::Play { song, out }) => {
-            std::fs::write(&out, zootr_cosmetics::audio::wav(&path()?, &song)?)?;
+            std::fs::write(&out, zootr_cosmetics::audio::wav(&dump.path()?, &song)?)?;
             println!("wrote {}", out.display());
             Ok(())
         }
-        Command::Listen {
-            dump,
-            songs,
-            from,
-            to,
-            step,
-            channels,
-        } => listen(&path()?, &dump, channels, (from, to, step), &songs),
         Command::Colors(ColorsCommand::List) => {
             colors_list();
             Ok(())
@@ -120,7 +102,7 @@ pub fn run() -> Result<()> {
             view,
             overlay,
         }) => {
-            let (romfs, game) = dump()?;
+            let (romfs, game) = dump.open()?;
             let mods = overlay
                 .iter()
                 .map(|d| zootr_content::overlay::root(d))
@@ -132,12 +114,12 @@ pub fn run() -> Result<()> {
             };
             colors_preview(&romfs, &id, &color, &out, sheet)
         }
-        Command::Ap(ApCommand::Open { file, install }) => seed::ap_open(&path()?, &file, install),
-        Command::Ap(ApCommand::Room { cmd }) => ap::room_command(&path()?, cmd),
-        Command::Ap(ApCommand::Bench(args)) => ap::bench_command(&path()?, args),
-        Command::Census => census(&romfs()?),
+        Command::Ap(ApCommand::Open { file, install }) => {
+            seed::ap_open(&dump.path()?, &file, install)
+        }
+        Command::Census => lists::census(&dump.romfs()?),
         Command::Model(cmd) => {
-            let (romfs, path) = dump()?;
+            let (romfs, path) = dump.open()?;
             model_command(&romfs, &path, cmd)
         }
         Command::Ap(ApCommand::Connect {
@@ -145,232 +127,15 @@ pub fn run() -> Result<()> {
             slot,
             password,
             timings,
-        }) => ap_connect(&romfs()?, server, slot, password, timings),
-        Command::Ap(ApCommand::Compat { write }) => {
-            if write {
-                let changed = zootr_ap::write_compat(&romfs()?)?;
-                let what = if changed { "saved" } else { "unchanged" };
-                println!("AP contract {}: {what}", zootr_ap::AP_COMPAT);
-            } else {
-                println!("{}", zootr_ap::AP_COMPAT);
-            }
-            Ok(())
-        }
-        Command::Ap(ApCommand::Export { out }) => {
-            let dir = out.unwrap_or_else(zootr_ap::data_dir);
-            zootr_ap::write(&romfs()?, &dir)?;
-            println!("{}", dir.display());
-            Ok(())
-        }
-        Command::Exits => {
-            for e in world::exits(&romfs()?)? {
-                println!(
-                    "{:<28} {} {:<28} {:<44} {:<36} {}",
-                    e.from,
-                    e.era,
-                    e.to,
-                    e.to_start,
-                    e.name.as_deref().unwrap_or("-"),
-                    world::shown(e.presence.as_ref())
-                );
-            }
-            Ok(())
-        }
-        Command::Spawns => {
-            for d in world::destinations(&romfs()?)? {
-                println!("{d}");
-            }
-            Ok(())
-        }
-        Command::ChestEvents => chest_events(&romfs()?),
-        Command::Effects { event } => {
-            let flows = events::Flows::load(&romfs()?)?;
-            let Some(effects) = flows.effects(&event) else {
-                bail!("no flow defines {event}")
-            };
-            effects.iter().for_each(|e| println!("{e}"));
-            Ok(())
-        }
-        Command::Cutscenes => cutscenes(&romfs()?),
-        Command::Items => items(&romfs()?),
-        Command::Logic {
-            edit:
-                Some(LogicCommand::Sample {
-                    id,
-                    sets,
-                    places,
-                    new_game,
-                }),
-            ..
-        } => logic_sample(&romfs()?, &new_game, &id, &sets, places),
-        Command::Logic {
-            edit: Some(edit), ..
-        } => {
-            let (romfs, path) = dump()?;
-            logic_set(&romfs, &path, edit)
-        }
-        Command::Logic { new_game, .. } => logic(&romfs()?, &new_game),
-        Command::Flags => {
-            let survey = flags(&romfs()?)?;
-            for (flag, u) in &survey.presence {
-                println!(
-                    "{flag} +{} -{} in {}",
-                    u.when_set,
-                    u.when_unset,
-                    u.areas.iter().cloned().collect::<Vec<_>>().join(",")
-                );
-                println!("    {}", survey.describe(flag)?);
-            }
-            Ok(())
-        }
-        Command::Flag { name } => {
-            println!("{}", flags(&romfs()?)?.describe(&name)?);
-            Ok(())
-        }
-        Command::Api(cmd) => api::api(cmd),
-        Command::Flagmap { json, query } => flagmap::flagmap(&romfs()?, query, json),
-        Command::Flow { name, mod_dir } => match flow(&romfs()?, &name, mod_dir.as_deref())? {
-            Some(flow) => {
-                print!("{}", flows::render(&flow));
-                Ok(())
-            }
-            None => bail!("{name} only holds a timeline"),
-        },
-        Command::Probe(probe) => {
-            let (romfs, path) = dump()?;
-            zootr_devtools::probe::run(&romfs, &path, probe)
-        }
-        #[cfg(unix)]
-        Command::App(cmd) => zootr_devtools::app::run(cmd),
-        Command::Selftest => selftest(&romfs()?),
-        Command::SetDrop {
-            hash,
-            item,
-            new_game,
-            out,
-        } => {
-            let drops = HashMap::from([(hash, ItemName::of(&item).into())]);
-            let new_game = new_game.resolve()?.into();
-            let (romfs, run) = (romfs()?, Run::silent());
-            let release = zootr_game::game::Release::of(romfs.root());
-            let targets = Config::load()?.targets;
-            let put = out.to(false).write(&targets, release, &run, None, |d| {
-                generate::write_mod(&romfs, d, &drops, &new_game, &[], &[], &[], &run)
-            })?;
-            if let Some(dir) = &put.into {
-                println!("wrote {}", dir.display());
-            }
-            println!("{}", put.made);
-            Ok(())
-        }
-        Command::Save(cmd) => save_command(&romfs()?, cmd),
-        // These read the game's names, which opening the dump registers.
-        Command::Boot { start, limit } => {
-            dump()?;
-            boot_command(start, limit)
-        }
-        Command::Quit { session } => quit_command(&session),
-        Command::Live { grep, all, named } => live(&romfs()?, grep, all, named),
-        Command::Give { actor, count } => give(&romfs()?, &actor, count),
-        Command::Take { actor } => take(&actor),
-        Command::Click { cell, down } => click(&romfs()?, &cell, down),
-        Command::Set { name, value } => set(&romfs()?, &name, &value),
-        Command::Dev(Dev::Find { kind, text, json }) => find(&romfs()?, kind, &text, json),
-        Command::Dev(Dev::Running(cmd)) => {
-            let (romfs, path) = dump()?;
-            dev(&romfs, &path, cmd)
-        }
-        Command::Mem(cmd) => {
-            dump()?;
-            mem(cmd)
-        }
-        Command::Look {
-            questions,
-            vision,
-            keep,
-            frame,
-        } => look(
-            &vision.vision()?,
-            &questions,
-            keep.as_deref(),
-            frame.as_deref(),
-        ),
-        Command::Photo {
-            area,
-            hash,
-            out,
-            list,
-            go,
-            side,
-            step,
-            here,
-            orbit,
-            raise,
-            day_skulltulas,
-            vision,
-        } => {
-            use zootr_live::sweep::photo::{Mode, Swing};
-            let mode = match (go, here) {
-                (true, _) => Mode::Go(side.map(|s| (s, step))),
-                (_, true) => Mode::Here,
-                _ => Mode::Pass,
-            };
-            let shoot = Shoot {
-                area: area.as_deref(),
-                hashes: &hash,
-                out: out.as_deref().filter(|_| !list),
-                mode,
-                swing: Swing { orbit, raise },
-                day_skulltulas,
-            };
-            let (romfs, path) = dump()?;
-            photo(&romfs, &path, shoot, || vision.vision())
-        }
-        Command::Play {
-            script,
-            attach,
-            stall,
-            start,
-        } => play(&romfs()?, &script, attach, stall, start),
-        Command::Sweep(SweepArgs {
-            report:
-                Some(SweepReport::Report {
-                    out,
-                    from,
-                    to,
-                    drills,
-                }),
-            ..
-        }) => {
-            dump()?;
-            sweep_report(&out, from, to, &drills)
-        }
-        Command::Sweep(mut args) if args.out.is_some() => {
-            let (romfs, path) = dump()?;
-            let out = args.out.take().unwrap_or_default();
-            sweep(&romfs, &path, out, args)
-        }
-        Command::Drill {
-            report: Some(DrillReport::Report { out }),
-            ..
-        } => drill_report(&out),
-        Command::Drill {
-            out: Some(out),
-            skill,
-            name,
-            repeat,
-            judge,
-            ..
-        } => {
-            let (romfs, path) = dump()?;
-            drill(&romfs, &path, judge, out, skill, name.as_deref(), repeat)
-        }
-        Command::Gauntlet(args) => {
-            let (romfs, path) = dump()?;
-            let (g, out, saves) = args.gauntlet();
-            gauntlet_run(&romfs, &path, g, out, saves)
-        }
-        Command::Sweep(_) | Command::Drill { .. } => bail!("--out is required"),
+        }) => ap_connect(&dump.romfs()?, server, slot, password, timings),
+        #[cfg(feature = "developer")]
+        Command::Ap(ApCommand::Developer(command)) => developer::ap(command, &dump),
+        Command::Exits => lists::exits(&dump.romfs()?),
+        Command::Spawns => lists::spawns(&dump.romfs()?),
+        Command::Items => lists::items(&dump.romfs()?),
+        Command::Save(cmd) => save_command(&dump.romfs()?, cmd),
+        #[cfg(feature = "developer")]
+        Command::Developer(command) => developer::run(*command, &dump),
     }
 }
 
@@ -488,24 +253,4 @@ fn audio_list(pool: Option<zootr_cosmetics::audio::Pool>) {
             t.label
         );
     }
-}
-
-/// `listen`: each window of the dump and what plays in it.
-fn listen(
-    game: &std::path::Path,
-    dump: &std::path::Path,
-    channels: usize,
-    (from, to, step): (f32, Option<f32>, f32),
-    songs: &[String],
-) -> Result<()> {
-    let windows =
-        zootr_cosmetics::audio::listen::listen(game, dump, channels, (from, to, step), songs)?;
-    for w in windows {
-        let heard = match w.best {
-            Some((name, score, at)) => format!("{name:<40} {score:.2} @ {at:6.1}"),
-            None => "-".into(),
-        };
-        println!("{:8.1}  rms {:6.0}  {heard}", w.at, w.rms);
-    }
-    Ok(())
 }

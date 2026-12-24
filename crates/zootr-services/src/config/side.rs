@@ -1,6 +1,6 @@
 //! Which targets a program sees: the maintainer's games for the app, the
-//! harness's for the CLI and the play server. So an agent never launches
-//! on or installs over her folders, and the app never lends a harness's.
+//! harness's for a developer's CLI and the play server. So an agent never
+//! launches on or installs over her folders, and the app never lends a harness's.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};

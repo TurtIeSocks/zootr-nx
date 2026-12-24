@@ -277,11 +277,12 @@ jobs:
       # After the app, and naming its package too, so cargo picks the
       # features the app build used for the crates they share. Built
       # alone, the CLI wants other features and recompiles about 25 of
-      # them. This way only `zootr` itself links.
+      # them. This way only `zootr` itself links. Without its developer
+      # commands (its one default feature), as the app is.
       - name: Build the CLI
-        run: cargo build --release -p zootr-cli -p zootr-app --bin zootr
+        run: cargo build --release -p zootr-cli -p zootr-app --bin zootr --no-default-features
 
-      # Ad-hoc, with the debugger entitlement `zootr live` needs, as the
+      # Ad-hoc, with the debugger entitlement `zootr ap connect` needs, as the
       # Makefile does for local builds.
       - name: Sign the CLI for live reads
         if: runner.os == 'macOS'

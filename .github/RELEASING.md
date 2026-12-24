@@ -18,10 +18,10 @@ version, so `releases/latest/download/NAME` always finds the newest (the
 README links them). The draft gets `latest.json`, the feed installed apps
 read, which carries each update's signature (see "Updater key"). The
 CLI is the `zootr` binary from `crates/zootr-cli`, built after the app with
-`cargo build --release -p zootr-cli -p zootr-app --bin zootr` so it reuses the
-app's compiled crates. On macOS
-it gets an ad-hoc signature with `crates/zootr-cli/live.entitlements`, like
-`make zootr` does, so `zootr live` can read the running game.
+`cargo build --release -p zootr-cli -p zootr-app --bin zootr --no-default-features`
+so it reuses the app's compiled crates and leaves out the developer commands.
+On macOS it gets an ad-hoc signature with `crates/zootr-cli/live.entitlements`,
+like `make zootr` does, so `zootr ap connect` can read the running game.
 
 ## Cutting a release
 

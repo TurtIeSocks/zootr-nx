@@ -8,7 +8,7 @@ use anyhow::Result;
 /// A `dev` command: `find`, which answers from the dump, or one that acts
 /// on the running game.
 #[derive(Subcommand)]
-pub(super) enum Dev {
+pub enum Dev {
     /// The exact names the other commands take, from part of one: the
     /// exact name first, then names holding the text (case ignored), then
     /// near misses. `thing`s are the placements of Link's map with their
@@ -27,7 +27,7 @@ pub(super) enum Dev {
 
 /// The `dev` commands that act on the running game.
 #[derive(Subcommand)]
-pub(super) enum DevCommand {
+pub enum DevCommand {
     /// The map, the age, whether Link is dead, and whether a teleport
     /// would be refused.
     State,
@@ -708,8 +708,9 @@ pub(super) fn point(text: &str) -> Result<[f32; 3], &'static str> {
 mod tests {
     use clap::Parser;
 
-    use super::super::args::{Cli, Command};
     use super::{Dev, DevCommand};
+    use crate::cli::args::Cli;
+    use crate::cli::developer::{Command, parsed};
 
     fn parses(line: &str) -> bool {
         Cli::try_parse_from(line.split(' ')).is_ok()
@@ -838,8 +839,8 @@ mod tests {
     }
 
     fn dev(line: &str) -> DevCommand {
-        match Cli::try_parse_from(line.split(' ')).unwrap().command {
-            super::super::args::Command::Dev(super::Dev::Running(cmd)) => cmd,
+        match parsed(line.split(' ')) {
+            Command::Dev(Dev::Running(cmd)) => cmd,
             _ => panic!("{line} isn't a dev command"),
         }
     }
@@ -915,7 +916,7 @@ mod tests {
     fn a_command_that_only_reads_says_so() {
         let reads = |line: &str| {
             let args = ["zootr", "dev"].into_iter().chain(line.split(' '));
-            match Cli::try_parse_from(args).unwrap().command {
+            match parsed(args) {
                 Command::Dev(Dev::Running(cmd)) => cmd.reads(),
                 _ => panic!("{line}"),
             }

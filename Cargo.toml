@@ -46,7 +46,7 @@ ounce-formats = { path = "crates/ounce-formats" }
 ounce-romfs = { path = "crates/ounce-romfs" }
 zbic = { path = "crates/zbic" }
 scratch = { path = "crates/scratch" }
-zootr-cli = { path = "crates/zootr-cli" }
+zootr-cli = { path = "crates/zootr-cli", default-features = false }
 zootr-devtools = { path = "crates/zootr-devtools" }
 zootr-mcp = { path = "crates/zootr-mcp" }
 zootr-game = { path = "crates/zootr-game" }
