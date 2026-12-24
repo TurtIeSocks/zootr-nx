@@ -42,8 +42,7 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 /// Whether event `at` asks whether the piece is found.
 fn asks_found(f: &Flowchart, at: u16) -> bool {
-    (flows::events(f, IS_BOOL).iter())
-        .any(|(i, p)| *i == at && flows::param(p, GAME_DATA) == Some(FOUND.get()))
+    flows::running_on(f, IS_BOOL, GAME_DATA, FOUND.get()).contains(&at)
 }
 
 /// The one call to the flow's own dig demo raising the piece.
