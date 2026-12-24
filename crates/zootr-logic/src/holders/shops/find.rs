@@ -12,7 +12,9 @@ use ounce_romfs::Romfs;
 use super::goods::Bundles;
 use super::{SHOPS, SOURCES, Slot};
 use crate::actors::buying_price;
-use crate::checks::{self, GYAML, TRANSLATE, actors, bancs, hash_of, referred, str_field, vec3};
+use crate::checks::{
+    self, GYAML, ROTATE, TRANSLATE, actors, bancs, hash_of, referred, str_field, vec3,
+};
 use crate::known::{ActorName, ItemName, MapName, actor, field, item, map};
 use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
@@ -156,7 +158,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
                 goods: ItemName::of(goods),
                 hash: hash_of(actor).context("a shelf actor without Hash")?,
                 pos: vec3(actor, TRANSLATE).context("a shelf actor without Translate")?,
-                rotate: vec3(actor, "Rotate"),
+                rotate: vec3(actor, ROTATE),
                 goods_index: goods_index(actor),
                 presence: presence_of(actor),
                 sign: signs_of(actor).find(|s| !sold_out.contains(s)),

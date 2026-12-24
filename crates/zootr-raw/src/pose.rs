@@ -2,7 +2,7 @@
 
 use ounce_formats::Byml;
 
-use crate::placement::{SCALE, TRANSLATE, vec3};
+use crate::placement::{ROTATE, SCALE, TRANSLATE, vec3};
 
 /// Where a placed actor stands, its `Rotate` angles in radians, and its
 /// `Scale`.
@@ -18,7 +18,7 @@ pub struct Pose {
 pub fn pose_of(actor: &Byml) -> Pose {
     Pose {
         at: vec3(actor, TRANSLATE).unwrap_or_default(),
-        rotate: vec3(actor, "Rotate").unwrap_or_default(),
+        rotate: vec3(actor, ROTATE).unwrap_or_default(),
         scale: vec3(actor, SCALE).unwrap_or([1.0; 3]),
     }
 }

@@ -52,7 +52,7 @@ pub fn exps(gd: &GameData, mode: AdultJabu) -> Result<Vec<(String, Vec<Op>)>> {
 /// [`LIVE`] one over his mouth.
 pub fn stand_in(wall: &mut Byml) -> Result<()> {
     let at = checks::vec3(wall, checks::TRANSLATE).context("the mouth's wall has no spot")?;
-    let [x, turn, z] = checks::vec3(wall, "Rotate").unwrap_or_default();
+    let [x, turn, z] = checks::vec3(wall, checks::ROTATE).unwrap_or_default();
     ensure!(x.abs().max(z.abs()) < 1e-3, "the mouth's wall tilts");
     let spot = [
         at[0] + AHEAD * turn.sin(),
@@ -64,7 +64,7 @@ pub fn stand_in(wall: &mut Byml) -> Result<()> {
     map.insert(checks::GYAML.into(), Byml::String(LIVE.get().into()));
     map.insert(checks::TRANSLATE.into(), checks::triple(spot));
     map.insert(
-        "Rotate".into(),
+        checks::ROTATE.into(),
         checks::triple([0.0, turn + FRAC_PI_4, 0.0]),
     );
     map.insert(checks::SCALE.into(), checks::triple(size));
@@ -113,7 +113,7 @@ mod tests {
                     checks::triple([10.0, 100.0, 20.0]),
                 ),
                 (
-                    "Rotate".into(),
+                    checks::ROTATE.into(),
                     checks::triple([0.0, std::f32::consts::FRAC_PI_2, 0.0]),
                 ),
                 (BAKED.into(), Byml::Bool(true)),

@@ -14,6 +14,9 @@ pub const GYAML: &str = "Gyaml";
 pub const DYNAMIC: &str = "Dynamic";
 /// Where a placement stands, `[x, y, z]`.
 pub const TRANSLATE: &str = "Translate";
+/// How a placement is turned about each axis, `[x, y, z]`: unturned where
+/// it's missing.
+pub const ROTATE: &str = "Rotate";
 /// How much a placement scales its model on each axis, `[x, y, z]`: none
 /// where it's missing.
 pub const SCALE: &str = "Scale";

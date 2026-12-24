@@ -129,7 +129,9 @@ impl Placed {
             ));
         }
         if let Some(rotate) = self.rotate {
-            out.extend((0..3).map(|i| format!("{hash}.{ROTATE}.{i}={}", rotate[i])));
+            out.extend(
+                (0..3).map(|i| format!("{hash}.{}.{i}={}", crate::checks::ROTATE, rotate[i])),
+            );
         }
         if let Some(scale) = self.scale {
             let path = crate::checks::SCALE;
@@ -138,9 +140,6 @@ impl Placed {
         out
     }
 }
-
-/// A placement's turn.
-const ROTATE: &str = "Rotate";
 
 /// An animation list's entry naming `name`.
 fn archive(name: &str) -> Byml {

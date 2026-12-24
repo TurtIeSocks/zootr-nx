@@ -16,7 +16,7 @@ use crate::actors;
 use crate::actors::{PARENT, Tables, actor_path, work};
 use crate::buildings::{ADDED, Building, building_of};
 use crate::checks::copy_hash;
-use crate::checks::{self, DYNAMIC, GYAML, TRANSLATE, hash_of, str_field};
+use crate::checks::{self, DYNAMIC, GYAML, ROTATE, TRANSLATE, hash_of, str_field};
 use crate::known::{ActorName, Name, actor, field};
 use crate::placed::{Pose, is_dynamic, is_static, twin};
 use crate::rsdb::Tags;
@@ -200,7 +200,7 @@ fn anchor(romfs: &Romfs, root: &mut Byml) -> Result<()> {
         };
         let pose = Pose {
             at: checks::vec3(door, TRANSLATE).context("a door that stands nowhere")?,
-            rotate: checks::vec3(door, "Rotate").unwrap_or_default(),
+            rotate: checks::vec3(door, ROTATE).unwrap_or_default(),
             scale: [1.0; 3],
         };
         let kind = str_field(door, GYAML)
@@ -263,7 +263,7 @@ fn stood(name: &Name, hash: u64, at: [f32; 3], yaw: f32) -> Byml {
         ("Hash".into(), Byml::U64(hash)),
         ("Name".into(), text(name)),
         ("Phive".into(), Byml::Map(placement)),
-        ("Rotate".into(), floats([0.0, yaw, 0.0])),
+        (ROTATE.into(), floats([0.0, yaw, 0.0])),
         (TRANSLATE.into(), floats(at)),
     ]))
 }
@@ -497,7 +497,7 @@ mod tests {
                 });
                 let Some(knock) = knock else { continue };
                 let at = |a| checks::vec3(a, TRANSLATE).unwrap();
-                let turn = rotation(checks::vec3(door, "Rotate").unwrap_or_default());
+                let turn = rotation(checks::vec3(door, ROTATE).unwrap_or_default());
                 let z: f32 = (0..3)
                     .map(|i| (at(knock)[i] - at(door)[i]) * turn[i][2])
                     .sum();

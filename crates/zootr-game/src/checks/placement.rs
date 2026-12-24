@@ -102,7 +102,7 @@ pub fn placement(gyaml: &str, hash: u64, at: Byml, turn: Byml, more: Vec<(&str, 
         ("Phive", Byml::from_iter([("Placement", id)])),
         ("SRTHash", Byml::U32(hash as u32)),
         (TRANSLATE, at),
-        ("Rotate", turn),
+        (ROTATE, turn),
     ];
     Byml::from_iter(own.into_iter().chain(more))
 }
