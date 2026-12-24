@@ -51,7 +51,10 @@ pub fn bench(
     let run = Run::silent();
     let mut dealt = deal(romfs, &checks, seed, fixed, new_game, None, book, &run)?;
     let Spotted {
-        mut spots, have, ..
+        new_game,
+        mut spots,
+        have,
+        ..
     } = spotted(romfs, &mut dealt)?;
     let unfilled;
     let (world, filled) = match &dealt.filled {
@@ -63,7 +66,7 @@ pub fn bench(
         }
     };
     let events = walked(world, &have, filled, &mut spots);
-    super::need::worded(romfs, world, new_game, &mut spots, book)?;
+    super::need::worded(romfs, world, &new_game, &mut spots, book)?;
     let rounds = (spots.iter().filter_map(|s| s.round))
         .chain(events.iter().map(|e| e.round))
         .max()
@@ -75,7 +78,7 @@ pub fn bench(
         rounds,
         reached: filled.play.reached.clone(),
         opened: opened(world, &have, &filled.at, &filled.play),
-        new_game: dealt.new_game.clone(),
+        new_game,
     })
 }
 
