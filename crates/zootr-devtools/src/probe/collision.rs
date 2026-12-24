@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::ShapeMesh;
 use ounce_formats::vec3::{add, bounds, cross, dot, flat_area, length, normalized, scale, sub};
 use ounce_romfs::Romfs;
 
@@ -35,51 +36,36 @@ pub fn boxes(romfs: &Romfs, game: &Path) -> Result<()> {
     let filter = Filter::get(romfs)?;
     let name = |names: &[String], n: u32| names.get(n as usize).cloned().unwrap_or_default();
     let mut found = Vec::new();
-    zootr_game::game::each_where(
-        game,
-        |path| path.starts_with("Phive/Shape/Dcc/") && path.contains("__Physical."),
-        |path, data| {
-            let m = ounce_formats::ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
-            let Some((lo, hi)) = m.bounds() else {
-                return Ok(());
-            };
-            let size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
-            if size.iter().any(|&s| s < BOX_SIDE) {
-                return Ok(());
+    each_mesh(romfs, game, "__Physical.", |piece, m| {
+        let Some((lo, hi)) = m.bounds() else {
+            return;
+        };
+        let size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+        if size.iter().any(|&s| s < BOX_SIDE) {
+            return;
+        }
+        let mut top = 0.0;
+        let mut material = None;
+        for (t, &mat) in m.triangles.iter().zip(&m.triangle_materials) {
+            let [a, b, c] = t.map(|v| m.vertices[v as usize]);
+            if [a, b, c].iter().any(|v| (v[1] - hi[1]).abs() > 0.01) {
+                continue;
             }
-            let mut top = 0.0;
-            let mut material = None;
-            for (t, &mat) in m.triangles.iter().zip(&m.triangle_materials) {
-                let [a, b, c] = t.map(|v| m.vertices[v as usize]);
-                if [a, b, c].iter().any(|v| (v[1] - hi[1]).abs() > 0.01) {
-                    continue;
-                }
-                top += flat_area(a, b, c);
-                material = m.materials.get(usize::from(mat));
-            }
-            if top < BOX_TOP * size[0] * size[2] {
-                return Ok(());
-            }
-            let surface = material.map_or_else(String::new, |mat| {
-                format!(
-                    "{} {:?}",
-                    name(&filter.materials, mat.material),
-                    filter.tag_names(mat.tags)
-                )
-            });
-            let piece = path
-                .trim_start_matches("Phive/Shape/Dcc/")
-                .split('.')
-                .next();
-            found.push((
-                size,
-                m.vertices.len(),
-                piece.unwrap_or_default().to_owned(),
-                surface,
-            ));
-            Ok(())
-        },
-    )?;
+            top += flat_area(a, b, c);
+            material = m.materials.get(usize::from(mat));
+        }
+        if top < BOX_TOP * size[0] * size[2] {
+            return;
+        }
+        let surface = material.map_or_else(String::new, |mat| {
+            format!(
+                "{} {:?}",
+                name(&filter.materials, mat.material),
+                filter.tag_names(mat.tags)
+            )
+        });
+        found.push((size, m.vertices.len(), piece.to_owned(), surface));
+    })?;
     found.sort_by(|a, b| (b.0[0] * b.0[2]).total_cmp(&(a.0[0] * a.0[2])));
     for (size, vertices, piece, surface) in &found {
         println!(
@@ -90,39 +76,49 @@ pub fn boxes(romfs: &Romfs, game: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Hands `f` each `Phive/Shape/Dcc/` mesh in the dump whose path contains
+/// `part`, with its piece's name.
+fn each_mesh(
+    romfs: &Romfs,
+    game: &Path,
+    part: &str,
+    mut f: impl FnMut(&str, ShapeMesh),
+) -> Result<()> {
+    const DIR: &str = "Phive/Shape/Dcc/";
+    zootr_game::game::each_where(
+        game,
+        |path| path.starts_with(DIR) && path.contains(part),
+        |path, data| {
+            let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
+            let piece = path.trim_start_matches(DIR).split('.').next();
+            f(piece.unwrap_or_default(), mesh);
+            Ok(())
+        },
+    )
+}
+
 /// Every mesh in the dump whose material table carries shape tag `tag`,
 /// with how many of its triangles take such a material.
 pub fn tagged(romfs: &Romfs, game: &Path, tag: &str) -> Result<()> {
     let filter = Filter::get(romfs)?;
     let mut hits = BTreeMap::new();
-    zootr_game::game::each_where(
-        game,
-        |path| path.starts_with("Phive/Shape/Dcc/"),
-        |path, data| {
-            let m = ounce_formats::ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
-            let carries = |i: u16| {
-                (m.materials.get(usize::from(i)))
-                    .is_some_and(|mat| filter.tag_names(mat.tags).contains(&tag))
-            };
-            let tagged: Vec<_> = (m.triangles.iter().zip(&m.triangle_materials))
-                .filter(|&(_, &i)| carries(i))
-                .flat_map(|(t, _)| t.map(|v| m.vertices[v as usize]))
-                .collect();
-            if !tagged.is_empty() {
-                let name = path
-                    .trim_start_matches("Phive/Shape/Dcc/")
-                    .split('.')
-                    .next()
-                    .unwrap_or_default();
-                let (low, high) = bounds(tagged.iter().copied());
-                hits.insert(
-                    name.to_owned(),
-                    (tagged.len() / 3, m.triangles.len(), low, high),
-                );
-            }
-            Ok(())
-        },
-    )?;
+    each_mesh(romfs, game, "", |piece, m| {
+        let carries = |i: u16| {
+            (m.materials.get(usize::from(i)))
+                .is_some_and(|mat| filter.tag_names(mat.tags).contains(&tag))
+        };
+        let tagged: Vec<_> = (m.triangles.iter().zip(&m.triangle_materials))
+            .filter(|&(_, &i)| carries(i))
+            .flat_map(|(t, _)| t.map(|v| m.vertices[v as usize]))
+            .collect();
+        if !tagged.is_empty() {
+            let (low, high) = bounds(tagged.iter().copied());
+            hits.insert(
+                piece.to_owned(),
+                (tagged.len() / 3, m.triangles.len(), low, high),
+            );
+        }
+    })?;
     for (name, (n, all, low, high)) in &hits {
         println!(
             "{name}: {n} of {all} triangles, from {} to {} in its actor's space",
