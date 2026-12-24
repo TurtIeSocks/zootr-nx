@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::murmur3;
+use ounce_formats::{Texture, murmur3};
 use ounce_romfs::Romfs;
 
 use zootr_game::items::show;
@@ -406,6 +406,14 @@ fn read_from(romfs: &Romfs, mod_dir: Option<&Path>, rel: &str) -> Result<Vec<u8>
     let path = dir.join("romfs").join(rel);
     let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
     romfs.dicts().decompress(rel, &raw)
+}
+
+/// Writes `texture` into the folder `out` as `NAME.png`, making the folder.
+fn write_png(out: &Path, texture: &Texture) -> Result<()> {
+    std::fs::create_dir_all(out)?;
+    let png = zootr_game::pictures::png(texture)?;
+    std::fs::write(out.join(format!("{}.png", texture.name)), png)?;
+    Ok(())
 }
 
 /// `map`'s banc files, refused for a map the game doesn't have.

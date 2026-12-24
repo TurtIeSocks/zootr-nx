@@ -452,10 +452,7 @@ pub(super) fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Re
                     Err(e) => format!("format unread: {e:#}"),
                 };
                 for t in all {
-                    std::fs::write(
-                        out.join(format!("{}.png", t.name)),
-                        zootr_game::pictures::png(&t)?,
-                    )?;
+                    super::write_png(out, &t)?;
                     println!("{}x{} {} {path} ({redrawn})", t.width, t.height, t.name);
                 }
             }
