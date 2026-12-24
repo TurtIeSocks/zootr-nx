@@ -62,7 +62,7 @@ impl Pick<'_> {
             hints.extend(drawn);
             Rng::new(self.seed ^ JOIN).shuffle(&mut hints);
         }
-        settled(romfs, hints)
+        settled(romfs, &hints)
     }
 
     /// Up to `most` item hints, no two saying the same thing and none
@@ -152,7 +152,7 @@ fn spoken(name: &str) -> &str {
 pub fn given(romfs: &Romfs, spots: &[Spot], hints: &[Hint]) -> Result<Vec<Hint>> {
     let areas = area::of_spots(romfs, spots)?;
     let own = |h: &Hint| h.hash.and_then(|hash| areas.get(&hash));
-    let hints = (hints.iter().cycle().take(STONES))
+    let hints: Vec<Hint> = (hints.iter())
         .map(|h| match own(h) {
             Some(area) => Hint {
                 place: Place::Area(area.clone()),
@@ -161,11 +161,13 @@ pub fn given(romfs: &Romfs, spots: &[Spot], hints: &[Hint]) -> Result<Vec<Hint>>
             None => h.clone(),
         })
         .collect();
-    settled(romfs, hints)
+    settled(romfs, &hints)
 }
 
-/// `hints`, one for each stone, moved [`apart`] from the stones' own areas.
-fn settled(romfs: &Romfs, mut hints: Vec<Hint>) -> Result<Vec<Hint>> {
+/// `hints`, repeated to one for each stone, then moved [`apart`] from the
+/// stones' own areas.
+fn settled(romfs: &Romfs, hints: &[Hint]) -> Result<Vec<Hint>> {
+    let mut hints: Vec<Hint> = hints.iter().cycle().take(STONES).cloned().collect();
     if !hints.is_empty() {
         apart(&mut hints, &area::of_stones(romfs, &super::names(romfs)?)?);
     }
@@ -276,6 +278,28 @@ pub(super) mod tests {
             let said = given(&romfs, &[], &hints).unwrap();
             assert_ne!(said[at].place.area(), Some(area.get()), "{}", names[at]);
         }
+    }
+
+    /// The stones are all filled before they're kept apart, so a seed with
+    /// only a door hint still checks each one.
+    #[test]
+    fn a_seed_with_only_door_hints_fills_every_stone() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let door = Hint {
+            kind: Kind::Door,
+            place: Place::Area("FakeHill".into()),
+            item: None,
+            hash: None,
+        };
+        let (wanted, none) = (BTreeSet::new(), BTreeSet::new());
+        let asked = Pick {
+            doors: vec![door.clone()],
+            ..pick(&[], &wanted, &none)
+        };
+        let hints = asked.stones(&romfs, str::to_owned).unwrap();
+        assert_eq!(hints, vec![door; STONES]);
     }
 
     /// `pick`'s item hints with nothing barren, up to a stone each.
