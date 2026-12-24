@@ -22,6 +22,34 @@ pub const NUM: &str = "Num";
 /// The param naming the GameData entry an event reads or sets.
 pub const GAME_DATA: &Name = field::GAME_DATA_NAME;
 
+/// The setter of a GameData Int.
+pub const SET_INT: (&ActorName, &EntryName) = (
+    actor::GAME_DATA_ACTOR,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
+);
+
+/// The action adding its `Value` to a GameData Int.
+pub const ADD_INT: (&ActorName, &EntryName) = (
+    actor::GAME_DATA_ACTOR,
+    entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
+);
+
+/// The setter of a GameData String64.
+pub const SET_STRING: (&ActorName, &EntryName) = (
+    actor::GAME_DATA_ACTOR,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
+);
+
+/// Taking a GameData Int's rupees.
+pub const PAY: (&ActorName, &EntryName) = (
+    actor::POUCH_SYSTEM_ACTOR,
+    entry::EVENT_TRIGGER_ADD_GAME_DATA_INT_TO_RUPEE,
+);
+
+/// The rupee count settling after a sum is taken.
+pub const WAIT_PAID: (&ActorName, &EntryName) =
+    (actor::UI_SYSTEM_ACTOR, entry::EVENT_WAIT_STABLE_NUM_DISPLAY);
+
 /// The query whether a GameData Bool is set.
 pub const IS_BOOL: (&ActorName, &EntryName) =
     (actor::GAME_DATA_ACTOR, entry::EVENT_QUERY_IS_GAME_DATA_BOOL);

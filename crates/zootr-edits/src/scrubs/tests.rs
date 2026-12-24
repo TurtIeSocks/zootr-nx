@@ -8,8 +8,8 @@ use super::sales::{run_into, secret};
 use super::*;
 use crate::checks::Drop;
 use crate::flows::{
-    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, IS_STRING, Rewrites, calls, events,
-    held, held_at, param, reachable, running_on,
+    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, IS_STRING, PAY, Rewrites, SET_STRING,
+    WAIT_PAID, calls, events, held, held_at, param, reachable, running_on,
 };
 use crate::game::dev_dump;
 use crate::known::field::VALUE;

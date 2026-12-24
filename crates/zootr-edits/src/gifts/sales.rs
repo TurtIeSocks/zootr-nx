@@ -2,6 +2,7 @@
 //! dealt one at the same price, and each sells once.
 
 use super::*;
+use crate::flows::{ADD_INT, SET_INT};
 use crate::holders::gifts::givers::*;
 use crate::known::{ActorName, EntryName, FlagName, FlowName, ItemName, entry};
 
@@ -54,10 +55,6 @@ pub(super) fn sell(
 /// What a sale's call asks, and what it takes from the wallet.
 const PRICE: &Name = field::PRICE;
 const MINUS: &Name = field::MINUS_RUPEE_VALUE;
-const SET_INT: (&ActorName, &EntryName) = (
-    actor::GAME_DATA_ACTOR,
-    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
-);
 
 /// Make the sale of `item` at `price` ask and take `to` rupees (Merchant
 /// Price): the calls selling `item` at `price`, the local calls passing
@@ -250,12 +247,6 @@ fn sell_out_at_once(flow: &mut Flowchart) -> Result<()> {
     let params = params_mut(&mut flow.events[count as usize].kind);
     flows::set(params, field::VALUE, Value::Int(vec![crate::beans::PACK]))
 }
-
-/// The action adding its `Value` to a GameData Int.
-const ADD_INT: (&ActorName, &EntryName) = (
-    actor::GAME_DATA_ACTOR,
-    entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
-);
 
 /// The carpet merchant's one sale, now of the dealt item, runs only until
 /// he has sold. A copy of it sells his Bombchus after that.

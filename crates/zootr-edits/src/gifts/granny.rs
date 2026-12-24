@@ -9,6 +9,7 @@
 
 use super::later::models;
 use super::*;
+use crate::flows::{PAY, SET_INT, WAIT_PAID};
 use crate::holders::gifts::givers::granny::*;
 use crate::known::{ActorName, EntryName, FlagName, ItemName, entry};
 
@@ -16,18 +17,6 @@ use crate::known::{ActorName, EntryName, FlagName, ItemName, entry};
 const SHOWN: (&ActorName, &EntryName) = (
     actor::UI_SYSTEM_ACTOR,
     entry::EVENT_OPEN_NUM_DISPLAY_FOR_SHOP,
-);
-/// The rupee count settling after a sum is taken.
-const WAIT_PAID: (&ActorName, &EntryName) =
-    (actor::UI_SYSTEM_ACTOR, entry::EVENT_WAIT_STABLE_NUM_DISPLAY);
-/// Taking a GameData Int's rupees.
-const PAY: (&ActorName, &EntryName) = (
-    actor::POUCH_SYSTEM_ACTOR,
-    entry::EVENT_TRIGGER_ADD_GAME_DATA_INT_TO_RUPEE,
-);
-const SET_INT: (&ActorName, &EntryName) = (
-    actor::GAME_DATA_ACTOR,
-    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
 );
 /// The price a shop line's tag shows, which her vanilla sale sets too.
 const PRICE_INT: &FlagName = flag::SIMPLE_SHOP_PRICE;

@@ -8,14 +8,13 @@
 //! while Link holds it (#643).
 
 use super::*;
-use crate::flows::Model;
+use crate::flows::{Model, SET_STRING};
 use crate::holders::gifts::givers::pedestal::*;
 use crate::known::{ActorName, EntryName, FlowName, ItemName, entry};
+use crate::opening::GEAR;
 use crate::settings::{Setting, Words};
 use later::models;
 
-/// The equipment swap every pull runs.
-const GEAR: &FlowName = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
 const SWORD: &ItemName = item::WEAPON_SWORD_MASTER;
 const KOKIRI: &ItemName = item::WEAPON_SWORD_KOKIRI;
 /// The wake-up scene after a pull to adult.
@@ -23,10 +22,6 @@ const WAKE: &FlowName = scene::TIME_TEMPLE_0085;
 const POSE: (&ActorName, &EntryName) = (
     actor::PLAYER_EVENT,
     entry::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_NO_RELATION_POUCH,
-);
-const SET_STRING: (&ActorName, &EntryName) = (
-    actor::GAME_DATA_ACTOR,
-    entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
 );
 
 /// `GOT`, when a new game with `on` writes the pedestal's gift: dealt, or

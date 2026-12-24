@@ -3,8 +3,8 @@
 use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart};
 
-use super::{SELECTED, SET_STRING};
-use crate::flows::{self, GAME_DATA, params_mut, running_on, string};
+use super::SELECTED;
+use crate::flows::{self, GAME_DATA, SET_STRING, params_mut, running_on, string};
 use crate::known::field::VALUE;
 
 /// A copy of call `e` that ends the flow.
