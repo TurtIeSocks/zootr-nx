@@ -13,13 +13,12 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Serialize;
 use zootr_hook::layout::At;
 use zootr_hook::layout::world::EventManager;
-use zootr_hook::{Ask, GUARD, Mailbox, NAME, Notice, Outcome, Shared};
+use zootr_hook::{Mailbox, NAME, Shared};
 
 use crate::live::{self, Game, Main, Memory};
-use zootr_game::checks::Swap;
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{FlagName, FlowName, ItemName, flag, item, scene};
+use zootr_game::known::{FlagName, ItemName, flag, item};
 use zootr_game::saved::{self, Reads, Saved, Writes};
 use zootr_ids::ammo;
 use zootr_patch::patch;
@@ -45,6 +44,7 @@ mod hide;
 pub mod hold;
 mod items;
 mod land;
+mod mailbox;
 pub mod moves;
 pub mod ocarina;
 pub mod on_map;
@@ -73,6 +73,8 @@ pub use give::Ungiven;
 use give::{Grant, KeyCounter, Named, grants, key_counter, levels, named, plan_give};
 pub use hide::Near;
 pub use land::NEVER_LANDED;
+pub use mailbox::{EVENT_PLAYING, EventPlaying, Request, Unpicked};
+use mailbox::{SWAP_WAIT, UNANSWERED};
 pub use place::{
     Place, UnknownPlace, Way, known, nearest_first, other_age, places, spots, twin, way_to,
 };
@@ -88,17 +90,8 @@ pub use switch::{Stick, Switches};
 // AP client's to read.
 pub use zootr_ap::client::Landed;
 
-/// The arrival event a teleport plays. Some areas may want their own.
-const ARRIVE: &FlowName = scene::SY_BANC_CHANGE_ARRIVE;
-/// How long Link has to pick a request up.
-const WAIT: Duration = Duration::from_secs(3);
 /// How long a played event has to start before it's reported as not.
 const PLAY_WAIT: Duration = Duration::from_secs(3);
-/// An age swap in place takes about 2 s, 20 at worst (made, given up,
-/// made again).
-const SWAP_WAIT: Duration = Duration::from_secs(25);
-/// The least time between looks for the hook's answer.
-const POLL: Duration = Duration::from_millis(20);
 /// GameData names the state reads.
 /// Set as the title's menu opens.
 const TITLE: &FlagName = flag::UI_DEBUG_IS_OPENED_TITLE;
@@ -123,106 +116,9 @@ pub struct State {
     pub switches: Switches,
 }
 
-/// A request for the hook.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Request {
-    /// Land at a place, playing an arrival event there, else the usual one.
-    Teleport(Place, Option<String>),
-    /// Switch age and land at a place, as [`Request::Teleport`] does.
-    Age(Place, Option<String>),
-    /// Switch age where Link stands, with no area load.
-    AgeHere,
-    Time(u32),
-    /// Move a quest to one of its steps.
-    Step(String, String),
-    /// Grant an item actor, equipped or not, as the game does.
-    Give(String, bool),
-    /// Take one of an item actor, as the game takes a sold mask.
-    Take(String),
-    /// Grant the level of the actor's progressive line Link needs next, or
-    /// with a swap, its `then` until Link owns what fires it.
-    GiveLevel(String, Option<Swap>),
-    /// Start an event by name, with Link as its starter.
-    Play(String),
-    /// Move Link to a point of the current map, and turn him to a yaw.
-    Warp([f32; 3], Option<f32>),
-    /// Where Link stands.
-    Where,
-    /// A received item's banner, with the popup for the item actor of a
-    /// [`Notice::Item`]. Its words are GameData: see [`Dev::notice`].
-    Notice(String, Notice),
-}
-
-/// Why the hook refused a request while an event plays.
-pub const EVENT_PLAYING: &str = "an event is playing";
-
-/// The hook refused a request because an event is playing: a typed
-/// failure of [`Dev::ask`], its words [`EVENT_PLAYING`].
-#[derive(Debug)]
-pub struct EventPlaying;
-
-impl fmt::Display for EventPlaying {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(EVENT_PLAYING)
-    }
-}
-
-impl std::error::Error for EventPlaying {}
-
-/// Link never picked a request up, as in a paused game or a menu: a typed
-/// failure of [`Dev::ask`].
-#[derive(Debug)]
-pub struct Unpicked;
-
-impl fmt::Display for Unpicked {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str("Link didn't pick the request up. Is the game paused or in a menu?")
-    }
-}
-
-impl std::error::Error for Unpicked {}
-/// What a request the event manager answered 0 to did.
-const UNANSWERED: &str = "sent, but the event manager answered 0";
 /// How [`Dev::go_as`] fails when the game ignores the teleport, as it
 /// does right after a save loads.
 pub const NOT_TAKEN: &str = "the game didn't take the teleport";
-
-/// The error for a refusal, or `None` when the hook did it.
-fn refusal(outcome: Outcome) -> Option<anyhow::Error> {
-    let why = match outcome {
-        Outcome::Done | Outcome::Unanswered => return None,
-        Outcome::Event => return Some(EventPlaying.into()),
-        Outcome::Soon => {
-            format!("another teleport in the last {GUARD} s, or an age swap under way")
-        }
-        Outcome::NoGame => "the game isn't up yet".into(),
-        Outcome::Loading => "a map is loading".into(),
-        Outcome::NotBuilt => "the request didn't take its arguments".into(),
-        Outcome::NoAge => "the game has no age flag yet".into(),
-        Outcome::NoClock => "there's no clock here".into(),
-        Outcome::NoController => "Link's character controller isn't where the warp looks".into(),
-        Outcome::NoResident => {
-            "no area has loaded since the game started: go through a door".into()
-        }
-        Outcome::Stuck => "the new Link never came, so Link went back to his age".into(),
-        Outcome::Unknown => {
-            "the installed seed's hook is older than this request: install a seed built since"
-                .into()
-        }
-    };
-    Some(anyhow!(why))
-}
-
-/// The request's three names, each NUL padded to the mailbox's size.
-fn names(texts: [&str; 3]) -> Result<Vec<u8>> {
-    let mut out = Vec::with_capacity(3 * NAME);
-    for (i, name) in texts.into_iter().enumerate() {
-        ensure!(name.len() < NAME, "{name} is over {} bytes", NAME - 1);
-        out.extend(name.bytes());
-        out.resize((i + 1) * NAME, 0);
-    }
-    Ok(out)
-}
 
 /// The running game, with our hook in it.
 pub struct Dev<M = Game> {
@@ -268,11 +164,6 @@ impl<M: Memory> Dev<M> {
             main,
             asking: Mutex::new(()),
         }
-    }
-
-    /// Where the hook's mailbox sits.
-    fn mailbox(&self) -> u64 {
-        self.main.shared(offset_of!(Shared, dev))
     }
 
     pub fn game(&self) -> &M {
@@ -419,116 +310,6 @@ impl<M: Memory> Dev<M> {
         let waiting = self.game.u32(at)?;
         self.game.write(at, &(waiting + 1).to_le_bytes())?;
         Ok(waiting)
-    }
-
-    /// Leave `request` for the hook and wait for its answer: what it did,
-    /// or an error in the words of its refusal.
-    pub fn ask(&self, request: &Request) -> Result<&'static str> {
-        let mut outcome = self.send(request)?;
-        if outcome == Outcome::Soon {
-            // The hook keeps teleports `GUARD` s apart: wait it out once.
-            std::thread::sleep(Duration::from_secs(GUARD));
-            outcome = self.send(request)?;
-        }
-        if let Some(refused) = refusal(outcome) {
-            return Err(refused);
-        }
-        Ok(match (request, outcome) {
-            (_, Outcome::Unanswered) => UNANSWERED,
-            (Request::Time(_), _) => "set",
-            (Request::Step(..) | Request::Give(..) | Request::GiveLevel(..), _) => "ran",
-            (Request::Warp(..), _) => "warped",
-            (Request::Where, _) => "found",
-            (Request::Notice(..), _) => "shown",
-            (Request::AgeHere, _) => "swapped in place",
-            _ => "sent",
-        })
-    }
-
-    /// Hand `request` to the hook and wait for its answer.
-    fn send(&self, request: &Request) -> Result<Outcome> {
-        let _one = zootr_game::lock(&self.asking);
-        let mail = self.mailbox();
-        let field = |off: usize| mail + off as u64;
-        let (ask, hour, texts) = match request {
-            Request::Teleport(p, arrive) | Request::Age(p, arrive) => {
-                let ask = match request {
-                    Request::Age(..) => Ask::Age,
-                    _ => Ask::Teleport,
-                };
-                let arrive = arrive.as_deref().unwrap_or(ARRIVE);
-                (ask, 0, Some([&*p.map, &p.spot, arrive]))
-            }
-            Request::Time(h) => {
-                ensure!(*h < 24, "an hour is 0 to 23");
-                (Ask::Time, *h, None)
-            }
-            Request::Step(challenge, step) => (Ask::Step, 0, Some([&**challenge, step, ""])),
-            Request::Give(actor, equip) => (Ask::Give, u32::from(*equip), Some([&**actor, "", ""])),
-            Request::Take(actor) => (Ask::Take, 0, Some([&**actor, "", ""])),
-            Request::GiveLevel(actor, swap) => {
-                let (check, then) = swap.map_or(("", ""), |s| {
-                    (s.check.get(), ammo::without(Default::default()).get())
-                });
-                (Ask::GiveLevel, 0, Some([&**actor, check, then]))
-            }
-            Request::Play(event) => (Ask::Play, 0, Some([&**event, "", ""])),
-            Request::Warp(..) => (Ask::Warp, 0, None),
-            Request::Where => (Ask::Where, 0, None),
-            Request::AgeHere => (Ask::AgeHere, 0, None),
-            Request::Notice(actor, kind) => (Ask::Notice, *kind as u32, Some([&**actor, "", ""])),
-        };
-        // The request's fields go in with the read of `asked`, then
-        // `asked` alone, since that write is what tells the hook to act.
-        let mut writes = Vec::new();
-        if let Some(texts) = texts {
-            writes.push((field(offset_of!(Mailbox, map)), names(texts)?));
-        }
-        if let Request::Warp(at, yaw) = request {
-            writes.push((
-                field(offset_of!(Mailbox, at)),
-                at.map(f32::to_le_bytes).concat(),
-            ));
-            let facing = yaw.map_or([f32::NAN; 2], |y| [y.sin(), y.cos()]);
-            writes.push((
-                field(offset_of!(Mailbox, facing)),
-                facing.map(f32::to_le_bytes).concat(),
-            ));
-        }
-        let words = [ask as u32, hour].map(u32::to_le_bytes).concat();
-        writes.push((field(offset_of!(Mailbox, ask)), words));
-        let writes: Vec<_> = writes.iter().map(|(at, b)| (*at, &b[..])).collect();
-        let read = self
-            .game
-            .batch(&writes, &[(field(offset_of!(Mailbox, asked)), 4)])?;
-        let asked = u32::from_le_bytes(read[0][..].try_into()?) + 1;
-        self.game
-            .write(field(offset_of!(Mailbox, asked)), &asked.to_le_bytes())?;
-        // `answered` and `outcome` sit side by side: one read for both.
-        let (answered, outcome) = (offset_of!(Mailbox, answered), offset_of!(Mailbox, outcome));
-        let start = Instant::now();
-        let wait = match request {
-            // The new Link's model loads first, and he may be made twice.
-            Request::AgeHere => SWAP_WAIT,
-            _ => WAIT,
-        };
-        loop {
-            let polled = Instant::now();
-            let both = self.game.read(field(answered), outcome + 4 - answered)?;
-            let word =
-                |at: usize| u32::from_le_bytes(both[at - answered..][..4].try_into().unwrap());
-            if word(answered) == asked {
-                return Outcome::from_word(word(outcome))
-                    .context("the hook gave an unknown answer");
-            }
-            if start.elapsed() > wait {
-                // Should Link pick it up later, the hook refuses it.
-                self.game.write(field(offset_of!(Mailbox, ask)), &[0; 4])?;
-                return Err(Unpicked.into());
-            }
-            // A read over a bridge waits a frame already.
-            std::thread::sleep(POLL.saturating_sub(polled.elapsed()));
-        }
     }
 
     /// Teleport to `place`, switching age first when it's the other age's.
@@ -758,8 +539,7 @@ fn wait_while(
 pub(crate) mod tests {
     use super::*;
     use crate::live::tests::Fake;
-    use oot_api::GotoHyruleCastle;
-    use zootr_game::known::item;
+    use zootr_hook::Outcome;
 
     /// A mailbox the fake hook answers once `asked` is written, noting
     /// each write's field. A write below the mailbox (a GameData value) is
@@ -818,7 +598,10 @@ pub(crate) mod tests {
     }
 
     /// [`hooked_with`] on a game built as `release`.
-    fn hooked_on(release: Release, blocks: impl FnOnce(Main) -> Vec<(u64, Vec<u8>)>) -> Dev<Hook> {
+    pub(super) fn hooked_on(
+        release: Release,
+        blocks: impl FnOnce(Main) -> Vec<(u64, Vec<u8>)>,
+    ) -> Dev<Hook> {
         let main = fake_main(release);
         let mail = main.shared(offset_of!(Shared, dev));
         let mut blocks = blocks(main);
@@ -861,22 +644,6 @@ pub(crate) mod tests {
         assert!(err.to_string().contains("in this 1.0.0 game"), "{err}");
     }
 
-    #[test]
-    fn a_request_is_asked_only_once_its_fields_are_in() {
-        let dev = hooked();
-        let mail = dev.mailbox();
-        let give = Request::Give("Item_FakeSword".into(), false);
-        assert_eq!(dev.send(&give).unwrap(), Outcome::Done);
-        assert_eq!(dev.send(&give).unwrap(), Outcome::Done);
-        let fields = [
-            offset_of!(Mailbox, map),
-            offset_of!(Mailbox, ask),
-            offset_of!(Mailbox, asked),
-        ];
-        assert_eq!(*dev.game.2.borrow(), [fields, fields].concat());
-        assert_eq!(dev.game.u32(mail).unwrap(), 2);
-    }
-
     /// A grant the hook ran, whose wait for its event fails after (here,
     /// the event manager can't be read), says it landed.
     #[test]
@@ -885,69 +652,6 @@ pub(crate) mod tests {
         let sword = ItemName::of("Item_FakeSword");
         let err = (dev.grant(vec![Grant::Game(sword, false)], false)).unwrap_err();
         assert!(err.is::<Landed>(), "{err:#}");
-    }
-
-    #[test]
-    fn names_fill_their_slots_and_refuse_overflow() {
-        let bytes = names(["Map", "Spot", ARRIVE]).unwrap();
-        assert_eq!(bytes.len(), 3 * NAME);
-        assert_eq!(&bytes[..4], b"Map\0");
-        assert_eq!(&bytes[NAME..NAME + 5], b"Spot\0");
-        assert!(bytes[2 * NAME..].starts_with(ARRIVE.as_bytes()));
-        let long = "M".repeat(NAME);
-        assert!(names([&long, "Spot", ARRIVE]).is_err());
-        let (quest, name) = zootr_ids::steps::named(GotoHyruleCastle::Step02);
-        let step = names([&quest, &name, ""]).unwrap();
-        assert_eq!(
-            step[NAME..2 * NAME].split(|&b| b == 0).next(),
-            Some(name.as_bytes())
-        );
-        assert!(step[2 * NAME..].iter().all(|&b| b == 0));
-    }
-
-    #[test]
-    fn only_refusals_have_words() {
-        assert!(refusal(Outcome::Done).is_none());
-        assert!(refusal(Outcome::Unanswered).is_none());
-        let event = refusal(Outcome::Event).unwrap();
-        assert!(event.is::<EventPlaying>(), "{event}");
-        assert_eq!(event.to_string(), "an event is playing");
-        assert_eq!(
-            refusal(Outcome::Soon).unwrap().to_string(),
-            "another teleport in the last 8 s, or an age swap under way"
-        );
-    }
-
-    #[test]
-    fn a_request_nobody_picks_up_fails_as_unpicked() {
-        let main = fake_main(Release::V111);
-        let mail = main.shared(offset_of!(Shared, dev));
-        let dev = Dev::unchecked(Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]), main);
-        let err = dev.link().unwrap_err();
-        assert!(err.is::<Unpicked>(), "{err:#}");
-        assert!(err.to_string().contains("paused or in a menu"), "{err}");
-    }
-
-    #[test]
-    fn a_give_request_names_its_actor_and_flags_the_equip() {
-        for release in [Release::V100, Release::V111] {
-            a_give_request_on(release);
-        }
-    }
-
-    fn a_give_request_on(release: Release) {
-        let dev = hooked_on(release, |_| Vec::new());
-        let mail = dev.mailbox();
-        let give = Request::Give(item::SWORD_KOKIRI.to_string(), true);
-        assert_eq!(dev.send(&give).unwrap(), Outcome::Done);
-        let named = dev
-            .game
-            .read(mail + offset_of!(Mailbox, map) as u64, NAME)
-            .unwrap();
-        assert!(named.starts_with(format!("{}\0", item::SWORD_KOKIRI).as_bytes()));
-        // The equip flag rides in the hour's word.
-        let equip = mail + offset_of!(Mailbox, hour) as u64;
-        assert_eq!(dev.game.u32(equip).unwrap(), 1);
     }
 
     #[test]
