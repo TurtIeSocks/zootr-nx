@@ -77,57 +77,75 @@ fn each_comfort_toggle_writes_its_own_part_and_none_is_vanilla() {
     }
 }
 
-/// Shuffling one kind of key leaves every other as the game has it, with
-/// Keys in Dungeon Colors off.
-#[test]
-fn a_shuffled_kind_of_key_recolors_no_other() {
+/// What each chest and floor spot in `rel` holds in the seed at `dir`, or in
+/// the game where the seed doesn't write that map.
+fn placed(romfs: &Romfs, dir: &Path, rel: &str) -> Vec<(Option<String>, Option<String>)> {
     use crate::checks::{DROP_ACTOR, DYNAMIC, GYAML, str_field};
+    let doc = match dir.join("romfs").join(rel).is_file() {
+        true => ounce_formats::BymlDoc::parse(&crate::game::read_built(romfs, dir, rel)),
+        false => ounce_formats::BymlDoc::parse(&romfs.read(rel).unwrap()),
+    }
+    .unwrap();
+    let actors = checks::actors(&doc.root).unwrap().iter().map(|a| {
+        let held = a.look(DYNAMIC).and_then(|d| str_field(d, DROP_ACTOR));
+        let name = str_field(a, GYAML);
+        (name.map(str::to_owned), held.map(str::to_owned))
+    });
+    actors.collect()
+}
+
+/// A dungeon's own keys, in its chests and on its floor, take its color with
+/// Keys in Dungeon Colors on and keep the game's look with it off, whatever
+/// other kind of key is shuffled. The Fortress's follow the same setting.
+#[test]
+fn keys_left_in_their_dungeons_take_its_color_only_with_the_setting() {
     use crate::settings::{DungeonKeys, FortressKeys};
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = scratch::dir("one-kind-of-key");
-    let seed = |name: &str, new_game: NewGame| {
+    let dir = scratch::dir("key-colors");
+    let seed = |name: &str, settings: Settings| {
         let dir = dir.join(name);
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         write_drops(&romfs, &dir, &HashMap::new(), new_game);
         dir
     };
+    let on = seed("on", Settings::from([(Setting::KeyColors, true.into())]));
     let fortress = seed(
         "fortress",
-        NewGame {
-            fortress_keys: FortressKeys::Singles,
-            ..Default::default()
-        },
+        Settings::from([(Setting::FortressKeys, FortressKeys::Singles.into())]),
     );
-    // Each actor's own name and what it holds, a floor key or a chest's.
-    let placed = |data: &[u8]| {
-        let doc = ounce_formats::BymlDoc::parse(data).unwrap();
-        let actors = checks::actors(&doc.root).unwrap().iter().map(|a| {
-            let held = a.look(DYNAMIC).and_then(|d| str_field(d, DROP_ACTOR));
-            (
-                str_field(a, GYAML).map(str::to_owned),
-                held.map(str::to_owned),
-            )
-        });
-        actors.collect::<Vec<_>>()
-    };
-    for rel in checks::banc_files(&romfs).unwrap() {
-        // A map the seed doesn't write is the game's own.
-        if keys::dungeon_of(&rel).is_none() || !fortress.join("romfs").join(&rel).is_file() {
-            continue;
-        }
-        let ours = placed(&crate::game::read_built(&romfs, &fortress, &rel));
-        assert!(ours == placed(&romfs.read(&rel).unwrap()), "{rel}");
-    }
     let dungeons = seed(
         "dungeons",
-        NewGame {
-            keys: DungeonKeys::Singles,
-            ..Default::default()
-        },
+        Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]),
     );
+    let mut colored: HashMap<_, usize> = HashMap::new();
+    for rel in checks::banc_files(&romfs).unwrap() {
+        let Some(dungeon) = keys::dungeon_of(&rel) else {
+            continue;
+        };
+        let game = placed(&romfs, &dir.join("none"), &rel);
+        assert!(placed(&romfs, &fortress, &rel) == game, "{rel}");
+        let ours = placed(&romfs, &on, &rel);
+        assert_eq!(ours.len(), game.len(), "{rel}");
+        for (now, was) in ours.iter().zip(&game) {
+            let floor = item::OBJ_DUNGEON_SMALL_KEY.get();
+            assert_ne!(now.0.as_deref(), Some(floor), "{rel}");
+            let held = was.1.as_deref().map(ItemName::of);
+            if held.is_some_and(|h| h == keys::SMALL) {
+                let color = keys::chest_key(dungeon);
+                assert_eq!(now.1.as_deref(), Some(color.get()), "{rel}");
+                *colored.entry(dungeon).or_default() += 1;
+            } else if held.is_some_and(|h| h == keys::BOSS) {
+                assert_eq!(now.1.as_deref(), Some(keys::boss(dungeon).get()), "{rel}");
+            }
+        }
+    }
+    assert_eq!(colored.len(), keys::DUNGEONS.len(), "{colored:?}");
     let thief = ounce_romfs::pack_file(&format!("{}01", keys::FORTRESS_KEY));
-    assert!(!dungeons.join("romfs").join(thief).is_file());
+    let thieves = |dir: &Path| dir.join("romfs").join(&thief).is_file();
+    assert!(thieves(&on) && thieves(&fortress));
+    assert!(!thieves(&dungeons));
 }
 
 /// Bombchus join the drops of a game with nothing shuffled only when asked.
