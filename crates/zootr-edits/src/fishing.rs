@@ -189,6 +189,35 @@ mod tests {
     }
 
     #[test]
+    fn the_loach_param_has_its_tune_keys() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let loach = actor::ANIMAL_FISH_LOACH;
+        let pack = ounce_romfs::ActorPack::load(&romfs, loach).unwrap();
+        let param = pack.raw(&param(loach)).unwrap();
+        let has: Vec<&str> = (TUNE.iter())
+            .map(|(k, _)| *k)
+            .filter(|k| !tuned(param, k).is_empty())
+            .collect();
+        let want = [
+            "FirstStaminaTimeSmall",
+            "FirstStaminaTimeBig",
+            "StaminaTimeMin",
+            "FirstOutOfStaminaFrameSmall",
+            "FirstOutOfStaminaFrameBig",
+            "OutOfStaminaTimeMax",
+            "MissFinishTimeNormal",
+            "MissFinishTimeSuccessDirStick",
+            "MissFinishTimeNotMoving",
+            "MissFinishTimeOnlyMovingReel",
+            "MissFinishTimeNegativeDirSitck",
+            "MatchDirFailMarginTime",
+        ];
+        assert_eq!(has, want);
+    }
+
+    #[test]
     fn params_lists_every_copy_of_each_param() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
