@@ -274,13 +274,30 @@ mod tests {
     /// excused by a reason.
     #[test]
     fn no_check_or_exit_waits_on_a_quest_step_its_rule_doesnt_promise() {
+        // The checks the flag map has no giver for.
+        const UNREAD: [&str; 11] = [
+            "check Kak Trade Pocket Cucco",
+            "check GC Medigoron",
+            "check Wasteland Bombchu Salesman",
+            "check Market Beggar",
+            "check LH Fisherman's Hat",
+            "check ZR Frogs Zeldas Lullaby",
+            "check ZR Frogs Sarias Song",
+            "check ZR Frogs Eponas Song",
+            "check ZR Frogs Suns Song",
+            "check ZR Frogs Song of Time",
+            "check Links Pocket",
+        ];
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let (graph, book) = (Graph::build(&romfs).unwrap(), Book::load().unwrap());
         let report = audit(&romfs, &graph, &book).unwrap();
+        let unread: BTreeSet<&str> = (report.unread.iter())
+            .map(|u| u.rsplit_once(' ').map_or(u.as_str(), |(what, _)| what))
+            .collect();
         assert!(
-            report.findings.is_empty(),
+            report.findings.is_empty() && unread == BTreeSet::from(UNREAD),
             "zootr logic quest-gates:\n{report}"
         );
     }
