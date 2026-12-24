@@ -8,8 +8,8 @@ use anyhow::{Result, anyhow};
 
 use super::super::Runs;
 use super::super::loans::{Loan, Loans};
-use super::swapped;
-use crate::config::Config;
+use super::{busy, swapped};
+use crate::config::{Config, Target};
 
 impl Runs {
     /// Ends `target`'s loan, its save given back to its run from the
@@ -37,11 +37,19 @@ impl Runs {
     /// The app-start check on the loans of targets gone or no longer
     /// swapping ([`Runs::stranded`]). Each is tried, and the first failure
     /// is given. A folder that isn't there may be on a drive that isn't
-    /// either, so its loan stays, until its run is played without it.
-    pub(super) fn strays(&mut self, config: &Config) -> Result<()> {
+    /// either, so its loan stays, until its run is played without it. So
+    /// does one whose target's game runs: it's still writing the folder.
+    pub(super) fn strays(
+        &mut self,
+        config: &Config,
+        running: &impl Fn(&Target) -> bool,
+    ) -> Result<()> {
         let mut loans = Loans::read(&self.dir)?;
         let left: Vec<String> = (loans.all())
-            .filter(|(name, _)| config.named(name).ok().and_then(swapped).is_none())
+            .filter(|(name, _)| match config.named(name) {
+                Ok(target) => swapped(target).is_none() && busy(config, target, running).is_none(),
+                Err(_) => true,
+            })
             .map(|(name, _)| name.to_owned())
             .collect();
         let mut failed = None;
@@ -201,5 +209,24 @@ mod tests {
         config.targets.clear();
         assert!((runs.reconcile(&config, &History::default(), idle)).is_err());
         assert_eq!(loan(&runs, "FakeTarget").unwrap().run, a);
+    }
+
+    /// The game is still writing the folder it was started on.
+    #[test]
+    fn a_target_that_stopped_swapping_keeps_its_loan_while_its_game_runs() {
+        let dir = scratch::dir("zootr-swap-stray-running");
+        let (mut config, mut runs, folder) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        slot(&save(&runs, &a), "a before");
+        lend(&mut runs, &config, &a).unwrap();
+        slot(&folder, "a mid-save");
+        config.targets[0].env = vec!["SAVES={save}".into()];
+        let history = History::default();
+        runs.reconcile(&config, &history, |_| true).unwrap();
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a before"));
+        assert!(loan(&runs, "FakeTarget").is_some());
+        runs.reconcile(&config, &history, idle).unwrap();
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a mid-save"));
+        assert_eq!(loan(&runs, "FakeTarget"), None);
     }
 }

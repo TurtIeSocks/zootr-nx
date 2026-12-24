@@ -148,7 +148,7 @@ impl Runs {
                 failed.get_or_insert(e);
             }
         }
-        if let Err(e) = self.strays(config) {
+        if let Err(e) = self.strays(config, &running) {
             log::warn!("{e:#}");
             failed.get_or_insert(e);
         }
