@@ -170,12 +170,12 @@ pub fn fish<M: Memory, I: Input>(
             return Ok(done);
         }
         reel_empty(dev, input, lost)?;
-        let Some(at) = water(dev, hash)?.fish else {
+        let Some(at) = water(dev, Some(hash))?.fish else {
             return Ok(Fished::NoFish);
         };
         let press = |i: &mut I| through(dev, i, lost);
         calm(input, lost, press, |i| cast(dev, i, at, lost))?;
-        if water(dev, hash)?.lure.is_none() {
+        if water(dev, Some(hash))?.lure.is_none() {
             anyhow::ensure!(!rented, "a cast left no lure, with the rod rented");
             rent(dev, input, romfs, game, lost)?;
             rented = true;
@@ -225,17 +225,18 @@ fn calm<I, T>(
     )
 }
 
-/// The live fish of placement `hash`, the lure and Link, from the actor
-/// table alone: with the lure out, Link's update barely runs, so the
+/// The live fish of placement `hash` if asked for, the lure and Link, from the
+/// actor table alone: with the lure out, Link's update barely runs, so the
 /// hook leaves its requests (even where he stands) unanswered.
-fn water<M: Memory>(dev: &Dev<M>, hash: u64) -> Result<Water> {
+fn water<M: Memory>(dev: &Dev<M>, hash: Option<u64>) -> Result<Water> {
     let near = dev.nearby_from([0.0; 3], true)?.0;
     let link = (near.iter())
         .find(|n| is_link(&n.name))
         .map(|n| n.at)
         .ok_or_else(|| anyhow::anyhow!("Link's actor isn't loaded"))?;
+    let fish = hash.and_then(|h| near.iter().find(|n| n.hash == Some(h)));
     Ok(Water {
-        fish: near.iter().find(|n| n.hash == Some(hash)).map(|n| n.at),
+        fish: fish.map(|n| n.at),
         lure: lure(&near, link),
         link,
         near,
@@ -310,7 +311,7 @@ fn reel_empty<M: Memory, I: Input>(
 ) -> Result<()> {
     for _ in 0..40 {
         held(lost)?;
-        let w = water(dev, 0)?;
+        let w = water(dev, None)?;
         if !lure_out(&w) {
             break;
         }
@@ -390,7 +391,7 @@ fn work<M: Memory, I: Input>(
     while Instant::now() < end {
         held(lost)?;
         through(dev, input, lost)?;
-        let w = water(dev, hash)?;
+        let w = water(dev, Some(hash))?;
         let (Some(fish), Some(lure)) = (w.fish, w.lure) else {
             return Ok(false);
         };
@@ -414,7 +415,7 @@ fn work<M: Memory, I: Input>(
             input.hold("ZR", REEL_MS)?;
             // Hooked if a fish is still on the lure: struck for nothing,
             // it swims off.
-            let after = water(dev, hash)?;
+            let after = water(dev, Some(hash))?;
             if after.lure.is_some_and(|l| bite(&after.near, l) <= ON) {
                 return Ok(true);
             }
@@ -444,7 +445,7 @@ fn reel<M: Memory, I: Input>(
             through(dev, input, lost)?;
             continue;
         }
-        let w = water(dev, 0)?;
+        let w = water(dev, None)?;
         if !lure_out(&w) {
             return landed(casts);
         }
