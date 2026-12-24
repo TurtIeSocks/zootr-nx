@@ -34,7 +34,7 @@ impl Rescues {
             if at.map.is_empty() || at.spot.is_empty() {
                 read_failed(&mut at);
             }
-            keep(at);
+            keep(&app, at);
         });
     }
 }
@@ -67,9 +67,9 @@ fn exit(at: &Stuck, id: u32) -> anyhow::Result<Option<String>> {
 
 /// Logs the rescue at `at` and keeps it on the seed of the run playing.
 /// Whatever can't be read is left out, never the line.
-fn keep(at: Stuck) {
+fn keep(app: &AppHandle, at: Stuck) {
     let installed = || -> anyhow::Result<(u32, String)> {
-        let (_, seed) = crate::tracked::playing()?.context("No run is playing")?;
+        let (_, seed) = crate::tracked::playing(app)?.context("No run is playing")?;
         let id = seed.context("The run playing has no seed")?;
         let history = History::load()?;
         let entry = history.get(id)?;

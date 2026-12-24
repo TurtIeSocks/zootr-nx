@@ -37,7 +37,7 @@ pub(crate) struct Live {
     hub: Arc<Hub>,
     watch: Mutex<Option<Watch>>,
     /// The run open in the main window, whose target the watch follows.
-    open: Arc<Mutex<Option<String>>>,
+    open: Mutex<Option<String>>,
 }
 
 impl Live {
@@ -65,7 +65,7 @@ impl Live {
                 },
             ),
             watch: Mutex::default(),
-            open: Arc::default(),
+            open: Mutex::default(),
         }
     }
 
@@ -82,9 +82,17 @@ impl Live {
             .map(|(_, gd)| gd.clone())
     }
 
+    /// The target the watch follows: the one game whose changes come in.
+    pub(crate) fn watched(&self) -> anyhow::Result<Target> {
+        let run = crate::lock_kept(&self.open).clone();
+        let runs = run.as_ref().map(|_| Runs::load()).transpose()?;
+        target_of(&Config::load()?, runs.as_ref(), run.as_deref())
+    }
+
     /// Records the open run's target whenever it runs, or outside a run
     /// the picked target, for as long as the app is open.
     pub(crate) fn watch(&self, app: &AppHandle) -> anyhow::Result<()> {
+        let watching = app.clone();
         let app = app.clone();
         // GameData, with the tracker and the inventory ready before the
         // first row, so no flip is missed.
@@ -98,12 +106,7 @@ impl Live {
             }
             gd
         };
-        let open = self.open.clone();
-        let target = move || {
-            let run = crate::lock_kept(&open).clone();
-            let runs = run.as_ref().map(|_| Runs::load()).transpose()?;
-            target_of(&Config::load()?, runs.as_ref(), run.as_deref())
-        };
+        let target = move || watching.state::<Live>().watched();
         let logs = recorder::logs()?;
         *crate::lock_kept(&self.watch) = Some(Watch::start(self.hub.clone(), ready, target, logs));
         Ok(())
