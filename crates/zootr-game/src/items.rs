@@ -74,18 +74,12 @@ pub struct Item {
 impl Item {
     /// The item's pouch category, [`Category::Sword`] when it has none.
     pub fn category(&self) -> Category {
-        let hash = self.field("Category");
-        CATEGORIES
-            .iter()
-            .find(|(h, _)| h.to_string() == hash)
-            .map_or(
-                if hash == "-" {
-                    Category::Sword
-                } else {
-                    Category::Unknown
-                },
-                |c| c.1,
-            )
+        let Some(category) = self.pouch.get("Category") else {
+            return Category::Sword;
+        };
+        let hash = category.as_int::<i64>().ok();
+        let found = CATEGORIES.iter().find(|(h, _)| hash == Some((*h).into()));
+        found.map_or(Category::Unknown, |c| c.1)
     }
 
     /// A field as text, `-` when missing.
