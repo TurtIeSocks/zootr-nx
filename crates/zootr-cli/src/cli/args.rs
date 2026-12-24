@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 
-use zootr_edits::presets;
+use zootr_services::asked::parsers;
 use zootr_services::install;
 
 #[derive(Parser)]
@@ -248,7 +248,7 @@ pub(super) enum SaveCommand {
         #[arg(required_unless_present = "presets")]
         edits: Vec<String>,
         /// Flag sets to apply too. Repeatable.
-        #[arg(long = "preset", value_parser = presets::parser())]
+        #[arg(long = "preset", value_parser = parsers::preset())]
         presets: Vec<String>,
     },
     /// Give a save items as `--start` names them (`longshot`, `bombs=20`,

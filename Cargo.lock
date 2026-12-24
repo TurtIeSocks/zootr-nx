@@ -7167,7 +7167,6 @@ name = "zootr-edits"
 version = "0.39.0"
 dependencies = [
  "anyhow",
- "clap",
  "log",
  "memchr",
  "oot-api",

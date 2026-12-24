@@ -4,7 +4,6 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail};
-use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use oot_api::{
     GetStoneOfFire, GetStoneOfWater, MeetDekuTree, Step, SubEventGetFireArrow, SubEventMaskSalesman,
 };
@@ -222,23 +221,6 @@ pub const PRESETS: [Preset; 16] = [
         fields: Vec::new,
     },
 ];
-
-/// For clap: each preset's name, with what it does as its help. An old
-/// name that became a setting still parses, and says its new form.
-pub fn parser() -> impl TypedValueParser<Value = String> {
-    let old = crate::settings::OLD_PRESETS.map(|n| PossibleValue::new(n).hide(true));
-    let names =
-        (PRESETS.iter()).map(|p| PossibleValue::new(p.name.word()).help(def(p.name).description));
-    PossibleValuesParser::new(names.chain(old)).map(|name| {
-        if let Some(new) = crate::settings::renamed(&name) {
-            log::warn!("--preset {name} is now {new}");
-        }
-        if let Some(why) = crate::settings::dropped(&name) {
-            log::warn!("--preset {name} is gone: {why}");
-        }
-        name
-    })
-}
 
 /// The presets an existing save can take: those handing over no items,
 /// moving no quest and editing none of the seed's maps.
