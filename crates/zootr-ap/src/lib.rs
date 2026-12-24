@@ -97,8 +97,14 @@ pub const JOINT: &[&[Setting]] = &[
 /// comes first: CI's test binary can be another job's build, whose baked-in
 /// checkout is gone.
 fn crate_dir() -> PathBuf {
-    let dir = std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from);
-    dir.unwrap_or_else(|| env!("CARGO_MANIFEST_DIR").into())
+    crate_dir_from(std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from))
+}
+
+/// [`crate_dir`] from the folder of the crate cargo runs, when it runs one:
+/// `cargo run` names the command line's.
+fn crate_dir_from(run: Option<PathBuf>) -> PathBuf {
+    let here = || env!("CARGO_MANIFEST_DIR").into();
+    run.map_or_else(here, |dir| dir.join("../../crates/zootr-ap"))
 }
 
 /// Where the world's data lives in the repo.
@@ -135,7 +141,7 @@ fn kept_ids(dir: &Path) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{data_dir, described, kept_ids};
+    use super::{crate_dir, crate_dir_from, data_dir, described, kept_ids};
     use zootr_ids::settings::{OpenForest, Setting, Words, def};
 
     #[test]
@@ -145,6 +151,17 @@ mod tests {
         assert_eq!(kept_ids(&dir).unwrap(), held);
         let fresh = dir.join("fake-no-such-folder");
         assert_eq!(kept_ids(&fresh).unwrap(), super::ids::IDS);
+    }
+
+    /// `ap compat --write` under `cargo run` still finds the contract.
+    #[test]
+    fn another_crate_s_run_still_finds_this_one() {
+        let cli = crate_dir().join("../zootr-cli");
+        let found = crate_dir_from(Some(cli));
+        assert!(
+            found.join("src/testdata/compat.json").is_file(),
+            "{found:?}"
+        );
     }
 
     /// The adult's forest preset reads as Archipelago's Open Forest: its
