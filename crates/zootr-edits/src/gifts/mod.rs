@@ -178,17 +178,17 @@ pub fn give_all(
             flows::edit(romfs, rewrites, gift.flow, free)?;
         }
         let placement = if pocket {
-            Placement::Pocket
+            GrantAt::Pocket
         } else if later::lost(gift, on, rewrites)? {
-            Placement::Lost
+            GrantAt::Lost
         } else {
-            Placement::Scene
+            GrantAt::Scene
         };
         let given = item != gift.item
             || (matches!(gift.how, How::Cut { .. }) && rules.skip_lessons)
             || (gift.is_reward() && gift.dealt(on))
             || (gift.is_sale() && drops.contains_key(&gift.hash()))
-            || placement != Placement::Scene;
+            || placement != GrantAt::Scene;
         let took = match (given, &gift.how) {
             (true, _) => give(
                 Cx {
@@ -287,7 +287,7 @@ pub fn give_all(
 
 /// Where a gift's grant is made this seed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Placement {
+enum GrantAt {
     /// In its own scene, which plays.
     Scene,
     /// Its scene never plays: the grant moves to its caller.
@@ -310,7 +310,7 @@ fn give(
     gift: &Gift,
     item: &ItemName,
     taken: &BTreeSet<u16>,
-    placement: Placement,
+    placement: GrantAt,
     rules: Rules,
     merchants: Asking,
 ) -> Result<Vec<u16>> {
@@ -324,7 +324,7 @@ fn give(
     let mut back = None;
     let mut took = Vec::new();
     // A scene that never plays has nothing to cut or silence.
-    if placement == Placement::Scene {
+    if placement == GrantAt::Scene {
         flows::edit(romfs, rewrites, gift.flow, |flow| match gift.how {
             How::InPlace => in_place(flow, item),
             How::Cut { then } if rules.skip_lessons => {
@@ -379,7 +379,7 @@ fn give(
     }
     if let Some(to) = moved_to(gift, placement) {
         flows::edit(romfs, rewrites, to, |f| {
-            match (gift.is_pedestal(), placement == Placement::Pocket) {
+            match (gift.is_pedestal(), placement == GrantAt::Pocket) {
                 (true, _) => pedestal::in_swap(romfs, f, flows, item),
                 (false, true) => grant_before_save(f, flows, item),
                 (false, false) => grant_after(f, flows, gift.flow, item),

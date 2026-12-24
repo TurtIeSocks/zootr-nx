@@ -15,7 +15,7 @@ use crate::flows::{self, Rewrites, param, params_mut, string};
 use crate::known::{FlowName, ItemName, Name, field};
 use crate::text::Lines;
 use crate::{progressive, scrubs};
-use table::{From, NAMED};
+use table::{NAMED, Source};
 
 /// The line Granny's offer says, which [`retalk`] points at the copy naming
 /// her check's item.
@@ -47,11 +47,11 @@ struct Dealt<'a> {
 fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
     NAMED.iter().filter_map(|n| {
         let (flow, hash, gift, vanilla, after) = match n.from {
-            From::Gift(_) => {
+            Source::Gift(_) => {
                 let gift = n.from.gift()?;
                 (gift.flow, gift.hash(), Some(gift), gift.item, false)
             }
-            From::Check { flow, hash, after } => (flow, hash, None, n.named, after),
+            Source::Check { flow, hash, after } => (flow, hash, None, n.named, after),
         };
         // A minigame's chest drops ammo as its Red Rupee copy, which the
         // game's files lack: the line names the ammo, by level.

@@ -12,7 +12,7 @@ use crate::scrubs;
 
 /// Where a line's item comes from.
 #[derive(Clone, Copy)]
-pub(super) enum From {
+pub(super) enum Source {
     /// The gift saying it, by its check: a flow can hold several gifts (the
     /// galleries, bowling's three prizes).
     Gift(Check),
@@ -25,10 +25,10 @@ pub(super) enum From {
     },
 }
 
-impl From {
+impl Source {
     /// The gift it names, if it's a gift's.
     pub(super) fn gift(self) -> Option<&'static Gift> {
-        let From::Gift(check) = self else {
+        let Source::Gift(check) = self else {
             return None;
         };
         by_hash(check.hash())
@@ -37,7 +37,7 @@ impl From {
 
 /// A line naming an item.
 pub(super) struct Named {
-    pub from: From,
+    pub from: Source,
     /// Its message file.
     pub file: String,
     /// Its label.
@@ -53,7 +53,7 @@ pub(super) struct Named {
 }
 
 /// A line of the message file named for `speaker`.
-fn own(from: From, speaker: &Name, line: &'static Name, named: &'static ItemName) -> Named {
+fn own(from: Source, speaker: &Name, line: &'static Name, named: &'static ItemName) -> Named {
     let file = format!("{}/{speaker}", field::EVENT_FLOW_MSG);
     Named {
         from,
@@ -72,7 +72,7 @@ fn giver(
     line: &'static Name,
     named: &'static ItemName,
 ) -> Named {
-    own(From::Gift(check), flow, line, named)
+    own(Source::Gift(check), flow, line, named)
 }
 
 /// One of the bean seller's lines naming his beans. Once his check is
@@ -81,7 +81,7 @@ fn giver(
 fn bean_seller(line: &'static str) -> Named {
     let file = format!("{}/{BEAN_SELLER}", field::EVENT_FLOW_MSG);
     Named {
-        from: From::Gift(Check::ZRMagicBeanSalesman),
+        from: Source::Gift(Check::ZRMagicBeanSalesman),
         file,
         line,
         named: item::MAGIC_BEAN,
@@ -92,7 +92,7 @@ fn bean_seller(line: &'static str) -> Named {
 
 /// One of Dampe's lines about his race's first prize.
 fn dampe(line: &'static Name, after: bool) -> Named {
-    let from = From::Check {
+    let from = Source::Check {
         flow: flow::MINI_GAME_DAMPE_RACE,
         hash: dampe::HOOKSHOT_CHEST.hash(),
         after,
@@ -102,7 +102,7 @@ fn dampe(line: &'static Name, after: bool) -> Named {
 
 /// One of Anju's lines promising her check's bottle.
 fn anju(line: &'static Name) -> Named {
-    let from = From::Gift(Check::KakAnjuAsChild);
+    let from = Source::Gift(Check::KakAnjuAsChild);
     own(from, actor::NPC_HYLIA_049_CHILD, line, item::BOTTLE)
 }
 
@@ -125,12 +125,12 @@ fn gallery(
     line: &'static Name,
     named: &'static ItemName,
 ) -> Named {
-    own(From::Gift(check), keeper, line, named)
+    own(Source::Gift(check), keeper, line, named)
 }
 
 /// One of the bowling alley keeper's lines on her `prize`.
 fn bowling(prize: Check, line: &'static Name, named: &'static ItemName) -> Named {
-    let from = From::Gift(prize);
+    let from = Source::Gift(prize);
     own(from, actor::NPC_HYLIA_067_SHOP_CHILD, line, named)
 }
 
@@ -161,7 +161,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
         // Granny's offer for her check: a scrub's priced line, its price
         // the tag her sale sets. None of her own lines names an item.
         Named {
-            from: From::Gift(Check::KakGrannyBuyBluePotion),
+            from: Source::Gift(Check::KakGrannyBuyBluePotion),
             file: scrubs::TEXT.clone(),
             line: scrubs::PRICED.get(),
             named: HEART,
@@ -243,7 +243,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
         bowling(third, field::TALK_72, HEART),
         // Horseback archery's second prize: "a larger quiver".
         own(
-            From::Gift(Check::GFHBA1400Points),
+            Source::Gift(Check::GFHBA1400Points),
             actor::NPC_GERUDO_008,
             field::TALK_07_3,
             item::QUIVER_SMALL,
@@ -258,7 +258,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
         // Talon's cucco game: "a free refillable bottle". The bottle isn't
         // the milk's name: its red run is named.
         own(
-            From::Gift(Check::LLRTalonsChickens),
+            Source::Gift(Check::LLRTalonsChickens),
             actor::NPC_HYLIA_TALON_CHILD,
             field::TALK_30,
             cucco::MILK,
@@ -292,7 +292,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
         // Biggoron handing over his prescription. Its other red words name
         // the next trade.
         own(
-            From::Gift(Check::DMTTradeBrokenSword),
+            Source::Gift(Check::DMTTradeBrokenSword),
             actor::NPC_GORON_BIGGORON_ADULT,
             field::TALK_111,
             item::PRESCRIPTION,
@@ -338,7 +338,7 @@ mod tests {
 
     /// Whether row `n` is the gift behind `check`'s.
     fn of(n: &Named, check: Check) -> bool {
-        matches!(n.from, From::Gift(c) if c == check)
+        matches!(n.from, Source::Gift(c) if c == check)
     }
 
     #[test]
@@ -346,7 +346,7 @@ mod tests {
         // A gift's hash spells out its flow's name.
         zootr_game::needs_names!();
         for n in NAMED.iter() {
-            if let From::Gift(check) = n.from {
+            if let Source::Gift(check) = n.from {
                 assert!(n.from.gift().is_some(), "{check:?} is no gift");
             }
         }

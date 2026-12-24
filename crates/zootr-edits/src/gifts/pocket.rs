@@ -8,11 +8,11 @@ use later::models;
 
 /// Where `gift`'s grant moves when its scene can't play or comes later: the
 /// opening for a pocketed one, else its caller.
-pub(super) fn moved_to(gift: &Gift, placement: Placement) -> Option<&'static str> {
+pub(super) fn moved_to(gift: &Gift, placement: GrantAt) -> Option<&'static str> {
     match placement {
-        Placement::Pocket => Some(crate::opening::OPENING.get()),
-        Placement::Lost => gift.caller(),
-        Placement::Scene => (gift.caller()).filter(|_| matches!(gift.how, How::Later { .. })),
+        GrantAt::Pocket => Some(crate::opening::OPENING.get()),
+        GrantAt::Lost => gift.caller(),
+        GrantAt::Scene => (gift.caller()).filter(|_| matches!(gift.how, How::Later { .. })),
     }
 }
 

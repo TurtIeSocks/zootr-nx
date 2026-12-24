@@ -178,7 +178,7 @@ mod tests {
             gift,
             item,
             &BTreeSet::new(),
-            Placement::Scene,
+            GrantAt::Scene,
             Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
