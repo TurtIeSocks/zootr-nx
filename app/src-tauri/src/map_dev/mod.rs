@@ -17,7 +17,7 @@ use serde::Serialize;
 use specta::Type;
 use zootr_logic::logic::added::Added;
 use zootr_logic::rules::LOGIC_DIR;
-use zootr_logic::rules::kept::{Kept, Loaded, LogicError};
+use zootr_logic::rules::kept::{Kept, Loaded, LogicError, Now};
 use zootr_logic::rules::rooms::write;
 use zootr_logic::rules::waterfall::{self, At, Rule, Waterfall};
 use zootr_seed::summed::{Checks, DevSets, Seed, SeedLabel, Summed};
@@ -76,26 +76,18 @@ impl DevLogics {
     /// The logic as the checkout's files have it now, else built in: what
     /// a bench seed deals with.
     pub(crate) fn book(&self) -> anyhow::Result<Arc<Loaded>> {
-        Ok(self.refresh()?.0)
+        Ok(self.refresh()?.good)
     }
 
     /// The logic, read again from disk if its files changed, the last
     /// good kept when they don't load.
-    fn refresh(&self) -> anyhow::Result<(Arc<Loaded>, DevLogic)> {
+    fn refresh(&self) -> anyhow::Result<Now> {
         // The rules name game things the dump names.
         if !self.named.load(Ordering::Relaxed) {
             Config::load()?.romfs()?;
             self.named.store(true, Ordering::Relaxed);
         }
-        let disk = on_disk();
-        let now = self.kept.read(disk.as_deref())?;
-        let logic = DevLogic {
-            disk: disk.is_some(),
-            error: now.error,
-            rules: now.good.rules.clone(),
-            version: now.version,
-        };
-        Ok((now.good, logic))
+        self.kept.read(on_disk().as_deref())
     }
 
     /// The logic last read, reading it if it never was, and its version.
@@ -103,8 +95,8 @@ impl DevLogics {
         if let Some(last) = self.kept.last() {
             return Ok(last);
         }
-        let (good, logic) = self.refresh()?;
-        Ok((good, logic.version))
+        let now = self.refresh()?;
+        Ok((now.good, now.version))
     }
 
     /// History seed `id`'s game, the open run's, or every shuffle on with
@@ -236,7 +228,16 @@ fn checkout() -> anyhow::Result<PathBuf> {
 #[specta::specta]
 pub(crate) async fn dev_logic(app: tauri::AppHandle) -> Res<DevLogic> {
     use tauri::Manager;
-    blocking(move || Ok(app.state::<DevLogics>().refresh()?.1)).await
+    blocking(move || {
+        let now = app.state::<DevLogics>().refresh()?;
+        Ok(DevLogic {
+            disk: on_disk().is_some(),
+            error: now.error,
+            rules: now.good.rules.clone(),
+            version: now.version,
+        })
+    })
+    .await
 }
 
 /// Check `hash`'s card: its waterfall and what the code adds on History
