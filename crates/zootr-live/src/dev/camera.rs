@@ -274,13 +274,17 @@ fn along(eye: [f32; 3], pitch: f32, link: [f32; 3], at: [f32; 3]) -> [f32; 3] {
     ]
 }
 
+/// Where the game's camera actor sits.
+pub(super) fn camera<M: Memory>(dev: &Dev<M>) -> Result<u64> {
+    let camera = evidence::named(dev, actor::PLAYER_CAMERA)?;
+    Ok(camera.context("no camera actor in the game")?.at)
+}
+
 /// Turn Link to face `at`, finer than the stick's eighths can: the right
 /// stick turns the camera to look along his bearing to `at`, then taps
 /// ahead turn him the way it looks, as the stick goes by the camera.
 pub fn face<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, at: [f32; 3]) -> Result<()> {
-    let camera = evidence::named(dev, actor::PLAYER_CAMERA)?
-        .context("no camera actor in the game")?
-        .at;
+    let camera = camera(dev)?;
     let look = || view(dev, camera);
     let now = look()?;
     let ahead = along(now.at, now.pitch, dev.link()?, at);

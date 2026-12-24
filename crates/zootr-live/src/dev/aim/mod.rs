@@ -21,13 +21,13 @@ use std::path::Path;
 use std::thread::sleep;
 use std::time::Instant;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Result, bail, ensure};
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::Dev;
-use super::camera::{turn_to, view};
+use super::camera::{camera, turn_to, view};
 use super::evidence::{self, Watch, Which};
 use crate::gear;
 use crate::live::{Memory, actors};
@@ -340,9 +340,7 @@ pub fn aim<M: Memory, I: Input>(
         (None, Some(held)) => held,
         (None, None) => bail!("ZR holds nothing that fires: put a weapon on it first"),
     };
-    let camera = evidence::named(dev, actor::PLAYER_CAMERA)?
-        .context("no camera actor in the game")?
-        .at;
+    let camera = camera(dev)?;
     // Facing it first: the aim turns Link to the camera's yaw, and a big
     // turn by the stick alone swings the camera round him. A spell needs
     // no more.
