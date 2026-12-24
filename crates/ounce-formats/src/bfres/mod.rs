@@ -19,7 +19,7 @@ mod skeleton;
 mod skinned;
 
 pub use anim::{AnimParam, bone_visibility, material_anim};
-use codec::{FLOAT3, HALF4, SNORM10X3_2, Slot, UNORM16X2};
+use codec::{FLOAT3, HALF2, HALF4, SNORM10X3_2, Slot, UNORM16X2};
 pub use codec::{pack, unpack};
 pub use names::shape_names;
 pub(crate) use names::{find_magic, name_at};
@@ -73,7 +73,7 @@ const ATTRIBUTE_SIZE: usize = 16;
 /// The attributes edited, by name and the formats each is read in. A
 /// normal and a tangent are kept as stored.
 const POSITION: (&str, &[u32]) = ("_p0", &[HALF4, FLOAT3]);
-const UV: (&str, &[u32]) = ("_u0", &[UNORM16X2]);
+const UV: (&str, &[u32]) = ("_u0", &[UNORM16X2, HALF2]);
 const NORMAL: (&str, &[u32]) = ("_n0", &[SNORM10X3_2]);
 const TANGENT: (&str, &[u32]) = ("_t0", &[SNORM10X3_2]);
 
@@ -199,9 +199,15 @@ pub fn triangles(data: &[u8], shape: &str) -> Result<Vec<usize>> {
 
 /// The triangles of the shape named `shape` at its level of detail
 /// `level`, 0 the finest, or at its coarsest when it has no such level.
+/// Refused for a shape in several submeshes: derive outlines such a lava or
+/// water by its box, and reading them here moves what it derives.
 pub fn level_triangles(data: &[u8], shape: &str, level: usize) -> Result<Vec<usize>> {
     let pool = Pool::read(data)?;
     let meshes = Mesh::all(data, shape_at(data, shape)?)?;
+    ensure!(
+        meshes.iter().all(|m| m.submeshes == 1),
+        "{shape}: a mesh in several submeshes"
+    );
     let m = (meshes.get(level).or(meshes.last())).with_context(|| format!("{shape}: no mesh"))?;
     let indices = m.indices(data, &pool)?;
     Ok(indices.iter().map(|&i| m.first + i as usize).collect())
@@ -453,13 +459,18 @@ fn replace(data: &[u8], shape: &str, lods: &[RawLod]) -> Result<Vec<u8>> {
         put(&mut out, mesh.at + MESH_COUNT, count)?;
         put(&mut out, mesh.at + MESH_FIRST, first)?;
         put(&mut out, r.ptr(mesh.at + MESH_BUFFER_SIZE)?, 2 * count)?;
-        // Its one submesh: where it starts in the indices, and how many.
-        let submesh = r.ptr(mesh.at + MESH_SUBMESHES)?;
-        put(&mut out, submesh, 0)?;
-        put(&mut out, submesh + 4, count)?;
+        // Its first submesh draws it all: the byte of the indices it starts
+        // at, and how many. The rest are empty, after it.
+        let submeshes = r.ptr(mesh.at + MESH_SUBMESHES)?;
+        for j in 0..mesh.submeshes {
+            let (start, count) = if j == 0 { (0, count) } else { (2 * count, 0) };
+            put(&mut out, submeshes + 8 * j, start)?;
+            put(&mut out, submeshes + 8 * j + 4, count)?;
+        }
         first += lod.vertices.len();
     }
-    bounds.write(&mut out, data, at, meshes.len())?;
+    let boxes = meshes.iter().map(|m| 1 + m.submeshes).sum();
+    bounds.write(&mut out, data, at, boxes)?;
     Ok(out)
 }
 
@@ -469,10 +480,13 @@ struct Mesh {
     faces: usize,
     count: usize,
     first: usize,
+    /// The parts its triangles are split into, each culled by a box of its
+    /// own.
+    submeshes: usize,
 }
 
 impl Mesh {
-    /// A shape's meshes, each with one submesh of u16 indices.
+    /// A shape's meshes, each of u16 indices.
     fn all(data: &[u8], shape: usize) -> Result<Vec<Self>> {
         let r = Reader(data);
         let meshes = r.ptr(shape + SHAPE_MESHES)?;
@@ -484,12 +498,13 @@ impl Mesh {
                     "mesh {i}: not u16 indices"
                 );
                 let submeshes = r.u16(at + MESH_SUBMESH_COUNT)?;
-                ensure!(submeshes == 1, "mesh {i}: {submeshes} submeshes");
+                ensure!(submeshes > 0, "mesh {i}: no submeshes");
                 Ok(Self {
                     at,
                     faces: r.offset(at + MESH_FACES)?,
                     count: r.offset(at + MESH_COUNT)?,
                     first: r.offset(at + MESH_FIRST)?,
+                    submeshes: submeshes.into(),
                 })
             })
             .collect()
@@ -539,14 +554,14 @@ impl Bounds {
         })
     }
 
-    /// Every bounding box of the shape at `shape` (each of its `meshes`'
-    /// and its submesh's) and its sphere set to these, so the game never
-    /// culls a part of it.
-    fn write(&self, out: &mut [u8], data: &[u8], shape: usize, meshes: usize) -> Result<()> {
+    /// The `count` bounding boxes of the shape at `shape` (each of its
+    /// meshes' and of their submeshes') and its sphere set to these, so the
+    /// game never culls a part of it.
+    fn write(&self, out: &mut [u8], data: &[u8], shape: usize, count: usize) -> Result<()> {
         let r = Reader(data);
         let boxes = r.ptr(shape + SHAPE_BOXES)?;
         let box_ = [self.centre, self.extent].concat();
-        for i in 0..2 * meshes {
+        for i in 0..count {
             put_floats(out, boxes + 24 * i, &box_);
         }
         let sphere = r.ptr(shape + SHAPE_SPHERE)?;
@@ -777,6 +792,141 @@ mod tests {
                 radius: 8f32.sqrt(),
             })
         );
+    }
+
+    /// Where [`split`] keeps its shape's submeshes (three of the first
+    /// level's, two of the second's), boxes and sphere.
+    const SPLIT_SUBMESHES: usize = 0x260;
+    const SPLIT_BOXES: usize = 0x2b0;
+    const SPLIT_SPHERE: usize = 0x358;
+
+    /// A model of one shape, `S`, of one triangle at two levels of detail,
+    /// each split into submeshes the game culls apart, its texture
+    /// coordinates in halves.
+    fn split() -> Vec<u8> {
+        let mut d = vec![0u8; 0x510];
+        let ptr = |d: &mut [u8], at: usize, to: usize| {
+            d[at..at + 8].copy_from_slice(&(to as u64).to_le_bytes());
+        };
+        let (shape, vertex, attributes, meshes) = (0xd0, 0x130, 0x190, 0x1f0);
+        let (sizes, strides, index_sizes, names) = (0x1d0, 0x1e0, 0x290, 0x370);
+        let (pool, table) = (0x400, 0x500);
+        for (at, value) in [
+            (0x18, table),
+            (FILE_SIZE, 0x510),
+            (0xc4, table - pool),
+            (sizes, 3 * 24),
+            (strides, 24),
+            (vertex + VERTEX_COUNT, 3),
+            (table + 4, table),
+        ] {
+            put(&mut d, at, value).unwrap();
+        }
+        for (at, to) in [
+            (0xb0, 0xc0),
+            (0xc8, pool),
+            (shape + SHAPE_NAME, names),
+            (shape + SHAPE_VERTICES, vertex),
+            (shape + SHAPE_MESHES, meshes),
+            (shape + SHAPE_BOXES, SPLIT_BOXES),
+            (shape + SHAPE_SPHERE, SPLIT_SPHERE),
+            (vertex + VERTEX_ATTRIBUTES, attributes),
+            (vertex + VERTEX_SIZES, sizes),
+            (vertex + VERTEX_STRIDES, strides),
+        ] {
+            ptr(&mut d, at, to);
+        }
+        d[shape..shape + 4].copy_from_slice(b"FSHP");
+        d[table..table + 4].copy_from_slice(b"_RLT");
+        d[shape + SHAPE_MESH_COUNT] = 2;
+        d[vertex + VERTEX_ATTRIBUTE_COUNT] = 4;
+        d[vertex + VERTEX_BUFFER_COUNT] = 1;
+        for (i, name) in ["S", "_p0", "_u0", "_n0", "_t0"].iter().enumerate() {
+            let at = names + 8 * i;
+            d[at] = name.len() as u8;
+            d[at + 2..at + 2 + name.len()].copy_from_slice(name.as_bytes());
+        }
+        let formats = [
+            (FLOAT3, 0),
+            (HALF2, 12),
+            (SNORM10X3_2, 16),
+            (SNORM10X3_2, 20),
+        ];
+        for (i, (format, offset)) in formats.into_iter().enumerate() {
+            let at = attributes + ATTRIBUTE_SIZE * i;
+            ptr(&mut d, at, names + 8 * (i + 1));
+            put(&mut d, at + 8, format as usize).unwrap();
+            d[at + 12] = offset;
+        }
+        for (i, (submeshes, count)) in [(SPLIT_SUBMESHES, 3), (SPLIT_SUBMESHES + 24, 2)]
+            .into_iter()
+            .enumerate()
+        {
+            let at = meshes + MESH_SIZE * i;
+            ptr(&mut d, at + MESH_SUBMESHES, submeshes);
+            ptr(&mut d, at + MESH_BUFFER_SIZE, index_sizes + 16 * i);
+            put(&mut d, at + MESH_FACES, 0x60).unwrap();
+            put(&mut d, at + MESH_FORMAT, U16_INDICES as usize).unwrap();
+            put(&mut d, at + MESH_COUNT, 3).unwrap();
+            d[at + MESH_SUBMESH_COUNT] = count;
+            put(&mut d, submeshes + 4, 3).unwrap();
+        }
+        d[pool + 0x60..][..6].copy_from_slice(&[0, 0, 1, 0, 2, 0]);
+        d
+    }
+
+    /// A new mesh goes to its level's first submesh, the rest left empty
+    /// after it, and every box holds it all: no part is culled on its own.
+    #[test]
+    fn a_shape_in_several_parts_draws_a_new_mesh_as_one() {
+        let data = split();
+        let lod = |far: f32, triangles: usize| {
+            let corner = |x: f32, y: f32| Vertex {
+                position: [x, y, 0.0],
+                // Past one: a texture repeated, which halves can hold.
+                uv: [x, 1.5],
+                normal: 7,
+                tangent: 9,
+            };
+            Lod {
+                vertices: vec![corner(0.0, 0.0), corner(far, 0.0), corner(0.0, far)],
+                indices: [0, 1, 2].repeat(triangles),
+            }
+        };
+        let new = [lod(4.0, 2), lod(2.0, 1)];
+        assert_eq!(lods(&data, "S").unwrap().len(), 2);
+        let out = replace_mesh(&data, "S", &new).unwrap();
+        assert_eq!(lods(&out, "S").unwrap(), new);
+        let r = Reader(&out);
+        let submeshes: Vec<_> = (0..5)
+            .map(|i| SPLIT_SUBMESHES + 8 * i)
+            .map(|at| (r.u32(at).unwrap(), r.u32(at + 4).unwrap()))
+            .collect();
+        // Each starts at a byte of the indices, and counts indices.
+        assert_eq!(submeshes, [(0, 6), (12, 0), (12, 0), (0, 3), (6, 0)]);
+        let floats = |at: usize, n: usize| -> Vec<f32> {
+            (0..n).map(|i| r.f32(at + 4 * i).unwrap()).collect()
+        };
+        // A box for each mesh and each of its submeshes.
+        for i in 0..7 {
+            let held = floats(SPLIT_BOXES + 24 * i, 6);
+            assert_eq!(held, [2.0, 2.0, 0.0, 2.0, 2.0, 0.0], "box {i}");
+        }
+        assert_eq!(floats(SPLIT_SPHERE, 4), [2.0, 2.0, 0.0, 8f32.sqrt()]);
+    }
+
+    #[test]
+    fn a_shape_in_several_parts_gives_derive_no_triangles() {
+        let data = split();
+        assert_eq!(positions(&data, "S").unwrap().len(), 3);
+        assert!(triangles(&data, "S").is_err());
+    }
+
+    #[test]
+    fn a_mesh_with_no_submesh_is_refused() {
+        let mut data = split();
+        data[0x1f0 + MESH_SUBMESH_COUNT] = 0;
+        assert!(lods(&data, "S").is_err());
     }
 
     #[test]
