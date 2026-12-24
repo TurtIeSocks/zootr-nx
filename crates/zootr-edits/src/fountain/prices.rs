@@ -5,7 +5,7 @@
 //! default.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Params, Value};
+use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
@@ -50,10 +50,10 @@ fn reprice(f: &mut Flowchart, from: i32, to: i32) -> Result<()> {
     for (at, was, now) in [(asks[0], from, to), (pays[0], -from, -to)] {
         let params = flows::params_mut(&mut f.events[at as usize].kind);
         ensure!(
-            value(params) == Some(was),
+            flows::int(params, field::VALUE) == Some(was),
             "{} event {at} asks {:?}, not {was}",
             f.name,
-            value(params)
+            flows::int(params, field::VALUE)
         );
         flows::set(params, field::VALUE, Value::Int(vec![now]))?;
     }
@@ -72,14 +72,6 @@ fn paying(f: &Flowchart) -> Vec<u16> {
             ..
         } => flows::callee(&f.name, flowchart) == din && *entry::PAY == *entry_point,
         _ => false,
-    })
-}
-
-/// An event's `Value`, an Int.
-fn value(params: &Params) -> Option<i32> {
-    params.iter().find_map(|(k, v)| match v {
-        Value::Int(v) if k == field::VALUE.get() => v.first().copied(),
-        _ => None,
     })
 }
 
@@ -139,7 +131,7 @@ mod tests {
             let EventKind::SubFlow { params, .. } = kind else {
                 unreachable!()
             };
-            assert_eq!(value(params), Some(-5), "{}", o.flow);
+            assert_eq!(flows::int(params, field::VALUE), Some(-5), "{}", o.flow);
         }
     }
 }
