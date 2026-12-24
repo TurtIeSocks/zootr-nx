@@ -6,6 +6,7 @@ use ounce_romfs::Romfs;
 use super::flow::give;
 use super::*;
 use crate::checks::Drop;
+use crate::fairies::built::{action, asks, runs};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, held, param};
 use crate::game::dev_dump;
 use crate::gifts::levels;
@@ -54,21 +55,6 @@ fn named(params: &Params, key: &str) -> String {
     param(params, key).unwrap().to_owned()
 }
 
-/// The actor and the action or query an event runs.
-fn runs(flow: &Flowchart, e: u16) -> (&str, &str) {
-    match &flow.events[e as usize].kind {
-        EventKind::Action { actor, action, .. } => {
-            let a = flow.actor_of(*actor);
-            (&a.name, &a.actions[*action as usize])
-        }
-        EventKind::Switch { actor, query, .. } => {
-            let a = flow.actor_of(*actor);
-            (&a.name, &a.queries[*query as usize])
-        }
-        other => panic!("event {e} runs nothing: {other:?}"),
-    }
-}
-
 /// Before the size talk, each fish in turn: landed and not got, set got,
 /// grant its item, show the get window, then let it go with no size talk.
 /// A fish not landed, or got, asks of the next fish. Past the last, the
@@ -112,14 +98,6 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
     );
     // Whatever led to the size talk leads to the first fish's question.
     let into = before.links_to(size(&before).unwrap().0);
-    let switch = |e: u16| match &flow.events[e as usize].kind {
-        EventKind::Switch { cases, params, .. } => (cases.clone(), params.clone()),
-        other => panic!("event {e} isn't a question: {other:?}"),
-    };
-    let action = |e: u16| match &flow.events[e as usize].kind {
-        EventKind::Action { next, params, .. } => (*next, params.clone()),
-        other => panic!("event {e} isn't an action: {other:?}"),
-    };
     let [Link::Next(from)] = into[..] else {
         panic!("{into:?}")
     };
@@ -132,31 +110,22 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
     };
     for f in &fish {
         assert_eq!(runs(&flow, head), flows::said(IS_BOOL));
-        let (cases, params) = switch(head);
-        assert_eq!(named(&params, GAME_DATA), f.landed());
-        let [(EventKind::YES, got), (EventKind::NO, skip)] = cases[..] else {
-            panic!("{cases:?}")
-        };
-        let (cases, params) = switch(got);
-        assert_eq!(named(&params, GAME_DATA), f.got());
-        let [(EventKind::YES, done), (EventKind::NO, mark)] = cases[..] else {
-            panic!("{cases:?}")
-        };
+        let (asked, got, skip) = asks(&flow, head);
+        assert_eq!(asked, f.landed());
+        let (asked, done, mark) = asks(&flow, got);
+        assert_eq!(asked, f.got());
         assert_eq!(done, skip, "a fish got, or not landed, goes on alike");
         assert_eq!(runs(&flow, mark), flows::said(SET_BOOL));
-        let (grant, params) = action(mark);
-        assert_eq!(named(&params, GAME_DATA), f.got());
-        assert_eq!(held(&params, field::VALUE), Some(&Value::Bool(vec![true])));
+        let (grant, params) = action(&flow, mark);
+        assert_eq!(named(params, GAME_DATA), f.got());
+        assert_eq!(held(params, field::VALUE), Some(&Value::Bool(vec![true])));
         let grant = grant.unwrap();
         assert_eq!(runs(&flow, grant), flows::said(flows::GRANT));
-        let (mut line, params) = action(grant);
-        assert_eq!(
-            param(&params, flows::ACTOR),
-            Some(drops[&f.hash].item.get())
-        );
+        let (mut line, params) = action(&flow, grant);
+        assert_eq!(param(params, flows::ACTOR), Some(drops[&f.hash].item.get()));
         for id in crate::grant::GET_LINES.iter() {
-            let (next, params) = action(line.unwrap());
-            assert_eq!(param(&params, field::MESSAGE_ID), Some(id.as_str()));
+            let (next, params) = action(&flow, line.unwrap());
+            assert_eq!(param(params, field::MESSAGE_ID), Some(id.as_str()));
             line = next;
         }
         let Some(EventKind::SubFlow {

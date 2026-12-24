@@ -25,6 +25,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{self, DYNAMIC, GYAML, Size, str_field};
 use crate::chest_levels;
+use crate::cutscenes::transition;
 use crate::flags::played_flag;
 use crate::flows::{self, Model, Rewrites};
 use crate::known::{entry, field};
@@ -183,7 +184,7 @@ impl Twins {
         // An event in a chest flow opens that flow's chest.
         let in_chest_flow = self.openings.iter().any(|o| o.flow == *flow);
         if !in_chest_flow {
-            for to in transitions(&f, &walk(&f, entry)?) {
+            for to in transitions(&f, &flows::reachable(&f, entry)?) {
                 self.add(romfs, runs, &to, seen)?;
             }
         }
@@ -209,6 +210,16 @@ impl Twins {
     /// Add each twin that copies a scene. Last, so it copies every other
     /// rewrite of its scene.
     pub fn write_pointed(&self, romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+        // A pointed twin calls its opening's entry in whichever chest flow
+        // it lands.
+        let chests = BTreeSet::from_iter(self.openings.iter().map(|o| o.flow.as_str()));
+        for to in chests {
+            let chest = flows::timeline(romfs, to)?;
+            for twin in (self.twins.iter()).filter(|t| matches!(t.kind, Kind::Pointed)) {
+                let entry = &twin.opening.entry;
+                ensure!(chest.entry(entry).is_some(), "{to} lacks {entry}");
+            }
+        }
         self.write(romfs, rewrites, |k| matches!(k, Kind::Pointed))
     }
 
@@ -221,16 +232,6 @@ impl Twins {
             };
             let played = played(model, &twin.base)?;
             let opening = &twin.opening;
-            if matches!(twin.kind, Kind::Pointed) {
-                let flows = (self.openings.iter()).map(|o| o.flow.as_str());
-                for to in BTreeSet::from_iter(flows) {
-                    ensure!(
-                        flows::timeline(romfs, to)?.entry(&opening.entry).is_some(),
-                        "{to} lacks {}",
-                        opening.entry
-                    );
-                }
-            }
             flows::edit(romfs, rewrites, twin.flow(), |f| {
                 let mut setters = vec![played];
                 match &twin.kind {
@@ -388,21 +389,6 @@ impl Twins {
     }
 }
 
-/// The event `kind` transitions to, when it does.
-fn transition<'a>(f: &Flowchart, kind: &'a EventKind) -> Option<&'a str> {
-    match kind {
-        EventKind::Action {
-            actor,
-            action,
-            params,
-            ..
-        } if f.actor_of(*actor).actions[*action as usize] == **entry::EVENT_TRANSITION => {
-            flows::param(params, field::EVENT_NAME)
-        }
-        _ => None,
-    }
-}
-
 /// Each chest event, chest flow and scene `events` of `f` run, by event.
 fn refs_in(f: &Flowchart, known: &Twins, events: &BTreeSet<u16>) -> Vec<(u16, Ref)> {
     let chest_event = |e: &str| known.openings.iter().any(|o| o.event == e);
@@ -441,30 +427,15 @@ fn calls_in(f: &Flowchart, events: &BTreeSet<u16>) -> Vec<(u16, String)> {
             flowchart,
             entry_point,
             ..
-        } if flowchart.is_empty() => Some((*e, entry_point.clone())),
+        } if flows::is_local(f, flowchart) => Some((*e, entry_point.clone())),
         _ => None,
     };
     events.iter().filter_map(call).collect()
 }
 
-/// Every event `entry` of `f` runs, the flow's own entries it calls
-/// included.
-fn walk(f: &Flowchart, entry: &str) -> Result<BTreeSet<u16>> {
-    let (mut seen, mut todo, mut out) = (BTreeSet::new(), vec![entry.to_owned()], BTreeSet::new());
-    while let Some(entry) = todo.pop() {
-        if !seen.insert(entry.clone()) {
-            continue;
-        }
-        let events = runs_of(f, &entry)?;
-        todo.extend(calls_in(f, &events).into_iter().map(|(_, c)| c));
-        out.extend(events);
-    }
-    Ok(out)
-}
-
 /// What [`refs_in`] finds in what `entry` of `f` runs.
 fn refs(f: &Flowchart, known: &Twins, entry: &str) -> Result<Vec<Ref>> {
-    let events = walk(f, entry)?;
+    let events = flows::reachable(f, entry)?;
     Ok(refs_in(f, known, &events)
         .into_iter()
         .map(|(_, r)| r)

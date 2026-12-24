@@ -58,7 +58,7 @@ pub struct Host {
 pub static BASS: Host = fish(actor::ANIMAL_FISH_BASS);
 pub static LOACH: Host = fish(actor::ANIMAL_FISH_LOACH);
 
-/// Every host, for the files a look reads.
+/// Every host, for finding one by its actor.
 pub static HOSTS: [&Host; 4] = [&BASS, &LOACH, &FAIRY, &SPIRIT];
 
 /// The loose fairy: an oasis's, and a fountain's drawing another item,
@@ -136,18 +136,6 @@ const ALBEDO: &str = "Alb";
 pub(crate) type File = (String, Vec<u8>, String);
 
 impl Host {
-    /// The host's model and texture files.
-    pub fn files(&self) -> Vec<String> {
-        let name = self.model.get();
-        let mut files = vec![model_file(name, name)];
-        files.extend(
-            self.kinds
-                .iter()
-                .map(|(k, _)| self.texture(self.stem.get(), k)),
-        );
-        files
-    }
-
     /// Whether `other` samples maps of the same names, so their looks
     /// share a numbering.
     pub(crate) fn shares_maps(&self, other: &Host) -> bool {
@@ -361,35 +349,6 @@ pub(crate) fn shown(romfs: &Romfs, item: &ItemName, items: &Items) -> Result<Sho
     };
     Shown::of(&pack).with_context(|| format!("what {item} shows"))
 }
-
-/// Every item a fish may be dealt, by the name a seed deals it: the
-/// vanilla item of every check any setting deals, the rupees a pool fills
-/// with, and each level of a progressive line. A song shows its
-/// medallion, which the seed makes.
-pub fn items(romfs: &Romfs) -> Result<Vec<ItemName>> {
-    let mut items: Vec<ItemName> = (crate::holders::roster::every(romfs)?.into_iter())
-        .map(|c| c.item)
-        .collect();
-    items.extend(RUPEES);
-    // What settings add (masks, bottle contents) and the copies a seed
-    // makes (keys, maps, silver pouches): no check holds them as its own.
-    // A trap shows the item it passes for, never itself.
-    let held = crate::item_names::named().filter(|i| *i != crate::ice_traps::POOLED);
-    items.extend(held);
-    let levels = crate::progressive::LINES.iter().flat_map(|l| l.iter());
-    items.extend(levels.map(|(level, _)| *level));
-    items.retain(|i| notes::note(i).is_none());
-    items.sort();
-    items.dedup();
-    Ok(items)
-}
-
-/// The rupees a pool fills with, which no check holds as its own.
-const RUPEES: [&ItemName; 3] = [
-    item::T_BOX_RUPEE_BLUE,
-    item::T_BOX_RUPEE_GREEN,
-    item::T_BOX_RUPEE_RED,
-];
 
 /// A map's kind, as its texture's name ends: one a host's material samples.
 fn kind_of(texture: &str) -> Option<&'static str> {
@@ -651,6 +610,35 @@ mod tests {
     use crate::known::item;
     use crate::settings::NewGame;
     use crate::shown::{Anim, Variation};
+
+    /// Every item a fish may be dealt, by the name a seed deals it: the
+    /// vanilla item of every check any setting deals, the rupees a pool fills
+    /// with, and each level of a progressive line. A song shows its
+    /// medallion, which the seed makes.
+    fn items(romfs: &Romfs) -> Result<Vec<ItemName>> {
+        let mut items: Vec<ItemName> = (crate::holders::roster::every(romfs)?.into_iter())
+            .map(|c| c.item)
+            .collect();
+        items.extend(RUPEES);
+        // What settings add (masks, bottle contents) and the copies a seed
+        // makes (keys, maps, silver pouches): no check holds them as its own.
+        // A trap shows the item it passes for, never itself.
+        let held = crate::item_names::named().filter(|i| *i != crate::ice_traps::POOLED);
+        items.extend(held);
+        let levels = crate::progressive::LINES.iter().flat_map(|l| l.iter());
+        items.extend(levels.map(|(level, _)| *level));
+        items.retain(|i| notes::note(i).is_none());
+        items.sort();
+        items.dedup();
+        Ok(items)
+    }
+
+    /// The rupees a pool fills with, which no check holds as its own.
+    const RUPEES: [&ItemName; 3] = [
+        item::T_BOX_RUPEE_BLUE,
+        item::T_BOX_RUPEE_GREEN,
+        item::T_BOX_RUPEE_RED,
+    ];
 
     #[test]
     fn a_level_of_our_own_wears_the_actor_it_copies() {

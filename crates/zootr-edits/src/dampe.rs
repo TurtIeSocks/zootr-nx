@@ -14,8 +14,8 @@ use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
 use crate::flows::{
-    self, ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, param, running, set,
-    string,
+    self, ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, events, param,
+    running_on, set, string,
 };
 use crate::known::{
     ActorName, EntryName, FlagName, FlowName, ItemName, Name, actor, entry, field, flag, flow, item,
@@ -81,34 +81,18 @@ pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Drop>) 
 /// Every question about the Hookshot or the heart piece reads a Bool.
 fn read(flow: &mut Flowchart, is_bool: &Model) -> Result<()> {
     let (actor, query) = flow.query(&is_bool.actor, is_bool.name);
-    let (mut hookshot, mut heart) = (0, 0);
-    for i in 0..flow.events.len() {
-        let EventKind::Switch {
-            actor: a,
-            query: q,
-            params,
-            ..
-        } = &flow.events[i].kind
-        else {
-            continue;
-        };
-        let asked = flow.actor_of(*a);
-        let is =
-            |actor: &str, query: &str| asked.name == actor && asked.queries[*q as usize] == query;
-        let held = |key| param(params, key).is_some_and(|v| v == HOOKSHOT);
-        let flag = if (is(IN_POUCH.0, IN_POUCH.1) && held(ACTOR))
-            || (is(EVER_GOT.0, EVER_GOT.1) && held(GOT))
-        {
-            FIRST
-        } else if is(IS_BOOL.0, IS_BOOL.1) && param(params, GAME_DATA).is_some_and(|v| v == HEART) {
-            SECOND
-        } else {
-            continue;
-        };
-        match flag == FIRST {
-            true => hookshot += 1,
-            false => heart += 1,
-        }
+    let mut hookshot = running_on(flow, IN_POUCH, ACTOR, HOOKSHOT);
+    hookshot.extend(running_on(flow, EVER_GOT, GOT, HOOKSHOT));
+    let heart = running_on(flow, IS_BOOL, GAME_DATA, HEART);
+    ensure!(
+        !hookshot.is_empty() && !heart.is_empty(),
+        "{} asks for the Hookshot {} times and the heart {}",
+        flow.name,
+        hookshot.len(),
+        heart.len()
+    );
+    let first = hookshot.into_iter().map(|e| (e, FIRST));
+    for (e, flag) in first.chain(heart.into_iter().map(|e| (e, SECOND))) {
         let mut params = is_bool.params.clone();
         set(&mut params, GAME_DATA, string(flag))?;
         let EventKind::Switch {
@@ -116,17 +100,12 @@ fn read(flow: &mut Flowchart, is_bool: &Model) -> Result<()> {
             query: q,
             params: p,
             ..
-        } = &mut flow.events[i].kind
+        } = &mut flow.events[e as usize].kind
         else {
-            unreachable!("matched as a switch above");
+            unreachable!("only a query asks these");
         };
         (*a, *q, *p) = (actor, query, params);
     }
-    ensure!(
-        hookshot > 0 && heart > 0,
-        "{} asks for the Hookshot {hookshot} times and the heart {heart}",
-        flow.name
-    );
     Ok(())
 }
 
@@ -134,15 +113,11 @@ fn read(flow: &mut Flowchart, is_bool: &Model) -> Result<()> {
 /// chest opened.
 fn set_when_opened(flow: &mut Flowchart, set_bool: &Model) -> Result<()> {
     for (opened, flag) in OPENED {
-        let notes: Vec<u16> = running(flow, SET_ENUM)
-            .into_iter()
-            .filter(|&e| {
-                let EventKind::Action { params, .. } = &flow.events[e as usize].kind else {
-                    return false;
-                };
-                param(params, GAME_DATA) == Some(STATE)
-                    && param(params, field::VALUE) == Some(opened)
+        let notes: Vec<u16> = (events(flow, SET_ENUM).into_iter())
+            .filter(|(_, p)| {
+                param(p, GAME_DATA) == Some(STATE) && param(p, field::VALUE) == Some(opened)
             })
+            .map(|(e, _)| e)
             .collect();
         ensure!(
             !notes.is_empty(),
@@ -161,6 +136,7 @@ fn set_when_opened(flow: &mut Flowchart, set_bool: &Model) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flows::running;
     use crate::game::dev_dump;
     use crate::known::item;
     use ounce_formats::Value;

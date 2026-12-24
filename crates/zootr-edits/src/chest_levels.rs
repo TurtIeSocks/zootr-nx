@@ -67,8 +67,10 @@ pub(crate) fn bases(runs: &BTreeMap<String, Runs>) -> Vec<Base> {
 enum Gives {
     /// Picks the level Link needs.
     Level,
-    /// Gives it, then sets its credit.
-    Credit(Sets),
+    /// Gives it, then sets its credit, a Bool.
+    Bool(String),
+    /// Gives it, then sets its credit, an Int.
+    Int(String, i32),
 }
 
 /// The items a seed's chests give through a copy, and the chest events
@@ -92,16 +94,16 @@ impl Levels {
     ) -> Result<Self> {
         // An add stays the hook's alone: it credits the copy from any holder,
         // so the chest adding too would count the key twice.
-        let set = credits
-            .into_iter()
-            .filter(|(_, s)| !matches!(s, Sets::Add(..)));
-        let mut credits: HashMap<ItemName, Sets> = set.collect();
+        let set = (credits.into_iter()).filter_map(|(key, sets)| match sets {
+            Sets::Bool(name) => Some((key, Gives::Bool(name))),
+            Sets::Int(name, value) => Some((key, Gives::Int(name, value))),
+            Sets::Add(..) => None,
+        });
+        let mut credits: HashMap<ItemName, Gives> = set.collect();
         let mut items = BTreeMap::new();
         for item in drops.values().map(|d| &d.item) {
-            let gives = match credits.remove(item) {
-                Some(sets) => Some(Gives::Credit(sets)),
-                None => progressive.climbs(item).map(|_| Gives::Level),
-            };
+            let level = || progressive.climbs(item).map(|_| Gives::Level);
+            let gives = credits.remove(item).or_else(level);
             if let Some(g) = gives {
                 items.entry(*item).or_insert(g);
             }
@@ -247,16 +249,12 @@ fn entry(
     flows::set(call, field::CONTENT_NAME, flows::string(item))?;
     match gives {
         Gives::Level => levels::by_level_at(f, &models.level, item, at, lines),
-        Gives::Credit(Sets::Bool(name)) => {
+        Gives::Bool(name) => {
             flows::set_after(f, &models.set_bool, at, name, Value::Bool(vec![true]))
         }
-        Gives::Credit(Sets::Int(name, value)) => {
+        Gives::Int(name, value) => {
             let set = int_setter(models, entry::EVENT_TRIGGER_SET_GAME_DATA_INT);
             flows::set_after(f, &set, at, name, Value::Int(vec![*value]))
-        }
-        Gives::Credit(Sets::Add(name, n)) => {
-            let add = int_setter(models, entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT);
-            flows::set_after(f, &add, at, name, Value::Int(vec![*n]))
         }
     }
 }
@@ -425,11 +423,7 @@ mod tests {
                         n,
                         Value::Int(vec![*v]),
                     ),
-                    Sets::Add(n, v) => (
-                        entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
-                        n,
-                        Value::Int(vec![*v]),
-                    ),
+                    Sets::Add(..) => panic!("no add in keys()"),
                 };
                 let ran = &flow.actor_of(*actor).actions[*action as usize];
                 assert_eq!(ran, setter.get(), "{key}");
@@ -506,10 +500,9 @@ mod tests {
             hookshot(&romfs).items.get(item::HOOKSHOT),
             Some(&Gives::Level)
         );
-        let (ring, sets) = keys().swap_remove(0);
-        assert_eq!(
-            hookshot(&romfs).items.get(&ring),
-            Some(&Gives::Credit(sets))
-        );
+        let (ring, Sets::Bool(flag)) = keys().swap_remove(0) else {
+            panic!("a ring's credit is a Bool");
+        };
+        assert_eq!(hookshot(&romfs).items.get(&ring), Some(&Gives::Bool(flag)));
     }
 }

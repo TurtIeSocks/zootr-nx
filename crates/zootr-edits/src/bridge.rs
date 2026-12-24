@@ -34,7 +34,12 @@ pub fn open() -> Vec<String> {
     vec![played_set(flow::GANON_CASTLE_ADULT_FIELD_RAINBOW)]
 }
 /// The six trials in Ganon's Castle, as their barrier flags name them.
-const TRIALS: [&str; 6] = ["Light", "Forest", "Water", "Shadow", "Fire", "Spirit"];
+pub(crate) const TRIALS: [&str; 6] = ["Light", "Forest", "Water", "Shadow", "Fire", "Spirit"];
+
+/// The flag saying `trial`'s barrier is removed.
+pub(crate) fn removed(trial: &str) -> String {
+    format!("InsideGanonCastle_Dungeon_BarrierRemove_{trial}")
+}
 
 /// Every barrier in Ganon's Castle down from the start: what the six
 /// barrier scenes leave set, played and removed each, none left and all
@@ -52,7 +57,7 @@ pub fn trials_done() -> Vec<String> {
         ),
     ];
     for trial in TRIALS {
-        let removed = format!("InsideGanonCastle_Dungeon_BarrierRemove_{trial}");
+        let removed = removed(trial);
         edits.push(played_set(&removed));
         edits.push(format!("{removed}=true"));
     }

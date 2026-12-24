@@ -14,6 +14,7 @@ pub mod look;
 mod tests;
 
 pub use display::Display;
+pub(crate) use display::Holder;
 pub use flow::give;
 
 pub use crate::holders::fish::*;

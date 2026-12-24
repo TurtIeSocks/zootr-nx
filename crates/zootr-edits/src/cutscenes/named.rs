@@ -9,6 +9,7 @@ use ounce_romfs::Romfs;
 
 use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_set, transition};
 use crate::arrivals;
+use crate::cut::Effect;
 use crate::entrances::Table;
 use crate::events::Flows;
 use crate::flags::played_flag;
@@ -340,7 +341,11 @@ pub(super) fn field_entry(
                 }
                 let rebuilds = action == entry::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE;
                 let kept = !LEFT.iter().any(|a| actor.name == a.get());
-                let copy = kept.then(|| Copy::Act(actor.clone(), action.clone(), params.clone()));
+                let copy = kept.then(|| Effect::Action {
+                    actor: actor.clone(),
+                    action: action.clone(),
+                    params: params.clone(),
+                });
                 if rebuilds {
                     clock.extend(copy);
                     sky = true;
@@ -352,10 +357,17 @@ pub(super) fn field_entry(
                 copy
             }
             EventKind::SubFlow {
-                next, flowchart, ..
+                next,
+                params,
+                flowchart,
+                entry_point,
             } if !flowchart.is_empty() => {
                 at = *next;
-                Some(Copy::Call(kind.clone()))
+                Some(Effect::Call {
+                    flowchart: flowchart.clone(),
+                    entry_point: entry_point.clone(),
+                    params: params.clone(),
+                })
             }
             EventKind::Fork { join, .. } => {
                 at = Some(*join);
@@ -392,47 +404,12 @@ pub(super) fn field_entry(
                 };
             };
             let links = f.links_to(save);
-            let first = Copy::chain(f, rest, Some(save));
+            let first = crate::cut::chain(f, &rest, Some(save), |f, e| e.event(f));
             f.link_all(links, first)?;
         }
-        let first = Copy::chain(f, clock, main);
+        let first = crate::cut::chain(f, &clock, main, |f, e| e.event(f));
         f.set_start(FIELD_ARRIVE.1, first)
     })
-}
-
-/// An event of the field's first entry, copied into the bridge's arrival.
-enum Copy {
-    /// An action: its actor, the action's name and its params.
-    Act(ounce_formats::Actor, String, ounce_formats::Params),
-    /// A call into another flowchart, as it stands.
-    Call(EventKind),
-}
-
-impl Copy {
-    /// `copies` pushed into `f` in order, running into `next`: the first.
-    fn chain(f: &mut Flowchart, copies: Vec<Copy>, mut next: Option<u16>) -> Option<u16> {
-        for copy in copies.into_iter().rev() {
-            let kind = match copy {
-                Copy::Act(actor, action, params) => {
-                    let (actor, action) = f.action(&actor, &action);
-                    EventKind::Action {
-                        next,
-                        actor,
-                        action,
-                        params,
-                    }
-                }
-                Copy::Call(mut call) => {
-                    if let EventKind::SubFlow { next: n, .. } = &mut call {
-                        *n = next;
-                    }
-                    call
-                }
-            };
-            next = Some(f.push(kind));
-        }
-        next
-    }
 }
 
 /// The bridge's arrival in the field: its flow and entry.

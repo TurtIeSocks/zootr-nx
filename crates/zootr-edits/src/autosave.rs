@@ -3,7 +3,7 @@
 //! demand (the gauntlet's persist run).
 
 use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Flowchart};
+use ounce_formats::Flowchart;
 
 use crate::flows;
 use crate::opening::AUTOSAVE;
@@ -17,22 +17,7 @@ pub const EVENT: &str = "Rando_Save";
 pub(crate) fn entry(flow: &mut Flowchart) -> Result<()> {
     let save = *(flows::running(flow, AUTOSAVE).first())
         .with_context(|| format!("{BANC} never autosaves"))?;
-    let EventKind::Action {
-        actor,
-        action,
-        ref params,
-        ..
-    } = flow.events[save as usize].kind
-    else {
-        unreachable!("running finds actions");
-    };
-    let params = params.clone();
-    let main = flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params,
-    });
+    let main = flow.copy(save, None);
     flow.add_entry(EVENT, main)
 }
 

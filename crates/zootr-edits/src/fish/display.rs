@@ -11,6 +11,7 @@
 //! ([`Display::holder`]).
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc};
@@ -27,32 +28,45 @@ use crate::gamedata::Op;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::known::{ActorName, ItemName};
 use crate::made::Items;
+use crate::paths::model_file;
 use crate::progressive::Lines;
 use crate::shown::Shown;
 use crate::shows::{self, and, by_name, not};
 
 /// One clone: the host it's like, its look's number, and what it draws.
-struct Clone {
+struct Look {
     host: &'static Host,
     actor: String,
     look: usize,
     shown: Shown,
 }
 
+/// A placement to draw a dealt item at.
+pub(crate) struct Holder<'a> {
+    /// What draws the item.
+    pub host: &'static Host,
+    /// The actor the holder is drawn as once it has given.
+    pub plain: &'a str,
+    pub hash: u64,
+    pub item: &'a ItemName,
+}
+
 /// Every placement of one kind of holder: each copy, what each is drawn
 /// as, and the BoolExp each stands by.
 pub struct Display {
-    /// Each placement past a fish's own, by the placement it copies.
+    /// Each placement past a holder's own, by the placement it copies.
     copies: Vec<(u64, u64)>,
     /// The actor each placement is drawn as, by its hash: a clone, or the
-    /// plain fish.
+    /// plain holder.
     gyamls: HashMap<u64, String>,
     /// Each placement's BoolExp, by its hash.
     gates: HashMap<u64, String>,
     /// Each placement's BoolExp and its program.
     pub exps: Vec<(String, Vec<Op>)>,
     pub spots: Vec<Spot>,
-    clones: Vec<Clone>,
+    clones: Vec<Look>,
+    /// What each item a clone draws shows, read once.
+    shown: HashMap<ItemName, Shown>,
     /// Where each copy standing apart from its holder stands, by its hash.
     moves: HashMap<u64, [f32; 3]>,
     /// The BoolExp a placement stands by, by its hash.
@@ -74,6 +88,7 @@ impl Display {
             exps: Vec::new(),
             spots: Vec::new(),
             clones: Vec::new(),
+            shown: HashMap::new(),
             moves: HashMap::new(),
             gate,
         }
@@ -90,45 +105,43 @@ impl Display {
         for f in fish {
             let item = checks::item_at(drops, f.hash, VANILLA);
             let spot = f.spot();
-            let host = (host_of(f), f.actor.as_str());
-            display.holder(romfs, host, f.hash, item, &f.got(), items, |_| spot)?;
+            let holder = Holder {
+                host: host_of(f),
+                plain: &f.actor,
+                hash: f.hash,
+                item,
+            };
+            display.holder(romfs, holder, &f.got(), items, |_| spot)?;
         }
         Ok(display)
     }
 
-    /// Holder `hash` dealt `item`, drawn by `host`: a clone a step, each
-    /// standing while its step is the one and `got` isn't set, then itself,
-    /// drawn as `plain`, once it is. `spot` is a placement's spot by the
-    /// actor it's drawn as.
-    #[allow(clippy::too_many_arguments)]
+    /// A clone a step of `holder`'s item, each standing while its step is
+    /// the one and `got` isn't set, then the holder itself once it is.
+    /// `spot` is a placement's spot by the actor it's drawn as.
     pub(crate) fn holder(
         &mut self,
         romfs: &Romfs,
-        (host, plain): (&'static Host, &str),
-        hash: u64,
-        item: &ItemName,
+        holder: Holder,
         got: &str,
         items: &Items,
         spot: impl Fn(&str) -> Spot,
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
         let stand = not(got.clone());
-        let k = self.steps(romfs, host, (hash, 0), item, &stand, items, &spot)?;
+        let k = self.steps(romfs, &holder, 0, &stand, items, &spot)?;
+        let Holder { plain, hash, .. } = holder;
         self.place(hash, k, plain.to_owned(), got, spot(plain));
         Ok(())
     }
 
-    /// Holder `hash`, which shows only once it's called up: itself, drawn
-    /// as `plain`, once `got` is set, and before that a clone of `host` a
-    /// step after it, at `at`, each standing while its step is the one and
-    /// `called` is set.
-    #[allow(clippy::too_many_arguments)]
+    /// A holder which shows only once it's called up: itself once `got` is
+    /// set, and before that a clone a step of its item after it, at `at`,
+    /// each standing while its step is the one and `call` holds.
     pub(crate) fn called(
         &mut self,
         romfs: &Romfs,
-        (host, plain): (&'static Host, &str),
-        hash: u64,
-        item: &ItemName,
+        holder: Holder,
         (got, call): (&str, Vec<Op>),
         at: [f32; 3],
         items: &Items,
@@ -136,26 +149,28 @@ impl Display {
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
         let stand = and(call, not(got.clone()));
+        let Holder { plain, hash, .. } = holder;
         self.place(hash, 0, plain.to_owned(), got, spot(plain));
-        let end = self.steps(romfs, host, (hash, 1), item, &stand, items, &spot)?;
+        let end = self.steps(romfs, &holder, 1, &stand, items, &spot)?;
         (1..end).for_each(|k| _ = self.moves.insert(copy_hash(hash, k), at));
         Ok(())
     }
 
-    /// `item`'s steps at holder `hash`, from placement `from` on, each a
-    /// clone of `host` standing while its step is the one and `stand` holds.
-    /// The placement after the last.
-    #[allow(clippy::too_many_arguments)]
+    /// The steps of `holder`'s item, from placement `from` on, each a clone
+    /// standing while its step is the one and `stand` holds. The placement
+    /// after the last.
     fn steps(
         &mut self,
         romfs: &Romfs,
-        host: &'static Host,
-        (hash, from): (u64, usize),
-        item: &ItemName,
+        holder: &Holder,
+        from: usize,
         stand: &[Op],
         items: &Items,
         spot: &impl Fn(&str) -> Spot,
     ) -> Result<usize> {
+        let &Holder {
+            host, hash, item, ..
+        } = holder;
         let steps =
             shows::steps(item, Lines::of(items)).unwrap_or_else(|| vec![(item, Vec::new())]);
         let end = from + steps.len();
@@ -164,7 +179,13 @@ impl Display {
                 true => stand.to_vec(),
                 false => and(program, stand.to_vec()),
             };
-            let shown = look::shown(romfs, shows, items)?;
+            let shown = match self.shown.get(shows) {
+                Some(shown) => shown.clone(),
+                None => {
+                    let shown = look::shown(romfs, shows, items)?;
+                    self.shown.entry(*shows).or_insert(shown).clone()
+                }
+            };
             let actor = self.clone_of(host, shown)?;
             let spot = spot(&actor);
             self.place(hash, k, actor, program, spot);
@@ -190,7 +211,7 @@ impl Display {
             .count()
             + 1;
         let actor = format!("{}_Rando{n:03}", host.actor.get());
-        self.clones.push(Clone {
+        self.clones.push(Look {
             host,
             actor: actor.clone(),
             look: n,
@@ -216,7 +237,7 @@ impl Display {
         });
     }
 
-    /// Copy in each fish's placements past its own, draw each as its
+    /// Copy in each holder's placements past its own, draw each as its
     /// actor, move each standing apart, and gate each on its BoolExp. Whether `root`, a map's doc,
     /// changed.
     pub fn place_in(&self, root: &mut Byml) -> Result<bool> {
@@ -243,7 +264,7 @@ impl Display {
         &self.copies
     }
 
-    /// Each look's actor, by the fish it copies.
+    /// Each look's actor, by the actor it copies.
     pub fn looks(&self) -> Vec<(&'static ActorName, &str)> {
         (self.clones.iter())
             .map(|c| (c.host.actor, c.actor.as_str()))
@@ -251,8 +272,8 @@ impl Display {
     }
 
     /// Each clone's files: its look, read as the mod has it so far (a key
-    /// copy's model is the seed's), and the fish's pack pointed at it, in
-    /// the fish's own model project.
+    /// copy's model is the seed's), and its host's pack pointed at it, in
+    /// the host's own model project.
     /// Run once every model a look may draw is written.
     pub fn write(
         &self,
@@ -260,26 +281,39 @@ impl Display {
         builder: &mut ModBuilder,
         tables: &mut Tables,
     ) -> Result<()> {
+        // Each host's pack and model, read once for all its clones.
+        let mut hosts: HashMap<&str, (ActorPack, String, Vec<u8>)> = HashMap::new();
         for c in &self.clones {
             let host = c.host.actor.get();
+            let (template, own, data) = match hosts.entry(host) {
+                Entry::Occupied(read) => read.into_mut(),
+                Entry::Vacant(new) => {
+                    let model = c.host.model.get();
+                    let own = model_file(model, model);
+                    let data = builder.read(&own)?;
+                    new.insert((ActorPack::load(romfs, host)?, own, data))
+                }
+            };
             let files = {
-                let read = |p: &str| builder.read(p);
+                let read = |p: &str| match p == own {
+                    true => Ok(data.clone()),
+                    false => builder.read(p),
+                };
                 c.host.build(&read, &c.shown, c.look)
             };
             let files = files.with_context(|| format!("{}'s look ({})", c.actor, c.shown.fmdb))?;
             for (path, bytes, like) in files {
                 builder.add(&path, &bytes, &like)?;
             }
-            let template = ActorPack::load(romfs, host)?;
             let (project, model) = (c.host.model.get(), c.host.look_name(c.look)?);
             let mut files =
-                crate::copies::pointed_at(&template, &c.actor, project, &model)?.to_vec();
-            if let Some([table, assign]) = unbottled(&template, &c.actor)? {
+                crate::copies::pointed_at(template, &c.actor, project, &model)?.to_vec();
+            if let Some([table, assign]) = unbottled(template, &c.actor)? {
                 let actor = &mut files[0].1;
                 actor.root = Byml::Map(with_ref(actor.root.as_map()?, TABLE, &table.0)?);
                 files.extend([table, assign]);
             }
-            write_clone(builder, &template, &c.actor, files)?;
+            write_clone(builder, template, &c.actor, files)?;
             tables.copy(&c.actor, host)?;
             tables.point_at(&c.actor, project, &model)?;
         }

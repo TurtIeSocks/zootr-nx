@@ -134,7 +134,7 @@ fn find(romfs: &Romfs, flows: &Flows) -> Result<Vec<Arrival>> {
     // Each opens its area's banner. A cutscene's own skip covers `Dm_` ones.
     for (name, chart) in &flows.charts {
         let flag = played_flag(name);
-        if !name.starts_with("Dm_")
+        if crate::cutscenes::scene_rest(name).is_none()
             && gd.table(&flag) == Some("Bool")
             && !found.iter().any(|(_, f)| *f == flag)
             && chart
@@ -210,7 +210,7 @@ pub(crate) fn swap(flow: &mut Flowchart, cutscene: &str, flag: &str) -> Result<(
             field::GAME_DATA_NAME.to_string(),
             Value::String(vec![flag.into()]),
         ),
-        ("Index".into(), Value::Int(vec![-1])),
+        (field::INDEX.get().into(), Value::Int(vec![-1])),
         (field::VALUE.get().into(), Value::Bool(vec![true])),
     ];
     replace(flow, cutscene, SET_BOOL, &params)

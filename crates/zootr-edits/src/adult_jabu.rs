@@ -98,11 +98,17 @@ const LANDING: ([f32; 3], f32) = (
     SPOT.turn - std::f32::consts::FRAC_PI_2,
 );
 
+/// The Banc key of an actor's turn, in radians.
+const ROTATE: &str = "Rotate";
+
+/// Jabu himself, among [`PIECES`].
+const JABU: Placement = Placement::ZFJabu;
+
 /// His mouth's air wall, among [`PIECES`].
 const WALL: Placement = Placement::ZFJabuMouthWall;
 
 /// Link's arrival from the belly, among [`PIECES`].
-const ARRIVAL: Placement = PIECES[4];
+const ARRIVAL: Placement = Placement::ZFJabuArrival;
 
 /// Copies Jabu's pieces into `rel` when it's one of the adult fountain's
 /// files. After Morpha, each copy without a gate of its own stands only
@@ -116,7 +122,7 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
     every_piece(romfs)?;
     let child = checks::load_banc(romfs, &rel.replace(adult, map::ZORA_FOUNTAIN_CHILD.get()))?;
     let mut wanted: HashSet<u64> = PIECES.iter().map(|p| p.hash()).collect();
-    let groups: Vec<Byml> = (child.root.as_map()?.get("AiGroups"))
+    let groups: Vec<Byml> = (child.root.as_map()?.get(field::AI_GROUPS.get()))
         .map(|g| g.as_array())
         .transpose()?
         .unwrap_or_default()
@@ -155,8 +161,8 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
     let centre = centre(romfs)?;
     for actor in &mut copies {
         match checks::hash_of(actor) == Some(ARRIVAL.hash()) {
-            true => land(actor, "Translate", "Rotate")?,
-            false => place(actor, "Translate", "Rotate", centre, &SPOT)?,
+            true => land(actor, checks::TRANSLATE, ROTATE)?,
+            false => place(actor, centre, &SPOT)?,
         }
         if checks::hash_of(actor) == Some(WALL.hash()) {
             jabu_wall::stand_in(actor)?;
@@ -176,7 +182,7 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
     let map = root.as_mut_map()?;
     if !groups.is_empty() {
         let list = map
-            .entry("AiGroups".into())
+            .entry(field::AI_GROUPS.get().into())
             .or_insert_with(|| Byml::Array(Vec::new()));
         list.as_mut_array()?.extend(groups);
     }
@@ -233,14 +239,15 @@ fn centre(romfs: &Romfs) -> Result<[f32; 3]> {
     let rel = placed::static_file(map::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
     let doc = checks::load_banc(romfs, &rel)?;
     (checks::actors(&doc.root)?.iter())
-        .find(|a| checks::hash_of(a) == Some(PIECES[0].hash()))
+        .find(|a| checks::hash_of(a) == Some(JABU.hash()))
         .and_then(|a| checks::vec3(a, checks::TRANSLATE))
         .with_context(|| format!("no Jabu in {rel}"))
 }
 
 /// Turns `node` about `centre` by the spot's turn, then moves it as far as
 /// the centre moves.
-fn place(node: &mut Byml, at: &str, rot: &str, centre: [f32; 3], spot: &Spot) -> Result<()> {
+fn place(node: &mut Byml, centre: [f32; 3], spot: &Spot) -> Result<()> {
+    let (at, rot) = (checks::TRANSLATE, ROTATE);
     let map = node.as_mut_map()?;
     if let Some(pos) = map.get_mut(at) {
         let v = triple(pos, at)?;
@@ -432,13 +439,13 @@ mod tests {
             PIECES.iter().all(|p| have.contains(&p.hash())),
             "every piece copied"
         );
-        let groups = root.as_map().unwrap().get("AiGroups").unwrap();
+        let groups = root.as_map().unwrap().get(field::AI_GROUPS.get()).unwrap();
         assert!(
             groups
                 .as_array()
                 .unwrap()
                 .iter()
-                .any(|g| references(g).contains(&PIECES[1].hash()))
+                .any(|g| references(g).contains(&Placement::ZFJabuDoor.hash()))
         );
         // Copying twice brings the same hashes again.
         let mut twice = root.clone();
@@ -455,9 +462,8 @@ mod tests {
         let list = doc.root.as_mut_map().unwrap().get_mut("Actors").unwrap();
         let list = list.as_mut_array().unwrap();
         // Any piece but his own placement, which the copies turn about.
-        let held = |a: &Byml| {
-            checks::hash_of(a).is_some_and(|h| PIECES[1..].iter().any(|p| p.hash() == h))
-        };
+        let held =
+            |a: &Byml| checks::hash_of(a).is_some_and(|h| h != JABU.hash() && PIECES.holds(h));
         let gone = list.iter().position(held).unwrap();
         list.remove(gone);
         let dir = scratch::dir("zootr-adult-jabu-short");
@@ -665,7 +671,7 @@ mod tests {
         // His mouth 5 in front of him, facing -x (yaw -pi/2).
         let half = std::f32::consts::FRAC_PI_2;
         let mut mouth = node([5.0, 1.0, 0.0], [0.0, -half, 0.0]);
-        place(&mut mouth, "Translate", "Rotate", centre, &spot).unwrap();
+        place(&mut mouth, centre, &spot).unwrap();
         // Facing -x turned a quarter faces +z (yaw 0): 5 along +z.
         assert!(close(
             checks::vec3(&mouth, "Translate").unwrap(),
@@ -678,21 +684,21 @@ mod tests {
         // An upside-down Euler turns its yaw the other way.
         let pi = std::f32::consts::PI;
         let mut flipped = node([10.0, 0.0, 0.0], [pi, 0.0, pi]);
-        place(&mut flipped, "Translate", "Rotate", centre, &spot).unwrap();
+        place(&mut flipped, centre, &spot).unwrap();
         assert!(close(
             checks::vec3(&flipped, "Rotate").unwrap(),
             [pi, -half, pi]
         ));
         // A roll about Z rides along.
         let mut rolled = node([10.0, 0.0, 0.0], [0.0, -half, half]);
-        place(&mut rolled, "Translate", "Rotate", centre, &spot).unwrap();
+        place(&mut rolled, centre, &spot).unwrap();
         assert!(close(
             checks::vec3(&rolled, "Rotate").unwrap(),
             [0.0, 0.0, half]
         ));
         // A tilt about X can't turn about Y.
         let mut leaning = node([0.0; 3], [0.3, 0.0, 0.0]);
-        assert!(place(&mut leaning, "Translate", "Rotate", centre, &spot).is_err());
+        assert!(place(&mut leaning, centre, &spot).is_err());
     }
 
     #[test]
@@ -711,7 +717,7 @@ mod tests {
             )
         };
         for key in ["Translate", "Rotate"] {
-            let err = place(&mut short(key), "Translate", "Rotate", [0.0; 3], &spot);
+            let err = place(&mut short(key), [0.0; 3], &spot);
             assert!(err.is_err(), "{key}");
         }
     }

@@ -16,7 +16,8 @@ use ounce_romfs::Romfs;
 
 use super::{Fish, VANILLA};
 use crate::checks::{self, Drop};
-use crate::flows::{self, Rewrites, string};
+use crate::fairies::give::once_if;
+use crate::flows::{self, Rewrites};
 use crate::gifts::levels::Level;
 use crate::grant;
 use crate::known::{EntryName, FlowName, entry, flow};
@@ -64,10 +65,8 @@ fn gate(
     let mut next = size;
     for f in fish.iter().rev() {
         let item = checks::item_at(drops, f.hash, VANILLA);
-        let grant = inline.push(flow, string(item), Some(release))?;
-        let got = bools.once(flow, string(&f.got()), next, grant)?;
-        level.chain(flow, item, grant)?;
-        next = bools.ask(flow, string(&f.landed()), got, next)?;
+        let asked = (item, &*f.landed(), &*f.got());
+        next = once_if(flow, &bools, inline, level, asked, next, release)?;
     }
     flow.link_all(links, Some(next))
 }

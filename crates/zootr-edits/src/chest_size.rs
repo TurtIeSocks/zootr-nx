@@ -23,16 +23,34 @@ pub fn resized(new_game: &NewGame, foreign: &[Foreign], size: Size, drop: &ItemN
     }
 }
 
+/// Whose item a chest holds, as its looks and size tell.
+pub(crate) enum Standing<'a> {
+    Own(&'a ItemName),
+    /// Another player's, and whether Archipelago classes it progression.
+    Theirs {
+        progression: bool,
+    },
+}
+
+/// Whose `item` is. A trap stands as what it passes for.
+pub(crate) fn standing<'a>(foreign: &'a [Foreign], item: &'a ItemName) -> Standing<'a> {
+    let Some(copy) = foreign.iter().find(|f| f.actor == item) else {
+        return Standing::Own(item);
+    };
+    match copy.owner {
+        Owner::Trap { .. } => standing(foreign, &copy.shows),
+        Owner::Player { progression, .. } => Standing::Theirs { progression },
+    }
+}
+
 /// The size a chest holding `item` takes when its size matches it. A trap
 /// takes the size of what it passes for, and another player's item is big
 /// when Archipelago classes it progression.
 pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName) -> Size {
-    if let Some(copy) = foreign.iter().find(|f| f.actor == item) {
-        return match &copy.owner {
-            Owner::Trap { .. } => of(new_game, foreign, &copy.shows),
-            Owner::Player { progression, .. } => big_if(*progression),
-        };
-    }
+    let item = match standing(foreign, item) {
+        Standing::Own(item) => item,
+        Standing::Theirs { progression } => return big_if(progression),
+    };
     if keys::is_boss(item) {
         Size::Boss
     } else if keys::is_small(item) || item == item::TOKEN_GOLD {

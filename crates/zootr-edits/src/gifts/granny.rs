@@ -160,16 +160,14 @@ fn copy_action(
     next: Option<u16>,
     edit: impl FnOnce(&mut Params) -> Result<()>,
 ) -> Result<u16> {
-    let mut kind = flow.events[at as usize].kind.clone();
-    let EventKind::Action {
-        next: n, params, ..
-    } = &mut kind
-    else {
-        bail!("{} event {at} isn't an action", flow.name);
-    };
-    *n = next;
-    edit(params)?;
-    Ok(flow.push(kind))
+    ensure!(
+        matches!(flow.events[at as usize].kind, EventKind::Action { .. }),
+        "{} event {at} isn't an action",
+        flow.name
+    );
+    let new = flow.copy(at, next);
+    edit(flows::params_mut(&mut flow.events[new as usize].kind))?;
+    Ok(new)
 }
 
 /// A copy of the query at `at`, its params edited, with `cases`.

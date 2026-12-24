@@ -328,8 +328,8 @@ mod tests {
         assert!(added.contains(&format!("{field}=0")));
         let clear = crate::known::flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR;
         assert!(added.contains(&format!("{clear}=true")));
-        for trial in ["Light", "Forest", "Water", "Shadow", "Fire", "Spirit"] {
-            let removed = format!("InsideGanonCastle_Dungeon_BarrierRemove_{trial}");
+        for trial in crate::bridge::TRIALS {
+            let removed = crate::bridge::removed(trial);
             let played = played_set(&removed);
             assert!(added.contains(&played), "{trial}");
             assert!(added.contains(&format!("{removed}=true")), "{trial}");

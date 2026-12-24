@@ -360,7 +360,7 @@ fn each_plain_cow_gets_a_pack_rows_and_an_event_of_its_own() {
             template.get(field::FLOWCHART_FILE_NAME.get())
         );
         // The game knows it ahead, as it knows the plain one.
-        info.insert("__RowId".into(), Byml::String(cow.event.as_str().into()));
+        info.insert(rsdb::ROW_ID.into(), Byml::String(cow.event.as_str().into()));
         assert_eq!(row(&analyzed, &cow.event).unwrap(), info);
         // Its pack names that event through its own table.
         let rel = ounce_romfs::pack_file(&name);
