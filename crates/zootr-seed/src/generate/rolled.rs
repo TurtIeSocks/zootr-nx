@@ -46,6 +46,8 @@ pub struct Rolled {
     pub colors: Colors,
     /// The season the world is in.
     pub season: crate::season::Season,
+    /// Whether the towns hang Christmas lights.
+    pub christmas_lights: bool,
     /// The songs the seed plays.
     pub audio: Audio,
     /// Where its custom songs come from.

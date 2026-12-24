@@ -396,14 +396,15 @@ impl History {
         }
     }
 
-    /// Entry `id` in `styled`'s looks from now on: its colors, music and
-    /// season. The rest of its extras stay.
+    /// Entry `id` in `styled`'s looks from now on: its colors, music,
+    /// season and lights. The rest of its extras stay.
     pub fn restyle(&mut self, id: u32, styled: Extras) -> Result<()> {
         let extras = &mut self.get_mut(id)?.extras;
         *extras = Extras {
             colors: styled.colors,
             audio: styled.audio,
             season: styled.season,
+            christmas_lights: styled.christmas_lights,
             drafts: styled.drafts,
             ..std::mem::take(extras)
         };
@@ -885,12 +886,14 @@ mod tests {
         history.add(Settings::new(), extras, Label::default(), report(7));
         let drafts = zootr_seed::generate::Drafts {
             season: Pick::Winter,
+            christmas_lights: true,
             ..Default::default()
         };
         let styled = Extras::default().styled(drafts.clone(), 7).unwrap();
         history.restyle(1, styled.clone()).unwrap();
         let extras = &history.entries[0].extras;
         assert_eq!((&extras.drafts, extras.season), (&drafts, styled.season));
+        assert!(extras.christmas_lights);
         assert!(extras.vanilla && extras.release.is_some());
     }
 

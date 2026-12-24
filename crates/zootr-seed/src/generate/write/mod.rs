@@ -495,6 +495,9 @@ pub fn write_mod(
     gamedata::add_valued_ints(&mut data.root, &crate::hunt::piece::ints(new_game.hunt))?;
     let low = crate::low::rule(Lines::of(new_game), &new_game.on);
     gamedata::add_valued_ints(&mut data.root, &low)?;
+    if new_game.christmas_lights {
+        gamedata::add_bools(&mut data.root, &[crate::lights::FLAG.name().to_string()])?;
+    }
     builder.write(gamedata::PATH, &data.to_binary())?;
     gamedata::heap::write(romfs, &mut builder)?;
     bombs::write(&mut builder)?;
@@ -527,7 +530,9 @@ pub fn write_mod(
     let mut custom_files = laid.notes;
     let colors = crate::colors::write(&mut builder, &new_game.colors, &laid.files)?;
     let season = crate::season::write(&mut builder, new_game.season, &laid.files)?;
-    let looks = colors.into_iter().chain(season);
+    // After the season: they hang on the maps as the seed has them by now.
+    let lights = crate::lights::write(&mut builder, new_game.christmas_lights, &laid.files)?;
+    let looks = colors.into_iter().chain(season).chain(lights);
     custom_files.extend(looks.map(crate::overlay::ModNote::from));
     let keyed: Vec<_> = (parts.rupees.iter())
         .filter_map(|r| ammo::line(ammo::copied(r)?, Lines::of(new_game)))

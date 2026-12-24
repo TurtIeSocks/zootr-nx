@@ -9,7 +9,7 @@ use zootr_game::warp::Side;
 use zootr_game::world::Era;
 use zootr_ids::settings::Settings;
 use zootr_ids::starting::{Given, given};
-use zootr_seed::generate::{Drafts, Extras};
+use zootr_seed::generate::Extras;
 use zootr_services::asked::{self, Asked, SeedArgs};
 use zootr_services::config::TestSetup;
 
@@ -228,13 +228,8 @@ impl Start {
     /// `--progress` and `--default` carry them. The colors and music are
     /// asked, not drawn: [`numbered`] draws them.
     pub fn seed_of(&self, args: &SeedArgs) -> Result<(Settings, Extras)> {
-        let drafts = Drafts {
-            colors: args.color_draft()?,
-            audio: args.audio_draft()?,
-            season: args.season()?,
-        };
         let extras = Extras {
-            drafts,
+            drafts: args.drafts()?,
             ..args.extras()
         };
         let rides = match self.save {
