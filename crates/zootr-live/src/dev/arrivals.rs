@@ -391,7 +391,7 @@ mod tests {
             let mut seen = BTreeSet::new();
             for a in &all {
                 let map = a.place.split('/').next().unwrap();
-                if era(zootr_game::world::plain_map(map)).is_none_or(|c| c == child) {
+                if era(map).is_none_or(|c| c == child) {
                     assert!(seen.insert((&a.area, &a.name)), "{a:?} is there twice");
                 }
             }

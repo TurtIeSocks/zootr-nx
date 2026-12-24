@@ -250,8 +250,7 @@ fn worse(v: Verdict) -> u8 {
 
 /// The ages a room's map comes in: one for an age's copy, else both.
 fn eras(node: &str) -> Vec<Era> {
-    let map = zootr_game::world::plain_map(node);
-    match zootr_game::placed::era(map) {
+    match zootr_game::placed::era(node) {
         Some(true) => vec![Era::Child],
         Some(false) => vec![Era::Adult],
         None => Era::BOTH.to_vec(),

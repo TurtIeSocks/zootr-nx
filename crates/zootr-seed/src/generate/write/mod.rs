@@ -795,9 +795,13 @@ mod tests {
         let test = "FakeHill_Child/FakeTop";
         let booted = at(Era::Adult, rolled.clone(), Some(test));
         assert_eq!(booted, Some((test.into(), false)), "a test's spawn wins");
-        let test = "FakeHill_Adult/FakeTop";
-        let booted = at(Era::Child, rolled, Some(test));
-        assert_eq!(booted, Some((test.into(), true)));
+        for test in [
+            "FakeHill_Adult/FakeTop",
+            "FakeHill_Adult_Alternative/FakeTop",
+        ] {
+            let booted = at(Era::Child, rolled.clone(), Some(test));
+            assert_eq!(booted, Some((test.into(), true)));
+        }
     }
 
     #[test]

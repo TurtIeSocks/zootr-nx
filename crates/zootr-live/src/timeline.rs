@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use zootr_game::known::ItemName;
 use zootr_game::names::Names;
-use zootr_game::{placed, world};
+use zootr_game::placed;
 use zootr_seed::generate::{Report, Spot};
 use zootr_seed::standing::Age;
 use zootr_seed::tracker::Got;
@@ -90,7 +90,7 @@ pub fn timeline(
 
 /// The age a map is of, when it has one.
 fn age_of(map: &str) -> Option<Age> {
-    placed::era(world::plain_map(map)).map(|child| if child { Age::Child } else { Age::Adult })
+    placed::era(map).map(|child| if child { Age::Child } else { Age::Adult })
 }
 
 /// [`timeline`] with `area` naming each map: its area's id, and its name.

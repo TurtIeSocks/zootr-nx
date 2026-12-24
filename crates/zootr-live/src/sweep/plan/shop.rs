@@ -34,8 +34,8 @@ const POTION_KEEPER: &ActorName = actor::NPC_HYLIA_020_SHOP_CHILD;
 impl Planner<'_> {
     /// A shop slot: talk to the keeper behind its shelf, and the judge
     /// browses to the item and buys it. The keeper is the shop NPC nearest
-    /// the shelf in a map of its age: Kakariko's adult keepers stand in the
-    /// alternative map, not the shelves'.
+    /// the shelf in a map of its age, the shelf's own map first: Kakariko's
+    /// two adult maps have the same keepers at the same spots.
     pub(super) fn shop(&mut self, spot: &Spot) -> Result<(Trigger, Option<bool>)> {
         let maps = self.maps(&spot.area)?;
         let shelf = maps.iter().find_map(|(map, poses)| {
@@ -68,7 +68,10 @@ impl Planner<'_> {
                 presence,
                 ..
             },
-        )) = near.min_by(|a, b| off(&a.1).total_cmp(&off(&b.1)))
+        )) = near.min_by(|a, b| {
+            let elsewhere = |map: &String| *map != shelves_map;
+            (elsewhere(&a.0).cmp(&elsewhere(&b.0))).then(off(&a.1).total_cmp(&off(&b.1)))
+        })
         else {
             let why = format!("no shopkeeper by the shelf in {}", spot.area);
             return Ok((Trigger::Skip(why), None));

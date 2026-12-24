@@ -11,9 +11,20 @@ pub const CHILD: &str = "_Child";
 /// The suffix of a map's adult copy.
 pub const ADULT: &str = "_Adult";
 
-/// Whether `map` is a child copy, an adult copy, or neither. The copy the
-/// game swaps one for (`_Alternative`) reads as neither.
+/// What an area's alternative map (adult Kakariko and Zora's Domain each
+/// have one) puts after its plain map's name.
+pub const ALTERNATIVE: &str = "_Alternative";
+
+/// The map `map` stands in for, if it's an alternative one, else itself. The
+/// two share their ground, their picture and their spots.
+pub fn plain_map(map: &str) -> &str {
+    map.strip_suffix(ALTERNATIVE).unwrap_or(map)
+}
+
+/// Whether `map` is a child copy, an adult copy, or neither. An alternative
+/// map is of the age of the one it stands in for.
 pub fn era(map: &str) -> Option<bool> {
+    let map = plain_map(map);
     if map.ends_with(CHILD) {
         Some(true)
     } else {
@@ -103,6 +114,13 @@ mod tests {
         for rel in [fixed, moving] {
             assert_eq!(map_of(&rel), "FakeWood_Adult");
         }
+    }
+
+    #[test]
+    fn an_alternative_copy_is_its_own_maps_age() {
+        assert_eq!(era("FakeWood_Adult_Alternative"), Some(false));
+        assert_eq!(era("FakeWood_Child_Alternative"), Some(true));
+        assert_eq!(era("FakeKeep_Alternative"), None);
     }
 
     #[test]
