@@ -898,6 +898,17 @@ mod tests {
         assert!(!parses("zootr dev slay FakeFoe --list"));
     }
 
+    #[test]
+    fn a_spot_is_three_finite_numbers() {
+        let parses = |line: &str| Cli::try_parse_from(line.split(' ')).is_ok();
+        assert!(parses("zootr dev leap -1,2,3 4,-5,6"));
+        assert!(parses(
+            "zootr logic explain fake-hall --at -1,2,3 --to 4,-5,6"
+        ));
+        assert!(!parses("zootr dev leap 1,2 4,5,6"));
+        assert!(!parses("zootr logic explain fake-hall --at NaN,2,3"));
+    }
+
     /// A look at the game takes no turn, though the same command with more
     /// said changes it.
     #[test]

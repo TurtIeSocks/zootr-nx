@@ -367,6 +367,14 @@ mod tests {
     }
 
     #[test]
+    fn set_takes_an_era_by_its_word() {
+        let set = |era| format!("zootr logic set 1 --place fake-hall --era {era}");
+        let parses = |line: String| Cli::try_parse_from(line.split(' ')).is_ok();
+        assert!(parses(set("child")) && parses(set("adult")));
+        assert!(!parses(set("Child")));
+    }
+
+    #[test]
     fn derive_takes_several_areas() {
         let (areas, dungeons, all) = asked("zootr logic derive fake-hall fake-vale");
         assert_eq!(areas, ["fake-hall", "fake-vale"]);

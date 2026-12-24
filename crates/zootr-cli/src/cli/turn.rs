@@ -116,3 +116,23 @@ fn queued(config: &TurnConfig, args: TurnArgs) -> Result<()> {
     print!("{}", status.queue.unwrap_or_default());
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+
+    use super::super::args::{Cli, Command};
+
+    #[test]
+    fn turn_takes_its_steps_by_their_words() {
+        let steps = "claude maintainer free join wait reserve build serve";
+        for word in steps.split(' ') {
+            let cli = Cli::try_parse_from(["zootr", "turn", word]).unwrap();
+            let Command::Turn(args) = cli.command else {
+                panic!("{word}");
+            };
+            assert_eq!(args.to.map(|step| step.to_string()).as_deref(), Some(word));
+        }
+        assert!(Cli::try_parse_from(["zootr", "turn", "fake"]).is_err());
+    }
+}
