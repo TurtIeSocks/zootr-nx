@@ -16,6 +16,7 @@ mod pick;
 mod voice;
 mod write;
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -249,14 +250,20 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
         .map(|t| t.via)
     {
         let list = BymlDoc::parse(&romfs.read(crate::known::BANKS)?)?;
-        for bank in cue::banks_of(&list, pairs[0].0)? {
-            let path = format!("Sound/Resource/{bank}.zs");
-            let Some((_, data)) =
-                (crate::game::search(game, &path)?.into_iter()).find(|(p, _)| *p == path)
-            else {
-                continue;
-            };
-            let bank = romfs.dicts().decompress(&path, &data)?;
+        let paths: Vec<String> = (cue::banks_of(&list, pairs[0].0)?.iter())
+            .map(|bank| format!("Sound/Resource/{bank}.zs"))
+            .collect();
+        let mut banks = HashMap::new();
+        crate::game::each_where(
+            game,
+            |p| paths.iter().any(|path| path == p),
+            |path, data| {
+                banks.insert(path, data);
+                Ok(())
+            },
+        )?;
+        for (path, data) in (paths.iter()).filter_map(|p| Some((p, banks.get(p)?))) {
+            let bank = romfs.dicts().decompress(path, data)?;
             if let Some(data) = ounce_formats::bars::bwav(&bank, name)? {
                 return Ok((name, data.to_vec()));
             }
