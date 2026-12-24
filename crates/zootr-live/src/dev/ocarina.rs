@@ -18,7 +18,7 @@
 //! puts the ocarina away.
 
 use std::fmt;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::murmur3;
@@ -26,8 +26,8 @@ use serde::{Deserialize, Serialize};
 use zootr_hook::ui::Buttons;
 use zootr_hook::ui::songs::{self, Note, Notes};
 
-use super::Dev;
 use super::evidence::{self, Watch};
+use super::{Dev, wait_until};
 use crate::live::{self, Memory};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
@@ -255,16 +255,7 @@ fn out<M: Memory>(dev: &Dev<M>) -> Result<bool> {
 
 /// Wait up to `within` for the ocarina to be `want` (out or away).
 fn until<M: Memory>(dev: &Dev<M>, want: bool, within: Duration) -> Result<bool> {
-    let start = Instant::now();
-    loop {
-        if out(dev)? == want {
-            return Ok(true);
-        }
-        if start.elapsed() >= within {
-            return Ok(false);
-        }
-        std::thread::sleep(TICK);
-    }
+    wait_until(|| Ok(out(dev)? == want), within, TICK)
 }
 
 /// Whether the game heard the notes just played, and the changes seen while

@@ -7,14 +7,14 @@
 use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use ounce_formats::BymlDoc;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::{Dev, PLAY_WAIT, Request, TICK};
+use super::{Dev, PLAY_WAIT, Request, TICK, wait_until};
 use crate::live::Memory;
 use zootr_game::per_dump::PerDump;
 use zootr_game::{nearest, rsdb};
@@ -150,14 +150,7 @@ impl<M: Memory> Dev<M> {
     /// that read as "sent" alone.
     pub fn start(&self, event: &str) -> Result<bool> {
         self.ask(&Request::Play(event.to_owned()))?;
-        let start = Instant::now();
-        while start.elapsed() < PLAY_WAIT {
-            if self.event()? {
-                return Ok(true);
-            }
-            std::thread::sleep(TICK);
-        }
-        Ok(false)
+        wait_until(|| self.event(), PLAY_WAIT, TICK)
     }
 }
 
