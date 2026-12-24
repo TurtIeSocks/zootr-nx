@@ -20,7 +20,7 @@ use crate::settings;
 use crate::vocab;
 use crate::world::Era;
 
-pub use crate::files::{
+pub use crate::rule_shapes::{
     Ability, ExitRule, PlaceRule, RegionRule, RideRule, RuleFile, SourceRule, always,
 };
 

@@ -7,9 +7,9 @@ use serde::Deserialize;
 
 use toml::Spanned;
 
-use super::data::Origin;
-use super::lang::Expr;
+use crate::data::Origin;
 use crate::debug_but_origin;
+use crate::lang::Expr;
 
 /// The need that costs nothing, as the language parses and prints it.
 pub const ALWAYS: &str = "always";

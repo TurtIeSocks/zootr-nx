@@ -7,8 +7,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use zootr_game::world::Era;
 
 use super::Gives;
-use crate::files::{ALWAYS, NEVER};
 use crate::lang::{FLAG, flag_hash};
+use crate::rule_shapes::{ALWAYS, NEVER};
 
 /// A rule resolved for one seed's settings.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

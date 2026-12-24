@@ -1,7 +1,7 @@
 //! Logic: what Link can reach, and with what.
 //!
 //! Three parts, the lowest first:
-//! - The parser ([`lang`], [`data`], [`files`]) reads the logic data under
+//! - The parser ([`lang`], [`data`], [`rule_shapes`]) reads the logic data under
 //!   `data/` into plain Rust values. It knows no game names, no dump and no
 //!   settings: a rule is an [`Expr`] of words, an `era` one of them. The
 //!   files are built in by [`build.rs`](../build.rs) and read the same from
@@ -35,7 +35,6 @@ pub mod damage;
 pub mod data;
 pub mod engine;
 pub mod entrances;
-pub mod files;
 pub mod flagmap;
 pub mod gates;
 pub mod goals;
@@ -47,6 +46,7 @@ pub mod lang;
 pub mod logic;
 pub mod melody;
 pub mod return_start;
+pub mod rule_shapes;
 pub mod rules;
 pub mod shape;
 pub mod tools;

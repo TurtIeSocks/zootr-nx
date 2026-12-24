@@ -3,7 +3,7 @@
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::files::NEVER;
+use crate::rule_shapes::NEVER;
 
 /// The prefix of a word that asks a setting.
 pub const SETTING: &str = "setting:";
