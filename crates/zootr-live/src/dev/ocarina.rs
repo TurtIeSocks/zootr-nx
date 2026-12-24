@@ -285,7 +285,7 @@ fn listen(
     // A song that sets something off (a hole's cover going) keeps the
     // prompt up through its scene: a flag it set says it was heard.
     let changes = changes()?;
-    let mut registered = !evidence::flags(&changes).is_empty();
+    let mut registered = changes.iter().any(|c| c.turned_on() == Some(true));
     if !registered {
         put_away()?;
         registered = !away(OUT)? && in_songbook;
@@ -320,16 +320,18 @@ pub fn play<M: Memory, I: Input>(
             )
         }
     }
-    let mut watch = Watch::start(dev, gd)?;
-    trace::trace(dev, input, &steps(&notes), 0.0, None)?;
-    let heard = listen(
-        in_songbook,
-        |within| until(dev, false, within),
-        || watch.changes(),
-        || input.press("B"),
-    );
+    let heard = Watch::start(dev, gd).and_then(|mut watch| {
+        trace::trace(dev, input, &steps(&notes), 0.0, None)?;
+        let (registered, changes) = listen(
+            in_songbook,
+            |within| until(dev, false, within),
+            || watch.changes(),
+            || input.press("B"),
+        )?;
+        Ok((registered, changes, watch))
+    });
     // Never left out in Link's hands by an error, which stays the one said.
-    let (registered, mut changes) = heard.inspect_err(|_| drop(input.press("B")))?;
+    let (registered, mut changes, mut watch) = heard.inspect_err(|_| drop(input.press("B")))?;
     changes.extend(watch.changes()?);
     let (flags, changed) = evidence::split(&changes);
     let now = dev.state()?.map;
@@ -352,6 +354,8 @@ mod tests {
     use ounce_formats::murmur3;
 
     use super::*;
+    use crate::dev::tests::playing;
+    use std::path::Path;
 
     #[test]
     fn the_given_take_is_written_whole_as_hex() {
@@ -514,6 +518,59 @@ mod tests {
         assert_eq!(changes.len(), 1);
         assert_eq!(prompt.pressed.get(), 0);
         assert_eq!(*prompt.asked.borrow(), [heard(true), SCENE]);
+    }
+
+    #[test]
+    fn a_flag_that_went_off_says_nothing_of_the_song() {
+        let prompt = Prompt::closing(None);
+        let flag = Change::keyed(77, false);
+        let (registered, _) = prompt.listen(true, vec![flag]).unwrap();
+        assert!(!registered);
+        assert_eq!(prompt.pressed.get(), 1);
+    }
+
+    /// Takes buttons and no control lines, so the notes can't be queued.
+    #[derive(Default)]
+    struct Deaf(Vec<String>);
+
+    impl Input for Deaf {
+        fn running(&self) -> bool {
+            true
+        }
+        fn launch(&mut self, _: Option<&Path>) -> Result<()> {
+            unreachable!()
+        }
+        fn keys(&self) -> Result<()> {
+            Ok(())
+        }
+        fn hold(&mut self, button: &str, _: u64) -> Result<()> {
+            self.0.push(button.to_owned());
+            Ok(())
+        }
+        fn stick(&mut self, _: &str, _: u64) -> Result<()> {
+            unreachable!()
+        }
+        fn shot(&mut self, _: &Path) -> Result<()> {
+            unreachable!()
+        }
+    }
+
+    #[test]
+    fn an_error_while_the_notes_play_puts_the_ocarina_away() {
+        needs_names!();
+        let gd = GameData::default().with_struct("PouchData", &[]);
+        let song = Song::SariasSong;
+        let key = zootr_game::gamedata::held_key(&gd).unwrap()(song.item());
+        let dev = playing(
+            "FakeHill",
+            &[
+                ("Bool", key, &[1]),
+                ("Enum", SCREEN.id(), &murmur3(OCARINA).to_le_bytes()),
+            ],
+        );
+        let mut pad = Deaf::default();
+        assert!(play(&dev, &gd, &mut pad, song).is_err());
+        assert_eq!(pad.0, ["B"]);
     }
 
     #[test]
