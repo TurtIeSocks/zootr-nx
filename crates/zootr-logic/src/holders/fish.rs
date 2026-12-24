@@ -7,10 +7,9 @@ use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
 use crate::checks::{
-    self, Filler, GYAML, ItemCheck, TRANSLATE, actors, area_of, hash_of, load_bancs, str_field,
-    vec3,
+    self, Filler, GYAML, ItemCheck, TRANSLATE, actors, hash_of, load_bancs, str_field, vec3,
 };
-use crate::known::{ActorName, ItemName, actor, item, map};
+use crate::known::{ActorName, ItemName, actor, area, item, map};
 use crate::per_dump::PerDump;
 
 /// The pond's fish: its bass, and its one loach.
@@ -71,7 +70,7 @@ fn got(hash: u64) -> String {
 /// The Banc files the pond's fish are placed in, one per era.
 fn files() -> Vec<String> {
     [map::HYRULE_FIELD_CHILD, map::HYRULE_FIELD_ADULT]
-        .map(|m| crate::placed::static_file(map::HYRULE_FIELD, m))
+        .map(|m| crate::placed::static_file(area::HYRULE_FIELD, m))
         .into()
 }
 
@@ -121,7 +120,7 @@ pub fn checks(fish: &[Fish]) -> Vec<ItemCheck> {
             let holder = f.holder().to_owned();
             ItemCheck {
                 filler: Some(Filler::Fish),
-                ..checks::event_check(f.file.clone(), area_of(&f.file), f.hash, holder, VANILLA)
+                ..checks::event_check(f.file.clone(), area::HYRULE_FIELD, f.hash, holder, VANILLA)
             }
         })
         .collect()

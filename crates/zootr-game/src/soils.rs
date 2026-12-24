@@ -13,7 +13,7 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, GYAML, actors, bancs, hash_of, is_child, str_field, vec3};
-use crate::known::{MapName, actor, field};
+use crate::known::{AreaName, MapName, actor, field};
 use crate::per_dump::PerDump;
 use crate::placed::map_of;
 use crate::rails::{Rail, pieces, rails_from};
@@ -31,8 +31,8 @@ pub struct SoilPart {
 /// A soil and the ride its bean grows.
 #[derive(Clone, Debug)]
 pub struct Soil {
-    /// The Banc folder both maps sit in.
-    pub area: String,
+    /// The area both maps are in.
+    pub area: AreaName,
     /// The soil the child plants in, in each age's map: one placement,
     /// the same hash in both.
     pub child: SoilPart,
@@ -92,7 +92,12 @@ pub fn soils(romfs: &Romfs) -> Result<Vec<Soil>> {
 
 /// A soil as the maps show it: its area, its placement in each age's map
 /// and its bug flag.
-type Found = (String, Option<SoilPart>, Option<SoilPart>, Option<String>);
+type Found = (
+    Option<AreaName>,
+    Option<SoilPart>,
+    Option<SoilPart>,
+    Option<String>,
+);
 
 fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
     let mut soils: BTreeMap<u64, Found> = BTreeMap::new();
@@ -111,7 +116,7 @@ fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
             {
                 let soil = placed(map, a)?;
                 let ages = soils.entry(soil.hash).or_default();
-                ages.0 = checks::area_of(&rel).to_owned();
+                ages.0 = Some(AreaName::of(checks::area_of(&rel)));
                 match is_child(&rel) {
                     true => ages.1 = Some(soil),
                     false => ages.2 = Some(soil),
@@ -124,7 +129,7 @@ fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
     }
     let mut out = vec![];
     for (hash, (area, child, adult, bugs)) in soils {
-        let (Some(child), Some(adult)) = (child, adult) else {
+        let (Some(area), Some(child), Some(adult)) = (area, child, adult) else {
             anyhow::bail!("soil {hash} isn't in both age maps");
         };
         let at = adult.at;
@@ -276,6 +281,7 @@ pub fn nearest(path: &Rail, at: [f32; 3]) -> (f32, f32) {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::area;
 
     fn rail(closed: bool, points: &[[f32; 3]]) -> Rail {
         Rail {
@@ -329,7 +335,7 @@ mod tests {
         assert!((along - quarter / 2.0).abs() < 0.01, "{along}");
     }
 
-    fn by_area<'a>(soils: &'a [Soil], area: &str) -> Vec<&'a Soil> {
+    fn by_area<'a>(soils: &'a [Soil], area: &AreaName) -> Vec<&'a Soil> {
         soils.iter().filter(|s| s.area == area).collect()
     }
 
@@ -352,10 +358,8 @@ mod tests {
         let [sprout] = &rideless[..] else {
             panic!("{} rideless soils", rideless.len());
         };
-        assert_eq!(
-            (sprout.area.as_str(), sprout.planted),
-            ("KokiriForest", None)
-        );
+        assert_eq!(sprout.area, area::KOKIRI_FOREST);
+        assert_eq!(sprout.planted, None);
         for s in soils.iter().filter(|s| s.ride.is_some()) {
             let ride = s.ride.as_ref().unwrap();
             assert!(
@@ -378,7 +382,7 @@ mod tests {
         }
         // The Colossus leaf slows at seven anchors and two areas: the rock
         // ledge's and the sand fall Skulltula's.
-        let [colossus] = &by_area(&soils, "DesertColossus")[..] else {
+        let [colossus] = &by_area(&soils, area::DESERT_COLOSSUS)[..] else {
             panic!("one Colossus soil");
         };
         let stops = &colossus.ride.as_ref().unwrap().stops;

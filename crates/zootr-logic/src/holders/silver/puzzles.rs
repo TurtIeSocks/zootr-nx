@@ -10,7 +10,7 @@ use serde::Deserialize;
 
 use crate::checks::ItemCheck;
 use crate::copies::MADE;
-use crate::known::{ItemName, MapName, map};
+use crate::known::{AreaName, ItemName, MapName, map};
 use crate::names::slug;
 use crate::settings::SilverRupees;
 
@@ -41,7 +41,7 @@ pub(crate) struct Entry {
 /// One silver rupee puzzle: a counter and the five rupees it links.
 #[derive(Debug)]
 pub struct Puzzle {
-    /// Its dungeon's map, a Banc folder.
+    /// Its dungeon's map.
     pub map: &'static MapName,
     pub name: String,
     /// The counter's placement hash.
@@ -58,10 +58,17 @@ pub struct Puzzle {
 }
 
 impl Puzzle {
+    /// Its dungeon's area, by the one map's name ([`Dungeon::area`]).
+    ///
+    /// [`Dungeon::area`]: crate::dungeon::Dungeon::area
+    pub const fn area(&self) -> AreaName {
+        AreaName(*self.map.name())
+    }
+
     /// Whether `check` lies behind the puzzle's door.
     pub fn behind(&self, check: &ItemCheck) -> bool {
         self.checks.contains(&check.hash)
-            || (check.area == self.map && check.room.is_some_and(|r| self.rooms.contains(&r)))
+            || (check.room.is_some_and(|r| self.rooms.contains(&r)) && check.area == self.area())
     }
 }
 
@@ -191,7 +198,7 @@ pub fn copy_of(item: &ItemName) -> Option<(usize, bool)> {
 
 /// What a copy of `puzzle`'s is called: its rupee, or its pouch.
 pub fn full_name(puzzle: &Puzzle, is_pouch: bool) -> Result<String> {
-    let dungeon = crate::areas::area(puzzle.map)?;
+    let dungeon = crate::areas::area(&puzzle.area())?;
     let what = match is_pouch {
         true => "Silver Rupee Pouch",
         false => "Silver Rupee",
@@ -225,6 +232,7 @@ mod tests {
     use oot_api::Placement;
 
     use super::*;
+    use crate::dungeon::Dungeon;
     use crate::known::actor;
     use crate::names::pretty;
 
@@ -233,6 +241,13 @@ mod tests {
         needs_names!();
         for (m, name, _) in MAPS {
             assert_eq!(slug(&pretty(m.get())), name);
+        }
+    }
+
+    #[test]
+    fn each_map_is_a_dungeon_s() {
+        for (m, ..) in MAPS {
+            assert!(Dungeon::ALL.iter().any(|d| d.name() == m), "{m}");
         }
     }
 

@@ -31,7 +31,7 @@ use crate::keys::{
     BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss_copy, boss_flag,
     chest_key, dungeon_of, fortress, ring, small_flag,
 };
-use crate::known::{ItemName, item, map};
+use crate::known::{ItemName, area, item};
 use crate::notes;
 use crate::paint::{Color, Host, Look};
 use crate::settings::KeyMode;
@@ -168,7 +168,7 @@ pub fn captions(modes: &KeyModes, bosses: Bosses, fortress: bool) -> Copies<'sta
 /// "Inside Ganondorf's Castle" under its own, so it takes the castle's.
 fn label(place: KeyPlace) -> &'static str {
     match place {
-        KeyPlace::Dungeon(Dungeon::GanonsCastle) => map::GANON_CASTLE.get(),
+        KeyPlace::Dungeon(Dungeon::GanonsCastle) => area::GANON_CASTLE.get(),
         place => place.name().get(),
     }
 }
@@ -544,23 +544,29 @@ mod tests {
                     ring(forest),
                     "_GetMessage",
                     small,
-                    map::FOREST_TEMPLE,
+                    area::FOREST_TEMPLE,
                 ),
-                (&ring_text, ring(forest), "_Name", small, map::FOREST_TEMPLE),
-                (&ring_text, ring(ganon), "_Name", small, map::GANON_CASTLE),
+                (
+                    &ring_text,
+                    ring(forest),
+                    "_Name",
+                    small,
+                    area::FOREST_TEMPLE,
+                ),
+                (&ring_text, ring(ganon), "_Name", small, area::GANON_CASTLE),
                 (
                     &ring_text,
                     boss_copy(forest),
                     "_GetMessage",
                     boss_key,
-                    map::FOREST_TEMPLE,
+                    area::FOREST_TEMPLE,
                 ),
                 (
                     &single_text,
                     ring(forest),
                     "_GetMessage",
                     small,
-                    map::FOREST_TEMPLE,
+                    area::FOREST_TEMPLE,
                 ),
             ];
             for (m, copy, part, template, place) in cases {

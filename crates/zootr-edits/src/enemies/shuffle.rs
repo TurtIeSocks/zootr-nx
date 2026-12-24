@@ -41,8 +41,8 @@ pub fn spoiler(dump: &Dump, drawn: &EnemyMap) -> Result<String> {
     let mut lines: Vec<(String, String)> = (drawn.iter())
         .filter_map(|(hash, kind)| {
             let p = dump.placed.get(hash)?;
-            let area = crate::tools::words(&p.map);
-            let folder = crate::rules::rooms::folder(&p.map);
+            let area = crate::tools::words(&p.area);
+            let folder = crate::rules::rooms::folder(&p.area);
             let room = (p.room).and_then(|r| {
                 let room =
                     (book.rooms.iter()).find(|room| room.folder == folder && room.file.room == r);

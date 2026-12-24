@@ -11,7 +11,7 @@ mod offerings;
 mod pocket;
 mod table;
 
-use crate::known::{FlagName, FlowName, ItemName, MapName, actor, flow, item, scene};
+use crate::known::{AreaName, FlagName, FlowName, ItemName, actor, flow, item, scene};
 use crate::settings::{At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, Words};
 
 pub use call::Call;
@@ -26,8 +26,8 @@ pub use table::GIFTS;
 /// A check an NPC gives.
 pub struct Gift {
     pub flow: &'static FlowName,
-    /// Banc folder, for the spoiler.
-    pub area: &'static MapName,
+    /// The area its giver stands in, for the spoiler.
+    pub area: &'static AreaName,
     pub giver: &'static str,
     pub item: &'static ItemName,
     pub how: How,

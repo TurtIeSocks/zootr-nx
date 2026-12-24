@@ -264,6 +264,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::known::AreaName;
     use crate::logic::World;
     use crate::prices::{Mode, Part, Pricing};
     use crate::settings::{self, NewGame, Setting, Settings};
@@ -273,7 +274,7 @@ mod tests {
     fn held(holder: &str, takes: Takes) -> (ItemCheck, CheckEntry) {
         let check = ItemCheck {
             file: String::new(),
-            area: String::new(),
+            area: AreaName::of(""),
             hash: 1,
             holder: holder.to_owned(),
             item: crate::known::ItemName::of(""),

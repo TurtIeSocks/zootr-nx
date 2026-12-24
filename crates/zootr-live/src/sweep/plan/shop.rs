@@ -10,7 +10,7 @@ use super::{Planner, Ready, Steps, Trigger};
 use crate::dev::stand::counter::{customer, is_keeper};
 use zootr_edits::gifts;
 use zootr_edits::scrubs;
-use zootr_game::known::{ActorName, FlagName, MapName, actor, flag};
+use zootr_game::known::{ActorName, AreaName, FlagName, MapName, actor, flag};
 use zootr_game::placed::{self, Placement};
 use zootr_game::warp::{self, Side};
 use zootr_game::world::Presence;
@@ -37,12 +37,13 @@ impl Planner<'_> {
     /// the shelf in a map of its age, the shelf's own map first: Kakariko's
     /// two adult maps have the same keepers at the same spots.
     pub(super) fn shop(&mut self, spot: &Spot) -> Result<(Trigger, Option<bool>)> {
-        let maps = self.maps(&spot.area)?;
+        let area = AreaName::of(&spot.area);
+        let maps = self.maps(&area)?;
         let shelf = maps
             .iter()
             .find_map(|(map, poses)| Some((*map, placed::era(map), poses.get(&spot.hash)?.at)));
         let Some((shelves_map, era, shelf)) = shelf else {
-            let why = format!("shelf not found in {}", spot.area);
+            let why = format!("shelf not found in {area}");
             return Ok((Trigger::Skip(why), None));
         };
         let of_era: Vec<MapName> = (maps.keys())
@@ -73,7 +74,7 @@ impl Planner<'_> {
             (elsewhere(&a.0).cmp(&elsewhere(&b.0))).then(off(&a.1).total_cmp(&off(&b.1)))
         })
         else {
-            let why = format!("no shopkeeper by the shelf in {}", spot.area);
+            let why = format!("no shopkeeper by the shelf in {area}");
             return Ok((Trigger::Skip(why), None));
         };
         let (steps, mut ready) = self.bring(presence.as_ref())?;
@@ -91,7 +92,7 @@ impl Planner<'_> {
         // them, a spot the sweep's own landing, by his front, never finds.
         // Landed there by the navmesh, Link stood at the counter's end and
         // A said nothing (Market Bazaar and Potion Shop, every round).
-        let slots = &self.areas[&spot.area][&shelves_map];
+        let slots = &self.areas[&area][&shelves_map];
         let shelves: Vec<[f32; 3]> = (sold.iter())
             .filter_map(|h| Some(slots.get(h)?.at))
             .collect();
@@ -169,7 +170,7 @@ mod tests {
                 let slot = slots.iter().find(|s| s.shop == shop).unwrap();
                 Spot {
                     hash: slot.hash(),
-                    area: slot.area.clone(),
+                    area: slot.area.to_string(),
                     holder: format!("{shop} 1"),
                     ..Default::default()
                 }

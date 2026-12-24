@@ -1,7 +1,7 @@
 //! What counts small keys: the dungeons with keys, and the Gerudo Fortress.
 
 use crate::dungeon::Dungeon;
-use crate::known::{Name, map};
+use crate::known::{AreaName, Name, area};
 use crate::settings::KEYED;
 
 /// Each dungeon with keys, in the order that numbers their copies
@@ -49,7 +49,15 @@ impl KeyPlace {
     pub fn name(self) -> &'static Name {
         match self {
             Self::Dungeon(d) => d.name(),
-            Self::Fortress => map::GERUDO_FORTRESS,
+            Self::Fortress => area::GERUDO_FORTRESS,
+        }
+    }
+
+    /// Its area.
+    pub const fn area(self) -> AreaName {
+        match self {
+            Self::Dungeon(d) => d.area(),
+            Self::Fortress => *area::GERUDO_FORTRESS,
         }
     }
 
@@ -73,7 +81,8 @@ pub fn dungeon_of(rel: &str) -> Option<Dungeon> {
     dungeon_in(rel.strip_prefix("Banc/")?.split('/').next()?)
 }
 
-/// The dungeon with keys `area`, a Banc folder, is.
+/// The dungeon with keys `area` is. A map's name does too: a dungeon's is its
+/// area's.
 pub fn dungeon_in(area: &str) -> Option<Dungeon> {
     Dungeon::from_name(area).filter(|d| d.keys() > 0)
 }

@@ -7,12 +7,13 @@ use ounce_romfs::Romfs;
 use zootr_edits::silver::{MAPS, PUZZLES, linked, spot_hash, static_banc};
 use zootr_game::checks::{TRANSLATE, actors, hash_of, load_banc, vec3};
 use zootr_logic::check_names::prefixes;
+use zootr_logic::entrances::shared_area;
 
 /// Prints each puzzle's five spots, by their check's hash (the copy's, not
 /// the rupee's), numbered west to east, then south to north.
 pub(super) fn names(romfs: &Romfs) -> Result<()> {
     for (map, ..) in &MAPS {
-        let area = zootr_ids::areas::area(map)?;
+        let area = zootr_ids::areas::area(&shared_area(map))?;
         let prefix = prefixes(area).with_context(|| format!("no prefix for {area}"))?[0];
         let doc = load_banc(romfs, &static_banc(map))?;
         let list = actors(&doc.root)?;

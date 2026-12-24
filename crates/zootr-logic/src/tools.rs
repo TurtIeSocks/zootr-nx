@@ -548,7 +548,7 @@ mod tests {
 
     use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc};
     use crate::game::dev_dump;
-    use crate::known::{actor, map};
+    use crate::known::{actor, area};
     use crate::rules::HIT;
     use ounce_romfs::{actor_path, actor_ref, pack_file};
 
@@ -807,12 +807,12 @@ mod tests {
         let mut tools = Tools::new(&romfs);
         let no_hookshot = placed(
             &romfs,
-            map::FOREST_TEMPLE,
+            area::FOREST_TEMPLE,
             Placement::ForestTempleRedPoeEyeSwitch.hash(),
         );
         let default = placed(
             &romfs,
-            map::FOREST_TEMPLE,
+            area::FOREST_TEMPLE,
             Placement::ForestTempleBasementEyeSwitch.hash(),
         );
         assert_eq!(

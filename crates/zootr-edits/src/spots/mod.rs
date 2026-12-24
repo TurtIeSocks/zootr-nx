@@ -109,10 +109,10 @@ fn is_false(b: &bool) -> bool {
 
 impl Spot {
     pub fn new(p: &Placement, names: &SeedNames) -> Self {
-        let area = p.check.area.as_str();
+        let area = &p.check.area;
         Self {
             hash: p.check.hash,
-            area: area.to_owned(),
+            area: area.to_string(),
             holder: p.check.holder.clone(),
             vanilla: p.check.item.to_string(),
             item: p.item.to_string(),

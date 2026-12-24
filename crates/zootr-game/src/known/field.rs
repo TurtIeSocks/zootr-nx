@@ -979,6 +979,7 @@ pub const THROWING_NUTS_02: &Name = &n!(0x0f384af5f5e21400);
 pub const THROWING_NUTS_03: &Name = &n!(0x0f384bf5f5e215b3);
 pub const TIME_HOUR: &Name = &n!(0x0b88a12e79513ffa);
 pub const TIME_MIN: &Name = &n!(0xe5c9f8b5e65487d8);
+pub const TIME_TEMPLE: &Name = &n!(0x2d75e73273a7473d);
 pub const TIME_TEMPLE_0120: &Name = &n!(0xde97c4687fad2919);
 pub const TIME_TRAIL: &Name = &n!(0x76978c1e697e6338);
 pub const TIP_HOOK_SHOT: &Name = &n!(0xaa41f96682ffae58);

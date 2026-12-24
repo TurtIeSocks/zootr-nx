@@ -376,7 +376,7 @@ pub(super) mod tests {
 
     use crate::dungeon::Dungeon;
     use crate::entrances::{Entrances, Table};
-    use crate::known::{MapName, Name, item, map};
+    use crate::known::{MapName, Name, area, item, map};
 
     use crate::rules::{Ctx, Have};
     use crate::settings::{
@@ -648,8 +648,8 @@ pub(super) mod tests {
         let exits = table.exits();
         let gate = (exits.iter())
             .find(|e| {
-                let pair = e.pair.map(|p| exits[p].from.as_str());
-                e.from == "GerudoValley" && pair == Some("GerudoFortress")
+                let back = e.pair.map(|p| exits[p].from);
+                e.from == area::GERUDO_VALLEY && back.is_some_and(|b| b == area::GERUDO_FORTRESS)
             })
             .unwrap();
         let way = (exits.iter())

@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 
 use crate::area_volumes::Regions;
 use crate::generate::Spot;
-use crate::known::{MapName, actor, map::DREAM_WORLD};
+use crate::known::{MapName, actor, area::DREAM_WORLD};
 use crate::per_dump::PerDump;
 
 /// The pause-map areas of each stone in `names`, the stones' order: where

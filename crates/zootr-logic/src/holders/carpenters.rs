@@ -188,7 +188,7 @@ mod tests {
     use crate::checks::scan;
     use crate::game::dev_dump;
     use crate::holders::pickups;
-    use crate::known::map;
+    use crate::known::area;
     use crate::vocab::Item;
     use ounce_formats::vec3::flat;
 
@@ -283,7 +283,7 @@ mod tests {
         assert_eq!(found.len(), 4);
         for c in &found {
             assert_eq!(c.holder, pickups::THIEF);
-            assert_eq!(c.area, map::GERUDO_FORTRESS);
+            assert_eq!(c.area, area::GERUDO_FORTRESS);
             assert!(c.presence.is_none() && keys::is_key(&c.item));
             assert!(pickups::is_pickup(c));
         }

@@ -12,7 +12,7 @@ use super::stand::Spot;
 use super::teleport::Teleported;
 use super::{Dev, Place, spots};
 use crate::live::Memory;
-use zootr_game::known::MapName;
+use zootr_game::known::{AreaName, MapName};
 use zootr_game::placed::{self, Pose};
 
 impl<M: Memory> Dev<M> {
@@ -26,7 +26,7 @@ impl<M: Memory> Dev<M> {
         check: &zootr_seed::generate::Spot,
         spot: Spot,
     ) -> Result<Teleported> {
-        let maps = placed::poses_in(romfs, &check.area)?;
+        let maps = placed::poses_in(romfs, &AreaName::of(&check.area))?;
         let mut on = placed(&maps, &[check.hash]);
         if on.is_empty() {
             on = placed(&maps, &stand_ins(romfs, check.hash)?);

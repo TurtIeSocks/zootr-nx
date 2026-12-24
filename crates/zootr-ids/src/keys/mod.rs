@@ -9,7 +9,7 @@ use oot_api::Check;
 use crate::checks::ItemCheck;
 use crate::copies::MADE;
 use crate::dungeon::Dungeon;
-use crate::known::{FlagName, ItemName, field, flag, item};
+use crate::known::{AreaName, FlagName, ItemName, field, flag, item};
 use crate::rng::Rng;
 use crate::settings::{BossKeys, DungeonKeys, FortressKeys};
 
@@ -67,17 +67,17 @@ fn boss_of(
     }
 }
 
-/// Whether the boss key chest in `area`, a dungeon's Banc folder, goes
-/// with the small keys' setting rather than `boss-keys`.
-pub fn boss_chest_with_smalls(area: &str) -> bool {
+/// Whether the boss key chest in `area`, a dungeon's, goes with the small
+/// keys' setting rather than `boss-keys`.
+pub fn boss_chest_with_smalls(area: &AreaName) -> bool {
     dungeon_in(area).is_some_and(boss_with_smalls)
 }
 
 /// The dungeons `listed` by their names, as [`KeyModes::rings`] lists them
 /// in a seed's report, `area` naming each.
-pub fn ringed(listed: &[String], area: impl Fn(&str) -> String) -> Vec<Dungeon> {
+pub fn ringed(listed: &[String], area: impl Fn(&AreaName) -> String) -> Vec<Dungeon> {
     (DUNGEONS.into_iter())
-        .filter(|d| listed.contains(&area(d.name().get())))
+        .filter(|d| listed.contains(&area(&d.area())))
         .collect()
 }
 
@@ -283,9 +283,9 @@ mod tests {
 
     #[test]
     fn ringed_finds_the_dungeons_a_report_names() {
-        let area = |id: &str| format!("The {id}");
+        let area = |id: &AreaName| format!("The {id}");
         let fire = Dungeon::FireTemple;
-        let listed = [area(fire.name()), "Somewhere Fake".into()];
+        let listed = [area(&fire.area()), "Somewhere Fake".into()];
         assert_eq!(ringed(&listed, area), [fire]);
     }
 

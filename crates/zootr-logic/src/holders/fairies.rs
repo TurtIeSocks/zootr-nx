@@ -15,7 +15,7 @@ use crate::checks::{
     self, GYAML, ItemCheck, TRANSLATE, actors, area_of, each_banc, hash_of, room_of, str_field,
     vec3,
 };
-use crate::known::{ActorName, ItemName, actor, field, item};
+use crate::known::{ActorName, AreaName, ItemName, actor, field, item};
 use crate::per_dump::PerDump;
 use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
@@ -235,7 +235,7 @@ pub fn checks(fairies: &[Fairy]) -> Vec<ItemCheck> {
         .map(|f| {
             let mut check = checks::event_check(
                 f.file.clone(),
-                area_of(&f.file),
+                &AreaName::of(area_of(&f.file)),
                 f.hash,
                 f.actor.clone(),
                 VANILLA,

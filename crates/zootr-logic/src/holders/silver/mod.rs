@@ -7,6 +7,7 @@ use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
 use crate::checks::{ItemCheck, hash_of, load_banc, referred};
+use crate::entrances::shared_area;
 use crate::known::{self, MapName};
 use crate::per_dump::PerDump;
 
@@ -77,7 +78,7 @@ fn read_sets(romfs: &Romfs) -> Result<Vec<(&'static MapName, usize, u64)>> {
 
 /// The Banc file of `map`'s placements that hold its counters.
 pub fn static_banc(map: &MapName) -> String {
-    crate::placed::static_file(map, map)
+    crate::placed::static_file(&shared_area(map), map)
 }
 
 /// The placements `counter` counts, in link order.
@@ -93,26 +94,26 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{ItemName, map};
+    use crate::known::{AreaName, ItemName, area, map};
 
     #[test]
     fn a_check_is_behind_a_puzzle_by_its_room_or_its_hash() {
         let core = by_slug("inside-ganon-castle-forest-trial-fan-room")
             .unwrap()
             .1;
-        let check = |area: &str, room, hash| ItemCheck {
-            area: area.into(),
+        let check = |area: AreaName, room, hash| ItemCheck {
+            area,
             room,
             hash,
             ..crate::checks::chest(hash, &ItemName::of("Fake_Item"))
         };
-        let castle = map::INSIDE_GANON_CASTLE.get();
+        let castle = *area::INSIDE_GANON_CASTLE;
         assert!(core.behind(&check(castle, Some(4), 1)));
         assert!(!core.behind(&check(castle, Some(3), 1)));
-        assert!(!core.behind(&check(map::SHADOW_TEMPLE.get(), Some(4), 1)));
+        assert!(!core.behind(&check(*area::SHADOW_TEMPLE, Some(4), 1)));
         let hand = by_slug("spirit-temple-sun-block-room").unwrap().1;
         assert!(hand.behind(&check(
-            "FakeColossus",
+            AreaName::of("FakeColossus"),
             None,
             Check::SpiritTempleSilverGauntletsChest.hash()
         )));

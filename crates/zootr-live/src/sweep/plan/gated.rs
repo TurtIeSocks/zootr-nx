@@ -8,7 +8,7 @@ use super::{NPC, Planner, Raise, Ready, in_map, lazy};
 use crate::sweep::wield::{self, Wield};
 use zootr_game::events::{Effect, Flows};
 use zootr_game::flags;
-use zootr_game::known::{ActorName, MapName, Name, entry, field};
+use zootr_game::known::{ActorName, AreaName, MapName, Name, entry, field};
 use zootr_game::placed;
 use zootr_game::world::Era;
 use zootr_logic::gates;
@@ -61,7 +61,8 @@ impl Planner<'_> {
         map: &MapName,
         face: [f32; 3],
     ) -> Result<Option<Wield>> {
-        let of = |by| in_map(by, &spot.area, map);
+        let area = AreaName::of(&spot.area);
+        let of = |by| in_map(by, &area, map);
         if let Some(melt) = wield::melt(of(&self.ice), face) {
             return Ok(Some(melt));
         }
@@ -69,7 +70,7 @@ impl Planner<'_> {
             return Ok(None);
         };
         let drivers: Vec<&ActorName> = drivers.iter().collect();
-        let switches = placed::spots_in(self.romfs, &spot.area, &drivers)?;
+        let switches = placed::spots_in(self.romfs, &area, &drivers)?;
         let switches = switches.get(map).map_or(&[][..], Vec::as_slice);
         Ok(wield::pound(of(&self.pillars), switches))
     }
@@ -226,7 +227,7 @@ mod tests {
         };
         let chest = |hash| Spot {
             hash,
-            area: zootr_game::known::map::GERUDO_TRAINING_GROUND.to_string(),
+            area: zootr_game::known::area::GERUDO_TRAINING_GROUND.to_string(),
             holder: actor::OBJ_T_BOX_A_01.to_string(),
             ..Default::default()
         };

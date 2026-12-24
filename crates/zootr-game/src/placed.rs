@@ -11,7 +11,7 @@ use zootr_raw::placement::{list, vec3};
 pub use zootr_raw::{maps::*, placement::LABEL, pose::*};
 
 use crate::checks::{self, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field};
-use crate::known::{ActorName, MapName, actor, field};
+use crate::known::{ActorName, AreaName, MapName, actor, field};
 use crate::world::{Presence, presence_of};
 
 /// Each map that places `actor`, a name or a placement hash, with its first
@@ -181,21 +181,23 @@ pub fn pops_out(romfs: &Romfs, map: &MapName) -> Result<HashSet<u64>> {
 }
 
 /// The half of `map` whose placements stay put, in folder `area`.
-pub fn static_file(area: &str, map: &MapName) -> String {
+pub fn static_file(area: &AreaName, map: &MapName) -> String {
     zootr_raw::maps::static_file(area, map)
 }
 
 /// The half of `map` whose placements come and go, in folder `area`.
-pub fn dynamic_file(area: &str, map: &MapName) -> String {
+pub fn dynamic_file(area: &AreaName, map: &MapName) -> String {
     zootr_raw::maps::dynamic_file(area, map)
 }
 
-/// The Banc folder `map` sits in, its area: Kokiri Forest's for either
-/// age's map of it.
-pub fn area_of(romfs: &Romfs, map: &MapName) -> Result<String> {
+/// The area `map` is in by the game's files, the folder they're in: Kokiri
+/// Forest's for either age's map of it. A map the game doesn't have is an
+/// error. `zootr_logic`'s `entrances::shared_area` goes by the name alone.
+pub fn area_of(romfs: &Romfs, map: &MapName) -> Result<AreaName> {
     let files = files_of(romfs, map)?;
     let area = files.first().and_then(|rel| banc_area(rel));
-    Ok(area.with_context(|| format!("no map {map}"))?.to_owned())
+    area.map(AreaName::of)
+        .with_context(|| format!("no map {map}"))
 }
 
 /// Every placement of `map`.
@@ -204,10 +206,10 @@ pub fn placements_in(romfs: &Romfs, map: &MapName) -> Result<Vec<Placement>> {
     Ok(found.remove(map).unwrap_or_default())
 }
 
-/// Each map of the Banc folder `area` with the pose of every actor it
-/// places, by instance hash.
-pub fn poses_in(romfs: &Romfs, area: &str) -> Result<BTreeMap<MapName, HashMap<u64, Pose>>> {
-    let found = placed_by_map(romfs, |rel| banc_area(rel) == Some(area))?;
+/// Each map of `area` with the pose of every actor it places, by instance
+/// hash.
+pub fn poses_in(romfs: &Romfs, area: &AreaName) -> Result<BTreeMap<MapName, HashMap<u64, Pose>>> {
+    let found = placed_by_map(romfs, |rel| banc_area(rel) == Some(area.get()))?;
     Ok(found
         .into_iter()
         .map(|(map, placed)| {
@@ -220,7 +222,7 @@ pub fn poses_in(romfs: &Romfs, area: &str) -> Result<BTreeMap<MapName, HashMap<u
 /// Where each placement of any of `actors` stands in `area`'s maps, by map.
 pub fn spots_in(
     romfs: &Romfs,
-    area: &str,
+    area: &AreaName,
     actors: &[&ActorName],
 ) -> Result<BTreeMap<MapName, Vec<[f32; 3]>>> {
     spots_where(romfs, area, |p| actors.iter().any(|a| **a == p.name))
@@ -229,10 +231,10 @@ pub fn spots_in(
 /// Where each placement `keep` keeps stands in `area`'s maps, by map.
 pub fn spots_where(
     romfs: &Romfs,
-    area: &str,
+    area: &AreaName,
     keep: impl Fn(&Placement) -> bool,
 ) -> Result<BTreeMap<MapName, Vec<[f32; 3]>>> {
-    let found = placed_by_map(romfs, |rel| banc_area(rel) == Some(area))?;
+    let found = placed_by_map(romfs, |rel| banc_area(rel) == Some(area.get()))?;
     Ok(found
         .into_iter()
         .map(|(map, placed)| {
@@ -318,7 +320,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{flag, map};
+    use crate::known::{area, flag, map};
 
     #[test]
     fn kakarikos_tree_skulltula_pops_out_and_the_watchtowers_does_not() {
@@ -354,11 +356,11 @@ mod tests {
         needs_names!();
         let at = |rel: &str| map_of(rel).to_owned();
         assert_eq!(
-            at(&static_file(map::KOKIRI_FOREST, map::KOKIRI_FOREST_CHILD)),
+            at(&static_file(area::KOKIRI_FOREST, map::KOKIRI_FOREST_CHILD)),
             map::KOKIRI_FOREST_CHILD
         );
         assert_eq!(
-            at(&dynamic_file(map::HYRULE_CASTLE, map::HYRULE_CASTLE)),
+            at(&dynamic_file(area::HYRULE_CASTLE, map::HYRULE_CASTLE)),
             map::HYRULE_CASTLE
         );
     }
@@ -388,7 +390,7 @@ mod tests {
     fn a_folders_actors_are_found_by_hash_in_each_map() {
         let Some(romfs) = dev_dump() else { return };
         let zelda = actor::NPC_HYLIA_ZELDA_CHILD;
-        let maps = poses_in(&romfs, map::HYRULE_CASTLE).unwrap();
+        let maps = poses_in(&romfs, area::HYRULE_CASTLE).unwrap();
         let poses = &maps[map::HYRULE_CASTLE];
         let shown = [5.1, 127.8, -256.5];
         let at = |p: &Pose| p.at.iter().zip(shown).all(|(a, b)| (a - b).abs() < 0.1);
@@ -396,7 +398,11 @@ mod tests {
         let found = placements(&romfs, zelda).unwrap();
         let placed = found[map::HYRULE_CASTLE].pose;
         assert!(poses.values().any(|p| *p == placed));
-        assert!(poses_in(&romfs, "Nowhere").unwrap().is_empty());
+        assert!(
+            poses_in(&romfs, &AreaName::of("Nowhere"))
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]

@@ -2,13 +2,13 @@
 //! warp song and each of Kaepora Gaebora's rides lands. Ship's Shuffle Warp
 //! Songs and Shuffle Owl Drops, on the arrival points spawns roll from.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
 use super::{Shuffle, SpawnPool, Spawns, Start};
 
-use crate::known::{FlowName, Name, actor, field};
+use crate::known::{AreaName, FlowName, Name, actor, field};
 use crate::rng::Rng;
 use crate::world::Era;
 
@@ -88,8 +88,8 @@ impl Warps {
         shuffle: &Shuffle,
         spawns: Option<&Spawns>,
     ) -> Self {
-        let mut taken: BTreeSet<String> = (spawns.into_iter())
-            .flat_map(|s| Era::BOTH.map(|e| s.of(e).area().to_owned()))
+        let mut taken: HashSet<AreaName> = (spawns.into_iter())
+            .flat_map(|s| Era::BOTH.map(|e| s.of(e).area()))
             .collect();
         let mut out = Self::default();
         if shuffle.songs {
@@ -98,7 +98,7 @@ impl Warps {
                 let Some(landing) = pick(pool, rng, &targets, &taken, |l| &l.child) else {
                     break;
                 };
-                taken.insert(landing.child.area().to_owned());
+                taken.insert(landing.child.area());
                 out.songs.insert(song.get().to_owned(), landing);
             }
         }
@@ -108,7 +108,7 @@ impl Warps {
                 let Some(start) = pick(pool, rng, &targets, &taken, |s| s) else {
                     break;
                 };
-                taken.insert(start.area().to_owned());
+                taken.insert(start.area());
                 out.owls.insert(owl.ride.to_owned(), start);
             }
         }
@@ -145,7 +145,7 @@ fn song_targets(pool: &SpawnPool) -> Vec<Landing> {
     of(Era::Child)
         .filter_map(|(_, child)| {
             let adult =
-                of(Era::Adult).find(|(_, a)| a.area() == child.area() && a.spot == child.spot);
+                of(Era::Adult).find(|(_, a)| a.spot == child.spot && a.area() == child.area());
             adult.map(|(_, adult)| Landing {
                 child: child.clone(),
                 adult: adult.clone(),
@@ -168,10 +168,10 @@ fn pick<T: Clone>(
     pool: &SpawnPool,
     rng: &mut Rng,
     targets: &[T],
-    taken: &BTreeSet<String>,
+    taken: &HashSet<AreaName>,
     start: impl Fn(&T) -> &Start,
 ) -> Option<T> {
-    let free = targets.iter().filter(|t| !taken.contains(start(t).area()));
+    let free = targets.iter().filter(|t| !taken.contains(&start(t).area()));
     pool.pick(rng, free, &start).cloned()
 }
 
@@ -202,7 +202,7 @@ mod tests {
             let warps = Warps::roll(&pool, rng, &warping(true, true), Some(&spawns));
             assert_eq!(warps.songs.len(), SONGS.len(), "seed {seed}");
             assert_eq!(warps.owls.len(), OWLS.len(), "seed {seed}");
-            let mut areas: Vec<&str> = Era::BOTH.map(|e| spawns.of(e).area()).to_vec();
+            let mut areas: Vec<AreaName> = Era::BOTH.map(|e| spawns.of(e).area()).to_vec();
             for landing in warps.songs.values() {
                 assert_eq!(landing.child.spot, landing.adult.spot, "seed {seed}");
                 assert_eq!(landing.child.area(), landing.adult.area(), "seed {seed}");
@@ -213,7 +213,7 @@ mod tests {
                 assert_ne!(owl.spot, field::LIGHT_PRELUDE.get());
                 areas.push(owl.area());
             }
-            let distinct: BTreeSet<&str> = areas.iter().copied().collect();
+            let distinct: HashSet<AreaName> = areas.iter().copied().collect();
             assert_eq!(distinct.len(), areas.len(), "seed {seed}: {areas:?}");
         }
     }

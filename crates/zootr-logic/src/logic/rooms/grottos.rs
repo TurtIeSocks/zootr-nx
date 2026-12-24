@@ -22,12 +22,12 @@ const MOUTH: f32 = 10.0;
 /// grotto derive found no room or fall for is left out, and logic leads
 /// its hole and leaf nowhere.
 pub(super) fn find(node: &str, rooms: &[&Room]) -> Vec<Made> {
-    let folder = entrances::folder(node);
+    let area = entrances::folder(node);
     let found = (rooms.iter()).flat_map(|r| r.file.grotto.iter().map(move |g| (r.file.room, g)));
     let found: Vec<_> = found.collect();
     let mut out = Vec::new();
     for (site, s) in GROTTOS.iter().enumerate() {
-        if entrances::grottos::folder_of(Role::Into(site)) != folder {
+        if entrances::folder(s.map) != area {
             continue;
         }
         let across = |m: [f32; 3]| flat(m, s.mouth);
@@ -75,31 +75,30 @@ mod tests {
 
     use super::super::live_maps as maps;
     use super::*;
+    use crate::known::AreaName;
     use crate::rules::Book;
     use crate::settings::{Setting, Words};
     use crate::world::Era;
 
     /// Every grotto both ages visit stands under its hole in each of its
-    /// folder's live maps, and no two holes take one room.
+    /// area's live maps, and no two holes take one room.
     #[test]
     fn each_grotto_s_room_stands_under_its_hole_in_each_map() {
         needs_names!();
         let book = Book::load().unwrap();
-        let folders: BTreeSet<&str> = (0..GROTTOS.len())
-            .map(|i| entrances::grottos::folder_of(Role::Into(i)))
-            .collect();
+        let area_of = |site| entrances::grottos::area_of(Role::Into(site));
+        let areas: BTreeSet<AreaName> = (0..GROTTOS.len()).map(area_of).collect();
         let mut missing = Vec::new();
         for (node, rooms) in maps(&book) {
-            if !folders.contains(entrances::folder(node)) {
+            let area = AreaName::of(entrances::folder(node));
+            if !areas.contains(&area) {
                 continue;
             }
             let holes = find(node, &rooms);
             let rooms: BTreeSet<Part> = holes.iter().map(|h| h.room).collect();
             assert_eq!(rooms.len(), holes.len(), "{node}: two holes, one room");
             for (site, s) in GROTTOS.iter().enumerate() {
-                let here =
-                    entrances::grottos::folder_of(Role::Into(site)) == entrances::folder(node);
-                if here
+                if area_of(site) == area
                     && !holes
                         .iter()
                         .any(|h| h.into == Kind::Grotto(Role::Into(site)))

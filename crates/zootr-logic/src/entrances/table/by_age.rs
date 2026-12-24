@@ -139,7 +139,7 @@ mod tests {
     use super::super::tests::{fake_blocks, fake_table};
     use super::*;
     use crate::entrances::table::Block;
-    use crate::known::MapName;
+    use crate::known::{AreaName, MapName};
 
     /// A one-era exit from `from` to `to` at `start`, standing in `from`'s
     /// `era` map, named after where it lands back.
@@ -149,9 +149,9 @@ mod tests {
         to: &str,
         start: &str,
         name: &str,
-    ) -> (String, MapName, String, [Block; 2]) {
+    ) -> (AreaName, MapName, String, [Block; 2]) {
         (
-            from.into(),
+            AreaName::of(from),
             MapName::of(&format!("{from}_{era}")),
             name.into(),
             fake_blocks(&format!("{to}_Child"), &format!("{to}_Adult"), start),
@@ -193,7 +193,7 @@ mod tests {
         let table = fake_table(&[("FakeHill", "FakeVale")]);
         for e in table.exits() {
             exits.push((
-                e.from.clone(),
+                e.from,
                 MapName::of(&format!("{}_Child", e.from)),
                 e.name.clone(),
                 e.blocks.clone(),
@@ -214,8 +214,9 @@ mod tests {
         assert_eq!(table.exit(into).pair, Some(back));
         assert_eq!(table.exit(back).pair, Some(into));
         let back = table.exit(back);
-        assert_eq!(back.door(Era::Child), ("FakeKeep", "FakeKeep_Gate"));
-        assert_eq!(back.door(Era::Adult), ("FakeRuin", "FakeRuin_Gate"));
+        let door = |area: &str, name| (AreaName::of(area), name);
+        assert_eq!(back.door(Era::Child), door("FakeKeep", "FakeKeep_Gate"));
+        assert_eq!(back.door(Era::Adult), door("FakeRuin", "FakeRuin_Gate"));
         assert_eq!(back.copy_in(&MapName::of("FakeRuin")), Era::Adult);
         assert_eq!(back.copy_in(&MapName::of("FakeKeep")), Era::Child);
         let into = table.exit(into);

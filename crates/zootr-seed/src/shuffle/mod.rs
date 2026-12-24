@@ -236,7 +236,7 @@ mod tests {
         checks[1].item = ItemName::of(MAPS_COMPASSES[1]);
         checks[..2]
             .iter_mut()
-            .for_each(|c| c.area = crate::known::map::FOREST_TEMPLE.to_string());
+            .for_each(|c| c.area = *crate::known::area::FOREST_TEMPLE);
         let new_game = NewGame {
             maps: MapsCompasses::Anywhere,
             ..game(false, &[])

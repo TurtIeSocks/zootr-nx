@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use crate::checks::ItemCheck;
 use crate::copies::MADE;
 use crate::dungeon::Dungeon;
-use crate::known::{ItemName, item};
+use crate::known::{AreaName, ItemName, item};
 
 /// The dungeons with a map and compass, in the order that numbers their
 /// copies.
@@ -68,7 +68,7 @@ pub fn is_copy(item: &ItemName) -> bool {
 pub fn pooled(check: &ItemCheck) -> Option<&'static ItemName> {
     COPIES
         .iter()
-        .find(|(_, k, d)| *d.name() == *check.area && *k.template() == check.item)
+        .find(|(_, k, d)| d.area() == check.area && *k.template() == check.item)
         .map(|(c, ..)| c)
 }
 
@@ -85,10 +85,10 @@ pub fn dungeon(item: &ItemName) -> Option<Dungeon> {
     COPIES.iter().find(|(c, ..)| c == item).map(|(_, _, d)| *d)
 }
 
-/// A copy's name after its dungeon's, `area` naming one by its id.
-pub fn copy_name(item: &ItemName, area: impl Fn(&str) -> String) -> Option<String> {
+/// A copy's name after its dungeon's, which `area` gives.
+pub fn copy_name(item: &ItemName, area: impl Fn(&AreaName) -> String) -> Option<String> {
     let (_, k, d) = COPIES.iter().find(|(c, ..)| c == item)?;
-    Some(format!("{} {}", area(d.name()), k.part()))
+    Some(format!("{} {}", area(&d.area()), k.part()))
 }
 
 #[cfg(test)]

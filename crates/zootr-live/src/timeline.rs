@@ -7,7 +7,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use zootr_game::known::{ItemName, MapName};
+use zootr_game::known::{AreaName, ItemName, MapName};
 use zootr_game::names::Names;
 use zootr_game::placed;
 use zootr_seed::generate::{Report, Spot};
@@ -78,12 +78,12 @@ pub fn timeline(
 ) -> Result<Timeline> {
     let names = Names::load(romfs, std::iter::empty())?;
     // Each map's area, found once: the lookup walks the Banc folder.
-    let mut found: HashMap<String, Option<String>> = HashMap::new();
+    let mut found: HashMap<String, Option<AreaName>> = HashMap::new();
     let area = |map: &str| {
         let area = found
             .entry(map.to_owned())
             .or_insert_with(|| placed::area_of(romfs, &MapName::of(map)).ok());
-        area.as_ref().map(|id| (id.clone(), names.area(id)))
+        area.as_ref().map(|id| (id.to_string(), names.area(id)))
     };
     Ok(assemble(entry, report, checked, area))
 }

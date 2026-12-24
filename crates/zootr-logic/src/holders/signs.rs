@@ -11,7 +11,7 @@ use crate::checks::{
     self, DYNAMIC, Filler, GYAML, ItemCheck, actors, area_of, bancs, hash_of, is_child, room_of,
     str_field,
 };
-use crate::known::{ActorName, FlowName, ItemName, Name, actor, field, flow, item};
+use crate::known::{ActorName, AreaName, FlowName, ItemName, Name, actor, field, flow, item};
 use crate::per_dump::PerDump;
 
 /// Every sign actor Link can read.
@@ -158,7 +158,7 @@ pub fn checks(signs: &[Sign]) -> Vec<ItemCheck> {
             filler: Some(Filler::Signs),
             ..checks::event_check(
                 s.file.clone(),
-                area_of(&s.file),
+                &AreaName::of(area_of(&s.file)),
                 s.hash,
                 s.actor.clone(),
                 VANILLA,

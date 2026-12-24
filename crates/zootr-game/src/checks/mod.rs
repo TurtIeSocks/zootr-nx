@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use crate::known::{ActorName, ItemName, Name, actor, field, item};
+use crate::known::{ActorName, AreaName, ItemName, Name, actor, field, item};
 use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
@@ -57,8 +57,8 @@ pub const TRAP_CHEST: &ActorName = actor::OBJ_T_BOX_A_04;
 pub struct ItemCheck {
     /// romfs-relative Banc file, or a gift's flow.
     pub file: String,
-    /// The Banc folder it's placed in, e.g. `KokiriForest`.
-    pub area: String,
+    /// The area it's placed in, or its giver stands in.
+    pub area: AreaName,
     /// Placement hash, stable across the child and adult copies of a map.
     pub hash: u64,
     /// The placed actor, e.g. a chest's actor, or a gift's giver.
@@ -85,14 +85,14 @@ pub struct ItemCheck {
 /// A check an event hands out, rather than a placed actor.
 pub fn event_check(
     file: String,
-    area: &str,
+    area: &AreaName,
     hash: u64,
     holder: String,
     item: &ItemName,
 ) -> ItemCheck {
     ItemCheck {
         file,
-        area: area.into(),
+        area: *area,
         hash,
         holder,
         item: *item,
@@ -110,8 +110,8 @@ pub fn event_check(
 pub fn chest(hash: u64, item: &ItemName) -> ItemCheck {
     let holder = crate::known::actor::OBJ_T_BOX_A_02.to_string();
     event_check(
-        "Banc/Area/Map.bcett.byml.zs".into(),
-        "Area",
+        "Banc/FakeArea/Map.bcett.byml.zs".into(),
+        &AreaName::of("FakeArea"),
         hash,
         holder,
         item,
@@ -180,7 +180,7 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
             };
             out.push(ItemCheck {
                 file: file.clone(),
-                area: area_of(&file).to_owned(),
+                area: AreaName::of(area_of(&file)),
                 hash: hash_of(actor).context("actor without Hash")?,
                 holder: holder.to_owned(),
                 item: ItemName::of(item),

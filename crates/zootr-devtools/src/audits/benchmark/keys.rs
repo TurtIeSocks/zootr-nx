@@ -37,7 +37,7 @@ pub fn rows(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<String, 
             continue;
         };
         let (node, hand) = (zootr_logic::key_rooms::count(check))
-            .map_or((check.area.as_str(), 0), |(d, k)| (d.name().get(), k));
+            .map_or((check.area.get(), 0), |(d, k)| (d.name().get(), k));
         let dungeon = place_word(node);
         let verdict = match derived.best {
             Some(k) if k == hand => Verdict::Match,

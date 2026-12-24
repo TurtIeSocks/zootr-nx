@@ -500,7 +500,7 @@ fn stones(lines: &HashMap<String, String>) -> Vec<&str> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{item, map};
+    use crate::known::{area, item};
 
     #[test]
     fn a_stone_marks_itself_read_then_reads_its_line_and_nothing_else() {
@@ -578,7 +578,7 @@ mod tests {
             hash: None,
         };
         let hints = [
-            hint(Place::Area(map::KOKIRI_FOREST.to_string())),
+            hint(Place::Area(area::KOKIRI_FOREST.to_string())),
             hint(Place::Words("Fake Pot 3 (Fake Player)".into())),
         ];
         let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
@@ -626,20 +626,20 @@ mod tests {
         let said = |label: &str, name| line(en, &subject(en, label, name), "Fake Bow");
         needs_names!();
         assert_eq!(
-            said(map::KOKIRI_FOREST.get(), "Kokiri Forest"),
+            said(area::KOKIRI_FOREST.get(), "Kokiri Forest"),
             "They say that Kokiri Forest\nhides Fake Bow."
         );
         assert_eq!(
-            said(map::FIRE_TEMPLE.get(), "Fire Temple"),
+            said(area::FIRE_TEMPLE.get(), "Fire Temple"),
             "They say that the Fire Temple\nhides Fake Bow."
         );
         assert_eq!(
-            said(map::INSIDE_GANON_CASTLE.get(), "Inside Ganondorf's Castle"),
+            said(area::INSIDE_GANON_CASTLE.get(), "Inside Ganondorf's Castle"),
             "They say that inside Ganondorf's Castle\nhides Fake Bow."
         );
         let fr = "Mals/EUfr.Product.110.sarc.zs";
         assert_eq!(
-            subject(fr, map::FIRE_TEMPLE.get(), "Temple du Feu"),
+            subject(fr, area::FIRE_TEMPLE.get(), "Temple du Feu"),
             "Temple du Feu"
         );
     }
@@ -650,7 +650,7 @@ mod tests {
         let bracelet = item::GAUNTLET_GORON;
         let hints = [Hint {
             kind: Kind::Item,
-            place: Place::Area(map::KOKIRI_FOREST.to_string()),
+            place: Place::Area(area::KOKIRI_FOREST.to_string()),
             item: Some(*bracelet),
             hash: None,
         }];
@@ -696,13 +696,13 @@ mod tests {
         let hints = [
             Hint {
                 kind: Kind::Barren,
-                place: Place::Area(map::FIRE_TEMPLE.to_string()),
+                place: Place::Area(area::FIRE_TEMPLE.to_string()),
                 item: None,
                 hash: None,
             },
             Hint {
                 kind: Kind::Item,
-                place: Place::Area(map::KOKIRI_FOREST.to_string()),
+                place: Place::Area(area::KOKIRI_FOREST.to_string()),
                 item: Some(*item::HAMMER),
                 hash: None,
             },
@@ -722,7 +722,7 @@ mod tests {
             let lines = messages(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();
             let read: Vec<&String> = stones(&lines).iter().map(|s| &lines[*s]).collect();
             let areas = messages(sarc.get_data(AREAS).unwrap()).unwrap();
-            let fire = &areas[map::FIRE_TEMPLE.get()];
+            let fire = &areas[area::FIRE_TEMPLE.get()];
             match text::is_english(&rel) {
                 true => assert_eq!(
                     read[0],

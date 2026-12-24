@@ -12,7 +12,7 @@ impl Table {
     /// back: `fire-temple>volvagia-room` and `volvagia-room>fire-temple`.
     pub(super) fn with_bosses(self) -> Self {
         let made = boss::ways().map(|way| {
-            let from = way.dungeon().name().get();
+            let from = way.dungeon().area();
             let block = boss::block(way);
             let exit = made_exit(from, boss::name(way), Kind::Boss(way), id(way), block);
             (exit, id(way.back()))
@@ -41,7 +41,7 @@ fn boss_room(d: Dungeon) -> Option<Place> {
 fn id(way: Role) -> String {
     let d = way.dungeon();
     let room = boss_room(d).map_or("boss-room", Place::word);
-    made_id(way, d.name().get(), room)
+    made_id(way, &d.area(), room)
 }
 
 #[cfg(test)]

@@ -11,7 +11,7 @@ use crate::checks::{actors, bancs};
 use crate::events::Flows;
 use crate::flows;
 use crate::gamedata::{GameData, got_flag};
-use crate::known::{FlagName, field, flag};
+use crate::known::{AreaName, FlagName, field, flag};
 use crate::world::presence_of;
 
 /// The table of the scenes' played flags.
@@ -46,7 +46,7 @@ pub struct Usage {
     pub when_set: usize,
     /// Actors that exist while it's unset.
     pub when_unset: usize,
-    pub areas: BTreeSet<String>,
+    pub areas: BTreeSet<AreaName>,
 }
 
 /// The GameData names `chart`'s actions set.
@@ -100,7 +100,7 @@ impl Survey {
         let mut presence = BTreeMap::<String, Usage>::new();
         for (file, doc) in bancs(romfs)? {
             let doc = doc?;
-            let area = crate::checks::area_of(&file).to_owned();
+            let area = AreaName::of(crate::checks::area_of(&file));
             for actor in actors(&doc.root)? {
                 learn_all(&mut gamedata, actor);
                 if let Some(p) = presence_of(actor) {
@@ -110,7 +110,7 @@ impl Survey {
                     } else {
                         &mut u.when_set
                     } += 1;
-                    u.areas.insert(area.clone());
+                    u.areas.insert(area);
                 }
             }
         }

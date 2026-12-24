@@ -99,7 +99,7 @@ pub fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
 
 /// A copy's English lines, by [`TEXT_PARTS`](crate::copies::TEXT_PARTS).
 fn lines(puzzle: &Puzzle, is_pouch: bool) -> Result<[String; 3]> {
-    let dungeon = crate::areas::area(puzzle.map)?;
+    let dungeon = crate::areas::area(&puzzle.area())?;
     let name = &puzzle.name;
     Ok(match is_pouch {
         true => [

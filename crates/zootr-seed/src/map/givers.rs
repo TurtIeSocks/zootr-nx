@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_area, bancs, hash_of, str_field};
 use crate::gifts::GIFTS;
-use crate::known::{FlowName, Name, actor, field, flow, scene};
+use crate::known::{AreaName, FlowName, Name, actor, field, flow, scene};
 use crate::opening;
 use crate::per_dump::PerDump;
 
@@ -218,9 +218,9 @@ pub fn givers(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
 fn read(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
     // Every placement by its area and each name it goes by: its actor's,
     // its spot's, and the event it starts or gives.
-    let mut named: HashMap<(String, String), Vec<u64>> = HashMap::new();
+    let mut named: HashMap<(AreaName, String), Vec<u64>> = HashMap::new();
     for (rel, doc) in bancs(romfs)? {
-        let Some(area) = banc_area(&rel) else {
+        let Some(area) = banc_area(&rel).map(AreaName::of) else {
             continue;
         };
         for a in actors(&doc?.root)? {
@@ -232,7 +232,7 @@ fn read(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
                 .map(|f| dynamic.and_then(|d| str_field(d, f)));
             let names = [str_field(a, GYAML), str_field(a, crate::placed::LABEL)];
             for name in names.into_iter().chain(events).flatten() {
-                let hashes = named.entry((area.to_owned(), name.to_owned())).or_default();
+                let hashes = named.entry((area, name.to_owned())).or_default();
                 if !hashes.contains(&hash) {
                     hashes.push(hash);
                 }
@@ -241,7 +241,7 @@ fn read(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
     }
     Ok((GIFTS.iter())
         .filter_map(|g| {
-            let at = |name: &str| named.get(&(g.area.get().to_owned(), name.to_owned()));
+            let at = |name: &str| named.get(&(*g.area, name.to_owned()));
             let marked = (MARKED.iter())
                 .find(|(f, _)| *f == g.flow)
                 .map(|(_, marks)| {

@@ -89,7 +89,11 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
                     "{flag} +{} -{} in {}",
                     u.when_set,
                     u.when_unset,
-                    u.areas.iter().cloned().collect::<Vec<_>>().join(",")
+                    u.areas
+                        .iter()
+                        .map(|a| a.get())
+                        .collect::<Vec<_>>()
+                        .join(",")
                 );
                 println!("    {}", survey.describe(flag)?);
             }

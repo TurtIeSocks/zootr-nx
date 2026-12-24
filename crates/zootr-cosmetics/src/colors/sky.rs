@@ -9,7 +9,7 @@ use zootr_game::events::scene_rest;
 
 use super::catalog::world::{DAY, NIGHT, TWILIGHT};
 use super::*;
-use crate::known::{Name, SKY_PACK, field, map};
+use crate::known::{Name, SKY_PACK, area, field};
 
 /// Where the pack keeps its palettes.
 const PALETTES: &str = "WorldMgr/ResEnvPalette/";
@@ -43,9 +43,9 @@ fn slot(name: &str) -> Option<usize> {
     let place = words.next()?;
     let clear = |w: &str| w.eq_ignore_ascii_case("bluesky");
     let forest = [
-        map::KOKIRI_FOREST,
-        map::LOST_WOOD,
-        map::SACRED_FOREST_MEADOW,
+        area::KOKIRI_FOREST,
+        area::LOST_WOOD,
+        area::SACRED_FOREST_MEADOW,
     ];
     // A scene's own palettes start with its mark.
     if place == "Dm" || !(name.split('_').any(clear) || forest.iter().any(|m| m.name() == place)) {

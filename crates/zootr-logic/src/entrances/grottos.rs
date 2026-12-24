@@ -18,18 +18,18 @@ use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
-use super::table::folder;
+use super::table::{folder, shared_area};
 use super::{Block, DOOR_ACTOR, Entrances, Kind, Role, Table};
 use super::{made, reveal};
 use crate::checks::{
     DYNAMIC, GYAML, ROTATE, TRANSLATE, actor_list, actors, actors_mut, hash_of, linked, load_banc,
     placement, str_field, triple, vec3,
 };
-use crate::known::{MapName, actor, field, map, scene};
+use crate::known::{AreaName, MapName, actor, field, scene};
 use crate::placed::{is_dynamic, is_static, static_file, twin};
 use crate::world::node_of;
 
-/// A grotto both ages visit, found in each of its folder's maps by where
+/// A grotto both ages visit, found in each of its area's maps by where
 /// its hole's event actor stands.
 pub struct Site {
     /// As `--door` and the spoiler name it.
@@ -60,7 +60,7 @@ const fn site(
 /// Fortress's and Dampe's grave only the adult's do.
 #[rustfmt::skip]
 pub const GROTTOS: [Site; 33] = {
-    use map::*;
+    use crate::known::map::*;
     const HF: &MapName = HYRULE_FIELD_CHILD;
     [
         site("storms-grotto", "Kokiri Forest Storms Grotto", KOKIRI_FOREST_CHILD, [-50.6, 122.4, -60.5]),
@@ -105,9 +105,9 @@ pub fn ways() -> impl Iterator<Item = Role<usize>> {
     (0..GROTTOS.len()).flat_map(|i| [Role::Into(i), Role::OutOf(i)])
 }
 
-/// The folder of `way`'s maps.
-pub fn folder_of(way: Role<usize>) -> &'static str {
-    folder(GROTTOS[way.room()].map.get())
+/// The area of `way`'s maps.
+pub fn area_of(way: Role<usize>) -> AreaName {
+    shared_area(GROTTOS[way.room()].map)
 }
 
 /// The name of `way`'s door once it is one, which is also the arrival
@@ -153,7 +153,7 @@ pub fn within(
     let target = table.index(entrances.target(&exit.id));
     let target = target.context("a target not in the table")?;
     Ok(match table.exit(target).kind {
-        Kind::Grotto(to) if end(to) == end(way) && folder_of(to) == folder_of(way) => {
+        Kind::Grotto(to) if end(to) == end(way) && area_of(to) == area_of(way) => {
             Some((target, to))
         }
         _ => None,
@@ -174,8 +174,9 @@ pub fn place(
     flags: &[String],
 ) -> Result<bool> {
     let (node, _) = node_of(rel);
+    let area = shared_area(&node);
     let here: Vec<usize> = (0..GROTTOS.len())
-        .filter(|&i| is_static(rel) && folder_of(Role::Into(i)) == folder(&node))
+        .filter(|&i| is_static(rel) && area_of(Role::Into(i)) == area)
         .collect();
     if here.is_empty() {
         return Ok(false);
@@ -209,9 +210,9 @@ pub fn place(
 /// `root`, where its static map in `romfs` places the grotto, as a map's
 /// own arrival points stand. Whether `rel` holds any.
 pub fn land_in(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
-    let (node, _) = node_of(rel);
+    let area = shared_area(&node_of(rel).0);
     let here: Vec<usize> = (0..GROTTOS.len())
-        .filter(|&i| is_dynamic(rel) && folder_of(Role::Into(i)) == folder(&node))
+        .filter(|&i| is_dynamic(rel) && area_of(Role::Into(i)) == area)
         .collect();
     if here.is_empty() {
         return Ok(false);
@@ -228,7 +229,7 @@ pub fn land_in(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
 }
 
 /// Adds each grotto's two arrival points to `root`, the arrival points by
-/// map, under each of its folder's maps, where its child map in `romfs`
+/// map, under each of its area's maps, where its child map in `romfs`
 /// places them.
 pub fn arrivals(romfs: &Romfs, root: &mut Byml) -> Result<()> {
     let maps: Vec<MapName> = root.as_map()?.keys().map(|k| MapName::of(k)).collect();
@@ -238,13 +239,13 @@ pub fn arrivals(romfs: &Romfs, root: &mut Byml) -> Result<()> {
             continue;
         }
         done.push(child);
-        let here = folder(child);
-        let doc = load_banc(romfs, &static_file(here, child))?;
+        let here = shared_area(child);
+        let doc = load_banc(romfs, &static_file(&here, child))?;
         let found = grottos(&doc.root)?;
-        for way in ways().filter(|&w| folder_of(w) == here) {
+        for way in ways().filter(|&w| area_of(w) == here) {
             let g = at(&found, GROTTOS[way.room()].mouth)?;
             let (spot, turn) = g.landing(end(way));
-            for map in maps.iter().filter(|m| folder(m) == here) {
+            for map in maps.iter().filter(|m| here == *folder(m)) {
                 made::arrive(root, map, &name(way), triple(spot), triple(turn))?;
             }
         }
@@ -565,11 +566,11 @@ pub fn at(grottos: &[Grotto], mouth: [f32; 3]) -> Result<&Grotto> {
 mod tests {
     use super::*;
     use crate::entrances::Shuffle;
-    use crate::known::Name;
+    use crate::known::{Name, area, map};
     use crate::rng::Rng;
 
     fn kakariko() -> String {
-        static_file(map::KAKARIKO_VILLAGE, map::KAKARIKO_VILLAGE_CHILD)
+        static_file(area::KAKARIKO_VILLAGE, map::KAKARIKO_VILLAGE_CHILD)
     }
 
     #[test]
@@ -649,7 +650,7 @@ mod tests {
             let landed = twin(&file);
             let found = grottos(&doc.root).unwrap();
             for (i, site) in GROTTOS.iter().enumerate() {
-                if folder(site.map.get()) == folder(&node) {
+                if shared_area(site.map) == shared_area(&node) {
                     at(&found, site.mouth).unwrap_or_else(|e| panic!("{} {file}: {e}", site.id));
                     // Its arrival points stand in the dynamic map.
                     load_banc(&romfs, &landed).unwrap_or_else(|e| panic!("{landed}: {e}"));
@@ -660,7 +661,7 @@ mod tests {
         // A child map and an adult one at least.
         assert!(seen.iter().all(|&n| n >= 2), "{seen:?}");
         let mut ids: Vec<_> = (GROTTOS.iter())
-            .map(|s| (folder(s.map.get()), s.id))
+            .map(|s| (shared_area(s.map), s.id))
             .collect();
         ids.sort();
         ids.dedup();

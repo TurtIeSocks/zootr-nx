@@ -11,7 +11,7 @@ use serde::Serialize;
 use crate::checks::{self, GYAML, ItemCheck, actors, banc_files, hash_of, load_bancs, str_field};
 use crate::gamedata::GameData;
 use crate::generate::Spot;
-use crate::known::{ActorName, ItemName, actor, item};
+use crate::known::{ActorName, AreaName, ItemName, actor, item};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
 use crate::rules::{Book, Need};
@@ -297,7 +297,7 @@ pub fn build(
         .zip(spots)
         .map(|((c, left_out), spot)| Row {
             hash: c.hash,
-            area: c.area.clone(),
+            area: c.area.to_string(),
             area_name: spot.area_name.clone(),
             file: c.file.clone(),
             holder: c.holder.clone(),
@@ -608,7 +608,7 @@ fn census(romfs: &Romfs, breakable: &BTreeSet<String>) -> Result<Vec<ItemCheck>>
             if holds && !placed.contains(&hash) {
                 out.push(ItemCheck {
                     file: file.clone(),
-                    area: crate::checks::area_of(&file).to_owned(),
+                    area: AreaName::of(crate::checks::area_of(&file)),
                     hash,
                     holder: holder.to_owned(),
                     item: ItemName::of(""),

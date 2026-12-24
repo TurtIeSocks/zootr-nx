@@ -14,13 +14,13 @@ use super::{Graph, Kind, Link, placement_name};
 use crate::checks::{GYAML, actors, banc_files, hash_of, str_field};
 use crate::events::Flows;
 use crate::items::follow;
-use crate::known::field;
+use crate::known::{AreaName, field};
 
 /// The end of every param key that names an event.
 const EVENT_NAME: &str = "EventName";
 
 /// One placement naming an event: its actor, hash, area, param and event.
-type Names = (String, u64, String, String, String);
+type Names = (String, u64, AreaName, String, String);
 
 /// Adds each placement that names an event row, or whose actor's pack
 /// names one (`events`, by actor), as playing it.
@@ -81,7 +81,7 @@ fn names(
         return Ok(Vec::new());
     }
     let doc = BymlDoc::parse(&data)?;
-    let area = crate::checks::area_of(rel);
+    let area = AreaName::of(crate::checks::area_of(rel));
     let mut out = Vec::new();
     for a in actors(&doc.root)? {
         let (Some(actor), Some(hash), Ok(map)) = (str_field(a, GYAML), hash_of(a), a.as_map())
@@ -90,8 +90,13 @@ fn names(
         };
         let mut push = |param: &str, event: &str| {
             if flows.rows().contains_key(event) {
-                let (actor, area) = (actor.to_owned(), area.to_owned());
-                out.push((actor, hash, area, param.to_owned(), event.to_owned()));
+                out.push((
+                    actor.to_owned(),
+                    hash,
+                    area,
+                    param.to_owned(),
+                    event.to_owned(),
+                ));
             }
         };
         if let Some(event) = events.get(actor) {

@@ -5,7 +5,7 @@
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
-use crate::known::{ItemName, actor, item};
+use crate::known::{AreaName, ItemName, actor, item};
 use crate::settings::{MapsCompasses, NewGame};
 use crate::{dampe, gifts, keys, map_copies, pickups};
 use oot_api::Holds;
@@ -151,8 +151,8 @@ pub fn refusal(check: &ItemCheck, item: &ItemName) -> Option<Narrowing> {
 
 /// Whether a map or compass dealt in `area` is inside a dungeon: any of
 /// them, the two with neither included.
-pub fn is_dungeon(area: &str) -> bool {
-    Dungeon::from_name(area).is_some()
+pub fn is_dungeon(area: &AreaName) -> bool {
+    Dungeon::ALL.iter().any(|d| d.area() == *area)
 }
 
 /// Where the maps-compasses pick lets map and compass copy `item` land. True
@@ -163,7 +163,7 @@ pub(crate) fn lands(check: &ItemCheck, item: &ItemName, open: Let) -> bool {
     }
     match open.maps {
         MapsCompasses::OwnDungeon => {
-            map_copies::dungeon(item).is_some_and(|d| *d.name() == *check.area)
+            map_copies::dungeon(item).is_some_and(|d| d.area() == check.area)
         }
         MapsCompasses::AnyDungeon => is_dungeon(&check.area),
         MapsCompasses::Overworld => !is_dungeon(&check.area),
@@ -185,7 +185,7 @@ pub(crate) mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::known::{MapName, actor, flow, map};
+    use crate::known::{AreaName, area, flow};
     use crate::{cows, scrubs, shops};
 
     /// Nothing beyond plain chests.
@@ -204,12 +204,12 @@ pub(crate) mod tests {
     fn a_map_or_compass_may_be_dealt_inside_any_of_the_twelve_dungeons() {
         needs_names!();
         for d in Dungeon::ALL {
-            assert!(is_dungeon(d.name()), "{d}");
+            assert!(is_dungeon(&d.area()), "{d}");
         }
         for area in [
-            map::KOKIRI_FOREST,
-            map::KAKARIKO_VILLAGE,
-            map::GERUDO_FORTRESS,
+            area::KOKIRI_FOREST,
+            area::KAKARIKO_VILLAGE,
+            area::GERUDO_FORTRESS,
         ] {
             assert!(!is_dungeon(area), "{area}");
         }
@@ -223,15 +223,15 @@ pub(crate) mod tests {
         let copy = (map_copies::copies())
             .find(|c| map_copies::dungeon(c) == Some(Dungeon::ForestTemple))
             .unwrap();
-        let at = |area: &MapName| ItemCheck {
-            area: area.get().into(),
+        let at = |area: &AreaName| ItemCheck {
+            area: *area,
             ..chest(1, &copy)
         };
         let open = |maps| Let { maps, ..no() };
         let (forest, castle, wood) = (
-            at(map::FOREST_TEMPLE),
-            at(map::INSIDE_GANON_CASTLE),
-            at(map::KOKIRI_FOREST),
+            at(area::FOREST_TEMPLE),
+            at(area::INSIDE_GANON_CASTLE),
+            at(area::KOKIRI_FOREST),
         );
         for maps in [
             MapsCompasses::Vanilla,
@@ -352,13 +352,13 @@ pub(crate) mod tests {
     #[test]
     fn each_key_chest_moves_with_its_own_setting() {
         needs_names!();
-        let in_area = |area: &MapName, item: &ItemName| ItemCheck {
-            area: area.to_string(),
+        let in_area = |area: &AreaName, item: &ItemName| ItemCheck {
+            area: *area,
             ..chest(1, item)
         };
-        let small = in_area(map::FOREST_TEMPLE, item::DUNGEON_SMALL_KEY);
-        let temple = in_area(map::FOREST_TEMPLE, item::DUNGEON_BOSS_KEY);
-        let castle = in_area(map::INSIDE_GANON_CASTLE, item::DUNGEON_BOSS_KEY);
+        let small = in_area(area::FOREST_TEMPLE, item::DUNGEON_SMALL_KEY);
+        let temple = in_area(area::FOREST_TEMPLE, item::DUNGEON_BOSS_KEY);
+        let castle = in_area(area::INSIDE_GANON_CASTLE, item::DUNGEON_BOSS_KEY);
         let dealt = |keys, bosses| {
             let open = Let {
                 keys,

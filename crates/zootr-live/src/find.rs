@@ -398,7 +398,7 @@ mod tests {
     use super::*;
     use zootr_derive::nav::fixture::placed;
     use zootr_game::game::dev_dump;
-    use zootr_game::known::{flag, item, map};
+    use zootr_game::known::{area, flag, item, map};
 
     const POT: &str = "Obj_FakePot";
 
@@ -660,7 +660,7 @@ mod tests {
         );
         let flags = found(flag::IS_GET_ITEM_HOOKSHOT.get(), Kind::Flag);
         assert_eq!(flags.hits[0].name, flag::IS_GET_ITEM_HOOKSHOT.get());
-        let place = found(map::KOKIRI_FOREST.get(), Kind::Place);
+        let place = found(area::KOKIRI_FOREST.get(), Kind::Place);
         assert!(place.hits.iter().all(|h| h.name.contains('/')), "{place}");
         assert!(!place.hits.is_empty());
     }

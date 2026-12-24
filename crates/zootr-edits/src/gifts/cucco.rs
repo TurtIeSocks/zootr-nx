@@ -83,7 +83,7 @@ mod tests {
     use crate::flows::{self, param};
     use crate::gifts::tests::given_all;
     use crate::holders::gifts::Call;
-    use crate::known::{ItemName, flow, item};
+    use crate::known::{ItemName, area, flow, item};
     use crate::known::{entry, field, map};
 
     const HEART: &ItemName = item::OBJ_HEART_PIECE;
@@ -152,7 +152,7 @@ mod tests {
 
     /// The map the milk stands in.
     fn the_field(romfs: &ounce_romfs::Romfs) -> ounce_formats::Byml {
-        let file = crate::placed::static_file(map::HYRULE_FIELD, map::HYRULE_FIELD_CHILD);
+        let file = crate::placed::static_file(area::HYRULE_FIELD, map::HYRULE_FIELD_CHILD);
         let doc = ounce_formats::BymlDoc::parse(&romfs.read(&file).unwrap()).unwrap();
         doc.root
     }

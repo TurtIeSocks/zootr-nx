@@ -11,9 +11,9 @@ use ounce_formats::Byml;
 
 use super::doorstep::{ALONG, BEFORE, MODULE};
 use super::made::{self, Doorway, Side, Way};
-use super::table::folder;
+use super::table::{folder, shared_area};
 use super::{Block, Role, Table};
-use crate::known::{MapName, map, scene};
+use crate::known::{AreaName, MapName, map, scene};
 use crate::placed::is_static;
 use crate::world::{Era, eras_of, node_of};
 
@@ -344,9 +344,9 @@ pub fn ways() -> impl Iterator<Item = Role<usize>> {
     (0..INTERIORS.len()).flat_map(|i| [Role::Into(i), Role::OutOf(i)])
 }
 
-/// The folder of `way`'s maps.
-pub fn folder_of(way: Role<usize>) -> &'static str {
-    folder(INTERIORS[way.room()].map.get())
+/// The area of `way`'s maps.
+pub fn area_of(way: Role<usize>) -> AreaName {
+    shared_area(INTERIORS[way.room()].map)
 }
 
 /// The name of `way`'s door, which is the arrival point's beside it.
@@ -431,7 +431,8 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table) -> Result<bool> {
         return Ok(false);
     }
     let mut all = Vec::new();
-    let here = |w: &Role<usize>| folder_of(*w) == folder(&node) && in_map(w.room(), &node);
+    let area = shared_area(&node);
+    let here = |w: &Role<usize>| area_of(*w) == area && in_map(w.room(), &node);
     for way in ways().filter(here) {
         let exit = table
             .interior(way)
@@ -443,14 +444,15 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table) -> Result<bool> {
 }
 
 /// Adds each room's two arrival points to `root`, the arrival points by
-/// map, in each of its folder's maps: the one outside in every map, the
+/// map, in each of its area's maps: the one outside in every map, the
 /// room's only where the room is.
 pub fn arrivals(root: &mut Byml) -> Result<()> {
     let maps: Vec<MapName> = root.as_map()?.keys().map(|k| MapName::of(k)).collect();
     for way in ways() {
         let made = made(way, &Default::default())?;
         let main = made.first().context("a room with no doorway")?;
-        for map in maps.iter().filter(|m| folder(m) == folder_of(way)) {
+        let area = area_of(way);
+        for map in maps.iter().filter(|m| area == *folder(m)) {
             let there = in_map(way.room(), map);
             match (way, INTERIORS[way.room()].aside) {
                 (Role::Into(_), Some(aside)) if !there => {
@@ -469,7 +471,7 @@ mod tests {
     use super::*;
     use crate::checks::{actors, load_banc, str_field};
     use crate::entrances::{Entrances, Shuffle, door_of_actor, rewrite};
-    use crate::known::{Name, field};
+    use crate::known::{Name, area, field};
     use crate::rng::Rng;
 
     /// Where each made door of `rooms` in Banc `file` leads once `entrances`
@@ -522,7 +524,7 @@ mod tests {
         let forest = made_doors(
             &table,
             &e,
-            &crate::placed::static_file(map::KOKIRI_FOREST, kokiri),
+            &crate::placed::static_file(area::KOKIRI_FOREST, kokiri),
             &[0, 1, 2],
         );
         assert_eq!(
@@ -540,7 +542,7 @@ mod tests {
         let village = made_doors(
             &table,
             &e,
-            &crate::placed::static_file(map::KAKARIKO_VILLAGE, alt),
+            &crate::placed::static_file(area::KAKARIKO_VILLAGE, alt),
             &[3],
         );
         // Her front door's two ways, then her side door's.

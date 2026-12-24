@@ -264,7 +264,7 @@ pub fn alternatives(romfs: &Romfs) -> Result<BTreeMap<MapName, String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::map;
+    use crate::known::{area, map};
 
     #[test]
     fn an_age_reads_as_the_command_line_writes_it() {
@@ -275,13 +275,13 @@ mod tests {
     fn nodes_and_eras_come_from_the_file_name() {
         needs_names!();
         let (n, e) = node_of(&placed::static_file(
-            map::KOKIRI_FOREST,
+            area::KOKIRI_FOREST,
             map::KOKIRI_FOREST_CHILD,
         ));
         assert_eq!(n, map::KOKIRI_FOREST_CHILD);
         assert_eq!(e, [Era::Child]);
         let (n, e) = node_of(&placed::static_file(
-            map::ZORA_DOMAIN,
+            area::ZORA_DOMAIN,
             map::ZORA_DOMAIN_ADULT_ALTERNATIVE,
         ));
         assert_eq!(n, map::ZORA_DOMAIN_ADULT_ALTERNATIVE);
@@ -290,7 +290,7 @@ mod tests {
         let (n, e) = node_of(map::KOKIRI_FOREST_ADULT);
         assert_eq!(n, map::KOKIRI_FOREST_ADULT);
         assert_eq!(e, [Era::Adult]);
-        let (n, e) = node_of(&placed::dynamic_file(map::FIRE_TEMPLE, map::FIRE_TEMPLE));
+        let (n, e) = node_of(&placed::dynamic_file(area::FIRE_TEMPLE, map::FIRE_TEMPLE));
         assert_eq!(n, map::FIRE_TEMPLE);
         assert_eq!(e.len(), 2);
     }

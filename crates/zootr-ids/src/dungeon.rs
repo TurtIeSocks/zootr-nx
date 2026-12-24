@@ -1,6 +1,6 @@
 //! The twelve dungeons.
 
-use crate::known::{MapName, Name, field, map};
+use crate::known::{AreaName, MapName, Name, field, map};
 use crate::typed::words;
 
 words! {
@@ -155,6 +155,12 @@ impl Dungeon {
     pub fn holding(map: &str) -> Option<Self> {
         let is = |name: &MapName| name.get() == map;
         (Self::ALL.iter().copied()).find(|d| is(d.name()) || d.boss().is_some_and(is))
+    }
+
+    /// Its map as an area: a dungeon's one map has its area to itself, by the
+    /// same name.
+    pub const fn area(self) -> AreaName {
+        AreaName(*self.name().name())
     }
 
     /// Its name, as the player reads it.

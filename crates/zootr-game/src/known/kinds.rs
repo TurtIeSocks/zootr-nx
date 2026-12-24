@@ -1,6 +1,6 @@
 //! A type for each kind of game name that meets the others, so one handed
-//! over for another doesn't compile. A name's list gives it its kind: an
-//! area is in [`map`](super::map), which makes it a [`MapName`].
+//! over for another doesn't compile. A name's list gives it its kind: what is
+//! in [`map`](super::map) is a [`MapName`].
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -129,6 +129,9 @@ text! { Name }
 kinds! {
     /// An actor that isn't an item: a person, an enemy, a chest, a door.
     ActorName;
+    /// An area: the name the maps of one place share. Most are filed in a
+    /// folder by it, but not all: `placed::area_of` asks which.
+    AreaName;
     /// What a flow holds: an entry point, or what one of its events does.
     EntryName;
     /// A GameData entry: a flag, a count, a value or a struct of them.
@@ -138,7 +141,7 @@ kinds! {
     FlowName;
     /// An item: a row of the game's own item table.
     ItemName;
-    /// An area, one of its maps, or a part of a map with logic of its own.
+    /// A map, or a part of a map with logic of its own.
     MapName;
 }
 
@@ -169,6 +172,9 @@ macro_rules! from_text {
 }
 
 from_text! {
+    /// The area called `text`, one read from the game's files. It doesn't ask
+    /// whether the game has it.
+    AreaName;
     /// The item called `text`: one read from the game's files, or one made up
     /// as the seed is built. It doesn't ask whether the game has it.
     ItemName;
@@ -205,7 +211,9 @@ also! {
 
 #[cfg(test)]
 mod tests {
-    use crate::known::{ActorName, ItemName, MapName, Name, hash, is_dump_name, item, ours};
+    use crate::known::{
+        ActorName, AreaName, ItemName, MapName, Name, area, hash, is_dump_name, item, map, ours,
+    };
 
     const HILL: &MapName = &MapName(Name(hash("FakeHill")));
 
@@ -294,6 +302,25 @@ mod tests {
     #[test]
     fn maps_sort_as_their_text_does() {
         sorts_as_text(MapName::of);
+    }
+
+    // The areas a report counts and the app lists are in text order too.
+    #[test]
+    fn areas_sort_as_their_text_does() {
+        sorts_as_text(AreaName::of);
+    }
+
+    #[test]
+    fn an_area_made_from_text_is_the_constant_with_that_name() {
+        const DALE: &AreaName = &AreaName(Name(hash("FakeDaleArea")));
+        assert!(AreaName::of("FakeDaleArea") == DALE);
+        assert_eq!(AreaName::of("FakeDaleArea").get(), "FakeDaleArea");
+    }
+
+    // A dungeon is one map and one area, and the game has one name for both.
+    #[test]
+    fn a_dungeon_s_area_and_map_have_one_name() {
+        assert_eq!(area::FIRE_TEMPLE.0, map::FIRE_TEMPLE.0);
     }
 
     #[test]

@@ -50,11 +50,12 @@ fn child_file(file: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::AreaName;
 
     #[test]
     fn a_holder_without_a_fixed_drop_brings_what_its_table_gives() {
         needs_names!();
-        let file = |map: &MapName| placed::dynamic_file("X", map);
+        let file = |map: &MapName| placed::dynamic_file(&AreaName::of("FakeTown"), map);
         let (child, adult) = (file(map::GORON_CITY_CHILD), file(map::FOREST_TEMPLE));
         let stick = Some(drop_table::OBJ_DEKU_STICK.get());
         assert_eq!(own_drop(stick, &adult), Some(item::OBJ_DEKU_STICK));

@@ -18,7 +18,7 @@ use crate::cutscenes::played_set;
 use crate::entrances::goron::plain;
 use crate::events::Flows;
 use crate::flows::{self, Rewrites};
-use crate::known::{field, flag, flow, scene};
+use crate::known::{area, field, flag, flow, scene};
 use crate::steps;
 
 /// The step the trail Goron's talk moved the Stone of Fire quest to, which
@@ -104,7 +104,7 @@ pub mod fixture {
 
     /// Whether `flags` hold the new-game flags.
     pub fn flags_land(flags: &[String]) -> bool {
-        let visit = format!("{}.{}=true", flag::IS_VISIT_LOCATION, map::GORON_CITY);
+        let visit = format!("{}.{}=true", flag::IS_VISIT_LOCATION, area::GORON_CITY);
         let son = format!("{}=true", flag::SAGE_OF_FIRE_GENERATE_DARUNIA_JR);
         [scene::GORON_0000, flow::SAGE_OF_FIRE_CITY_IN]
             .iter()

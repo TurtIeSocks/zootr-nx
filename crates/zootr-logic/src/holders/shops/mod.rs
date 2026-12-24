@@ -13,7 +13,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, Filler, ItemCheck};
-use crate::known::{ItemName, item};
+use crate::known::{AreaName, ItemName, item};
 use crate::per_dump::PerDump;
 use crate::world::Presence;
 
@@ -43,7 +43,7 @@ pub const SHOPS: [&str; crate::settings::SHOPS] = [
 /// A shelf slot, one spot on a shop's shelf.
 #[derive(Clone)]
 pub struct Slot {
-    pub area: String,
+    pub area: AreaName,
     pub shop: &'static str,
     /// From 1, in the order slots become checks.
     pub number: usize,
@@ -143,7 +143,7 @@ pub fn is_holder(holder: &str) -> bool {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{flag, map};
+    use crate::known::{area, flag};
 
     #[test]
     fn sixty_four_slots_in_eight_shops() {
@@ -161,7 +161,7 @@ mod tests {
         let shield = slots.iter().find(|s| s.goods == SOURCES[0].0).unwrap();
         assert_eq!((shield.shop, shield.number), ("Kokiri Shop", 8));
         assert!(slots.iter().all(|s| !s.goods.starts_with(MASK_SHELF)));
-        let kokiri = slots.iter().filter(|s| s.area == map::KOKIRI_FOREST);
+        let kokiri = slots.iter().filter(|s| s.area == area::KOKIRI_FOREST);
         assert_eq!(kokiri.map(|s| s.placements.len()).sum::<usize>(), 24);
     }
 

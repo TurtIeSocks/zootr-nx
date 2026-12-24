@@ -29,8 +29,8 @@ pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs
 
 /// A game name by its [`hash`]. Derefs to the name read from the dump. One
 /// that could be taken for another kind has a type saying its own:
-/// [`ActorName`], [`EntryName`], [`FlagName`], [`FlowName`], [`ItemName`] or
-/// [`MapName`].
+/// [`ActorName`], [`AreaName`], [`EntryName`], [`FlagName`], [`FlowName`],
+/// [`ItemName`] or [`MapName`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Name(pub u64);
 
@@ -43,6 +43,7 @@ macro_rules! n {
 }
 
 pub mod actor;
+pub mod area;
 pub mod drop_table;
 mod dump;
 pub mod entry;
@@ -60,7 +61,7 @@ pub mod pane;
 pub mod scene;
 pub mod texture;
 
-pub use kinds::{ActorName, EntryName, FlagName, FlowName, ItemName, MapName};
+pub use kinds::{ActorName, AreaName, EntryName, FlagName, FlowName, ItemName, MapName};
 pub use ours::{is_ours, ours};
 
 /// The dump the names come from.
@@ -293,7 +294,9 @@ mod tests {
     }
 
     /// The lists that sort names by what the game has them for.
-    const SORTED: [&str; 7] = ["actor", "entry", "flag", "flow", "item", "map", "scene"];
+    const SORTED: [&str; 8] = [
+        "actor", "area", "entry", "flag", "flow", "item", "map", "scene",
+    ];
 
     /// What `lists` hold, each as its list, its const and its hash.
     fn all_of(
@@ -304,12 +307,21 @@ mod tests {
         })
     }
 
+    /// Whether a name can be in both `a` and `b`: a dungeon is one map and one
+    /// area, by one name.
+    fn may_share(a: &str, b: &str) -> bool {
+        matches!((a, b), ("area", "map") | ("map", "area"))
+    }
+
     /// Fails on a name of `kind` (`is`) in another of the lists, and on one
     /// in its own list that is `other` than its kind.
     fn sorted_right(kind: &str, is: impl Fn(u64) -> bool, other: impl Fn(u64) -> bool) {
         // `field` takes what fits no kind, so what does fit one isn't its.
         let wrong: Vec<_> = all_of(SORTED.into_iter().chain(["field"]))
-            .filter(|&(list, _, hash)| if list == kind { other(hash) } else { is(hash) })
+            .filter(|&(list, _, hash)| match list == kind {
+                true => other(hash),
+                false => is(hash) && !may_share(list, kind),
+            })
             .map(|(list, ident, _)| format!("{list}::{ident}"))
             .collect();
         assert!(wrong.is_empty(), "{wrong:#?}");
@@ -331,35 +343,50 @@ mod tests {
         // A drop table named for its actor is that actor's name too.
         const OWN: &str = "drop_table::OBJ_GERUDO_COW_BONE_DECORATION_A_01";
         let others = ["field", "drop_table", "menu", "pane", "texture"];
-        let mut lists: HashMap<u64, Vec<String>> = HashMap::new();
+        let mut lists: HashMap<u64, Vec<(&str, String)>> = HashMap::new();
         for (list, ident, hash) in all_of(SORTED.into_iter().chain(others)) {
-            let at = format!("{list}::{ident}");
-            if at != OWN {
-                lists.entry(hash).or_default().push(at);
+            if format!("{list}::{ident}") != OWN {
+                lists.entry(hash).or_default().push((list, ident));
             }
         }
-        lists.retain(|_, at| at.len() > 1);
+        lists.retain(|_, at| match &at[..] {
+            // Under one constant too, so neither list can call it another way.
+            [(a, one), (b, other)] => !may_share(a, b) || one != other,
+            at => at.len() > 1,
+        });
         assert!(lists.is_empty(), "{lists:#?}");
     }
 
+    /// Each area's hash: `Banc/<area>/<map>_<Static or Dynamic>.bcett.byml.zs`.
+    fn areas(banc: &[String]) -> BTreeSet<u64> {
+        let areas = banc.iter().map(|rel| crate::checks::area_of(rel));
+        areas.map(hash).collect()
+    }
+
     #[test]
-    fn a_map_or_an_area_is_in_the_map_list() {
+    fn an_area_is_in_the_area_list() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let areas = areas(&crate::checks::banc_files(&romfs).unwrap());
+        let area = |hash| areas.contains(&hash);
+        sorted_right("area", area, |hash| !area(hash));
+    }
+
+    #[test]
+    fn a_map_is_in_the_map_list() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let files = crate::checks::banc_files(&romfs).unwrap();
-        // `Banc/<area>/<map>_<Static or Dynamic>.bcett.byml.zs`.
         let maps: BTreeSet<u64> = (files.iter())
-            .flat_map(|rel| {
-                let map = paths::stem(rel).rsplit_once('_').unwrap().0;
-                [hash(crate::checks::area_of(rel)), hash(map)]
-            })
+            .map(|rel| hash(crate::placed::map_of(rel)))
             .collect();
         // A part of a map has no file under its own name.
-        let actors = actors(&romfs);
-        let actor = |hash| actors.contains(&hash);
+        let (actors, areas) = (actors(&romfs), areas(&files));
+        let another = |hash| actors.contains(&hash) || areas.contains(&hash);
         let map = |hash| maps.contains(&hash);
-        sorted_right("map", map, |hash| !map(hash) && actor(hash));
+        sorted_right("map", map, |hash| !map(hash) && another(hash));
     }
 
     #[test]

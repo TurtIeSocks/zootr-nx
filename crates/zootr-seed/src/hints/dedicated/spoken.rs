@@ -11,7 +11,7 @@ use roead::sarc::Sarc;
 use super::super::Place;
 use super::super::{PAGE, door, fits, paged, word};
 use super::{At, Dedicated, Line, Names};
-use crate::known::{ItemName, MapName, Name, map};
+use crate::known::{ItemName, Name, area, field};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::text;
 
@@ -104,31 +104,31 @@ fn message(file: &Name) -> String {
 
 /// The areas the game's English names with "the" in front, as its own
 /// lines do: "the Lost Woods", "the Fire Temple", "the Great Deku Tree".
-const THE: &[&MapName] = &[
-    map::BOTTOM_OF_THE_WELL,
-    map::DESERT_COLOSSUS,
-    map::DREAM_WORLD,
-    map::FIRE_TEMPLE,
-    map::FOREST_TEMPLE,
-    map::GERUDO_TRAINING_GROUND,
-    map::GRAVEYARD,
-    map::HOUNTED_WASTELAND,
-    map::ICE_CAVERN,
-    map::INSIDE_THE_DEKU_TREE,
-    map::LOST_WOOD,
-    map::SACRED_FOREST_MEADOW,
-    map::SHADOW_TEMPLE,
-    map::SPIRIT_TEMPLE,
-    map::TIME_TEMPLE,
-    map::WATER_TEMPLE,
-    map::ZORA_RIVER,
+const THE: &[&Name] = &[
+    area::BOTTOM_OF_THE_WELL.name(),
+    area::DESERT_COLOSSUS.name(),
+    area::DREAM_WORLD.name(),
+    area::FIRE_TEMPLE.name(),
+    area::FOREST_TEMPLE.name(),
+    area::GERUDO_TRAINING_GROUND.name(),
+    area::GRAVEYARD.name(),
+    area::HOUNTED_WASTELAND.name(),
+    area::ICE_CAVERN.name(),
+    area::INSIDE_THE_DEKU_TREE.name(),
+    area::LOST_WOOD.name(),
+    area::SACRED_FOREST_MEADOW.name(),
+    area::SHADOW_TEMPLE.name(),
+    area::SPIRIT_TEMPLE.name(),
+    field::TIME_TEMPLE,
+    area::WATER_TEMPLE.name(),
+    area::ZORA_RIVER.name(),
 ];
 
 /// Where something is in English: area `label`, named `name`, with the
 /// preposition and article its name takes. A name that says "Inside"
 /// already, and the Great Deku Tree, are gone inside.
 pub(crate) fn whereabouts(label: &str, name: &str) -> String {
-    let inside = *map::INSIDE_THE_DEKU_TREE == *label;
+    let inside = *area::INSIDE_THE_DEKU_TREE == *label;
     let at = if inside { "inside" } else { "in" };
     phrase(label, name, at, "inside")
 }
@@ -252,21 +252,21 @@ mod tests {
         // Without a dump a label reads as its hash, which names no area.
         let Some(_) = dev_dump() else { return };
         let at = |label: &Name, name| whereabouts(label.get(), name);
-        assert_eq!(at(map::KOKIRI_FOREST, "Kokiri Forest"), "in Kokiri Forest");
+        assert_eq!(at(area::KOKIRI_FOREST, "Kokiri Forest"), "in Kokiri Forest");
         assert_eq!(
-            at(map::SPIRIT_TEMPLE, "Spirit Temple"),
+            at(area::SPIRIT_TEMPLE, "Spirit Temple"),
             "in the Spirit Temple"
         );
         assert_eq!(
-            at(map::TIME_TEMPLE, "Temple of Time"),
+            at(field::TIME_TEMPLE, "Temple of Time"),
             "in the Temple of Time"
         );
         assert_eq!(
-            at(map::INSIDE_GANON_CASTLE, "Inside Ganondorf's Castle"),
+            at(area::INSIDE_GANON_CASTLE, "Inside Ganondorf's Castle"),
             "inside Ganondorf's Castle"
         );
         assert_eq!(
-            at(map::INSIDE_THE_DEKU_TREE, "Great Deku Tree"),
+            at(area::INSIDE_THE_DEKU_TREE, "Great Deku Tree"),
             "inside the Great Deku Tree"
         );
     }

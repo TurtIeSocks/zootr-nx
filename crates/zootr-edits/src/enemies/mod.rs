@@ -79,7 +79,7 @@ mod tests {
 
     use super::*;
     use crate::checks::{NEVER, actors, gate, load_banc};
-    use crate::known::{Name, field, map};
+    use crate::known::{Name, area, field, map};
 
     fn room(gyamls: &[&str]) -> Byml {
         let placed = gyamls
@@ -146,7 +146,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let rel = crate::placed::static_file(map::SHADOW_TEMPLE, map::SHADOW_TEMPLE);
+        let rel = crate::placed::static_file(area::SHADOW_TEMPLE, map::SHADOW_TEMPLE);
         let mut root = load_banc(&romfs, &rel).unwrap().root;
         let of = |root: &Byml, kind: &Name| -> HashSet<u64> {
             let placed = actors(root).unwrap().iter();

@@ -14,7 +14,7 @@ use crate::checks::{
     self, GYAML, ItemCheck, TRANSLATE, actors, area_of, bancs, hash_of, is_child, str_field, vec3,
 };
 use crate::flows;
-use crate::known::{ActorName, FlowName, ItemName, actor, item};
+use crate::known::{ActorName, AreaName, FlowName, ItemName, actor, item};
 use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
@@ -97,9 +97,9 @@ impl Cow {
         &self.placements[0].actor
     }
 
-    /// Its Banc folder.
-    pub fn area(&self) -> &str {
-        area_of(&self.placements[0].file)
+    /// The area it stands in.
+    pub fn area(&self) -> AreaName {
+        AreaName::of(area_of(&self.placements[0].file))
     }
 
     /// Whether it's one of the cows sharing the plain pack.
@@ -238,7 +238,7 @@ pub fn is_cow(check: &ItemCheck) -> bool {
 /// One check per cow.
 pub fn checks(cows: &[Cow]) -> Vec<ItemCheck> {
     cows.iter()
-        .map(|c| checks::event_check(flows::rel(FLOW), c.area(), c.hash(), c.holder(), VANILLA))
+        .map(|c| checks::event_check(flows::rel(FLOW), &c.area(), c.hash(), c.holder(), VANILLA))
         .collect()
 }
 
@@ -248,7 +248,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::map;
+    use crate::known::area;
 
     fn at(actor: &str, file: &str, hash: u64, pos: [f32; 3]) -> Placed {
         Placed {
@@ -325,7 +325,7 @@ mod tests {
             let holder = cow.holder();
             assert!(is_holder(&holder), "{holder}");
             assert!(
-                seen.insert((cow.area().to_owned(), holder.clone())),
+                seen.insert((cow.area(), holder.clone())),
                 "{holder} twice in {}",
                 cow.area()
             );
@@ -351,7 +351,7 @@ mod tests {
         assert_eq!(plain.len(), 5);
         let kakariko: Vec<&Cow> = cows
             .iter()
-            .filter(|c| c.area() == map::KAKARIKO_VILLAGE)
+            .filter(|c| c.area() == *area::KAKARIKO_VILLAGE)
             .collect();
         let [kakariko] = kakariko[..] else {
             panic!("{} cows in Kakariko", kakariko.len())

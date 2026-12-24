@@ -3,7 +3,7 @@
 
 use super::{BOSS, KeyMode, KeyModes, KeyPlace, SMALL, boss_copy, ring};
 use crate::holders::silver;
-use crate::known::ItemName;
+use crate::known::{AreaName, ItemName};
 use crate::names::Names;
 
 /// The key `item` copies and whose it is.
@@ -52,11 +52,11 @@ const BOSS_TEXT: CopyText = [
 ];
 
 /// A ring's, small key's or boss key copy's name, after its dungeon's:
-/// `area` names one by its id. The ring copy is a single small key where
+/// `area` gives one. The ring copy is a single small key where
 /// its dungeon's keys come one at a time.
 pub fn copy_name(
     item: &ItemName,
-    area: impl Fn(&str) -> String,
+    area: impl Fn(&AreaName) -> String,
     modes: &KeyModes,
 ) -> Option<String> {
     if let Some(name) = super::maps::copy_name(item, &area) {
@@ -66,13 +66,13 @@ pub fn copy_name(
         return Some(name);
     }
     let (place, english) = english_name(item, modes)?;
-    Some(english.replace("{}", &area(place.name())))
+    Some(english.replace("{}", &area(&place.area())))
 }
 
 /// `item`'s name: a key's or another dungeon item's copy by its dungeon
 /// ([`copy_name`]), any other item as the game's text has it.
 pub fn name_of(names: &Names, item: &ItemName, modes: &KeyModes) -> String {
-    copy_name(item, |id| names.area(id), modes).unwrap_or_else(|| names.item(item))
+    copy_name(item, |a| names.area(a), modes).unwrap_or_else(|| names.item(item))
 }
 
 #[cfg(test)]
@@ -85,7 +85,7 @@ mod tests {
 
     #[test]
     fn a_copy_is_named_after_its_dungeon() {
-        let area = |id: &str| format!("<{id}>");
+        let area = |a: &AreaName| format!("<{a}>");
         let forest = Dungeon::ForestTemple;
         let named = |a: ItemName| copy_name(&a, area, &KeyModes::fixed(DungeonKeys::Rings));
         assert_eq!(

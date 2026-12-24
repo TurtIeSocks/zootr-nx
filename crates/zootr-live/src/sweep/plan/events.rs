@@ -12,7 +12,7 @@ use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, Gift, How};
 use zootr_game::known::{
-    ActorName, FlowName, ItemName, MapName, Name, actor, field, flag, flow, item, scene,
+    ActorName, AreaName, FlowName, ItemName, MapName, Name, actor, field, flag, flow, item, scene,
 };
 use zootr_game::placed::{self, Pose};
 use zootr_game::warp::{self, Side};
@@ -281,7 +281,11 @@ impl Planner<'_> {
     }
 
     /// The map that places `giver` in `area`, and where.
-    pub(super) fn giver(&mut self, giver: &str, area: &str) -> Result<Option<(MapName, Pose)>> {
+    pub(super) fn giver(
+        &mut self,
+        giver: &str,
+        area: &AreaName,
+    ) -> Result<Option<(MapName, Pose)>> {
         let placed = placed::placements(self.romfs, giver)?;
         let maps = self.maps(area)?;
         let here = placed.into_iter().find(|(map, _)| maps.contains_key(map));
@@ -323,7 +327,7 @@ impl Planner<'_> {
     /// the sensor area of its request actor nearest that actor.
     pub(super) fn step_in(
         &mut self,
-        area: &str,
+        area: &AreaName,
         map: &MapName,
         event: &str,
     ) -> Result<Option<[f32; 3]>> {

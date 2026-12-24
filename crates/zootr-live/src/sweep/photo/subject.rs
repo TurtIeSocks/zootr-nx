@@ -15,9 +15,10 @@ use crate::sweep::plan::{Planned, Steps, Trigger};
 use crate::sweep::spot::presets;
 use zootr_derive::nav::kinds;
 use zootr_edits::cows;
-use zootr_game::known::MapName;
+use zootr_game::known::{AreaName, MapName};
 use zootr_game::placed;
 use zootr_game::warp::Side;
+use zootr_logic::shape::cached;
 use zootr_seed::ledger::Why;
 
 /// The run's photo lines, one per check.
@@ -151,14 +152,13 @@ pub fn subjects(romfs: &Romfs, area: Option<&str>, hashes: &[u64]) -> Result<Vec
         .filter(|r| matches!(r.left_out, None | Some(Why::Eie { .. })))
         .filter(|r| area.is_none_or(|a| r.area == a))
         .filter(|r| hashes.is_empty() || hashes.contains(&r.hash));
-    let mut poses = HashMap::new();
+    let mut areas = HashMap::new();
     let mut out = Vec::new();
     for r in rows {
-        if !poses.contains_key(&r.area) {
-            poses.insert(r.area.clone(), placed::poses_in(romfs, &r.area)?);
-        }
+        let area = AreaName::of(&r.area);
+        let poses = cached(&mut areas, area, || placed::poses_in(romfs, &area))?;
         let child = first_age(r.logic.iter().map(|n| n.era.as_str()));
-        let maps = (poses[&r.area].iter())
+        let maps = (poses.iter())
             .filter(|(_, placed)| placed.contains_key(&r.hash))
             .map(|(map, _)| *map);
         let placed = map_for(maps, child).map(|m| (m, Spot::Placed(r.hash)));

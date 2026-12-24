@@ -14,7 +14,7 @@ use crate::dungeon::Dungeon;
 use crate::gamedata::{GameData, got_flag, got_key, has_got_flag, held_in, stock_keys};
 use crate::grid::{CHECKS_ONLY, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys::{self, KeyPlace};
-use crate::known::{ItemName, field, item};
+use crate::known::{AreaName, ItemName, field, item};
 use crate::made::Wanted;
 use crate::savefile::{Change, in_save};
 
@@ -81,7 +81,8 @@ struct Kept {
 /// Every cell of every row, in order. A dungeon has an item when one of its
 /// vanilla chests holds it. The Fortress has its keys alone.
 fn kept(found: &[ItemCheck]) -> Vec<Kept> {
-    let has = |area: &str, item: &ItemName| found.iter().any(|c| c.area == area && c.item == item);
+    let has =
+        |area: AreaName, item: &ItemName| found.iter().any(|c| c.area == area && c.item == item);
     let dungeons = (Dungeon::ALL.iter()).map(|&d| (d.into(), (d.label(), d.short())));
     let rows = dungeons.chain([(KeyPlace::Fortress, FORTRESS)]);
     rows.flat_map(|(place, (name, short))| {
@@ -90,7 +91,7 @@ fn kept(found: &[ItemCheck]) -> Vec<Kept> {
             .map(move |(i, (field, item, what))| {
                 let here = match place {
                     KeyPlace::Fortress => i == 0,
-                    KeyPlace::Dungeon(d) => has(d.name(), item),
+                    KeyPlace::Dungeon(d) => has(d.area(), item),
                 };
                 Kept {
                     label: format!("{name} {what}"),
@@ -370,7 +371,7 @@ pub fn kept_as<'a>(gd: &GameData, actor: &'a ItemName) -> &'a ItemName {
 pub(super) mod tests {
     use super::*;
     use crate::gamedata::stock;
-    use crate::known::{ItemName, MapName, item, map};
+    use crate::known::{area, map};
 
     /// Keys as if every actor were its own hash.
     pub(super) fn inventory() -> Inventory {
@@ -378,7 +379,7 @@ pub(super) mod tests {
     }
 
     /// `inventory`, with the dungeons that have the `(area, item)`s.
-    pub(super) fn inventory_of(has: &[(&MapName, &ItemName)]) -> Inventory {
+    pub(super) fn inventory_of(has: &[(&AreaName, &ItemName)]) -> Inventory {
         let keys = actors().map(|a| (a, murmur3(a))).collect();
         let found: Vec<_> = (has.iter())
             .map(|&(area, item)| {
@@ -473,13 +474,13 @@ pub(super) mod tests {
     }
 
     /// Forest has all four, the Deku Tree a map and a compass.
-    const HAS: [(&MapName, &ItemName); 6] = [
-        (map::FOREST_TEMPLE, keys::SMALL),
-        (map::FOREST_TEMPLE, keys::BOSS),
-        (map::FOREST_TEMPLE, item::DUNGEON_MAP),
-        (map::FOREST_TEMPLE, item::DUNGEON_COMPASS),
-        (map::INSIDE_THE_DEKU_TREE, item::DUNGEON_MAP),
-        (map::INSIDE_THE_DEKU_TREE, item::DUNGEON_COMPASS),
+    const HAS: [(&AreaName, &ItemName); 6] = [
+        (area::FOREST_TEMPLE, keys::SMALL),
+        (area::FOREST_TEMPLE, keys::BOSS),
+        (area::FOREST_TEMPLE, item::DUNGEON_MAP),
+        (area::FOREST_TEMPLE, item::DUNGEON_COMPASS),
+        (area::INSIDE_THE_DEKU_TREE, item::DUNGEON_MAP),
+        (area::INSIDE_THE_DEKU_TREE, item::DUNGEON_COMPASS),
     ];
 
     #[test]

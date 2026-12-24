@@ -15,7 +15,7 @@ use crate::checks::banc_area;
 use crate::dungeon::Dungeon;
 use crate::generate::Spot;
 use crate::gifts::first_of;
-use crate::known::{FlowName, MapName, actor, map, scene};
+use crate::known::{AreaName, FlowName, MapName, actor, map, scene};
 use zootr_logic::shape::cached;
 
 /// Each dungeon map's floors: the base game's, not the DLC's copy.
@@ -152,7 +152,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
     let ways = ways_in(romfs)?;
     let mut out = Vec::new();
     for (area, spots) in by_area {
-        let maps: Vec<_> = (crate::placed::poses_in(romfs, area)?.into_iter())
+        let maps: Vec<_> = (crate::placed::poses_in(romfs, &AreaName::of(area))?.into_iter())
             .map(|(map, poses)| (MapName::of(crate::world::plain_map(&map)), poses))
             .collect();
         let mut pinned = HashSet::new();
@@ -317,7 +317,7 @@ pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
                 .unwrap_or_default()
                 .to_owned(),
             hash: c.hash,
-            area: c.area,
+            area: c.area.to_string(),
             ..Spot::default()
         })
         .collect())
@@ -606,7 +606,6 @@ mod tests {
             .filter(|p| p.label.is_none())
             .count();
         assert_eq!(unnamed, 0);
-        use crate::known::map;
         let in_map = |m: &str| -> BTreeSet<&str> {
             (stones.iter())
                 .filter(|s| s.map == m)
@@ -690,7 +689,7 @@ mod tests {
             return;
         };
         needs_names!();
-        use crate::known::map;
+        use crate::known::area;
         let game = Path::new(crate::game::DEV_DUMP);
         let chest = (crate::check_names::all().iter())
             .find(|(_, n)| **n == "Dream World Boss Rush Chest 1")
@@ -698,7 +697,7 @@ mod tests {
             .unwrap();
         let spot = Spot {
             hash: chest,
-            area: map::DREAM_WORLD.to_string(),
+            area: area::DREAM_WORLD.to_string(),
             ..Spot::default()
         };
         let pins = pins_on(&romfs, &dungeon_floors(&romfs, game).unwrap(), &[spot]).unwrap();
@@ -733,7 +732,6 @@ mod tests {
         let links = super::super::links::links(&romfs, &floors, &regions).unwrap();
         let doors = doors(&links);
         // The Deku Tree's door stands in both ages' Kokiri Forest.
-        use crate::known::map;
         let deku: Vec<&str> = (doors.iter())
             .filter(|d| d.dungeon == map::INSIDE_THE_DEKU_TREE.get())
             .map(|d| d.map.as_str())

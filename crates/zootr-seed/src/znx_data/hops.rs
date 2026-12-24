@@ -3,13 +3,14 @@
 //! each enters over this seed's exits, shuffled entrances included. One
 //! way: some exits are (the Wasteland's to Hyrule Field).
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
 use zootr_hook::ui::znx::{self, FAR};
 
-use crate::entrances::{Entrances, Table, folder};
+use crate::entrances::{Entrances, Table, shared_area};
+use crate::known::AreaName;
 use crate::world::Era;
 use crate::{checks, placed};
 
@@ -18,14 +19,14 @@ use crate::{checks, placed};
 pub fn lines(
     romfs: &Romfs,
     entrances: &Entrances,
-    area_of: &HashMap<String, usize>,
+    area_of: &HashMap<AreaName, usize>,
     areas: usize,
 ) -> Result<[String; 2]> {
     let mut maps = BTreeSet::new();
     for rel in checks::banc_files(romfs)? {
         let map = placed::map_of(&rel);
         // Its folder, not its name: Ganon's last maps are filed under his castle.
-        if let Some(&a) = checks::banc_area(&rel).and_then(|f| area_of.get(f)) {
+        if let Some(&a) = checks::banc_area(&rel).and_then(|f| area_of.get(&AreaName::of(f))) {
             maps.insert((zootr_hook::fnv(map.as_bytes()), a));
         }
     }
@@ -33,14 +34,14 @@ pub fn lines(
     let table = Table::read(romfs)?;
     // Each age's own: a child at the Gerudo Valley's gate is sent back to
     // Hyrule Field, where an adult walks on into the fortress.
-    let mut edges: Vec<(&str, &str)> = vec![];
+    let mut edges: Vec<(AreaName, AreaName)> = vec![];
     for exit in table.exits() {
         for to in entrances.targets(&exit.id) {
             let Some(to) = table.index(to).map(|i| table.exit(i)) else {
                 continue;
             };
             for era in Era::BOTH {
-                let lands = to.lands_at(era, era).map(|(map, _)| folder(map.get()));
+                let lands = to.lands_at(era, era).map(|(map, _)| shared_area(&map));
                 edges.extend(lands.map(|to| (exit.door(era).0, to)));
             }
         }
@@ -57,21 +58,21 @@ pub fn lines(
 /// with no area (a cave, a house without checks) is walked through for
 /// free. [`FAR`] where no way leads.
 fn hops(
-    edges: &[(&str, &str)],
-    area: &dyn Fn(&str) -> Option<usize>,
+    edges: &[(AreaName, AreaName)],
+    area: &dyn Fn(&AreaName) -> Option<usize>,
     areas: usize,
 ) -> Vec<Vec<u8>> {
-    let mut next: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    let mut next: HashMap<AreaName, Vec<AreaName>> = HashMap::new();
     for &(from, to) in edges {
         next.entry(from).or_default().push(to);
     }
-    let folders: BTreeSet<&str> = edges.iter().flat_map(|&(a, b)| [a, b]).collect();
+    let folders: BTreeSet<AreaName> = edges.iter().flat_map(|&(a, b)| [a, b]).collect();
     (0..areas)
         .map(|from| {
             // A 0-1 search over (folder, the last area walked into).
-            let mut best: HashMap<(&str, usize), u8> = HashMap::new();
+            let mut best: HashMap<(AreaName, usize), u8> = HashMap::new();
             let mut queue = VecDeque::new();
-            for &f in folders.iter().filter(|&&f| area(f) == Some(from)) {
+            for &f in folders.iter().filter(|f| area(f) == Some(from)) {
                 best.insert((f, from), 0);
                 queue.push_back((f, from, 0));
             }
@@ -79,8 +80,8 @@ fn hops(
                 if best.get(&(f, last)).is_some_and(|&b| b < d) {
                     continue;
                 }
-                for &to in next.get(f).into_iter().flatten() {
-                    let (now, cost) = match area(to) {
+                for &to in next.get(&f).into_iter().flatten() {
+                    let (now, cost) = match area(&to) {
                         Some(a) if a != last => (a, 1),
                         _ => (last, 0),
                     };
@@ -107,7 +108,7 @@ fn hops(
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::MapName;
+    use crate::known::{MapName, area, map};
     use zootr_hook::ui::znx::{hops as read, map_area};
 
     #[test]
@@ -115,16 +116,9 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let forest = crate::known::map::KOKIRI_FOREST_CHILD.get();
-        let area_of = HashMap::from([
-            (folder(forest).to_string(), 0),
-            (
-                folder(crate::known::map::LOST_WOOD_CHILD.get()).to_string(),
-                1,
-            ),
-        ]);
+        let area_of = HashMap::from([(*area::KOKIRI_FOREST, 0), (*area::LOST_WOOD, 1)]);
         let [maps, hops] = lines(&romfs, &Entrances::default(), &area_of, 2).unwrap();
-        let hash = zootr_hook::fnv(forest.as_bytes());
+        let hash = zootr_hook::fnv(map::KOKIRI_FOREST_CHILD.as_bytes());
         assert_eq!(map_area(maps.as_bytes(), hash), Some(0));
         assert_eq!(read(hops.as_bytes(), 2, 0, 1), 1);
     }
@@ -135,7 +129,7 @@ mod tests {
             return;
         };
         use crate::known::map::*;
-        let area_of = HashMap::from([(GANON_CASTLE.to_string(), 0), (DREAM_WORLD.to_string(), 1)]);
+        let area_of = HashMap::from([(*area::GANON_CASTLE, 0), (*area::DREAM_WORLD, 1)]);
         let [maps, _] = lines(&romfs, &Entrances::default(), &area_of, 2).unwrap();
         let area = |map: &MapName| map_area(maps.as_bytes(), zootr_hook::fnv(map.as_bytes()));
         for map in [GANON_CASTLE, CRUMBLING_GANON_CASTLE, FINAL_BATTLE_FIELD] {
@@ -164,8 +158,8 @@ mod tests {
             GERUDO_FORTRESS_ADULT,
             HOUNTED_WASTELAND_ADULT,
         ];
-        let area_of: HashMap<String, usize> = (route.iter().enumerate())
-            .map(|(a, map)| (folder(map.get()).to_string(), a))
+        let area_of: HashMap<AreaName, usize> = (route.iter().enumerate())
+            .map(|(a, map)| (shared_area(map), a))
             .collect();
         let [_, hops] = lines(&romfs, &Entrances::default(), &area_of, 4).unwrap();
         let from_field: Vec<u8> = (0..4).map(|b| read(hops.as_bytes(), 4, 0, b)).collect();
@@ -184,8 +178,9 @@ mod tests {
             ("FakeWoods", "FakeCave"),
             ("FakeCave", "FakeHill"),
             ("FakeWoods", "FakeLake"),
-        ];
-        let area = |f: &str| match f {
+        ]
+        .map(|(from, to)| (AreaName::of(from), AreaName::of(to)));
+        let area = |f: &AreaName| match f.get() {
             "FakeHill" | "FakeHouse" => Some(0),
             "FakeWoods" => Some(1),
             "FakeLake" => Some(2),
