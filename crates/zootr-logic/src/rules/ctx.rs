@@ -274,6 +274,7 @@ impl Ctx {
 #[cfg(test)]
 mod tests {
     use super::super::Have;
+    use super::super::tests::gift_of;
     use super::*;
     use crate::vocab::Item;
 
@@ -282,10 +283,8 @@ mod tests {
     #[test]
     fn a_wallet_word_pays_the_dearest_great_fairy() {
         needs_names!();
-        let nayru = crate::holders::gifts::GIFTS
-            .iter()
-            .find(|g| g.giver == "Great Fairy of Nayru");
-        let rupees = crate::holders::gifts::offering(nayru.unwrap().hash()).unwrap();
+        let nayru = gift_of("Great Fairy of Nayru");
+        let rupees = crate::holders::gifts::offering(nayru.hash()).unwrap();
         let ctx = Ctx {
             progressive: true,
             ..Ctx::for_checks()

@@ -201,7 +201,7 @@ mod tests {
     }
 
     /// The gift `giver` hands over.
-    fn gift_of(giver: &str) -> &'static gifts::Gift {
+    pub(super) fn gift_of(giver: &str) -> &'static gifts::Gift {
         (gifts::GIFTS.iter().find(|g| g.giver == giver))
             .unwrap_or_else(|| panic!("no gift of {giver}"))
     }
