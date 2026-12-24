@@ -1,6 +1,6 @@
 //! A map's collision meshes as the game's collision filter sorts them.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -9,7 +9,6 @@ use ounce_formats::vec3::{add, bounds, cross, dot, flat_area, length, normalized
 use ounce_romfs::Romfs;
 
 use super::formats::print_types;
-use super::tally;
 use zootr_derive::nav::filter::Filter;
 use zootr_derive::nav::mesh::{self, MeshUse};
 use zootr_game::checks::xyz;
@@ -192,25 +191,21 @@ pub fn collision(
     super::map_files(romfs, map)?;
     let placed = placed::placements_in(romfs, map)?;
     let filter = Filter::get(romfs)?;
-    let mut uses: BTreeMap<&str, (usize, Vec<MeshUse>)> = BTreeMap::new();
-    for p in &placed {
-        tally(&mut uses, &p.name, || {
-            mesh::mesh_names(romfs, filter, &p.name)
-        })?;
-    }
+    let uses = mesh::uses(romfs, filter, &placed)?;
     if under {
         return floors_under(romfs, game, map, &placed, &uses);
     }
-    let wanted: HashSet<&str> = (uses.values().flat_map(|(_, u)| u))
-        .map(|u| u.name.as_str())
-        .collect();
-    let meshes = mesh::meshes(romfs, game, &wanted)?;
+    let meshes = mesh::meshes(romfs, game, &uses)?;
     if let Some(at) = at {
         let walls = mesh::walls(romfs, game, map, &placed)?;
         return triangles_at(filter, &placed, &uses, &meshes, &walls, at, near);
     }
-    for (actor, (count, uses)) in uses.iter().filter(|(_, (_, u))| !u.is_empty()) {
-        for u in uses {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for p in &placed {
+        *counts.entry(&p.name).or_default() += 1;
+    }
+    for (actor, count) in &counts {
+        for u in &uses[actor] {
             let Some(m) = meshes.get(&u.name) else {
                 println!("{count:>4} {actor} {} missing", u.name);
                 continue;
@@ -261,12 +256,12 @@ fn floors_under(
     game: &Path,
     map: &str,
     placed: &[placed::Placement],
-    uses: &BTreeMap<&str, (usize, Vec<MeshUse>)>,
+    uses: &HashMap<&str, Vec<MeshUse>>,
 ) -> Result<()> {
     let walls = mesh::walls(romfs, game, map, placed)?;
     let stands = |p: &&placed::Placement| {
         let held = p.name.starts_with("Obj_") && zootr_derive::nav::kinds::is_chest_or_pot(&p.name);
-        uses[p.name.as_str()].1.is_empty()
+        uses[p.name.as_str()].is_empty()
             && (held || p.name == zootr_game::known::actor::START_POS.get())
     };
     let ring = [(0.0, 0.0)].into_iter().chain((0..8).flat_map(|i| {
@@ -301,15 +296,15 @@ fn floors_under(
 fn triangles_at(
     filter: &Filter,
     placed: &[placed::Placement],
-    uses: &BTreeMap<&str, (usize, Vec<MeshUse>)>,
-    meshes: &std::collections::HashMap<String, ounce_formats::ShapeMesh>,
+    uses: &HashMap<&str, Vec<MeshUse>>,
+    meshes: &HashMap<String, ShapeMesh>,
     walls: &mesh::Walls,
     [x, y, z]: [f32; 3],
     near: Option<f32>,
 ) -> Result<()> {
     let mut found = vec![];
     for p in placed {
-        for u in &uses[p.name.as_str()].1 {
+        for u in &uses[p.name.as_str()] {
             let Some(m) = meshes.get(&u.name) else {
                 continue;
             };

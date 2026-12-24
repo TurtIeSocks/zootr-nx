@@ -51,14 +51,8 @@ impl Floors {
     /// stand on, by a material that meets Link on foot.
     fn of(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Self> {
         let filter = Filter::get(romfs)?;
-        let mut uses = HashMap::new();
-        for p in placed {
-            if !uses.contains_key(p.name.as_str()) {
-                uses.insert(p.name.as_str(), mesh::mesh_names(romfs, filter, &p.name)?);
-            }
-        }
-        let wanted: HashSet<&str> = uses.values().flatten().map(|u| u.name.as_str()).collect();
-        let meshes = mesh::meshes(romfs, game, &wanted)?;
+        let uses = mesh::uses(romfs, filter, placed)?;
+        let meshes = mesh::meshes(romfs, game, &uses)?;
         let solid = (uses.iter())
             .filter(|(_, u)| u.iter().any(|u| !u.air))
             .map(|(name, _)| (*name).to_owned())

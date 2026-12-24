@@ -326,13 +326,9 @@ impl Walls {
 /// The collision meshes placed in a level, from one walk of the dump.
 pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Result<Walls> {
     let filter = Filter::get(romfs)?;
-    let mut names: HashMap<&str, Vec<MeshUse>> = HashMap::new();
-    for p in placed {
-        cached(&mut names, &p.name, || mesh_names(romfs, filter, &p.name))?;
-    }
-    let wanted: HashSet<&str> = names.values().flatten().map(|u| u.name.as_str()).collect();
+    let names = uses(romfs, filter, placed)?;
     let mut walls = Walls::default();
-    let meshes = meshes(romfs, game, &wanted)?;
+    let meshes = meshes(romfs, game, &names)?;
     for p in placed {
         if names[p.name.as_str()]
             .iter()
@@ -392,12 +388,26 @@ fn bog_materials(filter: &Filter, mesh: &ShapeMesh) -> Vec<u16> {
         .collect()
 }
 
-/// The meshes named in `wanted`, by name, from one walk of the dump.
+/// The meshes of each actor in `placed`, by the actor's name.
+pub fn uses<'a>(
+    romfs: &Romfs,
+    filter: &Filter,
+    placed: &'a [Placement],
+) -> Result<HashMap<&'a str, Vec<MeshUse>>> {
+    let mut uses = HashMap::new();
+    for p in placed {
+        cached(&mut uses, &p.name, || mesh_names(romfs, filter, &p.name))?;
+    }
+    Ok(uses)
+}
+
+/// The meshes `uses` names, by name, from one walk of the dump.
 pub fn meshes(
     romfs: &Romfs,
     game: &Path,
-    wanted: &HashSet<&str>,
+    uses: &HashMap<&str, Vec<MeshUse>>,
 ) -> Result<HashMap<String, ShapeMesh>> {
+    let wanted: HashSet<&str> = uses.values().flatten().map(|u| u.name.as_str()).collect();
     let mut meshes = HashMap::new();
     if wanted.is_empty() {
         return Ok(meshes);
@@ -593,12 +603,9 @@ mod tests {
         let both: Vec<_> = ridable.intersection(&unridable).collect();
         assert!(!both.is_empty(), "no mesh splits by material");
         let filter = Filter::get(&romfs).unwrap();
-        let uses: Vec<MeshUse> = (placed.iter())
-            .flat_map(|p| mesh_names(&romfs, filter, &p.name).unwrap())
-            .collect();
-        let wanted: HashSet<&str> = uses.iter().map(|u| u.name.as_str()).collect();
-        let meshes = meshes(&romfs, game, &wanted).unwrap();
-        let untouched: Vec<&str> = (uses.iter())
+        let uses = uses(&romfs, filter, &placed).unwrap();
+        let meshes = meshes(&romfs, game, &uses).unwrap();
+        let untouched: Vec<&str> = (uses.values().flatten())
             .filter(|u| {
                 meshes
                     .get(&u.name)
