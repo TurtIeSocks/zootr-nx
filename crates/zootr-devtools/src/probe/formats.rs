@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Tagfile, paths};
 use ounce_romfs::{ActorPack, PACKS, Romfs, pack_file};
 use roead::sarc::Sarc;
@@ -267,14 +267,23 @@ pub(super) fn strings(data: &[u8]) -> Vec<String> {
 }
 
 /// Hands `f` each file whose path contains `pattern`, decompressed, or each
-/// member in its place when it's a SARC archive, marked as one.
+/// member in its place when it's a SARC archive, marked as one. A pattern
+/// no path has is refused.
 pub(super) fn unpacked(
     romfs: &Romfs,
     game: &Path,
     pattern: &str,
     f: impl FnMut(&str, &[u8], bool) -> Result<()>,
 ) -> Result<()> {
-    zootr_game::game::unpacked_where(romfs, game, |p| p.contains(pattern), f)
+    let hit = std::cell::Cell::new(false);
+    let keep = |p: &str| {
+        let keep = p.contains(pattern);
+        hit.set(hit.get() || keep);
+        keep
+    };
+    zootr_game::game::unpacked_where(romfs, game, keep, f)?;
+    ensure!(hit.get(), "no file in the dump has {pattern} in its path");
+    Ok(())
 }
 
 pub(super) fn grep(romfs: &Romfs, game: &Path, needle: &str, path: &str) -> Result<()> {
@@ -407,16 +416,20 @@ pub(super) fn names(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
 }
 
 pub(super) fn rsdb(romfs: &Romfs, game: &Path, table: &str, pattern: &str) -> Result<()> {
+    let mut found = false;
     unpacked(romfs, game, &format!("RSDB/{table}."), |_, data, _| {
         let doc = ounce_formats::BymlDoc::parse(data)?;
         for row in doc.root.as_array()? {
             let name = row.as_map()?.get("__RowId").map(scalar).unwrap_or_default();
             if name.contains(pattern) {
                 println!("{name} {}", show(row));
+                found = true;
             }
         }
         Ok(())
-    })
+    })?;
+    ensure!(found, "no row of {table} has {pattern} in its id");
+    Ok(())
 }
 
 pub(super) fn tags(romfs: &Romfs, game: &Path, actors: &[String]) -> Result<()> {
@@ -531,5 +544,16 @@ mod tests {
         let failed = graph_failures(&romfs, &[bad], &Default::default());
         assert_eq!(failed.len(), 1, "{failed:?}");
         assert_eq!(failed[0].1, "Pack/Fake.pack.zs");
+    }
+
+    #[test]
+    fn a_path_or_row_pattern_that_matches_nothing_is_refused() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(zootr_game::game::DEV_DUMP);
+        assert!(unpacked(&romfs, game, "FakeNowhere/", |_, _, _| Ok(())).is_err());
+        assert!(rsdb(&romfs, game, "FakeTable", "").is_err());
+        assert!(rsdb(&romfs, game, "EventSetting", "FakeRow").is_err());
     }
 }

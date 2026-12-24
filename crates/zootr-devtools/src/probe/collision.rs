@@ -154,6 +154,7 @@ pub fn collision(
     at: Option<[f32; 3]>,
     near: Option<f32>,
 ) -> Result<()> {
+    super::map_files(romfs, map)?;
     let placed = placed::placements_in(romfs, map)?;
     let filter = Filter::get(romfs)?;
     let mut uses: BTreeMap<&str, (usize, Vec<MeshUse>)> = BTreeMap::new();
@@ -413,5 +414,14 @@ mod tests {
         assert_eq!(closest(&WALL, [1.0, 0.5, 0.5]), [0.0, 0.5, 0.5]);
         assert_eq!(closest(&WALL, [0.5, -1.0, -1.0]), [0.0, 0.0, 0.0]);
         assert_eq!(closest(&WALL, [0.0, -1.0, 1.0]), [0.0, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn a_map_that_matches_nothing_is_refused() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(zootr_game::game::DEV_DUMP);
+        assert!(collision(&romfs, game, "FakeMap", false, None, None).is_err());
     }
 }

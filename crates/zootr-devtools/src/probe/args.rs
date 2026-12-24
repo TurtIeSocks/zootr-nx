@@ -2,8 +2,9 @@
 
 use std::path::PathBuf;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Subcommand;
+use zootr_ids::dungeon::Dungeon;
 
 use super::{Filter, guard, map, stands, warp_spots};
 
@@ -348,7 +349,10 @@ pub enum Probe {
     Beans,
     /// Each block, statue and grave Link pushes in a derived dungeon (or one,
     /// by id), with its answer anchors, beside its room's links and checks.
-    Pushables { dungeon: Option<String> },
+    Pushables {
+        #[arg(value_parser = dungeon)]
+        dungeon: Option<Dungeon>,
+    },
     /// Map exits into or out of a node whose name contains this, any case:
     /// era, from, to, the flag that gates it (`-` for none, `!flag` while
     /// unset) and the rule file's need. Warp songs' pads are `StartPos`
@@ -796,6 +800,11 @@ pub enum Probe {
         #[arg(long, default_value = "")]
         logic: String,
     },
+}
+
+/// A dungeon by its id, like `fire-temple`.
+fn dungeon(arg: &str) -> Result<Dungeon> {
+    Dungeon::from_word(arg).with_context(|| format!("no dungeon {arg}"))
 }
 
 pub(super) fn point(arg: &str) -> Result<[f32; 3]> {

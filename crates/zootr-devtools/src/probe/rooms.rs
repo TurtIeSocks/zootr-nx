@@ -26,6 +26,7 @@ pub(super) fn rooms(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
 fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     use zootr_derive::map::room_links::{links, score, settled};
     let Some(found) = links(romfs, game, map)? else {
+        eprintln!("{map}: no links, with no drawn floors");
         return Ok(());
     };
     let rooms = zootr_seed::map::rooms::Lookup::of(romfs, game, map)?;
@@ -101,6 +102,7 @@ fn drawn(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     }
     let heights = zootr_seed::map::pins::dungeon_floors(romfs, game)?;
     let Some(heights) = heights.get(map) else {
+        eprintln!("{map}: no room test, with no floor heights");
         return Ok(());
     };
     let landed = game_rooms::landings(romfs, map, frame, &masks, heights)?;

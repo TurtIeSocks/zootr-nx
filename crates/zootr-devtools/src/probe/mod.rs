@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
@@ -283,7 +283,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::DoorEvents { filter, all } => door_events::doors(romfs, filter.as_deref(), all),
         Probe::Rails { map, hash } => rails::rails(romfs, &map, hash),
         Probe::Beans => beans::beans(romfs, game),
-        Probe::Pushables { dungeon } => pushables::pushables(romfs, dungeon.as_deref()),
+        Probe::Pushables { dungeon } => pushables::pushables(romfs, dungeon),
         Probe::Exits { node } => exits(romfs, &node),
         Probe::Calls {
             user,
@@ -392,6 +392,13 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             zootr_seed::ledger::print(&zootr_live::sweep::ledger::build(romfs)?, unknown)
         }
     }
+}
+
+/// `map`'s banc files, refused for a map the game doesn't have.
+fn map_files(romfs: &Romfs, map: &str) -> Result<Vec<String>> {
+    let files = zootr_game::placed::files_of(romfs, map)?;
+    ensure!(!files.is_empty(), "no map {map}");
+    Ok(files)
 }
 
 /// Counts one more `key` in `by`, making its value with `make` the first

@@ -44,10 +44,10 @@ struct Pushable {
 /// `in-the-way` or `-`), then that room's `link` (to, via, needs), `check`
 /// (hash, name, needs) and `flag` (hash, name, needs) rows. A pushable naming no room goes under
 /// `-`.
-pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
+pub fn pushables(romfs: &Romfs, only: Option<Dungeon>) -> Result<()> {
     let book = Book::load()?;
     let mut grabbed: HashMap<String, bool> = HashMap::new();
-    for &dungeon in (Dungeon::ALL.iter()).filter(|d| only.is_none_or(|id| d.word() == id)) {
+    for &dungeon in (Dungeon::ALL.iter()).filter(|d| only.is_none_or(|o| o == **d)) {
         let dir = folder(dungeon.name().get());
         if !place_of(&book.places, dungeon.name().get()).is_some_and(|p| p.derived) {
             continue;

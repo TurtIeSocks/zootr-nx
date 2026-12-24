@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
@@ -35,7 +35,11 @@ pub(super) fn shops(romfs: &Romfs, seed: u64) -> Result<()> {
 }
 
 pub(super) fn groups(romfs: &Romfs, file: &str, logic: &str) -> Result<()> {
-    for rel in banc_files(romfs)?.into_iter().filter(|r| r.contains(file)) {
+    let mut files = banc_files(romfs)?;
+    files.retain(|r| r.contains(file));
+    ensure!(!files.is_empty(), "no Banc file has {file} in its path");
+    let mut found = false;
+    for rel in files {
         let doc = load_banc(romfs, &rel)?;
         let Some(groups) = doc.root.as_map()?.get(&**field::AI_GROUPS) else {
             continue;
@@ -43,8 +47,16 @@ pub(super) fn groups(romfs: &Romfs, file: &str, logic: &str) -> Result<()> {
         for g in groups.as_array()? {
             if str_field(g, "Logic").is_some_and(|l| l.contains(logic)) {
                 println!("{rel} {}", show(g));
+                found = true;
             }
         }
+    }
+    if !found {
+        ensure!(
+            logic.is_empty(),
+            "no AI group's graph in those files contains {logic}"
+        );
+        eprintln!("no AI groups in those files");
     }
     Ok(())
 }
@@ -617,4 +629,19 @@ fn actor_names(romfs: &Romfs) -> Result<HashMap<u32, String>> {
     Ok((zootr_game::flags::pack_actors(romfs)?.into_iter())
         .map(|name| (murmur3(&name), name))
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_group_pattern_that_matches_nothing_is_refused() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        assert!(groups(&romfs, "FakeNowhere", "").is_err());
+        let map = zootr_game::known::map::INSIDE_THE_DEKU_TREE.get();
+        assert!(groups(&romfs, map, "FakeGraph").is_err());
+    }
 }
