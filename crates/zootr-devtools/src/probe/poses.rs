@@ -98,7 +98,13 @@ pub(super) fn bones(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
 }
 
 pub(super) fn bounds(romfs: &Romfs, game: &Path, path: &str, pose: Option<&[f32]>) -> Result<()> {
-    let pose = pose.map(|p| heights::frame([p[3]; 3], [p[0], p[1], p[2]], [0.0, p[4], 0.0]));
+    // The five numbers `--pose` takes.
+    let pose = match pose {
+        Some(&[x, y, z, scale, lift]) => {
+            Some(heights::frame([scale; 3], [x, y, z], [0.0, lift, 0.0]))
+        }
+        _ => None,
+    };
     unpacked(romfs, game, path, |path, data, _| {
         println!("{path}");
         if path.contains(".bntx") {

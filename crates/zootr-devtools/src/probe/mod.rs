@@ -160,7 +160,10 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             at,
             within,
             ..
-        } => water::water(romfs, game, &map, svg.map(|f| (f, at, within))),
+        } => {
+            let picture = svg.map(|svg| water::Draw { svg, at, within });
+            water::water(romfs, game, &map, picture)
+        }
         Probe::Shapes {
             map, cross: true, ..
         } => shapes::crossings(romfs, game, &map),
