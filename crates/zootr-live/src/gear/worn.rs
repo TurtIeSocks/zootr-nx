@@ -14,7 +14,7 @@ use zootr_game::saved::{BOOTS, BOOTS_ON, TUNIC};
 
 /// The word for Link's own boots: an item call of it takes off the pair he
 /// wears.
-pub const KOKIRI_BOOTS: &str = "kokiri-boots";
+pub(super) const KOKIRI_BOOTS: &str = "kokiri-boots";
 /// How an answer names Link's own boots.
 const OWN: &str = "Kokiri Boots";
 
@@ -23,14 +23,14 @@ pub(super) const PAIRS: [&ItemName; 2] =
     [item::ARMOR_ADULT_HEAVY_BOOT, item::ARMOR_ADULT_HOVER_BOOT];
 
 /// What Link wears that decides whether he sinks and breathes.
-pub struct Worn {
+struct Worn {
     /// The Iron Boots are on.
-    pub iron_boots: bool,
-    pub tunic: String,
+    iron_boots: bool,
+    tunic: String,
 }
 
 /// What Link wears now.
-pub fn worn<M: Memory>(dev: &Dev<M>) -> Result<Worn> {
+fn worn<M: Memory>(dev: &Dev<M>) -> Result<Worn> {
     Ok(Worn {
         iron_boots: iron(dev)?,
         tunic: dev.read(TUNIC)?,
@@ -85,7 +85,7 @@ pub(super) fn shown(worn: Option<ItemName>) -> &'static str {
 /// set but changes nothing. The tunic goes first: a give at the floor,
 /// boots on, can fail. The Zora Tunic stays on after, as nothing needs
 /// it off.
-pub fn toggles(sink: bool, worn: &Worn) -> Vec<&'static ItemName> {
+fn toggles(sink: bool, worn: &Worn) -> Vec<&'static ItemName> {
     let mut toggle = Vec::new();
     if sink && worn.tunic != **item::ARMOR_ADULT_ZORA {
         toggle.push(item::ARMOR_ADULT_ZORA);

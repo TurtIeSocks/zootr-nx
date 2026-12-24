@@ -27,7 +27,8 @@ mod names;
 mod worn;
 pub use names::{Refused, wieldable};
 use names::{already_on, check_held, spelled, weapons};
-pub use worn::{KOKIRI_BOOTS, iron, toggles, wear, worn};
+use worn::KOKIRI_BOOTS;
+pub use worn::{iron, wear};
 
 /// How long an [`item()`] call takes at most: the menu's walk to put it on,
 /// then an aim's turns and its shot's flight.
@@ -248,7 +249,7 @@ impl fmt::Display for Equipped {
 }
 
 /// What [`equip`] of `item` came to.
-pub fn equipped<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &ItemName) -> Result<Equipped> {
+fn equipped<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &ItemName) -> Result<Equipped> {
     let zr = match page(item) {
         Page::Items => Some(on_zr(dev, gd)?),
         Page::Equipment | Page::Collection => None,
@@ -301,7 +302,7 @@ fn tops(cells: &[Vec<&'static ItemName>], held: &[bool]) -> Vec<&'static ItemNam
 
 /// What Link holds that the menu puts on, each cell's top tier, read in
 /// one request.
-pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static ItemName>> {
+fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static ItemName>> {
     let key = zootr_game::gamedata::held_key(gd)?;
     let cells = zootr_edits::inventory::menu();
     let keys: Vec<_> = cells.iter().flatten().map(|a| key(a)).collect();
