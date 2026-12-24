@@ -400,9 +400,6 @@ impl Table {
             }
         }
         exits.sort_by(|a, b| a.0.id.cmp(&b.0.id));
-        if let Some(w) = exits.windows(2).find(|w| w[0].0.id == w[1].0.id) {
-            bail!("two exits named {}", w[0].0.id);
-        }
         // Pairs: each lands at the arrival point named after the other.
         let pairs: Vec<Option<usize>> = (exits.iter())
             .map(|(e, _)| {
