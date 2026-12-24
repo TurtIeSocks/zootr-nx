@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 use super::{BEAT, Sweeper};
 use crate::play::Input;
 use crate::sweep::judge::Judge;
-use crate::sweep::watch::{Other, lands_as, owned_as};
+use crate::sweep::watch::{Other, lands_as, owned_as, pouch_table};
 use zootr_game::known::ItemName;
 
 /// The longest leg of the square spiral [`search`] walks, in steps: each
@@ -47,8 +47,9 @@ fn search() -> impl Iterator<Item = &'static str> {
 /// The item of the one of `near` that `other`, an item landing beside the
 /// spot's own, is the get of.
 pub(super) fn neighbour(romfs: &Romfs, near: &[ItemName], other: &Other) -> Option<ItemName> {
+    let pouch = pouch_table(romfs).ok()?;
     (near.iter())
-        .find(|item| owned_as(romfs, item).is_ok_and(|names| lands_as(other, &names)))
+        .find(|item| owned_as(&pouch, item).is_ok_and(|names| lands_as(other, &names)))
         .copied()
 }
 

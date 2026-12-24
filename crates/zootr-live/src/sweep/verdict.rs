@@ -1,13 +1,14 @@
 //! How a spot went: its verdict and the evidence behind it.
 
+use std::fmt;
 use std::path::PathBuf;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::nav::act::Used;
 
 /// How a spot went.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "verdict", content = "why", rename_all = "snake_case")]
 pub enum Verdict {
     /// The dealt item landed and the event ended.
@@ -44,6 +45,18 @@ impl Verdict {
     /// Whether the game needs a restart before the next spot.
     pub fn broke(&self) -> bool {
         matches!(self, Verdict::Crash(_) | Verdict::Stall | Verdict::Bug(_))
+    }
+}
+
+/// The verdict as its row names it, then why, when it says.
+impl fmt::Display for Verdict {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let row = serde_json::to_value(self).map_err(|_| fmt::Error)?;
+        f.write_str(row["verdict"].as_str().ok_or(fmt::Error)?)?;
+        match row["why"].as_str() {
+            Some(why) if !why.is_empty() => write!(f, ": {why}"),
+            _ => Ok(()),
+        }
     }
 }
 

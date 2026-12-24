@@ -27,7 +27,8 @@ use self::hang::{Hang, Limits, Watched};
 use self::loads::Load;
 use self::report::row;
 use super::judge::Judge;
-use super::night::{self, Live, Night, Round, append};
+use super::night::{self, Live, Night, Round};
+use super::rows::append;
 use super::spot::teleport;
 use super::verdict::Verdict;
 use crate::dev::{self, Place};
@@ -295,7 +296,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         shots: &Path,
     ) -> Result<Go> {
         let trap = ITEMS[c.item_kind].name == grid::ICE_TRAP;
-        let outcome = report::outcome(&serde_json::to_value(verdict)?, trap);
+        let outcome = report::outcome(verdict, trap);
         let missed = match (&outcome, effects) {
             (report::Outcome::Pass, Some((checks, before))) => before
                 .and_then(|was| Ok(checks.missed(&was, &checks.read(&live.dev, self.gd)?)))

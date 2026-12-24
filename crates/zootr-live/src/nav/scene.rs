@@ -12,12 +12,14 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+use super::shove::LEVEL;
 use crate::around;
 use crate::dev::Dev;
 use crate::live::Memory;
 use zootr_derive::nav::graph::{DROP_MIN, FLOOR, LOOK, STEP_MIN, step_up};
 use zootr_derive::nav::kinds;
 use zootr_derive::nav::{clockwise, hour};
+use zootr_game::checks::xyz;
 use zootr_game::placed::Placement;
 
 /// How far from a border a placement may be and still name it.
@@ -25,8 +27,6 @@ const NAMES: f32 = 3.0;
 /// How near a thing's own spot a border is no wall in the way to it: a
 /// chest sits in a hole of the mesh, and a doorway is one too.
 const HOLE: f32 = 1.5;
-/// A height under this is level, and isn't said.
-const LEVEL: f32 = 0.5;
 
 /// A navmesh border by what lies past it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -157,7 +157,7 @@ pub fn scene(
             .iter()
             .any(|&(a, b)| crossing(link, at, a, b).is_some_and(|t| (1.0 - t) * length > HOLE))
     };
-    let things = around::near(placed.to_vec(), link, yaw, radius, false)
+    let things = around::near(placed, link, yaw, radius, false)
         .into_iter()
         .map(|n| Entry {
             hour: n.hour,
@@ -267,11 +267,11 @@ pub(crate) fn header(
     link: [f32; 3],
     on_mesh: bool,
 ) -> fmt::Result {
-    let [x, y, z] = link;
     let mesh = if on_mesh { "on" } else { "off" };
     write!(
         f,
-        "Link in {map} at {x:.1},{y:.1},{z:.1}, {mesh} the mesh, facing 12:00"
+        "Link in {map} at {}, {mesh} the mesh, facing 12:00",
+        xyz(link)
     )
 }
 
@@ -457,7 +457,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
+        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let map = map::KOKIRI_FOREST_CHILD;
         let mesh = zootr_derive::nav::load(&romfs, game, map).unwrap();
         let placed = placed::placements_in(&romfs, map).unwrap();
@@ -498,7 +498,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
+        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let mut said = String::new();
         for (map, link, radius) in SURVEYED {
             let level = zootr_derive::nav::kept::floored_off(&romfs, game, map, true).unwrap();

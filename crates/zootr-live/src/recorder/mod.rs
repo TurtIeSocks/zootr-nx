@@ -12,19 +12,16 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
-use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::live::{self, Baseline, Game, Poll};
 use zootr_game::gamedata::GameData;
+use zootr_game::logging::open;
 use zootr_game::savefile::{self, Change, Watcher};
 use zootr_services::config::Target;
 
 mod watch;
 pub use watch::{Next, Watch, decide};
-
-// The session log files, which are the logging module's to keep.
-pub use zootr_game::logging::{keep_newest, logs, open};
 
 /// Why a session ends when the game does.
 const CLOSED: &str = "the game closed";
@@ -323,11 +320,6 @@ fn why(e: &anyhow::Error) -> String {
     }
 }
 
-/// The game's GameData names, which take a while to gather.
-pub fn gamedata(romfs: &Romfs) -> Result<GameData> {
-    GameData::named(romfs)
-}
-
 type Rows = (Vec<Change>, Vec<u32>);
 
 /// Where a session's rows go, and what it's asked.
@@ -439,11 +431,43 @@ fn record<S: Fn(Event)>(
     }
 }
 
+/// A thread told to stop, and waited for, when this is dropped.
+struct Worker {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Worker {
+    /// Start `run`, which returns once the flag it's handed is set.
+    fn spawn(run: impl FnOnce(&AtomicBool) + Send + 'static) -> Self {
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = stop.clone();
+        let thread = std::thread::spawn(move || run(&flag));
+        Self {
+            stop,
+            thread: Some(thread),
+        }
+    }
+
+    /// The thread ended on its own.
+    fn finished(&self) -> bool {
+        self.thread.as_ref().is_none_or(JoinHandle::is_finished)
+    }
+}
+
+impl Drop for Worker {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
 /// A running session. Dropping it stops the session.
 pub struct Recorder {
     pub session: Session,
-    stop: Arc<AtomicBool>,
-    thread: Option<JoinHandle<()>>,
+    worker: Worker,
 }
 
 impl Recorder {
@@ -469,7 +493,6 @@ impl Recorder {
             unsaved: None,
             started: jiff::ZonedDateTime::now().strftime("%H:%M").to_string(),
         };
-        let stop = Arc::new(AtomicBool::new(false));
         let log = match open(logs, "live") {
             Ok((path, file)) => {
                 session.log = Some(path);
@@ -494,8 +517,8 @@ impl Recorder {
             save: source == Source::Saves,
             gd: gd.clone(),
         };
-        let (flag, target) = (stop.clone(), target.clone());
-        let thread = std::thread::spawn(move || match pick {
+        let target = target.clone();
+        let worker = Worker::spawn(move |stop| match pick {
             Pick::Live(mut poll) => {
                 let why = |e: anyhow::Error| {
                     if closing(|| target.running()) {
@@ -511,7 +534,7 @@ impl Recorder {
                     }
                     Ok(rows)
                 };
-                record(next, 1, &mut out, &flag, why);
+                record(next, 1, &mut out, stop, why);
             }
             Pick::Saves(dir) => {
                 let (mut watcher, mut closed) = (Watcher::default(), false);
@@ -526,28 +549,15 @@ impl Recorder {
                     let looked = watcher.look(&gd, &savefile::files(&dir)?, wanted);
                     Ok((looked.into_iter().flat_map(|(_, c)| c).collect(), vec![]))
                 };
-                record(next, SAVE_TICKS, &mut out, &flag, |e| format!("{e:#}"));
+                record(next, SAVE_TICKS, &mut out, stop, |e| format!("{e:#}"));
             }
         });
-        Self {
-            session,
-            stop,
-            thread: Some(thread),
-        }
+        Self { session, worker }
     }
 
     /// The session ended on its own.
     pub fn finished(&self) -> bool {
-        self.thread.as_ref().is_none_or(JoinHandle::is_finished)
-    }
-}
-
-impl Drop for Recorder {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        if let Some(t) = self.thread.take() {
-            let _ = t.join();
-        }
+        self.worker.finished()
     }
 }
 

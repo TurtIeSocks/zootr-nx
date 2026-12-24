@@ -11,6 +11,7 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use super::or_dash;
+use zootr_game::checks::xyz;
 use zootr_game::placed;
 
 #[derive(Subcommand)]
@@ -220,10 +221,7 @@ fn regions(romfs: &Romfs, map: &str) -> Result<()> {
         println!("{name} {size:.0} m2");
     }
     for c in &regions.crossings {
-        println!(
-            "{} -> {} at {:.1},{:.1},{:.1}",
-            c.from, c.to, c.at[0], c.at[1], c.at[2]
-        );
+        println!("{} -> {} at {}", c.from, c.to, xyz(c.at));
     }
     Ok(())
 }

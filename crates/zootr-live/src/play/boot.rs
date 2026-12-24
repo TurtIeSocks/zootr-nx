@@ -12,8 +12,8 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use super::{Boot, Input, Launch};
 use crate::dev::Dev;
 use crate::live::{self, Game};
-use crate::recorder;
 use zootr_edits::gifts;
+use zootr_game::logging;
 use zootr_services::boots;
 use zootr_services::build::{self, Status};
 use zootr_services::config::{Config, Target};
@@ -65,7 +65,7 @@ pub fn prepare(start: &Start, shelf: &Shelf, name: &str) -> Result<PathBuf> {
     }
     let runs = std::fs::read_dir(run.parent().context("a run has a folder")?)?;
     // An old run that won't go is no reason not to play.
-    if let Err(e) = recorder::keep_newest(runs.filter_map(|e| Some(e.ok()?.path())), shelf.keep) {
+    if let Err(e) = logging::keep_newest(runs.filter_map(|e| Some(e.ok()?.path())), shelf.keep) {
         log::warn!("clearing old runs: {e:#}");
     }
     Ok(save)
@@ -151,9 +151,10 @@ pub fn held(
         Ok(save)
     };
     let play = |input: &mut _, process: &mut _| {
+        let mut kept = None;
         into_play(
             input,
-            |since| by_memory(target, since),
+            |since| by_memory(target, &mut kept, since),
             (limit, LOOK),
             process,
         )?;
@@ -205,7 +206,8 @@ fn started(
     limit: Duration,
 ) -> Result<((), Option<u32>), Unbooted> {
     let launch = |input: &mut _| launched(input, target, save);
-    let look = |since| by_memory(target, since);
+    let mut kept = None;
+    let look = |since| by_memory(target, &mut kept, since);
     let play = |input: &mut _, process: &mut _| into_play(input, look, (limit, LOOK), process);
     sorted(input, launch, play)
 }
@@ -281,7 +283,7 @@ pub fn built(target: &Target) -> Result<()> {
 /// a start that never got there failed.
 fn into_play(
     input: &mut impl Input,
-    look: impl Fn(Duration) -> Result<Boot>,
+    mut look: impl FnMut(Duration) -> Result<Boot>,
     (limit, tick): (Duration, Duration),
     process: &mut Option<u32>,
 ) -> Result<()> {
@@ -329,21 +331,37 @@ fn into_play(
 /// menu opens (or [`TITLE`] after launch, when it can't be read), and play
 /// once a map is up with no load or event. An event after play (a new
 /// file's opening talk) counts as menus, so A presses through it. Fails for
-/// a game whose memory can never be read: its start would never end.
-fn by_memory(target: &Target, since: Duration) -> Result<Boot> {
+/// a game whose memory can never be read: its start would never end. The
+/// game once reached is `kept` for the next look, until a read of it fails.
+fn by_memory(target: &Target, kept: &mut Option<Dev<Game>>, since: Duration) -> Result<Boot> {
     let timed = || match since > TITLE {
         true => Boot::Menus,
         false => Boot::Starting,
     };
-    let dev = match Game::attach(target).and_then(Dev::new) {
-        Ok(dev) => dev,
-        Err(e) if live::never_attaches(&e) => return Err(e),
-        Err(_) => return Ok(timed()),
+    let dev = match kept.take() {
+        Some(dev) => dev,
+        None => match Game::attach(target).and_then(Dev::new) {
+            Ok(dev) => dev,
+            Err(e) if live::never_attaches(&e) => return Err(e),
+            Err(_) => return Ok(timed()),
+        },
     };
-    Ok(match dev.state() {
-        Ok(s) if !s.map.is_empty() && !s.loading && !s.event => Boot::Play,
-        _ if dev.title_open().unwrap_or(false) => Boot::Menus,
-        _ => timed(),
+    let state = dev.state();
+    if let Ok(s) = &state
+        && !s.map.is_empty()
+        && !s.loading
+        && !s.event
+    {
+        return Ok(Boot::Play);
+    }
+    let title = dev.title_open();
+    let menus = matches!(title, Ok(true));
+    if state.is_ok() && title.is_ok() {
+        *kept = Some(dev);
+    }
+    Ok(match menus {
+        true => Boot::Menus,
+        false => timed(),
     })
 }
 

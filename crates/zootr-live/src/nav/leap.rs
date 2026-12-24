@@ -17,14 +17,15 @@ use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::vec3::flat;
 use serde::Serialize;
 
-use super::trace::{Sample, Step, Traced, check_settle};
+use super::shove::LEVEL;
+use super::trace::{Sample, Traced, check_settle, save_trace};
 use crate::dev::Dev;
 use crate::live::Memory;
-use crate::play::{Input, stick};
+use crate::play::{Input, Line, stick};
 use zootr_derive::nav::{CLOCKWISE, eighths, flat_dir};
 
 /// How long a control line takes to reach Link over the bridge, in s
@@ -43,16 +44,11 @@ const PROBE: f32 = 0.2;
 const STOP: f32 = 0.5;
 /// A push that moves Link less than this, in m, says nothing of the camera.
 const MOVED: f32 = 0.1;
-/// A landing counts as on the far floor within this height of it, in m.
-const LEVEL: f32 = 0.5;
 /// How far back from X Link's run speed is read, in s.
 const PACE: f32 = 0.35;
 /// The jump is over at the first sample past its apex within this of
 /// the height X went in at, in m.
 const DOWN: f32 = 0.08;
-/// What the leap is saved as in its folder.
-const FILE: &str = "trace.json";
-
 /// What a leap did.
 #[derive(Debug, Serialize)]
 pub struct Leap {
@@ -124,7 +120,7 @@ fn aim(cam: f32, at: [f32; 3], to: [f32; 3]) -> (i32, String) {
 fn find_camera<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I) -> Result<f32> {
     for k in [0, 4] {
         let before = dev.link()?;
-        input.queue(&format!("{}~{PROBE}", stick(CLOCKWISE[k])))?;
+        input.queue(&Line::press(&stick(CLOCKWISE[k]), PROBE)?)?;
         sleep(Duration::from_secs_f32(PROBE + STOP));
         if let Some(cam) = camera(before, dev.link()?, k as i32) {
             return Ok(cam);
@@ -189,7 +185,7 @@ pub fn leap<M: Memory, I: Input>(
             });
             if due(ahead, pace, aim_past) {
                 let (_, way) = aim(cam, at, to);
-                input.queue(&format!("{way}+X~{JUMP}"))?;
+                input.queue(&Line::press(&format!("{way}+X"), JUMP)?)?;
                 (jumped, hold) = (Some(Sample { t, at }), t + JUMP);
             } else if t >= RUN {
                 samples.push(Sample { t, at });
@@ -202,7 +198,7 @@ pub fn leap<M: Memory, I: Input>(
                 cam = c;
             }
             let (k, way) = aim(cam, at, to);
-            input.queue(&format!("{way}~{CHUNK}"))?;
+            input.queue(&Line::press(&way, CHUNK)?)?;
             (hold, last) = (t + CHUNK, Some((k, at)));
         }
         samples.push(Sample { t, at });
@@ -211,12 +207,12 @@ pub fn leap<M: Memory, I: Input>(
         }
     }
     let run_secs = jumped.map_or(RUN, |j| j.t);
-    let steps = [
-        Step::Hold("toward TO".into(), run_secs.max(f32::EPSILON)),
-        Step::Hold("toward TO+X".into(), JUMP),
-        Step::Hold("toward TO".into(), STEER),
+    let steps = vec![
+        format!("toward TO~{}", run_secs.max(f32::EPSILON)),
+        format!("toward TO+X~{JUMP}"),
+        format!("toward TO~{STEER}"),
     ];
-    let traced = Traced::of(&steps, samples, vec![])?;
+    let traced = Traced::of(steps, samples, vec![])?;
     let width = flat(from, to);
     let made = jumped.is_some() && landed(to, width, along(from, dir, traced.end), traced.end);
     let went_past = jumped.map(|j| along(from, dir, j.at));
@@ -234,10 +230,7 @@ pub fn leap<M: Memory, I: Input>(
         traced,
     };
     if let Some(dir) = out {
-        std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
-        let file = dir.join(FILE);
-        std::fs::write(&file, serde_json::to_string_pretty(&went)?)
-            .with_context(|| format!("writing {}", file.display()))?;
+        save_trace(dir, &went)?;
     }
     Ok(went)
 }

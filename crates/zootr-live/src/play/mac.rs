@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail, ensure};
 
 use super::input::{QUIT, check_buttons, gone, stick};
-use super::{Closed, Input};
+use super::{Closed, Input, Line};
 use crate::live::{self, Deadline, OutOfTime};
 use zootr_game::platform;
 use zootr_services::config::{HARNESS, Target, with_save};
@@ -88,16 +88,6 @@ impl Mac {
         let window = crate::game_window::main_window(&pids)?.context("the game has no window")?;
         Ok(window.id.to_string())
     }
-}
-
-/// A control line pressing `buttons` (joined with `+`) for `ms`, or for
-/// the game's default when `None`.
-pub fn line(buttons: &str, ms: Option<u64>) -> Result<String> {
-    check_buttons(buttons)?;
-    Ok(match ms {
-        Some(ms) => format!("{buttons}~{}", ms as f64 / 1000.0),
-        None => buttons.into(),
-    })
 }
 
 /// The log a Mac app keeps beside the game's saves at `save`
@@ -192,11 +182,14 @@ impl Input for Mac {
     }
 
     fn press(&mut self, button: &str) -> Result<()> {
-        self.send(&line(button, None)?)
+        check_buttons(button)?;
+        self.send(button)
     }
 
     fn hold(&mut self, button: &str, ms: u64) -> Result<()> {
-        self.send(&line(button, Some(ms))?)?;
+        check_buttons(button)?;
+        let buttons = button.into();
+        self.send(&Line::Press { buttons, ms }.to_string())?;
         let hold = Duration::from_millis(ms);
         match self.deadline.left()? {
             Some(left) if left < hold => {
@@ -226,7 +219,7 @@ impl Input for Mac {
         }
         let _ = std::fs::remove_file(to);
         let to = std::path::absolute(to)?;
-        self.send(&format!("shot {}", to.display()))?;
+        self.queue(&Line::Shot(to.clone()))?;
         let start = Instant::now();
         // The game may still be writing the file when it appears.
         let mut size = None;
@@ -247,8 +240,8 @@ impl Input for Mac {
         }
     }
 
-    fn queue(&mut self, line: &str) -> Result<()> {
-        self.send(line)
+    fn queue(&mut self, line: &Line) -> Result<()> {
+        self.send(&line.to_string())
     }
 
     fn dump(&mut self) -> Result<()> {

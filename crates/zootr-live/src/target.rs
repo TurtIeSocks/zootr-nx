@@ -16,6 +16,7 @@ use crate::live::Memory;
 use crate::live::actors::{Actor, Hidden};
 use crate::nav::here;
 use zootr_derive::nav::{Level, kinds};
+use zootr_game::checks::xyz;
 use zootr_game::nearest::MOST;
 use zootr_game::placed;
 use zootr_game::placed::{Placement, Pose};
@@ -252,8 +253,7 @@ impl fmt::Display for Match {
         if let Some(label) = &self.label {
             write!(f, " {label}")?;
         }
-        let [x, y, z] = self.at;
-        write!(f, " at {x:.1},{y:.1},{z:.1}")?;
+        write!(f, " at {}", xyz(self.at))?;
         match self.distance {
             Some(d) => write!(f, ", {d:.1} m away"),
             None => Ok(()),

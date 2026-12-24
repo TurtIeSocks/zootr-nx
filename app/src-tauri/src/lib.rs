@@ -17,7 +17,6 @@ use zootr_game::platform;
 use zootr_game::progress::{self, Run};
 use zootr_ids::settings::SettingDef;
 use zootr_ids::settings::favorites::{self, BuiltIn};
-use zootr_live::recorder;
 use zootr_seed::generate::{Door, RoundEvent, Spot, Start};
 use zootr_services::config::Config;
 use zootr_services::history::{self, History, View};
@@ -299,7 +298,7 @@ fn show(path: &Path) -> Res<()> {
 #[tauri::command]
 #[specta::specta]
 fn reveal_log(path: PathBuf) -> Res<()> {
-    if !path.starts_with(recorder::logs().map_err(text)?) {
+    if !path.starts_with(zootr_game::logging::logs().map_err(text)?) {
         return Err(format!("{} isn't a session log", path.display()));
     }
     show(&path)

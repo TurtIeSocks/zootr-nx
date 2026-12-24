@@ -9,7 +9,7 @@ use zootr_hook::layout::data::{Exp, GameData as Manager, Op, Table};
 use zootr_hook::layout::{At, InRows};
 use zootr_hook::switches::index;
 
-use super::{Memory, bools, inline, manager, sized};
+use super::{Memory, bools, inline, manager, map_pairs, sized};
 
 /// One op of a BoolExp's program: its kind, operand hash and value.
 pub type ExpOp = (u8, u32, u32);
@@ -21,10 +21,8 @@ pub fn exp_ops(mem: &impl Memory, global: u64, hash: u32) -> Result<Option<(u64,
     let head = mem.read(exps.addr(), Table::SIZE)?;
     let cap = Table::MAP_SIZE.read(&head) as usize;
     let map = mem.read(Table::MAP.read(&head).addr(), sized("BoolExp", cap * 8)?)?;
-    let words: Vec<u32> = (map.as_chunks().0.iter())
-        .map(|&w| u32::from_le_bytes(w))
-        .collect();
-    let Some(i) = index(words.as_chunks().0, Table::COUNT.read(&head), hash) else {
+    let pairs: Vec<[u32; 2]> = map_pairs(&map).map(Into::into).collect();
+    let Some(i) = index(&pairs, Table::COUNT.read(&head), hash) else {
         return Ok(None);
     };
     let at = At::<Exp>::from(Table::ROWS.read(&head).addr()).nth(i);

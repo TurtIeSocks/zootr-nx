@@ -14,6 +14,7 @@ use zootr_derive::nav::graph::{Graph, step_up};
 use zootr_derive::nav::route::{Route, plan};
 use zootr_derive::nav::shape::{self, Shape, Solid};
 use zootr_derive::nav::{Level, kinds};
+use zootr_game::checks::xyz;
 use zootr_game::placed;
 
 /// How far from a placement's height the floor under it may be for it to
@@ -166,9 +167,9 @@ pub fn crossings(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
             };
             let what = kinds::word(&s.name).unwrap_or(&s.name);
             println!(
-                "{how:>7} {what} {} at {x:.1},{:.1},{z:.1}: {:.1} m, was {:.1}",
+                "{how:>7} {what} {} at {}: {:.1} m, was {:.1}",
                 s.hash.unwrap_or_default(),
-                s.low,
+                xyz([x, s.low, z]),
                 after.length,
                 before.length
             );

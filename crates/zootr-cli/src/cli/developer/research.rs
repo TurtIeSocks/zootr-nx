@@ -13,6 +13,7 @@ use super::logic_args::{LogicCommand, RoomEntry};
 use zootr_derive::derive::rooms as derive_rooms;
 use zootr_devtools::audits;
 use zootr_edits::{arrivals, cut, cutscenes};
+use zootr_game::checks::xyz;
 use zootr_game::world::Era;
 use zootr_game::{checks, events, flags, flows};
 use zootr_ids::dungeon::Dungeon;
@@ -541,10 +542,8 @@ fn derive(
     if map_pins {
         let past = zootr_derive::map::walked::walked(romfs, game)?;
         for p in &past {
-            println!(
-                "{} in {}: {:.1},{:.1},{:.1} walked to {:.1},{:.1},{:.1}",
-                p.name, p.map, p.from[0], p.from[1], p.from[2], p.at[0], p.at[1], p.at[2]
-            );
+            let (from, at) = (xyz(p.from), xyz(p.at));
+            println!("{} in {}: {from} walked to {at}", p.name, p.map);
         }
         let n = past.len();
         zootr_game::durable::replace(

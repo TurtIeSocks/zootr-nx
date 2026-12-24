@@ -2,14 +2,14 @@
 //! one he takes by touch, and sinks in the Iron Boots to any other.
 
 use std::path::PathBuf;
-use std::thread::sleep;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use anyhow::{Result, bail};
+use anyhow::{Result, ensure};
 use ounce_formats::vec3::flat;
 
 use super::act::{self, Touch, Used};
 use super::drive::{Drive, Sense};
+use super::until_still;
 use crate::dev::Dev;
 use crate::gear;
 use crate::live::Memory;
@@ -52,7 +52,8 @@ pub fn floated(link: [f32; 3], spot: [f32; 3]) -> bool {
 }
 
 /// Use `holder` from where Link floats over it. One he takes by touch
-/// within a dive's reach, he dives onto. For any other: a stroke to find
+/// within a dive's reach, he dives onto, given the Gold Scale for it and
+/// keeping it. For any other: a stroke to find
 /// his heading (the game's doesn't change in water), the Zora Tunic and
 /// the Iron Boots on, then each side in turn, then the boots off to float
 /// up.
@@ -123,17 +124,10 @@ fn each_side<M: Memory, I: Input>(
 
 /// Wait for Link to stop sinking: an error once [`SINKING`] is past.
 pub(crate) fn land(sense: &impl Sense) -> Result<()> {
-    let start = Instant::now();
-    let mut was = sense.link()?[1];
-    while start.elapsed() < SINKING {
-        sleep(POLL);
-        let now = sense.link()?[1];
-        if (was - now).abs() < LANDED {
-            return Ok(());
-        }
-        was = now;
-    }
-    bail!("Link was still sinking after {SINKING:?}")
+    let still = |was: f32, now: f32| (was - now).abs() < LANDED;
+    let (_, landed) = until_still(|| Ok(sense.link()?[1]), still, POLL, SINKING)?;
+    ensure!(landed, "Link was still sinking after {SINKING:?}");
+    Ok(())
 }
 
 #[cfg(test)]

@@ -26,6 +26,7 @@ use zootr_live::target;
 use crate::frame::{Play, Reach, Run};
 use crate::slot::Reached;
 use crate::world::Known;
+use zootr_game::checks::xyz;
 
 /// The fake game's names: one Bool, `FakeFlag_Done`, one map spot,
 /// `FakeHill_Child/FakeSpot`, one item to give and wield, `FakeSling`, one enemy,
@@ -314,7 +315,7 @@ impl Play for Fake {
         };
         Ok(Where {
             map,
-            at: format!("{:.1},{:.1},{:.1}", at[0], at[1], at[2]),
+            at: xyz(at),
             child,
             under: Under::Navmesh,
             part: None,

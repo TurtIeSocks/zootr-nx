@@ -56,7 +56,7 @@ pub enum Hang {
     /// over many seconds mean slow shots: a game starved of its GPU (a
     /// model loaded beside it) loads slowly too.
     Black { secs: f32, frames: u32, map: String },
-    /// Still loading after the load limit. `secs` here and below count
+    /// Still loading after the load limit. A `secs` here or below counts
     /// from the watch's start, just after the teleport answered.
     Loading { secs: f32, map: String },
     /// On another map than the one asked for, past the load limit.
@@ -341,6 +341,7 @@ impl Watch {
 mod tests {
     use super::*;
     use crate::dev::Switches;
+    use zootr_game::pictures::encode;
 
     fn frame(w: u32, h: u32, paint: impl Fn(u32, u32) -> [u8; 3]) -> Vec<u8> {
         let mut px = Vec::with_capacity((w * h * 3) as usize);
@@ -349,17 +350,7 @@ mod tests {
                 px.extend(paint(x, y));
             }
         }
-        png(w, h, png::ColorType::Rgb, &px)
-    }
-
-    /// An 8-bit PNG of `px`, `colour` samples to a pixel.
-    fn png(w: u32, h: u32, colour: png::ColorType, px: &[u8]) -> Vec<u8> {
-        let mut out = Vec::new();
-        let mut enc = png::Encoder::new(&mut out, w, h);
-        enc.set_color(colour);
-        enc.set_depth(png::BitDepth::Eight);
-        enc.write_header().unwrap().write_image_data(px).unwrap();
-        out
+        encode(w, h, png::ColorType::Rgb, &px).unwrap()
     }
 
     #[test]
@@ -389,7 +380,7 @@ mod tests {
             let px: Vec<u8> = (0..320 * 180)
                 .map(|i| if i < n { 200 } else { 0 })
                 .collect();
-            png(320, 180, png::ColorType::Grayscale, &px)
+            encode(320, 180, png::ColorType::Grayscale, &px).unwrap()
         };
         assert!(is_black(&grey(LIT)).unwrap());
         assert!(!is_black(&grey(LIT + 1)).unwrap());
@@ -646,7 +637,7 @@ mod tests {
 
     #[test]
     fn a_frame_with_alpha_ignores_it() {
-        let small = |colour, px: &[u8]| png(16, 16, colour, px);
+        let small = |colour, px: &[u8]| encode(16, 16, colour, px).unwrap();
         let rgba = |grey| small(png::ColorType::Rgba, &[grey, grey, grey, 255].repeat(256));
         let grey_alpha = |grey| small(png::ColorType::GrayscaleAlpha, &[grey, 255].repeat(256));
         assert!(is_black(&rgba(0)).unwrap());

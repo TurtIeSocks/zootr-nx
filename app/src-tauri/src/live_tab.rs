@@ -9,9 +9,10 @@ use specta::Type;
 use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event as _;
 use zootr_game::gamedata::GameData;
+use zootr_game::logging;
 use zootr_game::saved;
 use zootr_game::savefile::Change;
-use zootr_live::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
+use zootr_live::recorder::{Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
 use zootr_services::config::{Config, Target};
 use zootr_services::history::{History, now};
 use zootr_services::playthroughs::Runs;
@@ -71,7 +72,7 @@ impl Live {
 
     pub(crate) fn gamedata(&self, config: &Config) -> anyhow::Result<Arc<GameData>> {
         held(&self.gd, config.dump(), || {
-            recorder::gamedata(&config.romfs()?)
+            GameData::named(&config.romfs()?)
         })
     }
 
@@ -112,7 +113,7 @@ impl Live {
             gd
         };
         let target = move || watching.state::<Live>().watched();
-        let logs = recorder::logs()?;
+        let logs = logging::logs()?;
         *crate::lock_kept(&self.watch) = Some(Watch::start(self.hub.clone(), ready, target, logs));
         Ok(())
     }

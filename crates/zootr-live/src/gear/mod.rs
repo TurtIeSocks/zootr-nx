@@ -8,7 +8,7 @@ use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -27,7 +27,8 @@ mod names;
 mod worn;
 pub use names::{Refused, wieldable};
 use names::{already_on, check_held, spelled, weapons};
-pub use worn::{KOKIRI_BOOTS, iron, toggles, wear, worn};
+use worn::KOKIRI_BOOTS;
+pub use worn::{iron, wear};
 
 /// How long an [`item()`] call takes at most: the menu's walk to put it on,
 /// then an aim's turns and its shot's flight.
@@ -222,8 +223,7 @@ fn keeping<M: Memory>(
     let Some(hash) = stock else {
         return give();
     };
-    let was = live::value(mem, global, hash)?;
-    let was = i32::from_le_bytes(was.as_slice().try_into().context("a count is 4 bytes")?);
+    let was = live::int(mem, global, hash)?;
     let given = give();
     let kept = live::set(mem, global, hash, &was.to_string());
     given.and(kept)
@@ -249,7 +249,7 @@ impl fmt::Display for Equipped {
 }
 
 /// What [`equip`] of `item` came to.
-pub fn equipped<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &ItemName) -> Result<Equipped> {
+fn equipped<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &ItemName) -> Result<Equipped> {
     let zr = match page(item) {
         Page::Items => Some(on_zr(dev, gd)?),
         Page::Equipment | Page::Collection => None,
@@ -302,24 +302,12 @@ fn tops(cells: &[Vec<&'static ItemName>], held: &[bool]) -> Vec<&'static ItemNam
 
 /// What Link holds that the menu puts on, each cell's top tier, read in
 /// one request.
-pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static ItemName>> {
+fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static ItemName>> {
     let key = zootr_game::gamedata::held_key(gd)?;
     let cells = zootr_edits::inventory::menu();
     let keys: Vec<_> = cells.iter().flatten().map(|a| key(a)).collect();
     let on = live::nonzero(dev.game(), dev.global(), &keys)?;
     Ok(tops(&cells, &on))
-}
-
-/// The hash of Link's count of `item` and its value as read: `None` for
-/// what has no count.
-fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &ItemName) -> Result<Option<(u32, String)>> {
-    let Some(hash) = zootr_game::gamedata::stock(gd, item)? else {
-        return Ok(None);
-    };
-    Ok(Some((
-        hash,
-        live::read(dev.game(), gd, dev.global(), hash)?,
-    )))
 }
 
 /// How many of `item` Link holds: `None` for what has no count.
@@ -328,13 +316,10 @@ pub(crate) fn count<M: Memory>(
     gd: &GameData,
     item: &ItemName,
 ) -> Result<Option<i32>> {
-    let Some((_, n)) = stock(dev, gd, item)? else {
+    let Some(hash) = zootr_game::gamedata::stock(gd, item)? else {
         return Ok(None);
     };
-    let n = n
-        .parse()
-        .with_context(|| format!("{item}'s count reads {n}"))?;
-    Ok(Some(n))
+    live::int(dev.game(), dev.global(), hash).map(Some)
 }
 
 /// [`equip_item`] of the one of `names` (what `typed` names) Link holds,

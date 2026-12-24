@@ -10,8 +10,10 @@ use zootr_hook::layout::At;
 use zootr_hook::layout::data::{Binary, String64, Table};
 
 use super::Shape::{Blob, Inline, List};
+use super::hex::unhex;
 use super::{
-    Memory, Row, TYPES, Values, entries_pointer, items, manager, quad, show, sized, table, word,
+    Memory, Row, TYPES, Values, entries_pointer, items, manager, map_pairs, quad, show, sized,
+    table,
 };
 use zootr_game::gamedata::GameData;
 use zootr_game::saved::{Reads, Saved, Writes};
@@ -219,6 +221,13 @@ pub fn value(mem: &impl Memory, global: u64, hash: u32) -> Result<Vec<u8>> {
     Ok(value_with(mem, global, hash, &[])?.0)
 }
 
+/// The Int `hash` holds now.
+pub fn int(mem: &impl Memory, global: u64, hash: u32) -> Result<i32> {
+    let bytes = value(mem, global, hash)?;
+    let bytes = bytes.as_slice().try_into().context("an Int is 4 bytes")?;
+    Ok(i32::from_le_bytes(bytes))
+}
+
 /// What `id` holds now, as its own type. An entry the game holds as another
 /// type is refused.
 pub fn read_as<K: Reads>(mem: &impl Memory, global: u64, id: Saved<K>) -> Result<K::Value> {
@@ -324,8 +333,7 @@ fn scan(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<HashMap<u32, 
     let mut found = HashMap::new();
     for ((row, count, _), map) in maps.iter().zip(mem.read_many(&ranges)?) {
         let mut seen = HashSet::new();
-        for p in map.as_chunks::<8>().0 {
-            let (hash, i) = (word(&p[..], 0), word(&p[..], 4));
+        for (hash, i) in map_pairs(&map) {
             if wanted.contains(&hash)
                 && !found.contains_key(&hash)
                 && seen.insert(hash)
@@ -533,10 +541,7 @@ fn set_blob(mem: &impl Memory, at: u64, e: &[u8], copy: usize, value: &str) -> R
         hex.len().is_multiple_of(2),
         "a Binary takes hex, two digits a byte"
     );
-    let given = (hex.as_bytes().chunks(2))
-        .map(|b| u8::from_str_radix(std::str::from_utf8(b)?, 16).map_err(Into::into))
-        .collect::<Result<Vec<u8>>>()
-        .context("a Binary takes hex")?;
+    let given = unhex(&hex).map_err(|_| anyhow!("a Binary takes hex"))?;
     let copies = [copy, copy + Binary::SAVED.at()];
     for c in copies {
         let cap = sized("Binary", Binary::ROOM.read(&e[c..]))?;

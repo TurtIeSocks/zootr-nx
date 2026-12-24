@@ -7,11 +7,22 @@ use anyhow::{Context, Result, ensure};
 use zootr_hook::layout::actor::{Actor, Components, Controller, Player, PlayerComponent, Water};
 use zootr_hook::layout::{At, Field};
 
-use super::actors::actors;
+use super::actors::{actors, is_link};
 use super::{Main, Memory};
 
 type RestartAt = Field<PlayerComponent, [f32; 3]>;
 type RestartYaw = Field<PlayerComponent, f32>;
+
+/// The water object at Link's controller.
+pub struct WaterAt {
+    pub at: u64,
+    /// The in-water byte: 1 in water.
+    pub inside: u8,
+    /// The object's valid bits.
+    pub valid: u16,
+    pub surface: f32,
+    pub depth: f32,
+}
 
 /// Link's swim state as the game holds it.
 pub struct Swim {
@@ -23,9 +34,8 @@ pub struct Swim {
     /// the one in use.
     pub slots: [([f32; 3], f32); 2],
     pub second: bool,
-    /// The water at his controller: its address, in-water byte, valid
-    /// bits, surface and depth. None with no water object.
-    pub water: Option<(u64, u8, u16, f32, f32)>,
+    /// None with no water object.
+    pub water: Option<WaterAt>,
     /// The controller, and how long it has been falling.
     pub controller: u64,
     pub falling: f32,
@@ -34,15 +44,15 @@ pub struct Swim {
 impl Swim {
     /// Whether the game has him in water.
     pub fn in_water(&self) -> bool {
-        self.water.is_some_and(|(_, is_in, ..)| is_in == 1)
+        self.water.as_ref().is_some_and(|w| w.inside == 1)
     }
 }
 
 /// Read Link's swim state.
 pub fn swim(mem: &impl Memory, main: Main) -> Result<Swim> {
     let link: At<Actor> = (actors(mem, main)?.into_iter())
-        .find(|a| a.name.starts_with("Player_"))
-        .context("no Player_ actor: Link isn't in play")?
+        .find(|a| is_link(&a.name))
+        .context("no Link actor: he isn't in play")?
         .at
         .into();
     let parts = mem.get(link, Actor::COMPONENTS)?;
@@ -58,13 +68,13 @@ pub fn swim(mem: &impl Memory, main: Main) -> Result<Swim> {
     let water = mem.get(controller, Controller::WATER)?;
     let water = match water.is_null() {
         true => None,
-        false => Some((
-            water.addr(),
-            mem.get(water, Water::IN)?,
-            mem.get(water, Water::VALID)?,
-            mem.get(water, Water::SURFACE)?,
-            mem.get(water, Water::DEPTH)?,
-        )),
+        false => Some(WaterAt {
+            at: water.addr(),
+            inside: mem.get(water, Water::IN)?,
+            valid: mem.get(water, Water::VALID)?,
+            surface: mem.get(water, Water::SURFACE)?,
+            depth: mem.get(water, Water::DEPTH)?,
+        }),
     };
     Ok(Swim {
         actor: link.addr(),
@@ -105,10 +115,16 @@ impl fmt::Display for Swim {
             let addr = self.restart.within(restart_slot(i).0).addr();
             writeln!(f, "restart {i} at {addr:#x}: {} yaw {yaw:.3}{mark}", p(*at))?;
         }
-        match self.water {
-            Some((at, in_water, valid, surface, depth)) => write!(
+        match &self.water {
+            Some(WaterAt {
+                at,
+                inside,
+                valid,
+                surface,
+                depth,
+            }) => write!(
                 f,
-                "water {at:#x}: in {in_water} valid {valid:#x} surface {surface:.2} depth {depth:.2}"
+                "water {at:#x}: in {inside} valid {valid:#x} surface {surface:.2} depth {depth:.2}"
             ),
             None => write!(f, "water: none"),
         }
@@ -122,6 +138,7 @@ mod tests {
     use super::*;
     use crate::live::tests::Fake;
     use zootr_game::game::Release;
+    use zootr_game::known::actor as names;
 
     const TABLE: At<ActorTable> = At::new(0x2000_0000);
     const LINK: At<Actor> = At::new(0x3000_0000);
@@ -148,7 +165,8 @@ mod tests {
         let vtable = main.at(main.build.vtables.player) as usize;
         mem.set(LINK, Actor::VTABLE, vtable).unwrap();
         mem.set(LINK, Actor::NAME, NAME).unwrap();
-        mem.write(NAME.addr(), b"Player_Fake").unwrap();
+        let name = names::PLAYER_CHILD.get().as_bytes();
+        mem.write(NAME.addr(), name).unwrap();
         mem.set(LINK, Actor::POSITION, [1.0, 2.0, 3.0]).unwrap();
         mem.set(LINK, Actor::COMPONENTS, PARTS).unwrap();
         let movement: At<Movement> = PLAYER.within(Player::MOVEMENT);
@@ -178,6 +196,7 @@ mod tests {
 
     #[test]
     fn a_link_with_no_movement_yet_is_no_swim_state() {
+        needs_names!();
         let main = Main::new(0x1000_0000, Release::V111);
         let mem = fake(main);
         mem.set(PARTS, Components::MOVEMENT, At::new(0)).unwrap();
@@ -186,6 +205,7 @@ mod tests {
 
     #[test]
     fn links_swim_state_is_read_from_his_parts() {
+        needs_names!();
         let main = Main::new(0x1000_0000, Release::V111);
         let mem = fake(main);
         let got = swim(&mem, main).unwrap();

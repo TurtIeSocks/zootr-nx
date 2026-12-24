@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::thread::sleep;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
 
 use anyhow::{Result, bail};
 use serde_json::json;
@@ -14,15 +14,18 @@ use serde_json::json;
 use super::grid::{self, Cell, ITEMS};
 use super::report::{self, Outcome, row};
 use super::{Gauntlet, Go, pins, plando};
-use crate::dev::{Dev, Place};
+use crate::dev::{Dev, Place, poll};
 use crate::live;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
-use crate::sweep::night::{self, CALM, LOOK, Live, Night, Round, append};
+use crate::sweep::night::{self, HELD_OFF, LOOK, Live, Night, Round};
 use crate::sweep::plan::{Planned, Trigger};
+use crate::sweep::rows::append;
+use crate::sweep::spot::press_through;
 use crate::sweep::verdict::Verdict;
 use zootr_edits::autosave;
 use zootr_game::gamedata::GameData;
+use zootr_game::savefile;
 use zootr_ids::settings::Settings;
 use zootr_seed::tracker::{Flag, Tracker};
 
@@ -66,15 +69,8 @@ pub(super) const PERSIST_SEEDS: u64 = 2000;
 /// When a save under `dir` last changed, `None` with none.
 fn newest(dir: &Path) -> Result<Option<SystemTime>> {
     let mut most = None;
-    for entry in std::fs::read_dir(dir)? {
-        let path = entry?.path();
-        let time = match path.is_dir() {
-            true => newest(&path)?,
-            false => (path.file_name().is_some_and(|n| n == "progress.sav"))
-                .then(|| path.metadata().and_then(|m| m.modified()))
-                .transpose()?,
-        };
-        most = most.max(time);
+    for path in savefile::files(dir)? {
+        most = most.max(Some(path.metadata()?.modified()?));
     }
     Ok(most)
 }
@@ -100,20 +96,11 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         // A menu or shop screen can take the event without saving: back out
         // of it and ask once more.
         for _ in 0..2 {
-            let start = Instant::now();
-            while let Err(e) = live.dev.start(autosave::EVENT) {
-                if start.elapsed() > CALM {
-                    return Err(e);
-                }
-                self.input.press("A")?;
-                sleep(LOOK);
-            }
-            let start = Instant::now();
-            while start.elapsed() < SAVE_WAIT {
-                if newest(dir)? > before {
-                    return Ok(());
-                }
-                sleep(LOOK / 4);
+            press_through(&mut self.input, HELD_OFF, || {
+                live.dev.start(autosave::EVENT)
+            })?;
+            if poll(SAVE_WAIT, LOOK / 4, || Ok(newest(dir)? > before))? {
+                return Ok(());
             }
             for _ in 0..3 {
                 self.input.press("B")?;
@@ -267,7 +254,7 @@ struct Persisted {
 
 impl Persisted {
     fn outcome(&self, v: &Verdict) -> Outcome {
-        report::outcome(&serde_json::to_value(v).unwrap_or_default(), self.trap)
+        report::outcome(v, self.trap)
     }
 
     /// Its row for `variant`, or for the cell when none was reached.

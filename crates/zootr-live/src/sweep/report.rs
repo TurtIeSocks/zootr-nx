@@ -102,7 +102,7 @@ fn verdict(row: &Value) -> &str {
 /// How a row's walk and use ended, as `walk/reason/use`: `gave up/blocked/
 /// nothing` is a walk stopped by something in the way. `-` stands for a
 /// part the row lacks.
-pub fn ending(row: &Value) -> String {
+fn ending(row: &Value) -> String {
     let used = &row["swept"]["used"];
     let part = |v: &Value| v.as_str().unwrap_or("-").to_owned();
     let [walk, why, use_] = [
@@ -214,7 +214,7 @@ fn lifts() -> &'static str {
 /// The skills a sweep row leans on: its use's, by its holder, and every
 /// walking one when its walk gave up. `None` for a holder no drill covers
 /// yet (a pot, a heart piece, a scene played straight).
-pub fn skills(row: &Value) -> Option<Vec<Skill>> {
+fn skills(row: &Value) -> Option<Vec<Skill>> {
     let holder = row["spot"]["holder"].as_str().unwrap_or_default();
     let by_prefix = [
         (CHEST, Skill::Chest),

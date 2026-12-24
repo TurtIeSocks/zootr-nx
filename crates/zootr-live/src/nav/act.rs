@@ -99,7 +99,7 @@ const FOOTED: f32 = 0.5;
 /// ledge leaves no floor near that at its level (Mido's front chests), then
 /// from the first other side with some. A side with floor Link can walk to
 /// comes before one he can't (a gap between paired boxes).
-pub fn stand(graph: &Graph, placement: &Placement, act: Act, link: [f32; 3]) -> [f32; 3] {
+fn stand(graph: &Graph, placement: &Placement, act: Act, link: [f32; 3]) -> [f32; 3] {
     stand_from(graph, placement, act, link, Side::Front, &[]).1
 }
 

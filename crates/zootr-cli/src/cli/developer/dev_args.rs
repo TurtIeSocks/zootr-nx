@@ -696,7 +696,7 @@ fn positive(arg: &str) -> Result<f32> {
 
 /// How long a `move` holds the stick: above zero, at most the longest.
 fn held(arg: &str) -> Result<f32> {
-    zootr_live::nav::shove::held(arg.parse()?)
+    zootr_live::nav::shove::push_secs(arg.parse()?)
 }
 
 /// A clock hour from Link's facing, 1 to 12.

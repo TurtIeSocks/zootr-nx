@@ -1,6 +1,7 @@
 //! How the sweep triggers each spot of a seed: the plan, with no game I/O.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
@@ -13,10 +14,11 @@ use zootr_edits::cows::{self, Cow};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, GIFTS};
 use zootr_edits::{pickups, scrubs, shops};
+use zootr_game::checks::CHEST;
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{ActorName, FlagName, ItemName, actor, item};
-use zootr_game::placed::{self, Pose};
+use zootr_game::known::{ActorName, FlagName, ItemName, item};
+use zootr_game::placed::{self, Placement, Pose};
 use zootr_game::rsdb;
 use zootr_game::warp::{self, Side};
 use zootr_ids::steps;
@@ -223,11 +225,6 @@ impl Planned {
     }
 }
 
-// Not a word of the dump's name tables: only the start of chests' names.
-/// A chest actor's name before its model and number.
-fn chest() -> &'static str {
-    actor::OBJ_T_BOX_A_01.trim_end_matches("_A_01")
-}
 const NPC: &str = "Npc_";
 /// How the sweep stops a giver who rolls a track: the Bool true while he
 /// passes the one spot he can be stopped at, and the Bool a bomb hit there
@@ -258,7 +255,7 @@ type Raise = (Ready, Steps, Option<bool>);
 /// Plan every spot, in order.
 pub fn plan(romfs: &Romfs, spots: &[Spot]) -> Result<Vec<Planned>> {
     let chests = (spots.iter())
-        .filter(|s| s.holder.starts_with(chest()))
+        .filter(|s| s.holder.starts_with(CHEST))
         .map(|s| s.hash)
         .collect();
     let mut planner = Planner::new(romfs, chests);
@@ -319,6 +316,8 @@ struct Planner<'a> {
     /// Where every pot, crate and rock stands, a check this seed or not, by
     /// area, then map: a swing breaks either kind.
     breaking: HashMap<String, Maps<Vec<[f32; 3]>>>,
+    /// Every placement of each map asked for, read once.
+    placed: HashMap<String, Rc<[Placement]>>,
 }
 
 impl<'a> Planner<'a> {
@@ -338,6 +337,7 @@ impl<'a> Planner<'a> {
             ice: HashMap::new(),
             pillars: HashMap::new(),
             breaking: HashMap::new(),
+            placed: HashMap::new(),
             drivers: HashMap::new(),
             foes: HashMap::new(),
         }
@@ -345,6 +345,16 @@ impl<'a> Planner<'a> {
 }
 
 impl Planner<'_> {
+    /// Every placement of `map`.
+    fn placements(&mut self, map: &str) -> Result<Rc<[Placement]>> {
+        if let Some(placed) = self.placed.get(map) {
+            return Ok(placed.clone());
+        }
+        let placed: Rc<[Placement]> = placed::placements_in(self.romfs, map)?.into();
+        self.placed.insert(map.to_owned(), placed.clone());
+        Ok(placed)
+    }
+
     fn spot(&mut self, spot: &Spot) -> Result<Planned> {
         let gift = gifts::by_hash(spot.hash);
         // Only a placed holder lands on a side of its own.
@@ -352,7 +362,7 @@ impl Planner<'_> {
         let (trigger, child, side) = match gift {
             Some(gift) => front(self.gift(gift)?),
             None if cows::is_holder(&spot.holder) => front(self.cow(spot)?),
-            None if spot.holder.starts_with(chest())
+            None if spot.holder.starts_with(CHEST)
                 || spot.holder.starts_with(scrubs::HOLDER)
                 || pickups::within_reach(&spot.holder)
                 // Ruto's bottle on the lake bed: a dive onto it takes it.
@@ -678,7 +688,7 @@ mod tests {
         };
         let chests: Vec<_> = planned
             .iter()
-            .filter(|p| p.spot.holder.starts_with(chest()))
+            .filter(|p| p.spot.holder.starts_with(CHEST))
             .collect();
         let mut opens = 0;
         for p in &chests {

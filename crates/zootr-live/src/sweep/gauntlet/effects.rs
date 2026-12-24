@@ -4,13 +4,14 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
+use ounce_formats::BymlDoc;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::grid::{Effect, ITEMS, ItemKind};
 use crate::dev::Dev;
 use crate::live;
-use crate::sweep::watch::Watch;
+use crate::sweep::watch::{Watch, pouch_table};
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag};
 use zootr_game::known::ItemName;
@@ -20,14 +21,14 @@ use zootr_logic::keys;
 
 /// One effect and the GameData values it reads.
 #[derive(Debug)]
-struct Check {
+struct EffectRead {
     effect: Effect,
     hashes: Vec<u32>,
 }
 
 /// Every effect of one item kind, ready to read.
 #[derive(Debug)]
-pub struct Checks(Vec<Check>, Pouch);
+pub struct Checks(Vec<EffectRead>, Pouch);
 
 /// What each check read, in [`Checks`]' order.
 pub type Reads = Vec<Vec<String>>;
@@ -44,18 +45,21 @@ impl Checks {
     /// Each item kind's checks, in [`ITEMS`]' order.
     pub fn all(gd: &GameData, romfs: &Romfs) -> Result<Vec<Self>> {
         let pouch = Pouch::load(romfs)?;
+        let table = pouch_table(romfs)?;
         (ITEMS.iter())
-            .map(|k| Self::of(gd, romfs, &pouch, k).with_context(|| k.name))
+            .map(|k| Self::of(gd, &table, &pouch, k).with_context(|| k.name))
             .collect()
     }
 
-    fn of(gd: &GameData, romfs: &Romfs, pouch: &Pouch, kind: &ItemKind) -> Result<Self> {
+    /// `kind`'s checks, by the pouch `table` and the caps `pouch` read
+    /// from it.
+    fn of(gd: &GameData, table: &BymlDoc, pouch: &Pouch, kind: &ItemKind) -> Result<Self> {
         let item = kind.item();
         let checks = kind.effects.iter().map(|&effect| {
             let hashes = match effect {
                 // A key copy has no flag of its own: its dungeon counts it.
                 Effect::Owned => {
-                    let watch = Watch::new(gd, romfs, &item)?;
+                    let watch = Watch::new(gd, table, &item)?;
                     let copy = keys::copy_flag(&item).map(|f| live::hash(&f)).transpose()?;
                     (watch.flags.iter().copied())
                         .chain(watch.stock)
@@ -83,7 +87,7 @@ impl Checks {
                     .collect::<Result<_>>()?,
             };
             anyhow::ensure!(!hashes.is_empty(), "nothing reads its {}", effect.name());
-            Ok(Check { effect, hashes })
+            Ok(EffectRead { effect, hashes })
         });
         Ok(Self(checks.collect::<Result<_>>()?, pouch.clone()))
     }
@@ -129,7 +133,7 @@ fn held(reads: &[String]) -> Option<i64> {
     reads.first()?.parse().ok()
 }
 
-/// The cap of `counted`, given what its [`Check`] read.
+/// The cap of `counted`, given what its [`EffectRead`] read.
 fn cap(pouch: &Pouch, counted: &ItemName, reads: &[String]) -> Option<i64> {
     let bag = reads.get(1).map(|b| b.trim_matches('"').to_owned());
     let mut texts = HashMap::new();

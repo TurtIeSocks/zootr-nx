@@ -27,7 +27,7 @@ use zootr_hook::ui::Buttons;
 use zootr_hook::ui::songs::{self, Note, Notes};
 
 use super::evidence::{self, Watch};
-use super::{Dev, wait_until};
+use super::{Dev, poll};
 use crate::live::{self, Memory};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
@@ -255,7 +255,7 @@ fn out<M: Memory>(dev: &Dev<M>) -> Result<bool> {
 
 /// Wait up to `within` for the ocarina to be `want` (out or away).
 fn until<M: Memory>(dev: &Dev<M>, want: bool, within: Duration) -> Result<bool> {
-    wait_until(|| Ok(out(dev)? == want), within, TICK)
+    poll(within, TICK, || Ok(out(dev)? == want))
 }
 
 /// Whether the game heard the notes just played, and the changes seen while

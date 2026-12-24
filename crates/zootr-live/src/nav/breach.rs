@@ -6,7 +6,7 @@
 use std::fmt;
 use std::path::Path;
 use std::thread::sleep;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Result, ensure};
 use oot_api::Ability;
@@ -15,7 +15,7 @@ use serde::Serialize;
 
 use super::act::{self, footed};
 use super::drive::Drive;
-use crate::dev::{Dev, evidence, stand};
+use crate::dev::{Dev, evidence, poll, stand};
 use crate::gear;
 use crate::live::Memory;
 use crate::play::Input;
@@ -159,21 +159,18 @@ fn looked(
     mut live: impl FnMut() -> Result<bool>,
     mut settled: impl FnMut() -> Result<bool>,
 ) -> Result<bool> {
-    let until = Instant::now() + long;
-    loop {
-        let is = live()?;
-        if is == want && (is || settled()?) {
-            return Ok(true);
-        }
-        if Instant::now() > until {
-            ensure!(
-                is || settled()?,
-                "the wall can't be seen: Link is loading, or left its map"
-            );
-            return Ok(false);
-        }
-        sleep(POLL);
+    let mut is = false;
+    let seen = poll(long, POLL, || {
+        is = live()?;
+        Ok(is == want && (is || settled()?))
+    })?;
+    if !seen {
+        ensure!(
+            is || settled()?,
+            "the wall can't be seen: Link is loading, or left its map"
+        );
     }
+    Ok(seen)
 }
 
 /// [`looked`] for `wall`'s actor, Link standing by it in `map`.

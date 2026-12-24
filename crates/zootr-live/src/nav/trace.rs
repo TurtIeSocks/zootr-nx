@@ -12,7 +12,7 @@ use serde::Serialize;
 
 use super::drive::Sense;
 use crate::dev::Unpicked;
-use crate::play::{Input, PRESS, check_buttons, line};
+use crate::play::{Input, Line, PRESS, check_buttons};
 
 /// Link has left his start height once he's this far below it, in m.
 pub const OFF: f32 = 0.3;
@@ -24,7 +24,7 @@ pub const SETTLE: f32 = 1.5;
 pub const BUDGET: Duration = Duration::from_secs(60);
 /// How long the steps wait between looks at the clock once nothing is read.
 const IDLE: Duration = Duration::from_millis(20);
-/// What the trace is saved as in its folder.
+/// What a trace or a leap is saved as in its folder.
 const FILE: &str = "trace.json";
 
 /// One step of the script, each starting as the one before it ends.
@@ -114,8 +114,9 @@ pub struct Traced {
 }
 
 impl Traced {
+    /// What `samples` say `steps`, as they're written, did to Link.
     pub(super) fn of(
-        steps: &[Step],
+        steps: Vec<String>,
         samples: Vec<Sample>,
         shots: Vec<(f32, PathBuf)>,
     ) -> Result<Self> {
@@ -135,7 +136,7 @@ impl Traced {
             [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * f)
         });
         Ok(Traced {
-            steps: steps.iter().map(Step::to_string).collect(),
+            steps,
             start: first.at,
             end: last.at,
             flat: flat(first.at, last.at),
@@ -170,6 +171,11 @@ impl fmt::Display for Traced {
     }
 }
 
+/// Each step as it's written.
+fn written(steps: &[Step]) -> Vec<String> {
+    steps.iter().map(Step::to_string).collect()
+}
+
 /// When each step starts, in s from the first.
 fn starts(steps: &[Step]) -> Vec<f32> {
     let mut t = 0.0;
@@ -187,7 +193,7 @@ fn starts(steps: &[Step]) -> Vec<f32> {
 #[derive(Clone, Debug, PartialEq)]
 enum Cue {
     /// A control line: buttons pressed together and let go together.
-    Line(String),
+    Line(Line),
     Shot,
 }
 
@@ -227,11 +233,19 @@ fn cues(steps: &[Step]) -> Result<Vec<(f32, Cue)>> {
         }
         for (last, run) in runs {
             let secs: f32 = steps[i..=last].iter().map(Step::secs).sum();
-            let ms = (secs * 1000.0).round() as u64;
-            cues.push((starts[i], Cue::Line(line(&run.join("+"), Some(ms))?)));
+            cues.push((starts[i], Cue::Line(Line::press(&run.join("+"), secs)?)));
         }
     }
     Ok(cues)
+}
+
+/// Save `what` in `dir`, whole or not at all.
+pub(super) fn save_trace(dir: &Path, what: &impl Serialize) -> Result<()> {
+    std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
+    let (file, next) = (dir.join(FILE), dir.join("trace.next.json"));
+    std::fs::write(&next, serde_json::to_string_pretty(what)?)
+        .and_then(|()| std::fs::rename(&next, &file))
+        .with_context(|| format!("writing {}", file.display()))
 }
 
 /// Refuses a `--settle` that a run would never get past, or a negative
@@ -282,11 +296,9 @@ pub fn trace<I: Input>(
     out: Option<&Path>,
 ) -> Result<Traced> {
     let played = play(dev, input, steps, settle, out, false)?;
-    let traced = Traced::of(steps, played.samples, played.shots)?;
+    let traced = Traced::of(written(steps), played.samples, played.shots)?;
     if let Some(dir) = out {
-        let file = dir.join(FILE);
-        std::fs::write(&file, serde_json::to_string_pretty(&traced)?)
-            .with_context(|| format!("writing {}", file.display()))?;
+        save_trace(dir, &traced)?;
     }
     Ok(traced)
 }
@@ -313,10 +325,10 @@ pub fn pressed<I: Input>(
     let played = play(dev, input, steps, settle, None, true)?;
     let traced = match played.samples.is_empty() {
         true => None,
-        false => Some(Traced::of(steps, played.samples, played.shots)?),
+        false => Some(Traced::of(written(steps), played.samples, played.shots)?),
     };
     Ok(Pressed {
-        steps: steps.iter().map(Step::to_string).collect(),
+        steps: written(steps),
         traced,
         cut: played.cut,
     })
@@ -350,7 +362,7 @@ fn play<I: Input>(
                 Cue::Shot => {
                     let dir = out.context("a shot needs --out")?;
                     let to = std::path::absolute(dir.join(format!("{at:05.2}s.png")))?;
-                    input.queue(&format!("shot {}", to.display()))?;
+                    input.queue(&Line::Shot(to.clone()))?;
                     shots.push((*at, to));
                 }
             }
@@ -433,10 +445,15 @@ mod tests {
         assert!(!out.exists());
     }
 
+    /// The cue of a control line written `BUTTONS~SECS`.
+    fn line(text: &str) -> Cue {
+        let (buttons, secs) = text.split_once('~').unwrap();
+        Cue::Line(Line::press(buttons, secs.parse().unwrap()).unwrap())
+    }
+
     #[test]
     fn a_button_steps_in_a_row_name_stays_down() {
         let steps = ["ZR~1", "ZR+X~0.2", "ZR~1"].map(|s| Step::parse(s).unwrap());
-        let line = |s: &str| Cue::Line(s.into());
         assert_eq!(
             cues(&steps).unwrap(),
             [(0.0, line("ZR~2.2")), (1.0, line("X~0.2"))]
@@ -447,7 +464,6 @@ mod tests {
     fn a_wait_lets_go_and_a_shot_does_not() {
         let steps = ["A~0.5", "shot", "A~0.5", "wait~0.5", "A~0.2", "LUp+A~0.2"]
             .map(|s| Step::parse(s).unwrap());
-        let line = |s: &str| Cue::Line(s.into());
         assert_eq!(
             cues(&steps).unwrap(),
             [
@@ -466,7 +482,6 @@ mod tests {
         let lines: Vec<_> = (cues(&steps).unwrap().into_iter())
             .map(|(_, c)| c)
             .collect();
-        let line = |s: &str| Cue::Line(s.into());
         assert_eq!(lines, [line("ZL~1.22"), line("LUp+X~0.12"), line("Y~0.2")]);
         let once = [Step::parse("LUp+A~0.5").unwrap()];
         assert_eq!(cues(&once).unwrap(), [(0.0, line("LUp+A~0.5"))]);
@@ -484,7 +499,7 @@ mod tests {
             .collect();
         let typed: Vec<_> = (steps.iter())
             .map(|s| match s {
-                Step::Hold(b, s) => Cue::Line(line(b, Some((s * 1000.0).round() as u64)).unwrap()),
+                Step::Hold(b, s) => Cue::Line(Line::press(b, *s).unwrap()),
                 _ => unreachable!(),
             })
             .collect();
@@ -509,7 +524,7 @@ mod tests {
             at(1.5, 5.0, 9.5),
             at(2.0, 5.5, 8.0),
         ];
-        let t = Traced::of(&[], samples, vec![]).unwrap();
+        let t = Traced::of(vec![], samples, vec![]).unwrap();
         assert_eq!(t.level, Some(at(1.0, 4.0, 9.9)));
         assert_eq!(t.level_flat, Some(4.5));
         assert!((t.rise - 0.1).abs() < 1e-4 && (t.fall - 2.0).abs() < 1e-4);
@@ -666,7 +681,7 @@ mod tests {
             unreachable!()
         }
 
-        fn queue(&mut self, _: &str) -> Result<()> {
+        fn queue(&mut self, _: &Line) -> Result<()> {
             if self.0.len() == 1 {
                 std::thread::sleep(self.1);
             }

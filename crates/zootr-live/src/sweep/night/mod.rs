@@ -2,8 +2,6 @@
 //! the game, sweep every spot, append the results, and go again.
 
 use std::collections::BTreeSet;
-use std::fs::OpenOptions;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -15,7 +13,8 @@ use serde_json::json;
 use super::judge::Judge;
 use super::plan::{Planned, Trigger, plan};
 use super::resume::{Resume, Yielding};
-use super::spot::Sweeper;
+use super::rows::append;
+use super::spot::{Sweeper, press_through};
 use super::verdict::Verdict;
 use crate::dev::{self, Dev};
 use crate::live::Game;
@@ -43,7 +42,7 @@ pub use mixes::{BASE, MIXES, mix, pinned};
 
 pub(super) const LOOK: Duration = Duration::from_secs(2);
 /// How long an event may hold off a give.
-pub(super) const CALM: Duration = Duration::from_secs(60);
+pub(super) const HELD_OFF: Duration = Duration::from_secs(60);
 /// Heart containers given at each start, for 20 hearts: the harness stands
 /// still beside enemies while it presses through a spot and the judge
 /// thinks. The health switch refills them, and 20 outlast any one hit.
@@ -78,16 +77,8 @@ const START_PLAY: u32 = 30;
 /// The most play time any save under `dir` holds, `None` with no save.
 fn played(dir: &Path) -> Result<Option<u32>> {
     let mut most = None;
-    for entry in std::fs::read_dir(dir)? {
-        let path = entry?.path();
-        let time = if path.is_dir() {
-            played(&path)?
-        } else if path.file_name().is_some_and(|n| n == "progress.sav") {
-            savefile::read(&savefile::load(&path)?, PLAY_TIME)
-        } else {
-            None
-        };
-        most = most.max(time);
+    for path in savefile::files(dir)? {
+        most = most.max(savefile::read(&savefile::load(&path)?, PLAY_TIME));
     }
     Ok(most)
 }
@@ -464,17 +455,9 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     /// One `item`, pressing A through any event that holds it off: a new
     /// file's opening talk begins a moment after play does.
     fn give(&mut self, dev: &Dev, item: &ItemName) -> Result<()> {
-        let start = Instant::now();
-        loop {
-            match dev.give_item(self.gd, item, 1) {
-                Ok(()) => return Ok(()),
-                Err(_) if start.elapsed() < CALM => {
-                    self.input.press("A")?;
-                    sleep(LOOK);
-                }
-                Err(e) => return Err(e),
-            }
-        }
+        press_through(&mut self.input, HELD_OFF, || {
+            dev.give_item(self.gd, item, 1)
+        })
     }
 
     pub(super) fn results(&self) -> PathBuf {
@@ -508,13 +491,6 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     fn note(&self, round: usize, error: &str) -> Result<()> {
         append(&self.results(), &json!({"round": round, "error": error}))
     }
-}
-
-/// Add `row` to the JSON lines file `rows`.
-pub(super) fn append(rows: &Path, row: &serde_json::Value) -> Result<()> {
-    let mut file = OpenOptions::new().create(true).append(true).open(rows)?;
-    writeln!(file, "{row}")?;
-    Ok(())
 }
 
 /// The game as a round plays it, and the setups in a row that failed.

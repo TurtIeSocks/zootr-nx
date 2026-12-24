@@ -17,6 +17,7 @@ use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::Input;
 use zootr_derive::nav::Level;
+use zootr_game::checks::xyz;
 
 /// A height changed by more than this is a drop or a climb, in m.
 pub(super) const LEVEL: f32 = 0.5;
@@ -214,9 +215,8 @@ impl fmt::Display for Moved {
             "{}:00 for {:.1} s: {}, moved {:.1} of {:.1} m",
             self.hour, self.secs, self.contact, self.moved, self.expected
         )?;
-        let [x, y, z] = self.link;
         let mesh = if self.on_mesh { "on" } else { "off" };
-        write!(f, ", now at {x:.1},{y:.1},{z:.1}, {mesh} the mesh")?;
+        write!(f, ", now at {}, {mesh} the mesh", xyz(self.link))?;
         match &self.there {
             Some(there) => write!(f, "\nthere: {there}"),
             None => Ok(()),
@@ -248,7 +248,7 @@ pub fn positive(n: f32) -> Result<f32> {
 }
 
 /// `secs` when it's a push `move` holds: above zero, at most [`LONGEST`].
-pub fn held(secs: f32) -> Result<f32> {
+pub fn push_secs(secs: f32) -> Result<f32> {
     ensure!(
         positive(secs)? <= LONGEST,
         "{secs} s is longer than a push holds, {LONGEST} s"
@@ -265,7 +265,7 @@ pub fn moved<M: Memory, I: Input>(
     hour: u8,
     secs: f32,
 ) -> Result<Moved> {
-    let (hour, secs) = (self::hour(hour)?, held(secs)?);
+    let (hour, secs) = (self::hour(hour)?, push_secs(secs)?);
     let level = here::level(dev, romfs, game)?;
     let push = Drive::new(dev, input).shove(hour, secs)?;
     Ok(judge(&level, &push))
@@ -451,10 +451,10 @@ mod tests {
 
     #[test]
     fn a_push_is_held_above_zero_and_no_longer_than_the_longest() {
-        assert_eq!(held(1.5).unwrap(), 1.5);
-        assert_eq!(held(LONGEST).unwrap(), LONGEST);
+        assert_eq!(push_secs(1.5).unwrap(), 1.5);
+        assert_eq!(push_secs(LONGEST).unwrap(), LONGEST);
         for bad in [0.0, LONGEST + 0.1, f32::INFINITY, f32::NAN] {
-            assert!(held(bad).is_err(), "{bad}");
+            assert!(push_secs(bad).is_err(), "{bad}");
         }
     }
 }

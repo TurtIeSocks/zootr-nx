@@ -10,6 +10,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use zootr_game::actors::ENEMY;
+use zootr_game::checks::xyz;
 use zootr_game::per_dump::PerDump;
 
 /// How many of the names nearest a bad one a refusal offers.
@@ -111,7 +112,7 @@ impl fmt::Display for Quarry {
         match self {
             Self::Placement(h) => write!(f, "placement {h}"),
             Self::Name(n) => f.write_str(n),
-            Self::At(n, [x, y, z]) => write!(f, "{n} at {x:.1},{y:.1},{z:.1}"),
+            Self::At(n, at) => write!(f, "{n} at {}", xyz(*at)),
         }
     }
 }
@@ -175,14 +176,12 @@ impl fmt::Display for Foe {
         let Foe {
             name,
             distance,
-            at: [x, y, z],
+            at,
             left,
             most,
         } = self;
-        write!(
-            f,
-            "{name} {distance:.1} m at {x:.1},{y:.1},{z:.1}, life {left}/{most}"
-        )
+        let at = xyz(*at);
+        write!(f, "{name} {distance:.1} m at {at}, life {left}/{most}")
     }
 }
 

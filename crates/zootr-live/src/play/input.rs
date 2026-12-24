@@ -1,7 +1,8 @@
 //! How the harness drives the game besides its memory: buttons, the stick,
 //! screenshots and starting it. The game on the Mac is one backend.
 
-use std::path::Path;
+use std::fmt;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail, ensure};
@@ -17,6 +18,36 @@ const BUTTONS: [&str; 24] = [
 ];
 /// How long the game gets to quit.
 pub(super) const QUIT: Duration = Duration::from_secs(30);
+
+/// One control line, left for the game without waiting out its hold.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Line {
+    /// Buttons joined with `+`, held this long.
+    Press { buttons: String, ms: u64 },
+    /// A PNG of the game's picture, written here.
+    Shot(PathBuf),
+}
+
+impl Line {
+    /// `buttons` held `secs`, refused unless each is a button.
+    pub fn press(buttons: &str, secs: f32) -> Result<Self> {
+        check_buttons(buttons)?;
+        Ok(Line::Press {
+            buttons: buttons.into(),
+            ms: (secs * 1000.0).round() as u64,
+        })
+    }
+}
+
+/// The line as the game's control file takes it.
+impl fmt::Display for Line {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Line::Press { buttons, ms } => write!(f, "{buttons}~{}", *ms as f64 / 1000.0),
+            Line::Shot(to) => write!(f, "shot {}", to.display()),
+        }
+    }
+}
 
 /// Refuse `buttons` (names joined with `+`) unless each is a button.
 pub fn check_buttons(buttons: &str) -> Result<()> {
@@ -117,9 +148,9 @@ pub trait Input {
     /// A PNG of the game's picture, written to `to`.
     fn shot(&mut self, to: &Path) -> Result<()>;
 
-    /// Leave one control line (`LUp~0.5`, `shot PATH`) and return at once,
-    /// without waiting out its hold.
-    fn queue(&mut self, line: &str) -> Result<()> {
+    /// Leave one control line and return at once, without waiting out its
+    /// hold.
+    fn queue(&mut self, line: &Line) -> Result<()> {
         bail!("this game takes no control lines, so can't take {line}")
     }
 
@@ -193,7 +224,7 @@ impl<I: Input + ?Sized> Input for Box<I> {
         (**self).shot(to)
     }
 
-    fn queue(&mut self, line: &str) -> Result<()> {
+    fn queue(&mut self, line: &Line) -> Result<()> {
         (**self).queue(line)
     }
 

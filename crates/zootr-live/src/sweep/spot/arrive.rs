@@ -1,10 +1,10 @@
-//! Getting the game ready for a spot: waiting out an event, asking again
-//! while one refuses a request, and teleporting to an arrival point that
-//! starts no scene.
+//! Getting the game ready for a spot: waiting out an event, pressing A
+//! through what holds a request off, and teleporting to an arrival point
+//! that starts no scene.
 
 use std::collections::BTreeSet;
 use std::thread::sleep;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
 
@@ -13,6 +13,7 @@ use crate::dev::calm::calmly;
 use crate::dev::{Dev, NotTaken, Place};
 use crate::live;
 use crate::play::Input;
+use crate::sweep::night::LOOK;
 use zootr_game::known::{MapName, Name, field, map};
 
 /// Whether `e` means the game is gone rather than a request refused.
@@ -37,6 +38,25 @@ pub(in crate::sweep) fn quiet<I: Input>(dev: &Dev, input: &mut I) -> Result<()> 
             input.press("A")?;
         }
         sleep(BEAT);
+    }
+}
+
+/// `ask` until it's taken, pressing A through what holds it off: its own
+/// error once `limit` is past.
+pub(in crate::sweep) fn press_through<I: Input, T>(
+    input: &mut I,
+    limit: Duration,
+    mut ask: impl FnMut() -> Result<T>,
+) -> Result<T> {
+    let start = Instant::now();
+    loop {
+        match ask() {
+            Err(_) if start.elapsed() < limit => {
+                input.press("A")?;
+                sleep(LOOK);
+            }
+            done => return done,
+        }
     }
 }
 

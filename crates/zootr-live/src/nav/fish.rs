@@ -46,6 +46,8 @@ const REEL_MS: u64 = 5000;
 /// A lure farther out than any cast is the idle one the game keeps at the
 /// world's origin while Link holds no rod.
 const LINE: f32 = 30.0;
+/// A lure this near Link is reeled in.
+const REELED: f32 = 1.0;
 /// Every pond fish's actor name starts so: the bass, the loach and their
 /// fishsanity copies.
 const FISH: &str = "Animal_Fish_";
@@ -160,7 +162,7 @@ pub fn fish<M: Memory, I: Input>(
     let start = Instant::now();
     let (mut casts, mut hooked, mut rented) = (0, false, false);
     while start.elapsed() < budget {
-        held(lost)?;
+        ensure_ours(lost)?;
         if !through(dev, input, lost)? {
             return Ok(Fished::Event);
         }
@@ -168,12 +170,12 @@ pub fn fish<M: Memory, I: Input>(
             return Ok(done);
         }
         reel_empty(dev, input, lost)?;
-        let Some(at) = water(dev, hash)?.fish else {
+        let Some(at) = water(dev, Some(hash))?.fish else {
             return Ok(Fished::NoFish);
         };
         let press = |i: &mut I| through(dev, i, lost);
         calm(input, lost, press, |i| cast(dev, i, at, lost))?;
-        if water(dev, hash)?.lure.is_none() {
+        if water(dev, Some(hash))?.lure.is_none() {
             anyhow::ensure!(!rented, "a cast left no lure, with the rod rented");
             rent(dev, input, romfs, game, lost)?;
             rented = true;
@@ -194,7 +196,7 @@ pub fn fish<M: Memory, I: Input>(
 }
 
 /// Refuse to go on once the turn is lost: the game is someone else's.
-fn held(lost: &dyn Fn() -> bool) -> Result<()> {
+fn ensure_ours(lost: &dyn Fn() -> bool) -> Result<()> {
     anyhow::ensure!(!lost(), "lost the turn: stopped");
     Ok(())
 }
@@ -211,7 +213,7 @@ fn calm<I, T>(
     calmly(
         input,
         |i| {
-            held(lost)?;
+            ensure_ours(lost)?;
             ask(i)
         },
         |i| {
@@ -223,21 +225,27 @@ fn calm<I, T>(
     )
 }
 
-/// The live fish of placement `hash`, the lure and Link, from the actor
-/// table alone: with the lure out, Link's update barely runs, so the
+/// The live fish of placement `hash` if asked for, the lure and Link, from the
+/// actor table alone: with the lure out, Link's update barely runs, so the
 /// hook leaves its requests (even where he stands) unanswered.
-fn water<M: Memory>(dev: &Dev<M>, hash: u64) -> Result<Water> {
+fn water<M: Memory>(dev: &Dev<M>, hash: Option<u64>) -> Result<Water> {
     let near = dev.nearby_from([0.0; 3], true)?.0;
     let link = (near.iter())
         .find(|n| is_link(&n.name))
         .map(|n| n.at)
         .ok_or_else(|| anyhow::anyhow!("Link's actor isn't loaded"))?;
+    let fish = hash.and_then(|h| near.iter().find(|n| n.hash == Some(h)));
     Ok(Water {
-        fish: near.iter().find(|n| n.hash == Some(hash)).map(|n| n.at),
+        fish: fish.map(|n| n.at),
         lure: lure(&near, link),
         link,
         near,
     })
+}
+
+/// The lure is still out from Link.
+fn lure_out(w: &Water) -> bool {
+    w.lure.is_some_and(|lure| flat(lure, w.link) > REELED)
 }
 
 /// How near the lure the nearest pond fish swims, in metres.
@@ -288,7 +296,7 @@ fn through<M: Memory, I: Input>(
         if start.elapsed() > EVENT {
             return Ok(false);
         }
-        held(lost)?;
+        ensure_ours(lost)?;
         input.hold("A", 700)?;
         sleep(Duration::from_millis(1000));
     }
@@ -302,12 +310,12 @@ fn reel_empty<M: Memory, I: Input>(
     lost: &dyn Fn() -> bool,
 ) -> Result<()> {
     for _ in 0..40 {
-        held(lost)?;
-        let w = water(dev, 0)?;
-        match w.lure {
-            Some(lure) if flat(lure, w.link) > 1.0 => input.hold("X", 1000)?,
-            _ => break,
+        ensure_ours(lost)?;
+        let w = water(dev, None)?;
+        if !lure_out(&w) {
+            break;
         }
+        input.hold("X", 1000)?;
     }
     Ok(())
 }
@@ -323,9 +331,9 @@ fn cast<M: Memory, I: Input>(
     let from = shore(at);
     dev.warp_facing(from, Some(facing(from, at)))?;
     sleep(Duration::from_millis(1500));
-    held(lost)?;
+    ensure_ours(lost)?;
     input.hold("ZR", 1500)?;
-    held(lost)?;
+    ensure_ours(lost)?;
     input.hold("ZR+X", 1000)?;
     sleep(Duration::from_millis(2500));
     Ok(())
@@ -362,7 +370,7 @@ fn rent<M: Memory, I: Input>(
     let start = Instant::now();
     while rupees()? == was {
         anyhow::ensure!(start.elapsed() < EVENT, "the fishman's talk took no fee");
-        held(lost)?;
+        ensure_ours(lost)?;
         input.hold("A", 200)?;
         sleep(Duration::from_millis(1000));
     }
@@ -381,9 +389,9 @@ fn work<M: Memory, I: Input>(
     let end = Instant::now() + CAST;
     let mut on: Option<Instant> = None;
     while Instant::now() < end {
-        held(lost)?;
+        ensure_ours(lost)?;
         through(dev, input, lost)?;
-        let w = water(dev, hash)?;
+        let w = water(dev, Some(hash))?;
         let (Some(fish), Some(lure)) = (w.fish, w.lure) else {
             return Ok(false);
         };
@@ -407,7 +415,7 @@ fn work<M: Memory, I: Input>(
             input.hold("ZR", REEL_MS)?;
             // Hooked if a fish is still on the lure: struck for nothing,
             // it swims off.
-            let after = water(dev, hash)?;
+            let after = water(dev, Some(hash))?;
             if after.lure.is_some_and(|l| bite(&after.near, l) <= ON) {
                 return Ok(true);
             }
@@ -429,7 +437,7 @@ fn reel<M: Memory, I: Input>(
 ) -> Result<Option<Fished>> {
     let end = Instant::now() + FIGHT;
     while Instant::now() < end {
-        held(lost)?;
+        ensure_ours(lost)?;
         if let Some(done) = landed(casts)? {
             return Ok(Some(done));
         }
@@ -437,11 +445,11 @@ fn reel<M: Memory, I: Input>(
             through(dev, input, lost)?;
             continue;
         }
-        let w = water(dev, 0)?;
-        match w.lure {
-            Some(lure) if flat(lure, w.link) > 1.0 => input.hold("ZR", REEL_MS)?,
-            _ => return landed(casts),
+        let w = water(dev, None)?;
+        if !lure_out(&w) {
+            return landed(casts);
         }
+        input.hold("ZR", REEL_MS)?;
     }
     landed(casts)
 }

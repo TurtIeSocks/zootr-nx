@@ -20,7 +20,6 @@ use specta::Type;
 use tauri::AppHandle;
 use tauri_specta::Event as _;
 use zootr_game::{logging, platform};
-use zootr_live::recorder;
 use zootr_services::config::Config;
 use zootr_services::playthroughs;
 
@@ -246,7 +245,7 @@ impl AppLog {
     /// A logger writing a new `app-<time>.log`, or none it can't open,
     /// and each run's lines to its `app.log`.
     fn open() -> Self {
-        let opened = recorder::logs().and_then(|dir| recorder::open(&dir, "app"));
+        let opened = logging::logs().and_then(|dir| logging::open(&dir, "app"));
         Self::new(opened, playthroughs::dir().ok())
     }
 
@@ -465,7 +464,7 @@ mod tests {
     #[test]
     fn a_tagged_line_lands_in_the_runs_app_log_and_the_app_log() {
         let dir = scratch::dir("zootr-applog-run");
-        let (path, file) = recorder::open(&dir.join("logs"), "app").unwrap();
+        let (path, file) = logging::open(&dir.join("logs"), "app").unwrap();
         let runs = dir.join("playthroughs");
         let mut b = Book {
             file: Some(file),
@@ -504,7 +503,7 @@ mod tests {
     #[test]
     fn each_line_goes_to_the_file() {
         let dir = scratch::dir("zootr-applog");
-        let (path, file) = recorder::open(&dir, "app").unwrap();
+        let (path, file) = logging::open(&dir, "app").unwrap();
         let mut b = Book {
             file: Some(file),
             ..book()

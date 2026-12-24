@@ -22,6 +22,7 @@ use crate::nav::here;
 use crate::nav::scene::{self, Entry};
 use zootr_derive::nav::kinds::seen;
 use zootr_derive::nav::{clockwise, hour};
+use zootr_game::checks::xyz;
 use zootr_game::known::actor;
 use zootr_game::placed;
 use zootr_game::placed::Placement;
@@ -61,22 +62,20 @@ fn bearing(link: [f32; 3], yaw: f32, at: [f32; 3]) -> (f32, f32, u8) {
 
 /// Of `placed`, what's within `radius` of Link at `link` facing by `yaw`,
 /// nearest first. Only what he can see or touch, unless `all`.
-pub fn near(placed: Vec<Placement>, link: [f32; 3], yaw: f32, radius: f32, all: bool) -> Vec<Near> {
-    let mut near: Vec<Near> = placed
-        .into_iter()
+pub fn near(placed: &[Placement], link: [f32; 3], yaw: f32, radius: f32, all: bool) -> Vec<Near> {
+    let mut near: Vec<Near> = (placed.iter())
         .filter(|p| all || seen(&p.name))
-        .map(|p| {
+        .filter_map(|p| {
             let (distance, height, hour) = bearing(link, yaw, p.pose.at);
-            Near {
+            (distance <= radius).then(|| Near {
                 distance,
                 height,
                 hour,
                 at: p.pose.at,
-                name: p.name,
+                name: p.name.clone(),
                 hash: p.hash,
-            }
+            })
         })
-        .filter(|n| n.distance <= radius)
         .collect();
     near.sort_by(|a, b| a.distance.total_cmp(&b.distance));
     near
@@ -265,7 +264,7 @@ pub fn surveyed<M: Memory>(
 pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32, all: bool) -> Result<Around> {
     let map = dev.state()?.map;
     let (link, yaw) = (dev.link()?, dev.yaw()?);
-    let near = near(placed::placements_in(romfs, &map)?, link, yaw, radius, all);
+    let near = near(&placed::placements_in(romfs, &map)?, link, yaw, radius, all);
     Ok(Around {
         map,
         link,
@@ -276,8 +275,7 @@ pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32, all: bool) -> R
 
 impl fmt::Display for Around {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let [x, y, z] = self.link;
-        writeln!(f, "Link in {} at {x:.1},{y:.1},{z:.1}.", self.map)?;
+        writeln!(f, "Link in {} at {}.", self.map, xyz(self.link))?;
         writeln!(
             f,
             "Hours are from his facing, 12 ahead and 3 to his right. After ZL the camera is behind him, so the hour is also the stick direction."
@@ -386,7 +384,7 @@ mod tests {
             placed("Npc_N", [0.0, 2.0, 3.0]),
             placed("Obj_O", [0.0, 0.0, 20.0]),
         ];
-        let near = near(placed, HERE, 0.0, 15.0, false);
+        let near = near(&placed, HERE, 0.0, 15.0, false);
         let names: Vec<_> = near.iter().map(|n| n.name.as_str()).collect();
         assert_eq!(names, ["Npc_N", "Obj_F"]);
         assert_eq!(

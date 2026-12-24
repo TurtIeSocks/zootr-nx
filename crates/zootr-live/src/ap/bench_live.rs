@@ -12,8 +12,10 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use ounce_romfs::Romfs;
+use zootr_game::gamedata::GameData;
 
 use super::live::{Installed, installed};
+use crate::dev::poll;
 use crate::live;
 use crate::play::Input;
 use zootr_ap::bench::{PASSES, Sample};
@@ -50,7 +52,7 @@ pub fn live(
     input: &mut dyn Input,
     app: &Path,
 ) -> Result<Vec<Sample>> {
-    let gd = Arc::new(crate::recorder::gamedata(romfs)?);
+    let gd = Arc::new(GameData::named(romfs)?);
     let Installed { book, mut game, .. } = installed(romfs, gd.clone(), client)?;
     let pass = (0..PASSES)
         .map(|_| {
@@ -195,26 +197,18 @@ fn since(heard: &[(Instant, Note)], start: Instant) -> String {
 
 /// Polls `ready` until it answers or `limit` passes.
 fn wait<T>(limit: Duration, mut ready: impl FnMut() -> Option<T>) -> Result<T> {
-    let start = Instant::now();
-    loop {
-        if let Some(t) = ready() {
-            return Ok(t);
-        }
-        if start.elapsed() > limit {
-            bail!("gave up after {} s", limit.as_secs());
-        }
-        thread::sleep(Duration::from_millis(5));
-    }
+    let mut got = None;
+    poll(limit, Duration::from_millis(5), || {
+        got = ready();
+        Ok(got.is_some())
+    })?;
+    got.with_context(|| format!("gave up after {} s", limit.as_secs()))
 }
 
 /// The first [`EACH`] chests of the installed seed that AP placed and Link
 /// hasn't opened: their opened flags, in AP id order. Chests only: another
 /// holder's flag can start its scene, and Link stays busy in it.
-fn unchecked(
-    gd: &zootr_game::gamedata::GameData,
-    book: &Book,
-    game: &live::Game,
-) -> Result<Vec<u32>> {
+fn unchecked(gd: &GameData, book: &Book, game: &live::Game) -> Result<Vec<u32>> {
     let history = zootr_services::history::History::load()?;
     let report = history.installed_report()?;
     let spots = &report.spots;

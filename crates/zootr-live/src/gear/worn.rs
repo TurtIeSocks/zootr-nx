@@ -14,7 +14,7 @@ use zootr_game::saved::{BOOTS, BOOTS_ON, TUNIC};
 
 /// The word for Link's own boots: an item call of it takes off the pair he
 /// wears.
-pub const KOKIRI_BOOTS: &str = "kokiri-boots";
+pub(super) const KOKIRI_BOOTS: &str = "kokiri-boots";
 /// How an answer names Link's own boots.
 const OWN: &str = "Kokiri Boots";
 
@@ -22,9 +22,19 @@ const OWN: &str = "Kokiri Boots";
 pub(super) const PAIRS: [&ItemName; 2] =
     [item::ARMOR_ADULT_HEAVY_BOOT, item::ARMOR_ADULT_HOVER_BOOT];
 
-/// What Link wears now: whether the Iron Boots are on, and the tunic.
-pub fn worn<M: Memory>(dev: &Dev<M>) -> Result<(bool, String)> {
-    Ok((iron(dev)?, dev.read(TUNIC)?))
+/// What Link wears that decides whether he sinks and breathes.
+struct Worn {
+    /// The Iron Boots are on.
+    iron_boots: bool,
+    tunic: String,
+}
+
+/// What Link wears now.
+fn worn<M: Memory>(dev: &Dev<M>) -> Result<Worn> {
+    Ok(Worn {
+        iron_boots: iron(dev)?,
+        tunic: dev.read(TUNIC)?,
+    })
 }
 
 /// The pair of boots Link wears now, none for his own.
@@ -75,12 +85,12 @@ pub(super) fn shown(worn: Option<ItemName>) -> &'static str {
 /// set but changes nothing. The tunic goes first: a give at the floor,
 /// boots on, can fail. The Zora Tunic stays on after, as nothing needs
 /// it off.
-pub fn toggles(sink: bool, (boots, tunic): &(bool, String)) -> Vec<&'static ItemName> {
+fn toggles(sink: bool, worn: &Worn) -> Vec<&'static ItemName> {
     let mut toggle = Vec::new();
-    if sink && *tunic != **item::ARMOR_ADULT_ZORA {
+    if sink && worn.tunic != **item::ARMOR_ADULT_ZORA {
         toggle.push(item::ARMOR_ADULT_ZORA);
     }
-    if sink != *boots {
+    if sink != worn.iron_boots {
         toggle.push(item::ARMOR_ADULT_HEAVY_BOOT);
     }
     toggle
@@ -97,7 +107,7 @@ pub fn wear<M: Memory, I: Input>(
     for armor in toggles(sink, &worn(dev)?) {
         equip(dev, gd, input, armor)?;
     }
-    let (boots, _) = worn(dev)?;
+    let boots = worn(dev)?.iron_boots;
     let stayed = if boots { "on" } else { "off" };
     ensure!(boots == sink, "the Iron Boots stayed {stayed}");
     Ok(())
@@ -112,22 +122,26 @@ mod tests {
         let zora = item::ARMOR_ADULT_ZORA.to_string();
         let plain = "Armor_Adult_FakeTunic".to_string();
         let both = vec![item::ARMOR_ADULT_ZORA, item::ARMOR_ADULT_HEAVY_BOOT];
-        assert_eq!(toggles(true, &(false, plain.clone())), both);
+        let wears = |iron_boots, tunic: &String| Worn {
+            iron_boots,
+            tunic: tunic.clone(),
+        };
+        assert_eq!(toggles(true, &wears(false, &plain)), both);
         assert_eq!(
-            toggles(true, &(false, zora.clone())),
+            toggles(true, &wears(false, &zora)),
             [item::ARMOR_ADULT_HEAVY_BOOT]
         );
         assert!(
-            toggles(true, &(true, zora.clone())).is_empty(),
+            toggles(true, &wears(true, &zora)).is_empty(),
             "a second A would take them off"
         );
         assert_eq!(
-            toggles(false, &(true, zora.clone())),
+            toggles(false, &wears(true, &zora)),
             [item::ARMOR_ADULT_HEAVY_BOOT]
         );
-        assert!(toggles(false, &(false, plain)).is_empty());
+        assert!(toggles(false, &wears(false, &plain)).is_empty());
         assert!(
-            toggles(false, &(false, zora)).is_empty(),
+            toggles(false, &wears(false, &zora)).is_empty(),
             "the tunic stays on"
         );
     }

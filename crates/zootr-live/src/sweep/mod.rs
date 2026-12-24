@@ -12,6 +12,7 @@ pub mod photo;
 pub mod plan;
 pub mod report;
 pub mod resume;
+mod rows;
 mod shop;
 pub mod spot;
 pub mod verdict;

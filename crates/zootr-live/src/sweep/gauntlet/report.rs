@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::grid::{self, HOLDERS, ITEMS};
-use crate::sweep::report::verdicts;
+use crate::sweep::verdict::Verdict;
 use zootr_content::ice_traps;
 
 /// A row's `gauntlet` field: what it records.
@@ -87,21 +87,21 @@ impl Outcome {
 
 /// A cell's sweep row as an outcome.
 fn swept(row: &Value) -> Outcome {
-    outcome(&row["swept"]["verdict"], row["item_kind"] == grid::ICE_TRAP)
+    match Verdict::deserialize(&row["swept"]["verdict"]) {
+        Ok(v) => outcome(&v, row["item_kind"] == grid::ICE_TRAP),
+        Err(e) => Outcome::Harness(format!("an unreadable verdict: {e}")),
+    }
 }
 
-/// A verdict, as it serializes, as an outcome. A `trap` cell passes when
-/// its get names the trap's disguise.
-pub fn outcome(v: &Value, trap: bool) -> Outcome {
-    let (verdict, why) = (v["verdict"].as_str().unwrap_or_default(), v["why"].as_str());
-    let why = why.unwrap_or_default().to_owned();
-    match verdict {
-        v if verdicts::gave(v) => Outcome::Pass,
-        verdicts::WRONG_ITEM if trap && why.contains(ice_traps::POOLED) => Outcome::Pass,
-        "not_swept" => Outcome::NoTrigger(why),
-        "setup_failed" | verdicts::NEIGHBOUR => Outcome::Harness(format!("{verdict}: {why}")),
-        _ if why.is_empty() => Outcome::Fail(verdict.into()),
-        _ => Outcome::Fail(format!("{verdict}: {why}")),
+/// A verdict as an outcome. A `trap` cell passes when its get names the
+/// trap's disguise.
+pub fn outcome(v: &Verdict, trap: bool) -> Outcome {
+    match v {
+        Verdict::Pass | Verdict::Substituted(_) => Outcome::Pass,
+        Verdict::WrongItem(why) if trap && why.contains(ice_traps::POOLED) => Outcome::Pass,
+        Verdict::NotSwept(why) => Outcome::NoTrigger(why.clone()),
+        Verdict::SetupFailed(_) | Verdict::Neighbour(_) => Outcome::Harness(v.to_string()),
+        _ => Outcome::Fail(v.to_string()),
     }
 }
 

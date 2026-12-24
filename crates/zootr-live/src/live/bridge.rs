@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 
 use super::hex::{hex, unhex};
-use super::{Deadline, Memory};
+use super::{CHUNK, Deadline, Memory, chunks};
 
 /// How long a reply may take before the game counts as hung.
 pub const PATIENCE: Duration = Duration::from_secs(30);
@@ -33,8 +33,6 @@ const SLICE: Duration = Duration::from_millis(100);
 /// The longest a [`Memory::write_late`] waits on its answer.
 const LATE: Duration = Duration::from_secs(1);
 
-/// The most one memory request moves.
-const CHUNK: usize = 1 << 20;
 /// The most ranges one `mem_read_many` may name: the target refuses more.
 const RANGES: usize = 64;
 /// The most requests sent before their replies: the target serves up to 8
@@ -340,8 +338,7 @@ fn parts(reads: &[(u64, usize)]) -> Vec<Vec<(usize, u64, usize)>> {
     let mut parts = vec![Vec::new()];
     let mut bytes = 0;
     for (i, &(at, len)) in reads.iter().enumerate() {
-        for start in (0..len).step_by(CHUNK) {
-            let size = CHUNK.min(len - start);
+        for (start, size) in chunks(len) {
             let part = parts.last().unwrap();
             if part.len() == RANGES || bytes + size > CHUNK {
                 parts.push(Vec::new());

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
@@ -14,11 +14,11 @@ use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
 use super::plan::{Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
-use super::watch::{MESSAGE, Watch, got_other, mismatch, named, swapped, wielded};
+use super::watch::{MESSAGE, Watch, got_other, mismatch, named, pouch_table, swapped, wielded};
 use super::wield::{self, Wield};
 use crate::dev::calm::calmly;
 use crate::dev::hold::{held, preset};
-use crate::dev::{Dev, Place, Quarry};
+use crate::dev::{Dev, Place, Quarry, poll};
 use crate::gear;
 use crate::live;
 use crate::nav::act::{Touch, Used};
@@ -38,7 +38,7 @@ mod arrive;
 mod drop;
 
 pub use arrive::gone;
-pub(super) use arrive::{arrival, quiet, teleport};
+pub(super) use arrive::{arrival, press_through, quiet, teleport};
 use drop::neighbour;
 
 /// How long the harness presses through an event by itself before the
@@ -182,7 +182,8 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         taken: &mut Vec<u32>,
         evidence: &mut Evidence,
     ) -> Result<Verdict> {
-        let watch = Watch::new(self.gd, self.romfs, &ItemName::of(&p.spot.item))?;
+        let item = ItemName::of(&p.spot.item);
+        let watch = Watch::new(self.gd, &pouch_table(self.romfs)?, &item)?;
         self.calm()?;
         if let Trigger::Open { steps, .. } = &p.trigger {
             for (challenge, step) in steps {
@@ -352,9 +353,6 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// a scrub's seller flag) is read only as the map spawns. Quest
     /// steps are [`presets`].
     fn setup(&mut self, p: &Planned, reload: bool) -> Result<()> {
-        if let Trigger::Skip(_) = p.trigger {
-            return Ok(());
-        }
         // The ocarina plays only the songs in Link's songbook: a cow didn't
         // know Epona's Song until the game granted it (Mac, 2026-11-14). A
         // given item is the game's own grant for the same reason.
@@ -392,7 +390,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     fn reload(&mut self, p: &Planned, map: &str, more: &[String]) -> Result<()> {
         let place =
             arrival(self.places, map).with_context(|| format!("no arrival point in {map}"))?;
-        self.go(place, p.child)?;
+        teleport(self.dev, &mut *self.input, place, p.child)?;
         let held = [presets(p), more.to_vec()].concat();
         let dev = self.dev;
         dev.land_holding(map, || self.hold(&held).map(drop))
@@ -434,13 +432,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             self.reload(p, map, latch)?;
             return Ok(None);
         }
-        let start = Instant::now();
-        while start.elapsed() < LATCH {
-            if self.latched(latch)? {
-                evidence.kill = Some(Kill::Killed);
-                return Ok(None);
-            }
-            sleep(BEAT);
+        if poll(LATCH, BEAT, || self.latched(latch))? {
+            evidence.kill = Some(Kill::Killed);
+            return Ok(None);
         }
         Ok(Some(Verdict::DiedNoLatch(latch.join(", "))))
     }
@@ -602,13 +596,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     fn halt(&self, halt: &Halt) -> Result<()> {
         let game = self.dev.game();
         let passing = live::hash(halt.passing)?;
-        let until = Instant::now() + LAP;
-        while game.get(self.gd, passing)? != "true" {
-            if Instant::now() > until {
-                bail!("{} didn't pass his stopping spot in {LAP:?}", halt.actor);
-            }
-            sleep(PASSING);
-        }
+        let passed = poll(LAP, PASSING, || Ok(game.get(self.gd, passing)? == "true"))?;
+        ensure!(
+            passed,
+            "{} didn't pass his stopping spot in {LAP:?}",
+            halt.actor
+        );
         game.set(live::hash(halt.hit)?, "true")
     }
 
@@ -692,14 +685,6 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         Ok((Step::stalled(self.finish("A", Some(&song(p)))?), None))
     }
 
-    /// Teleport to `place`, asking again while the game doesn't take it:
-    /// right after a restart's save loads it ignores the request, and Hob's
-    /// spots waited 30 s for a teleport that never left Link's house
-    /// (2026-11-14).
-    fn go(&mut self, place: &Place, child: Option<bool>) -> Result<()> {
-        teleport(self.dev, &mut *self.input, place, child)
-    }
-
     /// Start the event `event`, asking again until it plays: right after a
     /// map loads the game ignores the request, and a cow's event never
     /// started (Mac, 2026-11-14). One never seen to start is noted, not an
@@ -723,14 +708,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             return Ok(false);
         };
         self.calmly(|dev| dev.warp(at))?;
-        let start = Instant::now();
-        while start.elapsed() < STEP_IN {
-            if self.dev.state()?.event {
-                return Ok(true);
-            }
-            sleep(BEAT);
-        }
-        Ok(false)
+        poll(STEP_IN, BEAT, || Ok(self.dev.state()?.event))
     }
 
     /// Play the song `item` teaches, note by note: nothing for an item

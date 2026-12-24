@@ -10,11 +10,10 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::Memory;
 use super::deadline::or_none;
+use super::{CHUNK, Memory, chunks};
 
 /// How far a snap reads at once, so a big region never stalls the game.
-const CHUNK: usize = 1 << 20;
 /// The first snap: every region's bytes.
 const FULL: &str = "full";
 /// The values left: their addresses and what each state read there.
@@ -102,8 +101,8 @@ const UNREAD: &str = "none of the game's memory could be read: the search is as 
 /// `size` bytes at `start`, read a chunk at a time.
 fn read(mem: &impl Memory, start: u64, size: usize) -> Result<Vec<u8>> {
     let mut bytes = Vec::with_capacity(size);
-    for from in (0..size).step_by(CHUNK) {
-        bytes.extend(mem.read(start + from as u64, CHUNK.min(size - from))?);
+    for (from, len) in chunks(size) {
+        bytes.extend(mem.read(start + from as u64, len)?);
     }
     Ok(bytes)
 }
@@ -120,8 +119,7 @@ fn changed(mem: &impl Memory, file: &mut impl Read) -> Result<Vec<Value>> {
     while read_exact_or_end(file, &mut head)? {
         let start = u64::from_le_bytes(head[..8].try_into()?);
         let size = u64::from_le_bytes(head[8..].try_into()?) as usize;
-        for from in (0..size).step_by(CHUNK) {
-            let len = CHUNK.min(size - from);
+        for (from, len) in chunks(size) {
             let mut was = vec![0; len];
             file.read_exact(&mut was)?;
             let at = start + from as u64;

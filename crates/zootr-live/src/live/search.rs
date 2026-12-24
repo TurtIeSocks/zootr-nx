@@ -2,10 +2,7 @@
 
 use anyhow::{Context, Result};
 
-use super::{Memory, is_final};
-
-/// How far a search reads at once, so a big region never stalls the game.
-const CHUNK: usize = 1 << 20;
+use super::{CHUNK, Memory, is_final};
 
 /// The protection bits [`super::Game::regions`] gives.
 pub const READ: i32 = 1;
