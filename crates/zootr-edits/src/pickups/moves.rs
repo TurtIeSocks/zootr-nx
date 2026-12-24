@@ -5,7 +5,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_romfs::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use super::drops::{pickup_for, template_for};
 use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps};
@@ -192,19 +192,27 @@ pub fn write(
         .any(|m| m.hovering)
         .then(|| ActorPack::load(romfs, super::drops::DROPPED))
         .transpose()?;
+    // Many items share a holder or a template: each pack is read once.
+    let mut read: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut load = |name: &str| -> Result<ActorPack> {
+        if !read.contains_key(name) {
+            read.insert(name.to_owned(), romfs.read(&pack_file(name))?);
+        }
+        ActorPack::from_bytes(name, read[name].clone())
+    };
     for (m, next) in moved.iter().zip(nexts) {
         // A placed item reaches down to where the actor placed there did,
         // or to the floor in a boulder's seat, the rock being half buried.
         // A falling or hovering one moves its body instead.
         let goods = match m.field == GYAML {
             true if seats::places(m.holder) => Some(None),
-            true => Some(Some(ActorPack::load(romfs, m.holder)?)),
+            true => Some(Some(load(m.holder)?)),
             false => None,
         };
         let placed = if m.built() {
             let pickup = StandIn {
                 name: &m.actor,
-                template: ActorPack::load(romfs, m.template)?,
+                template: load(m.template)?,
                 item: items.pack(romfs, m.item)?,
                 price: None,
                 stand: goods.map_or(Stand::Body, Stand::Placed),
@@ -223,7 +231,7 @@ pub fn write(
         } else {
             match goods {
                 Some(goods) => {
-                    let own = ActorPack::load(romfs, &m.actor)?;
+                    let own = load(&m.actor)?;
                     Placed {
                         rise: placed_rise(tables, goods.as_ref(), &own, &own, None)?,
                         ..Placed::default()
