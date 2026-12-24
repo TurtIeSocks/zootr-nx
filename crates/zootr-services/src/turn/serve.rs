@@ -34,6 +34,9 @@ struct Shared {
     key: String,
     /// Where each game's build lists the patches it baked in.
     bakes: Vec<Bake>,
+    /// The queue as last saved, so one that hasn't changed isn't written
+    /// again.
+    saved: Mutex<Vec<u8>>,
 }
 
 /// The memory this machine has available, in kB, read where the queue
@@ -60,14 +63,18 @@ impl Shared {
     /// leaves a half-written queue.
     fn save(&self, q: &Queue) {
         let json = serde_json::to_vec_pretty(q).expect("a queue serializes");
-        if let Err(e) = durable::replace(&self.serve.state, json) {
-            eprintln!("saving the queue to {}: {e}", self.serve.state.display());
+        let mut saved = self.saved.lock().expect("the saved queue's lock");
+        if *saved == json {
+            return;
+        }
+        match durable::replace(&self.serve.state, &json) {
+            Ok(()) => *saved = json,
+            Err(e) => eprintln!("saving the queue to {}: {e}", self.serve.state.display()),
         }
     }
 
     /// Lapse, grant and save, then wake every waiter to look again.
     fn tick(&self, q: &mut Queue) {
-        q.set_baked(&baked::read(&self.bakes));
         for g in q.tick(now(), self.serve.lease, self.serve.yield_cap) {
             println!("{} gets {}", g.session, g.game);
         }
@@ -257,18 +264,23 @@ fn serve_on(listener: TcpListener, turn: &TurnConfig, bakes: Vec<Bake>) -> Resul
     };
     queue.configure(&turn.games);
     queue.loaded(now());
+    queue.set_baked(&baked::read(&bakes));
     let shared = Arc::new(Shared {
         queue: Mutex::new(queue),
         changed: Condvar::new(),
         serve,
         key: turn.key()?,
         bakes,
+        saved: Mutex::default(),
     });
     let ticker = Arc::clone(&shared);
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(TICK);
+            // Read here alone, not for each request: a build takes minutes.
+            let baked = baked::read(&ticker.bakes);
             let mut q = ticker.queue.lock().expect("the queue lock");
+            q.set_baked(&baked);
             ticker.tick(&mut q);
         }
     });
@@ -599,5 +611,19 @@ mod tests {
             }
         });
         assert!(asked(&stream, Duration::from_millis(400)).is_err());
+    }
+
+    /// A look changes nothing, so it writes nothing.
+    #[test]
+    fn a_status_leaves_the_saved_queue_alone() {
+        let (turn, dir) = started("unchanged", &["near"]);
+        let state = dir.join("queue.json");
+        join(&turn, "a");
+        assert!(state.exists(), "a change is saved");
+        std::fs::remove_file(&state).unwrap();
+        turn.ask(Ask::Status).unwrap();
+        assert!(!state.exists(), "saved with nothing changed");
+        join(&turn, "b");
+        assert!(state.exists(), "the next change is saved");
     }
 }
