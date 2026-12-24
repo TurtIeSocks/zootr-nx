@@ -26,9 +26,7 @@ pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Resul
 
 /// The questions in `flow` on the Bool `name`.
 fn asks(flow: &Flowchart, name: &str) -> Vec<u16> {
-    flow.matching(
-        |e| matches!(e, EventKind::Switch { params, .. } if param(params, GAME_DATA) == Some(name)),
-    )
+    flows::running_on(flow, IS_BOOL, GAME_DATA, name)
 }
 
 /// Ask the played flag of the gift's own scene `scene`, where `flow` asked

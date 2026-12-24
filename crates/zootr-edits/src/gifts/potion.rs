@@ -33,7 +33,7 @@ use super::{first_of, item_at};
 use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::SET_BOOL;
-use crate::flows::{self, GAME_DATA, param};
+use crate::flows::{self, GAME_DATA, IS_BOOL, param};
 use crate::holders::gifts::givers::potion::*;
 use crate::known::{FlagName, ItemName, Name, field, flag, item};
 use crate::made::Items;
@@ -68,7 +68,8 @@ pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
     // Neither way into the keeper's bug story. The way that marks him as
     // talked to still marks him, and then hands the gift over.
     let marked = sets(flow, FIRST_TALK)?;
-    let asked = asks(flow, FIRST_TALK)?;
+    let asked = flows::running_on(flow, IS_BOOL, GAME_DATA, FIRST_TALK);
+    let asked = flows::one(flow, asked, format_args!("questions on {FIRST_TALK}"))?;
     for (answer, to) in flow.events[asked as usize].kind.cases().to_vec() {
         if to != marked {
             flow.reroute(asked, answer, handed)?;
@@ -129,15 +130,6 @@ pub fn rename(
         return Ok(());
     }
     flows::edit(romfs, rewrites, FLOW, |f| PROP.bind(f))
-}
-
-/// The one event in `flow` asking whether the Bool `name` is set.
-fn asks(flow: &Flowchart, name: &FlagName) -> Result<u16> {
-    let asks = flow.matching(|e| match e {
-        EventKind::Switch { params, .. } => param(params, GAME_DATA) == Some(name.get()),
-        _ => false,
-    });
-    flows::one(flow, asks, format_args!("questions on {name}"))
 }
 
 /// The one event in `flow` moving the quest to its `PLAYING` step.

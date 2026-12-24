@@ -25,13 +25,10 @@ pub(super) fn waited(flow: &mut Flowchart) -> Result<()> {
 
 /// The switches the fountain melody runs that read Din's Fire.
 fn din_gates(flow: &Flowchart) -> Result<Vec<u16>> {
-    Ok(flows::reachable(flow, FOUNTAIN_ENTRY)?
-        .into_iter()
-        .filter(|&e| {
-            matches!(&flow.events[e as usize].kind,
-                EventKind::Switch { params, .. } if param(params, GAME_DATA) == Some(DIN_FIRE))
-        })
-        .collect())
+    let reached = flows::reachable(flow, FOUNTAIN_ENTRY)?;
+    let mut gates = flows::running_on(flow, IS_BOOL, GAME_DATA, DIN_FIRE);
+    gates.retain(|e| reached.contains(e));
+    Ok(gates)
 }
 
 /// Every fountain opens for its melody, whether Link holds Din's Fire or
