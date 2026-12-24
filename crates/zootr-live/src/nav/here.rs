@@ -6,14 +6,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::Result;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::moved;
+use super::{moved, until_still};
 use crate::dev::timing::timed;
 use crate::dev::{Dev, State, evidence};
 use crate::live::Memory;
@@ -186,16 +186,8 @@ pub fn judged_at<M: Memory>(
 /// asked for isn't where he ends. Two reads [`TICK`] apart within
 /// [`STILL`] of each other, or the last read after [`SETTLE`].
 pub fn settled<M: Memory>(dev: &Dev<M>) -> Result<[f32; 3]> {
-    let start = Instant::now();
-    let mut at = dev.link()?;
-    loop {
-        std::thread::sleep(TICK);
-        let now = dev.link()?;
-        if dist(at, now) <= STILL || start.elapsed() >= SETTLE {
-            return Ok(now);
-        }
-        at = now;
-    }
+    let still = |was, now| dist(was, now) <= STILL;
+    Ok(until_still(|| dev.link(), still, TICK, SETTLE)?.0)
 }
 
 /// A command's answer, with the verdict on where Link stands after it
