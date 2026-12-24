@@ -191,9 +191,11 @@ pub fn give_all(
             || placement != Placement::Scene;
         let took = match (given, &gift.how) {
             (true, _) => give(
-                romfs,
-                flows,
-                rewrites,
+                Cx {
+                    romfs,
+                    flows,
+                    rewrites,
+                },
                 gift,
                 item,
                 mine,
@@ -294,13 +296,17 @@ enum Placement {
     Pocket,
 }
 
+/// What every gift is written from and into.
+struct Cx<'a> {
+    romfs: &'a Romfs,
+    flows: &'a Flows,
+    rewrites: &'a mut Rewrites,
+}
+
 /// Rewrite `gift` to give `item`, leaving alone the events of its flow
 /// another gift has `taken`. Returns the events of its flow that give it.
-#[allow(clippy::too_many_arguments)]
 fn give(
-    romfs: &Romfs,
-    flows: &Flows,
-    rewrites: &mut Rewrites,
+    cx: Cx,
     gift: &Gift,
     item: &ItemName,
     taken: &BTreeSet<u16>,
@@ -308,6 +314,11 @@ fn give(
     rules: Rules,
     merchants: Asking,
 ) -> Result<Vec<u16>> {
+    let Cx {
+        romfs,
+        flows,
+        rewrites,
+    } = cx;
     let kept = gift.found();
     let found = || kept.as_deref().context("no Bool");
     let mut back = None;

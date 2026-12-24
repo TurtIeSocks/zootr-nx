@@ -170,9 +170,11 @@ mod tests {
     fn in_scene(romfs: &Romfs, all: &Flows, gift: &Gift, item: &ItemName) -> Rewrites {
         let mut rewrites = Rewrites::new();
         give(
-            romfs,
-            all,
-            &mut rewrites,
+            Cx {
+                romfs,
+                flows: all,
+                rewrites: &mut rewrites,
+            },
             gift,
             item,
             &BTreeSet::new(),
