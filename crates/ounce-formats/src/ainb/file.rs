@@ -176,8 +176,8 @@ impl Node {
                     false => end,
                 };
                 ensure!(
-                    next >= start + PLUG_MIN,
-                    "a plug record at {start:#x} too short"
+                    next >= start + PLUG_MIN && (next - start).is_multiple_of(4),
+                    "a plug record at {start:#x} too short or not in words"
                 );
                 plugs[kind].push(r.bytes(start, next - start)?.to_vec());
             }
@@ -362,6 +362,7 @@ impl File {
                 );
             }
         }
+        file.check_lists()?;
         Ok(file)
     }
 
@@ -795,6 +796,23 @@ pub(super) mod tests {
         assert_eq!(f.str(empty).unwrap(), "");
         assert_eq!(f.intern(""), empty);
         assert_eq!(f.str(next).unwrap(), "Fake");
+    }
+
+    /// Parts too short for what reading them takes fail the parse, so no
+    /// later read runs past one.
+    #[test]
+    fn refuses_a_short_module_list_jump_or_plug_record() {
+        let parsed = |change: fn(&mut File)| {
+            let mut f = fake(vec![Fake::default()]);
+            change(&mut f);
+            File::parse(&f.to_bytes().unwrap()).map(|_| ())
+        };
+        assert!(parsed(|_| ()).is_ok());
+        assert!(parsed(|f| f.rest[0] = vec![0; 2]).is_err(), "no count");
+        assert!(parsed(|f| f.rest[0] = le(&[1, 0])).is_err(), "no entry");
+        assert!(parsed(|f| f.jumps = vec![vec![0; 2]]).is_err(), "no kind");
+        assert!(parsed(|f| f.jumps = vec![le(&[0])]).is_err(), "no command");
+        assert!(parsed(|f| f.nodes[0].plugs[2].push(vec![0; 10])).is_err());
     }
 
     #[test]

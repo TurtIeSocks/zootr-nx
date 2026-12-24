@@ -19,6 +19,26 @@ const PLAIN: u32 = 1;
 const MODULE_LEN: usize = 12;
 
 impl File {
+    /// Fails on a module list or a jump too short for what reading it takes.
+    pub(super) fn check_lists(&self) -> Result<()> {
+        let list = &self.rest[0];
+        ensure!(
+            list.len() >= 4 && list.len() == 4 + word(list, 0) as usize * MODULE_LEN,
+            "a module list of {} bytes, not what its count says",
+            list.len()
+        );
+        for jump in &self.jumps {
+            // A plain jump is its flags alone, any other names a command.
+            let plain = jump.len() >= 4 && word(jump, 0) & !POST_CALC == PLAIN;
+            ensure!(
+                jump.len() >= if plain { 4 } else { 8 },
+                "a jump of {} bytes",
+                jump.len()
+            );
+        }
+        Ok(())
+    }
+
     /// A graph named `name` with nothing in it, on `base`'s header and its
     /// empty blackboard. Add nodes, then a command for its root.
     pub fn blank(base: &File, name: &str) -> Result<File> {
@@ -82,12 +102,7 @@ impl File {
     pub fn add_module(&mut self, path: &str, category: &str) -> Result<()> {
         let (path, category) = (self.intern(path), self.intern(category));
         let list = &mut self.rest[0];
-        let count = word(list, 0) as usize;
-        ensure!(
-            list.len() == 4 + count * MODULE_LEN,
-            "a module list of {} bytes for {count}",
-            list.len()
-        );
+        let count = word(list, 0);
         if list[4..].chunks(MODULE_LEN).any(|e| word(e, 0) == path) {
             return Ok(());
         }
@@ -96,7 +111,7 @@ impl File {
         set_word(&mut entry, 4, category);
         set_word(&mut entry, 8, 1);
         list.extend(entry);
-        set_word(list, 0, count as u32 + 1);
+        set_word(list, 0, count + 1);
         Ok(())
     }
 
