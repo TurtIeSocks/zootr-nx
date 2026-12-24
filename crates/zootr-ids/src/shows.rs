@@ -24,27 +24,27 @@ pub const NAME: &str = "Name";
 /// gives `item`.
 pub fn steps(
     item: &ItemName,
-    progressive: progressive::Lines,
+    lines: progressive::Lines,
 ) -> Option<Vec<(&'static ItemName, Vec<Op>)>> {
-    if let Some((bundle, fires)) = ammo::need(item, progressive) {
-        let owns = ammo::owns(fires, progressive);
+    if let Some((bundle, fires)) = ammo::need(item, lines) {
+        let owns = ammo::owns(fires, lines);
         // The bottom stands while no supply's Bool is set, not by a Bool of
         // its own: it's there even before the hook has set any.
         let without = not(owns.clone());
-        let supplies: Vec<_> = low::supplies(progressive).collect();
+        let supplies: Vec<_> = low::supplies(lines).collect();
         let none = supplies.iter().map(|(_, pouch)| not(owned(pouch)));
         let bottom = all([without.clone()].into_iter().chain(none));
         let low =
             (supplies.iter()).map(|(item, pouch)| (*item, and(without.clone(), owned(pouch))));
         return Some(
-            [(ammo::without(progressive), bottom)]
+            [(ammo::without(lines), bottom)]
                 .into_iter()
                 .chain(low)
                 .chain([(bundle, owns)])
                 .collect(),
         );
     }
-    let line = progressive.climbs(item)?;
+    let line = lines.climbs(item)?;
     let owns: Vec<_> = line.iter().map(|(_, pouch)| owned(pouch.get())).collect();
     let top = line.len() - 1;
     let program = |k: usize| match k {
@@ -58,8 +58,8 @@ pub fn steps(
 
 /// What a holder that names one actor shows of `item`: its first step when
 /// it's shown a step at a time, since no single spot can name another.
-pub fn shown(item: &ItemName, progressive: progressive::Lines) -> &ItemName {
-    steps(item, progressive).map_or(item, |steps| steps[0].0)
+pub fn shown(item: &ItemName, lines: progressive::Lines) -> &ItemName {
+    steps(item, lines).map_or(item, |steps| steps[0].0)
 }
 
 pub fn owned(pouch: &str) -> Vec<Op> {

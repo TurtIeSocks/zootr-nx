@@ -33,7 +33,7 @@ pub const ARSENAL: &str = "arsenal";
 /// What [`ARSENAL`] holds of each item, beside every building's key, the
 /// heart containers and the biggest wallet's rupees.
 #[rustfmt::skip]
-const GEAR: &[(Item, i32)] = &[
+const KIT: &[(Item, i32)] = &[
     (Item::KokiriSword, 1), (Item::MasterSword, 1), (Item::BiggoronsSword, 1),
     (Item::DekuShield, 1), (Item::HylianShield, 1), (Item::MirrorShield, 1),
     (Item::GoronTunic, 1), (Item::ZoraTunic, 1), (Item::IronBoots, 1), (Item::HoverBoots, 1), (Item::RocsFeather, 1),
@@ -225,7 +225,7 @@ impl Start {
     pub fn add_word(&mut self, word: &str, n: i32) -> Result<()> {
         if word == ARSENAL {
             let keys = BUILDINGS.iter().map(|b| (b.item, 1));
-            (GEAR.iter().copied().chain(keys)).try_for_each(|(i, n)| self.add(i, n))?;
+            (KIT.iter().copied().chain(keys)).try_for_each(|(i, n)| self.add(i, n))?;
             self.add_word(HEARTS, CONTAINERS)?;
             return self.add_word(RUPEE_WORD, crate::prices::MOST);
         }
@@ -547,7 +547,7 @@ mod tests {
         s.add_word(ARSENAL, 1).unwrap();
         s.check().unwrap();
         assert!(!s.0.contains_key(ARSENAL));
-        for &(item, n) in GEAR {
+        for &(item, n) in KIT {
             assert_eq!(s.count(item), n, "{item}");
         }
         assert!(BUILDINGS.iter().all(|b| s.holds(b.item)));

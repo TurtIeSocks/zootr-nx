@@ -643,7 +643,7 @@ pub(super) mod tests {
         let supplies: Vec<_> = low::supplies(lines).collect();
         for (item, fires) in ammo::NEEDS {
             let pouch = ammo::pouches(fires, lines)[0].to_string();
-            let fired = [pouch, ammo::any(fires)];
+            let fired = [pouch, ammo::owns_exp(fires)];
             for low in [None].into_iter().chain((0..supplies.len()).map(Some)) {
                 for fires in [false, true] {
                     let mut owned: BTreeSet<String> =

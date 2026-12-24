@@ -60,7 +60,7 @@ pub fn grid_actor(item: &ItemName) -> Option<&'static ItemName> {
 
 /// Gear the pool names apart from its grid cell, and that cell's actor.
 /// [`STAND_INS`] and [`grid_actor`] name the rest.
-const GEAR: [(&ItemName, &ItemName); 3] = [
+const POOL_NAMES: [(&ItemName, &ItemName); 3] = [
     (item::OBJ_ARMOR_GORON, item::ARMOR_ADULT_GORON),
     (item::OBJ_ARMOR_ZORA, item::ARMOR_ADULT_ZORA),
     (item::OBJ_SHIELD_DEKU, item::WEAPON_SHIELD_DEKU),
@@ -69,7 +69,7 @@ const GEAR: [(&ItemName, &ItemName); 3] = [
 /// The grid actor `item` gives when the pool names it otherwise.
 pub fn cell_actor(item: &ItemName) -> Option<&'static ItemName> {
     let ours = STAND_INS.iter().map(|&(cell, ours)| (ours, cell));
-    let mut gear = GEAR.iter().copied().chain(ours);
+    let mut gear = POOL_NAMES.iter().copied().chain(ours);
     let gear = gear.find(|g| g.0 == item).map(|g| g.1);
     gear.or_else(|| grid_actor(item))
 }
