@@ -25,6 +25,8 @@ use super::rooms::spots::RawFile;
 use super::rooms::tree::{KINDS, RawPlace};
 
 #[cfg(test)]
+mod holds;
+#[cfg(test)]
 mod valid;
 pub(super) mod values;
 

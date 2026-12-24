@@ -28,9 +28,8 @@ zootr-raw.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
-# Validates every logic file against its schema, with no tool outside cargo.
-jsonschema = { version = "0.60", default-features = false }
 ounce-formats = { workspace = true, features = ["fixture"] }
+regex = "1"
 scratch.workspace = true
 zootr-game = { workspace = true, features = ["fixture"] }
 zootr-ids = { workspace = true, features = ["fixture"] }

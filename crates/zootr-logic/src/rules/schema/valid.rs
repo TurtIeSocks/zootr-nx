@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::super::data::tree;
+use super::holds::Schema;
 
 /// The repository's root, where `.taplo.toml` is.
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
@@ -62,23 +63,15 @@ fn rules() -> Vec<(Vec<String>, String)> {
         .collect()
 }
 
-fn validator(path: &str) -> jsonschema::Validator {
+fn schema(path: &str) -> Schema {
     let text = std::fs::read_to_string(format!("{ROOT}/{path}")).expect(path);
-    let schema: Value = serde_json::from_str(&text).expect(path);
-    jsonschema::draft7::new(&schema).unwrap_or_else(|e| panic!("{path}: {e}"))
-}
-
-/// What `validator` finds wrong in `value`, a line each.
-fn errors(validator: &jsonschema::Validator, value: &Value) -> Vec<String> {
-    (validator.iter_errors(value))
-        .map(|e| format!("{}: {e}", e.instance_path()))
-        .collect()
+    Schema::new(serde_json::from_str(&text).expect(path))
 }
 
 #[test]
 fn every_logic_file_holds_to_its_schema() {
     let rules = rules();
-    let mut validators = BTreeMap::new();
+    let mut read = BTreeMap::new();
     let mut wrong = vec![];
     for (path, text) in tree() {
         let full = format!("{DATA}{path}");
@@ -86,18 +79,14 @@ fn every_logic_file_holds_to_its_schema() {
             .filter(|(globs, _)| globs.iter().any(|g| glob(g, &full)))
             .map(|(_, schema)| schema)
             .collect();
-        let [schema] = schemas[..] else {
+        let [named] = schemas[..] else {
             panic!("{full} has {} schemas in .taplo.toml", schemas.len());
         };
-        let validator = (validators.entry(schema.clone())).or_insert_with(|| validator(schema));
+        let schema = (read.entry(named.clone())).or_insert_with(|| schema(named));
         let value: Value = toml::from_str(text).unwrap_or_else(|e| panic!("{path}: {e}"));
-        wrong.extend(
-            errors(validator, &value)
-                .into_iter()
-                .map(|e| format!("{path} {e}")),
-        );
+        wrong.extend((schema.errors(&value).into_iter()).map(|e| format!("{path} {e}")));
     }
-    assert!(validators.len() >= 11, "{:?}", validators.keys());
+    assert!(read.len() >= 11, "{:?}", read.keys());
     assert!(
         wrong.is_empty(),
         "{} wrong:\n{}",
@@ -108,18 +97,16 @@ fn every_logic_file_holds_to_its_schema() {
 
 #[test]
 fn a_wrong_key_or_value_is_refused() {
-    let checks = validator("crates/zootr-logic/schema/checks.json");
-    let text = std::fs::read_to_string(format!("{ROOT}/crates/zootr-logic/schema/checks.json"));
-    let schema: Value = serde_json::from_str(&text.unwrap()).unwrap();
-    let hash = schema["definitions"]["check"]["enum"][0].clone();
+    let checks = schema("crates/zootr-logic/schema/checks.json");
+    let hash = checks.root["definitions"]["check"]["enum"][0].clone();
     let file = |check: Value| json!({ "check": [check] });
     let room = json!({ "hash": hash, "needs": "bow and child", "why": "x" });
-    assert_eq!(errors(&checks, &file(room.clone())), Vec::<String>::new());
+    assert_eq!(checks.errors(&file(room.clone())), Vec::<String>::new());
     let hand = json!({ "hash": hash, "needs": "bow", "place": "deku-tree", "era": "child" });
-    assert_eq!(errors(&checks, &file(hand.clone())), Vec::<String>::new());
+    assert_eq!(checks.errors(&file(hand.clone())), Vec::<String>::new());
     // A moved place's check that takes its kind's need: no rule, a part.
     let kinds = json!({ "hash": hash, "part": "b", "guess": true });
-    assert_eq!(errors(&checks, &file(kinds)), Vec::<String>::new());
+    assert_eq!(checks.errors(&file(kinds)), Vec::<String>::new());
     let mut stray = room.clone();
     stray["colour"] = "red".into();
     let mut mixed = room;
@@ -131,15 +118,15 @@ fn a_wrong_key_or_value_is_refused() {
     let mut unknown = hand;
     unknown["hash"] = 1.into();
     for wrong in [stray, mixed, era, place, unknown] {
-        assert!(!errors(&checks, &file(wrong.clone())).is_empty(), "{wrong}");
+        assert!(!checks.errors(&file(wrong.clone())).is_empty(), "{wrong}");
     }
-    assert!(!errors(&checks, &json!({ "flag": [] })).is_empty());
+    assert!(!checks.errors(&json!({ "flag": [] })).is_empty());
 }
 
 #[test]
 fn an_ability_is_a_rule_or_a_table_marking_it_a_root() {
-    let abilities = validator("crates/zootr-logic/schema/abilities.json");
-    let wrong = |entry: Value| errors(&abilities, &json!({ "fake-word": entry }));
+    let abilities = schema("crates/zootr-logic/schema/abilities.json");
+    let wrong = |entry: Value| abilities.errors(&json!({ "fake-word": entry }));
     let rule = "jump or hover-boots";
     for right in [json!(rule), json!({ "needs": rule, "root": true })] {
         assert_eq!(wrong(right), Vec::<String>::new());
@@ -161,4 +148,10 @@ fn a_glob_matches_as_taplo_does() {
     assert!(!glob("a/*/place.toml", "a/b/c/place.toml"));
     assert!(glob("a/*.toml", "a/enemies.derived.toml"));
     assert!(!glob("a/**/checks.toml", "a/b/checks.derived.toml"));
+}
+
+#[test]
+#[should_panic(expected = "fakeKeyword")]
+fn a_keyword_the_check_doesnt_know_panics() {
+    Schema::new(json!({ "fakeKeyword": 1 })).errors(&json!({}));
 }
