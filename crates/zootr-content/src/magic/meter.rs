@@ -2,15 +2,15 @@
 //! nothing else, for seeds where the magic items don't. It's Doubled
 //! Magic's pack and rows with the single meter, painted meter green.
 
-use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, Fields, redraw, top_level};
+use anyhow::{Context, Result};
+use ounce_formats::{Byml, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{PLAIN_DEAL, Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::known::{ItemName, field, item, ours};
-use crate::made::Made;
+use crate::made::{Made, edit_own_row, write_icon};
 use crate::paint::{self, Band, Host, Hues, Look};
 
 use super::SIZE;
@@ -67,10 +67,6 @@ fn painted(data: &[u8]) -> Result<ounce_formats::Texture> {
     Ok(t)
 }
 
-fn icon_path() -> String {
-    ICON.replace(LIKE.get(), METER)
-}
-
 fn model() -> String {
     LOOK.name(1)
 }
@@ -99,20 +95,13 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     tables.copy_item(METER, LIKE)?;
     tables.name_itself(METER)?;
     tables.show(METER, LIKE, &model)?;
-    let rows = tables.edit_pouch(|row| {
-        if row.text(crate::rsdb::ROW_ID) != Some(METER.get()) {
-            return false;
-        }
+    edit_own_row(tables, METER, |row| {
         row.insert(SIZE.into(), Byml::I32(SINGLE));
         row.insert(field::POUCH_SPECIAL_DEAL.get().into(), PLAIN_DEAL.into());
-        true
     })?;
-    ensure!(rows == 1, "{rows} Magic Meter rows");
     let data = romfs.read(ICON)?;
     let t = painted(&data)?;
-    builder
-        .add(&icon_path(), &redraw(&data, &t.rgba, |_, _| false)?, ICON)
-        .context("the Magic Meter's icon")
+    write_icon(builder, METER, ICON, &data, &t).context("the Magic Meter's icon")
 }
 
 /// The Magic Meter, in every seed as the Power Bracelet is: starting with it

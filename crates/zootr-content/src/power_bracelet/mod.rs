@@ -6,17 +6,15 @@
 //! Goron Bracelet. A bag bomb lifts without it (`lift_target`), as Ship
 //! has it.
 
-use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, Fields, redraw, top_level};
+use anyhow::{Context, Result};
+use ounce_formats::{Byml, BymlDoc, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{
-    COMPONENTS, POUCH, TABLE, Tables, clone_pack, components, doc, path_of, write_clone,
-};
+use crate::actors::{POUCH, TABLE, Tables, clone_pack, doc, path_of, write_clone};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::known::{ItemName, Name, field, item, ours};
-use crate::made::Made;
+use crate::made::{Made, edit_own_row, without_component, write_icon};
 use crate::paint::{self, Color, Host, Look};
 use crate::text::{CopyLine, Says};
 
@@ -84,10 +82,6 @@ fn emblem(px: &[u8]) -> bool {
     s > 0.3 && !(0.05..0.9).contains(&hue)
 }
 
-fn icon_path() -> String {
-    crate::paths::icon_path(BRACELET)
-}
-
 fn model() -> String {
     LOOK.name(1)
 }
@@ -99,12 +93,7 @@ fn model() -> String {
 /// that's the table's.
 fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {
     let mut files = copied(template, BRACELET, model)?;
-    let (_, actor, _) = files.first_mut().context("no actor")?;
-    let mut param = actor.root.as_map()?.clone();
-    let mut refs = components(&param)?;
-    ensure!(refs.remove(TABLE.get()).is_some(), "no {}", *TABLE);
-    param.insert(COMPONENTS.into(), Byml::Map(refs));
-    *actor = doc(param, actor);
+    without_component(&mut files, TABLE)?;
     let pouch_at = path_of(template, POUCH)?;
     let pouch_at = crate::actors::renamed(&pouch_at, BRACELET);
     let (_, pouch, _) = (files.iter_mut())
@@ -137,17 +126,11 @@ fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(BRACELET, LIKE)?;
     tables.name_itself(BRACELET)?;
     tables.show(BRACELET, LIKE, &model())?;
-    let rows = tables.edit_pouch(|row| {
-        let id = row.text(crate::rsdb::ROW_ID);
-        if id != Some(BRACELET.get()) {
-            return false;
-        }
+    edit_own_row(tables, BRACELET, |row| {
         for f in GRADE_FIELDS {
             row.remove(f.get());
         }
-        true
     })?;
-    ensure!(rows == 1, "{rows} Power Bracelet rows");
     Ok(())
 }
 
@@ -183,9 +166,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
     let data = romfs.read(ICON)?;
     let t = painted(&data)?;
-    builder
-        .add(&icon_path(), &redraw(&data, &t.rgba, |_, _| false)?, ICON)
-        .context("the Power Bracelet's icon")?;
+    write_icon(builder, BRACELET, ICON, &data, &t).context("the Power Bracelet's icon")?;
     push::write(builder)
 }
 
@@ -217,6 +198,7 @@ pub static OURS: Made = Made {
 mod tests {
     use super::*;
     use crate::copies::MADE;
+    use ounce_formats::Fields;
 
     #[test]
     fn it_is_ours_and_its_model_as_long_as_the_goron_bracelets() {

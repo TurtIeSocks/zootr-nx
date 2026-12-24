@@ -4,14 +4,14 @@
 //! name, worn by Kaepora Gaebora's feather in Ship's colors (`model`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, Texture, redraw, top_level};
+use ounce_formats::{Byml, Texture, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::known::{ItemName, item, ours};
-use crate::made::Made;
+use crate::made::{Made, write_icon};
 use crate::paint::{Host, Look};
 use crate::text::{CopyLine, Says};
 
@@ -43,10 +43,6 @@ static LOOK: Look = Look {
 
 fn model_name() -> String {
     LOOK.name(1)
-}
-
-fn icon_path() -> String {
-    crate::paths::icon_path(FEATHER)
 }
 
 /// The feather's texture, decoded.
@@ -116,9 +112,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     cell::write(builder)?;
     let data = romfs.read(ICON)?;
     let t = icon(&feather, &data)?;
-    builder
-        .add(&icon_path(), &redraw(&data, &t.rgba, |_, _| false)?, ICON)
-        .context("Roc's Feather's icon")
+    write_icon(builder, FEATHER, ICON, &data, &t).context("Roc's Feather's icon")
 }
 
 /// Its model's name and mesh, as [`write`] writes it: the feather, not
