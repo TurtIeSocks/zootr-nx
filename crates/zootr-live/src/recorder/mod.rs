@@ -421,6 +421,12 @@ fn record<S: Fn(Event)>(
             out.ask(ask, &mut muted);
         }
         if stop.load(Ordering::Relaxed) {
+            // Looks apart may have missed what was saved since the last.
+            if every > 1
+                && let Ok(rows) = next(&muted)
+            {
+                out.rows(rows);
+            }
             return out.end("stopped".into());
         }
         if tick % every != 0 {
@@ -697,6 +703,29 @@ mod tests {
         record(next, 1, &mut out, &AtomicBool::new(true), |e| e.to_string());
         let reason = "stopped".into();
         assert_eq!(sent.into_inner().unwrap(), [Event::Ended { reason }]);
+    }
+
+    #[test]
+    fn stopping_looks_once_more_when_looks_are_apart() {
+        let sent = Mutex::new(Vec::new());
+        let gd = Arc::new(GameData::default());
+        let mut out = Out {
+            send: |e| sent.lock().unwrap().push(e),
+            asks: Box::new(Vec::new),
+            log: None,
+            start: Instant::now(),
+            save: true,
+            gd: gd.clone(),
+        };
+        let next = |_: &HashSet<u32>| -> Result<Rows> {
+            Ok((vec![Change::new(&gd, 1, "Int", "1 -> 2")], vec![]))
+        };
+        let stop = AtomicBool::new(true);
+        record(next, SAVE_TICKS, &mut out, &stop, |e| e.to_string());
+        let sent = sent.into_inner().unwrap();
+        assert!(matches!(sent[0], Event::Row { .. }), "{sent:?}");
+        let reason = "stopped".into();
+        assert_eq!(sent[1..], [Event::Ended { reason }]);
     }
 
     #[test]
