@@ -14,26 +14,24 @@ use ounce_romfs::Romfs;
 
 use crate::actors::Tables;
 use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS, Rewrites};
-use crate::known::{FlowName, flag, flow, scene};
+use crate::known::{FlowName, field, flag, flow, scene};
 
-/// A pouch row's ability, and the value that raises the meter.
-const ABILITY: &str = "ExpansionAvility";
+/// The pouch ability that raises the meter.
 const RAISES_METER: &str = "MPMaxUP";
 /// The meter's size a row sets.
 const SIZE: &str = "MPMax";
 
-/// A pouch row's special deal, which names Doubled Magic's rows (the gift
-/// and its pouch twin) whatever they're called. Improved Spin's
-/// `FairyBlessMP` rows aren't the meter's.
-const DEAL: &str = "PouchSpecialDeal";
+/// The pouch row special deal that names Doubled Magic's rows (the gift and
+/// its pouch twin) whatever they're called. Improved Spin's `FairyBlessMP`
+/// rows aren't the meter's.
 const METER_DEAL: &str = "FairyBlessMPDouble";
 
 fn is_meter(row: &BymlMap) -> bool {
-    row.text(DEAL) == Some(METER_DEAL)
+    row.text(field::POUCH_SPECIAL_DEAL) == Some(METER_DEAL)
 }
 
 fn raises_meter(row: &BymlMap) -> bool {
-    row.text(ABILITY) == Some(RAISES_METER)
+    row.text(field::EXPANSION_AVILITY) == Some(RAISES_METER)
 }
 
 /// Takes the meter off every pouch row but Doubled Magic's, for magic that
@@ -46,7 +44,7 @@ pub fn strip(tables: &mut Tables) -> Result<Vec<String>> {
         if !raises_meter(row) || is_meter(row) {
             return false;
         }
-        row.remove(ABILITY);
+        row.remove(field::EXPANSION_AVILITY.get());
         row.remove(SIZE);
         stripped.push(row.text(crate::rsdb::ROW_ID).unwrap_or_default().to_owned());
         true
@@ -126,7 +124,11 @@ mod tests {
                 if raises_meter(row) {
                     let name = row.text(crate::rsdb::ROW_ID).unwrap().to_owned();
                     let size = row[SIZE].as_i32().unwrap();
-                    raising.push((name, row.text(DEAL).unwrap().to_owned(), size));
+                    raising.push((
+                        name,
+                        row.text(field::POUCH_SPECIAL_DEAL).unwrap().to_owned(),
+                        size,
+                    ));
                 }
                 false
             })

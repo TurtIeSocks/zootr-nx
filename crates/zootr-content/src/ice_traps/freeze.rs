@@ -412,18 +412,18 @@ fn shrunk(mut shape: BymlMap) -> Result<BymlMap> {
                 .get_mut(key.get())
                 .with_context(|| format!("no {key}"))?
                 .as_mut_map()?;
-            centre.insert("Y".into(), Byml::Float(y));
+            centre.insert(field::Y.get().into(), Byml::Float(y));
         }
     }
     // The bounds the game takes from the shape.
     if let Some(auto) = shape.get_mut(field::AUTO_CALC.get()) {
         let auto = auto.as_mut_map()?;
-        for (key, sign) in [("Max", 1.0), ("Min", -1.0)] {
-            if let Some(b) = auto.get_mut(key) {
+        for (key, sign) in [(field::MAX, 1.0), (field::MIN, -1.0)] {
+            if let Some(b) = auto.get_mut(key.get()) {
                 let b = b.as_mut_map()?;
-                b.insert("X".into(), Byml::Float(sign * RADIUS));
-                b.insert("Y".into(), Byml::Float(sign * HALF_HEIGHT));
-                b.insert("Z".into(), Byml::Float(sign * RADIUS));
+                b.insert(field::X.get().into(), Byml::Float(sign * RADIUS));
+                b.insert(field::Y.get().into(), Byml::Float(sign * HALF_HEIGHT));
+                b.insert(field::Z.get().into(), Byml::Float(sign * RADIUS));
             }
         }
     }
