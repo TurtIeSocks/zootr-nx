@@ -114,3 +114,38 @@ fn trade(dealt: &mut [Placement], open: Let) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::checks::chest;
+    use crate::known::item;
+
+    #[test]
+    fn an_excluded_check_trades_what_logic_reads_for_the_next_filler() {
+        needs_names!();
+        let (hook, bow, rupee) = (
+            *item::HOOKSHOT,
+            *item::WEAPON_RANGE_BOW,
+            *item::T_BOX_RUPEE_GREEN,
+        );
+        let checks = [1, 2, 3].map(|hash| chest(hash, &rupee));
+        let needed = BTreeSet::from([hook.get(), bow.get()]);
+        let free = HashSet::from([1, 2, 3]);
+        let new_game = NewGame {
+            excluded: [1].into(),
+            ..NewGame::default()
+        };
+        let kept_off = |items: [ItemName; 3]| {
+            let mut placed: Vec<Placement> = (checks.iter().zip(items))
+                .map(|(check, item)| Placement { check, item })
+                .collect();
+            keep_off(&mut placed, &free, &needed, &new_game)?;
+            Ok::<_, anyhow::Error>(placed.iter().map(|p| p.item).collect::<Vec<_>>())
+        };
+        assert_eq!(kept_off([hook, bow, rupee]).unwrap(), [rupee, bow, hook]);
+        assert_eq!(kept_off([rupee, bow, hook]).unwrap(), [rupee, bow, hook]);
+        let refused = kept_off([hook, bow, bow]).unwrap_err().to_string();
+        assert!(refused.contains("leaves no filler"), "{refused}");
+    }
+}

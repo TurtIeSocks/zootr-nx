@@ -16,8 +16,10 @@ use zootr_ids::settings::{
     BossKeys, DoorOfTime, DungeonKeys, DungeonRewards, FortressKeys, IceTraps, LinksPocket, Logic,
     MapsCompasses, Setting, Settings, favorites,
 };
+use zootr_logic::holders::roster;
 use zootr_logic::keys::maps;
-use zootr_logic::rules::Book;
+use zootr_logic::logic::World;
+use zootr_logic::rules::{Book, Ctx};
 use zootr_logic::{check_names, keys};
 use zootr_seed::boss_rewards;
 use zootr_seed::generate::{Bench, Extras, Spot, bench};
@@ -238,4 +240,28 @@ fn maps_and_compasses_lie_where_their_setting_says() {
             "{logic:?} {pick:?}"
         );
     });
+}
+
+/// No fill keeps them there: the random deal trades what logic reads away
+/// from them.
+#[test]
+fn a_seed_with_no_logic_leaves_filler_at_the_excluded_checks() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let extras = Extras {
+        exclude: check_names::all().values().step_by(4).cloned().collect(),
+        ..Extras::default()
+    };
+    let settings = Settings::from([(Setting::Logic, Logic::NoLogic.into())]);
+    let dealt = seed(&romfs, settings, &extras);
+    let checks = roster::dealt(&romfs, &dealt.new_game).unwrap();
+    let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&dealt.new_game));
+    let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+    let needed = world.items();
+    let excluded: Vec<&Spot> = dealt.spots.iter().filter(|s| s.excluded).collect();
+    assert!(excluded.len() > 20, "{} excluded", excluded.len());
+    for spot in excluded {
+        assert!(!needed.contains(&*spot.item), "{spot:?}");
+    }
 }

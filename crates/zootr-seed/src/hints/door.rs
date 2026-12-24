@@ -270,6 +270,29 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn no_way_is_told_with_none_asked_for_or_none_shuffled() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let told = |count: usize, dungeons: DungeonEntrances| {
+            let game = NewGame {
+                entrance_hints: count,
+                dungeon_entrances: dungeons,
+                ..NewGame::default()
+            };
+            let rng = &mut Rng::new(7);
+            let rolled = Entrances::roll(&table, Shuffle::of(&game), &[], rng).unwrap();
+            let names = |id: &str| id.to_owned();
+            let hints = drawn(&romfs, &table, &game, &rolled, 7, names);
+            hints.unwrap().len()
+        };
+        assert_eq!(told(2, DungeonEntrances::On), 2);
+        assert_eq!(told(0, DungeonEntrances::On), 0);
+        assert_eq!(told(2, DungeonEntrances::Off), 0);
+    }
+
+    #[test]
     fn a_coupled_pair_is_hinted_once() {
         let there = Way {
             back: Some(("fake-back".into(), "fake-there".into())),

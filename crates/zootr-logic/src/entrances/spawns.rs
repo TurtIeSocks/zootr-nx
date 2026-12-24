@@ -549,6 +549,8 @@ mod tests {
                 assert!(pool.starts().contains(&(era, s.clone())), "{seed}");
             }
             assert_eq!(spawns, pool.roll(&mut Rng::new(seed), &|_| true));
+            // As an Archipelago seed carries them.
+            assert_eq!(pool.pinned(&spawns.pins()).unwrap(), spawns);
         }
     }
 

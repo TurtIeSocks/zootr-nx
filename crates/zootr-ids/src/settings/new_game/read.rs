@@ -173,6 +173,22 @@ impl NewGame {
 mod tests {
     use super::*;
 
+    /// Every stone names a step of the way then.
+    #[test]
+    fn way_of_the_hero_hints_leave_no_stone_for_a_door_or_a_barren_area() {
+        let told = |from: HintDistribution| {
+            let settings = Settings::from([
+                (Setting::HintDistribution, from.into()),
+                (Setting::BarrenHints, 10.into()),
+                (Setting::EntranceHints, 6.into()),
+            ]);
+            let game = NewGame::from_settings(&settings).unwrap();
+            (game.barren_hints, game.entrance_hints)
+        };
+        assert_eq!(told(HintDistribution::Everything), (10, 6));
+        assert_eq!(told(HintDistribution::TheWay), (0, 0));
+    }
+
     #[test]
     fn unset_settings_take_their_defaults() {
         let game = NewGame::from_settings(&Settings::new()).unwrap();

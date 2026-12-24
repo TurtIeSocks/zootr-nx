@@ -59,12 +59,6 @@ pub fn refuse_pins(excluded: &Excluded, place: &Fixed) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use crate::generate::{Extras, generate};
-    use crate::logic::World;
-    use crate::progress::Run;
-    use crate::rules::{Book, Ctx};
-    use crate::settings::{Logic, NewGame, Setting, Settings, favorites};
-
     use super::*;
 
     #[test]
@@ -88,40 +82,6 @@ mod tests {
         let mut want = vec![named[0].1.clone(), named[1].1.clone()];
         want.sort();
         assert_eq!(names(&dealt), want, "a check with no name has no line");
-    }
-
-    /// No fill keeps them there: the random deal trades what logic reads
-    /// away from them.
-    #[test]
-    fn a_seed_with_no_logic_leaves_filler_at_the_listed_checks() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let settings =
-            favorites::randomizer_and(Settings::from([(Setting::Logic, Logic::NoLogic.into())]));
-        let extras = Extras {
-            exclude: crate::check_names::all()
-                .values()
-                .step_by(4)
-                .cloned()
-                .collect(),
-            ..Extras::default()
-        };
-        let dir = scratch::dir("no-logic-excluded");
-        let report = generate(&romfs, &dir, 1, &settings, &extras, &Run::silent()).unwrap();
-        let new_game = NewGame::from_settings(&settings).unwrap();
-        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
-        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
-        let needed = world.items();
-        let listed: Vec<_> = report.spots.iter().filter(|s| s.excluded).collect();
-        assert_eq!(listed.len(), report.excluded.len());
-        assert!(listed.len() > 20, "{} listed checks dealt", listed.len());
-        let wrong: Vec<_> = (listed.iter())
-            .filter(|s| needed.contains(s.item.as_str()))
-            .map(|s| (s.name(), &s.item))
-            .collect();
-        assert!(wrong.is_empty(), "{wrong:?}");
     }
 
     #[test]

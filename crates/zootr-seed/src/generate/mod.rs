@@ -34,7 +34,7 @@ pub use report::{
 };
 pub use rolled::Rolled;
 pub(crate) use seed::world_of;
-pub use seed::{frozen, generate, known_game, shuffle};
+pub use seed::{frozen, generate, known_game};
 pub use stamp::{STAMP, Stamp, VERSION, keeps, seed_key, seed_stamp, stamped_seed};
 pub use throwaway::throwaway;
 pub use write::write_mod;

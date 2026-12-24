@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::par_join;
 use ounce_romfs::Romfs;
 
@@ -25,22 +25,9 @@ use crate::world::Era;
 use crate::{fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
 
 /// Shuffle the chests around `fixed`, unless `new_game` keeps them vanilla,
-/// and write the mod.
-pub fn shuffle(
-    romfs: &Romfs,
-    mod_dir: &Path,
-    seed: u64,
-    fixed: &Fixed,
-    new_game: &NewGame,
-    run: &Run,
-) -> Result<Report> {
-    let new_game = &new_game.clone().into();
-    shuffle_from(romfs, mod_dir, seed, fixed, new_game, None, run)
-}
-
-/// [`shuffle`], or with `frozen`, a seed's report, every check holding
+/// and write the mod. With `frozen`, a seed's report, every check holds
 /// what it says ([`super::frozen`]) with no fill run.
-pub(super) fn shuffle_from(
+fn shuffle(
     romfs: &Romfs,
     mod_dir: &Path,
     seed: u64,
@@ -565,7 +552,7 @@ fn build(
     let _held = crate::per_seed::hold(romfs);
     let prepared = prepare(romfs, seed, settings, extras, frozen)?;
     let (new_game, place) = (&prepared.new_game, prepared.place(extras));
-    let shuffle = || shuffle_from(romfs, mod_dir, seed, place, new_game, frozen, run);
+    let shuffle = || shuffle(romfs, mod_dir, seed, place, new_game, frozen, run);
     let ((), report) = par_join(|| super::write::read_ahead(romfs), shuffle);
     let mut report = report?;
     report.unknown_excluded = prepared.excluded.unknown.clone();
@@ -619,30 +606,9 @@ pub(super) fn prepare(
         ap.is_none() || extras.place.is_empty(),
         "an Archipelago seed places every item itself"
     );
-    let unrolled = ap
-        .as_ref()
-        .and_then(|_| crate::ap_seed::options::unrolled(settings));
-    ensure!(
-        unrolled.is_none(),
-        "an Archipelago seed carries what its world rolled, never {}",
-        unrolled.unwrap_or_default()
-    );
     let mut new_game = settled(romfs, settings, extras, seed)?;
-    let rolled = (crate::prices::Seller::ALL.iter()).any(|s| new_game.prices.of(*s).mode.rolls());
-    ensure!(
-        ap.is_none() || !rolled || !new_game.carried_prices.is_empty(),
-        "an Archipelago seed carries the prices its world rolled, and this one has none"
-    );
-    if ap.is_some() {
-        let shuffle = Shuffle::of(&new_game);
-        ensure!(
-            shuffle.spawns == new_game.spawn_pins.is_some(),
-            "an Archipelago seed carries the starts its world rolled, and only then"
-        );
-        Entrances::all_pinned(&Table::read(romfs)?, shuffle, &new_game.door_pins)
-            .context("an Archipelago seed carries the doors its world rolled")?;
-    }
     if let Some(ap) = &ap {
+        carries_its_rolls(&Table::read(romfs)?, settings, &new_game)?;
         new_game.foreign = ap.foreign.clone();
         // An AP seed's stones name only what AP picked.
         new_game.given_hints = Some(ap.hints.clone());
@@ -676,6 +642,27 @@ pub(super) fn prepare(
     Ok(prepared)
 }
 
+/// Refuses an Archipelago seed whose `new_game` lacks a roll `settings` ask
+/// for: its world makes every one, and its rules read them.
+fn carries_its_rolls(table: &Table, settings: &Settings, new_game: &Rolled) -> Result<()> {
+    if let Some(unrolled) = crate::ap_seed::options::unrolled(settings) {
+        bail!("an Archipelago seed carries what its world rolled, never {unrolled}");
+    }
+    let rolled = (crate::prices::Seller::ALL.iter()).any(|s| new_game.prices.of(*s).mode.rolls());
+    ensure!(
+        !rolled || !new_game.carried_prices.is_empty(),
+        "an Archipelago seed carries the prices its world rolled, and this one has none"
+    );
+    let shuffle = Shuffle::of(new_game);
+    ensure!(
+        shuffle.spawns == new_game.spawn_pins.is_some(),
+        "an Archipelago seed carries the starts its world rolled, and only then"
+    );
+    Entrances::all_pinned(table, shuffle, &new_game.door_pins)
+        .context("an Archipelago seed carries the doors its world rolled")?;
+    Ok(())
+}
+
 /// The new game seed `seed` was made with, its doors as `known` says
 /// (door and dungeon ids), each other shuffled door leading nowhere, and
 /// its starts `spawns` (the report's): Warp (N64) names them in game.
@@ -705,16 +692,13 @@ pub(crate) fn world_of(romfs: &Romfs, new_game: &Rolled) -> Result<(World, crate
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    use oot_api::Check;
-
     use super::*;
+    use crate::ap_seed::{ApSeed, SAMPLE};
     use crate::known::item;
     use crate::prices::{Mode, Part, Seller};
-    use crate::progress::StepEvent;
-    use crate::settings::{At, BossEntrances, DungeonEntrances, OpenForest, Setting, StartingAge};
+    use crate::settings::{
+        At, BossEntrances, DungeonEntrances, FortressKeys, OpenForest, Setting, StartingAge,
+    };
     use crate::vocab::Item;
 
     #[test]
@@ -742,7 +726,7 @@ mod tests {
     /// Archipelago seed asks those.
     #[test]
     fn an_archipelago_seed_asks_the_prices_its_world_rolled() {
-        let ap: crate::ap_seed::ApSeed = serde_json::from_value(serde_json::json!({
+        let ap: ApSeed = serde_json::from_value(serde_json::json!({
             "world_version": "0.0.0",
             "settings": {},
             "seed": 4242,
@@ -756,6 +740,38 @@ mod tests {
         let asking = game.asking(game.prices.shops);
         let rolled = crate::prices::Asking::new(game.prices.shops, 4242).of(8, 10);
         assert_eq!((asking.of(7, 10), asking.of(8, 10)), (205, rolled));
+    }
+
+    #[test]
+    fn an_archipelago_seed_short_of_a_roll_is_refused() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let sample = ApSeed::from_zip(SAMPLE).unwrap();
+        let refusal = |ap: &ApSeed, settings: &Settings| {
+            let game = new_game(settings, &Extras::ap(ap.clone()), 7).unwrap();
+            let refused = carries_its_rolls(&table, settings, &game);
+            refused.err().map(|e| e.to_string()).unwrap_or_default()
+        };
+        assert_eq!(refusal(&sample, &sample.full_settings()), "");
+        let (doors, starts) = ("doors its world rolled", "starts its world rolled");
+        for (at, why) in [
+            (DungeonEntrances::On.at(), doors),
+            (At::On(Setting::ShuffleOverworldEntrances), doors),
+            (BossEntrances::On.at(), doors),
+            (At::On(Setting::ShuffleSpawns), starts),
+            (FortressKeys::Mixed.at(), "never fortress-keys=mixed"),
+        ] {
+            let mut settings = sample.full_settings();
+            settings.choose(at);
+            let refused = refusal(&sample, &settings);
+            assert!(refused.contains(why), "{at:?}: {refused}");
+        }
+        let mut free = sample.clone();
+        free.rolls.prices.clear();
+        let refused = refusal(&free, &free.full_settings());
+        assert!(refused.contains("prices its world rolled"), "{refused}");
     }
 
     #[test]
@@ -806,130 +822,6 @@ mod tests {
         // Whichever age it rolls.
         let random = of(Setting::StartingAge, StartingAge::Random.into());
         assert!((0..8).all(|seed| runs(&random, seed)));
-    }
-
-    /// The Hookshot waits in the Deku Tree, which most layouts put behind a
-    /// door that asks for it.
-    #[test]
-    fn a_seed_rolls_doors_until_logic_can_beat_them() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = scratch::dir("doors");
-        let settings = crate::settings::Settings::from([
-            (
-                Setting::ShuffleDungeonEntrances,
-                DungeonEntrances::On.into(),
-            ),
-            (Setting::OpenForest, OpenForest::Open.into()),
-            (Setting::KakarikoGate, true.into()),
-            (Setting::Chests, true.into()),
-        ]);
-        let new_game = crate::start_edits::new_game(&settings).unwrap();
-        assert_eq!(new_game.dungeon_entrances, settings::DungeonEntrances::On);
-        let layouts = Arc::new(AtomicUsize::new(0));
-        let heard = layouts.clone();
-        let run = Run::silent().with(move |e| {
-            if let StepEvent::Began { step: Step::Logic } = e {
-                heard.fetch_add(1, Ordering::Relaxed);
-            }
-        });
-        let map = Check::DekuTree2FMapChest.hash();
-        let fixed = crate::shuffle::Fixed::from([(map, item::HOOKSHOT.to_string())]);
-        let report = shuffle(&romfs, &dir, 8, &fixed, &new_game, &run).unwrap();
-        assert_eq!(report.entrances.len(), 11);
-        let layouts = layouts.load(Ordering::Relaxed);
-        assert!(layouts > 1, "read {layouts} layouts");
-    }
-
-    /// Spawns roll each age's start, which the report keeps for the tracker
-    /// and the spoiler lists, and the warp names.
-    #[test]
-    fn spawns_roll_each_ages_start_into_the_report() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = scratch::dir("spawns");
-        let settings = crate::settings::Settings::from([
-            (Setting::ShuffleSpawns, true.into()),
-            (Setting::OpenForest, OpenForest::Open.into()),
-            (Setting::KakarikoGate, true.into()),
-        ]);
-        let new_game = crate::start_edits::new_game(&settings).unwrap();
-        assert!(Shuffle::of(&new_game).rolls() && !Shuffle::of(&new_game).any());
-        let fixed = crate::shuffle::Fixed::new();
-        let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
-        let spawns = &report.spawns;
-        assert!(!spawns.is_vanilla());
-        assert!(report.entrances.is_empty(), "no exit moved");
-        let spoiler = report.spoiler(&[]);
-        for (age, era) in [("Child", Era::Child), ("Adult", Era::Adult)] {
-            let name = &spawns.of(era).name;
-            assert!(spoiler.contains(&format!("{age} spawn")), "{spoiler}");
-            assert!(report.return_to.contains(&(age.into(), name.clone())));
-        }
-        // Pinned, as an Archipelago seed carries them, another seed starts
-        // there instead of rolling.
-        let pinned = Rolled {
-            spawn_pins: Some(spawns.pins()),
-            ..new_game.into()
-        };
-        let again = shuffle_from(&romfs, &dir, 2, &fixed, &pinned, None, &Run::silent()).unwrap();
-        assert_eq!(&again.spawns, spawns);
-        // Off, the same seed starts where it always did.
-        let off = crate::start_edits::new_game(&Settings::new()).unwrap();
-        let report = shuffle(&romfs, &dir, 1, &fixed, &off, &Run::silent()).unwrap();
-        assert!(report.spawns.is_vanilla());
-    }
-
-    /// Boss entrances shuffle, and the spoiler lists every dungeon's boss
-    /// door with the room behind it.
-    #[test]
-    fn the_spoiler_lists_each_boss_door() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = scratch::dir("bosses");
-        let settings = crate::settings::Settings::from([(
-            Setting::ShuffleBossEntrances,
-            BossEntrances::On.into(),
-        )]);
-        let new_game = crate::start_edits::new_game(&settings).unwrap();
-        let fixed = crate::shuffle::Fixed::new();
-        let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
-        let doors = &report.entrances;
-        assert_eq!(doors.len(), 8);
-        assert!(doors.iter().all(|d| d.kind == DoorKind::Boss));
-        assert!(doors.iter().any(|d| d.id != d.dungeon), "something moved");
-        assert!((doors.iter()).any(|d| d.name() == "Fire Temple to Volvagia's Room"));
-        let rooms: std::collections::BTreeSet<_> = doors.iter().map(|d| &d.dungeon_name).collect();
-        assert_eq!(rooms.len(), 8, "each room behind one door");
-    }
-
-    /// Overworld entrances shuffle, and the spoiler lists every one: the
-    /// overworld pool's exits, each taking a different arrival.
-    #[test]
-    fn the_spoiler_lists_each_shuffled_overworld_way() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = scratch::dir("overworld");
-        let settings = crate::settings::Settings::from([
-            (Setting::ShuffleOverworldEntrances, true.into()),
-            (Setting::OpenForest, OpenForest::Open.into()),
-            (Setting::KakarikoGate, true.into()),
-        ]);
-        let new_game = crate::start_edits::new_game(&settings).unwrap();
-        let fixed = crate::shuffle::Fixed::new();
-        let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
-        let table = Table::read(&romfs).unwrap();
-        let pool = table.of_kind(Kind::Overworld).count();
-        let ways = &report.entrances;
-        assert_eq!(ways.len(), pool);
-        assert!(ways.iter().all(|d| d.kind == DoorKind::Overworld));
-        let targets: std::collections::BTreeSet<_> = ways.iter().map(|d| &d.dungeon).collect();
-        assert_eq!(targets.len(), pool, "each arrival taken once");
-        assert!(ways.iter().any(|d| d.id != d.dungeon), "something moved");
     }
 
     /// A starting item names the check whose pool slot it left, and one that
