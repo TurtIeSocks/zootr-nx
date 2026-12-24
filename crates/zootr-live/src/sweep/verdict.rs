@@ -14,6 +14,8 @@ pub enum Verdict {
     Pass,
     /// Another item landed: its value's name.
     WrongItem(String),
+    /// The get window and what Link got disagree: what each showed.
+    Mismatch(String),
     /// The item of a neighbouring pot, crate or rock landed: the sword's
     /// swing broke it as well as the holder. The harness's fault, not the
     /// game's, and the dealt item's own holder may have given its item.

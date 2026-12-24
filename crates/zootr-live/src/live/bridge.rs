@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 
+use super::hex::{hex, unhex};
 use super::{Deadline, Memory};
 
 /// How long a reply may take before the game counts as hung.
@@ -382,31 +383,6 @@ fn address(at: u64) -> String {
     format!("{at:#x}")
 }
 
-const DIGITS: &[u8; 16] = b"0123456789abcdef";
-
-/// `bytes` as lowercase hex, two digits each.
-pub(crate) fn hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for &b in bytes {
-        out.push(DIGITS[usize::from(b >> 4)].into());
-        out.push(DIGITS[usize::from(b & 0xf)].into());
-    }
-    out
-}
-
-/// Bytes from the game's hex, taken a byte at a time so nothing in the
-/// text can panic it.
-fn unhex(text: &str) -> Result<Vec<u8>> {
-    if !text.len().is_multiple_of(2) {
-        bail!("odd hex from the game: {text:.40}");
-    }
-    let nibble = |c: u8| (c as char).to_digit(16).context("bad hex from the game");
-    let (pairs, _) = text.as_bytes().as_chunks::<2>();
-    (pairs.iter())
-        .map(|&[hi, lo]| -> Result<u8> { Ok(((nibble(hi)? << 4) | nibble(lo)?) as u8) })
-        .collect()
-}
-
 /// Whether a refused read timeout only means the game closed its end.
 /// macOS refuses any socket option then, with lines the game sent before
 /// closing still to read. The read that follows says what is left, and
@@ -692,8 +668,17 @@ mod tests {
         assert!(is_final(&err) && !err.is::<OutOfTime>(), "{err:#}");
     }
 
+    /// What a fake game's memory holds where no ID lies: `0x1_1000_0000`,
+    /// or zeroes for a longer read.
+    fn elsewhere(req: &Value) -> String {
+        match req["size"].as_u64().unwrap() as usize {
+            8 => "0000001001000000".into(),
+            size => hex(&vec![0; size]),
+        }
+    }
+
     /// A bridge to a game whose `main` holds `release`'s build ID, if
-    /// any, and whose every other read is `0x1_1000_0000`.
+    /// any, and whose every other read is [`elsewhere`].
     fn holding(release: Option<Release>) -> Bridge {
         let id = release.map(|r| {
             let h = Hook::of(r);
@@ -702,7 +687,7 @@ mod tests {
         fake(move |req| {
             let data = match &id {
                 Some((at, note)) if req["addr"] == at.as_str() => note.clone(),
-                _ => "0000001001000000".into(),
+                _ => elsewhere(req),
             };
             vec![ok(req, json!({ "data": data }))]
         })
@@ -722,11 +707,24 @@ mod tests {
     }
 
     #[test]
+    fn a_game_whose_id_reads_fail_is_taken_for_no_build() {
+        // Each build's ID read is refused, and the global's answers.
+        let asked = AtomicU32::new(0);
+        let game = fake(move |req| match asked.fetch_add(1, Ordering::Relaxed) {
+            n if n < Hook::all().len() as u32 => {
+                vec![json!({"id": req["id"], "ok": false, "error": "refused"})]
+            }
+            _ => vec![ok(req, json!({"data": "0000001001000000"}))],
+        });
+        assert!(Game::over(game, Release::V100).is_err());
+    }
+
+    #[test]
     fn a_game_over_the_bridge_shares_its_deadline() {
         let asked = AtomicU32::new(0);
         // Each build's ID read, then the global's: no ID is there.
         let game = fake(move |req| match asked.fetch_add(1, Ordering::Relaxed) {
-            0..=2 => vec![ok(req, json!({"data": "0000001001000000"}))],
+            0..=2 => vec![ok(req, json!({ "data": elsewhere(req) }))],
             _ => vec![],
         });
         let game = Game::over(game, Release::default()).unwrap();
@@ -743,16 +741,6 @@ mod tests {
             "{:?}",
             start.elapsed()
         );
-    }
-
-    #[test]
-    fn hex_round_trips() {
-        let bytes = [0, 1, 0x7f, 0x80, 0xff];
-        assert_eq!(unhex(&hex(&bytes)).unwrap(), bytes);
-        assert!(unhex("abc").is_err());
-        assert!(unhex("+f").is_err());
-        assert!(unhex("0\u{e9}0").is_err());
-        assert_eq!(unhex("AbcD").unwrap(), [0xab, 0xcd]);
     }
 
     #[test]

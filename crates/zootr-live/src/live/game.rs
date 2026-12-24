@@ -6,7 +6,8 @@ use std::path::Path;
 use anyhow::{Result, anyhow, bail};
 
 use super::{
-    Bridge, Deadline, Memory, Places, global, in_order, mach, read, read_as, set, write_as,
+    Bridge, Deadline, Memory, Places, global, in_order, is_final, mach, read, read_as, set,
+    write_as,
 };
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
@@ -169,7 +170,8 @@ impl Game {
 
     /// The game behind `bridge`, whose `main` sits at [`NATIVE_MAIN`], and
     /// its GameData global at a fixed offset from it. A build whose ID
-    /// doesn't read there is taken to be `release`.
+    /// isn't there is taken to be `release`. An ID that can't be read is an
+    /// error.
     pub fn over(bridge: Bridge, release: Release) -> Result<Self> {
         let mut game = Self {
             deadline: bridge.deadline().clone(),
@@ -178,7 +180,7 @@ impl Game {
             release,
             places: Places::default(),
         };
-        game.release = game.running(|_| NATIVE_MAIN);
+        game.release = game.running(|_| NATIVE_MAIN)?;
         let main = Main::new(NATIVE_MAIN, game.release);
         game.global = main.at(main.build.got.gamedata.at());
         game.u64(game.global)?;
@@ -186,22 +188,27 @@ impl Game {
     }
 
     /// The release whose build ID lies in its own `main`, `main_of` saying
-    /// where each build's would start. [`Game::release`] when none does.
-    fn running(&self, main_of: impl Fn(&Build) -> u64) -> Release {
-        let found = Hook::all().iter().find(|h| {
+    /// where each build's would start. [`Game::release`] when every ID's
+    /// place reads and none holds one.
+    fn running(&self, main_of: impl Fn(&Build) -> u64) -> Result<Release> {
+        let mut failed = None;
+        for h in Hook::all() {
             let at = main_of(&h.build) + u64::from(h.id_at);
-            Memory::read(self, at, h.note().len()).is_ok_and(|id| id == h.note())
-        });
-        found.map_or_else(
-            || {
-                log::warn!(
-                    "no build's ID is in the game: taking it for {}",
-                    self.release.name()
-                );
-                self.release
-            },
-            |h| h.release,
-        )
+            match Memory::read(self, at, h.note().len()) {
+                Ok(id) if id == h.note() => return Ok(h.release),
+                Ok(_) => {}
+                Err(e) if is_final(&e) => return Err(e),
+                Err(e) => failed = Some(e),
+            }
+        }
+        if let Some(e) = failed {
+            return Err(starting(e.context("reading the game's build ID")));
+        }
+        log::warn!(
+            "no build's ID is in the game: taking it for {}",
+            self.release.name()
+        );
+        Ok(self.release)
     }
 
     fn find(app: &Path, release: Release) -> Result<Self> {
@@ -236,7 +243,7 @@ impl Game {
                         places: Places::default(),
                         deadline: Deadline::default(),
                     };
-                    game.release = game.running(|b| global - u64::from(b.got.gamedata.at()));
+                    game.release = game.running(|b| global - u64::from(b.got.gamedata.at()))?;
                     return Ok(game);
                 }
             }

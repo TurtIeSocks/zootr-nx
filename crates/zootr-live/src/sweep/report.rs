@@ -79,6 +79,7 @@ fn rows(text: &str) -> impl Iterator<Item = Value> + '_ {
 pub(super) mod verdicts {
     pub const PASS: &str = "pass";
     pub const WRONG_ITEM: &str = "wrong_item";
+    pub const MISMATCH: &str = "mismatch";
     pub const SUBSTITUTED: &str = "substituted";
     pub const NOTHING: &str = "nothing";
     pub const NEIGHBOUR: &str = "neighbour";
@@ -371,6 +372,7 @@ mod tests {
         let pairs = [
             (Verdict::Pass, verdicts::PASS),
             (Verdict::WrongItem(x()), verdicts::WRONG_ITEM),
+            (Verdict::Mismatch(x()), verdicts::MISMATCH),
             (Verdict::Substituted(x()), verdicts::SUBSTITUTED),
             (Verdict::Nothing, verdicts::NOTHING),
             (Verdict::Neighbour(x()), verdicts::NEIGHBOUR),

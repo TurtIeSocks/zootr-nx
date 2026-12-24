@@ -1,6 +1,8 @@
 //! What a passing `items` cell's get changed beside landing: each item
 //! kind's [`Effect`]s, read through `Dev` before and after its cell.
 
+use std::collections::HashMap;
+
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use serde::Serialize;
@@ -11,7 +13,8 @@ use crate::live;
 use crate::sweep::watch::Watch;
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag};
-use zootr_ids::pouch::Pouch;
+use zootr_game::known::ItemName;
+use zootr_ids::pouch::{Cap, Pouch};
 use zootr_ids::progressive;
 use zootr_logic::keys;
 
@@ -24,7 +27,7 @@ struct Check {
 
 /// Every effect of one item kind, ready to read.
 #[derive(Debug)]
-pub struct Checks(Vec<Check>);
+pub struct Checks(Vec<Check>, Pouch);
 
 /// What each check read, in [`Checks`]' order.
 pub type Reads = Vec<Vec<String>>;
@@ -64,9 +67,15 @@ impl Checks {
                         .with_context(|| format!("{bag} is no bag the pouch table caps"))?;
                     vec![Pouch::expansion(group)]
                 }
+                // The count, then the bag that caps it, for one a bag caps.
                 Effect::Ammo(counted) => {
                     let stock = gamedata::stock(gd, counted)?;
-                    vec![stock.with_context(|| format!("{counted} has no count"))?]
+                    let stock = stock.with_context(|| format!("{counted} has no count"))?;
+                    let bag = match pouch.cap_from(counted) {
+                        Some(Cap::Bag(group)) => Some(Pouch::expansion(group)),
+                        _ => None,
+                    };
+                    std::iter::once(stock).chain(bag).collect()
                 }
                 Effect::Level => (progressive::line(&item).into_iter().flatten())
                     .filter(|(_, pouch)| gamedata::has_got_flag(gd, pouch))
@@ -76,7 +85,7 @@ impl Checks {
             anyhow::ensure!(!hashes.is_empty(), "nothing reads its {}", effect.name());
             Ok(Check { effect, hashes })
         });
-        Ok(Self(checks.collect::<Result<_>>()?))
+        Ok(Self(checks.collect::<Result<_>>()?, pouch.clone()))
     }
 
     /// Every value its checks read, as the game holds them now.
@@ -91,7 +100,7 @@ impl Checks {
     pub fn missed(&self, before: &Reads, after: &Reads) -> Vec<Missed> {
         let checks = self.0.iter().zip(before.iter().zip(after));
         checks
-            .filter_map(|(c, (was, now))| missed(c.effect, was, now))
+            .filter_map(|(c, (was, now))| missed(c.effect, &self.1, was, now))
             .collect()
     }
 }
@@ -115,8 +124,24 @@ fn level(reads: &[String]) -> usize {
     reads.iter().filter(|v| got(v)).count()
 }
 
+/// The count a read value says, none for one that isn't a number.
+fn held(reads: &[String]) -> Option<i64> {
+    reads.first()?.parse().ok()
+}
+
+/// The cap of `counted`, given what its [`Check`] read.
+fn cap(pouch: &Pouch, counted: &ItemName, reads: &[String]) -> Option<i64> {
+    let bag = reads.get(1).map(|b| b.trim_matches('"').to_owned());
+    let mut texts = HashMap::new();
+    if let (Some(Cap::Bag(group)), Some(bag)) = (pouch.cap_from(counted), bag) {
+        texts.insert(Pouch::expansion(group), bag);
+    }
+    let cap = pouch.cap(counted, &texts)?;
+    (cap > 0).then_some(cap.into())
+}
+
 /// What `effect` read `now`, when it isn't what it should be after `was`.
-fn missed(effect: Effect, was: &[String], now: &[String]) -> Option<Missed> {
+fn missed(effect: Effect, pouch: &Pouch, was: &[String], now: &[String]) -> Option<Missed> {
     let (want, read, ok) = match effect {
         Effect::Owned => ("got".into(), now.join(", "), now.iter().any(|v| got(v))),
         Effect::Capacity(bag) => {
@@ -124,11 +149,14 @@ fn missed(effect: Effect, was: &[String], now: &[String]) -> Option<Missed> {
             let ok = now.iter().any(|v| v.trim_matches('"') == bag.get());
             (bag.to_string(), read, ok)
         }
-        Effect::Ammo(counted) => (
-            format!("some {counted}"),
-            now.join(", "),
-            now.iter().all(|v| got(v)),
-        ),
+        Effect::Ammo(counted) => {
+            let full = cap(pouch, counted, now).is_some_and(|c| held(now) >= Some(c));
+            (
+                format!("more {counted}"),
+                now.join(", "),
+                held(now) > held(was) || full,
+            )
+        }
         Effect::Level => {
             let (was, now) = (level(was), level(now));
             (
@@ -149,6 +177,7 @@ fn missed(effect: Effect, was: &[String], now: &[String]) -> Option<Missed> {
 mod tests {
     use super::*;
     use zootr_game::known::item;
+    use zootr_ids::pouch::fake;
 
     fn reads(values: &[&str]) -> Vec<String> {
         values.iter().map(|v| v.to_string()).collect()
@@ -156,25 +185,43 @@ mod tests {
 
     #[test]
     fn an_owned_item_reads_a_flag_set_or_some_held() {
-        assert_eq!(missed(Effect::Owned, &[], &reads(&["false", "1"])), None);
-        assert_eq!(missed(Effect::Owned, &[], &reads(&["true", "0"])), None);
-        let lost = missed(Effect::Owned, &[], &reads(&["false", "0"])).unwrap();
+        assert_eq!(
+            missed(Effect::Owned, &fake(), &[], &reads(&["false", "1"])),
+            None
+        );
+        assert_eq!(
+            missed(Effect::Owned, &fake(), &[], &reads(&["true", "0"])),
+            None
+        );
+        let lost = missed(Effect::Owned, &fake(), &[], &reads(&["false", "0"])).unwrap();
         assert_eq!((lost.effect, lost.read.as_str()), ("owned", "false, 0"));
     }
 
     #[test]
-    fn a_bag_reads_its_name_and_ammo_a_count() {
+    fn a_bag_reads_its_name() {
         let bag = Effect::Capacity(item::BULLET_BAG_SMALL);
         let named = format!("{:?}", item::BULLET_BAG_SMALL.get());
-        assert_eq!(missed(bag, &[], &[named]), None);
-        let none = missed(bag, &[], &reads(&["\"\""])).unwrap();
+        assert_eq!(missed(bag, &fake(), &[], &[named]), None);
+        let none = missed(bag, &fake(), &[], &reads(&["\"\""])).unwrap();
         assert_eq!(
             (none.effect, none.want),
             ("capacity", item::BULLET_BAG_SMALL.to_string())
         );
+    }
+
+    #[test]
+    fn ammo_must_rise_or_be_full() {
         let seeds = Effect::Ammo(item::DEKU_SEED);
-        assert_eq!(missed(seeds, &[], &reads(&["30"])), None);
-        assert_eq!(missed(seeds, &[], &reads(&["0"])).unwrap().read, "0");
+        let bag = format!("{:?}", item::BULLET_BAG_SMALL.get());
+        let lost = |was: &str, now: &str| {
+            let (was, now) = (reads(&[was, &bag]), reads(&[now, &bag]));
+            missed(seeds, &fake(), &was, &now).map(|m| m.read)
+        };
+        assert_eq!(lost("0", "30"), None);
+        assert_eq!(lost("5", "10"), None);
+        assert_eq!(lost("30", "30"), None, "a full bag");
+        assert_eq!(lost("5", "5"), Some(format!("5, {bag}")));
+        assert!(lost("0", "0").is_some());
     }
 
     #[test]
@@ -184,9 +231,9 @@ mod tests {
             reads(&["true", "false"]),
             reads(&["true", "true"]),
         );
-        assert_eq!(missed(Effect::Level, &none, &one), None);
-        assert_eq!(missed(Effect::Level, &one, &two), None);
-        let twice = missed(Effect::Level, &none, &two).unwrap();
+        assert_eq!(missed(Effect::Level, &fake(), &none, &one), None);
+        assert_eq!(missed(Effect::Level, &fake(), &one, &two), None);
+        let twice = missed(Effect::Level, &fake(), &none, &two).unwrap();
         assert_eq!(
             (twice.want.as_str(), twice.read.as_str()),
             ("level 1", "level 2")

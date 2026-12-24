@@ -12,7 +12,7 @@ use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag, got_item};
 use zootr_game::known::{FlagName, ItemName, Name, field, flag};
 use zootr_game::savefile::Change;
-use zootr_ids::progressive;
+use zootr_ids::{ammo, progressive};
 
 /// The item's IsGet flags and stock, and the get-item message, to tell
 /// when it lands.
@@ -131,6 +131,27 @@ pub(super) fn twins(item: &ItemName) -> Vec<ItemName> {
         }
     }
     out
+}
+
+/// Why what a get window showed and what Link got disagree, `names` the
+/// values the item changes: the window names another item while they
+/// changed, or names it while an `IsGet` taken away before the spot stayed
+/// off. A chest's rupee is told by its window alone, and so is ammo: the bomb
+/// bundle's get leaves its own `IsGet` off, and a full bag takes none.
+pub(super) fn mismatch(watch: &Watch, names: &[String], changes: &[Change]) -> Option<String> {
+    let shown = named(changes)?;
+    let got = changes
+        .iter()
+        .any(|c| c.name != MESSAGE && names.contains(&c.name));
+    if watch.items.contains(&shown) {
+        let ammo = ammo::NEEDS.iter().any(|(ammo, _)| **ammo == watch.item);
+        let told = ammo || shown.contains("Rupee");
+        let missed = !got && !watch.flags.is_empty() && !told;
+        missed.then(|| format!("the window named {shown}, and nothing of it changed"))
+    } else {
+        let other = !shown.starts_with(FLOOR_RUPEE) && !swapped(&watch.item, &shown);
+        (got && other).then(|| format!("the window named {shown}, and {} landed", watch.item))
+    }
 }
 
 /// The pouch row fields naming the gear a pickup is owned as.
@@ -311,6 +332,42 @@ mod tests {
         )];
         assert_eq!(named(&cleared), None);
         assert_eq!(named(&got[..1]), None);
+    }
+
+    #[test]
+    fn what_a_window_shows_and_what_link_gets_must_agree() {
+        needs_names!();
+        let (boot, heart) = (*item::HOVER_BOOT, *item::OBJ_HEART_CONTAINER);
+        let watch = |item: ItemName| Watch {
+            item,
+            items: vec![item],
+            flags: vec![1],
+            stock: None,
+            message: 2,
+        };
+        let names = [got_flag(boot), MESSAGE.to_string()];
+        let got = change(&got_flag(boot), "false -> true");
+        let window = |shown: &ItemName| change(MESSAGE, &format!(r#""" -> "{shown}""#));
+        let said = |changes: &[Change]| mismatch(&watch(boot), &names, changes);
+        assert_eq!(said(&[got.clone(), window(&boot)]), None);
+        assert!(
+            said(&[got.clone(), window(&heart)]).is_some(),
+            "shows another"
+        );
+        assert!(said(&[window(&boot)]).is_some(), "shown, never got");
+        // A rupee lying beside the spot is no window of the spot's.
+        assert_eq!(said(&[got.clone(), window(item::OBJ_RUPEE_GREEN)]), None);
+        assert_eq!(said(&[got]), None, "no window");
+        // A chest's rupee is told by its window alone.
+        let rupee = *item::T_BOX_RUPEE_RED;
+        let got = [window(&rupee)];
+        assert_eq!(mismatch(&watch(rupee), &names, &got), None);
+        // The bomb bundle's get adds bombs and sets no flag of its own.
+        let bombs = *item::BOMB_BUNDLE_SMALL;
+        assert_eq!(mismatch(&watch(bombs), &names, &[window(&bombs)]), None);
+        let mut counted = watch(boot);
+        counted.flags.clear();
+        assert_eq!(mismatch(&counted, &names, &[window(&boot)]), None, "full");
     }
 
     #[test]

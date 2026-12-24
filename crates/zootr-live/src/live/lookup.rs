@@ -282,11 +282,11 @@ fn places_of(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<Vec<Plac
         let found = scan(mem, manager, &missing)?;
         for (&hash, place) in hashes.iter().zip(&mut out) {
             if place.is_none() {
-                let at = found.get(&hash).copied().flatten();
-                if let Some(kept) = kept {
-                    kept.put(manager, hash, at);
+                let told = found.get(&hash).copied();
+                if let (Some(kept), Some(told)) = (kept, told) {
+                    kept.put(manager, hash, told);
                 }
-                *place = Some(at);
+                *place = Some(told.flatten());
             }
         }
     }
@@ -295,7 +295,9 @@ fn places_of(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<Vec<Plac
 
 /// `hashes`' places, read from the tables' maps: every table's header in
 /// one read, then every map in another, however many hashes there are.
-/// A hash goes by the first table whose map lists it.
+/// A hash goes by the first table whose map lists it. One no map lists is
+/// `None`, or left out while a table's map isn't made yet: the game is
+/// still starting, and may hold it once it has.
 fn scan(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<HashMap<u32, Place>> {
     let heads: Vec<_> = TYPES
         .iter()
@@ -303,8 +305,10 @@ fn scan(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<HashMap<u32, 
         .collect();
     let heads = mem.read_many(&heads)?;
     let mut maps = Vec::new();
+    let mut unmade = false;
     for (row, head) in TYPES.iter().zip(&heads) {
         let cap = Table::MAP_SIZE.read(head) as usize;
+        unmade |= cap == 0 && Table::COUNT.read(head) > 0;
         if cap > 0 {
             maps.push((
                 row,
@@ -313,6 +317,8 @@ fn scan(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<HashMap<u32, 
             ));
         }
     }
+    // No map at all is a manager not filled in yet.
+    unmade |= maps.is_empty();
     let ranges: Vec<_> = maps.iter().map(|m| m.2).collect();
     let wanted: HashSet<u32> = hashes.iter().copied().collect();
     let mut found = HashMap::new();
@@ -327,6 +333,11 @@ fn scan(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<HashMap<u32, 
             {
                 found.insert(hash, Some((*row, i)));
             }
+        }
+    }
+    if !unmade {
+        for hash in wanted {
+            found.entry(hash).or_insert(None);
         }
     }
     Ok(found)
@@ -550,6 +561,7 @@ mod tests {
 
     use super::super::tests::{Fake, HEAD, entry, game, hash, ints};
     use super::*;
+    use crate::live::table;
 
     #[derive(Debug, PartialEq)]
     enum Read {
@@ -716,6 +728,19 @@ mod tests {
         mem.0.write(pointer, &[0; 8]).unwrap();
         assert!(value(&mem, 0x1000, hash(2, 1)).is_err());
         mem.0.write(pointer, &entries).unwrap();
+        assert_eq!(value(&mem, 0x1000, hash(2, 1)).unwrap(), 7u32.to_le_bytes());
+    }
+
+    #[test]
+    fn a_hash_asked_while_its_map_is_empty_is_asked_again() {
+        let mem = movable();
+        let row = TYPES.iter().find(|t| t.0 == 2).unwrap();
+        let cap = Table::MAP_SIZE.span(table(0x3000, row)).0;
+        let filled = mem.0.read(cap, 4).unwrap();
+        // Starting, the game hasn't made the table's map yet.
+        mem.0.write(cap, &[0; 4]).unwrap();
+        assert!(value(&mem, 0x1000, hash(2, 1)).is_err());
+        mem.0.write(cap, &filled).unwrap();
         assert_eq!(value(&mem, 0x1000, hash(2, 1)).unwrap(), 7u32.to_le_bytes());
     }
 

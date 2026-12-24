@@ -3,6 +3,7 @@
 //! item from the server's send to Link's pouch, and CPU with and without
 //! the client.
 
+use std::path::Path;
 use std::process::Command;
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
@@ -39,13 +40,15 @@ const GAP: Duration = Duration::from_secs(3);
 
 /// The live metrics on `room`, whose Link slot the game runs. `client`
 /// runs the client, `writer` writes check flags beside it, and `input`
-/// closes the get windows a check's own item opens.
+/// closes the get windows a check's own item opens. `app` is what runs the
+/// game, whose CPU is sampled.
 pub fn live(
     romfs: &Romfs,
     room: &Room,
     client: live::Game,
     writer: live::Game,
     input: &mut dyn Input,
+    app: &Path,
 ) -> Result<Vec<Sample>> {
     let gd = Arc::new(crate::recorder::gamedata(romfs)?);
     let Installed { book, mut game, .. } = installed(romfs, gd.clone(), client)?;
@@ -57,7 +60,7 @@ pub fn live(
         .collect::<Result<Vec<_>>>()?;
     let writer = crate::dev::Dev::new(writer)?;
     let checks = unchecked(&gd, &book, writer.game())?;
-    let pids = Pids::find();
+    let pids = Pids::find(app);
     let idle = pids.as_ref().map(|p| p.cpu(WINDOW)).transpose()?;
 
     let heard: Mutex<Vec<(Instant, Note)>> = Mutex::new(Vec::new());
@@ -257,17 +260,13 @@ struct Pids {
 }
 
 impl Pids {
-    /// `None` where the game's process can't be told apart (not the Mac).
-    fn find() -> Option<Self> {
-        let out = Command::new("pgrep")
-            .args(["-f", "Ocarina of Time.app/Contents/MacOS/"])
-            .output()
-            .ok()?;
-        let pids = String::from_utf8_lossy(&out.stdout);
+    /// `app`'s processes, `None` where they can't be told apart (not the
+    /// Mac).
+    fn find(app: &Path) -> Option<Self> {
         // The game runs as two processes: the one doing the work holds the
         // most memory.
-        let game = (pids.split_whitespace())
-            .filter_map(|p| Some((rss(p)?, p.parse().ok()?)))
+        let game = (live::pids(app).ok()?.into_iter())
+            .filter_map(|p| Some((rss(&p.to_string())?, u32::try_from(p).ok()?)))
             .max()
             .map(|(_, p)| p)?;
         Some(Self {

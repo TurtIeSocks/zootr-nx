@@ -8,10 +8,11 @@ use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+use crate::ap::live::SCREEN_PLAY;
 use crate::dev::Dev;
 use crate::dev::aim::{self, Aimed, Weapon};
 use crate::live::{self, Memory};
@@ -19,7 +20,7 @@ use crate::play::Input;
 use crate::target::Target;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, item};
-use zootr_game::saved::{ZR_ADULT, ZR_CHILD};
+use zootr_game::saved::{SCREEN, ZR_ADULT, ZR_CHILD};
 use zootr_ids::vocab::Item;
 
 mod names;
@@ -183,11 +184,30 @@ pub(crate) fn put_on<M: Memory, I: Input>(
     keeping(dev.game(), dev.global(), stock, || {
         dev.give_item(gd, item, 1)
     })?;
-    for (button, wait) in steps(item) {
-        input.press(button)?;
-        sleep(wait);
+    walk(input, item, || {
+        Ok(dev.read(SCREEN)? != live::hash(SCREEN_PLAY)?)
+    })
+}
+
+/// Press the menu's buttons for `item`, `menu` saying whether one is up.
+/// It must open at the first press and be gone after the last. One left up
+/// by a walk that failed is closed.
+fn walk<I: Input>(input: &mut I, item: &ItemName, menu: impl Fn() -> Result<bool>) -> Result<()> {
+    let mut press = || {
+        for (i, (button, wait)) in steps(item).into_iter().enumerate() {
+            input.press(button)?;
+            sleep(wait);
+            ensure!(i > 0 || menu()?, "the menu didn't open");
+        }
+        ensure!(!menu()?, "the menu stayed open");
+        Ok(())
+    };
+    let walked = press();
+    if walked.is_err() && menu().unwrap_or(false) {
+        // The walk's own error says more than this press's would.
+        let _ = input.press("Plus");
     }
-    Ok(())
+    walked
 }
 
 /// Run `give`, the count at `stock` (an Int's hash, when the item has a
@@ -442,6 +462,7 @@ mod tests {
     use ounce_formats::{Byml, BymlDoc};
 
     use super::*;
+    use crate::nav::sim;
     use zootr_game::known::{Name, field};
 
     fn buttons(item: &ItemName) -> Vec<&'static str> {
@@ -515,6 +536,24 @@ mod tests {
         collection.sort();
         assert_eq!(equipment, ours(Page::Equipment));
         assert_eq!(collection, ours(Page::Collection));
+    }
+
+    #[test]
+    fn a_menu_that_never_opens_is_no_equip() {
+        let (_, mut hands) = sim::start([0.0; 3], 0.0);
+        let shield = item::WEAPON_SHIELD_DEKU;
+        assert!(walk(&mut hands, shield, || Ok(false)).is_err());
+        assert_eq!(hands.0.borrow().presses, ["Plus"]);
+    }
+
+    #[test]
+    fn a_menu_left_open_is_closed_and_is_no_equip() {
+        let (_, mut hands) = sim::start([0.0; 3], 0.0);
+        let held = item::SCALE_GOLD;
+        assert!(walk(&mut hands, held, || Ok(true)).is_err());
+        let mut want = buttons(held);
+        want.push("Plus");
+        assert_eq!(hands.0.borrow().presses, want);
     }
 
     #[test]

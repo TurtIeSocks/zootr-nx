@@ -21,6 +21,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::drive::Drive;
+use super::shove::LEVEL;
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::Input;
@@ -139,10 +140,11 @@ fn spot(at: [f32; 3], dir: [f32; 2], d: f32) -> [f32; 3] {
 
 /// Each line's edge from what was tried along it, nearest first: the
 /// farthest spot with the prompt up, and the nearest beyond it without. A
-/// spot where Link never turned to the holder says nothing of its reach.
+/// spot where Link never turned to the holder, or stood off its level, says
+/// nothing of its reach.
 fn edges(tried: &[Tried], angles: &[f32]) -> Vec<Edge> {
     let edge = |angle: f32| {
-        let on = tried.iter().filter(|t| t.angle == angle && t.faced);
+        let on = (tried.iter()).filter(|t| t.angle == angle && t.faced && t.up.abs() <= LEVEL);
         let shown =
             (on.clone().filter(|t| t.shown == Some(true)).map(|t| t.off)).max_by(f32::total_cmp);
         let past = |t: &&Tried| shown.is_none_or(|s| t.off > s);
@@ -222,6 +224,21 @@ mod tests {
 
     fn close(a: [f32; 2], b: [f32; 2]) -> bool {
         (a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4
+    }
+
+    #[test]
+    fn a_spot_below_the_holder_says_nothing_of_its_reach() {
+        let tried = |off, up, shown| Tried {
+            angle: 0.0,
+            aimed: off,
+            off,
+            up,
+            faced: true,
+            shown: Some(shown),
+        };
+        let seen = [tried(1.0, 0.0, true), tried(1.5, -2.0, false)];
+        let edge = edges(&seen, &[0.0])[0];
+        assert_eq!((edge.shown, edge.gone), (Some(1.0), None));
     }
 
     #[test]

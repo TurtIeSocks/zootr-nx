@@ -57,6 +57,8 @@ pub struct World {
     pub after_press: Option<Hook>,
     /// Runs before each read of what a get window named.
     pub before_shown: Option<Hook>,
+    /// Runs before each read of where Link stands.
+    pub before_link: Option<Hook>,
     /// Whether ZL has put the camera behind him since the last push.
     camera: bool,
 }
@@ -101,6 +103,7 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
         after_push: None,
         after_press: None,
         before_shown: None,
+        before_link: None,
         camera: false,
     }));
     (Eyes(world.clone()), Hands(world))
@@ -136,6 +139,7 @@ pub fn drive<'a>(eyes: &'a Eyes, hands: &'a mut Hands) -> Drive<'a, Eyes, Hands>
 
 impl Sense for Eyes {
     fn link(&self) -> Result<[f32; 3]> {
+        run(&mut self.0.borrow_mut(), |w| &mut w.before_link);
         Ok(self.0.borrow().at)
     }
 

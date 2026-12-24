@@ -86,7 +86,7 @@ impl Live {
 /// [`SCREEN`] while a save loads, and on a reload after Game Over.
 const SCREEN_LOADING: &str = "Loading";
 /// [`SCREEN`] while Link is in play: no menu, title or load.
-const SCREEN_PLAY: &str = "None";
+pub(crate) const SCREEN_PLAY: &str = "None";
 
 impl Game for Live {
     /// In play and nothing playing. Try Again's reload wipes the save and

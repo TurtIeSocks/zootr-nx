@@ -23,6 +23,9 @@ const SYSTEM: &str = r#"You look at one frame of a 3D Zelda game for a player wh
 #[derive(Debug, Serialize)]
 pub struct Looked {
     pub answers: Map<String, Value>,
+    /// The model's reply, when it held no answers to read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unread: Option<String>,
     pub model: String,
     pub secs: f32,
     /// The frame, when kept.
@@ -37,17 +40,20 @@ fn prompt(questions: &[String]) -> String {
     lines.collect::<Vec<_>>().join("\n")
 }
 
-/// Each question with its answer in `reply`, null where it has none.
-fn answers(questions: &[String], reply: &str) -> Map<String, Value> {
-    let got: Map<String, Value> = vision::object(reply)
-        .and_then(|j| serde_json::from_str(j).ok())
-        .unwrap_or_default();
-    (questions.iter().enumerate())
+/// Each question with its answer in `reply`, null where it has none, and
+/// the reply itself when it holds no object to read them from.
+fn answers(questions: &[String], reply: &str) -> (Map<String, Value>, Option<String>) {
+    let got: Option<Map<String, Value>> =
+        vision::object(reply).and_then(|j| serde_json::from_str(j).ok());
+    let unread = got.is_none().then(|| reply.to_owned());
+    let got = got.unwrap_or_default();
+    let answers = (questions.iter().enumerate())
         .map(|(i, q)| {
             let a = got.get(&(i + 1).to_string()).cloned();
             (q.clone(), a.unwrap_or(Value::Null))
         })
-        .collect()
+        .collect();
+    (answers, unread)
 }
 
 /// Take a frame from `game` and ask `vision` every question about it. The
@@ -92,8 +98,10 @@ pub fn look_at(vision: &Vision, frame: &Path, questions: &[String]) -> Result<Lo
     };
     let start = Instant::now();
     let reply = vision.ask(&ask)?;
+    let (answers, unread) = answers(questions, &reply);
     Ok(Looked {
-        answers: answers(questions, &reply),
+        answers,
+        unread,
         model: vision.model.clone(),
         secs: start.elapsed().as_secs_f32(),
         frame: Some(frame.to_path_buf()),
@@ -143,7 +151,8 @@ mod tests {
     #[test]
     fn answers_come_back_by_question_and_a_missing_one_is_null() {
         let reply = r#"Here: {"1": true, "2": "Thank you, brother!"}"#;
-        let got = answers(&asked(), reply);
+        let (got, unread) = answers(&asked(), reply);
+        assert_eq!(unread, None);
         assert_eq!(
             Value::Object(got),
             json!({
@@ -152,7 +161,14 @@ mod tests {
                 "Is Link climbing?": null,
             })
         );
-        let none = answers(&asked(), "I can't tell");
-        assert!(none.values().all(Value::is_null));
+    }
+
+    #[test]
+    fn a_reply_with_no_answers_to_read_is_kept() {
+        for reply in ["I can't tell", r#"{"1": true, "2": "Thank y"#] {
+            let (none, unread) = answers(&asked(), reply);
+            assert!(none.values().all(Value::is_null));
+            assert_eq!(unread.as_deref(), Some(reply));
+        }
     }
 }
