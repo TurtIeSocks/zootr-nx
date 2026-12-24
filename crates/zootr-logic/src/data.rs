@@ -5,9 +5,11 @@
 //! its [`Origin`].
 
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::{Context, Result};
+
+use crate::walk;
 
 /// The data tree's folder in this checkout.
 pub const LOGIC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/data");
@@ -28,28 +30,15 @@ pub fn built_in(path: &str) -> &'static str {
 /// in the order the build lists them.
 pub fn read(dir: &Path) -> Result<Vec<(String, String)>> {
     let mut paths = Vec::new();
-    collect(dir, &mut paths)?;
+    walk::tomls(dir, &mut paths).with_context(|| dir.display().to_string())?;
     paths.sort();
     (paths.into_iter())
         .map(|p| {
-            let rel = p.strip_prefix(dir)?.to_string_lossy().replace('\\', "/");
+            let rel = walk::rel(dir, &p)?;
             let text = std::fs::read_to_string(&p).with_context(|| p.display().to_string())?;
             Ok((rel, text))
         })
         .collect()
-}
-
-/// The walk `build.rs` makes: every `*.toml`, in every folder.
-fn collect(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
-    for entry in std::fs::read_dir(dir).with_context(|| dir.display().to_string())? {
-        let path = entry.with_context(|| dir.display().to_string())?.path();
-        if path.is_dir() {
-            collect(&path, out)?;
-        } else if path.extension().is_some_and(|e| e == "toml") {
-            out.push(path);
-        }
-    }
-    Ok(())
 }
 
 /// Borrowed `(path, text)` pairs, as the loaders take them.

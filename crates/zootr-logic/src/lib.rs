@@ -50,6 +50,7 @@ pub mod return_start;
 pub mod rules;
 pub mod shape;
 pub mod tools;
+mod walk;
 
 pub use data::{BUILT_IN, LOGIC_DIR, Origin};
 pub use lang::{Expr, flag_hash, parse};
