@@ -34,9 +34,7 @@ fn din_gates(flow: &Flowchart) -> Result<Vec<u16>> {
 /// Every fountain opens for its melody, whether Link holds Din's Fire or
 /// not. The game sends the other five to a Navi line until he does.
 pub(super) fn ungated(flow: &mut Flowchart) -> Result<()> {
-    let &[gate] = &din_gates(flow)?[..] else {
-        bail!("{} gates on Din's Fire not exactly once", flow.name);
-    };
+    let gate = flows::one(flow, din_gates(flow)?, "gates on Din's Fire")?;
     flow.settle(gate, EventKind::YES)
 }
 

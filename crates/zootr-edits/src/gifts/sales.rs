@@ -218,15 +218,10 @@ pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
             param(params, GIVEN) == Some(item::MAGIC_BEAN)
         })
         .collect();
-    ensure!(
-        beans.len() == 1,
-        "{} hands over beans {} times, not once",
-        flow.name,
-        beans.len()
-    );
-    let params = params_mut(&mut flow.events[beans[0] as usize].kind);
+    let bean = flows::one(flow, beans, "hand-overs of beans")?;
+    let params = params_mut(&mut flow.events[bean as usize].kind);
     flows::set(params, GIVEN, Value::Argument(NAME.to_string()))?;
-    set_true_after(flow, beans[0], BEAN_SELLER_SOLD)
+    set_true_after(flow, bean, BEAN_SELLER_SOLD)
 }
 
 /// The param a hand-over names its item by.
