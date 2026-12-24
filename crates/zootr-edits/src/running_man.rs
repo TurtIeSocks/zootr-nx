@@ -43,7 +43,7 @@ mod tests {
             let class = (field::ACTOR_LOGIC_NPC, field::INSTANCE_NAME);
             let him = node(&g, class, field::NPC_HYLIA_RUNNING_MAN_CHILD_784C).unwrap();
             [field::LOGIC_CREATE, field::LOGIC_DELETE].map(|name| {
-                let input = g.nodes[him].inputs.iter().find(|i| i.name == name.get());
+                let input = g.nodes[him].input(name.get());
                 let input = input.unwrap();
                 (input.sources.len(), input.value == Value::Bool(true))
             })

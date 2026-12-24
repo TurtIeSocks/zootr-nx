@@ -21,7 +21,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 
 /// What feeds `node`'s `input` in `g`.
 fn sources(g: &Graph, node: usize, input: &Name) -> Result<Vec<Link>> {
-    let found = g.nodes[node].inputs.iter().find(|i| i.name == input.get());
+    let found = g.nodes[node].input(input.get());
     Ok(found
         .with_context(|| format!("#{node} has no {input}"))?
         .sources
@@ -114,7 +114,7 @@ mod tests {
         let g = Graph::parse(&staying(&romfs.read(&module).unwrap()).unwrap()).unwrap();
         let node = |name: &Name| g.nodes.iter().position(|n| n.name == name.get()).unwrap();
         let reads = |n: usize, input: &Name| {
-            let input = g.nodes[n].inputs.iter().find(|i| i.name == input.get());
+            let input = g.nodes[n].input(input.get());
             input.unwrap().sources.clone()
         };
 
