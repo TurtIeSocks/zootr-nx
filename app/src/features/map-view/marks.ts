@@ -1,10 +1,25 @@
-import type { KeyDoor, Landmark, LinkLine } from "@/bindings";
+import type {
+  DevRooms,
+  DevSwitch,
+  Landmark,
+  LinkLine,
+  RoomDoor,
+} from "@/bindings";
+import { doorLinks, type Hold, holdOf } from "@/features/map-view/door-links";
+import { partLabel } from "@/features/map-view/rooms-data";
 
-/** The layers' marks a hover card names: the dev layers', the game
- * rooms' link dots, the floor zones, the objects and the hookshot
- * targets. */
+/** The layers' marks a hover card names: the dev layers', the switches a
+ * card's lines and its ask draw, the game rooms' link dots, the floor
+ * zones, the objects and the hookshot targets. */
 export type MarkKind =
-  "landmark" | "door" | "link" | "game-link" | "zone" | "object" | "hook";
+  | "landmark"
+  | "door"
+  | "switch"
+  | "link"
+  | "game-link"
+  | "zone"
+  | "object"
+  | "hook";
 
 /** A mark the hover names, on map `map`. */
 export interface Mark {
@@ -44,16 +59,66 @@ export const landmarkSaid = (l: Landmark): Said => [
   ],
 ];
 
-/** A small-key door's card: the parts it leads into and the keys each
- * asks. */
-export const doorSaid = (door: KeyDoor): Said => [
+/** What a door is called, by what holds it shut. */
+export const DOOR_TITLE: Record<Hold, string> = {
+  boss: "Boss door",
+  key: "Small-key door",
+  switch: "Door a switch opens",
+  free: "Door",
+};
+
+/** The rooms or zones a door is between: `1 Main Hall <-> 10 Staircase`. */
+export const doorName = (door: RoomDoor, rooms: DevRooms["rooms"]) =>
+  door.sides?.map((s) => partLabel(rooms, s.room, s.part)).join(" <-> ") ??
+  "Leads off the map";
+
+/** A door's card: what holds it shut, what it's between, what its links
+ * need, and the keys a small-key door asks into each part. */
+export function doorSaid(door: RoomDoor, { rooms, links }: DevRooms): Said {
+  const { there, back } = doorLinks(door, links);
+  const needs = [there, back].flatMap((l) =>
+    l ? [`to ${partLabel(rooms, l.to, l.to_part)}: ${l.line.needs}`] : [],
+  );
+  return [
+    [
+      DOOR_TITLE[holdOf(door, links)],
+      doorName(door, rooms),
+      ...(needs.length ? needs : ["Not linked"]),
+      ...door.into.map(
+        (s) =>
+          `into ${s.part}: ${s.keys.length ? `${counted(s.keys)} keys` : "no key asked"}`,
+      ),
+    ],
+  ];
+}
+
+/** A switch as a card names it: its name, and the room or zone it's in. */
+export interface SwitchAt {
+  sw: DevSwitch;
+  room: DevRooms["rooms"][number];
+}
+
+/** Switch `hash` among a map's `rooms`, if logic has an entry for it
+ * there. */
+export function switchAt(
+  rooms: DevRooms["rooms"],
+  hash: number,
+): SwitchAt | undefined {
+  for (const room of rooms) {
+    const sw = room.switches.find((s) => s.hash === hash);
+    if (sw) return { sw, room };
+  }
+}
+
+/** A switch's card: its name, where it is, and what it needs. */
+export const switchSaid = (
+  { sw, room }: SwitchAt,
+  { rooms }: DevRooms,
+): Said => [
   [
-    "Small-key door",
-    ...door.into.map(
-      (s) =>
-        `into ${s.part}: ${s.keys.length ? `${counted(s.keys)} keys` : "no key asked"}`,
-    ),
-    ...(door.into.length === 0 ? ["no link names it"] : []),
+    sw.name,
+    `in ${partLabel(rooms, room.room, room.part)}`,
+    `needs ${sw.needs}`,
   ],
 ];
 

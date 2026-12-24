@@ -63,6 +63,7 @@ use entries::{past_shutters, past_shutters_from};
 use floor::{Floor, catches};
 use hand::{Taken, TakenBy, in_front};
 use label::path_of;
+pub(crate) use locks::counter_locks;
 use locks::{Setters, locks_in};
 use reach::{
     BLADE, REACH_MAX, Shows, UNDER_WATER, break_reach, loose_reach, paid_only, skulltula_part,

@@ -9,6 +9,7 @@ use anyhow::{Context, Result};
 use oot_api::Ability;
 
 mod check;
+pub mod chips;
 mod ctx;
 pub mod data;
 pub mod defeat;

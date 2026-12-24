@@ -3,8 +3,7 @@ import { AddLink } from "@/features/map-view/room-card/add-link";
 import { LinkRow } from "@/features/map-view/room-card/link-row";
 import { backOf, paired } from "@/features/map-view/room-card/links";
 import { Section } from "@/features/map-view/room-card/section";
-import { partLabel } from "@/features/map-view/room-card/zones-of";
-import { linksOutOf, openPart } from "@/features/map-view/rooms-data";
+import { linksOutOf } from "@/features/map-view/rooms-data";
 
 /** Props for {@link LinksOut}. */
 interface LinksOutProps {
@@ -24,14 +23,14 @@ export function LinksOut({ map, room, rooms, links }: LinksOutProps) {
       {out.map((l) => (
         <LinkRow
           key={`${l.to}:${l.to_part}:${l.via}`}
+          map={map}
+          rooms={rooms}
           link={l}
           place={room.place}
-          to={partLabel(rooms, l.to, l.to_part)}
           both={paired(l, backOf(links, l))}
-          onOpen={() => openPart({ map, room: l.to, part: l.to_part })}
         />
       ))}
-      <AddLink room={room} rooms={rooms} />
+      <AddLink map={map} room={room} rooms={rooms} />
     </Section>
   );
 }

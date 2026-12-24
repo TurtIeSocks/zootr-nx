@@ -28,7 +28,7 @@ export function Editor({ map, room, rooms, links }: EditorProps) {
       {room.part === "a" && <Zones map={map} room={room} rooms={rooms} />}
       <LinksOut map={map} room={room} rooms={rooms} links={links} />
       <LinksIn map={map} room={room} rooms={rooms} links={links} />
-      <Entries room={room} rooms={rooms} />
+      <Entries map={map} room={room} rooms={rooms} />
     </>
   );
 }

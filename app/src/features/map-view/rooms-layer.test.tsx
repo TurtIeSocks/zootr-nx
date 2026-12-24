@@ -19,7 +19,7 @@ import {
 import { CheckPin } from "@/features/map-view/check-pin";
 import { DerivedPieces } from "@/features/map-view/derived-pieces";
 import type { DevView } from "@/features/map-view/dev-view";
-import { field, state } from "@/features/map-view/fixture";
+import { field, keep, state } from "@/features/map-view/fixture";
 import { FlatCards } from "@/features/map-view/flat-cards";
 import { MarkCard } from "@/features/map-view/mark-card";
 import { OutlinedZones } from "@/features/map-view/outlined-zones";
@@ -30,6 +30,7 @@ import {
 } from "@/features/map-view/panel-store";
 import { RoomCard } from "@/features/map-view/room-card";
 import { Rooms } from "@/features/map-view/rooms";
+import { partPick } from "@/features/map-view/rooms-data";
 import { SelectionCard } from "@/features/map-view/selection-card";
 import { SpreadScope } from "@/features/map-view/spread-scope";
 import { xz } from "@/lib/map/levels";
@@ -42,7 +43,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   useUi.setState({
     mapDerived: false,
-    mapKeyDoors: false,
+    mapDoors: false,
     mapLandmarks: false,
     mapPinSize: 1,
   });
@@ -116,6 +117,8 @@ const ROOMS: DevRooms = {
       to_part: "t",
       via: "walk",
       off: false,
+      asks: { chips: [], rest: "bombs" },
+      names: [],
     },
     {
       line: line("always"),
@@ -126,6 +129,8 @@ const ROOMS: DevRooms = {
       to_part: "a",
       via: "drop",
       off: false,
+      asks: { chips: [], rest: "always" },
+      names: [],
     },
   ],
 };
@@ -176,17 +181,8 @@ const OUTLINES: RoomOutlines = {
       drawn: false,
     },
   ],
-  doors: [
-    {
-      id: "7",
-      at: [40, 0, 30],
-      floor: null,
-      into: [
-        { part: "0", keys: [] },
-        { part: "0t", keys: [2, 3] },
-      ],
-    },
-  ],
+  doors: [],
+  switches: [],
   landmarks: [
     {
       id: "11",
@@ -197,7 +193,7 @@ const OUTLINES: RoomOutlines = {
       floor: null,
       links: [{ from: "0", to: "0t", via: "walk", needs: "smash" }],
     },
-    // The Key doors layer's, not this one's.
+    // The Doors layer's, not this one's.
     {
       id: "7",
       sort: "door",
@@ -290,6 +286,7 @@ const FIELD = {
   level: { area: "FakeField", age: 0, floor: null },
   frame: [0, 0, 100, 72],
   r: 1,
+  onLevel: () => {},
 } satisfies React.ComponentProps<typeof Rooms>;
 
 test("a click on a link opens the card of the part it leads to, and an open part's links stand out", async () => {
@@ -382,34 +379,6 @@ test("a zone with an outline draws with every layer off, and its floor and its n
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
 });
 
-test("the key doors are a layer of their own, each with the keys past it", async () => {
-  mock();
-  useUi.setState({ mapKeyDoors: true });
-  const store = panel(1);
-  const { container } = render(
-    <PanelContext value={store}>
-      <svg>
-        <title>map</title>
-        <Rooms
-          area={field()}
-          level={{ area: "FakeField", age: 0, floor: null }}
-          frame={[0, 0, 100, 72]}
-          r={1}
-        />
-      </svg>
-    </PanelContext>,
-  );
-  await waitFor(() =>
-    expect(
-      container.querySelector("[data-door='7'] [data-keys]")?.textContent,
-    ).toBe("🔑2–3"),
-  );
-  expect(
-    await hoverCard(store, container.querySelector("[data-door='7']")),
-  ).toBe("Small-key door\ninto 0: no key asked\ninto 0t: 2–3 keys");
-  expect(container.querySelector("[data-via]")).toBeNull();
-});
-
 test("two ways between one pair of parts draw one arrow, both in its card", async () => {
   const jump = {
     ...(ROOMS.links[0] as DevRooms["links"][number]),
@@ -431,6 +400,7 @@ test("two ways between one pair of parts draw one arrow, both in its card", asyn
           level={{ area: "FakeField", age: 0, floor: null }}
           frame={[0, 0, 100, 72]}
           r={1}
+          onLevel={() => {}}
         />
       </svg>
     </PanelContext>,
@@ -461,6 +431,7 @@ test("the landmarks are a layer of their own, each with the links through it", a
           level={{ area: "FakeField", age: 0, floor: null }}
           frame={[0, 0, 100, 72]}
           r={1}
+          onLevel={() => {}}
         />
       </svg>
     </PanelContext>,
@@ -506,6 +477,7 @@ test("a bomb flower and a rock that ask alike read apart", async () => {
           level={{ area: "FakeField", age: 0, floor: null }}
           frame={[0, 0, 100, 72]}
           r={1}
+          onLevel={() => {}}
         />
       </svg>
     </PanelContext>,
@@ -532,6 +504,7 @@ test("a landmark is as big as a check's pin, and grows with its own size setting
           level={{ area: "FakeField", age: 0, floor: null }}
           frame={[0, 0, 100, 72]}
           r={1}
+          onLevel={() => {}}
         />
       </svg>
     </PanelContext>,
@@ -558,6 +531,7 @@ test("the layer stays off until its box is ticked", () => {
           level={{ area: "FakeField", age: 0, floor: null }}
           frame={[0, 0, 100, 72]}
           r={1}
+          onLevel={() => {}}
         />
       </svg>
     </PanelContext>,
@@ -573,7 +547,10 @@ test("a part's card saves a way in's need and reads the logic again", async () =
   const reload = vi.fn();
   render(
     <PanelContext value={panel(3, reload)}>
-      <RoomCard at={{ map: MAP, room: 0, part: "t" }} onClose={() => {}} />
+      <RoomCard
+        pick={partPick({ map: MAP, room: 0, part: "t" })}
+        onClose={() => {}}
+      />
     </PanelContext>,
   );
   const needs = await screen.findByRole("textbox", {
@@ -603,7 +580,10 @@ test("Select all here selects the part's checks, and the card writes to them", a
   const store = panel(4);
   render(
     <PanelContext value={store}>
-      <RoomCard at={{ map: MAP, room: 0, part: "t" }} onClose={() => {}} />
+      <RoomCard
+        pick={partPick({ map: MAP, room: 0, part: "t" })}
+        onClose={() => {}}
+      />
       <SelectionCard />
     </PanelContext>,
   );
@@ -666,7 +646,10 @@ test("a zone's card names the zone", async () => {
   const reload = vi.fn();
   render(
     <PanelContext value={panel(6, reload)}>
-      <RoomCard at={{ map: MAP, room: 0, part: "t" }} onClose={() => {}} />
+      <RoomCard
+        pick={partPick({ map: MAP, room: 0, part: "t" })}
+        onClose={() => {}}
+      />
     </PanelContext>,
   );
   expect(await screen.findByText("Zone 0t · Fake Ledge")).toBeTruthy();
@@ -678,10 +661,29 @@ test("a zone's card names the zone", async () => {
   expect(name).toHaveBeenCalledWith(LEAF, "t", "Fake Shelf");
 });
 
-test("a key door and a landmark that cover each other spread apart", async () => {
-  mock();
-  useUi.setState({ mapLandmarks: true, mapKeyDoors: true });
-  const level = { area: "FakeField", age: 0, floor: null } as const;
+test("a door and a landmark that cover each other spread apart", async () => {
+  const at = { area: "FakeKeep", age: 0, floor: "1F" } as const;
+  const [first] = OUTLINES.landmarks;
+  if (!first) throw new Error("no landmark");
+  vi.spyOn(commands, "devMapRooms").mockImplementation(() => ok(ROOMS));
+  vi.spyOn(commands, "devMapOutlines").mockImplementation(() =>
+    ok({
+      ...OUTLINES,
+      doors: [
+        {
+          id: "7",
+          at: [40, 0, 30],
+          floor: "1F",
+          sides: null,
+          lock: null,
+          boss: false,
+          into: [],
+        },
+      ],
+      landmarks: [{ ...first, floor: "1F" }],
+    }),
+  );
+  useUi.setState({ mapLandmarks: true, mapDoors: true });
   const frame: [number, number, number, number] = [0, 0, 100, 72];
   // At this radius the door (40, 30) and the crack (55, 20) overlap.
   const { container } = render(
@@ -693,11 +695,17 @@ test("a key door and a landmark that cover each other spread apart", async () =>
           said={[]}
           place={xz}
           r={20}
-          area={field()}
-          level={level}
+          area={keep()}
+          level={at}
           frame={frame}
         >
-          <Rooms area={field()} level={level} frame={frame} r={20} />
+          <Rooms
+            area={keep()}
+            level={at}
+            frame={frame}
+            r={20}
+            onLevel={() => {}}
+          />
         </SpreadScope>
       </svg>
     </PanelContext>,

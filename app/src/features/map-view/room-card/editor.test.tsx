@@ -16,6 +16,7 @@ import {
   type LinkLine,
   type RoomOutlines,
 } from "@/bindings";
+import { closeCard } from "@/features/map-view/dev-picks";
 import type { DevView } from "@/features/map-view/dev-view";
 import { state } from "@/features/map-view/fixture";
 import {
@@ -29,7 +30,7 @@ import {
   PanelContext,
 } from "@/features/map-view/panel-store";
 import { RoomCard } from "@/features/map-view/room-card";
-import { closeCard, roomKey } from "@/features/map-view/rooms-data";
+import { partPick, roomKey } from "@/features/map-view/rooms-data";
 import { row } from "@/routes/checks/fixture";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
@@ -95,6 +96,8 @@ const link = (
   to_part: to[1],
   via,
   off: false,
+  asks: { chips: [], rest: needs },
+  names: [],
 });
 
 /** The hall, its ledge zone `b`, and the stair beyond: a pair of walks
@@ -103,7 +106,16 @@ const ROOMS: DevRooms = {
   rooms: [
     part(2, "a", HALL, {
       checks: ["1"],
-      rules: [{ hash: "1", needs: "", why: "", guess: false, kind: "sword" }],
+      rules: [
+        {
+          hash: "1",
+          needs: "",
+          why: "",
+          guess: false,
+          kind: "sword",
+          names: [],
+        },
+      ],
       switches: [
         {
           hash: 77,
@@ -111,6 +123,7 @@ const ROOMS: DevRooms = {
           needs: "bombs",
           why: "",
           guess: true,
+          names: [],
         },
       ],
       exits: [{ hash: 5, name: "To the fake field" }],
@@ -137,6 +150,7 @@ const OUTLINES: RoomOutlines = {
     },
   ],
   doors: [],
+  switches: [],
   landmarks: [],
 };
 
@@ -176,7 +190,7 @@ const mock = (rooms = ROOMS) => {
 
 const shown = (store: StoreApi<Panel>, part: string) => (
   <PanelContext value={store}>
-    <RoomCard at={{ map: MAP, room: 2, part }} onClose={() => {}} />
+    <RoomCard pick={partPick({ map: MAP, room: 2, part })} onClose={() => {}} />
   </PanelContext>
 );
 
@@ -234,10 +248,8 @@ test("a rule that doesn't read is marked, and saves once it does", async () => {
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect(change).toHaveBeenCalledWith(
     { leaf: HALL, from: "a", to: 3, to_part: "a", via: "walk" },
-    "hookshot",
-    "",
-    null,
-    null,
+    { needs: { chips: [], rest: "hookshot" }, why: "" },
+    "paired",
   );
 });
 
@@ -472,7 +484,9 @@ test("a zone's saved outline opens closed, its corners to drag", async () => {
 const needing = (needs: string): DevRooms => ({
   ...ROOMS,
   links: ROOMS.links.map((l, i) =>
-    i === 0 ? { ...l, line: { ...l.line, needs } } : l,
+    i === 0
+      ? { ...l, line: { ...l.line, needs }, asks: { chips: [], rest: needs } }
+      : l,
   ),
 });
 

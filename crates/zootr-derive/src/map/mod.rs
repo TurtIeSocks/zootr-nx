@@ -2,6 +2,7 @@
 //! navmesh where the game draws no map. The rest is
 //! [`zootr_seed::map`].
 
+pub mod doors;
 pub mod drawn;
 pub mod fountains;
 pub mod hooks;
@@ -14,6 +15,7 @@ pub mod room_names;
 pub mod room_plans;
 pub mod rooms;
 pub mod sketch;
+pub mod switches;
 pub mod walked;
 pub mod with_plans;
 pub mod zones;

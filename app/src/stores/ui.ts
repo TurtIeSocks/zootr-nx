@@ -178,9 +178,10 @@ export interface Ui {
   /** Dev mode's Derived pieces layer: the logic's parts with no outline of
    * their own, faint under the map, and the links between parts. */
   mapDerived: boolean;
-  /** Dev mode's Key doors layer: each small-key door, with the keys the
-   * key calculator asks behind it. */
-  mapKeyDoors: boolean;
+  /** Dev mode's Doors layer: each door between two of a dungeon's rooms, by
+   * what holds it shut, with the keys the key calculator asks behind a
+   * small-key one. */
+  mapDoors: boolean;
   /** Dev mode's Landmarks layer: what on the map asks a skill of Link,
    * with the links through each. */
   mapLandmarks: boolean;
@@ -307,7 +308,7 @@ const INITIAL: Ui = {
   warpSpot: "auto",
   mapDev: false,
   mapDerived: false,
-  mapKeyDoors: false,
+  mapDoors: true,
   mapLandmarks: false,
   mapGameRooms: false,
   mapDevGameRooms: true,

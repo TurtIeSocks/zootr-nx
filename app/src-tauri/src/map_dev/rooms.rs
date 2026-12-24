@@ -14,11 +14,12 @@ use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::MapName;
 use zootr_logic::logic::added;
-use zootr_logic::rules::Book;
+use zootr_logic::rules::chips::Chip;
 use zootr_logic::rules::rooms::edit::{self, CheckEdit};
 use zootr_logic::rules::rooms::{Key, Room, part_of, room_part};
 use zootr_logic::rules::switches::Switches;
 use zootr_logic::rules::waterfall::{LinkLine, links_of};
+use zootr_logic::rules::{Book, parse};
 use zootr_logic::shape::{Rings, a_point_in};
 use zootr_services::config::Config;
 
@@ -75,6 +76,8 @@ pub(crate) struct DevCheckRule {
     /// Its kind's need, shown under an empty rule. None where its kind
     /// asks nothing, or the game isn't read.
     kind: Option<String>,
+    /// Every flag its rule names.
+    names: Vec<Chip>,
 }
 
 /// A switch, as its card edits it.
@@ -86,6 +89,8 @@ pub(crate) struct DevSwitch {
     needs: String,
     why: String,
     guess: bool,
+    /// Every flag its rule names.
+    names: Vec<Chip>,
 }
 
 /// An exit, as its card moves it between zones.
@@ -121,10 +126,12 @@ impl KeptOutlines {
     }
 
     /// Keeps map `map`'s outlines, dropping each made otherwise.
-    fn keep(&self, map: MapName, made: Made, drawn: RoomOutlines) {
+    fn keep(&self, map: MapName, made: Made, drawn: RoomOutlines) -> Arc<RoomOutlines> {
+        let drawn = Arc::new(drawn);
         let mut held = crate::lock_fresh(&self.held);
         held.retain(|_, (had, _)| *had == made);
-        held.insert(map, (made, Arc::new(drawn)));
+        held.insert(map, (made, drawn.clone()));
+        drawn
     }
 }
 
@@ -135,6 +142,10 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
     let names = room.file.part_names();
     let place = book.places.iter().find(|p| p.holds(&room.node));
     let switches = Switches::of(book, place);
+    let names_in = |needs: &str| {
+        let rule = parse(needs).ok()?;
+        Some(Chip::named(&rule, |_| true))
+    };
     let kind = |hash: u64| {
         let item = game?.iter().find(|c| c.hash == hash)?;
         added::kind_need(book, item).map(|(word, _)| switches.show(&word))
@@ -174,6 +185,7 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                         why: c.why.clone(),
                         guess: c.guess,
                         kind: kind(c.hash),
+                        names: names_in(&c.needs).unwrap_or_default(),
                     })
                     .collect(),
                 switches: (room.file.flag.iter())
@@ -184,6 +196,7 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                         needs: switches.show(&f.needs),
                         why: f.why.clone(),
                         guess: f.guess,
+                        names: names_in(&f.needs).unwrap_or_default(),
                     })
                     .collect(),
                 exits: (room.file.exit.iter())
@@ -217,48 +230,33 @@ pub(crate) async fn dev_map_rooms(app: AppHandle, map: String) -> Res<DevRooms> 
             rooms: (rooms.iter())
                 .flat_map(|r| parts_of(&logic.book, checks, r))
                 .collect(),
-            links: shown(&logic.book, &rooms, links_of(&rooms)),
+            links: links_of(&logic.book, &rooms),
         })
     })
     .await
 }
 
-/// Map `map`'s parts outlined, and its small-key doors, for the logic dev
-/// mode reads: worked out once for each version of it.
+/// Map `map`'s parts outlined, with its doors and where its switches stand,
+/// for the logic dev mode reads.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_map_outlines(app: AppHandle, map: String) -> Res<RoomOutlines> {
-    blocking(move || {
-        let (logic, version) = app.state::<DevLogics>().logic()?;
-        let config = Config::load()?;
-        let game = config.chosen_dump()?.to_owned();
-        let made = (game.clone(), version);
-        let kept = app.state::<KeptOutlines>();
-        let map = MapName::of(&map);
-        if let Some(had) = kept.get(&map, &made) {
-            return Ok(had.as_ref().clone());
-        }
-        let floors = app.state::<Maps>().heights(&app, &map)?;
-        let drawn = outlines(&config.romfs()?, &game, &map, &logic.book, floors.as_ref())?;
-        kept.keep(map, made, drawn.clone());
-        Ok(drawn)
-    })
-    .await
+    blocking(move || Ok(outlined(&app, &MapName::of(&map))?.as_ref().clone())).await
 }
 
-/// `links` with their rules' switches by name, each in its own place's.
-fn shown(book: &Book, rooms: &[&Room], mut links: Vec<LinkLine>) -> Vec<LinkLine> {
-    let mut by_place: HashMap<String, Switches> = HashMap::new();
-    for l in &mut links {
-        let place = (rooms.iter())
-            .find(|r| r.leaf == l.leaf)
-            .and_then(|r| book.places.iter().find(|p| p.holds(&r.node)));
-        let Some(place) = place else { continue };
-        let switches = (by_place.entry(place.folder.clone()))
-            .or_insert_with(|| Switches::of(book, Some(place)));
-        l.line.needs = switches.show(&l.line.needs);
+/// Map `map`'s outlines, worked out once for each version of the logic.
+pub(super) fn outlined(app: &AppHandle, map: &MapName) -> anyhow::Result<Arc<RoomOutlines>> {
+    let (logic, version) = app.state::<DevLogics>().logic()?;
+    let config = Config::load()?;
+    let game = config.chosen_dump()?.to_owned();
+    let made = (game.clone(), version);
+    let kept = app.state::<KeptOutlines>();
+    if let Some(had) = kept.get(map, &made) {
+        return Ok(had);
     }
-    links
+    let floors = app.state::<Maps>().heights(app, map)?;
+    let drawn = outlines(&config.romfs()?, &game, map, &logic.book, floors.as_ref())?;
+    Ok(kept.keep(*map, made, drawn))
 }
 
 /// Sets the need of the link `from` the room at `leaf` to room `to`'s

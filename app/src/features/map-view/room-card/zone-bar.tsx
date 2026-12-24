@@ -1,8 +1,8 @@
 import type { DevRoom } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
 import { OutlineButton } from "@/features/map-view/room-card/outline-button";
-import { partLabel, zonesOf } from "@/features/map-view/room-card/zones-of";
-import { openPart } from "@/features/map-view/rooms-data";
+import { zonesOf } from "@/features/map-view/room-card/zones-of";
+import { openPart, partLabel } from "@/features/map-view/rooms-data";
 
 /** Props for {@link ZoneBar}. */
 interface ZoneBarProps {

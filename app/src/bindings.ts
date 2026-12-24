@@ -473,17 +473,14 @@ export const commands = {
 	 *  Adds the link `at` with its rule and note, and the link back when
 	 *  `both`.
 	 */
-	devAddLink: (at: DevLinkAt, needs: string, why: string, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_add_link", { at, needs, why, both })),
+	devAddLink: (at: DevLinkAt, needs: Needs, why: string, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_add_link", { at, needs, why, both })),
 	/**
 	 *  Adds a zone named `name` to the room at `leaf`, its spot `at`.
 	 *  Returns its key.
 	 */
 	devAddZone: (leaf: string, name: string, at: [(number | null), (number | null), (number | null)]) => typedError<string, string>(__TAURI_INVOKE("dev_add_zone", { leaf, name, at })),
-	/**
-	 *  Changes link `at`: each of its rule, note, way and switch given is
-	 *  set, the link back with it while the two are a pair.
-	 */
-	devChangeLink: (at: DevLinkAt, needs: string | null, why: string | null, via: string | null, off: boolean | null) => typedError<null, string>(__TAURI_INVOKE("dev_change_link", { at, needs, why, via, off })),
+	/**  Changes link `at`, and the link back as `back` says. */
+	devChangeLink: (at: DevLinkAt, change: DevLinkChange, back: DevBack) => typedError<null, string>(__TAURI_INVOKE("dev_change_link", { at, change, back })),
 	/**  Deletes link `at`, and the link back while the two are a pair. */
 	devDeleteLink: (at: DevLinkAt) => typedError<null, string>(__TAURI_INVOKE("dev_delete_link", { at })),
 	/**
@@ -499,10 +496,12 @@ export const commands = {
 	/**
 	 *  Outlines zone `zone` of the room at `leaf` in `map` with `rings` on
 	 *  floor `floor`, then sorts the room's entries by where they stand: a
-	 *  check by its pin, a switch by its spot, an exit by where Link lands
+	 *  check by its pin, a switch by what sets it, an exit by where Link lands
 	 *  beside it, else its trigger.
 	 */
 	devOutlineZone: (map: string, leaf: string, zone: string, rings: (([(number | null), (number | null)])[])[], floor: string) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zone", { map, leaf, zone, rings, floor })),
+	/**  Names switch `hash` of the room at `leaf` in words. */
+	devNameSwitch: (leaf: string, hash: number, name: string) => typedError<null, string>(__TAURI_INVOKE("dev_name_switch", { leaf, hash, name })),
 	/**  Marks `entry` reviewed. */
 	devReview: (entry: DevEntry) => typedError<null, string>(__TAURI_INVOKE("dev_review", { entry })),
 	/**
@@ -530,8 +529,8 @@ export const commands = {
 	/**  Every part of the map a warp lands in, for the logic dev mode reads. */
 	devMapParts: () => typedError<MapPart[], string>(__TAURI_INVOKE("dev_map_parts")),
 	/**
-	 *  Map `map`'s parts outlined, and its small-key doors, for the logic dev
-	 *  mode reads: worked out once for each version of it.
+	 *  Map `map`'s parts outlined, with its doors and where its switches stand,
+	 *  for the logic dev mode reads.
 	 */
 	devMapOutlines: (map: string) => typedError<RoomOutlines, string>(__TAURI_INVOKE("dev_map_outlines", { map })),
 	/**
@@ -1162,6 +1161,13 @@ export type ChecksState = {
 	unreached: [string[], string[]],
 };
 
+/**  A word a whole rule needs, which a card shows as a chip. */
+export type Chip = 
+/**  A switch, by its flag's hash. */
+{ kind: "switch"; hash: number } | 
+/**  A small key, spent on the door its chain lock names. */
+{ kind: "key"; door: string };
+
 export type Choice = {
 	id: string,
 	label: string,
@@ -1286,6 +1292,13 @@ export type DevActor = {
 	pos: [(number | null), (number | null), (number | null)],
 };
 
+/**  Which links a change to one reaches. */
+export type DevBack = 
+/**  The link back too, while the two are a pair. */
+"paired" | 
+/**  The link back too, whatever it says now. */
+"too" | "alone";
+
 /**  A check's card in dev mode. */
 export type DevCard = {
 	fall: Waterfall,
@@ -1311,6 +1324,8 @@ export type DevCheckRule = {
 	 *  asks nothing, or the game isn't read.
 	 */
 	kind: string | null,
+	/**  Every flag its rule names. */
+	names: Chip[],
 };
 
 /**  What clearing a map takes away. */
@@ -1356,6 +1371,14 @@ export type DevLinkAt = {
 	to: number,
 	to_part: string,
 	via: string,
+};
+
+/**  A change to a link: each field given is set, the rest kept. */
+export type DevLinkChange = {
+	needs?: Needs | null,
+	why?: string | null,
+	via?: string | null,
+	off?: boolean | null,
 };
 
 /**  The logic dev mode draws from. */
@@ -1487,6 +1510,8 @@ export type DevSwitch = {
 	needs: string,
 	why: string,
 	guess: boolean,
+	/**  Every flag its rule names. */
+	names: Chip[],
 };
 
 /**  The dev switches: what the hook keeps at its cap on Link's update. */
@@ -1542,6 +1567,12 @@ export type Door = {
 	 *  a report from before every target revealed: its dungeon's Bool.
 	 */
 	flag?: string,
+};
+
+/**  What a door's side stands in: the zone drawn there, or else the room. */
+export type DoorEnd = {
+	room: number,
+	part: string,
 };
 
 /**  What kind of way a shuffled [`Door`] is. */
@@ -2194,19 +2225,6 @@ export type ItemsView = {
 	bars: string[],
 };
 
-/**  A small-key door, where its chain locks stand. */
-export type KeyDoor = {
-	/**  The door's id, as a link's `lock:` word names it. */
-	id: string,
-	at: [(number | null), (number | null), (number | null)],
-	floor: string | null,
-	/**
-	 *  Each part a link through it leads into, both sides where it opens
-	 *  from either.
-	 */
-	into: DoorSide[],
-};
-
 export type Kind = { type: "toggle"; default: boolean } | 
 /**  One of `options`, saved by id. */
 { type: "choice"; default: string; options: Choice[]; 
@@ -2326,6 +2344,10 @@ export type Link = {
 /**  A room link into the check's part, and what names it for an override. */
 export type LinkLine = {
 	line: RuleLine,
+	/**  Its rule in two halves, for a card to edit. */
+	asks: Needs,
+	/**  Every switch and small key its rule names. */
+	names: Chip[],
 	/**  The leaf of the room it leaves from. */
 	leaf: string,
 	/**  The room it leaves from. */
@@ -2614,6 +2636,13 @@ export type NeedStep = {
 	 *  the check's own way and rule.
 	 */
 	flag: string | null,
+};
+
+/**  A rule's chips and the rest of it. */
+export type Needs = {
+	chips: Chip[],
+	/**  What else it asks: `always` for nothing. */
+	rest: string,
 };
 
 /**  What a [`ModNote`] counts. */
@@ -3045,6 +3074,32 @@ export type RoomCopy = {
 	replaced: RuleLine | null,
 };
 
+/**  One door between two rooms. */
+export type RoomDoor = {
+	/**  Its placement's hash, as text. */
+	id: string,
+	at: [(number | null), (number | null), (number | null)],
+	/**  The floor it's drawn on, by its label. */
+	floor: string,
+	/**
+	 *  What stands on each side of it, in front of it first: none for one
+	 *  that leads off the map.
+	 */
+	sides: [DoorEnd, DoorEnd] | null,
+	/**
+	 *  The small-key door its chain lock makes it, by the id a rule's
+	 *  `lock:` word names.
+	 */
+	lock: string | null,
+	/**  A boss's chain lock holds it. */
+	boss: boolean,
+	/**
+	 *  Each part a small-key door's links lead into, both sides where it
+	 *  opens from either.
+	 */
+	into: DoorSide[],
+};
+
 /**  A room hint at one of our checks: who the item there is for. */
 export type RoomHint = {
 	hash: string,
@@ -3067,7 +3122,8 @@ export type RoomHintsEvent = {
 /**  What the Rooms layer draws of a map. */
 export type RoomOutlines = {
 	shapes: RoomShape[],
-	doors: KeyDoor[],
+	doors: RoomDoor[],
+	switches: SwitchSpot[],
 	landmarks: Landmark[],
 };
 
@@ -3850,6 +3906,15 @@ export type Summary = {
 	custom_files: ModNote[],
 	/**  Each gate's goal, Random's as rolled. */
 	goals: SeedGoal[],
+};
+
+/**  Where a switch of the logic stands. */
+export type SwitchSpot = {
+	/**  Its flag's hash, as a rule names it. */
+	hash: number,
+	at: [(number | null), (number | null), (number | null)],
+	/**  The floor it's drawn on, by its label. None off a dungeon. */
+	floor: string | null,
 };
 
 /**  Where a seed installs and the game runs. Nothing here knows which one it is. */

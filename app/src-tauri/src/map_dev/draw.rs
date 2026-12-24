@@ -6,10 +6,13 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_logic::rules::rooms::draw::{self, Entry, LinkChange, NewLink, Rule};
+use zootr_logic::rules::chips::Needs;
+use zootr_logic::rules::rooms::draw::{self, Back, Entry, LinkChange, LinkEdit, NewLink, Rule};
 use zootr_logic::rules::rooms::edit::LinkAt;
 use zootr_logic::rules::rooms::{Key, Point};
 use zootr_logic::rules::rule_box;
+use zootr_seed::links;
+use zootr_services::config::Config;
 
 use super::{DevLogics, checkout};
 use crate::{Res, blocking};
@@ -66,43 +69,78 @@ pub(super) fn given(s: Option<String>) -> Option<String> {
     s.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty())
 }
 
+/// Which links a change to one reaches.
+#[derive(Deserialize, Type)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum DevBack {
+    /// The link back too, while the two are a pair.
+    Paired,
+    /// The link back too, whatever it says now.
+    Too,
+    Alone,
+}
+
+impl From<DevBack> for Back {
+    fn from(back: DevBack) -> Self {
+        match back {
+            DevBack::Paired => Back::Paired,
+            DevBack::Too => Back::Too,
+            DevBack::Alone => Back::Alone,
+        }
+    }
+}
+
+/// A change to a link: each field given is set, the rest kept.
+#[derive(Deserialize, Type)]
+pub(crate) struct DevLinkChange {
+    #[specta(optional)]
+    needs: Option<Needs>,
+    #[specta(optional)]
+    why: Option<String>,
+    #[specta(optional)]
+    via: Option<String>,
+    #[specta(optional)]
+    off: Option<bool>,
+}
+
+/// Saves `edit` in the checkout.
+fn relink(edit: &LinkEdit) -> anyhow::Result<()> {
+    links::save(&checkout()?, edit, || Config::load()?.romfs())
+}
+
 /// Adds the link `at` with its rule and note, and the link back when
 /// `both`.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_add_link(at: DevLinkAt, needs: String, why: String, both: bool) -> Res<()> {
+pub(crate) async fn dev_add_link(at: DevLinkAt, needs: Needs, why: String, both: bool) -> Res<()> {
     blocking(move || {
-        let new = NewLink {
+        relink(&LinkEdit::Add(NewLink {
             at: at.at()?,
-            needs: needs.trim(),
+            needs: &needs.text(),
             why: why.trim(),
             both,
-        };
-        draw::add_link(&checkout()?, &new).map(drop)
+        }))
     })
     .await
 }
 
-/// Changes link `at`: each of its rule, note, way and switch given is
-/// set, the link back with it while the two are a pair.
+/// Changes link `at`, and the link back as `back` says.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_change_link(
     at: DevLinkAt,
-    needs: Option<String>,
-    why: Option<String>,
-    via: Option<String>,
-    off: Option<bool>,
+    change: DevLinkChange,
+    back: DevBack,
 ) -> Res<()> {
     blocking(move || {
-        let via = given(via).map(|v| v.parse()).transpose()?;
         let change = LinkChange {
-            needs: given(needs),
-            why: given(why),
-            via,
-            off,
+            needs: given(change.needs.map(|n| n.text())),
+            why: given(change.why),
+            via: given(change.via).map(|v| v.parse()).transpose()?,
+            off: change.off,
+            back: back.into(),
         };
-        draw::change_link(&checkout()?, &at.at()?, &change).map(drop)
+        relink(&LinkEdit::Change(at.at()?, change))
     })
     .await
 }
@@ -111,14 +149,14 @@ pub(crate) async fn dev_change_link(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_set_both(at: DevLinkAt, both: bool) -> Res<()> {
-    blocking(move || draw::set_both(&checkout()?, &at.at()?, both).map(drop)).await
+    blocking(move || relink(&LinkEdit::Both(at.at()?, both))).await
 }
 
 /// Deletes link `at`, and the link back while the two are a pair.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_delete_link(at: DevLinkAt) -> Res<()> {
-    blocking(move || draw::delete_link(&checkout()?, &at.at()?).map(drop)).await
+    blocking(move || relink(&LinkEdit::Delete(at.at()?))).await
 }
 
 /// Adds a zone named `name` to the room at `leaf`, its spot `at`.
@@ -188,6 +226,13 @@ pub(crate) async fn dev_set_switch(
         draw::set_switch(&checkout()?, &leaf, hash, needs.trim(), zone.parse()?).map(drop)
     })
     .await
+}
+
+/// Names switch `hash` of the room at `leaf` in words.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_name_switch(leaf: String, hash: u32, name: String) -> Res<()> {
+    blocking(move || draw::name_switch(&checkout()?, &leaf, hash, &name).map(drop)).await
 }
 
 /// Puts exit `hash` of the room at `leaf` in zone `zone`.

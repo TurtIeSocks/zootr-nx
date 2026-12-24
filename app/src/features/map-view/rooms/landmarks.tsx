@@ -54,7 +54,7 @@ function glyph({ sort, needs, name }: Landmark) {
 
 /** Each landmark on the floor drawn (landmark derive spec, phase 0): what
  * on the map asks a skill of Link, marked by what it asks, its links in
- * its hover card. Small-key doors are the Key doors layer's. */
+ * its hover card. Small-key doors are the Doors layer's. */
 export function Landmarks({ map, floor, frame, r }: LandmarksProps) {
   const outlines = useOutlines(map);
 

@@ -86,7 +86,7 @@ function DevLegend() {
         ))}
       </ul>
       <LayerBox layer="mapDerived" label="Derived pieces" />
-      <LayerBox layer="mapKeyDoors" label="Key doors and their keys" />
+      <LayerBox layer="mapDoors" label="Doors" />
       <LayerBox layer="mapLandmarks" label="Landmarks: what asks a skill" />
     </>
   );
@@ -111,7 +111,7 @@ function LayerBox({
     | "mapObjects"
     | "mapHooks"
     | "mapDerived"
-    | "mapKeyDoors"
+    | "mapDoors"
     | "mapLandmarks";
   label: string;
 }) {

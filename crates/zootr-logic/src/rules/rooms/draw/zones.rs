@@ -227,8 +227,8 @@ pub fn set_exit_zone(dir: &Path, leaf: &str, hash: u32, zone_: Key) -> Result<Ve
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::deku;
-    use super::super::{NewLink, Rule, add_link, delete_link, set_check};
+    use super::super::tests::{deku, relinked};
+    use super::super::{LinkEdit, NewLink, Rule, set_check};
     use super::*;
     use crate::rules::data;
     use crate::rules::rooms::Via;
@@ -265,7 +265,7 @@ mod tests {
             why: "Fake climb",
             both: false,
         };
-        add_link(&dir, &new).unwrap();
+        relinked(&dir, LinkEdit::Add(new));
         let own = Rule::Own {
             needs: "bow".into(),
             why: "Fake shot".into(),
@@ -281,7 +281,7 @@ mod tests {
         );
         let err = delete_zone(&dir, &lobby, key).unwrap_err().to_string();
         assert!(err.contains("links name zone"), "{err}");
-        delete_link(&dir, &at).unwrap();
+        relinked(&dir, LinkEdit::Delete(at));
         delete_zone(&dir, &lobby, key).unwrap();
         let book = Book::load_from(&dir).unwrap();
         let room = room_at(&book, &lobby).unwrap();
@@ -314,7 +314,7 @@ mod tests {
                 to_part: l.to_part,
                 via: l.via,
             };
-            delete_link(dir, &at).unwrap();
+            relinked(dir, LinkEdit::Delete(at));
         }
     }
 

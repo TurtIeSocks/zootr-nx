@@ -86,6 +86,8 @@ const card = (disk: boolean): DevCard => ({
             to_part: "a",
             via: "walk",
             off: false,
+            asks: { chips: [], rest: "always" },
+            names: [],
           },
         ],
         check: line("check", `${ROOM}/checks.toml`, 3, { needs: "bombs" }),

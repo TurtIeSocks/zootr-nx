@@ -1,6 +1,7 @@
 import { Moon, Sun } from "lucide-react";
 import { memo } from "react";
 import { GLASS } from "@/features/map-view/glass";
+import { MapPickHint } from "@/features/map-view/map-pick-hint";
 import { PenHint } from "@/features/map-view/pen-hint";
 import { useClock } from "@/features/map-view/use-clock";
 import { hhmm, isDay } from "@/lib/clock";
@@ -18,8 +19,8 @@ interface MapFootProps {
   clock?: boolean;
 }
 
-/** The map's bottom edge: how to use the pen while it's out, the game's
- * clock, and a note about its art. */
+/** The map's bottom edge: how to use the pen while it's out, what a card
+ * asks for on the map, the game's clock, and a note about its art. */
 export const MapFoot = memo(function MapFoot({
   place,
   note,
@@ -29,6 +30,7 @@ export const MapFoot = memo(function MapFoot({
   return (
     <div className="map-control absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
       <PenHint />
+      <MapPickHint />
       {clock && <Clock />}
       <ArtNote place={place} note={note} pictures={pictures} />
     </div>

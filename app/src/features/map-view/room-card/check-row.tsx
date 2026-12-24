@@ -35,12 +35,14 @@ export function CheckRow({ rule, room, zones }: CheckRowProps) {
         <CheckName hash={rule.hash} />
         {rule.guess && (
           <Unreviewed
-            entry={{
-              kind: "check",
-              leaf: room.leaf,
-              hash: rule.hash,
-              part: room.part,
-            }}
+            entries={[
+              {
+                kind: "check",
+                leaf: room.leaf,
+                hash: rule.hash,
+                part: room.part,
+              },
+            ]}
           />
         )}
         <span className="ml-auto">

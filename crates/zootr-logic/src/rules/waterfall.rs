@@ -3,13 +3,15 @@
 //! rooms' links on the way to it, then its own rule, each with where it's
 //! written. Also where each check's rule comes from, which colours its pin.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
+use super::chips::{Chip, Needs};
 use super::rooms::tree::{AREAS, is_baseline};
-use super::rooms::{Room, part_of};
-use super::{Book, Origin};
+use super::rooms::{Link, Room, part_of};
+use super::switches::Switches;
+use super::{Book, Origin, parse};
 use crate::impossible::Mark;
 
 /// Where a check's winning rule comes from.
@@ -70,6 +72,10 @@ pub struct RuleLine {
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct LinkLine {
     pub line: RuleLine,
+    /// Its rule in two halves, for a card to edit.
+    pub asks: Needs,
+    /// Every switch and small key its rule names.
+    pub names: Vec<Chip>,
     /// The leaf of the room it leaves from.
     pub leaf: String,
     /// The room it leaves from.
@@ -312,31 +318,55 @@ fn ways_at(book: &Book, dir: &str) -> Vec<RuleLine> {
 /// Every room link of `room`'s map into its `part`: from its other rooms,
 /// and from its own other parts.
 fn links_into(book: &Book, room: &Room, part: super::rooms::Key) -> Vec<LinkLine> {
-    let rooms = (book.rooms.iter()).filter(|r| r.node == room.node && r.live);
-    (rooms.flat_map(|from| from.file.link.iter().map(move |l| (from, l))))
-        .filter(|(_, l)| l.to == room.file.room && l.to_part == part)
-        .map(|(from, l)| link_line(from, l))
-        .collect()
+    let rooms: Vec<&Room> = (book.rooms.iter())
+        .filter(|r| r.node == room.node && r.live)
+        .collect();
+    links_where(book, &rooms, |l| {
+        l.to == room.file.room && l.to_part == part
+    })
 }
 
-/// Every room link of `rooms`, each as [`links_into`] shows it.
-pub fn links_of(rooms: &[&Room]) -> Vec<LinkLine> {
+/// Every room link of `rooms`, which are one map's.
+pub fn links_of(book: &Book, rooms: &[&Room]) -> Vec<LinkLine> {
+    links_where(book, rooms, |_| true)
+}
+
+/// Each link of `rooms`, one map's, that `pick` takes, its rule's switches
+/// by name.
+fn links_where(book: &Book, rooms: &[&Room], pick: impl Fn(&Link) -> bool) -> Vec<LinkLine> {
+    let place = (rooms.first()).and_then(|r| book.places.iter().find(|p| p.holds(&r.node)));
+    let switches = Switches::of(book, place);
+    let here: BTreeSet<u32> = (rooms.iter())
+        .flat_map(|r| r.file.flag.iter().map(|f| f.hash))
+        .collect();
     (rooms.iter())
-        .flat_map(|from| from.file.link.iter().map(|l| link_line(from, l)))
+        .flat_map(|from| from.file.link.iter().map(move |l| (from, l)))
+        .filter(|(_, l)| pick(l))
+        .map(|(from, l)| link_line(from, l, &switches, &here))
         .collect()
 }
 
-/// Link `l` of room `from`, as a card shows it.
-fn link_line(from: &Room, l: &super::rooms::Link) -> LinkLine {
+/// Link `l` of room `from`, as a card shows it: a switch by its name in
+/// `switches`, and those of `here`, the map's, as chips.
+fn link_line(from: &Room, l: &Link, switches: &Switches, here: &BTreeSet<u32>) -> LinkLine {
     let leaves = match (from.file.room == l.to, from.file.part_names().get(&l.from)) {
         (true, Some(name)) => format!("link from part {} ({name})", l.from),
         (true, None) => format!("link from part {}", l.from),
         (false, _) => format!("link from {}", from.file.name),
     };
+    let known = |hash: u32| here.contains(&hash);
+    let halves = Needs::of(&l.needs, known);
+    // What it's kept as while it's off, when its rule reads `never`.
+    let kept = parse(&l.needs).unwrap_or_else(|_| l.expr.clone());
     LinkLine {
+        asks: Needs {
+            rest: switches.show(&halves.rest),
+            ..halves
+        },
+        names: Chip::named(&kept, known),
         line: RuleLine {
             what: format!("{leaves} by {}", l.via.word()),
-            needs: l.needs.clone(),
+            needs: switches.show(&l.needs),
             why: l.why.clone(),
             evidence: l.evidence.clone(),
             guess: l.guess,

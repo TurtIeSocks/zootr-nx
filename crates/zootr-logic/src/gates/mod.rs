@@ -2,13 +2,13 @@
 //! unlock, read from the `Logic/*.ainb` graphs each Banc file's `AiGroups`
 //! tie to its placements (`zootr-raw`'s wiring says how).
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Deref;
 use std::sync::Arc;
 
 use anyhow::Result;
 use ounce_formats::ainb::{Input, Node, NodeKind, Value};
-use ounce_formats::paths;
+use ounce_formats::{murmur3, paths};
 use ounce_romfs::Romfs;
 pub use zootr_raw::wiring::graph_name;
 
@@ -245,6 +245,32 @@ pub fn sensors(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
         }
     }
     Ok(found)
+}
+
+/// Each flag a logic graph sets, by its GameData hash, with the placements
+/// whose outputs set it: a floor switch, the enemies to beat.
+pub fn setters(romfs: &Romfs) -> Result<HashMap<u32, BTreeSet<u64>>> {
+    let world = World::load(romfs)?;
+    let by = |flag: &String| {
+        let mut out = BTreeSet::new();
+        if let Expr::SetFlag(_, drives) = world.flag(flag, &mut Seen::default()) {
+            drives.iter().for_each(|e| hands(e, &mut out));
+        }
+        out
+    };
+    Ok((world.setters.keys())
+        .map(|flag| (murmur3(flag), by(flag)))
+        .collect())
+}
+
+/// The placements whose outputs make `expr` hold. One a flag it reads waits
+/// on is that flag's, and one read only negated makes nothing hold.
+fn hands(expr: &Expr, out: &mut BTreeSet<u64>) {
+    match expr {
+        Expr::Atom(Atom::Actor { hash, .. }) => out.extend(hash),
+        Expr::And(v) | Expr::Or(v) => v.iter().for_each(|e| hands(e, out)),
+        Expr::Const(_) | Expr::Atom(_) | Expr::SetFlag(..) | Expr::Not(_) => {}
+    }
 }
 
 /// Each placement whose actor `keep` takes that a node named `node`

@@ -26,10 +26,3 @@ export const zonesOf = (rooms: DevRoom[], room: DevRoom): ZoneOption[] =>
       outline: ringsOf(r.outline),
       floor: r.floor,
     }));
-
-/** How the card names part `part` of room `room` among `rooms`. */
-export function partLabel(rooms: DevRoom[], room: number, part: string) {
-  const r = rooms.find((x) => x.room === room && x.part === part);
-  const named = r?.part_name ?? (part === "a" ? r?.name : null);
-  return named ? `${partName(room, part)} ${named}` : partName(room, part);
-}

@@ -1,6 +1,7 @@
 import { type LinkMark, linkMarks } from "@/features/map-view/game-link-marks";
 import { useGameLinks } from "@/features/map-view/game-links-data";
 import { Glyph } from "@/features/map-view/glyph";
+import { LetterBadge } from "@/features/map-view/letter-badge";
 import { markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { VIA_COLOR } from "@/features/map-view/rooms";
@@ -101,27 +102,13 @@ function LinkDot({ mark, map, r, level, onLevel }: LinkDotProps) {
       />
       <Glyph glyph={mark.glyph} x={mark.at[0]} y={mark.at[1]} size={r * 1.1} />
       {mark.letter && (
-        <>
-          <circle
-            cx={mark.at[0] + r * 0.85}
-            cy={mark.at[1] - r * 0.85}
-            r={r * 0.6}
-            fill={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
-            stroke="var(--color-surface)"
-            strokeWidth={r * 0.12}
-          />
-          <text
-            x={mark.at[0] + r * 0.85}
-            y={mark.at[1] - r * 0.85}
-            fontSize={r * 0.8}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fill="var(--color-surface)"
-            className="font-bold"
-          >
-            {mark.letter}
-          </text>
-        </>
+        <LetterBadge
+          letter={mark.letter}
+          x={mark.at[0] + r * 0.85}
+          y={mark.at[1] - r * 0.85}
+          r={r * 0.6}
+          color={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
+        />
       )}
     </g>
   );

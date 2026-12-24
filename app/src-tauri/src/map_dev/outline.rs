@@ -17,6 +17,7 @@ use zootr_seed::map::join::joined;
 use zootr_services::config::Config;
 
 use super::checkout;
+use super::rooms::outlined;
 use crate::map::{FloorZone, Maps, floor_zones};
 use crate::{Res, blocking};
 
@@ -75,7 +76,7 @@ pub(crate) async fn dev_join_zones(map: String, picked: Vec<u32>) -> Res<DevJoin
 
 /// Outlines zone `zone` of the room at `leaf` in `map` with `rings` on
 /// floor `floor`, then sorts the room's entries by where they stand: a
-/// check by its pin, a switch by its spot, an exit by where Link lands
+/// check by its pin, a switch by what sets it, an exit by where Link lands
 /// beside it, else its trigger.
 #[tauri::command]
 #[specta::specta]
@@ -92,7 +93,10 @@ pub(crate) async fn dev_outline_zone(
         let floors = maps.heights(&app, &map)?;
         let pins = maps.plando(&app)?;
         let romfs = Config::load()?.romfs()?;
-        let lands = zootr_live::dev::spots(&romfs, &MapName::of(&map))?;
+        let name = MapName::of(&map);
+        let lands = zootr_live::dev::spots(&romfs, &name)?;
+        let drawn = outlined(&app, &name)?;
+        let switch = |hash| drawn.switches.iter().find(|s| s.hash == hash);
         let exits: HashMap<u32, [f32; 3]> = (placed_exits(&romfs)?.into_iter())
             .filter(|(e, _)| e.from == map)
             .map(|(e, at)| {
@@ -111,7 +115,7 @@ pub(crate) async fn dev_outline_zone(
                     at: [p.at[0], p.at[2]],
                     floor: p.floor.clone(),
                 }),
-            Thing::Switch(_, at) => at.map(standing),
+            Thing::Switch(h, at) => at.or_else(|| Some(switch(h)?.at)).map(standing),
             Thing::Exit(h) => exits.get(&h).copied().map(standing),
         };
         let outline = Outline {

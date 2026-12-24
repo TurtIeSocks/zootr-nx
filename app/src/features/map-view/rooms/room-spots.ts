@@ -1,6 +1,12 @@
 import { useMemo } from "react";
-import type { Area, KeyDoor, Landmark, RoomShape } from "@/bindings";
-import type { Spot } from "@/features/map-view/fan";
+import type {
+  Area,
+  Landmark,
+  RoomDoor,
+  RoomShape,
+  SwitchSpot,
+} from "@/bindings";
+import { fanOut, type Spot } from "@/features/map-view/fan";
 import { landmarkId, markKey } from "@/features/map-view/marks";
 import { usePanel } from "@/features/map-view/panel-store";
 import { useOutlines } from "@/features/map-view/rooms-data";
@@ -46,22 +52,43 @@ export const shapesOn = (
   frame: Box | null,
 ) => shapes.filter((s) => on({ floor: s.floor, at: s.label }, floor, frame));
 
-/** The small-key doors the Key doors layer draws. */
+/** The doors the Doors layer draws. */
 export const doorsOn = (
-  doors: KeyDoor[],
+  doors: RoomDoor[],
   floor: string | null,
   frame: Box | null,
 ) => doors.filter((d) => on(d, floor, frame));
 
-/** The landmarks the Landmarks layer draws: doors are the Key doors
- * layer's. */
+/** The switches a card can pick from. */
+export const switchesOn = (
+  switches: SwitchSpot[],
+  floor: string | null,
+  frame: Box | null,
+) => switches.filter((s) => on(s, floor, frame));
+
+/** Where each switch of `floor` draws at radius `r`, by its hash. One fight
+ * can set a few flags, whose switches would all stand at one spot. */
+export const switchSpread = (
+  switches: SwitchSpot[],
+  floor: string | null,
+  r: number,
+) =>
+  fanOut(
+    switchesOn(switches, floor, null).map((s) => {
+      const [x, z] = xz(s);
+      return { hash: `${s.hash}`, x, z, r };
+    }),
+  );
+
+/** The landmarks the Landmarks layer draws: small-key doors are
+ * the Doors layer's. */
 export const landmarksOn = (
   landmarks: Landmark[],
   floor: string | null,
   frame: Box | null,
 ) => landmarks.filter((l) => l.sort !== "door" && on(l, floor, frame));
 
-/** The spots of the key doors and landmarks drawn on `level`, at their
+/** The spots of the doors and landmarks drawn on `level`, at their
  * size setting's radius, for the spread: none unless dev mode and their
  * layer are on. */
 export function useRoomSpots(
@@ -70,7 +97,7 @@ export function useRoomSpots(
   frame: Box,
   r: number,
 ): Spot[] {
-  const doors = useUi((s) => s.mapKeyDoors);
+  const doors = useUi((s) => s.mapDoors);
   const landmarks = useUi((s) => s.mapLandmarks);
   const size = useUi((s) => s.mapRoomSize);
 

@@ -56,7 +56,12 @@ vi.mock("@/bindings", () => {
       devRuleWords: ok([]),
       devRuleCheck: ok(null),
       devMapRooms: answers.rooms,
-      devMapOutlines: ok({ shapes: [], doors: [], landmarks: [] }),
+      devMapOutlines: ok({
+        shapes: [],
+        doors: [],
+        switches: [],
+        landmarks: [],
+      }),
       mapGameLinks: ok([]),
       mapGameRooms: ok({
         "1F": [
@@ -86,7 +91,7 @@ const layers = {
   mapGameRooms: false,
   mapDevGameRooms: true,
   mapDerived: false,
-  mapKeyDoors: false,
+  mapDoors: false,
   mapLandmarks: false,
 };
 

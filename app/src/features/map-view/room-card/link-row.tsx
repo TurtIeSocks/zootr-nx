@@ -1,28 +1,37 @@
-import { commands, type LinkLine } from "@/bindings";
+import type { DevRoom, LinkLine } from "@/bindings";
+import { LinkNeeds } from "@/features/map-view/room-card/link-needs";
 import { LinkTools } from "@/features/map-view/room-card/link-tools";
 import { atOf } from "@/features/map-view/room-card/links";
-import { RuleForm } from "@/features/map-view/room-card/rule-form";
 import { Unreviewed } from "@/features/map-view/room-card/unreviewed";
-import { call } from "@/lib/api";
+import { openPart, partLabel } from "@/features/map-view/rooms-data";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link LinkRow}. */
 interface LinkRowProps {
+  map: string;
+  rooms: DevRoom[];
   link: LinkLine;
   place: string;
-  /** The part it goes to, named. */
-  to: string;
   /** Its link back makes a pair with it. */
   both: boolean;
-  /** Opens the part it goes to. */
-  onOpen: () => void;
+  /** Named from where it leaves too: in a card that's not that part's. */
+  between?: boolean;
 }
 
 /** A link out of a part in a moved place: its rule and note, its way,
  * whether it's on or goes both ways, and its delete. */
-export function LinkRow({ link, place, to, both, onOpen }: LinkRowProps) {
+export function LinkRow({
+  map,
+  rooms,
+  link,
+  place,
+  both,
+  between = false,
+}: LinkRowProps) {
   const at = atOf(link);
-  const what = `link to ${to} by ${link.via}`;
+  const to = partLabel(rooms, link.to, link.to_part);
+  const from = between ? partLabel(rooms, link.from_room, link.from) : "";
+  const what = `link ${from && `from ${from} `}to ${to} by ${link.via}`;
 
   return (
     <li className={cn("mt-1.5", link.off && "opacity-60")}>
@@ -30,23 +39,22 @@ export function LinkRow({ link, place, to, both, onOpen }: LinkRowProps) {
         <button
           type="button"
           className="text-left hover:underline"
-          onClick={onOpen}
+          onClick={() => openPart({ map, room: link.to, part: link.to_part })}
         >
-          to {to}
+          {from && `${from} `}to {to}
         </button>
         <span className="text-ink-faint">by {link.via}</span>
         {both && <span className="text-[11px] text-ink-faint">both ways</span>}
         {link.off && <span className="text-[11px] text-danger-ink">off</span>}
-        {link.line.guess && <Unreviewed entry={{ kind: "link", at }} />}
+        {link.line.guess && <Unreviewed entries={[{ kind: "link", at }]} />}
       </div>
-      <RuleForm
+      <LinkNeeds
+        map={map}
+        rooms={rooms}
         place={place}
-        needs={link.line.needs}
-        why={link.line.why}
-        label={`Needs of the ${what}`}
-        save={(needs, why) =>
-          call(commands.devChangeLink(at, needs, why, null, null))
-        }
+        link={link}
+        what={what}
+        back="paired"
       />
       <LinkTools link={link} both={both} what={what} />
     </li>
