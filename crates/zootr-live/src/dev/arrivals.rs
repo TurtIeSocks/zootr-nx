@@ -33,21 +33,28 @@ fn dungeon_row(folder: &str) -> Option<usize> {
     Dungeon::from_name(folder).map(|d| d as usize).or(arena)
 }
 
+/// The ways into a dungeon that aren't its front.
+const LEFT_HAND: &str = "Left Hand";
+const RIGHT_HAND: &str = "Right Hand";
+const BACK_DOOR: &str = "Back Door";
+
 /// Which way into a dungeon an arrival is, where it isn't the front.
 const WAYS: [(&Name, &str); 3] = [
-    (field::SPIRIT_TEMPLE_FROM_LEFT_HAND, "Left Hand"),
-    (field::SPIRIT_TEMPLE_FROM_RIGHT_HAND, "Right Hand"),
-    (field::ICE_CAVERN_FROM_ZORA_FOUNTAIN_BACKDOOR, "Back Door"),
+    (field::SPIRIT_TEMPLE_FROM_LEFT_HAND, LEFT_HAND),
+    (field::SPIRIT_TEMPLE_FROM_RIGHT_HAND, RIGHT_HAND),
+    (field::ICE_CAVERN_FROM_ZORA_FOUNTAIN_BACKDOOR, BACK_DOOR),
 ];
 
 /// What an arrival outside the dungeons is called.
 enum Label {
     /// The side of a neighbour, by its map.
     Side(&'static MapName),
+    /// The dungeon it comes out of, and which way into it.
+    Way(&'static MapName, &'static str),
     /// Its own words, where a neighbour's name doesn't tell it apart.
     Called(&'static str),
 }
-use Label::{Called, Side};
+use Label::{Called, Side, Way};
 
 /// Every arrival outside the dungeons.
 const SIDES: &[(&Name, Label)] = &[
@@ -83,11 +90,11 @@ const SIDES: &[(&Name, Label)] = &[
     ),
     (
         field::DESERT_COLOSSUS_FROM_SPIRIT_TEMPLE_LEFT_HAND,
-        Called("Spirit Temple (Left Hand)"),
+        Way(map::SPIRIT_TEMPLE, LEFT_HAND),
     ),
     (
         field::DESERT_COLOSSUS_FROM_SPIRIT_TEMPLE_RIGHT_HAND,
-        Called("Spirit Temple (Right Hand)"),
+        Way(map::SPIRIT_TEMPLE, RIGHT_HAND),
     ),
     // Outside Ganon's Castle
     (field::GANON_CASTLE_ENTRANCE, Side(map::MARKET)),
@@ -249,7 +256,7 @@ const SIDES: &[(&Name, Label)] = &[
     (field::ZORA_FOUNTAIN_FROM_ICE_CAVERN, Side(map::ICE_CAVERN)),
     (
         field::ZORA_FOUNTAIN_FROM_ICE_CAVERN_BACKDOOR,
-        Called("Ice Cavern (Back Door)"),
+        Way(map::ICE_CAVERN, BACK_DOOR),
     ),
     (
         field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY,
@@ -298,6 +305,7 @@ fn find<'a, T>(table: &'a [(&Name, T)], spot: &str) -> Option<&'a T> {
 fn side(folder: &str, spot: &str) -> Option<String> {
     let name = match find(SIDES, spot)? {
         Side(neighbour) => format!("{} Side", area(neighbour)),
+        Way(dungeon, way) => format!("{} ({way})", area(dungeon)),
         Called(name) => (*name).into(),
     };
     let away = spot == CASTLE_ROAD.get() && folder == map::HYRULE_FIELD.get();
