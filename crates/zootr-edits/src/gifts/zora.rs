@@ -53,14 +53,13 @@ mod tests {
     fn given(romfs: &Romfs, item: &ItemName) -> Rewrites {
         let gift = first_of(FLOW).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
-        let rewrites = crate::gifts::tests::given_all(
+        crate::gifts::tests::given_all(
             romfs,
             Default::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-        );
-        rewrites
+        )
     }
 
     /// The one Bool set `after` adds, which must name `GIVEN` true.

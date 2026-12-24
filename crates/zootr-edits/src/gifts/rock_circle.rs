@@ -6,7 +6,7 @@
 //! talk, then sets his paid Bool. Otherwise it runs on as it did.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Flowchart};
+use ounce_formats::Flowchart;
 
 use crate::flows::{self, ask_bool, set_true};
 use crate::known::{FlowName, actor, entry, flag};
@@ -33,6 +33,8 @@ pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> 
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::EventKind;
+
     use super::*;
     use crate::flows::GAME_DATA;
     use crate::gifts::first_of;

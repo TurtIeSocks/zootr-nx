@@ -91,14 +91,13 @@ mod tests {
             true => Words::of([Setting::Songs]),
             false => Words::default(),
         };
-        let rewrites = given_all(
+        given_all(
             romfs,
             rewrites,
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&on),
-        );
-        rewrites
+        )
     }
 
     /// How many times `flow` names `item`.

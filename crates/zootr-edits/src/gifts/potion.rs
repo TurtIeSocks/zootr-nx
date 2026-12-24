@@ -24,7 +24,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use oot_api::{MarketItemBottleTutorialEvent, Placement, Step};
-use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_formats::{Flowchart, Link};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
@@ -33,7 +33,7 @@ use super::{first_of, item_at};
 use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::SET_BOOL;
-use crate::flows::{self, GAME_DATA, IS_BOOL, param};
+use crate::flows::{self, GAME_DATA, IS_BOOL};
 use crate::holders::gifts::givers::potion::*;
 use crate::known::{FlagName, ItemName, Name, field, flag, item};
 use crate::made::Items;
@@ -148,12 +148,13 @@ fn sets(flow: &Flowchart, name: &FlagName) -> Result<u16> {
 mod tests {
     use std::collections::HashMap;
 
-    use ounce_formats::BymlDoc;
+    use ounce_formats::{BymlDoc, EventKind};
     use ounce_romfs::Romfs;
 
     use super::super::tests::given_all;
     use super::*;
     use crate::checks;
+    use crate::flows::param;
     use crate::known::{EntryName, entry, map};
 
     /// Every event the tutorial's talk runs, in the order it can run them.

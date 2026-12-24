@@ -116,14 +116,13 @@ mod tests {
             let write = |item: &ItemName, on: &[Setting]| {
                 let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
                 let on = Words::of(on.iter().copied());
-                let rewrites = given_all(
+                given_all(
                     &romfs,
                     Default::default(),
                     &drops,
                     crate::progressive::Lines::default(),
                     crate::gifts::Rules::usual(&on),
-                );
-                rewrites
+                )
             };
             let rewrites = write(item::HOOKSHOT, &[setting]);
             let flow = written(&rewrites, gift.flow);
