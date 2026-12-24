@@ -28,3 +28,41 @@ platforms = [
 
 # Write out exact versions rather than a semver range. (Defaults to false.)
 # exact-versions = true
+
+# Every crate here builds what workspace-hack names, so what only the app, the
+# play server or the Archipelago client needs is left out: with it, a file
+# format that uses nothing built the app's page parser and a C crypto library.
+# What these ask of the crates below them stays unified.
+# `cargo hakari verify` fails on them for that reason: it wants every crate built
+# one way. `cargo hakari generate --diff` is the check that this is up to date.
+[final-excludes]
+third-party = [
+    # The app.
+    { name = "objc2-foundation" },
+    { name = "phf_shared" },
+    { name = "schemars", version = "0.8" },
+    { name = "stable_deref_trait" },
+    { name = "tauri-utils" },
+    # The app and the play server.
+    { name = "futures-channel" },
+    { name = "futures-executor" },
+    { name = "futures-sink" },
+    { name = "futures-util" },
+    { name = "tokio" },
+    { name = "tokio-util" },
+    { name = "uuid" },
+    # The Archipelago client, and the crates above it.
+    { name = "ahash" },
+    { name = "crossbeam-utils" },
+    { name = "event-listener" },
+    { name = "event-listener-strategy" },
+    { name = "fastrand" },
+    { name = "futures-core" },
+    { name = "futures-io" },
+    { name = "rustix" },
+    { name = "rustls" },
+    { name = "rustls-webpki" },
+    { name = "slab" },
+    { name = "time" },
+    { name = "zeroize" },
+]
