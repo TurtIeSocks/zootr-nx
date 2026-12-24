@@ -270,7 +270,12 @@ fn sig(copy: &Copy) -> String {
             actor,
             action,
             params,
-        } => format!("{}.{action}({})", actor.name, flows::params(params)),
+        } => format!(
+            "{}.{}.{action}({})",
+            actor.name,
+            actor.secondary_name,
+            flows::params(params)
+        ),
         Copy::Call {
             flowchart,
             entry_point,
@@ -313,6 +318,17 @@ fn run_order(flow: &Flowchart, starts: &[Option<u16>]) -> Vec<u16> {
     }
     done.reverse();
     done
+}
+
+/// Whether `e` runs after `d` on one path, what follows a call into the flow
+/// included.
+fn then_runs(flow: &Flowchart, d: u16, e: u16) -> bool {
+    let reaches = |from, to| flows::reachable_from(flow, from).contains(&to);
+    reaches(Some(d), e)
+        || flow.entry_points.iter().any(|ep| {
+            reaches(ep.main, d)
+                && (flows::calls(flow, &ep.name).into_iter()).any(|c| reaches(flow.next(c), e))
+        })
 }
 
 /// The effects the scene copies, in the order it runs them, or why it can't. The
@@ -387,14 +403,24 @@ pub(crate) fn plan(
             _ => {}
         }
     }
+    // A repeat on one path runs again, and an equal copy on another side or
+    // branch stands for it. So each effect is copied as often as the path
+    // running it most does: `ran` counts that for each event. Two cases come
+    // out wrong, and no scene is known to have one: sides that write one
+    // value in different orders, and an entry with an effect that one path
+    // calls twice.
     let mut copies: Vec<Copy> = Vec::new();
-    for c in run_order(flow, &starts)
-        .iter()
-        .filter_map(|e| found.remove(e))
-    {
-        if !copies.iter().any(|d| sig(d) == sig(&c)) {
-            copies.push(c);
+    let mut ran: Vec<(u16, Copy, usize)> = Vec::new();
+    for e in run_order(flow, &starts) {
+        let Some(copy) = found.remove(&e) else {
+            continue;
+        };
+        let before = (ran.iter()).filter(|(d, c, _)| *c == copy && then_runs(flow, *d, e));
+        let times = 1 + before.map(|r| r.2).max().unwrap_or(0);
+        if copies.iter().filter(|c| **c == copy).count() < times {
+            copies.push(copy.clone());
         }
+        ran.push((e, copy, times));
     }
     Ok(Plan { copies })
 }
@@ -603,5 +629,50 @@ mod tests {
         let no = set(&mut chart, &model, false, Some(last));
         let ask = ask_bool(&mut chart, "FakeAsked", yes, no).unwrap();
         assert_eq!(copied(&romfs, chart, ask), plain(&[true, false, true]));
+    }
+
+    #[test]
+    fn a_repeat_on_one_path_is_copied_and_one_on_another_side_is_not() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (mut chart, model) = made(&romfs);
+        let third = set(&mut chart, &model, true, None);
+        let second = set(&mut chart, &model, false, Some(third));
+        let first = set(&mut chart, &model, true, Some(second));
+        assert_eq!(copied(&romfs, chart, first), plain(&[true, false, true]));
+        // The first of the two runs inside a call into the flow.
+        let (mut chart, model) = made(&romfs);
+        let again = set(&mut chart, &model, true, None);
+        let off = set(&mut chart, &model, false, Some(again));
+        let inside = set(&mut chart, &model, true, None);
+        chart.entry_points.push(EntryPoint {
+            name: "FakeCalled".into(),
+            main: Some(inside),
+            vars: Vec::new(),
+        });
+        let call = chart.push(EventKind::SubFlow {
+            next: Some(off),
+            params: Vec::new(),
+            flowchart: String::new(),
+            entry_point: "FakeCalled".into(),
+        });
+        assert_eq!(copied(&romfs, chart, call), plain(&[true, false, true]));
+        // Each side of a question sets the same: it runs once.
+        let (mut chart, model) = made(&romfs);
+        let yes = set(&mut chart, &model, true, None);
+        let no = set(&mut chart, &model, true, None);
+        let ask = ask_bool(&mut chart, "FakeAsked", yes, no).unwrap();
+        assert_eq!(copied(&romfs, chart, ask), plain(&[true]));
+        // Two actors of one name, told apart by their second.
+        let (mut chart, model) = made(&romfs);
+        let mut second = model.clone();
+        second.actor.secondary_name = "FakeSecond".into();
+        let after = set(&mut chart, &second, true, None);
+        let before = set(&mut chart, &model, true, Some(after));
+        let actors: Vec<String> = (copied(&romfs, chart, before).into_iter())
+            .map(|c| c.0)
+            .collect();
+        assert_eq!(actors, ["", "FakeSecond"]);
     }
 }
