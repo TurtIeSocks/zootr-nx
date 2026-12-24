@@ -326,21 +326,6 @@ mod tests {
                 near(lo[0], -hi[0]) && near(lo[2], -hi[2]),
                 "soul {n}: {lo:?}..{hi:?}"
             );
-            if let Ok(dir) = std::env::var("ZOOTR_SOUL_OBJ") {
-                let mut obj = String::new();
-                let mut base = 1;
-                for (name, at, tris) in drawn(&mini.data, 0.0) {
-                    obj += &format!("o {name}\n");
-                    for p in &at {
-                        obj += &format!("v {} {} {}\n", p[0], p[1], p[2]);
-                    }
-                    for t in tris.chunks(3) {
-                        obj += &format!("f {} {} {}\n", t[0] + base, t[1] + base, t[2] + base);
-                    }
-                    base += at.len();
-                }
-                std::fs::write(format!("{dir}/soul{n}.obj"), obj).unwrap();
-            }
         }
     }
 }
