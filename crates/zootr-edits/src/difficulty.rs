@@ -62,45 +62,44 @@ pub fn write(builder: &mut ModBuilder, difficulty: Difficulty) -> Result<()> {
     } = difficulty;
     let (damage, health, speed) = (damage.factor(), health.factor(), speed.factor());
     if damage != 1.0 {
-        change(builder, &LINK.map(|p| p.get()), LINK_HURT, |m| {
+        let link = ActorPack::load(builder.romfs(), LINK[0])?;
+        change(builder, &link, &LINK.map(|p| p.get()), LINK_HURT, |m| {
             hurt(m, damage)
         })?;
     }
     if health == 1.0 && speed == 1.0 {
         return Ok(());
     }
-    let files = files(builder.romfs())?;
-    for (path, packs) in &files {
-        let packs: Vec<&str> = packs.iter().map(String::as_str).collect();
+    let enemies = enemies(builder.romfs())?;
+    for (path, names) in &enemies.files {
+        let packs: Vec<&str> = names.iter().map(String::as_str).collect();
         let factor = match path.split('/').nth(1) {
             Some("LifeParameters") => health,
             _ => speed,
         };
         if factor != 1.0 {
-            change(builder, &packs, path, |m| scale(m, factor))?;
+            let first = &enemies.packs[packs[0]];
+            change(builder, first, &packs, path, |m| scale(m, factor))?;
         }
     }
     if speed != 1.0 {
-        for (graph, bytes) in graphs(builder.romfs(), &files)? {
+        for (graph, bytes) in graphs(builder.romfs(), &enemies)? {
             keep_pace(builder, &graph, bytes, speed)?;
         }
     }
     Ok(())
 }
 
-/// The animation graphs the enemies whose speed is in `files` play, each
-/// with the dump's bytes.
-fn graphs(
-    romfs: &Romfs,
-    files: &BTreeMap<String, Vec<String>>,
-) -> Result<BTreeMap<String, Vec<u8>>> {
-    let moved: BTreeSet<_> = (files.iter())
+/// The animation graphs the `enemies` whose speed is scaled play, each with
+/// the dump's bytes.
+fn graphs(romfs: &Romfs, enemies: &Enemies) -> Result<BTreeMap<String, Vec<u8>>> {
+    let moved: BTreeSet<_> = (enemies.files.iter())
         .filter(|(path, _)| path.contains(MOVEMENT))
         .flat_map(|(_, packs)| packs)
         .collect();
     let mut out = BTreeMap::new();
     for name in moved {
-        let param = ActorPack::load(romfs, name)?.param()?;
+        let param = enemies.packs[name].param()?;
         let graph = (param.get(COMPONENTS))
             .and_then(|c| c.text("ASRef"))
             .with_context(|| format!("{name} has no animation graph"))?;
@@ -141,16 +140,30 @@ fn walks(clip: &str) -> bool {
         && !clip.contains("Burned")
 }
 
-/// Every enemy file a setting scales, by its path in the packs holding it.
-fn files(romfs: &Romfs) -> Result<BTreeMap<String, Vec<String>>> {
-    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let enemies = (pack_actors(romfs)?.into_iter()).filter(|name| name.starts_with(ENEMY));
-    for name in enemies {
-        for file in ActorPack::load(romfs, &name)?.files() {
-            if scaled(&file) {
-                out.entry(file).or_default().push(name.clone());
-            }
+/// The enemy files a setting scales, and the dump's packs holding them.
+struct Enemies {
+    /// Each file, by its path, and the packs holding a copy.
+    files: BTreeMap<String, Vec<String>>,
+    packs: BTreeMap<String, ActorPack>,
+}
+
+/// Every enemy file a setting scales, each pack read once.
+fn enemies(romfs: &Romfs) -> Result<Enemies> {
+    let mut out = Enemies {
+        files: BTreeMap::new(),
+        packs: BTreeMap::new(),
+    };
+    let names = (pack_actors(romfs)?.into_iter()).filter(|name| name.starts_with(ENEMY));
+    for name in names {
+        let pack = ActorPack::load(romfs, &name)?;
+        let held: Vec<String> = pack.files().into_iter().filter(|f| scaled(f)).collect();
+        if held.is_empty() {
+            continue;
         }
+        for file in held {
+            out.files.entry(file).or_default().push(name.clone());
+        }
+        out.packs.insert(name, pack);
     }
     Ok(out)
 }
@@ -168,17 +181,16 @@ fn scaled(path: &str) -> bool {
         && !LEFT.iter().any(|l| ***l == *stem)
 }
 
-/// Rewrites what `edit` changes of the dump's `param`, in each of `packs`.
-/// Whatever else the seed wrote there stays.
+/// Rewrites what `edit` changes of the dump's `param`, as `first` of `packs`
+/// holds it, in each of them. Whatever else the seed wrote there stays.
 fn change(
     builder: &mut ModBuilder,
+    first: &ActorPack,
     packs: &[&str],
     param: &str,
     edit: impl Fn(&mut Map) -> Result<()>,
 ) -> Result<()> {
-    let first = packs.first().context("no pack to edit")?;
-    let pack = ActorPack::load(builder.romfs(), first)?;
-    let vanilla = Byml::from_binary(pack.raw(param).context("no such param")?)?.into_map()?;
+    let vanilla = Byml::from_binary(first.raw(param).context("no such param")?)?.into_map()?;
     let mut wanted = vanilla.clone();
     edit(&mut wanted)?;
     wanted.retain(|k, v| vanilla.get(k) != Some(v));
@@ -315,7 +327,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = files(&romfs).unwrap();
+        let all = enemies(&romfs).unwrap().files;
         let has = |name: &str| {
             (all.keys()).any(|p| p.contains("LifeParameters") && p.contains(&format!("/{name}.")))
         };
@@ -350,7 +362,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let graphs = graphs(&romfs, &files(&romfs).unwrap()).unwrap();
+        let graphs = graphs(&romfs, &enemies(&romfs).unwrap()).unwrap();
         let has = |pack: &str| graphs.contains_key(&format!("AS/{pack}.root.asb.zs"));
         assert!(has(actor::ENEMY_STALFOS) && has(actor::ENEMY_WOLFOS));
         for kind in [
@@ -421,7 +433,7 @@ mod tests {
         write(&mut builder, picked).unwrap();
         write(&mut builder, picked).unwrap();
         builder.finish().unwrap();
-        for (path, packs) in files(&romfs).unwrap() {
+        for (path, packs) in enemies(&romfs).unwrap().files {
             let n = match path.contains("LifeParameters") {
                 true => 4.0,
                 false => 2.0,
