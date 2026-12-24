@@ -440,7 +440,7 @@ fn new_hash(taken: &mut HashSet<u64>, name: &str) -> Result<u32> {
 
 /// The save file entry `e` is kept in, -1 for none.
 fn save_file(e: &BymlMap) -> Result<i64> {
-    int_of(e, &field::SAVE_FILE_INDEX)
+    int_of(e, field::SAVE_FILE_INDEX)
 }
 
 /// Each table of `Data`, by its kind.
