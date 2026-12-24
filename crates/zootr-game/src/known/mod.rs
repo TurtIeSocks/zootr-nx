@@ -54,7 +54,6 @@ pub mod item;
 mod kinds;
 mod made;
 pub mod map;
-pub mod melody;
 pub mod menu;
 pub mod ours;
 pub mod pane;

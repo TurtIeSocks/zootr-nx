@@ -93,7 +93,7 @@ fn sung(chart: &Flowchart, start: Option<u16>) -> BTreeMap<u16, &'static str> {
     let [melody] = melodies.into_iter().collect::<Vec<_>>()[..] else {
         return BTreeMap::new();
     };
-    let Some(song) = crate::known::melody::word(melody).map(Ability::word) else {
+    let Some(song) = crate::melody::word(melody).map(Ability::word) else {
         return BTreeMap::new();
     };
     // What runs on a path past no right song's branch.

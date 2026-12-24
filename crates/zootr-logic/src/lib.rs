@@ -45,6 +45,7 @@ pub mod key_rooms;
 pub mod keys;
 pub mod lang;
 pub mod logic;
+pub mod melody;
 pub mod return_start;
 pub mod rules;
 pub mod shape;
