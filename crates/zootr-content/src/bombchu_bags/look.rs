@@ -57,7 +57,7 @@ fn albedo(romfs: &Romfs, at: usize) -> Result<impl Fn(&mut [u8])> {
     let bands = colors(romfs)?;
     let stripes = match at {
         0 => {
-            let alb = |at: usize| format!("Tex/Mt_{}_Alb.bntx.zs", LOOKS[at].host);
+            let alb = |at: usize| crate::textures::path(&format!("Mt_{}_Alb", LOOKS[at].host));
             let small = top_level(&romfs.read(&alb(0))?)?;
             Some(resample(&romfs.read(&alb(1))?, small.width, small.height)?)
         }
@@ -175,7 +175,7 @@ const KINDS: [&str; 6] = ["AO", "Alb", "Emm", "Mtl", "Nrm", "Rgh"];
 const RAISE: f32 = 50.0 * std::f32::consts::PI / 180.0;
 
 fn textures(prefix: &str, kind: &str) -> String {
-    format!("Tex/{prefix}_{kind}.bntx.zs")
+    crate::textures::path(&format!("{prefix}_{kind}"))
 }
 
 /// The Small bag's model `bag` with each bomb a Bombchu on its bone, nose
@@ -350,11 +350,11 @@ mod tests {
         };
         let chu = top_level(&romfs.read(&textures(CHU_TEXTURES, "Alb")).unwrap()).unwrap();
         let navy = paint::mean(&chu.rgba, NAVY).unwrap();
-        let alb = |at: usize| format!("Tex/Mt_{}_Alb.bntx.zs", LOOKS[at].host);
+        let alb = |at: usize| crate::textures::path(&format!("Mt_{}_Alb", LOOKS[at].host));
         let red = |px: &[u8]| RED.iter().any(|&h| paint::mean(px, h).is_some());
         let medium = top_level(&romfs.read(&alb(1)).unwrap()).unwrap().rgba;
         for (at, look) in LOOKS.iter().enumerate() {
-            let path = format!("Tex/Mt_{}_Alb.bntx.zs", look.host);
+            let path = crate::textures::path(&format!("Mt_{}_Alb", look.host));
             let before = top_level(&romfs.read(&path).unwrap()).unwrap().rgba;
             let mut rgba = before.clone();
             albedo(&romfs, at).unwrap()(&mut rgba);
