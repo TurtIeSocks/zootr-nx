@@ -7,7 +7,7 @@
 use std::fmt;
 use std::mem::offset_of;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
@@ -52,6 +52,7 @@ pub mod ocarina;
 pub mod on_map;
 pub mod parts;
 mod place;
+mod poll;
 pub mod push;
 pub mod quest;
 mod redirect;
@@ -80,6 +81,7 @@ pub use mailbox::{Declined, EVENT_PLAYING, EventPlaying, Request, Unpicked};
 pub use place::{
     Place, UnknownPlace, Way, known, nearest_first, other_age, places, spots, twin, way_to,
 };
+pub(crate) use poll::poll;
 pub use redirect::{REDIRECT_WAIT, Reserved};
 pub use setup::{
     APPLY, Applied, Goal, Halted, NoSpot, Value, goal_line, near, refusals, refused, value,
@@ -497,7 +499,7 @@ impl<M: Memory> Dev<M> {
             Err(e) if e.is::<Declined>() => Ok(false),
             ran => ran.map(|_| true),
         };
-        ensure!(wait_until(given, within, DECLINED)?, Declined);
+        ensure!(poll(within, DECLINED, given)?, Declined);
         *landed = true;
         // Every path that gives the Scarecrow's Song records its melody,
         // and the take the card replays.
@@ -597,28 +599,9 @@ fn wait_while(
     limit: Duration,
     tick: Duration,
 ) -> Result<()> {
-    let idle = wait_until(|| Ok(!busy()?), limit, tick)?;
+    let idle = poll(limit, tick, || Ok(!busy()?))?;
     ensure!(idle, StillBusy(limit));
     Ok(())
-}
-
-/// Ask `yes` every `tick` until it answers true or `within` is up, and say
-/// whether it did.
-pub(crate) fn wait_until(
-    mut yes: impl FnMut() -> Result<bool>,
-    within: Duration,
-    tick: Duration,
-) -> Result<bool> {
-    let start = Instant::now();
-    loop {
-        if yes()? {
-            return Ok(true);
-        }
-        if start.elapsed() >= within {
-            return Ok(false);
-        }
-        std::thread::sleep(tick);
-    }
 }
 
 #[cfg(test)]

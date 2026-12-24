@@ -14,6 +14,7 @@ use anyhow::{Context, Result, bail};
 use ounce_romfs::Romfs;
 
 use super::live::{Installed, installed};
+use crate::dev::poll;
 use crate::live;
 use crate::play::Input;
 use zootr_ap::bench::{PASSES, Sample};
@@ -195,16 +196,12 @@ fn since(heard: &[(Instant, Note)], start: Instant) -> String {
 
 /// Polls `ready` until it answers or `limit` passes.
 fn wait<T>(limit: Duration, mut ready: impl FnMut() -> Option<T>) -> Result<T> {
-    let start = Instant::now();
-    loop {
-        if let Some(t) = ready() {
-            return Ok(t);
-        }
-        if start.elapsed() > limit {
-            bail!("gave up after {} s", limit.as_secs());
-        }
-        thread::sleep(Duration::from_millis(5));
-    }
+    let mut got = None;
+    poll(limit, Duration::from_millis(5), || {
+        got = ready();
+        Ok(got.is_some())
+    })?;
+    got.with_context(|| format!("gave up after {} s", limit.as_secs()))
 }
 
 /// The first [`EACH`] chests of the installed seed that AP placed and Link

@@ -14,7 +14,7 @@ use ounce_formats::BymlDoc;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::{Dev, PLAY_WAIT, Request, TICK, wait_until};
+use super::{Dev, PLAY_WAIT, Request, TICK, poll};
 use crate::live::Memory;
 use zootr_game::per_dump::PerDump;
 use zootr_game::{nearest, rsdb};
@@ -150,7 +150,7 @@ impl<M: Memory> Dev<M> {
     /// that read as "sent" alone.
     pub fn start(&self, event: &str) -> Result<bool> {
         self.ask(&Request::Play(event.to_owned()))?;
-        wait_until(|| self.event(), PLAY_WAIT, TICK)
+        poll(PLAY_WAIT, TICK, || self.event())
     }
 }
 
