@@ -18,7 +18,7 @@ use crate::lock;
 use crate::log::Called;
 use crate::questions::Answered;
 use crate::run::Runner;
-use crate::said::{Kind, Said};
+use crate::said::{ANSWER, Kind, Said};
 use crate::start::Question;
 
 /// The report as written, or why it wasn't.
@@ -187,7 +187,7 @@ impl Ran {
         let mut open = 1;
         for called in &self.called {
             steps.entry(open).or_default().push(called);
-            if called.tool == "answer" && called.kind == Kind::Done {
+            if called.tool == ANSWER && called.kind == Kind::Done {
                 open += 1;
             }
         }

@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
 
-use crate::said::{ANOTHER_START, GAME_UP};
+use crate::said::{ANOTHER_START, FINISH, GAME_UP, START};
 use crate::{Said, Server, lock};
 
 /// `start`'s arguments through the relay: the server's, and the start
@@ -264,7 +264,7 @@ impl<S: Spawn> Relay<S> {
         }
         let child = run.as_ref().expect("a run, just made or kept");
         let named = serde_json::json!({ "name": args.name });
-        let said = self.forward(child, "start", named, context).await;
+        let said = self.forward(child, START, named, context).await;
         // Refused, it began no run, or its run is over: it plays nothing.
         if field(&said, "kind") == Some("refused") || field(&said, "outcome") == Some(GAME_UP) {
             let child = run.take();
@@ -387,7 +387,7 @@ impl<S: Spawn> Relay<S> {
         let tool = request.name.to_string();
         let args = Value::Object(request.arguments.unwrap_or_default());
         let said = self.forward(child, &tool, args, context).await;
-        if tool == "finish" && said.is_error != Some(true) && finished(&said) {
+        if tool == FINISH && said.is_error != Some(true) && finished(&said) {
             let child = run.take();
             drop(run);
             if let Some(child) = child {
@@ -432,7 +432,7 @@ fn finished(said: &CallToolResult) -> bool {
 pub fn listed() -> Vec<rmcp::model::Tool> {
     (Server::listed().into_iter())
         .map(|mut tool| {
-            if tool.name == "start" {
+            if tool.name == START {
                 tool.input_schema = schema_for_type::<Starting>();
                 tool.description = tool.description.map(|d| format!("{d}{INLINE}").into());
             }
@@ -460,7 +460,7 @@ impl<S: Spawn> ServerHandler for Relay<S> {
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         let said = match request.name.as_ref() {
-            "start" => {
+            START => {
                 let args = Value::Object(request.arguments.unwrap_or_default());
                 match serde_json::from_value::<Starting>(args) {
                     Ok(args) => self.start(args, &context).await,

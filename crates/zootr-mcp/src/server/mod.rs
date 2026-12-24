@@ -25,7 +25,7 @@ use crate::end::{End, Finished};
 use crate::frame::{Frame, Play, Run, completed, off, settle, survived};
 use crate::questions::Answer;
 use crate::run::Runner;
-use crate::said::{Kind, Link, Said};
+use crate::said::{FINISH, Kind, Link, START, Said};
 use crate::shots::Files;
 use crate::slot::Reached;
 use crate::stream::Ended;
@@ -76,7 +76,7 @@ const fn graced(verb: Duration) -> Option<Duration> {
 const STATE: Tool = played!(state, Role::Sense, None);
 const SEE: Tool = played!(see, Role::Sense, None);
 const FRAME: Tool = played!(frame, Role::Sense, None);
-const ANSWER: Tool = played!(answer, Role::Neither, None);
+const ANSWER: Tool = played!(answer as crate::said::ANSWER, Role::Neither, None);
 const DISMISS: Tool = played!(dismiss, Role::Clears, graced(collect::CLOSE));
 
 /// The tools on the run's game. `start` and `finish` run alone.
@@ -381,13 +381,13 @@ impl Server {
         let (runner, left) = (self.runner.clone(), self.runner.clone());
         let notes = self.notes(context.peer.clone(), context.meta.get_progress_token());
         let work = move |line: &mut Option<Run>| {
-            crate::timings::call("start", || runner.start(&named.name, line))
+            crate::timings::call(START, || runner.start(&named.name, line))
         };
         let left = move || left.left();
         let said = (self.frame)
-            .alone("start", context.ct.cancelled(), notes, work, left)
+            .alone(START, context.ct.cancelled(), notes, work, left)
             .await;
-        self.said("start", args, said)
+        self.said(START, args, said)
     }
 
     #[tool(
@@ -403,12 +403,12 @@ impl Server {
         let Finishing { start, surprises } = finishing;
         let (named, late) = (start.clone(), surprises.clone());
         let work = move |line: &mut Option<Run>| {
-            crate::timings::call("finish", || runner.finish(line, &start, surprises))
+            crate::timings::call(FINISH, || runner.finish(line, &start, surprises))
         };
         let left = || Said::gave_up("cancelled", "the finish goes on to its end");
         let said = (self.frame)
             .alone(
-                "finish",
+                FINISH,
                 context.ct.cancelled(),
                 std::future::pending(),
                 work,
@@ -423,7 +423,7 @@ impl Server {
             }
             false => said,
         };
-        self.said("finish", args, said)
+        self.said(FINISH, args, said)
     }
 
     #[tool(
@@ -673,7 +673,7 @@ mod tests {
         let mut played: Vec<_> = PLAYED
             .iter()
             .map(|t| t.name)
-            .chain(["start", "finish"])
+            .chain([START, FINISH])
             .collect();
         played.sort();
         assert_eq!(
