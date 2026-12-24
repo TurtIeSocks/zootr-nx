@@ -296,7 +296,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         shots: &Path,
     ) -> Result<Go> {
         let trap = ITEMS[c.item_kind].name == grid::ICE_TRAP;
-        let outcome = report::outcome(&serde_json::to_value(verdict)?, trap);
+        let outcome = report::outcome(verdict, trap);
         let missed = match (&outcome, effects) {
             (report::Outcome::Pass, Some((checks, before))) => before
                 .and_then(|was| Ok(checks.missed(&was, &checks.read(&live.dev, self.gd)?)))

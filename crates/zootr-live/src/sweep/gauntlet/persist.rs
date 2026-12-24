@@ -254,7 +254,7 @@ struct Persisted {
 
 impl Persisted {
     fn outcome(&self, v: &Verdict) -> Outcome {
-        report::outcome(&serde_json::to_value(v).unwrap_or_default(), self.trap)
+        report::outcome(v, self.trap)
     }
 
     /// Its row for `variant`, or for the cell when none was reached.
