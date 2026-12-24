@@ -879,26 +879,16 @@ mod tests {
     fn each_zora_preset_opens_its_way_without_the_item() {
         needs_names!();
         let book = Book::load().unwrap();
-        // A region's link, or else the exit between two places.
         let rule = |from: &str, to: &str| {
-            let links = book.regions.iter().filter(|r| r.name == from);
-            match links.flat_map(|r| &r.link).find(|l| l.to == to) {
-                Some(link) => &link.expr,
-                None => {
-                    let (from, to) = (
-                        crate::vocab::node(from).unwrap(),
-                        crate::vocab::node(to).unwrap(),
-                    );
-                    let exit = book.exits.iter().find(|e| e.from == from && e.to == to);
-                    &exit.unwrap().expr
-                }
-            }
+            let [from, to] = [from, to].map(|w| crate::vocab::node(w).unwrap());
+            let exit = book.exits.iter().find(|e| e.from == from && e.to == to);
+            &exit.unwrap().expr
         };
         let lullaby: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
         let ways: [(&str, &str, Setting, &[&str], Era); 4] = [
             (
-                "zora-domain",
-                "zora-domain-behind-king",
+                "zora-domain-child",
+                "zora-fountain-child",
                 Setting::KingZoraMoved,
                 &[item::BOTTLE_LETTER],
                 Era::Child,
@@ -932,11 +922,5 @@ mod tests {
             assert!(!need(&[]).met(&have(&[]), era), "{from} without {setting}");
             assert!(need(&[]).met(&have(item), era), "{from} with {item:?}");
         }
-        // Only the child map walls King Zora off.
-        let king = book.need(
-            rule("zora-domain", "zora-domain-behind-king"),
-            &ctx(true, &[]),
-        );
-        assert!(king.unwrap().met(&have(&[]), Era::Adult), "adult fountain");
     }
 }

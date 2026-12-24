@@ -7,7 +7,7 @@ use oot_api::{Check, Holds};
 use super::super::*;
 use crate::known::{ItemName, MapName, map};
 use crate::rules::Have;
-use crate::settings::{At, Setting, Words};
+use crate::settings::{At, DoorOfTime, Setting, Words};
 use crate::vocab::{Beat, Deed, Event, Item};
 
 #[test]
@@ -179,6 +179,38 @@ fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
         gets(&[], false, true).contains(&SHELF),
         "Morpha's fall opens it"
     );
+}
+
+/// King Zora sits in a child's way to Zora's Fountain until he's shown
+/// Ruto's letter, whatever else Link holds, or the setting moves him. The
+/// adult's Domain has nothing in his spot.
+#[test]
+fn a_child_shows_king_zora_the_letter_before_the_fountain() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let new_game = crate::settings::NewGame::default();
+    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
+    let letter = Item::RutosLetter.held().unwrap().get();
+    let mut have = crate::logic::held::all_of(&new_game, &checks);
+    have.items.remove(letter);
+    // Which ages walk into the fountain. The Door of Time is open, or no
+    // adult gets anywhere without the Sapphire behind him.
+    let ages = |on: &[At], have: &Have| {
+        let world = super::world(&romfs, &[on, &[DoorOfTime::Open.at()]].concat());
+        let kept = |s: &Source| s.item != letter;
+        let play = world.play_in(&[world.start], &|_| true, &kept, have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        let age = |m: &MapName| {
+            (world.places.iter().zip(&seen))
+                .any(|(p, &seen)| seen && regions::map_of(&p.0) == m.get())
+        };
+        (age(map::ZORA_FOUNTAIN_CHILD), age(map::ZORA_FOUNTAIN_ADULT))
+    };
+    assert_eq!(ages(&[], &have), (false, true));
+    assert_eq!(ages(&[At::On(Setting::KingZoraMoved)], &have), (true, true));
+    have.add(letter);
+    assert_eq!(ages(&[], &have), (true, true));
 }
 
 /// The Boss Rush's rest room chests: shut until Zelda is met and Sheik
