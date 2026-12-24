@@ -18,6 +18,7 @@ use serde::Deserialize;
 
 use super::RoomFile;
 use super::spots::Top;
+use crate::logic::regions::bare_map;
 use crate::rules::data::{Lines, Origin};
 use crate::vocab;
 
@@ -242,12 +243,8 @@ impl Place {
         }
         let mut maps = vec![];
         for (dir, w) in &raw.maps {
-            let bare = ["-adult-alternative", "-adult", "-child"]
-                .iter()
-                .find_map(|age| w.strip_suffix(age))
-                .unwrap_or(w);
             ensure!(
-                bare == folder,
+                bare_map(w) == folder,
                 "{origin}: map `{w}` isn't one of `{folder}`'s"
             );
             let dir = if dir == "." { "" } else { dir.as_str() };
@@ -391,10 +388,7 @@ impl<'t> Tree<'t> {
                 Some(node) => {
                     let under = format!("{root}/");
                     for dir in by_dir.keys().filter_map(|d| d.strip_prefix(&under)) {
-                        let number = (dir.strip_prefix("room-"))
-                            .filter(|_| !dir.contains('/'))
-                            .and_then(|d| d.split('-').next())
-                            .and_then(|n| n.parse().ok())
+                        let number = (room_number(dir).filter(|_| !dir.contains('/')))
                             .with_context(|| {
                                 format!("{under}{dir}: not a room-NN-<name> folder")
                             })?;
@@ -511,24 +505,7 @@ pub(super) fn room(number: Option<u32>, files: &[File]) -> Result<(Top, RoomFile
     };
     let mut out = RoomFile {
         room: number,
-        name: String::new(),
-        hot: false,
-        link: vec![],
-        check: vec![],
-        flag: vec![],
-        knowledge: vec![],
-        exit: vec![],
-        arrival: vec![],
-        spot_link: vec![],
-        floor: vec![],
-        part: vec![],
-        part_name: vec![],
-        wall: vec![],
-        bean: vec![],
-        rupee: vec![],
-        level: vec![],
-        pushable: vec![],
-        grotto: vec![],
+        ..Default::default()
     };
     let mut kept = Top::default();
     for &(path, text, kind) in files {
@@ -543,6 +520,12 @@ pub(super) fn room(number: Option<u32>, files: &[File]) -> Result<(Top, RoomFile
     Ok((kept, out))
 }
 
+/// The number of a `room-NN-<name>` folder.
+fn room_number(name: &str) -> Option<u32> {
+    let number = name.strip_prefix("room-")?.split('-').next()?;
+    number.parse().ok()
+}
+
 /// The rooms in `files`, any standard files a report or a person names,
 /// merged by leaf folder: each with the name of the place it's in.
 pub fn rooms_in(files: &[(String, String)]) -> Result<Vec<(String, RoomFile)>> {
@@ -555,15 +538,10 @@ pub fn rooms_in(files: &[(String, String)]) -> Result<Vec<(String, RoomFile)>> {
             .push((path.as_str(), text.as_str(), s.kind));
     }
     let mut out = vec![];
-    for (dir, mut files) in leaves {
-        // The spots first: they name the room.
-        files.sort_by_key(|f| f.2 != "spots");
+    for (dir, files) in leaves {
         let dir = dir.as_str();
         let name = paths::file_name(dir);
-        let number = (name.strip_prefix("room-"))
-            .and_then(|d| d.split('-').next())
-            .and_then(|n| n.parse().ok());
-        let (_, mut file) = room(number, &files)?;
+        let (_, mut file) = room(room_number(name), &files)?;
         file.name = room_name(dir, None);
         let place = match dir.split_once(AREAS) {
             Some((_, rest)) => rest.split('/').next().unwrap_or(rest),

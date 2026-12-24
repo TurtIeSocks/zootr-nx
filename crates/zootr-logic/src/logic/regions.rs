@@ -21,15 +21,19 @@ pub fn spelled(start: &str) -> String {
     start.split('_').map(kebab).collect::<Vec<_>>().join("-")
 }
 
+/// A map's place word without its age: `gerudo-valley` of any copy.
+pub(crate) fn bare_map(word: &str) -> &str {
+    (["-adult-alternative", "-adult", "-child"].iter())
+        .find_map(|age| word.strip_suffix(age))
+        .unwrap_or(word)
+}
+
 /// The word rule files name `node`'s map by: its place word without the
 /// era, `gerudo-valley` for either copy of Gerudo Valley. A made-up node
 /// with no place word goes by its folder in kebab case.
 pub(crate) fn map_word(node: &str) -> String {
     match vocab::Place::from_name(node).map(vocab::Place::word) {
-        Some(word) => (word.strip_suffix("-adult"))
-            .or_else(|| word.strip_suffix("-child"))
-            .unwrap_or(word)
-            .to_owned(),
+        Some(word) => bare_map(word).to_owned(),
         None => kebab(folder(node)),
     }
 }

@@ -3,7 +3,6 @@
 //! of yours line by line, so comments and order stay. Nothing is written unless every rule
 //! and room file still loads with all of it.
 
-use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -11,8 +10,10 @@ use anyhow::{Context, Result, ensure};
 
 use super::write::{append, fresh, link_over};
 use super::{Key, MAIN, Room, Via, draw, part_of, pins, tree};
-use crate::rules::set::{block, file_at, quote, set_at, set_in, write_checked};
-use crate::rules::{Book, data};
+use crate::rules::Book;
+use crate::rules::set::{
+    block, by_path_last_first, file_or_new, quote, set_at, set_in, write_checked,
+};
 
 /// A link of the room at `leaf`, as the room's files key it.
 pub struct LinkAt<'a> {
@@ -43,20 +44,10 @@ pub(super) fn room_at<'b>(book: &'b Book, leaf: &str) -> Result<&'b Room> {
 /// a new entry over the derived link, its why the derived one's, with no
 /// evidence (a guess). Returns the file written.
 pub fn set_link(dir: &Path, at: &LinkAt, needs: &str) -> Result<PathBuf> {
-    let mut files = data::read(dir)?;
-    let book = Book::from_tree(&data::pairs(&files))?;
+    let (mut files, book) = draw::load(dir)?;
     let room = room_at(&book, at.leaf)?;
     let needs = &draw::kept(&book, room, needs)?;
-    let key = (at.from, at.to, at.to_part, at.via);
-    let link = (room.file.link.iter())
-        .find(|l| (l.from, l.to, l.to_part, l.via) == key)
-        .with_context(|| {
-            let via = at.via.word();
-            format!(
-                "{} has no link to {}{} by {via}",
-                at.leaf, at.to, at.to_part
-            )
-        })?;
+    let link = draw::link(room, at)?;
     if tree::is_baseline(&link.origin.path) {
         let (path, _) = link_over(
             dir,
@@ -91,8 +82,7 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
         edit.needs.is_some() || edit.why.is_some() || edit.part.is_some(),
         "nothing to set"
     );
-    let mut files = data::read(dir)?;
-    let book = Book::from_tree(&data::pairs(&files))?;
+    let (mut files, book) = draw::load(dir)?;
     let moved: BTreeSet<bool> = (checks.iter())
         .map(|(leaf, _)| Ok(room_at(&book, leaf)?.drawn))
         .collect::<Result<_>>()?;
@@ -116,8 +106,7 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
     let mut fresh_ones = vec![];
     for (leaf, hash) in checks {
         let room = room_at(&book, leaf)?;
-        let check = (room.file.check.iter())
-            .find(|c| c.hash == *hash)
+        let check = (room.file.check(*hash, None))
             .with_context(|| format!("{leaf} has no check {hash}"))?;
         let mut fields = vec![];
         let needs = (edit.needs.as_deref())
@@ -142,18 +131,14 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
             false => fresh_ones.push((format!("{leaf}/checks.toml"), *hash, fields)),
         }
     }
-    // An entry gains lines at its end, so each file's are edited last
-    // first: no line an entry still to come starts on moves.
-    yours.sort_by(|(a, _), (b, _)| (&a.path, Reverse(a.line)).cmp(&(&b.path, Reverse(b.line))));
+    // An entry gains lines at its end.
+    yours.sort_by(|(a, _), (b, _)| by_path_last_first(a, b));
     let mut changed = BTreeSet::new();
     for (origin, fields) in yours {
         changed.insert(set_at(&mut files, &origin, "[[check]]", fields)?);
     }
     for (path, hash, fields) in fresh_ones {
-        let i = file_at(&files, &path).unwrap_or_else(|_| {
-            files.push((path.clone(), String::new()));
-            files.len() - 1
-        });
+        let i = file_or_new(&mut files, path, "");
         let key = format!("hash = {hash}");
         let text = &files[i].1;
         files[i].1 = match block(text, "[[check]]", &key) {
@@ -177,8 +162,7 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
 pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<PathBuf> {
     let name = name.trim();
     ensure!(!name.is_empty(), "a part's name says something");
-    let mut files = data::read(dir)?;
-    let book = Book::from_tree(&data::pairs(&files))?;
+    let (mut files, book) = draw::load(dir)?;
     let room = room_at(&book, leaf)?;
     let at = match part {
         MAIN => None,
@@ -202,10 +186,7 @@ pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<Pa
         }
         None => {
             let path = format!("{leaf}/spots.toml");
-            let i = file_at(&files, &path).unwrap_or_else(|_| {
-                files.push((path, String::new()));
-                files.len() - 1
-            });
+            let i = file_or_new(&mut files, path, "");
             let lines: Vec<String> =
                 std::iter::once(format!("part = {}", quote(&part.to_string())))
                     .chain(at.map(|a| format!("at = {}", quote(&a.to_string()))))
@@ -222,6 +203,7 @@ pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<Pa
 mod tests {
     use super::super::write::{derived_scratch, scratch};
     use super::*;
+    use crate::rules::data;
     use crate::rules::switches::Switches;
 
     /// A live room's leaf and a derived check of it on its main part, and

@@ -6,6 +6,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::rooms::BEAN;
 use super::{Book, Ctx, Expr, Need, item, parse};
 use crate::dungeon::Dungeon;
+use crate::lang::flag_hex;
 use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting};
 use crate::vocab::Beat;
 use crate::world::Era;
@@ -43,7 +44,7 @@ impl Book {
     }
 
     /// The `[[rupee]]` entries of the live rooms.
-    fn live_rupees(&self) -> impl Iterator<Item = &super::rooms::Rupee> {
+    pub(super) fn live_rupees(&self) -> impl Iterator<Item = &super::rooms::Rupee> {
         (self.rooms.iter().filter(|r| r.live)).flat_map(|r| &r.file.rupee)
     }
 
@@ -152,8 +153,7 @@ impl Book {
                     crate::keys::smalls(dungeon, count, ctx).unwrap_or(Need::Always)
                 }
                 Some(("flag", hash)) if hash.starts_with('#') => {
-                    let hex = &hash[1..];
-                    let ok = hex.len() == 8 && u32::from_str_radix(hex, 16).is_ok();
+                    let ok = flag_hex(&hash[1..]).is_some();
                     ensure!(ok, "`{word}` isn't a flag's 8 hex digit hash");
                     Need::Flag(hash.to_ascii_lowercase())
                 }

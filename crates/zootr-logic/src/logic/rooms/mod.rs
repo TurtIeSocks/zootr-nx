@@ -214,6 +214,16 @@ impl RoomPlaces {
     }
 }
 
+/// Each live map's rooms, by node.
+#[cfg(test)]
+fn live_maps(book: &crate::rules::Book) -> BTreeMap<&str, Vec<&Room>> {
+    let mut out: BTreeMap<&str, Vec<&Room>> = BTreeMap::new();
+    for room in book.rooms.iter().filter(|r| r.live) {
+        out.entry(room.node.as_str()).or_default().push(room);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use oot_api::{Area, Check};
@@ -394,9 +404,7 @@ mod tests {
         // Kokiri Emerald) reach.
         let time = crate::known::item::MELODY_TIME_SONG.get();
         let eras = |song: bool| {
-            let pool = checks.iter().map(crate::keys::held);
-            let mut all =
-                crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+            let mut all = crate::logic::held::all_of(&new_game, &checks);
             if song {
                 all.add(time);
             }
@@ -467,9 +475,7 @@ mod tests {
         let bean = crate::known::item::MAGIC_BEAN.get();
         // Everything but the items `without` names.
         let seen = |without: &[&str]| {
-            let pool = checks.iter().map(crate::keys::held);
-            let mut all =
-                crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+            let mut all = crate::logic::held::all_of(&new_game, &checks);
             for item in without {
                 all.items.remove(*item);
             }
@@ -506,8 +512,8 @@ mod tests {
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = crate::rules::Ctx::unrolled(&new_game);
             let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
-            let pool = (checks.iter().filter(|c| c.hash != BONOORU)).map(crate::keys::held);
-            let all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+            let all =
+                crate::logic::held::all_of(&new_game, checks.iter().filter(|c| c.hash != BONOORU));
             let sources =
                 |s: &super::super::Source| child_plays || s.name != "Recorded the Scarecrow's Song";
             let at = [world.start];
@@ -538,9 +544,7 @@ mod tests {
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         Some(cases.map(|without| {
-            let pool = checks.iter().map(crate::keys::held);
-            let mut all =
-                crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+            let mut all = crate::logic::held::all_of(&new_game, &checks);
             // No vanilla check holds Roc's Feather.
             all.add(crate::known::ours::name::ROCS_FEATHER.get());
             for item in without {
@@ -614,9 +618,7 @@ mod tests {
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = crate::rules::Ctx::unrolled(&new_game);
             let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
-            let pool = checks.iter().map(crate::keys::held);
-            let mut all =
-                crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+            let mut all = crate::logic::held::all_of(&new_game, &checks);
             if !tunic {
                 for t in tunics {
                     all.items.remove(t);
@@ -696,8 +698,7 @@ mod tests {
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
-        let pool = checks.iter().map(crate::keys::held);
-        let mut all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+        let mut all = crate::logic::held::all_of(&new_game, &checks);
         lacking.iter().for_each(|i| _ = all.items.remove(i.get()));
         let play = world.play_in(&[world.start], &|_| true, &|_| true, &all, &HashMap::new());
         let seen = world.seen(&play.have);

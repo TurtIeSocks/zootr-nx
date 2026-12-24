@@ -58,7 +58,7 @@ impl Switches {
             let digits = after
                 .find(|c: char| !c.is_ascii_hexdigit())
                 .unwrap_or(after.len());
-            let hash = u32::from_str_radix(&after[..digits], 16).ok();
+            let hash = crate::lang::flag_hex(&after[..digits]);
             match hash.and_then(|h| self.names.get(&h)) {
                 Some(name) => out.push_str(&format!("{SWITCH}{name}")),
                 None => out.push_str(&rest[at..at + FLAG.len() + digits]),

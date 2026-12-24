@@ -30,10 +30,19 @@ const REFUSED: [&MapName; 2] = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_F
 
 /// The prompt's line and choices in the warp songs' message file.
 const PROMPT: &str = "Rando_ReturnToStart";
-/// Each start's prompt, naming where it goes, in [`starts()`]' order: its
-/// line's label, its message ID and what it says with vanilla spawns. The
+/// One start's prompt in that file.
+pub struct Prompt {
+    /// Its line's label.
+    pub label: String,
+    /// Its message ID.
+    pub id: String,
+    /// What it says with vanilla spawns.
+    pub says: String,
+}
+
+/// Each start's prompt, naming where it goes, in [`starts()`]' order. The
 /// ages' lines say the seed's starts (`return_prompt::captions`).
-pub static PROMPTS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
+pub static PROMPTS: LazyLock<Vec<Prompt>> = LazyLock::new(|| {
     let dungeon = |label: &str| {
         let the = if label.contains("'s ") { "" } else { "the " };
         format!("the entrance of {the}{label}")
@@ -45,8 +54,11 @@ pub static PROMPTS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
         .chain(Dungeon::ALL.iter().map(|d| dungeon(d.label())));
     let prompt = |(i, place): (usize, String)| {
         let label = format!("{PROMPT}_{i:02}");
-        let id = format!("{}:{label}", *TEXT);
-        (label, id, says(&place))
+        Prompt {
+            id: format!("{}:{label}", *TEXT),
+            says: says(&place),
+            label,
+        }
     };
     places.enumerate().map(prompt).collect()
 });
@@ -73,7 +85,7 @@ pub fn seed_starts(spawns: &Spawns) -> Vec<StartSpec<'_>> {
                 map: start.map.as_str(),
                 spot: start.spot.as_str(),
                 boot: start.boot().get(),
-                ask: PROMPTS[i].1.as_str(),
+                ask: PROMPTS[i].id.as_str(),
                 warp: start.warp,
             };
             StartSpec { from, to: Some(to) }
@@ -99,7 +111,7 @@ pub fn fixed_starts() -> Vec<StartSpec<'static>> {
             map: d.name().get(),
             spot: d.inside().get(),
             boot: EXIT_ARRIVE.get(),
-            ask: PROMPTS[ages + d as usize].1.as_str(),
+            ask: PROMPTS[ages + d as usize].id.as_str(),
             warp: false,
         };
         let door = Doorway {
@@ -235,7 +247,7 @@ mod tests {
             assert_eq!(from(past[0], hall).0, map, "{d}'s hallway");
             for &room in past {
                 let door = Dungeon::ALL[usize::from(door)];
-                let prompt = PROMPTS[AGES.len() + door as usize].1.as_bytes().to_vec();
+                let prompt = PROMPTS[AGES.len() + door as usize].id.as_bytes().to_vec();
                 let there = door.name().get().as_bytes();
                 assert_eq!(from(room, inside), (there, prompt), "{d}");
             }
@@ -247,8 +259,8 @@ mod tests {
         let says = |map: &MapName, child| {
             let (asks, to) = lookup(map.get().as_bytes(), child).unwrap();
             let ask = [asks, to.ask].concat();
-            let p = PROMPTS.iter().find(|p| p.1.as_bytes() == ask).unwrap();
-            p.2.as_str()
+            let p = PROMPTS.iter().find(|p| p.id.as_bytes() == ask).unwrap();
+            p.says.as_str()
         };
         assert_eq!(
             says(map::HYRULE_FIELD_CHILD, true),
@@ -262,7 +274,7 @@ mod tests {
             [Dungeon::DekuTree, Dungeon::DodongosCavern].map(|d| says(d.name(), true));
         assert_eq!(deku, "Return to the entrance of the Deku Tree?");
         assert_eq!(dodongo, "Return to the entrance of Dodongo's Cavern?");
-        for (_, id, _) in PROMPTS.iter() {
+        for Prompt { id, .. } in PROMPTS.iter() {
             assert!(id.len() < zootr_hook::NAME, "{id} fits the request's text");
         }
     }

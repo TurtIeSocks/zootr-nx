@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 
-use super::{Key, MAIN, Room, RoomFile, Via};
+use super::{Key, MAIN, Room, RoomFile, Via, draw, room_part};
 use crate::dungeon::Dungeon;
 use crate::rules::data::Origin;
 use crate::rules::set::{block, quote};
@@ -208,8 +208,7 @@ fn write_at(
     kind: &str,
     edit: impl FnOnce(&Room, &[Room], &str) -> Result<String>,
 ) -> Result<(PathBuf, String)> {
-    let mut files = data::read(dir)?;
-    let book = Book::from_tree(&data::pairs(&files))?;
+    let (mut files, book) = draw::load(dir)?;
     let base = book.rooms.iter().find(|r| found(r)).with_context(missing)?;
     let path = format!("{}/{kind}.toml", base.leaf);
     let at = files.iter().position(|(p, _)| *p == path);
@@ -241,8 +240,7 @@ pub fn override_check(dir: &Path, leaf: &str, hash: u64) -> Result<(PathBuf, u32
         missing,
         "checks",
         |room, _, text| {
-            let derived = (room.file.check.iter())
-                .find(|c| c.hash == hash)
+            let derived = (room.file.check(hash, None))
                 .with_context(|| format!("{leaf} derives no check {hash}"))?;
             not_moved(room, &derived.origin)?;
             ensure!(
@@ -299,7 +297,7 @@ pub(super) fn link_over(
 ) -> Result<(PathBuf, u32)> {
     let to_text = match to_part {
         MAIN => to.to_string(),
-        p => quote(&format!("{to}{p}")),
+        _ => quote(&room_part(to, to_part)),
     };
     let key = match from {
         MAIN => format!("to = {to_text}"),
@@ -312,11 +310,10 @@ pub(super) fn link_over(
         missing,
         "links",
         |room, rooms, text| {
-            let derived = (room.file.link.iter())
-                .find(|l| (l.from, l.to, l.to_part, l.via) == (from, to, to_part, via))
-                .with_context(|| {
-                    format!("{leaf} has no link to {to}{to_part} by {}", via.word())
-                })?;
+            let derived = (room.file.link((from, to, to_part, via))).with_context(|| {
+                let to = room_part(to, to_part);
+                format!("{leaf} has no link to {to} by {}", via.word())
+            })?;
             not_moved(room, &derived.origin)?;
             ensure!(
                 super::tree::is_baseline(&derived.origin.path),

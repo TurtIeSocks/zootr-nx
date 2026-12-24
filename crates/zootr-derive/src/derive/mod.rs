@@ -176,7 +176,7 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
         let said = tools.explain(&gyaml)?;
         let family = FAMILIES.iter().find(|(f, ..)| gyaml.contains(f));
         let (mut needs, mut why, mut guess) = match said {
-            Some((rule, why, guess)) => (rule.unwrap_or_else(|| ALWAYS.into()), why, guess),
+            Some(e) => (e.needs.unwrap_or_else(|| ALWAYS.into()), e.why, e.guess),
             None => (ALWAYS.into(), "no obstacle".into(), false),
         };
         if needs == ALWAYS && TORCHES.iter().any(|t| gyaml.contains(t)) {

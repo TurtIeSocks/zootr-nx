@@ -14,6 +14,7 @@ use super::data::{self, Lines, Origin};
 use super::rooms::tree::AREAS;
 use super::{Book, CheckEntry, Ctx, Expr, PartRule, friendly, halves, kinds, parse, rooms, whole};
 use crate::entrances::warps::OWLS;
+use crate::lang::{SETTING, flag_hex, setting_id};
 use crate::logic::regions::map_word;
 use crate::settings;
 use crate::vocab;
@@ -34,9 +35,8 @@ pub(super) const HAND: &[&str] = &[ABILITIES];
 fn source_word(word: &str) -> Result<String> {
     match word.strip_prefix("flag:") {
         Some(hash) => {
-            let hex = hash.strip_prefix('#').filter(|h| h.len() == 8);
             ensure!(
-                hex.is_some_and(|h| u32::from_str_radix(h, 16).is_ok()),
+                hash.strip_prefix('#').and_then(flag_hex).is_some(),
                 "`{word}` isn't a flag's `flag:#1a2b3c4d`"
             );
             Ok(hash.to_owned())
@@ -52,18 +52,13 @@ pub fn settings_read() -> &'static BTreeSet<String> {
         let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '=');
         (data::BUILT_IN.iter())
             .flat_map(|(_, text)| text.split(move |c: char| !word(c)))
-            .filter_map(|w| w.strip_prefix("setting:"))
+            .filter_map(|w| w.strip_prefix(SETTING))
             .map(setting_id)
             .filter(|id| !id.is_empty())
             .map(String::from)
             .collect()
     });
     &READ
-}
-
-/// The setting a word asks: `bombchus` of `bombchus=free`.
-fn setting_id(word: &str) -> &str {
-    word.split_once('=').map_or(word, |(id, _)| id)
 }
 
 /// The hand rule files in `tree`, in [`HAND`]'s order, each of which must
@@ -450,7 +445,7 @@ impl Book {
         for spanned in file.keeper {
             let (keeper, origin) = lines.take(spanned);
             let hash = (keeper.flag.strip_prefix('#'))
-                .and_then(|h| u32::from_str_radix(h, 16).ok())
+                .and_then(flag_hex)
                 .with_context(|| format!("{origin}: keeper flag {} isn't a #hash", keeper.flag))?;
             let needs = need(&keeper.needs, &origin)?;
             if let Some(other) = self.origins.keepers.get(&hash) {
@@ -606,8 +601,6 @@ impl Book {
     }
 }
 
-/// Sets `expr` as the rule of each link, check, flag and rupee in `file`
-/// keyed `key`: whether there was one.
 /// How the kind's need joins a check's rule, from its `copies` in live
 /// rooms: one way for all, or the load fails.
 fn takes(copies: &[(&rooms::Room, &rooms::Check)]) -> Result<super::Takes> {
@@ -630,6 +623,8 @@ fn takes(copies: &[(&rooms::Room, &rooms::Check)]) -> Result<super::Takes> {
     Ok(first)
 }
 
+/// Sets `expr` as the rule of each link, check, flag and rupee in `file`
+/// keyed `key`: whether there was one.
 fn set_rule(file: &mut rooms::RoomFile, key: &str, expr: &Expr) -> bool {
     use rooms::Entry;
     let links = (file.link.iter_mut()).filter(|e| e.key() == key);

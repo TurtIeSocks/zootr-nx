@@ -120,9 +120,7 @@ pub fn primitives(shape: &BymlMap) -> Vec<(Part, Vec<String>)> {
         for prim in list.iter().filter_map(|p| p.as_map().ok()) {
             let formed = || shaped(kind, prim).map(|f| f.bounds());
             if let Some((min, max)) = bounds(prim).or_else(formed) {
-                let presets = array(prim, PRESETS)
-                    .filter_map(|m| m.as_string().ok().map(|s| s.to_string()))
-                    .collect();
+                let presets = preset_names(prim).map(str::to_owned).collect();
                 out.push((part(kind, prim, min, max), presets));
             }
         }
@@ -172,40 +170,45 @@ pub fn shape_of(romfs: &Romfs, actor: &str) -> Result<Option<Shape>> {
 }
 
 /// The shape files in a pack.
-pub const SHAPE_PARAMS: &str = "Phive/ShapeParam/";
+const SHAPE_PARAMS: &str = "Phive/ShapeParam/";
 
-/// Every material preset `actor`'s shape files name, on any primitive
-/// (a box, a height field). Empty with no pack.
-pub fn materials(romfs: &Romfs, actor: &str) -> Result<BTreeSet<String>> {
-    let mut out = BTreeSet::new();
+/// Each of `actor`'s shape files, none with no pack.
+pub fn shape_files(romfs: &Romfs, actor: &str) -> Result<Vec<BymlMap>> {
+    let mut out = vec![];
     if !romfs.root().join(pack_file(actor)).exists() {
         return Ok(out);
     }
     let pack = ActorPack::load(romfs, actor)?;
     for file in pack.files().iter().filter(|f| f.starts_with(SHAPE_PARAMS)) {
-        if let Some(shape) = pack.resolve(&file.replace(".bgyml", ".gyml"))? {
-            presets(&Byml::Map(shape), &mut out);
-        }
+        out.extend(pack.resolve(&file.replace(".bgyml", ".gyml"))?);
     }
     Ok(out)
+}
+
+/// Every material preset `actor`'s shape files name, on any primitive
+/// (a box, a height field). Empty with no pack.
+pub fn materials(romfs: &Romfs, actor: &str) -> Result<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    for shape in shape_files(romfs, actor)? {
+        presets(&Byml::Map(shape), &mut out);
+    }
+    Ok(out)
+}
+
+/// The material presets `map` itself names.
+pub fn preset_names(map: &BymlMap) -> impl Iterator<Item = &str> {
+    array(map, PRESETS).filter_map(|m| match m {
+        Byml::String(s) => Some(s.as_str()),
+        _ => None,
+    })
 }
 
 /// The material presets anywhere in `doc`, into `out`.
 fn presets(doc: &Byml, out: &mut BTreeSet<String>) {
     match doc {
         Byml::Map(map) => {
-            for (key, value) in map.iter() {
-                if PRESETS.is(key) {
-                    out.extend(
-                        (value.as_array().into_iter().flatten()).filter_map(|m| match m {
-                            Byml::String(s) => Some(s.to_string()),
-                            _ => None,
-                        }),
-                    );
-                } else {
-                    presets(value, out);
-                }
-            }
+            out.extend(preset_names(map).map(str::to_owned));
+            map.iter().for_each(|(_, value)| presets(value, out));
         }
         Byml::Array(items) => items.iter().for_each(|v| presets(v, out)),
         _ => {}

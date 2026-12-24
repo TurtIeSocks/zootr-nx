@@ -3,6 +3,7 @@
 //! `i64::MAX`, which most check hashes are. An entry is found by where the
 //! loaded [`Book`] says it's written.
 
+use std::cmp::{Ordering, Reverse};
 use std::fs;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -14,7 +15,7 @@ use crate::vocab;
 use crate::world::Era;
 
 /// What `logic set` changes. `None` leaves a field as it is.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Edit {
     pub name: Option<String>,
     pub needs: Option<String>,
@@ -110,8 +111,7 @@ fn split_name(edit: &Edit) -> (Option<Edit>, Edit) {
     });
     let rest = Edit {
         name: None,
-        needs: edit.needs.clone(),
-        place: edit.place.clone(),
+        ..edit.clone()
     };
     (name, rest)
 }
@@ -145,6 +145,21 @@ fn place_file(book: &Book, area: &str) -> Result<String> {
 /// Which of `tree`'s files is at `path`.
 pub(super) fn file_at(tree: &[(String, String)], path: &str) -> Result<usize> {
     (tree.iter().position(|(p, _)| p == path)).with_context(|| format!("no {path}"))
+}
+
+/// Which of `tree`'s files is at `path`, a new one of `header` pushed
+/// where none is.
+pub(super) fn file_or_new(tree: &mut Vec<(String, String)>, path: String, header: &str) -> usize {
+    file_at(tree, &path).unwrap_or_else(|_| {
+        tree.push((path, header.to_owned()));
+        tree.len() - 1
+    })
+}
+
+/// By path, then each file's last entry first, so an edit moves no line
+/// one still to come starts on.
+pub(super) fn by_path_last_first(a: &data::Origin, b: &data::Origin) -> Ordering {
+    (&a.path, Reverse(a.line)).cmp(&(&b.path, Reverse(b.line)))
 }
 
 /// The lines of the `table` entry whose table line is line `line`, from

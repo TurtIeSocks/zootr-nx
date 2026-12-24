@@ -20,7 +20,7 @@ const CHECKS: &str = "/checks.toml";
 
 /// Whether the data file at `path` is a checks file of yours, which may
 /// name checks.
-fn holds_names(path: &str) -> bool {
+pub(crate) fn holds_names(path: &str) -> bool {
     path.starts_with(AREAS) && path.ends_with(CHECKS)
 }
 

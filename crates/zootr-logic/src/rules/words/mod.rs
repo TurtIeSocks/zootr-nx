@@ -8,11 +8,12 @@ use std::sync::{Arc, OnceLock};
 use anyhow::Result;
 use oot_api::Ability;
 
-use super::rooms::{BEAN, WATER};
-use super::{Book, Ctx, Expr, Need, flag_hash, item};
+use super::rooms::{BEAN, RUPEE, WATER};
+use super::{Book, Ctx, Expr, NEVER, Need, flag_hash, item};
 use crate::dungeon::Dungeon;
 use crate::known::ItemName;
-use crate::vocab::Item;
+use crate::lang::SETTING;
+use crate::vocab::{Deed, Item};
 use crate::world::Era;
 use ounce_romfs::Romfs;
 
@@ -70,7 +71,7 @@ impl Words {
             .collect();
         needs.iter().for_each(|n| n.items(&mut actors));
         // Events and boss defeats count as items too, but have no pack.
-        actors.retain(|a| !a.starts_with("Beat_") && !a.starts_with("Event_"));
+        actors.retain(|a| Deed::from_id(a).is_none());
         // A count of an upgrade line reads as its level: 2 × Hookshot is
         // the Longshot.
         actors.extend(
@@ -93,13 +94,19 @@ impl Words {
             .collect();
         let mut flags: HashMap<u32, (String, Expr)> = HashMap::new();
         let room_flags = book.rooms.iter().flat_map(|r| &r.file.flag);
-        // A soil's bean reads as what planting it takes, like a room flag.
+        // A soil's bean reads as what planting it takes, like a room flag,
+        // and a silver rupee as what taking it does.
         let bean = names.item(crate::known::item::MAGIC_BEAN);
         let beans = book.beans().filter_map(|b| {
             let said = format!("{bean} planted ({})", b.place());
             Some((flag_hash(&b.word())?, said, &b.expr))
         });
-        let all = (room_flags.map(|f| (f.hash, f.name.clone(), &f.expr))).chain(beans);
+        let rupees = book.live_rupees().filter_map(|r| {
+            let said = "Silver Rupee".to_owned();
+            Some((flag_hash(&r.word())?, said, &r.expr))
+        });
+        let room_flags = room_flags.map(|f| (f.hash, f.name.clone(), &f.expr));
+        let all = room_flags.chain(beans).chain(rupees);
         for (hash, name, expr) in all {
             (flags.entry(hash))
                 .and_modify(|(_, e)| *e = Expr::Any(vec![e.clone(), expr.clone()]))
@@ -123,11 +130,12 @@ impl Words {
         (eras.iter()).any(|e| self.need(expr, *e).ever(*e))
     }
 
-    /// The room flag a `flag:` word names, or the bean a `bean:` word does,
-    /// by its hash, when a room file gives its rule.
+    /// The room flag a `flag:` word names, or the bean or silver rupee a
+    /// `bean:` or `rupee:` word does, by its hash, when a room file gives
+    /// its rule.
     fn flag(&self, word: &str) -> Option<(u32, &(String, Expr))> {
-        let flag =
-            (word.strip_prefix("flag:")).or_else(|| word.starts_with(BEAN).then_some(word))?;
+        let own = word.starts_with(BEAN) || word.starts_with(RUPEE);
+        let flag = (word.strip_prefix("flag:")).or_else(|| own.then_some(word))?;
         let hash = flag_hash(flag)?;
         Some((hash, self.flags.get(&hash)?))
     }
@@ -267,8 +275,10 @@ impl Words {
 
     /// [`Self::forms`], worked out.
     fn settle_forms(&self, era: Era, say: Say) -> Forms {
+        // Opened as the needs they're matched against are.
+        let open = |need: &Need| self.open_need(need, era, &mut vec![]).in_era(era);
         let settled: Vec<(&String, Need)> = (self.book.abilities.keys())
-            .map(|w| (w, self.need(&Expr::Word(w.clone()), era)))
+            .map(|w| (w, open(&self.need(&Expr::Word(w.clone()), era))))
             .filter(|(_, n)| match n {
                 Need::All(_) | Need::Any(_) => true,
                 Need::Items { actors, .. } => actors.len() > 1,
@@ -389,24 +399,19 @@ impl Words {
         };
         match need {
             Need::Always => ("nothing".to_owned(), None),
-            // A bare `or` of single items: a group may stand in it.
-            Need::Items { actors, count: 1 } if actors.len() > 1 => {
-                let rest = vec![need.clone()];
-                if groups
-                    .iter()
-                    .any(|(g, _)| take(&mut rest.clone(), g, false))
-                {
-                    return group(&rest, " or ");
+            Need::Items { actors, count } => {
+                // A bare `or` of single items: a group may stand in it.
+                if *count == 1 && actors.len() > 1 {
+                    let rest = vec![need.clone()];
+                    if (groups.iter()).any(|(g, _)| take(&mut rest.clone(), g, false)) {
+                        return group(&rest, " or ");
+                    }
                 }
                 match self.items_named(need) {
                     (text, true) => (text, Some(" or ")),
                     (text, false) => (text, None),
                 }
             }
-            Need::Items { .. } => match self.items_named(need) {
-                (text, true) => (text, Some(" or ")),
-                (text, false) => (text, None),
-            },
             Need::Flag(f) => (self.label(&format!("flag:{f}")), None),
             Need::All(v) => group(v, " + "),
             Need::Any(v) => group(v, " or "),
@@ -524,7 +529,7 @@ impl Words {
                     .map(|i| open[i].clone())
                     .collect();
                 match open.is_empty() {
-                    true => Some(Expr::Word("never".into())),
+                    true => Some(Expr::Word(NEVER.into())),
                     false => group(open, false),
                 }
             }
@@ -556,7 +561,7 @@ impl Words {
         if let Some(level) = word.strip_prefix(WATER) {
             return water_word(level);
         }
-        let bare = ["item:", "event:", "flag:", "setting:"]
+        let bare = ["item:", "event:", "flag:", SETTING]
             .iter()
             .find_map(|p| word.strip_prefix(p))
             .unwrap_or(word);
@@ -849,6 +854,34 @@ bow = \"adult and item:bow\"
         assert_eq!(said.as_deref(), Some("2 Gerudo Training Ground Small Keys"));
         assert_eq!(keys_word("keys:fake-temple:1"), None);
         assert_eq!(keys_word("item:hookshot"), None);
+    }
+
+    /// With vanilla rupees a silver door reads as what taking its rupees
+    /// asks, never by their placements.
+    #[test]
+    fn a_vanilla_silver_rupee_never_reads_as_its_placement() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        needs_names!();
+        let book = Book::load().unwrap();
+        let slug = "ice-cavern-block-puzzle";
+        let rupees = book.rupees_of(slug);
+        let words = Words::new(&romfs, Arc::new(book), Ctx::for_checks()).unwrap();
+        let need = words.book.resolve(format!("silver:{slug}"), &words.ctx);
+        let need = need.unwrap();
+        let (text, _) = words.texts(&[(&need, Era::Adult)]);
+        let items = words.items_at(&need, Era::Adult).unwrap();
+        for word in rupees {
+            let at = word.trim_start_matches(RUPEE);
+            assert!(
+                !text.contains(at) && !items.contains(at),
+                "{text} | {items}"
+            );
+        }
+        // A word that holds silver doors still reads as itself.
+        let all = words.book.resolve("trials-cleared", &words.ctx).unwrap();
+        assert_eq!(words.texts(&[(&all, Era::Adult)]).0, "Trials Cleared");
     }
 
     #[test]

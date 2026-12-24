@@ -590,7 +590,6 @@ pub const MASK_VALUE: &Name = &n!(0x4c1bb4bea6f36a36);
 pub const MATERIAL_COLLECTION: &Name = &n!(0x76da3024da68471c);
 pub const MATERIAL_NAME_LIST: &Name = &n!(0x23290d94726bd46b);
 pub const MATERIAL_POISON_BOG: &Name = &n!(0x67457d34daebf77e);
-pub const MATERIAL_PRESETS: &Name = &n!(0x1b24658247566eb4);
 pub const MATERIAL_PRESET_COLLECTION: &Name = &n!(0x974d969470c6f02f);
 pub const MATERIAL_WATER_POISON: &Name = &n!(0xebb33d54795106c1);
 pub const MAX: &Name = &n!(0x1e187119b5262c59);

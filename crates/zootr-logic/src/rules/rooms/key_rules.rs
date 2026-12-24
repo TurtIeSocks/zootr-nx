@@ -3,7 +3,7 @@
 //! --write` makes from the worst-order calculator, and yours, `keys.toml`,
 //! whose entry beats derived for its part and age.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, ensure};
 use schemars::JsonSchema;
@@ -47,15 +47,12 @@ pub struct KeyRule {
 
 fn read((path, text): (&str, &str)) -> Result<Vec<KeyRule>> {
     let file: KeyFile = toml::from_str(text).with_context(|| path.to_owned())?;
-    let mut seen = BTreeMap::new();
+    let mut seen = BTreeSet::new();
     let mut out = vec![];
     for mut r in file.part {
         let at = format!("{path}: part {}", r.part);
         r.expr = super::rule(&r.needs).with_context(|| at.clone())?;
-        ensure!(
-            seen.insert((r.part.clone(), r.era), ()).is_none(),
-            "{at}: twice"
-        );
+        ensure!(seen.insert((r.part.clone(), r.era)), "{at}: twice");
         out.push(r);
     }
     Ok(out)

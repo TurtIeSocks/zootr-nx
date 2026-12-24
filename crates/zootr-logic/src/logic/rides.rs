@@ -12,13 +12,12 @@ impl Build<'_> {
     pub(super) fn ride_edges(&self) -> Result<Vec<Edge>> {
         let mut edges = Vec::new();
         for ride in &self.book.rides {
-            let start = self.start_of(&ride.to, &ride.lands)?;
+            let start = self.arrival_named(&ride.to, &ride.lands)?;
             let from = match (&ride.region, &ride.leaves) {
                 (Some(region), _) => self.in_region(&ride.from, region)?,
                 (None, Some(spot)) => {
-                    let start = self.start_of(&ride.from, spot)?;
-                    self.regions
-                        .arrive(&self.rooms.arrive(&ride.from, start)?, start)
+                    let start = self.arrival_named(&ride.from, spot)?;
+                    self.node_of_arrival(&ride.from, start)?
                 }
                 (None, None) => ride.from.clone(),
             };
@@ -45,7 +44,7 @@ impl Build<'_> {
     }
 
     /// `map`'s arrival point spelled `spot`.
-    fn start_of(&self, map: &str, spot: &str) -> Result<&str> {
+    fn arrival_named(&self, map: &str, spot: &str) -> Result<&str> {
         (self.scan.starts.iter())
             .find(|(node, start)| *node == map && spelled(start) == spot)
             .map(|(_, start)| start.as_str())

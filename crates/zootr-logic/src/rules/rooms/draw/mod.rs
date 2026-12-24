@@ -5,7 +5,6 @@
 //! loses its `guess` mark. Nothing is written unless the whole tree
 //! still loads with it.
 
-use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -17,7 +16,9 @@ use super::{Key, Link, MAIN, Point, Room, Via, part_of, pins, room_part};
 use crate::logic::reviewed::{cleared, guessed};
 use crate::rules::Book;
 use crate::rules::data::{self, Origin};
-use crate::rules::set::{entry_at, file_at, quote, set_lines, write_checked};
+use crate::rules::set::{
+    by_path_last_first, entry_at, file_at, file_or_new, quote, set_lines, write_checked,
+};
 use crate::rules::switches::Switches;
 
 mod checks;
@@ -102,8 +103,7 @@ impl Edits {
     /// Applies every change to `files` and writes the files changed.
     fn write(self, dir: &Path, mut files: Files) -> Result<Vec<PathBuf>> {
         let mut at = self.at;
-        // Each file's last entry first: no line one still to come starts on moves.
-        at.sort_by(|(a, ..), (b, ..)| (&a.path, Reverse(a.line)).cmp(&(&b.path, Reverse(b.line))));
+        at.sort_by(|(a, ..), (b, ..)| by_path_last_first(a, b));
         let mut changed = BTreeSet::new();
         for (o, table, op) in at {
             let i = file_at(&files, &o.path)?;
@@ -130,10 +130,7 @@ impl Edits {
             changed.insert(i);
         }
         for (path, table, lines) in self.new {
-            let i = file_at(&files, &path).unwrap_or_else(|_| {
-                files.push((path, NEW.to_owned()));
-                files.len() - 1
-            });
+            let i = file_or_new(&mut files, path, NEW);
             files[i].1 = super::write::append(&files[i].1, table, &lines);
             changed.insert(i);
         }
@@ -157,7 +154,7 @@ fn with_its_comment(lines: &[String], range: std::ops::Range<usize>) -> std::ops
 }
 
 /// The tree under `dir` and the book it loads.
-fn load(dir: &Path) -> Result<(Files, Book)> {
+pub(super) fn load(dir: &Path) -> Result<(Files, Book)> {
     let files = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&files))?;
     Ok((files, book))
@@ -184,22 +181,18 @@ fn room_no<'b>(book: &'b Book, room: &Room, n: u32) -> Result<&'b Room> {
 }
 
 /// The link `at` names.
-fn link<'b>(room: &'b Room, at: &LinkAt) -> Result<&'b Link> {
-    let key = (at.from, at.to, at.to_part, at.via);
-    (room.file.link.iter())
-        .find(|l| (l.from, l.to, l.to_part, l.via) == key)
-        .with_context(|| {
-            let to = room_part(at.to, at.to_part);
-            format!("{} has no link to {to} by {}", at.leaf, at.via.word())
-        })
+pub(super) fn link<'b>(room: &'b Room, at: &LinkAt) -> Result<&'b Link> {
+    (room.file.link((at.from, at.to, at.to_part, at.via))).with_context(|| {
+        let to = room_part(at.to, at.to_part);
+        format!("{} has no link to {to} by {}", at.leaf, at.via.word())
+    })
 }
 
 /// The link back along `l` from `room`: from its far end to its near
 /// one by the same way, with whether the two are a pair (one rule).
 fn back<'b>(book: &'b Book, room: &Room, l: &Link) -> Result<(&'b Room, Option<(&'b Link, bool)>)> {
     let far = room_no(book, room, l.to)?;
-    let key = (l.to_part, room.file.room, l.from, l.via);
-    let found = (far.file.link.iter()).find(|b| (b.from, b.to, b.to_part, b.via) == key);
+    let found = far.file.link((l.to_part, room.file.room, l.from, l.via));
     Ok((
         far,
         found.map(|b| (b, b.needs == l.needs && b.off == l.off)),
@@ -253,8 +246,7 @@ pub fn add_link(dir: &Path, new: &NewLink) -> Result<Vec<PathBuf>> {
     let lines = link_lines(at.from, at.to, at.to_part, at.via, needs, new.why);
     edits.add(at.leaf, "links", "[[link]]", lines);
     if new.both {
-        let key = (at.to_part, n, at.from, at.via);
-        match (far.file.link.iter()).find(|b| (b.from, b.to, b.to_part, b.via) == key) {
+        match far.file.link((at.to_part, n, at.from, at.via)) {
             Some(b) => edits.change(&b.origin, "[[link]]", rule(needs, new.why), saved(&[])),
             None => {
                 let lines = link_lines(at.to_part, n, at.from, at.via, needs, new.why);
@@ -509,9 +501,7 @@ pub fn set_switch(
 ) -> Result<Vec<PathBuf>> {
     let (files, book) = load(dir)?;
     let room = drawn(&book, leaf)?;
-    let f = (room.file.flag.iter())
-        .find(|f| f.hash == hash)
-        .with_context(|| format!("{leaf} has no switch {hash:08x}"))?;
+    let f = (room.file.switch(hash)).with_context(|| format!("{leaf} has no switch {hash:08x}"))?;
     let (mut fields, drop) = zone(&book, room, &f.origin, zone_)?;
     fields.push(("needs", quote(&kept(&book, room, needs)?)));
     let mut edits = Edits::default();
@@ -557,15 +547,13 @@ pub fn review(dir: &Path, entry: &Entry) -> Result<Vec<PathBuf>> {
         Entry::Link(at) => vec![&link(drawn(&book, at.leaf)?, at)?.origin],
         Entry::Check { leaf, hash, part } => {
             let room = drawn(&book, leaf)?;
-            let c = (room.file.check.iter())
-                .find(|c| c.hash == *hash && part_of(c.part) == *part)
+            let c = (room.file.check(*hash, Some(*part)))
                 .with_context(|| format!("{leaf} has no check {hash} in {part}"))?;
             vec![&c.origin]
         }
         Entry::Switch { leaf, hash } => {
             let room = drawn(&book, leaf)?;
-            let f = (room.file.flag.iter())
-                .find(|f| f.hash == *hash)
+            let f = (room.file.switch(*hash))
                 .with_context(|| format!("{leaf} has no switch {hash:08x}"))?;
             vec![&f.origin]
         }

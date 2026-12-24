@@ -221,8 +221,7 @@ mod tests {
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
         let sim = Sim::new(&world, &book, &ctx).unwrap();
-        let pool = checks.iter().map(crate::keys::held);
-        let all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+        let all = crate::logic::held::all_of(&new_game, &checks);
         let dungeons = crate::keys::DUNGEONS;
         let most = dungeons.map(|d| d.keys()).into_iter().max().unwrap();
         let mut lost = Vec::new();
@@ -267,8 +266,7 @@ mod tests {
         let world = world_of(&book);
         let sim = Sim::new(&world, &book, &ctx).unwrap();
         let ring = crate::keys::ring(crate::dungeon::Dungeon::BottomOfTheWell);
-        let pool = every.iter().map(crate::keys::held);
-        let mut all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
+        let mut all = crate::logic::held::all_of(&new_game, &every);
         all.items.remove(ring.get());
         // The first item by name that no source gives, without which Link
         // can't win.

@@ -7,7 +7,7 @@ use std::collections::hash_map::Entry;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlMap, Fields};
-use ounce_romfs::{ActorPack, Romfs, pack_file};
+use ounce_romfs::{ActorPack, Romfs};
 pub use zootr_raw::form::*;
 pub use zootr_raw::physics::*;
 pub use zootr_raw::pose::{place, rotation};
@@ -68,6 +68,18 @@ pub struct Solid {
 }
 
 impl Solid {
+    /// What spans `corners` of the placement `placed`.
+    fn from_corners(placed: &Placement, corners: &[[f32; 3]]) -> Self {
+        let heights = corners.iter().map(|c| c[1]);
+        Solid {
+            name: placed.name.clone(),
+            hash: placed.hash,
+            ring: hull(corners.iter().map(|c| [c[0], c[2]]).collect()),
+            low: heights.clone().fold(f32::MAX, f32::min),
+            high: heights.fold(f32::MIN, f32::max),
+        }
+    }
+
     /// Whether (x, z) lies inside its footprint, its edge included.
     pub fn holds(&self, p: [f32; 2]) -> bool {
         inside(&self.ring, p)
@@ -153,15 +165,8 @@ pub fn a_point_in(ring: &[[f32; 2]]) -> Option<[f32; 2]> {
 /// body stands beside the physics he shares with other scarecrows. Empty
 /// with no pack, or none that sticks.
 pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
-    if !romfs.root().join(pack_file(actor)).exists() {
-        return Ok(vec![]);
-    }
-    let pack = ActorPack::load(romfs, actor)?;
     let mut out = vec![];
-    for file in pack.files().iter().filter(|f| f.starts_with(SHAPE_PARAMS)) {
-        let Some(shape) = pack.resolve(&file.replace(".bgyml", ".gyml"))? else {
-            continue;
-        };
+    for shape in shape_files(romfs, actor)? {
         for kind in [
             BOX,
             POLYTOPE,
@@ -177,8 +182,7 @@ pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
 
 /// A primitive of kind `kind` as a [`Face`], when it sticks.
 fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
-    let sticks = array(prim, field::MATERIAL_PRESETS.get())
-        .any(|m| matches!(m, Byml::String(s) if s.as_str() == field::WALL_STICK_HOOKSHOT.get()));
+    let sticks = preset_names(prim).any(|m| m == field::WALL_STICK_HOOKSHOT.get());
     if !sticks {
         return None;
     }
@@ -244,14 +248,7 @@ pub fn solid(part: &Part, placed: &Placement) -> Solid {
         place([pick(0), pick(1), pick(2)], &placed.pose)
     });
     let corners: Vec<[f32; 3]> = corners.collect();
-    let heights = corners.iter().map(|c| c[1]);
-    Solid {
-        name: placed.name.clone(),
-        hash: placed.hash,
-        ring: hull(corners.iter().map(|c| [c[0], c[2]]).collect()),
-        low: heights.clone().fold(f32::MAX, f32::min),
-        high: heights.fold(f32::MIN, f32::max),
-    }
+    Solid::from_corners(placed, &corners)
 }
 
 /// `part` placed in the world as tight as its shape file says: a
@@ -265,14 +262,7 @@ pub fn tight(part: &Part, placed: &Placement) -> Solid {
         .iter()
         .map(|&p| place(p, &placed.pose))
         .collect();
-    let heights = corners.iter().map(|c| c[1]);
-    Solid {
-        name: placed.name.clone(),
-        hash: placed.hash,
-        ring: hull(corners.iter().map(|c| [c[0], c[2]]).collect()),
-        low: heights.clone().fold(f32::MAX, f32::min),
-        high: heights.fold(f32::MIN, f32::max),
-    }
+    Solid::from_corners(placed, &corners)
 }
 
 /// The placements of `placed` Link pushes through: an actor whose physics

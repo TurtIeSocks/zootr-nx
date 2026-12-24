@@ -36,17 +36,17 @@ pub(crate) fn point(map: &BymlMap, key: impl Field) -> Option<[f32; 3]> {
 }
 
 pub(crate) fn xyz(p: &BymlMap) -> Option<[f32; 3]> {
-    let f = |k: &str| match p.get(k)? {
-        Byml::Float(f) => Some(*f),
-        Byml::Double(f) => Some(*f as f32),
-        Byml::I32(i) => Some(*i as f32),
-        _ => None,
-    };
+    let f = |k: &str| float(p.get(k)?);
     Some([f("X")?, f("Y")?, f("Z")?])
 }
 
 fn number(map: &BymlMap, key: Key) -> Option<f32> {
-    match key.find(map)? {
+    float(key.find(map)?)
+}
+
+/// A number, however the file types it.
+fn float(value: &Byml) -> Option<f32> {
+    match value {
         Byml::Float(f) => Some(*f),
         Byml::Double(f) => Some(*f as f32),
         Byml::I32(i) => Some(*i as f32),

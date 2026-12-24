@@ -124,8 +124,7 @@ impl Book {
     /// yours, line by line, `#` kept: where it is and how its rule was read.
     pub fn comment(hash: u64) -> Vec<&'static str> {
         let wanted = format!("hash = {hash}");
-        let yours = (data::BUILT_IN.iter())
-            .filter(|(p, _)| p.starts_with(rooms::tree::AREAS) && p.ends_with("/checks.toml"));
+        let yours = (data::BUILT_IN.iter()).filter(|(p, _)| crate::check_names::holds_names(p));
         for (_, text) in yours {
             let lines: Vec<&str> = text.lines().collect();
             let Some(at) = lines.iter().position(|l| l.trim() == wanted) else {
@@ -171,7 +170,7 @@ impl Book {
             },
             Expr::All(exprs) => exprs.iter().flat_map(|e| self.required(e)).collect(),
             Expr::Any(exprs) => (exprs.iter())
-                .filter(|e| !matches!(e, Expr::Word(w) if w.starts_with("setting:")))
+                .filter(|e| !matches!(e, Expr::Word(w) if w.starts_with(crate::lang::SETTING)))
                 .map(|e| self.required(e))
                 .reduce(|a, b| a.intersection(&b).cloned().collect())
                 .unwrap_or_default(),
@@ -198,6 +197,12 @@ mod tests {
             on: Words::of(on.iter().copied()),
             ..Ctx::for_checks()
         }
+    }
+
+    /// The gift `giver` hands over.
+    fn gift_of(giver: &str) -> &'static gifts::Gift {
+        (gifts::GIFTS.iter().find(|g| g.giver == giver))
+            .unwrap_or_else(|| panic!("no gift of {giver}"))
     }
 
     /// What the book's entry for a placement comes to under `ctx`.
@@ -518,8 +523,8 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
         let gift = |giver: &str| {
-            let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
-            let needs = &book.check(gift.unwrap().hash()).unwrap().needs;
+            let gift = gift_of(giver);
+            let needs = &book.check(gift.hash()).unwrap().needs;
             book.need(needs, &c).unwrap()
         };
         let cases: [(&str, Era, &[&str]); 3] = [
@@ -561,8 +566,8 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
         let need = |giver: &str| {
-            let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
-            book.need(&book.check(gift.unwrap().hash()).unwrap().needs, &c)
+            let gift = gift_of(giver);
+            book.need(&book.check(gift.hash()).unwrap().needs, &c)
                 .unwrap()
         };
         let storms: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_STORM_SONG];
@@ -587,8 +592,8 @@ mod tests {
             ("Frogs: Song of Time", item::MELODY_TIME_SONG),
         ];
         for (giver, own) in songs {
-            let gift = (gifts::GIFTS.iter()).find(|g| g.giver == giver);
-            let needs = &book.check(gift.unwrap().hash()).unwrap().needs;
+            let gift = gift_of(giver);
+            let needs = &book.check(gift.hash()).unwrap().needs;
             let need = book.need(needs, &c).unwrap();
             for (_, song) in songs {
                 let met = need.met(&have(&[item::OCARINA_FAIRY, song]), Era::Child);
@@ -638,8 +643,8 @@ mod tests {
             ),
         ];
         for (giver, era, items) in cases {
-            let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
-            let needs = &book.check(gift.unwrap().hash()).unwrap().needs;
+            let gift = gift_of(giver);
+            let needs = &book.check(gift.hash()).unwrap().needs;
             let needs = book.need(needs, &c).unwrap();
             assert!(needs.met(&have(&items), era), "{giver} with {items:?}");
             for gone in 0..items.len() {
@@ -659,8 +664,8 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let gift = |c: &Ctx, giver: &str| {
-            let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
-            book.need(&book.check(gift.unwrap().hash()).unwrap().needs, c)
+            let gift = gift_of(giver);
+            book.need(&book.check(gift.hash()).unwrap().needs, c)
                 .unwrap()
         };
         let kept = ctx(true, &[]);
@@ -716,8 +721,8 @@ mod tests {
             let hash = match pickups.iter().find(|p| p.0 == giver) {
                 Some(p) => p.1,
                 None => {
-                    let gift = gifts::GIFTS.iter().find(|g| g.giver == giver);
-                    gift.unwrap().hash()
+                    let gift = gift_of(giver);
+                    gift.hash()
                 }
             };
             let needs = &book.check(hash).unwrap().needs;
@@ -768,7 +773,7 @@ mod tests {
         }
         assert!(!gift("Poe collector").met(&have(&poes), Era::Child));
         // Bonooru's check stands in the adult lake's map, so a child can't take it.
-        let song = gifts::GIFTS.iter().find(|g| g.giver == "Bonooru").unwrap();
+        let song = gift_of("Bonooru");
         let song = book.check(song.hash()).unwrap();
         assert_eq!(song.place.as_ref().map(|(_, era)| *era), Some(Era::Adult));
         let knife = gift("Medigoron");
@@ -780,8 +785,8 @@ mod tests {
         // The bean seller sits upriver: the boulders at Zora River's mouth
         // are its region link, so his rule doesn't ask for them.
         let upriver = "zora-river-upriver";
-        let seller = gifts::GIFTS.iter().find(|g| g.giver == "Bean seller");
-        let seller = book.check(seller.unwrap().hash()).unwrap();
+        let seller = gift_of("Bean seller");
+        let seller = book.check(seller.hash()).unwrap();
         assert_eq!(seller.region.as_deref(), Some(upriver));
         let past = book.regions.iter().find(|r| r.name == "zora-river");
         let past = &past.unwrap().link[0];
@@ -820,18 +825,15 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(false, &[]);
-        let biggoron = gifts::GIFTS.iter().find(|g| g.giver == "Biggoron");
-        let sword = &book.check(biggoron.unwrap().hash()).unwrap().needs;
+        let biggoron = gift_of("Biggoron");
+        let sword = &book.check(biggoron.hash()).unwrap().needs;
         let sword = book.need(sword, &c).unwrap();
         assert!(sword.met(&have(&[item::CLAIM_CHECK]), Era::Adult));
         assert!(!sword.met(&have(&[]), Era::Adult));
         // Both stand at the summit, whose boulder is a link.
         let summit = Some("death-mountain-trail-summit");
         assert_eq!(
-            book.check(biggoron.unwrap().hash())
-                .unwrap()
-                .region
-                .as_deref(),
+            book.check(biggoron.hash()).unwrap().region.as_deref(),
             summit
         );
         let chain = book
@@ -864,10 +866,8 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
-        let talon = gifts::GIFTS
-            .iter()
-            .find(|g| g.giver == "Talon: Pocket Cucco");
-        let needs = &book.check(talon.unwrap().hash()).unwrap().needs;
+        let talon = gift_of("Talon: Pocket Cucco");
+        let needs = &book.check(talon.hash()).unwrap().needs;
         let needs = book.need(needs, &c).unwrap();
         for held in [item::POCKET_EGG, item::POCKET_CUCCO] {
             assert!(needs.met(&have(&[held]), Era::Adult), "{held}");
