@@ -71,12 +71,12 @@ pub fn captions(spawns: &Spawns, on: bool) -> Vec<Copies<'static>> {
         Copies {
             file: &TEXT,
             new: (PROMPTS.iter().enumerate())
-                .map(|(i, (label, _, vanilla))| {
+                .map(|(i, prompt)| {
                     let says = match Era::BOTH.get(i) {
                         Some(&era) => says(&spawns.of(era).name),
-                        None => vanilla.clone(),
+                        None => prompt.says.clone(),
                     };
-                    line(label.clone(), "Talk_07", &says)
+                    line(prompt.label.clone(), "Talk_07", &says)
                 })
                 .chain([choice(YES), choice(NO), crate::rescue::caption()])
                 .collect(),
@@ -239,7 +239,9 @@ mod tests {
     fn each_age_prompt_names_the_seed_start() {
         let copies = &captions(&rolled(), true)[0];
         let says = |i: usize| {
-            let line = copies.new.iter().find(|l| l.label == PROMPTS[i].0).unwrap();
+            let line = (copies.new.iter())
+                .find(|l| l.label == PROMPTS[i].label)
+                .unwrap();
             match &line.says {
                 Says::Text(t) => t.clone(),
                 _ => panic!("the prompt is plain text"),
@@ -252,7 +254,7 @@ mod tests {
         let first = vanilla
             .new
             .iter()
-            .find(|l| l.label == PROMPTS[0].0)
+            .find(|l| l.label == PROMPTS[0].label)
             .unwrap();
         assert!(matches!(&first.says, Says::Text(t) if t == "Return to Link's house?"));
     }
