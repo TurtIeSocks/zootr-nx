@@ -5,9 +5,10 @@
 //! `placements`, and the edits to the shared flow in `events` and `sales`.
 use std::sync::LazyLock;
 
+pub(crate) use crate::holders::gifts::givers::HEART;
 use crate::known::{
     ActorName, EntryName, FlagName, FlowName, ItemName, Name, actor, entry, field, flag, flow,
-    item, scene,
+    scene,
 };
 
 /// The placed actor every Business Scrub check is.
@@ -47,7 +48,6 @@ const WRITE_ITEM: (&ActorName, &EntryName) = (
 );
 const TEMP: &FlagName = flag::SCRUB_BUSINESS_TEMP_ITEM_NAME_00;
 const SELECTED: &FlagName = flag::SHOP_SELECT_ITEM_NAME;
-pub(crate) const HEART: &ItemName = item::OBJ_HEART_PIECE;
 /// The vanilla chain's first compare.
 const HEAD: &ItemName = HEART;
 const ITEM: &Name = field::SCRUB_BUSINESS_SHOP_ITEM_ACTOR_NAME0;

@@ -170,7 +170,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
             from: gift(granny::GRANNY, "Granny"),
             file: scrubs::TEXT.clone(),
             line: scrubs::PRICED.get(),
-            named: scrubs::HEART,
+            named: HEART,
             keeps: false,
             in_place: false,
         },
