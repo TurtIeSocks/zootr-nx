@@ -511,7 +511,7 @@ mod tests {
         needs_names!();
         let rail = line();
         let area = soils::Stop {
-            anchor: soils::Placed {
+            anchor: soils::SoilPart {
                 map: "FakeMap_Adult".into(),
                 hash: 3,
                 actor: zootr_game::known::actor::AREA.get().to_owned(),

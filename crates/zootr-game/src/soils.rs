@@ -21,7 +21,7 @@ use crate::world::{Presence, presence_of};
 
 /// A placement: the map it's in, its hash, its actor and where it stands.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Placed {
+pub struct SoilPart {
     pub map: String,
     pub hash: u64,
     pub actor: String,
@@ -35,10 +35,10 @@ pub struct Soil {
     pub area: String,
     /// The soil the child plants in, in each age's map: one placement,
     /// the same hash in both.
-    pub child: Placed,
-    pub adult: Placed,
+    pub child: SoilPart,
+    pub adult: SoilPart,
     /// The plant that grows there, in the adult map.
-    pub plant: Placed,
+    pub plant: SoilPart,
     /// The soil whose planted member the plant reads, by its `Plant`
     /// link. `None`: the plant links no soil and stands on this one's
     /// spot, and nothing the bean sets raises it: a copy of another map's
@@ -62,7 +62,7 @@ pub struct Ride {
     /// The anchors and areas it slows at, in order along the path.
     pub stops: Vec<Stop>,
     /// What else the plant links.
-    pub others: Vec<Placed>,
+    pub others: Vec<SoilPart>,
     /// How it slows at its stops, when its placement says.
     pub slow: Option<Slow>,
 }
@@ -78,7 +78,7 @@ pub struct Slow {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stop {
     /// The anchor, or the area whose centre stands for the stop.
-    pub anchor: Placed,
+    pub anchor: SoilPart,
     /// How far along the path it lies, in m.
     pub along: f32,
 }
@@ -91,7 +91,7 @@ pub fn soils(romfs: &Romfs) -> Result<Vec<Soil>> {
 
 /// A soil as the maps show it: its area, its placement in each age's map
 /// and its bug flag.
-type Found = (String, Option<Placed>, Option<Placed>, Option<String>);
+type Found = (String, Option<SoilPart>, Option<SoilPart>, Option<String>);
 
 fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
     let mut soils: BTreeMap<u64, Found> = BTreeMap::new();
@@ -152,8 +152,8 @@ fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
     Ok(out)
 }
 
-fn placed(map: &str, a: &Byml) -> Result<Placed> {
-    Ok(Placed {
+fn placed(map: &str, a: &Byml) -> Result<SoilPart> {
+    Ok(SoilPart {
         map: map.to_owned(),
         hash: hash_of(a).context("placement without Hash")?,
         actor: str_field(a, GYAML).unwrap_or_default().to_owned(),
@@ -167,7 +167,7 @@ fn bugs(a: &Byml) -> Option<String> {
     str_field(dynamic, field::DIVE_INSECT_GAME_DATA.get()).map(str::to_owned)
 }
 
-type Plant = (Placed, Option<u64>, Option<Presence>, Option<Ride>);
+type Plant = (SoilPart, Option<u64>, Option<Presence>, Option<Ride>);
 
 /// The plant `a` in Banc file `rel`: itself, the soil it links, its
 /// presence and its ride.
