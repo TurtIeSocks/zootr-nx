@@ -9,3 +9,6 @@ publish.workspace = true
 [dependencies]
 oot-api-macros.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[dev-dependencies]
+oot-dump.workspace = true

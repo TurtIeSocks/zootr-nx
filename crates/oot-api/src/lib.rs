@@ -16,6 +16,11 @@
 //!
 //! After using a new step, run `zootr api lock` on a machine with the dump. A
 //! new placement needs only its line in `placements.toml`.
+//!
+//! The macro finds every `checks.toml` by itself and rebuilds this crate when
+//! one of them changes. Cargo can't tell it of a new one without watching the
+//! whole folder, which every edited room link would rebuild. A new one that
+//! came with no other change fails a test here that says so.
 
 oot_api_macros::dump!("dump/oot.nup");
 
@@ -215,5 +220,16 @@ mod tests {
         for area in Area::ALL {
             assert_eq!(Area::from_word(area.word()), Some(*area));
         }
+    }
+
+    #[test]
+    fn every_checks_file_is_in_this_build() {
+        let here = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+        let root = oot_dump::root(here.as_ref()).unwrap();
+        assert_eq!(
+            CHECKS_FILES,
+            oot_dump::names::checks(&root).unwrap().files,
+            "cargo missed a new file: touch crates/oot-api/src/lib.rs and build again"
+        );
     }
 }

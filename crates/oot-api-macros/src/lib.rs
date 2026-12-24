@@ -118,6 +118,11 @@ fn api(quests: &Quests, ours: &Ours, path: &str) -> String {
         &ours.abilities,
     );
     rust += &words("Area", "A folder of the logic data.", &ours.areas);
+    // Every one of them there was: `oot-api` tests that none came since.
+    rust += &format!(
+        "#[cfg(test)]\nconst CHECKS_FILES: &[&str] = &{:?};\n",
+        ours.checks.files
+    );
     // A changed file rebuilds what uses the names. From `oot-api`'s `src`.
     let files = ours.checks.files.iter().map(String::as_str);
     for file in files.chain([PLACEMENTS]).chain(ABILITIES) {
