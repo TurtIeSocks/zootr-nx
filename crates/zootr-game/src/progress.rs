@@ -10,6 +10,8 @@ use std::time::Instant;
 use anyhow::{Result, anyhow};
 use serde::Serialize;
 
+use crate::lock;
+
 /// The steps of generating and installing a seed, in order, and the one
 /// of rebuilding a game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -254,7 +256,7 @@ impl Run {
     /// Start a step. Errors with `Stopped` once a stop was asked.
     pub fn step(&self, step: Step) -> Result<()> {
         self.check()?;
-        let mut now = self.now.lock().unwrap();
+        let mut now = lock(&self.now);
         self.close(&mut now);
         now.step = Some((step, Instant::now()));
         now.reached.push(step);
@@ -271,29 +273,29 @@ impl Run {
     /// What the current step is doing now: "try 3 of 20".
     pub fn detail(&self, text: impl Into<String>) {
         let text = text.into();
-        self.now.lock().unwrap().detail = text.clone();
+        lock(&self.now).detail = text.clone();
         self.send(StepEvent::Detail { text });
     }
 
     /// The target the mod is written for next.
     pub fn target(&self, name: &str) {
-        self.now.lock().unwrap().target = name.to_owned();
+        lock(&self.now).target = name.to_owned();
     }
 
     /// Notes that writing replaced a mod folder: a failure from here on
     /// leaves the targets holding a mix of seeds.
     pub fn mark_replaced(&self) {
-        self.now.lock().unwrap().replaced = true;
+        lock(&self.now).replaced = true;
     }
 
     /// Whether writing replaced a mod folder.
     pub fn replaced(&self) -> bool {
-        self.now.lock().unwrap().replaced
+        lock(&self.now).replaced
     }
 
     /// Whether `step` has started.
     pub fn reached(&self, step: Step) -> bool {
-        self.now.lock().unwrap().reached.contains(&step)
+        lock(&self.now).reached.contains(&step)
     }
 
     /// A checkpoint inside a long step. Errors with `Stopped` too.
@@ -306,7 +308,7 @@ impl Run {
 
     /// Ends the run: the last step's time, and done, failed or stopped.
     pub fn end(&self, result: &Result<impl Sized>) {
-        self.close(&mut self.now.lock().unwrap());
+        self.close(&mut lock(&self.now));
         let end = match result {
             Ok(_) => End::Done,
             Err(e) => match stopped(e) {
@@ -353,6 +355,17 @@ pub fn print(event: &StepEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sink_that_panicked_leaves_the_run_usable() {
+        let run = Run::silent().with(|e| {
+            let began = matches!(e, StepEvent::Began { .. });
+            assert!(!began, "a sink that panics");
+        });
+        let started = std::thread::scope(|s| s.spawn(|| run.step(Step::Writing)).join());
+        assert!(started.is_err());
+        assert!(run.reached(Step::Writing));
+    }
 
     /// A run whose events land in the returned list.
     fn heard() -> (Run, Arc<Mutex<Vec<StepEvent>>>) {

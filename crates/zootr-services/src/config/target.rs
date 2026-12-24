@@ -33,7 +33,7 @@ impl Drop for Launching {
 }
 
 fn launching() -> std::sync::MutexGuard<'static, BTreeSet<String>> {
-    LAUNCHING.lock().unwrap_or_else(|e| e.into_inner())
+    zootr_game::lock(&LAUNCHING)
 }
 
 /// Where a seed installs and the game runs. Nothing here knows which one it is.

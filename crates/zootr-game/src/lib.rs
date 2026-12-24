@@ -60,3 +60,9 @@ pub mod vision;
 pub mod warp;
 pub mod world;
 pub mod zip;
+
+/// `held`, locked, taken as a panic left it when one poisoned it.
+pub fn lock<T>(held: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    held.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}

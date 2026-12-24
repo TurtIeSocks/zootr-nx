@@ -35,7 +35,7 @@ impl<T: Clone> PerDump<T> {
     }
 
     fn at(&self, root: &Path, build: impl FnOnce() -> Result<T>) -> Result<T> {
-        let mut kept = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let mut kept = crate::lock(&self.0);
         if let Some((_, v)) = kept.iter().find(|(r, _)| r == root) {
             return Ok(v.clone());
         }

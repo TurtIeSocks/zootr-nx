@@ -126,7 +126,7 @@ static MOVING: Mutex<()> = Mutex::new(());
 /// Another process moving it first leaves the old file gone midway,
 /// which counts as moved.
 pub(super) fn move_old(dir: &Path) -> Result<()> {
-    let _moving = MOVING.lock().unwrap_or_else(|e| e.into_inner());
+    let _moving = zootr_game::lock(&MOVING);
     let old = old_file(dir);
     if index(dir).exists() || !old.exists() {
         return Ok(());

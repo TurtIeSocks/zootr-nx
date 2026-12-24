@@ -167,7 +167,7 @@ fn open(path: &Path) -> Result<Arc<Dump>> {
     let key = fs::metadata(path)
         .ok()
         .map(|m| (path.to_owned(), m.len(), m.modified().ok()));
-    let kept = || OPENED.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = || crate::lock(&OPENED);
     if let Some((opened, dump)) = &*kept()
         && Some(opened) == key.as_ref()
     {

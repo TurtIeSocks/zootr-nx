@@ -236,7 +236,7 @@ impl Name {
         #[cfg(any(test, feature = "fixture"))]
         if !UNOPENED.get() {
             let missing = MISSING.get_or_init(Default::default);
-            let mut missing = missing.lock().unwrap_or_else(|e| e.into_inner());
+            let mut missing = crate::lock(missing);
             return missing
                 .entry(self.0)
                 .or_insert_with(|| self.placeholder().leak());

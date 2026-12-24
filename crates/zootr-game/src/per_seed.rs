@@ -10,10 +10,12 @@ use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
+
+use crate::lock;
 
 /// One thing a hold keeps.
 #[derive(Default)]
@@ -34,12 +36,6 @@ static HELD: Mutex<Vec<(PathBuf, u64, Arc<Kept>)>> = Mutex::new(Vec::new());
 
 /// The hold of a folder held for good: no [`Hold`] has its number.
 const FOR_GOOD: u64 = u64::MAX;
-
-/// A poisoned lock still holds what was kept: a build that panicked kept
-/// nothing.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|e| e.into_inner())
-}
 
 /// Keeps what [`held`] and [`shared`] build for a romfs until it drops.
 pub struct Hold(u64);

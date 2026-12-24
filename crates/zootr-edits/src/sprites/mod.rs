@@ -37,7 +37,7 @@ const EDGE: u8 = 32;
 /// that doesn't decode is left out, and the grid draws its own.
 pub fn folder(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
     let out = game::cached(game, "icons")?;
-    let _lock = BUILDING.lock().unwrap_or_else(|e| e.into_inner());
+    let _lock = zootr_game::lock(&BUILDING);
     let manifest = manifest();
     if built_for(&out, &manifest) {
         return Ok(out);
