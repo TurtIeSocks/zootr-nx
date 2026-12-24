@@ -4,7 +4,7 @@
 //! Each placement of a readable sign is its own check, keyed by its hash.
 //! Its read runs an `EventSetting` row: the one its placement names, or its
 //! pack's. A dealt sign's placement names a row of its own instead, whose
-//! entry is a copy of the vanilla one with a grant after each read (`flow`).
+//! entry is a copy of the vanilla one with a grant after each read (`event`).
 //! Goron City's cut-the-right-signs puzzle stays as it is. Until its item
 //! is taken, a dealt sign stands as its marked copy, and its vanilla twin
 //! from the load after (`place`).

@@ -20,14 +20,14 @@ pub struct Placement<'a> {
     pub item: ItemName,
 }
 
-/// One chest in a seed.
+/// One check in a seed.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Spot {
     #[serde(with = "u64_text")]
     #[cfg_attr(feature = "specta", specta(type = String))]
     pub hash: u64,
-    /// The Banc folder the chest is placed in.
+    /// The Banc folder the check is placed in.
     pub area: String,
     pub holder: String,
     pub vanilla: String,

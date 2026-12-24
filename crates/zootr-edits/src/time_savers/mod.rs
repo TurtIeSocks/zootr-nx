@@ -1,8 +1,8 @@
-//! Time Savers: each toggle takes the luck or the repeats out of one reward
-//! minigame, so its check comes on the first try. Logic doesn't change but
-//! for Skip Epona's Race and Kaepora Always Flies, nor does the hook patch: every edit is a flow's, a
-//! logic graph's or a write in the opening. See
-//! `docs/superpowers/specs/2026-12-09-time-savers-design.md`.
+//! Time Savers: each toggle takes the luck or the repeats out of one wait
+//! or minigame, so its check comes on the first try. Logic doesn't change
+//! but for Skip Epona's Race and Kaepora Always Flies, nor does the hook
+//! patch: every edit is a flow's, a logic graph's or a write in the opening.
+//! See `docs/superpowers/specs/2026-12-09-time-savers-design.md`.
 
 use anyhow::Result;
 use oot_api::GetEpona;

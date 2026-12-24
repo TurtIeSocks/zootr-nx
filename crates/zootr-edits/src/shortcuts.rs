@@ -123,7 +123,7 @@ impl Made {
     }
 }
 
-/// The three graphs' dungeons with their ways open.
+/// The three dungeons whose ways are in graphs, with those ways open.
 pub fn write(builder: &mut ModBuilder) -> Result<()> {
     for made in &MADE {
         let module = logic(made.graph);

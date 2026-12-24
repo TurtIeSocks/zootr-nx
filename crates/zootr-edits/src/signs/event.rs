@@ -6,8 +6,8 @@
 //! its own copy of every entry on the way, its calls pointed at the next
 //! copy, and the grant goes right after the read in the last. A read from
 //! the back side runs Navi's line instead, and grants nothing. The copies
-//! are planned on the vanilla flows first ([`plan`]), as a copy in one flow
-//! names one in another, then made flow by flow ([`give`]).
+//! are planned on the flows as rewritten so far first ([`plan`]), as a copy
+//! in one flow names one in another, then made flow by flow ([`give`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -53,7 +53,8 @@ fn callee(flow: &Flowchart, kind: &EventKind) -> Option<Entry> {
     Some((of, entry_point.clone()))
 }
 
-/// The vanilla flows, read as asked, and what each entry asked about runs.
+/// The flows as rewritten so far, read as asked, and what each entry asked
+/// about runs.
 struct Charts<'a> {
     romfs: &'a Romfs,
     rewrites: &'a Rewrites,
