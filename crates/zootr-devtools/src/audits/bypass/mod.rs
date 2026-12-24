@@ -231,7 +231,9 @@ impl Without {
             items: items.into_iter().map(|a| (a.to_owned(), 1)).collect(),
             ..Set::default()
         };
-        flags_of(need, &mut short.flags);
+        let mut flags = BTreeSet::new();
+        need.flags(&mut flags);
+        short.flags = flags.into_iter().map(str::to_owned).collect();
         Self::short(everything, &short)
     }
 
@@ -257,17 +259,6 @@ impl Without {
             Gives::Item => !self.items.contains(&s.item),
             Gives::Flag => flag_hash(&s.item).is_none_or(|h| !self.flags.contains(&h)),
         }
-    }
-}
-
-/// Every flag `need` asks.
-fn flags_of(need: &Need, out: &mut BTreeSet<String>) {
-    match need {
-        Need::Flag(f) => {
-            out.insert(f.clone());
-        }
-        Need::All(needs) | Need::Any(needs) => needs.iter().for_each(|n| flags_of(n, out)),
-        _ => {}
     }
 }
 
