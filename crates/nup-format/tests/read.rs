@@ -227,6 +227,13 @@ fn rejects_unsafe_names() {
 }
 
 #[test]
+fn rejects_a_name_twice_in_a_folder() {
+    // A file and a folder, both `x`.
+    let bytes = base(&[("romfs/x", b"hi"), ("romfs/x/y", b"ho")]);
+    assert!(matches!(open("name-twice", &bytes), Err(Error::Corrupt(_))));
+}
+
+#[test]
 fn reads_several_packages() {
     let bytes = fixture::build(&[
         Package {
