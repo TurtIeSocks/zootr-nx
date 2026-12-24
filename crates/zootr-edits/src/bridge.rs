@@ -111,7 +111,7 @@ mod tests {
     fn medallions_as_before(root: &mut Byml) -> Result<()> {
         let mut unless_all = Vec::new();
         for (i, medal) in MEDALLIONS.iter().enumerate() {
-            let count = murmur3(format!("PouchData.{medal}.{}", field::STOCK_NUM));
+            let count = murmur3(gamedata::stock_flag(medal));
             unless_all.push(Op::IntAbove(count, 0));
             if i > 0 {
                 unless_all.push(Op::And);

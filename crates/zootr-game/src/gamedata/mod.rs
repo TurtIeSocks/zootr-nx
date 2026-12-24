@@ -442,6 +442,11 @@ pub fn got_flag(item: impl Display) -> String {
     format!("{IS_GET}.{item}")
 }
 
+/// The name of `item`'s pouch count, its `StockNum`.
+pub fn stock_flag(item: impl Display) -> String {
+    format!("{POUCH}.{item}.{STOCK}")
+}
+
 /// The hash of `item`'s [`got_flag`].
 pub fn got_key(item: impl Display) -> u32 {
     murmur3(got_flag(item))
