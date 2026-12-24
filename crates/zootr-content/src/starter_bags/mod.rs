@@ -3,7 +3,7 @@
 //! in the pool.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::actors::{
@@ -157,9 +157,7 @@ impl Ammo {
 
     /// Whether pouch row `row` is capped by this ammo's slot.
     fn slot(&self, row: &BymlMap) -> bool {
-        let cap = row.get(&**field::MAX_NUM_GAME_DATA);
-        cap.and_then(|c| c.as_string().ok())
-            .is_some_and(|c| c == self.slot)
+        row.text(&field::MAX_NUM_GAME_DATA) == Some(self.slot)
     }
 
     /// Make every row and param of this ammo keep its bag.
