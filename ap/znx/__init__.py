@@ -457,6 +457,11 @@ class ZnxWorld(World):
         state = self.multiworld.get_all_state(allow_partial_entrances=True)
         return state.has(VICTORY, self.player)
 
+    def settled(self) -> bool:
+        """Whether every fill AP makes from here has somewhere to put its
+        items."""
+        return self.roomy() and self.fits() and rewards.fit(self)
+
     def roomy(self) -> bool:
         """Whether Link has at least `FREE` starting checks, past those a
         dungeon reward takes first."""
@@ -505,7 +510,7 @@ class ZnxWorld(World):
         place the world has will do."""
         table, places = WORLD["spawns"], {r.name for r in self.get_regions()}
         for _ in range(spawns.TRIES):
-            if not self.setting_values.get(spawns.SHUFFLE) or (self.beaten() and self.roomy() and self.fits()):
+            if not self.setting_values.get(spawns.SHUFFLE) or (self.beaten() and self.settled()):
                 return
             starts = spawns.roll(table, self.random)
             if all(s["place"] in places for s in starts.values()):

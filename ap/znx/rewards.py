@@ -3,7 +3,7 @@
 then under Bosses one at each boss and Rauru."""
 
 from BaseClasses import Location, LocationProgressType
-from Fill import fill_restrictive
+from Fill import FillError, fill_restrictive
 
 from .exported import WORLD
 
@@ -19,12 +19,34 @@ def seats(world) -> tuple[list[Location], list[Location]]:
     values = world.setting_values
     pocket = [REWARDS["pocket"]] if values[POCKET] in REWARDS["picks"] else []
     givers = REWARDS["givers"] if values[SETTING] == "bosses" else []
+    if not pocket and not givers:
+        return [], []
+    state = world.whole_pool()
     free = {
         location.name: location
         for location in world.multiworld.get_unfilled_locations(world.player)
-        if location.progress_type != LocationProgressType.EXCLUDED
+        if location.progress_type != LocationProgressType.EXCLUDED and location.can_reach(state)
     }
     return [free[n] for n in pocket if n in free], [free[n] for n in givers if n in free]
+
+
+def fit(world) -> bool:
+    """Whether the rewards go in as the doors and starts lead now: a bridge
+    that waits on all nine leaves none for a boss past it. Placed as `place`
+    does, then taken back."""
+    pool = world.multiworld.itempool
+    was = pool.copy()
+    try:
+        place(world)
+    except FillError:
+        return False
+    finally:
+        pool[:] = was
+        for item in was:
+            if item.location:
+                item.location.item, item.location.locked = None, False
+                item.location = None
+    return True
 
 
 def place(world) -> None:
@@ -51,5 +73,6 @@ def place(world) -> None:
         pool.remove(item)
     world.random.shuffle(givers)
     # Every world's items: an item link holds some of Link's.
-    state = world.multiworld.get_all_state()
+    # Other worlds' doors may still be open when `fit` tries this.
+    state = world.multiworld.get_all_state(allow_partial_entrances=True)
     fill_restrictive(world.multiworld, state, givers, dealt, single_player_placement=True, lock=True)

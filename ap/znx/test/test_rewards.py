@@ -67,6 +67,25 @@ class TestBossesWithMapsInTheirDungeons(TestBosses):
     options = {"dungeon_rewards": "bosses", "maps_compasses": "own_dungeon", "door_of_time": "closed"}
 
 
+class TestBossesWithADungeonPastTheBridge(RewardsTestBase):
+    """The doors never lead a boss past a bridge that waits on all nine:
+    his own would be one of them."""
+
+    options = {
+        "dungeon_rewards": "bosses",
+        "shuffle_dungeon_entrances": "on_ganon",
+        "rainbow_bridge": "stones_and_medallions",
+    }
+
+    def test_each_boss_link_reaches_holds_one(self) -> None:
+        for seed in self.worlds():
+            with self.subTest(seed=seed):
+                places = map(self.world.get_location, GIVERS)
+                reached = {p.name for p in places if p.progress_type != LocationProgressType.EXCLUDED}
+                self.assertEqual(set(self.held()), reached)
+                self.assert_dealt_once()
+
+
 class TestBossesAndAPocketOfAnything(TestBosses):
     options = {"dungeon_rewards": "bosses", "links_pocket": "anything"}
 
