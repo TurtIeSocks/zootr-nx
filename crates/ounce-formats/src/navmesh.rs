@@ -128,14 +128,31 @@ impl NavMesh {
                 Ok([x, y, z])
             })
             .collect::<Result<_>>()?;
-        Ok(Self {
+        Self {
             vertices,
             faces,
             edges,
             min: corner("min")?,
             max: corner("max")?,
             erosion: mesh.field("erosionRadius")?.floats::<1>()?[0],
-        })
+        }
+        .checked()
+    }
+
+    /// Refuses a face, edge or vertex number past the mesh's own.
+    fn checked(self) -> Result<Self> {
+        let (faces, edges) = (self.faces.len(), self.edges.len());
+        for (i, f) in self.faces.iter().enumerate() {
+            let end = f.start_edge + f.edges;
+            ensure!(end <= edges, "face {i} runs past the edges");
+        }
+        for (i, e) in self.edges.iter().enumerate() {
+            let on = e.a.max(e.b) < self.vertices.len();
+            ensure!(on, "edge {i} ends past the vertices");
+            let across = e.across.is_none_or(|f| f < faces);
+            ensure!(across, "edge {i} has a face past the last across it");
+        }
+        Ok(self)
     }
 
     /// The edges ringing face `f`, in order.
@@ -352,6 +369,23 @@ mod tests {
         *seed ^= *seed >> 7;
         *seed ^= *seed << 17;
         (*seed >> 40) as f32 / (1u64 << 24) as f32
+    }
+
+    #[test]
+    fn a_number_past_the_mesh_is_refused() {
+        let mesh = |start_edge, a, across| NavMesh {
+            vertices: vec![[0.0; 3]; 2],
+            faces: vec![Face {
+                start_edge,
+                edges: 1,
+            }],
+            edges: vec![Edge { a, b: 1, across }],
+            ..NavMesh::default()
+        };
+        assert!(mesh(0, 0, Some(0)).checked().is_ok());
+        assert!(mesh(1, 0, None).checked().is_err());
+        assert!(mesh(0, 2, None).checked().is_err());
+        assert!(mesh(0, 0, Some(1)).checked().is_err());
     }
 
     #[test]
