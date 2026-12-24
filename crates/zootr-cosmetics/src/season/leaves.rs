@@ -116,7 +116,7 @@ pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods, look: &Look) -> R
 
 /// A pine's texture with its needles turned.
 fn pine(data: &[u8], look: &Look) -> Result<Vec<u8>> {
-    repaint(data, |picture| {
+    repaint(data, |_, picture| {
         for [r, g, b, _] in picture.rgba.as_chunks_mut::<4>().0 {
             if is_green([*r, *g, *b], NEEDLE) {
                 [*r, *g, *b] = (look.leaf)([*r, *g, *b]);
