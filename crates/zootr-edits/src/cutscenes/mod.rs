@@ -398,7 +398,7 @@ fn past(flow: &Flowchart, mut at: u16, skipped: &impl Fn(u16) -> bool) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{field, flag, flow, map, scene};
+    use crate::known::{area, field, flag, flow, map, scene};
     use oot_api::MeetDekuTree;
 
     #[test]
@@ -409,9 +409,9 @@ mod tests {
         };
         let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::every()).unwrap();
         for area in [
-            map::KOKIRI_FOREST,
-            map::DEATH_MOUNTAIN_TRAIL,
-            map::KAKARIKO_VILLAGE,
+            area::KOKIRI_FOREST,
+            area::DEATH_MOUNTAIN_TRAIL,
+            area::KAKARIKO_VILLAGE,
         ] {
             let visit = format!("{}.{area}=true", flag::IS_VISIT_LOCATION);
             assert!(flags.contains(&visit), "{visit}");

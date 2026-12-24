@@ -12,7 +12,7 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML, hash_of, linked, load_banc, str_field};
-use crate::known::{Name, field, flow, item, map};
+use crate::known::{Name, area, field, flow, item, map};
 
 /// The miss chest of each room, first to last.
 pub(super) const MISSES: [Placement; 5] = [
@@ -29,7 +29,7 @@ const TAKEN: [&Name; 3] = [field::GET_EVENT_NAME, DROP_ACTOR, field::DROP_VIEW_A
 
 /// The Banc file the game's chests are placed in.
 fn file() -> String {
-    crate::placed::static_file(map::MARKET, map::MARKET_CHILD)
+    crate::placed::static_file(area::MARKET, map::MARKET_CHILD)
 }
 
 /// The placement fields making each room's miss chest its hit.

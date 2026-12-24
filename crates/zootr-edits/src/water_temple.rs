@@ -59,12 +59,12 @@ mod tests {
     use super::*;
     use crate::checks::{NEVER, actors, load_banc};
     use crate::game::dev_dump;
-    use crate::known::{MapName, flag, map};
+    use crate::known::{MapName, area, flag, map};
     use crate::world::presence_of;
 
     /// The file of `map`, one age's copy of the field, the lake is in.
     fn lake(map: &MapName) -> String {
-        crate::placed::dynamic_file(map::HYRULE_FIELD, map)
+        crate::placed::dynamic_file(area::HYRULE_FIELD, map)
     }
 
     /// The wall's gate in `root`, shown as the game reads it, or `None` where

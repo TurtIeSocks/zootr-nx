@@ -16,8 +16,8 @@ use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
 use crate::known::{
-    ActorName, EntryName, FlagName, FlowName, MapName, Name, actor, entry, field, flag, flow, map,
-    scene,
+    ActorName, AreaName, EntryName, FlagName, FlowName, Name, actor, area, entry, field, flag,
+    flow, map, scene,
 };
 
 /// The opening movie and Navi waking Link, both timelines in `OpeningEvent`.
@@ -243,10 +243,10 @@ fn event_start(f: &Flowchart, at: u16) -> Result<u16> {
 }
 
 /// The forest's door into the field, its child copy: the placement, its
-/// folder and its name.
-const BRIDGE_DOOR: (Placement, &MapName, &Name) = (
+/// area and its name.
+const BRIDGE_DOOR: (Placement, &AreaName, &Name) = (
     Placement::LWBridgeToFieldChildDoor,
-    map::KOKIRI_FOREST,
+    area::KOKIRI_FOREST,
     field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD,
 );
 
@@ -485,7 +485,7 @@ mod tests {
     use crate::cutscenes::skip;
     use crate::events::Flows;
     use crate::flags::PLAYED;
-    use crate::known::map;
+
     use crate::settings::{Setting, Skips};
     use oot_api::{GetStoneOfForest, MeetDekuTree};
     use ounce_formats::Flowchart;

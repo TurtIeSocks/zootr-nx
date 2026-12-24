@@ -135,7 +135,7 @@ fn skip_exchange(shop: &mut Flowchart) -> Result<()> {
 mod tests {
     use super::*;
     use crate::checks::{NEVER, actors, load_banc};
-    use crate::known::map;
+    use crate::known::{area, map};
     use crate::vocab::{Item, MASKS};
     use crate::world::presence_of;
 
@@ -160,7 +160,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let file = crate::placed::static_file(map::MARKET, map::MARKET_CHILD);
+        let file = crate::placed::static_file(area::MARKET, map::MARKET_CHILD);
         let market = load_banc(&romfs, &file).unwrap();
         // How many in the market are taken out.
         let waiting = |on: &[Setting]| {

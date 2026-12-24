@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use crate::areas::area;
 use crate::english::{self, same};
 use crate::keys::{KeyModes, KeyPlace, copies};
-use crate::known::{ItemName, item};
+use crate::known::{AreaName, ItemName, item};
 use crate::progressive::{Level, Lines};
 use crate::settings::{DungeonKeys, KeyMode};
 use crate::{ice_traps, key_tints, silver};
@@ -33,6 +33,11 @@ const PROGRESSIVE: &[&ItemName] = &[
     crate::magic::meter::METER,
 ];
 
+/// `name` in English, or as the game has it where it has none.
+fn area_name(name: &AreaName) -> String {
+    area(name).unwrap_or(name.get()).to_owned()
+}
+
 /// The label of the line [`PROGRESSIVE`] keys by `id`.
 fn line_label(id: &ItemName) -> Option<&'static str> {
     let key = PROGRESSIVE.iter().find(|n| **n == id)?;
@@ -45,7 +50,7 @@ fn line_label(id: &ItemName) -> Option<&'static str> {
 static COPIES: LazyLock<BTreeMap<ItemName, String>> = LazyLock::new(|| {
     let mut out = BTreeMap::new();
     for copy in crate::map_copies::copies() {
-        let name = crate::map_copies::copy_name(&copy, |f| area(f).unwrap_or(f).to_owned());
+        let name = crate::map_copies::copy_name(&copy, area_name);
         out.insert(copy, name.expect("a map copy names itself"));
     }
     out.extend(key_copies(false).map(|(copy, _, name)| (copy, name)));
@@ -80,14 +85,13 @@ fn key_copies(rings: bool) -> impl Iterator<Item = (ItemName, KeyPlace, String)>
         true => "Gerudo's Fortress Key Ring",
         false => "Gerudo's Fortress Small Key",
     };
-    let area = |f: &str| area(f).unwrap_or(f).to_owned();
     key_tints::made(true, true.into(), true)
         .into_iter()
         .map(move |(copy, _, place)| {
             let name = match place {
                 // Its area isn't a folder.
                 KeyPlace::Fortress => fortress.to_owned(),
-                _ => copies::copy_name(&copy, area, &modes).expect("a key copy names itself"),
+                _ => copies::copy_name(&copy, area_name, &modes).expect("a key copy names itself"),
             };
             (copy, place, name)
         })
@@ -225,7 +229,7 @@ mod tests {
             .collect();
         assert_eq!(names.len(), 2 * silver::PUZZLES.len());
         let (nn, puzzle) = silver::numbered().next().unwrap();
-        let dungeon = area(puzzle.map).unwrap();
+        let dungeon = area(&puzzle.area()).unwrap();
         assert_eq!(
             item(&silver::pouch(nn), false).unwrap(),
             format!("{dungeon} Silver Rupee Pouch ({})", puzzle.name)

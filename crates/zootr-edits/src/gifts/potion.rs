@@ -155,7 +155,7 @@ mod tests {
     use super::*;
     use crate::checks;
     use crate::flows::param;
-    use crate::known::{EntryName, entry, map};
+    use crate::known::{EntryName, area, entry, map};
 
     /// Every event the tutorial's talk runs, in the order it can run them.
     fn runs(flow: &Flowchart, entry: &EntryName) -> Vec<u16> {
@@ -285,7 +285,7 @@ mod tests {
 
     /// The Banc file the bottle stands in.
     fn file() -> String {
-        crate::placed::dynamic_file(map::MARKET, map::MARKET_CHILD)
+        crate::placed::dynamic_file(area::MARKET, map::MARKET_CHILD)
     }
 
     #[test]

@@ -9,7 +9,7 @@ use oot_api::{Holds, Placement};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use crate::known::{field, flag, map};
+use crate::known::{area, field, flag, map};
 use crate::settings::AdultJabu;
 use crate::{checks, foliage, jabu_wall, placed, start_pos};
 
@@ -193,7 +193,7 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
 /// Errors unless the child fountain's two files hold every one of
 /// [`PIECES`], as a missing one would leave the adult fountain part of Jabu.
 fn every_piece(romfs: &Romfs) -> Result<()> {
-    let (folder, child) = (map::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
+    let (folder, child) = (area::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
     let mut have = HashSet::new();
     for rel in [
         placed::static_file(folder, child),
@@ -233,7 +233,7 @@ pub fn placed(romfs: &Romfs) -> Result<Vec<placed::Placement>> {
 
 /// Jabu's centre in the child fountain, which every copy turns about.
 fn centre(romfs: &Romfs) -> Result<[f32; 3]> {
-    let rel = placed::static_file(map::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
+    let rel = placed::static_file(area::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
     let doc = checks::load_banc(romfs, &rel)?;
     (checks::actors(&doc.root)?.iter())
         .find(|a| checks::hash_of(a) == Some(JABU.hash()))
@@ -454,7 +454,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let rel = placed::static_file(map::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
+        let rel = placed::static_file(area::ZORA_FOUNTAIN, map::ZORA_FOUNTAIN_CHILD);
         let mut doc = checks::load_banc(&romfs, &rel).unwrap();
         let list = doc.root.as_mut_map().unwrap().get_mut("Actors").unwrap();
         let list = list.as_mut_array().unwrap();

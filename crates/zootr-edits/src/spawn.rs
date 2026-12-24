@@ -219,7 +219,7 @@ mod tests {
     }
 
     use super::*;
-    use crate::known::field;
+    use crate::known::{area, field};
 
     /// A spawn's rewrites and GameData edits, for a start holding `owned`.
     fn booted(
@@ -297,7 +297,7 @@ mod tests {
                 format!("{}=false", flag::SEQUENCE_IS_CHILDHOOD),
                 format!("{entered}=true"),
                 format!("{map}=true"),
-                format!("{}.{}=true", flag::IS_VISIT_LOCATION, map::MARKET),
+                format!("{}.{}=true", flag::IS_VISIT_LOCATION, area::MARKET),
             ];
             assert_eq!(flags, edits);
             let flow = Flowchart::parse(&rewrites[&flows::rel(OPENING)]);

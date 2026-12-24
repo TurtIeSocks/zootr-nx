@@ -338,7 +338,7 @@ mod tests {
     use super::*;
     use crate::checks::{TRANSLATE, actors, hash_of, load_banc};
     use crate::game::dev_dump;
-    use crate::known::MapName;
+    use crate::known::{AreaName, MapName, area};
     use crate::placed::{dynamic_file, static_file};
 
     const LADDER: &str = "0.90:1.50:0.05";
@@ -353,8 +353,8 @@ mod tests {
         Course::parse(Kind::Gaps, s).unwrap()
     }
 
-    fn arena(half: fn(&str, &MapName) -> String) -> String {
-        half(map::DREAM_WORLD, map::IRON_KNUCKLE_WHITE_STAGE)
+    fn arena(half: fn(&AreaName, &MapName) -> String) -> String {
+        half(area::DREAM_WORLD, map::IRON_KNUCKLE_WHITE_STAGE)
     }
 
     #[test]

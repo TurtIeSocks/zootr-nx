@@ -28,7 +28,7 @@ use crate::checks::Dropped;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, string};
 use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
-use crate::known::{FlagName, FlowName, ItemName, MapName, Name, actor, flag, flow, map, scene};
+use crate::known::{AreaName, FlagName, FlowName, ItemName, Name, actor, area, flag, flow, scene};
 use crate::steps;
 
 /// The quest the guards read.
@@ -40,8 +40,8 @@ const FIRST: Step = SageOfSpirit::Step01;
 pub const GATE: &FlagName = flag::GERUDO_PHANTOMDESERT_GATE;
 /// The head carpenter's flow, named for him.
 const HEAD_CARPENTER: &FlowName = actor::NPC_HYLIA_012_ADULT.flow();
-/// The Banc folders the guards watch.
-const GUARDED: [&MapName; 2] = [map::GERUDO_FORTRESS, map::GERUDO_TRAINING_GROUND];
+/// The areas the guards watch.
+const GUARDED: [&AreaName; 2] = [area::GERUDO_FORTRESS, area::GERUDO_TRAINING_GROUND];
 /// True while the quest is past its first step.
 const PAST_FIRST: &FlagName = flag::SAGE_OF_SPIRIT_IS_AFTER_STEP01_EXP;
 /// The flows that grant an item they are handed by name: the shared get
@@ -56,9 +56,9 @@ const GRANTERS: [&FlowName; 3] = [
 /// The card a spot in `area` needs where the guards watch, unless its own
 /// `steps` move their quest: holding it stands them down at the next map
 /// change, as in a seed. They never read the quest's save copy.
-pub fn guard_card(area: &str, steps: &[(String, String)]) -> Option<&'static ItemName> {
+pub fn guard_card(area: &AreaName, steps: &[(String, String)]) -> Option<&'static ItemName> {
     let own = steps.iter().any(|(c, _)| c == CHALLENGE);
-    (!own && GUARDED.iter().any(|g| **g == *area)).then_some(CARD)
+    (!own && GUARDED.contains(&area)).then_some(CARD)
 }
 
 /// The shapes the hook copies from the quest's own flow.
@@ -211,12 +211,12 @@ mod tests {
     #[test]
     fn the_card_is_given_only_where_the_guards_watch() {
         needs_names!();
-        assert_eq!(guard_card(map::GERUDO_FORTRESS, &[]), Some(CARD));
-        assert_eq!(guard_card(map::GERUDO_TRAINING_GROUND, &[]), Some(CARD));
-        assert_eq!(guard_card(map::GERUDO_VALLEY, &[]), None);
+        assert_eq!(guard_card(area::GERUDO_FORTRESS, &[]), Some(CARD));
+        assert_eq!(guard_card(area::GERUDO_TRAINING_GROUND, &[]), Some(CARD));
+        assert_eq!(guard_card(area::GERUDO_VALLEY, &[]), None);
         // A spot that moves the quest itself keeps its own step.
         let own = [steps::named(SageOfSpirit::Step04)];
-        assert_eq!(guard_card(map::GERUDO_FORTRESS, &own), None);
+        assert_eq!(guard_card(area::GERUDO_FORTRESS, &own), None);
     }
 
     fn card_at(hash: u64) -> HashMap<u64, Dropped> {
