@@ -41,15 +41,9 @@ impl Why {
     }
 }
 
-/// What the map knows beside its areas: each dungeon's drawn floors by
-/// picture.
-struct Drawn<'a> {
-    floors: &'a BTreeMap<String, Vec<Floor>>,
-}
-
 /// The app's `shows`: whether `pin` draws on `area` at `age`. A pin in a
 /// room plan draws on that plan alone, and a room plan draws only its own.
-fn shows(drawn: &Drawn, area: &Area, age: usize, pin: &Pin) -> bool {
+fn shows(floors: &BTreeMap<String, Vec<Floor>>, area: &Area, age: usize, pin: &Pin) -> bool {
     if area.maps[age].as_deref() != Some(pin.map.as_str()) {
         return false;
     }
@@ -58,7 +52,7 @@ fn shows(drawn: &Drawn, area: &Area, age: usize, pin: &Pin) -> bool {
         return false;
     }
     if area.dungeon {
-        return (drawn.floors.get(&area.pictures[0]))
+        return (floors.get(&area.pictures[0]))
             .is_some_and(|f| f.iter().any(|f| Some(&f.label) == pin.floor.as_ref()));
     }
     area.frame.is_some_and(|frame| inside(frame, pin.at))
@@ -70,9 +64,9 @@ fn inside([left, top, w, d]: [f32; 4], at: [f32; 3]) -> bool {
 }
 
 /// Whether any area shows `pin` at either age, as `offMap` asks.
-fn shown(drawn: &Drawn, areas: &[Area], pin: &Pin) -> bool {
+fn shown(floors: &BTreeMap<String, Vec<Floor>>, areas: &[Area], pin: &Pin) -> bool {
     !LEFT_OUT.contains(&pin.map.as_str())
-        && (areas.iter()).any(|a| (0..2).any(|age| shows(drawn, a, age, pin)))
+        && (areas.iter()).any(|a| (0..2).any(|age| shows(floors, a, age, pin)))
 }
 
 /// Why `shows` hides `pin` on every area listing its map, or `None` where
@@ -114,9 +108,14 @@ fn hidden(floors: &BTreeMap<String, Vec<Floor>>, areas: &[Area], pin: &Pin) -> O
 
 /// Why check `hash` shows on no level of the map, or `None` where it
 /// shows: on its own pin, or on another's it stands on (`also`).
-fn why_off(drawn: &Drawn, areas: &[Area], pins: &[Pin], hash: u64) -> Option<Why> {
+fn why_off(
+    floors: &BTreeMap<String, Vec<Floor>>,
+    areas: &[Area],
+    pins: &[Pin],
+    hash: u64,
+) -> Option<Why> {
     let on = (pins.iter()).filter(|p| p.hash == hash || p.also.contains(&hash));
-    if on.clone().any(|p| shown(drawn, areas, p)) {
+    if on.clone().any(|p| shown(floors, areas, p)) {
         return None;
     }
     let own: Vec<&Pin> = on.collect();
@@ -128,7 +127,7 @@ fn why_off(drawn: &Drawn, areas: &[Area], pins: &[Pin], hash: u64) -> Option<Why
     for p in own {
         match LEFT_OUT.contains(&p.map.as_str()) {
             true => blank.push(format!("{}: left out", p.map)),
-            false => match hidden(drawn.floors, areas, p) {
+            false => match hidden(floors, areas, p) {
                 Some(why) => hid.push(why),
                 None => blank.push(format!("{}: no area lists it", p.map)),
             },
@@ -168,11 +167,8 @@ impl Dumped {
 
     /// Each check the map lists under "Not on the map", with why.
     fn off(&self) -> Vec<(&Spot, Why)> {
-        let drawn = Drawn {
-            floors: &self.floors,
-        };
         (self.spots.iter())
-            .filter_map(|c| Some((c, why_off(&drawn, &self.areas, &self.pins, c.hash)?)))
+            .filter_map(|c| Some((c, why_off(&self.floors, &self.areas, &self.pins, c.hash)?)))
             .collect()
     }
 }
@@ -253,16 +249,13 @@ mod tests {
             return;
         };
         let dumped = Dumped::read(&romfs, Path::new(zootr_game::game::DEV_DUMP)).unwrap();
-        let drawn = Drawn {
-            floors: &dumped.floors,
-        };
         let named = |a: &str| dumped.areas.iter().find(|x| x.name == a);
         let mut wrong = Vec::new();
         for p in (dumped.pins.iter()).filter(|p| p.room.is_some()) {
             let room = p.room.as_deref().unwrap_or_default();
             let on = named(room).is_some_and(|a| {
                 a.frame.is_some_and(|f| inside(f, p.at))
-                    && (0..2).any(|age| shows(&drawn, a, age, p))
+                    && (0..2).any(|age| shows(&dumped.floors, a, age, p))
             });
             if !on {
                 let frame = named(room).and_then(|a| a.frame);
@@ -422,8 +415,7 @@ mod tests {
             pin(10, "FakeYard", [50.0, 0.0, 50.0], None),
             under,
         ];
-        let drawn = Drawn { floors: &floors };
-        let why = |h| why_off(&drawn, &areas, &pins, h);
+        let why = |h| why_off(&floors, &areas, &pins, h);
         assert_eq!(why(1), None);
         assert_eq!(why(6), None);
         assert_eq!(
