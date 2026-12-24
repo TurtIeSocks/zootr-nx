@@ -10,8 +10,8 @@ use ounce_romfs::Romfs;
 use zootr_derive::map::{outlines::outlines, with_plans};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_logic::area_volumes::footprint;
-use zootr_logic::rules::Book;
 use zootr_logic::rules::rooms::room_part;
+use zootr_logic::rules::{ALWAYS, Book};
 
 /// Each group of `parts` that reach each other by links needing nothing.
 fn merged(parts: &BTreeSet<String>, free: &BTreeMap<String, BTreeSet<String>>) -> Vec<Vec<String>> {
@@ -78,7 +78,7 @@ pub(super) fn parts(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
             );
             *needs.entry(l.needs.clone()).or_default() += 1;
             parts.extend([a.clone(), b.clone()]);
-            if l.needs == "always" {
+            if l.needs == ALWAYS {
                 free.entry(a).or_default().insert(b);
             }
         }

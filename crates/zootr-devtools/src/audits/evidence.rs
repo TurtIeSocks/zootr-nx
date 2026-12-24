@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use zootr_logic::rules::Book;
 use zootr_logic::rules::rooms::{Room, folder};
+use zootr_logic::rules::{ALWAYS, Book};
 
 /// One dungeon's lists, by its room folder.
 pub struct Audit {
@@ -123,7 +123,7 @@ fn add(audit: &mut Audit, book: &Book, room: &Room, siblings: &[&Room]) {
         .map(|f| Guess {
             room: n,
             what: format!("floor at {}", f.at),
-            needs: "always".into(),
+            needs: ALWAYS.into(),
             why: f.why.clone(),
         });
     audit
