@@ -398,12 +398,15 @@ impl Graph {
         assert!(self.words <= MAX_WORDS, "{} words", self.words);
         let index = self.index();
         let spends = self.spends(Words::MAX, keys);
+        let reached: HashMap<Open, Vec<bool>> = (spends.keys())
+            .map(|&open| (open, self.reach(Words::MAX, open)))
+            .collect();
         // The sets he can end on with each count of keys: out of keys, or
         // out of doors he can reach.
         let mut ends: Vec<Vec<Open>> = vec![Vec::new(); keys as usize + 1];
         for &open in spends.keys() {
             let spent = open.count_ones();
-            match self.stuck(Words::MAX, open) {
+            match self.touched(&reached[&open]) & !open == 0 {
                 true => (spent..=keys).for_each(|k| ends[k as usize].push(open)),
                 false => ends[spent as usize].push(open),
             }
@@ -444,7 +447,7 @@ impl Graph {
                 }
                 let fewest = pairs.iter().map(|q| q.keys).min();
                 let worst = fewest.filter(|&k| k > 0).and_then(|k| {
-                    let lost = |o: &&Open| !self.reach(Words::MAX, **o)[p];
+                    let lost = |o: &&Open| !reached[*o][p];
                     let open = ends[k as usize - 1].iter().find(lost)?;
                     Some(Self::order(&spends, *open))
                 });
