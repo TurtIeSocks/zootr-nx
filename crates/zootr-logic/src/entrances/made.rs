@@ -8,7 +8,7 @@
 //! arrival on its own side: its area, its door, its two anchors, its
 //! arrival point and the logic group tying them together.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::Byml;
 
 use super::{BLOCK, Block, DOOR_ACTOR, referring};
@@ -335,6 +335,12 @@ pub(super) fn booting(like: &Block, event: &str) -> Block {
 /// Puts `ways`' zones in the static map `root`, from Banc `rel`.
 pub(super) fn place(rel: &str, root: &mut Byml, ways: &[Way]) -> Result<()> {
     for way in ways {
+        // A piece each: two, and the warp circle takes the second.
+        ensure!(
+            way.areas.len() + usize::from(way.circle) <= 2,
+            "{rel}: {} has more areas than a way holds",
+            way.name
+        );
         let (actors, group) = way.zone();
         let map = root.as_mut_map()?;
         for (key, more) in [("Actors", actors), (field::AI_GROUPS.get(), vec![group])] {
@@ -373,4 +379,36 @@ pub(super) fn arrive(root: &mut Byml, map: &str, name: &str, at: Byml, turn: Bym
     keys.insert(start_pos::ROT.into(), turn);
     spots.insert(name.into(), spot);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_way_with_more_areas_than_pieces_is_refused() {
+        needs_names!();
+        let doorway = Doorway {
+            at: [0.0; 3],
+            way: [0.0, 1.0],
+            wide: 1.0,
+            zones: [[0.0, 1.0]; 2],
+            lands: [1.0; 2],
+            floors: [None; 2],
+        };
+        let way = Way {
+            doorway: &doorway,
+            side: Side::Near,
+            name: "Fake",
+            block: Default::default(),
+            hash: 1,
+            module: String::new(),
+            areas: vec![("fake-slot", [0.0, 1.0]); 2],
+            circle: true,
+            event: "Fake",
+        };
+        let mut root = Byml::from_iter([("Actors", Byml::Array(vec![]))]);
+        let err = place("Fake", &mut root, &[way]).unwrap_err();
+        assert!(err.to_string().contains("more areas"), "{err:#}");
+    }
 }
