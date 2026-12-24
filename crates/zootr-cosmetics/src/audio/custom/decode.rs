@@ -183,8 +183,8 @@ pub(super) fn rate(rate: Option<u32>) -> Result<u32> {
     Ok(rate)
 }
 
-fn open(bytes: &[u8], ext: &str) -> Result<Box<dyn FormatReader>> {
-    let source = MediaSourceStream::new(Box::new(Cursor::new(bytes.to_vec())), Default::default());
+fn open<'a>(bytes: &'a [u8], ext: &str) -> Result<Box<dyn FormatReader + 'a>> {
+    let source = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
     let mut hint = Hint::new();
     hint.with_extension(ext);
     Ok(symphonia::default::get_probe().probe(

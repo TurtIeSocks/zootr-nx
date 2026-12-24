@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
+use std::sync::{LazyLock, Mutex};
 
 use anyhow::{Context, Result, bail, ensure};
 use roxmltree::{Document, Node};
@@ -19,7 +20,7 @@ use sha2::{Digest, Sha256};
 
 use super::decode::{self, Loop, Pcm};
 use super::sequence::{self, FONTS};
-use super::{LARGEST, MOST_SONGS};
+use super::{Kept, LARGEST, MOST_SONGS, kept};
 use crate::audio::n64::Sequence;
 
 /// A pack's extension.
@@ -83,6 +84,18 @@ pub struct Part {
 /// The songs in the pack at `file`, each by its sequence's name, or why
 /// it's left out.
 pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
+    type Read = Vec<(String, Result<Track, String>)>;
+    static PACKS: Kept<Read> = LazyLock::new(Mutex::default);
+    let read = kept(&PACKS, file, 0.0, || {
+        let told = |(name, t): (String, Result<Track>)| (name, t.map_err(|e| format!("{e:#}")));
+        Ok(read_tracks(file)?.into_iter().map(told).collect())
+    })?;
+    let back = |(name, t): (String, Result<Track, String>)| (name, t.map_err(anyhow::Error::msg));
+    Ok(read.into_iter().map(back).collect())
+}
+
+/// [`tracks`], read from the file.
+fn read_tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
     let mut pack = Pack::open(file)?;
     let by_crc: HashMap<u64, String> = (pack.names.iter())
         .map(|name| (crc64(name.as_bytes()), name.clone()))
