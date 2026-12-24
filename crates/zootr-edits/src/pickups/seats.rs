@@ -112,10 +112,10 @@ mod tests {
     use super::*;
     use crate::checks::{GYAML, TRANSLATE, str_field};
     use crate::game::dev_dump;
-    use crate::gamedata::GameData;
     use crate::known::{actor, item};
     use crate::picked;
     use crate::pickups::steps::Steps;
+    use crate::pickups::steps::tests::in_map;
     use crate::progressive::Lines;
     use crate::settings::{NewGame, Setting, Words};
     use crate::world::presence_of;
@@ -134,26 +134,9 @@ mod tests {
     /// The boulder placed as `hash`, dealt `drops`, with every edit the
     /// seed makes to its map: the map, and the hook's spots in it.
     fn placed(hash: u64, drops: &HashMap<u64, Drop>, lines: Lines) -> (Byml, Vec<Spot>, Steps) {
-        let romfs = dev_dump().unwrap();
-        let gd = GameData::load(&romfs).unwrap();
-        let checks: Vec<ItemCheck> = (BOULDERS.checks(&romfs).unwrap().into_iter())
-            .filter(|c| c.hash == hash)
-            .collect();
-        let holders = picked::holders(&checks, drops);
-        let steps = Steps::new(&checks, drops, lines, &holders, &gd, &HashMap::new()).unwrap();
-        let seats = Seats::new(&checks, drops, lines);
-        let mut doc = checks::load_banc(&romfs, &checks[0].file).unwrap();
-        picked::place(&mut doc.root, &holders).unwrap();
-        assert!(seats.place(&mut doc.root).unwrap());
-        steps.place(&mut doc.root).unwrap();
-        let mut fields: Vec<String> = (moved(&checks, drops, lines).iter())
-            .map(|m| format!("{}.{}={}", m.hash, m.field, m.actor))
-            .collect();
-        fields.push(no_drop(hash));
-        checks::set_fields(&mut doc.root, &fields).unwrap();
-        let copies = [steps.copies.as_slice(), &seats.pairs].concat();
-        let spots = picked::spots("FakeHill_Child", &doc.root, &holders, &copies).unwrap();
-        (doc.root, spots, steps)
+        let field = Some(no_drop(hash));
+        let (steps, root, spots) = in_map(&BOULDERS, hash, drops, lines, &HashMap::new(), field);
+        (root, spots, steps)
     }
 
     /// The one placement `hash` in `root`.
