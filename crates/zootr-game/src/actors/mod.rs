@@ -13,7 +13,7 @@ use crate::known::{ItemName, Name, field};
 mod clone;
 mod tables;
 
-pub use clone::{Added, clone_pack, write_clone};
+pub use clone::{Added, CopyFile, clone_pack, write_clone};
 pub use tables::{PLAIN_DEAL, insert, number, row_id, runs, target};
 pub use tables::{Tables, row};
 

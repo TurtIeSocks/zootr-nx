@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{POUCH, TABLE, Tables, clone_pack, doc, path_of, write_clone};
+use crate::actors::{CopyFile, POUCH, TABLE, Tables, clone_pack, doc, path_of, write_clone};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::known::{ItemName, Name, field, item, ours};
@@ -91,14 +91,13 @@ fn model() -> String {
 /// guide. It keeps the Goron Bracelet's deal (`GoronGauntlet`), which
 /// puts it on a child's wrist when he gets it. The deal raises no grade:
 /// that's the table's.
-fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {
+fn files(template: &ActorPack, model: &str) -> Result<Vec<CopyFile>> {
     let mut files = copied(template, BRACELET, model)?;
     without_component(&mut files, TABLE)?;
     let pouch_at = path_of(template, POUCH)?;
     let pouch_at = crate::actors::renamed(&pouch_at, BRACELET);
-    let (_, pouch, _) = (files.iter_mut())
-        .find(|(at, ..)| *at == pouch_at)
-        .context("no pouch content")?;
+    let file = files.iter_mut().find(|f| f.path == pouch_at);
+    let pouch = &mut file.context("no pouch content")?.doc;
     let mut map = pouch.root.as_map()?.clone();
     map.insert(field::IS_OPEN_ACTION_GUIDE.get().into(), Byml::Bool(false));
     map.remove(field::ACTION_GUIDE_TYPE.get());

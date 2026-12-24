@@ -12,7 +12,9 @@ use roead::sarc::{Sarc, SarcWriter};
 
 use super::marked;
 use super::paint::GOLD;
-use crate::actors::{Tables, actor_path, doc, path_of, raw, renamed, with_ref, write_clone};
+use crate::actors::{
+    CopyFile, Tables, actor_path, doc, path_of, raw, renamed, with_ref, write_clone,
+};
 use crate::known::{FOLIAGE_PACK, Name, field};
 use crate::rsdb::Tags;
 
@@ -50,8 +52,16 @@ pub(super) fn write(
         &template,
         &name,
         [
-            (actor_path(&name), doc(actor, &actor_doc), actor_like),
-            (foliage_at, doc(foliage, &foliage_doc), foliage_like),
+            CopyFile {
+                path: actor_path(&name),
+                doc: doc(actor, &actor_doc),
+                like: actor_like,
+            },
+            CopyFile {
+                path: foliage_at,
+                doc: doc(foliage, &foliage_doc),
+                like: foliage_like,
+            },
         ],
     )?;
     tables.copy(&name, host)?;

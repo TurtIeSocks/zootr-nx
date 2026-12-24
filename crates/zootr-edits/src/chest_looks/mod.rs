@@ -315,8 +315,9 @@ fn paint_all(romfs: &Romfs) -> Result<Vec<Added>> {
         let template = ActorPack::load(romfs, host)?;
         for look in Look::all() {
             let [name, project, fmdb] = host_copy(host, model, look)?;
-            let [actor, (at, info, like)] = pointed_at(&template, &name, &project, &fmdb)?;
-            let inside = [actor, (at, still(info)?, like)];
+            let [actor, mut info] = pointed_at(&template, &name, &project, &fmdb)?;
+            info.doc = still(info.doc)?;
+            let inside = [actor, info];
             files.push(Added::clone_of(&template, &name, inside)?);
         }
     }

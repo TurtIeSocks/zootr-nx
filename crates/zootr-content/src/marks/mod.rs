@@ -18,7 +18,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, rename, repaint, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{Tables, write_clone};
+use crate::actors::{CopyFile, Tables, write_clone};
 use crate::checks::{self, GYAML};
 use crate::copies::{lettered, pointed_at};
 use crate::known::{ActorName, Name, actor, field, texture};
@@ -527,17 +527,15 @@ fn copy_files(
     template: &ActorPack,
     model: &Model,
     dealt: &std::collections::BTreeSet<String>,
-) -> Result<Vec<(String, BymlDoc, String)>> {
+) -> Result<Vec<CopyFile>> {
     let name = marked(&template.name)?;
     let project = marked(model.project)?;
-    let [actor, (at, info, like)] = pointed_at(template, &name, &project, &marked(model.fmdb)?)?;
-    let info = if model.colored {
-        colored_by(info, model.project, &project)?
-    } else {
-        info
-    };
+    let [actor, mut info] = pointed_at(template, &name, &project, &marked(model.fmdb)?)?;
+    if model.colored {
+        info.doc = colored_by(info.doc, model.project, &project)?;
+    }
     let (actor, drops) = lifted::own_drops(template, &name, actor, dealt)?;
-    Ok([actor, (at, info, like)].into_iter().chain(drops).collect())
+    Ok([actor, info].into_iter().chain(drops).collect())
 }
 
 /// `model`'s marked copy, naming its marked albedos, and its color
@@ -826,8 +824,8 @@ mod tests {
         }
         let host = ActorPack::load(&romfs, actor::ENEMY_FLYING_POT_ICE_CAVERN).unwrap();
         let project = marked(FLYING_POT.project).unwrap();
-        let [_, (_, info, _)] = pointed_at(&host, "Enemy_FakePot", &project, &project).unwrap();
-        let info = colored_by(info, FLYING_POT.project, &project).unwrap();
+        let [_, info] = pointed_at(&host, "Enemy_FakePot", &project, &project).unwrap();
+        let info = colored_by(info.doc, FLYING_POT.project, &project).unwrap();
         let anims = &info.root.as_map().unwrap()[field::MODEL_VARIATION_ANIMS.get()];
         let fmab = anims.as_array().unwrap()[0].as_map().unwrap()[field::FMAB.get()].clone();
         let Byml::String(fmab) = fmab else {

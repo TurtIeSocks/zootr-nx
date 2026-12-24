@@ -21,7 +21,7 @@ use zootr_hook::Spot;
 use super::look::{self, Host};
 use super::{Fish, VANILLA};
 use crate::actors::{
-    TABLE, Tables, component, doc, path_of, raw, renamed, resolved, with_ref, write_clone,
+    CopyFile, TABLE, Tables, component, doc, path_of, raw, renamed, resolved, with_ref, write_clone,
 };
 use crate::checks::{self, Drop, GYAML, TRANSLATE, actors_mut, copy_hash, hash_of, triple};
 use crate::gamedata::Op;
@@ -306,11 +306,12 @@ impl Display {
                 builder.add(&path, &bytes, &like)?;
             }
             let (project, model) = (c.host.model.get(), c.host.look_name(c.look)?);
-            let mut files =
-                crate::copies::pointed_at(template, &c.actor, project, &model)?.to_vec();
+            let mut files = Vec::from(crate::copies::pointed_at(
+                template, &c.actor, project, &model,
+            )?);
             if let Some([table, assign]) = unbottled(template, &c.actor)? {
-                let actor = &mut files[0].1;
-                actor.root = Byml::Map(with_ref(actor.root.as_map()?, TABLE, &table.0)?);
+                let actor = &mut files[0].doc;
+                actor.root = Byml::Map(with_ref(actor.root.as_map()?, TABLE, &table.path)?);
                 files.extend([table, assign]);
             }
             write_clone(builder, template, &c.actor, files)?;
@@ -324,7 +325,7 @@ impl Display {
 /// Clone `name`'s own parameter table and assignable item param, when
 /// `template`'s lets Link bottle it: refusing the bottle, since a clone shows
 /// another item than the one a bottle would hold.
-fn unbottled(template: &ActorPack, name: &str) -> Result<Option<[(String, BymlDoc, String); 2]>> {
+fn unbottled(template: &ActorPack, name: &str) -> Result<Option<[CopyFile; 2]>> {
     let table_like = path_of(template, TABLE)?;
     let table_doc = BymlDoc::parse(&raw(template, &table_like)?)?;
     let Some(assign) = component(&resolved(template, &table_like)?, ASSIGNABLE_ITEM_PARAM) else {
@@ -339,13 +340,21 @@ fn unbottled(template: &ActorPack, name: &str) -> Result<Option<[(String, BymlDo
     let assign_doc = BymlDoc::parse(&raw(template, &like)?)?;
     let mut own = assign_doc.root.as_map()?.clone();
     own.insert(IS_POSSIBLE_TO_BOTTLE.get().into(), Byml::Bool(false));
-    let assign = (renamed(&like, name), doc(own, &assign_doc), like);
-    let table = with_ref(table_doc.root.as_map()?, ASSIGNABLE_ITEM_PARAM, &assign.0)?;
-    let table = (
-        renamed(&table_like, name),
-        doc(table, &table_doc),
-        table_like,
-    );
+    let assign = CopyFile {
+        path: renamed(&like, name),
+        doc: doc(own, &assign_doc),
+        like,
+    };
+    let table = with_ref(
+        table_doc.root.as_map()?,
+        ASSIGNABLE_ITEM_PARAM,
+        &assign.path,
+    )?;
+    let table = CopyFile {
+        path: renamed(&table_like, name),
+        doc: doc(table, &table_doc),
+        like: table_like,
+    };
     Ok(Some([table, assign]))
 }
 
@@ -472,8 +481,9 @@ mod tests {
     fn a_fairy_clone_refuses_the_bottle() {
         let Some(romfs) = dev_dump() else { return };
         let fairy = ActorPack::load(&romfs, item::OBJ_FAIRY).unwrap();
-        let [(table_at, table, _), (assign_at, assign, _)] =
-            unbottled(&fairy, "FakeFairy_Rando").unwrap().unwrap();
+        let [table, assign] = unbottled(&fairy, "FakeFairy_Rando").unwrap().unwrap();
+        let (table_at, assign_at) = (table.path, assign.path);
+        let (table, assign) = (table.doc, assign.doc);
         assert!(table_at.contains("FakeFairy_Rando") && assign_at.contains("FakeFairy_Rando"));
         assert_eq!(
             component(table.root.as_map().unwrap(), ASSIGNABLE_ITEM_PARAM).map(|r| pack_path(&r)),

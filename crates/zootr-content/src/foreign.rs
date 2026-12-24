@@ -15,8 +15,8 @@ use ounce_formats::{BymlDoc, set_param};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::actors::{
-    POUCH, POUCH_ACTOR, Tables, actor_path, doc, path_of, pouch_actor, raw, renamed, resolved,
-    with_ref,
+    CopyFile, POUCH, POUCH_ACTOR, Tables, actor_path, doc, path_of, pouch_actor, raw, renamed,
+    resolved, with_ref,
 };
 use crate::copies::{MADE, TEXT_PARTS, pointed};
 use crate::ice_traps;
@@ -364,8 +364,8 @@ impl<'a> Built<'a> {
         let actor_like = actor_path(&shown.name);
         let (actor_doc, info) = match copied.model {
             Some(model) => {
-                let [(_, actor, _), info] = pointed(&shown, name, model)?;
-                (actor, Some(info))
+                let [actor, info] = pointed(&shown, name, model)?;
+                (actor.doc, Some(info))
             }
             None => (BymlDoc::parse(&raw(&shown, &actor_like)?)?, None),
         };
@@ -379,7 +379,8 @@ impl<'a> Built<'a> {
             ),
             NewFile::new(pouch_at, &doc(pouch, &pouch_doc), pouch_like, Source::Key),
         ];
-        files.extend(info.map(|(path, info, like)| NewFile::new(path, &info, like, Source::Shown)));
+        let shown_file = |f: CopyFile| NewFile::new(f.path, &f.doc, f.like, Source::Shown);
+        files.extend(info.map(shown_file));
         Ok(Self {
             copied,
             shown,

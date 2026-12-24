@@ -9,7 +9,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Credit;
 
 use crate::actors::{
-    ANIMATION, MODEL, POUCH, POUCH_ACTOR, Tables, actor_path, clone_pack, doc, path_of,
+    ANIMATION, CopyFile, MODEL, POUCH, POUCH_ACTOR, Tables, actor_path, clone_pack, doc, path_of,
     pouch_actor, raw, renamed, resolved, with_ref, write_clone,
 };
 use crate::known::{ItemName, Name, field, item};
@@ -208,12 +208,8 @@ pub fn copy_showing(
 
 /// `name`'s ActorParam and ModelInfo as `template`'s, the ModelInfo a file
 /// of its own naming `model`, since packs sharing a file share whichever
-/// loaded first. Each is `(path, doc, the template file it copies)`.
-pub fn pointed(
-    template: &ActorPack,
-    name: &str,
-    model: &str,
-) -> Result<[(String, BymlDoc, String); 2]> {
+/// loaded first.
+pub fn pointed(template: &ActorPack, name: &str, model: &str) -> Result<[CopyFile; 2]> {
     pointed_at(template, name, model, model)
 }
 
@@ -223,12 +219,17 @@ pub fn pointed_at(
     name: &str,
     project: &str,
     fmdb: &str,
-) -> Result<[(String, BymlDoc, String); 2]> {
+) -> Result<[CopyFile; 2]> {
     let actor_like = actor_path(&template.name);
     let info = model_info(template, name, project, fmdb)?;
     let actor_doc = BymlDoc::parse(&raw(template, &actor_like)?)?;
-    let actor = with_ref(actor_doc.root.as_map()?, MODEL, &info.0)?;
-    Ok([(actor_path(name), doc(actor, &actor_doc), actor_like), info])
+    let actor = with_ref(actor_doc.root.as_map()?, MODEL, &info.path)?;
+    let actor = CopyFile {
+        path: actor_path(name),
+        doc: doc(actor, &actor_doc),
+        like: actor_like,
+    };
+    Ok([actor, info])
 }
 
 /// Names `fmdb` in model project `project` in the ModelInfo `info`.
@@ -241,32 +242,26 @@ pub fn name_model(info: &mut BymlMap, project: &str, fmdb: &str) {
 }
 
 /// `name`'s own ModelInfo: `template`'s, naming `fmdb` in model project
-/// `project`, as `(path, doc, the template file it copies)`.
-pub fn model_info(
-    template: &ActorPack,
-    name: &str,
-    project: &str,
-    fmdb: &str,
-) -> Result<(String, BymlDoc, String)> {
+/// `project`.
+pub fn model_info(template: &ActorPack, name: &str, project: &str, fmdb: &str) -> Result<CopyFile> {
     let info_like = path_of(template, MODEL)?;
     let info_doc = BymlDoc::parse(&raw(template, &info_like)?)?;
     let mut info = info_doc.root.as_map()?.clone();
     name_model(&mut info, project, fmdb);
-    Ok((renamed(&info_like, name), doc(info, &info_doc), info_like))
+    Ok(CopyFile {
+        path: renamed(&info_like, name),
+        doc: doc(info, &info_doc),
+        like: info_like,
+    })
 }
 
 /// [`pointed_at`] showing `shows`, and with its `poses`, an AnimationParam
 /// of the copy's own: `template`'s, playing their archives. The actor
 /// comes first.
-fn pointed_showing(
-    template: &ActorPack,
-    name: &str,
-    shows: &Shows,
-) -> Result<Vec<(String, BymlDoc, String)>> {
-    let [(actor_at, actor, actor_like), info] =
-        pointed_at(template, name, &shows.project, &shows.fmdb)?;
+fn pointed_showing(template: &ActorPack, name: &str, shows: &Shows) -> Result<Vec<CopyFile>> {
+    let [mut actor, info] = pointed_at(template, name, &shows.project, &shows.fmdb)?;
     let Some(poses) = shows.poses else {
-        return Ok(vec![(actor_at, actor, actor_like), info]);
+        return Ok(vec![actor, info]);
     };
     let anim_like = path_of(template, ANIMATION)?;
     let anim_at = renamed(&anim_like, name);
@@ -276,40 +271,38 @@ fn pointed_showing(
     let archives = (theirs.get(field::ANIMATION_RESOURCES.get()))
         .with_context(|| format!("{} plays no archives", poses.name))?;
     anim.insert(field::ANIMATION_RESOURCES.get().into(), archives.clone());
-    let actor = doc(with_ref(actor.root.as_map()?, ANIMATION, &anim_at)?, &actor);
-    Ok(vec![
-        (actor_at, actor, actor_like),
-        info,
-        (anim_at, doc(anim, &anim_doc), anim_like),
-    ])
+    let posed = with_ref(actor.doc.root.as_map()?, ANIMATION, &anim_at)?;
+    actor.doc = doc(posed, &actor.doc);
+    let anim = CopyFile {
+        path: anim_at,
+        doc: doc(anim, &anim_doc),
+        like: anim_like,
+    };
+    Ok(vec![actor, info, anim])
 }
 
 /// A copy's files: `template`'s actor showing `model`, as [`pointed`], and
 /// its own pouch content naming the copy. Left naming the template, the
 /// pouch would hand over the game's key from any holder that resolves it.
-pub fn copied(
-    template: &ActorPack,
-    name: &str,
-    model: &str,
-) -> Result<Vec<(String, BymlDoc, String)>> {
+pub fn copied(template: &ActorPack, name: &str, model: &str) -> Result<Vec<CopyFile>> {
     copied_showing(template, name, &Shows::own(template, model))
 }
 
 /// [`copied`] showing `shows`.
-pub fn copied_showing(
-    template: &ActorPack,
-    name: &str,
-    shows: &Shows,
-) -> Result<Vec<(String, BymlDoc, String)>> {
+pub fn copied_showing(template: &ActorPack, name: &str, shows: &Shows) -> Result<Vec<CopyFile>> {
     let mut files = pointed_showing(template, name, shows)?;
     let pouch_like = path_of(template, POUCH)?;
     let pouch_at = renamed(&pouch_like, name);
     let pouch_doc = BymlDoc::parse(&raw(template, &pouch_like)?)?;
     let mut pouch = resolved(template, &pouch_like)?;
     pouch.insert(POUCH_ACTOR.get().into(), pouch_actor(name));
-    let (_, actor, _) = &mut files[0];
+    let actor = &mut files[0].doc;
     *actor = doc(with_ref(actor.root.as_map()?, POUCH, &pouch_at)?, actor);
-    files.push((pouch_at, doc(pouch, &pouch_doc), pouch_like));
+    files.push(CopyFile {
+        path: pouch_at,
+        doc: doc(pouch, &pouch_doc),
+        like: pouch_like,
+    });
     Ok(files)
 }
 

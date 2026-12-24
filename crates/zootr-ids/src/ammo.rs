@@ -8,7 +8,7 @@ use ounce_formats::BymlDoc;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{AMMO_COPY, IF};
 
-use crate::actors::{Tables, actor_path, raw, write_clone};
+use crate::actors::{CopyFile, Tables, actor_path, raw, write_clone};
 use crate::checks::Swap;
 use crate::gamedata::Op;
 use crate::known::ours::name::{BOMBCHU_BAG_SMALL, MAGIC_METER as METER};
@@ -215,12 +215,12 @@ pub fn write(
     let like = actor_path(&template.name);
     for copy in copies {
         let param = BymlDoc::parse(&raw(&template, &like)?)?;
-        write_clone(
-            builder,
-            &template,
-            copy,
-            [(actor_path(copy), param, like.clone())],
-        )?;
+        let file = CopyFile {
+            path: actor_path(copy),
+            doc: param,
+            like: like.clone(),
+        };
+        write_clone(builder, &template, copy, [file])?;
         tables.copy_item(copy, &ItemName::of(&template.name))?;
     }
     Ok(())

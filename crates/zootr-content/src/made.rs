@@ -5,10 +5,10 @@
 use std::ops::Deref;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Texture, redraw};
+use ounce_formats::{Byml, BymlMap, Fields, Texture, redraw};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{COMPONENTS, Tables, components, doc};
+use crate::actors::{COMPONENTS, CopyFile, Tables, components, doc};
 use crate::foreign::Foreign;
 use crate::keys::KeyModes;
 use crate::known::{ItemName, Name};
@@ -250,11 +250,8 @@ pub(crate) fn caption(name: &ItemName, like: &ItemName, says: &str) -> CopyLine 
 
 /// Takes `component` off the actor of `files`, the files of a copy of
 /// another item's actor.
-pub(crate) fn without_component(
-    files: &mut [(String, BymlDoc, String)],
-    component: &Name,
-) -> Result<()> {
-    let (_, actor, _) = files.first_mut().context("no actor")?;
+pub(crate) fn without_component(files: &mut [CopyFile], component: &Name) -> Result<()> {
+    let actor = &mut files.first_mut().context("no actor")?.doc;
     let mut param = actor.root.as_map()?.clone();
     let mut refs = components(&param)?;
     ensure!(refs.remove(component.get()).is_some(), "no {component}");

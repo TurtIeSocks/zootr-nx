@@ -14,8 +14,8 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_ids::prices::CAPS;
 
 use crate::actors::{
-    COMPONENTS, TABLE, Tables, clone_pack, component, components, doc, path_of, raw, reference,
-    renamed, with_ref, write_clone,
+    COMPONENTS, CopyFile, TABLE, Tables, clone_pack, component, components, doc, path_of, raw,
+    reference, renamed, with_ref, write_clone,
 };
 use crate::copies::{self, Shows};
 use crate::flows::{self, Rewrites};
@@ -93,7 +93,7 @@ fn shows() -> Shows<'static> {
 /// The copy's files over the Adult's Wallet's pack: its own actor, model
 /// info and pouch content, as [`copies::copied_showing`] makes them, and a
 /// GameParameterTable naming an expansion of its own that holds 200.
-fn files(medium: &ActorPack) -> Result<Vec<(String, BymlDoc, String)>> {
+fn files(medium: &ActorPack) -> Result<Vec<CopyFile>> {
     let mut files = copies::copied_showing(medium, WALLET, &shows())?;
     let parse = |at: &str| -> Result<(BymlDoc, BymlMap)> {
         let d = BymlDoc::parse(&raw(medium, at)?)?;
@@ -113,11 +113,19 @@ fn files(medium: &ActorPack) -> Result<Vec<(String, BymlDoc, String)>> {
     );
     table.insert(COMPONENTS.into(), Byml::Map(refs));
     let table_at = renamed(&table_like, WALLET);
-    let (_, actor, _) = files.first_mut().context("no actor")?;
+    let actor = &mut files.first_mut().context("no actor")?.doc;
     *actor = doc(with_ref(actor.root.as_map()?, TABLE, &table_at)?, actor);
     files.extend([
-        (cap_at, doc(cap, &cap_doc), cap_like),
-        (table_at, doc(table, &table_doc), table_like),
+        CopyFile {
+            path: cap_at,
+            doc: doc(cap, &cap_doc),
+            like: cap_like,
+        },
+        CopyFile {
+            path: table_at,
+            doc: doc(table, &table_doc),
+            like: table_like,
+        },
     ]);
     Ok(files)
 }

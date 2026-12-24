@@ -10,7 +10,7 @@ use ounce_formats::{Byml, BymlDoc, Fields, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, pack_path};
 
 use crate::actors::{
-    MODEL, TABLE, actor_path, component, doc, path_of, raw, with_ref, write_clone,
+    CopyFile, MODEL, TABLE, actor_path, component, doc, path_of, raw, with_ref, write_clone,
 };
 use crate::copies::model_info;
 use crate::flows;
@@ -69,18 +69,28 @@ pub(crate) fn clone(
     replace.insert((&**EVENT_NAME).into(), Byml::String(event.into()));
 
     let mut files = vec![
-        (new_table, doc(table, &table_doc), template_table),
-        (new_replace, doc(replace, &replace_doc), template_replace),
+        CopyFile {
+            path: new_table,
+            doc: doc(table, &table_doc),
+            like: template_table,
+        },
+        CopyFile {
+            path: new_replace,
+            doc: doc(replace, &replace_doc),
+            like: template_replace,
+        },
     ];
     if let Some((project, fmdb)) = model {
         let info = model_info(template, name, project, fmdb)?;
-        actor = with_ref(&actor, MODEL, &info.0)?;
+        actor = with_ref(&actor, MODEL, &info.path)?;
         files.push(info);
     }
-    files.insert(
-        0,
-        (actor_path(name), doc(actor, &actor_doc), template_actor),
-    );
+    let actor = CopyFile {
+        path: actor_path(name),
+        doc: doc(actor, &actor_doc),
+        like: template_actor,
+    };
+    files.insert(0, actor);
     write_clone(builder, template, name, files)
 }
 

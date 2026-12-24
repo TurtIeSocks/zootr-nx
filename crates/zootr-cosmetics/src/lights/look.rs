@@ -212,9 +212,13 @@ impl Furnace {
         let name = actor(n);
         builder.add(&paths::model_file(PROJECT, &name), &model.data, &self.file)?;
         let mut files = pointed_at(&self.pack, &name, PROJECT, &name)?;
-        let (path, param, _) = &mut files[0];
-        ensure!(*path == actor_path(&name), "{path} isn't the actor's own");
-        without_physics(param)?;
+        let own = &mut files[0];
+        ensure!(
+            own.path == actor_path(&name),
+            "{} isn't the actor's own",
+            own.path
+        );
+        without_physics(&mut own.doc)?;
         write_clone(builder, &self.pack, &name, files)
     }
 }

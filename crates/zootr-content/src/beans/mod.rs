@@ -7,7 +7,9 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Fields, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{self, Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
+use crate::actors::{
+    self, CopyFile, Tables, actor_path, clone_pack, pouch_actor, raw, write_clone,
+};
 use crate::copies::TEXT_PARTS;
 use crate::gamedata::got_key;
 use crate::gamedata::{self, GameData};
@@ -61,15 +63,17 @@ fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     clone_pack(&template, PACK_ACTOR, files).map(Some)
 }
 
-/// A cloned file: its path, its doc, and the template file it copies.
-type File = (String, BymlDoc, String);
-
 /// The bean's pack and its ActorParam, renamed the pack's.
-fn files(romfs: &Romfs) -> Result<(ActorPack, [File; 1])> {
+fn files(romfs: &Romfs) -> Result<(ActorPack, [CopyFile; 1])> {
     let template = ActorPack::load(romfs, item::MAGIC_BEAN.get())?;
     let like = actor_path(&template.name);
     let param = BymlDoc::parse(&raw(&template, &like)?)?;
-    Ok((template, [(actor_path(PACK_ACTOR), param, like)]))
+    let file = CopyFile {
+        path: actor_path(PACK_ACTOR),
+        doc: param,
+        like,
+    };
+    Ok((template, [file]))
 }
 
 /// Writes the pack, and its rows: the bean's, but a bundle's pouch row.

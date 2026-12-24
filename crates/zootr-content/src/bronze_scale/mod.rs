@@ -5,10 +5,10 @@
 //! `swim`), and he dives no deeper than he does with no scale.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, top_level};
+use ounce_formats::{Byml, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{TABLE, Tables, clone_pack, write_clone};
+use crate::actors::{CopyFile, TABLE, Tables, clone_pack, write_clone};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::known::{ItemName, Name, field, item, ours};
@@ -91,7 +91,7 @@ fn model() -> String {
 
 /// The copy's files: the Silver Scale's, as [`copied`] makes them, with
 /// no GameParameterTable (its dive depth).
-fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {
+fn files(template: &ActorPack, model: &str) -> Result<Vec<CopyFile>> {
     let mut files = copied(template, SCALE, model)?;
     without_component(&mut files, TABLE)?;
     Ok(files)
@@ -163,6 +163,7 @@ mod tests {
     use super::*;
     use crate::actors::path_of;
     use crate::copies::MADE;
+    use ounce_formats::BymlDoc;
     use ounce_formats::Fields;
 
     #[test]

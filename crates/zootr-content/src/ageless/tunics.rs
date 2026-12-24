@@ -12,7 +12,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{CHILD_ARMOR, CHILD_GEAR, child_armor};
 
 use super::files::{CLOTH, GREEN, MODEL, VEST};
-use crate::actors::{Tables, actor_path, raw, write_clone};
+use crate::actors::{CopyFile, Tables, actor_path, raw, write_clone};
 use crate::copies::pointed_at;
 use crate::known::{ItemName, Name, actor, field, item};
 use crate::paint::{self, Band, Color};
@@ -120,7 +120,8 @@ pub fn write(
     let template = ActorPack::load(romfs, item::ARMOR_ADULT_NORMAL)?;
     let like = actor_path(&template.name);
     let doc = BymlDoc::parse(&raw(&template, &like)?)?;
-    write_clone(builder, &template, &name, [(actor_path(&name), doc, like)])?;
+    let path = actor_path(&name);
+    write_clone(builder, &template, &name, [CopyFile { path, doc, like }])?;
     // His Kokiri row's deal keeps the pouch from equipping it, so nothing
     // took a tunic off: the adult's Kokiri deal equips it, and the hook
     // makes his empty armor for it.
