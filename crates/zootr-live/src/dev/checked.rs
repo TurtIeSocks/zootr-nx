@@ -1,7 +1,7 @@
 //! `zootr dev checked`: whether the running game has a placement's check
 //! marked.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 
 use anyhow::Result;
@@ -61,18 +61,35 @@ impl<M: live::Memory> Dev<M> {
             Some(report) => report?.spots,
             None => Vec::new(),
         };
+        let flags: Vec<_> = (hashes.iter())
+            .map(|&hash| ledger::seed_flag(romfs, gd, &spots, hash))
+            .collect();
+        let bools: Vec<u32> = (flags.iter())
+            .filter_map(|flag| match flag {
+                Ok(Some(Flag::Bool(h))) if gd.entry(*h).is_some() => Some(*h),
+                _ => None,
+            })
+            .collect();
         let game = self.game();
-        let checked = |hash| {
-            Ok(match ledger::seed_flag(romfs, gd, &spots, hash)? {
+        let read = live::held_bools(game, self.global(), &bools)?;
+        let on: HashMap<u32, Option<bool>> = bools.into_iter().zip(read).collect();
+        let keyed = (flags.iter()).any(|flag| matches!(flag, Ok(Some(Flag::Key(_)))));
+        let keys = match keyed {
+            true => live::keys(game, self.global())?,
+            false => BTreeSet::new(),
+        };
+        let checked = |flag| {
+            Ok(match flag {
                 None => Checked::NoFlag,
                 Some(Flag::Bool(h)) if gd.entry(h).is_none() => Checked::NotInSeed,
-                Some(Flag::Bool(h)) => {
-                    Checked::Is(live::read(game, gd, self.global(), h)? == "true")
-                }
-                Some(Flag::Key(k)) => Checked::Is(live::keys(game, self.global())?.contains(&k)),
+                Some(Flag::Bool(h)) => Checked::Is(on[&h].ok_or(live::Unheld(h))?),
+                Some(Flag::Key(k)) => Checked::Is(keys.contains(&k)),
             })
         };
-        Ok(hashes.iter().copied().map(checked).collect())
+        Ok(flags
+            .into_iter()
+            .map(|flag| flag.and_then(checked))
+            .collect())
     }
 
     /// Of `hashes`, those whose check is marked now. One that is no check

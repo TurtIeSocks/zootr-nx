@@ -482,7 +482,8 @@ pub use exps::{ExpOp, exp_ops, flags};
 pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported, never_attaches};
 // A name's hash is GameData's own: the crates below read it too.
 pub use lookup::{
-    Places, Unheld, bools, inline, locate, nonzero, read, read_as, set, value, value_with, write_as,
+    Places, Unheld, bools, held_bools, inline, locate, nonzero, read, read_as, set, value,
+    value_with, write_as,
 };
 pub use poll::{Baseline, Noise, Poll, texts, words};
 pub use setting::{Failed, Set, set_named};
