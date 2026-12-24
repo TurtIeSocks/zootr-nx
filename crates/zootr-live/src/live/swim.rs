@@ -13,6 +13,17 @@ use super::{Main, Memory};
 type RestartAt = Field<PlayerComponent, [f32; 3]>;
 type RestartYaw = Field<PlayerComponent, f32>;
 
+/// The water object at Link's controller.
+pub struct WaterAt {
+    pub at: u64,
+    /// The in-water byte: 1 in water.
+    pub inside: u8,
+    /// The object's valid bits.
+    pub valid: u16,
+    pub surface: f32,
+    pub depth: f32,
+}
+
 /// Link's swim state as the game holds it.
 pub struct Swim {
     pub actor: u64,
@@ -23,9 +34,8 @@ pub struct Swim {
     /// the one in use.
     pub slots: [([f32; 3], f32); 2],
     pub second: bool,
-    /// The water at his controller: its address, in-water byte, valid
-    /// bits, surface and depth. None with no water object.
-    pub water: Option<(u64, u8, u16, f32, f32)>,
+    /// None with no water object.
+    pub water: Option<WaterAt>,
     /// The controller, and how long it has been falling.
     pub controller: u64,
     pub falling: f32,
@@ -34,7 +44,7 @@ pub struct Swim {
 impl Swim {
     /// Whether the game has him in water.
     pub fn in_water(&self) -> bool {
-        self.water.is_some_and(|(_, is_in, ..)| is_in == 1)
+        self.water.as_ref().is_some_and(|w| w.inside == 1)
     }
 }
 
@@ -58,13 +68,13 @@ pub fn swim(mem: &impl Memory, main: Main) -> Result<Swim> {
     let water = mem.get(controller, Controller::WATER)?;
     let water = match water.is_null() {
         true => None,
-        false => Some((
-            water.addr(),
-            mem.get(water, Water::IN)?,
-            mem.get(water, Water::VALID)?,
-            mem.get(water, Water::SURFACE)?,
-            mem.get(water, Water::DEPTH)?,
-        )),
+        false => Some(WaterAt {
+            at: water.addr(),
+            inside: mem.get(water, Water::IN)?,
+            valid: mem.get(water, Water::VALID)?,
+            surface: mem.get(water, Water::SURFACE)?,
+            depth: mem.get(water, Water::DEPTH)?,
+        }),
     };
     Ok(Swim {
         actor: link.addr(),
@@ -105,10 +115,16 @@ impl fmt::Display for Swim {
             let addr = self.restart.within(restart_slot(i).0).addr();
             writeln!(f, "restart {i} at {addr:#x}: {} yaw {yaw:.3}{mark}", p(*at))?;
         }
-        match self.water {
-            Some((at, in_water, valid, surface, depth)) => write!(
+        match &self.water {
+            Some(WaterAt {
+                at,
+                inside,
+                valid,
+                surface,
+                depth,
+            }) => write!(
                 f,
-                "water {at:#x}: in {in_water} valid {valid:#x} surface {surface:.2} depth {depth:.2}"
+                "water {at:#x}: in {inside} valid {valid:#x} surface {surface:.2} depth {depth:.2}"
             ),
             None => write!(f, "water: none"),
         }
