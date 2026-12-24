@@ -209,6 +209,33 @@ mod tests {
         assert!(add_exps(&mut doc.root, &exps[..1]).is_err(), "added twice");
     }
 
+    /// Only a Bool that alone makes the whole program true implies it: not
+    /// one an `!` turns over further on, and one beside an `&&` it's no
+    /// part of still does.
+    #[test]
+    fn a_bool_implies_only_what_it_alone_makes_true() {
+        let Some(mut doc) = dump() else { return };
+        let (one, two) = (murmur3("ZootrFakeOne"), murmur3("ZootrFakeTwo"));
+        let exp = |name: &str, program: Vec<Op>| (name.to_owned(), program);
+        let exps = [
+            exp(
+                "ZootrNeither.1",
+                vec![Op::Bool(one), Op::Bool(two), Op::Or, Op::Not],
+            ),
+            exp(
+                "ZootrEither.1",
+                vec![Op::Bool(one), Op::Bool(two), Op::Bool(one), Op::And, Op::Or],
+            ),
+        ];
+        add_exps(&mut doc.root, &exps).unwrap();
+        let gd = GameData::parse(&doc.to_binary()).unwrap();
+        let implied = |exp: &str, name: &str| gd.implied_by(exp, name).unwrap();
+        assert!(!implied("ZootrNeither.1", "ZootrFakeOne"), "!(a || b)");
+        assert!(!implied("ZootrNeither.1", "ZootrFakeTwo"));
+        assert!(implied("ZootrEither.1", "ZootrFakeOne"), "a || (b && a)");
+        assert!(!implied("ZootrEither.1", "ZootrFakeTwo"));
+    }
+
     #[test]
     fn an_exp_reads_other_exps_and_ors() {
         let Some(romfs) = crate::game::dev_dump() else {
