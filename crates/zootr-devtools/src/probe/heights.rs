@@ -70,19 +70,14 @@ const WRITERS: [Writer; 4] = [
 /// first silver rupee and pouch (every puzzle's show alike) and another
 /// game's item.
 fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<ItemName>> {
-    // One folder a call: tests build the universe side by side.
-    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let name = format!("zootr-heights-made-{}-{call}", std::process::id());
-    let dir = std::env::temp_dir().join(name);
     // The builder writes beside the mod's folder until it finishes, which
     // this one never does: one folder holds both.
-    let mut builder = ModBuilder::new(romfs, &dir.join("mod"))?;
-    let wrote = WRITERS
-        .iter()
-        .try_for_each(|write| write(romfs, &mut builder, tables));
-    std::fs::remove_dir_all(&dir).ok();
-    wrote?;
+    zootr_seed::generate::throwaway(|dir| {
+        let mut builder = ModBuilder::new(romfs, &dir.join("mod"))?;
+        WRITERS
+            .iter()
+            .try_for_each(|write| write(romfs, &mut builder, tables))
+    })?;
     Ok((zootr_game::known::ours())
         .chain([zootr_edits::silver::rupee(1), zootr_edits::silver::pouch(1)])
         .chain([another_game().actor])

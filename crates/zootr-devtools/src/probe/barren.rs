@@ -25,17 +25,16 @@ pub(super) fn barren(
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let names = zootr_content::seed_names::SeedNames::load(romfs, checks.iter().map(|c| &c.item))?;
     for seed in 1..=seeds {
-        let dir = std::env::temp_dir().join(format!("zootr-probe-barren-{}", std::process::id()));
-        let report = zootr_seed::generate::shuffle(
-            romfs,
-            &dir,
-            seed,
-            &zootr_seed::shuffle::Fixed::new(),
-            &new_game,
-            &zootr_game::progress::Run::silent(),
-        );
-        let _ = std::fs::remove_dir_all(&dir);
-        let report = report?;
+        let report = zootr_seed::generate::throwaway(|dir| {
+            zootr_seed::generate::shuffle(
+                romfs,
+                dir,
+                seed,
+                &zootr_seed::shuffle::Fixed::new(),
+                &new_game,
+                &zootr_game::progress::Run::silent(),
+            )
+        })?;
         let areas = area::of_spots(romfs, &report.spots)?;
         let tallies = barren::tallies(&report.spots, &areas);
         let candidates = tallies.values().filter(|t| t.barren()).count();
