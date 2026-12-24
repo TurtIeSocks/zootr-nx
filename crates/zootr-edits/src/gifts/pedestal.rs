@@ -152,7 +152,7 @@ pub(super) fn swords(romfs: &Romfs, rewrites: &mut Rewrites, rules: Rules) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gifts::tests::written;
+    use crate::gifts::tests::{given_all, written};
     use crate::known::item;
     use crate::settings::{At, DoorOfTime};
 
@@ -171,21 +171,16 @@ mod tests {
 
     fn ruled(rules: Rules, dealt: Option<&ItemName>) -> Option<Rewrites> {
         let romfs = crate::game::dev_dump()?;
-        let all = Flows::shared(&romfs).unwrap();
         let drops = (dealt.into_iter())
             .map(|i| (pedestal().hash(), Drop::from(i)))
             .collect();
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &all,
-            &mut rewrites,
+            Default::default(),
             &drops,
             Default::default(),
             rules,
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         Some(rewrites)
     }
 

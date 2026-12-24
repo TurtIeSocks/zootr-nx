@@ -159,7 +159,7 @@ mod tests {
     use ounce_formats::BymlDoc;
     use ounce_romfs::Romfs;
 
-    use super::super::give_all;
+    use super::super::tests::given_all;
     use super::*;
     use crate::checks;
     use crate::known::{EntryName, entry, map};
@@ -209,19 +209,14 @@ mod tests {
     /// `dealt`: its flow, and every event it runs, in order.
     fn talk(romfs: &Romfs, dealt: &ItemName) -> (Flowchart, Vec<u16>) {
         let gift = first_of(FLOW).unwrap();
-        let flows = crate::events::Flows::shared(romfs).unwrap();
         let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(dealt))]);
-        let mut rewrites = flows::Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             romfs,
-            &flows,
-            &mut rewrites,
+            Default::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
@@ -237,18 +232,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = crate::events::Flows::shared(&romfs).unwrap();
-        let mut rewrites = flows::Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &flows,
-            &mut rewrites,
+            Default::default(),
             &HashMap::new(),
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         assert!(!rewrites.contains_key(&flows::rel(FLOW)));
     }
 

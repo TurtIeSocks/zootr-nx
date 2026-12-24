@@ -52,7 +52,7 @@ pub(super) fn grant_before_save(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gifts::tests::written;
+    use crate::gifts::tests::{given_all, written};
     use crate::grant;
     use crate::holders::gifts::givers::{IMPA, MALON, RAURU, ZELDA};
     use crate::known::{FlowName, ItemName, item};
@@ -77,22 +77,17 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::shared(&romfs).unwrap();
         let opening = |ids: &[At], dealt: Option<&ItemName>| {
             let drops = (dealt.into_iter())
                 .map(|i| (rauru().hash(), Drop::from(i)))
                 .collect();
-            let mut rewrites = Rewrites::default();
-            give_all(
+            let rewrites = given_all(
                 &romfs,
-                &all,
-                &mut rewrites,
+                Default::default(),
                 &drops,
                 crate::progressive::Lines::default(),
                 crate::gifts::Rules::usual(&on(ids)),
-                crate::prices::Asking::vanilla(),
-            )
-            .unwrap();
+            );
             let rel = flows::rel(crate::opening::OPENING);
             rewrites
                 .contains_key(&rel)
@@ -135,18 +130,15 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::shared(&romfs).unwrap();
         let hook = || Drop::from(item::HOOKSHOT);
         let drops = [
             (rauru().hash(), hook()),
             (Check::LinksPocket.hash(), hook()),
         ]
         .into();
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &all,
-            &mut rewrites,
+            Default::default(),
             &drops,
             crate::progressive::Lines::climbing(),
             crate::gifts::Rules::usual(&on(&[
@@ -154,9 +146,7 @@ mod tests {
                 DoorOfTime::Open.at(),
                 LinksPocket::Anything.at(),
             ])),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let opening = written(&rewrites, crate::opening::OPENING);
         let granted: Vec<String> = (flows::running(&opening, GRANT).into_iter())
             .filter_map(|at| match &opening.events[at as usize].kind {
@@ -174,49 +164,40 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::shared(&romfs).unwrap();
         let drops = [
             (hash_of(IMPA), Drop::from(item::HOOKSHOT)),
             (hash_of(MALON), Drop::from(item::RANGE_BOW)),
             (hash_of(ZELDA), Drop::from(item::ZELDA_LETTER)),
         ]
         .into();
-        let mut rewrites = Rewrites::default();
         let on = on(&[
             At::On(Setting::MetZelda),
             At::On(Setting::NpcGifts),
             At::On(Setting::Songs),
         ]);
         let lines = crate::progressive::Lines::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &all,
-            &mut rewrites,
+            Default::default(),
             &drops,
             lines,
             crate::gifts::Rules::usual(&on),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let opening = flows::render(&written(&rewrites, crate::opening::OPENING));
         for got in [item::HOOKSHOT, item::RANGE_BOW, item::ZELDA_LETTER] {
             assert!(opening.contains(got.get()), "{got}");
         }
         assert!(!opening.contains(item::WEIRD_EGG.get()));
         // With Songs off, Impa's check grants its own lullaby.
-        let mut rewrites = Rewrites::default();
         let drops = [(hash_of(ZELDA), Drop::from(item::ZELDA_LETTER))].into();
         let met = Words::of([Setting::MetZelda]);
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &all,
-            &mut rewrites,
+            Default::default(),
             &drops,
             lines,
             crate::gifts::Rules::usual(&met),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let opening = flows::render(&written(&rewrites, crate::opening::OPENING));
         assert!(opening.contains(item::MELODY_ZELDA_LULLABY.get()));
     }
@@ -226,23 +207,19 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
         let start = crate::starting::Start::of(&[Item::Hookshot]);
         let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
         crate::opening::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
         let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT))].into();
         let on = on(&[DungeonRewards::Anywhere.at(), DoorOfTime::Open.at()]);
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &all,
-            &mut rewrites,
+            rewrites,
             &drops,
             crate::progressive::Lines::climbing(),
             crate::gifts::Rules::usual(&on),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let render = flows::render(&written(&rewrites, crate::opening::OPENING));
         assert_eq!(render.matches(item::LONGSHOT.get()).count(), 1);
         assert!(!render.contains("EventQueryIsExistInPouch"));

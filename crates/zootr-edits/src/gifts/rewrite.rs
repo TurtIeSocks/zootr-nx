@@ -439,17 +439,13 @@ mod tests {
             .iter()
             .map(|g| (g.hash(), Drop::from(HEART)))
             .collect();
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &Flows::shared(&romfs).unwrap(),
-            &mut rewrites,
+            Default::default(),
             &dealt,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         for gift in picked_gifts() {
             let flow = written(&rewrites, gift.flow);
             assert!(gives(&flow, HEART), "{} never gives the heart", gift.giver);

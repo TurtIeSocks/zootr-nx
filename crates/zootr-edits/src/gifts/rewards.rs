@@ -89,7 +89,7 @@ pub(super) fn once(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gifts::tests::{grants, written};
+    use crate::gifts::tests::{given_all, grants, written};
     use crate::known::ItemName;
     use crate::settings::{At, Setting, Words};
 
@@ -101,7 +101,6 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::shared(&romfs).unwrap();
         for setting in [Setting::Beggar, Setting::FishermansHat] {
             let gift = GIFTS
                 .iter()
@@ -115,19 +114,15 @@ mod tests {
             let given = gift.found().unwrap();
             assert!(given.starts_with("Rando_Gift_"), "{given}");
             let write = |item: &ItemName, on: &[Setting]| {
-                let mut rewrites = Rewrites::default();
                 let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
                 let on = Words::of(on.iter().copied());
-                give_all(
+                let rewrites = given_all(
                     &romfs,
-                    &all,
-                    &mut rewrites,
+                    Default::default(),
                     &drops,
                     crate::progressive::Lines::default(),
                     crate::gifts::Rules::usual(&on),
-                    crate::prices::Asking::vanilla(),
-                )
-                .unwrap();
+                );
                 rewrites
             };
             let rewrites = write(item::HOOKSHOT, &[setting]);

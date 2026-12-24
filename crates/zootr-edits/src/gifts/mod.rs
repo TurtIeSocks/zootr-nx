@@ -420,6 +420,20 @@ mod tests {
         scene::MELODY_GET_WATER,
     ];
 
+    /// `before`, with every gift then given its drop at vanilla prices.
+    pub(super) fn given_all(
+        romfs: &Romfs,
+        mut before: Rewrites,
+        drops: &HashMap<u64, Drop>,
+        lines: crate::progressive::Lines,
+        rules: Rules,
+    ) -> Rewrites {
+        let flows = Flows::shared(romfs).unwrap();
+        let asking = crate::prices::Asking::vanilla();
+        give_all(romfs, &flows, &mut before, drops, lines, rules, asking).unwrap();
+        before
+    }
+
     /// Each event the entry point runs, rendered, following `next`.
     pub(super) fn chain(flow: &Flowchart) -> Vec<String> {
         let lines: Vec<String> = flows::render(flow).lines().map(str::to_owned).collect();
@@ -607,7 +621,7 @@ mod tests {
         dealt: Option<(&FlowName, &ItemName)>,
     ) -> (Rewrites, Vec<String>) {
         let all = Flows::shared(romfs).unwrap();
-        let (mut rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
+        let (rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
         let drops: HashMap<u64, Drop> = dealt
             .into_iter()
             .map(|(flow, item)| {
@@ -619,16 +633,13 @@ mod tests {
                 (gift.hash(), drop)
             })
             .collect();
-        give_all(
+        let rewrites = given_all(
             romfs,
-            &all,
-            &mut rewrites,
+            rewrites,
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         (rewrites, flags)
     }
 
@@ -646,21 +657,17 @@ mod tests {
     }
 
     /// `flow` as `give_all` writes it with each gift dealt its item.
-    fn dealt_flow(romfs: &Romfs, all: &Flows, deal: &[(&Gift, ItemName)]) -> String {
+    fn dealt_flow(romfs: &Romfs, deal: &[(&Gift, ItemName)]) -> String {
         let drops = (deal.iter())
             .map(|(g, item)| (g.hash(), Drop::from(item)))
             .collect();
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             romfs,
-            all,
-            &mut rewrites,
+            Default::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         flows::render(&written(&rewrites, deal[0].0.flow))
     }
 
@@ -669,7 +676,6 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::shared(&romfs).unwrap();
         let mut wrong = Vec::new();
         for gifts in shared() {
             // Each gift a flow-mate's item, where that's another item. An
@@ -689,11 +695,11 @@ mod tests {
             let fake = |i: usize| ItemName::of(&format!("Item_Fake{i:02}"));
             let marked: Vec<_> = held.iter().map(|&(i, g)| (g, fake(i))).collect();
             let traded: Vec<_> = held.iter().map(|&(i, g)| (g, *next(i))).collect();
-            let mut want = dealt_flow(&romfs, &all, &marked);
+            let mut want = dealt_flow(&romfs, &marked);
             for &(i, _) in &held {
                 want = want.replace(fake(i).get(), next(i));
             }
-            if dealt_flow(&romfs, &all, &traded) != want {
+            if dealt_flow(&romfs, &traded) != want {
                 wrong.push(gifts[0].flow.to_string());
             }
         }
@@ -712,9 +718,8 @@ mod tests {
         let on = |ids: &[Setting]| ids.iter().map(|i| i.to_string()).collect();
         assert!(race.dealt(&on(&[Setting::RunningRace])));
         assert!(!race.dealt(&on(&[Setting::NpcGifts])));
-        let all = Flows::shared(&romfs).unwrap();
         let before = flows::render(&flows::load(&romfs, race.flow).unwrap().unwrap());
-        let after = dealt_flow(&romfs, &all, &[(race, ItemName::of("Item_Fake00"))]);
+        let after = dealt_flow(&romfs, &[(race, ItemName::of("Item_Fake00"))]);
         let changed = changed(&before, &after);
         let actor = |item: &ItemName| format!("\"{item}\"");
         assert_eq!(changed.len(), 1, "{changed:?}");

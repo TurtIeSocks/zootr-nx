@@ -38,7 +38,6 @@ pub(super) fn deal(romfs: &Romfs, rewrites: &mut Rewrites, item: &ItemName) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::events::Flows;
     use crate::settings::Words;
 
     /// `name` as vanilla has it and as `rewrites` writes it, rendered.
@@ -54,17 +53,13 @@ mod tests {
     fn given(romfs: &Romfs, item: &ItemName) -> Rewrites {
         let gift = first_of(FLOW).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = crate::gifts::tests::given_all(
             romfs,
-            &Flows::shared(romfs).unwrap(),
-            &mut rewrites,
+            Default::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         rewrites
     }
 

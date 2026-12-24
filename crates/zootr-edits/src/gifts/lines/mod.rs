@@ -257,8 +257,8 @@ mod tests {
     use super::table::Named;
     use super::*;
     use crate::dampe;
-    use crate::events::Flows;
     use crate::game::dev_dump;
+    use crate::gifts::tests::given_all;
     use crate::gifts::{GIFTS, first_of};
     use crate::known::{FlowName, actor, flow, item, scene};
     use crate::text::fixture::in_english;
@@ -285,20 +285,16 @@ mod tests {
     /// [`says`], with progressive items on or off.
     fn says_with(drops: &HashMap<u64, Drop>, progressive: bool) -> Vec<String> {
         let romfs = dev_dump().unwrap();
-        let mut rewrites = Rewrites::default();
-        super::super::give_all(
+        let rewrites = given_all(
             &romfs,
-            &Flows::shared(&romfs).unwrap(),
-            &mut rewrites,
+            Default::default(),
             drops,
             crate::progressive::Lines {
                 progressive,
                 ..Default::default()
             },
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let flow = match rewrites.get(&flows::rel(gift_flow(&NAMED[0]))) {
             Some(data) => Flowchart::parse(data).unwrap().unwrap(),
             None => flows::load(&romfs, gift_flow(&NAMED[0])).unwrap().unwrap(),
@@ -364,18 +360,14 @@ mod tests {
         let n = &NAMED[1];
         let (flow, file, line) = (gift_flow(n), &n.file, n.line);
         let gift = first_of(flow).unwrap();
-        let mut rewrites = Rewrites::default();
         let drops = HashMap::from([(gift.hash(), Drop::from(ItemName::of("Item_A")))]);
-        super::super::give_all(
+        let rewrites = given_all(
             &romfs,
-            &Flows::shared(&romfs).unwrap(),
-            &mut rewrites,
+            Default::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let flow = Flowchart::parse(&rewrites[&flows::rel(flow)])
             .unwrap()
             .unwrap();
@@ -424,20 +416,16 @@ mod tests {
     ) -> (HashMap<u64, Drop>, Flowchart) {
         let romfs = dev_dump().unwrap();
         let drops = HashMap::from([(hash, Drop::from(item))]);
-        let mut rewrites = Rewrites::default();
-        super::super::give_all(
+        let rewrites = given_all(
             &romfs,
-            &Flows::shared(&romfs).unwrap(),
-            &mut rewrites,
+            Default::default(),
             &drops,
             crate::progressive::Lines {
                 progressive,
                 ..Default::default()
             },
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let flow = flows::current(&romfs, &rewrites, flow).unwrap();
         (drops, flow)
     }
