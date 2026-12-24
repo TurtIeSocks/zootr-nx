@@ -13,40 +13,51 @@ const BUILT_IN: &str = include_str!("../labels.txt");
 /// comment line.
 pub fn parse(text: &str) -> HashMap<u32, String> {
     text.lines()
-        .filter(|l| !l.starts_with('#'))
-        .filter_map(|l| l.split_once(' '))
-        .filter_map(|(h, label)| Some((u32::from_str_radix(h, 16).ok()?, label.trim().into())))
+        .filter_map(line)
+        .map(|(hash, label)| (hash, label.into()))
         .collect()
+}
+
+/// The hash and label of `line`, `None` for one that labels nothing.
+fn line(line: &str) -> Option<(u32, &str)> {
+    let (hash, label) = line.split_once(' ')?;
+    Some((u32::from_str_radix(hash, 16).ok()?, label.trim()))
 }
 
 pub fn path() -> Result<PathBuf> {
     Ok(crate::platform::config_file()?.with_file_name("labels.txt"))
 }
 
-/// The built-in labels with the user's file over them, if it exists.
+/// The built-in labels with the user's file over them, if it exists. A
+/// file that can't be read is left out with a warning.
 pub fn load(user: &Path) -> HashMap<u32, String> {
     let mut labels = parse(BUILT_IN);
-    labels.extend(parse(&std::fs::read_to_string(user).unwrap_or_default()));
+    match read(user) {
+        Ok(text) => labels.extend(parse(&text)),
+        Err(e) => log::warn!("{e:#}"),
+    }
     labels
+}
+
+/// The text of the user's file, empty when there's none.
+fn read(user: &Path) -> Result<String> {
+    match std::fs::read_to_string(user) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        text => text.with_context(|| format!("reading {}", user.display())),
+    }
 }
 
 /// Label `hash` in the user's file, or drop its label for empty `text`.
 /// A file that can't be read is left as it is, and a label keeps to one
 /// line.
 pub fn set(user: &Path, hash: u32, text: &str) -> Result<()> {
-    let old = match std::fs::read_to_string(user) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        old => old.with_context(|| format!("reading {}", user.display()))?,
-    };
-    let key = format!("{hash:08x} ");
-    let mut lines: Vec<String> = old
-        .lines()
-        .filter(|l| !l.starts_with(&key))
+    let mut lines: Vec<String> = (read(user)?.lines())
+        .filter(|l| line(l).is_none_or(|(h, _)| h != hash))
         .map(String::from)
         .collect();
     let text = text.trim().replace(['\r', '\n'], " ");
     if !text.is_empty() {
-        lines.push(format!("{key}{text}"));
+        lines.push(format!("{hash:08x} {text}"));
     }
     let body: String = lines.iter().map(|l| format!("{l}\n")).collect();
     crate::durable::replace(user, body).with_context(|| format!("writing {}", user.display()))
@@ -83,6 +94,22 @@ mod tests {
         assert!(!labels.contains_key(&0x1));
         assert!(labels[&0xc66e58f2].starts_with("rupees"));
         assert_eq!(std::fs::read_to_string(&user).unwrap(), "");
+    }
+
+    /// A line written by hand, its hash in capitals or short, goes with its
+    /// label like one of ours.
+    #[test]
+    fn a_hand_written_line_is_cleared_like_our_own() {
+        let dir = scratch::dir("zootr-labels-hand");
+        let user = dir.join("labels.txt");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&user, "# mine\nC66E58F2 capitals\n1 short\n").unwrap();
+        set(&user, 0x1, "").unwrap();
+        set(&user, 0xc66e58f2, "again").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&user).unwrap(),
+            "# mine\nc66e58f2 again\n"
+        );
     }
 
     #[test]
