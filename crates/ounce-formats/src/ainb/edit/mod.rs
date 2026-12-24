@@ -410,6 +410,9 @@ impl File {
             (ParamType::Bool, Value::Bool(v)) => *v as u32,
             (ParamType::Float, Value::Float(v)) => v.to_bits(),
             (ParamType::String, Value::String(s)) => self.intern(s),
+            (ParamType::Vec3, Value::Vec3(_)) | (ParamType::Pointer, Value::Pointer) => {
+                bail!("{name}: a {ty:?} value isn't written")
+            }
             _ => bail!("{name} is {ty:?}, not {value:?}"),
         })
     }
@@ -747,6 +750,21 @@ mod tests {
         assert!(input.sources.is_empty());
         assert_eq!(input.value, Value::Bool(true));
         assert!(f.unlink(4, "Input", &Value::Bool(true)).is_err());
+    }
+
+    #[test]
+    fn a_value_of_a_type_thats_never_written_says_so() {
+        let mut f = fake(vec![Fake {
+            props: vec![(ParamType::Vec3, "FakePlace")],
+            inputs: vec![(Pointer, "Actor", None)],
+            ..Default::default()
+        }]);
+        let place = f.set_value(0, "FakePlace", Value::Vec3([0.0; 3]));
+        let actor = f.set_value(0, "Actor", Value::Pointer);
+        for (name, set) in [("FakePlace", place), ("Actor", actor)] {
+            let err = set.unwrap_err().to_string();
+            assert!(err.contains(name) && err.contains("isn't written"), "{err}");
+        }
     }
 
     #[test]
