@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use ounce_formats::{EventKind, Flowchart, Params};
 
 use super::param;
@@ -82,12 +82,21 @@ pub fn talking(flow: &Flowchart, says: impl Fn(&str) -> bool) -> Vec<u16> {
     })
 }
 
+/// The one thing `found`, `what` naming several of them.
+pub fn single<T>(found: impl IntoIterator<Item = T>, what: impl std::fmt::Display) -> Result<T> {
+    let mut found = found.into_iter();
+    match (found.next(), found.next()) {
+        (Some(only), None) => Ok(only),
+        (first, second) => {
+            let n = first.iter().count() + second.iter().count() + found.count();
+            bail!("{n} {what}, not one")
+        }
+    }
+}
+
 /// The one event `found` in `flow`, `what` naming several of them.
 pub fn one(flow: &Flowchart, found: Vec<u16>, what: impl std::fmt::Display) -> Result<u16> {
-    match found[..] {
-        [at] => Ok(at),
-        _ => bail!("{} has {} {what}, not one", flow.name, found.len()),
-    }
+    single(found, what).map_err(|e| anyhow!("{} has {e}", flow.name))
 }
 
 /// `flow`'s one event running `what`.
@@ -177,6 +186,15 @@ mod tests {
     use super::*;
     use crate::flows::*;
     use crate::known::flow;
+
+    #[test]
+    fn a_single_thing_is_taken_and_any_other_count_told() {
+        assert_eq!(single([7], "sevens").unwrap(), 7);
+        for found in [vec![], vec![1, 2, 3]] {
+            let told = format!("{} sevens, not one", found.len());
+            assert_eq!(single(found, "sevens").unwrap_err().to_string(), told);
+        }
+    }
 
     #[test]
     fn a_call_is_found_by_its_entry_and_a_talk_by_its_line() {

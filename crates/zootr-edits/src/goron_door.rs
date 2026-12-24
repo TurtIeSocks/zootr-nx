@@ -7,7 +7,7 @@
 //! of Fire quest where the adult's scene left it. The leave events only
 //! picked a light on Darunia's son after the quest.
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use oot_api::{GetStoneOfFire, SageOfFire, Step};
 use ounce_formats::{Byml, EventKind};
 use ounce_romfs::Romfs;
@@ -65,12 +65,8 @@ pub fn talk(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let [from, to] = TALK;
     flows::edit(romfs, rewrites, flow::GET_STONE_OF_FIRE, |f| {
         let at = steps::moves_to(f, from);
-        ensure!(
-            at.len() == 1,
-            "{} is moved to at {at:?}, not once",
-            from.name()
-        );
-        let EventKind::Action { params, .. } = &mut f.events[at[0] as usize].kind else {
+        let at = flows::one(f, at, format_args!("moves to {}", from.name()))?;
+        let EventKind::Action { params, .. } = &mut f.events[at as usize].kind else {
             unreachable!("a progress is an action");
         };
         flows::set(params, field::STEP_NAME, flows::string(to.name()))

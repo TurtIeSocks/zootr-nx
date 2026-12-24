@@ -14,10 +14,11 @@
 //!     put the Small Bomb Bag, then 20 bombs      <- now does nothing
 //! ```
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Graph, NodeKind};
 use roead::sarc::Sarc;
 
+use crate::flows::single;
 use crate::known::{field, item};
 
 /// The property naming a module's input.
@@ -27,18 +28,12 @@ const NAME: &str = "Name";
 /// bags, found as the one graph taking a `ContentName` that puts the Small
 /// Bomb Bag.
 pub fn graph(pack: &Sarc) -> Result<String> {
-    let found: Vec<String> = (pack.files())
+    let found = (pack.files())
         .filter_map(|f| Some((f.name()?.to_owned(), f.data())))
         .filter(|(name, _)| name.ends_with(".ainb"))
         .filter(|(_, data)| Graph::parse(data).is_ok_and(|g| takes_content(&g) && put(&g).is_ok()))
-        .map(|(name, _)| name)
-        .collect();
-    ensure!(
-        found.len() == 1,
-        "{} chest bag modules, not one",
-        found.len()
-    );
-    Ok(found[0].clone())
+        .map(|(name, _)| name);
+    single(found, "chest bag modules")
 }
 
 /// `module` with its Small Bomb Bag branch doing nothing.
@@ -68,17 +63,11 @@ fn takes_content(g: &Graph) -> bool {
 fn put(g: &Graph) -> Result<usize> {
     let class = field::ONE_SHOT_ADD_OR_REMOVE_POUCH_CONTENT.get();
     let bag = format!("/{}.", item::BOMB_BAG_SMALL.get());
-    let puts: Vec<usize> = (g.nodes.iter().enumerate())
+    let puts = (g.nodes.iter().enumerate())
         .filter(|(_, n)| n.name == class)
         .filter(|(_, n)| n.str(field::ACTOR.get()).is_some_and(|a| a.contains(&bag)))
-        .map(|(i, _)| i)
-        .collect();
-    ensure!(
-        puts.len() == 1,
-        "{} Small Bomb Bag puts, not one",
-        puts.len()
-    );
-    Ok(puts[0])
+        .map(|(i, _)| i);
+    single(puts, "Small Bomb Bag puts")
 }
 
 #[cfg(test)]

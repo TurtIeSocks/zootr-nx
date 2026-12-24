@@ -18,10 +18,11 @@
 //! only by an event's map change, doesn't play. A name the map lacks
 //! still lands him (live: the Deku Tree's entrance).
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Graph, Node, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
+use crate::flows::single;
 use crate::known::{field, flag, menu};
 use crate::saved::LAST_SPOT;
 use crate::text::{Copies, CopyLine, Piece, Says};
@@ -60,16 +61,10 @@ fn kept(module: &[u8]) -> Result<Vec<u8>> {
     let mut f = File::parse(module)?;
     let g = f.graph()?;
     let load = field::ON_LOAD_GAME_SAVE_DATA_MODULE.get();
-    let loads: Vec<usize> = (g.nodes.iter().enumerate())
+    let loads = (g.nodes.iter().enumerate())
         .filter(|(_, n)| n.name == load)
-        .map(|(i, _)| i)
-        .collect();
-    ensure!(
-        loads.len() == 1,
-        "Try Again loads a save {} times",
-        loads.len()
-    );
-    let load = loads[0];
+        .map(|(i, _)| i);
+    let load = single(loads, "loads of a save in Try Again")?;
     let parent = f.parent(load).context("Try Again's load")?;
     let source = f.clone();
     let module = field::AFTER_LOAD_SAVE_DATA_MODULE.get();

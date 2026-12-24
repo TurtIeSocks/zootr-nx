@@ -8,11 +8,12 @@
 //! FINE = (child and after Barinade) or (adult and Water sage done)
 //! ```
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::ainb::File;
 use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 
+use crate::flows::single;
 use crate::gamedata::{GameData, Op};
 use crate::known::{actor, field, flag};
 use crate::settings::AdultJabu;
@@ -76,8 +77,7 @@ fn mood_node(graph: &[u8]) -> Result<(File, usize)> {
             .collect::<Vec<_>>()
     };
     let found = reads(flag::GET_STONE_OF_WATER_IS_AFTER_STEP14_EXP.get());
-    ensure!(found.len() == 1, "{} nodes read Jabu's mood", found.len());
-    Ok((f, found[0]))
+    Ok((f, single(found, "nodes reading Jabu's mood")?))
 }
 
 /// `vanilla` with its mood node reading [`FINE`].
