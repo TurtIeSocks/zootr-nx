@@ -3,7 +3,7 @@
 
 mod table;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Result, ensure};
 use ounce_formats::{Event, EventKind, Flowchart, Params};
@@ -88,10 +88,14 @@ fn copy(file: &str, line: &str, item: &ItemName) -> String {
 
 /// The line copy naming `item` that `message` is, as its file and line.
 fn copy_of<'a>(message: &str, item: &ItemName) -> Option<(&'a str, &'a str)> {
+    let line_of = message.strip_suffix(item.get())?.strip_suffix('_')?;
     NAMED
         .iter()
         .map(|n| (n.file.as_str(), n.line))
-        .find(|(file, line)| message == copy(file, line, item))
+        .find(|(file, line)| {
+            let label = line_of.strip_prefix(file).and_then(|l| l.strip_prefix(':'));
+            label == Some(line)
+        })
 }
 
 /// Point a talk or a sale's paid line, a copy naming `from`, at the copy
@@ -165,6 +169,7 @@ pub(super) fn retalk(
     rewrites: &mut Rewrites,
     drops: &HashMap<u64, Drop>,
 ) -> Result<()> {
+    let mut by_flow: BTreeMap<&str, Vec<Dealt>> = BTreeMap::new();
     for d in dealt(drops).filter(|d| !d.in_place) {
         // A scene a skip never plays says nothing.
         if let Some(gift) = d.gift
@@ -172,25 +177,33 @@ pub(super) fn retalk(
         {
             continue;
         }
-        swap(romfs, rewrites, &d)?;
+        by_flow.entry(d.flow.get()).or_default().push(d);
+    }
+    for (flow, lines) in by_flow {
+        flows::edit(romfs, rewrites, flow, |f| {
+            lines.iter().try_for_each(|d| swap(romfs, f, d))
+        })?;
     }
     Ok(())
 }
 
-/// Point the talks of `d`'s flow saying its line at the copy naming its item.
-fn swap(romfs: &Romfs, rewrites: &mut Rewrites, d: &Dealt) -> Result<()> {
+/// Point the talks and sales of `flow`, `d`'s, that say its line at the
+/// copy naming its item.
+fn swap(romfs: &Romfs, flow: &mut Flowchart, d: &Dealt) -> Result<()> {
     let from = format!("{}:{}", d.file, d.line);
-    let flow = flows::current(romfs, rewrites, d.flow)?;
-    if sayers(&flow, &from, d.item).is_empty() {
+    let says = sayers(flow, &from, d.item);
+    if says.is_empty() {
         // A skip may have cut the line (a Great Fairy's word on her spell),
         // but the game's own flow has to say it.
         let vanilla = flows::current(romfs, &Rewrites::new(), d.flow)?;
         let said = !sayers(&vanilla, &from, d.sold).is_empty();
         ensure!(said, "{} never says {from}", d.flow);
-        return Ok(());
     }
     let to = copy(d.file, d.line, d.item);
-    flows::edit(romfs, rewrites, d.flow, |f| point(f, &from, &to, d.item))
+    for (at, key) in says {
+        flows::set(params_mut(&mut flow.events[at].kind), key, string(&to))?;
+    }
+    Ok(())
 }
 
 /// A dealt check's line, said before Link gets its item or after
@@ -237,17 +250,6 @@ fn sayers(flow: &Flowchart, from: &str, item: &ItemName) -> Vec<(usize, &'static
     (flow.events.iter().enumerate())
         .filter_map(|(i, e)| says(e).map(|key| (i, key)))
         .collect()
-}
-
-/// Swap `from` for `to` in every event of `flow` saying it ([`sayers`]),
-/// at least one.
-fn point(flow: &mut Flowchart, from: &str, to: &str, item: &ItemName) -> Result<()> {
-    let sayers = sayers(flow, from, item);
-    ensure!(!sayers.is_empty(), "{} never says {from}", flow.name);
-    for (at, key) in sayers {
-        flows::set(params_mut(&mut flow.events[at].kind), key, string(to))?;
-    }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -316,7 +318,8 @@ mod tests {
         let drops = goron_gives(item::HAMMER);
         let mut d = dealt(&drops).next().unwrap();
         d.line = "FakeLine";
-        let err = swap(&romfs, &mut Rewrites::default(), &d).unwrap_err();
+        let mut flow = flows::current(&romfs, &Rewrites::new(), d.flow).unwrap();
+        let err = swap(&romfs, &mut flow, &d).unwrap_err();
         assert!(err.to_string().contains("never says"), "{err}");
     }
 
