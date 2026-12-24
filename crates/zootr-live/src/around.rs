@@ -22,6 +22,7 @@ use crate::nav::here;
 use crate::nav::scene::{self, Entry};
 use zootr_derive::nav::kinds::seen;
 use zootr_derive::nav::{clockwise, hour};
+use zootr_game::checks::xyz;
 use zootr_game::known::actor;
 use zootr_game::placed;
 use zootr_game::placed::Placement;
@@ -274,8 +275,7 @@ pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32, all: bool) -> R
 
 impl fmt::Display for Around {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let [x, y, z] = self.link;
-        writeln!(f, "Link in {} at {x:.1},{y:.1},{z:.1}.", self.map)?;
+        writeln!(f, "Link in {} at {}.", self.map, xyz(self.link))?;
         writeln!(
             f,
             "Hours are from his facing, 12 ahead and 3 to his right. After ZL the camera is behind him, so the hour is also the stick direction."

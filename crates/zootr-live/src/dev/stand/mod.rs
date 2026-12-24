@@ -19,6 +19,7 @@ use super::body::Body;
 use crate::nav::act;
 use zootr_derive::nav::bounds::{Sight, Under, Verdict};
 use zootr_derive::nav::{clear, kinds};
+use zootr_game::checks::xyz;
 use zootr_game::placed::{Placement, Pose};
 use zootr_game::warp::{self, AHEAD, Side};
 
@@ -290,7 +291,7 @@ pub struct Failed {
 
 impl fmt::Display for Failed {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let at = self.at.map_or("-".into(), zootr_game::checks::xyz);
+        let at = self.at.map_or("-".into(), xyz);
         let tried = self.tried.to_string();
         write!(f, "{tried:<11} {at:<20} {}", self.why)
     }
@@ -470,9 +471,10 @@ impl fmt::Display for Warped {
             }
         };
         match self.thrown {
-            Some(Thrown { at: [x, y, z], off }) => write!(
+            Some(Thrown { at, off }) => write!(
                 f,
-                "thrown back by the game to {x:.1},{y:.1},{z:.1}, {off:.1} m off the warp {by}"
+                "thrown back by the game to {}, {off:.1} m off the warp {by}",
+                xyz(at)
             )?,
             None => write!(f, "{done} {by}")?,
         }

@@ -19,6 +19,7 @@ use crate::live::Memory;
 use zootr_derive::nav::graph::{DROP_MIN, FLOOR, LOOK, STEP_MIN, step_up};
 use zootr_derive::nav::kinds;
 use zootr_derive::nav::{clockwise, hour};
+use zootr_game::checks::xyz;
 use zootr_game::placed::Placement;
 
 /// How far from a border a placement may be and still name it.
@@ -266,11 +267,11 @@ pub(crate) fn header(
     link: [f32; 3],
     on_mesh: bool,
 ) -> fmt::Result {
-    let [x, y, z] = link;
     let mesh = if on_mesh { "on" } else { "off" };
     write!(
         f,
-        "Link in {map} at {x:.1},{y:.1},{z:.1}, {mesh} the mesh, facing 12:00"
+        "Link in {map} at {}, {mesh} the mesh, facing 12:00",
+        xyz(link)
     )
 }
 

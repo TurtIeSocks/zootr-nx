@@ -17,6 +17,7 @@ use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::Input;
 use zootr_derive::nav::Level;
+use zootr_game::checks::xyz;
 
 /// A height changed by more than this is a drop or a climb, in m.
 pub(super) const LEVEL: f32 = 0.5;
@@ -214,9 +215,8 @@ impl fmt::Display for Moved {
             "{}:00 for {:.1} s: {}, moved {:.1} of {:.1} m",
             self.hour, self.secs, self.contact, self.moved, self.expected
         )?;
-        let [x, y, z] = self.link;
         let mesh = if self.on_mesh { "on" } else { "off" };
-        write!(f, ", now at {x:.1},{y:.1},{z:.1}, {mesh} the mesh")?;
+        write!(f, ", now at {}, {mesh} the mesh", xyz(self.link))?;
         match &self.there {
             Some(there) => write!(f, "\nthere: {there}"),
             None => Ok(()),
