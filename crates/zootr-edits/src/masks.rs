@@ -15,6 +15,7 @@ use ounce_romfs::Romfs;
 use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;
 use crate::flows::{self, param};
+use crate::holders::shops::MASK_SHELF;
 use crate::known::{ItemName, actor, entry, field, flow, item};
 use crate::menu_slots::keeps_masks;
 use crate::settings::{NewGame, Setting};
@@ -65,10 +66,6 @@ fn sell_start(common: &Flowchart) -> Result<Option<u16>> {
     common.start(entry::SELL_MASK).map(Some)
 }
 
-/// Every mask on the shop's shelf starts so. A "Sold Out" board stands
-/// behind each one, in the game's own map.
-const ON_THE_SHELF: &str = "Shop_Mask_";
-
 /// Takes the masks off the shelf in `root`, a map's placements, and their
 /// keeper from behind it, with masks shuffled: the shop reads sold out, as
 /// Ship's reads with its keeper gone. Returns whether any went.
@@ -79,7 +76,7 @@ pub fn shut(root: &mut Byml, new_game: &NewGame) -> Result<bool> {
     let mut went = false;
     for placed in actors_mut(root)? {
         let shop = str_field(placed, GYAML).is_some_and(|name| {
-            name == actor::NPC_HYLIA_023_SHOP_CHILD.get() || name.starts_with(ON_THE_SHELF)
+            name == actor::NPC_HYLIA_023_SHOP_CHILD.get() || name.starts_with(MASK_SHELF)
         });
         if shop {
             take_out(placed)?;

@@ -18,9 +18,12 @@ use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
 
 const GOODS: &str = "Shop_";
+/// Every mask on the shop's shelf starts so. A "Sold Out" board stands
+/// behind each one, in the game's own map.
+pub const MASK_SHELF: &str = "Shop_Mask_";
 /// Not goods: the mask shop lends, so it stays as it is, and boards are
 /// the signs on the shelves.
-pub const NOT_GOODS: [&str; 2] = ["Shop_Mask_", "Shop_Board_"];
+pub const NOT_GOODS: [&str; 2] = [MASK_SHELF, "Shop_Board_"];
 
 /// Shopkeepers' actors start so. Those near a shop's slots with a shop
 /// param are its keepers.
