@@ -166,19 +166,19 @@ pub fn normal_maps(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     etch::soften(&mut map);
     let data = redraw(&data, &map.rgba, |_, _| false)?;
     let icons = textures_named(&romfs.read(UI_TEXTURES)?, |n| n.starts_with(ICON))?;
+    // Once a glyph: finding where one goes builds its finest mesh.
+    let placed = glyph::GLYPHS.map(Glyph::etches);
     each_song(|number, song, name| {
         let icon_name = format!("{ICON}{number}");
         let icon = (icons.iter().find(|t| t.name == icon_name))
             .with_context(|| format!("no icon {icon_name}"))?;
-        let etches = glyph(song).etches();
+        let etches = &placed[glyph(song) as usize];
         let mut etched = map.clone();
-        etch::etch(&mut etched, icon, &etches);
+        etch::etch(&mut etched, icon, etches);
         let (w, h) = (map.width, map.height);
         let own = own(&normals, name);
         let copy = rename(&data, &normals, &own)?;
-        let drawn = redraw(&copy, &etched.rgba, |x, y| {
-            !etch::under(w, h, x, y, &etches)
-        })?;
+        let drawn = redraw(&copy, &etched.rgba, |x, y| !etch::under(w, h, x, y, etches))?;
         Ok((textures::path(&own), drawn))
     })
 }
