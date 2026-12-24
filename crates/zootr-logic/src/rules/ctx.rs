@@ -192,7 +192,7 @@ impl Ctx {
     /// What `form` needs with toggle `id` as the seed has it (`on`), or
     /// with it left open, either form behind its own word.
     fn either(&self, id: Setting, on: bool, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        if !self.open.contains(id.word()) {
+        if !self.open.has(id) {
             return form(on);
         }
         let (on, off) = (form(true)?, form(false)?);

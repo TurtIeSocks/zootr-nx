@@ -286,7 +286,7 @@ pub fn expand(presets: &[Setting], edits: &[String]) -> Vec<String> {
 pub fn holding(on: &Words, item: &ItemName) -> Option<Setting> {
     let held = format!("{}=true", got_flag(item));
     (PRESETS.iter())
-        .filter(|p| on.contains(p.name.word()))
+        .filter(|p| on.has(p.name))
         .find(|p| {
             Start::of(&p.gives().collect::<Vec<_>>())
                 .owned()
@@ -493,7 +493,7 @@ mod tests {
         let settings = Settings::from([(Setting::RutoInJabu, true.into())]);
         let game = crate::start_edits::new_game(&settings).unwrap();
         for on in [Setting::KingZoraMoved, Setting::JabuOpen] {
-            assert!(game.on.contains(on.word()), "{on}");
+            assert!(game.on.has(on), "{on}");
         }
         let met = steps::named(GetStoneOfWater::Step10);
         let mut moved = game.progress.iter().filter(|(q, _)| *q == met.0);
