@@ -166,7 +166,7 @@ pub fn check(game: &Path, starts: &Path, name: &str, build: &Build) -> Result<(C
             dir: dir.join("mod"),
             history: false,
         };
-        let run = Run::silent().logging_in(&dir.join("logs"));
+        let run = Run::silent().in_log_dir(&dir.join("logs"));
         install::place(checked.order(game, out)?, run)
     })?;
     Ok((checked, placed))

@@ -190,9 +190,9 @@ pub struct Run {
     stop: Stopper,
     started: Instant,
     now: Mutex<Now>,
-    log: Option<PathBuf>,
+    log_file: Option<PathBuf>,
     /// The folder its log goes in, when not the config's logs folder.
-    logs: Option<PathBuf>,
+    log_dir: Option<PathBuf>,
 }
 
 impl Run {
@@ -203,14 +203,14 @@ impl Run {
             stop: Stopper::default(),
             started: Instant::now(),
             now: Mutex::default(),
-            log: None,
-            logs: None,
+            log_file: None,
+            log_dir: None,
         }
     }
 
     /// This run, its log kept in `dir` instead of the config's logs folder.
-    pub fn logging_in(mut self, dir: &Path) -> Run {
-        self.logs = Some(dir.to_owned());
+    pub fn in_log_dir(mut self, dir: &Path) -> Run {
+        self.log_dir = Some(dir.to_owned());
         self
     }
 
@@ -220,20 +220,20 @@ impl Run {
         self
     }
 
-    /// The folder its log goes in, when [`Run::logging_in`] named one.
-    pub fn logs(&self) -> Option<&Path> {
-        self.logs.as_deref()
+    /// The folder its log goes in, when [`Run::in_log_dir`] named one.
+    pub fn log_dir(&self) -> Option<&Path> {
+        self.log_dir.as_deref()
     }
 
     /// This run, its log kept at `path`.
-    pub fn logged_to(mut self, path: PathBuf) -> Run {
-        self.log = Some(path);
+    pub fn with_log_file(mut self, path: PathBuf) -> Run {
+        self.log_file = Some(path);
         self
     }
 
     /// The run's log file, if it has one.
-    pub fn log(&self) -> Option<&Path> {
-        self.log.as_deref()
+    pub fn log_file(&self) -> Option<&Path> {
+        self.log_file.as_deref()
     }
 
     pub fn stopper(&self) -> Stopper {

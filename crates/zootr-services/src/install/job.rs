@@ -62,7 +62,7 @@ impl Job<'_> {
         };
         let install = place != Place::Nowhere;
         let run = match logs {
-            Some(dir) => run.logging_in(dir),
+            Some(dir) => run.in_log_dir(dir),
             None => run,
         };
         let about = About {
@@ -101,7 +101,8 @@ impl Job<'_> {
                 (false, _) => "generated",
             };
             let share = zootr_seed::share::encode(seed, settings, extras);
-            let log = (run.log()).map_or_else(String::new, |l| format!(", log {}", l.display()));
+            let log =
+                (run.log_file()).map_or_else(String::new, |l| format!(", log {}", l.display()));
             log::info!("Seed {seed} {what} (share {share}){log}");
         }
         report
