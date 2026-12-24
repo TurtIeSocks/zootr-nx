@@ -6,6 +6,7 @@ use roead::sarc::Sarc;
 use super::{PERFORMER, PRIORITY, SETTING, write};
 use crate::actors::{self, Tables, row};
 use crate::copies::chest_drop;
+use crate::game::read_built;
 use crate::known::{ItemName, field};
 
 const BIND: &str = "EventTriggerModelBindForItemGetDemo";
@@ -45,12 +46,10 @@ pub fn written(romfs: &Romfs, test: &str) -> (scratch::Scratch, Tables) {
 
 /// `item`'s pack as the mod in `dir` has it, or the game's.
 pub fn pack_in(romfs: &Romfs, dir: &std::path::Path, item: &str) -> ActorPack {
-    match std::fs::read(dir.join("romfs").join(pack_file(item))) {
-        Ok(raw) => {
-            let data = romfs.dicts().decompress(&pack_file(item), &raw).unwrap();
-            ActorPack::from_bytes(item, data).unwrap()
-        }
-        Err(_) => ActorPack::load(romfs, item).unwrap(),
+    let rel = pack_file(item);
+    match dir.join("romfs").join(&rel).exists() {
+        true => ActorPack::from_bytes(item, read_built(romfs, dir, &rel)).unwrap(),
+        false => ActorPack::load(romfs, item).unwrap(),
     }
 }
 
