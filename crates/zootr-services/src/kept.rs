@@ -14,6 +14,9 @@ use crate::config::Target;
 use zootr_game::saved;
 use zootr_game::savefile;
 
+/// Whether `name` can name a kept save.
+pub use ounce_formats::paths::plain_name as plain;
+
 /// What `kept.json` says about a kept save.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Kept {
@@ -60,12 +63,6 @@ fn folder(name: &str) -> Result<PathBuf> {
         "a kept save's name is one plain word, not {name:?}"
     );
     Ok(library()?.join(name))
-}
-
-/// Whether `name` can name a file in a folder of its own: one word, not
-/// hidden, and no path that reaches out of the folder.
-pub fn plain(name: &str) -> bool {
-    !name.is_empty() && !name.contains(['/', '\\', ':']) && !name.starts_with('.')
 }
 
 /// Keep the save folder `from` as `name`: every slot, or only `slot`

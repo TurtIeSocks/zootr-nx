@@ -13,12 +13,6 @@ mod modded;
 pub mod model;
 pub mod season;
 
-/// Whether a name a mod's or a model's file gives (a texture, a model) is a
-/// plain file name, so the path made from it stays in its folder.
-fn plain_name(name: &str) -> bool {
-    !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\', ':', '\0'])
-}
-
 /// A spoiler's section: `title`, then a line for each of `rows`, its key and
 /// what it says, the keys as wide as the widest. Nothing without rows.
 fn section<'a>(title: &str, rows: impl Iterator<Item = (&'a str, String)>) -> String {
