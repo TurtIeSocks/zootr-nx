@@ -305,14 +305,16 @@ impl Walk<'_> {
             } => {
                 let actor = chart.actor_of(*actor);
                 let action = &actor.actions[*action as usize];
-                let p: Vec<_> = params
-                    .iter()
-                    .map(|(k, v)| format!("{k}={}", text(v, args)))
-                    .collect();
                 // UI_ flags only track tutorial popups.
-                let ui_flag = format!("{}=\"UI_", field::GAME_DATA_NAME);
-                let ui = p.iter().any(|p| p.starts_with(&ui_flag));
-                if (self.is)(&actor.name, action) && !ui {
+                let ui = || {
+                    let flag = flows::held(params, field::GAME_DATA_NAME);
+                    flag.is_some_and(|v| text(v, args).trim_matches('"').starts_with("UI_"))
+                };
+                if (self.is)(&actor.name, action) && !ui() {
+                    let p: Vec<_> = params
+                        .iter()
+                        .map(|(k, v)| format!("{k}={}", text(v, args)))
+                        .collect();
                     self.out.insert(Effect {
                         action: action.clone(),
                         params: p.join(" "),
