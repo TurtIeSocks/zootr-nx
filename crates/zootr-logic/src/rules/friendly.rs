@@ -16,6 +16,13 @@ pub fn words(expr: &mut Expr) -> Result<()> {
         if written_out {
             bail!("`{word}` names the game: use an `item:`, `beat:` or `event:` word");
         }
+        // By name, a misspelt one would load and never be met.
+        if word
+            .strip_prefix("flag:")
+            .is_some_and(|f| !f.starts_with('#'))
+        {
+            bail!("`{word}`: a rule file writes a flag as `flag:#1a2b3c4d`");
+        }
         if friendly {
             *word = id(word)?;
         }
@@ -66,6 +73,9 @@ mod tests {
     fn a_name_written_out_and_an_unknown_word_are_refused() {
         let mut written = Expr::Word("Item_A".into());
         assert!(words(&mut written).is_err());
+        // A flag by its name would never be met if misspelt.
+        assert!(words(&mut Expr::Word("flag:FakeSoil".into())).is_err());
+        assert!(words(&mut Expr::Word("flag:#0000000a".into())).is_ok());
         let mut friendly = Expr::Any(vec![Expr::Word("item:no-such".into())]);
         assert!(format!("{:#}", words(&mut friendly).unwrap_err()).contains("item:no-such"));
     }
