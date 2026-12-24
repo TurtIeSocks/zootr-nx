@@ -35,7 +35,7 @@ pub(super) fn sell(
     let mut sells = 0;
     for i in calls_to(flow, call) {
         let params = params_mut(&mut flow.events[i as usize].kind);
-        let asks = param_int(params, PRICE) == Some(price);
+        let asks = flows::int(params, PRICE) == Some(price);
         if !asks || param(params, NAME) != Some(sold.get()) {
             continue;
         }
@@ -78,12 +78,12 @@ pub(super) fn reprice(
         let EventKind::SubFlow { params, .. } = &mut event.kind else {
             continue;
         };
-        let at = param_int(params, PRICE) == Some(price);
+        let at = flows::int(params, PRICE) == Some(price);
         if !at || param(params, NAME).is_some_and(|n| n != item) {
             continue;
         }
         flows::set(params, PRICE, Value::Int(vec![to]))?;
-        if param_int(params, MINUS).is_some() {
+        if flows::int(params, MINUS).is_some() {
             flows::set(params, MINUS, Value::Int(vec![-to]))?;
         }
         asks += 1;
@@ -91,7 +91,7 @@ pub(super) fn reprice(
     ensure!(asks > 0, "{} never asks {price} for {item}", flow.name);
     let shown: Vec<u16> = (flows::events(flow, SET_INT).into_iter())
         .filter(|(_, p)| param(p, GAME_DATA) == Some(flag::SIMPLE_SHOP_PRICE))
-        .filter(|(_, p)| param_int(p, field::VALUE) == Some(price))
+        .filter(|(_, p)| flows::int(p, field::VALUE) == Some(price))
         .map(|(i, _)| i)
         .collect();
     // The bean seller's talk takes its price from the call.
@@ -110,14 +110,6 @@ pub(super) fn reprice(
         relink(flow, at, links, ask)?;
     }
     Ok(())
-}
-
-/// An Int param's one value.
-fn param_int(params: &Params, key: &str) -> Option<i32> {
-    params.iter().find_map(|(k, v)| match v {
-        Value::Int(v) if k == key => v.first().copied(),
-        _ => None,
-    })
 }
 
 /// The param a sale shows its item by.
