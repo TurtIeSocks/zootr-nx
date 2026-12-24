@@ -1,5 +1,4 @@
-//! A move's proof (hand-owned places spec, A5): each check of the place
-//! has the same smallest item sets after it as before, by the search
+//! Each check of a place with its smallest item sets, by the search
 //! `logic benchmark` and the map's "Summed up" use. `logic sets` prints
 //! them, for `logic-looser` to hold a draft against main.
 
@@ -12,24 +11,8 @@ use crate::audits::benchmark::whole::{Items, Side};
 use zootr_game::world::Era;
 use zootr_logic::rules::Book;
 
-/// The checks of `checks` whose sets in place `id` differ between
-/// `before` and `after`.
-pub(super) fn changed(
-    romfs: &Romfs,
-    before: &Side<'_>,
-    after: &Book,
-    id: &str,
-    checks: &BTreeSet<u64>,
-) -> Result<Vec<u64>> {
-    let after = Side::new(romfs, after)?;
-    let (b, a) = (before.sets(id)?, after.sets(id)?);
-    Ok((checks.iter().copied())
-        .filter(|&c| sorted(before.of(&b, c)) != sorted(after.of(&a, c)))
-        .collect())
-}
-
 /// The place `folder`'s scope id.
-pub(super) fn scope(book: &Book, folder: &str) -> Result<String> {
+fn scope(book: &Book, folder: &str) -> Result<String> {
     (zootr_seed::bare::folders(book).into_iter())
         .find(|(_, f)| f == folder)
         .map(|(id, _)| id)

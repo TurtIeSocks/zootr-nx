@@ -186,27 +186,10 @@ pub(super) enum LogicCommand {
         dir: PathBuf,
     },
     /// Each check of a place with its smallest item sets at each age, as
-    /// JSON: what a move keeps, and what `logic-looser` compares.
+    /// JSON: what `logic-looser` compares.
     Sets {
         /// The place's folder under `areas/` (`deku-tree`).
         place: String,
-        #[arg(long, default_value = LOGIC_DIR)]
-        dir: PathBuf,
-    },
-    /// Make a derived place hand-owned without changing what logic says
-    /// of it: its entries, yours over derived, written as drawn files,
-    /// free parts joined and dead ends dropped. Refused, with nothing
-    /// written, unless every check of the place keeps its item sets.
-    Move {
-        /// The place's folder under `areas/` (`deku-tree`).
-        #[arg(required_unless_present = "all")]
-        place: Option<String>,
-        /// Every place a move takes, as a table. Only with `--dry-run`.
-        #[arg(long, requires = "dry_run", conflicts_with = "place")]
-        all: bool,
-        /// Print what it would do and write nothing.
-        #[arg(long)]
-        dry_run: bool,
         #[arg(long, default_value = LOGIC_DIR)]
         dir: PathBuf,
     },
