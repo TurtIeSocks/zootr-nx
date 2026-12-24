@@ -97,12 +97,7 @@ fn awake(vanilla: &[u8]) -> Result<Vec<u8>> {
         class(field::EXECUTE_SKULLTULA_GOLD_EMIT_TIME.get())?,
         class(field::EXECUTE_GENERIC_DUMMY_ACTION.get())?,
     );
-    let parent = (0..g.nodes.len())
-        .find(|&p| {
-            f.children(p)
-                .is_ok_and(|c| c.iter().any(|(_, t)| *t == emit as i32))
-        })
-        .context("nothing runs the emit timer")?;
+    let parent = f.parent(emit).context("nothing runs the emit timer")?;
     f.repoint_child(parent, emit, idle)?;
     f.to_bytes()
 }
@@ -112,7 +107,7 @@ mod tests {
     use ounce_formats::ainb::Graph;
 
     use super::*;
-    use crate::game::dev_dump;
+    use crate::game::{Release, dev_dump, dev_dump_of};
     use ounce_formats::ainb::check;
 
     /// Each input fed by `node`'s `output`, as reader and input name.
@@ -132,32 +127,35 @@ mod tests {
 
     #[test]
     fn the_day_question_reads_the_death_query() {
-        let Some(romfs) = dev_dump() else {
-            return;
-        };
-        let data = romfs
-            .read(&pack_file(actor::ENEMY_SKULLTULA_GOLD.get()))
-            .unwrap();
-        let pack = Sarc::new(&data).unwrap();
-        let vanilla = pack.get_data(&graph()).unwrap();
-        let bytes = awake(vanilla).unwrap();
-        check(&bytes).unwrap();
-        let (was, now) = (
-            Graph::parse(vanilla).unwrap(),
-            Graph::parse(&bytes).unwrap(),
-        );
-        assert_eq!(was.nodes.len(), now.nodes.len());
-        let at = |g: &Graph, name: &str| g.nodes.iter().position(|n| n.name == name).unwrap();
-        let (time, dead) = (
-            at(&now, field::QUERY_TIME_DIVISION.get()),
-            at(&now, field::QUERY_DEATH_IS_DEAD.get()),
-        );
-        let day = field::IS_DAY_TIME.get();
-        let selector = readers(&was, time, day);
-        assert_eq!(selector.len(), 1);
-        assert!(readers(&now, time, day).is_empty());
-        let after = readers(&now, dead, field::IS_DEAD.get());
-        assert!(after.contains(&selector[0]), "{after:?}");
+        for romfs in [Release::V100, Release::V111]
+            .map(dev_dump_of)
+            .iter()
+            .flatten()
+        {
+            let data = romfs
+                .read(&pack_file(actor::ENEMY_SKULLTULA_GOLD.get()))
+                .unwrap();
+            let pack = Sarc::new(&data).unwrap();
+            let vanilla = pack.get_data(&graph()).unwrap();
+            let bytes = awake(vanilla).unwrap();
+            check(&bytes).unwrap();
+            let (was, now) = (
+                Graph::parse(vanilla).unwrap(),
+                Graph::parse(&bytes).unwrap(),
+            );
+            assert_eq!(was.nodes.len(), now.nodes.len());
+            let at = |g: &Graph, name: &str| g.nodes.iter().position(|n| n.name == name).unwrap();
+            let (time, dead) = (
+                at(&now, field::QUERY_TIME_DIVISION.get()),
+                at(&now, field::QUERY_DEATH_IS_DEAD.get()),
+            );
+            let day = field::IS_DAY_TIME.get();
+            let selector = readers(&was, time, day);
+            assert_eq!(selector.len(), 1);
+            assert!(readers(&now, time, day).is_empty());
+            let after = readers(&now, dead, field::IS_DEAD.get());
+            assert!(after.contains(&selector[0]), "{after:?}");
+        }
     }
 
     #[test]
