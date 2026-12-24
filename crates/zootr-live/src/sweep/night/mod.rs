@@ -203,10 +203,11 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         if let Some(y) = &self.yielding {
             y.start();
         }
-        let last = (rounds > 0).then(|| first + rounds);
+        let last = (rounds > 0).then(|| last_round(resume.as_ref(), first, rounds));
+        let began = last.map_or(first, |l| l - rounds);
         // Kept, not raised: the queue still hears the sweep stopped.
         let ran = each_round(first, last, BACK_OFF, |round| {
-            let ended = self.round(round, &places, resume.take());
+            let ended = self.round(round, &places, resume.take(), (began, rounds));
             if let Err(e) = &ended {
                 eprintln!("round {round} ended early: {e:#}");
                 if let Err(e) = self.note(round, &format!("{e:#}")) {
@@ -228,12 +229,14 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         ran
     }
 
-    /// Round `round`, or the rest of it as `resume` left it.
+    /// Round `round` of the run that `(began, rounds)` tells, or the rest
+    /// of it as `resume` left it.
     fn round(
         &mut self,
         round: usize,
         places: &BTreeSet<dev::Place>,
         resume: Option<Resume>,
+        (began, rounds): (usize, usize),
     ) -> Result<Ended> {
         let (mix, settings) = mix(self.mix.unwrap_or(round));
         let seed = (resume.as_ref().map(|r| r.seed).or(self.seed))
@@ -244,7 +247,9 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             mix: mix.into(),
             only: self.only.clone(),
             done: Vec::new(),
+            ..Resume::default()
         });
+        (resume.began, resume.rounds) = (began, rounds);
         match resume.done.len() {
             0 => eprintln!("round {round}: {mix}, seed {seed}"),
             n => eprintln!("round {round}: {mix}, seed {seed}, resumed after {n} spots"),
@@ -572,6 +577,13 @@ fn each_round(
     }
 }
 
+/// The round a run of `rounds` ends before, one that starts at `first`: a
+/// run of as many that `resume` stopped in ends where it would have.
+fn last_round(resume: Option<&Resume>, first: usize, rounds: usize) -> usize {
+    let began = resume.filter(|r| r.rounds == rounds).map(|r| r.began);
+    began.unwrap_or(first) + rounds
+}
+
 /// The round after the last one `results` records, so a night restarted
 /// after a deploy goes on through the mixes instead of starting over.
 pub(super) fn next_round(results: &str) -> usize {
@@ -697,6 +709,19 @@ mod tests {
     /// The sweep installs like every seed: a game that builds the patch
     /// in gets the same code-only exefs patch from two seeds as far apart
     /// as the mixes go, so no round rebuilds it.
+    #[test]
+    fn a_resumed_run_ends_where_it_would_have() {
+        let place = Resume {
+            round: 2,
+            began: 0,
+            rounds: 5,
+            ..Resume::default()
+        };
+        assert_eq!(last_round(Some(&place), 2, 5), 5);
+        assert_eq!(last_round(Some(&place), 2, 1), 3, "another count");
+        assert_eq!(last_round(None, 2, 5), 7);
+    }
+
     #[test]
     fn every_sweep_seed_leaves_one_exefs_patch() {
         let Some(romfs) = zootr_game::game::dev_dump() else {

@@ -32,6 +32,11 @@ pub struct Resume {
     /// The spots swept before it stopped, by their placement's hash: two
     /// spots can share a name.
     pub done: Vec<u64>,
+    /// The round the run began at, and how many it was asked for.
+    #[serde(default)]
+    pub began: usize,
+    #[serde(default)]
+    pub rounds: usize,
 }
 
 impl Resume {
@@ -205,6 +210,7 @@ mod tests {
             mix: "chests".into(),
             only: None,
             done: vec![u64::MAX],
+            ..Resume::default()
         };
         resume.save(&dir).unwrap();
         assert_eq!(Resume::load(&dir).unwrap(), Some(resume));
