@@ -10,6 +10,7 @@ use zootr_hook::layout::At;
 use zootr_hook::layout::data::{Binary, String64, Table};
 
 use super::Shape::{Blob, Inline, List};
+use super::hex::unhex;
 use super::{
     Memory, Row, TYPES, Values, entries_pointer, items, manager, quad, show, sized, table, word,
 };
@@ -533,10 +534,7 @@ fn set_blob(mem: &impl Memory, at: u64, e: &[u8], copy: usize, value: &str) -> R
         hex.len().is_multiple_of(2),
         "a Binary takes hex, two digits a byte"
     );
-    let given = (hex.as_bytes().chunks(2))
-        .map(|b| u8::from_str_radix(std::str::from_utf8(b)?, 16).map_err(Into::into))
-        .collect::<Result<Vec<u8>>>()
-        .context("a Binary takes hex")?;
+    let given = unhex(&hex).map_err(|_| anyhow!("a Binary takes hex"))?;
     let copies = [copy, copy + Binary::SAVED.at()];
     for c in copies {
         let cap = sized("Binary", Binary::ROOM.read(&e[c..]))?;
