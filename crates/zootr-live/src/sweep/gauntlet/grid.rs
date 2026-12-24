@@ -8,24 +8,12 @@ use std::collections::BTreeSet;
 use anyhow::{Result, bail};
 use clap::ValueEnum;
 use oot_api::Check;
-use serde::Serialize;
 
 use super::loads;
 use zootr_content::ice_traps;
 use zootr_game::known::{ItemName, item};
 use zootr_ids::dungeon::Dungeon;
 use zootr_logic::keys;
-
-/// What an item kind is for, so `quick` runs one of each.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Group {
-    Gear,
-    Quest,
-    Dungeon,
-    Health,
-    Filler,
-}
 
 /// A kind of holder and the one check that stands for it.
 #[derive(Debug)]
@@ -145,8 +133,8 @@ impl Effect {
 #[derive(Debug)]
 pub struct ItemKind {
     pub name: &'static str,
-    pub group: Group,
-    /// The one `quick` runs from its group.
+    /// `quick` runs it: one kind each of gear, quest, dungeon, health and
+    /// filler.
     pub quick: bool,
     item: fn() -> ItemName,
     /// What its get changes, none for the trap, which gives nothing.
@@ -162,13 +150,12 @@ impl ItemKind {
 
 const fn kind(
     name: &'static str,
-    (group, quick): (Group, bool),
+    quick: bool,
     item: fn() -> ItemName,
     effects: &'static [Effect],
 ) -> ItemKind {
     ItemKind {
         name,
-        group,
         quick,
         item,
         effects,
@@ -186,14 +173,14 @@ const KEYS_OF: Dungeon = Dungeon::FireTemple;
 pub const ITEMS: [ItemKind; 21] = [
     kind(
         "progressive",
-        (Group::Gear, true),
+        true,
         || *item::HOOKSHOT,
         &[Effect::Owned, Effect::Level],
     ),
-    kind("major", (Group::Gear, false), || *item::BOOMERANG, OWNED),
+    kind("major", false, || *item::BOOMERANG, OWNED),
     kind(
         "slingshot",
-        (Group::Gear, false),
+        false,
         || *item::RANGE_SLING_SHOT,
         &[
             Effect::Owned,
@@ -201,15 +188,10 @@ pub const ITEMS: [ItemKind; 21] = [
             Effect::Ammo(item::DEKU_SEED),
         ],
     ),
-    kind(
-        "equipment",
-        (Group::Gear, false),
-        || *item::OBJ_ARMOR_ZORA,
-        OWNED,
-    ),
+    kind("equipment", false, || *item::OBJ_ARMOR_ZORA, OWNED),
     kind(
         "capacity",
-        (Group::Gear, false),
+        false,
         || *item::WALLET_MEDIUM,
         &[
             Effect::Owned,
@@ -217,73 +199,38 @@ pub const ITEMS: [ItemKind; 21] = [
             Effect::Level,
         ],
     ),
-    kind(
-        "magic",
-        (Group::Gear, false),
-        || *item::FAIRY_BLESS_MP,
-        OWNED,
-    ),
-    kind("bottle", (Group::Gear, false), || *item::BOTTLE, OWNED),
-    kind("mask", (Group::Gear, false), || *item::MASK_KEATON, OWNED),
-    kind(
-        "song",
-        (Group::Quest, true),
-        || *item::MELODY_ZELDA_LULLABY,
-        OWNED,
-    ),
-    kind(
-        "dungeon-reward",
-        (Group::Quest, false),
-        || *item::MEDAL_FOREST,
-        OWNED,
-    ),
-    kind("trade", (Group::Quest, false), || *item::POCKET_EGG, OWNED),
-    kind("token", (Group::Quest, false), || *item::TOKEN_GOLD, OWNED),
-    kind(
-        "small-key",
-        (Group::Dungeon, true),
-        || keys::ring(KEYS_OF),
-        OWNED,
-    ),
-    kind(
-        "boss-key",
-        (Group::Dungeon, false),
-        || keys::boss(KEYS_OF),
-        OWNED,
-    ),
-    kind("map", (Group::Dungeon, false), || *item::DUNGEON_MAP, OWNED),
-    kind(
-        "heart-piece",
-        (Group::Health, true),
-        || *item::OBJ_HEART_PIECE,
-        OWNED,
-    ),
+    kind("magic", false, || *item::FAIRY_BLESS_MP, OWNED),
+    kind("bottle", false, || *item::BOTTLE, OWNED),
+    kind("mask", false, || *item::MASK_KEATON, OWNED),
+    kind("song", true, || *item::MELODY_ZELDA_LULLABY, OWNED),
+    kind("dungeon-reward", false, || *item::MEDAL_FOREST, OWNED),
+    kind("trade", false, || *item::POCKET_EGG, OWNED),
+    kind("token", false, || *item::TOKEN_GOLD, OWNED),
+    kind("small-key", true, || keys::ring(KEYS_OF), OWNED),
+    kind("boss-key", false, || keys::boss(KEYS_OF), OWNED),
+    kind("map", false, || *item::DUNGEON_MAP, OWNED),
+    kind("heart-piece", true, || *item::OBJ_HEART_PIECE, OWNED),
     kind(
         "heart-container",
-        (Group::Health, false),
+        false,
         || *item::OBJ_HEART_CONTAINER,
         OWNED,
     ),
-    kind(
-        "rupees",
-        (Group::Filler, false),
-        || *item::OBJ_RUPEE_RED,
-        OWNED,
-    ),
+    kind("rupees", false, || *item::OBJ_RUPEE_RED, OWNED),
     kind(
         "ammo",
-        (Group::Filler, false),
+        false,
         || *item::BOMB_BUNDLE_SMALL,
         // The bundle sets no flag of its own: it lands as bombs.
         &[Effect::Ammo(item::BOMB)],
     ),
     kind(
         "bombchus",
-        (Group::Filler, false),
+        false,
         || *item::BOMBCHU_BUNDLE_SMALL,
         &[Effect::Owned, Effect::Ammo(item::BOMBCHU)],
     ),
-    kind(ICE_TRAP, (Group::Filler, true), ice_traps::pooled, &[]),
+    kind(ICE_TRAP, true, ice_traps::pooled, &[]),
 ];
 
 /// One item kind at one holder.
@@ -492,17 +439,11 @@ mod tests {
     }
 
     #[test]
-    fn quick_runs_one_item_of_each_group() {
-        let groups: Vec<Group> = ITEMS.iter().filter(|k| k.quick).map(|k| k.group).collect();
+    fn quick_runs_one_item_of_each_sort() {
+        let names: Vec<_> = ITEMS.iter().filter(|k| k.quick).map(|k| k.name).collect();
         assert_eq!(
-            groups,
-            [
-                Group::Gear,
-                Group::Quest,
-                Group::Dungeon,
-                Group::Health,
-                Group::Filler
-            ]
+            names,
+            ["progressive", "song", "small-key", "heart-piece", ICE_TRAP]
         );
     }
 
