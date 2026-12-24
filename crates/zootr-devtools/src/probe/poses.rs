@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use ounce_formats::Base;
 use ounce_formats::vec3;
 use ounce_romfs::Romfs;
@@ -103,7 +103,8 @@ pub(super) fn bounds(romfs: &Romfs, game: &Path, path: &str, pose: Option<&[f32]
         Some(&[x, y, z, scale, lift]) => {
             Some(heights::frame([scale; 3], [x, y, z], [0.0, lift, 0.0]))
         }
-        _ => None,
+        Some(more) => bail!("--pose takes five numbers, once: {} given", more.len()),
+        None => None,
     };
     unpacked(romfs, game, path, |path, data, _| {
         println!("{path}");
