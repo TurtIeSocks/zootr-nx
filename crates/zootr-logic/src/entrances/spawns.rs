@@ -139,7 +139,17 @@ impl Spawns {
 /// and Lon Lon Ranch too.
 pub struct Pool {
     starts: Vec<(Era, Start)>,
-    regions: HashMap<(String, String), String>,
+    regions: StartRegions,
+}
+
+/// The areas of starts on maps of several, by map then spot.
+type StartRegions = HashMap<String, HashMap<String, String>>;
+
+/// The area `start` lands in: its region on a map of several, else its
+/// map's area.
+fn region_of<'a>(regions: &'a StartRegions, start: &'a Start) -> &'a str {
+    let region = regions.get(&start.map).and_then(|m| m.get(&start.spot));
+    region.map_or(start.area(), String::as_str)
 }
 
 impl Pool {
@@ -200,8 +210,7 @@ impl Pool {
         }
         let regions = regions_of(romfs, &out)?;
         for (_, start) in &mut out {
-            let region = regions.get(&(start.map.clone(), start.spot.clone()));
-            let region = region.map_or_else(|| start.area().to_owned(), String::clone);
+            let region = region_of(&regions, start).to_owned();
             start.name = name_of(start, &region, &names);
         }
         Ok(Self {
@@ -210,11 +219,9 @@ impl Pool {
         })
     }
 
-    /// The area `start` lands in: its region on a map of several, else its
-    /// map's area.
+    /// The area `start` lands in, as [`region_of`] finds it.
     pub fn region<'a>(&'a self, start: &'a Start) -> &'a str {
-        (self.regions.get(&(start.map.clone(), start.spot.clone())))
-            .map_or(start.area(), String::as_str)
+        region_of(&self.regions, start)
     }
 
     /// Each age's start, at random, among those `keep` keeps by index in
@@ -318,9 +325,9 @@ impl Pool {
 
 /// Each start's region, on the maps that hold more than one, by where its
 /// spot stands.
-fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<HashMap<(String, String), String>> {
+fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<StartRegions> {
     let maps: BTreeSet<&str> = starts.iter().map(|(_, s)| s.map.as_str()).collect();
-    let mut out = HashMap::new();
+    let mut out = StartRegions::new();
     for map in maps {
         let Some(regions) = Regions::of_map(romfs, crate::world::plain_map(map))? else {
             continue;
@@ -332,7 +339,8 @@ fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<HashMap<(String,
                 .find(|p| p.label.as_deref() == Some(s.spot.as_str()));
             let region = at.and_then(|p| regions.at(p.pose.at)).or(regions.main());
             if let Some(region) = region {
-                out.insert((s.map.clone(), s.spot.clone()), region.to_owned());
+                let spots = out.entry(s.map.clone()).or_default();
+                spots.insert(s.spot.clone(), region.to_owned());
             }
         }
     }
