@@ -792,6 +792,36 @@ mod tests {
         }
     }
 
+    /// The carpet merchant names his Bombchus in the plural, and the bean
+    /// seller his beans at the start of a line and within one.
+    #[test]
+    fn a_plural_or_a_capital_names_the_hammer_in_english() {
+        let Some(romfs) = dev_dump() else { return };
+        for (giver, says, words) in [
+            ("Carpet merchant", 1, ["Bombchus", "Bombchus"]),
+            ("Bean seller", 3, ["magic beans", "Magic beans"]),
+        ] {
+            let gift = GIFTS.iter().find(|g| g.giver == giver);
+            let drops = HashMap::from([(gift.unwrap().hash(), Dropped::from(item::HAMMER))]);
+            let lines = lines(&drops, Default::default());
+            assert_eq!(lines.len(), says, "{giver}");
+            for l in &lines {
+                let kept = l.new[0].0 == l.like.0;
+                assert_eq!(kept, giver == "Bean seller", "written in place");
+                let (game, ours) = (
+                    in_english(&romfs, &[], &[], l.file),
+                    in_english(&romfs, &[], &lines, l.file),
+                );
+                let old = game(l.like.0);
+                assert!(words.iter().any(|w| old.contains(w)), "{old}");
+                let new = words
+                    .iter()
+                    .fold(old, |t, w| t.replace(w, "Megaton Hammer"));
+                assert_eq!(ours(&l.new[0].0), new);
+            }
+        }
+    }
+
     /// Zelda's letter isn't named by its own name, so the line's red run
     /// is, the space after it kept.
     #[test]

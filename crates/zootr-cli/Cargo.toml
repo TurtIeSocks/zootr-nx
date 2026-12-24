@@ -47,7 +47,9 @@ workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
 oot-api.workspace = true
+roead.workspace = true
 scratch.workspace = true
 serde_json.workspace = true
+zootr-hook.workspace = true
 # Its `fixture` is every lower crate's too
 zootr-services = { workspace = true, features = ["fixture"] }

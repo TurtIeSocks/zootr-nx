@@ -45,10 +45,6 @@ use zootr_patch::patch;
 // What only the tests ask.
 #[cfg(test)]
 use zootr_content::{bombchu_bags, power_bracelet};
-#[cfg(test)]
-use zootr_game::graphs;
-#[cfg(test)]
-use zootr_ids::shows;
 
 pub mod ap_seed;
 pub mod bare;

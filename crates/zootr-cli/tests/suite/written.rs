@@ -1,0 +1,300 @@
+//! The mods the suite's tests share. Each is written the first time a test
+//! asks for it and read by every other, so a new question about one costs
+//! no new seed.
+
+use std::collections::BTreeMap;
+use std::panic::catch_unwind;
+use std::path::Path;
+use std::sync::{Arc, Mutex, OnceLock};
+
+use oot_api::Check;
+use ounce_formats::{Byml, BymlDoc, Flowchart};
+use ounce_romfs::Romfs;
+use zootr_content::map_copies;
+use zootr_edits::start_edits;
+use zootr_game::game::{Release, dev_dump_of};
+use zootr_game::gamedata::{self, GameData};
+use zootr_game::known::{FlowName, item};
+use zootr_game::progress::{Run, Step, StepEvent};
+use zootr_game::{checks, flows};
+use zootr_ids::settings::{
+    AdultJabu, Bombchus, Bridge, DungeonKeys, GanonsBossKey, GerudoFortress, MapsCompasses,
+    NewGame, Setting, Settings, Skip, StoneHints, every_shuffle, favorites,
+};
+use zootr_ids::starting::Start;
+use zootr_ids::vocab::Item;
+use zootr_logic::check_names;
+use zootr_logic::holders::{gifts, pickups};
+use zootr_seed::generate::{Extras, Report, SPOILER, generate};
+use zootr_seed::shuffle::Fixed;
+
+/// A written mod: its files, held as written, and its seed's report.
+pub struct Mod {
+    pub romfs: Romfs,
+    files: BTreeMap<String, Vec<u8>>,
+    pub settings: Settings,
+    pub extras: Extras,
+    pub new_game: NewGame,
+    pub report: Report,
+    pub spoiler: String,
+    /// The steps the run went through.
+    pub steps: Vec<Step>,
+}
+
+impl Mod {
+    /// Seed 7 with `settings` and `extras`, made as the command line and the
+    /// app make one.
+    pub fn write(name: &str, settings: Settings, extras: Extras) -> Option<Self> {
+        Some(Self::of(
+            zootr_game::game::dev_dump()?,
+            name,
+            settings,
+            extras,
+        ))
+    }
+
+    /// [`Mod::write`] on the build `romfs`.
+    fn of(romfs: Romfs, name: &str, settings: Settings, extras: Extras) -> Self {
+        let dir = scratch::dir(name);
+        let began = Arc::new(Mutex::new(Vec::new()));
+        let heard = began.clone();
+        let run = Run::silent().with(move |e| {
+            if let StepEvent::Began { step } = e {
+                heard.lock().unwrap().push(*step);
+            }
+        });
+        let report = generate(&romfs, &dir, 7, &settings, &extras, &run).unwrap();
+        let steps = began.lock().unwrap().clone();
+        let mut files = BTreeMap::new();
+        gather(&dir.join("romfs"), "", &mut files);
+        Self {
+            romfs,
+            files,
+            new_game: start_edits::new_game(&settings).unwrap(),
+            settings,
+            extras,
+            report,
+            steps,
+            spoiler: std::fs::read_to_string(dir.join(SPOILER)).unwrap(),
+        }
+    }
+
+    /// Whether the mod carries a file of its own at `rel`.
+    pub fn wrote(&self, rel: &str) -> bool {
+        self.files.contains_key(rel)
+    }
+
+    /// The file at `rel` as this mod plays it: its own, else the game's.
+    pub fn read(&self, rel: &str) -> Vec<u8> {
+        match self.files.get(rel) {
+            Some(raw) => self.romfs.dicts().decompress(rel, raw).unwrap(),
+            None => self.romfs.read(rel).unwrap(),
+        }
+    }
+
+    /// The mod's own file at `rel`, as written.
+    pub fn raw(&self, rel: &str) -> &[u8] {
+        &self.files[rel]
+    }
+
+    /// Every file the mod carries, by its path.
+    pub fn paths(&self) -> impl Iterator<Item = &str> {
+        self.files.keys().map(String::as_str)
+    }
+
+    /// The BYML file at `rel`.
+    pub fn byml(&self, rel: &str) -> BymlDoc {
+        BymlDoc::parse(&self.read(rel)).unwrap()
+    }
+
+    pub fn flow(&self, name: &FlowName) -> Flowchart {
+        Flowchart::parse(&self.read(&flows::rel(name)))
+            .unwrap()
+            .unwrap()
+    }
+
+    pub fn wrote_flow(&self, name: &FlowName) -> bool {
+        self.wrote(&flows::rel(name))
+    }
+
+    pub fn game_data(&self) -> GameData {
+        GameData::parse(&self.read(gamedata::PATH)).unwrap()
+    }
+}
+
+/// The actor of `doc` placed as the check `hash`.
+pub fn placed(doc: &BymlDoc, hash: u64) -> &Byml {
+    let mut actors = checks::actors(&doc.root).unwrap().iter();
+    actors.find(|a| checks::hash_of(a) == Some(hash)).unwrap()
+}
+
+/// Every file under `dir`, by its path from there.
+fn gather(dir: &Path, at: &str, files: &mut BTreeMap<String, Vec<u8>>) {
+    for entry in std::fs::read_dir(dir.join(at)).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name().into_string().unwrap();
+        let rel = match at {
+            "" => name,
+            at => format!("{at}/{name}"),
+        };
+        match entry.file_type().unwrap().is_dir() {
+            true => gather(dir, &rel, files),
+            false => {
+                files.insert(rel, std::fs::read(entry.path()).unwrap());
+            }
+        }
+    }
+}
+
+pub const TOKEN_AT: Check = Check::KakWindmillFreestandingPoH;
+/// The pot [`every`] puts a compass in.
+pub const COMPASS_AT: Check = Check::KFNearHouseOfTwinsChildPot1;
+/// What [`every`] keeps off the way.
+pub const EXCLUDED: [Check; 3] = [
+    Check::KFMidosTopLeftChest,
+    Check::KFMidosTopRightChest,
+    Check::KFMidosBottomLeftChest,
+];
+
+/// The checks [`every`] puts an item of its own at, with the item: a token
+/// lying in the open, a compass in a pot, and an item of Link's in a pot, on
+/// a Skulltula and with each merchant.
+fn chosen(romfs: &Romfs) -> Fixed {
+    let pickups = [
+        (&pickups::POTS, item::HAMMER),
+        (&pickups::SKULLTULAS, item::ARMOR_ADULT_HOVER_BOOT),
+    ];
+    let first = |kind: &pickups::Kind| kind.checks(romfs).unwrap()[0].hash;
+    let mut copies = map_copies::sets().into_iter().map(|(copy, _)| copy);
+    let compass = copies.find(|c| c.contains("Compass")).unwrap();
+    let sales = gifts::GIFTS.iter().filter(|g| g.is_sale());
+    pickups
+        .map(|(kind, item)| (first(kind), item))
+        .into_iter()
+        .chain([
+            (TOKEN_AT.hash(), item::TOKEN_GOLD),
+            (COMPASS_AT.hash(), &compass),
+        ])
+        .chain(sales.map(|g| (g.hash(), item::HOOKSHOT)))
+        .map(|(hash, item)| (hash, item.to_string()))
+        .collect()
+}
+
+/// Every shuffle on but the doors', both gates on a goal, every cut scene
+/// skipped and every stone hinting, with [`chosen`]'s items where it says.
+fn everything(romfs: &Romfs) -> (Settings, Extras) {
+    let mut settings = every_shuffle();
+    for on in [
+        Setting::Skip(Skip::All),
+        Setting::BreakablesRespawn,
+        Setting::ProgressiveItems,
+        Setting::ZorasDomainThawed,
+    ] {
+        settings.set(on, true);
+    }
+    settings.set(Setting::Hints, StoneHints::Always);
+    settings.set(Setting::AdultJabuJabu, AdultJabu::AfterMorpha);
+    settings.set(Setting::RainbowBridge, Bridge::Custom);
+    settings.set(Setting::BridgeGoal, "1 of medallions");
+    settings.set(Setting::GanonsBossKey, GanonsBossKey::SixMedallions);
+    // They edit the pouch table too, and once wrote it over the stand-ins'
+    // rows.
+    settings.set(Setting::Bombchus, Bombchus::Free);
+    let extras = Extras {
+        place: chosen(romfs),
+        exclude: EXCLUDED
+            .map(|c| check_names::of(c.hash()).unwrap().to_owned())
+            .into(),
+        christmas_lights: true,
+        ..Extras::default()
+    };
+    (settings, extras)
+}
+
+/// What the suite's tests share, made by the first that asks. One that can't
+/// be made fails every test asking, but is tried only once: a `OnceLock`
+/// alone would try again for each.
+pub struct Shared<T>(OnceLock<Result<Option<T>, ()>>);
+
+impl<T> Shared<T> {
+    pub const fn new() -> Self {
+        Self(OnceLock::new())
+    }
+
+    /// `None` without the dump.
+    pub fn get(&self, make: fn() -> Option<T>) -> Option<&T> {
+        match self.0.get_or_init(|| catch_unwind(make).map_err(drop)) {
+            Ok(made) => made.as_ref(),
+            Err(()) => panic!("the first test to ask says why this can't be made"),
+        }
+    }
+}
+
+/// [`everything`], in a folder named `name`.
+pub fn every_anew(name: &str) -> Option<Mod> {
+    let (settings, extras) = everything(&zootr_game::game::dev_dump()?);
+    Mod::write(name, settings, extras)
+}
+
+pub fn every() -> Option<&'static Mod> {
+    static MOD: Shared<Mod> = Shared::new();
+    MOD.get(|| every_anew("suite-every"))
+}
+
+/// A new game with nothing turned on.
+pub fn off() -> Option<&'static Mod> {
+    static MOD: Shared<Mod> = Shared::new();
+    MOD.get(|| Mod::write("suite-off", Settings::new(), Extras::default()))
+}
+
+/// A seed of the game's first build, 1.0.0, with what [`every`] can't have
+/// beside its own picks: every cut scene played, each level of a line its own
+/// item, a ring for each dungeon's keys, the maps and compasses held, the
+/// fortress freed, the bags in the pool and a Hookshot in hand. The lights and
+/// Jabu's wall ask for an actor only 1.1.1 has.
+pub fn first_build() -> Option<&'static Mod> {
+    static MOD: Shared<Mod> = Shared::new();
+    MOD.get(|| {
+        let mut settings = favorites::randomizer();
+        for on in [
+            Setting::NpcGifts,
+            Setting::Songs,
+            Setting::Merchants,
+            Setting::ShuffleNutBag,
+            Setting::ShuffleStickBag,
+        ] {
+            settings.set(on, true);
+        }
+        for off in [
+            Setting::Skip(Skip::Intro),
+            Setting::Skip(Skip::Arrivals),
+            Setting::ProgressiveItems,
+        ] {
+            settings.set(off, false);
+        }
+        settings.set(Setting::Bombchus, Bombchus::Bag);
+        settings.set(Setting::Keys, DungeonKeys::Rings);
+        settings.set(Setting::MapsCompasses, MapsCompasses::Start);
+        settings.set(Setting::GerudoFortress, GerudoFortress::Freed);
+        settings.set(Setting::StartInventory, &Start::of(&[Item::Hookshot]));
+        settings.set(Setting::AdultJabuJabu, AdultJabu::AfterMorpha);
+        let romfs = dev_dump_of(Release::V100)?;
+        let extras = Extras {
+            christmas_lights: true,
+            ..Extras::default()
+        };
+        Some(Mod::of(romfs, "suite-first-build", settings, extras))
+    })
+}
+
+/// Nothing shuffled, with every comfort on, Bombchus among the drops and
+/// each line's chests holding its next level.
+pub fn comforts() -> Option<&'static Mod> {
+    static MOD: Shared<Mod> = Shared::new();
+    MOD.get(|| {
+        let more = [Setting::BombchuDrops, Setting::ProgressiveItems];
+        let on = favorites::COMFORTS.into_iter().chain(more);
+        let settings = on.map(|id| (id, true.into())).collect();
+        Mod::write("suite-comforts", settings, Extras::default())
+    })
+}

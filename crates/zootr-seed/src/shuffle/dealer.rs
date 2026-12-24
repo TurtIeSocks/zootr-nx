@@ -221,8 +221,13 @@ mod tests {
     use super::super::tests::game;
     use super::super::{Deal, deal};
     use super::*;
+    use crate::bombchu_bags;
     use crate::checks::chest;
-    use crate::settings::Words;
+    use crate::holders::{pickups, roster};
+    use crate::settings::{
+        Bombchus, BossKeys, DungeonKeys, FortressKeys, GerudoFortress, KeyMode, SilverRupees, Words,
+    };
+    use crate::silver::{self, PER_PUZZLE, PUZZLES};
     use crate::vocab::Item;
 
     /// A full shuffle's slot items (three bottles, the letter, Talon's
@@ -312,5 +317,159 @@ mod tests {
         assert_eq!(count(&dealt, item::BOTTLE_LETTER), 0);
         let normal = |i: &ItemName| bottles::CONTENTS.contains(&i);
         assert_eq!(dealt.items.iter().filter(|i| normal(i)).count(), 1);
+    }
+
+    /// The checks `new_game` leaves free in the game itself, and the pool
+    /// dealt to them. None without a dump.
+    fn dealt(new_game: &NewGame) -> Option<(Vec<ItemCheck>, Vec<ItemName>)> {
+        let romfs = crate::game::dev_dump()?;
+        let checks = roster::dealt(&romfs, new_game).unwrap();
+        let fixed = Fixed::new();
+        let deal = deal(&checks, &fixed, new_game).unwrap();
+        Some((deal.free.into_iter().cloned().collect(), deal.items))
+    }
+
+    fn count(items: &[ItemName], item: &ItemName) -> usize {
+        items.iter().filter(|i| *i == item).count()
+    }
+
+    /// The 37 small and 6 boss key chests, and the 2 loose keys.
+    #[test]
+    fn moved_keys_open_every_key_chest_and_leave_no_key_the_game_counts() {
+        let keys = |keys, boss_keys| {
+            let new_game = NewGame {
+                keys,
+                boss_keys,
+                ..NewGame::default()
+            };
+            let (checks, items) = dealt(&new_game)?;
+            let held = checks.iter().filter(|c| keys::is_key(&c.item)).count();
+            Some((held, items.iter().filter(|i| keys::is_key(i)).count()))
+        };
+        let Some(start) = keys(DungeonKeys::Start, BossKeys::Start) else {
+            return;
+        };
+        assert_eq!(start, (45, 0));
+        let mixed = keys(DungeonKeys::Mixed, BossKeys::Shuffled);
+        assert_eq!(mixed, Some((45, 0)));
+        let vanilla = keys(DungeonKeys::Vanilla, BossKeys::Vanilla);
+        assert_eq!(vanilla, Some((0, 0)));
+    }
+
+    #[test]
+    fn a_mixed_seed_deals_one_ring_or_every_key_by_dungeon() {
+        let new_game = NewGame {
+            keys: DungeonKeys::Mixed,
+            boss_keys: BossKeys::Shuffled,
+            seed: 7,
+            ..NewGame::default()
+        };
+        let Some((_, items)) = dealt(&new_game) else {
+            return;
+        };
+        let modes = KeyModes::of(&new_game);
+        let rings = modes.rings().len();
+        assert!(rings > 0 && rings < keys::DUNGEONS.len());
+        for d in keys::DUNGEONS {
+            let want = match modes.mode(d) {
+                KeyMode::Rings => 1,
+                KeyMode::Singles => d.keys() as usize,
+            };
+            assert_eq!(count(&items, &keys::ring(d)), want, "{d}");
+            let boss = usize::from(d.boss_key());
+            assert_eq!(count(&items, &keys::boss_copy(d)), boss, "{d}");
+        }
+    }
+
+    /// A freed cell takes its thief and her key out of the pool
+    /// (maintainer, 2026-11-27). A ring opens every cell.
+    #[test]
+    fn the_fortress_deals_a_thief_and_a_key_for_each_jailed_cell() {
+        for (mode, keys, thieves, copies) in [
+            (GerudoFortress::Normal, FortressKeys::Singles, 4, 4),
+            (GerudoFortress::Normal, FortressKeys::Rings, 4, 1),
+            (GerudoFortress::Normal, FortressKeys::Start, 4, 0),
+            (GerudoFortress::Fast, FortressKeys::Singles, 1, 1),
+            (GerudoFortress::Freed, FortressKeys::Singles, 0, 0),
+        ] {
+            let new_game = NewGame {
+                gerudo_fortress: mode,
+                fortress_keys: keys,
+                ..NewGame::default()
+            };
+            let Some((checks, items)) = dealt(&new_game) else {
+                return;
+            };
+            let held = checks.iter().filter(|c| c.holder == pickups::THIEF);
+            let got = (held.count(), count(&items, &keys::fortress()));
+            assert_eq!(got, (thieves, copies), "{mode:?} {keys:?}");
+        }
+    }
+
+    #[test]
+    fn every_map_and_compass_is_dealt_as_a_copy_or_held() {
+        for pick in [MapsCompasses::Start, MapsCompasses::Anywhere] {
+            let new_game = NewGame {
+                maps: pick,
+                ..NewGame::default()
+            };
+            let Some((_, items)) = dealt(&new_game) else {
+                return;
+            };
+            let copies = items.iter().filter(|i| map_copies::is_copy(i)).count();
+            assert_eq!(copies, usize::from(pick.dealt()) * 20, "{pick:?}");
+            let own = crate::narrowing::MAPS_COMPASSES;
+            assert!(!items.iter().any(|i| own.contains(&i)), "{pick:?}");
+        }
+    }
+
+    /// Pouches leave 68 of their spots Red Rupees.
+    #[test]
+    fn silver_rupees_deal_five_or_one_pouch_a_puzzle() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let spots = silver::spots(&romfs).unwrap();
+        let of = |mode| {
+            let new_game = NewGame {
+                silver_rupees: mode,
+                ..NewGame::default()
+            };
+            let (checks, items) = dealt(&new_game).unwrap();
+            let open = |hash| checks.iter().any(|c| c.hash == hash);
+            let mut copies = vec![0; PUZZLES.len()];
+            for (nn, pouch) in items.iter().filter_map(silver::copy_of) {
+                assert_eq!(pouch, mode == SilverRupees::Pouches);
+                copies[nn - 1] += 1;
+            }
+            let open = spots.iter().filter(|s| open(s.2)).count();
+            (open, copies, count(&items, keys::INSTEAD))
+        };
+        let each = |n: usize| vec![n; PUZZLES.len()];
+        let (open, copies, red) = of(SilverRupees::Shuffled);
+        assert_eq!((open, copies), (spots.len(), each(PER_PUZZLE)));
+        let (open, copies, more) = of(SilverRupees::Pouches);
+        assert_eq!((open, copies), (spots.len(), each(1)));
+        assert_eq!(more, red + 68);
+        let (open, copies, _) = of(SilverRupees::Vanilla);
+        assert_eq!((open, copies), (0, each(0)));
+    }
+
+    #[test]
+    fn every_bag_joins_the_pool_with_its_setting() {
+        let new_game = NewGame {
+            bombchus: Bombchus::Bag,
+            on: Words::of([Setting::ShuffleNutBag, Setting::ShuffleStickBag]),
+            ..NewGame::default()
+        };
+        let Some((_, items)) = dealt(&new_game) else {
+            return;
+        };
+        let (_, none) = dealt(&NewGame::default()).unwrap();
+        let nuts_and_sticks = [item::NUT_BAG_SMALL, item::STICK_BAG_SMALL];
+        for bag in (bombchu_bags::BAGS.iter()).chain(&nuts_and_sticks) {
+            let bag = ItemName::of(bag.get());
+            assert_eq!((count(&items, &bag), count(&none, &bag)), (1, 0), "{bag}");
+        }
     }
 }

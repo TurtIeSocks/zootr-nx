@@ -642,7 +642,7 @@ mod tests {
     /// its table in the exefs patch, and a game that builds the patch in
     /// rebuilds for every seed. A new caller goes through `install` or
     /// `throwaway`, and is added here on purpose.
-    const WRITERS: [(&str, &str); 5] = [
+    const WRITERS: [(&str, &str); 4] = [
         (
             "crates/zootr-services/src/install/place.rs",
             "Out::write installs, or writes a folder no target reads",
@@ -656,7 +656,6 @@ mod tests {
             "crates/zootr-services/src/install/job.rs",
             "install or throwaway",
         ),
-        ("crates/zootr-seed/src/generate/tests/seed.rs", "tests"),
     ];
 
     #[test]
@@ -665,7 +664,10 @@ mod tests {
         let mut found = Vec::new();
         for dir in ["crates", "app/src-tauri/src"] {
             walk(&root.join(dir), &mut |path| {
-                if path.file_name().is_some_and(|n| n == "tests.rs") {
+                let rel = path.strip_prefix(&root).unwrap();
+                if (rel.components())
+                    .any(|c| c.as_os_str() == "tests" || c.as_os_str() == "tests.rs")
+                {
                     return;
                 }
                 let text = std::fs::read_to_string(path).unwrap();
@@ -683,8 +685,7 @@ mod tests {
                         && (l.contains("generate::generate(") || l.contains(" generate(&"))
                 });
                 if calls.count() > 0 {
-                    let rel = path.strip_prefix(&root).unwrap().to_string_lossy();
-                    found.push(rel.replace('\\', "/"));
+                    found.push(rel.to_string_lossy().replace('\\', "/"));
                 }
             });
         }
