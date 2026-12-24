@@ -15,7 +15,7 @@ use play::{
     Shoot, boot_command, drill, drill_report, gauntlet_run, look, photo, play, quit_command, sweep,
     sweep_report,
 };
-use research::{chest_events, cutscenes, flags, flow, logic, logic_sample, logic_set};
+use research::{chest_events, cutscenes, flags, flow, logic, logic_command, logic_sample};
 use running::{click, dev, find, give, live, mem, set, take};
 use sweep_args::{SweepArgs, SweepReport};
 use turn::turn;
@@ -79,7 +79,7 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
             edit: Some(edit), ..
         } => {
             let (romfs, path) = dump.open()?;
-            logic_set(&romfs, &path, edit)
+            logic_command(&romfs, &path, edit)
         }
         Command::Logic { new_game, .. } => logic(&dump.romfs()?, &new_game),
         Command::Flags => {

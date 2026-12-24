@@ -252,7 +252,11 @@ pub(super) fn logic_sample(
     Ok(())
 }
 
-pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand) -> Result<()> {
+pub(super) fn logic_command(
+    romfs: &Romfs,
+    game: &std::path::Path,
+    cmd: LogicCommand,
+) -> Result<()> {
     match cmd {
         LogicCommand::Explain {
             dungeon,
