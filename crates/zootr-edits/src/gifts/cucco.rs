@@ -19,7 +19,7 @@ use oot_api::Placement;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
-use super::{GIFTS, item_at};
+use super::{first_of, item_at};
 use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows;
@@ -36,7 +36,7 @@ pub(super) const PROP: Prop = Prop {
 
 /// What the check holds, if the seed deals it something other than its milk.
 fn dealt(drops: &HashMap<u64, Drop>) -> Option<&ItemName> {
-    let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
+    let gift = first_of(FLOW).unwrap();
     Some(item_at(drops, gift.hash(), gift.item)).filter(|&i| i != MILK)
 }
 
@@ -78,9 +78,10 @@ mod tests {
 
     use ounce_formats::{EventKind, Flowchart};
 
-    use super::super::{GIFTS, ITEM_PARAMS, calls_to, get, give_all};
+    use super::super::{ITEM_PARAMS, calls_to, get};
     use super::*;
     use crate::flows::{self, param};
+    use crate::gifts::tests::given_all;
     use crate::holders::gifts::Call;
     use crate::known::{ItemName, flow, item};
     use crate::known::{entry, field, map};
@@ -103,20 +104,15 @@ mod tests {
     /// The flow as a seed writes it with the check holding `item`, if it
     /// writes it at all.
     fn dealt(romfs: &ounce_romfs::Romfs, item: &ItemName) -> Option<Flowchart> {
-        let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
-        let flows = crate::events::Flows::shared(romfs).unwrap();
+        let gift = first_of(FLOW).unwrap();
         let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(item))]);
-        let mut rewrites = flows::Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             romfs,
-            &flows,
-            &mut rewrites,
+            flows::Rewrites::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let bytes = rewrites.get(&flows::rel(FLOW))?;
         Some(Flowchart::parse(bytes).unwrap().unwrap())
     }
@@ -192,7 +188,7 @@ mod tests {
 
     #[test]
     fn a_vanilla_check_leaves_the_milk_standing() {
-        let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
+        let gift = first_of(FLOW).unwrap();
         let milk = HashMap::from([(gift.hash(), crate::checks::Drop::from(MILK))]);
         for drops in [HashMap::new(), milk] {
             assert_eq!(super::dealt(&drops), None);

@@ -250,10 +250,7 @@ mod tests {
 
     #[test]
     fn the_hundred_token_reward_needs_its_own_setting_too() {
-        let house: Vec<&Gift> = GIFTS
-            .iter()
-            .filter(|g| g.flow == flow::GATHERING_TOKEN_GOLD)
-            .collect();
+        let house = of_scene(flow::GATHERING_TOKEN_GOLD);
         assert_eq!(house.iter().filter(|g| g.is_hundred_tokens()).count(), 1);
         let dealt = |ids: &[Setting]| {
             let on = ids.iter().map(|i| i.to_string()).collect();

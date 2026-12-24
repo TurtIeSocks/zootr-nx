@@ -2,7 +2,7 @@
 
 use std::sync::LazyLock;
 
-use super::GIFTS;
+use super::first_of;
 use crate::known::{FlagName, FlowName, flag, scene};
 
 /// A Great Fairy's offering: what she asks before her gift.
@@ -18,8 +18,7 @@ pub struct Offering {
 impl Offering {
     /// Her gift's check.
     pub fn hash(&self) -> u64 {
-        (GIFTS.iter())
-            .find(|g| g.flow == self.flow)
+        first_of(self.flow)
             .expect("each Great Fairy gives a gift")
             .hash()
     }
@@ -64,7 +63,7 @@ mod tests {
 
     #[test]
     fn the_dearest_great_fairies_need_a_wallet() {
-        let fairy = |flow| GIFTS.iter().find(|g| g.flow == flow).unwrap().hash();
+        let fairy = |flow| first_of(flow).unwrap().hash();
         assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_DIN)), Some(25));
         assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_NAYRU)), Some(300));
         assert_eq!(offering(fairy(scene::KOKIRI_0155)), None);

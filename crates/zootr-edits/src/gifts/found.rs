@@ -62,7 +62,7 @@ mod tests {
     use std::collections::HashMap;
 
     use super::*;
-    use crate::gifts::tests::written;
+    use crate::gifts::tests::{given_all, written};
 
     #[test]
     fn a_gift_with_no_grant_to_mark_after_is_an_error() {
@@ -94,7 +94,6 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::shared(&romfs).unwrap();
         let on = Words::of([Setting::NpcGifts, Setting::Merchants, Setting::TradeChain]);
         let added: Vec<&Gift> = (GIFTS.iter())
             .filter(|g| g.dealt(&on) && g.added().is_some())
@@ -104,37 +103,29 @@ mod tests {
         let next = |i: usize| (added[(i + 1) % added.len()].hash(), added[i].item);
         let rotated = (0..added.len()).map(|i| (next(i).0, Drop::from(next(i).1)));
         for (drops, progressive) in [(HashMap::new(), false), (rotated.collect(), true)] {
-            let mut rewrites = Rewrites::default();
-            give_all(
+            let rewrites = given_all(
                 &romfs,
-                &all,
-                &mut rewrites,
+                Rewrites::default(),
                 &drops,
                 crate::progressive::Lines {
                     progressive,
                     ..Default::default()
                 },
                 crate::gifts::Rules::usual(&on),
-                crate::prices::Asking::vanilla(),
-            )
-            .unwrap();
+            );
             for gift in &added {
                 let flag = gift.added().unwrap();
                 let flow = flows::render(&written(&rewrites, gift.flow));
                 assert!(flow.contains(&flag), "{} sets no {flag}", gift.giver);
             }
         }
-        let mut rewrites = Rewrites::default();
-        give_all(
+        let rewrites = given_all(
             &romfs,
-            &all,
-            &mut rewrites,
+            Rewrites::default(),
             &HashMap::new(),
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         let flag = added[0].added().unwrap();
         let untouched = rewrites.get(&flows::rel(added[0].flow));
         assert!(untouched.is_none_or(|b| {

@@ -78,10 +78,9 @@ mod tests {
     use crate::settings::At;
     use std::collections::HashMap;
 
-    use super::super::tests::written;
-    use super::super::{Rewrites, give_all};
+    use super::super::Rewrites;
+    use super::super::tests::{given_all, written};
     use super::*;
-    use crate::events::Flows;
     use crate::known::ItemName;
     use crate::known::item;
 
@@ -95,22 +94,17 @@ mod tests {
             .into_iter()
             .map(|i| (weird_egg().hash(), crate::checks::Drop::from(i)))
             .collect::<HashMap<_, _>>();
-        let mut rewrites = Rewrites::default();
         let on = match item {
             Some(_) => on(&[At::On(Setting::NpcGifts)]),
             None => on(&[]),
         };
-        give_all(
+        given_all(
             romfs,
-            &Flows::shared(romfs).unwrap(),
-            &mut rewrites,
+            Rewrites::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&on),
-            crate::prices::Asking::vanilla(),
         )
-        .unwrap();
-        rewrites
     }
 
     #[test]

@@ -182,8 +182,8 @@ mod tests {
 
     use super::*;
     use crate::checks::Drop;
-    use crate::events::Flows;
-    use crate::gifts::{GIFTS, give_all};
+    use crate::gifts::GIFTS;
+    use crate::gifts::tests::given_all;
     use crate::known::{ItemName, flow};
 
     /// A made-up item, to mark where a gift's grant is.
@@ -206,18 +206,14 @@ mod tests {
             (GIFTS.iter().find(|g| g.giver == giver)).unwrap_or_else(|| panic!("no gift {giver}"));
         let mut rewrites = Rewrites::default();
         flows(romfs, &mut rewrites, game).unwrap();
-        let all = Flows::shared(romfs).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(fake()))]);
-        give_all(
+        let rewrites = given_all(
             romfs,
-            &all,
-            &mut rewrites,
+            rewrites,
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&game.on),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        );
         flows::current(romfs, &rewrites, gift.flow).unwrap()
     }
 

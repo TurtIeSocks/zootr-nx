@@ -325,10 +325,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let gifts: Vec<_> = GIFTS
-            .iter()
-            .filter(|g| g.flow == actor::NPC_HYLIA_048_BOTTLE_SHOP.flow())
-            .collect();
+        let gifts = of_scene(actor::NPC_HYLIA_048_BOTTLE_SHOP.flow());
         assert_eq!(gifts.len(), 2);
         assert_ne!(gifts[0].hash(), gifts[1].hash());
         for gift in gifts {

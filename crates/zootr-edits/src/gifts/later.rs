@@ -197,10 +197,7 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let zelda = GIFTS
-            .iter()
-            .find(|g| g.flow == scene::HRL_CASTLE_0050)
-            .unwrap();
+        let zelda = first_of(scene::HRL_CASTLE_0050).unwrap();
         let How::Later { caller, .. } = zelda.how else {
             panic!("Zelda's letter is granted by its caller")
         };
@@ -259,7 +256,7 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let darunia = GIFTS.iter().find(|g| g.flow == scene::GORON_0030).unwrap();
+        let darunia = first_of(scene::GORON_0030).unwrap();
         let How::Later { caller, .. } = darunia.how else {
             panic!("Darunia's gift is granted by its caller")
         };
@@ -566,7 +563,7 @@ mod tests {
             .iter()
             .filter(|(scene, _)| !UNBOUND.contains(scene));
         for &(scene, caller) in swapped {
-            let gift = GIFTS.iter().find(|g| g.flow == scene).unwrap();
+            let gift = first_of(scene).unwrap();
             let item = if dealt { item::BOTTLE } else { gift.item };
             let drop = dealt.then_some((scene, item));
             let (rewrites, _) = seed(&romfs, &skip_all(), drop);
