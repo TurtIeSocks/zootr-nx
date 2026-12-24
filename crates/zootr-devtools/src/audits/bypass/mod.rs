@@ -560,11 +560,7 @@ impl List {
         for line in lines.filter(|l| !l.is_empty()) {
             let c: Vec<&str> = line.split('\t').collect();
             anyhow::ensure!(c.len() == 8, "`{line}`: not 8 columns");
-            let era = match c[2] {
-                "child" => Era::Child,
-                "adult" => Era::Adult,
-                age => anyhow::bail!("`{line}`: no age `{age}`"),
-            };
+            let era = Era::of(c[2]).with_context(|| format!("`{line}`: no age `{}`", c[2]))?;
             let status = Status::of(c[5])
                 .with_context(|| format!("`{line}`: status `{}` is neither open nor ok", c[5]))?;
             anyhow::ensure!(

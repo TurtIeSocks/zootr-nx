@@ -17,7 +17,7 @@ pub(super) fn needs(dir: Option<&Path>) -> Result<()> {
     };
     let ctx = Ctx::unrolled(&NewGame::default());
     let print = |what: &str, need: Result<Need>| {
-        for era in [Era::Child, Era::Adult] {
+        for era in Era::BOTH {
             let need =
                 (need.as_ref()).map_or_else(|e| format!("error: {e}"), |n| canon(&n.in_era(era)));
             println!("{what}\t{era:?}\t{need}");
