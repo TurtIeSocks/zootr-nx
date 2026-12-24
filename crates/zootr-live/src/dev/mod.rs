@@ -73,7 +73,7 @@ pub use give::Ungiven;
 use give::{Grant, KeyCounter, Named, grants, key_counter, levels, named, plan_give};
 pub use hide::Near;
 pub use land::NEVER_LANDED;
-pub use mailbox::{EVENT_PLAYING, EventPlaying, Request, Unpicked};
+pub use mailbox::{Declined, EVENT_PLAYING, EventPlaying, Request, Unpicked};
 use mailbox::{SWAP_WAIT, UNANSWERED};
 pub use place::{
     Place, UnknownPlace, Way, known, nearest_first, other_age, places, spots, twin, way_to,
@@ -433,7 +433,7 @@ impl<M: Memory> Dev<M> {
             }
             false => Request::Give(item.to_string(), equip),
         };
-        self.ask(&request)?;
+        self.ask_run(&request)?;
         *landed = true;
         // Every path that gives the Scarecrow's Song records its melody,
         // and the take the card replays.
@@ -496,7 +496,7 @@ impl<M: Memory> Dev<M> {
     /// Run quest `challenge`'s `step` through the quest system, and wait
     /// for its event to end. The hook's word for it.
     pub fn step(&self, challenge: &str, step: &str) -> Result<&'static str> {
-        let done = self.ask(&Request::Step(challenge.into(), step.into()))?;
+        let done = self.ask_run(&Request::Step(challenge.into(), step.into()))?;
         self.settle()?;
         Ok(done)
     }
@@ -548,6 +548,8 @@ pub(crate) mod tests {
         pub(super) Fake,
         pub(super) u64,
         pub(super) std::cell::RefCell<Vec<usize>>,
+        /// What it answers each request with.
+        pub(super) Outcome,
     );
 
     impl Memory for Hook {
@@ -563,8 +565,7 @@ pub(crate) mod tests {
             self.0.write(at, data)?;
             if field == offset_of!(Mailbox, asked) {
                 let outcome = self.1 + offset_of!(Mailbox, outcome) as u64;
-                self.0
-                    .write(outcome, &(Outcome::Done as u32).to_le_bytes())?;
+                self.0.write(outcome, &(self.3 as u32).to_le_bytes())?;
                 self.0
                     .write(self.1 + offset_of!(Mailbox, answered) as u64, data)?;
             }
@@ -606,7 +607,39 @@ pub(crate) mod tests {
         let mail = main.shared(offset_of!(Shared, dev));
         let mut blocks = blocks(main);
         blocks.insert(0, (mail, vec![0; size_of::<Mailbox>()]));
-        Dev::unchecked(Hook(Fake::new(blocks), mail, Default::default()), main)
+        let hook = Hook(Fake::new(blocks), mail, Default::default(), Outcome::Done);
+        Dev::unchecked(hook, main)
+    }
+
+    /// The blocks of an event manager with no event playing and no arrival
+    /// waiting.
+    pub(super) fn no_event(main: Main) -> Vec<(u64, Vec<u8>)> {
+        let (slot, events) = (0x9000_0000u64, 0x9100_0000u64);
+        vec![
+            (
+                main.at(main.build.got.events.at()),
+                slot.to_le_bytes().into(),
+            ),
+            (slot, events.to_le_bytes().into()),
+            (events, vec![0; 0x4000]),
+        ]
+    }
+
+    #[test]
+    fn a_give_take_or_step_the_event_manager_answers_0_to_fails() {
+        let mut dev = hooked_with(no_event);
+        dev.game.3 = Outcome::Unanswered;
+        let sword = ItemName::of("Item_FakeSword");
+        let answers = [
+            dev.grant(vec![Grant::Game(sword, false)], false).map(drop),
+            dev.take_item(&sword),
+            dev.step("FakeQuest", "FakeStep").map(drop),
+        ];
+        for answer in answers {
+            let err = answer.unwrap_err();
+            assert!(!err.is::<Landed>(), "{err:#}");
+            assert_eq!(err.to_string(), UNANSWERED);
+        }
     }
 
     /// A game holding `release`'s hook at its own site, or zeros there

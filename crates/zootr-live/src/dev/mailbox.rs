@@ -82,7 +82,22 @@ impl fmt::Display for Unpicked {
 
 impl std::error::Error for Unpicked {}
 
-/// What a request the event manager answered 0 to did.
+/// The event manager answered 0 to a give, take or quest step, so it isn't
+/// known to have run: a typed failure.
+#[derive(Debug)]
+pub struct Declined;
+
+impl fmt::Display for Declined {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(UNANSWERED)
+    }
+}
+
+impl std::error::Error for Declined {}
+
+/// What a request the event manager answered 0 to did. Its event may run
+/// anyway: the hook counts a trap answered so as sprung, yet asks again for
+/// a rescue's map change.
 pub(super) const UNANSWERED: &str = "sent, but the event manager answered 0";
 /// The error for a refusal, or `None` when the hook did it.
 fn refusal(outcome: Outcome) -> Option<anyhow::Error> {
@@ -149,6 +164,14 @@ impl<M: Memory> Dev<M> {
             (Request::AgeHere, _) => "swapped in place",
             _ => "sent",
         })
+    }
+
+    /// [`Dev::ask`] for a request whose event has to run: fails with
+    /// [`Declined`] when the event manager answered 0.
+    pub(super) fn ask_run(&self, request: &Request) -> Result<&'static str> {
+        let done = self.ask(request)?;
+        ensure!(done != UNANSWERED, Declined);
+        Ok(done)
     }
 
     /// Hand `request` to the hook and wait for its answer.
