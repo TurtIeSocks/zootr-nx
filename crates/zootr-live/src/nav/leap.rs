@@ -24,7 +24,7 @@ use serde::Serialize;
 use super::trace::{Sample, Step, Traced, check_settle};
 use crate::dev::Dev;
 use crate::live::Memory;
-use crate::play::{Input, stick};
+use crate::play::{Input, Line, stick};
 use zootr_derive::nav::{CLOCKWISE, eighths, flat_dir};
 
 /// How long a control line takes to reach Link over the bridge, in s
@@ -124,7 +124,7 @@ fn aim(cam: f32, at: [f32; 3], to: [f32; 3]) -> (i32, String) {
 fn find_camera<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I) -> Result<f32> {
     for k in [0, 4] {
         let before = dev.link()?;
-        input.queue(&format!("{}~{PROBE}", stick(CLOCKWISE[k])))?;
+        input.queue(&Line::press(&stick(CLOCKWISE[k]), PROBE)?)?;
         sleep(Duration::from_secs_f32(PROBE + STOP));
         if let Some(cam) = camera(before, dev.link()?, k as i32) {
             return Ok(cam);
@@ -189,7 +189,7 @@ pub fn leap<M: Memory, I: Input>(
             });
             if due(ahead, pace, aim_past) {
                 let (_, way) = aim(cam, at, to);
-                input.queue(&format!("{way}+X~{JUMP}"))?;
+                input.queue(&Line::press(&format!("{way}+X"), JUMP)?)?;
                 (jumped, hold) = (Some(Sample { t, at }), t + JUMP);
             } else if t >= RUN {
                 samples.push(Sample { t, at });
@@ -202,7 +202,7 @@ pub fn leap<M: Memory, I: Input>(
                 cam = c;
             }
             let (k, way) = aim(cam, at, to);
-            input.queue(&format!("{way}~{CHUNK}"))?;
+            input.queue(&Line::press(&way, CHUNK)?)?;
             (hold, last) = (t + CHUNK, Some((k, at)));
         }
         samples.push(Sample { t, at });

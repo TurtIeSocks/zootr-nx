@@ -9,7 +9,7 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
 use super::input::{QUIT, check_buttons, gone, stick};
-use super::{Boot, Closed, Input, peer};
+use super::{Boot, Closed, Input, Line, peer};
 use crate::live::{Bridge, Deadline, OutOfTime, PATIENCE};
 use zootr_services::config::{Target, with_save};
 
@@ -221,13 +221,12 @@ impl Input for Native {
             .map(drop)
     }
 
-    fn queue(&mut self, line: &str) -> Result<()> {
-        if let Some(to) = line.strip_prefix("shot ") {
-            return self.shot(Path::new(to));
-        }
-        let (names, secs) = line.split_once('~').unwrap_or((line, "0.15"));
-        let secs: f64 = secs.parse().with_context(|| format!("{line}: no hold"))?;
-        let frames = self.frames((secs * 1000.0) as u64)?;
+    fn queue(&mut self, line: &Line) -> Result<()> {
+        let (names, ms) = match line {
+            Line::Press { buttons, ms } => (buttons, *ms),
+            Line::Shot(to) => return self.shot(to),
+        };
+        let frames = self.frames(ms)?;
         let args = json!({"buttons": buttons(names)?, "frames": frames, "wait": false});
         self.send("press", args, Duration::ZERO).map(drop)
     }
@@ -323,7 +322,7 @@ mod tests {
             next(),
             json!({"cmd": "press", "buttons": "LDOWN+LLEFT", "frames": 30})
         );
-        game.queue("LUp+A~0.5").unwrap();
+        game.queue(&Line::press("LUp+A", 0.5).unwrap()).unwrap();
         assert_eq!(
             next(),
             json!({"cmd": "press", "buttons": "LUP+A", "frames": 30, "wait": false})

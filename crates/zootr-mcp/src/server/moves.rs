@@ -667,8 +667,8 @@ mod tests {
             unreachable!()
         }
 
-        fn queue(&mut self, line: &str) -> anyhow::Result<()> {
-            self.0.push(line.into());
+        fn queue(&mut self, line: &zootr_live::play::Line) -> anyhow::Result<()> {
+            self.0.push(line.to_string());
             Ok(())
         }
     }

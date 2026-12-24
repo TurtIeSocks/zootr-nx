@@ -13,7 +13,7 @@ use super::act::Used;
 use super::drive::{Drive, SPEED, Sense};
 use crate::dev::{Dev, State, Switches};
 use crate::live::tests::Fake;
-use crate::play::Input;
+use crate::play::{Input, Line};
 use zootr_derive::nav::CLOCKWISE;
 use zootr_derive::nav::fixture::{mesh, quad};
 use zootr_derive::nav::graph::{Graph, step_up};
@@ -255,8 +255,8 @@ impl Input for Hands {
         Ok(())
     }
 
-    fn queue(&mut self, line: &str) -> Result<()> {
-        self.0.borrow_mut().queued.push(line.into());
+    fn queue(&mut self, line: &Line) -> Result<()> {
+        self.0.borrow_mut().queued.push(line.to_string());
         Ok(())
     }
 }

@@ -12,7 +12,7 @@ use serde::Serialize;
 
 use super::drive::Sense;
 use crate::dev::Unpicked;
-use crate::play::{Input, PRESS, check_buttons, line};
+use crate::play::{Input, Line, PRESS, check_buttons};
 
 /// Link has left his start height once he's this far below it, in m.
 pub const OFF: f32 = 0.3;
@@ -187,7 +187,7 @@ fn starts(steps: &[Step]) -> Vec<f32> {
 #[derive(Clone, Debug, PartialEq)]
 enum Cue {
     /// A control line: buttons pressed together and let go together.
-    Line(String),
+    Line(Line),
     Shot,
 }
 
@@ -227,8 +227,7 @@ fn cues(steps: &[Step]) -> Result<Vec<(f32, Cue)>> {
         }
         for (last, run) in runs {
             let secs: f32 = steps[i..=last].iter().map(Step::secs).sum();
-            let ms = (secs * 1000.0).round() as u64;
-            cues.push((starts[i], Cue::Line(line(&run.join("+"), Some(ms))?)));
+            cues.push((starts[i], Cue::Line(Line::press(&run.join("+"), secs)?)));
         }
     }
     Ok(cues)
@@ -350,7 +349,7 @@ fn play<I: Input>(
                 Cue::Shot => {
                     let dir = out.context("a shot needs --out")?;
                     let to = std::path::absolute(dir.join(format!("{at:05.2}s.png")))?;
-                    input.queue(&format!("shot {}", to.display()))?;
+                    input.queue(&Line::Shot(to.clone()))?;
                     shots.push((*at, to));
                 }
             }
@@ -433,10 +432,15 @@ mod tests {
         assert!(!out.exists());
     }
 
+    /// The cue of a control line written `BUTTONS~SECS`.
+    fn line(text: &str) -> Cue {
+        let (buttons, secs) = text.split_once('~').unwrap();
+        Cue::Line(Line::press(buttons, secs.parse().unwrap()).unwrap())
+    }
+
     #[test]
     fn a_button_steps_in_a_row_name_stays_down() {
         let steps = ["ZR~1", "ZR+X~0.2", "ZR~1"].map(|s| Step::parse(s).unwrap());
-        let line = |s: &str| Cue::Line(s.into());
         assert_eq!(
             cues(&steps).unwrap(),
             [(0.0, line("ZR~2.2")), (1.0, line("X~0.2"))]
@@ -447,7 +451,6 @@ mod tests {
     fn a_wait_lets_go_and_a_shot_does_not() {
         let steps = ["A~0.5", "shot", "A~0.5", "wait~0.5", "A~0.2", "LUp+A~0.2"]
             .map(|s| Step::parse(s).unwrap());
-        let line = |s: &str| Cue::Line(s.into());
         assert_eq!(
             cues(&steps).unwrap(),
             [
@@ -466,7 +469,6 @@ mod tests {
         let lines: Vec<_> = (cues(&steps).unwrap().into_iter())
             .map(|(_, c)| c)
             .collect();
-        let line = |s: &str| Cue::Line(s.into());
         assert_eq!(lines, [line("ZL~1.22"), line("LUp+X~0.12"), line("Y~0.2")]);
         let once = [Step::parse("LUp+A~0.5").unwrap()];
         assert_eq!(cues(&once).unwrap(), [(0.0, line("LUp+A~0.5"))]);
@@ -484,7 +486,7 @@ mod tests {
             .collect();
         let typed: Vec<_> = (steps.iter())
             .map(|s| match s {
-                Step::Hold(b, s) => Cue::Line(line(b, Some((s * 1000.0).round() as u64)).unwrap()),
+                Step::Hold(b, s) => Cue::Line(Line::press(b, *s).unwrap()),
                 _ => unreachable!(),
             })
             .collect();
@@ -666,7 +668,7 @@ mod tests {
             unreachable!()
         }
 
-        fn queue(&mut self, _: &str) -> Result<()> {
+        fn queue(&mut self, _: &Line) -> Result<()> {
             if self.0.len() == 1 {
                 std::thread::sleep(self.1);
             }
