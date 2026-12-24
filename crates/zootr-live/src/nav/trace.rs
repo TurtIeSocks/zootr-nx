@@ -114,8 +114,9 @@ pub struct Traced {
 }
 
 impl Traced {
+    /// What `samples` say `steps`, as they're written, did to Link.
     pub(super) fn of(
-        steps: &[Step],
+        steps: Vec<String>,
         samples: Vec<Sample>,
         shots: Vec<(f32, PathBuf)>,
     ) -> Result<Self> {
@@ -135,7 +136,7 @@ impl Traced {
             [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * f)
         });
         Ok(Traced {
-            steps: steps.iter().map(Step::to_string).collect(),
+            steps,
             start: first.at,
             end: last.at,
             flat: flat(first.at, last.at),
@@ -168,6 +169,11 @@ impl fmt::Display for Traced {
         }
         Ok(())
     }
+}
+
+/// Each step as it's written.
+fn written(steps: &[Step]) -> Vec<String> {
+    steps.iter().map(Step::to_string).collect()
 }
 
 /// When each step starts, in s from the first.
@@ -290,7 +296,7 @@ pub fn trace<I: Input>(
     out: Option<&Path>,
 ) -> Result<Traced> {
     let played = play(dev, input, steps, settle, out, false)?;
-    let traced = Traced::of(steps, played.samples, played.shots)?;
+    let traced = Traced::of(written(steps), played.samples, played.shots)?;
     if let Some(dir) = out {
         save_trace(dir, &traced)?;
     }
@@ -319,10 +325,10 @@ pub fn pressed<I: Input>(
     let played = play(dev, input, steps, settle, None, true)?;
     let traced = match played.samples.is_empty() {
         true => None,
-        false => Some(Traced::of(steps, played.samples, played.shots)?),
+        false => Some(Traced::of(written(steps), played.samples, played.shots)?),
     };
     Ok(Pressed {
-        steps: steps.iter().map(Step::to_string).collect(),
+        steps: written(steps),
         traced,
         cut: played.cut,
     })
@@ -518,7 +524,7 @@ mod tests {
             at(1.5, 5.0, 9.5),
             at(2.0, 5.5, 8.0),
         ];
-        let t = Traced::of(&[], samples, vec![]).unwrap();
+        let t = Traced::of(vec![], samples, vec![]).unwrap();
         assert_eq!(t.level, Some(at(1.0, 4.0, 9.9)));
         assert_eq!(t.level_flat, Some(4.5));
         assert!((t.rise - 0.1).abs() < 1e-4 && (t.fall - 2.0).abs() < 1e-4);

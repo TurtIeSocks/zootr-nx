@@ -22,7 +22,7 @@ use ounce_formats::vec3::flat;
 use serde::Serialize;
 
 use super::shove::LEVEL;
-use super::trace::{Sample, Step, Traced, check_settle, save_trace};
+use super::trace::{Sample, Traced, check_settle, save_trace};
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::{Input, Line, stick};
@@ -207,12 +207,12 @@ pub fn leap<M: Memory, I: Input>(
         }
     }
     let run_secs = jumped.map_or(RUN, |j| j.t);
-    let steps = [
-        Step::Hold("toward TO".into(), run_secs.max(f32::EPSILON)),
-        Step::Hold("toward TO+X".into(), JUMP),
-        Step::Hold("toward TO".into(), STEER),
+    let steps = vec![
+        format!("toward TO~{}", run_secs.max(f32::EPSILON)),
+        format!("toward TO+X~{JUMP}"),
+        format!("toward TO~{STEER}"),
     ];
-    let traced = Traced::of(&steps, samples, vec![])?;
+    let traced = Traced::of(steps, samples, vec![])?;
     let width = flat(from, to);
     let made = jumped.is_some() && landed(to, width, along(from, dir, traced.end), traced.end);
     let went_past = jumped.map(|j| along(from, dir, j.at));
