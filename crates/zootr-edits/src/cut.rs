@@ -4,7 +4,7 @@
 //! copied, `gifts` grants it right after the flag. See
 //! `docs/research/cutscenes.md`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 use ounce_formats::{Actor, EventKind, Flowchart, Link, Params, Value};
@@ -270,7 +270,12 @@ fn sig(copy: &Copy) -> String {
             actor,
             action,
             params,
-        } => format!("{}.{action}({})", actor.name, flows::params(params)),
+        } => format!(
+            "{}.{}.{action}({})",
+            actor.name,
+            actor.secondary_name,
+            flows::params(params)
+        ),
         Copy::Call {
             flowchart,
             entry_point,
@@ -279,7 +284,54 @@ fn sig(copy: &Copy) -> String {
     }
 }
 
-/// The effects the scene copies, in event order, or why it can't. The
+/// The events `starts` run, each before all it goes on to: a fork's branches
+/// before its join, and what a call into the flow runs before what follows it.
+fn run_order(flow: &Flowchart, starts: &[Option<u16>]) -> Vec<u16> {
+    fn visit(flow: &Flowchart, e: u16, seen: &mut BTreeSet<u16>, done: &mut Vec<u16>) {
+        if !seen.insert(e) {
+            return;
+        }
+        let kind = &flow.events[e as usize].kind;
+        let called = match kind {
+            EventKind::SubFlow {
+                flowchart,
+                entry_point,
+                ..
+            }
+            | EventKind::SubFlowSwitch {
+                flowchart,
+                entry_point,
+                ..
+            } if flows::is_local(flow, flowchart) => flow.entry(entry_point).and_then(|e| e.main),
+            _ => None,
+        };
+        let next: Vec<u16> = called.into_iter().chain(kind.after()).collect();
+        // Last first, as the list is turned around at the end.
+        for n in next.into_iter().rev() {
+            visit(flow, n, seen, done);
+        }
+        done.push(e);
+    }
+    let (mut seen, mut done) = (BTreeSet::new(), Vec::new());
+    for &start in starts.iter().rev().flatten() {
+        visit(flow, start, &mut seen, &mut done);
+    }
+    done.reverse();
+    done
+}
+
+/// Whether `e` runs after `d` on one path, what follows a call into the flow
+/// included.
+fn then_runs(flow: &Flowchart, d: u16, e: u16) -> bool {
+    let reaches = |from, to| flows::reachable_from(flow, from).contains(&to);
+    reaches(Some(d), e)
+        || flow.entry_points.iter().any(|ep| {
+            reaches(ep.main, d)
+                && (flows::calls(flow, &ep.name).into_iter()).any(|c| reaches(flow.next(c), e))
+        })
+}
+
+/// The effects the scene copies, in the order it runs them, or why it can't. The
 /// scene runs `flow` from `entry`, or from its main entry point when it
 /// runs a flow of its own, whose other entry points are its variants.
 pub(crate) fn plan(
@@ -325,7 +377,7 @@ pub(crate) fn plan(
             }
         }
     }
-    let mut copies: Vec<Copy> = Vec::new();
+    let mut found = BTreeMap::new();
     for &e in &reach {
         if let EventKind::Switch {
             actor,
@@ -345,9 +397,30 @@ pub(crate) fn plan(
         }
         match effect(flow, flows, items, e) {
             Fx::Block(why) => return Err(why),
-            Fx::Copy(c) if !copies.iter().any(|d| sig(d) == sig(&c)) => copies.push(c),
+            Fx::Copy(c) => {
+                found.insert(e, c);
+            }
             _ => {}
         }
+    }
+    // A repeat on one path runs again, and an equal copy on another side or
+    // branch stands for it. So each effect is copied as often as the path
+    // running it most does: `ran` counts that for each event. Two cases come
+    // out wrong, and no scene is known to have one: sides that write one
+    // value in different orders, and an entry with an effect that one path
+    // calls twice.
+    let mut copies: Vec<Copy> = Vec::new();
+    let mut ran: Vec<(u16, Copy, usize)> = Vec::new();
+    for e in run_order(flow, &starts) {
+        let Some(copy) = found.remove(&e) else {
+            continue;
+        };
+        let before = (ran.iter()).filter(|(d, c, _)| *c == copy && then_runs(flow, *d, e));
+        let times = 1 + before.map(|r| r.2).max().unwrap_or(0);
+        if copies.iter().filter(|c| **c == copy).count() < times {
+            copies.push(copy.clone());
+        }
+        ran.push((e, copy, times));
     }
     Ok(Plan { copies })
 }
@@ -480,4 +553,126 @@ pub(crate) fn swap(flow: &mut Flowchart, scene: &str, copies: &[Copy]) -> Result
         flow.link(Link::Next(at), first)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use ounce_formats::EntryPoint;
+
+    use super::*;
+    use crate::flows::{Model, SET_BOOL, ask_bool, string};
+    use crate::known::flow;
+
+    /// A real flow to add made-up events to, and its event setting a Bool.
+    fn made(romfs: &ounce_romfs::Romfs) -> (Flowchart, Model) {
+        let chart = flows::timeline(romfs, flow::DISPLAY_SHOP).unwrap();
+        let set = Model::first(&chart, SET_BOOL).unwrap();
+        (chart, set)
+    }
+
+    fn set(chart: &mut Flowchart, model: &Model, value: bool, next: Option<u16>) -> u16 {
+        let params = [
+            (flows::GAME_DATA, string("FakeBool")),
+            (field::VALUE, Value::Bool(vec![value])),
+        ];
+        model.push(chart, params, next).unwrap()
+    }
+
+    /// The actor and value of each set the plan from `start` copies.
+    fn copied(
+        romfs: &ounce_romfs::Romfs,
+        mut chart: Flowchart,
+        start: u16,
+    ) -> Vec<(String, Value)> {
+        chart.entry_points.push(EntryPoint {
+            name: "FakeEntry".into(),
+            main: Some(start),
+            vars: Vec::new(),
+        });
+        let all = Flows::shared(romfs).unwrap();
+        let plan = plan(&chart, Some("FakeEntry"), &all, &[]).unwrap();
+        (plan.copies.iter())
+            .map(|c| match c {
+                Copy::Action { actor, params, .. } => {
+                    let value = params.iter().find(|p| p.0 == field::VALUE.get());
+                    (actor.secondary_name.clone(), value.unwrap().1.clone())
+                }
+                Copy::Call { flowchart, .. } => panic!("copied a call to {flowchart}"),
+            })
+            .collect()
+    }
+
+    fn plain(values: &[bool]) -> Vec<(String, Value)> {
+        (values.iter())
+            .map(|v| (String::new(), Value::Bool(vec![*v])))
+            .collect()
+    }
+
+    #[test]
+    fn copies_come_in_the_order_the_scene_runs_them() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        // Stored last first: the clear, then the set that runs before it.
+        let (mut chart, model) = made(&romfs);
+        let off = set(&mut chart, &model, false, None);
+        let on = set(&mut chart, &model, true, Some(off));
+        assert_eq!(copied(&romfs, chart, on), plain(&[true, false]));
+        // Two sides meet again: what follows them runs after both.
+        let (mut chart, model) = made(&romfs);
+        let other = [
+            (flows::GAME_DATA, string("FakeOther")),
+            (field::VALUE, Value::Bool(vec![true])),
+        ];
+        let last = model.push(&mut chart, other, None).unwrap();
+        let yes = set(&mut chart, &model, true, Some(last));
+        let no = set(&mut chart, &model, false, Some(last));
+        let ask = ask_bool(&mut chart, "FakeAsked", yes, no).unwrap();
+        assert_eq!(copied(&romfs, chart, ask), plain(&[true, false, true]));
+    }
+
+    #[test]
+    fn a_repeat_on_one_path_is_copied_and_one_on_another_side_is_not() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (mut chart, model) = made(&romfs);
+        let third = set(&mut chart, &model, true, None);
+        let second = set(&mut chart, &model, false, Some(third));
+        let first = set(&mut chart, &model, true, Some(second));
+        assert_eq!(copied(&romfs, chart, first), plain(&[true, false, true]));
+        // The first of the two runs inside a call into the flow.
+        let (mut chart, model) = made(&romfs);
+        let again = set(&mut chart, &model, true, None);
+        let off = set(&mut chart, &model, false, Some(again));
+        let inside = set(&mut chart, &model, true, None);
+        chart.entry_points.push(EntryPoint {
+            name: "FakeCalled".into(),
+            main: Some(inside),
+            vars: Vec::new(),
+        });
+        let call = chart.push(EventKind::SubFlow {
+            next: Some(off),
+            params: Vec::new(),
+            flowchart: String::new(),
+            entry_point: "FakeCalled".into(),
+        });
+        assert_eq!(copied(&romfs, chart, call), plain(&[true, false, true]));
+        // Each side of a question sets the same: it runs once.
+        let (mut chart, model) = made(&romfs);
+        let yes = set(&mut chart, &model, true, None);
+        let no = set(&mut chart, &model, true, None);
+        let ask = ask_bool(&mut chart, "FakeAsked", yes, no).unwrap();
+        assert_eq!(copied(&romfs, chart, ask), plain(&[true]));
+        // Two actors of one name, told apart by their second.
+        let (mut chart, model) = made(&romfs);
+        let mut second = model.clone();
+        second.actor.secondary_name = "FakeSecond".into();
+        let after = set(&mut chart, &second, true, None);
+        let before = set(&mut chart, &model, true, Some(after));
+        let actors: Vec<String> = (copied(&romfs, chart, before).into_iter())
+            .map(|c| c.0)
+            .collect();
+        assert_eq!(actors, ["", "FakeSecond"]);
+    }
 }

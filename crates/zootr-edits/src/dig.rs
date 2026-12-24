@@ -85,7 +85,7 @@ pub fn write(
     }
     let model = model(romfs, shows::shown(dealt, Lines::of(items)), items)?;
     let rel = pack_file(PIECE);
-    let raw = romfs.read(&rel)?;
+    let raw = builder.read(&rel)?;
     let sarc = Sarc::new(&raw).with_context(|| format!("reading {rel}"))?;
     let path = actor_path(PIECE);
     let old = sarc
@@ -179,6 +179,32 @@ mod tests {
         for check in crate::holders::roster::all(&romfs).unwrap() {
             model(&romfs, &check.item, &Items::new(&NewGame::rings(), &[])).unwrap();
         }
+    }
+
+    #[test]
+    fn an_earlier_edit_of_the_pieces_pack_is_kept() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = NewGame::rings();
+        let items = Items::new(&new_game, &[]);
+        let gift = GIFTS.iter().find(|g| g.flow == DAMPE.flow()).unwrap();
+        let dir = scratch::dir("zootr-dig-edited");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let rel = pack_file(PIECE);
+        let raw = builder.read(&rel).unwrap();
+        let mut edited = SarcWriter::from_sarc(&Sarc::new(&raw).unwrap());
+        edited.add_file("FakeFolder/FakeFile", b"Fake".to_vec());
+        builder.write(&rel, &edited.to_binary()).unwrap();
+        let drops = HashMap::from([(gift.hash(), Drop::from(PRIZE))]);
+        write(&romfs, &mut builder, &drops, &items).unwrap();
+        builder.finish().unwrap();
+        let data = crate::game::read_built(&romfs, &dir, &rel);
+        let sarc = Sarc::new(&data).unwrap();
+        assert!(
+            sarc.get_data("FakeFolder/FakeFile").is_some(),
+            "the earlier edit is gone"
+        );
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! The Bools the seed adds for the gifts, and what sets one for a gift the
 //! game marks with nothing.
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ounce_formats::Value;
 use ounce_romfs::Romfs;
 
@@ -38,6 +38,13 @@ impl Marks {
         let Some(flag) = (gift.added()).filter(|_| gift.dealt(on) && !gift.is_reward()) else {
             return Ok(());
         };
+        // A gift whose own scene never plays takes no grant in its flow.
+        let moved = gift.pocket(on) || later::lost(gift, on, rewrites)?;
+        ensure!(
+            moved || !took.is_empty(),
+            "no grant of {}'s to set {flag} after",
+            gift.giver
+        );
         let set_bool = match &self.0 {
             Some(s) => s,
             None => self.0.insert(crate::chest_levels::setter(romfs)?),
@@ -56,6 +63,31 @@ mod tests {
 
     use super::*;
     use crate::gifts::tests::written;
+
+    #[test]
+    fn a_gift_with_no_grant_to_mark_after_is_an_error() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let on = Words::of([Setting::NpcGifts]);
+        let gift = (GIFTS.iter())
+            .find(|g| g.dealt(&on) && g.added().is_some() && !g.is_reward())
+            .unwrap();
+        let marked = Marks::default().mark(&romfs, &mut Rewrites::default(), gift, &[], &on);
+        assert!(marked.is_err(), "{} is never marked found", gift.giver);
+    }
+
+    #[test]
+    fn a_pocketed_gift_needs_no_grant_to_mark_after() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let on = Words::of([Setting::MetZelda, Setting::NpcGifts]);
+        let egg = crate::holders::gifts::weird_egg();
+        assert!(egg.pocket(&on) && egg.added().is_some());
+        let marked = Marks::default().mark(&romfs, &mut Rewrites::default(), egg, &[], &on);
+        assert!(marked.is_ok(), "{marked:?}");
+    }
 
     #[test]
     fn each_dealt_gift_the_game_marks_with_nothing_sets_its_own_bool() {
