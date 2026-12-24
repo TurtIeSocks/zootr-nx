@@ -38,10 +38,13 @@ pub fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
 }
 
 /// The flow an `EventSetting` row runs, and its entry when it names one:
-/// a row naming none runs the flow's first.
+/// a row naming none, or an empty one, runs the flow's first.
 pub fn runs(events: &BymlDoc, id: &str) -> Result<(String, Option<String>)> {
     let row = row(events, id)?;
-    let text = |key: &str| row.text(key).map(|s| s.to_string());
+    let text = |key: &str| {
+        let held = row.text(key).filter(|s| !s.is_empty());
+        held.map(|s| s.to_string())
+    };
     let file = text(field::FLOWCHART_FILE_NAME)
         .with_context(|| format!("{id} has no {}", field::FLOWCHART_FILE_NAME))?;
     Ok((

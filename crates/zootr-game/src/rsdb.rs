@@ -387,6 +387,25 @@ mod tests {
     }
 
     #[test]
+    fn both_row_readers_take_an_empty_entry_point_as_none() {
+        needs_names!();
+        let row = [
+            (ROW_ID, "FakeEvent"),
+            (field::FLOWCHART_FILE_NAME.get(), "Fake/FakeFlow.bfevfl"),
+            (field::ENTRY_POINT_NAME.get(), ""),
+        ];
+        let row = row.map(|(k, v)| (k.into(), Byml::String(v.into())));
+        let doc = BymlDoc {
+            root: Byml::Array(vec![Byml::Map(row.into_iter().collect())]),
+            endian: roead::Endian::Little,
+            version: 7,
+        };
+        let one = crate::actors::runs(&doc, "FakeEvent").unwrap();
+        assert_eq!(one, ("FakeFlow".to_owned(), None));
+        assert_eq!(runs(&doc)["FakeEvent"], one);
+    }
+
+    #[test]
     fn a_tag_table_with_part_of_a_path_is_an_error() {
         needs_names!();
         let strings = |all: &[&str]| {
