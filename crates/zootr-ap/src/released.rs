@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::export::Class;
 use super::ids::Ids;
 use zootr_edits::pickups::variants;
 
@@ -33,7 +34,7 @@ const ITEMS: &str = include_str!("../../../ap/znx/data/items.json");
 #[derive(Deserialize)]
 struct Released {
     locations: BTreeMap<u64, String>,
-    items: BTreeMap<u64, (String, String)>,
+    items: BTreeMap<u64, (String, Class)>,
 }
 
 #[derive(Deserialize)]
@@ -46,18 +47,7 @@ struct Named {
 struct Item {
     id: u64,
     name: String,
-    class: String,
-}
-
-/// How much a class asks of the fill: an item may start to matter more in
-/// a later release, never less.
-fn rank(class: &str) -> usize {
-    match class {
-        "filler" | "trap" => 0,
-        "useful" => 1,
-        "progression" => 2,
-        _ => panic!("unknown item class {class}"),
-    }
+    class: Class,
 }
 
 #[test]
@@ -102,9 +92,9 @@ fn a_released_id_keeps_its_name_and_class() {
     }
     for (id, (name, class)) in &released.items {
         match items.get(id) {
-            Some(now) if now.name == *name && rank(&now.class) >= rank(class) => {}
+            Some(now) if now.name == *name && now.class >= *class => {}
             now => changed.push(format!(
-                "item {id}: {name} ({class}) is now {:?}",
+                "item {id}: {name} ({class:?}) is now {:?}",
                 now.map(|i| (&i.name, &i.class))
             )),
         }

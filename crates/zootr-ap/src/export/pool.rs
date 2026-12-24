@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
 use ounce_formats::par_map;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::{Ctx, Namer, USEFUL};
@@ -21,10 +22,20 @@ use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{IceTraps, Setting, Settings, choice_id};
 use zootr_logic::keys::KeyModes;
 
+/// How much an item asks of the world's fill, least first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Class {
+    Filler,
+    Trap,
+    Useful,
+    Progression,
+}
+
 /// Items a release shipped that no pool deals any more, with their class
 /// then. Each keeps its id and name (`ap::released`), so players' YAMLs
 /// naming it still load. Weird Egg ✅ holds the cucco now (`gifts::egg`).
-const RETIRED: [(&ItemName, &str); 1] = [(item::WEIRD_EGG, "progression")];
+const RETIRED: [(&ItemName, Class); 1] = [(item::WEIRD_EGG, Class::Progression)];
 
 /// Each pool item's count in each seed, by its AP name: the pool before
 /// the trade, then what settings add, which the world trades in for
@@ -159,9 +170,9 @@ impl<'s> Counted<'s> {
         });
         let mut keys: BTreeMap<&str, &ItemName> = BTreeMap::new();
         let class = |name: &str| match () {
-            _ if used.contains(name) => "progression",
-            _ if USEFUL.contains(&name) => "useful",
-            _ => "filler",
+            _ if used.contains(name) => Class::Progression,
+            _ if USEFUL.contains(&name) => Class::Useful,
+            _ => Class::Filler,
         };
         let rows = rows.into_iter().zip(summed);
         for ((key, count, added), (base, adds)) in rows {
@@ -208,7 +219,7 @@ impl<'s> Counted<'s> {
         // The traps the world swaps in for its trappable items.
         let trap = ice_traps::pooled();
         let name = cx.names.item(&trap)?;
-        items.push(json!({ "id": ids.item(&trap), "name": name, "class": "trap" }));
+        items.push(json!({ "id": ids.item(&trap), "name": name, "class": Class::Trap }));
         for (actor, class) in RETIRED {
             let name = cx.names.item(actor)?;
             items.push(json!({ "id": ids.item(actor), "name": name, "class": class }));
