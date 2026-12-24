@@ -576,19 +576,25 @@ pub fn report(rows: &[Row]) -> String {
     out
 }
 
-/// Each row `baseline` says matches that `rows` has as a non-match.
-pub fn lost<'a>(baseline: &str, rows: &'a [Row]) -> Vec<&'a Row> {
-    let matched: BTreeSet<(&str, &str)> = (baseline.lines().skip(1))
+/// Each row `baseline` says matches that `rows` has as a non-match. A
+/// baseline without the header is refused.
+pub fn lost<'a>(baseline: &str, rows: &'a [Row]) -> Result<Vec<&'a Row>> {
+    let mut lines = baseline.lines();
+    anyhow::ensure!(
+        lines.next() == Some(HEADER),
+        "the baseline's header isn't `{HEADER}`"
+    );
+    let matched: BTreeSet<(&str, &str)> = lines
         .filter_map(|l| {
             let mut cols = l.split('\t');
             let (place, key, verdict) = (cols.next()?, cols.next()?, cols.next()?);
             (verdict == Verdict::Match.word()).then_some((place, key))
         })
         .collect();
-    (rows.iter())
+    Ok((rows.iter())
         .filter(|r| r.verdict != Verdict::Match)
         .filter(|r| matched.contains(&(r.place.as_str(), r.key.as_str())))
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]
@@ -780,11 +786,26 @@ mod tests {
             fake("room-01-fake: check 2", Verdict::Match),
         ];
         let lost: Vec<&str> = lost(&baseline, &now)
+            .unwrap()
             .iter()
             .map(|r| r.key.as_str())
             .collect();
         assert_eq!(lost, ["room-01-fake: check 1"]);
-        assert!(super::lost(&baseline, &was).is_empty());
+        assert!(super::lost(&baseline, &was).unwrap().is_empty());
+    }
+
+    /// A baseline with no header, or other columns, matches nothing: it's
+    /// refused, not passed.
+    #[test]
+    fn a_baseline_without_its_header_is_refused() {
+        let now = [fake("room-01-fake: check 1", Verdict::Looser)];
+        for baseline in [
+            "",
+            "place\tverdict\tkey\tcause\n\
+             fake-temple\tmatch\troom-01-fake: check 1\t-\n",
+        ] {
+            assert!(lost(baseline, &now).is_err(), "{baseline:?}");
+        }
     }
 
     /// Fails when a hand entry derive matched in the committed baseline no
@@ -802,8 +823,8 @@ mod tests {
         if std::env::var("ZOOTR_BENCHMARK").as_deref() == Ok("update") {
             std::fs::write(&path, text(&rows)).unwrap();
         }
-        let baseline = std::fs::read_to_string(&path).unwrap_or_default();
-        let lost: Vec<String> = (lost(&baseline, &rows).iter())
+        let baseline = std::fs::read_to_string(&path).unwrap();
+        let lost: Vec<String> = (lost(&baseline, &rows).unwrap().iter())
             .map(|r| format!("{}\t{}\t{}", r.place, r.key, r.verdict.word()))
             .collect();
         assert!(
