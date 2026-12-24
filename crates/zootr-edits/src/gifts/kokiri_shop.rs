@@ -79,7 +79,7 @@ mod tests {
     /// `item`, rendered, beside vanilla's.
     fn given(romfs: &Romfs, item: &ItemName) -> (String, String) {
         let gift = first_of(FLOW).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
+        let drops = HashMap::from([(gift.hash(), Dropped::from(item))]);
         let rewrites = given_all(
             romfs,
             Rewrites::default(),

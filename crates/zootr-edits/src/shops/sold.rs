@@ -15,7 +15,7 @@ use ounce_romfs::Romfs;
 
 use super::steps::{Step, stepped};
 use super::{Counts, Slot, dealt};
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{
     self, EQUAL, GAME_DATA, GREATER, IS_BOOL, IS_EXP, IS_INT, LESS, Model, Rewrites, SET_BOOL,
     param, string,
@@ -73,7 +73,7 @@ pub fn write(
     rewrites: &mut Rewrites,
     slots: &[Slot],
     new_game: &NewGame,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
 ) -> Result<()> {
     let steps: HashMap<u64, Vec<Step>> = (stepped(slots, drops, new_game).into_iter())
         .map(|(slot, steps)| (slot.hash(), steps))
@@ -204,7 +204,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
         let slot = slots.iter().find(|s| s.number == 1).unwrap();
-        let drops = HashMap::from([(slot.hash(), Drop::from(crate::known::item::HOOKSHOT))]);
+        let drops = HashMap::from([(slot.hash(), Dropped::from(crate::known::item::HOOKSHOT))]);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::One),
             on: Words::of([Setting::ProgressiveItems]),

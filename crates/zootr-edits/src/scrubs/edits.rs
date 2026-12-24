@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use super::{SCRUBS, Scrub};
-use crate::checks::{self, Drop};
+use crate::checks::{self, Dropped};
 use crate::known::ItemName;
 use crate::settings::Scrubs;
 
@@ -23,7 +23,7 @@ pub fn plain(item: &ItemName) -> bool {
 /// edited, its own item too, so its talk passes its own price, and a dealt
 /// repeat spot never sells its ammo.
 pub(super) fn edits(
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     scrubs: Scrubs,
 ) -> impl Iterator<Item = (&'static Scrub, &ItemName)> {
     (SCRUBS.iter().filter(move |s| s.dealt(scrubs)))

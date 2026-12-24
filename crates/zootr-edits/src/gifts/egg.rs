@@ -92,7 +92,7 @@ mod tests {
     fn dealt(romfs: &ounce_romfs::Romfs, item: Option<&ItemName>) -> Rewrites {
         let drops = item
             .into_iter()
-            .map(|i| (weird_egg().hash(), crate::checks::Drop::from(i)))
+            .map(|i| (weird_egg().hash(), crate::checks::Dropped::from(i)))
             .collect::<HashMap<_, _>>();
         let on = match item {
             Some(_) => on(&[At::On(Setting::NpcGifts)]),

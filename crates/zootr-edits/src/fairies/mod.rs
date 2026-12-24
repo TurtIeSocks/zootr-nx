@@ -24,7 +24,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
-use crate::checks::{self, Drop};
+use crate::checks::{self, Dropped};
 use crate::fish::look::{self, HOSTS, Host};
 use crate::fish::{Display, Holder};
 use crate::known::item;
@@ -39,7 +39,7 @@ pub use crate::holders::fairies::*;
 pub fn display(
     romfs: &Romfs,
     fairies: &[Fairy],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     items: &Items,
 ) -> Result<Display> {
     let mut display = Display::empty(shows);
@@ -134,7 +134,7 @@ pub fn keyed(display: &Display, fairies: &[Fairy]) -> Result<Vec<(u64, u64)>> {
 }
 
 /// Whether fairy `f` keeps its own Fairy in `drops`.
-pub fn kept(drops: &HashMap<u64, Drop>, f: &Fairy) -> bool {
+pub fn kept(drops: &HashMap<u64, Dropped>, f: &Fairy) -> bool {
     checks::item_at(drops, f.hash, VANILLA) == VANILLA.get()
 }
 
@@ -156,7 +156,7 @@ mod tests {
         let spirit = first(item::OBJ_FAIRY_SPIRIT);
         let fountain = first(item::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN);
         let oasis = first(item::OBJ_FAIRY);
-        let hookshot = || Drop::from(item::HOOKSHOT);
+        let hookshot = || Dropped::from(item::HOOKSHOT);
         let drops = HashMap::from([(spirit.hash, hookshot()), (fountain.hash, hookshot())]);
         let new_game = NewGame {
             on: Words::of([Setting::ProgressiveItems]),
@@ -202,7 +202,7 @@ mod tests {
             .iter()
             .find(|f| f.caller.is_some_and(|c| c.actor == STONE))
             .unwrap();
-        let drops = HashMap::from([(spirit.hash, Drop::from(item::HOOKSHOT))]);
+        let drops = HashMap::from([(spirit.hash, Dropped::from(item::HOOKSHOT))]);
         let new_game = NewGame {
             on: Words::of([Setting::ProgressiveItems]),
             ..Default::default()

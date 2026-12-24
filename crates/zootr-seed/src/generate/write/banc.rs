@@ -8,7 +8,7 @@ use ounce_romfs::ModBuilder;
 use zootr_hook::Spot;
 
 use super::Parts;
-use crate::checks::{self, Drop, Watched};
+use crate::checks::{self, Dropped, Watched};
 use crate::events::Flows;
 use crate::known::ItemName;
 use crate::settings::{AdultJabu, Setting};
@@ -29,7 +29,7 @@ pub(super) struct Banc<'p, 'a> {
     /// The drops placed as a chest's. A pickup's drop is its field, never
     /// the bare item. A cow's is its flow's grant, the Goron pot's its held
     /// stand-in.
-    chest_drops: HashMap<u64, Drop>,
+    chest_drops: HashMap<u64, Dropped>,
     /// The drops carried by holders whose items moved, to clear.
     carried: &'static [u64],
     /// Each copy of a holder quiet groups make or watch, its steps' and its

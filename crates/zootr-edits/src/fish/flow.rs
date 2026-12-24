@@ -15,7 +15,7 @@ use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
 use super::{Fish, VANILLA};
-use crate::checks::{self, Drop};
+use crate::checks::{self, Dropped};
 use crate::fairies::give::once_if;
 use crate::flows::{self, Rewrites};
 use crate::gifts::levels::Level;
@@ -35,7 +35,7 @@ pub fn give(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     fish: &[Fish],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     level: Level,
 ) -> Result<()> {
     if fish.is_empty() {
@@ -54,7 +54,7 @@ fn gate(
     flow: &mut Flowchart,
     inline: &grant::Models,
     fish: &[Fish],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     level: Level,
 ) -> Result<()> {
     let bools = flows::Bools::load(flow)?;

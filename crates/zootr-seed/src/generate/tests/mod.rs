@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use super::write::flows_alone;
 use super::*;
 use crate::actors;
-use crate::checks::{self, Drop};
+use crate::checks::{self, Dropped};
 use crate::events::Flows;
 use crate::flows::Rewrites;
 use crate::known::{ItemName, actor, flow, item};
@@ -50,7 +50,7 @@ fn tree(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
 }
 
 /// Writes a mod dealing `drops` into `dir`, with no hints and no spots.
-fn write_drops(romfs: &Romfs, dir: &Path, drops: &HashMap<u64, Drop>, new_game: NewGame) {
+fn write_drops(romfs: &Romfs, dir: &Path, drops: &HashMap<u64, Dropped>, new_game: NewGame) {
     let run = Run::silent();
     write_mod(romfs, dir, drops, &new_game.into(), &[], &[], &[], &run).unwrap();
 }
@@ -190,7 +190,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
         progress: vec![crate::steps::named(SageOfSpirit::Step02)],
         ..Default::default()
     };
-    let card = HashMap::from([(1, Drop::from(crate::carpenters::CARD))]);
+    let card = HashMap::from([(1, Dropped::from(crate::carpenters::CARD))]);
     let all = Flows::shared(&romfs).unwrap();
     let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &card).unwrap();
     for name in [opening::OPENING, flow::GET_POUCH_CONTENT, flow::NPC_COMMON] {

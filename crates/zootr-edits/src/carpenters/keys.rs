@@ -20,7 +20,7 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
 
 use super::{CELLS, Cell};
-use crate::checks::{Drop, ItemCheck, TRANSLATE};
+use crate::checks::{Dropped, ItemCheck, TRANSLATE};
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
 use crate::known::{FlowName, ItemName, Name, field, flow};
 use crate::pickups::steps;
@@ -65,7 +65,7 @@ pub fn give(
     romfs: &ounce_romfs::Romfs,
     rewrites: &mut Rewrites,
     pieces: &[ItemCheck],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     progressive: crate::progressive::Lines,
 ) -> Result<()> {
     // Each key's steps, holder's own first.
@@ -117,7 +117,7 @@ pub fn give(
 pub fn fields(
     romfs: &ounce_romfs::Romfs,
     pieces: &[ItemCheck],
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     progressive: crate::progressive::Lines,
 ) -> Result<Vec<String>> {
     let flow = flows::timeline(romfs, FLOW)?;
@@ -164,7 +164,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let pieces = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
         let key = pieces.iter().find(|c| c.item.ends_with("_01")).unwrap();
-        let drops = HashMap::from([(key.hash, Drop::from(keys::INSTEAD))]);
+        let drops = HashMap::from([(key.hash, Dropped::from(keys::INSTEAD))]);
         let mut rewrites = Rewrites::new();
         give(&romfs, &mut rewrites, &pieces, &drops, Default::default()).unwrap();
         let actor = pickups::moved(&pieces, &drops, Default::default())
@@ -223,7 +223,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let pieces = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
         let key = pieces.iter().find(|c| c.item.ends_with("_01")).unwrap();
-        let drops = HashMap::from([(key.hash, Drop::from(item::HOOKSHOT))]);
+        let drops = HashMap::from([(key.hash, Dropped::from(item::HOOKSHOT))]);
         let mut rewrites = Rewrites::new();
         give(
             &romfs,
@@ -271,7 +271,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let pieces = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
         let key = pieces.iter().find(|c| c.item.ends_with("_01")).unwrap();
-        let drops = HashMap::from([(key.hash, Drop::from(item::HOOKSHOT))]);
+        let drops = HashMap::from([(key.hash, Dropped::from(item::HOOKSHOT))]);
         let laid = fields(
             &romfs,
             &pieces,

@@ -10,7 +10,7 @@ use crate::settings::Setting;
 /// out for it once.
 pub(super) struct Parts<'a> {
     pub(super) romfs: &'a Romfs,
-    pub(super) drops: &'a HashMap<u64, Drop>,
+    pub(super) drops: &'a HashMap<u64, Dropped>,
     pub(super) new_game: &'a Rolled,
     pub(super) reads: Reads,
     pub(super) picked: Vec<picked::Holder>,
@@ -69,7 +69,7 @@ fn module_gates(
 impl<'a> Parts<'a> {
     pub(super) fn new(
         romfs: &'a Romfs,
-        drops: &'a HashMap<u64, Drop>,
+        drops: &'a HashMap<u64, Dropped>,
         new_game: &'a Rolled,
         reads: Reads,
         gd: &GameData,
@@ -518,8 +518,8 @@ mod tests {
                 .into_iter()
                 .filter(|c| c.hash == heart),
         );
-        let drops: HashMap<u64, Drop> = (pieces.iter())
-            .map(|c| (c.hash, Drop::from(arrows)))
+        let drops: HashMap<u64, Dropped> = (pieces.iter())
+            .map(|c| (c.hash, Dropped::from(arrows)))
             .collect();
         let picked = picked::holders(&pieces, &drops);
         let gates = module_gates(&romfs, &gd, &pieces, &picked).unwrap();

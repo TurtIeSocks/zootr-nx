@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::Placement;
-use crate::checks::{self, Drop, ItemCheck};
+use crate::checks::{self, Dropped, ItemCheck};
 use crate::known::ItemName;
 use crate::progressive::Lines;
 use crate::{ammo, gifts};
@@ -12,35 +12,39 @@ use crate::{ammo, gifts};
 /// What a chest holding `item` drops. The one place a drop is decided.
 /// Lines need nothing here: the hook upgrades them in the game, as it does
 /// a magic jar's copy.
-pub fn drop(item: &ItemName, lines: Lines) -> Drop {
+pub fn drop(item: &ItemName, lines: Lines) -> Dropped {
     if let Some(copy) = ammo::chest_copy(item, lines) {
-        return Drop::from(copy);
+        return Dropped::from(copy);
     }
     match ammo::swap(item, lines) {
-        Some(swap) => Drop {
+        Some(swap) => Dropped {
             item: *ammo::without(lines),
             swap: Some(swap),
         },
-        None => Drop::from(item),
+        None => Dropped::from(item),
     }
 }
 
 /// The drops a mod has to write, shuffled or not: chests whose item
 /// changed, whose drop swaps, or whose vanilla swap needs clearing.
-pub fn drops(checks: &[ItemCheck], placements: &[Placement], lines: Lines) -> HashMap<u64, Drop> {
+pub fn drops(
+    checks: &[ItemCheck],
+    placements: &[Placement],
+    lines: Lines,
+) -> HashMap<u64, Dropped> {
     let entry = |c: &ItemCheck, item: &ItemName, placed: bool| {
         // The bean is given as the pack of ten.
         let given = crate::beans::given(item);
         let d = if gifts::is_prize(c) {
             // A minigame's chest can't be a substitute chest.
-            Drop::from(ammo::copy(item, lines).unwrap_or(*given))
+            Dropped::from(ammo::copy(item, lines).unwrap_or(*given))
         } else if !gifts::is_gift(c) && checks::is_chest(&c.holder) {
             drop(given, lines)
         } else {
             // The deal keeps swaps off gifts, and off the Boss Rush's pots:
             // a swap turns its holder into a substitute chest, which breaks
             // a pot. Inside, Link carries the Hall's pouch anyway.
-            Drop::from(given)
+            Dropped::from(given)
         };
         // A placed trap chest turns plain even holding its own Red Rupee:
         // left a trap, it would break and never give the check.
@@ -62,7 +66,7 @@ pub fn drops(checks: &[ItemCheck], placements: &[Placement], lines: Lines) -> Ha
 /// Leaves a Vanilla+ game's chests as the game has them: of `drops`, only
 /// a check `placements` gives another item. A randomizer's handling of a
 /// check holding its own (the swaps, the opened traps) stays out.
-pub fn moved(drops: &mut HashMap<u64, Drop>, placements: &[Placement]) {
+pub fn moved(drops: &mut HashMap<u64, Dropped>, placements: &[Placement]) {
     let moved: HashSet<u64> = (placements.iter())
         .filter(|p| p.item != p.check.item)
         .map(|p| p.check.hash)
@@ -131,7 +135,7 @@ mod tests {
         // Link is low on drops the copy, which the hook gives by.
         let d = drops(std::slice::from_ref(&box_), &placed(&box_), stand_ins);
         let copy = ammo::copy(arrows, stand_ins).unwrap();
-        assert_eq!(d[&box_.hash], Drop::from(copy));
+        assert_eq!(d[&box_.hash], Dropped::from(copy));
     }
 
     /// The game's swap checks one item, and many turn magic on: a chest
@@ -147,7 +151,7 @@ mod tests {
                 item: *jar,
             }];
             let d = drops(std::slice::from_ref(&box_), &placed, lines);
-            let want = Drop::from(ammo::copy(jar, lines).unwrap());
+            let want = Dropped::from(ammo::copy(jar, lines).unwrap());
             assert_eq!(d.get(&box_.hash), Some(&want));
         }
     }
@@ -168,7 +172,7 @@ mod tests {
             }];
             let lines = Lines::widest(false);
             let drops = drops(std::slice::from_ref(&prize), &placed, lines);
-            let want = Drop::from(ammo::copy(ammo, lines).unwrap());
+            let want = Dropped::from(ammo::copy(ammo, lines).unwrap());
             assert_eq!(drops.get(&prize.hash), Some(&want), "{ammo}");
         }
     }
@@ -236,7 +240,10 @@ mod tests {
         let p = shuffle(&checks, 7, &none, &game(true, &[])).unwrap();
         assert_eq!(p.len(), 2);
         let d = drops(&checks, &p, Lines::default());
-        assert_eq!(d, HashMap::from([(1, Drop::from(ItemName::of("Item_A")))]));
+        assert_eq!(
+            d,
+            HashMap::from([(1, Dropped::from(ItemName::of("Item_A")))])
+        );
     }
 
     #[test]
@@ -250,13 +257,13 @@ mod tests {
         };
         assert_eq!(
             drop(bombs, Lines::default()),
-            Drop {
+            Dropped {
                 item: *ammo::without(Lines::default()),
                 swap: Some(swap)
             }
         );
         for item in [*hook, ItemName::of("Item_A")] {
-            assert_eq!(drop(&item, Lines::default()), Drop::from(item));
+            assert_eq!(drop(&item, Lines::default()), Dropped::from(item));
         }
     }
 

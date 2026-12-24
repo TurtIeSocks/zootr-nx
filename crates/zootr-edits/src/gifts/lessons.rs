@@ -14,7 +14,7 @@ use crate::settings::{At, Setting};
 pub(super) fn settle(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     randomized: bool,
 ) -> Result<()> {
     let held = match randomized {
@@ -112,7 +112,7 @@ mod tests {
                     && (g.setting == Some(At::On(Setting::Songs))
                         || matches!(g.how, How::Cut { .. }))
             })
-            .map(|g| (g.hash(), Drop::from(item::BOTTLE)))
+            .map(|g| (g.hash(), Dropped::from(item::BOTTLE)))
             .collect();
         let on = match randomized {
             true => Words::of([Setting::Songs]),

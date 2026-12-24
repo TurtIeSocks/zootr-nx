@@ -6,7 +6,7 @@ use super::edits::{edits, plain};
 use super::placements::{seller, sells};
 use super::sales::{run_into, secret};
 use super::*;
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{
     self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, IS_STRING, PAY, Rewrites, SET_STRING,
     WAIT_PAID, calls, events, held, held_at, param, reachable, running_on,
@@ -48,9 +48,14 @@ fn the_test_spots_are_the_ones_named() {
     }
 }
 
-fn drops(at: &[(usize, impl AsRef<str>)]) -> HashMap<u64, Drop> {
+fn drops(at: &[(usize, impl AsRef<str>)]) -> HashMap<u64, Dropped> {
     at.iter()
-        .map(|(s, item)| (SCRUBS[*s].hash(), Drop::from(ItemName::of(item.as_ref()))))
+        .map(|(s, item)| {
+            (
+                SCRUBS[*s].hash(),
+                Dropped::from(ItemName::of(item.as_ref())),
+            )
+        })
         .collect()
 }
 

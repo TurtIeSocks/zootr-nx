@@ -114,7 +114,7 @@ mod tests {
             let given = gift.found().unwrap();
             assert!(given.starts_with("Rando_Gift_"), "{given}");
             let write = |item: &ItemName, on: &[Setting]| {
-                let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
+                let drops = HashMap::from([(gift.hash(), Dropped::from(item))]);
                 let on = Words::of(on.iter().copied());
                 given_all(
                     &romfs,

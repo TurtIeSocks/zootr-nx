@@ -204,7 +204,7 @@ pub fn untrapped(hash: u64) -> u64 {
 
 /// What a placed actor drops.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Drop {
+pub struct Dropped {
     pub item: ItemName,
     pub swap: Option<Swap>,
 }
@@ -216,13 +216,13 @@ pub struct Swap {
     pub then: ItemName,
 }
 
-impl From<ItemName> for Drop {
+impl From<ItemName> for Dropped {
     fn from(item: ItemName) -> Self {
         Self { item, swap: None }
     }
 }
 
-impl From<&ItemName> for Drop {
+impl From<&ItemName> for Dropped {
     fn from(item: &ItemName) -> Self {
         Self::from(*item)
     }
@@ -230,7 +230,7 @@ impl From<&ItemName> for Drop {
 
 /// The item the seed puts at `hash`, else `vanilla`.
 pub fn item_at<'a>(
-    drops: &'a HashMap<u64, Drop>,
+    drops: &'a HashMap<u64, Dropped>,
     hash: u64,
     vanilla: &'a ItemName,
 ) -> &'a ItemName {
@@ -244,7 +244,7 @@ pub fn item_at<'a>(
 /// plain chest it's built on. Returns the hashes changed in this document.
 pub fn set_drops(
     root: &mut Byml,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     mut shows_off: impl FnMut(&str) -> bool,
 ) -> Result<Vec<u64>> {
     let mut changed = Vec::new();
@@ -252,7 +252,7 @@ pub fn set_drops(
         let Some(hash) = hash_of(actor) else {
             continue;
         };
-        let Some(Drop { item, swap }) = drops.get(&hash) else {
+        let Some(Dropped { item, swap }) = drops.get(&hash) else {
             continue;
         };
         let gyaml = str_field(actor, GYAML).unwrap_or_default();
@@ -417,7 +417,7 @@ mod tests {
     fn event_after(item: &str, event: &str, new: &str) -> Option<String> {
         let new = ItemName::of(new);
         let mut root = chest(item, event);
-        let drops = HashMap::from([(1, Drop::from(new))]);
+        let drops = HashMap::from([(1, Dropped::from(new))]);
         assert_eq!(set_drops(&mut root, &drops, |e| e == "Pose").unwrap(), [1]);
         let dynamic = params(&root);
         assert_eq!(str_field(dynamic, DROP_ACTOR), Some(new.get()));
@@ -443,7 +443,7 @@ mod tests {
         let sword = item::WEAPON_SWORD_MASTER;
         let dropped = |gyaml: &str| {
             let mut root = chest_in(gyaml, [(DROP_ACTOR, "Item_A")]);
-            let drops = HashMap::from([(1, Drop::from(sword))]);
+            let drops = HashMap::from([(1, Dropped::from(sword))]);
             set_drops(&mut root, &drops, |_| false).unwrap();
             let dynamic = params(&root);
             str_field(dynamic, DROP_ACTOR).map(ItemName::of)
@@ -460,7 +460,7 @@ mod tests {
         needs_names!();
         let fields = |swap| {
             let mut root = chest("Item_A", "Flag");
-            let drop = Drop {
+            let drop = Dropped {
                 item: ItemName::of("Item_B"),
                 swap,
             };
@@ -503,7 +503,7 @@ mod tests {
                 (SUBSTITUTE, "Item_B"),
             ],
         );
-        let drops = HashMap::from([(1, Drop::from(ItemName::of("Item_C")))]);
+        let drops = HashMap::from([(1, Dropped::from(ItemName::of("Item_C")))]);
         set_drops(&mut root, &drops, |_| false).unwrap();
         let dynamic = params(&root);
         assert_eq!(gyamls(&root), [actor::OBJ_T_BOX_A_01_NO_BAKE]);
@@ -516,7 +516,7 @@ mod tests {
     #[test]
     fn a_chest_placed_without_a_drop_takes_one_and_a_trap_chest_turns_plain_elsewhere() {
         needs_names!();
-        let drops = HashMap::from([(1, Drop::from(ItemName::of("Item_A")))]);
+        let drops = HashMap::from([(1, Dropped::from(ItemName::of("Item_A")))]);
         let set = |gyaml| {
             let mut root = chest_in(gyaml, [("DefaultDungeonRoomIndex", "0")]);
             let changed = set_drops(&mut root, &drops, |_| false).unwrap();

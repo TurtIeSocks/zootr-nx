@@ -21,7 +21,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{Fairy, SOILS, STONE, STORM_SPOT, SUN_SPOT, kept};
 use crate::actors::Tables;
-use crate::checks::Drop;
+use crate::checks::Dropped;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, param, string};
 use crate::gamedata::{GameData, Op};
 use crate::known::{ActorName, EntryName, FlagName, actor, entry, flag};
@@ -100,7 +100,7 @@ impl Call<'_> {
 }
 
 /// The called spirits `drops` deals another item than their Fairy.
-pub fn calls<'a>(fairies: &'a [Fairy], drops: &HashMap<u64, Drop>) -> Vec<Call<'a>> {
+pub fn calls<'a>(fairies: &'a [Fairy], drops: &HashMap<u64, Dropped>) -> Vec<Call<'a>> {
     (fairies.iter().filter(|f| f.is_called()))
         .enumerate()
         .filter(|(_, f)| !kept(drops, f))
@@ -237,9 +237,9 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::{Name, item};
 
-    fn hookshot_everywhere(fairies: &[Fairy]) -> HashMap<u64, Drop> {
+    fn hookshot_everywhere(fairies: &[Fairy]) -> HashMap<u64, Dropped> {
         (fairies.iter())
-            .map(|f| (f.hash, Drop::from(item::HOOKSHOT)))
+            .map(|f| (f.hash, Dropped::from(item::HOOKSHOT)))
             .collect()
     }
 
@@ -263,7 +263,7 @@ mod tests {
         (&*a.name, &*a.actions[*action as usize]) == (SET_BOOL.0.get(), SET_BOOL.1.get())
     }
 
-    fn given(romfs: &Romfs) -> (Vec<Fairy>, HashMap<u64, Drop>) {
+    fn given(romfs: &Romfs) -> (Vec<Fairy>, HashMap<u64, Dropped>) {
         let fairies = find(romfs).unwrap();
         let drops = hookshot_everywhere(&fairies);
         (fairies, drops)

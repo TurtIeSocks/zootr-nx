@@ -13,7 +13,7 @@ use ounce_romfs::{ModBuilder, Romfs, actor_path, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::actors::{COMPONENTS, MODEL, PARENT};
-use crate::checks::{self, Drop};
+use crate::checks::{self, Dropped};
 use crate::gifts::first_of;
 use crate::known::{ActorName, ItemName, actor, item};
 use crate::made::Items;
@@ -72,7 +72,7 @@ fn lend(param: &[u8], reference: &str) -> Result<Vec<u8>> {
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
-    drops: &HashMap<u64, Drop>,
+    drops: &HashMap<u64, Dropped>,
     items: &Items,
 ) -> Result<()> {
     let gift = first_of(DAMPE.flow()).context("no gift for Dampe's dig")?;
@@ -114,7 +114,7 @@ mod tests {
         let gift = first_of(DAMPE.flow()).unwrap();
         let dir = scratch::dir(&format!("zootr-dig-{prize}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(prize))]);
+        let drops = HashMap::from([(gift.hash(), Dropped::from(prize))]);
         write(romfs, &mut builder, &drops, items).unwrap();
         let files = builder.finish().unwrap();
         let data = crate::game::read_built(romfs, &dir, &pack_file(PIECE));
@@ -193,7 +193,7 @@ mod tests {
         let mut edited = SarcWriter::from_sarc(&Sarc::new(&raw).unwrap());
         edited.add_file("FakeFolder/FakeFile", b"Fake".to_vec());
         builder.write(&rel, &edited.to_binary()).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(PRIZE))]);
+        let drops = HashMap::from([(gift.hash(), Dropped::from(PRIZE))]);
         write(&romfs, &mut builder, &drops, &items).unwrap();
         builder.finish().unwrap();
         let data = crate::game::read_built(&romfs, &dir, &rel);

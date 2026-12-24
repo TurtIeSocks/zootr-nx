@@ -11,7 +11,7 @@ use anyhow::Result;
 use oot_api::{Check, Holds};
 use ounce_formats::Byml;
 
-use crate::checks::{Drop, untrapped};
+use crate::checks::{Dropped, untrapped};
 use crate::gamedata;
 
 /// The six trap chests: the Water Trial's, the Light Trial's three, the
@@ -40,20 +40,20 @@ pub fn opened_at(hash: u64) -> Option<String> {
 }
 
 /// Each trap chest `drops` deals.
-fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = u64> + '_ {
+fn dealt(drops: &HashMap<u64, Dropped>) -> impl Iterator<Item = u64> + '_ {
     (CHECKS.iter().map(|p| p.hash())).filter(|h| drops.contains_key(h))
 }
 
 /// Each dealt trap chest and its placement, for the keys
 /// (`gamedata::add_keys`).
-pub fn keyed(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = (u64, u64)> + '_ {
+pub fn keyed(drops: &HashMap<u64, Dropped>) -> impl Iterator<Item = (u64, u64)> + '_ {
     dealt(drops).map(|h| (h, untrapped(h)))
 }
 
 /// Give each dealt trap chest's placement its opened flag: a member of the
 /// chests' Struct, named by the placement in decimal as the game looks it
 /// up, holding a copy of [`LIKE`]'s flag.
-pub fn game_data(root: &mut Byml, drops: &HashMap<u64, Drop>) -> Result<()> {
+pub fn game_data(root: &mut Byml, drops: &HashMap<u64, Dropped>) -> Result<()> {
     for h in dealt(drops) {
         let name = untrapped(h).to_string();
         gamedata::copy_member(
@@ -93,7 +93,7 @@ mod tests {
         let trap = CHECKS[0].hash();
         let drops = HashMap::from([(
             trap,
-            Drop {
+            Dropped {
                 item: ItemName::of("Item_A"),
                 swap: None,
             },
