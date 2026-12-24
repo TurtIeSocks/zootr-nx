@@ -140,7 +140,7 @@ fn plan(
     let mut by_flow: BTreeMap<String, Vec<Copy>> = BTreeMap::new();
     for (i, sign) in signs.iter().enumerate() {
         let top = crate::actors::target(events, &sign.row)?;
-        let mut todo = vec![(top, true)];
+        let mut todo = vec![(top.clone(), true)];
         let mut seen = BTreeSet::new();
         while let Some((entry, first)) = todo.pop() {
             if !seen.insert(entry.clone()) {
@@ -150,7 +150,8 @@ fn plan(
             let mut onward = Vec::new();
             for (at, called) in calls {
                 if charts.reads(&called)? {
-                    onward.push((at, copy_name(sign, &called.1, false)));
+                    // A call back to the row's entry goes to its one copy.
+                    onward.push((at, copy_name(sign, &called.1, called == top)));
                     todo.push((called, false));
                 }
             }
@@ -289,5 +290,50 @@ mod tests {
         let entry = |name: &str| (WOOD.to_string(), name.to_owned());
         assert!(charts.reads(&entry("FakeFirst")).unwrap());
         assert!(charts.reads(&entry("FakeBack")).unwrap());
+    }
+
+    /// A sign's row whose entry another calls back: every call the plan
+    /// points at a copy finds one.
+    #[test]
+    fn a_call_back_to_the_row_s_own_entry_finds_its_copy() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
+        let signs = super::super::find(&romfs).unwrap();
+        let mut row = crate::actors::row(&events, &signs[0].row).unwrap().clone();
+        let text = |s: &str| ounce_formats::Byml::String(s.into());
+        let field = crate::known::field::ENTRY_POINT_NAME;
+        row.insert(field.get().into(), text("FakeTop"));
+        let field = crate::known::field::FLOWCHART_FILE_NAME;
+        row.insert(field.get().into(), text(WOOD.get()));
+        crate::actors::insert(&mut events, "FakeRow", row).unwrap();
+        let mut rewrites = Rewrites::new();
+        flows::edit(&romfs, &mut rewrites, WOOD, |chart| {
+            let call = |name: &str| EventKind::SubFlow {
+                next: None,
+                params: Default::default(),
+                flowchart: String::new(),
+                entry_point: name.into(),
+            };
+            let read = flows::running(chart, READ)[0] as usize;
+            let read = chart.push(chart.events[read].kind.clone());
+            chart.link(Link::Next(read), None)?;
+            let top = chart.push(call("FakeBack"));
+            chart.link(Link::Next(top), Some(read))?;
+            chart.add_entry("FakeTop", top)?;
+            let back = chart.push(call("FakeTop"));
+            chart.add_entry("FakeBack", back)?;
+            Ok(())
+        })
+        .unwrap();
+        let sign = Sign {
+            row: "FakeRow".into(),
+            ..signs[0].clone()
+        };
+        let plan = plan(&romfs, &rewrites, &events, &[sign]).unwrap();
+        let copies = &plan[WOOD.get()];
+        assert_eq!(copies.len(), 2);
+        for (_, onward) in copies.iter().flat_map(|c| &c.calls) {
+            assert!(copies.iter().any(|c| c.name == *onward), "no {onward}");
+        }
     }
 }
