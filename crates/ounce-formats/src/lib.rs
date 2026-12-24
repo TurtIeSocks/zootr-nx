@@ -29,6 +29,7 @@ pub mod bwav;
 mod byml_doc;
 mod cityhash;
 mod crc32;
+pub mod curve;
 mod dds;
 mod dic;
 mod evfl;

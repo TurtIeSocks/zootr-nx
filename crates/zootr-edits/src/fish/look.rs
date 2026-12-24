@@ -725,6 +725,25 @@ mod tests {
         assert!(rgb[2] > 0.9 && rgb[0] < 0.1 && rgb[1] < 0.1, "{rgb:?}");
     }
 
+    /// Cojiro is the Pocket Cucco's model at another frame of its color
+    /// animation: blue, where the Pocket Cucco is orange.
+    #[test]
+    fn cojiro_is_blue_and_the_pocket_cucco_orange() {
+        let Some(romfs) = dev_dump() else { return };
+        let color = |cucco: &ItemName| {
+            let pack = ActorPack::load(&romfs, cucco.get()).unwrap();
+            let varied = (Shown::of(&pack).unwrap())
+                .varied(&|p| romfs.read(p))
+                .unwrap();
+            let body = varied.iter().find(|v| v.param == 0x68e1_31e7_2bcd_91ad);
+            body.unwrap().values.map(Option::unwrap)
+        };
+        let [red, _, blue, _] = color(item::COJIRO_CUCCO);
+        assert!(blue > 0.4 && red < 0.1, "{red} {blue}");
+        let [red, _, blue, _] = color(item::POCKET_CUCCO);
+        assert!(red > 0.4 && blue < 0.1, "{red} {blue}");
+    }
+
     /// A heart piece's glass, outer (blended) and inner (its lining), is
     /// left out, so its heart shows, painted its own red: it has no
     /// albedo map.
