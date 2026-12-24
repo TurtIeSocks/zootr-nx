@@ -122,7 +122,7 @@ impl Runs {
 
     /// The app-start check, for every swap target whose game isn't
     /// running: a folder no loan names takes the run it holds
-    /// ([`Runs::adopted`]), one that differs from its last copy back is
+    /// ([`Runs::adopted_loan`]), one that differs from its last copy back is
     /// copied back, and one cut off part-way is set aside and filled
     /// again. Then old set-aside saves are pruned
     /// ([`Runs::prune_unowned`]). Each step is tried, and the first
@@ -315,11 +315,11 @@ impl Runs {
     }
 
     /// The loans ([`Runs::loans`]), `target`'s adopted when it has none
-    /// ([`Runs::adopted`]).
+    /// ([`Runs::adopted_loan`]).
     fn claimed(&mut self, config: &Config, target: &Target, history: &History) -> Result<Loans> {
         let mut loans = self.loans(config, target)?;
         if loans.get(&target.name).is_none()
-            && let Some(loan) = self.adopted(target, history)
+            && let Some(loan) = self.adopted_loan(target, history)
         {
             loans.set(&target.name, loan);
             loans.save()?;

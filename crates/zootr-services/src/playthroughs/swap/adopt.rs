@@ -18,7 +18,7 @@ impl Runs {
     /// back at once since its own copy may be older, when the folder was
     /// saved on that seed ([`saved_since_install`]). Else none, so the next
     /// swap sets the folder aside.
-    pub(super) fn adopted(&self, target: &Target, history: &History) -> Option<Loan> {
+    pub(super) fn adopted_loan(&self, target: &Target, history: &History) -> Option<Loan> {
         let folder = target.save_dir.as_deref()?;
         if let Some(run) = self.runs.iter().find(|r| self.save_dir(r) == folder) {
             return Some(Loan::new(&run.id, folder, now(), true));

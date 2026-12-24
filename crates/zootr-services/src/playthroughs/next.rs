@@ -52,7 +52,7 @@ pub fn next_seed(
                 Next::Generate => runs.generated(id, made.id, history)?,
                 Next::Reroll => runs.rerolled(&config, id, made.id, history, Target::running)?,
             }
-            runs.adopt(id, &next)?;
+            runs.take_shared(id, &next)?;
             runs.save()
         })?;
         Ok(runs.get(id)?.clone())

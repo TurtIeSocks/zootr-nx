@@ -19,7 +19,7 @@ pub(super) fn from_history(runs: &mut Runs, config: &Config, history: &History) 
     if let Some(entry) = entry
         && let Some(target) = installed_on(config, entry)
     {
-        let mut run = adopted(runs, target, entry);
+        let mut run = run_for(runs, target, entry);
         run.started = Some(u64::from(installed.at.unwrap_or(entry.time)));
         if let Some(save) = &target.save_dir {
             run.save = save.clone();
@@ -29,7 +29,7 @@ pub(super) fn from_history(runs: &mut Runs, config: &Config, history: &History) 
     let starred = (history.entries.iter()).filter(|e| e.starred && Some(e.id) != installed.id);
     for entry in starred {
         if let Some(target) = taking(config, entry).next() {
-            let run = adopted(runs, target, entry);
+            let run = run_for(runs, target, entry);
             runs.add(target, run)?;
         }
     }
@@ -65,7 +65,7 @@ pub(super) fn holds(target: &Target, entry: &Entry) -> bool {
 
 /// A Ready run on `target` for the seed `entry`, named and drafted as the
 /// seed was made.
-pub(super) fn adopted(runs: &Runs, target: &Target, entry: &Entry) -> super::Playthrough {
+pub(super) fn run_for(runs: &Runs, target: &Target, entry: &Entry) -> super::Playthrough {
     let kind = match entry.extras.ap {
         Some(_) => Kind::Ap {
             file: Default::default(),

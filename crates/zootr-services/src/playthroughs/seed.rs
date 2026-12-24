@@ -21,7 +21,7 @@ pub struct Build {
     pub settings: Settings,
     pub extras: Extras,
     /// The settings and plando came from a share code, not the run's
-    /// draft: [`Runs::adopt`] puts them in the draft once it's built.
+    /// draft: [`Runs::take_shared`] puts them in the draft once it's built.
     pub shared: bool,
 }
 
@@ -115,7 +115,7 @@ impl Runs {
     /// settings read as its seed's. A build from the draft changes
     /// nothing. Done once the seed is built, which a started run's
     /// [`Runs::save_draft`] wouldn't take.
-    pub fn adopt(&mut self, id: &str, build: &Build) -> Result<()> {
+    pub fn take_shared(&mut self, id: &str, build: &Build) -> Result<()> {
         if build.shared {
             let run = self.get_mut(id)?;
             run.draft.settings = build.settings.clone();
@@ -318,7 +318,7 @@ mod tests {
         assert!(build.shared);
         let drawn = runs.to_generate(&config, &id, Some(&code)).unwrap().seed;
         assert!(drawn > 0, "a new seed is drawn");
-        runs.adopt(&id, &build).unwrap();
+        runs.take_shared(&id, &build).unwrap();
         let run = runs.get(&id).unwrap();
         assert_eq!(run.draft.settings, shared, "the run's draft follows");
         assert!(run.draft.no_randomizer_tab, "and keeps its other parts");
