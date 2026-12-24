@@ -275,8 +275,8 @@ pub struct Shared {
     /// The system counter when the last trap sprang, or the game last
     /// refused one, 0 before any.
     pub sprung: AtomicU64,
-    /// Not 0 while a trap's sensor is out, until the hook takes it away,
-    /// see [`crate::traps::step`].
+    /// 1 while a trap's sensor is out, until the hook takes it away, see
+    /// [`crate::traps::step`].
     pub sensing: AtomicU16,
     /// The dungeon room [`crate::low`] was last worked out in, plus 2, or
     /// 0 since the map loaded.

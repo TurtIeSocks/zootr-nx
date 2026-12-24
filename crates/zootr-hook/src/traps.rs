@@ -9,9 +9,6 @@ use crate::Shared;
 
 /// The seed's event that springs a trap: it makes [`SENSOR`] on Link.
 pub const EVENT: &[u8] = b"Rando_IceTrap\0";
-/// The seed's event that takes the sensor away. It outlives Link's freeze,
-/// and would freeze him again after each break (live, 2026-11-18).
-pub const END: &[u8] = b"Rando_IceTrapEnd\0";
 /// The sensor that hits Link with a Freezard's breath.
 pub const SENSOR: &str = "Sensor_Rando_IceTrap";
 /// What every trap's name starts with, before its disguise and after.
@@ -30,35 +27,42 @@ pub const FROZEN: u32 = 1 << 1;
 /// say he's free.
 const THAW: u64 = 4;
 
-/// [`Shared::sensing`] while a trap's sensor is out.
-const OUT: u16 = 1;
-
-/// [`Shared::sensing`] once the game has refused to take the sensor away.
-const KEPT: u16 = 2;
+/// Seconds from a trap to the first take of its sensor. A take before the
+/// game has made it finds none, and other ice can freeze Link that early.
+/// It's well under a freeze, which the sensor mustn't outlive.
+const OUT: u64 = 1;
 
 /// One of Link's updates, with bad conditions `on`, at `now` on a clock of
 /// `rate` ticks a second: take the last trap's sensor away once it's done,
-/// or spring the next trap waiting. `ask` starts an event, true once the
-/// game has it. One it refuses is asked for again after [`THAW`] seconds and
-/// not on the next update: a request's memory is never freed.
-pub fn step(shared: &Shared, on: u32, now: u64, rate: u64, ask: impl FnOnce(&[u8]) -> bool) {
+/// or spring the next trap waiting.
+///
+/// `make` starts [`EVENT`], true once the game has it. One it refuses is
+/// asked for again after [`THAW`] seconds and not on the next update: a
+/// request's memory is never freed.
+///
+/// `take` takes the sensor away, which outlives Link's freeze and would
+/// freeze him again after each break (live, 2026-11-18). It has to do so
+/// with no event: the game wipes Link's bad conditions while he's in one,
+/// so an event here cut 4 freezes in 10 short (live, 2026-12-24).
+pub fn step(
+    shared: &Shared,
+    on: u32,
+    now: u64,
+    rate: u64,
+    make: impl FnOnce() -> bool,
+    take: impl FnOnce(),
+) {
     let last = shared.sprung.load(Relaxed);
     let since = (last != 0).then(|| now.wrapping_sub(last));
-    let sensing = shared.sensing.load(Relaxed);
-    if sensing != 0 {
-        // A refused one waits its time out, frozen or not.
-        let on = if sensing == KEPT { 0 } else { on };
+    if shared.sensing.load(Relaxed) != 0 {
         if unmake(on, since, rate) {
-            let gone = ask(END);
-            shared.sensing.store(if gone { 0 } else { KEPT }, Relaxed);
-            if !gone {
-                shared.sprung.store(now, Relaxed);
-            }
+            take();
+            shared.sensing.store(0, Relaxed);
         }
     } else if spring(&shared.traps, on, since, rate) {
         shared.sprung.store(now, Relaxed);
-        if ask(EVENT) {
-            shared.sensing.store(OUT, Relaxed);
+        if make() {
+            shared.sensing.store(1, Relaxed);
         } else {
             shared.traps.fetch_add(1, Relaxed);
         }
@@ -76,55 +80,96 @@ fn spring(waiting: &AtomicU32, on: u32, since: Option<u64>, rate: u64) -> bool {
 }
 
 /// Whether to take the last trap's sensor away now: Link, with bad
-/// conditions `on`, is frozen, or [`THAW`] seconds have gone by `since` it
-/// sprang with no freeze to wait for.
+/// conditions `on`, is frozen [`OUT`] seconds or more `since` it sprang, or
+/// [`THAW`] seconds have gone by with no freeze to wait for.
 fn unmake(on: u32, since: Option<u64>, rate: u64) -> bool {
-    on & FROZEN != 0 || thawed(since, rate)
+    on & FROZEN != 0 && past(OUT, since, rate) || thawed(since, rate)
 }
 
 /// Whether [`THAW`] seconds have gone by `since` the last trap, a count of
 /// `rate` ticks a second (`None` before any).
 fn thawed(since: Option<u64>, rate: u64) -> bool {
-    since.is_none_or(|ticks| ticks >= THAW * rate)
+    past(THAW, since, rate)
+}
+
+/// Whether `seconds` have gone by `since` the last trap.
+fn past(seconds: u64, since: Option<u64>, rate: u64) -> bool {
+    since.is_none_or(|ticks| ticks >= seconds * rate)
 }
 
 #[cfg(test)]
 mod tests {
+    use core::cell::RefCell;
+
     use super::*;
 
     const RATE: u64 = 1000;
 
-    /// One update at `now`, the game answering `took`: what it was asked.
-    fn update(shared: &Shared, on: u32, now: u64, took: bool) -> Option<&'static str> {
-        let mut asked = None;
-        step(shared, on, now, RATE, |event| {
-            asked = Some(if event == EVENT { "trap" } else { "end" });
-            took
+    /// What an update asked of the game.
+    #[derive(Debug, PartialEq)]
+    enum Asked {
+        Make,
+        Take,
+    }
+
+    /// One update at `now`, the game answering `made` to a trap's event:
+    /// what it was asked.
+    fn update(shared: &Shared, on: u32, now: u64, made: bool) -> Vec<Asked> {
+        let asked = RefCell::new(vec![]);
+        let make = || {
+            asked.borrow_mut().push(Asked::Make);
+            made
+        };
+        step(shared, on, now, RATE, make, || {
+            asked.borrow_mut().push(Asked::Take);
         });
-        asked
+        asked.into_inner()
     }
 
     #[test]
     fn a_trap_the_game_refuses_still_waits_and_is_asked_for_after_a_pause() {
         let shared = Shared::zeroed();
         shared.traps.store(1, Relaxed);
-        assert_eq!(update(&shared, 0, 1, false), Some("trap"));
+        assert_eq!(update(&shared, 0, 1, false), [Asked::Make]);
         assert_eq!(shared.traps.load(Relaxed), 1);
-        assert_eq!(update(&shared, 0, 2, true), None);
-        assert_eq!(update(&shared, 0, 1 + THAW * RATE, true), Some("trap"));
+        assert_eq!(update(&shared, 0, 2, true), []);
+        assert_eq!(update(&shared, 0, 1 + THAW * RATE, true), [Asked::Make]);
         assert_eq!(shared.traps.load(Relaxed), 0);
     }
 
     #[test]
-    fn a_sensor_the_game_refuses_to_take_is_asked_for_again() {
+    fn a_sensor_is_taken_once_and_starts_no_event() {
         let shared = Shared::zeroed();
         shared.traps.store(1, Relaxed);
-        assert_eq!(update(&shared, 0, 1, true), Some("trap"));
-        assert_eq!(update(&shared, FROZEN, 2, false), Some("end"));
-        assert_eq!(update(&shared, FROZEN, 3, true), None);
-        let later = 2 + THAW * RATE;
-        assert_eq!(update(&shared, FROZEN, later, true), Some("end"));
-        assert_eq!(update(&shared, 0, later + THAW * RATE, true), None);
+        assert_eq!(update(&shared, 0, 1, true), [Asked::Make]);
+        assert_eq!(update(&shared, 0, 2, true), []);
+        let out = 1 + OUT * RATE;
+        assert_eq!(update(&shared, FROZEN, out, true), [Asked::Take]);
+        assert_eq!(update(&shared, FROZEN, out + 1, true), []);
+        assert_eq!(update(&shared, 0, 1 + THAW * RATE, true), []);
+    }
+
+    /// Other ice can freeze Link before the game has made the sensor, and a
+    /// take then would find none and leave it out for good.
+    #[test]
+    fn a_freeze_before_the_sensor_is_out_waits_for_it() {
+        let shared = Shared::zeroed();
+        shared.traps.store(1, Relaxed);
+        assert_eq!(update(&shared, 0, 1, true), [Asked::Make]);
+        assert_eq!(update(&shared, FROZEN, 2, true), []);
+        assert_eq!(update(&shared, FROZEN, OUT * RATE, true), []);
+        assert_eq!(update(&shared, FROZEN, 1 + OUT * RATE, true), [Asked::Take]);
+    }
+
+    #[test]
+    fn a_trap_that_never_freezes_link_has_its_sensor_taken_before_the_next() {
+        let shared = Shared::zeroed();
+        shared.traps.store(2, Relaxed);
+        assert_eq!(update(&shared, 0, 1, true), [Asked::Make]);
+        let thawed = 1 + THAW * RATE;
+        assert_eq!(update(&shared, 0, thawed - 1, true), []);
+        assert_eq!(update(&shared, 0, thawed, true), [Asked::Take]);
+        assert_eq!(update(&shared, 0, thawed + 1, true), [Asked::Make]);
     }
 
     #[test]
@@ -151,7 +196,8 @@ mod tests {
     #[test]
     fn the_sensor_goes_once_link_is_frozen_or_never_will_be() {
         assert!(!unmake(0, Some(0), RATE));
-        assert!(unmake(FROZEN, Some(0), RATE));
+        assert!(!unmake(0, Some(OUT * RATE), RATE));
+        assert!(unmake(FROZEN, Some(OUT * RATE), RATE));
         assert!(unmake(0, Some(THAW * RATE), RATE));
     }
 

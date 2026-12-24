@@ -13,7 +13,7 @@ use crate::layout::menu::{
     Overlay, Picture, PouchMenu, Tab,
 };
 use crate::layout::pouch::Pouch;
-use crate::layout::world::{EventManager, EventRequest, World};
+use crate::layout::world::{ConditionSensors, EventManager, EventRequest, Systems, World};
 
 /// A name as the game takes most of them: where the pointer to it is.
 pub type Name = *const *const u8;
@@ -212,6 +212,11 @@ typed! {
         /// load with the prize dropped and not taken does.
         pot_may_drop(pot: At<Node>) -> u32;
         pot_lay(pot: At<Node>);
+        /// The system that makes condition sensors, null for none, and its
+        /// delete of the one it has out: what
+        /// `OneShotRequestDeleteConditionSensor` runs.
+        condition_sensors(systems: At<Systems>) -> At<ConditionSensors>;
+        take_sensor(sensors: At<ConditionSensors>);
     }
 }
 

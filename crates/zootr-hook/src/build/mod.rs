@@ -528,6 +528,9 @@ offsets! {
     messages = bss.messages,
     pot_may_drop = funcs.pot_may_drop,
     pot_lay = funcs.pot_lay,
+    systems = got.systems,
+    condition_sensors = funcs.condition_sensors,
+    take_sensor = funcs.take_sensor,
 }
 
 mod v65536;
@@ -629,6 +632,8 @@ pub const V131072: Build = Build {
         quiver_small: 0x3f1_3f44,
         pot_may_drop: Func::new(0x26e_e010),
         pot_lay: Func::new(0x26e_e0a0),
+        condition_sensors: Func::new(0x291_b820),
+        take_sensor: Func::new(0x329_1870),
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -696,6 +701,7 @@ pub const V131072: Build = Build {
         world: Global::new(0x4c7_e898),
         pouch_menu: Global::new(0x4c7_e0d0),
         actors: Global::new(0x4c7_f3e0),
+        systems: Global::new(0x4c7_e178),
     },
     bss: Bss {
         manager: Global::new(0x4e7_8e28),

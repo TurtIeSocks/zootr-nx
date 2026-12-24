@@ -49,6 +49,13 @@ super::layout! {
         SECONDS: u32 = 0x28,
     }
 
+    /// The game's systems, each found by its number.
+    Systems {}
+
+    /// What makes condition sensors, such as a song's around Link. It holds
+    /// one at a time.
+    ConditionSensors {}
+
     /// What shows the game's effects.
     Effects {
         /// The effect file's field records.

@@ -2,15 +2,15 @@
 
 use core::sync::atomic::Ordering::Relaxed;
 
-use super::dev::{clock, player, playing, start};
+use super::dev::{clock, player, playing, single, start};
 use super::shared;
 use crate::layout::At;
 use crate::layout::actor::{Actor, BadConditions, Components};
-use crate::traps::step;
-use crate::{Outcome, Table};
+use crate::traps::{EVENT, step};
+use crate::{Offsets, Outcome, Table};
 
-/// Start the trap event for the next trap waiting, while no event plays
-/// and the last has thawed ([`step`]).
+/// Start the trap event for the next trap waiting, or take the last one's
+/// sensor away, while no event plays ([`step`]).
 ///
 /// # Safety
 /// `actor` is the actor whose update is hooked, and the table's offsets
@@ -30,8 +30,18 @@ pub unsafe fn freeze(main: usize, table: &Table, actor: At<Actor>) {
     };
     let on = unsafe { conditions.get(BadConditions::ON) };
     let (now, rate) = clock();
-    step(shared, on, now, rate, |event| {
-        let outcome = unsafe { start(main, o, actor, event) };
-        outcome == Outcome::Done
-    });
+    let make = || unsafe { start(main, o, actor, EVENT) } == Outcome::Done;
+    step(shared, on, now, rate, make, || unsafe { take(main, o) });
+}
+
+/// Take the condition sensor away, as the game's own node does
+/// (`OneShotRequestDeleteConditionSensor`), which only an event runs.
+unsafe fn take(main: usize, o: &Offsets) {
+    let Some(systems) = (unsafe { single(main, o.systems) }) else {
+        return;
+    };
+    let sensors = unsafe { o.condition_sensors.of(main)(systems) };
+    if !sensors.is_null() {
+        unsafe { o.take_sensor.of(main)(sensors) };
+    }
 }

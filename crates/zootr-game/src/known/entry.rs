@@ -119,8 +119,6 @@ pub const EVENT_TRIGGER_REMOVE_OWNED_MASK: &EntryName = &EntryName(n!(0x3ee30e3f
 pub const EVENT_TRIGGER_REQUEST_AUTO_SAVE: &EntryName = &EntryName(n!(0xd19e47842a286e5c));
 pub const EVENT_TRIGGER_REQUEST_CREATE_CONDITION_SENSOR: &EntryName =
     &EntryName(n!(0xe38ed616ea6b3ef9));
-pub const EVENT_TRIGGER_REQUEST_DELETE_CONDITION_SENSOR: &EntryName =
-    &EntryName(n!(0x2246aa42a4ee8244));
 pub const EVENT_TRIGGER_REQUEST_LOAD_STAFF_ROLL_TABLE: &EntryName =
     &EntryName(n!(0x46a33914a0a04501));
 pub const EVENT_TRIGGER_REQUEST_OPEN_ACTION_GUIDE: &EntryName = &EntryName(n!(0x7ceb4166f3594b5c));

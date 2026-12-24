@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use roead::sarc::SarcWriter;
-use zootr_hook::traps::{END, EVENT, SENSOR};
+use zootr_hook::traps::{EVENT, SENSOR};
 
 use crate::actors::{
     COMPONENTS, Edit, Tables, actor_path, component, component_edited, components, doc, path_of,
@@ -41,9 +41,6 @@ const MAKE: (&ActorName, &EntryName) = (
     actor::GAME_SYSTEM_ACTOR,
     entry::EVENT_TRIGGER_REQUEST_CREATE_CONDITION_SENSOR,
 );
-/// The call that takes the sensor away. The system holds one condition
-/// sensor, so it names none.
-const UNMAKE: &EntryName = entry::EVENT_TRIGGER_REQUEST_DELETE_CONDITION_SENSOR;
 
 /// Keys of a controller set, each an array of `{FilePath, Name}`.
 const CCOL_SENSORS: &Name = field::C_COL_SENSOR_NAME_PATH_ARY;
@@ -55,40 +52,27 @@ const ATK: &str = "Atk";
 
 /// The event's name, without its NUL.
 fn name() -> &'static str {
-    text(EVENT)
-}
-
-/// The ending event's name, without its NUL.
-fn end() -> &'static str {
-    text(END)
-}
-
-fn text(event: &'static [u8]) -> &'static str {
-    let name = core::ffi::CStr::from_bytes_with_nul(event).expect("an event's name ends in a NUL");
+    let name = core::ffi::CStr::from_bytes_with_nul(EVENT).expect("an event's name ends in a NUL");
     name.to_str().expect("an event's name is text")
 }
 
 /// The map change flow with an entry point named for the event, which
-/// makes the sensor and ends, and one for [`END`], which takes it away. It
-/// outlives Link's freeze and would freeze him again after each break.
+/// makes the sensor and ends. The hook takes the sensor away with no event
+/// ([`zootr_hook::traps::step`]).
 pub fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let songs = flows::timeline(romfs, SONGS)?;
     let model = Model::first(&songs, MAKE)?;
     flows::edit(romfs, rewrites, FLOW, |flow| {
         let make = model.push(flow, [(field::ACTOR_NAME, string(SENSOR))], None)?;
-        let unmake = flow.act(&model.actor, UNMAKE.get(), vec![], None);
-        for (name, main) in [(name(), make), (end(), unmake)] {
-            flow.add_entry(name, main)?;
-        }
+        flow.add_entry(name(), make)?;
         Ok(())
     })
 }
 
-/// The events' rows: the map change's, starting the entry points [`flow()`]
+/// The event's rows: the map change's, starting the entry point [`flow()`]
 /// adds.
 pub fn event(events: &mut Events) -> Result<()> {
-    events.copy(name(), FLOW)?;
-    events.copy(end(), FLOW)
+    events.copy(name(), FLOW)
 }
 
 /// The sensor's pack and rows: the sun's sensor, on the Freezard's side,
@@ -438,7 +422,7 @@ mod tests {
     use crate::game::dev_dump;
 
     #[test]
-    fn one_event_makes_the_sensor_and_one_takes_it_away() {
+    fn the_event_makes_the_sensor() {
         let Some(romfs) = dev_dump() else { return };
         let mut rewrites = Rewrites::new();
         flow(&romfs, &mut rewrites).unwrap();
@@ -447,16 +431,10 @@ mod tests {
             panic!("one sensor made")
         };
         assert_eq!(flow.start(name()).unwrap(), make);
-        let [unmake] = running(&flow, (MAKE.0, UNMAKE))[..] else {
-            panic!("one sensor taken away")
-        };
-        assert_eq!(flow.start(end()).unwrap(), unmake);
         let mut events = Events::load(&romfs).unwrap();
         event(&mut events).unwrap();
-        for name in [name(), end()] {
-            row(&events.setting, name).unwrap();
-            row(&events.analyzed, name).unwrap();
-        }
+        row(&events.setting, name()).unwrap();
+        row(&events.analyzed, name()).unwrap();
     }
 
     #[test]
