@@ -39,6 +39,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zootr_game::clock::now;
+use zootr_game::rng::{Rng, time_seed};
 
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
@@ -407,10 +408,7 @@ impl Runs {
 
     /// A short random id no run has.
     fn new_id(&self) -> String {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos() as u64);
-        let mut rng = zootr_game::rng::Rng::new(nanos ^ u64::from(std::process::id()));
+        let mut rng = Rng::new(time_seed() ^ u64::from(std::process::id()));
         loop {
             let id = format!("{:08x}", rng.next_u64() as u32);
             if self.get(&id).is_err() && !self.dir.join(&id).exists() {
