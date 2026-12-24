@@ -225,8 +225,8 @@ mod tests {
         let text = |text: &str| hash(text);
         assert_eq!(any(HILL), hash("FakeHill"));
         assert_eq!(any(HILL), HILL.name().0);
-        // No dump has the name, so it reads as its hash.
-        assert_eq!(text(HILL), hash(&format!("#{:016x}", HILL.0.0)));
+        // One of ours, which reads the same with or without a dump.
+        assert_eq!(text(ours::name::MAGIC_BEANS), hash(ours::MAGIC_BEANS));
     }
 
     #[test]
@@ -247,16 +247,16 @@ mod tests {
     // to hold for it as `x.get() == text` does.
     #[test]
     fn a_name_equals_its_own_text_with_or_without_the_dump() {
-        assert!(HILL.get().starts_with('#'));
-        assert!(*HILL == *HILL.get() && **HILL == HILL.to_string());
-        assert!(*HILL != *Name(hash("FakeDale")).get());
+        let field = map::HYRULE_FIELD_CHILD;
+        assert!(*field == *field.get() && **field == field.to_string());
+        assert!(*field != *map::HYRULE_FIELD_ADULT.get());
     }
 
     #[test]
     fn a_name_fills_the_column_its_text_would() {
-        let text = HILL.get();
-        assert_eq!(format!("{HILL:<30}|"), format!("{text:<30}|"));
-        assert_eq!(format!("{:>30}", HILL.name()), format!("{text:>30}"));
+        let (field, text) = (map::HYRULE_FIELD_CHILD, map::HYRULE_FIELD_CHILD.get());
+        assert_eq!(format!("{field:<30}|"), format!("{text:<30}|"));
+        assert_eq!(format!("{:>30}", field.name()), format!("{text:>30}"));
     }
 
     #[test]
