@@ -89,6 +89,12 @@ pub(crate) fn rooms(node: &str) -> &'static [u8] {
     of(node).map_or(&[], |door| door.rooms)
 }
 
+/// The two rooms the boss door of the dungeon at `node` stands between, the
+/// one before it first: none where the boss's room is another map.
+pub fn joins(node: &str) -> Option<[u32; 2]> {
+    of(node).map(|door| [door.hall, door.room().0])
+}
+
 /// Whether `link` of `room` goes through its dungeon's boss doorway.
 pub(super) fn crosses(room: &Room, link: &Link) -> bool {
     of(&room.node).is_some_and(|door| door.past(room.file.room) != door.past(link.to))

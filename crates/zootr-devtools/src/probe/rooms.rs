@@ -2,7 +2,7 @@
 //! each floor's from its room mask, then a map's rooms as its navmesh
 //! splits them at locked doors.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
@@ -20,6 +20,7 @@ use zootr_game::warp;
 pub(super) fn rooms(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     drawn(romfs, game, map)?;
     links(romfs, game, map)?;
+    doors(romfs, game, map)?;
     split(romfs, game, map)
 }
 
@@ -67,6 +68,57 @@ fn links(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
     );
     for k in &score.missing {
         println!("  missing {}", line(k));
+    }
+    Ok(())
+}
+
+/// Prints each door between the map's rooms, what holds it shut, and each
+/// link logic has between its two rooms: `=` where it joins just what its
+/// two sides stand in. Then each switch of its rooms, and where it stands.
+fn doors(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
+    let book = zootr_logic::rules::Book::load()?;
+    let floors = zootr_derive::map::with_plans::floors(romfs, game)?;
+    let floors = floors.get(map.get());
+    let drawn = zootr_derive::map::outlines::outlines(romfs, game, map, &book, floors)?;
+    let rooms = zootr_derive::nav::bounds::rooms_on(&book, map);
+    println!("{} doors", drawn.doors.len());
+    for d in &drawn.doors {
+        let lock = (d.lock.as_ref()).map_or(String::new(), |l| format!(" lock:{l}"));
+        let boss = if d.boss { " boss" } else { "" };
+        println!("doorway {} {} {}{lock}{boss}", d.id, d.floor, xyz(d.at));
+        let Some([a, b]) = &d.sides else {
+            println!("  off the map");
+            continue;
+        };
+        println!("  {}{} | {}{}", a.room, a.part, b.room, b.part);
+        for (from, to) in [(a, b), (b, a)] {
+            let leaving = rooms.iter().filter(|r| r.file.room == from.room);
+            for l in leaving
+                .flat_map(|r| &r.file.link)
+                .filter(|l| l.to == to.room)
+            {
+                let (left, land) = (l.from.to_string(), l.to_part.to_string());
+                let mark = if left == from.part && land == to.part {
+                    "="
+                } else {
+                    "~"
+                };
+                println!(
+                    "  {mark} {}{left} -> {}{land} {} {}",
+                    from.room,
+                    l.to,
+                    l.via.word(),
+                    l.needs
+                );
+            }
+        }
+    }
+    let at: HashMap<u32, [f32; 3]> = (drawn.switches.iter()).map(|s| (s.hash, s.at)).collect();
+    for r in &rooms {
+        for f in &r.file.flag {
+            let at = at.get(&f.hash).map_or("nowhere".to_owned(), |p| xyz(*p));
+            println!("switch {:08x} room {} {at} {}", f.hash, r.file.room, f.name);
+        }
     }
     Ok(())
 }

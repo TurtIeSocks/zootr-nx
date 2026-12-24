@@ -141,7 +141,7 @@ fn walk(expr: &GateExpr, negated: bool, out: &mut BTreeMap<String, BTreeSet<u64>
 /// its links (`links`) name: it stands in its doorway until they're beaten,
 /// with no flag between (the Ice Cavern's Freezard bars), so they set its
 /// lock as they would a flag.
-pub(super) fn counter_locks(
+pub(crate) fn counter_locks(
     placed: &[Placement],
     links: impl Fn(u64) -> Result<Vec<u64>>,
 ) -> Result<Vec<(u64, String, BTreeSet<u64>)>> {

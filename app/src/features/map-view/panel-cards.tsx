@@ -1,8 +1,8 @@
 import type { ComponentProps } from "react";
 import { CheckCard } from "@/features/map-view/check-card";
+import { closeCard } from "@/features/map-view/dev-picks";
 import { MarkCard } from "@/features/map-view/mark-card";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
-import { closeCard } from "@/features/map-view/rooms-data";
 import { StoneCard } from "@/features/map-view/stone-card";
 import { useAnchor } from "@/features/map-view/use-anchor";
 import { useHovered } from "@/features/map-view/use-hovered";

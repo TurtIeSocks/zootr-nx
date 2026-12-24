@@ -1,21 +1,24 @@
 import { commands, type DevRoom } from "@/bindings";
+import { openPick } from "@/features/map-view/dev-picks";
 import { CheckRow } from "@/features/map-view/room-card/check-row";
+import { GoTo } from "@/features/map-view/room-card/go-to";
 import { Section } from "@/features/map-view/room-card/section";
 import { SelectAll } from "@/features/map-view/room-card/select-all";
-import { SwitchRow } from "@/features/map-view/room-card/switch-row";
+import { SwitchRule } from "@/features/map-view/room-card/switch-rule";
 import { ZoneSelect } from "@/features/map-view/room-card/zone-select";
 import { zonesOf } from "@/features/map-view/room-card/zones-of";
 import { call } from "@/lib/api";
 
 /** Props for {@link Entries}. */
 interface EntriesProps {
+  map: string;
   room: DevRoom;
   rooms: DevRoom[];
 }
 
 /** A moved place's switches, exits and checks in a part, each to edit
  * and move between the room's zones. */
-export function Entries({ room, rooms }: EntriesProps) {
+export function Entries({ map, room, rooms }: EntriesProps) {
   const zones = zonesOf(rooms, room);
 
   return (
@@ -25,7 +28,13 @@ export function Entries({ room, rooms }: EntriesProps) {
         none={room.switches.length ? undefined : "None."}
       >
         {room.switches.map((sw) => (
-          <SwitchRow key={sw.hash} sw={sw} room={room} zones={zones} />
+          <SwitchRule key={sw.hash} sw={sw} room={room} rooms={rooms}>
+            <GoTo
+              onOpen={() => openPick({ kind: "switch", map, id: `${sw.hash}` })}
+            >
+              {sw.name}
+            </GoTo>
+          </SwitchRule>
         ))}
       </Section>
       <Section name="Exits" none={room.exits.length ? undefined : "None."}>

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /** Props for {@link MapSurface}. */
 interface MapSurfaceProps {
   /** Whose clicks it takes, as its `data-…-surface` names it. */
-  tool: "ruler" | "outline" | "pen";
+  tool: "ruler" | "outline" | "pen" | "switch" | "part";
   frame: Box;
   /** A click at `p`. */
   onPoint: (p: [number, number]) => void;

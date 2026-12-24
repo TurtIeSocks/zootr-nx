@@ -2,8 +2,7 @@ import type { DevRoom, LinkLine } from "@/bindings";
 import { backOf, paired } from "@/features/map-view/room-card/links";
 import { Section } from "@/features/map-view/room-card/section";
 import { Unreviewed } from "@/features/map-view/room-card/unreviewed";
-import { partLabel } from "@/features/map-view/room-card/zones-of";
-import { linksInto, openPart } from "@/features/map-view/rooms-data";
+import { linksInto, openPart, partLabel } from "@/features/map-view/rooms-data";
 
 /** Props for {@link LinksIn}. */
 interface LinksInProps {

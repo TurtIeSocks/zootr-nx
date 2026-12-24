@@ -6,45 +6,58 @@ import {
   type LinkLine,
   type RoomOutlines,
 } from "@/bindings";
+import {
+  type DevPick,
+  openPick,
+  pickKey,
+  pickOf,
+} from "@/features/map-view/dev-picks";
 import { type PanelState, usePanel } from "@/features/map-view/panel-store";
 import { call } from "@/lib/api";
 import { isDungeon } from "@/lib/map/levels";
 import { type Loaded, useLoad } from "@/lib/use-load";
-import { useChecks } from "@/stores/checks";
 
-/** A part of a room on a map, as a pick names it: `room:<map>#<room>:<part>`. */
+/** A part of a room on a map: the room itself, or a zone of it. */
 export interface RoomAt {
   map: string;
   room: number;
   part: string;
 }
 
-const PREFIX = "room:";
+/** Part `at` as a pick. */
+export const partPick = ({ map, room, part }: RoomAt): DevPick => ({
+  kind: "room",
+  map,
+  id: `${room}:${part}`,
+});
 
-/** The pick that opens part `part` of room `room` on `map`'s card. */
-export const roomKey = ({ map, room, part }: RoomAt) =>
-  `${PREFIX}${map}#${room}:${part}`;
+/** The pick that opens part `at`'s card. */
+export const roomKey = (at: RoomAt) => pickKey(partPick(at));
 
 /** Opens part `at`'s card. */
-export const openPart = (at: RoomAt) =>
-  useChecks.setPath("picked", roomKey(at));
+export const openPart = (at: RoomAt) => openPick(partPick(at));
 
-/** Closes the card open. */
-export const closeCard = () => useChecks.setPath("picked", null);
-
-/** The part a pick names, or null for a pick of a check or a stone. */
-export function roomOf(picked: string): RoomAt | null {
-  if (!picked.startsWith(PREFIX)) return null;
-  const rest = picked.slice(PREFIX.length);
-  const hash = rest.lastIndexOf("#");
-  const [room, part] = rest.slice(hash + 1).split(":");
-  if (hash < 0 || !room || !part) return null;
-  return { map: rest.slice(0, hash), room: Number(room), part };
+/** The part a pick names, or null for a pick of anything else. */
+export function partOf(pick: DevPick | null): RoomAt | null {
+  const [room, part] = pick?.kind === "room" ? pick.id.split(":") : [];
+  return pick && room && part
+    ? { map: pick.map, room: Number(room), part }
+    : null;
 }
+
+/** The part picked, or null for a pick of anything else. */
+export const roomOf = (picked: string) => partOf(pickOf(picked));
 
 /** A part as a room file writes it: `12`, `12b`. */
 export const partName = (room: number, part: string) =>
   part === "a" ? `${room}` : `${room}${part}`;
+
+/** How a card names part `part` of room `room` among `rooms`. */
+export function partLabel(rooms: DevRoom[], room: number, part: string) {
+  const r = rooms.find((x) => x.room === room && x.part === part);
+  const named = r?.part_name ?? (part === "a" ? r?.name : null);
+  return named ? `${partName(room, part)} ${named}` : partName(room, part);
+}
 
 /** Whether `room` is the part `at` names. */
 export const isPart = (room: DevRoom, at: { room: number; part: string }) =>
@@ -95,7 +108,12 @@ const loadRooms = kept(async (map) =>
 );
 
 /** No map's outlines. */
-const NO_OUTLINES: RoomOutlines = { shapes: [], doors: [], landmarks: [] };
+const NO_OUTLINES: RoomOutlines = {
+  shapes: [],
+  doors: [],
+  switches: [],
+  landmarks: [],
+};
 
 /** A map's outlines by `map@version`, none for no map. */
 const loadOutlines = kept(async (map) =>

@@ -14,7 +14,7 @@ import { FloorZones } from "@/features/map-view/floor-zones";
 import { startOutline } from "@/features/map-view/outline-draft";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { RoomCard } from "@/features/map-view/room-card";
-import { roomKey } from "@/features/map-view/rooms-data";
+import { partPick, roomKey } from "@/features/map-view/rooms-data";
 import { zoneSaid } from "@/features/map-view/zone-surface";
 import { toast } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
@@ -237,7 +237,7 @@ test("Make a zone joins those picked into an outline whose corners drag, and a r
   render(
     <PanelContext value={store}>
       <RoomCard
-        at={{ map: "FakeKeep", room: 3, part: "a" }}
+        pick={partPick({ map: "FakeKeep", room: 3, part: "a" })}
         onClose={() => {}}
       />
     </PanelContext>,
@@ -277,7 +277,7 @@ test("Drop them drops every one picked", async () => {
   render(
     <PanelContext value={store}>
       <RoomCard
-        at={{ map: "FakeKeep", room: 3, part: "a" }}
+        pick={partPick({ map: "FakeKeep", room: 3, part: "a" })}
         onClose={() => {}}
       />
     </PanelContext>,

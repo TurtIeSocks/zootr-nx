@@ -27,7 +27,7 @@ export function LinkTools({ link, both, what }: LinkToolsProps) {
         options={VIAS}
         value={link.via}
         onValueChange={(via) =>
-          write(() => call(commands.devChangeLink(at, null, null, via, null)))
+          write(() => call(commands.devChangeLink(at, { via }, "paired")))
         }
         aria-label={`Way of the ${what}`}
         className="h-6 w-24 text-[11px]"
@@ -39,7 +39,7 @@ export function LinkTools({ link, both, what }: LinkToolsProps) {
           aria-label={`On: the ${what}`}
           onCheckedChange={(on) =>
             write(() =>
-              call(commands.devChangeLink(at, null, null, null, on !== true)),
+              call(commands.devChangeLink(at, { off: on !== true }, "paired")),
             )
           }
         />

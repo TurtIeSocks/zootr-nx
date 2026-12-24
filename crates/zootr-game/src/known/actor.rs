@@ -455,6 +455,8 @@ pub const PLAYER_EVENT: &ActorName = &ActorName(n!(0xba78a4f01d1912a7));
 pub const POST_PROCESSING_ACTOR: &ActorName = &ActorName(n!(0x808545e3d7b6f3dd));
 pub const POUCH_PLAYER_CHILD: &ActorName = &ActorName(n!(0x0388eaccb20b8ad8));
 pub const POUCH_SYSTEM_ACTOR: &ActorName = &ActorName(n!(0x9795e937b0305e92));
+// The wall in each doorway that holds Link back while its door opens.
+pub const PUSH_AIR_WALL_DOOR_FRONT: &ActorName = &ActorName(n!(0xe706a73f0b8131e3));
 pub const SHOOTABLE_HOOK: &ActorName = &ActorName(n!(0x0e2398b90d0984ca));
 pub const SHOOTABLE_HOOK_LONG: &ActorName = &ActorName(n!(0xd6f8ce11a78692e4));
 pub const SHOP_BOARD_SOLD_OUT: &ActorName = &ActorName(n!(0x33b312b701a686fb));

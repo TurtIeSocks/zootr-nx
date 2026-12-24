@@ -23,7 +23,7 @@ import { PenButton } from "@/features/map-view/pen-button";
 import { PenHint } from "@/features/map-view/pen-hint";
 import { PenLayer } from "@/features/map-view/pen-layer";
 import { RoomCard } from "@/features/map-view/room-card";
-import { roomKey } from "@/features/map-view/rooms-data";
+import { partPick, roomKey } from "@/features/map-view/rooms-data";
 import { openRuler } from "@/features/map-view/ruler-tool";
 import { type Level, WORLD } from "@/lib/map/levels";
 import { toast } from "@/lib/toast";
@@ -233,9 +233,7 @@ test("a first corner in no room, in one logic lacks or in a place not moved says
   const said = vi.spyOn(toast, "info");
   map(keep(), KEEP);
   await first(50, 50);
-  expect(said).toHaveBeenLastCalledWith(
-    "No room there: put the first corner in a room",
-  );
+  expect(said).toHaveBeenLastCalledWith("No room there: click in one");
   fireEvent.click(await surface(), { clientX: 25, clientY: 25, detail: 1 });
   expect(said).toHaveBeenLastCalledWith("Logic doesn't have room 9");
   fireEvent.click(await surface(), { clientX: 15, clientY: 15, detail: 1 });
@@ -279,7 +277,7 @@ test("the outline a click starts outlives its card's first mount in strict mode,
   const card = render(
     <StrictMode>
       <PanelContext value={store}>
-        <RoomCard at={at} onClose={() => {}} />
+        <RoomCard pick={partPick(at)} onClose={() => {}} />
       </PanelContext>
     </StrictMode>,
   );

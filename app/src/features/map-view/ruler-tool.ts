@@ -6,13 +6,14 @@ import { useShell } from "@/stores/shell";
 /** The ruler (measuring tools spec, part 3): while it's out, two clicks on
  * the map measure between them. */
 
-/** Takes the ruler out. The Draw button's pen and an outline being drawn
- * take the map's clicks too, so they go. */
+/** Takes the ruler out. The Draw button's pen, an outline being drawn
+ * and a card's ask take the map's clicks too, so they go. */
 export const openRuler = () =>
   useShell.setPath("pages", (pages) => ({
     ...pages,
     outline: undefined,
     pen: undefined,
+    mapPick: undefined,
     ruler: true,
   }));
 

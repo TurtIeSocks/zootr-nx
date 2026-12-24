@@ -50,6 +50,8 @@ const link = (
   to_part: to[1],
   via: "walk",
   off: false,
+  asks: { chips: [], rest: needs },
+  names: [],
 });
 
 test("a room pick names its map, room and part, and a check's pick none", () => {

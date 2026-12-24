@@ -59,6 +59,42 @@ pub struct LinkChange {
     pub why: Option<String>,
     pub via: Option<Via>,
     pub off: Option<bool>,
+    pub back: Back,
+}
+
+/// Whether a link's change is made to the link back too.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Back {
+    /// While the two are a pair: one rule, and both on or both off.
+    #[default]
+    Paired,
+    /// Whatever it says now.
+    Too,
+    Alone,
+}
+
+/// One edit to a map's links.
+pub enum LinkEdit<'a> {
+    /// A new link, and the link back from its far end when it's `both`: a
+    /// new one, or the one there given this one's rule.
+    Add(NewLink<'a>),
+    Change(LinkAt<'a>, LinkChange),
+    /// Whether the link goes both ways, writing the link back with its
+    /// rule, or one way, removing the link back while the two are a pair.
+    Both(LinkAt<'a>, bool),
+    /// The link gone, and the link back while the two are a pair.
+    Delete(LinkAt<'a>),
+}
+
+impl LinkEdit<'_> {
+    /// The room of `book` its link leaves from.
+    pub fn room<'b>(&self, book: &'b Book) -> Result<&'b Room> {
+        let at = match self {
+            LinkEdit::Add(new) => &new.at,
+            LinkEdit::Change(at, _) | LinkEdit::Both(at, _) | LinkEdit::Delete(at) => at,
+        };
+        drawn(book, at.leaf)
+    }
 }
 
 /// A check's rule: its kind's, or one of its own with a note.
@@ -242,20 +278,27 @@ fn link_lines(from: Key, to: u32, to_part: Key, via: Via, needs: &str, why: &str
         .collect()
 }
 
-/// Adds a link, and the link back from its far end when `both`: a new
-/// one, or the one there given this one's rule. Returns the files
-/// written.
-pub fn add_link(dir: &Path, new: &NewLink) -> Result<Vec<PathBuf>> {
-    let (files, book) = load(dir)?;
+/// `files`, which `book` was read from, with `edit` made.
+pub fn relink(files: Files, book: &Book, edit: &LinkEdit) -> Result<Files> {
+    let edits = match edit {
+        LinkEdit::Add(new) => add_link(book, new),
+        LinkEdit::Change(at, change) => change_link(book, at, change),
+        LinkEdit::Both(at, both) => set_both(book, at, *both),
+        LinkEdit::Delete(at) => delete_link(book, at),
+    };
+    edits?.apply(files)
+}
+
+fn add_link(book: &Book, new: &NewLink) -> Result<Edits> {
     let at = &new.at;
-    let room = drawn(&book, at.leaf)?;
+    let room = drawn(book, at.leaf)?;
     ensure!(
         room.file.parts().contains(&at.from),
         "{} has no part {}",
         at.leaf,
         at.from
     );
-    let far = room_no(&book, room, at.to)?;
+    let far = room_no(book, room, at.to)?;
     ensure!(
         far.file.parts().contains(&at.to_part),
         "{} has no part {}",
@@ -267,7 +310,7 @@ pub fn add_link(dir: &Path, new: &NewLink) -> Result<Vec<PathBuf>> {
         (n, at.from) != (at.to, at.to_part),
         "a link leads somewhere else"
     );
-    let needs = &kept(&book, room, new.needs)?;
+    let needs = &kept(book, room, new.needs)?;
     let mut edits = Edits::default();
     let lines = link_lines(at.from, at.to, at.to_part, at.via, needs, new.why);
     edits.add(at.leaf, "links", "[[link]]", lines);
@@ -280,7 +323,7 @@ pub fn add_link(dir: &Path, new: &NewLink) -> Result<Vec<PathBuf>> {
             }
         }
     }
-    edits.write(dir, files)
+    Ok(edits)
 }
 
 /// A rule and its note as fields.
@@ -293,15 +336,12 @@ fn saved(drop: &[&'static str]) -> Vec<&'static str> {
     [drop, &["guess"]].concat()
 }
 
-/// Changes link `at`, and the link back with it while the two are a
-/// pair. Returns the files written.
-pub fn change_link(dir: &Path, at: &LinkAt, change: &LinkChange) -> Result<Vec<PathBuf>> {
-    let (files, book) = load(dir)?;
-    let room = drawn(&book, at.leaf)?;
+fn change_link(book: &Book, at: &LinkAt, change: &LinkChange) -> Result<Edits> {
+    let room = drawn(book, at.leaf)?;
     let l = link(room, at)?;
     let mut fields = vec![];
     if let Some(needs) = &change.needs {
-        fields.push(("needs", quote(&kept(&book, room, needs)?)));
+        fields.push(("needs", quote(&kept(book, room, needs)?)));
     }
     fields.extend(change.why.as_deref().map(|w| ("why", quote(w))));
     fields.extend(change.via.map(|v| ("via", quote(v.word()))));
@@ -313,21 +353,19 @@ pub fn change_link(dir: &Path, at: &LinkAt, change: &LinkChange) -> Result<Vec<P
     });
     let mut edits = Edits::default();
     edits.change(&l.origin, "[[link]]", fields.clone(), drop.clone());
-    if let (_, Some((b, true))) = back(&book, room, l)? {
+    if let (_, Some((b, paired))) = back(book, room, l)?
+        && (change.back == Back::Too || (change.back == Back::Paired && paired))
+    {
         edits.change(&b.origin, "[[link]]", fields, drop);
     }
-    edits.write(dir, files)
+    Ok(edits)
 }
 
-/// Makes link `at` go both ways, writing the link back with its rule,
-/// or one way, removing the link back while the two are a pair. Returns
-/// the files written.
-pub fn set_both(dir: &Path, at: &LinkAt, both: bool) -> Result<Vec<PathBuf>> {
-    let (files, book) = load(dir)?;
-    let room = drawn(&book, at.leaf)?;
+fn set_both(book: &Book, at: &LinkAt, both: bool) -> Result<Edits> {
+    let room = drawn(book, at.leaf)?;
     let l = link(room, at)?;
     let mut edits = Edits::default();
-    match (both, back(&book, room, l)?) {
+    match (both, back(book, room, l)?) {
         (true, (far, None)) => {
             let mut lines = link_lines(l.to_part, room.file.room, l.from, l.via, &l.needs, &l.why);
             lines.extend(l.off.then(|| "off = true".to_owned()));
@@ -346,21 +384,18 @@ pub fn set_both(dir: &Path, at: &LinkAt, both: bool) -> Result<Vec<PathBuf>> {
         (false, (_, Some((b, true)))) => edits.remove(&b.origin, "[[link]]")?,
         (false, (far, _)) => bail!("{} has no link back that pairs with it", far.leaf),
     }
-    edits.write(dir, files)
+    Ok(edits)
 }
 
-/// Deletes link `at`, and the link back while the two are a pair.
-/// Returns the files written.
-pub fn delete_link(dir: &Path, at: &LinkAt) -> Result<Vec<PathBuf>> {
-    let (files, book) = load(dir)?;
-    let room = drawn(&book, at.leaf)?;
+fn delete_link(book: &Book, at: &LinkAt) -> Result<Edits> {
+    let room = drawn(book, at.leaf)?;
     let l = link(room, at)?;
     let mut edits = Edits::default();
     edits.remove(&l.origin, "[[link]]")?;
-    if let (_, Some((b, true))) = back(&book, room, l)? {
+    if let (_, Some((b, true))) = back(book, room, l)? {
         edits.remove(&b.origin, "[[link]]")?;
     }
-    edits.write(dir, files)
+    Ok(edits)
 }
 
 /// Sets switch `hash` of the room at `leaf`: its rule and its zone.
@@ -379,6 +414,19 @@ pub fn set_switch(
     fields.push(("needs", quote(&kept(&book, room, needs)?)));
     let mut edits = Edits::default();
     edits.change(&f.origin, "[[flag]]", fields, saved(&drop));
+    edits.write(dir, files)
+}
+
+/// Names switch `hash` of the room at `leaf` in words. A rule keeps its
+/// hash, so none changes. Returns the files written.
+pub fn name_switch(dir: &Path, leaf: &str, hash: u32, name: &str) -> Result<Vec<PathBuf>> {
+    let (files, book) = load(dir)?;
+    let room = drawn(&book, leaf)?;
+    let f = (room.file.switch(hash)).with_context(|| format!("{leaf} has no switch {hash:08x}"))?;
+    ensure!(!name.trim().is_empty(), "a switch needs a name");
+    let mut edits = Edits::default();
+    let fields = vec![("name", quote(name.trim()))];
+    edits.change(&f.origin, "[[flag]]", fields, vec![]);
     edits.write(dir, files)
 }
 
@@ -443,6 +491,13 @@ mod tests {
             .clone()
     }
 
+    /// Makes `edit` under `dir`.
+    pub(super) fn relinked(dir: &Path, edit: LinkEdit) {
+        let (files, book) = load(dir).unwrap();
+        let after = relink(files.clone(), &book, &edit).unwrap();
+        save(dir, &files, &after).unwrap();
+    }
+
     fn found(book: &Book, leaf: &str, at: (Key, u32, Key, Via)) -> Option<Link> {
         let room = room_at(book, leaf).unwrap();
         (room.file.link.iter())
@@ -474,7 +529,7 @@ mod tests {
         let before = data::read(&dir).unwrap();
         let book = Book::load_from(&dir).unwrap();
         let (lobby, next) = (deku(&book, 0), deku(&book, 1));
-        let at = LinkAt {
+        let at = || LinkAt {
             leaf: &lobby,
             from: MAIN,
             to: 1,
@@ -482,41 +537,83 @@ mod tests {
             via: Via::Ride,
         };
         let new = NewLink {
-            at: LinkAt { ..at },
+            at: at(),
             needs: "bombs",
             why: "Fake ride",
             both: true,
         };
-        add_link(&dir, &new).unwrap();
+        relinked(&dir, LinkEdit::Add(new));
         let (there, back_) = ((MAIN, 1, MAIN, Via::Ride), (MAIN, 0, MAIN, Via::Ride));
         let pair = |dir: &Path| {
             let book = Book::load_from(dir).unwrap();
             (found(&book, &lobby, there), found(&book, &next, back_))
         };
-        let (l, b) = pair(&dir);
-        let (l, b) = (l.unwrap(), b.unwrap());
-        assert_eq!((l.needs.as_str(), b.needs.as_str()), ("bombs", "bombs"));
-        assert!(!l.guess && !b.guess);
-        let change = LinkChange {
-            needs: Some("bow".into()),
-            off: Some(true),
-            ..Default::default()
+        let said = |dir: &Path| {
+            let (l, b) = pair(dir);
+            [l.unwrap(), b.unwrap()].map(|l| (l.needs, l.off))
         };
-        change_link(&dir, &at, &change).unwrap();
         let (l, b) = pair(&dir);
-        let (l, b) = (l.unwrap(), b.unwrap());
-        assert_eq!((l.needs.as_str(), b.needs.as_str()), ("bow", "bow"));
-        assert!(l.off && b.off);
-        set_both(&dir, &at, false).unwrap();
+        assert!(!l.unwrap().guess && !b.unwrap().guess);
+        assert_eq!(said(&dir), ["bombs", "bombs"].map(|n| (n.into(), false)));
+        let change = |needs: Option<&str>, off, back| {
+            let change = LinkChange {
+                needs: needs.map(Into::into),
+                off,
+                back,
+                ..Default::default()
+            };
+            relinked(&dir, LinkEdit::Change(at(), change));
+        };
+        change(Some("bow"), Some(true), Back::Paired);
+        assert_eq!(said(&dir), ["bow", "bow"].map(|n| (n.into(), true)));
+        // One way on alone, then a rule that still reaches both.
+        change(None, Some(false), Back::Alone);
+        assert_eq!(said(&dir), [("bow".into(), false), ("bow".into(), true)]);
+        change(Some("jump"), None, Back::Too);
+        assert_eq!(said(&dir), [("jump".into(), false), ("jump".into(), true)]);
+        // No pair now, so a change by itself stays on this side.
+        change(Some("bow"), None, Back::Paired);
+        assert_eq!(said(&dir), [("bow".into(), false), ("jump".into(), true)]);
+        relinked(&dir, LinkEdit::Both(at(), true));
+        relinked(&dir, LinkEdit::Both(at(), false));
         assert!(matches!(pair(&dir), (Some(_), None)));
-        set_both(&dir, &at, true).unwrap();
-        let b = pair(&dir).1.unwrap();
-        assert!(b.needs == "bow" && b.off);
-        delete_link(&dir, &at).unwrap();
+        change(None, Some(true), Back::Paired);
+        relinked(&dir, LinkEdit::Both(at(), true));
+        assert_eq!(said(&dir), ["bow", "bow"].map(|n| (n.into(), true)));
+        relinked(&dir, LinkEdit::Delete(at()));
         assert!(
             data::read(&dir).unwrap() == before,
             "the files as they were"
         );
+    }
+
+    /// A switch named anew: each rule that asks it stays as it was.
+    #[test]
+    fn a_switch_named_anew_keeps_the_rules_that_ask_it() {
+        needs_names!();
+        let dir = scratch("draw-name-switch");
+        let asked = |book: &Book, hash: u32| {
+            let links = book.rooms.iter().flat_map(|r| &r.file.link);
+            links
+                .filter(|l| {
+                    l.expr
+                        .words()
+                        .any(|w| crate::rules::flag_named(w) == Some(hash))
+                })
+                .count()
+        };
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, hash) = (book.rooms.iter().filter(|r| r.drawn))
+            .flat_map(|r| r.file.flag.iter().map(|f| (r.leaf.clone(), f.hash)))
+            .find(|(_, h)| asked(&book, *h) > 0)
+            .expect("a switch some link asks");
+        name_switch(&dir, &leaf, hash, " Fake Ledge ").unwrap();
+        let after = Book::load_from(&dir).unwrap();
+        let named = room_at(&after, &leaf).unwrap().file.switch(hash).unwrap();
+        assert_eq!(named.name, "Fake Ledge");
+        assert_eq!(asked(&after, hash), asked(&book, hash));
+        let err = name_switch(&dir, &leaf, hash, " ").unwrap_err();
+        assert!(err.to_string().contains("needs a name"), "{err}");
     }
 
     /// A rule typed with a switch's name is kept by the switch's hash.
@@ -533,21 +630,20 @@ mod tests {
             .next()
             .map(|(h, n)| (h, n.to_owned()))
             .unwrap();
-        let at = LinkAt {
-            leaf: &lobby,
-            from: MAIN,
-            to: 1,
-            to_part: MAIN,
-            via: Via::Ride,
-        };
         let needs = format!("switch:{name}");
         let new = NewLink {
-            at: LinkAt { ..at },
+            at: LinkAt {
+                leaf: &lobby,
+                from: MAIN,
+                to: 1,
+                to_part: MAIN,
+                via: Via::Ride,
+            },
             needs: &needs,
             why: "Fake ride",
             both: false,
         };
-        add_link(&dir, &new).unwrap();
+        relinked(&dir, LinkEdit::Add(new));
         let l = found(
             &Book::load_from(&dir).unwrap(),
             &lobby,

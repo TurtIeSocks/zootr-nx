@@ -14,6 +14,7 @@ import { GameRoomMarks } from "@/features/map-view/game-room-marks";
 import { GameRooms } from "@/features/map-view/game-rooms";
 import { MapHooks } from "@/features/map-view/map-hooks";
 import { MapObjects } from "@/features/map-view/map-objects";
+import { MapPickLayer } from "@/features/map-view/map-pick-layer";
 import { OutlineLayer } from "@/features/map-view/outline-layer";
 import { OutlinedZones } from "@/features/map-view/outlined-zones";
 import { usePanelStore } from "@/features/map-view/panel-store";
@@ -210,7 +211,13 @@ export function MapSvg({
         level={level}
         frame={frame}
       >
-        <Rooms area={area} level={level} frame={frame} r={r} />
+        <Rooms
+          area={area}
+          level={level}
+          frame={frame}
+          r={r}
+          onLevel={onLevel}
+        />
         <StoneMarks
           said={said}
           stones={stones}
@@ -247,6 +254,7 @@ export function MapSvg({
       <PenLayer area={area} level={level} frame={frame} />
       <OutlineLayer area={area} level={level} frame={frame} r={r} />
       <RulerLayer area={area} level={level} frame={frame} r={r} />
+      <MapPickLayer area={area} level={level} frame={frame} r={r} />
       {marquee && (
         <rect
           data-marquee

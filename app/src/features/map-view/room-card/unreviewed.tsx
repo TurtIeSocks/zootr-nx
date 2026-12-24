@@ -4,9 +4,9 @@ import { useWrite } from "@/features/map-view/room-card/use-write";
 import { call } from "@/lib/api";
 import { useBusy } from "@/lib/request";
 
-/** An entry's mark that it isn't reviewed yet, which marks it reviewed
- * when `entry` is given. */
-export function Unreviewed({ entry }: { entry?: DevEntry }) {
+/** A mark that what it's beside isn't reviewed yet, which marks each of
+ * `entries` reviewed when given. */
+export function Unreviewed({ entries }: { entries?: DevEntry[] }) {
   const busy = useBusy();
   const write = useWrite();
 
@@ -16,7 +16,7 @@ export function Unreviewed({ entry }: { entry?: DevEntry }) {
     </span>
   );
 
-  if (!entry) return mark;
+  if (!entries) return mark;
 
   return (
     <Tip tip="Mark reviewed">
@@ -25,7 +25,11 @@ export function Unreviewed({ entry }: { entry?: DevEntry }) {
         aria-label="Mark reviewed"
         disabled={busy}
         className="hover:opacity-80"
-        onClick={() => write(() => call(commands.devReview(entry)))}
+        onClick={() =>
+          write(async () => {
+            for (const entry of entries) await call(commands.devReview(entry));
+          })
+        }
       >
         {mark}
       </button>

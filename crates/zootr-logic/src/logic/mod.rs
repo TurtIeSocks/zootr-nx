@@ -33,6 +33,7 @@ pub mod regions;
 pub mod reviewed;
 mod rides;
 mod rooms;
+pub use doorways::joins as boss_door_joins;
 pub(crate) use doorways::rooms as rooms_past_boss_door;
 pub use rooms::LEVEL;
 pub use rooms::RoomPlaces;

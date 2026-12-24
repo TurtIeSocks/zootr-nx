@@ -1,4 +1,10 @@
-import type { DevClears, DevSorted, SaveEdit, SlotRow } from "@/bindings";
+import type {
+  DevClears,
+  DevSorted,
+  DoorEnd,
+  SaveEdit,
+  SlotRow,
+} from "@/bindings";
 import type { Level } from "@/lib/map/levels";
 import type { Rings } from "@/lib/map/rings";
 
@@ -84,6 +90,20 @@ export interface Clearing {
   takes: DevClears;
 }
 
+/** Why what was clicked can't be taken, if it can't. */
+type Refusal = string | undefined;
+
+/** What a card asks for by a click on map `map` (draw the logic spec, 6
+ * and 7), on any of its floors, and what's done with it. */
+export type MapPick = {
+  map: string;
+  /** Which of the card's fields asks. */
+  by: string;
+} & (
+  | { want: "switch"; take: (hash: number) => Refusal }
+  | { want: "part"; take: (at: DoorEnd) => Refusal }
+);
+
 /** Save's, the map view's, the items editor's, setup's and the targets' dialogs and drafts: state one part of a page writes and another reads, kept in
  * the shell store (`useShell.pages`) so each reader subscribes for itself.
  * Not saved. */
@@ -109,6 +129,8 @@ export type PagesMoments = {
   pen?: boolean;
   /** The floor zones picked, while their room's card is open. */
   picks?: ZonePicks;
+  /** What the card open asks for on the map. */
+  mapPick?: MapPick;
   /** The clear of a map being asked about. */
   clearing?: Clearing;
   /** The map's ruler is out, taking its clicks. */

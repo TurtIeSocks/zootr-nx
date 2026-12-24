@@ -1,4 +1,4 @@
-import type { LinkLine, RoomOutlines } from "@/bindings";
+import type { DevRooms, RoomOutlines } from "@/bindings";
 import { GameLinkCard } from "@/features/map-view/game-link-card";
 import { HookCard } from "@/features/map-view/hook-card";
 import type { MapCardProps } from "@/features/map-view/map-card";
@@ -11,6 +11,8 @@ import {
   markOf,
   pairs,
   type Said,
+  switchAt,
+  switchSaid,
 } from "@/features/map-view/marks";
 import { ObjectCard } from "@/features/map-view/object-card";
 import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
@@ -29,7 +31,8 @@ interface MarkCardProps extends Omit<MapCardProps, "anchor"> {
 /** Each kind's card title. */
 const TITLE = {
   landmark: "Landmark",
-  door: "Small-key door",
+  door: "Door",
+  switch: "Switch",
   link: "Link",
   "game-link": "Link",
   zone: "Floor zone",
@@ -37,7 +40,7 @@ const TITLE = {
   hook: "Hookshot target",
 };
 
-/** The card of a layer's mark (a landmark, a key door, a link), beside
+/** The card of a layer's mark (a landmark, a door, a switch, a link), beside
  * it, as a check's pin has: what it says in its blocks. Nothing for a
  * check's or a stone's hover. */
 export function MarkCard({ hash, ...card }: MarkCardProps) {
@@ -75,7 +78,7 @@ function CardOf({ mark, hash, box, ...card }: CardOfProps) {
   const said = saidOf(
     mark,
     outlines.status === "ok" ? outlines.data : null,
-    rooms.status === "ok" ? rooms.data.links : [],
+    rooms.status === "ok" ? rooms.data : { rooms: [], links: [] },
   );
 
   if (!said) return null;
@@ -90,15 +93,19 @@ function CardOf({ mark, hash, box, ...card }: CardOfProps) {
 function saidOf(
   mark: Mark,
   outlines: RoomOutlines | null,
-  links: LinkLine[],
+  data: DevRooms,
 ): Said | null {
   if (mark.kind === "link") {
-    const ways = pairs(links).find(([key]) => key === mark.id)?.[1];
+    const ways = pairs(data.links).find(([key]) => key === mark.id)?.[1];
     return ways ? linkSaid(ways) : null;
   }
   if (mark.kind === "door") {
     const door = outlines?.doors.find((d) => d.id === mark.id);
-    return door ? doorSaid(door) : null;
+    return door ? doorSaid(door, data) : null;
+  }
+  if (mark.kind === "switch") {
+    const at = switchAt(data.rooms, Number(mark.id));
+    return at ? switchSaid(at, data) : null;
   }
   const landmark = outlines?.landmarks.find((l) => landmarkId(l) === mark.id);
   return landmark ? landmarkSaid(landmark) : null;

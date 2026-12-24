@@ -25,6 +25,7 @@ export function openPen() {
     ...pages,
     outline: undefined,
     picks: undefined,
+    mapPick: undefined,
     pen: true,
   }));
 }
@@ -49,6 +50,7 @@ export function startOutline(
     outline: { ...d, rings, closed: rings.length > 0 },
     picks: undefined,
     pen: undefined,
+    mapPick: undefined,
   }));
 }
 

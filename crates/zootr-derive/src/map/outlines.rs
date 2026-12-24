@@ -1,9 +1,10 @@
 //! The logic's rooms drawn on a map, for the map's Rooms layer (map rooms
 //! layer spec): each part's floor outlined, where its label goes, each
-//! small-key door, and the map's landmarks (landmark derive spec). A
-//! dungeon's rooms keep to the floors the game's own room tags give them.
+//! door ([`super::doors`]) and switch ([`super::switches`]), and the map's
+//! landmarks (landmark derive spec). A dungeon's rooms keep to the floors
+//! the game's own room tags give them.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
@@ -11,17 +12,20 @@ use ounce_formats::NavMesh;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+use super::doors::{RoomDoor, doors};
 use super::landmarks::{Landmark, landmarks};
 use super::plan::nearest;
+use super::room_links::WIDEN;
 use super::rooms::{locked_doors, split};
+use super::switches::{SwitchSpot, places};
 use crate::nav::Level;
 use crate::nav::bounds::{labels, rooms_on};
 use crate::nav::graph::Graph;
 use zootr_game::known::MapName;
-use zootr_logic::keys::doors;
 use zootr_logic::rules::Book;
-use zootr_logic::rules::rooms::{LOCK, MAIN, Room, room_part};
+use zootr_logic::rules::rooms::MAIN;
 use zootr_seed::map::pins::Floors;
+use zootr_seed::map::rooms::Lookup;
 
 /// One part's floor on one floor of its map.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -42,38 +46,13 @@ pub struct RoomShape {
     pub drawn: bool,
 }
 
-/// A small-key door, where its chain locks stand.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct KeyDoor {
-    /// The door's id, as a link's `lock:` word names it.
-    pub id: String,
-    pub at: [f32; 3],
-    pub floor: Option<String>,
-    /// Each part a link through it leads into, both sides where it opens
-    /// from either.
-    pub into: Vec<DoorSide>,
-}
-
-/// A part a small-key door leads into, and the small keys it asks.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct DoorSide {
-    /// As the keys file names it (`12b`).
-    pub part: String,
-    /// The small keys its keys rule asks, by the key calculator's worst
-    /// spend order (`keys.derived.toml`, yours over it), fewest first.
-    /// Several where items or an age change the count, none where no rule
-    /// names it (no key asked).
-    pub keys: Vec<u32>,
-}
-
 /// What the Rooms layer draws of a map.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct RoomOutlines {
     pub shapes: Vec<RoomShape>,
-    pub doors: Vec<KeyDoor>,
+    pub doors: Vec<RoomDoor>,
+    pub switches: Vec<SwitchSpot>,
     pub landmarks: Vec<Landmark>,
 }
 
@@ -97,10 +76,8 @@ pub fn outlines(
     // In a dungeon a face's room is the game's, and the logic's part of it
     // where the logic's spread agrees, its main part where it doesn't: the
     // spread misses rooms whose seeds stand off this navmesh.
-    let tags = match floors {
-        Some(_) => Some(game_rooms(romfs, map, &level, &graph)?),
-        None => None,
-    };
+    let named = zootr_game::placed::rooms_in(romfs, map)?;
+    let tags = floors.map(|_| game_rooms(&named, &level, &graph));
     // A room's floor as the game's map shows it: its height's, kept within
     // the floors the room's map lists, so a stair or a pit's lip stays with
     // its room rather than drawing on the floor above or below.
@@ -149,25 +126,27 @@ pub fn outlines(
             });
         }
     }
-    let mut locks: BTreeMap<u64, Vec<[f32; 3]>> = BTreeMap::new();
-    let at: HashMap<u64, [f32; 3]> = (level.placed.iter())
-        .filter_map(|p| Some((p.hash?, p.pose.at)))
-        .collect();
-    for (lock, door) in doors::doors(&level.placed) {
-        locks.entry(door).or_default().extend(at.get(&lock));
-    }
-    let doors = (locks.into_iter())
-        .map(|(id, ats)| {
-            let at = mean(&ats);
-            let id = id.to_string();
-            KeyDoor {
-                into: behind(book, &rooms, &id),
-                floor: floor(at[1]),
-                at,
-                id,
-            }
+    let doors = match floors {
+        Some(floors) => {
+            let drawn = Lookup::of(romfs, game, map)?;
+            let tagged = |p| tags.as_ref()?[graph.locate(p)?.face];
+            let room = |p| {
+                (drawn.as_ref())
+                    .and_then(|d| d.near(p, WIDEN))
+                    .or_else(|| tagged(p))
+            };
+            doors(&level.placed, book, &rooms, floors, room, &named)
+        }
+        None => vec![],
+    };
+    let mut switches: Vec<SwitchSpot> = (places(romfs, map, &level.placed, &rooms)?.into_iter())
+        .map(|(hash, at)| SwitchSpot {
+            hash,
+            at,
+            floor: floor(at[1]),
         })
         .collect();
+    switches.sort_by_key(|s| s.hash);
     let mut landmarks = landmarks(romfs, game, map, book)?;
     for l in &mut landmarks {
         l.floor = floor(l.at[1]);
@@ -175,20 +154,16 @@ pub fn outlines(
     Ok(RoomOutlines {
         shapes,
         doors,
+        switches,
         landmarks,
     })
 }
 
 /// Each face's dungeon room as the game tags it, as the ledger's plan
-/// does: the room of the nearest placement naming one, among those on the
-/// face's side of every locked door. None where no placement names one.
-fn game_rooms(
-    romfs: &Romfs,
-    map: &MapName,
-    level: &Level,
-    graph: &Graph,
-) -> Result<Vec<Option<u32>>> {
-    let named = zootr_game::placed::rooms_in(romfs, map)?;
+/// does: the room of the nearest placement naming one (`named`), among
+/// those on the face's side of every locked door. None where no placement
+/// names one.
+fn game_rooms(named: &HashMap<u64, u32>, level: &Level, graph: &Graph) -> Vec<Option<u32>> {
     let roots = split(graph, &locked_doors(&level.placed));
     let marks: Vec<(usize, [f32; 3], u32)> = (level.placed.iter())
         .filter_map(|p| {
@@ -196,41 +171,8 @@ fn game_rooms(
             Some((roots[face], p.pose.at, *named.get(&p.hash?)?))
         })
         .collect();
-    Ok((0..graph.centers.len())
+    (0..graph.centers.len())
         .map(|f| nearest(&marks, roots[f], graph.centers[f]))
-        .collect())
-}
-
-/// The words of a need, its brackets aside.
-fn words(needs: &str) -> impl Iterator<Item = &str> {
-    needs
-        .split(|c: char| c.is_whitespace() || c == '(' || c == ')')
-        .filter(|w| !w.is_empty())
-}
-
-/// The parts the links through door `id` among `rooms` lead into, each
-/// with the small keys its place's keys rules ask of it.
-fn behind(book: &Book, rooms: &[&Room], id: &str) -> Vec<DoorSide> {
-    let lock = format!("{LOCK}{id}");
-    let into: BTreeSet<String> = (rooms.iter())
-        .flat_map(|r| &r.file.link)
-        .filter(|l| words(&l.needs).any(|w| w == lock))
-        .map(|l| room_part(l.to, l.to_part))
-        .collect();
-    let place = (rooms.first()).and_then(|r| book.places.iter().find(|p| p.holds(&r.node)));
-    let rules = place.map_or(&[][..], |p| &p.keys);
-    (into.into_iter())
-        .map(|part| {
-            let keys: BTreeSet<u32> = (rules.iter())
-                .filter(|r| r.part == part)
-                .flat_map(|r| words(&r.needs))
-                .filter_map(|w| w.strip_prefix("keys:")?.rsplit(':').next()?.parse().ok())
-                .collect();
-            DoorSide {
-                part,
-                keys: keys.into_iter().collect(),
-            }
-        })
         .collect()
 }
 
@@ -325,6 +267,7 @@ fn straight(mut ring: Vec<[f32; 2]>) -> Vec<[f32; 2]> {
 mod tests {
     use super::*;
     use ounce_formats::{Edge, Face};
+    use std::collections::BTreeSet;
 
     /// Two unit squares side by side, faces 0 (x 0..1) and 1 (x 1..2).
     fn two_squares() -> NavMesh {
@@ -438,8 +381,9 @@ mod tests {
             floors.get(FOREST_TEMPLE.get()),
         )
         .unwrap();
-        assert_eq!(temple.doors.len(), 5, "its small-key doors");
-        for d in &temple.doors {
+        let locked: Vec<_> = temple.doors.iter().filter(|d| d.lock.is_some()).collect();
+        assert_eq!(locked.len(), 5, "its small-key doors");
+        for d in locked {
             let asks = d.into.iter().any(|s| !s.keys.is_empty());
             assert!(asks, "door {} leads into no part that asks a key", d.id);
         }
@@ -452,5 +396,59 @@ mod tests {
             .map(|s| s.floor.as_deref())
             .collect();
         assert_eq!(fifteen, [Some("B1")], "kept to its own floors");
+    }
+
+    /// Dodongo's Cavern's west door as the map draws it: the hall on one
+    /// side and the staircase room on the other, or the zone drawn at the
+    /// door. The switch that opens it stands on its ledge.
+    #[test]
+    fn a_door_has_a_room_or_its_zone_on_each_side() {
+        use zootr_game::known::map::DODONGO_CAVERN;
+        use zootr_logic::rules::rooms::Key;
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(zootr_game::game::DEV_DUMP);
+        let mut book = Book::load().unwrap();
+        let floors = zootr_seed::map::pins::dungeon_floors(&romfs, game).unwrap();
+        let floors = floors.get(DODONGO_CAVERN.get());
+        let drawn = |book: &Book| outlines(&romfs, game, DODONGO_CAVERN, book, floors).unwrap();
+        let ends = |doors: &[RoomDoor]| -> BTreeSet<String> {
+            let west = |d: &&RoomDoor| (d.at[0] + 24.6).abs() < 1.0 && (d.at[2] + 23.0).abs() < 1.0;
+            let door = doors.iter().find(west).expect("the west door");
+            assert!(door.lock.is_none() && !door.boss);
+            let sides = door.sides.clone().expect("two sides");
+            sides.map(|s| format!("{}{}", s.room, s.part)).into()
+        };
+
+        let before = drawn(&book);
+        assert_eq!(ends(&before.doors), ["10a", "1a"].map(String::from).into());
+        let step = before.switches.iter().find(|s| s.hash == 0xcf5e43e4);
+        assert!(step.unwrap().at[0] > 20.0, "across the hall");
+
+        // A zone round the hall's side of the door takes that side.
+        let hall = (book.rooms.iter_mut())
+            .find(|r| r.node == DODONGO_CAVERN.get() && r.file.room == 1)
+            .unwrap();
+        let zone = Key(25);
+        let mut part = hall.file.part[0].clone();
+        part.key = zone;
+        part.floor = before
+            .doors
+            .iter()
+            .find(|d| d.at[0] < -24.0 && d.at[0] > -25.0)
+            .map(|d| d.floor.clone());
+        part.outline = vec![vec![
+            [-27.0, -26.0],
+            [-20.0, -26.0],
+            [-20.0, -20.0],
+            [-27.0, -20.0],
+        ]];
+        hall.file.part.push(part);
+        let after = drawn(&book);
+        assert_eq!(
+            ends(&after.doors),
+            [format!("1{zone}"), "10a".into()].into()
+        );
     }
 }

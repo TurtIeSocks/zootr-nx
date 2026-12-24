@@ -1,13 +1,9 @@
 import type { StoreApi } from "zustand";
 import { commands, type DevClears } from "@/bindings";
+import { closeCard } from "@/features/map-view/dev-picks";
 import { dropDrawn } from "@/features/map-view/outline-draft";
 import type { PanelState } from "@/features/map-view/panel-store";
-import {
-  closeCard,
-  mapOf,
-  roomOf,
-  versionOf,
-} from "@/features/map-view/rooms-data";
+import { mapOf, roomOf, versionOf } from "@/features/map-view/rooms-data";
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
 import { areaOf, isDungeon } from "@/lib/map/levels";
