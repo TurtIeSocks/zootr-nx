@@ -295,7 +295,7 @@ impl<M: Memory> Dev<M> {
 
     /// A boss's Life at 0, then its `event` unless its own death starts it
     /// within [`GRACE`]. An event the game won't start leaves it
-    /// [`Fate::NeverWoke`], its Life put back.
+    /// [`Fate::Unstarted`], its Life put back.
     fn fell(&self, a: &Actor, life: &Life, event: &str) -> Result<Fate> {
         self.floor(life)?;
         let start = Instant::now();
@@ -307,7 +307,7 @@ impl<M: Memory> Dev<M> {
         }
         match self.start(event)? {
             true => Ok(Fate::Felled),
-            false => Ok(Fate::NeverWoke),
+            false => Ok(Fate::Unstarted),
         }
     }
 

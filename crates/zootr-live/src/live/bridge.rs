@@ -29,6 +29,9 @@ pub const GONE: [&str; 4] = [NOT_LISTENING, FULL, CLOSED, HUNG];
 /// a cancel from another thread ends the wait.
 const SLICE: Duration = Duration::from_millis(100);
 
+/// The longest a [`Memory::write_late`] waits on its answer.
+const LATE: Duration = Duration::from_secs(1);
+
 /// The most one memory request moves.
 const CHUNK: usize = 1 << 20;
 /// The most ranges one `mem_read_many` may name: the target refuses more.
@@ -148,6 +151,16 @@ impl Bridge {
     /// slot taken) is asked again until `within` runs out. Past the
     /// deadline, [`OutOfTime`](super::OutOfTime) and nothing more is sent.
     pub fn asks(&self, asks: Vec<(&str, Value)>, within: Duration) -> Result<Vec<Value>> {
+        self.asks_by(&self.deadline, asks, within)
+    }
+
+    /// [`Bridge::asks`], ending at `deadline` in place of the bridge's own.
+    fn asks_by(
+        &self,
+        deadline: &Deadline,
+        asks: Vec<(&str, Value)>,
+        within: Duration,
+    ) -> Result<Vec<Value>> {
         let mut conn = self.conn.lock().unwrap();
         let start = Instant::now();
         let mut queue: VecDeque<usize> = (0..asks.len()).collect();
@@ -159,13 +172,13 @@ impl Bridge {
                 && let Some(i) = queue.pop_front()
             {
                 let (cmd, args) = &asks[i];
-                self.deadline.left()?;
+                deadline.left()?;
                 flying.insert(conn.send(cmd, args)?, i);
             }
             let Some(&i) = flying.values().next() else {
                 break;
             };
-            let reply = conn.reply(asks[i].0, within, &self.deadline)?;
+            let reply = conn.reply(asks[i].0, within, deadline)?;
             let Some(i) = (reply["id"].as_u64()).and_then(|id| flying.remove(&id)) else {
                 continue;
             };
@@ -203,7 +216,7 @@ impl Bridge {
         for &(at, data) in writes {
             for (i, part) in data.chunks(CHUNK).enumerate() {
                 let at = at + (i * CHUNK) as u64;
-                asks.push(("mem_write", json!({"addr": address(at), "hex": hex(part)})));
+                asks.push(write_ask(at, part));
             }
         }
         let wrote = asks.len();
@@ -314,6 +327,11 @@ fn unanswered(cmd: &str, within: Duration) -> anyhow::Error {
     raw.context(zootr_game::plain::Plain(super::SLOW.into()))
 }
 
+/// The request that writes `data` at `at`, up to [`CHUNK`] of it.
+fn write_ask(at: u64, data: &[u8]) -> (&'static str, Value) {
+    ("mem_write", json!({"addr": address(at), "hex": hex(data)}))
+}
+
 /// `reads` cut into requests: each a list of (read, address, size), at
 /// most [`RANGES`] long and [`CHUNK`] bytes, a read past the cap in pieces.
 /// An empty read isn't sent.
@@ -343,6 +361,11 @@ impl Memory for Bridge {
 
     fn write(&self, at: u64, data: &[u8]) -> Result<()> {
         self.exchange(&[(at, data)], &[]).map(drop)
+    }
+
+    fn write_late(&self, at: u64, data: &[u8]) -> Result<()> {
+        self.asks_by(&Deadline::default(), vec![write_ask(at, data)], LATE)
+            .map(drop)
     }
 
     fn read_many(&self, ranges: &[(u64, usize)]) -> Result<Vec<Vec<u8>>> {
@@ -849,6 +872,25 @@ mod tests {
         game.ask("status", json!({"n": 2}), PATIENCE).unwrap();
         // The far end heard the second request only.
         assert_eq!(*seen.lock().unwrap(), [json!(2)]);
+    }
+
+    #[test]
+    fn a_late_write_goes_out_past_the_deadline_and_waits_a_second_at_most() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let heard = seen.clone();
+        let game = fake(move |req| {
+            let mut heard = heard.lock().unwrap();
+            heard.push(req["cmd"].clone());
+            // It answers the first alone.
+            Vec::from_iter((heard.len() == 1).then(|| ok(req, json!({}))))
+        });
+        game.deadline().now();
+        assert!(game.write(0, &[0; 4]).unwrap_err().is::<OutOfTime>());
+        game.write_late(0, &[0; 4]).unwrap();
+        let start = Instant::now();
+        assert!(game.write_late(0, &[0; 4]).is_err());
+        assert!(start.elapsed() < 2 * LATE, "{:?}", start.elapsed());
+        assert_eq!(*seen.lock().unwrap(), ["mem_write", "mem_write"]);
     }
 
     #[test]

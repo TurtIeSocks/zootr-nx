@@ -64,7 +64,7 @@ impl<M: Memory> Dev<M> {
     /// Take one of `item` from Link with the game's own take, and wait for
     /// its event to end.
     pub fn take_item(&self, item: &ItemName) -> Result<()> {
-        self.ask(&Request::Take(item.to_string()))?;
+        self.ask_run(&Request::Take(item.to_string()))?;
         self.settle()
     }
 

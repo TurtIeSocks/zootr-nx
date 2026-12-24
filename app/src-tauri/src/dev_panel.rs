@@ -308,8 +308,10 @@ pub(crate) async fn dev_time(hour: u32) -> Res<String> {
 #[specta::specta]
 pub(crate) async fn dev_give(app: AppHandle, item: String, count: i32) -> Res<String> {
     blocking(move || {
-        let gd = app.state::<Live>().gamedata(&Config::load()?)?;
-        dev_game()?.give(&gd, &item, count)?;
+        let (_, gd, grid) = crate::save_editor::loaded(&app)?;
+        let pouch = zootr_services::save_editor::dealt(&grid.pouch, None)?;
+        let held = dev_game()?.give(&gd, &pouch, &item, count)?;
+        let count = held.unwrap_or(count);
         Ok(format!(
             "gave {item} ×{count}, open the menu again to see it"
         ))

@@ -137,6 +137,9 @@ pub enum Fate {
     NeverWoke,
     /// A boss: its death event, named in its pack, was played.
     Felled,
+    /// A boss whose death event the game wouldn't start, so it's back at
+    /// full.
+    Unstarted,
     /// The call's budget ran out first: left alive, its Life put back.
     OutOfTime,
 }
@@ -189,6 +192,7 @@ impl fmt::Display for Slain {
             Fate::Died => "died",
             Fate::NeverWoke => "never woke, life put back",
             Fate::Felled => "its death event played",
+            Fate::Unstarted => "its death event didn't start, life put back",
             Fate::OutOfTime => "still alive, out of time, life put back",
         };
         write!(f, "{} {:.1} m: {fate}", self.name, self.distance)
@@ -208,9 +212,10 @@ mod tests {
             distance: 2.0,
             fate,
         };
-        let both = Lines(vec![slain(Fate::Died), slain(Fate::NeverWoke)]);
-        let want = "Enemy_FakeBat 2.0 m: died\nEnemy_FakeBat 2.0 m: never woke, life put back";
-        assert_eq!(both.to_string(), want);
+        let all = [Fate::Died, Fate::NeverWoke, Fate::Unstarted].map(slain);
+        let want = "Enemy_FakeBat 2.0 m: died\nEnemy_FakeBat 2.0 m: never woke, life put back\n\
+                    Enemy_FakeBat 2.0 m: its death event didn't start, life put back";
+        assert_eq!(Lines(all.into()).to_string(), want);
     }
 
     #[test]

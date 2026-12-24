@@ -424,6 +424,7 @@ mod tests {
             at: [1.0, 2.0, 3.0],
             tries: vec![collect::Try::RunThrough],
             gone: true,
+            reload: None,
             flags: vec!["FakeRupee_Got false -> true".into()],
             changed: vec![],
             shot: Some(PathBuf::from("fake/use-78.png")),

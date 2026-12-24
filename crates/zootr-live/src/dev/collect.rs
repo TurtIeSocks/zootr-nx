@@ -84,6 +84,8 @@ pub struct Collected {
     /// The tries made, in order. When it went, it went during the last.
     pub tries: Vec<Try>,
     pub gone: bool,
+    /// Why the actor's going says nothing ([`evidence::reloaded`]).
+    pub reload: Option<String>,
     pub flags: Vec<String>,
     pub changed: Vec<String>,
     /// The frame saved, by a caller that asked for one.
@@ -94,8 +96,9 @@ pub struct Collected {
 impl fmt::Display for Collected {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let [x, y, z] = self.at;
-        let how = match (self.gone, self.tries.last()) {
-            (true, Some(last)) => format!("gone after {last:?}"),
+        let how = match (&self.reload, self.gone, self.tries.last()) {
+            (Some(why), ..) => format!("{why}, so nothing says it went"),
+            (None, true, Some(last)) => format!("gone after {last:?}"),
             _ => "still there".to_string(),
         };
         let name = evidence::called(&self.name, self.hash);
@@ -278,9 +281,11 @@ pub fn collect_with<M: Memory, I: Input>(
     // A drop still bounces and rolls: each try goes where it is now.
     let mut now = found.pos;
     let shown = dev.shown()?;
+    let map = dev.map()?;
     let mut watch = Watch::start(dev, gd)?;
     let mut tries = vec![];
     let mut gone = false;
+    let mut reload = None;
     let mut closed = None;
     for t in Try::order(pickup) {
         match t {
@@ -292,7 +297,13 @@ pub fn collect_with<M: Memory, I: Input>(
         tries.push(t);
         // A get holds the pickup over Link's head until its text closes.
         closed = close(dev, input, &mut opened, Some((&shown, GET)))?.or(closed);
-        let Some(still) = pickup.live(dev)? else {
+        let still = pickup.live(dev)?;
+        // A load empties the actors, and another try would warp in its map.
+        reload = evidence::reloaded(dev, &map)?;
+        if reload.is_some() {
+            break;
+        }
+        let Some(still) = still else {
             gone = true;
             break;
         };
@@ -306,6 +317,7 @@ pub fn collect_with<M: Memory, I: Input>(
         at: found.pos,
         tries,
         gone,
+        reload,
         flags,
         changed,
         shot: None,
@@ -621,5 +633,25 @@ mod tests {
         assert!(from.elapsed() >= wait);
         assert_eq!(turns, 1);
         assert_eq!(closed.map(|d| d.presses), Some(2));
+    }
+
+    #[test]
+    fn a_pickup_gone_with_its_map_isnt_said_to_be_taken() {
+        let collected = Collected {
+            hash: Some(7),
+            name: "Item_FakeRupee".into(),
+            at: [0.0; 3],
+            tries: vec![Try::RunThrough],
+            gone: false,
+            reload: Some("Link went to FakeHill".into()),
+            flags: vec![],
+            changed: vec![],
+            shot: None,
+        };
+        let said = collected.to_string();
+        assert!(
+            said.contains("Link went to FakeHill, so nothing says it went"),
+            "{said}"
+        );
     }
 }

@@ -79,6 +79,13 @@ impl Memory for Game {
         }
     }
 
+    fn write_late(&self, at: u64, data: &[u8]) -> Result<()> {
+        match &self.mem {
+            Backend::Mach(task) => mach::write(*task, at, data),
+            Backend::Bridge(b) => b.write_late(at, data),
+        }
+    }
+
     fn read_many(&self, ranges: &[(u64, usize)]) -> Result<Vec<Vec<u8>>> {
         self.deadline.left()?;
         match &self.mem {

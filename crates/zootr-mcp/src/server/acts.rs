@@ -770,6 +770,7 @@ mod tests {
                 at: [1.0, 2.0, 3.0],
                 tries: vec![],
                 gone: outcome.is_some(),
+                reload: None,
                 flags: vec!["FakeRupee_Got false -> true".into()],
                 changed: changed.clone(),
                 shot: None,

@@ -16,6 +16,7 @@ use crate::live::actors::{self, Actor};
 use crate::live::{Memory, Poll};
 use zootr_game::gamedata::GameData;
 use zootr_game::placed::{Placement, Shift, shifts_in};
+use zootr_game::saved::LOADING;
 use zootr_game::savefile::Change;
 
 /// How long values are watched before the action, to learn which change
@@ -108,6 +109,16 @@ pub fn moved(before: &[Actor], after: &[Actor], near: [f32; 3], within: f32) -> 
             })
         })
         .collect()
+}
+
+/// Why an actor missing after an action in `map` says nothing of the
+/// action: the old map's actors are all gone once a map loads.
+pub fn reloaded<M: Memory>(dev: &Dev<M>, map: &str) -> Result<Option<String>> {
+    let now = dev.map()?;
+    if now != map {
+        return Ok(Some(format!("Link went to {now}")));
+    }
+    Ok(dev.read(LOADING)?.then(|| "the map reloaded".into()))
 }
 
 /// Every live actor now.
@@ -253,6 +264,7 @@ pub fn named<M: Memory>(dev: &Dev<M>, name: &str) -> Result<Option<Actor>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dev::tests::playing;
     use zootr_derive::nav::fixture::placed;
     use zootr_game::world::Presence;
 
@@ -371,5 +383,16 @@ mod tests {
         let moved = moved(&before, &after, [0.0; 3], 15.0);
         let lines: Vec<_> = moved.iter().map(Moved::to_string).collect();
         assert_eq!(lines, ["Obj_FakeShutter 11 moved 3.0 m"]);
+    }
+
+    #[test]
+    fn a_map_left_or_loading_says_why_a_missing_actor_tells_nothing() {
+        let dev = playing("FakeHill", &[]);
+        assert_eq!(reloaded(&dev, "FakeHill").unwrap(), None);
+        let left = reloaded(&dev, "FakeVillage").unwrap();
+        assert_eq!(left.as_deref(), Some("Link went to FakeHill"));
+        dev.write(LOADING, true).unwrap();
+        let loading = reloaded(&dev, "FakeHill").unwrap();
+        assert_eq!(loading.as_deref(), Some("the map reloaded"));
     }
 }

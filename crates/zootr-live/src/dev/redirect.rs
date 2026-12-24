@@ -28,10 +28,14 @@ impl<M: Memory> Dev<M> {
         let to = [to[0], to[1], to[2], starter];
         let [map, spot, event] = RESERVED;
         let names = [map, spot, event, NEXT_STARTER];
-        let at = names.map(|id| live::locate(&self.game, self.global, id.id()));
-        let at: Vec<(u64, usize)> = (at.into_iter())
-            .map(|r| r.map(|(_, a, len)| (a, len)))
-            .collect::<Result<_>>()?;
+        let locate = || -> Result<Vec<(u64, usize)>> {
+            (names.iter())
+                .map(|id| {
+                    live::locate(&self.game, self.global, id.id()).map(|(_, a, len)| (a, len))
+                })
+                .collect()
+        };
+        let at = locate()?;
         for (text, (_, len)) in to.iter().zip(&at) {
             ensure!(text.len() < *len, "{text} doesn't fit {len} bytes");
         }
@@ -78,6 +82,16 @@ impl<M: Memory> Dev<M> {
         let was: Vec<String> = (at.iter())
             .map(|&(a, len)| self.game.read(a, len).map(|b| text(&b)))
             .collect::<Result<_>>()?;
+        // The waits are long: a reload moves the names, and the game may
+        // have used the reserve, which a late write would make again.
+        ensure!(
+            locate()? == at,
+            "the game's data reloaded while this waited, nothing written"
+        );
+        ensure!(
+            self.game.read(at[0].0, 1)?[0] != 0,
+            "the game took the map change before it could be written, nothing written"
+        );
         for (text, &(a, _)) in to.iter().zip(&at) {
             if !text.is_empty() {
                 let text = if *text == "-" { "" } else { text };
@@ -124,4 +138,60 @@ impl<M: Memory> Dev<M> {
 fn text(bytes: &[u8]) -> String {
     let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
     String::from_utf8_lossy(&bytes[..end]).into()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use zootr_game::game::Release;
+
+    use super::*;
+    use crate::dev::tests::fake_main;
+    use crate::live::tests::{Fake, holding};
+
+    /// A game that takes the map change once it has been seen reserved.
+    struct Takes {
+        fake: Fake,
+        reserve: u64,
+        taken: Cell<bool>,
+    }
+
+    impl Memory for Takes {
+        fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
+            let got = self.fake.read(at, len)?;
+            if at == self.reserve && len == 1 && !self.taken.replace(true) {
+                self.fake.write(at, &[0])?;
+            }
+            Ok(got)
+        }
+
+        fn write(&self, at: u64, data: &[u8]) -> Result<()> {
+            self.fake.write(at, data)
+        }
+    }
+
+    #[test]
+    fn a_reserve_the_game_took_during_the_wait_isnt_written_over() {
+        let [map, spot, event] = RESERVED;
+        let names = [map, spot, event, NEXT_STARTER, PENDING_MAP];
+        let values = names.map(|id| ("String64", id.id(), &b"FakeHill"[..]));
+        let fake = holding(&values);
+        let (_, reserve, _) = live::locate(&fake, 0x1000, map.id()).unwrap();
+        let main = fake_main(Release::V111);
+        let mut blocks = fake.blocks();
+        blocks.push((main.shared(0), vec![0; size_of::<Shared>()]));
+        let game = Takes {
+            fake: Fake::new(blocks),
+            reserve,
+            taken: Cell::new(false),
+        };
+        let dev = Dev {
+            global: 0x1000,
+            ..Dev::unchecked(game, main)
+        };
+        let to = ["FakeVillage", "FakeGate", "", ""];
+        assert!(dev.redirect(to, 1, 0).is_err());
+        assert_eq!(dev.game.fake.read(reserve, 1).unwrap(), [0]);
+    }
 }

@@ -50,7 +50,10 @@ pub struct Fought {
     pub life: Option<(i32, i32)>,
     /// Whether its live actor was there before the swing, and after.
     pub live: bool,
-    pub there: bool,
+    /// `None` after a map load, which says nothing of it.
+    pub there: Option<bool>,
+    /// Why the actors' going says nothing ([`evidence::reloaded`]).
+    pub reload: Option<String>,
     /// Link's hearts, in quarters, before and after.
     pub hearts: (i32, i32),
     pub flags: Vec<String>,
@@ -62,16 +65,18 @@ impl Fought {
     /// Life dropped, it went, or a flag changed.
     pub fn hit(&self) -> bool {
         let hurt = self.life.is_some_and(|(was, now)| now < was);
-        self.live && (hurt || !self.there || !self.flags.is_empty())
+        let seen = self.live && self.reload.is_none();
+        seen && (hurt || self.there == Some(false) || !self.flags.is_empty())
     }
 }
 
 impl fmt::Display for Fought {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let word = match (self.live, self.hit()) {
-            (false, _) => "no live target before the swing",
-            (true, true) => "hit",
-            (true, false) => "no sign of a hit",
+        let word = match (self.live, &self.reload, self.hit()) {
+            (false, ..) => "no live target before the swing".into(),
+            (true, Some(why), _) => format!("{why}, so nothing says it hit"),
+            (true, None, true) => "hit".into(),
+            (true, None, false) => "no sign of a hit".into(),
         };
         write!(
             f,
@@ -82,7 +87,7 @@ impl fmt::Display for Fought {
             Some((was, now)) => write!(f, "\nLife {was} -> {now}")?,
             None => write!(f, "\nno Life to read")?,
         }
-        if self.live && !self.there {
+        if self.live && self.there == Some(false) {
             write!(f, "\ntarget gone")?;
         }
         let (was, now) = self.hearts;
@@ -130,10 +135,12 @@ pub fn slash<M: Memory, I: Input>(
     let off = flat(dev.link()?, at);
     let (live, was) = life(dev, hash)?;
     let hearts = dev.hearts()?;
+    let map = dev.map()?;
     let mut watch = Watch::start(dev, gd)?;
     trace::trace(dev, input, &steps(), SETTLE, None)?;
     let changes = watch.changes()?;
     let (there, now) = life(dev, hash)?;
+    let reload = evidence::reloaded(dev, &map)?;
     let flags: Vec<_> = evidence::flags(&changes).into_iter().cloned().collect();
     let others: Vec<_> = (changes.iter())
         .filter(|c| c.turned_on().is_none())
@@ -143,9 +150,10 @@ pub fn slash<M: Memory, I: Input>(
         r#move: Move::Slash,
         target: hash,
         off,
-        life: lives(was, there, now),
+        life: lives(was, there, now).filter(|_| reload.is_none()),
         live,
-        there,
+        there: reload.is_none().then_some(there),
+        reload,
         hearts: (hearts, dev.hearts()?),
         flags: evidence::lines(&flags),
         changed: evidence::lines(&others),
@@ -177,7 +185,8 @@ mod tests {
             off: 1.0,
             life,
             live: true,
-            there,
+            there: Some(there),
+            reload: None,
             hearts: (12, 12),
             flags: vec![],
             changed: vec![],
@@ -191,5 +200,15 @@ mod tests {
             ..fought(None, false)
         };
         assert!(!never.hit(), "a target never there took no hit");
+        let left = Fought {
+            there: None,
+            reload: Some("Link went to FakeHill".into()),
+            flags: vec!["FakeFlag false -> true".into()],
+            ..fought(None, false)
+        };
+        assert!(!left.hit(), "a map load is no hit");
+        let said = left.to_string();
+        assert!(said.contains("Link went to FakeHill"), "{said}");
+        assert!(!said.contains("target gone"), "{said}");
     }
 }
