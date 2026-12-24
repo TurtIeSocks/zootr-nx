@@ -12,10 +12,8 @@ use ounce_romfs::{ActorPack, Romfs};
 use zootr_raw::damage::burns;
 
 use crate::checks::{GYAML, str_field};
-use crate::files::NEVER;
 use crate::items::follow;
 use crate::known::{ActorName, Name, actor, field};
-use crate::rules::HIT;
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
 pub const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
@@ -453,63 +451,6 @@ fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
         .collect())
 }
 
-/// Every attack Link has, the way an enemy's damage table lists them:
-/// the `damage` word's rule (`player/abilities.toml`).
-fn attacks() -> Vec<Ability> {
-    let dealt = DAMAGE.iter().map(|d| d.1);
-    std::iter::once(Ability::Melee).chain(dealt).collect()
-}
-
-/// `words` joined with `or`, or [`HIT`] when they're every attack.
-pub fn any_attack(words: &[Ability]) -> String {
-    let attacks = attacks();
-    match attacks.iter().all(|a| words.contains(a)) && words.len() == attacks.len() {
-        true => HIT.to_string(),
-        false => crate::damage::breaks::rule(words.iter().map(|w| w.word())),
-    }
-}
-
-/// Swings Link makes with what's in his hand, as an enemy's damage table
-/// names them, a sword or a stick: every free hit but his body's.
-const SWINGS: &[&str] = FREE.split_at(1).1;
-
-/// What hurts the enemy `gyaml`, joined with `or`, and why: `melee` for
-/// a swing, then each ability whose damage type its table doesn't zero.
-/// `None` with no damage table. It says what hits, not how the enemy
-/// fights (a scrub ducks, a Stalfos guards): a guess until a live test or
-/// a confirmed entry settles it.
-pub fn hurts(romfs: &Romfs, gyaml: &str) -> Result<Option<(String, String)>> {
-    let pack = ActorPack::load(romfs, gyaml)?;
-    let Some(param) = pack.actor_param()? else {
-        return Ok(None);
-    };
-    let rates = rates(&pack, &param)?;
-    if rates.is_empty() {
-        return Ok(None);
-    }
-    let hits = |t: &str| rates.get(&hash(t)).is_some_and(|r| *r > 0.0);
-    let mut tools = vec![];
-    let mut types = vec![];
-    if let Some(swing) = SWINGS.iter().find(|t| hits(t)) {
-        tools.push(Ability::Melee);
-        types.push(*swing);
-    }
-    for (t, tool) in DAMAGE.iter().filter(|(t, _)| hits(t)) {
-        tools.push(*tool);
-        types.push(t);
-    }
-    if tools.is_empty() {
-        return Ok(Some((
-            NEVER.into(),
-            "its damage table zeroes every hit".into(),
-        )));
-    }
-    Ok(Some((
-        any_attack(&tools),
-        format!("hurt by {}", types.join(", ")),
-    )))
-}
-
 /// The actors this one holds, by name.
 fn held(pack: &ActorPack, param: &BymlMap) -> Result<Vec<String>> {
     let Some(holder) = follow(pack, param, field::ACTOR_HOLDER_REF)? else {
@@ -608,6 +549,7 @@ mod tests {
     use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc};
     use crate::game::dev_dump;
     use crate::known::{actor, map};
+    use crate::rules::HIT;
     use ounce_romfs::{actor_path, actor_ref, pack_file};
 
     fn named(gyaml: &str) -> Byml {
@@ -759,19 +701,6 @@ mod tests {
             tools.of(&named(wall)).unwrap().as_deref(),
             Some(Ability::Smash.word())
         );
-    }
-
-    #[test]
-    fn an_enemy_is_hurt_by_what_its_table_doesnt_zero() {
-        let Some(romfs) = dev_dump() else { return };
-        let (rule, why) = hurts(&romfs, actor::ENEMY_SKULLTULA).unwrap().unwrap();
-        assert_eq!(rule, "melee or smash or shoot or fire");
-        assert!(
-            !why.contains("Boomerang") && !why.contains("Hookshot"),
-            "{why}"
-        );
-        let (gold, _) = hurts(&romfs, actor::ENEMY_SKULLTULA_GOLD).unwrap().unwrap();
-        assert_eq!(gold, HIT.word(), "every attack reads as the word");
     }
 
     #[test]
@@ -934,24 +863,17 @@ mod tests {
     }
 
     #[test]
-    fn every_attack_folds_into_the_damage_word() {
-        let attacks = attacks();
-        assert_eq!(any_attack(&attacks), HIT.word());
-        let mut shuffled = attacks.clone();
-        shuffled.reverse();
-        assert_eq!(any_attack(&shuffled), HIT.word());
-        assert_eq!(any_attack(&attacks[..7]), "melee or smash or projectile");
-        assert_eq!(
-            any_attack(&[Ability::Explosives, Ability::Hammer]),
-            Ability::Smash.word()
-        );
+    fn the_damage_word_is_every_attack() {
         // The book names dungeons, which only the dump resolves.
         if crate::game::dev_dump().is_none() {
             return;
         }
         let book = crate::rules::Book::load().unwrap();
         let ctx = crate::rules::Ctx::unrolled(&Default::default());
-        let every: Vec<&str> = attacks.iter().map(|a| a.word()).collect();
+        let every: Vec<_> = std::iter::once(Ability::Melee)
+            .chain(DAMAGE.iter().map(|d| d.1))
+            .map(|a| a.word())
+            .collect();
         for era in [crate::world::Era::Child, crate::world::Era::Adult] {
             assert_eq!(
                 book.resolve(HIT, &ctx).unwrap().in_era(era),
