@@ -327,35 +327,29 @@ const _: () = assert!(lists_fit(&V65536) && lists_fit(&V131072));
 
 #[cfg(test)]
 mod tests {
-    use super::super::Hook;
+    use super::super::{Hook, branch};
 
+    /// The gate's skips the recorder, the catch's the child test, the boot
+    /// state's the child return, and the fonts' six drivers.
     #[test]
-    fn the_gate_skips_the_recorder() {
+    fn each_skip_branches_over_what_it_leaves_out() {
         for h in Hook::all() {
-            let gate = &h.plain(0, &[]).unwrap()[0];
-            assert_eq!(gate.at, h.build.branches.gate);
-            // b gate_to, two words on
-            assert_eq!(gate.bytes, 0x1400_0002u32.to_le_bytes());
-        }
-    }
-
-    #[test]
-    fn the_fonts_skip_six_drivers() {
-        for h in Hook::all() {
-            let fonts = &h.plain(0, &[]).unwrap()[3];
-            assert_eq!(fonts.at, h.build.branches.fonts);
-            // b fonts_to, six registrations of four words on
-            assert_eq!(fonts.bytes, 0x1400_0018u32.to_le_bytes());
-        }
-    }
-
-    #[test]
-    fn the_catch_skips_the_child_test() {
-        for h in Hook::all() {
-            let catch = &h.plain(0, &[]).unwrap()[1];
-            assert_eq!(catch.at, h.build.branches.catch);
-            // b catch_to, over tbz w9, #8, catch_orig
-            assert_eq!(catch.bytes, 0x1400_0002u32.to_le_bytes());
+            let at = &h.build.branches;
+            let (boots, on) = super::super::gear::boots(&h.build);
+            let skips = [
+                // b gate_to, two words on
+                (at.gate, 0x1400_0002u32.to_le_bytes()),
+                // b catch_to, over tbz w9, #8, catch_orig
+                (at.catch, 0x1400_0002u32.to_le_bytes()),
+                (boots, branch(boots, on, false)),
+                // b fonts_to, six registrations of four words on
+                (at.fonts, 0x1400_0018u32.to_le_bytes()),
+            ];
+            let plain = h.plain(0, &[]).unwrap();
+            for (at, word) in skips {
+                let patch = plain.iter().find(|p| p.at == at).unwrap();
+                assert_eq!(patch.bytes, word, "{} {at:#x}", h.release.name());
+            }
         }
     }
 }
