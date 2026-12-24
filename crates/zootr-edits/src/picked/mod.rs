@@ -376,12 +376,13 @@ pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder])
 pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
     let killed = (holders.iter()).filter(|h| matches!(h.after, After::Killed(_)));
     let killed = killed.map(|h| h.hash).collect();
+    let by_hash: HashMap<u64, &Holder> = holders.iter().map(|h| (h.hash, h)).collect();
     let (mut twins, mut gated) = (Vec::new(), crate::pickups::webs::clear(root, &killed)?);
     for actor in checks::actors_mut(root)? {
         let Some(hash) = hash_of(actor) else {
             continue;
         };
-        let Some(h) = holders.iter().find(|h| h.hash == hash) else {
+        let Some(h) = by_hash.get(&hash) else {
             continue;
         };
         let flag = got(hash);
