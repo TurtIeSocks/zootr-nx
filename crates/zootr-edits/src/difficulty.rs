@@ -46,6 +46,8 @@ const LEFT: [&ActorName; 6] = [
     actor::ENEMY_TRICKY_DOOR,
 ];
 
+/// The folder of an enemy's health.
+const LIFE: &str = "LifeParameters";
 /// The folder of an enemy's speeds.
 const MOVEMENT: &str = "MovementParam";
 
@@ -74,7 +76,7 @@ pub fn write(builder: &mut ModBuilder, difficulty: Difficulty) -> Result<()> {
     for (path, names) in &enemies.files {
         let packs: Vec<&str> = names.iter().map(String::as_str).collect();
         let factor = match path.split('/').nth(1) {
-            Some("LifeParameters") => health,
+            Some(LIFE) => health,
             _ => speed,
         };
         if factor != 1.0 {
@@ -175,7 +177,7 @@ fn scaled(path: &str) -> bool {
         return false;
     };
     let stem = file.split('.').next().unwrap_or_default();
-    ["LifeParameters", MOVEMENT, "AttackInterval"].contains(&folder)
+    [LIFE, MOVEMENT, "AttackInterval"].contains(&folder)
         && !stem.contains(BOSS)
         && stem != SHARED
         && !LEFT.iter().any(|l| ***l == *stem)
@@ -328,9 +330,8 @@ mod tests {
             return;
         };
         let all = enemies(&romfs).unwrap().files;
-        let has = |name: &str| {
-            (all.keys()).any(|p| p.contains("LifeParameters") && p.contains(&format!("/{name}.")))
-        };
+        let has =
+            |name: &str| (all.keys()).any(|p| p.contains(LIFE) && p.contains(&format!("/{name}.")));
         for kind in [actor::ENEMY_STALFOS, actor::ENEMY_SKULLTULA_GOLD] {
             assert!(has(kind), "{kind}");
         }
@@ -434,7 +435,7 @@ mod tests {
         write(&mut builder, picked).unwrap();
         builder.finish().unwrap();
         for (path, packs) in enemies(&romfs).unwrap().files {
-            let n = match path.contains("LifeParameters") {
+            let n = match path.contains(LIFE) {
                 true => 4.0,
                 false => 2.0,
             };
