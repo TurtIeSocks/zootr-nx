@@ -60,12 +60,14 @@ pub fn stand_in(wall: &mut Byml) -> Result<()> {
         at[2] + AHEAD * turn.cos(),
     ];
     let size = [SIDE, HEIGHT[1] - HEIGHT[0], SIDE].map(|side| side / CUBE);
-    let array = |v: [f32; 3]| Byml::Array(v.map(Byml::Float).into());
     let map = wall.as_mut_map()?;
     map.insert(checks::GYAML.into(), Byml::String(LIVE.get().into()));
-    map.insert(checks::TRANSLATE.into(), array(spot));
-    map.insert("Rotate".into(), array([0.0, turn + FRAC_PI_4, 0.0]));
-    map.insert(checks::SCALE.into(), array(size));
+    map.insert(checks::TRANSLATE.into(), checks::triple(spot));
+    map.insert(
+        "Rotate".into(),
+        checks::triple([0.0, turn + FRAC_PI_4, 0.0]),
+    );
+    map.insert(checks::SCALE.into(), checks::triple(size));
     map.remove(BAKED);
     Ok(())
 }
@@ -104,11 +106,16 @@ mod tests {
 
     #[test]
     fn it_stands_ahead_of_jabu_the_way_he_faces() {
-        let v = |v: [f32; 3]| Byml::Array(v.map(Byml::Float).into());
         let mut wall = Byml::Map(
             [
-                (checks::TRANSLATE.into(), v([10.0, 100.0, 20.0])),
-                ("Rotate".into(), v([0.0, std::f32::consts::FRAC_PI_2, 0.0])),
+                (
+                    checks::TRANSLATE.into(),
+                    checks::triple([10.0, 100.0, 20.0]),
+                ),
+                (
+                    "Rotate".into(),
+                    checks::triple([0.0, std::f32::consts::FRAC_PI_2, 0.0]),
+                ),
                 (BAKED.into(), Byml::Bool(true)),
             ]
             .into_iter()
