@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use ounce_formats::vec3::flat;
 
 use super::act::{self, Touch, Used};
@@ -120,24 +120,52 @@ fn each_side<M: Memory, I: Input>(
     Ok(used.expect("every holder has a side"))
 }
 
-/// Wait for Link to stop sinking, at most [`SINKING`].
+/// Wait for Link to stop sinking: an error once [`SINKING`] is past.
 pub(crate) fn land(sense: &impl Sense) -> Result<()> {
     let start = Instant::now();
     let mut was = sense.link()?[1];
     while start.elapsed() < SINKING {
         sleep(POLL);
         let now = sense.link()?[1];
-        if was - now < LANDED {
+        if (was - now).abs() < LANDED {
             return Ok(());
         }
         was = now;
     }
-    Ok(())
+    bail!("Link was still sinking after {SINKING:?}")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::nav::sim;
+
+    /// Link landed from heights `up` at each look, the last held for good.
+    fn landing(up: &'static [f32]) -> (Result<()>, f32) {
+        let (eyes, _) = sim::start([0.0; 3], 0.0);
+        let mut looks = 0;
+        eyes.0.borrow_mut().before_link = Some(Box::new(move |w| {
+            w.at[1] = up[looks.min(up.len() - 1)];
+            looks += 1;
+        }));
+        let got = land(&eyes);
+        let at = eyes.0.borrow().at[1];
+        (got, at)
+    }
+
+    #[test]
+    fn link_has_landed_once_he_stops_not_while_he_rises() {
+        let (got, at) = landing(&[10.0, 11.0, 9.0, 9.0]);
+        assert!(got.is_ok());
+        assert_eq!(at, 9.0);
+    }
+
+    #[test]
+    fn a_link_still_sinking_when_time_is_up_hasnt_landed() {
+        let (eyes, _) = sim::start([0.0; 3], 0.0);
+        eyes.0.borrow_mut().before_link = Some(Box::new(|w| w.at[1] -= 1.0));
+        assert!(land(&eyes).is_err());
+    }
 
     #[test]
     fn a_warp_into_water_floats_link_up_over_its_spot() {
