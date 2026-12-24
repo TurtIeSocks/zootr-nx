@@ -156,14 +156,14 @@ impl Ammo {
     }
 
     /// Whether pouch row `row` is capped by this ammo's slot.
-    fn slot(&self, row: &BymlMap) -> bool {
+    fn caps(&self, row: &BymlMap) -> bool {
         row.text(&field::MAX_NUM_GAME_DATA) == Some(self.slot)
     }
 
     /// Make every row and param of this ammo keep its bag.
     fn keep_bag(&self, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
         let rows = tables.edit_pouch(|row| {
-            let hit = self.slot(row) && gives_bag(row);
+            let hit = self.caps(row) && gives_bag(row);
             if hit {
                 keep_bag(row);
             }
@@ -186,7 +186,7 @@ impl Ammo {
     fn fill_on_get(&self, tables: &mut Tables) -> Result<()> {
         let fills = &**field::IS_ITEM_STOCK_MAX_IF_GET;
         let rows = tables.edit_pouch(|row| {
-            let bag = self.slot(row) && row.contains_key(&**field::AFTER_EXPANSION_MAX_NUM);
+            let bag = self.caps(row) && row.contains_key(&**field::AFTER_EXPANSION_MAX_NUM);
             let hit = bag && row.get(fills) != Some(&Byml::Bool(true));
             if hit {
                 row.insert(fills.to_string().into(), Byml::Bool(true));
