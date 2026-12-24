@@ -99,14 +99,22 @@ pub fn names_from(romfs: &Romfs) {
     let _ = ROMFS.set(romfs.clone());
 }
 
+/// The names we use that the dump's tables skip, each under the 4 letters
+/// [`dump`] takes a name from: a boss parameter file's, a shape's and the
+/// fountains'.
+const SHORT: [&str; 7] = ["Die", "Max", "Min", "Pay", "X", "Y", "Z"];
+
 /// The name hashed `hash`: one kept as it was read or made up ([`made`]),
-/// else [`listed`].
+/// one of [`SHORT`], else [`listed`].
 fn lookup(hash: u64) -> Option<&'static str> {
     #[cfg(any(test, feature = "fixture"))]
     if UNOPENED.get() {
         return listed(hash);
     }
-    seen(hash, || made::hashed(hash).or_else(|| listed(hash)))
+    let short = || SHORT.into_iter().find(|s| self::hash(s) == hash);
+    seen(hash, || {
+        made::hashed(hash).or_else(short).or_else(|| listed(hash))
+    })
 }
 
 /// The name hashed `hash` as this thread read it before, else `read`'s,
@@ -480,6 +488,15 @@ mod tests {
         );
     }
 
+    /// The dump's tables skip words this short, so with ice traps on, a
+    /// seed's trap shape crashed the generator on its `Max`.
+    #[test]
+    fn a_name_too_short_for_the_tables_reads_as_its_text() {
+        let short = [field::MAX, field::MIN, field::X, field::Y, field::Z];
+        assert_eq!(short.map(|n| n.get()), ["Max", "Min", "X", "Y", "Z"]);
+        assert_eq!((field::DIE.get(), entry::PAY.get()), ("Die", "Pay"));
+    }
+
     #[test]
     fn a_name_stops_at_its_last_underscore() {
         if crate::game::dev_dump().is_none() {
@@ -498,21 +515,12 @@ mod tests {
         }
         // Names the tables can't hold. Animation names, read by `probe
         // heights` from model archives that stay in the .nup: the extracted
-        // romfs never holds them. And keys under the loader's 4-byte floor,
-        // like a boss parameter file's `Die`, a shape's `Max`, `Min`, `X`, `Y`, `Z`
-        // and the fountains' `Pay`.
+        // romfs never holds them.
         // And GameData names the dump spells only in parts, a struct and its
         // member: look one up in the GameData, which learns them joined.
         let unseen = [
             "field::POSE_COMMON",
             "field::POSE_SHOP",
-            "field::DIE",
-            "field::MAX",
-            "field::MIN",
-            "field::X",
-            "field::Y",
-            "field::Z",
-            "entry::PAY",
             "flag::HAVE_PLAYED_EVENT_GANON_CASTLE_ADULT_FIELD_RAINBOW",
             "flag::PLAYER_STATUS_MAX_LIFE",
         ];
