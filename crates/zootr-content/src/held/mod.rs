@@ -181,21 +181,7 @@ mod tests {
     use crate::actors::row;
     use crate::copies::chest_drop;
     use crate::game::dev_dump;
-    use crate::known::field;
     use crate::standins;
-
-    /// The archives `pack`'s animation list names, in order.
-    fn archives(pack: &ActorPack) -> Vec<String> {
-        let param = pack.param().unwrap();
-        let list = pack.resolve(&actors::component(&param, ANIMATION).unwrap());
-        let list = list.unwrap().unwrap();
-        let list = list[field::ANIMATION_RESOURCES.get()].as_array().unwrap();
-        let name = |a: &Byml| {
-            let project = &a.as_map().unwrap()[field::MODEL_PROJECT_NAME.get()];
-            project.as_string().unwrap().to_string()
-        };
-        list.iter().map(name).collect()
-    }
 
     /// In its get an ocarina turns (the spin) and tilts (its own pose): on
     /// the lender's list it turned lying flat (#912).
@@ -208,7 +194,7 @@ mod tests {
             assert!(turns(&romfs, &pack), "{u}");
             let model = actors::model(&tables.actor, u).unwrap().unwrap();
             let want = [standins::SPIN.to_string(), actors::own_pose(&model)];
-            assert_eq!(archives(&pack), want, "{u}");
+            assert_eq!(crate::heights::archives(&pack).unwrap(), want, "{u}");
         }
     }
 
@@ -232,7 +218,10 @@ mod tests {
         }
         let sword = pack_in(&romfs, &dir, &chest_drop(item::WEAPON_SWORD_MASTER));
         let lean = actors::own_pose(item::WEAPON_SWORD_BIGGORON);
-        assert_eq!(archives(&sword), [standins::SPIN.to_string(), lean]);
+        assert_eq!(
+            crate::heights::archives(&sword).unwrap(),
+            [standins::SPIN.to_string(), lean]
+        );
         assert_eq!(chest_drop(item::HOOKSHOT), *item::HOOKSHOT);
         assert_eq!(
             get_copy(item::WEAPON_SWORD_MASTER).get(),

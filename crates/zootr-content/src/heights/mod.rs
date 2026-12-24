@@ -12,7 +12,7 @@
 mod table;
 
 use anyhow::{Context, Result};
-use ounce_formats::{BymlDoc, Fields, vec3};
+use ounce_formats::{BymlDoc, vec3};
 use ounce_romfs::ActorPack;
 
 use crate::actors;
@@ -233,14 +233,14 @@ pub(crate) fn archives(pack: &ActorPack) -> Result<Vec<String>> {
     let Some(list) = param.get(field::ANIMATION_RESOURCES.get()) else {
         return Ok(Vec::new());
     };
-    Ok(list
-        .as_array()?
-        .iter()
-        .filter_map(|a| {
-            let a = a.as_map().ok()?;
-            Some(a.text(field::MODEL_PROJECT_NAME)?.to_string())
-        })
-        .collect())
+    let mut archives = Vec::new();
+    for a in list.as_array()? {
+        // Two of the game's boulders list an empty entry.
+        if let Some(name) = a.as_map()?.get(field::MODEL_PROJECT_NAME.get()) {
+            archives.push(name.as_string()?.to_string());
+        }
+    }
+    Ok(archives)
 }
 
 /// A model's points once each frame of its pose has them: the vertices
@@ -525,7 +525,17 @@ pub fn extremes(points: &[[f32; 3]], directions: &[[f32; 3]]) -> Vec<[f32; 3]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::actor;
     use std::f32::consts::{FRAC_PI_2, PI};
+
+    #[test]
+    fn a_boulder_with_an_empty_animation_entry_plays_none() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let boulder = ActorPack::load(&romfs, actor::OBJ_LIFT_ROCK_C_01).unwrap();
+        assert!(archives(&boulder).unwrap().is_empty());
+    }
 
     fn cube(lo: [f32; 3], hi: [f32; 3]) -> Vec<[f32; 3]> {
         vec3::corners(lo, hi).into()

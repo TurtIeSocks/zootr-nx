@@ -318,16 +318,15 @@ fn graph(pack: &ActorPack) -> Result<String> {
     Ok(format!("{}.zs", at.trim_start_matches('?')))
 }
 
-/// The archives `pack` plays, by name.
+/// The archives `pack` plays, by name. A Link plays some.
 fn own_archives(pack: &ActorPack) -> Result<Vec<String>> {
-    let animations = crate::actors::resolved(pack, &path_of(pack, field::ANIMATION_REF)?)?;
-    (array(&animations, field::ANIMATION_RESOURCES)?.iter())
-        .map(|archive| {
-            let name = (archive.as_map()?.get(field::MODEL_PROJECT_NAME.get()))
-                .with_context(|| format!("an archive of {} has no name", pack.name))?;
-            Ok(name.as_string()?.to_string())
-        })
-        .collect()
+    let names = crate::heights::archives(pack)?;
+    ensure!(
+        !names.is_empty(),
+        "{} plays no animation archive",
+        pack.name
+    );
+    Ok(names)
 }
 
 /// A file of a pack edited, and the RESTBL room it needs past its size.
