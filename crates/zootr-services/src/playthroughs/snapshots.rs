@@ -15,7 +15,7 @@ use zootr_game::savefile;
 
 use super::slots::{shown_in, slots_in};
 use super::swap::busy;
-use super::{Config, Playthrough, Runs, Target, now, progress};
+use super::{Config, Playthrough, Runs, Target, now, progress, store};
 use crate::history::History;
 use crate::kept;
 
@@ -144,11 +144,15 @@ impl Runs {
     }
 
     /// Run `id`'s snapshots, newest first, the copies from before
-    /// snapshots taken in first.
+    /// snapshots taken in first, under the runs' lock: a copy back moves the
+    /// save aside by the same name for a moment. Never inside an edit, which
+    /// holds that lock.
     pub fn snapshots(&self, id: &str) -> Result<Vec<Snapshot>> {
         let run = self.get(id)?;
         let dir = self.snapshots_dir(run)?;
+        let locked = store::hold(&self.dir)?;
         migrate(&self.folder(run)?, &dir)?;
+        drop(locked);
         Ok(list_in(&dir))
     }
 
@@ -618,5 +622,25 @@ mod tests {
         let undo = list.iter().find(|s| s.why == "restore").unwrap();
         let undo = runs.snapshot_dir(&a, &undo.name).unwrap();
         assert_eq!(read(&undo).as_deref(), Some("played"), "the newest kept");
+    }
+
+    /// A copy back moves the save aside under the name the copies from
+    /// before snapshots have, to put it back if the new one won't go in.
+    #[test]
+    fn a_listing_leaves_a_save_a_swap_moved_aside() {
+        let dir = scratch::dir("zootr-snapshots-swap");
+        let (config, mut runs, _) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        slot(&save(&runs, &a), "going in");
+        let aside = runs.folder(runs.get(&a).unwrap()).unwrap().join(OLD);
+        slot(&aside, "moved aside");
+        let swapping = store::hold(&runs.dir).unwrap();
+        std::thread::scope(|s| {
+            let listing = s.spawn(|| runs.snapshots(&a).unwrap());
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            assert!(aside.is_dir(), "taken from the swap");
+            drop(swapping);
+            assert_eq!(listing.join().unwrap().len(), 1, "one left there since");
+        });
     }
 }
