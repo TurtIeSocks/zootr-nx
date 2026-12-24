@@ -4,6 +4,9 @@
 //! own, which only a map's static half can hold: a door in the other half
 //! moves there.
 
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
+
 use anyhow::{Context, Result, ensure};
 use oot_api::{Holds, Placement};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
@@ -194,6 +197,8 @@ fn anchor(romfs: &Romfs, root: &mut Byml) -> Result<()> {
         .filter_map(hash_of)
         .collect();
     let mut anchors = Vec::new();
+    // Each kind's side, found once: it loads an actor pack.
+    let mut sides = HashMap::new();
     for door in actors.iter_mut() {
         let Some(hash) = hash_of(door).filter(|h| building_of(*h).is_some()) else {
             continue;
@@ -209,7 +214,13 @@ fn anchor(romfs: &Romfs, root: &mut Byml) -> Result<()> {
         if checks::linked(door).any(|h| knocks.contains(&h)) {
             continue;
         }
-        let side = outside(romfs, &kind)?;
+        let side = match sides.entry(kind) {
+            Entry::Occupied(found) => *found.get(),
+            Entry::Vacant(new) => {
+                let side = outside(romfs, new.key())?;
+                *new.insert(side)
+            }
+        };
         let out = rotation(pose.rotate).map(|row| side * row[2]);
         // Each anchor faces the door.
         let yaw = (-out[0]).atan2(-out[2]);
