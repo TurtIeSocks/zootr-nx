@@ -222,6 +222,7 @@ mod tests {
     /// Every link's rule comes back from its halves asking the same.
     #[test]
     fn every_links_rule_joins_back_as_it_was() {
+        needs_names!();
         let book = Book::load().unwrap();
         let links = book.rooms.iter().flat_map(|r| &r.file.link);
         let mut chips = 0;
