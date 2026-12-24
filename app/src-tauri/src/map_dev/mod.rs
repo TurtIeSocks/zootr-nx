@@ -318,8 +318,16 @@ pub(crate) async fn dev_override_link(
     via: String,
 ) -> Res<()> {
     blocking(move || {
-        let (from, to_part, via) = rooms::link_key(&from, &to_part, &via)?;
-        let (file, line) = write::override_link(&checkout()?, &leaf, from, to, to_part, via)?;
+        let link = draw::DevLinkAt {
+            leaf,
+            from,
+            to,
+            to_part,
+            via,
+        };
+        let at = link.at()?;
+        let (file, line) =
+            write::override_link(&checkout()?, at.leaf, at.from, at.to, at.to_part, at.via)?;
         editor::open(&Config::load()?.editor, &file, line)
     })
     .await

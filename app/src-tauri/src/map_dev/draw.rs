@@ -11,7 +11,6 @@ use zootr_logic::rules::rooms::edit::LinkAt;
 use zootr_logic::rules::rooms::{Key, Point};
 use zootr_logic::rules::rule_box;
 
-use super::rooms::link_key;
 use super::{DevLogics, checkout};
 use crate::{Res, blocking};
 
@@ -19,21 +18,22 @@ use crate::{Res, blocking};
 /// leaves from, the room and part it goes to, and its way.
 #[derive(Deserialize, Type)]
 pub(crate) struct DevLinkAt {
-    leaf: String,
-    from: String,
-    to: u32,
-    to_part: String,
-    via: String,
+    pub(super) leaf: String,
+    pub(super) from: String,
+    pub(super) to: u32,
+    pub(super) to_part: String,
+    pub(super) via: String,
 }
 
 impl DevLinkAt {
-    fn at(&self) -> anyhow::Result<LinkAt<'_>> {
-        let (from, to_part, via) = link_key(&self.from, &self.to_part, &self.via)?;
+    /// The link, its way and parts read as a room file writes them.
+    pub(super) fn at(&self) -> anyhow::Result<LinkAt<'_>> {
+        let via = self.via.parse()?;
         Ok(LinkAt {
             leaf: &self.leaf,
-            from,
+            from: self.from.parse()?,
             to: self.to,
-            to_part,
+            to_part: self.to_part.parse()?,
             via,
         })
     }
