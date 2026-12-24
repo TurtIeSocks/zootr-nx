@@ -252,7 +252,7 @@ fn copy_into(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
             _ => copy_file(&entry.path(), &to.join(&name))?,
         }
     }
-    zootr_game::durable::folder(to).with_context(|| format!("flushing {}", to.display()))
+    flush(to)
 }
 
 /// What the save folder `dir` holds of its save ([`is_save`]), each with
@@ -282,12 +282,10 @@ pub fn is_save(name: &str, dir: bool) -> bool {
 
 fn copy_dir(from: &Path, to: &Path) -> Result<()> {
     std::fs::create_dir_all(to).with_context(|| format!("making {}", to.display()))?;
-    let entries = std::fs::read_dir(from).with_context(|| format!("reading {}", from.display()))?;
-    for entry in entries {
-        let entry = entry?;
+    for entry in entries(from)? {
         copy_file(&entry.path(), &to.join(entry.file_name()))?;
     }
-    zootr_game::durable::folder(to).with_context(|| format!("flushing {}", to.display()))
+    flush(to)
 }
 
 fn copy_file(from: &Path, to: &Path) -> Result<()> {
@@ -342,32 +340,53 @@ pub fn restore(from: &Path, to: &Path) -> Result<()> {
     mirror(from, to, is_save)
 }
 
+/// Makes `to` hold what `from` does: every file copied, then whatever
+/// `from` lacks that `prune` says goes.
 fn mirror(from: &Path, to: &Path, prune: fn(&str, bool) -> bool) -> Result<()> {
-    std::fs::create_dir_all(to)?;
+    std::fs::create_dir_all(to).with_context(|| format!("making {}", to.display()))?;
     let mut kept = HashSet::new();
-    for entry in std::fs::read_dir(from)? {
-        let entry = entry?;
+    for entry in entries(from)? {
         let dest = to.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
+        if is_dir(&entry)? {
             mirror(&entry.path(), &dest, |_, _| true)?;
         } else {
-            zootr_game::durable::copy(&entry.path(), &dest)?;
+            copy_file(&entry.path(), &dest)?;
         }
         kept.insert(entry.file_name());
     }
-    for entry in std::fs::read_dir(to)? {
-        let entry = entry?;
-        let dir = entry.file_type()?.is_dir();
-        let name = entry.file_name();
+    for entry in entries(to)? {
+        let (name, dir) = (entry.file_name(), is_dir(&entry)?);
         if kept.contains(&name) || !prune(&name.to_string_lossy(), dir) {
             continue;
         }
+        let path = entry.path();
         match dir {
-            true => std::fs::remove_dir_all(entry.path())?,
-            false => std::fs::remove_file(entry.path())?,
+            true => std::fs::remove_dir_all(&path),
+            false => std::fs::remove_file(&path),
         }
+        .with_context(|| format!("removing {}", path.display()))?;
     }
-    Ok(zootr_game::durable::folder(to)?)
+    flush(to)
+}
+
+/// What the folder `dir` holds.
+fn entries(dir: &Path) -> Result<Vec<DirEntry>> {
+    std::fs::read_dir(dir)
+        .and_then(Iterator::collect)
+        .with_context(|| format!("reading {}", dir.display()))
+}
+
+/// Whether `entry` is a folder.
+fn is_dir(entry: &DirEntry) -> Result<bool> {
+    let kind = entry.file_type();
+    Ok(kind
+        .with_context(|| format!("reading {}", entry.path().display()))?
+        .is_dir())
+}
+
+/// Flushes the folder `dir`.
+fn flush(dir: &Path) -> Result<()> {
+    zootr_game::durable::folder(dir).with_context(|| format!("flushing {}", dir.display()))
 }
 
 #[cfg(test)]
@@ -663,5 +682,18 @@ mod tests {
         assert!(!saves.join("target/save/p/slot_03").exists());
         assert_eq!(read("target/save/p/stray.sav"), None);
         assert_eq!(read("containers/keep").as_deref(), Some("the target's own"));
+    }
+
+    #[test]
+    fn a_failed_restore_names_the_file() {
+        let root = scratch::dir("zootr-restore-names");
+        let (kept, saves) = (root.join("kept"), root.join("game"));
+        let err = format!("{:#}", restore(&kept, &saves).unwrap_err());
+        assert!(err.contains(&kept.display().to_string()), "{err}");
+        std::fs::create_dir_all(&kept).unwrap();
+        std::fs::write(kept.join("option.sav"), "options").unwrap();
+        std::fs::create_dir_all(saves.join("option.sav")).unwrap();
+        let err = format!("{:#}", restore(&kept, &saves).unwrap_err());
+        assert!(err.contains("option.sav"), "{err}");
     }
 }
