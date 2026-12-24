@@ -351,7 +351,7 @@ fn give(
                 let (gate, _) = sales::around(by);
                 gate.map_or(Ok(()), |g| g(flow))?;
                 let to = merchants.of(gift.hash(), price);
-                sales::reprice(flow, item, price, to, kept.as_deref())
+                sales::reprice(flow, by, item, price, to, kept.as_deref())
             }
             How::Shop => granny::open(
                 flow,
