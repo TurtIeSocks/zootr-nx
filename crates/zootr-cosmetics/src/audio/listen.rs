@@ -15,7 +15,7 @@ const RATE: usize = 48_000;
 /// enough of the music to match and makes each FFT six times smaller.
 const DOWN: usize = 6;
 /// The least score that counts as playing.
-pub const HEARD: f32 = 0.25;
+const HEARD: f32 = 0.25;
 
 /// What one window of the dump holds.
 pub struct Window {
@@ -23,7 +23,7 @@ pub struct Window {
     pub at: f32,
     /// Its loudness (RMS of the front pair).
     pub rms: f32,
-    /// The best match, if it scores at least [`HEARD`]: its name, score
+    /// The best match, if it scores at least `HEARD`: its name, score
     /// and where in it the window lines up, in seconds.
     pub best: Option<(String, f32, f32)>,
 }
@@ -123,7 +123,7 @@ const QUIET: f64 = 100.0;
 /// overlap alone, so a jingle crossing a window's edge still counts. The
 /// lag is where `a` starts in `b`: with `a` a window and `b` a stream,
 /// where the window lines up in the stream (negative: before it starts).
-pub fn ncc(a: &[f32], b: &[f32]) -> (f32, isize) {
+fn ncc(a: &[f32], b: &[f32]) -> (f32, isize) {
     let least = OVERLAP.min(a.len()).min(b.len());
     if least == 0 {
         return (0.0, 0);

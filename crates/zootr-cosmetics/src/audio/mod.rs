@@ -198,7 +198,7 @@ impl Pool {
 }
 
 /// A stream by a track's id (its song) or its own name.
-pub fn stream_name(name: &str) -> Result<&str> {
+fn stream_name(name: &str) -> Result<&str> {
     match TRACKS.iter().find(|t| t.id == name) {
         Some(t) => t.song(),
         None => Ok(name),
