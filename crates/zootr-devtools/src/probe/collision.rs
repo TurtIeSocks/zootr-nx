@@ -23,11 +23,6 @@ const LOOK: f32 = 3.0;
 /// chest stands over a seam between two pieces as often as not.
 const FOOT: f32 = 0.5;
 
-/// Prints each piece placed in `map` with a collision mesh once: how many
-/// times it's placed, each mesh, whether it's an invisible wall (`air`)
-/// or not (`solid`), what it does to Link (`foot`, `climb`, `unridable`,
-/// or `none`), and each of its materials with its tags. With `under`,
-/// the floor under each other placement instead: its height below the
 /// The least a box's every side measures, in m, for [`boxes`].
 const BOX_SIDE: f32 = 1.5;
 /// How much of a box's top its upward faces must cover.
@@ -139,6 +134,11 @@ pub fn tagged(romfs: &Romfs, game: &Path, tag: &str) -> Result<()> {
     Ok(())
 }
 
+/// Prints each piece placed in `map` with a collision mesh once: how many
+/// times it's placed, each mesh, whether it's an invisible wall (`air`)
+/// or not (`solid`), what it does to Link (`foot`, `climb`, `unridable`,
+/// or `none`), and each of its materials with its tags. With `under`,
+/// the floor under each other placement instead: its height below the
 /// placement's feet, and how many stand within [`BELOW`] of theirs.
 pub fn collision(
     romfs: &Romfs,
