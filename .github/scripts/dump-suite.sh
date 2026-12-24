@@ -135,11 +135,24 @@ for library in "${every_library[@]}" zootr-devtools zootr-cli; do
   sources+=("crates/$library/src")
 done
 
-# place FILE: counts a source file's library and top module as changed.
-# Fails for a file that isn't one of theirs. The developer commands count
-# as the command line, which runs them.
+# whole LIBRARY: counts every top module of it as changed.
+whole() {
+  local file
+  for file in "crates/$1/src/"*; do
+    file=${file##*/}
+    changed[$1]+=" ${file%.rs}"
+  done
+}
+
+# place FILE: counts a crate's file as its library's: one under `src/` as
+# its top module, `lib.rs` too, since a module that comes or goes is a
+# changed file of its own. A manifest's new dependency moves `Cargo.lock`.
+# Any other file (data, a build script) counts for the whole library. The
+# developer commands count as the command line, which runs them. A crate
+# with no tests of its own here is below every library that has some.
+# Fails for a file of no crate.
 place() {
-  local library top=${1#./}
+  local top=${1#./} library
   case $top in
     # The cosmetics' audio plays it, and its own tests read the dev's ROM.
     crates/n64-audio/src/*)
@@ -147,24 +160,31 @@ place() {
       changed_n64=1
       return
       ;;
-    crates/zootr-devtools/src/* | crates/zootr-cli/src/*)
+    crates/zootr-devtools/* | crates/zootr-cli/*)
       changed_cli=1
       return
       ;;
-    crates/*/src/*) library=${top#crates/} ;;
+    crates/*/*) library=${top#crates/} ;;
     *) return 1 ;;
   esac
   library=${library%%/*}
-  [[ " ${every_library[*]} " == *" $library "* ]] || return 1
-  if [ "$top" = "crates/$library/src/lib.rs" ]; then
-    everything="$top changed"
+  if [[ " ${every_library[*]} " != *" $library "* ]]; then
+    changed[${every_library[0]}]+=" $library"
+    # The patch's tests run the hook.
+    [ "$library" != zootr-hook ] || whole zootr-patch
     return
   fi
-  top=${top#"crates/$library/src/"}
-  top=${top%%/*}
-  changed[$library]+=" ${top%.rs}"
+  case $top in
+    */Cargo.toml) changed[$library]+=" Cargo" ;;
+    "crates/$library/src/"*)
+      top=${top#"crates/$library/src/"}
+      top=${top%%/*}
+      changed[$library]+=" ${top%.rs}"
+      ;;
+    *) whole "$library" ;;
+  esac
   # What logic reaches holding nothing: the always list.
-  [ "$library/$top" != zootr-logic/logic ] || changed[zootr-seed]+=" bare"
+  [[ " ${changed[zootr-logic]:-} " != *" logic "* ]] || changed[zootr-seed]+=" bare"
 }
 
 # owners FILE: a logic file counts for the rules, and for every module
@@ -233,10 +253,11 @@ else
       # What a machine with no dump builds with: here the build reads the
       # dump, and only the lock's own tests read this, the command line's.
       ./crates/oot-api/oot-api.lock) changed_cli=1 ;;
-      # Nothing a test reads.
-      ./app/* | ./.github/workflows/* | ./.vscode/* | ./CHANGELOG.md | ./CONTRIBUTING.md | ./README.md | ./GUIDE.md | \
-        ./LICENSE | ./cliff.toml | ./biome.json | ./.gitignore | ./.gitattributes) ;;
-      # A crate below, a manifest, a script, or a path this doesn't know.
+      # Nothing a test here reads. No shard runs the play server's tests.
+      ./app/* | ./crates/zootr-mcp/* | ./.github/workflows/* | ./.vscode/* | ./CHANGELOG.md | ./CONTRIBUTING.md | ./README.md | ./GUIDE.md | \
+        ./LICENSE | ./Makefile | ./cliff.toml | ./biome.json | ./.gitignore | ./.gitattributes) ;;
+      # The workspace's manifest or lock, a script, or a path this doesn't
+      # know, runs everything.
       *) place "$path" || everything="$path changed" ;;
     esac
   done < <(sort "$manifest" "$now" | uniq -u | sed 's/^[0-9a-f]*  //' | sort -u)
