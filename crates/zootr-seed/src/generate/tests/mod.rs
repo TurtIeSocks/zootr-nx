@@ -1,5 +1,6 @@
 use oot_api::{Check, Placement, SageOfSpirit};
-use ounce_formats::{BymlDoc, Flowchart, Link, murmur3};
+use ounce_formats::{Byml, BymlDoc, Flowchart, Link, murmur3};
+use ounce_romfs::Romfs;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -45,6 +46,25 @@ fn tree(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
         }
     }
     files
+}
+
+/// Writes a mod dealing `drops` into `dir`, with no hints and no spots.
+fn write_drops(romfs: &Romfs, dir: &Path, drops: &HashMap<u64, Drop>, new_game: NewGame) {
+    let run = Run::silent();
+    write_mod(romfs, dir, drops, &new_game.into(), &[], &[], &[], &run).unwrap();
+}
+
+/// The actor of `actors` whose hash is `hash`.
+fn actor_in(actors: &[Byml], hash: u64) -> Option<&Byml> {
+    actors.iter().find(|a| checks::hash_of(a) == Some(hash))
+}
+
+/// How many rows the `kind` table of the GameData in `data` has.
+fn rows(data: &[u8], kind: &str) -> usize {
+    let doc = BymlDoc::parse(data).unwrap();
+    let root = doc.root.as_map().unwrap();
+    let table = &root["Data"].as_map().unwrap()[kind];
+    table.as_array().unwrap().len()
 }
 
 #[test]
@@ -235,15 +255,10 @@ fn cows_are_checks_and_bools_only_with_the_option_on() {
             .filter(|s| cows::is_holder(&s.holder))
             .count()
     };
-    let bools = |data: &[u8]| {
-        let doc = BymlDoc::parse(data).unwrap();
-        let root = doc.root.as_map().unwrap();
-        root["Data"].as_map().unwrap()["Bool"]
-            .as_array()
-            .unwrap()
-            .len()
+    let written = |dir: &Path| {
+        let data = crate::game::read_built(&romfs, dir, gamedata::PATH);
+        rows(&data, "Bool")
     };
-    let written = |dir: &Path| bools(&crate::game::read_built(&romfs, dir, gamedata::PATH));
     let pack = |dir: &Path, name: &str| dir.join(format!("romfs/Pack/Actor/{name}.pack.zs"));
     let clone = |dir: &Path| pack(dir, "Animal_Cow_Rando_00");
     let gold = |dir: &Path| pack(dir, &crate::marks::marked("Animal_Cow_Rando_00").unwrap());
@@ -297,12 +312,7 @@ fn fish_are_checks_bools_and_spots_only_with_fishsanity_on() {
     };
     let count = |dir: &Path, kind: &str| {
         let data = crate::game::read_built(&romfs, dir, gamedata::PATH);
-        let doc = BymlDoc::parse(&data).unwrap();
-        let root = doc.root.as_map().unwrap();
-        root["Data"].as_map().unwrap()[kind]
-            .as_array()
-            .unwrap()
-            .len()
+        rows(&data, kind)
     };
     let seed = |name: &str, fishsanity: bool| {
         let new_game = NewGame {
@@ -502,11 +512,7 @@ fn a_freestanding_gold_skulltula_token_clears_the_floor() {
     shuffle(&romfs, &dir, 7, &fixed, &new_game, &Run::silent()).unwrap();
 
     let position = |doc: &BymlDoc| {
-        let placement = checks::actors(&doc.root)
-            .unwrap()
-            .iter()
-            .find(|placement| checks::hash_of(placement) == Some(check.hash))
-            .unwrap();
+        let placement = actor_in(checks::actors(&doc.root).unwrap(), check.hash).unwrap();
         checks::vec3(placement, checks::TRANSLATE).unwrap()
     };
     let vanilla = checks::load_banc(&romfs, &check.file).unwrap();
@@ -845,10 +851,7 @@ fn line_chests_hold_their_first_level_and_no_swap() {
             Err(_) => checks::load_banc(&romfs, &chest.file).unwrap(),
         };
         let actors = checks::actors(&doc.root).unwrap();
-        let actor = actors
-            .iter()
-            .find(|a| checks::hash_of(a) == Some(chest.hash))
-            .unwrap();
+        let actor = actor_in(actors, chest.hash).unwrap();
         let dynamic = &actor.as_map().unwrap()[crate::checks::DYNAMIC];
         let fields = [checks::DROP_ACTOR, checks::CHECK_ACTOR, checks::SUBSTITUTE];
         let [drop, check, substitute] = fields.map(|k| checks::str_field(dynamic, k));
@@ -889,10 +892,7 @@ fn a_pickup_holding_a_major_item_drops_its_stand_in() {
         let raw = crate::game::read_built(&romfs, &dir, &check.file);
         let doc = BymlDoc::parse(&raw).unwrap();
         let actors = checks::actors(&doc.root).unwrap();
-        let actor = actors
-            .iter()
-            .find(|a| checks::hash_of(a) == Some(check.hash))
-            .unwrap();
+        let actor = actor_in(actors, check.hash).unwrap();
         let dynamic = &actor.as_map().unwrap()[crate::checks::DYNAMIC];
         let drop = checks::str_field(dynamic, checks::DROP_ACTOR).unwrap();
         assert!(drop.starts_with("Obj_Rando_"), "{}: {drop}", check.holder);

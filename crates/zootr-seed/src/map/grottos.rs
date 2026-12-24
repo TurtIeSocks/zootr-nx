@@ -178,11 +178,8 @@ impl Grottos {
 /// The grottos of the logic built in, read once.
 pub fn grottos() -> Result<&'static Grottos> {
     static GROTTOS: OnceLock<Grottos> = OnceLock::new();
-    if let Some(g) = GROTTOS.get() {
-        return Ok(g);
-    }
-    let read = Grottos::of(&Book::load()?);
-    Ok(GROTTOS.get_or_init(|| read))
+    let book = Book::built_in()?;
+    Ok(GROTTOS.get_or_init(|| Grottos::of(book)))
 }
 
 #[cfg(test)]

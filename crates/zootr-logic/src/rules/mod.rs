@@ -4,7 +4,6 @@
 //! [`crate::vocab`] maps to the game's names.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
 use oot_api::Ability;
@@ -115,17 +114,10 @@ impl Book {
 
     /// A check's draft name in the rule files, if it has one.
     pub fn name(hash: u64) -> Option<&'static str> {
-        static NAMES: OnceLock<BTreeMap<u64, String>> = OnceLock::new();
         // The tests load every rule file, so an error here never ships.
-        let names = NAMES.get_or_init(|| {
-            Self::load()
-                .map(|b| b.checks.into_iter().map(|(h, e)| (h, e.name)).collect())
-                .unwrap_or_default()
-        });
-        names
-            .get(&hash)
-            .map(String::as_str)
-            .filter(|n| !n.is_empty())
+        let book = Self::built_in().ok()?;
+        let name = book.checks.get(&hash)?.name.as_str();
+        Some(name).filter(|n| !n.is_empty())
     }
 
     /// The comment above a check's entry in its place's checks file of

@@ -1,6 +1,7 @@
 //! What a check needs, in the rule files' words and the check panel's.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use anyhow::Result;
 use ounce_formats::par_map;
@@ -12,14 +13,16 @@ use crate::rules::{self, Book, Need};
 use crate::world::Era;
 
 /// Each of `spots` given its rule, as [`need`] finds it, and whether only
-/// the child reaches it: what the check cards read.
+/// the child reaches it: what the check cards read. `book` is the one
+/// `world` was built from.
 pub(super) fn worded(
     romfs: &Romfs,
     world: &World,
     new_game: &Rolled,
     spots: &mut [Spot],
+    book: &Arc<Book>,
 ) -> Result<()> {
-    let words = rules::Words::new(romfs, Book::load()?, new_game.ctx())?;
+    let words = rules::Words::new(romfs, book.clone(), new_game.ctx())?;
     // Each spot's rule is found and worded alone, so on every core.
     let needs = par_map(spots, |s| need(world, &words, s.hash));
     for (s, need) in spots.iter_mut().zip(needs) {
@@ -38,7 +41,7 @@ type Text = (String, Vec<String>, String);
 /// holds there (a copy at the wrong water level) is left out while
 /// another's can. In a place with water levels, a rule that isn't the
 /// same at every level says the levels it holds at.
-pub(super) fn need(world: &World, words: &crate::rules::Words, hash: u64) -> Text {
+fn need(world: &World, words: &crate::rules::Words, hash: u64) -> Text {
     let mut needs: Vec<(&Need, Era, Option<&str>)> = (world.locations.iter())
         .filter(|l| l.hash == hash)
         .map(|l| {

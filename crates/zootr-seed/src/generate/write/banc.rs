@@ -151,36 +151,36 @@ impl<'p, 'a> Banc<'p, 'a> {
         self.thawed += thawed;
         // Before every edit below, so Jabu's copies in the adult fountain
         // take the same fields and door rewrite as the child's.
-        let jabu = adult_jabu::copy(romfs, &rel, root, new_game.adult_jabu)?;
+        let mut edited = adult_jabu::copy(romfs, &rel, root, new_game.adult_jabu)?;
         // Before every check edit below: each silver rupee's check is a
         // copy at its spot, which the fields give what's dealt there.
-        let silvered = crate::silver::place(root, new_game.silver_rupees)?;
+        edited |= crate::silver::place(root, new_game.silver_rupees)?;
         // First, so a check placed in its twin's map takes its drop below.
-        let twinned = twins::place(&rel, root, &parts.twins)? > 0;
+        edited |= twins::place(&rel, root, &parts.twins)? > 0;
         // Before the fields, so each twin keeps its holder's vanilla drop.
-        let paired = picked::place(root, &parts.picked)? > 0;
+        edited |= picked::place(root, &parts.picked)? > 0;
         // Before the fields, which give each cow its gold copy and each
         // plain cow's twin its clone.
-        let cowed = crate::cows::place(root, &parts.reads.cows)?;
+        edited |= crate::cows::place(root, &parts.reads.cows)?;
         // Before the signs, one of which it moves to the map's other file.
-        let rehung = entrances::Shuffle::of(new_game).interiors
+        edited |= entrances::Shuffle::of(new_game).interiors
             && entrances::let_out::place(romfs, &rel, root)?;
         // Before the fields too, so each sign's twin keeps its vanilla read.
-        let signed = crate::signs::place(root, &parts.reads.signs)? > 0;
+        edited |= crate::signs::place(root, &parts.reads.signs)? > 0;
         // Before the step gates and the fields, which give each seat its
         // gate and its pickup.
-        let seated = parts.seats.place(root)?;
+        edited |= parts.seats.place(root)?;
         // After the twins, so each step is a copy of a holder standing until
         // picked, and before the fields, which give each step its stand-in.
-        let stepped = parts.steps.place(root)?;
-        let fished = parts.fish.place_in(root)?;
-        let fairied = parts.fairies.place_in(root)?;
-        let grouped = pickups::groups::copy(root, &self.ran)?
-            | self
-                .wiring
-                .refer(root, &self.loud, &self.creators, &self.unbound)?;
+        edited |= parts.steps.place(root)?;
+        edited |= parts.fish.place_in(root)?;
+        edited |= parts.fairies.place_in(root)?;
+        edited |= pickups::groups::copy(root, &self.ran)?;
+        edited |= self
+            .wiring
+            .refer(root, &self.loud, &self.creators, &self.unbound)?;
         // Before the fields, which give each step's copy its stand-in.
-        let shelved = self.shelves.place(root)?;
+        edited |= self.shelves.place(root)?;
         let mut changed = checks::set_fields(root, self.fields)?;
         let (map, copies) = (crate::placed::map_of(&rel), &parts.copies);
         self.spots
@@ -200,12 +200,12 @@ impl<'p, 'a> Banc<'p, 'a> {
         changed.extend(enemies::shuffle::place(root, &parts.enemies)?);
         // The wall over the temple's mouth, so the entrance is reachable the
         // way its logic rule already says it is (`water_temple`).
-        let mouth = water_temple::open(root, new_game.randomized)?;
-        let masks_gone = crate::masks::shut(root, new_game)?;
+        edited |= water_temple::open(root, new_game.randomized)?;
+        edited |= crate::masks::shut(root, new_game)?;
         // Before the door rewrite, which moves this door's block when it's shuffled.
-        let plain = new_game.randomized && goron_door::place(root)?;
-        let shown = new_game.randomized && crate::lizalfos::place(root)?;
-        let locked = crate::door_keys::place(romfs, &rel, root, new_game)?;
+        edited |= new_game.randomized && goron_door::place(root)?;
+        edited |= new_game.randomized && crate::lizalfos::place(root)?;
+        edited |= crate::door_keys::place(romfs, &rel, root, new_game)?;
         changed.extend(checks::clear_drops(root, self.carried)?);
         changed.extend(checks::clear_tables(root, &self.tabled)?);
         let (all, posed) = (self.all, &mut self.posed);
@@ -217,17 +217,17 @@ impl<'p, 'a> Banc<'p, 'a> {
         changed.extend(checks::set_drops(root, &self.chest_drops, shows_off)?);
         let resize =
             |size, drop: &ItemName| chest_size::resized(new_game, &new_game.foreign, size, drop);
-        let resized = checks::resize_chests(root, resize)? > 0;
+        edited |= checks::resize_chests(root, resize)? > 0;
         // The game's own chests each open by the event they name.
         let resizes =
             new_game.randomized || new_game.chest_size != crate::settings::ChestSize::Vanilla;
-        let twinned_events = resizes && parts.reads.twins.name(root)? > 0;
-        let tinted = self.key_copies && key_tints::swap(&rel, root, true)? > 0;
+        edited |= resizes && parts.reads.twins.name(root)? > 0;
+        edited |= self.key_copies && key_tints::swap(&rel, root, true)? > 0;
         // After resizing: a resized chest runs its new size's flow.
         let levels = &parts.reads.levels;
-        let levelled = levels.name(romfs, root, &mut self.chest_events)? > 0;
+        edited |= levels.name(romfs, root, &mut self.chest_events)? > 0;
         // Last: everything above reads a chest by its host's name.
-        let looked = chest_looks::swap(&rel, root, new_game, &new_game.foreign)? > 0;
+        edited |= chest_looks::swap(&rel, root, new_game, &new_game.foreign)? > 0;
         let bridged = match carpenters::apart(new_game) {
             true => carpenters::valley::banc(&rel, root)?,
             false => 0,
@@ -236,57 +236,27 @@ impl<'p, 'a> Banc<'p, 'a> {
         // The game has no loading zone at a boss door, so the doors are made
         // first, for the rewrite to point.
         let shuffle = entrances::Shuffle::of(new_game);
-        let bossed = shuffle.bosses
+        edited |= shuffle.bosses
             && (entrances::boss::place(&rel, root)? | entrances::locks::place(&rel, root)?);
-        let roomed = match (&parts.reads.doors, shuffle.interiors) {
+        edited |= match (&parts.reads.doors, shuffle.interiors) {
             (Some(d), true) => entrances::interiors::place(&rel, root, &d.table)?,
             _ => false,
         };
         // Before the rewrite, which points a grotto made a door.
-        let grottoed = match (&parts.reads.doors, shuffle.grottos) {
+        edited |= match (&parts.reads.doors, shuffle.grottos) {
             (Some(d), true) => {
                 entrances::grottos::place(&rel, root, &d.table, &new_game.entrances, &d.flags)?
                     | entrances::grottos::land_in(romfs, &rel, root)?
             }
             _ => false,
         };
-        let coursed = crate::course::place(&rel, root, new_game.course.as_ref())?;
-        let doors = match &parts.reads.doors {
+        edited |= crate::course::place(&rel, root, new_game.course.as_ref())?;
+        edited |= match &parts.reads.doors {
             Some(d) => entrances::rewrite(&rel, root, &new_game.entrances, &d.table)? > 0,
             None => false,
         };
-        if jabu
-            || twinned
-            || paired
-            || cowed
-            || signed
-            || seated
-            || stepped
-            || fished
-            || fairied
-            || grouped
-            || shelved
-            || resized
-            || twinned_events
-            || tinted
-            || levelled
-            || looked
-            || bossed
-            || roomed
-            || rehung
-            || grottoed
-            || coursed
-            || doors
-            || mouth
-            || masks_gone
-            || plain
-            || shown
-            || locked
-            || silvered
-            || bridged > 0
-            || thawed > 0
-            || !changed.is_empty()
-        {
+        edited |= bridged > 0 || thawed > 0 || !changed.is_empty();
+        if edited {
             self.actors += changed.len();
             self.found.extend(changed);
             self.changed_maps.push((rel, doc));
@@ -299,7 +269,7 @@ impl<'p, 'a> Banc<'p, 'a> {
 
     /// Write the maps still waiting and the files the pass gathered, and
     /// check every field and drop found its actor. Returns how many
-    /// actors' drops changed, and each holder's spot.
+    /// placements changed, and each holder's spot.
     pub(super) fn finish(mut self, builder: &mut ModBuilder) -> Result<(usize, Vec<Spot>)> {
         let parts = self.parts;
         let (romfs, adult_jabu) = (parts.romfs, parts.new_game.adult_jabu);

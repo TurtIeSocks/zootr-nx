@@ -47,53 +47,54 @@ pub fn links(
     regions: &HashMap<String, Regions>,
 ) -> Result<Vec<Link>> {
     let mut boxes: BTreeMap<(String, String, Option<String>), Vec<[f32; 3]>> = BTreeMap::new();
-    // The start position each way in lands on, by (map, the map it's from).
-    let mut starts: HashMap<(String, String), String> = HashMap::new();
+    // Where each way in lands Link, by (map, the map it's from).
+    let mut arrivals: HashMap<(String, String), Vec<[f32; 3]>> = HashMap::new();
     let mut placed: HashMap<String, Vec<Placement>> = HashMap::new();
     for (exit, at) in crate::world::placed_exits(romfs)? {
         let (map, to) = (plain_map(&exit.from), plain_map(&exit.to));
         if map == to {
             continue;
         }
-        let lands = match regions.get(to) {
-            Some(r) => {
+        let start = match regions.contains_key(to) || floors.contains_key(to) {
+            true => {
                 let here = match placed.entry(to.to_owned()) {
                     Entry::Occupied(e) => e.into_mut(),
                     Entry::Vacant(e) => e.insert(crate::placed::placements_in(romfs, to)?),
                 };
                 (here.iter())
                     .find(|p| p.label.as_deref() == Some(&exit.to_start))
-                    .and_then(|p| r.at(p.pose.at))
-                    .or(r.main())
-                    .map(str::to_owned)
+                    .map(|p| p.pose.at)
             }
-            None => None,
+            false => None,
         };
+        let lands = (regions.get(to))
+            .and_then(|r| start.and_then(|s| r.at(s)).or(r.main()))
+            .map(str::to_owned);
         boxes
             .entry((map.into(), to.into(), lands))
             .or_default()
             .push(at);
-        if exit.to_start != crate::world::NO_START_POS {
-            starts.insert((to.into(), map.into()), exit.to_start);
+        if let Some(start) = start
+            && exit.to_start != crate::world::NO_START_POS
+        {
+            let back = arrivals.entry((to.into(), map.into()));
+            back.or_default().push(start);
         }
     }
     let mut out = Vec::new();
     for ((map, to, to_area), at) in boxes {
-        let floor = |y: f32| -> Result<Option<String>> {
-            let Some(f) = floors.get(&map) else {
-                return Ok(None);
-            };
-            let start = match starts.get(&(map.clone(), to.clone())) {
-                Some(name) => (crate::placed::placements_in(romfs, &map)?.into_iter())
-                    .find(|p| p.label.as_deref() == Some(name))
-                    .map(|p| p.pose.at[1]),
-                None => None,
-            };
-            Ok(Some(f.at(start.unwrap_or(y))))
+        let back = arrivals.get(&(map.clone(), to.clone()));
+        // A pair of maps may have several doors: the arrival nearest a way
+        // out is the one by its own.
+        let floor = |out: [f32; 3]| {
+            let near = (back.into_iter().flatten())
+                .min_by(|a, b| flat(**a, out).total_cmp(&flat(**b, out)));
+            let y = near.map_or(out[1], |a| a[1]);
+            floors.get(&map).map(|f| f.at(y))
         };
         for at in entrances(&at) {
             out.push(Link {
-                floor: floor(at[1])?,
+                floor: floor(at),
                 area: regions.get(&map).and_then(|r| r.at(at)).map(str::to_owned),
                 to_area: to_area.clone(),
                 map: map.clone(),
@@ -224,5 +225,25 @@ mod tests {
             })
             .unwrap();
         assert_eq!(well.floor.as_deref(), Some("B1"));
+    }
+
+    /// Two ways from one map into another each take the floor Link arrives
+    /// on by their own way back in: the Spirit Temple's front door and its
+    /// two hands.
+    #[test]
+    fn each_way_out_takes_the_floor_of_its_own_arrival() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        use crate::known::map;
+        let game = std::path::Path::new(crate::game::DEV_DUMP);
+        let floors = super::super::pins::dungeon_floors(&romfs, game).unwrap();
+        let links = links(&romfs, &floors, &Regions::all(&romfs).unwrap()).unwrap();
+        let out: Vec<Option<&str>> = (links.iter())
+            .filter(|l| l.map == map::SPIRIT_TEMPLE.get())
+            .filter(|l| l.to == map::DESERT_COLOSSUS_ADULT.get())
+            .map(|l| l.floor.as_deref())
+            .collect();
+        assert_eq!(out, [Some("1F"), Some("3F"), Some("3F")]);
     }
 }

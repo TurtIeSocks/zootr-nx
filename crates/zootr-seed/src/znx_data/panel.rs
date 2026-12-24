@@ -13,16 +13,16 @@ use zootr_hook::ui::znx::{
 };
 
 use super::data::{self, hook_flag, label};
+use crate::boss_rewards;
 use crate::dungeon::Dungeon;
 use crate::gamedata::{GameData, got_flag};
 use crate::generate::Spot;
-use crate::gifts::{GIFTS, Gift};
+use crate::gifts::Gift;
 use crate::hints::{self, Hint};
 use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_flag};
 use crate::known::ItemName;
 use crate::packs::Packs;
 use crate::seed_names::SeedNames;
-use crate::settings::DungeonRewards;
 use crate::tracker::Tracker;
 
 /// The area a hint naming no area on the page is given: none.
@@ -53,14 +53,14 @@ pub fn lines(
             Some(g) => match spots.iter().find(|s| s.hash == g.hash()) {
                 // Dealt: whatever the seed put at the boss's check.
                 Some(spot) => (ticks(&tracker, spot.hash), spot.item_name.clone()),
-                None => (vec![bool(&got_flag(g.item))], names.item(g.item)),
+                None => (vec![bool_flag(&got_flag(g.item))], names.item(g.item)),
             },
             None => (vec![], String::new()),
         };
         if !got.is_empty() {
             lines.push((Label::new(REWARD_NAME, i as u32, 1).text().into(), name));
         }
-        let held = |field| -> Vec<Flag> { vec![bool(&dungeon_flag(dungeon.name(), field))] };
+        let held = |field| -> Vec<Flag> { vec![bool_flag(&dungeon_flag(dungeon.name(), field))] };
         let (boss, map) = (dungeon.boss_key(), dungeon.has_map());
         let none = vec![];
         encode_dungeon(
@@ -114,8 +114,7 @@ pub fn lines(
 
 /// The reward gift of `dungeon`, if a boss there gives one.
 fn reward(dungeon: Dungeon) -> Option<&'static Gift> {
-    (GIFTS.iter())
-        .find(|g| g.setting == Some(DungeonRewards::Anywhere.at()) && g.area == dungeon.name())
+    boss_rewards::givers().find(|g| g.area == dungeon.name())
 }
 
 /// A dungeon's small key total and the hashes of the Ints counting those
@@ -130,7 +129,7 @@ fn small_keys(dungeon: Dungeon) -> (u8, [u32; 2]) {
     }
 }
 
-fn bool(name: &str) -> Flag {
+fn bool_flag(name: &str) -> Flag {
     Flag::Bool(murmur3(name))
 }
 
@@ -212,9 +211,9 @@ mod tests {
             .collect();
         // A to Z, the hill then the forest, the one dungeon. Its reward isn't
         // dealt: the medallion's own flag says Link has it.
-        let medal = bool(&got_flag(item::MEDAL_FOREST));
-        let map = bool(&dungeon_flag(forest, IS_GET_MAP));
-        let stone = bool(&hints::read_flag(&hints::names(&romfs).unwrap()[0]));
+        let medal = bool_flag(&got_flag(item::MEDAL_FOREST));
+        let map = bool_flag(&dungeon_flag(forest, IS_GET_MAP));
+        let stone = bool_flag(&hints::read_flag(&hints::names(&romfs).unwrap()[0]));
         assert_eq!(
             panel(&lines, 1, &[medal, map, stone]),
             [
@@ -260,7 +259,7 @@ mod tests {
             .unwrap())
         .into_iter()
         .collect();
-        let stone = bool(&hints::read_flag(&hints::names(&romfs).unwrap()[0]));
+        let stone = bool_flag(&hints::read_flag(&hints::names(&romfs).unwrap()[0]));
         assert_eq!(panel(&lines, 0, &[stone]), [Line::Hint(0)]);
     }
 

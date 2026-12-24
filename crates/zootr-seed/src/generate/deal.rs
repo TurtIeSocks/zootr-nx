@@ -24,7 +24,7 @@ pub const DOOR_TRIES: u32 = 200;
 /// How many of those are rolled blind. A mix blind rolls rarely beat, like
 /// dungeon doors behind a closed Door of Time (`probe entrances` counts
 /// them), places its exits one at a time after that.
-pub(crate) const BLIND_TRIES: u32 = 20;
+const BLIND_TRIES: u32 = 20;
 
 /// A seed dealt: its doors rolled and its checks filled, before its spots
 /// are named or its mod written.
@@ -117,9 +117,11 @@ pub(super) fn deal<'a>(
             let filled = match logic {
                 true => Some(super::frozen::played(
                     romfs,
+                    book,
                     checks,
                     &placements,
                     &new_game,
+                    &held::start(&new_game),
                 )?),
                 false => None,
             };

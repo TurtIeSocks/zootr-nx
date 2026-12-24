@@ -3,6 +3,7 @@
 //! no picture shows, what Follow shows, and where its areas meet.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::Result;
 use clap::Subcommand;
@@ -312,7 +313,7 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
     }
     // The Dev map's bench seed, shuffled as the app shuffles it.
     let config = zootr_services::config::Config::load()?;
-    let book = zootr_logic::rules::Book::load()?;
+    let book = Arc::new(zootr_logic::rules::Book::load()?);
     lap("bench logic", None);
     let bench =
         zootr_seed::generate::bench(romfs, 1, &config.draft.settings, &config.extras(), &book)?;
@@ -342,7 +343,7 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
 
 fn bench(romfs: &Romfs, seed: u64, name: &str) -> Result<()> {
     let config = zootr_services::config::Config::load()?;
-    let book = zootr_logic::rules::Book::load()?;
+    let book = Arc::new(zootr_logic::rules::Book::load()?);
     let bench =
         zootr_seed::generate::bench(romfs, seed, &config.draft.settings, &config.extras(), &book)?;
     let names: std::collections::HashMap<u64, &str> = (bench.spots.iter())

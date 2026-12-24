@@ -13,7 +13,7 @@ use crate::spots::{Door, Spot, u64_text};
 pub struct Written {
     /// GameData edits as `name: old -> new`.
     pub defaults: Vec<String>,
-    /// Placed actors whose drop changed, child and adult copies counted apart.
+    /// Placements changed, child and adult copies counted apart.
     pub actors: usize,
     pub files: usize,
     /// Each stand-in built for one holder, by the holder
@@ -63,7 +63,7 @@ pub struct Report {
     #[serde(with = "u64_text")]
     #[cfg_attr(feature = "specta", specta(type = String))]
     pub seed: u64,
-    /// Sorted by area name, then chest name.
+    /// Sorted by area name, then spot name, then hash.
     pub spots: Vec<Spot>,
     #[serde(flatten)]
     pub written: Written,
@@ -221,7 +221,7 @@ impl Report {
         line.strip_prefix(SEED_LINE)?.trim().parse().ok()
     }
 
-    /// Chests grouped by area, each with what it holds now.
+    /// Checks grouped by area, each with what it holds now.
     pub fn spoiler(&self, icons: &[String]) -> String {
         let width = self.spots.iter().map(|s| s.name().chars().count());
         let width = width.max().unwrap_or(0);
@@ -333,47 +333,18 @@ mod tests {
     use super::*;
     use crate::known::{actor, item};
 
+    /// The fixture's report, with numbers past what JSON keeps.
     fn report() -> Report {
-        Report {
-            seed: u64::MAX,
-            events: vec![],
-            way: vec![],
-            playthrough: vec![],
-            unprovable: vec![],
-            excluded: vec![],
-            unknown_excluded: vec![],
-            start: Default::default(),
-            entrances: vec![],
-            key_rings: vec![],
-            stones: vec![],
-            return_to: vec![],
-            spawns: Default::default(),
-            warps: Default::default(),
-            goals: vec![],
-            spots: vec![Spot {
-                hash: u64::MAX - 1,
-                area: "Area".into(),
-                holder: actor::OBJ_T_BOX_A_02.to_string(),
-                vanilla: "Item_A".into(),
-                item: "Item_B".into(),
-                ..Default::default()
-            }],
-            written: Written {
-                defaults: vec![],
-                actors: 2,
-                files: 3,
-                stand_ins: vec![],
-                release: Release::V111,
-                custom_files: vec![],
-            },
-        }
+        let mut report = crate::generate::fixture::report(u64::MAX);
+        report.spots[0].hash = u64::MAX - 1;
+        report
     }
 
     #[test]
     fn big_numbers_survive_json_as_strings() {
         let json = serde_json::to_value(report()).unwrap();
         assert_eq!(json["seed"], u64::MAX.to_string());
-        assert_eq!(json["files"], 3);
+        assert_eq!(json["files"], 2);
         assert_eq!(serde_json::from_value::<Report>(json).unwrap(), report());
     }
 

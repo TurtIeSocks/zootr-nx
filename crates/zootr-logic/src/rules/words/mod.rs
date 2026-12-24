@@ -3,7 +3,7 @@
 //! one that names an item as the item, any other as its rule.
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use anyhow::Result;
 use oot_api::Ability;
@@ -46,7 +46,7 @@ type Forms = Vec<(Need, String)>;
 
 /// The rule book and one seed's settings, with a name for each item.
 pub struct Words {
-    book: Book,
+    book: Arc<Book>,
     ctx: Ctx,
     /// Each item actor a word or rule names, by its game name.
     labels: HashMap<String, String>,
@@ -60,7 +60,7 @@ pub struct Words {
 }
 
 impl Words {
-    pub fn new(romfs: &Romfs, book: Book, ctx: Ctx) -> Result<Self> {
+    pub fn new(romfs: &Romfs, book: Arc<Book>, ctx: Ctx) -> Result<Self> {
         let mut actors = BTreeSet::new();
         let words = Item::all_held().map(|(item, _)| Expr::Word(format!("item:{item}")));
         let abilities = (book.abilities.keys()).map(|word| Expr::Word(word.clone()));
@@ -757,7 +757,7 @@ mod tests {
         let id = |item: Item| item.held().unwrap().get().to_owned();
         let labels = named.map(|(item, name)| (id(item), name.to_owned()));
         Words {
-            book: Book::from_files(files).unwrap(),
+            book: Arc::new(Book::from_files(files).unwrap()),
             ctx: Ctx::for_checks(),
             labels: labels.into(),
             flags: HashMap::new(),

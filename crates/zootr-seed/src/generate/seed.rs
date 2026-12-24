@@ -49,11 +49,11 @@ pub(super) fn shuffle_from(
     frozen: Option<&Report>,
     run: &Run,
 ) -> Result<Report> {
-    let book = Book::load()?;
+    let book = Book::built_in()?;
     run.step(Step::Checks)?;
     // The checks dealt read no door, so they're dealt before the roll.
     let checks = crate::holders::roster::dealt(romfs, new_game)?;
-    let mut dealt = deal(romfs, &checks, seed, fixed, new_game, frozen, &book, run)?;
+    let mut dealt = deal(romfs, &checks, seed, fixed, new_game, frozen, book, run)?;
     let Spotted {
         new_game,
         names,
@@ -111,7 +111,7 @@ pub(super) fn shuffle_from(
     let mut unprovable = Vec::new();
     let mut excluded = super::exclude::names(&dealt.excluded);
     if let Some((world, filled)) = filled {
-        super::need::worded(romfs, world, new_game, &mut spots)?;
+        super::need::worded(romfs, world, new_game, &mut spots, book)?;
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
         let names = filled.unprovable.iter().filter_map(|c| spot(&c.hash));
         unprovable = names
@@ -449,9 +449,6 @@ fn rounds(world: &World, filled: &fill::Filled, spots: &mut [Spot]) -> Vec<Round
     events
 }
 
-/// The new game `settings` start, with what `extras` adds on top. The
-/// extras' fields and gifts join the presets' own, never replace them. A
-/// random age is rolled from `seed` first, so it forces what its pick does.
 /// A seed's new game from its settings and extras, its starting
 /// inventory settled to the pouch and its quest progress read: what
 /// [`build`] starts from, and the spend sim's replay of a seed
@@ -476,6 +473,9 @@ pub(super) fn settled(
     Ok(new_game)
 }
 
+/// The new game `settings` start, with what `extras` adds on top. The
+/// extras' fields and gifts join the presets' own, never replace them. A
+/// random age is rolled from `seed` first, so it forces what its pick does.
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     // Read before the roll: a random age is a randomizer's, child or adult.
     let randomized = settings::randomized(settings);
@@ -664,14 +664,14 @@ pub(super) fn prepare(
     for name in &excluded.unknown {
         log::warn!("the exclusion list names {name}, which no check is called: dropped");
     }
-    let place = ap.as_ref().map_or(&extras.place, |ap| &ap.fixed);
-    super::exclude::refuse_pins(&excluded, place)?;
     new_game.excluded = excluded.hashes.clone();
-    Ok(Prepared {
+    let prepared = Prepared {
         new_game,
         ap,
         excluded,
-    })
+    };
+    super::exclude::refuse_pins(&prepared.excluded, prepared.place(extras))?;
+    Ok(prepared)
 }
 
 /// The new game seed `seed` was made with, its doors as `known` says
@@ -696,7 +696,7 @@ pub fn known_game(
 /// doesn't know leads nowhere.
 pub(crate) fn world_of(romfs: &Romfs, new_game: &Rolled) -> Result<(World, crate::rules::Words)> {
     let checks = crate::holders::roster::dealt(romfs, new_game)?;
-    let (book, ctx) = (Book::load()?, new_game.ctx());
+    let (book, ctx) = (Book::built_in()?.clone(), new_game.ctx());
     let world = World::build(romfs, &book, &ctx, &checks)?;
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
 }

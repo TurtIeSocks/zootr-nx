@@ -6,7 +6,7 @@ use anyhow::Result;
 use ounce_formats::Fields;
 use ounce_romfs::Romfs;
 
-use crate::checks::{DYNAMIC, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field};
+use crate::checks::{DYNAMIC, GYAML, actors, banc_area, bancs, hash_of, str_field};
 use crate::gifts::GIFTS;
 use crate::known::{FlowName, Name, actor, field, flow, scene};
 use crate::opening;
@@ -212,12 +212,11 @@ pub fn givers(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
     // Every placement by its area and each name it goes by: its actor's,
     // its spot's, and the event it starts or gives.
     let mut named: HashMap<(String, String), Vec<u64>> = HashMap::new();
-    for rel in banc_files(romfs)? {
+    for (rel, doc) in bancs(romfs)? {
         let Some(area) = banc_area(&rel) else {
             continue;
         };
-        let doc = load_banc(romfs, &rel)?;
-        for a in actors(&doc.root)? {
+        for a in actors(&doc?.root)? {
             let Some(hash) = hash_of(a) else {
                 continue;
             };

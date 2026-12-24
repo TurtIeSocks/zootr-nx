@@ -91,7 +91,7 @@ pub fn lands<'a>(
 }
 
 /// The entrance hints of a seed playing `new_game` with `entrances`: none while the setting
-/// is 0 or nothing shuffles. `area_name` is as in [`hintable`].
+/// is 0 or nothing shuffles. `area_name` is an area's name as hints print it.
 pub fn drawn(
     romfs: &Romfs,
     table: &Table,
@@ -112,7 +112,7 @@ pub fn drawn(
 /// The ways of this seed a hint can tell of: moved to another area, between
 /// areas both ages agree on, and the only way named by its two areas.
 /// `area_name` is an area's name as hints print it.
-pub fn hintable(
+fn hintable(
     table: &Table,
     entrances: &Entrances,
     shuffle: &Shuffle,

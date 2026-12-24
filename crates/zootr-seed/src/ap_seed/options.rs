@@ -744,7 +744,7 @@ mod tests {
             .collect();
         assert!(
             unsorted.is_empty(),
-            "the AP world neither offers nor leaves out (ap::LEFT_OUT): {unsorted:?}"
+            "the AP world neither offers nor leaves out (ap_seed::options::LEFT_OUT): {unsorted:?}"
         );
         for (id, why) in super::LEFT_OUT {
             assert!(!super::OPTIONS.contains(id), "{id} is offered and left out");

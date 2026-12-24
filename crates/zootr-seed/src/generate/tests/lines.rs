@@ -14,6 +14,8 @@ use crate::settings::{NewGame, Setting, Words};
 use crate::text::fixture::{fell_back, split};
 use crate::text::{Lines, archives};
 
+use super::write_drops;
+
 fn hammer_at_kokiri() -> HashMap<u64, Drop> {
     HashMap::from([(SCRUBS[0].hash(), Drop::from(item::HAMMER))])
 }
@@ -25,9 +27,20 @@ fn scrub_mod(romfs: &Romfs, drops: &HashMap<u64, Drop>, tag: &str) -> scratch::S
         scrubs: crate::settings::Scrubs::All,
         ..Default::default()
     };
-    let run = crate::progress::Run::silent();
-    crate::generate::write_mod(romfs, &dir, drops, &new_game.into(), &[], &[], &[], &run).unwrap();
+    write_drops(romfs, &dir, drops, new_game);
     dir
+}
+
+/// The US English message archive, by its path.
+fn usen(romfs: &Romfs) -> String {
+    let rels = archives(romfs).unwrap();
+    rels.into_iter().find(|r| r.contains("USen")).unwrap()
+}
+
+/// The messages of `file` in the message archive `data`.
+fn messages(data: &[u8], file: &str) -> Msbt {
+    let sarc = Sarc::new(data).unwrap();
+    Msbt::parse(sarc.get_data(&format!("{file}.msbt")).unwrap()).unwrap()
 }
 
 /// In every language of the mod in `dir`, `lines`' line naming the
@@ -42,9 +55,7 @@ fn hammer_named(romfs: &Romfs, dir: &std::path::Path, lines: &Lines) {
         let vanilla = std::fs::read(romfs.root().join(rel)).unwrap();
         assert_eq!(frame_dict_id(&raw), frame_dict_id(&vanilla), "{rel}");
         let data = romfs.dicts().decompress(rel, &raw).unwrap();
-        let sarc = Sarc::new(&data).unwrap();
-        let path = format!("{}.msbt", lines.file);
-        let msbt = Msbt::parse(sarc.get_data(&path).unwrap()).unwrap();
+        let msbt = messages(&data, lines.file);
         let line = |label: &str| msbt.get(label).unwrap().unwrap();
         let (new, like) = (line(label), line(lines.like.0));
         let ((new_text, new_tags), (old_text, old_tags)) = (split(&new), split(&like));
@@ -96,17 +107,7 @@ fn a_scrub_and_link_the_goron_both_name_what_they_give() {
         scrubs: crate::settings::Scrubs::All,
         ..Default::default()
     };
-    crate::generate::write_mod(
-        &romfs,
-        &dir,
-        &drops,
-        &new_game.into(),
-        &[],
-        &[],
-        &[],
-        &crate::progress::Run::silent(),
-    )
-    .unwrap();
+    write_drops(&romfs, &dir, &drops, new_game);
     let mut lines = crate::gifts::lines(&drops, Default::default());
     lines.push(scrubs::lines(
         &drops,
@@ -114,15 +115,10 @@ fn a_scrub_and_link_the_goron_both_name_what_they_give() {
         Default::default(),
     ));
     assert_eq!(lines.len(), 2);
-    let rel = archives(&romfs)
-        .unwrap()
-        .into_iter()
-        .find(|r| r.contains("USen"));
-    let rel = rel.unwrap();
+    let rel = usen(&romfs);
     let data = crate::game::read_built(&romfs, &dir, &rel);
-    let sarc = Sarc::new(&data).unwrap();
     for l in &lines {
-        let msbt = Msbt::parse(sarc.get_data(&format!("{}.msbt", l.file)).unwrap()).unwrap();
+        let msbt = messages(&data, l.file);
         let line = |label: &str| split(&msbt.get(label).unwrap().unwrap()).0;
         let (new, old) = (line(&l.new[0].0), line(l.like.0));
         assert_ne!(new, old, "{}", l.file);
@@ -142,29 +138,13 @@ fn a_line_naming_bombchus_in_the_plural_names_the_dealt_item() {
         on: Words::of([Setting::Merchants]),
         ..Default::default()
     };
-    crate::generate::write_mod(
-        &romfs,
-        &dir,
-        &drops,
-        &new_game.into(),
-        &[],
-        &[],
-        &[],
-        &crate::progress::Run::silent(),
-    )
-    .unwrap();
+    write_drops(&romfs, &dir, &drops, new_game);
     let lines = crate::gifts::lines(&drops, Default::default());
     let [l] = &lines[..] else {
         panic!("{} lines", lines.len())
     };
-    let rel = archives(&romfs)
-        .unwrap()
-        .into_iter()
-        .find(|r| r.contains("USen"));
-    let rel = rel.unwrap();
-    let data = crate::game::read_built(&romfs, &dir, &rel);
-    let sarc = Sarc::new(&data).unwrap();
-    let msbt = Msbt::parse(sarc.get_data(&format!("{}.msbt", l.file)).unwrap()).unwrap();
+    let rel = usen(&romfs);
+    let msbt = messages(&crate::game::read_built(&romfs, &dir, &rel), l.file);
     let line = |label: &str| split(&msbt.get(label).unwrap().unwrap()).0;
     let (new, old) = (line(&l.new[0].0), line(l.like.0));
     assert!(old.contains("Bombchus"), "{old}");
@@ -185,36 +165,19 @@ fn the_bean_sellers_lines_name_the_dealt_item_in_place() {
         on: Words::of([crate::settings::Beans::Shuffled]),
         ..Default::default()
     };
-    crate::generate::write_mod(
-        &romfs,
-        &dir,
-        &drops,
-        &new_game.into(),
-        &[],
-        &[],
-        &[],
-        &crate::progress::Run::silent(),
-    )
-    .unwrap();
+    write_drops(&romfs, &dir, &drops, new_game);
     let lines = crate::gifts::lines(&drops, Default::default());
     assert_eq!(lines.len(), 3);
-    let rel = archives(&romfs)
-        .unwrap()
-        .into_iter()
-        .find(|r| r.contains("USen"))
-        .unwrap();
-    let msbt = |data: &[u8], file: &str| {
-        let sarc = Sarc::new(data).unwrap();
-        Msbt::parse(sarc.get_data(&format!("{file}.msbt")).unwrap()).unwrap()
-    };
+    let rel = usen(&romfs);
     let (built, vanilla) = (
         crate::game::read_built(&romfs, &dir, &rel),
         romfs.read(&rel).unwrap(),
     );
     for l in &lines {
         assert_eq!(l.new, [(l.like.0.to_owned(), item::HAMMER)]);
-        let line =
-            |data: &[u8], label: &str| split(&msbt(data, l.file).get(label).unwrap().unwrap()).0;
+        let line = |data: &[u8], label: &str| {
+            split(&messages(data, l.file).get(label).unwrap().unwrap()).0
+        };
         let (new, old) = (line(&built, l.like.0), line(&vanilla, l.like.0));
         assert!(old.to_lowercase().contains("magic beans"), "{old}");
         let named =
@@ -234,28 +197,11 @@ fn a_key_copy_at_a_scrub_is_named_by_its_dungeon() {
         keys: crate::settings::DungeonKeys::Singles,
         ..Default::default()
     };
-    crate::generate::write_mod(
-        &romfs,
-        &dir,
-        &drops,
-        &new_game.into(),
-        &[],
-        &[],
-        &[],
-        &crate::progress::Run::silent(),
-    )
-    .unwrap();
+    write_drops(&romfs, &dir, &drops, new_game);
     let lines = scrubs::lines(&drops, crate::settings::Scrubs::All, Default::default());
     let (label, _) = lines.new.iter().find(|(_, i)| **i == copy).unwrap();
-    let rel = archives(&romfs)
-        .unwrap()
-        .into_iter()
-        .find(|r| r.contains("USen"))
-        .unwrap();
-    let data = crate::game::read_built(&romfs, &dir, &rel);
-    let sarc = Sarc::new(&data).unwrap();
-    let path = format!("{}.msbt", lines.file);
-    let msbt = Msbt::parse(sarc.get_data(&path).unwrap()).unwrap();
+    let rel = usen(&romfs);
+    let msbt = messages(&crate::game::read_built(&romfs, &dir, &rel), lines.file);
     let (text, _) = split(&msbt.get(label).unwrap().unwrap());
     // The copy's own name, not the line naming no item.
     assert!(text.contains("Forest Temple"), "{text}");

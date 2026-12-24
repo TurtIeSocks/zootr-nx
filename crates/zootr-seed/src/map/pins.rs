@@ -22,7 +22,7 @@ const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
 const DLC: &str = "AoC1/";
 
 /// Maps with no drawing: the Dream World's rest room, its chests all on one
-/// spot. Their checks pin at each way in instead ([`ways_in`]), and where
+/// spot. Their checks pin at each way in instead (`ways_in`), and where
 /// none is found the map drops their pins, so they list off it.
 pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
 /// Checks standing in a room their area's picture leaves out, by name,
@@ -206,30 +206,28 @@ struct WayIn {
 /// once: the Dream World's beds.
 fn rides_in() -> Result<&'static [WayIn]> {
     static RIDES: OnceLock<Vec<WayIn>> = OnceLock::new();
-    if let Some(r) = RIDES.get() {
-        return Ok(r);
-    }
-    let book = crate::rules::Book::load()?;
-    let read = (book.rides.iter())
-        .filter(|r| LEFT_OUT.contains(&crate::world::plain_map(&r.to)))
-        .filter_map(|r| {
-            Some(WayIn {
-                from: r.from.clone(),
-                leaves: r.leaves.clone()?,
-                to: crate::world::plain_map(&r.to).to_owned(),
+    let book = crate::rules::Book::built_in()?;
+    Ok(RIDES.get_or_init(|| {
+        (book.rides.iter())
+            .filter(|r| LEFT_OUT.contains(&crate::world::plain_map(&r.to)))
+            .filter_map(|r| {
+                Some(WayIn {
+                    from: r.from.clone(),
+                    leaves: r.leaves.clone()?,
+                    to: crate::world::plain_map(&r.to).to_owned(),
+                })
             })
-        })
-        .collect();
-    Ok(RIDES.get_or_init(|| read))
+            .collect()
+    }))
 }
 
 /// Each way into each [`LEFT_OUT`] map, by that map: the map it leaves
 /// from, drawn, and where.
-pub type WaysIn = HashMap<String, Vec<(String, [f32; 3])>>;
+type WaysIn = HashMap<String, Vec<(String, [f32; 3])>>;
 
 /// Each way into a [`LEFT_OUT`] map. A bed into the Dream World stands
 /// beside the spot Link wakes on, which its ride leaves from.
-pub fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
+fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
     let rides = rides_in()?;
     let mut placed = HashMap::new();
     for r in rides {
@@ -306,19 +304,16 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
 /// Every check a seed can shuffle, as the spots a seed's report lists:
 /// for dump tests and probes that pin them all.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
-    let new_game = crate::start_edits::new_game(&crate::settings::every_shuffle())?;
-    Ok(
-        (crate::holders::roster::dealt(romfs, &new_game)?.into_iter())
-            .map(|c| Spot {
-                custom: crate::check_names::of(c.hash)
-                    .unwrap_or_default()
-                    .to_owned(),
-                hash: c.hash,
-                area: c.area,
-                ..Spot::default()
-            })
-            .collect(),
-    )
+    Ok((crate::ledger::every_shuffle_roster(romfs)?.into_iter())
+        .map(|c| Spot {
+            custom: crate::check_names::of(c.hash)
+                .unwrap_or_default()
+                .to_owned(),
+            hash: c.hash,
+            area: c.area,
+            ..Spot::default()
+        })
+        .collect())
 }
 
 /// The floor a check's name says, like `1F` in "Dodongos Cavern 1F Map

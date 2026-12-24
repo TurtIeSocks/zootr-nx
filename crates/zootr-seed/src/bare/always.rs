@@ -151,7 +151,7 @@ mod tests {
             area: "fake-vale".into(),
             check: "Fake Chest".into(),
             hash: 1,
-            eras: BTreeSet::from([Era::Child, Era::Adult]),
+            eras: BTreeSet::from(Era::BOTH),
             parts: BTreeSet::from(["2".into(), "3b".into()]),
         };
         assert_eq!(

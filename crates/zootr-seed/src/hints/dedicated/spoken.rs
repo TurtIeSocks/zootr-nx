@@ -268,7 +268,7 @@ mod tests {
         );
     }
 
-    /// Every English frame, filled with the longest names it can get, keeps
+    /// Every English frame, filled with a long item and a long place, keeps
     /// each page to two lines of [`crate::hints::WIDEST`]: no hint's
     /// sentence runs onto a page of its own.
     #[test]

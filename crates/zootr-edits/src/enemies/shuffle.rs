@@ -33,7 +33,7 @@ pub fn spoiler(dump: &Dump, drawn: &EnemyMap) -> Result<String> {
     if drawn.is_empty() {
         return Ok(String::new());
     }
-    let book = crate::rules::Book::load()?;
+    let book = crate::rules::Book::built_in()?;
     let named = |kind: &str| {
         let words = crate::tools::words(kind);
         words.strip_prefix("Enemy ").unwrap_or(&words).to_owned()

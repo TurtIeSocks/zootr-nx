@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
+use ounce_formats::par_map;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -175,11 +176,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let names = SeedNames::load(romfs, items)?
         .packs(&new_game.packs)?
         .progressive(lines);
-    let at = |c| Placement {
-        check: c,
-        item: *keys::pooled(c),
-    };
-    let mut spots: Vec<Spot> = listed.iter().map(|c| Spot::new(&at(c), &names)).collect();
+    let mut spots: Vec<Spot> = listed.iter().map(|c| pooled_spot(c, &names)).collect();
     places::fill(romfs, &mut spots)?;
     let mut checks: Vec<PlandoCheck> = (spots.iter().zip(needs))
         .map(|(s, needs)| PlandoCheck {
@@ -227,28 +224,23 @@ pub struct PlandoPins {
 pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPins> {
     // Every shuffle on adds the holders a setting reads (pots, Skulltulas),
     // and the vanilla set keeps checks a mode replaces (the fortress keys).
-    let new_game = crate::start_edits::new_game(&crate::settings::every_shuffle())?;
-    let every = (crate::holders::roster::dealt(romfs, &new_game)?)
-        .into_iter()
-        .chain(crate::holders::roster::all(romfs)?);
+    let every = crate::ledger::dealt_and_listed(romfs)?.into_iter();
     let mut seen = BTreeSet::new();
     let unique: Vec<_> = (every.filter(|c| seen.insert(c.hash)))
         .filter(pinnable)
         .collect();
     let names = SeedNames::load(romfs, unique.iter().map(|c| &c.item))?;
-    let mut spots: Vec<Spot> = (unique.iter())
-        .map(|c| {
-            let at = Placement {
-                check: c,
-                item: *keys::pooled(c),
-            };
-            Spot::new(&at, &names)
-        })
-        .collect();
+    let mut spots: Vec<Spot> = unique.iter().map(|c| pooled_spot(c, &names)).collect();
     places::fill(romfs, &mut spots)?;
     let mut pins = pins::pins_on(romfs, floors, &spots)?;
     pins.retain(|p| !LEFT_OUT.contains(&p.map.as_str()));
     Ok(PlandoPins { spots, pins })
+}
+
+/// `c` holding what it gives the pool, as a spot.
+fn pooled_spot(c: &ItemCheck, names: &SeedNames) -> Spot {
+    let item = *keys::pooled(c);
+    Spot::new(&Placement { check: c, item }, names)
 }
 
 /// Whether a plando may pin `c`: not one the maintainer keeps out for good
@@ -330,14 +322,7 @@ fn skipped(
             &crate::start_edits::new_game(&more)?,
         )
     };
-    let each: Vec<Result<Vec<ItemCheck>>> = std::thread::scope(|scope| {
-        let jobs: Vec<_> = (off.iter())
-            .map(|(_, id, value)| scope.spawn(move || dealt_with(*id, value)))
-            .collect();
-        jobs.into_iter()
-            .map(|job| job.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
-            .collect()
-    });
+    let each = par_map(&off, |(_, id, value)| dealt_with(*id, value));
     let mut out = BTreeMap::new();
     for ((word, ..), checks) in off.iter().zip(each) {
         for check in checks? {

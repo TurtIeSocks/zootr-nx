@@ -36,8 +36,9 @@ impl Tally {
 /// Every pause-map area `spots` stand in, with what it holds. A spot
 /// that's `impossible` or `given` is left out. A `kept` spot counts as
 /// holding what it holds, as vanilla locations do in Ship, but is no
-/// reason for an area to be hinted. `areas` is each spot's area ([`area::of_spots`]);
-/// a spot is needed when it's on the Way of the Hero (`Spot.hero`).
+/// reason for an area to be hinted. `areas` is each spot's area
+/// ([`super::area::of_spots`]). A spot is needed when it's on the Way of
+/// the Hero (`Spot.hero`).
 pub fn tallies(spots: &[Spot], areas: &HashMap<u64, String>) -> BTreeMap<String, Tally> {
     let mut out: BTreeMap<String, Tally> = BTreeMap::new();
     for s in spots.iter().filter(|s| !s.impossible && !s.given) {
