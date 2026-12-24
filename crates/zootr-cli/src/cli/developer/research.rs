@@ -242,7 +242,12 @@ pub(super) fn logic_sample(
                 let seen = scope.places(&reached);
                 line.insert(format!("{era}_places"), serde_json::json!(seen));
                 let at: serde_json::Map<String, serde_json::Value> = (reached.checks.iter())
-                    .map(|&h| (h.to_string(), serde_json::json!(scope.holding(h))))
+                    .map(|&h| {
+                        let at: Vec<String> = (scope.holding(h).iter())
+                            .map(|(name, era)| format!("{name} {era}"))
+                            .collect();
+                        (h.to_string(), serde_json::json!(at))
+                    })
                     .collect();
                 line.insert(format!("{era}_at"), serde_json::Value::Object(at));
             }

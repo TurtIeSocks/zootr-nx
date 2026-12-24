@@ -144,7 +144,7 @@ impl<'w> Scope<'w> {
 
     /// The eras whose maps hold the check: a grass tuft in an adult map is
     /// the adult's alone, and no item set makes it the child's.
-    pub fn eras(&self, hash: u64) -> Vec<String> {
+    pub fn eras(&self, hash: u64) -> Vec<Era> {
         Era::BOTH
             .into_iter()
             .filter(|&era| {
@@ -152,7 +152,6 @@ impl<'w> Scope<'w> {
                     l.hash == hash && self.kept[l.place] && self.world.places[l.place].1 == era
                 })
             })
-            .map(|era| era.to_string())
             .collect()
     }
 
@@ -204,11 +203,11 @@ impl<'w> Scope<'w> {
     }
 
     /// The places that hold check `hash`, each with its era.
-    pub fn holding(&self, hash: u64) -> Vec<String> {
+    pub fn holding(&self, hash: u64) -> Vec<(&'w str, Era)> {
         (self.world.locations.iter())
             .filter(|l| l.hash == hash)
             .map(|l| &self.world.places[l.place])
-            .map(|(name, era)| format!("{name} {era}"))
+            .map(|(name, era)| (name.as_str(), *era))
             .collect()
     }
 }
@@ -258,8 +257,14 @@ mod tests {
         );
         // The cow grotto's adult grass and child grass: each in one map.
         let trail = scope(Area::DeathMountainTrail.word()).unwrap();
-        assert_eq!(trail.eras(Check::DMTCowGrottoAdultGrass.hash()), ["adult"]);
-        assert_eq!(trail.eras(Check::DMTCowGrottoChildGrass.hash()), ["child"]);
+        assert_eq!(
+            trail.eras(Check::DMTCowGrottoAdultGrass.hash()),
+            [Era::Adult]
+        );
+        assert_eq!(
+            trail.eras(Check::DMTCowGrottoChildGrass.hash()),
+            [Era::Child]
+        );
         let fortress = scope(Area::GerudoFortress.word()).unwrap();
         assert!(
             fortress.from[Era::Child as usize].is_empty(),
