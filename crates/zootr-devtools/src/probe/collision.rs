@@ -35,7 +35,6 @@ const BOX_TOP: f32 = 0.98;
 /// vertex count and its top's material, widest top first.
 pub fn boxes(romfs: &Romfs, game: &Path) -> Result<()> {
     let filter = Filter::get(romfs)?;
-    let name = |names: &[String], n: u32| names.get(n as usize).cloned().unwrap_or_default();
     let mut found = Vec::new();
     each_mesh(romfs, game, "__Physical.", |piece, m| {
         let Some((lo, hi)) = m.bounds() else {
@@ -61,7 +60,7 @@ pub fn boxes(romfs: &Romfs, game: &Path) -> Result<()> {
         let surface = material.map_or_else(String::new, |mat| {
             format!(
                 "{} {:?}",
-                name(&filter.materials, mat.material),
+                named(&filter.materials, mat.material),
                 filter.tag_names(mat.tags)
             )
         });
@@ -107,15 +106,19 @@ pub fn types(romfs: &Romfs, game: &Path, name: &str) -> Result<()> {
     }
     let filter = Filter::get(romfs)?;
     for (i, mat) in m.materials.iter().enumerate() {
-        let name = |names: &[String], n: u32| names.get(n as usize).cloned().unwrap_or_default();
         println!(
             "material {i}: {} / {}, tags {:?}",
-            name(&filter.materials, mat.material),
-            name(&filter.sub_materials, mat.sub),
+            named(&filter.materials, mat.material),
+            named(&filter.sub_materials, mat.sub),
             filter.tag_names(mat.tags)
         );
     }
     Ok(())
+}
+
+/// The `n`th of the filter's `names`, empty past them.
+fn named(names: &[String], n: u32) -> String {
+    names.get(n as usize).cloned().unwrap_or_default()
 }
 
 /// Hands `f` each `Phive/Shape/Dcc/` mesh in the dump whose path contains
