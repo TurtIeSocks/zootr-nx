@@ -746,9 +746,9 @@ mod tests {
         )));
     }
 
-    /// Gerudo Valley's graph only starts the valley's first-visit pan, once,
-    /// and so does Dodongo's Cavern's: each reads its scene's flag as an
-    /// intro's entrance does, so a skip sets it at new game (#1295).
+    /// Gerudo Valley's graph only starts the valley's first-visit pan, once:
+    /// it reads its scene's flag as an intro's entrance does, so a skip sets
+    /// it at new game (#1295).
     #[test]
     fn a_graph_that_only_starts_its_scene_is_its_once_guard() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -756,15 +756,30 @@ mod tests {
         };
         let catalogue = Catalogue::load(&romfs).unwrap();
         let skips = Skips {
-            areas: BTreeSet::from([Skip::Gerudo, Skip::Dodongo]),
+            areas: BTreeSet::from([Skip::Gerudo]),
             ..Default::default()
         };
         let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
-        for n in [scene::GERUDO_VALLEY_0000, scene::DODONGO_CAVE_0000] {
-            let c = catalogue.get(n).unwrap();
-            assert!(c.map && c.flows.is_empty() && !c.graph, "{n}");
-            assert!(flags.contains(&played_set(n)), "{n}: {flags:?}");
-        }
+        let pan = scene::GERUDO_VALLEY_0000;
+        let c = catalogue.get(pan).unwrap();
+        assert!(c.map && c.flows.is_empty() && !c.graph);
+        assert!(flags.contains(&played_set(pan)), "{flags:?}");
+    }
+
+    /// Dodongo's Cavern's first pan is started by a graph that also runs the
+    /// one breaking the first cracked wall, which stays broken once the pan
+    /// has played. Set at new game, the wall was never there.
+    #[test]
+    fn a_graph_whose_module_breaks_a_wall_isnt_only_a_guard() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let catalogue = Catalogue::load(&romfs).unwrap();
+        let pan = scene::DODONGO_CAVE_0000;
+        assert!(catalogue.get(pan).unwrap().graph);
+        let all = Flows::shared(&romfs).unwrap();
+        let (_, flags) = skip(&romfs, &all, &Skips::every()).unwrap();
+        assert!(!flags.contains(&played_set(pan)), "{flags:?}");
     }
 
     /// The Great Deku Tree's death, on the way out of his dungeon, holds a

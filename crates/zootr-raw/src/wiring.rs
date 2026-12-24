@@ -9,6 +9,7 @@
 
 use std::borrow::Borrow;
 use std::collections::HashMap;
+use std::iter::successors;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
@@ -186,6 +187,7 @@ impl World {
                     .collect();
                 Placed {
                     graph: inst.graph.clone(),
+                    parent: inst.parent.map(|(copy, _)| copy),
                     area: self.bancs[inst.banc].area.clone(),
                     actors,
                 }
@@ -201,6 +203,8 @@ impl World {
 /// One placed copy of a graph.
 pub struct Placed {
     pub graph: String,
+    /// The copy that runs this one as a module, in [`Wiring::placed`].
+    pub parent: Option<usize>,
     /// The Banc folder it's placed in.
     pub area: String,
     /// `(node, placement hash, actor)` for each actor node that names one.
@@ -211,6 +215,14 @@ pub struct Wiring {
     /// Every placed graph, parsed, by name (`X_1234.logic.module`).
     pub graphs: Arc<HashMap<String, Graph>>,
     pub placed: Vec<Placed>,
+}
+
+impl Wiring {
+    /// Each placed copy of `graph`, and of every graph those run.
+    pub fn under<'a>(&'a self, graph: &'a str) -> impl Iterator<Item = &'a Placed> {
+        let parent = |p: &&Placed| p.parent.map(|i| &self.placed[i]);
+        (self.placed.iter()).filter(move |p| successors(Some(*p), parent).any(|p| p.graph == graph))
+    }
 }
 
 /// The romfs path of a graph [`Wiring`] names.

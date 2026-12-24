@@ -238,9 +238,9 @@ impl Catalogue {
 }
 
 /// The cutscenes a logic graph reads the played flag of as "it happened".
-/// A graph whose placements drive only its trigger areas and the
-/// `EventRequestActor`s that start that same scene reads it only to start
-/// it once, as an intro guard does: Gerudo Valley's first-visit pan.
+/// A graph that drives only its trigger areas and the `EventRequestActor`s
+/// that start that same scene, in the graphs it runs too, reads it only to
+/// start it once, as an intro guard does: Gerudo Valley's first-visit pan.
 /// `requests` is what each placed `EventRequestActor` starts.
 fn graphed(romfs: &Romfs, requests: &HashMap<u64, String>) -> Result<BTreeSet<String>> {
     let wiring = crate::gates::wiring(romfs)?;
@@ -253,9 +253,7 @@ fn graphed(romfs: &Romfs, requests: &HashMap<u64, String>) -> Result<BTreeSet<St
             let guard = |(_, hash, gyaml): &(usize, u64, String)| {
                 gyaml == actor::AREA.get() || requests.get(hash) == Some(&scene)
             };
-            let only_starts_it = (wiring.placed.iter())
-                .filter(|p| p.graph == *name)
-                .all(|p| p.actors.iter().all(guard));
+            let only_starts_it = wiring.under(name).all(|p| p.actors.iter().all(guard));
             if !only_starts_it {
                 out.insert(scene);
             }
