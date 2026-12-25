@@ -23,8 +23,6 @@ mod playing;
 mod progress;
 mod scope;
 mod seed;
-#[cfg(test)]
-mod sequences;
 mod slots;
 mod snapshots;
 mod store;

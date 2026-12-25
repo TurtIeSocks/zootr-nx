@@ -21,6 +21,7 @@ mod names;
 mod pictures;
 mod port;
 mod report;
+mod saves;
 mod seeds;
 mod stones;
 mod sweep;

@@ -562,11 +562,11 @@ mod tests {
         line.push('\n');
         let stream = TcpStream::connect(&turn.url).unwrap();
         (&stream).write_all(line.as_bytes()).unwrap();
-        std::thread::sleep(Duration::from_millis(200));
+        std::thread::sleep(Duration::from_millis(100));
         drop(stream);
-        std::thread::sleep(Duration::from_millis(200));
+        std::thread::sleep(Duration::from_millis(100));
         turn.ask(Ask::Free { session }).unwrap();
-        std::thread::sleep(Duration::from_millis(500));
+        std::thread::sleep(Duration::from_millis(200));
         let queue = turn.ask(Ask::Status).unwrap().queue.unwrap();
         assert!(queue.games[0].sweep.is_none(), "a sweep nobody waits on");
     }

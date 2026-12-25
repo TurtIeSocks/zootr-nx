@@ -7,14 +7,17 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::swap::tests::{read, slot};
-use super::{Edit, Kind, Runs};
-use crate::config::tests::target;
-use crate::config::{Config, Target};
-use crate::history::History;
+use zootr_services::config::{Config, Target};
+use zootr_services::history::History;
+use zootr_services::playthroughs::{Edit, Kind, Runs};
 
 /// The targets, each with a folder of its own.
 const TARGETS: [&str; 2] = ["FakeTarget", "FakeTwin"];
+
+/// The text of the slot in save folder `at`, none for no slot.
+fn read(at: &Path) -> Option<String> {
+    std::fs::read_to_string(at.join("slot_00/progress.sav")).ok()
+}
 
 /// A small seeded generator (xorshift), so a failing sequence replays.
 struct Dice(u64);
@@ -48,7 +51,13 @@ impl World {
             let folder = dir.join(name);
             std::fs::create_dir_all(&folder).unwrap();
             std::fs::write(folder.join("option.sav"), "options").unwrap();
-            target(name, folder.to_str())
+            Target {
+                name: name.into(),
+                app: "/a.app".into(),
+                mod_dir: format!("/mods/{name}").into(),
+                save_dir: Some(folder),
+                ..Default::default()
+            }
         });
         World {
             config: Config {
@@ -79,9 +88,11 @@ impl World {
         move |t: &Target| Some(t.name.as_str()) == at
     }
 
+    /// A run, by its place among them: an ID is random, so one picked by
+    /// its ID's place wouldn't be the same when a sequence replays.
     fn pick(&self, dice: &mut Dice) -> Option<String> {
-        let ids: Vec<_> = self.newest.keys().cloned().collect();
-        (!ids.is_empty()).then(|| ids[dice.roll(ids.len())].clone())
+        let mut rows = self.runs.rows(&self.history);
+        (!rows.is_empty()).then(|| rows.swap_remove(dice.roll(rows.len())).run.id)
     }
 
     /// One step, chosen by `dice`.
@@ -117,7 +128,9 @@ impl World {
             (2 | 3, Some((id, at))) => {
                 let text = format!("{id} save {n}");
                 self.log.push(format!("play {id}: {text}"));
-                slot(&self.folder(at), &text);
+                let slot = self.folder(at).join("slot_00");
+                std::fs::create_dir_all(&slot).unwrap();
+                std::fs::write(slot.join("progress.sav"), &text).unwrap();
                 self.newest.insert(id, Some(text));
             }
             (4, Some((id, at))) => {
@@ -217,7 +230,7 @@ impl World {
 #[test]
 fn no_sequence_of_plays_swaps_and_rerolls_loses_a_save() {
     for seed in 1..=100u64 {
-        let dir = scratch::dir(&format!("zootr-sequences-{seed}"));
+        let dir = scratch::dir(&format!("suite-saves-{seed}"));
         let mut world = World::new(&dir);
         let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
         for _ in 0..60 {
