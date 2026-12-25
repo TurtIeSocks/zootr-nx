@@ -390,6 +390,7 @@ mod tests {
             started: Default::default(),
             added: vec![],
             traded: vec![],
+            junk: vec![],
             kept: vec![],
         }
     }

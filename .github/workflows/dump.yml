@@ -5,8 +5,7 @@ name: Dump tests
 # only the name guards there (ci.yml).
 #
 # Every night the nightly release asks for the sweep instead (nightly.yml,
-# a dispatch with `sweep`): every test, then the tests too slow for every
-# merge. A red sweep publishes no nightly.
+# a dispatch with `sweep`): every test. A red sweep publishes no nightly.
 #
 # A red run stops early (dump-suite.sh): a shard skips its passes after a
 # red one, and stops once the other shard's job has failed, which it reads
@@ -38,7 +37,7 @@ on:
   workflow_dispatch:
     inputs:
       sweep:
-        description: The sweep (every test, then the slow tier) in place of a merge's chain
+        description: The sweep (every test) in place of a merge's chain
         type: boolean
         default: false
 
@@ -228,11 +227,9 @@ jobs:
         run: .github/scripts/dump-suite.sh ${MODE:+"$MODE"} "$SHARD"
 
   # The sweep, alone in its run: every test (a merge's run leaves the slow
-  # ones whose module didn't change), timed for the merges after it, then
-  # the tests too slow for every merge: each pair of options against the
-  # seeds table. The nightly release starts it and publishes only when it
-  # passes. A night with nothing new starts none: main's tree didn't
-  # change.
+  # ones whose module didn't change), timed for the merges after it. The
+  # nightly release starts it and publishes only when it passes. A night
+  # with nothing new starts none: main's tree didn't change.
   # In the same two shards as the suite.
   sweep:
     name: Sweep (zootr)

@@ -622,25 +622,6 @@
           "when": {
             "setting": "npc-gifts"
           }
-        }
-      ],
-      "count": 0,
-      "item": "Blue Rupee (5)",
-      "trappable": true
-    },
-    {
-      "adds": [
-        {
-          "count": 20,
-          "when": {
-            "setting": "maps-compasses=start"
-          }
-        },
-        {
-          "count": 38,
-          "when": {
-            "setting": "fishsanity"
-          }
         },
         {
           "count": 1,
@@ -666,6 +647,25 @@
                 "setting": "npc-gifts"
               }
             ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Blue Rupee (5)",
+      "trappable": true
+    },
+    {
+      "adds": [
+        {
+          "count": 20,
+          "when": {
+            "setting": "maps-compasses=start"
+          }
+        },
+        {
+          "count": 38,
+          "when": {
+            "setting": "fishsanity"
           }
         }
       ],
@@ -4582,6 +4582,86 @@
           "when": {
             "setting": "pots"
           }
+        },
+        {
+          "count": 8,
+          "when": {
+            "setting": "cows"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -4,
+          "when": {
+            "all": [
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=singles"
+              }
+            ]
+          }
+        },
+        {
+          "count": 3,
+          "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=fast"
+              },
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=singles"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=freed"
+              },
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=freed"
+              },
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=singles"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -4806,9 +4886,29 @@
           }
         },
         {
-          "count": 8,
+          "count": 1,
           "when": {
-            "setting": "cows"
+            "all": [
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=singles"
+              }
+            ]
           }
         },
         {
@@ -5303,6 +5403,22 @@
           }
         },
         {
+          "count": -3,
+          "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=fast"
+              },
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=singles"
+              }
+            ]
+          }
+        },
+        {
           "count": -4,
           "when": {
             "all": [
@@ -5324,6 +5440,38 @@
               },
               {
                 "setting": "fortress-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=freed"
+              },
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -4,
+          "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=freed"
+              },
+              {
+                "setting": "cows"
+              },
+              {
+                "setting": "fortress-keys=singles"
               }
             ]
           }

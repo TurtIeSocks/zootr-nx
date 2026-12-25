@@ -11,9 +11,9 @@ name: Nightly
 # That leaves latest.json valid: tauri-action writes each URL by asset id,
 # not by tag.
 #
-# Beside the build, the dump runner sweeps main: every dump test, then the
-# slow tier (dump.yml). Publishing needs both, so a nightly never goes out
-# over a red test.
+# Beside the build, the dump runner sweeps main: every dump test
+# (dump.yml). Publishing needs both, so a nightly never goes out over a red
+# test.
 
 on:
   schedule:

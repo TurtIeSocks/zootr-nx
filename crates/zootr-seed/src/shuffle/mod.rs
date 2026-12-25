@@ -99,6 +99,9 @@ pub struct Deal<'a> {
     /// What settings add to the pool (`pool::added`), at the
     /// level the pool holds each.
     pub added: Vec<ItemName>,
+    /// The rupees `added` could take. One a later step deals isn't here,
+    /// like a bottle's past the pouch's five.
+    pub junk: Vec<ItemName>,
     /// Each of `added` with the rupee it took. One that finds none
     /// refuses the deal.
     pub traded: Vec<(ItemName, ItemName)>,
@@ -134,6 +137,9 @@ pub fn deal_keeping<'a>(
     d.pin_story(&mut placed)?;
     let (kept, free, mut pool) = d.pool(&placed)?;
     let (added, owned) = d.added(&placed);
+    let junk = (pool.items.iter().copied())
+        .filter(|i| pool::JUNK.contains(&i))
+        .collect();
     let traded = pool::swap_in(&mut pool.items, &added)?;
     let unshuffled = new_game.vanilla.then_some(&free).into_iter().flatten();
     let kept_at = kept.iter().chain(unshuffled).map(|c| c.hash).collect();
@@ -144,6 +150,7 @@ pub fn deal_keeping<'a>(
         items,
         started,
         added,
+        junk,
         traded,
         kept: kept_at,
     })

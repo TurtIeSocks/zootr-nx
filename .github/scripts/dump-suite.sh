@@ -7,7 +7,7 @@
 #
 #   dump-suite.sh SHARD        after every merge: the tests this merge owes
 #   dump-suite.sh sweep SHARD  every night, for the nightly release: every
-#                              test, then the slow tier
+#                              test
 #
 # SHARD is half the tests, each its own job, so the two run at once on
 # the two dump boxes: `zootr`, up to `zootr-services`, or `live`, the
@@ -47,9 +47,6 @@ case $shard in
     exit 2
     ;;
 esac
-# The slow tier's tests, by the last part of their names, all in
-# `zootr-ap`. Each returns at once without ZOOTR_NIGHTLY.
-slow=(each_pair_of_options_keeps_its_seeds_rows)
 # Each test's seconds at the shard's last sweep on this box: package,
 # test, seconds.
 times=/cache/test-times-$shard.tsv
@@ -418,7 +415,7 @@ lib() {
   # libtest takes the flag only with RUSTC_BOOTSTRAP set. One that refuses
   # it runs untimed, and the last times stand.
   timed=()
-  if [ -n "$timing" ] && [ -z "${ZOOTR_NIGHTLY:-}" ] &&
+  if [ -n "$timing" ] &&
     RUSTC_BOOTSTRAP=1 "$bin" -Z unstable-options --report-time --list > /dev/null 2>&1; then
     timed=(-Z unstable-options --report-time)
   fi
@@ -520,11 +517,5 @@ if [ "$mode" = sweep ]; then
       red=1
     done
   done
-fi
-if [ "$mode" = sweep ] && [ "$shard" = zootr ]; then
-  export ZOOTR_NIGHTLY=1
-  lib zootr-ap
-  mapfile -t picked < <(grep -E "::($(IFS='|' && echo "${slow[*]}"))$" <<< "$tests")
-  pass "the slow tier" "${picked[@]}"
 fi
 finish

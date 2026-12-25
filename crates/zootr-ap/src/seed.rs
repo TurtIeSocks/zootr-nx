@@ -19,7 +19,8 @@ use zootr_ids::settings::{
     def, value_word,
 };
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
-use zootr_logic::logic::{Data, Got, Play, World, held};
+use zootr_logic::holders::gifts;
+use zootr_logic::logic::{Data, Got, Location, Play, World, held};
 use zootr_logic::rules::{Book, Ctx, Have};
 
 /// What Link reaches holding everything. The rest never happens, so the
@@ -55,6 +56,8 @@ pub(super) struct Seed {
     pub dealt: Dealt,
     pub start: Have,
     pub world: World,
+    /// Where the gifts these settings don't deal would be.
+    pub undealt: Vec<Location>,
     /// The items of the deal's pool, before and after its trade, a trap
     /// may take (`ice_traps::junk`).
     pub trappable: BTreeSet<ItemName>,
@@ -114,7 +117,6 @@ impl<'a> Dump<'a> {
 }
 
 impl<'a> Dump<'a> {
-    #[cfg(test)]
     pub fn romfs(&self) -> &'a Romfs {
         self.romfs
     }
@@ -181,8 +183,13 @@ impl Seed {
             landing: dump.spawns.starts().to_vec(),
             ..Ctx::new(new_game, &doors)
         };
+        let here: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
+        let gifts = (dump.all.iter()).filter(|c| gifts::of(c).is_some());
+        let undealt: Vec<ItemCheck> = (gifts.filter(|c| !here.contains(&c.hash)))
+            .cloned()
+            .collect();
         let mut data = dump.data.only(checks);
-        let world = World::from_data(&mut data, &dump.book, &ctx, checks)?;
+        let (world, undealt) = World::and_undealt(&mut data, &dump.book, &ctx, checks, &undealt)?;
         let start = held::start(new_game);
         let needed = world.items();
         // Before the trade too: the export labels the untraded pool, and a
@@ -194,18 +201,18 @@ impl Seed {
             dealt,
             start,
             world,
+            undealt,
             trappable,
         })
     }
 
     /// How many traps the app's seed puts in the pool, as its own swap
     /// counts them.
-    #[cfg(test)]
-    pub fn traps(&self, romfs: &Romfs) -> usize {
+    pub fn traps(&self, romfs: &Romfs) -> Result<usize> {
         let mut items = self.dealt.pool.clone();
         let (needed, how) = (self.world.items(), self.dealt.new_game.ice_traps);
-        ice_traps::swap(romfs, &mut items, &needed, how, 0).unwrap();
-        items.iter().filter(|i| ice_traps::is_trap(i)).count()
+        ice_traps::swap(romfs, &mut items, &needed, how, 0)?;
+        Ok(items.iter().filter(|i| ice_traps::is_trap(i)).count())
     }
 
     /// What Link reaches holding `have`, kept checks giving theirs.
@@ -510,6 +517,59 @@ pub(super) fn paired() -> Result<Vec<Settings>> {
     Ok(out)
 }
 
+/// Mixes of every option at once, in which each value of each meets each
+/// value of every other: what no option's own seed shows is two of them
+/// changing one row. Greedy, so about as many as the two longest options
+/// have pairs.
+pub(super) fn mixes() -> Result<Vec<Settings>> {
+    let domains = domains()?;
+    let sizes: Vec<usize> = domains.iter().map(|d| d.values.len()).collect();
+    let mixes = cover(&sizes).into_iter().map(|row| {
+        let mut mix = base();
+        for (d, v) in domains.iter().zip(row) {
+            mix.set(d.id, d.values[v].clone());
+        }
+        mix
+    });
+    Ok(mixes.collect())
+}
+
+/// Rows with a value below each of `sizes`, in which every two columns
+/// hold every pair of their values. Each row starts from the first pair no
+/// row holds yet, and each other column takes the value that adds the most
+/// pairs, the lowest of a tie: the same rows each run.
+fn cover(sizes: &[usize]) -> Vec<Vec<usize>> {
+    // Each pair as its columns and their values, the lower column first.
+    let pair = |(i, a): (usize, usize), (j, b): (usize, usize)| match i < j {
+        true => (i, j, a, b),
+        false => (j, i, b, a),
+    };
+    let mut left = BTreeSet::new();
+    for (j, &many) in sizes.iter().enumerate() {
+        for (i, &few) in sizes[..j].iter().enumerate() {
+            left.extend((0..few).flat_map(|a| (0..many).map(move |b| (i, j, a, b))));
+        }
+    }
+    let mut rows = Vec::new();
+    while let Some(&(i, j, a, b)) = left.first() {
+        let mut row = vec![(i, a), (j, b)];
+        for at in (0..sizes.len()).filter(|&at| at != i && at != j) {
+            let new = |v: usize, held: &(usize, usize)| left.contains(&pair(*held, (at, v)));
+            let gain = |&v: &usize| row.iter().filter(|held| new(v, held)).count();
+            let best = (0..sizes[at]).rev().max_by_key(gain);
+            row.extend(best.map(|v| (at, v)));
+        }
+        for (n, &one) in row.iter().enumerate() {
+            for &other in &row[n + 1..] {
+                left.remove(&pair(one, other));
+            }
+        }
+        row.sort_unstable();
+        rows.push(row.into_iter().map(|(_, v)| v).collect());
+    }
+    rows
+}
+
 /// The setting words of the exposed options, which rules can read: each
 /// toggle's id and its `on` and `off`, each choice's offered options, and
 /// the on words of each preset that follows one.
@@ -581,6 +641,25 @@ mod tests {
                 cases.len()
             );
         }
+    }
+
+    #[test]
+    fn a_cover_holds_every_pair_of_values_in_few_rows() {
+        let sizes = [2, 5, 3, 2, 4];
+        let rows = cover(&sizes);
+        for (j, &many) in sizes.iter().enumerate() {
+            for (i, &few) in sizes[..j].iter().enumerate() {
+                let held: BTreeSet<_> = rows.iter().map(|r| (r[i], r[j])).collect();
+                assert_eq!(held.len(), few * many, "columns {i} and {j}");
+            }
+        }
+        assert!(
+            rows.iter()
+                .flatten()
+                .zip(sizes.iter().cycle())
+                .all(|(v, n)| v < n)
+        );
+        assert!(rows.len() < 30, "{} rows", rows.len());
     }
 
     /// The world reads each option's own value, so none may be on through a

@@ -279,6 +279,19 @@ mod tests {
         }
     }
 
+    /// Archipelago's world trades the rupees `junk` names, so one the deal
+    /// makes after its own trade isn't there.
+    #[test]
+    fn a_cow_s_rupee_comes_too_late_for_an_added_item() {
+        needs_names!();
+        let mut checks = bottle_checks();
+        checks.push(chest(20, item::T_BOX_RUPEE_RED));
+        let none = Fixed::new();
+        let dealt = deal(&checks, &none, &game(false, &[])).unwrap();
+        assert!(dealt.items.contains(bottles::COW));
+        assert_eq!(dealt.junk, [*item::T_BOX_RUPEE_RED]);
+    }
+
     #[test]
     fn plando_bottles_past_the_room_are_refused() {
         needs_names!();

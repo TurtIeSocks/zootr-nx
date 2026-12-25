@@ -19,9 +19,10 @@ use ounce_romfs::Romfs;
 use serde_json::{Value, json};
 
 use super::deal::{Dealt, base};
+use super::golden::{self, Sheet};
 use super::rule::{self, Rules, Spot, all, any};
 use super::seed::{
-    Dump, Everything, Seed, domains, door_cases, every_door, open, paired, values, variants,
+    Dump, Everything, Seed, domains, door_cases, every_door, mixes, open, paired, values, variants,
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
@@ -74,10 +75,15 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let settings: Vec<Settings> = std::iter::once(base.clone())
         .chain(variants.iter().map(Variant::settings))
         .collect();
+    let mixes = mixes()?;
     // Only what each reaches is kept: a seed is large, so each drops as
     // soon as it's read. The golden builds them again below. The seed
-    // that moves every door reaches what a door the world rolls might.
-    let reached: Vec<Settings> = settings.iter().cloned().chain([every_door()]).collect();
+    // that moves every door reaches what a door the world rolls might,
+    // and the mixes what only options together open: the child's silver
+    // rocks take Rocks and his gauntlets both.
+    let reached: Vec<Settings> = (settings.iter().chain(&mixes).cloned())
+        .chain([every_door()])
+        .collect();
     let reach = Everything::union(
         par_map(&reached, |s| {
             Ok(Seed::build_in(&dump, s, &Default::default())?.everything())
@@ -211,7 +217,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
                 .map(Variant::settings),
         )
         .chain(door_cases())
-        .map(|s| super::ap_forced(&s))
+        .map(|s| played(&s))
         .collect();
     // It pairs Progressive Items on with each other case's options too:
     // the base holds it off, and so would every case but the joint
@@ -222,27 +228,42 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .map(&on)
         .filter(|t| !checked.contains(t))
         .collect();
+    // Then mixes of them all, marked: the world's tests build a class for
+    // each joint group's combination the other cases hold.
+    let mixes: Vec<Settings> = mixes.iter().map(played).collect();
+    let mixed = checked.len() + twins.len();
     // Each case's rows as its seed is built, so no more than a core's worth
     // of seeds is ever held.
-    let cases: Vec<(usize, &Settings)> = checked.iter().chain(&twins).enumerate().collect();
-    let item_ids = (items.iter())
-        .filter_map(|i| Some((i["name"].as_str()?, i["id"].as_u64()?)))
+    let cases: Vec<(usize, &Settings)> = (checked.iter().chain(&twins).chain(&mixes))
+        .enumerate()
         .collect();
+    let sheet = Sheet {
+        dump: &dump,
+        ids: &ids,
+        item_ids: (items.iter())
+            .filter_map(|i| Some((i["name"].as_str()?, i["id"].as_u64()?)))
+            .collect(),
+        slots: &slots,
+    };
     // The app's fill and the world roll the starts again until they beat
     // the seed with room to begin, and a case's seed does too: past its
     // first try, each takes a seed no other case's first try does.
-    let golden = par_map(&cases, |&(n, s)| {
-        for k in 0..super::golden::TRIES {
+    let golden_cases = par_map(&cases, |&(n, s)| {
+        for k in 0..golden::TRIES {
             let seed = (n + k * cases.len()) as u64;
-            let (seed, rolled) = Seed::rolled_in(&dump, s, seed)?;
-            let case = super::golden::case(n, s, &seed, &rolled, &ids, &item_ids, &slots)?;
-            if rolled.spawns.is_none() || super::golden::playable(&case) {
+            let (seed, rolled) =
+                Seed::rolled_in(&dump, s, seed).with_context(|| format!("case {n}"))?;
+            let mut case = sheet.case(n, s, &seed, &rolled)?;
+            if n >= mixed {
+                case["mixed"] = true.into();
+            }
+            if rolled.spawns.is_none() || golden::playable(&case) {
                 return Ok(case);
             }
         }
         bail!(
             "case {n}: no starts beat its seed in {} tries",
-            super::golden::TRIES
+            golden::TRIES
         )
     })
     .into_iter()
@@ -256,13 +277,21 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         pretty(&pool::pool_json(pool, &levels, &kept, &names)?)?,
     );
     out.insert("options.json", pretty(&options::options())?);
-    out.insert("golden.json", super::golden::write(&golden)?);
+    out.insert("golden.json", golden::write(&golden_cases)?);
     out.insert("ids.json", pretty(&serde_json::to_value(&ids)?)?);
     laps.lap("text");
     // Dropping the variants' seeds is most of a second of frees. A thread
     // of its own does it, so the caller has its files without the wait.
     std::thread::spawn(move || drop(built));
     Ok(out)
+}
+
+/// `settings` as a slot's seed plays them: with the presets that follow an
+/// option, then what the world's picks force over them.
+fn played(settings: &Settings) -> Settings {
+    let mut out = settings.clone();
+    super::follow(&mut out);
+    super::ap_forced(&out)
 }
 
 /// Set to have the export write each phase's seconds to stderr.
@@ -528,10 +557,10 @@ fn rewards(names: &Namer) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use std::sync::OnceLock;
+
     use zootr_ids::settings::At;
 
     use super::*;
-    use crate::when::{count, holds};
 
     /// The export of the committed ids, made once for every test.
     fn exported(romfs: &Romfs) -> &'static BTreeMap<&'static str, String> {
@@ -540,189 +569,6 @@ mod tests {
             let ids = std::fs::read_to_string(super::super::data_dir().join("ids.json")).unwrap();
             export(romfs, &ids).unwrap()
         })
-    }
-
-    /// The export's world, expanded, and its pool, read once for every case.
-    fn read(romfs: &Romfs) -> &'static (Value, Value) {
-        static READ: OnceLock<(Value, Value)> = OnceLock::new();
-        READ.get_or_init(|| {
-            let files = exported(romfs);
-            let world = shrink::expand(&serde_json::from_str(&files["world.json"]).unwrap());
-            (world, serde_json::from_str(&files["pool.json"]).unwrap())
-        })
-    }
-
-    /// The export's rows kept for `settings` against a seed built with
-    /// them: the same checks, events and pool, and one item a check.
-    fn rows_match(dump: &Dump, settings: &Settings) -> std::result::Result<(), String> {
-        let romfs = dump.romfs();
-        let (world, pool) = read(romfs);
-        // Every offered option's value, as the world reads them.
-        let mut options = Settings::new();
-        for d in domains().unwrap() {
-            let value = settings.get(d.id).unwrap_or(&d.values[0]).clone();
-            options.set(d.id, value);
-        }
-        let kept = |r: &&Value| r.get("when").is_none_or(|w| holds(w, &options));
-        let rows = |key: &str| -> Vec<&Value> {
-            world[key].as_array().unwrap().iter().filter(kept).collect()
-        };
-        let seed = Seed::build_in(dump, settings, &Default::default()).unwrap();
-        let mut want = BTreeSet::new();
-        let mut events = BTreeSet::new();
-        for l in &seed.world.locations {
-            match () {
-                _ if seed.dealt.free.contains(&l.hash) => want.insert(l.hash.to_string()),
-                _ if seed.dealt.kept.contains_key(&l.hash) => events.insert(vanilla(l.hash)),
-                _ => false,
-            };
-        }
-        let got: BTreeSet<String> = rows("checks")
-            .iter()
-            .map(|c| c["hash"].as_str().unwrap().to_owned())
-            .collect();
-        let mut wrong = Vec::new();
-        if got != want {
-            let extra: Vec<_> = got.difference(&want).collect();
-            let missing: Vec<_> = want.difference(&got).collect();
-            wrong.push(format!("checks: extra {extra:?}, missing {missing:?}"));
-        }
-        // Every event the seed has is a row; the export leaves out what no
-        // seed reaches.
-        let names: BTreeSet<String> = rows("events")
-            .iter()
-            .map(|e| e["name"].as_str().unwrap().to_owned())
-            .collect();
-        events.extend(seed.world.sources.iter().map(|s| s.name.clone()));
-        let stray: Vec<_> = names
-            .iter()
-            .filter(|n| *n != VICTORY && !events.contains(*n))
-            .collect();
-        if !stray.is_empty() {
-            wrong.push(format!("events the seed hasn't: {stray:?}"));
-        }
-        let mut want_pool: BTreeMap<String, u64> = BTreeMap::new();
-        for a in &seed.dealt.pool {
-            let new_game = &seed.dealt.new_game;
-            let name = names::dealt(
-                a,
-                new_game.on.has(Setting::ProgressiveItems),
-                &zootr_logic::keys::KeyModes::of(new_game),
-            )
-            .unwrap();
-            *want_pool.entry(name.to_owned()).or_default() += 1;
-        }
-        // Each row with its count read as the sum it is.
-        let held: Vec<Value> = (pool["rows"].as_array().unwrap().iter())
-            .map(|r| {
-                let mut r = r.clone();
-                r["count"] = count(&r, &options).into();
-                r
-            })
-            .filter(|r| r["count"] != 0)
-            .collect();
-        let held: Vec<&Value> = held.iter().collect();
-        let junk: Vec<&str> = (pool["junk"].as_array().unwrap().iter())
-            .map(|j| j.as_str().unwrap())
-            .collect();
-        let (mut got_pool, trappable) = traded(&held, &junk);
-        if seed.dealt.new_game.on.has(Setting::ProgressiveItems) {
-            got_pool = lined(got_pool, &pool["levels"]);
-        }
-        // The world's traps, from the share the export writes for the
-        // seed's Ice Traps.
-        let value = options
-            .get(Setting::IceTraps)
-            .and_then(Value::as_str)
-            .unwrap_or("off");
-        let share = &pool["shares"][value];
-        let (n, d) = (share[0].as_u64().unwrap(), share[1].as_u64().unwrap());
-        let traps = (trappable * n).div_ceil(d);
-        let want = seed.traps(romfs) as u64;
-        if traps != want {
-            wrong.push(format!("{traps} traps, the app's seed {want}"));
-        }
-        if got_pool != want_pool {
-            let keys: BTreeSet<&String> = got_pool.keys().chain(want_pool.keys()).collect();
-            let off: Vec<_> = (keys.into_iter())
-                .filter(|k| got_pool.get(*k) != want_pool.get(*k))
-                .map(|k| format!("{k}: {:?} != {:?}", got_pool.get(k), want_pool.get(k)))
-                .collect();
-            wrong.push(format!("pool (rows != seed): {}", off.join(", ")));
-        }
-        if got_pool.values().sum::<u64>() != got.len() as u64 {
-            wrong.push(format!(
-                "{} items for {} checks",
-                got_pool.values().sum::<u64>(),
-                got.len()
-            ));
-        }
-        match wrong.is_empty() {
-            true => Ok(()),
-            false => Err(wrong.join("; ")),
-        }
-    }
-
-    /// The pool `rows` hold, each added item traded in for the cheapest
-    /// of `junk` left among the rows the trade may take, as the world does
-    /// it.
-    /// And how many items a trap may take are left after the trade.
-    fn traded(rows: &[&Value], junk: &[&str]) -> (BTreeMap<String, u64>, u64) {
-        let mut pool: BTreeMap<String, u64> = BTreeMap::new();
-        let mut takeable: BTreeMap<&str, u64> = BTreeMap::new();
-        let mut trappable = 0;
-        let mut trappable_junk = BTreeSet::new();
-        let mut added = Vec::new();
-        for r in rows {
-            let (item, count) = (r["item"].as_str().unwrap(), r["count"].as_u64().unwrap());
-            match r.get("added").is_some() {
-                true => added.extend((0..count).map(|_| item)),
-                false => *pool.entry(item.to_owned()).or_default() += count,
-            }
-            if r.get("junk").is_some() {
-                *takeable.entry(item).or_default() += count;
-            }
-            if r.get("trappable").is_some() {
-                trappable += count;
-                if r.get("junk").is_some() {
-                    trappable_junk.insert(item);
-                }
-            }
-        }
-        for item in added {
-            let rupee = junk
-                .iter()
-                .find(|j| takeable.get(**j).is_some_and(|n| *n > 0));
-            if let Some(rupee) = rupee {
-                *takeable.get_mut(*rupee).unwrap() -= 1;
-                *pool.get_mut(*rupee).unwrap() -= 1;
-                trappable -= u64::from(trappable_junk.contains(rupee));
-                *pool.entry(item.to_owned()).or_default() += 1;
-            }
-        }
-        pool.retain(|_, n| *n > 0);
-        (pool, trappable)
-    }
-
-    /// `pool` with each line's levels named by the line, as the world
-    /// names them with progressive items on.
-    fn lined(pool: BTreeMap<String, u64>, levels: &Value) -> BTreeMap<String, u64> {
-        let line = |item: &str| {
-            let mut lines = levels.as_object().unwrap().iter();
-            let found = lines.find(|(_, levels)| {
-                levels
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .any(|l| l["names"][0] == item)
-            });
-            found.map(|(line, _)| line.clone())
-        };
-        let mut out = BTreeMap::new();
-        for (item, n) in pool {
-            *out.entry(line(&item).unwrap_or(item)).or_default() += n;
-        }
-        out
     }
 
     /// A renamed item would drop out of the list without a word. One a rule
@@ -736,90 +582,6 @@ mod tests {
             let class = item.and_then(|i| i["class"].as_str());
             assert!(matches!(class, Some("useful" | "progression")), "{name}");
         }
-    }
-
-    /// Each case's seed fills on its own, so the cases run in parallel.
-    fn assert_rows_match(romfs: &Romfs, cases: impl IntoIterator<Item = Settings>) {
-        let cases: Vec<Settings> = cases.into_iter().collect();
-        // Made before the cases take the threads: `par_map` asks for its
-        // helpers once, and gets none while the export holds them.
-        read(romfs);
-        // One read of the game for every case: each case's seed is large
-        // enough, and a core's worth build at once.
-        let dump = Dump::new(romfs).unwrap();
-        let wrong: Vec<String> = par_map(&cases, |settings| {
-            rows_match(&dump, settings).err().map(|e| {
-                let mine: Vec<_> = (settings.known())
-                    .filter(|(id, v)| base().get(*id) != Some(v))
-                    .collect();
-                format!("{mine:?}: {e}")
-            })
-        })
-        .into_iter()
-        .flatten()
-        .collect();
-        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    }
-
-    #[test]
-    fn each_variant_keeps_its_own_seeds_rows() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let variants = variants().unwrap();
-        let cases = std::iter::once(base()).chain(variants.iter().map(Variant::settings));
-        assert_rows_match(&romfs, cases);
-    }
-
-    /// Every option at its last value at once: the rows add up across
-    /// options no variant combines.
-    #[test]
-    fn every_option_at_once_keeps_its_seeds_rows() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let mut settings = base();
-        for d in domains().unwrap() {
-            settings.set(d.id, d.values.last().unwrap().clone());
-        }
-        // And with progressive items the other way, whose names each
-        // option's rows hold in one form.
-        let mut flipped = settings.clone();
-        let on = settings
-            .get(Setting::ProgressiveItems)
-            .and_then(Value::as_bool)
-            == Some(true);
-        flipped.set(Setting::ProgressiveItems, Value::Bool(!on));
-        assert_rows_match(&romfs, [settings, flipped]);
-    }
-
-    /// Each pair of options at each pair of other values. About 2,900 CPU
-    /// seconds and growing with the square of the options, so it runs once
-    /// a day, in the dump runner's slow tier (`dump-suite.sh sweep`). Run
-    /// it locally with `ZOOTR_NIGHTLY=1`.
-    #[test]
-    fn each_pair_of_options_keeps_its_seeds_rows() {
-        if std::env::var_os("ZOOTR_NIGHTLY").is_none() {
-            return;
-        }
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let domains = domains().unwrap();
-        let mut cases = Vec::new();
-        for (i, a) in domains.iter().enumerate() {
-            for b in &domains[i + 1..] {
-                for va in &a.values[1..] {
-                    for vb in &b.values[1..] {
-                        let mut s = base();
-                        s.set(a.id, va.clone());
-                        s.set(b.id, vb.clone());
-                        cases.push(s);
-                    }
-                }
-            }
-        }
-        assert_rows_match(&romfs, cases);
     }
 
     /// Every `items` rule in `rule`.
