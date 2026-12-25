@@ -112,63 +112,44 @@ mod tests {
         assert!(bars::bwav(&added, &name).unwrap() == Some(&head[..]));
     }
 
-    /// The game's music streams: each one the bank lists, by name. Streams
-    /// stay out of the extract cache, so they come from the dump itself.
-    fn game_streams(romfs: &ounce_romfs::Romfs) -> BTreeMap<String, Vec<u8>> {
-        let bank = romfs.read(MUSIC_BANK).unwrap();
-        let names: BTreeSet<String> = (bars::names(&bank).unwrap().into_iter())
-            .map(|n| format!("{STREAMS}{n}.bwav"))
-            .collect();
-        let mut found = BTreeMap::new();
-        crate::game::each_where(
-            romfs,
-            std::path::Path::new(crate::game::DEV_DUMP),
-            |p| names.contains(p),
-            |path, data| {
-                found.insert(path[STREAMS.len()..path.len() - 5].to_owned(), data);
-                Ok(())
-            },
-        )
-        .unwrap();
-        found
+    /// The game's stream of track `id`.
+    fn game_stream(id: &str) -> Vec<u8> {
+        let game = std::path::Path::new(crate::game::DEV_DUMP);
+        crate::audio::stream(game, id).unwrap().1
     }
 
-    /// The head [`bwav::head`] makes of each of the game's music streams is
-    /// the one the game's bank holds, with or without its start held. 346
-    /// of the 347 match byte for byte.
+    /// The heads [`bwav::head`] makes of a loop and of a one-shot, whose
+    /// start is held, are the ones the game's bank holds.
     #[test]
     fn a_made_head_is_the_games_own() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let bank = romfs.read(MUSIC_BANK).unwrap();
-        let mut held = [0; 2];
-        for (name, stream) in game_streams(&romfs) {
-            let want = bars::bwav(&bank, &name).unwrap().unwrap();
-            let prefetch = want[0x0C] == 1;
-            let got = bwav::head(&stream, prefetch).unwrap();
-            // One of the game's heads stops at its last channel's info,
-            // without the zero padding the others carry to their end.
-            let (same, pad) = got.split_at(want.len().min(got.len()));
-            assert!(same == want && pad.iter().all(|&b| b == 0), "{name}");
-            held[usize::from(prefetch)] += 1;
+        for (id, held) in [(LOOP_LIKE, false), (ONCE_LIKE, true)] {
+            let song = track(id).unwrap().song.unwrap();
+            let want = bars::bwav(&bank, song).unwrap().unwrap();
+            assert!(bwav::head(&game_stream(id), held).unwrap() == want, "{id}");
         }
-        assert!(held[0] > 300 && held[1] > 0, "{held:?}");
     }
 
     /// A game stream decoded and encoded again comes back close: the
     /// encoder holds up on real music, not only on test tones.
     #[test]
     fn a_game_stream_survives_a_round_trip() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        if crate::game::dev_dump().is_none() {
             return;
-        };
-        let song = track(LOOP_LIKE).unwrap().song.unwrap();
-        let stream = &game_streams(&romfs)[song];
-        let rate = bwav::header(stream).unwrap().rate;
-        // Ten seconds keep a debug build quick.
-        let want: Vec<Vec<i16>> = (bwav::decode(stream).unwrap().into_iter())
-            .map(|c| c.into_iter().take(rate as usize * 10).collect())
+        }
+        let stream = game_stream(LOOP_LIKE);
+        let rate = bwav::header(&stream).unwrap().rate;
+        // A second keeps a debug build quick.
+        let want: Vec<Vec<i16>> = (bwav::decode(&stream).unwrap().into_iter())
+            .map(|c| {
+                c.into_iter()
+                    .skip(rate as usize)
+                    .take(rate as usize)
+                    .collect()
+            })
             .collect();
         let got = bwav::decode(&bwav::encode(&want, rate, None).unwrap()).unwrap();
         for (w, g) in want.iter().zip(&got) {

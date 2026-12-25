@@ -483,8 +483,8 @@ fn across(normal: [f32; 3]) -> [f32; 4] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::colors::files::ADULT;
     use crate::game::DEV_DUMP;
+    use crate::known::actor;
     use serde_json::{Value, json};
 
     /// A folder of its own for one test, emptied.
@@ -494,10 +494,15 @@ mod tests {
         dir
     }
 
-    /// Adult Link exported into `dir` as `Fake.gltf`, its JSON passed
-    /// through `edit` first, and his model.
+    /// A model of few and small shapes, on one bone and on several.
+    fn base() -> String {
+        path(actor::ENEMY_GUAY.get())
+    }
+
+    /// The Guay exported into `dir` as `Fake.gltf`, its JSON passed through
+    /// `edit` first, and its model.
     fn exported(romfs: &Romfs, dir: &Path, edit: impl FnOnce(&mut Value, &mut Vec<u8>)) -> Vec<u8> {
-        let data = romfs.read(ADULT).unwrap();
+        let data = romfs.read(&base()).unwrap();
         let (mut doc, mut bin, _) = super::super::gltf(&data, "Fake.bin", |_| None).unwrap();
         edit(&mut doc, &mut bin);
         doc["buffers"][0]["byteLength"] = json!(bin.len());
@@ -506,12 +511,18 @@ mod tests {
         data
     }
 
-    /// [`import`] of `dir`'s glTF onto adult Link by the map `map`, into
+    /// [`import`] of `dir`'s glTF onto the Guay by the map `map`, into
     /// `dir/out`.
     fn run(romfs: &Romfs, dir: &Path, map: &str) -> Result<Imported> {
         std::fs::write(dir.join("map.toml"), map).unwrap();
         let (gltf, map, out) = (dir.join("Fake.gltf"), dir.join("map.toml"), dir.join("out"));
-        import(romfs, Path::new(DEV_DUMP), ADULT, &gltf, &map, &out)
+        import(romfs, Path::new(DEV_DUMP), &base(), &gltf, &map, &out)
+    }
+
+    /// The model [`run`] wrote into `dir`.
+    fn made(romfs: &Romfs, dir: &Path) -> Vec<u8> {
+        let raw = std::fs::read(dir.join("out").join(base())).unwrap();
+        romfs.dicts().decompress(&base(), &raw).unwrap()
     }
 
     /// A map putting each of `pairs` (glTF mesh, shape) in place.
@@ -521,11 +532,11 @@ mod tests {
             .collect()
     }
 
-    /// Link exported and imported back, every shape onto itself, reads as
-    /// he did: each shape's finest level, to what glTF's floats and the
+    /// A model exported and imported back, every shape onto itself, reads as
+    /// it did: each shape's finest level, to what glTF's floats and the
     /// stored integers keep.
     #[test]
-    fn link_imports_back_as_he_exported() {
+    fn a_model_imports_back_as_it_exported() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -535,8 +546,7 @@ mod tests {
         let names: Vec<(&str, &str)> = shapes.iter().map(|s| (&*s.name, &*s.name)).collect();
         let done = run(&romfs, &dir, &meshes(&names)).unwrap();
         assert_eq!((done.meshes, done.hidden), (shapes.len(), 0));
-        let raw = std::fs::read(dir.join("out").join(ADULT)).unwrap();
-        let out = romfs.dicts().decompress(ADULT, &raw).unwrap();
+        let out = made(&romfs, &dir);
         let near = |a: f32, b: f32, by: f32| (a - b).abs() <= by;
         for shape in &shapes {
             let name = &shape.name;
@@ -641,8 +651,7 @@ mod tests {
         let first = &*shapes[0].name;
         let done = run(&romfs, &dir, &meshes(&[(first, first)])).unwrap();
         assert_eq!(done.hidden, shapes.len() - 1);
-        let raw = std::fs::read(dir.join("out").join(ADULT)).unwrap();
-        let out = romfs.dicts().decompress(ADULT, &raw).unwrap();
+        let out = made(&romfs, &dir);
         assert!(
             ounce_formats::triangles(&out, &shapes[1].name)
                 .unwrap()
@@ -696,8 +705,7 @@ mod tests {
         let drawn = romfs.dicts().decompress("Tex/x.bntx.zs", &drawn).unwrap();
         let top = ounce_formats::top_level(&drawn).unwrap();
         assert_eq!(top.name, to);
-        let raw = std::fs::read(dir.join("out").join(ADULT)).unwrap();
-        let out = romfs.dicts().decompress(ADULT, &raw).unwrap();
+        let out = made(&romfs, &dir);
         let after = ounce_formats::materials(&out).unwrap();
         let material = &after[shapes.iter().find(|s| s.name == shape).unwrap().material];
         assert!(material.textures.contains(&to));

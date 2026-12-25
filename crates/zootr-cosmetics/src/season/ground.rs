@@ -9,9 +9,9 @@ use super::{Look, Mods};
 use crate::known::{actor, area, field};
 
 /// The ground texture that is snow.
-pub(super) const SNOW: u8 = 73;
+pub const SNOW: u8 = 73;
 /// The one that is fallen leaves.
-pub(super) const LITTER: u8 = 75;
+pub const LITTER: u8 = 75;
 /// The ones that are grass, leaves or soil. The rest stay: a road's dirt
 /// (10), cliffs (3), mossy rock (30), stone and sand.
 const SOFT: [u8; 20] = [
@@ -20,7 +20,7 @@ const SOFT: [u8; 20] = [
 
 /// The terrains a season changes. Death Mountain, the desert, the dungeons and
 /// those already in ice aren't among them.
-pub(super) fn places() -> Vec<String> {
+pub fn places() -> Vec<String> {
     let mut places = [
         field::GRAVEYARD_01,
         actor::GRAVEYARD_02.name(),
@@ -43,7 +43,7 @@ pub(super) fn places() -> Vec<String> {
 }
 
 /// The ground texture where `layer` lies, with `over` laid on what's soft.
-pub(super) fn laid(layer: u8, over: u8) -> u8 {
+pub fn laid(layer: u8, over: u8) -> u8 {
     if SOFT.contains(&layer) { over } else { layer }
 }
 

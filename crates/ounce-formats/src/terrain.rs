@@ -113,18 +113,29 @@ const LAYERS: [usize; 3] = [0, 1, 3];
 /// None when that changes nothing. A point's first byte has a bit over its
 /// layer, set for a hole, which stays.
 pub fn relayer(file: &[u8], to: impl Fn(u8) -> u8) -> Result<Option<Vec<u8>>> {
+    // Asked once a byte, since a tile names layers 200,000 times.
+    let to: [u8; 256] = std::array::from_fn(|byte| {
+        let (hole, layer) = (byte as u8 & 128, byte as u8 & 127);
+        if layer == NO_LAYER {
+            byte as u8
+        } else {
+            hole | to(layer)
+        }
+    });
+    relaid(file, &to)
+}
+
+/// [`relayer`], with what each byte that names a layer turns into.
+fn relaid(file: &[u8], to: &[u8; 256]) -> Result<Option<Vec<u8>>> {
     let (mut data, samples) = unpacked(file)?;
     // The first of the two blobs, each half the samples, is the layers.
     let layers = samples.start..samples.start + samples.len() / 2;
     let mut moved = false;
     for point in data[layers].as_chunks_mut::<4>().0 {
         for at in LAYERS {
-            let (hole, layer) = (point[at] & 128, point[at] & 127);
-            if layer != NO_LAYER {
-                let new = to(layer);
-                moved |= new != layer;
-                point[at] = hole | new;
-            }
+            let new = to[usize::from(point[at])];
+            moved |= new != point[at];
+            point[at] = new;
         }
     }
     moved.then(|| packed(file, &data)).transpose()

@@ -12,6 +12,8 @@ use ounce_formats::{Byml, BymlDoc, Flowchart};
 use ounce_romfs::{ActorPack, Romfs, pack_file};
 use zootr_content::ageless::toggles::TOGGLES;
 use zootr_content::map_copies;
+use zootr_cosmetics::season::Season;
+use zootr_cosmetics::{audio, colors};
 use zootr_edits::start_edits;
 use zootr_game::game::{Release, dev_dump_of};
 use zootr_game::gamedata::{self, GameData};
@@ -260,7 +262,8 @@ pub const TOLD: (usize, usize) = (6, 10);
 /// A seed whose dungeons, bosses, ways between areas and starts all move,
 /// with a trap in many a check and one check in forty excluded. Its stones
 /// tell of ways, barren areas and the very check. Its fights are twice as
-/// hard and wait for the bosses' souls, and either Link uses every item.
+/// hard and wait for the bosses' souls, and either Link uses every item, in
+/// autumn.
 pub fn ways() -> Option<&'static Mod> {
     static MOD: Shared<Mod> = Shared::new();
     MOD.get(|| {
@@ -289,6 +292,7 @@ pub fn ways() -> Option<&'static Mod> {
         settings.extend(TOGGLES.iter().map(|t| (t.id, true.into())));
         let extras = Extras {
             exclude: check_names::all().values().step_by(40).cloned().collect(),
+            season: Season::Autumn,
             ..Extras::default()
         };
         let romfs = zootr_game::game::dev_dump()?;
@@ -343,9 +347,31 @@ pub fn first_build() -> Option<&'static Mod> {
     })
 }
 
+/// Every palette a pink no part of the game is, every pool of music and
+/// voices shuffled, and lights in the towns under a snowstorm.
+fn dressed() -> Extras {
+    let pink = colors::Picked::of([230, 80, 170]);
+    let palettes = colors::PALETTES.iter();
+    let pools = audio::TRACKS.iter().map(|t| t.pool);
+    let draft = audio::Draft {
+        pools: (pools.filter(|p| *p != audio::Pool::Fixed))
+            .map(|pool| (pool, audio::PoolMode::Shuffle))
+            .collect(),
+        ..audio::Draft::default()
+    };
+    Extras {
+        colors: palettes.map(|p| (p.id.to_owned(), pink.clone())).collect(),
+        audio: audio::resolve(&draft, 7, &[]).unwrap(),
+        season: Season::Snowstorm,
+        christmas_lights: true,
+        ..Extras::default()
+    }
+}
+
 /// Nothing shuffled, with every comfort on, Bombchus among the drops, each
-/// line's chests holding its next level, and every drop changed. The fights
-/// aren't: a changed enemy's pack gets its drops whether or not they list it.
+/// line's chests holding its next level, and every drop changed, all of it
+/// [`dressed`]. The fights aren't changed: an enemy's pack would get its
+/// drops whether or not they list it.
 pub fn comforts() -> Option<&'static Mod> {
     static MOD: Shared<Mod> = Shared::new();
     MOD.get(|| {
@@ -355,6 +381,6 @@ pub fn comforts() -> Option<&'static Mod> {
         settings.set(Setting::BreakableDrops, DropPick::AsNeeded);
         settings.set(Setting::EnemyDrops, DropPick::AsNeeded);
         settings.set(Setting::DropSizes, Sizes::Plentiful);
-        Mod::write("suite-comforts", settings, Extras::default())
+        Mod::write("suite-comforts", settings, dressed())
     })
 }

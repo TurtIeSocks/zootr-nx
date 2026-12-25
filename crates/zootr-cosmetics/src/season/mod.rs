@@ -15,6 +15,13 @@ use serde::{Deserialize, Serialize};
 use crate::modded::Mods;
 use crate::rng::Rng;
 
+/// What the suite asks of a whole mod: whether its ground is a season's.
+#[cfg(any(test, feature = "fixture"))]
+pub mod fixture {
+    pub use super::ground::{LITTER, SNOW, laid, places};
+    pub use super::leaves::PINES;
+}
+
 /// The season a seed's world is in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -180,7 +187,7 @@ fn edit_pack(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
+    use std::collections::BTreeMap;
     use std::sync::OnceLock;
 
     use ounce_formats::terrain;
@@ -189,37 +196,45 @@ mod tests {
     use super::*;
     use crate::known::{FOLIAGE_PACK, MapName, Name, SKY_PACK, field, map, texture};
 
-    /// The files a season wrote, each with its contents.
-    type Files = Vec<(String, Vec<u8>)>;
-    type Wrote = (Files, Vec<String>);
+    type Files = BTreeMap<String, Vec<u8>>;
 
-    fn wrote(romfs: &Romfs, name: &str, season: Season, modded: &[String]) -> Wrote {
+    /// What `write` makes of a new mod: its files, and what it left to the
+    /// `modded` ones.
+    fn wrote(
+        romfs: &Romfs,
+        name: &str,
+        modded: &[String],
+        write: impl Fn(&mut ModBuilder, &mut Mods) -> Result<()>,
+    ) -> (Files, Vec<String>) {
         let dir = scratch::dir(name);
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
-        let notes = write(&mut builder, season, modded).unwrap();
-        let paths: BTreeSet<String> = builder.written().iter().cloned().collect();
-        let files = paths.into_iter().map(|p| {
-            let data = builder.read(&p).unwrap();
-            (p, data)
-        });
-        (files.collect(), notes)
+        let mut mods = Mods::new("Season", modded);
+        write(&mut builder, &mut mods).unwrap();
+        let paths = builder.written().iter().cloned();
+        let files = paths.map(|p| (p.clone(), builder.read(&p).unwrap()));
+        (files.collect(), mods.notes)
     }
 
-    /// A seed in winter, written once for all the tests.
-    fn winter() -> Option<(Romfs, &'static Files)> {
-        static WINTER: OnceLock<Files> = OnceLock::new();
-        let romfs = crate::game::dev_dump()?;
-        let files = WINTER.get_or_init(|| {
-            let (files, notes) = wrote(&romfs, "zootr-season-winter", Season::Winter, &[]);
-            assert!(notes.is_empty(), "{notes:?}");
-            files
-        });
-        Some((romfs, files))
+    /// Every file of the plants' but `files`, for a mod to have: painting them
+    /// all is the slow part of a season.
+    fn but(files: &[&str]) -> Vec<String> {
+        let foliage = leaves::foliage_layers().map(|(name, _)| name);
+        let textures = foliage.into_iter().chain(leaves::PINES);
+        (textures.map(|name| crate::textures::path(name)))
+            .chain([FOLIAGE_PACK.to_owned()])
+            .filter(|p| !files.contains(&p.as_str()))
+            .collect()
     }
 
-    fn file<'a>(files: &'a [(String, Vec<u8>)], path: &str) -> &'a [u8] {
-        let found = files.iter().find(|(p, _)| p == path);
-        &found.unwrap_or_else(|| panic!("{path} isn't written")).1
+    /// The leaves close by and what frost makes of them.
+    fn frosted_leaves(romfs: &Romfs) -> &'static [[ounce_formats::Texture; 2]] {
+        static LEAVES: OnceLock<Vec<[ounce_formats::Texture; 2]>> = OnceLock::new();
+        LEAVES.get_or_init(|| {
+            let name = texture::FOLIAGE_SHOOT_LEAF_ALB;
+            let modded = but(&[&crate::textures::path(name)]);
+            let (files, _) = wrote(romfs, "zootr-season-leaves", &modded, frost::write);
+            both(romfs, &files, name)
+        })
     }
 
     #[test]
@@ -239,31 +254,33 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (files, notes) = wrote(&romfs, "zootr-season-vanilla", Season::Vanilla, &[]);
-        assert!(files.is_empty() && notes.is_empty());
+        let dir = scratch::dir("zootr-season-vanilla");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let notes = write(&mut builder, Season::Vanilla, &[]).unwrap();
+        assert!(builder.written().is_empty() && notes.is_empty());
         assert_eq!(spoiler(Season::Vanilla), "");
     }
 
-    /// Dungeons, Death Mountain, the desert and the adult's frozen fountain
-    /// keep their ground: no tile of theirs is written.
+    /// Snow and fallen leaves lie on the same soft ground, and ground they
+    /// lie on already has nothing left to change.
     #[test]
-    fn snow_lies_only_on_the_listed_ground() {
-        let Some((romfs, files)) = winter() else {
+    fn a_seasons_ground_goes_over_what_is_soft() {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut places = BTreeSet::new();
-        for (path, data) in files.iter().filter(|(p, _)| p.starts_with("TerrainArc/")) {
-            places.insert(path.split('/').nth(1).unwrap());
-            // Read again, the ground has nothing left to change, and only
-            // soft ground went.
-            let snowed = |d: &[u8]| terrain::relayer(d, |l| ground::laid(l, ground::SNOW)).unwrap();
-            assert!(snowed(data).is_none());
-            let old = romfs.read(path).unwrap();
-            assert_eq!(snowed(&old).unwrap(), *data);
-        }
-        let listed = ground::places();
-        assert_eq!(places, listed.iter().map(String::as_str).collect());
-        assert!(!places.contains(map::ZORA_FOUNTAIN_ADULT.get()));
+        let folder = format!("TerrainArc/{}", field::KOKIRI_FOREST_01);
+        let tiles = romfs.files(&folder).unwrap().into_iter();
+        let over = |data: &[u8], with| terrain::relayer(data, |l| ground::laid(l, with)).unwrap();
+        let (old, snowed) = (tiles.filter(|t| t.ends_with(".mate")))
+            .find_map(|t| {
+                let old = romfs.read(&t).unwrap();
+                let snowed = over(&old, ground::SNOW)?;
+                Some((old, snowed))
+            })
+            .unwrap();
+        assert!(over(&snowed, ground::SNOW).is_none());
+        let littered = over(&old, ground::LITTER).unwrap();
+        assert_eq!(over(&littered, ground::SNOW), Some(snowed));
     }
 
     /// The share of `picture`'s shown texels that are green.
@@ -274,12 +291,12 @@ mod tests {
         shown.clone().filter(green).count() as f32 / shown.count() as f32
     }
 
-    /// Each layer of the texture `name`, vanilla's and winter's.
+    /// Each layer of the texture `name`, vanilla's and the one in `files`.
     fn both(romfs: &Romfs, files: &Files, name: &Name) -> Vec<[ounce_formats::Texture; 2]> {
         let path = crate::textures::path(name);
         let layers = |data: &[u8]| ounce_formats::layers(data).unwrap();
         let old = layers(&romfs.read(&path).unwrap());
-        (old.into_iter().zip(layers(file(files, &path))))
+        (old.into_iter().zip(layers(&files[&path])))
             .map(|(old, new)| [old, new])
             .collect()
     }
@@ -297,11 +314,10 @@ mod tests {
     /// alone was 157 to 172.
     #[test]
     fn a_frosted_plant_is_layered_as_the_games_own() {
-        let Some((romfs, files)) = winter() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let leaves = both(&romfs, files, texture::FOLIAGE_SHOOT_LEAF_ALB);
-        let turned = leaves
+        let turned = frosted_leaves(&romfs)
             .iter()
             .filter(|[old, new]| green(old) > 0.9 && old.rgba != new.rgba);
         let turned: Vec<_> = turned.map(|[_, new]| lights(new)).collect();
@@ -320,13 +336,13 @@ mod tests {
     /// game frosted itself.
     #[test]
     fn a_plant_frost_passes_by_stays_as_it_was() {
-        let Some((romfs, files)) = winter() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let names = leaves::layers(&romfs.read(FOLIAGE_PACK).unwrap()).unwrap();
         let mut stay = 0;
-        let leaves = both(&romfs, files, texture::FOLIAGE_SHOOT_LEAF_ALB);
-        for (name, [old, new]) in names["ShootLeaf"].iter().zip(&leaves) {
+        let leaves = frosted_leaves(&romfs);
+        for (name, [old, new]) in names["ShootLeaf"].iter().zip(leaves) {
             let mean = lights(old).iter().sum::<f32>() / lights(old).len() as f32;
             if leaves::stays(name) || mean > 145.0 {
                 assert!(old.rgba == new.rgba, "{name}");
@@ -340,27 +356,23 @@ mod tests {
     /// paler as Link walks up to it.
     #[test]
     fn a_plant_is_as_light_from_afar_as_close_by() {
-        let Some((romfs, files)) = winter() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let light = |name| {
-            let layers = both(&romfs, files, name);
+        let light = |layers: &[[ounce_formats::Texture; 2]]| {
             let turned = layers.iter().filter(|[old, _]| green(old) > 0.9);
             let lights: Vec<f32> = turned.flat_map(|[_, new]| lights(new)).collect();
             lights.iter().sum::<f32>() / lights.len() as f32
         };
-        let close = light(texture::FOLIAGE_SHOOT_LEAF_ALB);
-        for far in [
-            texture::FOLIAGE_SHOOT_LEAF_IMPOSTOR_ALB,
-            texture::FOLIAGE_LOW_TREE_IMPOSTOR_ALB,
-            texture::FOLIAGE_LOW_TREE_SHOOT_LEAF_IMPOSTOR_ALB,
-        ] {
-            let far = light(far);
-            assert!(
-                (close - far).abs() < 8.0,
-                "{close} close by, {far} from afar"
-            );
-        }
+        let close = light(frosted_leaves(&romfs));
+        let far = texture::FOLIAGE_SHOOT_LEAF_IMPOSTOR_ALB;
+        let modded = but(&[&crate::textures::path(far)]);
+        let (files, _) = wrote(&romfs, "zootr-season-afar", &modded, frost::write);
+        let far = light(&both(&romfs, &files, far));
+        assert!(
+            (close - far).abs() < 8.0,
+            "{close} close by, {far} from afar"
+        );
     }
 
     /// Each kind of grass's rows in the foliage pack at `data`: the texture
@@ -384,10 +396,13 @@ mod tests {
     /// row each: those take the plain one, which stays green.
     #[test]
     fn grass_is_frosted_but_for_the_deserts_and_the_burnt() {
-        let Some((romfs, files)) = winter() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let grasses = grasses(file(files, FOLIAGE_PACK));
+        let turf = crate::textures::path(texture::FOLIAGE_TURF_ALB);
+        let modded = but(&[&turf, FOLIAGE_PACK]);
+        let (files, _) = wrote(&romfs, "zootr-season-grass", &modded, frost::write);
+        let grasses = grasses(&files[FOLIAGE_PACK]);
         assert_eq!(grasses.len(), 14);
         for (kind, rows) in &grasses {
             let own = ["Burnt", "DeathMt", "Gerudo", "Icy"];
@@ -395,7 +410,7 @@ mod tests {
             let frosted = rows.iter().filter(|r| r.contains(frost::GRASS)).count();
             assert_eq!(frosted, if own { 0 } else { rows.len() }, "{kind}");
         }
-        let layers = both(&romfs, files, texture::FOLIAGE_TURF_ALB);
+        let layers = both(&romfs, &files, texture::FOLIAGE_TURF_ALB);
         let changed = layers.iter().filter(|[old, new]| old.rgba != new.rgba);
         assert_eq!(changed.count(), 1);
     }
@@ -410,30 +425,32 @@ mod tests {
 
     #[test]
     fn a_pines_needles_turn_white_and_its_trunk_stays() {
-        let Some((romfs, files)) = winter() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for name in leaves::PINES {
-            let path = crate::textures::path(name);
-            let (old, new) = (romfs.read(&path).unwrap(), file(files, &path));
+        // One's needles, and the far picture of one: its trunk is brown at its
+        // foot, before and after.
+        let pines = [
+            texture::TREE_SPRUCE_LEAF_A_01_ALB,
+            texture::OBJ_TREE_A_BILLBOARD_01_ALB,
+        ];
+        let [needles, far] = pines.map(|name| crate::textures::path(name));
+        let modded = but(&[&needles, &far]);
+        let (files, _) = wrote(&romfs, "zootr-season-pines", &modded, frost::write);
+        for name in pines {
             // A far tree is a picture from each of its sides.
-            let (old, new) = [&old[..], new]
-                .map(|d| ounce_formats::layers(d).unwrap())
-                .into();
-            for (side, (old, new)) in old.iter().zip(&new).enumerate() {
+            for (side, [old, new]) in both(&romfs, &files, name).iter().enumerate() {
                 assert!(green(old) > 0.3, "{name}, side {side}: {}", green(old));
                 let (was, now) = (tint(old), tint(new));
                 assert!(now < was / 2.0, "{name}, side {side}: {was} to {now}");
             }
         }
-        // The far tree's trunk is brown at its foot, before and after.
-        let path = crate::textures::path(texture::OBJ_TREE_A_BILLBOARD_01_ALB);
         let foot = |data: &[u8]| {
             let p = ounce_formats::top_level(data).unwrap();
             let at = (p.height * 9 / 10 * p.width + p.width / 2) * 4;
             [p.rgba[at], p.rgba[at + 1], p.rgba[at + 2]]
         };
-        let (old, new) = (foot(&romfs.read(&path).unwrap()), foot(file(files, &path)));
+        let (old, new) = (foot(&romfs.read(&far).unwrap()), foot(&files[&far]));
         assert!(
             old.iter().zip(new).all(|(o, n)| o.abs_diff(n) < 24),
             "{old:?} {new:?}"
@@ -459,7 +476,8 @@ mod tests {
         let added = format!("{own}Land_FakePlant_Z_01.game__foliage__ResShootLeaf.bgyml");
         let with = SarcWriter::from_sarc(&sarc).with_file(added.as_str(), host.clone());
         builder.write(FOLIAGE_PACK, &{ with }.to_binary()).unwrap();
-        write(&mut builder, Season::Winter, &[]).unwrap();
+        let modded = but(&[FOLIAGE_PACK]);
+        frost::write(&mut builder, &mut Mods::new("Season", &modded)).unwrap();
         let out = builder.read(FOLIAGE_PACK).unwrap();
         let out = Sarc::new(&out[..]).unwrap();
         assert_eq!(out.get_data(&added), Some(&host[..]));
@@ -472,11 +490,12 @@ mod tests {
 
     #[test]
     fn snow_falls_under_the_usual_weathers_and_no_other() {
-        let Some((romfs, files)) = winter() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (old, new) = (romfs.read(SKY_PACK).unwrap(), file(files, SKY_PACK));
-        let (old, new) = (Sarc::new(&old[..]).unwrap(), Sarc::new(new).unwrap());
+        let (files, _) = wrote(&romfs, "zootr-season-sky", &[], weather::snowfall);
+        let (old, new) = (romfs.read(SKY_PACK).unwrap(), &files[SKY_PACK]);
+        let (old, new) = (Sarc::new(&old[..]).unwrap(), Sarc::new(&new[..]).unwrap());
         let changed = old
             .files()
             .filter(|f| new.get_data(f.name().unwrap()) != Some(f.data()));
@@ -489,18 +508,18 @@ mod tests {
 
     #[test]
     fn a_mods_file_stays_and_the_seed_says_so() {
-        let Some((romfs, files)) = winter() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let tile = files.iter().find(|(p, _)| p.starts_with("TerrainArc/"));
-        let tile = tile.unwrap().0.clone();
-        let modded = [FOLIAGE_PACK.to_owned(), tile.clone()];
-        let (kept, notes) = wrote(&romfs, "zootr-season-modded", Season::Winter, &modded);
-        assert!(kept.iter().all(|(p, _)| !modded.contains(p)));
-        // Frosted grass is that pack's rows and a texture: neither, then.
-        assert_eq!(kept.len(), files.len() - 3);
-        assert_eq!(notes.len(), 2, "{notes:?}");
-        assert!(notes.iter().any(|n| n.contains(FOLIAGE_PACK)), "{notes:?}");
+        let modded = [SKY_PACK.to_owned()];
+        let (kept, notes) = wrote(&romfs, "zootr-season-modded", &modded, weather::snowfall);
+        assert!(kept.is_empty());
+        assert_eq!(notes.len(), 1, "{notes:?}");
+        assert!(notes[0].contains(SKY_PACK), "{notes:?}");
+        // Frosted grass is the pack's rows and a texture: neither, then.
+        let modded = but(&[&crate::textures::path(texture::FOLIAGE_TURF_ALB)]);
+        let (kept, _) = wrote(&romfs, "zootr-season-modded", &modded, frost::write);
+        assert!(kept.is_empty());
     }
 
     #[test]
@@ -512,15 +531,13 @@ mod tests {
         assert!(Pick::Random.stormy(true).is_err());
     }
 
-    /// A seed in a storm: all of winter's files, and the maps that name a
-    /// usual weather under the snowy one.
+    /// The maps that name a usual weather are under the snowy one.
     #[test]
     fn a_storm_takes_the_usual_weathers_and_leaves_the_storys() {
-        let Some((romfs, winter)) = winter() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (files, _) = wrote(&romfs, "zootr-season-storm", Season::Snowstorm, &[]);
-        assert!(winter.iter().all(|f| files.contains(f)));
+        let (files, _) = wrote(&romfs, "zootr-season-storm", &[], weather::storm);
         let named = |data: &[u8]| {
             let mut names = Vec::new();
             let doc = BymlDoc::parse(data).unwrap();
@@ -531,7 +548,7 @@ mod tests {
         };
         let snowy = |name: &String| name == weather::STORM;
         let worlds = romfs.files(weather::WORLDS).unwrap();
-        let written = |map: &MapName| files.iter().find(|(p, _)| *p == weather::world(map));
+        let written = |map: &MapName| files.get(&weather::world(map));
         for (path, data) in files.iter().filter(|(p, _)| worlds.contains(p)) {
             let (old, new) = (named(&romfs.read(path).unwrap()), named(data));
             assert!(new.iter().any(snowy) && old != new, "{path}: {new:?}");
@@ -548,7 +565,7 @@ mod tests {
             assert!(written(map).is_none(), "{map}");
         }
         // The storm over adult Kakariko is the story's.
-        let (_, kakariko) = written(map::KAKARIKO_VILLAGE_ADULT).unwrap();
+        let kakariko = written(map::KAKARIKO_VILLAGE_ADULT).unwrap();
         let old = named(
             &romfs
                 .read(&weather::world(map::KAKARIKO_VILLAGE_ADULT))
@@ -562,41 +579,17 @@ mod tests {
     }
 
     #[test]
-    fn autumn_turns_leaves_and_ground_and_leaves_pines_and_sky() {
-        let Some((romfs, winter)) = winter() else {
+    fn autumns_grass_is_brown() {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (files, notes) = wrote(&romfs, "zootr-season-autumn", Season::Autumn, &[]);
-        assert!(notes.is_empty(), "{notes:?}");
-        let pines: Vec<_> = (leaves::PINES.iter())
-            .map(|n| crate::textures::path(n))
-            .collect();
-        assert!(
-            files
-                .iter()
-                .all(|(p, _)| p != SKY_PACK && !pines.contains(p))
-        );
-        // The same ground as winter's, under leaves, but for tiles that
-        // were all leaves already.
-        let tiles = |files: &Files| -> BTreeSet<String> {
-            let tiles = files.iter().filter(|(p, _)| p.starts_with("TerrainArc/"));
-            tiles.map(|(p, _)| p.clone()).collect()
-        };
-        assert!(!tiles(&files).is_empty() && tiles(&files).is_subset(&tiles(winter)));
-        for (path, data) in files.iter().filter(|(p, _)| p.starts_with("TerrainArc/")) {
-            let old = romfs.read(path).unwrap();
-            let snow = |d: &[u8]| terrain::relayer(d, |l| ground::laid(l, ground::SNOW)).unwrap();
-            assert_eq!(snow(data), snow(&old), "{path}: only soft ground went");
-        }
-        // Its grass is brown where winter's is white.
         let turf = crate::textures::path(texture::FOLIAGE_TURF_ALB);
-        let mean = |data: &[u8]| {
-            let rgba = ounce_formats::top_level(data).unwrap().rgba;
-            let texels = rgba.as_chunks::<4>().0;
-            [0, 1, 2]
-                .map(|c| texels.iter().map(|t| u64::from(t[c])).sum::<u64>() / texels.len() as u64)
-        };
-        let [r, g, b] = mean(file(&files, &turf));
+        let modded = but(&[&turf]);
+        let (files, _) = wrote(&romfs, "zootr-season-autumn", &modded, leaves::write);
+        let rgba = ounce_formats::top_level(&files[&turf]).unwrap().rgba;
+        let texels = rgba.as_chunks::<4>().0;
+        let [r, g, b] = [0, 1, 2]
+            .map(|c| texels.iter().map(|t| u64::from(t[c])).sum::<u64>() / texels.len() as u64);
         assert!(r > g + 20 && g > b + 20, "{r} {g} {b}");
     }
 

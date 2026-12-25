@@ -285,7 +285,7 @@ fn rekey(graph: &mut Byml, song: &str) -> Result<Vec<String>> {
 }
 
 /// Every stream key `graph`'s nodes name, in their order.
-#[cfg(test)]
+#[cfg(any(test, feature = "fixture"))]
 pub(super) fn keys(graph: &Byml) -> Vec<String> {
     use ounce_formats::Fields;
     let mut graph = graph.clone();

@@ -13,6 +13,8 @@ pub mod model;
 mod oklch;
 mod pick;
 pub mod preview;
+#[cfg(any(test, feature = "fixture"))]
+pub mod shown;
 mod sky;
 mod slashes;
 
@@ -179,18 +181,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             done => done.with_context(|| path.to_string())?,
         }
     }
-    for copied in &own {
-        let path = copied.path();
-        // A mod's model may name a texture nobody ships.
-        if !builder.has(&path) {
-            skip(&path, anyhow::anyhow!("there's no such texture"));
-            continue;
-        }
-        match copied.drawn(&builder.read(&path)?) {
-            Ok(drawn) => copied.write(builder, &drawn).with_context(|| path)?,
-            Err(e) => skip(&path, e),
-        }
-    }
+    bodies::write(builder, &own, &mut skip)?;
     // After the textures: a copy renames its texture in these models too.
     for (model, jobs) in &by_model {
         match paint_model(&builder.read(model)?, jobs, !modded(model)) {
@@ -320,6 +311,21 @@ fn check_param(model: &[u8], write: &Write) -> Result<[f32; 4]> {
         &old[..3]
     );
     Ok(old)
+}
+
+/// Fails unless `file`, one of those `write` changes, holds the color
+/// recorded.
+fn check_file(file: &[u8], write: &Write) -> Result<()> {
+    match write.kind {
+        Kind::Param { .. } => check_param(file, write).map(drop),
+        Kind::Vfx { .. } => check_vfx(file, write, true).map(drop),
+        Kind::Layout { .. } => check_layout(file, file, write, true).map(drop),
+        Kind::Call { .. } => slashes::check_call(file, write),
+        Kind::Sky => sky::check(file, write),
+        Kind::Band { texture, .. } | Kind::Tint { texture, .. } => {
+            check(&texture.texels(file)?.rgba, write)
+        }
+    }
 }
 
 /// The param that shows `goal` at the brightness `old` had: its color
@@ -617,237 +623,32 @@ mod tests {
         assert_eq!(brightened([200, 50, 20], 64), [255, 199, 79]);
     }
 
-    /// Every palette paints: each texture rewritten in its color, a
-    /// shared one as a copy Link's models name instead.
+    /// A band and its metal map, a tint, a param, and a tint on a copy its
+    /// models name in place of the game's.
     #[test]
-    fn every_palette_paints_its_textures() {
+    fn a_palette_paints_its_textures_and_params() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let dir = scratch::dir("zootr-colors");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let pink = [230, 80, 170];
-        let colors: Colors = PALETTES
-            .iter()
-            .map(|p| (p.id.to_owned(), Picked::of(pink)))
-            .collect();
-        write(&mut builder, &colors, &[]).unwrap();
+        let gauntlets = ["silver-gauntlets", "gold-gauntlets"].map(|id| palette(id).unwrap());
+        let picked = gauntlets.map(|p| (p.id.to_owned(), Picked::of(pink)));
+        write(&mut builder, &picked.into(), &[]).unwrap();
         builder.finish().unwrap();
-        let has = |data: &[u8], name: &str| data.windows(name.len()).any(|w| w == name.as_bytes());
-        let mut pinked = std::collections::HashSet::new();
-        for palette in PALETTES {
-            for (i, w) in palette.writes.iter().enumerate() {
-                if let Kind::Param {
-                    models,
-                    material,
-                    hash,
-                    vanilla,
-                } = w.kind
-                {
-                    let material = material.name();
-                    for model in models.paths() {
-                        let data = crate::game::read_built(&romfs, &dir, model);
-                        let got = material_param(&data, material, hash).unwrap();
-                        // White (the hair's shine) stays white under a
-                        // pick brighter than the slot's vanilla.
-                        if vanilla != [1.0; 3] {
-                            assert_ne!(got[..3], vanilla, "{} {model} {material}", palette.id);
-                        }
-                        // A follower (the brows) takes its leader's turn, not pink.
-                        if i == 0 && leader(palette.id).is_none() {
-                            let got = paint::from_linear([got[0], got[1], got[2]]);
-                            let near = (paint::hsv(got).0 - paint::hsv(pink).0).abs();
-                            assert!(near < 0.03, "{} {material} is {got:?}", palette.id);
-                        }
-                    }
-                    continue;
-                }
-                if let Kind::Vfx { bundle, .. } = w.kind {
-                    let data = crate::game::read_built(&romfs, &dir, bundle);
-                    assert!(
-                        check_vfx(&data, w, true).is_err(),
-                        "{} {bundle} is painted",
-                        palette.id
-                    );
-                    // Some constant has its slot's hue and takes the
-                    // slot's color: pink, or what follows pink.
-                    let Kind::Vfx { esets, .. } = w.kind else {
-                        unreachable!()
-                    };
-                    let (_, got) = in_esets(&data, esets).unwrap();
-                    let slot = colors[palette.id].slots(palette).unwrap()[w.slot];
-                    // A pale follower (Navi's light) is painted pale,
-                    // which `hue` would call grey: read the hue as is.
-                    let near = |c: &ounce_formats::vfx::Constant| {
-                        let rgb = [c.value[0], c.value[1], c.value[2]];
-                        let top = rgb.iter().copied().fold(0.0, f32::max);
-                        let h = paint::from_linear(rgb.map(|c| c / top));
-                        top > 0.0 && (paint::hsv(h).0 - paint::hsv(slot).0).abs() < 0.03
-                    };
-                    if got.iter().any(near) {
-                        pinked.insert(palette.id);
-                    }
-                    continue;
-                }
-                if let Kind::Layout { archive, .. } = w.kind {
-                    // Each entry moved off vanilla holds the write's goal:
-                    // its slot's color, or what follows it.
-                    let data = crate::game::read_built(&romfs, &dir, archive);
-                    let game = romfs.read(archive).unwrap();
-                    assert!(
-                        check_layout(&data, &game, w, true).is_err(),
-                        "{} {archive} is painted",
-                        palette.id
-                    );
-                    let vanilla = check_layout(&game, &game, w, true).unwrap();
-                    let goal = jobs(palette, &colors[palette.id]).unwrap()[i].goal;
-                    for at in vanilla {
-                        let got: [f32; 3] = std::array::from_fn(|i| {
-                            let at = at + 4 * i;
-                            f32::from_le_bytes(data[at..at + 4].try_into().unwrap())
-                        });
-                        assert_eq!(
-                            got.map(|c| (c * 255.0).round() as u8),
-                            goal,
-                            "{}",
-                            palette.id
-                        );
-                    }
-                    continue;
-                }
-                if let Kind::Call { .. } = w.kind {
-                    let data = crate::game::read_built(&romfs, &dir, EFFECTS);
-                    assert!(slashes::check_call(&data, w).is_err(), "{}", palette.id);
-                    continue;
-                }
-                // `sky` holds each hour's own test.
-                if let Kind::Sky = w.kind {
-                    continue;
-                }
-                let texture = w.texture().unwrap();
-                let path = match &texture.copy {
-                    None => texture.path().to_owned(),
-                    Some(copy) => {
-                        let name = name(texture.path());
-                        for (alias, models) in copy.names(texture.path()) {
-                            let to = marked(alias, copy.mark).unwrap();
-                            let path = texture.path().replace(name, &to);
-                            assert!(dir.join("romfs").join(&path).exists(), "{path} is written");
-                            for model in models {
-                                let data = crate::game::read_built(&romfs, &dir, model);
-                                assert!(
-                                    has(&data, &to) && !has(&data, alias),
-                                    "{model} names {to}"
-                                );
-                            }
-                        }
-                        if let Some(metal) = texture.metal {
-                            let to = marked(super::name(metal), copy.mark).unwrap();
-                            assert!(
-                                dir.join("romfs")
-                                    .join(metal.replace(super::name(metal), &to))
-                                    .exists()
-                            );
-                            assert!(
-                                !dir.join("romfs").join(metal).exists(),
-                                "{metal} is left alone"
-                            );
-                            for model in copy.models {
-                                let data = crate::game::read_built(&romfs, &dir, model);
-                                assert!(has(&data, &to), "{model} names {to}");
-                            }
-                        }
-                        let to = marked(name, copy.mark).unwrap();
-                        assert!(
-                            !dir.join("romfs").join(texture.path()).exists(),
-                            "{name} is left alone"
-                        );
-                        texture.path().replace(name, &to)
-                    }
-                };
-                let built = crate::game::read_built(&romfs, &dir, &path);
-                let rgba = texture.texels(&built).unwrap().rgba;
-                let vanilla = texture
-                    .texels(&romfs.read(texture.path()).unwrap())
-                    .unwrap()
-                    .rgba;
-                assert_ne!(rgba, vanilla, "{} {path} is painted", palette.id);
-                if let (0, Kind::Band { .. }) = (i, &w.kind) {
-                    // The palette's first part takes the color itself.
-                    let pink_hue = paint::hsv(pink).0;
-                    let near = (pink_hue - 0.02, pink_hue + 0.02);
-                    assert!(paint::mean(&rgba, near).is_some(), "{} {path}", palette.id);
-                }
-            }
-        }
-        for palette in PALETTES.iter().filter(|p| p.group == Group::Effects) {
-            let vfx = |w: &Write| matches!(w.kind, Kind::Vfx { .. });
-            let vfx = palette.writes.iter().any(vfx);
-            assert!(
-                !vfx || pinked.contains(palette.id),
-                "{} takes pink",
-                palette.id
-            );
-        }
-    }
-
-    /// Every write finds its part in the dump as recorded, and every
-    /// palette paints without error.
-    #[test]
-    fn every_write_finds_its_vanilla_color() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
+        let own = |path: &str| {
+            let written = dir.join("romfs").join(path).exists();
+            written.then(|| crate::game::read_built(&romfs, &dir, path))
         };
-        let mut wrong = Vec::new();
-        for palette in PALETTES {
-            for write in palette.writes {
-                if let Kind::Param { models, .. } = write.kind {
-                    for model in models.paths() {
-                        let checked = check_param(&romfs.read(model).unwrap(), write);
-                        if let Err(e) = checked {
-                            wrong.push(format!("{} {model}: {e:#}", palette.id));
-                        }
-                    }
-                    continue;
-                }
-                if let Kind::Vfx { bundle, .. } = write.kind {
-                    if let Err(e) = check_vfx(&romfs.read(bundle).unwrap(), write, true) {
-                        wrong.push(format!("{} {bundle}: {e:#}", palette.id));
-                    }
-                    continue;
-                }
-                if let Kind::Layout { archive, .. } = write.kind {
-                    let game = romfs.read(archive).unwrap();
-                    if let Err(e) = check_layout(&game, &game, write, true) {
-                        wrong.push(format!("{} {archive}: {e:#}", palette.id));
-                    }
-                    continue;
-                }
-                if let Kind::Call { .. } = write.kind {
-                    if let Err(e) = slashes::check_call(&romfs.read(EFFECTS).unwrap(), write) {
-                        wrong.push(format!("{}: {e:#}", palette.id));
-                    }
-                    continue;
-                }
-                if let Kind::Sky = write.kind {
-                    if let Err(e) = sky::check(&romfs.read(SKY_PACK).unwrap(), write) {
-                        wrong.push(format!("{}: {e:#}", palette.id));
-                    }
-                    continue;
-                }
-                let texture = write.texture().unwrap();
-                let path = texture.name.unwrap_or(texture.path());
-                let rgba = texture
-                    .texels(&romfs.read(texture.path()).unwrap())
-                    .unwrap()
-                    .rgba;
-                match measure(&rgba, write) {
-                    Ok(got) if matches(write, got, write.vanilla().unwrap()) => {}
-                    Ok(got) => wrong.push(format!("{} {path}: {}", palette.id, hex(got))),
-                    Err(e) => wrong.push(format!("{} {path}: {e}", palette.id)),
-                }
-            }
-        }
-        assert!(wrong.is_empty(), "measured:\n{}", wrong.join("\n"));
+        let mut shown = shown::Painted::new(own);
+        shown.all_show(gauntlets).unwrap();
+        shown.icons_match(&romfs, gauntlets).unwrap();
+        // A part takes the color itself, and its shine comes off.
+        let gold = gauntlets[1].writes[0].texture().unwrap();
+        let rgba = gold.texels(&own(gold.path()).unwrap()).unwrap().rgba;
+        let hue = paint::hsv(pink).0;
+        assert!(paint::mean(&rgba, (hue - 0.02, hue + 0.02)).is_some());
+        assert!(own(gold.metal.unwrap()).is_some());
     }
 }
