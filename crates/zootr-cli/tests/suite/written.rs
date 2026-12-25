@@ -159,6 +159,9 @@ fn gather(dir: &Path, at: &str, files: &mut BTreeMap<String, Vec<u8>>) {
 pub const TOKEN_AT: Check = Check::KakWindmillFreestandingPoH;
 /// The pot [`every`] puts a compass in.
 pub const COMPASS_AT: Check = Check::KFNearHouseOfTwinsChildPot1;
+/// The rock [`every`] puts a Hookshot in, which shows a step at a time. Both
+/// ages have a copy of it.
+pub const STEPS_AT: Check = Check::KFRockCircleChildRock1;
 /// What [`every`] keeps off the way.
 pub const EXCLUDED: [Check; 3] = [
     Check::KFMidosTopLeftChest,
@@ -188,6 +191,7 @@ fn chosen(romfs: &Romfs) -> Fixed {
         .chain([
             (TOKEN_AT.hash(), item::TOKEN_GOLD),
             (COMPASS_AT.hash(), &compass),
+            (STEPS_AT.hash(), item::HOOKSHOT),
         ])
         .chain(sales.map(|g| (g.hash(), item::HOOKSHOT)))
         .chain(fish.zip(souls))

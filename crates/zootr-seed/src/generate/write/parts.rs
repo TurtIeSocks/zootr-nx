@@ -241,12 +241,9 @@ impl<'a> Parts<'a> {
             gamedata::add_keys(root, &crate::bushes::keys(self.romfs, gd)?)?;
         }
         let mut keyed = picked::pairs(&self.picked);
-        keyed.extend(
-            self.copies
-                .iter()
-                .copied()
-                .filter(|&(of, _)| pickups::variants::canonical(of) == of),
-        );
+        // A seat both ages' boulders share is one placement.
+        let mut seen = HashSet::new();
+        keyed.extend((self.copies.iter().copied()).filter(|&(_, copy)| seen.insert(copy)));
         keyed.extend(trap_chests::keyed(self.drops));
         // A fairy's copy is taken once, as its fairy: its key is how the
         // hook hears of the take.
