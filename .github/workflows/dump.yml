@@ -1,11 +1,12 @@
 name: Dump tests
-# After every merge to main, the tests this merge owes (dump-suite.sh
-# picks them) on the self-hosted dump runner, which holds the game dump,
-# and a fresh export of the AP world in the zootr shard's job. A PR runs
-# only the name guards there (ci.yml).
+# After every merge to main that touches more than the app or a text for
+# people, every test with the game dump (dump-suite.sh) on the self-hosted
+# dump runner, which holds it, and a fresh export of the AP world in the
+# zootr shard's job. A PR runs only the name guards there (ci.yml).
 #
 # Every night the nightly release asks for the sweep instead (nightly.yml,
-# a dispatch with `sweep`): every test. A red sweep publishes no nightly.
+# a dispatch with `sweep`): the same tests, each timed, and derive's
+# ignored ones, two of which take minutes. A red sweep publishes no nightly.
 #
 # A red run stops early (dump-suite.sh): a shard skips its passes after a
 # red one, and stops once the other shard's job has failed, which it reads
@@ -34,10 +35,12 @@ name: Dump tests
 on:
   push:
     branches: [main]
+    # What no test here and no export reads.
+    paths-ignore: ["app/**", ".vscode/**", "*.md", biome.json, cliff.toml]
   workflow_dispatch:
     inputs:
       sweep:
-        description: The sweep (every test) in place of a merge's chain
+        description: The sweep (each test timed, and the night's) in place of a merge's chain
         type: boolean
         default: false
 
@@ -103,10 +106,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Every push to main starts a run and the queue keeps the newest,
-          # so once main has moved on, a later run exports it. This one's
-          # export would lay an older merge's data on newer code.
-          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+          # A push that changes what's exported starts a run and the queue
+          # keeps the newest, so once main has moved on, a later run exports
+          # it. This one's export would lay an older merge's data on newer
+          # code. A push of the app alone starts none, and leaves this one's
+          # as fresh.
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          if ! git diff --quiet FETCH_HEAD HEAD -- crates ap Cargo.lock; then
             echo "main moved past $GITHUB_SHA: the newer run exports"
             exit 0
           fi
@@ -161,8 +167,8 @@ jobs:
               echo "::warning::couldn't approve run $id: approve it on the PR"
           done
 
-  # The tests this merge owes, whatever the export did: a red export says
-  # nothing about the tests. Two shards, one job each (dump-suite.sh), so
+  # Every test, whatever the export did: a red export says nothing about
+  # the tests. Two shards, one job each (dump-suite.sh), so
   # they run at once on the two dump boxes: each box takes one job at a
   # time. The zootr shard's job exports the AP world first, into the
   # runner's temp folder so the tests' copy of the checkout never sees it.
@@ -226,10 +232,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/dump-suite.sh ${MODE:+"$MODE"} "$SHARD"
 
-  # The sweep, alone in its run: every test (a merge's run leaves the slow
-  # ones whose module didn't change), timed for the merges after it. The
-  # nightly release starts it and publishes only when it passes. A night
-  # with nothing new starts none: main's tree didn't change.
+  # The sweep, alone in its run: every test, each timed, so a library's test
+  # that grew past a second shows, and derive's ignored ones. The nightly
+  # release starts it and publishes only when it passes. A night with
+  # nothing new starts none: main's tree didn't change.
   # In the same two shards as the suite.
   sweep:
     name: Sweep (zootr)
