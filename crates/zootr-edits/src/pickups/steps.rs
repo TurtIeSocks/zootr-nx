@@ -16,6 +16,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
+use oot_api::Check;
 use ounce_formats::Byml;
 
 use super::{moved, stale};
@@ -49,10 +50,17 @@ pub(super) fn of(
     Some(steps.map(step).collect())
 }
 
+/// The step whose placement would name its BoolExp like one of the game's
+/// own entries: GameData knows a name only by its 32-bit hash.
+const TAKEN: u64 = copy_hash(Check::LWGSAboveTheater.hash(), 2);
+
 /// The BoolExp a step's placement stands by, true while it's the step its
 /// holder gives and isn't picked.
 pub(crate) fn gate(placement: u64) -> String {
-    format!("Rando_Step_{placement}")
+    match placement {
+        TAKEN => format!("Rando_Step_{placement}_"),
+        _ => format!("Rando_Step_{placement}"),
+    }
 }
 
 /// The BoolExp a thief's key step's placement stands by: its [`gate`], once
@@ -193,14 +201,15 @@ impl Steps {
 
 #[cfg(test)]
 pub(super) mod tests {
-    use oot_api::{Check, Placement};
+    use oot_api::Placement;
     use ounce_formats::murmur3;
 
     use super::*;
     use crate::checks::{self, hash_of};
-    use crate::game::dev_dump;
+    use crate::game::{Release, dev_dump, dev_dump_of};
     use crate::known::{MapName, field, flag, item};
-    use crate::pickups::seats::Seats;
+    use crate::pickups::seats::{Seats, seat};
+    use crate::pickups::taken;
     use crate::pickups::{BUSHES, FORTRESS_KEYS, FREESTANDING, Kind, POTS, ROCKS, SKULLTULAS};
     use crate::progressive::Lines;
     use crate::world::presence_of;
@@ -291,6 +300,40 @@ pub(super) mod tests {
     fn exp<'a>(steps: &'a Steps, name: &str) -> &'a [Op] {
         let e = steps.exps.iter().find(|(n, _)| n == name);
         &e.unwrap_or_else(|| panic!("no BoolExp {name}")).1
+    }
+
+    /// GameData keys an entry by its name's 32-bit hash, so a name of ours
+    /// can land on one of the game's, and a seed that needs it can't be made.
+    #[test]
+    fn no_name_a_step_goes_by_is_taken_by_the_game() {
+        let lines = Lines::widest(true);
+        let dealt = (lines.all().map(|line| line[0].0)).chain(crate::ammo::NEEDS.map(|n| n.0));
+        let longest = (dealt.filter_map(|item| shows::steps(item, lines)))
+            .map(|steps| steps.len())
+            .max()
+            .unwrap();
+        let mut names = Vec::new();
+        for (n, check) in Check::ALL.iter().enumerate() {
+            for k in 0..longest {
+                let copies = [copy_hash(check.hash(), k), seat(check.hash(), k)];
+                names.extend(copies.map(gate));
+                for prefix in [stale::STEP, stale::HOVER_STEP] {
+                    let stand_in = format!("{prefix}{n:03}_{k}");
+                    names.extend([stale::exp(&stand_in), taken::flag(&stand_in)]);
+                }
+            }
+        }
+        for romfs in [Release::V100, Release::V111]
+            .iter()
+            .filter_map(|&r| dev_dump_of(r))
+        {
+            let gd = GameData::load(&romfs).unwrap();
+            let clash: Vec<_> = names
+                .iter()
+                .filter(|n| gd.entry(murmur3(n)).is_some())
+                .collect();
+            assert!(clash.is_empty(), "{clash:?}");
+        }
     }
 
     /// An eager gate on one that's off as Kokiri Forest loads crashes it.

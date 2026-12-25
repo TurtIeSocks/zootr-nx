@@ -425,7 +425,11 @@ fn taken(root: &mut Byml) -> Result<HashSet<u64>> {
 fn new_hash(taken: &mut HashSet<u64>, name: &str) -> Result<u32> {
     let hash = murmur3(name);
     let new = taken.insert(hash.into());
-    ensure!(new, "{} already has {name}", field::GAME_DATA);
+    ensure!(
+        new,
+        "{} already has an entry with {name}'s hash, {hash:#010x}",
+        field::GAME_DATA
+    );
     Ok(hash)
 }
 
