@@ -13,7 +13,6 @@ pub mod boot;
 mod input;
 mod mac;
 mod native;
-pub(crate) mod peer;
 mod report;
 mod run;
 mod script;

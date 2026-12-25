@@ -13,7 +13,7 @@ use tauri_specta::Event as _;
 use zootr_live::game_window::Frame;
 
 use super::overlay::Edge;
-use super::{MINIMAP, Placed, dock};
+use super::{MINIMAP, Placed, dock, panel};
 use crate::Res;
 
 /// The drawer's window.
@@ -105,7 +105,7 @@ pub(crate) async fn minimap_drawer(
     });
     if open && let Some(window) = &window {
         shown = settle(&app, window, &shown);
-        window.show().map_err(|e| e.to_string())?;
+        panel::show(window, app.state::<Placed>().game_id()).map_err(|e| e.to_string())?;
     }
     shown.card.emit(&app).map_err(|e| e.to_string())
 }
@@ -159,7 +159,11 @@ pub(super) fn follow(app: &AppHandle, up: Option<bool>) {
     let done = match (up, shown.card.hash.is_some()) {
         (true, true) => {
             settle(app, &window, &shown);
-            if showing { Ok(()) } else { window.show() }
+            let game = app.state::<Placed>().game_id();
+            match showing {
+                true => panel::over(&window, game),
+                false => panel::show(&window, game),
+            }
         }
         (false, _) if showing => window.hide(),
         _ => Ok(()),

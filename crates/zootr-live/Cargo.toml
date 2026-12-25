@@ -34,9 +34,11 @@ zootr-services.workspace = true
 zootr-hook.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
-# Ends a game that won't quit, found from its socket's peer.
+# Ends a game that won't quit, found from its socket's peer, and where its
+# window sits, for the app's docked windows and overlays.
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2.191"
+x11rb = "0.14.0"
 
 # Where the game's window sits, for the app's docked windows.
 [target.'cfg(target_os = "macos")'.dependencies]

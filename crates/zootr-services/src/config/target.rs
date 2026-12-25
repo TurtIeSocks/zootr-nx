@@ -212,11 +212,12 @@ impl Target {
     }
 
     /// `env` and then `harness_env` as pairs, `{bridge}` filled in and
-    /// `{save}` left for [`with_save`]: what the play harness starts the
-    /// game with.
+    /// `{save}` left for [`with_save`], and last [`HARNESS`]: what the play
+    /// harness starts the game with.
     pub fn harness_env(&self) -> Result<Vec<(String, String)>> {
         let mut env = self.pairs(&self.env)?;
         env.extend(self.pairs(&self.harness_env)?);
+        env.push((HARNESS.0.into(), HARNESS.1.into()));
         Ok(env)
     }
 
@@ -489,12 +490,17 @@ mod tests {
             [
                 pair("FOCUS", "1"),
                 pair("SAVES", "/run/save"),
-                pair("FPS", "30")
+                pair("FPS", "30"),
+                pair(HARNESS.0, HARNESS.1)
             ]
         );
         assert_eq!(
             with_save(&env, None),
-            [pair("FOCUS", "1"), pair("FPS", "30")]
+            [
+                pair("FOCUS", "1"),
+                pair("FPS", "30"),
+                pair(HARNESS.0, HARNESS.1)
+            ]
         );
         let back = Target::import_at(&t.export(), None).unwrap();
         assert_eq!(back.harness_env, t.harness_env);

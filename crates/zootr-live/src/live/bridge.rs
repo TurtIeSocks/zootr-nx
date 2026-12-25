@@ -953,7 +953,7 @@ mod tests {
     fn a_full_queue_refuses_in_time_and_still_counts_as_a_game() {
         use std::io;
 
-        use crate::play::peer::kids;
+        use crate::live::peer::kids;
         use zootr_game::platform::reach::{CONNECT, connect};
 
         let (_frozen, socket) = kids::frozen("zootr-reach-full", 0);

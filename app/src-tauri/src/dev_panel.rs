@@ -60,7 +60,7 @@ static HARNESSED: Answers = Answers::standing(Duration::from_secs(2));
 /// Whether `target`'s game was started by the harness, for an agent's run.
 fn harnessed(target: &Target) -> bool {
     HARNESSED.at(target, Instant::now(), |target| {
-        let pids = zootr_live::game_window::pids(&target.app).unwrap_or_default();
+        let pids = zootr_live::game_window::pids(target).unwrap_or_default();
         zootr_live::game_window::harnessed(&pids)
     })
 }
@@ -70,7 +70,8 @@ fn harnessed(target: &Target) -> bool {
 /// harness started: an agent's run holds it, and the app's writes (a taken
 /// button, a switch, a request) would play against it.
 pub(crate) fn dev_game() -> anyhow::Result<Arc<Dev>> {
-    let target = Config::load()?.target()?;
+    let config = Config::load()?;
+    let target = config.target()?;
     anyhow::ensure!(
         !harnessed(&target),
         "an agent's run holds the game, so the app leaves it alone"
@@ -83,7 +84,11 @@ pub(crate) fn dev_game() -> anyhow::Result<Arc<Dev>> {
         return Ok(dev.clone());
     }
     *kept = None;
-    let dev = Arc::new(Dev::new(live::Game::attach(&target)?)?);
+    let game = live::Game::attach(&target)?;
+    // Its values are read by names from the dump, which nothing has opened
+    // yet when the app starts beside a running game with an overlay up.
+    config.romfs()?;
+    let dev = Arc::new(Dev::new(game)?);
     // A save made while the app hid the game's minimap would keep it hidden
     // after the app quit or crashed.
     if !crate::pop_out::hides_minimap()

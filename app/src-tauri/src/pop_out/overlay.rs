@@ -11,8 +11,9 @@ use zootr_live::game_window::Frame;
 /// How near an edge of the game's picture, in points, an overlay let go
 /// sticks to it.
 const SNAP: f64 = 24.0;
-/// A windowed game's title bar, above its picture.
-const TITLE_BAR: f64 = 28.0;
+/// A windowed game's title bar, above its picture. Only the Mac counts it
+/// in the window's frame.
+const TITLE_BAR: f64 = if cfg!(target_os = "macos") { 28.0 } else { 0.0 };
 
 /// Where an overlay sits, as fractions of the game's window: 0 is its left
 /// or top edge, 1 its right or bottom. Stuck to the picture's left or
@@ -248,7 +249,8 @@ mod tests {
     #[test]
     fn let_go_by_an_edge_it_sticks_and_a_side_spans_the_picture() {
         let shown = picture(&GAME, false);
-        assert_eq!((shown.y, shown.height), (78.0, 692.0));
+        let (top, tall) = (GAME.y + TITLE_BAR, GAME.height - TITLE_BAR);
+        assert_eq!((shown.y, shown.height), (top, tall));
         assert_eq!(picture(&GAME, true), GAME);
         // Near the left edge: stuck there, the picture's full height.
         let left = Frame {
@@ -260,7 +262,7 @@ mod tests {
         let on = OnGame::of_window(&left, &GAME, &shown);
         assert_eq!((on.snap_x, on.snap_y), (Some(Edge::Start), None));
         let at = on.frame_in(&GAME, &shown);
-        assert_eq!((at.x, at.y, at.height), (GAME.x, 78.0, 692.0));
+        assert_eq!((at.x, at.y, at.height), (GAME.x, top, tall));
         // Fullscreen, the same spot spans the whole window.
         assert_eq!(on.frame_in(&GAME, &GAME).height, GAME.height);
         // Once it spans the height, it stays stuck to the side alone.

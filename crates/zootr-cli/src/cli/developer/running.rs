@@ -617,8 +617,8 @@ pub(super) fn saved_test(name: &str) -> Result<TestSetup> {
 
 /// Where the game's window sits, which needs no attaching.
 fn game_window() -> Result<()> {
-    let app = Config::load()?.target()?.app;
-    let frame = zootr_live::game_window::frame(&app)?.context("the game has no window")?;
+    let target = Config::load()?.target()?;
+    let frame = zootr_live::game_window::frame(&target)?.context("the game has no window")?;
     println!("{} {} {} {}", frame.x, frame.y, frame.width, frame.height);
     Ok(())
 }

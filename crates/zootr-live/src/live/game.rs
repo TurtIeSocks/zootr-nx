@@ -11,7 +11,6 @@ use super::{
 };
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::field;
 use zootr_game::saved::{Reads, Saved, Writes};
 use zootr_hook::Build;
 use zootr_patch::patch::Hook;
@@ -251,10 +250,8 @@ impl Game {
         if let Some(pid) = refused {
             return Err(NotSigned { pid }.into());
         }
-        Err(starting(anyhow!(
-            "{} wasn't found in the game",
-            field::GAME_DATA
-        )))
+        // Said without a name from the dump, which may not be open yet.
+        Err(starting(anyhow!("the game's values weren't found in it")))
     }
 }
 

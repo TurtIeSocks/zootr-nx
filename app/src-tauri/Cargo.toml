@@ -50,6 +50,11 @@ objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std"
 zootr-devtools.workspace = true
 tauri-nspanel.workspace = true
 
+# The windows' X11 side: overlays kept over the game's window.
+[target.'cfg(target_os = "linux")'.dependencies]
+gdkx11 = "0.18.2"
+gtk = "0.18.2"
+
 [dev-dependencies]
 oot-api.workspace = true
 ounce-formats = { workspace = true, features = ["fixture"] }
