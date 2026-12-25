@@ -8,13 +8,13 @@ via = "walk"
 why = "back through the cracked wall into the main hall"
 guess = true
 
-# Three guides open this wall with a Baby Dodongo's blast, which asks no
-# item. That is left out until the maintainer rules on it.
+# Three guides open this wall with a Baby Dodongo's blast: Pro's Dodongo's
+# Cavern Side Room by Baby Dodongo.
 [[link]]
 to = 3
-needs = "smash"
+needs = "smash or (setting:trick-dc-baby-dodongo-wall and kill-baby-dodongo)"
 via = "walk"
-why = "through the cracked wall into the side room with the Gold Skulltula"
+why = "through the cracked wall into the side room with the Gold Skulltula. The trick expects a Baby Dodongo beaten beside the wall to blow it open"
 evidence = [
     "guides (raw/polygon/dodongos-cavern.md:137): a rock wall the route comes back to with bombs",
     "guides (raw/ign/dodongos-cavern.md:66, raw/game8/dodongos-cavern.md:63-67, raw/nintendolife/dodongos-cavern.md:47): a Baby Dodongo lured to the wall and beaten there blows it",

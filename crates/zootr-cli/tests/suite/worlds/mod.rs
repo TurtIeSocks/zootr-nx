@@ -19,6 +19,7 @@ mod silver;
 mod sources;
 mod spend;
 mod start;
+mod tricks;
 mod water;
 mod worst;
 

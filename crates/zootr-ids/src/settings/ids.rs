@@ -92,6 +92,21 @@ words! {
         TrickReverseMirageDesert = "trick-reverse-mirage-desert";
         /// Pro's Lake Bean Hover, which the `lake-sun` logic word reads.
         TrickLakeBeanHover = "trick-lake-bean-hover";
+        /// Pro's Adult Deku Water Room, which the `deku-water-room` logic word
+        /// reads.
+        TrickDekuWaterRoom = "trick-deku-water-room";
+        /// Pro's Deku Basement by Din's Fire, which the Deku Tree lobby's way
+        /// down to its basement reads.
+        TrickDekuBasementDinsFire = "trick-deku-basement-dins-fire";
+        /// Pro's Dodongo's Cavern Torches by Bow, which the torches of its
+        /// torch room read.
+        TrickDcTorchesBow = "trick-dc-torches-bow";
+        /// Pro's Dodongo's Cavern Side Room by Baby Dodongo, which the cracked
+        /// wall of its Gold Skulltula's side room reads.
+        TrickDcBabyDodongoWall = "trick-dc-baby-dodongo-wall";
+        /// Pro's ReDeads Without Sun's Song, which the `pass-redeads` logic
+        /// word reads.
+        TrickRedeadsNoSunsSong = "trick-redeads-no-suns-song";
         QuietNavi = "quiet-navi";
         OneTapSongs = "one-tap-songs";
         HookshotSelect = "hookshot-select";
