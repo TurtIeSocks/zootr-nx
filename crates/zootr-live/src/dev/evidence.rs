@@ -9,14 +9,13 @@ use std::time::Duration;
 
 use anyhow::Result;
 use ounce_formats::vec3::{add, dist};
-use ounce_romfs::Romfs;
 
 use super::Dev;
 use crate::live::actors::{self, Actor};
 use crate::live::{Memory, Poll};
 use zootr_game::gamedata::GameData;
 use zootr_game::known::MapName;
-use zootr_game::placed::{Placement, Shift, shifts_in};
+use zootr_game::placed::{Map, Placement, Shift};
 use zootr_game::saved::LOADING;
 use zootr_game::savefile::Change;
 
@@ -134,19 +133,13 @@ fn spots<M: Memory>(dev: &Dev<M>) -> Result<HashMap<u64, [f32; 3]>> {
         .collect())
 }
 
-/// `placed`, those of `map`, as the game has them now: each where its live
+/// `map`'s placements as the game has them now: each where its live
 /// actor stands (a block pushed), else where a flag moved it (a platform
 /// lowered), else at its placed spot. With them, the hashes of those a flag
 /// keeps out of the map.
-pub fn now<M: Memory>(
-    dev: &Dev<M>,
-    romfs: &Romfs,
-    map: &MapName,
-    placed: Vec<Placement>,
-) -> Result<(Vec<Placement>, BTreeSet<u64>)> {
-    let moved = shifts_in(romfs, map)?;
+pub fn now<M: Memory>(dev: &Dev<M>, map: &Map) -> Result<(Vec<Placement>, BTreeSet<u64>)> {
     let set = |flag: &str| dev.flag(flag).ok();
-    Ok(standing(placed, &spots(dev)?, &moved, set))
+    Ok(standing(map.placements(), &spots(dev)?, &map.shifts(), set))
 }
 
 /// [`now`], with `live` where each loaded placement's actor stands, `moved`

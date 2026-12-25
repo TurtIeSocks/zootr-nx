@@ -5,8 +5,7 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use zootr_game::known::{ActorName, MapName, actor};
-use zootr_game::placed;
-use zootr_game::placed::Placement;
+use zootr_game::placed::{Map, Placement};
 
 /// Every shopkeeper's actor name has this, like a Goron shopkeeper's.
 const KEEPER: &str = "_Shop_";
@@ -27,19 +26,18 @@ pub fn is_keeper(name: &str) -> bool {
 
 /// Where a customer of the keeper placed in `map` as `hash` stands: the
 /// [`CUSTOMER`] his placement links within [`COUNTER`] of him at `at`.
-pub fn customer(romfs: &Romfs, map: &MapName, hash: u64, at: [f32; 3]) -> Result<Option<[f32; 3]>> {
-    let links = placed::linked(romfs, map, hash, None)?;
-    let placed = placed::placements_in(romfs, map)?;
-    Ok((placed.into_iter())
+pub fn customer(map: &Map, hash: u64, at: [f32; 3]) -> Option<[f32; 3]> {
+    let links = map.linked(hash, None);
+    (map.placements().into_iter())
         .filter(|p| p.name == CUSTOMER && p.hash.is_some_and(|h| links.contains(&h)))
         .map(|p| p.pose.at)
-        .find(|spot| dist(*spot, at) < COUNTER))
+        .find(|spot| dist(*spot, at) < COUNTER)
 }
 
 /// [`customer`] of `placed` in `map`: none for anyone but a shopkeeper.
 pub fn customer_of(romfs: &Romfs, map: &MapName, placed: &Placement) -> Result<Option<[f32; 3]>> {
     match placed.hash.filter(|_| is_keeper(&placed.name)) {
-        Some(hash) => customer(romfs, map, hash, placed.pose.at),
+        Some(hash) => Ok(customer(&Map::open(romfs, map)?, hash, placed.pose.at)),
         None => Ok(None),
     }
 }

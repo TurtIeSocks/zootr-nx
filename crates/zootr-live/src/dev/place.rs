@@ -126,7 +126,7 @@ pub fn way_to(romfs: &Romfs, place: &Place) -> Result<Way> {
 
 /// Where each arrival point in `map` is, by its spot's name.
 pub fn spots(romfs: &Romfs, map: &MapName) -> Result<HashMap<String, [f32; 3]>> {
-    Ok(spots_of(&placed::placements_in(romfs, map)?))
+    Ok(spots_of(&placed::Map::open(romfs, map)?.placements()))
 }
 
 /// [`spots`] among a map's placements, already read.

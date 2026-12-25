@@ -6,7 +6,7 @@
 use anyhow::Context;
 use oot_api::known::{item, map};
 use oot_api::progress::Run;
-use oot_api::{Check, game, items, placed};
+use oot_api::{Check, Map, game, items};
 
 fn main() -> anyhow::Result<()> {
     let cow = Check::from_name("KF Links House Cow").context("no such check")?;
@@ -23,7 +23,7 @@ fn main() -> anyhow::Result<()> {
         println!("{name}: {}", item.category());
     }
     let forest = map::KOKIRI_FOREST_CHILD;
-    let placed = placed::placements_in(&romfs, forest)?;
+    let placed = Map::open(&romfs, forest)?.placements();
     println!("{forest}: {} actors", placed.len());
     Ok(())
 }

@@ -4,7 +4,7 @@
 //! ```no_run
 //! use oot_api::known::{item, map};
 //! use oot_api::progress::Run;
-//! use oot_api::{Check, game, items, placed};
+//! use oot_api::{Check, Map, game, items};
 //!
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! let cow = Check::from_name("KF Links House Cow"); // needs no dump
@@ -12,7 +12,7 @@
 //!
 //! let romfs = game::prepare("mine/oot.nup".as_ref(), None, &Run::silent())?;
 //! let bomb = items::get(&romfs, item::BOMB)?;
-//! let forest = placed::placements_in(&romfs, map::KOKIRI_FOREST_CHILD)?;
+//! let forest = Map::open(&romfs, map::KOKIRI_FOREST_CHILD)?.placements();
 //! # Ok(())
 //! # }
 //! ```
@@ -62,7 +62,7 @@
 //! # What's here
 //!
 //! - [`known`]: the game's names, a module for each kind (`known::item::BOMB`).
-//! - [`game`] opens a dump, and gives a [`Romfs`]. [`items`], [`placed`],
+//! - [`game`] opens a dump, and gives a [`Romfs`]. [`items`], [`Map`],
 //!   [`flows`] and [`gamedata`] read it. [`saved`] and [`savefile`] read a save.
 //! - [`ModBuilder`] and [`ActorPack`] write a mod's files, and [`formats`] has
 //!   the types those take.
@@ -93,6 +93,7 @@
 
 pub use ounce_formats as formats;
 pub use ounce_romfs::{ActorPack, ModBuilder, Romfs};
+pub use zootr_game::placed::Map;
 pub use zootr_game::{flows, game, gamedata, items, known, placed, progress, saved, savefile};
 
 include!(concat!(env!("OUT_DIR"), "/api.rs"));

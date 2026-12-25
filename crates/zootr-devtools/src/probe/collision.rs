@@ -181,7 +181,7 @@ pub fn collision(
     near: Option<f32>,
 ) -> Result<()> {
     super::map_files(romfs, map)?;
-    let placed = placed::placements_in(romfs, map)?;
+    let placed = placed::Map::open(romfs, map)?.placements();
     let filter = Filter::get(romfs)?;
     let uses = mesh::uses(romfs, filter, &placed)?;
     if under {

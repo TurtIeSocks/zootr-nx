@@ -26,6 +26,7 @@ use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use zootr_game::known::field;
+use zootr_game::placed::Map;
 use zootr_game::saved::LIFT_GRADE;
 
 /// How many steps a push takes at most, unless told otherwise.
@@ -377,7 +378,7 @@ pub fn push<M: Memory, I: Input>(
         Toward::Hour(hour) => (axis_of_hour(dev.yaw()?, hour), None),
     };
     let map = dev.map()?;
-    let placed = zootr_game::placed::placements_in(romfs, &map)?;
+    let placed = Map::open(romfs, &map)?.placements();
     let scale = (placed.iter().find(|p| p.hash == Some(hash))).map_or([1.0; 3], |p| p.pose.scale);
     let [hx, hz] = halves(romfs, &block.name, scale)?;
     let half = if axis[0] != 0.0 { hx } else { hz };

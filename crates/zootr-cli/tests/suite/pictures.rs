@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use ounce_romfs::Romfs;
 use zootr_game::game::{dev_dump, no_names};
 use zootr_game::known::{MapName, map};
-use zootr_game::placed::placements_in;
+use zootr_game::placed::Map;
 use zootr_seed::map::art::{self, Area, Capture, DungeonFloors, captures, picture};
 use zootr_seed::map::fit;
 use zootr_seed::map::pins::dungeon_floors;
@@ -134,7 +134,7 @@ fn each_area_picture_fits_its_map_best_at_its_own_camera() {
                 .find_map(|n| picture(&romfs, n).unwrap())
                 .unwrap_or_else(|| panic!("{} has no picture", area.name));
             let mask = fit::Mask::of(&pic);
-            let placed = placements_in(&romfs, &MapName::of(map)).unwrap();
+            let placed = Map::open(&romfs, &MapName::of(map)).unwrap().placements();
             let score = |cam: Capture| {
                 let frame = cam.frame(pic.width, pic.height);
                 let uvs: Vec<[f32; 2]> = (placed.iter())

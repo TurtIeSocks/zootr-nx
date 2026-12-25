@@ -171,7 +171,7 @@ pub fn reach<M: Memory, I: Input>(
     out: Option<&Path>,
 ) -> Result<Reach> {
     let map = dev.map()?;
-    let placed = placed::placements_in(romfs, &map)?;
+    let placed = placed::Map::open(romfs, &map)?.placements();
     let holder = (placed.iter().find(|p| p.hash == Some(hash)))
         .with_context(|| format!("{hash} isn't placed in {map}"))?;
     let pose = warp::facing(&holder.name, &holder.pose);

@@ -12,6 +12,7 @@ use zootr_derive::map::rooms::{LOCK, Rooms};
 use zootr_derive::nav::kinds;
 use zootr_game::checks::xyz;
 use zootr_game::known::MapName;
+use zootr_game::placed::Map;
 use zootr_game::warp;
 
 /// Prints each room (the faces joined without a locked door) holding a
@@ -173,7 +174,7 @@ fn drawn(romfs: &Romfs, map: &MapName) -> Result<()> {
 
 /// The navmesh's rooms: see [`rooms`].
 fn split(romfs: &Romfs, map: &MapName) -> Result<()> {
-    let level = Rooms::load(romfs, map)?;
+    let level = Rooms::load(romfs, &Map::open(romfs, map)?)?;
     let placed = &level.placed;
     let (graph, locked, roots) = level.split();
     let room = |at: [f32; 3]| graph.locate(at).map(|s| roots[s.face]);

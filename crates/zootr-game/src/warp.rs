@@ -185,6 +185,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump_maps;
+    use crate::placed::Map;
 
     #[test]
     fn a_point_is_three_finite_numbers() {
@@ -297,7 +298,7 @@ mod tests {
             return;
         };
         let (forest, sign) = (map::KOKIRI_FOREST_CHILD, actor::OBJ_SIGN_BOARD_A_01);
-        let all = crate::placed::placements_in(&romfs, forest).unwrap();
+        let all = Map::open(&romfs, forest).unwrap().placements();
         let one = all.iter().find(|p| sign == p.name.as_str()).unwrap();
         let want = landing(&facing(sign, &one.pose), Side::Front);
         let hash = one.hash.unwrap().to_string();

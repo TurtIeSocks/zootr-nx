@@ -15,6 +15,7 @@ use super::rooms::LOCK as CHAIN;
 use crate::nav::Level;
 use crate::nav::bounds::rooms_on;
 use zootr_game::known::{MapName, actor};
+use zootr_game::placed::Map;
 use zootr_logic::keys::doors;
 use zootr_logic::rules::Book;
 use zootr_logic::rules::kinds::{Kind, Sets};
@@ -86,7 +87,8 @@ fn by_hash(book: &Book) -> HashMap<u32, &Kind> {
 /// `map`'s landmarks, each with the links among `book`'s rooms there that
 /// name it.
 pub fn landmarks(romfs: &Romfs, map: &MapName, book: &Book) -> Result<Vec<Landmark>> {
-    let level = Level::of(romfs, map)?;
+    let map = Map::open(romfs, map)?;
+    let level = Level::read(romfs, &map)?;
     let kinds = by_hash(book);
     let mut out = vec![];
     let mut mark = |sort, name: &str, needs: &str, at, id: Option<u64>| {
@@ -100,7 +102,7 @@ pub fn landmarks(romfs: &Romfs, map: &MapName, book: &Book) -> Result<Vec<Landma
             links: vec![],
         })
     };
-    let hidden = zootr_game::placed::pops_out(romfs, map)?;
+    let hidden = map.pops_out();
     let soils: Vec<[f32; 3]> = (level.placed.iter())
         .filter(|p| p.name == **actor::OBJ_SMALL_FARM_A_01)
         .map(|p| p.pose.at)
@@ -159,7 +161,7 @@ pub fn landmarks(romfs: &Romfs, map: &MapName, book: &Book) -> Result<Vec<Landma
             w.hash,
         );
     }
-    let rooms = rooms_on(book, map);
+    let rooms = rooms_on(book, map.name());
     for l in &mut out {
         if l.id.is_empty() {
             continue;

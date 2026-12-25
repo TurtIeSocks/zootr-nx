@@ -35,7 +35,7 @@ pub(crate) const SETTLE: Duration = Duration::from_secs(3);
 pub fn level<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Level> {
     let state = dev.state()?;
     let map = MapName::of(&state.map);
-    let placed = placed::placements_in(romfs, &map)?;
+    let placed = placed::Map::open(romfs, &map)?.placements();
     let flags = water_flags(dev, &placed);
     Level::built(romfs, &map, state.child, &flags)
 }
@@ -82,7 +82,7 @@ pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Arc<Level>> {
 /// [`floored`], for the map and age in `state`, read before.
 pub fn floored_in<M: Memory>(dev: &Dev<M>, state: &State, romfs: &Romfs) -> Result<Arc<Level>> {
     let map = MapName::of(&state.map);
-    let read = || placed::placements_in(romfs, &map);
+    let read = || Ok(placed::Map::open(romfs, &map)?.placements());
     let placed = timed("placements", || kept::placements(romfs.root(), &map, read))?;
     let flags = timed("water flags", || water_flags(dev, &placed));
     kept::floored(romfs, &map, state.child, flags)
@@ -172,7 +172,7 @@ pub fn judged_at<M: Memory>(
     if !matches!(judged.verdict, Verdict::OutOfBounds(_)) {
         return Ok(judged);
     }
-    let (mut now, absent) = evidence::now(dev, romfs, &level.map, level.placed.clone())?;
+    let (mut now, absent) = evidence::now(dev, &placed::Map::open(romfs, &level.map)?)?;
     now.retain(|p| p.hash.is_some_and(|h| !absent.contains(&h)));
     moved::on_moved(romfs, judged, &level.placed, now, at)
 }

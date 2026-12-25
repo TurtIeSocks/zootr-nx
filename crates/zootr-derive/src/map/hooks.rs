@@ -21,7 +21,7 @@ use crate::nav::graph::HAND;
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens, refine};
 use zootr_game::known::MapName;
-use zootr_game::placed::placements_in;
+use zootr_game::placed::Map;
 use zootr_logic::rules::Book;
 use zootr_logic::shape::spread;
 
@@ -76,7 +76,7 @@ pub fn hooks(romfs: &Romfs, map: &MapName) -> Result<(Vec<Hook>, Vec<Zone>)> {
     let longest = ranges[1].1;
     // An area's targets may leave Link hanging over a drop, as derive's.
     let drop = floor.rooms.is_none();
-    let placed = placements_in(romfs, map)?;
+    let placed = Map::open(romfs, map)?.placements();
     let mut out = vec![];
     for t in hook::targets(romfs, &placed, hook::pierre(&book))? {
         let (p, at, faces) = (t.placement, t.at, &t.faces[..]);

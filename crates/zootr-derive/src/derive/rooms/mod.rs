@@ -236,7 +236,7 @@ pub fn derive<G: Borrow<zootr_logic::flagmap::Graph> + Send>(
             kind_at: &kind_at,
             room_at: &room_at,
         };
-        flags.gates(romfs, map, &floor, scope.is_area(), &mut traced)?;
+        flags.gates(&floor, scope.is_area(), &mut traced)?;
         // A bomb flower Link lifts blasts what stands in reach of it, from
         // the flower's own room.
         let flowers: Vec<(u32, [f32; 3])> = (level.placed.iter())

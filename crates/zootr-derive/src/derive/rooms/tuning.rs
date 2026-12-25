@@ -49,6 +49,7 @@ mod tests {
 
     use super::*;
     use zootr_game::known::actor;
+    use zootr_game::placed::Map;
 
     /// The hammer's face block in the Fire Temple's floor drops Link to the
     /// room under it, as a cracked floor does.
@@ -71,7 +72,7 @@ mod tests {
             return;
         };
         let map = zootr_game::known::map::SACRED_FOREST_MEADOW_ADULT;
-        let placed = zootr_game::placed::placements_in(&romfs, map).unwrap();
+        let placed = Map::open(&romfs, map).unwrap().placements();
         let marker = (placed.iter())
             .find(|p| p.hash == Some(Placement::SFMPierreMarker.hash()))
             .expect("Pierre's marker");

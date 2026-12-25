@@ -10,7 +10,7 @@ use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, TryLockError};
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -124,6 +124,25 @@ fn held_at<T: Send + Sync + 'static>(
     })
 }
 
+/// The `T` [`held`] built already, if it did. It builds none, and doesn't wait
+/// for one being built: for a caller that needs a little of what a `T` holds.
+pub fn built<T: Send + Sync + 'static>(romfs: &Romfs) -> Option<Arc<T>> {
+    built_at(romfs.root())
+}
+
+fn built_at<T: Send + Sync + 'static>(root: &Path) -> Option<Arc<T>> {
+    let slot = slot::<T>(root)?;
+    let slot = match slot.try_lock() {
+        Ok(slot) => slot,
+        Err(TryLockError::Poisoned(slot)) => slot.into_inner(),
+        Err(TryLockError::WouldBlock) => return None,
+    };
+    match &*slot {
+        Slot::Kept(kept) => Some(as_its_type(kept)),
+        _ => None,
+    }
+}
+
 /// [`held`], else built for this caller alone.
 pub fn shared<T: Send + Sync + 'static>(
     romfs: &Romfs,
@@ -199,7 +218,12 @@ mod tests {
         assert_eq!(held_at(root, || Ok("graphs")).unwrap(), None);
         // A failed build keeps nothing.
         let _hold = hold_at(root);
-        assert!(held_at::<u32>(root, || anyhow::bail!("no")).is_err());
+        assert!(built_at::<u32>(root).is_none(), "nobody asked yet");
+        let fails = || {
+            assert!(built_at::<u32>(root).is_none(), "still being built");
+            anyhow::bail!("no")
+        };
+        assert!(held_at::<u32>(root, fails).is_err());
         assert_eq!(*shared_at(root, build).unwrap(), 5);
     }
 

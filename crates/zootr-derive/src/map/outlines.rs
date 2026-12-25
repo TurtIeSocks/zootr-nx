@@ -21,6 +21,7 @@ use crate::nav::Level;
 use crate::nav::bounds::{labels, rooms_on};
 use crate::nav::graph::Graph;
 use zootr_game::known::MapName;
+use zootr_game::placed::Map;
 use zootr_logic::rules::Book;
 use zootr_logic::rules::rooms::MAIN;
 use zootr_seed::map::pins::Floors;
@@ -66,7 +67,8 @@ pub fn outlines(
     book: &Book,
     floors: Option<&Floors>,
 ) -> Result<RoomOutlines> {
-    let level = Level::of(romfs, map)?;
+    let opened = Map::open(romfs, map)?;
+    let level = Level::read(romfs, &opened)?;
     let graph = level.graph();
     let rooms = rooms_on(book, map);
     let floor = |y: f32| floors.map(|f| f.at(y));
@@ -74,7 +76,7 @@ pub fn outlines(
     // In a dungeon a face's room is the game's, and the logic's part of it
     // where the logic's spread agrees, its main part where it doesn't: the
     // spread misses rooms whose seeds stand off this navmesh.
-    let named = zootr_game::placed::rooms_in(romfs, map)?;
+    let named = opened.rooms();
     let tags = floors.map(|_| game_rooms(&named, &level, &graph));
     // A room's floor as the game's map shows it: its height's, kept within
     // the floors the room's map lists, so a stair or a pit's lip stays with
@@ -137,7 +139,7 @@ pub fn outlines(
         }
         None => vec![],
     };
-    let mut switches: Vec<SwitchSpot> = (places(romfs, map, &level.placed, &rooms)?.into_iter())
+    let mut switches: Vec<SwitchSpot> = (places(romfs, &opened, &rooms)?.into_iter())
         .map(|(hash, at)| SwitchSpot {
             hash,
             at,

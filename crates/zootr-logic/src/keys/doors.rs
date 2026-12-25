@@ -148,6 +148,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use crate::keys::DUNGEONS;
+    use crate::placed::Map;
     use crate::rules::{Book, Expr};
 
     /// The small-key doors no rule names yet, by dungeon: derive finds no
@@ -183,7 +184,7 @@ mod tests {
         let mut wrong = vec![];
         for d in DUNGEONS {
             let area = d.name();
-            let placed = crate::placed::placements_in(&romfs, area).unwrap();
+            let placed = Map::open(&romfs, area).unwrap().placements();
             let doors: BTreeSet<u64> = doors(&placed).into_values().collect();
             assert_eq!(
                 doors.len(),

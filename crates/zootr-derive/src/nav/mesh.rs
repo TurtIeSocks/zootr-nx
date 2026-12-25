@@ -434,6 +434,7 @@ mod tests {
     use super::*;
     use ounce_formats::paths;
     use ounce_romfs::{ActorPack, pack_file};
+    use zootr_game::placed::Map;
 
     /// The faces the graph reaches from `start`.
     fn reached(graph: &super::super::graph::Graph, start: usize) -> Vec<bool> {
@@ -589,7 +590,7 @@ mod tests {
             return;
         };
         let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
-        let placed = zootr_game::placed::placements_in(&romfs, deku).unwrap();
+        let placed = Map::open(&romfs, deku).unwrap().placements();
         let walls = walls(&romfs, deku, &placed).unwrap();
         let named = |ridable: bool| {
             (walls.solid.iter())

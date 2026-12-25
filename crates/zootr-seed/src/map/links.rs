@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use super::pins::Floors;
 use crate::area_volumes::Regions;
 use crate::known::MapName;
+use crate::placed::Map;
 use crate::placed::Placement;
 use crate::world::plain_map;
 
@@ -60,7 +61,7 @@ pub fn links(
             true => {
                 let here = match placed.entry(to) {
                     Entry::Occupied(e) => e.into_mut(),
-                    Entry::Vacant(e) => e.insert(crate::placed::placements_in(romfs, &to)?),
+                    Entry::Vacant(e) => e.insert(Map::open(romfs, &to)?.placements()),
                 };
                 (here.iter())
                     .find(|p| p.label.as_deref() == Some(&exit.to_start))

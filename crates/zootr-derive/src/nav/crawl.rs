@@ -66,6 +66,7 @@ mod tests {
 
     use super::*;
     use zootr_game::known::map;
+    use zootr_game::placed::Map;
 
     fn anchor(at: [f32; 3], yaw: f32, hash: u64) -> Placement {
         crate::nav::fixture::turned(actor::CRAWL_ANCHOR, Some(hash), at, [0.0, yaw, 0.0])
@@ -91,7 +92,9 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let deku = zootr_game::placed::placements_in(&romfs, map::INSIDE_THE_DEKU_TREE).unwrap();
+        let deku = Map::open(&romfs, map::INSIDE_THE_DEKU_TREE)
+            .unwrap()
+            .placements();
         let found = crawls(&deku);
         assert_eq!(found.len(), 2, "{found:?}");
         assert!(

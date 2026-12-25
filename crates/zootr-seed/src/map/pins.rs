@@ -15,6 +15,7 @@ use crate::dungeon::Dungeon;
 use crate::generate::Spot;
 use crate::gifts::first_of;
 use crate::known::{AreaName, FlowName, MapName, actor, map, scene};
+use crate::placed::Map;
 use zootr_logic::shape::cached;
 
 /// Each dungeon map's floors: the base game's, not the DLC's copy.
@@ -239,9 +240,8 @@ fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
     let rides = rides_in()?;
     let mut placed = HashMap::new();
     for r in rides {
-        cached(&mut placed, r.from, || {
-            crate::placed::placements_in(romfs, &r.from)
-        })?;
+        let read = || Ok(Map::open(romfs, &r.from)?.placements());
+        cached(&mut placed, r.from, read)?;
     }
     ways_from(rides, &placed)
 }

@@ -494,7 +494,7 @@ mod tests {
         };
         let map = map::KOKIRI_FOREST_CHILD;
         let mesh = zootr_derive::nav::load(&romfs, map).unwrap();
-        let placed = placed::placements_in(&romfs, map).unwrap();
+        let placed = placed::Map::open(&romfs, map).unwrap().placements();
         let facing = std::f32::consts::PI;
         let s = scene(map, &mesh, &placed, [-51.0, 112.2, -31.0], facing, 8.0);
         assert!(s.on_mesh);

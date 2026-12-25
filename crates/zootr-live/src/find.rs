@@ -193,8 +193,7 @@ impl LinksMap {
     /// The map Link is in.
     pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Self> {
         let map = dev.map()?;
-        let (placed, absent) =
-            evidence::now(dev, romfs, &map, placed::placements_in(romfs, &map)?)?;
+        let (placed, absent) = evidence::now(dev, &placed::Map::open(romfs, &map)?)?;
         Ok(Self {
             placed,
             absent,
@@ -578,7 +577,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let map = map::KAKARIKO_VILLAGE_ADULT;
         let here = LinksMap {
-            placed: placed::placements_in(&romfs, map).unwrap(),
+            placed: placed::Map::open(&romfs, map).unwrap().placements(),
             link: [0.0; 3],
             map: map.to_string(),
             ..LinksMap::default()

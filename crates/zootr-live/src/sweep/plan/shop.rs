@@ -82,10 +82,11 @@ impl Planner<'_> {
             ready.extend(gifts::BOTTLE_TUTORIAL_DONE.map(|f| f.to_string()));
         }
         let (customer, sold) = match hash {
-            Some(hash) => (
-                customer(self.romfs, &map, hash, pose.at)?,
-                placed::linked(self.romfs, &map, hash, Some(FOR_SALE))?,
-            ),
+            Some(hash) => {
+                let map = placed::Map::open(self.romfs, &map)?;
+                let sold = map.linked(hash, Some(FOR_SALE));
+                (customer(&map, hash, pose.at), sold)
+            }
             None => (None, vec![]),
         };
         // A keeper turned to face his shelves is talked to from across

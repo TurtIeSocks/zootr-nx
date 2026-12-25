@@ -166,7 +166,7 @@ fn check_name(hash: u64) -> Option<String> {
 #[specta::specta]
 pub(crate) async fn dev_actors(map: String) -> Res<Vec<DevActor>> {
     blocking(move || {
-        let placed = placed::actors_in(&Config::load()?.romfs()?, &MapName::of(&map))?;
+        let placed = placed::Map::open(&Config::load()?.romfs()?, &MapName::of(&map))?.actors();
         Ok(placed
             .into_iter()
             .map(|p| DevActor {
@@ -235,7 +235,7 @@ impl Labels {
     /// The labels of `map`'s placements in `config`'s dump.
     fn get(&self, config: &Config, map: MapName) -> anyhow::Result<Named> {
         held(&self.0, (config.dump(), map), || {
-            let placed = placed::actors_in(&config.romfs()?, &map)?;
+            let placed = placed::Map::open(&config.romfs()?, &map)?.actors();
             Ok((placed.into_iter())
                 .filter_map(|p| Some((p.hash?, p.label?)))
                 .collect())

@@ -244,7 +244,7 @@ pub struct Halt {
 
 /// Where the placement named `label` stands in `map`.
 fn anchor(romfs: &Romfs, map: &MapName, label: &str) -> Result<[f32; 3]> {
-    let placed = placed::placements_in(romfs, map)?;
+    let placed = placed::Map::open(romfs, map)?.placements();
     (placed.iter())
         .find(|p| p.label.as_deref() == Some(label))
         .map(|p| p.pose.at)
@@ -358,7 +358,7 @@ impl Planner<'_> {
         if let Some(placed) = self.placed.get(map) {
             return Ok(placed.clone());
         }
-        let placed: Arc<[Placement]> = placed::placements_in(self.romfs, map)?.into();
+        let placed: Arc<[Placement]> = placed::Map::open(self.romfs, map)?.placements().into();
         self.placed.insert(*map, placed.clone());
         Ok(placed)
     }

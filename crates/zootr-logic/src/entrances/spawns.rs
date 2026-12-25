@@ -15,6 +15,7 @@ use crate::area_volumes::Regions;
 use crate::known::{AreaName, MapName, Name, field, map};
 use crate::logic::{Reach, WARP_SONGS};
 use crate::names::Names;
+use crate::placed::Map;
 use crate::rng::Rng;
 use crate::rules::Book;
 use crate::world::{self, Era, NO_START_POS, eras_of};
@@ -326,7 +327,7 @@ fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<StartRegions> {
         let Some(regions) = Regions::of_map(romfs, &plain)? else {
             continue;
         };
-        let placed = crate::placed::placements_in(romfs, &MapName::of(map))?;
+        let placed = Map::open(romfs, &MapName::of(map))?.placements();
         for (_, s) in starts.iter().filter(|(_, s)| s.map == map) {
             let at = placed
                 .iter()

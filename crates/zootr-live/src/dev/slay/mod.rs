@@ -138,7 +138,7 @@ impl<M: Memory> Dev<M> {
             Quarry::At(name, at) => (name.clone(), Some(*at)),
             Quarry::Placement(hash) => {
                 let map = self.map()?;
-                let placed = (placed::placements_in(romfs, &map)?.into_iter())
+                let placed = (placed::Map::open(romfs, &map)?.placements().into_iter())
                     .find(|p| p.hash == Some(*hash));
                 let (target, nearest) = (hash.to_string(), Vec::new());
                 let placed = placed.ok_or(Unplaced {
@@ -569,8 +569,8 @@ struct Rooms(Vec<(u64, [f32; 3], u32)>);
 
 impl Rooms {
     fn read(romfs: &Romfs, map: &MapName) -> Result<Self> {
-        let rooms = placed::rooms_in(romfs, map)?;
-        let placed = placed::placements_in(romfs, map)?.into_iter();
+        let map = placed::Map::open(romfs, map)?;
+        let (rooms, placed) = (map.rooms(), map.placements().into_iter());
         let roomed = placed.filter_map(|p| Some((p.hash?, p.pose.at, *rooms.get(&p.hash?)?)));
         Ok(Self(roomed.collect()))
     }

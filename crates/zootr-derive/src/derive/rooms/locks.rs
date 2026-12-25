@@ -7,7 +7,6 @@ use std::fmt::Write;
 use anyhow::Result;
 use ounce_formats::murmur3;
 use ounce_formats::vec3::dist;
-use ounce_romfs::Romfs;
 
 use super::all_of;
 use super::floor::Floor;
@@ -19,7 +18,7 @@ use crate::derive::{ALWAYS, ENEMY_COUNTER};
 use crate::nav::Level;
 use crate::nav::graph::Graph;
 use zootr_edits::enemies::shuffle::shuffles_hash;
-use zootr_game::known::{MapName, field};
+use zootr_game::known::field;
 use zootr_game::placed::Placement;
 use zootr_logic::gates::{Atom, Expr as GateExpr};
 use zootr_logic::rules::defeat::DEFEAT;
@@ -143,12 +142,12 @@ fn walk(expr: &GateExpr, negated: bool, out: &mut BTreeMap<String, BTreeSet<u64>
 /// lock as they would a flag.
 pub(crate) fn counter_locks(
     placed: &[Placement],
-    links: impl Fn(u64) -> Result<Vec<u64>>,
-) -> Result<Vec<(u64, String, BTreeSet<u64>)>> {
+    links: impl Fn(u64) -> Vec<u64>,
+) -> Vec<(u64, String, BTreeSet<u64>)> {
     let counters = placed.iter().filter(|p| p.name.contains(ENEMY_COUNTER));
     counters
         .filter_map(|p| Some((p.hash?, &p.name)))
-        .map(|(h, name)| Ok((h, format!("{name}_{h}"), links(h)?.into_iter().collect())))
+        .map(|(h, name)| (h, format!("{name}_{h}"), links(h).into_iter().collect()))
         .collect()
 }
 
@@ -338,16 +337,9 @@ impl<'k> Setters<'_, 'k> {
     }
 
     /// Each shutter's flags, and the rooms that set them, then each enemy
-    /// counter's, which its enemies set, into `traced` for `map`.
-    pub fn gates(
-        &self,
-        romfs: &Romfs,
-        map: &MapName,
-        floor: &Floor,
-        area: bool,
-        traced: &mut Traced<'k>,
-    ) -> Result<()> {
-        let level = self.level;
+    /// counter's, which its enemies set, into `traced` for `floor`'s map.
+    pub fn gates(&self, floor: &Floor, area: bool, traced: &mut Traced<'k>) -> Result<()> {
+        let (level, map) = (self.level, &floor.map);
         let gates = self.whole.shutters.iter().chain(&self.whole.lifts);
         let mut found = vec![];
         for (gate, p) in gates.filter_map(|g| Some((g, level.placement(g.hash).ok()?))) {
@@ -356,15 +348,13 @@ impl<'k> Setters<'_, 'k> {
             let side = side_of(p, &level.placed, &floor.rooms_of, area);
             found.extend(flags.into_iter().map(|(n, s)| (gate.hash, n, s, side)));
         }
-        let counters = counter_locks(&level.placed, |h| {
-            zootr_game::placed::linked(romfs, map, h, None)
-        })?;
+        let counters = counter_locks(&level.placed, |h| map.linked(h, None));
         found.extend(counters.into_iter().map(|(h, n, s)| (h, n, s, None)));
         for (h, name, setters, side) in found {
             let (lock, kinds) = self.lock(&name, setters, side);
             traced
                 .flags
-                .entry((name, *map))
+                .entry((name, *map.name()))
                 .or_insert((lock.clone(), kinds));
             traced.locks.entry(h).or_default().push(lock);
         }
@@ -508,9 +498,9 @@ mod tests {
             },
             presence: None,
         };
-        let links = |h| Ok(if h == 7 { vec![11, 12] } else { vec![] });
+        let links = |h| if h == 7 { vec![11, 12] } else { vec![] };
         let placed = [place("Obj_FakeEnemyCounter", 7), place("Obj_FakeDoor", 8)];
-        let found = counter_locks(&placed, links).unwrap();
+        let found = counter_locks(&placed, links);
         let [(7, name, foes)] = &found[..] else {
             panic!("one counter, its own lock")
         };

@@ -359,7 +359,11 @@ impl Target {
             Read::Name => {
                 let map = dev.map()?;
                 let link = dev.link()?;
-                let found = self.placement(&map, placed::placements_in(romfs, &map)?, Some(link));
+                let found = self.placement(
+                    &map,
+                    placed::Map::open(romfs, &map)?.placements(),
+                    Some(link),
+                );
                 if kinds::is_pickup(&self.text)
                     && let Some(drop) = loose(&self.text, evidence::scene(dev)?, link)
                     && dist(link, drop.pos) < nearest(&found, link)

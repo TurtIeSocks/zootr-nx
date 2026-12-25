@@ -30,7 +30,7 @@ const ON_MESH: f32 = 1.0;
 /// them. With `gyaml`, only actors whose name contains it, and each
 /// placement's footprint as placed.
 pub fn shapes(romfs: &Romfs, map: &MapName, gyaml: Option<&str>) -> Result<()> {
-    let placed = placed::placements_in(romfs, map)?;
+    let placed = placed::Map::open(romfs, map)?.placements();
     let mesh = zootr_derive::nav::load(romfs, map)?;
     let on = |name: &str| {
         let of = placed.iter().filter(|p| p.name == name);

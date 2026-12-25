@@ -31,6 +31,17 @@ pub(super) fn docs(romfs: &Romfs) -> Result<Option<Arc<Docs>>> {
     })
 }
 
+/// The map file `rel`: the doc a seed's walk parsed already, else read here, as
+/// one a mod's layer changes always is.
+pub(crate) fn banc(romfs: &Romfs, rel: &str) -> Result<Arc<BymlDoc>> {
+    let games = romfs.layer_of(rel).is_none();
+    let held = games.then(|| crate::per_seed::built::<Docs>(romfs));
+    match (held.flatten()).and_then(|held| held.0.get(rel).cloned()) {
+        Some(doc) => Ok(doc),
+        None => load_banc(romfs, rel).map(Arc::new),
+    }
+}
+
 /// The maps held for `romfs`, given up to the walk that changes them.
 /// `None` when none are held: none were parsed for it.
 pub(super) fn take(romfs: &Romfs) -> Option<HashMap<String, Arc<BymlDoc>>> {
@@ -65,7 +76,22 @@ mod tests {
             let doc = doc.as_ref().unwrap();
             assert_eq!((rel, &**doc), (fresh_rel, fresh_doc));
             assert!(Arc::ptr_eq(doc, &held.0[rel]), "{rel} was parsed again");
+            assert!(Arc::ptr_eq(doc, &banc(&romfs, rel).unwrap()), "{rel}");
         }
+        // A layer's own map isn't the game's that's held.
+        let [(first, _), (second, other), ..] = &fresh[..] else {
+            panic!("fewer than two maps");
+        };
+        let layer = scratch::dir("held-maps-layer");
+        let changed = layer.join(first);
+        std::fs::create_dir_all(changed.parent().unwrap()).unwrap();
+        std::fs::copy(romfs.root().join(second), changed).unwrap();
+        let layered = romfs.layered(vec![layer.to_path_buf()]);
+        assert!(*banc(&layered, first).unwrap() == *other, "{first}");
+        assert!(Arc::ptr_eq(
+            &held.0[second],
+            &banc(&layered, second).unwrap()
+        ));
         drop((walked, held));
         let taken: Vec<_> = (take_bancs(&romfs).unwrap())
             .map(|(rel, doc)| (rel, doc.unwrap()))

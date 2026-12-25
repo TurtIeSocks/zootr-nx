@@ -24,6 +24,7 @@ mod sizes;
 pub use banc::*;
 pub use fields::{FieldEdit, parse_field, set_fields};
 pub use filler::Filler;
+pub(crate) use parsed::banc;
 pub use placement::*;
 pub use sizes::{LOOKED, LOOKS, Size, host, is_big, plain, resize_chests, shrunk, size_of};
 

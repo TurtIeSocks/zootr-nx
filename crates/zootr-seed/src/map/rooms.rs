@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use super::art::{Area, DungeonFloors, Floor};
 use crate::known::MapName;
+use crate::placed::Map;
 
 /// What a mask texel holds where no room is.
 const NONE: u8 = u8::MAX;
@@ -487,9 +488,9 @@ pub fn landings(
     masks: &BTreeMap<String, Mask>,
     floors: &super::pins::Floors,
 ) -> Result<Vec<Landing>> {
-    let rooms = crate::placed::rooms_in(romfs, map)?;
-    let placed = crate::placed::placements_in(romfs, map)?;
-    Ok((placed.into_iter())
+    let map = Map::open(romfs, map)?;
+    let rooms = map.rooms();
+    Ok((map.placements().into_iter())
         .filter(|p| !EDGES.iter().any(|e| p.name.contains(e)))
         .filter_map(|p| {
             let hash = p.hash?;

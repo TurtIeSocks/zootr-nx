@@ -16,6 +16,7 @@ use super::graph::Graph;
 use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ActorName, MapName, actor};
+use zootr_game::placed::Map;
 use zootr_game::placed::Placement;
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
@@ -276,7 +277,7 @@ pub fn labels(
     let area = rooms.iter().find(|r| r.node == level.map);
     let numbered = match area {
         Some(_) => Default::default(),
-        None => zootr_game::placed::rooms_in(romfs, &level.map)?,
+        None => Map::open(romfs, &level.map)?.rooms(),
     };
     let seeds = seeds(graph, level, rooms, &numbered);
     Ok(parts::label(graph, &seeds, area.map(|r| r.file.room)))
