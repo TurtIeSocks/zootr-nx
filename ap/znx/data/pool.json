@@ -420,6 +420,19 @@
           }
         },
         {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "grass"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 2,
           "when": {
             "setting": "crates"
@@ -504,6 +517,19 @@
           }
         },
         {
+          "count": -6,
+          "when": {
+            "all": [
+              {
+                "setting": "hives"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 1,
           "when": {
             "setting": "trees"
@@ -522,6 +548,19 @@
           }
         },
         {
+          "count": -3,
+          "when": {
+            "all": [
+              {
+                "setting": "rocks"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 1,
           "when": {
             "setting": "crates"
@@ -531,6 +570,19 @@
           "count": 31,
           "when": {
             "setting": "pots"
+          }
+        },
+        {
+          "count": -3,
+          "when": {
+            "all": [
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -667,6 +719,19 @@
           "when": {
             "setting": "fishsanity"
           }
+        },
+        {
+          "count": -19,
+          "when": {
+            "all": [
+              {
+                "setting": "fishsanity"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
         }
       ],
       "count": 15,
@@ -698,6 +763,19 @@
           "count": 8,
           "when": {
             "setting": "rocks"
+          }
+        },
+        {
+          "count": -3,
+          "when": {
+            "all": [
+              {
+                "setting": "rocks"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -2177,6 +2255,19 @@
           }
         },
         {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 1,
           "when": {
             "setting": "shopsanity"
@@ -2572,9 +2663,35 @@
           }
         },
         {
+          "count": -88,
+          "when": {
+            "all": [
+              {
+                "setting": "fairies"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 22,
           "when": {
             "setting": "butterfly-fairies"
+          }
+        },
+        {
+          "count": -7,
+          "when": {
+            "all": [
+              {
+                "setting": "butterfly-fairies"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -3722,15 +3839,54 @@
           }
         },
         {
+          "count": -23,
+          "when": {
+            "all": [
+              {
+                "setting": "trees"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 160,
           "when": {
             "setting": "bushes"
           }
         },
         {
+          "count": -71,
+          "when": {
+            "all": [
+              {
+                "setting": "bushes"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 110,
           "when": {
             "setting": "rocks"
+          }
+        },
+        {
+          "count": -24,
+          "when": {
+            "all": [
+              {
+                "setting": "rocks"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -3746,9 +3902,35 @@
           }
         },
         {
+          "count": -4,
+          "when": {
+            "all": [
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 114,
           "when": {
             "setting": "signs"
+          }
+        },
+        {
+          "count": -47,
+          "when": {
+            "all": [
+              {
+                "setting": "signs"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         }
       ],
@@ -4414,9 +4596,35 @@
           }
         },
         {
+          "count": -7,
+          "when": {
+            "all": [
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 12,
           "when": {
             "setting": "hives"
+          }
+        },
+        {
+          "count": -7,
+          "when": {
+            "all": [
+              {
+                "setting": "hives"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -4426,9 +4634,35 @@
           }
         },
         {
+          "count": -55,
+          "when": {
+            "all": [
+              {
+                "setting": "grass"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 127,
           "when": {
             "setting": "rocks"
+          }
+        },
+        {
+          "count": -50,
+          "when": {
+            "all": [
+              {
+                "setting": "rocks"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -4438,9 +4672,35 @@
           }
         },
         {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 358,
           "when": {
             "setting": "pots"
+          }
+        },
+        {
+          "count": -39,
+          "when": {
+            "all": [
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -4569,6 +4829,19 @@
           "count": 2,
           "when": {
             "setting": "rocks"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "rocks"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -5783,6 +6056,19 @@
           "count": 54,
           "when": {
             "setting": "pots"
+          }
+        },
+        {
+          "count": -3,
+          "when": {
+            "all": [
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
