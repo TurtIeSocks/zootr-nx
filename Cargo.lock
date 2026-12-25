@@ -3149,15 +3149,6 @@ checksum = "cfe21416a02c693fb9f980befcb230ecc70b0b3d1cc4abf88b9675c4c1457f0c"
 name = "oot-api"
 version = "0.40.0"
 dependencies = [
- "oot-api-macros",
- "oot-dump",
- "workspace-hack",
-]
-
-[[package]]
-name = "oot-api-macros"
-version = "0.40.0"
-dependencies = [
  "anyhow",
  "oot-dump",
  "workspace-hack",

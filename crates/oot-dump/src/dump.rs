@@ -6,7 +6,7 @@ use anyhow::{Context, Result, ensure};
 use nup_format::{Dir, File, Node, Nup};
 use ounce_formats::{Byml, BymlDoc, DICT_PACK, Dicts, murmur3, paths, stamped_among};
 
-use crate::{Placements, Quest, Quests, SAVED, Step, hash, ident};
+use crate::{Placements, Quest, Quests, SAVED, Step, hash, ident, in_word};
 
 /// The game's title id. Its update's is this with `0x800` set.
 pub const TITLE: u64 = 0x0400_4860_24DE_C000;
@@ -66,6 +66,7 @@ impl Dump {
                 steps: steps(entry).with_context(|| format!("{quest}'s steps"))?,
             };
             let ours = ident(quest);
+            word(&ours)?;
             ensure!(
                 quests.insert(ours.clone(), found).is_none(),
                 "the game has two quests we would call {ours}"
@@ -131,12 +132,24 @@ fn steps(entry: &Byml) -> Result<Vec<Step>> {
     let names = field(entry, "RawValues")?.as_array()?;
     ensure!(saved.len() == names.len(), "as many values as names");
     let step = |(saved, name): (&Byml, &Byml)| {
+        let name = name.as_string()?;
+        word(name)?;
         Ok(Step {
             saved: saved.as_int()?,
-            name: Some(name.as_string()?.to_string()),
+            name: Some(name.to_string()),
         })
     };
     saved.iter().zip(names).map(step).collect()
+}
+
+/// That `name`, which a dump gives, is a plain word. A build writes it into its
+/// Rust, where anything else would be code.
+fn word(name: &str) -> Result<()> {
+    ensure!(
+        name.starts_with(|c: char| c.is_ascii_alphabetic()) && name.chars().all(in_word),
+        "{name:?} can't be a name in our code"
+    );
+    Ok(())
 }
 
 #[cfg(test)]
@@ -186,6 +199,17 @@ mod tests {
             err.to_string(),
             "the game has two quests we would call AFake"
         );
+    }
+
+    #[test]
+    fn a_quest_or_step_that_is_no_plain_word_is_refused() {
+        let quest: (&str, &[&str]) = ("Fake {} fn made() {}", &["Ready"]);
+        let step: (&str, &[&str]) = ("Get_FakeStone", &["Ready: u8 = 0;\nconst X"]);
+        for bad in [quest, step] {
+            let dump = package("dump-word", TITLE | 0x800, UPDATE, &[bad]);
+            let err = Dump::open(&dump).unwrap().quests().unwrap_err();
+            assert!(format!("{err:#}").ends_with("can't be a name in our code"));
+        }
     }
 
     #[test]

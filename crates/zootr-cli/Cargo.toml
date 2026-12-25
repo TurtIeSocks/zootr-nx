@@ -17,13 +17,12 @@ doc = false
 default = ["developer"]
 # The commands only a developer runs (`cli::developer`). A release is built
 # without them, and so is the app's own command line.
-developer = ["dep:jiff", "dep:oot-api", "dep:oot-dump", "dep:serde", "dep:serde_json", "dep:tokio", "dep:zootr-derive", "dep:zootr-devtools"]
+developer = ["dep:jiff", "dep:oot-dump", "dep:serde", "dep:serde_json", "dep:tokio", "dep:zootr-derive", "dep:zootr-devtools"]
 
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
 jiff = { workspace = true, optional = true }
-oot-api = { workspace = true, optional = true }
 oot-dump = { workspace = true, optional = true }
 ounce-formats.workspace = true
 ounce-romfs.workspace = true

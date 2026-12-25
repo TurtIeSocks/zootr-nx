@@ -24,7 +24,7 @@ pub struct About<'a> {
 
 impl About<'_> {
     fn lines(&self) -> Vec<String> {
-        let dump = match std::fs::metadata(self.game) {
+        let dump = match std::fs::metadata(game::nup_at(self.game)) {
             Ok(m) if m.is_dir() => "a folder".to_owned(),
             Ok(m) => format!("a file of {:.1} GB", m.len() as f64 / 1e9),
             Err(e) => format!("unreadable: {e}"),
