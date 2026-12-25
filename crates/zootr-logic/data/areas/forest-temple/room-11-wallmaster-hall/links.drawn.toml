@@ -24,5 +24,6 @@ evidence = [
     "the maintainer, 2026-12-25: pools in the Forest Temple need swim",
     "game data: an event that waits on the corridor's Blue Bubbles opens its door to the courtyard's ledge",
     "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "playtest 2026-12-25 (the Forest route run, a slot): the Hookshot found nothing to catch on the eye over the door and an arrow tripped it; with the hallway straight, the chapel's floor had a hole beside the blue chest, and Link fell 16 m through it into a pool where he swam. Past the Blue Bubbles a door led out to the upper ledge",
 ]
 guess = true
