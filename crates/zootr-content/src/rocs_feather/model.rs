@@ -90,8 +90,9 @@ pub(super) fn mesh(feather: &Texture, host: &[u8]) -> Result<Vec<u8>> {
         lod.indices
             .extend([front[0], front[2], front[1]].map(|i| (n + i) as u16));
     }
-    let data = replace_mesh_skinned(host, FRAME, &vec![lod; own.len()])?;
-    hide_shape(&data, STONE)
+    let mut data = replace_mesh_skinned(host, FRAME, &vec![lod; own.len()])?;
+    hide_shape(&mut data, STONE)?;
+    Ok(data)
 }
 
 /// The packed normal's fourth component, kept from the host's.

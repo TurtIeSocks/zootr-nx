@@ -109,7 +109,8 @@ pub(super) fn hang(root: &mut Byml) -> Result<()> {
 
 /// Takes the open leaves off the house: what they show, and their walls.
 pub(super) fn clear(builder: &mut ModBuilder) -> Result<()> {
-    let model = hide_shape(&builder.read(MODEL)?, LEAVES)?;
+    let mut model = builder.read(MODEL)?.to_vec();
+    hide_shape(&mut model, LEAVES)?;
     builder.write(MODEL, &model)?;
     let [lo, hi] = SWUNG;
     let within = |p: &[f32; 3]| (0..3).all(|i| (lo[i]..hi[i]).contains(&p[i]));
@@ -189,7 +190,9 @@ mod tests {
         clear(&mut builder).unwrap();
         let shown = builder.read(MODEL).unwrap();
         assert_ne!(shown, romfs.read(MODEL).unwrap());
-        assert_eq!(hide_shape(&shown, LEAVES).unwrap(), shown);
+        let mut hidden = shown.clone();
+        hide_shape(&mut hidden, LEAVES).unwrap();
+        assert_eq!(hidden, shown);
         let [lo, hi] = SWUNG;
         let within = |p: &[f32; 3]| (0..3).all(|i| (lo[i]..hi[i]).contains(&p[i]));
         let walls = romfs.read(WALLS).unwrap();

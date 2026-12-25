@@ -172,7 +172,7 @@ pub fn import(romfs: &Romfs, base: &str, gltf: &Path, map: &Path, out: &Path) ->
         .filter(|s| !mapped.contains(s))
         .collect();
     for shape in &hidden {
-        data = ounce_formats::hide_shape(&data, shape)?;
+        ounce_formats::hide_shape(&mut data, shape)?;
     }
 
     let wanted: Vec<String> = (map_file.texture.iter().map(|t| textures::path(&t.replaces)))

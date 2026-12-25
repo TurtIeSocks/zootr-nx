@@ -154,7 +154,7 @@ fn cloth_only(child: &[u8], mark: u8) -> Result<Vec<u8>> {
         // A shape is named for its mesh, then its material.
         let material = shape.rsplit_once("__").map(|(_, m)| m);
         if !material.is_some_and(|m| kept.contains(&m)) {
-            model = ounce_formats::hide_shape(&model, &shape)?;
+            ounce_formats::hide_shape(&mut model, &shape)?;
         }
     }
     for path in CLOTH.iter().chain([&VEST]) {
