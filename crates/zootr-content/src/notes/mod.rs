@@ -142,43 +142,81 @@ pub fn models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     let shaped = shaped.into_iter().collect::<Result<Vec<_>>>()?;
     songs()
         .map(|(_, song)| {
-            let name = note(song).with_context(|| format!("{song} has no note"))?;
             let (_, model) = (shaped.iter())
                 .find(|(g, _)| *g == glyph(song))
                 .context("every glyph is shaped")?;
-            let color = color(song).with_context(|| format!("no color for {song}"))?;
-            let mut model = tint(&rename(model, HOST, &name)?, color)?;
-            for map in &maps {
-                model = rename(&model, map, &own(map, &name))?;
-            }
-            Ok((name, model))
+            dressed(model, &maps, song)
         })
         .collect()
+}
+
+/// `shaped`, its glyph's model, as `song`'s note: its name, its color and
+/// its own copies of the glass's `maps`.
+fn dressed(shaped: &[u8], maps: &[String], song: &ItemName) -> Result<(String, Vec<u8>)> {
+    let name = note(song).with_context(|| format!("{song} has no note"))?;
+    let color = color(song).with_context(|| format!("no color for {song}"))?;
+    let mut model = tint(&rename(shaped, HOST, &name)?, color)?;
+    for map in maps {
+        model = rename(&model, map, &own(map, &name))?;
+    }
+    Ok((name, model))
 }
 
 /// Each song's normal map, by path: the glass's, softened, its songbook
 /// icon etched on its glyph's heads.
 pub fn normal_maps(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
-    let [normals, _] = maps_of(&romfs.read(&model_path(HOST))?)?;
-    let (data, mut map) = host_map(romfs, &normals)?;
-    etch::soften(&mut map);
-    let data = redraw(&data, &map.rgba, |_, _| false)?;
-    let icons = textures_named(&romfs.read(UI_TEXTURES)?, |n| n.starts_with(ICON))?;
-    // Once a glyph: finding where one goes builds its finest mesh.
-    let placed = glyph::GLYPHS.map(Glyph::etches);
-    each_song(|number, song, name| {
+    let etcher = Etcher::read(romfs)?;
+    each_song(|number, song, name| etcher.etched(number, song, name))
+}
+
+/// What the songs' normal maps are etched from.
+struct Etcher {
+    /// The glass's normal map: its name, its file and its texels, softened.
+    normals: String,
+    data: Vec<u8>,
+    map: Texture,
+    icons: Vec<Texture>,
+    /// Where each glyph is etched. Finding it builds its finest mesh.
+    placed: [Vec<glyph::Etch>; 2],
+}
+
+impl Etcher {
+    fn read(romfs: &Romfs) -> Result<Self> {
+        let [normals, _] = maps_of(&romfs.read(&model_path(HOST))?)?;
+        let (data, mut map) = host_map(romfs, &normals)?;
+        etch::soften(&mut map);
+        Ok(Self {
+            normals,
+            data: redraw(&data, &map.rgba, |_, _| false)?,
+            map,
+            icons: textures_named(&romfs.read(UI_TEXTURES)?, |n| n.starts_with(ICON))?,
+            placed: glyph::GLYPHS.map(Glyph::etches),
+        })
+    }
+
+    /// `song`'s normal map, by path: its icon is `number`'s, its note `name`.
+    fn etched(&self, number: &str, song: &ItemName, name: &str) -> Result<(String, Vec<u8>)> {
         let icon_name = format!("{ICON}{number}");
-        let icon = (icons.iter().find(|t| t.name == icon_name))
+        let icon = (self.icons.iter().find(|t| t.name == icon_name))
             .with_context(|| format!("no icon {icon_name}"))?;
-        let etches = &placed[glyph(song) as usize];
-        let mut etched = map.clone();
+        let etches = &self.placed[glyph(song) as usize];
+        let mut etched = self.map.clone();
         etch::etch(&mut etched, icon, etches);
-        let (w, h) = (map.width, map.height);
-        let own = own(&normals, name);
-        let copy = rename(&data, &normals, &own)?;
+        let (w, h) = (etched.width, etched.height);
+        let own = own(&self.normals, name);
+        let copy = rename(&self.data, &self.normals, &own)?;
         let drawn = redraw(&copy, &etched.rgba, |x, y| !etch::under(w, h, x, y, etches))?;
         Ok((textures::path(&own), drawn))
-    })
+    }
+}
+
+/// `song`'s note alone, of the files [`write()`] adds for every song: its
+/// model by path, its glass still in the heart piece's own maps.
+#[cfg(any(test, feature = "fixture"))]
+pub fn file(romfs: &Romfs, song: &ItemName) -> Result<(String, Vec<u8>)> {
+    let shaped = shape(&romfs.read(&model_path(HOST))?, &glyph(song).lods())?;
+    let (name, model) = dressed(&shaped, &[], song)?;
+    Ok((model_path(&name), model))
 }
 
 /// Each song's reflection ball, by path: the glass's, painted in its
@@ -399,23 +437,23 @@ mod tests {
     /// The glass's normal map is ASTC in 5 by 5 blocks.
     const ASTC_BLOCK: usize = 5;
 
-    /// Each song's map is the softened glass's but in the blocks its etches
-    /// touch.
+    /// A song's map is the softened glass's but in the blocks its etches
+    /// touch, whichever glyph it is.
     #[test]
-    fn each_songs_normal_map_is_etched_on_its_heads_alone() {
+    fn a_songs_normal_map_is_etched_on_its_heads_alone() {
         let Some(romfs) = dev_dump() else { return };
-        let [normals, _] = maps_of(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
-        let (data, mut glass) = host_map(&romfs, &normals).unwrap();
-        etch::soften(&mut glass);
-        let glass = textures(&redraw(&data, &glass.rgba, |_, _| false).unwrap()).unwrap();
-        let maps = normal_maps(&romfs).unwrap();
-        assert_eq!(maps.len(), 12);
-        for ((path, data), (_, song)) in maps.iter().zip(songs()) {
+        let etcher = Etcher::read(&romfs).unwrap();
+        let glass = textures(&etcher.data).unwrap();
+        for (song, etches) in [item::MELODY_SARIA_SONG, item::MELODY_FOREST_MINUET]
+            .into_iter()
+            .zip(&etcher.placed)
+        {
             let name = note(song).unwrap();
-            assert_eq!(*path, textures::path(&own(&normals, &name)));
-            let etched = &textures(data).unwrap()[0];
+            let (number, _) = songs().find(|(_, s)| *s == song).unwrap();
+            let (path, data) = etcher.etched(number, song, &name).unwrap();
+            assert_eq!(path, textures::path(&own(&etcher.normals, &name)));
+            let etched = &textures(&data).unwrap()[0];
             let (w, h) = (etched.width, etched.height);
-            let etches = glyph(song).etches();
             let mut changed = 0;
             for y in 0..h {
                 for x in 0..w {
@@ -425,7 +463,7 @@ mod tests {
                             (k / ASTC_BLOCK * ASTC_BLOCK)..(k / ASTC_BLOCK + 1) * ASTC_BLOCK
                         };
                         let touched = (block(y).flat_map(|by| block(x).map(move |bx| (bx, by))))
-                            .any(|(bx, by)| etch::under(w, h, bx, by, &etches));
+                            .any(|(bx, by)| etch::under(w, h, bx, by, etches));
                         assert!(touched, "{song} at {x},{y}");
                         changed += 1;
                     }
