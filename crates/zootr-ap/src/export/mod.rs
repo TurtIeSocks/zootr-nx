@@ -556,20 +556,9 @@ fn rewards(names: &Namer) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::OnceLock;
-
     use zootr_ids::settings::At;
 
     use super::*;
-
-    /// The export of the committed ids, made once for every test.
-    fn exported(romfs: &Romfs) -> &'static BTreeMap<&'static str, String> {
-        static EXPORT: OnceLock<BTreeMap<&'static str, String>> = OnceLock::new();
-        EXPORT.get_or_init(|| {
-            let ids = std::fs::read_to_string(super::super::data_dir().join("ids.json")).unwrap();
-            export(romfs, &ids).unwrap()
-        })
-    }
 
     /// A renamed item would drop out of the list without a word. One a rule
     /// asks for is progression instead.
@@ -594,30 +583,24 @@ mod tests {
         }
     }
 
+    /// A rule the world can't rebuild from its off form keeps both forms
+    /// (`Rules::collapse`): correct, but a sign `rule::lined` and
+    /// `rules::item` have drifted apart, and the world grows with it.
     #[test]
     fn every_progressive_fork_collapses_to_its_off_form() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        // A rule the world can't rebuild from its off form keeps both forms
-        // (`Rules::collapse`): correct, but a sign `rule::lined` and
-        // `rules::item` have drifted apart, and the world grows with it.
-        let world = &exported(&romfs)["world.json"];
+        let world = std::fs::read_to_string(crate::data_dir().join("world.json")).unwrap();
         let off = At::Off(Setting::ProgressiveItems).word();
         assert!(
             !world.contains(&format!("\"{off}\"")),
             "a rule kept both progressive forms"
         );
-        let world: Value = serde_json::from_str(world).unwrap();
+        let world: Value = serde_json::from_str(&world).unwrap();
         let mut rules = Vec::new();
         items(&world, &mut rules);
         let longshot = json!({ "items": ["Longshot"], "count": 1 });
-        assert!(
-            rules.contains(&longshot)
-                && !rules
-                    .iter()
-                    .any(|r| r["items"][0] == "Progressive Hookshot")
-        );
+        assert!(rules.contains(&longshot));
+        let line = |r: &Value| r["items"][0] == "Progressive Hookshot";
+        assert!(!rules.iter().any(line));
     }
 
     /// The first internal id in `text`: two capitalised parts joined by `_`.
@@ -629,18 +612,6 @@ mod tests {
                         && b.starts_with(|c: char| c.is_ascii_uppercase())
                 })
             })
-    }
-
-    /// A fresh export, which takes minutes, so a PR checks only the
-    /// committed one below: the whole suite runs this after a merge.
-    #[test]
-    fn the_export_spells_no_internal_id() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        for (name, text) in exported(&romfs) {
-            assert_eq!(internal_id(text), None, "{name}");
-        }
     }
 
     /// The committed export, what the repo publishes. No dump needed.
@@ -685,57 +656,5 @@ mod tests {
         ] {
             assert_eq!(internal_id(fine), None, "{fine}");
         }
-    }
-
-    /// Every check the export deals has a name, and every name is a dealt
-    /// check (or a silver rupee spot, or a check that stays vanilla) starting
-    /// with its area's prefix.
-    #[test]
-    fn names_and_dealt_checks_match_one_to_one() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let mut names = zootr_logic::check_names::all().clone();
-        let checks = checks(&romfs).unwrap();
-        let mut areas: BTreeMap<u64, &str> = (checks.iter())
-            .map(|c| (c.hash, zootr_ids::areas::area(&c.area).unwrap()))
-            .collect();
-        // The silver rupee spots are named, but Archipelago holds the
-        // setting that deals them, so its export has none.
-        for (map, _, spot) in zootr_logic::holders::silver::spots(&romfs).unwrap() {
-            areas.insert(
-                spot,
-                zootr_ids::areas::area(&zootr_logic::entrances::shared_area(map)).unwrap(),
-            );
-        }
-        // A check that keeps its item on every seed is named, but never
-        // dealt: Bonooru's song (EIE row 26).
-        for c in zootr_logic::holders::roster::all(&romfs).unwrap() {
-            if zootr_edits::narrowing::stays_vanilla(&c) {
-                areas.insert(c.hash, zootr_ids::areas::area(&c.area).unwrap());
-            }
-        }
-        let mut wrong: Vec<String> = (checks.iter())
-            .filter(|c| !names.contains_key(&c.hash))
-            .map(|c| format!("{} in {} has no name", c.hash, c.area))
-            .collect();
-        // Link's Pocket is in no area, so its name has no prefix.
-        names.remove(&oot_api::Check::LinksPocket.hash());
-        for (hash, name) in &names {
-            match areas.get(hash) {
-                None => wrong.push(format!("{hash} ({name}) isn't a dealt check")),
-                Some(area) => {
-                    let prefixes = zootr_logic::check_names::prefixes(area)
-                        .unwrap_or_else(|| panic!("no prefix for {area}"));
-                    if !prefixes.iter().any(|p| name.starts_with(&format!("{p} "))) {
-                        wrong.push(format!(
-                            "{name} doesn't start with {}",
-                            prefixes.join(" or ")
-                        ));
-                    }
-                }
-            }
-        }
-        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 }

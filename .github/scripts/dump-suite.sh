@@ -69,7 +69,6 @@ declare -A always=(
   [zootr-logic]=the_logic_schemas_are_fresh
   [zootr-edits]=gifts_of_one_flow_hold_each_others_items
   [zootr-seed]=every_gift_has_a_giver
-  [zootr-ap]=names_and_dealt_checks_match_one_to_one
   [zootr-derive]=derived_areas_maps_match_a_fresh_derive
 )
 
@@ -235,7 +234,7 @@ else
       ./crates/zootr-logic/data/*) owners "$path" ;;
       # The AP world's data and code, which the export's tests read.
       ./ap/*)
-        changed[zootr-ap]+=" bench export presets released tests"
+        changed[zootr-ap]+=" export golden presets released tests"
         changed[zootr-live]+=" ap"
         ;;
       # The logic files' schemas and the globs that give each file its

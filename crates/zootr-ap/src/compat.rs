@@ -31,6 +31,7 @@ use zootr_game::known::ItemName;
 use zootr_game::saved::DEATHS;
 use zootr_ids::settings::{Kind, def};
 use zootr_seed::ap_seed::SAMPLE;
+use zootr_seed::generate::Spot;
 use zootr_seed::tracker::Tracker;
 
 /// Where the contract is kept, in the source tree.
@@ -68,12 +69,14 @@ struct Item {
 impl Contract {
     /// The contract this build keeps.
     fn now(romfs: &Romfs) -> Result<Self> {
+        let seed = sample()?;
+        let spots = super::opened(romfs, &seed)?.spots;
         Ok(Self {
             compat: AP_COMPAT,
             items: items()?,
             settings: settings(),
             save: save()?,
-            checks: checks(romfs)?,
+            checks: ticked(romfs, &seed, &spots)?,
         })
     }
 
@@ -143,20 +146,28 @@ fn save() -> Result<BTreeMap<String, String>> {
     ]))
 }
 
-/// Each location id the fixture's seed places, and the flag the tracker
-/// reads for its check.
-fn checks(romfs: &Romfs) -> Result<BTreeMap<u64, String>> {
-    let seed = ApSeed {
+/// The fixture's seed as this build deals it.
+fn sample() -> Result<ApSeed> {
+    Ok(ApSeed {
         compat: Some(AP_COMPAT),
         ..ApSeed::from_zip(SAMPLE)?
-    };
-    let report = super::opened(romfs, &seed)?;
-    let tracker = Tracker::new(&GameData::named(romfs)?, &report.spots)?;
+    })
+}
+
+/// Each location id `seed` places and the flag the tracker reads for its
+/// check, from the `spots` its mod was made with.
+pub fn ticked(romfs: &Romfs, seed: &ApSeed, spots: &[Spot]) -> Result<BTreeMap<u64, String>> {
+    let tracker = Tracker::new(&GameData::named(romfs)?, spots)?;
     let ids = Ids::load()?;
-    Ok((report.spots.iter())
+    Ok((spots.iter())
         .filter(|s| seed.placements.contains_key(&s.hash))
         .filter_map(|s| Some((ids.location_id(s.hash)?, tracker.flag(s.hash)?.to_string())))
         .collect())
+}
+
+/// What [`ticked`] gives for the fixture's seed, as the contract keeps it.
+pub fn kept_ticked() -> Result<BTreeMap<u64, String>> {
+    Ok(serde_json::from_str::<Contract>(include_str!("testdata/compat.json"))?.checks)
 }
 
 /// The AP contract the last release shipped, as `testdata/released.json`
@@ -207,15 +218,15 @@ mod tests {
         assert_eq!(kept.settings, settings(), "{CHANGED}");
     }
 
-    /// Items, the save and the checks go by the game's names.
+    /// Both go by the game's names. The checks are the suite's, whose mod
+    /// from the fixture's seed they read.
     #[test]
-    fn the_rest_of_the_contract_matches_its_snapshot() {
-        let Some(romfs) = dev_dump() else { return };
-        let (kept, now) = (kept(), Contract::now(&romfs).unwrap());
-        assert!(!kept.checks.is_empty());
-        assert_eq!(kept.items, now.items, "{CHANGED}");
-        assert_eq!(kept.save, now.save, "{CHANGED}");
-        assert_eq!(kept.checks, now.checks, "{CHANGED}");
+    fn the_items_and_the_save_match_their_snapshot() {
+        if dev_dump().is_none() {
+            return;
+        }
+        assert_eq!(kept().items, items().unwrap(), "{CHANGED}");
+        assert_eq!(kept().save, save().unwrap(), "{CHANGED}");
     }
 
     #[test]

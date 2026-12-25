@@ -256,7 +256,7 @@ pub(super) fn ap(command: ApCommand, dump: &Dump) -> Result<()> {
         ApCommand::Bench(args) => ap::bench_command(&dump.path()?, args),
         ApCommand::Compat { write } => {
             if write {
-                let changed = zootr_ap::write_compat(&dump.romfs()?)?;
+                let changed = zootr_ap::compat::write(&dump.romfs()?)?;
                 let what = if changed { "saved" } else { "unchanged" };
                 println!("AP contract {}: {what}", zootr_ap::AP_COMPAT);
             } else {

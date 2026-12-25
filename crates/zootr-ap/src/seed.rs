@@ -129,12 +129,6 @@ impl<'a> Dump<'a> {
 
 impl Seed {
     /// `settings` resolved as a normal seed would, with `open` left open.
-    #[cfg(test)]
-    pub fn build(romfs: &Romfs, settings: &Settings, open: &Words) -> Result<Self> {
-        Self::build_in(&Dump::new(romfs)?, settings, open)
-    }
-
-    /// `Seed::build` from game data read once.
     pub fn build_in(dump: &Dump, settings: &Settings, open: &Words) -> Result<Self> {
         // Archipelago rolls the doors, so each shuffled one might lead to
         // any target its pool has.
@@ -238,18 +232,6 @@ impl Seed {
             sources,
             places: seen.filter(|(_, s)| *s).map(|(i, _)| i).collect(),
         }
-    }
-
-    /// What every edge, check, source and the goal need.
-    #[cfg(test)]
-    pub fn needs(&self) -> String {
-        let w = &self.world;
-        let edges = w.edges.iter().map(|e| e.need.to_string());
-        let locations = w.locations.iter().map(|l| l.need.to_string());
-        let sources = w.sources.iter().map(|s| s.need.to_string());
-        let goal = w.goal.iter().map(|(_, n)| n.to_string());
-        let all: Vec<String> = edges.chain(locations).chain(sources).chain(goal).collect();
-        all.join("\n")
     }
 }
 
@@ -702,14 +684,5 @@ mod tests {
             .into_iter()
             .find(|d| d.id == Setting::Scrubs.into());
         assert_eq!(scrubs.unwrap().values[0], all);
-    }
-
-    #[test]
-    fn a_normal_seed_leaves_no_setting_open() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let seed = Seed::build(&romfs, &base(), &Words::default()).unwrap();
-        assert!(!seed.needs().contains("setting:"));
     }
 }

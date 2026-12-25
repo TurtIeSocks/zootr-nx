@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use zootr_ap::compat;
 use zootr_content::foreign;
 use zootr_game::known::ItemName;
 use zootr_ids::english::same;
@@ -12,7 +13,7 @@ use zootr_seed::ap_seed::ids::Ids;
 use zootr_seed::ap_seed::{AP_COMPAT, ApSeed, Placed, RECEIVED, SAMPLE};
 use zootr_seed::generate::{Bench, Extras, bench};
 
-use crate::written::Mod;
+use crate::written::{Mod, Shared};
 
 /// Link's seed in a room with Zelda's, whose items are ours too.
 fn two_slots() -> ApSeed {
@@ -22,27 +23,44 @@ fn two_slots() -> ApSeed {
     }
 }
 
+/// The mod of [`two_slots`].
+fn slot() -> Option<&'static Mod> {
+    static MOD: Shared<Mod> = Shared::new();
+    MOD.get(|| {
+        let ap = two_slots();
+        Mod::write("suite-archipelago", ap.full_settings(), Extras::ap(ap))
+    })
+}
+
 #[test]
 fn a_seed_from_a_room_holds_its_items_for_others() {
-    let ap = two_slots();
-    let made = Mod::write(
-        "suite-archipelago",
-        ap.full_settings(),
-        Extras::ap(ap.clone()),
-    );
-    let Some(made) = made else {
+    let Some(made) = slot() else {
         return;
     };
     let spots = made.report.spots.iter();
     let others: Vec<_> = spots
         .filter(|s| foreign::is_foreign(&ItemName::of(&s.item)))
         .collect();
+    let ap = two_slots();
     let placed = ap.placements.values();
     let placed = placed.filter(|p| matches!(p, Placed::Foreign(_))).count();
     assert_eq!(others.len(), placed);
     assert!(others.iter().all(|s| s.item_name.ends_with(" for Zelda")));
     // What the room has sent, counted in the save.
     assert_eq!(made.game_data().kind_of(RECEIVED), Some("Int"));
+}
+
+/// A game in progress sends a check when its flag is set, whatever build it
+/// goes on under.
+#[test]
+fn each_location_is_ticked_by_the_flag_the_contract_keeps() {
+    let Some(made) = slot() else {
+        return;
+    };
+    let ticked = compat::ticked(&made.romfs, &two_slots(), &made.report.spots).unwrap();
+    assert!(!ticked.is_empty());
+    let bump = "bump AP_COMPAT in ap_seed/mod.rs, then `zootr ap compat --write`";
+    assert_eq!(compat::kept_ticked().unwrap(), ticked, "{bump}");
 }
 
 #[test]

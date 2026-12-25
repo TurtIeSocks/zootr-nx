@@ -15,7 +15,7 @@ use zootr_ids::settings::Setting;
 
 pub mod bench;
 pub mod client;
-mod compat;
+pub mod compat;
 pub mod death;
 pub mod export;
 mod game;
@@ -36,7 +36,6 @@ pub mod timing;
 mod trouble;
 mod when;
 
-pub use compat::write as write_compat;
 pub use zootr_seed::ap_seed::options::*;
 pub use zootr_seed::ap_seed::{AP_COMPAT, ApSeed, GAME, Placed, RECEIVED, Resolved, check_room};
 use zootr_seed::ap_seed::{deal, ids};
