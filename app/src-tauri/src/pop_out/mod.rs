@@ -4,15 +4,15 @@
 //! frontend's bar on top that it collapses to), Docked: floating and held
 //! against a side of the game's window ([`dock`]), or an Overlay: floating
 //! and on the game's picture ([`overlay`]). The game's window places both
-//! ([`watch`]). On the Mac a floating one is a non-activating panel
-//! ([`panel`]), and the menu bar has an Overlays menu ([`menu`]). The
+//! ([`watch`]). A floating one takes no focus from the game ([`panel`]),
+//! and the Overlays menu reaches every overlay ([`menu`]). The
 //! minimap overlay shows a check's card in a drawer beside it
 //! ([`drawer`]). The ones open at quit open again at launch ([`kept`]).
 
 mod dock;
 pub(crate) mod drawer;
 mod kept;
-mod menu;
+pub(crate) mod menu;
 mod overlay;
 mod pad;
 mod panel;
@@ -24,7 +24,8 @@ use tauri::utils::config::WindowConfig;
 use tauri::{
     AppHandle, LogicalSize, Manager, PhysicalSize, Size, State, WebviewWindow, WindowEvent,
 };
-use zootr_live::game_window::Frame;
+use zootr_live::game_window::{self, Frame};
+use zootr_services::config::Config;
 
 pub(crate) use dock::DockSide;
 pub(crate) use drawer::{Drawer, DrawerCard};
@@ -180,6 +181,8 @@ fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     // it's made, which brings the main window up over the game. The
     // drawer, built on the first check picked, did that.
     config.focus &= !floats;
+    // Off the Mac, where no panel keeps focus with the game, it takes none.
+    config.focusable &= !floats || cfg!(target_os = "macos");
     // An overlay's page may be see-through, and a panel never changes
     // shape after it's built, so every floating one can be.
     config.transparent |= floats;
@@ -280,6 +283,7 @@ pub(crate) fn pop_out_shape(
     }
     let (game, was_overlay) = placed.unplace(&label);
     if was_overlay {
+        panel::over(&window, None).map_err(|e| e.to_string())?;
         // The watch may have hidden it, and it may let clicks through.
         window
             .set_ignore_cursor_events(false)
@@ -346,11 +350,13 @@ pub(crate) fn pop_out_typing(window: WebviewWindow, typing: bool) -> Res<()> {
     panel::typing(&window, typing).map_err(|e| e.to_string())
 }
 
-/// Why docking can't work here, or none when it can.
+/// Why a pop out can't dock to the game or lie on it here, or none when it
+/// can.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn dock_refused() -> Option<String> {
-    zootr_live::game_window::REFUSED.map(str::to_string)
+    let target = Config::load().and_then(|c| c.target()).ok();
+    panel::refused().or_else(|| game_window::refused(target.as_ref()))
 }
 
 fn apply(app: &AppHandle, window: &WebviewWindow, shape: &PopShape) -> tauri::Result<()> {

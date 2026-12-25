@@ -620,8 +620,13 @@ export const commands = {
 	 *  picked meanwhile.
 	 */
 	drawerShut: () => typedError<null, string>(__TAURI_INVOKE("drawer_shut")),
-	/**  Why docking can't work here, or none when it can. */
+	/**
+	 *  Why a pop out can't dock to the game or lie on it here, or none when it
+	 *  can.
+	 */
 	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
+	/**  Opens the menu at the cursor, where no menu bar has it. */
+	overlaysMenu: () => typedError<null, string>(__TAURI_INVOKE("overlays_menu")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
 	 *  Connect the game of the run playing to `server` as its seed's slot,
@@ -1895,7 +1900,8 @@ export type FloorZone = {
 /**
  *  A window's frame in the desktop's coordinates: from the top left of the
  *  main screen, in points on the Mac (what the app's windows are placed in,
- *  as logical pixels).
+ *  as logical pixels), and in the display's own pixels elsewhere
+ *  ([`Frame::shrunk`] makes them logical).
  */
 export type Frame = {
 	x: number | null,

@@ -501,6 +501,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             pop_out::drawer::drawer_fit,
             pop_out::drawer::drawer_shut,
             pop_out::dock_refused,
+            pop_out::menu::overlays_menu,
             archipelago::ap_state,
             archipelago::ap_connect,
             archipelago::ap_disconnect,
@@ -579,6 +580,10 @@ pub fn export_bindings(path: impl AsRef<Path>) -> Result<(), specta_typescript::
 }
 
 pub fn run() -> tauri::Result<()> {
+    // Before any window: on Wayland the app couldn't place its pop outs on
+    // the game. GDK_BACKEND=wayland still picks it, without overlays.
+    #[cfg(target_os = "linux")]
+    gtk::gdk::set_allowed_backends("x11,*");
     let config = Config::load();
     app_log::install(config.as_ref().is_ok_and(|c| c.dev_tools));
     app_log::header(&config);

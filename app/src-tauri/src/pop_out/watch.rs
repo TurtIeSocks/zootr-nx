@@ -10,7 +10,6 @@
 //! game's last frame when it's gone.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -19,12 +18,12 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 use tauri_specta::Event as _;
-use zootr_live::game_window::{self, Frame};
-use zootr_services::config::Config;
+use zootr_live::game_window::{self, Frame, OnScreen};
+use zootr_services::config::{Config, Target};
 
 use super::dock::{self, DockSide};
 use super::overlay::{self, OnGame, OverlayShape, Show, Toggle};
-use super::{DEV, MINIMAP};
+use super::{DEV, MINIMAP, panel};
 
 /// How often the game's window is read.
 const TICK: Duration = Duration::from_millis(100);
@@ -86,6 +85,8 @@ struct Inner {
     arranging: bool,
     watching: bool,
     frame: Option<Frame>,
+    /// The system's number for that window: what overlays are put over.
+    game: Option<u32>,
     /// The game's window as last seen, kept across runs: where overlays
     /// are arranged while there's no game.
     last: Option<Frame>,
@@ -201,6 +202,11 @@ impl Placed {
         self.0.lock().unwrap().arranging
     }
 
+    /// The game's window the overlays are over, if any.
+    pub(crate) fn game_id(&self) -> Option<u32> {
+        self.0.lock().unwrap().game
+    }
+
     /// The frame overlays sit on now, if any.
     pub(crate) fn game(&self) -> Option<Frame> {
         self.0.lock().unwrap().on()
@@ -299,21 +305,24 @@ fn watch(app: &AppHandle) {
             // isn't left with no watch.
             if inner.docked.is_empty() && inner.overlays.is_empty() {
                 inner.watching = false;
+                inner.game = None;
                 return;
             }
             continue;
         }
         if due {
-            seen.pids = target_app()
-                .and_then(|app| game_window::pids(&app).ok())
+            seen.pids = target()
+                .and_then(|target| game_window::pids(&target).ok())
                 .unwrap_or_default();
             seen.harness = game_window::harnessed(&seen.pids);
         }
         let screen = match seen.harness {
             true => None,
             false => game_window::on_screen(&seen.pids).ok().flatten(),
-        };
+        }
+        .map(|s| logical(app, s));
         let frame = screen.as_ref().map(|s| s.game.frame);
+        let (id, outer) = (screen.as_ref()).map(|s| (s.game.id, s.outer)).unzip();
         seen.above = screen.map(|s| s.above).unwrap_or_default();
         // Read off the lock: it waits on the main thread, which may be
         // waiting on the lock.
@@ -322,6 +331,7 @@ fn watch(app: &AppHandle) {
         let on = {
             let mut inner = placed.0.lock().unwrap();
             inner.frame = frame;
+            inner.game = id;
             inner.last = last;
             inner.full = full;
             inner.picture()
@@ -342,8 +352,8 @@ fn watch(app: &AppHandle) {
         if close {
             seen.toggle.close();
         }
-        if let Some(game) = frame {
-            dock::place_all(app, game, &docked);
+        if let Some(outer) = outer {
+            dock::place_all(app, outer, &docked);
         }
         // Arranged where they'd sit on the game, then left to be dragged.
         let started = arranging && !seen.arranged;
@@ -358,7 +368,7 @@ fn watch(app: &AppHandle) {
         if !arranging {
             seen.held.clear();
         }
-        show_overlays(app, &mut seen, frame.is_some(), &overlays, arranging);
+        show_overlays(app, &mut seen, id, &overlays, arranging);
         super::pad::drive(app, drives(&seen, &overlays, arranging));
         hover_overlays(app, &mut seen, &overlays);
         super::drawer::follow(app, seen.up.get(MINIMAP).copied());
@@ -399,9 +409,27 @@ fn hide_minimap(hide: bool) -> bool {
     }
 }
 
-/// The selected target's app, the one Play starts.
-fn target_app() -> Option<PathBuf> {
-    Some(Config::load().ok()?.target().ok()?.app)
+/// The selected target, the one Play starts.
+fn target() -> Option<Target> {
+    Config::load().ok()?.target().ok()
+}
+
+/// What's on `screen` in logical pixels, as the app's windows are placed.
+/// The Mac says it in those already. X11 has one scale for every monitor.
+fn logical(app: &AppHandle, screen: OnScreen) -> OnScreen {
+    if cfg!(target_os = "macos") {
+        return screen;
+    }
+    let monitor = app.primary_monitor().ok().flatten();
+    let monitor = monitor.or_else(|| app.available_monitors().ok()?.into_iter().next());
+    let scale = monitor.map_or(1.0, |m| m.scale_factor());
+    let mut game = screen.game;
+    game.frame = game.frame.shrunk(scale);
+    OnScreen {
+        game,
+        outer: screen.outer.shrunk(scale),
+        above: screen.above.iter().map(|f| f.shrunk(scale)).collect(),
+    }
 }
 
 /// Moves each overlay to its part of `game`, stuck to the edges of its
@@ -482,12 +510,12 @@ fn fills_monitor(app: &AppHandle, frame: &Frame) -> bool {
     })
 }
 
-/// Shows each overlay that's up and hides the rest. With no game on screen
-/// none is up, unless they're being arranged.
+/// Shows each overlay that's up, over the `game`'s window, and hides the
+/// rest. With no game on screen none is up, unless they're being arranged.
 fn show_overlays(
     app: &AppHandle,
     seen: &mut Seen,
-    game: bool,
+    game: Option<u32>,
     overlays: &[(String, OverlayShape)],
     arranging: bool,
 ) {
@@ -501,9 +529,12 @@ fn show_overlays(
         let covered = || {
             dock::logical_frame(&window).is_some_and(|f| seen.above.iter().any(|a| a.overlaps(&f)))
         };
-        let up = (game || arranging)
+        let up = (game.is_some() || arranging)
             && seen.toggle.shows(overlay.show, arranging)
             && (arranging || !covered());
+        if up && let Err(e) = panel::over(&window, game) {
+            log::warn!("Couldn't put {label} over the game: {e}");
+        }
         if seen.up.get(label) == Some(&up) {
             continue;
         }

@@ -488,6 +488,7 @@ mod game;
 pub mod heaps;
 mod lookup;
 mod mach;
+pub(crate) mod peer;
 #[cfg(windows)]
 mod pipe;
 mod poll;

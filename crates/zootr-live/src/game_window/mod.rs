@@ -1,17 +1,28 @@
 //! Where the running game's window sits on screen, for the app's windows
-//! that dock beside it. The game is found by its process, as the live reads
-//! find it ([`crate::live::pids`]), and its window through the system's
-//! window list. Only the Mac has one yet: elsewhere it's
-//! [`Unsupported`](crate::live::Unsupported).
-
-use std::path::Path;
+//! that dock beside it or lie on it. The game is found by its process, and
+//! its window through the system's window list: the Mac's, or X11's on
+//! Linux. Elsewhere it's [`Unsupported`](crate::live::Unsupported).
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
+use zootr_services::config::Target;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "macos")]
+mod mac;
+
+#[cfg(target_os = "linux")]
+use linux as imp;
+#[cfg(target_os = "linux")]
+pub use linux::{belong, focus};
+#[cfg(target_os = "macos")]
+use mac as imp;
 
 /// A window's frame in the desktop's coordinates: from the top left of the
 /// main screen, in points on the Mac (what the app's windows are placed in,
-/// as logical pixels).
+/// as logical pixels), and in the display's own pixels elsewhere
+/// ([`Frame::shrunk`] makes them logical).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Frame {
@@ -21,19 +32,16 @@ pub struct Frame {
     pub height: f64,
 }
 
-/// Why the game's window can't be found on this system, or none when it
-/// can.
-pub const REFUSED: Option<&str> = if cfg!(target_os = "macos") {
-    None
-} else {
-    Some("Docking finds the game's window on the Mac only, so far")
-};
+/// Why the window of `target`'s game can't be found here, or none when it
+/// can, or could once the game runs.
+pub fn refused(target: Option<&Target>) -> Option<String> {
+    imp::refused(target)
+}
 
-/// The running game's processes, started from `app`: what
-/// [`main_window`] takes. Slower than the window read, so a watcher reads
-/// it now and then.
-pub fn pids(app: &Path) -> Result<Vec<i32>> {
-    crate::live::pids(app)
+/// The processes of `target`'s running game: what [`main_window`] takes.
+/// Slower than the window read, so a watcher reads it now and then.
+pub fn pids(target: &Target) -> Result<Vec<i32>> {
+    imp::pids(target)
 }
 
 /// Whether the game of `pids` was started by the harness, for an agent's
@@ -43,17 +51,20 @@ pub fn harnessed(pids: &[i32]) -> bool {
     crate::live::started_with(pids, &format!("{name}={value}")).unwrap_or(false)
 }
 
-/// The running game's main window started from `app`, or None while the
-/// game isn't running or has no window yet.
-pub fn frame(app: &Path) -> Result<Option<Frame>> {
-    Ok(main_window(&pids(app)?)?.map(|w| w.frame))
+/// The main window of `target`'s running game, or None while it isn't
+/// running or has no window yet.
+pub fn frame(target: &Target) -> Result<Option<Frame>> {
+    Ok(main_window(&pids(target)?)?.map(|w| w.frame))
 }
 
 /// A window of the game's.
 #[derive(Clone, Copy, Debug)]
 pub struct Window {
-    /// The system's number for it: what `screencapture -l` takes.
+    /// The system's number for it: what `screencapture -l` takes, or its
+    /// X11 id.
     pub id: u32,
+    /// With its title bar on the Mac, and without it elsewhere, where it's
+    /// the game's picture.
     pub frame: Frame,
 }
 
@@ -66,6 +77,9 @@ pub fn main_window(pids: &[i32]) -> Result<Option<Window>> {
 #[derive(Clone, Debug)]
 pub struct OnScreen {
     pub game: Window,
+    /// The game's window with its title bar and borders: what stands beside
+    /// it stands clear of these.
+    pub outer: Frame,
     /// Normal windows in front of the game that overlap it: what covers
     /// its picture. Other apps' windows, and the game's own title strip
     /// while fullscreen shows it. Floating windows (the app's overlays
@@ -87,6 +101,22 @@ impl Frame {
             && self.y < other.y + other.height
             && other.y < self.y + self.height
     }
+
+    /// This frame in logical pixels, on a display that draws each as
+    /// `scale` of its own.
+    pub fn shrunk(&self, scale: f64) -> Frame {
+        Frame {
+            x: self.x / scale,
+            y: self.y / scale,
+            width: self.width / scale,
+            height: self.height / scale,
+        }
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "linux", test))]
+    fn area(&self) -> f64 {
+        self.width * self.height
+    }
 }
 
 /// A normal-layer window on screen, as the system lists them.
@@ -104,106 +134,60 @@ struct Listed {
 /// above the screen, see-through.
 #[cfg(any(target_os = "macos", test))]
 fn find(listed: Vec<Listed>, pids: &[i32]) -> Option<OnScreen> {
-    let area = |w: &Window| w.frame.width * w.frame.height;
     let (at, game) = listed
         .iter()
         .enumerate()
         .filter(|(_, l)| pids.contains(&l.pid))
-        .max_by(|(_, a), (_, b)| area(&a.window).total_cmp(&area(&b.window)))
+        .max_by(|(_, a), (_, b)| (a.window.frame.area()).total_cmp(&b.window.frame.area()))
         .map(|(at, l)| (at, l.window))?;
     let above = listed[..at]
         .iter()
         .filter(|l| l.window.frame.overlaps(&game.frame))
         .map(|l| l.window.frame)
         .collect();
-    Some(OnScreen { game, above })
+    Some(OnScreen {
+        game,
+        outer: game.frame,
+        above,
+    })
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 mod imp {
     use anyhow::Result;
-    use objc2_core_foundation::{
-        CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType, CGRect,
-    };
-    use objc2_core_graphics::{
-        CGRectMakeWithDictionaryRepresentation, CGWindowListCopyWindowInfo, CGWindowListOption,
-        kCGNullWindowID, kCGWindowAlpha, kCGWindowBounds, kCGWindowLayer, kCGWindowNumber,
-        kCGWindowOwnerPID,
-    };
+    use zootr_services::config::Target;
 
-    use super::{Frame, Listed, OnScreen, Window};
+    use crate::live::Unsupported;
 
-    type Info = CFDictionary<CFString, CFType>;
-
-    /// The normal-layer windows that can be seen, front to back, and
-    /// among them the game's ([`super::find`]).
-    pub fn on_screen(pids: &[i32]) -> Result<Option<OnScreen>> {
-        if pids.is_empty() {
-            return Ok(None);
-        }
-        let option =
-            CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements;
-        let Some(list) = CGWindowListCopyWindowInfo(option, kCGNullWindowID) else {
-            return Ok(None);
-        };
-        // SAFETY: the window list is an array of dictionaries keyed by
-        // strings, as `CGWindowListCopyWindowInfo` documents.
-        let list = unsafe { CFRetained::cast_unchecked::<CFArray<Info>>(list) };
-        let listed = (0..list.len())
-            .filter_map(|i| list.get(i))
-            .filter(|w| {
-                number(w, unsafe { kCGWindowLayer }) == Some(0) && alpha(w).is_none_or(|a| a > 0.0)
-            })
-            .filter_map(|w| {
-                Some(Listed {
-                    pid: number(&w, unsafe { kCGWindowOwnerPID })?,
-                    window: Window {
-                        id: u32::try_from(number(&w, unsafe { kCGWindowNumber })?).ok()?,
-                        frame: bounds(&w)?,
-                    },
-                })
-            })
-            .collect();
-        Ok(super::find(listed, pids))
+    pub fn refused(_: Option<&Target>) -> Option<String> {
+        Some("The game's window can't be found on this system yet".into())
     }
 
-    fn number(info: &Info, key: &CFString) -> Option<i32> {
-        info.get(key)?.downcast_ref::<CFNumber>()?.as_i32()
+    pub fn pids(_: &Target) -> Result<Vec<i32>> {
+        Err(Unsupported.into())
     }
-
-    /// How opaque a window is drawn: some apps keep see-through ones up.
-    fn alpha(info: &Info) -> Option<f64> {
-        info.get(unsafe { kCGWindowAlpha })?
-            .downcast_ref::<CFNumber>()?
-            .as_f64()
-    }
-
-    fn bounds(info: &Info) -> Option<Frame> {
-        let value = info.get(unsafe { kCGWindowBounds })?;
-        let dict = value.downcast_ref::<CFDictionary>()?;
-        let mut rect = CGRect::default();
-        // SAFETY: a window's bounds are a rect's dictionary form.
-        unsafe { CGRectMakeWithDictionaryRepresentation(Some(dict), &mut rect) }.then_some(Frame {
-            x: rect.origin.x,
-            y: rect.origin.y,
-            width: rect.size.width,
-            height: rect.size.height,
-        })
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-mod imp {
-    use anyhow::Result;
 
     pub fn on_screen(_: &[i32]) -> Result<Option<super::OnScreen>> {
-        Err(crate::live::Unsupported.into())
+        Err(Unsupported.into())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_frame_in_pixels_is_half_as_big_at_twice_the_scale() {
+        let frame = |x, y, width, height| Frame {
+            x,
+            y,
+            width,
+            height,
+        };
+        let pixels = frame(640.0, 438.0, 2560.0, 1440.0);
+        assert_eq!(pixels.shrunk(2.0), frame(320.0, 219.0, 1280.0, 720.0));
+        assert_eq!(pixels.shrunk(1.0), pixels);
+    }
 
     #[test]
     fn the_picture_is_the_largest_window_and_its_strip_covers_it_once_shown() {

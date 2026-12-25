@@ -13,7 +13,7 @@ use tauri_specta::Event as _;
 use zootr_live::game_window::Frame;
 
 use super::overlay::Edge;
-use super::{MINIMAP, Placed, dock};
+use super::{MINIMAP, Placed, dock, panel};
 use crate::Res;
 
 /// The drawer's window.
@@ -105,6 +105,7 @@ pub(crate) async fn minimap_drawer(
     });
     if open && let Some(window) = &window {
         shown = settle(&app, window, &shown);
+        over(&app, window);
         window.show().map_err(|e| e.to_string())?;
     }
     shown.card.emit(&app).map_err(|e| e.to_string())
@@ -159,6 +160,7 @@ pub(super) fn follow(app: &AppHandle, up: Option<bool>) {
     let done = match (up, shown.card.hash.is_some()) {
         (true, true) => {
             settle(app, &window, &shown);
+            over(app, &window);
             if showing { Ok(()) } else { window.show() }
         }
         (false, _) if showing => window.hide(),
@@ -166,6 +168,13 @@ pub(super) fn follow(app: &AppHandle, up: Option<bool>) {
     };
     if let Err(e) = done {
         log::warn!("Couldn't keep the drawer by the minimap: {e}");
+    }
+}
+
+/// Puts the drawer's `window` over the game, as the minimap is.
+fn over(app: &AppHandle, window: &WebviewWindow) {
+    if let Err(e) = panel::over(window, app.state::<Placed>().game_id()) {
+        log::warn!("Couldn't put the drawer over the game: {e}");
     }
 }
 

@@ -9,8 +9,8 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
 use super::input::{QUIT, check_buttons, gone, stick};
-use super::{Boot, Closed, Input, Line, peer};
-use crate::live::{Bridge, Deadline, OutOfTime, PATIENCE};
+use super::{Boot, Closed, Input, Line};
+use crate::live::{Bridge, Deadline, OutOfTime, PATIENCE, peer};
 use zootr_services::config::{Target, with_save};
 
 /// The game's frames a second when its status doesn't say: a hold's
@@ -399,7 +399,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_quit_the_game_refuses_goes_on_to_end_it() {
-        let (stays, socket) = super::peer::kids::refusing("zootr-native-stay");
+        let (stays, socket) = crate::live::peer::kids::refusing("zootr-native-stay");
         let mut game = Native::new("/none".into(), vec![], vec![], socket);
         let closed = game.quitting(None, Duration::from_millis(300)).unwrap();
         assert_eq!(closed, Closed::Ended);
@@ -411,7 +411,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_game_that_never_answers_the_quit_is_ended() {
-        let (frozen, socket) = super::peer::kids::frozen("zootr-native-frozen", 0);
+        let (frozen, socket) = crate::live::peer::kids::frozen("zootr-native-frozen", 0);
         let mut game = Native::new("/none".into(), vec![], vec![], socket);
         let closed = game.quitting(None, Duration::from_millis(300)).unwrap();
         assert_eq!(closed, Closed::Ended);
@@ -424,8 +424,8 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_frozen_game_with_its_queue_full_is_ended() {
-        let (frozen, socket) = super::peer::kids::frozen("zootr-native-full", 0);
-        let _queued = super::peer::kids::fill(&socket);
+        let (frozen, socket) = crate::live::peer::kids::frozen("zootr-native-full", 0);
+        let _queued = crate::live::peer::kids::fill(&socket);
         let mut game = Native::new("/none".into(), vec![], vec![], socket);
         let closed = game.quitting(None, Duration::from_millis(300)).unwrap();
         assert_eq!(closed, Closed::Ended);
@@ -437,7 +437,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_game_whose_process_was_read_before_is_ended_within_the_time_given() {
-        let (frozen, socket) = super::peer::kids::frozen("zootr-native-read", 64);
+        let (frozen, socket) = crate::live::peer::kids::frozen("zootr-native-read", 64);
         let mut game = Native::new("/none".into(), vec![], vec![], socket);
         let process = game.process().unwrap();
         assert_eq!(process, Some(frozen.id()));
@@ -454,7 +454,7 @@ mod tests {
     #[test]
     fn a_stale_process_and_another_game_on_the_socket_send_no_ask() {
         let (mut game, sent, _socket) = fake("zootr-native-moved");
-        let idle = super::peer::kids::sleeping();
+        let idle = crate::live::peer::kids::sleeping();
         assert_eq!(game.quit_known(idle.id()).unwrap(), Closed::Already);
         assert!(sent.try_recv().is_err(), "an ask was sent");
         assert!(game.running(), "the other game stays up");
@@ -464,8 +464,8 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_socket_two_processes_hold_ends_neither() {
-        let (both, socket) = super::peer::kids::forked("zootr-native-two");
-        let _queued = super::peer::kids::fill(&socket);
+        let (both, socket) = crate::live::peer::kids::forked("zootr-native-two");
+        let _queued = crate::live::peer::kids::fill(&socket);
         let (one, two) = (both.id(), both.forked.unwrap());
         let mut game = Native::new("/none".into(), vec![], vec![], socket.clone());
         let err = format!(
@@ -486,7 +486,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_quit_past_its_deadline_is_out_of_time_and_ends_nothing() {
-        let (frozen, socket) = super::peer::kids::frozen("zootr-native-late-quit", 64);
+        let (frozen, socket) = crate::live::peer::kids::frozen("zootr-native-late-quit", 64);
         let mut game = Native::new("/none".into(), vec![], vec![], socket);
         let deadline = Deadline::default();
         game.obey(deadline.clone());

@@ -10,15 +10,15 @@ use std::path::Path;
 use anyhow::Result;
 
 #[cfg(target_os = "linux")]
-pub(super) use linux::{end, holds, peer};
+pub(crate) use linux::{end, holds, peer};
 
 #[cfg(not(target_os = "linux"))]
-pub(super) fn peer(socket: &Path) -> Result<u32> {
+pub(crate) fn peer(socket: &Path) -> Result<u32> {
     anyhow::bail!("can't tell who listens on {} here", socket.display())
 }
 
 #[cfg(not(target_os = "linux"))]
-pub(super) fn holds(pid: u32, socket: &Path) -> Result<bool> {
+pub(crate) fn holds(pid: u32, socket: &Path) -> Result<bool> {
     anyhow::bail!(
         "can't tell whether process {pid} holds {} here",
         socket.display()
@@ -26,7 +26,7 @@ pub(super) fn holds(pid: u32, socket: &Path) -> Result<bool> {
 }
 
 #[cfg(not(target_os = "linux"))]
-pub(super) fn end(pid: u32) -> Result<()> {
+pub(crate) fn end(pid: u32) -> Result<()> {
     anyhow::bail!("can't end process {pid} here")
 }
 
@@ -55,7 +55,7 @@ mod linux {
     /// The process that called listen on `socket`, read from the peer
     /// credentials of a connection to it. Refused unless it runs as this
     /// process's user. A queue too full to connect is passed to [`holder`].
-    pub(in super::super) fn peer(socket: &Path) -> Result<u32> {
+    pub(crate) fn peer(socket: &Path) -> Result<u32> {
         let stream = match reach::connect(socket, reach::CONNECT) {
             Ok(stream) => stream,
             Err(e) if reach::full(&e) => return holder(socket),
@@ -113,7 +113,7 @@ mod linux {
     /// Whether process `pid`, of this user, holds the socket listening on
     /// `socket`: that socket's inode, from `/proc/net/unix`, is among its
     /// open files. A process that's gone holds none.
-    pub(in super::super) fn holds(pid: u32, socket: &Path) -> Result<bool> {
+    pub(crate) fn holds(pid: u32, socket: &Path) -> Result<bool> {
         let links = links(socket)?;
         let gone = |e: &std::io::Error| e.kind() == std::io::ErrorKind::NotFound;
         let held = match std::fs::metadata(format!("/proc/{pid}")) {
@@ -238,7 +238,7 @@ mod linux {
     }
 
     /// End process `pid`: the polite signal, a wait, then the hard one.
-    pub(in super::super) fn end(pid: u32) -> Result<()> {
+    pub(crate) fn end(pid: u32) -> Result<()> {
         ensure!(
             pid > 1 && pid != std::process::id(),
             "won't end process {pid}"
@@ -295,7 +295,7 @@ mod linux {
     #[cfg(test)]
     mod tests {
         use super::*;
-        use crate::play::peer::kids;
+        use crate::live::peer::kids;
 
         #[test]
         fn the_peer_and_holder_of_a_socket_is_the_child_listening_on_it() {

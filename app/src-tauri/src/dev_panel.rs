@@ -60,7 +60,7 @@ static HARNESSED: Answers = Answers::standing(Duration::from_secs(2));
 /// Whether `target`'s game was started by the harness, for an agent's run.
 fn harnessed(target: &Target) -> bool {
     HARNESSED.at(target, Instant::now(), |target| {
-        let pids = zootr_live::game_window::pids(&target.app).unwrap_or_default();
+        let pids = zootr_live::game_window::pids(target).unwrap_or_default();
         zootr_live::game_window::harnessed(&pids)
     })
 }

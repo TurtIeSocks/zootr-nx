@@ -121,8 +121,14 @@ mod imp {
         Err(crate::live::Unsupported.into())
     }
 
-    pub fn started_with(_: &[i32], _: &str) -> Result<bool> {
-        Ok(false)
+    /// Whether any of `pids` was started with `line` (`NAME=VALUE`) in its
+    /// environment, which Linux shows for a process of this user.
+    pub fn started_with(pids: &[i32], line: &str) -> Result<bool> {
+        Ok(cfg!(target_os = "linux")
+            && pids.iter().any(|pid| {
+                std::fs::read(format!("/proc/{pid}/environ"))
+                    .is_ok_and(|env| env.split(|b| *b == 0).any(|l| l == line.as_bytes()))
+            }))
     }
 
     pub fn task(_: i32) -> Option<u32> {

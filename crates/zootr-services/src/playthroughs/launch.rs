@@ -72,8 +72,22 @@ fn closed(target: &Target) -> Result<()> {
 
 /// Starts `target`'s game with `args` and `env`.
 fn start(target: &Target, args: &[String], env: &[(String, String)]) -> Result<()> {
-    zootr_game::platform::open_game(&target.app, args, env, target.control.as_deref())
+    let mut env = env.to_vec();
+    if cfg!(target_os = "linux") {
+        env.extend(on_x11(&env, |name| std::env::var_os(name).is_some()));
+    }
+    zootr_game::platform::open_game(&target.app, args, &env, target.control.as_deref())
         .with_context(|| format!("Couldn't open {}", target.app.display()))
+}
+
+/// The line that opens a Linux game's window on X11, unless its `env` or
+/// ours (`set`) picks one already, or there's no X11 display. On Wayland
+/// nothing can tell where a window is, so the app's overlays couldn't sit
+/// on it.
+fn on_x11(env: &[(String, String)], set: impl Fn(&str) -> bool) -> Option<(String, String)> {
+    const DRIVER: &str = "SDL_VIDEODRIVER";
+    let picked = set(DRIVER) || env.iter().any(|(name, _)| name == DRIVER);
+    (set("DISPLAY") && !picked).then(|| (DRIVER.into(), "x11".into()))
 }
 
 /// Marks `target` running, lets go of the gate `held`, then `open`s its
@@ -240,6 +254,17 @@ mod tests {
         assert_eq!(read(&folder).as_deref(), Some("a played"));
         assert_eq!(loan(&runs, "FakePlayed").unwrap().run, a);
         assert_eq!(runs.get(&b).unwrap().state(), State::New);
+    }
+
+    #[test]
+    fn a_linux_game_opens_on_x11_unless_something_else_is_picked() {
+        let x11 = Some(("SDL_VIDEODRIVER".to_string(), "x11".to_string()));
+        let desktop = |name: &str| name == "DISPLAY";
+        assert_eq!(on_x11(&[], desktop), x11);
+        assert_eq!(on_x11(&[], |_| false), None, "no X11 display");
+        assert_eq!(on_x11(&[], |_| true), None, "picked for every game");
+        let own = [("SDL_VIDEODRIVER".to_string(), "wayland".to_string())];
+        assert_eq!(on_x11(&own, desktop), None, "picked for this target");
     }
 
     /// The dev page's Play, while the game it opens is up already.

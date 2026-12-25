@@ -15,7 +15,7 @@ use super::{Closed, Input, Line};
 use crate::live::{self, Deadline, OutOfTime};
 use crate::time;
 use zootr_game::platform;
-use zootr_services::config::{HARNESS, Target, with_save};
+use zootr_services::config::{Target, with_save};
 
 /// How long the game gets to write a screenshot.
 const SHOT: Duration = Duration::from_secs(10);
@@ -139,8 +139,7 @@ impl Input for Mac {
         if let Some(t) = &self.claims {
             t.claim_settings()?;
         }
-        let mut env = with_save(&self.env, save);
-        env.push((HARNESS.0.into(), HARNESS.1.into()));
+        let env = with_save(&self.env, save);
         platform::open_game(&self.app, &self.args, &env, self.control.as_deref())
     }
 
