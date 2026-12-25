@@ -35,10 +35,10 @@ const MM: f32 = 1000.0;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Kind {
-    /// Its mesh's vertices.
+    /// Its mesh's vertices, posed by its clip's first frame, every bone,
+    /// where it plays one.
     Mesh = 0,
-    /// Its mesh's vertices, with a shape skinned to more than one bone:
-    /// posed by its clip's first frame, every bone, where it plays one.
+    /// The same, with a shape skinned to more than one bone.
     Skinned = 1,
     /// No readable vertices: its `ActorInfo` box's corners.
     Box = 2,
@@ -102,8 +102,8 @@ impl Shown {
         pose_key(&self.archives, self.role)
     }
 
-    /// Its skinned model as its clip poses it: a gauntlet's own clip
-    /// carries Link's arm down to its origin, another's leaves it up.
+    /// Its model as its clip poses it: a gauntlet's own clip carries Link's
+    /// arm down to its origin, another's leaves it up.
     pub fn posed_key(&self) -> u64 {
         hash(&format!("{}@{:x}", self.model, self.pose_key()))
     }

@@ -15,7 +15,7 @@ use zootr_content::standins::{self};
 use zootr_game::actors::Tables;
 use zootr_game::known::{ItemName, field, hash, item};
 use zootr_ids::progressive;
-use zootr_ids::settings::SilverRupees;
+use zootr_ids::settings::{Bombchus, NewGame, Setting, SilverRupees, Words};
 use zootr_logic::keys::KeyModes;
 
 const MODELS: &str = "Model/";
@@ -85,6 +85,16 @@ fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<ItemName>> {
         .collect())
 }
 
+/// The items settings put in the pool that no check holds in the vanilla
+/// game, the masks among them, with every setting on.
+fn added() -> Vec<ItemName> {
+    zootr_edits::pool::added(&NewGame {
+        on: Words::of(Setting::all()),
+        bombchus: Bombchus::Bag,
+        ..Default::default()
+    })
+}
+
 /// Every holder the build can show, with the actor whose `ActorInfo` box
 /// stands in when its model has no readable vertices.
 fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String>> {
@@ -96,6 +106,7 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
     let levels = progressive::LINES.iter().flat_map(|l| l.iter());
     items.extend(levels.map(|(level, _)| *level));
     items.extend(made);
+    items.extend(added());
     items.sort();
     items.dedup();
     let templates: Vec<ActorPack> = zootr_edits::pickups::TEMPLATES
@@ -201,21 +212,24 @@ pub(super) fn heights(romfs: &Romfs) -> Result<()> {
 
     let dirs = heights::directions();
     let mut models: BTreeMap<u64, (Kind, Frame, Vec<[i16; 3]>)> = BTreeMap::new();
-    // A skinned model waits for its clip, which may come later.
-    let mut skinned: Vec<(String, Vec<u8>)> = Vec::new();
+    // Each model waits for its clip, which may come later.
+    let mut bound: Vec<Bound> = Vec::new();
     let mut read = |file: &str, data: &[u8]| -> Result<()> {
         let Some(users) = files.get(file) else {
             return Ok(());
         };
         let (kind, rest, points) = mesh(data)?;
-        if kind == Kind::Skinned {
-            skinned.push((file.to_string(), data.to_vec()));
-        }
         let hull = heights::extremes(&points, &dirs);
         if hull.is_empty() {
             return Ok(());
         }
         let mm = mm(&hull);
+        bound.push(Bound {
+            file: file.to_string(),
+            data: data.to_vec(),
+            kind,
+            points,
+        });
         for (model, _) in users {
             models.insert(hash(model), (kind, rest, mm.clone()));
         }
@@ -244,22 +258,21 @@ pub(super) fn heights(romfs: &Romfs) -> Result<()> {
         }
         Ok(())
     })?;
-    // A skinned model as each clip that shows it poses every bone at its
-    // first frame, not the root alone: a gauntlet's own clip carries
-    // Link's arm from his shoulder down to the origin. A clip that leaves
-    // its shape as it binds adds no row.
-    for (file, data) in &skinned {
-        for (model, _) in &files[file] {
-            let bind = models.get(&hash(model)).map(|(.., mm)| mm.clone());
-            for s in shown.keys().filter(|s| s.model == *model) {
-                let Some((anim, name)) = clip(&clips, &s.archives, s.role) else {
-                    continue;
-                };
-                let (kind, rest, points) = posed(data, anim, &name)?;
+    // A model as each clip that shows it poses every bone at its first
+    // frame, not the root alone: a gauntlet's own clip carries Link's arm
+    // from his shoulder down to the origin, and a worn mask hangs from
+    // bones that don't take their root's scale. A clip that leaves its
+    // shape as it binds adds no row.
+    for b in &bound {
+        let model = b.file.strip_suffix(MODEL);
+        for s in shown.keys().filter(|s| Some(s.model.as_str()) == model) {
+            let Some((anim, name)) = clip(&clips, &s.archives, s.role) else {
+                continue;
+            };
+            let (rest, points) = posed(&b.data, anim, &name)?;
+            if !same(&b.points, &points) {
                 let mm = mm(&heights::extremes(&points, &dirs));
-                if bind.as_ref() != Some(&mm) {
-                    models.insert(s.posed_key(), (kind, rest, mm));
-                }
+                models.insert(s.posed_key(), (b.kind, rest, mm));
             }
         }
     }
@@ -402,6 +415,22 @@ const POSES_DOC: &str = "\
 /// hash ([`super::pose_key`]), in hash order. None for a pose with no
 /// clip: the model keeps its bind.";
 
+/// A model read for the table: the file it's in, its bytes and its
+/// vertices as it binds.
+struct Bound {
+    file: String,
+    data: Vec<u8>,
+    kind: Kind,
+    points: Vec<[f32; 3]>,
+}
+
+/// Whether two poses of one model's vertices are the same to the
+/// millimetre the table holds.
+fn same(a: &[[f32; 3]], b: &[[f32; 3]]) -> bool {
+    let near = |(p, q): (&[f32; 3], &[f32; 3])| p.iter().zip(q).all(|(x, y)| (x - y).abs() < 5e-4);
+    a.len() == b.len() && a.iter().zip(b).all(near)
+}
+
 /// `points` in whole millimetres, as the table holds them.
 fn mm(points: &[[f32; 3]]) -> Vec<[i16; 3]> {
     (points.iter())
@@ -448,10 +477,10 @@ fn mesh(data: &[u8]) -> Result<(Kind, Frame, Vec<[f32; 3]>)> {
     Ok((kind, rest, points))
 }
 
-/// A skinned model's vertices as clip `anim` in `clip` poses its
+/// A model's vertices as clip `anim` in `clip` poses its
 /// skeleton at its first frame, and where its root binds there: under it,
 /// as [`mesh`] gives a model's, so the clip's root frames place them.
-fn posed(data: &[u8], clip: &[u8], anim: &str) -> Result<(Kind, Frame, Vec<[f32; 3]>)> {
+fn posed(data: &[u8], clip: &[u8], anim: &str) -> Result<(Frame, Vec<[f32; 3]>)> {
     let skeleton = ounce_formats::skeleton(data)?;
     let moved: HashMap<String, Base> = ounce_formats::bases(clip, anim)?
         .unwrap_or_default()
@@ -467,7 +496,7 @@ fn posed(data: &[u8], clip: &[u8], anim: &str) -> Result<(Kind, Frame, Vec<[f32;
             Err(e) => eprintln!("  {}: {e}", shape.name),
         }
     }
-    Ok((Kind::Skinned, rest, points))
+    Ok((rest, points))
 }
 
 /// The root's transform at every frame of the clip `archives` play in
@@ -680,6 +709,33 @@ mod tests {
                     .lo(&heights::UPRIGHT);
                 assert!(lo.abs() < 0.3, "{item} on {template}: {lo}");
             }
+        }
+    }
+
+    /// The table has each mask as high and low as its whole skeleton puts it
+    /// on a shelf. A worn mask hangs from Link's head bone, which doesn't
+    /// take the 1.4 its pose scales the root by: scaled whole, four of them
+    /// stood 0.1 m under the shelf's cursor.
+    #[test]
+    fn a_mask_stands_where_its_skeleton_puts_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        for item in zootr_edits::masks::ALL {
+            let pack = ActorPack::load(&romfs, item).unwrap();
+            let pose = standins::vanilla_pose(&tables.actor, item).unwrap();
+            let shown = heights::shown(&pack, &pack, Role::Shelf, Some(&pose)).unwrap();
+            let read = |name: &str, end: &str| romfs.read(&format!("{MODELS}{name}{end}")).unwrap();
+            let clips = HashMap::from([(pose.clone(), read(&pose, ARCHIVE))]);
+            let (anim, name) = clip(&clips, &shown.archives, Role::Shelf).unwrap();
+            let data = read(&shown.model, MODEL);
+            let (rest, points) = posed(&data, anim, &name).unwrap();
+            let up = |p: &[f32; 3]| heights::apply(&rest, *p)[1];
+            let (lo, hi) = (points.iter().map(up))
+                .fold((f32::MAX, f32::MIN), |(lo, hi), y| (lo.min(y), hi.max(y)));
+            let hull = shown.hull(&tables.actor, item).unwrap();
+            let table = hull.span(&heights::UPRIGHT);
+            let off = (table.0 - lo).abs().max((table.1 - hi).abs());
+            assert!(off < 3e-3, "{item}: {table:?}, not {:?}", (lo, hi));
         }
     }
 

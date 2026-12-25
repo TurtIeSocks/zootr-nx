@@ -10,7 +10,7 @@ use zootr_content::heights::{self, Role};
 use zootr_content::held::fixture::{held_up, turns};
 use zootr_content::souls::SOULS;
 use zootr_content::standins::fit::{MIN_SCALE, SHELF_BOX, fit, long};
-use zootr_edits::{inventory, shops, sprites};
+use zootr_edits::{inventory, masks, shops, sprites};
 use zootr_game::actors::{ACTOR_INFO, MODEL, Tables, path_of, resolved};
 use zootr_game::copies::chest_drop;
 use zootr_game::game::dev_dump;
@@ -28,6 +28,7 @@ fn every_shelf_item_spins_in_the_box_under_the_shelf_above() {
     let Some(romfs) = dev_dump() else { return };
     let checks = roster::all(&romfs).unwrap();
     let mut items: Vec<_> = checks.into_iter().map(|c| c.item).collect();
+    items.extend(masks::ALL.map(|m| *m));
     items.sort();
     items.dedup();
     let packs = (items.iter()).map(|i| (i, ActorPack::load(&romfs, i).unwrap()));
