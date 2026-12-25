@@ -50,5 +50,6 @@ roead.workspace = true
 scratch.workspace = true
 serde_json.workspace = true
 zootr-hook.workspace = true
+zootr-patch.workspace = true
 # Its `fixture` is every lower crate's too
 zootr-services = { workspace = true, features = ["fixture"] }

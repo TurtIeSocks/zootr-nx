@@ -89,6 +89,30 @@ impl<'a> Image<'a> {
         })
     }
 
+    /// An image of `funcs`, functions from the start of `bytes`, and
+    /// `rodata` after them, with no data and no imports.
+    #[cfg(test)]
+    pub fn small(bytes: &'a [u8], funcs: Vec<Range<u32>>) -> Self {
+        let text = 0..funcs.last().unwrap().end;
+        let end = bytes.len() as u32;
+        let masked = mask(bytes, &text, &funcs);
+        Self {
+            bytes,
+            rodata: text.end..end,
+            text,
+            data: end..end,
+            bss_end: end,
+            funcs,
+            index: index(&masked),
+            masked,
+            dynamic: Dynamic {
+                symbols: 0,
+                strings: 0,
+                jumps: 0..0,
+            },
+        }
+    }
+
     pub fn word(&self, at: u32) -> u32 {
         u32::from_le_bytes(self.bytes[at as usize..][..4].try_into().unwrap())
     }
