@@ -24,7 +24,7 @@ use mac as imp;
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 use other as imp;
 
-pub(super) use imp::{forget, is, menu_opens, over, refused, set, typing};
+pub(super) use imp::{forget, is, menu_opens, over, passes, refused, set, show, typing};
 
 /// Whether `window` must be opened again to float, or to stop: it was
 /// built with a title bar for a window, without one to float.

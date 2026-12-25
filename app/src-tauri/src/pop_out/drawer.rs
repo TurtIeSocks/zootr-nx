@@ -105,8 +105,7 @@ pub(crate) async fn minimap_drawer(
     });
     if open && let Some(window) = &window {
         shown = settle(&app, window, &shown);
-        over(&app, window);
-        window.show().map_err(|e| e.to_string())?;
+        panel::show(window, app.state::<Placed>().game_id()).map_err(|e| e.to_string())?;
     }
     shown.card.emit(&app).map_err(|e| e.to_string())
 }
@@ -160,21 +159,17 @@ pub(super) fn follow(app: &AppHandle, up: Option<bool>) {
     let done = match (up, shown.card.hash.is_some()) {
         (true, true) => {
             settle(app, &window, &shown);
-            over(app, &window);
-            if showing { Ok(()) } else { window.show() }
+            let game = app.state::<Placed>().game_id();
+            match showing {
+                true => panel::over(&window, game),
+                false => panel::show(&window, game),
+            }
         }
         (false, _) if showing => window.hide(),
         _ => Ok(()),
     };
     if let Err(e) = done {
         log::warn!("Couldn't keep the drawer by the minimap: {e}");
-    }
-}
-
-/// Puts the drawer's `window` over the game, as the minimap is.
-fn over(app: &AppHandle, window: &WebviewWindow) {
-    if let Err(e) = panel::over(window, app.state::<Placed>().game_id()) {
-        log::warn!("Couldn't put the drawer over the game: {e}");
     }
 }
 

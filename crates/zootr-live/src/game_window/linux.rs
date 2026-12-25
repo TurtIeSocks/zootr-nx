@@ -39,17 +39,37 @@ x11rb::atom_manager! {
 /// asking is a connection to the game.
 static FOUND: Mutex<Option<(PathBuf, u32)>> = Mutex::new(None);
 
-/// The process listening on `target`'s bridge. Its `app` may be a script
-/// that starts the game elsewhere, so it isn't looked for by path. None
-/// while no game listens.
+/// The process listening on `target`'s bridge, and those it started: a
+/// launcher may listen for the game it runs. The target's `app` may be a
+/// script that starts the game elsewhere, so it isn't looked for by path.
+/// None while no game listens.
 pub fn pids(target: &Target) -> Result<Vec<i32>> {
     let Some(socket) = &target.bridge else {
         return Ok(Vec::new());
     };
-    Ok(listener(socket)
-        .and_then(|pid| i32::try_from(pid).ok())
-        .into_iter()
+    let mut pids: Vec<u32> = listener(socket).into_iter().collect();
+    let mut next = 0;
+    while let Some(&pid) = pids.get(next) {
+        pids.extend(children(pid));
+        next += 1;
+    }
+    Ok((pids.into_iter())
+        .filter_map(|pid| i32::try_from(pid).ok())
         .collect())
+}
+
+/// The processes `pid` started that still run, none once it's gone. Linux
+/// lists them by the thread that started them.
+fn children(pid: u32) -> Vec<u32> {
+    let threads = std::fs::read_dir(format!("/proc/{pid}/task"));
+    (threads.into_iter().flatten().flatten())
+        .filter_map(|thread| std::fs::read_to_string(thread.path().join("children")).ok())
+        .flat_map(|list| {
+            list.split_whitespace()
+                .filter_map(|p| p.parse().ok())
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 fn listener(socket: &Path) -> Option<u32> {
@@ -286,6 +306,27 @@ mod tests {
             (318.0, 180.0, 1284.0, 763.0)
         );
         assert_eq!(outer(picture, &[]), picture, "none said");
+    }
+
+    #[test]
+    fn a_game_its_launcher_listens_for_is_found() {
+        let dir = scratch::dir("zootr-window-launcher");
+        std::fs::create_dir_all(&dir).unwrap();
+        let socket = dir.join("g.sock");
+        let _bridge = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+        let mut game = std::process::Command::new("sleep")
+            .arg("60")
+            .spawn()
+            .unwrap();
+        let target = Target {
+            bridge: Some(socket),
+            ..Target::default()
+        };
+        let found = pids(&target).unwrap();
+        game.kill().unwrap();
+        game.wait().unwrap();
+        assert_eq!(found[0], std::process::id() as i32, "who listens is first");
+        assert!(found.contains(&(game.id() as i32)), "{found:?}");
     }
 
     #[test]

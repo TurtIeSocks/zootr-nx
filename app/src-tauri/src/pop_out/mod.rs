@@ -183,6 +183,9 @@ fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     config.focus &= !floats;
     // Off the Mac, where no panel keeps focus with the game, it takes none.
     config.focusable &= !floats || cfg!(target_os = "macos");
+    // Part of the game rather than an app of its own, so a desktop doesn't
+    // announce it as it shows either.
+    config.skip_taskbar |= floats;
     // An overlay's page may be see-through, and a panel never changes
     // shape after it's built, so every floating one can be.
     config.transparent |= floats;
@@ -285,9 +288,7 @@ pub(crate) fn pop_out_shape(
     if was_overlay {
         panel::over(&window, None).map_err(|e| e.to_string())?;
         // The watch may have hidden it, and it may let clicks through.
-        window
-            .set_ignore_cursor_events(false)
-            .map_err(|e| e.to_string())?;
+        panel::passes(&window, false).map_err(|e| e.to_string())?;
         window.show().map_err(|e| e.to_string())?;
     }
     let game = match shape.mode {

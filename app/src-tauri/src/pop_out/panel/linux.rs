@@ -26,12 +26,11 @@ pub(in crate::pop_out) fn refused() -> Option<String> {
 }
 
 /// Keeps a floating `window` from taking focus as it shows. Its config
-/// already keeps a click from giving it any.
+/// already keeps a click from giving it any, and it off the taskbar.
 pub(in crate::pop_out) fn set(window: &WebviewWindow, floats: bool) -> tauri::Result<()> {
     on_main(window, move |w| {
         let gtk = w.gtk_window()?;
         gtk.set_focus_on_map(!floats);
-        gtk.set_skip_taskbar_hint(floats);
         gtk.set_skip_pager_hint(floats);
         Ok(())
     })
@@ -56,6 +55,31 @@ pub(in crate::pop_out) fn over(window: &WebviewWindow, game: Option<u32>) -> tau
     window.set_always_on_top(game.is_none())?;
     (OVER.lock().unwrap().get_or_insert_default()).insert(label, game);
     Ok(())
+}
+
+/// Shows `window` over the `game`'s window ([`over`]). A desktop minimizes
+/// it with the game, and may bring it back as it was before that: minimized
+/// still, or over every app.
+pub(in crate::pop_out) fn show(window: &WebviewWindow, game: Option<u32>) -> tauri::Result<()> {
+    over(window, game)?;
+    window.unminimize()?;
+    window.show()?;
+    window.set_always_on_top(game.is_none())
+}
+
+/// Whether clicks go through `window` to what's behind it. Tauri's own call
+/// panics on a window that hasn't shown yet: GTK keeps this one until it
+/// does. Doesn't wait for the main thread, which may be waiting on the
+/// caller's lock.
+pub(in crate::pop_out) fn passes(window: &WebviewWindow, through: bool) -> tauri::Result<()> {
+    let gtk = window.clone();
+    window.run_on_main_thread(move || match gtk.gtk_window() {
+        Ok(gtk) => {
+            let none = through.then(gtk::cairo::Region::create);
+            gtk.input_shape_combine_region(none.as_ref());
+        }
+        Err(e) => log::warn!("{}: couldn't let clicks through: {e}", gtk.label()),
+    })
 }
 
 /// Lets `window` take the keyboard while a field in it has focus, and gives

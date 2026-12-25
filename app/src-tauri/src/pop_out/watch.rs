@@ -134,7 +134,7 @@ impl Placed {
             None => inner.overlays.push((label, overlay)),
         }
         let passes = !overlay.clicks && !inner.arranging;
-        if let Err(e) = window.set_ignore_cursor_events(passes) {
+        if let Err(e) = panel::passes(window, passes) {
             log::warn!("{}: couldn't let clicks through: {e}", window.label());
         }
         inner.watch(app);
@@ -158,7 +158,7 @@ impl Placed {
         inner.arranging = on;
         for (label, overlay) in &inner.overlays {
             if let Some(window) = app.get_webview_window(label)
-                && let Err(e) = window.set_ignore_cursor_events(!overlay.clicks && !on)
+                && let Err(e) = panel::passes(&window, !overlay.clicks && !on)
             {
                 log::warn!("{label}: couldn't let clicks through: {e}");
             }
@@ -532,14 +532,15 @@ fn show_overlays(
         let up = (game.is_some() || arranging)
             && seen.toggle.shows(overlay.show, arranging)
             && (arranging || !covered());
-        if up && let Err(e) = panel::over(&window, game) {
-            log::warn!("Couldn't put {label} over the game: {e}");
-        }
         if seen.up.get(label) == Some(&up) {
+            // The game may have opened another window since.
+            if up && let Err(e) = panel::over(&window, game) {
+                log::warn!("Couldn't put {label} over the game: {e}");
+            }
             continue;
         }
         let done = match up {
-            true => window.show(),
+            true => panel::show(&window, game),
             false => window.hide(),
         };
         match done {

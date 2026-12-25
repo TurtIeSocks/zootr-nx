@@ -28,3 +28,13 @@ pub(in crate::pop_out) fn refused() -> Option<String> {
 pub(in crate::pop_out) fn over(_: &WebviewWindow, _: Option<u32>) -> tauri::Result<()> {
     Ok(())
 }
+
+/// Whether clicks go through `window` to what's behind it.
+pub(in crate::pop_out) fn passes(window: &WebviewWindow, through: bool) -> tauri::Result<()> {
+    window.set_ignore_cursor_events(through)
+}
+
+/// Shows `window` over the game.
+pub(in crate::pop_out) fn show(window: &WebviewWindow, _: Option<u32>) -> tauri::Result<()> {
+    window.show()
+}
