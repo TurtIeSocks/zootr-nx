@@ -19,7 +19,7 @@ use zootr_game::known::{AreaName, MapName};
 use zootr_game::placed;
 use zootr_game::warp::Side;
 use zootr_logic::shape::cached;
-use zootr_seed::ledger::Why;
+use zootr_seed::ledger::{Row, Why};
 
 /// The run's photo lines, one per check.
 pub const LINES: &str = "photos.jsonl";
@@ -134,19 +134,14 @@ impl std::fmt::Display for Subject {
     }
 }
 
+/// A giver's map and where they stand in it.
+type Giver = (MapName, [f32; 3]);
+
 /// The checks to photograph, `area`'s alone or `hashes` alone when given,
 /// grouped by map so each map loads once.
 pub fn subjects(romfs: &Romfs, area: Option<&str>, hashes: &[u64]) -> Result<Vec<Subject>> {
     let (ledger, planned) = ledger::planned(romfs)?;
-    let preps: HashMap<u64, Prep> = (planned.iter())
-        .map(|p| (p.spot.hash, Prep::of(p)))
-        .collect();
-    let talks: HashMap<u64, (MapName, [f32; 3])> = (planned.into_iter())
-        .filter_map(|p| match p.trigger {
-            Trigger::Talk { map, face, .. } => Some((p.spot.hash, (map, face))),
-            _ => None,
-        })
-        .collect();
+    let plans: HashMap<u64, &Planned> = planned.iter().map(|p| (p.spot.hash, p)).collect();
     let givers = crate::sweep::plan::givers(romfs)?;
     let rows = (ledger.rows.iter())
         .filter(|r| matches!(r.left_out, None | Some(Why::Eie { .. })))
@@ -157,35 +152,50 @@ pub fn subjects(romfs: &Romfs, area: Option<&str>, hashes: &[u64]) -> Result<Vec
     for r in rows {
         let area = AreaName::of(&r.area);
         let poses = cached(&mut areas, area, || placed::poses_in(romfs, &area))?;
-        let child = first_age(r.logic.iter().map(|n| n.era.as_str()));
         let maps = (poses.iter())
             .filter(|(_, placed)| placed.contains_key(&r.hash))
             .map(|(map, _)| *map);
-        let placed = map_for(maps, child).map(|m| (m, Spot::Placed(r.hash)));
-        let at_giver = |(map, face): &(MapName, [f32; 3])| (*map, Spot::At(*face));
-        let talk = talks.get(&r.hash).map(at_giver);
-        let at = match r.kind {
-            "gift" => givers.get(&r.hash).map(at_giver).or(talk).or(placed),
-            "shop" => talk.or(placed),
-            _ => placed.or(talk),
-        };
-        let child = (at.as_ref().and_then(|(map, _)| placed::era(map))).or(child);
-        let what = match &at {
-            Some((_, Spot::At(_))) if !cows::is_holder(&r.holder) => "person".into(),
-            _ => what(&r.holder, &r.name),
-        };
-        out.push(Subject {
-            hash: r.hash,
-            child,
-            at,
-            what,
-            prep: preps.get(&r.hash).cloned().unwrap_or_default(),
-        });
+        let plan = plans.get(&r.hash).copied();
+        out.push(subject(r, maps, givers.get(&r.hash), plan));
     }
     out.sort_by(|a, b| {
         (&a.at.as_ref().map(|(m, _)| m), a.child).cmp(&(&b.at.as_ref().map(|(m, _)| m), b.child))
     });
     Ok(out)
+}
+
+/// The check `r` as a subject: placed itself in `maps`, given by `giver`
+/// and swept by `plan`. A gift is shot at who gives it and a shop's slot at
+/// its keeper, any other check where it stands.
+fn subject(
+    r: &Row,
+    maps: impl Iterator<Item = MapName>,
+    giver: Option<&Giver>,
+    plan: Option<&Planned>,
+) -> Subject {
+    let child = first_age(r.logic.iter().map(|n| n.era.as_str()));
+    let placed = map_for(maps, child).map(|m| (m, Spot::Placed(r.hash)));
+    let giver = giver.map(|(map, at)| (*map, Spot::At(*at)));
+    let talk = match plan.map(|p| &p.trigger) {
+        Some(Trigger::Talk { map, face, .. }) => Some((*map, Spot::At(*face))),
+        _ => None,
+    };
+    let at = match r.kind {
+        "gift" => giver.or(talk).or(placed),
+        "shop" => talk.or(placed),
+        _ => placed.or(talk),
+    };
+    let what = match &at {
+        Some((_, Spot::At(_))) if !cows::is_holder(&r.holder) => "person".into(),
+        _ => what(&r.holder, &r.name),
+    };
+    Subject {
+        hash: r.hash,
+        child: (at.as_ref().and_then(|(map, _)| placed::era(map))).or(child),
+        at,
+        what,
+        prep: plan.map(Prep::of).unwrap_or_default(),
+    }
 }
 
 /// The first age logic lets reach a check: child when both can.
@@ -357,27 +367,41 @@ mod tests {
     }
 
     #[test]
-    fn a_shop_and_a_gift_are_shot_at_their_giver() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
+    fn a_shop_and_a_gift_are_shot_at_their_giver_and_a_chest_where_it_stands() {
+        needs_names!();
+        let [hill, shop] = ["FakeHill_Child", "FakeShop_Adult"].map(MapName::of);
+        let keeper = Planned::with(Trigger::Talk {
+            map: shop,
+            at: [0.0; 3],
+            face: [1.0; 3],
+            steps: vec![],
+            ready: vec!["FakeFlag".into()],
+            then: None,
+            give: None,
+            counter: true,
+            halt: None,
+        });
+        let row = |kind| Row {
+            hash: 7,
+            kind,
+            holder: actor::OBJ_T_BOX_A_01.to_string(),
+            ..Row::default()
         };
-        let all = subjects(&romfs, None, &[]).unwrap();
-        let (ledger, _) = ledger::planned(&romfs).unwrap();
-        let of_kind = |kind: &str| {
-            let hashes: HashSet<u64> = (ledger.rows.iter())
-                .filter(|r| r.kind == kind && r.left_out.is_none())
-                .map(|r| r.hash)
-                .collect();
-            all.iter().filter(move |s| hashes.contains(&s.hash))
+        let giver = (hill, [2.0; 3]);
+        let of = |kind, giver, plan| {
+            let s = subject(&row(kind), [hill].into_iter(), giver, plan);
+            (s.at.unwrap(), s.child, s.what)
         };
-        for kind in ["shop", "gift"] {
-            let at = of_kind(kind)
-                .filter(|s| matches!(s.at, Some((_, Spot::At(_)))))
-                .count();
-            assert!(at > 0, "no {kind} is shot at its giver");
-        }
-        let chests =
-            of_kind("chest").filter(|s| matches!(s.at, Some((_, Spot::Placed(h))) if h == s.hash));
-        assert!(chests.count() > 100);
+        let person = |map, at, child| ((map, Spot::At(at)), Some(child), "person".to_string());
+        let itself = ((hill, Spot::Placed(7)), Some(true), "chest".to_string());
+        // Who gives it is told from the gift itself first, then its plan.
+        let talk = Some(&keeper);
+        assert_eq!(of("gift", Some(&giver), talk), person(hill, [2.0; 3], true));
+        assert_eq!(of("gift", None, talk), person(shop, [1.0; 3], false));
+        assert_eq!(of("shop", None, talk), person(shop, [1.0; 3], false));
+        assert_eq!(of("shop", None, None), itself);
+        assert_eq!(of("chest", Some(&giver), talk), itself);
+        let prep = subject(&row("shop"), [].into_iter(), None, talk).prep;
+        assert_eq!(prep.ready, ["FakeFlag"]);
     }
 }

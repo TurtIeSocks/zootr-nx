@@ -10,6 +10,7 @@ use anyhow::Result;
 
 use super::{Event, Hub, LiveStatus, Pick, Recorder, WATCH, Worker, why};
 use crate::live::{self, Game, Poll};
+use crate::time;
 use zootr_game::gamedata::GameData;
 use zootr_services::config::Target;
 
@@ -151,7 +152,7 @@ impl Watch {
                 }
                 let mut slept = Duration::ZERO;
                 while slept < WATCH && !stop.load(Ordering::Relaxed) {
-                    std::thread::sleep(live::TICK);
+                    time::sleep(live::TICK);
                     slept += live::TICK;
                 }
             }
@@ -232,20 +233,18 @@ mod tests {
     /// given up on for good.
     #[test]
     fn the_watch_tries_the_gamedata_again_until_it_loads() {
-        use std::sync::atomic::AtomicUsize;
-        let tries = Arc::new(AtomicUsize::new(0));
-        let counted = tries.clone();
+        let (tried, tries) = std::sync::mpsc::sync_channel(0);
         let gd = move || -> Result<Arc<GameData>> {
-            counted.fetch_add(1, Ordering::Relaxed);
+            _ = tried.send(());
             anyhow::bail!("no dump yet")
         };
         let target = || -> Result<Target> { anyhow::bail!("no target") };
-        let watch = Watch::start(Hub::new(|_| {}, |_| {}), gd, target, PathBuf::new());
-        let deadline = std::time::Instant::now() + WATCH * 3;
-        while tries.load(Ordering::Relaxed) < 2 && std::time::Instant::now() < deadline {
-            std::thread::sleep(live::TICK);
+        let _watch = Watch::start(Hub::new(|_| {}, |_| {}), gd, target, PathBuf::new());
+        for _ in 0..2 {
+            tries.recv_timeout(WATCH).unwrap();
         }
-        drop(watch);
-        assert!(tries.load(Ordering::Relaxed) >= 2);
+        // Before the watch, whose drop waits for its thread: one stuck
+        // telling of a try would never end.
+        drop(tries);
     }
 }

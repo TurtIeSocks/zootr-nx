@@ -13,6 +13,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::input::{QUIT, check_buttons, gone, stick};
 use super::{Closed, Input, Line};
 use crate::live::{self, Deadline, OutOfTime};
+use crate::time;
 use zootr_game::platform;
 use zootr_services::config::{HARNESS, Target, with_save};
 
@@ -197,7 +198,7 @@ impl Input for Mac {
                 Err(OutOfTime.into())
             }
             _ => {
-                std::thread::sleep(hold);
+                time::sleep(hold);
                 Ok(())
             }
         }

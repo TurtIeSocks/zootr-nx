@@ -5,8 +5,7 @@
 //! counts a load as never stuck, so it can't see one.
 
 use std::path::{Path, PathBuf};
-use std::thread::sleep;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::Result;
 use serde::Serialize;
@@ -14,6 +13,7 @@ use serde::Serialize;
 use crate::dev::{Dev, State};
 use crate::live::Memory;
 use crate::play::Input;
+use crate::time;
 
 /// How long each sign may last before it's a hang.
 #[derive(Clone, Copy, Debug)]
@@ -165,7 +165,7 @@ fn watch<M: Memory, I: Input>(
 ) -> (Duration, Option<Hang>) {
     // Evidence is this watch's own: never a frame an earlier one left.
     _ = std::fs::remove_file(frame);
-    let start = Instant::now();
+    let start = time::now();
     let mut seen = Watch::default();
     loop {
         // A game that quit gives no frame: tick names the crash at once
@@ -176,14 +176,14 @@ fn watch<M: Memory, I: Input>(
         };
         // After the shot: one that took its whole timeout to fail mustn't
         // count as that long without a frame.
-        let at = start.elapsed();
+        let at = time::since(start);
         if let Some(hang) = seen.tick(at, input, dev.state(), lit, want, limits) {
             return (at, Some(hang));
         }
         if done(&seen, input, at) {
             return (at, None);
         }
-        sleep(TICK);
+        time::sleep(TICK);
     }
 }
 

@@ -5,7 +5,6 @@
 
 use std::fmt;
 use std::path::Path;
-use std::thread::sleep;
 use std::time::Duration;
 
 use anyhow::{Result, ensure};
@@ -18,6 +17,7 @@ use crate::dev::aim::{self, Aimed, Weapon};
 use crate::live::{self, Memory};
 use crate::play::Input;
 use crate::target::Target;
+use crate::time;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, item};
 use zootr_game::saved::{SCREEN, ZR_ADULT, ZR_CHILD};
@@ -197,7 +197,7 @@ fn walk<I: Input>(input: &mut I, item: &ItemName, menu: impl Fn() -> Result<bool
     let mut press = || {
         for (i, (button, wait)) in steps(item).into_iter().enumerate() {
             input.press(button)?;
-            sleep(wait);
+            time::sleep(wait);
             ensure!(i > 0 || menu()?, "the menu didn't open");
         }
         ensure!(!menu()?, "the menu stayed open");

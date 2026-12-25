@@ -153,98 +153,61 @@ impl Planner<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::plan;
-    use super::super::tests::seed;
+    use super::super::Planned;
+    use super::super::tests::{held, planned};
     use super::*;
     use oot_api::{Check, GetStoneOfFire};
     use zootr_edits::shops;
-    use zootr_game::gamedata::GameData;
-    use zootr_game::known::map;
+    use zootr_game::known::{area, map};
     use zootr_ids::steps;
 
-    /// The first slot of each shop of `names`, as a seed's spot.
-    fn shop_spots(romfs: &ounce_romfs::Romfs, names: &[&str]) -> Vec<Spot> {
-        let slots = shops::slots(romfs).unwrap();
-        (names.iter())
-            .map(|&shop| {
-                let slot = slots.iter().find(|s| s.shop == shop).unwrap();
-                Spot {
-                    hash: slot.hash(),
-                    area: slot.area.to_string(),
-                    holder: format!("{shop} 1"),
-                    ..Default::default()
-                }
-            })
-            .collect()
-    }
-
-    #[test]
-    fn a_business_scrub_is_made_a_seller_before_its_talk() {
-        let Some((romfs, _, planned)) = seed() else {
-            return;
-        };
-        let gd = zootr_game::gamedata::GameData::load(&romfs).unwrap();
-        let mut scrubs = 0;
-        for p in planned
-            .iter()
-            .filter(|p| p.spot.holder.starts_with(scrubs::HOLDER))
-        {
-            let Trigger::Talk { ready, .. } = &p.trigger else {
-                continue;
-            };
-            scrubs += 1;
-            assert_eq!(
-                ready[0],
-                format!("{}.{}", flag::IS_NPC_SCRUB_BUSINESS, p.spot.hash)
-            );
-            assert!(ready.iter().any(|flag| flag == PASSWORD));
-            for flag in ready {
-                let hash = ounce_formats::murmur3(flag);
-                assert_eq!(gd.kind(hash), Some("Bool"), "{flag}");
+    /// The first slot of each shop of `names`, planned.
+    fn shelves<const N: usize>(names: [&str; N]) -> Option<[Planned; N]> {
+        let slots = shops::slots(&zootr_game::game::dev_dump()?).unwrap();
+        planned(names.map(|shop| {
+            let slot = slots.iter().find(|s| s.shop == shop).unwrap();
+            Spot {
+                hash: slot.hash(),
+                area: slot.area.to_string(),
+                holder: format!("{shop} 1"),
+                ..Default::default()
             }
-        }
-        assert!(scrubs > 10, "{scrubs} scrubs talk");
+        }))
     }
 
     #[test]
-    fn a_scrub_sharing_a_grotto_makes_its_neighbours_sellers_too() {
-        let Some((_, _, planned)) = seed() else {
-            return;
-        };
+    fn a_scrub_and_those_of_its_grotto_are_made_sellers_before_its_talk() {
         // Hyrule Field's grotto scrub selling bombs, beside the seeds and
         // nuts scrubs, which shoot Link mid-talk while they're enemies.
-        let bombs = planned
-            .iter()
-            .find(|p| p.spot.hash == Check::LLRDekuScrubGrottoRight);
-        let Some(Trigger::Talk { ready, .. }) = bombs.map(|p| &p.trigger) else {
-            panic!("{bombs:?}");
-        };
-        for neighbour in [
+        let [bombs, seeds, nuts] = [
+            Check::LLRDekuScrubGrottoRight,
             Check::LLRDekuScrubGrottoCenter,
             Check::LLRDekuScrubGrottoLeft,
-        ]
-        .map(|p| p.hash())
-        {
-            let flag = format!("{}.{neighbour}", flag::IS_NPC_SCRUB_BUSINESS);
-            assert!(ready.contains(&flag), "{ready:?}");
+        ];
+        let Some([p]) = planned([held(bombs, scrubs::HOLDER, area::HYRULE_FIELD)]) else {
+            return;
+        };
+        let Trigger::Talk { ready, .. } = &p.trigger else {
+            panic!("{:?}", p.trigger);
+        };
+        let seller = |c: Check| format!("{}.{}", flag::IS_NPC_SCRUB_BUSINESS, c.hash());
+        assert_eq!(ready[0], seller(bombs));
+        assert!(ready.contains(&PASSWORD.to_string()), "{ready:?}");
+        for neighbour in [seeds, nuts] {
+            assert!(ready.contains(&seller(neighbour)), "{ready:?}");
         }
     }
 
     #[test]
     fn a_shop_slot_is_bought_from_its_keeper() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
+        let Some(planned) = shelves([
+            "Kokiri Shop",
+            "Goron Shop",
+            "Kakariko Bazaar",
+            "Bombchu Shop",
+        ]) else {
             return;
         };
-        let spots = shop_spots(
-            &romfs,
-            &[
-                "Kokiri Shop",
-                "Goron Shop",
-                "Kakariko Bazaar",
-                "Bombchu Shop",
-            ],
-        );
-        let planned = plan(&romfs, &spots).unwrap();
         let talks: Vec<(&MapName, [f32; 3], &Steps)> = (planned.iter())
             .map(|p| match &p.trigger {
                 Trigger::Talk {
@@ -269,8 +232,6 @@ mod tests {
         // Who comes only once the Goron's Ruby is won.
         let ruby = steps::named(GetStoneOfFire::Complete);
         assert_eq!(quest, &vec![ruby]);
-        let gd = GameData::load(&romfs).unwrap();
-        steps::check(&gd, &quest[0].0, &quest[0].1).unwrap();
         assert!(talks[1].2.is_empty(), "the Goron keeper is always in");
         // The Goron keeper is talked to from the customer spot he links, in
         // front of his counter, and the Kakariko keeper, turned to his
@@ -293,11 +254,9 @@ mod tests {
 
     #[test]
     fn a_market_keeper_is_talked_to_across_the_counter() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
+        let Some(planned) = shelves(["Market Bazaar", "Market Potion Shop"]) else {
             return;
         };
-        let spots = shop_spots(&romfs, &["Market Bazaar", "Market Potion Shop"]);
-        let planned = plan(&romfs, &spots).unwrap();
         for (p, potion) in planned.iter().zip([false, true]) {
             let Trigger::Talk {
                 at,

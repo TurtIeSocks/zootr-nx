@@ -15,6 +15,7 @@ use anyhow::{Result, bail};
 use serde::Serialize;
 
 use crate::live::{self, Baseline, Game, Poll};
+use crate::time;
 use zootr_game::gamedata::GameData;
 use zootr_game::logging::open;
 use zootr_game::savefile::{self, Change, Watcher};
@@ -306,7 +307,7 @@ fn closing(running: impl Fn() -> bool) -> bool {
     (0..10).any(|_| {
         let gone = !running();
         if !gone {
-            std::thread::sleep(live::TICK);
+            time::sleep(live::TICK);
         }
         gone
     })
@@ -408,7 +409,7 @@ fn record<S: Fn(Event)>(
 ) {
     let mut muted = HashSet::new();
     for tick in 1.. {
-        std::thread::sleep(live::TICK);
+        time::sleep(live::TICK);
         for ask in (out.asks)() {
             out.ask(ask, &mut muted);
         }

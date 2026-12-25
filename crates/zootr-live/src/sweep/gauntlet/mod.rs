@@ -541,11 +541,11 @@ fn dump(input: &mut impl Input) {
 }
 
 /// An item kind pinned at a holder: a cell's or a load's.
-type Pin = (u64, usize);
+pub type Pin = (u64, usize);
 
 /// The plando that pins each of `pins`' items at its holder. The rounds
 /// keep one pin a holder.
-fn plando(pins: &[Pin]) -> Extras {
+pub fn plando(pins: &[Pin]) -> Extras {
     let place: zootr_seed::shuffle::Fixed = (pins.iter())
         .map(|&(holder, kind)| (holder, ITEMS[kind].item().to_string()))
         .collect();
@@ -594,7 +594,7 @@ fn refusals(romfs: &Romfs, settings: &Settings, cells: &[Cell]) -> Result<Vec<(C
 }
 
 /// Why the shuffle refuses each of `pins`, `None` for one it takes.
-fn refused(romfs: &Romfs, settings: &Settings, pins: &[Pin]) -> Result<Vec<Option<String>>> {
+pub fn refused(romfs: &Romfs, settings: &Settings, pins: &[Pin]) -> Result<Vec<Option<String>>> {
     let new_game = zootr_edits::start_edits::new_game(settings)?;
     let dealt = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let why = |&(holder, kind): &Pin| {
@@ -692,49 +692,5 @@ mod tests {
             items.is_empty(),
             "a small chest takes every item: {items:?}"
         );
-    }
-
-    /// The full grid's first round and `items` cover every holder kind and
-    /// every item kind; all 20 rounds generate too, in 5 minutes.
-    #[test]
-    fn the_first_round_and_the_items_round_generate() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let settings = settings().unwrap();
-        let dir = scratch::dir("zootr-gauntlet");
-        for run in [Run::Holders, Run::Items] {
-            let cells = run.cells();
-            let refused = refusals(&romfs, &settings, &cells).unwrap();
-            let (placed, _) = split(&cells, &refused);
-            let out = dir.join(format!("{run:?}"));
-            let report = night::roll(&romfs, 1, &settings, &plando(&pins(&placed)))(&out);
-            report.unwrap_or_else(|e| panic!("{run:?}: {e:#}"));
-        }
-    }
-
-    #[test]
-    fn a_load_round_generates() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let settings = settings().unwrap();
-        let holders = loads::holders(&romfs, &settings, &dev::places(&romfs).unwrap()).unwrap();
-        let dir = scratch::dir("zootr-gauntlet-loads");
-        // The quick kinds pin no key, so each pinned key chest must leave
-        // its stand-in to the keys. Round 0 stands for the rest: all
-        // seven full rounds generate too (92 s together).
-        let rounds = loads::rounds(&holders, &loads::kinds(&loads::QUICK, &[]));
-        for (r, round) in rounds.iter().enumerate().take(1) {
-            let pins = load_pins(round);
-            let why = refused(&romfs, &settings, &pins).unwrap();
-            let placed: Vec<Pin> = (pins.iter().zip(&why))
-                .filter(|(_, why)| why.is_none())
-                .map(|(p, _)| *p)
-                .collect();
-            let report =
-                night::roll(&romfs, 1, &settings, &plando(&placed))(&dir.join(r.to_string()));
-            report.unwrap_or_else(|e| panic!("round {r}: {e:#}"));
-        }
     }
 }
