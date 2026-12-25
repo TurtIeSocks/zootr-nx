@@ -192,32 +192,6 @@ mod tests {
     use super::*;
     use crate::known::{actor, scene};
 
-    /// Every vanilla flow writes back byte for byte, so the calls each entry
-    /// point lists, which `to_bytes` works out from the events, are the
-    /// game's own.
-    #[test]
-    fn every_flow_writes_back_as_it_was() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut differ = Vec::new();
-        for name in super::names(&romfs).unwrap() {
-            let data = romfs.read(&super::rel(&name)).unwrap();
-            let Some(flow) = ounce_formats::Flowchart::parse(&data).unwrap() else {
-                continue;
-            };
-            if flow.to_bytes() != data {
-                differ.push(name);
-            }
-        }
-        assert!(
-            differ.is_empty(),
-            "{} differ: {:?}",
-            differ.len(),
-            &differ[..differ.len().min(10)]
-        );
-    }
-
     #[test]
     fn a_rewrite_reaches_the_110_twin_too() {
         let Some(romfs) = crate::game::dev_dump() else {

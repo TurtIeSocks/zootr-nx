@@ -47,6 +47,8 @@ macro_rules! n {
 // those in `names.lock` and `names.toml`.
 include!(concat!(env!("OUT_DIR"), "/known.rs"));
 
+#[cfg(any(test, feature = "fixture"))]
+pub mod catalog;
 pub mod drop_table;
 mod dump;
 pub mod field;
@@ -277,50 +279,7 @@ impl Deref for Name {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
-    use oot_dump::Dump;
-    use oot_dump::known::Names;
-
     use super::*;
-
-    /// The workspace, from the folder tests run in.
-    const ROOT: &str = "../..";
-
-    /// Each name in a list written by hand, a file of this folder: its list, its
-    /// const and its hash.
-    fn by_hand() -> Vec<(String, String, u64)> {
-        let mut found = Vec::new();
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/known");
-        for file in std::fs::read_dir(folder).unwrap() {
-            let path = file.unwrap().path();
-            let list = path.file_stem().unwrap().to_str().unwrap();
-            let text = std::fs::read_to_string(&path).unwrap();
-            for item in text.split("\npub const ").skip(1) {
-                let item = item.split(';').next().unwrap();
-                let Some((_, hex)) = item.split_once("n!(0x") else {
-                    continue;
-                };
-                let ident = item.split(':').next().unwrap().to_owned();
-                let hash = u64::from_str_radix(hex.trim_end().trim_end_matches(')'), 16);
-                found.push((list.to_owned(), ident, hash.unwrap()));
-            }
-        }
-        for list in ["drop_table", "field", "menu", "pane", "texture"] {
-            assert!(found.iter().any(|(l, ..)| l == list), "no names in {list}");
-        }
-        found
-    }
-
-    /// Every name our source uses, as its list, its const and its hash.
-    fn catalog() -> Vec<(String, String, u64)> {
-        let root = Path::new(ROOT);
-        let made = [Names::lock(root, false), Names::by_hand(root)].map(Result::unwrap);
-        let made = (made.iter()).flat_map(|names| names.iter());
-        made.map(|(list, ident, known)| (list.to_owned(), ident.to_owned(), known.hash))
-            .chain(by_hand())
-            .collect()
-    }
 
     /// An ice trap's short name wasn't in the tables. Its tests read the hash
     /// in its place and passed, and the first seed to deal one stopped.
@@ -340,54 +299,6 @@ mod tests {
         assert_eq!(first, Err("FakeFile is cut short"));
         let again = kept(&cell, || panic!("read twice")).map(|t| t.len());
         assert_eq!(again, Err("FakeFile is cut short"));
-    }
-
-    /// The game has a flow named for an actor, and an entry point for a flag. Our
-    /// source uses a name as one of them.
-    #[test]
-    fn a_name_sits_in_one_list() {
-        // A drop table named for its actor is that actor's name too.
-        const OWN: &str = "drop_table::OBJ_GERUDO_COW_BONE_DECORATION_A_01";
-        let mut lists: HashMap<u64, Vec<(String, String)>> = HashMap::new();
-        for (list, ident, hash) in catalog() {
-            if format!("{list}::{ident}") != OWN {
-                lists.entry(hash).or_default().push((list, ident));
-            }
-        }
-        lists.retain(|_, at| match &at[..] {
-            // A dungeon is one map and one area, by one name, and under one
-            // constant too, so neither list can call it another way.
-            [(a, one), (b, other)] => {
-                !matches!((&**a, &**b), ("area", "map") | ("map", "area")) || one != other
-            }
-            at => at.len() > 1,
-        });
-        assert!(lists.is_empty(), "{lists:#?}");
-    }
-
-    /// `field` takes what fits none of the game's lists, so a name that does
-    /// fit one goes by that list.
-    #[test]
-    fn a_field_fits_no_list() {
-        if crate::game::dev_dump().is_none() {
-            return;
-        }
-        let dump = Dump::open(Path::new(crate::game::DEV_DUMP)).unwrap();
-        let mut fits: HashMap<u64, Vec<&str>> = HashMap::new();
-        for (list, _, known) in dump.known().unwrap().iter() {
-            let text = known.text.as_deref().unwrap();
-            // A field can be spelled like an entry point, as a boss is: only
-            // what an event does is told apart.
-            if list != "entry" || text.starts_with("Event") {
-                fits.entry(known.hash).or_default().push(list);
-            }
-        }
-        // The wind's menu row is only spelled like a flow.
-        let wrong: Vec<_> = (by_hand().into_iter())
-            .filter(|(list, ident, _)| list == "field" && ident != "FARORE_WIND")
-            .filter_map(|(_, ident, hash)| Some((ident, fits.get(&hash)?)))
-            .collect();
-        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     #[test]
@@ -446,51 +357,5 @@ mod tests {
         assert_eq!(stem, item::BOMB_BAG_SMALL.stem());
         assert!(stem.ends_with('_') && item::BOMB_BAG_LARGE.starts_with(stem));
         assert_eq!(Name(hash("Navi")).stem(), "");
-    }
-
-    /// The names of the catalog neither `has` nor [`UNSEEN`] holds.
-    fn lost(has: impl Fn(u64) -> bool) -> Vec<String> {
-        let mut lost: Vec<_> = (catalog().into_iter())
-            .filter(|&(_, _, hash)| !has(hash))
-            .map(|(list, ident, _)| format!("{list}::{ident}"))
-            .collect();
-        lost.retain(|name| !UNSEEN.contains(&name.as_str()));
-        lost
-    }
-
-    /// Names the tables can't hold. Animation names, read by `probe heights`
-    /// from model archives that stay in the .nup: the extracted romfs never
-    /// holds them. And GameData names the dump spells only in parts, a struct
-    /// and its member: look one up in the GameData, which learns them joined.
-    const UNSEEN: [&str; 4] = [
-        "field::POSE_COMMON",
-        "field::POSE_SHOP",
-        "flag::HAVE_PLAYED_EVENT_GANON_CASTLE_ADULT_FIELD_RAINBOW",
-        "flag::PLAYER_STATUS_MAX_LIFE",
-    ];
-
-    #[test]
-    fn the_dump_has_every_name_in_the_catalog() {
-        if crate::game::dev_dump().is_none() {
-            return;
-        }
-        let lost = lost(|hash| lookup(hash).is_some());
-        assert!(lost.is_empty(), "not in the dump: {lost:?}");
-    }
-
-    /// Making a seed for 1.0.0 stops at a name only 1.1.1 has. Ask one listed
-    /// here by [`ActorName::within`], and do without where it's `None`.
-    #[test]
-    fn the_first_build_lacks_only_these_names() {
-        let Some(romfs) = crate::game::dev_dump_of(crate::game::Release::V100) else {
-            return;
-        };
-        let tiers = [0, 1].map(|tier| dump::load(&romfs, tier).unwrap());
-        let lost = lost(|h| {
-            let short = SHORT.iter().any(|s| hash(s) == h);
-            short || tiers.iter().any(|t| t.contains_key(&h))
-        });
-        let only = ["actor::FLD_OBJ_AIR_WALL_PLAYER_GENERATE_NAV_MESH_DYNAMIC"];
-        assert_eq!(lost, only);
     }
 }

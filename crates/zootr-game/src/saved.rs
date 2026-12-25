@@ -55,15 +55,11 @@ impl Writes for String64 {}
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-    use std::path::Path;
-
     use ounce_formats::murmur3;
 
     use super::*;
     use crate::gamedata::GameData;
     use crate::known::flag;
-    use crate::known::guard::{each_line, source};
 
     fn gamedata() -> Option<GameData> {
         Some(GameData::load(&crate::game::dev_dump()?).unwrap())
@@ -150,53 +146,5 @@ mod tests {
         for (row, name) in OURS {
             assert_eq!(row.id, murmur3(name), "{name}");
         }
-    }
-
-    /// The ids `line` writes: a number (`0x`, its digits in any groups) or
-    /// text (`#` and eight digits).
-    fn ids_in(line: &str) -> Vec<u32> {
-        let after = |mark: &str| {
-            (line.split(mark).skip(1))
-                .map(|rest| {
-                    let digit = |c: &char| c.is_ascii_hexdigit() || *c == '_';
-                    let digits = rest.chars().take_while(digit).filter(|c| *c != '_');
-                    digits.collect::<String>()
-                })
-                .filter_map(|digits| u32::from_str_radix(&digits, 16).ok())
-                .collect::<Vec<_>>()
-        };
-        [after("0x"), after("#")].concat()
-    }
-
-    #[test]
-    fn an_id_is_found_as_a_number_or_as_text() {
-        assert_eq!(ids_in("(0x1234_abcd, 0x5)"), [0x1234_abcd, 5]);
-        assert_eq!(ids_in("\"#1234ABCD\""), [0x1234_abcd]);
-        assert!(ids_in("no 1234_abcd").is_empty());
-    }
-
-    /// Where the crates write one of `ids`, but for the list itself.
-    fn written(ids: BTreeSet<u32>) -> Vec<String> {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let texts: Vec<_> = (source(&root, "crates", "rs").unwrap().into_iter())
-            .filter(|(rel, _)| !rel.ends_with("zootr-hook/src/saved.rs"))
-            .map(|(rel, path)| (rel, std::fs::read_to_string(path).unwrap()))
-            .collect();
-        assert!(!texts.is_empty(), "nothing read under {}", root.display());
-        each_line(&texts, |line| {
-            let listed = ids_in(line).into_iter().filter(|id| ids.contains(id));
-            listed.map(|id| format!("{id:08x}")).collect()
-        })
-    }
-
-    #[test]
-    fn an_id_is_in_the_list() {
-        let ours = OURS.iter().map(|(row, _)| row.id);
-        let found = written(GAMES.iter().map(|row| row.id).chain(ours).collect());
-        assert!(
-            found.is_empty(),
-            "ids written out. Use the row in `saved`:\n{}",
-            found.join("\n")
-        );
     }
 }

@@ -2,8 +2,8 @@
 //! as a `known::*` const (`n!(0x…)`), or in the logic vocabulary. This scans
 //! a checkout and finds each game-shaped identifier. The first scan knows
 //! the game's prefixes. The second asks the dump, so a name with any prefix
-//! (or none) is found too. The tests below run both over this checkout, and
-//! `zootr probe guard` over any other.
+//! (or none) is found too. The suite's `names` tests run both over this
+//! checkout, and `zootr probe guard` over any other.
 
 use std::path::{Path, PathBuf};
 
@@ -120,7 +120,7 @@ fn names_in(line: &str) -> Vec<String> {
 
 /// The files with `extension` under `folder` of the checkout at `root`, but
 /// for those in builds and dot folders.
-pub(crate) fn source(root: &Path, folder: &str, extension: &str) -> Result<Vec<(String, PathBuf)>> {
+pub fn source(root: &Path, folder: &str, extension: &str) -> Result<Vec<(String, PathBuf)>> {
     let entered = |rel: &str| {
         let name = rel.rsplit('/').next().unwrap_or(rel);
         name != "target" && name != "node_modules" && !name.starts_with('.')
@@ -158,10 +158,7 @@ fn scanned_texts(root: &Path, lists: &Lists) -> Result<Vec<(String, String)>> {
 }
 
 /// Every `file:line: name` in `texts`, for each name `find` finds in a line.
-pub(crate) fn each_line(
-    texts: &[(String, String)],
-    find: impl Fn(&str) -> Vec<String>,
-) -> Vec<String> {
+pub fn each_line(texts: &[(String, String)], find: impl Fn(&str) -> Vec<String>) -> Vec<String> {
     let mut out = Vec::new();
     for (rel, text) in texts {
         for (i, line) in text.lines().enumerate() {
@@ -198,23 +195,6 @@ fn dump_names_in(line: &str, in_dump: impl Fn(&str) -> bool) -> Vec<String> {
 mod tests {
     use super::*;
 
-    /// This checkout's workspace root.
-    fn root() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-    }
-
-    #[test]
-    fn no_game_name_is_written_as_text() {
-        let found = scan(&root(), |_| false).unwrap().shaped;
-        assert!(
-            found.is_empty(),
-            "game names written as text. Use a `known::*` const, a logic \
-             vocabulary word, a glyph in the app, or a made-up name like \
-             `Item_A` in a test:\n{}",
-            found.join("\n")
-        );
-    }
-
     #[test]
     fn a_game_shaped_name_is_found_and_a_fixture_is_not() {
         let name = |prefix: &str, rest: &str| format!("{prefix}_{rest}");
@@ -241,21 +221,6 @@ mod tests {
         ] {
             assert!(names_in(fine).is_empty(), "{fine}");
         }
-    }
-
-    #[test]
-    fn no_dump_name_is_written_as_text() {
-        if crate::game::dev_dump().is_none() {
-            return;
-        }
-        let found = scan(&root(), crate::known::is_dump_name).unwrap().in_dump;
-        assert!(
-            found.is_empty(),
-            "names from the game's data written as text. Use a `known::*` const, \
-             say it in words in a comment, or a made-up name like `Map_A` in a \
-             test:\n{}",
-            found.join("\n")
-        );
     }
 
     #[test]

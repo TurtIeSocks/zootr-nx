@@ -39,26 +39,20 @@ pub(super) fn take(romfs: &Romfs) -> Option<HashMap<String, Arc<BymlDoc>>> {
     Some(Arc::try_unwrap(docs).map_or_else(|shared| shared.0.clone(), |docs| docs.0))
 }
 
-// The one test links the dump's folder under another name, which takes a
-// Unix symlink.
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::checks::{bancs, take_bancs};
+    use crate::known::area;
 
     /// A walk reads the held docs, the write takes them, and a walk after
     /// it parses its own again: the same docs each way.
     #[test]
     fn held_maps_are_the_parsed_ones() {
-        let Some(dump) = crate::game::dev_dump() else {
+        let areas = [area::HYRULE_CASTLE, area::KOKIRI_FOREST];
+        let Some((_dir, romfs)) = crate::game::dev_dump_maps("held-maps", &areas) else {
             return;
         };
-        // The dump's folder under another name, so no other test's seed
-        // holds or takes this one's maps.
-        let dir = scratch::dir("held-maps");
-        std::fs::create_dir_all(&*dir).unwrap();
-        std::os::unix::fs::symlink(dump.root(), dir.join("romfs")).unwrap();
-        let romfs = Romfs::open(dir.join("romfs")).unwrap();
         let fresh: Vec<(String, BymlDoc)> = (bancs(&romfs).unwrap())
             .map(|(rel, doc)| (rel, Arc::unwrap_or_clone(doc.unwrap())))
             .collect();

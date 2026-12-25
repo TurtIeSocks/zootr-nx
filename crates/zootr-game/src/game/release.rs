@@ -103,38 +103,34 @@ pub fn dumped_main(release: Release) -> Option<&'static (Nso, Vec<u8>)> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_item_add_starts_with_a_pacibsp_in_each_release() {
-        // 1.0.0's is sloperinaGZ's, from its per-build table.
-        let adds = [
-            (Release::V111, zootr_hook::OFFSETS.entries.granted),
-            (Release::V100, 0x113_78f0),
-        ];
-        for (release, at) in adds {
-            let Some((_, image)) = dumped_main(release) else {
-                return;
-            };
-            let word = u32::from_le_bytes(image[at as usize..][..4].try_into().unwrap());
-            assert_eq!(word, 0xd503_237f, "{}", release.name());
-        }
+    /// Whether `release`'s item add, at `add`, starts with a pacibsp and its
+    /// MOD0 lies at `mod0`.
+    fn lies(release: Release, add: u32, mod0: u32) {
+        let Some((nso, image)) = dumped_main(release) else {
+            return;
+        };
+        let word = u32::from_le_bytes(image[add as usize..][..4].try_into().unwrap());
+        assert_eq!(word, 0xd503_237f);
+        assert_eq!(nso.mod0(image).unwrap(), mod0);
     }
 
     #[test]
-    fn mod0_and_bss_lie_where_each_release_puts_them() {
-        // 1.1.1's from our notes on `main`, 1.0.0's MOD0 from sloperinaGZ.
-        for (release, at) in [(Release::V111, 0x3c4_705c), (Release::V100, 0x3be_705c)] {
-            let Some((nso, image)) = dumped_main(release) else {
-                return;
-            };
-            assert_eq!(nso.mod0(image).unwrap(), at, "{}", release.name());
-        }
-        let Some((nso, image)) = dumped_main(Release::V111) else {
+    fn mod0_and_bss_lie_where_1_1_1_puts_them() {
+        // From our notes on `main`.
+        let mod0 = 0x3c4_705c;
+        lies(Release::V111, zootr_hook::OFFSETS.entries.granted, mod0);
+        let Some((_, image)) = dumped_main(Release::V111) else {
             return;
         };
         // MOD0's fourth word: how far past it bss ends.
-        let mod0 = nso.mod0(image).unwrap() as usize;
-        let to_end = i32::from_le_bytes(image[mod0 + 12..][..4].try_into().unwrap());
-        assert_eq!(mod0 as i64 + i64::from(to_end), 0x4e9_a4c8);
+        let to_end = i32::from_le_bytes(image[mod0 as usize + 12..][..4].try_into().unwrap());
+        assert_eq!(i64::from(mod0) + i64::from(to_end), 0x4e9_a4c8);
+    }
+
+    #[test]
+    fn mod0_lies_where_1_0_0_puts_it() {
+        // Both from sloperinaGZ, the item add from its per-build table.
+        lies(Release::V100, 0x113_78f0, 0x3be_705c);
     }
 
     #[test]
