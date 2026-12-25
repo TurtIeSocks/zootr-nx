@@ -1,10 +1,9 @@
-use zootr_game::known::map;
+use zootr_game::known::{ItemName, Name, field, item, map};
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
-use zootr_ids::settings::{At, NewGame, Setting};
-use zootr_logic::entrances::{Entrances, SpawnPool, Spawns};
-use zootr_logic::holders::roster;
-use zootr_logic::logic::{Data, World, rooms_past_boss_door, start_of};
+use zootr_ids::settings::{At, NewGame, Setting, StartingAge, favorites};
+use zootr_logic::entrances::{Entrances, SpawnPool, Spawns, fixture, leaves};
+use zootr_logic::logic::{Reach, World, rooms_past_boss_door, start_of};
 use zootr_logic::rules::{Book, Ctx, Have};
 
 use super::*;
@@ -56,7 +55,7 @@ fn every_start_a_spawn_rolls_lands_in_logic() {
         return;
     }
     let book = Book::built_in().unwrap();
-    let pool = SpawnPool::read(dump(), table(), book).unwrap();
+    let pool = fixture::pool(dump());
     let of = |era| -> Vec<_> {
         (pool.starts().iter())
             .filter(|(e, _)| *e == era)
@@ -64,8 +63,8 @@ fn every_start_a_spawn_rolls_lands_in_logic() {
             .collect()
     };
     let (child, adult) = (of(Era::Child), of(Era::Adult));
-    let checks = roster::dealt(dump(), &NewGame::default()).unwrap();
-    let mut data = Data::read(dump(), &checks).unwrap();
+    let checks = dealt(&NewGame::default());
+    let mut data = data(&checks);
     for i in 0..child.len().max(adult.len()) {
         let spawns = Spawns {
             child: child[i % child.len()].clone(),
@@ -119,4 +118,98 @@ fn a_dungeons_places_reach_its_entrance_without_leaving_it() {
             assert!(seen[entrance], "{node} {era} never gets back to {d}");
         }
     }
+}
+
+/// How far Link goes from each of `pool`'s starts on `new_game`.
+fn reaches(pool: &SpawnPool, new_game: &NewGame) -> Vec<Option<Reach>> {
+    let checks = dealt(new_game);
+    let (mut data, book) = (data(&checks), Book::built_in().unwrap());
+    let doors = Entrances::default();
+    (pool.reaches(&mut data, book, &checks, new_game, &doors)).unwrap()
+}
+
+/// The crater's warp pad and the Colossus leave Link one way out each
+/// (an ocarina and a warp song) and nothing to find before it: a roll
+/// keeps neither until he starts with that way out. The Temple of
+/// Time's is kept either way.
+#[test]
+fn the_crater_and_the_colossus_start_link_only_once_he_can_warp_out() {
+    if no_names() {
+        return;
+    }
+    let pool = fixture::pool(dump());
+    let settings = favorites::randomizer_and([(Setting::ShuffleSpawns, true.into())].into());
+    let kept = |give: &[&ItemName]| {
+        let new_game = NewGame {
+            give: give.iter().map(|&&n| n).collect(),
+            ..NewGame::from_settings(&settings).unwrap()
+        };
+        let reaches = reaches(pool, &new_game);
+        let kept = |era: Era, spot: &Name| {
+            let at = pool
+                .starts()
+                .iter()
+                .position(|(e, s)| *e == era && s.spot == spot.get());
+            leaves(
+                reaches[at.expect("a start there")]
+                    .as_ref()
+                    .expect("it lands"),
+            )
+        };
+        [
+            kept(Era::Child, field::FIRE_BOLERO),
+            kept(Era::Adult, field::SPIRIT_REQUIEM),
+            kept(Era::Adult, field::LIGHT_PRELUDE),
+        ]
+    };
+    assert_eq!(kept(&[]), [false, false, true]);
+    assert_eq!(
+        kept(&[item::OCARINA_FAIRY, item::MELODY_LIGHT_PRELUDE]),
+        [true, true, true]
+    );
+}
+
+/// Adult Mido shuts the Sacred Forest Meadow and the woods' far end
+/// off from the rest of the forest, and an adult start leaves him
+/// there: a roll keeps no start past him until he stands aside, by
+/// the Open Forest (Adult) preset or by Saria's Song in Link's start.
+#[test]
+fn a_start_past_adult_mido_waits_for_him_to_stand_aside() {
+    if no_names() {
+        return;
+    }
+    let pool = fixture::pool(dump());
+    let past: Vec<usize> = (pool.starts().iter().enumerate())
+        .filter(|(_, (era, s))| {
+            *era == Era::Adult
+                && (s.map == map::SACRED_FOREST_MEADOW_ADULT.get()
+                    || s.spot == field::LOST_WOOD_FRONT_OF_SACRED_FOREST_MEADOW.get())
+        })
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(past.len(), 4, "the meadow's three and the woods' far end");
+    let kept = |open: bool, give: &[&ItemName]| {
+        let settings = favorites::randomizer_and(
+            [
+                (Setting::ShuffleSpawns, true.into()),
+                (Setting::StartingAge, StartingAge::Adult.into()),
+                (Setting::OpenForestAdult, open.into()),
+            ]
+            .into(),
+        );
+        let new_game = NewGame {
+            give: give.iter().map(|&&n| n).collect(),
+            ..NewGame::from_settings(&settings).unwrap()
+        };
+        let reaches = reaches(pool, &new_game);
+        (past.iter())
+            .filter(|&&i| reaches[i].as_ref().is_some_and(leaves))
+            .count()
+    };
+    assert_eq!(kept(false, &[]), 0);
+    assert_eq!(kept(true, &[]), 4);
+    assert_eq!(
+        kept(false, &[item::OCARINA_FAIRY, item::MELODY_SARIA_SONG]),
+        4
+    );
 }

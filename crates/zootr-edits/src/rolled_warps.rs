@@ -135,7 +135,7 @@ mod tests {
             owls: true,
             ..Default::default()
         };
-        Warps::roll(&pool, &mut Rng::new(7), &shuffle, None)
+        Warps::roll(pool, &mut Rng::new(7), &shuffle, None)
     }
 
     #[test]

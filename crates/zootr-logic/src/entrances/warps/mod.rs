@@ -199,7 +199,7 @@ mod tests {
         for seed in 0..20 {
             let rng = &mut Rng::new(seed);
             let spawns = pool.roll(rng, &|_| true);
-            let warps = Warps::roll(&pool, rng, &warping(true, true), Some(&spawns));
+            let warps = Warps::roll(pool, rng, &warping(true, true), Some(&spawns));
             assert_eq!(warps.songs.len(), SONGS.len(), "seed {seed}");
             assert_eq!(warps.owls.len(), OWLS.len(), "seed {seed}");
             let mut areas: Vec<AreaName> = Era::BOTH.map(|e| spawns.of(e).area()).to_vec();
@@ -223,14 +223,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let warps = Warps::roll(
-            &pool(&romfs),
-            &mut Rng::new(1),
-            &warping(false, false),
-            None,
-        );
+        let warps = Warps::roll(pool(&romfs), &mut Rng::new(1), &warping(false, false), None);
         assert!(warps.is_vanilla());
-        let songs = Warps::roll(&pool(&romfs), &mut Rng::new(1), &warping(true, false), None);
+        let songs = Warps::roll(pool(&romfs), &mut Rng::new(1), &warping(true, false), None);
         assert!(songs.owls.is_empty() && songs.songs.len() == SONGS.len());
     }
 }
