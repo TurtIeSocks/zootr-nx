@@ -498,11 +498,82 @@ mod tests {
         save(dir, &files, &after).unwrap();
     }
 
-    fn found(book: &Book, leaf: &str, at: (Key, u32, Key, Via)) -> Option<Link> {
-        let room = room_at(book, leaf).unwrap();
-        (room.file.link.iter())
-            .find(|l| (l.from, l.to, l.to_part, l.via) == at)
-            .cloned()
+    /// The Deku Tree's lobby and the room after it, and the ride between
+    /// them, edited with no file written.
+    struct Ride {
+        files: Files,
+        book: Book,
+        lobby: String,
+        next: String,
+    }
+
+    impl Ride {
+        /// The rooms with a ride added both ways, and the files before it.
+        fn added(tag: &str) -> (Self, Files) {
+            let (files, book) = load(&deku_scratch(tag, &[])).unwrap();
+            let before = files.clone();
+            let (lobby, next) = (deku(&book, 0), deku(&book, 1));
+            let mut ride = Self {
+                files,
+                book,
+                lobby: lobby.clone(),
+                next,
+            };
+            ride.edit(LinkEdit::Add(NewLink {
+                at: Self::at(&lobby),
+                needs: "bombs",
+                why: "Fake ride",
+                both: true,
+            }));
+            (ride, before)
+        }
+
+        fn at(lobby: &str) -> LinkAt<'_> {
+            LinkAt {
+                leaf: lobby,
+                from: MAIN,
+                to: 1,
+                to_part: MAIN,
+                via: Via::Ride,
+            }
+        }
+
+        fn edit(&mut self, edit: LinkEdit) {
+            self.files = relink(self.files.clone(), &self.book, &edit).unwrap();
+            self.book = Book::from_tree(&data::pairs(&self.files)).unwrap();
+        }
+
+        fn both(&mut self, on: bool) {
+            let lobby = self.lobby.clone();
+            self.edit(LinkEdit::Both(Self::at(&lobby), on));
+        }
+
+        fn change(&mut self, needs: Option<&str>, off: Option<bool>, back: Back) {
+            let change = LinkChange {
+                needs: needs.map(Into::into),
+                off,
+                back,
+                ..Default::default()
+            };
+            let lobby = self.lobby.clone();
+            self.edit(LinkEdit::Change(Self::at(&lobby), change));
+        }
+
+        /// The link there and the one back.
+        fn pair(&self) -> [Option<&Link>; 2] {
+            [(&self.lobby, 1), (&self.next, 0)].map(|(leaf, to)| {
+                let room = room_at(&self.book, leaf).unwrap();
+                room.file.link((MAIN, to, MAIN, Via::Ride))
+            })
+        }
+
+        /// Each one's rule, and whether it's off.
+        fn said(&self) -> [(&str, bool); 2] {
+            self.pair().map(|l| {
+                let l = l.unwrap();
+                (l.needs.as_str(), l.off)
+            })
+        }
     }
 
     #[test]
@@ -519,72 +590,39 @@ mod tests {
         assert!(err.to_string().contains("move this place first"), "{err}");
     }
 
-    /// A link added both ways is a pair: a change reaches both, one way
-    /// takes the link back away, and deleting it leaves the files as
-    /// they were.
+    /// A link added both ways is a pair, and deleting it leaves the files
+    /// as they were.
     #[test]
-    fn a_link_both_ways_changes_and_goes_as_a_pair() {
+    fn a_link_added_both_ways_goes_as_a_pair() {
         needs_names!();
-        let dir = deku_scratch("draw-link", &[]);
-        let before = data::read(&dir).unwrap();
-        let book = Book::load_from(&dir).unwrap();
-        let (lobby, next) = (deku(&book, 0), deku(&book, 1));
-        let at = || LinkAt {
-            leaf: &lobby,
-            from: MAIN,
-            to: 1,
-            to_part: MAIN,
-            via: Via::Ride,
-        };
-        let new = NewLink {
-            at: at(),
-            needs: "bombs",
-            why: "Fake ride",
-            both: true,
-        };
-        relinked(&dir, LinkEdit::Add(new));
-        let (there, back_) = ((MAIN, 1, MAIN, Via::Ride), (MAIN, 0, MAIN, Via::Ride));
-        let pair = |dir: &Path| {
-            let book = Book::load_from(dir).unwrap();
-            (found(&book, &lobby, there), found(&book, &next, back_))
-        };
-        let said = |dir: &Path| {
-            let (l, b) = pair(dir);
-            [l.unwrap(), b.unwrap()].map(|l| (l.needs, l.off))
-        };
-        let (l, b) = pair(&dir);
-        assert!(!l.unwrap().guess && !b.unwrap().guess);
-        assert_eq!(said(&dir), ["bombs", "bombs"].map(|n| (n.into(), false)));
-        let change = |needs: Option<&str>, off, back| {
-            let change = LinkChange {
-                needs: needs.map(Into::into),
-                off,
-                back,
-                ..Default::default()
-            };
-            relinked(&dir, LinkEdit::Change(at(), change));
-        };
-        change(Some("bow"), Some(true), Back::Paired);
-        assert_eq!(said(&dir), ["bow", "bow"].map(|n| (n.into(), true)));
+        let (mut ride, before) = Ride::added("draw-link");
+        assert!(ride.pair().iter().all(|l| !l.unwrap().guess));
+        assert_eq!(ride.said(), [("bombs", false); 2]);
+        // One way takes the link back away, and both ways copies this one.
+        ride.both(false);
+        assert!(matches!(ride.pair(), [Some(_), None]));
+        ride.change(None, Some(true), Back::Paired);
+        ride.both(true);
+        assert_eq!(ride.said(), [("bombs", true); 2]);
+        let lobby = ride.lobby.clone();
+        ride.edit(LinkEdit::Delete(Ride::at(&lobby)));
+        assert!(ride.files == before, "the files as they were");
+    }
+
+    #[test]
+    fn a_change_reaches_the_link_back_while_they_are_a_pair() {
+        needs_names!();
+        let (mut ride, _) = Ride::added("draw-link-change");
+        ride.change(Some("bow"), Some(true), Back::Paired);
+        assert_eq!(ride.said(), [("bow", true); 2]);
         // One way on alone, then a rule that still reaches both.
-        change(None, Some(false), Back::Alone);
-        assert_eq!(said(&dir), [("bow".into(), false), ("bow".into(), true)]);
-        change(Some("jump"), None, Back::Too);
-        assert_eq!(said(&dir), [("jump".into(), false), ("jump".into(), true)]);
+        ride.change(None, Some(false), Back::Alone);
+        assert_eq!(ride.said(), [("bow", false), ("bow", true)]);
+        ride.change(Some("jump"), None, Back::Too);
+        assert_eq!(ride.said(), [("jump", false), ("jump", true)]);
         // No pair now, so a change by itself stays on this side.
-        change(Some("bow"), None, Back::Paired);
-        assert_eq!(said(&dir), [("bow".into(), false), ("jump".into(), true)]);
-        relinked(&dir, LinkEdit::Both(at(), true));
-        relinked(&dir, LinkEdit::Both(at(), false));
-        assert!(matches!(pair(&dir), (Some(_), None)));
-        change(None, Some(true), Back::Paired);
-        relinked(&dir, LinkEdit::Both(at(), true));
-        assert_eq!(said(&dir), ["bow", "bow"].map(|n| (n.into(), true)));
-        relinked(&dir, LinkEdit::Delete(at()));
-        assert!(
-            data::read(&dir).unwrap() == before,
-            "the files as they were"
-        );
+        ride.change(Some("bow"), None, Back::Paired);
+        assert_eq!(ride.said(), [("bow", false), ("jump", true)]);
     }
 
     /// A switch named anew: each rule that asks it stays as it was.
@@ -644,12 +682,9 @@ mod tests {
             both: false,
         };
         relinked(&dir, LinkEdit::Add(new));
-        let l = found(
-            &Book::load_from(&dir).unwrap(),
-            &lobby,
-            (MAIN, 1, MAIN, Via::Ride),
-        )
-        .unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        let room = room_at(&book, &lobby).unwrap();
+        let l = room.file.link((MAIN, 1, MAIN, Via::Ride)).unwrap();
         assert_eq!(l.needs, format!("flag:#{hash:08x}"));
     }
 

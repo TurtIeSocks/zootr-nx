@@ -106,17 +106,22 @@ mod tests {
     #[test]
     fn a_keys_file_names_parts_there_are() {
         needs_names!();
-        let book = |part: &str| {
-            let keys = format!("[[part]]\npart = \"{part}\"\nneeds = \"always\"\nwhy = \"fake\"\n");
-            let mut files = [vec![deku_place()], base(PARTS)].concat();
-            files.push(("areas/deku-tree/keys.derived.toml".into(), keys));
-            Book::from_parts(&hand(), &placed(&files)).unwrap()
+        let keys = "[[part]]\npart = \"4\"\nneeds = \"always\"\nwhy = \"fake\"\n";
+        let mut files = [vec![deku_place()], base(PARTS)].concat();
+        files.push(("areas/deku-tree/keys.derived.toml".into(), keys.into()));
+        let mut book = Book::from_parts(&hand(), &placed(&files)).unwrap();
+        let deku = (book.places.iter())
+            .position(|p| p.folder == "deku-tree")
+            .unwrap();
+        let mut named = |part: &str| {
+            book.places[deku].keys[0].part = part.into();
+            key_parts(&book)
         };
         for there in ["4", "4b", "gohma-room", "kokiri-forest-child#02"] {
-            key_parts(&book(there)).unwrap();
+            named(there).unwrap();
         }
         for gone in ["4c", "5", "no-such-place", "kokiri-forest-child#02zz"] {
-            let err = key_parts(&book(gone)).unwrap_err();
+            let err = named(gone).unwrap_err();
             assert!(format!("{err:#}").contains(gone), "{err:#}");
         }
     }
