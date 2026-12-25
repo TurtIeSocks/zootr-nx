@@ -5,8 +5,7 @@
 
 use anyhow::Context;
 use oot_api::known::{item, map};
-use oot_api::progress::Run;
-use oot_api::{Check, Map, game, items};
+use oot_api::{Check, Game};
 
 fn main() -> anyhow::Result<()> {
     let cow = Check::from_name("KF Links House Cow").context("no such check")?;
@@ -17,13 +16,13 @@ fn main() -> anyhow::Result<()> {
         println!("name your dump's .nup for the rest");
         return Ok(());
     };
-    let romfs = game::prepare(dump.as_ref(), None, &Run::silent())?;
+    let game = Game::open(dump)?;
     for name in [item::BOMB, item::ANIMAL_FISH_BLUE] {
-        let item = items::get(&romfs, name)?.context("no such item")?;
+        let item = game.item(name)?.context("no such item")?;
         println!("{name}: {}", item.category());
     }
     let forest = map::KOKIRI_FOREST_CHILD;
-    let placed = Map::open(&romfs, forest)?.placements();
+    let placed = game.map(forest)?.placements();
     println!("{forest}: {} actors", placed.len());
     Ok(())
 }
