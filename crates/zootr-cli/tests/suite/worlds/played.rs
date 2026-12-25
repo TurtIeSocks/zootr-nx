@@ -1,21 +1,26 @@
 //! What the game's own world plays like, built from the dump.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::slice;
 
 use oot_api::{Check, Holds};
+use zootr_game::known::item::{ARMOR_ADULT_GORON, BOTTLE, OBJ_ARMOR_GORON, *};
+use zootr_game::known::{ItemName, MapName, map};
+use zootr_ids::bottles;
+use zootr_ids::settings::{At, DoorOfTime, NewGame, Setting, ShopSlots, Words};
+use zootr_ids::vocab::{Beat, Deed, Event, Item};
+use zootr_logic::holders::roster;
+use zootr_logic::logic::{Source, regions};
+use zootr_logic::rules::{self, Ctx, Have};
 
-use super::super::*;
-use crate::known::{ItemName, MapName, map};
-use crate::rules::Have;
-use crate::settings::{At, DoorOfTime, Setting, Words};
-use crate::vocab::{Beat, Deed, Event, Item};
+use super::*;
 
 #[test]
 fn a_check_only_one_age_can_get_names_that_age() {
-    let Some(romfs) = crate::game::dev_dump() else {
+    if no_names() {
         return;
-    };
-    let world = super::world(&romfs, &[]);
+    }
+    let world = world(&[]);
     // The Water Temple's fourth small key chest, underwater: Iron Boots.
     assert_eq!(
         world.only_child(Check::WaterTemple1FCentralBowTargetChest.hash()),
@@ -26,16 +31,14 @@ fn a_check_only_one_age_can_get_names_that_age() {
 
 #[test]
 fn a_check_no_age_can_get_is_never() {
-    let Some(romfs) = crate::game::dev_dump() else {
+    if no_names() {
         return;
-    };
-    let book = crate::rules::Book::built_in().unwrap();
-    let new_game = crate::settings::NewGame {
+    }
+    let new_game = NewGame {
         on: Words::of([Setting::Crates]),
         ..Default::default()
     };
-    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-    let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
+    let world = world_of(&new_game);
     // Hyrule Field's grotto pond crates: the child's copy needs the
     // Iron Boots, the adult's gets them.
     assert!(world.never(Check::HFTektiteGrottoChildCrate1.hash()));
@@ -48,18 +51,18 @@ fn a_check_no_age_can_get_is_never() {
 /// since it reaches the Wasteland from the Colossus end.
 #[test]
 fn the_gerudo_card_locks_the_training_ground_wasteland_and_archery() {
-    let Some(romfs) = crate::game::dev_dump() else {
+    if no_names() {
         return;
-    };
-    let world = super::world(&romfs, &[]);
-    let new_game = crate::settings::NewGame::default();
-    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
+    }
+    // The archery is a gift, dealt only with the gifts shuffled.
+    let gifts = [At::On(Setting::NpcGifts)];
+    let (world, gifts) = (world(&[]), world(&gifts));
+    let new_game = NewGame::default();
+    let checks = dealt(&new_game);
     let [card, requiem] =
         [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
-    let mut have = crate::logic::held::all_of(&new_game, &checks);
+    let mut have = all_of(&new_game, &checks);
     have.items.remove(requiem);
-    // The archery is a gift, dealt only with the gifts shuffled.
-    let gifts = super::world(&romfs, &[At::On(Setting::NpcGifts)]);
     let opens = |have: &Have| {
         let kept = |s: &Source| s.item != card && s.item != requiem;
         let from = [world.start];
@@ -90,20 +93,20 @@ fn the_gerudo_card_locks_the_training_ground_wasteland_and_archery() {
 /// in by Requiem gets the desert's chest only with the setting on.
 #[test]
 fn reverse_mirage_desert_opens_the_wasteland_from_the_colossus() {
-    let Some(romfs) = crate::game::dev_dump() else {
+    if no_names() {
         return;
-    };
+    }
     const DESERT_CHEST: u64 = Check::WastelandChest.hash();
-    let new_game = crate::settings::NewGame::default();
-    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
+    let new_game = NewGame::default();
+    let checks = dealt(&new_game);
     let [card, requiem] =
         [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
-    let mut have = crate::logic::held::all_of(&new_game, &checks);
+    let mut have = all_of(&new_game, &checks);
     have.items.remove(card);
     // With songs off, Sheik teaches it at the Colossus itself.
     have.add(requiem);
     let gets = |on: &[At]| {
-        let world = super::world(&romfs, on);
+        let world = world(on);
         let kept = |s: &Source| s.item != card;
         let from = [world.start];
         let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
@@ -123,35 +126,33 @@ fn reverse_mirage_desert_opens_the_wasteland_from_the_colossus() {
 /// wait for Morpha whatever Link holds.
 #[test]
 fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
-    let Some(romfs) = crate::game::dev_dump() else {
+    if no_names() {
         return;
-    };
+    }
     const KING_ZORA: u64 = Check::ZDKingZoraThawed.hash();
     const SHELF: u64 = Check::ZDShopItem1.hash();
-    let game = |arrows: &[Setting]| crate::settings::NewGame {
-        shop_slots: Some(crate::settings::ShopSlots::Eight),
+    let game = |arrows: &[Setting]| NewGame {
+        shop_slots: Some(ShopSlots::Eight),
         on: (arrows.iter().chain(&[Setting::NpcGifts]))
             .map(|s| s.to_string())
             .collect(),
         ..Default::default()
     };
-    let checks = crate::holders::roster::dealt(&romfs, &game(&[])).unwrap();
-    let book = crate::rules::Book::built_in().unwrap();
+    let checks = roster::dealt(dump(), &game(&[])).unwrap();
     let morpha = Beat::Morpha.id();
-    let held = crate::logic::held::all_of(&game(&[]), &checks);
+    let held = all_of(&game(&[]), &checks);
     // The checks an adult in the frozen domain gets holding everything
     // but the bottles and Morpha's defeat, unless told he has them.
     let gets = |arrows: &[Setting], bottles: bool, thawed: bool| -> BTreeSet<u64> {
-        let left = |i: &str| {
-            (thawed || i != morpha) && (bottles || !crate::bottles::is_bottle(&ItemName::of(i)))
-        };
+        let left =
+            |i: &str| (thawed || i != morpha) && (bottles || !bottles::is_bottle(&ItemName::of(i)));
         let mut have = held.clone();
         have.items.retain(|i, _| left(i));
         if thawed {
             have.add(&morpha);
         }
-        let ctx = crate::rules::Ctx::unrolled(&game(arrows));
-        let world = World::build(&romfs, book, &ctx, &checks).unwrap();
+        let ctx = Ctx::unrolled(&game(arrows));
+        let world = built(&ctx, &checks);
         let kept = |s: &Source| left(&s.item);
         let (frozen, adult) = (map::ZORA_DOMAIN_ADULT.get(), Era::Adult);
         let from = (world.places.iter()).position(|p| p.0 == frozen && p.1 == adult);
@@ -186,18 +187,18 @@ fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
 /// adult's Domain has nothing in his spot.
 #[test]
 fn a_child_shows_king_zora_the_letter_before_the_fountain() {
-    let Some(romfs) = crate::game::dev_dump() else {
+    if no_names() {
         return;
-    };
-    let new_game = crate::settings::NewGame::default();
-    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
+    }
+    let new_game = NewGame::default();
+    let checks = dealt(&new_game);
     let letter = Item::RutosLetter.held().unwrap().get();
-    let mut have = crate::logic::held::all_of(&new_game, &checks);
+    let mut have = all_of(&new_game, &checks);
     have.items.remove(letter);
     // Which ages walk into the fountain. The Door of Time is open, or no
     // adult gets anywhere without the Sapphire behind him.
     let ages = |on: &[At], have: &Have| {
-        let world = super::world(&romfs, &[on, &[DoorOfTime::Open.at()]].concat());
+        let world = world(&[on, &[DoorOfTime::Open.at()]].concat());
         let kept = |s: &Source| s.item != letter;
         let play = world.play_in(&[world.start], &|_| true, &kept, have, &HashMap::new());
         let seen = world.seen(&play.have);
@@ -219,13 +220,13 @@ fn a_child_shows_king_zora_the_letter_before_the_fountain() {
 /// five adult bosses. The Hero of Time's two never do.
 #[test]
 fn each_boss_rush_chest_opens_with_its_rush() {
-    let Some(romfs) = crate::game::dev_dump() else {
+    if no_names() {
         return;
-    };
-    let world = super::world(&romfs, &[At::On(Setting::BossRushChests)]);
-    let new_game = crate::settings::NewGame::default();
-    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-    let held = crate::logic::held::all_of(&new_game, &checks);
+    }
+    let world = world(&[At::On(Setting::BossRushChests)]);
+    let new_game = NewGame::default();
+    let checks = dealt(&new_game);
+    let held = all_of(&new_game, &checks);
     let chests: [u64; 10] = [
         Check::DreamWorldBossRushChest1,
         Check::DreamWorldBossRushChest2,
@@ -268,7 +269,7 @@ fn each_boss_rush_chest_opens_with_its_rush() {
             })
             .collect::<Vec<_>>()
     };
-    let every = [&sages[..], std::slice::from_ref(&barinade)].concat();
+    let every = [&sages[..], slice::from_ref(&barinade)].concat();
     assert_eq!(open(&every), Vec::<usize>::new(), "before the Prelude");
     let prelude = [prelude];
     assert_eq!(open(&prelude), Vec::<usize>::new());
@@ -283,18 +284,17 @@ fn each_boss_rush_chest_opens_with_its_rush() {
 /// The Light Medallion is Rauru's, with no boss.
 #[test]
 fn each_dungeon_reward_waits_for_its_boss() {
-    let Some(romfs) = crate::game::dev_dump() else {
+    if no_names() {
         return;
-    };
-    let world = super::world(&romfs, &[]);
-    let new_game = crate::settings::NewGame::default();
-    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-    let all = crate::logic::held::all_of(&new_game, &checks);
+    }
+    let world = world(&[]);
+    let new_game = NewGame::default();
+    let checks = dealt(&new_game);
+    let all = all_of(&new_game, &checks);
     let beat = |id: &str| matches!(Deed::from_id(id), Some(Deed::Beat(_)));
     let mut unbeaten = all.clone();
     unbeaten.items.retain(|i, _| !beat(i));
     let from = [world.start];
-    use crate::known::item::*;
     let rewards = [
         STONE_FOREST,
         STONE_FIRE,
@@ -323,17 +323,16 @@ fn each_dungeon_reward_waits_for_its_boss() {
 /// goes without it. The child can't wear one, so his copy asks none.
 #[test]
 fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
-    let Some(romfs) = crate::game::dev_dump() else {
+    if no_names() {
         return;
-    };
-    use crate::known::item::{ARMOR_ADULT_GORON, BOTTLE, OBJ_ARMOR_GORON};
+    }
     const ROCK: u64 = Check::DMCNearFireTempleRock1.hash();
     const RUPEE: u64 = Check::DMCPurpleRupee.hash();
     const SPIDER: u64 = Check::DMCGSBeanPatch.hash();
     let shuffled = [Setting::Rocks, Setting::GoldSkulltulas, Setting::LooseItems].map(At::On);
-    let plain = super::world(&romfs, &shuffled);
+    let plain = world(&shuffled);
     let trick = At::On(Setting::TrickNoGoronTunic);
-    let trick = super::world(&romfs, &[&shuffled[..], &[trick]].concat());
+    let trick = world(&[&shuffled[..], &[trick]].concat());
     let tunics = [ARMOR_ADULT_GORON, OBJ_ARMOR_GORON];
     let kept = |s: &Source| tunics.iter().all(|t| *s.item != *t.get());
     // Whether Link gets `check` from `place` with `have`, and no tunic given
@@ -345,9 +344,9 @@ fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
         play.reached.contains(&check)
     };
     let adult = map::DEATH_MOUNTAIN_CRATER_ADULT;
-    let bare = crate::rules::holding(&[Item::Hookshot, Item::BombBag]);
+    let bare = rules::holding(&[Item::Hookshot, Item::BombBag]);
     let song = [Item::Longshot, Item::FairyOcarina, Item::ScarecrowsSong];
-    let song = crate::rules::holding(&song);
+    let song = rules::holding(&song);
     // Goron City's side of the gap, the floor itself, where the pad and a
     // start land him, the temple, and the rim, where Pierre lifts him to his
     // platform with no floor crossed.
@@ -366,7 +365,7 @@ fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
     }
     let pad = format!("{}#02b", map::DEATH_MOUNTAIN_CRATER_CHILD);
     // Bugs for the soil, and what beats the Skulltula.
-    let mut kit = crate::rules::holding(&[Item::BombBag]);
+    let mut kit = rules::holding(&[Item::BombBag]);
     kit.add(BOTTLE.get());
     assert!(gets(&plain, (pad, Era::Child), &kit, SPIDER));
 }

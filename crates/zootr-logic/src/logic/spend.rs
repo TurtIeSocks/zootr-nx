@@ -190,117 +190,54 @@ pub fn refuses(keys: DungeonKeys) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Check;
-
     use super::*;
-    use crate::known::map::BOTTOM_OF_THE_WELL;
-    use crate::settings::{NewGame, Setting, Settings, SilverRupees};
+    use crate::engine::fixture::{A, K, at, edge, item, items};
+    use crate::engine::worst::Arc;
 
-    /// A Bottom of the Well token in room 5, the skulltula cell, behind
-    /// one of the well's three locks.
-    const CELL_TOKEN: u64 = Check::BotWB1GSWestInnerRoom.hash();
-
-    /// With the silver rupees in pouches, the way from the Spirit Temple's
-    /// hand room out to the Silver Gauntlets ledge asks the sun block
-    /// room's pouch, a need code adds with no words: a gate. Holding every
-    /// item and each count of every dungeon's keys, the sim lets Link
-    /// stand wherever logic gives him a check, through such a gate too.
-    #[test]
-    fn the_sim_lets_link_through_a_gate_he_meets() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
+    /// Two caves off a hall, a lock on each, and an item in each cave.
+    fn caves() -> (World, Sim) {
+        let place = |name: &str| (name.to_owned(), Era::Child);
+        let world = World::of(crate::engine::Graph {
+            places: ["FakeHall", "FakeCave_A", "FakeCave_B"].map(place).into(),
+            edges: vec![edge(0, 1, item(K)), edge(0, 2, item(K))],
+            locations: vec![at(1, 1, Need::Always), at(2, 2, item(A))],
+            ..Default::default()
+        });
+        let arc = |lock| Arc {
+            from: 0,
+            to: lock + 1,
+            need: Form::Lock(lock),
         };
-        let settings = Settings::from([
-            (Setting::Keys, DungeonKeys::Singles.into()),
-            (Setting::SilverRupees, SilverRupees::Pouches.into()),
-        ]);
-        let settings = crate::settings::favorites::randomizer_and(settings);
-        let new_game = NewGame::from_settings(&settings).unwrap();
-        let ctx = Ctx::unrolled(&new_game);
-        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let book = Book::built_in().unwrap();
-        let world = World::build(&romfs, book, &ctx, &checks).unwrap();
-        let sim = Sim::new(&world, book, &ctx).unwrap();
-        let all = crate::logic::held::all_of(&new_game, &checks);
-        let dungeons = crate::keys::DUNGEONS;
-        let most = dungeons.map(|d| d.keys()).into_iter().max().unwrap();
-        let mut lost = Vec::new();
-        for k in 0..=most {
-            let mut have = all.clone();
-            for d in dungeons {
-                have.items
-                    .insert(crate::keys::ring(d).to_string(), k.min(d.keys()));
-            }
-            let have = world.play(&have, &HashMap::new()).have;
-            let (seen, gate) = (world.seen(&have), sim.gate(&have));
-            for l in &world.locations {
-                let era = world.places[l.place].1;
-                if seen[l.place] && l.need.met(&have, era) && !gate[l.place] {
-                    let name = Book::name(l.hash).unwrap_or("?");
-                    lost.push(format!("{k} keys: {name} at {:?}", world.places[l.place]));
-                }
-            }
-        }
-        lost.dedup();
-        assert!(lost.is_empty(), "{}", lost.join("\n"));
+        let dungeon = Dungeon {
+            graph: Graph {
+                nodes: 3,
+                starts: vec![0],
+                arcs: vec![arc(0), arc(1)],
+                locks: 2,
+                ..Default::default()
+            },
+            words: vec![],
+            counts: vec![item(K), items(K, 2)],
+        };
+        let at = (0..3).map(|node| Some((0, node))).collect();
+        let dungeons = vec![dungeon];
+        (world, Sim { dungeons, at })
     }
 
-    /// With one key, the worst player can spend it on the main hall's
-    /// side door and leave the skulltula cell locked. A seed whose logic
-    /// asks one key there and hides an item Ganondorf needs in the cell
-    /// passes logic and fails the sim, which passes with the second key.
     #[test]
-    fn a_count_a_bad_order_breaks_fails_the_sim_and_the_right_count_passes() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
+    fn one_key_for_two_locks_lets_link_in_neither_cave_for_sure() {
+        let (world, sim) = caves();
+        let played = |keys: u32| {
+            let mut have = Have::default();
+            (0..keys).for_each(|_| have.add(K));
+            sim.play(&world, &have, &HashMap::from([(1, A)]))
         };
-        let settings = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
-        let settings = crate::settings::favorites::randomizer_and(settings);
-        let new_game = NewGame::from_settings(&settings).unwrap();
-        let ctx = Ctx::unrolled(&new_game);
-        let mut every = crate::holders::roster::all(&romfs).unwrap();
-        every.extend(crate::holders::pickups::every(&romfs).unwrap());
-        let mut data = super::super::Data::read(&romfs, &every).unwrap();
-        let mut world_of = |book: &Book| World::from_data(&mut data, book, &ctx, &every).unwrap();
-        let mut book = Book::load().unwrap();
-        let world = world_of(&book);
-        let sim = Sim::new(&world, &book, &ctx).unwrap();
-        let ring = crate::keys::ring(crate::dungeon::Dungeon::BottomOfTheWell);
-        let mut all = crate::logic::held::all_of(&new_game, &every);
-        all.items.remove(ring.get());
-        // The first item by name that no source gives, without which Link
-        // can't win.
-        let given = |i: &String| world.sources.iter().any(|s| s.item == *i);
-        let mut names: Vec<String> = all.items.keys().filter(|i| !given(i)).cloned().collect();
-        names.sort();
-        let needed = names.into_iter().find(|i| {
-            let mut less = all.clone();
-            less.items.remove(i);
-            !world.beaten(&world.play(&less, &HashMap::new()).have)
-        });
-        let needed = needed.expect("an item Ganondorf needs");
-        all.items.remove(&needed);
-        let at = HashMap::from([(CELL_TOKEN, needed.as_str())]);
-        let with = |keys: u32| {
-            let mut have = all.clone();
-            have.items.insert(ring.to_string(), keys);
-            have
-        };
-        let stuck = |world: &World, keys: u32| {
-            let logic = world.play(&with(keys), &at);
-            assert!(world.beaten(&logic.have), "logic beats it");
-            sim.stuck(world, &with(keys), &at, &logic)
-        };
-        assert!(!world.beaten(&world.play(&with(1), &at).have));
-        assert_eq!(stuck(&world, 2), None);
-
-        let well = (book.places.iter_mut())
-            .find(|p| p.rooms.as_deref() == Some(BOTTOM_OF_THE_WELL.get()))
-            .unwrap();
-        let cell = well.keys.iter_mut().find(|r| r.part == "5").unwrap();
-        cell.expr = crate::rules::parse("keys:bottom-of-the-well:1").unwrap();
-        let loose = world_of(&book);
-        let why = stuck(&loose, 1).expect("the sim finds it stuck");
-        assert!(why.contains("BotW B1 GS West Inner Room"), "{why}");
+        let (play, gate) = played(1);
+        assert_eq!(gate, [true, false, false]);
+        assert!(play.reached.is_empty());
+        // The first cave's item opens the second's check.
+        let (play, gate) = played(2);
+        assert_eq!(gate, [true; 3]);
+        assert_eq!(play.reached.len(), 2);
     }
 }

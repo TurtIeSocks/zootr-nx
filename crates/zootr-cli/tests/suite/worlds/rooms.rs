@@ -1,0 +1,585 @@
+use std::collections::{BTreeSet, HashMap};
+
+use oot_api::Check;
+use zootr_game::known::item::{
+    self, ARMOR_ADULT_GORON, BOMB_BAG_SMALL, BOOMERANG, OBJ_ARMOR_GORON,
+};
+use zootr_game::known::ours::name::ROCS_FEATHER;
+use zootr_game::known::{ItemName, MapName, field, map};
+use zootr_game::world::Era;
+use zootr_ids::dungeon::Dungeon;
+use zootr_ids::settings::{
+    At, Beans, DoorOfTime, Frogs, NewGame, Setting, Settings, Words, favorites,
+};
+use zootr_ids::starting;
+use zootr_ids::vocab::Item;
+use zootr_logic::entrances::{Entrances, Start};
+use zootr_logic::logic::regions::map_of;
+use zootr_logic::logic::{Source, held};
+use zootr_logic::rules::{Ctx, Have};
+
+use super::*;
+
+#[test]
+fn a_live_deku_tree_leaves_for_gohma_from_her_room() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame::default();
+    let checks = dealt(&new_game);
+    let ctx = Ctx::unrolled(&new_game);
+    let world = built(&ctx, &checks);
+    let deku = map::INSIDE_THE_DEKU_TREE.get();
+    let boss = Dungeon::DekuTree.boss().unwrap().get();
+    let name = |i: usize| world.places[i].0.as_str();
+    let into_boss: BTreeSet<&str> = (world.edges.iter())
+        .filter(|e| name(e.to) == boss)
+        .filter_map(|e| e.from.map(name))
+        .collect();
+    assert_eq!(into_boss, BTreeSet::from([format!("{deku}#10").as_str()]));
+    // Lower Three Deku Sticks waits in the basement, room 4.
+    let sticks = (world.locations.iter()).find(|l| l.hash == Check::DekuTreeB1BasementChest);
+    assert_eq!(name(sticks.unwrap().place), format!("{deku}#04"));
+    // The front door's lobby keeps the dungeon's place, not Gohma's
+    // room though her stage's way back lands there too.
+    let map = (world.locations.iter()).find(|l| l.hash == Check::DekuTree2FMapChest);
+    assert_eq!(name(map.unwrap().place), deku);
+}
+
+#[test]
+fn the_meadows_north_chest_waits_on_the_song_of_time_at_either_age() {
+    if no_names() {
+        return;
+    }
+    // The Door of Time open, so the adult reaches the meadow.
+    let new_game = NewGame {
+        on: Words::of([DoorOfTime::Open]),
+        ..Default::default()
+    };
+    let checks = dealt(&new_game);
+    let ctx = Ctx::unrolled(&new_game);
+    let world = built(&ctx, &checks);
+    // The eras that get the chest with every pool item, plus the Song
+    // of Time when `song`: Song of Time blocks wall its hole's floor off
+    // from it. Songs aren't shuffled here, so without `song` play also
+    // skips the song's own giver, which sticks (the Deku Tree, then the
+    // Kokiri Emerald) reach.
+    let time = item::MELODY_TIME_SONG.get();
+    let eras = |song: bool| {
+        let mut all = all_of(&new_game, &checks);
+        if song {
+            all.add(time);
+        }
+        let sources = |s: &Source| song || s.item != time;
+        let at = [world.start];
+        let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+        let have = play.have;
+        let seen = world.seen(&have);
+        (world.locations.iter())
+            .filter(|l| l.hash == Check::SFMNearFTGrottoChest && seen[l.place])
+            .map(|l| (l, world.places[l.place].1))
+            .filter(|(l, era)| l.need.met(&have, *era))
+            .map(|(_, era)| era)
+            .collect::<BTreeSet<_>>()
+    };
+    assert_eq!(eras(false), BTreeSet::new());
+    assert_eq!(eras(true), BTreeSet::from([Era::Child, Era::Adult]));
+}
+
+#[test]
+fn a_live_rooms_gold_skulltula_takes_its_rule_not_the_blanket_one() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        on: Words::of([Setting::GoldSkulltulas]),
+        ..Default::default()
+    };
+    let checks = dealt(&new_game);
+    let ctx = Ctx::unrolled(&new_game);
+    let world = built(&ctx, &checks);
+    // The basement vine one: a slingshot hits it, which the blanket
+    // word (boomerang or hookshot) would leave out.
+    let vine = (world.locations.iter()).find(|l| l.hash == Check::DekuTreeB1GSBasementVines);
+    let need = format!("{:?}", vine.unwrap().need);
+    let slingshot = item::RANGE_SLING_SHOT.get();
+    assert!(need.contains(slingshot), "{need}");
+}
+
+/// The crater's middle platform: the Longshot pulls the adult to
+/// Pierre there once the Scarecrow's Song calls him. The one other way
+/// up is the bean leaf: it rises slowly from its soil, and the Hover
+/// Boots float Link off it onto the platform's ledge (the maintainer,
+/// 2026-12-07). Without the song, the Hover Boots or the bean, nothing
+/// reaches it.
+#[test]
+fn the_craters_pierre_platform_is_a_longshot_to_pierre() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        on: Words::of([Setting::LooseItems]),
+        ..Default::default()
+    };
+    let checks = dealt(&new_game);
+    let ctx = Ctx::unrolled(&new_game);
+    let world = built(&ctx, &checks);
+    let song = item::MELODY_SCARECROW_SONG.get();
+    let hover = item::HOVER_BOOT.get();
+    let bean = item::MAGIC_BEAN.get();
+    // Everything but the items `without` names.
+    let seen = |without: &[&str]| {
+        let mut all = all_of(&new_game, &checks);
+        for item in without {
+            all.items.remove(*item);
+        }
+        let sources = |s: &Source| !without.contains(&s.item.as_str());
+        let at = [world.start];
+        let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+        let seen = world.seen(&play.have);
+        // The platform's purple rupee.
+        (world.locations.iter())
+            .filter(|l| l.hash == Check::DMCPurpleRupee)
+            .any(|l| seen[l.place] && world.places[l.place].1 == Era::Adult)
+    };
+    assert!(seen(&[]));
+    assert!(seen(&[hover]), "the Longshot to Pierre");
+    assert!(seen(&[song]), "the Hover Boots off the bean leaf");
+    assert!(!seen(&[song, hover]));
+    assert!(!seen(&[song, bean]));
+}
+
+/// Bonooru's song takes the child's recording, or a start with the song,
+/// which marks that half done.
+#[test]
+fn bonoorus_check_takes_the_recording_or_the_song_at_the_start() {
+    const BONOORU: u64 = Check::LHSongFromBonooru.hash();
+    if no_names() {
+        return;
+    }
+    let seen = |start: &[Item], child_plays: bool| {
+        let new_game = NewGame {
+            start: starting::Start::of(start),
+            ..Default::default()
+        };
+        let checks = dealt(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
+        let world = built(&ctx, &checks);
+        let all = all_of(&new_game, checks.iter().filter(|c| c.hash != BONOORU));
+        let sources = |s: &Source| child_plays || s.name != "Recorded the Scarecrow's Song";
+        let at = [world.start];
+        let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+        play.reached.contains(&BONOORU)
+    };
+    assert!(seen(&[], true));
+    assert!(!seen(&[], false));
+    assert!(seen(&[Item::ScarecrowsSong], false));
+}
+
+/// Whether Link gets the check `hash` with jumping shuffled, every
+/// item in hand but each case's `without`.
+fn got_with_jump_shuffled<const N: usize>(
+    mut new_game: NewGame,
+    hash: u64,
+    cases: [&[&str]; N],
+) -> Option<[bool; N]> {
+    if no_names() {
+        return None;
+    }
+    let jump = Setting::ShuffleJump;
+    new_game.on = (new_game.on.iter())
+        .filter(|id| !id.starts_with(jump.word()))
+        .cloned()
+        .chain([format!("{jump}=on")])
+        .collect();
+    let checks = dealt(&new_game);
+    let ctx = Ctx::unrolled(&new_game);
+    let world = built(&ctx, &checks);
+    Some(cases.map(|without| {
+        let mut all = all_of(&new_game, &checks);
+        // No vanilla check holds Roc's Feather.
+        all.add(ROCS_FEATHER.get());
+        for item in without {
+            all.items.remove(*item);
+        }
+        let sources = |s: &Source| !without.contains(&s.item.as_str());
+        let at = [world.start];
+        let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+        let seen = world.seen(&play.have);
+        (world.locations.iter())
+            .filter(|l| l.hash == hash && seen[l.place])
+            .any(|l| l.need.met(&play.have, world.places[l.place].1))
+    }))
+}
+
+/// The Kokiri Sword chest stands on a block in the boulder maze, which
+/// only a jump from the maze's rim reaches (#908): with jumping
+/// shuffled, the child gets it only with Roc's Feather.
+#[test]
+fn the_kokiri_sword_chest_waits_on_a_jump() {
+    let feather = ROCS_FEATHER.get();
+    let got = got_with_jump_shuffled(
+        Default::default(),
+        Check::KFKokiriSwordChest.hash(),
+        [&[], &[feather]],
+    );
+    assert!(got.is_none_or(|got| got == [true, false]));
+}
+
+/// The Ice Cavern's ledge lies across the fountain's floes, which only
+/// hops or the Hover Boots reach: with jumping shuffled, its Freezard
+/// Corridor Pot 2 waits on either (the maintainer, 2026-12-09). Zelda
+/// is met from the start: the child's way to her waits on a jump too.
+#[test]
+fn the_ice_cavern_waits_on_a_jump_or_the_hover_boots() {
+    let on = [Setting::Pots, Setting::MetZelda];
+    let settings = Settings::from(on.map(|id| (id, true.into())));
+    let new_game = NewGame::from_settings(&settings).unwrap();
+    let feather = ROCS_FEATHER.get();
+    let hover = item::HOVER_BOOT.get();
+    let cases: [&[&str]; 3] = [&[hover], &[feather], &[feather, hover]];
+    let got = got_with_jump_shuffled(new_game, Check::IceCavernFreezardCorridorPot2.hash(), cases);
+    assert!(got.is_none_or(|got| got == [true, true, false]), "{got:?}");
+}
+
+/// The Training Ground's Statue Room and Lava Room are scorching in the
+/// game's data: their checks wait on the Goron Tunic, or the trick
+/// that goes without it (GTG heat spec).
+#[test]
+fn the_training_grounds_hot_rooms_wait_on_the_goron_tunic() {
+    if no_names() {
+        return;
+    }
+    let tunics = [ARMOR_ADULT_GORON.get(), OBJ_ARMOR_GORON.get()];
+    // The Statue Room's eye statue chest, and the Underwater Room's
+    // chest past the Lava Room's silver rupees.
+    let chests = [
+        Check::GerudoTrainingGroundEyeStatueChest,
+        Check::GerudoTrainingGroundUnderwaterSilverRupeeChest,
+    ]
+    .map(|p| p.hash());
+    let got = |trick: bool, tunic: bool| {
+        let new_game = NewGame {
+            on: Words::of(trick.then_some(Setting::TrickNoGoronTunic)),
+            ..Default::default()
+        };
+        let checks = dealt(&new_game);
+        let ctx = Ctx::unrolled(&new_game);
+        let world = built(&ctx, &checks);
+        let mut all = all_of(&new_game, &checks);
+        if !tunic {
+            for t in tunics {
+                all.items.remove(t);
+            }
+        }
+        let sources = |s: &Source| tunic || !tunics.contains(&s.item.as_str());
+        let at = [world.start];
+        let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+        let seen = world.seen(&play.have);
+        chests.map(|hash| {
+            (world.locations.iter())
+                .filter(|l| l.hash == hash && seen[l.place])
+                .any(|l| l.need.met(&play.have, Era::Adult))
+        })
+    };
+    assert_eq!(got(false, false), [false, false]);
+    assert_eq!(got(false, true), [true, true]);
+    assert_eq!(got(true, false), [true, true]);
+}
+
+/// Kakariko's beehives hang over the grotto under a bombable cover:
+/// Link breaks in, then knocks one down.
+#[test]
+fn a_live_kakarikos_beehive_waits_on_its_grotto_and_a_knock_down() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        on: Words::of([Setting::Hives]),
+        ..Default::default()
+    };
+    let checks = dealt(&new_game);
+    let ctx = Ctx::unrolled(&new_game);
+    let world = built(&ctx, &checks);
+    let hive =
+        (world.locations.iter()).find(|l| l.hash == Check::KakSkulltulaHouseGrottoChildBeehive1);
+    let hive = hive.unwrap();
+    let have = |items: &[&ItemName]| {
+        let mut have = Have::default();
+        items.iter().for_each(|i| have.add(i.get()));
+        have
+    };
+    let met = |items: &[&ItemName]| hive.need.met(&have(items), Era::Child);
+    assert!(met(&[BOOMERANG]));
+    assert!(!met(&[BOMB_BAG_SMALL]));
+    // It hangs in the grotto's part, which the village's floor falls
+    // into through the cover.
+    let village = map::KAKARIKO_VILLAGE_CHILD.get();
+    let place = world.places[hive.place].0.as_str();
+    assert!(place.starts_with(village) && place != village, "{place}");
+}
+
+/// The eras whose copy of the check at `hash` Link gets with every pool
+/// item, loose items and heart pieces dealt.
+fn eras_getting(hash: u64) -> BTreeSet<Era> {
+    eras_getting_without(hash, &[])
+}
+
+/// [`eras_getting`], with every pool item but `lacking`.
+fn eras_getting_without(hash: u64, lacking: &[&ItemName]) -> BTreeSet<Era> {
+    if no_names() {
+        return BTreeSet::new();
+    }
+    let new_game = NewGame {
+        on: Words::of([Setting::LooseItems, Setting::Freestanding]),
+        ..Default::default()
+    };
+    let checks = dealt(&new_game);
+    let ctx = Ctx::unrolled(&new_game);
+    let world = built(&ctx, &checks);
+    let mut all = all_of(&new_game, &checks);
+    lacking.iter().for_each(|i| _ = all.items.remove(i.get()));
+    let play = world.play_in(&[world.start], &|_| true, &|_| true, &all, &HashMap::new());
+    let seen = world.seen(&play.have);
+    (world.locations.iter())
+        .filter(|l| l.hash == hash && seen[l.place])
+        .map(|l| (l, world.places[l.place].1))
+        .filter(|(l, era)| l.need.met(&play.have, *era))
+        .map(|(_, era)| era)
+        .collect()
+}
+
+/// Off Impa's roof, where the summit owl lands, the child drops into
+/// the pen behind her house and takes its heart piece (playtest
+/// 2026-12-02, a slot).
+#[test]
+fn the_child_drops_off_impas_roof_to_her_ledges_heart_piece() {
+    if no_names() {
+        return;
+    }
+    let heart = Check::KakImpasHouseFreestandingPoH.hash();
+    let eras = eras_getting(heart);
+    assert!(eras.contains(&Era::Child), "{eras:?}");
+}
+
+/// The pocket under the Fire Temple's doorstep is reached only with
+/// the Longshot, from the ledge east of it (the maintainer's play,
+/// 2026-12-11): air walls close its lip, and a child holds no Longshot.
+#[test]
+fn only_the_longshot_reaches_the_pocket_under_the_fire_temples_doorstep() {
+    if no_names() {
+        return;
+    }
+    let red = Check::DMCNearFireTempleRedRupee.hash();
+    let greens = [
+        Check::DMCNearFireTempleGreenRupee2,
+        Check::DMCNearFireTempleGreenRupee1,
+    ]
+    .map(|p| p.hash());
+    for rupee in greens.into_iter().chain([red]) {
+        let eras = eras_getting(rupee);
+        assert_eq!(eras, [Era::Adult].into(), "{rupee}");
+        let lacking = [item::LONGSHOT];
+        let eras = eras_getting_without(rupee, &lacking);
+        assert!(eras.is_empty(), "{rupee}: {eras:?}");
+    }
+}
+
+/// The Nocturne of Shadow lands on the graveyard's pad ledge, and Link
+/// walks off its west end into the graveyard and on to Kakariko, with
+/// no Roc's Feather (playtest 2026-12-07: a child started at the
+/// Colossus's pad with jumping shuffled, warped there with only an
+/// ocarina and the song, and took a Kakariko crate). Each age starts at
+/// the Colossus's pad, which no walk leaves for Kakariko.
+#[test]
+fn the_nocturne_reaches_kakariko_with_jumping_shuffled() {
+    if no_names() {
+        return;
+    }
+
+    let picks = [
+        Setting::Songs,
+        Setting::ShuffleJump,
+        Setting::ShuffleLift,
+        Setting::ShuffleSwim,
+    ]
+    .map(|s| (s, true.into()));
+    let settings = favorites::randomizer_and(picks.into());
+    let pad = |era: Era| Start {
+        map: match era {
+            Era::Child => map::DESERT_COLOSSUS_CHILD,
+            Era::Adult => map::DESERT_COLOSSUS_ADULT,
+        }
+        .to_string(),
+        spot: field::SPIRIT_REQUIEM.to_string(),
+        warp: true,
+        name: "the Colossus".into(),
+    };
+    for (era, village) in [
+        (Era::Child, map::KAKARIKO_VILLAGE_CHILD),
+        (Era::Adult, map::KAKARIKO_VILLAGE_ADULT),
+    ] {
+        let mut new_game = NewGame::from_settings(&settings).unwrap();
+        new_game.age = era;
+        let mut doors = Entrances::default();
+        doors.spawns.child = pad(Era::Child);
+        doors.spawns.adult = pad(Era::Adult);
+        let checks = dealt(&new_game);
+        let ctx = Ctx::new(&new_game, &doors);
+        let world = built(&ctx, &checks);
+        let village = (village.to_string(), era);
+        let reached = |items: &[&ItemName]| {
+            let mut have = held::start(&new_game);
+            items.iter().for_each(|i| have.add(i.get()));
+            world.reach(&have).contains(&village)
+        };
+        assert!(!reached(&[item::OCARINA_FAIRY]), "{era}");
+        let song = [item::OCARINA_FAIRY, item::MELODY_SHADOW_NOCTURNE];
+        assert!(reached(&song), "{era}");
+    }
+}
+
+/// Zora's River's gifts stand upriver, past the boulders at its mouth
+/// (#1296): a child from Hyrule Field's way in needs explosives for
+/// them, and one coming down from Zora's Domain doesn't.
+#[test]
+fn zora_rivers_gifts_wait_past_the_boulders_at_its_mouth() {
+    if no_names() {
+        return;
+    }
+    let world = world(&[Frogs::HeartPieces.at(), Beans::Shuffled.at()]);
+    let river = map::ZORA_RIVER_CHILD.get();
+    let in_river = |i: usize| {
+        let (node, era) = &world.places[i];
+        map_of(node) == river && *era == Era::Child
+    };
+    let mouth = (world.places.iter())
+        .position(|p| p.0 == river && p.1 == Era::Child)
+        .unwrap();
+    let domain = map::ZORA_DOMAIN_CHILD.get();
+    let domain = (world.edges.iter())
+        .filter(|e| (e.from).is_some_and(|f| world.places[f].0.starts_with(domain)))
+        .find(|e| in_river(e.to))
+        .unwrap()
+        .to;
+    // Every song the frogs hear and a wallet, so only the way counts.
+    let kit = [
+        item::OCARINA_FAIRY,
+        item::MELODY_ZELDA_LULLABY,
+        item::MELODY_EPONA_SONG,
+        item::MELODY_SARIA_SONG,
+        item::MELODY_STORM_SONG,
+        item::MELODY_TIME_SONG,
+        item::MELODY_SUN_SONG,
+        item::WALLET_SMALL,
+    ];
+    let gifts = [
+        Check::ZRFrogsInTheRain,
+        Check::ZRFrogsOcarinaGame,
+        Check::ZRMagicBeanSalesman,
+    ];
+    let got = |from: usize, more: &[&ItemName]| {
+        let mut have = held::start(&Default::default());
+        kit.iter().chain(more).for_each(|i| have.add(i.get()));
+        let play = world.play_in(&[from], &in_river, &|_| true, &have, &HashMap::new());
+        (gifts.iter())
+            .filter(|c| play.reached.contains(&c.hash()))
+            .count()
+    };
+    assert_eq!(got(mouth, &[]), 0, "the boulders stand in the way");
+    assert_eq!(got(mouth, &[item::BOMB_BAG_SMALL]), 3);
+    assert_eq!(got(domain, &[]), 3, "the Domain is upriver");
+}
+
+/// The Lost Woods dive surfaces in a pool beside the waterfall's way
+/// into Zora's Domain, which Link swims out of onto the river's upper
+/// path, where its gifts stand (#1296). The dive takes the Silver Scale.
+#[test]
+fn the_lost_woods_dive_reaches_zora_rivers_gifts() {
+    if no_names() {
+        return;
+    }
+    let world = world(&[Frogs::HeartPieces.at(), Beans::Shuffled.at()]);
+    let river = map::ZORA_RIVER_CHILD.get();
+    let woods = map::LOST_WOOD_CHILD.get();
+    let dive = (world.edges.iter())
+        .find(|e| {
+            let to = &world.places[e.to];
+            let from = e.from.map(|f| world.places[f].0.as_str());
+            from.is_some_and(|f| f.starts_with(woods))
+                && to.0.starts_with(river)
+                && to.1 == Era::Child
+        })
+        .unwrap();
+    let woods = dive.from.unwrap();
+    let inside = |i: usize| {
+        let (node, era) = &world.places[i];
+        i == woods || (map_of(node) == river && *era == Era::Child)
+    };
+    let kit = [
+        item::OCARINA_FAIRY,
+        item::MELODY_ZELDA_LULLABY,
+        item::MELODY_EPONA_SONG,
+        item::MELODY_SARIA_SONG,
+        item::MELODY_STORM_SONG,
+        item::MELODY_TIME_SONG,
+        item::MELODY_SUN_SONG,
+        item::WALLET_SMALL,
+    ];
+    let gifts = [
+        Check::ZRFrogsInTheRain,
+        Check::ZRFrogsOcarinaGame,
+        Check::ZRMagicBeanSalesman,
+    ];
+    let got = |more: &[&ItemName]| {
+        let mut have = held::start(&Default::default());
+        kit.iter().chain(more).for_each(|i| have.add(i.get()));
+        let play = world.play_in(&[woods], &inside, &|_| true, &have, &HashMap::new());
+        (gifts.iter())
+            .filter(|c| play.reached.contains(&c.hash()))
+            .count()
+    };
+    assert_eq!(got(&[]), 0, "the dive takes the Silver Scale");
+    assert_eq!(got(&[item::SCALE_SILVER]), 3);
+}
+
+/// Child Link takes the crater's way into Goron City, but Darunia's
+/// statue and Darunia before it shut him out of the chamber, and the
+/// city's way in is the door Zelda's Lullaby opens (#1291).
+#[test]
+fn the_child_reaches_darunia_only_through_his_door() {
+    if no_names() {
+        return;
+    }
+    let world = world(&[At::On(Setting::NpcGifts)]);
+    let city = map::GORON_CITY_CHILD.get();
+    let in_city = |i: usize| {
+        let (node, era) = &world.places[i];
+        map_of(node) == city && *era == Era::Child
+    };
+    let from = |map: &MapName| {
+        (world.edges.iter())
+            .filter(|e| (e.from).is_some_and(|f| world.places[f].0.starts_with(map.get())))
+            .find(|e| in_city(e.to))
+            .unwrap()
+            .to
+    };
+    let floor = from(map::DEATH_MOUNTAIN_TRAIL_CHILD);
+    let crater = from(map::DEATH_MOUNTAIN_CRATER_CHILD);
+    let joy = Check::GCDaruniasJoy.hash();
+    let got = |from: usize, more: &[&ItemName]| {
+        let mut have = held::start(&Default::default());
+        let kit = [
+            item::OCARINA_FAIRY,
+            item::MELODY_SARIA_SONG,
+            item::BOMB_BAG_SMALL,
+        ];
+        kit.iter().chain(more).for_each(|i| have.add(i.get()));
+        let play = world.play_in(&[from], &in_city, &|_| true, &have, &HashMap::new());
+        play.reached.contains(&joy)
+    };
+    assert!(!got(crater, &[]), "the statue stands in the way");
+    assert!(!got(crater, &[item::MELODY_ZELDA_LULLABY]), "the statue");
+    assert!(!got(floor, &[]), "his door is shut");
+    assert!(got(floor, &[item::MELODY_ZELDA_LULLABY]));
+}

@@ -1,19 +1,22 @@
 //! What logic's whole world says, whatever a seed deals into it. What one
 //! rule asks and what one search does are tested beside them.
 
+use zootr_edits::start_edits;
 use zootr_ids::settings::{DungeonKeys, Setting, Settings, SilverRupees, favorites};
-use zootr_logic::holders::{roster, silver};
-use zootr_logic::logic::{World, held};
-use zootr_logic::rules::{Book, Ctx};
+use zootr_logic::holders::silver;
+use zootr_logic::logic::held;
+use zootr_logic::rules::Book;
 use zootr_seed::fill::provable;
 use zootr_seed::shuffle::{self, Fixed};
+
+use super::*;
 
 /// So no fill can lock a puzzle's rupee behind the door that asks for it.
 #[test]
 fn a_silver_door_short_one_rupee_keeps_everything_behind_it() {
-    let Some(romfs) = zootr_game::game::dev_dump() else {
+    if no_names() {
         return;
-    };
+    }
     let on = [
         Setting::NpcGifts,
         Setting::Songs,
@@ -23,15 +26,15 @@ fn a_silver_door_short_one_rupee_keeps_everything_behind_it() {
         Setting::Rocks,
         Setting::GoldSkulltulas,
     ];
-    let (book, fixed) = (Book::load().unwrap(), Fixed::new());
+    let (_book, fixed) = (Book::load().unwrap(), Fixed::new());
     for mode in [SilverRupees::Shuffled, SilverRupees::Pouches] {
         let settings = Settings::from(on.map(|s| (s, true.into())))
             .with(Setting::SilverRupees, mode)
             .with(Setting::Keys, DungeonKeys::Singles);
         let settings = favorites::randomizer_and(settings);
-        let new_game = zootr_edits::start_edits::new_game(&settings).unwrap();
-        let checks = roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let new_game = start_edits::new_game(&settings).unwrap();
+        let checks = dealt(&new_game);
+        let world = world_of(&new_game);
         let start = held::start(&new_game);
         let mut deal = shuffle::deal(&checks, &fixed, &new_game).unwrap();
         let all = provable(&world, &checks, &deal, &start);

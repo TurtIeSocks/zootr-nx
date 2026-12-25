@@ -85,7 +85,7 @@ impl Doorway {
 
 /// The rooms past the boss doorway of the dungeon at `node`, which the hook
 /// reads too ([`crate::return_start::fixed_starts`]).
-pub(crate) fn rooms(node: &str) -> &'static [u8] {
+pub fn rooms(node: &str) -> &'static [u8] {
     of(node).map_or(&[], |door| door.rooms)
 }
 
@@ -256,253 +256,30 @@ impl Doorways<'_> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
-    use ounce_romfs::Romfs;
-
+    use super::super::rooms::tests::room;
     use super::*;
-    use crate::entrances::{Entrances, Shuffle, Table};
-    use crate::keys;
-    use crate::known::{ItemName, item};
-    use crate::logic::{World, held};
-    use crate::settings::{
-        self, BossEntrances, BossKeys, DoorOfTime, DungeonKeys, NewGame, Setting, Settings,
-    };
-    use crate::vocab::{Beat, Item};
 
-    /// Each boss, by his dungeon.
-    const BOSSES: [(Dungeon, Beat); 8] = [
-        (Dungeon::DekuTree, Beat::Gohma),
-        (Dungeon::DodongosCavern, Beat::KingDodongo),
-        (Dungeon::JabuJabu, Beat::Barinade),
-        (Dungeon::ForestTemple, Beat::PhantomGanon),
-        (Dungeon::FireTemple, Beat::Volvagia),
-        (Dungeon::WaterTemple, Beat::Morpha),
-        (Dungeon::ShadowTemple, Beat::BongoBongo),
-        (Dungeon::SpiritTemple, Beat::Twinrova),
-    ];
-
-    /// A seed with every key its own copy, shuffled.
-    fn keysanity() -> NewGame {
-        NewGame {
-            keys: DungeonKeys::Singles,
-            boss_keys: BossKeys::Shuffled,
-            ..Default::default()
-        }
-    }
-
-    /// [`keysanity`] with the boss doors shuffled, door `a` leading into
-    /// `b`'s room and `b`'s into `a`'s. The rest stay home: a rolled one can
-    /// shut Link out of a room he has to beat as a child.
-    fn swapped(romfs: &Romfs, a: Dungeon, b: Dungeon) -> (NewGame, Entrances) {
-        led(romfs, &[(a, b), (b, a)])
-    }
-
-    /// [`keysanity`] with each boss door of `moved`, `(door, room)`, leading
-    /// into that room, and the rest into their own.
-    fn led(romfs: &Romfs, moved: &[(Dungeon, Dungeon)]) -> (NewGame, Entrances) {
-        let table = Table::read(romfs).unwrap();
-        let new_game = NewGame {
-            boss_entrances: BossEntrances::On,
-            ..keysanity()
-        };
-        let id = |d| table.exit(table.boss(Role::Into(d)).unwrap()).id.clone();
-        let room = |door| {
-            (moved.iter())
-                .find(|(d, _)| *d == door)
-                .map_or(door, |(_, r)| *r)
-        };
-        let pins: Vec<String> = (DOORWAYS.iter())
-            .map(|d| format!("{}={}", id(d.dungeon), id(room(d.dungeon))))
-            .collect();
-        let mut rng = crate::rng::Rng::new(1);
-        let doors = Entrances::roll(&table, Shuffle::of(&new_game), &pins, &mut rng).unwrap();
-        (new_game, doors)
-    }
-
-    fn built(romfs: &Romfs, new_game: &NewGame, doors: &Entrances) -> World {
-        let checks = crate::holders::roster::dealt(romfs, new_game).unwrap();
-        let book = Book::built_in().unwrap();
-        World::build(romfs, book, &Ctx::new(new_game, doors), &checks).unwrap()
-    }
-
-    /// Whether Link beats `d`'s boss with every item but `without`.
-    fn beats(world: &World, new_game: &NewGame, d: Dungeon, without: &[&str]) -> bool {
-        let (_, boss) = (BOSSES.iter()).find(|(of, _)| *of == d).unwrap();
-        let mut have = held::start(new_game);
-        let items = || Item::all_held().map(|(_, actor)| actor.get());
-        let pool: Vec<&str> = (keys::SINGLES.iter().map(|k| k.get()))
-            .chain((0..3).flat_map(|_| items()))
-            .filter(|i| !without.contains(i))
-            .collect();
-        pool.into_iter().for_each(|i| have.add(i));
-        let play = world.play(&have, &HashMap::new());
-        play.have.items.contains_key(&*boss.id())
-    }
-
-    /// `d`'s small key and boss key.
-    fn keys_of(d: Dungeon) -> [ItemName; 2] {
-        [keys::ring(d), keys::boss_copy(d)]
-    }
-
+    /// Phantom Ganon's room is 29, past the hall in room 27.
     #[test]
-    fn every_boss_waits_behind_his_own_door_s_keys() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let new_game = keysanity();
-        let world = built(&romfs, &new_game, &Entrances::default());
-        for (d, boss) in BOSSES {
-            assert!(beats(&world, &new_game, d, &[]), "{boss}");
-            if d < Dungeon::ForestTemple {
-                continue;
-            }
-            // Morpha's door is past none of his temple's locks.
-            for key in keys_of(d)
-                .into_iter()
-                .skip(usize::from(d == Dungeon::WaterTemple))
-            {
-                // The Hover Boots cross to Volvagia's door with no small key.
-                let without = [key.get(), item::HOVER_BOOT.get()];
-                assert!(!beats(&world, &new_game, d, &without), "{key}");
-            }
-        }
+    fn a_boss_door_stands_between_its_hall_and_the_boss_s_room() {
+        needs_names!();
+        let forest = Dungeon::ForestTemple.name().get();
+        assert_eq!(joins(forest), Some([27, 29]));
+        assert_eq!(rooms(forest), [29]);
+        let link =
+            |to| format!("[[link]]\nto = {to}\nvia = \"door\"\nneeds = \"always\"\nwhy = \"\"\n");
+        let text = format!("room = 27\nname = \"Hall\"\n{}{}", link(29), link(1));
+        let hall = room(forest, &text);
+        let through: Vec<bool> = (hall.file.link.iter()).map(|l| crosses(&hall, l)).collect();
+        assert_eq!(through, [true, false]);
     }
 
-    /// A new file starts at the high water, so the way to Morpha asks no
-    /// small key and no Lullaby. The Hover Boots or a swim cross the lobby.
+    /// Ganondorf's room is a map of its own.
     #[test]
-    fn morpha_asks_the_longshot_a_way_across_and_his_boss_key() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let settings = Settings::from([
-            (Setting::Keys, DungeonKeys::Singles.into()),
-            (Setting::BossKeys, BossKeys::Shuffled.into()),
-            (Setting::ShuffleSwim, true.into()),
-            // Or the diving game gives Link its scale.
-            (Setting::NpcGifts, true.into()),
-            // Closed, it opens only past child Link's swims.
-            (Setting::DoorOfTime, DoorOfTime::Open.into()),
-        ]);
-        let new_game = NewGame::from_settings(&settings).unwrap();
-        let world = built(&romfs, &new_game, &Entrances::default());
-        let water = Dungeon::WaterTemple;
-        let falls = |without: &[&str]| beats(&world, &new_game, water, without);
-        let [small, boss] = keys_of(water);
-        let held = |item: Item| item.held().unwrap().get();
-        let scales = [Item::BronzeScale, Item::SilverScale].map(held);
-        let boots = held(Item::HoverBoots);
-        assert!(falls(&[small.get(), held(Item::ZeldasLullaby)]));
-        assert!(falls(&scales));
-        assert!(falls(&[boots]));
-        assert!(!falls(&[scales[0], scales[1], boots]));
-        for needed in [boss.get(), held(Item::Longshot), held(Item::IronBoots)] {
-            assert!(!falls(&[needed]), "{needed}");
-        }
-    }
-
-    /// A boss's room asks the keys of the door that leads there, and none
-    /// of its own dungeon's.
-    #[test]
-    fn a_swapped_room_asks_the_door_that_leads_there() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let (new_game, doors) = swapped(&romfs, Dungeon::ForestTemple, Dungeon::FireTemple);
-        let world = built(&romfs, &new_game, &doors);
-        for (boss, door) in [
-            (Dungeon::FireTemple, Dungeon::ForestTemple),
-            (Dungeon::ForestTemple, Dungeon::FireTemple),
-        ] {
-            assert!(beats(
-                &world,
-                &new_game,
-                boss,
-                &keys_of(boss).map(|k| k.get())
-            ));
-            for key in keys_of(door) {
-                let without = [key.get(), item::HOVER_BOOT.get()];
-                assert!(!beats(&world, &new_game, boss, &without), "{key}");
-            }
-        }
-        // Volvagia's room is hot, whichever door leads there.
-        let tunic = Book::built_in().unwrap();
-        let tunic = tunic.resolve(TUNIC, &Ctx::unrolled(&new_game)).unwrap();
-        let mut hot = (world.vias.iter()).filter(|v| {
-            v.boss_room
-                && world.places[world.edges[v.edge].to]
-                    .0
-                    .contains(Dungeon::FireTemple.name().get())
-        });
-        assert!(hot.all(|v| v.parts.as_ref().unwrap().1 == tunic));
-    }
-
-    /// A child's boss is an adult's once an adult's door leads there.
-    #[test]
-    fn any_door_s_room_counts_for_both_ages() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let (new_game, doors) = swapped(&romfs, Dungeon::ForestTemple, Dungeon::DekuTree);
-        let world = built(&romfs, &new_game, &doors);
-        for key in keys_of(Dungeon::ForestTemple) {
-            assert!(
-                !beats(&world, &new_game, Dungeon::DekuTree, &[&key]),
-                "{key}"
-            );
-        }
-    }
-
-    /// Warp (N64) leads from a boss's room back to the dungeon Link came
-    /// from, never to the boss's own: the Deku Tree's boss door to King
-    /// Dodongo doesn't open Dodongo's Cavern, its rock never blown up.
-    #[test]
-    fn the_warp_out_of_a_boss_s_room_never_opens_his_dungeon() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let (mut new_game, doors) = swapped(&romfs, Dungeon::DekuTree, Dungeon::DodongosCavern);
-        new_game.on.insert(Setting::ReturnToStart);
-        let world = built(&romfs, &new_game, &doors);
-        let place = |node: &str| {
-            let at = |(n, era): &(String, Era)| n == node && *era == Era::Child;
-            world.places.iter().position(at).unwrap()
-        };
-        let boss = Dungeon::DodongosCavern.name().get();
-        let boss = place(&format!("{boss}#{}", rooms(boss)[0]));
-        let seen = world.seen_in(&[boss], &|_| true, &Default::default());
-        let entered = |d: Dungeon| seen[place(d.name().get())];
-        assert!(
-            entered(Dungeon::DekuTree),
-            "the way back to the Deku Tree's entrance"
-        );
-        assert!(
-            !entered(Dungeon::DodongosCavern),
-            "the warp opened the cavern"
-        );
-    }
-
-    /// A door that leads to a boss doesn't lead through his dungeon: a child
-    /// at Phantom Ganon's by another door never crosses the Forest Temple.
-    #[test]
-    fn a_boss_s_room_leads_no_child_through_his_dungeon() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let moved = [
-            (Dungeon::DodongosCavern, Dungeon::ForestTemple),
-            (Dungeon::ForestTemple, Dungeon::JabuJabu),
-            (Dungeon::JabuJabu, Dungeon::DodongosCavern),
-        ];
-        // The warp is on there, and the Door of Time open, for adult Link to
-        // clear the temple's way first.
-        let mut settings = settings::favorites::randomizer();
-        settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
-        let new_game = NewGame::from_settings(&settings).unwrap();
-        let (_, doors) = led(&romfs, &moved);
-        let world = built(&romfs, &new_game, &doors);
-        assert!(beats(&world, &new_game, Dungeon::DodongosCavern, &[]));
-        assert!(!beats(&world, &new_game, Dungeon::JabuJabu, &[]));
+    fn a_dungeon_with_no_boss_door_joins_nothing() {
+        needs_names!();
+        let ice = Dungeon::IceCavern.name().get();
+        assert_eq!(joins(ice), None);
+        assert!(rooms(ice).is_empty());
     }
 }
