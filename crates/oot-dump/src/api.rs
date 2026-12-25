@@ -9,7 +9,7 @@ use crate::names::{
     ABILITIES, Check, Checks, PLACEMENTS, Words, abilities, areas, checks, placements, variant,
 };
 use crate::script::{self, Made};
-use crate::{Given, LOCK, Placements, Quest, Quests, Source};
+use crate::{CHECKS_LOCK, ChecksLock, Given, Held, LOCK, Placements, Quest, Quests, Source};
 
 /// All that `oot-api`'s build script does: writes `api.rs` for the crate to
 /// include, and tells cargo what to run it again for.
@@ -26,6 +26,7 @@ fn made(given: &Given) -> Result<Made> {
     let ours = Ours {
         placements: placements(root, &checks)?,
         checks,
+        held: ChecksLock::committed(root, given.dump.is_some())?,
         abilities: abilities(root)?,
         areas: areas(root)?,
     };
@@ -33,7 +34,7 @@ fn made(given: &Given) -> Result<Made> {
         in_game(&ours.placements, &placed)?;
     }
     let files = ours.checks.files.iter().map(String::as_str);
-    let mut from: Vec<PathBuf> = (files.chain([PLACEMENTS]).chain(ABILITIES))
+    let mut from: Vec<PathBuf> = (files.chain([PLACEMENTS, CHECKS_LOCK]).chain(ABILITIES))
         .map(|file| root.join(file))
         .collect();
     from.push(given.dump.clone().unwrap_or_else(|| root.join(LOCK)));
@@ -46,6 +47,7 @@ fn made(given: &Given) -> Result<Made> {
 #[derive(Default)]
 struct Ours {
     checks: Checks,
+    held: ChecksLock,
     placements: BTreeMap<String, u64>,
     abilities: Words,
     areas: Words,
@@ -94,7 +96,7 @@ fn api(quests: &Quests, ours: &Ours) -> String {
         (ours.checks.named.iter())
             .map(|(v, Check { name, hash, .. })| (v, *hash, format!("`{name}`, "))),
     );
-    rust += &rows(&ours.checks);
+    rust += &rows(&ours.checks, &ours.held);
     rust += &hashes(
         "Placement",
         "One actor placed in the game's maps that is no named check, worth its hash.",
@@ -135,24 +137,35 @@ fn hashes<'a>(
     )
 }
 
-/// What the `Check` enum knows of each of `checks`: its name for players and
-/// its area.
-fn rows(checks: &Checks) -> String {
+/// What the `Check` enum knows of each of `checks`: its name for players, its
+/// area, and what it holds by `held`. One the table doesn't have yet holds
+/// nothing and is on no map, which `oot-api` tests for.
+fn rows(checks: &Checks, held: &ChecksLock) -> String {
     let each: String = checks
         .named
         .keys()
         .map(|v| format!("Self::{v}, "))
         .collect();
     let rows: String = (checks.named.iter())
-        .map(|(v, Check { name, area, .. })| {
-            format!("Self::{v} => ({name:?}, Area::{}),\n", variant(area))
+        .map(|(v, Check { name, hash, area })| {
+            let Held { item, maps } = held.0.get(hash).cloned().unwrap_or_default();
+            let item = item.map(|item| format!("&ItemName(known::Name({item:#018x}))"));
+            let item = item.map_or("None".to_owned(), |item| format!("Some({item})"));
+            let maps: String = (maps.iter())
+                .map(|map| format!("&MapName(known::Name({map:#018x})), "))
+                .collect();
+            let area = variant(area);
+            format!(
+                "Self::{v} => &Row {{ name: {name:?}, area: Area::{area}, item: {item}, \
+                 maps: &[{maps}] }},\n"
+            )
         })
         .collect();
     format!(
         "impl Check {{\n\
          /// Every check, by its name in our code.\n\
          pub const ALL: &'static [Self] = &[{each}];\n\
-         const fn row(self) -> (&'static str, Area) {{\nmatch self {{\n{rows}}}\n}}\n\
+         const fn row(self) -> &'static Row {{\nmatch self {{\n{rows}}}\n}}\n\
          }}\n"
     )
 }
@@ -223,8 +236,13 @@ mod tests {
             named: [("FHFakesPot".to_owned(), check)].into(),
             files: vec!["crates/fake/checks.toml".to_owned()],
         };
+        let held = Held {
+            item: Some(0xab),
+            maps: vec![0xcd, 0xef],
+        };
         let ours = Ours {
             checks,
+            held: ChecksLock([(12345678901234567890, held)].into()),
             ..Ours::default()
         };
         let rust = api(&Quests::new(), &ours);
@@ -232,7 +250,10 @@ mod tests {
             "#[repr(u64)]\npub enum Check {\n",
             "#[doc = \"`FH Fake's Pot`, 12345678901234567890.\"]\nFHFakesPot = 12345678901234567890,\n",
             "pub const ALL: &'static [Self] = &[Self::FHFakesPot, ];",
-            "Self::FHFakesPot => (\"FH Fake's Pot\", Area::FakeHill),\n",
+            "Self::FHFakesPot => &Row { name: \"FH Fake's Pot\", area: Area::FakeHill, \
+             item: Some(&ItemName(known::Name(0x00000000000000ab))), \
+             maps: &[&MapName(known::Name(0x00000000000000cd)), \
+             &MapName(known::Name(0x00000000000000ef)), ] },\n",
         ] {
             assert!(rust.contains(want), "no {want} in\n{rust}");
         }
@@ -297,6 +318,7 @@ mod tests {
             &[
                 (LOCK, "quest SageOfFake ab 7\n"),
                 (PLACEMENTS, ""),
+                (CHECKS_LOCK, ""),
                 (ABILITIES[0], ""),
                 (ABILITIES[1], ""),
                 (CHECKS, ""),
@@ -312,7 +334,8 @@ mod tests {
         for dump in [None, Some(&*dump)] {
             let from = made(&given(&ws, dump, None)).unwrap().from;
             assert!(from.iter().all(|file| file.is_file()), "{from:?}");
-            let ours = [CHECKS, PLACEMENTS, ABILITIES[0], ABILITIES[1]].map(|f| ws.join(f));
+            let ours = [CHECKS, PLACEMENTS, CHECKS_LOCK, ABILITIES[0], ABILITIES[1]];
+            let ours = ours.map(|f| ws.join(f));
             let read = dump.map_or_else(|| ws.join(LOCK), Path::to_owned);
             assert_eq!(from, [&ours[..], &[read]].concat());
         }

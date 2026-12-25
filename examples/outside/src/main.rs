@@ -10,7 +10,10 @@ use oot_api::{Check, Game};
 fn main() -> anyhow::Result<()> {
     let cow = Check::from_name("KF Links House Cow").context("no such check")?;
     println!("{} is in {:?}", cow.name(), cow.area());
-    println!("one of {} checks", Check::ALL.len());
+    println!("it holds {:?}, on {:?}", cow.item(), cow.maps());
+    let forest = map::KOKIRI_FOREST_CHILD;
+    let here = (Check::ALL.iter()).filter(|check| check.maps().contains(&forest));
+    println!("{} of {} checks are on one map", here.count(), Check::ALL.len());
 
     let Some(dump) = std::env::args_os().nth(1) else {
         println!("name your dump's .nup for the rest");
@@ -21,7 +24,6 @@ fn main() -> anyhow::Result<()> {
         let item = game.item(name)?.context("no such item")?;
         println!("{name}: {}", item.category());
     }
-    let forest = map::KOKIRI_FOREST_CHILD;
     let placed = game.map(forest)?.placements();
     println!("{forest}: {} actors", placed.len());
     Ok(())

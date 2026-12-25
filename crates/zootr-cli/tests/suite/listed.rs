@@ -1,6 +1,7 @@
 //! The lists of checks kept in the logic data, against what logic reaches:
 //! the reviewed ones no age can get and logic's gaps (`impossible`) holding
-//! every item, and the always list holding nothing.
+//! every item, and the always list holding nothing. And what `oot-api` says each
+//! check holds, against the game.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::Path;
@@ -9,9 +10,9 @@ use oot_api::Check;
 use ounce_romfs::Romfs;
 use zootr_edits::start_edits;
 use zootr_game::checks::ItemCheck;
-use zootr_game::game::dev_dump;
+use zootr_game::game::{Release, dev_dump, dev_dump_of};
 use zootr_ids::settings::{Setting, favorites};
-use zootr_logic::holders::roster;
+use zootr_logic::holders::{roster, vanilla};
 use zootr_logic::impossible::{Mark, every_kind, listed, marks};
 use zootr_logic::logic::{World, held};
 use zootr_logic::rules::{Book, Ctx, LOGIC_DIR, data};
@@ -158,4 +159,26 @@ fn the_always_list_is_fresh() {
         (gone.iter().map(|s| s.as_str()).collect::<Vec<_>>()).join("\n- "),
         (came.iter().map(|s| s.as_str()).collect::<Vec<_>>()).join("\n+ "),
     );
+}
+
+/// `oot-api` answers from a table we commit, the same for both releases.
+#[test]
+fn each_check_holds_what_the_game_has_there() {
+    for release in [Release::V111, Release::V100] {
+        let Some(romfs) = dev_dump_of(release) else {
+            return;
+        };
+        let game = vanilla::all(&romfs, Book::built_in().unwrap()).unwrap();
+        let stale = |check: &&Check| {
+            game.get(check).is_none_or(|held| {
+                held.item.as_ref() != check.item()
+                    || !held.maps.iter().eq(check.maps().iter().copied())
+            })
+        };
+        let stale: Vec<_> = Check::ALL.iter().filter(stale).collect();
+        assert!(
+            stale.is_empty(),
+            "{release:?}: run `zootr api lock` for {stale:?}"
+        );
+    }
 }

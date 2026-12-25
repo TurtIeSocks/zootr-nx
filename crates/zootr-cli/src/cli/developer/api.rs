@@ -1,5 +1,6 @@
 //! `zootr api`: the locks that a machine with no dump builds from: `oot-api`'s,
-//! the one for the names in `zootr_game::known`, and a project's own.
+//! the one for the names in `zootr_game::known`, what each check holds, and a
+//! project's own.
 
 use std::path::{Path, PathBuf};
 
@@ -7,16 +8,19 @@ use anyhow::{Context, Result};
 use clap::Subcommand;
 use oot_dump::known::{NAMES_LOCK, Names};
 use oot_dump::uses::Scan;
-use oot_dump::{Dump, LOCK, Lock, OOT_DUMP, Quests, dump_at, root};
+use oot_dump::{CHECKS_LOCK, ChecksLock, Dump, Held, LOCK, Lock, OOT_DUMP, Quests, dump_at, root};
 use zootr_game::durable;
+use zootr_game::game::Game;
+use zootr_logic::holders::vanilla;
+use zootr_logic::rules::Book;
 
 #[derive(Subcommand)]
 pub enum ApiCommand {
-    /// Write both locks again from the dump a build here reads: each quest step
-    /// and each of the game's names our source uses, and nothing else. Run it
-    /// after using a new one. One the game doesn't have is an error, and leaves
-    /// the locks as they were. With no dump, it only takes the names no longer
-    /// used out of theirs.
+    /// Write the three locks again from the dump a build here reads: each quest
+    /// step and each of the game's names our source uses, and what each check
+    /// holds. Run it after using a new step or name, or adding a check. A name
+    /// the game doesn't have is an error, and leaves the locks as they were.
+    /// With no dump, it only takes the names no longer used out of theirs.
     Lock {
         /// A project of yours that uses `oot-api`: write its `oot.lock` instead,
         /// with what its code uses, for its `OOT_LOCK` to name.
@@ -30,21 +34,35 @@ const THEIRS: &str = "oot.lock";
 
 pub(super) fn api(ApiCommand::Lock { project }: ApiCommand) -> Result<()> {
     let root = root(&std::env::current_dir()?)?;
-    let dump = dump_at(&root, std::env::var_os(OOT_DUMP).as_deref())?;
-    let dump = dump.as_deref().map(Dump::open).transpose()?;
+    let at = dump_at(&root, std::env::var_os(OOT_DUMP).as_deref())?;
+    let dump = at.as_deref().map(Dump::open).transpose()?;
     if let Some(project) = project {
         let dump = dump.context("a project's lock is made from its dump: name it in OOT_DUMP")?;
         let (quests, names) = used(&root, &Scan::project(&project)?, &dump)?;
         return write(&project.join(THEIRS), Lock { quests, names });
     }
     let ours = Scan::ours(&root)?;
-    let Some(dump) = dump else {
-        println!("with no dump to read, {LOCK} is left as it is");
+    let (Some(at), Some(dump)) = (at, dump) else {
+        println!("with no dump to read, {LOCK} and {CHECKS_LOCK} are left as they are");
         return write(&root.join(NAMES_LOCK), ours.names(&root, None)?.into());
     };
     let (quests, names) = used(&root, &ours, &dump)?;
+    let checks = held(&Game::open(at)?)?;
     write(&root.join(LOCK), quests.into())?;
-    write(&root.join(NAMES_LOCK), names.into())
+    write(&root.join(NAMES_LOCK), names.into())?;
+    let count = checks.0.len();
+    replace(&root.join(CHECKS_LOCK), &checks, &format!("{count} checks"))
+}
+
+/// What each check holds in `game`.
+fn held(game: &Game) -> Result<ChecksLock> {
+    let checks = vanilla::all(game, Book::built_in()?)?.into_iter();
+    let held = checks.map(|(check, vanilla)| {
+        let item = vanilla.item.map(|item| item.0.0);
+        let maps = vanilla.maps.iter().map(|map| map.0.0).collect();
+        (check.hash(), Held { item, maps })
+    });
+    Ok(ChecksLock(held.collect()))
 }
 
 /// What the source in `scan` uses of `dump`'s game.
@@ -54,8 +72,6 @@ fn used(root: &Path, scan: &Scan, dump: &Dump) -> Result<(Quests, Names)> {
 
 /// Writes `lock` to `path`, and says what's in it.
 fn write(path: &Path, lock: Lock) -> Result<()> {
-    let shown = path.display().to_string();
-    durable::replace(path, lock.to_string()).context(shown.clone())?;
     let (quests, names) = (lock.quests.len(), lock.names.iter().count());
     let counts = [(quests, "quests"), (names, "names")].into_iter();
     let counts: Vec<_> = (counts.filter(|(count, _)| *count > 0))
@@ -65,6 +81,13 @@ fn write(path: &Path, lock: Lock) -> Result<()> {
         true => "nothing of the game's is used".to_owned(),
         false => counts.join(", "),
     };
+    replace(path, &lock, &held)
+}
+
+/// Writes `lock` to `path`, and says it has `held`.
+fn replace(path: &Path, lock: &impl ToString, held: &str) -> Result<()> {
+    let shown = path.display().to_string();
+    durable::replace(path, lock.to_string()).context(shown.clone())?;
     println!("{shown}: {held}");
     Ok(())
 }

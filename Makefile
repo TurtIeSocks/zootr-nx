@@ -162,7 +162,7 @@ bindings: ## Rewrite app/src/bindings.ts from the Tauri commands
 schema: ## Rewrite the logic files' JSON Schemas (crates/zootr-logic/schema)
 	ZOOTR_LOGIC_SCHEMA=update cargo test -p zootr-logic --lib -- rules::schema
 
-api-lock: ## Rewrite the locks a machine with no dump builds from (oot-api.lock, names.lock)
+api-lock: ## Rewrite the locks a machine with no dump builds from (oot-api.lock, checks.lock, names.lock)
 	$(RUN) api lock
 
 always: ## Rewrite logic's always list (bare::always)

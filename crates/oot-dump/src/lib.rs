@@ -6,8 +6,9 @@
 //! lock ([`Lock`]) on a machine with none: [`Source`] picks. The lock holds
 //! only what our source uses ([`uses`]), and names in words only what our
 //! source already names. The game's names have a lock of their own the same
-//! way. `zootr api lock` writes both. The names of checks and placements
-//! ([`names`]) are ours, and need neither.
+//! way. The names of checks and placements ([`names`]) are ours, and need
+//! neither. What each check holds is a table we commit ([`ChecksLock`]).
+//! `zootr api lock` writes all three.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -19,6 +20,7 @@ mod code;
 mod dump;
 #[cfg(test)]
 mod fixture;
+mod held;
 pub mod known;
 mod lock;
 pub mod names;
@@ -29,6 +31,7 @@ pub mod uses;
 
 pub use code::in_word;
 pub use dump::{Dump, TITLE, UPDATE};
+pub use held::{CHECKS_LOCK, ChecksLock, Held};
 pub use lock::Lock;
 pub use source::{Given, LOCK, OOT_DUMP, OOT_LOCK, Source, dump_at, lock_at, nup_at, root};
 pub use typed::typed;

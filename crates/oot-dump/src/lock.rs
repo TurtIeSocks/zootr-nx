@@ -9,6 +9,37 @@ use anyhow::{Context, Error, Result, bail, ensure};
 use crate::known::Names;
 use crate::{Quest, Quests, Step};
 
+/// How every lock starts.
+pub(crate) const WRITTEN: &str = "# Written by `zootr api lock`. Never edit by hand.";
+
+/// Gives each line of the lock `text` to `line`, and to `wrong` the error of
+/// one it can't read.
+pub(crate) fn lines(
+    text: &str,
+    mut line: impl FnMut(&str) -> Result<()>,
+    mut wrong: impl FnMut(Error) -> Result<()>,
+) -> Result<()> {
+    for (i, text) in text.lines().enumerate() {
+        if text.starts_with('#') {
+            continue;
+        }
+        if let Err(e) = line(text) {
+            wrong(e.context(format!("line {} isn't a lock's: {text}", i + 1)))?;
+        }
+    }
+    Ok(())
+}
+
+/// What a build makes of a line it can't read: nothing when it's `dumped`, with
+/// a dump to stand in for the lock. `zootr api lock` has to build to write it
+/// again after a merge.
+pub(crate) fn wrong(dumped: bool) -> impl FnMut(Error) -> Result<()> {
+    move |wrong| match dumped {
+        true => Ok(()),
+        false => Err(wrong),
+    }
+}
+
 /// What a lock holds. As text ([`fmt::Display`]) it's a line per quest, then a
 /// line per name, each sorted. The workspace keeps the two apart, in
 /// [`LOCK`](crate::LOCK) and [`NAMES_LOCK`](crate::known::NAMES_LOCK), so each
@@ -26,16 +57,9 @@ impl Lock {
     }
 
     /// The lock written as `text`. `wrong` gets each line that isn't one's.
-    pub(crate) fn read(text: &str, mut wrong: impl FnMut(Error) -> Result<()>) -> Result<Self> {
+    pub(crate) fn read(text: &str, wrong: impl FnMut(Error) -> Result<()>) -> Result<Self> {
         let mut lock = Self::default();
-        for (i, line) in text.lines().enumerate() {
-            if line.starts_with('#') {
-                continue;
-            }
-            if let Err(e) = lock.line(line) {
-                wrong(e.context(format!("line {} isn't a lock's: {line}", i + 1)))?;
-            }
-        }
+        lines(text, |line| lock.line(line), wrong)?;
         Ok(lock)
     }
 
@@ -105,7 +129,7 @@ fn step(word: &str) -> Result<Step> {
 
 impl fmt::Display for Lock {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "# Written by `zootr api lock`. Never edit by hand.")?;
+        writeln!(f, "{WRITTEN}")?;
         for (quest, Quest { name, steps }) in &self.quests {
             write!(f, "quest {quest} {name:016x}")?;
             for Step { saved, name } in steps {

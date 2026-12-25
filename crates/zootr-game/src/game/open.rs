@@ -9,7 +9,6 @@ use ounce_formats::Flowchart;
 use ounce_romfs::Romfs;
 
 use super::prepare;
-use crate::checks::{self, ItemCheck};
 use crate::flows;
 use crate::gamedata::GameData;
 use crate::items::{self, Item};
@@ -59,13 +58,6 @@ impl Game {
         GameData::load(self)
     }
 
-    /// Every check a placed actor makes in the game as it shipped, with its
-    /// item: a chest, say. A placement that names no item (grass, a sign, a
-    /// person) isn't here.
-    pub fn checks(&self) -> Result<Vec<ItemCheck>> {
-        checks::scan(self)
-    }
-
     /// Every way out of a map, once each.
     pub fn exits(&self) -> Result<BTreeSet<Exit>> {
         world::exits(self)
@@ -104,9 +96,7 @@ mod tests {
         assert!(game.items().unwrap().iter().any(|i| i.item == bomb.item));
 
         let forest = game.map(map::KOKIRI_FOREST_CHILD).unwrap();
-        let placed: Vec<_> = forest.placements().iter().filter_map(|p| p.hash).collect();
-        let checks = game.checks().unwrap();
-        assert!(checks.iter().any(|c| placed.contains(&c.hash)));
+        assert!(!forest.placements().is_empty());
         assert!((game.exits().unwrap().iter()).any(|e| e.from == *forest.name()));
 
         assert!(game.flow(flow::GET_STONE_OF_FIRE).unwrap().is_some());
