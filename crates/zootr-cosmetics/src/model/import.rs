@@ -7,12 +7,11 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use gltf::buffer::Source;
-use ounce_formats::{SkinnedLod, SkinnedVertex};
+use ounce_formats::SkinnedLod;
 use ounce_romfs::Romfs;
-use percent_encoding::percent_decode_str;
 use serde::Deserialize;
 
+use super::scene::Scene;
 use super::{path, plain, read_all};
 use crate::colors::marked_kind;
 use crate::paint::flat;
@@ -305,152 +304,6 @@ fn image(path: &Path) -> Result<(usize, usize, Vec<u8>)> {
     Ok((w, h, rgba))
 }
 
-/// A glTF file and its buffers.
-struct Scene {
-    doc: gltf::Document,
-    buffers: Vec<Vec<u8>>,
-}
-
-impl Scene {
-    fn open(file: &Path) -> Result<Self> {
-        let bytes = std::fs::read(file).with_context(|| format!("reading {}", file.display()))?;
-        let gltf = gltf::Gltf::from_slice(&bytes)
-            .with_context(|| format!("reading {}", file.display()))?;
-        let beside = file.parent().unwrap_or(Path::new("."));
-        let buffers = gltf
-            .document
-            .buffers()
-            .map(|b| match b.source() {
-                Source::Bin => gltf.blob.clone().context("no binary chunk"),
-                Source::Uri(uri) if uri.starts_with("data:") => {
-                    bail!("an embedded buffer: export the glTF with its .bin beside it")
-                }
-                Source::Uri(uri) => {
-                    // Written as a URL is: `my%20mesh.bin`.
-                    let name = percent_decode_str(uri).decode_utf8()?;
-                    let at = beside.join(&*name);
-                    std::fs::read(&at).with_context(|| format!("reading {}", at.display()))
-                }
-            })
-            .collect::<Result<_>>()?;
-        Ok(Self {
-            doc: gltf.document,
-            buffers,
-        })
-    }
-
-    /// The mesh named `name` as one level of detail: every triangle
-    /// primitive of it in one list, each vertex's skin named by its
-    /// joints' nodes. Normals take `normal_w` as the shape's do.
-    fn mesh(&self, name: &str, normal_w: f32) -> Result<SkinnedLod> {
-        let mesh = (self.doc.meshes().find(|m| m.name() == Some(name)))
-            .with_context(|| format!("no mesh {name} in the glTF"))?;
-        let holds = |n: &gltf::Node| n.mesh().is_some_and(|m| m.index() == mesh.index());
-        let skin = (self.doc.nodes())
-            .find(|n| holds(n) && n.skin().is_some())
-            .and_then(|n| n.skin());
-        // A skin places its own vertices. Without one the node's transform
-        // and its parents' would, and they aren't applied here.
-        ensure!(
-            skin.is_some() || !self.doc.nodes().any(|n| moves(&n, false, &holds)),
-            "its node, or one above it, is moved, turned or scaled: apply its \
-             transform and export again"
-        );
-        let joints: Vec<String> = skin
-            .iter()
-            .flat_map(|s| s.joints())
-            .map(|j| {
-                j.name()
-                    .map_or_else(|| format!("node {}", j.index()), str::to_owned)
-            })
-            .collect();
-        let mut lod = SkinnedLod::default();
-        for primitive in mesh.primitives() {
-            ensure!(
-                primitive.mode() == gltf::mesh::Mode::Triangles,
-                "a primitive of {:?}, not triangles",
-                primitive.mode()
-            );
-            let reader = primitive.reader(|b| self.buffers.get(b.index()).map(Vec::as_slice));
-            let positions: Vec<[f32; 3]> =
-                reader.read_positions().context("no positions")?.collect();
-            let n = positions.len();
-            let first = lod.vertices.len();
-            ensure!(first + n <= 1 << 16, "more than 65,536 vertices");
-            let normals: Vec<[f32; 3]> = (reader.read_normals())
-                .context("no normals: export the glTF with them")?
-                .collect();
-            let tangents: Option<Vec<[f32; 4]>> = reader.read_tangents().map(Iterator::collect);
-            let uvs: Vec<[f32; 2]> = (reader.read_tex_coords(0))
-                .context("no UVs: unwrap the mesh and export it again")?
-                .into_f32()
-                .collect();
-            let tangent_count = tangents.as_ref().map_or(n, Vec::len);
-            ensure!(
-                normals.len() == n && uvs.len() == n && tangent_count == n,
-                "attributes of different lengths"
-            );
-            ensure!(
-                reader.read_joints(2).is_none(),
-                "more than 8 bones weigh a vertex"
-            );
-            let mut skins = vec![Vec::new(); n];
-            for set in 0..2 {
-                let (Some(js), Some(ws)) = (reader.read_joints(set), reader.read_weights(set))
-                else {
-                    continue;
-                };
-                for ((skin, j), w) in skins.iter_mut().zip(js.into_u16()).zip(ws.into_f32()) {
-                    for (j, w) in j.into_iter().zip(w) {
-                        if w > 0.0 {
-                            let bone = joints
-                                .get(j as usize)
-                                .with_context(|| format!("joint {j} past the skin"))?;
-                            skin.push((bone.clone(), w));
-                        }
-                    }
-                }
-            }
-            for i in 0..n {
-                let normal = normals[i];
-                let tangent = tangents.as_ref().map_or_else(|| across(normal), |t| t[i]);
-                let sign = if tangent[3] < 0.0 { -1.0 } else { 1.0 };
-                lod.vertices.push(SkinnedVertex {
-                    position: positions[i],
-                    uv: uvs[i],
-                    normal: ounce_formats::pack([normal[0], normal[1], normal[2], normal_w]),
-                    tangent: ounce_formats::pack([tangent[0], tangent[1], tangent[2], sign]),
-                    skin: std::mem::take(&mut skins[i]),
-                });
-            }
-            let indices: Vec<u32> = match reader.read_indices() {
-                Some(r) => r.into_u32().collect(),
-                None => (0..n as u32).collect(),
-            };
-            for i in indices {
-                ensure!((i as usize) < n, "an index past the vertices");
-                lod.indices.push((first + i as usize) as u16);
-            }
-        }
-        ensure!(!lod.vertices.is_empty(), "no vertices");
-        Ok(lod)
-    }
-}
-
-/// Whether a node that `holds` the mesh, `node` or one under it, is moved:
-/// by its own transform or by one above it (`above`).
-fn moves(node: &gltf::Node, above: bool, holds: &dyn Fn(&gltf::Node) -> bool) -> bool {
-    let moved = above || !still(node);
-    (moved && holds(node)) || node.children().any(|n| moves(&n, moved, holds))
-}
-
-/// Whether `node` leaves its mesh where the vertices put it.
-fn still(node: &gltf::Node) -> bool {
-    let matrix = node.transform().matrix();
-    let same = |(c, r): (usize, usize)| (matrix[c][r] - f32::from(c == r)).abs() < 1e-5;
-    (0..4).all(|c| (0..4).all(|r| same((c, r))))
-}
-
 /// Refuses a map that names one `kind` twice: only the last would show.
 fn once<'a>(kind: &str, names: impl Iterator<Item = &'a str>) -> Result<()> {
     let mut seen = HashSet::new();
@@ -460,23 +313,11 @@ fn once<'a>(kind: &str, names: impl Iterator<Item = &'a str>) -> Result<()> {
     Ok(())
 }
 
-/// A tangent across `normal`, for a mesh that carries none.
-fn across(normal: [f32; 3]) -> [f32; 4] {
-    let [x, y, z] = normal;
-    // Crossed with whichever axis the normal leans from least.
-    let (tx, ty, tz) = if y.abs() < 0.9 {
-        (z, 0.0, -x)
-    } else {
-        (0.0, -z, y)
-    };
-    let len = (tx * tx + ty * ty + tz * tz).sqrt().max(1e-6);
-    [tx / len, ty / len, tz / len, 1.0]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::known::actor;
+    use ounce_formats::SkinnedVertex;
     use serde_json::{Value, json};
 
     /// A folder of its own for one test, emptied.
@@ -493,11 +334,10 @@ mod tests {
 
     /// The Guay exported into `dir` as `Fake.gltf`, its JSON passed through
     /// `edit` first, and its model.
-    fn exported(romfs: &Romfs, dir: &Path, edit: impl FnOnce(&mut Value, &mut Vec<u8>)) -> Vec<u8> {
+    fn exported(romfs: &Romfs, dir: &Path, edit: impl FnOnce(&mut Value)) -> Vec<u8> {
         let data = romfs.read(&base()).unwrap();
-        let (mut doc, mut bin, _) = super::super::gltf(&data, "Fake.bin", |_| None).unwrap();
-        edit(&mut doc, &mut bin);
-        doc["buffers"][0]["byteLength"] = json!(bin.len());
+        let (mut doc, bin, _) = super::super::gltf(&data, "Fake.bin", |_| None).unwrap();
+        edit(&mut doc);
         std::fs::write(dir.join("Fake.bin"), bin).unwrap();
         std::fs::write(dir.join("Fake.gltf"), serde_json::to_vec(&doc).unwrap()).unwrap();
         data
@@ -533,7 +373,7 @@ mod tests {
             return;
         };
         let dir = scratch("identity");
-        let data = exported(&romfs, &dir, |_, _| {});
+        let data = exported(&romfs, &dir, |_| {});
         let shapes = ounce_formats::shapes_of(&data).unwrap();
         let names: Vec<(&str, &str)> = shapes.iter().map(|s| (&*s.name, &*s.name)).collect();
         let done = run(&romfs, &dir, &meshes(&names)).unwrap();
@@ -606,7 +446,7 @@ mod tests {
             return;
         };
         let dir = scratch("twice");
-        let data = exported(&romfs, &dir, |_, _| {});
+        let data = exported(&romfs, &dir, |_| {});
         let first = ounce_formats::shapes_of(&data).unwrap()[0].name.clone();
         let mesh = meshes(&[(&first, &first)]);
         let twice = run(&romfs, &dir, &mesh.repeat(2)).unwrap_err();
@@ -617,28 +457,13 @@ mod tests {
         assert!(twice.to_string().contains("Fake_New"), "{twice:#}");
     }
 
-    /// A glTF names its buffer as a URL does, a space as `%20`.
-    #[test]
-    fn a_buffer_with_a_space_in_its_name_is_found() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = scratch("spaced");
-        let data = exported(&romfs, &dir, |doc, _| {
-            doc["buffers"][0]["uri"] = json!("My%20Fake.bin");
-        });
-        std::fs::rename(dir.join("Fake.bin"), dir.join("My Fake.bin")).unwrap();
-        let first = ounce_formats::shapes_of(&data).unwrap()[0].name.clone();
-        run(&romfs, &dir, &meshes(&[(&first, &first)])).unwrap();
-    }
-
     #[test]
     fn a_shape_the_map_leaves_out_is_hidden() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let dir = scratch("hidden");
-        let data = exported(&romfs, &dir, |_, _| {});
+        let data = exported(&romfs, &dir, |_| {});
         let shapes = ounce_formats::shapes_of(&data).unwrap();
         let first = &*shapes[0].name;
         let done = run(&romfs, &dir, &meshes(&[(first, first)])).unwrap();
@@ -660,7 +485,7 @@ mod tests {
             return;
         };
         let dir = scratch("textures");
-        let data = exported(&romfs, &dir, |_, _| {});
+        let data = exported(&romfs, &dir, |_| {});
         let shapes = ounce_formats::shapes_of(&data).unwrap();
         let materials = ounce_formats::materials(&data).unwrap();
         // A shape whose albedo and roughness maps both have files.
@@ -718,7 +543,7 @@ mod tests {
             return;
         };
         let dir = scratch("refused");
-        let data = exported(&romfs, &dir, |_, _| {});
+        let data = exported(&romfs, &dir, |_| {});
         let shapes = ounce_formats::shapes_of(&data).unwrap();
         let (skinned, rigid_free) = (
             &*shapes.iter().find(|s| s.skin > 1).unwrap().name,
@@ -750,96 +575,17 @@ mod tests {
         assert!(error(&texture(&same_length)).contains("resize it to"));
 
         // Bones the skeleton doesn't have.
-        exported(&romfs, &dir, |doc, _| {
+        exported(&romfs, &dir, |doc| {
             for joint in doc["skins"][0]["joints"].clone().as_array().unwrap() {
                 let j = joint.as_u64().unwrap() as usize;
                 doc["nodes"][j]["name"] = json!(format!("Fake_Bone{j}"));
             }
         });
-        assert!(error(&meshes(&[(skinned, skinned)])).contains("no bone Fake_Bone"));
-
-        // A third set of joints: more than eight bones on a vertex.
-        let index = |doc: &Value| {
-            doc["meshes"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .position(|m| m["name"] == skinned)
-                .unwrap()
-        };
-        exported(&romfs, &dir, |doc, _| {
-            let i = index(doc);
-            let joints = doc["meshes"][i]["primitives"][0]["attributes"]["JOINTS_0"].clone();
-            doc["meshes"][i]["primitives"][0]["attributes"]["JOINTS_2"] = joints;
-        });
-        assert!(error(&meshes(&[(skinned, skinned)])).contains("more than 8 bones"));
-
-        // 70,000 vertices, past what u16 indices count.
-        exported(&romfs, &dir, |doc, bin| {
-            let i = index(doc);
-            let count = 70_000;
-            let at = bin.len();
-            bin.extend(std::iter::repeat_n(0u8, 12 * count));
-            let views = doc["bufferViews"].as_array_mut().unwrap();
-            views.push(json!({ "buffer": 0, "byteOffset": at, "byteLength": 12 * count }));
-            let view = views.len() - 1;
-            let accessors = doc["accessors"].as_array_mut().unwrap();
-            accessors.push(json!({
-                "bufferView": view, "componentType": 5126, "count": count, "type": "VEC3",
-                "min": [0.0, 0.0, 0.0], "max": [0.0, 0.0, 0.0],
-            }));
-            let position = accessors.len() - 1;
-            doc["meshes"][i]["primitives"][0] = json!({ "attributes": { "POSITION": position } });
-        });
         let refused = error(&meshes(&[(skinned, skinned)]));
         assert!(
-            refused.contains("more than 65,536 vertices") && refused.contains(skinned),
+            refused.contains("no bone Fake_Bone") && refused.contains(skinned),
             "{refused}"
         );
-    }
-
-    /// A mesh without normals or UVs, or moved by its node with no skin
-    /// to place it, would import looking wrong: it's refused.
-    #[test]
-    fn a_mesh_that_would_import_wrong_is_refused() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = scratch("wrong");
-        let data = exported(&romfs, &dir, |_, _| {});
-        let shapes = ounce_formats::shapes_of(&data).unwrap();
-        let name = &*shapes[0].name;
-        let error = |edit: &dyn Fn(&mut Value, usize)| {
-            exported(&romfs, &dir, |doc, _| {
-                let meshes = doc["meshes"].as_array().unwrap();
-                let i = meshes.iter().position(|m| m["name"] == name).unwrap();
-                edit(doc, i);
-            });
-            format!(
-                "{:#}",
-                run(&romfs, &dir, &meshes(&[(name, name)])).unwrap_err()
-            )
-        };
-        for (attribute, said) in [("NORMAL", "no normals"), ("TEXCOORD_0", "no UVs")] {
-            let refused = error(&|doc, i| {
-                let attributes = &mut doc["meshes"][i]["primitives"][0]["attributes"];
-                attributes.as_object_mut().unwrap().remove(attribute);
-            });
-            assert!(refused.contains(said), "{refused}");
-        }
-        for by_parent in [false, true] {
-            let refused = error(&|doc, i| {
-                let nodes = doc["nodes"].as_array_mut().unwrap();
-                let at = nodes.iter().position(|n| n["mesh"] == i).unwrap();
-                nodes[at].as_object_mut().unwrap().remove("skin");
-                let up = json!([0.0, 1.0, 0.0]);
-                match by_parent {
-                    true => nodes.push(json!({"translation": up, "children": [at]})),
-                    false => nodes[at]["translation"] = up,
-                }
-            });
-            assert!(refused.contains("apply its transform"), "{refused}");
-        }
     }
 
     #[test]
@@ -887,15 +633,5 @@ mod tests {
         assert_eq!(flat(kind_of("Fake_Body_AO"), &map), [255; 4]);
         assert_eq!(flat(kind_of("Fake_Body_Mtl"), &map), [0, 0, 0, 255]);
         assert_eq!(flat(kind_of("Fake_Body_Rgh"), &map), [20, 200, 0, 255]);
-    }
-
-    #[test]
-    fn a_tangent_across_lies_flat_to_its_normal() {
-        for n in [[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, -1.0]] {
-            let t = across(n);
-            let dot: f32 = (0..3).map(|k| n[k] * t[k]).sum();
-            let len: f32 = (0..3).map(|k| t[k] * t[k]).sum::<f32>().sqrt();
-            assert!(dot.abs() < 1e-6 && (len - 1.0).abs() < 1e-6, "{n:?} {t:?}");
-        }
     }
 }
