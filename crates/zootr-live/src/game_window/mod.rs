@@ -8,10 +8,14 @@ use serde::{Deserialize, Serialize};
 use zootr_services::config::Target;
 
 #[cfg(target_os = "linux")]
+mod gamescope;
+#[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod mac;
 
+#[cfg(target_os = "linux")]
+pub use gamescope::overlay_display;
 #[cfg(target_os = "linux")]
 use linux as imp;
 #[cfg(target_os = "linux")]
