@@ -31,7 +31,7 @@ hash = 11368028582977069031
 needs = "break-grass and child and climb"
 why = "straight behind the Compass Chest: through the crawlway its grass hides, which fits a child only, then up the vines"
 evidence = [
-    "the maintainer, 2026-12-25: the chest is not really on the side, it's directly behind the compass chest; it needs break-grass and child since it's a crawlspace, and a climb back there",
+    "the maintainer, 2026-12-25: the chest is not really on the side, it's directly behind the compass chest; it needs break-grass and child since it's a crawlspace, and she thinks it also needs a climb back there, which the ivy in the game data bears out",
     "playtest 2026-12-25, the maintainer: crossed the room with jumping shuffled and no feather, running across the platforms the floor switch raises; the compass room needs no jump",
     "game data: Fld Obj Air Wall Crawl Hole 2026751399357039203 (-53.2, 120.3, 0.0) and 10734584211935054473 (-57.4, 120.3, 0.0) behind the Compass Chest (-48.3, 120.4, 0.0), then Land Ivy Climbable A 01 9102553902384042215 (-62.0, 122.6, 0.1) up to the chest at -65.2, 125.6, 0.0",
     "guides (raw/ign/deku-tree.md:107, raw/game8/deku-tree.md:107): cut the grass behind the chest to reveal a small tunnel, crawl through and climb the vines to the chest",
@@ -44,5 +44,5 @@ why = "in the alcove off the risen platforms, 0.8 m from the floor: any damage k
 evidence = [
     "playtest 2026-11-24, the maintainer: any damage kills it",
     "playtest 2026-12-25, the maintainer: crossed the room with jumping shuffled and no feather, running across the platforms the floor switch raises; the compass room needs no jump",
-    "guides (raw/game8/deku-tree.md:121, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): step on the switch to raise the platforms, then cross to the Skulltula's alcove on the left",
+    "guides (raw/game8/deku-tree.md:121, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): step on the switch to raise the platforms, then jump to the left to the Skulltula's alcove, a jump her play does without",
 ]

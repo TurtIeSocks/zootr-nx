@@ -15,6 +15,6 @@ via = "walk"
 why = "walk, 1 edges; Switch Shutter A 01 2271429267365535837 shut until flag #d2f46f66; Switch Shutter A 02 7338135400039561278 shut until flag #d2f46f66; Switch Shutter A 02 8293133627293221405 shut until flag #d2f46f66"
 evidence = [
     "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
-    "the baseline sheet (research/baseline/deku-tree.md), closed with the maintainer 2026-12-25: Queen Gohma's fight is asked on her door, so her room's grass and heart ask it too, and her soul only on what beating her gives",
+    "the baseline sheet (research/baseline/deku-tree.md): Queen Gohma's fight is asked on her door, so her room's grass and heart ask it too. Her soul is asked only on what beating her gives, a reading of abilities.toml that isn't checked in game",
     "guides (raw/ign/deku-tree.md:189-193, raw/game8/deku-tree.md:225-243): beat the three scrubs in order and the door to the boss opens",
 ]

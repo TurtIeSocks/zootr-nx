@@ -100,10 +100,10 @@ via = "drop"
 why = "through the web in the lobby floor, once fire or a fall from 3F past its Skulltula breaks it, into the basement's water or, with a jump, onto its dry floor. Dungeon Shortcuts takes the web out"
 evidence = [
     "playtest 2026-12-25, the maintainer: a fall from 3F breaks the web and lands Link in the water, a backflip from 1F then lands dry, and the web never comes back, even after leaving the tree",
-    "the maintainer, 2026-12-25: aiming Link's fall at the patch of ground makes the basement with no swim, so it asks (fire or (3F and kill-skulltula)) and (swim or jump)",
+    "playtest 2026-12-25, the maintainer: positioned just right, Link makes B1 without swim, by aiming his velocity at the patch of ground, so it asks (fire or (3F and kill-skulltula)) and (swim or jump)",
     "guides (raw/ign/deku-tree.md:132): defeat one more Skulltula along the narrow walkway to reach the very top, then leap onto the webbing, which gives way",
     "the maintainer, 2026-12-25: the ivy is only for getting Link back up to the lobby, it plays no part in getting down",
     "game data: Inside The Deku Tree Spider Web A 01 278772661473487189 at -0.1, 99.8, 0.0, radius 5 m; its web parameters break it to a fall of 18.8 m or more, and its material burns",
     "issue #1421: falling from the ledge the ivy reaches, or higher, breaks the web, where explosives don't",
-    "the maintainer, 2026-12-02: the basement is reached through water, so its checks need swim since the Bronze Scale setting",
+    "the maintainer, 2026-12-02: the basement is reached through water, so its checks need swim since the Bronze Scale setting. Her play of 2026-12-25 adds the dry landing a jump reaches",
 ]
