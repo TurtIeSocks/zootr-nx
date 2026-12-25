@@ -33,7 +33,6 @@ let refused: string | null = null;
 /** Why nothing shows beside the game, or null where it can. */
 let beside: string | null = null;
 /** Whether the page shows over the game without its window. */
-let staged = false;
 /** The mode the window needs another kind of window for, if any. */
 let reopenFor: string | null = null;
 
@@ -44,7 +43,7 @@ const popOutShape = vi.fn((s: PopShape) => {
   const reopen = s.mode === reopenFor;
   return Promise.resolve({
     status: "ok",
-    data: { reopen, game: reopen ? null : game, on: putOn, staged },
+    data: { reopen, game: reopen ? null : game, on: putOn },
   });
 });
 const popOutTyping = vi.fn((_: boolean) =>
@@ -179,7 +178,6 @@ afterEach(() => {
   putOn = spot = null;
   refused = null;
   beside = null;
-  staged = false;
   reopenFor = null;
   vi.clearAllMocks();
 });
@@ -570,8 +568,7 @@ test("where one window shows at a time, only Window and Overlay can be picked", 
   expect(shownItem("Overlay on the game").enabled).toBe(true);
 });
 
-test("a page that shows over the game without its window leaves it hidden", async () => {
-  staged = true;
+test("an overlay leaves showing itself to the app", async () => {
   putOn = { x: 0, y: 0, width: 0.5, height: 0.5, snap_x: null, snap_y: null };
   useUi.setPath("pop.mode", "overlay");
   show();

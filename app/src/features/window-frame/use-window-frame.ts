@@ -83,8 +83,10 @@ export function useWindowFrame(fits: boolean) {
           staysHidden = true;
           return;
         }
-        // In game mode the page shows over the game without its window.
-        staysHidden = r.data.staged;
+        // The watch shows an overlay once it's over the game. Shown here,
+        // it took the game's focus on Windows, and stayed up if the watch
+        // had just hidden it.
+        staysHidden = mode === "overlay";
         if (live) {
           useGameFrame.setPath("frame", r.data.game);
           if (r.data.on) useUi.setPath("pop.on", r.data.on);
@@ -92,7 +94,7 @@ export function useWindowFrame(fits: boolean) {
       })
       .catch((e) => console.error(`Couldn't shape the window: ${message(e)}`))
       // It shows whatever the shaping did or didn't do, so it's never a
-      // window you can't see, unless the page shows somewhere else.
+      // window you can't see, unless it's an overlay.
       .finally(() => {
         if (first && !staysHidden) void win.show();
       });

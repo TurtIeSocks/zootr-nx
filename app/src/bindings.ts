@@ -3496,11 +3496,6 @@ export type Shaped = {
 	 *  page keeps it.
 	 */
 	on: OnGame | null,
-	/**
-	 *  The page shows without its window, which must stay hidden: an
-	 *  overlay in game mode, where a second window would replace the game.
-	 */
-	staged: boolean,
 };
 
 /**  What a share code builds with, read without building it. */
