@@ -46,116 +46,215 @@ const ENDPOINT_MODE: usize = 13;
 const ENDPOINT_MODE_BITS: usize = 4;
 const HEADER: usize = ENDPOINT_MODE + ENDPOINT_MODE_BITS;
 
+/// The most texels along a block's side, and in a block.
+const MOST_SIDE: usize = 12;
+const MOST_TEXELS: usize = MOST_SIDE * MOST_SIDE;
+/// The most bits a block's weights take, so the most points a grid of
+/// one-bit weights has.
+const MOST_WEIGHT_BITS: usize = 96;
+/// The weight that gives a texel the second color whole.
+const WHOLE: u32 = 64;
+
 /// The ASTC block closest to `texels` (row-major, `w` by `h`): one color,
 /// or two on whichever weight grid that fits decodes nearest.
 pub fn astc(texels: &[Rgba], w: usize, h: usize) -> [u8; 16] {
-    let solid = astc_solid(average(texels));
-    let mut nearest = (u64::MAX, solid);
-    for block in two_color(texels, w, h).chain([solid]) {
-        let error = error(&block, texels, w, h);
+    let average = average(texels);
+    let two = TwoColors::of(texels);
+    let mut nearest = (u32::MAX, astc_solid(average));
+    for grid in two.grids(w, h) {
+        let decoded = grid.weights(w, h);
+        let decoded = decoded[..w * h].iter().map(|&at| two.colors[at as usize]);
+        let error = error(texels, decoded);
         // The first of the nearest wins.
         if error < nearest.0 {
-            nearest = (error, block);
+            nearest = (error, two.block(&grid));
         }
         // Nothing decodes nearer than exactly: the grids left aren't tried.
         if error == 0 {
-            break;
+            return nearest.1;
         }
     }
-    nearest.1
-}
-
-/// The most texels a block holds, 12 by 12.
-const MOST_TEXELS: usize = 144;
-
-/// The summed squared difference between `block` decoded and `texels`, or
-/// the most there is when it doesn't decode.
-fn error(block: &[u8; 16], texels: &[Rgba], w: usize, h: usize) -> u64 {
-    let mut px = [0u32; MOST_TEXELS];
-    let px = &mut px[..w * h];
-    if texture2ddecoder::decode_astc(block, w, h, w, h, px).is_err() {
-        return u64::MAX;
+    match error(texels, std::iter::repeat(average)) < nearest.0 {
+        true => astc_solid(average),
+        false => nearest.1,
     }
-    px.iter()
-        .zip(texels)
-        .map(|(&p, t)| {
-            from_packed(p)
-                .iter()
-                .zip(t)
-                .map(|(x, y)| (x.abs_diff(*y) as u64).pow(2))
-                .sum::<u64>()
-        })
-        .sum()
 }
 
-/// `w` by `h` texels between two colors, on each weight grid with room.
-fn two_color(texels: &[Rgba], w: usize, h: usize) -> impl Iterator<Item = [u8; 16]> + '_ {
-    let grey = texels.iter().all(|t| t[0] == t[1] && t[1] == t[2]);
-    let opaque = texels.iter().all(|t| t[3] == 255);
-    // The endpoint values in the order the mode stores them, the colors
-    // they decode to, and the channels that place a texel between them.
-    let (mode, values, e0, e1, channels): (u32, Vec<u8>, Rgba, Rgba, &[usize]) =
-        match (grey, opaque) {
-            (true, _) => {
-                let (a, b) = ends(texels, &[0, 3]);
-                (LUMINANCE_ALPHA, vec![a[0], b[0], a[3], b[3]], a, b, &[0, 3])
-            }
-            (false, true) => {
-                let rgb = &[0, 1, 2];
-                let (mut a, mut b) = ends(texels, rgb);
-                if sum(b, rgb) < sum(a, rgb) {
-                    // The decoder swaps (and blends) endpoints in that order.
-                    std::mem::swap(&mut a, &mut b);
+/// The summed squared difference between `texels` and what they decode to.
+fn error(texels: &[Rgba], decoded: impl Iterator<Item = Rgba>) -> u32 {
+    let mut out = 0;
+    for (t, d) in texels.iter().zip(decoded) {
+        for (x, y) in t.iter().zip(d) {
+            out += (x.abs_diff(y) as u32).pow(2);
+        }
+    }
+    out
+}
+
+/// Two colors a block's texels lie between, whichever weight grid places
+/// them.
+struct TwoColors {
+    /// The endpoint mode, and the values it stores.
+    mode: u32,
+    values: Vec<u8>,
+    /// The color each weight decodes to, the first color at 0.
+    colors: [Rgba; WHOLE as usize + 1],
+    /// Where each texel falls from the first color (0) to the second (1).
+    along: [f32; MOST_TEXELS],
+}
+
+impl TwoColors {
+    /// The two of `texels` farthest apart, as a mode stores them.
+    fn of(texels: &[Rgba]) -> Self {
+        let grey = texels.iter().all(|t| t[0] == t[1] && t[1] == t[2]);
+        let opaque = texels.iter().all(|t| t[3] == 255);
+        // The endpoint values in the order the mode stores them, the colors
+        // they decode to, and the channels that place a texel between them.
+        let (mode, values, e0, e1, channels): (u32, Vec<u8>, Rgba, Rgba, &[usize]) =
+            match (grey, opaque) {
+                (true, _) => {
+                    let (a, b) = ends(texels, &[0, 3]);
+                    (LUMINANCE_ALPHA, vec![a[0], b[0], a[3], b[3]], a, b, &[0, 3])
                 }
-                let values = vec![a[0], b[0], a[1], b[1], a[2], b[2]];
-                (RGB, values, a, b, rgb)
-            }
-            (false, false) => {
-                let (mut lo, mut hi) = ends(texels, &[0, 1, 2, 3]);
-                if sum(hi, &[0, 1, 2]) < sum(lo, &[0, 1, 2]) {
-                    std::mem::swap(&mut lo, &mut hi);
-                }
-                let bright = sum(hi, &[0, 1, 2]).max(1);
-                let scale = (256 * sum(lo, &[0, 1, 2]) / bright).min(255) as u8;
-                let dim = |c: u8| ((c as u32 * scale as u32) >> 8) as u8;
-                let e0 = [dim(hi[0]), dim(hi[1]), dim(hi[2]), lo[3]];
-                let values = vec![hi[0], hi[1], hi[2], scale, lo[3], hi[3]];
-                (RGB_SCALE_ALPHA, values, e0, hi, &[0, 1, 2, 3])
-            }
-        };
-    // A grid smaller than the block is blended across it by the decoder.
-    let grids = std::iter::once((w, h)).chain((2..w.min(h)).rev().map(|k| (k, k)));
-    let endpoint_bits = 8 * values.len();
-    grids
-        .flat_map(|(gw, gh)| [3usize, 2, 1].map(|b| (gw, gh, b)))
-        .filter(move |&(gw, gh, b)| {
-            let n = gw * gh * b;
-            HEADER + n + endpoint_bits <= 128 && (24..=96).contains(&n)
-        })
-        .filter_map(move |(gw, gh, bits)| {
-            let mode_bits = block_mode(gw, gh, bits)?;
-            let levels = (1u32 << bits) - 1;
-            // Each grid point takes the texel nearest it.
-            let at =
-                |j: usize, grid: usize, size: usize| (j * (size - 1) + (grid - 1) / 2) / (grid - 1);
-            let mut block = Bits::default();
-            block.put(BLOCK_MODE, BLOCK_MODE_BITS, mode_bits as u128);
-            block.put(ENDPOINT_MODE, ENDPOINT_MODE_BITS, mode as u128);
-            for (i, v) in values.iter().enumerate() {
-                block.put(HEADER + 8 * i, 8, *v as u128);
-            }
-            let points = (0..gh).flat_map(|j| (0..gw).map(move |i| (i, j)));
-            for (n, (i, j)) in points.enumerate() {
-                let t = texels[at(j, gh, h) * w + at(i, gw, w)];
-                let weight = (project(t, e0, e1, channels) * levels as f32).round() as u32;
-                for b in 0..bits {
-                    if weight >> b & 1 == 1 {
-                        block.put(127 - (n * bits + b), 1, 1);
+                (false, true) => {
+                    let rgb = &[0, 1, 2];
+                    let (mut a, mut b) = ends(texels, rgb);
+                    if sum(b, rgb) < sum(a, rgb) {
+                        // The decoder swaps (and blends) endpoints in that order.
+                        std::mem::swap(&mut a, &mut b);
                     }
+                    let values = vec![a[0], b[0], a[1], b[1], a[2], b[2]];
+                    (RGB, values, a, b, rgb)
                 }
+                (false, false) => {
+                    let (mut lo, mut hi) = ends(texels, &[0, 1, 2, 3]);
+                    if sum(hi, &[0, 1, 2]) < sum(lo, &[0, 1, 2]) {
+                        std::mem::swap(&mut lo, &mut hi);
+                    }
+                    let bright = sum(hi, &[0, 1, 2]).max(1);
+                    let scale = (256 * sum(lo, &[0, 1, 2]) / bright).min(255) as u8;
+                    let dim = |c: u8| ((c as u32 * scale as u32) >> 8) as u8;
+                    let e0 = [dim(hi[0]), dim(hi[1]), dim(hi[2]), lo[3]];
+                    let values = vec![hi[0], hi[1], hi[2], scale, lo[3], hi[3]];
+                    (RGB_SCALE_ALPHA, values, e0, hi, &[0, 1, 2, 3])
+                }
+            };
+        Self {
+            mode,
+            values,
+            colors: blends(e0, e1),
+            along: project(texels, e0, e1, channels),
+        }
+    }
+
+    /// The texels of a `w` by `h` block on each weight grid with room.
+    fn grids(&self, w: usize, h: usize) -> impl Iterator<Item = Grid> + '_ {
+        // A grid smaller than the block is blended across it by the decoder.
+        let grids = std::iter::once((w, h)).chain((2..w.min(h)).rev().map(|k| (k, k)));
+        let room = 128 - HEADER - 8 * self.values.len();
+        grids
+            .flat_map(|(gw, gh)| [3usize, 2, 1].map(|b| (gw, gh, b)))
+            .filter(move |&(gw, gh, b)| {
+                let n = gw * gh * b;
+                n <= room && (24..=MOST_WEIGHT_BITS).contains(&n)
+            })
+            .filter_map(move |(gw, gh, bits)| {
+                let mode = block_mode(gw, gh, bits)?;
+                let most = ((1u32 << bits) - 1) as f32;
+                // Each grid point takes the texel nearest it.
+                let at = |j: usize, grid: usize, size: usize| {
+                    (j * (size - 1) + (grid - 1) / 2) / (grid - 1)
+                };
+                let mut levels = [0; MOST_WEIGHT_BITS];
+                for (n, level) in levels[..gw * gh].iter_mut().enumerate() {
+                    let texel = at(n / gw, gh, h) * w + at(n % gw, gw, w);
+                    *level = (self.along[texel] * most).round() as u8;
+                }
+                Some(Grid {
+                    w: gw,
+                    h: gh,
+                    bits,
+                    mode,
+                    levels,
+                })
+            })
+    }
+
+    /// The block with these colors and `grid`'s weights.
+    fn block(&self, grid: &Grid) -> [u8; 16] {
+        let mut block = Bits::default();
+        block.put(BLOCK_MODE, BLOCK_MODE_BITS, grid.mode as u128);
+        block.put(ENDPOINT_MODE, ENDPOINT_MODE_BITS, self.mode as u128);
+        for (i, v) in self.values.iter().enumerate() {
+            block.put(HEADER + 8 * i, 8, *v as u128);
+        }
+        // The weights run down from the last bit, each back to front.
+        for (n, level) in grid.levels[..grid.w * grid.h].iter().enumerate() {
+            for b in 0..grid.bits {
+                block.put(127 - (n * grid.bits + b), 1, (level >> b) as u128);
             }
-            Some(block.0.to_le_bytes())
+        }
+        block.0.to_le_bytes()
+    }
+}
+
+/// The color each weight blends from `e0` to `e1`, as the decoder works it
+/// out: at 16 bits, then rounded back to eight.
+fn blends(e0: Rgba, e1: Rgba) -> [Rgba; WHOLE as usize + 1] {
+    let [e0, e1] = [e0, e1].map(|e| e.map(|v| v as u32 * 257));
+    std::array::from_fn(|weight| {
+        let weight = weight as u32;
+        std::array::from_fn(|c| {
+            let wide = (e0[c] * (WHOLE - weight) + e1[c] * weight + WHOLE / 2) / WHOLE;
+            ((wide * 255 + 0x8000) >> 16) as u8
         })
+    })
+}
+
+/// A block's weight grid, each point at one of `2^bits` levels.
+struct Grid {
+    w: usize,
+    h: usize,
+    bits: usize,
+    /// The block mode that names it.
+    mode: u32,
+    levels: [u8; MOST_WEIGHT_BITS],
+}
+
+impl Grid {
+    /// Each texel's weight in a `w` by `h` block, as the decoder blends the
+    /// grid across it.
+    fn weights(&self, w: usize, h: usize) -> [u8; MOST_TEXELS] {
+        // The levels spread over 0 to 64. A point past the last row or
+        // column is only ever blended in at nothing.
+        let spread = 63 / ((1u8 << self.bits) - 1);
+        let points = self.levels.map(|level| {
+            let weight = level * spread;
+            (weight + (weight > 32) as u8) as u32
+        });
+        let point = |x: usize, y: usize| points.get(y * self.w + x).copied().unwrap_or(0);
+        // Where each texel of a row of `size` falls on `points`, in 16ths.
+        let along = |size: usize, points: usize| {
+            let step = (1024 + size / 2) / (size - 1);
+            std::array::from_fn::<_, MOST_SIDE, _>(|i| {
+                let at = (step * i * (points - 1) + 32) >> 6;
+                (at >> 4, (at & 0xf) as u32)
+            })
+        };
+        let (across, down) = (along(w, self.w), along(h, self.h));
+        let mut out = [0; MOST_TEXELS];
+        for (row, &(y, low)) in out.chunks_exact_mut(w).zip(&down[..h]) {
+            for (weight, &(x, right)) in row.iter_mut().zip(&across[..w]) {
+                let both = (right * low + 8) >> 4;
+                let blended = point(x, y) * (16 + both - right - low)
+                    + point(x + 1, y) * (right - both)
+                    + point(x, y + 1) * (low - both)
+                    + point(x + 1, y + 1) * both;
+                *weight = ((blended + 8) >> 4) as u8;
+            }
+        }
+        out
+    }
 }
 
 /// The 11 bits naming a `w` by `h` weight grid of `bits` per weight, in the
@@ -184,65 +283,67 @@ fn block_mode(w: usize, h: usize, bits: usize) -> Option<u32> {
 
 /// The two texels farthest apart along the block's main axis of change.
 fn ends(texels: &[Rgba], channels: &[usize]) -> (Rgba, Rgba) {
-    let n = texels.len() as f32;
-    let k = channels.len();
-    let mut mean = [0.0; 4];
-    for (m, &c) in mean.iter_mut().zip(channels) {
-        *m = texels.iter().map(|t| t[c] as f32).sum::<f32>() / n;
+    let mut total = [0; 4];
+    for t in texels {
+        for (sum, v) in total.iter_mut().zip(t) {
+            *sum += *v as u32;
+        }
     }
-    let mean = &mean[..k];
-    let centred: Vec<Picked> = (texels.iter())
-        .map(|t| picked(channels, |i, c| t[c] as f32 - mean[i]))
-        .collect();
+    let mean = total.map(|sum| sum as f32 / texels.len() as f32);
+    let mut centred = [Picked::default(); MOST_TEXELS];
+    let centred = &mut centred[..texels.len()];
+    for (d, t) in centred.iter_mut().zip(texels) {
+        *d = picked(channels, |c| t[c] as f32 - mean[c]);
+    }
     // Power iteration on the covariance, from the farthest texel.
     let far = (centred.iter())
-        .max_by(|a, b| norm_sq(&a[..k]).total_cmp(&norm_sq(&b[..k])))
+        .max_by(|a, b| norm_sq(a).total_cmp(&norm_sq(b)))
         .copied()
         .unwrap_or_default();
     let mut axis = far;
     for _ in 0..4 {
-        let mut next = [0.0; 4];
-        for d in &centred {
-            let along = dot(&d[..k], &axis[..k]);
-            for (n, v) in next[..k].iter_mut().zip(&d[..k]) {
+        let mut next = Picked::default();
+        for d in centred.iter() {
+            let along = dot(d, &axis);
+            for (n, v) in next.iter_mut().zip(d) {
                 *n += along * v;
             }
         }
-        if norm_sq(&next[..k]) == 0.0 {
+        if norm_sq(&next) == 0.0 {
             break;
         }
         axis = next;
     }
-    let along: Vec<f32> = centred.iter().map(|d| dot(&d[..k], &axis[..k])).collect();
-    let by_along = |a: &(&Rgba, &f32), b: &(&Rgba, &f32)| a.1.total_cmp(b.1);
-    let lo = texels.iter().zip(&along).min_by(by_along);
-    let hi = texels.iter().zip(&along).max_by(by_along);
+    let along = || (texels.iter()).zip(centred.iter().map(|d| dot(d, &axis)));
+    let lo = along().min_by(|a, b| a.1.total_cmp(&b.1));
+    let hi = along().max_by(|a, b| a.1.total_cmp(&b.1));
     (*lo.expect("a texel").0, *hi.expect("a texel").0)
 }
 
-/// Up to four channels' values, the rest zero: a block's channels without
-/// a heap allocation per texel.
+/// A value a channel, zero for a channel not asked about.
 type Picked = [f32; 4];
 
-/// `value(i, channel)` for each of `channels`.
-fn picked(channels: &[usize], value: impl Fn(usize, usize) -> f32) -> Picked {
-    let mut out = [0.0; 4];
-    for (i, (o, &c)) in out.iter_mut().zip(channels).enumerate() {
-        *o = value(i, c);
+/// `value(channel)` for each of `channels`.
+fn picked(channels: &[usize], value: impl Fn(usize) -> f32) -> Picked {
+    let mut out = Picked::default();
+    for &c in channels {
+        out[c] = value(c);
     }
     out
 }
 
-/// Where `t` falls from `e0` (0) to `e1` (1).
-fn project(t: Rgba, e0: Rgba, e1: Rgba, channels: &[usize]) -> f32 {
-    let k = channels.len();
-    let d = picked(channels, |_, c| e1[c] as f32 - e0[c] as f32);
-    let p = picked(channels, |_, c| t[c] as f32 - e0[c] as f32);
-    let len = dot(&d[..k], &d[..k]);
-    match len {
-        0.0 => 0.0,
-        _ => (dot(&p[..k], &d[..k]) / len).clamp(0.0, 1.0),
+/// Where each of `texels` falls from `e0` (0) to `e1` (1).
+fn project(texels: &[Rgba], e0: Rgba, e1: Rgba, channels: &[usize]) -> [f32; MOST_TEXELS] {
+    let from_e0 = |t: Rgba| picked(channels, |c| t[c] as f32 - e0[c] as f32);
+    let d = from_e0(e1);
+    let len = norm_sq(&d);
+    let mut out = [0.0; MOST_TEXELS];
+    if len > 0.0 {
+        for (at, t) in out.iter_mut().zip(texels) {
+            *at = (dot(&from_e0(*t), &d) / len).clamp(0.0, 1.0);
+        }
     }
+    out
 }
 
 /// Each channel's mean, rounded.
@@ -255,11 +356,11 @@ fn sum(e: Rgba, channels: &[usize]) -> u32 {
     channels.iter().map(|&c| e[c] as u32).sum()
 }
 
-fn dot(a: &[f32], b: &[f32]) -> f32 {
+fn dot(a: &Picked, b: &Picked) -> f32 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
-fn norm_sq(a: &[f32]) -> f32 {
+fn norm_sq(a: &Picked) -> f32 {
     dot(a, a)
 }
 
@@ -492,6 +593,53 @@ mod tests {
             .collect();
         let block = astc(&texels, 12, 12);
         assert!(worst(&decode(&block, 12, 12), &texels) <= 24);
+    }
+
+    /// `astc` picks a grid by the error it works out itself, so what it
+    /// works out has to be what the decoder draws.
+    #[test]
+    fn every_grid_decodes_as_its_error_was_worked_out() {
+        let mut state = 0x2545_f491_4f6c_dd1du64;
+        let mut any = move || {
+            state = (state.wrapping_mul(6364136223846793005)).wrapping_add(1442695040888963407);
+            (state >> 56) as u8
+        };
+        let mut modes = std::collections::BTreeSet::new();
+        for (w, h) in [
+            (4, 4),
+            (5, 5),
+            (6, 6),
+            (8, 5),
+            (8, 6),
+            (8, 8),
+            (10, 8),
+            (12, 12),
+        ] {
+            for kind in 0..3 {
+                let texels: Vec<Rgba> = (0..w * h)
+                    .map(|_| [any(), any(), any(), any()])
+                    .map(|[r, g, b, a]| match kind {
+                        0 => [r, r, r, a],
+                        1 => [r, g, b, 255],
+                        _ => [r, g, b, a],
+                    })
+                    .collect();
+                let two = TwoColors::of(&texels);
+                for grid in two.grids(w, h) {
+                    let weights = grid.weights(w, h);
+                    let drawn: Vec<Rgba> = (weights[..w * h].iter())
+                        .map(|&at| two.colors[at as usize])
+                        .collect();
+                    let (points, bits) = ((grid.w, grid.h), grid.bits);
+                    let decoded = decode(&two.block(&grid), w, h);
+                    assert_eq!(drawn, decoded, "{w} by {h}, {points:?} of {bits} bits");
+                    modes.insert((two.mode, bits));
+                }
+            }
+        }
+        let every = [LUMINANCE_ALPHA, RGB, RGB_SCALE_ALPHA];
+        let every = every.into_iter().flat_map(|m| [1, 2, 3].map(|b| (m, b)));
+        assert_eq!(modes, every.collect());
     }
 
     #[test]
