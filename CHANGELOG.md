@@ -3,6 +3,46 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.41.0] - 2026-12-25
+
+### Added
+
+- Draw zones on the dev map, or from the game's floor zones
+- A button clears the dev map of its zones, with an undo
+- Locked and switch doors on the dev map, each with a card
+- A build script makes the API, from the dump you name
+- The game's names are made from the dump
+- One crate for a project outside this one
+- A Game to ask
+- The Christmas lights' glow rides on the strings
+
+### Fixed
+
+- Call an item of ours by its name, not its id
+- A 1.0.0 seed takes the lights and Adult Jabu-Jabu
+- A check's card says all that logic asks for it
+- A room opens its card on the dev map with any layers on
+- A clear keeps the locks on the doors between rooms
+- Roll the doors again when a boss can't hold his reward
+- 52 checks of an Archipelago room can hold any item
+- Refuse a quest or step name that is no plain word
+- A shuffled Bombchu shelf no longer brings the cap back
+- A marked bush's pack holds its plain one's new param
+- Every thief's pack holds the first one's painted key
+- An ice trap leaves its item's own actor out of its pack
+- An edit of Link's files goes to each of his packs with them
+- The Business Scrub's nut keeps its bag too
+- The pause menu's Link and Dark Link know the lent clips too
+- A stepped item at every check has a BoolExp of its own
+
+### Faster
+
+- Every crate's tests hold the dev dump again
+- Search a lent archive's bytes once
+- Find a new vertex's nearest own one by its x
+- Ask what a ground layer turns into once a byte
+- A texture block's error is worked out, not decoded
+
 ## [0.40.0] - 2026-12-24
 
 ### Added

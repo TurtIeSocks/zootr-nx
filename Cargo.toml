@@ -5,7 +5,7 @@ exclude = ["examples/outside"]
 members = ["app/src-tauri", "crates/n64-audio", "crates/nup-format", "crates/oot-api", "crates/oot-dump", "crates/ounce-formats", "crates/ounce-romfs", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr-cli", "crates/zootr-devtools", "crates/zootr-game", "crates/zootr-hook", "crates/zootr-ids", "crates/zootr-logic", "crates/zootr-content", "crates/zootr-cosmetics", "crates/zootr-patch", "crates/zootr-edits", "crates/zootr-seed", "crates/zootr-ap", "crates/zootr-services", "crates/zootr-derive", "crates/zootr-live", "crates/zootr-mcp", "crates/zootr-raw"]
 
 [workspace.package]
-version = "0.40.0"
+version = "0.41.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 publish = false
