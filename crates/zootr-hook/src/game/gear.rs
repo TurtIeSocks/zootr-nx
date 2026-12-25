@@ -30,7 +30,7 @@ pub unsafe extern "C" fn gear_child(link: At<Actor>, slot: u32) -> bool {
     if through {
         return false;
     }
-    unsafe { OFFSETS.funcs.childhood.of(main())(link) }
+    super::returned(unsafe { OFFSETS.funcs.childhood.of(main())(link) })
 }
 
 /// The worn name of `gauntlets`, in the game's own code.
@@ -62,16 +62,9 @@ unsafe fn gauntlets(main: usize, table: &Table, asked: Option<&[u8]>) -> Option<
     }
 }
 
-/// What a creation call made on Link's equipment goes on with: where the
-/// actor's name is read from, and the creator.
-#[repr(C)]
-pub struct Created {
-    name: *const *const u8,
-    create: usize,
-}
-
 /// The equipment code hands an actor's name (`name`, read through) and its
-/// creation params to the game's creator. For a child's tunic in a seed
+/// creation params to the game's creator, which goes on with the name this
+/// answers. For a child's tunic in a seed
 /// with [`crate::CHILD_GEAR`], the name read is the seed's armor for him
 /// ([`crate::child_armor`]) instead, and for his gauntlets the pair he lifts
 /// as: every way the game puts armor on him (the menu, the equip refresh, a
@@ -81,10 +74,12 @@ pub struct Created {
 /// Only the game calls this, from a rewritten creation call, with `name`
 /// pointing at a name and `params` at its creation params.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gear_create(name: *const *const u8, params: At<CreateParams>) -> Created {
+pub unsafe extern "C" fn gear_create(
+    name: *const *const u8,
+    params: At<CreateParams>,
+) -> *const *const u8 {
     unsafe {
         let main = main();
-        let create = main + OFFSETS.funcs.make_actor as usize;
         let worn = core::ffi::CStr::from_ptr((*name).cast()).to_bytes();
         let renamed = bracelet::worn(main, worn).or_else(|| {
             let (_, table) = table()?;
@@ -105,14 +100,11 @@ pub unsafe extern "C" fn gear_create(name: *const *const u8, params: At<CreatePa
             }
         });
         let Some(renamed) = renamed else {
-            return Created { name, create };
+            return name;
         };
         let cell = &shared(main).gear_name;
         cell.store(renamed as usize, Relaxed);
-        Created {
-            name: cell.as_ptr().cast(),
-            create,
-        }
+        cell.as_ptr().cast()
     }
 }
 

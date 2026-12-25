@@ -24,5 +24,5 @@ pub unsafe extern "C" fn zr_first(pouch: At<Pouch>, age: usize, kind: i32, reaso
         Some(_) => FIRST_USABLE,
         None => kind,
     };
-    unsafe { OFFSETS.funcs.zr_set.of(main())(pouch, age, kind, reason, flag) }
+    super::returned(unsafe { OFFSETS.funcs.zr_set.of(main())(pouch, age, kind, reason, flag) })
 }

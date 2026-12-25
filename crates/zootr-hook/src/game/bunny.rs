@@ -26,7 +26,7 @@ pub unsafe extern "C" fn hood_speed(state: At<MoveState>, dir: *const f32, speed
         false => speed,
     };
     // SAFETY: the offset was found in this build of `main`.
-    unsafe { OFFSETS.funcs.run_setter.of(main())(state, dir, speed) }
+    super::returned(unsafe { OFFSETS.funcs.run_setter.of(main())(state, dir, speed) })
 }
 
 /// Whether the actor moving by `state` shows the hood.

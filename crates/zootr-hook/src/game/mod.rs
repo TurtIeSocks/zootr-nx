@@ -52,6 +52,18 @@ mod zr;
 
 use chests::{drop_value, level_for, owned, record, recreate, rewrite};
 
+/// What a call into the game at the end of a hook function gave back.
+/// Without it the compiler ends the function with a jump to the game's (`br`)
+/// in place of a call and a `ret`, and a build that translates the game's
+/// code ahead of time can't tell where that goes: it may hand the caller
+/// back other x19 to x28 than it had. A test keeps every `br` out.
+#[inline(always)]
+fn returned<T>(result: T) -> T {
+    // SAFETY: no instruction. It only sits between the call and the end.
+    unsafe { asm!("", options(nomem, nostack, preserves_flags)) };
+    result
+}
+
 /// The argument the chest's get event gives and shows.
 const KEY: &[u8] = b"ContentName";
 /// Longer than any actor name, so a runaway string stops here.
@@ -83,6 +95,8 @@ const MAX: usize = 128;
 // the patch writes a `b` to the stub. Every branch is direct, so a build
 // that translates the game's code ahead of time can follow each one: it
 // lifts an import stub as an import, never as code a pointer could reach.
+// Rust that ends with a call into the game goes through `returned`, or the
+// compiler makes the call a jump to a register, which no build can follow.
 global_asm!(
     ".macro function_hook handler, resume, may_skip=0, sign=1, from_x19=0",
     "sub sp, sp, #0xd0",
@@ -296,6 +310,9 @@ global_asm!(
     "brk #0",
     "minus_header_resume:",
     "brk #0",
+    // The gear creations' slot: a `b` to the actor creator's first word.
+    "gear_create_resume:",
+    "brk #0",
     ".text",
     "content_name_entry:",
     "mov x4, x20",
@@ -325,7 +342,8 @@ global_asm!(
     ".pushsection .text.equip_stubs, \"ax\"",
     // In place of each equipment creation's `bl` to the creator: saves the
     // creator's register args (its stack args stay put), asks `gear_create`
-    // which name to make, then goes on to the creator as the call would.
+    // which name to make, then goes on to the creator through its slot, as
+    // the call would.
     "gear_create_entry:",
     "stp x29, x30, [sp, #-0x60]!",
     "stp x0, x1, [sp, #0x10]",
@@ -336,7 +354,6 @@ global_asm!(
     "mov x0, x1",
     "mov x1, x2",
     "bl gear_create",
-    "mov x16, x1",
     "mov x1, x0",
     "ldr x0, [sp, #0x10]",
     "ldp x2, x3, [sp, #0x20]",
@@ -344,7 +361,7 @@ global_asm!(
     "ldp x6, x7, [sp, #0x40]",
     "ldr x8, [sp, #0x50]",
     "ldp x29, x30, [sp], #0x60",
-    "br x16",
+    "b gear_create_resume",
     // In place of the pause menu's `cbz w25` past its grey test, `cmp w1,
     // #0x4` on the cell's pouch category, with the child byte in w25.
     // `gear_menu` answers the category that test takes. A build that lifts
@@ -570,7 +587,7 @@ pub unsafe extern "C" fn content_name(
     unsafe {
         let setter = OFFSETS.funcs.setter.of(main);
         let Some((_, table)) = table else {
-            return setter(request, key, value);
+            return returned(setter(request, key, value));
         };
         let give = if name(*key).is_some_and(|k| *k == *KEY) {
             let now = name(*value);
@@ -587,7 +604,7 @@ pub unsafe extern "C" fn content_name(
         let chosen = give.map(<[u8]>::as_ptr);
         // The setter keeps the pointer, and the table's names never move.
         let value = chosen.as_ref().map_or(value, |p| p as *const *const u8);
-        setter(request, key, value)
+        returned(setter(request, key, value))
     }
 }
 
@@ -639,7 +656,7 @@ pub unsafe extern "C" fn seed_guide(link: At<Actor>) -> bool {
         {
             return seeds;
         }
-        OFFSETS.funcs.childhood.of(main())(link)
+        returned(OFFSETS.funcs.childhood.of(main())(link))
     }
 }
 
@@ -666,7 +683,7 @@ pub unsafe extern "C" fn pickup_count(
         {
             return keys;
         }
-        OFFSETS.funcs.count.of(main())(pouch, got, a, b)
+        returned(OFFSETS.funcs.count.of(main())(pouch, got, a, b))
     }
 }
 
