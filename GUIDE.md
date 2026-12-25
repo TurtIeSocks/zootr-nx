@@ -159,6 +159,8 @@ from Overlays (in the menu bar on macOS, elsewhere at the top of the app), then
 right-click the window and pick Overlay on the game. Arrange overlays unlocks
 them to be moved and sized.
 
+- The map and minimap show only during play, and hide in menus, scenes and
+  loads. Only during play, in the same menu, changes that for each overlay.
 - On Windows, overlays haven't been tried with the real game yet: please report
   what goes wrong. Run the game windowed or Borderless, since nothing can show
   over exclusive fullscreen.

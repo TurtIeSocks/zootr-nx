@@ -245,6 +245,8 @@ struct Seen {
     harness: bool,
     told: Option<Option<Frame>>,
     toggle: Toggle,
+    /// Link is in play, or the game can't be asked.
+    in_play: bool,
     /// The game's window a tick ago, and as last kept in `ui.json`: a frame
     /// is kept once it holds still for a tick.
     steady: Option<Frame>,
@@ -267,6 +269,15 @@ struct Seen {
     /// Other apps' windows in front of the game: an overlay one covers
     /// steps aside.
     above: Vec<Frame>,
+}
+
+impl Seen {
+    /// Whether `overlay` is up as far as the game says, while arranging or
+    /// not.
+    fn shows(&self, overlay: &OverlayShape, arranging: bool) -> bool {
+        self.toggle.shows(overlay.show, arranging)
+            && (arranging || self.in_play || !overlay.in_play)
+    }
 }
 
 /// Reads the game's window until nothing is placed, moving the placed
@@ -351,6 +362,13 @@ fn watch(app: &AppHandle) {
                 Ok(stick) => seen.toggle.read(stick),
                 Err(e) => log::debug!("The left stick can't be read: {e:#}"),
             }
+        }
+        if frame.is_some() && overlays.iter().any(|(_, o)| o.in_play) {
+            let read = crate::dev_panel::dev_game().and_then(|dev| dev.in_play());
+            seen.in_play = read.unwrap_or_else(|e| {
+                log::debug!("Whether Link is in play can't be read: {e:#}");
+                true
+            });
         }
         if close {
             seen.toggle.close();
@@ -548,7 +566,7 @@ fn show_overlays(
         let covered =
             || pixels::of(&window).is_some_and(|f| seen.above.iter().any(|a| a.overlaps(&f)));
         let up = (game.is_some() || arranging)
-            && seen.toggle.shows(overlay.show, arranging)
+            && seen.shows(overlay, arranging)
             && (arranging || !covered());
         if seen.up.get(label) == Some(&up) {
             // The game may have opened another window since.
@@ -580,7 +598,7 @@ fn seat_overlays(
     screen: Option<Frame>,
     overlays: &[(String, OverlayShape)],
 ) {
-    let up = |o: &OverlayShape| game.is_some() && seen.toggle.shows(o.show, false);
+    let up = |o: &OverlayShape| game.is_some() && seen.shows(o, false);
     let ups: HashMap<_, _> = (overlays.iter())
         .map(|(label, o)| (label.clone(), up(o)))
         .collect();
@@ -680,6 +698,23 @@ mod tests {
         width: 1800.0,
         height: 1130.0,
     };
+
+    #[test]
+    fn an_overlay_only_for_play_hides_out_of_it_but_not_while_arranged() {
+        let mut seen = Seen::default();
+        let overlay = |in_play| OverlayShape {
+            on: None,
+            show: Show::Always,
+            in_play,
+            clicks: false,
+            fits: false,
+        };
+        assert!(!seen.shows(&overlay(true), false));
+        assert!(seen.shows(&overlay(false), false));
+        assert!(seen.shows(&overlay(true), true));
+        seen.in_play = true;
+        assert!(seen.shows(&overlay(true), false));
+    }
 
     #[test]
     fn overlays_sit_on_the_game_or_while_arranging_on_where_it_last_was() {

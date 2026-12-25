@@ -2717,6 +2717,8 @@ export type OverlayShape = {
 	/**  Where it sits, or none to take where the window is now. */
 	on: OnGame | null,
 	show: Show,
+	/**  It shows only in play: hidden in menus, loads, events and the title. */
+	in_play: boolean,
 	/**  It takes clicks; otherwise they reach the game through it. */
 	clicks: boolean,
 	/**  It sizes itself to what it draws, so only its spot is the game's. */

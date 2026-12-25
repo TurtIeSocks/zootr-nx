@@ -85,17 +85,13 @@ impl Live {
 
 /// [`SCREEN`] while a save loads, and on a reload after Game Over.
 const SCREEN_LOADING: &str = "Loading";
-/// [`SCREEN`] while Link is in play: no menu, title or load.
-pub(crate) const SCREEN_PLAY: &str = "None";
 
 impl Game for Live {
-    /// In play and nothing playing. Try Again's reload wipes the save and
-    /// loads it back before the map load starts, so `busy` misses it: a
-    /// give there lands in the wiped save and is lost. The screen reads
-    /// play before the title too, with no file loaded yet: no map then
-    /// (#1090).
+    /// Try Again's reload wipes the save and loads it back before the map
+    /// load starts, so [`Dev::busy`] misses it: a give there lands in the
+    /// wiped save and is lost.
     fn ready(&mut self) -> Result<bool> {
-        Ok(self.screen_is(SCREEN_PLAY)? && !self.dev.map()?.is_empty() && !self.dev.busy()?)
+        self.dev.in_play()
     }
 
     /// One read for every Bool, and the per-placement flags only when a
@@ -160,6 +156,7 @@ impl Game for Live {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dev::status::SCREEN_PLAY;
 
     /// Gives wait for [`SCREEN_PLAY`]: a name the game doesn't have would
     /// hold every give forever.

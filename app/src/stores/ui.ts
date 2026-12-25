@@ -101,7 +101,7 @@ export interface Ui {
   windowSize: { width: number; height: number } | null;
   /** A pop out's mode, the side of the game it docks to, whether it's
    * collapsed to its bar, and as an overlay: its spot on the game, when it
-   * shows and whether it takes clicks (null for its own default, see
+   * shows, whether only in play, and whether it takes clicks (null for its own default, see
    * `features/window-frame/overlay.ts`). Its look is every mode's. */
   pop: {
     mode: PopMode;
@@ -109,6 +109,7 @@ export interface Ui {
     collapsed: boolean;
     on: OnGame | null;
     show: Show | null;
+    inPlay: boolean | null;
     clicks: boolean | null;
     look: Look;
   };
@@ -275,6 +276,7 @@ export const POP: Ui["pop"] = {
   collapsed: false,
   on: null,
   show: null,
+  inPlay: null,
   clicks: null,
   look: { background: "theme", opacity: 1, scale: 1, controls: "shown" },
 };
