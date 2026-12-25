@@ -4,6 +4,10 @@
 [[flag]]
 hash = 0xc1ee1b39
 name = "Forest Temple Frozen Eye Ice Melted"
-needs = "bow or dins-fire"
-why = "confirmed: an arrow lit at the torch (or Din's Fire) melts the ice over the frozen eye, and the eye then twists the east corridor"
+needs = "bow"
+why = "an arrow shot through the room's torch melts the ice over the frozen eye and hits it, and the eye twists the east corridor"
+evidence = [
+    "guides (raw/ign/forest-temple.md:255): step on the switch to light a torch, then aim the Bow so the arrow passes through the flame and melts the ice round the eye, and it twists the blue hallway",
+    "the guides name only the arrow: Din's Fire stays out until something backs it",
+]
 guess = true

@@ -1,8 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 10970805784153267902
-needs = "longshot"
-why = "11.9 m from its room's floor: its token stays there, in each one's range"
+part = "e"
+needs = "always"
+why = "the hook that reaches this spot kills the Skulltula and brings its token"
+evidence = [
+    "playtest 2026-12-07, a slot: the Longshot from the courtyard's floor killed it and the screen read that Link got a token (frames f021, f023)",
+]
 guess = true

@@ -31,6 +31,18 @@ evidence = [
     "game data: walk floor 1285 at y 107 (face 1365 at -49.7, 107.0, -17.5) holds the doors to rooms 21 and 22; derive joined it to the courtyard floor 7.9 m below as one part",
 ]
 
+# Not a floor of its own: the two spots a hook reaches the north-west
+# wall's Gold Skulltula from, so its check can ask either.
+[[part]]
+key = "e"
+at = "-36,99.2,-12"
+why = "in a hook's reach of the Gold Skulltula on the north-west wall: the Longshot from the courtyard's floor, or the Hookshot from the ledge that wraps round the upper ledge's south door"
+evidence = [
+    "playtest 2026-12-07, a slot, adult at night: from the courtyard's floor at -36, 99.2, -12, about 14 m from the Skulltula and 13.7 m under it, a Longshot killed it and brought its token (frames f021, f023)",
+    "guides (raw/ign/forest-temple.md:217): from the low balcony over the courtyard a small ledge wraps round the side of the south door, and the Gold Skulltula on the wall past it is in the Hookshot's reach from there",
+    "game data: Enemy Skulltula Gold 10970805784153267902 at -38.1, 112.9, -4.4",
+]
+
 [[part-name]]
 part = "b"
 name = "well floor: the flooded or drained well, and the passage east to the other courtyard's well"
@@ -42,3 +54,7 @@ name = "drain ledge: the step switch that drains the well, past the vines and a 
 [[part-name]]
 part = "d"
 name = "upper ledge: the doors to the pool room, the Floormaster room and the block room, over the courtyard"
+
+[[part-name]]
+part = "e"
+name = "in a hook's reach of the north-west wall's Gold Skulltula"

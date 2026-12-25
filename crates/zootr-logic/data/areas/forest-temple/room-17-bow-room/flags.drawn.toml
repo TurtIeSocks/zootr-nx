@@ -4,9 +4,13 @@
 [[flag]]
 hash = 0x936fce7b
 name = "Gimmick Defeat Enemy Open Forest Temple 03"
-needs = "(projectile) and (defeat)"
-why = "Enemy Stalfos Weak sets it (3): kill-stalfos; Eye Switch A 02 sets it (3): projectile"
+needs = "(shoot or boomerang) and (defeat)"
+why = "the room's Stalfos, then the eye over the door back to Joelle's room, which the Hookshot doesn't trip"
 defeats = [6133634013688435946, 15631395890589961339]
+evidence = [
+    "game data: eye switch 7569020732507755909 (-13.8, 118.9, -59.5) has isHitHookShot false",
+    "guides (raw/ign/forest-temple.md:146): with the Bow, turn back east to the eye target above the door and unlock it",
+]
 guess = true
 
 [[flag]]
