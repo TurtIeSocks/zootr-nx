@@ -138,10 +138,12 @@ pub fn in_band(px: &[u8], hues: Hues) -> Option<(f32, f32, f32)> {
 pub fn mean(rgba: &[u8], part: impl Into<Part>) -> Option<(f32, f32, f32)> {
     let part = part.into();
     let texels = heights(rgba.len()).zip(rgba.chunks(4));
-    let texels: Vec<_> = texels.filter_map(|(at, px)| part.take(px, at)).collect();
-    let n = texels.len() as f32;
-    let sum = |f: fn(&(f32, f32, f32)) -> f32| texels.iter().map(f).sum::<f32>() / n;
-    (!texels.is_empty()).then(|| (sum(|t| t.0), sum(|t| t.1), sum(|t| t.2)))
+    let taken = texels.filter_map(|(at, px)| part.take(px, at));
+    let (n, h, s, v) = taken.fold((0, 0.0, 0.0, 0.0), |(n, h, s, v), t| {
+        (n + 1, h + t.0, s + t.1, v + t.2)
+    });
+    let count = n as f32;
+    (n > 0).then(|| (h / count, s / count, v / count))
 }
 
 /// Each band's texels moved to its color: hue shifted, saturation and
