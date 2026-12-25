@@ -41,6 +41,9 @@ Read the rules first. A pull request that breaks one can't be merged.
 - A quest step (`DoorOfTime::Step02`) comes from `oot-api` too, checked
   against the dump as the code compiles. After using a new one, run `zootr
   api lock` too, and commit `crates/oot-api/oot-api.lock`.
+- What a check holds and the maps it's on (`Check::item`, `Check::maps`) are in
+  `crates/oot-api/checks.lock`. After adding a check, or changing the item or
+  the place of one, run `zootr api lock` and commit it.
 - No help obtaining the game or dumps, in issues or anywhere else.
 - Tests skip without a dump. A test that needs the game gets it from
   `zootr_game::game::dev_dump()` and returns early when that's `None`:
@@ -114,7 +117,7 @@ players need it, and `make clippy-release` checks the CLI without them.
 | `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |
 | `crates/nup-format` | Reader for `.nup` game dumps |
 | `crates/oot-api` | The library for other projects: the game's names and data from `zootr-game`, with its quest steps, checks and placements as types |
-| `crates/oot-dump` | Makes them as `oot-api` builds, from the dump or `oot-api.lock`, the `checks.toml` files and `placements.toml`. Makes the names in `zootr_game::known` too |
+| `crates/oot-dump` | Makes them as `oot-api` builds, from the dump or `oot-api.lock`, the `checks.toml` files, `checks.lock` and `placements.toml`. Makes the names in `zootr_game::known` too |
 | `app` | The desktop app: Tauri 2, React and TypeScript |
 | `examples/outside` | A project outside the workspace that uses `oot-api` |
 

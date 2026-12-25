@@ -10,6 +10,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
+use crate::lock::wrong;
 use crate::script::{self, Made};
 use crate::{Dump, Given, Lock, hash};
 
@@ -153,15 +154,11 @@ impl Names {
         Ok(())
     }
 
-    /// The names in [`NAMES_LOCK`] of the workspace at `root`. With a dump to
-    /// stand in for it, a line that can't be read is skipped: `zootr api lock`
-    /// has to build to write it again after a merge.
+    /// The names in [`NAMES_LOCK`] of the workspace at `root`. A build with a
+    /// dump skips a line that can't be read ([`wrong`]).
     pub fn lock(root: &Path, dumped: bool) -> Result<Self> {
         let text = std::fs::read_to_string(root.join(NAMES_LOCK)).context(NAMES_LOCK)?;
-        let lock = Lock::read(&text, |wrong| match dumped {
-            true => Ok(()),
-            false => Err(wrong),
-        });
+        let lock = Lock::read(&text, wrong(dumped));
         Ok(lock.context(NAMES_LOCK)?.names)
     }
 

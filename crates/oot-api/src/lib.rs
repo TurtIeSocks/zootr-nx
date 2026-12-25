@@ -6,8 +6,9 @@
 //! use oot_api::{Check, Game};
 //!
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! let cow = Check::from_name("KF Links House Cow"); // needs no dump
-//! assert_eq!(cow, Some(Check::KFLinksHouseCow));
+//! let cow = Check::KFLinksHouseCow; // needs no dump
+//! assert_eq!(cow.item(), Some(item::BOTTLE_MILK));
+//! assert_eq!(cow.maps(), [map::KOKIRI_FOREST_ADULT]);
 //!
 //! let game = Game::open("mine/oot.nup")?;
 //! let bomb = game.item(item::BOMB)?;
@@ -101,14 +102,15 @@
 //! # What's here
 //!
 //! - [`known`]: the game's names, a module for each kind (`known::item::BOMB`).
-//! - [`Game`] opens a dump, and answers for its items, maps, flows, checks and
-//!   exits. It's a [`Romfs`] too, the dump's files. More that reads them is in
+//! - [`Game`] opens a dump, and answers for its items, maps, flows and exits.
+//!   It's a [`Romfs`] too, the dump's files. More that reads them is in
 //!   [`items`], [`placed`], [`flows`] and [`gamedata`], and takes `&game`.
 //!   [`saved`] and [`savefile`] read a save.
 //! - [`ModBuilder`] and [`ActorPack`] write a mod's files, and [`formats`] has
 //!   the types those take.
 //! - A quest step is a const of its quest: `SageOfSpirit::Step02`, a [`Step`].
 //! - A check is a [`Check`], by its name for players: `Check::KFLinksHouseCow`.
+//!   It knows its vanilla item and its maps.
 //! - Any other placement is a [`Placement`], by its name in this crate's
 //!   `placements.toml`: `Placement::GohmaBox`.
 //! - What the randomizer's rules say Link can do is an [`Ability`], by its word
@@ -134,11 +136,12 @@
 
 pub use ounce_formats as formats;
 pub use ounce_romfs::{ActorPack, ModBuilder, Romfs};
-pub use zootr_game::checks::ItemCheck;
 pub use zootr_game::game::Game;
 pub use zootr_game::placed::Map;
 pub use zootr_game::world::Exit;
 pub use zootr_game::{flows, game, gamedata, items, known, placed, progress, saved, savefile};
+
+use known::{ItemName, MapName};
 
 include!(concat!(env!("OUT_DIR"), "/api.rs"));
 
@@ -225,15 +228,37 @@ worth_its_hash! {
     Placement: "Its own hash in the map files."
 }
 
+/// What a [`Check`] answers with no dump.
+struct Row {
+    name: &'static str,
+    area: Area,
+    item: Option<&'static ItemName>,
+    maps: &'static [&'static MapName],
+}
+
 impl Check {
     /// Its name for players, as the tracker and the spoiler log have it.
     pub const fn name(self) -> &'static str {
-        self.row().0
+        self.row().name
     }
 
     /// Where it is, by its folder of the logic data.
     pub const fn area(self) -> Area {
-        self.row().1
+        self.row().area
+    }
+
+    /// The item it holds in the vanilla game. `None` where that's a random drop,
+    /// small change or nothing (a plain pot, a frog's song, a sign), and for a
+    /// silver rupee, which isn't one of the game's items.
+    pub const fn item(self) -> Option<&'static ItemName> {
+        self.row().item
+    }
+
+    /// Each map it's on. A place has a map for each age, and a chest placed on
+    /// both is on both, even if Link gets to it at one age only. A gift is on
+    /// the map its rule names.
+    pub const fn maps(self) -> &'static [&'static MapName] {
+        self.row().maps
     }
 
     /// The check called `name`, or `None` when there isn't one.
@@ -293,6 +318,8 @@ impl<T: PartialEq<u64>> Holds for [T] {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     const SAVED: &[u32] = &[70, 50, 90];
@@ -346,17 +373,57 @@ mod tests {
         let cow = Check::KFLinksHouseCow;
         assert_eq!(cow.name(), "KF Links House Cow");
         assert_eq!(Check::from_name("FH Fake Cow"), None);
+        assert_eq!(Check::from_name(cow.name()), Some(cow));
         assert_eq!(Check::from_hash(335), None);
-        for check in Check::ALL {
-            assert_eq!(Check::from_name(check.name()), Some(*check));
-            assert_eq!(Check::from_hash(check.hash()), Some(*check));
-        }
+        assert_eq!(Check::from_hash(cow.hash()), Some(cow));
+        let names: HashSet<_> = Check::ALL.iter().map(|check| check.name()).collect();
+        assert_eq!(names.len(), Check::ALL.len(), "two checks share a name");
     }
 
     #[test]
     fn a_check_is_in_the_area_whose_file_names_it() {
         assert_eq!(Check::KFLinksHouseCow.area(), Area::KokiriForest);
         assert_eq!(Check::DekuTree2FMapChest.area(), Area::DekuTree);
+    }
+
+    #[test]
+    fn a_check_of_each_kind_has_its_item_and_its_maps() {
+        use known::item::*;
+        use known::map::{HYRULE_FIELD_ADULT, KOKIRI_FOREST_ADULT, KOKIRI_FOREST_CHILD};
+        let both = &[KOKIRI_FOREST_ADULT, KOKIRI_FOREST_CHILD][..];
+        for (check, item, maps) in [
+            (Check::KFKokiriSwordChest, Some(SWORD_KOKIRI), both),
+            (Check::KFDekuScrubNearBridge, Some(STICK_BAG_MEDIUM), both),
+            (Check::KFShopItem1, Some(OBJ_HEART), both),
+            (Check::KFLinksHouseCow, Some(BOTTLE_MILK), &both[..1]),
+            (Check::KFShopkeeperGift, Some(OBJ_SHIELD_DEKU), &both[1..]),
+            (Check::KFNearHouseOfTwinsChildSign, None, &both[1..]),
+            (
+                Check::LHSongFromBonooru,
+                Some(MELODY_SCARECROW_SONG),
+                &[HYRULE_FIELD_ADULT],
+            ),
+        ] {
+            assert_eq!((check.item(), check.maps()), (item, maps), "{check:?}");
+        }
+    }
+
+    /// A build takes a check the table lacks as holding nothing.
+    #[test]
+    fn the_table_has_each_check_and_no_other() {
+        let here = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+        let root = oot_dump::root(here.as_ref()).unwrap();
+        let run = "run `zootr api lock`";
+        let table = oot_dump::ChecksLock::committed(&root, false).expect(run).0;
+        for check in Check::ALL {
+            let held = table.get(&check.hash());
+            assert!(held.is_some_and(|h| !h.maps.is_empty()), "{check:?}: {run}");
+        }
+        assert_eq!(
+            table.len(),
+            Check::ALL.len(),
+            "it has a check that's gone: {run}"
+        );
     }
 
     #[test]

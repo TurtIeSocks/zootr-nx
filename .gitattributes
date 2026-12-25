@@ -10,6 +10,7 @@ crates/zootr-content/src/heights/table.rs text eol=lf
 
 # Written by `zootr api lock` and compared byte for byte by their tests.
 crates/oot-api/oot-api.lock text eol=lf
+crates/oot-api/checks.lock text eol=lf
 crates/zootr-game/names.lock text eol=lf
 examples/outside/oot.lock text eol=lf
 

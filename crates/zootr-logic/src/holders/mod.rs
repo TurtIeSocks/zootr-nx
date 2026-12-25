@@ -18,6 +18,7 @@ pub mod scrubs;
 pub mod shops;
 pub mod signs;
 pub mod silver;
+pub mod vanilla;
 
 /// The hook's spot for a check known by its placement `hash`, drawn as
 /// `name` at `pos`, which sets `flag`.
