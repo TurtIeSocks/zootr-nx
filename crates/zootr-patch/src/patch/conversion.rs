@@ -24,28 +24,34 @@ pub(super) fn pc_main(release: Release) -> Option<Vec<u8>> {
     read.ok().or_else(|| crate::game::skipped("Mac main"))
 }
 
-/// Each build's rooms are as the dump has them in the Mac's game, so
+/// `release`'s rooms are as the dump has them in the Mac's game, so
 /// it rewrote none of their words, and the word at `far_end` is one
 /// it rewrote, so the far code's room is all it can be.
-#[test]
-fn the_mac_game_rewrites_no_word_in_our_rooms() {
-    for h in Hook::all() {
-        let (Some(pc), Some((_, dumped))) =
-            (pc_main(h.release), crate::game::dumped_main(h.release))
-        else {
-            continue;
-        };
-        let (r, build) = (&h.build.regions, h.release.name());
-        let rooms = (r.rooms().into_iter())
-            .map(|r| (r.name, r.at..r.end))
-            .chain([("table", r.table..r.table_end)]);
-        for (name, room) in rooms {
-            let room = room.start as usize..room.end as usize;
-            assert!(pc[room.clone()] == dumped[room], "{build}: {name}");
-        }
-        let word = |main: &[u8]| main[r.far_end as usize..][..4].to_vec();
-        assert_ne!(word(&pc), word(dumped), "{build}: far_end");
+fn rooms_are_the_dumps(release: Release) {
+    let Some(pc) = pc_main(release) else { return };
+    let Some((_, dumped)) = crate::game::dumped_main(release) else {
+        return;
+    };
+    let r = &Hook::of(release).build.regions;
+    let rooms = (r.rooms().into_iter())
+        .map(|r| (r.name, r.at..r.end))
+        .chain([("table", r.table..r.table_end)]);
+    for (name, room) in rooms {
+        let room = room.start as usize..room.end as usize;
+        assert!(pc[room.clone()] == dumped[room], "{name}");
     }
+    let word = |main: &[u8]| main[r.far_end as usize..][..4].to_vec();
+    assert_ne!(word(&pc), word(dumped), "far_end");
+}
+
+#[test]
+fn the_mac_game_rewrites_no_word_in_our_1_0_0_rooms() {
+    rooms_are_the_dumps(Release::V100);
+}
+
+#[test]
+fn the_mac_game_rewrites_no_word_in_our_1_1_1_rooms() {
+    rooms_are_the_dumps(Release::V111);
 }
 
 /// The Mac's game's conversion of each build is of that build, and

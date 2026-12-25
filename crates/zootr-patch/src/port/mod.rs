@@ -27,7 +27,7 @@ use rows::{Kind, ROWS, Rule};
 /// Rows the matcher can't settle, confirmed by hand for 1.0.0: each row's
 /// name, its 1.0.0 offset and how it was confirmed. Each one's code
 /// changed between the builds, so no window matches; the evidence is its
-/// [`likeness`] to its 1.1.1 code, which a dump test checks stays at
+/// [`likeness`] to its 1.1.1 code, which the suite checks stays at
 /// [`LIKE`] or more. For scale: `entries.granted`, which callers match,
 /// scores 0.903; unrelated functions 0.02 to 0.04.
 pub const CONFIRMED: &[(&str, u32, &str)] = &[
@@ -80,7 +80,7 @@ pub const LIKE: f64 = 0.6;
 /// and a string its function loads. The compiler laid each one's function
 /// out anew, so no window matches and its [`likeness`] stays low; the
 /// evidence is that it's the only call to that row's code in a function
-/// loading that string, in both builds, which a dump test checks
+/// loading that string, in both builds, which the suite checks
 /// ([`sole_calls`]).
 pub const SOLE_CALLS: &[(&str, u32, &str, &str)] = &[(
     "calls.pickup_count",
@@ -276,6 +276,12 @@ fn place(img: &Image, rule: Rule) -> u32 {
         Rule::ListEnd => list_end,
         Rule::Panic => list_end - 16,
     }
+}
+
+/// Each row's name, in the order [`Port`] holds them.
+#[cfg(any(test, feature = "fixture"))]
+pub fn names() -> impl Iterator<Item = String> {
+    ROWS.iter().map(|row| row.name())
 }
 
 /// The indexes of the rows of a kind.
@@ -633,50 +639,11 @@ impl Port {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::OnceLock;
+    use std::ops::Range;
 
     use zootr_hook::{V65536, V131072};
 
     use super::*;
-    use crate::game::dumped_main;
-
-    /// `release`'s `main` from the dev dump, read for matching once a run.
-    fn image(release: Release) -> Option<&'static Image<'static>> {
-        static IMAGES: [OnceLock<Image<'static>>; 2] = [OnceLock::new(), OnceLock::new()];
-        let (nso, bytes) = dumped_main(release)?;
-        Some(IMAGES[release as usize].get_or_init(|| Image::new(nso, bytes).unwrap()))
-    }
-
-    /// 1.1.1's table mapped into 1.0.0, once a run.
-    fn to_base() -> Option<&'static Port> {
-        static PORT: OnceLock<Port> = OnceLock::new();
-        let (from, to) = (image(Release::V111)?, image(Release::V100)?);
-        let usual = usual(Release::V111, Release::V100);
-        Some(PORT.get_or_init(|| port(from, &V131072, to, usual, crate::patch::needs())))
-    }
-
-    #[test]
-    fn every_row_confirmed_by_hand_is_like_its_1_1_1_code() {
-        let (Some(update), Some(base)) = (image(Release::V111), image(Release::V100)) else {
-            return;
-        };
-        let liked = liked(update, &V131072, base, CONFIRMED);
-        let mut wrong = Vec::new();
-        for (&(name, there, why), &l) in CONFIRMED.iter().zip(&liked) {
-            if l < LIKE || !why.contains(&format!("likeness {l:.3}")) {
-                wrong.push(format!("{name} at {there:#x}: {l:.3}, {why}"));
-            }
-        }
-        assert!(wrong.is_empty(), "{wrong:#?}");
-        // The scale: a row callers match, and an unrelated function.
-        let granted = V131072.entries.granted;
-        let unrelated = likeness(update, granted, base, 0x6b_5900);
-        let granted = likeness(update, granted, base, 0x113_78f0);
-        assert!(
-            granted > 0.9 && unrelated < 0.1,
-            "{granted:.3}, {unrelated:.3}"
-        );
-    }
 
     #[test]
     fn the_ratio_is_difflibs() {
@@ -687,97 +654,110 @@ mod tests {
         assert_eq!(ratio(&[], &[]), 1.0);
     }
 
+    /// The words of a made-up function: one that sets registers to numbers
+    /// `seed` picks, so no two seeds' are alike.
+    fn body(seed: u32, words: u32) -> Vec<u32> {
+        (0..words)
+            .map(|i| 0x5280_0000 | ((seed + i) & 0xffff) << 5)
+            .collect()
+    }
+
+    /// A `bl` at `at` to `to`.
+    fn bl(at: u32, to: u32) -> u32 {
+        0x9400_0000 | (to.wrapping_sub(at) as i32 >> 2) as u32 & 0x03ff_ffff
+    }
+
+    /// `funcs` one after another as bytes, `rodata` after them, and where
+    /// each function lies.
+    fn laid(funcs: &[Vec<u32>], rodata: &[u8]) -> (Vec<u8>, Vec<Range<u32>>) {
+        let mut at = 0;
+        let ranges = funcs.iter().map(|f| {
+            let start = at;
+            at += 4 * f.len() as u32;
+            start..at
+        });
+        let ranges = ranges.collect();
+        let mut bytes: Vec<u8> = funcs
+            .concat()
+            .iter()
+            .flat_map(|w| w.to_le_bytes())
+            .collect();
+        bytes.extend(rodata);
+        (bytes, ranges)
+    }
+
+    /// Code is found where its words went, and one of two twins by a call
+    /// other matches know the end of.
     #[test]
-    fn every_sole_call_confirmed_by_hand_holds() {
-        let (Some(p), Some(update), Some(base)) =
-            (to_base(), image(Release::V111), image(Release::V100))
-        else {
-            return;
+    fn moved_code_is_found_by_its_words_and_a_twin_by_its_call() {
+        // Two callees, a twin of 20 words calling each, and a function that
+        // calls the first callee. `pad` words go in front of them all.
+        let made = |pad: u32| {
+            let at = |words: u32| 4 * (pad + words);
+            let twin = |start: u32, callee: u32| {
+                let mut words = body(500, 20);
+                words[10] = bl(at(start + 10), at(callee));
+                words
+            };
+            let mut caller = body(900, 20);
+            caller[3] = bl(at(80 + 3), at(0));
+            laid(
+                &[
+                    body(9000, pad.max(1)),
+                    body(100, 20),
+                    body(300, 20),
+                    twin(40, 0),
+                    twin(60, 20),
+                    caller,
+                ][usize::from(pad == 0)..],
+                &[],
+            )
         };
-        let sole = sole_calls(update, &V131072, base, p);
-        assert!(sole.iter().all(|&h| h), "{SOLE_CALLS:?}: {sole:?}");
-        // The string is the evidence: one the window never loads fails.
-        let (site, count) = (V131072.calls.pickup_count, V131072.funcs.count.at());
-        assert!(sole_call(update, site, count, "LayoutMsg/PickUpWin_00"));
-        assert!(!sole_call(
-            update,
-            site,
-            count,
-            "a string no function loads"
-        ));
-        // As is the callee: the window calls nothing else at the site.
-        assert!(!sole_call(
-            update,
-            site,
-            V131072.funcs.hash.at(),
-            "LayoutMsg/PickUpWin_00"
-        ));
+        let ((had, was), (has, is)) = (made(0), made(7));
+        let (from, to) = (Image::small(&had, was), Image::small(&has, is));
+        let mut m = Matcher::new(&from, &to);
+        let [Ok(caller), Ok(twin)] = &m.code(&[4 * 80, 4 * 40], true)[..] else {
+            panic!("both are there");
+        };
+        assert_eq!((caller.value, caller.method), (4 * 87, Method::Window));
+        assert_eq!((twin.value, twin.method), (4 * 47, Method::Narrowed));
+        assert_eq!(twin.candidates, 2);
+    }
+
+    #[test]
+    fn a_sole_call_is_the_only_one_and_its_function_loads_the_text() {
+        // The caller loads the text in rodata, then calls the second function
+        // once and the third twice.
+        let text = 4 * 24;
+        let mut caller = body(1, 8);
+        // adrp x0, the page they're all in, and add x0, x0, the text's place.
+        caller[0] = 0x9000_0000;
+        caller[1] = 0x9100_0000 | text << 10;
+        caller[2] = bl(8, 32);
+        caller[4] = bl(16, 64);
+        caller[5] = bl(20, 64);
+        let (bytes, funcs) = laid(&[caller, body(50, 8), body(70, 8)], b"window\0other\0");
+        let image = Image::small(&bytes, funcs);
+        assert!(sole_call(&image, 8, 32, "window"));
+        assert!(!sole_call(&image, 8, 32, "other"), "never loaded");
+        assert!(!sole_call(&image, 8, 64, "window"), "another's call");
+        assert!(!sole_call(&image, 16, 64, "window"), "called twice");
+    }
+
+    #[test]
+    fn code_is_as_like_itself_as_can_be_and_unlike_another() {
+        let words = LIKENESS_WORDS;
+        let (bytes, funcs) = laid(&[body(1, words), body(5000, words)], &[]);
+        let image = Image::small(&bytes, funcs);
+        assert_eq!(likeness(&image, 0, &image, 0), 1.0);
+        assert_eq!(likeness(&image, 0, &image, 4 * words), 0.0);
     }
 
     #[test]
     fn a_zero_is_no_code_pointer() {
-        let Some(img) = image(Release::V111) else {
-            return;
-        };
-        assert!(img.in_text(u64::from(V131072.funcs.hash.at())));
-        assert!(!img.in_text(0));
-    }
-
-    #[test]
-    fn every_offset_maps_to_itself_in_its_own_build() {
-        let Some(img) = image(Release::V111) else {
-            return;
-        };
-        let usual = usual(Release::V111, Release::V111);
-        let p = port(img, &V131072, img, usual, crate::patch::needs());
-        let built = p.build(&[]).map_err(|e| e.to_string());
-        assert_eq!(
-            built,
-            Ok(V131072),
-            "{}",
-            p.report("1.1.1", "1.1.1", &[], &[], &[])
-        );
-    }
-
-    #[test]
-    fn every_offset_found_in_1_0_0_maps_back() {
-        let (Some(there), Some(base), Some(update)) =
-            (to_base(), image(Release::V100), image(Release::V111))
-        else {
-            return;
-        };
-        let usual = usual(Release::V100, Release::V111);
-        let back = port(base, &V65536, update, usual, crate::patch::needs());
-        let want = rows::values(&V131072);
-        let mut wrong = Vec::new();
-        let rows = ROWS.iter().zip(&there.found).zip(&back.found).zip(want);
-        for (((row, there), back), want) in rows {
-            // A row whose own window matched nowhere, its code changed, may
-            // not come back: 1.1.1 may hold a twin of its 1.0.0 code as
-            // well. It mustn't come back wrong.
-            let changed = there.as_ref().is_ok_and(|f| f.method == Method::Callers)
-                || hand().iter().any(|c| c.0 == row.name());
-            match back {
-                Ok(f) if f.value == want => {}
-                Err(_) if changed => {}
-                Ok(f) if changed && f.confidence == Confidence::Low => {}
-                _ => wrong.push(format!("{}: {back:x?}", row.name())),
-            }
-        }
-        assert!(wrong.is_empty(), "{wrong:#?}");
-    }
-
-    #[test]
-    fn the_1_0_0_table_is_what_the_port_writes() {
-        let Some(p) = to_base() else {
-            return;
-        };
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../..")
-            .join(TABLE_FILE);
-        let file = std::fs::read_to_string(path).unwrap();
-        let written = base_source(&p.build(&hand()).unwrap());
-        assert_eq!(file, written, "run `{COMMAND}` again");
+        let (bytes, funcs) = laid(&[body(1, 8)], &[]);
+        let image = Image::small(&bytes, funcs);
+        assert!(image.in_text(4) && !image.in_text(0) && !image.in_text(32));
     }
 
     /// sloperinaGZ's 1.0.0 offsets for our rows: numbers from its
@@ -811,15 +791,11 @@ mod tests {
 
     #[test]
     fn sloperina_gzs_1_0_0_offsets_agree() {
-        let Some(p) = to_base() else {
-            return;
-        };
+        let ours = rows::values(&V65536);
         let wrong: Vec<String> = (SLOPERINA.iter())
             .filter_map(|&(name, want)| {
-                let got = p.found[rows::position(name).unwrap()]
-                    .as_ref()
-                    .map(|f| f.value);
-                (got != Ok(want)).then(|| format!("{name}: {got:x?}, not {want:#x}"))
+                let got = ours[rows::position(name).unwrap()];
+                (got != want).then(|| format!("{name}: {got:#x}, not {want:#x}"))
             })
             .collect();
         assert!(wrong.is_empty(), "{wrong:#?}");

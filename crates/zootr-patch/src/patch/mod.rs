@@ -283,18 +283,26 @@ mod tests {
     /// "GNU". The linker puts the ID the NSO header names after it.
     const NOTE: [u8; 16] = [4, 0, 0, 0, 20, 0, 0, 0, 3, 0, 0, 0, b'G', b'N', b'U', 0];
 
+    /// Whether `release`'s hook names its build ID, and where it lies.
+    fn carries_its_id(release: Release) {
+        let Some((nso, image)) = crate::game::dumped_main(release) else {
+            return;
+        };
+        let h = Hook::of(release);
+        assert_eq!(nso.build_id, h.id);
+        assert!(h.id[20..].iter().all(|&b| b == 0));
+        let (head, id) = image[h.id_at as usize - 16..][..36].split_at(16);
+        assert_eq!((head, id), (&NOTE[..], h.note()));
+    }
+
     #[test]
-    fn each_release_names_its_build_id_and_carries_it() {
-        for h in Hook::all() {
-            let Some((nso, image)) = crate::game::dumped_main(h.release) else {
-                return;
-            };
-            assert_eq!(nso.build_id, h.id, "{}", h.release.name());
-            assert!(h.id[20..].iter().all(|&b| b == 0));
-            let note = image.windows(16).position(|w| w == NOTE).unwrap() + 16;
-            assert_eq!(note, h.id_at as usize, "{}", h.release.name());
-            assert_eq!(&image[note..note + 20], h.note(), "{}", h.release.name());
-        }
+    fn the_1_0_0_hook_names_the_build_id_it_is_for() {
+        carries_its_id(Release::V100);
+    }
+
+    #[test]
+    fn the_1_1_1_hook_names_the_build_id_it_is_for() {
+        carries_its_id(Release::V111);
     }
 
     /// `word` as an assembler writes it.

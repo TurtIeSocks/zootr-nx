@@ -7047,6 +7047,7 @@ dependencies = [
  "zootr-ids",
  "zootr-live",
  "zootr-logic",
+ "zootr-patch",
  "zootr-seed",
  "zootr-services",
 ]
