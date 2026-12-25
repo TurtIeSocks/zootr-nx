@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::paths::plain_name;
 use ounce_formats::{ModelMaterial, materials, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
@@ -221,13 +221,13 @@ pub(super) struct Copied {
 }
 
 impl Copied {
-    pub(super) fn path(&self) -> String {
+    fn path(&self) -> String {
         textures::path(&self.texture)
     }
 
     /// Its texture's file `data` in its color. Fails for one the build
     /// can't paint or name a copy of.
-    pub(super) fn drawn(&self, data: &[u8]) -> Result<Vec<u8>> {
+    fn drawn(&self, data: &[u8]) -> Result<Vec<u8>> {
         let mut rgba = top_level(data)?.rgba;
         paint_jobs(&mut rgba, &self.jobs, false)?;
         marked(&self.texture, self.mark)?;
@@ -235,7 +235,7 @@ impl Copied {
     }
 
     /// Writes `drawn` as its copy, renamed in its models.
-    pub(super) fn write(&self, builder: &mut ModBuilder, drawn: &[u8]) -> Result<()> {
+    fn write(&self, builder: &mut ModBuilder, drawn: &[u8]) -> Result<()> {
         let models = self.models.iter().map(String::as_str).collect();
         write_painted(
             builder,
@@ -244,6 +244,27 @@ impl Copied {
             Some((self.mark, vec![(&self.texture, models)])),
         )
     }
+}
+
+/// Writes the copies [`land`] gave. One a seed can't paint, or whose texture
+/// nobody ships, is a mod's: it goes to `skip` and the rest are written.
+pub(super) fn write(
+    builder: &mut ModBuilder,
+    own: &[Copied],
+    mut skip: impl FnMut(&str, anyhow::Error),
+) -> Result<()> {
+    for copied in own {
+        let path = copied.path();
+        if !builder.has(&path) {
+            skip(&path, anyhow::anyhow!("there's no such texture"));
+            continue;
+        }
+        match copied.drawn(&builder.read(&path)?) {
+            Ok(drawn) => copied.write(builder, &drawn).with_context(|| path)?,
+            Err(e) => skip(&path, e),
+        }
+    }
+    Ok(())
 }
 
 /// The textures `colors`' palettes paint by name.
@@ -342,8 +363,10 @@ pub fn mark(palette: &Palette) -> Option<u8> {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::*;
-    use crate::colors::{Picked, palette};
+    use crate::colors::{Picked, palette, rename};
     use files::{CHILD, CHILD_HAIR, CLOTH_TILE, HAIR};
 
     fn material(name: &str, textures: &[&str]) -> ModelMaterial {
@@ -442,20 +465,17 @@ mod tests {
         pack
     }
 
-    /// A seed whose mod points the child's actor at a model of its own
-    /// (`data`), painting a purple Kokiri Tunic and blue hair: the built
-    /// mod's folder.
-    fn seed_on(romfs: &Romfs, test: &str, data: &[u8]) -> scratch::Scratch {
-        let dir = scratch::dir(test);
-        let mut builder = ModBuilder::new(romfs, &dir).unwrap();
-        let pack = pointing(&mut builder, romfs, data);
-        let colors: Colors = [("kokiri-tunic", PURPLE), ("hair", [40, 90, 230])]
-            .into_iter()
-            .map(|(id, rgb)| (id.to_owned(), Picked::of(rgb)))
-            .collect();
-        super::super::write(&mut builder, &colors, &[pack, FAKE.to_owned()]).unwrap();
-        builder.finish().unwrap();
-        dir
+    /// What a purple Kokiri Tunic lands on in a mod's model `data`, drawn
+    /// for the child, and the mod.
+    fn landing<'a>(romfs: &'a Romfs, dir: &Path, data: &[u8]) -> (Vec<Copied>, ModBuilder<'a>) {
+        let mut builder = ModBuilder::new(romfs, dir).unwrap();
+        pointing(&mut builder, romfs, data);
+        let read = |p: &str| builder.read(p);
+        let bodies = Bodies::read(&read);
+        let colors = Colors::from([("kokiri-tunic".to_owned(), Picked::of(PURPLE))]);
+        let mut reach = Reach::new(&bodies);
+        let own = land(&read, &colors, &mut ByFile::new(), &mut reach).unwrap();
+        (own, builder)
     }
 
     const PURPLE: [u8; 3] = [150, 60, 200];
@@ -486,36 +506,33 @@ mod tests {
     /// A mod's model with materials of its own gets a marked copy of the
     /// cloth its material of Link's cap cloth's name samples, painted
     /// with the Kokiri Tunic, and names it; the boy's own model and cloth
-    /// are left alone. His hair's material is named unlike Link's, so blue
-    /// hair leaves the gradient it shares with Link's be.
+    /// are left alone.
     #[test]
     fn a_mods_model_is_painted_by_material() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let (data, cloth) = kokiri(&romfs);
-        let dir = seed_on(&romfs, "zootr-colors-mod-model", &data);
-        let built = |p: &str| crate::game::read_built(&romfs, &dir, p);
-        let written = |p: &str| dir.join("romfs").join(p).exists();
+        let dir = scratch::dir("zootr-colors-mod-model");
+        let (own, mut builder) = landing(&romfs, &dir, &data);
+        assert_eq!(own.len(), 1);
+        write(&mut builder, &own, |path, e| panic!("{path}: {e:#}")).unwrap();
         let copy = marked(&cloth, b'K').unwrap();
-        let model = built(FAKE);
+        let model = builder.read(FAKE).unwrap();
         assert!(
             names(&model, &copy) && !names(&model, &cloth),
             "it names {copy}"
         );
-        let painted = top_level(&built(&textures::path(&copy))).unwrap().rgba;
-        let vanilla = romfs.read(&textures::path(&cloth)).unwrap();
-        let vanilla = top_level(&vanilla).unwrap().rgba;
-        assert_ne!(painted, vanilla, "{copy} is painted");
+        let painted = builder.read(&textures::path(&copy)).unwrap();
+        let painted = top_level(&painted).unwrap().rgba;
         let hue = super::super::paint::hsv(PURPLE).0;
         let near = (hue - 0.02, hue + 0.02);
+        assert!(super::super::paint::mean(&painted, near).is_some());
+        let theirs = textures::path(&cloth);
         assert!(
-            super::super::paint::mean(&painted, near).is_some(),
-            "and purple"
+            builder.read(&theirs).unwrap() == romfs.read(&theirs).unwrap(),
+            "the boys keep theirs"
         );
-        assert!(!written(&textures::path(&cloth)), "the boys keep theirs");
-        let gradient = name(files::ADULT_HAIR.path());
-        assert!(names(&model, gradient), "his hair is left alone");
     }
 
     /// A copy's texture that can't be read stops the seed: only a paint it
@@ -532,10 +549,8 @@ mod tests {
         std::fs::create_dir_all(damaged.join("Tex")).unwrap();
         std::fs::write(damaged.join(&rel), b"not a frame").unwrap();
         let damaged = romfs.layered(vec![damaged]);
-        let mut builder = ModBuilder::new(&damaged, &dir.join("mod")).unwrap();
-        let pack = pointing(&mut builder, &romfs, &data);
-        let colors: Colors = [("kokiri-tunic".to_owned(), Picked::of(PURPLE))].into();
-        let written = super::super::write(&mut builder, &colors, &[pack, FAKE.to_owned()]);
+        let (own, mut builder) = landing(&damaged, &dir.join("mod"), &data);
+        let written = write(&mut builder, &own, |path, e| panic!("{path}: {e:#}"));
         let error = format!("{:#}", written.unwrap_err());
         assert!(error.contains(&rel), "{error}");
     }
@@ -547,20 +562,14 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (mut data, cloth) = kokiri(&romfs);
+        let (data, cloth) = kokiri(&romfs);
         let gone = format!("Fake{}", &cloth[4..]);
-        for at in 0..data.len() - cloth.len() {
-            if data[at..].starts_with(cloth.as_bytes()) {
-                data[at..at + cloth.len()].copy_from_slice(gone.as_bytes());
-            }
-        }
+        let data = rename(&data, &cloth, &gone).unwrap();
         let dir = scratch::dir("zootr-colors-missing-copy");
-        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let pack = pointing(&mut builder, &romfs, &data);
-        let colors: Colors = [("kokiri-tunic".to_owned(), Picked::of(PURPLE))].into();
-        let written = super::super::write(&mut builder, &colors, &[pack, FAKE.to_owned()]);
-        let notes = written.unwrap();
-        assert!(notes.iter().any(|n| n.contains(&gone)), "{notes:?}");
+        let (own, mut builder) = landing(&romfs, &dir, &data);
+        let mut skipped = Vec::new();
+        write(&mut builder, &own, |path, _| skipped.push(path.to_owned())).unwrap();
+        assert_eq!(skipped, [textures::path(&gone)]);
     }
 
     /// A mod may point the child's actor at a model the game has, which no
@@ -585,21 +594,25 @@ mod tests {
         assert!(notes.iter().any(|n| n.contains(&boy)), "{notes:?}");
     }
 
-    /// A mod's model that is Link's under another name: every copy his own
-    /// model names is named there too.
+    /// A mod's model that is Link's under another name: a copy his own
+    /// model names is named there too, and no texture is copied twice.
     #[test]
     fn a_mods_copy_of_link_takes_his_copies() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = seed_on(&romfs, "zootr-colors-mod-link", &romfs.read(CHILD).unwrap());
-        let model = crate::game::read_built(&romfs, &dir, FAKE);
-        let link = crate::game::read_built(&romfs, &dir, CHILD);
-        for (alias, texture) in [(name(CLOTH_TILE.path()), CLOTH_TILE), (child_hair(), HAIR)] {
-            let to = marked(alias, texture.copy.unwrap().mark).unwrap();
-            assert!(names(&link, &to) && names(&model, &to), "both name {to}");
-            assert!(!names(&model, alias), "{alias} is renamed");
-        }
+        let bodies = Bodies(BTreeMap::from([(CHILD, FAKE.to_owned())]));
+        let mut reach = Reach::new(&bodies);
+        assert_eq!(reach.models("FakeHair_Alb", &[CHILD]), [CHILD, FAKE]);
+        assert_eq!(
+            reach.models("FakeHair_Alb", &[files::ADULT]),
+            [files::ADULT]
+        );
+        // Where a write lands by material, the model is reached all the same.
+        let landed = [("FakeCloth_Alb".to_owned(), vec![FAKE.to_owned()])];
+        reach.landed = landed.into();
+        assert_eq!(
+            reach.models("FakeCloth_Alb", &[files::ADULT]),
+            [files::ADULT, FAKE]
+        );
+        assert_eq!(reach.models("FakeCloth_Alb", &[CHILD]), [CHILD, FAKE]);
     }
 
     /// The Model tab over a romfs with that mod on draws its model, and

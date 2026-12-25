@@ -138,7 +138,6 @@ mod tests {
         let at = check_layout(&game, &game, write_of.unwrap(), true).unwrap();
         let mut theirs = game.clone();
         let rgb = |data: &[u8], at: usize| data[at..at + 12].to_vec();
-        let one = rgb(&game, at[0]);
         // Every copy of the first layout's first text.
         let first = first_text(&game, write_of.unwrap());
         for &at in &first {
@@ -153,7 +152,12 @@ mod tests {
         assert!(notes.is_empty(), "{notes:?}");
         let built = builder.read(files::COMMON_UI).unwrap();
         let kept = *at.iter().find(|a| !first.contains(a)).unwrap();
-        assert_ne!(rgb(&built, kept), one, "a text the mod kept is painted");
+        let pink = [230.0, 80.0, 170.0].map(|c: f32| (c / 255.0).to_le_bytes());
+        assert_eq!(
+            rgb(&built, kept),
+            pink.concat(),
+            "a text the mod kept is painted"
+        );
         assert_eq!(
             rgb(&built, first[0]),
             rgb(&theirs, first[0]),

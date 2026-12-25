@@ -171,7 +171,21 @@ pub fn write(builder: &mut ModBuilder, on: bool, modded: &[String]) -> Result<Ve
     Ok(mods.notes)
 }
 
-/// The hash of a map's lights, then its poles', then the walls' in them.
+/// What the suite asks of a whole mod: whether each town is lit.
+#[cfg(any(test, feature = "fixture"))]
+pub mod fixture {
+    use super::{Layout, TOWNS, Town, look};
+
+    /// Each town's own actor, the file that places it and the list of unseen
+    /// lights its strings cast by, if they cast any.
+    pub fn towns() -> Vec<(String, String, Option<String>)> {
+        let casts = |t: &Town| Layout::read(t.layout).unwrap().casts();
+        let town = |t: &Town| (look::actor(t.n), t.banc(), casts(t).then(|| t.casts()));
+        TOWNS.iter().map(town).collect()
+    }
+}
+
+/// The hash of a map's lights, then its poles'', then the walls' in them.
 const HASHES: [u64; 3] = [
     0x5a4e_5831_4c49_4748,
     0x5a4e_5831_4c49_4750,
@@ -255,43 +269,40 @@ mod tests {
     use super::*;
     use crate::game::Release;
     use crate::known::texture;
-    use crate::season::{self, Season};
 
     type Files = BTreeMap<String, Vec<u8>>;
 
-    /// What `write` makes of a mod `before` wrote to, and its notes.
+    /// The lights of `towns` alone, every other town's map a mod's, over what
+    /// `before` wrote. And the notes.
     fn wrote(
         romfs: &Romfs,
         name: &str,
+        towns: &[&Town],
         modded: &[String],
         before: impl Fn(&mut ModBuilder),
     ) -> (Files, Vec<String>) {
         let dir = scratch::dir(name);
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         before(&mut builder);
-        let notes = write(&mut builder, true, modded).unwrap();
-        (held(&builder), notes)
-    }
-
-    fn held(builder: &ModBuilder) -> Files {
+        let others = TOWNS
+            .iter()
+            .filter(|t| !towns.iter().any(|own| own.n == t.n));
+        let modded: Vec<_> = others.map(Town::banc).chain(modded.to_vec()).collect();
+        let notes = write(&mut builder, true, &modded).unwrap();
         let paths = builder.written().iter().cloned();
-        paths
-            .map(|p| {
-                let data = builder.read(&p).unwrap();
-                (p, data)
-            })
-            .collect()
+        let files = paths.map(|p| (p.clone(), builder.read(&p).unwrap()));
+        (files.collect(), notes)
     }
 
-    /// The lights alone, hung once for all the tests.
+    /// Kakariko, which has all a town can: strings, poles, a topper and the
+    /// light they cast.
+    const KAKARIKO: &Town = &TOWNS[0];
+
+    /// Its lights alone, hung once for all the tests.
     fn hung() -> Option<(Romfs, &'static Files)> {
         static HUNG: OnceLock<Files> = OnceLock::new();
         let romfs = crate::game::dev_dump()?;
-        let files = HUNG.get_or_init(|| {
-            let (files, notes) = wrote(&romfs, "zootr-lights", &[], |_| ());
-            assert!(notes.is_empty(), "{notes:?}");
-            files
-        });
+        let files = HUNG.get_or_init(|| wrote(&romfs, "zootr-lights", &[KAKARIKO], &[], |_| ()).0);
         Some((romfs, files))
     }
 
@@ -325,45 +336,37 @@ mod tests {
         assert_eq!(spoiler(false), "");
     }
 
-    /// Goron City's furnace lends its model and textures, and the burning
-    /// Kakariko is a map beside these: neither changes. A game file does
-    /// only where a town's lights are listed.
+    /// Goron City's furnace lends its model and textures: neither changes.
     #[test]
-    fn only_the_towns_and_the_actor_tables_change() {
+    fn only_the_town_and_the_actor_tables_change() {
         let Some((romfs, files)) = hung() else {
             return;
         };
         let shipped: BTreeSet<&str> = (files.keys().map(String::as_str))
             .filter(|p| romfs.read(p).is_ok())
             .collect();
-        let casts = |t: &&Town| Layout::read(t.layout).unwrap().casts();
-        let lists = TOWNS.iter().filter(casts).map(Town::casts);
-        let towns: Vec<_> = TOWNS.iter().map(Town::banc).chain(lists).collect();
-        let mut listed: BTreeSet<&str> = towns.iter().map(String::as_str).collect();
-        listed.extend([ACTOR_INFO, GAME_ACTOR_INFO]);
-        assert_eq!(shipped, listed);
+        let town = [KAKARIKO.banc(), KAKARIKO.casts()];
+        let town = town.iter().map(String::as_str);
+        let listed = town.chain([ACTOR_INFO, GAME_ACTOR_INFO]);
+        assert_eq!(shipped, listed.collect());
         assert!(files.len() > shipped.len());
     }
 
     #[test]
-    fn each_town_hangs_its_strings_and_stands_its_poles() {
+    fn a_town_hangs_its_strings_and_stands_its_poles() {
         let Some((romfs, files)) = hung() else {
             return;
         };
-        for (town, poles) in TOWNS.iter().zip([2, 0, 0, 0, 0, 0, 0, 0]) {
-            let new = placed(&romfs, files, town);
-            let count = |name: &str| new.iter().filter(|a| gyaml(a) == name).count();
-            assert_eq!(count(&look::actor(town.n)), 1);
-            assert_eq!(count(actor::LAND_KAKARIKO_BANNER_POLE_A_01.get()), poles);
-            // A wall inside each, or Link walks through it.
-            let wall = actor::FLD_OBJ_AIR_WALL_PLAYER_GENERATE_NAV_MESH_DYNAMIC;
-            assert_eq!(count(wall.get()), poles);
-            assert_eq!(new.len(), 1 + 2 * poles);
-            let hash = |a: &Byml| crate::checks::hash_of(a);
-            let all = actors(&files[&town.banc()]);
-            let hashes: BTreeSet<_> = all.iter().map(hash).collect();
-            assert_eq!(hashes.len(), all.len(), "{}: a hash twice", town.map);
-        }
+        let new = placed(&romfs, files, KAKARIKO);
+        let names: Vec<_> = new.iter().map(gyaml).collect();
+        let pole = actor::LAND_KAKARIKO_BANNER_POLE_A_01.get();
+        // A wall inside each, or Link walks through it.
+        let wall = actor::FLD_OBJ_AIR_WALL_PLAYER_GENERATE_NAV_MESH_DYNAMIC.get();
+        assert_eq!(names, [&look::actor(KAKARIKO.n), pole, wall, pole, wall]);
+        let hash = |a: &Byml| crate::checks::hash_of(a);
+        let all = actors(&files[&KAKARIKO.banc()]);
+        let hashes: BTreeSet<_> = all.iter().map(hash).collect();
+        assert_eq!(hashes.len(), all.len(), "a hash twice");
     }
 
     /// 1.0.0 has no wall that stops Link in any map: its poles stand alone.
@@ -372,11 +375,11 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump_of(Release::V100) else {
             return;
         };
-        let (files, _) = wrote(&romfs, "zootr-lights-first", &[], |_| ());
-        let new = placed(&romfs, &files, &TOWNS[0]);
+        let (files, _) = wrote(&romfs, "zootr-lights-first", &[KAKARIKO], &[], |_| ());
+        let new = placed(&romfs, &files, KAKARIKO);
         let poles = actor::LAND_KAKARIKO_BANNER_POLE_A_01.get();
         let names: Vec<_> = new.iter().map(gyaml).collect();
-        assert_eq!(names, [&look::actor(1), poles, poles]);
+        assert_eq!(names, [&look::actor(KAKARIKO.n), poles, poles]);
     }
 
     /// One flag shows and hides it all, and named for off: a save from
@@ -386,7 +389,7 @@ mod tests {
         let Some((romfs, files)) = hung() else {
             return;
         };
-        for new in TOWNS.iter().flat_map(|t| placed(&romfs, files, t)) {
+        for new in placed(&romfs, files, KAKARIKO) {
             let presence = new.as_map().unwrap()["Presence"].as_map().unwrap();
             let flag = presence[field::FLAG_NAME.get()].as_string().unwrap();
             assert_eq!(flag, FLAG.name());
@@ -402,57 +405,55 @@ mod tests {
             return;
         };
         let table = |rel: &str| BymlDoc::parse(&files[rel]).unwrap();
-        for town in &TOWNS {
-            let name = look::actor(town.n);
-            let pack = &files[&ounce_romfs::pack_file(&name)];
-            let pack = ounce_romfs::ActorPack::from_bytes(&name, pack.clone()).unwrap();
-            let (project, fmdb) = crate::actors::shown_model(&pack).unwrap().unwrap();
-            let physics = crate::actors::path_of(&pack, crate::actors::PHYSICS);
-            assert!(physics.is_err(), "no floor of the furnace's in the air");
-            let info = row(&table(ACTOR_INFO), &name).unwrap();
-            assert_eq!(info[field::FMDB_NAME.get()].as_string().unwrap(), &fmdb);
-            row(&table(GAME_ACTOR_INFO), &name).unwrap();
-            let model = &files[&crate::paths::model_file(&project, &fmdb)];
-            let corner = |key: &crate::known::Name| {
-                let corner = info[key.get()].as_map().unwrap();
-                ["X", "Y", "Z"].map(|k| corner[k].as_float().unwrap())
-            };
-            let (lo, hi) = (corner(field::MODEL_AABB_MIN), corner(field::MODEL_AABB_MAX));
-            let shown = look::lit(model).unwrap();
-            assert_eq!(shown.len(), 5);
-            let drawn = shapes_of(model).unwrap().into_iter().filter(|s| {
-                !ounce_formats::lods(model, &s.name).unwrap()[0]
-                    .indices
-                    .is_empty()
-            });
-            let drawn: Vec<String> = drawn.map(|s| s.name).collect();
-            let layout = Layout::read(town.layout).unwrap();
-            // Two pairs of colors, the wire, and what tops a tree.
-            let shapes = 3 + usize::from(layout.topper.is_some());
-            assert_eq!(drawn.len(), shapes, "{drawn:?}");
-            // A model rounds a point this far from its middle by as much.
-            const NEAR: f32 = 0.04;
-            for p in drawn.iter().flat_map(|s| positions(model, s).unwrap()) {
-                assert!(
-                    (0..3).all(|i| lo[i] - NEAR <= p[i] && p[i] <= hi[i] + NEAR),
-                    "{p:?}"
-                );
-            }
-            let strings = layout.strings.iter().flat_map(|s| s.points.iter().copied());
-            let (low, high) = vec3::bounds(strings);
-            let off = vec3::dist(lo, hi) - vec3::dist(low, high);
-            assert!((0.0..2.0).contains(&off), "{lo:?} {hi:?}");
-            let sampled = materials(model).unwrap();
-            let sampled = sampled.iter().flat_map(|m| m.textures.iter());
-            for own in look::TEXTURES.map(|(_, own)| own) {
-                assert!(sampled.clone().any(|t| t == own), "{own}");
-            }
-            for game in [
-                texture::ROCK_GORON_COAL_A_ALB,
-                texture::ROCK_GORON_COAL_D_EMC,
-            ] {
-                assert!(sampled.clone().all(|t| t != game.get()), "{game}");
-            }
+        let name = look::actor(KAKARIKO.n);
+        let pack = &files[&ounce_romfs::pack_file(&name)];
+        let pack = ounce_romfs::ActorPack::from_bytes(&name, pack.clone()).unwrap();
+        let (project, fmdb) = crate::actors::shown_model(&pack).unwrap().unwrap();
+        let physics = crate::actors::path_of(&pack, crate::actors::PHYSICS);
+        assert!(physics.is_err(), "no floor of the furnace's in the air");
+        let info = row(&table(ACTOR_INFO), &name).unwrap();
+        assert_eq!(info[field::FMDB_NAME.get()].as_string().unwrap(), &fmdb);
+        row(&table(GAME_ACTOR_INFO), &name).unwrap();
+        let model = &files[&crate::paths::model_file(&project, &fmdb)];
+        let corner = |key: &crate::known::Name| {
+            let corner = info[key.get()].as_map().unwrap();
+            ["X", "Y", "Z"].map(|k| corner[k].as_float().unwrap())
+        };
+        let (lo, hi) = (corner(field::MODEL_AABB_MIN), corner(field::MODEL_AABB_MAX));
+        let shown = look::lit(model).unwrap();
+        assert_eq!(shown.len(), 5);
+        let drawn = shapes_of(model).unwrap().into_iter().filter(|s| {
+            !ounce_formats::lods(model, &s.name).unwrap()[0]
+                .indices
+                .is_empty()
+        });
+        let drawn: Vec<String> = drawn.map(|s| s.name).collect();
+        let layout = Layout::read(KAKARIKO.layout).unwrap();
+        // Two pairs of colors, the wire, and what tops the tree.
+        assert!(layout.topper.is_some());
+        assert_eq!(drawn.len(), 4, "{drawn:?}");
+        // A model rounds a point this far from its middle by as much.
+        const NEAR: f32 = 0.04;
+        for p in drawn.iter().flat_map(|s| positions(model, s).unwrap()) {
+            assert!(
+                (0..3).all(|i| lo[i] - NEAR <= p[i] && p[i] <= hi[i] + NEAR),
+                "{p:?}"
+            );
+        }
+        let strings = layout.strings.iter().flat_map(|s| s.points.iter().copied());
+        let (low, high) = vec3::bounds(strings);
+        let off = vec3::dist(lo, hi) - vec3::dist(low, high);
+        assert!((0.0..2.0).contains(&off), "{lo:?} {hi:?}");
+        let sampled = materials(model).unwrap();
+        let sampled = sampled.iter().flat_map(|m| m.textures.iter());
+        for own in look::TEXTURES.map(|(_, own)| own) {
+            assert!(sampled.clone().any(|t| t == own), "{own}");
+        }
+        for game in [
+            texture::ROCK_GORON_COAL_A_ALB,
+            texture::ROCK_GORON_COAL_D_EMC,
+        ] {
+            assert!(sampled.clone().all(|t| t != game.get()), "{game}");
         }
     }
 
@@ -528,44 +529,39 @@ mod tests {
                 game.extend(lights.flat_map(|l| l.as_map().unwrap().keys().cloned()));
             }
         }
-        for town in &TOWNS {
-            let layout = Layout::read(town.layout).unwrap();
-            if !layout.casts() {
-                continue;
-            }
-            let lights: usize = layout.strings.iter().map(|s| s.lights.len()).sum();
-            let (old, mut new) = (
-                groups(&romfs.read(&town.casts()).unwrap()),
-                groups(&files[&town.casts()]),
-            );
-            let ours = new.remove(cast::GROUP).unwrap();
-            assert_eq!(old, new, "{}: its own lights stay", town.map);
-            let ours = &ours.as_map().unwrap()[field::PLACEMENT_SETTING.get()];
-            let ours = ours.as_map().unwrap();
-            assert_eq!(ours.len(), lights);
-            for light in ours.values() {
-                let light = light.as_map().unwrap();
-                let at = light[field::POSITION.get()].as_map().unwrap();
-                assert!(["X", "Y", "Z"].iter().all(|k| at.contains_key(*k)));
-                assert!(light.keys().all(|k| game.contains(k)), "{light:?}");
-                let keys = [field::SPOT_LIGHT_SETTING, field::POINT_LIGHT_SETTING];
-                let mut settings = keys.iter().filter_map(|k| light.get(k.get()));
-                let setting = settings.next().unwrap().as_string().unwrap();
-                assert!(settings.next().is_none());
-                let path = ounce_romfs::pack_path(setting);
-                assert!(files.contains_key(&path), "{path} isn't written");
-            }
+        let layout = Layout::read(KAKARIKO.layout).unwrap();
+        let lights: usize = layout.strings.iter().map(|s| s.lights.len()).sum();
+        let (old, mut new) = (
+            groups(&romfs.read(&KAKARIKO.casts()).unwrap()),
+            groups(&files[&KAKARIKO.casts()]),
+        );
+        let ours = new.remove(cast::GROUP).unwrap();
+        assert_eq!(old, new, "its own lights stay");
+        let ours = &ours.as_map().unwrap()[field::PLACEMENT_SETTING.get()];
+        let ours = ours.as_map().unwrap();
+        assert_eq!(ours.len(), lights);
+        for light in ours.values() {
+            let light = light.as_map().unwrap();
+            let at = light[field::POSITION.get()].as_map().unwrap();
+            assert!(["X", "Y", "Z"].iter().all(|k| at.contains_key(*k)));
+            assert!(light.keys().all(|k| game.contains(k)), "{light:?}");
+            let keys = [field::SPOT_LIGHT_SETTING, field::POINT_LIGHT_SETTING];
+            let mut settings = keys.iter().filter_map(|k| light.get(k.get()));
+            let setting = settings.next().unwrap().as_string().unwrap();
+            assert!(settings.next().is_none());
+            let path = ounce_romfs::pack_path(setting);
+            assert!(files.contains_key(&path), "{path} isn't written");
         }
     }
 
     /// A seed's own changes to a town's map are there before its lights.
     #[test]
     fn a_map_a_seed_changed_keeps_its_changes() {
-        let Some((romfs, _)) = hung() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let town = &TOWNS[0];
-        let (files, _) = wrote(&romfs, "zootr-lights-seed", &[], |builder| {
+        let town = KAKARIKO;
+        let (files, _) = wrote(&romfs, "zootr-lights-seed", &[town], &[], |builder| {
             let mut doc = BymlDoc::parse(&builder.read(&town.banc()).unwrap()).unwrap();
             let first = &mut crate::checks::actors_mut(&mut doc.root).unwrap()[0];
             let first = first.as_mut_map().unwrap();
@@ -606,66 +602,57 @@ mod tests {
     /// it would light that age's walls with no bulbs beside them.
     #[test]
     fn a_list_two_towns_share_lights_both_or_neither() {
-        let Some((romfs, all)) = hung() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let [.., child, adult] = &TOWNS;
         assert_eq!(child.casts(), adult.casts());
-        let own = [child.banc()];
-        let (files, notes) = wrote(&romfs, "zootr-lights-shared", &own, |_| ());
-        assert_eq!(notes.len(), 1, "{notes:?}");
-        assert!(!files.contains_key(&adult.casts()));
-        assert_eq!(files[&adult.banc()], all[&adult.banc()]);
+        let hung = |towns: &[&Town]| wrote(&romfs, "zootr-lights-shared", towns, &[], |_| ()).0;
+        let (one, both) = (hung(&[adult]), hung(&[child, adult]));
+        assert!(!one.contains_key(&adult.casts()) && both.contains_key(&adult.casts()));
+        assert_eq!(one[&adult.banc()], both[&adult.banc()]);
     }
 
     #[test]
     fn a_town_a_mod_has_stays_dark_and_the_seed_says_so() {
-        let Some((romfs, all)) = hung() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let [child, adult, ..] = &TOWNS;
-        for modded in [child.banc(), child.casts()] {
+        let town = KAKARIKO;
+        for modded in [town.banc(), town.casts()] {
             let own = [modded.clone()];
-            let (files, notes) = wrote(&romfs, "zootr-lights-modded", &own, |_| ());
-            assert_eq!(notes.len(), 1, "{notes:?}");
-            assert!(notes[0].contains(&modded), "{notes:?}");
-            assert!(!files.contains_key(&child.banc()) && !files.contains_key(&child.casts()));
-            assert_eq!(files[&adult.banc()], all[&adult.banc()]);
+            let (files, notes) = wrote(&romfs, "zootr-lights-modded", &[town], &own, |_| ());
+            assert!(notes.iter().any(|n| n.contains(&modded)), "{notes:?}");
+            // Every town dark: nothing at all is written.
+            assert!(files.is_empty() && notes.len() == TOWNS.len());
         }
-        // Every town dark: nothing at all is written.
-        let every = TOWNS.map(|t| t.banc());
-        let (files, notes) = wrote(&romfs, "zootr-lights-all-modded", &every, |_| ());
-        assert!(files.is_empty() && notes.len() == TOWNS.len());
     }
 
     /// The forest's list has no light of the game's to size a setting by.
     #[test]
     fn the_forest_is_lit_with_every_other_town_a_mods() {
-        let Some((romfs, all)) = hung() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let forest = |t: &&Town| t.lit.name() == map::KOKIRI_FOREST_CHILD.name();
-        let (own, others): (Vec<_>, Vec<_>) = TOWNS.iter().partition(forest);
-        let modded: Vec<_> = others.iter().map(|t| t.banc()).collect();
-        let (files, _) = wrote(&romfs, "zootr-lights-forest", &modded, |_| ());
-        assert_eq!(files[&own[0].casts()], all[&own[0].casts()]);
+        let own: Vec<_> = TOWNS.iter().filter(forest).collect();
+        let (files, _) = wrote(&romfs, "zootr-lights-forest", &own, &[], |_| ());
+        assert!(files.contains_key(&own[0].casts()));
     }
 
     /// The adult's Market has no light of ours to size a setting by.
     #[test]
     fn a_town_that_casts_no_light_hangs_alone() {
-        let Some((romfs, all)) = hung() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let casts = |t: &&Town| Layout::read(t.layout).unwrap().casts();
-        let (others, dark): (Vec<_>, Vec<_>) = TOWNS.iter().partition(casts);
+        let dark: Vec<_> = TOWNS.iter().filter(|t| !casts(t)).collect();
         let [last] = dark[..] else {
             panic!("{} towns cast no light", dark.len());
         };
-        let modded: Vec<_> = others.iter().map(|t| t.banc()).collect();
-        let (files, notes) = wrote(&romfs, "zootr-lights-lone", &modded, |_| ());
-        assert_eq!(notes.len(), others.len(), "{notes:?}");
-        assert_eq!(files[&last.banc()], all[&last.banc()]);
+        let (files, _) = wrote(&romfs, "zootr-lights-lone", &[last], &[], |_| ());
+        assert!(files.contains_key(&last.banc()));
         assert!(files.keys().all(|p| !p.contains(cast::DIR)), "no settings");
     }
 
@@ -678,25 +665,6 @@ mod tests {
             "Lon Lon Ranch",
         ] {
             assert!(spoiler(true).contains(&format!("\n  {town}\n")), "{town}");
-        }
-    }
-
-    #[test]
-    fn winter_writes_the_same_files_with_lights_and_without() {
-        let Some((romfs, lights)) = hung() else {
-            return;
-        };
-        let snow = |builder: &mut ModBuilder| {
-            season::write(builder, Season::Winter, &[]).unwrap();
-        };
-        let dir = scratch::dir("zootr-lights-winter-alone");
-        let mut alone = ModBuilder::new(&romfs, &dir).unwrap();
-        snow(&mut alone);
-        let winter = held(&alone);
-        let (both, _) = wrote(&romfs, "zootr-lights-winter", &[], snow);
-        assert_eq!(both.len(), winter.len() + lights.len());
-        for (path, data) in winter.iter().chain(lights) {
-            assert!(both[path] == *data, "{path}");
         }
     }
 }

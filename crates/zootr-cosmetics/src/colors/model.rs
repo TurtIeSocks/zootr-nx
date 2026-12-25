@@ -265,21 +265,6 @@ mod tests {
         }
     }
 
-    /// The heads of a `mesh` binary.
-    #[test]
-    fn every_palettes_every_view_draws_with_its_albedos() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        for palette in super::super::PALETTES {
-            for v in 0..views(palette.id).len() {
-                let (_, textures) = mesh(&romfs, palette.id, v)
-                    .unwrap_or_else(|e| panic!("{} {v}: {e:#}", palette.id));
-                assert!(!textures.is_empty(), "{} {v} has no albedo", palette.id);
-            }
-        }
-    }
-
     #[test]
     fn child_link_wears_links_hair_and_his_eyes_their_iris() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -303,7 +288,7 @@ mod tests {
 
     /// The iris is laid over the eye's own albedo, which no palette paints.
     #[test]
-    fn a_picked_eye_color_shows_on_both_links() {
+    fn a_picked_eye_color_shows_on_his_eyes() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -312,11 +297,9 @@ mod tests {
             let eyes = heads::<Head>(&out).into_iter().filter(|h| h.iris.is_some());
             eyes.map(|h| h.painted).collect::<Vec<_>>()
         };
-        for view in 0..labels("eyes").len() {
-            let eyes = painted("eyes", view);
-            assert!(!eyes.is_empty() && eyes.iter().all(|p| *p), "{view}");
-            assert!(!painted("hair", view).contains(&true));
-        }
+        let eyes = painted("eyes", 0);
+        assert!(!eyes.is_empty() && eyes.iter().all(|p| *p));
+        assert!(!painted("hair", 0).contains(&true));
     }
 
     #[test]

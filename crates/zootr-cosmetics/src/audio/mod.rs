@@ -11,6 +11,8 @@
 mod cue;
 pub mod custom;
 mod files;
+#[cfg(any(test, feature = "fixture"))]
+pub mod heard;
 pub mod listen;
 mod pick;
 mod voice;
@@ -326,10 +328,7 @@ pub fn spoiler(audio: &Audio, songs: &[custom::Song]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{Byml, BymlDoc, xlink};
-
     use super::*;
-    use crate::known::SOUNDS;
 
     #[test]
     fn the_spoiler_names_a_custom_song_by_its_title() {
@@ -374,9 +373,6 @@ mod tests {
         assert!(track("drugstore").unwrap().gives_none().is_none());
     }
 
-    /// The dump's music table and streams match the catalog: every track
-    /// listed and no other, each song a call in its track's user, each
-    /// length and loop flag its stream's.
     #[test]
     fn a_song_decodes_to_a_wav_as_long_as_the_catalog_says() {
         if crate::game::dev_dump().is_none() {
@@ -396,155 +392,6 @@ mod tests {
             "a song of a sectioned track"
         );
         assert!(wav(game, "market").is_err(), "sections give no song");
-    }
-
-    #[test]
-    fn the_catalog_matches_the_dump() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let doc = BymlDoc::parse(&romfs.read(TABLE).unwrap()).unwrap();
-        let slink = romfs.read(SOUNDS).unwrap();
-        let graphs = doc.root.as_map().unwrap()["BGM"].as_map().unwrap();
-        let mut names: Vec<_> = graphs.keys().map(|k| k.to_string()).collect();
-        let (called, music): (Vec<_>, Vec<_>) = TRACKS.iter().partition(|t| t.via != Via::Table);
-        let mut listed: Vec<_> = music.iter().map(|t| t.graph.to_owned()).collect();
-        names.sort();
-        listed.sort();
-        assert_eq!(names, listed);
-        let streams = crate::game::search(&romfs, game, STREAMS).unwrap();
-        let banks = banks(&romfs, game).unwrap();
-        let header = |name: &str| {
-            let path = format!("{STREAMS}{name}.bwav");
-            let data = match streams.iter().find(|(p, _)| *p == path) {
-                Some((_, data)) => data.as_slice(),
-                None => (banks.iter())
-                    .find_map(|b| ounce_formats::bars::bwav(b, name).unwrap())
-                    .unwrap_or_else(|| panic!("no stream {name}")),
-            };
-            ounce_formats::bwav::header(data).unwrap()
-        };
-        // Sound cues are checked in `cue`.
-        let called = called.into_iter().filter(|t| !matches!(t.via, Via::Sfx(_)));
-        let (cues, called): (Vec<_>, Vec<_>) = called.partition(|t| matches!(t.via, Via::Cue(_)));
-        for t in cues {
-            let Via::Cue(user) = t.via else {
-                unreachable!()
-            };
-            let heard: Vec<_> = (write::variants(&slink, user, t.graph).unwrap().iter())
-                .map(|(_, call)| {
-                    let names = ounce_formats::xlink::asset_names(&slink, call.param).unwrap();
-                    let (_, stream) = names.into_iter().find(|(bit, _)| *bit == 1).unwrap();
-                    (stream.to_owned(), header(stream))
-                })
-                .collect();
-            assert_eq!(heard[0].0, t.song.unwrap(), "{}", t.id);
-            let secs = heard.iter().map(|(_, h)| h.seconds()).fold(0.0, f32::max);
-            assert!(
-                (secs - t.secs).abs() < 0.01 && secs < 6.0,
-                "{}: {secs} s",
-                t.id
-            );
-            assert!(
-                heard.iter().all(|(_, h)| h.loop_start.is_none()),
-                "{}",
-                t.id
-            );
-        }
-        let (voices, called): (Vec<_>, Vec<_>) =
-            called.into_iter().partition(|t| t.via == Via::Voice);
-        voices_match_the_dump(&romfs, game, &voices);
-        for t in called {
-            let Via::Call(user) = t.via else {
-                unreachable!("{}", t.id)
-            };
-            let call = write::asset(&slink, user, t.graph).unwrap();
-            // Field 1 of an asset's param record names the stream it plays.
-            let names = ounce_formats::xlink::asset_names(&slink, call.param).unwrap();
-            assert!(names.contains(&(1, t.song.unwrap())), "{}: {names:?}", t.id);
-            let head = header(t.song.unwrap());
-            assert!(
-                (head.seconds() - t.secs).abs() < 0.01,
-                "{}: {} s",
-                t.id,
-                head.seconds()
-            );
-            assert_eq!(head.loop_start.is_some(), t.looping, "{}", t.id);
-        }
-        for t in music {
-            let graph = &graphs[t.graph];
-            let mut keys = write::keys(graph);
-            keys.retain(|k| !HELD.contains(&k.as_str()));
-            keys.dedup();
-            if t.pool == Pool::Fixed {
-                assert!(keys.is_empty() && t.song.is_none(), "{}", t.id);
-                continue;
-            }
-            let user = write::user(graph).unwrap();
-            let calls = xlink::call_names(&slink, &user).unwrap();
-            if let Some(song) = t.song {
-                assert!(calls.contains(&song), "{}: {user} lacks {song}", t.id);
-            }
-            let heard: Vec<_> = t.song.map_or(keys.clone(), |s| vec![s.to_owned()]);
-            let heads: Vec<_> = heard.iter().map(|k| header(k)).collect();
-            let secs = heads.iter().map(|h| h.seconds()).fold(0.0, f32::max);
-            let looping = heads.iter().any(|h| h.loop_start.is_some());
-            assert!((secs - t.secs).abs() < 0.01, "{}: {secs} s", t.id);
-            assert_eq!(looping, t.looping, "{}", t.id);
-        }
-    }
-
-    /// Each voice track's clip is in its type's bank, as long as listed and
-    /// not looping, and each listed pack's param names its type. Every type
-    /// with a track is in the pack table, and only the two with cutscene
-    /// clips alone lack a track.
-    fn voices_match_the_dump(romfs: &Romfs, game: &Path, voices: &[&Track]) {
-        let mut banks = std::collections::BTreeMap::new();
-        crate::game::each_where(
-            romfs,
-            game,
-            |p| {
-                voices
-                    .iter()
-                    .any(|t| voice::bank(t.graph, voice::ENGLISH) == p)
-            },
-            |path, data| {
-                banks.insert(path.clone(), romfs.dicts().decompress(&path, &data)?);
-                Ok(())
-            },
-        )
-        .unwrap();
-        for t in voices {
-            let bank = &banks[&voice::bank(t.graph, voice::ENGLISH)];
-            let song = t.song.unwrap();
-            let clip = ounce_formats::bars::bwav(bank, song).unwrap();
-            let head =
-                ounce_formats::bwav::header(clip.unwrap_or_else(|| panic!("{song}"))).unwrap();
-            assert!(
-                (head.seconds() - t.secs).abs() < 0.01,
-                "{}: {} s",
-                t.id,
-                head.seconds()
-            );
-            assert!(head.loop_start.is_none() && !t.looping, "{}", t.id);
-        }
-        let mut kinds: Vec<_> = VOICE_PACKS.iter().map(|(kind, ..)| *kind).collect();
-        kinds.dedup();
-        let mut tracked: Vec<_> = voices.iter().map(|t| t.graph).collect();
-        tracked.sort();
-        let untracked: Vec<_> = kinds.iter().filter(|k| !tracked.contains(k)).collect();
-        assert_eq!(untracked.len(), 2, "{untracked:?}");
-        assert!(tracked.iter().all(|t| kinds.contains(t)));
-        for (kind, pack, param) in &VOICE_PACKS {
-            let data = romfs.read(&ounce_romfs::pack_file(pack)).unwrap();
-            let sarc = roead::sarc::Sarc::new(&data[..]).unwrap();
-            let member = format!("Component/VoiceParam/{param}.game__component__VoiceParam.bgyml");
-            let doc = BymlDoc::parse(sarc.get_data(&member).unwrap()).unwrap();
-            let map = doc.root.as_map().unwrap();
-            let hash = ounce_formats::murmur3(kind);
-            assert_eq!(map["NpcVoiceType"], Byml::U32(hash), "{pack}");
-        }
     }
 
     #[test]

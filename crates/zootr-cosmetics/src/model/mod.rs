@@ -341,6 +341,7 @@ fn column_major(m: &Affine) -> Vec<f32> {
 mod tests {
     use super::*;
     use crate::colors::files::{ADULT, CHILD};
+    use crate::known::actor;
 
     #[test]
     fn a_name_alone_is_a_model_of_that_name() {
@@ -393,17 +394,22 @@ mod tests {
         assert_eq!(after.matrices[1..], s.matrices[1..]);
     }
 
-    /// Every shape of Link's, read with its skin and written back, reads
-    /// the same: every value a skinned vertex carries, positions to float
-    /// precision (a shape on one bone moves them out of its space and back).
+    /// Shapes of Link's, one for each number of bones a vertex hangs from,
+    /// read with their skins and written back, read the same: every value a
+    /// skinned vertex carries, positions to float precision (a shape on one
+    /// bone moves them out of its space and back).
     #[test]
-    fn links_shapes_write_back_as_they_read() {
+    fn a_shape_writes_back_as_it_reads() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         for link in [ADULT, CHILD] {
             let data = romfs.read(link).unwrap();
-            for shape in ounce_formats::shapes_of(&data).unwrap() {
+            let mut shapes = ounce_formats::shapes_of(&data).unwrap();
+            shapes.sort_by_key(|s| s.skin);
+            shapes.dedup_by_key(|s| s.skin);
+            assert!(shapes.len() > 2, "{link}");
+            for shape in shapes {
                 let name = &shape.name;
                 let before = ounce_formats::skinned_lods(&data, name).unwrap();
                 let out = ounce_formats::replace_mesh_skinned(&data, name, &before).unwrap();
@@ -465,11 +471,11 @@ mod tests {
     }
 
     #[test]
-    fn link_exports_a_joint_per_bone_and_a_mesh_per_shape() {
+    fn a_model_exports_a_joint_per_bone_and_a_mesh_per_shape() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let data = romfs.read(ADULT).unwrap();
+        let data = romfs.read(&path(actor::ENEMY_GUAY.get())).unwrap();
         let (doc, bin, _) = gltf(&data, "Fake.bin", |_| None).unwrap();
         let skeleton = ounce_formats::skeleton(&data).unwrap();
         let shapes = ounce_formats::shapes_of(&data).unwrap();

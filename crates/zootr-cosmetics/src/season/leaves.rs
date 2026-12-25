@@ -33,7 +33,7 @@ const LEAF_COLOR: [f32; 3] = [0.9, 0.46, 0.08];
 
 /// The pines, which are models: their needles, and the pictures that stand
 /// for them from afar.
-pub(super) const PINES: [&Name; 7] = [
+pub const PINES: [&Name; 7] = [
     texture::TREE_SPRUCE_LEAF_A_01_ALB,
     texture::TREE_HRL_FIELD_SPRUCE_LEAF_A_01_ALB,
     texture::TREE_LAKE_HRL_SPRUCE_LEAF_A_01_ALB,

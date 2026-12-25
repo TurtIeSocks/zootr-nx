@@ -298,35 +298,16 @@ impl Previews {
     /// An on mod's files aren't the game's, so they aren't checked: the
     /// build paints them as they are ([`Previews::unpainted`]).
     pub fn check(&self, romfs: &Romfs, palette: &Palette) -> Result<()> {
-        let game = |rel: &str| romfs.layer_of(rel).is_none() && romfs.has(rel);
         for write in palette.writes {
-            match (write.texture(), &write.kind) {
-                (Some(t), _) => {
-                    if let (vanilla, Source::Game) = self.vanilla(romfs, t)? {
-                        super::check(&vanilla.rgba, write)?;
-                    }
+            if let Some(texture) = write.texture() {
+                if let (vanilla, Source::Game) = self.vanilla(romfs, texture)? {
+                    super::check(&vanilla.rgba, write)?;
                 }
-                (None, Kind::Param { models, .. }) => {
-                    for model in models.paths().into_iter().filter(|m| game(m)) {
-                        super::check_param(&romfs.read(model)?, write)?;
-                    }
-                }
-                (None, Kind::Vfx { bundle, .. }) if !game(bundle) => {}
-                (None, Kind::Call { .. }) if !game(EFFECTS) => {}
-                (None, Kind::Sky) if !game(SKY_PACK) => {}
-                (None, Kind::Layout { archive, .. }) if !game(archive) => {}
-                (None, Kind::Vfx { bundle, .. }) => {
-                    super::check_vfx(&romfs.read(bundle)?, write, true)?;
-                }
-                (None, Kind::Call { .. }) => {
-                    super::slashes::check_call(&romfs.read(EFFECTS)?, write)?;
-                }
-                (None, Kind::Sky) => super::sky::check(&romfs.read(SKY_PACK)?, write)?,
-                (None, Kind::Layout { archive, .. }) => {
-                    let game = romfs.read(archive)?;
-                    super::check_layout(&game, &game, write, true)?;
-                }
-                (None, _) => unreachable!("a band or tint has a texture"),
+                continue;
+            }
+            let files = write.files().into_iter();
+            for file in files.filter(|f| romfs.layer_of(f).is_none() && romfs.has(f)) {
+                super::check_file(&romfs.read(file)?, write)?;
             }
         }
         Ok(())
@@ -579,32 +560,27 @@ mod tests {
     }
 
     #[test]
-    fn every_palette_previews_each_texture_in_both_views() {
+    fn a_sheet_shows_the_pick_and_greys_the_rest() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let previews = Previews::default();
         let pink = Picked::of([220, 60, 160]);
-        for palette in super::super::PALETTES {
-            for t in 0..sheets(palette).len() {
-                let vanilla = previews
-                    .png(&romfs, palette.id, t, None, View::Paint)
-                    .unwrap();
-                let painted = previews.png(&romfs, palette.id, t, Some(&pink), View::Paint);
-                let painted = painted.unwrap_or_else(|e| panic!("{} {t}: {e:#}", palette.id));
-                let changes = previews.png(&romfs, palette.id, t, Some(&pink), View::Changes);
-                assert_ne!(vanilla, painted, "{} {t} looks vanilla", palette.id);
-                assert!(changes.is_ok(), "{} {t}", palette.id);
-            }
-        }
-        assert!(
-            previews
-                .png(&romfs, "kokiri-tunic", 9, None, View::Paint)
-                .is_err()
-        );
-        for palette in super::super::PALETTES {
-            previews.check(&romfs, palette).unwrap();
-        }
+        let png = |id: &str, sheet, picked, view| previews.png(&romfs, id, sheet, picked, view);
+        // The shield's texture, painted in part, and the brows' material.
+        let of = |id: &str| {
+            let looks = [
+                (None, View::Paint),
+                (Some(&pink), View::Paint),
+                (Some(&pink), View::Changes),
+            ];
+            looks.map(|(picked, view)| png(id, 0, picked, view).unwrap())
+        };
+        let [vanilla, painted, changes] = of("hylian-shield");
+        assert!(vanilla != painted && painted != changes);
+        let [vanilla, painted, _] = of("brows");
+        assert_ne!(vanilla, painted);
+        assert!(png("hylian-shield", 2, None, View::Paint).is_err());
     }
 
     #[test]
@@ -614,43 +590,18 @@ mod tests {
         };
         let previews = Previews::default();
         let (_, albedos) = super::super::model::mesh(&romfs, "goron-tunic", 0).unwrap();
-        previews
-            .fetch(&romfs, Path::new(crate::game::DEV_DUMP), &albedos)
-            .unwrap();
+        let vest = super::super::files::GORON_VEST.stem().unwrap();
+        let glove = super::super::files::ADULT_GLOVE.stem().unwrap();
+        assert!([vest, glove].iter().all(|n| albedos.iter().any(|a| a == n)));
+        let drawn = [vest, glove].map(str::to_owned);
+        let dump = Path::new(crate::game::DEV_DUMP);
+        previews.fetch(&romfs, dump, &drawn).unwrap();
         let red = Picked::of([200, 30, 30]);
         let look = |name: &str, picked| previews.albedo(&romfs, "goron-tunic", name, picked);
-        let vest = super::super::files::GORON_VEST.stem().unwrap();
         assert_ne!(look(vest, None).unwrap(), look(vest, Some(&red)).unwrap());
         // Painted by another palette, so it keeps its colors here.
-        let glove = super::super::files::ADULT_GLOVE.stem().unwrap();
-        assert!(albedos.iter().any(|a| a == glove));
         assert_eq!(look(glove, None).unwrap(), look(glove, Some(&red)).unwrap());
         assert!(look("Mt_FakeCloak_Alb", None).is_err());
-    }
-
-    #[test]
-    fn every_texture_a_view_names_is_found_or_painted() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut names = std::collections::BTreeSet::new();
-        for palette in super::super::PALETTES {
-            for v in 0..super::super::model::labels(palette.id).len() {
-                names.extend(super::super::model::mesh(&romfs, palette.id, v).unwrap().1);
-            }
-        }
-        let names: Vec<String> = names.into_iter().collect();
-        let previews = Previews::default();
-        previews
-            .fetch(&romfs, Path::new(crate::game::DEV_DUMP), &names)
-            .unwrap();
-        let kept = previews.others.lock().unwrap();
-        for name in names {
-            assert!(
-                kept.contains_key(&name) || painted_as(&name).is_some(),
-                "no {name}"
-            );
-        }
     }
 
     #[test]

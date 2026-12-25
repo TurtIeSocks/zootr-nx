@@ -93,33 +93,6 @@ mod tests {
         assert_eq!(both.peak, area.peak.min(battle.peak));
     }
 
-    /// The catalog's loudness is the dump's: each pool's songs measured
-    /// again, as `probe loudness` does.
-    #[test]
-    fn the_catalogs_loudness_is_the_dumps() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let mut heard = std::collections::BTreeMap::<Pool, Vec<Loudness>>::new();
-        for (path, data) in crate::game::search(&romfs, game, crate::audio::STREAMS).unwrap() {
-            let name = &path[crate::audio::STREAMS.len()..path.len() - ".bwav".len()];
-            if let Some(pool) = pool_of(name) {
-                heard
-                    .entry(pool)
-                    .or_default()
-                    .push(of_stream(&data).unwrap());
-            }
-        }
-        let measured: Vec<_> = heard.into_iter().map(|(p, h)| (p, summed(h))).collect();
-        for ((pool, want), (got_pool, got)) in LOUDNESS.iter().zip(&measured) {
-            assert_eq!(pool, got_pool);
-            assert!((want.rms - got.rms).abs() < 0.05, "{pool:?}: {got:?}");
-            assert!((want.peak - got.peak).abs() < 0.05, "{pool:?}: {got:?}");
-        }
-        assert_eq!(LOUDNESS.len(), measured.len());
-    }
-
     #[test]
     fn a_sine_measures_its_rms_and_peak() {
         let l = measure(&[sine(0.5), sine(0.5)]);

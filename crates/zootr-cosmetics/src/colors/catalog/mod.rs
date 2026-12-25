@@ -14,7 +14,7 @@ use serde::Serialize;
 
 use super::files::*;
 use super::paint::{Color, Hues, Part};
-use crate::known::{ItemName, Name, field};
+use crate::known::{EFFECTS, ItemName, Name, SKY_PACK, field};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -141,6 +141,18 @@ impl Write {
             | Kind::Layout { .. }
             | Kind::Call { .. }
             | Kind::Sky => None,
+        }
+    }
+
+    /// The files that hold its part.
+    pub fn files(&self) -> Vec<&'static str> {
+        match self.kind {
+            Kind::Band { texture, .. } | Kind::Tint { texture, .. } => vec![texture.path()],
+            Kind::Param { models, .. } => models.paths(),
+            Kind::Vfx { bundle, .. } => vec![bundle],
+            Kind::Layout { archive, .. } => vec![archive],
+            Kind::Call { .. } => vec![EFFECTS],
+            Kind::Sky => vec![SKY_PACK],
         }
     }
 

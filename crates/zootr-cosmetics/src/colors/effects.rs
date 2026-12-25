@@ -76,10 +76,8 @@ fn hue(value: [f32; 4]) -> Option<Color> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_romfs::ModBuilder;
-
     use super::*;
-    use crate::colors::{Colors, PALETTES, Picked, files, write};
+    use crate::colors::{PALETTES, Picked, files, jobs, palette};
 
     /// A mod's effect bundle holds other colors than the game's: it's
     /// painted as it is, not refused.
@@ -88,25 +86,25 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let effects = PALETTES.iter().find_map(|p| {
-            let vfx = |w: &'static Write| match w.kind {
-                Kind::Vfx { bundle, .. } => Some((p.id, bundle, w)),
-                _ => None,
-            };
-            p.writes.iter().find_map(vfx)
-        });
-        let (id, bundle, one) = effects.unwrap();
-        let mut theirs = romfs.read(bundle).unwrap();
-        let at = check_vfx(&theirs, one, true).unwrap()[0].at;
-        ounce_formats::set_rgb(&mut theirs, at, [0.1, 0.9, 0.4]);
-        let dir = scratch::dir("zootr-colors-mod-effects");
-        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        builder.write(bundle, &theirs).unwrap();
-        let colors: Colors = [(id.to_owned(), Picked::of([230, 80, 170]))].into();
-        let notes = write(&mut builder, &colors, &[bundle.to_owned()]).unwrap();
-        assert!(notes.is_empty(), "{notes:?}");
-        let built = builder.read(bundle).unwrap();
-        assert_ne!(built[at..at + 12], theirs[at..at + 12], "{bundle}");
+        let navi = palette("navi-idle").unwrap();
+        let pink = [230, 80, 170];
+        let mut jobs = jobs(navi, &Picked::of(pink)).unwrap();
+        jobs.retain(|j| j.write.files() == [files::NAVI_FX]);
+        let mut theirs = romfs.read(files::NAVI_FX).unwrap();
+        let at = check_vfx(&theirs, jobs[0].write, true).unwrap()[0].at;
+        // The palette's own color, at half its brightness.
+        let half = param_value(navi.vanilla[jobs[0].write.slot], [0.5, 0.0, 0.0, 1.0]);
+        ounce_formats::set_rgb(&mut theirs, at, [half[0], half[1], half[2]]);
+        assert!(paint_bundle(&theirs, &jobs, true).is_err());
+        let built = paint_bundle(&theirs, &jobs, false).unwrap();
+        let found = check_vfx(&built, jobs[0].write, false).unwrap();
+        let got = found.iter().find(|c| c.at == at).unwrap().value;
+        let top = got[..3].iter().copied().fold(0.0, f32::max);
+        assert!((top - 0.5).abs() < 1e-3, "it's as bright: {got:?}");
+        // As pale as it was, which `hue` would call grey.
+        let shown = paint::from_linear([got[0], got[1], got[2]].map(|c| c / top));
+        let turned = paint::hsv(shown).0 - paint::hsv(pink).0;
+        assert!(turned.abs() < 0.03, "it takes the pick: {got:?}");
     }
 
     /// Every effect write paints a bundle the game loads: `static`, or one
