@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use anyhow::{Result, ensure};
 
+use crate::known::{NAMES_LOCK, NAMES_TOML, Names};
 use crate::names::{
     ABILITIES, Check, Checks, PLACEMENTS, Words, abilities, areas, checks, placements, variant,
 };
@@ -27,6 +28,7 @@ fn made(given: &Given) -> Result<Made> {
         placements: placements(root, &checks)?,
         checks,
         held: ChecksLock::committed(root, given.dump.is_some())?,
+        names: Names::ours(root, given.dump.is_some())?,
         abilities: abilities(root)?,
         areas: areas(root)?,
     };
@@ -34,7 +36,9 @@ fn made(given: &Given) -> Result<Made> {
         in_game(&ours.placements, &placed)?;
     }
     let files = ours.checks.files.iter().map(String::as_str);
-    let mut from: Vec<PathBuf> = (files.chain([PLACEMENTS, CHECKS_LOCK]).chain(ABILITIES))
+    let mut from: Vec<PathBuf> = files
+        .chain([PLACEMENTS, CHECKS_LOCK, NAMES_LOCK, NAMES_TOML])
+        .chain(ABILITIES)
         .map(|file| root.join(file))
         .collect();
     from.push(given.dump.clone().unwrap_or_else(|| root.join(LOCK)));
@@ -48,9 +52,39 @@ fn made(given: &Given) -> Result<Made> {
 struct Ours {
     checks: Checks,
     held: ChecksLock,
+    /// What our code calls the items and maps in `held`.
+    names: Names,
     placements: BTreeMap<String, u64>,
     abilities: Words,
     areas: Words,
+}
+
+impl Ours {
+    /// What `check`'s doc comment says: its name for players, then its area, the
+    /// item it holds and its maps, each a link to what our code calls it.
+    fn about(&self, Check { name, hash, area }: &Check) -> String {
+        let area = variant(area);
+        let mut doc = format!("`{name}`, in [`{area}`](Area::{area}).");
+        let Held { item, maps } = self.held.0.get(hash).cloned().unwrap_or_default();
+        let on: Vec<String> = maps.iter().map(|map| self.link("map", *map)).collect();
+        let on = on.join(" and ");
+        doc += &match (item.map(|item| self.link("item", item)), on.is_empty()) {
+            (Some(item), false) => format!(" Holds {item}, on {on}."),
+            (Some(item), true) => format!(" Holds {item}."),
+            (None, false) => format!(" On {on}."),
+            (None, true) => String::new(),
+        };
+        doc
+    }
+
+    /// A link to the const of the `list` name hashed `hash`, or that hash where
+    /// our code has no name for it.
+    fn link(&self, list: &str, hash: u64) -> String {
+        match self.names.of(list, hash) {
+            Some(name) => format!("[`{name}`](known::{list}::{name})"),
+            None => format!("`#{hash:016x}`"),
+        }
+    }
 }
 
 /// That each of our `listed` placements is one of the game's.
@@ -93,14 +127,13 @@ fn api(quests: &Quests, ours: &Ours) -> String {
     rust += &hashes(
         "Check",
         "A check with a name for players, worth its hash.",
-        (ours.checks.named.iter())
-            .map(|(v, Check { name, hash, .. })| (v, *hash, format!("`{name}`, "))),
+        (ours.checks.named.iter()).map(|(v, check)| (v, check.hash, ours.about(check))),
     );
     rust += &rows(&ours.checks, &ours.held);
     rust += &hashes(
         "Placement",
         "One actor placed in the game's maps that is no named check, worth its hash.",
-        (ours.placements.iter()).map(|(v, hash)| (v, *hash, String::new())),
+        (ours.placements.iter()).map(|(v, hash)| (v, *hash, format!("{hash}."))),
     );
     rust += &words(
         "Ability",
@@ -117,17 +150,14 @@ fn api(quests: &Quests, ours: &Ours) -> String {
 }
 
 /// The enum `name`, a variant for each of `all`: what it's called, its hash,
-/// and what its doc comment says before that hash.
+/// and its doc comment.
 fn hashes<'a>(
     name: &str,
     doc: &str,
     all: impl Iterator<Item = (&'a String, u64, String)>,
 ) -> String {
     let variants: String = all
-        .map(|(variant, hash, says)| {
-            let doc = format!("{says}{hash}.");
-            format!("#[doc = {doc:?}]\n{variant} = {hash},\n")
-        })
+        .map(|(variant, hash, doc)| format!("#[doc = {doc:?}]\n{variant} = {hash},\n"))
         .collect();
     format!(
         "/// {doc}\n\
@@ -240,15 +270,22 @@ mod tests {
             item: Some(0xab),
             maps: vec![0xcd, 0xef],
         };
+        let mut names = Names::default();
+        names.written("item", "FAKE_BOMB", "ab").unwrap();
+        names.written("map", "FAKE_HILL_CHILD", "cd").unwrap();
         let ours = Ours {
             checks,
             held: ChecksLock([(12345678901234567890, held)].into()),
+            names,
             ..Ours::default()
         };
         let rust = api(&Quests::new(), &ours);
         for want in [
             "#[repr(u64)]\npub enum Check {\n",
-            "#[doc = \"`FH Fake's Pot`, 12345678901234567890.\"]\nFHFakesPot = 12345678901234567890,\n",
+            // The second map has no const to link to.
+            "#[doc = \"`FH Fake's Pot`, in [`FakeHill`](Area::FakeHill). \
+             Holds [`FAKE_BOMB`](known::item::FAKE_BOMB), \
+             on [`FAKE_HILL_CHILD`](known::map::FAKE_HILL_CHILD) and `#00000000000000ef`.\"]\nFHFakesPot = 12345678901234567890,\n",
             "pub const ALL: &'static [Self] = &[Self::FHFakesPot, ];",
             "Self::FHFakesPot => &Row { name: \"FH Fake's Pot\", area: Area::FakeHill, \
              item: Some(&ItemName(known::Name(0x00000000000000ab))), \
@@ -319,6 +356,8 @@ mod tests {
                 (LOCK, "quest SageOfFake ab 7\n"),
                 (PLACEMENTS, ""),
                 (CHECKS_LOCK, ""),
+                (NAMES_LOCK, ""),
+                (NAMES_TOML, ""),
                 (ABILITIES[0], ""),
                 (ABILITIES[1], ""),
                 (CHECKS, ""),
@@ -328,14 +367,33 @@ mod tests {
     }
 
     #[test]
+    fn a_checks_docs_link_to_the_names_in_the_lock() {
+        let ws = workspace("api-linked");
+        write_all(
+            &ws,
+            &[
+                (CHECKS, "[[check]]\nhash = 7\nname = \"FH Pot\"\n"),
+                (CHECKS_LOCK, "7 00000000000000ab 00000000000000cd\n"),
+                (NAMES_LOCK, "item FAKE_BOMB 00000000000000ab\n"),
+                (NAMES_TOML, "[map]\nFAKE_HILL = \"00000000000000cd\"\n"),
+            ],
+        );
+        let rust = made(&given(&ws, None, None)).unwrap().rust;
+        for link in ["(known::item::FAKE_BOMB)", "(known::map::FAKE_HILL)"] {
+            assert!(rust.contains(link), "no {link} in\n{rust}");
+        }
+    }
+
+    #[test]
     fn a_build_watches_only_files_that_are_there() {
         let ws = workspace("api-watched");
         let dump = fixture::dump("api-watched-dump");
         for dump in [None, Some(&*dump)] {
             let from = made(&given(&ws, dump, None)).unwrap().from;
             assert!(from.iter().all(|file| file.is_file()), "{from:?}");
-            let ours = [CHECKS, PLACEMENTS, CHECKS_LOCK, ABILITIES[0], ABILITIES[1]];
-            let ours = ours.map(|f| ws.join(f));
+            let ours = [CHECKS, PLACEMENTS, CHECKS_LOCK, NAMES_LOCK, NAMES_TOML];
+            let ours = [&ours[..], &ABILITIES].concat().into_iter();
+            let ours: Vec<_> = ours.map(|f| ws.join(f)).collect();
             let read = dump.map_or_else(|| ws.join(LOCK), Path::to_owned);
             assert_eq!(from, [&ours[..], &[read]].concat());
         }

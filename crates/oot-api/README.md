@@ -241,8 +241,8 @@ OOT_DUMP= cargo build
 ## Read the rest
 
 `cargo doc -p oot-api --open`, from your project, has every type and function.
-It's built like your code is: with your dump set, the game's names are there to
-search.
+Each check there links to the item it holds and to its maps. With your dump set,
+the search finds a name by the game's own spelling too.
 
 The checks' names, the game's in `known` and what a function takes can all still
 change, so pin a commit with `rev = "..."`.
