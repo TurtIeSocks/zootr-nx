@@ -150,8 +150,13 @@ pub fn exits(romfs: &Romfs) -> Result<BTreeSet<Exit>> {
 }
 
 /// Every `MAP/SPOT` a spawn can name: where scene exits arrive, and where
-/// flows send Link (warp pads, blue warps).
+/// flows send Link (warp pads, blue warps). Kept per dump.
 pub fn destinations(romfs: &Romfs) -> Result<BTreeSet<String>> {
+    static KEPT: PerDump<BTreeSet<String>> = PerDump::new();
+    KEPT.get(romfs, || find_destinations(romfs))
+}
+
+fn find_destinations(romfs: &Romfs) -> Result<BTreeSet<String>> {
     let mut out: BTreeSet<String> = exits(romfs)?
         .into_iter()
         .filter(|e| e.to_start != NO_START_POS)
