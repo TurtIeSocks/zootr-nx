@@ -56,20 +56,12 @@ pub fn replace_mesh_skinned(data: &[u8], shape: &str, lods: &[SkinnedLod]) -> Re
     let s = Skinned::find(data, shape)?;
     let finest = levels(data, shape, |i| s.read(&r, i))?.into_iter().next();
     let (own, _) = finest.with_context(|| format!("{shape}: no level of detail"))?;
-    let normals: Vec<[f32; 4]> = own.iter().map(|o| super::unpack(o.normal)).collect();
+    let nearest = Nearest::of(&own);
     let first = Mesh::all(data, shape_at(data, shape)?)?
         .first()
         .map_or(0, |m| m.first);
     let template = |v: &SkinnedVertex| {
-        let d = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum::<f32>();
-        let normal = super::unpack(v.normal);
-        let gaps = own
-            .iter()
-            .zip(&normals)
-            .map(|(o, n)| (d(&o.position, &v.position), d(&o.uv, &v.uv), d(n, &normal)));
-        let nearest = (gaps.enumerate())
-            .min_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        let i = nearest.map_or(0, |(i, _)| first + i);
+        let i = first + nearest.to(v).unwrap_or(0);
         &data[s.start + s.stride * i..][..s.stride]
     };
     let raw = (lods.iter().enumerate())
@@ -92,6 +84,58 @@ pub fn replace_mesh_skinned(data: &[u8], shape: &str, lods: &[SkinnedLod]) -> Re
         })
         .collect::<Result<Vec<_>>>()?;
     replace(data, shape, &raw)
+}
+
+/// A shape's own vertices in order of their x, so the one nearest a point
+/// is found from its neighbours alone.
+struct Nearest<'a> {
+    own: &'a [SkinnedVertex],
+    normals: Vec<[f32; 4]>,
+    by_x: Vec<usize>,
+}
+
+impl<'a> Nearest<'a> {
+    fn of(own: &'a [SkinnedVertex]) -> Self {
+        let mut by_x: Vec<usize> = (0..own.len()).collect();
+        by_x.sort_by(|&a, &b| own[a].position[0].total_cmp(&own[b].position[0]));
+        Self {
+            own,
+            normals: own.iter().map(|o| super::unpack(o.normal)).collect(),
+            by_x,
+        }
+    }
+
+    /// Which vertex is nearest `v`: its UVs, then its normal, then coming
+    /// first break a tie.
+    fn to(&self, v: &SkinnedVertex) -> Option<usize> {
+        let gap =
+            |a: &[f32], b: &[f32]| -> f32 { a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum() };
+        let normal = super::unpack(v.normal);
+        let under = |i: &usize| self.own[*i].position[0] < v.position[0];
+        let (under, over) = self.by_x.split_at(self.by_x.partition_point(under));
+        let sides: [&mut dyn Iterator<Item = &usize>; 2] =
+            [&mut over.iter(), &mut under.iter().rev()];
+        let mut best: Option<(f32, f32, f32, usize)> = None;
+        for side in sides {
+            for &i in side {
+                let o = &self.own[i];
+                let past = |off: f32| best.is_some_and(|b| off > b.0);
+                // The rest of this side is further still, by its x alone.
+                if past(gap(&o.position[..1], &v.position[..1])) {
+                    break;
+                }
+                let off = gap(&o.position, &v.position);
+                if past(off) {
+                    continue;
+                }
+                let this = (off, gap(&o.uv, &v.uv), gap(&self.normals[i], &normal), i);
+                if best.is_none_or(|b| this < b) {
+                    best = Some(this);
+                }
+            }
+        }
+        best.map(|b| b.3)
+    }
 }
 
 /// Where a shape keeps each attribute a [`SkinnedVertex`] carries, its
@@ -338,6 +382,31 @@ mod tests {
         // Stored weights come back as they were.
         let stored = [200.0 / 255.0, 40.0 / 255.0, 15.0 / 255.0];
         assert_eq!(quantize(&stored, 255), vec![200, 40, 15]);
+    }
+
+    #[test]
+    fn the_nearest_vertex_breaks_a_tie_by_its_uvs_then_its_place() {
+        let at = |x: f32, y: f32, u: f32| SkinnedVertex {
+            position: [x, y, 0.0],
+            uv: [u, 0.0],
+            normal: 0,
+            tangent: 0,
+            skin: vec![],
+        };
+        let own = [
+            at(5.0, 0.0, 0.0),
+            at(1.0, 0.0, 0.5),
+            at(1.0, 0.0, 0.1),
+            at(1.0, 0.0, 0.1),
+            // Nearer by its x than the ones at 1, but further off.
+            at(0.1, 9.0, 0.0),
+        ];
+        let nearest = Nearest::of(&own);
+        assert_eq!(nearest.to(&at(1.0, 0.0, 0.0)), Some(2));
+        assert_eq!(nearest.to(&at(0.0, 0.0, 0.6)), Some(1));
+        assert_eq!(nearest.to(&at(9.0, 0.0, 0.0)), Some(0));
+        assert_eq!(nearest.to(&at(0.0, 8.0, 0.0)), Some(4));
+        assert_eq!(Nearest::of(&[]).to(&own[0]), None);
     }
 
     #[test]
