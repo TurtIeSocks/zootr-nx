@@ -51,8 +51,9 @@ via = "walk"
 why = "back across the fire walls' bridge, put out by its two eye switches"
 evidence = [
     "game data: Eye Switch A 05 takes hits by the same parts as the Deku Tree's Eye Switch A 02, and adds a time limit",
+    "the maintainer, 2026-12-25: the Boomerang and the Hookshot trip the Cavern's eye switches before the fire relights",
+    "game data: no wire mesh stands on any of the Cavern's three eye switches, and none carries isHitHookShot false, as the four barred eyes of the game do",
 ]
-guess = true
 
 # The room's flower is inside its reach on paper, 22.1 m, but from a
 # platform below the ledge. `smash` until a throw from there is played.
@@ -67,5 +68,5 @@ evidence = [
     "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0; the room's Bomb Flower grows 22.1 m off in a straight line, on a platform below it",
     "the maintainer, 2026-12-25: a Bomb Flower reaches 23.5 m from where it grows, carried as a child from the main hall's left flower (-16.8, 100.0, -28.2) and thrown 21.4 m, the blast adding 2.15 m",
     "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+    "the maintainer, 2026-12-25: the room's Bomb Flower, thrown from the platform, doesn't reach this wall",
 ]
-guess = true
