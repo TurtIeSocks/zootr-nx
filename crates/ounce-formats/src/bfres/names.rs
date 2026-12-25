@@ -1,6 +1,7 @@
 //! Finding shapes and reading the pool strings that name things.
 
 use anyhow::{Context, Result};
+use memchr::memmem;
 
 use super::{SHAPE_MESH_COUNT, SHAPE_NAME};
 use crate::reader::Reader;
@@ -39,9 +40,7 @@ pub(crate) fn find_magic<'a>(
     align: usize,
 ) -> impl Iterator<Item = usize> + 'a {
     let end = data.len().checked_sub(size).map_or(0, |last| last + 1);
-    (0..end)
-        .step_by(align)
-        .filter(move |&at| data.get(at..at + 4) == Some(magic))
+    memmem::find_iter(data, magic).filter(move |at| *at < end && at.is_multiple_of(align))
 }
 
 /// The pool string the pointer at `at` points to, `None` when the

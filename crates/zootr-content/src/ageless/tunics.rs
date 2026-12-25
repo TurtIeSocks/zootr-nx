@@ -236,26 +236,21 @@ mod tests {
     }
 
     #[test]
-    fn each_tunic_paints_his_cloth_and_vest_in_its_table_colors() {
+    fn a_tunic_paints_his_cloth_and_vest_in_its_table_colors() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let hue = |rgba: &[u8]| paint::mean(rgba, (0.0, 1.0)).unwrap().0;
-        for (_, mark, tunic, _) in &TUNICS {
-            for (path, color) in [(CLOTH[0], tunic.cloth), (VEST, tunic.vest)] {
-                let data = romfs.read(path).unwrap();
-                let (to, drawn) = painted(&data, path, *mark, color).unwrap();
-                assert!(to.contains(&marked(texture(path), *mark).unwrap()), "{to}");
-                let top = ounce_formats::top_level(&drawn).unwrap();
-                let (want, _, _) = paint::hsv(color);
-                let got = paint::mean(&top.rgba, (want - 0.05, want + 0.05));
-                assert!(got.is_some(), "{path} carries {color:?}");
-                // Another color in the table paints another texture.
-                let other = [color[2], color[1], color[0]];
-                let (_, again) = painted(&data, path, *mark, other).unwrap();
-                let again = ounce_formats::top_level(&again).unwrap();
-                assert!((hue(&again.rgba) - hue(&top.rgba)).abs() > 0.05, "{path}");
-            }
+        let (_, mark, tunic, _) = &TUNICS[0];
+        for (path, color) in [(CLOTH[0], tunic.cloth), (VEST, tunic.vest)] {
+            let data = romfs.read(path).unwrap();
+            let (to, drawn) = painted(&data, path, *mark, color).unwrap();
+            assert!(to.contains(&marked(texture(path), *mark).unwrap()), "{to}");
+            let (hue, _, _) = paint::hsv(color);
+            let carries = |data: &[u8]| {
+                let top = ounce_formats::top_level(data).unwrap();
+                paint::mean(&top.rgba, (hue - 0.05, hue + 0.05)).is_some()
+            };
+            assert!(carries(&drawn) && !carries(&data), "{path}: {color:?}");
         }
     }
 

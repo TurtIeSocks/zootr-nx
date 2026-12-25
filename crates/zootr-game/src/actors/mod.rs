@@ -202,9 +202,17 @@ pub type Edit = (String, Vec<u8>, Vec<u8>);
 /// the copy of whichever loads first, so an edit goes to each.
 pub const LINK: [&ActorName; 3] = [actor::PLAYER_BASE, actor::PLAYER_CHILD, actor::PLAYER_ADULT];
 
+/// The other packs with files of his: the pause menu's Link of each age, and
+/// Dark Link.
+const LIKE_LINK: [&ActorName; 3] = [
+    actor::POUCH_PLAYER_CHILD,
+    actor::POUCH_PLAYER_ADULT,
+    actor::ENEMY_MIDDLE_BOSS_DARK_LINK,
+];
+
 /// Writes `pack` back to the mod with `edits` made, each file's memory
-/// grown by what it gained. An edit of one of [`LINK`]'s goes to the others
-/// holding its file.
+/// grown by what it gained. An edit of one of [`LINK`]'s goes to every other
+/// pack holding its file.
 pub fn rewrite(
     builder: &mut ModBuilder,
     pack: &ActorPack,
@@ -226,7 +234,8 @@ pub fn rewrite_with(
         new.push((path, data));
     }
     if LINK.iter().any(|who| who.get() == pack.name) {
-        for who in LINK.iter().filter(|who| who.get() != pack.name) {
+        let others = LINK.iter().chain(&LIKE_LINK);
+        for who in others.filter(|who| who.get() != pack.name) {
             let other = builder.pack(who)?;
             let held = new.iter().filter(|(path, _)| other.raw(path).is_some());
             let held: Vec<_> = held.cloned().collect();

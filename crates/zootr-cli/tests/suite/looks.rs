@@ -1,15 +1,25 @@
 //! How every item looks where a shop or the app shows it. How one is fitted
 //! or painted is tested beside the code that does it.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
+use ounce_formats::vec3::bounds;
+use ounce_formats::{Fields, posed_vertices, shapes_of, skeleton, triangles};
 use ounce_romfs::ActorPack;
 use zootr_content::heights::{self, Role};
+use zootr_content::held::fixture::{held_up, turns};
+use zootr_content::souls::SOULS;
 use zootr_content::standins::fit::{MIN_SCALE, SHELF_BOX, fit, long};
 use zootr_edits::{inventory, shops, sprites};
-use zootr_game::actors::Tables;
+use zootr_game::actors::{ACTOR_INFO, MODEL, Tables, path_of, resolved};
+use zootr_game::copies::chest_drop;
 use zootr_game::game::{DEV_DUMP, dev_dump};
+use zootr_game::known::{ItemName, field, item};
+use zootr_game::paths::{icon_path, model_path};
 use zootr_logic::holders::roster;
+
+use crate::written;
 
 /// Every pool item spins on every shelf slot inside the box (a [`long`] one
 /// inside its width), under the shelf above, and never below the floor. A key
@@ -49,6 +59,65 @@ fn every_shelf_item_spins_in_the_box_under_the_shelf_above() {
     }
     assert!(!slots.is_empty() && !packs.is_empty());
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// What a check may give that isn't held up to turn: the Scarecrow's Song
+/// never reaches the pool (#1402), and bugs (a bush's drop) are a critter
+/// that flies off.
+const NOT_TURNED: [&ItemName; 2] = [item::MELODY_SCARECROW_SONG, item::ANIMAL_INSECT];
+
+/// The item a check holds binds to Link's hand in its get, and what a chest
+/// dealt it drops, the item's own actor or its get copy, turns there (#912,
+/// #1692).
+#[test]
+fn every_item_a_check_holds_is_held_up_and_turns_in_its_get() {
+    let Some(every) = written::every() else {
+        return;
+    };
+    let read = |rel: &str| (every.wrote(rel) || every.romfs.has(rel)).then(|| every.read(rel));
+    let actors = every.byml(ACTOR_INFO);
+    let checks = roster::every(&every.romfs).unwrap().into_iter();
+    let items: BTreeSet<ItemName> = checks.map(|c| c.item).collect();
+    let (mut empty, mut still) = (vec![], vec![]);
+    for item in &items {
+        if !held_up(&read, &actors, &every.pack(item)) {
+            empty.push(item);
+        }
+        if !NOT_TURNED.contains(&item) && !turns(&read, &every.pack(&chest_drop(item))) {
+            still.push(item);
+        }
+    }
+    assert!(items.len() > 100, "{}", items.len());
+    assert!(empty.is_empty(), "held up empty-handed: {empty:?}");
+    assert!(still.is_empty(), "held up still: {still:?}");
+}
+
+/// Each boss's soul shows its boss at a pickup's size, standing on its
+/// origin and centered over it, so its spin turns it about its middle.
+#[test]
+fn every_boss_soul_stands_on_its_origin_at_its_size() {
+    let Some(ways) = written::ways() else {
+        return;
+    };
+    for soul in &SOULS {
+        let pack = ways.pack(soul.name);
+        let info = resolved(&pack, &path_of(&pack, MODEL).unwrap()).unwrap();
+        let data = ways.read(&model_path(info.text(field::FMDB_NAME).unwrap()));
+        let skel = skeleton(&data).unwrap();
+        let world = skel.placed(&skel.parts);
+        let shapes = shapes_of(&data).unwrap().into_iter();
+        let (lo, hi) = bounds(shapes.flat_map(|s| {
+            let at = posed_vertices(&data, &skel, &s.name, &world).unwrap();
+            let drawn = triangles(&data, &s.name).unwrap();
+            drawn.into_iter().map(move |i| at[i]).collect::<Vec<_>>()
+        }));
+        let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
+        let near = |a: f32, b: f32| (a - b).abs() < 0.01;
+        let stands = near(longest, 0.6) && near(lo[1], 0.0);
+        let centered = near(lo[0], -hi[0]) && near(lo[2], -hi[2]);
+        assert!(stands && centered, "{}: {lo:?}..{hi:?}", soul.name);
+        assert!(ways.wrote(&icon_path(soul.name)), "{}", soul.name);
+    }
 }
 
 #[test]

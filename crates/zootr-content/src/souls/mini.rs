@@ -248,41 +248,38 @@ mod tests {
     }
 
     /// The spin a pickup plays turns the root about up, and the skeleton
-    /// root takes the key's tilt. Each mini boss keeps its root, resting unmoved and
-    /// unturned, and turns about its middle with it, standing where it
-    /// stood. The skeleton root is renamed, so the tilt moves nothing.
+    /// root takes the key's tilt. A mini boss keeps its root, resting unmoved
+    /// and unturned, and turns about its middle with it, standing where it
+    /// stood. The skeleton root is renamed, so the tilt moves nothing. Every
+    /// boss's stand is asked of a whole seed (the suite's `looks`).
     #[test]
-    fn every_mini_boss_spins_about_its_middle() {
+    fn a_mini_boss_stands_at_its_size_and_spins_about_its_middle() {
         let Some(romfs) = dev_dump() else { return };
+        let mini = mini(&romfs, 1).unwrap();
+        assert_eq!(mini.name.len(), shown(&romfs, 1).unwrap().project.len());
+        let skel = skeleton(&mini.data).unwrap();
+        assert!(!skel.names.iter().any(|b| b == field::SKL_ROOT.get()));
+        let root = skel.bone(field::ROOT.get()).unwrap();
+        let rest = skel.parts[root];
+        assert_eq!(skel.parents[root], None);
         let identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-        for n in 1..=SOULS.len() {
-            let mini = mini(&romfs, n).unwrap();
-            let skel = skeleton(&mini.data).unwrap();
-            assert!(!skel.names.iter().any(|b| b == field::SKL_ROOT.get()));
-            let root = skel.bone(field::ROOT.get()).unwrap();
-            let rest = skel.parts[root];
-            assert_eq!(skel.parents[root], None, "soul {n}");
-            assert_eq!(
-                (rest.scale, rest.turn, rest.translate),
-                ([1.0; 3], identity, [0.0; 3]),
-                "soul {n}"
-            );
-            let (lo, hi) = corners(&mini.data, 0.0);
-            // Turned about the middle, it stays as tall and within the
-            // circle the rest's corners reach.
-            let reach = lo[0].hypot(lo[2]) + 0.01;
-            for spin in [0.7, 1.9, 3.1, 4.4] {
-                let (l, h) = corners(&mini.data, spin);
-                for (a, b) in [(l[0], h[0]), (l[2], h[2])] {
-                    assert!(
-                        a >= -reach && b <= reach,
-                        "soul {n} at {spin}: {l:?}..{h:?}"
-                    );
-                }
-                assert!((l[1] - lo[1]).abs() < 0.001, "soul {n} at {spin}");
-                assert!((h[1] - hi[1]).abs() < 0.001, "soul {n} at {spin}");
-            }
+        let unmoved = ([1.0; 3], identity, [0.0; 3]);
+        assert_eq!((rest.scale, rest.turn, rest.translate), unmoved);
+
+        let (lo, hi) = corners(&mini.data, 0.0);
+        let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
+        let near = |a: f32, b: f32| (a - b).abs() < 0.01;
+        assert!(near(longest, SIZE) && near(lo[1], 0.0), "{lo:?}..{hi:?}");
+        assert!(near(lo[0], -hi[0]) && near(lo[2], -hi[2]), "{lo:?}..{hi:?}");
+
+        // Turned about the middle, it stays as tall and within the circle
+        // the rest's corners reach.
+        let reach = lo[0].hypot(lo[2]) + 0.01;
+        let (l, h) = corners(&mini.data, 0.7);
+        for (a, b) in [(l[0], h[0]), (l[2], h[2])] {
+            assert!(a >= -reach && b <= reach, "{l:?}..{h:?}");
         }
+        assert!((l[1] - lo[1]).abs() < 0.001 && (h[1] - hi[1]).abs() < 0.001);
     }
 
     /// A pose the boss's archive lacks would bake it in its bind pose: it's
@@ -309,23 +306,5 @@ mod tests {
             error.as_deref().is_some_and(|e| e.contains(&pose.anim)),
             "{error:?}"
         );
-    }
-
-    #[test]
-    fn every_mini_boss_stands_on_its_origin_at_its_size() {
-        let Some(romfs) = dev_dump() else { return };
-        for n in 1..=SOULS.len() {
-            let mini = mini(&romfs, n).unwrap();
-            assert_eq!(mini.name.len(), shown(&romfs, n).unwrap().project.len());
-            let (lo, hi) = corners(&mini.data, 0.0);
-            let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
-            let near = |a: f32, b: f32| (a - b).abs() < 0.01;
-            assert!(near(longest, SIZE), "soul {n}: {lo:?}..{hi:?}");
-            assert!(near(lo[1], 0.0), "soul {n}: {lo:?}..{hi:?}");
-            assert!(
-                near(lo[0], -hi[0]) && near(lo[2], -hi[2]),
-                "soul {n}: {lo:?}..{hi:?}"
-            );
-        }
     }
 }

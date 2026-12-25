@@ -1,24 +1,27 @@
 //! What a mod's gets hold up, read back for the tests here and above.
 
-use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
+use ounce_formats::BymlDoc;
+use ounce_romfs::ActorPack;
 use roead::sarc::Sarc;
 
-use super::{PERFORMER, PRIORITY, SETTING, write};
-use crate::actors::{self, Tables, row};
-use crate::copies::chest_drop;
-use crate::game::read_built;
-use crate::known::{ItemName, field};
+use super::{PERFORMER, PRIORITY, SETTING};
+use crate::actors::{component, row};
+use crate::known::field;
 
 const BIND: &str = "EventTriggerModelBindForItemGetDemo";
 const GRAPH: &str = "EventUniqueAin";
 /// The system setting that calculates an actor after the rest.
 const AFTER: &str = "GameActorAfter";
 
+/// A file of a mod by its path, or the game's where it has none. `None` for
+/// one neither has.
+pub type Read<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;
+
 /// The event graph `pack`'s performer runs: the pack's own copy, or the
 /// shared one.
-pub fn graph(romfs: &Romfs, pack: &ActorPack) -> Vec<u8> {
+pub fn graph(read: Read, pack: &ActorPack) -> Vec<u8> {
     let param = pack.param().unwrap();
-    let performer = actors::component(&param, PERFORMER.get())
+    let performer = component(&param, PERFORMER.get())
         .unwrap_or_else(|| panic!("{} has no {PERFORMER}", pack.name));
     let performer = pack.resolve(&performer).unwrap().unwrap();
     let ain = performer[GRAPH].as_string().unwrap();
@@ -26,7 +29,7 @@ pub fn graph(romfs: &Romfs, pack: &ActorPack) -> Vec<u8> {
     if let Some(own) = pack.raw(&file) {
         return own.to_vec();
     }
-    let shared = romfs.read(crate::known::GLOBAL_AI).unwrap();
+    let shared = read(crate::known::GLOBAL_AI).unwrap();
     Sarc::new(&shared)
         .unwrap()
         .get_data(&file)
@@ -34,68 +37,27 @@ pub fn graph(romfs: &Romfs, pack: &ActorPack) -> Vec<u8> {
         .to_vec()
 }
 
-/// A mod folder `write` wrote into, named for its test, and the tables.
-pub fn written(romfs: &Romfs, test: &str) -> (scratch::Scratch, Tables) {
-    let dir = scratch::dir(&format!("zootr-held-{test}"));
-    let mut builder = ModBuilder::new(romfs, &dir).unwrap();
-    let mut tables = Tables::load(romfs).unwrap();
-    write(romfs, &mut builder, &mut tables).unwrap();
-    builder.finish().unwrap();
-    (dir, tables)
-}
-
-/// `item`'s pack as the mod in `dir` has it, or the game's.
-pub fn pack_in(romfs: &Romfs, dir: &std::path::Path, item: &str) -> ActorPack {
-    let rel = pack_file(item);
-    match dir.join("romfs").join(&rel).exists() {
-        true => ActorPack::from_bytes(item, read_built(romfs, dir, &rel)).unwrap(),
-        false => ActorPack::load(romfs, item).unwrap(),
-    }
-}
-
-fn binds(graph: &[u8]) -> bool {
-    graph.windows(BIND.len()).any(|w| w == BIND.as_bytes())
-}
-
-/// Whether `pack`'s system setting calculates it after the rest.
-fn after(pack: &ActorPack) -> bool {
-    let param = pack.param().unwrap();
-    actors::component(&param, SETTING.get()).is_some_and(|s| s.contains(AFTER))
+/// Whether a get binds `pack`'s item, whose row is in `actors`, to Link's
+/// hand: its graph does, and nothing calculates it after the rest.
+pub fn held_up(read: Read, actors: &BymlDoc, pack: &ActorPack) -> bool {
+    let setting = component(&pack.param().unwrap(), SETTING.get());
+    let after = setting.is_some_and(|s| s.contains(AFTER))
+        || row(actors, &pack.name).is_ok_and(|r| r.contains_key(PRIORITY.get()));
+    let graph = graph(read, pack);
+    !after && graph.windows(BIND.len()).any(|w| w == BIND.as_bytes())
 }
 
 /// Whether `pack`'s animation sequence holds the turn a get plays.
-pub fn turns(romfs: &Romfs, pack: &ActorPack) -> bool {
+pub fn turns(read: Read, pack: &ActorPack) -> bool {
     let param = pack.param().unwrap();
-    let Some(sequence) = actors::component(&param, field::AS_REF) else {
+    let Some(sequence) = component(&param, field::AS_REF) else {
         return false;
     };
     // A Dummy sequence names a file the game doesn't have.
     let file = format!("{}.zs", sequence.trim_start_matches('?'));
-    let Ok(data) = romfs.read(&file) else {
+    let Some(data) = read(&file) else {
         return false;
     };
     let turn = field::ROTATE_GET_DEMO.get().as_bytes();
     data.windows(turn.len()).any(|w| w == turn)
-}
-
-/// Those of `items` a get wouldn't bind to Link's hand.
-pub fn empty_handed<'a>(romfs: &Romfs, items: &'a [ItemName]) -> Vec<&'a ItemName> {
-    let (dir, tables) = written(romfs, "every");
-    let unbound = |item: &&ItemName| {
-        let pack = pack_in(romfs, &dir, item);
-        let late = row(&tables.actor, item).is_ok_and(|r| r.contains_key(PRIORITY.get()));
-        !binds(&graph(romfs, &pack)) || after(&pack) || late
-    };
-    items.iter().filter(unbound).collect()
-}
-
-/// Those of `items` whose chest drop doesn't turn in its get. Every other
-/// song's own pack takes a turning sequence when a seed places it
-/// ([`crate::notes::write`]), which this mod doesn't, so songs are left out.
-pub fn still<'a>(romfs: &Romfs, items: &'a [ItemName]) -> Vec<&'a ItemName> {
-    let (dir, _) = written(romfs, "turns");
-    (items.iter())
-        .filter(|i| crate::notes::note(i).is_none())
-        .filter(|i| !turns(romfs, &pack_in(romfs, &dir, &chest_drop(i))))
-        .collect()
 }

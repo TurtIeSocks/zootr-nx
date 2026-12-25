@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use oot_api::Check;
 use ounce_formats::{Byml, BymlDoc, Flowchart};
-use ounce_romfs::Romfs;
+use ounce_romfs::{ActorPack, Romfs, pack_file};
+use zootr_content::ageless::toggles::TOGGLES;
 use zootr_content::map_copies;
 use zootr_edits::start_edits;
 use zootr_game::game::{Release, dev_dump_of};
@@ -102,6 +103,11 @@ impl Mod {
     /// Every file the mod carries, by its path.
     pub fn paths(&self) -> impl Iterator<Item = &str> {
         self.files.keys().map(String::as_str)
+    }
+
+    /// The pack of the actor named `name` as this mod plays it.
+    pub fn pack(&self, name: &str) -> ActorPack {
+        ActorPack::from_bytes(name, self.read(&pack_file(name))).unwrap()
     }
 
     /// The BYML file at `rel`.
@@ -253,7 +259,8 @@ pub const TOLD: (usize, usize) = (6, 10);
 
 /// A seed whose dungeons, bosses, ways between areas and starts all move,
 /// with a trap in many a check and one check in forty excluded. Its stones
-/// tell of ways, barren areas and the very check. Its fights are twice as hard.
+/// tell of ways, barren areas and the very check. Its fights are twice as
+/// hard and wait for the bosses' souls, and either Link uses every item.
 pub fn ways() -> Option<&'static Mod> {
     static MOD: Shared<Mod> = Shared::new();
     MOD.get(|| {
@@ -261,6 +268,8 @@ pub fn ways() -> Option<&'static Mod> {
         for on in [
             Setting::ShuffleOverworldEntrances,
             Setting::ShuffleSpawns,
+            Setting::ShuffleBossSouls,
+            Setting::ShuffleGanonsSoul,
             Setting::KakarikoGate,
         ] {
             settings.set(on, true);
@@ -277,6 +286,7 @@ pub fn ways() -> Option<&'static Mod> {
         settings.set(Setting::DamageMultiplier, 200);
         settings.set(Setting::EnemyHealth, 200);
         settings.set(Setting::EnemySpeed, 200);
+        settings.extend(TOGGLES.iter().map(|t| (t.id, true.into())));
         let extras = Extras {
             exclude: check_names::all().values().step_by(40).cloned().collect(),
             ..Extras::default()
