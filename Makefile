@@ -140,8 +140,8 @@ pins: ## Print the hook patch's pins, which the Patch check compares
 test-dump: ## Every Rust test against the dump, optimised as main's suite builds it
 	ZOOTR_AFTER_MERGE=1 $(TEST)
 
-test-derive: ## The room freshness tests of each derived place (about 2 min)
-	cargo test -p zootr-derive --lib -- --ignored derive::rooms
+test-derive: ## Derive's ignored tests, which only the nightly sweep runs (about 5 min)
+	cargo test -p zootr-derive --lib -- --ignored
 
 test-after-merge: ## The Deku Tree's rooms and the object kinds' freshness tests (about 3 min)
 	ZOOTR_AFTER_MERGE=1 cargo test -p zootr-derive --lib -- derive::

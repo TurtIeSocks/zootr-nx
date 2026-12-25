@@ -5,71 +5,49 @@
 # its failing tests' names and its peak memory: the full output quotes
 # game text, so it stays in /logs on the runner's host.
 #
-#   dump-suite.sh SHARD        after every merge: the tests this merge owes
+#   dump-suite.sh SHARD        after a merge: every test
 #   dump-suite.sh sweep SHARD  every night, for the nightly release: every
-#                              test
+#                              test and `night`'s ignored ones, each timed
 #
 # SHARD is half the tests, each its own job, so the two run at once on
 # the two dump boxes: `zootr`, up to `zootr-services`, or `live`, the
-# ones above it and the command line. Each about 20 minutes when everything
-# runs. A box keeps a record of each shard on its own.
+# ones above it, the command line and the suite of whole seeds.
 #
-# A merge doesn't owe every test. The dump never changes, so a test's
-# answer moves only when code does, and the time sits in few tests: the
-# 137 that take a second or more held 93% of the suite's seconds. So a
-# merge's run takes:
-#   - a library's tests only if that library or one below it changed
-#     (`every_library`, then the command line),
-#   - of those, every test under a second,
-#   - a slower one only if its own top module changed,
-#   - and the tests of `always`, whatever changed.
-# The sweep runs everything and times each test, which is where "slower"
-# comes from. Whatever this can't tell (a path it doesn't know, a box
-# with no record, a test with no time) runs.
+# A library's test asks what its own code returns and takes under a second,
+# and what only the whole can show is in one suite that makes each thing
+# once (crates/zootr-cli/tests/suite), so there is nothing to pick: a merge
+# runs them all. The sweep goes red on a library's test that takes longer.
 #
 # A red run stops early: once a pass goes red, the passes after it are
 # skipped, and once the other shard's job has failed, this one stops too,
-# killing the pass it's in. A red run keeps the old list of hashes, so
-# the next run owes whatever this one skipped.
+# killing the pass it's in.
 set -uo pipefail
 
 mode=
 [ "${1:-}" = sweep ] && mode=sweep && shift
 shard=${1:-}
-# The libraries with tests that read the dump, the lowest first. A new one
-# goes here, and in its shard.
-every_library=(zootr-raw zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services zootr-derive zootr-live)
 case $shard in
-  zootr) libraries=(zootr-raw zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services) ;;
+  zootr) libraries=(zootr-raw zootr-game zootr-ids zootr-logic zootr-content n64-audio zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services) ;;
   live) libraries=(zootr-derive zootr-live) ;;
   *)
     echo "usage: dump-suite.sh [sweep] zootr|live" >&2
     exit 2
     ;;
 esac
+# What `live` runs beside its libraries, each test of which may make a
+# whole thing: a seed, or a start checked for a playtest.
+clients=(zootr-devtools zootr-mcp zootr-cli)
 # Each test's seconds at the shard's last sweep on this box: package,
 # test, seconds.
 times=/cache/test-times-$shard.tsv
-# Every source file's hash at the shard's last green run on this box.
-# What differs from it is what changed, however many merges the chain
-# skipped in between, or ran on the other box.
-manifest=/cache/suite-$shard.manifest
-# The records from before the shards, which held both: each shard starts
-# from them rather than from nothing.
-[ -s "$times" ] || [ ! -s /cache/test-times.tsv ] || cp /cache/test-times.tsv "$times"
-[ -s "$manifest" ] || [ ! -s /cache/suite.manifest ] || cp /cache/suite.manifest "$manifest"
-# A test at or over this many seconds waits for its module to change.
-slow_line=1
-# Run after every merge, slow or not: the libraries' tests that have gone
-# red on main, by the last part of their names, by library. The sweep
-# fails on a name no test has, so a rename can't drop one from the list
-# unseen.
-declare -A always=(
-  [zootr-logic]=the_logic_schemas_are_fresh
-  [zootr-edits]=gifts_of_one_flow_hold_each_others_items
-  [zootr-seed]=every_gift_has_a_giver
-  [zootr-derive]=derived_areas_maps_match_a_fresh_derive
-)
+# The library whose ignored tests the sweep runs too, each in a process of
+# its own: they work on whole maps, two of them for minutes.
+night=zootr-derive
+# The seconds a library's test may take: one, and a fifth for the few that
+# wait out a second's limit. derive's and nav's work on whole maps, and
+# may take longer.
+slow_line=1.2
+slow='^(zootr-derive\t|zootr-live\tnav::)'
 
 # The build folder and the fixed copy of the checkout to build from
 # (dump-build.sh): CARGO_TARGET_DIR set, in the copy.
@@ -111,181 +89,10 @@ case $shard in
 esac
 other="$([ "$mode" = sweep ] && echo Sweep || echo Suite) ($other)"
 
-# What changed since the last green run, from the two lists of hashes.
-# `everything` says why every test runs, when it must. Else the changed
-# top modules of each library, and whether the command line changed.
-now=$(mktemp)
-find . -type f -not -path './dump/*' -not -path './target/*' -print0 |
-  sort -z | xargs -0 sha1sum > "$now"
-everything=
-# Each library's changed top modules.
-declare -A changed=()
-changed_cli=
-changed_n64=
-sources=()
-for library in "${every_library[@]}" zootr-devtools zootr-cli; do
-  sources+=("crates/$library/src")
-done
-
-# whole LIBRARY: counts every top module of it as changed.
-whole() {
-  local file
-  for file in "crates/$1/src/"*; do
-    file=${file##*/}
-    changed[$1]+=" ${file%.rs}"
-  done
-}
-
-# place FILE: counts a crate's file as its library's: one under `src/` as
-# its top module, `lib.rs` too, since a module that comes or goes is a
-# changed file of its own. A manifest's new dependency moves `Cargo.lock`.
-# Any other file (data, a build script) counts for the whole library. The
-# developer commands count as the command line, which runs them. A crate
-# with no tests of its own here is below every library that has some.
-# Fails for a file of no crate.
-place() {
-  local top=${1#./} library
-  case $top in
-    # The cosmetics' audio plays it, and its own tests read the dev's ROM.
-    crates/n64-audio/src/*)
-      changed[zootr-cosmetics]+=" audio"
-      changed_n64=1
-      return
-      ;;
-    crates/zootr-devtools/* | crates/zootr-cli/*)
-      changed_cli=1
-      return
-      ;;
-    crates/*/*) library=${top#crates/} ;;
-    *) return 1 ;;
-  esac
-  library=${library%%/*}
-  if [[ " ${every_library[*]} " != *" $library "* ]]; then
-    changed[${every_library[0]}]+=" $library"
-    # The patch's tests run the hook.
-    [ "$library" != zootr-hook ] || whole zootr-patch
-    return
-  fi
-  case $top in
-    */Cargo.toml) changed[$library]+=" Cargo" ;;
-    "crates/$library/src/"*)
-      top=${top#"crates/$library/src/"}
-      top=${top%%/*}
-      changed[$library]+=" ${top%.rs}"
-      ;;
-    *) whole "$library" ;;
-  esac
-  # What logic reaches holding nothing: the always list.
-  [[ " ${changed[zootr-logic]:-} " != *" logic "* ]] || changed[zootr-seed]+=" bare"
-}
-
-# owners FILE: a logic file counts for the rules, and for every module
-# whose source names it, or else names a folder it is in. One no source
-# names runs every test.
-declare -A named
-owners() {
-  local rest=${1#./crates/zootr-logic/data/} needle hit
-  changed[zootr-logic]+=" rules logic tools"
-  changed[zootr-seed]+=" bare"
-  # A place's keys and silver rupee puzzles, and each check's name and
-  # impossible or gap mark, are read from every place alike.
-  case $rest in
-    areas/*/place.toml)
-      changed[zootr-logic]+=" key_rooms holders"
-      changed[zootr-edits]+=" silver"
-      ;;
-    areas/*/checks.toml) changed[zootr-logic]+=" impossible check_names" ;;
-  esac
-  # A room's files are named alike in every place: its place names it.
-  case $rest in
-    areas/*/*) rest=areas/$(cut -d/ -f2 <<< "$rest") ;;
-  esac
-  needle=${rest##*/}
-  # An actor group's file is named by its group, which a checks file
-  # shares: its folder names it.
-  case $rest in
-    actors/*) needle=actors/ ;;
-  esac
-  while :; do
-    [ -n "${named[$needle]+set}" ] || named[$needle]=$(grep -rlF -e "$needle" "${sources[@]}")
-    if [ -n "${named[$needle]}" ]; then
-      while read -r hit; do
-        place "$hit"
-      done <<< "${named[$needle]}"
-      return
-    fi
-    case $rest in
-      */*) rest=${rest%/*} ;;
-      *) break ;;
-    esac
-    needle=${rest##*/}/
-  done
-  everything="$1 changed, which no source names"
-}
-
-if [ "$mode" = sweep ]; then
-  everything="the sweep"
-elif [ ! -s "$manifest" ] || [ ! -s "$times" ]; then
-  everything="this box has no record of a sweep yet"
-else
-  while read -r path; do
-    case $path in
-      ./crates/zootr-logic/data/*) owners "$path" ;;
-      # The AP world's data and code, which the export's tests read.
-      ./ap/*)
-        changed[zootr-ap]+=" export golden presets released tests"
-        changed[zootr-live]+=" ap"
-        ;;
-      # The logic files' schemas and the globs that give each file its
-      # own: read by the schema tests, `rules` and `nav::limits`.
-      ./crates/zootr-logic/schema/* | ./.taplo.toml)
-        changed[zootr-logic]+=" rules"
-        changed[zootr-derive]+=" nav"
-        ;;
-      # What a machine with no dump builds with: here the build reads the
-      # dump, and only the command line's tests read these. They scan the
-      # examples for a game name written as text, too.
-      ./crates/oot-api/oot-api.lock | ./crates/zootr-game/names.lock | ./examples/*) changed_cli=1 ;;
-      # Nothing a test here reads. No shard runs the play server's tests.
-      ./app/* | ./crates/zootr-mcp/* | ./.github/workflows/* | ./.vscode/* | ./CHANGELOG.md | ./CONTRIBUTING.md | ./README.md | ./GUIDE.md | \
-        ./LICENSE | ./Makefile | ./cliff.toml | ./biome.json | ./.gitignore | ./.gitattributes) ;;
-      # The workspace's manifest or lock, a script, or a path this doesn't
-      # know, runs everything.
-      *) place "$path" || everything="$path changed" ;;
-    esac
-  done < <(sort "$manifest" "$now" | uniq -u | sed 's/^[0-9a-f]*  //' | sort -u)
-fi
-# A library runs when it or one below it changed.
-declare -A run=()
-below=${everything:+1}
-for library in "${every_library[@]}"; do
-  [ -z "${changed[$library]:-}" ] || below=1
-  # Each shard runs only its own.
-  [[ " ${libraries[*]} " != *" $library "* ]] || run[$library]=$below
-done
-run_cli=
-[ "$shard" != live ] || run_cli=$below${changed_cli}
-if [ -n "$everything" ]; then
-  echo "every test: $everything"
-else
-  said=
-  for library in "${every_library[@]}"; do
-    said+="${said:+, }$library ($(tr -s ' ' '\n' <<< "${changed[$library]:- nothing}" | sed 1d | sort -u | paste -sd ' ' -))"
-  done
-  echo "changed: $said${changed_cli:+, the command line}"
-fi
-
 # Ends the job: the failing tests' names for the red-main issue, and where
 # the full output is.
 finish() {
   [ -n "${GITHUB_OUTPUT:-}" ] && echo "failed=${failing[*]}" >> "$GITHUB_OUTPUT"
-  # A red run leaves the old list, so the next one owes these modules
-  # again.
-  if [ "$red" -eq 0 ]; then
-    mv "$now" "$manifest"
-  else
-    rm -f "$now"
-  fi
   echo "full log on the runner's host: $(basename "$log")"
   exit "$red"
 }
@@ -319,7 +126,8 @@ stopped() {
 }
 
 # pass LABEL TEST...: these tests of `lib`'s library in a process of their
-# own, from the crate's folder as cargo runs them.
+# own, from the crate's folder as cargo runs them, `extra` before them.
+extra=()
 pass() {
   local label=$1 out pid kb peak=0 status ran tick=0
   shift
@@ -337,9 +145,9 @@ pass() {
   # Cargo sets CARGO_MANIFEST_DIR for the tests it runs, and the AP world's
   # data is found by it.
   if [ ${#timed[@]} -gt 0 ]; then
-    CARGO_MANIFEST_DIR=$PWD RUSTC_BOOTSTRAP=1 "$bin" --exact "$@" "${timed[@]}" > "$out" 2>&1 &
+    CARGO_MANIFEST_DIR=$PWD RUSTC_BOOTSTRAP=1 "$bin" "${extra[@]}" --exact "$@" "${timed[@]}" > "$out" 2>&1 &
   else
-    CARGO_MANIFEST_DIR=$PWD "$bin" --exact "$@" > "$out" 2>&1 &
+    CARGO_MANIFEST_DIR=$PWD "$bin" "${extra[@]}" --exact "$@" > "$out" 2>&1 &
   fi
   pid=$!
   # The process's high-water mark, which goes when it ends: the last one
@@ -378,17 +186,13 @@ pass() {
 }
 
 # The shard's tests build once: its libraries' and, for `live`, the
-# command line's, with the whole seeds of its `tests/`. Cargo names each
+# clients', with the whole seeds of the command line's `tests/`. Cargo names each
 # test binary as it goes, and a library's is the one named for it. The
 # patch's take the hook's unicorn tests too, which skip on a hosted runner.
 case $shard in
   zootr) targets=(--lib --features zootr-patch/emu) ;;
-  live) targets=(-p zootr-devtools -p zootr-cli --lib --bins --tests) ;;
+  live) targets=("${clients[@]/#/--package=}" --lib --bins --tests) ;;
 esac
-if [ -z "$(printf %s "${run[@]}" "$run_cli")" ]; then
-  echo "nothing a test of this shard reads changed"
-  finish
-fi
 if ! cargo test "${libraries[@]/#/--package=}" "${targets[@]}" --no-run > "$log" 2>&1; then
   echo "build failed"
   red=1
@@ -396,7 +200,8 @@ if ! cargo test "${libraries[@]/#/--package=}" "${targets[@]}" --no-run > "$log"
 fi
 root=$PWD
 
-# lib PACKAGE: its test binary and the tests in it, from its folder.
+# lib PACKAGE: its test binary and the tests in it, from its folder. All of
+# it stays set for the passes after, the sweep's ignored tests too.
 lib() {
   package=$1
   cd "$root" || exit 1
@@ -409,10 +214,8 @@ lib() {
   bin=$(realpath "$bin")
   cd "crates/$1" || exit 1
   tests=$("$bin" --list --format terse | sed -n 's/: test$//p')
-  listed+=$'\n'$tests
-  # The sweep times each test, and so does a box's first run. A stable
-  # libtest takes the flag only with RUSTC_BOOTSTRAP set. One that refuses
-  # it runs untimed, and the last times stand.
+  # A stable libtest takes the flag only with RUSTC_BOOTSTRAP set. One that
+  # refuses it runs untimed, and the last times stand.
   timed=()
   if [ -n "$timing" ] &&
     RUSTC_BOOTSTRAP=1 "$bin" -Z unstable-options --report-time --list > /dev/null 2>&1; then
@@ -420,101 +223,80 @@ lib() {
   fi
 }
 
-# owed LABEL TEST...: a pass of the tests this run owes among these.
-owed() {
-  local label=$1
-  shift
-  if [ $# -eq 0 ]; then
-    pass "$label"
-    return
-  fi
-  if [ -z "$everything" ]; then
-    mapfile -t picked < <(printf '%s\n' "$@" | awk -F '\t' -v package="$package" \
-      -v line="$slow_line" -v mods="${changed[$package]:-}" -v always="$(xargs <<< "${always[$package]:-}")" '
-      BEGIN {
-        n = split(mods, m, " "); for (i = 1; i <= n; i++) changed[m[i]] = 1
-        n = split(always, a, " "); for (i = 1; i <= n; i++) kept[a[i]] = 1
-      }
-      NR == FNR { if ($1 == package) seconds[$2] = $3; next }
-      {
-        top = $0; sub(/::.*/, "", top)
-        last = $0; sub(/.*::/, "", last)
-        if (!($0 in seconds) || seconds[$0] < line || (top in changed) || (last in kept)) print
-      }' "$times" -)
-    if [ ${#picked[@]} -lt $# ]; then
-      echo "$label: $(($# - ${#picked[@]})) of $# wait for the sweep"
-      [ ${#picked[@]} -gt 0 ] || return
-    fi
-    set -- "${picked[@]}"
-  fi
-  pass "$label" "$@"
-}
-
 # suite PACKAGE: the library's tests, each module of its `own` in a pass of
 # its own and the rest in one more.
 suite() {
-  local package=$1 module
-  lib "$package"
+  local module
+  lib "$1"
   for module in ${own[$package]:-}; do
     mapfile -t picked < <(grep "^$module::" <<< "$tests")
-    owed "$module" "${picked[@]}"
+    pass "$module" "${picked[@]}"
   done
   mapfile -t picked < <(grep -vE "^($(tr ' ' '|' <<< "${own[$package]:-}"))::" <<< "$tests")
-  owed "the rest of $package" "${picked[@]}"
+  pass "the rest of $package" "${picked[@]}"
+  [ -z "$timing" ] || alone
 }
 
-# Where a timed run keeps its times: the sweep's, or a box's first run.
-timing=
-# Every test the libraries list, for the sweep's check of `always`.
-listed=
-if [ "$mode" = sweep ] || [ ! -s "$times" ]; then
+# over TIMES: the tests in TIMES that took longer than they may.
+over() {
+  awk -F '\t' -v line="$slow_line" '$3 > line' "$1" | grep -vP "$slow"
+}
+
+# Fails `picked`'s tests that take too long by themselves. A pass's time
+# for a test holds what the tests beside it took from it, and what it was
+# the first to make for them all. So where one looks slow they run again,
+# one at a time, three times over, each in another order, and a test's
+# least time is its own.
+alone() {
+  local all=$timing own_times slow_ones seed
+  grep -qP "^$package\t" <<< "$(over "$all")" || return 0
   timing=$(mktemp)
-fi
+  for seed in 1 2 3; do
+    extra=(--test-threads 1 --shuffle-seed "$seed")
+    pass "$package one at a time, run $seed" "${picked[@]}"
+  done
+  extra=()
+  own_times=$timing timing=$all
+  sort -t $'\t' -k 2,2 -k 3,3n "$own_times" | sort -t $'\t' -k 2,2 -u -s > "$own_times.least"
+  slow_ones=$(over "$own_times.least")
+  rm -f "$own_times" "$own_times.least"
+  [ -n "$slow_ones" ] || return 0
+  echo "over $slow_line s, which a library's test may not be: a smaller input, or the suite"
+  echo "$slow_ones"
+  mapfile -t -O "${#failing[@]}" failing < <(cut -f 2 <<< "$slow_ones")
+  too_slow=1
+}
+
+# Where the sweep keeps its times, and whether a library's test took too
+# long. That turns the run red at its end, so it still says all it found.
+timing=
+too_slow=
+[ "$mode" != sweep ] || timing=$(mktemp)
 for library in "${libraries[@]}"; do
-  [ -z "${run[$library]}" ] || suite "$library"
+  suite "$library"
+  # Alone, since a whole derive takes most of a box's memory.
+  if [ "$mode$library" = "sweep$night" ]; then
+    extra=(--ignored)
+    for name in $("$bin" --list --format terse --ignored | sed -n 's/: test$//p'); do
+      pass "$name" "$name"
+    done
+    extra=()
+  fi
 done
 cd "$root" || exit 1
-
-# small ARG...: a `cargo test` of tests that are small, in one go.
-small() {
-  local out
+if [ "$shard" = live ]; then
   if stopped; then
-    echo "cargo test $*: skipped, $stop"
-    return
+    echo "the clients and the suite: skipped, $stop"
+  else
+    out=$(mktemp)
+    cargo test "${clients[@]/#/--package=}" --lib --bins --tests > "$out" 2>&1 || red=1
+    keep "$out"
   fi
-  out=$(mktemp)
-  cargo test "$@" > "$out" 2>&1 || red=1
-  keep "$out"
-}
-if [ -n "$run_cli" ]; then
-  small -p zootr-devtools -p zootr-cli --lib --bins --tests
 fi
-if [ -n "${run[zootr-cosmetics]:-}" ] && [ -n "$changed_n64$everything" ]; then
-  small -p n64-audio --lib
-fi
-# The new times, whole: a test that is gone drops out, and one that failed
-# or never ran has no time, so the next merge runs it.
+
+[ -z "$too_slow" ] || red=1
 if [ -n "$timing" ]; then
-  # A run that stopped early keeps the last times of the tests it skipped,
-  # or the merges after it would owe every one. A failed test drops its
-  # time, so the next merge runs it.
-  if [ -n "$stop" ] && [ -s "$times" ]; then
-    awk -F '\t' -v failed="${failing[*]}" '
-      BEGIN { n = split(failed, f, " "); for (i = 1; i <= n; i++) gone[f[i]] = 1 }
-      FNR == NR { timed[$1 FS $2] = 1; print; next }
-      !(($1 FS $2) in timed) && !($2 in gone)' "$timing" "$times" > "$timing.all" &&
-      mv "$timing.all" "$timing"
-  fi
-  [ -s "$timing" ] && mv "$timing" "$times"
-  rm -f "$timing"
-fi
-if [ "$mode" = sweep ]; then
-  for library in "${libraries[@]}"; do
-    for name in ${always[$library]:-}; do
-      grep -q "::$name$" <<< "$listed" && continue
-      echo "\`always\` names $name, which no test has"
-      red=1
-    done
-  done
+  # A run that stopped early leaves the last sweep's times.
+  if [ -z "$stop" ]; then mv "$timing" "$times"; else rm -f "$timing"; fi
 fi
 finish

@@ -120,6 +120,7 @@ fn the_set_is_big_enough_and_mixed() {
 
 /// The labelled set, on which the judge was tuned.
 #[test]
+#[ignore = "minutes: the nightly sweep runs it, and a PR that touches derive or nav"]
 fn the_judge_on_the_labelled_spots() {
     score(SPOTS);
 }
@@ -127,6 +128,7 @@ fn the_judge_on_the_labelled_spots() {
 /// The held-out set, scored with no tuning on it but the four fixes its
 /// first read named (dev where spec, reliability).
 #[test]
+#[ignore = "minutes: the nightly sweep runs it, and a PR that touches derive or nav"]
 fn the_judge_on_the_held_out_spots() {
     score(HELDOUT);
 }
