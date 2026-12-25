@@ -24,6 +24,7 @@ symphonia.workspace = true
 toml.workspace = true
 zootr-content.workspace = true
 zootr-game.workspace = true
+zootr-hook.workspace = true
 specta = { workspace = true, optional = true }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 

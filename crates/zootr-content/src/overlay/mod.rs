@@ -61,6 +61,13 @@ pub fn list(dir: &Path) -> Result<Option<Listing>> {
     Ok(Some(Listing { files, code }))
 }
 
+/// Every file the mods in `dirs` hold, before they're laid ([`write()`]).
+pub fn held(dirs: &[PathBuf]) -> Result<Vec<String>> {
+    let lists = dirs.iter().map(|dir| list(dir));
+    let lists: Vec<_> = lists.collect::<Result<_>>()?;
+    Ok(lists.into_iter().flatten().flat_map(|l| l.files).collect())
+}
+
 /// The mods in `dirs` (top first) laid over the seed in turn ([`Stack::lay`]):
 /// what the seed or a higher mod changed stays, a lower mod fills in only
 /// what's still the game's. A folder that's gone is skipped. Comes back

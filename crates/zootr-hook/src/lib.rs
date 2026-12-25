@@ -94,6 +94,7 @@ pub mod switches;
 mod table;
 pub mod traps;
 pub mod ui;
+pub mod weather;
 
 pub use build::{
     Branches, Bss, Build, Calls, Entries, Func, Funcs, Global, Got, Imports, Offsets, Regions,
