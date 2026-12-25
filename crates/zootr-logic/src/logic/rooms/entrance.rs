@@ -85,7 +85,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let exits = world::exits(&romfs).unwrap();
         let places = RoomPlaces::new(&book.rooms, &book.places, &exits).unwrap();
         let temple = crate::known::map::FOREST_TEMPLE.get();

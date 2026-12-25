@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn a_boulder_asks_its_tool_and_a_childs_red_boulder_is_never() {
         let Some(romfs) = dev_dump() else { return };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = NewGame {
             on: Words::of([Setting::Rocks]),
             ..Default::default()
@@ -249,7 +249,7 @@ mod tests {
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         assert!(checks.iter().any(|c| c.hash == CHILD_RED));
         let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = crate::logic::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = crate::logic::World::build(&romfs, book, &ctx, &checks).unwrap();
         assert!(world.never(CHILD_RED));
         assert!(!world.never(BOULDER));
         // So with a silver rock: only the adult lifts one, for now.

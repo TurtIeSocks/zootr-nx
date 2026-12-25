@@ -411,13 +411,13 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame {
             scrubs: crate::settings::Scrubs::All,
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let need = |hash| {
             let at = world.locations.iter().filter(|l| l.hash == hash);
             at.map(|l| l.need.to_string()).collect::<Vec<_>>()
@@ -523,13 +523,13 @@ pub(super) mod tests {
 
     /// The vanilla world with `on` set, and a finder for its places.
     pub(super) fn world(romfs: &Romfs, on: &[At]) -> World {
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame {
             on: Words::of(on.iter().copied()),
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(romfs, &new_game).unwrap();
-        World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap()
+        World::build(romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap()
     }
 
     #[test]
@@ -537,13 +537,13 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let reached = |pick: (Setting, serde_json::Value)| {
             let settings =
                 crate::settings::favorites::randomizer_and(crate::settings::Settings::from([pick]));
             let new_game = crate::settings::NewGame::from_settings(&settings).unwrap();
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+            let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let vanilla = checks
                 .iter()
                 .map(|c| (c.hash, crate::keys::held(c)))
@@ -569,7 +569,7 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let pedestal = crate::known::hash(crate::known::flow::DOOR_OF_TIME.get());
         let reached = |on: &[At], swap: Option<&str>| {
             let new_game = crate::settings::NewGame {
@@ -577,7 +577,7 @@ pub(super) mod tests {
                 ..Default::default()
             };
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+            let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let mut placed: HashMap<u64, &str> = checks
                 .iter()
                 .map(|c| (c.hash, crate::keys::held(c)))
@@ -645,8 +645,8 @@ pub(super) mod tests {
             };
             let ctx = Ctx::unrolled(&new_game);
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let book = crate::rules::Book::load().unwrap();
-            let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let book = crate::rules::Book::built_in().unwrap();
+            let world = World::build(&romfs, book, &ctx, &checks).unwrap();
             let at: Vec<_> = (world.locations.iter())
                 .filter(|l| Check::LinksPocket == l.hash)
                 .map(|l| world.places[l.place].clone())

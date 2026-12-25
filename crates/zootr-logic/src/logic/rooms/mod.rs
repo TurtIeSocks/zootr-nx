@@ -227,7 +227,7 @@ fn live_maps(book: &crate::rules::Book) -> BTreeMap<&str, Vec<&Room>> {
 
 #[cfg(test)]
 pub(in crate::logic) mod tests {
-    use oot_api::{Area, Check};
+    use oot_api::Check;
 
     use super::*;
     use crate::known::{MapName, field};
@@ -358,15 +358,11 @@ pub(in crate::logic) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load()
-            .unwrap()
-            .with_live(&crate::rules::rooms::folder(
-                crate::known::map::INSIDE_THE_DEKU_TREE.get(),
-            ));
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame::default();
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
         let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
         let boss = Dungeon::DekuTree.boss().unwrap().get();
         let name = |i: usize| world.places[i].0.as_str();
@@ -389,7 +385,7 @@ pub(in crate::logic) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         // The Door of Time open, so the adult reaches the meadow.
         let new_game = crate::settings::NewGame {
             on: Words::of([crate::settings::DoorOfTime::Open]),
@@ -397,7 +393,7 @@ pub(in crate::logic) mod tests {
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
         // The eras that get the chest with every pool item, plus the Song
         // of Time when `song`: Song of Time blocks wall its hole's floor off
         // from it. Songs aren't shuffled here, so without `song` play also
@@ -430,18 +426,14 @@ pub(in crate::logic) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load()
-            .unwrap()
-            .with_live(&crate::rules::rooms::folder(
-                crate::known::map::INSIDE_THE_DEKU_TREE.get(),
-            ));
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame {
             on: Words::of([Setting::GoldSkulltulas]),
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
         // The basement vine one: a slingshot hits it, which the blanket
         // word (boomerang or hookshot) would leave out.
         let vine = (world.locations.iter()).find(|l| l.hash == Check::DekuTreeB1GSBasementVines);
@@ -461,16 +453,14 @@ pub(in crate::logic) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load()
-            .unwrap()
-            .with_live(Area::DeathMountainCrater.word());
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame {
             on: Words::of([Setting::LooseItems]),
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
         let song = crate::known::item::MELODY_SCARECROW_SONG.get();
         let hover = crate::known::item::HOVER_BOOT.get();
         let bean = crate::known::item::MAGIC_BEAN.get();
@@ -504,7 +494,7 @@ pub(in crate::logic) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let seen = |start: &[Item], child_plays: bool| {
             let new_game = crate::settings::NewGame {
                 start: crate::starting::Start::of(start),
@@ -512,7 +502,7 @@ pub(in crate::logic) mod tests {
             };
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = crate::rules::Ctx::unrolled(&new_game);
-            let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
             let all =
                 crate::logic::held::all_of(&new_game, checks.iter().filter(|c| c.hash != BONOORU));
             let sources =
@@ -534,7 +524,7 @@ pub(in crate::logic) mod tests {
         cases: [&[&str]; N],
     ) -> Option<[bool; N]> {
         let romfs = crate::game::dev_dump()?;
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let jump = Setting::ShuffleJump;
         new_game.on = (new_game.on.iter())
             .filter(|id| !id.starts_with(jump.word()))
@@ -543,7 +533,7 @@ pub(in crate::logic) mod tests {
             .collect();
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
         Some(cases.map(|without| {
             let mut all = crate::logic::held::all_of(&new_game, &checks);
             // No vanilla check holds Roc's Feather.
@@ -601,7 +591,7 @@ pub(in crate::logic) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         use crate::known::item::{ARMOR_ADULT_GORON, OBJ_ARMOR_GORON};
         let tunics = [ARMOR_ADULT_GORON.get(), OBJ_ARMOR_GORON.get()];
         // The Statue Room's eye statue chest, and the Underwater Room's
@@ -618,7 +608,7 @@ pub(in crate::logic) mod tests {
             };
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = crate::rules::Ctx::unrolled(&new_game);
-            let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
             let mut all = crate::logic::held::all_of(&new_game, &checks);
             if !tunic {
                 for t in tunics {
@@ -647,16 +637,14 @@ pub(in crate::logic) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load()
-            .unwrap()
-            .with_live(Area::KakarikoVillage.word());
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame {
             on: Words::of([Setting::Hives]),
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
         let hive = (world.locations.iter())
             .find(|l| l.hash == Check::KakSkulltulaHouseGrottoChildBeehive1);
         let hive = hive.unwrap();
@@ -677,28 +665,24 @@ pub(in crate::logic) mod tests {
     }
 
     /// The eras whose copy of the check at `hash` Link gets with every pool
-    /// item, `area`'s map files live and loose items and heart pieces dealt.
-    fn eras_getting(area: Area, hash: u64) -> BTreeSet<Era> {
-        eras_getting_without(area, hash, &[])
+    /// item, loose items and heart pieces dealt.
+    fn eras_getting(hash: u64) -> BTreeSet<Era> {
+        eras_getting_without(hash, &[])
     }
 
     /// [`eras_getting`], with every pool item but `lacking`.
-    fn eras_getting_without(
-        area: Area,
-        hash: u64,
-        lacking: &[&crate::known::ItemName],
-    ) -> BTreeSet<Era> {
+    fn eras_getting_without(hash: u64, lacking: &[&crate::known::ItemName]) -> BTreeSet<Era> {
         let Some(romfs) = crate::game::dev_dump() else {
             return BTreeSet::new();
         };
-        let book = crate::rules::Book::load().unwrap().with_live(area.word());
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame {
             on: Words::of([Setting::LooseItems, Setting::Freestanding]),
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
         let mut all = crate::logic::held::all_of(&new_game, &checks);
         lacking.iter().for_each(|i| _ = all.items.remove(i.get()));
         let play = world.play_in(&[world.start], &|_| true, &|_| true, &all, &HashMap::new());
@@ -720,7 +704,7 @@ pub(in crate::logic) mod tests {
             return;
         }
         let heart = Check::KakImpasHouseFreestandingPoH.hash();
-        let eras = eras_getting(Area::KakarikoVillage, heart);
+        let eras = eras_getting(heart);
         assert!(eras.contains(&Era::Child), "{eras:?}");
     }
 
@@ -739,10 +723,10 @@ pub(in crate::logic) mod tests {
         ]
         .map(|p| p.hash());
         for rupee in greens.into_iter().chain([red]) {
-            let eras = eras_getting(Area::DeathMountainCrater, rupee);
+            let eras = eras_getting(rupee);
             assert_eq!(eras, [Era::Adult].into(), "{rupee}");
             let lacking = [crate::known::item::LONGSHOT];
-            let eras = eras_getting_without(Area::DeathMountainCrater, rupee, &lacking);
+            let eras = eras_getting_without(rupee, &lacking);
             assert!(eras.is_empty(), "{rupee}: {eras:?}");
         }
     }
@@ -760,7 +744,7 @@ pub(in crate::logic) mod tests {
         };
         use crate::known::{item, map};
 
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let picks = [
             Setting::Songs,
             Setting::ShuffleJump,
@@ -790,7 +774,7 @@ pub(in crate::logic) mod tests {
             doors.spawns.adult = pad(Era::Adult);
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = crate::rules::Ctx::new(&new_game, &doors);
-            let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
             let village = (village.to_string(), era);
             let reached = |items: &[&crate::known::ItemName]| {
                 let mut have = crate::logic::held::start(&new_game);

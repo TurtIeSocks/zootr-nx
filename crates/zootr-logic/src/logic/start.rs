@@ -262,8 +262,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
-        let pool = SpawnPool::read(&romfs, &Table::read(&romfs).unwrap(), &book).unwrap();
+        let book = Book::built_in().unwrap();
+        let pool = SpawnPool::read(&romfs, &Table::read(&romfs).unwrap(), book).unwrap();
         let of = |era| -> Vec<_> {
             (pool.starts().iter())
                 .filter(|(e, _)| *e == era)
@@ -287,7 +287,7 @@ mod tests {
                 doors.spawns = spawns.clone();
                 let ctx = Ctx::new(&new_game, &doors);
                 let start = spawns.of(age);
-                let world = World::from_data(&mut data, &book, &ctx, &checks)
+                let world = World::from_data(&mut data, book, &ctx, &checks)
                     .unwrap_or_else(|e| panic!("{age} {}: {e:#}", start.spawn()));
                 let (node, era) = &world.places[world.start];
                 assert_eq!(*era, age, "{}", start.spawn());

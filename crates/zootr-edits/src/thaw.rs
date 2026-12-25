@@ -258,7 +258,7 @@ mod tests {
     #[test]
     fn the_thaw_melts_king_zora_and_opens_the_shop() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let gets = |on: &[Setting], check: Check| {
             let ctx = Ctx {
                 on: Words::of(on.iter().copied()),

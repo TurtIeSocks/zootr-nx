@@ -868,7 +868,7 @@ mod tests {
         if crate::game::dev_dump().is_none() {
             return;
         }
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let ctx = crate::rules::Ctx::unrolled(&Default::default());
         let every: Vec<_> = std::iter::once(Ability::Melee)
             .chain(DAMAGE.iter().map(|d| d.1))

@@ -281,7 +281,7 @@ mod tests {
     #[test]
     fn the_fire_temples_entrance_is_cool_and_its_lava_room_hot() {
         needs_names!();
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let temple = map::FIRE_TEMPLE.get();
         let room = |n: u32| {
             let r = book

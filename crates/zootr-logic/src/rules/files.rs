@@ -717,7 +717,7 @@ mod tests {
     #[test]
     fn an_exit_from_a_folder_leaves_every_map_below_it() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let mut froms: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
         for e in &book.exits {
             froms
@@ -861,7 +861,7 @@ mod tests {
     #[test]
     fn every_entry_knows_where_it_is_written() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let line = |o: &Origin| -> &str {
             let text = data::built_in(&o.path);
             let at = usize::try_from(o.line).unwrap();

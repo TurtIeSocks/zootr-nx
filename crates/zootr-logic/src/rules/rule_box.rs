@@ -146,8 +146,8 @@ mod tests {
     #[test]
     fn the_words_hold_the_abilities_and_the_places_switches() {
         needs_names!();
-        let book = Book::load().unwrap();
-        let words = words(&book, DEKU).unwrap();
+        let book = Book::built_in().unwrap();
+        let words = words(book, DEKU).unwrap();
         let has = |w: &str| words.iter().any(|x| x.word == w);
         assert!(has("always") && has("adult") && has("swim"));
         assert!(words.iter().any(|w| w.word.starts_with("item:")));
@@ -161,16 +161,16 @@ mod tests {
     #[test]
     fn a_rule_is_kept_by_hash_or_refused_with_why() {
         needs_names!();
-        let book = Book::load().unwrap();
-        let words = words(&book, DEKU).unwrap();
+        let book = Book::built_in().unwrap();
+        let words = words(book, DEKU).unwrap();
         let switch = &words
             .iter()
             .find(|w| w.word.starts_with("switch:"))
             .unwrap()
             .word;
-        let kept = check(&book, DEKU, &format!("swim and {switch}")).unwrap();
+        let kept = check(book, DEKU, &format!("swim and {switch}")).unwrap();
         assert!(kept.starts_with("swim and flag:#"), "{kept}");
-        let refused = |text: &str| check(&book, DEKU, text).unwrap_err().to_string();
+        let refused = |text: &str| check(book, DEKU, text).unwrap_err().to_string();
         assert!(!refused("swim and (bombs").is_empty());
         assert!(refused("fake-word").contains("fake-word"));
         assert!(refused("switch:fake-nothing").contains("fake-nothing"));
@@ -181,28 +181,28 @@ mod tests {
     #[test]
     fn a_small_key_door_is_one_of_the_places_own() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let (folder, lock) = (book.places.iter())
             .find_map(|p| {
-                let words = words(&book, &p.folder).unwrap();
+                let words = words(book, &p.folder).unwrap();
                 let lock = words.into_iter().find(|w| w.word.starts_with(LOCK))?;
                 Some((&p.folder, lock.word))
             })
             .unwrap();
-        assert_eq!(check(&book, folder, &lock).unwrap(), lock);
-        let err = check(&book, folder, "lock:42").unwrap_err().to_string();
+        assert_eq!(check(book, folder, &lock).unwrap(), lock);
+        let err = check(book, folder, "lock:42").unwrap_err().to_string();
         assert!(err.contains("lock:42"), "{err}");
-        assert!(check(&book, DEKU, &lock).is_err(), "another place's door");
+        assert!(check(book, DEKU, &lock).is_err(), "another place's door");
     }
 
     /// Each bean and water level the check takes is offered.
     #[test]
     fn the_words_hold_the_places_beans_and_water() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let (mut beans, mut levels) = (0, 0);
         for place in &book.places {
-            let offered = words(&book, &place.folder).unwrap();
+            let offered = words(book, &place.folder).unwrap();
             let has = |w: &str| offered.iter().any(|x| x.word == w);
             let rooms = book.rooms.iter().filter(|r| place.holds(&r.node));
             for b in rooms.flat_map(|r| &r.file.bean) {
@@ -221,14 +221,14 @@ mod tests {
     #[test]
     fn a_level_is_one_of_the_places_water() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let (water, level) = (book.places.iter())
             .find_map(|p| Some((&p.folder, p.water.as_ref()?.levels.first()?)))
             .unwrap();
         let word = format!("water:{level}");
-        assert_eq!(check(&book, water, &word).unwrap(), word);
+        assert_eq!(check(book, water, &word).unwrap(), word);
         for (place, text) in [(DEKU, word.as_str()), (water, "water:fake-high")] {
-            let err = check(&book, place, text).unwrap_err().to_string();
+            let err = check(book, place, text).unwrap_err().to_string();
             assert!(err.contains(text), "{place}: {err}");
         }
     }

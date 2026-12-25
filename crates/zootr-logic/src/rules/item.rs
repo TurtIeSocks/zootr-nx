@@ -137,7 +137,7 @@ mod tests {
             .chain(crate::known::ours())
             .map(|i| i.to_string())
             .collect();
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let c = super::super::tests::ctx(true, &[]);
         let mut used = std::collections::BTreeSet::new();
         let needs: Vec<Need> = book

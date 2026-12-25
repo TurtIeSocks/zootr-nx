@@ -367,8 +367,6 @@ pub(super) fn edges(
 
 #[cfg(test)]
 pub(super) mod tests {
-    use oot_api::Area;
-
     use ounce_romfs::Romfs;
 
     use super::super::World;
@@ -393,8 +391,8 @@ pub(super) mod tests {
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(romfs, &new_game).unwrap();
-        let book = crate::rules::Book::load().unwrap();
-        World::build(romfs, &book, &Ctx::new(&new_game, &doors), &checks).unwrap()
+        let book = crate::rules::Book::built_in().unwrap();
+        World::build(romfs, book, &Ctx::new(&new_game, &doors), &checks).unwrap()
     }
 
     /// Each need on an edge from `from` to `to`, written out.
@@ -532,8 +530,8 @@ pub(super) mod tests {
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let book = crate::rules::Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let jabu = (map::INSIDE_JABU_JABU_BELLY, Era::Adult);
         // The fountain's part the door stands in.
         let in_fountain = |n: &str| map_of(n) == map::ZORA_FOUNTAIN_ADULT.get();
@@ -812,12 +810,10 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load()
-            .unwrap()
-            .with_live(Area::KakarikoVillage.word());
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame::default();
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let (alt, graveyard) = (
             map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE.get(),
             map::GRAVEYARD_ADULT.get(),
@@ -840,12 +836,10 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load()
-            .unwrap()
-            .with_live(Area::Market.word());
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame::default();
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let (child, adult) = (map::MARKET_CHILD.get(), map::MARKET_ADULT.get());
         let name = |i: usize| world.places[i].0.as_str();
         let crosses = |from: &str, to: &str| {

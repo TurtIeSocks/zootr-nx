@@ -223,7 +223,7 @@ mod tests {
     #[test]
     fn every_links_rule_joins_back_as_it_was() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let links = book.rooms.iter().flat_map(|r| &r.file.link);
         let mut chips = 0;
         for l in links {

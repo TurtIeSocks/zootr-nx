@@ -384,7 +384,7 @@ mod tests {
     #[test]
     fn every_cow_has_a_logic_rule_needing_eponas_song() {
         let Some(cows) = cows() else { return };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         for cow in &cows {
             let rule = book.check(cow.hash());
             let rule = rule.unwrap_or_else(|| panic!("no rule for cow {}", cow.hash()));

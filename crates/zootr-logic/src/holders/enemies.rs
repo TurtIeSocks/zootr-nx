@@ -412,7 +412,7 @@ mod tests {
     #[test]
     fn every_pool_kind_has_a_defeat_row() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         for kind in FAMILIES.iter().flat_map(|f| f.kinds) {
             let hash = murmur3(kind);
             let row = (book.kinds.iter().find(|r| r.hash == hash))
@@ -502,7 +502,7 @@ mod tests {
             return;
         };
         let dump = Dump::of(&romfs).unwrap();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let live = book.rooms.iter().filter(|r| r.live);
         let flags: HashMap<u32, bool> = (live.clone().flat_map(|r| &r.file.flag))
             .map(|f| (f.hash, !f.defeats.is_empty()))
@@ -535,7 +535,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let flag = (book.rooms.iter().flat_map(|r| &r.file.flag))
             .find(|f| f.defeats.len() >= 2)
             .expect("a room flag two enemies set");

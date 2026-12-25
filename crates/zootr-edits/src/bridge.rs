@@ -194,7 +194,7 @@ mod tests {
     #[test]
     fn the_four_barrier_pots_require_the_trials_only_on_all_six() {
         let Some(_) = dev_dump() else { return };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let context = |trials: &str| {
             let settings = Settings::from([
                 (Setting::GanonsTrials, trials.into()),

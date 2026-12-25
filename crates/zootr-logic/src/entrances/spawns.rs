@@ -447,7 +447,7 @@ mod tests {
             return;
         };
         let pool = pool(&romfs);
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let settings = favorites::randomizer_and([(Setting::ShuffleSpawns, true.into())].into());
         let doors = crate::entrances::Entrances::default();
         let kept = |give: &[&ItemName]| {
@@ -458,7 +458,7 @@ mod tests {
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
             let reaches = pool
-                .reaches(&mut data, &book, &checks, &new_game, &doors)
+                .reaches(&mut data, book, &checks, &new_game, &doors)
                 .unwrap();
             let kept = |era: Era, spot: &Name| {
                 let at = pool
@@ -497,7 +497,7 @@ mod tests {
             return;
         };
         let pool = pool(&romfs);
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let past: Vec<usize> = (pool.starts().iter().enumerate())
             .filter(|(_, (era, s))| {
                 *era == Era::Adult
@@ -524,7 +524,7 @@ mod tests {
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
             let reaches = pool
-                .reaches(&mut data, &book, &checks, &new_game, &doors)
+                .reaches(&mut data, book, &checks, &new_game, &doors)
                 .unwrap();
             (past.iter())
                 .filter(|&&i| reaches[i].as_ref().is_some_and(leaves))

@@ -153,7 +153,7 @@ mod tests {
     use super::*;
     use crate::rules::Book;
     use crate::rules::rooms::edit::room_at;
-    use crate::rules::rooms::write::scratch;
+    use crate::rules::rooms::write::deku_scratch;
     use crate::rules::rooms::{Point, draw::add_zone};
 
     /// A check inside the outline joins the zone and one outside stays;
@@ -162,7 +162,7 @@ mod tests {
     #[test]
     fn an_outline_sorts_its_rooms_entries_both_ways() {
         needs_names!();
-        let dir = scratch("draw-outline");
+        let dir = deku_scratch("draw-outline", &[]);
         let book = Book::load_from(&dir).unwrap();
         let lobby = deku(&book, 0);
         let room = room_at(&book, &lobby).unwrap();

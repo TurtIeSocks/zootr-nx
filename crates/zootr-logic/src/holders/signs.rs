@@ -216,7 +216,7 @@ mod tests {
     #[test]
     fn every_sign_has_an_optional_logic_rule() {
         let Some(signs) = signs() else { return };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let missing: Vec<String> = (signs.iter())
             .filter(|s| book.check(s.hash).is_none_or(|r| !r.optional))
             .map(|s| format!("{} ({}, room {:?})", s.hash, s.file, s.room))

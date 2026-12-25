@@ -856,11 +856,11 @@ mod tests {
     #[test]
     fn logic_needs_the_goal_as_written() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let ctx = Ctx::unrolled(&NewGame::from_settings(&Settings::default()).unwrap());
         let need = Goal::parse("2 of (beat:gohma, beat:morpha, beat:twinrova)")
             .unwrap()
-            .need(&book, &ctx)
+            .need(book, &ctx)
             .unwrap();
         let have = |words: &[&str]| {
             let mut have = Have::default();
@@ -872,7 +872,7 @@ mod tests {
         // Hearts count containers and every four pieces past a new game's.
         let five = Goal::parse("item:hearts*5")
             .unwrap()
-            .need(&book, &ctx)
+            .need(book, &ctx)
             .unwrap();
         let held = |c: usize, p: usize| {
             let mut have = Have::default();
@@ -885,24 +885,24 @@ mod tests {
         // A bottle slot counts bottles of any kind.
         let two = Goal::parse("2 of bottles")
             .unwrap()
-            .need(&book, &ctx)
+            .need(book, &ctx)
             .unwrap();
         assert!(two.met(&have(&["item:bottle-fairy", "item:bottle-poe"]), Era::Child));
         assert!(!two.met(&have(&["item:bottle-fairy"]), Era::Child));
         // A word the rules don't have reads as its actor.
         let mask = Goal::parse("item:keaton-mask")
             .unwrap()
-            .need(&book, &ctx)
+            .need(book, &ctx)
             .unwrap();
         assert!(mask.met(&have(&["item:keaton-mask"]), Era::Child));
         assert!(!mask.met(&have(&["item:zora-mask"]), Era::Child));
         let longshot = Goal::parse("item:longshot")
             .unwrap()
-            .need(&book, &ctx)
+            .need(book, &ctx)
             .unwrap();
         let hookshot = Goal::parse("item:hookshot")
             .unwrap()
-            .need(&book, &ctx)
+            .need(book, &ctx)
             .unwrap();
         let one = have(&["item:hookshot"]);
         assert!(hookshot.met(&one, Era::Adult) && !longshot.met(&one, Era::Adult));

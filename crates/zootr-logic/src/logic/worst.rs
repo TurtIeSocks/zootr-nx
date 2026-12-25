@@ -418,7 +418,7 @@ mod tests {
     #[test]
     fn shut_shortcuts_ask_for_no_more_keys() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let shadow = (book.places.iter())
             .find(|p| p.rooms.as_deref() == Some(map::SHADOW_TEMPLE.get()))
             .unwrap();
@@ -454,7 +454,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         // The Door of Time open, so adult Link goes without the Song of Time.
         let new_game = crate::settings::NewGame {
             keys: crate::settings::DungeonKeys::Singles,
@@ -463,7 +463,7 @@ mod tests {
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = super::super::World::build(&romfs, book, &ctx, &checks).unwrap();
         let ring = crate::keys::ring(Dungeon::TrainingGround);
         let song = crate::known::item::MELODY_TIME_SONG.get();
         // The Maze Right Central, Side and Key Chests, then the Maze Path

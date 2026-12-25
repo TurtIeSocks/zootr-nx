@@ -227,6 +227,8 @@ pub fn set_exit_zone(dir: &Path, leaf: &str, hash: u32, zone_: Key) -> Result<Ve
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Area;
+
     use super::super::tests::{deku, relinked};
     use super::super::{LinkEdit, NewLink, Rule, set_check};
     use super::*;
@@ -234,14 +236,14 @@ mod tests {
     use crate::rules::rooms::Via;
     use crate::rules::rooms::edit::{LinkAt, room_at};
     use crate::rules::rooms::tree::DRAWN;
-    use crate::rules::rooms::write::scratch;
+    use crate::rules::rooms::write::deku_scratch;
 
     /// A zone takes the next key, is refused deletion while a link names
     /// it, and gives its checks back to the room when it goes.
     #[test]
     fn a_zone_is_added_and_deleted_once_no_link_names_it() {
         needs_names!();
-        let dir = scratch("draw-zone");
+        let dir = deku_scratch("draw-zone", &[]);
         let book = Book::load_from(&dir).unwrap();
         let lobby = deku(&book, 0);
         let room = room_at(&book, &lobby).unwrap();
@@ -339,7 +341,7 @@ mod tests {
     #[test]
     fn a_deleted_zones_things_go_back_to_the_room() {
         needs_names!();
-        let dir = scratch("draw-zone-things");
+        let dir = deku_scratch("draw-zone-things", &[Area::WaterTemple, Area::IceCavern]);
         let (files, book) = load(&dir).unwrap();
         // The data's one drawn bean stands in a zone already.
         let mut edits = Edits::default();
@@ -418,7 +420,7 @@ mod tests {
     #[test]
     fn a_check_of_yours_leaves_a_deleted_zone() {
         needs_names!();
-        let dir = scratch("draw-zone-yours");
+        let dir = deku_scratch("draw-zone-yours", &[]);
         let (leaf, key, hash) = yours_in_a_zone(&dir);
         delete_zone(&dir, &leaf, key).unwrap();
         let c = check(&dir, &leaf, hash);
@@ -431,7 +433,7 @@ mod tests {
     #[test]
     fn a_check_of_yours_goes_back_to_the_room() {
         needs_names!();
-        let dir = scratch("draw-zone-back");
+        let dir = deku_scratch("draw-zone-back", &[]);
         let (leaf, key, hash) = yours_in_a_zone(&dir);
         assert_eq!(part_of(check(&dir, &leaf, hash).part), key);
         let own = Rule::Own {
@@ -446,7 +448,7 @@ mod tests {
     #[test]
     fn a_grotto_keeps_a_zone() {
         needs_names!();
-        let dir = scratch("draw-zone-grotto");
+        let dir = deku_scratch("draw-zone-grotto", &[]);
         let book = Book::load_from(&dir).unwrap();
         let (leaf, key) = (book.rooms.iter().filter(|r| r.drawn))
             .find_map(|r| {
@@ -471,7 +473,7 @@ mod tests {
     #[test]
     fn a_zone_goes_with_its_name_whichever_file_has_it() {
         needs_names!();
-        let dir = scratch("draw-zone-name");
+        let dir = deku_scratch("draw-zone-name", &[]);
         let book = Book::load_from(&dir).unwrap();
         let leaf = deku(&book, 0);
         let unnamed = |dir: &Path| {

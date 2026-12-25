@@ -85,11 +85,11 @@ mod tests {
     #[test]
     fn each_grotto_s_room_stands_under_its_hole_in_each_map() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let area_of = |site| entrances::grottos::area_of(Role::Into(site));
         let areas: BTreeSet<AreaName> = (0..GROTTOS.len()).map(area_of).collect();
         let mut missing = Vec::new();
-        for (node, rooms) in maps(&book) {
+        for (node, rooms) in maps(book) {
             let area = AreaName::of(entrances::folder(node));
             if !areas.contains(&area) {
                 continue;
@@ -116,9 +116,9 @@ mod tests {
     #[test]
     fn a_grotto_s_room_is_entered_only_by_its_fall() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let mut wrong = Vec::new();
-        for (node, rooms) in maps(&book) {
+        for (node, rooms) in maps(book) {
             for hole in find(node, &rooms) {
                 let grotto = (rooms.iter())
                     .flat_map(|r| r.file.grotto.iter().map(move |g| (r.file.room, g)))
@@ -172,7 +172,7 @@ mod tests {
                 "skulltula-house-grotto>kakariko-village",
             ),
         ];
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let reached = |led: &[(&str, &str)], items: &[&crate::known::ItemName]| {
             let new_game = crate::settings::NewGame {
                 on: Words::of([Setting::ShuffleGrottoEntrances, Setting::Hives]),
@@ -181,7 +181,7 @@ mod tests {
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let doors = crate::entrances::Entrances::led(&table, led);
             let ctx = crate::rules::Ctx::new(&new_game, &doors);
-            let world = crate::logic::World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let world = crate::logic::World::build(&romfs, book, &ctx, &checks).unwrap();
             let village = (world.places.iter())
                 .position(|p| *p == (KAKARIKO_VILLAGE_CHILD.get().to_owned(), Era::Child))
                 .unwrap();

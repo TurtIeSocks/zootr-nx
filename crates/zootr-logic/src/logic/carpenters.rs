@@ -160,8 +160,8 @@ mod tests {
 
     /// Whether the check at `hash` holding `item` is in logic for `have`.
     fn met(ctx: &Ctx, hash: u64, item: &ItemName, have: &Have) -> bool {
-        let book = Book::load().unwrap();
-        let need = check_need(&book, ctx, hash, item).unwrap().unwrap();
+        let book = Book::built_in().unwrap();
+        let need = check_need(book, ctx, hash, item).unwrap().unwrap();
         need.met(have, Era::Adult)
     }
 
@@ -230,12 +230,12 @@ mod tests {
     #[test]
     fn fortress_keys_left_open_ask_each_value_s_key_behind_its_word() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let open = |keys| Ctx {
             open: Words::of([Keys::Vanilla, Keys::Start, Keys::Rings, Keys::Singles]),
             ..ctx(Mode::Normal, keys)
         };
-        let pot = |keys| check_need(&book, &open(keys), CELLS[0].pot.hash(), CARD).unwrap();
+        let pot = |keys| check_need(book, &open(keys), CELLS[0].pot.hash(), CARD).unwrap();
         // A cell pot exists only with Pots on, so the export never sees it
         // under each Fortress Keys value: its need has to hold them all.
         let each = [Keys::Vanilla, Keys::Rings, Keys::Singles].map(pot);
@@ -247,8 +247,8 @@ mod tests {
     #[test]
     fn other_checks_ask_nothing_of_the_quest() {
         needs_names!();
-        let book = Book::load().unwrap();
-        let need = check_need(&book, &ctx(Mode::Normal, Keys::Singles), 1, item::HOOKSHOT).unwrap();
+        let book = Book::built_in().unwrap();
+        let need = check_need(book, &ctx(Mode::Normal, Keys::Singles), 1, item::HOOKSHOT).unwrap();
         assert!(need.is_none());
     }
 }

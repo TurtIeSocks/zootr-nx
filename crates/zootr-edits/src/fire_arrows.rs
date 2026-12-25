@@ -107,7 +107,7 @@ mod tests {
         const EARLY: Setting = Setting::EarlyFireArrows;
         const LAKE: Setting = Setting::LakeRefilled;
         const HOVER: Setting = Setting::TrickLakeBeanHover;
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let gets = |on: &[Setting], items: &[&str]| {
             let ctx = Ctx {
                 on: Words::of(on.iter().copied()),

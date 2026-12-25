@@ -283,7 +283,7 @@ mod tests {
     fn the_water_at_a_level_is_met_only_there() {
         use crate::rules::{Ctx, Need};
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let ctx = Ctx::for_checks();
         assert_eq!(book.resolve("water:low", &ctx).unwrap(), Need::Never);
         let low = ctx.at_water(Some("low"));
