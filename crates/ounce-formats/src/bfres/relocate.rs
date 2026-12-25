@@ -1,7 +1,7 @@
 //! The memory pool and what moves when it grows: the relocation table, the
 //! blocks' sizes and links, and the pointers into the pool's far side.
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 
 use crate::reader::Reader;
 
@@ -121,6 +121,43 @@ pub(super) fn relocate(out: &mut [u8], at: usize, growth: usize) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Pointers the relocation table lists: `structs` structs from `at`, each
+/// starting with `pointers` of them and `gap` more words that aren't.
+pub(super) struct Listed {
+    pub at: usize,
+    pub structs: u16,
+    pub pointers: u8,
+    pub gap: u8,
+}
+
+/// The entry that starts at `from` listing `to` instead.
+pub(super) fn relist(out: &mut [u8], from: usize, to: Listed) -> Result<()> {
+    let table = Table::find(out)?;
+    let r = Reader(out);
+    let entry = (0..table.entries)
+        .map(|e| table.entry(e))
+        .find(|&e| r.offset(e).is_ok_and(|at| at == from))
+        .with_context(|| format!("no pointers listed from {from:#x}"))?;
+    put(out, entry, to.at)?;
+    out[entry + 4..entry + 6].copy_from_slice(&to.structs.to_le_bytes());
+    out[entry + 6..entry + 8].copy_from_slice(&[to.pointers, to.gap]);
+    Ok(())
+}
+
+/// The relocation table's section that holds `at` ending at `end`.
+pub(super) fn stretch(out: &mut [u8], at: usize, end: usize) -> Result<()> {
+    let table = Table::find(out)?;
+    for s in 0..table.sections {
+        let section = table.section(s);
+        let r = Reader(out);
+        let (offset, size) = (r.offset(section + 8)?, r.offset(section + 12)?);
+        if (offset..offset + size).contains(&at) {
+            return put(out, section + 12, end - offset);
+        }
+    }
+    bail!("no section holds {at:#x}")
 }
 
 /// Each block whose span holds `at` grown by `growth`, and each link to a

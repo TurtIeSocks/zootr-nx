@@ -1,143 +1,182 @@
-//! The light the strings cast: unseen lights beside a map's own, each on a
-//! setting of ours.
+//! The light the strings cast: unseen lights that ride on a town's own
+//! actor, as the game's lamps carry theirs, so they come and go with it.
+//!
+//! Each light is a bone of the town's model, and each color and kind of
+//! light a row of the game's list that lights every bone named for it. The
+//! game has room for 384 rows in all and ships 324, so a row a light can't
+//! fit.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, murmur3};
+use ounce_formats::vec3::sub;
+use ounce_formats::{Byml, BymlDoc, NewBone, murmur3};
 use ounce_romfs::{ModBuilder, pack_path};
 
 use super::axes;
 use super::layout::{Layout, Light};
 use crate::known::{Name, field};
 
-/// What our lights are grouped under in a map's list.
-pub(super) const GROUP: &str = "Rando_Lights";
-/// What the paths of the game's unseen lights start with.
-pub(super) const DIR: &str = "System/GameGraphics/LocationalLight";
+/// What the paths of the game's light rigs start with.
+pub(super) const DIR: &str = "System/GameGraphics/LocationalLightRig";
+/// The last of the game's lists of which actor carries which light. The
+/// others would do as well.
+pub(super) const RIGS: &str = "System/GameGraphics/LocationalLightRigGroupSetting/Gimmick7.game__gfx__LocationalLightRigGroupSetting.bgyml";
 
 /// The colors the strings cast, as their bulbs hang.
-const COLORS: [(&str, [f32; 3]); 4] = [
-    ("Red", [1.0, 0.08, 0.05]),
-    ("Green", [0.1, 1.0, 0.2]),
-    ("Blue", [0.12, 0.3, 1.0]),
-    ("Gold", [1.0, 0.6, 0.12]),
+const COLORS: [[f32; 3]; 4] = [
+    // Red.
+    [1.0, 0.08, 0.05],
+    // Green.
+    [0.1, 1.0, 0.2],
+    // Blue.
+    [0.12, 0.3, 1.0],
+    // Gold.
+    [1.0, 0.6, 0.12],
 ];
 
 /// A kind of unseen light.
+#[derive(Clone, Copy)]
 struct Kind {
     /// The game's word for it.
     word: &'static str,
-    /// The field of a light, or of a map's list, that names its setting.
+    /// The fields of a rig that name its setting, by path and by hash.
     setting: &'static Name,
+    hash: &'static Name,
+    /// How bright it is, and how big.
+    bright: f32,
+    big: f32,
 }
 
 const SPOT: Kind = Kind {
     word: "Spot",
-    setting: field::SPOT_LIGHT_SETTING,
+    setting: field::SPOT_LIGHT_RIG_SETTING,
+    hash: field::SPOT_LIGHT_RIG_HASH,
+    bright: 40.0,
+    big: 0.3,
 };
 const POINT: Kind = Kind {
     word: "Point",
-    setting: field::POINT_LIGHT_SETTING,
+    setting: field::POINT_LIGHT_RIG_SETTING,
+    hash: field::POINT_LIGHT_RIG_HASH,
+    bright: 10.0,
+    big: 0.1,
 };
 
 impl Kind {
-    /// How a light names our setting for `color`.
-    fn ours(&self, color: &str) -> String {
-        let word = self.word;
-        format!(
-            "Work/{DIR}{word}Setting/{GROUP}_{color}.game__gfx__LocationalLight{word}Setting.gyml"
-        )
-    }
-
-    /// How bright it is, how big, and how wide a spot opens.
-    fn root(&self, color: &str, [r, g, b]: [f32; 3]) -> Byml {
-        let parts = [("A", 1.0), ("B", b), ("G", g), ("R", r)];
-        let rgba = Byml::from_iter(parts.map(|(k, v)| (k, Byml::Float(v))));
-        let (bright, big) = match self.word == SPOT.word {
-            true => (40.0, 0.3),
-            false => (10.0, 0.1),
-        };
-        let mut root = vec![
-            (field::COLOR.get(), rgba),
-            (field::INTENSITY.get(), Byml::Float(bright)),
-            (field::IS_ENABLE_EXPOSURE.get(), Byml::Bool(false)),
-            ("Name", Byml::String(format!("{GROUP}_{color}").into())),
-            (field::SOURCE_RADIUS.get(), Byml::Float(big)),
-        ];
-        if self.word == SPOT.word {
-            root.push((field::INNER_ANGLE.get(), Byml::Float(10.0)));
-            root.push((field::OUTER_ANGLE.get(), Byml::Float(55.0)));
-        }
-        Byml::from_iter(root)
-    }
-}
-
-/// Writes our settings, each sized like one the map at `list` lights by.
-pub(super) fn write_settings(builder: &mut ModBuilder, list: &str) -> Result<()> {
-    let doc = BymlDoc::parse(&builder.romfs().read(list)?)?;
-    for kind in [SPOT, POINT] {
-        let like = named(&doc.root, kind.setting);
-        let like = pack_path(like.with_context(|| format!("{list} has no {}", kind.word))?);
-        let mut setting = BymlDoc::parse(&builder.romfs().read(&like)?)?;
-        for (color, rgb) in COLORS {
-            setting.root = kind.root(color, rgb);
-            builder.add(&pack_path(&kind.ours(color)), &setting.to_binary(), &like)?;
+    fn of(light: Light) -> Self {
+        match light {
+            Light::Spot(_) => SPOT,
+            Light::Point(_) => POINT,
         }
     }
-    Ok(())
+
+    /// What the bones of its lights in the `color`th color start with.
+    fn prefix(self, color: usize) -> String {
+        format!("{}Light{color}_", self.word)
+    }
 }
 
-/// The first text under `key`, however deep in `b`.
-fn named<'a>(b: &'a Byml, key: &Name) -> Option<&'a str> {
-    let map = b.as_map().ok()?;
-    let own = map.get(key.get()).and_then(|v| v.as_string().ok());
-    let own = own.map(|s| s.as_str());
-    own.or_else(|| map.values().find_map(|v| named(v, key)))
-}
-
-/// Adds `layout`'s lights to the map's list at `list`.
-pub(super) fn write(builder: &mut ModBuilder, list: &str, layout: &Layout) -> Result<()> {
-    let old = builder.read(list)?;
-    let mut doc = BymlDoc::parse(&old)?;
-    let root = doc.root.as_mut_map()?;
-    // Every group carries the list's own hash.
-    let hash = root.get(field::HASH.get()).cloned();
-    let hash = hash.with_context(|| format!("{list} has no hash"))?;
+/// `layout`'s lights, each with its place in the order they hang and its
+/// color.
+fn lights(layout: &Layout) -> impl Iterator<Item = (usize, usize, Light)> {
     let lights = layout.strings.iter().flat_map(|s| &s.lights);
-    let lights = (0..)
-        .zip(lights)
-        .map(|(n, l)| (format!("Light{n:03}"), light(n, *l)));
-    let group = [
-        (field::ENABLE_GROUP_OFFSET.get(), Byml::Bool(false)),
-        (field::HASH.get(), hash),
-        (field::PLACEMENT_SETTING.get(), Byml::from_iter(lights)),
-    ];
-    let groups = root.get_mut(field::GROUP_SETTING.get());
-    let groups = groups.with_context(|| format!("{list} has no groups"))?;
-    (groups.as_mut_map()?).insert(GROUP.into(), Byml::from_iter(group));
-    let new = doc.to_binary();
-    // Its many small nodes cost the game more than a list's usual ones.
-    builder.scale(list, old.len(), 2 * new.len())?;
-    builder.write(list, &new)
+    lights.enumerate().map(|(n, l)| (n, n % COLORS.len(), *l))
 }
 
-/// The `n`th unseen light, in the `n`th color.
-fn light(n: u32, light: Light) -> Byml {
-    let (kind, at, longitude, latitude) = match light {
-        Light::Spot([x, y, z, longitude, latitude]) => (SPOT, [x, y, z], longitude, latitude),
-        Light::Point(at) => (POINT, at, 0.0, 0.0),
+/// The bones that carry `layout`'s lights in a model about `middle`, each
+/// turned so that what shines straight down from it shines the light's way.
+pub(super) fn bones(layout: &Layout, middle: [f32; 3]) -> Vec<NewBone> {
+    let bone = |(n, color, light)| {
+        let (at, [longitude, latitude]) = match light {
+            Light::Spot([x, y, z, longitude, latitude]) => ([x, y, z], [longitude, latitude]),
+            Light::Point(at) => (at, [0.0; 2]),
+        };
+        NewBone {
+            name: format!("{}{n:03}", Kind::of(light).prefix(color)),
+            turn: [-latitude.to_radians(), longitude.to_radians(), 0.0],
+            at: sub(at, middle),
+        }
     };
-    let (color, _) = COLORS[n as usize % COLORS.len()];
-    let mut own = vec![
-        (field::IS_VALID_VOLUME_FOG.get(), Byml::Bool(true)),
-        (field::LATITUDE.get(), Byml::Float(latitude)),
-        (field::LIGHT_TYPE.get(), Byml::U32(murmur3(kind.word))),
-        (field::LONGITUDE.get(), Byml::Float(longitude)),
-        (field::POSITION.get(), axes(at)),
-        (field::RANDOM_HASH.get(), Byml::U32(0x5a4e_0000 + n)),
-        (kind.setting.get(), Byml::String(kind.ours(color).into())),
-    ];
-    if kind.word == SPOT.word {
-        own.push((field::IS_SET_POSITION_DIRECT.get(), Byml::Bool(false)));
+    lights(layout).map(bone).collect()
+}
+
+/// Lights the walls of each town in `lit`: the actor that carries its light,
+/// and its layout.
+pub(super) fn write(builder: &mut ModBuilder, lit: &[(String, &Layout)]) -> Result<()> {
+    let old = builder.read(RIGS)?;
+    let mut doc = BymlDoc::parse(&old)?;
+    let rigs = (doc.root.as_mut_map()?).get_mut(field::LIGHT_RIG_SETTING_LIST.get());
+    let rigs = rigs.with_context(|| format!("{RIGS} lists nothing"))?;
+    let rigs = rigs.as_mut_array()?;
+    let rows = rigs.len();
+    for kind in [SPOT, POINT] {
+        for (color, rgb) in COLORS.into_iter().enumerate() {
+            let has = |l: &Layout| {
+                lights(l).any(|(_, c, light)| c == color && Kind::of(light).word == kind.word)
+            };
+            let mut towns = lit.iter().filter(|(_, l)| has(l)).peekable();
+            if towns.peek().is_none() {
+                continue;
+            }
+            let path = setting(builder, kind, color, rgb)?;
+            rigs.extend(towns.map(|(actor, _)| row(actor, kind, color, &path)));
+        }
     }
-    Byml::from_iter(own)
+    // By rows: each costs the game more than its bytes.
+    builder.scale(RIGS, rows, rigs.len())?;
+    builder.write(RIGS, &doc.to_binary())
+}
+
+/// Writes the setting every light of `kind` in the `color`th color shares,
+/// and gives its path.
+fn setting(
+    builder: &mut ModBuilder,
+    kind: Kind,
+    color: usize,
+    [r, g, b]: [f32; 3],
+) -> Result<String> {
+    let word = kind.word;
+    let name = format!("Rando_{}", kind.prefix(color).trim_end_matches('_'));
+    let rgba = [("A", 1.0), ("B", b), ("G", g), ("R", r)];
+    let rgba = Byml::from_iter(rgba.map(|(k, v)| (k, Byml::Float(v))));
+    let mut setting = vec![
+        (field::COLOR.get(), rgba),
+        (field::INTENSITY.get(), Byml::Float(kind.bright)),
+        (field::IS_ENABLE_EXPOSURE.get(), Byml::Bool(false)),
+        (field::IS_VALID_VOLUME_FOG.get(), Byml::Bool(true)),
+        ("Name", Byml::String(name.as_str().into())),
+        (field::POSITION_OFFSET.get(), axes([0.0; 3])),
+        (field::SOURCE_RADIUS.get(), Byml::Float(kind.big)),
+    ];
+    if word == SPOT.word {
+        setting.extend([
+            (field::INNER_ANGLE.get(), Byml::Float(10.0)),
+            (field::OUTER_ANGLE.get(), Byml::Float(55.0)),
+            (field::LONGITUDE.get(), Byml::Float(0.0)),
+            (field::LATITUDE.get(), Byml::Float(0.0)),
+        ]);
+    }
+    let dir = format!("{DIR}{word}Setting");
+    let like = builder.romfs().files(&dir)?.into_iter().next();
+    let like = like.with_context(|| format!("no rig of a {word}"))?;
+    let mut doc = BymlDoc::parse(&builder.romfs().read(&like)?)?;
+    doc.root = Byml::from_iter(setting);
+    let path = format!("Work/{dir}/{name}.game__gfx__LocationalLightRig{word}Setting.gyml");
+    builder.add(&pack_path(&path), &doc.to_binary(), &like)?;
+    Ok(path)
+}
+
+/// The row that lights each bone of `actor` named for `kind` and `color`, by
+/// the setting at `path`.
+fn row(actor: &str, kind: Kind, color: usize, path: &str) -> Byml {
+    let carrier = format!("Work/Actor/{actor}.engine__actor__ActorParam.gyml");
+    let prefix = kind.prefix(color);
+    Byml::from_iter([
+        (field::ACTOR.get(), Byml::String(carrier.into())),
+        (field::BONE_PREFIX.get(), Byml::String(prefix.into())),
+        (field::IS_EXACT_MATCH_BONE_NAME.get(), Byml::Bool(false)),
+        (field::LIGHT_TYPE.get(), Byml::U32(murmur3(kind.word))),
+        (field::REFINE_TYPE.get(), Byml::U32(murmur3("Actor"))),
+        (kind.hash.get(), Byml::U32(murmur3(path))),
+        (kind.setting.get(), Byml::String(path.into())),
+    ])
 }

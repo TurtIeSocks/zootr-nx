@@ -8,8 +8,6 @@ mod layout;
 mod look;
 mod mesh;
 
-use std::collections::BTreeMap;
-
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::ModBuilder;
@@ -28,9 +26,6 @@ struct Town {
     map: &'static MapName,
     /// The folder its files are in.
     area: &'static AreaName,
-    /// The map whose list of unseen lights it's lit by: its own, but where
-    /// the game has one list for both ages.
-    lit: &'static MapName,
     /// Its file in `data/lights/`.
     layout: &'static str,
     /// The number its own actor and model go by.
@@ -42,42 +37,36 @@ const TOWNS: [Town; 8] = [
     Town {
         map: map::KAKARIKO_VILLAGE_CHILD,
         area: area::KAKARIKO_VILLAGE,
-        lit: map::KAKARIKO_VILLAGE_CHILD,
         layout: "kakariko-village-child",
         n: 1,
     },
     Town {
         map: map::KAKARIKO_VILLAGE_ADULT,
         area: area::KAKARIKO_VILLAGE,
-        lit: map::KAKARIKO_VILLAGE_ADULT,
         layout: "kakariko-village-adult",
         n: 2,
     },
     Town {
         map: map::MARKET_CHILD,
         area: area::MARKET,
-        lit: map::MARKET_CHILD,
         layout: "market-child",
         n: 3,
     },
     Town {
         map: map::MARKET_ADULT,
         area: area::MARKET,
-        lit: map::MARKET_ADULT,
         layout: "market-adult",
         n: 4,
     },
     Town {
         map: map::KOKIRI_FOREST_CHILD,
         area: area::KOKIRI_FOREST,
-        lit: map::KOKIRI_FOREST_CHILD,
         layout: "kokiri-forest",
         n: 5,
     },
     Town {
         map: map::KOKIRI_FOREST_ADULT,
         area: area::KOKIRI_FOREST,
-        lit: map::KOKIRI_FOREST_CHILD,
         layout: "kokiri-forest",
         n: 6,
     },
@@ -85,14 +74,12 @@ const TOWNS: [Town; 8] = [
     Town {
         map: map::HYRULE_FIELD_CHILD,
         area: area::HYRULE_FIELD,
-        lit: map::HYRULE_FIELD_CHILD,
         layout: "lon-lon-ranch",
         n: 7,
     },
     Town {
         map: map::HYRULE_FIELD_ADULT,
         area: area::HYRULE_FIELD,
-        lit: map::HYRULE_FIELD_CHILD,
         layout: "lon-lon-ranch",
         n: 8,
     },
@@ -105,15 +92,6 @@ impl Town {
     /// The half of its map that holds its scenery.
     fn banc(&self) -> String {
         static_file(self.area, self.map)
-    }
-
-    /// The list of unseen lights it's lit by.
-    fn casts(&self) -> String {
-        format!(
-            "{}ScenePlacement/{}.game__gfx__LocationalLightScenePlacement.bgyml",
-            cast::DIR,
-            self.lit
-        )
     }
 }
 
@@ -129,14 +107,13 @@ pub fn spoiler(on: bool) -> &'static str {
 }
 
 /// Hangs the lights in every town, once a seed's own changes to its maps
-/// are written. A town whose map or list of lights a mod has stays dark.
+/// are written. A town whose map a mod has stays dark.
 pub fn write(builder: &mut ModBuilder, on: bool, modded: &[String]) -> Result<Vec<String>> {
     if !on {
         return Ok(Vec::new());
     }
     let mut mods = Mods::new("Christmas lights", modded);
-    let mut free = |t: &&Town| ![t.banc(), t.casts()].iter().any(|p| mods.have(p, p));
-    let towns = TOWNS.iter().filter(|t| free(t));
+    let towns = TOWNS.iter().filter(|t| !mods.have(&t.banc(), &t.banc()));
     let towns = towns.map(|t| Ok((t, Layout::read(t.layout)?)));
     let towns: Vec<_> = towns.collect::<Result<_>>()?;
     if towns.is_empty() {
@@ -144,13 +121,10 @@ pub fn write(builder: &mut ModBuilder, on: bool, modded: &[String]) -> Result<Ve
     }
     let furnace = look::Furnace::load(builder)?;
     furnace.write_shared(builder)?;
-    let lists = lit(&towns);
-    if !lists.is_empty() {
-        // Kakariko's list has a light of each kind, the forest's has none.
-        cast::write_settings(builder, &TOWNS[0].casts())?;
-    }
-    for (list, layout) in lists {
-        cast::write(builder, &list, layout)?;
+    let lit = towns.iter().filter(|(_, l)| l.casts());
+    let lit: Vec<_> = lit.map(|(t, l)| (look::actor(t.n), l)).collect();
+    if !lit.is_empty() && !mods.have(cast::RIGS, cast::RIGS) {
+        cast::write(builder, &lit)?;
     }
     let mut rows = Vec::new();
     for (town, layout) in &towns {
@@ -164,28 +138,42 @@ pub fn write(builder: &mut ModBuilder, on: bool, modded: &[String]) -> Result<Ve
     Ok(mods.notes)
 }
 
-/// The lists `towns`' lights go in, each with the layout it's lit by: a list
-/// is lit only when every town it lights hangs its strings.
-fn lit<'a>(towns: &'a [(&Town, Layout)]) -> BTreeMap<String, &'a Layout> {
-    let hangs = |t: &Town| towns.iter().any(|(h, _)| h.map == t.map);
-    let dark = |list: &String| TOWNS.iter().any(|t| t.casts() == *list && !hangs(t));
-    (towns.iter().filter(|(_, l)| l.casts()))
-        .map(|(t, l)| (t.casts(), l))
-        .filter(|(list, _)| !dark(list))
-        .collect()
-}
-
 /// What the suite asks of a whole mod: whether each town is lit.
 #[cfg(any(test, feature = "fixture"))]
 pub mod fixture {
-    use super::{Layout, TOWNS, Town, look};
+    use ounce_formats::BymlDoc;
+    use ounce_romfs::Romfs;
 
-    /// Each town's own actor, the file that places it and the list of unseen
-    /// lights its strings cast by, if they cast any.
-    pub fn towns() -> Vec<(String, String, Option<String>)> {
-        let casts = |t: &Town| Layout::read(t.layout).unwrap().casts();
-        let town = |t: &Town| (look::actor(t.n), t.banc(), casts(t).then(|| t.casts()));
-        TOWNS.iter().map(town).collect()
+    use super::{Layout, TOWNS, cast, look};
+    use crate::known::field;
+
+    /// The rows the game's code has room for, in all its lists of light rigs
+    /// together. One past that takes the place of the first.
+    pub const ROOM: usize = 384;
+
+    /// Each town's own actor, the file that places it and whether its strings
+    /// cast light.
+    pub fn towns() -> impl Iterator<Item = (String, String, bool)> {
+        TOWNS.iter().map(|t| {
+            let casts = Layout::read(t.layout).unwrap().casts();
+            (look::actor(t.n), t.banc(), casts)
+        })
+    }
+
+    /// The actor each row of those lists names, or nothing for a row that
+    /// names none. `read` gives a file as the mod has it.
+    pub fn rigs(romfs: &Romfs, read: impl Fn(&str) -> Vec<u8>) -> Vec<String> {
+        let lists = romfs.files(&format!("{}GroupSetting", cast::DIR)).unwrap();
+        let rows = |list: &String| {
+            let doc = BymlDoc::parse(&read(list)).unwrap();
+            let rows = &doc.root.as_map().unwrap()[field::LIGHT_RIG_SETTING_LIST.get()];
+            let rows = rows.as_array().unwrap().iter().map(|row| {
+                let actor = row.as_map().unwrap().get(field::ACTOR.get());
+                actor.map_or(String::new(), |a| a.as_string().unwrap().to_string())
+            });
+            rows.collect::<Vec<_>>()
+        };
+        lists.iter().flat_map(rows).collect()
     }
 }
 
@@ -264,12 +252,13 @@ fn list(builder: &mut ModBuilder, towns: &[(String, [f32; 3], [f32; 3])]) -> Res
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeMap, BTreeSet};
     use std::sync::OnceLock;
 
-    use ounce_formats::{material_anim, materials, positions, shapes_of, textures, vec3};
+    use ounce_formats::{material_anim, materials, murmur3, positions, shapes_of, textures, vec3};
     use ounce_romfs::{Romfs, pack_path};
 
+    use super::layout::Light;
     use super::*;
     use crate::game::Release;
     use crate::known::texture;
@@ -342,17 +331,16 @@ mod tests {
 
     /// Goron City's furnace lends its model and textures: neither changes.
     #[test]
-    fn only_the_town_and_the_actor_tables_change() {
+    fn only_the_town_the_actor_tables_and_the_rigs_change() {
         let Some((romfs, files)) = hung() else {
             return;
         };
         let shipped: BTreeSet<&str> = (files.keys().map(String::as_str))
             .filter(|p| romfs.read(p).is_ok())
             .collect();
-        let town = [KAKARIKO.banc(), KAKARIKO.casts()];
-        let town = town.iter().map(String::as_str);
-        let listed = town.chain([ACTOR_INFO, GAME_ACTOR_INFO]);
-        assert_eq!(shipped, listed.collect());
+        let town = KAKARIKO.banc();
+        let listed = [&town, ACTOR_INFO, GAME_ACTOR_INFO, cast::RIGS];
+        assert_eq!(shipped, BTreeSet::from(listed));
         assert!(files.len() > shipped.len());
     }
 
@@ -507,55 +495,130 @@ mod tests {
         assert!(at(0, 3).iter().sum::<u32>() < 40, "{:?}", at(0, 3));
     }
 
-    /// The unseen lights go in the map's list beside its own, each naming a
-    /// setting the seed wrote.
+    /// The rigs `data` lists.
+    fn rigs(data: &[u8]) -> Vec<Byml> {
+        let doc = BymlDoc::parse(data).unwrap();
+        let list = &doc.root.as_map().unwrap()[field::LIGHT_RIG_SETTING_LIST.get()];
+        list.as_array().unwrap().to_vec()
+    }
+
+    /// A light rig follows its actor, so the walls go dark with the bulbs.
+    /// A row lights each bone whose name starts as it says, and every light
+    /// is a bone of the town's own model: where the layout has it, turned
+    /// the way it shines, and in one row.
     #[test]
-    fn a_town_casts_light_beside_its_own() {
+    fn a_towns_light_is_its_own_actors() {
         let Some((romfs, files)) = hung() else {
             return;
         };
-        let groups = |data: &[u8]| {
-            let doc = BymlDoc::parse(data).unwrap();
-            let groups = &doc.root.as_map().unwrap()[field::GROUP_SETTING.get()];
-            groups.as_map().unwrap().clone()
+        let (old, new) = (
+            rigs(&romfs.read(cast::RIGS).unwrap()),
+            rigs(&files[cast::RIGS]),
+        );
+        assert_eq!(old, new[..old.len()], "the game's own stay");
+        let name = look::actor(KAKARIKO.n);
+        let actor = format!("/{name}.engine__actor__ActorParam.gyml");
+        let text = |rig: &Byml, key: &crate::known::Name| {
+            let field = rig.as_map().unwrap().get(key.get());
+            field.map_or(String::new(), |t| t.as_string().unwrap().to_string())
         };
-        // Every field the game gives a light, on one map or another.
-        let mut game = BTreeSet::new();
-        for list in romfs
-            .files(&format!("{}ScenePlacement", cast::DIR))
-            .unwrap()
+        let ours = new[old.len()..].iter();
+        let ours: Vec<_> = (ours.filter(|r| text(r, field::ACTOR).ends_with(&actor))).collect();
+        let model = &files[&crate::paths::model_file(look::PROJECT, &name)];
+        let bones = ounce_formats::skeleton(model).unwrap();
+        let layout = Layout::read(KAKARIKO.layout).unwrap();
+        let middle = layout.middle();
+        let lights: Vec<_> = layout.strings.iter().flat_map(|s| &s.lights).collect();
+        assert_eq!(bones.names.len(), 1 + lights.len());
+        for (light, (bone, at)) in (lights.iter()).zip(bones.names.iter().zip(&bones.bones).skip(1))
         {
-            let doc = BymlDoc::parse(&romfs.read(&list).unwrap()).unwrap();
-            let groups = doc.root.as_map().unwrap().get(field::GROUP_SETTING.get());
-            for group in groups.iter().flat_map(|g| g.as_map().unwrap().values()) {
-                let lights = group.as_map().unwrap().get(field::PLACEMENT_SETTING.get());
-                let lights = lights.iter().flat_map(|l| l.as_map().unwrap().values());
-                game.extend(lights.flat_map(|l| l.as_map().unwrap().keys().cloned()));
+            let on = ours
+                .iter()
+                .filter(|r| bone.starts_with(&text(r, field::BONE_PREFIX)));
+            let on: Vec<_> = on.collect();
+            assert_eq!(on.len(), 1, "{name}: {bone}");
+            let rig = on[0].as_map().unwrap();
+            assert_eq!(
+                rig[field::IS_EXACT_MATCH_BONE_NAME.get()],
+                Byml::Bool(false)
+            );
+            let (setting, hash, place, way) = match **light {
+                Light::Spot([x, y, z, longitude, latitude]) => (
+                    field::SPOT_LIGHT_RIG_SETTING,
+                    field::SPOT_LIGHT_RIG_HASH,
+                    [x, y, z],
+                    Some([longitude, latitude].map(f32::to_radians)),
+                ),
+                Light::Point(at) => (
+                    field::POINT_LIGHT_RIG_SETTING,
+                    field::POINT_LIGHT_RIG_HASH,
+                    at,
+                    None,
+                ),
+            };
+            let path = text(on[0], setting);
+            assert_eq!(rig[hash.get()], Byml::U32(murmur3(&path)));
+            assert!(files.contains_key(&pack_path(&path)), "{path}");
+            let stands = vec3::add(at.map(|row| row[3]), middle);
+            assert!(vec3::dist(stands, place) < 0.001, "{bone}");
+            if let Some(way) = way {
+                let setting = BymlDoc::parse(&files[&pack_path(&path)]).unwrap().root;
+                let own = [field::LONGITUDE, field::LATITUDE].map(|key| {
+                    let turned = setting.as_map().unwrap()[key.get()].as_float();
+                    turned.unwrap().to_radians()
+                });
+                let own = aim(own);
+                let shines = at.map(|row| vec3::dot([row[0], row[1], row[2]], own));
+                let want = aim(way);
+                assert!(vec3::dist(shines, want) < 0.001, "{bone}");
             }
         }
-        let layout = Layout::read(KAKARIKO.layout).unwrap();
-        let lights: usize = layout.strings.iter().map(|s| s.lights.len()).sum();
-        let (old, mut new) = (
-            groups(&romfs.read(&KAKARIKO.casts()).unwrap()),
-            groups(&files[&KAKARIKO.casts()]),
-        );
-        let ours = new.remove(cast::GROUP).unwrap();
-        assert_eq!(old, new, "its own lights stay");
-        let ours = &ours.as_map().unwrap()[field::PLACEMENT_SETTING.get()];
-        let ours = ours.as_map().unwrap();
-        assert_eq!(ours.len(), lights);
-        for light in ours.values() {
-            let light = light.as_map().unwrap();
-            let at = light[field::POSITION.get()].as_map().unwrap();
-            assert!(["X", "Y", "Z"].iter().all(|k| at.contains_key(*k)));
-            assert!(light.keys().all(|k| game.contains(k)), "{light:?}");
-            let keys = [field::SPOT_LIGHT_SETTING, field::POINT_LIGHT_SETTING];
-            let mut settings = keys.iter().filter_map(|k| light.get(k.get()));
-            let setting = settings.next().unwrap().as_string().unwrap();
-            assert!(settings.next().is_none());
-            let path = ounce_romfs::pack_path(setting);
-            assert!(files.contains_key(&path), "{path} isn't written");
+        assert_eq!(ours.len(), new.len() - old.len());
+    }
+
+    /// Which way a light shines, a map's or a rig's: its latitude tilts it
+    /// from straight down, then its longitude turns it about the vertical.
+    fn aim([longitude, latitude]: [f32; 2]) -> [f32; 3] {
+        let ((sin, cos), (out, down)) = (longitude.sin_cos(), latitude.sin_cos());
+        [sin * out, -down, cos * out]
+    }
+
+    /// A field the game never reads there is one spelled wrong.
+    #[test]
+    fn a_light_is_spelled_as_the_games_are() {
+        let Some((romfs, files)) = hung() else {
+            return;
+        };
+        let keys = |rows: &[Byml]| -> BTreeSet<String> {
+            let rows = rows.iter().flat_map(|r| r.as_map().unwrap().keys());
+            rows.map(|k| k.to_string()).collect()
+        };
+        for word in ["Spot", "Point"] {
+            let dir = format!("{}{word}Setting", cast::DIR);
+            let read = |data: Vec<u8>| BymlDoc::parse(&data).unwrap().root;
+            let game = romfs.files(&dir).unwrap();
+            let game: Vec<_> = game.iter().map(|f| read(romfs.read(f).unwrap())).collect();
+            let ours = files.iter().filter(|(p, _)| p.starts_with(&dir));
+            let ours: Vec<_> = ours.map(|(_, data)| read(data.clone())).collect();
+            assert!(!ours.is_empty() && keys(&ours).is_subset(&keys(&game)));
         }
+        let mut game = Vec::new();
+        for group in romfs.files(&format!("{}GroupSetting", cast::DIR)).unwrap() {
+            game.extend(rigs(&romfs.read(&group).unwrap()));
+        }
+        assert!(keys(&rigs(&files[cast::RIGS])).is_subset(&keys(&game)));
+    }
+
+    #[test]
+    fn with_the_rigs_a_mods_the_strings_hang_and_the_walls_stay_dark() {
+        let Some((romfs, all)) = hung() else {
+            return;
+        };
+        let own = [cast::RIGS.to_string()];
+        let (files, notes) = wrote(&romfs, "zootr-lights-rigs", &[KAKARIKO], &own, |_| ());
+        assert!(notes.iter().any(|n| n.contains(cast::RIGS)), "{notes:?}");
+        assert!(files.keys().all(|p| !p.starts_with(cast::DIR)));
+        assert_eq!(files[&KAKARIKO.banc()], all[&KAKARIKO.banc()]);
     }
 
     /// A seed's own changes to a town's map are there before its lights.
@@ -577,71 +640,17 @@ mod tests {
         assert!(all.iter().any(|a| gyaml(a) == look::actor(town.n)));
     }
 
-    /// A map lights by the list its parameters name, which can be another
-    /// map's.
-    #[test]
-    fn a_town_lights_by_the_list_its_map_names() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        for town in &TOWNS {
-            let mut path = format!(
-                "Banc/GameBancParam/{}.game__banc__GameBancParam.bgyml",
-                town.map
-            );
-            let list = loop {
-                let doc = BymlDoc::parse(&romfs.read(&pack_path(&path)).unwrap()).unwrap();
-                let root = doc.root.as_map().unwrap();
-                let text = |key: &str| Some(root.get(key)?.as_string().unwrap().to_string());
-                match text("LocationalLightScenePlacement") {
-                    Some(list) => break list,
-                    None => path = text("$parent").unwrap(),
-                }
-            };
-            assert_eq!(pack_path(&list), town.casts(), "{}", town.map);
-        }
-    }
-
-    /// Both ages of a place can share one list. With one age's map a mod's,
-    /// it would light that age's walls with no bulbs beside them.
-    #[test]
-    fn a_list_two_towns_share_lights_both_or_neither() {
-        zootr_game::needs_names!();
-        let [.., child, adult] = &TOWNS;
-        assert_eq!(child.casts(), adult.casts());
-        let hung = |t: &'static Town| (t, Layout::read(t.layout).unwrap());
-        assert!(lit(&[hung(adult)]).is_empty());
-        assert!(lit(&[hung(child), hung(adult)]).contains_key(&adult.casts()));
-    }
-
     #[test]
     fn a_town_a_mod_has_stays_dark_and_the_seed_says_so() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let town = KAKARIKO;
-        for modded in [town.banc(), town.casts()] {
-            let own = [modded.clone()];
-            let (files, notes) = wrote(&romfs, "zootr-lights-modded", &[town], &own, |_| ());
-            assert!(notes.iter().any(|n| n.contains(&modded)), "{notes:?}");
-            // Every town dark: nothing at all is written.
-            assert!(files.is_empty() && notes.len() == TOWNS.len());
-        }
+        // Every town dark: nothing at all is written.
+        let (files, notes) = wrote(&romfs, "zootr-lights-modded", &[], &[], |_| ());
+        assert!(notes[0].contains(&KAKARIKO.banc()), "{notes:?}");
+        assert!(files.is_empty() && notes.len() == TOWNS.len());
     }
 
-    /// The forest's list has no light of the game's to size a setting by.
-    #[test]
-    fn the_forest_is_lit_with_every_other_town_a_mods() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let forest = |t: &&Town| t.lit.name() == map::KOKIRI_FOREST_CHILD.name();
-        let own: Vec<_> = TOWNS.iter().filter(forest).collect();
-        let (files, _) = wrote(&romfs, "zootr-lights-forest", &own, &[], |_| ());
-        assert!(files.contains_key(&own[0].casts()));
-    }
-
-    /// The adult's Market has no light of ours to size a setting by.
     #[test]
     fn a_town_that_casts_no_light_hangs_alone() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -654,7 +663,7 @@ mod tests {
         };
         let (files, _) = wrote(&romfs, "zootr-lights-lone", &[last], &[], |_| ());
         assert!(files.contains_key(&last.banc()));
-        assert!(files.keys().all(|p| !p.contains(cast::DIR)), "no settings");
+        assert!(files.keys().all(|p| !p.starts_with(cast::DIR)), "no rigs");
     }
 
     #[test]

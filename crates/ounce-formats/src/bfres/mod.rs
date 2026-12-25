@@ -2,9 +2,9 @@
 //! shape's whole mesh replaced by one appended to the memory pool.
 //!
 //! The children: `codec` packs and unpacks the stored vertex values,
-//! `mesh` writes the new meshes, `names` finds shapes and reads the pool's
-//! strings, and `relocate` moves the pool, blocks and relocation table when
-//! the pool grows.
+//! `grow` adds bones, `mesh` writes the new meshes, `names` finds shapes and
+//! reads the pool's strings, and `relocate` moves the pool, blocks and
+//! relocation table when the pool grows.
 
 use anyhow::{Context, Result, ensure};
 
@@ -12,6 +12,7 @@ use crate::reader::Reader;
 
 mod anim;
 mod codec;
+mod grow;
 mod mesh;
 mod names;
 mod relocate;
@@ -22,6 +23,7 @@ mod skinned;
 pub use anim::{AnimParam, bone_visibility, material_anim, set_material_anim};
 use codec::{FLOAT3, HALF2, HALF4, SNORM10X3_2, Slot, UNORM16X2};
 pub use codec::{pack, unpack};
+pub use grow::{NewBone, add_bones};
 pub use mesh::hide_shape;
 use mesh::{Mesh, RawLod, replace};
 pub use names::shape_names;
