@@ -55,10 +55,10 @@ pub struct Model {
 }
 
 macro_rules! pot {
-    ($fmdb:ident, $albedo:ident) => {
+    ($fmdb:expr, $albedo:ident) => {
         Model {
             project: field::OBJ_POT_A,
-            fmdb: actor::$fmdb.name(),
+            fmdb: $fmdb.name(),
             albedos: &[texture::$albedo],
             paint: Paint::Pot,
             colored: false,
@@ -66,14 +66,14 @@ macro_rules! pot {
     };
 }
 
-static POT_01: Model = pot!(OBJ_POT_A_01, ROCK_POT_A_ALB);
-static POT_02: Model = pot!(OBJ_POT_A_02, ROCK_POT_A_02_ALB);
-static POT_03: Model = pot!(OBJ_POT_A_03, ROCK_POT_A_03_ALB);
-static POT_04: Model = pot!(OBJ_POT_A_04, ROCK_POT_A_04_ALB);
-static POT_05: Model = pot!(OBJ_POT_A_05, ROCK_POT_A_05_ALB);
-static POT_06: Model = pot!(OBJ_POT_A_06, ROCK_POT_A_06_ALB);
-static POT_07: Model = pot!(OBJ_POT_A_07, ROCK_POT_A_07_ALB);
-static POT_08: Model = pot!(OBJ_POT_A_08, ROCK_POT_A_08_ALB);
+static POT_01: Model = pot!(actor::OBJ_POT_A_01, ROCK_POT_A_ALB);
+static POT_02: Model = pot!(actor::OBJ_POT_A_02, ROCK_POT_A_02_ALB);
+static POT_03: Model = pot!(actor::OBJ_POT_A_03, ROCK_POT_A_03_ALB);
+static POT_04: Model = pot!(actor::OBJ_POT_A_04, ROCK_POT_A_04_ALB);
+static POT_05: Model = pot!(actor::OBJ_POT_A_05, ROCK_POT_A_05_ALB);
+static POT_06: Model = pot!(actor::OBJ_POT_A_06, ROCK_POT_A_06_ALB);
+static POT_07: Model = pot!(actor::OBJ_POT_A_07, ROCK_POT_A_07_ALB);
+static POT_08: Model = pot!(actor::OBJ_POT_A_08, ROCK_POT_A_08_ALB);
 static BIG_CRATE: Model = Model {
     project: field::OBJ_BROKEN_BOX_A,
     fmdb: field::OBJ_BROKEN_BOX_A_04,

@@ -208,9 +208,9 @@ mod tests {
         let found = scan(&root(), |_| false).unwrap().shaped;
         assert!(
             found.is_empty(),
-            "game names written as text. Use a `known::*` const (`n!(0x…)`, hash \
-             from `zootr probe hash`), a logic vocabulary word, a glyph in the \
-             app, or a made-up name like `Item_A` in a test:\n{}",
+            "game names written as text. Use a `known::*` const, a logic \
+             vocabulary word, a glyph in the app, or a made-up name like \
+             `Item_A` in a test:\n{}",
             found.join("\n")
         );
     }
@@ -251,9 +251,9 @@ mod tests {
         let found = scan(&root(), crate::known::is_dump_name).unwrap().in_dump;
         assert!(
             found.is_empty(),
-            "names from the game's data written as text. Use a `known::*` const \
-             (`n!(0x…)`, hash from `zootr probe hash`), say it in words in a \
-             comment, or a made-up name like `Map_A` in a test:\n{}",
+            "names from the game's data written as text. Use a `known::*` const, \
+             say it in words in a comment, or a made-up name like `Map_A` in a \
+             test:\n{}",
             found.join("\n")
         );
     }

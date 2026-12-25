@@ -14,12 +14,22 @@ Read the rules first. A pull request that breaks one can't be merged.
   needs one, say "the target", or "a target with a bridge". A target is
   configured by the user and nothing in the repo knows which one it is.
   Write as if the game runs on its own console.
-- Game names go through `known::*` consts (`n!(0x…)`) or the logic
-  vocabulary words, never as text. That covers actor, item, flag, map and
-  scene names, in code, comments and tests, and in the app, where a cell
-  draws a glyph the Rust side picks. `zootr probe hash NAME`
-  prints the `n!(0x…)` to paste. A test that needs a made-up name uses
-  one like `Item_A`. The guard test in `known/guard.rs` enforces this.
+- Game names go through `known::*` consts or the logic vocabulary words,
+  never as text. That covers actor, item, flag, map and scene names, in
+  code, comments and tests, and in the app, where a cell draws a glyph the
+  Rust side picks. A test that needs a made-up name uses one like `Item_A`.
+  The guard test in `known/guard.rs` enforces this.
+- The names of the actors, items, maps, areas, flags, flows, entry points,
+  cutscenes and logic modules are made from your dump as the code compiles:
+  `item::BOMB`, with the game's own name on hover. After using a new one, run
+  `zootr api lock` and commit `crates/zootr-game/names.lock`: a machine with
+  no dump has only the names in it. If two branches changed the lock, take
+  either side and run it again. With no dump, keep the lines of both sides:
+  the command then only drops the names no longer used. A name the game has
+  in no file we read is a line in `crates/zootr-game/names.toml`.
+- Any other name (a field, a texture, a menu's) is a const by hand in
+  `crates/zootr-game/src/known/`. `zootr probe hash NAME` prints the
+  `n!(0x…)` to paste.
 - A check goes by its name from `oot-api` (`Check::KFLinksHouseCow` is `KF
   Links House Cow`), never by its hash. The names come from the
   `checks.toml` files: rename a check there and the code that uses it has to
@@ -30,8 +40,7 @@ Read the rules first. A pull request that breaks one can't be merged.
   name.
 - A quest step (`DoorOfTime::Step02`) comes from `oot-api` too, checked
   against the dump as the code compiles. After using a new one, run `zootr
-  api lock` on a machine with the dump and commit the lock: a machine
-  without one builds from it.
+  api lock` too, and commit `crates/oot-api/oot-api.lock`.
 - No help obtaining the game or dumps, in issues or anywhere else.
 - Tests skip without a dump. A test that needs the game gets it from
   `zootr_game::game::dev_dump()` and returns early when that's `None`:
@@ -105,7 +114,7 @@ players need it, and `make clippy-release` checks the CLI without them.
 | `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |
 | `crates/nup-format` | Reader for `.nup` game dumps |
 | `crates/oot-api` | The game's quest steps, checks and placements as types |
-| `crates/oot-dump` | Makes them as `oot-api` builds, from the dump or `oot-api.lock`, the `checks.toml` files and `placements.toml` |
+| `crates/oot-dump` | Makes them as `oot-api` builds, from the dump or `oot-api.lock`, the `checks.toml` files and `placements.toml`. Makes the names in `zootr_game::known` too |
 | `app` | The desktop app: Tauri 2, React and TypeScript |
 
 ## The gate

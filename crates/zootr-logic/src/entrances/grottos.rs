@@ -25,7 +25,7 @@ use crate::checks::{
     DYNAMIC, GYAML, ROTATE, TRANSLATE, actor_list, actors, actors_mut, hash_of, linked, load_banc,
     placement, str_field, triple, vec3,
 };
-use crate::known::{AreaName, MapName, actor, field, scene};
+use crate::known::{AreaName, MapName, actor, field, flow};
 use crate::placed::{is_dynamic, is_static, static_file, twin};
 use crate::world::node_of;
 
@@ -60,7 +60,12 @@ const fn site(
 /// Fortress's and Dampe's grave only the adult's do.
 #[rustfmt::skip]
 pub const GROTTOS: [Site; 33] = {
-    use crate::known::map::*;
+    use crate::known::map::{
+        DEATH_MOUNTAIN_CRATER_CHILD, DEATH_MOUNTAIN_TRAIL_CHILD, DESERT_COLOSSUS_CHILD,
+        GERUDO_VALLEY_CHILD, GORON_CITY_CHILD, GRAVEYARD_CHILD, HYRULE_FIELD_CHILD,
+        KAKARIKO_VILLAGE_CHILD, KOKIRI_FOREST_CHILD, LOST_WOOD_CHILD,
+        SACRED_FOREST_MEADOW_CHILD, ZORA_DOMAIN_CHILD, ZORA_RIVER_CHILD,
+    };
     const HF: &MapName = HYRULE_FIELD_CHILD;
     [
         site("storms-grotto", "Kokiri Forest Storms Grotto", KOKIRI_FOREST_CHILD, [-50.6, 122.4, -60.5]),
@@ -321,8 +326,8 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
     let exits: Vec<&Byml> = (all.iter())
         .filter(|a| {
             let event = requests(a);
-            event == Some(scene::HIDING_HOLE_EXIT_01.get())
-                || event == Some(scene::HIDING_HOLE_EXIT_02.get())
+            event == Some(flow::HIDING_HOLE_EXIT_01.get())
+                || event == Some(flow::HIDING_HOLE_EXIT_02.get())
         })
         .collect();
     let leaf = actor::OBJ_PLANT_MAGIC_BEAN_LEAF_A_02.get();
@@ -333,7 +338,7 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
     let mut out = Vec::new();
     for entry in all
         .iter()
-        .filter(|a| requests(a) == Some(scene::HIDING_HOLE_ENTRY_01.get()))
+        .filter(|a| requests(a) == Some(flow::HIDING_HOLE_ENTRY_01.get()))
     {
         let ins: Vec<u64> = linked(entry).collect();
         let into = anchor(&ins, field::HIDING_HOLE_HOLE_ENTRANCE.get())?;
@@ -602,7 +607,7 @@ mod tests {
                 continue;
             }
             let doc = load_banc(&romfs, &file).unwrap();
-            let entry = scene::HIDING_HOLE_ENTRY_01.get();
+            let entry = flow::HIDING_HOLE_ENTRY_01.get();
             let all = actors(&doc.root).unwrap();
             holes += all.iter().filter(|a| requests(a) == Some(entry)).count();
             paired += grottos(&doc.root).unwrap().len();

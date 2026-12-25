@@ -20,7 +20,7 @@ use crate::checks::{DYNAMIC, actors_mut};
 use crate::dungeon::Dungeon;
 use crate::flags::played_flag;
 use crate::flows::{self, Model, Rewrites};
-use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, flow};
 use crate::rsdb::Runs;
 
 /// A fight its boss door starts.
@@ -37,14 +37,14 @@ struct Intro {
 const INTROS: [Intro; 2] = [
     Intro {
         dungeon: Dungeon::JabuJabu,
-        event: scene::BARINADE_APPEAR,
-        plain: scene::OPEN_JABU_SHUTTER,
+        event: flow::GET_STONE_OF_WATER_BOSS_APPEAR,
+        plain: flow::COMMON_DUNGEON_OPEN_SHUTTER_MOVE_TO_PLUS_Z_JABU_JABU,
         door_ends: (actor::UI_SYSTEM_ACTOR, entry::EVENT_EVENT_FADE_OUT),
     },
     Intro {
         dungeon: Dungeon::SpiritTemple,
-        event: scene::IRON_KNUCKLE_NABOORU_START,
-        plain: scene::OPEN_BOSS_LOCK,
+        event: flow::SAGE_OF_SPIRIT_MIDDLE_BOSS_START,
+        plain: flow::COMMON_DUNGEON_OPEN_DOOR_CHAIN_LOCK_MOVE_TO_PLUS_Z_BOSS,
         door_ends: (actor::DOOR_SHUTTER_EVENT_STARTER, entry::EVENT_DOOR_CLOSE),
     },
 ];

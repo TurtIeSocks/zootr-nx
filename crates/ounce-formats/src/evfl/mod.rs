@@ -69,6 +69,20 @@ pub struct Flowchart {
     pool: Vec<String>,
 }
 
+#[cfg(any(test, feature = "fixture"))]
+impl Flowchart {
+    /// A made-up flow with nothing in it.
+    pub fn empty(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            actors: Vec::new(),
+            events: Vec::new(),
+            entry_points: Vec::new(),
+            pool: Vec::new(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Actor {
     pub name: String,

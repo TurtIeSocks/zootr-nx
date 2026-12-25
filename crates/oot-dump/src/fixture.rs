@@ -1,8 +1,8 @@
-//! A made-up dump: two quests and three placements, one of them in both
-//! ages' maps.
+//! A made-up dump: two quests, three placements, one of them in both ages'
+//! maps, and a few names of each kind.
 
 use nup_format::fixture::{Package, build};
-use ounce_formats::{BymlDoc, Dicts, murmur3};
+use ounce_formats::{Actor, BymlDoc, Dicts, EntryPoint, Flowchart, murmur3};
 use roead::Endian;
 use roead::byml::Byml;
 use roead::sarc::SarcWriter;
@@ -32,6 +32,42 @@ pub const MAPS: [(&str, &[(u64, &str)]); 2] = [
     ),
 ];
 
+/// The rows of the item table and of the event table.
+const ITEMS: [&str; 2] = ["Item_FakeBomb", "Obj_FakeShield"];
+const EVENTS: [&str; 2] = ["Dm_FakeHill_0010", "Get_FakeStone"];
+/// The actors with a pack. Two of them come out spelled alike.
+const ACTORS: [&str; 5] = [
+    "Item_FakeBomb",
+    "Npc_Fake",
+    "Dm_Npc_Fake",
+    "Obj_FakeTwin",
+    "ObjFakeTwin",
+];
+/// The entries of the saved data that are no quest's.
+const FLAGS: [&str; 2] = ["FakeHill_IsOpen", "FakeHill_Unsaid"];
+
+/// The flow [`ACTORS`]' person has: an entry point of its own name, another,
+/// and what an event does.
+fn flow() -> Vec<u8> {
+    let point = |name: &str| EntryPoint {
+        name: name.to_owned(),
+        main: None,
+        vars: Vec::new(),
+    };
+    let mut flow = Flowchart::empty("Npc_Fake");
+    flow.entry_points = vec![point("Npc_Fake"), point("FakeTalk")];
+    flow.actors.push(Actor {
+        name: "EventSystemActor".to_owned(),
+        secondary_name: String::new(),
+        argument: String::new(),
+        argument_entry: None,
+        actions: vec!["EventActionFake".to_owned()],
+        queries: Vec::new(),
+        params: Vec::new(),
+    });
+    flow.to_bytes()
+}
+
 fn map<const N: usize>(fields: [(&str, Byml); N]) -> Byml {
     Byml::Map(fields.into_iter().map(|(k, v)| (k.into(), v)).collect())
 }
@@ -54,9 +90,14 @@ fn enums(quests: &[(&str, &[&str])]) -> Byml {
             ),
         ])
     };
+    let flag = |name: &&str| map([("Hash", Byml::U32(murmur3(name)))]);
+    let kinds = [
+        ("Bool", FLAGS.iter().map(flag).collect()),
+        ("Enum", quests.iter().map(entry).collect()),
+    ];
     map([(
         "Data",
-        map([("Enum", Byml::Array(quests.iter().map(entry).collect()))]),
+        map(kinds.map(|(kind, all)| (kind, Byml::Array(all)))),
     )])
 }
 
@@ -77,18 +118,42 @@ pub fn package(name: &str, title: u64, version: u32, quests: &[(&str, &[&str])])
         }
         .to_binary()
     };
-    let rows = quests.iter().map(|(quest, _)| {
-        map([(
-            "__RowId",
-            text(&format!("Work/Challenge/{quest}.game__Fake.gyml")),
-        )])
-    });
+    let rows = |folder: &str, names: &[&str]| {
+        let row = |name: &&str| {
+            let id = format!("Work/{folder}/{name}.game__Fake.gyml");
+            map([("__RowId", text(&id))])
+        };
+        doc(Byml::Array(names.iter().map(row).collect()))
+    };
+    let named: Vec<&str> = quests.iter().map(|(quest, _)| *quest).collect();
     let mut files = vec![
         ("romfs/Pack/ZsDic.pack.zs".to_owned(), raw.clone()),
         file(
             &dicts,
             "RSDB/Challenge.Product.111.rstbl.byml.zs",
-            &doc(Byml::Array(rows.collect())),
+            &rows("Challenge", &named),
+        ),
+        file(
+            &dicts,
+            "RSDB/PouchActorInfo.Product.111.rstbl.byml.zs",
+            &rows("Actor", &ITEMS),
+        ),
+        file(
+            &dicts,
+            "RSDB/EventSetting.Product.111.rstbl.byml.zs",
+            &rows("Event", &EVENTS),
+        ),
+        file(&dicts, "Event/EventFlow/Npc_Fake.bfevfl.zs", &flow()),
+        // The game keeps a table of its flows beside them.
+        file(
+            &dicts,
+            "Event/EventFlow/FakeFiles.Product.110.byml.zs",
+            &rows("Event", &["Npc_Fake"]),
+        ),
+        file(
+            &dicts,
+            "Logic/FakeHill_Set_12ab.logic.module.ainb",
+            b"\0FakeHill_IsOpen\0FakeHill_IsClosed\0",
         ),
         file(
             &dicts,
@@ -96,6 +161,9 @@ pub fn package(name: &str, title: u64, version: u32, quests: &[(&str, &[&str])])
             &doc(enums(quests)),
         ),
     ];
+    for actor in ACTORS {
+        files.push(file(&dicts, &format!("Pack/Actor/{actor}.pack.zs"), b"-"));
+    }
     for (name, placed) in MAPS {
         let actor =
             |(hash, actor): &(u64, &str)| map([("Hash", Byml::U64(*hash)), ("Gyaml", text(actor))]);

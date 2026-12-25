@@ -128,7 +128,10 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        use crate::known::map::*;
+        use crate::known::map::{
+            BOSS_RUSH_INTERVAL_ROOM, CRUMBLING_GANON_CASTLE, FINAL_BATTLE_FIELD, GANON_CASTLE,
+            GOHMA_STAGE, INSIDE_THE_DEKU_TREE,
+        };
         let area_of = HashMap::from([(*area::GANON_CASTLE, 0), (*area::DREAM_WORLD, 1)]);
         let [maps, _] = lines(&romfs, &Entrances::default(), &area_of, 2).unwrap();
         let area = |map: &MapName| map_area(maps.as_bytes(), zootr_hook::fnv(map.as_bytes()));
@@ -151,7 +154,9 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        use crate::known::map::*;
+        use crate::known::map::{
+            GERUDO_FORTRESS_ADULT, GERUDO_VALLEY_ADULT, HOUNTED_WASTELAND_ADULT, HYRULE_FIELD_ADULT,
+        };
         let route = [
             HYRULE_FIELD_ADULT,
             GERUDO_VALLEY_ADULT,

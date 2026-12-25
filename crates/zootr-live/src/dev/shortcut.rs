@@ -4,7 +4,7 @@
 
 use oot_api::{DefeatGanon, EscapeFromCrumblingGanonCastle};
 
-use zootr_game::known::{MapName, field, flag, item, map, scene};
+use zootr_game::known::{MapName, field, flag, flow, item, map};
 use zootr_ids::steps;
 use zootr_services::config::TestSetup;
 
@@ -62,7 +62,7 @@ fn tower_escape() -> Shortcut {
                 steps::line(DefeatGanon::Step06),
                 steps::line(EscapeFromCrumblingGanonCastle::Ready),
             ],
-            arrive: Some(scene::CRUMBLING_GANON_CASTLE_ARRIVE.to_string()),
+            arrive: Some(flow::CRUMBLING_GANON_CASTLE_ARRIVE.to_string()),
             ..TestSetup::default()
         },
     }

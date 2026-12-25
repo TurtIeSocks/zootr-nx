@@ -51,7 +51,7 @@ pub const DONE: [&FlagName; 3] = [STARTED, CLEARED, ON_SHELF];
 
 /// The keeper's question whether he's been talked to yet, which his bug story
 /// hangs off.
-const FIRST_TALK: &FlagName = flag::MARKET_DRUGSTORE_FIRST_TALK;
+const FIRST_TALK: &FlagName = flag::MARKET_DRUG_STORE_FIRST_TALK;
 /// The keeper handing the gift over: "Here you are."
 const HANDED: &Name = field::TALK_117;
 /// The keeper telling Link to scoop the bug up, the last line of his bug

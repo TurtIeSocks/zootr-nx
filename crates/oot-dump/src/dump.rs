@@ -17,13 +17,13 @@ pub const UPDATE: u32 = 131072;
 /// The quest table: a row a quest, its id ending in the quest's file name.
 const QUESTS: (&str, &str) = ("RSDB", "Challenge.Product.111.rstbl.byml.zs");
 /// The save's entries, a quest's saved step among them.
-const GAME_DATA: (&str, &str) = ("GameData", "GameDataList.Product.110.byml.zs");
+pub(crate) const GAME_DATA: (&str, &str) = ("GameData", "GameDataList.Product.110.byml.zs");
 /// The maps' folder, and what each map's file name ends in.
-const MAPS: (&str, &str) = ("Banc", ".bcett.byml.zs");
+pub(crate) const MAPS: (&str, &str) = ("Banc", ".bcett.byml.zs");
 
 /// The 1.1.1 romfs in a dump.
 pub struct Dump {
-    nup: Nup,
+    pub(crate) nup: Nup,
     romfs: Dir,
     dicts: Dicts,
 }
@@ -96,7 +96,7 @@ impl Dump {
         Ok(placed)
     }
 
-    fn folder(&self, name: &str) -> Result<Dir> {
+    pub(crate) fn folder(&self, name: &str) -> Result<Dir> {
         match self.nup.find(self.romfs, name) {
             Some(Node::Dir(dir)) => Ok(dir),
             _ => anyhow::bail!("the dump has no {name} folder"),
@@ -105,7 +105,7 @@ impl Dump {
 
     /// The file `name` in `folder`, whichever version its name is stamped
     /// with.
-    fn table(&self, (folder, name): (&str, &str)) -> Result<Byml> {
+    pub(crate) fn table(&self, (folder, name): (&str, &str)) -> Result<Byml> {
         let files = self.nup.files(self.folder(folder)?)?;
         let named = |(_, f): &(String, File)| self.nup.name(Node::File(*f));
         let found = stamped_among(files.iter().map(named), name);
@@ -116,13 +116,17 @@ impl Dump {
     }
 
     fn doc(&self, file: File) -> Result<Byml> {
+        Ok(BymlDoc::parse(&self.data(file)?)?.root)
+    }
+
+    /// What `file` holds, decompressed.
+    pub(crate) fn data(&self, file: File) -> Result<Vec<u8>> {
         let name = self.nup.name(Node::File(file));
-        let data = self.dicts.decompress(name, &self.nup.read(file)?)?;
-        Ok(BymlDoc::parse(&data)?.root)
+        self.dicts.decompress(name, &self.nup.read(file)?)
     }
 }
 
-fn field<'a>(map: &'a Byml, key: &str) -> Result<&'a Byml> {
+pub(crate) fn field<'a>(map: &'a Byml, key: &str) -> Result<&'a Byml> {
     map.as_map()?.get(key).with_context(|| format!("no {key}"))
 }
 

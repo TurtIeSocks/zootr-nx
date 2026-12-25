@@ -35,7 +35,7 @@ const CHEST_GAME_PRIZE: Check = Check::MarketTreasureChestGameReward;
 /// clear flag does: the chest game's prize chest stays unopened to its
 /// flag, and the win's last event sets the game's clear flag.
 fn prize_flag(hash: u64) -> Option<String> {
-    (hash == CHEST_GAME_PRIZE).then(|| flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR.to_string())
+    (hash == CHEST_GAME_PRIZE).then(|| flag::MINI_GAME_CHOICE_TREASURE_IS_CLEAR.to_string())
 }
 
 /// What's set once `spot` is checked, given each chest's opened flag
@@ -116,7 +116,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         let t = Tracker::new(&gd, &[spot(CHEST_GAME_PRIZE.hash()), spot(1)]).unwrap();
-        let clear = flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR;
+        let clear = flag::MINI_GAME_CHOICE_TREASURE_IS_CLEAR;
         assert_eq!(
             t.flags.get(&CHEST_GAME_PRIZE.hash()),
             Some(&Flag::Bool(murmur3(clear)))

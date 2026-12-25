@@ -462,7 +462,7 @@ mod tests {
             &played_set(scene::LAKE_HRL_0010),
             &format!("{}=true", flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK),
             &played_set(scene::KOKIRI_0045),
-            &format!("{}=true", flag::KOKIRI_0050_AFTER_NEAR_END),
+            &format!("{}=true", flag::DEMO_KOKIRI_0050_AFTER_NEAR_END),
         ] {
             assert!(flags.contains(&f.to_owned()), "{f} in {flags:?}");
         }

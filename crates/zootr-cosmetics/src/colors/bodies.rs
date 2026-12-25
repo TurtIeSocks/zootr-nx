@@ -23,7 +23,7 @@ use crate::textures;
 /// Link's models an actor named otherwise draws, by the model's name: the
 /// opening's child and Dark Link. Every other is drawn by its namesake.
 const DRAWN_BY: [(Name, &ActorName); 2] = [
-    (n!(0x3db0829a13ffe779), actor::PLAYER_CHILD_OP),
+    (n!(0x3db0829a13ffe779), actor::DEMO_PLAYER_CHILD_OP),
     (n!(0x73c6dd251ffc0224), actor::ENEMY_MIDDLE_BOSS_DARK_LINK),
 ];
 

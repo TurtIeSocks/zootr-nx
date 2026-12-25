@@ -4,7 +4,10 @@ use std::collections::{BTreeSet, HashMap};
 use std::slice;
 
 use oot_api::{Check, Holds};
-use zootr_game::known::item::{ARMOR_ADULT_GORON, BOTTLE, OBJ_ARMOR_GORON, *};
+use zootr_game::known::item::{
+    ARMOR_ADULT_GORON, BOTTLE, MEDAL_FIRE, MEDAL_FOREST, MEDAL_SHADOW, MEDAL_SPIRIT, MEDAL_WATER,
+    OBJ_ARMOR_GORON, STONE_FIRE, STONE_FOREST, STONE_WATER,
+};
 use zootr_game::known::{ItemName, MapName, map};
 use zootr_ids::bottles;
 use zootr_ids::settings::{At, DoorOfTime, NewGame, Setting, ShopSlots, Words};

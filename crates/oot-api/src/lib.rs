@@ -32,7 +32,8 @@
 //! folder, which every edited room link would rebuild. A new one that came with
 //! no other change fails a test here that says so. Nor does cargo see a dump
 //! that wasn't there at the last build, or an older one put in its place:
-//! `touch crates/oot-api/build.rs`.
+//! `touch crates/oot-api/build.rs`, and `crates/zootr-game/build.rs` for the
+//! names in `zootr_game::known`.
 
 include!(concat!(env!("OUT_DIR"), "/api.rs"));
 

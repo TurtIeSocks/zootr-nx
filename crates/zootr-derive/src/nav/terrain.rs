@@ -262,7 +262,10 @@ mod tests {
     /// corners stand on terrain; at any other scale under 2% do.
     #[test]
     fn overworld_terrain_lies_under_its_navmesh() {
-        use zootr_game::known::map::*;
+        use zootr_game::known::map::{
+            GERUDO_VALLEY_ADULT, GERUDO_VALLEY_CHILD, HYRULE_FIELD_ADULT, HYRULE_FIELD_CHILD,
+            KOKIRI_FOREST_ADULT, KOKIRI_FOREST_CHILD,
+        };
         for (map, share) in [
             (KOKIRI_FOREST_CHILD, 3),
             (KOKIRI_FOREST_ADULT, 3),

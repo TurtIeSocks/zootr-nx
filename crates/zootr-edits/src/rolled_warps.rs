@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 use crate::entrances::Start;
 use crate::entrances::warps::{OWLS, SONGS, Warps};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
-use crate::known::{FlowName, entry, field, map, scene};
+use crate::known::{FlowName, entry, field, flow, map, scene};
 use crate::text::{Copies, CopyLine, Says};
 
 /// The warp songs' flow: one call to its warp per song.
@@ -73,7 +73,7 @@ fn songs(f: &mut Flowchart, warps: &Warps) -> Result<()> {
             flows::set(params, key, flows::string(value))?;
         }
     }
-    let sage = scene::SAGE_OF_SPIRIT_OCARINA_BACK_TIME_TEMPLE.get();
+    let sage = flow::SAGE_OF_SPIRIT_OCARINA_BACK_TIME_TEMPLE.get();
     let back = flows::running_on(f, BANC_CHANGE, field::BOOT_EVENT_NAME, sage);
     let at = flows::one(f, back, "sage's warps back")?;
     let params = flows::params_mut(&mut f.events[at as usize].kind);
@@ -181,7 +181,7 @@ mod tests {
         // The sage's warp back keeps the Colossus's pad.
         let sage = flows::events(&f, BANC_CHANGE).into_iter().find(|(_, p)| {
             flows::param(p, field::BOOT_EVENT_NAME)
-                == Some(scene::SAGE_OF_SPIRIT_OCARINA_BACK_TIME_TEMPLE.get())
+                == Some(flow::SAGE_OF_SPIRIT_OCARINA_BACK_TIME_TEMPLE.get())
         });
         let (_, sage) = sage.unwrap();
         assert_eq!(

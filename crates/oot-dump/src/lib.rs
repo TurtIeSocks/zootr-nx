@@ -1,11 +1,13 @@
 //! The game's quests and our names for its placements, for `oot-api`'s build
-//! script ([`api`]) and for `zootr api lock`.
+//! script ([`api`]), and the names of its items, maps, flags and so on for
+//! `zootr-game`'s ([`known`]).
 //!
 //! The quests come from the player's dump ([`Dump`]), or from the committed
 //! lock ([`Lock`]) on a machine with none: [`Source`] picks. The lock holds
 //! only what our source uses ([`uses`]), and names in words only what our
-//! source already names. The names of checks and placements ([`names`]) are
-//! ours, and need neither.
+//! source already names. The game's names have a lock of their own the same
+//! way. `zootr api lock` writes both. The names of checks and placements
+//! ([`names`]) are ours, and need neither.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -17,8 +19,10 @@ mod code;
 mod dump;
 #[cfg(test)]
 mod fixture;
+pub mod known;
 mod lock;
 pub mod names;
+mod script;
 mod source;
 mod typed;
 pub mod uses;

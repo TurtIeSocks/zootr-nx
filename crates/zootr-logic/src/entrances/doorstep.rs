@@ -24,7 +24,10 @@ pub(super) const MODULE: &str = "ZootrRoomWay";
 /// Writes the module.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let set = logic(module::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
-    let (graph, parts) = (romfs.read(&set)?, romfs.read(&logic(module::BIG_POE_SET))?);
+    let (graph, parts) = (
+        romfs.read(&set)?,
+        romfs.read(&logic(module::ENEMY_POE_BIG_SET_15D3))?,
+    );
     let path = format!("Logic/{MODULE}.logic.module.ainb");
     builder.add(&path, &through(&graph, &parts)?, &set)?;
     Ok(())

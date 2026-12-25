@@ -42,24 +42,20 @@ macro_rules! n {
     };
 }
 
-pub mod actor;
-pub mod area;
+// `actor`, `area`, `entry`, `flag`, `flow`, `item`, `map`, `module` and `scene`,
+// by the build script (`oot_dump::known`): every name of the dump it reads, else
+// those in `names.lock` and `names.toml`.
+include!(concat!(env!("OUT_DIR"), "/known.rs"));
+
 pub mod drop_table;
 mod dump;
-pub mod entry;
 pub mod field;
-pub mod flag;
-pub mod flow;
 pub mod guard;
-pub mod item;
 mod kinds;
 mod made;
-pub mod map;
 pub mod menu;
-pub mod module;
 pub mod ours;
 pub mod pane;
-pub mod scene;
 pub mod texture;
 
 pub use kinds::{
@@ -275,59 +271,49 @@ impl Deref for Name {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
     use std::path::Path;
 
-    use super::*;
-    use ounce_formats::paths;
+    use oot_dump::Dump;
+    use oot_dump::known::Names;
 
-    /// The names of `kind`'s list, each with its hash.
-    fn list_of(kind: &str) -> Vec<(String, u64)> {
+    use super::*;
+
+    /// The workspace, from the folder tests run in.
+    const ROOT: &str = "../..";
+
+    /// Each name in a list written by hand, a file of this folder: its list, its
+    /// const and its hash.
+    fn by_hand() -> Vec<(String, String, u64)> {
+        let mut found = Vec::new();
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/known");
-        let text = std::fs::read_to_string(folder.join(format!("{kind}.rs"))).unwrap();
-        (text.split("pub const ").skip(1))
-            .filter_map(|item| {
+        for file in std::fs::read_dir(folder).unwrap() {
+            let path = file.unwrap().path();
+            let list = path.file_stem().unwrap().to_str().unwrap();
+            let text = std::fs::read_to_string(&path).unwrap();
+            for item in text.split("\npub const ").skip(1) {
                 let item = item.split(';').next().unwrap();
-                let (_, hex) = item.split_once("n!(0x")?;
+                let Some((_, hex)) = item.split_once("n!(0x") else {
+                    continue;
+                };
                 let ident = item.split(':').next().unwrap().to_owned();
                 let hash = u64::from_str_radix(hex.trim_end().trim_end_matches(')'), 16);
-                Some((ident, hash.unwrap()))
-            })
+                found.push((list.to_owned(), ident, hash.unwrap()));
+            }
+        }
+        for list in ["drop_table", "field", "menu", "pane", "texture"] {
+            assert!(found.iter().any(|(l, ..)| l == list), "no names in {list}");
+        }
+        found
+    }
+
+    /// Every name our source uses, as its list, its const and its hash.
+    fn catalog() -> Vec<(String, String, u64)> {
+        let root = Path::new(ROOT);
+        let made = [Names::lock(root, false), Names::by_hand(root)].map(Result::unwrap);
+        let made = (made.iter()).flat_map(|names| names.iter());
+        made.map(|(list, ident, known)| (list.to_owned(), ident.to_owned(), known.hash))
+            .chain(by_hand())
             .collect()
-    }
-
-    /// The lists that sort names by what the game has them for.
-    const SORTED: [&str; 9] = [
-        "actor", "area", "entry", "flag", "flow", "item", "map", "module", "scene",
-    ];
-
-    /// What `lists` hold, each as its list, its const and its hash.
-    fn all_of(
-        lists: impl IntoIterator<Item = &'static str>,
-    ) -> impl Iterator<Item = (&'static str, String, u64)> {
-        (lists.into_iter()).flat_map(|kind| {
-            (list_of(kind).into_iter()).map(move |(ident, hash)| (kind, ident, hash))
-        })
-    }
-
-    /// Whether a name can be in both `a` and `b`: a dungeon is one map and one
-    /// area, by one name.
-    fn may_share(a: &str, b: &str) -> bool {
-        matches!((a, b), ("area", "map") | ("map", "area"))
-    }
-
-    /// Fails on a name of `kind` (`is`) in another of the lists, and on one
-    /// in its own list that is `other` than its kind.
-    fn sorted_right(kind: &str, is: impl Fn(u64) -> bool, other: impl Fn(u64) -> bool) {
-        // `field` takes what fits no kind, so what does fit one isn't its.
-        let wrong: Vec<_> = all_of(SORTED.into_iter().chain(["field"]))
-            .filter(|&(list, _, hash)| match list == kind {
-                true => other(hash),
-                false => is(hash) && !may_share(list, kind),
-            })
-            .map(|(list, ident, _)| format!("{list}::{ident}"))
-            .collect();
-        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     /// An ice trap's short name wasn't in the tables. Its tests read the hash
@@ -350,169 +336,50 @@ mod tests {
         assert_eq!(again, Err("FakeFile is cut short"));
     }
 
+    /// The game has a flow named for an actor, and an entry point for a flag. Our
+    /// source uses a name as one of them.
     #[test]
     fn a_name_sits_in_one_list() {
         // A drop table named for its actor is that actor's name too.
         const OWN: &str = "drop_table::OBJ_GERUDO_COW_BONE_DECORATION_A_01";
-        let others = ["field", "drop_table", "menu", "pane", "texture"];
-        let mut lists: HashMap<u64, Vec<(&str, String)>> = HashMap::new();
-        for (list, ident, hash) in all_of(SORTED.into_iter().chain(others)) {
+        let mut lists: HashMap<u64, Vec<(String, String)>> = HashMap::new();
+        for (list, ident, hash) in catalog() {
             if format!("{list}::{ident}") != OWN {
                 lists.entry(hash).or_default().push((list, ident));
             }
         }
         lists.retain(|_, at| match &at[..] {
-            // Under one constant too, so neither list can call it another way.
-            [(a, one), (b, other)] => !may_share(a, b) || one != other,
+            // A dungeon is one map and one area, by one name, and under one
+            // constant too, so neither list can call it another way.
+            [(a, one), (b, other)] => {
+                !matches!((&**a, &**b), ("area", "map") | ("map", "area")) || one != other
+            }
             at => at.len() > 1,
         });
         assert!(lists.is_empty(), "{lists:#?}");
     }
 
-    /// Each area's hash: `Banc/<area>/<map>_<Static or Dynamic>.bcett.byml.zs`.
-    fn areas(banc: &[String]) -> BTreeSet<u64> {
-        let areas = banc.iter().map(|rel| crate::checks::area_of(rel));
-        areas.map(hash).collect()
-    }
-
+    /// `field` takes what fits none of the game's lists, so a name that does
+    /// fit one goes by that list.
     #[test]
-    fn an_area_is_in_the_area_list() {
-        let Some(romfs) = crate::game::dev_dump() else {
+    fn a_field_fits_no_list() {
+        if crate::game::dev_dump().is_none() {
             return;
-        };
-        let areas = areas(&crate::checks::banc_files(&romfs).unwrap());
-        let area = |hash| areas.contains(&hash);
-        sorted_right("area", area, |hash| !area(hash));
-    }
-
-    #[test]
-    fn a_map_is_in_the_map_list() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let files = crate::checks::banc_files(&romfs).unwrap();
-        let maps: BTreeSet<u64> = (files.iter())
-            .map(|rel| hash(crate::placed::map_of(rel)))
-            .collect();
-        let map = |hash| maps.contains(&hash);
-        // One map's settings file spells its name another way.
-        let settings = |hash| hash == map::GRUMBLING_GANON_CASTLE.0.0;
-        sorted_right("map", map, |hash| !map(hash) && !settings(hash));
-    }
-
-    #[test]
-    fn a_module_is_in_the_module_list() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        // `Logic/<module>.logic.module.ainb`.
-        let modules: BTreeSet<u64> = (romfs.files("Logic").unwrap().iter())
-            .filter_map(|rel| paths::file_name(rel).strip_suffix(".logic.module.ainb"))
-            .map(hash)
-            .collect();
-        let module = |hash| modules.contains(&hash);
-        sorted_right("module", module, |hash| !module(hash));
-    }
-
-    #[test]
-    fn a_flag_is_in_the_flag_list() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let gd = crate::gamedata::GameData::load(&romfs).unwrap();
-        let flag = |hash| lookup(hash).is_some_and(|n| gd.kind_of(n).is_some());
-        // Two are spelled in the dump only in parts, so nothing reads them here.
-        sorted_right("flag", flag, |hash| lookup(hash).is_some() && !flag(hash));
-    }
-
-    /// Every actor's hash, by its pack. Listed, since a Mac finds a file asked
-    /// for in the wrong case, and a model can differ from its actor by that.
-    fn actors(romfs: &Romfs) -> BTreeSet<u64> {
-        let packs = romfs.files("Pack/Actor").unwrap();
-        let name = |rel: &String| hash(paths::file_name(rel).strip_suffix(".pack.zs")?).into();
-        packs.iter().filter_map(name).collect()
-    }
-
-    /// Every item's hash: the rows of the game's own item table.
-    fn items(romfs: &Romfs) -> BTreeSet<u64> {
-        let table = romfs.read(crate::actors::POUCH_ACTOR_INFO).unwrap();
-        let doc = ounce_formats::BymlDoc::parse(&table).unwrap();
-        (doc.root.as_array().unwrap().iter())
-            .map(|row| hash(crate::actors::row_id(row)))
-            .collect()
-    }
-
-    #[test]
-    fn an_item_is_in_the_item_list() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let items = items(&romfs);
-        let item = |hash| items.contains(&hash);
-        sorted_right("item", item, |hash| !item(hash));
-    }
-
-    #[test]
-    fn an_actor_is_in_the_actor_list() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let (actors, items) = (actors(&romfs), items(&romfs));
-        // Most items are actors too, and those sit with the items.
-        let actor = |hash| actors.contains(&hash) && !items.contains(&hash);
-        sorted_right("actor", actor, |hash| !actor(hash));
-    }
-
-    /// What the game starts by name: a flow by its file, or a row of the event
-    /// table, which most cutscenes have beside their file.
-    fn started(romfs: &Romfs) -> BTreeSet<u64> {
-        let files = crate::flows::names(romfs).unwrap().into_iter();
-        let rows = crate::rsdb::events(romfs).unwrap().into_keys();
-        files.chain(rows).map(|name| hash(&name)).collect()
-    }
-
-    #[test]
-    fn a_flow_is_in_a_flow_list() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let started = started(&romfs);
-        // An actor's flow and a map's are theirs, and say `.flow()`. A flag's
-        // event and the wind's menu row are only spelled the same.
-        let wrong: Vec<_> = all_of(["entry", "field", "flow", "scene"])
-            .filter(|(list, ident, hash)| {
-                let flow = ["flow", "scene"].contains(list);
-                flow != started.contains(hash) && ident != "FARORE_WIND"
-            })
-            .map(|(list, ident, _)| format!("{list}::{ident}"))
-            .collect();
-        assert!(wrong.is_empty(), "{wrong:#?}");
-    }
-
-    #[test]
-    fn an_entry_is_in_the_entry_list() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let (mut points, mut events) = (BTreeSet::new(), BTreeSet::new());
-        for name in crate::flows::names(&romfs).unwrap() {
-            let Some(flow) = crate::flows::load(&romfs, &name).unwrap() else {
-                continue;
-            };
-            points.extend(flow.entry_points.iter().map(|e| hash(&e.name)));
-            let does = (flow.actors.iter()).flat_map(|a| a.actions.iter().chain(&a.queries));
-            events.extend(does.map(|name| hash(name)));
         }
-        // Two of what an event can do are only ever asked for by our own flows.
-        let event = |h| events.contains(&h) || lookup(h).is_some_and(|n| n.starts_with("Event"));
-        // A field can be spelled like an entry point, as a boss is: only the
-        // events are told apart.
-        let wrong: Vec<_> = all_of(["entry", "field"])
-            .filter(|&(list, _, hash)| match list {
-                "entry" => !points.contains(&hash) && !event(hash),
-                _ => events.contains(&hash),
-            })
-            .map(|(list, ident, _)| format!("{list}::{ident}"))
+        let dump = Dump::open(Path::new(crate::game::DEV_DUMP)).unwrap();
+        let mut fits: HashMap<u64, Vec<&str>> = HashMap::new();
+        for (list, _, known) in dump.known().unwrap().iter() {
+            let text = known.text.as_deref().unwrap();
+            // A field can be spelled like an entry point, as a boss is: only
+            // what an event does is told apart.
+            if list != "entry" || text.starts_with("Event") {
+                fits.entry(known.hash).or_default().push(list);
+            }
+        }
+        // The wind's menu row is only spelled like a flow.
+        let wrong: Vec<_> = (by_hand().into_iter())
+            .filter(|(list, ident, _)| list == "field" && ident != "FARORE_WIND")
+            .filter_map(|(_, ident, hash)| Some((ident, fits.get(&hash)?)))
             .collect();
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
@@ -562,27 +429,11 @@ mod tests {
 
     /// The names of the catalog neither `has` nor [`UNSEEN`] holds.
     fn lost(has: impl Fn(u64) -> bool) -> Vec<String> {
-        let mut lost = Vec::new();
-        let mut kinds = BTreeSet::new();
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/known");
-        for file in std::fs::read_dir(folder).unwrap() {
-            let file = file.unwrap().path();
-            let kind = file.file_stem().unwrap().to_str().unwrap();
-            // This test's own text looks like a name.
-            if kind == "mod" {
-                continue;
-            }
-            for (ident, hash) in list_of(kind) {
-                let name = format!("{kind}::{ident}");
-                if !has(hash) && !UNSEEN.contains(&name.as_str()) {
-                    lost.push(name);
-                }
-                kinds.insert(kind.to_owned());
-            }
-        }
-        for kind in ["actor", "field", "pane"] {
-            assert!(kinds.contains(kind), "no names read in {kind}.rs");
-        }
+        let mut lost: Vec<_> = (catalog().into_iter())
+            .filter(|&(_, _, hash)| !has(hash))
+            .map(|(list, ident, _)| format!("{list}::{ident}"))
+            .collect();
+        lost.retain(|name| !UNSEEN.contains(&name.as_str()));
         lost
     }
 

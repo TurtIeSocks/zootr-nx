@@ -3,33 +3,18 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 
 use crate::names::{
     ABILITIES, Check, Checks, PLACEMENTS, Words, abilities, areas, checks, placements,
 };
-use crate::{LOCK, OOT_DUMP, Placements, Quest, Quests, Source, dump_at, root};
+use crate::script::{self, Made};
+use crate::{LOCK, Placements, Quest, Quests, Source};
 
 /// All that `oot-api`'s build script does: writes `api.rs` for the crate to
 /// include, and tells cargo what to run it again for.
 pub fn build() -> Result<()> {
-    let of_cargo = |name| std::env::var_os(name).with_context(|| format!("cargo sets {name}"));
-    let root = root(Path::new(&of_cargo("CARGO_MANIFEST_DIR")?))?;
-    let dump = dump_at(&root, std::env::var_os(OOT_DUMP).as_deref())?;
-    let made = made(&root, dump.as_deref())?;
-    std::fs::write(Path::new(&of_cargo("OUT_DIR")?).join("api.rs"), made.rust)?;
-    println!("cargo::rerun-if-env-changed={OOT_DUMP}");
-    for file in made.from {
-        println!("cargo::rerun-if-changed={}", file.display());
-    }
-    Ok(())
-}
-
-/// The Rust, and each file it was made from. Every one of them is there:
-/// cargo runs a script again on each build for a file that isn't.
-struct Made {
-    rust: String,
-    from: Vec<PathBuf>,
+    script::run("api.rs", made)
 }
 
 /// The API of the workspace at `root`, by `dump` or else by the lock: a type

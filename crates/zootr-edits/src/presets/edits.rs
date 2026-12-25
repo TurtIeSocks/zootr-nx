@@ -32,7 +32,7 @@ pub fn met_zelda() -> Vec<String> {
         // game's clock won't let the day end until it has played.
         flag::HAVE_PLAYED_EVENT_DM_HRL_FIELD_0020,
         // A bed offers the Hall of Fallen Foes only once this has played.
-        flag::HAVE_PLAYED_EVENT_HYRULE_CASTLE_MEET_ZELDA,
+        flag::HAVE_PLAYED_EVENT_HYRULE_CASTLE_GOTO_HYRULE_CASTLE_MEET_ZELDA,
     ];
     edits.extend(all(played, "true"));
     edits
@@ -356,7 +356,10 @@ mod tests {
         // played, so a Met Zelda file that never crossed her would keep it.
         let escort = format!("{}=true", flag::HAVE_PLAYED_EVENT_DM_HRL_FIELD_0020);
         assert!(met_zelda().contains(&escort));
-        let met = format!("{}=true", flag::HAVE_PLAYED_EVENT_HYRULE_CASTLE_MEET_ZELDA);
+        let met = format!(
+            "{}=true",
+            flag::HAVE_PLAYED_EVENT_HYRULE_CASTLE_GOTO_HYRULE_CASTLE_MEET_ZELDA
+        );
         assert!(met_zelda().contains(&met));
         let Some(romfs) = crate::game::dev_dump() else {
             return;
