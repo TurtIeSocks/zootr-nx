@@ -13,10 +13,10 @@ use crate::reader::Reader;
 use crate::vec3::{dot, sub};
 
 /// Where the header keeps the file's size (u32).
-const FILE_SIZE: usize = 0x1c;
+pub(super) const FILE_SIZE: usize = 0x1c;
 /// The pool's size stays a multiple of this, and each buffer in it starts
 /// on a multiple of the smaller.
-const POOL_ALIGN: usize = 0x1000;
+pub(super) const POOL_ALIGN: usize = 0x1000;
 const BUFFER_ALIGN: usize = 0x100;
 /// A mesh: its submeshes, its index buffer's size, where its indices
 /// start in the pool, their format and count, the vertex they count from,

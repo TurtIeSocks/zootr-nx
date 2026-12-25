@@ -5,11 +5,12 @@
 use anyhow::{Context, Result, ensure};
 use ounce_formats::vec3::{bounds, sub};
 use ounce_formats::{
-    BymlDoc, Lod, hide_shape, lods, materials, redraw, rename, replace_mesh_like,
+    BymlDoc, Lod, add_bones, hide_shape, lods, materials, redraw, rename, replace_mesh_like,
     set_material_anim, set_material_param, shapes_of, top_level, unpack, vertices,
 };
 use ounce_romfs::{ActorPack, ModBuilder};
 
+use super::cast;
 use super::layout::Layout;
 use super::mesh::{COLORS, Mesh, bulbs};
 use crate::actors::{COMPONENTS, PHYSICS, actor_path, shown_model, write_clone};
@@ -185,6 +186,7 @@ impl Furnace {
                 hide_shape(&mut data, &shape.name)?;
             }
         }
+        let data = add_bones(&data, &cast::bones(layout, middle))?;
         let (low, high) = bounds(corners);
         Ok(Model { data, low, high })
     }

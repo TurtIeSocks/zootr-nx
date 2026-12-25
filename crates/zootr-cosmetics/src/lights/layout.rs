@@ -50,7 +50,8 @@ pub(super) struct Line {
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(untagged)]
 pub(super) enum Light {
-    /// Where it is, then the longitude and latitude it points to.
+    /// Where it is, then the longitude and latitude it points to: at a
+    /// latitude of 0, straight down.
     Spot([f32; 5]),
     /// One that shines every way.
     Point([f32; 3]),

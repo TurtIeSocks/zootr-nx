@@ -108,6 +108,8 @@ fn every_town_is_lit() {
     let mods = [written::every(), written::comforts()];
     for made in mods.into_iter().flatten() {
         let tables = [ACTOR_INFO, GAME_ACTOR_INFO].map(|table| made.byml(table));
+        let rigs = lights::fixture::rigs(&made.romfs, |list| made.read(list));
+        assert!(rigs.len() <= lights::fixture::ROOM, "{} rigs", rigs.len());
         for (lights, banc, casts) in lights::fixture::towns() {
             let doc = made.byml(&banc);
             let actors = checks::actors(&doc.root).unwrap();
@@ -121,7 +123,8 @@ fn every_town_is_lit() {
             for table in &tables {
                 row(table, &lights).unwrap();
             }
-            assert!(casts.is_none_or(|list| made.wrote(&list)), "{banc}");
+            let actor = format!("/{lights}.");
+            assert_eq!(rigs.iter().any(|r| r.contains(&actor)), casts, "{banc}");
         }
     }
 }

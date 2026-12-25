@@ -17,18 +17,19 @@ use crate::fska::Base;
 use crate::reader::Reader;
 
 /// The skeleton header: its flags (the rotation mode in `ROTATION_MODE`),
-/// its bones, matrix-to-bone list and each smooth matrix's inverse bind
-/// (3 rows of 4 floats), and its bone, smooth and rigid matrix counts
-/// (u16s).
-const FLAGS: usize = 0x04;
-const BONES: usize = 0x10;
+/// its bones' name table, its bones, matrix-to-bone list and each smooth
+/// matrix's inverse bind (3 rows of 4 floats), and its bone, smooth and
+/// rigid matrix counts (u16s).
+pub(super) const FLAGS: usize = 0x04;
+pub(super) const NAMES: usize = 0x08;
+pub(super) const BONES: usize = 0x10;
 const MATRIX_BONES: usize = 0x18;
 const INVERSE_BINDS: usize = 0x20;
-const BONE_COUNT: usize = 0x38;
+pub(super) const BONE_COUNT: usize = 0x38;
 const SMOOTH_COUNT: usize = 0x3a;
 const RIGID_COUNT: usize = 0x3c;
-const ROTATION_MODE: u32 = 0x7000;
-const EULER_XYZ: u32 = 0x1000;
+pub(super) const ROTATION_MODE: u32 = 0x7000;
+pub(super) const EULER_XYZ: u32 = 0x1000;
 const SCALE_MODE: u32 = 0x300;
 /// Maya's scaling: a bone flagged [`COMPENSATES`] doesn't take its
 /// parent's scale.
@@ -36,17 +37,17 @@ const SCALE_MAYA: u32 = 0x200;
 /// A bone: its name (a pool string pointer), its parent (u16, none at 0xffff), then its scale (3 floats),
 /// rotation (4: a quaternion, or Euler XYZ angles and a 1) and
 /// translation (3).
-const BONE_SIZE: usize = 0x58;
-const BONE_NAME: usize = 0x00;
-const BONE_PARENT: usize = 0x22;
+pub(super) const BONE_SIZE: usize = 0x58;
+pub(super) const BONE_NAME: usize = 0x00;
+pub(super) const BONE_PARENT: usize = 0x22;
 /// Its smooth matrix (u16, none at `NO_MATRIX`).
 const BONE_SMOOTH: usize = 0x24;
 const BONE_FLAGS: usize = 0x2c;
 const COMPENSATES: u32 = 1 << 23;
 const NO_MATRIX: u16 = 0xffff;
-const BONE_SCALE: usize = 0x30;
-const BONE_ROTATION: usize = 0x3c;
-const BONE_TRANSLATION: usize = 0x4c;
+pub(super) const BONE_SCALE: usize = 0x30;
+pub(super) const BONE_ROTATION: usize = 0x3c;
+pub(super) const BONE_TRANSLATION: usize = 0x4c;
 const NO_PARENT: u16 = 0xffff;
 
 /// An affine transform, three rows of a 4x4 matrix acting on columns.
@@ -167,7 +168,7 @@ impl Skeleton {
 }
 
 /// Where the skeleton of the one model in `data` is.
-fn skeleton_at(data: &[u8]) -> Result<usize> {
+pub(super) fn skeleton_at(data: &[u8]) -> Result<usize> {
     let mut found = find_magic(data, b"FSKL", RIGID_COUNT + 2, 8);
     let at = found.next().context("no skeleton")?;
     ensure!(found.next().is_none(), "more than one skeleton");
@@ -179,7 +180,7 @@ pub fn skeleton(data: &[u8]) -> Result<Skeleton> {
     read(data, skeleton_at(data)?)
 }
 
-fn read(data: &[u8], at: usize) -> Result<Skeleton> {
+pub(super) fn read(data: &[u8], at: usize) -> Result<Skeleton> {
     let r = Reader(data);
     let euler = r.u32(at + FLAGS)? & ROTATION_MODE == EULER_XYZ;
     let maya = r.u32(at + FLAGS)? & SCALE_MODE == SCALE_MAYA;
