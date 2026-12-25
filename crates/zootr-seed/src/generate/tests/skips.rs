@@ -25,7 +25,7 @@ fn a_skipped_scene_leaves_no_fade_behind() {
     };
     let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap();
     let mut swapped = Vec::new();
-    for (rel, data) in &rewrites {
+    for (rel, data) in rewrites.iter() {
         let (Some(name), Some(vanilla)) = (
             flows::name_of(rel),
             flows::name_of(rel).and_then(|n| all.charts.get(n)),

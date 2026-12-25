@@ -14,7 +14,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
 use ounce_formats::{EntryPoint, Flowchart};
-use ounce_romfs::Romfs;
 
 use super::table::field_of;
 use super::{BLOCK, Kind, Role, Table};
@@ -157,17 +156,16 @@ pub fn events(plan: &[Arrival], events: &mut Events) -> Result<()> {
 
 /// The flow edits: each arrival sets its target's Bool first.
 pub fn flows(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     runs: &BTreeMap<String, Runs>,
     plan: &[Arrival],
 ) -> Result<()> {
-    let warp = flows::current(romfs, rewrites, scene::SY_BANC_CHANGE_ESCAPE_DUNGEON)?;
+    let warp = rewrites.flow(scene::SY_BANC_CHANGE_ESCAPE_DUNGEON)?;
     let set_bool = Model::first(&warp, SET_BOOL)?;
     for a in plan {
         let (flow, entry) =
             (runs.get(&a.event)).with_context(|| format!("no event row for {}", a.event))?;
-        flows::edit(romfs, rewrites, flow, |flow| {
+        rewrites.edit(flow, |flow| {
             let at = entry_at(flow, entry)
                 .with_context(|| format!("{} has no entry for {}", flow.name, a.event))?;
             let old = flow.entry_points[at].clone();
@@ -196,6 +194,7 @@ mod tests {
     use crate::settings::DungeonEntrances;
     use crate::world::node_of;
     use ounce_formats::EventKind;
+    use ounce_romfs::Romfs;
 
     /// Dungeon doors with Ganon's Castle, the overworld and the boss doors.
     fn arrivals(romfs: &Romfs) -> (Table, Vec<usize>, Vec<Arrival>) {
@@ -249,11 +248,11 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let (_, _, plan) = arrivals(&romfs);
         let runs = crate::rsdb::events(&romfs).unwrap();
-        let mut rewrites = Rewrites::new();
-        flows(&romfs, &mut rewrites, &runs, &plan).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        flows(&mut rewrites, &runs, &plan).unwrap();
         for a in &plan {
             let (name, entry) = &runs[&a.event];
-            let flow = flows::current(&romfs, &rewrites, name).unwrap();
+            let flow = rewrites.flow(name).unwrap();
             let entry = match (&a.copy, entry) {
                 (Some(name), _) | (None, Some(name)) => flow.entry(name),
                 (None, None) => flow.entry_points.first(),

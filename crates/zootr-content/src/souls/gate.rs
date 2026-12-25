@@ -7,7 +7,6 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::Flowchart;
-use ounce_romfs::Romfs;
 
 use super::{SOULS, Soul};
 use crate::flows::{self, Bools, Rewrites};
@@ -53,7 +52,7 @@ const DOORS: [(&ItemName, &FlowName, &EntryName); 2] = [
 ];
 
 /// Make each door's event ask its soul first, when it's shuffled.
-pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
+pub fn doors(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
     let shuffled = |soul: &ItemName| waiting(new_game).any(|s| s.name == soul);
     let mut on = (DOORS.iter())
         .filter(|(soul, ..)| shuffled(soul))
@@ -62,12 +61,10 @@ pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Resu
         return Ok(());
     }
     // The shutter's flow asks no Bool: borrow the water flow's question.
-    let water = flows::current(romfs, rewrites, flow::GET_STONE_OF_WATER.get())?;
+    let water = rewrites.flow(flow::GET_STONE_OF_WATER.get())?;
     let bools = Bools::load(&water)?;
     for (soul, name, door) in on {
-        flows::edit(romfs, rewrites, name.get(), |f| {
-            asks_first(f, &bools, door, soul)
-        })?;
+        rewrites.edit(name.get(), |f| asks_first(f, &bools, door, soul))?;
     }
     Ok(())
 }
@@ -146,10 +143,10 @@ mod tests {
         };
         for (soul, name, door) in DOORS {
             let setting = SOULS.iter().find(|s| s.name == soul).unwrap().setting;
-            let mut rewrites = Rewrites::default();
-            let before = flows::current(&romfs, &rewrites, name.get()).unwrap();
-            doors(&romfs, &mut rewrites, &with(&[setting])).unwrap();
-            let after = flows::current(&romfs, &rewrites, name.get()).unwrap();
+            let mut rewrites = Rewrites::new(&romfs);
+            let before = rewrites.flow(name.get()).unwrap();
+            doors(&mut rewrites, &with(&[setting])).unwrap();
+            let after = rewrites.flow(name.get()).unwrap();
             let start = before.start(door).unwrap();
             let ask = after.start(door).unwrap();
             let (asked_for, answers) = asked(&after, ask);

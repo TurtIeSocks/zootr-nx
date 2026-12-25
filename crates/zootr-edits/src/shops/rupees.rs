@@ -37,11 +37,9 @@ fn rupees(romfs: &Romfs) -> Result<Vec<ItemName>> {
 }
 
 /// Has every pouch question in the shop flow pass a rupee as fitting.
-pub fn write(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    let rupees = rupees(romfs)?;
-    flows::edit(romfs, rewrites, flow::DISPLAY_SHOP, |flow| {
-        skip(flow, &rupees)
-    })
+pub fn write(rewrites: &mut Rewrites) -> Result<()> {
+    let rupees = rupees(rewrites.romfs())?;
+    rewrites.edit(flow::DISPLAY_SHOP, |flow| skip(flow, &rupees))
 }
 
 fn skip(flow: &mut Flowchart, rupees: &[ItemName]) -> Result<()> {
@@ -69,9 +67,9 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let rupees = rupees(&romfs).unwrap();
         assert!(rupees.contains(item::OBJ_RUPEE_RED));
-        let mut rewrites = Rewrites::default();
-        write(&romfs, &mut rewrites).unwrap();
-        let flow = flows::current(&romfs, &rewrites, flow::DISPLAY_SHOP).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites).unwrap();
+        let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
         let asks = flows::running(&flow, FITS);
         assert!(!asks.is_empty());
         for ask in asks {

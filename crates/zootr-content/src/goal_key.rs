@@ -13,17 +13,17 @@ use ounce_romfs::Romfs;
 use zootr_hook::goal_key::EVENT;
 
 use crate::dungeon::Dungeon;
-use crate::flows::{self, Rewrites};
+use crate::flows::Rewrites;
 use crate::grant;
 use crate::rsdb;
 use crate::steps::{BANC, arg};
 
 /// Add [`EVENT`] to the map change flow: Link holds up the castle's boss
 /// key copy, as a gift with no giver does ([`grant::held`]).
-pub fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub fn entry(rewrites: &mut Rewrites) -> Result<()> {
     let key = crate::keys::boss_copy(Dungeon::GanonsCastle);
-    let call = grant::holding(&grant::held(romfs)?, &key, None)?;
-    flows::edit(romfs, rewrites, BANC, |flow| {
+    let call = grant::holding(&grant::held(rewrites.romfs())?, &key, None)?;
+    rewrites.edit(BANC, |flow| {
         let main = flow.push(call);
         flow.add_entry(arg(EVENT), main)
     })

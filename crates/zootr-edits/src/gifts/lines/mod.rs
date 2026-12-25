@@ -164,11 +164,8 @@ pub fn lines(drops: &HashMap<u64, Dropped>, progressive: progressive::Lines) -> 
 }
 
 /// Point every dealt line's talks and sales at its copy.
-pub(super) fn retalk(
-    romfs: &Romfs,
-    rewrites: &mut Rewrites,
-    drops: &HashMap<u64, Dropped>,
-) -> Result<()> {
+pub(super) fn retalk(rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
+    let romfs = rewrites.romfs();
     let mut by_flow: BTreeMap<&str, Vec<Dealt>> = BTreeMap::new();
     for d in dealt(drops).filter(|d| !d.in_place) {
         // A scene a skip never plays says nothing.
@@ -180,9 +177,7 @@ pub(super) fn retalk(
         by_flow.entry(d.flow.get()).or_default().push(d);
     }
     for (flow, lines) in by_flow {
-        flows::edit(romfs, rewrites, flow, |f| {
-            lines.iter().try_for_each(|d| swap(romfs, f, d))
-        })?;
+        rewrites.edit(flow, |f| lines.iter().try_for_each(|d| swap(romfs, f, d)))?;
     }
     Ok(())
 }
@@ -195,7 +190,7 @@ fn swap(romfs: &Romfs, flow: &mut Flowchart, d: &Dealt) -> Result<()> {
     if says.is_empty() {
         // A skip may have cut the line (a Great Fairy's word on her spell),
         // but the game's own flow has to say it.
-        let vanilla = flows::current(romfs, &Rewrites::new(), d.flow)?;
+        let vanilla = Rewrites::new(romfs).flow(d.flow)?;
         let said = !sayers(&vanilla, &from, d.sold).is_empty();
         ensure!(said, "{} never says {from}", d.flow);
     }
@@ -285,8 +280,7 @@ mod tests {
     fn says_with(drops: &HashMap<u64, Dropped>, progressive: bool) -> Vec<String> {
         let romfs = dev_dump().unwrap();
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            Rewrites::new(&romfs),
             drops,
             crate::progressive::Lines {
                 progressive,
@@ -294,10 +288,7 @@ mod tests {
             },
             crate::gifts::Rules::usual(&Default::default()),
         );
-        let flow = match rewrites.get(&flows::rel(gift_flow(&NAMED[0]))) {
-            Some(data) => Flowchart::parse(data).unwrap().unwrap(),
-            None => flows::load(&romfs, gift_flow(&NAMED[0])).unwrap().unwrap(),
-        };
+        let flow = rewrites.flow(gift_flow(&NAMED[0])).unwrap();
         flow.events
             .iter()
             .filter_map(|e| match &e.kind {
@@ -313,7 +304,7 @@ mod tests {
         let drops = goron_gives(item::HAMMER);
         let mut d = dealt(&drops).next().unwrap();
         d.line = "FakeLine";
-        let mut flow = flows::current(&romfs, &Rewrites::new(), d.flow).unwrap();
+        let mut flow = Rewrites::new(&romfs).flow(d.flow).unwrap();
         let err = swap(&romfs, &mut flow, &d).unwrap_err();
         assert!(err.to_string().contains("never says"), "{err}");
     }
@@ -361,8 +352,7 @@ mod tests {
         let gift = first_of(flow).unwrap();
         let drops = HashMap::from([(gift.hash(), Dropped::from(ItemName::of("Item_A")))]);
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            Rewrites::new(&romfs),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
@@ -416,8 +406,7 @@ mod tests {
         let romfs = dev_dump().unwrap();
         let drops = HashMap::from([(hash, Dropped::from(item))]);
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            Rewrites::new(&romfs),
             &drops,
             crate::progressive::Lines {
                 progressive,
@@ -425,7 +414,7 @@ mod tests {
             },
             crate::gifts::Rules::usual(&Default::default()),
         );
-        let flow = flows::current(&romfs, &rewrites, flow).unwrap();
+        let flow = rewrites.flow(flow).unwrap();
         (drops, flow)
     }
 

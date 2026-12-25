@@ -228,8 +228,12 @@ pub fn doors(skips: &Skips, table: &mut crate::entrances::Table) -> Result<()> {
 
 /// Skip what `skips` covers: the flows that start it, relinked, and the
 /// new-game flags that stop the map starting it. `all` is every flow.
-pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<String>)> {
-    let mut out = Rewrites::new();
+pub fn skip<'a>(
+    romfs: &'a Romfs,
+    all: &Flows,
+    skips: &Skips,
+) -> Result<(Rewrites<'a>, Vec<String>)> {
+    let mut out = Rewrites::new(romfs);
     if skips.is_empty() {
         return Ok((out, vec![]));
     }
@@ -257,7 +261,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     }
     for c in picked.iter().filter(|c| swapped(c)) {
         for flow in &c.flows {
-            flows::edit(romfs, &mut out, flow, |f| {
+            out.edit(flow, |f| {
                 if c.name == FIELD_ARRIVAL {
                     let [hour, min] = FIELD_ARRIVAL_TIME;
                     let params = [
@@ -279,15 +283,13 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     if let Some(c) = picked.iter().find(|c| c.name == FIELD_ARRIVAL) {
         let whole = picked.iter().any(|c| c.name == FIELD_OWL);
         for flow in &c.flows {
-            field_entry(romfs, &mut out, flow, whole)?;
+            field_entry(&mut out, flow, whole)?;
         }
     }
     // A cut scene sets its flag where it played, if anything plays it.
     for (c, plan) in &cuts {
         for flow in &c.flows {
-            flows::edit(romfs, &mut out, flow, |f| {
-                cut::swap(f, &c.name, &plan.copies)
-            })?;
+            out.edit(flow, |f| cut::swap(f, &c.name, &plan.copies))?;
         }
     }
     let mut flags: Vec<String> = picked
@@ -301,28 +303,28 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
             .map(|(c, _)| played_set(&c.name)),
     );
     if skips.owl {
-        silent_yes(romfs, &mut out)?;
-        lake_ride(romfs, &mut out)?;
+        silent_yes(&mut out)?;
+        lake_ride(&mut out)?;
         flags.extend(OWL_FLAGS.iter().map(|f| format!("{f}=true")));
     }
     if skips.saria {
         flags.extend(SARIA_FLAGS.iter().map(|f| format!("{f}=true")));
-        bridge(romfs, &mut out)?;
+        bridge(&mut out)?;
     }
     if skips.great_deku {
-        great_deku(romfs, all, &mut out)?;
+        great_deku(all, &mut out)?;
     }
     if picked.iter().any(|c| c.name == SWORD) {
         flags.extend(sword_flags());
     }
     if skips.areas.contains(&Skip::Fairies) {
-        fountain::trim(romfs, &mut out)?;
+        fountain::trim(&mut out)?;
     }
     let skipped = picked.iter().copied().chain(cuts.iter().map(|(c, _)| *c));
     flags.extend(arrivals::visits(all, skipped.map(|c| c.name.as_str())));
     if skips.arrivals {
         let cut_names: BTreeSet<&str> = cuts.iter().map(|(c, _)| c.name.as_str()).collect();
-        arrivals::skip(romfs, all, &cut_names, &mut out, &mut flags)?;
+        arrivals::skip(all, &cut_names, &mut out, &mut flags)?;
     }
     flags.sort();
     flags.dedup();

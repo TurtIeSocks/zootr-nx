@@ -8,7 +8,6 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::{EntryPoint, Flowchart};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{ActorName, EntryName, actor, entry};
@@ -24,8 +23,8 @@ const LEAVE: (&ActorName, &EntryName) = (
 );
 
 /// Adds [`EVENT`] to the map change flow.
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, BANC, entry)
+pub fn flows(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(BANC, entry)
 }
 
 fn entry(flow: &mut Flowchart) -> Result<()> {

@@ -35,8 +35,8 @@ mod tests {
     #[test]
     fn the_save_event_only_autosaves() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        crate::return_prompt::branch(&romfs, &mut rewrites, false).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        crate::return_prompt::branch(&mut rewrites, false).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();

@@ -10,12 +10,11 @@ use std::collections::HashMap;
 use anyhow::{Result, ensure};
 use oot_api::Placement;
 use ounce_formats::{EventKind, Flowchart, Link};
-use ounce_romfs::Romfs;
 
 use crate::checks::Dropped;
 use crate::flows::{
-    self, ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, events, param,
-    running_on, set, string,
+    ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, events, param, running_on, set,
+    string,
 };
 use crate::known::{
     ActorName, EntryName, FlagName, FlowName, ItemName, Name, actor, entry, field, flag, flow, item,
@@ -66,11 +65,11 @@ pub fn flags(drops: &HashMap<u64, Dropped>) -> Vec<String> {
 }
 
 /// Make the race ask its own Bools, when `drops` moves either chest.
-pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
+pub fn give(rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
     if flags(drops).is_empty() {
         return Ok(());
     }
-    flows::edit(romfs, rewrites, FLOW, |flow| {
+    rewrites.edit(FLOW, |flow| {
         let is_bool = Model::first(flow, IS_BOOL)?;
         let set_bool = Model::first(flow, SET_BOOL)?;
         read(flow, &is_bool)?;
@@ -136,6 +135,7 @@ fn set_when_opened(flow: &mut Flowchart, set_bool: &Model) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flows;
     use crate::flows::running;
     use crate::game::dev_dump;
     use crate::known::item;
@@ -147,12 +147,9 @@ mod tests {
 
     fn written(drops: &HashMap<u64, Dropped>) -> Flowchart {
         let romfs = dev_dump().unwrap();
-        let mut rewrites = Rewrites::new();
-        give(&romfs, &mut rewrites, drops).unwrap();
-        match rewrites.get(&flows::rel(FLOW)) {
-            Some(data) => Flowchart::parse(data).unwrap().unwrap(),
-            None => flows::load(&romfs, FLOW).unwrap().unwrap(),
-        }
+        let mut rewrites = Rewrites::new(&romfs);
+        give(&mut rewrites, drops).unwrap();
+        rewrites.flow(FLOW).unwrap()
     }
 
     /// An event asking a GameData entry, with its name and cases.

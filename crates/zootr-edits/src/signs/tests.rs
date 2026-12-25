@@ -18,7 +18,7 @@ fn signs() -> Option<(Romfs, Vec<Sign>)> {
 }
 
 /// [`give`] dealing every sign `item`, its flows rewritten.
-fn give_all(romfs: &Romfs, signs: &[Sign], item: &ItemName) -> Rewrites {
+fn give_all<'a>(romfs: &'a Romfs, signs: &[Sign], item: &ItemName) -> Rewrites<'a> {
     let model = levels::model(&crate::events::Flows::shared(romfs).unwrap()).unwrap();
     let level = levels::Level {
         model: &model,
@@ -27,8 +27,8 @@ fn give_all(romfs: &Romfs, signs: &[Sign], item: &ItemName) -> Rewrites {
     let drops: HashMap<u64, Dropped> = (signs.iter())
         .map(|s| (s.hash, Dropped::from(item)))
         .collect();
-    let mut rewrites = Rewrites::new();
-    give(romfs, &mut rewrites, signs, &drops, level).unwrap();
+    let mut rewrites = Rewrites::new(romfs);
+    give(&mut rewrites, signs, &drops, level).unwrap();
     rewrites
 }
 

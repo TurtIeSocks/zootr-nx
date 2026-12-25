@@ -6,7 +6,6 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Value};
-use ounce_romfs::Romfs;
 
 use super::edits::{edits, plain};
 use super::events::{last, set_cases, set_string};
@@ -32,7 +31,6 @@ use crate::settings::Scrubs;
 /// are picked by item, so a sale asks the `PRICE_PARAM` its spot's talk
 /// passes the pouch root: two spots selling one item each ask their own.
 pub fn write(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     drops: &HashMap<u64, Dropped>,
     which: Scrubs,
@@ -43,7 +41,7 @@ pub fn write(
     if edits.is_empty() {
         return Ok(());
     }
-    flows::edit(romfs, rewrites, FLOW, |flow| {
+    rewrites.edit(FLOW, |flow| {
         if edits.iter().any(|(_, item)| plain(item)) {
             plain_sale(flow)?;
         }

@@ -3,7 +3,6 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, Fields};
-use ounce_romfs::Romfs;
 
 use crate::actors::Tables;
 use crate::copies::TEXT_PARTS;
@@ -94,14 +93,14 @@ const SCRUBS: [&FlowName; 3] = [
 
 /// Has the bomb scrubs sell the shop's five bombs, where they sold the
 /// pool's pack: a scrub says "five" whatever a pack gives.
-pub fn scrubs(romfs: &Romfs, rewrites: &mut Rewrites, packs: &Packs) -> Result<()> {
+pub fn scrubs(rewrites: &mut Rewrites, packs: &Packs) -> Result<()> {
     const SOLD: &str = "Actor";
     let pack = item::BOMB_BUNDLE_SMALL.get();
     if !packs.changed().any(|(a, _)| *a.pack == *pack) {
         return Ok(());
     }
     for name in SCRUBS {
-        flows::edit(romfs, rewrites, name, |flow| {
+        rewrites.edit(name, |flow| {
             let sales: Vec<_> = (flow.events.iter_mut())
                 .filter(|e| params_of(&e.kind).and_then(|p| param(p, SOLD)) == Some(pack))
                 .collect();
@@ -278,14 +277,14 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::new();
-        scrubs(&romfs, &mut rewrites, &Packs::at(Sizes::Plentiful)).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        scrubs(&mut rewrites, &Packs::at(Sizes::Plentiful)).unwrap();
         assert!(rewrites.is_empty(), "the pool's five are still five");
-        scrubs(&romfs, &mut rewrites, &Packs::at(Sizes::Normal)).unwrap();
+        scrubs(&mut rewrites, &Packs::at(Sizes::Normal)).unwrap();
         // No flow sells the pool's pack now, whatever its name.
         for name in flows::names(&romfs).unwrap() {
             // A timeline, which sells nothing, isn't read as a flow.
-            let Ok(flow) = flows::current(&romfs, &rewrites, &name) else {
+            let Ok(flow) = rewrites.flow(&name) else {
                 continue;
             };
             let sells = |e| params_of(e).and_then(|p| param(p, "Actor"));

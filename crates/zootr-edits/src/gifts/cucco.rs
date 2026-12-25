@@ -61,13 +61,9 @@ pub fn gone(drops: &HashMap<u64, Dropped>) -> Option<(u64, String)> {
 }
 
 /// Turn Talon's camera to the stand-in, where it turned to the milk.
-pub fn rename(
-    romfs: &Romfs,
-    rewrites: &mut flows::Rewrites,
-    drops: &HashMap<u64, Dropped>,
-) -> Result<()> {
+pub fn rename(rewrites: &mut flows::Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
     match dealt(drops) {
-        Some(_) => flows::edit(romfs, rewrites, FLOW, |f| PROP.bind(f)),
+        Some(_) => rewrites.edit(FLOW, |f| PROP.bind(f)),
         None => Ok(()),
     }
 }
@@ -107,8 +103,7 @@ mod tests {
         let gift = first_of(FLOW).unwrap();
         let drops = HashMap::from([(gift.hash(), crate::checks::Dropped::from(item))]);
         let rewrites = given_all(
-            romfs,
-            flows::Rewrites::default(),
+            flows::Rewrites::new(romfs),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),

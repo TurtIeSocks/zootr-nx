@@ -253,14 +253,9 @@ fn init(flow: &Flowchart) -> Result<u16> {
 /// else: no first-read talk, no closing rumor. `gate` is what the stone
 /// asks Link for before it speaks. `cases` are the stones by the query's
 /// answers ([`cases`]).
-pub fn quiet(
-    romfs: &Romfs,
-    rewrites: &mut Rewrites,
-    cases: &[String],
-    gate: StoneHints,
-) -> Result<()> {
+pub fn quiet(rewrites: &mut Rewrites, cases: &[String], gate: StoneHints) -> Result<()> {
     ensure!(gate.on(), "quiet is only for a seed whose stones speak");
-    flows::edit(romfs, rewrites, FLOW, |flow| {
+    rewrites.edit(FLOW, |flow| {
         let init = init(flow)?;
         let read = flows::only(flow, READ)?;
         let which = which(flow, cases, read)?;
@@ -506,8 +501,8 @@ mod tests {
     fn a_stone_marks_itself_read_then_reads_its_line_and_nothing_else() {
         let Some(romfs) = dev_dump() else { return };
         let cases = cases(&romfs).unwrap();
-        let mut rewrites = Rewrites::new();
-        quiet(&romfs, &mut rewrites, &cases, StoneHints::Always).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        quiet(&mut rewrites, &cases, StoneHints::Always).unwrap();
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
@@ -894,8 +889,8 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let cases = cases(&romfs).unwrap();
         let read = |gate| {
-            let mut rewrites = Rewrites::new();
-            quiet(&romfs, &mut rewrites, &cases, gate).unwrap();
+            let mut rewrites = Rewrites::new(&romfs);
+            quiet(&mut rewrites, &cases, gate).unwrap();
             ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
                 .unwrap()
                 .unwrap()

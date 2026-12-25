@@ -121,15 +121,11 @@ pub fn write(
 
 /// Name the stand-in in the keeper's flow, when the seed deals the gift
 /// something else: it takes the standing bottle offstage as the gift goes.
-pub fn rename(
-    romfs: &Romfs,
-    rewrites: &mut flows::Rewrites,
-    drops: &HashMap<u64, Dropped>,
-) -> Result<()> {
+pub fn rename(rewrites: &mut flows::Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
     if dealt(drops) == item::BOTTLE.get() {
         return Ok(());
     }
-    flows::edit(romfs, rewrites, FLOW, |f| PROP.bind(f))
+    rewrites.edit(FLOW, |f| PROP.bind(f))
 }
 
 /// The one event in `flow` moving the quest to its `PLAYING` step.
@@ -204,8 +200,7 @@ mod tests {
         let gift = first_of(FLOW).unwrap();
         let drops = HashMap::from([(gift.hash(), crate::checks::Dropped::from(dealt))]);
         let rewrites = given_all(
-            romfs,
-            Default::default(),
+            flows::Rewrites::new(romfs),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
@@ -226,8 +221,7 @@ mod tests {
             return;
         };
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            flows::Rewrites::new(&romfs),
             &HashMap::new(),
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),

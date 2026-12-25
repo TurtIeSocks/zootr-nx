@@ -12,7 +12,6 @@ use std::collections::HashMap;
 
 use anyhow::{Result, ensure};
 use ounce_formats::{EventKind, Flowchart};
-use ounce_romfs::Romfs;
 
 use super::{Fish, VANILLA};
 use crate::checks::{self, Dropped};
@@ -32,7 +31,6 @@ const RELEASE: &EntryName = entry::RELEASE;
 /// Ammo, and a line's item with progressive items on, give the step Link
 /// needs.
 pub fn give(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     fish: &[Fish],
     drops: &HashMap<u64, Dropped>,
@@ -41,11 +39,9 @@ pub fn give(
     if fish.is_empty() {
         return Ok(());
     }
-    let (template, pouch) = grant::Models::load(romfs)?;
+    let (template, pouch) = grant::Models::load(rewrites.romfs())?;
     let inline = grant::Models::of(&template, &pouch);
-    flows::edit(romfs, rewrites, FLOW, |flow| {
-        gate(flow, &inline, fish, drops, level)
-    })
+    rewrites.edit(FLOW, |flow| gate(flow, &inline, fish, drops, level))
 }
 
 /// Before the catch's call to the size talk, one check per fish: landed

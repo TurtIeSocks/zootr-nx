@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{EntryName, FlowName, actor, entry, flag, flow, map, scene};
@@ -116,9 +115,9 @@ pub const FORCED: [(&FlowName, &[&EntryName]); 14] = [
 
 /// Steps over every Navi talk the `FORCED` entries reach, and the camera
 /// moves that frame them.
-pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub fn quiet(rewrites: &mut Rewrites) -> Result<()> {
     for (flow, entries) in FORCED {
-        flows::edit(romfs, rewrites, flow, |f| silence(f, entries))?;
+        rewrites.edit(flow, |f| silence(f, entries))?;
     }
     Ok(())
 }
@@ -253,12 +252,12 @@ fn past(flow: &Flowchart, mut at: u16, talks: &BTreeSet<u16>) -> Result<Option<u
 mod tests {
     use super::*;
     use crate::known::{FlagName, field, flag, flow, scene};
+    use ounce_romfs::Romfs;
 
-    fn quieted() -> Option<(Romfs, Rewrites)> {
-        let romfs = crate::game::dev_dump()?;
-        let mut rewrites = Rewrites::new();
-        quiet(&romfs, &mut rewrites).unwrap();
-        Some((romfs, rewrites))
+    fn quieted(romfs: &Romfs) -> Rewrites<'_> {
+        let mut rewrites = Rewrites::new(romfs);
+        quiet(&mut rewrites).unwrap();
+        rewrites
     }
 
     fn parse(rewrites: &Rewrites, flow: &str) -> Flowchart {
@@ -274,9 +273,10 @@ mod tests {
 
     #[test]
     fn forced_entries_reach_no_navi_talk() {
-        let Some((romfs, rewrites)) = quieted() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let rewrites = quieted(&romfs);
         for (name, entries) in FORCED {
             let before = flows::load(&romfs, name).unwrap().unwrap();
             assert!(talks(&before, entries) > 0, "{name} had nothing to quiet");
@@ -288,9 +288,10 @@ mod tests {
     /// for its answer after (the training ground's exit).
     #[test]
     fn forced_entries_ask_no_choice() {
-        let Some((_, rewrites)) = quieted() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let rewrites = quieted(&romfs);
         for (name, entries) in FORCED {
             let flow = parse(&rewrites, name);
             let asked: Vec<u16> = reached(&flow, entries)
@@ -304,9 +305,10 @@ mod tests {
 
     #[test]
     fn a_flow_with_no_talk_left_to_quiet_is_refused() {
-        let Some((_, rewrites)) = quieted() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let rewrites = quieted(&romfs);
         for (name, entries) in FORCED {
             let err = silence(&mut parse(&rewrites, name), entries).unwrap_err();
             assert!(err.to_string().contains("no Navi talk"), "{name}: {err}");
@@ -329,14 +331,15 @@ mod tests {
             areas: crate::settings::skip::AREAS.iter().map(|a| a.0).collect(),
         };
         let (mut rewrites, _) = crate::cutscenes::skip(&romfs, &flows, &skips).unwrap();
-        quiet(&romfs, &mut rewrites).unwrap();
+        quiet(&mut rewrites).unwrap();
     }
 
     #[test]
     fn kept_entries_still_talk() {
-        let Some((romfs, rewrites)) = quieted() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let rewrites = quieted(&romfs);
         let door = parse(&rewrites, flow::DOOR_OF_TIME);
         assert!(talks(&door, &[flow::CHECK_SPIRIT_STONE_BASE]) > 0);
         assert!(!rewrites.contains_key(&flows::rel(flow::FIELD_PLANT_MAGIC_BEAN)));
@@ -348,9 +351,10 @@ mod tests {
 
     #[test]
     fn the_deku_tree_arrival_keeps_the_camera_still() {
-        let Some((_, rewrites)) = quieted() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let rewrites = quieted(&romfs);
         let flow = parse(&rewrites, flow::NAVI_HINT);
         let reached = reached(&flow, &[entry::HINT_DUNGEON_TUTORIAL_EVENT]).unwrap();
         assert!(!reached.into_iter().any(|e| is_framing(&flow, e)));
@@ -371,9 +375,10 @@ mod tests {
 
     #[test]
     fn the_lost_woods_arrival_keeps_its_flags() {
-        let Some((_, rewrites)) = quieted() else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let rewrites = quieted(&romfs);
         const FLAG: &FlagName =
             flag::HAVE_TALKED_SPECIAL_DM_SY_BANC_CHANGE_ARRIVE_GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI_EVENT312;
         let flow = parse(&rewrites, scene::SY_BANC_CHANGE_ARRIVE);

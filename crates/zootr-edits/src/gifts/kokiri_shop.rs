@@ -13,8 +13,8 @@ use crate::known::entry;
 /// Give the shopkeeper's gift once, whatever the seed dealt there.
 /// Runs before the gifts are dealt, which rename its grant and repoint
 /// its line.
-pub(super) fn once(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, FLOW, given_once)
+pub(super) fn once(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(FLOW, given_once)
 }
 
 fn given_once(f: &mut Flowchart) -> Result<()> {
@@ -81,8 +81,7 @@ mod tests {
         let gift = first_of(FLOW).unwrap();
         let drops = HashMap::from([(gift.hash(), Dropped::from(item))]);
         let rewrites = given_all(
-            romfs,
-            Rewrites::default(),
+            Rewrites::new(romfs),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Words::of([Setting::NpcGifts])),

@@ -31,7 +31,7 @@ mod walk;
 const LINKS_HORSES: &str = "OwnedHorseList.ActorName";
 
 /// A flow edit, by the toggle that turns it on.
-type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
+type Edit = fn(&mut Rewrites) -> Result<()>;
 
 /// Each toggle's flow edit.
 const EDITS: [(Setting, Edit); 7] = [
@@ -60,7 +60,7 @@ pub fn progress(on: &Words) -> Vec<(String, String)> {
 /// (live, 2026-12-17). With the quest over and the list empty, she hides at
 /// the ranch and her song calls no horse. The game reads the list as a map
 /// loads, so she comes from the first map after the opening.
-pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Result<()> {
+pub fn opening(rewrites: &mut Rewrites, on: &Words) -> Result<()> {
     if !on.has(Setting::SkipEponaRace) {
         return Ok(());
     }
@@ -70,7 +70,7 @@ pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Result<()>
         index: Some(0),
         value: flows::string(actor::ANIMAL_EPONA_ADULT.get()),
     };
-    opening::write_data(romfs, rewrites, [epona])
+    opening::write_data(rewrites, [epona])
 }
 
 /// Runs of a line's words, as `(old, new)`.
@@ -94,17 +94,17 @@ fn reworded(file: &'static str, lines: &[(&Name, Runs)]) -> crate::text::Copies<
 }
 
 /// Rewrite the flows of each time saver `game` has.
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, game: &NewGame) -> Result<()> {
+pub fn flows(rewrites: &mut Rewrites, game: &NewGame) -> Result<()> {
     for (id, edit) in EDITS {
         if game.on.has(id) {
-            edit(romfs, rewrites)?;
+            edit(rewrites)?;
         }
     }
     if let Some(n) = game.anju_cuccos {
-        anju::flow(romfs, rewrites, n)?;
+        anju::flow(rewrites, n)?;
     }
     if let Some(n) = game.big_poes {
-        poe::flow(romfs, rewrites, n)?;
+        poe::flow(rewrites, n)?;
     }
     Ok(())
 }
@@ -204,17 +204,16 @@ mod tests {
     pub(super) fn dealt(romfs: &Romfs, game: &NewGame, giver: &str) -> Flowchart {
         let gift =
             (GIFTS.iter().find(|g| g.giver == giver)).unwrap_or_else(|| panic!("no gift {giver}"));
-        let mut rewrites = Rewrites::default();
-        flows(romfs, &mut rewrites, game).unwrap();
+        let mut rewrites = Rewrites::new(romfs);
+        flows(&mut rewrites, game).unwrap();
         let drops = HashMap::from([(gift.hash(), Dropped::from(fake()))]);
         let rewrites = given_all(
-            romfs,
             rewrites,
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&game.on),
         );
-        flows::current(romfs, &rewrites, gift.flow).unwrap()
+        rewrites.flow(gift.flow).unwrap()
     }
 
     /// The line `label` in the archive `rel` as `copies` writes it, and as
@@ -247,9 +246,9 @@ mod tests {
 
     /// The flow `name` as the time savers of `game` write it.
     pub(super) fn written(romfs: &Romfs, game: &NewGame, name: &Name) -> Flowchart {
-        let mut rewrites = Rewrites::default();
-        flows(romfs, &mut rewrites, game).unwrap();
-        flows::current(romfs, &rewrites, name).unwrap()
+        let mut rewrites = Rewrites::new(romfs);
+        flows(&mut rewrites, game).unwrap();
+        rewrites.flow(name).unwrap()
     }
 
     #[test]
@@ -268,11 +267,11 @@ mod tests {
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
         let list = ounce_formats::murmur3(LINKS_HORSES);
         assert_eq!(gd.kind(list), Some("String64Array"));
-        let mut rewrites = Rewrites::default();
-        opening(&romfs, &mut rewrites, &on(&[]).on).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        opening(&mut rewrites, &on(&[]).on).unwrap();
         assert!(rewrites.is_empty());
-        opening(&romfs, &mut rewrites, &on(&[Setting::SkipEponaRace]).on).unwrap();
-        let flow = flows::current(&romfs, &rewrites, opening::OPENING).unwrap();
+        opening(&mut rewrites, &on(&[Setting::SkipEponaRace]).on).unwrap();
+        let flow = rewrites.flow(opening::OPENING).unwrap();
         let save = flows::only(&flow, opening::AUTOSAVE).unwrap();
         let written = flows::running(&flow, flows::SET_STRING)
             .into_iter()
@@ -296,8 +295,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::default();
-        flows(&romfs, &mut rewrites, &on(&[])).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        flows(&mut rewrites, &on(&[])).unwrap();
         assert!(rewrites.is_empty());
         let named = [
             (Setting::DampeFirstDig, actor::NPC_HYLIA_DAMPE_001.flow()),
@@ -314,14 +313,14 @@ mod tests {
             ),
         ];
         for (id, name) in named {
-            let mut rewrites = Rewrites::default();
-            flows(&romfs, &mut rewrites, &on(&[id])).unwrap();
+            let mut rewrites = Rewrites::new(&romfs);
+            flows(&mut rewrites, &on(&[id])).unwrap();
             let keys: Vec<&String> = rewrites.keys().collect();
             assert_eq!(keys, [&flows::rel(name)], "{id}");
         }
         // The chest game's edit is placement data alone.
-        let mut rewrites = Rewrites::default();
-        flows(&romfs, &mut rewrites, &on(&[Setting::ChestGameSureWin])).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        flows(&mut rewrites, &on(&[Setting::ChestGameSureWin])).unwrap();
         assert!(rewrites.is_empty());
     }
 }

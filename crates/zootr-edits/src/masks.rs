@@ -10,7 +10,6 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, EventKind, Flowchart};
-use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;
@@ -39,20 +38,20 @@ pub fn pooled(new_game: &NewGame) -> Vec<ItemName> {
 }
 
 /// What a borrow and a sale run, for `new_game`.
-pub fn write(romfs: &Romfs, new_game: &NewGame, rewrites: &mut Rewrites) -> Result<()> {
+pub fn write(new_game: &NewGame, rewrites: &mut Rewrites) -> Result<()> {
     if keeps_masks(new_game) {
-        keep(romfs, rewrites)?;
+        keep(rewrites)?;
     }
     Ok(())
 }
 
 /// A borrow and a sale that leave Link's masks with him.
-fn keep(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, flow::DISPLAY_SHOP, |shop| {
+fn keep(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(flow::DISPLAY_SHOP, |shop| {
         skip_action(shop, entry::EVENT_TRIGGER_REMOVE_OWNED_MASK)?;
         skip_exchange(shop)
     })?;
-    flows::edit(romfs, rewrites, flow::NPC_COMMON, |common| {
+    rewrites.edit(flow::NPC_COMMON, |common| {
         let takes = (flows::reachable(common, entry::SELL_MASK)?.into_iter())
             .filter(|&e| is_action(common, e, entry::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT));
         let take = flows::one(common, takes.collect(), "takes by SellMask")?;
@@ -142,9 +141,9 @@ mod tests {
     /// The shop and the buyers' common flow, as `new_game` writes them.
     fn read(new_game: &NewGame) -> Option<(Flowchart, Flowchart)> {
         let romfs = crate::game::dev_dump()?;
-        let mut rewrites = Rewrites::default();
-        write(&romfs, new_game, &mut rewrites).unwrap();
-        let read = |name| flows::current(&romfs, &rewrites, name).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        write(new_game, &mut rewrites).unwrap();
+        let read = |name| rewrites.flow(name).unwrap();
         Some((read(flow::DISPLAY_SHOP), read(flow::NPC_COMMON)))
     }
 
@@ -183,8 +182,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::default();
-        write(&romfs, &NewGame::default(), &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&NewGame::default(), &mut rewrites).unwrap();
         assert!(rewrites.is_empty());
 
         let randomizer = NewGame {

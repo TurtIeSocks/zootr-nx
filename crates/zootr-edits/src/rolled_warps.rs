@@ -3,7 +3,6 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
-use ounce_romfs::Romfs;
 
 use crate::entrances::Start;
 use crate::entrances::warps::{OWLS, SONGS, Warps};
@@ -18,9 +17,9 @@ const PROMPT: &str = "Rando_WarpSong";
 
 /// Rewrite the flows `warps` moves. A song or an owl that didn't roll
 /// keeps its flow as it is.
-pub fn write(romfs: &Romfs, out: &mut Rewrites, warps: &Warps) -> Result<()> {
+pub fn write(out: &mut Rewrites, warps: &Warps) -> Result<()> {
     if !warps.songs.is_empty() {
-        flows::edit(romfs, out, OCARINA, |f| songs(f, warps))?;
+        out.edit(OCARINA, |f| songs(f, warps))?;
     }
     for owl in &OWLS {
         let Some(to) = warps.owl(owl.ride) else {
@@ -28,11 +27,11 @@ pub fn write(romfs: &Romfs, out: &mut Rewrites, warps: &Warps) -> Result<()> {
         };
         // The lake owl's landing is a cutscene, not a map change, unless
         // his skip already made it one.
-        let current = flows::current(romfs, out, owl.flow)?;
+        let current = out.flow(owl.flow)?;
         if flows::running(&current, BANC_CHANGE).is_empty() {
-            crate::cutscenes::lake_ride(romfs, out)?;
+            crate::cutscenes::lake_ride(out)?;
         }
-        flows::edit(romfs, out, owl.flow, |f| {
+        out.edit(owl.flow, |f| {
             let at = flows::only(f, BANC_CHANGE)?;
             aim(flows::params_mut(&mut f.events[at as usize].kind), to)
         })?;
@@ -127,6 +126,7 @@ mod tests {
     use super::*;
     use crate::known::Name;
     use crate::rng::Rng;
+    use ounce_romfs::Romfs;
 
     fn rolled(romfs: &Romfs) -> Warps {
         let pool = crate::entrances::fixture::pool(romfs);
@@ -144,9 +144,9 @@ mod tests {
             return;
         };
         let warps = rolled(&romfs);
-        let mut out = Rewrites::default();
-        write(&romfs, &mut out, &warps).unwrap();
-        let f = flows::current(&romfs, &out, OCARINA).unwrap();
+        let mut out = Rewrites::new(&romfs);
+        write(&mut out, &warps).unwrap();
+        let f = out.flow(OCARINA).unwrap();
         let mut seen = 0;
         for e in &f.events {
             let EventKind::SubFlow {
@@ -199,14 +199,14 @@ mod tests {
         };
         let warps = rolled(&romfs);
         for skip in [false, true] {
-            let mut out = Rewrites::default();
+            let mut out = Rewrites::new(&romfs);
             if skip {
-                crate::cutscenes::lake_ride(&romfs, &mut out).unwrap();
+                crate::cutscenes::lake_ride(&mut out).unwrap();
             }
-            write(&romfs, &mut out, &warps).unwrap();
+            write(&mut out, &warps).unwrap();
             for owl in &OWLS {
                 let to = warps.owl(owl.ride).unwrap();
-                let f = flows::current(&romfs, &out, owl.flow).unwrap();
+                let f = out.flow(owl.flow).unwrap();
                 let [at] = flows::running(&f, BANC_CHANGE)[..] else {
                     panic!("{} changes the map more than once", owl.ride);
                 };
@@ -227,8 +227,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut out = Rewrites::default();
-        write(&romfs, &mut out, &Warps::default()).unwrap();
+        let mut out = Rewrites::new(&romfs);
+        write(&mut out, &Warps::default()).unwrap();
         assert!(out.is_empty());
         assert!(captions(&Warps::default()).is_none());
     }

@@ -69,7 +69,6 @@ fn talking(romfs: &Romfs, keepers: &[String]) -> Result<String> {
 /// Make every sale in the shop flow set its check slot's Bool first, and
 /// the step it showed if `drops` deals it a line's level or ammo.
 pub fn write(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     slots: &[Slot],
     new_game: &NewGame,
@@ -82,10 +81,10 @@ pub fn write(
     for slot in dealt(slots, Counts::of(new_game)) {
         match shops.iter_mut().find(|(_, s)| s[0].shop == slot.shop) {
             Some((_, s)) => s.push(slot),
-            None => shops.push((talking(romfs, &slot.keepers)?, vec![slot])),
+            None => shops.push((talking(rewrites.romfs(), &slot.keepers)?, vec![slot])),
         }
     }
-    flows::edit(romfs, rewrites, flow::DISPLAY_SHOP, |flow| {
+    rewrites.edit(flow::DISPLAY_SHOP, |flow| {
         let sales = flows::running(flow, SALE);
         ensure!(!sales.is_empty(), "the shop flow counts no sale");
         let is_bool = Model::first(flow, IS_BOOL)?;
@@ -166,13 +165,13 @@ mod tests {
     fn a_sale_sets_its_slot_bool_first() {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
-        let mut rewrites = Rewrites::new();
+        let mut rewrites = Rewrites::new(&romfs);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::Four),
             ..NewGame::default()
         };
-        write(&romfs, &mut rewrites, &slots, &new_game, &HashMap::new()).unwrap();
-        let flow = flows::current(&romfs, &rewrites, flow::DISPLAY_SHOP).unwrap();
+        write(&mut rewrites, &slots, &new_game, &HashMap::new()).unwrap();
+        let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
         let text = flows::render(&flow);
         assert_eq!(
             flags(&slots, Counts::each(crate::settings::ShopSlots::Four)).len(),
@@ -210,9 +209,9 @@ mod tests {
             on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
-        let mut rewrites = Rewrites::new();
-        write(&romfs, &mut rewrites, &slots, &new_game, &drops).unwrap();
-        let flow = flows::current(&romfs, &rewrites, flow::DISPLAY_SHOP).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites, &slots, &new_game, &drops).unwrap();
+        let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
         let text = flows::render(&flow);
         let (_, steps) = (stepped(&slots, &drops, &new_game).into_iter())
             .find(|(s, _)| std::ptr::eq(*s, slot))

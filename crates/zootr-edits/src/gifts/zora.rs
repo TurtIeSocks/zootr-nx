@@ -23,12 +23,10 @@ const SHOP: &ActorName = actor::NPC_ZORA_011_SHOP_ADULT;
 const SHOP_GET: [Call; 1] = [get(entry::GET_IN_EVENT_MASK)];
 
 /// Deal `item` as the King's gift through the melt, the King and the shop.
-pub(super) fn deal(romfs: &Romfs, rewrites: &mut Rewrites, item: &ItemName) -> Result<()> {
-    flows::edit(romfs, rewrites, FLOW, |f| set_own_bool(f, &MELT, GIVEN))?;
-    flows::edit(romfs, rewrites, KING, |f| {
-        ask_own_bool(f, item::ARMOR_ADULT_ZORA, GIVEN)
-    })?;
-    flows::edit(romfs, rewrites, SHOP, |f| {
+pub(super) fn deal(rewrites: &mut Rewrites, item: &ItemName) -> Result<()> {
+    rewrites.edit(FLOW, |f| set_own_bool(f, &MELT, GIVEN))?;
+    rewrites.edit(KING, |f| ask_own_bool(f, item::ARMOR_ADULT_ZORA, GIVEN))?;
+    rewrites.edit(SHOP, |f| {
         // Setting the Bool makes the grant plain, so the rename finds it so.
         set_own_bool(f, &SHOP_GET, GIVEN)?;
         rename_calls(f, &[get(PLAIN)], item::OBJ_ARMOR_ZORA, item)
@@ -41,8 +39,8 @@ mod tests {
     use crate::settings::Words;
 
     /// `name` as vanilla has it and as `rewrites` writes it, rendered.
-    fn rewritten(romfs: &Romfs, rewrites: &Rewrites, name: &str) -> (String, String) {
-        let before = flows::load(romfs, name).unwrap().unwrap();
+    fn rewritten(rewrites: &Rewrites, name: &str) -> (String, String) {
+        let before = flows::load(rewrites.romfs(), name).unwrap().unwrap();
         let after = Flowchart::parse(&rewrites[&flows::rel(name)])
             .unwrap()
             .unwrap();
@@ -50,12 +48,11 @@ mod tests {
     }
 
     /// The rewrites `give_all` makes with the King's gift dealt `item`.
-    fn given(romfs: &Romfs, item: &ItemName) -> Rewrites {
+    fn given<'a>(romfs: &'a Romfs, item: &ItemName) -> Rewrites<'a> {
         let gift = first_of(FLOW).unwrap();
         let drops = HashMap::from([(gift.hash(), Dropped::from(item))]);
         crate::gifts::tests::given_all(
-            romfs,
-            Default::default(),
+            Rewrites::new(romfs),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
@@ -76,7 +73,7 @@ mod tests {
         };
         let rewrites = given(&romfs, &ItemName::of("Item_A"));
         // The melt grants the dealt item, then sets the Bool.
-        let (before, after) = rewritten(&romfs, &rewrites, FLOW);
+        let (before, after) = rewritten(&rewrites, FLOW);
         let lines = changed(&before, &after);
         assert_eq!(lines.len(), 1, "{lines:#?}");
         let (was, now) = lines[0];
@@ -87,7 +84,7 @@ mod tests {
         );
         sets_given(&after);
         // The King asks the Bool where he asked for the tunic.
-        let (before, after) = rewritten(&romfs, &rewrites, KING);
+        let (before, after) = rewritten(&rewrites, KING);
         let lines = changed(&before, &after);
         assert_eq!(lines.len(), 1, "{lines:#?}");
         let (was, now) = lines[0];
@@ -101,7 +98,7 @@ mod tests {
             "{now}"
         );
         // The shop hands over the dealt item plainly, then sets the Bool.
-        let (before, after) = rewritten(&romfs, &rewrites, SHOP);
+        let (before, after) = rewritten(&rewrites, SHOP);
         let lines = changed(&before, &after);
         assert_eq!(lines.len(), 1, "{lines:#?}");
         let (was, now) = lines[0];

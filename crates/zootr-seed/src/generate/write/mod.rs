@@ -128,39 +128,39 @@ impl Reads {
 
 /// The flows `new_game` and the gifts in `drops` rewrite, and the GameData
 /// edits the skips need.
-fn flows(
-    romfs: &Romfs,
+fn flows<'a>(
+    romfs: &'a Romfs,
     all: &Flows,
     new_game: &Rolled,
     drops: &HashMap<u64, Dropped>,
     reads: &Reads,
-) -> Result<(Rewrites, Vec<String>)> {
+) -> Result<(Rewrites<'a>, Vec<String>)> {
     let (mut rewrites, flags) = opening(romfs, all, new_game, &reads.stones)?;
-    deals(romfs, all, &mut rewrites, new_game, drops, reads)?;
-    crate::wrapper::pass(romfs, all, &mut rewrites)?;
+    deals(all, &mut rewrites, new_game, drops, reads)?;
+    crate::wrapper::pass(all, &mut rewrites)?;
     Ok((rewrites, flags))
 }
 
 /// [`flows`], reading what it needs.
 #[cfg(test)]
-pub(super) fn flows_alone(
-    romfs: &Romfs,
+pub(super) fn flows_alone<'a>(
+    romfs: &'a Romfs,
     all: &Flows,
     new_game: &Rolled,
     drops: &HashMap<u64, Dropped>,
-) -> Result<(Rewrites, Vec<String>)> {
+) -> Result<(Rewrites<'a>, Vec<String>)> {
     let reads = Reads::load(romfs, drops, new_game)?;
     flows(romfs, all, new_game, drops, &reads)
 }
 
 /// The flows the skips, the starting items and the boot rewrite make, and
 /// the GameData edits they need. `stones` are the read flow's cases.
-fn opening(
-    romfs: &Romfs,
+fn opening<'a>(
+    romfs: &'a Romfs,
     all: &Flows,
     new_game: &Rolled,
     stones: &[String],
-) -> Result<(Rewrites, Vec<String>)> {
+) -> Result<(Rewrites<'a>, Vec<String>)> {
     // The opening movie and Navi's wake-up play in Kokiri Forest only.
     let skips = crate::settings::Skips {
         intro: new_game.skips.intro || boot(new_game).is_some(),
@@ -169,75 +169,73 @@ fn opening(
     let (mut rewrites, mut flags) = cutscenes::skip(romfs, all, &skips)?;
     if new_game.randomized {
         flags.extend(goron_door::flags(all));
-        goron_door::talk(romfs, &mut rewrites)?;
+        goron_door::talk(&mut rewrites)?;
     }
     if crate::door_keys::locked(new_game) {
-        crate::door_keys::lines::ask(romfs, &mut rewrites)?;
+        crate::door_keys::lines::ask(&mut rewrites)?;
     }
     if skips.ganon() {
-        crate::ganon_refill::write(romfs, &mut rewrites)?;
+        crate::ganon_refill::write(&mut rewrites)?;
     }
     if new_game.on.has(Setting::QuietNavi) {
-        navi::quiet(romfs, &mut rewrites)?;
+        navi::quiet(&mut rewrites)?;
     }
     // Before the gifts, which rename the grants these rewire.
-    crate::time_savers::flows(romfs, &mut rewrites, new_game)?;
+    crate::time_savers::flows(&mut rewrites, new_game)?;
     // After the skips, whose owl skip makes the lake ride a map change.
-    crate::rolled_warps::write(romfs, &mut rewrites, &new_game.entrances.warps)?;
+    crate::rolled_warps::write(&mut rewrites, &new_game.entrances.warps)?;
     if new_game.bridge.preset().is_some() {
-        bridge::keep_step(romfs, &mut rewrites)?;
+        bridge::keep_step(&mut rewrites)?;
         flags.push(bridge::start());
     }
     if new_game.stone_hints.on() {
-        hints::quiet(romfs, &mut rewrites, stones, new_game.stone_hints)?;
+        hints::quiet(&mut rewrites, stones, new_game.stone_hints)?;
     }
     if new_game.on.has(Setting::ShuffleMagicMeter) {
-        crate::magic::quiet(romfs, &mut rewrites)?;
+        crate::magic::quiet(&mut rewrites)?;
     }
     flags.extend(gifts::egg::hatched(&new_game.on));
     if trade_chain::untimed(&new_game.on) {
-        trade_chain::cut_timers(romfs, &mut rewrites)?;
+        trade_chain::cut_timers(&mut rewrites)?;
     }
-    crate::masks::write(romfs, new_game, &mut rewrites)?;
+    crate::masks::write(new_game, &mut rewrites)?;
     if new_game.on.has(Setting::ZorasDomainThawed) {
-        crate::thaw::flows(romfs, &mut rewrites)?;
+        crate::thaw::flows(&mut rewrites)?;
     }
     if crate::gate_letter::decides(&new_game.on) {
-        crate::gate_letter::flows(romfs, &mut rewrites)?;
+        crate::gate_letter::flows(&mut rewrites)?;
     }
     // Rauru's gift, the Light Medallion or what was dealt there, comes in
     // the opening unless the door is Closed: `gifts::give_all`.
     flags.extend(door::write(
-        romfs,
         &mut rewrites,
         new_game.door,
         new_game.age == Era::Adult,
     )?);
     // Before the grants, so a starting wallet or rupees land in it.
     if new_game.on.has(Setting::ShuffleKokiriWallet) {
-        starter_bags::take_wallet(romfs, &mut rewrites, new_game.start.rupees())?;
+        starter_bags::take_wallet(&mut rewrites, new_game.start.rupees())?;
     }
     let pouch = crate::inventory::seeded(crate::pouch::Pouch::load(romfs)?, new_game);
     let grants = starting::with_gives(new_game.start.grants(&pouch), &new_game.give);
-    opening::grant(romfs, &mut rewrites, &grants)?;
+    opening::grant(&mut rewrites, &grants)?;
     let city = new_game.randomized.then(goron_door::progress);
     let progress = [city.into_iter().collect(), new_game.progress.clone()].concat();
-    opening::replay(romfs, &mut rewrites, &progress)?;
-    crate::time_savers::opening(romfs, &mut rewrites, &new_game.on)?;
-    opening::hold(romfs, &mut rewrites, all, &progress)?;
-    hook_event::dev_branch(romfs, &mut rewrites)?;
-    crate::return_prompt::branch(romfs, &mut rewrites, new_game.returns())?;
+    opening::replay(&mut rewrites, &progress)?;
+    crate::time_savers::opening(&mut rewrites, &new_game.on)?;
+    opening::hold(&mut rewrites, all, &progress)?;
+    hook_event::dev_branch(&mut rewrites)?;
+    crate::return_prompt::branch(&mut rewrites, new_game.returns())?;
     if Gate::GanonsBossKey.goal(new_game).is_some() {
-        crate::goal_key::entry(romfs, &mut rewrites)?;
+        crate::goal_key::entry(&mut rewrites)?;
     }
     if new_game.hunt.is_some() {
-        crate::hunt::ending::entry(romfs, &mut rewrites)?;
+        crate::hunt::ending::entry(&mut rewrites)?;
     }
     if let Some((spawn, adult)) = boot(new_game) {
         let spawn = crate::thaw::lands(&new_game.on, spawn);
         let owned = new_game.start.owned();
         flags.extend(spawn::boot(
-            romfs,
             all,
             &mut rewrites,
             &spawn,
@@ -252,23 +250,22 @@ fn opening(
 /// Rewrite the flows that give what `drops` dealt, and those the settings
 /// change around them.
 fn deals(
-    romfs: &Romfs,
     all: &Flows,
     rewrites: &mut Rewrites,
     new_game: &Rolled,
     drops: &HashMap<u64, Dropped>,
     reads: &Reads,
 ) -> Result<()> {
-    crate::pack_rows::scrubs(romfs, rewrites, &new_game.packs)?;
+    let romfs = rewrites.romfs();
+    crate::pack_rows::scrubs(rewrites, &new_game.packs)?;
     if new_game.on.has(Setting::TradeChain) {
-        trade_chain::deal(romfs, rewrites, drops)?;
+        trade_chain::deal(rewrites, drops)?;
     }
     // First: the race swaps its own questions about the Hookshot for its
     // Bools, and a chain by level the passes below put in its flow asks
     // the pouch for the Hookshot too.
-    dampe::give(romfs, rewrites, drops)?;
+    dampe::give(rewrites, drops)?;
     gifts::give_all(
-        romfs,
         all,
         rewrites,
         drops,
@@ -276,32 +273,31 @@ fn deals(
         gifts::Rules::of(new_game),
         new_game.asking(new_game.prices.merchants),
     )?;
-    crate::fountain::prices::write(romfs, rewrites, &new_game.asking(new_game.prices.fairies))?;
-    reads.twins.write_moved(romfs, rewrites)?;
-    reads.levels.give(romfs, all, rewrites)?;
+    crate::fountain::prices::write(rewrites, &new_game.asking(new_game.prices.fairies))?;
+    reads.twins.write_moved(rewrites)?;
+    reads.levels.give(all, rewrites)?;
     if new_game.shop_slots.is_some() {
         let slots = shops::slots(romfs)?;
-        shops::sold::write(romfs, rewrites, &slots, new_game, drops)?;
-        shops::rupees::write(romfs, rewrites)?;
-        shops::bombs::write(romfs, rewrites)?;
+        shops::sold::write(rewrites, &slots, new_game, drops)?;
+        shops::rupees::write(rewrites)?;
+        shops::bombs::write(rewrites)?;
     } else if new_game.on.has(Setting::ShuffleStickBag) || new_game.on.has(Setting::ShuffleNutBag) {
         // Unshuffled shops still sell the vanilla stick and nut goods, and
         // their add hands over the bag: hold a bagless buy back.
         shops::bags::write(
-            romfs,
             rewrites,
             new_game.on.has(Setting::ShuffleStickBag),
             new_game.on.has(Setting::ShuffleNutBag),
         )?;
     }
     if new_game.on.has(Setting::Freestanding) {
-        goron_pot::rename(romfs, rewrites, drops, &new_game.items())?;
+        goron_pot::rename(rewrites, drops, &new_game.items())?;
     }
-    gifts::potion::rename(romfs, rewrites, drops)?;
-    gifts::cucco::rename(romfs, rewrites, drops)?;
-    crate::souls::gate::doors(romfs, rewrites, new_game)?;
+    gifts::potion::rename(rewrites, drops)?;
+    gifts::cucco::rename(rewrites, drops)?;
+    crate::souls::gate::doors(rewrites, new_game)?;
     if carpenters::apart(new_game) {
-        carpenters::flows(romfs, rewrites, drops)?;
+        carpenters::flows(rewrites, drops)?;
     }
     let model = gifts::levels::model(all)?;
     let level = gifts::levels::Level {
@@ -310,54 +306,48 @@ fn deals(
     };
     if new_game.scrubs != Scrubs::Off {
         let scrubs = new_game.asking(new_game.prices.scrubs);
-        scrubs::write(romfs, rewrites, drops, new_game.scrubs, scrubs, level)?;
+        scrubs::write(rewrites, drops, new_game.scrubs, scrubs, level)?;
     }
     if new_game.on.has(Setting::Cows) {
-        cows::give(romfs, rewrites, &reads.cows, drops, level)?;
+        cows::give(rewrites, &reads.cows, drops, level)?;
     }
-    fish::give(romfs, rewrites, &reads.fish, drops, level)?;
-    crate::signs::give(romfs, rewrites, &reads.signs, drops, level)?;
+    fish::give(rewrites, &reads.fish, drops, level)?;
+    crate::signs::give(rewrites, &reads.signs, drops, level)?;
     let calls = fairies::call::calls(&reads.fairies, drops);
-    fairies::call::give(romfs, rewrites, &calls)?;
-    fairies::give::entry(romfs, rewrites, &reads.fairies, drops, level)?;
+    fairies::call::give(rewrites, &calls)?;
+    fairies::give::entry(rewrites, &reads.fairies, drops, level)?;
     if new_game.fortress_keys.moved() {
-        carpenters::keys::give(romfs, rewrites, &reads.pieces, drops, Lines::of(new_game))?;
+        carpenters::keys::give(rewrites, &reads.pieces, drops, Lines::of(new_game))?;
     }
-    picked::delete_letter(romfs, rewrites, &picked::holders(&reads.pieces, drops))?;
+    picked::delete_letter(rewrites, &picked::holders(&reads.pieces, drops))?;
     if ice_traps::springs(&new_game.foreign) {
-        ice_traps::flow(romfs, rewrites)?;
+        ice_traps::flow(rewrites)?;
         let traps: Vec<_> = ice_traps::actors(&new_game.foreign).copied().collect();
-        ice_traps::one_page(romfs, rewrites, &traps)?;
+        ice_traps::one_page(rewrites, &traps)?;
     }
     // Shuffled doors turn the adult Deku Tree on, so this covers them too.
     if new_game.on.has(Setting::AdultDekuTree) {
-        let branched = blue_warps::keep_age(romfs, rewrites)?;
+        let branched = blue_warps::keep_age(rewrites)?;
         ensure!(branched > 0, "no blue warp names an era's map");
     }
     if let Some(d) = &reads.doors {
         let runs = rsdb::events(romfs)?;
         // Before the reveal, whose flag each start of an intro sets.
         if entrances::Shuffle::of(new_game).bosses {
-            entrances::intros::flows(romfs, rewrites, &runs)?;
-            entrances::leave::flows(romfs, rewrites)?;
+            entrances::intros::flows(rewrites, &runs)?;
+            entrances::leave::flows(rewrites)?;
         }
         if entrances::Shuffle::of(new_game).grottos {
-            entrances::grotto_door::flows(romfs, rewrites)?;
-            entrances::grotto_seen::flows(
-                romfs,
-                rewrites,
-                &d.table,
-                &new_game.entrances,
-                &d.flags,
-            )?;
+            entrances::grotto_door::flows(rewrites)?;
+            entrances::grotto_seen::flows(rewrites, &d.table, &new_game.entrances, &d.flags)?;
         }
-        entrances::reveal::flows(romfs, rewrites, &runs, &d.arrivals)?;
-        entrances::landing::flows(romfs, rewrites, &runs, &d.fallbacks)?;
+        entrances::reveal::flows(rewrites, &runs, &d.arrivals)?;
+        entrances::landing::flows(rewrites, &runs, &d.fallbacks)?;
         if entrances::Shuffle::of(new_game).interiors {
-            entrances::starter::flows(romfs, rewrites)?;
+            entrances::starter::flows(rewrites)?;
         }
     }
-    reads.twins.write_pointed(romfs, rewrites)?;
+    reads.twins.write_pointed(rewrites)?;
     Ok(())
 }
 
@@ -414,7 +404,7 @@ pub fn write_mod(
     let expanded = pickups::variants::drops(&reads.pieces, drops);
     let drops = &expanded;
     let (rewrites, flags) = flows(romfs, &all, new_game, drops, &reads)?;
-    for (rel, data) in &rewrites {
+    for (rel, data) in rewrites.iter() {
         for to in crate::flows::copies(romfs, rel) {
             builder.write(&to, data)?;
         }
@@ -825,7 +815,7 @@ mod tests {
         };
         for randomized in [false, true] {
             let (rewrites, flags) = made(randomized);
-            let read = |name| crate::flows::current(&romfs, &rewrites, name).unwrap();
+            let read = |name| rewrites.flow(name).unwrap();
             let talk = read(crate::known::flow::GET_STONE_OF_FIRE);
             assert_eq!(talk_skips_the_arrival(&talk), randomized);
             let opening = read(opening::OPENING);

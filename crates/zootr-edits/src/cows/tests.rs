@@ -75,8 +75,8 @@ fn the_milk_entries_are_the_ones_asking_the_melody() {
 fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
     let Some((romfs, cows)) = cows() else { return };
     let before = flows::load(&romfs, FLOW).unwrap().unwrap();
-    let mut rewrites = Rewrites::new();
-    give_all(&romfs, &mut rewrites, &cows, &drops(&cows), false);
+    let mut rewrites = Rewrites::new(&romfs);
+    give_all(&mut rewrites, &cows, &drops(&cows), false);
     let flow = parse(&rewrites[&flows::rel(FLOW)]);
     assert_eq!(parse(&flow.to_bytes()), flow);
     let cases = |flow: &Flowchart, at: u16| match &flow.events[at as usize].kind {
@@ -131,8 +131,8 @@ fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
 #[test]
 fn every_cow_passes_its_own_bool_and_item_to_its_milk() {
     let Some((romfs, cows)) = cows() else { return };
-    let mut rewrites = Rewrites::new();
-    give_all(&romfs, &mut rewrites, &cows, &drops(&cows), false);
+    let mut rewrites = Rewrites::new(&romfs);
+    give_all(&mut rewrites, &cows, &drops(&cows), false);
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
     let (plain_flow, _) = target(&events, crate::known::flow::ANIMAL_COW_GIVE_MILK).unwrap();
     let mut flags = BTreeSet::new();
@@ -190,13 +190,12 @@ fn milk_calls<'a>(flow: &'a Flowchart, entry: &str) -> Vec<&'a Params> {
 
 /// [`give`] with the pouch question, progressive items on or off.
 fn give_all(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     cows: &[Cow],
     drops: &HashMap<u64, Dropped>,
     progressive: bool,
 ) {
-    let model = levels::model(&crate::events::Flows::shared(romfs).unwrap()).unwrap();
+    let model = levels::model(&crate::events::Flows::shared(rewrites.romfs()).unwrap()).unwrap();
     let level = levels::Level {
         model: &model,
         lines: crate::progressive::Lines {
@@ -204,7 +203,7 @@ fn give_all(
             ..Default::default()
         },
     };
-    give(romfs, rewrites, cows, drops, level).unwrap();
+    give(rewrites, cows, drops, level).unwrap();
 }
 
 /// Every cow dealt `dealt` passes each of `passes` to its milk, by what
@@ -213,8 +212,8 @@ fn every_cow_dealt_passes(dealt: &ItemName, progressive: bool, passes: &[&str]) 
     let Some((romfs, cows)) = cows() else { return };
     let dealt = |c: &Cow| (c.hash(), Dropped::from(dealt));
     let drops: HashMap<u64, Dropped> = cows.iter().map(dealt).collect();
-    let mut rewrites = Rewrites::new();
-    give_all(&romfs, &mut rewrites, &cows, &drops, progressive);
+    let mut rewrites = Rewrites::new(&romfs);
+    give_all(&mut rewrites, &cows, &drops, progressive);
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
     let (plain_flow, _) = target(&events, crate::known::flow::ANIMAL_COW_GIVE_MILK).unwrap();
     for cow in &cows {
@@ -253,8 +252,8 @@ fn a_cow_dealt_arrows_passes_a_red_rupee_until_link_has_the_bow() {
 #[test]
 fn no_cows_change_no_flow() {
     let Some(romfs) = dev_dump() else { return };
-    let mut rewrites = Rewrites::new();
-    give_all(&romfs, &mut rewrites, &[], &HashMap::new(), false);
+    let mut rewrites = Rewrites::new(&romfs);
+    give_all(&mut rewrites, &[], &HashMap::new(), false);
     assert!(rewrites.is_empty());
 }
 

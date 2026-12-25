@@ -15,7 +15,6 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart};
-use ounce_romfs::Romfs;
 use zootr_hook::hunt::{EVENT, SAVE};
 
 use crate::flows::{self, Rewrites};
@@ -24,8 +23,8 @@ use crate::rsdb;
 use crate::steps::arg;
 
 /// Add [`SAVE`] and [`EVENT`] to Ganon's flow.
-pub fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, flow::DEFEAT_GANON, |flow| {
+pub fn entry(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(flow::DEFEAT_GANON, |flow| {
         let ending = cutscene(flow, scene::ENDING_0000)?;
         let step = before(flow, ending)?;
         let save = copy(flow, flows::only(flow, crate::opening::AUTOSAVE)?, None)?;
@@ -87,9 +86,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::default();
-        entry(&romfs, &mut rewrites).unwrap();
-        let flow = flows::current(&romfs, &rewrites, flow::DEFEAT_GANON).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        entry(&mut rewrites).unwrap();
+        let flow = rewrites.flow(flow::DEFEAT_GANON).unwrap();
         let main = |name: &[u8]| flow.start(&arg(name)).unwrap();
         let next = |e: u16| Vec::from_iter(flow.events[e as usize].kind.after());
         let step = main(SAVE);

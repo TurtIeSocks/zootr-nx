@@ -7,7 +7,6 @@
 
 use anyhow::Result;
 use ounce_formats::Flowchart;
-use ounce_romfs::Romfs;
 
 use super::valued;
 use crate::flows::{self, EQUAL, IS_INT, LESS, Rewrites};
@@ -17,8 +16,8 @@ use crate::known::{actor, flag};
 const SECOND: i32 = 6;
 const LAST: i32 = 8;
 
-pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, actor::NPC_SKULL_KID_CHILD_02, one_round)
+pub(super) fn flow(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(actor::NPC_SKULL_KID_CHILD_02, one_round)
 }
 
 fn one_round(f: &mut Flowchart) -> Result<()> {

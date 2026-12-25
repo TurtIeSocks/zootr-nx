@@ -75,11 +75,8 @@ fn step_over(
 
 /// Step over the caption for `traps` in every get window the seed has:
 /// `GetPouchContent`'s and each rewritten flow's inline grants.
-pub fn one_page(
-    romfs: &ounce_romfs::Romfs,
-    rewrites: &mut Rewrites,
-    traps: &[ItemName],
-) -> Result<()> {
+pub fn one_page(rewrites: &mut Rewrites, traps: &[ItemName]) -> Result<()> {
+    let romfs = rewrites.romfs();
     if traps.is_empty() {
         return Ok(());
     }
@@ -153,8 +150,8 @@ mod tests {
     #[test]
     fn a_trap_window_shows_one_page_and_others_two() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        one_page(&romfs, &mut rewrites, &fake_traps()).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        one_page(&mut rewrites, &fake_traps()).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(POUCH)])
             .unwrap()
             .unwrap();
@@ -174,8 +171,9 @@ mod tests {
         let inline = crate::grant::Models::of(&template, &pouch);
         let trap = fake_traps()[0];
         let grant = inline.push(&mut flow, string(trap.get()), None).unwrap();
-        let mut rewrites = Rewrites::from([("Fake.bfevfl".to_owned(), flow.to_bytes())]);
-        one_page(&romfs, &mut rewrites, &fake_traps()).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        rewrites.insert("Fake.bfevfl".to_owned(), flow.to_bytes());
+        one_page(&mut rewrites, &fake_traps()).unwrap();
         let flow = Flowchart::parse(&rewrites["Fake.bfevfl"]).unwrap().unwrap();
         assert_eq!(shown(&flow, grant, &trap), [GET_LINES[0].clone()]);
         assert_eq!(shown(&flow, grant, "Item_FakeSword"), GET_LINES.to_vec());
@@ -194,15 +192,16 @@ mod tests {
             data[at + i + caption.len() - 1] ^= 1;
             at += i + caption.len();
         }
-        let mut rewrites = Rewrites::from([(pouch, data)]);
-        assert!(one_page(&romfs, &mut rewrites, &fake_traps()).is_err());
+        let mut rewrites = Rewrites::new(&romfs);
+        rewrites.insert(pouch, data);
+        assert!(one_page(&mut rewrites, &fake_traps()).is_err());
     }
 
     #[test]
     fn no_traps_rewrites_nothing() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        one_page(&romfs, &mut rewrites, &[]).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        one_page(&mut rewrites, &[]).unwrap();
         assert!(rewrites.is_empty());
     }
 }

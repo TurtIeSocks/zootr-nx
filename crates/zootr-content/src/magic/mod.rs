@@ -10,7 +10,6 @@ pub mod meter;
 
 use anyhow::{Result, ensure};
 use ounce_formats::{BymlMap, EventKind, Fields};
-use ounce_romfs::Romfs;
 
 use crate::actors::Tables;
 use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS, Rewrites};
@@ -65,9 +64,9 @@ const ASK_EMPTY: [&FlowName; 3] = [
 
 /// With magic apart the item never gives a meter, so every "is the meter
 /// empty?" switch goes where "greater" goes (an end where it has none).
-pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub fn quiet(rewrites: &mut Rewrites) -> Result<()> {
     for name in ASK_EMPTY {
-        flows::edit(romfs, rewrites, name, |f| {
+        rewrites.edit(name, |f| {
             let asks = flows::running_on(f, flows::IS_INT, GAME_DATA, flag::PLAYER_STATUS_MP_MAX);
             ensure!(!asks.is_empty(), "{} never asks about the meter", f.name);
             for at in asks {
@@ -188,8 +187,8 @@ mod tests {
     }
 
     /// Each "is the meter empty?" switch, as rendered, in `name`.
-    fn asks(romfs: &Romfs, rewrites: &Rewrites, name: &crate::known::Name) -> Vec<String> {
-        let f = flows::current(romfs, rewrites, name).unwrap();
+    fn asks(rewrites: &Rewrites, name: &crate::known::Name) -> Vec<String> {
+        let f = rewrites.flow(name).unwrap();
         let needle = format!("\"{}\"", flag::PLAYER_STATUS_MP_MAX.get());
         (flows::render(&f).lines())
             .filter(|l| l.contains(&needle))
@@ -210,14 +209,11 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::new();
-        let was: Vec<_> = ASK_EMPTY
-            .iter()
-            .map(|n| asks(&romfs, &rewrites, n))
-            .collect();
-        quiet(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        let was: Vec<_> = ASK_EMPTY.iter().map(|n| asks(&rewrites, n)).collect();
+        quiet(&mut rewrites).unwrap();
         for (name, was) in ASK_EMPTY.iter().zip(was) {
-            let now = asks(&romfs, &rewrites, name);
+            let now = asks(&rewrites, name);
             assert_eq!(now.len(), was.len(), "{}", name.get());
             for (was, now) in was.iter().zip(&now) {
                 // Empty once led somewhere else: the get window's page, the
@@ -229,7 +225,7 @@ mod tests {
             }
         }
         // Din's fountain still goes on to its gift.
-        let din = asks(&romfs, &rewrites, scene::FAIRY_FOUNTAIN_DIN);
+        let din = asks(&rewrites, scene::FAIRY_FOUNTAIN_DIN);
         assert!(din.iter().all(|l| ways(l).len() == 3), "{din:?}");
     }
 }

@@ -8,7 +8,6 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Flowchart, Link};
-use ounce_romfs::Romfs;
 
 use super::{Entrances, Role, Table, grottos, reveal};
 use crate::flows::{self, Model, Rewrites, string};
@@ -48,7 +47,6 @@ fn seen(table: &Table, entrances: &Entrances, flags: &[String]) -> Result<[Vec<S
 /// Has the grotto events set the Bool, one of `flags`, of each grotto
 /// `entrances` keeps in its map.
 pub fn flows(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     table: &Table,
     entrances: &Entrances,
@@ -58,7 +56,7 @@ pub fn flows(
     if holes.is_empty() && leaves.is_empty() {
         return Ok(());
     }
-    flows::edit(romfs, rewrites, flow::GIMMICK_FLOW_COMMON.get(), |flow| {
+    rewrites.edit(flow::GIMMICK_FLOW_COMMON.get(), |flow| {
         after_warps(flow, field::HIDING_HOLE_HOLE_ENTRANCE, &holes)?;
         after_warps(flow, field::HIDING_HOLE_HOLE_EXIT, &leaves)
     })
@@ -152,9 +150,9 @@ mod tests {
         let (entrances, flags) = swapped(&table);
         let name = flow::GIMMICK_FLOW_COMMON.get();
         let before = flows::timeline(&romfs, name).unwrap();
-        let mut rewrites = Rewrites::new();
-        flows(&romfs, &mut rewrites, &table, &entrances, &flags).unwrap();
-        let after = flows::current(&romfs, &rewrites, name).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        flows(&mut rewrites, &table, &entrances, &flags).unwrap();
+        let after = rewrites.flow(name).unwrap();
         let [holes, leaves] = seen(&table, &entrances, &flags).unwrap();
         assert!(holes.contains(&"Rando_Grotto_16_In_Seen".to_owned()));
         assert!(leaves.contains(&"Rando_Grotto_17_Out_Seen".to_owned()));

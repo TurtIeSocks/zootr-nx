@@ -1,11 +1,10 @@
 //! Event flows: editing one so every setting's edits land in one file.
 //! Loading them is `zootr-raw`'s.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Actor, EventKind, Flowchart, Link, Value};
-use ounce_romfs::Romfs;
 pub use zootr_raw::flows::*;
 
 use crate::known::{ActorName, EntryName, actor, entry, field};
@@ -15,48 +14,14 @@ mod find;
 mod held;
 mod model;
 mod render;
+mod rewrites;
 
 pub use copy::*;
 pub use find::*;
 pub use held::*;
 pub use model::*;
 pub use render::*;
-
-/// Rewritten flowcharts by romfs path, so edits from different settings land
-/// in one file.
-pub type Rewrites = BTreeMap<String, Vec<u8>>;
-
-/// `name` as `rewrites` has it, or the game's own when no other setting
-/// rewrote it.
-pub fn current(romfs: &Romfs, rewrites: &Rewrites, name: &str) -> Result<Flowchart> {
-    let rel = rel(name);
-    let data = match rewrites.get(&rel) {
-        Some(data) => data.clone(),
-        None => romfs.read(&rel)?,
-    };
-    parse(name, &data)
-}
-
-/// Load `name` as [`current`] does, run `f` on it and store the result.
-pub fn edit(
-    romfs: &Romfs,
-    rewrites: &mut Rewrites,
-    name: &str,
-    f: impl FnOnce(&mut Flowchart) -> Result<()>,
-) -> Result<()> {
-    let mut flow = current(romfs, rewrites, name)?;
-    let before = undeclared(&flow);
-    f(&mut flow).with_context(|| format!("editing {name}"))?;
-    let added: Vec<_> = undeclared(&flow).difference(&before).cloned().collect();
-    if !added.is_empty() {
-        bail!(
-            "{name} names actors it doesn't declare: {}",
-            added.join(", ")
-        );
-    }
-    rewrites.insert(rel(name), flow.to_bytes());
-    Ok(())
-}
+pub use rewrites::*;
 
 /// Actions a flow can end on without anything showing.
 const QUIET_ENDS: [&EntryName; 2] = [entry::EVENT_WAIT, entry::EVENT_WAIT_CLOSE_LOADING_FADE];

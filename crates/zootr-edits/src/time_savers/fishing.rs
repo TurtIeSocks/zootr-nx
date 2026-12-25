@@ -4,17 +4,16 @@
 //! asked about before, and stays its own prize.
 
 use anyhow::Result;
-use ounce_romfs::Romfs;
 
 use super::revalue;
-use crate::flows::{self, IS_INT, Rewrites};
+use crate::flows::{IS_INT, Rewrites};
 use crate::known::{flag, flow};
 
 /// The weights a kept fish must reach, in the order the owner asks them.
 const WEIGHTS: [i32; 3] = [40, 50, 60];
 
-pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, flow::MINI_GAME_FISHING, |f| {
+pub(super) fn flow(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(flow::MINI_GAME_FISHING, |f| {
         for weight in WEIGHTS {
             revalue(f, IS_INT, flag::MINI_GAME_FISHING_KEEP_FISH_SIZE, weight, 0)?;
         }
@@ -29,6 +28,7 @@ mod tests {
     use super::super::tests::{dealt, fake, on, written};
     use super::super::walk::Walk;
     use super::*;
+    use crate::flows;
     use crate::known::{ItemName, entry, item};
     use crate::settings::Setting;
 

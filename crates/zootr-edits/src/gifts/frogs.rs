@@ -111,8 +111,7 @@ mod tests {
             .map(|&(song, _, item)| (gift(song).hash(), Dropped::from(item)))
             .collect();
         let rewrites = given_all(
-            &romfs,
-            Rewrites::default(),
+            Rewrites::new(&romfs),
             &drops,
             crate::progressive::Lines::default(),
             Rules::usual(&Words::of([Frogs::All])),
@@ -172,8 +171,7 @@ mod tests {
             .unwrap();
         let drops = [heart, song].map(|g| (g.hash(), Dropped::from(jar))).into();
         let rewrites = given_all(
-            &romfs,
-            Rewrites::default(),
+            Rewrites::new(&romfs),
             &drops,
             crate::progressive::Lines::default(),
             Rules::usual(&Words::of([Frogs::All])),

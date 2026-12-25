@@ -14,7 +14,6 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Value};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, flow, scene};
@@ -57,10 +56,10 @@ const STAGING: [&ActorName; 7] = [
 const REPLIES: [&EntryName; 2] = [entry::DONT_PAY1, entry::DONT_PAY2];
 
 /// Trims every fountain's flow into `rewrites`.
-pub(crate) fn trim(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub(crate) fn trim(rewrites: &mut Rewrites) -> Result<()> {
     let mut empty = BTreeSet::new();
     for name in FOUNTAINS {
-        flows::edit(romfs, rewrites, name, |f| cut(f, &mut empty))?;
+        rewrites.edit(name, |f| cut(f, &mut empty))?;
     }
     Ok(())
 }
@@ -224,12 +223,12 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::new();
-        trim(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        trim(&mut rewrites).unwrap();
         let mut wrong = Vec::new();
         for name in FOUNTAINS {
-            let vanilla = flows::current(&romfs, &Rewrites::new(), name).unwrap();
-            let f = flows::current(&romfs, &rewrites, name).unwrap();
+            let vanilla = Rewrites::new(&romfs).flow(name).unwrap();
+            let f = rewrites.flow(name).unwrap();
             let kept = lines(&vanilla);
             let (before, after) = (flows::reached(&vanilla), flows::reached(&f));
             assert!(after.is_subset(&before), "{name} runs something new");

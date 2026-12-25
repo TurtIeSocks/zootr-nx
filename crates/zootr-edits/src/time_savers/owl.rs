@@ -6,15 +6,14 @@
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};
 use crate::known::{FlowName, actor, flag};
 
 const OWL: &FlowName = actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow();
 
-pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, OWL, always_flies)
+pub(super) fn flow(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(OWL, always_flies)
 }
 
 fn always_flies(f: &mut Flowchart) -> Result<()> {

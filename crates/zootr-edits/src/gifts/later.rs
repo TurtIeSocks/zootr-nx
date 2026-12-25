@@ -167,11 +167,10 @@ mod tests {
     use oot_api::{DoorOfTime, GotoHyruleCastle};
 
     /// `gift` giving `item`, its scene played.
-    fn in_scene(romfs: &Romfs, all: &Flows, gift: &Gift, item: &ItemName) -> Rewrites {
-        let mut rewrites = Rewrites::new();
+    fn in_scene<'a>(romfs: &'a Romfs, all: &Flows, gift: &Gift, item: &ItemName) -> Rewrites<'a> {
+        let mut rewrites = Rewrites::new(romfs);
         give(
             Cx {
-                romfs,
                 flows: all,
                 rewrites: &mut rewrites,
             },

@@ -8,7 +8,6 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Link};
-use ounce_romfs::Romfs;
 
 use crate::cutscenes::{CUT_SHORT, PLAYED_OUT, SKIPPED};
 use crate::flows::{self, Rewrites};
@@ -21,8 +20,8 @@ const MAGIC: (&ActorName, &EntryName) =
 
 /// Ganondorf's fight starts with the refill whether or not his entrance
 /// scene was skipped.
-pub fn write(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, flow::DEFEAT_GANON, refill_skipped)
+pub fn write(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(flow::DEFEAT_GANON, refill_skipped)
 }
 
 /// The skipped case of the switch that runs the refill, sent through a copy
@@ -63,6 +62,8 @@ fn skipped_case(f: &Flowchart, hearts: u16) -> Result<(u16, u16)> {
 /// What the generator's tests ask of a seed's refill too.
 #[cfg(any(test, feature = "fixture"))]
 pub mod fixture {
+    use ounce_romfs::Romfs;
+
     use super::*;
 
     /// Whether the events from `start` refill hearts and magic.

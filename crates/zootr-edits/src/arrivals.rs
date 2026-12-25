@@ -252,13 +252,12 @@ pub(crate) fn replace(
 /// new-game flags of the rest into `flags`. `cut` are scenes an area skip
 /// already swapped.
 pub fn skip(
-    romfs: &Romfs,
     flows: &Flows,
     cut: &BTreeSet<&str>,
     rewrites: &mut Rewrites,
     flags: &mut Vec<String>,
 ) -> Result<()> {
-    for a in all(romfs, flows)? {
+    for a in all(rewrites.romfs(), flows)? {
         if !matches!(a.skip, Skip::Plays(_)) {
             let cutscene = played_name(&a.flag);
             flags.extend(visits(
@@ -270,14 +269,14 @@ pub fn skip(
             Skip::Flag(flag) => flags.push(format!("{flag}=true")),
             Skip::Swap { cutscene, .. } if cut.contains(cutscene.as_str()) => {}
             Skip::Swap { flow, cutscene } => {
-                flows::edit(romfs, rewrites, &flow, |f| swap(f, &cutscene, &a.flag))?;
+                rewrites.edit(&flow, |f| swap(f, &cutscene, &a.flag))?;
             }
             Skip::Plays(_) => {}
         }
     }
     for (flow, cutscene, visit) in REQUESTED {
         flags.extend(visits(flows, [cutscene.get()]));
-        flows::edit(romfs, rewrites, flow, |f| swap(f, cutscene, visit))?;
+        rewrites.edit(flow, |f| swap(f, cutscene, visit))?;
         flags.push(played_set(cutscene));
     }
     Ok(())
@@ -297,9 +296,9 @@ mod tests {
             return;
         };
         let flows = Flows::shared(&romfs).unwrap();
-        let mut rewrites = Rewrites::new();
+        let mut rewrites = Rewrites::new(&romfs);
         let mut flags = Vec::new();
-        skip(&romfs, &flows, &BTreeSet::new(), &mut rewrites, &mut flags).unwrap();
+        skip(&flows, &BTreeSet::new(), &mut rewrites, &mut flags).unwrap();
         assert!(flags.contains(&format!("{GANON}=true")));
         assert!(!flags.contains(&format!("{MARKET}=true")));
         let rel = flows::rel(scene::SY_BANC_CHANGE_ARRIVE);
@@ -331,10 +330,9 @@ mod tests {
         let flows = Flows::shared(&romfs).unwrap();
         let mut flags = Vec::new();
         skip(
-            &romfs,
             &flows,
             &BTreeSet::new(),
-            &mut Rewrites::new(),
+            &mut Rewrites::new(&romfs),
             &mut flags,
         )
         .unwrap();
@@ -352,9 +350,9 @@ mod tests {
             return;
         };
         let flows = Flows::shared(&romfs).unwrap();
-        let mut rewrites = Rewrites::new();
+        let mut rewrites = Rewrites::new(&romfs);
         let mut flags = Vec::new();
-        skip(&romfs, &flows, &BTreeSet::new(), &mut rewrites, &mut flags).unwrap();
+        skip(&flows, &BTreeSet::new(), &mut rewrites, &mut flags).unwrap();
         assert!(flags.contains(&played_set(scene::LON_LON_0010)));
         let rel = flows::rel(flow::ENTRY_LON_LON_RANCH);
         let rendered = flows::render(&Flowchart::parse(&rewrites[&rel]).unwrap().unwrap());

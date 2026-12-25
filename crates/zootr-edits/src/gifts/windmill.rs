@@ -15,11 +15,11 @@ const MAN: &ActorName = actor::NPC_HYLIA_009_ADULT;
 /// where he asked for the song he teaches. Left vanilla his check isn't one,
 /// and a Link who starts the seed holding the song shouldn't be shown a get
 /// for it.
-pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Result<()> {
+pub(super) fn teach(rewrites: &mut Rewrites, on: &Words) -> Result<()> {
     if !on.has(Setting::Songs) {
         return Ok(());
     }
-    flows::edit(romfs, rewrites, MAN, |f| {
+    rewrites.edit(MAN, |f| {
         until_taught(f, scene::MELODY_GET_STORM, item::MELODY_STORM_SONG)
     })
 }
@@ -77,12 +77,12 @@ mod tests {
 
     /// The windmill's check holding `item`, after `skips` and the gifts, with
     /// the songs shuffled or not.
-    fn seed(
-        romfs: &Romfs,
+    fn seed<'a>(
+        romfs: &'a Romfs,
         skips: &crate::settings::Skips,
         item: &ItemName,
         shuffled: bool,
-    ) -> Rewrites {
+    ) -> Rewrites<'a> {
         let all = Flows::shared(romfs).unwrap();
         let (rewrites, _) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
         let gift = first_of(scene::MELODY_GET_STORM).unwrap();
@@ -92,7 +92,6 @@ mod tests {
             false => Words::default(),
         };
         given_all(
-            romfs,
             rewrites,
             &drops,
             crate::progressive::Lines::default(),
@@ -149,7 +148,7 @@ mod tests {
         };
         let played = crate::flags::played_flag(scene::MELODY_GET_STORM);
         let asks_scene = |rewrites: &Rewrites| -> usize {
-            let man = flows::current(&romfs, rewrites, MAN).unwrap();
+            let man = rewrites.flow(MAN).unwrap();
             flows::render(&man)
                 .lines()
                 .filter(|l| {
@@ -162,8 +161,8 @@ mod tests {
             assert_eq!(asks_scene(&rewrites), 2, "{skips:?}");
             // His scene gives the dealt item, or the flow that starts it does,
             // once the scene is cut.
-            let man = flows::current(&romfs, &rewrites, MAN).unwrap();
-            let storm = flows::current(&romfs, &rewrites, scene::MELODY_GET_STORM).unwrap();
+            let man = rewrites.flow(MAN).unwrap();
+            let storm = rewrites.flow(scene::MELODY_GET_STORM).unwrap();
             assert_eq!(
                 names(&man, &ItemName::of("Item_A")) + names(&storm, &ItemName::of("Item_A")),
                 1,

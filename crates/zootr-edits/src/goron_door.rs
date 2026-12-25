@@ -10,7 +10,6 @@
 use anyhow::Result;
 use oot_api::{GetStoneOfFire, SageOfFire, Step};
 use ounce_formats::{Byml, EventKind};
-use ounce_romfs::Romfs;
 
 use crate::arrivals;
 use crate::checks::actors_mut;
@@ -61,9 +60,9 @@ pub fn progress() -> (String, String) {
 
 /// The trail Goron's talk moves the Stone of Fire quest to the step the
 /// child's arrival did.
-pub fn talk(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub fn talk(rewrites: &mut Rewrites) -> Result<()> {
     let [from, to] = TALK;
-    flows::edit(romfs, rewrites, flow::GET_STONE_OF_FIRE, |f| {
+    rewrites.edit(flow::GET_STONE_OF_FIRE, |f| {
         let at = steps::moves_to(f, from);
         let at = flows::one(f, at, format_args!("moves to {}", from.name()))?;
         let EventKind::Action { params, .. } = &mut f.events[at as usize].kind else {
@@ -78,6 +77,7 @@ pub fn talk(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 pub mod fixture {
     use oot_api::Holds;
     use ounce_formats::Flowchart;
+    use ounce_romfs::Romfs;
 
     use super::*;
     use crate::checks::{DYNAMIC, actors, banc_files, hash_of, load_banc, str_field};
@@ -192,11 +192,11 @@ mod tests {
     #[test]
     fn the_trail_goron_moves_the_stone_past_the_arrival() {
         let Some(romfs) = dev_dump() else { return };
-        let vanilla = flows::current(&romfs, &Rewrites::new(), flow::GET_STONE_OF_FIRE).unwrap();
+        let vanilla = Rewrites::new(&romfs).flow(flow::GET_STONE_OF_FIRE).unwrap();
         assert!(!talk_skips_the_arrival(&vanilla));
-        let mut rewrites = Rewrites::new();
-        talk(&romfs, &mut rewrites).unwrap();
-        let ours = flows::current(&romfs, &rewrites, flow::GET_STONE_OF_FIRE).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        talk(&mut rewrites).unwrap();
+        let ours = rewrites.flow(flow::GET_STONE_OF_FIRE).unwrap();
         assert!(talk_skips_the_arrival(&ours));
     }
 

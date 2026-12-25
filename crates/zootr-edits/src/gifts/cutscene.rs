@@ -314,10 +314,7 @@ mod tests {
         let (rewrites, _) = seed(&romfs, &skips, None);
         // Other areas' skips write the flow, and it still plays both scenes
         // and grants nothing itself.
-        let flow = match rewrites.get(&flows::rel(STONE)) {
-            Some(bytes) => Flowchart::parse(bytes).unwrap().unwrap(),
-            None => flows::load(&romfs, STONE).unwrap().unwrap(),
-        };
+        let flow = rewrites.flow(STONE).unwrap();
         for scene in [scene::GORON_0025, scene::GORON_0030] {
             assert_eq!(scene_marks(&flow, scene).0.len(), 1, "{scene}");
             assert!(scene_marks(&flow, scene).1.is_empty(), "{scene}");

@@ -21,7 +21,6 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Value};
-use ounce_romfs::Romfs;
 
 use super::{Runs, revalue, reworded, valued};
 use crate::flows::{self, IS_INT, LESS, Rewrites};
@@ -46,9 +45,9 @@ const fn before(n: i32) -> i32 {
 const BOTTLE_QUESTIONS: usize = 7;
 
 /// The gold comes with Big Poe `n`, once, and the bottle no later.
-pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites, n: i32) -> Result<()> {
+pub(super) fn flow(rewrites: &mut Rewrites, n: i32) -> Result<()> {
     let gave = gold_flag()?;
-    flows::edit(romfs, rewrites, actor::NPC_HYLIA_048_BOTTLE_SHOP, |f| {
+    rewrites.edit(actor::NPC_HYLIA_048_BOTTLE_SHOP, |f| {
         let gold = once(f, &gave)?;
         match n <= FIRST {
             true => both(f, gold, n),
@@ -316,8 +315,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::default();
-        super::super::flows(&romfs, &mut rewrites, &takes(ALL)).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        super::super::flows(&mut rewrites, &takes(ALL)).unwrap();
         assert!(rewrites.is_empty());
     }
 

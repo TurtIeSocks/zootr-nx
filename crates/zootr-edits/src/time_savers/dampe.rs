@@ -13,7 +13,6 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart, Link};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, Bools, GAME_DATA, IS_BOOL, Rewrites};
 use crate::known::{ActorName, EntryName, FlagName, actor, entry, field, flag, item};
@@ -36,8 +35,8 @@ const DIG_OUT: (&ActorName, &EntryName) = (DAMPE, entry::EVENT_MINI_GAME_DIGGING
 const CLOSE_RUPEES: (&ActorName, &EntryName) =
     (actor::UI_SYSTEM_ACTOR, entry::EVENT_CLOSE_RUPEE_DISPLAY);
 
-pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, DAMPE, first_dig)
+pub(super) fn flow(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(DAMPE, first_dig)
 }
 
 /// Whether event `at` asks whether the piece is found.

@@ -38,25 +38,23 @@ impl<'a> Rules<'a> {
 
 /// The weeding and rock circle Kokiri pay until they're paid, however far
 /// the story is.
-pub(super) fn paid_late(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub(super) fn paid_late(rewrites: &mut Rewrites) -> Result<()> {
     let paid = |flow: &FlowName| {
         first_of(flow)
             .and_then(Gift::found)
             .with_context(|| format!("{flow} pays no Bool"))
     };
     let weeding = paid(WEEDING)?;
-    flows::edit(romfs, rewrites, WEEDING, |f| {
-        weeding::offered_until_paid(f, &weeding)
-    })?;
+    rewrites.edit(WEEDING, |f| weeding::offered_until_paid(f, &weeding))?;
     let circle = paid(rock_circle::FLOW)?;
-    flows::edit(romfs, rewrites, rock_circle::FLOW, |f| {
+    rewrites.edit(rock_circle::FLOW, |f| {
         rock_circle::paid_once_cleared(f, &circle)
     })
 }
 
 /// Biggoron hands his sword over without the three days' wait.
-pub(crate) fn biggoron_ready(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, BIGGORON, waited)
+pub(crate) fn biggoron_ready(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(BIGGORON, waited)
 }
 
 #[cfg(test)]
@@ -73,8 +71,7 @@ mod tests {
         };
         let game = crate::settings::NewGame::default();
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            Rewrites::new(&romfs),
             &HashMap::new(),
             Default::default(),
             Rules::of(&game),
