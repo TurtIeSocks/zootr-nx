@@ -16,15 +16,15 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use specta::Type;
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
+use tauri::{AppHandle, LogicalPosition, Manager, PhysicalPosition, WebviewWindow};
 use tauri_specta::Event as _;
-use zootr_live::game_window::{self, Frame, OnScreen};
+use zootr_live::game_window::{self, Frame};
 use zootr_services::config::{Config, Target};
 
 use super::dock::{self, DockSide};
 use super::overlay::{self, OnGame, OverlayShape, Show, Toggle};
 use super::panel::{self, Seat};
-use super::{DEV, MINIMAP};
+use super::{DEV, MINIMAP, pixels};
 
 /// How often the game's window is read.
 const TICK: Duration = Duration::from_millis(100);
@@ -278,6 +278,9 @@ fn watch(app: &AppHandle) {
         ..Seen::default()
     };
     placed.0.lock().unwrap().last = seen.kept;
+    if let Some(last) = &seen.kept {
+        pixels::recall(app, last);
+    }
     for tick in 0u32.. {
         let (docked, overlays, arranging, close) = {
             let mut inner = placed.0.lock().unwrap();
@@ -320,7 +323,7 @@ fn watch(app: &AppHandle) {
             true => None,
             false => game_window::on_screen(&seen.pids).ok().flatten(),
         }
-        .map(|s| logical(app, s));
+        .map(|s| pixels::logical(app, s));
         let frame = screen.as_ref().map(|s| s.game.frame);
         let (id, outer) = (screen.as_ref()).map(|s| (s.game.id, s.outer)).unzip();
         seen.above = screen.map(|s| s.above).unwrap_or_default();
@@ -386,7 +389,7 @@ fn watch(app: &AppHandle) {
 /// never shows, so it's in the top left corner at the size it was built.
 fn frame_of(window: &WebviewWindow) -> Option<Frame> {
     if !panel::staged() {
-        return dock::logical_frame(window);
+        return pixels::of(window);
     }
     let size = window.inner_size().ok()?;
     Some(Frame {
@@ -435,24 +438,6 @@ fn target() -> Option<Target> {
     Config::load().ok()?.target().ok()
 }
 
-/// What's on `screen` in logical pixels, as the app's windows are placed.
-/// The Mac says it in those already. X11 has one scale for every monitor.
-fn logical(app: &AppHandle, screen: OnScreen) -> OnScreen {
-    if cfg!(target_os = "macos") {
-        return screen;
-    }
-    let monitor = app.primary_monitor().ok().flatten();
-    let monitor = monitor.or_else(|| app.available_monitors().ok()?.into_iter().next());
-    let scale = monitor.map_or(1.0, |m| m.scale_factor());
-    let mut game = screen.game;
-    game.frame = game.frame.shrunk(scale);
-    OnScreen {
-        game,
-        outer: screen.outer.shrunk(scale),
-        above: screen.above.iter().map(|f| f.shrunk(scale)).collect(),
-    }
-}
-
 /// Moves each overlay to its part of `game`, stuck to the edges of its
 /// `picture` it's stuck to, and sizes it to it unless it sizes itself.
 fn place_overlays(
@@ -465,7 +450,7 @@ fn place_overlays(
         let (Some(window), Some(on)) = (app.get_webview_window(label), overlay.on) else {
             continue;
         };
-        if let Some(now) = dock::logical_frame(&window) {
+        if let Some(now) = pixels::of(&window) {
             place(
                 &window,
                 now,
@@ -486,13 +471,13 @@ fn own(overlay: &OverlayShape, now: Frame) -> Option<(f64, f64)> {
 fn place(window: &WebviewWindow, now: Frame, to: Frame, fits: bool) {
     let label = window.label();
     if (dock::off(now.x, to.x) || dock::off(now.y, to.y))
-        && let Err(e) = window.set_position(LogicalPosition::new(to.x, to.y))
+        && let Err(e) = window.set_position(pixels::place(to.x, to.y))
     {
         log::warn!("Couldn't place {label} on the game: {e}");
     }
     if !fits
         && (dock::off(now.width, to.width) || dock::off(now.height, to.height))
-        && let Err(e) = window.set_size(LogicalSize::new(to.width, to.height))
+        && let Err(e) = window.set_size(pixels::size(to.width, to.height))
     {
         log::warn!("Couldn't size {label} to the game: {e}");
     }
@@ -512,7 +497,7 @@ fn snap_let_go(
         let Some(window) = app.get_webview_window(label) else {
             continue;
         };
-        let Some(now) = dock::logical_frame(&window) else {
+        let Some(now) = pixels::of(&window) else {
             continue;
         };
         let still = seen.held.insert(label.clone(), now) == Some(now);
@@ -535,13 +520,11 @@ fn fills_monitor(app: &AppHandle, frame: &Frame) -> bool {
     let close = |a: f64, b: f64| (a - b).abs() <= 1.0;
     app.available_monitors().is_ok_and(|monitors| {
         monitors.iter().any(|m| {
-            let scale = m.scale_factor();
-            let at = m.position().to_logical::<f64>(scale);
-            let size = m.size().to_logical::<f64>(scale);
-            close(at.x, frame.x)
-                && close(at.y, frame.y)
-                && close(size.width, frame.width)
-                && close(size.height, frame.height)
+            let whole = pixels::whole(m);
+            close(whole.x, frame.x)
+                && close(whole.y, frame.y)
+                && close(whole.width, frame.width)
+                && close(whole.height, frame.height)
         })
     })
 }
@@ -562,9 +545,8 @@ fn show_overlays(
         };
         // Another app's window over it is over the game there: it steps
         // aside, as if it were part of the picture.
-        let covered = || {
-            dock::logical_frame(&window).is_some_and(|f| seen.above.iter().any(|a| a.overlaps(&f)))
-        };
+        let covered =
+            || pixels::of(&window).is_some_and(|f| seen.above.iter().any(|a| a.overlaps(&f)));
         let up = (game.is_some() || arranging)
             && seen.toggle.shows(overlay.show, arranging)
             && (arranging || !covered());
@@ -631,7 +613,8 @@ fn hover_overlays(app: &AppHandle, seen: &mut Seen, overlays: &[(String, Overlay
         return;
     };
     let primary = app.primary_monitor().ok().flatten();
-    let cursor = in_points(cursor, primary.map_or(1.0, |m| m.scale_factor()));
+    let scale = pixels::or(primary.map_or(1.0, |m| m.scale_factor()));
+    let cursor = in_points(cursor, scale);
     if seen.cursor != Some(cursor) {
         seen.cursor = Some(cursor);
         seen.moved = Some(Instant::now());
@@ -645,7 +628,7 @@ fn hover_overlays(app: &AppHandle, seen: &mut Seen, overlays: &[(String, Overlay
         };
         let on = moving
             && seen.up.get(label) == Some(&true)
-            && dock::logical_frame(&window).is_some_and(|f| inside(&f, cursor));
+            && pixels::of(&window).is_some_and(|f| f.contains(cursor.x, cursor.y));
         if seen.hovered.get(label) == Some(&on) {
             continue;
         }
@@ -665,15 +648,10 @@ fn hover_overlays(app: &AppHandle, seen: &mut Seen, overlays: &[(String, Overlay
 /// The cursor in points, as windows' frames are. On the Mac the app reads
 /// it in pixels at the primary monitor's scale, wherever it is, where a
 /// window's pixels are at its own monitor's: on a second monitor of
-/// another scale the two never lined up.
-fn in_points(cursor: PhysicalPosition<f64>, primary_scale: f64) -> LogicalPosition<f64> {
-    cursor.to_logical(primary_scale)
-}
-
-/// Whether `frame` covers `cursor`, both in points.
-fn inside(frame: &Frame, cursor: LogicalPosition<f64>) -> bool {
-    (frame.x..frame.x + frame.width).contains(&cursor.x)
-        && (frame.y..frame.y + frame.height).contains(&cursor.y)
+/// another scale the two never lined up. Windows reads both in real
+/// pixels, measured at the game's monitor's.
+fn in_points(cursor: PhysicalPosition<f64>, scale: f64) -> LogicalPosition<f64> {
+    cursor.to_logical(scale)
 }
 
 #[cfg(test)]
@@ -691,11 +669,9 @@ mod tests {
             height: 280.0,
         };
         let cursor = in_points(PhysicalPosition::new(4200.0, 400.0), 2.0);
-        assert!(inside(&overlay, cursor));
-        assert!(!inside(
-            &overlay,
-            in_points(PhysicalPosition::new(3900.0, 400.0), 2.0)
-        ));
+        assert!(overlay.contains(cursor.x, cursor.y));
+        let cursor = in_points(PhysicalPosition::new(3900.0, 400.0), 2.0);
+        assert!(!overlay.contains(cursor.x, cursor.y));
     }
 
     const GAME: Frame = Frame {

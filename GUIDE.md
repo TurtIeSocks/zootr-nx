@@ -155,11 +155,13 @@ The builds aren't signed yet, so macOS and Windows warn the first time:
 ### Overlays
 
 The map, minimap, items and dev panel can lie on the game's window. Open them
-from Overlays (in the menu bar on macOS, at the top of the app on Linux), then
+from Overlays (in the menu bar on macOS, elsewhere at the top of the app), then
 right-click the window and pick Overlay on the game. Arrange overlays unlocks
 them to be moved and sized.
 
-- macOS and Linux only for now.
+- On Windows, overlays haven't been tried with the real game yet: please report
+  what goes wrong. Run the game windowed or Borderless, since nothing can show
+  over exclusive fullscreen.
 - On Linux the game has to run on X11, which Play sets up. A game you started
   yourself on Wayland can't be found.
 - On the Steam Deck, arrange them in desktop mode. Game mode shows them in the

@@ -16,6 +16,7 @@ pub(crate) mod menu;
 mod overlay;
 mod pad;
 mod panel;
+mod pixels;
 mod watch;
 
 use serde::{Deserialize, Serialize};
@@ -202,6 +203,8 @@ fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     // Part of the game rather than an app of its own, so a desktop doesn't
     // announce it as it shows either.
     config.skip_taskbar |= floats;
+    // On Windows a shadow brings a border with it, inside the window's size.
+    config.shadow &= !floats || !cfg!(windows);
     // An overlay's page may be see-through, and a panel never changes
     // shape after it's built, so every floating one can be.
     config.transparent |= floats;

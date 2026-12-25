@@ -50,15 +50,7 @@ pub fn pids(target: &Target) -> Result<Vec<i32>> {
     let Some(socket) = &target.bridge else {
         return Ok(Vec::new());
     };
-    let mut pids: Vec<u32> = listener(socket).into_iter().collect();
-    let mut next = 0;
-    while let Some(&pid) = pids.get(next) {
-        pids.extend(children(pid));
-        next += 1;
-    }
-    Ok((pids.into_iter())
-        .filter_map(|pid| i32::try_from(pid).ok())
-        .collect())
+    Ok(super::family(listener(socket), children))
 }
 
 /// The processes `pid` started that still run, none once it's gone. Linux
@@ -95,11 +87,8 @@ pub fn refused(target: Option<&Target>) -> Option<String> {
         return Some("Needs an X11 display, and this desktop has none".into());
     }
     let target = target?;
-    if target.bridge.is_none() {
-        return Some(format!(
-            "{} has no bridge, so its window can't be found",
-            target.name
-        ));
+    if let Some(why) = super::unbridged(target) {
+        return Some(why);
     }
     let pids = pids(target).ok()?;
     let hidden = !pids.is_empty() && on(|d| Ok(d.of(&pids)?.is_empty())).unwrap_or(false);

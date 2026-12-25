@@ -1,7 +1,7 @@
 //! Where the running game's window sits on screen, for the app's windows
 //! that dock beside it or lie on it. The game is found by its process, and
-//! its window through the system's window list: the Mac's, or X11's on
-//! Linux. Elsewhere it's [`Unsupported`](crate::live::Unsupported).
+//! its window through the system's window list: the Mac's, Windows' or, on
+//! Linux, X11's. Elsewhere it's [`Unsupported`](crate::live::Unsupported).
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -13,6 +13,8 @@ mod gamescope;
 mod linux;
 #[cfg(target_os = "macos")]
 mod mac;
+#[cfg(windows)]
+mod windows;
 
 #[cfg(target_os = "linux")]
 pub use gamescope::overlay_display;
@@ -22,6 +24,10 @@ use linux as imp;
 pub use linux::{belong, focus};
 #[cfg(target_os = "macos")]
 use mac as imp;
+#[cfg(windows)]
+use windows as imp;
+#[cfg(windows)]
+pub use windows::{focus, focused, over};
 
 /// A window's frame in the desktop's coordinates: from the top left of the
 /// main screen, in points on the Mac (what the app's windows are placed in,
@@ -64,8 +70,8 @@ pub fn frame(target: &Target) -> Result<Option<Frame>> {
 /// A window of the game's.
 #[derive(Clone, Copy, Debug)]
 pub struct Window {
-    /// The system's number for it: what `screencapture -l` takes, or its
-    /// X11 id.
+    /// The system's number for it: what `screencapture -l` takes, its X11
+    /// id, or its handle on Windows, which is no wider than this.
     pub id: u32,
     /// With its title bar on the Mac, and without it elsewhere, where it's
     /// the game's picture.
@@ -106,6 +112,15 @@ impl Frame {
             && other.y < self.y + self.height
     }
 
+    /// Whether the point is on it.
+    pub fn contains(&self, x: f64, y: f64) -> bool {
+        (self.x..self.x + self.width).contains(&x) && (self.y..self.y + self.height).contains(&y)
+    }
+
+    pub fn middle(&self) -> (f64, f64) {
+        (self.x + self.width / 2.0, self.y + self.height / 2.0)
+    }
+
     /// This frame in logical pixels, on a display that draws each as
     /// `scale` of its own.
     pub fn shrunk(&self, scale: f64) -> Frame {
@@ -117,18 +132,19 @@ impl Frame {
         }
     }
 
-    #[cfg(any(target_os = "macos", target_os = "linux", test))]
     fn area(&self) -> f64 {
         self.width * self.height
     }
 }
 
 /// A normal-layer window on screen, as the system lists them.
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", windows, test))]
 #[derive(Clone, Copy)]
 struct Listed {
     pid: i32,
     window: Window,
+    /// The window with its title bar and borders ([`OnScreen::outer`]).
+    outer: Frame,
 }
 
 /// The game's window among `listed` (front to back): the largest of `pids`'
@@ -136,27 +152,54 @@ struct Listed {
 /// the menu bar, in front of the picture. Then what's in front of it,
 /// the strip too once it slides down over the picture: hidden, it waits
 /// above the screen, see-through.
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", windows, test))]
 fn find(listed: Vec<Listed>, pids: &[i32]) -> Option<OnScreen> {
     let (at, game) = listed
         .iter()
         .enumerate()
         .filter(|(_, l)| pids.contains(&l.pid))
         .max_by(|(_, a), (_, b)| (a.window.frame.area()).total_cmp(&b.window.frame.area()))
-        .map(|(at, l)| (at, l.window))?;
+        .map(|(at, l)| (at, *l))?;
     let above = listed[..at]
         .iter()
-        .filter(|l| l.window.frame.overlaps(&game.frame))
-        .map(|l| l.window.frame)
+        .filter(|l| l.outer.overlaps(&game.window.frame))
+        .map(|l| l.outer)
         .collect();
     Some(OnScreen {
-        game,
-        outer: game.frame,
+        game: game.window,
+        outer: game.outer,
         above,
     })
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+/// Process `first` and every one started from it, each found by its
+/// parent's `children`: a launcher may listen for the game it runs.
+#[cfg(any(target_os = "linux", windows))]
+fn family(first: Option<u32>, children: impl Fn(u32) -> Vec<u32>) -> Vec<i32> {
+    let mut pids: Vec<u32> = first.into_iter().collect();
+    let mut next = 0;
+    while let Some(&pid) = pids.get(next) {
+        pids.extend(children(pid));
+        next += 1;
+    }
+    (pids.into_iter())
+        .filter_map(|pid| i32::try_from(pid).ok())
+        .collect()
+}
+
+/// Why `target`'s game can't be found by its bridge: it has none.
+#[cfg(any(target_os = "linux", windows))]
+fn unbridged(target: &Target) -> Option<String> {
+    let none = target.bridge.is_none();
+    none.then(|| {
+        format!(
+            "{} has no bridge, so its window can't be found",
+            target.name
+        )
+    })
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 mod imp {
     use anyhow::Result;
     use zootr_services::config::Target;
@@ -193,6 +236,15 @@ mod tests {
         assert_eq!(pixels.shrunk(1.0), pixels);
     }
 
+    /// A window with no title bar or borders.
+    fn listed(pid: i32, window: Window) -> Listed {
+        Listed {
+            pid,
+            window,
+            outer: window.frame,
+        }
+    }
+
     #[test]
     fn the_picture_is_the_largest_window_and_its_strip_covers_it_once_shown() {
         // As a fullscreen game lists them, its strip above the screen.
@@ -205,7 +257,7 @@ mod tests {
                 height,
             },
         };
-        let game = |window| Listed { pid: 7, window };
+        let game = |window| listed(7, window);
         let hidden = game(window(1, -32.0, 32.0));
         let picture = game(window(2, 0.0, 1440.0));
         let found = find(vec![hidden, picture], &[7]).unwrap();
@@ -237,27 +289,16 @@ mod tests {
                 height: 720.0,
             },
         };
-        let listed = vec![
-            Listed {
-                pid: 3,
-                window: at(10, 1000.0, 600.0),
-            },
-            Listed {
-                pid: 3,
-                window: at(11, 2000.0, 0.0),
-            },
-            Listed {
-                pid: 7,
-                window: game,
-            },
-            Listed {
-                pid: 4,
-                window: at(12, 100.0, 100.0),
-            },
+        let windows = vec![
+            listed(3, at(10, 1000.0, 600.0)),
+            listed(3, at(11, 2000.0, 0.0)),
+            listed(7, game),
+            listed(4, at(12, 100.0, 100.0)),
         ];
-        let found = find(listed, &[7]).unwrap();
+        let found = find(windows, &[7]).unwrap();
         // Off to the side, or behind it, doesn't count.
         assert_eq!(found.above, vec![at(10, 1000.0, 600.0).frame]);
+        assert_eq!(found.outer, game.frame);
     }
 
     #[cfg(target_os = "macos")]

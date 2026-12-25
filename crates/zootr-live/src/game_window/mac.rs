@@ -46,12 +46,14 @@ pub fn on_screen(pids: &[i32]) -> Result<Option<OnScreen>> {
             number(w, unsafe { kCGWindowLayer }) == Some(0) && alpha(w).is_none_or(|a| a > 0.0)
         })
         .filter_map(|w| {
+            let frame = bounds(&w)?;
             Some(Listed {
                 pid: number(&w, unsafe { kCGWindowOwnerPID })?,
                 window: Window {
                     id: u32::try_from(number(&w, unsafe { kCGWindowNumber })?).ok()?,
-                    frame: bounds(&w)?,
+                    frame,
                 },
+                outer: frame,
             })
         })
         .collect();

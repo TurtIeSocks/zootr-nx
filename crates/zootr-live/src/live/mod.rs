@@ -490,7 +490,7 @@ mod lookup;
 mod mach;
 pub(crate) mod peer;
 #[cfg(windows)]
-mod pipe;
+pub(crate) mod pipe;
 mod poll;
 pub mod search;
 mod setting;

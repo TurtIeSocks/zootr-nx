@@ -11,10 +11,9 @@ use std::sync::Mutex;
 use gtk::prelude::*;
 use tauri::{AppHandle, WebviewWindow};
 use zootr_live::game_window;
-use zootr_services::config::Config;
 
-use super::on_main;
 use super::stage::{self, staged};
+use super::{game, on_main};
 
 /// The game's window each pop out was last put over, by label.
 static OVER: Mutex<Option<HashMap<String, Option<u32>>>> = Mutex::new(None);
@@ -99,13 +98,6 @@ pub(in crate::pop_out) fn typing(window: &WebviewWindow, typing: bool) -> tauri:
         Some(to) => Ok(game_window::focus(to)?),
         None => Ok(()),
     }
-}
-
-/// The game's window now, if there is one.
-fn game() -> Option<u32> {
-    let target = Config::load().ok()?.target().ok()?;
-    let pids = game_window::pids(&target).ok()?;
-    Some(game_window::main_window(&pids).ok()??.id)
 }
 
 /// `window`'s X11 id, known to the display once this returns. On the main
