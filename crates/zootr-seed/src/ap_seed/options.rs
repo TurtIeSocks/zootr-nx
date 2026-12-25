@@ -121,6 +121,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::ButterflyFairies,
     Setting::Fairies,
     Setting::LooseItems,
+    Setting::MergeAges,
     Setting::ShuffleMasks,
     Setting::IceTraps,
     Setting::IceTrapNames,
@@ -287,7 +288,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
             "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
         ),
     ),
-    (Setting::MergeAges, Later(MERGED)),
     (Setting::EnemyOdds, Later(ENEMY_SHUFFLE)),
     (Setting::WinCondition, Later(TRIFORCE_HUNT)),
     (Setting::TriforcePieces, Later(TRIFORCE_HUNT)),
@@ -362,8 +362,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
 
 /// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
-/// Merged checks: the world's data knows each check by one setting alone.
-const MERGED: &str = "merged checks";
 /// A gate's Custom goal: AP's fill needs its rule in the world, and free
 /// text isn't a choice.
 const CUSTOM_GOALS: &str = "custom goals";

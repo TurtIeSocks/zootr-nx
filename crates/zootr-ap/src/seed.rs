@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::deal::{Dealt, base, parts};
 use super::when::{Domain, Variant};
-use super::{JOINT, exposed, offered, rolls, split_at, world_reads};
+use super::{JOINT, MERGED, exposed, offered, rolls, split_at, world_reads};
 use zootr_content::ice_traps;
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::ItemName;
@@ -381,7 +381,8 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
 /// The seeds the export is built from, beside the base: each option's
 /// other values alone, and each [`JOINT`] group's combinations whole. A
 /// setting that `requires` another is varied with that one on, from the
-/// seed with it on.
+/// seed with it on, and so is Merge Child and Adult Checks with each of
+/// [`MERGED`].
 pub(super) fn variants() -> Result<Vec<Variant>> {
     let domains = domains()?;
     let base = base();
@@ -441,6 +442,17 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
             };
             out.push(Variant { overlay, key, from });
         }
+    }
+    for &kind in MERGED {
+        let alone = Settings::from([(Id::from(kind), Value::Bool(true))]);
+        let from = (out.iter().position(|v| v.overlay == alone))
+            .with_context(|| format!("no seed with {kind} alone"))?;
+        let overlay = alone.with(Setting::MergeAges, true);
+        out.push(Variant {
+            key: overlay.clone(),
+            overlay,
+            from: Some(from),
+        });
     }
     Ok(out)
 }

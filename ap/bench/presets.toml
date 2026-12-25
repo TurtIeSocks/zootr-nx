@@ -170,6 +170,7 @@ hives = true
 butterfly-fairies = true
 fairies = true
 loose-items = true
+merge-ages = true
 shuffle-masks = true
 ice-traps = "mayhem"
 ice-trap-names = "similar"

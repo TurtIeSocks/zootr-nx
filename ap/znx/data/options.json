@@ -1445,6 +1445,13 @@
   },
   {
     "default": false,
+    "description": "A pot, rock, sign and the like that stands in the same spot for child and adult Link is one check, not two. Either age can get it, and then it's done for both. Off, each age's is a check of its own",
+    "id": "merge-ages",
+    "kind": "toggle",
+    "label": "Merge Child and Adult Checks"
+  },
+  {
+    "default": false,
     "description": "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop is sold out, its keeper gone. Off, the shop lends them in order, as in the game",
     "id": "shuffle-masks",
     "joint": 3,

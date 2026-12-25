@@ -92,6 +92,23 @@ pub const JOINT: &[&[Setting]] = &[
     &[Setting::DungeonRewards, Setting::LinksPocket],
 ];
 
+/// The options that deal a check Merge Child and Adult Checks folds. Alone
+/// it changes nothing, so the export varies it from each one's seed too.
+pub const MERGED: &[Setting] = &[
+    Setting::Pots,
+    Setting::Crates,
+    Setting::Rocks,
+    Setting::Grass,
+    Setting::Bushes,
+    Setting::Trees,
+    Setting::Hives,
+    Setting::ButterflyFairies,
+    Setting::Fairies,
+    Setting::LooseItems,
+    Setting::Signs,
+    Setting::Fishsanity,
+];
+
 /// This crate's folder in the repo. Cargo's run-time `CARGO_MANIFEST_DIR`
 /// comes first: CI's test binary can be another job's build, whose baked-in
 /// checkout is gone.
