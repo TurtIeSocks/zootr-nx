@@ -178,6 +178,8 @@ fn parse(files: &[(&str, &str)]) -> Result<Names> {
 
 #[cfg(test)]
 mod tests {
+    use zootr_game::known::AreaName;
+
     use super::*;
 
     /// A `[[check]]` naming `hash`.
@@ -261,5 +263,39 @@ mod tests {
             .collect();
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
         assert!(names.names.len() > 1500, "{}", names.names.len());
+    }
+
+    /// No name outlives its check, and each starts with its area's prefix.
+    #[test]
+    fn every_name_is_a_check_s_and_says_its_area() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let area = |map: &AreaName| zootr_ids::areas::area(map).unwrap();
+        let checks = crate::holders::roster::every(&romfs).unwrap();
+        let mut areas: BTreeMap<u64, &str> =
+            checks.iter().map(|c| (c.hash, area(&c.area))).collect();
+        for (map, _, spot) in crate::holders::silver::spots(&romfs).unwrap() {
+            areas.insert(spot, area(&crate::entrances::shared_area(map)));
+        }
+        let mut wrong = Vec::new();
+        for (hash, name) in all() {
+            // Link's Pocket is in no area, so its name has no prefix.
+            if *hash == oot_api::Check::LinksPocket.hash() {
+                continue;
+            }
+            let Some(area) = areas.get(hash) else {
+                wrong.push(format!("{hash} ({name}) isn't a check"));
+                continue;
+            };
+            let prefixes = prefixes(area).unwrap();
+            if !prefixes.iter().any(|p| name.starts_with(&format!("{p} "))) {
+                wrong.push(format!(
+                    "{name} doesn't start with {}",
+                    prefixes.join(" or ")
+                ));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 }

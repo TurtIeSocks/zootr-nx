@@ -24,7 +24,7 @@ use zootr_logic::{check_names, keys};
 use zootr_seed::boss_rewards;
 use zootr_seed::generate::{Bench, Extras, Spot, bench};
 
-use crate::written::Shared;
+use crate::written::{Shared, every};
 
 /// Seed 7 of the Randomizer favorite with `over` laid over it.
 fn seed(romfs: &Romfs, over: Settings, extras: &Extras) -> Bench {
@@ -264,4 +264,16 @@ fn a_seed_with_no_logic_leaves_filler_at_the_excluded_checks() {
     for spot in excluded {
         assert!(!needed.contains(&*spot.item), "{spot:?}");
     }
+}
+
+/// One without a name of its own goes by its place and its holder, which
+/// moves with them, and a YAML that names it breaks.
+#[test]
+fn every_check_dealt_has_a_name_of_its_own() {
+    let Some(made) = every() else {
+        return;
+    };
+    let unnamed = |s: &&Spot| check_names::of(s.hash).is_none();
+    let unnamed: Vec<&Spot> = made.report.spots.iter().filter(unnamed).collect();
+    assert!(unnamed.is_empty(), "{unnamed:#?}");
 }
