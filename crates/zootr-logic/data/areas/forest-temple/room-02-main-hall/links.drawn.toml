@@ -20,6 +20,9 @@ to = 12
 needs = "song-of-time"
 via = "walk"
 why = "walk, 1 edges; Song Of Time Block A 01 18213160908111148771: song-of-time"
+evidence = [
+    "playtest 2026-12-25 (the Forest route run, a slot): the Song of Time played before the blue block in the main hall's north-west corner took it away, and the door behind it opened onto the west courtyard, all on foot",
+]
 guess = true
 
 [[link]]

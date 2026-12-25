@@ -6,6 +6,9 @@ to = 2
 needs = "song-of-time"
 via = "walk"
 why = "walk, 1 edges; Song Of Time Block A 01 18213160908111148771: song-of-time"
+evidence = [
+    "playtest 2026-12-25 (the Forest route run, a slot): the Song of Time played before the blue block in the main hall's north-west corner took it away, and the door behind it opened onto the west courtyard, all on foot",
+]
 guess = true
 
 [[link]]
@@ -17,6 +20,7 @@ evidence = [
     "guides: IGN 83-85, Game8 143-153, Zelda Dungeon 113-114, Nintendo Life 55-57, Polygon 37-41, ootguide 21 (raw/<guide>/forest-temple.md)",
     "guides (raw/ign/forest-temple.md:83-85): clear the Skullwalltulas off the vines with the Hookshot, climb to the first balcony, then Hookshot to the target on the balcony to the north, where a switch lowers the well's water",
     "game data: three Enemy Skullwalltula in the temple, on these vines",
+    "playtest 2026-12-25 (the Forest route run, a slot): from the first balcony (-12.0, 113.9, -41.5) the Hookshot pulled Link to the target on the drain ledge; from the courtyard's floor the target is 21 m off, past the hook's 11.4. The Skullwalltulas were hooked off the vines first. The climb up the vines to the balcony wasn't made: Link was set down on it",
 ]
 guess = true
 
@@ -62,11 +66,13 @@ guess = true
 [[link]]
 from = "b"
 to = 15
-needs = "flag:#eb6e7c9e"
-via = "walk"
-why = "with the well drained, Link lands in shallow water and runs along the passage to the key chest's end"
+needs = "flag:#eb6e7c9e and swim"
+via = "swim"
+why = "with the well drained, Link lands in the water left in the passage and swims along it to the key chest's end"
 evidence = [
     "guides: IGN 87, Game8 153-157, Zelda Dungeon 115, Nintendo Life 59, Polygon 41, ootguide 21 (raw/<guide>/forest-temple.md)",
+    "playtest 2026-12-25 (the Forest route run, a slot): with the well drained Link dropped in from the west courtyard and swam: at -34.2, 86.2, -42.7 on the way, and again where he was set down at -27.4 and at -10.0 along the passage. He walked out at the chest's end, opened the chest and climbed the ladder into the east courtyard",
+    "game data: a second water plane (2857136014876768159, at 87.6) stands in the passage once the first is gone, over a floor at 85.6; the chest, the pots and the ladder's foot stand at 88.0, above it",
 ]
 guess = true
 
@@ -117,5 +123,6 @@ via = "hookshot"
 why = "from the small ledge that wraps round the south door, the Hookshot reaches the Gold Skulltula on the wall past it"
 evidence = [
     "guides (raw/ign/forest-temple.md:217): a small ledge wraps round the side of the south door, and the Gold Skulltula on the wall past it is in the Hookshot's reach from there",
+    "playtest 2026-12-25 (the Forest route run, a slot): from the small ledge at -38.3, 106.1, -13.5 the plain Hookshot killed the Gold Skulltula and brought its token; from -42.1, 106.1, -13.9 the corner's wall was in the way",
 ]
 guess = true
