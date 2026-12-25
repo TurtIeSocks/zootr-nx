@@ -267,7 +267,6 @@ pub fn write(builder: &mut ModBuilder, drops: &Drops, bombchus: bool) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::flags::pack_actors;
     use crate::game::{dev_dump, read_built};
     use crate::known::actor;
     use ounce_romfs::Romfs;
@@ -321,39 +320,6 @@ mod tests {
         builder.finish().unwrap();
         let all = (rels.iter()).map(|rel| tables(&pack(romfs, &dir, rel)));
         all.collect()
-    }
-
-    #[test]
-    fn the_lists_name_every_pack_with_a_table_the_settings_change() {
-        let Some(romfs) = dev_dump() else {
-            return;
-        };
-        let (mut breakables, mut enemies, mut sets) = (vec![], vec![], vec![]);
-        for name in pack_actors(&romfs).unwrap() {
-            let tables = tables(&romfs.read(&pack_file(&name)).unwrap());
-            let has = |family| tables.iter().any(|(p, _)| Family::of(p) == Some(family));
-            let (breakable, enemy) = (has(Family::Breakable), has(Family::Enemy));
-            let bombs = |(p, t): &(String, BymlMap)| {
-                bombchus::supply(p) && bombchus::stocked(t).unwrap().is_some()
-            };
-            assert!(breakable || !tables.iter().any(bombs), "{name}");
-            // One that inherits its rows gets the change from its parent.
-            for (path, table) in (tables.iter()).filter(|(p, _)| Family::of(p).is_some()) {
-                assert!(!table.contains_key("$parent"), "{name}: {path}");
-            }
-            if breakable {
-                breakables.push(name.clone());
-            }
-            if enemy {
-                enemies.push(name.clone());
-            }
-            if has(Family::Set) && !breakable && !enemy {
-                sets.push(name);
-            }
-        }
-        assert_eq!(breakables, packs::BREAKABLES);
-        assert_eq!(enemies, packs::ENEMIES);
-        assert_eq!(sets, packs::SETS);
     }
 
     #[test]

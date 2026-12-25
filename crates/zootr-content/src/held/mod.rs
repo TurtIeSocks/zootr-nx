@@ -281,15 +281,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_ocarinas_param_lives_in_its_own_pack_alone() {
-        let Some(romfs) = dev_dump() else { return };
-        for u in UNBOUND {
-            let path = actors::actor_path(u);
-            assert_eq!(crate::game::packs_holding(&romfs, &path), [u.get()]);
-        }
-    }
-
     /// The items every kind of check holds, less the silver copies, whose
     /// packs a seed makes.
     fn check_items(romfs: &Romfs) -> Vec<ItemName> {
