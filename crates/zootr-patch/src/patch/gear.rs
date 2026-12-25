@@ -64,6 +64,11 @@ pub(super) const fn sites(b: &Build) -> [(u32, u32); 12] {
     ]
 }
 
+/// Where the gear creations' slot goes on to: the actor creator.
+pub(super) const fn creator(b: &Build) -> [u32; 1] {
+    [b.funcs.make_actor]
+}
+
 /// Checks each gear site in `main` holds the word the patch replaces,
 /// for build `b`: the calls go where the table says, the load, the `cbz`
 /// and the `ccmp` are the words the hook entries stand in for.

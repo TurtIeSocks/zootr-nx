@@ -164,7 +164,8 @@ pub const fn list(b: &Build) -> u32 {
 /// word its `bl` took the place of and a `ret`, a leaf hook's the word its
 /// `b` took the place of and a `b` past it. Then the system tick's two stubs, `GetSystemTick` and its
 /// frequency. Then the Randomizer tab's five: back into the preset map,
-/// its sound pick and the − header build.
+/// its sound pick and the − header build. Then the actor creator, which the
+/// gear creations go on to.
 /// One word past the last entry.
 pub const SLOTS: u32 = entry::GEAR_HANDS + 4;
 

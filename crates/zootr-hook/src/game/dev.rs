@@ -182,7 +182,7 @@ pub(super) unsafe fn set_bool(
     id: Saved<Bool>,
     value: bool,
 ) {
-    unsafe { o.set_bool.of(main)(gd, value as u32, id.id()) }
+    super::returned(unsafe { o.set_bool.of(main)(gd, value as u32, id.id()) })
 }
 
 /// Make Link `child` or adult. Adult also marks the Temple of Time scene he

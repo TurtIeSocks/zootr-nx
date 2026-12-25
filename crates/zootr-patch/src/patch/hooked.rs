@@ -35,7 +35,8 @@ impl Hook {
     /// entry hook's `pacibsp`, to each wrapped function, then each body
     /// hook's word and `ret`, then each leaf hook's word and a `b` past it,
     /// then a `b` to each controller read's stub,
-    /// to the system tick's, and back into the Randomizer tab's code.
+    /// to the system tick's, back into the Randomizer tab's code, and to
+    /// the actor creator.
     pub(super) fn slots(&self) -> impl Iterator<Item = Slot> + use<> {
         let b = &self.build;
         let to = (hooks(b).into_iter())
@@ -47,6 +48,7 @@ impl Hook {
         let stubs = (npad_stubs(b).into_iter())
             .chain(tick_stubs(b))
             .chain(znx::resumes(b))
+            .chain(gear::creator(b))
             .map(Slot::To);
         to.chain(run).chain(then).chain(stubs)
     }
@@ -110,7 +112,8 @@ mod tests {
             let wrapped = wraps(b, h.release).map(|w| w.function);
             let stubs = (npad_stubs(b).into_iter())
                 .chain(tick_stubs(b))
-                .chain(znx::resumes(b));
+                .chain(znx::resumes(b))
+                .chain(gear::creator(b));
             let mut slots: Vec<_> = resumes.chain(wrapped).map(Slot::To).collect();
             slots.extend(bodies(b, h.release).map(|body| Slot::Run(body.word)));
             slots.extend(leaves(b).map(|l| Slot::Then(l.word, l.function + 4)));
@@ -162,6 +165,29 @@ mod tests {
                 assert!(words.all(|w| w != "x30" && w != "w30"), "{text}");
             }
         }
+    }
+
+    /// `br` and its signed forms: a jump to an address in a register.
+    fn jumps_to_a_register(word: u32) -> bool {
+        word & 0xfeff_f000 == 0xd61f_0000
+    }
+
+    /// A build that translates the game's code ahead of time follows a `b`
+    /// to the function it names, but can't tell where a `br` goes, and may
+    /// hand the caller back other x19 to x28 than it had. So the hook goes
+    /// on to a game function through a slot, never a register.
+    #[test]
+    fn the_hook_never_jumps_to_an_address_in_a_register() {
+        let jumps: Vec<_> = (Hook::all().iter())
+            .flat_map(|h| h.linked.rooms.iter().map(move |r| (h.release.name(), r)))
+            .flat_map(|(release, r)| {
+                let words = r.bytes[..r.code].as_chunks::<4>().0.iter();
+                (words.map(|&w| u32::from_le_bytes(w)).enumerate())
+                    .filter(|&(_, w)| jumps_to_a_register(w))
+                    .map(move |(i, w)| format!("{release} {}+{:#x} {}", r.room, i * 4, assembly(w)))
+            })
+            .collect();
+        assert!(jumps.is_empty(), "{jumps:#?}");
     }
 
     /// The hook words of the build that translates the game's code ahead

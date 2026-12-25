@@ -20,7 +20,7 @@ use crate::saved::Saved;
 pub unsafe extern "C" fn fish_size(fish: *const At<Component>) -> i32 {
     unsafe {
         land(*fish);
-        OFFSETS.funcs.fish_size.of(main())(fish)
+        super::returned(OFFSETS.funcs.fish_size.of(main())(fish))
     }
 }
 

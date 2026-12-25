@@ -145,8 +145,8 @@ fn reads(b: &Build, callee: u32) -> Reads {
         // The drop reader: Ghidra sees two and no result, the hook
         // forwards four and a word.
         c if c == f.reader => Reads(4, 0, 64),
-        // The child test: (link) -> a ushort.
-        c if c == f.childhood.at() => Reads(1, 0, 16),
+        // The child test: (link) -> a bool, which it cuts to bit 0 itself.
+        c if c == f.childhood.at() => Reads(1, 0, 1),
         // The speed setter: (state, dir) and the speed in s0.
         c if c == f.run_setter.at() => Reads(2, 1, 0),
         // The pouch count: (manager, name, two flags) -> an int.
