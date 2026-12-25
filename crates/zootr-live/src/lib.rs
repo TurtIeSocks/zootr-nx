@@ -22,4 +22,5 @@ pub mod play;
 pub mod recorder;
 pub mod sweep;
 pub mod target;
+mod time;
 pub mod timeline;

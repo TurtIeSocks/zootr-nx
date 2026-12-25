@@ -676,7 +676,6 @@ pub fn name(p: &Planned) -> String {
 mod tests {
     use super::*;
     use zootr_game::known::{actor, item, map};
-    use zootr_ids::settings::{DungeonKeys, Setting};
 
     /// The sweep installs like every seed: a game that builds the patch
     /// in gets the same code-only exefs patch from two seeds as far apart
@@ -692,44 +691,6 @@ mod tests {
         assert_eq!(last_round(Some(&place), 2, 5), 5);
         assert_eq!(last_round(Some(&place), 2, 1), 3, "another count");
         assert_eq!(last_round(None, 2, 5), 7);
-    }
-
-    #[test]
-    fn every_sweep_seed_leaves_one_exefs_patch() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let _turn = zootr_services::install::INSTALLS.lock().unwrap();
-        let dir = scratch::dir("zootr-sweep-patch");
-        let target = Target {
-            name: "FakeNative".into(),
-            app: dir.join("nothing runs this"),
-            mod_dir: dir.join("mod"),
-            rebuild: Some(zootr_services::config::Rebuild::default()),
-            ..Default::default()
-        };
-        let (_, mut wide) = mix(pinned("everything").unwrap());
-        wide.set(Setting::Chests, true);
-        wide.set(Setting::Keys, DungeonKeys::Singles);
-        let places = dev::places(&romfs).unwrap();
-        let h = zootr_patch::patch::Hook::of(Release::of(romfs.root()));
-        let code = h.pchtxt(&h.code_patches().unwrap());
-        for (seed, settings) in [(1, Settings::new()), (2, wide)] {
-            pool(
-                &romfs,
-                &target,
-                seed,
-                (&settings, &Extras::default()),
-                &places,
-            )
-            .unwrap();
-            let exefs =
-                std::fs::read_to_string(zootr_patch::patch::exefs(&target.mod_dir)).unwrap();
-            assert!(
-                exefs == code,
-                "seed {seed}'s exefs patch isn't the code alone"
-            );
-        }
     }
 
     #[test]

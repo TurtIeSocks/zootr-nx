@@ -74,26 +74,20 @@ pub(super) fn noted(holder: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use oot_api::Check;
 
-    use super::super::tests::seed;
+    use super::super::tests::{chest, held, planned};
     use super::super::{Planner, Trigger};
     use super::*;
-    use zootr_game::known::map;
+    use zootr_game::known::{area, map};
 
     #[test]
     fn a_chest_in_the_well_is_planned_with_its_water_drained() {
-        let Some((_, _, planned)) = seed() else {
-            return;
-        };
         // The Well's Lower Blue Rupee 1, underwater until the lullaby.
-        let lower = planned
-            .iter()
-            .find(|p| p.spot.hash == Check::BotWB1UnderwaterRightChest);
-        let Some(Trigger::Open { first, .. }) = lower.map(|p| &p.trigger) else {
-            panic!("{lower:?}");
+        let lower = chest(Check::BotWB1UnderwaterRightChest, area::BOTTOM_OF_THE_WELL);
+        let Some([p]) = planned([lower]) else { return };
+        let Trigger::Open { first, .. } = &p.trigger else {
+            panic!("{:?}", p.trigger);
         };
         let drain = flow::BOTTOM_OF_THE_WELL_LEVEL_ROOM01_WATER_LEVEL_DOWN;
         assert_eq!(first.as_deref(), Some(drain.get()));
@@ -101,14 +95,11 @@ mod tests {
 
     #[test]
     fn the_field_note_chest_is_opened_by_a_child_with_its_note_read() {
-        let Some((_, _, planned)) = seed() else {
-            return;
-        };
-        let chest = planned
-            .iter()
-            .find(|p| p.spot.hash == Check::HFFairyNoteChest);
-        let Some(Trigger::Open { ready, map, .. }) = chest.map(|p| &p.trigger) else {
-            panic!("{chest:?}");
+        let holder = actor::OBJ_T_BOX_A_01_MEMO11;
+        let note = held(Check::HFFairyNoteChest, holder, area::HYRULE_FIELD);
+        let Some([p]) = planned([note]) else { return };
+        let Trigger::Open { ready, map, .. } = &p.trigger else {
+            panic!("{:?}", p.trigger);
         };
         assert_eq!(ready, &[flag::HAVE_READ_HRL_FIELD_NOTE11]);
         assert_eq!(map, map::HYRULE_FIELD_CHILD);
@@ -135,7 +126,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let mut planner = Planner::new(&romfs, BTreeSet::new());
+        let mut planner = Planner::new(&romfs);
         let (ready, ..) = planner
             .appear(Check::WaterTemple1FTorchesChest.hash())
             .unwrap();

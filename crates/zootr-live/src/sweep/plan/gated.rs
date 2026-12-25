@@ -117,42 +117,36 @@ fn deleted(effect: &Effect) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
-    use super::super::tests::seed;
-    use super::super::{Trigger, plan};
+    use super::super::Trigger;
+    use super::super::tests::{chest, held, planned};
     use super::*;
     use oot_api::{Check, SageOfSpirit, SageOfWater};
-    use zootr_game::known::{actor, flag, item};
+    use zootr_game::known::{actor, area, flag, item};
     use zootr_ids::steps;
 
     #[test]
     fn a_chest_that_rises_is_planned_with_the_flag_that_raises_it() {
-        let Some((_, _, planned)) = seed() else {
-            return;
-        };
         // Dodongo's Cavern's Red Rupee chest, risen once the Lizalfos fall:
         // they're beaten for real, and the flag is held back for a kill
-        // that doesn't take.
-        let dodongo = planned
-            .iter()
-            .find(|p| p.spot.hash == Check::DodongosCavern1FLowerLizalfosChest);
-        let Some(Trigger::Open {
-            ready, foes, latch, ..
-        }) = dodongo.map(|p| &p.trigger)
-        else {
-            panic!("{dodongo:?}");
+        // that doesn't take. And one of Mido's, which just sits there.
+        let Some(chests) = planned([
+            chest(
+                Check::DodongosCavern1FLowerLizalfosChest,
+                area::DODONGO_CAVERN,
+            ),
+            chest(Check::KFMidosTopLeftChest, area::KOKIRI_FOREST),
+        ]) else {
+            return;
         };
-        assert_eq!(latch, &[flag::GIMMICK_DEFEAT_ENEMY_OPEN_DODONGO_CAVE_01]);
-        assert!(ready.is_empty() && !foes.is_empty(), "{foes:?}");
-        let plain = planned.iter().filter_map(|p| match &p.trigger {
-            Trigger::Open { ready, .. } => Some(ready.is_empty()),
-            _ => None,
+        let [risen, plain] = chests.map(|p| match p.trigger {
+            Trigger::Open {
+                ready, foes, latch, ..
+            } => (ready, !foes.is_empty(), latch),
+            other => panic!("{other:?}"),
         });
-        assert!(
-            plain.filter(|&p| p).count() > 50,
-            "most chests just sit there"
-        );
+        let falls = flag::GIMMICK_DEFEAT_ENEMY_OPEN_DODONGO_CAVE_01.to_string();
+        assert_eq!(risen, (vec![], true, vec![falls]));
+        assert_eq!(plain, (vec![], false, vec![]));
     }
 
     #[test]
@@ -162,7 +156,7 @@ mod tests {
         };
         // The boss key chest's gate holds his talk's flag. His rescue takes
         // him out of the way.
-        let mut planner = Planner::new(&romfs, BTreeSet::new());
+        let mut planner = Planner::new(&romfs);
         let gate = [flag::NPC_GORON_010_DELETE.to_string()];
         let leaving = planner.leaving(&gate).unwrap();
         assert_eq!(leaving, [flag::NPC_GORON_010_ADULT_FIRE_TEMPLE_DELETE]);
@@ -173,7 +167,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let mut planner = Planner::new(&romfs, BTreeSet::new());
+        let mut planner = Planner::new(&romfs);
         let mut raised = |hash| planner.appear(hash).unwrap();
         // Read live from the quest system: past Step07_2 is Step08.
         let water = raised(Check::WaterTemple3FMorphaHeart.hash());
@@ -202,54 +196,40 @@ mod tests {
 
     #[test]
     fn holders_frozen_in_red_ice_melt_it_first() {
-        let Some((_, _, planned)) = seed() else {
+        // Two pots and the map chest of the Ice Cavern, and a chest of its
+        // no ice holds.
+        let pot = |check| held(check, actor::OBJ_POT_A_01, area::ICE_CAVERN);
+        let Some(holders) = planned([
+            pot(Check::IceCavernMapRoomPot4),
+            pot(Check::IceCavernEntrancePot),
+            chest(Check::IceCavernMapChest, area::ICE_CAVERN),
+            chest(Check::IceCavernIronBootsChest, area::ICE_CAVERN),
+        ]) else {
             return;
         };
-        let frozen: BTreeSet<u64> = (planned.iter())
-            .filter(|p| matches!(&p.trigger, Trigger::Open { wield: Some(w), .. } if w.item == item::BOTTLE_BLUE_FIRE))
-            .map(|p| p.spot.hash)
-            .collect();
-        // The Ice Cavern's two pots and its map chest.
-        let cavern = [
-            Check::IceCavernMapRoomPot4,
-            Check::IceCavernEntrancePot,
-            Check::IceCavernMapChest,
-        ]
-        .map(|p| p.hash());
-        assert!(cavern.iter().all(|h| frozen.contains(h)), "{frozen:?}");
-        assert!(frozen.len() < 10, "{frozen:?}");
+        let poured = holders.map(|p| match p.trigger {
+            Trigger::Open { wield, .. } => wield.map(|w| w.item),
+            other => panic!("{other:?}"),
+        });
+        let fire = Some(item::BOTTLE_BLUE_FIRE);
+        assert_eq!(poured, [fire, fire, fire, None]);
     }
 
     #[test]
     fn a_chest_whose_switch_a_pillar_pins_has_the_hammer_pound_it_first() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let chest = |hash| Spot {
-            hash,
-            area: zootr_game::known::area::GERUDO_TRAINING_GROUND.to_string(),
-            holder: actor::OBJ_T_BOX_A_01.to_string(),
-            ..Default::default()
-        };
         // The Spirit Trial's chest ringed by flames, and one an eye
         // switch opens.
-        let planned = plan(
-            &romfs,
-            &[
-                chest(Check::GerudoTrainingGroundHammerRoomSwitchChest.hash()),
-                chest(Check::GerudoTrainingGroundLobbyRightChest.hash()),
-            ],
-        );
-        let wields: Vec<_> = (planned.unwrap().into_iter())
-            .map(|p| match p.trigger {
-                Trigger::Open { wield, .. } => wield.map(|w| (w.item, w.on.map(f32::round))),
-                other => panic!("{other:?}"),
-            })
-            .collect();
-        let pillar = [52.0, 98.0, -86.0];
-        assert_eq!(
-            wields,
-            [Some((zootr_game::known::item::HAMMER, pillar)), None]
-        );
+        let ground = area::GERUDO_TRAINING_GROUND;
+        let Some(chests) = planned([
+            chest(Check::GerudoTrainingGroundHammerRoomSwitchChest, ground),
+            chest(Check::GerudoTrainingGroundLobbyRightChest, ground),
+        ]) else {
+            return;
+        };
+        let wields = chests.map(|p| match p.trigger {
+            Trigger::Open { wield, .. } => wield.map(|w| (w.item, w.on.map(f32::round))),
+            other => panic!("{other:?}"),
+        });
+        assert_eq!(wields, [Some((item::HAMMER, [52.0, 98.0, -86.0])), None]);
     }
 }

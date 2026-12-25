@@ -2,13 +2,14 @@
 //! to a yaw when the warp has one. A warp beside a thing or onto a point
 //! then watches him for the game throwing him back.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Result, bail};
 use ounce_formats::vec3::flat;
 
 use super::{Dev, Request, TICK};
 use crate::live::{self, Memory};
+use crate::time;
 
 /// How long a warp gets to hold, how long it's given before looking, and
 /// how near the spot Link must stand, measured flat.
@@ -42,17 +43,17 @@ impl<M: Memory> Dev<M> {
     /// [`Dev::warp`], turning him to `yaw` (0 facing `+z`) when there's one.
     /// The hook turns him over the frames after he lands.
     pub fn warp_facing(&self, at: [f32; 3], yaw: Option<f32>) -> Result<&'static str> {
-        let start = Instant::now();
+        let start = time::now();
         let mut before = None;
         loop {
             let tried = self.ask(&Request::Warp(at, yaw)).and_then(|done| {
-                std::thread::sleep(STAY);
+                time::sleep(STAY);
                 Ok((done, self.link()?))
             });
             match tried {
                 Ok((done, here)) if stayed(at, here, before) => return Ok(done),
-                Ok((_, here)) if start.elapsed() < HOLD => before = Some(here),
-                Err(e) if !live::is_final(&e) && start.elapsed() < HOLD => std::thread::sleep(TICK),
+                Ok((_, here)) if time::since(start) < HOLD => before = Some(here),
+                Err(e) if !live::is_final(&e) && time::since(start) < HOLD => time::sleep(TICK),
                 Ok((_, here)) => bail!("Link didn't stay at {at:?}, he stands at {here:?}"),
                 Err(e) => return Err(e),
             }
@@ -62,17 +63,17 @@ impl<M: Memory> Dev<M> {
     /// Watch Link a moment after a warp to `at` held: where he stands if
     /// the game throws him back off it, else `None`.
     pub fn thrown_back(&self, at: [f32; 3]) -> Result<Option<[f32; 3]>> {
-        let start = Instant::now();
+        let start = time::now();
         loop {
             let here = self.link()?;
             let in_water = || Ok(live::swim::swim(self.game(), self.main)?.in_water());
             if thrown(at, here, in_water)? {
                 return Ok(Some(here));
             }
-            if start.elapsed() >= WATCH {
+            if time::since(start) >= WATCH {
                 return Ok(None);
             }
-            std::thread::sleep(TICK);
+            time::sleep(TICK);
         }
     }
 }
@@ -98,6 +99,7 @@ fn stayed(at: [f32; 3], here: [f32; 3], before: Option<[f32; 3]>) -> bool {
 #[cfg(test)]
 mod tests {
     use std::mem::offset_of;
+    use std::time::Instant;
 
     use zootr_hook::{Mailbox, Outcome};
 

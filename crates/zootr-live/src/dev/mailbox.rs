@@ -3,13 +3,14 @@
 
 use std::fmt;
 use std::mem::offset_of;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, ensure};
 use zootr_hook::{Ask, GUARD, Mailbox, NAME, Notice, Outcome, Shared};
 
 use super::{Dev, Place};
 use crate::live::Memory;
+use crate::time;
 use zootr_game::checks::Swap;
 use zootr_game::known::{FlowName, scene};
 use zootr_ids::ammo;
@@ -151,7 +152,7 @@ impl<M: Memory> Dev<M> {
         let mut outcome = self.send(request)?;
         if outcome == Outcome::Soon {
             // The hook keeps teleports `GUARD` s apart: wait it out once.
-            std::thread::sleep(Duration::from_secs(GUARD));
+            time::sleep(Duration::from_secs(GUARD));
             outcome = self.send(request)?;
         }
         if let Some(refused) = refusal(outcome) {
@@ -238,7 +239,7 @@ impl<M: Memory> Dev<M> {
             .write(field(offset_of!(Mailbox, asked)), &asked.to_le_bytes())?;
         // `answered` and `outcome` sit side by side: one read for both.
         let (answered, outcome) = (offset_of!(Mailbox, answered), offset_of!(Mailbox, outcome));
-        let start = Instant::now();
+        let start = time::now();
         let wait = match request {
             // The new Link's model loads first, and he may be made twice.
             Request::AgeHere => SWAP_WAIT,
@@ -248,7 +249,7 @@ impl<M: Memory> Dev<M> {
         // ended the wait may be the caller's own time.
         let cancel = || (self.game).write_late(field(offset_of!(Mailbox, ask)), &[0; 4]);
         loop {
-            let polled = Instant::now();
+            let polled = time::now();
             let both =
                 (self.game.read(field(answered), outcome + 4 - answered)).map_err(
                     |e| match cancel() {
@@ -262,7 +263,7 @@ impl<M: Memory> Dev<M> {
                 return Outcome::from_word(word(outcome))
                     .context("the hook gave an unknown answer");
             }
-            if start.elapsed() > wait {
+            if time::since(start) > wait {
                 // Should Link pick it up later, the hook refuses it.
                 cancel()?;
                 let taken = self.game.u32(field(offset_of!(Mailbox, taken)))?;
@@ -273,7 +274,7 @@ impl<M: Memory> Dev<M> {
                 return Err(Unpicked.into());
             }
             // A read over a bridge waits a frame already.
-            std::thread::sleep(POLL.saturating_sub(polled.elapsed()));
+            time::sleep(POLL.saturating_sub(time::since(polled)));
         }
     }
 }
@@ -333,6 +334,17 @@ mod tests {
             refusal(Outcome::Soon).unwrap().to_string(),
             "another teleport in the last 8 s, or an age swap under way"
         );
+    }
+
+    #[test]
+    fn a_request_too_soon_after_a_teleport_is_sent_again_once_the_guard_is_over() {
+        let mut dev = hooked();
+        dev.game.3 = vec![Outcome::Soon, Outcome::Done, Outcome::Soon];
+        let start = time::now();
+        assert_eq!(dev.ask(&Request::Where).unwrap(), "found");
+        assert!(time::since(start) >= Duration::from_secs(GUARD));
+        let twice = dev.ask(&Request::Where).unwrap_err();
+        assert!(twice.to_string().contains("another teleport"), "{twice}");
     }
 
     #[test]

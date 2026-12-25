@@ -405,76 +405,46 @@ impl Planner<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::Planned;
-    use super::super::tests::seed;
+    use super::super::tests::{gift, planned};
     use super::*;
     use crate::dev::hold::preset;
     use ounce_formats::vec3::dist;
     use zootr_game::known::{map, scene};
 
-    fn songs_and_fairies(planned: &[Planned]) -> Vec<&Planned> {
-        let of = |p: &&Planned| plays_a_scene(&p.spot.vanilla, &p.spot.holder);
-        planned.iter().filter(of).collect()
-    }
-
     #[test]
     fn a_sheik_song_plays_the_event_its_skip_moves_the_grant_to() {
-        let Some((_, _, planned)) = seed() else {
-            return;
-        };
-        let play = |giver: &str| {
-            let p = planned.iter().find(|p| p.spot.holder == giver).unwrap();
-            match &p.trigger {
-                Trigger::Play { event, at, .. } => (event.clone(), *at),
-                other => panic!("{other:?}"),
-            }
-        };
-        let (event, at) = play("Sheik in the Crater");
-        assert_eq!(event, flow::SAGE_OF_FIRE_MELODY_GET_FIRE);
-        // The sensor area of its request actor, where his step starts it.
-        assert_eq!(
-            at.map(|[x, _, z]| (x.round(), z.round())),
-            Some((-5.0, -11.0))
-        );
-        let (event, at) = play("Sheik at the Colossus");
-        assert_eq!(event, scene::MELODY_GET_SPILIT);
-        assert_eq!(
-            at.map(|[x, _, z]| (x.round(), z.round())),
-            Some((-161.0, 10.0))
-        );
-        let (_, at) = play("Sheik in the Meadow");
-        assert_eq!(
-            at.map(|[x, _, z]| (x.round(), z.round())),
-            Some((-2.0, -102.0))
-        );
         // The scene alone grants the vanilla song where a skip moved the
         // grant to its caller. The Colossus scene has no caller.
-        for p in planned
-            .iter()
-            .filter(|p| p.spot.holder.starts_with("Sheik"))
-            .filter(|p| p.spot.holder != "Sheik at the Colossus")
-        {
-            if let Trigger::Play { event, .. } = &p.trigger {
-                assert!(!event.starts_with("Dm_MelodyGet_"), "{event}");
-            }
-        }
+        let sheiks = ["in the Crater", "at the Colossus", "in the Meadow"];
+        let Some(sheiks) = planned(sheiks.map(|at| gift(&format!("Sheik {at}")))) else {
+            return;
+        };
+        let played = sheiks.map(|p| match p.trigger {
+            Trigger::Play { event, at, .. } => (event, at.map(|[x, _, z]| (x.round(), z.round()))),
+            other => panic!("{other:?}"),
+        });
+        let [crater, colossus, meadow] = &played;
+        assert_eq!(crater.0, flow::SAGE_OF_FIRE_MELODY_GET_FIRE);
+        assert_eq!(colossus.0, scene::MELODY_GET_SPILIT);
+        assert!(!meadow.0.starts_with("Dm_MelodyGet_"), "{}", meadow.0);
+        // The sensor area of its request actor, where his step starts it.
+        assert_eq!(crater.1, Some((-5.0, -11.0)));
+        assert_eq!(colossus.1, Some((-161.0, 10.0)));
+        assert_eq!(meadow.1, Some((-2.0, -102.0)));
     }
 
     #[test]
     fn the_poe_collector_is_met_with_his_last_big_poe() {
-        let Some((_, _, planned)) = seed() else {
+        let sales = ["Poe collector", "Poe collector: 1000 points"];
+        let Some(sales) = planned(sales.map(gift)) else {
             return;
         };
-        for (holder, points) in [
-            ("Poe collector", "400"),
-            ("Poe collector: 1000 points", "900"),
-        ] {
-            let p = (planned.iter()).find(|p| p.spot.holder == holder).unwrap();
+        for (p, points) in sales.iter().zip(["400", "900"]) {
             let Trigger::Talk {
                 map, ready, give, ..
             } = &p.trigger
             else {
-                panic!("{holder} {:?}", p.trigger);
+                panic!("{points}: {:?}", p.trigger);
             };
             assert_eq!(map, map::MARKET_ADULT);
             let set: Vec<_> = ready.iter().map(|e| preset(e)).collect();
@@ -485,12 +455,9 @@ mod tests {
 
     #[test]
     fn the_rolling_goron_is_stopped_then_talked_to_from_his_gift_spot() {
-        let Some((_, _, planned)) = seed() else {
+        let Some([p]) = planned([gift("Rolling Goron")]) else {
             return;
         };
-        let p = (planned.iter())
-            .find(|p| p.spot.holder == "Rolling Goron")
-            .unwrap();
         let Trigger::Talk {
             map,
             at,
@@ -516,12 +483,9 @@ mod tests {
 
     #[test]
     fn the_lake_scientist_plays_his_dive_won_beside_him() {
-        let Some((_, _, planned)) = seed() else {
+        let Some([p]) = planned([gift("Lake Scientist")]) else {
             return;
         };
-        let p = (planned.iter())
-            .find(|p| p.spot.holder == "Lake Scientist")
-            .unwrap();
         let Trigger::Play {
             map,
             event,
@@ -549,10 +513,9 @@ mod tests {
 
     #[test]
     fn malon_is_talked_to_at_the_ranch_then_the_ocarina_drawn() {
-        let Some((_, _, planned)) = seed() else {
+        let Some([p]) = planned([gift("Malon")]) else {
             return;
         };
-        let p = planned.iter().find(|p| p.spot.holder == "Malon").unwrap();
         let Trigger::Talk {
             at: [x, _, z],
             steps,
@@ -574,13 +537,9 @@ mod tests {
 
     #[test]
     fn the_windmill_man_is_talked_to_as_adult_then_the_ocarina_drawn() {
-        let Some((_, _, planned)) = seed() else {
+        let Some([storms]) = planned([gift("Windmill Man")]) else {
             return;
         };
-        let storms = planned
-            .iter()
-            .find(|p| p.spot.vanilla == item::MELODY_STORM_SONG);
-        let storms = storms.unwrap();
         match &storms.trigger {
             Trigger::Talk { map, then, .. } => {
                 assert_eq!(map, map::KAKARIKO_VILLAGE_ADULT);
@@ -589,32 +548,5 @@ mod tests {
             other => panic!("{other:?}"),
         }
         assert_eq!(storms.child, Some(false));
-    }
-
-    #[test]
-    fn every_song_and_fairy_plays_an_event_or_says_why_not() {
-        let Some((_, _, planned)) = seed() else {
-            return;
-        };
-        let (mut plays, mut skips) = (0, 0);
-        for p in songs_and_fairies(planned) {
-            match &p.trigger {
-                Trigger::Talk { then: Some(_), .. } => plays += 1,
-                Trigger::Play { event, .. } => {
-                    assert!(!event.is_empty(), "{}", p.spot.holder);
-                    plays += 1;
-                    println!("{} plays {event}", p.spot.holder);
-                }
-                Trigger::Skip(why) => {
-                    assert!(!why.is_empty(), "{}", p.spot.holder);
-                    skips += 1;
-                    println!("{} is skipped: {why}", p.spot.holder);
-                }
-                other => panic!("{}: {other:?}", p.spot.holder),
-            }
-        }
-        println!("{plays} songs and fairies play, {skips} are skipped");
-        // Thirteen songs (Bonooru's since #1405) and six Great Fairies.
-        assert_eq!(plays + skips, 13 + 6);
     }
 }

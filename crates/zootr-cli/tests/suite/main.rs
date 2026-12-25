@@ -15,6 +15,7 @@ mod pictures;
 mod report;
 mod seeds;
 mod stones;
+mod sweep;
 mod vanilla;
 mod ways;
 mod worlds;

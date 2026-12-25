@@ -4,14 +4,14 @@
 //! A alone gets through either.
 
 use std::path::{Path, PathBuf};
-use std::thread::sleep;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
 use super::{Boot, Input, Launch};
 use crate::dev::Dev;
 use crate::live::{self, Game};
+use crate::time;
 use zootr_edits::gifts;
 use zootr_game::logging;
 use zootr_services::boots;
@@ -287,15 +287,15 @@ fn into_play(
     (limit, tick): (Duration, Duration),
     process: &mut Option<u32>,
 ) -> Result<()> {
-    let start = Instant::now();
+    let start = time::now();
     let mut seen = false;
     let mut last: Option<anyhow::Error> = None;
     loop {
-        if start.elapsed() > limit {
+        if time::since(start) > limit {
             let never = "the game never reached play";
             return Err(last.map_or_else(|| anyhow!(never), |e| e.context(never)));
         }
-        sleep(tick);
+        time::sleep(tick);
         // Once up, a game that's gone has crashed or quit: waiting out the
         // limit would only hide it.
         match input.running() {
@@ -313,7 +313,7 @@ fn into_play(
         }
         let boot = match input.boot() {
             Ok(Some(boot)) => boot,
-            Ok(None) => look(start.elapsed())?,
+            Ok(None) => look(time::since(start))?,
             Err(e) => {
                 last = Some(e.context("asking how far the start has got"));
                 continue;
@@ -428,7 +428,7 @@ mod tests {
         }
     }
 
-    const QUICK: (Duration, Duration) = (Duration::from_millis(200), Duration::ZERO);
+    const QUICK: (Duration, Duration) = (Duration::from_millis(200), Duration::from_millis(10));
 
     fn fake_target(name: &str, mod_dir: PathBuf) -> Target {
         Target {

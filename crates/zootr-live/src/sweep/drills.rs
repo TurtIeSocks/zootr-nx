@@ -257,35 +257,17 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sweep::plan::Trigger;
-    use zootr_seed::generate::generate;
 
     #[test]
-    fn every_drill_names_a_holder_the_ladders_seed_plans() {
+    fn every_drills_holder_is_a_check_with_the_ladders_settings() {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let dir = scratch::dir("zootr-drills");
-        let report = generate(
-            &romfs,
-            &dir,
-            SEED,
-            &settings().unwrap(),
-            &extras(),
-            &zootr_game::progress::Run::silent(),
-        );
-        let report = report.unwrap();
-        let places = dev::places(&romfs).unwrap();
-        let planned = night::planned(&romfs, &report, &places).unwrap();
-        let all: Vec<&Drill> = DRILLS.iter().collect();
-        for (d, p) in matched(&all, &planned).unwrap() {
-            assert!(
-                !matches!(p.trigger, Trigger::Skip(_)),
-                "{}: {:?}",
-                d.name,
-                p.trigger
-            );
-        }
+        let new_game = zootr_edits::start_edits::new_game(&settings().unwrap()).unwrap();
+        let checks = zootr_logic::holders::roster::dealt(&romfs, &new_game).unwrap();
+        let dealt = |d: &&Drill| checks.iter().any(|c| c.hash == d.holder);
+        let lacking: Vec<&str> = (DRILLS.iter().filter(|d| !dealt(d)).map(|d| d.name)).collect();
+        assert!(lacking.is_empty(), "{lacking:?}");
     }
 
     #[test]

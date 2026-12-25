@@ -90,7 +90,7 @@ pub struct Ledger {
     pub rows: Vec<Row>,
 }
 
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
 pub struct Row {
     #[serde(with = "crate::generate::u64_text")]
     pub hash: u64,
