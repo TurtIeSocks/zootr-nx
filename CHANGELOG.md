@@ -3,6 +3,29 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.42.0] - 2026-12-25
+
+### Added
+
+- A check knows its item and its maps
+- A check's docs link its item and maps, and search knows the game's names
+- One check for a spot both ages have
+- Merge Child and Adult Checks is an Archipelago option
+
+### Fixed
+
+- A mask stands on its shelf, not over it
+- A wrong event number is an error, and a name says how to open a dump
+- The hook goes on to a game function by a direct branch, never by a register
+- A linked rock opens by either of its copies
+- Both copies of a shared rock keep their steps and breaks
+- No sign's check can be missed
+- Taking what a butterfly turned into marks its check
+
+### Faster
+
+- A hull is searched on every core
+
 ## [0.41.0] - 2026-12-25
 
 ### Added
