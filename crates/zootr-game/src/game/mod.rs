@@ -1,5 +1,5 @@
-//! The game dump: a `.nup`, extracted into a cache on first use, or an
-//! already extracted romfs folder.
+//! The game dump: a `.nup` or a folder with one as `oot.nup`, extracted into a
+//! cache on first use, or an already extracted romfs folder.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,7 +20,7 @@ mod release;
 pub mod version;
 #[cfg(any(test, feature = "fixture"))]
 pub use dev::*;
-pub use oot_dump::{SAVED, TITLE, UPDATE};
+pub use oot_dump::{SAVED, TITLE, UPDATE, nup_at};
 #[cfg(any(test, feature = "fixture"))]
 pub use release::dumped_main;
 pub use release::{Release, main_image, main_nso};
@@ -164,6 +164,7 @@ impl Dump {
 static OPENED: Mutex<Option<(Opened, Arc<Dump>)>> = Mutex::new(None);
 
 fn open(path: &Path) -> Result<Arc<Dump>> {
+    let path = &nup_at(path);
     let key = fs::metadata(path)
         .ok()
         .map(|m| (path.to_owned(), m.len(), m.modified().ok()));
@@ -198,10 +199,16 @@ fn open_anew(path: &Path) -> Result<Nup> {
     })
 }
 
+/// Whether the dump `path` is a romfs already extracted: a folder with no
+/// `oot.nup` in it.
+pub fn is_romfs(path: &Path) -> bool {
+    nup_at(path).is_dir()
+}
+
 /// The romfs folder for `path`: a folder as is, a `.nup` extracted into the
 /// cache first, `release`'s or the dump's build's (see [`romfs`]).
 pub fn folder(path: &Path, release: Option<Release>, run: &Run) -> Result<PathBuf> {
-    if path.is_dir() {
+    if is_romfs(path) {
         if !path.join("Pack").is_dir() {
             let raw = anyhow!("{} has no Pack folder", path.display());
             return Err(BadDump::NotTheGame.with(raw));
@@ -216,7 +223,7 @@ pub fn folder(path: &Path, release: Option<Release>, run: &Run) -> Result<PathBu
 /// [`Release::of`] the romfs.
 pub fn prepare(path: &Path, release: Option<Release>, run: &Run) -> Result<Romfs> {
     run.step(Step::Dump)?;
-    let romfs = match path.is_dir() {
+    let romfs = match is_romfs(path) {
         true => Romfs::open(folder(path, release, run)?)?,
         false => {
             let (out, nup, dir) = extract(path, release, &cache()?.join("romfs"), run)?;
@@ -309,7 +316,7 @@ pub fn cached(path: &Path, what: &str) -> Result<PathBuf> {
 /// its packages' ids, versions and kinds make, so a dump of another
 /// version gets another. A folder dump is named by its path.
 pub fn dump_id(path: &Path) -> Result<String> {
-    Ok(match path.is_dir() {
+    Ok(match is_romfs(path) {
         true => format!("{:08x}", murmur3(path.to_string_lossy().as_bytes())),
         false => uuid(&*open(path)?),
     })
@@ -387,7 +394,7 @@ pub fn each_where(
     keep: impl Fn(&str) -> bool,
     mut f: impl FnMut(String, Vec<u8>) -> Result<()>,
 ) -> Result<()> {
-    if path.is_dir() {
+    if is_romfs(path) {
         for file in files_with_suffix(path, "")? {
             let rel = file
                 .strip_prefix(path)?
@@ -491,12 +498,15 @@ mod tests {
         let Some(romfs) = dev_dump_of(Release::V100) else {
             return;
         };
-        let found = search(&romfs, Path::new(DEV_DUMP), "GameData/GameDataList.").unwrap();
-        let paths: Vec<&str> = found.iter().map(|(p, _)| &**p).collect();
-        assert!(
-            !paths.is_empty() && paths.iter().all(|p| p.contains(".Product.100.")),
-            "{paths:?}"
-        );
+        let dump = Path::new(DEV_DUMP);
+        for dump in [dump, dump.parent().unwrap()] {
+            let found = search(&romfs, dump, "GameData/GameDataList.").unwrap();
+            let paths: Vec<&str> = found.iter().map(|(p, _)| &**p).collect();
+            assert!(
+                !paths.is_empty() && paths.iter().all(|p| p.contains(".Product.100.")),
+                "{paths:?}"
+            );
+        }
     }
 
     #[test]
@@ -509,6 +519,24 @@ mod tests {
         assert!(!out.join("Banc/old.Product.100.bin").exists());
         assert!(!out.join("Movie").exists());
         assert_eq!(Release::of(&out), Release::V111);
+    }
+
+    #[test]
+    fn a_folder_with_a_dump_in_it_is_that_dump() {
+        let (dir, path, cache) = dump("folder", UPDATE);
+        let out = extracted(&path, None, &cache).unwrap();
+        assert_eq!(extracted(&dir, None, &cache).unwrap(), out);
+        assert_eq!(dump_id(&dir).unwrap(), dump_id(&path).unwrap());
+
+        // Both stop at the dump's version, before anything is extracted.
+        let (dir, ..) = dump("folder-other", UPDATE + 1);
+        let run = Run::silent();
+        for err in [
+            folder(&dir, None, &run).map(drop).unwrap_err(),
+            prepare(&dir, None, &run).map(drop).unwrap_err(),
+        ] {
+            assert!(format!("{err:#}").contains("1.1.1"), "{err:#}");
+        }
     }
 
     #[test]

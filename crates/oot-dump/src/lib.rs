@@ -1,5 +1,5 @@
-//! The game's quests and our names for its placements, for `oot-api`'s macro
-//! and for `zootr api lock`.
+//! The game's quests and our names for its placements, for `oot-api`'s build
+//! script ([`api`]) and for `zootr api lock`.
 //!
 //! The quests come from the player's dump ([`Dump`]), or from the committed
 //! lock ([`Lock`]) on a machine with none: [`Source`] picks. The lock holds
@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
+pub mod api;
 mod code;
 mod dump;
 #[cfg(test)]
@@ -25,7 +26,7 @@ pub mod uses;
 pub use code::in_word;
 pub use dump::{Dump, TITLE, UPDATE};
 pub use lock::Lock;
-pub use source::{LOCK, Source, root};
+pub use source::{LOCK, OOT_DUMP, Source, dump_at, nup_at, root};
 pub use typed::typed;
 
 /// What GameData calls a quest's saved step: this, then the quest.

@@ -12,7 +12,7 @@ use zootr_hook::V131072;
 
 use ounce_romfs::Romfs;
 
-use zootr_game::game::{Release, dump_id, main_image, main_nso, version};
+use zootr_game::game::{Release, dump_id, is_romfs, main_image, main_nso, version};
 use zootr_patch::port::{
     CONFIRMED, Image, LIKE, Matcher, SOLE_CALLS, base_source, hand, liked, port as map, sole_calls,
     usual,
@@ -23,7 +23,7 @@ use zootr_patch::port::{
 pub(super) fn version(romfs: &Romfs, game: &Path) -> Result<()> {
     println!("{}", version::of(romfs)?);
     println!("cache key {}", dump_id(game)?);
-    if game.is_dir() {
+    if is_romfs(game) {
         return Ok(());
     }
     for p in version::packages(game)? {

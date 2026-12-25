@@ -10,7 +10,7 @@ use crate::{Dump, Lock, Quest, Quests, Step, files};
 /// What to scan, under the workspace's root.
 const SCANNED: [&str; 2] = ["crates", "app/src-tauri"];
 /// The crates that make the API, whose tests use made-up names.
-const OURS: [&str; 3] = ["crates/oot-api", "crates/oot-api-macros", "crates/oot-dump"];
+const OURS: [&str; 2] = ["crates/oot-api", "crates/oot-dump"];
 
 /// Our Rust source under the workspace's `root`, by its path from there.
 pub(crate) fn sources(root: &Path) -> Result<Vec<(String, PathBuf)>> {

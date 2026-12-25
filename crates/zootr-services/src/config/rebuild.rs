@@ -100,7 +100,7 @@ impl Target {
         args.iter()
             .map(|a| match game {
                 _ if !a.contains("{game}") => Ok(a.clone()),
-                Some(g) => Ok(a.replace("{game}", &g.to_string_lossy())),
+                Some(g) => Ok(a.replace("{game}", &zootr_game::game::nup_at(g).to_string_lossy())),
                 None => Err(anyhow!("{} needs {{game}}", self.name).context(
                     zootr_game::plain::Plain("Choose your game dump first".into()),
                 )),
@@ -165,6 +165,13 @@ mod tests {
         assert_eq!(t.manifest().unwrap(), Path::new("/home/me/g/list.txt"));
         let args = t.rebuild_args(Some(Path::new("/d/oot.nup"))).unwrap();
         assert_eq!(args.unwrap(), ["make", "--dump", "/d/oot.nup"]);
+        // The command is another program's: a folder's dump is given as the file.
+        let dir = scratch::dir("rebuild-game");
+        let nup = dir.join("oot.nup");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&nup, "").unwrap();
+        let args = t.rebuild_args(Some(&dir)).unwrap().unwrap();
+        assert_eq!(args[2], nup.to_string_lossy());
         assert!(format!("{:#}", t.rebuild_args(None).unwrap_err()).contains("{game}"));
         let typo = r#"{"name": "a", "app": "/a", "mod_dir": "/m", "rebuild": {"comand": []}}"#;
         let err = Target::import_at(typo, None).unwrap_err().to_string();

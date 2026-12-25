@@ -105,8 +105,7 @@ players need it, and `make clippy-release` checks the CLI without them.
 | `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |
 | `crates/nup-format` | Reader for `.nup` game dumps |
 | `crates/oot-api` | The game's quest steps, checks and placements as types |
-| `crates/oot-api-macros` | The macro that makes them, from the dump or `oot-api.lock`, the `checks.toml` files and `placements.toml` |
-| `crates/oot-dump` | What that macro and `zootr api lock` read |
+| `crates/oot-dump` | Makes them as `oot-api` builds, from the dump or `oot-api.lock`, the `checks.toml` files and `placements.toml` |
 | `app` | The desktop app: Tauri 2, React and TypeScript |
 
 ## The gate

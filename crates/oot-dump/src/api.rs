@@ -1,40 +1,59 @@
-//! The macro behind `oot-api`, which is what our code imports. It only turns
-//! what `oot-dump` reads into Rust.
+//! What `oot-api`'s build script writes: the Rust our code imports.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use oot_dump::names::{
+
+use crate::names::{
     ABILITIES, Check, Checks, PLACEMENTS, Words, abilities, areas, checks, placements,
 };
-use oot_dump::{Placements, Quest, Quests, Source};
-use proc_macro::{TokenStream, TokenTree};
+use crate::{LOCK, OOT_DUMP, Placements, Quest, Quests, Source, dump_at, root};
 
-/// The API of the dump at a path from the workspace's root: a type for each
-/// quest with a const for each step, and the `Check`, `Placement`, `Ability`
-/// and `Area` enums. For `oot-api` alone.
-#[proc_macro]
-pub fn dump(input: TokenStream) -> TokenStream {
-    let made = || {
-        let path = path(input.into_iter().next())?;
-        let root = root()?;
-        let source = Source::open(&root, &path)?;
-        let checks = checks(&root)?;
-        let ours = Ours {
-            placements: placements(&root, &checks)?,
-            checks,
-            abilities: abilities(&root)?,
-            areas: areas(&root)?,
-        };
-        if let Some(placed) = source.placements()? {
-            in_game(&ours.placements, &placed)?;
-        }
-        Ok(api(&source.quests()?, &ours, &path))
+/// All that `oot-api`'s build script does: writes `api.rs` for the crate to
+/// include, and tells cargo what to run it again for.
+pub fn build() -> Result<()> {
+    let of_cargo = |name| std::env::var_os(name).with_context(|| format!("cargo sets {name}"));
+    let root = root(Path::new(&of_cargo("CARGO_MANIFEST_DIR")?))?;
+    let dump = dump_at(&root, std::env::var_os(OOT_DUMP).as_deref())?;
+    let made = made(&root, dump.as_deref())?;
+    std::fs::write(Path::new(&of_cargo("OUT_DIR")?).join("api.rs"), made.rust)?;
+    println!("cargo::rerun-if-env-changed={OOT_DUMP}");
+    for file in made.from {
+        println!("cargo::rerun-if-changed={}", file.display());
+    }
+    Ok(())
+}
+
+/// The Rust, and each file it was made from. Every one of them is there:
+/// cargo runs a script again on each build for a file that isn't.
+struct Made {
+    rust: String,
+    from: Vec<PathBuf>,
+}
+
+/// The API of the workspace at `root`, by `dump` or else by the lock: a type
+/// for each quest with a const for each step, and the `Check`, `Placement`,
+/// `Ability` and `Area` enums.
+fn made(root: &Path, dump: Option<&Path>) -> Result<Made> {
+    let source = Source::open(root, dump)?;
+    let checks = checks(root)?;
+    let ours = Ours {
+        placements: placements(root, &checks)?,
+        checks,
+        abilities: abilities(root)?,
+        areas: areas(root)?,
     };
-    or_error(made())
-        .parse()
-        .expect("the Rust written here parses")
+    if let Some(placed) = source.placements()? {
+        in_game(&ours.placements, &placed)?;
+    }
+    let files = ours.checks.files.iter().map(String::as_str);
+    let mut from: Vec<PathBuf> = (files.chain([PLACEMENTS]).chain(ABILITIES))
+        .map(|file| root.join(file))
+        .collect();
+    from.push(dump.map_or_else(|| root.join(LOCK), Path::to_owned));
+    let rust = api(&source.quests()?, &ours);
+    Ok(Made { rust, from })
 }
 
 /// What our own files name.
@@ -57,27 +76,9 @@ fn in_game(listed: &BTreeMap<String, u64>, placed: &Placements) -> Result<()> {
     Ok(())
 }
 
-/// The path in a string literal.
-fn path(token: Option<TokenTree>) -> Result<String> {
-    let text = token.map(|t| t.to_string()).unwrap_or_default();
-    let path = text.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
-    Ok(path
-        .context("expected the dump's path, in quotes")?
-        .to_owned())
-}
-
-/// The workspace of the crate being compiled.
-fn root() -> Result<PathBuf> {
-    let from = std::env::var("CARGO_MANIFEST_DIR").context("cargo runs the compiler")?;
-    oot_dump::root(Path::new(&from))
-}
-
-/// The Rust for the `quests` of the dump at `path`, and for `ours`.
-fn api(quests: &Quests, ours: &Ours, path: &str) -> String {
-    let mut rust = format!(
-        "/// The dump this comes from, by its path from the workspace's root.\n\
-         pub const DUMP: &str = {path:?};\n"
-    );
+/// The Rust for the game's `quests`, and for `ours`.
+fn api(quests: &Quests, ours: &Ours) -> String {
+    let mut rust = String::new();
     for (quest, Quest { name, steps }) in quests {
         let saved: Vec<u32> = steps.iter().map(|s| s.saved).collect();
         let named = steps
@@ -123,12 +124,6 @@ fn api(quests: &Quests, ours: &Ours, path: &str) -> String {
         "#[cfg(test)]\nconst CHECKS_FILES: &[&str] = &{:?};\n",
         ours.checks.files
     );
-    // A changed file rebuilds what uses the names. From `oot-api`'s `src`.
-    let files = ours.checks.files.iter().map(String::as_str);
-    for file in files.chain([PLACEMENTS]).chain(ABILITIES) {
-        let file = format!("../../../{file}");
-        rust += &format!("const _: &str = include_str!({file:?});\n");
-    }
     rust
 }
 
@@ -175,15 +170,10 @@ fn words(name: &str, doc: &str, all: &Words) -> String {
     )
 }
 
-/// `rust`, else a compile error that says what went wrong.
-fn or_error(rust: Result<String>) -> String {
-    rust.unwrap_or_else(|e| format!("::core::compile_error!({:?});", format!("{e:#}")))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oot_dump::Step;
+    use crate::{Step, fixture, write_all};
 
     fn step(saved: u32, name: Option<&str>) -> Step {
         let name = name.map(str::to_owned);
@@ -198,7 +188,7 @@ mod tests {
             step(9, Some("Step01_2")),
         ];
         let quests = [("SageOfFake".to_owned(), Quest { name: 0xab, steps })].into();
-        let rust = api(&quests, &Ours::default(), "dump/oot.nup");
+        let rust = api(&quests, &Ours::default());
         for want in [
             "pub enum SageOfFake {}",
             "const SAVED: &'static [u32] = &[7, 5, 9];",
@@ -221,11 +211,10 @@ mod tests {
             checks,
             ..Ours::default()
         };
-        let rust = api(&Quests::new(), &ours, "dump/oot.nup");
+        let rust = api(&Quests::new(), &ours);
         for want in [
             "#[repr(u64)]\npub enum Check {\n",
             "#[doc = \"`FH Fake's Pot`, 12345678901234567890.\"]\nFHFakesPot = 12345678901234567890,\n",
-            "const _: &str = include_str!(\"../../../crates/fake/checks.toml\");\n",
         ] {
             assert!(rust.contains(want), "no {want} in\n{rust}");
         }
@@ -237,11 +226,10 @@ mod tests {
             placements: [("FakeBoss".to_owned(), 12345678901234567890)].into(),
             ..Ours::default()
         };
-        let rust = api(&Quests::new(), &ours, "dump/oot.nup");
+        let rust = api(&Quests::new(), &ours);
         for want in [
             "#[repr(u64)]\npub enum Placement {\n",
             "#[doc = \"12345678901234567890.\"]\nFakeBoss = 12345678901234567890,\n",
-            "const _: &str = include_str!(\"../../../crates/oot-api/placements.toml\");\n",
         ] {
             assert!(rust.contains(want), "no {want} in\n{rust}");
         }
@@ -259,14 +247,12 @@ mod tests {
             areas: words(&[("FakeHill", "fake-hill")]),
             ..Ours::default()
         };
-        let rust = api(&Quests::new(), &ours, "dump/oot.nup");
+        let rust = api(&Quests::new(), &ours);
         for want in [
             "pub enum Ability {\n#[doc = \"`fake-fire`.\"]\nFakeFire,\n",
             "pub const ALL: &'static [Self] = &[Self::FakeFire, Self::FakeHop, ];",
             "const WORDS: &'static [&'static str] = &[\"fake-fire\", \"fake-hop\"];",
             "pub enum Area {\n#[doc = \"`fake-hill`.\"]\nFakeHill,\n",
-            "const _: &str = include_str!(\"../../../crates/zootr-logic/data/player/abilities.toml\");\n",
-            "const _: &str = include_str!(\"../../../crates/zootr-logic/data/player/abilities.derived.toml\");\n",
         ] {
             assert!(rust.contains(want), "no {want} in\n{rust}");
         }
@@ -283,20 +269,42 @@ mod tests {
         assert!(in_game(&listed, &[335, 336].into()).is_ok());
     }
 
-    #[test]
-    fn the_dumps_path_is_there_for_the_lock_to_read_the_same_one() {
-        let rust = api(&Quests::new(), &Ours::default(), "dump/oot.nup");
-        let want = "pub const DUMP: &str = \"dump/oot.nup\";";
-        assert!(rust.contains(want), "{rust}");
+    const CHECKS: &str = "crates/zootr-logic/data/areas/fake-hill/checks.toml";
+
+    /// A workspace with each of our files, whose lock names a quest.
+    fn workspace(name: &str) -> scratch::Scratch {
+        let root = scratch::dir(name);
+        write_all(
+            &root,
+            &[
+                (LOCK, "quest SageOfFake ab 7\n"),
+                (PLACEMENTS, ""),
+                (ABILITIES[0], ""),
+                (ABILITIES[1], ""),
+                (CHECKS, ""),
+            ],
+        );
+        root
     }
 
     #[test]
-    fn an_error_becomes_a_compile_error_with_its_cause() {
-        assert_eq!(or_error(Ok("1".into())), "1");
-        let err = anyhow::anyhow!("no \"x\"").context("reading");
-        assert_eq!(
-            or_error(Err(err)),
-            r#"::core::compile_error!("reading: no \"x\"");"#
-        );
+    fn a_build_watches_only_files_that_are_there() {
+        let ws = workspace("api-watched");
+        let dump = fixture::dump("api-watched-dump");
+        for dump in [None, Some(&*dump)] {
+            let from = made(&ws, dump).unwrap().from;
+            assert!(from.iter().all(|file| file.is_file()), "{from:?}");
+            let ours = [CHECKS, PLACEMENTS, ABILITIES[0], ABILITIES[1]].map(|f| ws.join(f));
+            let read = dump.map_or_else(|| ws.join(LOCK), Path::to_owned);
+            assert_eq!(from, [&ours[..], &[read]].concat());
+        }
+    }
+
+    #[test]
+    fn the_quests_are_the_dumps_or_else_the_locks() {
+        let ws = workspace("api-quests");
+        let dump = fixture::dump("api-quests-dump");
+        let quests = |dump| made(&ws, dump).unwrap().rust.matches("A quest's").count();
+        assert_eq!((quests(None), quests(Some(&dump))), (1, 2));
     }
 }

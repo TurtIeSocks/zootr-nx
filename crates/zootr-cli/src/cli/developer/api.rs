@@ -2,20 +2,22 @@
 
 use anyhow::{Context, Result};
 use clap::Subcommand;
-use oot_dump::{Dump, LOCK, root, uses};
+use oot_dump::{Dump, LOCK, OOT_DUMP, dump_at, root, uses};
 use zootr_game::durable;
 
 #[derive(Subcommand)]
 pub enum ApiCommand {
-    /// Write the lock again from the workspace's dump: each quest step our
-    /// source uses, and nothing else. Run it after using a new one. One the
-    /// game doesn't have is an error, and leaves the lock as it was.
+    /// Write the lock again from the dump a build here reads: each quest step
+    /// our source uses, and nothing else. Run it after using a new one. One
+    /// the game doesn't have is an error, and leaves the lock as it was.
     Lock,
 }
 
 pub(super) fn api(ApiCommand::Lock: ApiCommand) -> Result<()> {
     let root = root(&std::env::current_dir()?)?;
-    let lock = uses::lock(&root, &Dump::open(&root.join(oot_api::DUMP))?)?;
+    let dump = dump_at(&root, std::env::var_os(OOT_DUMP).as_deref())?;
+    let dump = dump.context("the lock is written from the dump, and there's none here")?;
+    let lock = uses::lock(&root, &Dump::open(&dump)?)?;
     durable::replace(&root.join(LOCK), lock.to_string()).context(LOCK)?;
     println!("{LOCK}: {} quests", lock.quests.len());
     Ok(())

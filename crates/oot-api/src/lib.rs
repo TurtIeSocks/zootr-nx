@@ -1,10 +1,20 @@
 //! The game's quest steps, checks and placements, and our rules' abilities and
 //! areas, as types.
 //!
-//! [`dump!`](oot_api_macros::dump) makes them as this crate compiles. The
-//! steps come from the dump, or on a machine with none from `oot-api.lock`:
-//! one the game doesn't have doesn't compile. The names of the rest are ours,
-//! so every machine has them.
+//! The build script makes them. The steps come from the dump, or on a machine
+//! with none from `oot-api.lock`: one the game doesn't have doesn't compile.
+//! The names of the rest are ours, so every machine has them.
+//!
+//! The dump is this workspace's `dump/oot.nup`, unless `OOT_DUMP` names another
+//! or, empty, none. A project of your own sets it in `.cargo/config.toml`, to a
+//! `.nup` with the 1.1.1 update or a folder with one as `oot.nup`:
+//!
+//! ```toml
+//! [env]
+//! OOT_DUMP = { value = "mine/oot.nup", relative = true }
+//! ```
+//!
+//! For none, it's `OOT_DUMP = ""`: with `relative`, cargo makes a path of it.
 //!
 //! - A quest step is a const of its quest: `SageOfSpirit::Step02`, a [`Step`].
 //! - A check is a [`Check`], by its name for players: `Check::KFLinksHouseCow`.
@@ -17,15 +27,14 @@
 //! After using a new step, run `zootr api lock` on a machine with the dump. A
 //! new placement needs only its line in `placements.toml`.
 //!
-//! The macro finds every `checks.toml` by itself and rebuilds this crate when
-//! one of them changes. Cargo can't tell it of a new one without watching the
-//! whole folder, which every edited room link would rebuild. A new one that
-//! came with no other change fails a test here that says so.
+//! The script finds every `checks.toml` by itself and runs again when one of
+//! them changes. Cargo can't tell it of a new one without watching the whole
+//! folder, which every edited room link would rebuild. A new one that came with
+//! no other change fails a test here that says so. Nor does cargo see a dump
+//! that wasn't there at the last build, or an older one put in its place:
+//! `touch crates/oot-api/build.rs`.
 
-oot_api_macros::dump!("dump/oot.nup");
-
-// A changed lock rebuilds this crate and every crate that uses it.
-const _: &str = include_str!("../oot-api.lock");
+include!(concat!(env!("OUT_DIR"), "/api.rs"));
 
 /// One step of one quest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -229,7 +238,7 @@ mod tests {
         assert_eq!(
             CHECKS_FILES,
             oot_dump::names::checks(&root).unwrap().files,
-            "cargo missed a new file: touch crates/oot-api/src/lib.rs and build again"
+            "cargo missed a new file: touch crates/oot-api/build.rs and build again"
         );
     }
 }
