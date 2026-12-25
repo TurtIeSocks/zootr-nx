@@ -80,7 +80,8 @@ pub fn dealt_of(
         out.extend(fish::checks(&fish::find(romfs)?));
     }
     if new_game.on.has(Setting::Signs) {
-        out.extend(signs::checks(&signs::find(romfs)?));
+        let signs = signs::checks(&signs::find(romfs)?);
+        out.extend(pickups::variants::checks(signs)?);
     }
     if new_game.on.has(Setting::Fairies) {
         out.extend(fairies::checks(&fairies::find(romfs)?));
@@ -169,7 +170,7 @@ mod tests {
             (Setting::Hives, 21),
             (Setting::Pots, 531),
             (Setting::Rocks, 253),
-            (Setting::Signs, 114),
+            (Setting::Signs, 113),
             (Setting::Trees, 51),
         ];
         assert_eq!(counts.map(|(s, _)| (s, on(At::On(s)))), counts);

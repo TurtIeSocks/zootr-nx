@@ -826,7 +826,7 @@ mod tests {
         }
         let want = [
             (Filler::Fish, item::T_BOX_RUPEE_BLUE, 38),
-            (Filler::Signs, item::OBJ_RUPEE_GREEN, 114),
+            (Filler::Signs, item::OBJ_RUPEE_GREEN, 113),
             (Filler::Plants, item::OBJ_RUPEE_GREEN, 210),
             (Filler::Rocks, item::OBJ_RUPEE_GREEN, 104),
             (Filler::Drops, item::OBJ_HEART, 575),
@@ -857,7 +857,7 @@ mod tests {
         let pool = |g: &NewGame| deal(&checks, &none, g).unwrap().items;
         let before = pool(&usual);
         for (row, n) in [
-            (Setting::FillerSigns, 114),
+            (Setting::FillerSigns, 113),
             (Setting::FillerPlants, 210),
             (Setting::FillerBoulders, 104),
             (Setting::FillerBreakables, 575),

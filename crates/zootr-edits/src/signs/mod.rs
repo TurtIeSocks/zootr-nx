@@ -15,6 +15,6 @@ mod place;
 mod tests;
 
 pub use event::{give, rows};
-pub use place::place;
+pub use place::{exps, place};
 
 pub use crate::holders::signs::*;

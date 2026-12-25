@@ -20,6 +20,8 @@ pub const LINKED: &[(Placement, Check)] = &[
     (Placement::DMTAboveSignpostsLateRock2, Check::DMTAboveSignpostsRock2),
     (Placement::DMTAboveSignpostsLateRock3, Check::DMTAboveSignpostsRock3),
     (Placement::GCMiddleFloorAdultBoulder, Check::GCMiddleFloorChildBoulder),
+    // Stands from when adult Talon goes back to his ranch, and Sign 2 till then.
+    (Placement::HFNorthAdultLateSign2, Check::HFNorthAdultSign2),
 ];
 
 pub const EXCLUDED: &[Placement] = &[
