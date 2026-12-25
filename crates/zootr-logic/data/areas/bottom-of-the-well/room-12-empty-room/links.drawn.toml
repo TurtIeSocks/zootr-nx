@@ -1,9 +1,6 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
-# Down off the corridor's west end, through the fake wall, to the Dead Hand
-# room's pots: the thorn barrier stands south of them.
 [[link]]
 to = 8
 needs = "always"
@@ -11,4 +8,14 @@ via = "drop"
 why = "off the corridor's west end 3.8 m down to the ladder's foot, then south through Well Glass Truth A 17 to the Dead Hand room's pots, north of its thorn barrier"
 evidence = [
     "playtest 2026-11-29, a slot: child Link with no Lens dropped from 3.9, 96.3, -82.8 to -0.7, 92.5, -84.2, walked through Well Glass Truth A 17 16335000776423891905 at 0.0, 92.5, -87.1 into the Dead Hand room at 0.0, 92.4, -92.4 and broke Dead Hand Pot 1 (3307762411934841364)",
+]
+
+[[link]]
+to = "2b"
+needs = "climb"
+via = "climb"
+why = "east along the corridor and up the second ladder to the platform over the north wing, where the invisible chest stands"
+evidence = [
+    "the maintainer, 2026-12-25, her route to Dead Hand: lower the water, the crawlspace, kill the Skulltula, through the door (its shutter falls once Link is in), the pit and Dead Hand, the Lens chest, ladders and hallways, and out on the upper part of the Skulltula's room, where the invisible chest is",
+    "game data: Land Well Ladder A 04 13448253725782558744 at 13.1, 96.3, -77.0 climbs from the corridor (y 96.3) to the platform's level (y 105.8)",
 ]

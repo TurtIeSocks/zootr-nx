@@ -1,13 +1,14 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
 [[link]]
 to = 1
-needs = "always"
+needs = "kill-skulltula"
 via = "walk"
-why = "the fake wall before the Main Hall lets Link through without the Lens"
+why = "past the Skulltula that hangs in the entry corridor, then through the fake wall before the main hall, which lets Link through without the Lens"
 evidence = [
+    "the maintainer, 2026-12-25: the entry Skulltula can be rolled past with good timing, but for now the rules ask for it to be beaten",
+    "game data: Enemy Skulltula 5185217564453369603 hangs at 0.0, 103.6, 19.5, over the corridor between the ladder's foot and the fake wall (0.0, 100.0, 14.7)",
     "playtest 2026-11-28, Mac: child Link with no Lens walked through Well Glass Truth A 01 at 0.0, 100.0, 14.7, room 0 to room 1",
     "game data: its pack holds a pass-through area (tools.rs PASS_THROUGH)",
     "Ship bottom_of_the_well.cpp: passing the entryway's fake wall lensless is intended in vanilla",
