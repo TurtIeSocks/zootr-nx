@@ -6,6 +6,7 @@ use std::collections::{BTreeSet, HashSet};
 
 use ounce_formats::terrain;
 use ounce_romfs::pack_file;
+use roead::sarc::Sarc;
 use zootr_cosmetics::audio::heard::Heard;
 use zootr_cosmetics::colors::shown::Painted;
 use zootr_cosmetics::colors::{self, PALETTES, files};
@@ -91,15 +92,22 @@ fn a_season_lies_on_the_listed_ground_alone() {
     }
 }
 
+/// The weathers a player picks are files of our own beside the game's skies.
 #[test]
-fn autumn_leaves_the_pines_and_the_sky_as_they_are() {
+fn autumn_leaves_the_pines_and_the_games_skies_as_they_are() {
     let (Some(winter), Some(autumn)) = (written::comforts(), written::ways()) else {
         return;
     };
-    let pines = PINES.iter().map(|name| textures::path(name));
-    for kept in pines.chain([SKY_PACK.to_owned()]) {
-        assert!(winter.wrote(&kept) && !autumn.wrote(&kept), "{kept}");
+    for pine in PINES.iter().map(|name| textures::path(name)) {
+        assert!(winter.wrote(&pine) && !autumn.wrote(&pine), "{pine}");
     }
+    let keeps = |made: &written::Mod| {
+        let [game, ours] = [made.romfs.read(SKY_PACK).unwrap(), made.read(SKY_PACK)];
+        let [game, ours] = [&game, &ours].map(|pack| Sarc::new(&pack[..]).unwrap());
+        game.files()
+            .all(|f| ours.get_data(f.name().unwrap()) == Some(f.data()))
+    };
+    assert!(!keeps(winter) && keeps(autumn));
 }
 
 /// On the maps as the seed and the season left them.
