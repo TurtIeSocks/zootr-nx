@@ -46,7 +46,10 @@ vi.mock("@/bindings", () => ({
       }),
     devLogicWatch: () => Promise.resolve(),
     checksDetails: () =>
-      Promise.resolve({ status: "ok", data: { steps: [], ages: [] } }),
+      Promise.resolve({
+        status: "ok",
+        data: { steps: [], ages: [], room: null },
+      }),
     mapStates: () => Promise.resolve({ status: "error", error: "no game" }),
     mapHere: () => Promise.resolve({ status: "ok", data: null }),
     mapUnseen: () =>
@@ -351,7 +354,9 @@ async function openChained() {
     ok({ version: 1, seed: seed ?? "777", rounds: 3, millis: 1 }),
   );
   benchOpened.mockImplementation((hash: string) => ok(chains[hash] ?? []));
-  benchDetails.mockImplementation(() => ok({ steps: [], ages: [] }));
+  benchDetails.mockImplementation(() =>
+    ok({ steps: [], ages: [], room: null }),
+  );
   benchOpenedRound.mockImplementation((round: number) =>
     ok(round === 1 ? [] : [chains[String(round)]?.[0]]),
   );
@@ -416,10 +421,14 @@ test("the picked check's card reads its whole way in from the bench", async () =
     flag: null,
   };
   benchDetails.mockImplementation(() =>
-    ok({ steps: [step], ages: [{ age: "Child", items: ["Roc's Feather"] }] }),
+    ok({
+      steps: [step],
+      ages: [{ age: "Child", items: ["Roc's Feather"] }],
+      room: "Fake Courtyard",
+    }),
   );
   fireEvent.click(pin("Reward, unknown"));
-  expect(await screen.findByText("hover-jump")).toBeTruthy();
+  expect(await screen.findByText("Enter Fake Courtyard")).toBeTruthy();
   expect(benchDetails).toHaveBeenCalled();
 });
 

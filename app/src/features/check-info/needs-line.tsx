@@ -1,15 +1,19 @@
-import type { Details, NeedStep } from "@/bindings";
+import type { Details } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { hoverable } from "@/features/check-info/hoverable";
 import { placeOf } from "@/lib/checks/way";
 import { cn } from "@/lib/utils";
 
-/** Each step's words once, in order, and whether Link meets every step
- * that names them. */
-function wordsOf(steps: NeedStep[]) {
-  const met = new Map<string, boolean>();
-  for (const s of steps) met.set(s.words, (met.get(s.words) ?? true) && s.met);
-  return [...met];
+/** The line's words, each with whether Link meets it: the way there as
+ * "Enter <room>" when it asks anything, met once every step of it is, then
+ * the check's own rule. */
+function wordsOf({ steps, room }: Details): [string, boolean][] {
+  const way = steps.filter((s) => s.to);
+  const own = steps.filter((s) => !s.to);
+  const where = room ?? way.at(-1)?.to;
+  const enter: [string, boolean][] =
+    way.length > 0 ? [[`Enter ${where}`, way.every((s) => s.met)]] : [];
+  return [...enter, ...own.map((s): [string, boolean] => [s.words, s.met])];
 }
 
 /** Props for {@link NeedsLine}. */
@@ -17,9 +21,9 @@ interface NeedsLineProps {
   details: Details;
 }
 
-/** What the check takes, its words in one line. Hovering shows the way
- * there: the steps that need something, each with its words, ✗ where Link
- * can't pass yet. */
+/** What the check takes in one line: the room it's in to enter, and its
+ * own rule. Hovering shows the way there: the steps that need something,
+ * each with its words, ✗ where Link can't pass yet. */
 export function NeedsLine({ details }: NeedsLineProps) {
   const { steps } = details;
   const label = <span className="text-ink-faint">Needs: </span>;
@@ -32,7 +36,7 @@ export function NeedsLine({ details }: NeedsLineProps) {
       </p>
     );
 
-  const words = wordsOf(steps);
+  const words = wordsOf(details);
   const way = (
     <ol className="space-y-1.5">
       {steps.map((s, i) => (
@@ -57,7 +61,7 @@ export function NeedsLine({ details }: NeedsLineProps) {
         <span className={hoverable}>
           {words.map(([w, met], i) => (
             <span key={w}>
-              {i > 0 && (i === words.length - 1 ? " and " : ", ")}
+              {i > 0 && " and "}
               <span
                 className={cn(met ? "text-ink-muted" : "font-medium text-ink")}
               >
