@@ -344,7 +344,7 @@ fn watch(app: &AppHandle) {
             }
         }
         if frame.is_some() && overlays.iter().any(|(_, o)| o.show != Show::Always) {
-            match crate::dev_panel::dev_game().and_then(|dev| dev.stick()) {
+            match crate::dev_panel::watched_game().and_then(|dev| dev.stick()) {
                 Ok(stick) => seen.toggle.read(stick),
                 Err(e) => log::debug!("The left stick can't be read: {e:#}"),
             }
@@ -418,7 +418,7 @@ fn keep_frame(app: &AppHandle, seen: &mut Seen, frame: Option<Frame>) {
 
 /// Hides the game's minimap, or gives it back. Whether the game took it.
 fn hide_minimap(hide: bool) -> bool {
-    match crate::dev_panel::dev_game().and_then(|dev| dev.hide_minimap(hide)) {
+    match crate::dev_panel::watched_game().and_then(|dev| dev.hide_minimap(hide)) {
         Ok(()) => {
             HID_MINIMAP.store(hide, Ordering::Relaxed);
             true
