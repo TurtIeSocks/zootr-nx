@@ -18,6 +18,7 @@ evidence = [
     "game data: Enemy Skulltula 10331153090289038153 hangs at 0.0, 108.2, -81.9, over the walkway before the shutter (Well Switch Shutter A 01 18026681071134944615 at 0.0, 102.2, -89.1)",
     "playtest 2026-11-29, a slot: child Link opened Well Switch Shutter A 01 18026681071134944615 from the north wing walkway with A and walked onto the balcony",
     "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "the maintainer, 2026-12-25: the walkway from the crawlspace to the Skulltula's door needs no jump",
 ]
 
 [[link]]

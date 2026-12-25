@@ -95,7 +95,7 @@ evidence = [
 # first try, is a trick with no setting yet.
 [[link]]
 to = 4
-needs = "(setting:dungeon-shortcuts or fire or (deku-tree-3f and kill-skulltula)) and (swim or jump)"
+needs = "(setting:dungeon-shortcuts or fire or (deku-tree-3f and kill-skulltula)) and (dive or jump)"
 via = "drop"
 why = "through the web in the lobby floor, once fire or a fall from 3F past its Skulltula breaks it, into the basement's water or, with a jump, onto its dry floor. Dungeon Shortcuts takes the web out"
 evidence = [
@@ -106,4 +106,5 @@ evidence = [
     "game data: Inside The Deku Tree Spider Web A 01 278772661473487189 at -0.1, 99.8, 0.0, radius 5 m; its web parameters break it to a fall of 18.8 m or more, and its material burns",
     "issue #1421: falling from the ledge the ivy reaches, or higher, breaks the web, where explosives don't",
     "the maintainer, 2026-12-02: the basement is reached through water, so its checks need swim since the Bronze Scale setting. Her play of 2026-12-25 adds the dry landing a jump reaches",
+    "the maintainer, 2026-12-25: the Iron Boots work in all of the tree's pools, so the water landing asks dive",
 ]
