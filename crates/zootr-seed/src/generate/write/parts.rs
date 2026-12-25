@@ -176,6 +176,7 @@ impl<'a> Parts<'a> {
         exps.extend(ammo::exps(Lines::of(self.new_game)));
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
         exps.extend(cows::exps(&self.reads.cows, gd)?);
+        exps.extend(crate::signs::exps(&self.reads.signs));
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
         exps.extend(self.fish.exps.iter().cloned());

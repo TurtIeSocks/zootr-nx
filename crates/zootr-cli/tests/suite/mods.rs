@@ -170,7 +170,8 @@ fn a_written_placement_waits_only_on_flags_the_seed_has() {
 }
 
 /// Without a key of its own, a step's copy forgets it was broken or taken.
-/// Asked in Kokiri Forest, whose rock circle has rocks both ages share.
+/// Asked in Kokiri Forest, whose rock circle has rocks both ages share. The
+/// game gives its trees no key, so a tree's copies have none to take.
 #[test]
 fn every_step_s_copy_has_a_key() {
     let Some(every) = written::every() else {
@@ -184,12 +185,22 @@ fn every_step_s_copy_has_a_key() {
     let maps = checks::banc_files(&every.romfs).unwrap();
     let forest = (maps.iter()).filter(|rel| rel.contains(area::KOKIRI_FOREST.get()));
     for rel in forest.filter(|rel| every.wrote(rel)) {
+        // A holder and its copies stand on one spot.
+        let mut spots: BTreeMap<String, Vec<u64>> = BTreeMap::new();
         for actor in checks::actors(&every.byml(rel).root).unwrap() {
             let gate = world::presence_of(actor);
             if gate.is_some_and(|g| g.flag.starts_with("Rando_Step_")) {
-                copies += 1;
+                let spot = format!("{:?}", actor.as_map().unwrap()[checks::TRANSLATE]);
                 let hash = checks::hash_of(actor).unwrap();
-                lost.extend((!keys.contains(&hash)).then(|| format!("{rel}: {hash}")));
+                spots.entry(spot).or_default().push(hash);
+            }
+        }
+        for steps in spots.values() {
+            let (keyed, bare): (Vec<u64>, Vec<u64>) =
+                steps.iter().partition(|hash| keys.contains(hash));
+            if !keyed.is_empty() {
+                copies += steps.len();
+                lost.extend(bare.iter().map(|hash| format!("{rel}: {hash}")));
             }
         }
     }

@@ -46849,22 +46849,6 @@
     {
       "at": [
         {
-          "place": "hyrule-field-adult",
-          "rule": true
-        }
-      ],
-      "forbid": [],
-      "hash": "16552914287092300474",
-      "id": 2165,
-      "name": "HF North Adult Sign 3",
-      "unprovable": false,
-      "when": {
-        "setting": "signs"
-      }
-    },
-    {
-      "at": [
-        {
           "place": "goron-city-room-01u-adult",
           "rule": {
             "ref": 1013
