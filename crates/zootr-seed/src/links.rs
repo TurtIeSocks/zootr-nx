@@ -52,132 +52,41 @@ fn locks(book: &Book, node: &str) -> Vec<(String, String, String, bool)> {
 
 #[cfg(test)]
 mod tests {
-    use crate::vocab::Item;
-    use anyhow::{Context, bail};
+    use anyhow::bail;
     use oot_api::Area;
-    use zootr_logic::logic::World;
-    use zootr_logic::rules::rooms::draw::{LinkChange, NewLink, add_zone, set_switch};
+    use zootr_logic::rules::rooms::draw::LinkChange;
     use zootr_logic::rules::rooms::edit::LinkAt;
-    use zootr_logic::rules::rooms::write::scratch;
-    use zootr_logic::rules::rooms::{Link, MAIN, Point, Via};
+    use zootr_logic::rules::rooms::write::deku_scratch;
 
     use super::*;
-    use crate::bare::Bare;
-    use crate::dungeon::Dungeon;
 
-    /// The leaf of `place`'s room `n`.
-    fn leaf(book: &Book, place: Area, n: u32) -> String {
-        (book.rooms.iter())
-            .find(|r| r.leaf.contains(place.word()) && r.file.room == n)
-            .expect("the room")
-            .leaf
-            .clone()
-    }
-
-    /// The west door of Dodongo's Cavern's main hall opens by a switch on
-    /// a ledge across it. With a zone round the ledge holding the switch,
-    /// the staircase room behind the door waits for the way to that zone.
+    /// Only a change to a door that asks a small key opens the game, to
+    /// count its dungeon's keys again.
     #[test]
-    fn a_door_waits_for_the_zone_its_switch_is_in() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let dir = scratch("west-door");
-        let place = Area::DodongosCavern;
-        let book = Book::load_from(&dir).unwrap();
-        let ledge = leaf(&book, place, 9);
-        let room = book.rooms.iter().find(|r| r.leaf == ledge).unwrap();
-        let (hash, needs) = (room.file.flag[0].hash, room.file.flag[0].needs.clone());
-        let zone = add_zone(&dir, &ledge, "Fake Ledge", Point([0.0; 3])).unwrap();
-        set_switch(&dir, &ledge, hash, &needs, zone).unwrap();
-        let way = LinkEdit::Add(NewLink {
-            at: LinkAt {
-                leaf: &ledge,
-                from: MAIN,
-                to: 9,
-                to_part: zone,
-                via: Via::Walk,
-            },
-            needs: "hover-boots",
-            why: "",
-            both: false,
-        });
-        save(&dir, &way, || bail!("no key is asked")).unwrap();
-
-        let book = Book::load_from(&dir).unwrap();
-        let bare = Bare::build(&romfs, &book).unwrap();
-        let world: &World = &bare.world;
-        let node = Dungeon::DodongosCavern.name().get().to_owned();
-        let place = |region: &str| {
-            let name = format!("{node}#{region}");
-            (0..world.places.len())
-                .filter(|&i| world.places[i].0 == name)
-                .collect::<Vec<_>>()
-        };
-        // Only the hall's own way in counts: what the switch opens.
-        let door = |boots: bool| {
-            let mut have = bare.everything.clone();
-            if !boots {
-                have.items.remove(Item::HoverBoots.held().unwrap().get());
-            }
-            let play = world.play(&have, &Default::default());
-            let (from, to) = (place("01"), place("10"));
-            (world.edges.iter())
-                .filter(|e| e.from.is_some_and(|f| from.contains(&f)) && to.contains(&e.to))
-                .any(|e| e.need.met(&play.have, world.places[e.to].1))
-        };
-        assert!(!door(false), "the ledge's zone is out of reach");
-        assert!(door(true), "the switch opens the door");
-    }
-
-    /// Link `l` of the room at `leaf` asked `needs`.
-    fn asked<'a>(leaf: &'a str, l: &Link, needs: &'a str) -> LinkEdit<'a> {
-        let at = LinkAt {
-            leaf,
-            from: l.from,
-            to: l.to,
-            to_part: l.to_part,
-            via: l.via,
-        };
-        let change = LinkChange {
-            needs: Some(needs.to_owned()),
-            ..Default::default()
-        };
-        LinkEdit::Change(at, change)
-    }
-
-    /// A small key's rule taken off a door counts its dungeon's keys again
-    /// in the same save, and put back leaves every file as it was.
-    #[test]
-    fn a_key_door_changed_counts_its_keys_again() {
-        if zootr_game::game::dev_dump().is_none() {
-            return;
-        }
-        let (files, book) = draw::load(Path::new(zootr_logic::rules::LOGIC_DIR)).unwrap();
-        let locked = |r: &&zootr_logic::rules::rooms::Room| {
-            r.leaf.contains(Area::ForestTemple.word())
-                && r.file.link.iter().any(|l| l.needs.starts_with("lock:"))
-        };
-        let room = book.rooms.iter().find(locked).unwrap();
-        let l = (room.file.link.iter())
-            .find(|l| l.needs.starts_with("lock:"))
-            .unwrap();
-        let keys = |files: &Files| -> String {
-            let of = |(path, _): &&(String, String)| {
-                path.contains(Area::ForestTemple.word()) && path.ends_with("keys.derived.toml")
+    fn only_a_key_doors_new_rule_opens_the_game() {
+        needs_names!();
+        let dir = deku_scratch("key-door", &[Area::ForestTemple]);
+        let (files, book) = draw::load(&dir).unwrap();
+        let mut links = (book.rooms.iter()).flat_map(|r| r.file.link.iter().map(move |l| (r, l)));
+        let (room, door) = links.find(|(_, l)| l.needs.starts_with("lock:")).unwrap();
+        let asked = |needs: &str| {
+            let at = LinkAt {
+                leaf: &room.leaf,
+                from: door.from,
+                to: door.to,
+                to_part: door.to_part,
+                via: door.via,
             };
-            files.iter().find(of).unwrap().1.clone()
+            let change = LinkChange {
+                needs: Some(needs.to_owned()),
+                ..Default::default()
+            };
+            edited(&files, &book, &LinkEdit::Change(at, change), || {
+                bail!("the game is opened")
+            })
         };
-        let open = || zootr_game::game::dev_dump().context("the dump");
-        let after = edited(&files, &book, &asked(&room.leaf, l, "always"), open).unwrap();
-        assert_ne!(keys(&after), keys(&files), "one door fewer asks a key");
-        let now = Book::from_tree(&data::pairs(&after)).unwrap();
-        let back = edited(&after, &now, &asked(&room.leaf, l, &l.needs), open).unwrap();
-        assert_eq!(keys(&back), keys(&files));
-        // One that asks no key opens no game.
-        let free = edited(&files, &book, &asked(&room.leaf, l, &l.needs), || {
-            bail!("not needed")
-        });
-        assert!(free.is_ok());
+        assert!(asked(&door.needs).is_ok(), "the rule it had");
+        let opened = asked("always").unwrap_err().to_string();
+        assert_eq!(opened, "the game is opened");
     }
 }

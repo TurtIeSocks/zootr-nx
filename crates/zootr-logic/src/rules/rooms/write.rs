@@ -413,7 +413,7 @@ pub fn scratch(tag: &str) -> scratch::Scratch {
 /// The logic folder copied to a scratch one with the Deku Tree and `more`
 /// for its only places: a book of them all takes a second to load. Hyrule
 /// Field comes too, for the bean the player's own words name.
-#[cfg(test)]
+#[cfg(any(test, feature = "fixture"))]
 pub fn deku_scratch(tag: &str, more: &[oot_api::Area]) -> scratch::Scratch {
     use oot_api::Area;
     let places = [Area::DekuTree, Area::HyruleField];

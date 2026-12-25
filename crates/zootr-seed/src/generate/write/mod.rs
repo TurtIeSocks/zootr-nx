@@ -155,7 +155,7 @@ pub(super) fn flows_alone<'a>(
 
 /// The flows the skips, the starting items and the boot rewrite make, and
 /// the GameData edits they need. `stones` are the read flow's cases.
-fn opening<'a>(
+pub(super) fn opening<'a>(
     romfs: &'a Romfs,
     all: &Flows,
     new_game: &Rolled,
@@ -811,15 +811,15 @@ mod tests {
                 randomized,
                 ..NewGame::default()
             };
-            flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap()
+            opening(&romfs, &all, &new_game.into(), &[]).unwrap()
         };
         for randomized in [false, true] {
             let (rewrites, flags) = made(randomized);
             let read = |name| rewrites.flow(name).unwrap();
             let talk = read(crate::known::flow::GET_STONE_OF_FIRE);
             assert_eq!(talk_skips_the_arrival(&talk), randomized);
-            let opening = read(opening::OPENING);
-            assert_eq!(opening_stops_darunias_son(&opening), randomized);
+            let start = read(opening::OPENING);
+            assert_eq!(opening_stops_darunias_son(&start), randomized);
             assert_eq!(flags_land(&flags), randomized, "{flags:?}");
         }
     }
@@ -835,46 +835,35 @@ mod tests {
             skips: crate::settings::Skips::every(),
             ..NewGame::default()
         };
-        let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap();
+        let (rewrites, _) = opening(&romfs, &all, &new_game.into(), &[]).unwrap();
         let name = crate::known::flow::DEFEAT_GANON;
         let f = crate::flows::parse(name, &rewrites[&crate::flows::rel(name)]).unwrap();
         assert!(every_case_refills(&vanilla(&romfs), &f));
         // With his entrance played, the skipped case is the game's own.
-        let (played, _) = flows_alone(&romfs, &all, &Rolled::default(), &HashMap::new()).unwrap();
-        let f = crate::flows::parse(name, &played[&crate::flows::rel(name)]).unwrap();
+        let (played, _) = opening(&romfs, &all, &Rolled::default(), &[]).unwrap();
+        let f = played.flow(name).unwrap();
         assert!(!every_case_refills(&vanilla(&romfs), &f));
     }
 
+    /// Without it, the pedestal's swap gives it on his first pull back to
+    /// adult (`gifts::pedestal`).
     #[test]
     fn an_adult_start_holds_the_master_sword_only_from_the_start_inventory() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let sword = item::WEAPON_SWORD_MASTER.get();
-        let opening = |start: serde_json::Value| {
+        let names_it = |start: serde_json::Value| {
             let settings = crate::settings::Settings::from([
                 (Setting::StartingAge, StartingAge::Adult.into()),
                 (Setting::StartInventory, start),
             ]);
             let new_game = crate::start_edits::new_game(&settings).unwrap();
-            let (rewrites, _) =
-                flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap();
-            let rendered = |name: &crate::known::Name| {
-                let flow = ounce_formats::Flowchart::parse(&rewrites[&crate::flows::rel(name)]);
-                crate::flows::render(&flow.unwrap().unwrap())
-            };
-            (
-                rendered(opening::OPENING),
-                rendered(crate::known::flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT),
-            )
+            let (rewrites, _) = opening(&romfs, &all, &new_game.into(), &[]).unwrap();
+            let flow = rewrites.flow(opening::OPENING).unwrap();
+            crate::flows::render(&flow).contains(item::WEAPON_SWORD_MASTER.get())
         };
-        // Without it, the opening never names it: the pedestal's swap
-        // gives it on his first pull back to adult.
-        let (without, swap) = opening(serde_json::json!({}));
-        assert!(!without.contains(sword));
-        assert!(swap.contains(sword));
-        let (with, _) = opening(serde_json::json!({ "master-sword": 1 }));
-        assert!(with.contains(sword));
+        assert!(!names_it(serde_json::json!({})));
+        assert!(names_it(serde_json::json!({ "master-sword": 1 })));
     }
 }

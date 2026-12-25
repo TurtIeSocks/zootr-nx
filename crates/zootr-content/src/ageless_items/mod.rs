@@ -421,6 +421,7 @@ fn own_array<'a>(m: &'a mut BymlMap, key: &Name) -> Result<&'a mut Vec<Byml>> {
 #[cfg(test)]
 mod tests {
     use std::collections::HashSet;
+    use std::sync::OnceLock;
 
     use ounce_formats::BymlDoc;
 
@@ -576,10 +577,20 @@ mod tests {
     }
 
     /// `archive` as child Link has it, his skeleton read for it.
-    fn lent(romfs: &Romfs, archive: &Archive, own: &Own) -> Vec<u8> {
+    fn lend(romfs: &Romfs, archive: &Archive, own: &Own) -> Vec<u8> {
         let skeleton = romfs.read(&anim_file(CHILD.skeleton)).unwrap();
         let to = fska::skeleton(&skeleton).unwrap();
         CHILD.lent(romfs, archive, &to, own).unwrap().1
+    }
+
+    /// [`rolls`]' archive as child Link has it, lent once for the tests that
+    /// ask about it.
+    fn lent(romfs: &Romfs) -> &'static [u8] {
+        static LENT: OnceLock<Vec<u8>> = OnceLock::new();
+        LENT.get_or_init(|| {
+            let (archive, own) = rolls(romfs);
+            lend(romfs, archive, &own)
+        })
     }
 
     #[test]
@@ -588,8 +599,7 @@ mod tests {
         let (archive, own) = rolls(&romfs);
         let shipped = romfs.read(&anim_file(archive.from)).unwrap();
         let shipped: Vec<&str> = fska::clips(&shipped).map(|(c, _)| c).collect();
-        let lent = lent(&romfs, archive, &own);
-        let lent: Vec<&str> = fska::clips(&lent).map(|(c, _)| c).collect();
+        let lent: Vec<&str> = fska::clips(lent(&romfs)).map(|(c, _)| c).collect();
         assert_eq!(lent.len(), shipped.len());
         for (was, now) in shipped.iter().zip(&lent) {
             match own.clips.contains_key(*was) {
@@ -620,21 +630,21 @@ mod tests {
     #[test]
     fn a_lent_item_clip_moves_as_its_links_plain_one() {
         let Some(romfs) = dev_dump() else { return };
-        let (archive, own) = rolls(&romfs);
-        let lent = lent(&romfs, archive, &own);
+        let (_, own) = rolls(&romfs);
+        let lent = lent(&romfs);
         let moves = |d: &[u8], clip: &str| -> Vec<_> {
             let frames = ounce_formats::fska::frames(d, clip, field::ROOT.get());
             let frames = frames.unwrap().unwrap().into_iter();
             frames.map(|b| b.translate).collect()
         };
-        let two_handed = fska::clips(&lent)
+        let two_handed = fska::clips(lent)
             .filter(|(clip, _)| clip.contains("_LSword"))
             .filter(|(clip, _)| {
                 let Some((own, _)) = own.plain(&CHILD, clip) else {
                     return false;
                 };
                 let theirs = moves(own, &clip.replacen("_LSword", "", 1));
-                assert_eq!(moves(&lent, clip), theirs, "{clip}");
+                assert_eq!(moves(lent, clip), theirs, "{clip}");
                 theirs.len() > 1
             });
         assert_eq!(two_handed.count(), 12);
@@ -646,8 +656,7 @@ mod tests {
     fn a_lend_writes_the_same_bytes_every_time() {
         let Some(romfs) = dev_dump() else { return };
         let (archive, own) = rolls(&romfs);
-        let [first, again] = [(); 2].map(|()| lent(&romfs, archive, &own));
-        assert!(first == again);
+        assert!(lend(&romfs, archive, &own) == lent(&romfs));
     }
 
     fn effects_user(pack: &ActorPack) -> String {
