@@ -78,12 +78,8 @@ pub struct Write {
 
 /// Run `writes` in the opening, just before its autosave and in order.
 /// Each is a copy of the gear timeline's String64 write.
-pub fn write_data(
-    romfs: &Romfs,
-    rewrites: &mut Rewrites,
-    writes: impl IntoIterator<Item = Write>,
-) -> Result<()> {
-    let gear = flows::timeline(romfs, GEAR)?;
+pub fn write_data(rewrites: &mut Rewrites, writes: impl IntoIterator<Item = Write>) -> Result<()> {
+    let gear = flows::timeline(rewrites.romfs(), GEAR)?;
     let (actor, _, params) = event(
         &gear,
         entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
@@ -108,16 +104,16 @@ pub fn write_data(
             },
         )
         .collect::<Result<_>>()?;
-    flows::edit(romfs, rewrites, OPENING, |flow| before_save(flow, events))
+    rewrites.edit(OPENING, |flow| before_save(flow, events))
 }
 
 /// Run each `(challenge, step)` in the opening, just before its autosave
 /// and in order, as copies of the quest flow's own progress event.
-pub fn replay(romfs: &Romfs, rewrites: &mut Rewrites, steps: &[(String, String)]) -> Result<()> {
+pub fn replay(rewrites: &mut Rewrites, steps: &[(String, String)]) -> Result<()> {
     if steps.is_empty() {
         return Ok(());
     }
-    let progress = steps::progress(&steps::template(romfs)?)?;
+    let progress = steps::progress(&steps::template(rewrites.romfs())?)?;
     let events = steps
         .iter()
         .map(|(challenge, step)| {
@@ -125,7 +121,7 @@ pub fn replay(romfs: &Romfs, rewrites: &mut Rewrites, steps: &[(String, String)]
             Ok((&progress.actor, progress.name, params))
         })
         .collect::<Result<Vec<_>>>()?;
-    flows::edit(romfs, rewrites, OPENING, |flow| before_save(flow, events))
+    rewrites.edit(OPENING, |flow| before_save(flow, events))
 }
 
 /// Grant `grants` in `flow` just before its autosave, in order, with
@@ -186,7 +182,8 @@ fn gauge_calls(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
 /// Add `grants` to the opening flow in `rewrites`, or the game's own when
 /// no other setting rewrote it, then redraw the hearts any heart container
 /// added.
-pub fn grant(romfs: &Romfs, rewrites: &mut Rewrites, grants: &[Grant]) -> Result<()> {
+pub fn grant(rewrites: &mut Rewrites, grants: &[Grant]) -> Result<()> {
+    let romfs = rewrites.romfs();
     if grants.is_empty() {
         return Ok(());
     }
@@ -198,7 +195,7 @@ pub fn grant(romfs: &Romfs, rewrites: &mut Rewrites, grants: &[Grant]) -> Result
     let (template, pouch) = inline::Models::load(romfs)?;
     let wait = inline::frame(&pouch)?;
     let gauge = gauge_calls(romfs, grants)?;
-    flows::edit(romfs, rewrites, OPENING, |flow| {
+    rewrites.edit(OPENING, |flow| {
         chain(flow, &template, &wait, grants).context("granting the starting items")?;
         let gauge = gauge.iter().map(|m| (&m.actor, m.name, m.params.clone()));
         before_save(flow, gauge.collect())
@@ -209,12 +206,8 @@ pub fn grant(romfs: &Romfs, rewrites: &mut Rewrites, grants: &[Grant]) -> Result
 /// moves one to an earlier step is stepped over. A step moves back as
 /// readily as forward: Impa's send-off sets the Fire quest to
 /// `KakarikoVillageNpc`, two steps before the trail the gate preset opens.
-pub fn hold(
-    romfs: &Romfs,
-    rewrites: &mut Rewrites,
-    all: &Flows,
-    progress: &[(String, String)],
-) -> Result<()> {
+pub fn hold(rewrites: &mut Rewrites, all: &Flows, progress: &[(String, String)]) -> Result<()> {
+    let romfs = rewrites.romfs();
     if progress.is_empty() {
         return Ok(());
     }
@@ -232,7 +225,7 @@ pub fn hold(
             .collect();
         names.sort();
         for name in names {
-            flows::edit(romfs, rewrites, name, |flow| {
+            rewrites.edit(name, |flow| {
                 quiet_end(flow, &wait);
                 rewinds(flow)
                     .into_iter()
@@ -263,9 +256,9 @@ mod tests {
             let mut start = Start::of(&[Item::KokiriSword]);
             start.add_word("heart-containers", hearts).unwrap();
             let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
-            let mut rewrites = Rewrites::new();
-            grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
-            flows::current(&romfs, &rewrites, OPENING).unwrap()
+            let mut rewrites = Rewrites::new(&romfs);
+            grant(&mut rewrites, &start.grants(&pouch)).unwrap();
+            rewrites.flow(OPENING).unwrap()
         };
         let flow = opening(2);
         let save = only(&flow, AUTOSAVE).unwrap();
@@ -373,19 +366,13 @@ mod tests {
             return;
         };
         let err = grant(
-            &romfs,
-            &mut Rewrites::new(),
+            &mut Rewrites::new(&romfs),
             &with_gives(vec![], &[ItemName::of("Item_A")]),
         )
         .unwrap_err();
         assert!(err.to_string().contains("Item_A"), "{err}");
-        let mut rewrites = Rewrites::new();
-        grant(
-            &romfs,
-            &mut rewrites,
-            &with_gives(vec![], &[*item::GLASS_TRUTH]),
-        )
-        .unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        grant(&mut rewrites, &with_gives(vec![], &[*item::GLASS_TRUTH])).unwrap();
         assert!(rewrites.contains_key(&flows::rel(OPENING)));
     }
 
@@ -394,9 +381,9 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::new();
+        let mut rewrites = Rewrites::new(&romfs);
         let (quest, step) = steps::named(SageOfSpirit::Step02);
-        replay(&romfs, &mut rewrites, &[(quest.clone(), step.clone())]).unwrap();
+        replay(&mut rewrites, &[(quest.clone(), step.clone())]).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(OPENING)])
             .unwrap()
             .unwrap();
@@ -418,8 +405,8 @@ mod tests {
         assert!(params.contains(&(steps::QUIET.to_string(), Value::Bool(vec![true]))));
         let save = only(&flow, AUTOSAVE).unwrap();
         assert_eq!(flow.links_to(save), [ounce_formats::Link::Next(at)]);
-        let none = &mut Rewrites::new();
-        replay(&romfs, none, &[]).unwrap();
+        let none = &mut Rewrites::new(&romfs);
+        replay(none, &[]).unwrap();
         assert!(none.is_empty());
     }
 
@@ -428,9 +415,9 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::new();
+        let mut rewrites = Rewrites::new(&romfs);
         let steps = [SageOfSpirit::Step02, GotoHyruleCastle::Step02].map(steps::named);
-        replay(&romfs, &mut rewrites, &steps).unwrap();
+        replay(&mut rewrites, &steps).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(OPENING)])
             .unwrap()
             .unwrap();
@@ -459,9 +446,9 @@ mod tests {
     fn a_quest_the_opening_moves_on_never_moves_back() {
         let Some(romfs) = dev_dump() else { return };
         let all = Flows::shared(&romfs).unwrap();
-        let mut rewrites = Rewrites::new();
+        let mut rewrites = Rewrites::new(&romfs);
         let trail = named(GetStoneOfFire::DeathMtTrailIn);
-        hold(&romfs, &mut rewrites, &all, &[trail]).unwrap();
+        hold(&mut rewrites, &all, &[trail]).unwrap();
         let earlier = [
             GetStoneOfFire::Ready,
             GetStoneOfFire::KakarikoVillageNpc,
@@ -473,7 +460,7 @@ mod tests {
         };
         // Impa's send-off moved it back before.
         assert!(sets(&all.charts[flow::DOOR_OF_TIME.get()], &earlier));
-        let after = |name: &str| flows::current(&romfs, &rewrites, name).unwrap();
+        let after = |name: &str| rewrites.flow(name).unwrap();
         for name in all.charts.keys() {
             assert!(!sets(&after(name), &earlier), "{name} still moves it back");
         }
@@ -499,8 +486,8 @@ mod tests {
         let steps = gd.enum_values(&saved(&epona)).unwrap();
         let (last, earlier) = steps.split_last().unwrap();
         assert_eq!(*last, won.1);
-        let mut rewrites = Rewrites::new();
-        hold(&romfs, &mut rewrites, &all, &[won]).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        hold(&mut rewrites, &all, &[won]).unwrap();
         let moves = |flow: &Flowchart| {
             let reached = flows::reached(flow);
             (rewinds(flow, &epona, earlier).iter()).any(|e| reached.contains(e))
@@ -510,7 +497,7 @@ mod tests {
             assert!(moves(&all.charts[name.get()]), "{name}");
         }
         for name in all.charts.keys() {
-            let flow = flows::current(&romfs, &rewrites, name).unwrap();
+            let flow = rewrites.flow(name).unwrap();
             assert!(!moves(&flow), "{name} still moves her back");
         }
     }

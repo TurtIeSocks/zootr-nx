@@ -35,10 +35,10 @@ pub use crate::holders::carpenters::*;
 /// valley's talk follows the clear event, and the head carpenter's intro
 /// never puts the guards back on watch. The intro's ask comes after the
 /// valley's, which points his flow's every read of the quest elsewhere.
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
-    guards::stand_down(romfs, rewrites, drops)?;
-    valley::flows(romfs, rewrites)?;
-    guards::never_back(romfs, rewrites)
+pub fn flows(rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
+    guards::stand_down(rewrites, drops)?;
+    valley::flows(rewrites)?;
+    guards::never_back(rewrites)
 }
 
 /// The files a seed writes once they're [`apart`], beside the flows and maps: the carpenters

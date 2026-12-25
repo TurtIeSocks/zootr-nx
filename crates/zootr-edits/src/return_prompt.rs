@@ -3,7 +3,6 @@
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Value};
-use ounce_romfs::Romfs;
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
 use crate::entrances::Spawns;
@@ -28,10 +27,11 @@ const LABEL: &str = "Warp (N64)";
 /// own map change, both to the start the hook passes as the map change's
 /// arguments. No ends the event. With the warp not `on`, only what the
 /// rescue and the autosave run there, which every seed has.
-pub fn branch(romfs: &Romfs, rewrites: &mut Rewrites, on: bool) -> Result<()> {
+pub fn branch(rewrites: &mut Rewrites, on: bool) -> Result<()> {
+    let romfs = rewrites.romfs();
     let ocarina = flows::timeline(romfs, scene::SY_OCARINA)?;
     let models = Models::of(&ocarina)?;
-    flows::edit(romfs, rewrites, BANC, |flow| {
+    rewrites.edit(BANC, |flow| {
         let go = land(flow, &models)?;
         crate::rescue::entries(flow, go, &models)?;
         crate::autosave::entry(flow)?;
@@ -131,11 +131,12 @@ mod tests {
     use crate::entrances::fixture::rolled;
     use crate::game::dev_dump;
     use crate::known::Name;
+    use ounce_romfs::Romfs;
 
     /// The map change flow with the warp's entry.
     fn branched(romfs: &Romfs) -> Flowchart {
-        let mut rewrites = Rewrites::new();
-        branch(romfs, &mut rewrites, true).unwrap();
+        let mut rewrites = Rewrites::new(romfs);
+        branch(&mut rewrites, true).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();

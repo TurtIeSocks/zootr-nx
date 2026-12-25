@@ -6,7 +6,6 @@
 
 use anyhow::{Result, bail};
 use ounce_formats::Flowchart;
-use ounce_romfs::Romfs;
 
 use super::valued;
 use crate::flows::{self, GAME_DATA, Rewrites};
@@ -24,8 +23,8 @@ const NONE: u32 = 0;
 const ONE: u32 = 1;
 const TWO: u32 = 2;
 
-pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, flow::MINIGAME_FIND_OUT_CUCCO, one_cucco)
+pub(super) fn flow(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(flow::MINIGAME_FIND_OUT_CUCCO, one_cucco)
 }
 
 fn one_cucco(f: &mut Flowchart) -> Result<()> {

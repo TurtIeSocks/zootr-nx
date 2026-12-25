@@ -75,8 +75,8 @@ fn opening_writes(rupees: i32) -> [opening::Write; 3] {
 /// Before the opening's autosave, empty the rupee slot and the Kokiri
 /// Wallet's count a new game starts with, and set the start's `rupees`
 /// back.
-pub fn take_in_opening(romfs: &Romfs, rewrites: &mut Rewrites, rupees: i32) -> Result<()> {
-    opening::write_data(romfs, rewrites, opening_writes(rupees))
+pub fn take_in_opening(rewrites: &mut Rewrites, rupees: i32) -> Result<()> {
+    opening::write_data(rewrites, opening_writes(rupees))
 }
 
 /// The Kokiri Wallet's model, and its row's model facts.

@@ -59,10 +59,10 @@ fn name() -> &'static str {
 /// The map change flow with an entry point named for the event, which
 /// makes the sensor and ends. The hook takes the sensor away with no event
 /// ([`zootr_hook::traps::step`]).
-pub fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    let songs = flows::timeline(romfs, SONGS)?;
+pub fn flow(rewrites: &mut Rewrites) -> Result<()> {
+    let songs = flows::timeline(rewrites.romfs(), SONGS)?;
     let model = Model::first(&songs, MAKE)?;
-    flows::edit(romfs, rewrites, FLOW, |flow| {
+    rewrites.edit(FLOW, |flow| {
         let make = model.push(flow, [(field::ACTOR_NAME, string(SENSOR))], None)?;
         flow.add_entry(name(), make)?;
         Ok(())
@@ -424,9 +424,9 @@ mod tests {
     #[test]
     fn the_event_makes_the_sensor() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        flow(&romfs, &mut rewrites).unwrap();
-        let flow = flows::current(&romfs, &rewrites, FLOW).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        flow(&mut rewrites).unwrap();
+        let flow = rewrites.flow(FLOW).unwrap();
         let [make] = running(&flow, MAKE)[..] else {
             panic!("one sensor made")
         };

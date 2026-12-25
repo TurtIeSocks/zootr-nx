@@ -62,7 +62,6 @@ fn thief_of(key: &str) -> Result<&'static Cell> {
 /// per step when it shows a line a step at a time, and set the key's Bool
 /// after it, for the Fortress keys of `pieces` that `drops` changes.
 pub fn give(
-    romfs: &ounce_romfs::Romfs,
     rewrites: &mut Rewrites,
     pieces: &[ItemCheck],
     drops: &HashMap<u64, Dropped>,
@@ -78,7 +77,7 @@ pub fn give(
     if moved.is_empty() {
         return Ok(());
     }
-    flows::edit(romfs, rewrites, FLOW, |flow| {
+    rewrites.edit(FLOW, |flow| {
         let set_bool = Model::first(flow, SET_BOOL)?;
         let is_step = Model::first(flow, IS_BOOL)?.asking(IS_EXP);
         for (vanilla, placed) in &moved {
@@ -165,8 +164,8 @@ mod tests {
         let pieces = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
         let key = pieces.iter().find(|c| c.item.ends_with("_01")).unwrap();
         let drops = HashMap::from([(key.hash, Dropped::from(keys::INSTEAD))]);
-        let mut rewrites = Rewrites::new();
-        give(&romfs, &mut rewrites, &pieces, &drops, Default::default()).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        give(&mut rewrites, &pieces, &drops, Default::default()).unwrap();
         let actor = pickups::moved(&pieces, &drops, Default::default())
             .remove(0)
             .actor;
@@ -224,9 +223,8 @@ mod tests {
         let pieces = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
         let key = pieces.iter().find(|c| c.item.ends_with("_01")).unwrap();
         let drops = HashMap::from([(key.hash, Dropped::from(item::HOOKSHOT))]);
-        let mut rewrites = Rewrites::new();
+        let mut rewrites = Rewrites::new(&romfs);
         give(
-            &romfs,
             &mut rewrites,
             &pieces,
             &drops,
@@ -326,9 +324,8 @@ mod tests {
     fn nothing_changes_while_the_keys_are_where_they_were() {
         let Some(romfs) = dev_dump() else { return };
         let pieces = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
-        let mut rewrites = Rewrites::new();
+        let mut rewrites = Rewrites::new(&romfs);
         give(
-            &romfs,
             &mut rewrites,
             &pieces,
             &HashMap::new(),

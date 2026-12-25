@@ -48,11 +48,10 @@ pub(super) fn laid(layer: u8, over: u8) -> u8 {
 }
 
 pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods, look: &Look) -> Result<()> {
-    let romfs = builder.romfs();
     let mut tiles = Vec::new();
     for place in places() {
         let folder = format!("TerrainArc/{place}");
-        let mut files = romfs.files(&folder)?;
+        let mut files = builder.romfs().files(&folder)?;
         files.retain(|f| f.ends_with(".mate"));
         ensure!(!files.is_empty(), "no ground in {folder}");
         files.retain(|f| !mods.have(f, &folder));

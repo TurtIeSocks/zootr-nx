@@ -6,7 +6,6 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::holders::gifts::{OFFERINGS, Offering};
@@ -21,9 +20,9 @@ fn moved(asking: &Asking) -> impl Iterator<Item = (&'static Offering, i32)> + '_
 }
 
 /// Make each fountain ask and take its fairy's price.
-pub fn write(romfs: &Romfs, rewrites: &mut Rewrites, asking: &Asking) -> Result<()> {
+pub fn write(rewrites: &mut Rewrites, asking: &Asking) -> Result<()> {
     for (o, price) in moved(asking) {
-        flows::edit(romfs, rewrites, o.flow, |f| reprice(f, o.rupees, price))?;
+        rewrites.edit(o.flow, |f| reprice(f, o.rupees, price))?;
     }
     Ok(())
 }
@@ -111,8 +110,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::new();
-        write(&romfs, &mut rewrites, &fixed(5)).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites, &fixed(5)).unwrap();
         for o in &OFFERINGS {
             // Only her lines read the Int her price shows by: no flow sets it.
             let own = flows::render(&flows::load(&romfs, o.flow).unwrap().unwrap());
@@ -121,7 +120,7 @@ mod tests {
                 "{}",
                 o.flow
             );
-            let f = flows::current(&romfs, &rewrites, o.flow).unwrap();
+            let f = rewrites.flow(o.flow).unwrap();
             let lines = flows::render(&f);
             let asks = format!("{}(Value=5)", entry::EVENT_QUERY_HAS_RUPPE);
             assert!(lines.contains(&asks), "{}", o.flow);

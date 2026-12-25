@@ -136,7 +136,6 @@ const UNSTUCK: [(&FlowName, Edit); 3] = [
 /// randomizer every Great Fairy opens in any order, since Din's Fire may
 /// be anywhere.
 pub fn give_all(
-    romfs: &Romfs,
     flows: &Flows,
     rewrites: &mut Rewrites,
     drops: &HashMap<u64, Dropped>,
@@ -146,7 +145,7 @@ pub fn give_all(
 ) -> Result<()> {
     let on = rules.on;
     if on.has(Setting::NpcGifts) {
-        kokiri_shop::once(romfs, rewrites)?;
+        kokiri_shop::once(rewrites)?;
     }
     let mut marks = found::Marks::default();
     // Chained once every gift is renamed: a chain names other levels, maybe
@@ -164,18 +163,16 @@ pub fn give_all(
             item == gift.item && !rules.randomized && crate::ammo::need(item, lines).is_some();
         let leveled = levels::needs(gift, item, lines) && !own_ammo;
         let item = match pocket && leveled {
-            true => pocket::level(romfs, rewrites, item, lines)?,
+            true => pocket::level(rewrites, item, lines)?,
             false => item,
         };
         let mine = taken.entry(gift.flow.get()).or_default();
         if let Some(line) = picked(gift.item).filter(|_| item != gift.item) {
-            flows::edit(romfs, rewrites, gift.flow, |f| {
-                one_of(f, line, gift.item, mine)
-            })?;
+            rewrites.edit(gift.flow, |f| one_of(f, line, gift.item, mine))?;
         }
         let stuck = UNSTUCK.iter().filter(|_| item != gift.item);
         for (_, free) in stuck.filter(|u| u.0 == gift.flow) {
-            flows::edit(romfs, rewrites, gift.flow, free)?;
+            rewrites.edit(gift.flow, free)?;
         }
         let placement = if pocket {
             GrantAt::Pocket
@@ -191,11 +188,7 @@ pub fn give_all(
             || placement != GrantAt::Scene;
         let took = match (given, &gift.how) {
             (true, _) => give(
-                Cx {
-                    romfs,
-                    flows,
-                    rewrites,
-                },
+                Cx { flows, rewrites },
                 gift,
                 item,
                 mine,
@@ -205,7 +198,7 @@ pub fn give_all(
             )
             .with_context(|| format!("{} giving {item}", gift.giver))?,
             (false, How::Calls { call, .. }) => {
-                let flow = flows::current(romfs, rewrites, gift.flow)?;
+                let flow = rewrites.flow(gift.flow)?;
                 naming(&flow, call, item, mine)
             }
             _ => Vec::new(),
@@ -213,9 +206,9 @@ pub fn give_all(
         mine.extend(&took);
         // Her shop opens early only while her sale is a check.
         if matches!(gift.how, How::Shop) && given && on.has(Setting::EarlyGranny) {
-            flows::edit(romfs, rewrites, gift.flow, granny::early)?;
+            rewrites.edit(gift.flow, granny::early)?;
         }
-        marks.mark(romfs, rewrites, gift, &took, on)?;
+        marks.mark(rewrites, gift, &took, on)?;
         // A sale that isn't a check this seed sells the game's own goods,
         // and its pouch question holds ammo without a bag like a full
         // pouch (the carpet merchant's Bombchus).
@@ -234,53 +227,53 @@ pub fn give_all(
             continue;
         }
         if gift.flow == zora::FLOW {
-            zora::deal(romfs, rewrites, item)?;
+            zora::deal(rewrites, item)?;
         }
         if is_weird_egg(gift) && !pocket {
-            egg::from_talon(romfs, flows, rewrites, item)?;
+            egg::from_talon(flows, rewrites, item)?;
         }
         for (_, flow, call) in FORETOLD.iter().filter(|f| f.0 == gift.flow) {
-            flows::edit(romfs, rewrites, flow, |f| {
-                rename_calls(f, call, gift.item, item)
-            })?;
+            rewrites.edit(flow, |f| rename_calls(f, call, gift.item, item))?;
         }
         let taught = TAUGHT
             .iter()
             .filter(|t| t.0 == gift.flow && rules.skip_lessons);
         for (_, lesson) in taught {
-            flows::edit(romfs, rewrites, lesson, empty)?;
+            rewrites.edit(lesson, empty)?;
         }
     }
     if !rules.skip_lessons {
-        lessons::settle(romfs, rewrites, drops, rules.randomized)?;
+        lessons::settle(rewrites, drops, rules.randomized)?;
     }
-    lines::retalk(romfs, rewrites, drops)?;
+    lines::retalk(rewrites, drops)?;
     let talks = lines::leveled(drops, lines);
     if !by_level.is_empty() || !talks.is_empty() {
         let model = levels::model(flows)?;
         for (flow, item, only) in by_level {
-            flows::edit(romfs, rewrites, flow, |f| {
-                levels::by_level(f, &model, item, only.as_deref(), lines)
-            })
-            .with_context(|| format!("{flow} giving {item} by level"))?;
+            rewrites
+                .edit(flow, |f| {
+                    levels::by_level(f, &model, item, only.as_deref(), lines)
+                })
+                .with_context(|| format!("{flow} giving {item} by level"))?;
         }
         for t in talks {
-            flows::edit(romfs, rewrites, t.flow, |f| {
-                levels::talks_by_level(f, &model, t.item, &t.says, t.after, lines)
-            })
-            .with_context(|| format!("{} naming {} by level", t.flow, t.item))?;
+            rewrites
+                .edit(t.flow, |f| {
+                    levels::talks_by_level(f, &model, t.item, &t.says, t.after, lines)
+                })
+                .with_context(|| format!("{} naming {} by level", t.flow, t.item))?;
         }
     }
-    pedestal::swords(romfs, rewrites, rules)?;
+    pedestal::swords(rewrites, rules)?;
     if on.has(Setting::NpcGifts) {
-        rules::paid_late(romfs, rewrites)?;
+        rules::paid_late(rewrites)?;
     }
     // The windmill man teaches only while Link holds the Song of Storms, so a
     // seed that put that song at another check leaves his check ungiven. With
     // the songs shuffled he asks his own scene's played flag instead.
-    windmill::teach(romfs, rewrites, on)?;
+    windmill::teach(rewrites, on)?;
     match rules.randomized {
-        true => flows::edit(romfs, rewrites, FOUNTAIN, ungated),
+        true => rewrites.edit(FOUNTAIN, ungated),
         false => Ok(()),
     }
 }
@@ -297,10 +290,9 @@ enum GrantAt {
 }
 
 /// What every gift is written from and into.
-struct Cx<'a> {
-    romfs: &'a Romfs,
+struct Cx<'a, 'r> {
     flows: &'a Flows,
-    rewrites: &'a mut Rewrites,
+    rewrites: &'a mut Rewrites<'r>,
 }
 
 /// Rewrite `gift` to give `item`, leaving alone the events of its flow
@@ -314,18 +306,15 @@ fn give(
     rules: Rules,
     merchants: Asking,
 ) -> Result<Vec<u16>> {
-    let Cx {
-        romfs,
-        flows,
-        rewrites,
-    } = cx;
+    let Cx { flows, rewrites } = cx;
+    let romfs = rewrites.romfs();
     let kept = gift.found();
     let found = || kept.as_deref().context("no Bool");
     let mut back = None;
     let mut took = Vec::new();
     // A scene that never plays has nothing to cut or silence.
     if placement == GrantAt::Scene {
-        flows::edit(romfs, rewrites, gift.flow, |flow| match gift.how {
+        rewrites.edit(gift.flow, |flow| match gift.how {
             How::InPlace => in_place(flow, item),
             How::Cut { then } if rules.skip_lessons => {
                 cut(flow, flows, gift.item, item, then).map(|(b, given)| {
@@ -374,11 +363,11 @@ fn give(
         })?;
         if let How::Sale { by, .. } = gift.how {
             let (_, shop) = sales::around(by);
-            flows::edit(romfs, rewrites, SIMPLE_SHOP, shop)?;
+            rewrites.edit(SIMPLE_SHOP, shop)?;
         }
     }
     if let Some(to) = moved_to(gift, placement) {
-        flows::edit(romfs, rewrites, to, |f| {
+        rewrites.edit(to, |f| {
             match (gift.is_pedestal(), placement == GrantAt::Pocket) {
                 (true, _) => pedestal::in_swap(romfs, f, flows, item),
                 (false, true) => grant_before_save(f, flows, item),
@@ -387,7 +376,7 @@ fn give(
         })?;
     }
     if let Some((callee, entry)) = back {
-        flows::edit(romfs, rewrites, &callee, |f| stay(f, &entry))?;
+        rewrites.edit(&callee, |f| stay(f, &entry))?;
     }
     Ok(took)
 }
@@ -432,16 +421,15 @@ pub(crate) mod tests {
     ];
 
     /// `before`, with every gift then given its drop at vanilla prices.
-    pub(crate) fn given_all(
-        romfs: &Romfs,
-        mut before: Rewrites,
+    pub(crate) fn given_all<'a>(
+        mut before: Rewrites<'a>,
         drops: &HashMap<u64, Dropped>,
         lines: crate::progressive::Lines,
         rules: Rules,
-    ) -> Rewrites {
-        let flows = Flows::shared(romfs).unwrap();
+    ) -> Rewrites<'a> {
+        let flows = Flows::shared(before.romfs()).unwrap();
         let asking = crate::prices::Asking::vanilla();
-        give_all(romfs, &flows, &mut before, drops, lines, rules, asking).unwrap();
+        give_all(&flows, &mut before, drops, lines, rules, asking).unwrap();
         before
     }
 
@@ -623,11 +611,11 @@ pub(crate) mod tests {
 
     /// What `skips` and the gifts write, each of `dealt` an item placed at
     /// the gift whose scene is the flow beside it.
-    pub(super) fn seed<'a>(
-        romfs: &Romfs,
+    pub(super) fn seed<'a, 'r>(
+        romfs: &'r Romfs,
         skips: &crate::settings::Skips,
         dealt: impl IntoIterator<Item = (&'a FlowName, &'a ItemName)>,
-    ) -> (Rewrites, Vec<String>) {
+    ) -> (Rewrites<'r>, Vec<String>) {
         let all = Flows::shared(romfs).unwrap();
         let (rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
         let drops: HashMap<u64, Dropped> = dealt
@@ -642,7 +630,6 @@ pub(crate) mod tests {
             })
             .collect();
         let rewrites = given_all(
-            romfs,
             rewrites,
             &drops,
             crate::progressive::Lines::default(),
@@ -665,13 +652,12 @@ pub(crate) mod tests {
     }
 
     /// Every flow `give_all` writes with each gift dealt its item.
-    fn dealt(romfs: &Romfs, deal: &[(&Gift, ItemName)]) -> Rewrites {
+    fn dealt<'a>(romfs: &'a Romfs, deal: &[(&Gift, ItemName)]) -> Rewrites<'a> {
         let drops = (deal.iter())
             .map(|(g, item)| (g.hash(), Dropped::from(item)))
             .collect();
         given_all(
-            romfs,
-            Default::default(),
+            Rewrites::new(romfs),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),

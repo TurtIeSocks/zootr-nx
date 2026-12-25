@@ -56,8 +56,7 @@ fn callee(flow: &Flowchart, kind: &EventKind) -> Option<Entry> {
 /// The flows as rewritten so far, read as asked, and what each entry asked
 /// about runs.
 struct Charts<'a> {
-    romfs: &'a Romfs,
-    rewrites: &'a Rewrites,
+    rewrites: &'a Rewrites<'a>,
     charts: HashMap<String, Flowchart>,
     runs: HashMap<Entry, Run>,
 }
@@ -65,7 +64,7 @@ struct Charts<'a> {
 impl Charts<'_> {
     fn chart(&mut self, name: &str) -> Result<&Flowchart> {
         if !self.charts.contains_key(name) {
-            let chart = flows::current(self.romfs, self.rewrites, name)?;
+            let chart = self.rewrites.flow(name)?;
             self.charts.insert(name.to_owned(), chart);
         }
         Ok(&self.charts[name])
@@ -137,13 +136,11 @@ fn copy_name(sign: &Sign, entry: &str, first: bool) -> String {
 
 /// Every copy each of `signs` needs, by flow.
 fn plan(
-    romfs: &Romfs,
     rewrites: &Rewrites,
     events: &BymlDoc,
     signs: &[Sign],
 ) -> Result<BTreeMap<String, Vec<Copy>>> {
     let mut charts = Charts {
-        romfs,
         rewrites,
         charts: HashMap::new(),
         runs: HashMap::new(),
@@ -187,21 +184,21 @@ fn plan(
 /// Make each of `signs`' copies, granting the item `drops` gives it. Ammo,
 /// and a line's item with progressive items on, give the step Link needs.
 pub fn give(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     signs: &[Sign],
     drops: &HashMap<u64, Dropped>,
     level: Level,
 ) -> Result<()> {
+    let romfs = rewrites.romfs();
     if signs.is_empty() {
         return Ok(());
     }
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS))?)?;
-    let by_flow = plan(romfs, rewrites, &events, signs)?;
+    let by_flow = plan(rewrites, &events, signs)?;
     let held = grant::held(romfs)?;
-    let wood = Bools::load(&flows::current(romfs, rewrites, WOOD)?)?;
+    let wood = Bools::load(&rewrites.flow(WOOD)?)?;
     for (name, copies) in by_flow {
-        flows::edit(romfs, rewrites, &name, |flow| {
+        rewrites.edit(&name, |flow| {
             let bools = Bools::load(flow);
             let bools = bools.as_ref().unwrap_or(&wood);
             for c in &copies {
@@ -272,8 +269,8 @@ mod tests {
     #[test]
     fn an_entry_that_only_calls_back_into_a_reading_one_reads_too() {
         let Some(romfs) = dev_dump() else { return };
-        let rewrites = Rewrites::new();
-        let mut chart = flows::current(&romfs, &rewrites, WOOD).unwrap();
+        let rewrites = Rewrites::new(&romfs);
+        let mut chart = rewrites.flow(WOOD).unwrap();
         let call = |name: &str| EventKind::SubFlow {
             next: None,
             params: Default::default(),
@@ -294,7 +291,6 @@ mod tests {
         chart.link(Link::Next(first), Some(then)).unwrap();
         chart.add_entry("FakeFirst", first).unwrap();
         let mut charts = Charts {
-            romfs: &romfs,
             rewrites: &rewrites,
             charts: HashMap::from([(WOOD.to_string(), chart)]),
             runs: HashMap::new(),
@@ -318,30 +314,31 @@ mod tests {
         let field = crate::known::field::FLOWCHART_FILE_NAME;
         row.insert(field.get().into(), text(WOOD.get()));
         crate::actors::insert(&mut events, "FakeRow", row).unwrap();
-        let mut rewrites = Rewrites::new();
-        flows::edit(&romfs, &mut rewrites, WOOD, |chart| {
-            let call = |name: &str| EventKind::SubFlow {
-                next: None,
-                params: Default::default(),
-                flowchart: String::new(),
-                entry_point: name.into(),
-            };
-            let read = flows::running(chart, READ)[0] as usize;
-            let read = chart.push(chart.events[read].kind.clone());
-            chart.link(Link::Next(read), None)?;
-            let top = chart.push(call("FakeBack"));
-            chart.link(Link::Next(top), Some(read))?;
-            chart.add_entry("FakeTop", top)?;
-            let back = chart.push(call("FakeTop"));
-            chart.add_entry("FakeBack", back)?;
-            Ok(())
-        })
-        .unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        rewrites
+            .edit(WOOD, |chart| {
+                let call = |name: &str| EventKind::SubFlow {
+                    next: None,
+                    params: Default::default(),
+                    flowchart: String::new(),
+                    entry_point: name.into(),
+                };
+                let read = flows::running(chart, READ)[0] as usize;
+                let read = chart.push(chart.events[read].kind.clone());
+                chart.link(Link::Next(read), None)?;
+                let top = chart.push(call("FakeBack"));
+                chart.link(Link::Next(top), Some(read))?;
+                chart.add_entry("FakeTop", top)?;
+                let back = chart.push(call("FakeTop"));
+                chart.add_entry("FakeBack", back)?;
+                Ok(())
+            })
+            .unwrap();
         let sign = Sign {
             row: "FakeRow".into(),
             ..signs[0].clone()
         };
-        let plan = plan(&romfs, &rewrites, &events, &[sign]).unwrap();
+        let plan = plan(&rewrites, &events, &[sign]).unwrap();
         let copies = &plan[WOOD.get()];
         assert_eq!(copies.len(), 2);
         for (_, onward) in copies.iter().flat_map(|c| &c.calls) {

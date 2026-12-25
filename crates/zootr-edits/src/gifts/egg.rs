@@ -12,7 +12,6 @@
 use anyhow::{Context, Result};
 use oot_api::{GotoHyruleCastle, Step};
 use ounce_formats::Flowchart;
-use ounce_romfs::Romfs;
 
 use super::{Rewrites, later, weird_egg};
 use crate::events::Flows;
@@ -51,15 +50,10 @@ pub fn hatched(on: &Words) -> Option<String> {
 
 /// Have Talon's wake hand over Weird Egg ✅'s `item` unless Malon already
 /// did, whether his scene plays or a skip marks it played.
-pub(super) fn from_talon(
-    romfs: &Romfs,
-    flows: &Flows,
-    rewrites: &mut Rewrites,
-    item: &ItemName,
-) -> Result<()> {
+pub(super) fn from_talon(flows: &Flows, rewrites: &mut Rewrites, item: &ItemName) -> Result<()> {
     let given = weird_egg().found().context("Malon's check sets no Bool")?;
     let wake = scene::HRL_CASTLE_0020.get();
-    flows::edit(romfs, rewrites, FLOW, |f| {
+    rewrites.edit(FLOW, |f| {
         later::grant_after_unless(f, flows, wake, item, Some(&given))
     })
 }
@@ -89,7 +83,7 @@ mod tests {
     }
 
     /// The flows `give_all` writes with Malon's check dealt `item`, or none.
-    fn dealt(romfs: &ounce_romfs::Romfs, item: Option<&ItemName>) -> Rewrites {
+    fn dealt<'a>(romfs: &'a ounce_romfs::Romfs, item: Option<&ItemName>) -> Rewrites<'a> {
         let drops = item
             .into_iter()
             .map(|i| (weird_egg().hash(), crate::checks::Dropped::from(i)))
@@ -99,8 +93,7 @@ mod tests {
             None => on(&[]),
         };
         given_all(
-            romfs,
-            Rewrites::default(),
+            Rewrites::new(romfs),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&on),

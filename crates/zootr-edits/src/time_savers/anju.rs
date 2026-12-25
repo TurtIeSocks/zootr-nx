@@ -24,8 +24,8 @@ use crate::settings::CUCCOS as ALL;
 use crate::text::Copies;
 
 /// Her count and her "none in yet" question start from `n`.
-pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites, n: i32) -> Result<()> {
-    flows::edit(romfs, rewrites, flow::MINIGAME_CATCH_CUCCO, |f| {
+pub(super) fn flow(rewrites: &mut Rewrites, n: i32) -> Result<()> {
+    rewrites.edit(flow::MINIGAME_CATCH_CUCCO, |f| {
         let left = flag::NPC_HYLIA_049_CHILD_HOW_MANY_CUCCOS;
         revalue(f, SET_INT, left, ALL, n)?;
         revalue(f, flows::IS_INT, left, ALL, n)
@@ -221,10 +221,10 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::default();
-        crate::time_savers::flows(&romfs, &mut rewrites, &wants(ALL)).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        crate::time_savers::flows(&mut rewrites, &wants(ALL)).unwrap();
         assert!(rewrites.is_empty());
-        crate::time_savers::flows(&romfs, &mut rewrites, &wants(3)).unwrap();
+        crate::time_savers::flows(&mut rewrites, &wants(3)).unwrap();
         let keys: Vec<&String> = rewrites.keys().collect();
         assert_eq!(keys, [&flows::rel(flow::MINIGAME_CATCH_CUCCO)]);
     }

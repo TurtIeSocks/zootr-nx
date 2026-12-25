@@ -430,8 +430,7 @@ mod tests {
             .map(|g| (g.hash(), Dropped::from(HEART)))
             .collect();
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            Rewrites::new(&romfs),
             &dealt,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),

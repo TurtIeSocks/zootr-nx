@@ -10,7 +10,6 @@ use std::collections::HashMap;
 use anyhow::{Context, Result};
 use ounce_formats::ainb::File;
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3};
-use ounce_romfs::Romfs;
 
 use crate::checks::Dropped;
 use crate::checks::item_at;
@@ -48,8 +47,8 @@ pub fn untimed(on: &Words) -> bool {
 
 /// Each countdown entry runs only the short wait after its timer setting,
 /// then ends: no setting, no timer on screen, no start.
-pub fn cut_timers(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, CHAIN, |flow| {
+pub fn cut_timers(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(CHAIN, |flow| {
         for timer in TIMERS {
             let wait = wait_after(flow, Some(flow.start(timer)?))
                 .with_context(|| format!("{timer} doesn't wait after its setting"))?;
@@ -115,8 +114,9 @@ const FADO_WAITS: &FlagName = flag::SUB_EVENT_GET_SWORD_BIG_GORON_IS_AFTER_STEP0
 /// rename what each giver hands over. Anju gives only the egg, Talon gives
 /// the Cojiro check and takes the Pocket Cucco, and Grog and Fado stand at
 /// the stump whatever the quest step.
-pub fn deal(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
-    flows::edit(romfs, rewrites, ANJU, skip_cojiro)?;
+pub fn deal(rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
+    let romfs = rewrites.romfs();
+    rewrites.edit(ANJU, skip_cojiro)?;
     let talon = GIFTS
         .iter()
         .find(|g| matches!(g.how, How::Added { .. }) && g.item == item::COJIRO_CUCCO)
@@ -124,7 +124,7 @@ pub fn deal(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped
     let given = item_at(drops, talon.hash(), talon.item);
     let models = Models::load(romfs)?;
     for (flow, entry) in TALONS {
-        flows::edit(romfs, rewrites, flow, |f| {
+        rewrites.edit(flow, |f| {
             give_once(f, &Models::of(&models.0, &models.1), entry, given)
         })?;
     }
@@ -231,6 +231,7 @@ mod tests {
     use crate::flows::{IS_BOOL, SET_BOOL};
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
+    use ounce_romfs::Romfs;
 
     /// Every event an entry runs, by action name.
     fn runs(flow: &Flowchart, entry: &EntryName) -> Vec<String> {
@@ -249,8 +250,8 @@ mod tests {
     fn no_countdown_starts() {
         let Some(romfs) = dev_dump() else { return };
         let before = flows::load(&romfs, CHAIN).unwrap().unwrap();
-        let mut rewrites = Rewrites::new();
-        cut_timers(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        cut_timers(&mut rewrites).unwrap();
         let after = Flowchart::parse(&rewrites[&flows::rel(CHAIN)])
             .unwrap()
             .unwrap();
@@ -266,11 +267,11 @@ mod tests {
     }
 
     /// The chain's rewrites with `item` dealt at Talon.
-    fn dealt(romfs: &Romfs, item: &ItemName) -> Rewrites {
+    fn dealt<'a>(romfs: &'a Romfs, item: &ItemName) -> Rewrites<'a> {
         let talon = GIFTS.iter().find(|g| matches!(g.how, How::Added { .. }));
         let drops = HashMap::from([(talon.unwrap().hash(), Dropped::from(item))]);
-        let mut rewrites = Rewrites::new();
-        deal(romfs, &mut rewrites, &drops).unwrap();
+        let mut rewrites = Rewrites::new(romfs);
+        deal(&mut rewrites, &drops).unwrap();
         rewrites
     }
 

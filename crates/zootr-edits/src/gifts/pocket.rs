@@ -20,12 +20,11 @@ pub(super) fn moved_to(gift: &Gift, placement: GrantAt) -> Option<&'static str> 
 /// right after its own grants (it still reads them as missing), so the
 /// level comes from what the opening grants before it.
 pub(super) fn level<'a>(
-    romfs: &Romfs,
     rewrites: &Rewrites,
     item: &'a ItemName,
     lines: crate::progressive::Lines,
 ) -> Result<&'a ItemName> {
-    let opening = flows::current(romfs, rewrites, crate::opening::OPENING)?;
+    let opening = rewrites.flow(crate::opening::OPENING)?;
     let owned = (flows::events(&opening, GRANT).into_iter())
         .filter_map(|(_, p)| param(p, ACTOR).map(str::to_owned))
         .collect();
@@ -79,8 +78,7 @@ mod tests {
                 .map(|i| (rauru().hash(), Dropped::from(i)))
                 .collect();
             let rewrites = given_all(
-                &romfs,
-                Default::default(),
+                Rewrites::new(&romfs),
                 &drops,
                 crate::progressive::Lines::default(),
                 crate::gifts::Rules::usual(&on(ids)),
@@ -134,8 +132,7 @@ mod tests {
         ]
         .into();
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            Rewrites::new(&romfs),
             &drops,
             crate::progressive::Lines::climbing(),
             crate::gifts::Rules::usual(&on(&[
@@ -171,8 +168,7 @@ mod tests {
         ]);
         let lines = crate::progressive::Lines::default();
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            Rewrites::new(&romfs),
             &drops,
             lines,
             crate::gifts::Rules::usual(&on),
@@ -186,8 +182,7 @@ mod tests {
         let drops = [(hash_of(ZELDA), Dropped::from(item::ZELDA_LETTER))].into();
         let met = Words::of([Setting::MetZelda]);
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            Rewrites::new(&romfs),
             &drops,
             lines,
             crate::gifts::Rules::usual(&met),
@@ -201,14 +196,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::default();
+        let mut rewrites = Rewrites::new(&romfs);
         let start = crate::starting::Start::of(&[Item::Hookshot]);
         let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
-        crate::opening::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
+        crate::opening::grant(&mut rewrites, &start.grants(&pouch)).unwrap();
         let drops = [(rauru().hash(), Dropped::from(item::HOOKSHOT))].into();
         let on = on(&[DungeonRewards::Anywhere.at(), DoorOfTime::Open.at()]);
         let rewrites = given_all(
-            &romfs,
             rewrites,
             &drops,
             crate::progressive::Lines::climbing(),

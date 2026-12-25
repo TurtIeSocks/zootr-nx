@@ -130,13 +130,13 @@ pub(super) fn held(romfs: &Romfs) -> Result<Model> {
 /// The edits to every pull in a randomizer: the Kokiri Sword's, since an
 /// open forest or a moved sword can send Link through time without it, and
 /// the Master Sword's with its shuffle. A Vanilla+ Link always holds both.
-pub(super) fn swords(romfs: &Romfs, rewrites: &mut Rewrites, rules: Rules) -> Result<()> {
+pub(super) fn swords(rewrites: &mut Rewrites, rules: Rules) -> Result<()> {
     if !rules.randomized {
         return Ok(());
     }
     let master = rules.on.has(Setting::MasterSwordShuffle);
-    let held = held(romfs)?;
-    flows::edit(romfs, rewrites, GEAR, |f| {
+    let held = held(rewrites.romfs())?;
+    rewrites.edit(GEAR, |f| {
         swordless(f, &held, KOKIRI)?;
         if master {
             swordless(f, &held, SWORD)?;
@@ -146,7 +146,7 @@ pub(super) fn swords(romfs: &Romfs, rewrites: &mut Rewrites, rules: Rules) -> Re
     if !master {
         return Ok(());
     }
-    flows::edit(romfs, rewrites, WAKE, |f| posed(f, &held))
+    rewrites.edit(WAKE, |f| posed(f, &held))
 }
 
 #[cfg(test)]
@@ -165,23 +165,15 @@ mod tests {
     }
 
     /// The seed's flows, the pedestal dealt `dealt`.
-    fn given(ids: &[At], dealt: Option<&ItemName>) -> Option<Rewrites> {
-        ruled(Rules::usual(&on(ids)), dealt)
+    fn given<'a>(romfs: &'a Romfs, ids: &[At], dealt: Option<&ItemName>) -> Rewrites<'a> {
+        ruled(romfs, Rules::usual(&on(ids)), dealt)
     }
 
-    fn ruled(rules: Rules, dealt: Option<&ItemName>) -> Option<Rewrites> {
-        let romfs = crate::game::dev_dump()?;
+    fn ruled<'a>(romfs: &'a Romfs, rules: Rules, dealt: Option<&ItemName>) -> Rewrites<'a> {
         let drops = (dealt.into_iter())
             .map(|i| (pedestal().hash(), Dropped::from(i)))
             .collect();
-        let rewrites = given_all(
-            &romfs,
-            Default::default(),
-            &drops,
-            Default::default(),
-            rules,
-        );
-        Some(rewrites)
+        given_all(Rewrites::new(romfs), &drops, Default::default(), rules)
     }
 
     fn has(rewrites: &Rewrites, flow: &FlowName, text: &str) -> bool {
@@ -204,10 +196,14 @@ mod tests {
 
     #[test]
     fn the_door_closed_draw_gives_the_dealt_item_with_a_window() {
-        let Some(rewrites) = given(&[At::On(Setting::MasterSwordShuffle)], Some(item::HOOKSHOT))
-        else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let rewrites = given(
+            &romfs,
+            &[At::On(Setting::MasterSwordShuffle)],
+            Some(item::HOOKSHOT),
+        );
         let flow = written(&rewrites, FLOW);
         let draw = flows::render(&flow);
         assert!(draw.contains(item::HOOKSHOT.get()) && draw.contains(GOT));
@@ -221,12 +217,14 @@ mod tests {
 
     #[test]
     fn the_open_door_swap_gives_it_once_and_never_the_opening() {
-        let Some(child) = given(
-            &[At::On(Setting::MasterSwordShuffle), DoorOfTime::Open.at()],
-            Some(item::HOOKSHOT),
-        ) else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let child = given(
+            &romfs,
+            &[At::On(Setting::MasterSwordShuffle), DoorOfTime::Open.at()],
+            Some(item::HOOKSHOT),
+        );
         let swap = flows::render(&written(&child, SWAP));
         assert!(swap.contains(item::HOOKSHOT.get()));
         let asks = |l: &str| l.contains(IS_BOOL.1.get()) && l.contains(GOT);
@@ -235,25 +233,27 @@ mod tests {
         assert!(!has(&child, crate::opening::OPENING, item::HOOKSHOT.get()));
         assert!(!has(&child, crate::opening::OPENING, GOT));
         // Undealt, the swap gives the sword itself.
-        let off = given(&[DoorOfTime::Open.at()], None).unwrap();
+        let off = given(&romfs, &[DoorOfTime::Open.at()], None);
         assert!(has(&off, SWAP, SWORD.get()));
     }
 
     #[test]
     fn only_the_shuffle_asks_the_pouch_before_equipping_the_sword() {
-        let Some(on) = given(
-            &[At::On(Setting::MasterSwordShuffle), DoorOfTime::Open.at()],
-            None,
-        ) else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let on = given(
+            &romfs,
+            &[At::On(Setting::MasterSwordShuffle), DoorOfTime::Open.at()],
+            None,
+        );
         let gear = flows::render(&written(&on, GEAR));
         let asks = |l: &str| l.contains(IN_POUCH.1.get()) && l.contains(SWORD.get());
         assert!(gear.lines().any(asks));
         // The wake-up scene asks before handing him the sword.
         let wake = flows::render(&written(&on, WAKE));
         assert!(wake.lines().any(asks));
-        let off = given(&[DoorOfTime::Open.at()], None).unwrap();
+        let off = given(&romfs, &[DoorOfTime::Open.at()], None);
         let gear = flows::render(&written(&off, GEAR));
         assert!(!gear.lines().any(asks));
         assert!(!has(&off, WAKE, IN_POUCH.1.get()));
@@ -263,15 +263,16 @@ mod tests {
     // his menu didn't list. A Vanilla+ child always holds it.
     #[test]
     fn the_child_gets_his_sword_back_only_while_he_holds_it() {
-        let Some(randomizer) = given(&[], None) else {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let randomizer = given(&romfs, &[], None);
         let none = on(&[]);
         let vanilla = Rules {
             randomized: false,
             ..Rules::usual(&none)
         };
-        let vanilla = ruled(vanilla, None).unwrap();
+        let vanilla = ruled(&romfs, vanilla, None);
         assert!(!vanilla.contains_key(&flows::rel(GEAR)));
         let gear = flows::render(&written(&randomizer, GEAR));
         let asks = |l: &str| l.contains(IN_POUCH.1.get()) && l.contains(KOKIRI.get());

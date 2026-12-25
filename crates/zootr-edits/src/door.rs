@@ -13,7 +13,6 @@ use anyhow::{Context, Result, ensure};
 use oot_api::{DoorOfTime, Step};
 use ounce_formats::ainb::{File, Graph};
 use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Value, murmur3};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, IS_EXP, Model, Rewrites};
 use crate::gamedata;
@@ -181,18 +180,13 @@ pub fn game_data(root: &mut Byml, setting: Setting) -> Result<()> {
 
 /// Write the Door of Time at `setting`: nothing at Closed. Returns the
 /// GameData edits a new game needs.
-pub fn write(
-    romfs: &Romfs,
-    rewrites: &mut Rewrites,
-    setting: Setting,
-    adult: bool,
-) -> Result<Vec<String>> {
+pub fn write(rewrites: &mut Rewrites, setting: Setting, adult: bool) -> Result<Vec<String>> {
     match setting {
         Setting::Closed => return Ok(vec![]),
-        Setting::Song => flows::edit(romfs, rewrites, flow::DOOR_OF_TIME, song)?,
+        Setting::Song => rewrites.edit(flow::DOOR_OF_TIME, song)?,
         Setting::Open => {}
     }
-    past_rauru(romfs, rewrites, adult)?;
+    past_rauru(rewrites, adult)?;
     let open = (setting == Setting::Open).then(|| format!("{OPENED}=true"));
     Ok(open.into_iter().collect())
 }
@@ -202,7 +196,8 @@ pub fn write(
 /// `gifts::give_all`'s, in the opening.
 /// An `adult` start grows up right after the opening, so the forest sage's
 /// step comes in the opening too, where it would wait for the first swap.
-fn past_rauru(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<()> {
+fn past_rauru(rewrites: &mut Rewrites, adult: bool) -> Result<()> {
+    let romfs = rewrites.romfs();
     let graphs: [(&ModuleName, Edit); 3] = [(DOOR, door), (PEDESTAL, pedestal), (SHEIK, sheik)];
     for (name, patch) in graphs {
         let rel = logic(name);
@@ -219,12 +214,8 @@ fn past_rauru(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<()>
         true => [rest, forest.clone()].concat(),
         false => rest,
     };
-    flows::edit(romfs, rewrites, opening::OPENING, |flow| {
-        opening::before_save(flow, opening)
-    })?;
-    flows::edit(romfs, rewrites, CHILD_TO_ADULT, |flow| {
-        start_forest(flow, &sages, forest)
-    })
+    rewrites.edit(opening::OPENING, |flow| opening::before_save(flow, opening))?;
+    rewrites.edit(CHILD_TO_ADULT, |flow| start_forest(flow, &sages, forest))
 }
 
 #[cfg(test)]
@@ -236,6 +227,7 @@ mod tests {
     use crate::gamedata::GameData;
     use crate::graphs::link_from;
     use crate::known::field;
+    use ounce_romfs::Romfs;
 
     /// `name`'s graph once `patch`ed, its links made as the game's are.
     fn patched(romfs: &Romfs, name: &ModuleName, patch: Edit) -> Graph {
@@ -273,8 +265,8 @@ mod tests {
     fn closed_is_the_game_s_own_door() {
         let Some(romfs) = dev_dump() else { return };
         let written = |setting| {
-            let mut rewrites = Rewrites::new();
-            let flags = write(&romfs, &mut rewrites, setting, false).unwrap();
+            let mut rewrites = Rewrites::new(&romfs);
+            let flags = write(&mut rewrites, setting, false).unwrap();
             (rewrites, flags)
         };
         let (rewrites, flags) = written(Setting::Closed);
@@ -285,7 +277,7 @@ mod tests {
         assert!(flags.is_empty(), "{flags:?}");
         // Song is Open plus its own edit of the door's flow.
         assert!(song.remove(&flows::rel(flow::DOOR_OF_TIME)).is_some());
-        assert_eq!(song, open);
+        assert_eq!(*song, *open);
     }
 
     /// At Song, the right melody sets `OPENED` with no word from the quest,
@@ -343,8 +335,8 @@ mod tests {
 
     /// The opening's quest steps, with the forest sage's only for `adult`.
     fn starts_past_rauru(romfs: &Romfs, adult: bool) {
-        let mut rewrites = Rewrites::new();
-        past_rauru(romfs, &mut rewrites, adult).unwrap();
+        let mut rewrites = Rewrites::new(romfs);
+        past_rauru(&mut rewrites, adult).unwrap();
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(opening::OPENING)])
             .unwrap()
             .unwrap();
@@ -378,8 +370,8 @@ mod tests {
     #[test]
     fn the_swap_to_adult_starts_the_forest_sage_once() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        past_rauru(&romfs, &mut rewrites, false).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        past_rauru(&mut rewrites, false).unwrap();
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(CHILD_TO_ADULT)])
             .unwrap()
             .unwrap();

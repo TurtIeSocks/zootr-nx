@@ -76,13 +76,13 @@ fn written_at(at: &[(usize, impl AsRef<str>)], scrubs: Asking) -> Option<(Flowch
     let romfs = dev_dump()?;
     let parse = |data: &[u8]| Flowchart::parse(data).unwrap().unwrap();
     let before = parse(&romfs.read(&flows::rel(FLOW)).unwrap());
-    let mut rewrites = Rewrites::new();
+    let mut rewrites = Rewrites::new(&romfs);
     let model = model(&romfs);
     let level = Level {
         model: &model,
         lines: crate::progressive::Lines::climbing(),
     };
-    write(&romfs, &mut rewrites, &drops(at), ALL, scrubs, level).unwrap();
+    write(&mut rewrites, &drops(at), ALL, scrubs, level).unwrap();
     Some((before, parse(&rewrites[&flows::rel(FLOW)])))
 }
 

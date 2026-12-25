@@ -4,7 +4,6 @@
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Value};
-use ounce_romfs::Romfs;
 use zootr_hook::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
 };
@@ -24,14 +23,13 @@ use crate::steps::{BANC, IS_BOOL, arg, moving, progress, template, when};
 /// The map change's own entry stays as it was. A request's arguments
 /// outlive it and a doorway names none of them, so branches there took over
 /// every doorway after a notice ("+N more", and no map change).
-pub fn dev_branch(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub fn dev_branch(rewrites: &mut Rewrites) -> Result<()> {
+    let romfs = rewrites.romfs();
     let template = template(romfs)?;
     let progress = progress(&template)?;
     let grant = grant::template(romfs)?;
     let shows = Shows::load(romfs)?;
-    flows::edit(romfs, rewrites, BANC, |flow| {
-        branch(flow, &progress, &grant, &shows)
-    })
+    rewrites.edit(BANC, |flow| branch(flow, &progress, &grant, &shows))
 }
 
 /// [`dev_branch`]'s event row: the map change's, starting its entry, run
@@ -98,6 +96,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::{actor, entry, field};
     use crate::steps::{ENTRY, PROGRESS, QUIET};
+    use ounce_romfs::Romfs;
     use zootr_hook::Notice;
 
     /// The argument a switch asks, and the events its yes and no go to.
@@ -119,8 +118,8 @@ mod tests {
     fn branched(romfs: &Romfs) -> (Flowchart, Flowchart, u16) {
         let before = flows::load(romfs, BANC).unwrap().unwrap();
         let was = before.start(ENTRY).unwrap();
-        let mut rewrites = Rewrites::new();
-        dev_branch(romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(romfs);
+        dev_branch(&mut rewrites).unwrap();
         let data = &rewrites[&flows::rel(BANC)];
         let flow = Flowchart::parse(data).unwrap().unwrap();
         assert_eq!(Flowchart::parse(&flow.to_bytes()).unwrap().unwrap(), flow);

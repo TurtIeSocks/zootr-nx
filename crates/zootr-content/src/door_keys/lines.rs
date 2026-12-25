@@ -4,7 +4,6 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
-use ounce_romfs::Romfs;
 
 use crate::buildings::{BUILDINGS, Building};
 use crate::flows::{self, Bools, Model, Rewrites, string};
@@ -107,10 +106,10 @@ pub fn captions() -> Copies<'static> {
 }
 
 /// Has each door's own refusal ask for its key before the hour.
-pub fn ask(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    let talk = Models::of(&flows::timeline(romfs, scene::SY_OCARINA)?)?.plain;
+pub fn ask(rewrites: &mut Rewrites) -> Result<()> {
+    let talk = Models::of(&flows::timeline(rewrites.romfs(), scene::SY_OCARINA)?)?.plain;
     for (name, entry, doors) in REFUSALS {
-        flows::edit(romfs, rewrites, name, |f| refuse(f, entry, &doors, &talk))?;
+        rewrites.edit(name, |f| refuse(f, entry, &doors, &talk))?;
     }
     Ok(())
 }
@@ -168,12 +167,12 @@ mod tests {
     #[test]
     fn each_refusal_asks_its_own_key_first() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        ask(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        ask(&mut rewrites).unwrap();
         for (name, entry, doors) in REFUSALS {
             let start = |f: &Flowchart| f.start(entry).unwrap();
             let before = start(&flows::timeline(&romfs, name).unwrap());
-            let after = flows::current(&romfs, &rewrites, name).unwrap();
+            let after = rewrites.flow(name).unwrap();
             let cases = |at: u16| match &after.events[at as usize].kind {
                 EventKind::Switch { cases, .. } => cases.clone(),
                 _ => panic!("{name} #{at} asks nothing"),

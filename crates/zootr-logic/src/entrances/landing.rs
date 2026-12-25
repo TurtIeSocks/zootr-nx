@@ -6,12 +6,11 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::{EntryPoint, murmur3};
-use ounce_romfs::Romfs;
 use zootr_hook::landing::{self, Field, MARKER};
 
 use super::table::{field_of, map_of};
 use super::{Block, Table, made};
-use crate::flows::{self, Rewrites};
+use crate::flows::Rewrites;
 use crate::known::field;
 use crate::rsdb::{Events, Runs};
 use crate::world::Era;
@@ -90,7 +89,6 @@ pub fn events(fallbacks: &[(String, String)], events: &mut Events) -> Result<()>
 /// Each marker's entry point, in its fallback's flow: where the fallback
 /// starts.
 pub fn flows(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     runs: &std::collections::BTreeMap<String, Runs>,
     fallbacks: &[(String, String)],
@@ -99,7 +97,7 @@ pub fn flows(
         let (flow, entry) = runs
             .get(like)
             .with_context(|| format!("no event row for {like}"))?;
-        flows::edit(romfs, rewrites, flow, |flow| {
+        rewrites.edit(flow, |flow| {
             let at = super::reveal::entry_at(flow, entry)
                 .with_context(|| format!("{} has no entry for {like}", flow.name))?;
             let old = flow.entry_points[at].clone();

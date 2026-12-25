@@ -117,8 +117,7 @@ mod tests {
                 let drops = HashMap::from([(gift.hash(), Dropped::from(item))]);
                 let on = Words::of(on.iter().copied());
                 given_all(
-                    &romfs,
-                    Default::default(),
+                    Rewrites::new(&romfs),
                     &drops,
                     crate::progressive::Lines::default(),
                     crate::gifts::Rules::usual(&on),

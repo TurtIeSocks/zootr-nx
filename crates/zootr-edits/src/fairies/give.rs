@@ -8,7 +8,6 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use ounce_formats::Flowchart;
-use ounce_romfs::Romfs;
 use zootr_hook::fairies::EVENT;
 
 use super::{Fairy, VANILLA, kept};
@@ -55,7 +54,6 @@ pub fn exp(
 /// got, sets got and grants its item, then the next is asked. Ammo, and a
 /// line's item with progressive items on, give the step Link needs.
 pub fn entry(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     fairies: &[Fairy],
     drops: &HashMap<u64, Dropped>,
@@ -64,10 +62,10 @@ pub fn entry(
     if !due(fairies, drops) {
         return Ok(());
     }
-    let (template, pouch) = grant::Models::load(romfs)?;
+    let (template, pouch) = grant::Models::load(rewrites.romfs())?;
     let inline = grant::Models::of(&template, &pouch);
     let wait = grant::frame(&pouch)?;
-    flows::edit(romfs, rewrites, BANC, |flow| {
+    rewrites.edit(BANC, |flow| {
         let bools = flows::Bools::load(flow)?;
         let mut next = crate::steps::quiet_end(flow, &wait);
         for f in dealt(fairies, drops).rev() {
@@ -130,8 +128,8 @@ mod tests {
             model: &model,
             lines: Default::default(),
         };
-        let mut rewrites = Rewrites::new();
-        entry(&romfs, &mut rewrites, &fairies, &drops, level).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        entry(&mut rewrites, &fairies, &drops, level).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();

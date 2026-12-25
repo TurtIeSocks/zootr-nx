@@ -15,7 +15,6 @@
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Link, Value};
-use ounce_romfs::Romfs;
 
 use crate::cut::CHOICE;
 use crate::cutscenes::{TRANSITION, transition};
@@ -94,7 +93,7 @@ fn covers(who: &str, act: &str) -> bool {
 /// so a chain of skipped scenes (Zelda's) is swapped whole before its
 /// wrapper is looked for. A swap rewrites the transition in place, so the
 /// vanilla flow's transitions name the events to look at.
-pub fn pass(romfs: &Romfs, all: &Flows, rewrites: &mut Rewrites) -> Result<()> {
+pub fn pass(all: &Flows, rewrites: &mut Rewrites) -> Result<()> {
     let names: Vec<String> = (rewrites.keys())
         .filter_map(|rel| flows::name_of(rel))
         .map(str::to_owned)
@@ -110,7 +109,7 @@ pub fn pass(romfs: &Romfs, all: &Flows, rewrites: &mut Rewrites) -> Result<()> {
         if played.is_empty() {
             continue;
         }
-        flows::edit(romfs, rewrites, &name, |f| {
+        rewrites.edit(&name, |f| {
             for (at, scene) in played {
                 if swapped(f, at, scene) {
                     unwrap(f, at)?;
@@ -336,12 +335,13 @@ mod tests {
     use crate::cutscenes;
     use crate::known::scene;
     use crate::settings::Skips;
+    use ounce_romfs::Romfs;
 
     /// Every skip's rewrites, before and after the wrappers go.
-    fn skipped(romfs: &Romfs, all: &Flows) -> (Rewrites, Rewrites) {
+    fn skipped<'a>(romfs: &'a Romfs, all: &Flows) -> (Rewrites<'a>, Rewrites<'a>) {
         let (before, _) = cutscenes::skip(romfs, all, &Skips::every()).unwrap();
         let mut after = before.clone();
-        pass(romfs, all, &mut after).unwrap();
+        pass(all, &mut after).unwrap();
         (before, after)
     }
 

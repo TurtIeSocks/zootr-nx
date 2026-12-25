@@ -160,19 +160,15 @@ pub fn write(
 
 /// Name the stand-ins in the drop scene, when the seed deals the pot
 /// something else.
-pub fn rename(
-    romfs: &Romfs,
-    rewrites: &mut Rewrites,
-    drops: &HashMap<u64, Dropped>,
-    items: &Items,
-) -> Result<()> {
+pub fn rename(rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>, items: &Items) -> Result<()> {
+    let romfs = rewrites.romfs();
     let Some(item) = dealt(drops) else {
         return Ok(());
     };
     let asks = flows::timeline(romfs, ASKS)?;
     let asks = Model::first(&asks, IS_BOOL)?.asking(flows::IS_EXP);
     let rises = rises(romfs, &Tables::load(romfs)?, item, items)?;
-    flows::edit(romfs, rewrites, DROP, |flow| bind(flow, &asks, &rises))
+    rewrites.edit(DROP, |flow| bind(flow, &asks, &rises))
 }
 
 /// Bind the stand-ins wherever `flow` binds the heart piece: its actor, and
@@ -344,15 +340,9 @@ mod tests {
 
     /// The drop scene of a seed that deals the pot `item`, read back.
     fn scene(romfs: &Romfs, item: &ItemName) -> Flowchart {
-        let mut rewrites = Rewrites::default();
-        rename(
-            romfs,
-            &mut rewrites,
-            &deal(item),
-            &Items::new(&climbing(), &[]),
-        )
-        .unwrap();
-        flows::current(romfs, &rewrites, DROP).unwrap()
+        let mut rewrites = Rewrites::new(romfs);
+        rename(&mut rewrites, &deal(item), &Items::new(&climbing(), &[])).unwrap();
+        rewrites.flow(DROP).unwrap()
     }
 
     /// The pieces and stand-ins the events from `start` on act on or name.

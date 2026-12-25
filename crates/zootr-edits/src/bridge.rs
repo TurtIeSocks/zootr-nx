@@ -6,7 +6,6 @@
 use anyhow::{Context, Result, ensure};
 use oot_api::{DefeatGanon, Step};
 use ounce_formats::Byml;
-use ounce_romfs::Romfs;
 
 use crate::cutscenes::played_set;
 use crate::flows::{self, Rewrites};
@@ -79,8 +78,8 @@ pub fn need_goal(root: &mut Byml, gd: &GameData, goal: &Goal) -> Result<()> {
 
 /// Zelda's Light Arrows scene keeps the Ganon step where it is, so a
 /// bridge raised before it isn't rolled back to Step01.
-pub fn keep_step(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, ARROWS.0, |flow| {
+pub fn keep_step(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(ARROWS.0, |flow| {
         let reached = flows::reachable(flow, ARROWS.1)?;
         let armed = (steps::moves_to(flow, ARMED).into_iter())
             .find(|e| reached.contains(e))
@@ -105,6 +104,7 @@ mod tests {
     use crate::rules::{Book, Ctx, Have, MEDALLIONS};
     use crate::settings::{Bombchus, Setting, Settings};
     use crate::world::Era;
+    use ounce_romfs::Romfs;
 
     /// The program Six Medallions wrote before goals: each medallion's
     /// count above 0, ANDed in order, then `NOT`, `OR`.
@@ -264,8 +264,8 @@ mod tests {
     #[test]
     fn the_light_arrows_leave_the_ganon_step_alone() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        keep_step(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        keep_step(&mut rewrites).unwrap();
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(ARROWS.0)])
             .unwrap()
             .unwrap();

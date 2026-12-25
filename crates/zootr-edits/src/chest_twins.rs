@@ -203,51 +203,52 @@ impl Twins {
 
     /// Add each twin that lives in a chest flow. Before the chest levels,
     /// which copy these too.
-    pub fn write_moved(&self, romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-        self.write(romfs, rewrites, |k| matches!(k, Kind::Moved(_)))
+    pub fn write_moved(&self, rewrites: &mut Rewrites) -> Result<()> {
+        self.write(rewrites, |k| matches!(k, Kind::Moved(_)))
     }
 
     /// Add each twin that copies a scene. Last, so it copies every other
     /// rewrite of its scene.
-    pub fn write_pointed(&self, romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+    pub fn write_pointed(&self, rewrites: &mut Rewrites) -> Result<()> {
         // A pointed twin calls its opening's entry in whichever chest flow
         // it lands.
         let chests = BTreeSet::from_iter(self.openings.iter().map(|o| o.flow.as_str()));
         for to in chests {
-            let chest = flows::timeline(romfs, to)?;
+            let chest = flows::timeline(rewrites.romfs(), to)?;
             for twin in (self.twins.iter()).filter(|t| matches!(t.kind, Kind::Pointed)) {
                 let entry = &twin.opening.entry;
                 ensure!(chest.entry(entry).is_some(), "{to} lacks {entry}");
             }
         }
-        self.write(romfs, rewrites, |k| matches!(k, Kind::Pointed))
+        self.write(rewrites, |k| matches!(k, Kind::Pointed))
     }
 
-    fn write(&self, romfs: &Romfs, rewrites: &mut Rewrites, of: fn(&Kind) -> bool) -> Result<()> {
+    fn write(&self, rewrites: &mut Rewrites, of: fn(&Kind) -> bool) -> Result<()> {
         let mut setter = None;
         for twin in self.twins.iter().filter(|t| of(&t.kind)) {
             let model = match &setter {
                 Some(m) => m,
-                None => setter.insert(chest_levels::setter(romfs)?),
+                None => setter.insert(chest_levels::setter(rewrites.romfs())?),
             };
             let played = played(model, &twin.base)?;
             let opening = &twin.opening;
-            flows::edit(romfs, rewrites, twin.flow(), |f| {
-                let mut setters = vec![played];
-                match &twin.kind {
-                    Kind::Moved(own) => {
-                        flows::copy_entry(f, &opening.entry, &twin.name())?;
-                        setters.extend(own.iter().cloned());
+            rewrites
+                .edit(twin.flow(), |f| {
+                    let mut setters = vec![played];
+                    match &twin.kind {
+                        Kind::Moved(own) => {
+                            flows::copy_entry(f, &opening.entry, &twin.name())?;
+                            setters.extend(own.iter().cloned());
+                        }
+                        Kind::Pointed => {
+                            let copied = flows::copy_entry(f, &twin.base_entry, &twin.name())?;
+                            let copies = copied.into_values().collect();
+                            point(f, self, &copies, opening, &suffix(twin.sizes[0]))?;
+                        }
                     }
-                    Kind::Pointed => {
-                        let copied = flows::copy_entry(f, &twin.base_entry, &twin.name())?;
-                        let copies = copied.into_values().collect();
-                        point(f, self, &copies, opening, &suffix(twin.sizes[0]))?;
-                    }
-                }
-                prepend(f, &twin.name(), &setters)
-            })
-            .with_context(|| format!("{}'s twin", twin.base))?;
+                    prepend(f, &twin.name(), &setters)
+                })
+                .with_context(|| format!("{}'s twin", twin.base))?;
         }
         Ok(())
     }
@@ -637,11 +638,11 @@ mod tests {
             return;
         };
         let twins = twins(&romfs);
-        let mut rewrites = Rewrites::default();
-        twins.write_moved(&romfs, &mut rewrites).unwrap();
-        twins.write_pointed(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        twins.write_moved(&mut rewrites).unwrap();
+        twins.write_pointed(&mut rewrites).unwrap();
         for twin in &twins.twins {
-            let f = flows::current(&romfs, &rewrites, twin.flow()).unwrap();
+            let f = rewrites.flow(twin.flow()).unwrap();
             let name = twin.name();
             let set = sets(&f, &name);
             assert_eq!(set.first(), Some(&played_flag(&twin.base)), "{name}");
@@ -744,7 +745,6 @@ mod tests {
     /// Each opening `event` ends up at, following the events it
     /// transitions to through `rows` and the flows as `rewrites` has them.
     fn opened(
-        romfs: &Romfs,
         rewrites: &Rewrites,
         rows: &BTreeMap<String, Runs>,
         openings: &Openings,
@@ -763,16 +763,16 @@ mod tests {
         if let Some(o) = at(&|o| o.flow == *flow) {
             return vec![o];
         }
-        let Ok(Some(_)) = flows::load(romfs, flow) else {
+        let Ok(Some(_)) = flows::load(rewrites.romfs(), flow) else {
             return out;
         };
-        let f = flows::current(romfs, rewrites, flow).unwrap();
+        let f = rewrites.flow(flow).unwrap();
         for e in flows::reachable(&f, entry).unwrap() {
             let kind = &f.events[e as usize].kind;
             if let Some(to) = transition(&f, kind) {
                 match at(&|o| o.call.is_none() && o.event == to) {
                     Some(o) => out.push(o),
-                    None => out.extend(opened(romfs, rewrites, rows, openings, to, seen)),
+                    None => out.extend(opened(rewrites, rows, openings, to, seen)),
                 }
             }
             if let EventKind::SubFlow { flowchart, .. }
@@ -792,9 +792,9 @@ mod tests {
             return;
         };
         let twins = twins(&romfs);
-        let mut rewrites = Rewrites::default();
-        twins.write_moved(&romfs, &mut rewrites).unwrap();
-        twins.write_pointed(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        twins.write_moved(&mut rewrites).unwrap();
+        twins.write_pointed(&mut rewrites).unwrap();
         let mut events = Events::load(&romfs).unwrap();
         twins.events(&mut events).unwrap();
         let rows = events.runs();
@@ -815,7 +815,6 @@ mod tests {
                     .unwrap()
                     .to_owned();
                 let ends = opened(
-                    &romfs,
                     &rewrites,
                     &rows,
                     &twins.openings,

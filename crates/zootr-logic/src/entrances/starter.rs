@@ -8,15 +8,14 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::Flowchart;
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, BANC_CHANGE, Rewrites, params_mut, set, string};
 use crate::known::field;
 use crate::steps::BANC;
 
 /// Empties the starter of every map change the flow reserves.
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, BANC, |flow| {
+pub fn flows(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(BANC, |flow| {
         let reserves = flows::running(flow, BANC_CHANGE);
         empty(flow, &reserves)
     })
@@ -52,8 +51,8 @@ mod tests {
                 .count()
         };
         assert!(named(&flows::timeline(&romfs, BANC).unwrap()) > 0);
-        let mut rewrites = Rewrites::new();
-        flows(&romfs, &mut rewrites).unwrap();
-        assert_eq!(named(&flows::current(&romfs, &rewrites, BANC).unwrap()), 0);
+        let mut rewrites = Rewrites::new(&romfs);
+        flows(&mut rewrites).unwrap();
+        assert_eq!(named(&rewrites.flow(BANC).unwrap()), 0);
     }
 }

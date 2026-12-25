@@ -152,29 +152,23 @@ fn at_map_change(flow: &mut Flowchart, models: &Models) -> Result<()> {
 
 /// Check at every map change, and after the grant flows if `drops` moves
 /// the card, so any way of getting it stands the guards down.
-pub fn stand_down(
-    romfs: &Romfs,
-    rewrites: &mut Rewrites,
-    drops: &HashMap<u64, Dropped>,
-) -> Result<()> {
-    let models = Models::load(romfs)?;
-    flows::edit(romfs, rewrites, steps::BANC, |flow| {
-        at_map_change(flow, &models)
-    })?;
+pub fn stand_down(rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()> {
+    let models = Models::load(rewrites.romfs())?;
+    rewrites.edit(steps::BANC, |flow| at_map_change(flow, &models))?;
     if !moved(drops) {
         return Ok(());
     }
     for name in GRANTERS {
-        flows::edit(romfs, rewrites, name, |flow| hook(flow, &models))?;
+        rewrites.edit(name, |flow| hook(flow, &models))?;
     }
     Ok(())
 }
 
 /// Put each of the head carpenter's moves to the quest's first step behind
 /// an ask: once the quest is past it, go on as the move did.
-pub fn never_back(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    let models = Models::load(romfs)?;
-    flows::edit(romfs, rewrites, HEAD_CARPENTER, |flow| {
+pub fn never_back(rewrites: &mut Rewrites) -> Result<()> {
+    let models = Models::load(rewrites.romfs())?;
+    rewrites.edit(HEAD_CARPENTER, |flow| {
         let moves = steps::moves_to(flow, FIRST);
         ensure!(
             !moves.is_empty(),
@@ -238,8 +232,8 @@ mod tests {
     fn a_card_left_where_it_is_checks_only_at_map_changes() {
         let Some(romfs) = dev_dump() else { return };
         let own = GIFTS.iter().find(|g| g.item == CARD).unwrap().hash();
-        let mut rewrites = Rewrites::new();
-        stand_down(&romfs, &mut rewrites, &card_at(own)).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        stand_down(&mut rewrites, &card_at(own)).unwrap();
         let only: Vec<_> = rewrites.keys().cloned().collect();
         assert_eq!(only, [flows::rel(steps::BANC)]);
     }
@@ -249,8 +243,8 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let before = flows::load(&romfs, steps::BANC).unwrap().unwrap();
         let was = before.start(steps::ENTRY).unwrap();
-        let mut rewrites = Rewrites::new();
-        stand_down(&romfs, &mut rewrites, &HashMap::new()).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        stand_down(&mut rewrites, &HashMap::new()).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(steps::BANC)])
             .unwrap()
             .unwrap();
@@ -309,8 +303,8 @@ mod tests {
     #[test]
     fn a_moved_card_moves_the_quest_after_every_named_grant() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        stand_down(&romfs, &mut rewrites, &card_at(ELSEWHERE)).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        stand_down(&mut rewrites, &card_at(ELSEWHERE)).unwrap();
         for name in GRANTERS {
             let before = flows::load(&romfs, name).unwrap().unwrap();
             let flow = Flowchart::parse(&rewrites[&flows::rel(name)])
@@ -333,8 +327,8 @@ mod tests {
     #[test]
     fn a_hooked_flow_rejoins_where_it_was() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        stand_down(&romfs, &mut rewrites, &card_at(ELSEWHERE)).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        stand_down(&mut rewrites, &card_at(ELSEWHERE)).unwrap();
         let before = flows::load(&romfs, flow::GET_POUCH_CONTENT)
             .unwrap()
             .unwrap();
@@ -355,10 +349,10 @@ mod tests {
     #[test]
     fn meeting_the_head_carpenter_late_never_moves_the_quest_back() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
+        let mut rewrites = Rewrites::new(&romfs);
         // Every seed's edits, in order: the valley's points his reads of the
         // quest elsewhere, and must leave this ask alone.
-        super::super::flows(&romfs, &mut rewrites, &HashMap::new()).unwrap();
+        super::super::flows(&mut rewrites, &HashMap::new()).unwrap();
         let name = HEAD_CARPENTER;
         let before = flows::load(&romfs, name).unwrap().unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(name)])

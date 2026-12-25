@@ -12,7 +12,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::swap_strings;
 use crate::flags::played_flag;
-use crate::flows::{self, GAME_DATA, Rewrites, param, set, string};
+use crate::flows::{GAME_DATA, Rewrites, param, set, string};
 use crate::gamedata::{GameData, Op};
 use crate::graphs::{logic, with_value};
 use crate::known::{ActorName, FlagName, actor, field, flag, flow, map, module};
@@ -49,9 +49,9 @@ pub fn exps(gd: &GameData) -> Result<Vec<(String, Vec<Op>)>> {
 }
 
 /// Points each of [`FLOWS`] at [`FREED`].
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub fn flows(rewrites: &mut Rewrites) -> Result<()> {
     for (name, want) in FLOWS {
-        flows::edit(romfs, rewrites, name.get(), |flow| {
+        rewrites.edit(name.get(), |flow| {
             let n = ask_freed(flow)?;
             ensure!(n == want, "{n} queries ask for the bridge, not {want}");
             Ok(())
@@ -140,6 +140,7 @@ mod tests {
     use ounce_formats::ainb::Graph;
 
     use super::*;
+    use crate::flows;
 
     fn dump() -> Option<Romfs> {
         crate::game::dev_dump()
@@ -148,10 +149,10 @@ mod tests {
     #[test]
     fn every_valley_flow_asks_for_the_carpenters() {
         let Some(romfs) = dump() else { return };
-        let mut rewrites = Rewrites::new();
-        flows(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        flows(&mut rewrites).unwrap();
         for (name, _) in FLOWS {
-            let flow = flows::current(&romfs, &rewrites, name.get()).unwrap();
+            let flow = rewrites.flow(name.get()).unwrap();
             let strings = flows::strings(&flow);
             assert!(strings.contains(&FREED), "{name} doesn't ask");
             assert!(

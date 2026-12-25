@@ -51,7 +51,6 @@ use anyhow::{Context, Result, ensure};
 use oot_api::Check;
 use ounce_formats::ainb::Node;
 use ounce_formats::{Byml, murmur3};
-use ounce_romfs::Romfs;
 
 use crate::checks::{self, Dropped, ItemCheck, hash_of};
 use crate::flows::Rewrites;
@@ -350,7 +349,7 @@ pub fn pairs(holders: &[Holder]) -> Vec<(u64, u64)> {
 /// Ruto's letter's logic module deletes what lies there once its flag is
 /// set, not once Link has the letter. Nothing when it isn't among
 /// `holders`.
-pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder]) -> Result<()> {
+pub fn delete_letter(rewrites: &mut Rewrites, holders: &[Holder]) -> Result<()> {
     let letter = Check::LHUnderwaterItem.hash();
     if !holders.iter().any(|h| h.hash == letter) {
         return Ok(());
@@ -360,7 +359,7 @@ pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder])
     let got = flag::GET_STONE_OF_WATER_GET_RUTO_LETTER.get();
     let asks =
         |n: &Node| n.name == field::HOLD_GAME_DATA_GET_BOOL_SIMPLE.get() && n.str(key) == Some(got);
-    let (new, reads) = with_value(&romfs.read(&rel)?, key, &flag(letter), asks)?;
+    let (new, reads) = with_value(&rewrites.romfs().read(&rel)?, key, &flag(letter), asks)?;
     ensure!(reads > 0, "{rel} never reads {got}");
     rewrites.insert(rel, new);
     Ok(())
@@ -865,8 +864,8 @@ mod tests {
         let letter = at(item::OBJ_BOTTLE_LETTER.actor(), LETTER);
         assert_eq!(flag_at(&letter), Some(flag(LETTER)));
         assert!(pairs(&holders).is_empty());
-        let mut rewrites = Rewrites::new();
-        delete_letter(&romfs, &mut rewrites, &holders).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        delete_letter(&mut rewrites, &holders).unwrap();
         let rel = logic(module::HYRULE_FIELD_LAKE_HYLIA_CHILD_PREFAB_9E98);
         let graph = ounce_formats::ainb::Graph::parse(&rewrites[&rel]).unwrap();
         let reads = |name: &str| {
@@ -898,8 +897,8 @@ mod tests {
             .collect();
         assert_eq!(tree.len(), 1);
         for holders in [&[][..], &tree] {
-            let mut rewrites = Rewrites::new();
-            delete_letter(&romfs, &mut rewrites, holders).unwrap();
+            let mut rewrites = Rewrites::new(&romfs);
+            delete_letter(&mut rewrites, holders).unwrap();
             assert!(rewrites.is_empty());
         }
     }

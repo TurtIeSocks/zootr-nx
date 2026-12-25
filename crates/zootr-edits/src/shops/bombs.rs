@@ -6,14 +6,13 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, GAME_DATA, IS_EXP, Rewrites, running_on};
 use crate::known::{entry, flag, flow};
 
 /// Has the shop's check before a sale skip its bombs question.
-pub fn write(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, flow::DISPLAY_SHOP, skip)
+pub fn write(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(flow::DISPLAY_SHOP, skip)
 }
 
 /// The bombs question the check before a sale asks.
@@ -47,9 +46,9 @@ mod tests {
         let vanilla = flows::load(&romfs, flow::DISPLAY_SHOP).unwrap().unwrap();
         let ask = question(&vanilla).unwrap().expect("vanilla asks");
         let yes = vanilla.case(ask, EventKind::YES).unwrap();
-        let mut rewrites = Rewrites::default();
-        write(&romfs, &mut rewrites).unwrap();
-        let flow = flows::current(&romfs, &rewrites, flow::DISPLAY_SHOP).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites).unwrap();
+        let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
         assert_eq!(question(&flow).unwrap(), None);
         let checks = flows::reachable(&flow, entry::SELECT_ITEM_CHECK_AVAILABLE).unwrap();
         assert!(checks.contains(&yes), "a sale still goes on to {yes}");

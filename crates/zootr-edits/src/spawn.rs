@@ -36,8 +36,8 @@ const KOKIRI: [(&ActorName, &EntryName); 4] = [
 ];
 
 /// Step over the opening's Kokiri Forest events, for a boot elsewhere.
-fn away(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, OPENING, |flow| {
+fn away(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(OPENING, |flow| {
         for what in KOKIRI {
             for e in flows::running(flow, what) {
                 flows::step_over(flow, e)?;
@@ -52,13 +52,8 @@ fn away(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 /// swap leaves it on a first trip: child's Kokiri Sword and shield, adult's
 /// best sword held (Biggoron's, the Giant's Knife, the Master Sword), and
 /// no adult shield.
-fn adult_gear(
-    romfs: &Romfs,
-    rewrites: &mut Rewrites,
-    owned: &[ItemName],
-    give: &[ItemName],
-) -> Result<()> {
-    let gear = flows::timeline(romfs, GEAR)?;
+fn adult_gear(rewrites: &mut Rewrites, owned: &[ItemName], give: &[ItemName]) -> Result<()> {
+    let gear = flows::timeline(rewrites.romfs(), GEAR)?;
     // Adult Link never equips child gear, so a grant can't fill the slots.
     // The start inventory names each item as it drops, a give and the slots
     // as held.
@@ -105,9 +100,7 @@ fn adult_gear(
         Ok((actor, action, params))
     };
     let events = slots.into_iter().map(set).collect::<Result<Vec<_>>>()?;
-    flows::edit(romfs, rewrites, OPENING, |flow| {
-        opening::before_save(flow, events)
-    })
+    rewrites.edit(OPENING, |flow| opening::before_save(flow, events))
 }
 
 /// A sequence graph's path.
@@ -121,7 +114,8 @@ fn named(f: &File, name: &Name) -> Result<usize> {
 }
 
 /// Patch the sequence graphs so a new file boots into `map` at `spot`.
-fn first_map(romfs: &Romfs, rewrites: &mut Rewrites, map: &MapName, spot: &str) -> Result<()> {
+fn first_map(rewrites: &mut Rewrites, map: &MapName, spot: &str) -> Result<()> {
+    let romfs = rewrites.romfs();
     let rel = sequence(field::FORMAL_SEQUENCE, "root");
     let mut root = File::parse(&romfs.read(&rel)?)?;
     let title = named(&root, field::TITLE_MODULE)?;
@@ -164,7 +158,6 @@ pub fn check(romfs: &Romfs, spawn: &str) -> Result<()> {
 /// when `adult`, geared from the start inventory (`owned`) and what the
 /// opening hands him (`give`, by actor). Returns the GameData edits it needs.
 pub fn boot(
-    romfs: &Romfs,
     flows: &Flows,
     rewrites: &mut Rewrites,
     spawn: &str,
@@ -175,16 +168,16 @@ pub fn boot(
     let (map, spot) = spawn.split_once('/').context("a spawn is MAP/SPOT")?;
     // An `_Alternative` map has its plain map's spots.
     let plain = crate::world::plain_map(map);
-    check(romfs, &format!("{plain}/{spot}"))?;
+    check(rewrites.romfs(), &format!("{plain}/{spot}"))?;
     let map = MapName::of(map);
-    first_map(romfs, rewrites, &map, spot)?;
+    first_map(rewrites, &map, spot)?;
     if map != *FIRST {
-        away(romfs, rewrites)?;
+        away(rewrites)?;
     }
     if !adult {
         return Ok(vec![]);
     }
-    adult_gear(romfs, rewrites, owned, give)?;
+    adult_gear(rewrites, owned, give)?;
     // Child Link first stands in the Temple after a swap, never through its
     // door, so the scene of his first entry would fire on his way out.
     let entered = played_flag(scene::TIME_TEMPLE_0000);
@@ -222,16 +215,16 @@ mod tests {
     use crate::known::{area, field};
 
     /// A spawn's rewrites and GameData edits, for a start holding `owned`.
-    fn booted(
-        romfs: &Romfs,
+    fn booted<'a>(
+        romfs: &'a Romfs,
         spawn: &str,
         owned: &[ItemName],
         give: &[ItemName],
-    ) -> (Rewrites, Vec<String>) {
-        let mut rewrites = Rewrites::new();
+    ) -> (Rewrites<'a>, Vec<String>) {
+        let mut rewrites = Rewrites::new(romfs);
         let flows = Flows::shared(romfs).unwrap();
         let adult = crate::placed::era(spawn.split('/').next().unwrap()) == Some(false);
-        let flags = boot(romfs, &flows, &mut rewrites, spawn, adult, owned, give).unwrap();
+        let flags = boot(&flows, &mut rewrites, spawn, adult, owned, give).unwrap();
         (rewrites, flags)
     }
 
@@ -368,7 +361,7 @@ mod tests {
         assert!(known.contains(&adult_start()));
         let flows = Flows::shared(&romfs).unwrap();
         let refused = |spawn: &str| {
-            boot(&romfs, &flows, &mut Rewrites::new(), spawn, false, &[], &[])
+            boot(&flows, &mut Rewrites::new(&romfs), spawn, false, &[], &[])
                 .unwrap_err()
                 .to_string()
         };

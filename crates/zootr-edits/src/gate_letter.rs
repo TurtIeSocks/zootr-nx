@@ -83,11 +83,9 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
 }
 
 /// Each of [`FLOWS`] asks for the letter.
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub fn flows(rewrites: &mut Rewrites) -> Result<()> {
     (FLOWS.iter()).try_for_each(|name| {
-        flows::edit(romfs, rewrites, name, |flow| {
-            flows::read_instead(flow, SHOWN, &letter())
-        })
+        rewrites.edit(name, |flow| flows::read_instead(flow, SHOWN, &letter()))
     })
 }
 

@@ -326,11 +326,10 @@ pub(super) mod tests {
         let drops = (gifts.iter())
             .map(|g| (g.hash(), Dropped::from(dealt)))
             .collect();
-        let mut rewrites = Rewrites::default();
+        let mut rewrites = Rewrites::new(&romfs);
         // Talon's grant is the trade chain's, which a seed adds first.
-        crate::trade_chain::deal(&romfs, &mut rewrites, &drops).unwrap();
+        crate::trade_chain::deal(&mut rewrites, &drops).unwrap();
         let rewrites = given_all(
-            &romfs,
             rewrites,
             &drops,
             crate::progressive::Lines::climbing(),
@@ -527,8 +526,7 @@ pub(super) mod tests {
         let at = |gift: &Gift| naming(&before, call, gift.item, &BTreeSet::new());
         let drops = HashMap::from([(heart.hash(), Dropped::from(item::QUIVER_MEDIUM))]);
         let rewrites = given_all(
-            &romfs,
-            Default::default(),
+            Rewrites::new(&romfs),
             &drops,
             crate::progressive::Lines::climbing(),
             crate::gifts::Rules::usual(&Default::default()),
@@ -577,10 +575,9 @@ pub(super) mod tests {
         let drops = (gifts.iter())
             .map(|g| (g.hash(), Dropped::from(small)))
             .collect();
-        let mut rewrites = Rewrites::default();
-        crate::fountain::trim(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        crate::fountain::trim(&mut rewrites).unwrap();
         let rewrites = given_all(
-            &romfs,
             rewrites,
             &drops,
             Lines::climbing(),

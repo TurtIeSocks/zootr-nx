@@ -140,7 +140,8 @@ pub fn write(
 /// Each call's entry: its caller's song, calling its fairy up only once it
 /// has given. A bean's: the soils' song setting its `Called` as it would
 /// call a spirit up.
-pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, calls: &[Call]) -> Result<()> {
+pub fn give(rewrites: &mut Rewrites, calls: &[Call]) -> Result<()> {
+    let romfs = rewrites.romfs();
     if calls.is_empty() {
         return Ok(());
     }
@@ -150,7 +151,7 @@ pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, calls: &[Call]) -> Result<()
             continue;
         }
         let (name, song) = target(&events, &event_of(&ActorPack::load(romfs, actor)?)?)?;
-        flows::edit(romfs, rewrites, &name, |flow| {
+        rewrites.edit(&name, |flow| {
             let bools = flows::Bools::load(flow)?;
             let appear = appear(flow, &song, rises)?;
             for c in at(calls, actor) {
@@ -165,12 +166,12 @@ pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, calls: &[Call]) -> Result<()
             Ok(())
         })?;
     }
-    beans(romfs, rewrites, &events, calls)
+    beans(rewrites, &events, calls)
 }
 
 /// The soils' song sets each dealt bean's `Called` where it would call a
 /// spirit up, then goes on.
-fn beans(romfs: &Romfs, rewrites: &mut Rewrites, events: &BymlDoc, calls: &[Call]) -> Result<()> {
+fn beans(rewrites: &mut Rewrites, events: &BymlDoc, calls: &[Call]) -> Result<()> {
     let beans: Vec<_> = calls.iter().filter(|c| c.fairy.soil.is_some()).collect();
     if beans.is_empty() {
         return Ok(());
@@ -179,7 +180,7 @@ fn beans(romfs: &Romfs, rewrites: &mut Rewrites, events: &BymlDoc, calls: &[Call
     for soil in SOILS {
         songs.push(song_events::runs(
             events,
-            &event_of(&ActorPack::load(romfs, soil)?)?,
+            &event_of(&ActorPack::load(rewrites.romfs(), soil)?)?,
         )?);
     }
     let name = songs[0].0.clone();
@@ -187,7 +188,7 @@ fn beans(romfs: &Romfs, rewrites: &mut Rewrites, events: &BymlDoc, calls: &[Call
         songs.iter().all(|(n, _)| *n == name),
         "the soils' songs run in more than one flow"
     );
-    flows::edit(romfs, rewrites, &name, |flow| {
+    rewrites.edit(&name, |flow| {
         let bools = flows::Bools::load(flow)?;
         let mut at: Vec<u16> = Vec::new();
         for (_, song) in &songs {
@@ -270,7 +271,8 @@ mod tests {
     }
 
     /// The flow `actor`'s song runs in once `calls` are given, and its entry.
-    fn song_of(romfs: &Romfs, rewrites: &Rewrites, actor: &Name) -> (Flowchart, String) {
+    fn song_of(rewrites: &Rewrites, actor: &Name) -> (Flowchart, String) {
+        let romfs = rewrites.romfs();
         let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
         let pack = ActorPack::load(romfs, actor).unwrap();
         let (name, song) = song_events::runs(&events, &event_of(&pack).unwrap()).unwrap();
@@ -290,11 +292,11 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let (fairies, drops) = given(&romfs);
         let calls = calls(&fairies, &drops);
-        let mut rewrites = Rewrites::new();
-        give(&romfs, &mut rewrites, &calls).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        give(&mut rewrites, &calls).unwrap();
         let mut seen = Vec::new();
         for (actor, rises) in &CALLERS {
-            let (flow, song) = song_of(&romfs, &rewrites, actor);
+            let (flow, song) = song_of(&rewrites, actor);
             // The plain song still calls the spirit up.
             let plain = rising(&flow, &song, rises);
             for c in at(&calls, actor) {
@@ -335,10 +337,10 @@ mod tests {
         let beans: Vec<_> = calls.iter().filter(|c| c.fairy.soil.is_some()).collect();
         assert_eq!(beans.len(), 20);
         assert!(beans.iter().all(|c| c.caller().is_none()));
-        let mut rewrites = Rewrites::new();
-        give(&romfs, &mut rewrites, &calls).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        give(&mut rewrites, &calls).unwrap();
         for soil in SOILS {
-            let (flow, song) = song_of(&romfs, &rewrites, soil);
+            let (flow, song) = song_of(&rewrites, soil);
             let mut at = rising(&flow, &song, &AT_SOIL);
             for c in &beans {
                 let (called, _, next) = bool_at(&flow, at);
@@ -354,8 +356,8 @@ mod tests {
     #[test]
     fn no_call_edits_nothing() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        give(&romfs, &mut rewrites, &[]).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        give(&mut rewrites, &[]).unwrap();
         assert!(rewrites.is_empty());
     }
 }

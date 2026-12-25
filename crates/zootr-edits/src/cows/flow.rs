@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Result, ensure};
 use ounce_formats::{BymlDoc, EventKind, Flowchart, Params, Value};
-use ounce_romfs::{ActorPack, Romfs};
+use ounce_romfs::ActorPack;
 
 use super::{Cow, FLOW, PLAIN, item, look};
 use crate::checks::Dropped;
@@ -59,12 +59,12 @@ struct CopyOf {
 /// Gate the milk on every cow's Bool, granting its item from `drops`. Ammo,
 /// and a line's item with progressive items on, give the step Link needs.
 pub fn give(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     cows: &[Cow],
     drops: &HashMap<u64, Dropped>,
     level: Level,
 ) -> Result<()> {
+    let romfs = rewrites.romfs();
     if cows.is_empty() {
         return Ok(());
     }
@@ -108,12 +108,12 @@ pub fn give(
     let (template, pouch) = grant::Models::load(romfs)?;
     let inline = grant::Models::of(&template, &pouch);
     let own = by_flow.remove(FLOW.get()).unwrap_or_default();
-    flows::edit(romfs, rewrites, FLOW, |flow| {
+    rewrites.edit(FLOW, |flow| {
         gate(flow, &inline)?;
         own.iter().try_for_each(|c| pass(flow, c, level))
     })?;
     for (name, calls) in by_flow {
-        flows::edit(romfs, rewrites, &name, |flow| {
+        rewrites.edit(&name, |flow| {
             calls.iter().try_for_each(|c| pass(flow, c, level))
         })?;
     }

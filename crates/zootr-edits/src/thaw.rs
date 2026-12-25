@@ -11,7 +11,7 @@
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::Node;
 use ounce_formats::{Byml, BymlDoc, murmur3, paths};
-use ounce_romfs::{ModBuilder, Romfs};
+use ounce_romfs::ModBuilder;
 
 use crate::carpenters::valley::schedule;
 use crate::checks::swap_strings;
@@ -112,12 +112,9 @@ pub fn check_banc(n: usize) -> Result<()> {
 }
 
 /// Each of [`TALKS`] asks for [`WATER`].
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    (TALKS.iter()).try_for_each(|name| {
-        flows::edit(romfs, rewrites, name, |flow| {
-            flows::read_instead(flow, SAGE, WATER)
-        })
-    })
+pub fn flows(rewrites: &mut Rewrites) -> Result<()> {
+    (TALKS.iter())
+        .try_for_each(|name| rewrites.edit(name, |flow| flows::read_instead(flow, SAGE, WATER)))
 }
 
 /// The maps' graphs, their weather and the Zoras' days ask for [`WATER`].
@@ -244,10 +241,10 @@ mod tests {
         // The graphs, the weather, the Zoras' days and the size table.
         let files = GRAPHS.len() + WEATHER.len() + ZORAS.len() + 1;
         assert_eq!(builder.finish().unwrap().len(), files);
-        let mut rewrites = Rewrites::new();
-        flows(&romfs, &mut rewrites).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        flows(&mut rewrites).unwrap();
         for name in TALKS {
-            let flow = flows::current(&romfs, &rewrites, name).unwrap();
+            let flow = rewrites.flow(name).unwrap();
             let strings = flows::strings(&flow);
             assert!(strings.contains(&WATER.get()) && !strings.contains(&SAGE.get()));
         }

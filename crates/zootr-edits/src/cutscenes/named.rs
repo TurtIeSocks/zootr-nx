@@ -5,7 +5,6 @@
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
 use ounce_formats::{EventKind, Flowchart, Link, Value};
-use ounce_romfs::Romfs;
 
 use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_set, transition};
 use crate::arrivals;
@@ -120,11 +119,11 @@ const GREAT_DEKU_WRAPPER: [(&ActorName, &EntryName, usize); 4] = [
 /// played flag, then what it leaves (the open mouth and both quests'
 /// steps), and its wrapper goes. Until Link walks up, the quest stays
 /// where Mido moves it, so Mido still asks for the sword and shield.
-pub(super) fn great_deku(romfs: &Romfs, all: &Flows, out: &mut Rewrites) -> Result<()> {
+pub(super) fn great_deku(all: &Flows, out: &mut Rewrites) -> Result<()> {
     let copies = (GREAT_DEKU.iter())
         .map(|s| crate::cut::copies(all, s, &[]).map_err(|why| anyhow::anyhow!("{s} {why}")))
         .collect::<Result<Vec<_>>>()?;
-    flows::edit(romfs, out, GREAT_DEKU_FLOW, |f| {
+    out.edit(GREAT_DEKU_FLOW, |f| {
         for (scene, copies) in GREAT_DEKU.iter().zip(&copies) {
             crate::cut::swap(f, scene, copies)?;
         }
@@ -157,8 +156,8 @@ pub(super) fn great_deku(romfs: &Romfs, all: &Flows, out: &mut Rewrites) -> Resu
 /// arrival's scene plays under is still asked for, but only while the
 /// field's first entry hasn't run, so a crossing from the field never
 /// leaves it set.
-pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, out, BRIDGE, |f| {
+pub(super) fn bridge(out: &mut Rewrites) -> Result<()> {
+    out.edit(BRIDGE, |f| {
         let wave = swapped(f, SARIA_WAVE)?;
         let gift = swapped(f, SARIA_GIFT)?;
         let sky = (flows::reachable_from(f, Some(gift)).into_iter())
@@ -298,17 +297,12 @@ pub(super) fn sword_flags() -> [String; 2] {
 /// with the arrival. Without the owl's skip the copy stops at the sky,
 /// and with a scene still playing before the sky there's nothing to copy.
 /// What `caller` keeps changes nothing.
-pub(super) fn field_entry(
-    romfs: &Romfs,
-    out: &mut Rewrites,
-    caller: &str,
-    whole: bool,
-) -> Result<()> {
-    let vanilla = flows::load(romfs, caller)?.with_context(|| format!("no {caller}"))?;
+pub(super) fn field_entry(out: &mut Rewrites, caller: &str, whole: bool) -> Result<()> {
+    let vanilla = flows::load(out.romfs(), caller)?.with_context(|| format!("no {caller}"))?;
     let [arrives] = gifts::scene_marks(&vanilla, FIELD_ARRIVAL).0[..] else {
         bail!("{caller} doesn't play {FIELD_ARRIVAL} once");
     };
-    let from = flows::current(romfs, out, caller)?;
+    let from = out.flow(caller)?;
     let main = (from.entry_points.iter())
         .map(|e| e.main)
         .find(|&m| flows::reachable_from(&from, m).contains(&arrives))
@@ -386,7 +380,7 @@ pub(super) fn field_entry(
         }
     }
     ensure!(sky, "{caller} never rebuilds the sky");
-    flows::edit(romfs, out, FIELD_ARRIVE.0, |f| {
+    out.edit(FIELD_ARRIVE.0, |f| {
         let main = Some(f.start(FIELD_ARRIVE.1)?);
         if whole {
             // Its own chain's save, after the loading fade has lifted, not
@@ -434,15 +428,15 @@ const ENTRY_LEN: usize = 40;
 /// his landing's transition becomes a copy of the summit's change, aimed at
 /// the field's start where the landing set Link down ([`LAKE_RIDE_TO`]),
 /// and the ducking only the landing released is never asked for (#910).
-pub(crate) fn lake_ride(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
-    let summit = flows::current(romfs, out, actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow())?;
+pub(crate) fn lake_ride(out: &mut Rewrites) -> Result<()> {
+    let summit = out.flow(actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow())?;
     let banc = flows::only(&summit, BANC_CHANGE)?;
     let model = flows::model(&summit, BANC_CHANGE, banc)?;
     let mut params = model.params.clone();
     for (key, to) in LAKE_RIDE_TO {
         flows::set(&mut params, key, flows::string(to))?;
     }
-    flows::edit(romfs, out, actor::NPC_KAEPORA_LAKE_HYLIA.flow(), |f| {
+    out.edit(actor::NPC_KAEPORA_LAKE_HYLIA.flow(), |f| {
         let lands = f.matching(|e| transition(f, e) == Some(&**OWL_RIDES[0]));
         let at = flows::one(f, lands, "landings")?;
         let EventKind::Action { next, .. } = f.events[at as usize].kind else {
@@ -465,9 +459,9 @@ pub(crate) fn lake_ride(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
 /// Each owl's flow, with the line he says after Link says yes stepped over:
 /// the offer carries the yes/no prompt, so the choice runs straight into the
 /// fade to black.
-pub(super) fn silent_yes(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
+pub(super) fn silent_yes(out: &mut Rewrites) -> Result<()> {
     for (name, line) in owl_yes() {
-        flows::edit(romfs, out, name, |f| {
+        out.edit(name, |f| {
             let said = flows::talking(f, |id| id == line);
             ensure!(!said.is_empty(), "{name} never says {line}");
             for at in said {
@@ -485,6 +479,7 @@ mod tests {
     use crate::cutscenes::skip;
     use crate::events::Flows;
     use crate::flags::PLAYED;
+    use ounce_romfs::Romfs;
 
     use crate::settings::{Setting, Skips};
     use oot_api::{GetStoneOfForest, MeetDekuTree};
@@ -806,7 +801,7 @@ mod tests {
             ..Default::default()
         };
         let (mut out, _) = skip(romfs, &all, &skips).unwrap();
-        crate::wrapper::pass(romfs, &all, &mut out).unwrap();
+        crate::wrapper::pass(&all, &mut out).unwrap();
         match out.get(&flows::rel(GREAT_DEKU_FLOW)) {
             Some(data) => flows::render(&Flowchart::parse(data).unwrap().unwrap()),
             None => flows::render(&flows::load(romfs, GREAT_DEKU_FLOW).unwrap().unwrap()),

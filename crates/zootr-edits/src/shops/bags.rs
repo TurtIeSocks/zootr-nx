@@ -9,7 +9,6 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::{EventKind, Flowchart};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, Bools, Rewrites, string};
 use crate::gamedata::got_flag;
@@ -21,13 +20,11 @@ const CANNOT_ADD: u32 = 0xe14e923b;
 
 /// Hold a bagless buy of the stick and nut goods: the talk asks each goods'
 /// name in turn, and one it sells without its bag goes to the refusal.
-pub fn write(romfs: &Romfs, rewrites: &mut Rewrites, sticks: bool, nuts: bool) -> Result<()> {
+pub fn write(rewrites: &mut Rewrites, sticks: bool, nuts: bool) -> Result<()> {
     if !sticks && !nuts {
         return Ok(());
     }
-    flows::edit(romfs, rewrites, flow::DISPLAY_SHOP, move |flow| {
-        gate(flow, sticks, nuts)
-    })
+    rewrites.edit(flow::DISPLAY_SHOP, move |flow| gate(flow, sticks, nuts))
 }
 
 /// The shop's check that the selected goods can be added, run at talk start.
@@ -125,9 +122,9 @@ mod tests {
         let proceed = availability(&vanilla).unwrap();
         let reject = vanilla.case(proceed, CANNOT_ADD).unwrap();
 
-        let mut rewrites = Rewrites::default();
-        write(&romfs, &mut rewrites, true, true).unwrap();
-        let flow = flows::current(&romfs, &rewrites, flow::DISPLAY_SHOP).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites, true, true).unwrap();
+        let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
 
         // The talk no longer reaches the availability check from the
         // sold-out question; the gate walks the goods instead.
@@ -179,9 +176,9 @@ mod tests {
         let vanilla = flows::load(&romfs, flow::DISPLAY_SHOP).unwrap().unwrap();
         let proceed = availability(&vanilla).unwrap();
 
-        let mut rewrites = Rewrites::default();
-        write(&romfs, &mut rewrites, true, false).unwrap();
-        let flow = flows::current(&romfs, &rewrites, flow::DISPLAY_SHOP).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites, true, false).unwrap();
+        let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
 
         let goods = goods_of(&compares_before(&flow, proceed));
         assert_eq!(
@@ -200,8 +197,8 @@ mod tests {
     #[test]
     fn both_off_leaves_the_talk_alone() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::default();
-        write(&romfs, &mut rewrites, false, false).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites, false, false).unwrap();
         assert!(rewrites.is_empty(), "nothing is rewritten with both off");
     }
 }

@@ -12,7 +12,6 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Value};
-use ounce_romfs::Romfs;
 
 use super::reveal::entry_at;
 use super::{Role, boss};
@@ -101,13 +100,13 @@ pub(super) fn open_plainly(root: &mut Byml) -> Result<()> {
 }
 
 /// Starts each intro past its door, but in the boss rush.
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, runs: &BTreeMap<String, Runs>) -> Result<()> {
-    let spirit = flows::current(romfs, rewrites, flow::SAGE_OF_SPIRIT)?;
+pub fn flows(rewrites: &mut Rewrites, runs: &BTreeMap<String, Runs>) -> Result<()> {
+    let spirit = rewrites.flow(flow::SAGE_OF_SPIRIT)?;
     let is_dream = Model::first(&spirit, IS_DREAM)?;
     for intro in &INTROS {
         let (flow, entry) = (runs.get(intro.event.get()))
             .with_context(|| format!("no event row for {}", intro.event))?;
-        flows::edit(romfs, rewrites, flow, |flow| {
+        rewrites.edit(flow, |flow| {
             let at = entry_at(flow, entry)
                 .with_context(|| format!("{} has no entry for {}", flow.name, intro.event))?;
             let whole = (flow.entry_points[at].main)
@@ -210,12 +209,12 @@ mod tests {
             return;
         };
         let runs = crate::rsdb::events(&romfs).unwrap();
-        let mut rewrites = Rewrites::default();
-        flows(&romfs, &mut rewrites, &runs).unwrap();
+        let mut rewrites = Rewrites::new(&romfs);
+        flows(&mut rewrites, &runs).unwrap();
         let step = entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP;
         for intro in &INTROS {
             let (name, entry) = &runs[intro.event.get()];
-            let flow = flows::current(&romfs, &rewrites, name).unwrap();
+            let flow = rewrites.flow(name).unwrap();
             let main = flow.entry_points[entry_at(&flow, entry).unwrap()].main;
             let EventKind::Switch { cases, .. } = &flow.events[main.unwrap() as usize].kind else {
                 panic!("{} doesn't ask for the boss rush", intro.event);

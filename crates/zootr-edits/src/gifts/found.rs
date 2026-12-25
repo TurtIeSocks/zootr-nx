@@ -3,7 +3,6 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::Value;
-use ounce_romfs::Romfs;
 
 use super::*;
 use crate::flows::Model;
@@ -28,7 +27,6 @@ impl Marks {
     /// with `on` deals it.
     pub(super) fn mark(
         &mut self,
-        romfs: &Romfs,
         rewrites: &mut Rewrites,
         gift: &Gift,
         took: &[u16],
@@ -47,9 +45,11 @@ impl Marks {
         );
         let set_bool = match &self.0 {
             Some(s) => s,
-            None => self.0.insert(crate::chest_levels::setter(romfs)?),
+            None => self
+                .0
+                .insert(crate::chest_levels::setter(rewrites.romfs())?),
         };
-        flows::edit(romfs, rewrites, gift.flow, |f| {
+        rewrites.edit(gift.flow, |f| {
             (took.iter()).try_for_each(|&at| {
                 flows::set_after(f, set_bool, at, &flag, Value::Bool(vec![true]))
             })
@@ -73,7 +73,7 @@ mod tests {
         let gift = (GIFTS.iter())
             .find(|g| g.dealt(&on) && g.added().is_some() && !g.is_reward())
             .unwrap();
-        let marked = Marks::default().mark(&romfs, &mut Rewrites::default(), gift, &[], &on);
+        let marked = Marks::default().mark(&mut Rewrites::new(&romfs), gift, &[], &on);
         assert!(marked.is_err(), "{} is never marked found", gift.giver);
     }
 
@@ -85,7 +85,7 @@ mod tests {
         let on = Words::of([Setting::MetZelda, Setting::NpcGifts]);
         let egg = crate::holders::gifts::weird_egg();
         assert!(egg.pocket(&on) && egg.added().is_some());
-        let marked = Marks::default().mark(&romfs, &mut Rewrites::default(), egg, &[], &on);
+        let marked = Marks::default().mark(&mut Rewrites::new(&romfs), egg, &[], &on);
         assert!(marked.is_ok(), "{marked:?}");
     }
 
@@ -104,8 +104,7 @@ mod tests {
         let rotated = (0..added.len()).map(|i| (next(i).0, Dropped::from(next(i).1)));
         for (drops, progressive) in [(HashMap::new(), false), (rotated.collect(), true)] {
             let rewrites = given_all(
-                &romfs,
-                Rewrites::default(),
+                Rewrites::new(&romfs),
                 &drops,
                 crate::progressive::Lines {
                     progressive,
@@ -120,8 +119,7 @@ mod tests {
             }
         }
         let rewrites = given_all(
-            &romfs,
-            Rewrites::default(),
+            Rewrites::new(&romfs),
             &HashMap::new(),
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),

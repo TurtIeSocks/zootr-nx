@@ -12,13 +12,12 @@ use crate::settings::{At, Setting};
 
 /// Fit each song scene's lesson to what `drops` put there.
 pub(super) fn settle(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     drops: &HashMap<u64, Dropped>,
     randomized: bool,
 ) -> Result<()> {
     let held = match randomized {
-        true => Some(pedestal::held(romfs)?),
+        true => Some(pedestal::held(rewrites.romfs())?),
         false => None,
     };
     for song in GIFTS
@@ -30,8 +29,8 @@ pub(super) fn settle(
             .map_or(song.flow, |t| t.1);
         let moved = item_at(drops, song.hash(), song.item) != song.item;
         match (&held, moved) {
-            (_, true) => flows::edit(romfs, rewrites, scene, |f| untaught(f, song.item))?,
-            (Some(held), false) => flows::edit(romfs, rewrites, scene, |f| with_ocarina(f, held))?,
+            (_, true) => rewrites.edit(scene, |f| untaught(f, song.item))?,
+            (Some(held), false) => rewrites.edit(scene, |f| with_ocarina(f, held))?,
             (None, false) => {}
         }
     }
@@ -105,7 +104,7 @@ mod tests {
 
     /// The flows of a game with the songs shuffled, each song's check
     /// holding a bottle when `moved` (Zelda's ocarina too), and Learning Songs not skipped.
-    fn played(romfs: &Romfs, moved: bool, randomized: bool) -> Rewrites {
+    fn played(romfs: &Romfs, moved: bool, randomized: bool) -> Rewrites<'_> {
         let drops = (GIFTS.iter())
             .filter(|g| {
                 moved
@@ -124,7 +123,7 @@ mod tests {
             skip_lessons: false,
         };
         let lines = crate::progressive::Lines::default();
-        given_all(romfs, Rewrites::default(), &drops, lines, rules)
+        given_all(Rewrites::new(romfs), &drops, lines, rules)
     }
 
     #[test]

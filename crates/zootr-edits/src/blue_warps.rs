@@ -6,7 +6,6 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart, Value};
-use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, scene};
@@ -39,9 +38,9 @@ const MAP_PARAMS: [(&EntryName, &Name); 2] = [
 
 /// Gives each era map the warp flow names an age branch, and returns how
 /// many it branched.
-pub fn keep_age(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<usize> {
+pub fn keep_age(rewrites: &mut Rewrites) -> Result<usize> {
     let mut branched = 0;
-    flows::edit(romfs, rewrites, FLOW, |flow| {
+    rewrites.edit(FLOW, |flow| {
         branched = branch(flow)?;
         Ok(())
     })?;
@@ -158,10 +157,11 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::MapName;
+    use ounce_romfs::Romfs;
 
     fn branched(romfs: &Romfs) -> Flowchart {
-        let mut rewrites = Rewrites::new();
-        assert!(keep_age(romfs, &mut rewrites).unwrap() > 0);
+        let mut rewrites = Rewrites::new(romfs);
+        assert!(keep_age(&mut rewrites).unwrap() > 0);
         Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap()
@@ -226,8 +226,8 @@ mod tests {
     #[test]
     fn a_second_pass_branches_nothing_more() {
         let Some(romfs) = dev_dump() else { return };
-        let mut rewrites = Rewrites::new();
-        keep_age(&romfs, &mut rewrites).unwrap();
-        assert_eq!(keep_age(&romfs, &mut rewrites).unwrap(), 0);
+        let mut rewrites = Rewrites::new(&romfs);
+        keep_age(&mut rewrites).unwrap();
+        assert_eq!(keep_age(&mut rewrites).unwrap(), 0);
     }
 }

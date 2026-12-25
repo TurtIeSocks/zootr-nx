@@ -124,20 +124,21 @@ impl Levels {
     }
 
     /// Add each copy to its chest flow.
-    pub fn give(&self, romfs: &Romfs, flows: &Flows, rewrites: &mut Rewrites) -> Result<()> {
+    pub fn give(&self, flows: &Flows, rewrites: &mut Rewrites) -> Result<()> {
         if self.items.is_empty() {
             return Ok(());
         }
         let models = Models {
             level: levels::model(flows)?,
-            set_bool: setter(romfs)?,
+            set_bool: setter(rewrites.romfs())?,
         };
         for base in &self.bases {
             for (item, gives) in &self.items {
-                flows::edit(romfs, rewrites, &base.flow, |f| {
-                    entry(f, &models, base, item, gives, self.lines)
-                })
-                .with_context(|| format!("{} giving {item}", base.event))?;
+                rewrites
+                    .edit(&base.flow, |f| {
+                        entry(f, &models, base, item, gives, self.lines)
+                    })
+                    .with_context(|| format!("{} giving {item}", base.event))?;
             }
         }
         Ok(())
@@ -362,11 +363,11 @@ mod tests {
             return;
         };
         let flows = Flows::shared(&romfs).unwrap();
-        let mut rewrites = Rewrites::default();
+        let mut rewrites = Rewrites::new(&romfs);
         let levels = hookshot(&romfs);
         let twins = Twins::load(&romfs).unwrap();
-        twins.write_moved(&romfs, &mut rewrites).unwrap();
-        levels.give(&romfs, &flows, &mut rewrites).unwrap();
+        twins.write_moved(&mut rewrites).unwrap();
+        levels.give(&flows, &mut rewrites).unwrap();
         for base in &levels.bases {
             let data = &rewrites[&flows::rel(&base.flow)];
             let flow = Flowchart::parse(data).unwrap().unwrap();
@@ -386,11 +387,11 @@ mod tests {
             return;
         };
         let flows = Flows::shared(&romfs).unwrap();
-        let mut rewrites = Rewrites::default();
+        let mut rewrites = Rewrites::new(&romfs);
         let levels = hookshot(&romfs);
         let twins = Twins::load(&romfs).unwrap();
-        twins.write_moved(&romfs, &mut rewrites).unwrap();
-        levels.give(&romfs, &flows, &mut rewrites).unwrap();
+        twins.write_moved(&mut rewrites).unwrap();
+        levels.give(&flows, &mut rewrites).unwrap();
         for base in &levels.bases {
             let data = &rewrites[&flows::rel(&base.flow)];
             let flow = Flowchart::parse(data).unwrap().unwrap();

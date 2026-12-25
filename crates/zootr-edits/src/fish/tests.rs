@@ -23,8 +23,8 @@ fn fish() -> Option<(Romfs, Vec<Fish>)> {
 fn no_fish_without_the_setting() {
     let Some(romfs) = dev_dump() else { return };
     assert_eq!(checks(&find(&romfs).unwrap()).len(), 38);
-    let mut rewrites = Rewrites::new();
-    give_all(&romfs, &mut rewrites, &[], &HashMap::new(), false);
+    let mut rewrites = Rewrites::new(&romfs);
+    give_all(&mut rewrites, &[], &HashMap::new(), false);
     assert!(rewrites.is_empty());
 }
 
@@ -34,13 +34,12 @@ fn parse(data: &[u8]) -> Flowchart {
 
 /// [`give`] with the pouch question, progressive items on or off.
 fn give_all(
-    romfs: &Romfs,
     rewrites: &mut Rewrites,
     fish: &[Fish],
     drops: &HashMap<u64, Dropped>,
     progressive: bool,
 ) {
-    let model = levels::model(&crate::events::Flows::shared(romfs).unwrap()).unwrap();
+    let model = levels::model(&crate::events::Flows::shared(rewrites.romfs()).unwrap()).unwrap();
     let level = levels::Level {
         model: &model,
         lines: crate::progressive::Lines {
@@ -48,7 +47,7 @@ fn give_all(
             ..Default::default()
         },
     };
-    give(romfs, rewrites, fish, drops, level).unwrap();
+    give(rewrites, fish, drops, level).unwrap();
 }
 
 fn named(params: &Params, key: &str) -> String {
@@ -70,8 +69,8 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
             )
         })
         .collect();
-    let mut rewrites = Rewrites::new();
-    give_all(&romfs, &mut rewrites, &fish, &drops, false);
+    let mut rewrites = Rewrites::new(&romfs);
+    give_all(&mut rewrites, &fish, &drops, false);
     let name = flow::MINI_GAME_FISHING;
     let flow = parse(&rewrites[&flows::rel(name)]);
     assert_eq!(parse(&flow.to_bytes()), flow);
@@ -154,8 +153,8 @@ fn a_fish_dealt_a_line_item_gives_the_level_link_needs() {
     let Some((romfs, fish)) = fish() else { return };
     let hookshot = crate::known::item::HOOKSHOT;
     let drops: HashMap<u64, Dropped> = [(fish[0].hash, Dropped::from(hookshot))].into();
-    let mut rewrites = Rewrites::new();
-    give_all(&romfs, &mut rewrites, &fish[..1], &drops, true);
+    let mut rewrites = Rewrites::new(&romfs);
+    give_all(&mut rewrites, &fish[..1], &drops, true);
     let flow = parse(&rewrites[&flows::rel(flow::MINI_GAME_FISHING)]);
     let granted: BTreeSet<String> = flows::running(&flow, flows::GRANT)
         .into_iter()
