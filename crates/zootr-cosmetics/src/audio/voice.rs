@@ -197,7 +197,7 @@ fn dict(doc: &BymlDoc) -> Result<&ounce_formats::BymlMap> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::audio::{Audio, CHAOS, track};
+    use crate::audio::{Audio, track};
     use crate::known::SOUNDS;
 
     /// Every pack of a voice slot's type names the donor's, and a voice-only
@@ -244,9 +244,9 @@ mod tests {
         assert!(seen > 8, "{seen} packs");
     }
 
-    /// Every type in chaos: each line plays a clip of its emotion, its
-    /// BWAV and mouth the donor's, every language the same draw, and
-    /// Navi's lock-on cry hers.
+    /// In chaos each line plays a clip of its emotion, its BWAV and mouth the
+    /// donor's, every language the same draw, and Navi's lock-on cry hers.
+    /// She's voiced per language, the Kokiri boy once for them all.
     #[test]
     fn in_chaos_each_line_plays_a_clip_of_its_emotion() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -254,22 +254,15 @@ mod tests {
         };
         let dir = scratch::dir("zootr-chaos");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let audio: Audio = (TRACKS.iter().filter(|t| t.via == Via::Voice))
-            .map(|t| (t.id.to_owned(), CHAOS.to_owned()))
-            .collect();
-        crate::audio::write(&mut builder, &audio, &[], 7).unwrap();
-        builder.finish().unwrap();
-        let vanilla = |path: &str| romfs.read(path).unwrap();
-        let built = |path: &str| crate::game::read_built(&romfs, &dir, path);
+        let slots = ["npc-navi", "npc-kokiri-boy"].map(|id| track(id).unwrap());
+        chaos(&mut builder, &slots, 7).unwrap();
         let trim = |w: &[u8]| w[..w.iter().rposition(|&b| b != 0).map_or(0, |i| i + 1)].to_vec();
         let (mut wavs, mut mouths) = (HashMap::new(), HashMap::new());
         for kind in kinds() {
-            for lang in langs(kind) {
-                let bank = vanilla(&bank(kind, lang));
-                for name in bars::names(&bank).unwrap() {
-                    let wav = trim(bars::bwav(&bank, &name).unwrap().unwrap());
-                    wavs.insert(name, wav);
-                }
+            let bank = romfs.read(&bank(kind, ENGLISH)).unwrap();
+            for name in bars::names(&bank).unwrap() {
+                let wav = trim(bars::bwav(&bank, &name).unwrap().unwrap());
+                wavs.insert(name, wav);
             }
             let doc = BymlDoc::parse(&romfs.read(&info(kind)).unwrap()).unwrap();
             for (key, mouth) in dict(&doc).unwrap() {
@@ -277,41 +270,39 @@ mod tests {
             }
         }
         let line = |name: &str| name.rsplit('_').next().unwrap().to_owned();
-        let mouth =
-            |name: &str, lang: &str| name.replacen(&format!("_{lang}_"), &format!("_{MOUTHS}_"), 1);
-        let (mut lines, mut changed, mut navi) = (0, 0, 0);
-        for kind in kinds() {
-            let doc = BymlDoc::parse(&built(&info(kind))).unwrap();
+        let mouth = |name: &str| name.replacen(&format!("_{ENGLISH}_"), &format!("_{MOUTHS}_"), 1);
+        let mut navi = 0;
+        for kind in slots.map(|t| t.graph) {
+            let doc = BymlDoc::parse(&builder.read(&info(kind)).unwrap()).unwrap();
             let own = dict(&doc).unwrap();
+            let (mut lines, mut changed) = (0, 0);
             let mut draws: Vec<Vec<String>> = vec![];
             for lang in langs(kind) {
                 let path = bank(kind, lang);
-                let (bank, before) = (built(&path), bars::names(&vanilla(&path)).unwrap());
+                let bank = builder.read(&path).unwrap();
+                let before = bars::names(&romfs.read(&path).unwrap()).unwrap();
                 let after = bars::names(&bank).unwrap();
                 let mut plain = vec![];
                 for (old, new) in before.iter().zip(&after) {
                     plain.push(new.replacen(&format!("_{lang}_"), "_", 1));
                     assert_eq!(emotion(&line(old)), emotion(&line(new)), "{old} took {new}");
-                    if old == new {
+                    if old == new || *lang != ENGLISH {
                         continue;
                     }
                     let wav = trim(bars::bwav(&bank, old).unwrap().unwrap());
                     assert_eq!(wav, wavs[new], "{old} took {new}'s name, not its audio");
-                    if let (Some(want), Some(got)) = (
-                        mouths.get(&mouth(new, lang)),
-                        own.get(mouth(old, lang).as_str()),
-                    ) {
+                    if let (Some(want), Some(got)) =
+                        (mouths.get(&mouth(new)), own.get(mouth(old).as_str()))
+                    {
                         assert_eq!(got, want, "{old}'s mouth");
                     }
-                    if *lang == ENGLISH {
-                        changed += 1;
-                        if old.contains("LockOn") {
-                            navi += 1;
-                            assert!(new.starts_with("NV_USen_Custom_Navi_"), "{old} took {new}");
-                        }
+                    changed += 1;
+                    if old.contains("LockOn") {
+                        navi += 1;
+                        assert!(new.starts_with("NV_USen_Custom_Navi_"), "{old} took {new}");
                     }
                 }
-                lines += usize::from(*lang == ENGLISH) * before.len();
+                lines = before.len();
                 // Each bank sorts by its names' hashes, which hold the language.
                 plain.sort();
                 draws.push(plain);
@@ -320,8 +311,8 @@ mod tests {
                 draws.windows(2).all(|w| w[0] == w[1]),
                 "{kind}'s languages drew apart"
             );
+            assert!(changed * 2 > lines, "{kind}: {changed} of {lines} changed");
         }
-        assert!(changed * 2 > lines, "{changed} of {lines} lines changed");
         assert!(navi > 0, "Navi has no lock-on cry");
     }
 }

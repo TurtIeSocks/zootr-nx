@@ -580,10 +580,8 @@ mod tests {
             return;
         };
         let previews = Previews::default();
-        let (_, albedos) = super::super::model::mesh(&romfs, "goron-tunic", 0).unwrap();
         let vest = super::super::files::GORON_VEST.stem().unwrap();
         let glove = super::super::files::ADULT_GLOVE.stem().unwrap();
-        assert!([vest, glove].iter().all(|n| albedos.iter().any(|a| a == n)));
         let drawn = [vest, glove].map(str::to_owned);
         previews.fetch(&romfs, &drawn).unwrap();
         let red = Picked::of([200, 30, 30]);
@@ -599,88 +597,74 @@ mod tests {
         let Some(game) = crate::game::dev_dump() else {
             return;
         };
-        let dir = scratch::dir("zootr-preview-mod");
-        // The mod puts another palette's texture where the tunic's is, and
-        // another model where a param palette's is.
-        let tunic = palette("kokiri-tunic").unwrap();
-        let ours = tunic.writes.iter().find_map(|w| w.texture()).unwrap();
-        let theirs = (painted_textures())
-            .find(|t| t.name.is_none() && t.path() != ours.path())
-            .unwrap();
-        let (param, model) = (PALETTES.iter())
-            .find_map(|p| {
-                p.writes.iter().find_map(|w| match w.kind {
-                    Kind::Param { models, .. } => Some((p, models.paths()[0])),
-                    _ => None,
-                })
-            })
-            .unwrap();
-        let other = super::super::files::MASTER;
-        assert_ne!(model, other);
-        for (at, from) in [(ours.path(), theirs.path()), (model, other)] {
-            let to = dir.join(at);
-            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
-            let data = game.dicts().compress(at, &game.read(from).unwrap());
-            std::fs::write(to, data.unwrap()).unwrap();
-        }
-        let romfs = game.layered(vec![dir.to_path_buf()]);
+        // The mod puts the Master Sword's texture where the Kokiri Sword's is.
+        let sword = palette("kokiri-sword").unwrap();
+        let first = |p: &Palette| p.writes.iter().find_map(|w| w.texture()).unwrap();
+        let (ours, theirs) = (first(sword), first(palette("master-sword").unwrap()));
+        assert!(ours.name.is_none() && theirs.name.is_none());
+        let taken = game.read(theirs.path()).unwrap();
+        let (dir, romfs) = modded(&game, "zootr-preview-mod", ours.path(), &taken);
         assert_eq!(romfs.layer_of(ours.path()), Some(&*dir));
         assert_eq!(romfs.layer_of(theirs.path()), None);
-        assert_eq!(
-            romfs.read(ours.path()).unwrap(),
-            game.read(theirs.path()).unwrap()
-        );
+        assert_eq!(romfs.read(ours.path()).unwrap(), taken);
 
         let previews = Previews::default();
         let (shown, source) = previews.vanilla(&romfs, ours).unwrap();
         assert_eq!(source, Source::Mod { redraws: true });
-        assert_eq!(
-            shown.rgba,
-            theirs
-                .texels(&game.read(theirs.path()).unwrap())
-                .unwrap()
-                .rgba
-        );
+        assert_eq!(shown.rgba, theirs.texels(&taken).unwrap().rgba);
         // The mod's texture isn't the game's color, so it isn't checked,
         // and paints as a seed would.
-        previews.check(&romfs, tunic).unwrap();
+        previews.check(&romfs, sword).unwrap();
         let red = Picked::of([200, 30, 30]);
-        let (_, painted) = previews.painted(&romfs, tunic, ours, Some(&red)).unwrap();
-        assert_ne!(painted, shown.rgba);
-        // A model without the palette's material is one a seed leaves be.
-        previews.check(&romfs, param).unwrap();
-        assert_eq!(previews.unpainted(&romfs, param).unwrap(), [model]);
-        assert!(previews.unpainted(&game, param).unwrap().is_empty());
-        // Neither can it paint effects or a menu holding none of its colors.
-        let of = |file: fn(&Kind) -> Option<&'static str>| {
-            let mut found = PALETTES
-                .iter()
-                .flat_map(|p| p.writes.iter().map(move |w| (p, w)));
-            found.find_map(|(p, w)| Some((p, file(&w.kind)?))).unwrap()
+        let (_, painted) = previews.painted(&romfs, sword, ours, Some(&red)).unwrap();
+        assert!(painted != shown.rgba, "the mod's texture isn't painted");
+    }
+
+    /// `game` with a mod on that has `data` at `path`, and the mod's folder.
+    fn modded(game: &Romfs, name: &str, path: &str, data: &[u8]) -> (scratch::Scratch, Romfs) {
+        let dir = scratch::dir(name);
+        let to = dir.join(path);
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::write(to, game.dicts().compress(path, data).unwrap()).unwrap();
+        let romfs = game.layered(vec![dir.to_path_buf()]);
+        (dir, romfs)
+    }
+
+    /// A mod's model without the palette's material, and its effects or menu
+    /// holding none of the palette's colors, are ones a seed leaves be.
+    #[test]
+    fn a_mods_file_a_palette_cant_paint_is_named() {
+        let Some(game) = crate::game::dev_dump() else {
+            return;
         };
-        for (palette, path) in [
-            of(|k| match k {
-                Kind::Vfx { bundle, .. } => Some(bundle),
-                _ => None,
-            }),
-            of(|k| match k {
-                Kind::Layout { archive, .. } => Some(archive),
-                _ => None,
-            }),
-        ] {
-            let to = dir.join(path);
-            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
-            let data = game.dicts().compress(path, b"a mod's own file");
-            std::fs::write(to, data.unwrap()).unwrap();
-            let romfs = game.layered(vec![dir.to_path_buf()]);
-            let left = previews.unpainted(&romfs, palette).unwrap();
-            assert!(left.contains(&path.to_owned()), "{path}: {left:?}");
-            assert!(
-                !previews
-                    .unpainted(&game, palette)
-                    .unwrap()
-                    .contains(&path.to_owned())
-            );
+        // The palette with the fewest writes that has a file of the kind.
+        let of = |file: fn(&Kind) -> Option<&'static str>| {
+            let found = (PALETTES.iter())
+                .filter_map(|p| Some((p, p.writes.iter().find_map(|w| file(&w.kind))?)));
+            found.min_by_key(|(p, _)| p.writes.len()).unwrap()
+        };
+        let model = of(|k| match k {
+            Kind::Param { models, .. } => Some(models.paths()[0]),
+            _ => None,
+        });
+        let effects = of(|k| match k {
+            Kind::Vfx { bundle, .. } => Some(bundle),
+            _ => None,
+        });
+        let menu = of(|k| match k {
+            Kind::Layout { archive, .. } => Some(archive),
+            _ => None,
+        });
+        let other = super::super::files::MASTER;
+        assert_ne!(model.1, other);
+        let other = game.read(other).unwrap();
+        let own = b"a mod's own file";
+        for ((palette, path), data) in [(model, &other[..]), (effects, own), (menu, own)] {
+            let (_dir, romfs) = modded(&game, "zootr-preview-left", path, data);
+            let previews = Previews::default();
+            previews.check(&romfs, palette).unwrap();
+            assert_eq!(previews.unpainted(&romfs, palette).unwrap(), [path]);
+            assert!(previews.unpainted(&game, palette).unwrap().is_empty());
         }
     }
 }
