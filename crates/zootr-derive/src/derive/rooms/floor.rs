@@ -15,6 +15,7 @@ use crate::nav::Level;
 use crate::nav::clear::grown;
 use crate::nav::shape::{Solid, inside, parts_of};
 use zootr_game::known::MapName;
+use zootr_game::placed::Map;
 use zootr_logic::rules::kinds::{Kind, Sets};
 use zootr_logic::tools::is_block;
 
@@ -134,6 +135,7 @@ fn meets(solid: &Solid, a: [f32; 3], b: [f32; 3]) -> bool {
 /// One map as derive reads it: its level, the rooms its placements
 /// number, and the obstacles placed in it with their collision.
 pub(super) struct Floor<'k> {
+    pub map: Map,
     pub level: Level,
     pub rooms_of: HashMap<u64, u32>,
     pub obstacles: Vec<(u64, &'k Kind, Vec<Solid>)>,
@@ -160,14 +162,15 @@ impl<'k> Floor<'k> {
         seed: Option<u32>,
         kinds: &HashMap<u32, &'k Kind>,
     ) -> Result<Self> {
-        let mut level = Level::of(romfs, map)?;
+        let map = Map::open(romfs, map)?;
+        let mut level = Level::read(romfs, &map)?;
         let rooms_of = match seed {
             Some(room) => (level.placed.iter())
                 .filter_map(|p| Some((p.hash?, room)))
                 .collect(),
             None => {
                 level.child = true;
-                zootr_game::placed::rooms_in(romfs, map)?
+                map.rooms()
             }
         };
         let mut obstacles = vec![];
@@ -179,7 +182,7 @@ impl<'k> Floor<'k> {
         let mut blocks = HashSet::new();
         // A Song of Time block hidden at the start keeps its top, floor
         // once the song raises it.
-        let stands = zootr_game::placed::song_blocks(romfs, map)?;
+        let stands = map.song_blocks();
         let mut hidden = HashSet::new();
         for p in &level.placed {
             if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(&p.name)))
@@ -226,10 +229,11 @@ impl<'k> Floor<'k> {
             level = level.refined(|c| solids.iter().any(|s| round(s, c)), FINE);
         }
         Ok(Self {
+            pops_out: map.pops_out(),
+            map,
             level,
             rooms_of,
             obstacles,
-            pops_out: zootr_game::placed::pops_out(romfs, map)?,
             blocks,
             hidden,
             bridges,

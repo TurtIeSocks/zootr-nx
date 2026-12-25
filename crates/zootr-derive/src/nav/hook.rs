@@ -114,7 +114,7 @@ mod tests {
 
     use super::*;
     use zootr_game::known::{ActorName, MapName, actor, map};
-    use zootr_game::placed::placements_in;
+    use zootr_game::placed::Map;
 
     /// The targets in `map` as `check` reads them, Pierre's markers known
     /// by their kind, as derive and the map know them.
@@ -123,7 +123,7 @@ mod tests {
             return;
         };
         let book = Book::load().unwrap();
-        let placed = placements_in(&romfs, map).unwrap();
+        let placed = Map::open(&romfs, map).unwrap().placements();
         check(&targets(&romfs, &placed, pierre(&book)).unwrap());
     }
 

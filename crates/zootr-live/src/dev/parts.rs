@@ -329,7 +329,7 @@ pub fn parts(
             if !dungeon {
                 continue;
             }
-            let rooms_of = placed::rooms_in(romfs, map)?;
+            let rooms_of = placed::Map::open(romfs, map)?.rooms();
             let mut held: Vec<&Room> = rooms.iter().filter(|r| r.node == *map).collect();
             held.sort_by_key(|r| r.file.room);
             for room in held {

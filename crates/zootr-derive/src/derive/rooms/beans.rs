@@ -19,7 +19,7 @@ use crate::nav::graph::Graph;
 use crate::nav::limits::{Holder, limits};
 use zootr_game::checks;
 use zootr_game::known::MapName;
-use zootr_game::placed::map_of;
+use zootr_game::placed::{Map, map_of};
 use zootr_game::rails::Rider;
 use zootr_game::soils::{self, Soil, nearest};
 use zootr_ids::settings::NewGame;
@@ -50,17 +50,12 @@ pub fn every_check(romfs: &Romfs) -> Result<Vec<checks::ItemCheck>> {
 
 /// Each check of `every` placed in `map`: its hash, its name, where it
 /// stands.
-pub fn checks_in(
-    romfs: &Romfs,
-    every: &[checks::ItemCheck],
-    map: &MapName,
-) -> Result<Vec<(u64, String, [f32; 3])>> {
-    let placed: HashMap<u64, [f32; 3]> = (zootr_game::placed::placements_in(romfs, map)?
-        .into_iter())
-    .filter_map(|p| Some((p.hash?, p.pose.at)))
-    .collect();
+pub fn checks_in(map: &Map, every: &[checks::ItemCheck]) -> Vec<(u64, String, [f32; 3])> {
+    let placed: HashMap<u64, [f32; 3]> = (map.placements().into_iter())
+        .filter_map(|p| Some((p.hash?, p.pose.at)))
+        .collect();
     let mut out: Vec<_> = (every.iter())
-        .filter(|c| map_of(&c.file) == map)
+        .filter(|c| map_of(&c.file) == map.name())
         .filter_map(|c| {
             let name = zootr_logic::check_names::of(c.hash).unwrap_or(&c.holder);
             Some((c.hash, name.to_owned(), *placed.get(&c.hash)?))
@@ -68,7 +63,7 @@ pub fn checks_in(
         .collect();
     out.sort_by_key(|c| c.0);
     out.dedup_by_key(|c| c.0);
-    Ok(out)
+    out
 }
 
 /// The checks of `all` within [`NEAR`] of `at`, nearest first.
@@ -111,12 +106,11 @@ pub struct Landing {
 /// `all` holds the map's checks ([`checks_in`]).
 pub fn landings(
     romfs: &Romfs,
-    map: &MapName,
+    map: &Map,
     ride: &soils::Ride,
     all: &[(u64, String, [f32; 3])],
 ) -> Result<Vec<Landing>> {
-    let placed = zootr_game::placed::placements_in(romfs, map)?;
-    let walls = crate::nav::mesh::walls(romfs, map, &placed)?;
+    let walls = crate::nav::mesh::walls(romfs, map.name(), &map.placements())?;
     let solid: Vec<_> = walls.solid.iter().filter(|w| w.ridable).collect();
     let floor = |at: [f32; 3]| {
         let mut best: Option<(f32, [f32; 3])> = None;
@@ -450,8 +444,9 @@ mod tests {
         };
         let ride = colossus.ride.as_ref().unwrap();
         let every = every_check(&romfs).unwrap();
-        let all = checks_in(&romfs, &every, &colossus.adult.map).unwrap();
-        let landings = landings(&romfs, &colossus.adult.map, ride, &all).unwrap();
+        let map = Map::open(&romfs, &colossus.adult.map).unwrap();
+        let all = checks_in(&map, &every);
+        let landings = landings(&romfs, &map, ride, &all).unwrap();
         let ledge = (landings.iter())
             .find(|l| {
                 l.checks
@@ -488,7 +483,7 @@ mod tests {
                 .filter_map(|s| s.ride.as_ref().map(|r| (s, r)))
                 .collect();
             rides.iter().any(|(s, ride)| {
-                let all = checks_in(&romfs, &every, &s.adult.map).unwrap();
+                let all = checks_in(&Map::open(&romfs, &s.adult.map).unwrap(), &every);
                 (ride.stops.iter())
                     .any(|stop| near(&all, stop.anchor.at).iter().any(|n| n.name == check))
             })

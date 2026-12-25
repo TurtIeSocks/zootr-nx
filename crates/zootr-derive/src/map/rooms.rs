@@ -10,9 +10,7 @@ use ounce_romfs::Romfs;
 use crate::nav::disjoint::DisjointSet;
 use crate::nav::graph::{Arc, Cross, Graph, Via, step_up};
 use crate::nav::kinds;
-use zootr_game::known::MapName;
-use zootr_game::placed;
-use zootr_game::placed::Placement;
+use zootr_game::placed::{Map, Placement};
 
 /// What marks a locked door, and how far from its door it sits.
 pub const LOCK: &str = "DoorChainLock";
@@ -26,10 +24,10 @@ pub struct Rooms {
 
 impl Rooms {
     /// `map`'s, its tiles stitched for a tiled map (Hyrule Field's).
-    pub fn load(romfs: &Romfs, map: &MapName) -> Result<Self> {
+    pub fn load(romfs: &Romfs, map: &Map) -> Result<Self> {
         Ok(Self {
-            mesh: crate::nav::load(romfs, map)?,
-            placed: placed::placements_in(romfs, map)?,
+            mesh: crate::nav::load(romfs, map.name())?,
+            placed: map.placements(),
         })
     }
 

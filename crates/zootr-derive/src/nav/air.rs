@@ -89,6 +89,7 @@ pub fn air_boxes(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<AirBox>> {
 mod tests {
     use super::*;
     use zootr_game::known::{actor, map};
+    use zootr_game::placed::Map;
 
     /// Death Mountain Trail as a child: its player walls stand as 4 m
     /// boxes scaled by their placements and stop Link on foot, its
@@ -99,8 +100,9 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let placed =
-            zootr_game::placed::placements_in(&romfs, map::DEATH_MOUNTAIN_TRAIL_CHILD).unwrap();
+        let placed = Map::open(&romfs, map::DEATH_MOUNTAIN_TRAIL_CHILD)
+            .unwrap()
+            .placements();
         let walls = air_boxes(&romfs, &placed).unwrap();
         let named = |name: &str| {
             walls

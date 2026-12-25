@@ -120,7 +120,7 @@ fn fit(romfs: &Romfs, only: Option<&str>, out: Option<&Path>) -> Result<()> {
                 println!("{} {map}: no picture", area.name);
                 continue;
             };
-            let placed = placed::placements_in(romfs, &MapName::of(map))?;
+            let placed = placed::Map::open(romfs, &MapName::of(map))?.placements();
             let uvs: Vec<[f32; 2]> = (placed.iter())
                 .map(|p| fit::uv(frame, p.pose.at[0], p.pose.at[2]))
                 .collect();

@@ -193,6 +193,7 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Vec<W
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr_game::placed::Map;
 
     #[test]
     fn a_finer_tile_replaces_the_coarse_one_under_it() {
@@ -220,7 +221,7 @@ mod tests {
     /// wall names. `None` without the dev dump.
     fn on_terrain(map: &MapName) -> Option<(usize, usize, HashSet<String>)> {
         let romfs = zootr_game::game::dev_dump()?;
-        let placed = zootr_game::placed::placements_in(&romfs, map).unwrap();
+        let placed = Map::open(&romfs, map).unwrap().placements();
         let walls = walls(&romfs, map, &placed).unwrap();
         let names = walls.iter().map(|w| w.name.clone()).collect();
         let mesh = super::super::load(&romfs, map).unwrap();

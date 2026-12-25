@@ -17,7 +17,7 @@ use crate::nav::air::air_boxes;
 use crate::nav::kinds;
 use crate::nav::kinds::seen;
 use zootr_game::known::{MapName, actor};
-use zootr_game::placed::{Placement, placements_in, rooms_in};
+use zootr_game::placed::{Map, Placement};
 use zootr_logic::rules::Book;
 use zootr_logic::rules::kinds::{Kind as Derived, Sets};
 use zootr_seed::map::rooms::Lookup;
@@ -147,9 +147,9 @@ pub fn objects(romfs: &Romfs, map: &MapName) -> Result<(Vec<Object>, Vec<Zone>)>
     let zones = zones(romfs, map)?;
     let book = Book::load()?;
     let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
-    let rooms = rooms_in(romfs, map)?;
     let lookup = Lookup::of(romfs, map)?;
-    let placed = placements_in(romfs, map)?;
+    let map = Map::open(romfs, map)?;
+    let (rooms, placed) = (map.rooms(), map.placements());
     let room_of = |hash: Option<u64>, at: [f32; 3]| {
         (hash.and_then(|h| rooms.get(&h).copied()))
             .or_else(|| lookup.as_ref().and_then(|l| l.near(at, WIDEN)))

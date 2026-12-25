@@ -8,8 +8,7 @@ use ounce_formats::murmur3;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
-use zootr_game::known::MapName;
-use zootr_game::placed::{Placement, linked};
+use zootr_game::placed::Map;
 use zootr_logic::gates;
 use zootr_logic::rules::rooms::Room;
 
@@ -26,17 +25,13 @@ pub struct SwitchSpot {
     pub floor: Option<String>,
 }
 
-/// Where each switch of map `map`'s `rooms` stands among `placed`, by its
-/// hash: at the one of its setters nearest the rest. None for one an event
-/// sets, which no placement here does by itself.
-pub fn places(
-    romfs: &Romfs,
-    map: &MapName,
-    placed: &[Placement],
-    rooms: &[&Room],
-) -> Result<HashMap<u32, [f32; 3]>> {
+/// Where each switch of `map`'s `rooms` stands, by its hash: at the one of
+/// its setters nearest the rest. None for one an event sets, which no
+/// placement here does by itself.
+pub fn places(romfs: &Romfs, map: &Map, rooms: &[&Room]) -> Result<HashMap<u32, [f32; 3]>> {
     let mut setters = gates::setters(romfs)?;
-    let counters = counter_locks(placed, |h| linked(romfs, map, h, None))?;
+    let placed = map.placements();
+    let counters = counter_locks(&placed, |h| map.linked(h, None));
     setters.extend((counters.into_iter()).map(|(_, name, foes)| (murmur3(&name), foes)));
     let at: HashMap<u64, [f32; 3]> = (placed.iter())
         .filter_map(|p| Some((p.hash?, p.pose.at)))

@@ -35,7 +35,7 @@ pub fn round<'p>(
 mod tests {
     use super::*;
     use zootr_game::known::{actor, map};
-    use zootr_game::placed::placements_in;
+    use zootr_game::placed::Map;
 
     /// The adult's King Zora stands in his ice, his shopkeeper beside
     /// hers, and the ice in none.
@@ -44,7 +44,9 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let placed = placements_in(&romfs, map::ZORA_DOMAIN_ADULT).unwrap();
+        let placed = Map::open(&romfs, map::ZORA_DOMAIN_ADULT)
+            .unwrap()
+            .placements();
         let round = |name: &str| {
             let thing = placed.iter().find(|p| p.name == name).unwrap();
             let ice = round(&romfs, &placed, thing, thing.pose.at).unwrap();

@@ -362,7 +362,7 @@ pub fn near(
     warp::spot(romfs, &map, actor, setup.side.unwrap_or_default())
         .map(Some)
         .map_err(|e| {
-            let placed = placed::placements_in(romfs, &map).unwrap_or_default();
+            let placed = placed::Map::open(romfs, &map).map_or(vec![], |m| m.placements());
             let near = nearest::offer(actor, placed.iter().map(|p| p.name.as_str()));
             NoSpot(format!("{e}{near}")).into()
         })

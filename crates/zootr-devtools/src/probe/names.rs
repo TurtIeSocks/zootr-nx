@@ -89,7 +89,8 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
 
 /// Each arrival point in `map` (a scene exit's landing), by name.
 fn arrivals(romfs: &Romfs, map: &MapName) -> Result<Vec<(String, [f32; 3])>> {
-    Ok(placed::placements_in(romfs, map)?
+    Ok(placed::Map::open(romfs, map)?
+        .placements()
         .into_iter()
         .filter(|p| p.name == **actor::START_POS)
         .filter_map(|p| Some((p.label?, p.pose.at)))

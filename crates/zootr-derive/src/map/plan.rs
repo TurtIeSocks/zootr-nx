@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use super::rooms::{LOCK, LOCK_REACH, Rooms};
 use zootr_game::known::MapName;
-use zootr_game::placed;
+use zootr_game::placed::Map;
 use zootr_logic::key_rooms::{self, RoomKeys};
 
 #[derive(Serialize)]
@@ -78,11 +78,12 @@ pub struct Lock {
 }
 
 pub fn plan(romfs: &Romfs, map: &MapName) -> Result<Plan> {
-    let level = Rooms::load(romfs, map)?;
+    let map = Map::open(romfs, map)?;
+    let level = Rooms::load(romfs, &map)?;
     let (mesh, placed) = (&level.mesh, &level.placed);
     let (graph, locked, roots) = level.split();
     let room = |at: [f32; 3]| graph.locate(at).map(|s| roots[s.face]);
-    let named = placed::rooms_in(romfs, map)?;
+    let named = map.rooms();
     let marks: Vec<(usize, [f32; 3], u32)> = placed
         .iter()
         .filter_map(|p| Some((room(p.pose.at)?, p.pose.at, *named.get(&p.hash?)?)))
@@ -143,11 +144,11 @@ pub fn plan(romfs: &Romfs, map: &MapName) -> Result<Plan> {
             floor: on_floor(p.pose.at),
         })
         .collect();
-    let area = placed::area_of(romfs, map)?;
+    let area = map.folder()?;
     let numbered: BTreeSet<u32> = named.values().copied().collect();
     let keys = key_rooms::rooms_of(&area, numbered);
     Ok(Plan {
-        map: map.to_string(),
+        map: map.name().to_string(),
         vertices: mesh.vertices.clone(),
         floors,
         faces,

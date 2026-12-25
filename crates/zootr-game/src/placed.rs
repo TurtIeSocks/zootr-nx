@@ -3,9 +3,10 @@
 //! drawn map asks for.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, Fields};
+use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::Romfs;
 use zootr_raw::placement::{list, vec3};
 pub use zootr_raw::{maps::*, placement::LABEL, pose::*};
@@ -81,70 +82,96 @@ impl Placement {
     }
 }
 
-/// Every placement of the banc files `keep` picks, by map. A placement in
-/// both of a map's files keeps the first.
-pub fn placed_by_map(
-    romfs: &Romfs,
-    keep: impl Fn(&str) -> bool,
-) -> Result<BTreeMap<MapName, Vec<Placement>>> {
-    let mut found: BTreeMap<MapName, Vec<Placement>> = BTreeMap::new();
-    let files = banc_files(romfs)?;
-    let mut seen = HashSet::new();
-    for rel in files.iter().filter(|rel| keep(rel)) {
-        let map = map_of(rel);
-        let doc = load_banc(romfs, rel)?;
-        let new: Vec<_> = (actors(&doc.root)?.iter())
-            .filter(|a| hash_of(a).is_none_or(|h| seen.insert((map, h))))
-            .map(Placement::read)
-            .collect();
-        if !new.is_empty() {
-            found.entry(MapName::of(map)).or_default().extend(new);
-        }
-    }
-    Ok(found)
+/// A map of the game, its files read once: what it places, and what its data
+/// says of it.
+///
+/// A map there isn't opens too, and places nothing.
+pub struct Map {
+    name: MapName,
+    /// Each file it's made of, by path.
+    files: Vec<(String, Arc<BymlDoc>)>,
 }
 
-/// The placements the placement `hash` in `map` links to, by links of
-/// the name `named` if one is given.
-pub fn linked(romfs: &Romfs, map: &MapName, hash: u64, named: Option<&str>) -> Result<Vec<u64>> {
-    for doc in docs_of(romfs, map)? {
-        let doc = doc?;
-        let Some(actor) = actors(&doc.root)?.iter().find(|a| hash_of(a) == Some(hash)) else {
-            continue;
+impl Map {
+    pub fn open(romfs: &Romfs, map: &MapName) -> Result<Self> {
+        Self::of(romfs, *map, files_of(romfs, map)?)
+    }
+
+    /// The map `name`, made of `files`: the docs a seed in the making holds,
+    /// else read here.
+    fn of(romfs: &Romfs, name: MapName, files: Vec<String>) -> Result<Self> {
+        let read = |rel: String| {
+            let doc = checks::banc(romfs, &rel)?;
+            actors(&doc.root).with_context(|| format!("reading {rel}"))?;
+            Ok((rel, doc))
+        };
+        let files = files.into_iter().map(read).collect::<Result<_>>()?;
+        Ok(Self { name, files })
+    }
+
+    pub fn name(&self) -> &MapName {
+        &self.name
+    }
+
+    /// The area whose folder its files are in: see [`area_of`].
+    pub fn folder(&self) -> Result<AreaName> {
+        folder_of(&self.name, self.files.iter().map(|(rel, _)| rel))
+    }
+
+    /// Each actor its files place, as they write it.
+    fn entries(&self) -> impl Iterator<Item = &Byml> {
+        (self.files.iter()).flat_map(|(_, doc)| actors(&doc.root).unwrap_or_default())
+    }
+
+    /// Every placement. One in both of its files keeps the first.
+    pub fn placements(&self) -> Vec<Placement> {
+        let mut seen = HashSet::new();
+        (self.entries())
+            .filter(|a| hash_of(a).is_none_or(|h| seen.insert(h)))
+            .map(Placement::read)
+            .collect()
+    }
+
+    /// Every named placement with a hash, by actor, then label, then hash:
+    /// each one its own warp, since a warp by actor name takes the first (the
+    /// maintainer, 2026-11-15: Goron City's signs were one entry).
+    pub fn actors(&self) -> Vec<Placement> {
+        let mut found = self.placements();
+        found.retain(|p| !p.name.is_empty() && p.hash.is_some());
+        found.sort_by(|a, b| (&a.name, &a.label, a.hash).cmp(&(&b.name, &b.label, b.hash)));
+        found
+    }
+
+    /// The placements the placement `hash` links to, by links of the name
+    /// `named` if one is given.
+    pub fn linked(&self, hash: u64, named: Option<&str>) -> Vec<u64> {
+        let Some(actor) = self.entries().find(|a| hash_of(a) == Some(hash)) else {
+            return vec![];
         };
         let to = |link: &Byml| match named {
             Some(want) if str_field(link, "Name") != Some(want) => None,
             _ => checks::dst(link),
         };
-        return Ok(checks::links(actor).iter().filter_map(to).collect());
+        checks::links(actor).iter().filter_map(to).collect()
     }
-    Ok(vec![])
-}
 
-/// The dungeon room each placement of `map` names, by hash, for those
-/// that name one (`DefaultDungeonRoomIndex`).
-pub fn rooms_in(romfs: &Romfs, map: &MapName) -> Result<HashMap<u64, u32>> {
-    let mut rooms = HashMap::new();
-    for doc in docs_of(romfs, map)? {
-        let doc = doc?;
-        let named = actors(&doc.root)?
-            .iter()
-            .filter_map(|a| Some((hash_of(a)?, checks::room_of(a)?)));
-        rooms.extend(named);
+    /// The dungeon room each placement names, by hash, for those that name
+    /// one (`DefaultDungeonRoomIndex`). One in both of its files keeps the
+    /// last.
+    pub fn rooms(&self) -> HashMap<u64, u32> {
+        (self.entries())
+            .filter_map(|a| Some((hash_of(a)?, checks::room_of(a)?)))
+            .collect()
     }
-    Ok(rooms)
-}
 
-/// The Song of Time blocks of `map` by hash, each with whether it stands
-/// from the start: its sign's (the sign whose `Links` name it)
-/// `isDefaultActive`, true unless the sign says false. The song flips a
-/// sign, so a block that stands clears and a hidden one appears; a swap
-/// pair's signs link each other as well as their blocks.
-pub fn song_blocks(romfs: &Romfs, map: &MapName) -> Result<HashMap<u64, bool>> {
-    let (mut signed, mut blocks) = (HashMap::new(), HashSet::new());
-    for doc in docs_of(romfs, map)? {
-        let doc = doc?;
-        for a in actors(&doc.root)? {
+    /// The Song of Time blocks by hash, each with whether it stands from the
+    /// start: its sign's (the sign whose `Links` name it) `isDefaultActive`,
+    /// true unless the sign says false. The song flips a sign, so a block
+    /// that stands clears and a hidden one appears; a swap pair's signs link
+    /// each other as well as their blocks.
+    pub fn song_blocks(&self) -> HashMap<u64, bool> {
+        let (mut signed, mut blocks) = (HashMap::new(), HashSet::new());
+        for a in self.entries() {
             let name = str_field(a, GYAML).unwrap_or_default();
             if name.contains(field::SONG_OF_TIME_BLOCK.get()) {
                 blocks.extend(hash_of(a));
@@ -158,26 +185,66 @@ pub fn song_blocks(romfs: &Romfs, map: &MapName) -> Result<HashMap<u64, bool>> {
                 .unwrap_or(true);
             signed.extend(checks::linked(a).map(|h| (h, active)));
         }
+        signed.retain(|h, _| blocks.contains(h));
+        signed
     }
-    signed.retain(|h, _| blocks.contains(h));
-    Ok(signed)
-}
 
-/// The gold skulltulas of `map` that pop out of what hides them (a tree
-/// Link rolls into, a soil he drops bugs on) and drop to the floor, by
-/// hash.
-pub fn pops_out(romfs: &Romfs, map: &MapName) -> Result<HashSet<u64>> {
-    let mut out = HashSet::new();
-    for doc in docs_of(romfs, map)? {
-        let doc = doc?;
+    /// The gold skulltulas that pop out of what hides them (a tree Link rolls
+    /// into, a soil he drops bugs on) and drop to the floor, by hash.
+    pub fn pops_out(&self) -> HashSet<u64> {
         let pops = |a: &&Byml| {
             let dynamic = a.look(checks::DYNAMIC)?;
             dynamic.flag(field::ENEMY_SKULLTULA_GOLD_APPEAR_POP_OUT)
         };
-        let popped = actors(&doc.root)?.iter().filter(|a| pops(a) == Some(true));
-        out.extend(popped.filter_map(hash_of));
+        (self.entries())
+            .filter(|a| pops(a) == Some(true))
+            .filter_map(hash_of)
+            .collect()
     }
-    Ok(out)
+
+    /// Each placement a flag moves, by hash: one in a group the map's file
+    /// ties to a yes-or-no flag. A group tied to a number (the Water Temple's
+    /// water) has more than two stops and isn't here.
+    pub fn shifts(&self) -> HashMap<u64, Shift> {
+        let mut found = HashMap::new();
+        for (_, doc) in &self.files {
+            let groups = shifts(&doc.root);
+            if groups.is_empty() {
+                continue;
+            }
+            let moved = |a: &Byml| {
+                let group = a.look("Phive")?.look("Placement")?.look("GroupGUID")?;
+                let group = groups.get(&group.as_int::<u64>().ok()?)?;
+                Some((hash_of(a)?, group.clone()))
+            };
+            let placed = actors(&doc.root).unwrap_or_default();
+            found.extend(placed.iter().filter_map(moved));
+        }
+        found
+    }
+}
+
+/// Every placement of the banc files `keep` picks, by map: see
+/// [`Map::placements`].
+pub fn placed_by_map(
+    romfs: &Romfs,
+    keep: impl Fn(&str) -> bool,
+) -> Result<BTreeMap<MapName, Vec<Placement>>> {
+    let mut files: BTreeMap<MapName, Vec<String>> = BTreeMap::new();
+    for rel in banc_files(romfs)?.into_iter().filter(|rel| keep(rel)) {
+        files
+            .entry(MapName::of(map_of(&rel)))
+            .or_default()
+            .push(rel);
+    }
+    let mut found = BTreeMap::new();
+    for (map, files) in files {
+        let placed = Map::of(romfs, map, files)?.placements();
+        if !placed.is_empty() {
+            found.insert(map, placed);
+        }
+    }
+    Ok(found)
 }
 
 /// The half of `map` whose placements stay put, in folder `area`.
@@ -192,18 +259,17 @@ pub fn dynamic_file(area: &AreaName, map: &MapName) -> String {
 
 /// The area `map` is in by the game's files, the folder they're in: Kokiri
 /// Forest's for either age's map of it. A map the game doesn't have is an
-/// error. `zootr_logic`'s `entrances::shared_area` goes by the name alone.
+/// error. It reads no file: [`Map::folder`] is for a map that's open.
+/// `zootr_logic`'s `entrances::shared_area` goes by the name alone.
 pub fn area_of(romfs: &Romfs, map: &MapName) -> Result<AreaName> {
-    let files = files_of(romfs, map)?;
-    let area = files.first().and_then(|rel| banc_area(rel));
-    area.map(AreaName::of)
-        .with_context(|| format!("no map {map}"))
+    folder_of(map, &files_of(romfs, map)?)
 }
 
-/// Every placement of `map`.
-pub fn placements_in(romfs: &Romfs, map: &MapName) -> Result<Vec<Placement>> {
-    let mut found = placed_by_map(romfs, |rel| map_of(rel) == map)?;
-    Ok(found.remove(map).unwrap_or_default())
+/// The folder `files`, those of `map`, are in.
+fn folder_of<'a>(map: &MapName, files: impl IntoIterator<Item = &'a String>) -> Result<AreaName> {
+    let area = files.into_iter().next().and_then(|rel| banc_area(rel));
+    area.map(AreaName::of)
+        .with_context(|| format!("no map {map}"))
 }
 
 /// Each map of `area` with the pose of every actor it places, by instance
@@ -244,18 +310,6 @@ pub fn spots_where(
         .collect())
 }
 
-/// Every named placement of `map` with a hash, by actor, then label, then
-/// hash: each one its own warp, since a warp by actor name takes the first
-/// (the maintainer, 2026-11-15: Goron City's signs were one entry).
-pub fn actors_in(romfs: &Romfs, map: &MapName) -> Result<Vec<Placement>> {
-    let mut found: Vec<Placement> = placements_in(romfs, map)?
-        .into_iter()
-        .filter(|p| !p.name.is_empty() && p.hash.is_some())
-        .collect();
-    found.sort_by(|a, b| (&a.name, &a.label, a.hash).cmp(&(&b.name, &b.label, b.hash)));
-    Ok(found)
-}
-
 /// Where a flag moves a placement: the game moves its whole group at once,
 /// like the Spirit Temple's platform with the targets round it.
 #[derive(Clone, Debug, PartialEq)]
@@ -264,27 +318,6 @@ pub struct Shift {
     pub flag: String,
     /// How far it goes, from where the map places it.
     pub by: [f32; 3],
-}
-
-/// Each placement of `map` a flag moves, by hash: one in a group the map's
-/// file ties to a yes-or-no flag. A group tied to a number (the Water
-/// Temple's water) has more than two stops and isn't here.
-pub fn shifts_in(romfs: &Romfs, map: &MapName) -> Result<HashMap<u64, Shift>> {
-    let mut found = HashMap::new();
-    for doc in docs_of(romfs, map)? {
-        let doc = doc?;
-        let groups = shifts(&doc.root);
-        if groups.is_empty() {
-            continue;
-        }
-        let moved = |a: &Byml| {
-            let group = a.look("Phive")?.look("Placement")?.look("GroupGUID")?;
-            let group = groups.get(&group.as_int::<u64>().ok()?)?;
-            Some((hash_of(a)?, group.clone()))
-        };
-        found.extend(actors(&doc.root)?.iter().filter_map(moved));
-    }
-    Ok(found)
 }
 
 /// Each group of the map `root` a yes-or-no flag moves, by its id: from its
@@ -322,12 +355,16 @@ mod tests {
     use crate::game::{dev_dump, dev_dump_maps};
     use crate::known::{area, flag, map};
 
+    fn open(romfs: &Romfs, map: &MapName) -> Map {
+        Map::open(romfs, map).unwrap()
+    }
+
     #[test]
     fn kakarikos_tree_skulltula_pops_out_and_the_watchtowers_does_not() {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let popped = pops_out(&romfs, map::KAKARIKO_VILLAGE_CHILD).unwrap();
+        let popped = open(&romfs, map::KAKARIKO_VILLAGE_CHILD).pops_out();
         assert!(popped.contains(&Check::KakGSTree.hash()), "{popped:?}");
         assert!(
             !popped.contains(&Check::KakGSWatchtower.hash()),
@@ -340,7 +377,7 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let moved = shifts_in(&romfs, map::SPIRIT_TEMPLE).unwrap();
+        let moved = open(&romfs, map::SPIRIT_TEMPLE).shifts();
         let lift = flag::SPIRIT_TEMPLE_ROOM31_LIFT_ON.get();
         let down: Vec<_> = moved.values().filter(|m| m.flag == lift).collect();
         // The platform and the four targets round it, at least.
@@ -422,7 +459,7 @@ mod tests {
     #[test]
     fn a_map_lists_each_placement_of_an_actor_apart() {
         let Some(romfs) = dev_dump() else { return };
-        let city = actors_in(&romfs, map::GORON_CITY_CHILD).unwrap();
+        let city = open(&romfs, map::GORON_CITY_CHILD).actors();
         let signs: Vec<_> = (city.iter())
             .filter(|p| p.name == actor::OBJ_SIGN_BOARD_A_01)
             .collect();
@@ -432,8 +469,8 @@ mod tests {
             .find(|p| p.label.as_deref() == Some(field::GORON_CITY_000));
         assert_eq!(hole.unwrap().hash, Some(Check::GCNearLostWoodsSign2.hash()));
         assert!(
-            actors_in(&romfs, &MapName::of("FakeHill_Child"))
-                .unwrap()
+            open(&romfs, &MapName::of("FakeHill_Child"))
+                .actors()
                 .is_empty()
         );
     }
@@ -446,10 +483,10 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let ice = song_blocks(&romfs, map::ICE_CAVERN).unwrap();
+        let ice = open(&romfs, map::ICE_CAVERN).song_blocks();
         assert_eq!(ice.len(), 3);
         assert!(ice.values().all(|stands| !stands), "{ice:?}");
-        let fire = song_blocks(&romfs, map::FIRE_TEMPLE).unwrap();
+        let fire = open(&romfs, map::FIRE_TEMPLE).song_blocks();
         assert_eq!(
             fire.get(&oot_api::Placement::FireTempleLavaRoomUpperTimeBlock.hash()),
             Some(&true)

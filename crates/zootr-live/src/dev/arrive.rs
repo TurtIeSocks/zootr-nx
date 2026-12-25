@@ -209,6 +209,7 @@ mod tests {
     use super::*;
     use crate::live::tests::{Fake, entry, game as tables, hash, ints};
     use zootr_game::game::Release;
+    use zootr_game::placed::Map;
 
     /// A hooked dev over a fake game of two Ints, and an entry holding the
     /// first at 42.
@@ -278,7 +279,7 @@ mod tests {
         let (map, placed) = (places.into_iter())
             .find_map(|p| {
                 let map = zootr_game::known::MapName::of(&p.map);
-                let placed = zootr_game::placed::placements_in(romfs, &map).ok()?;
+                let placed = Map::open(romfs, &map).ok()?.placements();
                 Some((map, placed.into_iter().find_map(|p| p.hash)?))
             })
             .unwrap();

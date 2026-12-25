@@ -6,6 +6,7 @@ use ounce_romfs::Romfs;
 use super::or_dash;
 use zootr_derive::derive::rooms::beans::{Near, checks_in, every_check, landings, passed};
 use zootr_game::checks::xyz;
+use zootr_game::placed::Map;
 use zootr_game::soils::soils;
 use zootr_game::world::shown;
 
@@ -31,8 +32,9 @@ pub fn beans(romfs: &Romfs) -> Result<()> {
             println!("{head} ride=-");
             continue;
         };
-        let all = checks_in(romfs, &every, &s.adult.map)?;
-        let stops: Vec<String> = landings(romfs, &s.adult.map, ride, &all)?
+        let map = Map::open(romfs, &s.adult.map)?;
+        let all = checks_in(&map, &every);
+        let stops: Vec<String> = landings(romfs, &map, ride, &all)?
             .iter()
             .map(|l| {
                 let floor = or_dash(l.floor.map(xyz));

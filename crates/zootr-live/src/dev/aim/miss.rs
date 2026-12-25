@@ -99,7 +99,7 @@ fn judged(away: Option<f32>, reach: f32, sees: impl FnOnce() -> bool) -> Miss {
 mod tests {
     use super::*;
     use zootr_game::known::{actor, map};
-    use zootr_game::placed::placements_in;
+    use zootr_game::placed::Map;
 
     #[test]
     fn a_miss_says_no_target_then_too_far_then_a_wall() {
@@ -124,7 +124,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let placed = placements_in(&romfs, map::WATER_TEMPLE).unwrap();
+        let placed = Map::open(&romfs, map::WATER_TEMPLE).unwrap().placements();
         let read = |name: &str| {
             let p = placed.iter().find(|p| p.name == name).unwrap();
             let [x, y, z] = p.pose.at;

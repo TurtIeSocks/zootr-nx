@@ -200,13 +200,13 @@ oot-api = { git = "https://github.com/TurtIeSocks/zootr-nx" }
 ```rust
 use oot_api::known::{item, map};
 use oot_api::progress::Run;
-use oot_api::{Check, game, items, placed};
+use oot_api::{Check, Map, game, items};
 
 let cow = Check::from_name("KF Links House Cow"); // needs no dump
 
 let romfs = game::prepare("mine/oot.nup".as_ref(), None, &Run::silent())?;
 let bomb = items::get(&romfs, item::BOMB)?;
-let forest = placed::placements_in(&romfs, map::KOKIRI_FOREST_CHILD)?;
+let forest = Map::open(&romfs, map::KOKIRI_FOREST_CHILD)?.placements();
 ```
 
 [`examples/outside`](examples/outside) is a whole project that does this. Name

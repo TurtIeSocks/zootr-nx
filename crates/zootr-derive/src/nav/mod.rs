@@ -11,7 +11,7 @@ use ounce_formats::NavMesh;
 use ounce_formats::vec3::{dist, flat};
 use ounce_romfs::Romfs;
 use zootr_game::known::{MapName, field};
-use zootr_game::placed::Placement;
+use zootr_game::placed::{Map, Placement};
 use zootr_game::warp::{self, Side};
 
 /// `Display` and `Serialize` for an enum whose variants are said in plain
@@ -195,7 +195,12 @@ impl Level {
     /// The map `map`, its waters as with no flag set, Link a child in a
     /// child's map (`_Child`) and an adult anywhere else.
     pub fn of(romfs: &Romfs, map: &MapName) -> Result<Self> {
-        let placed = zootr_game::placed::placements_in(romfs, map)?;
+        Self::read(romfs, &Map::open(romfs, map)?)
+    }
+
+    /// [`Level::of`], of a map open already.
+    pub fn read(romfs: &Romfs, map: &Map) -> Result<Self> {
+        let (placed, map) = (map.placements(), map.name());
         let lens::Fakes {
             holes,
             walls: fake_walls,

@@ -240,7 +240,7 @@ pub fn surveyed<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32) -> Result<S
         .filter(|e| e.border.is_some())
         .collect();
     let (mut placed, absent) = timed("standing", || {
-        evidence::now(dev, romfs, &level.map, level.placed.clone())
+        evidence::now(dev, &placed::Map::open(romfs, &level.map)?)
     })?;
     placed.retain(|p| p.hash.is_none_or(|h| !absent.contains(&h)));
     let things = timed("things", || things(placed, live, link, yaw, radius, MOST));
@@ -258,7 +258,13 @@ pub fn surveyed<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32) -> Result<S
 pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32, all: bool) -> Result<Around> {
     let map = dev.map()?;
     let (link, yaw) = (dev.link()?, dev.yaw()?);
-    let near = near(&placed::placements_in(romfs, &map)?, link, yaw, radius, all);
+    let near = near(
+        &placed::Map::open(romfs, &map)?.placements(),
+        link,
+        yaw,
+        radius,
+        all,
+    );
     Ok(Around {
         map: map.to_string(),
         link,
@@ -575,7 +581,9 @@ mod tests {
     #[test]
     fn a_map_s_placements_are_read_once_each() {
         let Some(romfs) = dev_dump() else { return };
-        let placed = placed::placements_in(&romfs, map::GORON_CITY_ADULT).unwrap();
+        let placed = placed::Map::open(&romfs, map::GORON_CITY_ADULT)
+            .unwrap()
+            .placements();
         assert!(
             placed
                 .iter()
@@ -585,6 +593,11 @@ mod tests {
         let unique: std::collections::HashSet<_> = hashes.iter().collect();
         assert_eq!(hashes.len(), unique.len());
         let nowhere = MapName::of("FakeNowhere");
-        assert!(placed::placements_in(&romfs, &nowhere).unwrap().is_empty());
+        assert!(
+            placed::Map::open(&romfs, &nowhere)
+                .unwrap()
+                .placements()
+                .is_empty()
+        );
     }
 }
