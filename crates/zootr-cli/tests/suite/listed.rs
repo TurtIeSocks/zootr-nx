@@ -1,6 +1,7 @@
 //! The lists of checks kept in the logic data, against what logic reaches:
 //! the reviewed ones no age can get and logic's gaps (`impossible`) holding
-//! every item, and the always list holding nothing. And what `oot-api` says each
+//! every item, and the always list holding nothing. The spots both ages
+//! have, against the game's maps. And what `oot-api` says each
 //! check holds, against the game.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -12,6 +13,7 @@ use zootr_edits::start_edits;
 use zootr_game::checks::ItemCheck;
 use zootr_game::game::{Release, dev_dump, dev_dump_of};
 use zootr_ids::settings::{Setting, favorites};
+use zootr_logic::holders::links::table as spots;
 use zootr_logic::holders::{roster, vanilla};
 use zootr_logic::impossible::{Mark, every_kind, listed, marks};
 use zootr_logic::logic::{World, held};
@@ -141,19 +143,33 @@ fn the_list_is_every_check_logic_reaches_no_copy_of() {
 fn the_always_list_is_fresh() {
     let Some(romfs) = dev_dump() else { return };
     let fresh = always::text(&always::rows(&romfs, Book::built_in().unwrap()).unwrap());
-    let path = Path::new(LOGIC_DIR).join(always::FILE);
-    if std::env::var("ZOOTR_ALWAYS").as_deref() == Ok("update") {
-        std::fs::write(&path, &fresh).unwrap();
+    is_fresh(always::FILE, &fresh, "always");
+}
+
+/// Fails when the committed list isn't the spots both ages have now. Rewrite
+/// it with `ZOOTR_SHARED_SPOTS=update`.
+#[test]
+fn the_shared_spots_list_is_fresh() {
+    let Some(romfs) = dev_dump() else { return };
+    is_fresh(spots::FILE, &spots::text(&romfs).unwrap(), "shared-spots");
+}
+
+/// Hold `file` in the logic data to `fresh`, writing it first when the make
+/// target `make` runs this.
+fn is_fresh(file: &str, fresh: &str, make: &str) {
+    let path = Path::new(LOGIC_DIR).join(file);
+    let ask = format!("ZOOTR_{}", make.replace('-', "_").to_uppercase());
+    if std::env::var(ask).as_deref() == Ok("update") {
+        std::fs::write(&path, fresh).unwrap();
     }
     let committed = std::fs::read_to_string(&path).unwrap_or_default();
     let lines = |t: &str| t.lines().map(str::to_owned).collect::<BTreeSet<_>>();
-    let (old, new) = (lines(&committed), lines(&fresh));
+    let (old, new) = (lines(&committed), lines(fresh));
     let gone: Vec<&String> = old.difference(&new).collect();
     let came: Vec<&String> = new.difference(&old).collect();
     assert!(
         committed == fresh,
-        "{} is stale: {} lines gone, {} new\n- {}\n+ {}\nRewrite it: make always",
-        always::FILE,
+        "{file} is stale: {} lines gone, {} new\n- {}\n+ {}\nRewrite it: make {make}",
         gone.len(),
         came.len(),
         (gone.iter().map(|s| s.as_str()).collect::<Vec<_>>()).join("\n- "),

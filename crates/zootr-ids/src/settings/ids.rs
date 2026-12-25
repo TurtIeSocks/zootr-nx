@@ -179,6 +179,8 @@ words! {
         Fairies = "fairies";
         Cows = "cows";
         Signs = "signs";
+        /// A spot both ages have a copy of is one check.
+        MergeAges = "merge-ages";
         Fishsanity = "fishsanity";
         Keys = "keys";
         /// A key for each building of the overworld, which the `door-*` logic

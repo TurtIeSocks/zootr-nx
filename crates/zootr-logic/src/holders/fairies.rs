@@ -48,8 +48,10 @@ pub struct Fairy {
     pub actor: String,
     /// The Banc file it's placed in.
     pub file: String,
-    /// Its placement's hash, which is the check's.
+    /// Its placement's hash.
     pub hash: u64,
+    /// The check it counts as, whose Bools it sets (`links`).
+    pub check: u64,
     pub pos: [f32; 3],
     pub presence: Option<Presence>,
     pub room: Option<u32>,
@@ -73,12 +75,12 @@ pub struct Caller {
 impl Fairy {
     /// The Bool set once it gives its item.
     pub fn got(&self) -> String {
-        got(self.hash)
+        got(self.check)
     }
 
     /// The Bool the hook sets as Link touches it, before its event gives.
     pub fn touched(&self) -> String {
-        touched(self.hash)
+        touched(self.check)
     }
 
     /// The flag the hook ticks as Link takes the placement drawn as
@@ -196,17 +198,21 @@ fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
                 {
                     players.extend(presence_of(a).map(|p| (p.flag, pos)));
                 }
-                Some(g) if is_holder(g) => out.push(Fairy {
-                    actor: g.to_owned(),
-                    file: file.to_owned(),
-                    hash: hash_of(a).context("a fairy without a hash")?,
-                    pos,
-                    presence: presence_of(a),
-                    room: room_of(a),
-                    caller: None,
-                    soil: None,
-                    player: None,
-                }),
+                Some(g) if is_holder(g) => {
+                    let hash = hash_of(a).context("a fairy without a hash")?;
+                    out.push(Fairy {
+                        actor: g.to_owned(),
+                        file: file.to_owned(),
+                        hash,
+                        check: hash,
+                        pos,
+                        presence: presence_of(a),
+                        room: room_of(a),
+                        caller: None,
+                        soil: None,
+                        player: None,
+                    });
+                }
                 _ => {}
             }
         }
@@ -256,12 +262,13 @@ pub fn stones(romfs: &Romfs) -> Result<HashMap<u64, u64>> {
         .collect())
 }
 
-/// The Bools the fairies add: two each, and a called spirit's `Called`.
+/// The Bools the fairies add: two a check, and a called spirit's `Called`.
 pub fn flags(fairies: &[Fairy]) -> Vec<String> {
     (fairies.iter())
         .flat_map(|f| {
+            let own = (f.check == f.hash).then(|| [f.touched(), f.got()]);
             let called = f.is_called().then(|| f.called());
-            [f.touched(), f.got()].into_iter().chain(called)
+            own.into_iter().flatten().chain(called)
         })
         .collect()
 }

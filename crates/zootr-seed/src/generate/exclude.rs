@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use anyhow::{Result, bail};
 
+use crate::holders::links::Links;
 use crate::shuffle::Fixed;
 
 /// An exclusion list resolved for a seed.
@@ -17,13 +18,13 @@ pub struct Excluded {
     pub unknown: Vec<String>,
 }
 
-/// `names` resolved through the check names.
-pub fn resolve(names: &[String]) -> Excluded {
+/// `names` resolved through the check names, a copy's to its main check.
+pub fn resolve(names: &[String], links: &Links) -> Excluded {
     let mut out = Excluded::default();
     for name in names {
         match crate::check_names::named(name) {
             Some(hash) => {
-                out.hashes.insert(hash);
+                out.hashes.insert(links.main(hash));
             }
             None => out.unknown.push(name.clone()),
         }
@@ -44,9 +45,9 @@ pub fn names(checks: &BTreeSet<u64>) -> Vec<String> {
 
 /// Fails when the plando pins an item on a check the list excludes: two
 /// of the player's picks disagree, and neither wins quietly.
-pub fn refuse_pins(excluded: &Excluded, place: &Fixed) -> Result<()> {
+pub fn refuse_pins(excluded: &Excluded, place: &Fixed, links: &Links) -> Result<()> {
     for (&hash, item) in place {
-        let main = crate::pickups::variants::canonical(hash);
+        let main = links.main(hash);
         if excluded.hashes.contains(&main) {
             let name = crate::check_names::of(main).unwrap_or("a check");
             bail!(
@@ -65,11 +66,11 @@ mod tests {
     fn a_name_resolves_to_its_check_and_an_unknown_one_is_dropped() {
         let (&hash, name) = crate::check_names::all().first_key_value().unwrap();
         let fake = "KF Fake Chest".to_string();
-        let excluded = resolve(&[name.clone(), fake.clone(), name.clone()]);
+        let excluded = resolve(&[name.clone(), fake.clone(), name.clone()], Links::apart());
         assert_eq!(excluded.hashes, BTreeSet::from([hash]));
         assert_eq!(excluded.unknown, [fake]);
         assert_eq!(
-            resolve(&[]),
+            resolve(&[], Links::apart()),
             Excluded::default(),
             "an empty list is nothing"
         );
@@ -87,15 +88,46 @@ mod tests {
     #[test]
     fn a_plando_pin_on_an_excluded_check_fails_naming_it() {
         let (&hash, name) = crate::check_names::all().first_key_value().unwrap();
-        let excluded = resolve(std::slice::from_ref(name));
+        let excluded = resolve(std::slice::from_ref(name), Links::apart());
         let item = crate::known::item::HOOKSHOT.to_string();
-        let err = refuse_pins(&excluded, &Fixed::from([(hash, item.clone())])).unwrap_err();
+        let err = refuse_pins(
+            &excluded,
+            &Fixed::from([(hash, item.clone())]),
+            Links::apart(),
+        )
+        .unwrap_err();
         assert!(
             err.to_string().starts_with(&format!("{name} is on")),
             "{err}"
         );
         let elsewhere = Fixed::from([(hash.wrapping_add(1), item)]);
-        assert!(refuse_pins(&excluded, &elsewhere).is_ok());
-        assert!(refuse_pins(&Excluded::default(), &Fixed::new()).is_ok());
+        assert!(refuse_pins(&excluded, &elsewhere, Links::apart()).is_ok());
+        assert!(refuse_pins(&Excluded::default(), &Fixed::new(), Links::apart()).is_ok());
+    }
+
+    /// Either copy's name excludes the one check both ages' spot is, and
+    /// refuses a pin by either.
+    #[test]
+    fn a_merged_spot_is_excluded_by_either_copy_s_name() {
+        use oot_api::Check;
+
+        use crate::settings::{NewGame, Setting, Words};
+        let links = Links::of(&NewGame {
+            on: Words::of([Setting::MergeAges]),
+            ..Default::default()
+        });
+        let main = Check::KFRockCircleChildBush1.hash();
+        let copy = Check::KFRockCircleAdultBush1.hash();
+        let name = crate::check_names::of(copy).unwrap().to_owned();
+        let excluded = resolve(std::slice::from_ref(&name), links);
+        assert_eq!(excluded.hashes, BTreeSet::from([main]));
+        for pin in [main, copy] {
+            let place = Fixed::from([(pin, crate::known::item::HOOKSHOT.to_string())]);
+            assert!(refuse_pins(&excluded, &place, links).is_err());
+        }
+        assert_eq!(
+            resolve(&[name], Links::apart()).hashes,
+            BTreeSet::from([copy])
+        );
     }
 }

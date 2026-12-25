@@ -26,6 +26,7 @@ use crate::game::Release;
 use crate::gamedata::{GameData, Op};
 use crate::goals::Gate;
 use crate::hints::{Dedicated, Hint};
+use crate::holders::links::Links;
 use crate::keys::KeyModes;
 use crate::known::ItemName;
 use crate::made::Wanted;
@@ -56,6 +57,8 @@ struct Reads {
     /// The fairies, when they give what's dealt.
     fairies: Vec<fairies::Fairy>,
     pieces: Vec<ItemCheck>,
+    /// Which placements count as which check.
+    links: &'static Links,
     levels: chest_levels::Levels,
     twins: chest_twins::Twins,
     /// With shuffled entrances.
@@ -97,24 +100,30 @@ impl Reads {
             }
         };
         let twins = chest_twins::Twins::load(romfs)?;
+        let links = Links::of(new_game);
+        let (mut fish, mut signs, mut fairies) = (Vec::new(), Vec::new(), Vec::new());
+        if new_game.on.has(Setting::Fishsanity) {
+            fish = fish::find(romfs)?;
+            fish.iter_mut().for_each(|f| f.check = links.main(f.hash));
+        }
+        if new_game.on.has(Setting::Signs) {
+            signs = crate::signs::find(romfs)?;
+            signs.iter_mut().for_each(|s| s.check = links.main(s.hash));
+        }
+        if new_game.on.has(Setting::Fairies) {
+            fairies = fairies::find(romfs)?;
+            (fairies.iter_mut()).for_each(|f| f.check = links.main(f.hash));
+        }
         Ok(Self {
             cows: match new_game.on.has(Setting::Cows) {
                 true => cows::find(romfs)?,
                 false => Vec::new(),
             },
-            fish: match new_game.on.has(Setting::Fishsanity) {
-                true => fish::find(romfs)?,
-                false => Vec::new(),
-            },
-            signs: match new_game.on.has(Setting::Signs) {
-                true => crate::signs::find(romfs)?,
-                false => Vec::new(),
-            },
-            fairies: match new_game.on.has(Setting::Fairies) {
-                true => fairies::find(romfs)?,
-                false => Vec::new(),
-            },
+            fish,
+            signs,
+            fairies,
             pieces: pickups::dealt(romfs, new_game)?,
+            links,
             levels: levels(romfs, drops, new_game, &twins)?,
             twins,
             doors,
@@ -317,9 +326,16 @@ fn deals(
     fairies::call::give(rewrites, &calls)?;
     fairies::give::entry(rewrites, &reads.fairies, drops, level)?;
     if new_game.fortress_keys.moved() {
-        carpenters::keys::give(rewrites, &reads.pieces, drops, Lines::of(new_game))?;
+        carpenters::keys::give(
+            rewrites,
+            &reads.pieces,
+            drops,
+            Lines::of(new_game),
+            reads.links,
+        )?;
     }
-    picked::delete_letter(rewrites, &picked::holders(&reads.pieces, drops))?;
+    let holders = picked::holders(&reads.pieces, drops, reads.links);
+    picked::delete_letter(rewrites, &holders)?;
     if ice_traps::springs(&new_game.foreign) {
         ice_traps::flow(rewrites)?;
         let traps: Vec<_> = ice_traps::actors(&new_game.foreign).copied().collect();
@@ -401,7 +417,7 @@ pub fn write_mod(
     let mut builder = ModBuilder::new(romfs, mod_dir)?;
     let all = Flows::shared(romfs)?;
     let reads = Reads::load(romfs, drops, new_game)?;
-    let expanded = pickups::variants::drops(&reads.pieces, drops);
+    let expanded = reads.links.drops(&reads.pieces, drops);
     let drops = &expanded;
     let (rewrites, flags) = flows(romfs, &all, new_game, drops, &reads)?;
     for (rel, data) in rewrites.iter() {
@@ -421,11 +437,8 @@ pub fn write_mod(
     }
     let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables)?;
     let mut parts = Parts::new(romfs, drops, new_game, reads, &gd)?;
-    let stand_ins: Vec<(u64, String)> = (parts.stand_ins.iter())
-        .map(|(hash, actor)| (pickups::variants::canonical(*hash), actor.clone()))
-        .collect();
     let mut dealt = spots.to_vec();
-    pickups::taken::put(&mut dealt, &stand_ins);
+    pickups::taken::put(&mut dealt, &parts.stand_ins);
     let page = match new_game.on.has(Setting::RandomizerTab) {
         true => Some(crate::znx_data::page_text(
             romfs,
@@ -468,7 +481,7 @@ pub fn write_mod(
     spots.extend(parts.fish.spots.iter().copied());
     spots.extend(parts.fairies.spots.iter().copied());
     // Last, once every holder's spot is known.
-    picked::alone(&mut spots, &stand_ins);
+    picked::alone(&mut spots, &parts.stand_ins);
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_unsaved_ints(&mut data.root, &[crate::saved::KNOWN_NEXT.name()])?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
@@ -558,7 +571,7 @@ pub fn write_mod(
         defaults,
         actors,
         files,
-        stand_ins,
+        stand_ins: parts.stand_ins,
         release,
         custom_files,
     })

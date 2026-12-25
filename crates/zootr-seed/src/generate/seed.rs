@@ -13,6 +13,7 @@ use crate::entrances::{
     Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, grottos, interiors, reveal,
 };
 use crate::gamedata::got_flag;
+use crate::holders::links::Links;
 use crate::keys::KeyModes;
 use crate::known::ItemName;
 use crate::logic::{Got, World, held};
@@ -190,6 +191,7 @@ pub(super) fn spotted(romfs: &Romfs, dealt: &mut Dealt) -> Result<Spotted> {
         .map(|p| Spot::new(p, &names))
         .collect();
     let given = gifts::pocket(&new_game.on);
+    let links = Links::of(&new_game);
     spots.iter_mut().zip(&dealt.placements).for_each(|(s, p)| {
         let shows = ice_traps::shows(&new_game.foreign, &p.item);
         s.passes_for = shows.map_or_else(String::new, |i| names.dealt(i));
@@ -197,6 +199,7 @@ pub(super) fn spotted(romfs: &Romfs, dealt: &mut Dealt) -> Result<Spotted> {
         s.given = given.contains(&s.hash);
         s.kept = dealt.kept.contains(&s.hash);
         s.impossible = dealt.impossible.contains(&s.hash);
+        s.shared = links.merges(s.hash);
     });
     places::fill(romfs, &mut spots)?;
     spots.sort_by(|a, b| (&a.area_name, a.name(), a.hash).cmp(&(&b.area_name, b.name(), b.hash)));
@@ -627,7 +630,7 @@ pub(super) fn prepare(
     // An Archipelago seed's list is its YAML's, which its world read.
     let excluded = match &ap {
         Some(_) => super::exclude::Excluded::default(),
-        None => super::exclude::resolve(&extras.exclude),
+        None => super::exclude::resolve(&extras.exclude, Links::of(&new_game)),
     };
     for name in &excluded.unknown {
         log::warn!("the exclusion list names {name}, which no check is called: dropped");
@@ -638,7 +641,11 @@ pub(super) fn prepare(
         ap,
         excluded,
     };
-    super::exclude::refuse_pins(&prepared.excluded, prepared.place(extras))?;
+    super::exclude::refuse_pins(
+        &prepared.excluded,
+        prepared.place(extras),
+        Links::of(&prepared.new_game),
+    )?;
     Ok(prepared)
 }
 

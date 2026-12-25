@@ -23,6 +23,7 @@ use super::{moved, stale};
 use crate::checks::copy_hash;
 use crate::checks::{Dropped, ItemCheck};
 use crate::gamedata::{GameData, Op};
+use crate::holders::links::Links;
 use crate::known::ItemName;
 use crate::picked::{self, After, Holder};
 use crate::shows::{self, and, by_name, not};
@@ -108,6 +109,7 @@ impl Steps {
         holders: &[Holder],
         gd: &GameData,
         module: &HashMap<u64, Vec<Op>>,
+        links: &Links,
     ) -> Result<Self> {
         let mut steps = Self {
             copies: Vec::new(),
@@ -117,7 +119,7 @@ impl Steps {
             exps: Vec::new(),
             need: stale::Branches::default(),
         };
-        for m in moved(checks, drops, progressive) {
+        for m in moved(checks, drops, progressive, links) {
             steps.need.hovering |= m.hovering;
             let Some(step) = &m.step else {
                 continue;
@@ -130,7 +132,7 @@ impl Steps {
                 After::Killed(Some(p)) | After::Taken(Some(p)) => Some(p),
                 _ => None,
             };
-            let unpicked = not(by_name(&picked::got(step.of), Op::Exp));
+            let unpicked = not(by_name(&picked::got(holder.check), Op::Exp));
             let program = shows::within(own, and(step.program.clone(), unpicked), gd)?;
             // A copy the module can't be handed a node for stands while the
             // module itself would have made its holder (`super::nodes::gates`),
@@ -251,15 +253,16 @@ pub(super) mod tests {
         let checks: Vec<ItemCheck> = (kind.checks(&romfs).unwrap().into_iter())
             .filter(|c| c.hash == hash)
             .collect();
-        let holders = picked::holders(&checks, drops);
-        let steps = Steps::new(&checks, drops, lines, &holders, &gd, module).unwrap();
-        let seats = Seats::new(&checks, drops, lines);
+        let holders = picked::holders(&checks, drops, Links::apart());
+        let steps =
+            Steps::new(&checks, drops, lines, &holders, &gd, module, Links::apart()).unwrap();
+        let seats = Seats::new(&checks, drops, lines, Links::apart());
         let mut doc = checks::load_banc(&romfs, &checks[0].file).unwrap();
         picked::place(&mut doc.root, &holders).unwrap();
         let seated = seats.place(&mut doc.root).unwrap();
         let stepped = steps.place(&mut doc.root).unwrap();
         assert!(seated || stepped, "{hash} placed nothing");
-        let fields: Vec<String> = (moved(&checks, drops, lines).iter())
+        let fields: Vec<String> = (moved(&checks, drops, lines, Links::apart()).iter())
             .map(|m| format!("{}.{}={}", m.hash, m.field, m.actor))
             .chain(field)
             .collect();
@@ -461,7 +464,12 @@ pub(super) mod tests {
             .filter(|c| c.hash == skulltula)
             .collect();
         let drops = HashMap::from([(skulltula, Dropped::from(arrows))]);
-        let moved = moved(&checks, &drops, crate::progressive::Lines::climbing());
+        let moved = moved(
+            &checks,
+            &drops,
+            crate::progressive::Lines::climbing(),
+            Links::apart(),
+        );
         let shown: Vec<_> = moved.iter().map(|m| m.item).collect();
         assert_eq!(shown, [crate::ammo::without(Default::default()), arrows]);
         // Each step hovers, as the token does.

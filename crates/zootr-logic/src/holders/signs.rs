@@ -56,6 +56,8 @@ pub struct Sign {
     /// The Banc file, its child map's when both maps place it.
     pub file: String,
     pub hash: u64,
+    /// The check it counts as, whose Bool it sets (`links`).
+    pub check: u64,
     pub room: Option<u32>,
     /// The `EventSetting` row its read runs in the vanilla game.
     pub row: String,
@@ -64,7 +66,7 @@ pub struct Sign {
 impl Sign {
     /// The GameData Bool set once its read gives its item.
     pub fn flag(&self) -> String {
-        flag_name(self.hash)
+        flag_name(self.check)
     }
 
     /// The `EventSetting` row, and its entry, a dealt sign's read runs.
@@ -85,6 +87,11 @@ pub fn is_holder(holder: &str) -> bool {
 /// Whether `check` is a sign's.
 pub fn is_sign(check: &ItemCheck) -> bool {
     is_holder(&check.holder)
+}
+
+/// The Bools the signs add, one a check.
+pub fn flags(signs: &[Sign]) -> impl Iterator<Item = String> {
+    signs.iter().filter(|s| s.check == s.hash).map(Sign::flag)
 }
 
 /// The Bool the sign `holder` placed as `hash` sets once read.
@@ -132,10 +139,12 @@ fn read(romfs: &Romfs) -> Result<Vec<Sign>> {
             if row == **PUZZLE {
                 continue;
             }
+            let hash = hash_of(a).context("a sign without a hash")?;
             let sign = Sign {
                 actor: name.to_owned(),
                 file: file.clone(),
-                hash: hash_of(a).context("a sign without a hash")?,
+                hash,
+                check: hash,
                 room: room_of(a),
                 row,
             };
@@ -172,7 +181,7 @@ pub fn of(romfs: &Romfs, dealt: &[ItemCheck]) -> Result<Vec<Sign>> {
     let hashes: std::collections::HashSet<u64> = dealt
         .iter()
         .filter(|c| is_sign(c))
-        .map(|c| c.hash)
+        .map(ItemCheck::placement)
         .collect();
     let all = find(romfs)?.into_iter();
     Ok(all.filter(|s| hashes.contains(&s.hash)).collect())

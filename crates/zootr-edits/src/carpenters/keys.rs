@@ -22,6 +22,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use super::{CELLS, Cell};
 use crate::checks::{Dropped, ItemCheck, TRANSLATE};
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
+use crate::holders::links::Links;
 use crate::known::{FlowName, ItemName, Name, field, flow};
 use crate::pickups::steps;
 use crate::{keys, pickups, shows};
@@ -66,10 +67,11 @@ pub fn give(
     pieces: &[ItemCheck],
     drops: &HashMap<u64, Dropped>,
     progressive: crate::progressive::Lines,
+    links: &Links,
 ) -> Result<()> {
     // Each key's steps, holder's own first.
     let mut moved: BTreeMap<&str, Vec<_>> = BTreeMap::new();
-    for m in pickups::moved(pieces, drops, progressive) {
+    for m in pickups::moved(pieces, drops, progressive, links) {
         if m.vanilla.starts_with(keys::FORTRESS_KEY) {
             moved.entry(m.vanilla).or_default().push(m);
         }
@@ -118,10 +120,11 @@ pub fn fields(
     pieces: &[ItemCheck],
     drops: &HashMap<u64, Dropped>,
     progressive: crate::progressive::Lines,
+    links: &Links,
 ) -> Result<Vec<String>> {
     let flow = flows::timeline(romfs, FLOW)?;
     let mut fields = Vec::new();
-    for m in pickups::moved(pieces, drops, progressive) {
+    for m in pickups::moved(pieces, drops, progressive, links) {
         if !m.vanilla.starts_with(keys::FORTRESS_KEY) {
             continue;
         }
@@ -165,8 +168,15 @@ mod tests {
         let key = pieces.iter().find(|c| c.item.ends_with("_01")).unwrap();
         let drops = HashMap::from([(key.hash, Dropped::from(keys::INSTEAD))]);
         let mut rewrites = Rewrites::new(&romfs);
-        give(&mut rewrites, &pieces, &drops, Default::default()).unwrap();
-        let actor = pickups::moved(&pieces, &drops, Default::default())
+        give(
+            &mut rewrites,
+            &pieces,
+            &drops,
+            Default::default(),
+            Links::apart(),
+        )
+        .unwrap();
+        let actor = pickups::moved(&pieces, &drops, Default::default(), Links::apart())
             .remove(0)
             .actor;
         let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
@@ -229,9 +239,15 @@ mod tests {
             &pieces,
             &drops,
             crate::progressive::Lines::climbing(),
+            Links::apart(),
         )
         .unwrap();
-        let placed = pickups::moved(&pieces, &drops, crate::progressive::Lines::climbing());
+        let placed = pickups::moved(
+            &pieces,
+            &drops,
+            crate::progressive::Lines::climbing(),
+            Links::apart(),
+        );
         assert_eq!(placed.len(), 2, "the Hookshot, then the Longshot");
         let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
@@ -275,9 +291,15 @@ mod tests {
             &pieces,
             &drops,
             crate::progressive::Lines::climbing(),
+            Links::apart(),
         )
         .unwrap();
-        let placed = pickups::moved(&pieces, &drops, crate::progressive::Lines::climbing());
+        let placed = pickups::moved(
+            &pieces,
+            &drops,
+            crate::progressive::Lines::climbing(),
+            Links::apart(),
+        );
         // Her call's spot for the first key, on the floor at 102.5.
         let spot = ["26.111", "102.5", "-67.422"];
         let want: Vec<String> = placed
@@ -290,6 +312,7 @@ mod tests {
             &pieces,
             &HashMap::new(),
             crate::progressive::Lines::climbing(),
+            Links::apart(),
         )
         .unwrap();
         assert!(none.is_empty(), "a key left in place stays put");
@@ -330,6 +353,7 @@ mod tests {
             &pieces,
             &HashMap::new(),
             crate::progressive::Lines::climbing(),
+            Links::apart(),
         )
         .unwrap();
         assert!(rewrites.is_empty());

@@ -24,7 +24,7 @@ fn burning_kakariko_hands_out_both_purple_rupees_in_turn() {
     let all: HashSet<u64> = (checks::scan(&romfs).unwrap().iter())
         .map(|c| c.hash)
         .collect();
-    let twins = find(&romfs, |h| all.contains(&h), opened).unwrap();
+    let twins = find(&romfs, |h| all.contains(&h), |h| h, opened).unwrap();
     let turns: Vec<_> = twins
         .iter()
         .filter_map(|t| match t.share {

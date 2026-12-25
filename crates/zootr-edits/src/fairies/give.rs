@@ -25,7 +25,9 @@ fn dealt<'a>(
     fairies: &'a [Fairy],
     drops: &'a HashMap<u64, Dropped>,
 ) -> impl DoubleEndedIterator<Item = &'a Fairy> {
-    fairies.iter().filter(|f| !kept(drops, f))
+    fairies
+        .iter()
+        .filter(|f| f.check == f.hash && !kept(drops, f))
 }
 
 /// Whether a fairy is dealt another item, so [`EVENT`] is written.

@@ -64,10 +64,12 @@ fn alias_of(hash: u64) -> String {
 /// Each check `dealt` says is in the shuffle that a map places and its
 /// alternative doesn't. One with an `opened` flag takes turns with its
 /// twin, and fails without one: nothing would hand it out once the game
-/// swaps the map. The rest (Kakariko's beehives) stand beside theirs.
+/// swaps the map. The rest (Kakariko's beehives) stand beside theirs. One
+/// whose alternative places another copy of its `check` stays out.
 pub fn find(
     romfs: &Romfs,
     dealt: impl Fn(u64) -> bool,
+    check: impl Fn(u64) -> u64,
     opened: impl Fn(u64) -> Option<u32>,
 ) -> Result<Vec<Twin>> {
     let files = checks::banc_files(romfs)?;
@@ -80,9 +82,11 @@ pub fn find(
             let alt_doc = checks::load_banc(romfs, file)?;
             let (placed, alt) = (actors(&base_doc.root)?, actors(&alt_doc.root)?);
             let in_base: HashSet<u64> = placed.iter().filter_map(hash_of).collect();
-            let in_alt: HashSet<u64> = alt.iter().filter_map(hash_of).collect();
+            let in_alt: HashSet<u64> = alt.iter().filter_map(hash_of).map(&check).collect();
             for actor in placed {
-                let Some(hash) = hash_of(actor).filter(|h| dealt(*h) && !in_alt.contains(h)) else {
+                let Some(hash) =
+                    hash_of(actor).filter(|h| dealt(*h) && !in_alt.contains(&check(*h)))
+                else {
                     continue;
                 };
                 let Some(opened) = opened(hash) else {
@@ -172,7 +176,7 @@ mod tests {
             return;
         };
         let all = placed(&romfs);
-        let beside = find(&romfs, |h| all.contains(&h), |_| None).unwrap();
+        let beside = find(&romfs, |h| all.contains(&h), |h| h, |_| None).unwrap();
         assert!(!beside.is_empty());
         assert!(beside.iter().all(|t| matches!(t.share, Share::Beside)));
         assert!(beside.iter().all(|t| t.alias().is_none()));
@@ -190,7 +194,7 @@ mod tests {
         }
         // Given a flag, a beehive standing a little off its twin's spot has
         // nothing to take turns with.
-        let err = find(&romfs, |h| all.contains(&h), |_| Some(1))
+        let err = find(&romfs, |h| all.contains(&h), |h| h, |_| Some(1))
             .err()
             .unwrap();
         assert!(err.to_string().contains("has no twin"), "{err}");

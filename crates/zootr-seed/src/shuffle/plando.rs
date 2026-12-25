@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use anyhow::{Context, Result, bail};
 
 use super::{Dealer, Placement};
+use crate::holders::links::Links;
 use crate::known::ItemName;
 use crate::narrowing::shuffleable;
 use crate::settings::Setting;
@@ -37,8 +38,9 @@ impl<'a> Dealer<'a, '_> {
         let mut seen = HashSet::new();
         // Reversed, so a hash's first check wins.
         let checks: HashMap<u64, _> = self.checks.iter().rev().map(|c| (c.hash, c)).collect();
+        let links = Links::of(self.new_game);
         for (&hash, item) in self.fixed {
-            let main = crate::pickups::variants::canonical(hash);
+            let main = links.main(hash);
             let check = checks.get(&main).copied();
             let check = check.with_context(|| format!("no check with hash {hash}"))?;
             let item = self.pinned(item)?;
@@ -72,6 +74,8 @@ impl<'a> Dealer<'a, '_> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Check;
+
     use super::super::tests::{game, holding};
     use super::super::{Fixed, shuffle};
     use crate::checks::chest;
@@ -95,6 +99,25 @@ mod tests {
         let mut rest = [holding(&p, 2), holding(&p, 3)];
         rest.sort();
         assert_eq!(rest, ["Item_A", "Item_B"]);
+    }
+
+    #[test]
+    fn a_pin_on_a_merged_spot_s_copy_lands_on_its_check() {
+        needs_names!();
+        let main = Check::KFRockCircleChildBush1.hash();
+        let copy = Check::KFRockCircleAdultBush1.hash();
+        let checks = [
+            chest(main, &ItemName::of("Item_A")),
+            chest(2, &ItemName::of("Item_B")),
+        ];
+        let fixed = Fixed::from([(copy, "Item_B".into())]);
+        let on = NewGame {
+            on: Words::of([Setting::MergeAges]),
+            ..game(false, &[])
+        };
+        let p = shuffle(&checks, 7, &fixed, &on).unwrap();
+        assert_eq!(holding(&p, main), "Item_B");
+        assert!(shuffle(&checks, 7, &fixed, &game(false, &[])).is_err());
     }
 
     #[test]

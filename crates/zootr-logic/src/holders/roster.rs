@@ -5,6 +5,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, ItemCheck};
+use crate::holders::links::Links;
 use crate::holders::{
     carpenters, cows, fairies, fish, gifts, goron_pot, pickups, scrubs, shops, signs,
 };
@@ -84,7 +85,7 @@ pub fn dealt_of(
     if new_game.on.has(Setting::Fairies) {
         out.extend(fairies::checks(&fairies::find(romfs)?));
     }
-    Ok(out)
+    Links::of(new_game).fold(out)
 }
 
 #[cfg(test)]

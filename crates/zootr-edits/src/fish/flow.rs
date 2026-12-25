@@ -59,7 +59,7 @@ fn gate(
     ensure!(!links.is_empty(), "{FLOW} never reaches its {SIZE} call");
     let release = release_call(flow, size);
     let mut next = size;
-    for f in fish.iter().rev() {
+    for f in super::mains(fish).rev() {
         let item = checks::item_at(drops, f.hash, VANILLA);
         let asked = (item, &*f.landed(), &*f.got());
         next = once_if(flow, &bools, inline, level, asked, next, release)?;

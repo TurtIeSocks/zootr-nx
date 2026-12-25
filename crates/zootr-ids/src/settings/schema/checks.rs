@@ -121,6 +121,12 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             "The running man's prize for Link's first win becomes a check. Later wins still pay a Red Rupee. Logic expects it only with Gerudo Fortress Freed, since he offers the race once the valley bridge is fixed",
         ),
         toggle(
+            Setting::MergeAges,
+            place::CHECKS,
+            "Merge Child and Adult Checks",
+            "A pot, rock, sign and the like that stands in the same spot for child and adult Link is one check, not two. Either age can get it, and then it's done for both. Off, each age's is a check of its own",
+        ),
+        toggle(
             Setting::GoldSkulltulas,
             place::CHECKS,
             "Gold Skulltulas",

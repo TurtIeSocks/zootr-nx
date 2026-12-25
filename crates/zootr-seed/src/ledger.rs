@@ -12,6 +12,7 @@ use serde::Serialize;
 use crate::checks::{self, GYAML, ItemCheck, actors, banc_files, hash_of, load_bancs, str_field};
 use crate::gamedata::GameData;
 use crate::generate::Spot;
+use crate::holders::links::Links;
 use crate::known::{ActorName, AreaName, ItemName, actor, item};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
@@ -261,7 +262,7 @@ pub fn build(
     let scrub_drops = crate::pickups::scrub_drops::placements(romfs)?;
     for c in others
         .iter()
-        .filter(|c| crate::pickups::variants::canonical(c.hash) == c.hash && seen.insert(c.hash))
+        .filter(|c| Links::apart().main(c.hash) == c.hash && seen.insert(c.hash))
     {
         let why = narrowing::left_out(c, open).map_or(Why::Unknown, Why::of);
         let why = match why {
