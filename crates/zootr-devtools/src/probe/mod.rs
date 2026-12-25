@@ -39,6 +39,7 @@ mod names;
 mod navmesh;
 mod needs;
 mod objects;
+mod pacing;
 mod panes;
 mod parts;
 mod plan;
@@ -267,6 +268,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         } => entrances(romfs, rolls, &settings, why, ids, placed),
         Probe::Spheres { seeds, dealt } => spheres(romfs, seeds, dealt.settings()),
         Probe::Seeds { seeds, dealt } => logic::seeds(romfs, seeds, dealt.settings()),
+        Probe::Pacing { seeds, dealt } => pacing::pacing(romfs, seeds, dealt.settings()),
         Probe::Plando { dealt } => logic::plando(romfs, dealt.settings()),
         Probe::Byml { pattern, file } => byml(romfs, &pattern, file),
         Probe::Ainb { path, out } => ainb(romfs, &path, out.as_deref()),

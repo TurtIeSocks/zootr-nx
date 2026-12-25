@@ -523,6 +523,15 @@ pub enum Probe {
         #[command(flatten)]
         dealt: Dealt,
     },
+    /// The shape of `seeds` filled seeds: how many checks open from the
+    /// start, how the items logic names spread over the rounds, and how the
+    /// Way of the Hero spreads over rounds and areas. Doors stay vanilla.
+    Pacing {
+        #[arg(long, default_value_t = 100, value_parser = clap::value_parser!(u64).range(1..))]
+        seeds: u64,
+        #[command(flatten)]
+        dealt: Dealt,
+    },
     /// What the app's Plando page offers with a favorite's settings and
     /// each `--setting`: its items (`item`, section, actor, name, art), the items
     /// outside its pool (`outside`, section, actor, name, why, art), then its checks
@@ -952,6 +961,7 @@ mod tests {
         for (name, starts) in [
             ("spheres", "Each check's sphere"),
             ("seeds", "How many"),
+            ("pacing", "The shape"),
             ("plando", "What the app's"),
             ("barren", "Which areas"),
         ] {
