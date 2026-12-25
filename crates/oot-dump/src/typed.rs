@@ -5,7 +5,7 @@ use std::path::Path;
 use anyhow::Result;
 
 use crate::code::{code, in_word};
-use crate::uses::sources;
+use crate::uses::Scan;
 
 /// Where such a number is at home: the heights `zootr probe heights` wrote,
 /// by placement, and the game's names by hash, which are also the ids of the
@@ -19,7 +19,7 @@ const HOMES: [&str; 2] = [
 /// `FILE:LINE: NUMBER is NAME`. A comment and a string hold none.
 pub fn typed(root: &Path, named: impl Fn(u64) -> Option<String>) -> Result<Vec<String>> {
     let mut found = Vec::new();
-    for (rel, path) in sources(root)? {
+    for (rel, path) in Scan::ours(root)?.0 {
         if HOMES.iter().any(|home| rel.starts_with(home)) {
             continue;
         }

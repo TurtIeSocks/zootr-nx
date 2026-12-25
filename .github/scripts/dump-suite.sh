@@ -246,9 +246,10 @@ else
         ;;
       # What a machine with no dump builds with: here the build reads the
       # dump, and only tests of the locks read these. The command line has
-      # them, and for the names the module that reads the names.
+      # them, and for the names the module that reads the names. It scans the
+      # examples for a game name written as text, too.
       ./crates/oot-api/oot-api.lock) changed_cli=1 ;;
-      ./crates/zootr-game/names.lock) changed_cli=1 changed_names=1 ;;
+      ./crates/zootr-game/names.lock | ./examples/*) changed_cli=1 changed_names=1 ;;
       # Nothing a test here reads. No shard runs the play server's tests.
       ./app/* | ./crates/zootr-mcp/* | ./.github/workflows/* | ./.vscode/* | ./CHANGELOG.md | ./CONTRIBUTING.md | ./README.md | ./GUIDE.md | \
         ./LICENSE | ./Makefile | ./cliff.toml | ./biome.json | ./.gitignore | ./.gitattributes) ;;

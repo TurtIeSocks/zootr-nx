@@ -6,14 +6,12 @@
 //! gives as they are.
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use crate::lock::HEAD;
 use crate::script::{self, Made};
-use crate::{Dump, hash};
+use crate::{Dump, Given, Lock, hash};
 
 mod listed;
 
@@ -111,8 +109,7 @@ pub struct Known {
     pub text: Option<String>,
 }
 
-/// Names by their list and our spelling. As text ([`fmt::Display`]) it's
-/// [`NAMES_LOCK`]: a line a name, sorted.
+/// Names by their list and our spelling.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Names(pub BTreeMap<&'static str, BTreeMap<String, Known>>);
 
@@ -143,30 +140,8 @@ impl Names {
         }
     }
 
-    /// The names of a lock's `text`. `wrong` gets each line that is none.
-    fn locked(text: &str, mut wrong: impl FnMut(anyhow::Error) -> Result<()>) -> Result<Self> {
-        let mut names = Self::default();
-        for (i, line) in text.lines().enumerate() {
-            if line.starts_with('#') {
-                continue;
-            }
-            if let Err(e) = names.line(line) {
-                wrong(e.context(format!("{NAMES_LOCK}:{}: not a name's: {line}", i + 1)))?;
-            }
-        }
-        Ok(names)
-    }
-
-    fn line(&mut self, line: &str) -> Result<()> {
-        let words: Vec<&str> = line.split(' ').collect();
-        let [list, name, hash] = words[..] else {
-            anyhow::bail!("a list, our spelling and a hash");
-        };
-        self.written(list, name, hash)
-    }
-
-    /// Adds the name a person or the lock wrote.
-    fn written(&mut self, name_of: &str, name: &str, hash: &str) -> Result<()> {
+    /// Adds the name a person or a lock wrote.
+    pub(crate) fn written(&mut self, name_of: &str, name: &str, hash: &str) -> Result<()> {
         let list = list(name_of).with_context(|| format!("no list called {name_of}"))?;
         let sign = |c: char| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_';
         ensure!(
@@ -183,10 +158,11 @@ impl Names {
     /// has to build to write it again after a merge.
     pub fn lock(root: &Path, dumped: bool) -> Result<Self> {
         let text = std::fs::read_to_string(root.join(NAMES_LOCK)).context(NAMES_LOCK)?;
-        Self::locked(&text, |wrong| match dumped {
+        let lock = Lock::read(&text, |wrong| match dumped {
             true => Ok(()),
             false => Err(wrong),
-        })
+        });
+        Ok(lock.context(NAMES_LOCK)?.names)
     }
 
     /// The names in [`NAMES_TOML`] of the workspace at `root`.
@@ -251,16 +227,6 @@ impl Names {
     }
 }
 
-impl fmt::Display for Names {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "{HEAD}")?;
-        for (list, name, known) in self.iter() {
-            writeln!(f, "{list} {name} {:016x}", known.hash)?;
-        }
-        Ok(())
-    }
-}
-
 /// How a const spells the game's `name`: in capitals, with a `_` where its
 /// case changes.
 fn spelled(name: &str) -> String {
@@ -293,16 +259,17 @@ pub fn build() -> Result<()> {
     script::run("known.rs", made)
 }
 
-/// The names of the workspace at `root`, and every other of `dump`'s. Those
-/// our source uses and those written by hand win over one spelled the same,
-/// so they're the same consts with a dump and without.
-fn made(root: &Path, dump: Option<&Path>) -> Result<Made> {
+/// The names of the workspace and of a project's own lock, and every other of
+/// the dump's. Those our source uses and those written by hand win over one
+/// spelled the same, so they're the same consts with a dump and without.
+fn made(Given { root, dump, lock }: &Given) -> Result<Made> {
     let mut names = Names::default();
     let mut from = vec![root.join(NAMES_LOCK), root.join(NAMES_TOML)];
+    from.extend([dump, lock].into_iter().flatten().cloned());
     if let Some(dump) = dump {
         names = Dump::open(dump)?.known()?;
-        from.push(dump.to_owned());
     }
+    names.extend(Lock::theirs(lock.as_deref())?.names);
     names.extend(Names::lock(root, dump.is_some())?);
     names.extend(Names::by_hand(root)?);
     let rust = names.rust();
@@ -312,6 +279,7 @@ fn made(root: &Path, dump: Option<&Path>) -> Result<Made> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::source::given;
     use crate::{fixture, write_all};
 
     #[test]
@@ -346,7 +314,10 @@ item FAKE_BOMB 0000000000000001
     #[test]
     fn a_lock_reads_back_as_it_was() {
         let ws = workspace("known-lock", LOCKED);
-        assert_eq!(Names::lock(&ws, false).unwrap().to_string(), LOCKED);
+        assert_eq!(
+            Lock::from(Names::lock(&ws, false).unwrap()).to_string(),
+            LOCKED
+        );
     }
 
     /// `zootr api lock` settles a lock two branches changed, and has to build
@@ -361,9 +332,10 @@ item FAKE_BOMB 0000000000000001
             "item FAKE_BOMB bomb",
         ] {
             let ws = workspace("known-bad", &format!("{LOCKED}{bad}\n"));
-            let err = Names::lock(&ws, false).unwrap_err().to_string();
-            assert!(err.starts_with(&format!("{NAMES_LOCK}:4: ")), "{err}");
-            assert_eq!(Names::lock(&ws, true).unwrap().to_string(), LOCKED);
+            let err = format!("{:#}", Names::lock(&ws, false).unwrap_err());
+            assert!(err.starts_with(&format!("{NAMES_LOCK}: line 4 ")), "{err}");
+            let names = Names::lock(&ws, true).unwrap();
+            assert_eq!(Lock::from(names).to_string(), LOCKED);
         }
     }
 
@@ -383,7 +355,8 @@ item FAKE_BOMB 0000000000000001
     fn a_name_in_use_is_the_same_with_a_dump_and_without() {
         let ws = workspace("known-made", LOCKED);
         let dump = fixture::dump("known-made-dump");
-        let [without, with] = [None, Some(&*dump)].map(|dump| made(&ws, dump).unwrap());
+        let [without, with] =
+            [None, Some(&*dump)].map(|dump| made(&given(&ws, dump, None)).unwrap());
         let line = |list: &str, name: &str, hash: &str| {
             let kind = LISTS.iter().find(|l| l.name == list).unwrap().kind;
             format!("pub const {name}: &{kind} = &{kind}(n!(0x{hash}));\n")
@@ -412,5 +385,24 @@ item FAKE_BOMB 0000000000000001
         let ours = [NAMES_LOCK, NAMES_TOML].map(|file| ws.join(file));
         assert_eq!(without.from, ours);
         assert_eq!(with.from, [&ours[..], &[dump.to_path_buf()]].concat());
+    }
+
+    /// With no dump a project has the names in its own lock too. Ours win over
+    /// one spelled the same.
+    #[test]
+    fn a_projects_lock_adds_its_names() {
+        let ws = workspace("known-theirs", LOCKED);
+        let lock = "quest SageOfFake ab 7\nactor NPC_FAKE 00000000000000ff\nmap FAKE_DALE ef\n";
+        write_all(&ws, &[("theirs/oot.lock", lock)]);
+        let theirs = ws.join("theirs/oot.lock");
+        let made = made(&given(&ws, None, Some(&theirs))).unwrap();
+        let consts = made.rust.lines().filter(|l| l.starts_with("pub const"));
+        let consts: Vec<_> = consts
+            .map(|l| l.split([' ', ':']).nth(2).unwrap())
+            .collect();
+        let want = ["NPC_FAKE", "FAKE_BOMB", "FAKE_DALE", "FAKE_HILL_ADULT"];
+        assert_eq!(consts, want);
+        assert!(made.rust.contains("0x00000000000000ab") && !made.rust.contains("ff));"));
+        assert_eq!(made.from.last(), Some(&theirs));
     }
 }

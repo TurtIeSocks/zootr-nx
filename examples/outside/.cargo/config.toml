@@ -1,0 +1,6 @@
+[env]
+# The names this project uses, for a machine with no dump.
+# `cargo run -p zootr-cli -- api lock --project examples/outside` writes it.
+OOT_LOCK = { value = "oot.lock", relative = true }
+# Yours, and your editor completes every name the game has.
+# OOT_DUMP = { value = "mine/oot.nup", relative = true }

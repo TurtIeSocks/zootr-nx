@@ -31,6 +31,8 @@ pub struct Check {
     /// As its `checks.toml` has it.
     pub name: String,
     pub hash: u64,
+    /// The folder of the logic data its `checks.toml` is in.
+    pub area: String,
 }
 
 /// Every named check.
@@ -64,11 +66,13 @@ pub fn checks(root: &Path) -> Result<Checks> {
         }
         let text = std::fs::read_to_string(path).with_context(|| rel.clone())?;
         let file: File = toml::from_str(&text).with_context(|| rel.clone())?;
+        let area = area(&rel).with_context(|| format!("{rel} is in no area"))?;
         for Entry { hash, name } in file.check {
             let Some(name) = name else { continue };
             let ours = variant(&name);
             spelled(&name, &ours)?;
-            let check = Check { name, hash };
+            let area = area.to_owned();
+            let check = Check { name, hash, area };
             if let Some(other) = found.named.insert(ours.clone(), check.clone()) {
                 bail!("{:?} and {:?} would both be {ours}", other.name, check.name);
             }
@@ -95,14 +99,16 @@ pub fn abilities(root: &Path) -> Result<Words> {
 /// Every area of the workspace at `root`: a folder of the logic data.
 pub fn areas(root: &Path) -> Result<Words> {
     let files = files(root, AREAS, |_| true)?;
-    let folder = |rel: &str| {
-        let under = rel.strip_prefix(AREAS)?.strip_prefix('/')?;
-        under.split_once('/').map(|(dir, _)| dir.to_owned())
-    };
-    let folders: BTreeSet<String> = files.iter().filter_map(|(rel, _)| folder(rel)).collect();
+    let folders: BTreeSet<&str> = files.iter().filter_map(|(rel, _)| area(rel)).collect();
     let mut found = Words::new();
     folders.iter().try_for_each(|area| name(&mut found, area))?;
     Ok(found)
+}
+
+/// The area the file `rel` is in, by its path from the workspace's root.
+fn area(rel: &str) -> Option<&str> {
+    let under = rel.strip_prefix(AREAS)?.strip_prefix('/')?;
+    under.split_once('/').map(|(area, _)| area)
 }
 
 /// Adds `word` to `words` by its name in our code.
@@ -148,7 +154,7 @@ fn spelled(name: &str, ours: &str) -> Result<()> {
 
 /// What our code calls `name`: its words run together, each one's
 /// first letter raised, apostrophes dropped.
-fn variant(name: &str) -> String {
+pub(crate) fn variant(name: &str) -> String {
     let name = name.replace('\'', "");
     (name.split(|c: char| !c.is_alphanumeric()))
         .flat_map(|word| {
@@ -203,13 +209,18 @@ mod tests {
         );
         let read = checks(&ws).unwrap();
         let named: Vec<_> = (read.named.iter())
-            .map(|(variant, c)| (&**variant, &*c.name, c.hash))
+            .map(|(variant, c)| (&**variant, &*c.name, c.hash, &*c.area))
             .collect();
         assert_eq!(
             named,
             [
-                ("FHFakeChest", "FH Fake Chest", 335),
-                ("FHFakesPot", "FH Fake's Pot", 12345678901234567890),
+                ("FHFakeChest", "FH Fake Chest", 335, "fake-hill"),
+                (
+                    "FHFakesPot",
+                    "FH Fake's Pot",
+                    12345678901234567890,
+                    "fake-hill"
+                ),
             ]
         );
         let at = |file: &str| format!("{AREAS}/fake-hill/{file}");

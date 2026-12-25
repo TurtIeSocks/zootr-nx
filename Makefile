@@ -77,8 +77,8 @@ cli-release: ## Build the release CLI as release.yml does, signed for live reads
 
 ##@ Check (what CI's Rust, App and File size jobs run)
 
-.PHONY: ci fmt fmt-check clippy clippy-emu clippy-release test test-emu test-logic test-live app-install typecheck lint test-app app file-size pins
-ci: fmt-check clippy clippy-release test app file-size ## Every PR check that runs without the dump or Archipelago
+.PHONY: ci fmt fmt-check clippy clippy-emu clippy-release test test-emu test-logic test-live app-install typecheck lint test-app app file-size pins example
+ci: fmt-check clippy clippy-release test example app file-size ## Every PR check that runs without the dump or Archipelago
 
 fmt: ## Format the Rust code
 	cargo fmt
@@ -100,6 +100,13 @@ test: ## Every Rust test, with CI's settings
 
 test-emu: ## Every Rust test with the hook's unicorn tests, as CI's Linux job does
 	$(TEST) $(EMU) $(CI_CONFIG)
+
+# The workspace's build folder, versions and settings, so that only our own
+# crates build again.
+example: ## Build and run the project in examples/outside, with no dump
+	cp Cargo.lock examples/outside/
+	cd examples/outside && OOT_DUMP= cargo run --target-dir ../../target \
+		--config ../../.github/cargo-ci.toml --config 'profile.dev.package."*".opt-level=3'
 
 test-logic: ## The logic tests alone: a change to logic data or rules (about 3 s)
 	cargo test -p zootr-logic --lib -- $(LOGIC_TESTS)

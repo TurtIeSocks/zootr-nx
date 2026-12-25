@@ -187,6 +187,35 @@ Early. Expect seeds that break and settings that change.
 - The logic is still primitive and needs more testing. A seed can still
   ask for something Link can't reach.
 
+## Use the game's data in your own project
+
+`oot-api` is the Rust library under all of this: the game's names, items,
+maps, flows and saves, read from your own dump, and the randomizer's checks.
+
+```toml
+[dependencies]
+oot-api = { git = "https://github.com/TurtIeSocks/zootr-nx" }
+```
+
+```rust
+use oot_api::known::{item, map};
+use oot_api::progress::Run;
+use oot_api::{Check, game, items, placed};
+
+let cow = Check::from_name("KF Links House Cow"); // needs no dump
+
+let romfs = game::prepare("mine/oot.nup".as_ref(), None, &Run::silent())?;
+let bomb = items::get(&romfs, item::BOMB)?;
+let forest = placed::placements_in(&romfs, map::KOKIRI_FOREST_CHILD)?;
+```
+
+[`examples/outside`](examples/outside) is a whole project that does this. Name
+your dump in its `.cargo/config.toml` and your editor completes every item, map
+and flag the game has. `cargo doc -p oot-api --open` has the rest.
+
+The checks' names are stable. The game's names follow the game, and what a
+function takes can still change.
+
 ## Contributing
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has how to build from source and the

@@ -30,7 +30,7 @@ pub mod uses;
 pub use code::in_word;
 pub use dump::{Dump, TITLE, UPDATE};
 pub use lock::Lock;
-pub use source::{LOCK, OOT_DUMP, Source, dump_at, nup_at, root};
+pub use source::{Given, LOCK, OOT_DUMP, OOT_LOCK, Source, dump_at, lock_at, nup_at, root};
 pub use typed::typed;
 
 /// What GameData calls a quest's saved step: this, then the quest.
