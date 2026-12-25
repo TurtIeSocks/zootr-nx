@@ -9,8 +9,10 @@ use ounce_formats::{Byml, BymlDoc, Fields, Flowchart, KEYED, Msbt, frame_dict_id
 use roead::sarc::Sarc;
 use zootr_content::text;
 use zootr_cosmetics::lights;
-use zootr_edits::{goron_door, picked};
-use zootr_game::known::{MapName, actor, area, field, flow, map};
+use zootr_edits::cutscenes::transition;
+use zootr_edits::{goron_door, picked, wrapper};
+use zootr_game::events::Flows;
+use zootr_game::known::{MapName, actor, area, field, flow, map, scene};
 use zootr_game::placed::dynamic_file;
 use zootr_game::{actors, checks, flows, world};
 use zootr_hook::Spot;
@@ -51,6 +53,48 @@ fn a_kind_of_check_writes_its_flow_only_when_it_is_on() {
     }
     let step = |rel: &str| rel.starts_with("Pack/Actor/Shop_Rando_") && rel.ends_with("_1.pack.zs");
     assert!(every.paths().any(step), "a shelf shows a line's steps");
+}
+
+/// A skipped scene takes the fade its caller wrapped it in with it. The
+/// sages' scenes before their last still play, and the fade back from them
+/// stays.
+#[test]
+fn a_skipped_scene_leaves_no_fade_behind() {
+    let Some(every) = written::every() else {
+        return;
+    };
+    let all = Flows::shared(&every.romfs).unwrap();
+    let mut skipped = BTreeSet::new();
+    let written = (all.charts.iter()).filter(|(name, _)| every.wrote(&flows::rel(name)));
+    for (name, vanilla) in written {
+        let f = Flowchart::parse(&every.read(&flows::rel(name)));
+        let f = f.unwrap().unwrap();
+        for (at, e) in (0u16..).zip(&vanilla.events) {
+            let Some(scene) = transition(vanilla, &e.kind) else {
+                continue;
+            };
+            if !wrapper::swapped(&f, at, scene) {
+                continue;
+            }
+            assert!(!wrapper::wrapped(&f, at), "{name} #{at} ({scene}) fades");
+            skipped.insert((name.as_str(), scene));
+            if *flow::ALL_SAGE == **name && *scene::TIME_TEMPLE_0130 == *scene {
+                let back = f.next(at).expect("the way on from the sages' flag");
+                assert!(wrapper::fades_in(&f, back), "no fade back from the sages");
+            }
+        }
+    }
+    for (caller, scene) in [
+        (flow::GET_STONE_OF_FIRE, scene::GORON_0020),
+        (flow::GET_STONE_OF_FIRE, scene::GORON_0030),
+        (flow::DOOR_OF_TIME, scene::TIME_TEMPLE_0010),
+        (flow::GOTO_HYRULE_CASTLE, scene::HRL_CASTLE_0030),
+        (flow::GOTO_HYRULE_CASTLE, scene::HRL_CASTLE_0060),
+        (flow::ALL_SAGE, scene::TIME_TEMPLE_0130),
+    ] {
+        let skip = (caller.get(), scene.get());
+        assert!(skipped.contains(&skip), "{caller} doesn't skip {scene}");
+    }
 }
 
 /// Every flag a check is known by has its Bool in the table the mod writes,

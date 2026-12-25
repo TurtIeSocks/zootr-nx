@@ -741,6 +741,22 @@ bow = \"adult and item:bow\"
         assert_eq!(said, format!("Bow and ({items})"));
     }
 
+    /// `kill-tricky-door` is only `smash`: no card asks to kill a Tricky
+    /// Door where a boulder stands.
+    #[test]
+    fn a_root_that_only_names_a_word_that_opens_never_stands_for_its_items() {
+        needs_names!();
+        let open = "hover-jump = \"jump or hover-boots\"";
+        let derived = "kill-fake-door = \"hover-jump\"";
+        let abilities = format!("{ITEMS}{open}");
+        let w = words(&[
+            (ABILITIES, &abilities),
+            (crate::damage::breaks::FILE, derived),
+        ]);
+        let (_, card) = reads(&w, "jump or hover-boots");
+        assert_eq!(card, "Roc's Feather or Hover Boots");
+    }
+
     /// Two words that settle the same read as the one a check's own rule
     /// names: the castle garden's Gold Skulltula asks to kill a Gold
     /// Skulltula, never a Baby Dodongo.

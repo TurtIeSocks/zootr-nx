@@ -314,7 +314,7 @@ mod tests {
     fn every_starting_item_meets_the_rule_word_for_it() {
         needs_names!();
         let Some(romfs) = dev_dump() else { return };
-        let (book, pouch) = (Book::load().unwrap(), Pouch::load(&romfs).unwrap());
+        let (book, pouch) = (Book::built_in().unwrap(), Pouch::load(&romfs).unwrap());
         let mut failed = Vec::new();
         for progressive in [true, false] {
             for (item, actor) in Item::all_slots() {
@@ -336,7 +336,7 @@ mod tests {
                 ]);
                 let new_game = starting_with(&pouch, &[item], settings);
                 let id = rule.held().unwrap().get();
-                if !starts_meeting(&book, &new_game, id) {
+                if !starts_meeting(book, &new_game, id) {
                     failed.push(format!("{item} (item:{rule}, progressive {progressive})"));
                 }
             }
@@ -348,11 +348,11 @@ mod tests {
     fn starting_bombchus_are_bombchus_once_something_caps_them() {
         needs_names!();
         let Some(romfs) = dev_dump() else { return };
-        let (book, pouch) = (Book::load().unwrap(), Pouch::load(&romfs).unwrap());
+        let (book, pouch) = (Book::built_in().unwrap(), Pouch::load(&romfs).unwrap());
         let chus = |items: &[Item]| {
             let settings = Settings::from([(Setting::Bombchus, Bombchus::BombBag.into())]);
             starts_meeting(
-                &book,
+                book,
                 &starting_with(&pouch, items, settings),
                 Ability::Bombchus,
             )

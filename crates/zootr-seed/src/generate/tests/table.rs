@@ -89,8 +89,8 @@ fn the_fullest_table_fits() {
     };
     // The starts with the longest names a spawn can roll.
     let table = Table::read(&romfs).unwrap();
-    let book = rules::Book::load().unwrap();
-    let pool = SpawnPool::read(&romfs, &table, &book).unwrap();
+    let book = rules::Book::built_in().unwrap();
+    let pool = SpawnPool::read(&romfs, &table, book).unwrap();
     let spawns = pool.longest();
     // The table has only how many there are.
     let spot = Spot::from_words([1; Spot::WORDS as usize]);

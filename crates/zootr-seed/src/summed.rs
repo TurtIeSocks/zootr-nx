@@ -267,7 +267,7 @@ mod tests {
             return;
         };
         let game = Checks::read(&romfs).unwrap();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let marks = crate::impossible::marks(data::tree()).unwrap();
         // The vanilla game deals nothing: no shuffle is on.
         let vanilla = NewGame::default();
@@ -284,11 +284,11 @@ mod tests {
         assert!(!undealt.is_empty());
         let (mut ruled, mut added) = (0, 0);
         for &hash in &undealt {
-            let fall = waterfall::waterfall(&book, &marks, hash);
+            let fall = waterfall::waterfall(book, &marks, hash);
             ruled += usize::from(
                 fall.place.is_some() && (!fall.copies.is_empty() || fall.hand.is_some()),
             );
-            let lines = game.added(&book, &ctx, hash);
+            let lines = game.added(book, &ctx, hash);
             added += lines.unwrap_or_else(|e| panic!("{hash}: {e:#}")).len();
         }
         assert!(ruled > 0, "an undealt check's place, room and rule read");

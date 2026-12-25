@@ -162,25 +162,6 @@ fn every(romfs: &Romfs) -> Result<Arc<HashMap<MapName, Regions>>> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn an_area_s_folder_holds_most_of_its_checks() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let spots = crate::map::pins::every_check(&romfs).unwrap();
-        let areas = of_spots(&romfs, &spots).unwrap();
-        let mut held: HashMap<&str, HashMap<&str, usize>> = HashMap::new();
-        for s in &spots {
-            let folders = held.entry(&areas[&s.hash]).or_default();
-            *folders.entry(&s.area).or_default() += 1;
-        }
-        assert!(held.contains_key("LakeHylia"), "{held:?}");
-        for (area, folders) in held {
-            let most = folders.iter().max_by_key(|(_, n)| **n).unwrap().0;
-            assert_eq!(folder(area), *most, "{area}: {folders:?}");
-        }
-    }
-
     /// The map has no picture of the Dream World, so its chests pin at the
     /// beds that lead there, the first in the Market.
     #[test]
@@ -200,45 +181,6 @@ mod tests {
         let areas = of_spots(&romfs, &spots).unwrap();
         for area in areas.values() {
             assert_eq!(*DREAM_WORLD, **area);
-        }
-    }
-
-    #[test]
-    fn a_check_s_area_is_the_pause_map_s() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let spots = crate::map::pins::every_check(&romfs).unwrap();
-        let areas = of_spots(&romfs, &spots).unwrap();
-        let named = |s: &Spot, prefix: &str| {
-            crate::check_names::of(s.hash).is_some_and(|n| n.starts_with(prefix))
-        };
-        let lake: Vec<&Spot> = spots.iter().filter(|s| named(s, "LH ")).collect();
-        let ranch: Vec<&Spot> = spots.iter().filter(|s| named(s, "LLR ")).collect();
-        assert!(
-            lake.len() > 10 && ranch.len() > 5,
-            "{} {}",
-            lake.len(),
-            ranch.len()
-        );
-        // The folder holds all three, and the pause map tells them apart.
-        assert!(lake.iter().chain(&ranch).all(|s| s.area == "HyruleField"));
-        assert!(lake.iter().all(|s| areas[&s.hash] == "LakeHylia"));
-        assert!(ranch.iter().all(|s| areas[&s.hash] == "LonLonRanch"));
-        let field = spots.iter().filter(|s| named(s, "HF "));
-        assert!(field.clone().count() > 10);
-        assert!(
-            field
-                .filter(|s| s.area == "HyruleField")
-                .all(|s| areas[&s.hash] != "LakeHylia")
-        );
-        // Every check has an area, and the game's text names each one.
-        let names = crate::names::Names::load(&romfs, []).unwrap();
-        for s in &spots {
-            let area = areas
-                .get(&s.hash)
-                .unwrap_or_else(|| panic!("{s:?} has no area"));
-            assert!(names.knows_area(area), "{area} has no text name");
         }
     }
 }

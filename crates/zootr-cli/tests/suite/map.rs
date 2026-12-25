@@ -1,6 +1,6 @@
 //! The app's map over the whole dump: where every check, gossip stone and
-//! grotto pins, and how near each is. How one pin is placed is tested beside
-//! it.
+//! grotto pins, the area each is in, and how near it is. How one pin is
+//! placed is tested beside it.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -10,17 +10,24 @@ use ounce_romfs::Romfs;
 
 use zootr_game::game::{dev_dump, no_names};
 use zootr_game::known::{MapName, actor, map};
+use zootr_game::names::Names;
 use zootr_game::placed;
 use zootr_game::world::plain_map;
+use zootr_ids::settings::{Settings, every_shuffle, favorites};
 use zootr_logic::area_volumes::Regions;
 use zootr_logic::check_names;
+use zootr_logic::holders::roster;
 use zootr_logic::rules::Book;
 use zootr_logic::rules::rooms::UNDER;
-use zootr_seed::hints;
+use zootr_seed::generate::Spot;
+use zootr_seed::generate::plando::{self, PlandoPins};
+use zootr_seed::hints::{self, area};
+use zootr_seed::ledger;
 use zootr_seed::map::grottos::{SAME_MOUTH, grottos};
 use zootr_seed::map::links::{Link, links};
 use zootr_seed::map::nearby::{Near, nearby};
 use zootr_seed::map::pins::{self, Floors, Pin};
+use zootr_seed::shuffle::Fixed;
 
 use crate::pictures::pictures;
 use crate::written::Shared;
@@ -30,6 +37,7 @@ struct World {
     romfs: Romfs,
     floors: HashMap<String, Floors>,
     links: Vec<Link>,
+    checks: Vec<Spot>,
     pins: Vec<Pin>,
 }
 
@@ -42,10 +50,11 @@ fn drawn_world() -> Option<&'static World> {
         }
         let floors = pins::dungeon_floors(&romfs).unwrap();
         let regions = Regions::all(&romfs).unwrap();
-        let every = pins::every_check(&romfs).unwrap();
+        let checks = pins::every_check(&romfs).unwrap();
         Some(World {
             links: links(&romfs, &floors, &regions).unwrap(),
-            pins: pins::pins_on(&romfs, &floors, &every).unwrap(),
+            pins: pins::pins_on(&romfs, &floors, &checks).unwrap(),
+            checks,
             floors,
             romfs,
         })
@@ -109,6 +118,85 @@ fn stones_pin_by_name_in_each_age_s_map() {
         .collect();
     assert_eq!(once.len(), stones.len(), "a stone pins once a map");
     assert!(stones.iter().all(|s| !s.map.ends_with("_Alternative")));
+}
+
+/// The pause map tells Lake Hylia and Lon Lon Ranch from the field whose
+/// folder their checks share, and every area has a name in the game's text.
+#[test]
+fn a_check_s_area_is_the_pause_map_s() {
+    let Some(world) = drawn_world() else { return };
+    let areas = area::of_spots(&world.romfs, &world.checks).unwrap();
+    let named = |prefix: &str| -> Vec<&Spot> {
+        let starts = |s: &&Spot| check_names::of(s.hash).is_some_and(|n| n.starts_with(prefix));
+        world.checks.iter().filter(starts).collect()
+    };
+    let (lake, ranch, field) = (named("LH "), named("LLR "), named("HF "));
+    assert!(lake.len() > 10 && ranch.len() > 5 && field.len() > 10);
+    let shared = |s: &&Spot| s.area == "HyruleField";
+    assert!(lake.iter().chain(&ranch).all(shared));
+    assert!(lake.iter().all(|s| areas[&s.hash] == "LakeHylia"));
+    assert!(ranch.iter().all(|s| areas[&s.hash] == "LonLonRanch"));
+    let mut field = field.into_iter().filter(shared);
+    assert!(field.all(|s| areas[&s.hash] != "LakeHylia"));
+
+    let names = Names::load(&world.romfs, []).unwrap();
+    let mut held: HashMap<&str, HashMap<&str, usize>> = HashMap::new();
+    for s in &world.checks {
+        let area = &areas[&s.hash];
+        assert!(names.knows_area(area), "{area} has no text name");
+        *(held.entry(area).or_default().entry(&s.area)).or_default() += 1;
+    }
+    // The folder the Checks tab lists an area's checks under holds most.
+    for (id, folders) in held {
+        let most = folders.iter().max_by_key(|(_, n)| **n).unwrap().0;
+        assert_eq!(area::folder(id), *most, "{id}: {folders:?}");
+    }
+}
+
+/// The Plando page's map has every check its list can name, most of them on
+/// a drawn map, and neither has a check kept out of every deal.
+#[test]
+fn the_plando_map_pins_every_check_its_list_names() {
+    let Some(world) = drawn_world() else { return };
+    let romfs = &world.romfs;
+    let got = plando::pins(romfs, &world.floors).unwrap();
+    let json = serde_json::to_vec(&got).unwrap();
+    let back: PlandoPins = serde_json::from_slice(&json).unwrap();
+    assert_eq!(back, got, "the app's disk cache gives back what it kept");
+
+    let listed = |settings: &Settings| -> BTreeSet<u64> {
+        let options = plando::options(romfs, settings, &Fixed::new()).unwrap();
+        options.checks.into_iter().map(|c| c.hash).collect()
+    };
+    let list = listed(&favorites::randomizer());
+    let spots: BTreeSet<u64> = got.spots.iter().map(|s| s.hash).collect();
+    let missing: Vec<_> = list
+        .difference(&spots)
+        .map(|h| check_names::of(*h))
+        .collect();
+    assert!(missing.is_empty(), "listed, but on no map: {missing:?}");
+    assert!(got.spots.iter().all(|s| s.kind.is_some()));
+
+    let pinned: BTreeSet<u64> = got.pins.iter().map(|p| p.hash).collect();
+    let on_map = list.intersection(&pinned).count();
+    assert!(on_map * 10 >= list.len() * 9, "{on_map} of {}", list.len());
+    assert!(
+        got.pins.iter().any(|p| p.floor.is_some()),
+        "a dungeon's floor"
+    );
+    assert!(!got.pins.iter().any(Pin::left_out));
+
+    let every = roster::all(romfs).unwrap();
+    let kept_out: BTreeSet<u64> = (every.iter())
+        .filter(|c| ledger::kept_out(c))
+        .map(|c| c.hash)
+        .collect();
+    assert!(
+        !kept_out.is_empty(),
+        "the Treasure Chest Game's room chests"
+    );
+    assert!(kept_out.is_disjoint(&spots));
+    assert!(kept_out.is_disjoint(&listed(&every_shuffle())));
 }
 
 /// Link at the first way out of `map`, and how near each check is, as the

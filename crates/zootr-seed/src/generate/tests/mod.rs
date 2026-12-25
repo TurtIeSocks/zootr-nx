@@ -3,7 +3,7 @@ use ounce_formats::{Flowchart, Link};
 
 use std::collections::HashMap;
 
-use super::write::flows_alone;
+use super::write::{self, flows_alone};
 use crate::checks::Dropped;
 use crate::events::Flows;
 use crate::flows::Rewrites;
@@ -14,7 +14,6 @@ use crate::vocab::Item;
 use crate::{opening, starting};
 
 mod seed;
-mod skips;
 mod table;
 mod twins;
 
@@ -36,7 +35,7 @@ fn grants_land_on_top_of_the_intro_skip() {
     let all = Flows::shared(&romfs).unwrap();
     let flows = |new_game: &NewGame| {
         let new_game = new_game.clone().into();
-        flows_alone(&romfs, &all, &new_game, &HashMap::new())
+        write::opening(&romfs, &all, &new_game, &[])
     };
     let skipped = parse(&flows(&new_game).unwrap().0);
     assert_ne!(

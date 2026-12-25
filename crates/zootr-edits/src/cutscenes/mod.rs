@@ -477,6 +477,23 @@ mod tests {
     }
 
     #[test]
+    fn the_fountains_are_trimmed_only_with_their_area() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::shared(&romfs).unwrap();
+        let mut without = Skips::every();
+        assert!(without.areas.remove(&Skip::Fairies));
+        for (skips, trimmed) in [(Skips::every(), true), (without, false)] {
+            let (out, _) = skip(&romfs, &all, &skips).unwrap();
+            for name in fountain::FOUNTAINS {
+                let rewritten = out.contains_key(&flows::rel(name));
+                assert_eq!(rewritten, trimmed, "{name} with its area skipped");
+            }
+        }
+    }
+
+    #[test]
     fn talons_skipped_wake_puts_away_the_cucco_link_held_up() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;

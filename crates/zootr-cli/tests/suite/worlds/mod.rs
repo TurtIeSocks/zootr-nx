@@ -4,6 +4,7 @@
 
 mod added;
 mod doorways;
+mod drawn;
 mod exits;
 mod goal;
 mod grottos;
