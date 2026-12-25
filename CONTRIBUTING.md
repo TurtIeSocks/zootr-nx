@@ -148,14 +148,17 @@ pnpm typecheck && pnpm lint && pnpm test
   doctests, which are very slow.
 - `app/src/bindings.ts` is generated from the Tauri commands. When it's
   stale, `bindings_are_current` fails and rewrites it. Commit the new file.
-- `make example` builds `examples/outside` with no dump. After using a new name
-  there, run `zootr api lock --project examples/outside` and commit its lock.
+- `make example` builds `examples/outside` and every example in `oot-api`'s
+  docs, with no dump. After using a new name in `examples/outside`, run
+  `zootr api lock --project examples/outside` and commit its lock.
+- `crates/oot-api/README.md` is the library's guide, on GitHub and in
+  `cargo doc`. When what it shows changes, change it in the same PR.
 
 ## What CI runs
 
 | Job | Runner | Commands |
 |---|---|---|
-| Rust | Linux, macOS, Windows | fmt, clippy, tests, and the example on Linux |
+| Rust | Linux, macOS, Windows | fmt, clippy, tests, and `make example` on Linux |
 | App | Linux | `pnpm install --frozen-lockfile`, typecheck, lint, tests |
 
 macOS builds the live memory code for real. Linux and Windows build its

@@ -1,4 +1,7 @@
 # Written by `zootr api lock`. Never edit by hand.
+flow GET_STONE_OF_FIRE 9fec5f1e8a3e9e64
 item ANIMAL_FISH_BLUE 24420051f14eafe5
 item BOMB 6ed3ebb8b3ea7553
+item OBJ_HEART_CONTAINER d6f5074e0792c98d
+map KOKIRI_FOREST_ADULT fe78e70ed79161bc
 map KOKIRI_FOREST_CHILD 439a3bddcc5aa842

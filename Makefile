@@ -103,10 +103,15 @@ test-emu: ## Every Rust test with the hook's unicorn tests, as CI's Linux job do
 
 # The workspace's build folder, versions and settings, so that only our own
 # crates build again.
-example: ## Build and run the project in examples/outside, with no dump
+OUTSIDE := cd examples/outside && OOT_DUMP= cargo
+OUTSIDE_AS := --target-dir ../../target --config ../../.github/cargo-ci.toml \
+	--config 'profile.dev.package."*".opt-level=3'
+example: ## Build examples/outside and the examples in oot-api's docs, with no dump
 	cp Cargo.lock examples/outside/
-	cd examples/outside && OOT_DUMP= cargo run --target-dir ../../target \
-		--config ../../.github/cargo-ci.toml --config 'profile.dev.package."*".opt-level=3'
+	$(OUTSIDE) build --bins $(OUTSIDE_AS)
+	$(OUTSIDE) run $(OUTSIDE_AS)
+	$(OUTSIDE) run --bin checks $(OUTSIDE_AS)
+	OOT_DUMP= cargo test -p oot-api --doc $(CI_CONFIG)
 
 test-logic: ## The logic tests alone: a change to logic data or rules (about 3 s)
 	cargo test -p zootr-logic --lib -- $(LOGIC_TESTS)

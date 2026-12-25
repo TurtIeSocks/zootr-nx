@@ -192,28 +192,19 @@ Early. Expect seeds that break and settings that change.
 `oot-api` is the Rust library under all of this: the game's names, items,
 maps, flows and saves, read from your own dump, and the randomizer's checks.
 
-```toml
-[dependencies]
-oot-api = { git = "https://github.com/TurtIeSocks/zootr-nx" }
-```
-
 ```rust
 use oot_api::known::{item, map};
 use oot_api::{Check, Game};
 
-let cow = Check::from_name("KF Links House Cow"); // needs no dump
+let cow = Check::KFLinksHouseCow; // needs no dump
+assert_eq!(cow.item(), Some(item::BOTTLE_MILK));
 
 let game = Game::open("mine/oot.nup")?;
-let bomb = game.item(item::BOMB)?;
 let placed = game.map(map::KOKIRI_FOREST_CHILD)?.placements();
 ```
 
-[`examples/outside`](examples/outside) is a whole project that does this. Name
-your dump in its `.cargo/config.toml` and your editor completes every item, map
-and flag the game has. `cargo doc -p oot-api --open` has the rest.
-
-The checks' names are stable. The game's names follow the game, and what a
-function takes can still change.
+[Its guide](crates/oot-api/README.md) has how to set it up, write a mod and
+read a save. [`examples/outside`](examples/outside) is a project to copy.
 
 ## Contributing
 
