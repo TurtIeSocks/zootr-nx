@@ -21,6 +21,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::{Context, Result, ensure};
+use memchr::memmem;
 use ounce_formats::curve::{self, FRAMES, KEYS, SCALE, TARGET};
 use ounce_formats::fska::{
     self, BONE_BASE as BASE, BONE_COUNT as TRACK_COUNT, BONE_CURVE_COUNT as CURVE_COUNT,
@@ -323,27 +324,29 @@ fn roots(d: &[u8], at: usize) -> BTreeMap<u32, usize> {
 /// The bytes only hidden clips' curves use, free for other curves' data,
 /// as runs from start to end.
 fn room(d: &[u8]) -> Vec<(usize, usize)> {
-    const FREE: u8 = 1;
-    const USED: u8 = 2;
-    let mut marks = vec![0u8; d.len()];
-    for (at, _, _) in animations(d) {
-        let mark = match offset_at(d, at + NAME).and_then(|n| d.get(n.checked_add(2)?)) {
-            Some(&HIDDEN) => FREE,
-            _ => USED,
-        };
-        for (at, len) in curves(d, at)
+    let (hidden, playing): (Vec<_>, Vec<_>) = (animations(d).into_iter())
+        .map(|(at, _, _)| at)
+        .partition(|at| {
+            let name = offset_at(d, at + NAME).and_then(|n| d.get(n.checked_add(2)?));
+            name == Some(&HIDDEN)
+        });
+    // What a clip that plays uses too is taken back after.
+    let mut free = vec![false; d.len()];
+    for (clips, mark) in [(hidden, true), (playing, false)] {
+        let used = (clips.into_iter())
+            .flat_map(|at| curves(d, at))
             .filter_map(|(_, c)| curve::spans(d, c).ok())
-            .flatten()
-        {
-            for m in span_mut(&mut marks, at, len).into_iter().flatten() {
-                *m = (*m).max(mark);
+            .flatten();
+        for (at, len) in used {
+            if let Some(bytes) = free.get_mut(at..).and_then(|b| b.get_mut(..len)) {
+                bytes.fill(mark);
             }
         }
     }
     let mut runs = vec![];
     let mut start = None;
-    for (i, &m) in marks.iter().chain([&0]).enumerate() {
-        match (m == FREE, start) {
+    for (i, &free) in free.iter().chain([&false]).enumerate() {
+        match (free, start) {
             (true, None) => start = Some(i),
             (false, Some(s)) => {
                 runs.push((s, i));
@@ -426,15 +429,12 @@ pub fn playing(d: &[u8]) -> BTreeMap<usize, Vec<u8>> {
 pub fn rename(archive: &mut [u8], from: &str, to: &str) -> Result<usize> {
     let (from, to) = (from.as_bytes(), to.as_bytes());
     ensure!(from.len() == to.len(), "a rename keeps the name's length");
-    let mut renamed = 0;
-    let mut at = 0;
-    while let Some(i) = archive[at..].windows(from.len()).position(|w| w == from) {
-        archive[at + i..at + i + to.len()].copy_from_slice(to);
-        at += i + to.len();
-        renamed += 1;
+    let named: Vec<usize> = memmem::find_iter(archive, from).collect();
+    ensure!(!named.is_empty(), "the archive doesn't name itself");
+    for &at in &named {
+        archive[at..at + to.len()].copy_from_slice(to);
     }
-    ensure!(renamed > 0, "the archive doesn't name itself");
-    Ok(renamed)
+    Ok(named.len())
 }
 
 #[cfg(test)]
