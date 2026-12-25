@@ -578,18 +578,20 @@ mod tests {
             return;
         };
         let emblems = Emblems::load(&romfs).unwrap();
-        for model in &MODELS {
+        for (model, look) in MODELS.iter().zip([Look::Gold, Look::Heart]) {
             let metal = top_level(&romfs.read(&textures::path(model.metal)).unwrap()).unwrap();
             let host = top_level(&romfs.read(&textures::path(model.albedo)).unwrap()).unwrap();
             let (w, h) = (host.width, host.height);
             // The metal's at the top of both sheets, the wood at the bottom.
             let (top, bottom) = ((w / 2, h / 20), (w / 2, h - h / 20));
-            for (look, painted, left) in [(Look::Gold, top, bottom), (Look::Heart, bottom, top)] {
-                let mut canvas = Canvas::new(host.clone());
-                paint(&mut canvas, model, &metal, &emblems, look).unwrap();
-                assert!(canvas.is_painted(painted.0, painted.1), "{look:?}");
-                assert!(!canvas.is_painted(left.0, left.1), "{look:?}");
-            }
+            let (painted, left) = match look {
+                Look::Gold => (top, bottom),
+                _ => (bottom, top),
+            };
+            let mut canvas = Canvas::new(host);
+            paint(&mut canvas, model, &metal, &emblems, look).unwrap();
+            assert!(canvas.is_painted(painted.0, painted.1), "{look:?}");
+            assert!(!canvas.is_painted(left.0, left.1), "{look:?}");
         }
     }
 

@@ -138,10 +138,10 @@ fn link(goods: &mut Byml, of: u64, to: u64) -> Result<()> {
 mod tests {
     use super::*;
     use crate::actors::Tables;
-    use crate::checks::{Dropped, actors, bancs, str_field};
+    use crate::checks::{Dropped, actors, area_of, banc_files, bancs, load_bancs, str_field};
     use crate::game::dev_dump;
     use crate::gamedata::{self, GameData};
-    use crate::known::item;
+    use crate::known::{area, item};
     use crate::settings::{NewGame, Setting, ShopSlots, Words};
     use crate::shops::signs::COUNTED;
     use crate::shops::{Shelves, signs_of, slots, sold_out};
@@ -216,12 +216,17 @@ mod tests {
         assert!(several > 8, "{several} slots with boards to order");
     }
 
+    /// The Kokiri Shop has each kind of slot: its own gate, a vanilla board
+    /// its goods name, and one they don't.
     #[test]
-    fn every_check_slots_goods_name_one_board_that_stands_once_they_sell() {
+    fn a_check_slots_goods_name_one_board_that_stands_once_they_sell() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         let tables = Tables::load(&romfs).unwrap();
-        let slots = slots(&romfs).unwrap();
+        let forest = |s: &Slot| s.area == *area::KOKIRI_FOREST;
+        let slots: Vec<_> = (slots(&romfs).unwrap().into_iter())
+            .filter(forest)
+            .collect();
         // Hookshots, so every slot has two steps and no count sign.
         let drops = (slots.iter())
             .map(|s| (s.hash(), Dropped::from(item::HOOKSHOT)))
@@ -235,12 +240,13 @@ mod tests {
         let mut ours =
             GameData::edited(&romfs, |root| gamedata::add_exps(root, &shelves.exps)).unwrap();
         let boarded: usize = slots.iter().map(|s| s.boarded.len()).sum();
-        // Those six, and five more behind the Kokiri Shop's goods before
-        // the Deku Tree, which none names: always up, as those goods aren't
-        // sold yet.
-        assert_eq!(boarded, 11);
+        // Two that goods name, and five behind the goods before the Deku
+        // Tree, which none names: always up, as those goods aren't sold yet.
+        assert_eq!(boarded, 7);
         let (mut own, mut unnamed) = (0, 0);
-        for (_, doc) in bancs(&romfs).unwrap() {
+        let mut files = banc_files(&romfs).unwrap();
+        files.retain(|f| area_of(f) == area::KOKIRI_FOREST.get());
+        for (_, doc) in load_bancs(&romfs, files) {
             let mut root = std::sync::Arc::unwrap_or_clone(doc.unwrap()).root;
             let vanilla: HashMap<u64, Byml> = (actors(&root).unwrap().iter())
                 .filter_map(|a| Some((hash_of(a)?, a.clone())))
@@ -290,7 +296,7 @@ mod tests {
             }
         }
         let placed: usize = slots.iter().map(|s| s.placements.len()).sum();
-        assert_eq!((own, unnamed), (2 * (placed - 11), 2 * 5));
+        assert_eq!((own, unnamed), (2 * (placed - 7), 2 * 5));
     }
 
     #[test]

@@ -823,12 +823,12 @@ mod tests {
     #[test]
     fn a_songs_note_draws_its_glass() {
         let Some(romfs) = dev_dump() else { return };
-        let made: BTreeMap<String, Vec<u8>> = (notes::models(&romfs).unwrap().into_iter())
-            .map(|(name, model)| (model_file(&name, &name), model))
-            .chain(notes::normal_maps(&romfs).unwrap())
-            .collect();
-        let read = |p: &str| made.get(p).cloned().map_or_else(|| romfs.read(p), Ok);
         let song = crate::known::item::MELODY_STORM_SONG;
+        let (path, note) = notes::file(&romfs, song).unwrap();
+        let read = |p: &str| match p == path {
+            true => Ok(note.clone()),
+            false => romfs.read(p),
+        };
         let shown = shown(&romfs, song, &Items::new(&NewGame::default(), &[])).unwrap();
         let files = BASS.build(&read, &shown, 1).unwrap();
         let (lo, hi) = bounds(positions(&files[0].1, &BASS.body(&files[0].1).unwrap()).unwrap());
