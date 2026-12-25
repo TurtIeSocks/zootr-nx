@@ -12,7 +12,7 @@
 mod table;
 
 use anyhow::{Context, Result};
-use ounce_formats::{BymlDoc, vec3};
+use ounce_formats::{BymlDoc, par_map, vec3};
 use ounce_romfs::ActorPack;
 
 use crate::actors;
@@ -35,10 +35,10 @@ const MM: f32 = 1000.0;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Kind {
-    /// Its mesh's vertices.
+    /// Its mesh's vertices, posed by its clip's first frame, every bone,
+    /// where it plays one.
     Mesh = 0,
-    /// Its mesh's vertices, with a shape skinned to more than one bone:
-    /// posed by its clip's first frame, every bone, where it plays one.
+    /// The same, with a shape skinned to more than one bone.
     Skinned = 1,
     /// No readable vertices: its `ActorInfo` box's corners.
     Box = 2,
@@ -102,8 +102,8 @@ impl Shown {
         pose_key(&self.archives, self.role)
     }
 
-    /// Its skinned model as its clip poses it: a gauntlet's own clip
-    /// carries Link's arm down to its origin, another's leaves it up.
+    /// Its model as its clip poses it: a gauntlet's own clip carries Link's
+    /// arm down to its origin, another's leaves it up.
     pub fn posed_key(&self) -> u64 {
         hash(&format!("{}@{:x}", self.model, self.pose_key()))
     }
@@ -511,12 +511,10 @@ fn unit(p: [f32; 3]) -> [f32; 3] {
 /// vertices of their convex hull, which reach as low as the points do in
 /// every sampled direction and within the sampling's spacing between them.
 pub fn extremes(points: &[[f32; 3]], directions: &[[f32; 3]]) -> Vec<[f32; 3]> {
-    let mut at: Vec<usize> = directions
-        .iter()
-        .filter_map(|d| {
-            (0..points.len()).max_by(|&a, &b| dot(*d, points[a]).total_cmp(&dot(*d, points[b])))
-        })
-        .collect();
+    let furthest = par_map(directions, |d| {
+        (0..points.len()).max_by(|&a, &b| dot(*d, points[a]).total_cmp(&dot(*d, points[b])))
+    });
+    let mut at: Vec<usize> = furthest.into_iter().flatten().collect();
     at.sort_unstable();
     at.dedup();
     at.into_iter().map(|i| points[i]).collect()
