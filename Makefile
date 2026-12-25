@@ -245,7 +245,7 @@ ap-bench: ## Time the export, generation, seed open and client pass, in release
 #  nightly.yml         08:00 UTC: the sweep, then the nightly release if green
 #  release-pr.yml      opens the release PR: version bump and changelog
 #  release.yml         on a version tag: apworld, app bundles, CLI, publish
-#  dump-suite.sh       the dump tests a merge owes, or the nightly sweep
+#  dump-suite.sh       every dump test, after a merge or timed in the nightly sweep
 #  dump-build.sh       the dump runner's shared build folder
 #  ap-export.sh        the AP export on the dump runner
 #  main-zootr.sh       builds main's zootr for the PR name guard
