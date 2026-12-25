@@ -8,8 +8,9 @@ via = "walk"
 why = "back past the wall of fire, put out by its eye switch"
 evidence = [
     "game data: Eye Switch A 05 takes hits by the same parts as the Deku Tree's Eye Switch A 02, and adds a time limit",
+    "the maintainer, 2026-12-25: the Boomerang and the Hookshot trip the Cavern's eye switches before the fire relights",
+    "game data: no wire mesh stands on any of the Cavern's three eye switches, and none carries isHitHookShot false, as the four barred eyes of the game do",
 ]
-guess = true
 
 [[link]]
 to = 16

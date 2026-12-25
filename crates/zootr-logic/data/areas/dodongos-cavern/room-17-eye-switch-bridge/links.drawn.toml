@@ -23,5 +23,6 @@ evidence = [
     "Ship: Second Slingshot Room to Bomb Room Upper needs CanHitEyeTargets; Bomb Room Upper to Second Slingshot Room is free, so 13 to 17 stays",
     "game data: Eye Switch A 05 takes hits by the same parts as the Deku Tree's Eye Switch A 02, and adds a time limit",
     "the maintainer, 2026-12-25: an eye switch asks `eye-switch`, what its own table takes, not `far-switch`",
+    "the maintainer, 2026-12-25: the Boomerang and the Hookshot trip the Cavern's eye switches before the fire relights",
+    "game data: no wire mesh stands on any of the Cavern's three eye switches, and none carries isHitHookShot false, as the four barred eyes of the game do",
 ]
-guess = true

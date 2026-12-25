@@ -19,5 +19,6 @@ evidence = [
     "guides (raw/ign/deku-tree.md:183): burn away the webbing to the east with a lit Deku Stick and crawl through the small passage back to the basement",
     "the maintainer, 2026-12-25: floor webs burn, wall webs take explosives too",
     "game data: Obj Candle Stick A 01 15265686945340671400 burns in the room at -68.1, 82.3, 13.2, where a Deku Stick lights",
+    "the maintainer, 2026-12-25: a web stands between the larva room and the crawl hole, and fire or a Deku Stick burns it",
+    "playtest 2026-12-25, a slot, a child: the web stopped Link at x -53.2 until a stick lit at the room's torch burned it, then he crawled through to the basement",
 ]
-guess = true

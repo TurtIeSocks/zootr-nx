@@ -21,8 +21,8 @@ evidence = [
     "game data: Wall Crack 15096846372281126398 at 64.0, 97.2, 3.1",
     "game data: no Bomb Flower grows within 23.5 m of it (the nearest is 50 m off)",
     "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+    "the maintainer, 2026-12-25: a Baby Dodongo's blast opens the wall too, which isn't hard but isn't obvious, so that stays a trick",
 ]
-guess = true
 
 [[link]]
 to = 4
