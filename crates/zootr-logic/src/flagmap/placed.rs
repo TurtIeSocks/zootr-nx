@@ -119,32 +119,30 @@ fn names(
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Ability, Placement};
+    use super::*;
+    use crate::known::{actor, area, map};
 
-    use super::super::{Graph, Link};
-    use crate::known::{actor, flag};
-
-    /// The Spirit Temple's Triforce marks name their events in their packs
-    /// alone: each plays its own, and the flag it sets waits on Zelda's
-    /// Lullaby, the song its flow asks for before it sets it.
+    /// Two of the Deku Tree's scrubs name the talk being hit starts, and an
+    /// actor whose pack names an event plays it wherever it stands.
     #[test]
-    fn a_mark_plays_the_event_its_pack_names_and_its_flag_waits_on_the_song() {
-        let Some(g) = Graph::dev() else {
+    fn a_placement_plays_the_event_its_params_or_its_pack_name() {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mark = Placement::SpiritTempleCompassRoomMark.hash();
-        let id = format!("placement:{} {mark}", actor::OBJ_TRI_FORCE_POINT_A_07.get());
-        let plays = g.around(g.find(&id).unwrap(), None);
-        assert!(
-            plays.edges.iter().any(|l| l.link == Link::Plays),
-            "the mark plays its pack's event"
-        );
-        let chest = g.played_with(flag::SPIRIT_TEMPLE_ROOM15_T_BOX_ON);
-        assert_eq!(chest.get(&mark), Some(&Some(Ability::ZeldasLullaby.word())));
-        let door = g.played_with(flag::SPIRIT_TEMPLE_ROOM29_UNLOCKED);
-        assert_eq!(
-            door.get(&Placement::SpiritTempleBossKeyRoomMark.hash()),
-            Some(&Some(Ability::ZeldasLullaby.word()))
-        );
+        let rows = Flows::of(&romfs, Vec::new()).unwrap();
+        let rel = crate::placed::static_file(area::INSIDE_THE_DEKU_TREE, map::INSIDE_THE_DEKU_TREE);
+        let scrub = actor::ENEMY_SCRUB_DEKU.get();
+        let row = rows.rows().keys().next().unwrap();
+        let packs = HashMap::from([(scrub.to_owned(), row.clone())]);
+        let names = names(&romfs, &rel, &rows, &packs).unwrap();
+        let by = |param: &str| -> Vec<&str> {
+            let own = names.iter().filter(|n| n.0 == scrub && n.3 == param);
+            own.map(|n| n.4.as_str()).collect()
+        };
+        let hit = by(field::DAMAGE_EVENT_NAME.get());
+        assert_eq!(hit.len(), 2, "{hit:?}");
+        assert_ne!(hit[0], hit[1]);
+        let pack = by(field::REPLACE_EVENT_PARAM.get());
+        assert!(pack.len() >= 2 && pack.iter().all(|e| e == row), "{pack:?}");
     }
 }

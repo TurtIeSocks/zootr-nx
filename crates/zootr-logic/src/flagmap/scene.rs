@@ -181,67 +181,31 @@ fn read_back(ainb: &Ainb, n: usize) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Graph, Link, placement_hash};
-    use crate::gates::{self, Atom};
-    use crate::known::{actor, field, module};
+    use super::*;
+    use crate::known::{flow, module};
+    use oot_api::DoorOfTime;
 
+    /// The moat's graph waits for the Door of Time quest's Step04: the gate
+    /// that held the moat checks (#298).
     #[test]
-    fn the_night_module_deletes_each_gold_skulltula_it_places() {
-        let Some(g) = Graph::dev() else {
-            return;
-        };
-        let module = format!(
-            "graph:{}.logic.module",
-            module::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get()
-        );
-        let module = g.find(&module).unwrap();
-        let gold = format!("placement:{} ", actor::ENEMY_SKULLTULA_GOLD.get());
-        let deletes = (g.outs_of(module, Link::Drives))
-            .filter(|e| g.nodes[e.to].id.starts_with(&gold))
-            .filter(|e| e.label.contains(&**field::LOGIC_DELETE))
-            .count();
-        assert!(deletes >= 10, "{deletes} Gold Skulltulas deleted");
-        let places = format!("actor:{}", actor::ENEMY_SKULLTULA_GOLD.get());
-        let places = g.find(&places).unwrap();
-        assert!(!g.trace(module, places).paths.is_empty());
-    }
-
-    /// Every flag, enum, BoolExp and actor a chest's gate reads reaches the
-    /// chest through the graph.
-    #[test]
-    fn every_chest_gate_is_a_path() {
+    fn a_graph_reads_the_quest_step_it_checks_and_showing_its_progress_reads_none() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let g = Graph::dev().unwrap();
-        let ids: std::collections::HashMap<u64, usize> = (0..g.nodes.len())
-            .filter_map(|i| {
-                let id = g.nodes[i].id.strip_prefix("placement:")?;
-                Some((placement_hash(id)?, i))
-            })
-            .collect();
-        let mut missing = Vec::new();
-        for gate in gates::trace(&romfs).unwrap() {
-            let chest = ids[&gate.hash];
-            for atom in gate.expr.atoms() {
-                let from = match atom {
-                    Atom::Flag(name)
-                    | Atom::Exp(name)
-                    | Atom::Enum { name, .. }
-                    | Atom::After { name, .. } => g.find(&format!("state:{name}")).ok(),
-                    Atom::Actor { hash: Some(h), .. } => ids.get(h).copied(),
-                    _ => continue,
-                };
-                if from.is_none_or(|f| g.trace(f, chest).paths.is_empty()) {
-                    missing.push(format!("{atom:?} -> {}", gate.hash));
-                }
-            }
-        }
+        let file = crate::graphs::logic(module::HYRULE_FIELD_CHILD_PREFAB_32F7);
+        let ainb = Ainb::parse(&romfs.read(&file).unwrap()).unwrap();
+        let mut g = Graph::default();
+        let moat = g.node(Kind::Graph, "FakeMoat", || None);
+        let gd = GameData::load(&romfs).unwrap();
+        own(&mut g, moat, &file, &ainb, &gd, str::to_owned);
+        let step = g.state(&gd, &quests::state(flow::DOOR_OF_TIME.get()));
+        let readers = g.readers(step);
+        let labels: Vec<&str> = readers.edges.iter().map(|l| l.label).collect();
+        let step04 = format!("IsAfter|IsEqual {}", DoorOfTime::Step04.name());
+        assert!(labels.iter().any(|l| l.ends_with(&step04)), "{labels:?}");
         assert!(
-            missing.is_empty(),
-            "{} not paths: {:?}",
-            missing.len(),
-            &missing[..missing.len().min(10)]
+            !labels.iter().any(|l| l.contains("ProgressUI")),
+            "{labels:?}"
         );
     }
 }

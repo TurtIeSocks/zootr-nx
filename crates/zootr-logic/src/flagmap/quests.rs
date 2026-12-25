@@ -252,9 +252,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let g = super::Graph::dev().unwrap();
-        let starts = crate::steps::starts(&romfs).unwrap();
         let door = flow::DOOR_OF_TIME.get();
+        let g = super::Graph::of_flows(&[door]).unwrap();
+        let starts = crate::steps::starts(&romfs).unwrap();
         let quests = g.quests(&starts, Some(door)).0;
         let [quest] = &quests[..] else {
             panic!("{} quests", quests.len())

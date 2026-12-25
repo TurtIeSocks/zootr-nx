@@ -6,6 +6,7 @@ mod benches;
 mod cards;
 mod clears;
 mod copies;
+mod flags;
 mod gates;
 mod keys;
 mod ledger;
