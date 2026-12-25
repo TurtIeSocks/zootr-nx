@@ -35,7 +35,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlMap, Fields};
-use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{Edit, component_edited, path_of, rewrite_with};
 use crate::known::{ActorName, ItemName, Name, actor, field, item};
@@ -270,7 +270,7 @@ impl Own {
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let mut graphs = Vec::new();
     for link in &LINKS {
-        let pack = ActorPack::from_bytes(link.who, builder.read(&pack_file(link.who))?)?;
+        let pack = builder.pack(link.who)?;
         let lender = ActorPack::load(romfs, link.from)?;
         let own = Own::read(|f| builder.read(f), &pack)?;
         rewrite_with(builder, &pack, borrowed(link, &pack, &lender)?)?;
@@ -291,7 +291,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// only one of the two runs.
 pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let link = &CHILD;
-    let pack = ActorPack::from_bytes(link.who, builder.read(&pack_file(link.who))?)?;
+    let pack = builder.pack(link.who)?;
     let own = Own::read(|f| builder.read(f), &pack)?;
     let param = pack.param()?;
     let effects = crate::ice_traps::adult_effects(&pack, &param)?;
@@ -710,13 +710,13 @@ mod tests {
         let dir = scratch::dir(&format!("zootr-ageless-items-{test}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         edit(&mut builder);
-        let child = builder.read(&pack_file(CHILD.who)).unwrap();
+        let child = builder.pack(CHILD.who).unwrap();
         drop(builder);
         let _ = std::fs::remove_dir_all(dir.with_file_name(format!(
             ".{}.part",
             dir.file_name().unwrap().to_string_lossy()
         )));
-        ActorPack::from_bytes(CHILD.who, child).unwrap()
+        child
     }
 
     #[test]
@@ -782,7 +782,7 @@ mod tests {
         let mut writer = pack.writer();
         writer.add_file(moved.clone(), animations.to_binary());
         writer.add_file(actor, param.to_binary());
-        put(&pack_file(who), &writer.to_binary());
+        put(&ounce_romfs::pack_file(who), &writer.to_binary());
 
         let clips = crate::ageless::toggles::TOGGLES
             .iter()
@@ -795,7 +795,7 @@ mod tests {
             .unwrap();
         let laid = crate::overlay::write(&romfs, &mut builder, &[overlay]).unwrap();
         on.lend(&romfs, &mut builder).unwrap();
-        let child = ActorPack::from_bytes(who, builder.read(&pack_file(who)).unwrap()).unwrap();
+        let child = builder.pack(who).unwrap();
         assert_eq!(path_of(&child, field::ANIMATION_REF).unwrap(), moved);
         let names: Vec<String> = (array(
             &file(&child, field::ANIMATION_REF),

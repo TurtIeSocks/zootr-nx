@@ -99,7 +99,7 @@ const FROZEN_FRAMES: i32 = 180;
 /// the mod has it so far, which items for both ages may have written.
 pub fn thaw(builder: &mut ModBuilder) -> Result<()> {
     for who in [CHILD, ADULT] {
-        let pack = ActorPack::from_bytes(who, builder.read(&pack_file(who))?)?;
+        let pack = builder.pack(who)?;
         rewrite(builder, &pack, thawed(&pack)?)?;
     }
     Ok(())

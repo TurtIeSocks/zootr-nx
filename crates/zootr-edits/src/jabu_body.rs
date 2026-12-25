@@ -7,7 +7,7 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::{Byml, BymlDoc};
-use ounce_romfs::{ActorPack, ModBuilder, pack_file};
+use ounce_romfs::{ActorPack, ModBuilder};
 
 use crate::actors::{self, resolved};
 use crate::known::actor;
@@ -42,7 +42,7 @@ pub fn write(builder: &mut ModBuilder, mode: AdultJabu) -> Result<()> {
 /// path, and how each of the others moves.
 fn bodies(builder: &ModBuilder) -> Result<(ActorPack, Vec<String>, Vec<Byml>)> {
     let name = actor::NPC_JABU_JABU.get();
-    let pack = ActorPack::from_bytes(name, builder.read(&pack_file(name))?)?;
+    let pack = builder.pack(name)?;
     let (mut still, mut motions) = (Vec::new(), Vec::new());
     for path in pack.files().into_iter().filter(|f| f.starts_with(BODIES)) {
         match resolved(&pack, &path)?.get(MOTION) {

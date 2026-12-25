@@ -8,7 +8,7 @@ use ounce_formats::{Restbl, par_map};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::mod_dir::{stage, swap_in};
-use crate::{Romfs, pack_file};
+use crate::{ActorPack, Romfs, pack_file};
 
 /// How much a mod holds uncompressed before compressing it: enough files
 /// to keep every core busy, few enough to keep memory down.
@@ -98,6 +98,14 @@ impl<'a> ModBuilder<'a> {
             true => Held::Written(self.staging.join("romfs").join(rel)),
             false => Held::Game,
         }
+    }
+
+    /// Actor `name`'s pack as this mod has it so far, [`ActorPack::load`]
+    /// being the game's. A pack built from another starts from this one, or
+    /// it carries files the mod changed as they were, and the game keeps
+    /// whichever copy of a file loads first.
+    pub fn pack(&self, name: &str) -> Result<ActorPack> {
+        ActorPack::from_bytes(name, self.read(&pack_file(name))?)
     }
 
     /// The romfs this builds over.
