@@ -48,7 +48,9 @@ pub fn ending(flow: &Flowchart) -> Option<u16> {
 /// Step over event `e`, an action or a call: whatever led to it goes on to
 /// what follows it. A case it ended goes to [`ending`].
 pub fn step_over(flow: &mut Flowchart, e: u16) -> Result<()> {
-    let next = next_of(&flow.events[e as usize].kind)
+    let event = (flow.events.get(e as usize))
+        .with_context(|| format!("{} has {} events, and no {e}", flow.name, flow.events.len()))?;
+    let next = next_of(&event.kind)
         .with_context(|| format!("event {e} of {} is neither an action nor a call", flow.name))?;
     for link in flow.links_to(e) {
         let to = match (link, next) {
@@ -204,6 +206,13 @@ mod tests {
         );
         let single = rel(actor::NPC_KAEPORA_LAKE_HYLIA);
         assert_eq!(copies(&romfs, &single), [single]);
+    }
+
+    #[test]
+    fn stepping_over_an_event_there_isnt_is_an_error() {
+        let mut flow = Flowchart::empty("FakeHill");
+        let err = step_over(&mut flow, 3).unwrap_err().to_string();
+        assert_eq!(err, "FakeHill has 0 events, and no 3");
     }
 
     #[test]
