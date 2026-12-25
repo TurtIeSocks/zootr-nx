@@ -12,7 +12,7 @@
 mod table;
 
 use anyhow::{Context, Result};
-use ounce_formats::{BymlDoc, vec3};
+use ounce_formats::{BymlDoc, par_map, vec3};
 use ounce_romfs::ActorPack;
 
 use crate::actors;
@@ -511,12 +511,10 @@ fn unit(p: [f32; 3]) -> [f32; 3] {
 /// vertices of their convex hull, which reach as low as the points do in
 /// every sampled direction and within the sampling's spacing between them.
 pub fn extremes(points: &[[f32; 3]], directions: &[[f32; 3]]) -> Vec<[f32; 3]> {
-    let mut at: Vec<usize> = directions
-        .iter()
-        .filter_map(|d| {
-            (0..points.len()).max_by(|&a, &b| dot(*d, points[a]).total_cmp(&dot(*d, points[b])))
-        })
-        .collect();
+    let furthest = par_map(directions, |d| {
+        (0..points.len()).max_by(|&a, &b| dot(*d, points[a]).total_cmp(&dot(*d, points[b])))
+    });
+    let mut at: Vec<usize> = furthest.into_iter().flatten().collect();
     at.sort_unstable();
     at.dedup();
     at.into_iter().map(|i| points[i]).collect()
