@@ -12,6 +12,7 @@ use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, 
 use crate::actors::Tables;
 use crate::ammo;
 use crate::checks::{self, Dropped, GYAML, ItemCheck};
+use crate::holders::links::Links;
 use crate::known::{ItemName, actor, item};
 use crate::made::Items;
 use crate::marks;
@@ -71,15 +72,17 @@ fn key(field: &'static str, holder: &str) -> &'static str {
 /// time. Ammo still steps when a holder keeps its own drop, a boulder's
 /// item always lies in its seat, and a silver rupee's spot always gets a
 /// stand-in: the rupee placed there gives nothing of its own, even when
-/// its puzzle's copy (its check's own item) lands back on it.
+/// its puzzle's copy (its check's own item) lands back on it. A boulder's
+/// copy lies in its check's own seat, so it's left out.
 pub fn moved<'a>(
     checks: &'a [ItemCheck],
     drops: &'a HashMap<u64, Dropped>,
     progressive: crate::progressive::Lines,
+    links: &Links,
 ) -> Vec<Moved<'a>> {
     let holders: BTreeSet<_> = checks
         .iter()
-        .filter(|c| !seats::holds(c) || super::variants::canonical(c.hash) == c.hash)
+        .filter(|c| !seats::holds(c) || links.main(c.hash) == c.hash)
         .filter_map(|c| {
             Some((
                 c.hash,
@@ -146,16 +149,17 @@ pub fn moved<'a>(
     out
 }
 
-/// Each stand-in built for one holder, by the holder whose gates its
-/// take feeds (`taken`).
+/// Each stand-in built for one holder, by the check whose gates its take
+/// feeds (`taken`).
 pub fn stand_ins(
     checks: &[ItemCheck],
     drops: &HashMap<u64, Dropped>,
     progressive: crate::progressive::Lines,
+    links: &Links,
 ) -> Vec<(u64, String)> {
-    let moved = moved(checks, drops, progressive).into_iter();
+    let moved = moved(checks, drops, progressive, links).into_iter();
     let built = moved.filter(Moved::built);
-    built.map(|m| (m.of, m.actor)).collect()
+    built.map(|m| (links.main(m.of), m.actor)).collect()
 }
 
 /// The actor `m` drops as it expires: its holder's next step, when `m` is
@@ -179,10 +183,11 @@ pub fn write(
     checks: &[ItemCheck],
     drops: &HashMap<u64, Dropped>,
     items: &Items,
+    links: &Links,
 ) -> Result<Vec<String>> {
     let lines = crate::progressive::Lines::of(items);
     let mut fields = Vec::new();
-    let moved = moved(checks, drops, lines);
+    let moved = moved(checks, drops, lines, links);
     let nexts: Vec<_> = moved.iter().map(|m| next_step(&moved, m)).collect();
     let pot = (nexts.iter().any(Option::is_some))
         .then(|| ActorPack::load(romfs, actor::OBJ_POT_A_01.get()))
@@ -282,8 +287,9 @@ pub fn lifter_drops(
     checks: &[ItemCheck],
     drops: &HashMap<u64, Dropped>,
     lines: crate::progressive::Lines,
+    links: &Links,
 ) -> marks::Dealt {
-    let moved = moved(checks, drops, lines);
+    let moved = moved(checks, drops, lines, links);
     let moved = (moved.iter()).map(|m| (m.key(), m.holder, m.actor.clone()));
     let kept =
         kept(checks, drops, lines).map(|c| (key(DROP, placed(c)), placed(c), c.item.to_string()));
@@ -349,6 +355,7 @@ mod tests {
             &checks,
             &drops,
             &Items::new(&NewGame::rings(), &[]),
+            Links::apart(),
         )
         .unwrap();
         builder.finish().unwrap();
@@ -426,6 +433,7 @@ mod tests {
             &checks,
             &none,
             &Items::new(&NewGame::rings(), &[]),
+            Links::apart(),
         );
         let fields = fields.unwrap();
         let stick = format!("{river}.{DROP}={}", item::OBJ_DEKU_STICK.get());
@@ -454,6 +462,7 @@ mod tests {
             &checks,
             &drops,
             &Items::new(&NewGame::rings(), &[]),
+            Links::apart(),
         )
         .unwrap();
         // Its table's fairy heals and is gone, so even one keeping its
@@ -489,6 +498,7 @@ mod tests {
             &checks,
             &none,
             &Items::new(&NewGame::rings(), &[]),
+            Links::apart(),
         );
         let heart = format!("{shrub}.{DROP}={}", item::OBJ_HEART.get());
         assert!(fields.unwrap().contains(&heart));
@@ -517,6 +527,7 @@ mod tests {
                     &checks,
                     drops,
                     &Items::new(&NewGame::rings(), &[]),
+                    Links::apart(),
                 )
                 .unwrap()
             };
@@ -548,7 +559,12 @@ mod tests {
         let checks = SILVER.checks(&romfs).unwrap();
         let spot = &checks[0];
         let drops = HashMap::new();
-        let moved = moved(&checks, &drops, crate::progressive::Lines::default());
+        let moved = moved(
+            &checks,
+            &drops,
+            crate::progressive::Lines::default(),
+            Links::apart(),
+        );
         let m = moved
             .iter()
             .find(|m| m.of == spot.hash)
@@ -569,7 +585,12 @@ mod tests {
         let (rock, lies) = (checks[0].hash, checks.last().unwrap().hash);
         let bag = || Dropped::from(item::BOMB_BAG_SMALL);
         let drops = HashMap::from([(rock, bag()), (lies, bag())]);
-        let moved = moved(&checks, &drops, crate::progressive::Lines::widest(true));
+        let moved = moved(
+            &checks,
+            &drops,
+            crate::progressive::Lines::widest(true),
+            Links::apart(),
+        );
         let of = |hash| moved.iter().filter(move |m| m.of == hash);
         let next = |m| next_step(&moved, m);
         let rock: Vec<_> = of(rock).collect();
@@ -601,10 +622,11 @@ mod tests {
             &checks,
             &drops,
             &Items::new(&new_game, &[]),
+            Links::apart(),
         )
         .unwrap();
         let lines = crate::progressive::Lines::of(&new_game);
-        let moved = moved(&checks, &drops, lines);
+        let moved = moved(&checks, &drops, lines, Links::apart());
         let steps: Vec<_> = moved.iter().filter(|m| m.of == rock).collect();
         let entry = |m: &Moved| {
             let path = crate::actors::actor_path(&m.actor);
@@ -642,6 +664,7 @@ mod tests {
             &checks,
             &drops,
             &Items::new(&NewGame::rings(), &[]),
+            Links::apart(),
         )
         .unwrap();
         let prefix = format!("{green}.{GYAML}=");
@@ -686,10 +709,11 @@ mod tests {
             &checks,
             &drops,
             &Items::new(&new_game, &[]),
+            Links::apart(),
         )
         .unwrap();
         let lines = crate::progressive::Lines::of(&new_game);
-        let seat = (moved(&checks, &drops, lines).into_iter())
+        let seat = (moved(&checks, &drops, lines, Links::apart()).into_iter())
             .find(|m| m.of == boulder)
             .unwrap()
             .hash;
@@ -731,6 +755,7 @@ mod tests {
             &checks,
             &drops,
             &Items::new(&NewGame::rings(), &[]),
+            Links::apart(),
         )
         .unwrap();
         tables.write(&mut builder).unwrap();

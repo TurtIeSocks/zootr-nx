@@ -26,6 +26,7 @@ pub(super) struct Parts<'a> {
     /// Every placement copied from a holder's, by the one it copies: each
     /// step's, then each boulder's seat.
     pub(super) copies: Vec<(u64, u64)>,
+    /// Each stand-in built for one holder, by its check.
     pub(super) stand_ins: Vec<(u64, String)>,
     /// Every dealt check, a kept item's too: its map's alternative needs it.
     pub(super) dealt: HashSet<u64>,
@@ -75,22 +76,27 @@ impl<'a> Parts<'a> {
         gd: &GameData,
     ) -> Result<Self> {
         let items = &new_game.items();
-        let pieces = &reads.pieces;
-        let picked = picked::holders(pieces, drops);
+        let (pieces, links) = (&reads.pieces, reads.links);
+        let lines = Lines::of(new_game);
+        let picked = picked::holders(pieces, drops, links);
         let gates = module_gates(romfs, gd, pieces, &picked)?;
-        let steps =
-            pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
-        let seats = pickups::seats::Seats::new(pieces, drops, Lines::of(new_game));
+        let steps = pickups::steps::Steps::new(pieces, drops, lines, &picked, gd, &gates, links)?;
+        let seats = pickups::seats::Seats::new(pieces, drops, lines, links);
         let fish = fish::Display::new(romfs, &reads.fish, drops, items)?;
         let fairies = crate::fairies::display(romfs, &reads.fairies, drops, items)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
-        let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
+        let stand_ins = pickups::stand_ins(pieces, drops, lines, links);
         let dealt: HashSet<u64> = (crate::holders::roster::dealt(romfs, new_game)?.iter())
             .map(|c| c.hash)
             .collect();
         // A Vanilla+ game loses them with the map, as the game does.
         let twins = match new_game.randomized {
-            true => twins::find(romfs, |h| dealt.contains(&h), gamedata::chest_flags(gd)?)?,
+            true => twins::find(
+                romfs,
+                |h| dealt.contains(&links.folded(h)),
+                |h| links.folded(h),
+                gamedata::chest_flags(gd)?,
+            )?,
             false => Vec::new(),
         };
         let mut gone = scrubs::gone(drops, new_game.scrubs);
@@ -132,10 +138,10 @@ impl<'a> Parts<'a> {
         let mut bools = vec![checks::NEVER.to_string()];
         bools.extend(cows::flags(&self.reads.cows));
         bools.extend(fish::flags(&self.reads.fish));
-        bools.extend(self.reads.signs.iter().map(crate::signs::Sign::flag));
+        bools.extend(crate::signs::flags(&self.reads.signs));
         bools.extend(crate::fairies::flags(&self.reads.fairies));
         bools.extend(picked::flags(&self.picked));
-        bools.extend(picked::known_flags(&self.reads.pieces));
+        bools.extend(picked::known_flags(&self.reads.pieces, self.reads.links));
         if new_game.shop_slots.is_some() {
             bools.extend(shops::sold::flags(slots, shops::Counts::of(new_game)));
             bools.extend(shelves.bools.iter().cloned());
@@ -402,11 +408,23 @@ impl<'a> Parts<'a> {
         let items = &new_game.items();
         let pieces = &self.reads.pieces;
         fields.extend(pickups::write(
-            romfs, builder, tables, pieces, drops, items,
+            romfs,
+            builder,
+            tables,
+            pieces,
+            drops,
+            items,
+            self.reads.links,
         )?);
         if new_game.fortress_keys.moved() {
             let lines = Lines::of(new_game);
-            fields.extend(carpenters::keys::fields(romfs, pieces, drops, lines)?);
+            fields.extend(carpenters::keys::fields(
+                romfs,
+                pieces,
+                drops,
+                lines,
+                self.reads.links,
+            )?);
         }
         pickups::shared::write(romfs, builder, self.steps.need)?;
         held::write(romfs, builder, tables)?;
@@ -464,7 +482,12 @@ impl<'a> Parts<'a> {
         crate::silver_items::write(romfs, builder, tables, new_game.silver_rupees)?;
         // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
-        let lifted = pickups::lifter_drops(&self.reads.pieces, drops, Lines::of(new_game));
+        let lifted = pickups::lifter_drops(
+            &self.reads.pieces,
+            drops,
+            Lines::of(new_game),
+            self.reads.links,
+        );
         crate::marks::write(romfs, builder, tables, &mut tags, &lifted)?;
         // After the marks: a bush's marked copy takes its edit too.
         if new_game.on.has(Setting::Bushes) {
@@ -518,7 +541,7 @@ mod tests {
         let drops: HashMap<u64, Dropped> = (pieces.iter())
             .map(|c| (c.hash, Dropped::from(arrows)))
             .collect();
-        let picked = picked::holders(&pieces, &drops);
+        let picked = picked::holders(&pieces, &drops, Links::apart());
         let gates = module_gates(&romfs, &gd, &pieces, &picked).unwrap();
         assert!(
             gates.contains_key(&heart),

@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, murmur3};
 use zootr_hook::Spot;
 
-use super::{After, Holder, LYING, flag, held, known_flag};
+use super::{After, Holder, LYING, flag, known_flag};
 use crate::checks::{self, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
 use crate::known::MapName;
 
@@ -41,12 +41,16 @@ pub fn spots(
         let Some(placed) = hash_of(actor) else {
             continue;
         };
-        let Some(Holder {
-            hash, after, far, ..
-        }) = holder(placed)
-        else {
+        let Some(&h) = holder(placed) else {
             continue;
         };
+        let Holder {
+            hash,
+            check,
+            after,
+            far,
+            ..
+        } = h;
         if *after == After::Seated && placed == *hash {
             continue;
         }
@@ -55,25 +59,19 @@ pub fn spots(
         let at =
             vec3(actor, TRANSLATE).with_context(|| format!("holder {placed} stands nowhere"))?;
         out.push(Spot {
-            flag: murmur3(flag(*hash)),
+            flag: murmur3(flag(*check)),
             name: Spot::name_hash(drop.as_bytes()),
             at: at.map(|v| v.round() as i16),
             placed,
-            twin: match after {
-                After::Twin(twin) => *twin,
-                _ => 0,
-            },
-            held: match after {
-                After::Twin(_) => murmur3(held(*hash)),
-                _ => 0,
-            },
+            twin: h.twin().unwrap_or(0),
+            held: h.twin().map_or(0, |_| murmur3(h.held())),
             far: *far,
             follows: false,
             // Known-able: a breakable's break (Twin, Gone) or a pickup
             // lying in the open's reach (Taken). A boulder's seat,
             // Ruto's letter and a Skulltula are not.
             known: match after {
-                After::Twin(_) | After::Gone | After::Taken(_) => murmur3(known_flag(*hash)),
+                After::Twin(_) | After::Gone | After::Taken(_) => murmur3(known_flag(*check)),
                 After::Seated | After::Deleted | After::Killed(_) => 0,
             },
             map: match after {
@@ -187,13 +185,14 @@ mod tests {
     use super::*;
     use crate::checks::DROP_ACTOR;
     use crate::game::dev_dump;
+    use crate::holders::links::Links;
     use crate::pickups::{FLYING_POTS, LOOSE_KEYS, POTS, ROCKS};
 
     #[test]
     fn a_holder_lists_its_flag_its_shuffled_drop_and_where_it_stands() {
         let Some(_) = dev_dump() else { return };
         let (romfs, pieces) = pool();
-        let holders = holders(&pieces, &moved(&pieces));
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
         let rock = pieces.iter().find(|c| ROCKS.holds(c)).unwrap();
         let mut doc = checks::load_banc(&romfs, &rock.file).unwrap();
         let field = format!(
@@ -238,7 +237,7 @@ mod tests {
     fn a_flying_pot_reaches_further_than_a_pot_beside_it() {
         let Some(_) = dev_dump() else { return };
         let (romfs, pieces) = pool();
-        let holders = holders(&pieces, &moved(&pieces));
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
         let flying = pieces.iter().find(|c| FLYING_POTS.holds(c)).unwrap();
         let mut doc = checks::load_banc(&romfs, &flying.file).unwrap();
         place(&mut doc.root, &holders).unwrap();
@@ -400,7 +399,7 @@ mod tests {
         // own spot carries the walk: the walk-up table lists none.
         let stepped = |c: &ItemCheck| (c.hash, checks::Dropped::from(crate::known::item::HOOKSHOT));
         let drops: HashMap<u64, checks::Dropped> = pieces.iter().map(stepped).collect();
-        let holders = holders(&pieces, &drops);
+        let holders = holders(&pieces, &drops, Links::apart());
         assert!(
             walkups(&MapName::of("FakeHill_Child"), &doc.root, &holders, &pieces)
                 .unwrap()

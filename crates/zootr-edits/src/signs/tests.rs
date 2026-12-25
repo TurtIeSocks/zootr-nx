@@ -118,6 +118,7 @@ fn a_dealt_sign_reads_by_its_own_row_and_its_twin_by_the_vanilla() {
         actor: actor::OBJ_KOKIRI_SIGNBOARD_A_01.get().into(),
         file: "Banc/Fake/FakeForest_Child_Dynamic.bcett.byml.zs".into(),
         hash: 7,
+        check: 7,
         room: None,
         row: "FakeSignRead".into(),
     };

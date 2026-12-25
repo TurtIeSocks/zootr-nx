@@ -7,12 +7,14 @@ use super::{
 };
 
 /// Every shuffle on: each toggle the Shuffles panel shows, each choice
-/// that deals checks at its widest, and every shop slot on sale.
+/// that deals checks at its widest, and every shop slot on sale. The one
+/// that merges checks stays off, as it deals none and takes some away.
 pub fn every_shuffle() -> Settings {
     let mut out: Settings = (super::schema().iter())
         .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
         .map(|d| (d.id, true.into()))
         .collect();
+    out.set(Setting::MergeAges, false);
     out.set(Setting::Keys, DungeonKeys::Singles);
     out.set(Setting::BossKeys, BossKeys::Shuffled);
     out.set(Setting::FortressKeys, FortressKeys::Singles);

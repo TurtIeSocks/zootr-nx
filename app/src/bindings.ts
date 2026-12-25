@@ -3679,6 +3679,11 @@ export type Spot = {
 	 */
 	excluded?: boolean,
 	/**
+	 *  Both ages have a copy of it, one check with Merge Child and Adult
+	 *  Checks on: either's take ticks it, by a Bool of the seed's own.
+	 */
+	shared?: boolean,
+	/**
 	 *  The Bools its stand-ins set once taken, which tick it without the
 	 *  hook (`pickups::taken`).
 	 */

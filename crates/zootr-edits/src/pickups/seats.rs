@@ -18,6 +18,7 @@ use ounce_formats::Byml;
 
 use super::moved;
 use crate::checks::{self, DYNAMIC, Dropped, ItemCheck, copy_hash, hash_of, rehash};
+use crate::holders::links::Links;
 pub use crate::holders::pickups::seats::*;
 use crate::known::field;
 
@@ -52,16 +53,15 @@ impl Seats {
         checks: &[ItemCheck],
         drops: &HashMap<u64, Dropped>,
         progressive: crate::progressive::Lines,
+        links: &Links,
     ) -> Self {
         let mut seats = Self::default();
         let boulders: Vec<ItemCheck> = checks.iter().filter(|c| holds(c)).cloned().collect();
-        for m in moved(&boulders, drops, progressive) {
-            seats.pairs.push((m.of, m.hash));
+        for m in moved(&boulders, drops, progressive, links) {
             // Both ages use the same seat and the same stand-in, so a
             // native pickup remembers collection across eras as well.
-            if let Some(alternate) = super::variants::alternate_of(m.of) {
-                seats.pairs.push((alternate, m.hash));
-            }
+            let boulders = std::iter::once(&m.of).chain(links.copies(m.of));
+            seats.pairs.extend(boulders.map(|&of| (of, m.hash)));
             // A built stand-in keeps a key that never resets, so it's gone
             // once taken. Gated too, it went mid-get: the Mirror Shield's
             // get holds it while its take sets the gate, and the get hung.

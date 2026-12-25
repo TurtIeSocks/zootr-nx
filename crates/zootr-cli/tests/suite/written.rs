@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use oot_api::Check;
-use ounce_formats::{Byml, BymlDoc, Flowchart};
+use ounce_formats::{Byml, BymlDoc, Fields, Flowchart};
 use ounce_romfs::{ActorPack, Romfs, pack_file};
 use zootr_content::ageless::toggles::TOGGLES;
 use zootr_content::map_copies;
@@ -17,9 +17,10 @@ use zootr_cosmetics::{audio, colors};
 use zootr_edits::start_edits;
 use zootr_game::game::{Release, dev_dump_of};
 use zootr_game::gamedata::{self, GameData};
-use zootr_game::known::{FlowName, item, ours};
+use zootr_game::known::{FlowName, field, item, ours};
 use zootr_game::progress::{Run, Step, StepEvent};
 use zootr_game::{checks, flows};
+use zootr_hook::Spot;
 use zootr_ids::settings::{
     AdultJabu, Bombchus, BossEntrances, Bridge, DropPick, DungeonEntrances, DungeonKeys,
     GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, MapsCompasses, NewGame,
@@ -129,6 +130,24 @@ impl Mod {
 
     pub fn game_data(&self) -> GameData {
         GameData::parse(&self.read(gamedata::PATH)).unwrap()
+    }
+
+    /// The spots the hook reads from this mod's GameData, until the first
+    /// one it doesn't find.
+    pub fn spots(&self) -> Vec<Spot> {
+        let gd = self.game_data();
+        let word = |spot, word| {
+            let entry = gd.entry(Spot::key(spot, word).id())?;
+            entry.look(field::DEFAULT_VALUE)?.as_u64().ok()
+        };
+        let spot = |i| {
+            let mut words = [0; Spot::WORDS as usize];
+            for (at, into) in (0..).zip(&mut words) {
+                *into = word(i, at)?;
+            }
+            Some(Spot::from_words(words))
+        };
+        (0..).map_while(spot).collect()
     }
 }
 
@@ -258,6 +277,17 @@ pub fn every_anew(name: &str) -> Option<Mod> {
 pub fn every() -> Option<&'static Mod> {
     static MOD: Shared<Mod> = Shared::new();
     MOD.get(|| every_anew("suite-every"))
+}
+
+/// Every shuffle on, a spot both ages have a copy of being one check.
+pub fn merged() -> Option<&'static Mod> {
+    static MOD: Shared<Mod> = Shared::new();
+    MOD.get(|| {
+        let mut settings = every_shuffle();
+        settings.set(Setting::MergeAges, true);
+        settings.set(Setting::ProgressiveItems, true);
+        Mod::write("suite-merged", settings, Extras::default())
+    })
 }
 
 /// How many of [`ways`]' stones tell of a way, and how many of a barren area.

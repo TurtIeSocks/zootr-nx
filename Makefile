@@ -165,7 +165,7 @@ rooms: ## Build with a warning saying how full each hook room is
 
 ##@ Generate (checked-in files, rewritten from code or the dump)
 
-.PHONY: bindings schema api-lock always benchmark-file bypass-file mcp-tools derive derive-dungeons derive-all derive-kinds ap-export ap-compat changelog version
+.PHONY: bindings schema api-lock always shared-spots benchmark-file bypass-file mcp-tools derive derive-dungeons derive-all derive-kinds ap-export ap-compat changelog version
 # The test rewrites a stale file and fails, so a second run confirms it.
 bindings: ## Rewrite app/src/bindings.ts from the Tauri commands
 	cargo test -q -p zootr-app --lib -- bindings_are_current || cargo test -q -p zootr-app --lib -- bindings_are_current
@@ -178,6 +178,9 @@ api-lock: ## Rewrite the locks a machine with no dump builds from (oot-api.lock,
 
 always: ## Rewrite logic's always list (bare::always)
 	ZOOTR_ALWAYS=update cargo test -p zootr-cli --test suite -- the_always_list_is_fresh
+
+shared-spots: ## Rewrite the spots both ages have a copy of (holders::links)
+	ZOOTR_SHARED_SPOTS=update cargo test -p zootr-cli --test suite -- the_shared_spots_list_is_fresh
 
 benchmark-file: ## Rewrite the derive benchmark's matches (audits::benchmark)
 	ZOOTR_BENCHMARK=update cargo test -p zootr-devtools --lib -- audits::benchmark

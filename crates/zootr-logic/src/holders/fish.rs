@@ -27,8 +27,10 @@ pub struct Fish {
     pub actor: String,
     /// The Banc file, like `Banc/<area>/<map>_Child_Static.bcett.byml.zs`.
     pub file: String,
-    /// Its placement's hash, which is the check's.
+    /// Its placement's hash.
     pub hash: u64,
+    /// The check it counts as, whose Bools it sets (`links`).
+    pub check: u64,
     pub pos: [f32; 3],
 }
 
@@ -42,12 +44,12 @@ impl Fish {
 
     /// The Bool the hook sets once Link lands it.
     pub fn landed(&self) -> String {
-        landed(self.hash)
+        landed(self.check)
     }
 
     /// The Bool set once it gives its item.
     pub fn got(&self) -> String {
-        got(self.hash)
+        got(self.check)
     }
 
     /// Where the hook finds it: its placement, its `Landed` Bool to set.
@@ -91,10 +93,12 @@ fn read(romfs: &Romfs) -> Result<Vec<Fish>> {
             else {
                 continue;
             };
+            let hash = hash_of(a).context("a fish without a hash")?;
             fish.push(Fish {
                 actor: actor.to_owned(),
                 file: file.clone(),
-                hash: hash_of(a).context("a fish without a hash")?,
+                hash,
+                check: hash,
                 pos: vec3(a, TRANSLATE).unwrap_or_default(),
             });
         }
@@ -126,9 +130,14 @@ pub fn checks(fish: &[Fish]) -> Vec<ItemCheck> {
         .collect()
 }
 
-/// The Bools the fish add, two each.
+/// One of `fish` for each check they count as: its main.
+pub fn mains(fish: &[Fish]) -> impl DoubleEndedIterator<Item = &Fish> {
+    fish.iter().filter(|f| f.check == f.hash)
+}
+
+/// The Bools the fish add, two a check.
 pub fn flags(fish: &[Fish]) -> Vec<String> {
-    fish.iter().flat_map(|f| [f.landed(), f.got()]).collect()
+    mains(fish).flat_map(|f| [f.landed(), f.got()]).collect()
 }
 
 /// The Bool set once the fish at check `hash`, held by `holder`, gives its
@@ -158,6 +167,7 @@ mod tests {
             actor: actor.get().to_owned(),
             file: file.into(),
             hash,
+            check: hash,
             pos: [1.4, -2.6, 3.5],
         }
     }

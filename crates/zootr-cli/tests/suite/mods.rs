@@ -15,9 +15,9 @@ use zootr_game::events::Flows;
 use zootr_game::known::{MapName, actor, area, field, flow, map, scene};
 use zootr_game::placed::dynamic_file;
 use zootr_game::{actors, checks, flows, world};
-use zootr_hook::Spot;
 use zootr_ids::keys;
 use zootr_logic::check_names;
+use zootr_logic::holders::links::Links;
 use zootr_logic::holders::pickups::scrub_drops;
 use zootr_logic::holders::{cows, fairies, fish, gifts, pickups, roster, scrubs};
 
@@ -110,26 +110,18 @@ fn every_check_dealt_has_its_flags_and_its_spot() {
     let cows = cows::find(&every.romfs).unwrap();
     let fish = fish::find(&every.romfs).unwrap();
     let fairies = fairies::find(&every.romfs).unwrap();
-    let flags = (picked::known_flags(&pieces).into_iter())
+    let flags = (picked::known_flags(&pieces, Links::apart()).into_iter())
         .chain(cows.iter().map(|c| c.flag()))
         .chain(zootr_edits::cows::held_flags(&cows))
         .chain(fish::flags(&fish))
         .chain(fairies::flags(&fairies));
     let missing: Vec<String> = flags.filter(|f| gd.kind_of(f) != Some("Bool")).collect();
     assert!(missing.is_empty(), "{missing:#?}");
-    let word = |spot, word| {
-        let entry = gd.entry(Spot::key(spot, word).id())?;
-        entry.look(field::DEFAULT_VALUE)?.as_u64().ok()
-    };
-    // The hook reads spots until the first one it doesn't find.
-    let spots = (0..).map_while(|i| {
-        let mut words = [0; Spot::WORDS as usize];
-        for (at, into) in (0..).zip(&mut words) {
-            *into = word(i, at)?;
-        }
-        Some(Spot::from_words(words))
-    });
-    let known: HashSet<u64> = spots.flat_map(|s| [s.placed, s.twin]).collect();
+    let known: HashSet<u64> = every
+        .spots()
+        .iter()
+        .flat_map(|s| [s.placed, s.twin])
+        .collect();
     let broken = [
         &pickups::POTS,
         &pickups::FLYING_POTS,

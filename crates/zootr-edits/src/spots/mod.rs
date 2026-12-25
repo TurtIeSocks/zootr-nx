@@ -93,6 +93,10 @@ pub struct Spot {
     /// and it still ticks (`fill::Filled::excluded`).
     #[serde(default, skip_serializing_if = "is_false")]
     pub excluded: bool,
+    /// Both ages have a copy of it, one check with Merge Child and Adult
+    /// Checks on: either's take ticks it, by a Bool of the seed's own.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub shared: bool,
     /// The Bools its stand-ins set once taken, which tick it without the
     /// hook (`pickups::taken`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

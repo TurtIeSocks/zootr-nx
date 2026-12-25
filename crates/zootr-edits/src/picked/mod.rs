@@ -45,7 +45,7 @@
 //! holder's [`Spot`](zootr_hook::Spot): its flag, what it drops and where it stands. A take
 //! sets the nearest unpicked one dropping that name.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::{Context, Result, ensure};
 use oot_api::Check;
@@ -56,6 +56,7 @@ use crate::checks::{self, Dropped, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::gamedata::Op;
 use crate::graphs::{logic, with_value};
+use crate::holders::links::Links;
 use crate::known::{ItemName, field, flag, module};
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
@@ -123,9 +124,30 @@ const KNOWN_BREAK: [&Kind; 7] = [
 /// A holder of a shuffled item, standing until it's picked.
 pub struct Holder {
     pub hash: u64,
+    /// The check it counts as, whose [`flag`] its drop sets ([`Links::main`]).
+    pub check: u64,
+    /// Whether the other age has a copy of it that's the same check
+    /// ([`Links::merges`]).
+    pub shared: bool,
     pub after: After,
     /// How far its drop may lie from it, in metres ([`Spot::far`](zootr_hook::Spot::far)).
     pub far: u16,
+}
+
+impl Holder {
+    /// The Bool that holds its twin back ([`held`]). Copies the two ages
+    /// share go by one: either's drop may be what the hook finds taken.
+    fn held(&self) -> String {
+        held(if self.shared { self.check } else { self.hash })
+    }
+
+    /// Its twin's hash, if it has one.
+    fn twin(&self) -> Option<u64> {
+        match self.after {
+            After::Twin(twin) => Some(twin),
+            _ => None,
+        }
+    }
 }
 
 /// What stands in a holder's place once it's picked.
@@ -141,7 +163,8 @@ pub enum After {
     /// Blue Rupee tree, which its module swaps for a plain one).
     Deleted,
     /// Nothing, as it's a pickup lying in place, dealt what might show a
-    /// step at a time (`pickups::steps`). It keeps its own gate, if any.
+    /// step at a time (`pickups::steps`), or one both ages share, whose
+    /// key tells only its own take. It keeps its own gate, if any.
     Taken(Option<Presence>),
     /// Nothing, as it's a boulder, whose item lies in its seat
     /// (`pickups::seats`). The boulder stays vanilla; the seat stands until
@@ -149,23 +172,19 @@ pub enum After {
     Seated,
 }
 
-/// The seed Bool set once the drop of the holder placed as `hash` is
+/// The seed Bool set once the drop of a holder of the check `hash` is
 /// picked up.
 pub fn flag(hash: u64) -> String {
-    placed_flag(crate::pickups::variants::canonical(hash))
-}
-
-fn placed_flag(hash: u64) -> String {
     format!("Rando_Picked_{hash}")
 }
 
-/// The seed Bool set once Link reveals the check placed as `hash` out in
+/// The seed Bool set once Link reveals the check `hash` out in
 /// the world: a breakable's break or a pickup lying in the open's reach,
 /// before he collects it. Unlike [`flag`], nothing clears it but a new
 /// seed: it's an ordinary Bool, so the area reset leaves it, and it follows
 /// `Rando_Picked`'s path to the save.
 pub fn known_flag(hash: u64) -> String {
-    format!("Rando_Known_{}", crate::pickups::variants::canonical(hash))
+    format!("Rando_Known_{hash}")
 }
 
 /// Whether the holder named `holder` is a check Link reveals in the world:
@@ -180,11 +199,11 @@ pub fn known_at(holder: &str) -> bool {
 /// each [`KNOWN_BREAK`] and each [`LYING`]. A piece that only appears later
 /// (a boss's heart) is among them, and Link coming near its spot marks it
 /// known before it's there.
-pub fn known_flags(pieces: &[ItemCheck]) -> Vec<String> {
+pub fn known_flags(pieces: &[ItemCheck], links: &Links) -> Vec<String> {
     pieces
         .iter()
         .filter(|c| KNOWN_BREAK.iter().any(|k| k.holds(c)) || LYING.iter().any(|k| k.holds(c)))
-        .map(|c| known_flag(c.hash))
+        .map(|c| known_flag(links.main(c.hash)))
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .collect()
@@ -202,17 +221,16 @@ pub fn grown(hash: u64) -> String {
     format!("Rando_Grown_{hash}")
 }
 
-/// The BoolExp every gate of the holder placed as `hash` reads: its
+/// The BoolExp every gate of the holders of the check `hash` reads: its
 /// [`flag`], which the hook sets, or any of its stand-ins' taken Bools,
 /// which the pickup event graph sets without the hook
 /// (`pickups::taken`).
 pub fn got(hash: u64) -> String {
-    let hash = crate::pickups::variants::canonical(hash);
     format!("Rando_Got_{hash}")
 }
 
-/// The BoolExp a gated Gold Skulltula shows by: its own gate, and its
-/// drop not picked up yet.
+/// The BoolExp a gated Gold Skulltula, or a gated pickup both ages share,
+/// shows by: its own gate, and its drop not picked up yet.
 pub fn shown(hash: u64) -> String {
     format!("Rando_Shown_{hash}")
 }
@@ -235,16 +253,16 @@ pub fn flag_at(spot: &crate::spots::Spot) -> Option<String> {
     );
     let lies = LYING.iter().any(|k| k.places(holder));
     let stands = KINDS.iter().any(|k| k.places(holder)) || seats::places(holder);
-    let picked = stands && !kept || taken(lies, &item);
-    (picked || crate::shops::is_holder(holder)).then(|| placed_flag(spot.hash))
+    let picked = stands && !kept || taken(lies, &item) || lies && spot.shared;
+    (picked || crate::shops::is_holder(holder)).then(|| flag(spot.hash))
 }
 
 /// Each holder among `pieces`, dealt `drops`, that stands until picked,
 /// once each.
-pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>) -> Vec<Holder> {
+pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Links) -> Vec<Holder> {
     let lying = |c: &ItemCheck| {
         let lies = LYING.iter().any(|k| k.holds(c));
-        taken(lies, crate::checks::item_at(drops, c.hash, &c.item))
+        taken(lies, crate::checks::item_at(drops, c.hash, &c.item)) || lies && links.merges(c.hash)
     };
     let after = |c: &ItemCheck| match () {
         _ if seats::holds(c) => After::Seated,
@@ -252,7 +270,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>) -> Vec<Holde
         _ if SKULLTULAS.holds(c) => After::Killed(c.presence.clone()),
         _ if lying(c) => After::Taken(c.presence.clone()),
         _ if c.presence.is_some() => After::Gone,
-        _ => After::Twin(crate::known::hash(&placed_flag(c.hash))),
+        _ => After::Twin(crate::known::hash(&flag(c.hash))),
     };
     let found: BTreeMap<u64, (After, u16)> = pieces
         .iter()
@@ -270,35 +288,44 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>) -> Vec<Holde
             (c.hash, (after(c), far))
         })
         .collect();
-    let holders = found
-        .into_iter()
-        .map(|(hash, (after, far))| Holder { hash, after, far });
+    let holders = found.into_iter().map(|(hash, (after, far))| Holder {
+        hash,
+        check: links.main(hash),
+        shared: links.merges(hash),
+        after,
+        far,
+    });
     holders.collect()
 }
 
-/// Each twinned holder's [`held`] Bool.
+/// Each twinned holder's [`held`] Bool, once each.
 pub fn held_flags(holders: &[Holder]) -> Vec<String> {
-    pairs(holders).iter().map(|&(hash, _)| held(hash)).collect()
+    let mut seen = HashSet::new();
+    (holders.iter())
+        .filter(|h| h.twin().is_some())
+        .map(Holder::held)
+        .filter(|name| seen.insert(name.clone()))
+        .collect()
 }
 
 pub fn flags(holders: &[Holder]) -> Vec<String> {
     holders
         .iter()
-        .map(|h| flag(h.hash))
+        .map(|h| flag(h.check))
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .collect()
 }
 
 /// Each of `holders`' [`got`], from its flag and its `stand_ins`, by
-/// holder, then the BoolExp each gated Gold Skulltula shows by, then each
-/// twinned holder's [`grown`].
+/// check, then the BoolExp each gated Gold Skulltula and shared pickup
+/// [`shown`] by one, then each twinned holder's [`grown`].
 pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec<Op>)> {
     let bool_of = |name: &str| Op::Bool(murmur3(name));
     let got_of = |hash: u64| {
         let taken = stand_ins
             .iter()
-            .filter(|(of, _)| crate::pickups::variants::canonical(*of) == hash)
+            .filter(|(of, _)| *of == hash)
             .map(|(_, actor)| vec![bool_of(&crate::pickups::taken::flag(actor))]);
         let program = std::iter::once(vec![bool_of(&flag(hash))]).chain(taken);
         (
@@ -306,43 +333,40 @@ pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec
             program.reduce(crate::shows::or).unwrap_or_default(),
         )
     };
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     let mut out: Vec<_> = holders
         .iter()
-        .map(|h| crate::pickups::variants::canonical(h.hash))
+        .map(|h| h.check)
         .filter(|&hash| seen.insert(hash))
         .map(got_of)
         .collect();
     let gated = holders.iter().filter_map(|h| match &h.after {
-        After::Killed(Some(gate)) => Some((h.hash, gate)),
+        After::Killed(Some(gate)) => Some((h, gate)),
+        After::Taken(Some(gate)) if h.shared => Some((h, gate)),
         _ => None,
     });
-    let exps = gated.map(|(hash, gate)| {
+    let exps = gated.map(|(h, gate)| {
         let mut program = vec![bool_of(&gate.flag)];
         program.extend(gate.negated.then_some(Op::Not));
-        program.extend([Op::Exp(murmur3(got(hash))), Op::Not, Op::And]);
-        (shown(hash), program)
+        program.extend([Op::Exp(murmur3(got(h.check))), Op::Not, Op::And]);
+        (shown(h.hash), program)
     });
     out.extend(exps);
-    let grown_of = |(hash, _): (u64, u64)| {
-        let got = Op::Exp(murmur3(got(hash)));
+    let grown_of = |h: &Holder| {
+        let got = Op::Exp(murmur3(got(h.check)));
         (
-            grown(hash),
-            vec![got, bool_of(&held(hash)), Op::Not, Op::And],
+            grown(h.hash),
+            vec![got, bool_of(&h.held()), Op::Not, Op::And],
         )
     };
-    out.extend(pairs(holders).into_iter().map(grown_of));
+    out.extend(holders.iter().filter(|h| h.twin().is_some()).map(grown_of));
     out
 }
 
 /// Each holder's hash, then its twin's.
 pub fn pairs(holders: &[Holder]) -> Vec<(u64, u64)> {
-    holders
-        .iter()
-        .filter_map(|h| match h.after {
-            After::Twin(twin) => Some((h.hash, twin)),
-            _ => None,
-        })
+    (holders.iter())
+        .filter_map(|h| Some((h.hash, h.twin()?)))
         .collect()
 }
 
@@ -384,13 +408,24 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         let Some(h) = by_hash.get(&hash) else {
             continue;
         };
-        let flag = got(hash);
-        let twin_hash = match h.after {
-            After::Twin(twin) => twin,
+        let flag = got(h.check);
+        let twin_hash = match &h.after {
+            After::Twin(twin) => *twin,
             // Its module takes it away (the Blue Rupee tree is marked till
             // then), or its steps' gates take its turns (`pickups::steps`).
             After::Deleted => {
                 crate::marks::mark(actor)?;
+                continue;
+            }
+            // Its own key tells only its own take, so it goes by the check's.
+            // Its steps' gates replace this one. Eager, as theirs are: a
+            // lazy one took a stand-in away in the middle of its get.
+            After::Taken(own) if h.shared => {
+                match own {
+                    None => checks::gate_eager(actor, &flag, true)?,
+                    Some(_) => checks::gate_eager(actor, &shown(hash), false)?,
+                }
+                gated += 1;
                 continue;
             }
             After::Taken(_) | After::Seated => continue,
@@ -514,7 +549,7 @@ mod tests {
             return;
         }
         let (_, pieces) = pool();
-        let holders = holders(&pieces, &moved(&pieces));
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
         let skulltulas = pickups::SKULLTULAS.checks(&dev_dump().unwrap()).unwrap();
         let skulltulas: BTreeSet<u64> = skulltulas.iter().map(|s| s.hash).collect();
         assert_eq!(skulltulas.len(), 100);
@@ -567,7 +602,7 @@ mod tests {
             let pieces = kind.checks(&romfs).unwrap();
             // One dealt, the rest of its file as if their kind were off.
             let dealt = &pieces[..1];
-            let holders = holders(dealt, &moved(dealt));
+            let holders = holders(dealt, &moved(dealt), Links::apart());
             let mut doc = checks::load_banc(&romfs, &dealt[0].file).unwrap();
             place(&mut doc.root, &holders).unwrap();
             let actors = checks::actors(&doc.root).unwrap();
@@ -594,7 +629,7 @@ mod tests {
         pieces.extend(pickups::FORTRESS_KEYS.checks(&romfs).unwrap());
         let hookshot = |c: &ItemCheck| (c.hash, Dropped::from(item::HOOKSHOT));
         let drops = pieces.iter().map(hookshot).collect();
-        let holders = holders(&pieces, &drops);
+        let holders = holders(&pieces, &drops, Links::apart());
         assert_eq!(holders.len(), 2 + 4);
         assert!(
             holders
@@ -610,7 +645,7 @@ mod tests {
         let kept = &pieces[..1];
         let mut drops = moved(&pieces);
         drops.remove(&kept[0].hash);
-        let holders = holders(&pieces, &drops);
+        let holders = holders(&pieces, &drops, Links::apart());
         assert_eq!(holders.len(), 100 - 1);
         assert!(holders.iter().all(|h| h.hash != kept[0].hash));
         let token = Row {
@@ -668,7 +703,7 @@ mod tests {
     fn gates(kind: &Kind, hash: u64, twin_lazy: bool) {
         let Some(romfs) = dev_dump() else { return };
         let pieces = kind.checks(&romfs).unwrap();
-        let holders = holders(&pieces, &moved(&pieces));
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
         let piece = pieces.iter().find(|c| c.hash == hash).unwrap();
         let holder = holders.iter().find(|h| h.hash == hash).unwrap();
         let After::Twin(twin) = holder.after else {
@@ -694,7 +729,7 @@ mod tests {
     fn a_skulltula_stands_until_picked_and_a_bean_one_until_planted_too() {
         let Some(romfs) = dev_dump() else { return };
         let pieces = pickups::SKULLTULAS.checks(&romfs).unwrap();
-        let holders = holders(&pieces, &moved(&pieces));
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
         let bean = holders
             .iter()
             .find(|h| matches!(h.after, After::Killed(Some(_))))
@@ -747,7 +782,7 @@ mod tests {
     fn every_holders_twin_waits_for_the_next_load_keyed_or_not() {
         let Some(_) = dev_dump() else { return };
         let (romfs, pieces) = pool();
-        let holders = holders(&pieces, &moved(&pieces));
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
         let of = |hash| holders.iter().find(|h| h.hash == hash).unwrap();
         let flags = held_flags(&holders);
         assert_eq!(flags.len(), pairs(&holders).len());
@@ -783,7 +818,7 @@ mod tests {
     fn a_holder_stands_until_picked_and_its_vanilla_twin_after() {
         let Some(_) = dev_dump() else { return };
         let (romfs, pieces) = pool();
-        let holders = holders(&pieces, &moved(&pieces));
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
         let rock = pieces.iter().find(|c| ROCKS.holds(c)).unwrap();
         let rock_hash = rock.hash;
         let mut doc = checks::load_banc(&romfs, &rock.file).unwrap();
@@ -828,7 +863,7 @@ mod tests {
     fn a_pot_gone_once_crushed_stands_until_picked_instead() {
         let Some(_) = dev_dump() else { return };
         let (romfs, pieces) = pool();
-        let holders = holders(&pieces, &moved(&pieces));
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
         let pot = pieces.iter().find(|c| c.hash == ICE_RED).unwrap();
         let mut doc = checks::load_banc(&romfs, &pot.file).unwrap();
         let before = checks::actors(&doc.root).unwrap().len();
@@ -855,7 +890,7 @@ mod tests {
     fn rutos_letter_goes_once_picked_not_once_link_has_the_letter() {
         let Some(romfs) = dev_dump() else { return };
         let pieces = RUTOS_LETTER.checks(&romfs).unwrap();
-        let holders = holders(&pieces, &moved(&pieces));
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
         assert_eq!(holders.len(), 1);
         assert_eq!(
             (holders[0].hash, &holders[0].after),
@@ -892,7 +927,7 @@ mod tests {
     fn no_letter_no_rewrite() {
         let Some(romfs) = dev_dump() else { return };
         let trees = crate::pickups::TREES.checks(&romfs).unwrap();
-        let tree: Vec<Holder> = (holders(&trees, &moved(&trees)).into_iter())
+        let tree: Vec<Holder> = (holders(&trees, &moved(&trees), Links::apart()).into_iter())
             .filter(|h| h.after == After::Deleted)
             .collect();
         assert_eq!(tree.len(), 1);
@@ -904,13 +939,9 @@ mod tests {
     }
 
     #[test]
-    fn a_known_flag_names_its_check_and_canonical_its_hash() {
+    fn a_known_flag_names_its_check_and_is_not_the_picked_one() {
         assert_eq!(known_flag(123), "Rando_Known_123");
-        // A physical variant keeps its main check's flag, as `flag` does.
-        let &(alternate, main) = &crate::pickups::variants::LINKED[0];
-        assert_eq!(known_flag(alternate.hash()), known_flag(main.hash()));
-        // It's its own Bool, not the picked one.
-        assert_ne!(known_flag(main.hash()), flag(main.hash()));
+        assert_ne!(known_flag(123), flag(123));
     }
 
     #[test]
@@ -936,7 +967,7 @@ mod tests {
             return;
         }
         let (_, pieces) = pool();
-        let flags = known_flags(&pieces);
+        let flags = known_flags(&pieces, Links::apart());
         // Once each by its hash, and every one a `Rando_Known_` Bool.
         let unique: BTreeSet<_> = flags.iter().cloned().collect();
         assert_eq!(flags.len(), unique.len());

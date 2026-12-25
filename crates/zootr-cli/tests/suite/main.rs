@@ -16,6 +16,7 @@ mod ledger;
 mod listed;
 mod looks;
 mod map;
+mod merged;
 mod mods;
 mod names;
 mod pictures;

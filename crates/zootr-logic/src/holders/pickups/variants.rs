@@ -1,12 +1,10 @@
 //! Physical variants of the same overworld reward and holders whose reward
 //! would be permanently lost by ordinary play.
 
-use std::collections::HashMap;
-
 use anyhow::{Context, Result};
 use oot_api::{Check, Holds, Placement};
 
-use crate::checks::{Dropped, ItemCheck};
+use crate::checks::ItemCheck;
 
 /// Alternate actor, then the actor whose check ID and vanilla item we keep.
 #[rustfmt::skip]
@@ -53,22 +51,6 @@ pub const EXCLUDED: &[Placement] = &[
     Placement::ForestTempleUpperStalfosRefillPot,
 ];
 
-/// The check the placement `hash` counts as: its original's for a copy,
-/// else its own.
-pub fn canonical(hash: u64) -> u64 {
-    LINKED
-        .iter()
-        .find_map(|&(alternate, main)| (hash == alternate).then_some(main.hash()))
-        .unwrap_or(hash)
-}
-
-/// The copy that counts as the check `hash`, if it has one.
-pub fn alternate_of(hash: u64) -> Option<u64> {
-    LINKED
-        .iter()
-        .find_map(|&(alternate, main)| (hash == main).then_some(alternate.hash()))
-}
-
 /// Whether the placement `hash` is one of [`EXCLUDED`], no check of its
 /// own.
 pub fn excluded(hash: u64) -> bool {
@@ -96,20 +78,4 @@ pub fn checks(mut pieces: Vec<ItemCheck>) -> Result<Vec<ItemCheck>> {
     }
     pieces.extend(alternates);
     Ok(pieces)
-}
-
-/// Both placements give the dealt item. An unchanged original may
-/// have been omitted from the seed's drop map.
-pub fn drops(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>) -> HashMap<u64, Dropped> {
-    let mut out = drops.clone();
-    for &(alternate, main) in LINKED {
-        if let Some(original) = pieces.iter().find(|c| c.hash == main) {
-            let item = drops
-                .get(&main.hash())
-                .cloned()
-                .unwrap_or_else(|| Dropped::from(original.item));
-            out.insert(alternate.hash(), item);
-        }
-    }
-    out
 }
