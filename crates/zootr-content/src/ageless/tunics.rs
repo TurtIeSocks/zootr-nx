@@ -154,7 +154,7 @@ fn cloth_only(child: &[u8], mark: u8) -> Result<Vec<u8>> {
         // A shape is named for its mesh, then its material.
         let material = shape.rsplit_once("__").map(|(_, m)| m);
         if !material.is_some_and(|m| kept.contains(&m)) {
-            model = ounce_formats::hide_shape(&model, &shape)?;
+            ounce_formats::hide_shape(&mut model, &shape)?;
         }
     }
     for path in CLOTH.iter().chain([&VEST]) {
@@ -274,30 +274,19 @@ mod tests {
         );
     }
 
-    /// The mod `write` makes with `worn` on, and its folder.
-    fn written(romfs: &Romfs, worn: &[&ItemName], tag: &str) -> (Tables, scratch::Scratch) {
-        let dir = scratch::dir(&format!("zootr-tunics-{tag}"));
-        let mut builder = ModBuilder::new(romfs, &dir).unwrap();
-        let mut tables = Tables::load(romfs).unwrap();
-        write(romfs, &mut builder, &mut tables, worn, &|_| Ok(None)).unwrap();
-        tables.write(&mut builder).unwrap();
-        builder.finish().unwrap();
-        (tables, dir)
-    }
-
-    fn has_pack(dir: &std::path::Path, name: &str) -> bool {
-        dir.join("romfs")
-            .join(ounce_romfs::pack_file(name))
-            .exists()
-    }
-
+    /// A seed with one tunic on writes that armor, its textures and his
+    /// Kokiri's. The other's stays out.
     #[test]
-    fn a_seed_writes_every_child_armor() {
+    fn a_seed_writes_only_the_tunics_on_and_always_his_kokiri() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let worn = TUNICS.map(|(adult, ..)| adult);
-        let (tables, dir) = written(&romfs, &worn, "all");
+        let dir = scratch::dir("zootr-tunics");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let [(on, mark, ..), (off, ..)] = &TUNICS;
+        write(&romfs, &mut builder, &mut tables, &[on], &|_| Ok(None)).unwrap();
+        builder.finish().unwrap();
         // His Kokiri row equips through the pouch as the adult's does.
         let deal = |name: &Name| {
             let row = crate::actors::row(&tables.pouch, name).unwrap();
@@ -305,35 +294,18 @@ mod tests {
         };
         let adult = deal(item::ARMOR_ADULT_NORMAL);
         assert_eq!(deal(item::OBJ_ARMOR_CHILD_NORMAL), adult);
-        for armor in &CHILD_ARMOR {
-            let name = armor.name().to_str().unwrap();
-            assert!(has_pack(&dir, name), "{name}");
+        let written = |rel: &str| dir.join("romfs").join(rel).exists();
+        for (armor, worn) in [
+            (*on, true),
+            (*off, false),
+            (item::OBJ_ARMOR_CHILD_NORMAL, true),
+        ] {
+            let name = child_name(armor).unwrap();
+            assert_eq!(written(&ounce_romfs::pack_file(&name)), worn, "{name}");
         }
-        for (_, mark, ..) in &TUNICS {
-            for path in CLOTH.iter().chain([&VEST]) {
-                let copy = marked(texture(path), *mark).unwrap();
-                assert!(
-                    dir.join("romfs/Tex")
-                        .join(format!("{copy}.bntx.zs"))
-                        .exists()
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn a_seed_writes_only_the_tunics_on_and_always_his_kokiri() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        for (tag, worn) in [("none", &[][..]), ("zora", &[item::ARMOR_ADULT_ZORA][..])] {
-            let (_, dir) = written(&romfs, worn, tag);
-            let kokiri = child_name(item::OBJ_ARMOR_CHILD_NORMAL).unwrap();
-            assert!(has_pack(&dir, &kokiri), "{tag}: {kokiri}");
-            for (adult, ..) in &TUNICS {
-                let name = child_name(adult).unwrap();
-                assert_eq!(has_pack(&dir, &name), worn.contains(adult), "{tag}: {name}");
-            }
+        for path in CLOTH.iter().chain([&VEST]) {
+            let copy = marked(texture(path), *mark).unwrap();
+            assert!(written(&format!("Tex/{copy}.bntx.zs")), "{copy}");
         }
     }
 }

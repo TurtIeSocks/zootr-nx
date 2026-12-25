@@ -182,7 +182,7 @@ impl Furnace {
         }
         for shape in shapes_of(&data)? {
             if !shown.contains(&&shape.name) {
-                data = hide_shape(&data, &shape.name)?;
+                hide_shape(&mut data, &shape.name)?;
             }
         }
         let (low, high) = bounds(corners);

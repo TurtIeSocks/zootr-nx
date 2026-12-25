@@ -646,8 +646,9 @@ mod tests {
             !shown.is_empty() && shown.iter().all(|p| p == true),
             "and painted"
         );
-        let (_, vanilla) = super::super::model::mesh(&game, id, view).unwrap();
-        assert!(!vanilla.contains(&cloth), "Link's isn't his");
+        let link = materials(&game.read(CHILD).unwrap()).unwrap();
+        let mut worn = link.iter().flat_map(|m| &m.textures);
+        assert!(worn.all(|t| *t != cloth), "Link's isn't his");
 
         let previews = super::super::preview::Previews::default();
         previews.fetch(&romfs, &textures).unwrap();

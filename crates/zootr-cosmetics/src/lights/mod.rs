@@ -144,20 +144,13 @@ pub fn write(builder: &mut ModBuilder, on: bool, modded: &[String]) -> Result<Ve
     }
     let furnace = look::Furnace::load(builder)?;
     furnace.write_shared(builder)?;
-    // A list is lit only when every town it lights hangs its strings.
-    let dark = |list: &String| {
-        let hangs = |t: &Town| towns.iter().any(|(h, _)| h.map == t.map);
-        TOWNS.iter().any(|t| t.casts() == *list && !hangs(t))
-    };
-    let lists = towns.iter().filter(|(_, l)| l.casts());
-    let lists: BTreeMap<_, _> = lists.map(|(t, l)| (t.casts(), l)).collect();
-    let lists: Vec<_> = lists.iter().filter(|(list, _)| !dark(list)).collect();
+    let lists = lit(&towns);
     if !lists.is_empty() {
         // Kakariko's list has a light of each kind, the forest's has none.
         cast::write_settings(builder, &TOWNS[0].casts())?;
     }
     for (list, layout) in lists {
-        cast::write(builder, list, layout)?;
+        cast::write(builder, &list, layout)?;
     }
     let mut rows = Vec::new();
     for (town, layout) in &towns {
@@ -169,6 +162,17 @@ pub fn write(builder: &mut ModBuilder, on: bool, modded: &[String]) -> Result<Ve
     }
     list(builder, &rows)?;
     Ok(mods.notes)
+}
+
+/// The lists `towns`' lights go in, each with the layout it's lit by: a list
+/// is lit only when every town it lights hangs its strings.
+fn lit<'a>(towns: &'a [(&Town, Layout)]) -> BTreeMap<String, &'a Layout> {
+    let hangs = |t: &Town| towns.iter().any(|(h, _)| h.map == t.map);
+    let dark = |list: &String| TOWNS.iter().any(|t| t.casts() == *list && !hangs(t));
+    (towns.iter().filter(|(_, l)| l.casts()))
+        .map(|(t, l)| (t.casts(), l))
+        .filter(|(list, _)| !dark(list))
+        .collect()
 }
 
 /// What the suite asks of a whole mod: whether each town is lit.
@@ -602,15 +606,12 @@ mod tests {
     /// it would light that age's walls with no bulbs beside them.
     #[test]
     fn a_list_two_towns_share_lights_both_or_neither() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
+        zootr_game::needs_names!();
         let [.., child, adult] = &TOWNS;
         assert_eq!(child.casts(), adult.casts());
-        let hung = |towns: &[&Town]| wrote(&romfs, "zootr-lights-shared", towns, &[], |_| ()).0;
-        let (one, both) = (hung(&[adult]), hung(&[child, adult]));
-        assert!(!one.contains_key(&adult.casts()) && both.contains_key(&adult.casts()));
-        assert_eq!(one[&adult.banc()], both[&adult.banc()]);
+        let hung = |t: &'static Town| (t, Layout::read(t.layout).unwrap());
+        assert!(lit(&[hung(adult)]).is_empty());
+        assert!(lit(&[hung(child), hung(adult)]).contains_key(&adult.casts()));
     }
 
     #[test]

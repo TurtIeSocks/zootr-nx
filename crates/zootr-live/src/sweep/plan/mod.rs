@@ -531,14 +531,19 @@ mod tests {
 
     use super::*;
 
-    /// `spots` planned as all a seed deals, by one planner for every test:
-    /// it reads the dump's gates, flows and events once.
+    /// `spots` planned as all a seed deals.
     pub(super) fn planned<const N: usize>(spots: [Spot; N]) -> Option<[Planned; N]> {
+        with_planner(|p| p.plan(&spots).unwrap().try_into().unwrap())
+    }
+
+    /// What `ask` makes of one planner for every test: it reads the dump's
+    /// gates, flows and events once.
+    pub(super) fn with_planner<T>(ask: impl FnOnce(&mut Planner) -> T) -> Option<T> {
         static PLANNER: Mutex<Option<Planner>> = Mutex::new(None);
         let romfs = zootr_game::game::dev_dump()?;
         let mut planner = PLANNER.lock().unwrap();
         let planner = planner.get_or_insert_with(|| Planner::new(Box::leak(Box::new(romfs))));
-        Some(planner.plan(&spots).unwrap().try_into().unwrap())
+        Some(ask(planner))
     }
 
     /// `check`, held by a `holder` placed in `area`.

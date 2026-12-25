@@ -105,10 +105,10 @@ pub(super) fn mini(romfs: &Romfs, n: usize) -> Result<Mini> {
             .into_iter()
             .chain(pivots(&data, shape, longest)?)
         {
-            out = scale_points(&out, shape, &points, by)?;
+            scale_points(&mut out, shape, &points, by)?;
         }
         if !drawn.contains(shape) {
-            out = hide_shape(&out, shape)?;
+            hide_shape(&mut out, shape)?;
         }
     }
     let skl = field::SKL_ROOT.get();

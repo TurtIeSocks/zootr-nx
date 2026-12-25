@@ -223,25 +223,23 @@ impl Bounds {
     }
 }
 
-/// `data` with the shape named `shape` drawing nothing: every mesh and
+/// Makes the shape of `data` named `shape` draw nothing: every mesh and
 /// submesh of it zero indices long. Its vertices and bones stay.
-pub fn hide_shape(data: &[u8], shape: &str) -> Result<Vec<u8>> {
-    let r = Reader(data);
+pub fn hide_shape(data: &mut [u8], shape: &str) -> Result<()> {
     let at = shape_at(data, shape)?;
-    let mut out = data.to_vec();
-    let meshes = r.ptr(at + SHAPE_MESHES)?;
-    for i in 0..r.u8(at + SHAPE_MESH_COUNT)? as usize {
+    let meshes = Reader(data).ptr(at + SHAPE_MESHES)?;
+    for i in 0..Reader(data).u8(at + SHAPE_MESH_COUNT)? as usize {
         let m = meshes + MESH_SIZE * i;
-        put(&mut out, m + MESH_COUNT, 0)?;
-        let sub = r.ptr(m + MESH_SUBMESHES)?;
-        for j in 0..r.u16(m + MESH_SUBMESH_COUNT)? as usize {
+        put(data, m + MESH_COUNT, 0)?;
+        let sub = Reader(data).ptr(m + MESH_SUBMESHES)?;
+        for j in 0..Reader(data).u16(m + MESH_SUBMESH_COUNT)? as usize {
             // Its start too: the game draws neighbours as one run, from the
             // first one's start to the last one's end.
-            put(&mut out, sub + 8 * j, 0)?;
-            put(&mut out, sub + 8 * j + 4, 0)?;
+            put(data, sub + 8 * j, 0)?;
+            put(data, sub + 8 * j + 4, 0)?;
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -249,7 +247,8 @@ mod tests {
     use super::super::codec::{FLOAT3, HALF2, SNORM10X3_2};
     use super::super::{
         ATTRIBUTE_SIZE, Lod, SHAPE_NAME, VERTEX_ATTRIBUTE_COUNT, VERTEX_ATTRIBUTES,
-        VERTEX_BUFFER_COUNT, VERTEX_STRIDES, Vertex, lods, positions, replace_mesh, triangles,
+        VERTEX_BUFFER_COUNT, VERTEX_STRIDES, Vertex, lods, positions, replace_mesh, scale_points,
+        triangles,
     };
     use super::*;
 
@@ -347,35 +346,67 @@ mod tests {
         d
     }
 
+    /// One triangle `far` wide and high, drawn `times` over.
+    fn triangle(far: f32, times: usize) -> Lod {
+        let corner = |x: f32, y: f32| Vertex {
+            position: [x, y, 0.0],
+            // Past one: a texture repeated, which halves can hold.
+            uv: [x, 1.5],
+            normal: 7,
+            tangent: 9,
+        };
+        Lod {
+            vertices: vec![corner(0.0, 0.0), corner(far, 0.0), corner(0.0, far)],
+            indices: [0, 1, 2].repeat(times),
+        }
+    }
+
+    /// [`split`]'s submeshes: the byte of the indices each starts at, and
+    /// how many it draws.
+    fn submeshes(data: &[u8]) -> Vec<(u32, u32)> {
+        let r = Reader(data);
+        (0..5)
+            .map(|i| SPLIT_SUBMESHES + 8 * i)
+            .map(|at| (r.u32(at).unwrap(), r.u32(at + 4).unwrap()))
+            .collect()
+    }
+
+    #[test]
+    fn a_hidden_shape_draws_nothing_and_keeps_its_vertices() {
+        let new = [triangle(4.0, 2), triangle(2.0, 1)];
+        let mut data = replace_mesh(&split(), "S", &new).unwrap();
+        let before = positions(&data, "S").unwrap();
+        hide_shape(&mut data, "S").unwrap();
+        assert_eq!(submeshes(&data), [(0, 0); 5]);
+        let r = Reader(&data);
+        let counts = [0, 1].map(|i| r.u32(0x1f0 + MESH_SIZE * i + MESH_COUNT).unwrap());
+        assert_eq!(counts, [0, 0]);
+        assert_eq!(positions(&data, "S").unwrap(), before);
+    }
+
+    #[test]
+    fn scaled_points_leave_the_rest_of_each_vertex() {
+        let mut new = [4.0, 2.0].map(|far| triangle(far, 1));
+        let mut data = replace_mesh(&split(), "S", &new).unwrap();
+        scale_points(&mut data, "S", "_p0", 0.5).unwrap();
+        for vertex in new.iter_mut().flat_map(|l| &mut l.vertices) {
+            vertex.position = vertex.position.map(|c| c / 2.0);
+        }
+        assert_eq!(lods(&data, "S").unwrap(), new);
+    }
+
     /// A new mesh goes to its level's first submesh, the rest left empty
     /// after it, and every box holds it all: no part is culled on its own.
     #[test]
     fn a_shape_in_several_parts_draws_a_new_mesh_as_one() {
         let data = split();
-        let lod = |far: f32, triangles: usize| {
-            let corner = |x: f32, y: f32| Vertex {
-                position: [x, y, 0.0],
-                // Past one: a texture repeated, which halves can hold.
-                uv: [x, 1.5],
-                normal: 7,
-                tangent: 9,
-            };
-            Lod {
-                vertices: vec![corner(0.0, 0.0), corner(far, 0.0), corner(0.0, far)],
-                indices: [0, 1, 2].repeat(triangles),
-            }
-        };
-        let new = [lod(4.0, 2), lod(2.0, 1)];
+        let new = [triangle(4.0, 2), triangle(2.0, 1)];
         assert_eq!(lods(&data, "S").unwrap().len(), 2);
         let out = replace_mesh(&data, "S", &new).unwrap();
         assert_eq!(lods(&out, "S").unwrap(), new);
         let r = Reader(&out);
-        let submeshes: Vec<_> = (0..5)
-            .map(|i| SPLIT_SUBMESHES + 8 * i)
-            .map(|at| (r.u32(at).unwrap(), r.u32(at + 4).unwrap()))
-            .collect();
-        // Each starts at a byte of the indices, and counts indices.
-        assert_eq!(submeshes, [(0, 6), (12, 0), (12, 0), (0, 3), (6, 0)]);
+        let parts = submeshes(&out);
+        assert_eq!(parts, [(0, 6), (12, 0), (12, 0), (0, 3), (6, 0)]);
         let floats = |at: usize, n: usize| -> Vec<f32> {
             (0..n).map(|i| r.f32(at + 4 * i).unwrap()).collect()
         };

@@ -90,21 +90,18 @@ pub fn positions(data: &[u8], shape: &str) -> Result<Vec<[f32; 3]>> {
         .collect()
 }
 
-/// `data` with each point of attribute `name` (`_p0`, or a pivot a
-/// shader reads beside it) of the shape named `shape` times `by`,
-/// whatever its other attributes' formats. A half-float point's fourth
-/// value stays.
-pub fn scale_points(data: &[u8], shape: &str, name: &str, by: f32) -> Result<Vec<u8>> {
-    let r = Reader(data);
+/// Scales each point of attribute `name` (`_p0`, or a pivot a shader reads
+/// beside it) of the shape of `data` named `shape` by `by`, whatever its
+/// other attributes' formats. A half-float point's fourth value stays.
+pub fn scale_points(data: &mut [u8], shape: &str, name: &str, by: f32) -> Result<()> {
     let buffer = Buffer::find(data, shape)?;
     let position = buffer.field(data, (name, POSITION.1))?;
-    let mut out = data.to_vec();
     for i in 0..buffer.count {
         let at = buffer.start + buffer.stride * i;
-        let point = position.point(&r, at)?.map(|c| c * by);
-        position.set_floats(&mut out[at..], &point)?;
+        let point = position.point(&Reader(data), at)?.map(|c| c * by);
+        position.set_floats(&mut data[at..], &point)?;
     }
-    Ok(out)
+    Ok(())
 }
 
 /// One attribute record of a vertex buffer header, at its offset. Its

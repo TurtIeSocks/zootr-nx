@@ -310,13 +310,15 @@ const BEAN_CHOICE: &str = "0000";
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
+    use std::rc::Rc;
 
-    use super::super::tests::{flow_after, said_at};
+    use super::super::tests::said_at;
     use super::super::{copy, lines, sayers};
     use super::*;
     use crate::checks::Dropped;
-    use crate::flows;
+    use crate::flows::{self, Rewrites};
     use crate::game::dev_dump;
+    use crate::gifts::tests::given_all;
 
     /// The gifts whose red words name their prize, beside the lines before.
     const RED: [Check; 13] = [
@@ -365,9 +367,31 @@ mod tests {
     #[test]
     fn each_gift_says_the_copies_naming_the_hammer() {
         let Some(romfs) = dev_dump() else { return };
+        // As many at once as have a flow each.
+        let mut rounds: Vec<Vec<Check>> = vec![];
         for check in RED {
+            let flow = given_by(check).flow;
+            let apart = |r: &&mut Vec<Check>| r.iter().all(|&c| given_by(c).flow != flow);
+            match rounds.iter_mut().find(apart) {
+                Some(round) => round.push(check),
+                None => rounds.push(vec![check]),
+            }
+        }
+        let dealt = rounds.iter().flat_map(|round| {
+            let drops = round
+                .iter()
+                .map(|c| (c.hash(), Dropped::from(item::HAMMER)));
+            let rewrites = Rc::new(given_all(
+                Rewrites::new(&romfs),
+                &drops.collect(),
+                crate::progressive::Lines::default(),
+                crate::gifts::Rules::usual(&Default::default()),
+            ));
+            round.iter().map(move |&c| (c, rewrites.clone()))
+        });
+        for (check, rewrites) in dealt {
             let gift = given_by(check);
-            let (_, flow) = flow_after(gift.flow, gift.hash(), item::HAMMER, false);
+            let flow = rewrites.flow(gift.flow).unwrap();
             let vanilla = flows::load(&romfs, gift.flow).unwrap().unwrap();
             let rows = NAMED
                 .iter()

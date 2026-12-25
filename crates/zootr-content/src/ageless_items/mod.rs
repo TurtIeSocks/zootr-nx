@@ -242,13 +242,17 @@ struct Own {
 impl Own {
     /// Read the archives `pack` plays, each file through `read`.
     fn read(read: impl Fn(&str) -> Result<Vec<u8>>, pack: &ActorPack) -> Result<Self> {
-        let archives: Vec<Vec<u8>> = (own_archives(pack)?.iter())
-            .map(|name| read(&anim_file(name)))
-            .collect::<Result<_>>()?;
+        let archives = own_archives(pack)?;
+        let archives = archives.iter().map(|name| read(&anim_file(name)));
+        Ok(Self::of(archives.collect::<Result<_>>()?))
+    }
+
+    /// Each clip `archives` hold.
+    fn of(archives: Vec<Vec<u8>>) -> Self {
         let clips = (archives.iter().enumerate())
             .flat_map(|(i, d)| fska::clips(d).map(move |(clip, at)| (clip.to_string(), (i, at))))
             .collect();
-        Ok(Self { archives, clips })
+        Self { archives, clips }
     }
 
     /// The plain clip `link` has for the item clip `clip`, its item word
@@ -500,30 +504,27 @@ mod tests {
     }
 
     /// The boots' clips (ageless gear): without them, child Link in either
-    /// pair stood frozen, since his steps are their root motion.
+    /// pair stood frozen, since his steps are their root motion. None is in
+    /// an archive he doesn't borrow.
     #[test]
     fn the_child_borrows_every_boot_clip_the_adult_has() {
         let Some(romfs) = dev_dump() else { return };
-        let boots = |clip: &str| clip.starts_with("Heavy") || clip.starts_with("Hover");
-        let adult = Own::read(
-            |f| romfs.read(f),
-            &ActorPack::load(&romfs, CHILD.from).unwrap(),
-        )
-        .unwrap();
-        let theirs: HashSet<&str> = (adult.clips.keys().map(String::as_str))
-            .filter(|c| boots(c))
-            .collect();
-        let lent: HashSet<String> = (CHILD.archives.iter())
-            .flat_map(|a| {
-                let bytes = romfs.read(&anim_file(a.from.get())).unwrap();
-                fska::clips(&bytes)
-                    .map(|(c, _)| c.to_string())
-                    .collect::<Vec<_>>()
-            })
-            .collect();
-        assert!(theirs.len() > 200, "{} boot clips", theirs.len());
-        let missing: Vec<_> = theirs.iter().filter(|c| !lent.contains(**c)).collect();
-        assert!(missing.is_empty(), "{missing:?}");
+        let boots = |archive: &str| -> Vec<String> {
+            let bytes = romfs.read(&anim_file(archive)).unwrap();
+            fska::clips(&bytes)
+                .map(|(clip, _)| clip.to_string())
+                .filter(|clip| clip.starts_with("Heavy") || clip.starts_with("Hover"))
+                .collect()
+        };
+        let lent = |archive: &str| CHILD.archives.iter().any(|a| a.from.get() == archive);
+        let adult = ActorPack::load(&romfs, CHILD.from).unwrap();
+        let mut left = own_archives(&adult).unwrap();
+        left.retain(|a| !lent(a));
+        assert!(!left.is_empty());
+        for archive in left {
+            assert_eq!(boots(&archive), [""; 0], "{archive}");
+        }
+        assert!(boots(field::PLAYER_ADULT_CBA_ANIMATION.get()).len() > 1);
     }
 
     /// Cba was missed once: the child's two-handed charge skipped its start
@@ -568,19 +569,12 @@ mod tests {
     }
 
     /// The adult's archive with his rolls, 12 of them with a two-handed
-    /// sword, and child Link's own.
+    /// sword, and the archive of child Link's with his.
     fn rolls(romfs: &Romfs) -> (&'static Archive, Own) {
         let from = field::PLAYER_ADULT_03_ANIMATION;
         let archive = CHILD.archives.iter().find(|a| a.from == from).unwrap();
-        let pack = ActorPack::load(romfs, CHILD.who).unwrap();
-        (archive, Own::read(|f| romfs.read(f), &pack).unwrap())
-    }
-
-    /// `archive` as child Link has it, his skeleton read for it.
-    fn lend(romfs: &Romfs, archive: &Archive, own: &Own) -> Vec<u8> {
-        let skeleton = romfs.read(&anim_file(CHILD.skeleton)).unwrap();
-        let to = fska::skeleton(&skeleton).unwrap();
-        CHILD.lent(romfs, archive, &to, own).unwrap().1
+        let his = romfs.read(&anim_file(field::PLAYER_CHILD_03_ANIMATION));
+        (archive, Own::of(vec![his.unwrap()]))
     }
 
     /// [`rolls`]' archive as child Link has it, lent once for the tests that
@@ -589,7 +583,9 @@ mod tests {
         static LENT: OnceLock<Vec<u8>> = OnceLock::new();
         LENT.get_or_init(|| {
             let (archive, own) = rolls(romfs);
-            lend(romfs, archive, &own)
+            let skeleton = romfs.read(&anim_file(CHILD.skeleton)).unwrap();
+            let to = fska::skeleton(&skeleton).unwrap();
+            CHILD.lent(romfs, archive, &to, &own).unwrap().1
         })
     }
 
@@ -650,13 +646,20 @@ mod tests {
         assert_eq!(two_handed.count(), 12);
     }
 
-    /// Each map's hasher is seeded anew, so a lend that followed a map's
+    /// Each map's hasher is seeded anew, so rooting that followed a map's
     /// order took room in a different order each time.
     #[test]
-    fn a_lend_writes_the_same_bytes_every_time() {
+    fn rooting_writes_the_same_bytes_every_time() {
         let Some(romfs) = dev_dump() else { return };
         let (archive, own) = rolls(&romfs);
-        assert!(lend(&romfs, archive, &own) == lent(&romfs));
+        let mut once = romfs.read(&anim_file(archive.from.get())).unwrap();
+        fska::hide(&mut once, |clip| own.clips.contains_key(clip));
+        let mut again = once.clone();
+        for bytes in [&mut once, &mut again] {
+            let few = |clip: &str| own.plain(&CHILD, clip).filter(|_| clip.contains("_LSword"));
+            assert_eq!(fska::rooted(bytes, few).unwrap(), 12);
+        }
+        assert!(once == again);
     }
 
     fn effects_user(pack: &ActorPack) -> String {

@@ -340,7 +340,7 @@ mod tests {
         let chu = top_level(&romfs.read(&textures(CHU_TEXTURES, "Alb")).unwrap()).unwrap();
         let navy = paint::mean(&chu.rgba, NAVY).unwrap();
         let alb = |at: usize| texture_path(LOOKS[at].host.get(), "Alb");
-        let red = |px: &[u8]| RED.iter().any(|&h| paint::mean(px, h).is_some());
+        let red = |px: &[u8]| RED.iter().any(|&h| paint::in_band(px, h).is_some());
         let medium = top_level(&romfs.read(&alb(1)).unwrap()).unwrap().rgba;
         for (at, look) in LOOKS.iter().enumerate() {
             let path = texture_path(look.host.get(), "Alb");
@@ -353,7 +353,7 @@ mod tests {
                 .filter(|(stripe, now)| red(stripe) && !red(now))
                 .count();
             assert_eq!(lost, 0, "{}", look.host);
-            let leather = |px: &[u8]| paint::mean(px, LEATHER).is_some();
+            let leather = |px: &[u8]| paint::in_band(px, LEATHER).is_some();
             let moved = (before.chunks(4).zip(rgba.chunks(4))).filter(|(was, _)| leather(was));
             let (n, still) = moved.fold((0, 0), |(n, s), (_, now)| {
                 (n + 1, s + leather(now) as usize)

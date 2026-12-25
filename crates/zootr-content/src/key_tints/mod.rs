@@ -243,6 +243,20 @@ pub fn write(
     modes: &KeyModes,
     fortress: bool,
 ) -> Result<()> {
+    write_for(&DUNGEONS, romfs, builder, tables, bosses, modes, fortress)?;
+    uncounted(tables, bosses, modes.copies(), fortress)
+}
+
+/// [`write()`]'s models and copies for `dungeons` alone, and the Fortress.
+fn write_for(
+    dungeons: &[Dungeon],
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    bosses: Bosses,
+    modes: &KeyModes,
+    fortress: bool,
+) -> Result<()> {
     let small = Host::read(romfs, &SMALL_LOOK)?;
     let boss_look = Host::read(romfs, &BOSS_LOOK)?;
     let floor = ActorPack::load(romfs, SMALL_LOOK.host)?;
@@ -258,7 +272,7 @@ pub fn write(
         }
         Ok(name)
     };
-    for d in DUNGEONS {
+    for &d in dungeons {
         let place = KeyPlace::from(d);
         let tint = key_color(place).with_context(|| format!("no color for {d}"))?;
         let name = small.paint(builder, place.number(), tint)?;
@@ -307,7 +321,7 @@ pub fn write(
             AnswersTo::Itself,
         )?;
     }
-    uncounted(tables, bosses, modes.copies(), fortress)
+    Ok(())
 }
 
 /// Points the game's own Fortress keys, the thieves', at the model [`write()`]
@@ -751,6 +765,27 @@ mod tests {
         }
     }
 
+    /// The Forest Temple's copies and the Fortress's, their keys dealt as
+    /// `keys` has them.
+    fn forest(romfs: &Romfs, keys: &KeyModes, tag: &str) -> (scratch::Scratch, Tables) {
+        let dir = scratch::dir(&format!("zootr-{tag}-{keys:?}"));
+        let mut builder = ModBuilder::new(romfs, &dir).unwrap();
+        let mut tables = Tables::load(romfs).unwrap();
+        let only = [Dungeon::ForestTemple];
+        write_for(
+            &only,
+            romfs,
+            &mut builder,
+            &mut tables,
+            true.into(),
+            keys,
+            true,
+        )
+        .unwrap();
+        builder.finish().unwrap();
+        (dir, tables)
+    }
+
     #[test]
     fn a_copy_s_pack_built_in_memory_is_the_one_the_seed_writes() {
         let Some(romfs) = dev_dump() else { return };
@@ -758,13 +793,9 @@ mod tests {
             KeyModes::fixed(DungeonKeys::Rings),
             KeyModes::fixed(DungeonKeys::Singles),
         ] {
-            let dir = scratch::dir(&format!("zootr-copy-pack-{keys:?}"));
-            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-            let mut tables = Tables::load(&romfs).unwrap();
-            write(&romfs, &mut builder, &mut tables, true.into(), &keys, true).unwrap();
-            builder.finish().unwrap();
-            let forest = Dungeon::ForestTemple;
-            for copy in [ring(forest), boss_copy(forest), fortress()] {
+            let (dir, _) = forest(&romfs, &keys, "copy-pack");
+            let temple = Dungeon::ForestTemple;
+            for copy in [ring(temple), boss_copy(temple), fortress()] {
                 let rel = pack_file(&copy);
                 let bytes = crate::game::read_built(&romfs, &dir, &rel);
                 let written = ActorPack::from_bytes(&copy, bytes.to_vec()).unwrap();
@@ -785,17 +816,14 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let goods = ActorPack::load(&romfs, item::SHOP_DEKU_STICK).unwrap();
         let pose = crate::standins::TOKEN_POSE.to_string();
-        let forest = Dungeon::ForestTemple;
+        let temple = Dungeon::ForestTemple;
         let hosts = [
-            (ring(forest), SMALL_LOOK.host),
+            (ring(temple), SMALL_LOOK.host),
             (fortress(), SMALL_LOOK.host),
-            (boss_copy(forest), BOSS_LOOK.host),
+            (boss_copy(temple), BOSS_LOOK.host),
         ];
         for keys in [DungeonKeys::Singles, DungeonKeys::Rings].map(KeyModes::fixed) {
-            let dir = scratch::dir(&format!("zootr-key-tints-hulls-{keys:?}"));
-            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-            let mut tables = Tables::load(&romfs).unwrap();
-            write(&romfs, &mut builder, &mut tables, true.into(), &keys, true).unwrap();
+            let (_, tables) = forest(&romfs, &keys, "key-tints-hulls");
             let hull = |pack: &ActorPack| {
                 let shown = heights::shown(&goods, pack, Role::Shelf, Some(&pose)).unwrap();
                 shown.hull(&tables.actor, &pack.name).unwrap()

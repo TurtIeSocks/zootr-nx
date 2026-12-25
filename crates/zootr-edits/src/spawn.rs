@@ -273,83 +273,68 @@ mod tests {
     }
 
     #[test]
-    fn an_adult_boot_is_adult_and_geared_from_the_start_inventory() {
+    fn an_adult_boot_is_adult_and_geared_before_the_autosave() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let opening = |owned: &[&'static ItemName], give: &[&'static ItemName]| {
-            let owned: Vec<_> = owned
-                .iter()
-                .map(|&n| *crate::starting::chest_item(n))
-                .collect();
-            let give: Vec<_> = give.iter().map(|&&n| n).collect();
-            let (rewrites, flags) = booted(&romfs, &adult_start(), &owned, &give);
-            let entered = played_flag(scene::TIME_TEMPLE_0000);
-            let map = played_flag(scene::TIME_TEMPLE_0065);
-            let edits = [
-                format!("{}=false", flag::SEQUENCE_IS_CHILDHOOD),
-                format!("{entered}=true"),
-                format!("{map}=true"),
-                format!("{}.{}=true", flag::IS_VISIT_LOCATION, area::MARKET),
-            ];
-            assert_eq!(flags, edits);
-            let flow = Flowchart::parse(&rewrites[&flows::rel(OPENING)]);
-            flow.unwrap().unwrap()
-        };
-        // Each slot's value, from the event that sets it.
-        let slots = |flow: &Flowchart| -> Vec<String> {
-            let rendered = flows::render(flow);
-            let slot = |name: &FlagName| {
-                let named = format!("{}=\"{}\"", field::GAME_DATA_NAME, name.get());
-                let line = rendered.lines().find(|l| l.contains(&named)).unwrap();
-                let value = line.split(&format!("{}=\"", field::VALUE)).nth(1).unwrap();
-                value.split('"').next().unwrap().to_string()
-            };
-            [
-                flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_WEAPON,
-                flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_SHIELD,
-                flag::PLAYER_STATUS_EQUIP_WEAPON,
-                flag::PLAYER_STATUS_EQUIP_SHIELD,
-            ]
-            .map(slot)
-            .to_vec()
-        };
-        let bare = opening(&[], &[]);
-        assert_eq!(slots(&bare), ["", "", "", ""]);
-        // The gear is set before the autosave, and the save ends it.
-        let save = flows::only(&bare, opening::AUTOSAVE).unwrap();
-        let next = bare.next(save);
-        assert_eq!(next, None);
-        let geared = opening(
-            &[
-                item::WEAPON_SWORD_KOKIRI,
-                item::WEAPON_SHIELD_HYLIAN,
-                item::WEAPON_SHIELD_DEKU,
-                item::WEAPON_SWORD_MASTER,
-            ],
-            &[],
-        );
-        let held = [
-            item::WEAPON_SWORD_KOKIRI.get(),
-            item::WEAPON_SHIELD_DEKU.get(),
-            item::WEAPON_SWORD_MASTER.get(),
-            "",
+        let (rewrites, flags) = booted(&romfs, &adult_start(), &[], &[]);
+        let entered = played_flag(scene::TIME_TEMPLE_0000);
+        let map = played_flag(scene::TIME_TEMPLE_0065);
+        let edits = [
+            format!("{}=false", flag::SEQUENCE_IS_CHILDHOOD),
+            format!("{entered}=true"),
+            format!("{map}=true"),
+            format!("{}.{}=true", flag::IS_VISIT_LOCATION, area::MARKET),
         ];
-        assert_eq!(slots(&geared), held);
+        assert_eq!(flags, edits);
+        let opening = rewrites.flow(OPENING).unwrap();
+        assert_eq!(slots(&opening), ["", "", "", ""]);
+        // The save ends the opening.
+        let save = flows::only(&opening, opening::AUTOSAVE).unwrap();
+        assert_eq!(opening.next(save), None);
+    }
+
+    /// What the opening sets each slot to: child's weapon and shield, then
+    /// adult's.
+    fn slots(opening: &Flowchart) -> [String; 4] {
+        let rendered = flows::render(opening);
+        [
+            flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_WEAPON,
+            flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_SHIELD,
+            flag::PLAYER_STATUS_EQUIP_WEAPON,
+            flag::PLAYER_STATUS_EQUIP_SHIELD,
+        ]
+        .map(|name| {
+            let named = format!("{}=\"{}\"", field::GAME_DATA_NAME, name.get());
+            let line = rendered.lines().find(|l| l.contains(&named)).unwrap();
+            let value = line.split(&format!("{}=\"", field::VALUE)).nth(1).unwrap();
+            value.split('"').next().unwrap().to_string()
+        })
+    }
+
+    #[test]
+    fn each_age_holds_the_best_he_starts_with_or_is_given() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let geared = |owned: &[&'static ItemName], give: &[&'static ItemName]| {
+            let owned = owned.iter().map(|&n| *crate::starting::chest_item(n));
+            let give: Vec<_> = give.iter().map(|&&n| n).collect();
+            let mut rewrites = Rewrites::new(&romfs);
+            adult_gear(&mut rewrites, &owned.collect::<Vec<_>>(), &give).unwrap();
+            slots(&rewrites.flow(OPENING).unwrap())
+        };
+        let (kokiri, deku) = (item::WEAPON_SWORD_KOKIRI, item::WEAPON_SHIELD_DEKU);
+        let (master, best) = (item::WEAPON_SWORD_MASTER, item::WEAPON_SWORD_BIGGORON);
+        let held = [kokiri.get(), deku.get(), master.get(), ""];
+        let owned = [kokiri, item::WEAPON_SHIELD_HYLIAN, deku, master];
+        assert_eq!(geared(&owned, &[]), held);
         // A sword the opening hands him is held too, the best one in his
         // hand: the Master Sword given with a child's gear kept as it was.
-        let kept = [item::WEAPON_SWORD_KOKIRI, item::WEAPON_SHIELD_DEKU];
-        let given = opening(&kept, &[item::WEAPON_SWORD_MASTER]);
-        assert_eq!(slots(&given), held);
-        let given = opening(
-            &kept,
-            &[item::WEAPON_SWORD_MASTER, item::WEAPON_SWORD_BIGGORON],
-        );
-        let best = item::WEAPON_SWORD_BIGGORON.get();
-        assert_eq!(slots(&given)[2], best);
+        assert_eq!(geared(&[kokiri, deku], &[master]), held);
+        assert_eq!(geared(&[kokiri, deku], &[master, best])[2], best.get());
         // Biggoron's Sword in the start inventory outranks the Master Sword.
-        let both = [item::WEAPON_SWORD_MASTER, item::WEAPON_SWORD_BIGGORON];
-        assert_eq!(slots(&opening(&both, &[]))[2], best);
+        assert_eq!(geared(&[master, best], &[])[2], best.get());
     }
 
     #[test]

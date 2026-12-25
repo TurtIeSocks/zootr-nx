@@ -405,32 +405,46 @@ impl Planner<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{gift, planned};
+    use super::super::tests::{gift, planned, with_planner};
     use super::*;
     use crate::dev::hold::preset;
     use ounce_formats::vec3::dist;
+    use zootr_edits::gifts::GIFTS;
     use zootr_game::known::{map, scene};
 
+    /// The scene alone grants the vanilla song where a skip moved the grant
+    /// to its caller.
     #[test]
     fn a_sheik_song_plays_the_event_its_skip_moves_the_grant_to() {
-        // The scene alone grants the vanilla song where a skip moved the
-        // grant to its caller. The Colossus scene has no caller.
-        let sheiks = ["in the Crater", "at the Colossus", "in the Meadow"];
-        let Some(sheiks) = planned(sheiks.map(|at| gift(&format!("Sheik {at}")))) else {
+        let Some([p]) = planned([gift("Sheik in the Crater")]) else {
             return;
         };
-        let played = sheiks.map(|p| match p.trigger {
-            Trigger::Play { event, at, .. } => (event, at.map(|[x, _, z]| (x.round(), z.round()))),
-            other => panic!("{other:?}"),
-        });
-        let [crater, colossus, meadow] = &played;
-        assert_eq!(crater.0, flow::SAGE_OF_FIRE_MELODY_GET_FIRE);
-        assert_eq!(colossus.0, scene::MELODY_GET_SPILIT);
-        assert!(!meadow.0.starts_with("Dm_MelodyGet_"), "{}", meadow.0);
+        let Trigger::Play { event, at, .. } = p.trigger else {
+            panic!("{:?}", p.trigger);
+        };
+        assert_eq!(event, flow::SAGE_OF_FIRE_MELODY_GET_FIRE);
         // The sensor area of its request actor, where his step starts it.
-        assert_eq!(crater.1, Some((-5.0, -11.0)));
-        assert_eq!(colossus.1, Some((-161.0, 10.0)));
-        assert_eq!(meadow.1, Some((-2.0, -102.0)));
+        let at = at.map(|[x, _, z]| (x.round(), z.round()));
+        assert_eq!(at, Some((-5.0, -11.0)));
+    }
+
+    /// The Colossus scene has no caller, so it's played itself.
+    #[test]
+    fn a_sheik_song_with_no_caller_plays_its_own_event() {
+        let sheik = |at: &str| {
+            let giver = format!("Sheik {at}");
+            GIFTS.iter().find(|g| g.giver == giver).unwrap()
+        };
+        let Some([colossus, meadow]) = with_planner(|p| {
+            ["at the Colossus", "in the Meadow"].map(|at| p.skipped_in(sheik(at)).unwrap())
+        }) else {
+            return;
+        };
+        assert_eq!(colossus, None);
+        let meadow = meadow.unwrap();
+        assert!(!meadow.starts_with("Dm_MelodyGet_"), "{meadow}");
+        let own = with_planner(|p| p.event(sheik("at the Colossus")).unwrap());
+        assert_eq!(own.unwrap().unwrap(), scene::MELODY_GET_SPILIT.get());
     }
 
     #[test]

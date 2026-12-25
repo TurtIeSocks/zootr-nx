@@ -457,46 +457,54 @@ mod tests {
         assert!(err.contains("all there is of the grotto"), "{err}");
     }
 
-    /// A zone named after it was drawn, or in a hand file from before the
-    /// move, is deleted with its name.
+    /// The lobby with a zone nothing names: its leaf and the zone.
+    fn unnamed_zone(dir: &Path) -> (String, Key) {
+        let leaf = deku(&Book::load_from(dir).unwrap(), 0);
+        let key = add_zone(dir, &leaf, "Fake Ledge", Point([1.0, 2.0, 3.0])).unwrap();
+        let (files, book) = load(dir).unwrap();
+        let f = &room_at(&book, &leaf).unwrap().file;
+        let name = f.part_name.iter().find(|p| f.part_named(p) == Some(key));
+        let mut edits = Edits::default();
+        edits.take(&name.unwrap().origin, "[[part-name]]");
+        edits.write(dir, files).unwrap();
+        (leaf, key)
+    }
+
+    /// What zone `key` is called.
+    fn zone_name(dir: &Path, leaf: &str, key: Key) -> Option<String> {
+        let book = Book::load_from(dir).unwrap();
+        let f = &room_at(&book, leaf).unwrap().file;
+        f.part_names().get(&key).map(|n| (*n).to_owned())
+    }
+
     #[test]
-    fn a_zone_goes_with_its_name_whichever_file_has_it() {
+    fn a_zone_named_after_it_was_drawn_goes_with_its_name() {
         needs_names!();
         let dir = deku_scratch("draw-zone-name", &[]);
-        let book = Book::load_from(&dir).unwrap();
-        let leaf = deku(&book, 0);
-        let unnamed = |dir: &Path| {
-            let key = add_zone(dir, &leaf, "Fake Ledge", Point([1.0, 2.0, 3.0])).unwrap();
-            let (files, book) = load(dir).unwrap();
-            let f = &room_at(&book, &leaf).unwrap().file;
-            let name = f.part_name.iter().find(|p| f.part_named(p) == Some(key));
-            let mut edits = Edits::default();
-            edits.take(&name.unwrap().origin, "[[part-name]]");
-            edits.write(dir, files).unwrap();
-            key
-        };
-        let name = |dir: &Path, key: Key| {
-            let book = Book::load_from(dir).unwrap();
-            let f = &room_at(&book, &leaf).unwrap().file;
-            f.part_names().get(&key).map(|n| (*n).to_owned())
-        };
         let before = data::read(&dir).unwrap();
-        let key = unnamed(&dir);
+        let (leaf, key) = unnamed_zone(&dir);
         let wrote = crate::rules::rooms::edit::set_part_name(&dir, &leaf, key, "Fake Shelf");
         assert!(wrote.unwrap().ends_with("spots.drawn.toml"));
-        assert_eq!(name(&dir, key).as_deref(), Some("Fake Shelf"));
+        assert_eq!(zone_name(&dir, &leaf, key).as_deref(), Some("Fake Shelf"));
         delete_zone(&dir, &leaf, key).unwrap();
         assert!(data::read(&dir).unwrap() == before, "as it was");
+    }
 
-        let key = unnamed(&dir);
+    /// The name is in a hand file from before the move.
+    #[test]
+    fn a_zone_goes_with_the_name_a_hand_file_gives_it() {
+        needs_names!();
+        let dir = deku_scratch("draw-zone-hand-name", &[]);
+        let (leaf, key) = unnamed_zone(&dir);
         let path = dir.join(&leaf).join("spots.toml");
         let hand = std::fs::read_to_string(&path).unwrap_or_default();
         let entry = format!(
             "# Fake note.\n\n[[part-name]]\npart = \"{key}\"\nat = \"1,2,3\"\nname = \"Fake Shelf\"\n"
         );
         std::fs::write(&path, format!("{hand}{entry}")).unwrap();
-        assert_eq!(name(&dir, key).as_deref(), Some("Fake Shelf"));
+        assert_eq!(zone_name(&dir, &leaf, key).as_deref(), Some("Fake Shelf"));
         delete_zone(&dir, &leaf, key).unwrap();
-        assert_eq!(name(&dir, key), None);
+        let left = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(!left.contains("Fake Shelf"), "{left}");
     }
 }

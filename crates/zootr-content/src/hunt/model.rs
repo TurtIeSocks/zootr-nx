@@ -34,7 +34,7 @@ pub(super) fn mesh(host: &[u8]) -> Result<Vec<u8>> {
     let lod = prism(height, mid, unpack(first.normal)[3], &first.skin);
     let mut data = replace_mesh_skinned(host, BASE, &vec![lod; own.len()])?;
     for glass in GLASS {
-        data = hide_shape(&data, glass)?;
+        hide_shape(&mut data, glass)?;
     }
     Ok(data)
 }

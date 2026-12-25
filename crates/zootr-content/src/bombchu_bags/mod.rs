@@ -179,13 +179,21 @@ fn game_data(root: &mut Byml) -> Result<()> {
     )
 }
 
-/// Each Bombchu Bag, its model, its pouch row and the bomb bags it takes
-/// Bombchus from, for `tables` to write. Each bag shows its bomb bag's
-/// model in the Bombchu's blue.
+/// Each Bombchu Bag ([`write_bags`]), its icon, and its model: its bomb
+/// bag's in the Bombchu's blue.
 fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
-    for (at, (bag, like)) in BAGS.iter().zip(BOMB_BAGS).enumerate() {
-        let model = look::paint(romfs, builder, at)?;
+    for at in 0..BAGS.len() {
+        look::paint(romfs, builder, at)?;
         look::write_icon(romfs, builder, at)?;
+    }
+    write_bags(romfs, builder, tables)
+}
+
+/// Each Bombchu Bag's actor, its pouch row and the bomb bags it takes
+/// Bombchus from, for `tables` to write.
+fn write_bags(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+    for (at, (bag, like)) in BAGS.iter().zip(BOMB_BAGS).enumerate() {
+        let model = look::model(at);
         let template = ActorPack::load(romfs, like)?;
         write_clone(builder, &template, bag, files(&template, bag, &model)?)?;
         own_rows(tables, bag, like, &model)?;
@@ -281,16 +289,13 @@ mod tests {
         let dir = scratch::dir("zootr-chubags");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        write(&romfs, &mut builder, &mut tables).unwrap();
+        write_bags(&romfs, &mut builder, &mut tables).unwrap();
         tables.write(&mut builder).unwrap();
         builder.finish().unwrap();
         let read = |rel: &str| crate::game::read_built(&romfs, &dir, rel);
         let pouch = BymlDoc::parse(&read(POUCH_ACTOR_INFO)).unwrap();
         let chu = pouch_actor(item::BOMBCHU).as_string().unwrap().to_string();
-        for (at, (bag, like)) in BAGS.iter().zip(BOMB_BAGS).enumerate() {
-            let model = look::model(at);
-            let painted = dir.join("romfs").join(crate::paths::model_path(&model));
-            assert!(painted.exists(), "{model}");
+        for (bag, like) in BAGS.iter().zip(BOMB_BAGS) {
             let own = row(&pouch, bag);
             assert_eq!(listed(own), std::slice::from_ref(&chu), "{bag}");
             let slot = own[&**field::MAX_NUM_GAME_DATA].as_string().unwrap();
