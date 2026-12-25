@@ -190,6 +190,7 @@ pub const SCALE_SILVER: &ItemName = &ItemName(n!(0xc7f41e7168844e2d));
 pub const SCRUB_BUSINESS_SEED: &ItemName = &ItemName(n!(0x84f1f71215cfb96d));
 pub const SHIELD_MIRROR: &ItemName = &ItemName(n!(0x68d7d2f81e8a48e4));
 pub const SHOOTABLE_DEKU_SEED: &ItemName = &ItemName(n!(0x8b4de57a66def57b));
+pub const SHOOTABLE_SCRUB_BUSINESS_SEES: &ItemName = &ItemName(n!(0x776c07633d94348a));
 pub const SHOP_ARMOR_GORON: &ItemName = &ItemName(n!(0x3cc32ba2daf6847f));
 pub const SHOP_ARMOR_ZORA: &ItemName = &ItemName(n!(0xd6c25fefb6e8e5dc));
 pub const SHOP_BOMBCHU_BUNDLE_01: &ItemName = &ItemName(n!(0xfda257c60c27572a));
