@@ -77,10 +77,10 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     let respawn = path_of(&lender, setting)?;
     let packs = (BUSHES.actors.iter())
         .flat_map(|bush| [Some(bush.to_string()), crate::marks::marked_actor(bush)]);
+    let mut edited: Vec<(String, Vec<u8>)> = Vec::new();
     for name in packs.flatten() {
         tables.keep_broken(&name)?;
-        let rel = pack_file(&name);
-        let pack = ActorPack::from_bytes(&name, builder.read(&rel)?)?;
+        let pack = builder.pack(&name)?;
         let mut writer = pack.writer();
         // A file the bush already carries stays its own.
         for (path, data) in &files {
@@ -91,14 +91,21 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         let at = actor_path(&name);
         let old = raw(&pack, &at)?;
         let param = BymlDoc::parse(&old)?;
-        let edited = with_ref(param.root.as_map()?, field::DROP_REF.get(), &drop)?;
-        let edited = with_ref(&edited, setting, &respawn)?;
-        let new = crate::actors::doc(edited, &param).to_binary();
+        let new = with_ref(param.root.as_map()?, field::DROP_REF.get(), &drop)?;
+        let new = with_ref(&new, setting, &respawn)?;
+        let new = crate::actors::doc(new, &param).to_binary();
         // A component costs the game more than its bytes: sized like
         // grass's param, which carries both.
         builder.resize_like(&at, old.len(), new.len(), &like, like_param.len())?;
-        writer.add_file(at, new);
-        builder.write(&rel, &writer.to_binary())?;
+        edited.push((at, new));
+        // A marked copy's pack holds its bush's param too, and the game
+        // keeps whichever loads first.
+        for (path, data) in &edited {
+            if pack.raw(path).is_some() {
+                writer.add_file(path.clone(), data.clone());
+            }
+        }
+        builder.write(&pack_file(&name), &writer.to_binary())?;
     }
     Ok(())
 }
