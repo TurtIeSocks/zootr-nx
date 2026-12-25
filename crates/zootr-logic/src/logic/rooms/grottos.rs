@@ -71,14 +71,10 @@ pub(super) fn find(node: &str, rooms: &[&Room]) -> Vec<Made> {
 mod tests {
     use std::collections::BTreeSet;
 
-    use oot_api::Check;
-
     use super::super::live_maps as maps;
     use super::*;
     use crate::known::AreaName;
     use crate::rules::Book;
-    use crate::settings::{Setting, Words};
-    use crate::world::Era;
 
     /// Every grotto both ages visit stands under its hole in each of its
     /// area's live maps, and no two holes take one room.
@@ -137,67 +133,5 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
-    }
-
-    /// Kakariko's two grottos swapped, open hole and covered hole: the
-    /// child walks into the skulltula house grotto's room, and reaches the
-    /// open grotto's only through the rock, which asks for a blast.
-    #[test]
-    fn a_moved_hole_leads_into_its_target_s_room_and_keeps_its_cover() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        use crate::known::item::{BOMB_BAG_SMALL, BOOMERANG};
-        use crate::known::map::KAKARIKO_VILLAGE_CHILD;
-        // The open grotto's chest, and the beehive over the skulltula house
-        // grotto's room, which the Boomerang knocks down.
-        const OPEN: u64 = Check::KakOpenGrottoChest.hash();
-        const HIVE: u64 = Check::KakSkulltulaHouseGrottoChildBeehive1.hash();
-        let table = crate::entrances::Table::read(&romfs).unwrap();
-        let swapped = [
-            (
-                "kakariko-village>open-grotto",
-                "kakariko-village>skulltula-house-grotto",
-            ),
-            (
-                "skulltula-house-grotto>kakariko-village",
-                "open-grotto>kakariko-village",
-            ),
-            (
-                "kakariko-village>skulltula-house-grotto",
-                "kakariko-village>open-grotto",
-            ),
-            (
-                "open-grotto>kakariko-village",
-                "skulltula-house-grotto>kakariko-village",
-            ),
-        ];
-        let book = Book::built_in().unwrap();
-        let reached = |led: &[(&str, &str)], items: &[&crate::known::ItemName]| {
-            let new_game = crate::settings::NewGame {
-                on: Words::of([Setting::ShuffleGrottoEntrances, Setting::Hives]),
-                ..Default::default()
-            };
-            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let doors = crate::entrances::Entrances::led(&table, led);
-            let ctx = crate::rules::Ctx::new(&new_game, &doors);
-            let world = crate::logic::World::build(&romfs, book, &ctx, &checks).unwrap();
-            let village = (world.places.iter())
-                .position(|p| *p == (KAKARIKO_VILLAGE_CHILD.get().to_owned(), Era::Child))
-                .unwrap();
-            let mut have = crate::rules::Have::default();
-            items.iter().for_each(|i| have.add(i.get()));
-            let seen = world.seen_in(&[village], &|_| true, &have);
-            [OPEN, HIVE].map(|hash| {
-                (world.locations.iter())
-                    .any(|l| l.hash == hash && seen[l.place] && l.need.met(&have, Era::Child))
-            })
-        };
-        assert_eq!(reached(&[], &[BOOMERANG]), [true, false], "vanilla");
-        assert_eq!(reached(&swapped, &[BOOMERANG]), [false, true]);
-        assert_eq!(
-            reached(&swapped, &[BOOMERANG, BOMB_BAG_SMALL]),
-            [true, true]
-        );
     }
 }

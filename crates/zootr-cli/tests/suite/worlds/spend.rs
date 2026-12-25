@@ -1,0 +1,116 @@
+use std::collections::HashMap;
+
+use oot_api::Check;
+use zootr_game::known::map::BOTTOM_OF_THE_WELL;
+use zootr_ids::dungeon::Dungeon;
+use zootr_ids::settings::{DungeonKeys, NewGame, Setting, Settings, SilverRupees, favorites};
+use zootr_logic::logic::spend::Sim;
+use zootr_logic::{keys, rules};
+
+use super::*;
+
+/// With the silver rupees in pouches, the way from the Spirit Temple's
+/// hand room out to the Silver Gauntlets ledge asks the sun block
+/// room's pouch, a need code adds with no words: a gate. Holding every
+/// item and each count of every dungeon's keys, the sim lets Link
+/// stand wherever logic gives him a check, through such a gate too.
+#[test]
+fn the_sim_lets_link_through_a_gate_he_meets() {
+    if no_names() {
+        return;
+    }
+    let settings = Settings::from([
+        (Setting::Keys, DungeonKeys::Singles.into()),
+        (Setting::SilverRupees, SilverRupees::Pouches.into()),
+    ]);
+    let settings = favorites::randomizer_and(settings);
+    let new_game = NewGame::from_settings(&settings).unwrap();
+    let ctx = Ctx::unrolled(&new_game);
+    let checks = dealt(&new_game);
+    let book = Book::built_in().unwrap();
+    let world = built(&ctx, &checks);
+    let sim = Sim::new(&world, book, &ctx).unwrap();
+    let all = all_of(&new_game, &checks);
+    let dungeons = keys::DUNGEONS;
+    let most = dungeons.map(|d| d.keys()).into_iter().max().unwrap();
+    let mut lost = Vec::new();
+    for k in 0..=most {
+        let mut have = all.clone();
+        for d in dungeons {
+            have.items
+                .insert(keys::ring(d).to_string(), k.min(d.keys()));
+        }
+        let (_play, gate) = sim.play(&world, &have, &HashMap::new());
+        let have = world.play(&have, &HashMap::new()).have;
+        let seen = world.seen(&have);
+        for l in &world.locations {
+            let era = world.places[l.place].1;
+            if seen[l.place] && l.need.met(&have, era) && !gate[l.place] {
+                let name = Book::name(l.hash).unwrap_or("?");
+                lost.push(format!("{k} keys: {name} at {:?}", world.places[l.place]));
+            }
+        }
+    }
+    lost.dedup();
+    assert!(lost.is_empty(), "{}", lost.join("\n"));
+}
+
+/// A Bottom of the Well token in room 5, the skulltula cell, behind
+/// one of the well's three locks.
+const CELL_TOKEN: u64 = Check::BotWB1GSWestInnerRoom.hash();
+
+/// With one key, the worst player can spend it on the main hall's
+/// side door and leave the skulltula cell locked. A seed whose logic
+/// asks one key there and hides an item Ganondorf needs in the cell
+/// passes logic and fails the sim, which passes with the second key.
+#[test]
+fn a_count_a_bad_order_breaks_fails_the_sim_and_the_right_count_passes() {
+    if no_names() {
+        return;
+    }
+    let settings = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
+    let settings = favorites::randomizer_and(settings);
+    let new_game = NewGame::from_settings(&settings).unwrap();
+    let ctx = Ctx::unrolled(&new_game);
+    let world_of = |book: &Book| built_by(book, &ctx, every_check());
+    let mut book = Book::load().unwrap();
+    let world = world_of(&book);
+    let sim = Sim::new(&world, &book, &ctx).unwrap();
+    let ring = keys::ring(Dungeon::BottomOfTheWell);
+    let mut all = all_of(&new_game, every_check());
+    all.items.remove(ring.get());
+    // The first item by name that no source gives, without which Link
+    // can't win.
+    let given = |i: &String| world.sources.iter().any(|s| s.item == *i);
+    let mut names: Vec<String> = all.items.keys().filter(|i| !given(i)).cloned().collect();
+    names.sort();
+    let needed = names.into_iter().find(|i| {
+        let mut less = all.clone();
+        less.items.remove(i);
+        !world.beaten(&world.play(&less, &HashMap::new()).have)
+    });
+    let needed = needed.expect("an item Ganondorf needs");
+    all.items.remove(&needed);
+    let at = HashMap::from([(CELL_TOKEN, needed.as_str())]);
+    let with = |keys: u32| {
+        let mut have = all.clone();
+        have.items.insert(ring.to_string(), keys);
+        have
+    };
+    let stuck = |world: &World, keys: u32| {
+        let logic = world.play(&with(keys), &at);
+        assert!(world.beaten(&logic.have), "logic beats it");
+        sim.stuck(world, &with(keys), &at, &logic)
+    };
+    assert!(!world.beaten(&world.play(&with(1), &at).have));
+    assert_eq!(stuck(&world, 2), None);
+
+    let well = (book.places.iter_mut())
+        .find(|p| p.rooms.as_deref() == Some(BOTTOM_OF_THE_WELL.get()))
+        .unwrap();
+    let cell = well.keys.iter_mut().find(|r| r.part == "5").unwrap();
+    cell.expr = rules::parse("keys:bottom-of-the-well:1").unwrap();
+    let loose = world_of(&book);
+    let why = stuck(&loose, 1).expect("the sim finds it stuck");
+    assert!(why.contains("BotW B1 GS West Inner Room"), "{why}");
+}

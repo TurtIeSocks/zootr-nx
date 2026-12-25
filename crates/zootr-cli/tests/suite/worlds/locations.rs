@@ -1,0 +1,204 @@
+use std::collections::BTreeSet;
+
+use oot_api::Check;
+use zootr_game::checks::ItemCheck;
+use zootr_game::known::{ItemName, item, map};
+use zootr_game::world::Era;
+use zootr_ids::settings::{NewGame, Setting, ShopSlots, SilverRupees, Words};
+use zootr_ids::vocab::Beat;
+use zootr_logic::holders::shops;
+use zootr_logic::holders::silver::{self, PUZZLES};
+use zootr_logic::rules::Have;
+
+use super::*;
+
+#[test]
+fn spirit_lobby_pots_need_only_their_own_age_in_the_lobby() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        on: Words::of([Setting::Pots]),
+        ..Default::default()
+    };
+    let world = world_of(&new_game);
+    for (hash, era) in [
+        (Check::SpiritTemple1FLobbyPot1.hash(), Era::Child),
+        (Check::SpiritTemple1FLobbyPot2.hash(), Era::Adult),
+        (Check::SpiritTemple1FLobbyPot3.hash(), Era::Child),
+        (Check::SpiritTemple1FLobbyPot4.hash(), Era::Adult),
+        (Check::SpiritTemple1FLobbyPot5.hash(), Era::Child),
+        (Check::SpiritTemple1FLobbyPot6.hash(), Era::Adult),
+        (Check::SpiritTemple1FLobbyPot7.hash(), Era::Adult),
+        (Check::SpiritTemple1FLobbyPot8.hash(), Era::Child),
+    ] {
+        let spots: Vec<_> = world.locations.iter().filter(|l| l.hash == hash).collect();
+        assert_eq!(spots.len(), 1, "{hash}");
+        let spot = spots[0];
+        assert_eq!(
+            world.places[spot.place],
+            (map::SPIRIT_TEMPLE.to_string(), era)
+        );
+        assert!(
+            spot.need.met(&Have::default(), era),
+            "{} at {hash}",
+            spot.need
+        );
+    }
+}
+
+/// The Gold Skulltula above the Deku Theater is in reach of the bean
+/// plant's leaf, and of a ledge that needs no bean.
+#[test]
+fn a_check_asks_for_the_rule_of_the_part_it_is_got_from() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        on: Words::of([Setting::GoldSkulltulas]),
+        ..Default::default()
+    };
+    let world = world_of(&new_game);
+    let adult = map::LOST_WOOD_ADULT.get();
+    let needs: BTreeSet<String> = (world.locations.iter())
+        .filter(|l| l.hash == Check::LWGSAboveTheater.hash())
+        .filter(|l| world.places[l.place].0.starts_with(adult))
+        .map(|l| l.need.to_string())
+        .collect();
+    let bean = |n: &&String| n.contains("bean");
+    assert_eq!(needs.len(), 2, "{needs:?}");
+    assert_eq!(needs.iter().filter(bean).count(), 1, "{needs:?}");
+}
+
+#[test]
+fn the_bombchu_shop_sells_once_king_dodongo_is_beaten() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        shop_slots: Some(ShopSlots::Eight),
+        ..Default::default()
+    };
+    let world = world_of(&new_game);
+    let slots = shops::slots(dump()).unwrap();
+    let chu = slots.iter().filter(|s| s.shop == "Bombchu Shop");
+    // Every wallet, so only the keeper stands in the way.
+    let mut rich = Have::default();
+    for wallet in [item::WALLET_MEDIUM, item::WALLET_LARGE] {
+        rich.add(wallet);
+    }
+    let mut beaten = rich.clone();
+    beaten.add(&Beat::KingDodongo.id());
+    for slot in chu {
+        let spot = (world.locations.iter())
+            .find(|l| l.hash == slot.hash())
+            .unwrap_or_else(|| panic!("{}", slot.hash()));
+        assert!(!spot.need.met(&rich, Era::Child), "{}", slot.number);
+        assert!(spot.need.met(&beaten, Era::Child), "{}", slot.number);
+    }
+}
+
+/// A derived area's shelf stands in the part its shop is in, in each
+/// age's map, so it asks for its price and nothing else: never for
+/// every obstacle in its map (the Kokiri Forest's lift and Song of
+/// Storms).
+#[test]
+fn the_kokiri_shop_asks_only_for_its_price() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        shop_slots: Some(ShopSlots::Eight),
+        ..Default::default()
+    };
+    let world = world_of(&new_game);
+    let slots = shops::slots(dump()).unwrap();
+    let kokiri = slots.iter().filter(|s| s.shop == "Kokiri Shop");
+    let mut rich = Have::default();
+    for wallet in [item::WALLET_MEDIUM, item::WALLET_LARGE] {
+        rich.add(wallet);
+    }
+    for (slot, era) in kokiri.flat_map(|s| [(s, Era::Child), (s, Era::Adult)]) {
+        let spots = (world.locations.iter())
+            .filter(|l| l.hash == slot.hash() && world.places[l.place].1 == era)
+            .collect::<Vec<_>>();
+        assert!(
+            !spots.is_empty(),
+            "slot {} has no {era:?} place",
+            slot.number
+        );
+        for spot in spots {
+            let (place, _) = &world.places[spot.place];
+            assert!(
+                spot.need.met(&rich, era),
+                "slot {} at {place}: {}",
+                slot.number,
+                spot.need
+            );
+        }
+    }
+}
+
+/// A check behind a puzzle's door asks for its rupees once they move,
+/// and for nothing more while they lie in their room: Sheik in the Ice
+/// Cavern, by hash, and the Shadow Temple's Falling Spikes Room, by
+/// room.
+#[test]
+fn a_check_behind_a_puzzle_asks_for_its_rupees_once_they_move() {
+    if no_names() {
+        return;
+    }
+    let asks = |mode: SilverRupees| {
+        let new_game = NewGame {
+            silver_rupees: mode,
+            on: Words::of([Setting::NpcGifts, Setting::Songs]),
+            ..Default::default()
+        };
+        let checks = dealt(&new_game);
+        let world = world_of(&new_game);
+        let need_of = |hash: u64| {
+            let spot = world.locations.iter().find(|l| l.hash == hash);
+            let mut items = BTreeSet::new();
+            spot.unwrap_or_else(|| panic!("no {hash}"))
+                .need
+                .items(&mut items);
+            items
+                .into_iter()
+                .map(str::to_owned)
+                .collect::<BTreeSet<_>>()
+        };
+        let in_room = |p: &silver::Puzzle| {
+            let behind = |c: &&ItemCheck| p.behind(c) && !p.checks.contains(&c.hash);
+            checks.iter().find(behind).unwrap().hash
+        };
+        let (sheik, spikes) = (&PUZZLES[2], &PUZZLES[4]);
+        (need_of(sheik.checks[0]), need_of(in_room(spikes)))
+    };
+    let (sheik, spikes) = asks(SilverRupees::Shuffled);
+    assert!(sheik.contains(silver::rupee(3).get()), "{sheik:?}");
+    assert!(spikes.contains(silver::rupee(5).get()), "{spikes:?}");
+    let (sheik, spikes) = asks(SilverRupees::Vanilla);
+    let any = |s: &BTreeSet<String>| (s.iter()).any(|i| silver::is_copy(&ItemName::of(i)));
+    assert!(!any(&sheik) && !any(&spikes));
+}
+
+/// With songs vanilla, Sheik's Serenade of Water is a source, not a
+/// check, so the table's hash can't gate it: its rule asks for the Block
+/// Puzzle's rupees itself.
+#[test]
+fn the_vanilla_serenade_asks_for_the_block_puzzles_rupees() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        silver_rupees: SilverRupees::Shuffled,
+        ..Default::default()
+    };
+    let world = world_of(&new_game);
+    let serenade = (world.sources.iter())
+        .find(|s| s.name == "Serenade of Water")
+        .expect("the Serenade is a source with songs vanilla");
+    let mut items = BTreeSet::new();
+    serenade.need.items(&mut items);
+    assert!(items.contains(silver::rupee(3).get()), "{items:?}");
+}
