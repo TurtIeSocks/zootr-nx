@@ -13,23 +13,23 @@ guess = true
 
 [[check]]
 hash = 2976328581859030383
-needs = "lens and break-pot-high"
-why = "in a side room behind a wall only the Lens shows, and broken from outside it as main read it"
+needs = "lens and break-pot"
+why = "in a side room behind a wall only the Lens shows"
 evidence = [
     "the maintainer, 2026-12-25: the ladders and hallways hold pots in rooms that take the Lens to see",
     "game data: the pot stands behind a wall only the Lens shows (Well Glass Truth A 32 11567916197566964365 at 4.6, 96.3, -80.1 before pots 1 and 2, A 33 3139107589456995734 at 10.4, 95.6, -83.1 before pots 3 and 4)",
+    "the maintainer, 2026-12-25: these pots aren't broken from outside their side room. Link walks up to them with the Lens, after Dead Hand",
 ]
-guess = true
 
 [[check]]
 hash = 5999281521813032298
-needs = "lens and break-pot-high"
-why = "in a side room behind a wall only the Lens shows, and broken from outside it as main read it"
+needs = "lens and break-pot"
+why = "in a side room behind a wall only the Lens shows"
 evidence = [
     "the maintainer, 2026-12-25: the ladders and hallways hold pots in rooms that take the Lens to see",
     "game data: the pot stands behind a wall only the Lens shows (Well Glass Truth A 32 11567916197566964365 at 4.6, 96.3, -80.1 before pots 1 and 2, A 33 3139107589456995734 at 10.4, 95.6, -83.1 before pots 3 and 4)",
+    "the maintainer, 2026-12-25: these pots aren't broken from outside their side room. Link walks up to them with the Lens, after Dead Hand",
 ]
-guess = true
 
 [[check]]
 hash = 18305487040364591494
