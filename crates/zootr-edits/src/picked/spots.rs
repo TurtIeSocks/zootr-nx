@@ -49,6 +49,7 @@ pub fn spots(
             check,
             after,
             far,
+            keyed,
             ..
         } = h;
         if *after == After::Seated && placed == *hash {
@@ -63,7 +64,8 @@ pub fn spots(
             name: Spot::name_hash(drop.as_bytes()),
             at: at.map(|v| v.round() as i16),
             placed,
-            twin: h.twin().unwrap_or(0),
+            // The hook won't tick a twinned spot whose key says it's whole.
+            twin: h.twin().filter(|_| *keyed).unwrap_or(0),
             held: h.twin().map_or(0, |_| murmur3(h.held())),
             far: *far,
             follows: false,
@@ -186,7 +188,7 @@ mod tests {
     use crate::checks::DROP_ACTOR;
     use crate::game::dev_dump;
     use crate::holders::links::Links;
-    use crate::pickups::{FLYING_POTS, LOOSE_KEYS, POTS, ROCKS};
+    use crate::pickups::{BUTTERFLIES, FLYING_POTS, LOOSE_KEYS, POTS, ROCKS};
 
     #[test]
     fn a_holder_lists_its_flag_its_shuffled_drop_and_where_it_stands() {
@@ -231,6 +233,30 @@ mod tests {
             })
             .count();
         assert_eq!(spots.len(), here);
+    }
+
+    /// It turns without setting its key, so its key says it's whole when
+    /// Link takes what it gave.
+    #[test]
+    fn a_butterflys_take_ticks_though_its_key_says_whole() {
+        let Some(romfs) = dev_dump() else { return };
+        let pieces = BUTTERFLIES.checks(&romfs).unwrap();
+        let holders = holders(&pieces, &moved(&pieces), Links::apart());
+        let fly = &pieces[0];
+        let mut doc = checks::load_banc(&romfs, &fly.file).unwrap();
+        let drop = "Obj_FakeStandIn_001";
+        let field = format!("{}.Dynamic.{}={drop}", fly.hash, DROP_ACTOR.get());
+        place(&mut doc.root, &holders).unwrap();
+        checks::set_fields(&mut doc.root, &[field]).unwrap();
+        let spots = spots(&MapName::of("FakeHill_Child"), &doc.root, &holders, &[]).unwrap();
+        let mine = *spots.iter().find(|s| s.placed == fly.hash).unwrap();
+        let at = mine.at.map(f32::from);
+        let whole = |_| true;
+        let (_, ticked) =
+            zootr_hook::nearest(spots.into_iter(), drop.as_bytes(), at, |_| false, whole).unwrap();
+        assert_eq!(ticked, mine);
+        // Its plain twin still waits for the next map load.
+        assert_eq!(mine.held, murmur3(super::super::held(fly.hash)));
     }
 
     #[test]

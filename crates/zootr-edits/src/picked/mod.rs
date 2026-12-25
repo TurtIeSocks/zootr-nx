@@ -132,6 +132,8 @@ pub struct Holder {
     pub after: After,
     /// How far its drop may lie from it, in metres ([`Spot::far`](zootr_hook::Spot::far)).
     pub far: u16,
+    /// Whether it sets its key as it drops. A butterfly turns without.
+    pub keyed: bool,
 }
 
 impl Holder {
@@ -272,7 +274,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
         _ if c.presence.is_some() => After::Gone,
         _ => After::Twin(crate::known::hash(&flag(c.hash))),
     };
-    let found: BTreeMap<u64, (After, u16)> = pieces
+    let found: BTreeMap<u64, Holder> = pieces
         .iter()
         .filter(|c| KINDS.iter().any(|k| k.holds(c)) || seats::holds(c) || lying(c))
         .filter(|c| {
@@ -285,17 +287,18 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
             } else {
                 0
             };
-            (c.hash, (after(c), far))
+            let holder = Holder {
+                hash: c.hash,
+                check: links.main(c.hash),
+                shared: links.merges(c.hash),
+                after: after(c),
+                far,
+                keyed: !BUTTERFLIES.holds(c),
+            };
+            (c.hash, holder)
         })
         .collect();
-    let holders = found.into_iter().map(|(hash, (after, far))| Holder {
-        hash,
-        check: links.main(hash),
-        shared: links.merges(hash),
-        after,
-        far,
-    });
-    holders.collect()
+    found.into_values().collect()
 }
 
 /// Each twinned holder's [`held`] Bool, once each.
