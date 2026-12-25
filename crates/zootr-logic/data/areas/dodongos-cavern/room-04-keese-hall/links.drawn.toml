@@ -1,30 +1,20 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 2
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
-guess = true
-
-[[link]]
-to = 2
-needs = "always"
-via = "jump"
-why = "level gap 1.3 to 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Dodongo Cave Switch Shutter A 01 1650176827059653697, Switch Shutter A 06 3513884448700382324, Switch Shutter A 06 14105858890757840874"
+why = "back to the Baby Dodongos' room"
 guess = true
 
 [[link]]
 to = 5
-needs = "always"
+needs = "kill-dinolfos"
 via = "walk"
-why = "walk, 7 edges"
-guess = true
-
-[[link]]
-to = 5
-needs = "jump"
-via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m)"
-guess = true
+why = "into the lower Lizalfos room, whose doors bar until both Lizalfos are beaten, so what beats them is asked on the way in"
+evidence = [
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "the maintainer, 2026-12-25: what beats the Lizalfos is `kill-dinolfos`, which holds the Slingshot",
+    "guides (raw/ign/dodongos-cavern.md:73-91, raw/game8/dodongos-cavern.md:73-75, raw/zeldadungeon/dodongos-cavern.md:87-88): the doors seal until both Lizalfos are beaten",
+]

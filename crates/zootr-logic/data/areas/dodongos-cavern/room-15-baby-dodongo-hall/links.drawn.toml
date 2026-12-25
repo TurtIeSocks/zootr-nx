@@ -1,65 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 13
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 2.8 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 14
-needs = "always"
+needs = "eye-switch"
 via = "walk"
-why = "walk, 26 edges"
-guess = true
-
-[[link]]
-to = 14
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 2.5 m, falling up to 1.5 m: within a running jump off the edge (3.4 m for that fall); on terrain floor no live run has walked"
+why = "back past the wall of fire, put out by its eye switch"
+evidence = [
+    "game data: Eye Switch A 05 takes hits by the same parts as the Deku Tree's Eye Switch A 02, and adds a time limit",
+]
 guess = true
 
 [[link]]
 to = 16
-needs = "always"
+needs = "kill-dinolfos"
 via = "walk"
-why = "walk, 3 edges"
-guess = true
-
-[[link]]
-to = 16
-needs = "always"
-via = "jump"
-why = "gap 2.2 to 2.5 m, falling up to 0.7 m: within a running jump off the edge (3.0 m for that fall); no jump: over the seam the navmesh leaves under Switch Shutter A 06 1075778850919982549, Dodongo Cave Switch Shutter A 01 2644993904249439673, Enemy Counter A 09 7338028618604136907, Switch Shutter A 06 11112736574819034481; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = 16
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-to = 17
-needs = "always"
-via = "walk"
-why = "walk, 18 edges"
-guess = true
-
-[[link]]
-to = 17
-needs = "jump"
-via = "jump"
-why = "level gap 0.7 to 1.5 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = 17
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
+why = "into the upper Lizalfos room, whose doors bar until both Lizalfos are beaten, so what beats them is asked on the way in"
+evidence = [
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "the maintainer, 2026-12-25: what beats the Lizalfos is `kill-dinolfos`, which holds the Slingshot",
+    "guides (raw/ign/dodongos-cavern.md:167-169, raw/game8/dodongos-cavern.md:137-139, raw/zeldadungeon/dodongos-cavern.md:117): one more fight against a pair of Lizalfos, and the far door opens once they fall",
+]

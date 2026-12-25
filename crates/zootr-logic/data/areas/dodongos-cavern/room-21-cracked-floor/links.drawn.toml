@@ -1,23 +1,22 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 19
 needs = "always"
 via = "walk"
-why = "walk, 15 edges"
-guess = true
-
-[[link]]
-to = 19
-needs = "always"
-via = "jump"
-why = "level gap 1.0 to 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 6705589528480792193, Switch Shutter A 06 14521392153819600937, Dodongo Cave Switch Shutter A 01 16871561526373450485"
+why = "back to the block room"
 guess = true
 
 [[link]]
 to = 22
-needs = "setting:dungeon-shortcuts or smash"
+needs = "(setting:dungeon-shortcuts or smash) and kill-king-dodongo"
 via = "fall"
-why = "fall; Dodongo Cave Crack Floor A 01 921376187402048479: smash"
+why = "down through the cracked floor into King Dodongo's room, with no way back up, so what beats him is asked on the way in"
+evidence = [
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "guides (raw/ign/dodongos-cavern.md:210, raw/game8/dodongos-cavern.md:187, raw/zeldadungeon/dodongos-cavern.md:150): bomb the cracked floor and drop through",
+    "game data: Dodongo Cave Crack Floor A 01 921376187402048479 breaks to a blast or the hammer",
+    "main's rule before the baseline: Dungeon Shortcuts leaves the floor open",
+]
 guess = true

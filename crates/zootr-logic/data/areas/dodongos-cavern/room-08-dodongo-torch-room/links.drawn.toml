@@ -1,59 +1,21 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-# The way back across the lavafall's rock is walled too.
-[[link]]
-to = 5
-needs = "never"
-via = "walk"
-why = "the lavafall's rock walls this room off from the Lizalfos room"
-evidence = [
-    "playtest 2026-12-07 (dc-lizalfos-shutters): with the Lizalfos alive, a rock wall stops Link at the lavafall (66.7, 99, -47.5), and the low floor (61, 97, -45) ends in a pocket behind the lavafall rock with walls and a 32 m drop; neither leads into the torch room (frames f025, lowfloor)",
-    "guides (raw/nintendolife/dodongos-cavern.md:87, raw/zeldadungeon/dodongos-cavern.md:117): the room is a Lizalfos fight that opens the west door",
-]
-
-[[link]]
-to = 5
-needs = "never"
-via = "jump"
-why = "the 0.8 m gap is at the same rock wall as the walk"
-evidence = [
-    "playtest 2026-12-07 (dc-lizalfos-shutters): with the Lizalfos alive, a rock wall stops Link at the lavafall (66.7, 99, -47.5), and the low floor (61, 97, -45) ends in a pocket behind the lavafall rock with walls and a 32 m drop; neither leads into the torch room (frames f025, lowfloor)",
-    "guides (raw/nintendolife/dodongos-cavern.md:87, raw/zeldadungeon/dodongos-cavern.md:117): the room is a Lizalfos fight that opens the west door",
-]
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 6
 needs = "always"
 via = "walk"
-why = "walk, 5 edges"
+why = "back to the Bomb Flower room"
 guess = true
 
 [[link]]
 to = 9
 needs = "flag:#67b834a5"
 via = "walk"
-why = "walk, 12 edges; Dodongo Cave Switch Shutter A 01 15713307316211495812 shut until flag #67b834a5; Switch Shutter A 06 18414161731649864422 shut until flag #67b834a5"
+why = "the door to the step switch's ledge, open once the room's torches are lit"
+evidence = [
+    "game data: Dodongo Cave Switch Shutter A 01 15713307316211495812 and Switch Shutter A 06 18414161731649864422 stay shut until flag #67b834a5",
+    "guides (raw/ign/dodongos-cavern.md:95-109, raw/game8/dodongos-cavern.md:83-89, raw/zeldadungeon/dodongos-cavern.md:90-91): light the torches with a Deku Stick",
+    "the maintainer, 2026-12-25: the torches by the bow alone are possible but hard, so that is a trick (#1766)",
+]
 guess = true
-
-[[link]]
-to = 9
-needs = "jump and flag:#67b834a5"
-via = "jump"
-why = "the torch room's door is the only way onto the switch's ledge: a jump waits for the shutters like the walk and the float"
-evidence = [
-    "game data: the ledge's floor (Step Switch A 01 at 25.0, 103.0, -23.0; 103 faces, y 101.0 to 103.7) meets the torch room's floor only 1 m from faces 4073 (34.2, 101.25, -29.6) and 4115 (32.7, 100.67, -30.1), west of the doorway the shutters close; the jump's level gap (1.3 to 2.2 m) is there or in the doorway",
-    "guides (raw/thewayfinder/dodongos-cavern.md:127-133, raw/ign/dodongos-cavern.md:109-111): the room is sealed until its torches are lit, and its door opens onto the ledge with the switch",
-    "both references: Ship enters Lobby Switch from the Torch Room only with a fire source and a torch; Archipelago asks Sticks or Din's Fire there",
-    "issue #646: with the stick bag shuffled and no fire, a player found no way past the torch room",
-]
-
-# Settled by game data.
-[[link]]
-to = 9
-needs = "hover-boots and flag:#67b834a5"
-via = "hover"
-why = "every hover arc crosses the same 2.8 m hole at the doorway's west edge, through the shutters: it waits for them like the walk"
-evidence = [
-    "game data: each hover arc starts at x 41.0, the west edge of the doorway Dodongo Cave Switch Shutter A 01 15713307316211495812 and Switch Shutter A 06 18414161731649864422 close; derive clips arcs against a shutter's footprint with no sideways margin, so it missed them",
-]

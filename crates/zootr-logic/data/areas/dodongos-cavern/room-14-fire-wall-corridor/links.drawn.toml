@@ -1,38 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 13
 needs = "smash"
 via = "walk"
-why = "walk, 2 edges; Wall Crack 4510904998256755578: smash"
+why = "back through the cracked wall to the blade trap room"
 guess = true
 
-[[link]]
-to = 13
-needs = "smash"
-via = "jump"
-why = "gap 0.7 to 4.3 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); no jump: over the seam the navmesh leaves under Wall Crack 4510904998256755578; Wall Crack 4510904998256755578: smash; on terrain floor no live run has walked"
-guess = true
-
-# Settled by game data and both references.
 [[link]]
 to = 15
-needs = "shoot"
+needs = "eye-switch"
 via = "walk"
 why = "a wall of fire (Dodongo Cave Fire Wall A 01) fills the corridor's end until the eye switch past it is shot; it relights after 10 s"
 evidence = [
     "game data: Fire Wall A 01 5337954085550152862 at 73.8, 115.5, -6.6, between room 14's floor (x 57 to 72) and room 15's; Eye Switch A 05 16825617597899075770 at 80.5, 121.0, -6.6 (LimitTime 10) past it",
     "game data: EventRequestActor 17982735605202199844 over the wall plays its event on Eye Switch A 05.OnState",
     "Archipelago: Before Upper Lizalfos to Upper Lizalfos needs the Slingshot (child) or the Bow; Ship: First Slingshot Room to Upper Lizalfos needs CanHitEyeTargets",
+    "game data: Eye Switch A 05 takes hits by the same parts as the Deku Tree's Eye Switch A 02, and adds a time limit",
+    "the maintainer, 2026-12-25: an eye switch asks `eye-switch`, what its own table takes, not `far-switch`",
 ]
-
-[[link]]
-to = 15
-needs = "jump and shoot"
-via = "jump"
-why = "the same fire wall stands across the jump"
-evidence = [
-    "game data: Fire Wall A 01 5337954085550152862 at 73.8, 115.5, -6.6 and its eye switch 16825617597899075770 (LimitTime 10)",
-    "Archipelago and Ship gate this way on an eye shot (see the walk link)",
-]
+guess = true

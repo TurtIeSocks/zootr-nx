@@ -1,147 +1,71 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 1
+to = "1c"
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "back out onto the near bridge"
 guess = true
 
+# The ladder asks the block at either age: only a child was measured
+# without it.
 [[link]]
 to = 14
-needs = "smash or goron-bracelet"
-via = "walk"
-why = "walk, 2 edges; Wall Crack 4510904998256755578: smash or goron-bracelet, a bomb flower in reach"
+needs = "push and (smash or goron-bracelet)"
+via = "climb"
+why = "up the broken ladder from the block pulled under it, through the cracked wall at its top, opened by a bomb, the hammer or the Bomb Flower on the platform beside it"
+evidence = [
+    "guides (raw/ign/dodongos-cavern.md:161-163, raw/zeldadungeon/dodongos-cavern.md:114-115, raw/polygon/dodongos-cavern.md:105-109): pull the stone block under the broken ladder, hop from it onto the raised platforms with the chest and the Bomb Flower, and throw the flower at the cracked wall over the ladder",
+    "playtest 2026-12-06, a slot: a child can't get onto the ladder with the block where it starts, the bottom rung 1.5 m up",
+    "game data: Movable Box A 01 2195788520120900949 (51.5, 110.8, -2.0) answers at 52.2, 110.8, -8.0, under Ladder A 02 5259290752783024406 (52.9, 112.3, -8.0); Wall Crack 4510904998256755578 at 56.8, 114.8, -7.8, with Bomb Flower A 03 2675786713662170296 8.6 m off",
+    "the maintainer, 2026-12-25: a Bomb Flower reaches 23.5 m from where it grows, carried as a child from the main hall's left flower (-16.8, 100.0, -28.2) and thrown 21.4 m, the blast adding 2.15 m",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+]
 guess = true
 
-[[link]]
-to = "1b"
-needs = "always"
-via = "walk"
-why = "walk, 23 edges"
-guess = true
-
-[[link]]
-to = "1b"
-needs = "always"
-via = "drop"
-why = "drop 0.6 to 1.1 m"
-guess = true
-
-# Settled by game data and both references.
-# The ledge from below: the float or the Longshot.
+# A child goes round by the eye switches.
 [[link]]
 to = "b"
-needs = "longshot or hover-boots"
-via = "walk"
-why = "the Far Bridge's ledge is 4.5 m over the blade hall: only the Hover Boots or the Longshot reach it from below, and the cracked wall at its west edge is not in the way"
+needs = "adult"
+via = "climb"
+why = "an adult climbs over the cage tops up to the Bomb Bag chest's ledge"
 evidence = [
-    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0 stands on the ledge's own floor: its shards (14548 at 32.8, 115.3, -21.3; 14637 at 31.5, 115.3, -26.3; 14650 at 30.7, 115.24, -25.8) are one-face floors at the ledge's height (y 115.2 to 115.35), 4.5 m over the blade hall (wf 291, y 110.8), which derive labelled room 13 main",
-    "Ship: Bomb Room Lower to Bomb Room Upper is the Hover Boots or the Longshot (or a trick); Archipelago: from the Climb up to that ledge on is_adult and the Hover Boots or the Longshot, no blast",
+    "the maintainer, 2026-12-24: an adult gets from the blade trap room up to the bridge ledge over the cages, with no item",
+    "game data: the ledge's edge (y 115.3) stands 4.5 m over the room's floor (y 110.8)",
 ]
-
-[[link]]
-to = "b"
-needs = "longshot or hover-boots"
-via = "jump"
-why = "the same ledge by a jump: the pocket by the crack is on the ledge's side, so only the float or the Longshot gets Link up"
-evidence = [
-    "game data and references: as the walk link",
-]
-
-[[link]]
-from = "b"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 6 edges; Wall Crack 13202633467597206724: smash"
-guess = true
 
 [[link]]
 from = "b"
 to = "a"
 needs = "always"
 via = "drop"
-why = "drop 4.5 m"
+why = "off the ledge down to the room's floor"
 guess = true
 
 [[link]]
 from = "b"
-to = "a"
+to = 17
+needs = "eye-switch"
+via = "walk"
+why = "back across the fire walls' bridge, put out by its two eye switches"
+evidence = [
+    "game data: Eye Switch A 05 takes hits by the same parts as the Deku Tree's Eye Switch A 02, and adds a time limit",
+]
+guess = true
+
+# The room's flower is inside its reach on paper, 22.1 m, but from a
+# platform below the ledge. `smash` until a throw from there is played.
+[[link]]
+from = "b"
+to = "1b"
 needs = "smash"
-via = "jump"
-why = "gap 0.8 to 1.5 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall); no jump: over the seam the navmesh leaves under Wall Crack 13202633467597206724; Wall Crack 13202633467597206724: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 11582649900854566065 from 9.8 to 10.1 m, within its reach (11.4 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 11582649900854566065 from 12.9 to 20.2 m, within its reach (21.4 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = 14
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 3.0 m, falling up to 1.9 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = 17
-needs = "always"
 via = "walk"
-why = "walk, 10 edges"
-guess = true
-
-[[link]]
-from = "b"
-to = 17
-needs = "jump"
-via = "jump"
-why = "gap 1.8 to 3.0 m, falling up to 2.1 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = 18
-needs = "always"
-via = "walk"
-why = "walk, 16 edges"
-guess = true
-
-[[link]]
-from = "b"
-to = 18
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 1.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "1b"
-needs = "always"
-via = "walk"
-why = "walk, 10 edges"
-guess = true
-
-[[link]]
-from = "b"
-to = "1b"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 to 1.0 m, falling up to 1.9 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
+why = "through the cracked wall behind the Bomb Bag chest onto the far bridge over the skull"
+evidence = [
+    "guides (raw/ign/dodongos-cavern.md:180-191, raw/polygon/dodongos-cavern.md:121-127, raw/zeldadungeon/dodongos-cavern.md:119): use a bomb on the boulder behind the chest",
+    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0; the room's Bomb Flower grows 22.1 m off in a straight line, on a platform below it",
+    "the maintainer, 2026-12-25: a Bomb Flower reaches 23.5 m from where it grows, carried as a child from the main hall's left flower (-16.8, 100.0, -28.2) and thrown 21.4 m, the blast adding 2.15 m",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+]
 guess = true
