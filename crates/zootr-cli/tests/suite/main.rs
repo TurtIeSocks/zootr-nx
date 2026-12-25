@@ -1,6 +1,7 @@
 //! What only the whole of it can show, in one test binary, so its tests
 //! share what they make. What one function decides is tested beside it.
 
+mod ages;
 mod archipelago;
 mod benches;
 mod cards;

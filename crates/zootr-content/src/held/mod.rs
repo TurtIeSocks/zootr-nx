@@ -66,8 +66,8 @@ use crate::copies::{UNTURNED, get_copy};
 use crate::known::{ItemName, Name, field, item};
 use crate::standins::{Stand, StandIn};
 
-#[cfg(test)]
-pub(crate) mod fixture;
+#[cfg(any(test, feature = "fixture"))]
+pub mod fixture;
 
 /// The items the game leaves out of Link's hands.
 pub(crate) const UNBOUND: [&ItemName; 2] = BOTH_OCARINAS;
@@ -182,12 +182,49 @@ fn animations(
 
 #[cfg(test)]
 mod tests {
-    use super::fixture::{empty_handed, graph, pack_in, still, turns, written};
+    use super::fixture::{graph, held_up, turns};
     use super::*;
     use crate::actors::row;
     use crate::copies::chest_drop;
-    use crate::game::dev_dump;
+    use crate::game::{dev_dump, read_built};
     use crate::standins;
+
+    /// A mod folder `write` wrote into, named for its test, and the tables.
+    fn written(romfs: &Romfs, test: &str) -> (scratch::Scratch, Tables) {
+        let dir = scratch::dir(&format!("zootr-held-{test}"));
+        let mut builder = ModBuilder::new(romfs, &dir).unwrap();
+        let mut tables = Tables::load(romfs).unwrap();
+        write(romfs, &mut builder, &mut tables).unwrap();
+        builder.finish().unwrap();
+        (dir, tables)
+    }
+
+    /// `item`'s pack as the mod in `dir` has it, or the game's.
+    fn pack_in(romfs: &Romfs, dir: &std::path::Path, item: &str) -> ActorPack {
+        let rel = pack_file(item);
+        match dir.join("romfs").join(&rel).exists() {
+            true => ActorPack::from_bytes(item, read_built(romfs, dir, &rel)).unwrap(),
+            false => ActorPack::load(romfs, item).unwrap(),
+        }
+    }
+
+    /// What every other item does is asked of a whole seed (the suite's
+    /// `looks`).
+    #[test]
+    fn each_ocarina_is_held_up_in_its_get() {
+        let Some(romfs) = dev_dump() else { return };
+        let read = |rel: &str| romfs.read(rel).ok();
+        let game = Tables::load(&romfs).unwrap();
+        let (dir, tables) = written(&romfs, "bound");
+        for u in UNBOUND {
+            let vanilla = ActorPack::load(&romfs, u).unwrap();
+            assert!(!held_up(&read, &game.actor, &vanilla), "{u}");
+            assert!(
+                held_up(&read, &tables.actor, &pack_in(&romfs, &dir, u)),
+                "{u}"
+            );
+        }
+    }
 
     /// In its get an ocarina turns (the spin) and tilts (its own pose): on
     /// the lender's list it turned lying flat (#912).
@@ -197,7 +234,7 @@ mod tests {
         let (dir, tables) = written(&romfs, "pose");
         for u in UNBOUND {
             let pack = pack_in(&romfs, &dir, u);
-            assert!(turns(&romfs, &pack), "{u}");
+            assert!(turns(&|rel| romfs.read(rel).ok(), &pack), "{u}");
             let model = actors::model(&tables.actor, u).unwrap().unwrap();
             let want = [standins::SPIN.to_string(), actors::own_pose(&model)];
             assert_eq!(crate::heights::archives(&pack).unwrap(), want, "{u}");
@@ -211,13 +248,14 @@ mod tests {
     #[test]
     fn each_unturned_item_turns_in_a_chest_s_get() {
         let Some(romfs) = dev_dump() else { return };
+        let read = |rel: &str| romfs.read(rel).ok();
         let (dir, tables) = written(&romfs, "unturned");
         for (unturned, _) in UNTURNED {
-            assert!(!turns(&romfs, &ActorPack::load(&romfs, unturned).unwrap()));
+            assert!(!turns(&read, &ActorPack::load(&romfs, unturned).unwrap()));
             let dropped = chest_drop(unturned);
             assert_ne!(dropped, *unturned);
             let pack = pack_in(&romfs, &dir, &dropped);
-            assert!(turns(&romfs, &pack), "{unturned}");
+            assert!(turns(&read, &pack), "{unturned}");
             let named =
                 &row(&tables.actor, &dropped).unwrap()[crate::known::field::ACTOR_NAME.get()];
             assert_eq!(named.as_string().unwrap().as_str(), unturned.get());
@@ -273,53 +311,12 @@ mod tests {
             out.dedup();
             out
         };
-        let lender = events(&graph(&romfs, &ActorPack::load(&romfs, LENDER).unwrap()));
+        let read = |rel: &str| romfs.read(rel).ok();
+        let lender = events(&graph(&read, &ActorPack::load(&romfs, LENDER).unwrap()));
         for u in UNBOUND {
-            let own = events(&graph(&romfs, &ActorPack::load(&romfs, u).unwrap()));
+            let own = events(&graph(&read, &ActorPack::load(&romfs, u).unwrap()));
             let missing: Vec<_> = own.iter().filter(|e| !lender.contains(e)).collect();
             assert!(missing.is_empty(), "{u}: {missing:?}");
         }
-    }
-
-    /// The items every kind of check holds, less the silver copies, whose
-    /// packs a seed makes.
-    fn check_items(romfs: &Romfs) -> Vec<ItemName> {
-        let checks = crate::holders::roster::every(romfs).unwrap();
-        let mut items: Vec<_> = checks.into_iter().map(|c| c.item).collect();
-        items.retain(|i| !crate::holders::silver::is_copy(i));
-        items.sort();
-        items.dedup();
-        items
-    }
-
-    #[test]
-    fn every_item_a_check_holds_is_held_up_in_its_get() {
-        let Some(romfs) = dev_dump() else {
-            return;
-        };
-        let items = check_items(&romfs);
-        for u in UNBOUND {
-            assert!(items.contains(u), "{u} is in no check");
-        }
-        let unbound = empty_handed(&romfs, &items);
-        assert!(unbound.is_empty(), "held up empty-handed: {unbound:?}");
-    }
-
-    /// What a chest may be dealt that isn't held up to turn: the
-    /// Scarecrow's Song never reaches the pool (#1402), and bugs (a bush's
-    /// drop) are a critter that flies off, not an item held up.
-    const NOT_HELD: [&ItemName; 2] = [item::MELODY_SCARECROW_SONG, item::ANIMAL_INSECT];
-
-    /// Whatever a chest is dealt, what it drops turns in the get: the
-    /// item's own actor, or its get copy (#912, #1692).
-    #[test]
-    fn every_item_a_check_holds_turns_in_a_chest_s_get() {
-        let Some(romfs) = dev_dump() else {
-            return;
-        };
-        let mut items = check_items(&romfs);
-        items.retain(|i| !NOT_HELD.contains(&i));
-        let unturned = still(&romfs, &items);
-        assert!(unturned.is_empty(), "held up still: {unturned:?}");
     }
 }

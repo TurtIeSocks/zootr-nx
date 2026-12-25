@@ -813,13 +813,12 @@ mod tests {
     #[test]
     fn each_copy_shows_its_own_model_from_its_own_file_and_a_ring_its_keys() {
         let Some(romfs) = dev_dump() else { return };
-        shows_own_models(&romfs, &KeyModes::fixed(DungeonKeys::Rings));
-        shows_own_models(&romfs, &KeyModes::fixed(DungeonKeys::Singles));
-        // One seed, some dungeons showing a ring and some a single key.
-        shows_own_models(&romfs, &KeyModes::roll(DungeonKeys::Mixed, 7));
-    }
-
-    fn shows_own_models(romfs: &Romfs, keys: &KeyModes) {
+        let romfs = &romfs;
+        // Some dungeons show a ring and some a single key.
+        let keys = &KeyModes::roll(DungeonKeys::Mixed, 7);
+        for mode in [KeyMode::Rings, KeyMode::Singles] {
+            assert!(DUNGEONS.iter().any(|&d| keys.mode(d) == mode));
+        }
         let dir = scratch::dir(&format!("zootr-key-tints-{keys:?}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();

@@ -225,7 +225,7 @@ pub fn shown(
 
 /// The animation archives `pack`'s AnimationParam plays, in order. None
 /// when it has no AnimationParam.
-pub(crate) fn archives(pack: &ActorPack) -> Result<Vec<String>> {
+pub fn archives(pack: &ActorPack) -> Result<Vec<String>> {
     let Ok(path) = actors::path_of(pack, ANIMATION) else {
         return Ok(Vec::new());
     };

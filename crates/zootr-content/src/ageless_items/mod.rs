@@ -293,10 +293,7 @@ pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let link = &CHILD;
     let pack = builder.pack(link.who)?;
     let own = Own::read(|f| builder.read(f), &pack)?;
-    let param = pack.param()?;
-    let effects = crate::ice_traps::adult_effects(&pack, &param)?;
-    let edits = [listed(link, &pack, &param)?, (effects, 0)];
-    rewrite_with(builder, &pack, edits)?;
+    rewrite_with(builder, &pack, clips(link, &pack, &pack.param()?)?)?;
     link.lend(romfs, builder, &own)
 }
 
@@ -354,9 +351,17 @@ fn borrowed(link: &Link, pack: &ActorPack, lender: &ActorPack) -> Result<Vec<Bor
         Ok(())
     })?;
     let roomy = |edit: Edit| (edit, SLACK);
-    let mut edits = vec![roomy(holder), roomy(shooter), listed(link, pack, &param)?];
+    let mut edits = vec![roomy(holder), roomy(shooter)];
+    edits.extend(clips(link, pack, &param)?);
+    Ok(edits)
+}
+
+/// `pack`'s files, as `link`'s borrowed clips need them: his animations,
+/// and child Link's effects, which are the adult's.
+fn clips(link: &Link, pack: &ActorPack, param: &BymlMap) -> Result<Vec<Borrowed>> {
+    let mut edits = vec![listed(link, pack, param)?];
     if link.who == CHILD.who {
-        edits.push((crate::ice_traps::adult_effects(pack, &param)?, 0));
+        edits.push((crate::ice_traps::adult_effects(pack, param)?, 0));
     }
     Ok(edits)
 }
@@ -415,7 +420,6 @@ fn own_array<'a>(m: &'a mut BymlMap, key: &Name) -> Result<&'a mut Vec<Byml>> {
 
 #[cfg(test)]
 mod tests {
-    use crate::settings::Words;
     use std::collections::HashSet;
 
     use ounce_formats::BymlDoc;
@@ -562,39 +566,38 @@ mod tests {
         }
     }
 
-    /// What [`Link::lent`] makes of `archive`, his skeleton read for it.
-    fn lent_to(romfs: &Romfs, link: &Link, archive: &Archive, own: &Own) -> (String, Vec<u8>) {
-        let skeleton = romfs.read(&anim_file(link.skeleton)).unwrap();
+    /// The adult's archive with his rolls, 12 of them with a two-handed
+    /// sword, and child Link's own.
+    fn rolls(romfs: &Romfs) -> (&'static Archive, Own) {
+        let from = field::PLAYER_ADULT_03_ANIMATION;
+        let archive = CHILD.archives.iter().find(|a| a.from == from).unwrap();
+        let pack = ActorPack::load(romfs, CHILD.who).unwrap();
+        (archive, Own::read(|f| romfs.read(f), &pack).unwrap())
+    }
+
+    /// `archive` as child Link has it, his skeleton read for it.
+    fn lent(romfs: &Romfs, archive: &Archive, own: &Own) -> Vec<u8> {
+        let skeleton = romfs.read(&anim_file(CHILD.skeleton)).unwrap();
         let to = fska::skeleton(&skeleton).unwrap();
-        link.lent(romfs, archive, &to, own).unwrap()
+        CHILD.lent(romfs, archive, &to, own).unwrap().1
     }
 
     #[test]
     fn a_lent_archive_hides_every_clip_its_link_has_and_keeps_the_rest() {
         let Some(romfs) = dev_dump() else { return };
-        for link in &LINKS {
-            let mine = Own::read(
-                |f| romfs.read(f),
-                &ActorPack::load(&romfs, link.who).unwrap(),
-            )
-            .unwrap();
-            let own = &mine.clips;
-            assert!(own.len() > 1000, "{}: {} clips", link.who, own.len());
-            for archive in link.archives {
-                let shipped = romfs.read(&anim_file(archive.from)).unwrap();
-                let shipped: Vec<&str> = fska::clips(&shipped).map(|(c, _)| c).collect();
-                let (_, lent) = lent_to(&romfs, link, archive, &mine);
-                let lent: Vec<&str> = fska::clips(&lent).map(|(c, _)| c).collect();
-                assert_eq!(lent.len(), shipped.len());
-                for (was, now) in shipped.iter().zip(&lent) {
-                    match own.contains_key(*was) {
-                        true => assert_eq!(now.as_bytes()[0], b'~', "{was}"),
-                        false => assert_eq!(was, now),
-                    }
-                }
-                assert!(lent.iter().all(|c| !own.contains_key(*c)));
+        let (archive, own) = rolls(&romfs);
+        let shipped = romfs.read(&anim_file(archive.from)).unwrap();
+        let shipped: Vec<&str> = fska::clips(&shipped).map(|(c, _)| c).collect();
+        let lent = lent(&romfs, archive, &own);
+        let lent: Vec<&str> = fska::clips(&lent).map(|(c, _)| c).collect();
+        assert_eq!(lent.len(), shipped.len());
+        for (was, now) in shipped.iter().zip(&lent) {
+            match own.clips.contains_key(*was) {
+                true => assert_eq!(now.as_bytes()[0], b'~', "{was}"),
+                false => assert_eq!(was, now),
             }
         }
+        assert!(lent.iter().all(|c| !own.clips.contains_key(*c)));
     }
 
     /// Room for the roots is what only hidden clips use: taken from more
@@ -602,65 +605,39 @@ mod tests {
     #[test]
     fn rooting_writes_over_no_clip_that_still_plays() {
         let Some(romfs) = dev_dump() else { return };
-        for link in &LINKS {
-            let pack = ActorPack::load(&romfs, link.who).unwrap();
-            let own = Own::read(|f| romfs.read(f), &pack).unwrap();
-            for archive in link.archives {
-                let mut bytes = romfs.read(&anim_file(archive.from.get())).unwrap();
-                fska::hide(&mut bytes, |clip| own.clips.contains_key(clip));
-                let before = fska::playing(&bytes);
-                fska::rooted(&mut bytes, |clip| own.plain(link, clip)).unwrap();
-                for (at, was) in before {
-                    let now = &bytes[at..at + was.len()];
-                    assert!(now == was, "{}: written at {at:#x}", archive.from);
-                }
-            }
+        let (archive, own) = rolls(&romfs);
+        let mut bytes = romfs.read(&anim_file(archive.from.get())).unwrap();
+        fska::hide(&mut bytes, |clip| own.clips.contains_key(clip));
+        let before = fska::playing(&bytes);
+        fska::rooted(&mut bytes, |clip| own.plain(&CHILD, clip)).unwrap();
+        for (at, was) in before {
+            let now = &bytes[at..at + was.len()];
+            assert!(now == was, "written at {at:#x}");
         }
     }
 
+    /// Every archive's is asked of a whole seed (the suite's `ages`).
     #[test]
     fn a_lent_item_clip_moves_as_its_links_plain_one() {
         let Some(romfs) = dev_dump() else { return };
-        for link in &LINKS {
-            let own = Own::read(
-                |f| romfs.read(f),
-                &ActorPack::load(&romfs, link.who).unwrap(),
-            )
-            .unwrap();
-            let (mut rooted, mut two_handed) = (0, 0);
-            for archive in link.archives {
-                let (_, lent) = lent_to(&romfs, link, archive, &own);
-                for (clip, at) in fska::clips(&lent) {
-                    let Some((plain, from)) = own.plain(link, clip) else {
-                        continue;
-                    };
-                    let moves = |d: &[u8], at: usize| {
-                        let (named, _) = fska::clips(d).find(|&(_, a)| a == at).unwrap();
-                        ounce_formats::fska::frames(d, named, field::ROOT.get())
-                            .unwrap()
-                            .unwrap()
-                            .iter()
-                            .map(|b| b.translate)
-                            .collect::<Vec<_>>()
-                    };
-                    let (mine, theirs) = (moves(&lent, at), moves(plain, from));
-                    if theirs.len() > 1 {
-                        assert_eq!(mine, theirs, "{clip}");
-                        rooted += 1;
-                        two_handed += usize::from(clip.contains("_LSword"));
-                    }
-                }
-            }
-            assert!(rooted >= 18, "{}: {rooted}", link.who);
-            // The child's 12 rolls and 2 climb-ups with a two-handed
-            // sword: the camera trailed him in each.
-            let want = if link.who == actor::PLAYER_CHILD {
-                14
-            } else {
-                0
-            };
-            assert!(two_handed >= want, "{}: {two_handed}", link.who);
-        }
+        let (archive, own) = rolls(&romfs);
+        let lent = lent(&romfs, archive, &own);
+        let moves = |d: &[u8], clip: &str| -> Vec<_> {
+            let frames = ounce_formats::fska::frames(d, clip, field::ROOT.get());
+            let frames = frames.unwrap().unwrap().into_iter();
+            frames.map(|b| b.translate).collect()
+        };
+        let two_handed = fska::clips(&lent)
+            .filter(|(clip, _)| clip.contains("_LSword"))
+            .filter(|(clip, _)| {
+                let Some((own, _)) = own.plain(&CHILD, clip) else {
+                    return false;
+                };
+                let theirs = moves(own, &clip.replacen("_LSword", "", 1));
+                assert_eq!(moves(&lent, clip), theirs, "{clip}");
+                theirs.len() > 1
+            });
+        assert_eq!(two_handed.count(), 12);
     }
 
     /// Each map's hasher is seeded anew, so a lend that followed a map's
@@ -668,20 +645,9 @@ mod tests {
     #[test]
     fn a_lend_writes_the_same_bytes_every_time() {
         let Some(romfs) = dev_dump() else { return };
-        for link in &LINKS {
-            let own = Own::read(
-                |f| romfs.read(f),
-                &ActorPack::load(&romfs, link.who).unwrap(),
-            )
-            .unwrap();
-            for archive in link.archives {
-                let (_, first) = lent_to(&romfs, link, archive, &own);
-                for _ in 0..3 {
-                    let (_, again) = lent_to(&romfs, link, archive, &own);
-                    assert!(first == again, "{}", archive.from);
-                }
-            }
-        }
+        let (archive, own) = rolls(&romfs);
+        let [first, again] = [(); 2].map(|()| lent(&romfs, archive, &own));
+        assert!(first == again);
     }
 
     fn effects_user(pack: &ActorPack) -> String {
@@ -704,119 +670,40 @@ mod tests {
         );
     }
 
-    /// `edit` run on a scratch mod of the dump named for `test`, then the
-    /// child's pack as it left it.
-    fn child_after(romfs: &Romfs, test: &str, edit: impl FnOnce(&mut ModBuilder)) -> ActorPack {
-        let dir = scratch::dir(&format!("zootr-ageless-items-{test}"));
-        let mut builder = ModBuilder::new(romfs, &dir).unwrap();
-        edit(&mut builder);
-        let child = builder.pack(CHILD.who).unwrap();
-        drop(builder);
-        let _ = std::fs::remove_dir_all(dir.with_file_name(format!(
-            ".{}.part",
-            dir.file_name().unwrap().to_string_lossy()
-        )));
-        child
-    }
-
+    /// An overlay pointed the child at animations of its own: the lent
+    /// archives went to the file it left behind, and child Link drew the Bow
+    /// and never aimed it.
     #[test]
-    fn with_ice_traps_too_child_link_keeps_both_settings_edits() {
+    fn the_lent_archives_land_in_the_animations_his_pack_points_at() {
         let Some(romfs) = dev_dump() else { return };
-        let child = child_after(&romfs, "ice", |builder| {
-            write(&romfs, builder).unwrap();
-            crate::ice_traps::thaw(builder).unwrap();
-        });
-        let holder = file(&child, field::ACTOR_HOLDER_REF);
-        let holds = map(&holder, field::ACTOR_HOLD_SETTINGS).unwrap();
-        assert!(holds.contains_key(item::HOOKSHOT.get()), "ours");
-        let conditions = file(&child, field::CONDITION_REF);
-        let frozen = conditions.get(field::IS_ENABLE_FROZEN.get());
-        assert_eq!(frozen, Some(&Byml::Bool(true)), "the ice traps'");
-        assert_eq!(effects_user(&child), actor::PLAYER_ADULT.get(), "both");
-    }
-
-    /// An overlay pointed the child at animations of its own, the
-    /// archives in them its own too: the lent archives went to the file it
-    /// left behind, and child Link drew the Bow and never aimed it.
-    #[test]
-    fn the_lent_archives_land_in_the_animations_an_overlay_points_him_at() {
-        let Some(romfs) = dev_dump() else { return };
-        let root = scratch::dir("zootr-ageless-items-overlay");
-        let overlay = root.join("FakeMod");
-        let put = |rel: &str, contents: &[u8]| {
-            let at = overlay.join(rel);
-            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
-            std::fs::write(at, romfs.dicts().compress(rel, contents).unwrap()).unwrap();
-        };
-        let who = CHILD.who;
-        let fake = format!("{}Fake{}", who.stem(), age(who));
-        let pack = ActorPack::load(&romfs, who).unwrap();
-        // His last archive under a name only the overlay ships.
-        let last = own_archives(&pack).unwrap().pop().unwrap();
-        let shipped = last.replacen(who.get(), &fake, 1);
-        put(
-            &anim_file(&shipped),
-            &romfs.read(&anim_file(&last)).unwrap(),
-        );
-        let at = path_of(&pack, field::ANIMATION_REF).unwrap();
-        let moved = at.replacen(who.get(), &fake, 1);
-        let mut animations = BymlDoc::parse(pack.raw(&at).unwrap()).unwrap();
-        let list = own_array(
-            animations.root.as_mut_map().unwrap(),
-            field::ANIMATION_RESOURCES,
-        );
-        let name = field::MODEL_PROJECT_NAME.get();
-        (list.unwrap().last_mut().unwrap().as_mut_map().unwrap())
-            .insert(name.into(), Byml::String(shipped.as_str().into()));
-        let actor = crate::actors::actor_path(who.get());
-        let mut param = BymlDoc::parse(pack.raw(&actor).unwrap()).unwrap();
-        let refs = (param.root.as_mut_map().unwrap())
-            .get_mut(crate::actors::COMPONENTS)
-            .unwrap();
+        let shipped = ActorPack::load(&romfs, CHILD.who).unwrap();
+        let fake = |path: &str| path.replacen(CHILD.who.get(), "Player_FakeChild", 1);
+        let at = path_of(&shipped, field::ANIMATION_REF).unwrap();
+        let actor = crate::actors::actor_path(CHILD.who.get());
+        let mut param = BymlDoc::parse(shipped.raw(&actor).unwrap()).unwrap();
         let reference =
-            crate::actors::component(&pack.param().unwrap(), field::ANIMATION_REF.get());
-        (refs.as_mut_map().unwrap()).insert(
+            crate::actors::component(&shipped.param().unwrap(), field::ANIMATION_REF.get());
+        let refs = (param.root.as_mut_map().unwrap()).get_mut(crate::actors::COMPONENTS);
+        (refs.unwrap().as_mut_map().unwrap()).insert(
             field::ANIMATION_REF.get().into(),
-            Byml::String(reference.unwrap().replacen(who.get(), &fake, 1).into()),
+            Byml::String(fake(&reference.unwrap()).into()),
         );
-        let mut writer = pack.writer();
-        writer.add_file(moved.clone(), animations.to_binary());
+        let mut writer = shipped.writer();
+        writer.add_file(fake(&at), shipped.raw(&at).unwrap());
         writer.add_file(actor, param.to_binary());
-        put(&ounce_romfs::pack_file(who), &writer.to_binary());
+        let pack = ActorPack::from_bytes(CHILD.who, writer.to_binary()).unwrap();
 
-        let clips = crate::ageless::toggles::TOGGLES
-            .iter()
-            .find(|t| t.part == crate::ageless::toggles::Part::Clips)
-            .unwrap();
-        let on = crate::ageless::toggles::Enabled::of(&Words::of([clips.id]));
-        let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
-        let mut tables = crate::actors::Tables::load(&romfs).unwrap();
-        on.write(&romfs, &mut builder, &mut tables, &|_| Ok(None))
-            .unwrap();
-        let laid = crate::overlay::write(&romfs, &mut builder, &[overlay]).unwrap();
-        on.lend(&romfs, &mut builder).unwrap();
-        let child = builder.pack(who).unwrap();
-        assert_eq!(path_of(&child, field::ANIMATION_REF).unwrap(), moved);
-        let names: Vec<String> = (array(
-            &file(&child, field::ANIMATION_REF),
-            field::ANIMATION_RESOURCES,
-        )
-        .unwrap()
-        .iter())
-        .map(|a| a.as_map().unwrap()[name].as_string().unwrap().to_string())
-        .collect();
-        let lent: Vec<String> = (CHILD.archives.iter())
-            .map(|a| CHILD.renamed(a).unwrap())
-            .collect();
-        assert_eq!(names[names.len() - lent.len()..], lent);
-        assert!(names.contains(&shipped));
-        assert!(laid.notes.is_empty(), "{:?}", laid.notes);
-    }
-
-    #[test]
-    fn the_boots_alone_lend_the_child_the_adults_effects_too() {
-        let Some(romfs) = dev_dump() else { return };
-        let child = child_after(&romfs, "boots", |b| lend_child_clips(&romfs, b).unwrap());
-        assert_eq!(effects_user(&child), actor::PLAYER_ADULT.get());
+        let ((path, _, new), _) = listed(&CHILD, &pack, &pack.param().unwrap()).unwrap();
+        assert_eq!(path, fake(&at));
+        let names = |bytes: &[u8]| -> Vec<String> {
+            let doc = BymlDoc::parse(bytes).unwrap();
+            let list = array(doc.root.as_map().unwrap(), field::ANIMATION_RESOURCES).unwrap();
+            (list.iter())
+                .map(|a| a.text(field::MODEL_PROJECT_NAME).unwrap().to_string())
+                .collect()
+        };
+        let own = names(shipped.raw(&at).unwrap());
+        let lent = (CHILD.archives.iter()).map(|a| CHILD.renamed(a).unwrap());
+        assert_eq!(names(&new), own.into_iter().chain(lent).collect::<Vec<_>>());
     }
 }

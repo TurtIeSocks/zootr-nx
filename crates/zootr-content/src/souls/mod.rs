@@ -328,6 +328,7 @@ pub static OURS: Made = Made {
 #[cfg(test)]
 mod tests {
     use oot_api::Area;
+    use ounce_formats::Fields;
 
     use super::*;
     use crate::actors::MODEL;
@@ -408,37 +409,29 @@ mod tests {
         }
     }
 
-    /// Every soul writes: a pack the seed's own stand-ins read back, its
-    /// model the tinted spirit, and an icon in its color.
+    /// A soul writes a pack the seed's own stand-ins read back, showing its
+    /// boss, and an icon in its color. Every soul's is asked of a whole seed
+    /// (the suite's `looks`).
     #[test]
-    fn each_soul_writes_its_pack_model_and_icon() {
+    fn a_soul_writes_its_pack_model_and_icon() {
         let Some(romfs) = dev_dump() else { return };
         let dir = scratch::dir("zootr-souls");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        write(&romfs, &mut builder, &mut tables, &(OURS.items)()).unwrap();
+        let gohma = name::SOUL_GOHMA;
+        write(&romfs, &mut builder, &mut tables, &[*gohma]).unwrap();
         builder.finish().unwrap();
-        for (at, soul) in SOULS.iter().enumerate() {
-            let pack = made_pack(&romfs, soul.name, &KeyModes::default()).unwrap();
-            let pack = pack.unwrap_or_else(|| panic!("no pack for {}", soul.name));
-            let path = crate::actors::path_of(&pack, MODEL).unwrap();
-            let info = crate::actors::resolved(&pack, &path).unwrap();
-            let shown = info.get(crate::known::field::FMDB_NAME.get()).unwrap();
-            assert_eq!(
-                *shown.as_string().unwrap(),
-                mini::name(&romfs, at + 1).unwrap()
-            );
-            let icon = icon(&romfs, soul.name).unwrap();
-            // Solid in the middle, clear in a corner.
-            let alpha = |x: usize, y: usize| icon.rgba[(y * icon.width + x) * 4 + 3];
-            assert!(
-                alpha(icon.width / 2, icon.height / 3) > 200,
-                "{}",
-                soul.name
-            );
-            assert_eq!(alpha(0, 0), 0);
-            let drawn = crate::paths::icon_path(soul.name);
-            assert!(!crate::game::read_built(&romfs, &dir, &drawn).is_empty());
-        }
+        let pack = made_pack(&romfs, gohma, &KeyModes::default()).unwrap();
+        let path = crate::actors::path_of(pack.as_ref().unwrap(), MODEL).unwrap();
+        let info = crate::actors::resolved(pack.as_ref().unwrap(), &path).unwrap();
+        let shown = info.text(crate::known::field::FMDB_NAME).unwrap();
+        assert_eq!(*shown, mini::name(&romfs, 1).unwrap());
+        let icon = icon(&romfs, gohma).unwrap();
+        // Solid in the middle, clear in a corner.
+        let alpha = |x: usize, y: usize| icon.rgba[(y * icon.width + x) * 4 + 3];
+        assert!(alpha(icon.width / 2, icon.height / 3) > 200);
+        assert_eq!(alpha(0, 0), 0);
+        let drawn = crate::paths::icon_path(gohma);
+        assert!(!crate::game::read_built(&romfs, &dir, &drawn).is_empty());
     }
 }
