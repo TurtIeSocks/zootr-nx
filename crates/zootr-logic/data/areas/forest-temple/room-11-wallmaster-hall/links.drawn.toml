@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 21
-needs = "(shoot or boomerang) and swim and kill-bubble-blue"
+needs = "shoot and swim and kill-bubble-blue"
 via = "drop"
 why = "with the corridor straightened a hole opens in this hall's floor by the Boss Key chest: Link drops through it into the pool of the Blue Bubble corridor. The eye that straightens it hangs outside the corridor's far door, and the Bubbles below hold the door out to the courtyard's ledge"
 evidence = [
@@ -18,6 +18,8 @@ evidence = [
     "game data: room 21 (the Blue Bubble Corridor, floor 1429 at 107.0, z -37 to -47) lies under the corridor's far end, has no way in from any other room and walks out onto the upper ledge (12d); the corridor's model (Twisted Corridor A 01) is navmeshed only twisted, so derive sees no drop out of it",
     "playtest 2026-11-30 (Forest round 12, a slot): from the upper ledge the Floormaster room's door opened with A; the eye over the corridor's door was never hit, so the straightened drop is unproven",
     "game data: eye switch 11240536798996623686 (-56.5, 131.5, -10.8, in the Bubble lamp room) has isHitHookShot false",
+    "game data: a wire mesh (Wire Mesh A 01 15736173831448814405) stands on the eye, as on each of the four eyes in the game whose isHitHookShot is false",
+    "the maintainer, 2026-12-25: an eye locked behind bars takes only the Bow and the Slingshot, where a bare one takes the Boomerang and the Hookshot too",
     "guides (raw/ign/forest-temple.md:202-213): shoot the eye outside the twisted hallway to straighten it; the chapel then has a hole in its floor beside the Boss Key chest, which drops to a pool on 1F with Blue Bubbles",
     "the maintainer, 2026-12-25: pools in the Forest Temple need swim",
     "game data: an event that waits on the corridor's Blue Bubbles opens its door to the courtyard's ledge",

@@ -4,10 +4,10 @@
 [[flag]]
 hash = 0xc1ee1b39
 name = "Forest Temple Frozen Eye Ice Melted"
-needs = "bow"
-why = "an arrow shot through the room's torch melts the ice over the frozen eye and hits it, and the eye twists the east corridor"
+needs = "bow or (fire and eye-switch)"
+why = "an arrow shot through the room's torch melts the ice over the frozen eye and hits it, and the eye twists the east corridor. Fire melts the ice too, and the bare eye then takes whatever trips an eye switch"
 evidence = [
     "guides (raw/ign/forest-temple.md:255): step on the switch to light a torch, then aim the Bow so the arrow passes through the flame and melts the ice round the eye, and it twists the blue hallway",
-    "the guides name only the arrow: Din's Fire stays out until something backs it",
+    "playtest 2026-12-25, the maintainer: fire melts the ice, and since no bars lock this eye, eye-switch and fire is fine here",
+    "game data: no wire mesh stands on eye switch 17086599918409542031 (56.5, 131.5, -11.0), and it carries no isHitHookShot false",
 ]
-guess = true

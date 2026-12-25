@@ -76,7 +76,9 @@ to = 15
 needs = "iron-boots"
 via = "sink"
 why = "walk floor under deep water in the Iron Boots, 4 edges"
-guess = true
+evidence = [
+    "the maintainer, 2026-12-25: a scale's dive opens no chest on the well's floor, and the Iron Boots work there",
+]
 
 [[link]]
 from = "d"
