@@ -166,9 +166,9 @@ mod tests {
     #[test]
     fn each_house_has_a_part_behind_its_door_in_each_of_its_maps() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let mut missing = Vec::new();
-        for (node, rooms) in maps(&book) {
+        for (node, rooms) in maps(book) {
             let map = MapName::of(node);
             let houses = find(node, &rooms);
             let parts: BTreeSet<Part> = houses.iter().map(|h| h.room).collect();
@@ -191,9 +191,9 @@ mod tests {
     #[test]
     fn a_house_is_joined_to_its_map_only_by_doors() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let mut others = Vec::new();
-        for (node, rooms) in maps(&book) {
+        for (node, rooms) in maps(book) {
             for house in find(node, &rooms) {
                 for (room, link) in rooms
                     .iter()
@@ -224,7 +224,7 @@ mod tests {
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let doors = crate::entrances::Entrances::led(&table, &led);
         let ctx = crate::rules::Ctx::new(&new_game, &doors);
-        Some(World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap())
+        Some(World::build(&romfs, Book::built_in().unwrap(), &ctx, &checks).unwrap())
     }
 
     /// Whether the child gets a chest of Mido's from map `from` with `items`.

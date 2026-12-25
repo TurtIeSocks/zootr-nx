@@ -123,8 +123,8 @@ mod tests {
         let mut doors = crate::entrances::Entrances::default();
         doors.warps = warps.clone();
         let checks = crate::holders::roster::dealt(romfs, &new_game).unwrap();
-        let book = crate::rules::Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::new(&new_game, &doors), &checks).unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
+        let world = World::build(romfs, book, &Ctx::new(&new_game, &doors), &checks).unwrap();
         (world, warps)
     }
 

@@ -168,7 +168,7 @@ mod tests {
     #[test]
     fn the_bombchu_shop_alone_waits_on_its_keepers_flag() {
         let Some(romfs) = dev_dump() else { return };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let ctx = crate::rules::Ctx::for_checks();
         for slot in slots(&romfs).unwrap() {
             let flag = slot.gate.as_ref().map(|g| g.flag.as_str());

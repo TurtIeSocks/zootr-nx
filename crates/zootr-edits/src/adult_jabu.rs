@@ -751,8 +751,8 @@ mod tests {
     /// their bosses.
     fn beaten(romfs: &Romfs, new_game: &NewGame, doors: &Entrances) -> bool {
         let checks = crate::holders::roster::dealt(romfs, new_game).unwrap();
-        let book = crate::rules::Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
+        let world = World::build(romfs, book, &Ctx::new(new_game, doors), &checks).unwrap();
         let added = crate::pool::added(new_game);
         let pool = (checks.iter().map(crate::keys::held)).chain(added.iter().map(|i| i.get()));
         let all = crate::logic::held::everything(&crate::logic::held::start(new_game), pool);

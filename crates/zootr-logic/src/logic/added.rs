@@ -306,11 +306,11 @@ mod tests {
     #[test]
     fn a_moved_places_check_takes_its_kinds_need_only_without_its_own() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let ctx = Ctx::unrolled(&NewGame::default());
         let word = |holder: &crate::known::ActorName, takes: Takes| {
             let (check, rule) = held(holder.get(), takes);
-            kind(&book, &ctx, &check, Some(&rule))
+            kind(book, &ctx, &check, Some(&rule))
                 .unwrap()
                 .and_then(|a| a.word)
         };
@@ -326,7 +326,7 @@ mod tests {
         );
         let (check, _) = held(hive.get(), Takes::Kind);
         assert_eq!(
-            kind_need(&book, &check),
+            kind_need(book, &check),
             Some((Ability::KnockDown.to_string(), "holders::pickups::kind_of"))
         );
         let pot = crate::known::actor::OBJ_POT_A_01;
@@ -335,7 +335,7 @@ mod tests {
         let (check, _) = held(pot.get(), Takes::Kind);
         assert_eq!(
             word(pot, Takes::Kind),
-            kind_need(&book, &check).map(|(w, _)| w)
+            kind_need(book, &check).map(|(w, _)| w)
         );
     }
 
@@ -365,14 +365,14 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let din = crate::holders::gifts::OFFERINGS[1].hash();
         for gifts in [true, false] {
             let new_game = dear(gifts);
             let ctx = Ctx::unrolled(&new_game);
             let giant = ctx.wallet(600).unwrap();
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let world = World::build(&romfs, book, &ctx, &checks).unwrap();
             let needs: Vec<&Need> = match gifts {
                 true => (world.locations.iter())
                     .filter(|l| l.hash == din)
@@ -403,7 +403,7 @@ mod tests {
         let new_game = dear(false);
         let ctx = Ctx::unrolled(&new_game);
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap();
+        let world = World::build(&romfs, Book::built_in().unwrap(), &ctx, &checks).unwrap();
         let requiem = (world.sources.iter())
             .find(|s| s.item == crate::known::item::MELODY_SPIRIT_REQUIEM.get())
             .unwrap();
@@ -420,7 +420,7 @@ mod tests {
         let new_game = NewGame::default();
         let ctx = Ctx::unrolled(&new_game);
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap();
+        let world = World::build(&romfs, Book::built_in().unwrap(), &ctx, &checks).unwrap();
         let fire = (world.sources.iter())
             .find(|s| s.item == crate::known::item::DIN_FIRE.get())
             .unwrap();

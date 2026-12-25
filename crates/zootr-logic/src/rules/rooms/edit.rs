@@ -201,7 +201,7 @@ pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<Pa
 
 #[cfg(test)]
 mod tests {
-    use super::super::write::{derived_scratch, scratch};
+    use super::super::write::{deku_scratch, derived_scratch};
     use super::*;
     use crate::rules::data;
     use crate::rules::switches::Switches;
@@ -304,7 +304,7 @@ mod tests {
     #[test]
     fn a_check_in_two_parts_is_left_to_its_own_card() {
         needs_names!();
-        let dir = scratch("set-two-parts");
+        let dir = deku_scratch("set-two-parts", &[]);
         let book = Book::load_from(&dir).unwrap();
         let (leaf, hash) = (book.rooms.iter())
             .find_map(|r| {
@@ -380,7 +380,7 @@ mod tests {
     #[test]
     fn set_part_name_names_a_part_then_renames_it_in_place() {
         needs_names!();
-        let dir = scratch("set-part-name");
+        let dir = deku_scratch("set-part-name", &[]);
         let book = Book::load_from(&dir).unwrap();
         let (leaf, part) = (book.rooms.iter())
             .filter(|r| r.file.part_name.is_empty())

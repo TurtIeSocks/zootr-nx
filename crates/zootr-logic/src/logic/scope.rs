@@ -229,13 +229,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::holders::roster::all(&romfs).unwrap();
         every.extend(crate::holders::pickups::every(&romfs).unwrap());
-        let world = World::build(&romfs, &book, &ctx, &every).unwrap();
-        let scope = |id| Scope::of(&world, &book, &ctx, id);
+        let world = World::build(&romfs, book, &ctx, &every).unwrap();
+        let scope = |id| Scope::of(&world, book, &ctx, id);
         let forest = scope(Area::KokiriForest.word()).unwrap();
         // The Kokiri Sword chest, behind the child's crawlspace.
         let sword = Check::KFKokiriSwordChest.hash();
@@ -369,13 +369,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::holders::roster::all(&romfs).unwrap();
         every.extend(crate::holders::pickups::every(&romfs).unwrap());
-        let world = World::build(&romfs, &book, &ctx, &every).unwrap();
-        let colossus = Scope::of(&world, &book, &ctx, Area::DesertColossus.word()).unwrap();
+        let world = World::build(&romfs, book, &ctx, &every).unwrap();
+        let colossus = Scope::of(&world, book, &ctx, Area::DesertColossus.word()).unwrap();
         let from: Vec<&str> = (colossus.from.iter().flatten())
             .map(|&i| world.places[i].0.as_str())
             .collect();
@@ -396,13 +396,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::holders::roster::all(&romfs).unwrap();
         every.extend(crate::holders::pickups::every(&romfs).unwrap());
-        let world = World::build(&romfs, &book, &ctx, &every).unwrap();
-        let spirit = Scope::of(&world, &book, &ctx, "spirit-temple").unwrap();
+        let world = World::build(&romfs, book, &ctx, &every).unwrap();
+        let spirit = Scope::of(&world, book, &ctx, "spirit-temple").unwrap();
         let ledges: Vec<usize> = (0..world.places.len())
             .filter(|&i| ledge(&world.places[i].0))
             .collect();
@@ -437,12 +437,12 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::unrolled(&new_game);
         let world = World::build(
             &romfs,
-            &book,
+            book,
             &ctx,
             &crate::holders::roster::all(&romfs).unwrap(),
         )
@@ -473,13 +473,13 @@ mod tests {
             return;
         };
         use crate::entrances::{Entrances, Table};
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let ctx = Ctx::unrolled(&crate::settings::NewGame::default());
         let table = Table::read(&romfs).unwrap();
         let doors = Entrances::swapped(&table, Dungeon::SpiritTemple, Dungeon::IceCavern);
         let lands = |doors| {
             let world = super::super::exits::tests::shuffled(&romfs, doors, &[]);
-            let fountain = Scope::of(&world, &book, &ctx, Area::ZoraFountain.word()).unwrap();
+            let fountain = Scope::of(&world, book, &ctx, Area::ZoraFountain.word()).unwrap();
             (fountain.from[Era::Adult as usize].iter())
                 .any(|&i| part(&world.places[i].0, map::ZORA_FOUNTAIN_ADULT) == Some("h"))
         };

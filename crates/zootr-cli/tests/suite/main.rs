@@ -4,6 +4,7 @@
 mod archipelago;
 mod benches;
 mod cards;
+mod clears;
 mod gates;
 mod keys;
 mod ledger;

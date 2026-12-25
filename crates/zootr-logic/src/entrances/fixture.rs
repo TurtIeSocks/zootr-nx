@@ -10,7 +10,12 @@ use crate::world::node_of;
 
 /// Every start a roll picks from.
 pub fn pool(romfs: &Romfs) -> SpawnPool {
-    SpawnPool::read(romfs, &Table::read(romfs).unwrap(), &Book::load().unwrap()).unwrap()
+    SpawnPool::read(
+        romfs,
+        &Table::read(romfs).unwrap(),
+        Book::built_in().unwrap(),
+    )
+    .unwrap()
 }
 
 /// Made-up rolled starts: the child's an exit's arrival, the adult's a

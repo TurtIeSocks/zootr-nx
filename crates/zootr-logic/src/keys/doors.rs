@@ -177,7 +177,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let mut all = 0;
         // Every dungeon's, at once: one fix often names doors in several.
         let mut wrong = vec![];

@@ -224,7 +224,7 @@ mod tests {
         needs_names!();
         // Its DamageRates give the slingshot seed 0, and a bomb's blast
         // falls short of the overhang (Mac, 2026-11-15).
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let knock = book.resolve(Ability::KnockDown, &ctx(true, &[])).unwrap();
         assert!(knock.met(&have(&[item::BOOMERANG]), Era::Child));
         assert!(!knock.met(&have(&[item::RANGE_SLING_SHOT]), Era::Child));
@@ -234,7 +234,7 @@ mod tests {
     #[test]
     fn every_bottle_the_pool_deals_is_a_bottle() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let bottle = book.resolve(Ability::Bottle, &ctx(true, &[])).unwrap();
         for content in crate::bottles::CONTENTS
             .iter()
@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn light_needs_an_adult_with_the_mirror_shield() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let held = have(&[item::SHIELD_MIRROR]);
         let met = |era| {
             book.resolve(Ability::Light, &ctx(true, &[]))
@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn either_age_stuns_a_scrub_with_the_hylian_shield() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let held = have(&[item::T_BOX_SHIELD_HYLIAN]);
         let need = book.resolve(Ability::StunScrub, &ctx(true, &[])).unwrap();
         assert!(need.met(&held, Era::Child) && need.met(&held, Era::Adult));
@@ -293,7 +293,7 @@ mod tests {
     #[test]
     fn the_tunic_tricks_let_link_go_without_the_tunic() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let tricks = [
             (
                 Ability::GoronTunic,
@@ -322,29 +322,29 @@ mod tests {
     #[test]
     fn no_lens_of_truth_opens_the_wells_hidden_chest_blind() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let chest = Check::BotWB1InvisibleChest;
         let lens: &[&str] = &[item::GLASS_TRUTH, crate::known::ours::name::MAGIC_METER];
-        let strict = need_at(&book, chest, &ctx(true, &[]));
+        let strict = need_at(book, chest, &ctx(true, &[]));
         assert!(!strict.met(&have(&[]), Era::Child));
         assert!(!strict.met(&have(&[item::GLASS_TRUTH]), Era::Child));
         assert!(strict.met(&have(lens), Era::Child));
         let trick = Setting::TrickNoLens;
-        let blind = need_at(&book, chest, &ctx(true, &[At::On(trick)]));
+        let blind = need_at(book, chest, &ctx(true, &[At::On(trick)]));
         assert!(blind.met(&have(&[]), Era::Child));
     }
 
     #[test]
     fn the_well_drains_with_zeldas_lullaby() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         let lullaby: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
         for check in [
             Check::BotWB1UnderwaterRightChest,
             Check::BotWB1UnderwaterFrontChest,
         ] {
-            let needs = need_at(&book, check, &c);
+            let needs = need_at(book, check, &c);
             assert!(!needs.met(&have(&[]), Era::Child), "{check:?}");
             assert!(needs.met(&have(lullaby), Era::Child), "{check:?}");
         }
@@ -353,9 +353,9 @@ mod tests {
     #[test]
     fn the_water_temples_sunken_key_wants_boots_tunic_bow_and_longshot() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(false, &[]);
-        let needs = need_at(&book, Check::WaterTemple1FCentralBowTargetChest, &c);
+        let needs = need_at(book, Check::WaterTemple1FCentralBowTargetChest, &c);
         let all: [&str; 4] = [
             item::RANGE_BOW,
             item::LONGSHOT,
@@ -395,22 +395,22 @@ mod tests {
     #[test]
     fn the_water_temples_dragon_chest_wants_low_water_boots_and_the_hookshot() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let high = ctx(false, &[]);
         let c = high.at_water(Some("low"));
         let all: [&str; 2] = [item::HEAVY_BOOT, item::HOOKSHOT];
         let check = Check::WaterTemple1FDragonChest;
-        let needs = need_at(&book, check, &c);
+        let needs = need_at(book, check, &c);
         assert!(needs.met(&have(&all), Era::Adult));
         for missing in all {
             let some: Vec<_> = all.into_iter().filter(|i| *i != missing).collect();
             assert!(!needs.met(&have(&some), Era::Adult), "without {missing}");
         }
         // Only at the low water.
-        assert!(!need_at(&book, check, &high).met(&have(&all), Era::Adult));
+        assert!(!need_at(book, check, &high).met(&have(&all), Era::Adult));
         // The way in pushes the red block, a plain one: with lifting
         // shuffled it takes the Power Bracelet, and no shot but the Hookshot.
-        let lobby = water_room(&book, 0);
+        let lobby = water_room(book, 0);
         let way = (lobby.link.iter()).find(|l| l.to == 8).unwrap();
         let lift = Ctx {
             lines: crate::progressive::Lines {
@@ -430,10 +430,10 @@ mod tests {
     #[test]
     fn the_water_temples_torches_light_from_an_arrow_through_the_lit_one() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let high = ctx(false, &[]);
         let c = high.at_water(Some("low"));
-        let cleared = (water_room(&book, 17).flag.iter())
+        let cleared = (water_room(book, 17).flag.iter())
             .find(|f| f.name == "Water Temple Room17 Cleared")
             .unwrap();
         let needs = book.need(&cleared.expr, &c).unwrap();
@@ -452,7 +452,7 @@ mod tests {
     #[test]
     fn the_dodongo_switch_ledge_waits_on_the_torch_rooms_fire() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(
             true,
             &[Setting::ShuffleStickBag, Setting::ShuffleJump].map(At::On),
@@ -487,7 +487,7 @@ mod tests {
     #[test]
     fn sheik_in_the_crater_is_past_the_gap_and_the_heat() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         let floor = "death-mountain-crater-floor";
         let sheik = book.check(Check::DMCSheikInCrater.hash()).unwrap();
@@ -499,7 +499,7 @@ mod tests {
         // The gap is crossed from Goron City's side, to a target by the
         // Bolero pad.
         let node = map::DEATH_MOUNTAIN_CRATER_ADULT.get();
-        let way = way_in(&book, node, floor, Key(2), Via::Hookshot);
+        let way = way_in(book, node, floor, Key(2), Via::Hookshot);
         let gap = book.need(way, &c).unwrap();
         assert!(!gap.met(&have(&[tunic]), Era::Adult));
         assert!(gap.met(&have(&[item::HOOKSHOT]), Era::Adult));
@@ -511,9 +511,9 @@ mod tests {
     #[test]
     fn the_volcano_heart_piece_is_past_the_gap_and_the_heat() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
-        let needs = need_at(&book, Check::DMCVolcanoFreestandingPoH, &c);
+        let needs = need_at(book, Check::DMCVolcanoFreestandingPoH, &c);
         let mut soil = Default::default();
         needs.flags(&mut soil);
         let met = |planted: bool, items: &[&str]| {
@@ -530,7 +530,7 @@ mod tests {
     #[test]
     fn the_tunic_and_bag_givers_need_what_stops_or_thaws_them() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         let gift = |giver: &str| {
             let gift = gift_of(giver);
@@ -556,7 +556,7 @@ mod tests {
     #[test]
     fn shuffled_masks_come_only_from_the_pool() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[At::On(Setting::ShuffleMasks)]);
         let (letter, saria) = (item::ZELDA_LETTER, item::MELODY_SARIA_SONG);
         let skull = book.resolve(Ability::SkullMask, &c).unwrap();
@@ -573,7 +573,7 @@ mod tests {
     #[test]
     fn the_frogs_heart_piece_needs_only_the_song_of_storms() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         let need = |giver: &str| {
             let gift = gift_of(giver);
@@ -592,7 +592,7 @@ mod tests {
     #[test]
     fn each_frog_song_needs_only_itself() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         let songs = [
             ("Frogs: Zelda's Lullaby", item::MELODY_ZELDA_LULLABY),
@@ -616,7 +616,7 @@ mod tests {
     #[test]
     fn each_minigame_prize_needs_what_its_game_does() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(
             true,
             &[
@@ -672,7 +672,7 @@ mod tests {
     #[test]
     fn with_the_kokiri_wallet_shuffled_every_paid_check_needs_a_wallet() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let gift = |c: &Ctx, giver: &str| {
             let gift = gift_of(giver);
             book.need(&book.check(gift.hash()).unwrap().needs, c)
@@ -704,7 +704,7 @@ mod tests {
     #[test]
     fn the_minigame_chests_need_the_lens_and_the_races_nothing() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         let chest = |hash| book.need(&book.check(hash).unwrap().needs, &c).unwrap();
         let [treasure, hookshot, heart] = gifts::PRIZE_CHESTS.map(chest);
@@ -720,7 +720,7 @@ mod tests {
     #[test]
     fn the_new_givers_need_their_rules_and_nothing_less() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         // Placed pickups have no giver, so these are by hash.
         let pickups = [
@@ -799,7 +799,7 @@ mod tests {
         let seller = book.check(seller.hash()).unwrap();
         assert_eq!(seller.region.as_deref(), Some(upriver));
         let node = map::ZORA_RIVER_CHILD.get();
-        let way = way_in(&book, node, upriver, rooms::MAIN, Via::Walk);
+        let way = way_in(book, node, upriver, rooms::MAIN, Via::Walk);
         let past = book.need(way, &c).unwrap();
         assert!(!past.met(&have(&[]), Era::Child));
         assert!(past.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));
@@ -831,7 +831,7 @@ mod tests {
     #[test]
     fn the_sword_wants_the_claim_check_which_the_chain_gives() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(false, &[]);
         let biggoron = gift_of("Biggoron");
         let sword = &book.check(biggoron.hash()).unwrap().needs;
@@ -872,7 +872,7 @@ mod tests {
     #[test]
     fn talon_takes_the_pocket_cucco_or_the_egg_it_hatches_from() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         let talon = gift_of("Talon: Pocket Cucco");
         let needs = &book.check(talon.hash()).unwrap().needs;
@@ -886,7 +886,7 @@ mod tests {
     #[test]
     fn each_zora_preset_opens_its_way_without_the_item() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let rule = |from: &str, to: &str| {
             let [from, to] = [from, to].map(|w| crate::vocab::node(w).unwrap());
             let exit = book.exits.iter().find(|e| e.from == from && e.to == to);

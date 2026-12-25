@@ -218,9 +218,9 @@ mod tests {
         let new_game = NewGame::from_settings(&settings).unwrap();
         let ctx = Ctx::unrolled(&new_game);
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
-        let sim = Sim::new(&world, &book, &ctx).unwrap();
+        let book = Book::built_in().unwrap();
+        let world = World::build(&romfs, book, &ctx, &checks).unwrap();
+        let sim = Sim::new(&world, book, &ctx).unwrap();
         let all = crate::logic::held::all_of(&new_game, &checks);
         let dungeons = crate::keys::DUNGEONS;
         let most = dungeons.map(|d| d.keys()).into_iter().max().unwrap();

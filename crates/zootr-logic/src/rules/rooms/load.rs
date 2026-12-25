@@ -712,7 +712,7 @@ pub(in crate::rules) mod tests {
     #[test]
     fn every_dungeon_is_derived_and_the_live_areas() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         for d in Dungeon::ALL {
             let place = place_of(&book.places, d.name().get()).unwrap();
             assert!(place.derived && place.rooms.is_some(), "{}", place.folder);

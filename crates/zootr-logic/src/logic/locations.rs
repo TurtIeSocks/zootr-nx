@@ -251,8 +251,8 @@ mod tests {
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let book = Book::built_in().unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         for (hash, era) in [
             (Check::SpiritTemple1FLobbyPot1.hash(), Era::Child),
             (Check::SpiritTemple1FLobbyPot2.hash(), Era::Adult),
@@ -290,8 +290,8 @@ mod tests {
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let book = Book::built_in().unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let adult = map::LOST_WOOD_ADULT.get();
         let needs: BTreeSet<String> = (world.locations.iter())
             .filter(|l| l.hash == Check::LWGSAboveTheater.hash())
@@ -313,8 +313,8 @@ mod tests {
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let book = Book::built_in().unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let slots = crate::holders::shops::slots(&romfs).unwrap();
         let chu = slots.iter().filter(|s| s.shop == "Bombchu Shop");
         // Every wallet, so only the keeper stands in the way.
@@ -347,8 +347,8 @@ mod tests {
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let book = Book::built_in().unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let slots = crate::holders::shops::slots(&romfs).unwrap();
         let kokiri = slots.iter().filter(|s| s.shop == "Kokiri Shop");
         let mut rich = Have::default();
@@ -385,7 +385,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let asks = |mode: SilverRupees| {
             let new_game = NewGame {
                 silver_rupees: mode,
@@ -393,7 +393,7 @@ mod tests {
                 ..Default::default()
             };
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+            let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let need_of = |hash: u64| {
                 let spot = world.locations.iter().find(|l| l.hash == hash);
                 let mut items = BTreeSet::new();
@@ -437,13 +437,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let new_game = NewGame {
             silver_rupees: SilverRupees::Shuffled,
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let serenade = (world.sources.iter())
             .find(|s| s.name == "Serenade of Water")
             .expect("the Serenade is a source with songs vanilla");

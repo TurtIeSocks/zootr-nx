@@ -394,13 +394,13 @@ mod tests {
     #[test]
     fn a_new_check_goes_to_its_place_s_root_file() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let well = crate::known::map::BOTTOM_OF_THE_WELL.get();
         assert_eq!(
-            place_file(&book, well).unwrap(),
+            place_file(book, well).unwrap(),
             "areas/bottom-of-the-well/checks.toml"
         );
-        assert!(place_file(&book, "FakeField").is_err());
+        assert!(place_file(book, "FakeField").is_err());
     }
 
     /// The data tree built in, written under a scratch dir.
@@ -418,7 +418,7 @@ mod tests {
     fn a_need_that_doesnt_parse_is_refused_and_nothing_written() {
         needs_names!();
         let dir = scratch_tree("zootr-logic-set");
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         // A hand rule moved into a place's files.
         let (hash, entry) = (book.checks())
             .find(|(_, e)| !e.room && e.origin.path.starts_with(AREAS))
@@ -514,7 +514,7 @@ mod tests {
     fn an_exit_is_set_where_it_is_written() {
         needs_names!();
         let dir = scratch_tree("zootr-logic-set-exit");
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         // One written for a folder: set once, through either map.
         let exit = (book.exits.iter())
             .find(|e| {

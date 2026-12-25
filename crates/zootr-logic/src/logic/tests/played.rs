@@ -29,13 +29,13 @@ fn a_check_no_age_can_get_is_never() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let book = crate::rules::Book::load().unwrap();
+    let book = crate::rules::Book::built_in().unwrap();
     let new_game = crate::settings::NewGame {
         on: Words::of([Setting::Crates]),
         ..Default::default()
     };
     let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-    let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+    let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
     // Hyrule Field's grotto pond crates: the child's copy needs the
     // Iron Boots, the adult's gets them.
     assert!(world.never(Check::HFTektiteGrottoChildCrate1.hash()));
@@ -136,7 +136,7 @@ fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
         ..Default::default()
     };
     let checks = crate::holders::roster::dealt(&romfs, &game(&[])).unwrap();
-    let book = crate::rules::Book::load().unwrap();
+    let book = crate::rules::Book::built_in().unwrap();
     let morpha = Beat::Morpha.id();
     let held = crate::logic::held::all_of(&game(&[]), &checks);
     // The checks an adult in the frozen domain gets holding everything
@@ -151,7 +151,7 @@ fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
             have.add(&morpha);
         }
         let ctx = crate::rules::Ctx::unrolled(&game(arrows));
-        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let world = World::build(&romfs, book, &ctx, &checks).unwrap();
         let kept = |s: &Source| left(&s.item);
         let (frozen, adult) = (map::ZORA_DOMAIN_ADULT.get(), Era::Adult);
         let from = (world.places.iter()).position(|p| p.0 == frozen && p.1 == adult);

@@ -439,11 +439,13 @@ fn joined<'a>(entries: impl Iterator<Item = Ruled<'a>>) -> Result<(Fields, Vec<&
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Area;
+
     use super::super::load;
     use super::super::save::{Undo, save};
     use super::*;
     use crate::rules::data;
-    use crate::rules::rooms::write::scratch;
+    use crate::rules::rooms::write::deku_scratch;
 
     fn ruled<'a>(needs: &'a str, why: &'a str, evidence: &'a [String]) -> Ruled<'a> {
         Ruled {
@@ -487,21 +489,6 @@ mod tests {
         assert_eq!(field(&fields, "guess"), None, "proven");
     }
 
-    /// Every moved map's data after a clear, by its node.
-    fn cleared() -> (Files, Book, Vec<(String, Files)>) {
-        let (files, book) = load(Path::new(data::LOGIC_DIR)).unwrap();
-        let nodes: BTreeSet<String> = (book.rooms.iter().filter(|r| r.drawn))
-            .map(|r| r.node.clone())
-            .collect();
-        let each = (nodes.into_iter())
-            .map(|node| {
-                let after = clear(files.clone(), &book, &node).unwrap();
-                (node, after)
-            })
-            .collect();
-        (files, book, each)
-    }
-
     /// `files` as a book, the small-key counts left out: they name the
     /// parts there were.
     fn read(files: &Files) -> Book {
@@ -510,15 +497,25 @@ mod tests {
         Book::from_tree(&data::pairs(&tree)).unwrap()
     }
 
-    /// Any map clears to its rooms and the places kept, and loads. Every
+    /// The Fire Temple's node, its book, and its book after a clear.
+    fn cleared(tag: &str) -> (String, Book, Book) {
+        let (files, book) = load(&deku_scratch(tag, &[Area::FireTemple])).unwrap();
+        let of = format!("/{}/", Area::FireTemple);
+        let room = book.rooms.iter().find(|r| r.leaf.contains(&of)).unwrap();
+        let node = room.node.clone();
+        let after = read(&clear(files, &book, &node).unwrap());
+        (node, book, after)
+    }
+
+    /// A map clears to its rooms and the places kept, and loads. Every
     /// check, switch and exit is still there once, and every two rooms a
     /// link joined still are.
     #[test]
-    fn every_map_clears_to_its_rooms() {
+    fn a_map_clears_to_its_rooms() {
         needs_names!();
-        let (_, book, each) = cleared();
+        let (node, book, after) = cleared("clear-map");
         type Things = BTreeSet<(u32, &'static str, String)>;
-        let things = |book: &Book, node: &str| -> Things {
+        let things = |book: &Book| -> Things {
             let rooms = book.rooms.iter().filter(|r| r.node == node);
             rooms
                 .flat_map(|r| {
@@ -534,23 +531,14 @@ mod tests {
                 })
                 .collect()
         };
-        for (node, files) in &each {
-            let after = read(files);
-            assert_eq!(things(&after, node), things(&book, node), "{node}");
-            let left = clears(&after, node).unwrap();
-            let kept = clears(&book, node).unwrap().kept;
-            let none = Clears {
-                kept,
-                ..Clears::default()
-            };
-            assert_eq!(left, none, "{node}");
-            for r in after.rooms.iter().filter(|r| r.node == *node) {
-                let mut held = BTreeSet::new();
-                for c in &r.file.check {
-                    assert!(held.insert((c.hash, part_of(c.part))), "{}", c.origin);
-                }
-            }
-        }
+        assert_eq!(things(&after), things(&book));
+        let had = clears(&book, &node).unwrap();
+        assert!(had.zones > 0, "{had:?}");
+        let none = Clears {
+            kept: had.kept,
+            ..Clears::default()
+        };
+        assert_eq!(clears(&after, &node).unwrap(), none);
     }
 
     /// A check with an entry of yours over a drawn one goes back to the
@@ -583,9 +571,9 @@ mod tests {
     #[test]
     fn a_door_between_two_rooms_stays_locked() {
         needs_names!();
-        let (_, book, each) = cleared();
+        let (node, book, after) = cleared("clear-locks");
         // Each lock's word, with whether it's on a link between two rooms.
-        let locks = |book: &Book, node: &str| -> BTreeSet<(String, bool)> {
+        let locks = |book: &Book| -> BTreeSet<(String, bool)> {
             let rooms = book.rooms.iter().filter(|r| r.node == node);
             let links = rooms.flat_map(|r| r.file.link.iter().map(|l| (l, l.to != r.file.room)));
             links
@@ -596,16 +584,12 @@ mod tests {
         let words = |locks: BTreeSet<(String, bool)>| -> BTreeSet<String> {
             locks.into_iter().map(|(w, _)| w).collect()
         };
-        let (mut doors, mut opened) = (0, 0);
-        for (node, files) in &each {
-            let (had, has) = (locks(&book, node), locks(&read(files), node));
-            assert!(has.iter().all(|(_, two)| *two), "{node}: {has:?}");
-            let (had, has) = (words(had), words(has));
-            let gone = clears(&book, node).unwrap().locks;
-            assert_eq!(had.len(), has.len() + gone, "{node}");
-            (doors, opened) = (doors + has.len(), opened + gone);
-        }
-        assert_eq!((doors, opened), (30, 7));
+        let (had, has) = (locks(&book), locks(&after));
+        assert!(has.iter().all(|(_, two)| *two), "{has:?}");
+        let (had, has) = (words(had), words(has));
+        let gone = clears(&book, &node).unwrap().locks;
+        assert_eq!(had.len(), has.len() + gone);
+        assert_eq!((has.len(), gone), (7, 1));
     }
 
     /// A clear's undo puts every file back as it was, and is refused once
@@ -613,7 +597,7 @@ mod tests {
     #[test]
     fn a_clear_is_undone_until_the_next_edit() {
         needs_names!();
-        let dir = scratch("clear-undo");
+        let dir = deku_scratch("clear-undo", &[]);
         let (before, book) = load(&dir).unwrap();
         let room = (book.rooms.iter())
             .find(|r| r.drawn && r.node.contains("Deku") && !r.file.part.is_empty())

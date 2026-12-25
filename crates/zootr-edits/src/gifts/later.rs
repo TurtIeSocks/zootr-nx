@@ -559,14 +559,24 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let swapped = SKIPPED_IN
-            .iter()
-            .filter(|(scene, _)| !UNBOUND.contains(scene));
-        for &(scene, caller) in swapped {
-            let gift = first_of(scene).unwrap();
-            let item = if dealt { item::BOTTLE } else { gift.item };
-            let drop = dealt.then_some((scene, item));
-            let (rewrites, _) = seed(&romfs, &skip_all(), drop);
+        // Each scene with its caller, its gift and what it gives, an item no
+        // other scene has.
+        let swapped: Vec<(&FlowName, &FlowName, &Gift, ItemName)> = (SKIPPED_IN.iter())
+            .filter(|(scene, _)| !UNBOUND.contains(scene))
+            .zip('A'..)
+            .map(|(&(scene, caller), letter)| {
+                let gift = first_of(scene).unwrap();
+                let item = match dealt {
+                    true => ItemName::of(&format!("Item_Fake{letter}")),
+                    false => *gift.item,
+                };
+                (scene, caller, gift, item)
+            })
+            .collect();
+        let drops = (swapped.iter().filter(|_| dealt)).map(|(scene, _, _, item)| (*scene, item));
+        let (rewrites, _) = seed(&romfs, &skip_all(), drops);
+        for (scene, caller, gift, item) in &swapped {
+            let (scene, caller) = (*scene, *caller);
             let vanilla = flows::load(&romfs, caller).unwrap().unwrap();
             let sites = scene_marks(&vanilla, scene).0.len();
             assert!(sites > 0, "{caller} never played {scene}");

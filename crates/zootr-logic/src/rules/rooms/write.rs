@@ -407,9 +407,32 @@ pub(super) fn append(text: &str, table: &str, lines: &[String]) -> String {
 /// The logic folder copied to a scratch one.
 #[cfg(any(test, feature = "fixture"))]
 pub fn scratch(tag: &str) -> scratch::Scratch {
-    let src = Path::new(data::LOGIC_DIR);
+    copied(tag, |_| true)
+}
+
+/// The logic folder copied to a scratch one with the Deku Tree and `more`
+/// for its only places: a book of them all takes a second to load. Hyrule
+/// Field comes too, for the bean the player's own words name.
+#[cfg(test)]
+pub fn deku_scratch(tag: &str, more: &[oot_api::Area]) -> scratch::Scratch {
+    use oot_api::Area;
+    let places = [Area::DekuTree, Area::HyruleField];
+    let kept = (places.iter().chain(more)).map(|a| format!("{}{a}/", super::tree::AREAS));
+    let kept: Vec<String> = kept.collect();
+    copied(tag, |name| {
+        !name.starts_with(super::tree::AREAS) || kept.iter().any(|k| name.starts_with(k))
+    })
+}
+
+/// Each file of the logic folder `keep` wants, by its path in it, copied
+/// to a scratch one.
+#[cfg(any(test, feature = "fixture"))]
+fn copied(tag: &str, keep: impl Fn(&str) -> bool) -> scratch::Scratch {
     let dir = scratch::dir(&format!("zootr-room-write-{tag}"));
-    for (name, text) in data::read(src).unwrap() {
+    for (name, text) in data::read(Path::new(data::LOGIC_DIR)).unwrap() {
+        if !keep(&name) {
+            continue;
+        }
         let p = dir.join(name);
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         fs::write(p, text).unwrap();
@@ -417,13 +440,12 @@ pub fn scratch(tag: &str) -> scratch::Scratch {
     dir
 }
 
-/// The logic folder copied to a scratch one, with the Deku Tree turned
-/// back into a derived place (`undraw`). A test of how derive's files load
-/// or are overridden takes its subject from it, since every place in the
-/// data moves to drawn.
+/// [`deku_scratch`], with the Deku Tree turned back into a derived place
+/// (`undraw`). A test of how derive's files load or are overridden takes
+/// its subject from it, since every place in the data moves to drawn.
 #[cfg(test)]
 pub fn derived_scratch(tag: &str) -> scratch::Scratch {
-    let dir = scratch(tag);
+    let dir = deku_scratch(tag, &[]);
     undraw(&dir, oot_api::Area::DekuTree);
     dir
 }
@@ -524,7 +546,7 @@ mod tests {
     #[test]
     fn a_check_is_set_in_a_new_checks_file_and_a_bad_need_writes_nothing() {
         needs_names!();
-        let dir = scratch("check");
+        let dir = deku_scratch("check", &[]);
         let book = Book::load_from(&dir).unwrap();
         let room = (book.rooms.iter())
             .filter(|r| r.node == DEKU.name().get())
@@ -637,7 +659,7 @@ mod tests {
     #[test]
     fn a_spot_is_refused_in_a_moved_place() {
         needs_names!();
-        let dir = scratch("add-moved");
+        let dir = deku_scratch("add-moved", &[]);
         let before = data::read(&dir).unwrap();
         let floor = Add::Floor {
             at: "1,2,3".into(),

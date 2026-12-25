@@ -325,7 +325,7 @@ mod tests {
     #[test]
     fn every_word_is_a_rule_logic_reads() {
         needs_names!();
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let ctx = crate::rules::Ctx::for_checks();
         let table = attacks();
         let lifts = table.lift.iter().map(|l| &l.word);

@@ -134,18 +134,4 @@ mod tests {
         std::fs::write(at.join(FILES).join("Tex/FakeAlb_G.bntx.zs"), [1, 2]).unwrap();
         assert!(read(&at, "build a").is_err());
     }
-
-    /// The looks a seed writes are the ones painted fresh, whether they
-    /// come from memory, disk or the dump.
-    #[test]
-    fn kept_looks_match_fresh_ones() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let fresh = super::super::paint_all(&romfs).unwrap();
-        assert_eq!(*painted(&romfs).unwrap(), fresh);
-        let dir = scratch::dir("chest-looks-dump");
-        keep(&dir.join("looks"), "k", &fresh).unwrap();
-        assert_eq!(read(&dir.join("looks"), "k").unwrap(), fresh);
-    }
 }

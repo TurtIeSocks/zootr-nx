@@ -227,7 +227,7 @@ mod tests {
     #[test]
     fn every_fish_has_a_rule_with_the_setting_at_its_age() {
         let Some(fish) = fish() else { return };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         for f in &fish {
             let rule = book
                 .check(f.hash)

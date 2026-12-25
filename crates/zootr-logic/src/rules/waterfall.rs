@@ -431,9 +431,9 @@ mod tests {
     #[test]
     fn a_rooms_links_into_its_part_come_with_their_files() {
         needs_names!();
-        let book = Book::load().unwrap();
-        let (room, hash) = overridden(&book);
-        let fall = waterfall(&book, &BTreeMap::new(), hash);
+        let book = Book::built_in().unwrap();
+        let (room, hash) = overridden(book);
+        let fall = waterfall(book, &BTreeMap::new(), hash);
         let copy = (fall.copies.iter()).find(|c| c.leaf == room.leaf).unwrap();
         assert!(!copy.links.is_empty());
         for l in &copy.links {
@@ -445,10 +445,10 @@ mod tests {
     #[test]
     fn the_area_is_its_places_root_links() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let place = (book.places.iter()).find(|p| p.rooms.is_some()).unwrap();
         let root = format!("{}/links.toml", place.path());
-        let ways = ways_at(&book, &place.path());
+        let ways = ways_at(book, &place.path());
         assert!(!ways.is_empty(), "{root}");
         assert!(ways.iter().all(|w| w.at.path == root));
         let mut lines: Vec<u32> = ways.iter().map(|w| w.at.line).collect();
@@ -459,8 +459,8 @@ mod tests {
     #[test]
     fn a_pins_colour_follows_its_rules_source() {
         needs_names!();
-        let book = Book::load().unwrap();
-        let (_, yours) = overridden(&book);
+        let book = Book::built_in().unwrap();
+        let (_, yours) = overridden(book);
         let hand = (book.checks()).find(|(_, e)| !e.room).unwrap().0;
         let mut marks = BTreeMap::new();
         marks.insert(
@@ -471,13 +471,13 @@ mod tests {
                 origin: Origin::default(),
             },
         );
-        let all = rules(&book, &BTreeMap::new());
+        let all = rules(book, &BTreeMap::new());
         assert_eq!(all[&yours], Rule::Yours);
         assert_eq!(all[&hand], Rule::Hand);
-        assert_eq!(rules(&book, &marks)[&hand], Rule::Impossible);
+        assert_eq!(rules(book, &marks)[&hand], Rule::Impossible);
         assert!(all.values().any(|r| *r == Rule::Derived));
         assert!(all.values().any(|r| *r == Rule::Guess));
-        assert_eq!(waterfall(&book, &marks, hand).rule, Rule::Impossible);
-        assert!(waterfall(&book, &BTreeMap::new(), hand).hand.is_some());
+        assert_eq!(waterfall(book, &marks, hand).rule, Rule::Impossible);
+        assert!(waterfall(book, &BTreeMap::new(), hand).hand.is_some());
     }
 }

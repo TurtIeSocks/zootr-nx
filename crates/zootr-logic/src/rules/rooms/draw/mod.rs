@@ -478,7 +478,7 @@ pub fn review(dir: &Path, entry: &Entry) -> Result<Vec<PathBuf>> {
 mod tests {
     use oot_api::Area;
 
-    use super::super::write::{derived_scratch, scratch};
+    use super::super::write::{deku_scratch, derived_scratch};
     use super::*;
     use crate::rules::rooms::Point;
 
@@ -525,7 +525,7 @@ mod tests {
     #[test]
     fn a_link_both_ways_changes_and_goes_as_a_pair() {
         needs_names!();
-        let dir = scratch("draw-link");
+        let dir = deku_scratch("draw-link", &[]);
         let before = data::read(&dir).unwrap();
         let book = Book::load_from(&dir).unwrap();
         let (lobby, next) = (deku(&book, 0), deku(&book, 1));
@@ -591,7 +591,7 @@ mod tests {
     #[test]
     fn a_switch_named_anew_keeps_the_rules_that_ask_it() {
         needs_names!();
-        let dir = scratch("draw-name-switch");
+        let dir = deku_scratch("draw-name-switch", &[]);
         let asked = |book: &Book, hash: u32| {
             let links = book.rooms.iter().flat_map(|r| &r.file.link);
             links
@@ -620,7 +620,7 @@ mod tests {
     #[test]
     fn a_switch_typed_by_name_is_kept_by_its_hash() {
         needs_names!();
-        let dir = scratch("draw-switch");
+        let dir = deku_scratch("draw-switch", &[]);
         let book = Book::load_from(&dir).unwrap();
         let lobby = deku(&book, 0);
         let room = room_at(&book, &lobby).unwrap();
@@ -658,7 +658,7 @@ mod tests {
     #[test]
     fn review_clears_one_entrys_mark_or_a_rooms() {
         needs_names!();
-        let dir = scratch("draw-review");
+        let dir = deku_scratch("draw-review", &[]);
         let book = Book::load_from(&dir).unwrap();
         let room = (book.rooms.iter())
             .find(|r| r.drawn && r.file.link.iter().filter(|l| l.guess).count() > 1)

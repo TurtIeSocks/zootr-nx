@@ -787,10 +787,10 @@ bow = \"adult and item:bow\"
             return;
         };
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let slug = "ice-cavern-block-puzzle";
         let rupees = book.rupees_of(slug);
-        let words = Words::new(&romfs, Arc::new(book), Ctx::for_checks()).unwrap();
+        let words = Words::new(&romfs, book.clone(), Ctx::for_checks()).unwrap();
         let need = words.book.resolve(format!("silver:{slug}"), &words.ctx);
         let need = need.unwrap();
         let (text, _) = words.texts(&[(&need, Era::Adult)]);

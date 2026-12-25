@@ -203,7 +203,7 @@ mod tests {
     #[test]
     fn a_silver_door_asks_for_its_puzzle_s_rupees_as_they_are_dealt() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let word = "silver:ice-cavern-block-puzzle";
         let at = |silver| {
             let ctx = Ctx {
@@ -304,7 +304,7 @@ mod tests {
         use crate::keys::KeyModes;
         use crate::settings::DungeonKeys;
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let ring = crate::keys::ring(Dungeon::TrainingGround);
         let word = "keys:gerudo-training-ground:2";
         let at = |keys| {
@@ -340,7 +340,7 @@ mod tests {
     #[test]
     fn a_lock_reads_as_always() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         assert!(matches!(book.resolve("lock:42", &c).unwrap(), Need::Always));
         assert!(book.resolve("lock:door", &c).is_err());
@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn abilities_expand_with_era() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         let hammer = book.resolve("explosives or hammer", &c).unwrap();
         assert!(hammer.met(&have(&[item::HAMMER]), Era::Adult));
@@ -361,7 +361,7 @@ mod tests {
     #[test]
     fn adult_jabu_left_open_keeps_each_value_behind_its_word() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let mut c = ctx(true, &[]);
         let picks = [AdultJabu::Off, AdultJabu::Always, AdultJabu::AfterMorpha];
         c.open = Words::of(picks);
@@ -384,7 +384,7 @@ mod tests {
     #[test]
     fn the_bridge_word_reads_its_option() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let word = |bridge: Bridge, custom: &str| {
             let ctx = Ctx {
                 bridge: bridge.need_text(custom, 7),
@@ -408,7 +408,7 @@ mod tests {
     #[test]
     fn ganons_boss_key_is_the_key_or_its_goal() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let word = |key: GanonsBossKey| {
             let ctx = Ctx {
                 ganon_goal: key.goal_text("", 7),
@@ -427,7 +427,7 @@ mod tests {
     #[test]
     fn the_gates_left_open_keep_each_fixed_value_behind_its_word() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let mut c = ctx(true, &[]);
         for &b in Bridge::ALL {
             c.open.insert(b);
@@ -452,7 +452,7 @@ mod tests {
     #[test]
     fn adult_jabu_jabu_reads_its_mode() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let word = |mode| {
             let ctx = Ctx {
                 adult_jabu: mode,
@@ -470,7 +470,7 @@ mod tests {
     #[test]
     fn settings_switch_rules() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let chus: &[&str] = &[item::BOMBCHU_BUNDLE_SMALL];
         let bag = &[chus[0], crate::known::ours::name::BOMBCHU_BAG_SMALL.get()];
         let bombs = &[chus[0], item::BOMB_BAG_SMALL.get()];
@@ -509,7 +509,7 @@ mod tests {
     #[test]
     fn epona_takes_the_race_until_it_is_skipped() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let rides = |skip: At, items: &[&str]| {
             let shuffled = Ctx {
                 lines: Lines {
@@ -531,7 +531,7 @@ mod tests {
     #[test]
     fn flags_and_unknown_words() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
         let flag = book.resolve("flag:Fake_Flag", &c).unwrap();
         let mut h = have(&[]);

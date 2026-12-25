@@ -25,7 +25,7 @@ fn game(on: &[Setting]) -> NewGame {
 #[test]
 fn each_both_ages_toggle_opens_its_item_to_the_other_age() {
     needs_names!();
-    let book = Book::load().unwrap();
+    let book = Book::built_in().unwrap();
     let cases = [
         (Ability::KokiriSword, Item::KokiriSword, Era::Child),
         (Ability::MasterSword, Item::MasterSword, Era::Adult),
@@ -78,7 +78,7 @@ fn each_both_ages_toggle_opens_its_item_to_the_other_age() {
 #[test]
 fn a_child_lifts_silver_rocks_in_the_golden_gauntlets_too() {
     needs_names!();
-    let book = Book::load().unwrap();
+    let book = Book::built_in().unwrap();
     let (silver, gold) = (
         Setting::BothAgesSilverGauntlets,
         Setting::BothAgesGoldenGauntlets,
@@ -104,7 +104,7 @@ fn a_child_lifts_silver_rocks_in_the_golden_gauntlets_too() {
 #[test]
 fn each_door_asks_its_own_key() {
     needs_names!();
-    let book = Book::load().unwrap();
+    let book = Book::built_in().unwrap();
     for b in &BUILDINGS {
         let met = |on: bool, have: &Have, era: Era| {
             let on = on.then_some(Setting::LockOverworldDoors);
@@ -159,7 +159,7 @@ fn all_but_souls() -> Have {
 #[test]
 fn a_boss_falls_only_once_its_soul_is_held() {
     needs_names!();
-    let book = Book::load().unwrap();
+    let book = Book::built_in().unwrap();
     let (off, on) = (game(&[]), game(&[Setting::ShuffleBossSouls]));
     for (boss, soul, era) in beaten() {
         let source = (book.sources.iter()).find(|s| s.item == boss.id()).unwrap();
@@ -188,7 +188,7 @@ fn a_boss_falls_only_once_its_soul_is_held() {
 #[test]
 fn unshuffled_souls_leave_their_words_true() {
     needs_names!();
-    let book = Book::load().unwrap();
+    let book = Book::built_in().unwrap();
     let words: BTreeSet<String> = beaten().iter().map(|(b, ..)| format!("soul-{b}")).collect();
     let held = |on: &[Setting], word: &str| {
         let need = book.resolve(word, &Ctx::unrolled(&game(on))).unwrap();

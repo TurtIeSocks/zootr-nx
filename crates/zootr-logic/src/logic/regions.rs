@@ -88,7 +88,7 @@ needs = "child"
     #[test]
     fn every_region_is_in_a_map_the_rooms_have() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         for region in &book.regions {
             assert!(
                 book.rooms.iter().any(|r| map_word(&r.node) == region.map),

@@ -119,9 +119,9 @@ mod tests {
             [Op::IntAbove(crate::saved::TRIFORCE_PIECES.id(), 19)]
         );
         let new_game = NewGame::from_settings(&Default::default()).unwrap();
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let need = goal
-            .need(&book, &crate::rules::Ctx::unrolled(&new_game))
+            .need(book, &crate::rules::Ctx::unrolled(&new_game))
             .unwrap();
         let holding = |n: usize| {
             let mut have = crate::rules::Have::default();

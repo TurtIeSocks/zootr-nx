@@ -18,7 +18,7 @@ use crate::cutscenes::played_set;
 use crate::entrances::goron::plain;
 use crate::events::Flows;
 use crate::flows::{self, Rewrites};
-use crate::known::{area, field, flag, flow, scene};
+use crate::known::{field, flag, flow, scene};
 use crate::steps;
 
 /// The step the trail Goron's talk moved the Stone of Fire quest to, which
@@ -82,7 +82,7 @@ pub mod fixture {
     use super::*;
     use crate::checks::{DYNAMIC, actors, banc_files, hash_of, load_banc, str_field};
     use crate::entrances::goron::{DOORS, SCENES};
-    use crate::known::{Name, entry, map};
+    use crate::known::{Name, area, entry, map};
     use crate::world::node_of;
 
     /// Whether `flow`'s trail Goron talk moves the Stone of Fire quest to

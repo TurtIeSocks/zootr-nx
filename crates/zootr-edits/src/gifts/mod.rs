@@ -621,12 +621,12 @@ pub(crate) mod tests {
         }
     }
 
-    /// What `skips` and the gifts write, with `dealt` for `item` placed at
-    /// the gift whose scene is `flow`.
-    pub(super) fn seed(
+    /// What `skips` and the gifts write, each of `dealt` an item placed at
+    /// the gift whose scene is the flow beside it.
+    pub(super) fn seed<'a>(
         romfs: &Romfs,
         skips: &crate::settings::Skips,
-        dealt: Option<(&FlowName, &ItemName)>,
+        dealt: impl IntoIterator<Item = (&'a FlowName, &'a ItemName)>,
     ) -> (Rewrites, Vec<String>) {
         let all = Flows::shared(romfs).unwrap();
         let (rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();

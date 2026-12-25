@@ -237,7 +237,7 @@ mod tests {
     #[test]
     fn an_ice_arrow_is_a_blue_fire_source_only_with_the_setting_on() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let book = Book::built_in().unwrap();
         let at = |on: &[Setting]| {
             // With the meter shuffled, the arrows alone bring no magic.
             let mut on = Words::of(on.iter().copied());

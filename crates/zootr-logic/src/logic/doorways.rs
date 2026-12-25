@@ -322,8 +322,8 @@ mod tests {
 
     fn built(romfs: &Romfs, new_game: &NewGame, doors: &Entrances) -> World {
         let checks = crate::holders::roster::dealt(romfs, new_game).unwrap();
-        let book = Book::load().unwrap();
-        World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap()
+        let book = Book::built_in().unwrap();
+        World::build(romfs, book, &Ctx::new(new_game, doors), &checks).unwrap()
     }
 
     /// Whether Link beats `d`'s boss with every item but `without`.
@@ -427,7 +427,7 @@ mod tests {
             }
         }
         // Volvagia's room is hot, whichever door leads there.
-        let tunic = Book::load().unwrap();
+        let tunic = Book::built_in().unwrap();
         let tunic = tunic.resolve(TUNIC, &Ctx::unrolled(&new_game)).unwrap();
         let mut hot = (world.vias.iter()).filter(|v| {
             v.boss_room

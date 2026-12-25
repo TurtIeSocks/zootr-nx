@@ -108,7 +108,7 @@ mod tests {
     use super::*;
     use crate::rules::data;
     use crate::rules::rooms::edit;
-    use crate::rules::rooms::write::scratch;
+    use crate::rules::rooms::write::deku_scratch;
     use crate::rules::rooms::{MAIN, part_of};
 
     /// Every copy of check `hash`: its room's leaf, its part, its need and
@@ -153,7 +153,7 @@ mod tests {
     #[test]
     fn a_rule_reaches_a_checks_copy_in_the_other_map() {
         needs_names!();
-        let dir = scratch("check-copies");
+        let dir = deku_scratch("check-copies", &[]);
         let before = data::read(&dir).unwrap();
         let book = Book::load_from(&dir).unwrap();
         let hash = twice(&book);
@@ -181,7 +181,7 @@ mod tests {
     #[test]
     fn a_copy_with_a_rule_that_differs_keeps_it() {
         needs_names!();
-        let dir = scratch("check-differs");
+        let dir = deku_scratch("check-differs", &[]);
         let book = Book::load_from(&dir).unwrap();
         let hash = twice(&book);
         let all = copies(&book, hash);
@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn many_checks_are_set_where_they_are_drawn() {
         needs_names!();
-        let dir = scratch("check-selection");
+        let dir = deku_scratch("check-selection", &[]);
         let book = Book::load_from(&dir).unwrap();
         let (room, c) = (book.rooms.iter().filter(|r| r.drawn && r.live))
             .find_map(|r| {

@@ -108,8 +108,8 @@ mod tests {
                 ..Default::default()
             };
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let book = Book::load().unwrap();
-            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+            let book = Book::built_in().unwrap();
+            let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let edges = adult_edges(&world, map::MARKET_ADULT, map::GANON_CASTLE);
             assert!(!edges.is_empty());
             edges.iter().any(|e| e.need.met(have, Era::Adult))
@@ -136,7 +136,7 @@ mod tests {
         // boss door asks for Ganon's Castle's.
         // The trials' silver rupees, each taken: vanilla rupees are flags
         // logic sets once Link reaches them, never items held.
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let taken: Vec<String> = (crate::holders::silver::numbered())
             .filter(|(_, p)| p.map == map::INSIDE_GANON_CASTLE.get())
             .flat_map(|(_, p)| book.rupees_of(&p.slug))
@@ -204,14 +204,14 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let new_game = crate::settings::NewGame {
             on: Words::of([Trials::AllSix.at(), Bombchus::Free.at()]),
             silver_rupees: crate::settings::SilverRupees::Shuffled,
             ..Default::default()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let mut have = holding(&[&CLIMB[..], &TRIALS[..]].concat());
         keys::SINGLES.iter().for_each(|k| have.add(k));
         let beaten = |have: &Have| world.goal.iter().any(|(_, n)| n.met(have, Era::Adult));
@@ -231,7 +231,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         let mut have = holding(&CLIMB);
         have.add(&crate::keys::boss_copy(Dungeon::GanonsCastle));
         let beaten = |setting: Setting, have: &Have| {
@@ -245,7 +245,7 @@ mod tests {
                 ..crate::settings::NewGame::rings()
             };
             let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+            let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
             world.goal.iter().any(|(_, n)| n.met(have, Era::Adult))
         };
         let soul = Setting::ShuffleGanonsSoul;
@@ -260,14 +260,14 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap();
+        let book = crate::rules::Book::built_in().unwrap();
         // The trials done, so the climb is all the rest the goal needs.
         let new_game = crate::settings::NewGame {
             on: Words::of([Trials::Done]),
             ..crate::settings::NewGame::rings()
         };
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let climb = || holding(&CLIMB);
         let beaten = |keys: &[ItemName]| {
             let mut have = climb();
