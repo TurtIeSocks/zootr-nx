@@ -20,7 +20,7 @@ vi.mock("@/bindings", () => ({
     popOutShape: () =>
       Promise.resolve({
         status: "ok",
-        data: { reopen: false, game: null, on: null },
+        data: { reopen: false, game: null, on: null, staged: false },
       }),
     overlayArranging: () => Promise.resolve(false),
   },

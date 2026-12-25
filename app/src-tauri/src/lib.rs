@@ -500,7 +500,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             pop_out::drawer::drawer_card,
             pop_out::drawer::drawer_fit,
             pop_out::drawer::drawer_shut,
-            pop_out::dock_refused,
+            pop_out::modes_refused,
             pop_out::menu::overlays_menu,
             archipelago::ap_state,
             archipelago::ap_connect,

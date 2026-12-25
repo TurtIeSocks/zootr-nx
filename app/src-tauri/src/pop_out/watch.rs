@@ -23,7 +23,8 @@ use zootr_services::config::{Config, Target};
 
 use super::dock::{self, DockSide};
 use super::overlay::{self, OnGame, OverlayShape, Show, Toggle};
-use super::{DEV, MINIMAP, panel};
+use super::panel::{self, Seat};
+use super::{DEV, MINIMAP};
 
 /// How often the game's window is read.
 const TICK: Duration = Duration::from_millis(100);
@@ -126,8 +127,7 @@ impl Placed {
         if overlay.on.is_none()
             && let Some((game, picture)) = inner.picture()
         {
-            overlay.on =
-                dock::logical_frame(window).map(|w| OnGame::of_window(&w, &game, &picture));
+            overlay.on = frame_of(window).map(|w| OnGame::of_window(&w, &game, &picture));
         }
         match inner.overlays.iter_mut().find(|(l, _)| *l == label) {
             Some(entry) => entry.1 = overlay,
@@ -181,7 +181,7 @@ impl Placed {
         if !arranging && overlay.on.is_some() {
             return None;
         }
-        let on = OnGame::of_window(&dock::logical_frame(window)?, &game, &picture);
+        let on = OnGame::of_window(&frame_of(window)?, &game, &picture);
         overlay.on = Some(on);
         Some(on)
     }
@@ -355,6 +355,12 @@ fn watch(app: &AppHandle) {
         if let Some(outer) = outer {
             dock::place_all(app, outer, &docked);
         }
+        if panel::staged() {
+            seat_overlays(app, &mut seen, on, outer, &overlays);
+            super::pad::drive(app, drives(&seen, &overlays, false));
+            std::thread::sleep(TICK);
+            continue;
+        }
         // Arranged where they'd sit on the game, then left to be dragged.
         let started = arranging && !seen.arranged;
         seen.arranged = arranging;
@@ -374,6 +380,21 @@ fn watch(app: &AppHandle) {
         super::drawer::follow(app, seen.up.get(MINIMAP).copied());
         std::thread::sleep(TICK);
     }
+}
+
+/// Where `window` is, to take a spot on the game from. In game mode it
+/// never shows, so it's in the top left corner at the size it was built.
+fn frame_of(window: &WebviewWindow) -> Option<Frame> {
+    if !panel::staged() {
+        return dock::logical_frame(window);
+    }
+    let size = window.inner_size().ok()?;
+    Some(Frame {
+        x: 0.0,
+        y: 0.0,
+        width: size.width.into(),
+        height: size.height.into(),
+    })
 }
 
 /// Keeps the game's window in `ui.json` once it has held still for a tick,
@@ -445,9 +466,19 @@ fn place_overlays(
             continue;
         };
         if let Some(now) = dock::logical_frame(&window) {
-            place(&window, now, on.frame_in(&game, &picture), overlay.fits);
+            place(
+                &window,
+                now,
+                on.frame_in(&game, &picture, own(overlay, now)),
+                overlay.fits,
+            );
         }
     }
+}
+
+/// The size `overlay` gives itself, `now` where it is, if it sizes itself.
+fn own(overlay: &OverlayShape, now: Frame) -> Option<(f64, f64)> {
+    overlay.fits.then_some((now.width, now.height))
 }
 
 /// Moves `window`, `now` where it is, `to` a frame, and sizes it to it
@@ -489,7 +520,12 @@ fn snap_let_go(
             .on
             .filter(|o| still && (o.snap_x.or(o.snap_y)).is_some())
         {
-            place(&window, now, on.frame_in(&game, &picture), overlay.fits);
+            place(
+                &window,
+                now,
+                on.frame_in(&game, &picture, own(overlay, now)),
+                overlay.fits,
+            );
         }
     }
 }
@@ -550,6 +586,34 @@ fn show_overlays(
             Err(e) => log::warn!("Couldn't show or hide {label}: {e}"),
         }
     }
+}
+
+/// Shows each overlay that's up in game mode's one window, at its part of
+/// the `game` and its picture, on the whole `screen`. They can't be
+/// arranged there, nor covered or hovered.
+fn seat_overlays(
+    app: &AppHandle,
+    seen: &mut Seen,
+    game: Option<(Frame, Frame)>,
+    screen: Option<Frame>,
+    overlays: &[(String, OverlayShape)],
+) {
+    let up = |o: &OverlayShape| game.is_some() && seen.toggle.shows(o.show, false);
+    let ups: HashMap<_, _> = (overlays.iter())
+        .map(|(label, o)| (label.clone(), up(o)))
+        .collect();
+    let seats = (overlays.iter().filter(|(_, o)| up(o)))
+        .filter_map(|(label, o)| {
+            Some(Seat {
+                label: label.clone(),
+                on: o.on?,
+                game: game?,
+                fits: o.fits,
+            })
+        })
+        .collect();
+    seen.up = ups;
+    panel::seat(app, screen, seats);
 }
 
 /// Whether the controller drives the dev panel: it's an overlay a click

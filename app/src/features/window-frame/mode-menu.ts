@@ -9,13 +9,6 @@ import {
 } from "@/features/window-frame/overlay";
 import { useUi } from "@/stores/ui";
 
-/** The modes picked outright, and what they're called. Docked is picked
- * by its side, in its submenu. */
-const MODES: [PopMode, string][] = [
-  ["window", "Window"],
-  ["floating", "Floating"],
-];
-
 /** Each side of the game a pop out can dock to. */
 const SIDES: [DockSide, string][] = [
   ["left", "Left of the game"],
@@ -75,15 +68,17 @@ const choices = <T>(
 
 /**
  * The mode menu's items: Window, Floating, Overlay, then Docked's sides
- * (the game's modes unpickable, with why, where its window can't be
- * found). An overlay adds Arrange, when it shows and whether it takes
- * clicks. Every mode has its Look (a map's with Controls), and Close.
+ * (each unpickable, with why, where the game's window can't be found or
+ * only one window shows). An overlay adds Arrange, when it shows and
+ * whether it takes clicks. Every mode has its Look (a map's with
+ * Controls), and Close.
  */
 export async function modeItems(): Promise<ModeItem[]> {
-  const [why, arranging] = await Promise.all([
-    commands.dockRefused(),
+  const [refused, arranging] = await Promise.all([
+    commands.modesRefused(),
     commands.overlayArranging(),
   ]);
+  const { game, beside } = refused;
   const { mode, side, show, clicks, look } = useUi.getState().pop;
   const pick = (next: PopMode, at?: DockSide) => {
     useUi.setPath("pop.mode", next);
@@ -95,6 +90,7 @@ export async function modeItems(): Promise<ModeItem[]> {
           { item: "Separator" as const },
           {
             text: arranging ? "Done arranging" : "Arrange overlays",
+            enabled: !beside,
             action: () => void commands.overlayArrange(!arranging),
           },
           {
@@ -111,21 +107,33 @@ export async function modeItems(): Promise<ModeItem[]> {
         ]
       : [];
   return [
-    ...choices(MODES, mode, (m) => pick(m)),
+    {
+      text: "Window",
+      checked: mode === "window",
+      action: () => pick("window"),
+    },
+    {
+      text: "Floating",
+      checked: mode === "floating",
+      enabled: !beside,
+      action: () => pick("floating"),
+    },
     {
       text: "Overlay on the game",
       checked: mode === "overlay",
-      enabled: !why,
+      enabled: !game,
       action: () => pick("overlay"),
     },
     {
       text: "Docked",
-      enabled: !why,
+      enabled: !game && !beside,
       items: choices(SIDES, mode === "docked" ? side : null, (s) =>
         pick("docked", s),
       ),
     },
-    ...(why ? [{ text: why, enabled: false }] : []),
+    ...[game, beside].flatMap((why) =>
+      why ? [{ text: why, enabled: false }] : [],
+    ),
     ...overlay,
     { item: "Separator" as const },
     {

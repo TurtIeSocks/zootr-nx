@@ -28,8 +28,12 @@ let putOn: OnGame | null = null;
 let spot: OnGame | null = null;
 /** Where the game's window is, as the backend last saw it. */
 let game: Frame | null = null;
-/** Why docking can't work, or null when it can. */
+/** Why the game's modes can't work, or null when they can. */
 let refused: string | null = null;
+/** Why nothing shows beside the game, or null where it can. */
+let beside: string | null = null;
+/** Whether the page shows over the game without its window. */
+let staged = false;
 /** The mode the window needs another kind of window for, if any. */
 let reopenFor: string | null = null;
 
@@ -40,7 +44,7 @@ const popOutShape = vi.fn((s: PopShape) => {
   const reopen = s.mode === reopenFor;
   return Promise.resolve({
     status: "ok",
-    data: { reopen, game: reopen ? null : game, on: putOn },
+    data: { reopen, game: reopen ? null : game, on: putOn, staged },
   });
 });
 const popOutTyping = vi.fn((_: boolean) =>
@@ -61,7 +65,7 @@ vi.mock("@/bindings", () => ({
     popOutShape: (s: PopShape) => popOutShape(s),
     popOutReopen: () => popOutReopen(),
     popOutTyping: (t: boolean) => popOutTyping(t),
-    dockRefused: () => Promise.resolve(refused),
+    modesRefused: () => Promise.resolve({ game: refused, beside }),
     overlayArranging: () => Promise.resolve(false),
     overlayArrange: (on: boolean) => overlayArrange(on),
     overlaySpot: () => Promise.resolve(spot),
@@ -174,6 +178,8 @@ afterEach(() => {
   game = null;
   putOn = spot = null;
   refused = null;
+  beside = null;
+  staged = false;
   reopenFor = null;
   vi.clearAllMocks();
 });
@@ -550,6 +556,27 @@ test("the game's modes can't be picked without the game's window", async () => {
   await openMenu();
   expect(shownItem("Overlay on the game").enabled).toBe(false);
   expect(() => shownItem("Arrange overlays")).toThrow();
+});
+
+test("where one window shows at a time, only Window and Overlay can be picked", async () => {
+  beside = "Game mode shows one window at a time";
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await openMenu();
+  expect(shownItem(beside).enabled).toBe(false);
+  expect(shownItem("Floating").enabled).toBe(false);
+  expect(shownItem("Docked").enabled).toBe(false);
+  expect(shownItem("Arrange overlays").enabled).toBe(false);
+  expect(shownItem("Overlay on the game").enabled).toBe(true);
+});
+
+test("a page that shows over the game without its window leaves it hidden", async () => {
+  staged = true;
+  putOn = { x: 0, y: 0, width: 0.5, height: 0.5, snap_x: null, snap_y: null };
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(useUi.getPath("pop.on")).toEqual(putOn));
+  expect(win.show).not.toHaveBeenCalled();
 });
 
 test("a look paints the page, fades it and scales what it holds", async () => {

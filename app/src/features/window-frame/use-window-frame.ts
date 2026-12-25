@@ -52,7 +52,7 @@ export function useWindowFrame(fits: boolean) {
     const at = useUi.getPath("windowAt");
     const size = useUi.getPath("windowSize");
     let live = true;
-    let reopens = false;
+    let staysHidden = false;
     const placed =
       first && at && !onGame(mode)
         ? win.setPosition(new PhysicalPosition(at.x, at.y))
@@ -74,24 +74,27 @@ export function useWindowFrame(fits: boolean) {
         }),
       )
       .then(async (r) => {
-        if (r.status === "error")
-          console.error(`Couldn't shape the window: ${r.error}`);
-        else if (r.data.reopen) {
+        if (r.status === "error") throw new Error(r.error);
+        if (r.data.reopen) {
           // The mode needs another kind of window, built from what's saved.
           await saveUi();
           const done = await commands.popOutReopen();
           if (done.status === "error") throw new Error(done.error);
-          reopens = true;
-        } else if (live) {
+          staysHidden = true;
+          return;
+        }
+        // In game mode the page shows over the game without its window.
+        staysHidden = r.data.staged;
+        if (live) {
           useGameFrame.setPath("frame", r.data.game);
           if (r.data.on) useUi.setPath("pop.on", r.data.on);
         }
       })
       .catch((e) => console.error(`Couldn't shape the window: ${message(e)}`))
       // It shows whatever the shaping did or didn't do, so it's never a
-      // window you can't see, unless another takes its place.
+      // window you can't see, unless the page shows somewhere else.
       .finally(() => {
-        if (first && !reopens) void win.show();
+        if (first && !staysHidden) void win.show();
       });
     return () => {
       live = false;
