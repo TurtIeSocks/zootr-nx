@@ -1,13 +1,37 @@
-//! The game's quest steps, checks and placements, and our rules' abilities and
-//! areas, as types.
+//! The game as Rust, made from your own dump: its names, tables and maps, its
+//! quest steps, and the randomizer's checks.
 //!
-//! The build script makes them. The steps come from the dump, or on a machine
-//! with none from `oot-api.lock`: one the game doesn't have doesn't compile.
-//! The names of the rest are ours, so every machine has them.
+//! ```no_run
+//! use oot_api::known::{item, map};
+//! use oot_api::progress::Run;
+//! use oot_api::{Check, game, items, placed};
 //!
-//! The dump is this workspace's `dump/oot.nup`, unless `OOT_DUMP` names another
-//! or, empty, none. A project of your own sets it in `.cargo/config.toml`, to a
-//! `.nup` with the 1.1.1 update or a folder with one as `oot.nup`:
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! let cow = Check::from_name("KF Links House Cow"); // needs no dump
+//! assert_eq!(cow, Some(Check::KFLinksHouseCow));
+//!
+//! let romfs = game::prepare("mine/oot.nup".as_ref(), None, &Run::silent())?;
+//! let bomb = items::get(&romfs, item::BOMB)?;
+//! let forest = placed::placements_in(&romfs, map::KOKIRI_FOREST_CHILD)?;
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! `examples/outside` in the repository is a whole project that does this.
+//!
+//! # In your project
+//!
+//! ```toml
+//! [dependencies]
+//! oot-api = { git = "https://github.com/TurtIeSocks/zootr-nx" }
+//! ```
+//!
+//! # Your dump
+//!
+//! The build scripts read one to make the names, so your editor completes every
+//! item, map and flag the game has. Say where yours is in your project's
+//! `.cargo/config.toml`: a `.nup` with the 1.1.1 update, or a folder with one as
+//! `oot.nup`.
 //!
 //! ```toml
 //! [env]
@@ -15,25 +39,61 @@
 //! ```
 //!
 //! For none, it's `OOT_DUMP = ""`: with `relative`, cargo makes a path of it.
+//! Then only the names and quest steps our own code uses are there. For yours,
+//! run this in a checkout of ours with `OOT_DUMP` set, and commit the `oot.lock`
+//! it writes in your project:
 //!
+//! ```sh
+//! cargo run -p zootr-cli -- api lock --project /path/to/your/project
+//! ```
+//!
+//! ```toml
+//! OOT_LOCK = { value = "oot.lock", relative = true }
+//! ```
+//!
+//! It finds the names as they're written, `item::BOMB`, so no `*` and no `as`.
+//! Run it again after using a new one: a build with no dump says it can't find a
+//! name the lock is missing, and may offer you another item in its place.
+//!
+//! That's only for the build. Your program opens its dump itself, with
+//! [`game::prepare`], and a name of the game's has no text before that: `{:?}`
+//! shows its hash, and `{}` panics.
+//!
+//! # What's here
+//!
+//! - [`known`]: the game's names, a module for each kind (`known::item::BOMB`).
+//! - [`game`] opens a dump, and gives a [`Romfs`]. [`items`], [`placed`],
+//!   [`flows`] and [`gamedata`] read it. [`saved`] and [`savefile`] read a save.
+//! - [`ModBuilder`] and [`ActorPack`] write a mod's files, and [`formats`] has
+//!   the types those take.
 //! - A quest step is a const of its quest: `SageOfSpirit::Step02`, a [`Step`].
 //! - A check is a [`Check`], by its name for players: `Check::KFLinksHouseCow`.
 //! - Any other placement is a [`Placement`], by its name in this crate's
 //!   `placements.toml`: `Placement::GohmaBox`.
-//! - What the rules say Link can do is an [`Ability`], by its word in the
-//!   logic data: `Ability::Hookshot` for `hookshot`.
+//! - What the randomizer's rules say Link can do is an [`Ability`], by its word
+//!   in the logic data: `Ability::Hookshot` for `hookshot`.
 //! - A folder of the logic data is an [`Area`]: `Area::DekuTree`.
 //!
-//! After using a new step, run `zootr api lock` on a machine with the dump. A
-//! new placement needs only its line in `placements.toml`.
+//! The checks' names are stable. Those in `known` follow the game's, and what a
+//! function takes can still change.
 //!
-//! The script finds every `checks.toml` by itself and runs again when one of
-//! them changes. Cargo can't tell it of a new one without watching the whole
-//! folder, which every edited room link would rebuild. A new one that came with
-//! no other change fails a test here that says so. Nor does cargo see a dump
-//! that wasn't there at the last build, or an older one put in its place:
+//! # In this repository
+//!
+//! The dump is `dump/oot.nup`, unless `OOT_DUMP` says otherwise. After using a
+//! new step or name, run `zootr api lock` on a machine with it. A new placement
+//! needs only its line in `placements.toml`.
+//!
+//! This crate's build script finds every `checks.toml` by itself and runs again
+//! when one of them changes. Cargo can't tell it of a new one without watching
+//! the whole folder, which every edited room link would rebuild. A new one that
+//! came with no other change fails a test here that says so. Nor does cargo see
+//! a dump that wasn't there at the last build, or an older one put in its place:
 //! `touch crates/oot-api/build.rs`, and `crates/zootr-game/build.rs` for the
-//! names in `zootr_game::known`.
+//! names in [`known`].
+
+pub use ounce_formats as formats;
+pub use ounce_romfs::{ActorPack, ModBuilder, Romfs};
+pub use zootr_game::{flows, game, gamedata, items, known, placed, progress, saved, savefile};
 
 include!(concat!(env!("OUT_DIR"), "/api.rs"));
 
@@ -118,6 +178,28 @@ macro_rules! worth_its_hash {
 worth_its_hash! {
     Check: "Its hash: its placement's, or our own id for one with none, like a song.",
     Placement: "Its own hash in the map files."
+}
+
+impl Check {
+    /// Its name for players, as the tracker and the spoiler log have it.
+    pub const fn name(self) -> &'static str {
+        self.row().0
+    }
+
+    /// Where it is, by its folder of the logic data.
+    pub const fn area(self) -> Area {
+        self.row().1
+    }
+
+    /// The check called `name`, or `None` when there isn't one.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.iter().copied().find(|check| check.name() == name)
+    }
+
+    /// The check with this [`hash`](Self::hash), or `None` when there isn't one.
+    pub fn from_hash(hash: u64) -> Option<Self> {
+        Self::ALL.iter().copied().find(|check| *check == hash)
+    }
 }
 
 /// What an enum of our own words answers.
@@ -212,6 +294,24 @@ mod tests {
     #[test]
     fn a_check_with_no_placement_has_its_name_too() {
         assert_eq!(Check::GCMedigoron.hash(), 16722769607033707959);
+    }
+
+    #[test]
+    fn a_check_goes_to_its_name_and_hash_and_back() {
+        let cow = Check::KFLinksHouseCow;
+        assert_eq!(cow.name(), "KF Links House Cow");
+        assert_eq!(Check::from_name("FH Fake Cow"), None);
+        assert_eq!(Check::from_hash(335), None);
+        for check in Check::ALL {
+            assert_eq!(Check::from_name(check.name()), Some(*check));
+            assert_eq!(Check::from_hash(check.hash()), Some(*check));
+        }
+    }
+
+    #[test]
+    fn a_check_is_in_the_area_whose_file_names_it() {
+        assert_eq!(Check::KFLinksHouseCow.area(), Area::KokiriForest);
+        assert_eq!(Check::DekuTree2FMapChest.area(), Area::DekuTree);
     }
 
     #[test]

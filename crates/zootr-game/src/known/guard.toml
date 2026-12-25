@@ -11,6 +11,7 @@ scanned = [
     { folder = "crates/zootr-logic/data", extension = "toml" },
     { folder = "app/src", extension = "ts" },
     { folder = "app/src", extension = "tsx" },
+    { folder = "examples", extension = "rs" },
 ]
 
 # Files the guard skips: its own examples.

@@ -220,7 +220,8 @@ pub fn folder(path: &Path, release: Option<Release>, run: &Run) -> Result<PathBu
 }
 
 /// The dump at `path` opened, as [`folder`] finds it. Its build is
-/// [`Release::of`] the romfs.
+/// [`Release::of`] the romfs. The first time, a `.nup` is extracted into the
+/// user's cache folder, or the one `ZOOTR_CACHE` names: about 640 MB.
 pub fn prepare(path: &Path, release: Option<Release>, run: &Run) -> Result<Romfs> {
     run.step(Step::Dump)?;
     let romfs = match is_romfs(path) {

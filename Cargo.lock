@@ -3151,7 +3151,10 @@ version = "0.40.0"
 dependencies = [
  "anyhow",
  "oot-dump",
+ "ounce-formats",
+ "ounce-romfs",
  "workspace-hack",
+ "zootr-game",
 ]
 
 [[package]]

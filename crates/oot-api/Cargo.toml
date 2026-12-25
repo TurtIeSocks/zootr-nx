@@ -1,12 +1,15 @@
 [package]
 name = "oot-api"
 version.workspace = true
-description = "The game's quest steps, checks and placements as types, held to the dump as the code compiles"
+description = "The game as Rust, made from your own dump: its names, tables and maps, its quest steps, and the randomizer's checks"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [dependencies]
+ounce-formats.workspace = true
+ounce-romfs.workspace = true
+zootr-game.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [build-dependencies]

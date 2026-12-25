@@ -1,5 +1,7 @@
 [workspace]
 resolver = "3"
+# A project of its own, as one outside this repository is.
+exclude = ["examples/outside"]
 members = ["app/src-tauri", "crates/n64-audio", "crates/nup-format", "crates/oot-api", "crates/oot-dump", "crates/ounce-formats", "crates/ounce-romfs", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr-cli", "crates/zootr-devtools", "crates/zootr-game", "crates/zootr-hook", "crates/zootr-ids", "crates/zootr-logic", "crates/zootr-content", "crates/zootr-cosmetics", "crates/zootr-patch", "crates/zootr-edits", "crates/zootr-seed", "crates/zootr-ap", "crates/zootr-services", "crates/zootr-derive", "crates/zootr-live", "crates/zootr-mcp", "crates/zootr-raw"]
 
 [workspace.package]

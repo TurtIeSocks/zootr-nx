@@ -35,9 +35,13 @@ macro_rules! text {
             }
         }
 
+        /// Its text, or its hash while no dump is open to read that from.
         impl fmt::Debug for $Kind {
             fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str(self.get())
+                match self.unread() {
+                    Some(hash) => f.write_str(&hash),
+                    None => f.write_str(self.get()),
+                }
             }
         }
 

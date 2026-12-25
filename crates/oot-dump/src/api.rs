@@ -1,15 +1,15 @@
 //! What `oot-api`'s build script writes: the Rust our code imports.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Result, ensure};
 
 use crate::names::{
-    ABILITIES, Check, Checks, PLACEMENTS, Words, abilities, areas, checks, placements,
+    ABILITIES, Check, Checks, PLACEMENTS, Words, abilities, areas, checks, placements, variant,
 };
 use crate::script::{self, Made};
-use crate::{LOCK, Placements, Quest, Quests, Source};
+use crate::{Given, LOCK, Placements, Quest, Quests, Source};
 
 /// All that `oot-api`'s build script does: writes `api.rs` for the crate to
 /// include, and tells cargo what to run it again for.
@@ -17,11 +17,11 @@ pub fn build() -> Result<()> {
     script::run("api.rs", made)
 }
 
-/// The API of the workspace at `root`, by `dump` or else by the lock: a type
-/// for each quest with a const for each step, and the `Check`, `Placement`,
-/// `Ability` and `Area` enums.
-fn made(root: &Path, dump: Option<&Path>) -> Result<Made> {
-    let source = Source::open(root, dump)?;
+/// The API, by the dump or else by the locks: a type for each quest with a
+/// const for each step, and the `Check`, `Placement`, `Ability` and `Area`
+/// enums.
+fn made(given: &Given) -> Result<Made> {
+    let (root, source) = (&*given.root, Source::open(given)?);
     let checks = checks(root)?;
     let ours = Ours {
         placements: placements(root, &checks)?,
@@ -36,7 +36,8 @@ fn made(root: &Path, dump: Option<&Path>) -> Result<Made> {
     let mut from: Vec<PathBuf> = (files.chain([PLACEMENTS]).chain(ABILITIES))
         .map(|file| root.join(file))
         .collect();
-    from.push(dump.map_or_else(|| root.join(LOCK), Path::to_owned));
+    from.push(given.dump.clone().unwrap_or_else(|| root.join(LOCK)));
+    from.extend(given.lock.clone());
     let rust = api(&source.quests()?, &ours);
     Ok(Made { rust, from })
 }
@@ -91,8 +92,9 @@ fn api(quests: &Quests, ours: &Ours) -> String {
         "Check",
         "A check with a name for players, worth its hash.",
         (ours.checks.named.iter())
-            .map(|(v, Check { name, hash })| (v, *hash, format!("`{name}`, "))),
+            .map(|(v, Check { name, hash, .. })| (v, *hash, format!("`{name}`, "))),
     );
+    rust += &rows(&ours.checks);
     rust += &hashes(
         "Placement",
         "One actor placed in the game's maps that is no named check, worth its hash.",
@@ -133,6 +135,28 @@ fn hashes<'a>(
     )
 }
 
+/// What the `Check` enum knows of each of `checks`: its name for players and
+/// its area.
+fn rows(checks: &Checks) -> String {
+    let each: String = checks
+        .named
+        .keys()
+        .map(|v| format!("Self::{v}, "))
+        .collect();
+    let rows: String = (checks.named.iter())
+        .map(|(v, Check { name, area, .. })| {
+            format!("Self::{v} => ({name:?}, Area::{}),\n", variant(area))
+        })
+        .collect();
+    format!(
+        "impl Check {{\n\
+         /// Every check, by its name in our code.\n\
+         pub const ALL: &'static [Self] = &[{each}];\n\
+         const fn row(self) -> (&'static str, Area) {{\nmatch self {{\n{rows}}}\n}}\n\
+         }}\n"
+    )
+}
+
 /// The enum `name`, a variant for each of `all`, and the word of each.
 fn words(name: &str, doc: &str, all: &Words) -> String {
     let variants: String = all
@@ -157,7 +181,10 @@ fn words(name: &str, doc: &str, all: &Words) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::*;
+    use crate::source::given;
     use crate::{Step, fixture, write_all};
 
     fn step(saved: u32, name: Option<&str>) -> Step {
@@ -187,9 +214,13 @@ mod tests {
 
     #[test]
     fn a_check_is_a_variant_worth_its_hash() {
-        let (name, hash) = ("FH Fake's Pot".to_owned(), 12345678901234567890);
+        let check = Check {
+            name: "FH Fake's Pot".to_owned(),
+            hash: 12345678901234567890,
+            area: "fake-hill".to_owned(),
+        };
         let checks = Checks {
-            named: [("FHFakesPot".to_owned(), Check { name, hash })].into(),
+            named: [("FHFakesPot".to_owned(), check)].into(),
             files: vec!["crates/fake/checks.toml".to_owned()],
         };
         let ours = Ours {
@@ -200,6 +231,8 @@ mod tests {
         for want in [
             "#[repr(u64)]\npub enum Check {\n",
             "#[doc = \"`FH Fake's Pot`, 12345678901234567890.\"]\nFHFakesPot = 12345678901234567890,\n",
+            "pub const ALL: &'static [Self] = &[Self::FHFakesPot, ];",
+            "Self::FHFakesPot => (\"FH Fake's Pot\", Area::FakeHill),\n",
         ] {
             assert!(rust.contains(want), "no {want} in\n{rust}");
         }
@@ -277,7 +310,7 @@ mod tests {
         let ws = workspace("api-watched");
         let dump = fixture::dump("api-watched-dump");
         for dump in [None, Some(&*dump)] {
-            let from = made(&ws, dump).unwrap().from;
+            let from = made(&given(&ws, dump, None)).unwrap().from;
             assert!(from.iter().all(|file| file.is_file()), "{from:?}");
             let ours = [CHECKS, PLACEMENTS, ABILITIES[0], ABILITIES[1]].map(|f| ws.join(f));
             let read = dump.map_or_else(|| ws.join(LOCK), Path::to_owned);
@@ -289,7 +322,17 @@ mod tests {
     fn the_quests_are_the_dumps_or_else_the_locks() {
         let ws = workspace("api-quests");
         let dump = fixture::dump("api-quests-dump");
-        let quests = |dump| made(&ws, dump).unwrap().rust.matches("A quest's").count();
-        assert_eq!((quests(None), quests(Some(&dump))), (1, 2));
+        write_all(&ws, &[("oot.lock", "quest GetFakeRock cd 7 5=Step01\n")]);
+        let theirs = ws.join("oot.lock");
+        let quests = |dump, lock| {
+            let made = made(&given(&ws, dump, lock)).unwrap();
+            made.rust.matches("A quest's").count()
+        };
+        assert_eq!((quests(None, None), quests(Some(&*dump), None)), (1, 2));
+        assert_eq!(
+            quests(None, Some(&*theirs)),
+            2,
+            "a project's lock adds its own"
+        );
     }
 }

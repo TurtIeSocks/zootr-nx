@@ -19,6 +19,9 @@ target/
 dump/*
 !dump/.keep
 
+# CI builds the example with the workspace's versions.
+/examples/*/Cargo.lock
+
 # Python venv (nup tool)
 .venv/
 

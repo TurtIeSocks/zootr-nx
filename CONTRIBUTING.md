@@ -113,9 +113,10 @@ players need it, and `make clippy-release` checks the CLI without them.
 | `crates/ounce-formats` | Readers and writers for the game engine's file formats |
 | `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |
 | `crates/nup-format` | Reader for `.nup` game dumps |
-| `crates/oot-api` | The game's quest steps, checks and placements as types |
+| `crates/oot-api` | The library for other projects: the game's names and data from `zootr-game`, with its quest steps, checks and placements as types |
 | `crates/oot-dump` | Makes them as `oot-api` builds, from the dump or `oot-api.lock`, the `checks.toml` files and `placements.toml`. Makes the names in `zootr_game::known` too |
 | `app` | The desktop app: Tauri 2, React and TypeScript |
+| `examples/outside` | A project outside the workspace that uses `oot-api` |
 
 ## The gate
 
@@ -128,6 +129,7 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings -D clippy::self_named_module_files
 make clippy-release
 cargo test --workspace --lib --bins --tests
+make example
 ```
 
 For changes under `app/`, also:
@@ -143,12 +145,14 @@ pnpm typecheck && pnpm lint && pnpm test
   doctests, which are very slow.
 - `app/src/bindings.ts` is generated from the Tauri commands. When it's
   stale, `bindings_are_current` fails and rewrites it. Commit the new file.
+- `make example` builds `examples/outside` with no dump. After using a new name
+  there, run `zootr api lock --project examples/outside` and commit its lock.
 
 ## What CI runs
 
 | Job | Runner | Commands |
 |---|---|---|
-| Rust | Linux, macOS, Windows | fmt, clippy, tests |
+| Rust | Linux, macOS, Windows | fmt, clippy, tests, and the example on Linux |
 | App | Linux | `pnpm install --frozen-lockfile`, typecheck, lint, tests |
 
 macOS builds the live memory code for real. Linux and Windows build its

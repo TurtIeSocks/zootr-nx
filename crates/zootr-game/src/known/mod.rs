@@ -135,6 +135,10 @@ fn seen(hash: u64, read: impl FnOnce() -> Option<&'static str>) -> Option<&'stat
 /// The dump the names come from, once one is found.
 fn romfs() -> Option<&'static Romfs> {
     #[cfg(any(test, feature = "fixture"))]
+    if UNOPENED.get() {
+        return None;
+    }
+    #[cfg(any(test, feature = "fixture"))]
     if ROMFS.get().is_none() {
         // Tests read names whichever runs first: open the dev dump if there is one.
         let _ = crate::game::dev_dump();
@@ -167,10 +171,6 @@ fn listed(hash: u64) -> Option<&'static str> {
     }
     if let Some(ours) = ours::hashed(hash) {
         return Some(ours);
-    }
-    #[cfg(any(test, feature = "fixture"))]
-    if UNOPENED.get() {
-        return None;
     }
     let romfs = romfs()?;
     TABLES.iter().enumerate().find_map(|(tier, cell)| {
@@ -206,10 +206,16 @@ impl Name {
         hash(text) == self.0
     }
 
-    /// What a test reads for a name the dump lacks: its hash in hex.
-    #[cfg(any(test, feature = "fixture"))]
+    /// Its hash in hex: what stands for its text where there's no dump to read
+    /// that from.
     fn placeholder(self) -> String {
         format!("#{:016x}", self.0)
+    }
+
+    /// Its [`placeholder`](Self::placeholder) while no dump is open and it isn't
+    /// one of ours.
+    fn unread(self) -> Option<String> {
+        (romfs().is_none() && lookup(self.0).is_none()).then(|| self.placeholder())
     }
 
     /// The name `text` is the [`placeholder`](Self::placeholder) of.
@@ -249,7 +255,7 @@ impl Name {
                 .entry(self.0)
                 .or_insert_with(|| self.placeholder().leak());
         }
-        let at = ROMFS.get().map_or(" (none open yet)".into(), |r| {
+        let at = romfs().map_or(": open one first, with `game::prepare`".into(), |r| {
             format!(" at {}", r.root().display())
         });
         panic!("game name #{:016x} is not in the dump{at}", self.0);
@@ -382,6 +388,21 @@ mod tests {
             .filter_map(|(_, ident, hash)| Some((ident, fits.get(&hash)?)))
             .collect();
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn a_name_with_no_dump_open_shows_its_hash_and_has_no_text() {
+        // Another test may have opened it: `unopened` holds all the same.
+        crate::game::dev_dump();
+        let name = Name(0xab);
+        assert_eq!(unopened(|| format!("{name:?}")), "#00000000000000ab");
+        assert_eq!(
+            unopened(|| format!("{:?}", ours::name::MAGIC_BEANS)),
+            ours::MAGIC_BEANS
+        );
+        let read = std::panic::catch_unwind(|| unopened(|| name.to_string()));
+        let said = *read.unwrap_err().downcast::<String>().unwrap();
+        assert!(said.ends_with("is not in the dump: open one first, with `game::prepare`"));
     }
 
     // The two tests below spell names out on purpose: they check the hash and
