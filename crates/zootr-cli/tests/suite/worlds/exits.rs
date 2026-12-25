@@ -1,5 +1,6 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
+use zootr_edits::pool::added;
 use zootr_game::known::{MapName, Name, area, item, map};
 use zootr_game::rng::Rng;
 use zootr_game::world::Era;
@@ -137,14 +138,12 @@ fn a_moved_door_keeps_its_rule_adds_the_inside_and_leads_back_out() {
     assert!(!needs(&moved, adult_deku, (floor, Era::Adult)).is_empty());
 }
 
-#[test]
-fn adult_jabu_jabu_keeps_jabus_own_checks_childs() {
-    if no_names() {
-        return;
-    }
-    let new_game = NewGame {
-        dungeon_entrances: DungeonEntrances::Off,
-        adult_jabu: AdultJabu::Always,
+/// Jabu-Jabu's mouth and the Door of Time open (so the Zora's Sapphire inside
+/// never holds adult back), and `adult_jabu`. The bridge is the game's own,
+/// and Bombchus have their default cap, for the Spirit trial.
+fn jabu_open(adult_jabu: AdultJabu) -> NewGame {
+    NewGame {
+        adult_jabu,
         on: Words::of([
             At::On(Setting::JabuOpen),
             DoorOfTime::Open.at(),
@@ -152,8 +151,48 @@ fn adult_jabu_jabu_keeps_jabus_own_checks_childs() {
             Bombchus::Free.at(),
         ]),
         ..Default::default()
+    }
+}
+
+/// Whether logic beats `new_game`'s seed with every item its checks hold and
+/// its settings add, as fill gets them: the rewards stay with their bosses.
+fn beaten(new_game: &NewGame, doors: &Entrances) -> bool {
+    let mut all = all_of(new_game, &dealt(new_game));
+    added(new_game).iter().for_each(|i| all.add(i.get()));
+    let world = world_led(new_game, doors);
+    world.beaten(&world.play(&all, &HashMap::new()).have)
+}
+
+#[test]
+fn the_water_temple_behind_jabu_jabus_door_needs_adult_jabu_jabu() {
+    if no_names() {
+        return;
+    }
+    let seed = |adult_jabu| NewGame {
+        dungeon_entrances: DungeonEntrances::On,
+        ..jabu_open(adult_jabu)
     };
-    let world = world_of(&new_game);
+    // Jabu-Jabu stays child Link's, behind Dodongo's Cavern's door, so his
+    // Barinade still gives the Song of Time its third stone.
+    let moved = [
+        Dungeon::JabuJabu,
+        Dungeon::WaterTemple,
+        Dungeon::DodongosCavern,
+    ];
+    let water = Entrances::cycled(table(), &moved);
+    assert!(beaten(&seed(AdultJabu::Off), &Entrances::default()));
+    assert!(!beaten(&seed(AdultJabu::Off), &water));
+    assert!(beaten(&seed(AdultJabu::Always), &water));
+    // Morpha waits in the Water Temple, behind the door he'd open.
+    assert!(!beaten(&seed(AdultJabu::AfterMorpha), &water));
+}
+
+#[test]
+fn adult_jabu_jabu_keeps_jabus_own_checks_childs() {
+    if no_names() {
+        return;
+    }
+    let world = world_of(&jabu_open(AdultJabu::Always));
     let jabu = (map::INSIDE_JABU_JABU_BELLY, Era::Adult);
     // The fountain's part the door stands in.
     let in_fountain = |n: &str| map_of(n) == map::ZORA_FOUNTAIN_ADULT.get();
