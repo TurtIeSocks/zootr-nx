@@ -140,6 +140,10 @@ jobs:
         if: matrix.emu
         run: make example
 
+      - name: The library's docs
+        if: matrix.emu
+        run: make doc-check
+
   # The same three names on a PR that changes nothing the Rust jobs read.
   # They are required checks, and a skipped matrix job reports under its
   # unexpanded name, which never passes them.

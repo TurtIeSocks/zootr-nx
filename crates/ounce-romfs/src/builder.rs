@@ -120,7 +120,7 @@ impl<'a> ModBuilder<'a> {
 
     /// Write a changed file, given its decompressed contents. Its RESTBL
     /// entry grows from what [`Self::read`] had. A stamped name is written
-    /// under the game's own stamp ([`stamped`]).
+    /// under the game's own stamp ([`stamped`](crate::stamped)).
     pub fn write(&mut self, rel: &str, contents: &[u8]) -> Result<()> {
         let rel = self.romfs.resolve(rel);
         let rel = rel.as_ref();
@@ -185,7 +185,7 @@ impl<'a> ModBuilder<'a> {
 
     /// Account for a file inside a changed pack, which has its own RESTBL
     /// entry. Like every call on an existing entry, a stamped name sizes the
-    /// game's own stamp ([`stamped`]), as [`Self::write`] does.
+    /// game's own stamp ([`stamped`](crate::stamped)), as [`Self::write`] does.
     pub fn resize(&mut self, path: &str, old_size: usize, new_size: usize) -> Result<()> {
         let path = self.romfs.resolve(path);
         self.restbl.resize(&path, old_size, new_size)

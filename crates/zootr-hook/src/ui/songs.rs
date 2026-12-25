@@ -57,11 +57,11 @@ pub const GUIDE: &str = "PlayMelody\0";
 /// The most notes a song has: Bolero, and any melody the Scarecrow learns.
 pub const MAX_NOTES: usize = 8;
 
-/// The size of [`SCARECROW_TAKE`]: the game fills it all, zeros past the take.
+/// The size of `SCARECROW_TAKE`: the game fills it all, zeros past the take.
 pub const TAKE_BYTES: usize = 376;
 
 /// The melody a Scarecrow's Song comes with when no Bonooru taught it (a
-/// seed's start, a give): L R L R L R L R, as [`SCARECROW_MELODY`] holds it.
+/// seed's start, a give): L R L R L R L R, as `SCARECROW_MELODY` holds it.
 pub const GIVEN_MELODY: [u32; MAX_NOTES] = [4, 7, 4, 7, 4, 7, 4, 7];
 
 /// [`GIVEN_MELODY`]'s take, as Bonooru recorded it live (a slot,

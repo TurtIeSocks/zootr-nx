@@ -47,7 +47,7 @@ impl ChecksLock {
     }
 
     /// The one committed in the workspace at `root`. A build with a dump skips a
-    /// line that can't be read ([`wrong`]).
+    /// line that can't be read (`wrong`).
     pub fn committed(root: &Path, dumped: bool) -> Result<Self> {
         let text = std::fs::read_to_string(root.join(CHECKS_LOCK)).context(CHECKS_LOCK)?;
         Self::read(&text, wrong(dumped)).context(CHECKS_LOCK)

@@ -37,7 +37,7 @@ const OUT: u64 = 1;
 /// or spring the next trap waiting.
 ///
 /// `make` starts [`EVENT`], true once the game has it. One it refuses is
-/// asked for again after [`THAW`] seconds and not on the next update: a
+/// asked for again after `THAW` seconds and not on the next update: a
 /// request's memory is never freed.
 ///
 /// `take` takes the sensor away, which outlives Link's freeze and would

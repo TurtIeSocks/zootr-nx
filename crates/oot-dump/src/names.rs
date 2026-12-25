@@ -22,7 +22,7 @@ pub const ABILITIES: [&str; 2] = [
     "crates/zootr-logic/data/player/abilities.derived.toml",
 ];
 
-/// Our own words, by what our code calls each ([`variant`]).
+/// Our own words, by what our code calls each (`variant`).
 pub type Words = BTreeMap<String, String>;
 
 /// A check with a name for players.
@@ -38,7 +38,7 @@ pub struct Check {
 /// Every named check.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Checks {
-    /// By what our code calls each ([`variant`]).
+    /// By what our code calls each (`variant`).
     pub named: BTreeMap<String, Check>,
     /// The files they come from, from the workspace's root.
     pub files: Vec<String>,

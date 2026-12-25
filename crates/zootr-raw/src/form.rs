@@ -26,7 +26,7 @@ const MOVE: Key = Key(0x6c21_e08f_2274_66b5);
 
 /// A box primitive's list: too short a word for the dump's name table.
 pub const BOX: &str = "Box";
-/// A convex hull primitive's list, its corners under [`VERTICES`].
+/// A convex hull primitive's list, its corners under `VERTICES`.
 pub const POLYTOPE: &str = "Polytope";
 /// A hull's corners.
 pub(crate) const VERTICES: &str = "Vertices";

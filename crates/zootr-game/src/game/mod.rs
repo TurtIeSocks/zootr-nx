@@ -193,7 +193,8 @@ pub fn is_romfs(path: &Path) -> bool {
 }
 
 /// The romfs folder for `path`: a folder as is, a `.nup` extracted into the
-/// cache first, `release`'s or the dump's build's (see [`romfs`]).
+/// cache first, `release`'s, or else the 1.1.1 update's, or the base's in a
+/// dump with no update.
 pub fn folder(path: &Path, release: Option<Release>, run: &Run) -> Result<PathBuf> {
     if is_romfs(path) {
         if !path.join("Pack").is_dir() {

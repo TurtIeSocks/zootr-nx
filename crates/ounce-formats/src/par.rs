@@ -127,7 +127,7 @@ pub fn par_batches<T: Sync, R: Send>(
 }
 
 /// How many threads the parallel helpers keep busy at once, across every
-/// call: one per core, up to [`MOST`], or `ZOOTR_THREADS` when it's set.
+/// call: one per core, up to `MOST`, or `ZOOTR_THREADS` when it's set.
 pub fn threads() -> usize {
     static THREADS: OnceLock<usize> = OnceLock::new();
     *THREADS.get_or_init(|| {

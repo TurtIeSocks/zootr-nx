@@ -22,7 +22,7 @@ pub fn next_of(kind: &EventKind) -> Option<Option<u16>> {
     }
 }
 
-/// [`params_of`], to change.
+/// [`params_of`](super::params_of), to change.
 pub fn params_mut(kind: &mut EventKind) -> &mut Params {
     match kind {
         EventKind::Action { params, .. }
@@ -33,7 +33,7 @@ pub fn params_mut(kind: &mut EventKind) -> &mut Params {
     }
 }
 
-/// [`held`], to change.
+/// [`held`](super::held), to change.
 pub fn held_mut<'a>(params: &'a mut Params, key: &str) -> Option<&'a mut Value> {
     params.iter_mut().find(|(k, _)| k == key).map(|(_, v)| v)
 }

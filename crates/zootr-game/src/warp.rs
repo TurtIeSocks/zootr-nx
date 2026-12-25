@@ -123,9 +123,9 @@ fn backwards(actor: &str) -> bool {
     .any(|a| *a == actor)
 }
 
-/// `pose` as `actor` faces by it: turned the other way round for a
-/// [`mirrored`] model, and a half turn for a [`backwards`] one, so its
-/// front is the side Link uses it from.
+/// `pose` as `actor` faces by it: turned the other way round for a mirrored
+/// model, and a half turn for a backwards one, so its front is the side Link
+/// uses it from.
 pub fn facing(actor: &str, pose: &Pose) -> Pose {
     let [x, y, z] = pose.rotate;
     let y = match (mirrored(actor), backwards(actor)) {
@@ -143,13 +143,14 @@ pub fn facing(actor: &str, pose: &Pose) -> Pose {
 /// and back.
 const SIDES: [Side; 4] = [Side::Front, Side::Left, Side::Right, Side::Back];
 
-/// The sides to try, `first` first, then the rest in [`SIDES`] order.
+/// The sides to try, `first` first, then the others of front,
+/// left, right and back, in that order.
 pub fn sides_from(first: Side) -> impl Iterator<Item = Side> {
     ranked(first, &[])
 }
 
 /// The sides to try, `first` first, then those of `then` in its order, then
-/// the rest in [`SIDES`] order.
+/// the others of front, left, right and back, in that order.
 pub fn ranked(first: Side, then: &[Side]) -> impl Iterator<Item = Side> {
     let rest = then.iter().copied().chain(SIDES);
     let mut seen = vec![first];

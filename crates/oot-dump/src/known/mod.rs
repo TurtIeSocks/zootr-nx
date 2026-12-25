@@ -155,7 +155,7 @@ impl Names {
     }
 
     /// The names in [`NAMES_LOCK`] of the workspace at `root`. A build with a
-    /// dump skips a line that can't be read ([`wrong`]).
+    /// dump skips a line that can't be read (`wrong`).
     pub fn lock(root: &Path, dumped: bool) -> Result<Self> {
         let text = std::fs::read_to_string(root.join(NAMES_LOCK)).context(NAMES_LOCK)?;
         let lock = Lock::read(&text, wrong(dumped));

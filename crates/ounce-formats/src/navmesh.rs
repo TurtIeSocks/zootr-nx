@@ -195,10 +195,10 @@ impl NavMesh {
     /// corners' bounds, a little wider. Unbounded for a face with a sliver
     /// in its fan, where that solve's sums round to anything.
     ///
-    /// How much wider: a spot counts as on a triangle up to [`SLACK`] of
+    /// How much wider: a spot counts as on a triangle up to `SLACK` of
     /// its sides past it, and the solve is off by its rounding over the
     /// triangle's area. With no sliver, the two together stay under a
-    /// 2000th of the bounds' size, a quarter of the [`SPAN_PAD`] given.
+    /// 2000th of the bounds' size, a quarter of the `SPAN_PAD` given.
     /// The millimetre on top covers the rounding of a corner 16 km out.
     pub fn span(&self, f: usize) -> [[f32; 2]; 2] {
         let flat = |v: [f32; 3]| v[0].hypot(v[2]);

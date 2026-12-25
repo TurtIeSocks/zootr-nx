@@ -242,7 +242,7 @@ impl Name {
 
     /// The name. A name the dump lacks is a bug, and panics: it would reach
     /// the game as its hash. So does reading one with no dump open, but in
-    /// tests, where it reads as its hash in hex ([`unopened`] aside).
+    /// tests, where it reads as its hash in hex (`unopened` aside).
     pub fn get(self) -> &'static str {
         #[cfg(any(test, feature = "fixture"))]
         static MISSING: OnceLock<std::sync::Mutex<HashMap<u64, &'static str>>> = OnceLock::new();

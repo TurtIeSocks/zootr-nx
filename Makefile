@@ -77,8 +77,8 @@ cli-release: ## Build the release CLI as release.yml does, signed for live reads
 
 ##@ Check (what CI's Rust, App and File size jobs run)
 
-.PHONY: ci fmt fmt-check clippy clippy-emu clippy-release test test-emu test-logic test-live app-install typecheck lint test-app app file-size pins example
-ci: fmt-check clippy clippy-release test example app file-size ## Every PR check that runs without the dump or Archipelago
+.PHONY: ci fmt fmt-check clippy clippy-emu clippy-release test test-emu test-logic test-live app-install typecheck lint test-app app file-size pins example doc-check
+ci: fmt-check clippy clippy-release test example doc-check app file-size ## Every PR check that runs without the dump or Archipelago
 
 fmt: ## Format the Rust code
 	cargo fmt
@@ -112,6 +112,12 @@ example: ## Build examples/outside and the examples in oot-api's docs, with no d
 	$(OUTSIDE) run $(OUTSIDE_AS)
 	$(OUTSIDE) run --bin checks $(OUTSIDE_AS)
 	OOT_DUMP= cargo test -p oot-api --doc $(CI_CONFIG)
+
+# The crates whose docs oot-api's show.
+LIBRARY := $(addprefix -p ,oot-api oot-dump zootr-game zootr-raw zootr-hook \
+	ounce-formats ounce-romfs nup-format)
+doc-check: ## Build the library's docs with no dump, a broken link failing it
+	OOT_DUMP= RUSTDOCFLAGS="-D warnings" cargo doc --no-deps $(LIBRARY) $(CI_CONFIG)
 
 test-logic: ## The logic tests alone: a change to logic data or rules (about 3 s)
 	cargo test -p zootr-logic --lib -- $(LOGIC_TESTS)

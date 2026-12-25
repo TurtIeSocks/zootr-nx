@@ -43,7 +43,7 @@ impl Scan {
         Ok(Self(found))
     }
 
-    /// Each path that could be a name of a list, as [`listed`] finds them.
+    /// Each path that could be a name of a list, like `item::BOMB`.
     pub fn listed(&self) -> Result<Vec<Use>> {
         let mut found = Vec::new();
         for (rel, path) in &self.0 {
