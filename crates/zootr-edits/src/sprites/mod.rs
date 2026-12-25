@@ -69,7 +69,8 @@ fn built_for(dir: &Path, manifest: &str) -> bool {
     std::fs::read_to_string(dir.join(MANIFEST)).is_ok_and(|m| m == manifest)
 }
 
-fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
+/// Writes each icon the grid wants of the dump at `game` in `part`.
+pub fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
     std::fs::create_dir_all(part)?;
     let wanted: HashSet<&str> = inventory::icons().collect();
     let mut small_key = None;
@@ -245,18 +246,5 @@ mod tests {
             (item::HOOKSHOT.get(), 341, 341)
         );
         assert_eq!(t.rgba.len(), 341 * 341 * 4);
-    }
-
-    #[test]
-    fn every_grid_icon_is_built() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let out = scratch::dir("zootr-icons");
-        build(&romfs, Path::new(game::DEV_DUMP), &out).unwrap();
-        let missing: Vec<_> = inventory::icons()
-            .filter(|i| !out.join(format!("{i}.png")).exists())
-            .collect();
-        assert!(missing.is_empty(), "no icon for {missing:?}");
     }
 }

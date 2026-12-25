@@ -68,7 +68,12 @@ pub fn write(builder: &mut ModBuilder, difficulty: Difficulty) -> Result<()> {
     if health == 1.0 && speed == 1.0 {
         return Ok(());
     }
-    let enemies = enemies(builder.romfs())?;
+    let names = every_enemy(builder.romfs())?;
+    fight(builder, &enemies(builder.romfs(), names)?, health, speed)
+}
+
+/// Scales the health and the speed of `enemies` by these factors.
+fn fight(builder: &mut ModBuilder, enemies: &Enemies, health: f32, speed: f32) -> Result<()> {
     for (path, names) in &enemies.files {
         let packs: Vec<&str> = names.iter().map(String::as_str).collect();
         let factor = match path.split('/').nth(1) {
@@ -81,7 +86,7 @@ pub fn write(builder: &mut ModBuilder, difficulty: Difficulty) -> Result<()> {
         }
     }
     if speed != 1.0 {
-        for (graph, bytes) in graphs(builder.romfs(), &enemies)? {
+        for (graph, bytes) in graphs(builder.romfs(), enemies)? {
             keep_pace(builder, &graph, bytes, speed)?;
         }
     }
@@ -145,13 +150,19 @@ struct Enemies {
     packs: BTreeMap<String, ActorPack>,
 }
 
-/// Every enemy file a setting scales, each pack read once.
-fn enemies(romfs: &Romfs) -> Result<Enemies> {
+/// Every actor that is an enemy.
+fn every_enemy(romfs: &Romfs) -> Result<Vec<String>> {
+    let names = pack_actors(romfs)?.into_iter();
+    Ok(names.filter(|name| name.starts_with(ENEMY)).collect())
+}
+
+/// Every file a setting scales of the enemies in `names`, each pack read
+/// once.
+fn enemies(romfs: &Romfs, names: Vec<String>) -> Result<Enemies> {
     let mut out = Enemies {
         files: BTreeMap::new(),
         packs: BTreeMap::new(),
     };
-    let names = (pack_actors(romfs)?.into_iter()).filter(|name| name.starts_with(ENEMY));
     for name in names {
         let pack = ActorPack::load(romfs, &name)?;
         let held: Vec<String> = pack.files().into_iter().filter(|f| scaled(f)).collect();
@@ -244,6 +255,12 @@ mod tests {
 
     use crate::settings::Percent;
 
+    /// What a setting scales of these enemies alone.
+    fn some(romfs: &Romfs, names: &[&ActorName]) -> Enemies {
+        let names = names.iter().map(|n| n.to_string()).collect();
+        enemies(romfs, names).unwrap()
+    }
+
     /// `param` of `pack` as `dir`'s mod has it, or the dump without one.
     fn built(romfs: &Romfs, dir: &std::path::Path, pack: &str, param: &str) -> Map {
         let data = crate::game::read_built(romfs, dir, &pack_file(pack));
@@ -325,7 +342,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = enemies(&romfs).unwrap().files;
+        let all = enemies(&romfs, every_enemy(&romfs).unwrap()).unwrap().files;
         let has =
             |name: &str| (all.keys()).any(|p| p.contains(LIFE) && p.contains(&format!("/{name}.")));
         for kind in [actor::ENEMY_STALFOS, actor::ENEMY_SKULLTULA_GOLD] {
@@ -359,7 +376,16 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let graphs = graphs(&romfs, &enemies(&romfs).unwrap()).unwrap();
+        let some = some(
+            &romfs,
+            &[
+                actor::ENEMY_STALFOS,
+                actor::ENEMY_WOLFOS,
+                actor::ENEMY_MIDDLE_BOSS_DARK_LINK,
+                actor::ENEMY_DUNGEON_BOSS_GOHMA,
+            ],
+        );
+        let graphs = graphs(&romfs, &some).unwrap();
         let has = |pack: &str| graphs.contains_key(&format!("AS/{pack}.root.asb.zs"));
         assert!(has(actor::ENEMY_STALFOS) && has(actor::ENEMY_WOLFOS));
         for kind in [
@@ -377,11 +403,7 @@ mod tests {
                 entries.collect()
             };
             let before = sizes(&builder);
-            let picked = Difficulty {
-                speed,
-                ..Default::default()
-            };
-            write(&mut builder, picked).unwrap();
+            fight(&mut builder, &some, 1.0, speed.factor()).unwrap();
             let grown = sizes(&builder).into_iter().zip(before).map(|(a, b)| a - b);
             let written = builder.finish().unwrap();
             let mut edited = 0;
@@ -407,7 +429,7 @@ mod tests {
                 // The file part is rounded to 32 bytes.
                 assert!(grown + 32 > now.len() - was.len() + room, "{graph}");
             }
-            assert!(edited > 30, "{edited}");
+            assert_eq!(edited, 2);
         }
     }
 
@@ -421,16 +443,12 @@ mod tests {
         crate::day_skulltulas::write(&mut builder).unwrap();
         let gold = pack_file(actor::ENEMY_SKULLTULA_GOLD);
         let awake = ActorPack::from_bytes("day", builder.read(&gold).unwrap()).unwrap();
-        let picked = Difficulty {
-            health: Percent(400),
-            speed: Percent(200),
-            ..Default::default()
-        };
+        let some = some(&romfs, &[actor::ENEMY_SKULLTULA_GOLD, actor::ENEMY_STALFOS]);
         // Twice: the second write starts from the dump's numbers too.
-        write(&mut builder, picked).unwrap();
-        write(&mut builder, picked).unwrap();
+        fight(&mut builder, &some, 4.0, 2.0).unwrap();
+        fight(&mut builder, &some, 4.0, 2.0).unwrap();
         builder.finish().unwrap();
-        for (path, packs) in enemies(&romfs).unwrap().files {
+        for (path, packs) in some.files {
             let n = match path.contains(LIFE) {
                 true => 4.0,
                 false => 2.0,

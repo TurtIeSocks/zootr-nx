@@ -1,5 +1,7 @@
 //! What the tests of a feature that moves a door or a start read them with.
 
+use std::sync::OnceLock;
+
 use ounce_romfs::Romfs;
 
 use super::{BLOCK, Entrances, SpawnPool, Spawns, Start, Table, door_of_actor, rewrite};
@@ -8,14 +10,13 @@ use crate::known::MapName;
 use crate::rules::Book;
 use crate::world::node_of;
 
-/// Every start a roll picks from.
-pub fn pool(romfs: &Romfs) -> SpawnPool {
-    SpawnPool::read(
-        romfs,
-        &Table::read(romfs).unwrap(),
-        Book::built_in().unwrap(),
-    )
-    .unwrap()
+/// Every start a roll picks from, read once for every test.
+pub fn pool(romfs: &Romfs) -> &'static SpawnPool {
+    static POOL: OnceLock<SpawnPool> = OnceLock::new();
+    POOL.get_or_init(|| {
+        let table = Table::read(romfs).unwrap();
+        SpawnPool::read(romfs, &table, Book::built_in().unwrap()).unwrap()
+    })
 }
 
 /// Made-up rolled starts: the child's an exit's arrival, the adult's a

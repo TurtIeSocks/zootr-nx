@@ -124,7 +124,11 @@ impl Flows {
 
     /// Every flowchart and event row of the dump.
     pub fn load(romfs: &Romfs) -> Result<Self> {
-        let names = flows::names(romfs)?;
+        Self::of(romfs, flows::names(romfs)?)
+    }
+
+    /// The flowcharts of `names`, and every event row of the dump.
+    pub fn of(romfs: &Romfs, names: Vec<String>) -> Result<Self> {
         let loaded = par_map(&names, |name| flows::load(romfs, name));
         let mut charts = HashMap::new();
         for (name, flow) in names.into_iter().zip(loaded) {

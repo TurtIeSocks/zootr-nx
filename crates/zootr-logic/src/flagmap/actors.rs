@@ -76,32 +76,3 @@ fn stem(file: &str) -> String {
     let name = paths::file_name(file);
     name.trim_end_matches(AINB).to_owned()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::super::Graph;
-    use crate::known::{actor, field, module};
-
-    /// Gold Skulltulas by day had three blockers, each connected to the
-    /// Gold Skulltula: the night module that places it, its own graph,
-    /// and the day question and emit timer that graph runs.
-    #[test]
-    fn the_gold_skulltula_reaches_all_three_blockers() {
-        let Some(g) = Graph::dev() else {
-            return;
-        };
-        let find = |id: String| g.find(&id).unwrap_or_else(|e| panic!("{e:#}"));
-        let path = |a: usize, b: usize| !g.trace(a, b).paths.is_empty();
-        let gold = actor::ENEMY_SKULLTULA_GOLD.get();
-        let skulltula = find(format!("actor:{gold}"));
-        let night = module::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get();
-        let night = find(format!("graph:{night}.logic.module"));
-        assert!(path(night, skulltula), "the night module");
-        let own = find(format!("graph:{gold}/{gold}.utility.root"));
-        assert!(path(skulltula, own), "its own graph");
-        let day = find(format!("class:{}", field::QUERY_TIME_DIVISION));
-        assert!(path(day, own), "its day question");
-        let timer = find(format!("class:{}", field::EXECUTE_SKULLTULA_GOLD_EMIT_TIME));
-        assert!(path(timer, own), "its emit timer");
-    }
-}

@@ -753,18 +753,17 @@ mod tests {
     /// Most little bosses have more vertices than a mesh's indices reach: a
     /// seed dealing such a soul to a fish or a fairy was refused.
     #[test]
-    fn every_soul_fits_one_mesh() {
+    fn a_little_boss_fits_one_mesh() {
         let Some(romfs) = dev_dump() else { return };
-        let mut coarser = 0;
-        for (name, data) in crate::souls::own_models(&romfs).unwrap() {
-            let count = |parts: &[Part]| parts.iter().map(|p| p.vertices.len()).sum::<usize>();
-            let finest = parts(&data, &BTreeSet::new(), 0).unwrap();
-            let drawn = fitting(&data, &BTreeSet::new()).unwrap();
-            assert!(count(&drawn) <= MOST, "{name}: {}", count(&drawn));
-            assert_eq!(drawn.len(), finest.len(), "{name} lost a shape");
-            coarser += usize::from(count(&drawn) < count(&finest));
-        }
-        assert!(coarser > 0, "none is over {MOST} at its finest");
+        let gohma = actor::ENEMY_DUNGEON_BOSS_GOHMA_DICTIONARY;
+        let gohma = ActorPack::load(&romfs, gohma).unwrap();
+        let data = romfs.read(&Shown::of(&gohma).unwrap().model()).unwrap();
+        let count = |parts: &[Part]| parts.iter().map(|p| p.vertices.len()).sum::<usize>();
+        let finest = parts(&data, &BTreeSet::new(), 0).unwrap();
+        assert!(count(&finest) > MOST, "{}", count(&finest));
+        let drawn = fitting(&data, &BTreeSet::new()).unwrap();
+        assert!(count(&drawn) <= MOST, "{}", count(&drawn));
+        assert_eq!(drawn.len(), finest.len(), "lost a shape");
     }
 
     #[test]

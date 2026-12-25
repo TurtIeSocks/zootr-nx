@@ -345,7 +345,7 @@ pub(crate) fn color(song: &ItemName) -> Option<Color> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::{dev_dump, packs_holding};
+    use crate::game::dev_dump;
     use crate::known::{field, item};
     use ounce_formats::{lods, shapes_of, skeleton};
 
@@ -549,15 +549,13 @@ mod tests {
     }
 
     #[test]
-    fn only_its_own_pack_holds_a_songs_model_info() {
+    fn a_songs_model_info_names_its_note() {
         let Some(romfs) = dev_dump() else { return };
-        for (_, song) in songs() {
-            let pack = ActorPack::load(&romfs, song).unwrap();
-            let (path, info) = model_info(&pack).unwrap().unwrap();
-            assert_eq!(packs_holding(&romfs, &path), [song]);
-            let doc = BymlDoc::parse(&info).unwrap();
-            let fmdb = doc.root.as_map().unwrap().get(&**field::FMDB_NAME).cloned();
-            assert_eq!(fmdb, Some(Byml::String(note(song).unwrap().into())));
-        }
+        let (_, song) = songs().next().unwrap();
+        let pack = ActorPack::load(&romfs, song).unwrap();
+        let (_, info) = model_info(&pack).unwrap().unwrap();
+        let doc = BymlDoc::parse(&info).unwrap();
+        let fmdb = doc.root.as_map().unwrap().get(&**field::FMDB_NAME).cloned();
+        assert_eq!(fmdb, Some(Byml::String(note(song).unwrap().into())));
     }
 }

@@ -57,7 +57,7 @@ fn rolled(on: &[Setting]) -> (World, Warps) {
         owls: true,
         ..Default::default()
     };
-    let warps = Warps::roll(&pool, &mut Rng::new(7), &both, None);
+    let warps = Warps::roll(pool, &mut Rng::new(7), &both, None);
     let new_game = NewGame {
         on: on.iter().map(|s| s.to_string()).collect(),
         ..Default::default()

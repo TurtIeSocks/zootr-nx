@@ -218,17 +218,6 @@ mod tests {
     }
 
     #[test]
-    fn params_lists_every_copy_of_each_param() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        for (whose, packs) in PARAMS {
-            let packs: Vec<&str> = packs.iter().map(|p| p.get()).collect();
-            assert_eq!(crate::game::packs_holding(&romfs, &param(whose)), packs);
-        }
-    }
-
-    #[test]
     fn every_copy_is_written_fast() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;

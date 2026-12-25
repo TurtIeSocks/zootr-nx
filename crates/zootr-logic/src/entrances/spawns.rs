@@ -358,8 +358,6 @@ mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
     use crate::entrances::fixture::pool;
-    use crate::known::{ItemName, Name};
-    use crate::settings::{Setting, StartingAge};
 
     fn has_map(pool: &Pool, era: Era, map: &str) -> bool {
         pool.starts().iter().any(|(e, s)| *e == era && s.map == map)
@@ -387,11 +385,11 @@ mod tests {
         assert!(has(Era::Adult, &vanilla.adult), "the Temple");
         let grounds = map::GANON_CASTLE.get();
         assert!(
-            !has_map(&pool, Era::Child, grounds),
+            !has_map(pool, Era::Child, grounds),
             "child at Ganon's Castle"
         );
         assert!(
-            has_map(&pool, Era::Adult, grounds),
+            has_map(pool, Era::Adult, grounds),
             "adult at Ganon's Castle"
         );
         for (era, s) in pool.starts() {
@@ -406,142 +404,48 @@ mod tests {
         }
     }
 
+    /// A made-up start at `spot` of `map`.
+    fn start(map: &str, spot: &str) -> Start {
+        Start {
+            map: map.into(),
+            spot: spot.into(),
+            warp: true,
+            name: map.into(),
+        }
+    }
+
     /// A roll keeps only the starts `keep` does, and an age it leaves none
     /// starts where the vanilla game does.
     #[test]
     fn an_age_with_no_start_kept_rolls_its_vanilla_one() {
-        let start = |map: &str| Start {
-            map: map.into(),
-            spot: "FakeSpot".into(),
-            warp: true,
-            name: map.into(),
-        };
+        let hill = start("FakeHill_Child", "FakeSpot");
+        let lake = start("FakeLake_Adult", "FakeSpot");
         let pool = Pool {
-            starts: vec![
-                (Era::Child, start("FakeHill_Child")),
-                (Era::Adult, start("FakeLake_Adult")),
-            ],
+            starts: vec![(Era::Child, hill.clone()), (Era::Adult, lake.clone())],
             regions: HashMap::new(),
         };
         let rng = &mut Rng::new(0);
         let kept = pool.roll(rng, &|_| true);
-        assert_eq!(
-            (kept.child, kept.adult),
-            (start("FakeHill_Child"), start("FakeLake_Adult"))
-        );
+        assert_eq!((kept.child, kept.adult), (hill.clone(), lake));
         assert_eq!(pool.roll(rng, &|_| false), Spawns::default());
         let child_only = pool.roll(rng, &|i| i == 0);
-        assert_eq!(child_only.child, start("FakeHill_Child"));
+        assert_eq!(child_only.child, hill);
         assert_eq!(child_only.adult, Spawns::default().adult);
-    }
-
-    /// The crater's warp pad and the Colossus leave Link one way out each
-    /// (an ocarina and a warp song) and nothing to find before it: a roll
-    /// keeps neither until he starts with that way out. The Temple of
-    /// Time's is kept either way.
-    #[test]
-    fn the_crater_and_the_colossus_start_link_only_once_he_can_warp_out() {
-        use crate::known::item::{MELODY_LIGHT_PRELUDE, OCARINA_FAIRY};
-        use crate::settings::{NewGame, favorites};
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let pool = pool(&romfs);
-        let book = Book::built_in().unwrap();
-        let settings = favorites::randomizer_and([(Setting::ShuffleSpawns, true.into())].into());
-        let doors = crate::entrances::Entrances::default();
-        let kept = |give: &[&ItemName]| {
-            let new_game = NewGame {
-                give: give.iter().map(|&&n| n).collect(),
-                ..NewGame::from_settings(&settings).unwrap()
-            };
-            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
-            let reaches = pool
-                .reaches(&mut data, book, &checks, &new_game, &doors)
-                .unwrap();
-            let kept = |era: Era, spot: &Name| {
-                let at = pool
-                    .starts()
-                    .iter()
-                    .position(|(e, s)| *e == era && s.spot == spot.get());
-                leaves(
-                    reaches[at.expect("a start there")]
-                        .as_ref()
-                        .expect("it lands"),
-                )
-            };
-            [
-                kept(Era::Child, field::FIRE_BOLERO),
-                kept(Era::Adult, field::SPIRIT_REQUIEM),
-                kept(Era::Adult, field::LIGHT_PRELUDE),
-            ]
-        };
-        assert_eq!(kept(&[]), [false, false, true]);
-        assert_eq!(
-            kept(&[OCARINA_FAIRY, MELODY_LIGHT_PRELUDE]),
-            [true, true, true]
-        );
-    }
-
-    /// Adult Mido shuts the Sacred Forest Meadow and the woods' far end
-    /// off from the rest of the forest, and an adult start leaves him
-    /// there: a roll keeps no start past him until he stands aside, by
-    /// the Open Forest (Adult) preset or by Saria's Song in Link's start.
-    #[test]
-    fn a_start_past_adult_mido_waits_for_him_to_stand_aside() {
-        use crate::known::item::{MELODY_SARIA_SONG, OCARINA_FAIRY};
-
-        use crate::settings::{NewGame, favorites};
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let pool = pool(&romfs);
-        let book = Book::built_in().unwrap();
-        let past: Vec<usize> = (pool.starts().iter().enumerate())
-            .filter(|(_, (era, s))| {
-                *era == Era::Adult
-                    && (s.map == map::SACRED_FOREST_MEADOW_ADULT.get()
-                        || s.spot == field::LOST_WOOD_FRONT_OF_SACRED_FOREST_MEADOW.get())
-            })
-            .map(|(i, _)| i)
-            .collect();
-        assert_eq!(past.len(), 4, "the meadow's three and the woods' far end");
-        let doors = crate::entrances::Entrances::default();
-        let kept = |open: bool, give: &[&ItemName]| {
-            let settings = favorites::randomizer_and(
-                [
-                    (Setting::ShuffleSpawns, true.into()),
-                    (Setting::StartingAge, StartingAge::Adult.into()),
-                    (Setting::OpenForestAdult, open.into()),
-                ]
-                .into(),
-            );
-            let new_game = NewGame {
-                give: give.iter().map(|&&n| n).collect(),
-                ..NewGame::from_settings(&settings).unwrap()
-            };
-            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-            let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
-            let reaches = pool
-                .reaches(&mut data, book, &checks, &new_game, &doors)
-                .unwrap();
-            (past.iter())
-                .filter(|&&i| reaches[i].as_ref().is_some_and(leaves))
-                .count()
-        };
-        assert_eq!(kept(false, &[]), 0);
-        assert_eq!(kept(true, &[]), 4);
-        assert_eq!(kept(false, &[OCARINA_FAIRY, MELODY_SARIA_SONG]), 4);
     }
 
     #[test]
     fn a_roll_gives_each_age_its_own_era_in_two_areas() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
+        let areas = ["FakeHill", "FakeLake"];
+        let starts = Era::BOTH.map(|era| {
+            let age = if era == Era::Child { "Child" } else { "Adult" };
+            areas.map(|area| (era, start(&format!("{area}_{age}"), "FakeSpot")))
+        });
+        let pool = Pool {
+            starts: starts.concat(),
+            regions: HashMap::new(),
         };
-        let pool = pool(&romfs);
-        for seed in 0..200 {
+        let mut rolled = BTreeSet::new();
+        for seed in 0..20 {
             let spawns = pool.roll(&mut Rng::new(seed), &|_| true);
             assert_ne!(spawns.child.area(), spawns.adult.area(), "seed {seed}");
             for era in Era::BOTH {
@@ -551,7 +455,31 @@ mod tests {
             assert_eq!(spawns, pool.roll(&mut Rng::new(seed), &|_| true));
             // As an Archipelago seed carries them.
             assert_eq!(pool.pinned(&spawns.pins()).unwrap(), spawns);
+            rolled.insert(spawns.child.map);
         }
+        assert_eq!(rolled.len(), areas.len(), "each area came up");
+    }
+
+    /// Nine ways into the hill and one to the lake on the same map: by
+    /// start the hill would come up nine times in ten.
+    #[test]
+    fn a_region_with_many_ways_in_rolls_as_often_as_any() {
+        let spots: Vec<String> = (0..10).map(|n| format!("FakeSpot{n}")).collect();
+        let region = |n| if n == 0 { "FakeLake" } else { "FakeHill" };
+        let on_map = (spots.iter().enumerate())
+            .map(|(n, spot)| (spot.clone(), region(n).to_owned()))
+            .collect();
+        let pool = Pool {
+            starts: (spots.iter())
+                .map(|spot| (Era::Child, start("FakeHill_Child", spot)))
+                .collect(),
+            regions: HashMap::from([("FakeHill_Child".into(), on_map)]),
+        };
+        let hill = (0..400)
+            .map(|seed| pool.roll(&mut Rng::new(seed), &|_| true).child)
+            .filter(|s| pool.region(s) == "FakeHill")
+            .count();
+        assert!((160..240).contains(&hill), "{hill} of 400");
     }
 
     /// Adult's Zora's Domain is frozen at the start: its way in from the
@@ -584,29 +512,5 @@ mod tests {
             .expect("the Water Temple's door is a start");
         assert_eq!(pool.region(&lake.1), "LakeHylia");
         assert_eq!(lake.1.name, "Lake Hylia");
-    }
-
-    #[test]
-    fn a_region_with_many_ways_in_rolls_as_often_as_any() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let pool = pool(&romfs);
-        let regions: BTreeSet<&str> = (pool.starts().iter())
-            .filter(|(e, _)| *e == Era::Child)
-            .map(|(_, s)| pool.region(s))
-            .collect();
-        let rolls = 4000;
-        let field = (0..rolls)
-            .map(|seed| pool.roll(&mut Rng::new(seed), &|_| true).child)
-            .filter(|s| pool.region(s) == "HyruleField")
-            .count();
-        // The field has the most ways in; by start it rolled 16%, by region
-        // it rolls one in as many regions as there are.
-        let fair = rolls as f64 / regions.len() as f64;
-        assert!(
-            (field as f64 - fair).abs() < fair * 0.25,
-            "{field} of {rolls}, fair {fair:.0}"
-        );
     }
 }

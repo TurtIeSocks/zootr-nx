@@ -45,12 +45,16 @@ fn table() -> &'static Table {
     TABLE.get(|| Table::read(dump()).ok()).unwrap()
 }
 
-/// The world `ctx`'s seed gets with `checks`, by `book`'s rules. What it
-/// reads from the game is read once for them all.
-fn built_by(book: &Book, ctx: &Ctx, checks: &[ItemCheck]) -> World {
+/// What a world of `checks` reads from the game, read once for them all.
+fn data(checks: &[ItemCheck]) -> Data<'_> {
     static DATA: Shared<Data> = Shared::new();
     let data = DATA.get(|| Data::every(dump()).ok()).unwrap();
-    World::from_data(&mut data.only(checks), book, ctx, checks).unwrap()
+    data.only(checks)
+}
+
+/// The world `ctx`'s seed gets with `checks`, by `book`'s rules.
+fn built_by(book: &Book, ctx: &Ctx, checks: &[ItemCheck]) -> World {
+    World::from_data(&mut data(checks), book, ctx, checks).unwrap()
 }
 
 fn built(ctx: &Ctx, checks: &[ItemCheck]) -> World {

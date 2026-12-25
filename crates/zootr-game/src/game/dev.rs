@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 use std::{env, fs, io};
 
-use ounce_romfs::{ActorPack, Romfs};
+use ounce_romfs::Romfs;
 
 use super::{Release, prepare};
 use crate::progress::Run;
@@ -82,11 +82,4 @@ pub fn no_names() -> bool {
         skipped::<()>("dev dump");
     }
     none
-}
-
-/// Every actor pack holding `file`, sorted by name.
-pub fn packs_holding(romfs: &Romfs, file: &str) -> Vec<String> {
-    let mut found = crate::flags::pack_actors(romfs).unwrap();
-    found.retain(|pack| ActorPack::load(romfs, pack).is_ok_and(|p| p.raw(file).is_some()));
-    found
 }

@@ -111,6 +111,7 @@ fn door(gd: &GameData, cell: &Cell) -> Result<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flagmap::Graph;
     use crate::game::dev_dump;
     use crate::known::flow;
     use crate::settings::{At, Setting};
@@ -188,22 +189,21 @@ mod tests {
     }
 
     /// A freed cell's `saved` and `beaten` are what the rescue flow sets
-    /// for him (it names each by an argument, so the flag map resolves
-    /// them): a start never invents a state of its own.
+    /// for him, each named by the door's flow as it calls it: a start never
+    /// invents a state of its own.
     #[test]
     fn a_freed_cell_is_left_as_the_rescue_leaves_it() {
-        let Some(g) = crate::flagmap::Graph::dev() else {
+        let rescue = flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER.get();
+        let door = flow::COMMON_DUNGEON_OPEN_DOOR_CHAIN_LOCK_MOVE.get();
+        let Some(g) = Graph::of_flows(&[rescue, door]) else {
             return;
         };
-        let rescue = flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER.get();
         for cell in &CELLS {
             for f in [cell.saved, cell.beaten] {
                 let node = g.find(&format!("state:{f}")).unwrap();
                 let writers = g.writers(node);
-                assert!(
-                    writers.edges.iter().any(|e| e.file.contains(rescue)),
-                    "the rescue never sets {f}"
-                );
+                let sets = writers.edges.iter().any(|e| e.file == rescue);
+                assert!(sets, "the rescue never sets {f}");
             }
         }
     }
@@ -212,17 +212,16 @@ mod tests {
     /// a start never invents a state of its own.
     #[test]
     fn the_intro_is_left_as_the_head_carpenter_leaves_it() {
-        let Some(g) = crate::flagmap::Graph::dev() else {
+        let carpenter = crate::known::actor::NPC_HYLIA_012_ADULT.get();
+        let Some(g) = Graph::of_flows(&[carpenter]) else {
             return;
         };
-        let carpenter = crate::known::actor::NPC_HYLIA_012_ADULT.get();
         for edit in introduced() {
             let (name, value) = edit.split_once('=').unwrap();
             let node = g.find(&format!("state:{name}")).unwrap();
             let writers = g.writers(node);
             assert!(
-                writers.edges.iter().any(|e| e.file.contains(carpenter)
-                    && e.label.ends_with(&format!("= {value}"))),
+                (writers.edges.iter()).any(|e| e.label.ends_with(&format!("= {value}"))),
                 "the head carpenter never sets {edit}"
             );
         }

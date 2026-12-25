@@ -93,6 +93,16 @@ fn learn(gd: &mut GameData, s: &str) {
     gd.learn(&played_flag(s));
 }
 
+/// Learns the names `flows` hold: their rows and charts, and every string
+/// in one.
+pub fn learn_flows(gd: &mut GameData, flows: &Flows) {
+    let strings = flows.charts.values().flat_map(flows::strings);
+    let names = flows.rows().keys().chain(flows.charts.keys());
+    for name in names.map(String::as_str).chain(strings) {
+        learn(gd, name);
+    }
+}
+
 impl Survey {
     /// Reads every map and `flows`.
     pub fn load(romfs: &Romfs, flows: &Flows) -> Result<Self> {
@@ -121,15 +131,8 @@ impl Survey {
         // Link's heart containers, which the engine alone reads and writes.
         gamedata.learn("PlayerStatus.MaxLife");
         let mut setters = BTreeMap::<String, BTreeSet<String>>::new();
-        flows
-            .rows()
-            .keys()
-            .for_each(|row| learn(&mut gamedata, row));
+        learn_flows(&mut gamedata, flows);
         for (name, chart) in &flows.charts {
-            learn(&mut gamedata, name);
-            flows::strings(chart)
-                .into_iter()
-                .for_each(|s| learn(&mut gamedata, s));
             for flag in set_in(chart) {
                 setters
                     .entry(flag.to_owned())

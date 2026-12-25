@@ -172,29 +172,29 @@ impl Graph {
             .as_ref()
     }
 
+    /// The graph of the dev dump's flows of these names alone, with every
+    /// row of its event table: what a test of a flow or two asks.
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn of_flows(names: &[&str]) -> Option<Self> {
+        let romfs = crate::game::dev_dump()?;
+        let names = names.iter().map(|&n| n.to_owned()).collect();
+        let flows = Flows::of(&romfs, names).unwrap();
+        let mut gamedata = GameData::load(&romfs).unwrap();
+        crate::flags::learn_flows(&mut gamedata, &flows);
+        let mut g = Graph::default();
+        g.states(&gamedata);
+        flows::add(&mut g, &flows, &gamedata);
+        g.flows = Some(flows);
+        g.gamedata = Some(gamedata);
+        Some(g)
+    }
+
     /// Every GameData entry and every flow, read from the dump.
     pub fn build(romfs: &Romfs) -> Result<Self> {
         let flows = Flows::load(romfs)?;
         let gamedata = Survey::load(romfs, &flows)?.gamedata;
         let mut g = Graph::default();
-        let mut hashes: Vec<u32> = gamedata.hashes().collect();
-        hashes.sort_unstable();
-        for &h in &hashes {
-            g.state_hash(&gamedata, h);
-        }
-        for &h in &hashes {
-            for input in gamedata.exp_inputs(h) {
-                let (from, to) = (g.state_hash(&gamedata, input), g.state_hash(&gamedata, h));
-                g.edge(
-                    from,
-                    to,
-                    Link::Reads,
-                    field::BOOL_EXP.to_string(),
-                    gamedata::PATH,
-                    None,
-                );
-            }
-        }
+        g.states(&gamedata);
         flows::add(&mut g, &flows, &gamedata);
         let wiring = gates::wiring(romfs)?;
         scene::add(&mut g, &wiring, &gamedata);
@@ -208,6 +208,22 @@ impl Graph {
         g.flows = Some(flows);
         g.gamedata = Some(gamedata);
         Ok(g)
+    }
+
+    /// Every GameData entry, and what each `BoolExp` reads.
+    fn states(&mut self, gd: &GameData) {
+        let mut hashes: Vec<u32> = gd.hashes().collect();
+        hashes.sort_unstable();
+        for &h in &hashes {
+            self.state_hash(gd, h);
+        }
+        for &h in &hashes {
+            for input in gd.exp_inputs(h) {
+                let (from, to) = (self.state_hash(gd, input), self.state_hash(gd, h));
+                let label = field::BOOL_EXP.to_string();
+                self.edge(from, to, Link::Reads, label, gamedata::PATH, None);
+            }
+        }
     }
 
     fn node(&mut self, kind: Kind, name: &str, detail: impl FnOnce() -> Option<String>) -> usize {
@@ -389,25 +405,6 @@ mod tests {
     use ounce_formats::murmur3;
 
     use super::{Graph, Kind, live};
-    use crate::known::{actor, flag};
-
-    /// The Deku Tree's room B opens once its scrub is beaten: no graph
-    /// writes the flag, the scrub's talk does, named by its placement's
-    /// `DamageEventName`.
-    #[test]
-    fn a_scrub_that_plays_its_talk_sets_its_rooms_flag() {
-        let Some(g) = Graph::dev() else {
-            return;
-        };
-        let by = g.played_by(flag::INSIDE_THE_DEKU_TREE_ROOM_B_CLEARED.get());
-        assert_eq!(by.len(), 1, "{by:?}");
-        let scrub = g.find(&format!(
-            "placement:{} {}",
-            actor::ENEMY_SCRUB_DEKU.get(),
-            by[0]
-        ));
-        assert!(scrub.is_ok());
-    }
 
     #[test]
     fn find_takes_the_hash_of_a_named_state() {

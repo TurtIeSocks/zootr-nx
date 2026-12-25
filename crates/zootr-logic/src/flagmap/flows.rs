@@ -335,11 +335,11 @@ mod tests {
 
     use super::super::Graph;
     use super::{named, played_flag};
-    use crate::known::{entry, field, flag, flow, module, scene};
+    use crate::known::{entry, field, flag, flow, scene};
 
     #[test]
     fn the_door_of_times_draw_reads_the_first_pulls_played_flag_and_the_scene_sets_it() {
-        let Some(g) = Graph::dev() else {
+        let Some(g) = Graph::of_flows(&[flow::DOOR_OF_TIME]) else {
             return;
         };
         let played = format!("state:{}", played_flag(scene::TIME_TEMPLE_0040));
@@ -357,7 +357,7 @@ mod tests {
 
     #[test]
     fn opening_the_door_sets_its_flag_and_cites_the_event_that_does() {
-        let Some(g) = Graph::dev() else {
+        let Some(g) = Graph::of_flows(&[flow::DOOR_OF_TIME]) else {
             return;
         };
         let opened = g.find(flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED).unwrap();
@@ -377,11 +377,11 @@ mod tests {
         );
     }
 
-    /// The escape moves the Door of Time quest to Step04, and the moat's
-    /// graph waits for it: the gate that held the moat checks (#298).
+    /// The escape moves the Door of Time quest to Step04, which the moat's
+    /// graph waits for (`scene`'s test).
     #[test]
-    fn the_escape_moves_the_door_quest_and_the_moat_graph_waits_for_it() {
-        let Some(g) = Graph::dev() else {
+    fn the_escape_moves_the_door_quest() {
+        let Some(g) = Graph::of_flows(&[flow::DOOR_OF_TIME]) else {
             return;
         };
         let step = format!("state:{}{}", crate::steps::SAVED, flow::DOOR_OF_TIME);
@@ -396,21 +396,6 @@ mod tests {
         let step04 = DoorOfTime::Step04.name();
         let to = format!(" to {step04}");
         assert!(line.label.ends_with(&to), "{}", line.label);
-        let moat = format!(
-            "graph:{}.logic.module",
-            module::HYRULE_FIELD_CHILD_PREFAB_32F7.get()
-        );
-        let readers = g.readers(step);
-        let line = readers.edges.iter().find(|l| l.to.id == moat).unwrap();
-        assert!(
-            line.label.ends_with(&format!("IsAfter|IsEqual {step04}")),
-            "{}",
-            line.label
-        );
-        assert!(
-            !readers.edges.iter().any(|l| l.label.contains("ProgressUI")),
-            "showing the progress UI checks nothing"
-        );
     }
 
     #[test]

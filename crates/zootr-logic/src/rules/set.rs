@@ -336,8 +336,11 @@ fn append(text: &str, hash: u64, name: &str, edit: &Edit) -> String {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::{Area, Check};
+
     use super::*;
     use crate::rules::rooms::tree::AREAS;
+    use crate::rules::rooms::write::deku_scratch;
 
     /// The lines of `hash`'s `[[check]]` entry.
     fn check(text: &str, hash: u64) -> Option<Range<usize>> {
@@ -403,22 +406,11 @@ mod tests {
         assert!(place_file(book, "FakeField").is_err());
     }
 
-    /// The data tree built in, written under a scratch dir.
-    fn scratch_tree(name: &str) -> scratch::Scratch {
-        let dir = scratch::dir(name);
-        for (path, text) in data::tree() {
-            let path = dir.join(path);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, text).unwrap();
-        }
-        dir
-    }
-
     #[test]
     fn a_need_that_doesnt_parse_is_refused_and_nothing_written() {
         needs_names!();
-        let dir = scratch_tree("zootr-logic-set");
-        let book = Book::built_in().unwrap();
+        let dir = deku_scratch("set-need", &[]);
+        let book = Book::load_from(&dir).unwrap();
         // A hand rule moved into a place's files.
         let (hash, entry) = (book.checks())
             .find(|(_, e)| !e.room && e.origin.path.starts_with(AREAS))
@@ -459,34 +451,22 @@ mod tests {
     #[test]
     fn a_name_is_set_where_it_is_written() {
         needs_names!();
-        let dir = scratch_tree("zootr-logic-set-name");
-        // Every check in the data has a rule, so one silver rupee's spot
-        // loses its drawn entry here: named alone, with no rule.
+        let dir = deku_scratch("set-name", &[Area::IceCavern]);
+        // Every check in the data has a rule, so this one loses its drawn
+        // entry here: named alone, with no rule.
+        let hash = Check::IceCavernSpinningBladeRoomSilverRupee1.hash();
         let room = dir.join("areas/ice-cavern/room-03-spinning-blade-room/checks.drawn.toml");
         let text = fs::read_to_string(&room).unwrap();
-        let blocks = text.split("\n\n");
-        let kept: Vec<&str> = blocks
-            .filter(|b| !b.contains("hash = 12272902984026919757\n"))
+        let ruled = format!("hash = {hash}\n");
+        let kept: Vec<&str> = (text.split("\n\n"))
+            .filter(|b| !b.contains(&ruled))
             .collect();
+        assert!(kept.len() < text.split("\n\n").count());
         fs::write(&room, kept.join("\n\n")).unwrap();
         let tree = data::read(&dir).unwrap();
-        let book = Book::from_tree(&data::pairs(&tree)).unwrap();
-        // A check named alone, with no rule of its own anywhere.
-        let (hash, origin) = (crate::check_names::all().keys())
-            .filter(|h| book.check(**h).is_none())
-            .filter_map(|&h| {
-                let o = crate::check_names::origin_in(&data::pairs(&tree), h).unwrap()?;
-                Some((h, o))
-            })
-            .find(|(h, o)| {
-                // Named alone: no `setting` or `impossible` the book drops.
-                let text = fs::read_to_string(dir.join(&o.path)).unwrap();
-                let at = (text.find(&format!("hash = {h}\n")))
-                    .or_else(|| text.find(&format!("hash = {h:#x}\n")));
-                let entry = at.map(|i| text[i..].split("\n\n").next().unwrap().to_owned());
-                entry.is_some_and(|e| e.lines().count() == 2)
-            })
-            .unwrap();
+        let named = crate::check_names::origin_in(&data::pairs(&tree), hash).unwrap();
+        let origin = named.unwrap();
+        assert!(Book::load_from(&dir).unwrap().check(hash).is_none());
         let path = dir.join(&origin.path);
         let lines_before = fs::read_to_string(&path).unwrap().lines().count();
         let edit = Edit {
@@ -513,8 +493,8 @@ mod tests {
     #[test]
     fn an_exit_is_set_where_it_is_written() {
         needs_names!();
-        let dir = scratch_tree("zootr-logic-set-exit");
-        let book = Book::built_in().unwrap();
+        let dir = deku_scratch("set-exit", &[Area::BottomOfTheWell, Area::KakarikoVillage]);
+        let book = Book::load_from(&dir).unwrap();
         // One written for a folder: set once, through either map.
         let exit = (book.exits.iter())
             .find(|e| {
@@ -532,8 +512,7 @@ mod tests {
         };
         let path = set_way(&dir, &way, "bow").unwrap();
         assert_eq!(path, dir.join(&exit.origin.path));
-        let tree = data::read(&dir).unwrap();
-        let book = Book::from_tree(&data::pairs(&tree)).unwrap();
+        let book = Book::load_from(&dir).unwrap();
         let set: Vec<_> = (book.exits.iter())
             .filter(|e| e.origin == exit.origin)
             .map(|e| e.needs.as_str())

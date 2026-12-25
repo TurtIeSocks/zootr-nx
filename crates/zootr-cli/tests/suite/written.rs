@@ -14,18 +14,18 @@ use zootr_content::map_copies;
 use zootr_edits::start_edits;
 use zootr_game::game::{Release, dev_dump_of};
 use zootr_game::gamedata::{self, GameData};
-use zootr_game::known::{FlowName, item};
+use zootr_game::known::{FlowName, item, ours};
 use zootr_game::progress::{Run, Step, StepEvent};
 use zootr_game::{checks, flows};
 use zootr_ids::settings::{
-    AdultJabu, Bombchus, BossEntrances, Bridge, DungeonEntrances, DungeonKeys, GanonsBossKey,
-    GerudoFortress, HintClarity, HintDistribution, IceTraps, MapsCompasses, NewGame, OpenForest,
-    Setting, Settings, Skip, StoneHints, every_shuffle, favorites,
+    AdultJabu, Bombchus, BossEntrances, Bridge, DropPick, DungeonEntrances, DungeonKeys,
+    GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, MapsCompasses, NewGame,
+    OpenForest, Setting, Settings, Sizes, Skip, StoneHints, every_shuffle, favorites,
 };
 use zootr_ids::starting::Start;
 use zootr_ids::vocab::Item;
 use zootr_logic::check_names;
-use zootr_logic::holders::{gifts, pickups};
+use zootr_logic::holders::{fish, gifts, pickups};
 use zootr_seed::generate::{Extras, Report, SPOILER, generate};
 use zootr_seed::shuffle::Fixed;
 
@@ -159,8 +159,10 @@ pub const EXCLUDED: [Check; 3] = [
 ];
 
 /// The checks [`every`] puts an item of its own at, with the item: a token
-/// lying in the open, a compass in a pot, and an item of Link's in a pot, on
-/// a Skulltula and with each merchant.
+/// lying in the open, a compass in a pot, an item of Link's in a pot, on a
+/// Skulltula and with each merchant, and two bosses' souls in fish. Their
+/// models have the most vertices, over twice and nearly twice what a fish can
+/// draw, and a seed dealing one to a fish was refused.
 fn chosen(romfs: &Romfs) -> Fixed {
     let pickups = [
         (&pickups::POTS, item::HAMMER),
@@ -170,6 +172,8 @@ fn chosen(romfs: &Romfs) -> Fixed {
     let mut copies = map_copies::sets().into_iter().map(|(copy, _)| copy);
     let compass = copies.find(|c| c.contains("Compass")).unwrap();
     let sales = gifts::GIFTS.iter().filter(|g| g.is_sale());
+    let fish = fish::find(romfs).unwrap().into_iter().map(|f| f.hash);
+    let souls = [ours::name::SOUL_BARINADE, ours::name::SOUL_GANON];
     pickups
         .map(|(kind, item)| (first(kind), item))
         .into_iter()
@@ -178,6 +182,7 @@ fn chosen(romfs: &Romfs) -> Fixed {
             (COMPASS_AT.hash(), &compass),
         ])
         .chain(sales.map(|g| (g.hash(), item::HOOKSHOT)))
+        .chain(fish.zip(souls))
         .map(|(hash, item)| (hash, item.to_string()))
         .collect()
 }
@@ -248,7 +253,7 @@ pub const TOLD: (usize, usize) = (6, 10);
 
 /// A seed whose dungeons, bosses, ways between areas and starts all move,
 /// with a trap in many a check and one check in forty excluded. Its stones
-/// tell of ways, barren areas and the very check.
+/// tell of ways, barren areas and the very check. Its fights are twice as hard.
 pub fn ways() -> Option<&'static Mod> {
     static MOD: Shared<Mod> = Shared::new();
     MOD.get(|| {
@@ -269,6 +274,9 @@ pub fn ways() -> Option<&'static Mod> {
         settings.set(Setting::HintDistribution, HintDistribution::Everything);
         settings.set(Setting::EntranceHints, TOLD.0);
         settings.set(Setting::BarrenHints, TOLD.1);
+        settings.set(Setting::DamageMultiplier, 200);
+        settings.set(Setting::EnemyHealth, 200);
+        settings.set(Setting::EnemySpeed, 200);
         let extras = Extras {
             exclude: check_names::all().values().step_by(40).cloned().collect(),
             ..Extras::default()
@@ -325,14 +333,18 @@ pub fn first_build() -> Option<&'static Mod> {
     })
 }
 
-/// Nothing shuffled, with every comfort on, Bombchus among the drops and
-/// each line's chests holding its next level.
+/// Nothing shuffled, with every comfort on, Bombchus among the drops, each
+/// line's chests holding its next level, and every drop changed. The fights
+/// aren't: a changed enemy's pack gets its drops whether or not they list it.
 pub fn comforts() -> Option<&'static Mod> {
     static MOD: Shared<Mod> = Shared::new();
     MOD.get(|| {
         let more = [Setting::BombchuDrops, Setting::ProgressiveItems];
         let on = favorites::COMFORTS.into_iter().chain(more);
-        let settings = on.map(|id| (id, true.into())).collect();
+        let mut settings: Settings = on.map(|id| (id, true.into())).collect();
+        settings.set(Setting::BreakableDrops, DropPick::AsNeeded);
+        settings.set(Setting::EnemyDrops, DropPick::AsNeeded);
+        settings.set(Setting::DropSizes, Sizes::Plentiful);
         Mod::write("suite-comforts", settings, Extras::default())
     })
 }

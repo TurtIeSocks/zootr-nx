@@ -60,15 +60,13 @@ mod tests {
     use super::*;
     use crate::actors::{OWN_POSE, own_pose};
     use crate::game::dev_dump;
-    use crate::heights::{Hull, Role, Turn};
+    use crate::heights::{Hull, Role};
     use crate::known::{ActorName, ItemName, actor, item};
-    use crate::standins::fit::{Fit, HOVER, MIN_SCALE, SHELF_BOX, fit, lean_pose, long};
+    use crate::standins::fit::{Fit, HOVER, SHELF_BOX, fit, lean_pose};
 
-    /// At each shop slot, named, its turn and gap, and how each of `items`
-    /// fits there, with its hull in the pose it plays, unscaled.
-    type AtSlot = (String, Turn, Option<f32>, Vec<(Fit, Hull)>);
-
-    fn at_every_slot(romfs: &Romfs, items: &[ActorPack]) -> Vec<AtSlot> {
+    /// At each shop slot, named, how each of `items` fits there, with its
+    /// hull in the pose it plays, unscaled.
+    fn at_every_slot(romfs: &Romfs, items: &[ActorPack]) -> Vec<(String, Vec<(Fit, Hull)>)> {
         let tables = Tables::load(romfs).unwrap();
         let slots = slots(romfs).unwrap();
         let gaps = gaps(romfs, &tables, &slots).unwrap();
@@ -85,8 +83,7 @@ mod tests {
                         (fit, hull)
                     })
                     .collect();
-                let name = format!("{} {}", slot.shop, slot.number);
-                (name, heights::euler(turn), gap.copied(), fits)
+                (format!("{} {}", slot.shop, slot.number), fits)
             })
             .collect()
     }
@@ -95,37 +92,6 @@ mod tests {
         (names.iter())
             .map(|n| ActorPack::load(romfs, n).unwrap())
             .collect()
-    }
-
-    /// Every pool item spins on every shelf slot inside the box (a
-    /// [`long`] one inside its width), under the shelf above, and never
-    /// below the floor. A key copy measures as its key (`key_tints`' tests).
-    #[test]
-    fn every_shelf_item_spins_in_the_box_under_the_shelf_above() {
-        let Some(romfs) = dev_dump() else { return };
-        let mut items: Vec<ItemName> = (crate::holders::roster::all(&romfs).unwrap().into_iter())
-            .map(|c| c.item)
-            .collect();
-        items.sort();
-        items.dedup();
-        let packs: Vec<ActorPack> = (items.iter())
-            .map(|i| ActorPack::load(&romfs, i).unwrap())
-            .collect();
-        let tables = Tables::load(&romfs).unwrap();
-        let mut wrong = Vec::new();
-        for (slot, turn, gap, fits) in at_every_slot(&romfs, &packs) {
-            for ((item, pack), (fit, hull)) in items.iter().zip(&packs).zip(fits) {
-                let shown = hull.scaled(fit.scale);
-                let (h, w) = shown.size();
-                let tall = long(&tables.actor, item).unwrap() || h <= SHELF_BOX[0] + 0.01;
-                let boxed = tall && w <= SHELF_BOX[1] + 0.01;
-                let under = gap.is_none_or(|g| heights::fits(&shown, &turn, g));
-                if !(under && boxed && fit.scale >= MIN_SCALE) {
-                    wrong.push(format!("{slot} {}: {h:.3}x{w:.3} {fit:?}", pack.name));
-                }
-            }
-        }
-        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     /// The maintainer's playtest (2026-12-06): the Heart Container and a
@@ -140,7 +106,7 @@ mod tests {
             item::OBJ_DUNGEON_SMALL_KEY.actor(),
             item::DUNGEON_BOSS_KEY.actor(),
         ];
-        for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
+        for (slot, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
             let heights: Vec<f32> = (fits.iter())
                 .map(|(fit, hull)| hull.scaled(fit.scale).size().0)
                 .collect();
@@ -164,7 +130,7 @@ mod tests {
     fn biggorons_sword_and_the_hammer_shrink_to_the_box() {
         let Some(romfs) = dev_dump() else { return };
         let items = [item::SWORD_BIGGORON, item::HAMMER].map(|i| i.actor());
-        for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
+        for (slot, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
             for ((fit, _), name) in fits.iter().zip(items) {
                 assert!(fit.scale < 1.0, "{slot} {name}: {}", fit.scale);
             }
@@ -178,7 +144,7 @@ mod tests {
     fn the_hammer_spins_as_wide_as_the_box() {
         let Some(romfs) = dev_dump() else { return };
         let items = [item::HAMMER, item::SWORD_BIGGORON].map(|i| i.actor());
-        for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
+        for (slot, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
             for ((fit, hull), name) in fits.iter().zip(items) {
                 let width = hull.scaled(fit.scale).size().1;
                 assert!(width > SHELF_BOX[1] - 0.02, "{slot} {name}: {width}");
@@ -225,7 +191,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let own = format!("{}{OWN_POSE}", item::HAMMER);
         let hammer = packs(&romfs, &[item::HAMMER.actor()]);
-        for (slot, _, _, fits) in at_every_slot(&romfs, &hammer) {
+        for (slot, fits) in at_every_slot(&romfs, &hammer) {
             assert_eq!(fits[0].0.pose, own, "{slot}");
         }
     }

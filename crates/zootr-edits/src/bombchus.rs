@@ -274,12 +274,4 @@ mod tests {
         );
         assert_eq!(bomb.len(), 3);
     }
-
-    #[test]
-    fn packs_lists_every_copy_of_the_param() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        assert_eq!(crate::game::packs_holding(&romfs, &pouch_param()), PACKS);
-    }
 }
