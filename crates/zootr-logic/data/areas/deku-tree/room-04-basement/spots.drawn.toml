@@ -1,2 +1,16 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[part]]
+key = "b"
+at = "-25.4,80.1,-6.3"
+why = "the upper ledge over the basement's water: the crawl from the larva room comes out on it, and the floor web down to B2 lies on it"
+evidence = [
+    "game data: Obj Movable Box A 01 9484888122590010371 stands on the ledge at -25.4, 80.1, -6.3, its answer anchor 2.9 m lower in the water at -20.1, 77.2, -6.2",
+    "game data: Inside The Deku Tree Spider Web A 01 9217804728253310381 lies in the ledge's floor at -28.8, 79.8, 0.0, and Fld Obj Air Wall Crawl Hole 17670633605855749111 opens onto it at -36.8, 80.7, 4.7",
+    "playtest 2026-11-24, the maintainer: the crawl hole is child only",
+]
+
+[[part-name]]
+part = "b"
+name = "Upper ledge: the crawl from the larva room and the web down to B2"

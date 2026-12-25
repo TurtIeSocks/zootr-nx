@@ -1,20 +1,17 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
+# A grass tuft on the torch room's low floor.
 [[check]]
 hash = 2540384747854371104
-needs = "always"
-why = "a grass tuft on the torch room's floor"
 evidence = [
     "game data: Plant Grass A 01 Respawn at -48.0, 79.6, 37.7 (room index 7), on room 7's floor faces at y 79.56 to 79.74 (part 883)",
     "Ship: Deku Tree Basement Torches Grass 1 and 2 stand in the Torch Room and need only a cut (the torches gate the way on, not the grass)",
 ]
 
+# A grass tuft on the torch room's low floor.
 [[check]]
 hash = 16523077681389688437
-needs = "always"
-why = "a grass tuft on the torch room's floor"
 evidence = [
     "game data: Plant Grass A 01 at -46.7, 79.6, 37.8 (room index 7), on room 7's floor at y 79.6 (part 883)",
     "Ship: Deku Tree Basement Torches Grass 1 and 2 stand in the Torch Room and need only a cut",

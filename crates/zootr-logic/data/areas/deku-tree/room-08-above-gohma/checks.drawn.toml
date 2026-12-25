@@ -1,23 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[check]]
+hash = 6421784517512490450
+guess = true
 
 [[check]]
 hash = 4622654469035644255
 guess = true
 
 [[check]]
-hash = 6421784517512490450
-guess = true
-
-# Settled by playtest.
-[[check]]
 hash = 17501688996789643983
-needs = "(explosives or fire or sticks) and (far-switch or dins-fire)"
-why = "in a nook past Spider Web A 02 (8310019880332275040), on a wall of room 11, 2.0 m up: the web opens to a bomb, fire or a stick lit at the room's torches, then anything thrown, shot or blown up kills it"
+needs = "(explosives or fire or sticks) and kill-skulltula and (kill-gold-skulltula-far or (kill-gold-skulltula-ranged and climb))"
+why = "in a nook past Spider Web A 02 (8310019880332275040) and the Skulltula hanging in it, up a wall of ivy out of a blade's reach: the Boomerang or a hook brings its token back, or a ranged kill and a climb to it"
 evidence = [
+    "the maintainer, 2026-12-25: kill-skulltula and (fetch or (a ranged Gold Skulltula kill and climb))",
     "playtest 2026-11-24, the maintainer: a sword can't reach it, any explosive kills it",
     "the maintainer, 2026-12-02: every Deku Tree web but the lobby's burns to a stick lit at a candle",
     "playtest 2026-11-28 (Mac): Link can't walk past the web to the nook from either side; one bomb set beside it clears it and the walk goes through",
+    "game data: the web at -68.6, 82.4, 6.5; Enemy Skulltula 13045411482607856843 at -79.7, 91.2, -5.0; the Gold Skulltula at -81.9, 86.7, -7.4 on Land Ivy Climbable A 01 17900147746153834228 to 2167879372277661154 (-82.1, 85.2 to 91.2, -7.4), 4.3 m over the web's floor",
     "kinds.toml: Spider Web A 02 takes full damage from Bomb and Fire",
-    "Archipelago: the Basement Back Room asks a fire source and can_blast_or_smash",
 ]
