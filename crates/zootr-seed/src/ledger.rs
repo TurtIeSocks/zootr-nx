@@ -611,6 +611,7 @@ fn census(romfs: &Romfs, breakable: &BTreeSet<String>) -> Result<Vec<ItemCheck>>
                     file: file.clone(),
                     area: AreaName::of(crate::checks::area_of(&file)),
                     hash,
+                    copy: None,
                     holder: holder.to_owned(),
                     item: ItemName::of(""),
                     filler: None,

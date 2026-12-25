@@ -46,10 +46,10 @@ impl Build<'_> {
         let mut locations = Vec::new();
         let mut seen = HashSet::new();
         for check in checks {
-            if !seen.insert((check.hash, check.file.as_str())) {
+            if !seen.insert((check.placement(), check.file.as_str())) {
                 continue;
             }
-            let rule = self.book.check(check.hash);
+            let rule = self.book.check(check.placement());
             let pocketed = pocket.contains(&check.hash);
             // A shelf sells only while its keeper stands there.
             let slot = shops::slot(self.shop_slots, check.hash);
@@ -100,7 +100,7 @@ impl Build<'_> {
         };
         if pocketed {
             where_.push(start_of(&self.ctx.spawns, self.ctx.age));
-        } else if let rooms @ [_, ..] = &self.rooms.check(check.hash)[..] {
+        } else if let rooms @ [_, ..] = &self.rooms.check(check.placement())[..] {
             for (room, node) in rooms {
                 where_.extend(places_of(places, node, room));
             }
@@ -133,7 +133,7 @@ impl Build<'_> {
             && let Some(&era) = self
                 .creation_ages
                 .get(&check.file)
-                .and_then(|ages| ages.get(&check.hash))
+                .and_then(|ages| ages.get(&check.placement()))
         {
             where_.retain(|p| p.1 == era);
         }
@@ -162,7 +162,7 @@ impl Build<'_> {
                 .need(self.rule_at(r, &place.0), self.ctx_of(&place.0))?,
             None => {
                 let obstacles = self.obstacles_at(place, by_tool)?;
-                match self.gates.get(&check.hash) {
+                match self.gates.get(&check.placement()) {
                     Some(gate) => {
                         let gate = self.resolve(&switches(gate, tools)?)?;
                         Need::All(vec![gate, obstacles])

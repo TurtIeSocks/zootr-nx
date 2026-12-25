@@ -27,10 +27,10 @@ impl Build<'_> {
             .filter(|c| !gifts::of(c).is_some_and(|g| g.is_sale()))
             .flat_map(|c| {
                 let item = gifts::in_play(c).unwrap_or(&c.item);
-                let places = match book.check(c.hash).and_then(|e| e.place.as_ref()) {
+                let places = match book.check(c.placement()).and_then(|e| e.place.as_ref()) {
                     Some((place, _)) => vec![place.as_str()],
                     // A live room's check stands in its map's node.
-                    None => (self.rooms.check(c.hash).into_iter())
+                    None => (self.rooms.check(c.placement()).into_iter())
                         .map(|(_, map)| map)
                         .collect(),
                 };

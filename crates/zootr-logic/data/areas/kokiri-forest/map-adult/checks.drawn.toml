@@ -76,6 +76,8 @@ guess = true
 
 [[check]]
 hash = 802407974539353270
+needs = "break-rock and beat:phantom-ganon"
+why = "the adult circle's rocks only appear once Phantom Ganon is beaten"
 part = "c"
 guess = true
 
@@ -224,11 +226,15 @@ guess = true
 
 [[check]]
 hash = 5675403228854574159
+needs = "break-rock and beat:phantom-ganon"
+why = "the adult circle's rocks only appear once Phantom Ganon is beaten"
 part = "c"
 guess = true
 
 [[check]]
 hash = 5853846732169153879
+needs = "break-rock and beat:phantom-ganon"
+why = "the adult circle's rocks only appear once Phantom Ganon is beaten"
 part = "c"
 guess = true
 
@@ -393,6 +399,8 @@ guess = true
 
 [[check]]
 hash = 8931631613049749371
+needs = "break-rock and beat:phantom-ganon"
+why = "the adult circle's rocks only appear once Phantom Ganon is beaten"
 part = "c"
 guess = true
 
@@ -436,6 +444,8 @@ guess = true
 
 [[check]]
 hash = 10656348214587939196
+needs = "break-rock and beat:phantom-ganon"
+why = "the adult circle's rocks only appear once Phantom Ganon is beaten"
 part = "c"
 guess = true
 
@@ -535,6 +545,8 @@ guess = true
 
 [[check]]
 hash = 13164882936498639212
+needs = "break-rock and beat:phantom-ganon"
+why = "the adult circle's rocks only appear once Phantom Ganon is beaten"
 part = "c"
 guess = true
 
@@ -629,6 +641,8 @@ guess = true
 
 [[check]]
 hash = 15388836867476865988
+needs = "break-rock and beat:phantom-ganon"
+why = "the adult circle's rocks only appear once Phantom Ganon is beaten"
 part = "c"
 guess = true
 
@@ -929,5 +943,7 @@ guess = true
 
 [[check]]
 hash = 2657789777104100407
+needs = "break-rock and beat:phantom-ganon"
+why = "the adult circle's rocks only appear once Phantom Ganon is beaten"
 part = "ad"
 guess = true
