@@ -16,7 +16,7 @@
 # A library's test asks what its own code returns and takes under a second,
 # and what only the whole can show is in one suite that makes each thing
 # once (crates/zootr-cli/tests/suite), so there is nothing to pick: a merge
-# runs them all. The sweep names a library's test that takes longer.
+# runs them all. The sweep goes red on a library's test that takes longer.
 #
 # A red run stops early: once a pass goes red, the passes after it are
 # skipped, and once the other shard's job has failed, this one stops too,
@@ -243,7 +243,7 @@ over() {
   awk -F '\t' -v line="$slow_line" '$3 > line' "$1" | grep -vP "$slow"
 }
 
-# Names `picked`'s tests that take too long by themselves. A pass's time
+# Fails `picked`'s tests that take too long by themselves. A pass's time
 # for a test holds what the tests beside it took from it, and what it was
 # the first to make for them all. So where one looks slow they run again,
 # one at a time, three times over, each in another order, and a test's
@@ -264,10 +264,14 @@ alone() {
   [ -n "$slow_ones" ] || return 0
   echo "over $slow_line s, which a library's test may not be: a smaller input, or the suite"
   echo "$slow_ones"
+  mapfile -t -O "${#failing[@]}" failing < <(cut -f 2 <<< "$slow_ones")
+  too_slow=1
 }
 
-# Where the sweep keeps its times.
+# Where the sweep keeps its times, and whether a library's test took too
+# long. That turns the run red at its end, so it still says all it found.
 timing=
+too_slow=
 [ "$mode" != sweep ] || timing=$(mktemp)
 for library in "${libraries[@]}"; do
   suite "$library"
@@ -295,4 +299,5 @@ if [ -n "$timing" ]; then
   # A run that stopped early leaves the last sweep's times.
   if [ -z "$stop" ]; then mv "$timing" "$times"; else rm -f "$timing"; fi
 fi
+[ -z "$too_slow" ] || red=1
 finish

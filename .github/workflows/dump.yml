@@ -233,7 +233,7 @@ jobs:
         run: .github/scripts/dump-suite.sh ${MODE:+"$MODE"} "$SHARD"
 
   # The sweep, alone in its run: every test, each timed, so a library's test
-  # that grew past a second shows, and derive's ignored ones. The nightly
+  # that grew past a second turns it red, and derive's ignored ones. The nightly
   # release starts it and publishes only when it passes. A night with
   # nothing new starts none: main's tree didn't change.
   # In the same two shards as the suite.
