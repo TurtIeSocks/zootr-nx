@@ -227,8 +227,6 @@ pub fn set_exit_zone(dir: &Path, leaf: &str, hash: u32, zone_: Key) -> Result<Ve
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Area;
-
     use super::super::tests::{deku, relinked};
     use super::super::{LinkEdit, NewLink, Rule, set_check};
     use super::*;
@@ -341,46 +339,37 @@ mod tests {
     #[test]
     fn a_deleted_zones_things_go_back_to_the_room() {
         needs_names!();
-        let dir = deku_scratch("draw-zone-things", &[Area::WaterTemple, Area::IceCavern]);
+        let dir = deku_scratch("draw-zone-things", &[]);
+        let place = dir.join("areas/deku-tree/place.toml");
+        let text = std::fs::read_to_string(&place).unwrap();
+        let water = "[water]\nlevels = [\"low\", \"high\"]\nstart = \"high\"\n";
+        std::fs::write(&place, format!("{text}\n{water}")).unwrap();
         let (files, book) = load(&dir).unwrap();
-        // The data's one drawn bean stands in a zone already.
+        let lobby = deku(&book, 0);
         let mut edits = Edits::default();
-        let bean = ["soil = 1", "needs = \"always\"", "why = \"Fake bean\""];
-        edits.add(
-            &deku(&book, 0),
-            "flags",
-            "[[bean]]",
-            bean.map(String::from).into(),
-        );
-        edits.write(&dir, files).unwrap();
-        let book = Book::load_from(&dir).unwrap();
-        type Things = fn(&Room) -> Vec<(&Origin, &'static str)>;
-        let kinds: [Things; 3] = [
-            |r| {
-                let own = r.file.bean.iter().filter(|e| e.part.is_none());
-                own.map(|e| (&e.origin, "[[bean]]")).collect()
-            },
-            |r| {
-                let own = r.file.rupee.iter().filter(|e| e.part.is_none());
-                own.map(|e| (&e.origin, "[[rupee]]")).collect()
-            },
-            |r| {
-                let own = r.file.level.iter().filter(|e| e.part.is_none());
-                own.map(|e| (&e.origin, "[[level]]")).collect()
-            },
-        ];
-        for things in kinds {
-            let room = (book.rooms.iter())
-                .find(|r| r.drawn && !things(r).is_empty())
-                .expect("a moved room with one of the kind");
-            comes_and_goes(&dir, &room.leaf, |edits, room, part| {
-                for (o, table) in things(room) {
-                    edits.change(o, table, vec![("part", part.clone())], vec![]);
-                }
-            });
+        for (table, lines) in [
+            ("[[bean]]", "soil = 1"),
+            ("[[rupee]]", "rupee = 2\npuzzle = \"fake-puzzle\""),
+            ("[[level]]", "level = \"low\"\nmarker = 3"),
+        ] {
+            let rule = ["needs = \"always\"", "why = \"Fake\""];
+            let lines = lines.lines().chain(rule).map(String::from).collect();
+            edits.add(&lobby, "flags", table, lines);
         }
-        comes_and_goes(&dir, &deku(&book, 0), |edits, room, part| {
-            let c = (room.file.check.iter())
+        edits.write(&dir, files).unwrap();
+        comes_and_goes(&dir, &lobby, |edits, room, part| {
+            let file = &room.file;
+            let (beans, rupees, levels) = (&file.bean, &file.rupee, &file.level);
+            let things = (beans.iter().map(|e| (&e.origin, "[[bean]]")))
+                .chain(rupees.iter().map(|e| (&e.origin, "[[rupee]]")))
+                .chain(levels.iter().map(|e| (&e.origin, "[[level]]")));
+            let mut moved = 0;
+            for (o, table) in things {
+                edits.change(o, table, vec![("part", part.clone())], vec![]);
+                moved += 1;
+            }
+            assert_eq!(moved, 3);
+            let c = (file.check.iter())
                 .find(|c| c.part.is_none() && !c.own())
                 .unwrap();
             let lines = vec![format!("hash = {}", c.hash), format!("part = {part}")];

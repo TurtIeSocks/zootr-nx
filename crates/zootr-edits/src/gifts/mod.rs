@@ -664,19 +664,18 @@ pub(crate) mod tests {
         by_flow
     }
 
-    /// `flow` as `give_all` writes it with each gift dealt its item.
-    fn dealt_flow(romfs: &Romfs, deal: &[(&Gift, ItemName)]) -> String {
+    /// Every flow `give_all` writes with each gift dealt its item.
+    fn dealt(romfs: &Romfs, deal: &[(&Gift, ItemName)]) -> Rewrites {
         let drops = (deal.iter())
             .map(|(g, item)| (g.hash(), Dropped::from(item)))
             .collect();
-        let rewrites = given_all(
+        given_all(
             romfs,
             Default::default(),
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&Default::default()),
-        );
-        flows::render(&written(&rewrites, deal[0].0.flow))
+        )
     }
 
     #[test]
@@ -684,31 +683,33 @@ pub(crate) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        // Made-up items clash with nothing, so they mark where each gift's
+        // grant belongs.
+        let fake = |i: usize| ItemName::of(&format!("Item_Fake{i:02}"));
+        let lines = crate::progressive::Lines::default();
+        // Each gift a flow-mate's item, where that's another item. An item
+        // that asks the pouch (Bombchus waiting on the bomb bag) gets a chain
+        // in front of its grant, which a made-up item never does, so it can't
+        // mark where the grant belongs.
+        let held: Vec<(usize, &Gift, &ItemName)> = (shared().iter())
+            .flat_map(|gifts| {
+                let next = gifts.iter().cycle().skip(1).map(|g| g.item);
+                (gifts.iter().copied().zip(next).enumerate()).map(|(i, (g, next))| (i, g, next))
+            })
+            .filter(|&(_, g, next)| next != g.item && !levels::asks(next, lines))
+            .collect();
+        let marked: Vec<_> = held.iter().map(|&(i, g, _)| (g, fake(i))).collect();
+        let traded: Vec<_> = held.iter().map(|&(_, g, next)| (g, *next)).collect();
+        let (marked, traded) = (dealt(&romfs, &marked), dealt(&romfs, &traded));
         let mut wrong = Vec::new();
-        for gifts in shared() {
-            // Each gift a flow-mate's item, where that's another item. An
-            // item that asks the pouch (Bombchus waiting on the bomb bag)
-            // gets a chain in front of its grant, which a made-up item
-            // never does, so it can't mark where the grant belongs.
-            let next = |i: usize| gifts[(i + 1) % gifts.len()].item;
-            let lines = crate::progressive::Lines::default();
-            let held: Vec<(usize, &Gift)> = (gifts.iter().copied().enumerate())
-                .filter(|&(i, g)| next(i) != g.item && !levels::asks(next(i), lines))
-                .collect();
-            if held.is_empty() {
-                continue;
+        for mates in held.chunk_by(|a, b| a.1.flow == b.1.flow) {
+            let flow = mates[0].1.flow;
+            let mut want = flows::render(&written(&marked, flow));
+            for &(i, _, next) in mates {
+                want = want.replace(fake(i).get(), next);
             }
-            // Made-up items clash with nothing, so they mark where each
-            // gift's grant belongs.
-            let fake = |i: usize| ItemName::of(&format!("Item_Fake{i:02}"));
-            let marked: Vec<_> = held.iter().map(|&(i, g)| (g, fake(i))).collect();
-            let traded: Vec<_> = held.iter().map(|&(i, g)| (g, *next(i))).collect();
-            let mut want = dealt_flow(&romfs, &marked);
-            for &(i, _) in &held {
-                want = want.replace(fake(i).get(), next(i));
-            }
-            if dealt_flow(&romfs, &traded) != want {
-                wrong.push(gifts[0].flow.to_string());
+            if flows::render(&written(&traded, flow)) != want {
+                wrong.push(flow.to_string());
             }
         }
         assert!(
@@ -727,7 +728,8 @@ pub(crate) mod tests {
         assert!(race.dealt(&on(&[Setting::RunningRace])));
         assert!(!race.dealt(&on(&[Setting::NpcGifts])));
         let before = flows::render(&flows::load(&romfs, race.flow).unwrap().unwrap());
-        let after = dealt_flow(&romfs, &[(race, ItemName::of("Item_Fake00"))]);
+        let after = dealt(&romfs, &[(race, ItemName::of("Item_Fake00"))]);
+        let after = flows::render(&written(&after, race.flow));
         let changed = changed(&before, &after);
         let actor = |item: &ItemName| format!("\"{item}\"");
         assert_eq!(changed.len(), 1, "{changed:?}");

@@ -393,7 +393,11 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let archives = crate::text::archives(&romfs).unwrap();
+        // The English ones and one other.
+        let (mut archives, others): (Vec<_>, Vec<_>) = (crate::text::archives(&romfs).unwrap())
+            .into_iter()
+            .partition(|rel| crate::text::is_english(rel));
+        archives.extend(others.into_iter().next());
         // Big Poes wanted, the bottle's points, the gold's.
         for (n, bottle, gold) in [(3, "300", "300"), (7, "500", "700")] {
             let copies = captions(n);

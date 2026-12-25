@@ -101,7 +101,7 @@ mod tests {
     use crate::rng::Rng;
     use ounce_formats::Byml;
     use ounce_formats::vec3::dist;
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, HashMap};
 
     /// A roll of the grottos, and the Bools its seed has.
     fn rolled(
@@ -203,44 +203,46 @@ mod tests {
             if !grottos::place(&file, &mut doc.root, &table, &entrances, &flags).unwrap() {
                 continue;
             }
-            let all = actors(&doc.root).unwrap();
-            let anchors = |name: &str| {
-                (all.iter())
-                    .filter(|a| str_field(a, GYAML) == Some(actor::DESTINATION_ANCHOR.get()))
-                    .filter(|a| str_field(a, "Name") == Some(name))
-                    .map(|a| vec3(a, TRANSLATE).unwrap())
-                    .collect::<Vec<_>>()
-            };
+            // The map's anchors by name: where each stands, and its hash.
+            let mut anchors: HashMap<&str, Vec<([f32; 3], u64)>> = HashMap::new();
+            // What links to each hash.
+            let mut from: HashMap<u64, Vec<&Byml>> = HashMap::new();
+            for a in actors(&doc.root).unwrap() {
+                if str_field(a, GYAML) == Some(actor::DESTINATION_ANCHOR.get())
+                    && let (Some(name), Some(at)) = (str_field(a, "Name"), vec3(a, TRANSLATE))
+                {
+                    let hash = hash_of(a).unwrap();
+                    anchors.entry(name).or_default().push((at, hash));
+                }
+                for to in crate::checks::linked(a) {
+                    from.entry(to).or_default().push(a);
+                }
+            }
             let mine: Vec<_> = (marks.iter())
-                .flat_map(|m| anchors(m).into_iter().map(move |at| (m, at)))
+                .flat_map(|m| {
+                    anchors
+                        .get(m.as_str())
+                        .into_iter()
+                        .flatten()
+                        .map(move |a| (m, a))
+                })
                 .collect();
-            let linked = |a: &Byml, hash: u64| crate::checks::linked(a).any(|h| h == hash);
-            for (n, (mark, at)) in mine.iter().enumerate() {
-                // Linked from the one event actor that lands Link there.
-                let named = |name: &str| {
-                    (all.iter())
-                        .filter(|a| str_field(a, "Name") == Some(name))
-                        .filter(|a| dist(vec3(a, TRANSLATE).unwrap(), *at) < 0.01)
-                        .find_map(hash_of)
-                        .unwrap()
-                };
-                let landing = match mark.contains("_In_") {
-                    true => named(field::HIDING_HOLE_HOLE_ENTRANCE.get()),
-                    false => named(field::HIDING_HOLE_HOLE_EXIT.get()),
-                };
-                let from: Vec<_> = (all.iter()).filter(|a| linked(a, named(mark))).collect();
-                assert_eq!(from.len(), 1, "{mark} in {file}");
-                assert!(linked(from[0], landing), "{mark} in {file}");
+            for (n, (mark, (at, hash))) in mine.iter().enumerate() {
+                // Where Link lands, in the same spot, linked from the one
+                // event actor that lands him there.
                 let lands = match mark.contains("_In_") {
                     true => field::HIDING_HOLE_HOLE_ENTRANCE,
                     false => field::HIDING_HOLE_HOLE_EXIT,
                 };
-                assert!(
-                    anchors(lands.get()).iter().any(|l| dist(*l, *at) < 0.01),
-                    "{mark} in {file}"
-                );
+                let landing = (anchors[lands.get()].iter()).find(|(l, _)| dist(*l, *at) < 0.01);
+                let (_, landing) = landing.unwrap_or_else(|| panic!("{mark} in {file}"));
+                let [event] = from[hash][..] else {
+                    panic!("{mark} in {file}: {} links", from[hash].len());
+                };
+                let mut links = crate::checks::linked(event);
+                assert!(links.any(|to| to == *landing), "{mark} in {file}");
                 // No other mark is near enough to answer for it.
-                for (other, there) in &mine[n + 1..] {
+                for (other, (there, _)) in &mine[n + 1..] {
                     assert!(dist(*at, *there) > 2.0 * REACH, "{mark} by {other}");
                 }
                 *stood.entry(mark.to_string()).or_default() += 1;
