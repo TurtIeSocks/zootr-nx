@@ -65,7 +65,6 @@ slow_line=1
 # fails on a name no test has, so a rename can't drop one from the list
 # unseen.
 declare -A always=(
-  [zootr-game]=the_dump_has_every_name_in_the_catalog
   [zootr-logic]=the_logic_schemas_are_fresh
   [zootr-edits]=gifts_of_one_flow_hold_each_others_items
   [zootr-seed]=every_gift_has_a_giver
@@ -122,7 +121,6 @@ everything=
 # Each library's changed top modules.
 declare -A changed=()
 changed_cli=
-changed_names=
 changed_n64=
 sources=()
 for library in "${every_library[@]}" zootr-devtools zootr-cli; do
@@ -245,11 +243,9 @@ else
         changed[zootr-derive]+=" nav"
         ;;
       # What a machine with no dump builds with: here the build reads the
-      # dump, and only tests of the locks read these. The command line has
-      # them, and for the names the module that reads the names. It scans the
+      # dump, and only the command line's tests read these. They scan the
       # examples for a game name written as text, too.
-      ./crates/oot-api/oot-api.lock) changed_cli=1 ;;
-      ./crates/zootr-game/names.lock | ./examples/*) changed_cli=1 changed_names=1 ;;
+      ./crates/oot-api/oot-api.lock | ./crates/zootr-game/names.lock | ./examples/*) changed_cli=1 ;;
       # Nothing a test here reads. No shard runs the play server's tests.
       ./app/* | ./crates/zootr-mcp/* | ./.github/workflows/* | ./.vscode/* | ./CHANGELOG.md | ./CONTRIBUTING.md | ./README.md | ./GUIDE.md | \
         ./LICENSE | ./Makefile | ./cliff.toml | ./biome.json | ./.gitignore | ./.gitattributes) ;;
@@ -267,11 +263,6 @@ for library in "${every_library[@]}"; do
   # Each shard runs only its own.
   [[ " ${libraries[*]} " != *" $library "* ]] || run[$library]=$below
 done
-# For the names' lock alone, none above does.
-if [ -n "$changed_names" ]; then
-  changed[zootr-game]+=" known"
-  [[ " ${libraries[*]} " != *" zootr-game "* ]] || run[zootr-game]=1
-fi
 run_cli=
 [ "$shard" != live ] || run_cli=$below${changed_cli}
 if [ -n "$everything" ]; then

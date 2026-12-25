@@ -180,11 +180,11 @@ pub fn point(text: &str) -> Option<[f32; 3]> {
 #[cfg(test)]
 mod tests {
 
-    use crate::known::{actor, map};
+    use crate::known::{actor, area, map};
     use std::f32::consts::FRAC_PI_2;
 
     use super::*;
-    use crate::game::dev_dump;
+    use crate::game::dev_dump_maps;
 
     #[test]
     fn a_point_is_three_finite_numbers() {
@@ -293,7 +293,9 @@ mod tests {
     /// side its writing is on.
     #[test]
     fn a_warp_lands_on_the_side_an_actor_is_used_from() {
-        let Some(romfs) = dev_dump() else { return };
+        let Some((_dir, romfs)) = dev_dump_maps("warp-forest", &[area::KOKIRI_FOREST]) else {
+            return;
+        };
         let (forest, sign) = (map::KOKIRI_FOREST_CHILD, actor::OBJ_SIGN_BOARD_A_01);
         let all = crate::placed::placements_in(&romfs, forest).unwrap();
         let one = all.iter().find(|p| sign == p.name.as_str()).unwrap();
@@ -307,7 +309,9 @@ mod tests {
 
     #[test]
     fn a_warp_refuses_an_actor_the_map_doesnt_place() {
-        let Some(romfs) = dev_dump() else { return };
+        let Some((_dir, romfs)) = dev_dump_maps("warp-castle", &[area::HYRULE_CASTLE]) else {
+            return;
+        };
         let zelda = actor::NPC_HYLIA_ZELDA_CHILD;
         let found = placements(&romfs, zelda).unwrap();
         let pose = &placed(&found, map::HYRULE_CASTLE, zelda).unwrap().pose;

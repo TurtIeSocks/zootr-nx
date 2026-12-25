@@ -652,15 +652,9 @@ mod tests {
 
     #[test]
     fn a_name_with_no_entry_is_offered_the_nearest() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        // The names come with the survey of the maps and flows.
-        let gd = GameData::named(&romfs).unwrap();
-        let name = flag::PLAYER_STATUS_CURRENT_RUPEE.get();
-        let typo = &name[..name.len() - 1];
-        let said = gd.info(typo).unwrap_err().to_string();
-        let words = format!("has no entry named or hashed {typo}. Nearest: ");
-        assert!(said.contains(&words) && said.contains(name), "{said}");
+        let gd = GameData::default().with_bool("FakeGateOpen");
+        let said = gd.info("FakeGateOpe").unwrap_err().to_string();
+        let words = "has no entry named or hashed FakeGateOpe. Nearest: FakeGateOpen";
+        assert!(said.contains(words), "{said}");
     }
 }

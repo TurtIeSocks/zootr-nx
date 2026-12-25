@@ -329,11 +329,11 @@ mod tests {
     use super::*;
     use crate::known::item;
 
-    /// A pickup stand-in for `item`, and its pouch row.
-    fn pickup(tables: &mut Tables, item: &ItemName) -> BymlMap {
+    /// A pickup stand-in `name` for `item`, and its pouch row.
+    fn pickup(tables: &mut Tables, name: &str, item: &ItemName) -> BymlMap {
         let template = item::OBJ_SHIELD_DEKU.get();
-        tables.add("Fake_Rando_1", template, item, None).unwrap();
-        row(&tables.pouch, "Fake_Rando_1").unwrap()
+        tables.add(name, template, item, None).unwrap();
+        row(&tables.pouch, name).unwrap()
     }
 
     /// The actor `key`'s field in `row` names, as text.
@@ -342,53 +342,32 @@ mod tests {
     }
 
     #[test]
-    fn a_pickup_names_the_actor_its_equipment_wears() {
+    fn a_pickup_names_the_actor_link_wears() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let master = item::WEAPON_SWORD_MASTER;
-        let own = ounce_romfs::actor_ref(master);
         let mut tables = Tables::load(&romfs).unwrap();
-        // Vanilla never hands the Master Sword out as a pickup, so its own
-        // row names no actor for either age.
-        for key in WORN {
-            assert_eq!(worn(&row(&tables.pouch, master).unwrap(), key), None);
+        // Vanilla never hands these out as a pickup, so their own rows name no
+        // actor for either age. The ocarina sits on the KeyItem page rather
+        // than Equipment.
+        let bare = [
+            ("Fake_Rando_1", item::WEAPON_SWORD_MASTER),
+            ("Fake_Rando_2", item::OCARINA_TIME),
+        ];
+        for (name, item) in bare {
+            for key in WORN {
+                assert_eq!(worn(&row(&tables.pouch, item).unwrap(), key), None);
+            }
+            let own = ounce_romfs::actor_ref(item);
+            let stand_in = pickup(&mut tables, name, item);
+            for key in WORN {
+                assert_eq!(worn(&stand_in, key).as_deref(), Some(own.as_str()), "{key}");
+            }
         }
-        let stand_in = pickup(&mut tables, master);
-        for key in WORN {
-            assert_eq!(worn(&stand_in, key).as_deref(), Some(own.as_str()), "{key}");
-        }
-    }
-
-    #[test]
-    fn a_pickup_names_the_actor_an_instrument_wears() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let ocarina = item::OCARINA_TIME;
-        let own = ounce_romfs::actor_ref(ocarina);
-        let mut tables = Tables::load(&romfs).unwrap();
-        // Saria and the pedestal hand the ocarinas over and no holder ever
-        // finds one lying out, so their rows name no actor for either age,
-        // and they sit on the KeyItem page rather than Equipment.
-        for key in WORN {
-            assert_eq!(worn(&row(&tables.pouch, ocarina).unwrap(), key), None);
-        }
-        let stand_in = pickup(&mut tables, ocarina);
-        for key in WORN {
-            assert_eq!(worn(&stand_in, key).as_deref(), Some(own.as_str()), "{key}");
-        }
-    }
-
-    #[test]
-    fn a_pickup_leaves_a_row_that_names_its_own_alone() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
+        // A row that names its own is left alone.
         let shield = item::WEAPON_SHIELD_DEKU;
-        let mut tables = Tables::load(&romfs).unwrap();
         let item = row(&tables.pouch, shield).unwrap();
-        let stand_in = pickup(&mut tables, shield);
+        let stand_in = pickup(&mut tables, "Fake_Rando_3", shield);
         for key in WORN {
             assert_eq!(worn(&stand_in, key), worn(&item, key), "{key}");
         }

@@ -10,6 +10,7 @@ use std::{env, fs, io};
 use ounce_romfs::Romfs;
 
 use super::{Release, prepare};
+use crate::known::AreaName;
 use crate::progress::Run;
 
 /// Where tests find the dev dump.
@@ -57,6 +58,25 @@ pub fn dev_dump_of(release: Release) -> Option<Romfs> {
             Some(romfs)
         })
         .clone()
+}
+
+/// The dev dump with the maps of `areas` alone, in the scratch folder `tag`:
+/// what walks every map walks these.
+pub fn dev_dump_maps(tag: &str, areas: &[&AreaName]) -> Option<(scratch::Scratch, Romfs)> {
+    let dump = dev_dump()?;
+    let dir = scratch::dir(tag);
+    let maps = areas.iter().flat_map(|area| {
+        let maps = dump.files(&format!("Banc/{area}")).unwrap();
+        assert!(!maps.is_empty(), "no maps of {area}");
+        maps
+    });
+    for rel in maps.chain([ounce_formats::DICT_PACK.to_owned()]) {
+        let to = dir.join(&rel);
+        fs::create_dir_all(to.parent().unwrap()).unwrap();
+        fs::copy(dump.root().join(&rel), to).unwrap();
+    }
+    let romfs = Romfs::open(&*dir).unwrap();
+    Some((dir, romfs))
 }
 
 /// Whether this run holds the checks that only need to catch up after a

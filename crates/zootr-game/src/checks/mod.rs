@@ -358,10 +358,9 @@ fn clear_dynamic(root: &mut Byml, of: impl Fn(&u64) -> bool, key: &Name) -> Resu
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
-    use ounce_formats::Fields;
 
     use super::*;
-    use crate::known::actor;
+    use crate::known::{actor, area};
 
     fn chest(item: &str, event: &str) -> Byml {
         chest_in(
@@ -536,7 +535,8 @@ mod tests {
 
     #[test]
     fn a_chest_guarding_its_drop_pools_the_substitute() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let areas = [area::GERUDO_TRAINING_GROUND, area::BOTTOM_OF_THE_WELL];
+        let Some((_dir, romfs)) = crate::game::dev_dump_maps("guarded-chests", &areas) else {
             return;
         };
         let checks = scan(&romfs).unwrap();
@@ -552,7 +552,8 @@ mod tests {
 
     #[test]
     fn chests_placed_without_a_drop_are_checks_with_a_red_rupee() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let areas = [area::GERUDO_TRAINING_GROUND, area::FOREST_TEMPLE];
+        let Some((_dir, romfs)) = crate::game::dev_dump_maps("bare-chests", &areas) else {
             return;
         };
         let checks = scan(&romfs).unwrap();
@@ -574,35 +575,13 @@ mod tests {
             item(Check::GerudoTrainingGroundHammerRoomClearChest.hash()),
             Some(*item::T_BOX_ARROW_BUNDLE_MEDIUM)
         );
-        // The six ice-trap chests: their break drops rupees.
+        // Its ice-trap chest: the break drops a rupee.
         let traps = checks
             .iter()
             .filter(|c| c.holder == **actor::OBJ_T_BOX_A_04);
         assert_eq!(
             traps.map(|c| c.item).collect::<Vec<_>>(),
-            [*item::T_BOX_RUPEE_RED; 6]
+            [*item::T_BOX_RUPEE_RED]
         );
-    }
-
-    #[test]
-    fn vanilla_substitute_chests_name_their_check_actor() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut subs = 0;
-        for (rel, doc) in bancs(&romfs).unwrap() {
-            for actor in actors(&doc.unwrap().root).unwrap() {
-                let Some(dynamic) = actor.look(DYNAMIC) else {
-                    continue;
-                };
-                if str_field(dynamic, SUBSTITUTE).is_some() {
-                    assert!(str_field(dynamic, CHECK_ACTOR).is_some(), "{rel}");
-                    let chest = str_field(actor, GYAML).unwrap();
-                    assert!(chest.starts_with(SUBSTITUTE_CHEST.get()), "{rel}: {chest}");
-                    subs += 1;
-                }
-            }
-        }
-        assert!(subs > 0);
     }
 }

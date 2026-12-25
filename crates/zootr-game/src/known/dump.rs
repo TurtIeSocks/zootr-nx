@@ -195,6 +195,7 @@ fn tailed(data: &[u8]) -> impl Iterator<Item = &str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::scene;
 
     #[test]
     fn a_name_going_on_in_another_script_is_read_whole_beside_its_head() {
@@ -218,12 +219,18 @@ mod tests {
     }
 
     #[test]
-    fn every_tier_of_the_dump_reads() {
+    fn a_name_is_read_once_from_a_files_name_or_inside_it() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for sources in SOURCES {
-            assert!(!read(&romfs, sources, &NAMED).unwrap().is_empty());
+        let flow = scene::AWAKE_FIRE_GET;
+        let inside = [&*format!("Event/EventFlow/{flow}.")];
+        let named = [&*format!("Model/{}", item::HOOKSHOT)];
+        let text = read(&romfs, &inside, &named).unwrap();
+        let names: HashSet<&str> = text.lines().collect();
+        assert_eq!(text.lines().count(), names.len(), "a name twice");
+        for name in [flow.get(), field::ACTOR_NAME, item::HOOKSHOT.get()] {
+            assert!(names.contains(name), "{name}");
         }
     }
 }

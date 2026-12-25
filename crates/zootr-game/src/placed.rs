@@ -319,7 +319,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::game::dev_dump;
+    use crate::game::{dev_dump, dev_dump_maps};
     use crate::known::{area, flag, map};
 
     #[test]
@@ -388,7 +388,9 @@ mod tests {
 
     #[test]
     fn a_folders_actors_are_found_by_hash_in_each_map() {
-        let Some(romfs) = dev_dump() else { return };
+        let Some((_dir, romfs)) = dev_dump_maps("placed-castle", &[area::HYRULE_CASTLE]) else {
+            return;
+        };
         let zelda = actor::NPC_HYLIA_ZELDA_CHILD;
         let maps = poses_in(&romfs, area::HYRULE_CASTLE).unwrap();
         let poses = &maps[map::HYRULE_CASTLE];
@@ -407,7 +409,10 @@ mod tests {
 
     #[test]
     fn an_actor_is_found_by_its_placement_hash() {
-        let Some(romfs) = dev_dump() else { return };
+        let areas = [area::BOTTOM_OF_THE_WELL, area::HYRULE_CASTLE];
+        let Some((_dir, romfs)) = dev_dump_maps("placed-hash", &areas) else {
+            return;
+        };
         // The Bottom of the Well's Blue Rupee chest.
         let found = placements(&romfs, "631709185320708287").unwrap();
         assert_eq!(found.keys().collect::<Vec<_>>(), [map::BOTTOM_OF_THE_WELL]);
