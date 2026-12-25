@@ -14,6 +14,7 @@ use crate::colors::model::is_albedo;
 use crate::textures;
 
 mod import;
+mod scene;
 pub use import::{Imported, Map, import};
 
 pub use crate::paths::{model_file, model_path, texture_path};
