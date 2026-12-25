@@ -88,7 +88,7 @@ const WARP: u8 = 1;
 const REFUSE: u8 = 2;
 
 /// The starts' bytes: the prompts' shared beginning, the `doors`, then per
-/// entry its kind ([`MAP`], [`CHILD`], [`ADULT`]), the map's name and its
+/// entry its kind (`MAP`, `CHILD`, `ADULT`), the map's name and its
 /// rooms past the boss doorway (with the doorway's line, where it has any),
 /// its flags, then the arrival's map, spot, boot event and the rest of its
 /// prompt. A name is its length, its bytes and a 0, a list its length and

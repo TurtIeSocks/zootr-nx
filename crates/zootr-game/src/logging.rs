@@ -50,7 +50,7 @@ pub fn logs() -> Result<PathBuf> {
     Ok(crate::platform::config_file()?.with_file_name("logs"))
 }
 
-/// A new `<kind>-<time>.log` in `dir`, keeping the [`KEEP`] newest of its
+/// A new `<kind>-<time>.log` in `dir`, keeping the newest `KEEP` of its
 /// kind.
 pub fn open(dir: &Path, kind: &str) -> Result<(PathBuf, File)> {
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;

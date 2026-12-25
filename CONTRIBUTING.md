@@ -133,6 +133,7 @@ cargo clippy --all-targets -- -D warnings -D clippy::self_named_module_files
 make clippy-release
 cargo test --workspace --lib --bins --tests
 make example
+make doc-check
 ```
 
 For changes under `app/`, also:
@@ -153,12 +154,14 @@ pnpm typecheck && pnpm lint && pnpm test
   `zootr api lock --project examples/outside` and commit its lock.
 - `crates/oot-api/README.md` is the library's guide, on GitHub and in
   `cargo doc`. When what it shows changes, change it in the same PR.
+- `make doc-check` builds the library's docs and fails on a link to nothing, or
+  to something private.
 
 ## What CI runs
 
 | Job | Runner | Commands |
 |---|---|---|
-| Rust | Linux, macOS, Windows | fmt, clippy, tests, and `make example` on Linux |
+| Rust | Linux, macOS, Windows | fmt, clippy, tests, and on Linux `make example` and `make doc-check` |
 | App | Linux | `pnpm install --frozen-lockfile`, typecheck, lint, tests |
 
 macOS builds the live memory code for real. Linux and Windows build its

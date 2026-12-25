@@ -336,6 +336,16 @@ mod tests {
             let held = table.get(&check.hash());
             assert!(held.is_some_and(|h| !h.maps.is_empty()), "{check:?}: {run}");
         }
+        // Each check's docs link to them.
+        let names = oot_dump::known::Names::ours(&root, false).unwrap();
+        for held in table.values() {
+            let mut maps = held.maps.iter();
+            assert!(maps.all(|map| names.of("map", *map).is_some()), "{held:x?}");
+            let item = held
+                .item
+                .is_none_or(|item| names.of("item", item).is_some());
+            assert!(item, "names.toml needs a name for the item of {held:x?}");
+        }
         assert_eq!(
             table.len(),
             Check::ALL.len(),

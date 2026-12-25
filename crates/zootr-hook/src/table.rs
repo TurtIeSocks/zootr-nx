@@ -136,10 +136,10 @@ impl Header {
     }
 }
 
-/// The table at `TABLE`. Each line is a level count, [`KEYED`] or not,
+/// The table at `TABLE`. Each line is a level count, `KEYED` or not,
 /// then each level lowest first: the actor it drops, then the pouch name
 /// it's owned as, each a length byte and the name with a NUL. A pouch
-/// name the same as the drop is [`SAME`] alone, and so is a drop the same
+/// name the same as the drop is `SAME` alone, and so is a drop the same
 /// as the level's below.
 ///
 /// The credits follow: each the name's [`fnv`], then the [`Credit`] its
@@ -468,7 +468,7 @@ pub struct TableSpec<'a> {
     pub flags: u32,
     /// The lines, each lowest level first as (drop, pouch name).
     pub lines: &'a [&'a [(&'a str, &'a str)]],
-    /// The [`KEYED`] lines, the same way.
+    /// The `KEYED` lines, the same way.
     pub keyed: &'a [&'a [(&'a str, &'a str)]],
     /// What each item sets as it's found, by name.
     pub credits: &'a [(&'a str, Credit)],

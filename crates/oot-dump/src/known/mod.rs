@@ -119,6 +119,21 @@ impl Names {
         self.0.get(list)?.get(name)
     }
 
+    /// Our spelling of the name hashed `hash` in `list`.
+    pub fn of(&self, list: &str, hash: u64) -> Option<&str> {
+        let mut names = self.0.get(list)?.iter();
+        Some(names.find(|(_, known)| known.hash == hash)?.0)
+    }
+
+    /// The names in the workspace at `root` that every build has, spelled the
+    /// same with a dump and without: those our source uses, and those written by
+    /// hand. `dumped` as in [`Names::lock`].
+    pub fn ours(root: &Path, dumped: bool) -> Result<Self> {
+        let mut names = Self::lock(root, dumped)?;
+        names.extend(Self::by_hand(root)?);
+        Ok(names)
+    }
+
     /// Each name with its list and our spelling.
     pub fn iter(&self) -> impl Iterator<Item = (&'static str, &str, &Known)> {
         (self.0.iter()).flat_map(|(list, names)| names.iter().map(|(n, k)| (*list, &**n, k)))
@@ -155,7 +170,7 @@ impl Names {
     }
 
     /// The names in [`NAMES_LOCK`] of the workspace at `root`. A build with a
-    /// dump skips a line that can't be read ([`wrong`]).
+    /// dump skips a line that can't be read (`wrong`).
     pub fn lock(root: &Path, dumped: bool) -> Result<Self> {
         let text = std::fs::read_to_string(root.join(NAMES_LOCK)).context(NAMES_LOCK)?;
         let lock = Lock::read(&text, wrong(dumped));
@@ -215,6 +230,9 @@ impl Names {
                 if let Some(text) = text {
                     // Escaped, so nothing a dump has in a name can be code.
                     rust += &format!("#[doc = {:?}]\n", format!("`{text}`"));
+                    if searched(text) && text != name {
+                        rust += &format!("#[doc(alias = {text:?})]\n");
+                    }
                 }
                 rust += &format!("pub const {name}: &{kind} = &{kind}(n!({hash:#018x}));\n");
             }
@@ -222,6 +240,14 @@ impl Names {
         }
         rust
     }
+}
+
+/// Whether rustdoc's search can find a const by `text` too. It refuses the
+/// build for an alias with a quote or a line's end in it, or one that is the
+/// const's own name.
+fn searched(text: &str) -> bool {
+    text.chars()
+        .all(|c| c.is_ascii_alphanumeric() || "_.-".contains(c))
 }
 
 /// How a const spells the game's `name`: in capitals, with a `_` where its
@@ -267,8 +293,7 @@ fn made(Given { root, dump, lock }: &Given) -> Result<Made> {
         names = Dump::open(dump)?.known()?;
     }
     names.extend(Lock::theirs(lock.as_deref())?.names);
-    names.extend(Names::lock(root, dump.is_some())?);
-    names.extend(Names::by_hand(root)?);
+    names.extend(Names::ours(root, dump.is_some())?);
     let rust = names.rust();
     Ok(Made { rust, from })
 }
@@ -343,7 +368,16 @@ item FAKE_BOMB 0000000000000001
         let rust = names.rust();
         assert!(!rust.lines().any(|l| l.starts_with("pub static")), "{rust}");
         let doc = r#"#[doc = "`Fake\npub static X: u8 = 0;\"]`"]"#;
-        assert!(rust.contains(doc), "{rust}");
+        assert!(rust.contains(doc) && !rust.contains("alias"), "{rust}");
+    }
+
+    /// Rustdoc refuses an alias that is the const's own name.
+    #[test]
+    fn a_name_spelled_as_the_game_does_has_no_alias() {
+        let found = ["FAKE", "FakeHill"].map(str::to_owned).to_vec();
+        let rust = Names::spelled(BTreeMap::from([("map", found)])).rust();
+        assert_eq!(rust.matches("alias").count(), 1, "{rust}");
+        assert!(rust.contains("#[doc(alias = \"FakeHill\")]\npub const FAKE_HILL:"));
     }
 
     /// The names our source uses are the same consts on every machine: the
@@ -375,7 +409,7 @@ item FAKE_BOMB 0000000000000001
         // Hovering one shows the game's own name.
         let theirs = format!("{:016x}", hash("Obj_FakeShield"));
         let shield = line("item", "OBJ_FAKE_SHIELD", &theirs);
-        let doc = "#[doc = \"`Obj_FakeShield`\"]";
+        let doc = "#[doc = \"`Obj_FakeShield`\"]\n#[doc(alias = \"Obj_FakeShield\")]";
         assert!(with.rust.contains(&format!("{doc}\n{shield}")));
         assert!(!without.rust.contains("Obj_FakeShield"));
 

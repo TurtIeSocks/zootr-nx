@@ -25,7 +25,7 @@ const GROWN: [(&str, i32, i32); 2] = [
     ("Destruction", 10 * 1024, (BREAKABLES_MB as i32 + 1) * 1024),
 ];
 
-/// Give each of [`GROWN`] its size.
+/// Give each heap we need bigger its size.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let table = &table(romfs)?;
     let mut doc = BymlDoc::parse(&builder.read(table)?).context("the heap sizes")?;

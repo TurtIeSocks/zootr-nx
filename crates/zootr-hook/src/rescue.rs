@@ -77,8 +77,8 @@ pub enum Act {
     Wait,
     /// The pending change arrived: it's the last good arrival.
     Promote,
-    /// The reservation outlived the load by [`STUCK_MS`] and
-    /// [`STUCK_FRAMES`].
+    /// The reservation outlived the load by `STUCK_MS` and
+    /// `STUCK_FRAMES`.
     Rescue,
 }
 

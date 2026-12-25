@@ -50,7 +50,7 @@ pub const CHEST: &str = "Obj_TBox_";
 /// Training Ground's lobby and hammer room (2026-11-25). Three such chests.
 const BARE_CHEST_DROP: &ItemName = item::T_BOX_RUPEE_RED;
 /// The ice-trap chest: it breathes ice on Link and breaks, never opening.
-/// Placed with no `DROP_ACTOR`. Dealt, it becomes a [`PLAIN_CHEST`].
+/// Placed with no `DROP_ACTOR`. Dealt, it becomes a plain chest.
 pub const TRAP_CHEST: &ActorName = actor::OBJ_T_BOX_A_04;
 
 /// A placed actor that hands out an item, or a gift.

@@ -15,7 +15,7 @@ use crate::known::{ItemName, field};
 /// which lists sort by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Category {
-    /// One [`CATEGORIES`] doesn't name.
+    /// One we have no name for.
     Unknown,
     Ammo,
     Boots,

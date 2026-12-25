@@ -1,6 +1,6 @@
 //! Every entry of the game's saved data (GameData) our code reads or writes
-//! by its id, once, with its type. [`saved!`] holds the game's own, by their
-//! ids: the murmur3 of names the hook can't hash. [`ours!`] holds what a seed
+//! by its id, once, with its type. `saved!` holds the game's own, by their
+//! ids: the murmur3 of names the hook can't hash. `ours!` holds what a seed
 //! adds, by the names we gave them.
 
 use core::fmt;
