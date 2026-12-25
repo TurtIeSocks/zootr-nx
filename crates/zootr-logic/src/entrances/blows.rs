@@ -49,7 +49,10 @@ impl Kind {
 /// Writes each kind of way's module.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let set = logic(module::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
-    let (graph, parts) = (romfs.read(&set)?, romfs.read(&logic(module::BIG_POE_SET))?);
+    let (graph, parts) = (
+        romfs.read(&set)?,
+        romfs.read(&logic(module::ENEMY_POE_BIG_SET_15D3))?,
+    );
     for kind in [Kind::In, Kind::Door, Kind::Open] {
         let path = format!("Logic/{}.logic.module.ainb", kind.module());
         builder.add(&path, &walked(kind, &graph, &parts)?, &set)?;
@@ -138,7 +141,7 @@ pub(super) mod tests {
         let romfs = crate::game::dev_dump()?;
         let read = |name| romfs.read(&logic(name)).unwrap();
         let set = read(module::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
-        let made = make(&set, &read(module::BIG_POE_SET));
+        let made = make(&set, &read(module::ENEMY_POE_BIG_SET_15D3));
         let of = |bytes: &[u8]| -> Vec<String> {
             let g = Graph::parse(bytes).unwrap();
             let name = |n: usize| format!("{}#{n}", g.nodes[n].name);

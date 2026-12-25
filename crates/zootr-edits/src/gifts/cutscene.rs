@@ -133,7 +133,7 @@ mod tests {
             back,
             Some((
                 flow::DOOR_OF_TIME.to_string(),
-                entry::MELODY_GET_TIME_AFTER.to_string()
+                entry::DEMO_MELODY_GET_TIME_AFTER.to_string()
             ))
         );
         // The song's own gift renames the copied grant.
@@ -172,7 +172,7 @@ mod tests {
                 &format!(
                     "call {}::{}()",
                     flow::DOOR_OF_TIME,
-                    entry::MELODY_GET_TIME_AFTER
+                    entry::DEMO_MELODY_GET_TIME_AFTER
                 ),
             ]
         );
@@ -185,14 +185,14 @@ mod tests {
         };
         let mut flow = flows::load(&romfs, flow::DOOR_OF_TIME).unwrap().unwrap();
         let first = |f: &Flowchart| {
-            let at = f.start(entry::MELODY_GET_TIME_AFTER).unwrap();
+            let at = f.start(entry::DEMO_MELODY_GET_TIME_AFTER).unwrap();
             let lines = flows::render(f);
             let line = lines.lines().find(|l| l.starts_with(&format!("#{at} ")));
             line.unwrap().to_owned()
         };
         let warps = |line: String| WARPS.iter().any(|w| line.contains(w.get()));
         assert!(warps(first(&flow)));
-        stay(&mut flow, entry::MELODY_GET_TIME_AFTER).unwrap();
+        stay(&mut flow, entry::DEMO_MELODY_GET_TIME_AFTER).unwrap();
         let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
         assert!(!warps(first(&flow)), "{}", first(&flow));
     }

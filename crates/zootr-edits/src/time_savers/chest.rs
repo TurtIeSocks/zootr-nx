@@ -47,7 +47,7 @@ fn dynamic<'a>(chest: &'a Byml, key: &str) -> Option<&'a str> {
 /// chest of its own kind it links to, which holds the key.
 fn hits(actors: &[Byml]) -> Result<Vec<String>> {
     let placed = |h: u64| actors.iter().find(|a| hash_of(a) == Some(h));
-    let miss = flow::MINIGAME_CHOICE_TREASURE_OPEN_MISS_TREASURE_BOX.get();
+    let miss = flow::MINI_GAME_CHOICE_TREASURE_OPEN_MISS_TREASURE_BOX.get();
     let key = item::OBJ_MINI_GAME_SMALL_KEY.get();
     let mut out = Vec::new();
     for hash in MISSES.map(|p| p.hash()) {
@@ -108,8 +108,8 @@ mod tests {
             .collect();
         assert_eq!(chests.len(), 2 * MISSES.len());
         let (hit, last) = (
-            flow::MINIGAME_CHOICE_TREASURE_OPEN_HIT_TREASURE_BOX.get(),
-            flow::MINIGAME_CHOICE_TREASURE_OPEN_LAST_HIT_TREASURE_BOX.get(),
+            flow::MINI_GAME_CHOICE_TREASURE_OPEN_HIT_TREASURE_BOX.get(),
+            flow::MINI_GAME_CHOICE_TREASURE_OPEN_LAST_HIT_TREASURE_BOX.get(),
         );
         let key = item::OBJ_MINI_GAME_SMALL_KEY.get();
         for chest in &chests {

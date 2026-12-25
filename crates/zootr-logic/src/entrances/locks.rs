@@ -49,7 +49,7 @@ const LOCKS: [(&ModuleName, &Name); 6] = [
         field::CLOSE_SHUTTER,
     ),
     (
-        module::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595,
+        module::SHADOW_TEMPLE_LEVEL_ROOM_B3_FB4_F_O_PREFAB_F595,
         field::LOCK_PLUS_Z,
     ),
     (
@@ -75,7 +75,7 @@ const CHAINS: [(Dungeon, &ModuleName); 5] = [
     ),
     (
         Dungeon::ShadowTemple,
-        module::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595,
+        module::SHADOW_TEMPLE_LEVEL_ROOM_B3_FB4_F_O_PREFAB_F595,
     ),
     (
         Dungeon::SpiritTemple,
@@ -97,7 +97,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         module::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6,
         &told_of_no_chain,
     )?;
-    let parts = romfs.read(&logic(module::BIG_POE_SET))?;
+    let parts = romfs.read(&logic(module::ENEMY_POE_BIG_SET_15D3))?;
     for (_, graph) in CHAINS {
         edit(graph, &|g| unchained(g, &parts))?;
     }
@@ -308,7 +308,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let parts = romfs.read(&logic(module::BIG_POE_SET)).unwrap();
+        let parts = romfs.read(&logic(module::ENEMY_POE_BIG_SET_15D3)).unwrap();
         let latch = field::OPERATE_OR_FIX_INPUT_TRUE_WITH_RESET_MODULE.get();
         let (delete, multi) = (field::DELETE_CHAIN.get(), field::BOOL_MULTI.get());
         for (d, graph) in CHAINS {

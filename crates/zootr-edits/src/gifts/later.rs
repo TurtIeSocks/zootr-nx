@@ -465,7 +465,7 @@ mod tests {
         let vanilla = flows::load(&romfs, flow::DOOR_OF_TIME).unwrap().unwrap();
         let banc = run(
             &vanilla,
-            entry::MELODY_GET_ZELDA_AFTER_NPC_HYLIA_IMPA_CHILD_TALK,
+            entry::DEMO_MELODY_GET_ZELDA_AFTER_NPC_HYLIA_IMPA_CHILD_TALK,
         )
         .into_iter()
         .find(|l| l.contains(entry::EVENT_RESERVE_BANC_CHANGE.get()))

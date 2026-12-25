@@ -16,6 +16,7 @@ workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
 nup-format = { workspace = true, features = ["fixture"] }
+ounce-formats = { workspace = true, features = ["fixture"] }
 roead.workspace = true
 scratch.workspace = true
 zstd.workspace = true

@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 
 use crate::{Quest, Quests, Step};
 
-const HEAD: &str = "# Written by `zootr api lock`. Never edit by hand.";
+pub(crate) const HEAD: &str = "# Written by `zootr api lock`. Never edit by hand.";
 
 /// What the lock holds. As text ([`fmt::Display`]) it's a line per quest,
 /// sorted.

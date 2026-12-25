@@ -33,12 +33,12 @@ pub const FOUNTAINS: [&FlowName; 6] = [
 
 /// Each fountain's fairy.
 const FAIRIES: [&ActorName; 6] = [
-    actor::NPC_GREAT_FAIRY_001,
-    actor::NPC_GREAT_FAIRY_002,
-    actor::NPC_GREAT_FAIRY_003,
-    actor::NPC_GREAT_FAIRY_004,
-    actor::NPC_GREAT_FAIRY_005,
-    actor::NPC_GREAT_FAIRY_006,
+    actor::DEMO_NPC_GREAT_FAIRY_001,
+    actor::DEMO_NPC_GREAT_FAIRY_002,
+    actor::DEMO_NPC_GREAT_FAIRY_003,
+    actor::DEMO_NPC_GREAT_FAIRY_004,
+    actor::DEMO_NPC_GREAT_FAIRY_005,
+    actor::DEMO_NPC_GREAT_FAIRY_006,
 ];
 
 /// Actors that only stage the scene: whatever they do goes.
@@ -47,7 +47,7 @@ const STAGING: [&ActorName; 7] = [
     actor::POST_PROCESSING_ACTOR,
     actor::DEVELOP_EVENT_SYSTEM_ACTOR,
     actor::EVENT_WORLD_MANAGER_CONTROLLER,
-    actor::LOCATOR,
+    actor::DEMO_LOCATOR,
     actor::NPC_NAVI,
     actor::PLAYER_EVENT,
 ];

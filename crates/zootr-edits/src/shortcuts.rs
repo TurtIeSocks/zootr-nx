@@ -37,9 +37,9 @@ const FLAGS: [&FlagName; 22] = [
     // The truth spinner turned, and the pillar by the boss door, fallen.
     flag::SHADOW_TEMPLE_LEVEL_ROOM_01_CLEAR_A,
     flag::SHADOW_TEMPLE_ROOM_01_GIMMICK_CLEAR,
-    flag::SHADOW_TEMPLE_ROOM_B3FB4FJ_TOWER_BREAK_GROUP01,
-    flag::SHADOW_TEMPLE_ROOM_B3FB4FJ_TOWER_BREAK_GROUP02,
-    flag::SHADOW_TEMPLE_ROOM_B3FB4FJ_IS_TOWER_BREAK,
+    flag::SHADOW_TEMPLE_ROOM_B3_FB4_FJ_TOWER_BREAK_GROUP01,
+    flag::SHADOW_TEMPLE_ROOM_B3_FB4_FJ_TOWER_BREAK_GROUP02,
+    flag::SHADOW_TEMPLE_ROOM_B3_FB4_FJ_IS_TOWER_BREAK,
     flag::SHADOW_TEMPLE_LEVEL_ROOM_17_STATUE_BROKEN,
     // The statue's face broken, the platform before it down, and the way to
     // it from the lobby: its silver blocks pushed and its door unlocked.

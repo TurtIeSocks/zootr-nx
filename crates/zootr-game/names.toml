@@ -1,0 +1,34 @@
+# Names of the game's that a build doesn't find in the dump by itself, each by
+# our spelling and its hash. Only what `zootr api lock` can't find goes here:
+# it writes every other name our source uses in `names.lock`.
+
+[entry]
+# Only our own flows ask it.
+EVENT_QUERY_GOSSIP_STONE_CHECK_INSTANCE_NAME = "abcac46650dd56d7"
+
+[map]
+# The map's own files spell it another way than its settings do.
+GRUMBLING_GANON_CASTLE = "a0cf3d64a88c3587"
+
+[flag]
+# In the dump only in parts, a struct and its member.
+HAVE_PLAYED_EVENT_GANON_CASTLE_ADULT_FIELD_RAINBOW = "91883785e564ed80"
+PLAYER_STATUS_MAX_LIFE = "eabbc60ba141c128"
+# In files the build doesn't read.
+ACTION_GUIDE_IS_END = "94be8727688609d7"
+GREAT_FAIRY_PRICE1 = "ccf28e1119c786e4"
+GREAT_FAIRY_PRICE2 = "ccf2911119c78bfd"
+GREAT_FAIRY_PRICE3 = "ccf2901119c78a4a"
+GREAT_FAIRY_PRICE4 = "ccf28b1119c781cb"
+GREAT_FAIRY_PRICE5 = "ccf28a1119c78018"
+GREAT_FAIRY_PRICE6 = "ccf28d1119c78531"
+IS_CHAIN_LOCK_DOOR_OPEN = "50ae2aaa87d49f81"
+IS_NPC_SCRUB_BUSINESS = "f3e4e2a798d3bc12"
+IS_PLANTED_MAGIC_BEAN_SMALL_FARM = "bc0fe93bb4b37048"
+MARKET_CHILD_TIME_TEMPLE_DOOR_OCARINA_REACTS = "866f8ab2ff660083"
+SEQUENCE_CURRENT_BANC = "856d2c203bae93c4"
+SEQUENCE_IS_LOADING_BANC = "3e77b61a3f36983d"
+SIMPLE_INT_FOR_MESSAGE = "0f118078cde1de1e"
+UI_DEBUG_IS_OPENED_TITLE = "5f7fc51b0910bb39"
+UI_IS_OPEN_CHALLENGE_MENU_ONCE = "a7a947c6a9e8c41f"
+UI_SIMPLE_INFO_ACTOR_NAME = "9d0a7d2d4621ed04"

@@ -87,7 +87,7 @@ pub const FORCED: [(&FlowName, &[&EntryName]); 14] = [
         flow::SAGE_OF_WATER,
         &[
             entry::WATER_TEMPLE_WATER_LEVEL_CHANGE_NAVI,
-            entry::MELODY_GET_WATER_AFTER,
+            entry::DEMO_MELODY_GET_WATER_AFTER,
         ],
     ),
     (

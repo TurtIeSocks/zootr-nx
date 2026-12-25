@@ -21,7 +21,7 @@ use crate::world::Era;
 const AGES: [&str; 2] = ["Child", "Adult"];
 /// Where the warp songs boot Link in, which a warp to a start does too.
 #[cfg(test)]
-const WARP_ARRIVE: &FlowName = scene::OCARINA_WARP_ARRIVE;
+const WARP_ARRIVE: &FlowName = crate::known::flow::OCARINA_WARP_ARRIVE;
 /// Where an exit boots Link in, as the dev teleport does.
 const EXIT_ARRIVE: &FlowName = scene::SY_BANC_CHANGE_ARRIVE;
 /// The maps with no arrival of their own: the tower's collapse and the

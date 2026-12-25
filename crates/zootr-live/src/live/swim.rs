@@ -138,7 +138,7 @@ mod tests {
     use super::*;
     use crate::live::tests::Fake;
     use zootr_game::game::Release;
-    use zootr_game::known::actor as names;
+    use zootr_game::known::actor;
 
     const TABLE: At<ActorTable> = At::new(0x2000_0000);
     const LINK: At<Actor> = At::new(0x3000_0000);
@@ -165,7 +165,7 @@ mod tests {
         let vtable = main.at(main.build.vtables.player) as usize;
         mem.set(LINK, Actor::VTABLE, vtable).unwrap();
         mem.set(LINK, Actor::NAME, NAME).unwrap();
-        let name = names::PLAYER_CHILD.get().as_bytes();
+        let name = actor::PLAYER_CHILD.get().as_bytes();
         mem.write(NAME.addr(), name).unwrap();
         mem.set(LINK, Actor::POSITION, [1.0, 2.0, 3.0]).unwrap();
         mem.set(LINK, Actor::COMPONENTS, PARTS).unwrap();

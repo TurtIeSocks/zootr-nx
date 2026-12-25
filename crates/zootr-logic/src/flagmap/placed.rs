@@ -139,7 +139,7 @@ mod tests {
             plays.edges.iter().any(|l| l.link == Link::Plays),
             "the mark plays its pack's event"
         );
-        let chest = g.played_with(flag::SPIRIT_TEMPLE_ROOM15_TBOX_ON);
+        let chest = g.played_with(flag::SPIRIT_TEMPLE_ROOM15_T_BOX_ON);
         assert_eq!(chest.get(&mark), Some(&Some(Ability::ZeldasLullaby.word())));
         let door = g.played_with(flag::SPIRIT_TEMPLE_ROOM29_UNLOCKED);
         assert_eq!(

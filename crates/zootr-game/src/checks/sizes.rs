@@ -181,7 +181,10 @@ mod tests {
                 kept[1].clone(),
             ]
         };
-        use actor::*;
+        use actor::{
+            OBJ_T_BOX_A_01, OBJ_T_BOX_A_01_NO_BAKE, OBJ_T_BOX_A_02, OBJ_T_BOX_A_02_NO_BAKE,
+            OBJ_T_BOX_A_03, OBJ_T_BOX_A_03_NO_BAKE,
+        };
         assert_eq!(
             sized(Size::Small),
             want(OBJ_T_BOX_A_01, OBJ_T_BOX_A_01_NO_BAKE, OBJ_T_BOX_A_01)

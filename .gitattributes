@@ -8,6 +8,10 @@ app/src/bindings.ts text eol=lf
 # Read by a test with include_str! and compared with the probe's header.
 crates/zootr-content/src/heights/table.rs text eol=lf
 
+# Written by `zootr api lock` and compared byte for byte by their tests.
+crates/oot-api/oot-api.lock text eol=lf
+crates/zootr-game/names.lock text eol=lf
+
 # The play server's tool list, compared byte for byte by its test.
 crates/zootr-mcp/tools.json text eol=lf
 

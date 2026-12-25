@@ -35,9 +35,8 @@ pub(super) fn run(probe: Probe) -> Result<()> {
     }
     if !lines.is_empty() {
         bail!(
-            "{} of the game's names written as text. Use a `known::*` const \
-             (`n!(0x…)`, hash from `zootr probe hash`), a logic vocabulary \
-             word, or a made-up name in a test",
+            "{} of the game's names written as text. Use a `known::*` const, a \
+             logic vocabulary word, or a made-up name in a test",
             lines.len()
         );
     }

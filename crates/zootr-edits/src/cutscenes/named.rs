@@ -28,7 +28,7 @@ pub(super) const INTRO: [&FlowName; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030
 pub(super) const SARIA: [&FlowName; 3] =
     [scene::KOKIRI_0045, scene::KOKIRI_0050, scene::KOKIRI_0060];
 /// Set with Saria's played flags: her "come down" balloon otherwise.
-pub(super) const SARIA_FLAGS: [&FlagName; 1] = [flag::KOKIRI_0050_AFTER_NEAR_END];
+pub(super) const SARIA_FLAGS: [&FlagName; 1] = [flag::DEMO_KOKIRI_0050_AFTER_NEAR_END];
 /// Saria's farewell on the bridge out of the forest: her wave, a timeline,
 /// then her gift. Both start from `BRIDGE`.
 pub(super) const SARIA_WAVE: &FlowName = scene::KOKIRI_0150;
