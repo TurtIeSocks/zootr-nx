@@ -265,7 +265,7 @@ fn rebuild_among(
 const TICK: Duration = Duration::from_millis(100);
 
 /// How long a stopped rebuild has to end before it's killed outright.
-const GRACE: Duration = Duration::from_secs(3);
+const GRACE: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 3_000 });
 
 /// Each line `child` prints a detail of `run`, until it exits, text that
 /// isn't UTF-8 made readable. A stop asked of `run` kills it and everything
@@ -321,7 +321,7 @@ fn watch(mut child: Child, run: &Run) -> Result<Option<ExitStatus>> {
 
 /// How long a rebuild's output is still read after it exits: its last
 /// lines can reach the pipe readers after the exit (Linux CI, 2026-11-17).
-const DRAIN: Duration = Duration::from_secs(1);
+const DRAIN: Duration = Duration::from_millis(if cfg!(test) { 500 } else { 1_000 });
 
 /// The lines still coming from `rx` as details of `run`, until both pipes
 /// close or [`DRAIN`] is up: a process the command started apart can hold
@@ -732,14 +732,19 @@ mod tests {
     fn lines_printed_after_the_rebuild_exits_are_heard_but_not_waited_on() {
         let (heard, run) = recorded();
         let child = zootr_game::platform::command("sh")
-            .args(["-c", "(sleep 0.3; echo late) & (sleep 5) & echo early"])
+            .args(["-c", "(sleep 0.1; echo late) & (sleep 5) & echo early"])
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
             .unwrap();
         let begun = Instant::now();
         assert!(watch(child, &run).unwrap().is_some_and(|e| e.success()));
-        assert!(begun.elapsed() < DRAIN * 3, "{:?}", begun.elapsed());
+        // Less than the pipe is held open for.
+        assert!(
+            begun.elapsed() < Duration::from_secs(4),
+            "{:?}",
+            begun.elapsed()
+        );
         let detail = |s: &str| StepEvent::Detail { text: s.into() };
         let heard = heard.lock().unwrap();
         assert!(heard.contains(&detail("early")) && heard.contains(&detail("late")));

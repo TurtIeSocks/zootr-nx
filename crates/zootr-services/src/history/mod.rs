@@ -202,7 +202,7 @@ impl History {
 
     /// The history in `dir`, an old `history.json` beside it moved in
     /// first.
-    pub(crate) fn load_from(dir: PathBuf) -> Result<Self> {
+    pub fn load_from(dir: PathBuf) -> Result<Self> {
         store::move_old(&dir)?;
         let path = store::index(&dir);
         let history = match std::fs::read(&path) {
