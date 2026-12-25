@@ -16,11 +16,13 @@ use crate::progress::{Run, Step};
 
 #[cfg(any(test, feature = "fixture"))]
 mod dev;
+mod open;
 mod release;
 pub mod version;
 #[cfg(any(test, feature = "fixture"))]
 pub use dev::*;
 pub use oot_dump::{SAVED, TITLE, UPDATE, nup_at};
+pub use open::Game;
 #[cfg(any(test, feature = "fixture"))]
 pub use release::dumped_main;
 pub use release::{Release, main_image, main_nso};

@@ -1,5 +1,5 @@
-//! Event flows: editing one so every setting's edits land in one file.
-//! Loading them is `zootr-raw`'s.
+//! Event flows: finding, reading and editing them. [`Rewrites`] gathers the
+//! edits, so all of a flow's land in one file.
 
 use std::collections::BTreeSet;
 

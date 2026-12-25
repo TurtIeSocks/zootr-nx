@@ -227,9 +227,10 @@ impl<'a> ModBuilder<'a> {
         self.restbl.like(&like, like_size, new_size)
     }
 
-    /// Rewrite `param` with `edit` in each actor pack of `packs`, and size
-    /// its RESTBL entry. Every copy is edited alike, since whichever pack
-    /// loads first serves it to all.
+    /// Rewrite `param`, a path inside the pack, with `edit` in the pack of each
+    /// actor `packs` names, and size its RESTBL entry. `edit` gets the file's
+    /// bytes and gives the new ones. Every copy is edited alike, since whichever
+    /// pack loads first serves it to all.
     pub fn edit_param(
         &mut self,
         packs: &[&str],
