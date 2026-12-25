@@ -43,10 +43,12 @@ for entry in OPTIONS:
 def combos(entries: list) -> list:
     """The combinations of `entries`' values to build a world with: the
     ones golden's cases hold, which the export cuts to every pair of
-    values, or with ZNX_ALL_COMBOS set (the nightly run) every one."""
+    values, or with ZNX_ALL_COMBOS set (every run but a PR's) every one.
+    Not its mixes of every option, whose combinations are chance."""
     if os.environ.get("ZNX_ALL_COMBOS"):
         return list(product(*([ap_value(e["id"], e["default"]), *other_values(e)] for e in entries)))
-    held = {tuple(json.dumps(case["settings"][e["id"]]) for e in entries) for case in golden()}
+    alone = [case["settings"] for case in golden() if "mixed" not in case]
+    held = {tuple(json.dumps(settings[e["id"]]) for e in entries) for settings in alone}
     return [tuple(ap_value(e["id"], json.loads(v)) for e, v in zip(entries, c)) for c in sorted(held)]
 
 

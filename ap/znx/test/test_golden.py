@@ -1,13 +1,15 @@
-"""Our logic and the AP world reach the same checks and the same goal:
-golden.json holds what Rust reached for each option and item set."""
+"""Our logic and the AP world deal the same pool and reach the same checks
+and the same goal: golden.json holds what Rust dealt and reached for each
+option and item set."""
 
 import unittest
+from collections import Counter
 from unittest.mock import patch
 
 from BaseClasses import CollectionState, LocationProgressType
 
-from .. import VICTORY, doors, prices, spawns, split
-from ..exported import OPTIONS, WORLD, golden
+from .. import PROGRESSIVE, VICTORY, ZnxWorld, dealt, doors, lined, prices, spawns, split
+from ..exported import OPTIONS, TRAP, WORLD, golden
 from ..options import attr
 from . import ZnxTestBase, ap_value
 
@@ -19,15 +21,19 @@ class TestGolden(ZnxTestBase):
             # A case's rows share its settings, so they share its world.
             self.options = {attr(k): ap_value(k, v) for k, v in case["settings"].items()}
             # The world takes the prices, parts, doors and starts the app's
-            # seed had, not its own.
+            # seed had, not its own, and places nothing: a row says all Link
+            # holds.
             pins = case.get("doors", [])
             with (
                 patch.object(prices, "roll", lambda *_: case["prices"]),
                 patch.object(split, "parts", lambda *_: case["parts"]),
                 patch.object(doors.Doors, "roll", lambda self, *_, **__: self.apply(pins)),
                 patch.object(spawns, "roll", lambda table, _: spawns.pinned(table, case["spawns"])),
+                patch.object(ZnxWorld, "pre_fill"),
             ):
                 self.world_setup()
+            with self.subTest(case=n, settings=case["settings"], pool=True):
+                self.pool_matches(case)
             for row in case["rows"]:
                 with self.subTest(case=n, settings=case["settings"], items=len(row["items"])):
                     state = CollectionState(self.multiworld)
@@ -46,6 +52,17 @@ class TestGolden(ZnxTestBase):
                     # shows only here.
                     whole += row["goal"] and len(row["items"]) == self.world.dealt.total()
         self.assertGreater(whole, 0)
+
+    def pool_matches(self, case: dict) -> None:
+        """The last row holds all Rust dealt, before any of it turned to
+        traps: which items do is each side's own roll."""
+        pool, _ = dealt(self.world.rows())
+        if self.world.setting_values[PROGRESSIVE]:
+            pool = lined(pool)
+        self.assertEqual(pool, Counter(case["rows"][-1]["items"]))
+        self.assertEqual(self.world.dealt[TRAP], case.get("traps", 0))
+        checks = [location for location in self.multiworld.get_locations(self.player) if location.address is not None]
+        self.assertEqual(len(checks), pool.total())
 
 
 class TestGoldenCoversWhatItChecks(unittest.TestCase):

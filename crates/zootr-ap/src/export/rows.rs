@@ -123,10 +123,14 @@ impl Ctx<'_> {
         let (reach, names) = (self.reach, self.names);
         let mut checks: BTreeMap<u64, Row> = BTreeMap::new();
         let mut events: BTreeMap<String, Row> = BTreeMap::new();
+        // Where each check is, dealt or not. One option deals a boss's
+        // reward and another opens his room to the other age, and no seed
+        // here has both.
+        let mut placed: BTreeMap<u64, Spots> = BTreeMap::new();
         for (n, seed) in seeds.iter().enumerate() {
             let held = (n, seeds.len());
             let mut by_hash: BTreeMap<u64, Vec<(usize, &Need)>> = BTreeMap::new();
-            for l in &seed.world.locations {
+            for l in seed.world.locations.iter().chain(&seed.undealt) {
                 by_hash.entry(l.hash).or_default().push((l.place, &l.need));
             }
             for (hash, found) in by_hash {
@@ -135,11 +139,12 @@ impl Ctx<'_> {
                     true => vec![(names.opening(), rules.spot(vec![&ALWAYS], Era::Child))],
                     false => self.at(rules, found),
                 };
+                placed.entry(hash).or_default().add(held, at);
                 if seed.dealt.kept.contains_key(&hash) {
                     if reach.checks.contains(&hash) {
                         let name = vanilla(hash);
                         let row = || Ok(json!({ "name": vanilla(hash) }));
-                        Row::add(&mut events, name, held, row, at)?;
+                        Row::add(&mut events, name, held, row)?;
                     }
                     continue;
                 }
@@ -171,7 +176,7 @@ impl Ctx<'_> {
                     }
                     Ok(row)
                 };
-                Row::add(&mut checks, hash, held, row, at)?;
+                Row::add(&mut checks, hash, held, row)?;
             }
             // A flag each age's map sets is one event, set at either's spots.
             let mut by_name: BTreeMap<&str, Vec<(usize, &Need)>> = BTreeMap::new();
@@ -183,23 +188,45 @@ impl Ctx<'_> {
             for (name, spots) in by_name {
                 let at = self.at(rules, spots);
                 let row = || Ok(json!({ "name": name }));
-                Row::add(&mut events, name.to_owned(), held, row, at)?;
+                Row::add(&mut events, name.to_owned(), held, row)?.add(held, at);
+            }
+        }
+        for (hash, spots) in placed {
+            if let Some(event) = events.get_mut(&vanilla(hash)) {
+                event.spots = spots.clone();
+            }
+            if let Some(check) = checks.get_mut(&hash) {
+                check.spots = spots;
             }
         }
         Ok((checks, events))
     }
 
-    /// The settings a row or spot holds in, or none when it always does.
-    pub(super) fn when(&self, seeds: &[u32], what: &Value) -> Result<Option<Value>> {
+    /// The settings a row holds in, or none when it always does. Held twice
+    /// is an error: two of its options would each deal it.
+    fn when(&self, seeds: &[u32], what: &Value) -> Result<Option<Value>> {
+        match self.steps(seeds).as_slice() {
+            [(1, rule)] => Ok(limit(rule)),
+            other => bail!("{what} isn't held once: {other:?}"),
+        }
+    }
+
+    /// The settings a spot holds in, or none when it always does. Two
+    /// options may each put a check there, as an adult start and an open
+    /// Door of Time both leave Rauru's to the opening.
+    fn spot_when(&self, seeds: &[u32], what: &Value) -> Result<Option<Value>> {
+        let steps = self.steps(seeds);
+        let first = steps.first();
+        let (_, rule) = first.with_context(|| format!("{what} is in no settings"))?;
+        Ok(limit(rule))
+    }
+
+    fn steps(&self, seeds: &[u32]) -> Vec<(u32, Value)> {
         let counts = Counts {
             base: seeds[0],
             by_variant: &seeds[1..],
         };
-        match steps(self.domains, self.variants, &counts).as_slice() {
-            [(1, Value::Bool(true))] => Ok(None),
-            [(1, rule)] => Ok(Some(rule.clone())),
-            other => bail!("{what} isn't held once: {other:?}"),
-        }
+        steps(self.domains, self.variants, &counts)
     }
 
     /// `rows` as the world writes them, each with the settings it and its
@@ -213,10 +240,10 @@ impl Ctx<'_> {
             // A spot only some seeds hold, as a check Met Zelda puts at the
             // start, holds in their settings.
             let mut at = Vec::new();
-            for ((place, _), (rule, seeds)) in &row.at {
-                let when = match *seeds == row.seeds {
+            for ((place, _), (rule, seeds)) in &row.spots.at {
+                let when = match *seeds == row.spots.seeds {
                     true => None,
-                    false => self.when(seeds, rule)?,
+                    false => self.spot_when(seeds, rule)?,
                 };
                 let rule = match when {
                     Some(w) => all(vec![w, rule.clone()]),
@@ -231,42 +258,61 @@ impl Ctx<'_> {
     }
 }
 
+/// `rule`, or none when it always holds.
+fn limit(rule: &Value) -> Option<Value> {
+    (*rule != Value::Bool(true)).then(|| rule.clone())
+}
+
 /// A row of the export as the seeds hold it: how many of the seeds, in
 /// order (the base first), hold it, the first one's copy less where it
-/// is, and each spot (place and rule, by the rule's text) with the seeds
-/// holding it.
+/// is, and where it is.
 pub(super) struct Row {
-    pub(super) seeds: Vec<u32>,
-    pub(super) value: Value,
-    pub(super) at: BTreeMap<(usize, Arc<str>), (Value, Vec<u32>)>,
+    seeds: Vec<u32>,
+    value: Value,
+    spots: Spots,
+}
+
+/// Where a row is: the seeds that have it anywhere, and each spot (place
+/// and rule, by the rule's text) with the seeds it's at there.
+#[derive(Clone, Default)]
+struct Spots {
+    seeds: Vec<u32>,
+    at: BTreeMap<(usize, Arc<str>), (Value, Vec<u32>)>,
+}
+
+impl Spots {
+    /// Notes that seed `n` of `seeds` has it `at`.
+    fn add(&mut self, (n, seeds): (usize, usize), at: Vec<(usize, Arc<Spot>)>) {
+        self.seeds.resize(seeds, 0);
+        self.seeds[n] += 1;
+        for (place, spot) in at {
+            let held = (self.at.entry((place, spot.text.clone())))
+                .or_insert_with(|| (spot.rule.clone(), vec![0; seeds]));
+            held.1[n] += 1;
+        }
+    }
 }
 
 impl Row {
-    /// Notes that seed `n` of `seeds` holds the row under `key`, at `at`.
-    /// The first seed to hold it writes it, with `value`: a row is read
-    /// from its key and what every seed shares, so each would write the
-    /// same.
-    pub(super) fn add<K: Ord>(
+    /// Notes that seed `n` of `seeds` holds the row under `key`, and gives
+    /// its spots. The first seed to hold it writes it, with `value`: a row
+    /// is read from its key and what every seed shares, so each would
+    /// write the same.
+    fn add<K: Ord>(
         rows: &mut BTreeMap<K, Row>,
         key: K,
         (n, seeds): (usize, usize),
         value: impl FnOnce() -> Result<Value>,
-        at: Vec<(usize, Arc<Spot>)>,
-    ) -> Result<()> {
+    ) -> Result<&mut Spots> {
         let row = match rows.entry(key) {
             Entry::Occupied(row) => row.into_mut(),
             Entry::Vacant(new) => new.insert(Row {
                 seeds: vec![0; seeds],
                 value: value()?,
-                at: BTreeMap::new(),
+                spots: Spots::default(),
             }),
         };
         row.seeds[n] += 1;
-        for (place, spot) in at {
-            let held = (row.at.entry((place, spot.text.clone())))
-                .or_insert_with(|| (spot.rule.clone(), vec![0; seeds]));
-            held.1[n] += 1;
-        }
-        Ok(())
+        Ok(&mut row.spots)
     }
 }

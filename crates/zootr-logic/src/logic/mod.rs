@@ -121,6 +121,18 @@ impl World {
         ctx: &Ctx,
         checks: &[ItemCheck],
     ) -> Result<Self> {
+        Self::and_undealt(data, book, ctx, checks, &[]).map(|(world, _)| world)
+    }
+
+    /// [`World::from_data`], and where the `undealt` checks would be in it:
+    /// they aren't checks of the world, only placed in it.
+    pub fn and_undealt(
+        data: &mut Data,
+        book: &Book,
+        ctx: &Ctx,
+        checks: &[ItemCheck],
+        undealt: &[ItemCheck],
+    ) -> Result<(Self, Vec<Location>)> {
         let read = ctx.with_defeats(data.tools.romfs())?;
         let ctx = read.as_ref().unwrap_or(ctx);
         let Data {
@@ -183,7 +195,9 @@ impl World {
         let (warps, mut returns) = b.start_edges(&maps)?;
         returns.iter_mut().for_each(|(_, e)| *e += edges.len());
         edges.extend(warps);
+        b.rules_have_checks(checks)?;
         let locations = b.locations(checks, tools)?;
+        let undealt = b.locations(undealt, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
         let moved = (vias.iter())
@@ -194,7 +208,7 @@ impl World {
         let start = b.lands_at(&start.map, &start.spot, ctx.age)?;
         let goal = goal::exits(book, ctx, scan, &b.rooms, &at, start)?;
         let starts = b.starts(returns);
-        Ok(Self {
+        let world = Self {
             graph: Graph {
                 places,
                 edges,
@@ -207,7 +221,8 @@ impl World {
             moved,
             starts,
             scan: shared,
-        })
+        };
+        Ok((world, undealt))
     }
 
     /// Obstacle counts by tool, per node.

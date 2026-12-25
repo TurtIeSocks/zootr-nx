@@ -1,6 +1,6 @@
 //! Answers the `znx` world's own logic has to match: for each exposed
-//! option and seeded handfuls of the pool, which checks Rust logic reaches
-//! and whether it beats the seed.
+//! option, mixes of them all and seeded handfuls of the pool, which checks
+//! Rust logic reaches and whether it beats the seed.
 //!
 //! Written small (`exported.golden` reads it back): one case a line, its
 //! settings as they differ from each option's default, and each row's
@@ -12,8 +12,9 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
 use super::ids::Ids;
-use super::seed::Seed;
+use super::seed::{Dump, Rolled, Seed};
 use super::{OPTIONS, SETS};
+use zootr_edits::shops::Slot;
 use zootr_game::rng::Rng;
 use zootr_ids::settings::{Setting, SettingDef, Settings, def};
 use zootr_logic::keys::KeyModes;
@@ -72,64 +73,79 @@ fn counted(items: &[&str], item_ids: &HashMap<&str, u64>) -> Result<Vec<Value>> 
     Ok(counts.into_iter().map(one).collect())
 }
 
-/// Golden case `n`: `seed`, built with `settings` set, and its rows.
-pub fn case(
-    n: usize,
-    settings: &Settings,
-    seed: &Seed,
-    rolled: &super::seed::Rolled,
-    ids: &Ids,
-    item_ids: &HashMap<&str, u64>,
-    slots: &[zootr_edits::shops::Slot],
-) -> Result<Value> {
-    let mut rows = Vec::new();
-    for share in 0..=SHARES {
-        let mut pool = seed.dealt.pool.clone();
-        Rng::new((n * SHARES + share) as u64).shuffle(&mut pool);
-        pool.truncate(pool.len() * share / SHARES);
-        let mut have = seed.start.clone();
-        pool.iter().for_each(|i| have.add(i));
-        let play = seed.play(&have);
-        let goal = seed.world.beaten(&play.have);
-        let reached = play.reached;
-        let mut reachable = Vec::new();
-        for hash in reached.into_iter().filter(|h| seed.dealt.free.contains(h)) {
-            let id = ids.location_id(hash);
-            reachable.push(id.with_context(|| format!("check {hash} has no id"))?);
+/// What every case is written from, beside its own seed.
+pub struct Sheet<'a> {
+    pub dump: &'a Dump<'a>,
+    pub ids: &'a Ids,
+    /// Each item's id by its name.
+    pub item_ids: HashMap<&'a str, u64>,
+    pub slots: &'a [Slot],
+}
+
+impl Sheet<'_> {
+    /// Golden case `n`: `seed`, built with `settings` set, and its rows. The
+    /// last row holds the whole pool, which the world's own has to match.
+    pub fn case(
+        &self,
+        n: usize,
+        settings: &Settings,
+        seed: &Seed,
+        rolled: &Rolled,
+    ) -> Result<Value> {
+        let mut rows = Vec::new();
+        for share in 0..=SHARES {
+            let mut pool = seed.dealt.pool.clone();
+            Rng::new((n * SHARES + share) as u64).shuffle(&mut pool);
+            pool.truncate(pool.len() * share / SHARES);
+            let mut have = seed.start.clone();
+            pool.iter().for_each(|i| have.add(i));
+            let play = seed.play(&have);
+            let goal = seed.world.beaten(&play.have);
+            let reached = play.reached;
+            let mut reachable = Vec::new();
+            for hash in reached.into_iter().filter(|h| seed.dealt.free.contains(h)) {
+                let id = self.ids.location_id(hash);
+                reachable.push(id.with_context(|| format!("check {hash} has no id"))?);
+            }
+            reachable.sort();
+            let new_game = &seed.dealt.new_game;
+            let modes = KeyModes::of(new_game);
+            let progressive = new_game.on.has(Setting::ProgressiveItems);
+            let items = pool
+                .iter()
+                .map(|a| super::names::dealt(a, progressive, &modes))
+                .collect::<Result<Vec<_>>>()?;
+            rows.push(json!({
+                "items": counted(&items, &self.item_ids)?,
+                "reachable": reachable,
+                "goal": goal,
+            }));
         }
-        reachable.sort();
-        let new_game = &seed.dealt.new_game;
-        let modes = KeyModes::of(new_game);
-        let progressive = new_game.on.has(Setting::ProgressiveItems);
-        let items = pool
-            .iter()
-            .map(|a| super::names::dealt(a, progressive, &modes))
-            .collect::<Result<Vec<_>>>()?;
-        rows.push(json!({
-            "items": counted(&items, item_ids)?,
-            "reachable": reachable,
-            "goal": goal,
-        }));
+        // The world rolls its own prices and parts: a case takes the seed's.
+        let prices = super::priced::asked(self.slots, &seed.dealt.checks, &seed.dealt.new_game);
+        let parts: serde_json::Map<String, Value> = (super::deal::parts())
+            .map(|(id, among)| {
+                let value = settings.get(id).cloned();
+                (id.to_string(), value.unwrap_or(among[0].into()))
+            })
+            .collect();
+        let mut case = json!({ "settings": changed(settings), "prices": prices, "parts": parts, "rows": rows });
+        // The world rolls its own doors and starts too: a case that moves any
+        // takes the seed's, each door as `EXIT=TARGET`.
+        if !rolled.doors.is_empty() {
+            case["doors"] = rolled.doors.clone().into();
+        }
+        if let Some(spawns) = &rolled.spawns {
+            case["spawns"] = serde_json::to_value(spawns)?;
+        }
+        // How many of the pool turn to traps. Which ones is each side's own
+        // roll.
+        let traps = seed.traps(self.dump.romfs())?;
+        if traps > 0 {
+            case["traps"] = traps.into();
+        }
+        Ok(case)
     }
-    // The world rolls its own prices and parts: a case takes the seed's.
-    let prices = super::priced::asked(slots, &seed.dealt.checks, &seed.dealt.new_game);
-    let parts: serde_json::Map<String, Value> = (super::deal::parts())
-        .map(|(id, among)| {
-            let value = settings.get(id).cloned();
-            (id.to_string(), value.unwrap_or(among[0].into()))
-        })
-        .collect();
-    let mut case =
-        json!({ "settings": changed(settings), "prices": prices, "parts": parts, "rows": rows });
-    // The world rolls its own doors and starts too: a case that moves any
-    // takes the seed's, each door as `EXIT=TARGET`.
-    if !rolled.doors.is_empty() {
-        case["doors"] = rolled.doors.clone().into();
-    }
-    if let Some(spawns) = &rolled.spawns {
-        case["spawns"] = serde_json::to_value(spawns)?;
-    }
-    Ok(case)
 }
 
 /// How many seeds a case with shuffled starts tries. With every entrance

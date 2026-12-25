@@ -19,8 +19,21 @@ impl Build<'_> {
             .with_context(|| format!("region {region} isn't in {node}'s map"))
     }
 
+    /// Fails on a rule naming a check that isn't one of `checks`, unless a
+    /// setting takes it out.
+    pub(super) fn rules_have_checks(&self, checks: &[ItemCheck]) -> Result<()> {
+        let dealt: HashSet<u64> = checks.iter().map(|c| c.hash).collect();
+        for (hash, entry) in self.book.checks() {
+            ensure!(
+                entry.optional || dealt.contains(&hash) || gifts::by_hash(hash).is_some(),
+                "a rule names check {hash}, which no check has"
+            );
+        }
+        Ok(())
+    }
+
     /// Every check at each of its places, with what it needs there. Fails
-    /// on a check with no place, and on a rule naming a check none has.
+    /// on a check with no place.
     pub(super) fn locations(
         &self,
         checks: &[ItemCheck],
@@ -63,13 +76,6 @@ impl Build<'_> {
                     words: (rule.filter(|_| !pocketed)).map(|r| self.rule_at(r, &place.0).clone()),
                 });
             }
-        }
-        let seen: HashSet<u64> = seen.into_iter().map(|(hash, _)| hash).collect();
-        for (hash, entry) in self.book.checks() {
-            ensure!(
-                entry.optional || seen.contains(&hash) || gifts::by_hash(hash).is_some(),
-                "a rule names check {hash}, which no check has"
-            );
         }
         Ok(locations)
     }

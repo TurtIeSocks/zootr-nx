@@ -52,7 +52,7 @@ pub(super) struct Counted<'s> {
 struct Key<'s> {
     name: &'s str,
     /// Whether the trade may take it: a chest's rupee, not a pot's, though
-    /// both share a name.
+    /// both share a name, and not one dealt after the trade.
     junk: bool,
     /// Whether a trap may.
     trappable: bool,
@@ -67,7 +67,6 @@ struct Count {
 impl<'s> Counted<'s> {
     /// The counts in `seeds`, built with `settings`.
     pub(super) fn new(seeds: &[&'s Seed], settings: &[Settings]) -> Result<Self> {
-        let junk_actor = |a: &ItemName| pool::JUNK.contains(&a);
         // A seed with progressive items on deals each line's first level, so
         // its pool reads from its twin with them off, which deals each check's
         // own item: the world names a line by it (`names::line`).
@@ -85,12 +84,15 @@ impl<'s> Counted<'s> {
         let named = |&n: &usize| -> Result<(Vec<_>, Vec<_>)> {
             let seed = twin(n)?;
             let modes = KeyModes::of(&seed.dealt.new_game);
+            let mut junk = seed.dealt.junk.clone();
             let before = (seed.dealt.before.iter()).map(|raw| {
                 let actor = *names::same(raw);
                 let name = names::dealt(&actor, false, &modes)?;
                 let key = Key {
                     name,
-                    junk: junk_actor(raw),
+                    junk: (junk.iter().position(|j| j == raw))
+                        .map(|at| junk.swap_remove(at))
+                        .is_some(),
                     trappable: seed.trappable.contains(raw),
                 };
                 Ok((key, actor))

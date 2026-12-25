@@ -35,6 +35,8 @@ pub struct Dealt {
     /// with each traded one turned back. What the world sums before it
     /// trades them in, as `pool::swap_in` does.
     pub before: Vec<ItemName>,
+    /// The rupees in `before` the added items could take.
+    pub junk: Vec<ItemName>,
     /// What settings add to the pool, in `pool::added`'s order, at
     /// the level the pool holds each.
     pub added: Vec<ItemName>,
@@ -101,7 +103,7 @@ impl Dealt {
             let at = at.with_context(|| format!("{item} was traded in but isn't dealt"))?;
             before[at] = *rupee;
         }
-        let added = deal.added;
+        let (added, junk) = (deal.added, deal.junk);
         let free: BTreeSet<u64> = deal.free.iter().map(|c| c.hash).collect();
         let mut kept: HashMap<u64, ItemName> = (deal.placed.iter())
             .map(|p| (p.check.hash, p.item))
@@ -117,6 +119,7 @@ impl Dealt {
             kept,
             pool,
             before,
+            junk,
             added,
         })
     }
@@ -184,6 +187,7 @@ pub(super) mod tests {
             kept: HashMap::new(),
             pool: vec![],
             before: vec![],
+            junk: vec![],
             added: vec![],
         }
     }
