@@ -5,7 +5,6 @@
 //! itself says it (derive from rooms spec, step 3).
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::Texture;
@@ -148,13 +147,13 @@ pub enum Paintings {
 
 impl Paintings {
     /// A dungeon's, by its rooms' lookup: each floor's art over its frame.
-    pub fn dungeon(romfs: &Romfs, game: &Path, lookup: &rooms::Lookup) -> Result<Option<Self>> {
+    pub fn dungeon(romfs: &Romfs, lookup: &rooms::Lookup) -> Result<Option<Self>> {
         let Some(frame) = lookup.area.frame else {
             return Ok(None);
         };
         let mut floors = BTreeMap::new();
         for f in &lookup.floors {
-            if let Some(t) = main(romfs, game, f)? {
+            if let Some(t) = main(romfs, f)? {
                 floors.insert(f.label.clone(), Painting::new(t, frame));
             }
         }
@@ -166,15 +165,15 @@ impl Paintings {
 
     /// An area's: its picture for `map`'s age, or none for a map the
     /// pause map has no art of.
-    pub fn area(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Option<Self>> {
-        let areas = art::areas(romfs, game)?;
+    pub fn area(romfs: &Romfs, map: &MapName) -> Result<Option<Self>> {
+        let areas = art::areas(romfs)?;
         let Some((area, age)) = of_map(&areas, map) else {
             return Ok(None);
         };
         let (Some(frame), false) = (area.frame, area.plan) else {
             return Ok(None);
         };
-        let picture = art::picture(romfs, game, &area.pictures[age])?;
+        let picture = art::picture(romfs, &area.pictures[age])?;
         Ok(picture.map(|t| Self::Area(Painting::new(t, frame))))
     }
 
@@ -210,9 +209,9 @@ fn of_map<'a>(areas: &'a [Area], map: &MapName) -> Option<(&'a Area, usize)> {
 }
 
 /// A floor's painted art: its first variant's `_Main`.
-fn main(romfs: &Romfs, game: &Path, floor: &Floor) -> Result<Option<Texture>> {
+fn main(romfs: &Romfs, floor: &Floor) -> Result<Option<Texture>> {
     match floor.layers.iter().find(|l| l.ends_with("_Main")) {
-        Some(name) => art::picture(romfs, game, name),
+        Some(name) => art::picture(romfs, name),
         None => Ok(None),
     }
 }

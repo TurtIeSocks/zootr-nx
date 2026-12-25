@@ -2,10 +2,9 @@
 //! the game's own placements. How a picture is read is tested beside it.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use ounce_romfs::Romfs;
-use zootr_game::game::{DEV_DUMP, dev_dump, no_names, unpacked_where};
+use zootr_game::game::{dev_dump, no_names};
 use zootr_game::known::{MapName, map};
 use zootr_game::placed::placements_in;
 use zootr_seed::map::art::{self, Area, Capture, DungeonFloors, captures, picture};
@@ -30,9 +29,8 @@ pub fn pictures() -> Option<&'static Pictures> {
         if no_names() {
             return None;
         }
-        let game = Path::new(DEV_DUMP);
-        let (areas, floors) = drawn(&romfs, game).unwrap();
-        let masks = masks(&romfs, game, &floors).unwrap();
+        let (areas, floors) = drawn(&romfs).unwrap();
+        let masks = masks(&romfs, &floors).unwrap();
         Some(Pictures {
             romfs,
             areas,
@@ -95,7 +93,7 @@ const PINNED: [(&MapName, usize, usize); 10] = [
 #[test]
 fn placements_land_in_their_rooms() {
     let Some(p) = pictures() else { return };
-    let heights = dungeon_floors(&p.romfs, Path::new(DEV_DUMP)).unwrap();
+    let heights = dungeon_floors(&p.romfs).unwrap();
     let mut rates = BTreeMap::new();
     for area in &p.areas {
         let (Some(map), Some(frame)) = (&area.maps[0], area.frame) else {
@@ -126,15 +124,14 @@ fn each_area_picture_fits_its_map_best_at_its_own_camera() {
     let Some(romfs) = dev_dump() else {
         return;
     };
-    let game = Path::new(DEV_DUMP);
-    let cams = captures(&romfs, game).unwrap();
+    let cams = captures(&romfs).unwrap();
     let (mut checked, mut beaten) = (0, Vec::new());
-    let all = art::areas(&romfs, game).unwrap();
+    let all = art::areas(&romfs).unwrap();
     for (i, area) in all.iter().enumerate() {
         for age in 0..2 {
             let Some(map) = &area.maps[age] else { continue };
             let pic = (fit::check_picture(area, age).iter())
-                .find_map(|n| picture(&romfs, game, n).unwrap())
+                .find_map(|n| picture(&romfs, n).unwrap())
                 .unwrap_or_else(|| panic!("{} has no picture", area.name));
             let mask = fit::Mask::of(&pic);
             let placed = placements_in(&romfs, &MapName::of(map)).unwrap();
@@ -182,22 +179,20 @@ fn each_world_spot_lands_on_the_land() {
     let Some(romfs) = dev_dump() else {
         return;
     };
-    let game = Path::new(DEV_DUMP);
     let mut world = None;
-    unpacked_where(
-        &romfs,
-        game,
-        |p| p.contains(art::WORLD_ARCHIVE),
-        |_, data, _| {
-            if world.is_none() {
-                world = ounce_formats::textures_named(data, |n| n == art::WORLD)
-                    .ok()
-                    .and_then(|mut t| t.pop());
-            }
-            Ok(())
-        },
-    )
-    .unwrap();
+    romfs
+        .unpacked_where(
+            |p| p.contains(art::WORLD_ARCHIVE),
+            |_, data, _| {
+                if world.is_none() {
+                    world = ounce_formats::textures_named(data, |n| n == art::WORLD)
+                        .ok()
+                        .and_then(|mut t| t.pop());
+                }
+                Ok(())
+            },
+        )
+        .unwrap();
     let world = world.expect("no world map picture");
     // Land is inked everywhere (trees, dunes, rooftops); the parchment
     // border around it has no ink. Each spot needs ink within reach.
@@ -207,7 +202,7 @@ fn each_world_spot_lands_on_the_land() {
         r + g + b < 3 * 90
     };
     const REACH: usize = 48;
-    let areas = art::areas(&romfs, game).unwrap();
+    let areas = art::areas(&romfs).unwrap();
     for area in &areas {
         let name = &area.name;
         let [u, v] = area.world.unwrap_or_else(|| panic!("{name} has no spot"));

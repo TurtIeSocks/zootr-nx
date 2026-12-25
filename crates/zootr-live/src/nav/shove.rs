@@ -2,7 +2,6 @@
 //! what stopped him. The `move` command's answer.
 
 use std::fmt;
-use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Result, ensure};
@@ -261,12 +260,11 @@ pub fn moved<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    game: &Path,
     hour: u8,
     secs: f32,
 ) -> Result<Moved> {
     let (hour, secs) = (self::hour(hour)?, push_secs(secs)?);
-    let level = here::level(dev, romfs, game)?;
+    let level = here::level(dev, romfs)?;
     let push = Drive::new(dev, input).shove(hour, secs)?;
     Ok(judge(&level, &push))
 }

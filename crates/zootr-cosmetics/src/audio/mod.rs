@@ -19,7 +19,7 @@ mod voice;
 mod write;
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::BymlDoc;
@@ -204,13 +204,12 @@ fn stream_name(name: &str) -> Result<&str> {
     }
 }
 
-/// The BWAV of `name` (a track's id or a stream's name) from the dump at
-/// `game`, with the stream's name.
-pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
+/// The BWAV of `name` (a track's id or a stream's name), with the stream's
+/// name.
+pub fn stream<'a>(romfs: &Romfs, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
     let name = stream_name(name)?;
     let path = format!("{STREAMS}{name}.bwav");
-    let romfs = crate::game::prepare(game, None, &crate::progress::Run::silent())?;
-    let found = crate::game::search(&romfs, game, &path)?;
+    let found = romfs.search(&path)?;
     if let Some((_, data)) = found.into_iter().find(|(p, _)| *p == path) {
         return Ok((name, data));
     }
@@ -219,7 +218,7 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
         .find(|t| t.via == Via::Voice && t.song == Some(name))
     {
         let path = voice::bank(t.graph, voice::ENGLISH);
-        let bank = crate::game::dump_file(&romfs, game, &path)?;
+        let bank = romfs.find(&path)?;
         let bank = bank.with_context(|| format!("no bank {path}"))?;
         let clip = ounce_formats::bars::bwav(&bank, name)?;
         return Ok((
@@ -228,7 +227,7 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
                 .to_vec(),
         ));
     }
-    for bank in banks(&romfs, game)? {
+    for bank in banks(romfs)? {
         if let Some(data) = ounce_formats::bars::bwav(&bank, name)? {
             return Ok((name, data.to_vec()));
         }
@@ -242,9 +241,7 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
             .map(|bank| format!("Sound/Resource/{bank}.zs"))
             .collect();
         let mut banks = HashMap::new();
-        crate::game::each_where(
-            &romfs,
-            game,
+        romfs.each_where(
             |p| paths.iter().any(|path| path == p),
             |path, data| {
                 banks.insert(path, data);
@@ -261,12 +258,10 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
     bail!("no stream {name}")
 }
 
-/// Link's banks from the dump at `game`, decompressed, in [`LINK_BANKS`] order.
-pub fn banks(romfs: &Romfs, game: &Path) -> Result<Vec<Vec<u8>>> {
+/// Link's banks, decompressed, in [`LINK_BANKS`] order.
+pub fn banks(romfs: &Romfs) -> Result<Vec<Vec<u8>>> {
     let mut found = vec![];
-    crate::game::each_where(
-        romfs,
-        game,
+    romfs.each_where(
         |p| LINK_BANKS.contains(&p),
         |path, data| {
             found.push((path.clone(), romfs.dicts().decompress(&path, &data)?));
@@ -282,8 +277,8 @@ pub fn banks(romfs: &Romfs, game: &Path) -> Result<Vec<Vec<u8>>> {
 }
 
 /// `name`'s stream as a stereo WAV.
-pub fn wav(game: &Path, name: &str) -> Result<Vec<u8>> {
-    heard(&stream(game, name)?.1)
+pub fn wav(romfs: &Romfs, name: &str) -> Result<Vec<u8>> {
+    heard(&stream(romfs, name)?.1)
 }
 
 /// `stream`, a BWAV, as a WAV file.
@@ -295,11 +290,11 @@ fn heard(stream: &[u8]) -> Result<Vec<u8>> {
 
 /// Track `id`'s song as a WAV file, decoded once a dump and kept in its
 /// cache, since finding a stream walks the whole dump.
-pub fn song_wav(game: &Path, id: &str) -> Result<PathBuf> {
+pub fn song_wav(romfs: &Romfs, id: &str) -> Result<PathBuf> {
     let song = track(id)?.song()?;
-    let file = crate::game::cached(game, "audio")?.join(format!("{song}.wav"));
+    let file = crate::game::cached(romfs, "audio")?.join(format!("{song}.wav"));
     if !file.exists() {
-        let wav = wav(game, song)?;
+        let wav = wav(romfs, song)?;
         zootr_game::durable::replace(&file, wav)?;
     }
     Ok(file)
@@ -375,11 +370,10 @@ mod tests {
 
     #[test]
     fn a_song_decodes_to_a_wav_as_long_as_the_catalog_says() {
-        if crate::game::dev_dump().is_none() {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
-        }
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let medal = wav(game, "medal-get").unwrap();
+        };
+        let medal = wav(&romfs, "medal-get").unwrap();
         assert_eq!(&medal[..4], b"RIFF");
         // 44 bytes of header, then 4 bytes a stereo frame at 48 kHz.
         let secs = (medal.len() - 44) as f32 / 4.0 / 48_000.0;
@@ -388,10 +382,10 @@ mod tests {
             "{secs}"
         );
         assert!(
-            wav(game, "goron-city").is_ok(),
+            wav(&romfs, "goron-city").is_ok(),
             "a song of a sectioned track"
         );
-        assert!(wav(game, "market").is_err(), "sections give no song");
+        assert!(wav(&romfs, "market").is_err(), "sections give no song");
     }
 
     #[test]

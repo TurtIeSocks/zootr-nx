@@ -1,7 +1,6 @@
 //! What tests ask of the catalog: whether the dump's music is as it lists.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use ounce_formats::{Byml, BymlDoc, BymlMap, bars, bwav, murmur3, xlink};
 use ounce_romfs::Romfs;
@@ -28,8 +27,8 @@ pub struct Heard {
 }
 
 impl Heard {
-    /// The dump at `game`, which `romfs` is of.
-    pub fn read(romfs: &Romfs, game: &Path) -> Self {
+    /// The dump `romfs` is of.
+    pub fn read(romfs: &Romfs) -> Self {
         let list = BymlDoc::parse(&romfs.read(BANKS).unwrap()).unwrap();
         let mut heard = Self {
             romfs: romfs.clone(),
@@ -39,25 +38,24 @@ impl Heard {
             banks: BTreeMap::new(),
         };
         let wanted: Vec<_> = TRACKS.iter().flat_map(|t| heard.banks_of(t)).collect();
-        crate::game::each_where(
-            romfs,
-            game,
-            |p| p.starts_with(STREAMS) || wanted.iter().any(|w| w == p),
-            |path, data| {
-                match path.strip_prefix(STREAMS) {
-                    Some(name) => {
-                        let name = name.trim_end_matches(".bwav").to_owned();
-                        heard.streams.insert(name, data);
+        romfs
+            .each_where(
+                |p| p.starts_with(STREAMS) || wanted.iter().any(|w| w == p),
+                |path, data| {
+                    match path.strip_prefix(STREAMS) {
+                        Some(name) => {
+                            let name = name.trim_end_matches(".bwav").to_owned();
+                            heard.streams.insert(name, data);
+                        }
+                        None => {
+                            let bank = romfs.dicts().decompress(&path, &data)?;
+                            heard.banks.insert(path, bank);
+                        }
                     }
-                    None => {
-                        let bank = romfs.dicts().decompress(&path, &data)?;
-                        heard.banks.insert(path, bank);
-                    }
-                }
-                Ok(())
-            },
-        )
-        .unwrap();
+                    Ok(())
+                },
+            )
+            .unwrap();
         heard
     }
 

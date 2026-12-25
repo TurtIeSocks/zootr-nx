@@ -1,8 +1,6 @@
 //! Skeletal poses and the model shapes they move: what a shelf pose does to
 //! an item, and how low the item then reaches.
 
-use std::path::Path;
-
 use anyhow::{Result, bail};
 use ounce_formats::Base;
 use ounce_formats::vec3;
@@ -13,12 +11,11 @@ use zootr_content::heights::{self, Hull, Kind, UPRIGHT};
 
 pub(super) fn poses(
     romfs: &Romfs,
-    game: &Path,
     path: &str,
     frames_of: Option<&str>,
     only: Option<&str>,
 ) -> Result<()> {
-    unpacked(romfs, game, path, |path, data, _| {
+    unpacked(romfs, path, |path, data, _| {
         println!("{path}");
         let names = ounce_formats::animation_names(data);
         for anim in names.iter().filter(|a| only.is_none_or(|o| a.contains(o))) {
@@ -65,8 +62,8 @@ pub(super) fn poses(
     })
 }
 
-pub(super) fn bones(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
-    unpacked(romfs, game, path, |path, data, _| {
+pub(super) fn bones(romfs: &Romfs, path: &str) -> Result<()> {
+    unpacked(romfs, path, |path, data, _| {
         let Ok(skel) = ounce_formats::skeleton(data) else {
             return Ok(());
         };
@@ -97,7 +94,7 @@ pub(super) fn bones(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
     })
 }
 
-pub(super) fn bounds(romfs: &Romfs, game: &Path, path: &str, pose: Option<&[f32]>) -> Result<()> {
+pub(super) fn bounds(romfs: &Romfs, path: &str, pose: Option<&[f32]>) -> Result<()> {
     // The five numbers `--pose` takes.
     let pose = match pose {
         Some(&[x, y, z, scale, lift]) => {
@@ -106,7 +103,7 @@ pub(super) fn bounds(romfs: &Romfs, game: &Path, path: &str, pose: Option<&[f32]
         Some(more) => bail!("--pose takes five numbers, once: {} given", more.len()),
         None => None,
     };
-    unpacked(romfs, game, path, |path, data, _| {
+    unpacked(romfs, path, |path, data, _| {
         println!("{path}");
         if path.contains(".bntx") {
             let (top, format) = (

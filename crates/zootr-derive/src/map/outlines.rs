@@ -5,7 +5,6 @@
 //! the game's own room tags give them.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
@@ -63,12 +62,11 @@ type Group = (u32, String, Option<String>);
 /// apart where `floors` names a dungeon's floors by height.
 pub fn outlines(
     romfs: &Romfs,
-    game: &Path,
     map: &MapName,
     book: &Book,
     floors: Option<&Floors>,
 ) -> Result<RoomOutlines> {
-    let level = Level::of(romfs, game, map)?;
+    let level = Level::of(romfs, map)?;
     let graph = level.graph();
     let rooms = rooms_on(book, map);
     let floor = |y: f32| floors.map(|f| f.at(y));
@@ -128,7 +126,7 @@ pub fn outlines(
     }
     let doors = match floors {
         Some(floors) => {
-            let drawn = Lookup::of(romfs, game, map)?;
+            let drawn = Lookup::of(romfs, map)?;
             let tagged = |p| tags.as_ref()?[graph.locate(p)?.face];
             let room = |p| {
                 (drawn.as_ref())
@@ -147,7 +145,7 @@ pub fn outlines(
         })
         .collect();
     switches.sort_by_key(|s| s.hash);
-    let mut landmarks = landmarks(romfs, game, map, book)?;
+    let mut landmarks = landmarks(romfs, map, book)?;
     for l in &mut landmarks {
         l.floor = floor(l.at[1]);
     }
@@ -357,10 +355,9 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let book = Book::load().unwrap();
         let started = std::time::Instant::now();
-        let castle = outlines(&romfs, game, HYRULE_CASTLE, &book, None).unwrap();
+        let castle = outlines(&romfs, HYRULE_CASTLE, &book, None).unwrap();
         eprintln!(
             "castle: {} shapes in {:?}",
             castle.shapes.len(),
@@ -372,10 +369,9 @@ mod tests {
         let outlined = |s: &RoomShape| !s.rings.is_empty() && s.floor.is_none();
         assert!(castle.shapes.iter().all(outlined));
         assert!(castle.doors.is_empty());
-        let floors = zootr_seed::map::pins::dungeon_floors(&romfs, game).unwrap();
+        let floors = zootr_seed::map::pins::dungeon_floors(&romfs).unwrap();
         let temple = outlines(
             &romfs,
-            game,
             FOREST_TEMPLE,
             &book,
             floors.get(FOREST_TEMPLE.get()),
@@ -408,11 +404,10 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let mut book = Book::load().unwrap();
-        let floors = zootr_seed::map::pins::dungeon_floors(&romfs, game).unwrap();
+        let floors = zootr_seed::map::pins::dungeon_floors(&romfs).unwrap();
         let floors = floors.get(DODONGO_CAVERN.get());
-        let drawn = |book: &Book| outlines(&romfs, game, DODONGO_CAVERN, book, floors).unwrap();
+        let drawn = |book: &Book| outlines(&romfs, DODONGO_CAVERN, book, floors).unwrap();
         let ends = |doors: &[RoomDoor]| -> BTreeSet<String> {
             let west = |d: &&RoomDoor| (d.at[0] + 24.6).abs() < 1.0 && (d.at[2] + 23.0).abs() < 1.0;
             let door = doors.iter().find(west).expect("the west door");

@@ -14,7 +14,7 @@ use zootr_cosmetics::audio::custom::{self, Found, Song};
 use zootr_cosmetics::audio::{Pool, TRACKS, Track};
 use zootr_services::config::Config;
 
-use crate::{Res, blocking, icon_dump};
+use crate::{Res, blocking, icon_romfs};
 
 /// Serves track `<id>.wav`: its song, decoded from the dump. Refused while
 /// game assets are off, as the icons are. A custom song's needs no dump.
@@ -213,8 +213,10 @@ pub fn serve(customs: &Customs, path: &str) -> anyhow::Result<Vec<u8>> {
     // Checked before the config: a bad URL never reads it.
     let track = zootr_cosmetics::audio::track(id)?;
     ensure!(track.song.is_some(), "{id} has no song of its own");
-    let game = icon_dump(&Config::load()?)?;
-    Ok(std::fs::read(zootr_cosmetics::audio::song_wav(&game, id)?)?)
+    let romfs = icon_romfs(&Config::load()?)?;
+    Ok(std::fs::read(zootr_cosmetics::audio::song_wav(
+        &romfs, id,
+    )?)?)
 }
 
 #[cfg(test)]

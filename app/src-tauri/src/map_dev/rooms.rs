@@ -248,14 +248,13 @@ pub(crate) async fn dev_map_outlines(app: AppHandle, map: String) -> Res<RoomOut
 pub(super) fn outlined(app: &AppHandle, map: &MapName) -> anyhow::Result<Arc<RoomOutlines>> {
     let (logic, version) = app.state::<DevLogics>().logic()?;
     let config = Config::load()?;
-    let game = config.chosen_dump()?.to_owned();
-    let made = (game.clone(), version);
+    let made = (config.chosen_dump()?.to_owned(), version);
     let kept = app.state::<KeptOutlines>();
     if let Some(had) = kept.get(map, &made) {
         return Ok(had);
     }
     let floors = app.state::<Maps>().heights(app, map)?;
-    let drawn = outlines(&config.romfs()?, &game, map, &logic.book, floors.as_ref())?;
+    let drawn = outlines(&config.romfs()?, map, &logic.book, floors.as_ref())?;
     Ok(kept.keep(*map, made, drawn))
 }
 

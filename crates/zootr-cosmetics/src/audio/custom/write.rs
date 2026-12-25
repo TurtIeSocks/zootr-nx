@@ -113,9 +113,8 @@ mod tests {
     }
 
     /// The game's stream of track `id`.
-    fn game_stream(id: &str) -> Vec<u8> {
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        crate::audio::stream(game, id).unwrap().1
+    fn game_stream(romfs: &ounce_romfs::Romfs, id: &str) -> Vec<u8> {
+        crate::audio::stream(romfs, id).unwrap().1
     }
 
     /// The heads [`bwav::head`] makes of a loop and of a one-shot, whose
@@ -129,7 +128,10 @@ mod tests {
         for (id, held) in [(LOOP_LIKE, false), (ONCE_LIKE, true)] {
             let song = track(id).unwrap().song.unwrap();
             let want = bars::bwav(&bank, song).unwrap().unwrap();
-            assert!(bwav::head(&game_stream(id), held).unwrap() == want, "{id}");
+            assert!(
+                bwav::head(&game_stream(&romfs, id), held).unwrap() == want,
+                "{id}"
+            );
         }
     }
 
@@ -137,10 +139,10 @@ mod tests {
     /// encoder holds up on real music, not only on test tones.
     #[test]
     fn a_game_stream_survives_a_round_trip() {
-        if crate::game::dev_dump().is_none() {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
-        }
-        let stream = game_stream(LOOP_LIKE);
+        };
+        let stream = game_stream(&romfs, LOOP_LIKE);
         let rate = bwav::header(&stream).unwrap().rate;
         // A second keeps a debug build quick.
         let want: Vec<Vec<i16>> = (bwav::decode(&stream).unwrap().into_iter())

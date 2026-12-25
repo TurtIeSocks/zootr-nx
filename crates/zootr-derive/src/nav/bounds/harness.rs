@@ -3,7 +3,6 @@
 //! every miss with the verdict it got.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use super::*;
 use zootr_game::known::{MapName, map};
@@ -143,7 +142,6 @@ fn score(text: &'static str) {
     let Some(romfs) = zootr_game::game::dev_dump() else {
         return;
     };
-    let game = Path::new(zootr_game::game::DEV_DUMP);
     let book = Book::load().unwrap();
     let spots = spots(text);
     let mut by_map: BTreeMap<(&MapName, bool), Vec<&Spot>> = BTreeMap::new();
@@ -155,7 +153,7 @@ fn score(text: &'static str) {
     let mut misses = vec![];
     let (mut derived, mut followed, mut unlive) = (0, 0, 0);
     for ((map, child), spots) in by_map {
-        let level = crate::nav::kept::floored_off(&romfs, game, map, child).unwrap();
+        let level = crate::nav::kept::floored_off(&romfs, map, child).unwrap();
         let rooms = rooms_on(&book, map);
         let ctxs = Ctx::for_checks().at_levels(&book.places, map);
         let every = parts::every_item(&book, &ctxs, &rooms).unwrap();

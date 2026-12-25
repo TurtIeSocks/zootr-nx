@@ -172,11 +172,11 @@ pub fn arrive<M: Memory>(dev: &Dev<M>, reader: &Reader, to: &To, warp: &Warp) ->
         age,
         hold,
     } = *warp;
-    let (romfs, game) = (reader.romfs(), reader.game());
+    let romfs = reader.romfs();
     let (went, beside) = match to {
         To::Place(place) => {
             let place = place.to_string();
-            let teleported = dev.teleport_holding(romfs, game, &place, warp, true)?;
+            let teleported = dev.teleport_holding(romfs, &place, warp, true)?;
             (Some(teleported.went), teleported.beside)
         }
         To::Target(target) => {
@@ -184,7 +184,7 @@ pub fn arrive<M: Memory>(dev: &Dev<M>, reader: &Reader, to: &To, warp: &Warp) ->
             if let Some(refused) = refused(to, near, age, child) {
                 return Err(refused.into());
             }
-            let resolved = stand::resolve(dev, romfs, game, target, side)?;
+            let resolved = stand::resolve(dev, romfs, target, side)?;
             hold::check(dev, hold)?;
             hold::hold(dev, hold)?;
             (None, Some(resolved.land(dev)?))
@@ -205,8 +205,6 @@ pub fn arrive<M: Memory>(dev: &Dev<M>, reader: &Reader, to: &To, warp: &Warp) ->
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::super::tests::{Hook, fake_main, hooked_game};
     use super::*;
     use crate::live::tests::{Fake, entry, game as tables, hash, ints};
@@ -231,7 +229,7 @@ mod tests {
 
     fn reader() -> Option<Reader> {
         let romfs = zootr_game::game::dev_dump()?;
-        Some(Reader::new(romfs, Path::new(zootr_game::game::DEV_DUMP)).unwrap())
+        Some(Reader::new(romfs).unwrap())
     }
 
     /// A warp that only holds `hold`.

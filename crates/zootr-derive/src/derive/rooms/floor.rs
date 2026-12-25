@@ -2,7 +2,6 @@
 //! placed in it, with how a path meets one.
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::vec3::{dist, flat};
@@ -157,12 +156,11 @@ impl<'k> Floor<'k> {
     /// in its `needs`. An overworld map is read at its own age.
     pub fn of(
         romfs: &Romfs,
-        game: &Path,
         map: &MapName,
         seed: Option<u32>,
         kinds: &HashMap<u32, &'k Kind>,
     ) -> Result<Self> {
-        let mut level = Level::of(romfs, game, map)?;
+        let mut level = Level::of(romfs, map)?;
         let rooms_of = match seed {
             Some(room) => (level.placed.iter())
                 .filter_map(|p| Some((p.hash?, room)))
@@ -244,11 +242,10 @@ impl<'k> Floor<'k> {
     /// cores.
     pub fn each(
         romfs: &Romfs,
-        game: &Path,
         maps: &[(MapName, Option<u32>)],
         kinds: &HashMap<u32, &'k Kind>,
     ) -> Vec<Result<Self>> {
-        par_map(maps, |(map, seed)| Self::of(romfs, game, map, *seed, kinds))
+        par_map(maps, |(map, seed)| Self::of(romfs, map, *seed, kinds))
     }
 
     /// The obstacles standing on the way from `a` to `b`.

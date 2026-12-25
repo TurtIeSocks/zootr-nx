@@ -61,7 +61,8 @@ impl<K: PartialEq, V> Kept<K, V> {
 /// What a level with its floors is built from that a warp reads live.
 #[derive(Debug, PartialEq)]
 struct Key {
-    game: PathBuf,
+    /// The romfs folder, which names its dump and release.
+    romfs: PathBuf,
     map: MapName,
     child: bool,
     /// Only the waters' flags that are set: a map whose waters all read off
@@ -71,9 +72,9 @@ struct Key {
 }
 
 impl Key {
-    fn of(game: &Path, map: &MapName, child: bool, flags: BTreeMap<String, bool>) -> Self {
+    fn of(root: &Path, map: &MapName, child: bool, flags: BTreeMap<String, bool>) -> Self {
         Self {
-            game: game.into(),
+            romfs: root.into(),
             map: *map,
             child,
             flags: flags.into_iter().filter(|(_, set)| *set).collect(),
@@ -88,13 +89,13 @@ static LEVELS: Kept<Key, Level> = Kept::new(4);
 /// files, which never change while the dump stays.
 static PLACED: Kept<(PathBuf, MapName), Vec<Placement>> = Kept::new(4);
 
-/// The placements of `map` in `game`'s dump: `read` once, then kept.
+/// The placements of `map` in the romfs folder `root`: `read` once, then kept.
 pub fn placements(
-    game: &Path,
+    root: &Path,
     map: &MapName,
     read: impl FnOnce() -> Result<Vec<Placement>>,
 ) -> Result<Arc<Vec<Placement>>> {
-    PLACED.get((game.into(), *map), read)
+    PLACED.get((root.into(), *map), read)
 }
 
 /// `map`'s level for Link a child or not with its collision floors
@@ -102,22 +103,21 @@ pub fn placements(
 /// map, age and waters.
 pub fn floored(
     romfs: &Romfs,
-    game: &Path,
     map: &MapName,
     child: bool,
     flags: BTreeMap<String, bool>,
 ) -> Result<Arc<Level>> {
-    let key = Key::of(game, map, child, flags);
+    let key = Key::of(romfs.root(), map, child, flags);
     let flags = key.flags.clone();
     LEVELS.get(key, || {
-        Level::built(romfs, game, map, child, &flags)?.with_floors(romfs, &[])
+        Level::built(romfs, map, child, &flags)?.with_floors(romfs, &[])
     })
 }
 
 /// [`floored`] for `map` as a child or not, every water flag taken as not
 /// set: what a probe reads with no game running.
-pub fn floored_off(romfs: &Romfs, game: &Path, map: &MapName, child: bool) -> Result<Arc<Level>> {
-    floored(romfs, game, map, child, BTreeMap::new())
+pub fn floored_off(romfs: &Romfs, map: &MapName, child: bool) -> Result<Arc<Level>> {
+    floored(romfs, map, child, BTreeMap::new())
 }
 
 #[cfg(test)]
@@ -162,12 +162,12 @@ mod tests {
             reads.set(reads.get() + 1);
             Ok(vec![])
         };
-        let game = Path::new("FakePlacements.dump");
+        let root = Path::new("FakePlacements/romfs");
         let [village, field] = ["FakeVillage_Child", "FakeField_Child"].map(MapName::of);
-        placements(game, &village, read).unwrap();
-        placements(game, &village, read).unwrap();
+        placements(root, &village, read).unwrap();
+        placements(root, &village, read).unwrap();
         assert_eq!(reads.get(), 1, "the second call read nothing");
-        placements(game, &field, read).unwrap();
+        placements(root, &field, read).unwrap();
         assert_eq!(reads.get(), 2, "another map is its own");
     }
 
@@ -180,19 +180,22 @@ mod tests {
 
     #[test]
     fn a_key_keeps_only_the_water_flags_that_are_set() {
-        let game = Path::new("Fake.dump");
+        let root = Path::new("Fake/romfs");
         let map = &MapName::of("FakeVillage_Child");
-        let off = Key::of(game, map, true, flags(&[("FakeWaterFlag", false)]));
-        assert_eq!(off, Key::of(game, map, true, flags(&[])));
+        let off = Key::of(root, map, true, flags(&[("FakeWaterFlag", false)]));
+        assert_eq!(off, Key::of(root, map, true, flags(&[])));
         assert_ne!(
             off,
-            Key::of(game, map, true, flags(&[("FakeWaterFlag", true)]))
+            Key::of(root, map, true, flags(&[("FakeWaterFlag", true)]))
         );
         assert_ne!(
             off,
-            Key::of(game, &MapName::of("FakeVillage_Adult"), true, flags(&[]))
+            Key::of(root, &MapName::of("FakeVillage_Adult"), true, flags(&[]))
         );
-        assert_ne!(off, Key::of(Path::new("Other.dump"), map, true, flags(&[])));
+        assert_ne!(
+            off,
+            Key::of(Path::new("Other/romfs"), map, true, flags(&[]))
+        );
     }
 
     /// A warp whose waters all read off and the verdict after it ask for the
@@ -209,16 +212,16 @@ mod tests {
                 })
                 .unwrap()
         };
-        let (game, map) = (Path::new("Fake.dump"), &MapName::of("FakeVillage_Child"));
+        let (root, map) = (Path::new("Fake/romfs"), &MapName::of("FakeVillage_Child"));
         let warped = get(Key::of(
-            game,
+            root,
             map,
             true,
             flags(&[("FakeWaterFlag", false), ("FakeOtherFlag", false)]),
         ));
-        assert_eq!(get(Key::of(game, map, true, flags(&[]))), warped);
+        assert_eq!(get(Key::of(root, map, true, flags(&[]))), warped);
         assert_eq!(made.get(), 1, "the verdict reuses the warp's level");
-        get(Key::of(game, map, true, flags(&[("FakeWaterFlag", true)])));
+        get(Key::of(root, map, true, flags(&[("FakeWaterFlag", true)])));
         assert_eq!(made.get(), 2, "a set flag is its own level");
     }
 }

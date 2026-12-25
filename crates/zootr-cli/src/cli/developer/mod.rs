@@ -77,10 +77,7 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
         } => logic_sample(&dump.romfs()?, &new_game, &id, &sets, places),
         Command::Logic {
             edit: Some(edit), ..
-        } => {
-            let (romfs, path) = dump.open()?;
-            logic_command(&romfs, &path, edit)
-        }
+        } => logic_command(&dump.romfs()?, edit),
         Command::Logic { new_game, .. } => logic(&dump.romfs()?, &new_game),
         Command::Flags => {
             let survey = flags(&dump.romfs()?)?;
@@ -112,10 +109,7 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
             }
             None => bail!("{name} only holds a timeline"),
         },
-        Command::Probe(probe) => {
-            let (romfs, path) = dump.open()?;
-            zootr_devtools::probe::run(&romfs, &path, probe)
-        }
+        Command::Probe(probe) => zootr_devtools::probe::run(&dump.romfs()?, &dump.path()?, probe),
         #[cfg(unix)]
         Command::App(cmd) => zootr_devtools::app::run(cmd),
         Command::Selftest => selftest(&dump.romfs()?),
@@ -141,7 +135,7 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
         }
         // These read the game's names, which opening the dump registers.
         Command::Boot { start, limit } => {
-            dump.open()?;
+            dump.romfs()?;
             boot_command(start, limit)
         }
         Command::Quit { session } => quit_command(&session),
@@ -151,12 +145,9 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
         Command::Click { cell, down } => click(&dump.romfs()?, &cell, down),
         Command::Set { name, value } => set(&dump.romfs()?, &name, &value),
         Command::Dev(Dev::Find { kind, text, json }) => find(&dump.romfs()?, kind, &text, json),
-        Command::Dev(Dev::Running(cmd)) => {
-            let (romfs, path) = dump.open()?;
-            dev(&romfs, &path, cmd)
-        }
+        Command::Dev(Dev::Running(cmd)) => dev(&dump.romfs()?, cmd),
         Command::Mem(cmd) => {
-            dump.open()?;
+            dump.romfs()?;
             mem(cmd)
         }
         Command::Look {
@@ -198,8 +189,7 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
                 swing: Swing { orbit, raise },
                 day_skulltulas,
             };
-            let (romfs, path) = dump.open()?;
-            photo(&romfs, &path, shoot, || vision.vision())
+            photo(&dump.romfs()?, shoot, || vision.vision())
         }
         Command::Play {
             script,
@@ -217,13 +207,12 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
                 }),
             ..
         }) => {
-            dump.open()?;
+            dump.romfs()?;
             sweep_report(&out, from, to, &drills)
         }
         Command::Sweep(mut args) if args.out.is_some() => {
-            let (romfs, path) = dump.open()?;
             let out = args.out.take().unwrap_or_default();
-            sweep(&romfs, &path, out, args)
+            sweep(&dump.romfs()?, out, args)
         }
         Command::Drill {
             report: Some(DrillReport::Report { out }),
@@ -236,14 +225,10 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
             repeat,
             judge,
             ..
-        } => {
-            let (romfs, path) = dump.open()?;
-            drill(&romfs, &path, judge, out, skill, name.as_deref(), repeat)
-        }
+        } => drill(&dump.romfs()?, judge, out, skill, name.as_deref(), repeat),
         Command::Gauntlet(args) => {
-            let (romfs, path) = dump.open()?;
             let (g, out, saves) = args.gauntlet();
-            gauntlet_run(&romfs, &path, g, out, saves)
+            gauntlet_run(&dump.romfs()?, g, out, saves)
         }
         Command::Sweep(_) | Command::Drill { .. } => bail!("--out is required"),
     }

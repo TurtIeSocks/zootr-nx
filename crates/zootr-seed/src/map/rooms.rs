@@ -6,7 +6,6 @@
 //! `_Back` silhouette is painted.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::{Texture, paths};
@@ -373,11 +372,9 @@ fn picture_name(path: &str) -> &str {
 }
 
 /// Every dungeon floor picture's name in the dump.
-pub fn dungeon_pictures(romfs: &Romfs, game: &Path) -> Result<Vec<String>> {
+pub fn dungeon_pictures(romfs: &Romfs) -> Result<Vec<String>> {
     let mut out = vec![];
-    crate::game::each_where(
-        romfs,
-        game,
+    romfs.each_where(
         |p| p.contains(DUNGEON),
         |path, _| {
             out.push(picture_name(&path).to_owned());
@@ -406,7 +403,7 @@ fn pair(dungeon: &str, floor: &Floor) -> ([String; 2], Option<String>) {
 /// Each dungeon's floors' masks, by its picture name, then floor label,
 /// read in one walk of the dump. A floor without a mask or a silhouette
 /// has none.
-pub fn masks(romfs: &Romfs, game: &Path, floors: &DungeonFloors) -> Result<Masks> {
+pub fn masks(romfs: &Romfs, floors: &DungeonFloors) -> Result<Masks> {
     // Each wanted picture's floor: a mask or a silhouette.
     let mut wanted: HashMap<String, (&str, &str, bool)> = HashMap::new();
     for (dungeon, floors) in floors {
@@ -423,7 +420,7 @@ pub fn masks(romfs: &Romfs, game: &Path, floors: &DungeonFloors) -> Result<Masks
     let mut halves: HashMap<(&str, &str), Halves> = HashMap::new();
     let mut out = Masks::new();
     let keep = |p: &str| p.contains(DUNGEON) && wanted.contains_key(picture_name(p));
-    crate::game::each_where(romfs, game, keep, |path, data| {
+    romfs.each_where(keep, |path, data| {
         let name = picture_name(&path);
         let &(dungeon, label, is_mask) = &wanted[name];
         let data = romfs.dicts().decompress(&path, &data)?;
@@ -448,9 +445,9 @@ pub fn masks(romfs: &Romfs, game: &Path, floors: &DungeonFloors) -> Result<Masks
 
 /// Every dungeon area with its drawn floors (every variant), from the dump's
 /// own picture names: what the map draws, with no bake.
-pub fn drawn(romfs: &Romfs, game: &Path) -> Result<(Vec<Area>, DungeonFloors)> {
-    let names = dungeon_pictures(romfs, game)?;
-    let mut areas = super::art::areas(romfs, game)?;
+pub fn drawn(romfs: &Romfs) -> Result<(Vec<Area>, DungeonFloors)> {
+    let names = dungeon_pictures(romfs)?;
+    let mut areas = super::art::areas(romfs)?;
     let floors = super::art::drawn_floors(&mut areas, &names);
     areas.retain(|a| a.dungeon);
     Ok((areas, floors))
@@ -523,19 +520,19 @@ pub struct Lookup {
 
 impl Lookup {
     /// `map`'s, or none for a map with no drawn floors, frame or heights.
-    pub fn of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Option<Self>> {
-        let (areas, mut floors) = drawn(romfs, game)?;
+    pub fn of(romfs: &Romfs, map: &MapName) -> Result<Option<Self>> {
+        let (areas, mut floors) = drawn(romfs)?;
         let area = areas
             .into_iter()
             .find(|a| a.maps[0].as_deref() == Some(map.get()));
-        let heights = super::pins::dungeon_floors(romfs, game)?.remove(map.get());
+        let heights = super::pins::dungeon_floors(romfs)?.remove(map.get());
         let (Some(area), Some(heights)) = (area.filter(|a| a.frame.is_some()), heights) else {
             return Ok(None);
         };
         let dungeon = area.pictures[0].clone();
         let floors = floors.remove(&dungeon).unwrap_or_default();
         let only = BTreeMap::from([(dungeon.clone(), floors.clone())]);
-        let masks = masks(romfs, game, &only)?.remove(&dungeon);
+        let masks = masks(romfs, &only)?.remove(&dungeon);
         Ok(Some(Self {
             area,
             floors,
@@ -583,10 +580,10 @@ impl Lookup {
 
 /// Every dungeon's rooms as the map draws them: each floor's [`masks`]
 /// traced over its dungeon's frame, each room named from logic's.
-pub fn rooms(romfs: &Romfs, game: &Path, areas: &[Area], floors: &DungeonFloors) -> Result<Rooms> {
+pub fn rooms(romfs: &Romfs, areas: &[Area], floors: &DungeonFloors) -> Result<Rooms> {
     let names = names()?;
     let mut out = Rooms::new();
-    for (dungeon, masks) in masks(romfs, game, floors)? {
+    for (dungeon, masks) in masks(romfs, floors)? {
         let frame = (areas.iter()).find(|a| a.pictures[0] == dungeon && a.dungeon);
         let Some(frame) = frame.and_then(|a| a.frame) else {
             continue;

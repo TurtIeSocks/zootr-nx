@@ -1,7 +1,5 @@
 //! Aiming a warp at a placed actor, and the warp itself.
 
-use std::path::Path;
-
 use anyhow::{Context, Result, bail};
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
@@ -60,13 +58,13 @@ pub fn aim(
 impl Aim {
     /// Warp Link there, by where the actor stands live when it's aimed at
     /// by hash and loaded, else by its placement.
-    pub fn land<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Warped> {
-        self.plan(dev, romfs, game)?.go(dev)
+    pub fn land<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs) -> Result<Warped> {
+        self.plan(dev, romfs)?.go(dev)
     }
 
     /// Decide where Link lands and how he faces, without moving him: a
     /// spot no side clears, or the level unread, is refused here.
-    pub fn plan<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Planned> {
+    pub fn plan<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs) -> Result<Planned> {
         let Self {
             target,
             spot,
@@ -85,7 +83,7 @@ impl Aim {
         let mut frozen = None;
         let (at, auto) = match spot {
             Spot::Auto => {
-                let level = timed("level", || here::floored(dev, romfs, game))?;
+                let level = timed("level", || here::floored(dev, romfs))?;
                 let sight = timed("sight", || Sight::physical(romfs, &level))?;
                 let chosen = match standing_ice(dev, romfs, &level.placed, &placed, pose.at)? {
                     Some(ice) => {
@@ -102,7 +100,7 @@ impl Aim {
             }
             asked_for => {
                 let floor = |under| {
-                    let level = here::level(dev, romfs, game)?;
+                    let level = here::level(dev, romfs)?;
                     Ok(floor_at(&level.graph(), under))
                 };
                 let at = asked(&placed.name, &pose, asked_for, body, floor)
@@ -221,7 +219,6 @@ pub enum Resolved {
 pub fn resolve<M: Memory>(
     dev: &Dev<M>,
     romfs: &Romfs,
-    game: &Path,
     target: &Target,
     spot: Spot,
 ) -> Result<Resolved> {
@@ -230,7 +227,7 @@ pub fn resolve<M: Memory>(
     }
     let map = dev.map()?;
     let aimed = aim(romfs, &map, target, spot, target.link(dev)?)?;
-    Ok(Resolved::Aimed(aimed.plan(dev, romfs, game)?))
+    Ok(Resolved::Aimed(aimed.plan(dev, romfs)?))
 }
 
 impl Resolved {
@@ -247,14 +244,8 @@ impl Resolved {
 
 /// Warp Link to `spot` of `target`, a placement hash or name of the map
 /// he's in, or onto `target`'s point.
-pub fn warp<M: Memory>(
-    dev: &Dev<M>,
-    romfs: &Romfs,
-    game: &Path,
-    target: &Target,
-    spot: Spot,
-) -> Result<Warped> {
-    resolve(dev, romfs, game, target, spot)?.land(dev)
+pub fn warp<M: Memory>(dev: &Dev<M>, romfs: &Romfs, target: &Target, spot: Spot) -> Result<Warped> {
+    resolve(dev, romfs, target, spot)?.land(dev)
 }
 
 #[cfg(test)]

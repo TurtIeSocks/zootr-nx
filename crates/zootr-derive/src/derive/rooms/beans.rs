@@ -4,7 +4,6 @@
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::vec3::dist;
@@ -112,13 +111,12 @@ pub struct Landing {
 /// `all` holds the map's checks ([`checks_in`]).
 pub fn landings(
     romfs: &Romfs,
-    game: &Path,
     map: &MapName,
     ride: &soils::Ride,
     all: &[(u64, String, [f32; 3])],
 ) -> Result<Vec<Landing>> {
     let placed = zootr_game::placed::placements_in(romfs, map)?;
-    let walls = crate::nav::mesh::walls(romfs, game, map, &placed)?;
+    let walls = crate::nav::mesh::walls(romfs, map, &placed)?;
     let solid: Vec<_> = walls.solid.iter().filter(|w| w.ridable).collect();
     let floor = |at: [f32; 3]| {
         let mut best: Option<(f32, [f32; 3])> = None;
@@ -443,7 +441,6 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let soils = soils::soils(&romfs).unwrap();
         let colossus: Vec<&Soil> = (soils.iter())
             .filter(|s| s.area == "DesertColossus")
@@ -454,7 +451,7 @@ mod tests {
         let ride = colossus.ride.as_ref().unwrap();
         let every = every_check(&romfs).unwrap();
         let all = checks_in(&romfs, &every, &colossus.adult.map).unwrap();
-        let landings = landings(&romfs, game, &colossus.adult.map, ride, &all).unwrap();
+        let landings = landings(&romfs, &colossus.adult.map, ride, &all).unwrap();
         let ledge = (landings.iter())
             .find(|l| {
                 l.checks

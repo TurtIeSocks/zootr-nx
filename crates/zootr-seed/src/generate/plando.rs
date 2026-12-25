@@ -499,8 +499,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let floors = crate::map::pins::dungeon_floors(&romfs, game).unwrap();
+        let floors = crate::map::pins::dungeon_floors(&romfs).unwrap();
         let got = pins(&romfs, &floors).unwrap();
         let json = serde_json::to_vec(&got).unwrap();
         let back: PlandoPins = serde_json::from_slice(&json).unwrap();

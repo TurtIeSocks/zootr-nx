@@ -155,8 +155,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let floors = super::super::pins::dungeon_floors(&romfs, game).unwrap();
+        let floors = super::super::pins::dungeon_floors(&romfs).unwrap();
         let links = links(&romfs, &floors, &Regions::all(&romfs).unwrap()).unwrap();
         use crate::known::map;
         let lands = |from: &str, to: &str| -> Vec<&str> {
@@ -194,8 +193,7 @@ mod tests {
             return;
         };
         use crate::known::map;
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let floors = super::super::pins::dungeon_floors(&romfs, game).unwrap();
+        let floors = super::super::pins::dungeon_floors(&romfs).unwrap();
         let links = links(&romfs, &floors, &Regions::all(&romfs).unwrap()).unwrap();
         let to = |m: &str| {
             let mut v: Vec<&str> = (links.iter())
@@ -234,8 +232,7 @@ mod tests {
             return;
         };
         use crate::known::map;
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let floors = super::super::pins::dungeon_floors(&romfs, game).unwrap();
+        let floors = super::super::pins::dungeon_floors(&romfs).unwrap();
         let links = links(&romfs, &floors, &Regions::all(&romfs).unwrap()).unwrap();
         let out: Vec<Option<&str>> = (links.iter())
             .filter(|l| l.map == map::SPIRIT_TEMPLE.get())

@@ -32,11 +32,11 @@ const FILL: f32 = 0.82;
 /// The alpha past which a pixel counts as drawn when framing.
 const EDGE: u8 = 32;
 
-/// The folder of `<icon>.png` for the dump at `game`, built on first use and
+/// The folder of `<icon>.png` for this dump, built on first use and
 /// again whenever the grid wants other icons than it was built for. An icon
 /// that doesn't decode is left out, and the grid draws its own.
-pub fn folder(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
-    let out = game::cached(game, "icons")?;
+pub fn folder(romfs: &Romfs) -> Result<PathBuf> {
+    let out = game::cached(romfs, "icons")?;
     let _lock = zootr_game::lock(&BUILDING);
     let manifest = manifest();
     if built_for(&out, &manifest) {
@@ -44,7 +44,7 @@ pub fn folder(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
     }
     let part = out.with_extension("part");
     let _ = std::fs::remove_dir_all(&part);
-    build(romfs, game, &part)?;
+    build(romfs, &part)?;
     std::fs::write(part.join(MANIFEST), &manifest)?;
     let _ = std::fs::remove_dir_all(&out);
     std::fs::rename(&part, &out)?;
@@ -69,12 +69,12 @@ fn built_for(dir: &Path, manifest: &str) -> bool {
     std::fs::read_to_string(dir.join(MANIFEST)).is_ok_and(|m| m == manifest)
 }
 
-/// Writes each icon the grid wants of the dump at `game` in `part`.
-pub fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
+/// Writes each icon the grid wants into `part`.
+pub fn build(romfs: &Romfs, part: &Path) -> Result<()> {
     std::fs::create_dir_all(part)?;
     let wanted: HashSet<&str> = inventory::icons().collect();
     let mut small_key = None;
-    for (path, data) in game::search(romfs, game, ICONS)? {
+    for (path, data) in romfs.search(ICONS)? {
         // The search matches anywhere in a path, so not every hit is an icon.
         let Some(name) = path.strip_prefix(ICONS) else {
             continue;
@@ -108,7 +108,7 @@ pub fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
         }
     }
     let renamed = |tex: &str| LAYOUT_ICONS.iter().find(|(t, _)| *t == tex).map(|r| r.1);
-    for (path, data) in game::search(romfs, game, UI_TEXTURES)? {
+    for (path, data) in romfs.search(UI_TEXTURES)? {
         let data = romfs.dicts().decompress(&path, &data)?;
         for t in textures_named(&data, |tex| renamed(tex).is_some()).unwrap_or_default() {
             if let Some(name) = renamed(&t.name) {
@@ -236,8 +236,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let game = Path::new(game::DEV_DUMP);
-        let (path, data) = game::search(&romfs, game, &format!("UI/Tex/Icon/{}.", item::HOOKSHOT))
+        let (path, data) = romfs
+            .search(&format!("UI/Tex/Icon/{}.", item::HOOKSHOT))
             .unwrap()
             .remove(0);
         let t = &decode(&romfs.dicts().decompress(&path, &data).unwrap())[0];

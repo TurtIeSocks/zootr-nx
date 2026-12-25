@@ -5,7 +5,6 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::vec3::{dist, flat};
@@ -230,13 +229,8 @@ pub struct Surveyed {
 /// [`Surveyed`] in the running game, within `radius`: the navmesh is the
 /// one `nav::kept` keeps for the map, and the live actors are
 /// [`Dev::nearby`]'s.
-pub fn surveyed<M: Memory>(
-    dev: &Dev<M>,
-    romfs: &Romfs,
-    game: &Path,
-    radius: f32,
-) -> Result<Surveyed> {
-    let level = timed("level", || here::floored(dev, romfs, game))?;
+pub fn surveyed<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32) -> Result<Surveyed> {
+    let level = timed("level", || here::floored(dev, romfs))?;
     let (link, yaw) = timed("link", || Ok::<_, anyhow::Error>((dev.link()?, dev.yaw()?)))?;
     let live = timed("live actors", || dev.nearby_from(link, true))?.0;
     let scene = timed("ground", || {

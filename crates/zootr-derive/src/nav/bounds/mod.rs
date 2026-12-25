@@ -5,7 +5,6 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
-use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -523,35 +522,22 @@ impl<'l> Sight<'l> {
 /// The verdict's game files, read once.
 pub struct Reader {
     romfs: Romfs,
-    game: PathBuf,
     gd: GameData,
     book: Book,
 }
 
 impl Reader {
-    pub fn new(romfs: Romfs, game: &Path) -> Result<Self> {
+    pub fn new(romfs: Romfs) -> Result<Self> {
         Ok(Self {
             gd: GameData::load(&romfs)?,
             book: Book::load()?,
             romfs,
-            game: game.to_owned(),
         })
     }
 
     /// The game files it reads.
     pub fn romfs(&self) -> &Romfs {
         &self.romfs
-    }
-
-    /// The dump's path it was given.
-    pub fn game(&self) -> &Path {
-        &self.game
-    }
-
-    /// The game files and the dump's path, as
-    /// `zootr-live`'s verbs take them.
-    pub fn files(&self) -> (&Romfs, &Path) {
-        (&self.romfs, &self.game)
     }
 
     /// The seed data its items are named by.
@@ -575,9 +561,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
-        let reader = Reader::new(romfs.clone(), game).unwrap();
-        assert_eq!(reader.game(), game);
+        let reader = Reader::new(romfs.clone()).unwrap();
         let path = zootr_game::gamedata::PATH;
         assert_eq!(
             reader.romfs().read(path).unwrap(),

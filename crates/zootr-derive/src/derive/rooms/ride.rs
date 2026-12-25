@@ -607,13 +607,12 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let book = zootr_logic::rules::Book::load().unwrap();
         let Some(flagmap) = zootr_logic::flagmap::Graph::dev() else {
             return;
         };
         let scope = super::super::Scope::of(&romfs, Area::DesertColossus.word()).unwrap();
-        let derived = super::super::derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
+        let derived = super::super::derive(&romfs, &scope, &book, || Ok(flagmap)).unwrap();
         let mut landed: Vec<&str> = (derived.bean_rides.iter())
             .map(|(_, to)| to.as_str())
             .collect();

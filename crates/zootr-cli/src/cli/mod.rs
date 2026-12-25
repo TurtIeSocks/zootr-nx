@@ -43,15 +43,9 @@ impl Dump {
         })
     }
 
-    /// Its files, and where it is.
-    fn open(&self) -> Result<(Romfs, PathBuf)> {
-        let path = self.path()?;
-        Ok((game::prepare(&path, None, &Run::silent())?, path))
-    }
-
     /// Its files.
     fn romfs(&self) -> Result<Romfs> {
-        Ok(self.open()?.0)
+        game::prepare(&self.path()?, None, &Run::silent())
     }
 }
 
@@ -85,7 +79,7 @@ pub fn run() -> Result<()> {
             n64_music,
         }) => audio_songs(dirs, n64_rom, n64_music),
         Command::Audio(AudioCommand::Play { song, out }) => {
-            std::fs::write(&out, zootr_cosmetics::audio::wav(&dump.path()?, &song)?)?;
+            std::fs::write(&out, zootr_cosmetics::audio::wav(&dump.romfs()?, &song)?)?;
             println!("wrote {}", out.display());
             Ok(())
         }
@@ -102,14 +96,13 @@ pub fn run() -> Result<()> {
             view,
             overlay,
         }) => {
-            let (romfs, game) = dump.open()?;
             let mods = overlay
                 .iter()
                 .map(|d| zootr_content::overlay::root(d))
                 .collect();
-            let romfs = romfs.layered(mods);
+            let romfs = dump.romfs()?.layered(mods);
             let sheet = match view {
-                Some(view) => Sheet::View(view, &game),
+                Some(view) => Sheet::View(view),
                 None => Sheet::Texture(texture, changes),
             };
             colors_preview(&romfs, &id, &color, &out, sheet)
@@ -118,10 +111,7 @@ pub fn run() -> Result<()> {
             seed::ap_open(&dump.path()?, &file, install)
         }
         Command::Census => lists::census(&dump.romfs()?),
-        Command::Model(cmd) => {
-            let (romfs, path) = dump.open()?;
-            model_command(&romfs, &path, cmd)
-        }
+        Command::Model(cmd) => model_command(&dump.romfs()?, cmd),
         Command::Ap(ApCommand::Connect {
             server,
             slot,
@@ -140,11 +130,10 @@ pub fn run() -> Result<()> {
 }
 
 /// What `colors preview` writes: a texture or material's sheet (greying
-/// what the palette leaves alone), or a model view, read with the dump at
-/// the path for the albedos it names.
-enum Sheet<'a> {
+/// what the palette leaves alone), or a model view.
+enum Sheet {
     Texture(usize, bool),
-    View(usize, &'a Path),
+    View(usize),
 }
 
 /// `colors preview`: one sheet or model view of a palette's.
@@ -158,8 +147,8 @@ fn colors_preview(romfs: &Romfs, id: &str, color: &str, out: &Path, sheet: Sheet
     let previews = preview::Previews::default();
     let (texture, changes) = match sheet {
         Sheet::Texture(texture, changes) => (texture, changes),
-        Sheet::View(view, game) => {
-            let (mesh, albedos) = previews.model(romfs, game, id, view)?;
+        Sheet::View(view) => {
+            let (mesh, albedos) = previews.model(romfs, id, view)?;
             for albedo in &albedos {
                 previews.albedo(romfs, id, albedo, picked.as_ref())?;
             }

@@ -199,10 +199,10 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         input,
         deadline,
     } = game;
-    let files = reader.files();
-    let picked = target.picked(dev, files.0)?;
+    let romfs = reader.romfs();
+    let picked = target.picked(dev, romfs)?;
     if going.plan {
-        return planned(plan::read(dev, files.0, files.1, &picked));
+        return planned(plan::read(dev, romfs, &picked));
     }
     let how = drive::How {
         then_use: going.then_use,
@@ -224,7 +224,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         if !under {
             let opened = opening(&mut turn, runner, deadline);
             let asked = Touching {
-                files,
+                romfs,
                 target: &target,
                 shot: None,
                 under: false,
@@ -236,7 +236,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         let frame = runner.shots.taken_by(|to| {
             let shot = Some(to.to_path_buf());
             let asked = Touching {
-                files,
+                romfs,
                 target: &target,
                 shot,
                 under: true,
@@ -258,11 +258,11 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         turn = Some(frame);
         touched.unwrap_or_else(|| Err(anyhow!("the use under water never began")))
     };
-    let walk = drive::go_using(dev, input, files, &picked, &how, warp, using)?;
+    let walk = drive::go_using(dev, input, romfs, &picked, &how, warp, using)?;
     // A stalled walk says what stands ahead, not the route it planned.
     // A failed read of it leaves the walk's own answer whole.
     let ahead = || {
-        let level = here::level(dev, files.0, files.1)?;
+        let level = here::level(dev, romfs)?;
         anyhow::Ok(shove::ahead(&level, dev.link()?, dev.yaw()?))
     };
     let (in_way, unlooked) = match walk.went.reason {
@@ -319,9 +319,9 @@ fn used(game: Reached, runner: &Runner, target: Target) -> anyhow::Result<Said> 
     } = game;
     let mut turn = None;
     let opened = opening(&mut turn, runner, deadline);
-    let files = reader.files();
+    let romfs = reader.romfs();
     let asked = Touching {
-        files,
+        romfs,
         target: &target,
         shot: None,
         under: false,

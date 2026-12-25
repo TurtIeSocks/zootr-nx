@@ -3,7 +3,7 @@
 //! warp to a check.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
@@ -33,7 +33,7 @@ use zootr_services::history::History;
 use crate::baked::{Bake, Baked};
 use crate::bench::Benches;
 use crate::tracked::Source;
-use crate::{Res, blocking, held, icon_dump, tracked};
+use crate::{Res, blocking, held, icon_dump, icon_romfs, tracked};
 
 /// Serves the pause map's pictures at `zootr-map://localhost/<name>.png`.
 pub(crate) const SCHEME: &str = "zootr-map";
@@ -41,8 +41,8 @@ pub(crate) const SCHEME: &str = "zootr-map";
 pub(crate) struct MapPictures;
 
 impl Bake for MapPictures {
-    fn bake(romfs: &Romfs, game: &Path) -> anyhow::Result<PathBuf> {
-        with_plans::baked(romfs, game)
+    fn bake(romfs: &Romfs) -> anyhow::Result<PathBuf> {
+        with_plans::baked(romfs)
     }
 }
 
@@ -97,9 +97,10 @@ impl Maps {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
         let drawn = held(&self.dump, game.clone(), || {
-            kept(&game, "map", || {
+            let romfs = config.romfs()?;
+            kept(&romfs, "map", || {
                 let pictures = app.state::<Pictures>().folder()?;
-                Drawn::read(&config.romfs()?, &game, &pictures)
+                Drawn::read(&romfs, &pictures)
             })
         })?;
         Ok(Dump {
@@ -141,8 +142,9 @@ impl Maps {
     pub(crate) fn plando(&self, app: &AppHandle) -> anyhow::Result<Arc<PlandoPins>> {
         let dump = self.dump(app)?;
         held(&self.plando, dump.game.clone(), || {
-            kept(&dump.game, "plando", || {
-                plando::pins(&dump.config.romfs()?, &dump.drawn.heights)
+            let romfs = dump.config.romfs()?;
+            kept(&romfs, "plando", || {
+                plando::pins(&romfs, &dump.drawn.heights)
             })
         })
     }
@@ -244,10 +246,8 @@ pub(crate) struct GameLink {
 #[specta::specta]
 pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
     blocking(move || {
-        let config = Config::load()?;
-        let game = icon_dump(&config)?;
-        let found =
-            zootr_derive::map::room_links::links(&config.romfs()?, &game, &MapName::of(&map))?;
+        let romfs = icon_romfs(&Config::load()?)?;
+        let found = zootr_derive::map::room_links::links(&romfs, &MapName::of(&map))?;
         let links = found.map(|f| f.links).unwrap_or_default();
         Ok((links.into_iter())
             .map(|l| GameLink {
@@ -294,14 +294,13 @@ pub(crate) struct FloorZone {
 fn kept_for<T: Serialize + DeserializeOwned>(
     what: &str,
     map: &str,
-    build: impl FnOnce(&Romfs, &Path, &MapName) -> anyhow::Result<T>,
+    build: impl FnOnce(&Romfs, &MapName) -> anyhow::Result<T>,
 ) -> anyhow::Result<T> {
     let plain = !map.is_empty() && map.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
     anyhow::ensure!(plain, "{map} isn't a map name");
-    let config = Config::load()?;
-    let game = icon_dump(&config)?;
-    kept(&game, &format!("{what}/{map}"), || {
-        build(&config.romfs()?, &game, &MapName::of(map))
+    let romfs = icon_romfs(&Config::load()?)?;
+    kept(&romfs, &format!("{what}/{map}"), || {
+        build(&romfs, &MapName::of(map))
     })
 }
 
@@ -319,8 +318,8 @@ pub(crate) fn floor_zones(map: &str) -> anyhow::Result<Vec<FloorZone>> {
 }
 
 /// [`map_floor_zones`], built.
-fn floor_zones_of(romfs: &Romfs, game: &Path, map: &MapName) -> anyhow::Result<Vec<FloorZone>> {
-    let zones = zootr_derive::map::zones::zones(romfs, game, map)?;
+fn floor_zones_of(romfs: &Romfs, map: &MapName) -> anyhow::Result<Vec<FloorZone>> {
+    let zones = zootr_derive::map::zones::zones(romfs, map)?;
     Ok((zones.into_iter())
         .map(|z| FloorZone {
             room: z.room,
@@ -369,8 +368,8 @@ pub(crate) async fn map_objects(map: String) -> Res<Vec<MapObject>> {
 }
 
 /// [`map_objects`], built.
-fn map_objects_of(romfs: &Romfs, game: &Path, map: &MapName) -> anyhow::Result<Vec<MapObject>> {
-    let (objects, _) = zootr_derive::map::objects::objects(romfs, game, map)?;
+fn map_objects_of(romfs: &Romfs, map: &MapName) -> anyhow::Result<Vec<MapObject>> {
+    let (objects, _) = zootr_derive::map::objects::objects(romfs, map)?;
     Ok((objects.into_iter())
         .map(|o| MapObject {
             kind: o.kind.name().to_string(),
@@ -436,8 +435,8 @@ pub(crate) async fn map_hooks(map: String) -> Res<Vec<MapHook>> {
 }
 
 /// [`map_hooks`], built.
-fn map_hooks_of(romfs: &Romfs, game: &Path, map: &MapName) -> anyhow::Result<Vec<MapHook>> {
-    let (hooks, zones) = zootr_derive::map::hooks::hooks(romfs, game, map)?;
+fn map_hooks_of(romfs: &Romfs, map: &MapName) -> anyhow::Result<Vec<MapHook>> {
+    let (hooks, zones) = zootr_derive::map::hooks::hooks(romfs, map)?;
     let said = |z: usize| {
         let zone = &zones[z];
         let surface = zone.surface.name();
@@ -617,9 +616,8 @@ pub(crate) async fn dev_warp_check(app: AppHandle, hash: String, spot: Spot) -> 
             .find(|s| s.hash == hash)
             .with_context(|| format!("{hash} isn't a check the map pins"))?;
         let places = app.state::<crate::dev_panel::Places>().get(&config)?;
-        let game_dir = config.chosen_dump()?;
         let game = crate::dev_panel::dev_game()?;
-        let went = game.to_check(&romfs, game_dir, &places, check, spot)?;
+        let went = game.to_check(&romfs, &places, check, spot)?;
         Ok(went.to_string())
     })
     .await
@@ -647,7 +645,7 @@ mod tests {
     #[test]
     fn a_map_name_that_isnt_plain_is_refused_before_anything_builds() {
         for map in ["", "../FakeMap", "Fake/Map", "Fake.Map"] {
-            let built = kept_for("zones", map, |_, _, _| -> anyhow::Result<u8> {
+            let built = kept_for("zones", map, |_, _| -> anyhow::Result<u8> {
                 panic!("{map} built")
             });
             assert!(built.is_err(), "{map:?}");

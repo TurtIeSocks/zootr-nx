@@ -1,7 +1,5 @@
 //! A map's ladders and climb walls, as a route climbs them.
 
-use std::path::Path;
-
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
@@ -13,8 +11,8 @@ use zootr_game::known::MapName;
 /// Prints each climb in `map`: its actor and placement, how high it rises
 /// from its foot, and the floor at each end a route links, or why it has
 /// no link. Ends with how many are linked.
-pub fn climbs(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
-    let level = Level::of(romfs, game, map)?;
+pub fn climbs(romfs: &Romfs, map: &MapName) -> Result<()> {
+    let level = Level::of(romfs, map)?;
     let graph = level.graph();
     let mut linked = 0;
     for c in &level.climbs {

@@ -2,7 +2,6 @@
 //! `x,y,z`, a name the map places, or the name of a drop lying loose.
 
 use std::fmt;
-use std::path::Path;
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
@@ -92,10 +91,10 @@ pub enum Picked {
 impl Picked {
     /// Where it is: the point, where its placement stands in the map Link
     /// is in, or where the drop lies.
-    pub fn spot<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<[f32; 3]> {
+    pub fn spot<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs) -> Result<[f32; 3]> {
         match self {
             Self::Point(at) => Ok(*at),
-            Self::Hash(hash) => Ok(here::level(dev, romfs, game)?.placement(*hash)?.pose.at),
+            Self::Hash(hash) => Ok(here::level(dev, romfs)?.placement(*hash)?.pose.at),
             Self::Loose(drop) => Ok(drop.pos),
         }
     }
@@ -394,8 +393,8 @@ impl Target {
     }
 
     /// Where it is ([`Picked::spot`]).
-    pub fn spot<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<[f32; 3]> {
-        self.picked(dev, romfs)?.spot(dev, romfs, game)
+    pub fn spot<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs) -> Result<[f32; 3]> {
+        self.picked(dev, romfs)?.spot(dev, romfs)
     }
 
     pub fn refused_point(&self) -> Refused {

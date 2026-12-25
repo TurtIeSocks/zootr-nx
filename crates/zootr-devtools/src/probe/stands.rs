@@ -2,7 +2,6 @@
 //! and the waters over and under it.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use anyhow::Result;
 use clap::Subcommand;
@@ -33,12 +32,12 @@ pub enum Probe {
     },
 }
 
-pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
+pub(super) fn run(romfs: &Romfs, probe: Probe) -> Result<()> {
     let Probe::Where { map, at, flag } = probe;
     let flags: BTreeMap<_, _> = flag.into_iter().map(|f| (f, true)).collect();
     let child = map.ends_with(placed::CHILD);
-    let reader = Reader::new(romfs.clone(), game)?;
-    let level = kept::floored(romfs, game, &map, child, flags)?;
+    let reader = Reader::new(romfs.clone())?;
+    let level = kept::floored(romfs, &map, child, flags)?;
     for at in at {
         let judged = reader.judged(&level, &Have::default(), at)?;
         println!("{judged}");

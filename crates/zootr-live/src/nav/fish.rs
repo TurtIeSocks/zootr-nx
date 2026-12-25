@@ -3,7 +3,6 @@
 //! which fish was landed: whichever bit, not only the one asked for.
 
 use std::fmt;
-use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -129,7 +128,6 @@ pub fn fish<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    game: &Path,
     hash: u64,
     budget: Duration,
     lost: &dyn Fn() -> bool,
@@ -177,7 +175,7 @@ pub fn fish<M: Memory, I: Input>(
         calm(input, lost, press, |i| cast(dev, i, at, lost))?;
         if water(dev, Some(hash))?.lure.is_none() {
             anyhow::ensure!(!rented, "a cast left no lure, with the rod rented");
-            rent(dev, input, romfs, game, lost)?;
+            rent(dev, input, romfs, lost)?;
             rented = true;
             continue;
         }
@@ -347,14 +345,13 @@ fn rent<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    game: &Path,
     lost: &dyn Fn() -> bool,
 ) -> Result<()> {
     let men = [
         actor::NPC_HYLIA_FISHMAN_001_CHILD,
         actor::NPC_HYLIA_FISHMAN_001_ADULT,
     ];
-    let level = here::level(dev, romfs, game)?;
+    let level = here::level(dev, romfs)?;
     let man = (level.placed.iter())
         .find(|p| men.iter().any(|m| p.name == m.get()))
         .and_then(|p| p.hash);
@@ -364,7 +361,7 @@ fn rent<M: Memory, I: Input>(
     let front = Spot::Side(Side::Front);
     let press = |i: &mut I| through(dev, i, lost);
     calm(input, lost, press, |_| {
-        stand::warp(dev, romfs, game, &man.into(), front)
+        stand::warp(dev, romfs, &man.into(), front)
     })?;
     sleep(Duration::from_millis(1500));
     let start = Instant::now();

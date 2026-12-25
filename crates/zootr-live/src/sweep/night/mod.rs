@@ -127,8 +127,6 @@ pub fn planned(
 /// One night.
 pub struct Night<'a, I, J> {
     pub romfs: &'a Romfs,
-    /// The game dump, for each map's navmesh.
-    pub game: &'a Path,
     pub gd: &'a GameData,
     pub target: &'a Target,
     pub input: I,
@@ -356,7 +354,6 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let swept = Sweeper {
             dev,
             romfs: self.romfs,
-            game: self.game,
             gd: self.gd,
             input: &mut self.input,
             judge: &mut self.judge,

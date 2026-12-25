@@ -1,7 +1,6 @@
 //! `go`: a walk to a placement of Link's map or a drop lying loose there,
 //! then its use when asked.
 
-use std::path::Path;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
@@ -53,7 +52,6 @@ pub fn go<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    game: &Path,
     picked: &Picked,
     how: &How,
 ) -> Result<Gone> {
@@ -72,11 +70,11 @@ pub fn go<M: Memory, I: Input>(
     };
     let warp = || {
         let target = picked.target();
-        let warped = crate::dev::stand::warp(dev, romfs, game, &target, Default::default())?;
+        let warped = crate::dev::stand::warp(dev, romfs, &target, Default::default())?;
         let thrown = warped.thrown.is_some();
         Ok((warped, thrown))
     };
-    let went = go_using(dev, input, (romfs, game), picked, how, warp, using)?;
+    let went = go_using(dev, input, romfs, picked, how, warp, using)?;
     Ok(Gone {
         went: went.went,
         breach: went.breach,
@@ -103,7 +101,7 @@ pub struct Walk<W, U> {
 pub fn go_using<M: Memory, I: Input, W, U>(
     dev: &Dev<M>,
     input: &mut I,
-    (romfs, game): (&Romfs, &Path),
+    romfs: &Romfs,
     picked: &Picked,
     how: &How,
     warp: impl FnOnce() -> Result<(W, bool)>,
@@ -118,7 +116,7 @@ pub fn go_using<M: Memory, I: Input, W, U>(
             false => Ok(placement.pose.at),
         }
     };
-    let level = here::routed(dev, romfs, game, ends)?;
+    let level = here::routed(dev, romfs, ends)?;
     let placement = &picked.placement(&level)?;
     let graph = level.graph();
     let mut goal = ends(&level)?;
@@ -140,7 +138,7 @@ pub fn go_using<M: Memory, I: Input, W, U>(
     let mut breach = None;
     if no_route(&went) {
         let start = Instant::now();
-        breach = breach::open(dev, &mut *drive.input, (romfs, game), &graph, placement)?;
+        breach = breach::open(dev, &mut *drive.input, romfs, &graph, placement)?;
         if breach.as_ref().is_some_and(Breach::through) {
             goal = ends(&level)?;
             went = drive.walk(&graph, goal, ARRIVE)?;

@@ -1,7 +1,6 @@
 //! A map's rooms as its navmesh splits them at locked doors.
 
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
@@ -27,9 +26,9 @@ pub struct Rooms {
 
 impl Rooms {
     /// `map`'s, its tiles stitched for a tiled map (Hyrule Field's).
-    pub fn load(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Self> {
+    pub fn load(romfs: &Romfs, map: &MapName) -> Result<Self> {
         Ok(Self {
-            mesh: crate::nav::load(romfs, game, map)?,
+            mesh: crate::nav::load(romfs, map)?,
             placed: placed::placements_in(romfs, map)?,
         })
     }

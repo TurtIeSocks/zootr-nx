@@ -79,31 +79,31 @@ pub enum Probe {
     Bench { seed: u64, name: String },
 }
 
-pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
+pub(super) fn run(romfs: &Romfs, probe: Probe) -> Result<()> {
     match probe {
-        Probe::Map { map } => self::map(romfs, game, &map),
-        Probe::MapOff => off(romfs, game),
-        Probe::MapHere { map, y, room } => here(romfs, game, &map, room, y),
+        Probe::Map { map } => self::map(romfs, &map),
+        Probe::MapOff => off(romfs),
+        Probe::MapHere { map, y, room } => here(romfs, &map, room, y),
         Probe::Regions { map } => regions(romfs, &map),
-        Probe::MapFit { area, out } => fit(romfs, game, area.as_deref(), out.as_deref()),
-        Probe::MapStacks { near } => stacks(romfs, game, near),
-        Probe::MapLoad => load(romfs, game),
-        Probe::Unmapped => super::unmapped::unmapped(romfs, game),
+        Probe::MapFit { area, out } => fit(romfs, area.as_deref(), out.as_deref()),
+        Probe::MapStacks { near } => stacks(romfs, near),
+        Probe::MapLoad => load(romfs),
+        Probe::Unmapped => super::unmapped::unmapped(romfs),
         Probe::Bench { seed, name } => bench(romfs, seed, &name),
     }
 }
 
-fn map(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
+fn map(romfs: &Romfs, map: &MapName) -> Result<()> {
     println!(
         "{}",
-        serde_json::to_string(&zootr_derive::map::plan::plan(romfs, game, map)?)?
+        serde_json::to_string(&zootr_derive::map::plan::plan(romfs, map)?)?
     );
     Ok(())
 }
 
-fn fit(romfs: &Romfs, game: &Path, only: Option<&str>, out: Option<&Path>) -> Result<()> {
+fn fit(romfs: &Romfs, only: Option<&str>, out: Option<&Path>) -> Result<()> {
     use zootr_seed::map::{art, fit};
-    for area in art::areas(romfs, game)? {
+    for area in art::areas(romfs)? {
         if only.is_some_and(|o| o != area.name) {
             continue;
         }
@@ -114,7 +114,7 @@ fn fit(romfs: &Romfs, game: &Path, only: Option<&str>, out: Option<&Path>) -> Re
         for age in 0..2 {
             let Some(map) = &area.maps[age] else { continue };
             let Some(pic) = (fit::check_picture(&area, age).iter())
-                .find_map(|n| art::picture(romfs, game, n).transpose())
+                .find_map(|n| art::picture(romfs, n).transpose())
                 .transpose()?
             else {
                 println!("{} {map}: no picture", area.name);
@@ -170,8 +170,8 @@ fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
 }
 
 /// What Follow shows for Link at height `y` on `map`, in `room`.
-fn here(romfs: &Romfs, game: &Path, map: &MapName, room: Option<i32>, y: f32) -> Result<()> {
-    let floors = zootr_derive::map::with_plans::floors(romfs, game)?;
+fn here(romfs: &Romfs, map: &MapName, room: Option<i32>, y: f32) -> Result<()> {
+    let floors = zootr_derive::map::with_plans::floors(romfs)?;
     let (map, floor) = zootr_seed::map::pins::followed(&floors, map, room, y);
     println!("{map} {}", floor.as_deref().unwrap_or("-"));
     Ok(())
@@ -179,11 +179,11 @@ fn here(romfs: &Romfs, game: &Path, map: &MapName, room: Option<i32>, y: f32) ->
 
 /// Each map holding dealt checks that no pause map picture shows, with how
 /// many and which: those off every picture's edge, and those with no picture at all.
-fn off(romfs: &Romfs, game: &Path) -> Result<()> {
+fn off(romfs: &Romfs) -> Result<()> {
     use zootr_derive::map::{drawn, with_plans};
     use zootr_seed::map::pins;
-    let areas = drawn::areas(romfs, game)?;
-    let pins = with_plans::pins(romfs, game, &pins::every_check(romfs)?)?;
+    let areas = drawn::areas(romfs)?;
+    let pins = with_plans::pins(romfs, &pins::every_check(romfs)?)?;
     let mut off: std::collections::BTreeMap<String, Vec<&str>> = Default::default();
     for pin in &pins {
         let shown = areas.iter().any(|a| {
@@ -213,7 +213,7 @@ fn off(romfs: &Romfs, game: &Path) -> Result<()> {
         let name = zootr_logic::check_names::of(c.hash).unwrap_or("?");
         println!("  {:<22} {:<28} {:<40} {}", c.area, c.holder, name, c.file);
     }
-    println!("pictures: {}", with_plans::baked(romfs, game)?.display());
+    println!("pictures: {}", with_plans::baked(romfs)?.display());
     Ok(())
 }
 
@@ -232,10 +232,10 @@ fn regions(romfs: &Romfs, map: &MapName) -> Result<()> {
     Ok(())
 }
 
-fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
+fn stacks(romfs: &Romfs, near: f32) -> Result<()> {
     use zootr_derive::map::with_plans;
     use zootr_seed::map::pins;
-    let pins = with_plans::pins(romfs, game, &pins::every_check(romfs)?)?;
+    let pins = with_plans::pins(romfs, &pins::every_check(romfs)?)?;
     let mut seen = vec![false; pins.len()];
     let (mut groups, mut stacked) = (0, 0);
     for (i, pin) in pins.iter().enumerate() {
@@ -262,7 +262,7 @@ fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
 }
 
 /// `probe map-load`: the app's map load (`Maps` in the app), stage by stage.
-fn load(romfs: &Romfs, game: &Path) -> Result<()> {
+fn load(romfs: &Romfs) -> Result<()> {
     use std::time::Instant;
     use zootr_derive::map::{sketch, with_plans};
     use zootr_logic::area_volumes::Regions;
@@ -280,20 +280,20 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
     fn json<T: serde::Serialize>(v: &T) -> Option<usize> {
         serde_json::to_vec(v).map(|v| v.len()).ok()
     }
-    let folder = with_plans::baked(romfs, game)?;
+    let folder = with_plans::baked(romfs)?;
     lap("pictures (baked)", None);
     let names = art::names(&folder)?;
     lap("picture names", None);
-    let mut areas = art::areas(romfs, game)?;
+    let mut areas = art::areas(romfs)?;
     lap("art areas", None);
-    areas.extend(sketch::areas(romfs, game)?);
+    areas.extend(sketch::areas(romfs)?);
     lap("sketch areas", Some(json(&areas).unwrap_or(0)));
     let floors: Vec<_> = (areas.iter())
         .filter(|a| a.pictures[0] == a.pictures[1])
         .map(|a| art::floors(&a.pictures[0], names.iter().map(String::as_str)))
         .collect();
     lap("floors", json(&floors));
-    let heights = with_plans::floors(romfs, game)?;
+    let heights = with_plans::floors(romfs)?;
     lap("heights", None);
     let regions = Regions::all(romfs)?;
     lap("regions", None);

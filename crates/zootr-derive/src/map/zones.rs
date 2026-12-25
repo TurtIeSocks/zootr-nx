@@ -7,7 +7,6 @@
 //! is no zone: the map doesn't show it.
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
@@ -102,8 +101,8 @@ pub struct Zone {
 /// the navmesh in it is kept only from [`SMALL`] up: collision floors as
 /// zones of their own were slivers by the thousand (the maintainer,
 /// 2026-12-17).
-pub fn zones(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Vec<Zone>> {
-    Ok(Floor::of(romfs, game, map)?.zones)
+pub fn zones(romfs: &Romfs, map: &MapName) -> Result<Vec<Zone>> {
+    Ok(Floor::of(romfs, map)?.zones)
 }
 
 /// A map's floor zones with the navmesh they're cut from.
@@ -119,10 +118,10 @@ pub struct Floor {
 
 impl Floor {
     /// [`zones`], with the faces each is drawn from.
-    pub fn of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Self> {
-        let rooms = Lookup::of(romfs, game, map)?;
-        let level = Level::of(romfs, game, map)?.with_floors(romfs, &[])?;
-        let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
+    pub fn of(romfs: &Romfs, map: &MapName) -> Result<Self> {
+        let rooms = Lookup::of(romfs, map)?;
+        let level = Level::of(romfs, map)?.with_floors(romfs, &[])?;
+        let surfaces = Surfaces::of(romfs, &level, rooms.as_ref())?;
         let swum = swum(&level, &surfaces, rooms.as_ref());
         // A face across a surface's edge is cut, as a lens hole's is, so
         // the zones end where the surface does rather than a whole face on.
@@ -241,14 +240,14 @@ impl Planned {
 }
 
 impl Surfaces {
-    fn of(romfs: &Romfs, game: &Path, level: &Level, rooms: Option<&Lookup>) -> Result<Self> {
+    fn of(romfs: &Romfs, level: &Level, rooms: Option<&Lookup>) -> Result<Self> {
         let names: BTreeSet<&str> = level.placed.iter().map(|p| p.name.as_str()).collect();
         let mut held: HashMap<&str, BTreeSet<String>> = HashMap::new();
         for name in names {
             held.insert(name, materials(romfs, name)?);
         }
         let has = |name: &str, material: &str| held.get(name).is_some_and(|m| m.contains(material));
-        let shaped = |a: &str| model_shape(romfs, game, a);
+        let shaped = |a: &str| model_shape(romfs, a);
         let bog = |name: &str| has(name, field::MATERIAL_POISON_BOG.get());
         Ok(Self {
             holes: level.holes.clone(),
@@ -265,11 +264,11 @@ impl Surfaces {
                 .collect(),
             waters: level.waters.clone(),
             paints: match rooms {
-                Some(r) => Paintings::dungeon(romfs, game, r)?,
-                None => Paintings::area(romfs, game, &level.map)?,
+                Some(r) => Paintings::dungeon(romfs, r)?,
+                None => Paintings::area(romfs, &level.map)?,
             },
             planned: Planned::of(
-                (room_floors(romfs, game)?.into_iter())
+                (room_floors(romfs)?.into_iter())
                     .filter(|f| f.map == level.map)
                     .flat_map(|f| f.faces)
                     .collect(),
@@ -693,7 +692,7 @@ mod tests {
     /// `map`'s zones from the dev dump, or none without one.
     fn dumped(map: &MapName) -> Option<Vec<Zone>> {
         let romfs = zootr_game::game::dev_dump()?;
-        Some(zones(&romfs, Path::new(zootr_game::game::DEV_DUMP), map).unwrap())
+        Some(zones(&romfs, map).unwrap())
     }
 
     fn of(zones: &[Zone], surface: Surface) -> Vec<&Zone> {

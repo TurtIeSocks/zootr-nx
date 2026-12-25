@@ -6,7 +6,6 @@
 use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::vec3::{dist, flat};
@@ -98,7 +97,6 @@ fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
 /// logic graphs and `book`'s kinds and check names.
 pub fn derive<G: Borrow<zootr_logic::flagmap::Graph> + Send>(
     romfs: &Romfs,
-    game: &Path,
     scope: &Scope,
     book: &Book,
     flagmap: impl FnOnce() -> Result<G> + Send,
@@ -108,7 +106,7 @@ pub fn derive<G: Borrow<zootr_logic::flagmap::Graph> + Send>(
     let jump = limits().level_jump();
     // A scope's floors are its own work. The flag map and the rest of what
     // it reads of the whole game are every scope's: read beside them.
-    let floors = || Floor::each(romfs, game, &scope.maps, &kind_of);
+    let floors = || Floor::each(romfs, &scope.maps, &kind_of);
     let (floors, (whole, flagmap)) = par_join(floors, || par_join(|| Whole::of(romfs), flagmap));
     let (whole, flagmap) = (whole?, flagmap?);
     let flagmap: &zootr_logic::flagmap::Graph = flagmap.borrow();

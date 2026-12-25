@@ -23,7 +23,7 @@ static PAINTED: PerDump<Arc<Vec<Added>>> = PerDump::new();
 pub(super) fn painted(romfs: &ounce_romfs::Romfs) -> Result<Arc<Vec<Added>>> {
     PAINTED.get(romfs, || {
         let key = per_dump::key(romfs);
-        let dir = crate::game::cached(romfs.root(), "chest-looks")?;
+        let dir = crate::game::cached_by_release(romfs, "chest-looks")?;
         if let Ok(files) = read(&dir, &key) {
             return Ok(Arc::new(files));
         }

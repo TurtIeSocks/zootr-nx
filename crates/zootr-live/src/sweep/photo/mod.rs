@@ -139,8 +139,6 @@ pub struct Pass<'a, I> {
     /// Hob, for a pass. Going to a check or shooting by hand needs none.
     pub vision: Option<&'a Vision>,
     pub romfs: &'a Romfs,
-    /// The game dump, for each map's navmesh.
-    pub game: &'a Path,
     pub places: &'a BTreeSet<Place>,
     pub out: &'a Path,
     pub build: Option<String>,
@@ -172,7 +170,6 @@ impl<'a, I: Input> Pass<'a, I> {
         input: &'a mut I,
         vision: Option<&'a Vision>,
         romfs: &'a Romfs,
-        game: &'a Path,
         places: &'a BTreeSet<Place>,
         out: &'a Path,
         (build, seed): (Option<String>, Option<String>),
@@ -186,7 +183,6 @@ impl<'a, I: Input> Pass<'a, I> {
             input,
             vision,
             romfs,
-            game,
             places,
             out,
             build,
@@ -253,9 +249,7 @@ impl<'a, I: Input> Pass<'a, I> {
 
     /// The navmesh and placements of `map`, loaded once.
     fn level(&mut self, map: &MapName) -> Result<&Level> {
-        cached(&mut self.levels, *map, || {
-            Level::of(self.romfs, self.game, map)
-        })
+        cached(&mut self.levels, *map, || Level::of(self.romfs, map))
     }
 
     /// What shooting `s` needs, or none when it has no spot to stand

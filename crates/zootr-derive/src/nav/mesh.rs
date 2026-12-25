@@ -7,7 +7,6 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ops::{Deref, DerefMut};
-use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::Result;
@@ -324,11 +323,11 @@ impl Walls {
 }
 
 /// The collision meshes placed in a level, from one walk of the dump.
-pub fn walls(romfs: &Romfs, game: &Path, map: &MapName, placed: &[Placement]) -> Result<Walls> {
+pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls> {
     let filter = Filter::get(romfs)?;
     let names = uses(romfs, filter, placed)?;
     let mut walls = Walls::default();
-    let meshes = meshes(romfs, game, &names)?;
+    let meshes = meshes(romfs, &names)?;
     for p in placed {
         if names[p.name.as_str()]
             .iter()
@@ -373,7 +372,7 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &MapName, placed: &[Placement]) ->
     }
     walls
         .solid
-        .extend(super::terrain::walls(romfs, game, map, placed)?);
+        .extend(super::terrain::walls(romfs, map, placed)?);
     Ok(walls)
 }
 
@@ -406,7 +405,6 @@ pub fn uses<'a>(
 /// The meshes `uses` names, by name, from one walk of the dump.
 pub fn meshes(
     romfs: &Romfs,
-    game: &Path,
     uses: &HashMap<&str, Vec<MeshUse>>,
 ) -> Result<HashMap<String, ShapeMesh>> {
     let wanted: HashSet<&str> = uses.values().flatten().map(|u| u.name.as_str()).collect();
@@ -415,7 +413,7 @@ pub fn meshes(
         return Ok(meshes);
     }
     let keep = |path: &str| mesh_name(path).is_some_and(|n| wanted.contains(n));
-    zootr_game::game::each_where(romfs, game, keep, |path, data| {
+    romfs.each_where(keep, |path, data| {
         let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
         meshes.insert(mesh_name(&path).unwrap_or_default().to_owned(), mesh);
         Ok(())
@@ -425,8 +423,8 @@ pub fn meshes(
 
 /// The mesh named `name`, like `<piece>__Airwall`, in its
 /// actor's space, or `None` when the dump has none.
-pub fn mesh(romfs: &Romfs, game: &Path, name: &str) -> Result<Option<ShapeMesh>> {
-    (super::dump_file(romfs, game, &format!("{MESHES}{name}."))?)
+pub fn mesh(romfs: &Romfs, name: &str) -> Result<Option<ShapeMesh>> {
+    (romfs.find(&format!("{MESHES}{name}."))?)
         .map(|bytes| ShapeMesh::parse(&bytes))
         .transpose()
 }
@@ -495,9 +493,8 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
-        let mut level = crate::nav::Level::of(&romfs, game, deku).unwrap();
+        let mut level = crate::nav::Level::of(&romfs, deku).unwrap();
         assert!(!level.walls.air.is_empty() && !level.walls.solid.is_empty());
         let (shallows, strip) = ([3.05, 81.31, 1.04], [5.2, 81.76, 1.35]);
         let walled = level.graph();
@@ -523,16 +520,16 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let mut read = 0;
-        zootr_game::game::each(&romfs, game, MESHES, |path, data| {
-            let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
-            let far = mesh.vertices.iter().flatten().any(|c| c.abs() > 10_000.0);
-            assert!(!far, "{path} has a vertex past 10 km");
-            read += 1;
-            Ok(())
-        })
-        .unwrap();
+        romfs
+            .each(MESHES, |path, data| {
+                let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
+                let far = mesh.vertices.iter().flatten().any(|c| c.abs() > 10_000.0);
+                assert!(!far, "{path} has a vertex past 10 km");
+                read += 1;
+                Ok(())
+            })
+            .unwrap();
         assert!(read > 5000, "only {read} meshes read");
     }
 
@@ -543,13 +540,9 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let mut checked = 0;
-        zootr_game::game::each(
-            &romfs,
-            game,
-            &format!("{MESHES}Land_Deku_"),
-            |path, data| {
+        romfs
+            .each(&format!("{MESHES}Land_Deku_"), |path, data| {
                 let name = paths::stem(&path);
                 let actor = name.split("__").next().unwrap_or_default();
                 let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
@@ -581,9 +574,8 @@ mod tests {
                 }
                 checked += 1;
                 Ok(())
-            },
-        )
-        .unwrap();
+            })
+            .unwrap();
         assert!(checked > 20, "only {checked} meshes checked");
     }
 
@@ -596,10 +588,9 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
         let placed = zootr_game::placed::placements_in(&romfs, deku).unwrap();
-        let walls = walls(&romfs, game, deku, &placed).unwrap();
+        let walls = walls(&romfs, deku, &placed).unwrap();
         let named = |ridable: bool| {
             (walls.solid.iter())
                 .filter(|w| w.ridable == ridable)
@@ -611,7 +602,7 @@ mod tests {
         assert!(!both.is_empty(), "no mesh splits by material");
         let filter = Filter::get(&romfs).unwrap();
         let uses = uses(&romfs, filter, &placed).unwrap();
-        let meshes = meshes(&romfs, game, &uses).unwrap();
+        let meshes = meshes(&romfs, &uses).unwrap();
         let untouched: Vec<&str> = (uses.values().flatten())
             .filter(|u| {
                 meshes

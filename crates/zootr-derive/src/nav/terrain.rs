@@ -8,7 +8,6 @@
 //! dump as a quadtree of tiles (`ounce_formats::terrain`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::Path;
 
 use anyhow::{Context, Result};
 use ounce_romfs::{ActorPack, Romfs};
@@ -121,7 +120,7 @@ pub fn scene_of(romfs: &Romfs, map: &MapName) -> Result<Option<String>> {
 /// The terrain in `map`, as walls, from one walk of the dump: its placed
 /// terrain actors, posed by their placements, and the scene its
 /// GameBancParam names, where the scene's own coordinates are the map's.
-pub fn walls(romfs: &Romfs, game: &Path, map: &MapName, placed: &[Placement]) -> Result<Vec<Wall>> {
+pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Vec<Wall>> {
     let scene = scene_of(romfs, map)?;
     let mut names: HashSet<&str> = placed.iter().map(|p| p.name.as_str()).collect();
     names.extend(scene.as_deref());
@@ -133,9 +132,7 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &MapName, placed: &[Placement]) ->
     let mut scene_tscb = None;
     let mut tiles: BTreeMap<String, Vec<Tile>> = BTreeMap::new();
     let mut scales: HashMap<String, u32> = HashMap::new();
-    zootr_game::game::each_where(
-        romfs,
-        game,
+    romfs.each_where(
         |p| owner(&names, p).is_some() || bare_tscb.as_deref() == Some(p),
         |path, data| {
             if bare_tscb.as_deref() == Some(path.as_str()) {
@@ -223,11 +220,10 @@ mod tests {
     /// wall names. `None` without the dev dump.
     fn on_terrain(map: &MapName) -> Option<(usize, usize, HashSet<String>)> {
         let romfs = zootr_game::game::dev_dump()?;
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let placed = zootr_game::placed::placements_in(&romfs, map).unwrap();
-        let walls = walls(&romfs, game, map, &placed).unwrap();
+        let walls = walls(&romfs, map, &placed).unwrap();
         let names = walls.iter().map(|w| w.name.clone()).collect();
-        let mesh = super::super::load(&romfs, game, map).unwrap();
+        let mesh = super::super::load(&romfs, map).unwrap();
         let (mut over, mut on) = (0, 0);
         for v in &mesh.vertices {
             let floors: Vec<f32> = walls.iter().flat_map(|w| w.floors_at(v[0], v[2])).collect();

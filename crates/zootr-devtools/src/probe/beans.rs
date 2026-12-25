@@ -1,7 +1,5 @@
 //! Each soft soil's bean ride, and where it lets Link off.
 
-use std::path::Path;
-
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
@@ -15,7 +13,7 @@ use zootr_game::world::shown;
 /// member and presence its plant needs, the ride's rail, length and stops,
 /// the checks near its path, then each stop's anchor, the floor beside it
 /// and the checks near it.
-pub fn beans(romfs: &Romfs, game: &Path) -> Result<()> {
+pub fn beans(romfs: &Romfs) -> Result<()> {
     let every = every_check(romfs)?;
     for s in soils(romfs)? {
         let planted = or_dash(s.planted);
@@ -34,7 +32,7 @@ pub fn beans(romfs: &Romfs, game: &Path) -> Result<()> {
             continue;
         };
         let all = checks_in(romfs, &every, &s.adult.map)?;
-        let stops: Vec<String> = landings(romfs, game, &s.adult.map, ride, &all)?
+        let stops: Vec<String> = landings(romfs, &s.adult.map, ride, &all)?
             .iter()
             .map(|l| {
                 let floor = or_dash(l.floor.map(xyz));

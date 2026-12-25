@@ -2,8 +2,6 @@
 //! wall stands between. Read from the game's data once a shot missed, by
 //! what the map's own hookshot reach goes by.
 
-use std::path::Path;
-
 use anyhow::Result;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
@@ -52,11 +50,10 @@ impl Miss {
 pub(super) fn read<M: Memory>(
     dev: &Dev<M>,
     romfs: &Romfs,
-    game: &Path,
     (link, picked, at): ([f32; 3], &Picked, [f32; 3]),
     long: bool,
 ) -> Result<Miss> {
-    let level = here::level(dev, romfs, game)?;
+    let level = here::level(dev, romfs)?;
     let placed = match picked {
         Picked::Hash(hash) => Some(level.placement(*hash)?),
         Picked::Point(_) | Picked::Loose(_) => None,

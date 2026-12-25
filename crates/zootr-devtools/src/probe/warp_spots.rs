@@ -5,7 +5,6 @@
 //! set a change to `stand::choose` is checked against.
 
 use std::collections::{BTreeMap, HashSet};
-use std::path::Path;
 
 use anyhow::Result;
 use clap::Subcommand;
@@ -58,7 +57,7 @@ fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<AreaName, Vec<I
     Ok(out)
 }
 
-pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
+pub(super) fn run(romfs: &Romfs, probe: Probe) -> Result<()> {
     let Probe::WarpSpots { area } = probe;
     let givers = zootr_seed::map::givers::givers(romfs)?;
     let (mut count, mut none) = (0, 0);
@@ -75,7 +74,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             if here.is_empty() {
                 continue;
             }
-            let level = kept::floored_off(romfs, game, &map, map.ends_with(placed::CHILD))?;
+            let level = kept::floored_off(romfs, &map, map.ends_with(placed::CHILD))?;
             let sight = Sight::physical(romfs, &level)?;
             for (check, hash) in here {
                 let placed = level.placement(hash)?;

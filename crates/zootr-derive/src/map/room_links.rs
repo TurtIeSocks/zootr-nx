@@ -3,7 +3,6 @@
 //! floor in another, and each exit from the room its door stands in.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::vec3::dist;
@@ -64,11 +63,11 @@ pub struct Links {
 }
 
 /// `map`'s [`Links`], or none for a map with no drawn floors.
-pub fn links(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Option<Links>> {
-    let Some(rooms) = Lookup::of(romfs, game, map)? else {
+pub fn links(romfs: &Romfs, map: &MapName) -> Result<Option<Links>> {
+    let Some(rooms) = Lookup::of(romfs, map)? else {
         return Ok(None);
     };
-    let mut level = Level::of(romfs, game, map)?;
+    let mut level = Level::of(romfs, map)?;
     level.child = true;
     let level = level.with_floors(romfs, &[])?;
     let graph = level.graph().with_doors(&key_doors(&level.placed));
@@ -390,10 +389,9 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let map = BOTTOM_OF_THE_WELL;
-        let found = links(&romfs, game, map).unwrap().unwrap();
-        let rooms = Lookup::of(&romfs, game, map).unwrap().unwrap();
+        let found = links(&romfs, map).unwrap().unwrap();
+        let rooms = Lookup::of(&romfs, map).unwrap().unwrap();
         let settled = settled(&Book::load().unwrap(), map, |p| rooms.near(p, WIDEN));
         let score = score(&found.links, &settled);
         assert_eq!(score.found.len(), 7, "{score:?}");

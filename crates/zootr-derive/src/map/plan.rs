@@ -3,7 +3,6 @@
 //! The ledger draws it, and the map tracker where there's no map art.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::vec3::flat;
@@ -78,8 +77,8 @@ pub struct Lock {
     pub rooms: Vec<u32>,
 }
 
-pub fn plan(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Plan> {
-    let level = Rooms::load(romfs, game, map)?;
+pub fn plan(romfs: &Romfs, map: &MapName) -> Result<Plan> {
+    let level = Rooms::load(romfs, map)?;
     let (mesh, placed) = (&level.mesh, &level.placed);
     let (graph, locked, roots) = level.split();
     let room = |at: [f32; 3]| graph.locate(at).map(|s| roots[s.face]);
@@ -260,7 +259,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let plan = plan(&romfs, Path::new(zootr_game::game::DEV_DUMP), FOREST_TEMPLE).unwrap();
+        let plan = plan(&romfs, FOREST_TEMPLE).unwrap();
         let locks: Vec<&[u32]> = plan.locks.iter().map(|l| l.rooms.as_slice()).collect();
         assert_eq!(
             locks.len(),

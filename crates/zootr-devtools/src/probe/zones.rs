@@ -2,7 +2,6 @@
 //! counted by room and surface, then each small one.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -14,8 +13,8 @@ use zootr_game::known::MapName;
 
 /// Prints how many zones each room holds of each surface and their area,
 /// then every zone under the small size, where it lies.
-pub(super) fn zones_of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
-    let zones = zones(romfs, game, map)?;
+pub(super) fn zones_of(romfs: &Romfs, map: &MapName) -> Result<()> {
+    let zones = zones(romfs, map)?;
     let mut counts: BTreeMap<(Option<u32>, Surface), (usize, f32)> = BTreeMap::new();
     for z in &zones {
         let c = counts.entry((z.room, z.surface)).or_default();

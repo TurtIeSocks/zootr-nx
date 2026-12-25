@@ -203,10 +203,10 @@ fn fished(game: Reached, _: &Runner, (target, budget): (Target, Duration)) -> an
         deadline,
         ..
     } = game;
-    let (romfs, dump) = reader.files();
+    let romfs = reader.romfs();
     let hash = target.hash(dev, romfs)?;
     let lost = || deadline.left().is_err();
-    let fished = fish::fish(dev, input, romfs, dump, hash, budget, &lost)?;
+    let fished = fish::fish(dev, input, romfs, hash, budget, &lost)?;
     Ok(caught(&fished))
 }
 
@@ -238,10 +238,10 @@ fn pushed(
     let Reached {
         dev, reader, input, ..
     } = game;
-    let (romfs, dump) = reader.files();
+    let romfs = reader.romfs();
     let hash = target.hash(dev, romfs)?;
     let toward = match toward {
-        Toward::Goal(goal) => push::Toward::Goal(goal.spot(dev, romfs, dump)?),
+        Toward::Goal(goal) => push::Toward::Goal(goal.spot(dev, romfs)?),
         Toward::Hour(hour) => push::Toward::Hour(hour),
     };
     let pushed = push::push(dev, input, romfs, hash, toward, way, push::STEPS)?;
@@ -258,9 +258,9 @@ fn climbed(
     let Reached {
         dev, reader, input, ..
     } = game;
-    let (romfs, dump) = reader.files();
+    let romfs = reader.romfs();
     let hash = target.hash(dev, romfs)?;
-    Ok(rode(&climb::climb(dev, input, romfs, dump, hash, way)?))
+    Ok(rode(&climb::climb(dev, input, romfs, hash, way)?))
 }
 
 /// `climb`'s answer: done when it climbed, given up as how it ended

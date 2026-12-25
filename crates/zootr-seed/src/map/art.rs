@@ -10,7 +10,6 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::actors::float;
-use crate::game::dump_file;
 
 /// Where the map pictures live in the dump.
 pub const FOLDER: &str = "UI/CustomTex/Map/";
@@ -47,8 +46,8 @@ pub struct Capture {
 
 /// Every capture camera, by its place in the table. An entry with no
 /// camera is `None`.
-pub fn captures(romfs: &Romfs, game: &Path) -> Result<Vec<Option<Capture>>> {
-    let data = dump_file(romfs, game, CAPTURES)?.context("no map capture table")?;
+pub fn captures(romfs: &Romfs) -> Result<Vec<Option<Capture>>> {
+    let data = romfs.find(CAPTURES)?.context("no map capture table")?;
     let doc = BymlDoc::parse(&data)?;
     let list = doc.root.as_map()?.get("MapCaptureParamArray");
     let list = list.context("no capture list")?.as_array()?;
@@ -67,8 +66,8 @@ fn capture(entry: &Byml) -> Option<Capture> {
 
 /// The map picture named `name` (`<Area>_Child_00`, `<Dungeon>_1F_Main`),
 /// or `None` when the dump has none.
-pub fn picture(romfs: &Romfs, game: &Path, name: &str) -> Result<Option<Texture>> {
-    let Some(data) = dump_file(romfs, game, &format!("/{name}.bntx"))? else {
+pub fn picture(romfs: &Romfs, name: &str) -> Result<Option<Texture>> {
+    let Some(data) = romfs.find(&format!("/{name}.bntx"))? else {
         return Ok(None);
     };
     let mut all = ounce_formats::textures_named(&data, |n| n == name)?;
@@ -128,12 +127,12 @@ pub struct Area {
 const PICTURE: (usize, usize) = (2000, 1440);
 
 /// The pause map's menu, each entry with its camera's frame.
-pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
-    let data = dump_file(romfs, game, MENU)?.context("no map menu")?;
+pub fn areas(romfs: &Romfs) -> Result<Vec<Area>> {
+    let data = romfs.find(MENU)?.context("no map menu")?;
     let doc = BymlDoc::parse(&data)?;
     let list = doc.root.as_map()?.get("MapMenuParamArray");
     let list = list.context("no map menu list")?.as_array()?;
-    let cams = captures(romfs, game)?;
+    let cams = captures(romfs)?;
     let names = crate::names::Names::load(romfs, std::iter::empty())?;
     let real: std::collections::BTreeSet<String> = (crate::checks::banc_files(romfs)?.iter())
         .map(|rel| crate::placed::map_of(rel).to_owned())
@@ -382,18 +381,14 @@ pub fn label(level: i32) -> String {
 /// Every map picture as a PNG in the dump's own cache folder, named by
 /// picture, written once per dump. `plans` adds the floor plan pictures,
 /// which the game has none of, before the folder counts as written.
-pub fn baked(
-    romfs: &Romfs,
-    game: &Path,
-    plans: impl FnOnce(&Path) -> Result<()>,
-) -> Result<PathBuf> {
-    let dir = crate::game::cached(game, "maps")?;
+pub fn baked(romfs: &Romfs, plans: impl FnOnce(&Path) -> Result<()>) -> Result<PathBuf> {
+    let dir = crate::game::cached(romfs, "maps")?;
     if dir.join(DONE).exists() {
         return Ok(dir);
     }
     fs::create_dir_all(&dir)?;
     let keep = |path: &str| path.contains(FOLDER) || path.contains(WORLD_ARCHIVE);
-    crate::game::unpacked_where(romfs, game, keep, |path, data, member| {
+    romfs.unpacked_where(keep, |path, data, member| {
         if member && !path.ends_with(".bntx") {
             return Ok(());
         }

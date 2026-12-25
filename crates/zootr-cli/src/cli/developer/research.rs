@@ -258,11 +258,7 @@ pub(super) fn logic_sample(
     Ok(())
 }
 
-pub(super) fn logic_command(
-    romfs: &Romfs,
-    game: &std::path::Path,
-    cmd: LogicCommand,
-) -> Result<()> {
+pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
     match cmd {
         LogicCommand::Explain {
             dungeon,
@@ -289,7 +285,6 @@ pub(super) fn logic_command(
                 "{}",
                 zootr_derive::derive::rooms::explain::explain(
                     romfs,
-                    game,
                     &zootr_derive::derive::rooms::Scope::of(romfs, &dungeon)?,
                     &ask
                 )?
@@ -407,7 +402,7 @@ pub(super) fn logic_command(
             dir,
         } => {
             let scopes = derive_rooms::Scope::asked(romfs, &areas, dungeons, all)?;
-            derive(romfs, game, kinds, map_pins, &scopes, at_once, &dir)?;
+            derive(romfs, kinds, map_pins, &scopes, at_once, &dir)?;
         }
         LogicCommand::SetExit {
             from,
@@ -521,7 +516,6 @@ pub(super) fn logic_command(
 /// lines whole, in `scopes`' order.
 fn derive(
     romfs: &Romfs,
-    game: &Path,
     kinds: bool,
     map_pins: bool,
     scopes: &[derive_rooms::Scope],
@@ -540,7 +534,7 @@ fn derive(
         );
     }
     if map_pins {
-        let past = zootr_derive::map::walked::walked(romfs, game)?;
+        let past = zootr_derive::map::walked::walked(romfs)?;
         for p in &past {
             let (from, at) = (xyz(p.from), xyz(p.at));
             println!("{} in {}: {from} walked to {at}", p.name, p.map);
@@ -556,7 +550,7 @@ fn derive(
         return Ok(());
     }
     let mut failed = vec![];
-    let each = derive_rooms::each(romfs, game, scopes, dir, at_once)?;
+    let each = derive_rooms::each(romfs, scopes, dir, at_once)?;
     for (scope, derived) in scopes.iter().zip(each) {
         match derived {
             Ok(derived) => print_derived(romfs, scope, &derived)?,

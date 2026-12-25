@@ -204,7 +204,7 @@ impl World for Slot {
         let items = zootr_live::find::items(&romfs)?;
         let enemies = dev::enemies(&romfs)?;
         let events = dev::event::installed(&romfs)?;
-        let reader = Arc::new(bounds::Reader::new(romfs, &dump)?);
+        let reader = Arc::new(bounds::Reader::new(romfs)?);
         let read = reader.clone();
         let near: Near = Box::new(move |setup| {
             let unread = || bail!("Link's map is read once the game is reached");
@@ -246,8 +246,7 @@ impl World for Slot {
 /// for one call.
 pub struct Reached<'a> {
     pub dev: &'a Dev,
-    /// Where Link stands is judged by it, and it holds the game files and
-    /// the dump's path.
+    /// Where Link stands is judged by it, and it holds the game files.
     pub reader: &'a bounds::Reader,
     /// The installed seed's GameData, with the names the game's maps and
     /// flows spell: the run's [`Known`] one.

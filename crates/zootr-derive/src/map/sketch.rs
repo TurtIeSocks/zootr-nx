@@ -68,8 +68,8 @@ struct Sketch {
 
 impl Sketch {
     /// A map's plan, drawn whole.
-    fn of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Self> {
-        let plan = Arc::new(plan(romfs, game, map)?);
+    fn of(romfs: &Romfs, map: &MapName) -> Result<Self> {
+        let plan = Arc::new(plan(romfs, map)?);
         let names = zootr_game::names::Names::load(romfs, std::iter::empty())?;
         let faces = drawn(&plan);
         let storey = faces.iter().map(|&f| plan.faces[f].floor).collect();
@@ -256,21 +256,21 @@ fn fill(rgba: &mut [u8], width: usize, height: usize, ring: &[[f32; 2]], colour:
 }
 
 /// Every plan: the [`MAPS`]', then the room plans', drawn once per dump.
-fn sketches(romfs: &Romfs, game: &Path) -> Result<Arc<Vec<Sketch>>> {
+fn sketches(romfs: &Romfs) -> Result<Arc<Vec<Sketch>>> {
     type Held = Mutex<Option<(PathBuf, Arc<Vec<Sketch>>)>>;
     static HELD: Held = Mutex::new(None);
     let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((had, sketches)) = held.as_ref()
-        && had == game
+        && had == romfs.root()
     {
         return Ok(sketches.clone());
     }
     let mut out = (MAPS.iter())
-        .map(|map| Sketch::of(romfs, game, map))
+        .map(|map| Sketch::of(romfs, map))
         .collect::<Result<Vec<_>>>()?;
-    out.extend(rooms(romfs, game)?);
+    out.extend(rooms(romfs)?);
     let out = Arc::new(out);
-    *held = Some((game.to_owned(), out.clone()));
+    *held = Some((romfs.root().to_owned(), out.clone()));
     Ok(out)
 }
 
@@ -285,8 +285,8 @@ pub fn room_picture(id: &str) -> String {
 }
 
 /// Each room plan, named from the logic its checks stand in.
-fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
-    let areas = art::areas(romfs, game)?;
+fn rooms(romfs: &Romfs) -> Result<Vec<Sketch>> {
+    let areas = art::areas(romfs)?;
     let regions = Regions::all(romfs)?;
     // Where every check and stone stands: a grotto's floor is wherever
     // they stand in it as well as where Link lands.
@@ -325,7 +325,7 @@ fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
     let mut plans: HashMap<MapName, Arc<Plan>> = HashMap::new();
     let mut out = Vec::new();
     for room_names::Named { room, host, label } in named {
-        let read = || plan(romfs, game, &room.map).map(Arc::new);
+        let read = || plan(romfs, &room.map).map(Arc::new);
         let plan = cached(&mut plans, room.map, read)?;
         out.extend(Sketch::room(plan, room, host, label));
     }
@@ -334,18 +334,15 @@ fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
 
 /// An area per plan, drawn as a dungeon is: one picture per floor. A room
 /// plan's names its host.
-pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
-    Ok(sketches(romfs, game)?
-        .iter()
-        .map(|s| s.area.clone())
-        .collect())
+pub fn areas(romfs: &Romfs) -> Result<Vec<Area>> {
+    Ok(sketches(romfs)?.iter().map(|s| s.area.clone()).collect())
 }
 
 /// Each plan's floors, by its area's name (a room plan's by its room's):
 /// by height for Link, halfway between storeys, and by placement for the
 /// checks a map's plan puts on a storey.
-pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
-    Ok(sketches(romfs, game)?
+pub fn floors(romfs: &Romfs) -> Result<HashMap<String, Floors>> {
+    Ok(sketches(romfs)?
         .iter()
         .map(|s| {
             let grounds = (0..s.storeys())
@@ -392,8 +389,8 @@ pub fn on_face(ring: &[[f32; 3]], at: [f32; 3]) -> bool {
 }
 
 /// Each room plan's floor.
-pub fn room_floors(romfs: &Romfs, game: &Path) -> Result<Vec<RoomFloor>> {
-    Ok(sketches(romfs, game)?
+pub fn room_floors(romfs: &Romfs) -> Result<Vec<RoomFloor>> {
+    Ok(sketches(romfs)?
         .iter()
         .filter(|s| s.area.host.is_some())
         .map(|s| RoomFloor {
@@ -415,8 +412,8 @@ pub fn room_floors(romfs: &Romfs, game: &Path) -> Result<Vec<RoomFloor>> {
 /// marker named for what the plans draw keeps it, so a plan drawn anew (a
 /// room plan's faces picked otherwise) draws again without a new bake of
 /// the game's pictures.
-pub(super) fn bake(romfs: &Romfs, game: &Path, dir: &Path) -> Result<()> {
-    let sketches = sketches(romfs, game)?;
+pub(super) fn bake(romfs: &Romfs, dir: &Path) -> Result<()> {
+    let sketches = sketches(romfs)?;
     let drawn = dir.join(format!("plans.{:016x}", stamp(&sketches)));
     if drawn.exists() {
         return Ok(());
@@ -488,11 +485,10 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
-        let mut areas = zootr_seed::map::art::areas(&romfs, game).unwrap();
-        areas.extend(super::areas(&romfs, game).unwrap());
+        let mut areas = zootr_seed::map::art::areas(&romfs).unwrap();
+        areas.extend(super::areas(&romfs).unwrap());
         let spots = zootr_seed::map::pins::every_check(&romfs).unwrap();
-        let pins = super::super::with_plans::pins(&romfs, game, &spots).unwrap();
+        let pins = super::super::with_plans::pins(&romfs, &spots).unwrap();
         let mut undrawn: Vec<String> = (pins.into_iter())
             .filter(|p| !p.left_out())
             .map(|p| p.map)
@@ -507,8 +503,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
-        for s in sketches(&romfs, game).unwrap().iter() {
+        for s in sketches(&romfs).unwrap().iter() {
             let [_, _, w, d] = s.frame;
             let (pw, ph) = s.size;
             assert!(

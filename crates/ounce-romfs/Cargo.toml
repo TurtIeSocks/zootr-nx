@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+memchr.workspace = true
 nup-format.workspace = true
 ounce-formats.workspace = true
 roead.workspace = true

@@ -176,7 +176,6 @@ pub(super) struct Shoot<'a> {
 /// check gone to or shot by hand, as its `mode` says.
 pub(super) fn photo(
     romfs: &Romfs,
-    game: &Path,
     shoot: Shoot,
     vision: impl FnOnce() -> Result<Vision>,
 ) -> Result<()> {
@@ -213,7 +212,7 @@ pub(super) fn photo(
         );
         let vision = vision.as_ref();
         let mut pass = zootr_live::sweep::photo::Pass::new(
-            &dev, &mut input, vision, romfs, game, &places, out, stamp,
+            &dev, &mut input, vision, romfs, &places, out, stamp,
         )?;
         pass.swing = swing;
         pass.day_skulltulas = day_skulltulas;
@@ -291,7 +290,6 @@ impl JudgeArgs {
 /// `pristine` when given, writing to `dir`, handed to `go`.
 fn with_night<J: Judge, T>(
     romfs: &Romfs,
-    game: &Path,
     (judge, pristine): (J, Option<PathBuf>),
     dir: PathBuf,
     go: impl FnOnce(&mut Night<Box<dyn play::Input>, J>) -> Result<T>,
@@ -300,7 +298,6 @@ fn with_night<J: Judge, T>(
     let gd = GameData::named(romfs)?;
     let mut night = Night {
         romfs,
-        game,
         gd: &gd,
         target: &target,
         input,
@@ -319,7 +316,7 @@ fn with_night<J: Judge, T>(
 }
 
 /// `zootr sweep`: the night `args` name, kept in `dir`.
-pub(super) fn sweep(romfs: &Romfs, game: &Path, dir: PathBuf, args: SweepArgs) -> Result<()> {
+pub(super) fn sweep(romfs: &Romfs, dir: PathBuf, args: SweepArgs) -> Result<()> {
     let SweepArgs {
         rounds,
         limit,
@@ -346,7 +343,7 @@ pub(super) fn sweep(romfs: &Romfs, game: &Path, dir: PathBuf, args: SweepArgs) -
         }
         None => None,
     };
-    with_night(romfs, game, judge.judge()?, dir, |night| {
+    with_night(romfs, judge.judge()?, dir, |night| {
         night.limit = limit;
         night.mix = mix;
         night.only = only;
@@ -360,7 +357,6 @@ pub(super) fn sweep(romfs: &Romfs, game: &Path, dir: PathBuf, args: SweepArgs) -
 /// `zootr drill`: the drills `skill` and `name` pick, `repeat` times over.
 pub(super) fn drill(
     romfs: &Romfs,
-    game: &Path,
     judge: JudgeArgs,
     dir: PathBuf,
     skill: Option<Skill>,
@@ -372,7 +368,7 @@ pub(super) fn drill(
         bail!("no drill fits");
     }
     let turn = turn::harness(turn::session(), crate::cli::connect::RENEW)?;
-    with_night(romfs, game, judge.judge()?, dir, |night| {
+    with_night(romfs, judge.judge()?, dir, |night| {
         night.ladder(&drills, repeat, &turn)
     })
 }
@@ -408,7 +404,6 @@ fn ladder_rows(dir: &Path) -> Result<String> {
 /// report is written.
 pub(super) fn gauntlet_run(
     romfs: &Romfs,
-    game: &Path,
     mut g: Gauntlet,
     out: Option<PathBuf>,
     (pristine, sides): (Option<PathBuf>, Option<PathBuf>),
@@ -421,7 +416,7 @@ pub(super) fn gauntlet_run(
     };
     let fresh = pristine.is_none();
     let judge = (gauntlet::script::Scripted, pristine);
-    let code = with_night(romfs, game, judge, dir.clone(), |night| {
+    let code = with_night(romfs, judge, dir.clone(), |night| {
         night.fresh = fresh;
         night.sides = sides;
         night.gauntlet(&g)

@@ -10,6 +10,8 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
+use crate::progress::Run;
+
 const RATE: usize = 48_000;
 /// Both sides are averaged down by this before matching: 8 kHz keeps
 /// enough of the music to match and makes each FFT six times smaller.
@@ -29,7 +31,8 @@ pub struct Window {
 }
 
 /// The windows of `dump` from `from` to `to` seconds (its end with none),
-/// `step` long, each matched against `names`.
+/// `step` long, each matched against `names`: a file's, or a song's from the
+/// dump at `game`, which is opened only for one.
 pub fn listen(
     game: &Path,
     dump: &Path,
@@ -48,7 +51,7 @@ pub fn listen(
             // A file: a stream made outside the dump, a custom song's.
             let (name, data) = match Path::new(n).is_file() {
                 true => (n.as_str(), std::fs::read(n)?),
-                false => super::stream(game, n)?,
+                false => super::stream(&crate::game::prepare(game, None, &Run::silent())?, n)?,
             };
             let channels = ounce_formats::bwav::decode(&data)?;
             Ok((name.to_owned(), down(&mono(&channels))))

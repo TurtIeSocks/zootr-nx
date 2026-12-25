@@ -201,9 +201,8 @@ pub(crate) async fn dev_warp_to(at: [f32; 3]) -> Res<String> {
 pub(crate) async fn dev_warp(actor: String, spot: dev::stand::Spot) -> Res<String> {
     blocking(move || {
         let config = Config::load()?;
-        let game_dir = config.chosen_dump()?;
         let target = actor.parse()?;
-        let warped = dev::stand::warp(&*dev_game()?, &config.romfs()?, game_dir, &target, spot)?;
+        let warped = dev::stand::warp(&*dev_game()?, &config.romfs()?, &target, spot)?;
         Ok(warped.to_string())
     })
     .await

@@ -4,7 +4,6 @@
 //! swims one as a link between two stretches of its shore, like a climb's.
 
 use std::collections::HashMap;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::par_map;
@@ -197,9 +196,9 @@ fn span(points: impl IntoIterator<Item = [f32; 3]>) -> Option<Bounds> {
 /// The box an actor's water model spans, and its triangles: its volume
 /// meshes' when it has them, else all its meshes', [`DEEP`] deep. `None`
 /// when it has no model.
-pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, Triangles)>> {
+pub fn volume(romfs: &Romfs, actor: &str) -> Result<Option<(Bounds, Triangles)>> {
     Ok(
-        spanned(romfs, game, actor)?.map(|((mut min, max), has_volume, triangles)| {
+        spanned(romfs, actor)?.map(|((mut min, max), has_volume, triangles)| {
             if !has_volume {
                 min[1] = max[1] - DEEP;
             }
@@ -210,25 +209,25 @@ pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds,
 
 /// The box an actor's model spans as it is: its volume meshes' when it
 /// has them, else all its meshes'. `None` when it has no model.
-pub fn model_box(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Bounds>> {
-    Ok(spanned(romfs, game, actor)?.map(|(b, ..)| b))
+pub fn model_box(romfs: &Romfs, actor: &str) -> Result<Option<Bounds>> {
+    Ok(spanned(romfs, actor)?.map(|(b, ..)| b))
 }
 
 /// The box an actor's model spans as it is, and its triangles: a lava
 /// plane's or a bog's, which [`Water::spreads`] narrows its box to.
-pub fn model_shape(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, Triangles)>> {
-    Ok(spanned(romfs, game, actor)?.map(|(b, _, triangles)| (b, triangles)))
+pub fn model_shape(romfs: &Romfs, actor: &str) -> Result<Option<(Bounds, Triangles)>> {
+    Ok(spanned(romfs, actor)?.map(|(b, _, triangles)| (b, triangles)))
 }
 
 /// The box an actor's model spans, whether it has volume meshes, and
 /// their triangles: none when a mesh's can't be read.
-fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bool, Triangles)>> {
+fn spanned(romfs: &Romfs, actor: &str) -> Result<Option<(Bounds, bool, Triangles)>> {
     let Some((project, model)) = zootr_game::actors::shown_model(&ActorPack::load(romfs, actor)?)?
     else {
         return Ok(None);
     };
     let path = format!("Model/{project}.{model}.bfres.zs");
-    let [(path, data)] = &zootr_game::game::search(romfs, game, &path)?[..] else {
+    let [(path, data)] = &romfs.search(&path)?[..] else {
         anyhow::bail!("no one model file {path} in the game");
     };
     let data = romfs.dicts().decompress(path, data)?;
@@ -264,11 +263,10 @@ fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bo
 /// read once.
 pub fn waters(
     romfs: &Romfs,
-    game: &Path,
     placed: &[Placement],
     set: impl Fn(&str) -> bool,
 ) -> Result<Vec<Water>> {
-    let volume = |actor: &str| volume(romfs, game, actor);
+    let volume = |actor: &str| volume(romfs, actor);
     planes(placed, kinds::water, volume, set)
 }
 
@@ -663,8 +661,7 @@ pub(crate) mod tests {
     /// Zora's River as a child, from the dump.
     fn zora_river() -> Option<crate::nav::Level> {
         let romfs = zootr_game::game::dev_dump()?;
-        let game = std::path::Path::new("../../dump/oot.nup");
-        Some(crate::nav::Level::of(&romfs, game, zootr_game::known::map::ZORA_RIVER_CHILD).unwrap())
+        Some(crate::nav::Level::of(&romfs, zootr_game::known::map::ZORA_RIVER_CHILD).unwrap())
     }
 
     /// Zora's River's Gossip Stone stands on a bank Link reaches from the
@@ -716,10 +713,9 @@ pub(crate) mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
         let field = zootr_game::known::map::HYRULE_FIELD_ADULT;
-        let mut level = crate::nav::Level::of(&romfs, game, field).unwrap();
-        level.waters = waters(&romfs, game, &level.placed, |_| true).unwrap();
+        let mut level = crate::nav::Level::of(&romfs, field).unwrap();
+        level.waters = waters(&romfs, &level.placed, |_| true).unwrap();
         let (lab, rupee) = ([-162.9, 136.0, 427.1], [-214.9, 131.3, 531.2]);
         let route = crate::nav::route::plan(&level.graph(), lab, rupee).unwrap();
         let swims = |w: &crate::nav::route::Waypoint| matches!(w.via, Via::Swim(Some(_)));
@@ -737,9 +733,8 @@ pub(crate) mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
         let map = zootr_game::known::map::WATER_TEMPLE;
-        let level = crate::nav::Level::of(&romfs, game, map).unwrap();
+        let level = crate::nav::Level::of(&romfs, map).unwrap();
         // The central pillar's chest, 7 m under the surface.
         let chest = Some(oot_api::Check::WaterTempleB1CentralPillarChest.hash());
         let chest = level.placed.iter().find(|p| p.hash == chest).unwrap();
@@ -756,9 +751,8 @@ pub(crate) mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
         let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
-        let mut level = crate::nav::Level::of(&romfs, game, deku).unwrap();
+        let mut level = crate::nav::Level::of(&romfs, deku).unwrap();
         level.child = true;
         let graph = level.graph();
         let ivy = Via::Climb(Some(oot_api::Placement::DekuTreeLobbyVines.hash()));

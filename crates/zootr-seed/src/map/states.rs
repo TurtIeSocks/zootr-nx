@@ -267,8 +267,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let (_, drawn) = crate::map::rooms::drawn(&romfs, game).unwrap();
+        let (_, drawn) = crate::map::rooms::drawn(&romfs).unwrap();
         let mut unfollowed = vec![];
         for (name, floors) in &drawn {
             for f in floors.iter().filter(|f| f.variants.len() > 1) {

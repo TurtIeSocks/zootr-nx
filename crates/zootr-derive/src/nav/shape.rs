@@ -39,8 +39,6 @@ pub fn solids_by<T>(
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
     use crate::nav::Level;
     use zootr_game::known::{actor, map};
@@ -52,8 +50,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new("../../dump/oot.nup");
-        let level = Level::of(&romfs, game, map::KOKIRI_FOREST_CHILD).unwrap();
+        let level = Level::of(&romfs, map::KOKIRI_FOREST_CHILD).unwrap();
         let named = |name: &str| level.solids.iter().filter(|s| s.name == name).count();
         assert_eq!(named(actor::OBJ_T_BOX_A_01), 5);
         assert!(level.solids.len() >= 50, "{}", level.solids.len());

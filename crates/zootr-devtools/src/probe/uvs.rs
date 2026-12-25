@@ -18,14 +18,9 @@ const SIDE: usize = 512;
 /// dark the negative. Prints each shape's triangle count and UV bounds, and
 /// writes a TSV beside each PNG: a row a triangle, each corner's position,
 /// normal and UV, to find where a face of the model sits on the texture.
-pub(super) fn uvs(
-    romfs: &ounce_romfs::Romfs,
-    game: &Path,
-    pattern: &str,
-    out: &Path,
-) -> Result<()> {
+pub(super) fn uvs(romfs: &ounce_romfs::Romfs, pattern: &str, out: &Path) -> Result<()> {
     std::fs::create_dir_all(out)?;
-    unpacked(romfs, game, pattern, |path, data, _| {
+    unpacked(romfs, pattern, |path, data, _| {
         if !path.contains(".bfres") {
             return Ok(());
         }

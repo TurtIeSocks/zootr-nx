@@ -342,9 +342,8 @@ mod tests {
     #[test]
     fn the_lost_woods_arrivals_stand_on_its_mesh() {
         let Some(romfs) = dev_dump() else { return };
-        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let map = map::LOST_WOOD_CHILD;
-        let level = zootr_derive::nav::Level::of(&romfs, game, map).unwrap();
+        let level = zootr_derive::nav::Level::of(&romfs, map).unwrap();
         let spots = super::spots(&romfs, map).unwrap();
         let places = super::places(&romfs).unwrap();
         let arrivals = places.iter().filter(|p| p.map == *map);

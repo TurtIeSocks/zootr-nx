@@ -375,8 +375,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
-        let level = Level::of(&romfs, game, map::KOKIRI_FOREST_CHILD).unwrap();
+        let level = Level::of(&romfs, map::KOKIRI_FOREST_CHILD).unwrap();
         let sign = (level.solids.iter())
             .find(|s| s.hash == Some(Check::KFSariasHouseChildSign1.hash()))
             .unwrap();
