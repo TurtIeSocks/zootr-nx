@@ -15,7 +15,7 @@ use zootr_hook::ui::input::{Buttons, repeats};
 
 use zootr_live::dev::Dev;
 
-use crate::dev_panel::dev_game;
+use crate::dev_panel::watched_game;
 
 /// How often the controller is read while the panel takes it: about 30
 /// times a second, the watch's 10 being too slow for input.
@@ -140,7 +140,7 @@ fn read(app: &AppHandle) {
     let mut dev: Option<Arc<Dev>> = None;
     loop {
         if !DRIVING.load(Relaxed) {
-            if let Some(dev) = dev.or_else(|| dev_game().ok())
+            if let Some(dev) = dev.or_else(|| watched_game().ok())
                 && let Err(e) = dev.take(0)
             {
                 log::warn!("Couldn't give the game its buttons back: {e:#}");
@@ -153,7 +153,7 @@ fn read(app: &AppHandle) {
             dev = None;
             continue;
         }
-        let attached = dev.clone().map_or_else(dev_game, Ok);
+        let attached = dev.clone().map_or_else(watched_game, Ok);
         let wait = if attached.is_ok() { READ } else { RETRY };
         let read = attached.and_then(|d| Ok((d.take(TAKES.0)?, d.held()?, d)));
         match read {
