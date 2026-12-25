@@ -51,7 +51,7 @@ pub fn of(book: &Book, ctx: &Ctx, check: &ItemCheck, slots: &[shops::Slot]) -> R
     let mut out: Vec<Added> = presence(check).into_iter().collect();
     out.extend(keeper(book, ctx, slot)?);
     out.extend(cost(ctx, check, slot)?);
-    out.extend(kind(book, ctx, check, book.check(check.hash))?);
+    out.extend(kind(book, ctx, check, book.check(check.placement()))?);
     out.extend(keys(book, ctx, check, None)?);
     Ok(out)
 }
@@ -274,6 +274,7 @@ mod tests {
             file: String::new(),
             area: AreaName::of(""),
             hash: 1,
+            copy: None,
             holder: holder.to_owned(),
             item: crate::known::ItemName::of(""),
             filler: None,

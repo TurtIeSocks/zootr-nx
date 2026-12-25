@@ -75,8 +75,8 @@ pub fn excluded(hash: u64) -> bool {
     EXCLUDED.holds(hash)
 }
 
-/// Keep the real files for logic, with the same ID and vanilla item in
-/// each. The original goes first so its name and file identify the check.
+/// Keep each copy for logic, at its own placement, with the same ID and
+/// vanilla item. The original goes first so its name and file identify the check.
 pub fn checks(mut pieces: Vec<ItemCheck>) -> Result<Vec<ItemCheck>> {
     let mut alternates = Vec::new();
     for &(alternate, main) in LINKED {
@@ -88,6 +88,7 @@ pub fn checks(mut pieces: Vec<ItemCheck>) -> Result<Vec<ItemCheck>> {
             .iter()
             .find(|c| c.hash == main)
             .with_context(|| format!("variant {alternate:?} needs check {main:?}"))?;
+        check.copy = Some(check.hash);
         check.hash = main.hash();
         check.item.clone_from(&original.item);
         check.filler = original.filler;

@@ -6,6 +6,7 @@ use zootr_game::known::{ItemName, item, map};
 use zootr_game::world::Era;
 use zootr_ids::settings::{NewGame, Setting, ShopSlots, SilverRupees, Words};
 use zootr_ids::vocab::Beat;
+use zootr_logic::holders::pickups::variants::LINKED;
 use zootr_logic::holders::shops;
 use zootr_logic::holders::silver::{self, PUZZLES};
 use zootr_logic::rules::Have;
@@ -45,6 +46,47 @@ fn spirit_lobby_pots_need_only_their_own_age_in_the_lobby() {
             spot.need
         );
     }
+}
+
+/// Each linked rock opens by either copy, at the copy's own place and by its
+/// own rule: the rock circle's adult copies only stand once Phantom Ganon is
+/// beaten.
+#[test]
+fn a_linked_rock_opens_by_either_copy() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        on: Words::of([Setting::Rocks]),
+        ..Default::default()
+    };
+    let world = world_of(&new_game);
+    let mut bombs = Have::default();
+    bombs.add(item::BOMB_BAG_SMALL);
+    let mut beaten = bombs.clone();
+    beaten.add(&Beat::PhantomGanon.id());
+    let taken = |check: Check, have: &Have| -> BTreeSet<Era> {
+        (world.locations.iter())
+            .filter(|l| l.hash == check.hash())
+            .map(|l| (l, world.places[l.place].1))
+            .filter(|(l, era)| l.need.met(have, *era))
+            .map(|(_, era)| era)
+            .collect()
+    };
+    let circle: Vec<Check> = (LINKED.iter().map(|&(_, main)| main))
+        .filter(|c| c.name().starts_with("KF Rock Circle"))
+        .collect();
+    assert_eq!(circle.len(), 8);
+    for rock in circle {
+        assert_eq!(
+            taken(rock, &bombs),
+            BTreeSet::from([Era::Child]),
+            "{rock:?}"
+        );
+        assert_eq!(taken(rock, &beaten), BTreeSet::from(Era::BOTH), "{rock:?}");
+    }
+    let boulder = Check::GCMiddleFloorChildBoulder;
+    assert_eq!(taken(boulder, &bombs), BTreeSet::from(Era::BOTH));
 }
 
 /// The Gold Skulltula above the Deku Theater is in reach of the bean

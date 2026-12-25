@@ -177,6 +177,34 @@ fn a_written_placement_waits_only_on_flags_the_seed_has() {
     assert!(unknown.is_empty(), "{unknown:#?}");
 }
 
+/// Without a key of its own, a step's copy forgets it was broken or taken.
+/// Asked in Kokiri Forest, whose rock circle has rocks both ages share.
+#[test]
+fn every_step_s_copy_has_a_key() {
+    let Some(every) = written::every() else {
+        return;
+    };
+    let doc = every.byml(zootr_game::gamedata::PATH);
+    let keys: HashSet<u64> = (doc.root["Data"][KEYED].as_array().unwrap().iter())
+        .map(|key| key.as_map().unwrap()["Hash"].as_int::<u64>().unwrap())
+        .collect();
+    let (mut copies, mut lost) = (0, Vec::new());
+    let maps = checks::banc_files(&every.romfs).unwrap();
+    let forest = (maps.iter()).filter(|rel| rel.contains(area::KOKIRI_FOREST.get()));
+    for rel in forest.filter(|rel| every.wrote(rel)) {
+        for actor in checks::actors(&every.byml(rel).root).unwrap() {
+            let gate = world::presence_of(actor);
+            if gate.is_some_and(|g| g.flag.starts_with("Rando_Step_")) {
+                copies += 1;
+                let hash = checks::hash_of(actor).unwrap();
+                lost.extend((!keys.contains(&hash)).then(|| format!("{rel}: {hash}")));
+            }
+        }
+    }
+    assert!(copies > 1, "{copies}");
+    assert!(lost.is_empty(), "{lost:#?}");
+}
+
 /// How many placement keys `seed` resets each way, by reset type.
 fn resets(seed: &Mod) -> BTreeMap<i64, usize> {
     let doc = seed.byml(zootr_game::gamedata::PATH);

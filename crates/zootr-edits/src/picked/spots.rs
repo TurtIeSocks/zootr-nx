@@ -131,12 +131,13 @@ pub fn walkups(
 
 /// `spots`, each twinned holder's step copies moved up beside its first
 /// and marked as following it, so the hook breaks them together
-/// ([`zootr_hook::break_together`]). A holder's copies share its flag.
-/// Every other spot keeps its place.
+/// ([`zootr_hook::break_together`]). A holder's copies share its twin.
+/// Its other age's copy doesn't, and breaks on its own. Every other spot
+/// keeps its place.
 fn side_by_side(spots: Vec<Spot>) -> Vec<Spot> {
     let mut out: Vec<Spot> = Vec::with_capacity(spots.len());
     for s in spots {
-        let same = |o: &Spot| s.twin != 0 && o.twin != 0 && o.flag == s.flag;
+        let same = |o: &Spot| s.twin != 0 && o.twin == s.twin;
         match out.iter().rposition(same) {
             Some(i) => out.insert(i + 1, Spot { follows: true, ..s }),
             None => out.push(s),
@@ -293,12 +294,14 @@ mod tests {
             map: 0,
         };
         // Holder 1's copies come last in the file. Holder 9 has no twin
-        // (a Gold Skulltula), so its two spots stay apart and unmarked.
+        // (a Gold Skulltula), so its two spots stay apart and unmarked. 13 is
+        // the other age's copy of holder 1, with a twin of its own.
         let spots = vec![
             spot(1, 10, 50),
             spot(9, 90, 0),
             spot(2, 20, 60),
             spot(9, 91, 0),
+            spot(1, 13, 70),
             spot(1, 11, 50),
             spot(1, 12, 50),
         ];
@@ -312,7 +315,8 @@ mod tests {
                 (12, true),
                 (90, false),
                 (20, false),
-                (91, false)
+                (91, false),
+                (13, false)
             ]
         );
     }

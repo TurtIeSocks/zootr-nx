@@ -62,6 +62,9 @@ pub struct ItemCheck {
     pub area: AreaName,
     /// Placement hash, stable across the child and adult copies of a map.
     pub hash: u64,
+    /// The placement itself, when it's a copy that counts as the check
+    /// `hash` ([`Self::placement`]).
+    pub copy: Option<u64>,
     /// The placed actor, e.g. a chest's actor, or a gift's giver.
     pub holder: String,
     /// The item it adds to the pool, e.g. the Kokiri Sword's actor: its drop, or
@@ -83,6 +86,14 @@ pub struct ItemCheck {
     pub room: Option<u32>,
 }
 
+impl ItemCheck {
+    /// The placement that stands there, which the room rules are keyed by:
+    /// the copy's own, else the check's.
+    pub fn placement(&self) -> u64 {
+        self.copy.unwrap_or(self.hash)
+    }
+}
+
 /// A check an event hands out, rather than a placed actor.
 pub fn event_check(
     file: String,
@@ -95,6 +106,7 @@ pub fn event_check(
         file,
         area: *area,
         hash,
+        copy: None,
         holder,
         item: *item,
         filler: None,
@@ -183,6 +195,7 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
                 file: file.clone(),
                 area: AreaName::of(area_of(&file)),
                 hash: hash_of(actor).context("actor without Hash")?,
+                copy: None,
                 holder: holder.to_owned(),
                 item: ItemName::of(item),
                 filler: None,
