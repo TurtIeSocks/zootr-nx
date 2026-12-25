@@ -260,6 +260,12 @@ fn icon_dump(config: &Config) -> anyhow::Result<PathBuf> {
     config.chosen_dump().map(Path::to_owned)
 }
 
+/// The files of [`icon_dump`], refused as it is.
+fn icon_romfs(config: &Config) -> anyhow::Result<ounce_romfs::Romfs> {
+    icon_dump(config)?;
+    config.romfs()
+}
+
 /// A file served to the UI as `mime`, or a 404 that the log says why of.
 fn served(
     body: anyhow::Result<Vec<u8>>,
@@ -712,7 +718,6 @@ fn show_main(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
-
     use anyhow::anyhow;
 
     use super::*;

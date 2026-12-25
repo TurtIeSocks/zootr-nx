@@ -4,7 +4,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -33,12 +32,12 @@ pub(crate) const SETTLE: Duration = Duration::from_secs(3);
 
 /// The map the running game is in, its waters by the game's flags: the
 /// Water Temple's levels.
-pub fn level<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Level> {
+pub fn level<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Level> {
     let state = dev.state()?;
     let map = MapName::of(&state.map);
     let placed = placed::placements_in(romfs, &map)?;
     let flags = water_flags(dev, &placed);
-    Level::built(romfs, game, &map, state.child, &flags)
+    Level::built(romfs, &map, state.child, &flags)
 }
 
 /// Each flag a water of `placed` shows by, and whether the running game
@@ -76,22 +75,17 @@ fn live_set(flags: &[&str], read: Result<Vec<bool>>) -> BTreeMap<String, bool> {
 
 /// [`level`] with its collision floors ([`Level::with_floors`]),
 /// built once per map, age and waters.
-pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Arc<Level>> {
-    floored_in(dev, &dev.state()?, romfs, game)
+pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Arc<Level>> {
+    floored_in(dev, &dev.state()?, romfs)
 }
 
 /// [`floored`], for the map and age in `state`, read before.
-pub fn floored_in<M: Memory>(
-    dev: &Dev<M>,
-    state: &State,
-    romfs: &Romfs,
-    game: &Path,
-) -> Result<Arc<Level>> {
+pub fn floored_in<M: Memory>(dev: &Dev<M>, state: &State, romfs: &Romfs) -> Result<Arc<Level>> {
     let map = MapName::of(&state.map);
     let read = || placed::placements_in(romfs, &map);
-    let placed = timed("placements", || kept::placements(game, &map, read))?;
+    let placed = timed("placements", || kept::placements(romfs.root(), &map, read))?;
     let flags = timed("water flags", || water_flags(dev, &placed));
-    kept::floored(romfs, game, &map, state.child, flags)
+    kept::floored(romfs, &map, state.child, flags)
 }
 
 /// The level a walk from Link goes over, to where `goal` says it ends there:
@@ -102,13 +96,12 @@ pub fn floored_in<M: Memory>(
 pub fn routed<M: Memory>(
     dev: &Dev<M>,
     romfs: &Romfs,
-    game: &Path,
     goal: impl Fn(&Level) -> Result<[f32; 3]>,
 ) -> Result<Arc<Level>> {
     let link = dev.link()?;
     joining(
-        Arc::new(level(dev, romfs, game)?),
-        || floored(dev, romfs, game),
+        Arc::new(level(dev, romfs)?),
+        || floored(dev, romfs),
         |level| Ok(route::plan(&level.graph(), link, goal(level)?).is_ok()),
     )
 }
@@ -151,8 +144,8 @@ fn inventory<M: Memory>(dev: &Dev<M>, reader: &Reader) -> Result<Have> {
 }
 
 /// `dev where`: the verdict on where Link stands in the running game.
-pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Where> {
-    judged(dev, &Reader::new(romfs.clone(), game)?)
+pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Where> {
+    judged(dev, &Reader::new(romfs.clone())?)
 }
 
 /// [`read`], with what `reader` read before.
@@ -172,8 +165,8 @@ pub fn judged_at<M: Memory>(
     at: [f32; 3],
 ) -> Result<Where> {
     let have = timed("held", || inventory(dev, reader))?;
-    let (romfs, game) = reader.files();
-    let level = floored_in(dev, state, romfs, game)?;
+    let romfs = reader.romfs();
+    let level = floored_in(dev, state, romfs)?;
     let judged = reader.judged(&level, &have, at)?;
     // Only then: it reads every live actor and the map's files.
     if !matches!(judged.verdict, Verdict::OutOfBounds(_)) {
@@ -215,14 +208,8 @@ impl<T: fmt::Display> fmt::Display for Followed<T> {
 
 /// `report` with the verdict after it when that isn't in bounds, or
 /// `always`. A failed read is said, not an error: the command already ran.
-pub fn after<M: Memory, T>(
-    dev: &Dev<M>,
-    romfs: &Romfs,
-    game: &Path,
-    report: T,
-    always: bool,
-) -> Followed<T> {
-    let verdict = timed("where", || match read(dev, romfs, game) {
+pub fn after<M: Memory, T>(dev: &Dev<M>, romfs: &Romfs, report: T, always: bool) -> Followed<T> {
+    let verdict = timed("where", || match read(dev, romfs) {
         Ok(w) if w.verdict.is_in() && !always => None,
         Ok(w) => Some(w.verdict),
         Err(e) => Some(unread(&e)),
@@ -442,13 +429,12 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let ms = |from: Instant| from.elapsed().as_millis();
         let folder = std::env::var_os("ZOOTR_WARP_DIGEST").map(PathBuf::from);
         let mut sums = [0; 6];
         for (map, child) in timed_maps() {
             let start = Instant::now();
-            let level = Level::built(&romfs, game, map, child, &BTreeMap::new()).unwrap();
+            let level = Level::built(&romfs, map, child, &BTreeMap::new()).unwrap();
             let read = ms(start);
             let start = Instant::now();
             let level = level.with_floors(&romfs, &[]).unwrap();

@@ -7,7 +7,6 @@
 //! target, a chest, a scarecrow), enemies aside, or Pierre.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use anyhow::Result;
 use oot_api::Ability;
@@ -66,8 +65,8 @@ pub struct Part {
 
 /// `map`'s hookshot targets, each with the floor in each weapon's reach,
 /// and its floor zones, which `lands` and `zones` index.
-pub fn hooks(romfs: &Romfs, game: &Path, map: &MapName) -> Result<(Vec<Hook>, Vec<Zone>)> {
-    let floor = Floor::of(romfs, game, map)?;
+pub fn hooks(romfs: &Romfs, map: &MapName) -> Result<(Vec<Hook>, Vec<Zone>)> {
+    let floor = Floor::of(romfs, map)?;
     let graph = floor.level.graph();
     let book = Book::load()?;
     let ranges = [
@@ -191,8 +190,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
-        let (hooks, zones) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT).unwrap();
+        let (hooks, zones) = hooks(&romfs, map::SACRED_FOREST_MEADOW_ADULT).unwrap();
         let hook = |at: Placement| {
             let id = at.hash().to_string();
             (hooks.iter()).find(|h| h.hash.as_deref() == Some(&*id))
@@ -237,8 +235,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
-        let (hooks, _) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT).unwrap();
+        let (hooks, _) = hooks(&romfs, map::SACRED_FOREST_MEADOW_ADULT).unwrap();
         let id = Check::SFMNearFTGrottoChest.hash().to_string();
         let chest = (hooks.iter())
             .find(|h| h.hash.as_deref() == Some(&*id))

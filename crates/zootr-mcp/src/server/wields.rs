@@ -66,8 +66,8 @@ impl Server {
                 input,
                 ..
             } = game;
-            let (romfs, dump) = reader.files();
-            let wielded = gear::item(dev, gd, input, romfs, dump, &name, at.as_ref())?;
+            let romfs = reader.romfs();
+            let wielded = gear::item(dev, gd, input, romfs, &name, at.as_ref())?;
             Ok(wield_said(&wielded))
         };
         self.reaching(ITEM, wielding, &context, ready, verb).await

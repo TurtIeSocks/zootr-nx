@@ -95,8 +95,8 @@ impl Server {
             Ok((hour, argued("secs", shove::push_secs(moving.secs))?))
         };
         let verb = |game: Reached, _: &Runner, (hour, secs)| {
-            let (romfs, dump) = game.reader.files();
-            let moved_by = shove::moved(game.dev, game.input, romfs, dump, hour, secs)?;
+            let romfs = game.reader.romfs();
+            let moved_by = shove::moved(game.dev, game.input, romfs, hour, secs)?;
             Ok(moved(&moved_by))
         };
         self.reaching(MOVE, moving, &context, ready, verb).await
@@ -112,8 +112,8 @@ impl Server {
     ) -> CallToolResult {
         let ready = |_: &Runner, _: &Known, facing: Facing| targeted("target", &facing.target);
         let verb = |game: Reached, _: &Runner, target: Target| {
-            let (romfs, dump) = game.reader.files();
-            let faced = act::faced(game.dev, game.input, romfs, dump, &target)?;
+            let romfs = game.reader.romfs();
+            let faced = act::faced(game.dev, game.input, romfs, &target)?;
             Ok(face_said(&faced))
         };
         self.reaching(FACE, facing, &context, ready, verb).await
@@ -202,9 +202,9 @@ fn acted(game: Reached, _: &Runner, trick: Trick) -> anyhow::Result<Said> {
     match trick {
         Trick::Move(trick) => Ok(tricked(&moves::act(dev, input, trick)?)),
         Trick::Slash(target) => {
-            let files = reader.files();
-            let hash = target.hash(dev, files.0)?;
-            Ok(slashed(&fight::slash(dev, gd, input, files, hash)?))
+            let romfs = reader.romfs();
+            let hash = target.hash(dev, romfs)?;
+            Ok(slashed(&fight::slash(dev, gd, input, romfs, hash)?))
         }
     }
 }

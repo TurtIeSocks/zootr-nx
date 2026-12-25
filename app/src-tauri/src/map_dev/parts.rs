@@ -34,11 +34,9 @@ pub(crate) async fn dev_warp_part(
     spot: Spot,
 ) -> Res<String> {
     blocking(move || {
-        let config = Config::load()?;
-        let romfs = config.romfs()?;
-        let game_dir = config.chosen_dump()?;
+        let romfs = Config::load()?.romfs()?;
         let game = crate::dev_panel::dev_game()?;
-        let went = game.teleport(&romfs, game_dir, &place, beside.as_deref(), spot, None)?;
+        let went = game.teleport(&romfs, &place, beside.as_deref(), spot, None)?;
         Ok(went.to_string())
     })
     .await

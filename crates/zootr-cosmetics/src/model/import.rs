@@ -111,14 +111,7 @@ fn smooth_for_every_skin<'a>(
 /// in place of its shapes, as the map at `map` says, written to `out` in
 /// romfs layout with the textures it needs. Every shape the map doesn't
 /// name is hidden.
-pub fn import(
-    romfs: &Romfs,
-    dump: &Path,
-    base: &str,
-    gltf: &Path,
-    map: &Path,
-    out: &Path,
-) -> Result<Imported> {
+pub fn import(romfs: &Romfs, base: &str, gltf: &Path, map: &Path, out: &Path) -> Result<Imported> {
     let text =
         std::fs::read_to_string(map).with_context(|| format!("reading {}", map.display()))?;
     let map_file: Map =
@@ -130,7 +123,7 @@ pub fn import(
         plain(&t.to)?;
     }
     let rel = path(base);
-    let mut data = read_all(romfs, dump, std::slice::from_ref(&rel))?
+    let mut data = read_all(romfs, std::slice::from_ref(&rel))?
         .remove(&rel)
         .with_context(|| format!("no {rel} in the dump"))?;
     let scene = Scene::open(gltf)?;
@@ -189,7 +182,7 @@ pub fn import(
                 .map(|n| textures::path(n)),
         )
         .collect();
-    let templates = read_all(romfs, dump, &wanted)?;
+    let templates = read_all(romfs, &wanted)?;
     let template = |name: &str| {
         (templates.get(&textures::path(name)))
             .with_context(|| format!("no texture file for {name}"))
@@ -483,7 +476,6 @@ fn across(normal: [f32; 3]) -> [f32; 4] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::DEV_DUMP;
     use crate::known::actor;
     use serde_json::{Value, json};
 
@@ -516,7 +508,7 @@ mod tests {
     fn run(romfs: &Romfs, dir: &Path, map: &str) -> Result<Imported> {
         std::fs::write(dir.join("map.toml"), map).unwrap();
         let (gltf, map, out) = (dir.join("Fake.gltf"), dir.join("map.toml"), dir.join("out"));
-        import(romfs, Path::new(DEV_DUMP), &base(), &gltf, &map, &out)
+        import(romfs, &base(), &gltf, &map, &out)
     }
 
     /// The model [`run`] wrote into `dir`.

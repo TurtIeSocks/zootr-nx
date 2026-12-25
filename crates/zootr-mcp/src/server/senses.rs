@@ -67,8 +67,8 @@ impl Server {
             argued("radius", shove::positive(surveying.radius))
         };
         let verb = |game: Reached, _: &Runner, radius| {
-            let (romfs, dump) = game.reader.files();
-            let mut surveyed = around::surveyed(game.dev, romfs, dump, radius)?;
+            let romfs = game.reader.romfs();
+            let mut surveyed = around::surveyed(game.dev, romfs, radius)?;
             // A pickup's actor can stay once it is taken: its check says.
             let things = &mut surveyed.things;
             let taken = game.dev.taken(romfs, game.gd, &things.hashes());

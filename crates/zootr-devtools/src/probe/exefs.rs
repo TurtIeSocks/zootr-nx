@@ -22,7 +22,7 @@ use zootr_patch::port::{
 /// then each of its packages of the game.
 pub(super) fn version(romfs: &Romfs, game: &Path) -> Result<()> {
     println!("{}", version::of(romfs)?);
-    println!("cache key {}", dump_id(game)?);
+    println!("cache key {}", dump_id(romfs));
     if is_romfs(game) {
         return Ok(());
     }

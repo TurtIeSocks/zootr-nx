@@ -2,7 +2,6 @@
 //! outside it, and the floor each dungeon check sits on.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
@@ -395,8 +394,8 @@ impl Floors {
 
 /// Each dungeon map's floors, from `MapParam`: floor `i` is level
 /// `MinFloor + i`, where 0 is 1F and -1 is B1.
-pub fn dungeon_floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
-    let found = crate::game::search(romfs, game, MAP_PARAM)?;
+pub fn dungeon_floors(romfs: &Romfs) -> Result<HashMap<String, Floors>> {
+    let found = romfs.search(MAP_PARAM)?;
     let (path, data) = (found.iter())
         .find(|(p, _)| !p.starts_with(DLC))
         .context("no map params")?;
@@ -561,7 +560,6 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
         let spots = crate::silver::spots(&romfs).unwrap();
         let checks: Vec<Spot> = (spots.iter())
             .map(|&(map, _, copy)| Spot {
@@ -570,7 +568,7 @@ mod tests {
                 ..Spot::default()
             })
             .collect();
-        let floors = dungeon_floors(&romfs, game).unwrap();
+        let floors = dungeon_floors(&romfs).unwrap();
         let pinned: std::collections::HashSet<u64> = (pins_on(&romfs, &floors, &checks).unwrap())
             .into_iter()
             .flat_map(|p| std::iter::once(p.hash).chain(p.also))
@@ -587,7 +585,6 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
         let spots = crate::silver::spots(&romfs).unwrap();
         let checks: Vec<Spot> = (spots.iter())
             .map(|&(map, _, copy)| Spot {
@@ -596,7 +593,7 @@ mod tests {
                 ..Spot::default()
             })
             .collect();
-        let floors = dungeon_floors(&romfs, game).unwrap();
+        let floors = dungeon_floors(&romfs).unwrap();
         let pins = pins_on(&romfs, &floors, &checks).unwrap();
         for (i, p) in pins.iter().enumerate() {
             let twin = pins[..i]
@@ -624,7 +621,6 @@ mod tests {
         };
         needs_names!();
         use crate::known::area;
-        let game = Path::new(crate::game::DEV_DUMP);
         let chest = (crate::check_names::all().iter())
             .find(|(_, n)| **n == "Dream World Boss Rush Chest 1")
             .map(|(h, _)| *h)
@@ -634,7 +630,7 @@ mod tests {
             area: area::DREAM_WORLD.to_string(),
             ..Spot::default()
         };
-        let pins = pins_on(&romfs, &dungeon_floors(&romfs, game).unwrap(), &[spot]).unwrap();
+        let pins = pins_on(&romfs, &dungeon_floors(&romfs).unwrap(), &[spot]).unwrap();
         let maps: BTreeSet<&str> = pins.iter().map(|p| p.map.as_str()).collect();
         assert!(!pins.iter().any(Pin::left_out), "{maps:?}");
         for m in [
@@ -660,9 +656,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
         let regions = crate::area_volumes::Regions::all(&romfs).unwrap();
-        let floors = dungeon_floors(&romfs, game).unwrap();
+        let floors = dungeon_floors(&romfs).unwrap();
         let links = super::super::links::links(&romfs, &floors, &regions).unwrap();
         let doors = doors(&links);
         // The Deku Tree's door stands in both ages' Kokiri Forest.

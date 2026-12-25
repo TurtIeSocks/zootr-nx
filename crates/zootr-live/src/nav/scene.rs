@@ -4,7 +4,6 @@
 //! where Link stands and faces.
 
 use std::fmt;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
@@ -202,8 +201,8 @@ fn unknown(e: &Entry) -> bool {
 }
 
 /// What's around Link in the running game.
-pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, radius: f32) -> Result<Scene> {
-    let level = super::here::level(dev, romfs, game)?;
+pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, radius: f32) -> Result<Scene> {
+    let level = super::here::level(dev, romfs)?;
     let (link, yaw) = (dev.link()?, dev.yaw()?);
     Ok(scene(
         &level.map,
@@ -493,9 +492,8 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let map = map::KOKIRI_FOREST_CHILD;
-        let mesh = zootr_derive::nav::load(&romfs, game, map).unwrap();
+        let mesh = zootr_derive::nav::load(&romfs, map).unwrap();
         let placed = placed::placements_in(&romfs, map).unwrap();
         let facing = std::f32::consts::PI;
         let s = scene(map, &mesh, &placed, [-51.0, 112.2, -31.0], facing, 8.0);
@@ -534,10 +532,9 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let mut said = String::new();
         for (map, link, radius) in SURVEYED {
-            let level = zootr_derive::nav::kept::floored_off(&romfs, game, map, true).unwrap();
+            let level = zootr_derive::nav::kept::floored_off(&romfs, map, true).unwrap();
             said += &lines(&scene(map, &level.mesh, &level.placed, link, 0.0, radius));
         }
         assert_eq!(said, PINNED);

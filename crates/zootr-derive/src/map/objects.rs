@@ -4,7 +4,6 @@
 //! is steps 5 and 6.
 
 use std::collections::HashMap;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::murmur3;
@@ -144,12 +143,12 @@ const ON_ZONE: f32 = 1.0;
 const NEAR_ZONE: f32 = 2.0;
 
 /// `map`'s objects and its floor zones, the objects' `zone` indexing them.
-pub fn objects(romfs: &Romfs, game: &Path, map: &MapName) -> Result<(Vec<Object>, Vec<Zone>)> {
-    let zones = zones(romfs, game, map)?;
+pub fn objects(romfs: &Romfs, map: &MapName) -> Result<(Vec<Object>, Vec<Zone>)> {
+    let zones = zones(romfs, map)?;
     let book = Book::load()?;
     let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
     let rooms = rooms_in(romfs, map)?;
-    let lookup = Lookup::of(romfs, game, map)?;
+    let lookup = Lookup::of(romfs, map)?;
     let placed = placements_in(romfs, map)?;
     let room_of = |hash: Option<u64>, at: [f32; 3]| {
         (hash.and_then(|h| rooms.get(&h).copied()))

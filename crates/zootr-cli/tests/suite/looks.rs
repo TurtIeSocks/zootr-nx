@@ -2,7 +2,6 @@
 //! or painted is tested beside the code that does it.
 
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use ounce_formats::vec3::bounds;
 use ounce_formats::{Fields, posed_vertices, shapes_of, skeleton, triangles};
@@ -14,7 +13,7 @@ use zootr_content::standins::fit::{MIN_SCALE, SHELF_BOX, fit, long};
 use zootr_edits::{inventory, shops, sprites};
 use zootr_game::actors::{ACTOR_INFO, MODEL, Tables, path_of, resolved};
 use zootr_game::copies::chest_drop;
-use zootr_game::game::{DEV_DUMP, dev_dump};
+use zootr_game::game::dev_dump;
 use zootr_game::known::{ItemName, field, item};
 use zootr_game::paths::{icon_path, model_path};
 use zootr_logic::holders::roster;
@@ -124,7 +123,7 @@ fn every_boss_soul_stands_on_its_origin_at_its_size() {
 fn every_grid_icon_is_built() {
     let Some(romfs) = dev_dump() else { return };
     let out = scratch::dir("suite-icons");
-    sprites::build(&romfs, Path::new(DEV_DUMP), &out).unwrap();
+    sprites::build(&romfs, &out).unwrap();
     let missing: Vec<_> = inventory::icons()
         .filter(|i| !out.join(format!("{i}.png")).exists())
         .collect();

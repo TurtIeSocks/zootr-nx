@@ -82,8 +82,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::named(&romfs).unwrap();
         let spawns = zootr_game::world::destinations(&romfs).unwrap();
-        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
-        let world = zootr_seed::map::art::areas(&romfs, game).unwrap();
+        let world = zootr_seed::map::art::areas(&romfs).unwrap();
         for s in all() {
             super::super::setup::plan(
                 &s.setup,

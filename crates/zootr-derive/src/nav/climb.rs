@@ -347,9 +347,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
-        let level =
-            crate::nav::Level::of(&romfs, game, zootr_game::known::map::FOREST_TEMPLE).unwrap();
+        let level = crate::nav::Level::of(&romfs, zootr_game::known::map::FOREST_TEMPLE).unwrap();
         let hash = oot_api::Placement::ForestTempleWellLadder.hash();
         let ladder = level.climbs.iter().find(|c| c.hash == Some(hash)).unwrap();
         let graph = level.graph();

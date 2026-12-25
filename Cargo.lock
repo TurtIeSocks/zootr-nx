@@ -3243,6 +3243,7 @@ name = "ounce-romfs"
 version = "0.40.0"
 dependencies = [
  "anyhow",
+ "memchr",
  "nup-format",
  "ounce-formats",
  "roead",
@@ -7188,7 +7189,6 @@ dependencies = [
  "jiff 1.1.0",
  "libc",
  "log",
- "memchr",
  "nup-format",
  "oot-api",
  "oot-dump",

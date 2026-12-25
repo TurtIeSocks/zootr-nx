@@ -1,7 +1,7 @@
 //! A map's waters, as a route swims them.
 
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::Result;
 use ounce_formats::vec3::{bounds, flat};
@@ -29,8 +29,8 @@ pub struct Draw {
 /// Ends with how many crossings swim and how many islands of mesh there
 /// are without swims and with them. Waters show as with no flag set. With
 /// `picture`, also draws it, and says whether each plane's box and surface lie over that point.
-pub fn water(romfs: &Romfs, game: &Path, map: &MapName, picture: Option<Draw>) -> Result<()> {
-    let level = Level::of(romfs, game, map)?;
+pub fn water(romfs: &Romfs, map: &MapName, picture: Option<Draw>) -> Result<()> {
+    let level = Level::of(romfs, map)?;
     let graph = level.graph();
     let crossings = graph.crossings();
     let shores = &graph.shores;
@@ -202,14 +202,8 @@ fn draw(
 
 /// Prints the route in `map` from `from` to `to`: each waypoint and how
 /// it's reached, then its length. Waters show as with no flag set.
-pub fn route(
-    romfs: &Romfs,
-    game: &Path,
-    map: &MapName,
-    from: [f32; 3],
-    to: [f32; 3],
-) -> Result<()> {
-    let level = Level::of(romfs, game, map)?;
+pub fn route(romfs: &Romfs, map: &MapName, from: [f32; 3], to: [f32; 3]) -> Result<()> {
+    let level = Level::of(romfs, map)?;
     let graph = level.graph();
     let route = match zootr_derive::nav::route::plan(&graph, from, to) {
         Ok(route) => route,

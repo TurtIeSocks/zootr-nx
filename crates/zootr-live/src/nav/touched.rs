@@ -2,7 +2,7 @@
 //! it opened is closed before the flags are read, as they move only then.
 
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::Result;
@@ -148,8 +148,7 @@ fn took(gone: bool, loose: bool, got: bool, moved: bool) -> bool {
 
 /// What [`touched`] uses, and how.
 pub struct Touching<'a> {
-    /// The dump's romfs and the dump itself.
-    pub files: (&'a Romfs, &'a Path),
+    pub romfs: &'a Romfs,
     pub target: &'a Target,
     /// Where to save the frame, when one is wanted.
     pub shot: Option<PathBuf>,
@@ -172,7 +171,7 @@ pub fn touched<M: Memory, I: Input>(
     mut opened: impl FnMut(&mut I) -> Result<()>,
 ) -> Result<Touched> {
     let Touching {
-        files: (romfs, game),
+        romfs,
         target,
         shot,
         under,
@@ -183,7 +182,7 @@ pub fn touched<M: Memory, I: Input>(
     if !under && live.as_ref().is_some_and(|a| kinds::is_pickup(&a.name)) {
         return collected(dev, gd, input, &which, shot, opened);
     }
-    let level = here::level(dev, romfs, game)?;
+    let level = here::level(dev, romfs)?;
     let placement = &picked.placement(&level)?;
     let name = placement.name.clone();
     // Gone or not loaded: collect says which.

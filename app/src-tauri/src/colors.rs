@@ -53,8 +53,6 @@ pub struct PaletteView {
 struct Dump {
     romfs: Romfs,
     previews: Previews,
-    /// Its game folder, for the textures the cache doesn't hold.
-    game: PathBuf,
 }
 
 /// What a dump is opened for: the game folder, and the on mods it reads
@@ -75,12 +73,11 @@ impl ColorPreviews {
             .filter(|m| m.on && m.path.is_dir())
             .map(|m| zootr_content::overlay::root(&m.path))
             .collect();
-        let key = (game.clone(), mods.clone());
+        let key = (game, mods.clone());
         held(&self.0, key, || {
             Ok(Dump {
                 romfs: config.romfs()?.layered(mods),
                 previews: Previews::default(),
-                game,
             })
         })
     }
@@ -103,7 +100,7 @@ impl ColorPreviews {
             }
             What::Albedo(name) => png(dump.previews.albedo(romfs, &request.id, &name, picked)?),
             What::Model(view) => {
-                let (mesh, _) = dump.previews.model(romfs, &dump.game, &request.id, view)?;
+                let (mesh, _) = dump.previews.model(romfs, &request.id, view)?;
                 Ok((mesh, "application/octet-stream"))
             }
         }

@@ -2,7 +2,6 @@
 //! what stands for it.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::Path;
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
@@ -21,7 +20,6 @@ impl<M: Memory> Dev<M> {
     pub fn to_check(
         &self,
         romfs: &Romfs,
-        game: &Path,
         places: &BTreeSet<Place>,
         check: &zootr_seed::generate::Spot,
         spot: Spot,
@@ -34,7 +32,7 @@ impl<M: Memory> Dev<M> {
         let (place, near) = arrival(&on, places, self.child()?, |map| spots(romfs, map))?
             .with_context(|| format!("no exit arrives in a map placing {}", check.name()))?;
         let (place, near) = (place.to_string(), near.to_string());
-        self.teleport(romfs, game, &place, Some(&near), spot, None)
+        self.teleport(romfs, &place, Some(&near), spot, None)
     }
 }
 

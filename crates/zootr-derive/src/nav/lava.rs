@@ -6,8 +6,6 @@
 //! platform (2026-11-29). Each plane is its model's box at its top, scaled
 //! and turned by its placement, as a water plane's is.
 
-use std::path::Path;
-
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
@@ -25,11 +23,11 @@ const OVER: f32 = 0.75;
 
 /// The lava planes among `placed`: each placement [`kinds::lava`] names
 /// whose actor has a model, its box as the model spans it.
-pub fn lavas(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Vec<Water>> {
+pub fn lavas(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Water>> {
     planes(
         placed,
         kinds::lava,
-        |a| Ok(model_box(romfs, game, a)?.map(|b| (b, vec![]))),
+        |a| Ok(model_box(romfs, a)?.map(|b| (b, vec![]))),
         |_| false,
     )
 }

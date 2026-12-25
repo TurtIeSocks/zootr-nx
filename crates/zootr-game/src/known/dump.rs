@@ -84,8 +84,8 @@ pub(super) fn load(romfs: &Romfs, tier: usize) -> Result<HashMap<u64, &'static s
     let models = MODELS.map(|m| format!("{:x}", m.0)).join("|");
     let sources = [&SOURCES[tier].join("|"), STEMS, &named.join("|"), &models].concat();
     let sources = hash(&sources);
-    let file =
-        crate::game::cached(romfs.root(), "names")?.join(format!("tier{tier}-{sources:016x}.txt"));
+    let file = crate::game::cached_by_release(romfs, "names")?
+        .join(format!("tier{tier}-{sources:016x}.txt"));
     let text = match std::fs::read_to_string(&file) {
         Ok(text) => text,
         Err(_) => {

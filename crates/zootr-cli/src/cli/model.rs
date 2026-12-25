@@ -1,6 +1,6 @@
 //! `zootr model`: a model of the game's out to glTF, for editing outside it.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::Subcommand;
@@ -33,10 +33,10 @@ pub(super) enum ModelCommand {
     },
 }
 
-pub(super) fn model_command(romfs: &Romfs, dump: &Path, cmd: ModelCommand) -> Result<()> {
+pub(super) fn model_command(romfs: &Romfs, cmd: ModelCommand) -> Result<()> {
     match cmd {
         ModelCommand::Export { model, out } => {
-            let e = zootr_cosmetics::model::export(romfs, dump, &model, &out)?;
+            let e = zootr_cosmetics::model::export(romfs, &model, &out)?;
             println!(
                 "wrote {}: {} joints, {} meshes, {} images",
                 out.display(),
@@ -55,7 +55,7 @@ pub(super) fn model_command(romfs: &Romfs, dump: &Path, cmd: ModelCommand) -> Re
             map,
             out,
         } => {
-            let i = zootr_cosmetics::model::import(romfs, dump, &base, &gltf, &map, &out)?;
+            let i = zootr_cosmetics::model::import(romfs, &base, &gltf, &map, &out)?;
             println!(
                 "wrote {}: {} meshes, {} shapes hidden, {} textures, {} flat maps",
                 out.display(),

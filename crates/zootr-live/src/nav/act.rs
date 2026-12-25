@@ -2,7 +2,7 @@
 //! walk through, and see whether anything came of it.
 
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use ounce_formats::vec3::{dist, flat};
@@ -342,10 +342,9 @@ pub fn used<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    game: &Path,
     hash: u64,
 ) -> Result<Used> {
-    let level = here::level(dev, romfs, game)?;
+    let level = here::level(dev, romfs)?;
     let placement = level.placement(hash)?;
     used_in(dev, input, &level, placement, Some(frame(hash)?))
 }
@@ -409,12 +408,11 @@ pub fn faced<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    game: &Path,
     target: &Target,
 ) -> Result<Faced> {
     let picked = target.picked(dev, romfs)?;
-    let at = picked.now(dev, picked.spot(dev, romfs, game)?)?;
-    let level = here::level(dev, romfs, game)?;
+    let at = picked.now(dev, picked.spot(dev, romfs)?)?;
+    let level = here::level(dev, romfs)?;
     let swimming = !gear::iron(dev)? && level.graph().in_water(dev.link()?);
     let before = dev.yaw()?;
     let astray =
@@ -446,6 +444,7 @@ pub fn faced<M: Memory, I: Input>(
 mod tests {
     use super::*;
     use crate::nav::sim::{self, Eyes, touched};
+    use std::path::Path;
     use zootr_derive::nav::fixture::{mesh, placed, quad};
     use zootr_derive::nav::graph::step_up;
     use zootr_derive::nav::kinds::{ROLL, SWORD, THROW};

@@ -73,15 +73,15 @@ fn build() -> &'static str {
     })
 }
 
-/// What `read` reads from the dump at `game`, kept in its cache folder as
+/// What `read` reads from `romfs`'s dump, kept in its cache folder as
 /// `<name>.json`. The copy holds until the dump or this build of zootr
 /// changes, since a new build may read the dump differently.
 pub fn kept<T: Serialize + DeserializeOwned>(
-    game: &Path,
+    romfs: &Romfs,
     name: &str,
     read: impl FnOnce() -> Result<T>,
 ) -> Result<T> {
-    let file = crate::game::cached(game, "data")?.join(format!("{name}.json"));
+    let file = crate::game::cached(romfs, "data")?.join(format!("{name}.json"));
     kept_at(&file, build(), read)
 }
 

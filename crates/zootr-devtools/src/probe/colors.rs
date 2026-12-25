@@ -8,17 +8,18 @@ use ounce_romfs::Romfs;
 
 /// A built file (a mod's) by its path, or the dump's by `piece`, a piece
 /// of its path.
-fn load(romfs: &Romfs, game: &Path, path: &str, piece: &str, what: &str) -> Result<Vec<u8>> {
+fn load(romfs: &Romfs, path: &str, piece: &str, what: &str) -> Result<Vec<u8>> {
     match Path::new(path).is_file() {
         true => romfs.dicts().decompress(path, &std::fs::read(path)?),
-        false => zootr_derive::nav::dump_file(romfs, game, piece)?
+        false => romfs
+            .find(piece)?
             .with_context(|| format!("no {what} {path}")),
     }
 }
 
 /// `probe materials`.
-pub(super) fn materials(romfs: &Romfs, game: &Path, model: &str) -> Result<()> {
-    let data = load(romfs, game, model, model, "model")?;
+pub(super) fn materials(romfs: &Romfs, model: &str) -> Result<()> {
+    let data = load(romfs, model, model, "model")?;
     for m in ounce_formats::materials(&data)? {
         println!("{}", m.name);
         println!("  textures {}", m.textures.join(" "));
@@ -30,8 +31,8 @@ pub(super) fn materials(romfs: &Romfs, game: &Path, model: &str) -> Result<()> {
 }
 
 /// `probe textures`.
-pub(super) fn textures(romfs: &Romfs, game: &Path, file: &str, out: Option<&Path>) -> Result<()> {
-    let data = load(romfs, game, file, file, "texture file")?;
+pub(super) fn textures(romfs: &Romfs, file: &str, out: Option<&Path>) -> Result<()> {
+    let data = load(romfs, file, file, "texture file")?;
     let format = ounce_formats::texture_format(&data)?;
     let redraws = ounce_formats::redraws(format);
     for t in ounce_formats::textures(&data)? {
@@ -47,8 +48,8 @@ pub(super) fn textures(romfs: &Romfs, game: &Path, file: &str, out: Option<&Path
 }
 
 /// `probe model`.
-pub(super) fn model(romfs: &Romfs, game: &Path, model: &str, raw: Option<&Path>) -> Result<()> {
-    let data = load(romfs, game, model, model, "model")?;
+pub(super) fn model(romfs: &Romfs, model: &str, raw: Option<&Path>) -> Result<()> {
+    let data = load(romfs, model, model, "model")?;
     if let Some(raw) = raw {
         std::fs::write(raw, &data)?;
     }
@@ -101,15 +102,9 @@ pub(super) fn model(romfs: &Romfs, game: &Path, model: &str, raw: Option<&Path>)
 }
 
 /// `probe vfx`.
-pub(super) fn vfx(
-    romfs: &Romfs,
-    game: &Path,
-    bundle: &str,
-    sum: &[String],
-    raw: Option<&Path>,
-) -> Result<()> {
+pub(super) fn vfx(romfs: &Romfs, bundle: &str, sum: &[String], raw: Option<&Path>) -> Result<()> {
     use ounce_formats::vfx;
-    let data = load(romfs, game, bundle, &format!("{bundle}."), "bundle")?;
+    let data = load(romfs, bundle, &format!("{bundle}."), "bundle")?;
     if let Some(raw) = raw {
         std::fs::write(raw, &data)?;
     }
@@ -136,13 +131,13 @@ pub(super) fn vfx(
 /// `probe band`.
 pub(super) fn band(
     romfs: &Romfs,
-    game: &Path,
     texture: &str,
     bands: &[String],
     png: Option<&Path>,
 ) -> Result<()> {
     use zootr_content::paint;
-    let data = zootr_derive::nav::dump_file(romfs, game, texture)?
+    let data = romfs
+        .find(texture)?
         .with_context(|| format!("no texture {texture}"))?;
     let top = ounce_formats::top_level(&data)?;
     if let Some(png) = png {

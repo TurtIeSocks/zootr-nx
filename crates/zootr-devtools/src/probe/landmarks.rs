@@ -2,7 +2,6 @@
 //! map's Landmarks layer draws it (landmark derive spec).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -21,10 +20,10 @@ fn kind(m: &Landmark) -> String {
 /// Prints `map`'s landmarks, each with its need, place and the links that
 /// name it, then a count by kind. With no map, one line for every map in
 /// the logic instead: its landmarks by kind, its parts and its links.
-pub(super) fn landmarks_of(romfs: &Romfs, game: &Path, map: Option<&MapName>) -> Result<()> {
+pub(super) fn landmarks_of(romfs: &Romfs, map: Option<&MapName>) -> Result<()> {
     let book = Book::load()?;
     if let Some(map) = map {
-        let marks = landmarks(romfs, game, map, &book)?;
+        let marks = landmarks(romfs, map, &book)?;
         let mut by: BTreeMap<String, usize> = BTreeMap::new();
         for m in &marks {
             println!("{} | {} | {} | {}", m.name, m.needs, xyz(m.at), m.id);
@@ -41,7 +40,7 @@ pub(super) fn landmarks_of(romfs: &Romfs, game: &Path, map: Option<&MapName>) ->
     let maps: BTreeSet<MapName> = (book.rooms.iter()).map(|r| MapName::of(&r.node)).collect();
     println!("map\tlandmarks\tparts\tlinks\tby kind");
     for map in maps {
-        println!("{}", line(&book, &map, landmarks(romfs, game, &map, &book)));
+        println!("{}", line(&book, &map, landmarks(romfs, &map, &book)));
     }
     Ok(())
 }

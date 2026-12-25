@@ -7,7 +7,6 @@
 //! half a metre means he never took hold.
 
 use std::fmt;
-use std::path::Path;
 use std::time::Duration;
 
 use anyhow::Result;
@@ -196,11 +195,10 @@ pub fn climb<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    game: &Path,
     hash: u64,
     way: Option<Way>,
 ) -> Result<Climbed> {
-    let level = here::level(dev, romfs, game)?;
+    let level = here::level(dev, romfs)?;
     let link = dev.link()?;
     let placement = unplaced(&level, hash)?;
     let graph = level.graph();

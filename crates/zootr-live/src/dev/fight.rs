@@ -9,7 +9,6 @@
 //! B alone, all left the Hylian Shield on Link's back (same day).
 
 use std::fmt;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::vec3::flat;
@@ -121,13 +120,13 @@ pub fn slash<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    (romfs, game): (&Romfs, &Path),
+    romfs: &Romfs,
     hash: u64,
 ) -> Result<Fought> {
     // Where it is now (a scrub pops up off its spot), else its placement.
     let at = match evidence::live(dev, hash)? {
         Some(a) => a.pos,
-        None => crate::target::Target::from(hash).spot(dev, romfs, game)?,
+        None => crate::target::Target::from(hash).spot(dev, romfs)?,
     };
     let mut drive = Drive::new(dev, input);
     drive.face(at)?;

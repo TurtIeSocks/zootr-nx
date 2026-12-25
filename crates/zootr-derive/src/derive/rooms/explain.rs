@@ -80,13 +80,13 @@ fn slope(mesh: &ounce_formats::NavMesh, f: usize) -> f32 {
 }
 
 /// What `ask` asks of `scope`'s maps, as text, writing its picture.
-pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) -> Result<String> {
+pub fn explain(romfs: &Romfs, scope: &Scope, ask: &Ask) -> Result<String> {
     let book = Book::load()?;
     let kinds = kinds_by_hash(&book);
     let mut out = String::new();
     let mut drawn = 0;
     for (map, seed) in &scope.maps {
-        let floor = Floor::of(romfs, game, map, *seed, &kinds)?;
+        let floor = Floor::of(romfs, map, *seed, &kinds)?;
         let area = scope.is_area();
         let doors = super::doors::parting(area, &floor.level.placed);
         let mut graph = super::doors::linked(area, floor.level.graph(), &doors);
@@ -378,7 +378,6 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
         let dir = scratch::dir("explain");
         std::fs::create_dir_all(&dir).unwrap();
         let png = dir.join("door.png");
@@ -391,7 +390,7 @@ mod tests {
             y: None,
         };
         let scope = Scope::dungeon(&romfs, zootr_ids::dungeon::Dungeon::DekuTree).unwrap();
-        let text = explain(&romfs, game, &scope, &ask).unwrap();
+        let text = explain(&romfs, &scope, &ask).unwrap();
         assert!(
             text.contains("seeds room 5") && text.contains("seeds room 6"),
             "{text}"
@@ -411,14 +410,13 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
         let book = Book::load().unwrap();
         let kinds = kinds_by_hash(&book);
         for (map, seed) in &Scope::dungeon(&romfs, zootr_ids::dungeon::Dungeon::TrainingGround)
             .unwrap()
             .maps
         {
-            let floor = Floor::of(&romfs, game, map, *seed, &kinds).unwrap();
+            let floor = Floor::of(&romfs, map, *seed, &kinds).unwrap();
             let graph = floor.level.graph();
             let room = floor.labels(&graph, |_| false).room;
             assert!(graph.no_floor.iter().any(|&l| l), "no face on lava");

@@ -38,15 +38,15 @@ pub struct Drawn {
 }
 
 impl Drawn {
-    /// Reads the map of the dump at `game`, whose pictures
-    /// ([`with_plans::baked`]) are in the folder `pictures`.
-    pub fn read(romfs: &Romfs, game: &Path, pictures: &Path) -> Result<Self> {
-        let (areas, floors) = pictured(romfs, game, pictures)?;
-        let heights = with_plans::floors(romfs, game)?;
+    /// Reads the map, whose pictures ([`with_plans::baked`]) are in the
+    /// folder `pictures`.
+    pub fn read(romfs: &Romfs, pictures: &Path) -> Result<Self> {
+        let (areas, floors) = pictured(romfs, pictures)?;
+        let heights = with_plans::floors(romfs)?;
         let regions = Regions::all(romfs)?;
         let links = links::links(romfs, &heights, &regions)?;
-        let rooms = sketch::room_floors(romfs, game)?;
-        let game_rooms = rooms::rooms(romfs, game, &areas, &floors)?;
+        let rooms = sketch::room_floors(romfs)?;
+        let game_rooms = rooms::rooms(romfs, &areas, &floors)?;
         Ok(Self {
             game_rooms,
             areas,
@@ -63,17 +63,17 @@ impl Drawn {
 }
 
 /// The pause map's areas, then those we sketch.
-pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
-    let mut areas = art::areas(romfs, game)?;
-    areas.extend(sketch::areas(romfs, game)?);
+pub fn areas(romfs: &Romfs) -> Result<Vec<Area>> {
+    let mut areas = art::areas(romfs)?;
+    areas.extend(sketch::areas(romfs)?);
     Ok(areas)
 }
 
 /// [`areas`] with the pictures in the folder `pictures`, and each
 /// dungeon's floors that have one ([`art::drawn_floors`]).
-pub fn pictured(romfs: &Romfs, game: &Path, pictures: &Path) -> Result<(Vec<Area>, DungeonFloors)> {
+pub fn pictured(romfs: &Romfs, pictures: &Path) -> Result<(Vec<Area>, DungeonFloors)> {
     let names = art::names(pictures)?;
-    let mut areas = areas(romfs, game)?;
+    let mut areas = areas(romfs)?;
     let floors = art::drawn_floors(&mut areas, &names);
     Ok((areas, floors))
 }

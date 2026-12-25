@@ -4,7 +4,6 @@
 //! with the derived links that name it.
 
 use std::collections::{BTreeSet, HashMap};
-use std::path::Path;
 
 use anyhow::Result;
 use oot_api::Ability;
@@ -86,8 +85,8 @@ fn by_hash(book: &Book) -> HashMap<u32, &Kind> {
 
 /// `map`'s landmarks, each with the links among `book`'s rooms there that
 /// name it.
-pub fn landmarks(romfs: &Romfs, game: &Path, map: &MapName, book: &Book) -> Result<Vec<Landmark>> {
-    let level = Level::of(romfs, game, map)?;
+pub fn landmarks(romfs: &Romfs, map: &MapName, book: &Book) -> Result<Vec<Landmark>> {
+    let level = Level::of(romfs, map)?;
     let kinds = by_hash(book);
     let mut out = vec![];
     let mut mark = |sort, name: &str, needs: &str, at, id: Option<u64>| {
@@ -204,9 +203,8 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let book = Book::load().unwrap();
-        let marks = landmarks(&romfs, game, HYRULE_CASTLE, &book).unwrap();
+        let marks = landmarks(&romfs, HYRULE_CASTLE, &book).unwrap();
         let near = |sort: Sort, needs: &str, x: f32, z: f32| {
             marks.iter().any(|m| {
                 m.sort == sort && m.needs == needs && (m.at[0] - x).hypot(m.at[2] - z) < 3.0

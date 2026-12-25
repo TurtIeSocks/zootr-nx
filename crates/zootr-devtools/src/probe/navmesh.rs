@@ -2,8 +2,6 @@
 //! point stands on it and the borders around it, or the route between two
 //! points and where it breaks off.
 
-use std::path::Path;
-
 use anyhow::{Context, Result};
 use ounce_formats::NavMesh;
 use ounce_formats::vec3::dist;
@@ -18,13 +16,12 @@ use zootr_game::known::MapName;
 
 pub(super) fn nav(
     romfs: &Romfs,
-    game: &Path,
     map: &MapName,
     types: bool,
     at: Option<[f32; 3]>,
     within: f32,
 ) -> Result<()> {
-    let bytes = navmesh_file(romfs, game, map)?
+    let bytes = navmesh_file(romfs, map)?
         .with_context(|| format!("{map} has no navmesh of its own (Hyrule Field's is in tiles)"))?;
     if types {
         return print_types(&bytes);
@@ -113,14 +110,8 @@ fn gap(graph: &Graph, at: [f32; 3], to: [f32; 3]) -> Option<String> {
 
 /// The route from `at` to `to` in `map`, on the navmesh and then with the
 /// collision floors.
-pub(super) fn route(
-    romfs: &Romfs,
-    game: &Path,
-    map: &MapName,
-    at: [f32; 3],
-    to: &str,
-) -> Result<()> {
-    let level = Level::of(romfs, game, map)?;
+pub(super) fn route(romfs: &Romfs, map: &MapName, at: [f32; 3], to: &str) -> Result<()> {
+    let level = Level::of(romfs, map)?;
     let to = match to.parse() {
         Ok(hash) => level.placement(hash)?.pose.at,
         Err(_) => point(to)?,
@@ -181,9 +172,8 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
         let mesh = NavMesh::parse(
-            &navmesh_file(&romfs, game, map::KOKIRI_FOREST_CHILD)
+            &navmesh_file(&romfs, map::KOKIRI_FOREST_CHILD)
                 .unwrap()
                 .unwrap(),
         )

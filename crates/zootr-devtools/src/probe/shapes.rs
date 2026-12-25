@@ -1,7 +1,6 @@
 //! The solid shapes of a map's placed actors, as a route sees them.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
@@ -30,9 +29,9 @@ const ON_MESH: f32 = 1.0;
 /// stand on the navmesh (`on N`), as against in a hole the mesh leaves for
 /// them. With `gyaml`, only actors whose name contains it, and each
 /// placement's footprint as placed.
-pub fn shapes(romfs: &Romfs, game: &Path, map: &MapName, gyaml: Option<&str>) -> Result<()> {
+pub fn shapes(romfs: &Romfs, map: &MapName, gyaml: Option<&str>) -> Result<()> {
     let placed = placed::placements_in(romfs, map)?;
-    let mesh = zootr_derive::nav::load(romfs, game, map)?;
+    let mesh = zootr_derive::nav::load(romfs, map)?;
     let on = |name: &str| {
         let of = placed.iter().filter(|p| p.name == name);
         of.filter(|p| mesh.footing(p.pose.at, ON_MESH).is_some())
@@ -131,8 +130,8 @@ const ACROSS: f32 = 2.5;
 /// each walk that the mesh alone sends through the solid, and whether the
 /// route now goes round it (`round`) or still through (`through`, when
 /// no way round stays on the mesh nearby). Then the tally.
-pub fn crossings(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
-    let level = Level::of(romfs, game, map)?;
+pub fn crossings(romfs: &Romfs, map: &MapName) -> Result<()> {
+    let level = Level::of(romfs, map)?;
     let (bare, graph) = (
         Graph::build(&level.mesh, &level.placed, step_up()),
         level.graph(),

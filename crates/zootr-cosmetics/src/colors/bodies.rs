@@ -650,8 +650,7 @@ mod tests {
         assert!(!vanilla.contains(&cloth), "Link's isn't his");
 
         let previews = super::super::preview::Previews::default();
-        let dump = std::path::Path::new(crate::game::DEV_DUMP);
-        previews.fetch(&romfs, dump, &textures).unwrap();
+        previews.fetch(&romfs, &textures).unwrap();
         let purple = Picked::of(PURPLE);
         let as_is = previews.albedo(&romfs, id, &cloth, None).unwrap();
         let shown = previews.albedo(&romfs, id, &cloth, Some(&purple)).unwrap();

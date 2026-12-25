@@ -3,7 +3,6 @@
 //! sphere lit with a material's colors where the palette writes params.
 
 use std::collections::HashMap;
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
@@ -158,22 +157,16 @@ impl Previews {
 
     /// View `view` of palette `id` as [`model::mesh`] gives it, with its
     /// albedos' names, those textures read and kept ([`Previews::fetch`]).
-    pub fn model(
-        &self,
-        romfs: &Romfs,
-        game: &Path,
-        id: &str,
-        view: usize,
-    ) -> Result<(Vec<u8>, Vec<String>)> {
+    pub fn model(&self, romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String>)> {
         let (mesh, albedos) = model::mesh(romfs, id, view)?;
-        self.fetch(romfs, game, &albedos)?;
+        self.fetch(romfs, &albedos)?;
         Ok((mesh, albedos))
     }
 
     /// Reads each texture `names` lists that no palette paints and isn't
-    /// kept yet, in one walk of the dump at `game`: a model's albedos.
+    /// kept yet, in one walk of the dump: a model's albedos.
     /// One the dump doesn't have is left out.
-    pub fn fetch(&self, romfs: &Romfs, game: &Path, names: &[String]) -> Result<()> {
+    pub fn fetch(&self, romfs: &Romfs, names: &[String]) -> Result<()> {
         let mut wanted: Vec<&str> = {
             let kept = self.others.lock().unwrap();
             (names.iter())
@@ -197,9 +190,7 @@ impl Previews {
             let stem = stem(path)?;
             wanted.contains(&stem).then(|| stem.to_owned())
         };
-        crate::game::each_where(
-            romfs,
-            game,
+        romfs.each_where(
             |p| named(p).is_some(),
             |path, data| {
                 let stem = named(&path).expect("kept by its name");
@@ -594,8 +585,7 @@ mod tests {
         let glove = super::super::files::ADULT_GLOVE.stem().unwrap();
         assert!([vest, glove].iter().all(|n| albedos.iter().any(|a| a == n)));
         let drawn = [vest, glove].map(str::to_owned);
-        let dump = Path::new(crate::game::DEV_DUMP);
-        previews.fetch(&romfs, dump, &drawn).unwrap();
+        previews.fetch(&romfs, &drawn).unwrap();
         let red = Picked::of([200, 30, 30]);
         let look = |name: &str, picked| previews.albedo(&romfs, "goron-tunic", name, picked);
         assert_ne!(look(vest, None).unwrap(), look(vest, Some(&red)).unwrap());

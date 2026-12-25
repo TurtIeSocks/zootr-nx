@@ -4,7 +4,6 @@
 //! he drowns in about 20 s), is [`mod@worn`]'s.
 
 use std::fmt;
-use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Result, ensure};
@@ -378,7 +377,6 @@ pub fn item<M: Memory, I: Input>(
     gd: &GameData,
     input: &mut I,
     romfs: &Romfs,
-    game: &Path,
     name: &str,
     at: Option<&Target>,
 ) -> Result<Wielded> {
@@ -401,7 +399,7 @@ pub fn item<M: Memory, I: Input>(
     };
     // Whatever ZR holds now: nothing left to equip, so nothing to give.
     let aimed = match at {
-        Some(at) => Some(aim::aim(dev, gd, input, romfs, game, at, None)?),
+        Some(at) => Some(aim::aim(dev, gd, input, romfs, at, None)?),
         None => None,
     };
     let Equipped { item, zr } = equipped(dev, gd, &item)?;

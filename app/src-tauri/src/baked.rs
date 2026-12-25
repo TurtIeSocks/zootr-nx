@@ -2,7 +2,7 @@
 //! by name: the item icons and the pause map's pictures.
 
 use std::marker::PhantomData;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use anyhow::bail;
@@ -13,7 +13,7 @@ use crate::{held, icon_dump};
 
 /// How one kind of picture is baked from a dump into a folder.
 pub(crate) trait Bake {
-    fn bake(romfs: &Romfs, game: &Path) -> anyhow::Result<PathBuf>;
+    fn bake(romfs: &Romfs) -> anyhow::Result<PathBuf>;
 }
 
 /// A baked folder, kept with the dump it was built from.
@@ -31,7 +31,7 @@ impl<B: Bake> Baked<B> {
     pub(crate) fn folder(&self) -> anyhow::Result<PathBuf> {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        let dir = held(&self.0, game.clone(), || B::bake(&config.romfs()?, &game))?;
+        let dir = held(&self.0, game, || B::bake(&config.romfs()?))?;
         Ok(dir.to_path_buf())
     }
 
@@ -48,8 +48,8 @@ impl<B: Bake> Baked<B> {
 pub(crate) struct Sprites;
 
 impl Bake for Sprites {
-    fn bake(romfs: &Romfs, game: &Path) -> anyhow::Result<PathBuf> {
-        zootr_edits::sprites::folder(romfs, game)
+    fn bake(romfs: &Romfs) -> anyhow::Result<PathBuf> {
+        zootr_edits::sprites::folder(romfs)
     }
 }
 

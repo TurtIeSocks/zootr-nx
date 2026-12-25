@@ -3,13 +3,12 @@
 //! it.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::path::Path;
 
 use oot_api::Check;
 use ounce_formats::vec3::{dist, flat};
 use ounce_romfs::Romfs;
 
-use zootr_game::game::{DEV_DUMP, dev_dump, no_names};
+use zootr_game::game::{dev_dump, no_names};
 use zootr_game::known::{MapName, actor, map};
 use zootr_game::placed;
 use zootr_game::world::plain_map;
@@ -41,7 +40,7 @@ fn drawn_world() -> Option<&'static World> {
         if no_names() {
             return None;
         }
-        let floors = pins::dungeon_floors(&romfs, Path::new(DEV_DUMP)).unwrap();
+        let floors = pins::dungeon_floors(&romfs).unwrap();
         let regions = Regions::all(&romfs).unwrap();
         let every = pins::every_check(&romfs).unwrap();
         Some(World {

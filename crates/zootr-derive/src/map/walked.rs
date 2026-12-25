@@ -10,7 +10,6 @@
 //! in it, its badge at the fountain's door ([`fountains::door`]).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use anyhow::{Result, bail};
 use ounce_romfs::Romfs;
@@ -30,11 +29,11 @@ use zootr_seed::map::pins::{self, Pin};
 const ONTO_MESH: f32 = 10.0;
 
 /// Every check past its picture's edge, walked onto it.
-pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
-    let heights = with_plans::floors(romfs, game)?;
+pub fn walked(romfs: &Romfs) -> Result<Vec<Past>> {
+    let heights = with_plans::floors(romfs)?;
     let spots = zootr_seed::generate::plando::pins(romfs, &heights)?.spots;
     let pins = pins::posed(romfs, &heights, &spots)?;
-    let (areas, _) = drawn::pictured(romfs, game, &with_plans::baked(romfs, game)?)?;
+    let (areas, _) = drawn::pictured(romfs, &with_plans::baked(romfs)?)?;
     let mut by_map: BTreeMap<MapName, Vec<&Pin>> = BTreeMap::new();
     for p in &pins {
         if past_the_edge(&areas, p) {
@@ -46,7 +45,7 @@ pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
     for (map, pins) in by_map {
         let frame = frame_of(&areas, &map)?;
         let r = frame[2] / PIN_RADII;
-        let level = Level::of(romfs, game, &map)?;
+        let level = Level::of(romfs, &map)?;
         let graph = level.graph();
         let walked = out.len();
         for p in pins {
@@ -95,7 +94,7 @@ pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
             room_plans::spread(&joins, start.map(|s| s.face), outside)
         });
     }
-    out.extend(fountains(romfs, game, &areas, &pins, &out, named)?);
+    out.extend(fountains(romfs, &areas, &pins, &out, named)?);
     anyhow::ensure!(
         unwalked.is_empty(),
         "no walk onto the picture:\n{}",
@@ -114,7 +113,6 @@ const GREAT_FAIRY: &str = "Great Fairy";
 /// and holds every check on its floor ([`fountains::holds`]).
 fn fountains<'a>(
     romfs: &Romfs,
-    game: &Path,
     areas: &[Area],
     pins: &[Pin],
     past: &[Past],
@@ -130,7 +128,7 @@ fn fountains<'a>(
     let maps: BTreeSet<MapName> = fairies.iter().map(|p| MapName::of(&p.map)).collect();
     let mut out = Vec::new();
     for map in maps {
-        let level = Level::of(romfs, game, &map)?;
+        let level = Level::of(romfs, &map)?;
         let placed = || (level.placed.iter()).map(|p| (p.name.as_str(), p.pose.at));
         let mut n = (past.iter())
             .filter(|p| p.map == map)

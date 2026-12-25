@@ -2,7 +2,6 @@
 //! how many are left once parts joined both ways with no need merge.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -48,10 +47,10 @@ fn merged(parts: &BTreeSet<String>, free: &BTreeMap<String, BTreeSet<String>>) -
 /// Prints `map`'s parts (floor, label point, area, rings), then its links
 /// by need, then the groups left once every two parts that reach each
 /// other with no need merge.
-pub(super) fn parts(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
+pub(super) fn parts(romfs: &Romfs, map: &MapName) -> Result<()> {
     let book = Book::load()?;
-    let floors = with_plans::floors(romfs, game)?;
-    let drawn = outlines(romfs, game, map, &book, floors.get(map.get()))?;
+    let floors = with_plans::floors(romfs)?;
+    let drawn = outlines(romfs, map, &book, floors.get(map.get()))?;
     let mut parts = BTreeSet::new();
     let mut small = 0;
     for s in &drawn.shapes {

@@ -2,8 +2,6 @@
 //! 6), each with the zone its pull lands in and the zones each weapon
 //! reaches it from.
 
-use std::path::Path;
-
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
@@ -14,8 +12,8 @@ use zootr_game::known::MapName;
 
 /// Prints each target: its name, hash and aim point, where it lands, then
 /// each weapon's zones, each as its index, room and surface.
-pub(super) fn hooks_of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
-    let (hooks, zones) = hooks(romfs, game, map)?;
+pub(super) fn hooks_of(romfs: &Romfs, map: &MapName) -> Result<()> {
+    let (hooks, zones) = hooks(romfs, map)?;
     let zone = |z: usize| {
         let Zone { room, surface, .. } = &zones[z];
         format!("z{z} (room {}, {})", or_dash(*room), surface.name())

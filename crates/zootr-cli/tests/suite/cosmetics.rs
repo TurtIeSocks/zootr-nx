@@ -3,7 +3,6 @@
 //! one writes is tested beside it.
 
 use std::collections::{BTreeSet, HashSet};
-use std::path::Path;
 
 use ounce_formats::terrain;
 use ounce_romfs::pack_file;
@@ -14,7 +13,7 @@ use zootr_cosmetics::lights;
 use zootr_cosmetics::season::fixture::{LITTER, PINES, SNOW, laid, places};
 use zootr_game::actors::{ACTOR_INFO, GAME_ACTOR_INFO, row};
 use zootr_game::checks;
-use zootr_game::game::{DEV_DUMP, dev_dump};
+use zootr_game::game::dev_dump;
 use zootr_game::known::{SKY_PACK, map};
 use zootr_game::textures;
 
@@ -54,7 +53,7 @@ fn every_view_of_the_model_tab_draws_with_albedos_the_game_has() {
 
 fn heard() -> Option<&'static Heard> {
     static HEARD: Shared<Heard> = Shared::new();
-    HEARD.get(|| Some(Heard::read(&dev_dump()?, Path::new(DEV_DUMP))))
+    HEARD.get(|| Some(Heard::read(&dev_dump()?)))
 }
 
 #[test]

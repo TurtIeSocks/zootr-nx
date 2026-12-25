@@ -1,7 +1,6 @@
 //! The route to a placement of the map Link is in, without moving him.
 
 use std::fmt;
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -56,9 +55,9 @@ pub fn plan_to(level: &Level, from: [f32; 3], picked: &Picked) -> Result<Plan> {
 
 /// The route from where Link is in the running game to `picked` in his map,
 /// without moving him.
-pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, picked: &Picked) -> Result<Plan> {
+pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, picked: &Picked) -> Result<Plan> {
     let goal = |level: &Level| Ok(picked.placement(level)?.pose.at);
-    let level = here::routed(dev, romfs, game, goal)?;
+    let level = here::routed(dev, romfs, goal)?;
     plan_to(&level, dev.link()?, picked)
 }
 
@@ -132,8 +131,7 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
-        let level = Level::of(&romfs, game, map::KOKIRI_FOREST_CHILD).unwrap();
+        let level = Level::of(&romfs, map::KOKIRI_FOREST_CHILD).unwrap();
         let (chest, door) = (
             Picked::Hash(Check::KFMidosBottomLeftChest.hash()),
             oot_api::Placement::KFMidosHouseChildDoor.hash(),

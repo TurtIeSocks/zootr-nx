@@ -353,13 +353,12 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new("../../dump/oot.nup");
         let flagmap = zootr_logic::flagmap::Graph::dev().unwrap();
         let book = zootr_logic::rules::Book::load().unwrap();
         let kind_of = super::super::kinds_by_hash(&book);
         let kind = |p: &Placement| kind_of.get(&ounce_formats::murmur3(&p.name)).copied();
         let scope = super::super::Scope::of(&romfs, Area::DekuTree.word()).unwrap();
-        let level = Level::of(&romfs, game, &scope.maps[0].0).unwrap();
+        let level = Level::of(&romfs, &scope.maps[0].0).unwrap();
         let mut found: Vec<([i32; 3], String)> = flames(&romfs, &level, flagmap, kind)
             .unwrap()
             .into_iter()

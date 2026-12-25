@@ -19,7 +19,6 @@ use zootr_logic::rules::rooms::tree;
 /// `at_once` at a time. A scope that fails takes no other with it.
 pub fn each(
     romfs: &Romfs,
-    game: &Path,
     scopes: &[Scope],
     dir: &Path,
     at_once: usize,
@@ -32,7 +31,7 @@ pub fn each(
         flagmap.map_err(|e| anyhow::anyhow!("{e:#}"))
     };
     let one = |scope: &&Scope| -> Result<Derived> {
-        let mut derived = derive(romfs, game, scope, &book, built)?;
+        let mut derived = derive(romfs, scope, &book, built)?;
         derived.written = scope.written(&book.places);
         if derived.written {
             put(dir, &derived)?;
@@ -99,14 +98,13 @@ mod tests {
     /// its rooms are the maintainer's (hand-owned places spec).
     fn fresh(id: &str) -> Option<Derived> {
         let romfs = zootr_game::game::dev_dump()?;
-        let game = Path::new("../../dump/oot.nup");
         let book = zootr_logic::rules::Book::load().unwrap();
         let scope = Scope::of(&romfs, id).unwrap();
         if scope.place(&book.places).is_some_and(|p| p.drawn) {
             return None;
         }
         let flagmap = zootr_logic::flagmap::Graph::dev()?;
-        let fresh = derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
+        let fresh = derive(&romfs, &scope, &book, || Ok(flagmap)).unwrap();
         let place = format!("{}/", scope.place_path(&book.places));
         let committed: Vec<(String, String)> = (zootr_logic::rules::data::tree().iter())
             .filter(|(path, _)| path.starts_with(&place) && path.ends_with(tree::DERIVED))
@@ -232,18 +230,17 @@ mod tests {
         else {
             return;
         };
-        let game = Path::new("../../dump/oot.nup");
         // Derive writes only a place not drawn, and every place moves to
         // drawn: the Training Ground is turned back for the test.
         let dir = rooms::write::scratch("derive-each");
         rooms::write::undraw(&dir, Area::GerudoTrainingGround);
         let written = Scope::of(&romfs, Area::GerudoTrainingGround.word()).unwrap();
         let reported = Scope::of(&romfs, "sage-room").unwrap();
-        let alone = each(&romfs, game, std::slice::from_ref(&written), &dir, 2).unwrap();
+        let alone = each(&romfs, std::slice::from_ref(&written), &dir, 2).unwrap();
         let alone = alone.into_iter().next().unwrap().unwrap();
         std::fs::write(dir.join("areas/fake-hall"), "in the way").unwrap();
         let scopes = [fake_hall(), reported, written];
-        let mut got = each(&romfs, game, &scopes, &dir, 2).unwrap();
+        let mut got = each(&romfs, &scopes, &dir, 2).unwrap();
         let (written, reported) = (got.pop().unwrap().unwrap(), got.pop().unwrap().unwrap());
         assert!(got.pop().unwrap().is_err());
         assert!(written.files == alone.files);

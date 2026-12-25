@@ -39,20 +39,19 @@ pub fn path(model: &str) -> String {
     }
 }
 
-/// The model at `model` (see [`path`]) in the dump at `dump`, written to
-/// `out` as glTF JSON, with its buffer beside it (`out` as `.bin`) and each
-/// albedo as a PNG named for its texture. A shape is its finest level of
-/// detail.
-pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exported> {
+/// The model at `model` (see [`path`]), written to `out` as glTF JSON, with
+/// its buffer beside it (`out` as `.bin`) and each albedo as a PNG named for
+/// its texture. A shape is its finest level of detail.
+pub fn export(romfs: &Romfs, model: &str, out: &Path) -> Result<Exported> {
     let rel = path(model);
-    let data = read_all(romfs, dump, std::slice::from_ref(&rel))?
+    let data = read_all(romfs, std::slice::from_ref(&rel))?
         .remove(&rel)
         .with_context(|| format!("no {rel} in the dump"))?;
     let albedos: Vec<String> = (ounce_formats::materials(&data)?.iter())
         .filter_map(|m| m.textures.iter().find(|t| is_albedo(t)))
         .map(|t| plain(t).map(textures::path))
         .collect::<Result<_>>()?;
-    let found = read_all(romfs, dump, &albedos)?;
+    let found = read_all(romfs, &albedos)?;
     let dir = out.parent().unwrap_or(Path::new("."));
     let bin_name = out.with_extension("bin");
     let bin_name = bin_name
@@ -91,15 +90,13 @@ fn plain(name: &str) -> Result<&str> {
 
 /// Each of `rels` the dump has, decompressed: from the extracted cache
 /// where it holds the file, the rest in one walk of the dump itself.
-fn read_all(romfs: &Romfs, dump: &Path, rels: &[String]) -> Result<HashMap<String, Vec<u8>>> {
+fn read_all(romfs: &Romfs, rels: &[String]) -> Result<HashMap<String, Vec<u8>>> {
     let mut found: HashMap<String, Vec<u8>> = (rels.iter())
         .filter_map(|r| Some((r.clone(), romfs.read(r).ok()?)))
         .collect();
     let rest: Vec<&String> = rels.iter().filter(|r| !found.contains_key(*r)).collect();
     if !rest.is_empty() {
-        crate::game::each_where(
-            romfs,
-            dump,
+        romfs.each_where(
             |p| rest.iter().any(|r| *r == p),
             |rel, raw| {
                 let data = romfs.dicts().decompress(&rel, &raw)?;

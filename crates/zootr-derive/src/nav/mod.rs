@@ -4,16 +4,12 @@
 
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
-use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
 use ounce_formats::NavMesh;
 use ounce_formats::vec3::{dist, flat};
 use ounce_romfs::Romfs;
-
-// One file of the dump by a piece of its path, which lives with the dump.
-pub use zootr_game::game::dump_file;
 use zootr_game::known::{MapName, field};
 use zootr_game::placed::Placement;
 use zootr_game::warp::{self, Side};
@@ -124,16 +120,16 @@ pub fn flat_dir(a: [f32; 3], b: [f32; 3]) -> [f32; 2] {
 
 /// A map's navmesh file, decompressed, or `None` for a map whose mesh
 /// comes in tiles instead (Hyrule Field's, [`stitch`]).
-pub fn navmesh_file(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Option<Vec<u8>>> {
-    dump_file(romfs, game, &format!("Phive/{}/{map}.", field::NAV_MESH))
+pub fn navmesh_file(romfs: &Romfs, map: &MapName) -> Result<Option<Vec<u8>>> {
+    romfs.find(&format!("Phive/{}/{map}.", field::NAV_MESH))
 }
 
 /// A map's navmesh, its tiles stitched for a tiled map. A map with
 /// neither reads as an empty mesh.
-pub fn load(romfs: &Romfs, game: &Path, map: &MapName) -> Result<NavMesh> {
-    match navmesh_file(romfs, game, map)? {
+pub fn load(romfs: &Romfs, map: &MapName) -> Result<NavMesh> {
+    match navmesh_file(romfs, map)? {
         Some(bytes) => NavMesh::parse(&bytes),
-        None => Ok(stitch::stitched(&stitch::tiles(romfs, game, map)?)),
+        None => Ok(stitch::stitched(&stitch::tiles(romfs, map)?)),
     }
 }
 
@@ -183,23 +179,22 @@ impl Level {
     /// The map `map` for Link a child or not, its waters shown by `flags`.
     pub fn built(
         romfs: &Romfs,
-        game: &Path,
         map: &MapName,
         child: bool,
         flags: &BTreeMap<String, bool>,
     ) -> Result<Self> {
-        let mut level = Self::of(romfs, game, map)?;
+        let mut level = Self::of(romfs, map)?;
         level.child = child;
         if !flags.is_empty() {
             let set = |flag: &str| flags.get(flag) == Some(&true);
-            level.waters = water::waters(romfs, game, &level.placed, set)?;
+            level.waters = water::waters(romfs, &level.placed, set)?;
         }
         Ok(level)
     }
 
     /// The map `map`, its waters as with no flag set, Link a child in a
     /// child's map (`_Child`) and an adult anywhere else.
-    pub fn of(romfs: &Romfs, game: &Path, map: &MapName) -> Result<Self> {
+    pub fn of(romfs: &Romfs, map: &MapName) -> Result<Self> {
         let placed = zootr_game::placed::placements_in(romfs, map)?;
         let lens::Fakes {
             holes,
@@ -207,14 +202,14 @@ impl Level {
         } = lens::fakes(romfs, &placed)?;
         let level = Self {
             map: *map,
-            mesh: load(romfs, game, map)?,
+            mesh: load(romfs, map)?,
             solids: shape::solids(romfs, &placed)?,
-            walls: mesh::walls(romfs, game, map, &placed)?,
+            walls: mesh::walls(romfs, map, &placed)?,
             climbs: climb::climbs(romfs, &placed)?,
             crawls: crawl::crawls(&placed),
             soft: shape::soft(romfs, &placed)?,
-            waters: water::waters(romfs, game, &placed, |_| false)?,
-            lava: lava::lavas(romfs, game, &placed)?,
+            waters: water::waters(romfs, &placed, |_| false)?,
+            lava: lava::lavas(romfs, &placed)?,
             child: map.ends_with(zootr_game::placed::CHILD),
             floors: None,
             terrain: vec![],

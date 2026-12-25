@@ -68,7 +68,7 @@ use formats::{
 use logic::{checks, entrances, exits, gates, groups, pouch, settings, shops, spheres, tools};
 use navmesh::nav;
 
-/// `game` is the dump, for the probes that read past the extracted romfs.
+/// `game` is the dump, for the probes that read its packages.
 pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
     match probe {
         Probe::Actors(filter) => print_actors(romfs, &filter),
@@ -104,7 +104,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             gamedata::hash(&text);
             Ok(())
         }
-        Probe::Loudness { prefix } => loudness::loudness(romfs, game, &prefix),
+        Probe::Loudness { prefix } => loudness::loudness(romfs, &prefix),
         Probe::N64 {
             rom,
             sample,
@@ -126,32 +126,32 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             pattern,
             out,
             length,
-        } => files(romfs, game, &pattern, out.as_deref(), length),
-        Probe::Mesh { boxes: true, .. } => collision::boxes(romfs, game),
-        Probe::Mesh { name, .. } => collision::mesh(romfs, game, &name.context("a mesh's name")?),
-        Probe::Map(p) => map::run(romfs, game, p),
+        } => files(romfs, &pattern, out.as_deref(), length),
+        Probe::Mesh { boxes: true, .. } => collision::boxes(romfs),
+        Probe::Mesh { name, .. } => collision::mesh(romfs, &name.context("a mesh's name")?),
+        Probe::Map(p) => map::run(romfs, p),
         Probe::Guard(p) => guard::run(p),
-        Probe::WarpSpots(p) => warp_spots::run(romfs, game, p),
-        Probe::Where(p) => stands::run(romfs, game, p),
-        Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
-        Probe::Zones { map } => zones::zones_of(romfs, game, &map),
-        Probe::Objects { map } => objects::objects_of(romfs, game, &map),
-        Probe::Hooks { map } => hooks::hooks_of(romfs, game, &map),
-        Probe::Parts { map } => parts::parts(romfs, game, &map),
-        Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_ref()),
+        Probe::WarpSpots(p) => warp_spots::run(romfs, p),
+        Probe::Where(p) => stands::run(romfs, p),
+        Probe::Rooms { map } => rooms::rooms(romfs, &map),
+        Probe::Zones { map } => zones::zones_of(romfs, &map),
+        Probe::Objects { map } => objects::objects_of(romfs, &map),
+        Probe::Hooks { map } => hooks::hooks_of(romfs, &map),
+        Probe::Parts { map } => parts::parts(romfs, &map),
+        Probe::Landmarks { map } => landmarks::landmarks_of(romfs, map.as_ref()),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::DoorHints => doors::run(romfs),
         Probe::Silver => silver::names(romfs),
         Probe::Barren { seeds, dealt } => barren::barren(romfs, seeds, dealt.settings()),
         Probe::SpawnPool { new_game } => spawn_pool::run(romfs, &new_game.resolve()?),
-        Probe::Climbs { map } => climbs::climbs(romfs, game, &map),
-        Probe::Depths { map } => depths::depths(romfs, game, &map),
+        Probe::Climbs { map } => climbs::climbs(romfs, &map),
+        Probe::Depths { map } => depths::depths(romfs, &map),
         Probe::Water {
             map,
             from: Some(from),
             to: Some(to),
             ..
-        } => water::route(romfs, game, &map, from, to),
+        } => water::route(romfs, &map, from, to),
         Probe::Water {
             map,
             svg,
@@ -160,18 +160,18 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             ..
         } => {
             let picture = svg.map(|svg| water::Draw { svg, at, within });
-            water::water(romfs, game, &map, picture)
+            water::water(romfs, &map, picture)
         }
         Probe::Shapes {
             map, cross: true, ..
-        } => shapes::crossings(romfs, game, &map),
-        Probe::Shapes { map, gyaml, .. } => shapes::shapes(romfs, game, &map, gyaml.as_deref()),
+        } => shapes::crossings(romfs, &map),
+        Probe::Shapes { map, gyaml, .. } => shapes::shapes(romfs, &map, gyaml.as_deref()),
         Probe::Collision {
             types: Some(mesh), ..
-        } => collision::types(romfs, game, &mesh),
+        } => collision::types(romfs, &mesh),
         Probe::Collision {
             tagged: Some(tag), ..
-        } => collision::tagged(romfs, game, &tag),
+        } => collision::tagged(romfs, &tag),
         Probe::Collision {
             map,
             under,
@@ -180,64 +180,62 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             ..
         } => {
             let map = map.context("a map's name")?;
-            collision::collision(romfs, game, &map, under, at, near)
+            collision::collision(romfs, &map, under, at, near)
         }
         Probe::Nav {
             map,
             at: Some(at),
             to: Some(to),
             ..
-        } => navmesh::route(romfs, game, &map, at, &to),
+        } => navmesh::route(romfs, &map, at, &to),
         Probe::Nav {
             map,
             types,
             at,
             within,
             to: _,
-        } => nav(romfs, game, &map, types, at, within),
+        } => nav(romfs, &map, types, at, within),
         Probe::Version => exefs::version(romfs, game),
         Probe::Main { build, out } => exefs::print_main(game, build, &out),
         Probe::PlainMain { release, out } => exefs::plain_main(game, release, &out),
         Probe::Port { to, report, out } => exefs::port(game, to, report.as_deref(), &out),
         Probe::Addr { from, addrs } => exefs::map_addrs(game, from, &addrs),
         Probe::Plan { mix, seed, only } => plan::plan(romfs, mix.as_deref(), seed, only.as_deref()),
-        Probe::Unpack { pattern, out } => unpack(romfs, game, &pattern, &out),
-        Probe::Grep { needle, path } => grep(romfs, game, &needle, &path),
-        Probe::Strings { path } => names(romfs, game, &path),
+        Probe::Unpack { pattern, out } => unpack(romfs, &pattern, &out),
+        Probe::Grep { needle, path } => grep(romfs, &needle, &path),
+        Probe::Strings { path } => names(romfs, &path),
         Probe::Poses { path, frames, anim } => {
-            poses::poses(romfs, game, &path, frames.as_deref(), anim.as_deref())
+            poses::poses(romfs, &path, frames.as_deref(), anim.as_deref())
         }
-        Probe::Bones { path } => poses::bones(romfs, game, &path),
-        Probe::Bounds { path, pose } => poses::bounds(romfs, game, &path, pose.as_deref()),
-        Probe::Heights => heights::heights(romfs, game),
-        Probe::Shelves { try_items, shop } => {
-            heights::shelves(romfs, game, &try_items, shop.as_deref())
-        }
-        Probe::Icons { pattern, out } => icons(romfs, game, &pattern, &out),
-        Probe::Uvs { pattern, out } => uvs::uvs(romfs, game, &pattern, &out),
+        Probe::Bones { path } => poses::bones(romfs, &path),
+        Probe::Bounds { path, pose } => poses::bounds(romfs, &path, pose.as_deref()),
+        Probe::Heights => heights::heights(romfs),
+        Probe::Shelves { try_items, shop } => heights::shelves(romfs, &try_items, shop.as_deref()),
+        Probe::Icons { pattern, out } => icons(romfs, &pattern, &out),
+        Probe::Uvs { pattern, out } => uvs::uvs(romfs, &pattern, &out),
         Probe::Marks { out } => zootr_content::marks::preview(romfs, &out),
         Probe::ChuBagIcons { out } => zootr_content::bombchu_bags::preview(romfs, &out),
         Probe::Chests { out } => zootr_edits::chest_looks::preview(romfs, &out),
-        Probe::Materials { model } => colors::materials(romfs, game, &model),
-        Probe::Textures { file, out } => colors::textures(romfs, game, &file, out.as_deref()),
-        Probe::Model { model, raw } => colors::model(romfs, game, &model, raw.as_deref()),
+        Probe::Materials { model } => colors::materials(romfs, &model),
+        Probe::Textures { file, out } => colors::textures(romfs, &file, out.as_deref()),
+        Probe::Model { model, raw } => colors::model(romfs, &model, raw.as_deref()),
         Probe::Band {
             texture,
             bands,
             png,
-        } => colors::band(romfs, game, &texture, &bands, png.as_deref()),
+        } => colors::band(romfs, &texture, &bands, png.as_deref()),
         Probe::Layout { name, uses, record } => {
             colors::layout(romfs, &name, uses, record.as_deref())
         }
         Probe::Panes { name } => panes::panes(romfs, &name),
         Probe::Sarc { path, out } => panes::sarc(romfs, &path, out.as_deref()),
         Probe::Atlas { name, out, hues } => colors::atlas(romfs, &name, out.as_deref(), hues),
-        Probe::Vfx { bundle, sum, raw } => colors::vfx(romfs, game, &bundle, &sum, raw.as_deref()),
+        Probe::Vfx { bundle, sum, raw } => colors::vfx(romfs, &bundle, &sum, raw.as_deref()),
         Probe::Pouch { slot, all } => pouch(romfs, &slot, all),
         Probe::Places { filter } => warp_spots::places(romfs, &filter.unwrap_or_default()),
         Probe::DoorEvents { filter, all } => door_events::doors(romfs, filter.as_deref(), all),
         Probe::Rails { map, hash } => rails::rails(romfs, &map, hash),
-        Probe::Beans => beans::beans(romfs, game),
+        Probe::Beans => beans::beans(romfs),
         Probe::Pushables { dungeon } => pushables::pushables(romfs, dungeon),
         Probe::Exits { node } => exits(romfs, &node),
         Probe::Calls {
@@ -270,11 +268,11 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Spheres { seeds, dealt } => spheres(romfs, seeds, dealt.settings()),
         Probe::Seeds { seeds, dealt } => logic::seeds(romfs, seeds, dealt.settings()),
         Probe::Plando { dealt } => logic::plando(romfs, dealt.settings()),
-        Probe::Byml { pattern, file } => byml(romfs, game, &pattern, file),
+        Probe::Byml { pattern, file } => byml(romfs, &pattern, file),
         Probe::Ainb { path, out } => ainb(romfs, &path, out.as_deref()),
         Probe::Ainbs => ainbs(romfs),
-        Probe::Rsdb { table, pattern } => rsdb(romfs, game, &table, &pattern),
-        Probe::Tags { actors } => tags(romfs, game, &actors),
+        Probe::Rsdb { table, pattern } => rsdb(romfs, &table, &pattern),
+        Probe::Tags { actors } => tags(romfs, &actors),
         Probe::Groups { file, logic } => groups(romfs, &file, &logic),
         Probe::Restbl { paths } => restbl(romfs, &paths),
         Probe::Shops { seed } => shops(romfs, seed),

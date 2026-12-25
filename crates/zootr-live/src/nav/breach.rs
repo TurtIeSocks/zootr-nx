@@ -4,7 +4,6 @@
 //! a bomb of his own.
 
 use std::fmt;
-use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration;
 
@@ -195,7 +194,7 @@ fn watched<M: Memory>(
 pub fn open<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
-    (romfs, game): (&Romfs, &Path),
+    romfs: &Romfs,
     graph: &Graph,
     placed: &Placement,
 ) -> Result<Option<Breach>> {
@@ -203,7 +202,7 @@ pub fn open<M: Memory, I: Input>(
     let Some(wall) = found(graph, placed, |name| tools.of_actor(name))? else {
         return Ok(None);
     };
-    stand::warp(dev, romfs, game, &wall.hash.into(), Default::default())?;
+    stand::warp(dev, romfs, &wall.hash.into(), Default::default())?;
     let map = dev.map()?;
     let came = match watched(dev, &wall, &map, true, LOADS)? {
         false => Came::Open,

@@ -23,7 +23,7 @@ pub(super) fn print_types(bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn byml(romfs: &Romfs, game: &Path, pattern: &str, file: bool) -> Result<()> {
+pub(super) fn byml(romfs: &Romfs, pattern: &str, file: bool) -> Result<()> {
     let show = |path: &str, doc: &BymlDoc| {
         println!("{path}");
         print!("{}", tree(&doc.root, 1));
@@ -36,7 +36,7 @@ pub(super) fn byml(romfs: &Romfs, game: &Path, pattern: &str, file: bool) -> Res
         return Ok(());
     }
     // Most files a pattern matches aren't BYML: those are skipped.
-    unpacked(romfs, game, pattern, |path, data, _| {
+    unpacked(romfs, pattern, |path, data, _| {
         if let Ok(doc) = BymlDoc::parse(data) {
             show(path, &doc);
         }
@@ -244,7 +244,6 @@ pub(super) fn strings(data: &[u8]) -> Vec<String> {
 /// no path has is refused.
 pub(super) fn unpacked(
     romfs: &Romfs,
-    game: &Path,
     pattern: &str,
     f: impl FnMut(&str, &[u8], bool) -> Result<()>,
 ) -> Result<()> {
@@ -254,15 +253,15 @@ pub(super) fn unpacked(
         hit.set(hit.get() || keep);
         keep
     };
-    zootr_game::game::unpacked_where(romfs, game, keep, f)?;
+    romfs.unpacked_where(keep, f)?;
     ensure!(hit.get(), "no file in the dump has {pattern} in its path");
     Ok(())
 }
 
-pub(super) fn grep(romfs: &Romfs, game: &Path, needle: &str, path: &str) -> Result<()> {
+pub(super) fn grep(romfs: &Romfs, needle: &str, path: &str) -> Result<()> {
     let needle = needle.as_bytes();
     let mut found = 0;
-    unpacked(romfs, game, path, |path, data, _| {
+    unpacked(romfs, path, |path, data, _| {
         let n = data.windows(needle.len()).filter(|w| *w == needle).count();
         if n > 0 {
             println!("{n:>5} {path}");
@@ -274,14 +273,8 @@ pub(super) fn grep(romfs: &Romfs, game: &Path, needle: &str, path: &str) -> Resu
     Ok(())
 }
 
-pub(super) fn files(
-    romfs: &Romfs,
-    game: &Path,
-    pattern: &str,
-    out: Option<&Path>,
-    length: bool,
-) -> Result<()> {
-    let found = zootr_game::game::search(romfs, game, pattern)?;
+pub(super) fn files(romfs: &Romfs, pattern: &str, out: Option<&Path>, length: bool) -> Result<()> {
+    let found = romfs.search(pattern)?;
     for (path, data) in &found {
         match ounce_formats::bwav::header(data) {
             Ok(head) if length => {
@@ -305,9 +298,9 @@ pub(super) fn files(
 /// Writes every file whose path contains `pattern` under `out`,
 /// decompressed and with each SARC archive opened into a folder of its
 /// members, so plain tools (`rg`, `ls`) can search the result.
-pub(super) fn unpack(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Result<()> {
+pub(super) fn unpack(romfs: &Romfs, pattern: &str, out: &Path) -> Result<()> {
     let mut written = 0;
-    unpacked(romfs, game, pattern, |path, data, _| {
+    unpacked(romfs, pattern, |path, data, _| {
         written += 1;
         write_under(out, path, data)
     })?;
@@ -371,8 +364,8 @@ pub(super) fn pack(
     Ok(())
 }
 
-pub(super) fn names(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
-    unpacked(romfs, game, path, |path, data, _| {
+pub(super) fn names(romfs: &Romfs, path: &str) -> Result<()> {
+    unpacked(romfs, path, |path, data, _| {
         println!("{path}");
         for name in strings(data) {
             println!("  {name}");
@@ -381,9 +374,9 @@ pub(super) fn names(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
     })
 }
 
-pub(super) fn rsdb(romfs: &Romfs, game: &Path, table: &str, pattern: &str) -> Result<()> {
+pub(super) fn rsdb(romfs: &Romfs, table: &str, pattern: &str) -> Result<()> {
     let mut found = false;
-    unpacked(romfs, game, &format!("RSDB/{table}."), |_, data, _| {
+    unpacked(romfs, &format!("RSDB/{table}."), |_, data, _| {
         let doc = ounce_formats::BymlDoc::parse(data)?;
         for row in doc.root.as_array()? {
             let name = row.as_map()?.get("__RowId").map(scalar).unwrap_or_default();
@@ -398,8 +391,8 @@ pub(super) fn rsdb(romfs: &Romfs, game: &Path, table: &str, pattern: &str) -> Re
     Ok(())
 }
 
-pub(super) fn tags(romfs: &Romfs, game: &Path, actors: &[String]) -> Result<()> {
-    unpacked(romfs, game, "RSDB/Tag.", |_, data, _| {
+pub(super) fn tags(romfs: &Romfs, actors: &[String]) -> Result<()> {
+    unpacked(romfs, "RSDB/Tag.", |_, data, _| {
         let table = zootr_game::rsdb::Tags::parse(data)?;
         for actor in actors {
             match table.of(actor) {
@@ -411,9 +404,9 @@ pub(super) fn tags(romfs: &Romfs, game: &Path, actors: &[String]) -> Result<()> 
     })
 }
 
-pub(super) fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Result<()> {
+pub(super) fn icons(romfs: &Romfs, pattern: &str, out: &Path) -> Result<()> {
     std::fs::create_dir_all(out)?;
-    unpacked(romfs, game, pattern, |path, data, member| {
+    unpacked(romfs, pattern, |path, data, member| {
         if member && !path.ends_with(".bntx") {
             return Ok(());
         }
@@ -514,9 +507,8 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(zootr_game::game::DEV_DUMP);
-        assert!(unpacked(&romfs, game, "FakeNowhere/", |_, _, _| Ok(())).is_err());
-        assert!(rsdb(&romfs, game, "FakeTable", "").is_err());
-        assert!(rsdb(&romfs, game, "EventSetting", "FakeRow").is_err());
+        assert!(unpacked(&romfs, "FakeNowhere/", |_, _, _| Ok(())).is_err());
+        assert!(rsdb(&romfs, "FakeTable", "").is_err());
+        assert!(rsdb(&romfs, "EventSetting", "FakeRow").is_err());
     }
 }

@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use anyhow::{Context, Result, anyhow, bail};
 use nup_format::{Node, Nup};
 use ounce_formats::murmur3;
-use ounce_romfs::{Romfs, files_with_suffix};
+use ounce_romfs::{Package, Romfs};
 
 use crate::plain::Plain;
 use crate::platform::{Folder, user_dir};
@@ -129,10 +129,10 @@ fn romfs(nup: &Nup, release: Option<Release>) -> Result<(nup_format::Dir, Releas
 /// A `.nup` as it was opened: its path, size and when it was written.
 type Opened = (PathBuf, u64, Option<std::time::SystemTime>);
 
-/// An open `.nup`, with each release's romfs listed once a read walks it.
+/// An open `.nup`, with each release's romfs in it once that's asked for.
 struct Dump {
     nup: Arc<Nup>,
-    files: [OnceLock<Vec<(String, nup_format::File)>>; 2],
+    romfs: [OnceLock<Arc<Package>>; 2],
 }
 
 impl std::ops::Deref for Dump {
@@ -143,24 +143,9 @@ impl std::ops::Deref for Dump {
     }
 }
 
-impl Dump {
-    /// Every file of `release`'s romfs by its path, in the order a walk
-    /// meets them: a level reads a dozen files or more by a piece of
-    /// their path, and walking the package's tree for each took 20 ms a
-    /// file.
-    fn files(&self, release: Release) -> Result<&[(String, nup_format::File)]> {
-        let kept = &self.files[release as usize];
-        if kept.get().is_none() {
-            let (romfs, _) = romfs(&self.nup, Some(release))?;
-            _ = kept.set(self.nup.files(romfs)?);
-        }
-        Ok(kept.get().map_or(&[], Vec::as_slice))
-    }
-}
-
-/// The `.nup` opened last, kept while its file stays as it was: opening
-/// one reads and hashes its whole table of contents, 0.1 s for the game's,
-/// and a level reads a dozen files or more, each by its own open.
+/// The `.nup` opened last, kept while its file stays as it was: opening one
+/// reads and hashes its whole table of contents, 0.1 s for the game's, and
+/// the app opens its dump anew for each command.
 static OPENED: Mutex<Option<(Opened, Arc<Dump>)>> = Mutex::new(None);
 
 fn open(path: &Path) -> Result<Arc<Dump>> {
@@ -176,7 +161,7 @@ fn open(path: &Path) -> Result<Arc<Dump>> {
     }
     let dump = Arc::new(Dump {
         nup: Arc::new(open_anew(path)?),
-        files: Default::default(),
+        romfs: Default::default(),
     });
     if let Some(key) = key {
         *kept() = Some((key, dump.clone()));
@@ -227,8 +212,8 @@ pub fn prepare(path: &Path, release: Option<Release>, run: &Run) -> Result<Romfs
     let romfs = match is_romfs(path) {
         true => Romfs::open(folder(path, release, run)?)?,
         false => {
-            let (out, nup, dir) = extract(path, release, &cache()?.join("romfs"), run)?;
-            Romfs::open(out)?.over(nup, dir)
+            let (out, package) = extract(path, release, &cache()?.join("romfs"), run)?;
+            Romfs::open(out)?.over(package)
         }
     };
     crate::known::names_from(&romfs);
@@ -241,14 +226,13 @@ pub fn prepare(path: &Path, release: Option<Release>, run: &Run) -> Result<Romfs
 /// looks finished, and a stop lands between subtrees. `<uuid>.lock` is held
 /// the while, so a second caller, in this process or another, waits and
 /// reuses the result. A finished cache takes no lock: it may be in a folder
-/// that can only be read. Gives the folder, and the package and romfs it
-/// came from.
+/// that can only be read. Gives the folder, and the package it came from.
 fn extract(
     path: &Path,
     release: Option<Release>,
     cache: &Path,
     run: &Run,
-) -> Result<(PathBuf, Arc<Nup>, nup_format::Dir)> {
+) -> Result<(PathBuf, Arc<Package>)> {
     let nup = open(path)?;
     let (romfs, release) = romfs(&nup, release)?;
     let uuid = uuid(&nup);
@@ -272,7 +256,11 @@ fn extract(
     } else {
         run.detail("cached");
     }
-    Ok((out, nup.nup.clone(), romfs))
+    let package = || Arc::new(Package::new(nup.nup.clone(), romfs));
+    Ok((
+        out,
+        nup.romfs[release as usize].get_or_init(package).clone(),
+    ))
 }
 
 /// Extract each of `missing` into `out`, through `<out>.part`.
@@ -307,113 +295,33 @@ fn extract_missing(
     Ok(())
 }
 
-/// A cache folder for what's built from the dump at `path`, named so a
+/// A cache folder for what's built from `romfs`'s dump, named so a
 /// different dump gets its own ([`dump_id`]).
-pub fn cached(path: &Path, what: &str) -> Result<PathBuf> {
-    Ok(cache()?.join(what).join(dump_id(path)?))
+pub fn cached(romfs: &Romfs, what: &str) -> Result<PathBuf> {
+    Ok(cache()?.join(what).join(dump_id(romfs)))
 }
 
-/// What names the dump at `path` in the cache: the `.nup`'s uuid, which
-/// its packages' ids, versions and kinds make, so a dump of another
-/// version gets another. A folder dump is named by its path.
-pub fn dump_id(path: &Path) -> Result<String> {
-    Ok(match is_romfs(path) {
-        true => format!("{:08x}", murmur3(path.to_string_lossy().as_bytes())),
-        false => uuid(&*open(path)?),
-    })
+/// [`cached`], for what differs between the releases one dump holds: each has
+/// a folder of its own.
+pub fn cached_by_release(romfs: &Romfs, what: &str) -> Result<PathBuf> {
+    Ok(cache()?.join(what).join(folder_id(romfs)))
+}
+
+/// What names `romfs`'s dump in the cache: the `.nup`'s uuid, which its
+/// packages' ids, versions and kinds make, so a dump of another version gets
+/// another. A folder dump is named by its path.
+pub fn dump_id(romfs: &Romfs) -> String {
+    romfs.nup().map_or_else(|| folder_id(romfs), uuid)
+}
+
+/// What names the folder `romfs` was opened from.
+fn folder_id(romfs: &Romfs) -> String {
+    format!("{:08x}", murmur3(romfs.root().to_string_lossy().as_bytes()))
 }
 
 /// `nup`'s uuid, in hex.
 fn uuid(nup: &Nup) -> String {
     ounce_formats::hex(&nup.uuid())
-}
-
-/// Every file in the dump's romfs whose path contains `pattern`, read
-/// straight from the `.nup`, so files outside [`SUBTREES`] are reachable.
-/// `romfs` is the one [`prepare`] gave for `path`, whose release is read.
-pub fn search(romfs: &Romfs, path: &Path, pattern: &str) -> Result<Vec<(String, Vec<u8>)>> {
-    let mut found = Vec::new();
-    each(romfs, path, pattern, |rel, data| {
-        found.push((rel, data));
-        Ok(())
-    })?;
-    Ok(found)
-}
-
-/// The one file in the dump whose path contains `path`, decompressed, or
-/// `None` without one.
-pub fn dump_file(romfs: &Romfs, game: &Path, path: &str) -> Result<Option<Vec<u8>>> {
-    match &search(romfs, game, path)?[..] {
-        [] => Ok(None),
-        [(path, data)] => romfs.dicts().decompress(path, data).map(Some),
-        found => bail!("{} files match {path}", found.len()),
-    }
-}
-
-/// [`search`], handing each file to `f` as it's read instead of keeping
-/// them all.
-pub fn each(
-    romfs: &Romfs,
-    path: &Path,
-    pattern: &str,
-    f: impl FnMut(String, Vec<u8>) -> Result<()>,
-) -> Result<()> {
-    // The pattern is made ready once for every path it's looked for in.
-    let pattern = memchr::memmem::Finder::new(pattern);
-    each_where(romfs, path, |p| pattern.find(p.as_bytes()).is_some(), f)
-}
-
-/// [`each_where`], opening archives: a SARC hands over each member as
-/// `ARCHIVE/MEMBER` with `true`, any other file itself with `false`.
-pub fn unpacked_where(
-    romfs: &Romfs,
-    path: &Path,
-    keep: impl Fn(&str) -> bool,
-    mut f: impl FnMut(&str, &[u8], bool) -> Result<()>,
-) -> Result<()> {
-    each_where(romfs, path, keep, |rel, data| {
-        let data = romfs.dicts().decompress(&rel, &data)?;
-        match roead::sarc::Sarc::new(&data) {
-            Ok(sarc) => {
-                for file in sarc.files() {
-                    if let Some(name) = file.name() {
-                        f(&format!("{rel}/{name}"), file.data(), true)?;
-                    }
-                }
-                Ok(())
-            }
-            Err(_) => f(&rel, &data, false),
-        }
-    })
-}
-
-/// [`each`] for the files whose path `keep` takes, so one walk of the
-/// `.nup` reads many named files.
-pub fn each_where(
-    romfs: &Romfs,
-    path: &Path,
-    keep: impl Fn(&str) -> bool,
-    mut f: impl FnMut(String, Vec<u8>) -> Result<()>,
-) -> Result<()> {
-    if is_romfs(path) {
-        for file in files_with_suffix(path, "")? {
-            let rel = file
-                .strip_prefix(path)?
-                .to_string_lossy()
-                .replace('\\', "/");
-            if keep(&rel) {
-                f(rel, fs::read(&file)?)?;
-            }
-        }
-        return Ok(());
-    }
-    let dump = open(path)?;
-    for (rel, file) in dump.files(Release::of(romfs.root()))? {
-        if keep(rel) {
-            f(rel.clone(), dump.read(*file)?)?;
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -499,15 +407,12 @@ mod tests {
         let Some(romfs) = dev_dump_of(Release::V100) else {
             return;
         };
-        let dump = Path::new(DEV_DUMP);
-        for dump in [dump, dump.parent().unwrap()] {
-            let found = search(&romfs, dump, "GameData/GameDataList.").unwrap();
-            let paths: Vec<&str> = found.iter().map(|(p, _)| &**p).collect();
-            assert!(
-                !paths.is_empty() && paths.iter().all(|p| p.contains(".Product.100.")),
-                "{paths:?}"
-            );
-        }
+        let found = romfs.search("GameData/GameDataList.").unwrap();
+        let paths: Vec<&str> = found.iter().map(|(p, _)| &**p).collect();
+        assert!(
+            !paths.is_empty() && paths.iter().all(|p| p.contains(".Product.100.")),
+            "{paths:?}"
+        );
     }
 
     #[test]
@@ -527,7 +432,6 @@ mod tests {
         let (dir, path, cache) = dump("folder", UPDATE);
         let out = extracted(&path, None, &cache).unwrap();
         assert_eq!(extracted(&dir, None, &cache).unwrap(), out);
-        assert_eq!(dump_id(&dir).unwrap(), dump_id(&path).unwrap());
 
         // Both stop at the dump's version, before anything is extracted.
         let (dir, ..) = dump("folder-other", UPDATE + 1);

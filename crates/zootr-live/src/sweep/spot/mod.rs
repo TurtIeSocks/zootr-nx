@@ -101,8 +101,6 @@ impl Step {
 pub struct Sweeper<'a, I, J> {
     pub dev: &'a Dev,
     pub romfs: &'a Romfs,
-    /// The game dump, for each map's navmesh.
-    pub game: &'a Path,
     pub gd: &'a GameData,
     pub input: &'a mut I,
     pub judge: &'a mut J,
@@ -488,7 +486,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         if let Some(halt) = &halt {
             self.halt(halt)?;
         }
-        let level = here::level(self.dev, self.romfs, self.game)?;
+        let level = here::level(self.dev, self.romfs)?;
         let graph = level.graph();
         let stopped: Placement;
         let holder = match &halt {

@@ -2,7 +2,6 @@
 //! which shows what the table makes of every shop slot.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::{Affine, Base, Skeleton};
@@ -184,7 +183,7 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
 
 /// Prints `heights/table.rs`: each shown model's hull and each pose's
 /// frames. What it couldn't read goes to stderr.
-pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
+pub(super) fn heights(romfs: &Romfs) -> Result<()> {
     let mut tables = Tables::load(romfs)?;
     let shown = universe(romfs, &mut tables)?;
     // Each model to read, by the file it reads.
@@ -232,7 +231,7 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
         read(&format!("{name}.{name}{MODEL}"), &data)?;
     }
     let mut clips: HashMap<String, Vec<u8>> = HashMap::new();
-    zootr_game::game::each(romfs, game, MODELS, |path, data| {
+    romfs.each(MODELS, |path, data| {
         let Some(file) = path.strip_prefix(MODELS) else {
             return Ok(());
         };
@@ -315,7 +314,7 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
         println!("    (n!({key:#018x}), &[{}]),", each.join(","));
     }
     println!("];");
-    let planks = planks(&floors(romfs, game, &zootr_edits::shops::slots(romfs)?)?);
+    let planks = planks(&floors(romfs, &zootr_edits::shops::slots(romfs)?)?);
     println!();
     println!("{PLANKS_DOC}");
     println!("#[rustfmt::skip]");
@@ -343,11 +342,7 @@ const SHELF_REACH: f32 = 0.6;
 /// The collision floors near each shop slot, by its hash, as heights off
 /// the slot, low to high: its plank and whatever else stands within a
 /// shelf's reach. A slot no map places has none.
-fn floors(
-    romfs: &Romfs,
-    game: &Path,
-    slots: &[zootr_edits::shops::Slot],
-) -> Result<HashMap<u64, Vec<f32>>> {
+fn floors(romfs: &Romfs, slots: &[zootr_edits::shops::Slot]) -> Result<HashMap<u64, Vec<f32>>> {
     let maps = zootr_game::placed::placed_by_map(romfs, |_| true)?;
     let mut floors = HashMap::new();
     for (map, placed) in &maps {
@@ -357,7 +352,7 @@ fn floors(
         if here.is_empty() {
             continue;
         }
-        let walls = zootr_derive::nav::mesh::walls(romfs, game, map, placed)?;
+        let walls = zootr_derive::nav::mesh::walls(romfs, map, placed)?;
         for slot in here {
             let [x, y, z] = slot.pos;
             let mut near: Vec<f32> = (walls.solid.iter().chain(&walls.air))
@@ -549,16 +544,11 @@ fn dedup(frames: Vec<Frame>) -> Vec<Frame> {
 /// Each shop slot as a seed stocks it: its goods' bottom and the gap up
 /// to the shelf above, and with `try` what an item would do there, from
 /// the table.
-pub(super) fn shelves(
-    romfs: &Romfs,
-    game: &Path,
-    tries: &[String],
-    only: Option<&str>,
-) -> Result<()> {
+pub(super) fn shelves(romfs: &Romfs, tries: &[String], only: Option<&str>) -> Result<()> {
     let tables = Tables::load(romfs)?;
     let slots = zootr_edits::shops::slots(romfs)?;
     let gaps = zootr_edits::shops::gaps(romfs, &tables, &slots)?;
-    let floors = floors(romfs, game, &slots)?;
+    let floors = floors(romfs, &slots)?;
     for slot in slots
         .iter()
         .filter(|s| only.is_none_or(|name| s.shop == name))
@@ -617,7 +607,7 @@ pub(super) fn shelves(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_game::game::{DEV_DUMP, dev_dump};
+    use zootr_game::game::dev_dump;
     use zootr_game::known::item;
 
     /// The table's planks are the shop collision's: every slot but the
@@ -626,7 +616,7 @@ mod tests {
     fn every_shop_slot_sits_on_the_plank_its_collision_has() {
         let Some(romfs) = dev_dump() else { return };
         let slots = zootr_edits::shops::slots(&romfs).unwrap();
-        let fresh = planks(&floors(&romfs, Path::new(DEV_DUMP), &slots).unwrap());
+        let fresh = planks(&floors(&romfs, &slots).unwrap());
         assert_eq!(fresh.len(), slots.len() - 8);
         for slot in &slots {
             let (want, have) = (fresh.get(&slot.hash()), heights::plank(slot.hash()));

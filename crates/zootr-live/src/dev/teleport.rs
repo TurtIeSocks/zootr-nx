@@ -2,7 +2,6 @@
 //! actor of its map.
 
 use std::fmt;
-use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
@@ -46,7 +45,6 @@ impl<M: Memory> Dev<M> {
     pub fn teleport(
         &self,
         romfs: &Romfs,
-        game: &Path,
         place: &str,
         near: Option<&str>,
         spot: Spot,
@@ -58,7 +56,7 @@ impl<M: Memory> Dev<M> {
             age,
             hold: &[],
         };
-        self.teleport_holding(romfs, game, place, &warp, false)
+        self.teleport_holding(romfs, place, &warp, false)
     }
 
     /// [`Dev::teleport`] as `warp` asks, its held entries written before the
@@ -67,7 +65,6 @@ impl<M: Memory> Dev<M> {
     pub(super) fn teleport_holding(
         &self,
         romfs: &Romfs,
-        game: &Path,
         place: &str,
         warp: &Warp,
         through: bool,
@@ -104,7 +101,7 @@ impl<M: Memory> Dev<M> {
             (false, false) => go()?,
         };
         let beside = match aim {
-            Some(aim) => Some(aim.land(self, romfs, game)?),
+            Some(aim) => Some(aim.land(self, romfs)?),
             None => None,
         };
         Ok(Teleported { went, beside })

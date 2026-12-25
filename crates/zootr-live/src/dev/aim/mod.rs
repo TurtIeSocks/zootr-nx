@@ -17,7 +17,6 @@
 mod miss;
 
 use std::fmt;
-use std::path::Path;
 use std::thread::sleep;
 use std::time::Instant;
 
@@ -317,12 +316,11 @@ pub fn aim<M: Memory, I: Input>(
     gd: &GameData,
     input: &mut I,
     romfs: &Romfs,
-    game: &Path,
     target: &Target,
     item: Option<Weapon>,
 ) -> Result<Aimed> {
     let picked = target.picked(dev, romfs)?;
-    let placed = picked.spot(dev, romfs, game)?;
+    let placed = picked.spot(dev, romfs)?;
     let which = picked.which();
     let live = || picked.now(dev, placed);
     let at = live()?;
@@ -443,13 +441,7 @@ pub fn aim<M: Memory, I: Input>(
     };
     if item.hook() && aimed.reload.is_none() && !aimed.hit() {
         let shot = (before, &picked, at);
-        aimed.miss = Some(miss::read(
-            dev,
-            romfs,
-            game,
-            shot,
-            item == Weapon::Longshot,
-        )?);
+        aimed.miss = Some(miss::read(dev, romfs, shot, item == Weapon::Longshot)?);
     }
     Ok(aimed)
 }

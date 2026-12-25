@@ -6,7 +6,6 @@
 //! it, which he falls through.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::vec3::bounds;
@@ -50,10 +49,10 @@ fn cell(v: f32) -> i32 {
 impl Floors {
     /// Every solid triangle in `placed` that faces up gently enough to
     /// stand on, by a material that meets Link on foot.
-    fn of(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Self> {
+    fn of(romfs: &Romfs, placed: &[Placement]) -> Result<Self> {
         let filter = Filter::get(romfs)?;
         let uses = mesh::uses(romfs, filter, placed)?;
-        let meshes = mesh::meshes(romfs, game, &uses)?;
+        let meshes = mesh::meshes(romfs, &uses)?;
         let solid = (uses.iter())
             .filter(|(_, u)| u.iter().any(|u| !u.air))
             .map(|(name, _)| (*name).to_owned())
@@ -146,13 +145,13 @@ fn lava_look(name: &str, floors: &Floors) -> bool {
 /// most), and what that floor is made of. Water also says how much of it
 /// each age wades in rather than swims. Shares are of the samples over a
 /// floor.
-pub fn depths(romfs: &Romfs, game: &Path, map: &MapName) -> Result<()> {
-    let level = Level::of(romfs, game, map)?;
-    let floors = Floors::of(romfs, game, &level.placed)?;
+pub fn depths(romfs: &Romfs, map: &MapName) -> Result<()> {
+    let level = Level::of(romfs, map)?;
+    let floors = Floors::of(romfs, &level.placed)?;
     let looks = water::planes(
         &level.placed,
         |name| lava_look(name, &floors),
-        |a| water::volume(romfs, game, a),
+        |a| water::volume(romfs, a),
         |_| true,
     )?;
     let kinds = [
