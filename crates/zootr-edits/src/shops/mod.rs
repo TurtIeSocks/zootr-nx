@@ -80,7 +80,7 @@ pub fn write(
         let (slot, item, name) = (stand.slot, stand.item, &stand.actor);
         let sale = StandIn {
             name,
-            template: ActorPack::load(romfs, &slot.goods)?,
+            template: builder.pack(&slot.goods)?,
             item: items.pack(romfs, item)?,
             price: Some(
                 items

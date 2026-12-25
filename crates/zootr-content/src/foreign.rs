@@ -410,8 +410,12 @@ impl<'a> Built<'a> {
         }
     }
 
+    /// The shown item's files but its actor, which the copy's own takes the
+    /// place of, then the copy's. The game keeps the copy of a file that
+    /// loads first, and a seed changes some items' actors (an ocarina's).
     fn pack(&self) -> Vec<u8> {
         let mut writer = self.shown.writer();
+        writer.remove_file(actor_path(&self.shown.name).as_str());
         for f in &self.files {
             writer.add_file(f.path.clone(), f.data.clone());
         }

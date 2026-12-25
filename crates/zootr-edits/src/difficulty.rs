@@ -17,14 +17,10 @@ use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 use roead::byml::Map;
 
-use crate::actors::COMPONENTS;
-use crate::actors::ENEMY;
+use crate::actors::{COMPONENTS, ENEMY, LINK};
 use crate::flags::pack_actors;
 use crate::known::{ActorName, actor, field};
 use crate::settings::Difficulty;
-
-/// Link's packs, each with a copy of his damage table.
-const LINK: [&ActorName; 3] = [actor::PLAYER_BASE, actor::PLAYER_CHILD, actor::PLAYER_ADULT];
 
 /// Link's damage table, by its path in the pack.
 const LINK_HURT: &str = "Life/DamageParameters/Player.game__life__DamageParameters.bgyml";

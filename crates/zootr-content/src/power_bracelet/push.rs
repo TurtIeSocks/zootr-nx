@@ -19,17 +19,16 @@ use anyhow::{Context, Result};
 use ounce_formats::ainb::File;
 use ounce_romfs::ModBuilder;
 
-use crate::known::{ActorName, actor, field};
+use crate::actors::LINK;
+use crate::known::field;
 
 /// The grade the hook answers while Link can't lift.
 const NO_GRADE: i32 = -1;
 
-/// Every pack holding the push graph. Whichever loads first serves it.
-const PACKS: [&ActorName; 3] = [actor::PLAYER_BASE, actor::PLAYER_CHILD, actor::PLAYER_ADULT];
-
-/// Writes each pack's push graph with the other blocks asking too.
+/// Writes the push graph in each of Link's packs with the other blocks
+/// asking too.
 pub(super) fn write(builder: &mut ModBuilder) -> Result<()> {
-    builder.edit_param(&PACKS.map(|p| p.get()), &graph(), gated)
+    builder.edit_param(&LINK.map(|p| p.get()), &graph(), gated)
 }
 
 /// The push graph's path in each pack.
@@ -79,6 +78,7 @@ fn child_nodes(f: &File, node: usize) -> Vec<usize> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::actor;
     use ounce_formats::ainb::Graph;
     use ounce_romfs::pack_file;
     use roead::sarc::Sarc;

@@ -35,7 +35,12 @@ struct Ammo {
 const NUTS: Ammo = Ammo {
     slot: "DekuNut",
     param: item::DEKU_NUT,
-    packs: &[item::DEKU_NUT, item::OBJ_DEKU_NUT, item::POUCH_DEKU_NUT],
+    packs: &[
+        item::DEKU_NUT,
+        item::OBJ_DEKU_NUT,
+        item::POUCH_DEKU_NUT,
+        item::SHOOTABLE_SCRUB_BUSINESS_SEES,
+    ],
     bags: [
         item::NUT_BAG_SMALL,
         item::NUT_BAG_MEDIUM,

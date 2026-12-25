@@ -6,7 +6,7 @@
 
 use anyhow::Result;
 use ounce_formats::{Byml, murmur3};
-use ounce_romfs::{ActorPack, ModBuilder, pack_file};
+use ounce_romfs::ModBuilder;
 
 use crate::actors::{component_edited, rewrite};
 use crate::known::{actor, field};
@@ -33,8 +33,7 @@ impl Grade {
 
 /// Raise child Link's cap to `grade`, in the file his pack names.
 pub fn write(builder: &mut ModBuilder, grade: Grade) -> Result<()> {
-    let file = pack_file(actor::PLAYER_CHILD);
-    let pack = ActorPack::from_bytes(actor::PLAYER_CHILD, builder.read(&file)?)?;
+    let pack = builder.pack(actor::PLAYER_CHILD)?;
     let param = pack.param()?;
     let (path, old, new) = component_edited(&pack, &param, field::PLAYER_LIFTER_REF, |_, own| {
         own.insert(field::LIFT_GRADE.get().into(), grade.value());
@@ -45,6 +44,8 @@ pub fn write(builder: &mut ModBuilder, grade: Grade) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_romfs::ActorPack;
+
     use super::*;
     use crate::actors::resolved;
     use crate::game::dev_dump;
@@ -69,9 +70,7 @@ mod tests {
             let dir = scratch::dir(&format!("zootr-ageless-lift-{grade:?}"));
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             write(&mut builder, grade).unwrap();
-            let file = pack_file(actor::PLAYER_CHILD);
-            let bytes = builder.read(&file).unwrap();
-            let child = ActorPack::from_bytes(actor::PLAYER_CHILD, bytes).unwrap();
+            let child = builder.pack(actor::PLAYER_CHILD).unwrap();
             assert_eq!(cap(&child), (grade.value(), rest.clone()));
         }
     }

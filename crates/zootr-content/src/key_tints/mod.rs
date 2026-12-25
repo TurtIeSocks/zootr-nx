@@ -315,9 +315,15 @@ pub fn write(
 pub fn tint_thieves(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let place = KeyPlace::Fortress;
     let name = SMALL_LOOK.name(place.number());
+    // The others' packs hold the first's param, and the game keeps the copy
+    // of whichever loads first.
+    let mut first = Vec::new();
     for k in 1..=place.keys() {
         let pack = ActorPack::load(romfs, &format!("{FORTRESS_KEY}{k:02}"))?;
-        repoint(builder, &pack, &name)?;
+        let own = repoint(builder, &pack, &name, &first)?;
+        if k == 1 {
+            first = own;
+        }
         tables.show(&pack.name, SMALL_LOOK.host, &name)?;
     }
     Ok(())
@@ -333,9 +339,17 @@ fn uncounted(tables: &mut Tables, bosses: Bosses, rings: bool, fortress: bool) -
     tables.plain_deal(&copies)
 }
 
-/// `pack` rewritten in place to show `model`.
-fn repoint(builder: &mut ModBuilder, pack: &ActorPack, model: &str) -> Result<()> {
+/// `pack` rewritten in place to show `model`, holding `more` files as well.
+/// Returns the files it wrote of its own.
+fn repoint(
+    builder: &mut ModBuilder,
+    pack: &ActorPack,
+    model: &str,
+    more: &[(String, Vec<u8>)],
+) -> Result<Vec<(String, Vec<u8>)>> {
     let mut writer = pack.writer();
+    writer.add_files(more.iter().cloned());
+    let mut own = Vec::new();
     for CopyFile { path, doc, like } in pointed(pack, &pack.name, model)? {
         let data = doc.to_binary();
         let like_size = raw(pack, &like)?.len();
@@ -343,9 +357,11 @@ fn repoint(builder: &mut ModBuilder, pack: &ActorPack, model: &str) -> Result<()
             true => builder.resize(&path, like_size, data.len())?,
             false => builder.add_entry(&path, &like, like_size, data.len())?,
         }
-        writer.add_file(path, data);
+        own.push((path, data));
     }
-    builder.write(&pack_file(&pack.name), &writer.to_binary())
+    writer.add_files(own.iter().cloned());
+    builder.write(&pack_file(&pack.name), &writer.to_binary())?;
+    Ok(own)
 }
 
 /// Swaps the keys placed in `rel`'s map, a dungeon's, for that dungeon's

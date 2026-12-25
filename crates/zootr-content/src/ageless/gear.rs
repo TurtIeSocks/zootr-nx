@@ -8,7 +8,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
-use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
+use ounce_romfs::{ModBuilder, Romfs, pack_file};
 
 use super::tunics;
 use crate::actors;
@@ -103,7 +103,7 @@ pub fn write(
     let path = user_path();
     let mut sizes = None;
     for name in PACKS {
-        let pack = ActorPack::from_bytes(name, builder.read(&pack_file(name))?)?;
+        let pack = builder.pack(name)?;
         let old = actors::raw(&pack, &path)?;
         let new = grouped(&old)?;
         sizes = Some((old.len(), new.len()));
@@ -120,6 +120,8 @@ pub fn write(
 
 #[cfg(test)]
 mod tests {
+    use ounce_romfs::ActorPack;
+
     use super::*;
     use crate::known::{actor, item};
 

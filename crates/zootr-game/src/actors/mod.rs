@@ -8,7 +8,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_ref, pack_file, pack_path}
 use roead::sarc::SarcWriter;
 pub use zootr_raw::params::COMPONENTS;
 
-use crate::known::{ItemName, Name, field};
+use crate::known::{ActorName, ItemName, Name, actor, field};
 
 mod clone;
 mod tables;
@@ -198,8 +198,13 @@ pub fn raw(pack: &ActorPack, path: &str) -> Result<Vec<u8>> {
 /// A file of a pack: its path, its bytes, and its bytes edited.
 pub type Edit = (String, Vec<u8>, Vec<u8>);
 
+/// Link's packs. They hold many of his files in common, and the game keeps
+/// the copy of whichever loads first, so an edit goes to each.
+pub const LINK: [&ActorName; 3] = [actor::PLAYER_BASE, actor::PLAYER_CHILD, actor::PLAYER_ADULT];
+
 /// Writes `pack` back to the mod with `edits` made, each file's memory
-/// grown by what it gained.
+/// grown by what it gained. An edit of one of [`LINK`]'s goes to the others
+/// holding its file.
 pub fn rewrite(
     builder: &mut ModBuilder,
     pack: &ActorPack,
@@ -215,11 +220,32 @@ pub fn rewrite_with(
     pack: &ActorPack,
     edits: impl IntoIterator<Item = (Edit, usize)>,
 ) -> Result<()> {
-    let mut writer = pack.writer();
-    for ((path, old, new), slack) in edits {
-        builder.resize(&path, old.len(), new.len() + slack)?;
-        writer.add_file(path, new);
+    let mut new = Vec::new();
+    for ((path, old, data), slack) in edits {
+        builder.resize(&path, old.len(), data.len() + slack)?;
+        new.push((path, data));
     }
+    if LINK.iter().any(|who| who.get() == pack.name) {
+        for who in LINK.iter().filter(|who| who.get() != pack.name) {
+            let other = builder.pack(who)?;
+            let held = new.iter().filter(|(path, _)| other.raw(path).is_some());
+            let held: Vec<_> = held.cloned().collect();
+            if !held.is_empty() {
+                write_with(builder, &other, held)?;
+            }
+        }
+    }
+    write_with(builder, pack, new)
+}
+
+/// Writes `pack` back with `files` over its own.
+fn write_with(
+    builder: &mut ModBuilder,
+    pack: &ActorPack,
+    files: Vec<(String, Vec<u8>)>,
+) -> Result<()> {
+    let mut writer = pack.writer();
+    writer.add_files(files);
     builder.write(&pack_file(&pack.name), &writer.to_binary())
 }
 
