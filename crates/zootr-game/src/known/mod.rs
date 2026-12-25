@@ -257,7 +257,7 @@ impl Name {
                 .entry(self.0)
                 .or_insert_with(|| self.placeholder().leak());
         }
-        let at = romfs().map_or(": open one first, with `game::prepare`".into(), |r| {
+        let at = romfs().map_or(": open one first, with `Game::open`".into(), |r| {
             format!(" at {}", r.root().display())
         });
         panic!("game name #{:016x} is not in the dump{at}", self.0);
@@ -313,7 +313,7 @@ mod tests {
         );
         let read = std::panic::catch_unwind(|| unopened(|| name.to_string()));
         let said = *read.unwrap_err().downcast::<String>().unwrap();
-        assert!(said.ends_with("is not in the dump: open one first, with `game::prepare`"));
+        assert!(said.ends_with("is not in the dump: open one first, with `Game::open`"));
     }
 
     // The two tests below spell names out on purpose: they check the hash and

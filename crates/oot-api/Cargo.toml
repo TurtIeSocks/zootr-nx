@@ -17,4 +17,5 @@ anyhow.workspace = true
 oot-dump.workspace = true
 
 [dev-dependencies]
+anyhow.workspace = true
 oot-dump.workspace = true

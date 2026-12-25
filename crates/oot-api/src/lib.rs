@@ -1,103 +1,4 @@
-//! The game as Rust, made from your own dump: its names, tables and maps, its
-//! quest steps, and the randomizer's checks.
-//!
-//! ```no_run
-//! use oot_api::known::{item, map};
-//! use oot_api::{Check, Game};
-//!
-//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! let cow = Check::KFLinksHouseCow; // needs no dump
-//! assert_eq!(cow.item(), Some(item::BOTTLE_MILK));
-//! assert_eq!(cow.maps(), [map::KOKIRI_FOREST_ADULT]);
-//!
-//! let game = Game::open("mine/oot.nup")?;
-//! let bomb = game.item(item::BOMB)?;
-//! let placed = game.map(map::KOKIRI_FOREST_CHILD)?.placements();
-//! # Ok(())
-//! # }
-//! ```
-//!
-//! `examples/outside` in the repository is a whole project that does this.
-//!
-//! [`game::prepare`] opens a release you pick, and tells what it's doing: the
-//! first time it extracts about 640 MB.
-//!
-//! ```no_run
-//! use oot_api::game::{self, Release};
-//! use oot_api::Game;
-//! use oot_api::progress::{Run, print};
-//!
-//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! let run = Run::silent().with(print);
-//! let romfs = game::prepare("mine/oot.nup".as_ref(), Some(Release::V100), &run)?;
-//! let game = Game::from(romfs);
-//! # Ok(())
-//! # }
-//! ```
-//!
-//! # Writing a mod
-//!
-//! Edits of the game's flows gather in a [`Rewrites`](flows::Rewrites), a table
-//! of paths and bytes. A [`ModBuilder`] writes those, and any other file.
-//!
-//! ```no_run
-//! use oot_api::flows::{self, Rewrites};
-//! use oot_api::known::flow;
-//! use oot_api::{Game, ModBuilder};
-//!
-//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! let game = Game::open("mine/oot.nup")?;
-//! let mut edits = Rewrites::new(&game);
-//! edits.edit(flow::GET_STONE_OF_FIRE, |flow| flows::step_over(flow, 3))?;
-//!
-//! let mut out = ModBuilder::new(&game, "my-mod".as_ref())?;
-//! for (path, bytes) in edits.iter() {
-//!     out.write(path, bytes)?;
-//! }
-//! out.finish()?; // my-mod/romfs, in place of any my-mod there was
-//! # Ok(())
-//! # }
-//! ```
-//!
-//! # In your project
-//!
-//! ```toml
-//! [dependencies]
-//! oot-api = { git = "https://github.com/TurtIeSocks/zootr-nx" }
-//! ```
-//!
-//! # Your dump
-//!
-//! The build scripts read one to make the names, so your editor completes every
-//! item, map and flag the game has. Say where yours is in your project's
-//! `.cargo/config.toml`: a `.nup` with the 1.1.1 update, or a folder with one as
-//! `oot.nup`.
-//!
-//! ```toml
-//! [env]
-//! OOT_DUMP = { value = "mine/oot.nup", relative = true }
-//! ```
-//!
-//! For none, it's `OOT_DUMP = ""`: with `relative`, cargo makes a path of it.
-//! Then only the names and quest steps our own code uses are there. For yours,
-//! run this in a checkout of ours with `OOT_DUMP` set, and commit the `oot.lock`
-//! it writes in your project:
-//!
-//! ```sh
-//! cargo run -p zootr-cli -- api lock --project /path/to/your/project
-//! ```
-//!
-//! ```toml
-//! OOT_LOCK = { value = "oot.lock", relative = true }
-//! ```
-//!
-//! It finds the names as they're written, `item::BOMB`, so no `*` and no `as`.
-//! Run it again after using a new one: a build with no dump says it can't find a
-//! name the lock is missing, and may offer you another item in its place.
-//!
-//! That's only for the build. Your program opens its dump itself, with
-//! [`Game::open`], and a name of the game's has no text before that: `{:?}`
-//! shows its hash, and `{}` panics.
+#![doc = include_str!("../README.md")]
 //!
 //! # What's here
 //!
@@ -117,8 +18,23 @@
 //!   in the logic data: `Ability::Hookshot` for `hookshot`.
 //! - A folder of the logic data is an [`Area`]: `Area::DekuTree`.
 //!
-//! The checks' names are stable. Those in `known` follow the game's, and what a
-//! function takes can still change.
+//! # Pick the release
+//!
+//! [`game::prepare`] opens a release you pick, and tells what it's doing: the
+//! first time it extracts about 640 MB.
+//!
+//! ```no_run
+//! use oot_api::game::{self, Release};
+//! use oot_api::Game;
+//! use oot_api::progress::{Run, print};
+//!
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! let run = Run::silent().with(print);
+//! let romfs = game::prepare("mine/oot.nup".as_ref(), Some(Release::V100), &run)?;
+//! let game = Game::from(romfs);
+//! # Ok(())
+//! # }
+//! ```
 //!
 //! # In this repository
 //!
@@ -138,7 +54,7 @@ pub use ounce_formats as formats;
 pub use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 pub use zootr_game::game::Game;
 pub use zootr_game::placed::Map;
-pub use zootr_game::world::Exit;
+pub use zootr_game::world::{Era, Exit};
 pub use zootr_game::{flows, game, gamedata, items, known, placed, progress, saved, savefile};
 
 use known::{ItemName, MapName};
@@ -247,9 +163,10 @@ impl Check {
         self.row().area
     }
 
-    /// The item it holds in the vanilla game. `None` where that's a random drop,
-    /// small change or nothing (a plain pot, a frog's song, a sign), and for a
-    /// silver rupee, which isn't one of the game's items.
+    /// The item it holds in the vanilla game. `None` where that's a random
+    /// drop, small change, a fish, a bottle's refill or nothing (a plain pot, a
+    /// frog's song, a sign), and for a silver rupee, which isn't one of the
+    /// game's items.
     pub const fn item(self) -> Option<&'static ItemName> {
         self.row().item
     }
