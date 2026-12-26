@@ -39,52 +39,47 @@ needs = "beat:phantom-ganon and beat:volvagia and beat:morpha"
 
 # The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
 # that open them are only in logic with Gold Skulltulas shuffled.
+# The family stands in every copy of the village, so either age gets them.
 
 [[check]]
 hash = 9060474567289915003
 name = "Kak 10 Gold Skulltula Reward"
-place = "kakariko-village-child"
-era = "child"
+place = "kakariko-village"
 needs = "item:gold-skulltula-token*10"
 region = "inside-skulltula-house"
 
 [[check]]
 hash = 909723496375037131
 name = "Kak 20 Gold Skulltula Reward"
-place = "kakariko-village-child"
-era = "child"
+place = "kakariko-village"
 needs = "item:gold-skulltula-token*20"
 region = "inside-skulltula-house"
 
 [[check]]
 hash = 16284910007420782019
 name = "Kak 30 Gold Skulltula Reward"
-place = "kakariko-village-child"
-era = "child"
+place = "kakariko-village"
 needs = "item:gold-skulltula-token*30"
 region = "inside-skulltula-house"
 
 [[check]]
 hash = 4405219083245412012
 name = "Kak 40 Gold Skulltula Reward"
-place = "kakariko-village-child"
-era = "child"
+place = "kakariko-village"
 needs = "item:gold-skulltula-token*40"
 region = "inside-skulltula-house"
 
 [[check]]
 hash = 11445577403649451289
 name = "Kak 50 Gold Skulltula Reward"
-place = "kakariko-village-child"
-era = "child"
+place = "kakariko-village"
 needs = "item:gold-skulltula-token*50"
 region = "inside-skulltula-house"
 
 [[check]]
 hash = 4522352553331655338
 name = "Kak 100 Gold Skulltula Reward"
-place = "kakariko-village-child"
-era = "child"
+place = "kakariko-village"
 needs = "item:gold-skulltula-token*100"
 region = "inside-skulltula-house"
 

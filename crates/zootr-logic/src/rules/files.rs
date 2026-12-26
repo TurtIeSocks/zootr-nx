@@ -18,7 +18,7 @@ use super::{
 };
 use crate::entrances::warps::OWLS;
 use crate::lang::{FLAG, SETTING, flag_hex, setting_id};
-use crate::logic::regions::map_word;
+use crate::logic::regions::{copies_of, map_word};
 use crate::settings::{self, TrickAt};
 use crate::vocab;
 use crate::world::Era;
@@ -279,7 +279,7 @@ impl Book {
                 needs,
                 written: check.needs.clone(),
                 parts,
-                place: None,
+                places: vec![],
                 region: None,
                 // A setting may leave it undealt, like a gold skulltula. Its
                 // hash is a placement's: the fresh derive test keeps it so.
@@ -369,7 +369,7 @@ impl Book {
                 );
                 continue;
             };
-            let place = match (rule.place, rule.era) {
+            let places = match (rule.place, rule.era) {
                 (Some(place), Some(era)) => {
                     let age = Era::of(&era).with_context(|| {
                         format!(
@@ -377,16 +377,20 @@ impl Book {
                             rule.hash
                         )
                     })?;
-                    Some((
-                        vocab::node(&place).with_context(|| origin.to_string())?,
-                        age,
-                    ))
+                    let node = vocab::node(&place).with_context(|| origin.to_string())?;
+                    vec![(node, age)]
                 }
-                (None, None) => None,
-                _ => bail!(
-                    "{origin}: check {} needs both a place and an era, or neither",
-                    rule.hash
-                ),
+                (Some(place), None) => {
+                    let copies = copies_of(&place);
+                    ensure!(
+                        copies.len() > 1,
+                        "{origin}: check {} at `{place}` needs an era, or a map's word without its age",
+                        rule.hash
+                    );
+                    copies
+                }
+                (None, None) => vec![],
+                (None, Some(_)) => bail!("{origin}: check {} has an era and no place", rule.hash),
             };
             if let Some(setting) = &rule.setting {
                 let asked = |t: &String| t == setting || setting_id(t) == setting;
@@ -404,7 +408,7 @@ impl Book {
                 needs,
                 written,
                 parts: vec![],
-                place,
+                places,
                 region: rule.region,
                 optional: rule.setting.is_some(),
                 room: false,
@@ -647,7 +651,8 @@ impl Book {
         // A check with no place written stands where its placement does,
         // which only the world knows.
         let checks = (self.checks.iter()).map(|(hash, c)| {
-            let place = c.place.as_ref().map(|(node, _)| node.as_str());
+            // Every copy of a map has the map's regions.
+            let place = c.places.first().map(|(node, _)| node.as_str());
             (&c.region, place, &c.origin, format!("check {hash}"))
         });
         let sources = (self.sources.iter()).map(|s| {
@@ -843,6 +848,33 @@ mod tests {
         };
         assert!(source("gerudo-valley-child").is_ok());
         assert!(source("kokiri-forest-child").is_err());
+    }
+
+    /// Kakariko's child map, its adult one and the burning one, each at its
+    /// age. A map with one copy still says its age.
+    #[test]
+    fn a_place_without_its_age_is_every_copy_of_the_map() {
+        needs_names!();
+        let at = |place: &str| {
+            let check = format!(
+                "[[check]]\nhash = 1\nname = \"x\"\nplace = \"{place}\"\nneeds = \"always\"\n"
+            );
+            Book::from_files(&[(ABILITIES, ""), ("a.toml", &check)])
+        };
+        let book = at("kakariko-village").unwrap();
+        let mut places = book.check(1).unwrap().places.clone();
+        places.sort();
+        let mut want = [
+            ("kakariko-village-child", Era::Child),
+            ("kakariko-village-adult", Era::Adult),
+            ("kakariko-village-adult-alternative", Era::Adult),
+        ]
+        .map(|(word, era)| (vocab::node(word).unwrap(), era));
+        want.sort();
+        assert_eq!(places, want);
+        for one in ["deku-tree", "kakariko-village-child", "no-such"] {
+            assert!(at(one).is_err(), "{one}");
+        }
     }
 
     #[test]

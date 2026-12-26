@@ -156,7 +156,7 @@ fn fairy_of(book: &Book, source: &SourceRule) -> Option<(u64, i32)> {
     source.region.as_ref()?;
     offerings().find(|(hash, _)| {
         book.check(*hash).is_some_and(|e| {
-            e.place.as_ref().is_some_and(|(p, _)| *p == source.place) && e.region == source.region
+            e.places.iter().any(|(p, _)| *p == source.place) && e.region == source.region
         })
     })
 }
@@ -306,7 +306,7 @@ mod tests {
             needs: crate::rules::parse(ALWAYS).unwrap(),
             written: ALWAYS.to_owned(),
             parts: vec![],
-            place: None,
+            places: vec![],
             region: None,
             optional: true,
             room: true,

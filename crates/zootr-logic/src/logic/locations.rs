@@ -115,12 +115,11 @@ impl Build<'_> {
             for (room, node) in rooms {
                 where_.extend(places_of(places, node, room));
             }
-        } else if let Some((node, era)) = rule.and_then(|r| r.place.clone()) {
-            where_.extend(
-                self.pinned(&node, era)
-                    .into_iter()
-                    .map(|e| (node.clone(), e)),
-            );
+        } else if let Some(pins @ [_, ..]) = rule.map(|r| &r.places[..]) {
+            for (node, era) in pins {
+                let eras = self.pinned(node, *era).into_iter();
+                where_.extend(eras.map(|e| (node.clone(), e)));
+            }
         } else if check.file.starts_with("Banc/") {
             let (node, eras) = node_of(&check.file);
             where_.extend(eras.into_iter().map(|e| (node.to_string(), e)));

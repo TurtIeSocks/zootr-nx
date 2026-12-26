@@ -179,19 +179,36 @@ pub(super) fn froms(book: &Book) -> Values {
     out
 }
 
+/// A place word, or a map's without its era where it has a copy per era:
+/// where a check stands.
+pub(super) fn copied(book: &Book) -> Values {
+    let mut out = places(book);
+    let words: BTreeSet<&str> = Place::ALL.iter().map(|p| p.word()).collect();
+    for (word, place) in bare_words(book) {
+        if !words.contains(&*word) {
+            out.push(word, format!("{place}: every copy of the map"));
+        }
+    }
+    out
+}
+
 /// A map's place word without its era: what a region's `map` names.
 pub(super) fn bare_maps(book: &Book) -> Values {
-    let mut seen = BTreeMap::new();
-    for map in Place::ALL {
-        let word = map.word();
-        seen.entry(bare_map(word).to_owned())
-            .or_insert_with(|| place_name(book, map.name().get()));
-    }
     let mut out = Values::default();
-    for (word, place) in seen {
+    for (word, place) in bare_words(book) {
         out.push(word, place);
     }
     out
+}
+
+/// Every map's word without its era, with the place that holds it.
+fn bare_words(book: &Book) -> BTreeMap<String, String> {
+    let mut seen = BTreeMap::new();
+    for map in Place::ALL {
+        seen.entry(bare_map(map.word()).to_owned())
+            .or_insert_with(|| place_name(book, map.name().get()));
+    }
+    seen
 }
 
 /// Every object kind, hovering its name and group.
