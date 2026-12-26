@@ -5649,7 +5649,7 @@
       "forbid": [],
       "hash": "2004752143010431306",
       "id": 567,
-      "name": "BotW B1 Before Dead Hand Pot 4",
+      "name": "BotW B1 After Dead Hand Pot 4",
       "unprovable": false,
       "when": {
         "setting": "pots"
@@ -8394,7 +8394,7 @@
       "forbid": [],
       "hash": "2976328581859030383",
       "id": 595,
-      "name": "BotW B1 Before Dead Hand Pot 1",
+      "name": "BotW B1 After Dead Hand Pot 1",
       "unprovable": false,
       "when": {
         "setting": "pots"
@@ -16883,7 +16883,7 @@
       "forbid": [],
       "hash": "5999281521813032298",
       "id": 694,
-      "name": "BotW B1 Before Dead Hand Pot 2",
+      "name": "BotW B1 After Dead Hand Pot 2",
       "unprovable": false,
       "when": {
         "setting": "pots"
@@ -51834,7 +51834,7 @@
       "forbid": [],
       "hash": "18305487040364591494",
       "id": 1046,
-      "name": "BotW B1 Before Dead Hand Pot 3",
+      "name": "BotW B1 After Dead Hand Pot 3",
       "unprovable": false,
       "when": {
         "setting": "pots"

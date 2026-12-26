@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 0
@@ -17,27 +17,25 @@ evidence = [
     "game data: the crawl hole (Air Wall Crawl Hole 1071409222344474206 and 17610705661194824810, crawl anchor 14100558691657164121, 0.0, 98.8, -59.0) sits on floor at 98.8 m, which derive marks swum, under Well Water Plane A 03 (14538165406930147334, surface 101.4 m)",
     "game data: the Triforce symbol (TriForce Point A 10, 4188361037485949024, 0.0, 101.8, -51.1) stands by it; event Bottom Of The Well Level Room 01 Ocarina runs Water Level Down, which sets Bottom Of The Well Room 01 Stop Water, deletes the Triforce point and fades the waterfalls (graph Bottom Of The Well Level Room 01 Prefab c8ac, which also drives four Ground Control Resident Move To actors; that they lower the water planes is inferred)",
     "both references open this crawl only once the water is lowered by Zelda's Lullaby (Ship RR_BOTW_NEAR_BOSS_LOWER: LOGIC_BOTW_LOWERED_WATER and crawl; Archipelago Invisible Chest and Lens of Truth Chest: can_play(Zeldas Lullaby))",
+    "playtest 2026-12-25 (the well route run, a child with no Roc's Feather): with Zelda's Lullaby played the water drained and Link crawled into the north wing",
 ]
 
-# The coffin room (3) lies past the west end's flooded pit, under a gate:
-# once Zelda's Lullaby drains the water, Link dives under it and climbs
-# the mesh wall to the room's door. Derive walks the pit's floor as one
-# part with the room.
 [[link]]
 to = 3
-needs = "zeldas-lullaby and dive"
+needs = "zeldas-lullaby and dive and climb and suns-song"
 via = "walk"
-why = "the coffin room's door stands past a barred gate over a flooded pit: with the water drained Link dives under the bars, then climbs a mesh wall"
+why = "the coffin room's door stands past a barred gate over a flooded pit: with the water drained Link dives under the bars, then climbs a mesh wall. Gibdos stand in the room, so Sun's Song is asked on the way in"
 evidence = [
     "playtest 2026-12-07, a slot, child with the Bronze Scale, the water up: Link stopped at the closed barred gate by the west ledge (-23.6, 100.0, -15.3)",
     "playtest 2026-12-07, a slot, the same set: the only pool at the gate (surface y 99, floor about 94) ends at the bars, which run down into the water; swimming and diving into them moved Link 0 m, and his dive goes about 2.3 m down",
     "guides: dive under the gate and climb the mesh wall (raw/ign/bottom-of-the-well.md:171, after Zelda's Lullaby; raw/polygon/bottom-of-the-well.md:69 and raw/nintendolife/bottom-of-the-well.md:99, with no Lullaby; raw/game8/bottom-of-the-well.md:160 swims)",
     "Ship: the crypt behind the moat on the lowered water and a climb, or the Bronze Scale (RR_BOTW_BEHIND_MOAT); only IGN drains the water first, and it still dives",
     "logic explain bottom-of-the-well --at=-54,100,-15 puts the coffin room and the pit in one part (505): no swim in the graph",
+    "the maintainer, 2026-12-25: ReDeads and Gibdos ask Sun's Song on the way into their room; going without it is to be a trick, off by default",
+    "guides (raw/zeldadungeon/bottom-of-the-well.md:90, raw/polygon/bottom-of-the-well.md:69, raw/zeldacentral/bottom-of-the-well.md:95): Sun's Song freezes the coffin room's Gibdos",
+    "game data: three Enemy Gibdo stand in it (14862583538099983089, 3173006230869290438, 10903301331982103779)",
 ]
 
-# The walk derive finds from the hall to the Fire Keese room (6) crosses pits
-# the Lens shows, as the way to room 5b does.
 [[link]]
 to = 6
 needs = "lens"
@@ -50,25 +48,16 @@ evidence = [
 ]
 
 [[link]]
-to = 7
-needs = "never"
-via = "swim"
-why = "cage bars close the Like Like cell to the main hall's water"
-evidence = [
-    "playtest 2026-11-29, a slot: child Link swam from the ledge at 17.7, 100.0, -14.6 toward the cell floor at 21.8, 100.0, -17.1 and was stopped at 20.1, 99.0, -17.0, 1.7 m short, with bars to the north and a stone wall to the east",
-    "both references reach the Like Like cell only past the locked doors with the Lens (Archipelago: Bottom of the Well Behind Locked Doors; Ship: Bottom of the Well Locked Cage), the same as the derive's other way in, from room 6 with the Lens",
-]
-
-# Settled by playtest.
-[[link]]
 to = 9
-needs = "always"
+needs = "suns-song"
 via = "drop"
-why = "the hidden hole over the Basement drops Link through without the Lens"
+why = "the hidden hole over the Basement drops Link through without the Lens. ReDeads stand in the Basement, so Sun's Song is asked on the way in"
 evidence = [
     "playtest 2026-11-28, Mac: child Link with no Lens stepped onto Well Glass Truth A 10 at 0.0, 100.0, -18.5 and dropped 14.4 m into room 9",
     "game data: its pack is a GlassTruthDisappear object with a pass-through area",
     "Ship bottom_of_the_well.cpp: the fall to the basement ooze needs nothing",
+    "the maintainer, 2026-12-25: ReDeads and Gibdos ask Sun's Song on the way into their room; going without it is to be a trick, off by default; the whole basement is under it",
+    "game data: three Enemy ReDead stand in it (18277843311960716965, 17240450441554144876, 12525333505497745015)",
 ]
 
 [[link]]
@@ -78,8 +67,6 @@ via = "walk"
 why = "walk, 5 edges; Switch Shutter A 02 14093933060114608571 shut until flag #b8daefc7; Well Switch Shutter A 01 16223843310602570648 shut until flag #b8daefc7"
 guess = true
 
-# The walk derive finds into the west inner room crosses a stone wall and
-# a 12.8 m drop it reads as a swim; three playtests found no way on foot.
 [[link]]
 to = "5b"
 needs = "lens"
@@ -90,37 +77,6 @@ evidence = [
     "both references: the west inner room behind the Lens (Archipelago Bottom of the Well Behind Locked Doors, Ship Bottom of the Well Invisible Path)",
     "not walked with the Lens either: round 8 with the Lens on met the same wall, and the four Well Glass Truth floors (A 05, A 07, A 10, A 11) read as no live actor there",
 ]
-
-[[link]]
-to = "5b"
-needs = "lens"
-via = "climb"
-why = "the climb (Air Wall Climb Player 5884419986860465233 at -14.4, 97.3, -15.3) tops out at the west dead end, still behind the wall before the lock"
-evidence = [
-    "playtest round 7, a slot: after the climb Link stood at -13.3, 100.0, -23.4, 3.2 m from the lock behind a wall; a hand move west walked him off the mesh",
-    "both references: the west inner room behind the Lens (Archipelago Bottom of the Well Behind Locked Doors, Ship Bottom of the Well Invisible Path)",
-]
-
-[[link]]
-to = "5b"
-needs = "lens"
-via = "jump"
-why = "level gap 0.7 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Well Glass Truth A 07 1677928117578034115, Well Glass Truth A 10 14148845468060933654; Well Glass Truth A 07 1677928117578034115: lens; Well Glass Truth A 10 14148845468060933654: lens"
-guess = true
-
-[[link]]
-to = "5b"
-needs = "(hover-boots) and (lens)"
-via = "hover"
-why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Well Glass Truth A 05 9853560857925279013: lens; Well Glass Truth A 10 14148845468060933654: lens"
-guess = true
-
-[[link]]
-to = "5b"
-needs = "(swim) and (lens)"
-via = "swim"
-why = "swim 4655344047118288161; Well Glass Truth A 05 9853560857925279013: lens"
-guess = true
 
 [[link]]
 to = "k"
@@ -146,38 +102,9 @@ why = "walk, 1 edges; Well Glass Truth A 13 12462351281058982672: lens"
 guess = true
 
 [[link]]
-from = "k"
-to = "l"
-needs = "(swim) and (lens)"
-via = "swim"
-why = "swim 4655344047118288161; Well Glass Truth A 13 12462351281058982672: lens"
-guess = true
-
-# Settled by playtest.
-[[link]]
-from = "l"
-to = 9
-needs = "always"
-via = "drop"
-why = "the hidden hole over the Basement drops Link through without the Lens"
-evidence = [
-    "playtest 2026-11-28, Mac: child Link with no Lens stepped onto Well Glass Truth A 10 at 0.0, 100.0, -18.5 and dropped 14.4 m into room 9",
-    "game data: its pack is a GlassTruthDisappear object with a pass-through area",
-    "Ship bottom_of_the_well.cpp: the fall to the basement ooze needs nothing",
-]
-
-[[link]]
 from = "l"
 to = "k"
 needs = "lens"
 via = "walk"
 why = "walk, 1 edges; Well Glass Truth A 13 12462351281058982672: lens"
-guess = true
-
-[[link]]
-from = "l"
-to = "k"
-needs = "(swim) and (lens)"
-via = "swim"
-why = "swim 4655344047118288161; Well Glass Truth A 13 12462351281058982672: lens"
 guess = true

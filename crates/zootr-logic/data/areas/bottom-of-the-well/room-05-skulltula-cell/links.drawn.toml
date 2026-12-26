@@ -1,59 +1,11 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = "b"
 needs = "lock:6473379215105332547"
 via = "door"
 why = "door 6473379215105332547; Door Chain Lock A 01 6473379215105332547: lock:6473379215105332547; Door Chain Lock A 01 13936830990940936217: lock:6473379215105332547"
-guess = true
-
-[[link]]
-from = "b"
-to = 1
-needs = "always"
-via = "walk"
-why = "walk, 8 edges"
-guess = true
-
-[[link]]
-from = "b"
-to = 1
-needs = "swim"
-via = "drop"
-why = "drop 2.6 m into water"
-guess = true
-
-[[link]]
-from = "b"
-to = 1
-needs = "always"
-via = "climb"
-why = "climb 5884419986860465233"
-guess = true
-
-[[link]]
-from = "b"
-to = 1
-needs = "lens"
-via = "jump"
-why = "gap 0.7 to 2.5 m, falling up to 2.6 m: within a running jump off the edge (3.8 m for that fall); no jump: over the seam the navmesh leaves under Well Glass Truth A 07 1677928117578034115, Well Glass Truth A 05 9853560857925279013, Well Glass Truth A 10 14148845468060933654; Well Glass Truth A 07 1677928117578034115: lens; Well Glass Truth A 05 9853560857925279013: lens; Well Glass Truth A 10 14148845468060933654: lens"
-guess = true
-
-[[link]]
-from = "b"
-to = 1
-needs = "(hover-boots) and (lens)"
-via = "hover"
-why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Well Glass Truth A 05 9853560857925279013: lens; Well Glass Truth A 10 14148845468060933654: lens"
-guess = true
-
-[[link]]
-from = "b"
-to = 1
-needs = "(swim) and (lens)"
-via = "swim"
-why = "swim 4655344047118288161; Well Glass Truth A 05 9853560857925279013: lens"
 guess = true
 
 [[link]]
@@ -66,8 +18,8 @@ guess = true
 
 [[link]]
 from = "b"
-to = 9
-needs = "(swim) and (lens)"
-via = "drop"
-why = "drop 13.5 m into water; Well Glass Truth A 10 14148845468060933654: lens"
+to = 1
+needs = "always"
+via = "walk"
+why = "the way back"
 guess = true

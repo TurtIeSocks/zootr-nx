@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 2
@@ -8,15 +8,15 @@ via = "walk"
 why = "walk, 2 edges; Switch Shutter A 02 1601825993391194101 shut until flag #f2a863c4; Well Switch Shutter A 01 18026681071134944615 shut until flag #f2a863c4"
 guess = true
 
-# Settled by playtest.
-# The balcony past the eye shutter ends in a gap: Link drops from it onto
-# the Dead Hand room's floor.
 [[link]]
 to = 8
-needs = "always"
+needs = "kill-dead-hand"
 via = "drop"
-why = "off the balcony's end, 9.8 m down onto the Dead Hand room's floor"
+why = "off the balcony's end, 9.8 m down onto the Dead Hand room's floor. Thorns hold Link there until Dead Hand falls, so what beats him is asked on the way in"
 evidence = [
     "playtest 2026-11-29, a slot: child Link opened Well Switch Shutter A 01 18026681071134944615 from the north wing walkway with A, walked the balcony to its end at 0.0, 102.17, -97.0 and fell 9.84 m to the Dead Hand room's floor at -0.08, 92.33, -100.0, unhurt, four times, with and without the Lens",
     "Ship reaches the Dead Hand room from the near boss rooms with nothing more",
+    "the maintainer, 2026-12-25, her route to Dead Hand: lower the water, the crawlspace, kill the Skulltula, through the door (its shutter falls once Link is in), the pit and Dead Hand, the Lens chest, ladders and hallways, and out on the upper part of the Skulltula's room, where the invisible chest is",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "playtest 2026-12-25 (the well route run, a child with no Roc's Feather): the hidden floor dropped Link 9.8 m into the room. A hand's grab brought Dead Hand up, the Kokiri Sword took its life from 16 to 0, and the chest appeared",
 ]

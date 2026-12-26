@@ -1,2 +1,22 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+# The room has two levels. Main kept them as one, so the invisible chest
+# asked only the Lens right after the crawlspace.
+[[part]]
+key = "b"
+at = "0.0,105.8,-77.1"
+why = "the platform over the north wing's walkway, where the invisible chest stands: reached from the ladders and hallways past Dead Hand, never from the walkway under it"
+evidence = [
+    "the maintainer, 2026-12-25, her route to Dead Hand: lower the water, the crawlspace, kill the Skulltula, through the door (its shutter falls once Link is in), the pit and Dead Hand, the Lens chest, ladders and hallways, and out on the upper part of the Skulltula's room, where the invisible chest is",
+    "game data: TBox Glass Truth A 01 11718708984125260282 stands at 0.0, 105.8, -77.1, 3.6 m over the walkway's shutter (0.0, 102.2, -89.1); Land Well Ladder A 04 13448253725782558744 (13.1, 96.3, -77.0) climbs to that level from the corridor past Dead Hand",
+    "playtest 2026-11-29, a slot: the north wing walkway has plain walls on both sides and no climb to the platform at y 105.8 above it, 4.0 m up",
+]
+
+[[part-name]]
+part = "a"
+name = "walkway: from the crawlspace to the balcony's shutter"
+
+[[part-name]]
+part = "b"
+name = "upper platform: the invisible chest's, from the ladders past Dead Hand"
