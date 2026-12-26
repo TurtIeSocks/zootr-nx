@@ -37,12 +37,12 @@ use crate::settings::{Scrubs, Setting};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
-    ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, chest_twins,
-    cows, cutscenes, dampe, day_skulltulas, dig, door, entrances, fairies, fish, foreign, gamedata,
-    gifts, goron_door, goron_pot, held, hints, hook_event, ice_traps, jabu_mood, jabu_mouth,
-    jabu_wall, key_tints, keys, map_copies, navi, notes, notice, opening, patch, picked, pickups,
-    presets, retry, rsdb, scrubs, sheik_crater, shops, spawn, starting, text, trade_chain,
-    trap_chests, twins, woods_tunnel,
+    adult_jabu, ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels,
+    chest_twins, cows, cutscenes, dampe, day_skulltulas, dig, door, entrances, fairies, fish,
+    foreign, gamedata, gifts, goron_door, goron_pot, held, hints, hook_event, ice_traps, jabu_mood,
+    jabu_mouth, jabu_wall, key_tints, keys, map_copies, navi, notes, notice, opening, patch,
+    picked, pickups, presets, retry, rsdb, scrubs, sheik_crater, shops, spawn, starting, text,
+    trade_chain, trap_chests, twins, woods_tunnel,
 };
 
 /// What both the flows and the mod's files need from the dump for a seed,
@@ -528,6 +528,7 @@ pub fn write_mod(
     // looks, which apply on top of the mods.
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;
     Enabled::of(&new_game.on).lend(romfs, &mut builder)?;
+    adult_jabu::lend_ruto(romfs, &mut builder, new_game)?;
     // After ageless items, which add to the same sound users.
     let songs = crate::audio::custom::played(&new_game.audio, &new_game.music);
     let due: Vec<_> = (songs.iter())
