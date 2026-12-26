@@ -21,8 +21,8 @@ use crate::standins::{Placed, Stand, StandIn, placed_rise};
 
 /// A holder whose item changed, and the actor its placement field names.
 pub struct Moved<'a> {
-    /// Where the item lies: the holder's own placement, a step's copy of
-    /// it, or a boulder's seat (`seats`).
+    /// Where the item lies: the holder's own placement (each step's, for a
+    /// tree), a step's copy of it, or a boulder's seat (`seats`).
     pub hash: u64,
     /// The holder's own placement, its check's hash.
     pub of: u64,
@@ -48,6 +48,13 @@ impl Moved<'_> {
     /// Whether `actor` is a stand-in that has to be built.
     pub(super) fn built(&self) -> bool {
         self.actor.starts_with(NEW) || self.actor.starts_with(stale::STEP)
+    }
+
+    /// Whether only the step before it drops it, as it goes stale: a
+    /// tree's step past the first, which no placement holds
+    /// ([`super::trees`]).
+    pub(super) fn chained(&self) -> bool {
+        super::TREES.places(self.holder) && self.step.as_ref().is_some_and(|s| s.k > 0)
     }
 
     /// The placement field naming `actor`: a lifter's drop goes in a table
@@ -103,8 +110,10 @@ pub fn moved<'a>(
         if item == vanilla && !seated && !silver && ammo::need(item, progressive).is_none() {
             continue;
         }
+        let tree = super::TREES.places(holder);
         let lies = |placement, k| match seated {
             true => seats::seat(of, k),
+            false if tree => of,
             false => placement,
         };
         let at = |hash, item, actor: String, step| Moved {
@@ -142,7 +151,10 @@ pub fn moved<'a>(
             } else {
                 stale::STEP
             };
-            let actor = pickup(shows).unwrap_or_else(|| format!("{prefix}{n:03}_{k}"));
+            // Only a stand-in hands over to the next step, and tells which
+            // tree a step it dropped is from.
+            let own = pickup(shows).filter(|_| !tree);
+            let actor = own.unwrap_or_else(|| format!("{prefix}{n:03}_{k}"));
             out.push(at(lies(placement, k), shows, actor, Some(step)));
         }
     }
@@ -245,8 +257,10 @@ pub fn write(
                 None => Placed::default(),
             }
         };
-        fields.push(format!("{}.{}={}", m.hash, m.key(), m.actor));
-        fields.extend(placed.fields(m.hash));
+        if !m.chained() {
+            fields.push(format!("{}.{}={}", m.hash, m.key(), m.actor));
+            fields.extend(placed.fields(m.hash));
+        }
     }
     // A holder keeping its own drop needs a fixed drop because its table
     // goes (`tabled`), and a butterfly because its table's fairy isn't the
@@ -264,8 +278,8 @@ pub fn write(
     Ok(fields)
 }
 
-/// The holders in `checks` keeping their own drop or a butterfly's, as a
-/// fixed one ([`Kind::fixes_drop`]).
+/// The holders in `checks` keeping their own drop, a tree's or a
+/// butterfly's, as a fixed one ([`Kind::fixes_drop`]).
 fn kept<'a>(
     checks: &'a [ItemCheck],
     drops: &'a HashMap<u64, Dropped>,

@@ -66,7 +66,7 @@ pub fn spots(
             placed,
             // The hook won't tick a twinned spot whose key says it's whole.
             twin: h.twin().filter(|_| *keyed).unwrap_or(0),
-            held: h.twin().map_or(0, |_| murmur3(h.held())),
+            held: h.held().map_or(0, murmur3),
             far: *far,
             follows: false,
             // Known-able: a breakable's break (Twin, Gone) or a pickup
@@ -144,6 +144,22 @@ fn side_by_side(spots: Vec<Spot>) -> Vec<Spot> {
         }
     }
     out
+}
+
+/// Adds a spot to `spots` for each step a tree's drop swaps to where it
+/// lies, `chained` by the tree, beside the tree's own: a take of any of
+/// them is the tree's.
+pub fn chain(spots: &mut Vec<Spot>, chained: &[(u64, String)]) {
+    for (of, actor) in chained {
+        if let Some(i) = spots.iter().position(|s| s.placed == *of) {
+            let step = Spot {
+                name: Spot::name_hash(actor.as_bytes()),
+                follows: spots[i].twin != 0,
+                ..spots[i]
+            };
+            spots.insert(i + 1, step);
+        }
+    }
 }
 
 /// Let each of `spots` whose drop is a stand-in built for its holder

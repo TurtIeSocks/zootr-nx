@@ -8,6 +8,10 @@
 //! and its get can't take it away: it's broken by then. A drop
 //! already lying removes itself ([`super::stale`]).
 //!
+//! A tree stands once, whatever the step, since a copy of one never drops
+//! ([`super::trees`]): its first step's drop goes stale at once and leaves
+//! the next, up to the one Link gets.
+//!
 //! A logic module that makes or watches a holder (`ItemCheck::watched`)
 //! gets its nodes copied for each step ([`super::groups`],
 //! [`super::nodes`]). A thief's call names each step's key in turn
@@ -84,6 +88,9 @@ pub struct Steps {
     /// Each step's placement past a holder's own, by the placement it
     /// copies.
     pub copies: Vec<(u64, u64)>,
+    /// Each tree's step past the first, by the tree: the actor that lies
+    /// there once the step before it goes stale.
+    pub chained: Vec<(u64, String)>,
     /// Each step's placement's BoolExp, by its hash.
     gates: HashMap<u64, String>,
     /// Each step past a thief's key, by its placement's hash: its own
@@ -113,6 +120,7 @@ impl Steps {
     ) -> Result<Self> {
         let mut steps = Self {
             copies: Vec::new(),
+            chained: Vec::new(),
             gates: HashMap::new(),
             named: HashMap::new(),
             fallen: HashMap::new(),
@@ -124,6 +132,14 @@ impl Steps {
             let Some(step) = &m.step else {
                 continue;
             };
+            if m.built() {
+                (steps.exps).push((stale::exp(&m.actor), step.program.clone()));
+                steps.need.steps = true;
+            }
+            if m.chained() {
+                steps.chained.push((m.of, m.actor.clone()));
+                continue;
+            }
             let holder = holders.iter().find(|h| h.hash == step.of);
             let holder = holder.with_context(|| format!("holder {} isn't picked", step.of))?;
             // A Gold Skulltula on bean soil, or a heart piece that shows
@@ -135,7 +151,11 @@ impl Steps {
                 _ => None,
             };
             let unpicked = not(by_name(&picked::got(holder.check), Op::Exp));
-            let program = shows::within(own.as_ref(), and(step.program.clone(), unpicked), gd)?;
+            let standing = match super::TREES.places(m.holder) {
+                true => unpicked,
+                false => and(step.program.clone(), unpicked),
+            };
+            let program = shows::within(own.as_ref(), standing, gd)?;
             // A copy the module can't be handed a node for stands while the
             // module itself would have made its holder (`super::nodes::gates`),
             // so its gate says when the holder may appear at all: Gohma's
@@ -180,12 +200,6 @@ impl Steps {
             // A boulder's seats are placed with the seats (`seats`).
             if step.k > 0 && m.hash == copy_hash(step.of, step.k) {
                 steps.copies.push((step.of, m.hash));
-            }
-            if m.built() {
-                steps
-                    .exps
-                    .push((stale::exp(&m.actor), step.program.clone()));
-                steps.need.steps = true;
             }
         }
         Ok(steps)
