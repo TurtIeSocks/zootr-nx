@@ -381,12 +381,35 @@ pub fn posed_vertices(
     shape: &str,
     pose: &[Affine],
 ) -> Result<Vec<[f32; 3]>> {
-    let positions = attribute(data, shape, "_p0")?;
-    let each = carriers(data, skeleton, shape, positions.len(), Some(pose))?;
-    Ok((positions.iter().zip(each))
-        .map(|(p, m)| {
-            let p = [p[0], p[1], p[2]];
-            m.map_or(p, |m| apply(&m, p, 1.0))
+    posed(data, skeleton, shape, pose, "_p0", 1.0)
+}
+
+/// Each vertex's normal, turned as [`posed_vertices`] moves it.
+pub fn posed_normals(
+    data: &[u8],
+    skeleton: &Skeleton,
+    shape: &str,
+    pose: &[Affine],
+) -> Result<Vec<[f32; 3]>> {
+    posed(data, skeleton, shape, pose, "_n0", 0.0)
+}
+
+/// Each vertex's `name` attribute under `pose`: a point moved with its
+/// bones (`w` 1), or a direction turned with them (`w` 0).
+fn posed(
+    data: &[u8],
+    skeleton: &Skeleton,
+    shape: &str,
+    pose: &[Affine],
+    name: &str,
+    w: f32,
+) -> Result<Vec<[f32; 3]>> {
+    let values = attribute(data, shape, name)?;
+    let each = carriers(data, skeleton, shape, values.len(), Some(pose))?;
+    Ok((values.iter().zip(each))
+        .map(|(v, m)| {
+            let v = [v[0], v[1], v[2]];
+            m.map_or(v, |m| apply(&m, v, w))
         })
         .collect())
 }

@@ -1,8 +1,8 @@
 //! NPC souls (NPC souls spec): with them shuffled, a person waits for
 //! their soul, an item of our own in the pool. Who has one is a table
 //! ([`crate::npcs`]). Each is made as a boss's soul is ([`crate::souls`]),
-//! and shows its person's face ([`face`]). Its icon is in the color of the
-//! pick that first shuffles it.
+//! and shows its person's face ([`face`]) as a Poe's ghost ([`ghost`]). The
+//! ghost and its icon are in the color of the pick that first shuffles it.
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, Texture};
@@ -21,11 +21,12 @@ use crate::souls;
 use crate::text::{Copies, CopyLine, Says};
 
 mod face;
+mod ghost;
 
 /// The color of the souls `since` is the first pick to shuffle.
 fn color(since: NpcSouls) -> Color {
     match since {
-        NpcSouls::Off | NpcSouls::Story => [255, 190, 60],
+        NpcSouls::Off | NpcSouls::Story => [177, 61, 205],
     }
 }
 
@@ -51,6 +52,12 @@ fn made(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
         .collect()
 }
 
+/// `npc`'s soul's model, made from the dump.
+fn model(romfs: &Romfs, npc: &Npc) -> Result<ghost::Ghost> {
+    let face = face::face(romfs, npc)?;
+    ghost::ghost(romfs, face::number(npc), &face, color(npc.since))
+}
+
 /// `npc`'s soul's copy, showing `model`.
 fn copied<'a>(npc: &'a Npc, model: &'a str) -> Copied<'a> {
     Copied {
@@ -63,7 +70,7 @@ fn copied<'a>(npc: &'a Npc, model: &'a str) -> Copied<'a> {
 /// `item`'s pack, if it's a person's soul, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Option<ActorPack>> {
     let npc = npcs::woken_by(item);
-    npc.map(|n| copied(n, &face::name(romfs, n)?).pack(romfs, modes))
+    npc.map(|n| copied(n, &ghost::name(face::number(n))).pack(romfs, modes))
         .transpose()
 }
 
@@ -75,8 +82,11 @@ fn write(
     items: &[ItemName],
 ) -> Result<()> {
     let key = ActorPack::load(romfs, SMALL)?;
+    if items.iter().any(|i| npcs::woken_by(i).is_some()) {
+        ghost::write_shared(romfs, builder)?;
+    }
     for npc in items.iter().filter_map(npcs::woken_by) {
-        let model = face::face(romfs, npc)?.write(builder)?;
+        let model = model(romfs, npc)?.write(builder)?;
         copied(npc, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
         // Heaps as big as the person's for the model.
         tables.take(npc.actor, npc.shown, &[] as &[&str])?;
@@ -88,7 +98,11 @@ fn write(
 /// Every soul's model, as the seed writes it: its name and bytes.
 fn own_models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     (npcs::NPCS.iter())
-        .map(|n| face::face(romfs, n).map(|f| (f.name, f.data)))
+        .map(|n| {
+            let ghost = model(romfs, n)?;
+            let (_, model, _) = ghost.files.into_iter().next().context("no model")?;
+            Ok((ghost.name, model))
+        })
         .collect()
 }
 
@@ -201,7 +215,7 @@ mod tests {
         let path = crate::actors::path_of(&pack, MODEL).unwrap();
         let info = crate::actors::resolved(&pack, &path).unwrap();
         let shown = info.text(field::FMDB_NAME).unwrap();
-        assert_eq!(*shown, face::name(&romfs, npc).unwrap());
+        assert_eq!(*shown, ghost::name(face::number(npc)));
         for file in [
             crate::paths::model_path(shown),
             crate::paths::icon_path(npc.actor),

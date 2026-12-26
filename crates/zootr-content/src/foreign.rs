@@ -117,7 +117,7 @@ pub fn class_model(class: Class) -> String {
 
 /// The spirit's model glowing `color`: the flame in it, and the light
 /// round it halfway to white, as a Poe's own colors are.
-fn glowing(model: &[u8], color: Color) -> Result<Vec<u8>> {
+pub(crate) fn glowing(model: &[u8], color: Color) -> Result<Vec<u8>> {
     let linear = color.map(|c| (c as f32 / 255.0).powf(2.2));
     let light = linear.map(|c| (c + 1.0) / 2.0);
     let model = set_param(model, GLOW, [linear[0], linear[1], linear[2], 1.0])?;
