@@ -728,6 +728,7 @@ export const events = {
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	knownEvent: makeEvent<KnownEvent, KnownEvent>("known-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
+	markEvent: makeEvent<MarkEvent, MarkEvent>("mark-event"),
 	measureChanged: makeEvent<MeasureChanged, MeasureChanged>("measure-changed"),
 	padPressed: makeEvent<PadPressed, PadPressed>("pad-pressed"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
@@ -2523,6 +2524,17 @@ export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string } |
  *  shows it.
  */
 { kind: "Got" };
+
+/**
+ *  A check marked in the app, or its mark cleared. Every window keeps its
+ *  own rows, so the one that didn't mark it hears it here.
+ */
+export type MarkEvent = {
+	/**  The seed's History id. */
+	seed: number,
+	hash: string,
+	mark: Mark | null,
+};
 
 /**  A check's `impossible` or `gap`. */
 export type MarkLine = {

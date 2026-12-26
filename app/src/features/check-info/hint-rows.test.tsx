@@ -92,6 +92,7 @@ vi.mock("@/bindings", () => ({
       },
     },
     knownEvent: { listen: () => Promise.resolve(() => {}) },
+    markEvent: { listen: () => Promise.resolve(() => {}) },
     doorsEvent: { listen: () => Promise.resolve(() => {}) },
     standingEvent: { listen: () => Promise.resolve(() => {}) },
     roomHintsEvent: {

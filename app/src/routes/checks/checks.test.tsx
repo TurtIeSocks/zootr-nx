@@ -17,6 +17,7 @@ import type {
   DoorsEvent,
   KnownEvent,
   Mark,
+  MarkEvent,
   RoomHintsEvent,
   SeedSource,
   StandingEvent,
@@ -74,6 +75,7 @@ const backend = {
   knownListener: undefined as
     | ((e: { payload: KnownEvent }) => void)
     | undefined,
+  markListener: undefined as ((e: { payload: MarkEvent }) => void) | undefined,
   state: fresh(),
   details: { steps: [], ages: [], room: null } as Details,
   /** Sends a flip of the seed shown, or of the one it names. */
@@ -88,6 +90,10 @@ const backend = {
   },
   known(hashes: string[]) {
     act(() => backend.knownListener?.({ payload: { seed: 7, hashes } }));
+  },
+  /** Sends a mark made in another window. */
+  mark(event: Seedless<MarkEvent>) {
+    act(() => backend.markListener?.({ payload: { seed: 7, ...event } }));
   },
 };
 
@@ -144,6 +150,12 @@ vi.mock("@/bindings", () => ({
     knownEvent: {
       listen: (cb: (e: { payload: KnownEvent }) => void) => {
         backend.knownListener = cb;
+        return Promise.resolve(() => {});
+      },
+    },
+    markEvent: {
+      listen: (cb: (e: { payload: MarkEvent }) => void) => {
+        backend.markListener = cb;
         return Promise.resolve(() => {});
       },
     },
@@ -338,6 +350,19 @@ test("a wide list spreads a row's actions across it, Got on the status icon", as
   );
   fireEvent.click(await screen.findByLabelText("Clear the mark on Front left"));
   await waitFor(() => expect(checksMark).toHaveBeenCalledWith(7, "1", null));
+});
+
+test("a check marked in another window shows its mark here", async () => {
+  await show();
+  await screen.findByText("Front left");
+  expect(screen.queryByText("Skipped")).toBeNull();
+  backend.mark({ hash: "1", mark: { kind: "Skipped" } });
+  expect(screen.getByText("Skipped")).toBeTruthy();
+  // Another seed's mark is not this list's.
+  backend.mark({ seed: 8, hash: "1", mark: null });
+  expect(screen.getByText("Skipped")).toBeTruthy();
+  backend.mark({ hash: "1", mark: null });
+  expect(screen.queryByText("Skipped")).toBeNull();
 });
 
 test("renaming labels the check's flag and the label wins", async () => {

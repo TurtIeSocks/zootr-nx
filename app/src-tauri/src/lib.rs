@@ -544,6 +544,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::ChecksEvent,
             checks::DoorsEvent,
             checks::KnownEvent,
+            checks::MarkEvent,
             checks::RoomHintsEvent,
             checks::StandingEvent,
             checks::StoneReadEvent,
