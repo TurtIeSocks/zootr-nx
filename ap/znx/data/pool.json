@@ -7647,6 +7647,12 @@
           "when": {
             "setting": "npc-souls=story"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
         }
       ],
       "count": 0,
@@ -7659,6 +7665,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=story"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
           }
         }
       ],
@@ -7673,6 +7685,12 @@
           "when": {
             "setting": "npc-souls=story"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
         }
       ],
       "count": 0,
@@ -7685,6 +7703,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=story"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
           }
         }
       ],
@@ -7699,6 +7723,12 @@
           "when": {
             "setting": "npc-souls=story"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
         }
       ],
       "count": 0,
@@ -7711,6 +7741,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=story"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
           }
         }
       ],
@@ -7725,6 +7761,12 @@
           "when": {
             "setting": "npc-souls=story"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
         }
       ],
       "count": 0,
@@ -7737,6 +7779,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=story"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
           }
         }
       ],
@@ -7751,6 +7799,12 @@
           "when": {
             "setting": "npc-souls=story"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
         }
       ],
       "count": 0,
@@ -7763,6 +7817,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=story"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
           }
         }
       ],
@@ -7777,6 +7837,12 @@
           "when": {
             "setting": "npc-souls=story"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
         }
       ],
       "count": 0,
@@ -7789,6 +7855,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=story"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
           }
         }
       ],
@@ -7803,10 +7875,263 @@
           "when": {
             "setting": "npc-souls=story"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
         }
       ],
       "count": 0,
       "item": "Windmill Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Mask Salesman's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Poe Collector's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Grog's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Fado's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Carpenter Boss's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Biggoron's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Lake Scientist's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Rolling Goron's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Skull Kids' Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Frogs' Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Anju's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Ingo's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Man on the Roof's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Dog Lady's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Skulltula Family's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Running Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Link the Goron's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Pierre's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bonooru's Soul"
     },
     {
       "added": true,

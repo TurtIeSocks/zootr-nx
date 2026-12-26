@@ -1054,7 +1054,7 @@
   },
   {
     "default": "vanilla",
-    "description": "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
+    "description": "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. With any pick but Vanilla the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
     "id": "boss-keys",
     "kind": "choice",
     "label": "Boss Keys",
@@ -2441,7 +2441,7 @@
   },
   {
     "default": "off",
-    "description": "A person is a grey stone statue until Link holds their soul: no talk, no trade, no gift. Their souls are in the pool. Off, everyone is as in the game. Story: Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man",
+    "description": "A person is a grey stone statue until Link holds their soul: no talk, no trade, no gift. Their souls are in the pool. Off, everyone is as in the game. Story: Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man. Quests adds the Happy Mask Salesman, the Poe collector, Grog, Fado, the carpenters' boss, Biggoron, the lake scientist, the rolling Goron, the Skull Kids, the frogs, Anju, Ingo, the man on the roof, the dog lady, the Skulltula family, the running man, Link the Goron, Pierre and Bonooru",
     "id": "npc-souls",
     "kind": "choice",
     "label": "Shuffle NPC Souls",
@@ -2457,6 +2457,12 @@
         "id": "story",
         "label": "Story",
         "name": "story"
+      },
+      {
+        "forces": [],
+        "id": "quests",
+        "label": "Quests",
+        "name": "quests"
       }
     ]
   },

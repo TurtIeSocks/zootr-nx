@@ -897,7 +897,61 @@
       "name": "Deku Sticks (3)"
     },
     "272": {
-      "name": "Triforce Piece"
+      "name": "Mask Salesman's Soul"
+    },
+    "273": {
+      "name": "Poe Collector's Soul"
+    },
+    "274": {
+      "name": "Grog's Soul"
+    },
+    "275": {
+      "name": "Fado's Soul"
+    },
+    "276": {
+      "name": "Carpenter Boss's Soul"
+    },
+    "277": {
+      "name": "Biggoron's Soul"
+    },
+    "278": {
+      "name": "Lake Scientist's Soul"
+    },
+    "279": {
+      "name": "Rolling Goron's Soul"
+    },
+    "280": {
+      "name": "Skull Kids' Soul"
+    },
+    "281": {
+      "name": "Frogs' Soul"
+    },
+    "282": {
+      "name": "Anju's Soul"
+    },
+    "283": {
+      "name": "Ingo's Soul"
+    },
+    "284": {
+      "name": "Man on the Roof's Soul"
+    },
+    "285": {
+      "name": "Dog Lady's Soul"
+    },
+    "286": {
+      "name": "Skulltula Family's Soul"
+    },
+    "287": {
+      "name": "Running Man's Soul"
+    },
+    "288": {
+      "name": "Link the Goron's Soul"
+    },
+    "289": {
+      "name": "Pierre's Soul"
+    },
+    "290": {
+      "name": "Bonooru's Soul"
     }
   },
   "settings": {
@@ -1380,7 +1434,8 @@
     "npc-gifts": "toggle",
     "npc-souls": [
       "off",
-      "story"
+      "story",
+      "quests"
     ],
     "ocarina-of-time-hint": "toggle",
     "one-hit-ko": "toggle",
