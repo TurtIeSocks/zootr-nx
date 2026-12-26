@@ -55,6 +55,36 @@ const fn points<T, U>(of: At<T>, field: Field<T, At<U>>, to: At<U>) -> (u64, u64
     (of.within(field).addr(), to.addr())
 }
 
+/// The words that make `actor` Link, as the hook tells him from the rest:
+/// his components, his player object and its resource, named `Player`.
+fn link(
+    h: &Hook,
+    actor: At<layout::Actor>,
+    parts: At<layout::Components>,
+    player: At<layout::Player>,
+    resource: At<layout::Resource>,
+) -> [(u64, u64); 7] {
+    let movement = player.within(layout::Player::MOVEMENT);
+    [
+        (
+            actor.within(layout::Actor::VTABLE).addr(),
+            at(h.build.vtables.player),
+        ),
+        points(actor, layout::Actor::COMPONENTS, parts),
+        points(parts, layout::Components::MOVEMENT, movement),
+        points(movement, layout::Movement::ACTOR, actor),
+        (
+            player.within(layout::Player::VTABLE).addr(),
+            at(h.build.vtables.movement),
+        ),
+        points(player, layout::Player::RESOURCE, resource),
+        (
+            resource.within(layout::Resource::NAME).addr(),
+            u64::from_le_bytes(*b"Player\0\0"),
+        ),
+    ]
+}
+
 /// The words of a fake GameData at `gd`, `cell` holding its address, whose
 /// one filled table is `kind`'s: `count` rows at `rows`, found by `map`.
 fn gamedata<V>(
@@ -760,6 +790,8 @@ fn without_a_table_the_pause_menu_greys_a_childs_tunics_in_w1_alone() {
 
 mod arrows;
 mod goron_pot;
+mod low;
+mod minimap;
 mod progressive_pickups;
 mod swap;
 mod weapon_bags;

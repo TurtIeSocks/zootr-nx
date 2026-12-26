@@ -163,13 +163,17 @@ pub(super) unsafe fn spot(main: usize, o: &Offsets, gd: At<GameData>, i: u32) ->
 
 /// Keeps the game's minimap hidden while the app's stands in for it, in
 /// any seed (not only a dev one): the app sets the switch, and gives the
-/// minimap back itself.
+/// minimap back itself. Every actor's update comes here, and the game
+/// crashes on too many flag writes in a frame: Link's alone writes it, and
+/// only while it's off.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
-pub(super) unsafe fn hide_minimap(main: usize, o: &Offsets) {
+pub(super) unsafe fn hide_minimap(main: usize, o: &Offsets, actor: At<Actor>) {
     if shared(main).switches.load(Ordering::Relaxed) & crate::switches::HIDE_MINIMAP != 0
+        && unsafe { is_player(main, o, actor) }
         && let Some(gd) = unsafe { single(main, o.gamedata) }
+        && unsafe { get_bool(main, o, gd, saved::NO_MINIMAP) } == Some(false)
     {
         unsafe { set_bool(main, o, gd, saved::NO_MINIMAP, true) };
     }

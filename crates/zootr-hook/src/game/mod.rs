@@ -894,14 +894,18 @@ unsafe extern "C" fn link_update(actor: At<Actor>) {
         start::card(main, &table, actor);
         ask::when_due(main, &table, actor);
         hunt::win(main, &table, actor);
-        dev::hide_minimap(main, table.offsets);
+        dev::hide_minimap(main, table.offsets, actor);
         if table.flags & ICE_TRAPS != 0 {
             look::fit(main, &table);
             freeze::freeze(main, &table, actor);
         }
         swim::drown(main, &table, actor);
         known::watch(main, &table, actor);
-        if dev::playing(main, table.offsets) == Some(false) {
+        // Every actor's update comes here, and a Bool written now reads as
+        // before until the next frame: each would write them again.
+        if dev::is_player(main, table.offsets, actor)
+            && dev::playing(main, table.offsets) == Some(false)
+        {
             taken::mark_due(main, &table);
             if shared(main).with(List::idle) {
                 weapon_bags::repair_missing(main, &table);
