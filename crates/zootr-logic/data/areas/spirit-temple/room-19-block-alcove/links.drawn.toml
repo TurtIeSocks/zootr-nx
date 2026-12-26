@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 7
@@ -8,8 +8,6 @@ via = "walk"
 why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 5989256017145841134 shut until flag #bca3b267; Switch Shutter A 06 11591023251243493679 shut until flag #bca3b267"
 guess = true
 
-# Vanilla opens it with the statue hall's rusted switch and the gauntlets,
-# which logic leaves out: it never saves Link an item.
 [[link]]
 to = 0
 needs = "adult and setting:dungeon-shortcuts"

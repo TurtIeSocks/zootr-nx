@@ -1,23 +1,32 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 7
 needs = "flag:#0f91b475"
 via = "walk"
-why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
+why = "out to the statue hall by the door the mirror's light opens"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:208-210): the mirror on its stand is turned to send the light onto one sun at a time: one calls a chest, one a Wallmaster, one opens the door and the last drops a second chest",
+    "guides (raw/game8/spirit-temple.md:225-235): the mirror is turned to the third sun for the door, and the fourth drops the fake chest",
+]
 guess = true
 
 [[link]]
 to = 17
-needs = "always"
+needs = "climb"
 via = "climb"
-why = "climb 7986637982941605251"
+why = "back down the wall"
 guess = true
 
 [[link]]
 to = "7b"
 needs = "flag:#0f91b475"
-via = "jump"
-why = "level gap 2.3 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 1326672788871137700, Switch Shutter A 06 7399089995198592265, Spirit Temple Switch Shutter A 01 8083289725046989008; Switch Shutter A 06 1326672788871137700 shut until flag #0f91b475; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
+via = "walk"
+why = "out to the statue hall's east stair by the door the mirror's light opens"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:208-210): the mirror on its stand is turned to send the light onto one sun at a time: one calls a chest, one a Wallmaster, one opens the door and the last drops a second chest",
+    "guides (raw/game8/spirit-temple.md:225-235): the mirror is turned to the third sun for the door, and the fourth drops the fake chest",
+    "game data: Switch Shutter A 06 1326672788871137700 and Spirit Temple Switch Shutter A 01 8083289725046989008 stand in the door, shut until flag #0f91b475",
+]
 guess = true

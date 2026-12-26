@@ -1,2 +1,22 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[part]]
+key = "b"
+at = "-15.3,104.8,-58.2"
+why = "the north floor, past the pit: the Anubis room's door, the torches chest and all five silver rupees. The south floor is where the corridor's gate opens"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:48): past the corridor's gate a pit stops Link short of a mesh wall on its other side",
+    "guides (raw/ign/spirit-temple.md:76): the Anubis room's door comes out on the far side, where the five silver rupees are",
+    "game data: navmesh part 654 (south, faces to z -48.8) and part 289 (north, from z -56.1) have no edge between them across the pit (Abyss A 01 at -15.4, 91.2, -52.7)",
+    "playtest round 1, a slot: child Link stood on this ledge at -15.3, 104.8, -58.2",
+    "game data: the five silver rupees stand between z -67.3 and -56.7 (probe silver), all north of the pit",
+]
+
+[[part-name]]
+part = "a"
+name = "the south floor, inside the corridor's gate"
+
+[[part-name]]
+part = "b"
+name = "the north floor past the pit, by the Anubis room's door"

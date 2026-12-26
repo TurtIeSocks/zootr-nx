@@ -1,29 +1,17 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest and both references.
-# Up the moving climb walls to the landing at y 151 and room 28 beyond.
-# Derive merges the door's floor (y 130) with the landing into one part,
-# so the climb is a walk to it.
 [[link]]
 to = 28
-needs = "longshot or bombchus or ((bombs or nuts or dins-fire) and (bow or hookshot or hammer))"
+needs = "hookshot or longshot"
 via = "walk"
-why = "from the door's floor to the landing Link climbs the lattice onto two climb walls that move once climbed, under the room's Beamos; both references ask the Longshot, Bombchus, or a stun and a shot"
-guess = true
+why = "up the moving climb walls on the Hookshot or the Longshot. Main's other ways, Bombchus or a stun and a shot, are the references' and nobody played them"
 evidence = [
+    "guides (raw/ign/spirit-temple.md:264-268): the Longshot goes to the top of the moving walls, and again up the taller one past the Lizalfos",
+    "guides (raw/game8/spirit-temple.md:287): the Hookshot on the moving grates is the way to the top",
+    "guides (raw/nintendolife/spirit-temple.md:226-230): the Hookshot goes as high as it can and Link climbs the rest, on both walls",
     "playtest round 9 (a slot): past the final locked door Link stood on the floor at y 130; he climbed the lattice only to y 131.5, about 4.5 m under the first moving climb wall, jumps from it fell back, and the walls never moved in 30 s with the Beamos slain",
     "game data: the room's graph (Spirit Temple Level Room 28 Prefab 368c) reads both moving climb walls' IsClimbed and IsMoving and drives their climb block from a sensor area",
-    "both references: Archipelago's Big Mirror Room past five keys and the Longshot, Bombchus, or (Bombs, Nuts or Din's Fire) and (Bow, Hookshot or Hammer); the rule is theirs until a playtest climbs it",
-]
-
-[[link]]
-to = 28
-needs = "hookshot"
-via = "hookshot"
-why = "the Hookshot into the moving climb walls as high as it reaches, then the climb to the landing, and again on the taller wall past the Lizalfos: the guides' way up, with no stun first"
-evidence = [
-    "guides: Game8 283-287 (Hookshot the moving grates to reach the top), Nintendo Life 224-230 (the Hookshot as high as you can, then climb the rest; the same on the taller wall), Polygon 145 (the Longshot on the highest wall, then climb) (raw/<guide>/spirit-temple.md)",
 ]
 guess = true
 
@@ -31,5 +19,5 @@ guess = true
 to = "21b"
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "the way back"
 guess = true

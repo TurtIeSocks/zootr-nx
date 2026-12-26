@@ -1,16 +1,19 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 7
 needs = "flag:#eaa23cd1"
 via = "walk"
-why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 17569862636469890641 shut until flag #eaa23cd1"
+why = "through the door the sun on the floor's emblem opens, once a Bombchu has blown the cracked wall open"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:90): a Bombchu let go from the emblem rides up the wall and blows it open, and the sunlight unlocks the door",
+]
 guess = true
 
 [[link]]
 to = "5b"
-needs = "always"
+needs = "climb"
 via = "climb"
-why = "climb 11669494390516371978"
+why = "back down the mesh wall"
 guess = true
