@@ -24,6 +24,7 @@ evidence = [
     "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots",
     "guides (raw/ign/gerudo-training-ground.md:59): the last two rupees take the Iron Boots on and off in turn, to swim up the corners and sink onto them",
     "guides (raw/zeldadungeon/gerudo-training-ground.md:124-126): the five are taken by putting the Iron Boots on and off, and Link then comes back up at the top",
+    "playtest 2026-12-25, a slot: with the Iron Boots never off under the water, the Hookshot's pull to the target over this rupee took it, in two runs. Two steered drops passed under it",
 ]
 guess = true
 
@@ -36,6 +37,7 @@ evidence = [
     "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots",
     "guides (raw/ign/gerudo-training-ground.md:59): the last two rupees take the Iron Boots on and off in turn, to swim up the corners and sink onto them",
     "guides (raw/zeldadungeon/gerudo-training-ground.md:124-126): the five are taken by putting the Iron Boots on and off, and Link then comes back up at the top",
+    "playtest 2026-12-25, a slot: with the Iron Boots never off under the water, Link took this rupee once by steering as he sank from the pool, with no Hookshot, and once by the Hookshot's pull to the target by it",
 ]
 guess = true
 
@@ -72,5 +74,6 @@ evidence = [
     "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots",
     "guides (raw/ign/gerudo-training-ground.md:59): the last two rupees take the Iron Boots on and off in turn, to swim up the corners and sink onto them",
     "guides (raw/zeldadungeon/gerudo-training-ground.md:124-126): the five are taken by putting the Iron Boots on and off, and Link then comes back up at the top",
+    "playtest 2026-12-25, a slot: with the Iron Boots never off under the water, Link took this rupee on the floor, once by sinking onto it and once by walking",
 ]
 guess = true

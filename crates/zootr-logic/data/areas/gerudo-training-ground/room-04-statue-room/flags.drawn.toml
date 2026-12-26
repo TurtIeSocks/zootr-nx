@@ -11,4 +11,5 @@ evidence = [
     "playtest 2026-12-09, the maintainer: from the ring floor, the eye target over the north door raises the statues, their eyes drain the lava, and the chest opens",
     "guides (raw/nintendolife/gerudo-training-ground.md:92): the eye over the lower doorway raises the boulder, whose own eyes are each hit with an arrow",
     "game data: Wire Mesh A 03 stands before the eye switch 3152694108250938959, whose isHitHookShot is false",
+    "playtest 2026-12-25, a slot: the first Slingshot seed from the ring floor passed the mesh, hit the eye over the hammer room's door and raised the statue. Two runs of seeds at the statue's own eyes showed no hit, so whether those take a seed is still open and the Bow stays asked",
 ]

@@ -9,6 +9,7 @@ evidence = [
     "playtest 2026-12-08, the maintainer: rupee 5 needs the Hookshot from all entrances",
     "guides (raw/ign/gerudo-training-ground.md:53): Link hovers from the ledge with the blue blocks to the north, and hookshots to the high ledge for the last silver rupee",
     "guides (raw/polygon/gerudo-training-ground.md:56-58): without the Longshot, Link jumps from the time block to the center platform and hookshots from there",
+    "playtest 2026-12-25, a slot: with the Hookshot, no Hover Boots and no Song of Time, a jump took Link from the south entry to the middle island, but no jump and no target in the Hookshot's 11.4 m reach took him on to the centre pillar: the first target is about 17.5 m off. Only from a warp onto the pillar did two Hookshot pulls and a short walk reach this rupee. Not every way was tried",
 ]
 guess = true
 

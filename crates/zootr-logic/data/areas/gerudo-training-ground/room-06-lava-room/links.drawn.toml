@@ -16,11 +16,12 @@ evidence = [
 
 [[link]]
 to = "e"
-needs = "longshot"
+needs = "longshot or hover-boots"
 via = "longshot"
-why = "from the south door east over the lava to the underwater room's landing, the Longshot's first hop"
+why = "from the south door east over the lava to the underwater room's landing: the Longshot's first hop, or the Hover Boots by way of the middle island"
 evidence = [
     "playtest 2026-12-09, the maintainer: from the south entrance, with the Longshot alone (no Hover Boots or Song of Time), the first Longshot goes east to the underwater room's side",
+    "playtest 2026-12-25, a slot: in the Hover Boots, from a warp onto the middle island, Link ran straight east over 5.6 m of lava with no jump and stood on the landing by the underwater room's door, hearts unchanged",
 ]
 
 [[link]]

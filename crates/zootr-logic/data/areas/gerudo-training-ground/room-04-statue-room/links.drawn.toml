@@ -3,18 +3,18 @@
 
 [[link]]
 to = 5
-needs = "flag:#a08ebbb9 and kill-torch-slug and kill-keese"
+needs = "kill-torch-slug and kill-keese"
 via = "walk"
-why = "through the ring floor's door into the hammer room, once the statue is cleared, as the guides walk it. The Torch Slugs and Fire Keese inside hold the Clear Chest and the door to the lava room, so what beats them is asked here"
+why = "through the ring floor's door into the hammer room: this side has no lock. The Torch Slugs and Fire Keese inside hold the Clear Chest and the door to the lava room, so what beats them is asked here"
 evidence = [
     "guides (raw/zeldadungeon/gerudo-training-ground.md:92-96): Link shoots the eye by the door and the statue's four, takes the chest, and only then goes through the door under the eye",
     "guides (raw/nintendolife/gerudo-training-ground.md:92-98): with the statue's eyes hit, Link goes through the door below the eye switch and down the right side",
-    "game data: this side of the door has no lock (room 5's graph locks its own side's shutter alone), so the statue's flag is the stricter reading",
+    "game data: this side of the door has no lock (room 5's graph locks its own side's shutter alone), so nothing waits on the statue",
     "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
     "playtest 2026-12-08, the maintainer: the Hammer Room Clear Chest only needs killing the Keese and the Torch Slugs",
     "game data: two Enemy Torch Slug and two Enemy Keese Fire set the room's flags, #88cc699c and #af1f50c2",
+    "playtest 2026-12-25, a slot: from a warp onto the ring floor, with nothing shot or swung and the statue still down, one press of A opened this door and Link walked into the hammer room. The hammer room's own eye switch read unset before and after",
 ]
-guess = true
 
 [[link]]
 to = "b"
