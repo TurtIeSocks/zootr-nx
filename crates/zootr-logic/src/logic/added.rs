@@ -273,15 +273,18 @@ pub(super) fn keys(
     check: &ItemCheck,
     at: Option<(&super::rooms::RoomPlaces, &super::Place)>,
 ) -> Result<Vec<Added>> {
-    let derived = at.map(|(rooms, place)| super::worst::small_keys(book, rooms, place, ctx));
+    let hand = || keys::dungeon_need(check, ctx);
+    let own = keys::keeps_own_key(check, ctx);
+    let by_hand =
+        keys::dungeon_in(&check.area).is_some_and(|d| keys::by_hand(d, ctx.keys.setting()));
+    let derived = at.map(|(rooms, place)| super::worst::small_keys(book, rooms, place, ctx, hand));
     // Past a boss door, the door asked them.
     let past = at.is_some_and(|(rooms, (place, _))| super::doorways::past(rooms, place));
     let small = match derived.transpose()?.flatten() {
         _ if past => None,
-        Some(_) if keys::keeps_own_key(check, ctx) => None,
+        Some(_) if own && !by_hand => None,
         Some(rule) => rule.map(|n| added!("small keys", "logic::worst::small_keys", None, n)),
-        None => keys::dungeon_need(check, ctx)
-            .map(|n| added!("small keys", "keys::dungeon_need", None, n)),
+        None => hand().map(|n| added!("small keys", "keys::dungeon_need", None, n)),
     };
     let carpenters = super::carpenters::check_need(book, ctx, check.hash, &check.item)?.map(|n| {
         added!(
