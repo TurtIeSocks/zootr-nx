@@ -10,10 +10,9 @@
 //! lose the mark. What guards the fight itself is the boss door's shutter,
 //! which [`super::leave`] ends at a shuffled door.
 //!
-//! So do Meg's and the Shadow Temple ship's, which start over whenever Link
-//! comes back, from a save made mid-fight too (played, 2026-12-26). Dark
-//! Link and Big Octo keep theirs. Link can't fight either again once he has
-//! left it alive, and the mark keeps that out of his save.
+//! The minibosses' steps and the Shadow Temple ship's lose it too. Meg and
+//! the ship start over whenever Link comes back, and an edit has Dark Link
+//! and Big Octo do so (`left_alive`).
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
@@ -41,16 +40,6 @@ const QUESTS: [&FlowName; 8] = [
 /// The safety setting a step names in its quest's place, empty for none.
 const SETTING: &Name = field::REPLACE_GAME_SAFETY_SETTING;
 
-/// The settings a marked step names in its quest's place where Link can
-/// leave and come back: the blue warp's, the hall's before Bongo Bongo,
-/// Meg's and the ship's.
-const SAFE_TO_LEAVE: [&Name; 4] = [
-    field::COMMON_DISABLE_WARP,
-    field::SAGE_OF_SHADOW_BEFORE_BOSS_ROOM,
-    field::SAGE_OF_FOREST_STEP06,
-    field::SAGE_OF_SHADOW_BATTLE_ON_SHIP,
-];
-
 /// Whether Link can leave a boss alive: Return to Start, a Try Again that
 /// keeps his progress and a shuffled boss door are each a way out of a live
 /// boss fight.
@@ -58,8 +47,8 @@ pub fn leavable(new_game: &NewGame) -> bool {
     new_game.returns() || new_game.on.has(Setting::KeepProgress) || Shuffle::of(new_game).bosses
 }
 
-/// The quest table with only Dark Link's and Big Octo's steps marked, when
-/// `new_game` lets Link leave a boss alive.
+/// The quest table with no fight's step marked, when `new_game` lets Link
+/// leave a boss alive.
 pub fn write(builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
     if !leavable(new_game) {
         return Ok(());
@@ -75,7 +64,7 @@ fn unmark(table: &mut Byml) -> Result<()> {
         let mut found = false;
         for step in steps::of(table, quest)? {
             let step = step.as_mut_map()?;
-            if safe_to_leave(step)? {
+            if marked(step)? {
                 step.insert(field::IS_MINI_GAME.get().into(), Byml::Bool(false));
                 step.insert(SETTING.get().into(), Byml::String("".into()));
                 found = true;
@@ -86,14 +75,11 @@ fn unmark(table: &mut Byml) -> Result<()> {
     Ok(())
 }
 
-/// Whether `step` is marked as a minigame at a fight Link can leave.
-fn safe_to_leave(step: &BymlMap) -> Result<bool> {
+/// Whether `step` is marked as a minigame.
+fn marked(step: &BymlMap) -> Result<bool> {
     let marked = step.get(field::IS_MINI_GAME.get());
     let marked = marked.context("a step doesn't say if it's a minigame")?;
-    let setting = step.get(SETTING.get()).context("a step names no setting")?;
-    let setting = setting.as_string()?;
-    let named = |name: &&Name| setting.contains(&format!("/{name}."));
-    Ok(marked.as_bool()? && (setting.is_empty() || SAFE_TO_LEAVE.iter().any(named)))
+    Ok(marked.as_bool()?)
 }
 
 #[cfg(test)]
@@ -101,30 +87,26 @@ mod tests {
     use super::*;
     use crate::settings::Words;
 
-    /// Each quest's marked steps, by name.
-    fn marked(table: &mut Byml) -> Vec<Vec<String>> {
-        let names = |quest: &FlowName| {
+    /// How many steps each quest marks.
+    fn marks(table: &mut Byml) -> Vec<usize> {
+        let count = |quest: &FlowName| {
             let steps = steps::of(table, quest).unwrap().iter();
-            let marked = steps.filter(|s| s[field::IS_MINI_GAME.get()].as_bool().unwrap());
-            marked
-                .map(|s| s["Name"].as_string().unwrap().to_string())
-                .collect()
+            let marked = |s: &&Byml| super::marked(s.as_map().unwrap()).unwrap();
+            steps.filter(marked).count()
         };
-        QUESTS.map(names).into()
+        QUESTS.map(count).into()
     }
 
     #[test]
-    fn only_big_octo_and_dark_link_stop_the_saving() {
+    fn no_fight_stops_the_saving() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let rel = rsdb::path(CHALLENGES);
         let mut doc = BymlDoc::parse(&romfs.read(&rel).unwrap()).unwrap();
-        let counts = |m: Vec<Vec<String>>| m.iter().map(Vec::len).collect::<Vec<_>>();
-        assert_eq!(counts(marked(&mut doc.root)), [3, 2, 3, 4, 2, 4, 4, 4]);
+        assert_eq!(marks(&mut doc.root), [3, 2, 3, 4, 2, 4, 4, 4]);
         unmark(&mut doc.root).unwrap();
-        let left = marked(&mut doc.root).concat();
-        assert_eq!(left, ["Step12", "Step07_00"]);
+        assert_eq!(marks(&mut doc.root), [0; 8]);
     }
 
     /// Return to Start and a Try Again that keeps his progress leave a boss
