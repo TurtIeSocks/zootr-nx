@@ -1,97 +1,35 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 0
 needs = "smash"
 via = "walk"
-why = "walk, 1 edges; Wall Crack 17059737893961516233: smash"
+why = "back out through the entrance wall"
 guess = true
 
 [[link]]
 to = 2
 needs = "smash or goron-bracelet"
 via = "walk"
-why = "walk, 10 edges; Wall Crack 4200731794857161328: smash or goron-bracelet, a bomb flower in reach"
-guess = true
-
-[[link]]
-to = 2
-needs = "(jump) and (smash or goron-bracelet)"
-via = "jump"
-why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); Wall Crack 4200731794857161328: smash or goron-bracelet, a bomb flower in reach"
-guess = true
-
-[[link]]
-to = 9
-needs = "never"
-via = "walk"
-why = "the walk starts on one-face scraps inside the torch room's cracked wall, no hall floor, and lands on room 9's floor west of the switch's ledge, which reaches the ledge only through the torch room"
+why = "through the cracked wall on the hall's east side into the Baby Dodongos' room"
 evidence = [
-    "game data: faces 5100 (22.1, 99.91, -36.6) and 11828 (21.8, 99.97, -35.5) are room 1's own one-face walk floors in the footprint of Wall Crack 5587238701582185492 (23.0, 99.8, -36.5), beside the torch room's Chamber A 01 (24.0, 99.5, -36.5); no walk from the hall floor reaches them, even through the cracks",
-    "game data: the room 9 floor they cross to (x 13.2 to 21.7, y 99.8 to 101.2) joins the step switch's ledge only through the torch room's floor (room 8, 17.7, 100.0, -39.3 on); the ledge's own floor is entered on foot only from the torch room (room 2's links say more)",
-    "both references: the Lobby reaches Lobby Switch only through the Torch Room with fire (Ship's child; Archipelago's Sticks or Din's Fire); Ship's other way is an adult's climb from the Lobby floor",
+    "the maintainer, 2026-12-25: every breakable wall on the main hall's first floor is in a Bomb Flower's reach, each one tested in play",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+    "game data: Wall Crack 4200731794857161328 at 29.2, 98.7, -8.0",
 ]
 
 [[link]]
 to = 10
 needs = "flag:#cf5e43e4"
 via = "walk"
-why = "walk, 8 edges; Switch Shutter A 06 3133131671431381109 shut until flag #cf5e43e4; Dodongo Cave Switch Shutter A 01 9691562485383977530 shut until flag #cf5e43e4"
+why = "the door to the bomb staircase, shut until the step switch on the ledge over the hall is pressed"
+evidence = [
+    "game data: Switch Shutter A 06 3133131671431381109 and Dodongo Cave Switch Shutter A 01 9691562485383977530 stay shut until flag #cf5e43e4",
+    "guides (raw/ign/dodongos-cavern.md:111, raw/game8/dodongos-cavern.md:93, raw/zeldadungeon/dodongos-cavern.md:92): the switch past the torch room opens the door on the hall's west side",
+]
 guess = true
 
-# The staircase room's door is the lobby switch's shutters. Room 1's
-# floor runs on past them under the doorway's north wall, so the walk
-# waits for them but a hover from that floor didn't.
-[[link]]
-to = 10
-needs = "never"
-via = "hover"
-why = "the hover starts on room 1's floor past the staircase room's shut door, not on the hall's side of it"
-evidence = [
-    "game data: the hover's narrowest gap runs from -29.5, 100.4, -33.2 to room 10's -29.9, 101.4, -29.5, 5 m west of the door's shutters (Switch Shutter A 06 3133131671431381109, Dodongo Cave Switch Shutter A 01 9691562485383977530 at -24.6, 101.6, -23.0); its start (17425) is walked to from the hall's side of the door (9033 at -23.3, 101.51, -22.6) only across terrain faces 29901 and 29902 (-22.8 to -23.5, 101.5, -25.6 to -25.8) under the doorway's north wall, the way the hall's walk to room 10 already pays the shutters for",
-    "guides (raw/ign/dodongos-cavern.md:113, raw/game8/dodongos-cavern.md:97): the staircase room is entered by the door the switch unlocks",
-    "both references: Ship enters Stairs Lower from the Lobby only once the stairs room door is open; Archipelago enters the Staircase Room only from the Torch Room's side",
-]
-
-[[link]]
-to = 12
-needs = "never"
-via = "walk"
-why = "the scrap at the armos room's east door is no hall floor"
-evidence = [
-    "game data: face 17720 (-39.2, 111.43, -8.2), room 1's own one-face walk floor, under the shutters (-39.6, 111.4, -8.0); its only arcs are into room 12 and the walkway",
-]
-
-[[link]]
-to = 13
-needs = "never"
-via = "walk"
-why = "the scrap on room 13's landing (48929) is no hall floor"
-evidence = [
-    "game data: faces 48929 and 49709 walk to room 13's faces 14874 and 14873",
-]
-
-[[link]]
-to = 18
-needs = "never"
-via = "walk"
-why = "the cracked wall into the back room is crossed from the walkway's side, not from the hall floor"
-evidence = [
-    "game data: face 15272 (19.0, 113.4, -41.7) walks to room 18's 5394 (19.6, 113.3, -42.7) through Wall Crack 1823997448213534774; it is a one-face scrap, y 113.4",
-]
-
-[[link]]
-to = 18
-needs = "never"
-via = "hover"
-why = "as the walk: the hover starts on the same scraps"
-evidence = [
-    "game data: as the walk link",
-]
-
-# Settled by game data and both references.
-# The open mouth's jaw is a ramp from the hall's floor into the block room.
 [[link]]
 to = 19
 needs = "setting:dungeon-shortcuts or flag:#16cb45c3"
@@ -103,164 +41,59 @@ evidence = [
 ]
 
 [[link]]
-to = 19
-needs = "(setting:dungeon-shortcuts or flag:#16cb45c3) and hover-boots"
-via = "hover"
-why = "the skull's mouth is shut and walled until both eyes are blasted; the Hover Boots float to the jaw only once it is open"
-evidence = [
-    "game data: the head gimmick graph deletes the four invisible walls in the mouth (Air Wall Player Generate Nav Mesh) only once Dodongo Cavern Opened Dodongo Mouth holds (this file's jaw link)",
-    "both references enter Before Boss only with the eyes lit (Archipelago has_explosives from the Far Bridge, Ship LOGIC_DC_EYES_LIT)",
-]
-
-[[link]]
-to = "b"
-needs = "never"
-via = "walk"
-why = "as the drop: the walks cross Wall Crack 1823997448213534774 and 17959350160153264456 from one-face scraps in their footprints, which the label gave room 1's main part"
-evidence = [
-    "game data: shards 15272 (19.0, 113.4, -41.7), 5470 (19.1, 113.4, -41.6), 5104 (22.1, 113.4, -41.5) by Wall Crack 1823997448213534774 (20.5, 113.3, -44.0); 17101 (-17.6, 113.4, -35.3), 17110 (-17.8, 113.4, -36.8) and 14 more by Wall Crack 17959350160153264456 (-19.8, 113.3, -36.5); each is its own one-face walk floor",
-]
-
-# Upper-level scraps labelled room 1 and left in its main part: no walk
-# joins them to the hall floor, so each link out of main to the upper
-# level is one the hall's floor cannot take.
-[[link]]
-to = "b"
-needs = "never"
-via = "drop"
-why = "the main part's 2-face scrap on room 13's landing (wf at 25.6, 114.84, -10.5) is above the walkway, not part of the hall floor"
-evidence = [
-    "game data: navmesh faces 48929 (25.6, 114.84, -10.5) and 49709 (26.2, 114.48, -10.7) are room 1's, 0.6 m over the walkway face 49565 (26.7, 113.88, -11.6) and walk to room 13's landing faces 14874 (25.6, 114.4, -9.9) and 14873 (27.2, 114.55, -10.0)",
-    "game data: from every lower face (rooms 0-9, 11, 19-22, the hall floor) no walk, step, drop or climb arc reaches a face at y 105 or more; the hall floor is 17 m under",
-    "both references reach the climb only up the staircase (Archipelago Staircase Room to Climb, Ship Stairs Lower to Stairs Upper)",
-]
-
-[[link]]
-to = "b"
-needs = "never"
-via = "jump"
-why = "as the drop: the jumps start on the same scraps (48929, the skull head's step 32558 at -2.7, 112.37, -38.0, the pocket's shards)"
-evidence = [
-    "game data: as the drop link; none of these floors joins the hall floor",
-]
-
-[[link]]
-to = "10b"
-needs = "never"
-via = "jump"
-why = "the pocket behind Wall Crack 17959350160153264456 is upper level: its west edge (-25.0, 113.06, -33.0) drops 3 m onto the staircase's top floor (-26.3, 110.01, -32.9), but the pocket is reached only from the walkway"
-evidence = [
-    "game data: pocket wf 8864 (76 faces, x -25.0..-18.5, y 113.1..113.5) joins the rest of room 1 only through the crack's one-face shards",
-]
-
-[[link]]
-from = "b"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 9 edges; Wall Crack 1823997448213534774: smash; Wall Crack 17959350160153264456: smash"
-guess = true
-
-[[link]]
 from = "b"
 to = "a"
 needs = "always"
 via = "drop"
-why = "drop 1.0 m"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 m, falling up to 1.2 m: within a running jump off the edge (3.3 m for that fall)"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "(hookshot) and (smash)"
-via = "hookshot"
-why = "hookshot to target 7524527082521156886 from 4.6 to 10.9 m, within its reach (11.4 m); Wall Crack 17959350160153264456: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "(longshot) and (smash)"
-via = "longshot"
-why = "longshot to target 7524527082521156886 from 11.8 to 20.7 m, within its reach (21.4 m); Wall Crack 17959350160153264456: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = 12
-needs = "never"
-via = "walk"
-why = "the scrap at the armos room's east door is no hall floor"
-evidence = [
-    "game data: face 17720 (-39.2, 111.43, -8.2), room 1's own one-face walk floor, under the shutters (-39.6, 111.4, -8.0); its only arcs are into room 12 and the walkway",
-]
-
-# The walkway reaches the armos room only through its east door, and the
-# stair's top only through the armos room: derive's links slip past the
-# door and the wall north of it on terrain floor.
-[[link]]
-from = "b"
-to = 12
-needs = "flag:#03061f09"
-via = "jump"
-why = "the jump crosses the armos room's east door, whose shutters open only once the switch atop the ladder is pressed"
-evidence = [
-    "game data: the jump's narrowest gap runs from the walkway's 9677 (-38.3, 111.5, -6.6) to room 12's 26649 (-40.3, 111.4, -6.6), through the door at -39.3, 111.4, -8.0 (Switch Shutter A 06 3892030450363597117 and 12320693207838952747, Dodongo Cave Switch Shutter A 01 9853854296544990579); room 12's walk back over the same doorway waits for the shutters",
-    "guides (raw/ign/dodongos-cavern.md:157-159, raw/zeldadungeon/dodongos-cavern.md:103): the switch atop the ladder opens the eastern door",
-]
-
-[[link]]
-from = "b"
-to = 13
-needs = "never"
-via = "walk"
-why = "the scrap on room 13's landing (48929) is no hall floor"
-evidence = [
-    "game data: faces 48929 and 49709 walk to room 13's faces 14874 and 14873",
-]
-
-[[link]]
-from = "b"
-to = 13
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 3.5 m, falling up to 3.6 m: within a running jump off the edge (4.1 m for that fall); on terrain floor no live run has walked"
+why = "off the far bridge down to the hall's floor"
 guess = true
 
 [[link]]
 from = "b"
 to = 18
-needs = "never"
+needs = "smash"
 via = "walk"
-why = "the cracked wall into the back room is crossed from the walkway's side, not from the hall floor"
+why = "through the cracked wall at the bridge's north end into the two Dodongos' room"
 evidence = [
-    "game data: face 15272 (19.0, 113.4, -41.7) walks to room 18's 5394 (19.6, 113.3, -42.7) through Wall Crack 1823997448213534774; it is a one-face scrap, y 113.4",
+    "guides (raw/ign/dodongos-cavern.md:182, raw/polygon/dodongos-cavern.md:125, raw/zeldadungeon/dodongos-cavern.md:130): the boulders by the skull are bombed",
+    "game data: Wall Crack 1823997448213534774 at 20.5, 113.3, -44.0",
+    "game data: no Bomb Flower grows within 23.5 m of it (the nearest is 43 m off)",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
 ]
-
-[[link]]
-from = "b"
-to = "10b"
-needs = "never"
-via = "walk"
-why = "the walkway reaches the stair's top only through the armos room: the walk crosses the wall along the walkway's north side on terrain floor, as room 10's walk the other way"
-evidence = [
-    "game data: as room 10's walk to the walkway; with no terrain faces the walkway's floor joins no face of room 10",
-]
+guess = true
 
 [[link]]
 from = "b"
 to = "13b"
-needs = "never"
+needs = "smash"
 via = "walk"
-why = "the scrap on room 13's landing (48929) is no hall floor"
+why = "back through the cracked wall onto the Bomb Bag chest's ledge"
+guess = true
+
+[[link]]
+from = "c"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the near bridge down to the hall's floor"
+guess = true
+
+[[link]]
+from = "c"
+to = 12
+needs = "flag:#03061f09"
+via = "walk"
+why = "back through the Armos room's east door"
+guess = true
+
+[[link]]
+from = "c"
+to = 13
+needs = "always"
+via = "walk"
+why = "across the near bridge and over its gap into the blade trap room, with no jump at either age"
 evidence = [
-    "game data: faces 48929 and 49709 walk to room 13's faces 14874 and 14873",
+    "the maintainer, 2026-12-25: the gap on the bridge outside the Armos room's door asks no jump, and a child doesn't need one either",
+    "guides (raw/ign/dodongos-cavern.md:159, raw/polygon/dodongos-cavern.md:105): leap across the hole in the bridge to the far side",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): walking into the bridge's gap Link hopped, caught the far edge and pulled up, and went on into the blade trap room",
 ]

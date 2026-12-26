@@ -10,10 +10,11 @@ from = "death-mountain-trail-adult"
 to = "dodongos-cavern"
 needs = "always"
 
-# King Dodongo's door asks nothing: the rooms before it are derived and
-# ask the route themselves (the bombs, the bomb room's eye targets), and
-# his fight is `kill-king-dodongo` on his checks. The door used to carry
-# Ship's whole route and the fight.
+# King Dodongo's door asks nothing here: the rooms before it carry the
+# route (the bomb stairs, the eye switches, the skull's eyes), and the fall
+# into his room in `room-21-cracked-floor` asks `kill-king-dodongo`, so his
+# room's heart asks it too (baseline logic spec, 2026-12-25). This door
+# used to carry Ship's whole route and the fight.
 [[exit]]
 from = "dodongos-cavern"
 to = "king-dodongo-room"

@@ -1,30 +1,45 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and both references.
-# The pocket's chest is on the upper walkway's side of the crack.
 [[check]]
 hash = 7524527082521156886
+part = "b"
 needs = "smash"
 why = "the chest stands in the pocket behind Wall Crack 17959350160153264456, reached from the upper walkway"
-part = "b"
 evidence = [
     "game data: Treasure Box A 06 7524527082521156886 at -20.8, 113.3, -36.5; Wall Crack 17959350160153264456 at -19.8, 113.3, -36.5 between it and the walkway (face 8703 at -17.0, 113.4, -35.7)",
+    "game data: no Bomb Flower grows within 23.5 m of it (the nearest is 32 m off)",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
 ]
 
 [[check]]
 hash = 8291119063305855945
-guess = true
+needs = "smash or goron-bracelet"
+why = "behind the cracked wall on the hall's west side, opened by a bomb, the hammer or a Bomb Flower"
+evidence = [
+    "the maintainer, 2026-12-25: every breakable wall on the main hall's first floor is in a Bomb Flower's reach, each one tested in play",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+    "guides (raw/ign/dodongos-cavern.md:41, raw/game8/dodongos-cavern.md:57, raw/zeldadungeon/dodongos-cavern.md:73): a Bomb Flower on the cracked west wall",
+    "game data: Wall Crack 5641837233975145227 at -23.3, 99.8, -38.0, in front of the chest at -26.5, 100.3, -38.0",
+]
 
 [[check]]
 hash = 8607798771661947511
-needs = "smash"
-why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 14106977092420306644 in front: smash"
-guess = true
+needs = "smash or goron-bracelet"
+why = "behind the cracked wall by the hall's west side, opened by a bomb, the hammer or a Bomb Flower"
+evidence = [
+    "the maintainer, 2026-12-25: every breakable wall on the main hall's first floor is in a Bomb Flower's reach, each one tested in play (#1765)",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+    "game data: Wall Crack 14106977092420306644 at -22.8, 99.8, -8.0, in front of the chest at -30.1, 100.0, -8.0",
+]
 
 [[check]]
 hash = 4845320670417599153
-needs = "smash and gossip-stone-song"
-why = "the stone stands in a part of its room closed off, Wall Crack 5587238701582185492 in front: smash; a song played at it calls its fairy"
-guess = true
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+needs = "(smash or goron-bracelet) and gossip-stone-song"
+why = "the stone stands behind a cracked wall on the hall's floor, opened by a bomb, the hammer or a Bomb Flower; a song played at it calls its fairy"
+evidence = [
+    "the maintainer, 2026-12-25: every breakable wall on the main hall's first floor is in a Bomb Flower's reach, each one tested in play",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+    "game data: Wall Crack 5587238701582185492 at 23.0, 99.8, -36.5 in front of it",
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]

@@ -1,16 +1,35 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and both references.
-# The upper walkway: reached from the top of the bomb staircase.
+# The hall has two bridges, which meet only through the blade trap room.
+# Main kept them as one walkway, so the skull's eyes asked nothing of the
+# eye switches.
 [[part]]
 key = "b"
-at = "-1.1,116.1,-5.7"
-why = "the upper walkway round the hall, reached from the top of the bomb staircase (room 10's part b), past its broken stair"
+at = "-17.0,113.4,-35.7"
+why = "the far bridge over the skull, from the cracked wall behind the Bomb Bag chest: the End of Bridge chest's pocket, the two Dodongos' room and the gaps over the skull's eyes"
 evidence = [
-    "game data: the walkway (y 113 to 116) and the top of the staircase (room 10, y 110.5) join the hall's floor only down the broken stair (Broken Stair A 01 900149935771582689 at -49.0, 98.7, -43.5) in derive's floors",
+    "game data: the bridge's floor by the End of Bridge chest's pocket is at -17.0, 113.4, -35.7; Wall Crack 13202633467597206724 (30.2, 115.0, -23.0) closes its east end off from the Bomb Bag chest's ledge",
+    "guides (raw/ign/dodongos-cavern.md:180-191, raw/polygon/dodongos-cavern.md:121-127, raw/zeldadungeon/dodongos-cavern.md:119): the bridge over the skull is reached by bombing the wall behind the Bomb Bag chest",
+]
+
+[[part]]
+key = "c"
+at = "-38.0,111.64,-9.5"
+why = "the near bridge across the hall's upper level, from the Armos room's east door to the blade trap room"
+evidence = [
+    "game data: the east door's shutters stand at -39.3, 111.4, -8.0, and the bridge's floor starts at -38.0, 111.64, -9.5",
+    "guides (raw/ign/dodongos-cavern.md:157-159, raw/zeldadungeon/dodongos-cavern.md:103): the switch atop the ladder opens the eastern door, which leads across the upper level of the main hall to the room of raised platforms",
 ]
 
 [[part-name]]
+part = "a"
+name = "1F: the hall's floor"
+
+[[part-name]]
 part = "b"
-name = "2F bridge: its end chest and the ledge where bombs open Dodongo's mouth"
+name = "far bridge: over the skull, from the Bomb Bag chest's wall"
+
+[[part-name]]
+part = "c"
+name = "near bridge: from the Armos room's door to the blade trap room"

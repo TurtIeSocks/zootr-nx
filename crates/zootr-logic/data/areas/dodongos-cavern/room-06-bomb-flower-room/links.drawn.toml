@@ -1,30 +1,35 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 5
-needs = "always"
+needs = "kill-dinolfos"
 via = "walk"
-why = "walk, 2 edges"
-guess = true
-
-[[link]]
-to = 5
-needs = "always"
-via = "jump"
-why = "gap 1.0 to 3.0 m, falling up to 1.9 m: within a running jump off the edge (3.6 m for that fall); no jump: over the seam the navmesh leaves under Dodongo Cave Switch Shutter A 01 9415944883117694992, Switch Shutter A 06 11566139597169739812"
+why = "back into the lower Lizalfos room, which starts the fight again from this side"
+evidence = [
+    "playtests 2026-12-21, a slot: coming into either Lizalfos room from its exit side also starts the fight and bars both doors until both are beaten, and the chest appears after",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[link]]
 to = 7
 needs = "smash or goron-bracelet"
 via = "walk"
-why = "walk, 9 edges; Wall Crack 14949303250999372259: smash or goron-bracelet, a bomb flower in reach"
+why = "through the cracked wall into the Business Scrub's side room, opened by a bomb, the hammer or the Bomb Flower beside it"
+evidence = [
+    "guides (raw/ign/dodongos-cavern.md:93, raw/nintendolife/dodongos-cavern.md:53, raw/polygon/dodongos-cavern.md:63): a Bomb Flower by the wall blows it",
+    "game data: Wall Crack 14949303250999372259 at 63.0, 100.5, -83.5, with a Bomb Flower 11.1 m off",
+    "the maintainer, 2026-12-25: a Bomb Flower reaches 23.5 m from where it grows, carried as a child from the main hall's left flower (-16.8, 100.0, -28.2) and thrown 21.4 m, the blast adding 2.15 m",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+]
 guess = true
 
 [[link]]
 to = 8
 needs = "always"
 via = "walk"
-why = "walk, 5 edges"
-guess = true
+why = "on into the Dodongos' torch room"
+evidence = [
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): Link walked on from the Bomb Flower room into the torch room",
+]

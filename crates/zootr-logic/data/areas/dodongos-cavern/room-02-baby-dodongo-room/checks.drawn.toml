@@ -1,14 +1,14 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and both references.
 [[check]]
 hash = 960362013021648957
-needs = "longshot or (hookshot and scarecrows-song)"
-why = "the skulltula hangs over the scarecrow's ledge, an island 6 m over the floor that only the Longshot or the Scarecrow's Song reaches"
+needs = "adult and hookshot and scarecrows-song"
+why = "the Skulltula hangs over the room, reached from the scarecrow the song calls, whose song boxes the game makes only for an adult"
 evidence = [
-    "game data: Enemy Skulltula Gold 960362013021648957 at 58.2, 104.5, -19.9, 1 m over the ledge (wf 2601, y 103.1 to 104.0), which holds Scarecrow Marker B 6350453570889535478 and Pierre at 55.6, 103.5, -14.9; the ledge's only arcs are two drops to the floor",
-    "both references: Dodongos Cavern GS Scarecrow is can_use(Scarecrow) or can_use(Longshot) (the scarecrow trick aside)",
+    "playtest 2026-12-25, a slot: 25 Longshot shots at it from 6 spots on the only floor with a line to it, 17 to 18 m off, hit nothing; from the scarecrow's ledge the first shot took it",
+    "guides (raw/game8/dodongos-cavern.md:209,262): the Scarecrow's Song where Navi turns green, the Hookshot to the scarecrow, then the Skulltula",
+    "game data: the room makes both of its song boxes, 10422187470203565558 and 13490981153750160731, only while Link is an adult",
 ]
 
 [[check]]

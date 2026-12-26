@@ -1,51 +1,24 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 13
-needs = "jump"
-via = "jump"
-why = "gap 3.5 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 15
 needs = "(flag:#5e4093f0) and (flag:#ccf631b5) and (flag:#e72c2a48)"
 via = "walk"
-why = "walk, 3 edges; Dodongo Cave Switch Shutter A 01 955735929808822097 shut until flag #5e4093f0; Dodongo Cave Switch Shutter A 01 955735929808822097 shut until flag #ccf631b5; Enemy Counter A 09 1073088669770260182 shut until flag #5e4093f0; Switch Shutter A 06 1075778850919982549 shut until flag #ccf631b5; Switch Shutter A 06 1075778850919982549 shut until flag #e72c2a48; Dodongo Cave Switch Shutter A 01 2644993904249439673 shut until flag #ccf631b5; Dodongo Cave Switch Shutter A 01 2644993904249439673 shut until flag #e72c2a48; Switch Shutter A 06 13016966668776787607 shut until flag #ccf631b5"
-guess = true
-
-[[link]]
-to = 15
-needs = "(flag:#ccf631b5) and (flag:#e72c2a48)"
-via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 1075778850919982549, Dodongo Cave Switch Shutter A 01 2644993904249439673, Enemy Counter A 09 7338028618604136907, Switch Shutter A 06 11112736574819034481; Switch Shutter A 06 1075778850919982549 shut until flag #ccf631b5; Switch Shutter A 06 1075778850919982549 shut until flag #e72c2a48; Dodongo Cave Switch Shutter A 01 2644993904249439673 shut until flag #ccf631b5; Dodongo Cave Switch Shutter A 01 2644993904249439673 shut until flag #e72c2a48; Enemy Counter A 09 7338028618604136907 shut until flag #e72c2a48; Switch Shutter A 06 11112736574819034481 shut until flag #ccf631b5; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = 15
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+why = "back out by the door Link came in by, open once both Lizalfos are beaten"
+evidence = [
+    "game data: Dodongo Cave Switch Shutter A 01 955735929808822097 stays shut until flags #5e4093f0, #ccf631b5 and #e72c2a48",
+    "playtests 2026-12-21, a slot: coming into either Lizalfos room from its exit side also starts the fight and bars both doors until both are beaten, and the chest appears after",
+]
 guess = true
 
 [[link]]
 to = 17
-needs = "always"
+needs = "(flag:#5e4093f0) and (flag:#ccf631b5) and (flag:#e72c2a48)"
 via = "walk"
-why = "walk, 5 edges"
-guess = true
-
-[[link]]
-to = 17
-needs = "jump"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = 17
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
+why = "the far door to the eye switches' bridge, open once both Lizalfos are beaten"
+evidence = [
+    "guides (raw/ign/dodongos-cavern.md:169): once they've been defeated, the other door back to the west opens",
+    "playtests 2026-12-21, a slot: coming into either Lizalfos room from its exit side also starts the fight and bars both doors until both are beaten, and the chest appears after",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): with both Lizalfos beaten the door to the eye switches' bridge opened and Link left by it",
+]
