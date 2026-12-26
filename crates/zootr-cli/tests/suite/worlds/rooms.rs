@@ -233,11 +233,16 @@ fn the_kokiri_sword_chest_waits_on_a_jump() {
 /// The Ice Cavern's ledge lies across the fountain's floes, which only
 /// hops or the Hover Boots reach: with jumping shuffled, its Freezard
 /// Corridor Pot 2 waits on either (the maintainer, 2026-12-09). Zelda
-/// is met from the start: the child's way to her waits on a jump too.
+/// is met from the start and the Door of Time stands open: the child's
+/// way to her waits on a jump too, and so does the door to Barinade,
+/// whose stone the closed door asks for.
 #[test]
 fn the_ice_cavern_waits_on_a_jump_or_the_hover_boots() {
-    let on = [Setting::Pots, Setting::MetZelda];
-    let settings = Settings::from(on.map(|id| (id, true.into())));
+    let settings = Settings::from([
+        (Setting::Pots, true.into()),
+        (Setting::MetZelda, true.into()),
+        (Setting::DoorOfTime, DoorOfTime::Open.into()),
+    ]);
     let new_game = NewGame::from_settings(&settings).unwrap();
     let feather = ROCS_FEATHER.get();
     let hover = item::HOVER_BOOT.get();

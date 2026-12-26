@@ -4,6 +4,9 @@
 [[flag]]
 hash = 0xeddaa0bd
 name = "Insidejabujabu Room14 Cleared"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "slingshot or bow or boomerang or hookshot"
 why = "Inside Jabu Jabu Switch Hit A 03 sets it (1): damage; 5.8 m from its room's floor, past a blade: in each one's range"
+evidence = [
+    "main also let Din's Fire trip it, with no guide and no play behind it",
+]
 guess = true

@@ -1,6 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 15983944335296207002
+needs = "kill-gold-skulltula-far or (kill-gold-skulltula-ranged and climb)"
+why = "on the vines up the back of the tall pillar: the Boomerang or a hook kills it and brings its token, or a shot kills it and Link climbs to the token"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:195): the last Gold Skulltula is on the vines up the back of the tall pillar, taken with the Boomerang or the Slingshot",
+    "the maintainer, 2026-12-25: a Gold Skulltula out of a blade's reach is taken by what kills it and brings its token from afar, or by what kills it from afar and a climb to the token",
+]
 guess = true

@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 2
@@ -8,43 +8,48 @@ via = "climb"
 why = "climb 4841497372516184711"
 guess = true
 
-# Settled by game data and both references.
-[[link]]
-to = 6
-needs = "flag:#f13c8337 and boomerang"
-via = "walk"
-why = "the green tentacle's body (2995157809597468563) lies across the room's west side, the way to the Big Octo Room, until the green tentacle dies, past both doorway tentacles"
-evidence = [
-    "game data: graph Room 02 Prefab dc8f deletes it once Delete Obstacle Tentacle Green is set; its 24 m mesh stands from this room's floor up through the hole in the Ruto Hole Room",
-    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
-    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
-]
-
-[[link]]
-to = 6
-needs = "flag:#f13c8337 and boomerang"
-via = "jump"
-why = "the green tentacle's body (2995157809597468563) lies across the room's west side, the way to the Big Octo Room, until the green tentacle dies, past both doorway tentacles"
-evidence = [
-    "game data: graph Room 02 Prefab dc8f deletes it once Delete Obstacle Tentacle Green is set; its 24 m mesh stands from this room's floor up through the hole in the Ruto Hole Room",
-    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
-    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
-]
-
-[[link]]
-to = 6
-needs = "flag:#f13c8337 and boomerang and hover-boots"
-via = "hover"
-why = "the green tentacle's body (2995157809597468563) lies across the room's west side, the way to the Big Octo Room, until the green tentacle dies, past both doorway tentacles"
-evidence = [
-    "game data: graph Room 02 Prefab dc8f deletes it once Delete Obstacle Tentacle Green is set; its 24 m mesh stands from this room's floor up through the hole in the Ruto Hole Room",
-    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
-    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
-]
-
 [[link]]
 to = 13
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
+guess = true
+
+[[link]]
+to = 14
+needs = "always"
+via = "door"
+why = "through the plain door in the east wall, into the Map room"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:47): Link lifts Ruto and heads through the hallway to the east",
+    "game data: a doorway (Push Air Wall Door Front 9796658883854647647) stands at 10.6, 82.0, -80.7 with a shutter gate (4270158882823052071) and its shutter (5277146341916144443); main had no link through it, so the Map room was entered only by a drop from 2F",
+    "playtest 2026-12-25 (baseline route, question 1): the door shows Open with nothing in hand and opens; past it a curving tunnel with Shaboms leads straight into the Map room, with no second door",
+]
+
+[[link]]
+from = "b"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the ledge, down to the room's lower floor"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:156): Link jumps down from the ledge to the lower floor",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = 6
+needs = "lift and kill-big-octo"
+via = "walk"
+why = "along the corridor from the west ledge into the Big Octo's room. Link throws Ruto onto the stone's platform, which brings the Big Octo down, and the platform up to 2F runs once it is beaten"
+evidence = [
+    "game data: graph Room 02 Prefab dc8f deletes it once Delete Obstacle Tentacle Green is set; its 24 m mesh stands from this room's floor up through the hole in the Ruto Hole Room",
+    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
+    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
+    "guides (raw/ign/jabu-jabu.md:163-165): Link tosses Ruto onto the high platform, it rises, and comes back down with the Big Octo",
+    "guides (raw/ign/jabu-jabu.md:187): with the Big Octo beaten Link takes the lowered platform up to 2F",
+    "game data: Ruto's lift grade is none, as a pot's is, so with lifting shuffled she is lifted with the Power Bracelet",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true

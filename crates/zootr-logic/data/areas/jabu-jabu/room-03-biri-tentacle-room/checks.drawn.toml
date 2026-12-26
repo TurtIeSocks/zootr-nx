@@ -1,19 +1,28 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 11283202900158580106
+part = "b"
+needs = "kill-gold-skulltula-far"
+why = "on the ceiling of the corridor from the west ledge to the Big Octo: the Boomerang or a hook kills it and brings its token"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:158): back on the high ledge, the small corridor to the north-west room has a Gold Skulltula along its ceiling, taken with the Boomerang",
+    "game data: the token hangs at -15.4, 90.3, -82.9, west of the green parasite's hole",
+]
 guess = true
 
-# Settled by game data and both references.
-# The high gold skulltula, from the upper floor where Link stands and respawns.
+# The high gold skulltula on the north wall. Main took it from the floor where
+# Link lands; the guides take it from the ledge, so it waits there.
 [[check]]
 hash = 13852835165271311030
-guess = true
+part = "b"
+needs = "kill-gold-skulltula-far"
+why = "high on the north wall, taken from the west ledge as the guides do: the Boomerang or a hook kills it and brings its token"
 evidence = [
-    "game data: face 401 (walk floor 401) at -1.9, 82.37, -91.8, a part of its own; skulltula at -2.2, 88.4, -95.0",
-    "playtest 2026-11-29 (Jabu round 2): child Link stood at -1.5, 82.3, -91.5 with DungeonRoom reading 3, and after a void-out the game put him back at 2.4, 82.5, -91.2 on that floor; two Boomerang throws from there missed (aim, not range)",
-    "playtest 2026-11-29 (Jabu round 3): walking in from room 2 through Ruto's hole, Link lands on that floor at 8.6, 81.8, -80.7",
-    "a gold skulltula's token stays where it hung (Bottom of the Well round 2, Spirit round 8; derive's skulltula reach, PR #692): the Slingshot kills it from 7.1 m, but its token needs the Boomerang (10 m) or the Hookshot (10 m)",
-    "Archipelago: can_use(Boomerang) or can_use(Hookshot) at Jabu Jabus Belly Main; Ship: HookshotOrBoomerang (jabujabus_belly.cpp)",
+    "guides (raw/ign/jabu-jabu.md:151): from the new ledge, look to the north where some Biri float to spot a Gold Skulltula along the wall: the Boomerang hits it from a distance and brings the token back",
+    "game data: the skulltula hangs at -2.2, 88.4, -95.0, north of the ledge (-8.7, 84.8, -86.0) and 6.0 m over the east side's floor (face 401 at -1.9, 82.37, -91.8)",
+    "playtest 2026-11-29 (Jabu round 2): from the east side's floor at 2.4, 82.5, -91.2 two Boomerang throws missed it, so that floor is not a proven stand",
+    "main took it from the east side's floor, on the two references alone",
 ]
+guess = true

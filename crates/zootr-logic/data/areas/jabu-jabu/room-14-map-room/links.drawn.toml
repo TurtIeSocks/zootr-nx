@@ -1,9 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[link]]
+to = 3
+needs = "always"
+via = "door"
+why = "back through the plain door to Ruto's room"
+evidence = [
+    "playtest 2026-12-25 (baseline route, question 1): the door shows Open with nothing in hand and opens; past it a curving tunnel with Shaboms leads straight into the Map room, with no second door",
+    "the play walked it one way",
+]
+guess = true
 
 [[link]]
 to = 18
-needs = "flag:#eddaa0bd"
+needs = "flag:#eddaa0bd and swim"
 via = "walk"
-why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 6792720254509992606 shut until flag #eddaa0bd"
+why = "across the Map room's pit with the water raised, a swim, then down the hall to the scrub room"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:83): with the water raised Link swims across the pit after Ruto",
+]
 guess = true

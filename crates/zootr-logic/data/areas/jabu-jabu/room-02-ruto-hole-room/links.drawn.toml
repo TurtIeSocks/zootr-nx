@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
@@ -9,21 +9,6 @@ why = "walk across a gap 1.9 m the navmesh leaves out, with no collision under i
 guess = true
 
 [[link]]
-to = 1
-needs = "jump"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = 3
-needs = "always"
-via = "climb"
-why = "climb 4841497372516184711"
-guess = true
-
-# Settled by playtest.
-[[link]]
 to = 7
 needs = "always"
 via = "walk"
@@ -32,3 +17,26 @@ evidence = [
     "playtest 2026-11-28, Mac: child Link opened the shutter at 0.6, 94.3, -108.5 with A, walked a flat floor (y 91.7 to 91.9) through the flesh gate at 0.9, 92.3, -117.9 and read room 7 from z -113.4",
     "Ship jabujabus_belly.cpp: the holes room to the forked corridor is a free way",
 ]
+
+[[link]]
+to = 3
+needs = "always"
+via = "drop"
+why = "through the hole Ruto falls through, down to the east side of her room on B1"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:41): Ruto falls through an opening in the floor, and Link follows her down to B1",
+    "playtest 2026-11-29 (Jabu round 3): walking in from room 2 through Ruto's hole, Link lands on that floor at 8.6, 81.8, -80.7",
+]
+
+[[link]]
+to = "3b"
+needs = "flag:#f13c8337 and boomerang"
+via = "drop"
+why = "through the west hole, onto the ledge on the far side of Ruto's room. The green parasite's body fills that hole until the parasite dies, and the way to it runs past the red and the blue ones: Ruto on the red pad, and the Boomerang for all three"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:105): one part of the B1 room can't be reached from the rest, and the pit that leads down to it is covered by a green barrier with a vein running out of the north door",
+    "guides (raw/ign/jabu-jabu.md:147-151): with the green parasite beaten the barrier in the room of pits is gone: Link takes Ruto back and drops through onto a new ledge",
+    "game data: Inside Jabu Jabu Tentacle A 03 2995157809597468563 stands at -8.7, 84.8, -86.0, under the west hole (Hole Floor Frame A 01 16694859513234529056 at -8.8, 91.1, -86.0); the room's graph deletes it once the green parasite's death has played",
+    "main asked the same of the walk from this room to the Big Octo, with the two sides as one",
+]
+guess = true

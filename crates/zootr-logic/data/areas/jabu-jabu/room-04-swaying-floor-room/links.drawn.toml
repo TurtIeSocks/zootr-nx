@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 6
@@ -8,19 +8,6 @@ via = "walk"
 why = "walk, 1 edges"
 guess = true
 
-[[link]]
-to = 13
-needs = "swim"
-via = "drop"
-why = "drop 18.7 to 21.3 m into water"
-guess = true
-
-# Settled by the actor's data, a guide and Ship.
-# Two swaying floors lie in the water between the Big Octo side and the
-# ledge to the Step Switch Room. The same growth calms into a platform
-# under a Boomerang hit in room 13, which the maintainer played. Derive
-# walked across ("walk, 2 edges") over a floor that only stands still
-# once stunned.
 [[link]]
 to = 17
 needs = "boomerang"

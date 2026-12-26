@@ -11,6 +11,13 @@ guess = true
 [[flag]]
 hash = 0xf13c8337
 name = "Insidejabujabu Room7 01 Cleared"
-needs = "always"
-why = "Inside Jabu Jabu Step Switch A 03 sets it (1): always"
+needs = "lift and swim and flag:#eddaa0bd and flag:#f6412c4b"
+why = "the red pad holds the door only while a weight stands on it, and the weight is Ruto: Link lifts her on B1, gets her across the Map room, where he swims after her, and rides the scrub room's lift up to 1F with her"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:83): Link throws Ruto across the Map room's pit, then raises the water to swim after her",
+    "guides (raw/ign/jabu-jabu.md:99-105): a switch in the next room brings the lift, and Link rides it up to 1F with Ruto",
+    "guides (raw/ign/jabu-jabu.md:130): the way past the red vein opens with Ruto set down on the pad",
+    "game data: the pad's graph sets this flag when a weight comes on and clears it when the weight leaves; main read the pad as always",
+    "game data: Ruto's lift grade is none, as a pot's is, so with lifting shuffled she is lifted with the Power Bracelet",
+]
 guess = true
