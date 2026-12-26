@@ -88,6 +88,17 @@
   },
   {
     "default": false,
+    "description": "Ruto has already met Link and fallen through the first room's floor, so she waits below it. King Zora has moved and Jabu-Jabu's mouth is open",
+    "forces": [
+      "king-zora-moved",
+      "jabu-open"
+    ],
+    "id": "ruto-in-jabu",
+    "kind": "toggle",
+    "label": "Ruto in Jabu-Jabu"
+  },
+  {
+    "default": false,
     "description": "The waterfall at the end of Zora's River already stands split, so Link reaches Zora's Domain without Zelda's Lullaby",
     "id": "open-waterfall",
     "kind": "toggle",
@@ -1155,6 +1166,40 @@
   {
     "default": false,
     "description": "Turns on every skip below. Cutscenes that give an item, set a flag or move Link still play",
+    "forces": [
+      "skip-intro",
+      "skip-saria",
+      "skip-owl",
+      "skip-great-deku",
+      "skip-arrivals",
+      "skip-kokiri",
+      "skip-deku-tree",
+      "skip-lost-woods",
+      "skip-hyrule-field",
+      "skip-castle",
+      "skip-lon-lon",
+      "skip-kakariko",
+      "skip-graveyard",
+      "skip-death-mountain",
+      "skip-goron",
+      "skip-dodongo",
+      "skip-zora",
+      "skip-jabu",
+      "skip-lake",
+      "skip-gerudo",
+      "skip-colossus",
+      "skip-time",
+      "skip-forest-temple",
+      "skip-fire-temple",
+      "skip-water-temple",
+      "skip-shadow-temple",
+      "skip-spirit-temple",
+      "skip-ganon",
+      "skip-songs",
+      "skip-fairies",
+      "skip-sages",
+      "skip-ending"
+    ],
     "id": "skip-cutscenes",
     "kind": "toggle",
     "label": "Skip All Cutscenes"
@@ -1884,11 +1929,306 @@
     "label": "Gold Skulltulas by Day"
   },
   {
+    "default": "vanilla",
+    "description": "How much ammo one drop leaves, as loose pieces to pick up. Sparse is 1 bomb, Bombchu, Deku Nut or Deku Stick and 3 arrows or Deku Seeds. Normal is 3 bombs or Bombchus, 6 arrows or Deku Seeds and 2 Deku Nuts or Deku Sticks. Plentiful is 5, 9 and 3, and magic comes in large jars. A piece Link has no room for turns into a Green Rupee, as in the game. With high Custom numbers, cut grass can leave fewer",
+    "id": "drop-sizes",
+    "kind": "choice",
+    "label": "Drop Sizes",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla",
+        "name": "vanilla"
+      },
+      {
+        "forces": [],
+        "id": "sparse",
+        "label": "Sparse",
+        "name": "sparse"
+      },
+      {
+        "forces": [],
+        "id": "normal",
+        "label": "Normal",
+        "name": "normal"
+      },
+      {
+        "forces": [],
+        "id": "plentiful",
+        "label": "Plentiful",
+        "name": "plentiful"
+      },
+      {
+        "forces": [],
+        "id": "custom",
+        "label": "Custom",
+        "name": "custom"
+      }
+    ]
+  },
+  {
+    "default": 3,
+    "description": "How many bombs one drop leaves",
+    "id": "drop-bombs",
+    "kind": "number",
+    "label": "Bombs in a Drop",
+    "max": 10,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 3,
+    "description": "How many Bombchus one drop leaves",
+    "id": "drop-bombchus",
+    "kind": "number",
+    "label": "Bombchus in a Drop",
+    "max": 10,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 6,
+    "description": "How many arrows one drop leaves an adult, or Deku Seeds a child, in bundles of three",
+    "id": "drop-arrows",
+    "kind": "number",
+    "label": "Arrows or Deku Seeds in a Drop",
+    "max": 30,
+    "min": 3,
+    "step": 3
+  },
+  {
+    "default": 2,
+    "description": "How many Deku Nuts one drop leaves",
+    "id": "drop-nuts",
+    "kind": "number",
+    "label": "Deku Nuts in a Drop",
+    "max": 10,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 2,
+    "description": "How many Deku Sticks one drop leaves",
+    "id": "drop-sticks",
+    "kind": "number",
+    "label": "Deku Sticks in a Drop",
+    "max": 10,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": "vanilla",
+    "description": "What pots, crates, rocks, grass, trees and beehives drop. As Needed gives the supply Link is shortest of, and a rupee once he's full. Custom rolls by the weights below. A spot where the game always drops the same thing keeps it",
+    "id": "breakable-drops",
+    "kind": "choice",
+    "label": "Breakable Drops",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla",
+        "name": "vanilla"
+      },
+      {
+        "forces": [],
+        "id": "as-needed",
+        "label": "As Needed",
+        "name": "as_needed"
+      },
+      {
+        "forces": [],
+        "id": "custom",
+        "label": "Custom",
+        "name": "custom"
+      },
+      {
+        "forces": [],
+        "id": "nothing",
+        "label": "Nothing",
+        "name": "nothing"
+      }
+    ]
+  },
+  {
+    "default": 25,
+    "description": "How often Custom drops a Recovery Heart",
+    "id": "breakable-drop-hearts",
+    "kind": "number",
+    "label": "Heart Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it drops a magic jar",
+    "id": "breakable-drop-magic",
+    "kind": "number",
+    "label": "Magic Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it drops ammo: the kinds dropped here before, or any kind where none was",
+    "id": "breakable-drop-ammo",
+    "kind": "number",
+    "label": "Ammo Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it drops a rupee: the color dropped here before, or a Green Rupee",
+    "id": "breakable-drop-rupees",
+    "kind": "number",
+    "label": "Rupee Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": "vanilla",
+    "description": "What enemies drop. As Needed gives the supply Link is shortest of, and the enemy's own rupee once he's full. Custom rolls by the weights below. Bosses, Poes, Deku Babas and Gold Skulltulas keep their own",
+    "id": "enemy-drops",
+    "kind": "choice",
+    "label": "Enemy Drops",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla",
+        "name": "vanilla"
+      },
+      {
+        "forces": [],
+        "id": "as-needed",
+        "label": "As Needed",
+        "name": "as_needed"
+      },
+      {
+        "forces": [],
+        "id": "custom",
+        "label": "Custom",
+        "name": "custom"
+      },
+      {
+        "forces": [],
+        "id": "nothing",
+        "label": "Nothing",
+        "name": "nothing"
+      }
+    ]
+  },
+  {
+    "default": 25,
+    "description": "How often Custom drops a Recovery Heart",
+    "id": "enemy-drop-hearts",
+    "kind": "number",
+    "label": "Heart Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it drops a magic jar",
+    "id": "enemy-drop-magic",
+    "kind": "number",
+    "label": "Magic Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it drops ammo: the kinds dropped here before, or any kind where none was",
+    "id": "enemy-drop-ammo",
+    "kind": "number",
+    "label": "Ammo Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it drops a rupee: the color dropped here before, or a Green Rupee",
+    "id": "enemy-drop-rupees",
+    "kind": "number",
+    "label": "Rupee Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
     "default": false,
     "description": "Pots, crates, rocks, grass and beehives come back every time Link enters an area, as on the N64. Off, they come back on the game's own timer, about a quarter hour of play after Link first leaves the area",
     "id": "breakables-respawn",
     "kind": "toggle",
     "label": "Breakables Respawn"
+  },
+  {
+    "default": "as-needed",
+    "description": "What a check gives while it holds ammo Link can't use yet. As Needed gives the supply he's lowest on, or the Stand-in Rupee with him full on them all. Rupees always gives the Stand-in Rupee",
+    "id": "unusable-ammo",
+    "kind": "choice",
+    "label": "Unusable Ammo Gives",
+    "options": [
+      {
+        "forces": [],
+        "id": "as-needed",
+        "label": "As Needed",
+        "name": "as_needed"
+      },
+      {
+        "forces": [],
+        "id": "rupees",
+        "label": "Rupees",
+        "name": "rupees"
+      }
+    ]
+  },
+  {
+    "default": "red",
+    "description": "The rupee that stands in for ammo Link can't use yet",
+    "id": "stand-in-rupee",
+    "kind": "choice",
+    "label": "Stand-in Rupee",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold",
+        "name": "gold"
+      }
+    ]
   },
   {
     "default": false,
@@ -2039,6 +2379,43 @@
         "name": "none"
       }
     ]
+  },
+  {
+    "default": false,
+    "description": "Any health Link loses is all of it, so a fall, deep water he can't swim in, heat and every other hazard kill too. A fairy in a bottle still saves him",
+    "id": "one-hit-ko",
+    "kind": "toggle",
+    "label": "One-Hit KO"
+  },
+  {
+    "default": 100,
+    "description": "How hard enemies and traps hit Link. 50 is half, 200 is twice. A hit rounds down to a quarter heart, so below 100 the lightest do nothing and below 200 some stay the same. Falls and heat always do",
+    "id": "damage-multiplier",
+    "kind": "number",
+    "label": "Damage to Link %",
+    "max": 1600,
+    "min": 50,
+    "step": 25
+  },
+  {
+    "default": 100,
+    "description": "How much health enemies have, mini-bosses and Gold Skulltulas included. 50 is half, 200 is twice. Dungeon bosses keep theirs, and Dark Link always has as much as Link",
+    "id": "enemy-health",
+    "kind": "number",
+    "label": "Enemy Health %",
+    "max": 1000,
+    "min": 25,
+    "step": 25
+  },
+  {
+    "default": 100,
+    "description": "How fast enemies move, and for a few, how soon they attack again. 50 is half, 200 is twice. Dungeon bosses keep their pace",
+    "id": "enemy-speed",
+    "kind": "number",
+    "label": "Enemy Speed %",
+    "max": 300,
+    "min": 25,
+    "step": 25
   },
   {
     "default": false,
@@ -2206,6 +2583,16 @@
   {
     "default": false,
     "description": "Turns on every place below. Logic expects Link to find what the Lens of Truth shows without it, wherever it is asked",
+    "forces": [
+      "trick-no-lens-shadow-temple",
+      "trick-no-lens-bottom-of-the-well",
+      "trick-no-lens-gerudo-training-ground",
+      "trick-no-lens-inside-ganons-castle",
+      "trick-no-lens-spirit-temple",
+      "trick-no-lens-gerudo-valley",
+      "trick-no-lens-haunted-wasteland",
+      "trick-no-lens-treasure-chest-game"
+    ],
     "id": "trick-no-lens",
     "kind": "toggle",
     "label": "No Lens of Truth"
@@ -2213,6 +2600,12 @@
   {
     "default": false,
     "description": "Turns on every place below. Logic expects Link through hot places on the heat timer without the Goron Tunic, wherever it is asked",
+    "forces": [
+      "trick-no-goron-tunic-fire-temple",
+      "trick-no-goron-tunic-gerudo-training-ground",
+      "trick-no-goron-tunic-inside-ganons-castle",
+      "trick-no-goron-tunic-death-mountain-crater"
+    ],
     "id": "trick-no-goron-tunic",
     "kind": "toggle",
     "label": "No Goron Tunic"
@@ -2220,6 +2613,13 @@
   {
     "default": false,
     "description": "Turns on every place below. Logic expects Link through underwater places on the drowning timer without the Zora Tunic, wherever it is asked",
+    "forces": [
+      "trick-no-zora-tunic-water-temple",
+      "trick-no-zora-tunic-zora-fountain",
+      "trick-no-zora-tunic-lake-hylia",
+      "trick-no-zora-tunic-forest-temple",
+      "trick-no-zora-tunic-gerudo-training-ground"
+    ],
     "id": "trick-no-zora-tunic",
     "kind": "toggle",
     "label": "No Zora Tunic"
@@ -2415,8 +2815,7 @@
         "id": "skip-ending",
         "label": "Ending"
       }
-    ],
-    "parent": "skip-cutscenes"
+    ]
   },
   {
     "default": [],
@@ -2542,8 +2941,7 @@
         "id": "trick-no-lens-treasure-chest-game",
         "label": "Treasure Chest Game"
       }
-    ],
-    "parent": "trick-no-lens"
+    ]
   },
   {
     "default": [],
@@ -2568,8 +2966,7 @@
         "id": "trick-no-goron-tunic-death-mountain-crater",
         "label": "Death Mountain Crater"
       }
-    ],
-    "parent": "trick-no-goron-tunic"
+    ]
   },
   {
     "default": [],
@@ -2598,7 +2995,6 @@
         "id": "trick-no-zora-tunic-gerudo-training-ground",
         "label": "Gerudo Training Ground"
       }
-    ],
-    "parent": "trick-no-zora-tunic"
+    ]
   }
 ]
