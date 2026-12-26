@@ -64,10 +64,11 @@ pub fn scene_marks(flow: &Flowchart, scene: &str) -> (Vec<u16>, Vec<u16>) {
     (plays, flows::running_on(flow, SET_BOOL, GAME_DATA, &flag))
 }
 
-/// Scenes whose skip cuts every fade of the event that played them, so the
-/// screen is up when the played flag is set and a fade-in only flashes it.
-/// The Saria skip cuts the whole farewell on the bridge.
-pub(super) const UNFADED: [&FlowName; 1] = [scene::KOKIRI_0155];
+/// Scenes with no fade before them once skipped, so the screen is up when
+/// the played flag is set and a fade-in only flashes it. The Saria skip cuts
+/// the whole farewell on the bridge, and the last carpenter's cell door runs
+/// into the membership card's scene with no fade.
+pub(super) const UNFADED: [&FlowName; 2] = [scene::KOKIRI_0155, scene::GERUDO_0025];
 
 /// Grant `item` right after each of `flow`'s transitions to the cutscene
 /// `scene`, or the sets of its played flag a skip swapped them for, before
@@ -552,6 +553,60 @@ mod tests {
             scene::HRL_FIELD_0020
         ))));
         assert!(rewrites.contains_key(&flows::rel(scene::MELODY_GET_ZELDA)));
+    }
+
+    /// What the event the fourth freed carpenter starts runs with only
+    /// `areas` skipped and `item` dealt at the membership card's check, and
+    /// what it runs in the game.
+    fn clear_event(areas: &[Skip], item: &ItemName) -> Option<(Vec<String>, Vec<String>)> {
+        let romfs = crate::game::dev_dump()?;
+        let skips = crate::settings::Skips {
+            areas: areas.iter().copied().collect(),
+            ..Default::default()
+        };
+        let (rewrites, _) = seed(&romfs, &skips, Some((scene::GERUDO_0025, item)));
+        let entry = flow::MEET_FOUR_CARPENTER_CLEAR_EVENT;
+        let vanilla = flows::load(&romfs, flow::SAGE_OF_SPIRIT).unwrap().unwrap();
+        let flow = rewrites.flow(flow::SAGE_OF_SPIRIT).unwrap();
+        Some((run(&flow, entry), run(&vanilla, entry)))
+    }
+
+    /// Where `ran` plays the guard's talk.
+    fn guards_talk(ran: &[String]) -> Option<usize> {
+        let plays = format!(r#"{}="{}""#, field::EVENT_NAME, scene::GERUDO_0025);
+        ran.iter().position(|l| l.contains(&plays))
+    }
+
+    /// With the card in hand before the last rescue, the guard also stands
+    /// outside, and the talk's shots of her cut there and back (#1821).
+    #[test]
+    fn the_last_carpenters_rescue_gives_its_item_with_no_talk_and_the_rest_as_it_was() {
+        let Some((ran, was)) = clear_event(&[Skip::Gerudo], item::MEDAL_WATER) else {
+            return;
+        };
+        let at = guards_talk(&was).unwrap();
+        assert_eq!(guards_talk(&ran), None, "{ran:#?}");
+        assert_eq!(ran[..at], was[..at]);
+        assert!(is_set(&ran[at], scene::GERUDO_0025), "{}", ran[at]);
+        // Nothing faded out before it, so a fade-in would flash.
+        assert_eq!(ran[at + 1..at + 4], granted(item::MEDAL_WATER));
+        // The cell door lowered the music for the talk to bring back.
+        let release = entry::EVENT_SOUND_RELEASE_DUCKING.get();
+        assert!(ran[at + 4].contains(release), "{}", ran[at + 4]);
+        // The quest's step and the guard's flag among them.
+        assert_eq!(ran[at + 5..], was[at + 1..]);
+    }
+
+    #[test]
+    fn without_the_gerudo_skip_the_guard_talks_after_the_last_rescue() {
+        let others: Vec<Skip> = (skip_all().areas.into_iter())
+            .filter(|a| *a != Skip::Gerudo)
+            .collect();
+        let Some((ran, was)) = clear_event(&others, item::MEDAL_WATER) else {
+            return;
+        };
+        assert!(guards_talk(&was).is_some());
+        assert_eq!(ran, was);
     }
 
     fn every_cut_scene_with_a_grant_grants_once_where_it_played(dealt: bool) {

@@ -244,6 +244,7 @@ pub const DROP_TABLE_RESOURCE_LIST: &Name = &n!(0x9c3eb70c7a32fd1c);
 pub const DROP_UNLOCK_CONDITION: &Name = &n!(0x676a4f4d7ec8d86d);
 pub const DROP_VIEW_ACTOR: &Name = &n!(0x4b68b49d5d5a55aa);
 pub const DST_GAME_DATA_NAME: &Name = &n!(0x966032b5b31ead35);
+pub const DUCKING_NAME: &Name = &n!(0x303993a001589973);
 pub const DUNGEON_BOSS_COMMON_PARAM: &Name = &n!(0x3b59240c13ebf862);
 pub const DUNGEON_PARAM: &Name = &n!(0xcccc148a8b0e19ba);
 pub const DUNGEON_SMALL_KEY_MT_OBJ_DUNGEON_SMALL_KEY: &Name = &n!(0x4bb76964d527779b);
