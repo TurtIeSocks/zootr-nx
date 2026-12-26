@@ -554,15 +554,68 @@ and compasses aren't offered here: the Dungeons settings cover them.
 
 ### Pro
 
+Each item below has a section of its own. Its first switch turns on every
+place under it, and each place also has a switch of its own, so logic can
+do without the item there and nowhere else.
+
+#### Lens of Truth
+
+Places logic expects Link through without the Lens of Truth, all off by
+default.
+
+| Setting | What it does |
+|---|---|
+| No Lens of Truth | Turns on every place below. Logic expects Link to find what the Lens of Truth shows without it, wherever it is asked |
+| Shadow Temple | Its fake walls and hidden doors, invisible platforms, chests and hook targets, the stone block hidden in a wall, the unseen scythe and spikes, the Floormaster maze, and Bongo Bongo's eye |
+| Bottom of the Well | Its fake walls, the unseen floor over its pits, the invisible chest and the hidden pit by Dead Hand |
+| Gerudo Training Ground | Its two invisible chests, the Wolfos room's false wall and hidden eye switch (the way to the Heavy Block room), and the unseen platform to the maze's ceiling chest |
+| Ganon's Castle | The false wall to the pots and fairy fountain under the bridge, the Shadow Trial's glass floor, and the Light Trial's unseen enemies, chest and false wall |
+| Spirit Temple | The two invisible chests in its 3F hallway |
+| Gerudo Valley | The invisible chest in the grotto under the Song of Storms, and the pot past it |
+| Haunted Wasteland | Crossing the sand without the Phantom Guide |
+| Treasure Chest Game | Guessing the key's chest in each of its five rooms: 1 run in 32 wins |
+
+#### Goron Tunic
+
+Hot places logic expects Link through on the heat timer, all off by
+default.
+
+| Setting | What it does |
+|---|---|
+| No Goron Tunic | Turns on every place below. Logic expects Link through hot places on the heat timer without the Goron Tunic, wherever it is asked |
+| Fire Temple | Its hot rooms on the heat timer, Volvagia's room included |
+| Gerudo Training Ground | The eye statue room and the lava room, and so the ways through them |
+| Ganon's Castle | The Fire Trial |
+| Death Mountain Crater | The crater's floor and all that is reached from it: the Bolero pad, Sheik, the rocks, rupees and bean sprout by the Fire Temple's door, the rupee ring, the bean ride up the volcano and the walk to the door |
+
+#### Zora Tunic
+
+Underwater places logic expects Link through on the drowning timer, all
+off by default.
+
+| Setting | What it does |
+|---|---|
+| No Zora Tunic | Turns on every place below. Logic expects Link through underwater places on the drowning timer without the Zora Tunic, wherever it is asked |
+| Water Temple | The whole temple: every check inside asks the tunic |
+| Zora's Fountain | The lakebed: its heart piece and rupees |
+| Lake Hylia | The dive to the Water Temple's door, and the rupees by it once Lake Refilled is on |
+| Forest Temple | The well while it is full: its chest and pots |
+| Gerudo Training Ground | The underwater room: its chest and silver rupees |
+
 #### Tricks
 
 What logic expects Link to manage without, all off by default.
 
 | Setting | What it does |
 |---|---|
-| No Lens of Truth | Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it |
-| No Goron Tunic | Logic expects Link through the hot rooms of Death Mountain Crater and the Fire Temple on the heat timer, without the Goron Tunic. Off, it asks for the tunic |
-| No Zora Tunic | Logic expects Link through underwater stretches on the drowning timer, without the Zora Tunic. Off, it asks for the tunic |
+| 3F Deku Without Range | Logic expects Link up the ivy by the Deku Tree's Map chest to its 3F past the Skullwalltulas on it, without killing them first. Off, it asks for something that kills them from the ivy's foot: the Slingshot, Bow, Boomerang, Hookshot, Longshot or Megaton Hammer |
+| Reverse Mirage Desert | Logic expects an adult Link back across the Mirage Desert from the Desert Colossus, following the guide the Lens of Truth shows, so its checks open from either end. Off, logic reaches them only from the Gerudo Fortress's side |
+| Lake Hylia Bean Hover | Logic expects an adult Link off Lake Hylia's bean leaf in the Hover Boots, onto the small island where the Fire Arrows land. Off, it asks for a full lake and the swim |
+| Adult Deku Water Room | Logic expects an adult Link across the Deku Tree's water room, on the platform under its turning spiked log. Off, only a child crosses it |
+| Deku Basement by Din's Fire | Logic expects Link to burn the web in the Deku Tree's lobby with Din's Fire and come down on the basement's dry floor, with no swim and no jump. Off, it asks for either |
+| Dodongo's Cavern Torches by Bow | Logic expects Link to light the torches of Dodongo's Cavern's torch room with arrows shot through its lit one, each new torch lighting the next. Off, it asks for Deku Sticks or fire |
+| Dodongo's Cavern Side Room by Baby Dodongo | Logic expects Link to beat a Baby Dodongo beside the cracked wall of the Gold Skulltula's side room in Dodongo's Cavern, so its blast opens the wall. Off, it asks for a bomb or the hammer |
+| ReDeads Without Sun's Song | Logic expects Link past ReDeads and Gibdos without the Sun's Song to freeze them. Off, it asks for the song on the way into their room |
 
 ## Targets
 
