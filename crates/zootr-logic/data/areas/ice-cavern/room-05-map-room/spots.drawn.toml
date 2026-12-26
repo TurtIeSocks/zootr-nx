@@ -1,2 +1,38 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+# The room is one floor on main, so the font, the chest and every pot were
+# reached from the ice sheet. The guides climb to the font and open the
+# way to the chest by breaking its lid.
+[[part]]
+key = "b"
+at = "25.9,111.5,-70.6"
+why = "the stone platforms over the ice sheet: the raised platform with two pots, and across from it the top one with the font. The guides jump up to them"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:86): past the gate lies another ice sheet, with a series of stone structures to climb to the treasure above",
+    "guides (raw/game8/ice-cavern.md:76): Link jumps up the platforms in the middle to get to the top",
+    "guides (raw/ign/ice-cavern.md:100): from the raised platform Link jumps across north to an icy structure backed by red ice",
+    "game data: the ice sheet lies at 103.2, the raised platform's pots at 107.2 and the font's lid at 111.7",
+]
+
+[[part]]
+key = "c"
+at = "3.4,113.7,-80.2"
+why = "the path past the font, round to the frozen chest: the red ice beside the font blocks it until the lid is broken"
+evidence = [
+    "guides (raw/game8/ice-cavern.md:80): destroying the frozen stalagmite releases blue flames that melt the red crystals blocking the way",
+    "guides (raw/game8/ice-cavern.md:88): the newly opened entrance leads round to a frozen chest, melted with the Blue Flame for the Dungeon Map",
+    "game data: three pieces of red ice (Red Ice A 06, 07 and 08, linked to each other) stand round the lid at 26.1, 111.7, -75.7; the chest stands at 3.4, 113.7, -80.2 with two pots beside it",
+]
+
+[[part-name]]
+part = "a"
+name = "the ice sheet inside the gate"
+
+[[part-name]]
+part = "b"
+name = "the stone platforms, up to the Blue Fire font"
+
+[[part-name]]
+part = "c"
+name = "past the font's red ice, round to the Map chest"

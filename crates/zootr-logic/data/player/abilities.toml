@@ -46,6 +46,12 @@ bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potio
 
 bow = "(adult or setting:both-ages-bow) and item:bow"
 
+# An ice pillar, or the lid over the Ice Cavern's first Blue Fire: one hit
+# of a blade, a Deku Stick, the hammer, a blast, an arrow or a hook's tip
+# breaks it. The Boomerang, a seed, a roll, a Fire Arrow and Din's Fire do
+# nothing (`zootr probe hurts` on a Broken Ice Pillar).
+break-ice = "melee or smash or bow or hookshot or longshot"
+
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
 courtyard = "setting:met-zelda or item:cucco"

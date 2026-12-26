@@ -4,34 +4,56 @@
 [[rupee]]
 rupee = 3247210302672998706
 puzzle = "ice-cavern-spinning-blade-room"
-needs = "always"
-why = "in reach from its room; 1.7 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "jump"
+why = "over the rink round the spinning blade, 1.7 m off the ice: taken with a running jump"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:77): three silver rupees hang round the spinning scythe itself, taken with a run and a jump while moving with the blades",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+]
 guess = true
 
 [[rupee]]
 rupee = 8517392616992133533
 puzzle = "ice-cavern-spinning-blade-room"
-needs = "always"
-why = "in reach from its room"
+needs = "break-ice"
+why = "behind a wall of ice pillars on the west side of the rink, cut down to reach it"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:75): left of the drop into the room a wall of icy stalagmites is slashed apart to reveal a silver rupee behind it",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+    "game data: seven pillars stand round the rupee, between x -0.3 and 1.4, z -9.4 and -6.8",
+    "game data: an ice pillar (Broken Ice Pillar A 01 to 04) has Life 1 and breaks to a blade, a Deku Stick, the hammer, a blast, an arrow that isn't a Fire Arrow, or a hook's tip. The Boomerang, a seed, a roll and Din's Fire do nothing to it (probe hurts)",
+]
 guess = true
 
 [[rupee]]
 rupee = 12012255417149986652
 puzzle = "ice-cavern-spinning-blade-room"
-needs = "always"
-why = "in reach from its room; 2.2 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "jump"
+why = "off the north ledge, 2.2 m over it: taken with a jump back south"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:79): the fifth silver rupee floats just off the north ledge, taken by jumping back south after a blade has passed",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+]
 guess = true
 
 [[rupee]]
 rupee = 13864016966418971913
 puzzle = "ice-cavern-spinning-blade-room"
-needs = "always"
-why = "in reach from its room; 1.6 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "jump"
+why = "over the rink round the spinning blade, 1.6 m off the ice: taken with a running jump"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:77): three silver rupees hang round the spinning scythe itself, taken with a run and a jump while moving with the blades",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+]
 guess = true
 
 [[rupee]]
 rupee = 18421279879242817175
 puzzle = "ice-cavern-spinning-blade-room"
-needs = "always"
-why = "in reach from its room; 1.7 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "jump"
+why = "over the rink round the spinning blade, 1.7 m off the ice: taken with a running jump"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:77): three silver rupees hang round the spinning scythe itself, taken with a run and a jump while moving with the blades",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+]
 guess = true

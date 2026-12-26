@@ -1,12 +1,15 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
 [[check]]
 hash = 13545259034644162992
-needs = "blue-fire"
-why = "frozen in the entrance's red ice"
+needs = "blue-fire and flag:#db47af35"
+why = "frozen in the entrance's red ice, which waits on Blue Fire carried back from the Map room's font"
 evidence = [
     "game data: Pot A 04 at -2.1, 99.7, 65.8 inside Red Ice A 01 16919949776496418098 (-2.0, 99.7, 65.8)",
     "playtest 2026-11-24, the maintainer: the entrance's red ice holds a few pots",
+    "guides (raw/ign/ice-cavern.md:53): the red ice by the way in is noted and left until a way to melt it is found",
+    "guides (raw/ign/ice-cavern.md:127-131): with bottles of Blue Fire Link backtracks toward the entrance to melt the red ice he passed",
+    "game data: the first Blue Fire the front door reaches is the Map room's font, which stands under a lid (Blue Fire Pedestal Lid A 01 at 26.1, 111.7, -75.7): four more fonts burn in the cavern, behind red ice or behind the White Wolfos",
 ]
+guess = true

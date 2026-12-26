@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 2926506116712030829
@@ -10,7 +10,6 @@ evidence = [
     "neither reference names the back exit's pots; both put the back exit with the Iron Boots room (Archipelago Ice Cavern Behind Ice Walls, Ship Ice Cavern After Block Room's way out)",
 ]
 
-# Settled by game data.
 [[check]]
 hash = 3530383460685013192
 needs = "always"

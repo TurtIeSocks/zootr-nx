@@ -1,27 +1,17 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
-# Red ice here holds only pots, never the way in.
 [[link]]
 to = 1
-needs = "always"
+needs = "break-ice and kill-freezard"
 via = "walk"
-why = "the way through is open: the red ice nearby holds pots, not the path"
+why = "down the corridor through the ice pillars that stand across it, into the Freezards' room, whose gate waits on all three"
 evidence = [
+    "guides (raw/game8/ice-cavern.md:50): the sword clears the frozen stalagmites from the way down the entrance corridor",
+    "guides (raw/ign/ice-cavern.md:55-59): three Freezards hold the first open room, and the gate past them opens once they are destroyed",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "game data: 16 pillars stand across the corridor between x -3.9 and 4.9, z 52.7 and 62.6",
+    "game data: an ice pillar (Broken Ice Pillar A 01 to 04) has Life 1 and breaks to a blade, a Deku Stick, the hammer, a blast, an arrow that isn't a Fire Arrow, or a hook's tip. The Boomerang, a seed, a roll and Din's Fire do nothing to it (probe hurts)",
     "playtest 2026-11-24, the maintainer: the entrance isn't blocked by red ice, a few pots are in it",
 ]
-
-[[link]]
-to = 1
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 2.0 m, falling up to 1.1 m: within a running jump off the edge (3.3 m for that fall)"
-guess = true
-
-[[link]]
-to = 1
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.2 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 guess = true

@@ -5,8 +5,13 @@
 [[flag]]
 hash = 0xdb47af35
 name = "Ice Cavern Room07 Red Ice Melted 01"
-needs = "blue-fire"
-why = "the room's own blue fire, carried in a bottle"
+needs = "break-ice"
+why = "the lid over the font breaks as an ice pillar does, and the flames it lets out melt the three pieces of red ice beside it. The bottle the play names carries that fire on to the chest"
+part = "b"
 evidence = [
     "playtest 2026-11-24, the maintainer: blue fire is in the room so only a bottle is needed",
+    "guides (raw/ign/ice-cavern.md:102): cutting the stalagmite over the font lets the Blue Fire out, which melts the red ice beside it and can then be bottled",
+    "guides (raw/game8/ice-cavern.md:80): destroying the frozen stalagmite releases blue flames that melt the red crystals blocking the way",
+    "game data: the lid (Blue Fire Pedestal Lid A 01 at 26.1, 111.7, -75.7) has an ice pillar's damage table: Life 1, broken by a blade, a Deku Stick, the hammer, a blast, an arrow or a hook's tip",
 ]
+guess = true

@@ -231,11 +231,12 @@ fn the_kokiri_sword_chest_waits_on_a_jump() {
 }
 
 /// The Ice Cavern's ledge lies across the fountain's floes, which only
-/// hops or the Hover Boots reach: with jumping shuffled, its Freezard
-/// Corridor Pot 2 waits on either (the maintainer, 2026-12-09). Zelda
-/// is met from the start and the Door of Time stands open: the child's
-/// way to her waits on a jump too, and so does the door to Barinade,
-/// whose stone the closed door asks for.
+/// hops or the Hover Boots reach: with jumping shuffled, its Hall Pot 1
+/// waits on either (the maintainer, 2026-12-09). That pot stands before
+/// the spinning blade room, so nothing inside the cavern asks a jump of
+/// it. Zelda is met from the start and the Door of Time stands open: the
+/// child's way to her waits on a jump too, and so does the door to
+/// Barinade, whose stone the closed door asks for.
 #[test]
 fn the_ice_cavern_waits_on_a_jump_or_the_hover_boots() {
     let settings = Settings::from([
@@ -247,7 +248,7 @@ fn the_ice_cavern_waits_on_a_jump_or_the_hover_boots() {
     let feather = ROCS_FEATHER.get();
     let hover = item::HOVER_BOOT.get();
     let cases: [&[&str]; 3] = [&[hover], &[feather], &[feather, hover]];
-    let got = got_with_jump_shuffled(new_game, Check::IceCavernFreezardCorridorPot2.hash(), cases);
+    let got = got_with_jump_shuffled(new_game, Check::IceCavernHallPot1.hash(), cases);
     assert!(got.is_none_or(|got| got == [true, true, false]), "{got:?}");
 }
 

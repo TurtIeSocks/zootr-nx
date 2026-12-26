@@ -1,11 +1,17 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 1612219105489330028
+needs = "kill-gold-skulltula-far"
+why = "on the wall 3.8 m over the alcove's floor, behind a low column of ice: the token is out of a blade's reach and no climb leads to it, so what kills it must also bring the token"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:122): turning round from the Compass chest, a Gold Skulltula hides behind a low icy column on the north side, claimed with the Hookshot",
+    "guides (raw/polygon/ice-cavern.md:51): from the Compass chest Link turns round to a Gold Skulltula on the wall and takes its token with the Hookshot",
+    "game data: the Gold Skulltula stands at 83.7, 108.3, -0.5, over the chest's floor at 104.5",
+]
 guess = true
 
-# The fairies (fairies setting).
 [[check]]
 hash = 9440081431188561357
 needs = "blue-fire and suns-song"
@@ -17,6 +23,14 @@ evidence = [
 
 [[check]]
 hash = 13542013937093159888
+needs = "break-ice"
+why = "in the east alcove behind rows of ice pillars, cut down to reach it"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:117): in the far eastern alcove the stalagmites are slashed aside to reach the chest with the Compass",
+    "guides (raw/game8/ice-cavern.md:98): the room is filled with frozen stalagmites with a chest at its end: the sword clears them",
+    "game data: 22 pillars stand between x 77.5 and 88.1 before the chest at 90.2, 104.5, 2.9",
+    "game data: an ice pillar (Broken Ice Pillar A 01 to 04) has Life 1 and breaks to a blade, a Deku Stick, the hammer, a blast, an arrow that isn't a Fire Arrow, or a hook's tip. The Boomerang, a seed, a roll and Din's Fire do nothing to it (probe hurts)",
+]
 guess = true
 
 [[check]]
@@ -28,7 +42,6 @@ evidence = [
     "both references reach these pots only with blue fire",
 ]
 
-# Settled by game data.
 [[check]]
 hash = 17314383705983097019
 needs = "blue-fire"

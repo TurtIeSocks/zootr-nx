@@ -1,21 +1,26 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
 [[check]]
 hash = 6330430963809465220
-needs = "blue-fire"
-why = "frozen in red ice, not out of reach: the baseline's 'no floor' guess missed the ice"
+needs = "blue-fire and flag:#db47af35"
+why = "frozen in red ice, which waits on Blue Fire carried back from the Map room's font"
 evidence = [
     "game data: Pot A 04 at -7.1, 99.7, 39.1 inside Red Ice A 01 11834825470400057740 (-7.0, 99.8, 39.2)",
     "playtest 2026-11-24, the maintainer: the red ice near the entrance holds pots, not the path",
+    "guides (raw/ign/ice-cavern.md:129): two chunks of red ice by where the first Freezards were fought hold pots",
+    "game data: the first Blue Fire the front door reaches is the Map room's font, which stands under a lid (Blue Fire Pedestal Lid A 01 at 26.1, 111.7, -75.7): four more fonts burn in the cavern, behind red ice or behind the White Wolfos",
 ]
+guess = true
 
 [[check]]
 hash = 15712947819189423505
-needs = "blue-fire"
-why = "frozen in red ice"
+needs = "blue-fire and flag:#db47af35"
+why = "frozen in red ice, which waits on Blue Fire carried back from the Map room's font"
 evidence = [
     "game data: Pot A 04 at 5.0, 99.7, 25.2 inside Red Ice A 01 6768917453344093312 (5.2, 99.7, 25.3)",
     "playtest 2026-11-24, the maintainer: the red ice near the entrance holds pots, not the path",
+    "guides (raw/ign/ice-cavern.md:129): two chunks of red ice by where the first Freezards were fought hold pots",
+    "game data: the first Blue Fire the front door reaches is the Map room's font, which stands under a lid (Blue Fire Pedestal Lid A 01 at 26.1, 111.7, -75.7): four more fonts burn in the cavern, behind red ice or behind the White Wolfos",
 ]
+guess = true

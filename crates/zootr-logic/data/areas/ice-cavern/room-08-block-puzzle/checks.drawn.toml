@@ -1,16 +1,17 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 664854582515905358
-needs = "song-of-time or push"
-why = "Song Of Time Block A 01 7387093753918398613 in front: song-of-time; 11.0 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced. Or the guides' way: every silver rupee here is reached by sliding the room's ice block under its pillar or ledge and climbing it, and the Song of Time's blocks lead only to the Red Rupee chest's ledge"
+needs = "push"
+why = "on a low pillar beside the fourth tall one, taken on the same push of the block"
 evidence = [
-    "guides: the five silver rupees on tall pillars, a lower platform and the red ice ledge, each reached by pushing the sliding ice block under it and climbing up, the Song of Time only for the blocks to the northwest chest (IGN 135-150, Game8 122-148, Zelda Dungeon 72-77, Nintendo Life 89-108; raw/<guide>/ice-cavern.md)",
+    "guides (raw/ign/ice-cavern.md:148): the block pushed west again hits one more tall pillar with the fourth silver rupee, and the fifth is on a lower platform just to its right",
+    "guides (raw/ign/ice-cavern.md:137): some of the room's five silver rupees stand on pillars too high to reach: a short ice block is pushed so it slides under each, and Link climbs it",
+    "game data: the rupee stands at -39.0, 101.1, -28.1 on Stone Pillar B 04 13495437492468067774, whose top is 1.05 m over the ice. The Song of Time's blocks stand 11 m away at x -50.0, on the way to the chest: main's song-of-time read them as in front of it",
 ]
 guess = true
 
-# Settled by playtest.
 [[check]]
 hash = 4128092231168513176
 needs = "song-of-time or longshot"
@@ -22,25 +23,51 @@ evidence = [
 
 [[check]]
 hash = 7839431695834170798
+needs = "push"
+why = "on a tall pillar to the south, climbed from the ice block slid against it"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:141): with the block reset it is pushed south to another tall pillar, climbed for the third silver rupee",
+    "guides (raw/ign/ice-cavern.md:137): some of the room's five silver rupees stand on pillars too high to reach: a short ice block is pushed so it slides under each, and Link climbs it",
+]
 guess = true
 
 [[check]]
 hash = 7999157160684092074
-needs = "blue-fire"
-why = "Red Ice A 09 12153144952635432432 in front: blue-fire"
+needs = "push and blue-fire"
+why = "on the north ledge under red ice (Red Ice A 09 12153144952635432432): the ice block slid under the ledge is the way up, and Blue Fire melts the ice"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:139): the block pushed north lands under a ledge full of red ice: Link climbs up and melts it for a silver rupee",
+    "guides (raw/ign/ice-cavern.md:137): some of the room's five silver rupees stand on pillars too high to reach: a short ice block is pushed so it slides under each, and Link climbs it",
+]
 guess = true
 
 [[check]]
 hash = 9450586114177661982
+needs = "push"
+why = "on a tall pillar on the room's west side, climbed from the ice block slid against it"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:139): the block pushed west hits a tall pillar with the first silver rupee, which Link climbs up to",
+    "guides (raw/ign/ice-cavern.md:137): some of the room's five silver rupees stand on pillars too high to reach: a short ice block is pushed so it slides under each, and Link climbs it",
+]
 guess = true
 
 [[check]]
 hash = 10278887064966523210
+needs = "push"
+why = "on a tall pillar, climbed from the ice block slid against it"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:148): the block pushed west again hits one more tall pillar with the fourth silver rupee, and the fifth is on a lower platform just to its right",
+    "guides (raw/ign/ice-cavern.md:137): some of the room's five silver rupees stand on pillars too high to reach: a short ice block is pushed so it slides under each, and Link climbs it",
+]
 guess = true
 
 [[check]]
 hash = 14822647495538506998
+needs = "kill-gold-skulltula-far"
+why = "on a high wall over the gap by the way in, 8.7 m over the ice: the token is out of a blade's reach and no climb leads to it, so what kills it must also bring the token"
 evidence = [
-    "guide: thewayfinder ice-cavern.md lines 163 and 349, the Skulltula on the wall left of the entrance, Hookshot it",
+    "guides (raw/ign/ice-cavern.md:143): from the east side of the icy platform a Gold Skulltula shows on a high wall across the gap by the entrance, taken with the Hookshot from the ledge's edge",
+    "game data: the Gold Skulltula stands at -18.1, 108.7, -16.6, over the ice at 100.0",
     "both references: Archipelago Ice Cavern GS Push Block Room on Hookshot or Boomerang; Ship on the Gold Skulltula's Boomerang drop, which the Hookshot meets",
 ]
+guess = true
