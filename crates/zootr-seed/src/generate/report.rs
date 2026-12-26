@@ -98,6 +98,10 @@ pub struct Report {
     /// none do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub key_rings: Vec<String>,
+    /// Each silver rupee puzzle whose rupees come as one pouch, by the pouch's
+    /// name. Empty when none do.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub silver_pouches: Vec<String>,
     /// Each gossip stone's hint, in the order the stones take them. Empty
     /// with hints off, and for seeds from before they were kept.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -257,13 +261,14 @@ impl Report {
                 out += &format!("  {age}  -> {place}\n");
             }
         }
-        if !self.key_rings.is_empty() {
-            out += "\nKey rings\n";
-            out += &self
-                .key_rings
-                .iter()
-                .map(|d| format!("  {d}\n"))
-                .collect::<String>();
+        for (title, names) in [
+            ("Key rings", &self.key_rings),
+            ("Silver rupee pouches", &self.silver_pouches),
+        ] {
+            if !names.is_empty() {
+                out += &format!("\n{title}\n");
+                names.iter().for_each(|n| out += &format!("  {n}\n"));
+            }
         }
         if !self.excluded.is_empty() {
             out += &format!("\nExcluded (filler only): {}\n", self.excluded.join(", "));

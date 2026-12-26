@@ -12,7 +12,7 @@ use crate::keys::KeyModes;
 use crate::known::{ItemName, item};
 use crate::narrowing::{Let, allowed, shuffleable, stays_vanilla};
 use crate::progressive::Lines;
-use crate::settings::{Fillers, MapsCompasses, NewGame, Setting};
+use crate::settings::{Fillers, MapsCompasses, NewGame, Setting, SilverModes};
 use crate::{bottles, cows, gifts, keys, map_copies, packs, pool, starting};
 
 /// Some checks, by reference.
@@ -146,7 +146,7 @@ impl<'a> Dealer<'a, '_> {
 
     /// The silver rupee or pouch copies the seed deals.
     fn silver(&self) -> impl Iterator<Item = ItemName> + use<> {
-        crate::silver::dealt(self.new_game.silver_rupees).into_iter()
+        crate::silver::dealt(&SilverModes::of(self.new_game)).into_iter()
     }
 
     /// Take `owned` (the starting items `added` left) out of `pool` and the
@@ -247,7 +247,8 @@ mod tests {
     use crate::checks::chest;
     use crate::holders::{pickups, roster};
     use crate::settings::{
-        Bombchus, BossKeys, DungeonKeys, FortressKeys, GerudoFortress, KeyMode, SilverRupees, Words,
+        Bombchus, BossKeys, DungeonKeys, FortressKeys, GerudoFortress, KeyMode, SilverMode,
+        SilverRupees, Words,
     };
     use crate::silver::{self, PER_PUZZLE, PUZZLES};
     use crate::vocab::Item;
@@ -549,13 +550,15 @@ mod tests {
         let of = |mode| {
             let new_game = NewGame {
                 silver_rupees: mode,
+                seed: 7,
                 ..NewGame::default()
             };
             let (checks, items) = dealt(&new_game).unwrap();
             let open = |hash| checks.iter().any(|c| c.hash == hash);
+            let modes = SilverModes::of(&new_game);
             let mut copies = vec![0; PUZZLES.len()];
             for (nn, pouch) in items.iter().filter_map(silver::copy_of) {
-                assert_eq!(pouch, mode == SilverRupees::Pouches);
+                assert_eq!(pouch, modes.mode(nn) == Some(SilverMode::Pouches));
                 copies[nn - 1] += 1;
             }
             let open = spots.iter().filter(|s| open(s.2)).count();
@@ -567,6 +570,11 @@ mod tests {
         let (open, copies, more) = of(SilverRupees::Pouches);
         assert_eq!((open, copies), (spots.len(), each(1)));
         assert_eq!(more, red + 68);
+        let (open, copies, some) = of(SilverRupees::Mixed);
+        let pouches = copies.iter().filter(|n| **n == 1).count();
+        assert!(pouches > 0 && pouches < PUZZLES.len());
+        assert!(copies.iter().all(|n| [1, PER_PUZZLE].contains(n)));
+        assert_eq!((open, some), (spots.len(), red + 4 * pouches));
         let (open, copies, _) = of(SilverRupees::Vanilla);
         assert_eq!((open, copies), (0, each(0)));
     }

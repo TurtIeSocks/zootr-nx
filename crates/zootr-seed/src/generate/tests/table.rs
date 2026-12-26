@@ -17,7 +17,7 @@ use crate::keys::KeyModes;
 use crate::known::item;
 use crate::menu_slots::Cycled;
 use crate::patch::{Hook, SeedTable};
-use crate::settings::{DungeonKeys, Hunt, Percent, SilverRupees, Sizes};
+use crate::settings::{DungeonKeys, Hunt, Percent, SilverModes, SilverRupees, Sizes};
 use crate::{
     ammo, dream, goron_pot, hunt, ice_traps, key_tints, low, map_copies, packs, progressive,
     return_start, rules, settings, silver_items, start_edits,
@@ -108,7 +108,9 @@ fn the_fullest_table_fits() {
             // moved, and silver rupees and Triforce pieces as items.
             let mut credits = key_tints::credits(true.into(), &KeyModes::fixed(keys), true);
             credits.extend(as_credits(map_copies::sets()));
-            credits.extend(as_credits(silver_items::sets(rupees)));
+            credits.extend(as_credits(silver_items::sets(&SilverModes::unrolled(
+                rupees,
+            ))));
             let pieces = Hunt::new(1, 1).unwrap();
             credits.extend(as_credits(hunt::piece::sets(Some(pieces))));
             for (packs, keyed) in &fullest {

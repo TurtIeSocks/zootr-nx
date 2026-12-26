@@ -5,8 +5,8 @@ use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
     At, BossKeys, Bridge, Choice, DungeonKeys, Enemies, FortressKeys, GanonsBossKey, Id, Kind,
-    OpenForest, Pick, Place, Setting, SettingDef, Settings, ShopSlots, Sizes, Skip, StartingAge,
-    Words, def, place, schema,
+    OpenForest, Pick, Place, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots, SilverMode,
+    SilverRupees, Sizes, Skip, StartingAge, Words, def, place, schema,
 };
 
 /// The settings the AP world exposes, by id. An option changes the
@@ -562,6 +562,12 @@ pub const SPLIT: &[(Pick, usize, &[&str])] = &[
         DungeonKeys::Mixed.pick(),
         crate::keys::DUNGEONS.len(),
         &[DungeonKeys::Singles.word(), DungeonKeys::Rings.word()],
+    ),
+    // Each puzzle's silver rupees come one at a time or as one pouch.
+    (
+        SilverRupees::Mixed.pick(),
+        SILVER_PUZZLES,
+        &[SilverMode::Shuffled.word(), SilverMode::Pouches.word()],
     ),
     // Each shop sells 1 to 8 checks.
     (

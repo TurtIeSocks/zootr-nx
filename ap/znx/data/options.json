@@ -1054,7 +1054,7 @@
   },
   {
     "default": "vanilla",
-    "description": "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
+    "description": "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. With any pick but Vanilla the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
     "id": "boss-keys",
     "kind": "choice",
     "label": "Boss Keys",
@@ -1125,7 +1125,7 @@
   },
   {
     "default": "vanilla",
-    "description": "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
+    "description": "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch. With Shuffled or Pouches, each puzzle rolls its own from the seed: its 5 rupees come one at a time, or in one pouch",
     "id": "silver-rupees",
     "kind": "choice",
     "label": "Silver Rupees",
@@ -1147,6 +1147,19 @@
         "id": "pouches",
         "label": "Pouches",
         "name": "pouches"
+      },
+      {
+        "forces": [],
+        "id": "mixed",
+        "label": "Shuffled or Pouches",
+        "name": "mixed",
+        "parts": {
+          "among": [
+            "shuffled",
+            "pouches"
+          ],
+          "count": 17
+        }
       }
     ]
   },

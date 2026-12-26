@@ -16,6 +16,7 @@ pub fn report(seed: u64) -> Report {
         start: Default::default(),
         entrances: vec![],
         key_rings: vec![],
+        silver_pouches: vec![],
         stones: vec![],
         return_to: vec![],
         spawns: Default::default(),

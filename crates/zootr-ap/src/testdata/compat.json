@@ -1584,7 +1584,8 @@
     "silver-rupees": [
       "vanilla",
       "shuffled",
-      "pouches"
+      "pouches",
+      "mixed"
     ],
     "skip-cutscenes": "toggle",
     "skip-epona-race": "toggle",

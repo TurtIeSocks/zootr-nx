@@ -209,7 +209,7 @@ mod tests {
     use super::*;
     use crate::known::item;
     use crate::progressive::Lines;
-    use crate::settings::{At, Bombchus, Setting, SilverRupees, Words};
+    use crate::settings::{At, Bombchus, Setting, SilverModes, SilverRupees, Words};
     use zootr_game::worded::Worded;
 
     #[test]
@@ -217,9 +217,9 @@ mod tests {
         needs_names!();
         let book = Book::built_in().unwrap();
         let word = "silver:ice-cavern-block-puzzle";
-        let at = |silver| {
+        let at = |rupees| {
             let ctx = Ctx {
-                silver,
+                silver: SilverModes::unrolled(rupees),
                 ..ctx(true, &[])
             };
             book.resolve(word, &ctx).unwrap()
@@ -266,9 +266,9 @@ mod tests {
         ]
         .concat();
         let book = Book::from_parts(&hand(), &placed(&files)).unwrap();
-        let at = |silver| {
+        let at = |rupees| {
             let ctx = Ctx {
-                silver,
+                silver: SilverModes::unrolled(rupees),
                 ..ctx(true, &[])
             };
             book.resolve(format!("silver:{slug}"), &ctx).unwrap()
