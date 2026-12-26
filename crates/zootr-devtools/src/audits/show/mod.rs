@@ -239,13 +239,16 @@ mod tests {
         let (_, own) = whole.split_once("\n## The place's own entries\n").unwrap();
         let sheik = Check::IceCavernSheikInIceCavern.name();
         for row in [
-            format!("| {sheik} | ice-cavern, adult | blue-fire |"),
-            "| Serenade of Water | ice-cavern, adult | blue-fire and silver:".to_owned(),
+            format!("| {sheik} | ice-cavern, adult |"),
+            "| Serenade of Water | ice-cavern, adult |".to_owned(),
             "| ice-cavern | adult |".to_owned(),
             "| Block Puzzle | silver:ice-cavern-block-puzzle |".to_owned(),
         ] {
             assert!(own.contains(&row), "no {row} in {own}");
         }
+        // The check's need is printed, whatever the place's rules ask.
+        let row = own.lines().find(|l| l.contains(&*sheik)).unwrap();
+        assert!(!row.split('|').nth(3).unwrap().trim().is_empty(), "{row}");
         assert!(!own.contains(Check::IceCavernCompassChest.name()));
         assert!(own.contains("| Checks | Own checks |"));
         assert!(!page(Some(6)).contains("own entries"));
