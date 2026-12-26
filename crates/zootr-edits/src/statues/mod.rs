@@ -11,16 +11,17 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
-use ounce_formats::{Byml, Fields};
+use ounce_formats::{Byml, Fields, murmur3};
 use ounce_romfs::Romfs;
 
 use crate::actors::component_path;
 use crate::checks::{self, hash_of, str_field};
-use crate::gamedata::{GameData, Op};
-use crate::known::{ActorName, FlagName, ItemName, actor, field};
-use crate::settings::NewGame;
+use crate::flags::played_flag;
+use crate::gamedata::{self, GameData, Op};
+use crate::known::{ActorName, FlagName, FlowName, ItemName, actor, field, item};
+use crate::settings::{NewGame, Setting};
 use crate::shows;
 use crate::world::{Presence, presence_of};
 use crate::{known, npcs};
@@ -34,15 +35,17 @@ pub mod serenade;
 mod tests;
 
 pub use look::write;
-use people::{MUTED, STANDING};
+use people::{MUTED, standing};
 
 /// A person's placement, their soul, and what's there without it.
+#[derive(Clone, Copy)]
 struct Standing {
     placement: Placement,
     soul: &'static ItemName,
     stand: Stand,
 }
 
+#[derive(Clone, Copy)]
 enum Stand {
     /// A statue, at whichever spot they'd be.
     Stone(&'static [Spot]),
@@ -51,9 +54,10 @@ enum Stand {
 }
 
 /// The anchors a schedule sends a person to.
-const ANCHORS: [&ActorName; 3] = [
+const ANCHORS: [&ActorName; 4] = [
     actor::ANCHOR_ACTION1,
     actor::ANCHOR_ACTION2,
+    actor::ANCHOR_ACTION5,
     actor::ANCHOR_SLEEP,
 ];
 
@@ -67,40 +71,66 @@ struct Spot {
 }
 
 impl Spot {
+    const fn at(anchor: &'static ActorName, while_all: &'static [&'static [Term]]) -> Self {
+        Self { anchor, while_all }
+    }
+
     const fn first(while_all: &'static [&'static [Term]]) -> Self {
-        Self {
-            anchor: actor::ANCHOR_ACTION1,
-            while_all,
-        }
+        Self::at(actor::ANCHOR_ACTION1, while_all)
     }
 
     const fn second(while_all: &'static [&'static [Term]]) -> Self {
-        Self {
-            anchor: actor::ANCHOR_ACTION2,
-            while_all,
-        }
+        Self::at(actor::ANCHOR_ACTION2, while_all)
     }
 
     const fn asleep(while_all: &'static [&'static [Term]]) -> Self {
-        Self {
-            anchor: actor::ANCHOR_SLEEP,
-            while_all,
-        }
+        Self::at(actor::ANCHOR_SLEEP, while_all)
     }
 }
 
 enum Term {
     On(&'static FlagName),
     Off(&'static FlagName),
+    /// This scene has played.
+    Played(&'static FlowName),
+    Unplayed(&'static FlowName),
+    /// Link has this many Gold Skulltula Tokens.
+    Tokens(i64),
+    Fewer(i64),
+    /// This setting is on, which the seed knows.
+    Set(Setting),
 }
 
 impl Term {
     fn program(&self, gd: &GameData) -> Result<Vec<Op>> {
-        Ok(match self {
-            Self::On(flag) => vec![Op::read(gd, flag)?],
-            Self::Off(flag) => shows::not(vec![Op::read(gd, flag)?]),
-        })
+        let read = |flag: &str| Ok::<_, anyhow::Error>(vec![Op::read(gd, flag)?]);
+        match self {
+            Self::On(flag) => read(flag),
+            Self::Off(flag) => Ok(shows::not(read(flag)?)),
+            Self::Played(scene) => read(&played_flag(scene)),
+            Self::Unplayed(scene) => Ok(shows::not(read(&played_flag(scene))?)),
+            Self::Tokens(n) => Ok(vec![tokens(*n)]),
+            Self::Fewer(n) => Ok(shows::not(vec![tokens(*n)])),
+            Self::Set(setting) => bail!("{setting:?} is no flag"),
+        }
     }
+}
+
+/// Whether Link has `n` Gold Skulltula Tokens or more.
+fn tokens(n: i64) -> Op {
+    Op::IntAbove(murmur3(gamedata::stock_flag(item::TOKEN_GOLD)), n - 1)
+}
+
+/// What one of `terms` holding in `new_game` reads, or `None` when a setting
+/// has one hold for good.
+fn one_of(terms: &[Term], gd: &GameData, new_game: &NewGame) -> Result<Option<Vec<Op>>> {
+    let (set, flags): (Vec<_>, Vec<_>) = (terms.iter()).partition(|t| matches!(t, Term::Set(_)));
+    let on = |t: &&Term| matches!(t, Term::Set(s) if new_game.on.has(*s));
+    if set.iter().any(on) {
+        return Ok(None);
+    }
+    let read: Result<Vec<_>> = flags.iter().map(|t| t.program(gd)).collect();
+    Ok(Some(shows::any(read?.into_iter())))
 }
 
 /// Whether `new_game` shuffles `soul`.
@@ -142,7 +172,7 @@ impl Person {
 
 /// The people `new_game` puts away, as the game places them.
 pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
-    let mut wanted: HashMap<u64, &'static Standing> = (STANDING.iter())
+    let mut wanted: HashMap<u64, &'static Standing> = standing()
         .filter(|s| waits(new_game, s.soul))
         .map(|s| (s.placement.hash(), s))
         .collect();
@@ -185,7 +215,7 @@ fn person(standing: &'static Standing, placed: &Byml, map: &[Byml]) -> Result<Pe
             let at = match linked(spot.anchor) {
                 Some(at) => at,
                 None if !ANCHORS.into_iter().any(|a| linked(a).is_some()) => placed,
-                None => anyhow::bail!("{actor} links no {}", spot.anchor),
+                None => bail!("{actor} links no {}", spot.anchor),
             };
             let place = at.look(checks::TRANSLATE).context("a spot with no place")?;
             Ok((place.clone(), at.look(checks::ROTATE).cloned()))
@@ -201,7 +231,11 @@ fn person(standing: &'static Standing, placed: &Byml, map: &[Byml]) -> Result<Pe
 
 /// The BoolExps `people` and their statues stand on: a person's own gate
 /// and the soul, and their own gate, the statue's terms and no soul.
-pub fn exps(people: &[Person], gd: &GameData) -> Result<Vec<(String, Vec<Op>)>> {
+pub fn exps(
+    people: &[Person],
+    gd: &GameData,
+    new_game: &NewGame,
+) -> Result<Vec<(String, Vec<Op>)>> {
     let mut out = Vec::new();
     for p in people {
         let found = shows::owned(p.standing.soul.get());
@@ -212,9 +246,9 @@ pub fn exps(people: &[Person], gd: &GameData) -> Result<Vec<(String, Vec<Op>)>> 
         for (n, spot) in spots.iter().enumerate() {
             let mut program = shows::not(found.clone());
             for any in spot.while_all {
-                let terms = any.iter().map(|t| t.program(gd));
-                let terms = terms.collect::<Result<Vec<_>>>()?;
-                program = shows::and(program, shows::any(terms.into_iter()));
+                if let Some(any) = one_of(any, gd, new_game)? {
+                    program = shows::and(program, any);
+                }
             }
             let program = shows::within(p.own.as_ref(), program, gd)?;
             out.push((p.stone_gate(n), program));
@@ -237,7 +271,13 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
             let mut statue = placed.clone();
             checks::rehash(&mut statue, known::hash(&p.stone_gate(n)))?;
             let map = statue.as_mut_map()?;
-            for key in ["Links", "Name", checks::DYNAMIC, field::MOVE_RADIUS.get()] {
+            for key in [
+                "Links",
+                "Name",
+                "Rails",
+                checks::DYNAMIC,
+                field::MOVE_RADIUS.get(),
+            ] {
                 map.remove(key);
             }
             map.insert(checks::TRANSLATE.into(), at.clone());

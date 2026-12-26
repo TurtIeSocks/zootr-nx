@@ -21,7 +21,7 @@ pub(super) fn shown(romfs: &Romfs, n: usize) -> Result<Shown> {
 /// Soul `n`'s mini boss, made from the dump as [`write()`] writes it.
 pub(super) fn mini(romfs: &Romfs, n: usize) -> Result<Small> {
     let shown = shown(romfs, n)?;
-    small(romfs, &shown, named(n, shown.project.len()), None)
+    small(romfs, &shown, named(n, shown.project.len()), None, None)
 }
 
 /// Soul `n`'s mini boss's name, as long as its boss's model's.

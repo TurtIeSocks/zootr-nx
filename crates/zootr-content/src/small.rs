@@ -50,15 +50,18 @@ impl Small {
 }
 
 /// What `shown` shows, small, as `name`, which is as long as its model's:
-/// all of it, or its head alone, less what hangs on the bones `loose`.
+/// all of it, or its head alone, less what hangs on the bones `loose`. Its
+/// root is turned by `turn`, in radians.
 pub(crate) fn small(
     romfs: &Romfs,
     shown: &Shown,
     name: String,
     loose: Option<&[&Name]>,
+    turn: Option<[f32; 4]>,
 ) -> Result<Small> {
+    // A name of its own goes over the project's, which the model has too.
     ensure!(
-        shown.project == shown.fmdb,
+        name == shown.project || shown.project == shown.fmdb,
         "{}: a model in another project",
         shown.fmdb
     );
@@ -73,6 +76,10 @@ pub(crate) fn small(
     for v in shown.variations.iter().filter(|v| v.kind == Anim::Pose) {
         let posed = bases(&read(&v.archive())?, &v.anim)?;
         moved.extend(posed.with_context(|| format!("no {} in {}", v.anim, v.archive()))?);
+    }
+    if let Some(turn) = turn {
+        let root = moved.entry(field::SKL_ROOT.get().to_owned()).or_default();
+        root.rotate = Some(turn);
     }
     let parts = skel.posed_parts(|bone| moved.get(bone).copied());
     let hidden = shown.hidden(&read)?;

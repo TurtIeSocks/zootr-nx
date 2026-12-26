@@ -177,7 +177,7 @@ impl<'a> Parts<'a> {
         exps.extend(ammo::exps(Lines::of(self.new_game)));
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
         exps.extend(cows::exps(&self.reads.cows, gd)?);
-        exps.extend(crate::statues::exps(&self.reads.people, gd)?);
+        exps.extend(crate::statues::exps(&self.reads.people, gd, self.new_game)?);
         exps.extend(crate::statues::mute::exps(self.romfs, gd, self.new_game)?);
         exps.extend(crate::statues::scenes::exps(self.new_game, gd)?);
         exps.extend(crate::statues::serenade::exps(self.new_game, gd)?);

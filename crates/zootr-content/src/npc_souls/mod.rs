@@ -27,6 +27,7 @@ mod ghost;
 fn color(since: NpcSouls) -> Color {
     match since {
         NpcSouls::Off | NpcSouls::Story => [177, 61, 205],
+        NpcSouls::Quests => [43, 194, 202],
     }
 }
 
@@ -171,10 +172,12 @@ mod tests {
         let saria = *npcs::NPCS[0].actor;
         let placed = (OURS.in_seed)(&off, &[saria, ItemName::of("Item_Fake")]);
         assert_eq!(placed, [saria]);
-        let story = game(NpcSouls::Story);
-        assert_eq!((OURS.in_seed)(&story, &[saria]).len(), 13);
-        assert_eq!(pooled(&story).count(), 13);
-        assert_eq!(unshuffled(&story).count(), npcs::COUNT - 13);
+        for (pick, souls) in [(NpcSouls::Story, 13), (NpcSouls::Quests, 32)] {
+            let new_game = game(pick);
+            assert_eq!((OURS.in_seed)(&new_game, &[saria]).len(), souls);
+            assert_eq!(pooled(&new_game).count(), souls);
+            assert_eq!(unshuffled(&new_game).count(), npcs::COUNT - souls);
+        }
     }
 
     #[test]

@@ -5,8 +5,9 @@ use oot_api::Placement;
 
 use super::{Spot, Stand, Standing, Term};
 use crate::known::ours::name;
-use crate::known::{ActorName, ItemName, actor, flag};
-use Term::{Off, On};
+use crate::known::{ActorName, ItemName, actor, flag, flow};
+use crate::settings::Setting;
+use Term::{Fewer, Off, On, Played, Set, Tokens, Unplayed};
 
 const fn at(placement: Placement, soul: &'static ItemName, stand: Stand) -> Standing {
     Standing {
@@ -29,7 +30,7 @@ const ASLEEP: Stand = Stand::Stone(&[Spot::asleep(&[])]);
 ///
 /// A statue keeps the person's own gate, but knows nothing of what their
 /// map's logic makes them on: each says that here.
-pub(super) const STANDING: [Standing; 32] = [
+const STANDING: [Standing; 65] = [
     at(
         Placement::KFSariaChild,
         name::SOUL_SARIA,
@@ -134,7 +135,242 @@ pub(super) const STANDING: [Standing; 32] = [
         name::SOUL_SHEIK,
         Stand::Stone(&[Spot::first(&[&[Off(flag::MARKET_ADULT_GET_LIGHT_PRELUDE)]])]),
     ),
+    at(
+        Placement::MarketMaskSalesman,
+        name::SOUL_MASK_SALESMAN,
+        STONE,
+    ),
+    at(
+        Placement::MarketPoeCollector,
+        name::SOUL_POE_COLLECTOR,
+        STONE,
+    ),
+    at(Placement::KakGrogChild, name::SOUL_GROG, SECOND),
+    // Adult Grog's turn at the stump starts with his step. Fado's own gate
+    // says hers, and neither turn ends without them.
+    at(
+        Placement::LWGrogAdult,
+        name::SOUL_GROG,
+        Stand::Stone(&[Spot::first(&[&[
+            Set(Setting::TradeChain),
+            On(flag::SUB_EVENT_GET_SWORD_BIG_GORON_IS_AFTER_STEP02_EXP),
+        ]])]),
+    ),
+    at(Placement::KFFadoChild, name::SOUL_FADO, STONE),
+    at(Placement::LWFadoAdult, name::SOUL_FADO, STONE),
+    at(
+        Placement::KakCarpenterBossChild,
+        name::SOUL_CARPENTER_BOSS,
+        Stand::Stone(&[Spot::at(actor::ANCHOR_ACTION5, &[])]),
+    ),
+    // By the broken bridge, then back at his tent.
+    at(
+        Placement::GVCarpenterBossAdult,
+        name::SOUL_CARPENTER_BOSS,
+        Stand::Stone(&[
+            Spot::first(&[&[Unplayed(flow::MEET_FOUR_CARPENTER_CLEAR_EVENT)]]),
+            Spot::second(&[&[Played(flow::MEET_FOUR_CARPENTER_CLEAR_EVENT)]]),
+        ]),
+    ),
+    at(Placement::DMTBiggoronHimself, name::SOUL_BIGGORON, STONE),
+    at(
+        Placement::LHLabScientistChild,
+        name::SOUL_LAKE_SCIENTIST,
+        STONE,
+    ),
+    at(
+        Placement::LHLabScientistAdult,
+        name::SOUL_LAKE_SCIENTIST,
+        STONE,
+    ),
+    at(
+        Placement::GCRollingGoronChild,
+        name::SOUL_ROLLING_GORON,
+        STONE,
+    ),
+    // Each leaves for good only once he's given his gift.
+    at(Placement::LWSkullKidOnStump, name::SOUL_SKULL_KIDS, STONE),
+    at(
+        Placement::LWMemoryGameSkullKid1,
+        name::SOUL_SKULL_KIDS,
+        STONE,
+    ),
+    at(
+        Placement::LWMemoryGameSkullKid2,
+        name::SOUL_SKULL_KIDS,
+        STONE,
+    ),
+    at(
+        Placement::KakManOnRoofChild,
+        name::SOUL_MAN_ON_THE_ROOF,
+        STONE,
+    ),
+    at(
+        Placement::KakManOnRoofAdult,
+        name::SOUL_MAN_ON_THE_ROOF,
+        STONE,
+    ),
+    at(
+        Placement::KakManOnRoofBurned,
+        name::SOUL_MAN_ON_THE_ROOF,
+        STONE,
+    ),
+    at(Placement::MarketDogLady, name::SOUL_DOG_LADY, STONE),
+    at(Placement::KakDogLadyAdult, name::SOUL_DOG_LADY, STONE),
+    at(Placement::KakDogLadyBurned, name::SOUL_DOG_LADY, STONE),
+    at(Placement::LLRIngoChild, name::SOUL_INGO, STONE),
+    at(Placement::LLRIngoLate, name::SOUL_INGO, STONE),
+    // He's gone from the pen once Epona is won and Talon is home.
+    at(
+        Placement::LLRIngoInCharge,
+        name::SOUL_INGO,
+        Stand::Stone(&[Spot::first(&[&[
+            Off(flag::GET_EPONA_IS_COMPLETED_EXP),
+            Off(flag::KAKARIKO_VILLAGE_LEAVE_KAKARIKO_NPC_HYLIA_TALON_ADULT),
+        ]])]),
+    ),
+    // At the first stop of his run.
+    at(Placement::HFRunningMan, name::SOUL_RUNNING_MAN, STONE),
+    at(Placement::GVRunningMan, name::SOUL_RUNNING_MAN, STONE),
+    at(
+        Placement::KFRunningManChildMap,
+        name::SOUL_RUNNING_MAN,
+        STONE,
+    ),
+    at(
+        Placement::KFRunningManAdultMap,
+        name::SOUL_RUNNING_MAN,
+        STONE,
+    ),
+    at(Placement::GCLinkTheGoron, name::SOUL_LINK_THE_GORON, STONE),
+    // The other four come up only to sing with him.
+    at(Placement::ZRFrogs, name::SOUL_FROGS, STONE),
+    at(Placement::LHPierre, name::SOUL_PIERRE, STONE),
+    at(Placement::LHBonooruChild, name::SOUL_BONOORU, STONE),
+    at(Placement::LHBonooruAdult, name::SOUL_BONOORU, STONE),
 ];
+
+/// The cursed Skulltula family, each with who they are once cured: the
+/// placement on each map of the village, and when they're there.
+const FAMILY: [([Placement; 3], Stand); 12] = [
+    (
+        [
+            Placement::KakSkullDadChild,
+            Placement::KakSkullDadAdult,
+            Placement::KakSkullDadBurned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Off(
+            flag::GATHERING_TOKEN_GOLD_FATHER_BACKTO_HUMAN,
+        )]])]),
+    ),
+    (
+        [
+            Placement::KakCuredDadChild,
+            Placement::KakCuredDadAdult,
+            Placement::KakCuredDadBurned,
+        ],
+        Stand::Stone(&[Spot::first(&[
+            &[Tokens(100)],
+            &[On(flag::GATHERING_TOKEN_GOLD_FATHER_BACKTO_HUMAN)],
+        ])]),
+    ),
+    (
+        [
+            Placement::KakSkullChild1Child,
+            Placement::KakSkullChild1Adult,
+            Placement::KakSkullChild1Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Fewer(50)]])]),
+    ),
+    (
+        [
+            Placement::KakCuredChild1Child,
+            Placement::KakCuredChild1Adult,
+            Placement::KakCuredChild1Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Tokens(50)]])]),
+    ),
+    (
+        [
+            Placement::KakSkullChild2Child,
+            Placement::KakSkullChild2Adult,
+            Placement::KakSkullChild2Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Fewer(40)]])]),
+    ),
+    (
+        [
+            Placement::KakCuredChild2Child,
+            Placement::KakCuredChild2Adult,
+            Placement::KakCuredChild2Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Tokens(40)]])]),
+    ),
+    (
+        [
+            Placement::KakSkullChild3Child,
+            Placement::KakSkullChild3Adult,
+            Placement::KakSkullChild3Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Fewer(30)]])]),
+    ),
+    (
+        [
+            Placement::KakCuredChild3Child,
+            Placement::KakCuredChild3Adult,
+            Placement::KakCuredChild3Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Tokens(30)]])]),
+    ),
+    (
+        [
+            Placement::KakSkullChild4Child,
+            Placement::KakSkullChild4Adult,
+            Placement::KakSkullChild4Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Fewer(20)]])]),
+    ),
+    (
+        [
+            Placement::KakCuredChild4Child,
+            Placement::KakCuredChild4Adult,
+            Placement::KakCuredChild4Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Tokens(20)]])]),
+    ),
+    (
+        [
+            Placement::KakSkullChild5Child,
+            Placement::KakSkullChild5Adult,
+            Placement::KakSkullChild5Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Fewer(10)]])]),
+    ),
+    (
+        [
+            Placement::KakCuredChild5Child,
+            Placement::KakCuredChild5Adult,
+            Placement::KakCuredChild5Burned,
+        ],
+        Stand::Stone(&[Spot::first(&[&[Tokens(10)]])]),
+    ),
+];
+
+const SKULLTULA_FAMILY: [Standing; FAMILY.len() * 3] = {
+    let none = at(FAMILY[0].0[0], name::SOUL_SKULLTULA_FAMILY, Stand::Away);
+    let mut all = [none; FAMILY.len() * 3];
+    let mut n = 0;
+    while n < all.len() {
+        let (placements, stand) = FAMILY[n / 3];
+        all[n] = at(placements[n % 3], name::SOUL_SKULLTULA_FAMILY, stand);
+        n += 1;
+    }
+    all
+};
+
+pub(super) fn standing() -> impl Iterator<Item = &'static Standing> {
+    STANDING.iter().chain(&SKULLTULA_FAMILY)
+}
 
 /// Asleep in Kakariko until he's woken.
 const KAK_TALON: Stand = Stand::Stone(&[Spot::asleep(&[&[Off(
@@ -142,9 +378,12 @@ const KAK_TALON: Stand = Stand::Stone(&[Spot::asleep(&[&[Off(
 )]])]);
 
 /// The people who are there without it, and only say so.
-pub(super) const MUTED: [(&ActorName, &ItemName); 2] = [
+pub(super) const MUTED: [(&ActorName, &ItemName); 4] = [
     // Malon leads him home.
     (actor::NPC_HYLIA_TALON_CHILD_SECOND_TIME, name::SOUL_TALON),
     // Ingo's races move her about.
     (actor::NPC_HYLIA_MALON_ADULT, name::SOUL_MALON),
+    // Others in Kakariko talk to her in their own lines.
+    (actor::NPC_HYLIA_049_CHILD, name::SOUL_ANJU),
+    (actor::NPC_HYLIA_049_ADULT, name::SOUL_ANJU),
 ];
