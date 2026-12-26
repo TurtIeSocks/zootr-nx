@@ -199,6 +199,7 @@ impl World {
         let undealt = b.locations(undealt, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
+        sources.extend(b.tokens(tools)?);
         let moved = (vias.iter())
             .filter(|v| v.target != v.door)
             .filter_map(|v| Some((edges[v.edge].from?, edges[v.edge].to)))

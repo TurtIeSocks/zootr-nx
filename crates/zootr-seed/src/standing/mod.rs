@@ -13,7 +13,7 @@ use crate::gamedata::{got_key, has_got_flag, held_key};
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::kept_as;
-use crate::known::ItemName;
+use crate::known::{ItemName, item};
 use crate::logic::{Fewest, Gives, Source, World, regions};
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
@@ -255,9 +255,11 @@ impl Standing {
         // event does: Link holds it once the save says so, not once he
         // can walk up to it.
         let unheld = self.unheld(&have);
-        let held_back = |s: &Source| {
-            undone.contains(&s.item) || (s.gives == Gives::Item && unheld.contains(&s.item))
-        };
+        // A Gold Skulltula's token waits however many Link holds: the save
+        // counts them, and one within reach may be one already killed.
+        let waits = |item: &str| unheld.contains(item) || item == item::TOKEN_GOLD.get();
+        let held_back =
+            |s: &Source| undone.contains(&s.item) || (s.gives == Gives::Item && waits(&s.item));
         let keep = |s: &Source| !held_back(s);
         for e in self.events.iter().filter(|e| !undone.contains(&e.item)) {
             e.give(&mut have);
@@ -375,7 +377,6 @@ impl Standing {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::item;
     use crate::logic::{Graph, Location};
     use crate::rules::{Book, Ctx, Need};
     use crate::vocab::{self, Beat};
@@ -574,6 +575,25 @@ mod tests {
         let learned = key(&s, storm);
         saved(&mut s, &[learned]);
         assert_eq!(s.status(1, false), CheckStatus::InLogic);
+    }
+
+    /// A Gold Skulltula's token is Link's as the save counts it, however
+    /// many he holds: one within reach may be one he has killed already.
+    #[test]
+    fn a_token_counts_as_the_save_has_it() {
+        let token = item::TOKEN_GOLD;
+        let dropped = source(HILL, token.get(), Gives::Item, Need::Always);
+        let two = Need::Items {
+            actors: vec![token.to_string()],
+            count: 2,
+        };
+        let Some(mut s) = standing(Need::Always, vec![at(1, HILL, two)], vec![dropped]) else {
+            return;
+        };
+        let held = key(&s, token);
+        saved(&mut s, &[held]);
+        assert_eq!(s.have.items.get(token.get()), Some(&1));
+        assert_ne!(s.status(1, false), CheckStatus::InLogic);
     }
 
     /// Darunia hands over the Goron Bracelet under one name and the save
