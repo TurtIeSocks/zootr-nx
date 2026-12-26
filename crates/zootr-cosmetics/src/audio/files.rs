@@ -56,6 +56,9 @@ pub const LOUDNESS: [(Pool, Loudness); 4] = [
 /// plays it, and as a teacher plays it first.
 pub const OCARINA: &str = "Ocarina";
 
+/// The ocarina's bank: each song's AMTA, whose markers light its notes.
+pub const OCARINA_BANK: &str = "Sound/Resource/Ocarina.bars.zs";
+
 /// The SLink2 users whose voice calls are adult and child Link's.
 const PLAYER_ADULT: &str = "Player_Adult";
 const PLAYER_CHILD: &str = "Player_Child";

@@ -14,6 +14,7 @@ mod files;
 #[cfg(any(test, feature = "fixture"))]
 pub mod heard;
 pub mod listen;
+mod notes;
 mod pick;
 mod voice;
 mod write;

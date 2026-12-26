@@ -104,6 +104,33 @@ pub fn bwav<'a>(bank: &'a [u8], name: &str) -> Result<Option<&'a [u8]>> {
     }
 }
 
+/// `name`'s [`crate::amta`].
+pub fn amta<'a>(bank: &'a [u8], name: &str) -> Result<&'a [u8]> {
+    let bank = Bank::new(bank)?;
+    let hash = crc32(name.as_bytes());
+    let file = (bank.files.iter()).find(|f| f.hash == hash);
+    bank.amta(file.with_context(|| format!("the bank has no {name}"))?)
+}
+
+/// The bank with `new` AMTAs, each by its file's name, their audio as it was.
+pub fn with_amtas(bank: &[u8], new: &HashMap<&str, Vec<u8>>) -> Result<Vec<u8>> {
+    let parsed = Bank::new(bank)?;
+    let mut new: HashMap<u32, &Vec<u8>> = (new.iter())
+        .map(|(name, amta)| (crc32(name.as_bytes()), amta))
+        .collect();
+    let files = (parsed.files.iter())
+        .map(|file| {
+            let mut kept = parsed.kept(file)?;
+            if let Some(amta) = new.remove(&file.hash) {
+                kept.amta = amta.clone();
+            }
+            Ok(kept)
+        })
+        .collect::<Result<_>>()?;
+    ensure!(new.is_empty(), "an AMTA for a file the bank lacks");
+    lay(&parsed, files)
+}
+
 /// Every file's name, from its AMTA, in the bank's order.
 pub fn names(bank: &[u8]) -> Result<Vec<String>> {
     let bank = Bank::new(bank)?;
