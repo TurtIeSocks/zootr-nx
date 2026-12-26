@@ -1489,6 +1489,13 @@
   },
   {
     "default": false,
+    "description": "The pots, crates and grass in the Dream World's rematch rooms are checks too, each kind while its own setting is on. Logic asks for a bed once Zelda is met and Sheik has taught the Prelude, and for the enemy beaten once outside. The rooms of the Wolfos, Lizalfos and Gerudo Thief rematches drop items, which they never do otherwise. The 12 pots before Ganondorf come only after the seed ends, and one of the Gerudo Thief's stands in a locked cell, so those 13 hold nothing the seed needs",
+    "id": "dream-breakables",
+    "kind": "toggle",
+    "label": "Dream World Breakables"
+  },
+  {
+    "default": false,
     "description": "Each fern and leafy plant Link can cut is a check, like those all over Kokiri Forest. A Deku Stick doesn't cut one",
     "id": "bushes",
     "kind": "toggle",

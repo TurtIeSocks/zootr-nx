@@ -2014,6 +2014,19 @@
           }
         },
         {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "grass"
+              },
+              {
+                "setting": "dream-breakables"
+              }
+            ]
+          }
+        },
+        {
           "count": 5,
           "when": {
             "setting": "pots"
@@ -2746,6 +2759,19 @@
           "count": 7,
           "when": {
             "setting": "pots"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "dream-breakables"
+              }
+            ]
           }
         }
       ],
@@ -5075,6 +5101,19 @@
           }
         },
         {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "grass"
+              },
+              {
+                "setting": "dream-breakables"
+              }
+            ]
+          }
+        },
+        {
           "count": 8,
           "when": {
             "setting": "rocks"
@@ -5114,6 +5153,19 @@
               },
               {
                 "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "dream-breakables"
               }
             ]
           }
@@ -5226,6 +5278,22 @@
               }
             ]
           }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=freed"
+              },
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "dream-breakables"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -5272,6 +5340,19 @@
           }
         },
         {
+          "count": 5,
+          "when": {
+            "all": [
+              {
+                "setting": "grass"
+              },
+              {
+                "setting": "dream-breakables"
+              }
+            ]
+          }
+        },
+        {
           "count": 119,
           "when": {
             "setting": "rocks"
@@ -5310,6 +5391,19 @@
           }
         },
         {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "dream-breakables"
+              }
+            ]
+          }
+        },
+        {
           "count": 287,
           "when": {
             "setting": "pots"
@@ -5324,6 +5418,51 @@
               },
               {
                 "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
+          "count": 17,
+          "when": {
+            "all": [
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "dream-breakables"
+              }
+            ]
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=freed"
+              },
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "dream-breakables"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=freed"
+              },
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "dream-breakables"
               }
             ]
           }
@@ -6790,6 +6929,19 @@
               },
               {
                 "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "pots"
+              },
+              {
+                "setting": "dream-breakables"
               }
             ]
           }
