@@ -147,6 +147,8 @@ fn an_items_own_toggle_is_all_of_its_places() {
     for item in tricks::ITEMS {
         let own = world(&mut std::iter::once(item.everywhere));
         let places = world(&mut item.places().map(TrickAt::setting));
+        let sizes = |w: &World| [w.locations.len(), w.edges.len(), w.sources.len()];
+        assert_eq!(sizes(&own), sizes(&places), "{}", item.word);
         for (a, b) in own.locations.iter().zip(&places.locations) {
             assert_eq!(settled(&a.need), settled(&b.need), "check {}", a.hash);
         }
