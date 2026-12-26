@@ -11,6 +11,9 @@ pub struct CheckEntry {
     /// Its rule wherever it's got, one of [`Self::parts`]' where they
     /// differ.
     pub needs: Expr,
+    /// `needs` as its file spells it, before its words are the game's
+    /// names. Of a room's check, its first copy's.
+    pub written: String,
     /// Each part's own rule, where the live parts it's taken from don't
     /// share one.
     pub parts: Vec<PartRule>,
