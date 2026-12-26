@@ -14,7 +14,7 @@ use ounce_formats::{Byml, BymlDoc, xlink};
 use ounce_romfs::ModBuilder;
 
 use super::custom::{self, Song};
-use super::{Audio, CHAOS, HELD, TABLE, Track, Via, cue, track, voice};
+use super::{Audio, CHAOS, HELD, TABLE, Track, Via, cue, notes, track, voice};
 use crate::known::{BANKS, SOUNDS};
 
 /// Play each slot's new song, a custom one from `songs`. Writes nothing
@@ -63,6 +63,7 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, songs: &[Song], seed: u64)
     // Music first: its call copies move every user after theirs, so the
     // places the other swaps write are read only once the file is final.
     pairs.sort_by_key(|(slot, _)| slot.via != Via::Table);
+    notes::write(builder, &pairs)?;
     let (mut repoints, mut loads, mut table) = (vec![], vec![], !customs.is_empty());
     for (slot, donor) in pairs {
         let song = (donor.song).with_context(|| format!("{} gives no song", donor.id))?;

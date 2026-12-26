@@ -20,6 +20,7 @@
 //! It works on bytes and never opens a file: `ounce-romfs` does that.
 
 pub mod ainb;
+pub mod amta;
 pub mod asb;
 pub mod bars;
 mod bfres;
