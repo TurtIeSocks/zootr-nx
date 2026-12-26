@@ -213,21 +213,21 @@ evidence = [
 ]
 
 # Up the riverside vines to the raised land (the open and fairy grottos),
-# with no bean. The water at their foot is asked as a pool until the
-# adult's depth there is known.
+# with no bean. The adult wades the water at their foot, where a child
+# swims.
 [[link]]
 from = "d"
 to = "f"
-needs = "climb and swim"
+needs = "climb"
 via = "climb"
-why = "the adult crosses the water to the foot of the riverside vines and climbs to the raised land"
+why = "the adult wades to the foot of the riverside vines and climbs to the raised land"
 guess = true
 evidence = [
     "the maintainer, 2026-12-25 (#1758): an adult reaches the raised land with the open grotto without the bean",
     "guide (raw/ootguide/markers.md:35): adult: climb the riverside vines onto the grotto plateau",
     "guide (raw/game8/zora-s-river.md:36): adult: up the raised area by climbing the ladder from the back side, or by the bean",
     "game data: Land Ivy Climbable A 01 stands in the adult's map at 5.0, 105.5, -5.5",
-    "playtest (2026-12-19), a child's: the water between the bank and the vines' foot was swimming water; the adult's depth there is unplayed",
+    "the maintainer, 2026-12-26 (#1758): the child swims the water at the vines' foot, the adult wades it",
 ]
 
 # Hover Boots off the raised land by its Gossip Stone to the pillar's heart
@@ -247,16 +247,16 @@ evidence = [
 ]
 
 # The bean ride into the raised land asks a jump, so until the climb above
-# every adult here had one. The gap keeps asking it until it is played
-# without.
+# every adult here had one. The gap takes a jump or the Hover Boots.
 [[link]]
 from = "f"
 to = "y"
-needs = "jump"
+needs = "jump or hover-boots"
 via = "fall"
-why = "the open grotto's cliff stands across a gap from the raised land; on terrain floor no live run has walked"
+why = "the open grotto's cliff stands across a gap from the raised land, which a jump or the Hover Boots cross"
 guess = true
 evidence = [
+    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
     "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
 ]
 

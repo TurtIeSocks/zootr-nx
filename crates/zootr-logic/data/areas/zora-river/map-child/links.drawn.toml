@@ -295,13 +295,19 @@ evidence = [
     "Archipelago: ZR Near Domain Freestanding PoH asks is_child; Ship the same",
 ]
 
+# The same gap as the adult's, from the raised land to the open grotto's
+# cliff.
 [[link]]
 from = "f"
 to = "w"
-needs = "always"
+needs = "jump or hover-boots"
 via = "fall"
-why = "fall; on terrain floor no live run has walked"
+why = "the open grotto's cliff stands across a gap from the raised land, which a jump or the Hover Boots cross"
 guess = true
+evidence = [
+    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
+    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
+]
 
 # A Cucco from the open grotto, glided from the raised land down to the
 # pillar's heart piece by the Gossip Stone.

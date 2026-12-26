@@ -504,23 +504,22 @@ fn zora_rivers_gifts_wait_past_the_boulders_at_its_mouth() {
 
 /// An adult climbs the riverside vines to Zora's River's raised land, so
 /// its open grotto takes no bean (#1758), and the Hover Boots carry him
-/// from there to the pillar's heart piece (#1753).
+/// from there to the pillar's heart piece (#1753). He wades to the vines,
+/// and the gap to the grotto takes a jump or the Hover Boots.
 #[test]
 fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
     if no_names() {
         return;
     }
-    // The pillar's heart piece is a check only with freestanding ones on.
-    let world = world(&[At::On(Setting::Freestanding)]);
     let river = map::ZORA_RIVER_ADULT.get();
-    let in_river = |i: usize| {
-        let (node, era) = &world.places[i];
-        map_of(node) == river && *era == Era::Adult
-    };
-    let mouth = (world.places.iter())
-        .position(|p| p.0 == river && p.1 == Era::Adult)
-        .unwrap();
-    let got = |more: &[&ItemName]| {
+    let got = |world: &World, more: &[&ItemName]| {
+        let in_river = |i: usize| {
+            let (node, era) = &world.places[i];
+            map_of(node) == river && *era == Era::Adult
+        };
+        let mouth = (world.places.iter())
+            .position(|p| p.0 == river && p.1 == Era::Adult)
+            .unwrap();
         let mut have = held::start(&Default::default());
         more.iter().for_each(|i| have.add(i.get()));
         let play = world.play_in(&[mouth], &in_river, &|_| true, &have, &HashMap::new());
@@ -530,8 +529,20 @@ fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
         ]
         .map(|c| play.reached.contains(&c.hash()))
     };
-    assert_eq!(got(&[]), [true, false]);
-    assert_eq!(got(&[item::HOVER_BOOT]), [true, true]);
+    // The pillar's heart piece is a check only with freestanding ones on.
+    let plain = world(&[At::On(Setting::Freestanding)]);
+    assert_eq!(got(&plain, &[]), [true, false]);
+    assert_eq!(got(&plain, &[item::HOVER_BOOT]), [true, true]);
+    // With swimming and jumping shuffled he still wades to the vines, and
+    // the gap asks one of its two tools.
+    let shuffled = world(&[
+        At::On(Setting::Freestanding),
+        At::On(Setting::ShuffleJump),
+        At::On(Setting::ShuffleSwim),
+    ]);
+    assert_eq!(got(&shuffled, &[]), [false, false]);
+    assert_eq!(got(&shuffled, &[&ROCS_FEATHER]), [true, false]);
+    assert_eq!(got(&shuffled, &[item::HOVER_BOOT]), [true, true]);
 }
 
 /// The Wasteland's two unlit torches take an arrow shot through the lit
