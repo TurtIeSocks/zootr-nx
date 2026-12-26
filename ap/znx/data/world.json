@@ -53508,7 +53508,12 @@
       "at": [
         {
           "place": "hyrule-field-adult",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Talon goes home"
+            ]
+          }
         }
       ],
       "forbid": [],
@@ -70148,6 +70153,20 @@
     {
       "at": [
         {
+          "place": "kakariko-village-adult",
+          "rule": {
+            "ref": 254
+          }
+        }
+      ],
+      "name": "Pocket Egg",
+      "when": {
+        "setting": "trade-chain=off"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-adult",
           "rule": {
             "ref": 339
@@ -72341,6 +72360,41 @@
       "when": {
         "setting": "songs=off"
       }
+    },
+    {
+      "at": [
+        {
+          "place": "kakariko-village-room-01ao-adult",
+          "rule": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "count": 1,
+                    "items": [
+                      "Pocket Egg"
+                    ]
+                  },
+                  {
+                    "any": [
+                      {
+                        "ref": 940
+                      },
+                      {
+                        "setting": "skip-epona-race"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "ref": 44
+              }
+            ]
+          }
+        }
+      ],
+      "name": "Talon goes home"
     },
     {
       "at": [

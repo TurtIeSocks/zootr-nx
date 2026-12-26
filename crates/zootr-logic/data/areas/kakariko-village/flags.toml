@@ -40,6 +40,15 @@ region = "inside-skulltula-house"
 item = "item:giants-wallet"
 needs = "item:gold-skulltula-token*30"
 
+# Anju's Pocket Egg, for the asking. With Trade Chain on it's a check, and
+# the check stands for this.
+[[source]]
+name = "Pocket Egg"
+place = "kakariko-village-adult"
+era = "adult"
+item = "item:pocket-egg"
+needs = "always"
+
 # Adult Talon goes home to his ranch: the Pocket Cucco wakes him, and he
 # leaves when Link talks to him with Epona won. Skip Epona's Race starts with
 # her won, with no song to call her.

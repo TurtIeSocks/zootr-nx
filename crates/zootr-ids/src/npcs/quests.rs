@@ -143,6 +143,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
             check(Check::KakAnjuAsChild),
             item(Item::Bottle),
             check(Check::KakAnjuAsAdult),
+            item(Item::PocketEgg),
             item(Item::ClaimCheck),
         ],
     },
