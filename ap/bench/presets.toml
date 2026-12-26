@@ -231,6 +231,11 @@ trick-no-zora-tunic = true
 trick-deku-3f-no-range = true
 trick-lake-bean-hover = true
 trick-reverse-mirage-desert = true
+trick-deku-water-room = true
+trick-deku-basement-dins-fire = true
+trick-dc-torches-bow = true
+trick-dc-baby-dodongo-wall = true
+trick-redeads-no-suns-song = true
 skipped-cutscenes = ["skip-intro", "skip-kokiri"]
 both-ages = [
   "both-ages-kokiri-sword", "both-ages-master-sword", "both-ages-giants-knife",

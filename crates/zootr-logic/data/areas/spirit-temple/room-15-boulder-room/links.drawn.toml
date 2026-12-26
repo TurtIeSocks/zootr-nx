@@ -1,16 +1,19 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 13
 needs = "flag:#918ed889"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 16704575883008333656 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 17486941861714269827 shut until flag #918ed889"
+why = "the way back"
 guess = true
 
 [[link]]
 to = 16
 needs = "flag:#dc943ffa"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 06 795049466385127801 shut until flag #dc943ffa; Spirit Temple Switch Shutter A 01 6634626997577507117 shut until flag #dc943ffa"
+why = "through the gate the room's five silver rupees open"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:200): the unlocked gate leads to a Like Like that guards a small chest",
+]
 guess = true

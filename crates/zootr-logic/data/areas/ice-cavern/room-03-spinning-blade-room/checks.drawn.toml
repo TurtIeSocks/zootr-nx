@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 2531238234557984984
@@ -7,26 +7,65 @@ guess = true
 
 [[check]]
 hash = 3465110665061600550
+needs = "jump"
+why = "over the rink round the spinning blade, 1.7 m off the ice: taken with a running jump"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:77): three silver rupees hang round the spinning scythe itself, taken with a run and a jump while moving with the blades",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+]
 guess = true
 
 [[check]]
 hash = 7165255787572043804
+needs = "kill-gold-skulltula-far"
+why = "on the south wall 7.2 m over the rink, above the row of ice pillars: the token is out of a blade's reach and no climb leads to it, so what kills it must also bring the token"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:81): a Gold Skulltula sits on a high wall above the row of stalagmites, claimed with the Hookshot from under it",
+    "guides (raw/game8/ice-cavern.md:68): the Gold Skulltula is at the upper left above the entrance blocked by red crystals: the Hookshot aims and grabs it",
+    "game data: the Gold Skulltula stands at -1.4, 107.2, -6.2, over the rink's floor at 100.0",
+]
 guess = true
 
 [[check]]
 hash = 11519611782242398950
+needs = "jump"
+why = "over the rink round the spinning blade, 1.6 m off the ice: taken with a running jump"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:77): three silver rupees hang round the spinning scythe itself, taken with a run and a jump while moving with the blades",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+]
 guess = true
 
 [[check]]
 hash = 12272902984026919757
+needs = "break-ice"
+why = "behind a wall of ice pillars on the west side of the rink, cut down to reach it"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:75): left of the drop into the room a wall of icy stalagmites is slashed apart to reveal a silver rupee behind it",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+    "game data: seven pillars stand round the rupee, between x -0.3 and 1.4, z -9.4 and -6.8",
+    "game data: an ice pillar (Broken Ice Pillar A 01 to 04) has Life 1 and breaks to a blade, a Deku Stick, the hammer, a blast, an arrow that isn't a Fire Arrow, or a hook's tip. The Boomerang, a seed, a roll and Din's Fire do nothing to it (probe hurts)",
+]
 guess = true
 
 [[check]]
 hash = 14562314731806453465
+needs = "jump"
+why = "off the north ledge, 2.2 m over it: taken with a jump back south"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:79): the fifth silver rupee floats just off the north ledge, taken by jumping back south after a blade has passed",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+]
 guess = true
 
 [[check]]
 hash = 15212601420114647455
+needs = "jump"
+why = "over the rink round the spinning blade, 1.7 m off the ice: taken with a running jump"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:77): three silver rupees hang round the spinning scythe itself, taken with a run and a jump while moving with the blades",
+    "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+]
 guess = true
 
 [[check]]

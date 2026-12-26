@@ -152,6 +152,26 @@ The builds aren't signed yet, so macOS and Windows warn the first time:
   the session.
 - Timeline and Live wait for the playthrough to be playing.
 
+### Overlays
+
+The map, minimap, items and dev panel can lie on the game's window. Open them
+from Overlays (in the menu bar on macOS, elsewhere at the top of the app), then
+right-click the window and pick Overlay on the game. Arrange overlays unlocks
+them to be moved and sized.
+
+- The map and minimap show only during play, and hide in menus, scenes and
+  loads. Only during play, in the same menu, changes that for each overlay.
+- On Windows, overlays haven't been tried with the real game yet: please report
+  what goes wrong. Run the game windowed or Borderless, since nothing can show
+  over exclusive fullscreen.
+- On Linux the game has to run on X11, which Play sets up. A game you started
+  yourself on Wayland can't be found.
+- On the Steam Deck, arrange them in desktop mode. Game mode shows them in the
+  same spots, but they take no touch or clicks there. The left stick click and
+  the controller still work the dev panel.
+- With an older SteamOS (gamescope before 3.17), Steam's performance overlay
+  and ours can hide each other in game mode.
+
 ### Save Editor
 
 Changes the open playthrough's save, without starting a new game.

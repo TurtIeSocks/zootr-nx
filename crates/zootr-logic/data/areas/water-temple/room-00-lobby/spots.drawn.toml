@@ -11,6 +11,26 @@ key = "c"
 at = "-8.861328,100.75,-4.5078125"
 why = "derived: behind small-key door 2575464487536116969"
 
+# The lobby is one floor on main, so its shelf and its north ledge were
+# reached from the front door at any water.
+[[part]]
+key = "d"
+at = "16.5,111.5,-5.0"
+why = "the shelf round the pillar's east side on 2F, with two pots and the cracked wall to the Stinger room: the middle water brings Link up to it"
+evidence = [
+    "guides (raw/game8/water-temple.md:161-165): Link leaves the pillar at the middle water and goes round it to the east, across the gap to the cracked door",
+    "game data: the shelf is at y 111.5. The middle water stands at 111.0, the low one at 96.6",
+]
+
+[[part]]
+key = "e"
+at = "-4.5,123.5,-33.5"
+why = "the ledge over the north side on 3F, with four pots and the way to Morpha's corridor"
+evidence = [
+    "guides (raw/ign/water-temple.md:254): at the 3F water the Longshot takes Link from the pagoda's north side to the far target and up the high ledge",
+    "game data: the ledge's pots stand at y 124.8, 5.9 m over the high water",
+]
+
 [[arrival]]
 hash = 0x2c8af39f
 name = "Water Temple Water Temple From Lake Hylia"
@@ -28,9 +48,21 @@ hash = 0xe543e342
 name = "Hyrule Field Adult Outside Of Water Temple"
 
 [[part-name]]
+part = "a"
+name = "the pool round the central pillar, at whatever level the water stands"
+
+[[part-name]]
 part = "b"
 name = "north chain-door hall: the half-flooded passage on to the river, the boulders and the Boss Key"
 
 [[part-name]]
 part = "c"
 name = "inside the central pillar: the Hookshot target up to the middle water's tablet and the way down to B1"
+
+[[part-name]]
+part = "d"
+name = "2F east shelf: two pots and the cracked wall to the Stinger room"
+
+[[part-name]]
+part = "e"
+name = "3F north ledge: four pots and the way to Morpha"

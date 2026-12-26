@@ -8,12 +8,12 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use specta::Type;
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_specta::Event as _;
 use zootr_live::game_window::Frame;
 
 use super::overlay::Edge;
-use super::{MINIMAP, Placed, dock, panel};
+use super::{MINIMAP, Placed, dock, panel, pixels};
 use crate::Res;
 
 /// The drawer's window.
@@ -195,22 +195,19 @@ fn build(app: &AppHandle) -> Res<WebviewWindow> {
 /// and tells its page when the side or room it has changed. Says what it
 /// shows now.
 fn settle(app: &AppHandle, window: &WebviewWindow, shown: &Shown) -> Shown {
-    let Some(minimap) = app
-        .get_webview_window(MINIMAP)
-        .and_then(|m| dock::logical_frame(&m))
-    else {
+    let Some(minimap) = app.get_webview_window(MINIMAP).and_then(|m| pixels::of(&m)) else {
         return shown.clone();
     };
     let game = app.state::<Placed>().game();
     let (side, align, to) = beside(&minimap, game.as_ref(), shown.width, shown.fit);
-    let now = dock::logical_frame(window);
+    let now = pixels::of(window);
     if now.is_none_or(|n| dock::off(n.x, to.x) || dock::off(n.y, to.y))
-        && let Err(e) = window.set_position(LogicalPosition::new(to.x, to.y))
+        && let Err(e) = window.set_position(pixels::place(to.x, to.y))
     {
         log::warn!("Couldn't move the drawer: {e}");
     }
     if now.is_none_or(|n| dock::off(n.width, to.width) || dock::off(n.height, to.height))
-        && let Err(e) = window.set_size(LogicalSize::new(to.width, to.height))
+        && let Err(e) = window.set_size(pixels::size(to.width, to.height))
     {
         log::warn!("Couldn't size the drawer: {e}");
     }

@@ -1,6 +1,7 @@
 import { type RefObject, useEffect } from "react";
 import { commands, type Nearby } from "@/bindings";
 import { stirred, useNearby, ways } from "@/lib/checks/nearby";
+import { poll } from "@/lib/poll";
 import { useChecks } from "@/stores/checks";
 import { trackedRun, usePlayingNow } from "@/stores/tracked";
 import { useUi } from "@/stores/ui";
@@ -38,11 +39,10 @@ export function useNearestPoll(held: RefObject<boolean>) {
         waiting = null;
       }
     };
-    void ask();
-    const timer = setInterval(ask, POLL);
+    const stop = poll(ask, POLL);
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
       useNearby.setState({ nearby: null });
     };
   }, [on, held]);

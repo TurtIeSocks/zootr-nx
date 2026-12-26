@@ -1,26 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 6
-needs = "swim"
-via = "swim"
-why = "swim 18305078603527261656"
-guess = true
-
-[[link]]
-to = 11
-needs = "swim"
-via = "swim"
-why = "swim 13982504798975760579"
-guess = true
-
-[[link]]
-to = 21
-needs = "(swim) and (longshot)"
-via = "drop"
-why = "drop 24.2 to 24.7 m into water; by longshot across the room: longshot"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 22
@@ -30,15 +9,12 @@ why = "walk, 6 edges"
 guess = true
 
 [[link]]
-to = 22
-needs = "jump"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = 22
-needs = "swim"
-via = "swim"
-why = "swim 18305078603527261656"
+to = 21
+needs = "swim and longshot and iron-boots"
+via = "drop"
+why = "up to the ledge over the chest with the Longshot, down the waterfall pit into the river, and along its bed in the boots past the whirlpools"
+evidence = [
+    "guides (raw/ign/water-temple.md:193-195): the Longshot goes to the targets over the ledge, a waterfall pit leads down to the river, and the boots hold Link past its whirlpools",
+    "guides (raw/game8/water-temple.md:267-275): the Longshot takes Link up a level, he drops into the rushing water, and sinks to walk round the whirlpools",
+]
 guess = true

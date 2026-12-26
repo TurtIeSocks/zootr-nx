@@ -1,9 +1,15 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 11
-needs = "always"
+needs = "kokiri-sword or adult-sword or smash"
 via = "walk"
-why = "walk, 1 edges"
+why = "in from the statue's right hand. The Iron Knuckle inside holds both doors, so what beats it is asked here"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:124-128): the Iron Knuckle is fought with the sword, in the openings its axe leaves",
+    "guides (raw/ign/spirit-temple.md:134): explosives are its other answer",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "game data: an Iron Knuckle has Life 34 (probe hurts). A Deku Stick does 2 a swing and a seed or the Boomerang 1, which no guide fights it with, so the rule asks a sword, a blast or the hammer",
+]
 guess = true

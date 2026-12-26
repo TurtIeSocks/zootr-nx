@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use anyhow::Context;
 use ounce_romfs::Romfs;
@@ -32,6 +33,7 @@ use zootr_services::history::History;
 
 use crate::baked::{Bake, Baked};
 use crate::bench::Benches;
+use crate::shared_answer::Shared;
 use crate::tracked::Source;
 use crate::{Res, blocking, held, icon_dump, icon_romfs, tracked};
 
@@ -481,7 +483,7 @@ pub(crate) async fn plando_pins(app: AppHandle) -> Res<PlandoPins> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_here(app: AppHandle) -> Res<OnMap> {
-    blocking(move || here(&app)).await
+    blocking(move || polled(&app)).await
 }
 
 /// The way the running game draws each dungeon floor it draws several
@@ -494,6 +496,13 @@ pub(crate) async fn map_states(app: AppHandle) -> Res<Following> {
         dev.floors_drawn(&app.state::<Maps>().dump(&app)?.drawn.floors)
     })
     .await
+}
+
+/// [`here`] for the windows that poll it: the hook takes one request at a
+/// time, and each window's own question held up the dev panel's.
+fn polled(app: &AppHandle) -> anyhow::Result<OnMap> {
+    static LAST: Shared<OnMap> = Shared::standing(Duration::from_millis(200));
+    LAST.ask(|| here(app))
 }
 
 /// Where Link is in the running game, as the map shows it.
@@ -531,7 +540,7 @@ pub(crate) async fn checks_nearby(
     doors: Vec<DoorWay>,
 ) -> Res<Nearby> {
     blocking(move || {
-        let here = here(&app)?;
+        let here = polled(&app)?;
         let maps = app.state::<Maps>();
         let dump = maps.dump(&app)?;
         let history = History::load()?;

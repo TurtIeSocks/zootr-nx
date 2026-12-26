@@ -10,9 +10,13 @@ use serde::Serialize;
 use super::rescue::Rescue;
 use super::timing::timed;
 use super::{Dev, State, Switches};
-use crate::live::Memory;
+use crate::live::{self, Memory};
+use zootr_game::saved::SCREEN;
 use zootr_game::world::Era;
 use zootr_hook::switches;
+
+/// [`SCREEN`] while Link is in play: no menu, title or load.
+pub(crate) const SCREEN_PLAY: &str = "None";
 
 /// What the game is doing, and the black screen rescue's record when the
 /// seed keeps one.
@@ -130,6 +134,15 @@ impl Dev {
 }
 
 impl<M: Memory> Dev<M> {
+    /// Link is in play: no menu, title, load, event or arrival. The screen
+    /// reads play before the title too, with no file loaded yet: no map
+    /// then (#1090).
+    pub fn in_play(&self) -> Result<bool> {
+        Ok(self.read(SCREEN)? == live::hash(SCREEN_PLAY)?
+            && !self.map()?.is_empty()
+            && !self.busy()?)
+    }
+
     /// The dev switches the hook holds, after turning them to `set` when
     /// given.
     pub fn switched(&self, set: Option<Switches>) -> Result<Switches> {
@@ -143,6 +156,7 @@ impl<M: Memory> Dev<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dev::tests::playing;
 
     fn stated(child: bool, loading: bool, event: bool, rescue: Option<Rescue>) -> String {
         let state = State {
@@ -176,6 +190,19 @@ mod tests {
             stated(true, true, true, None),
             "FakeHill_Child as child, loading, event playing"
         );
+    }
+
+    #[test]
+    fn a_menu_or_no_map_is_out_of_play() {
+        let in_play = |map, screen: &str| {
+            let screen = live::hash(screen).unwrap().to_le_bytes();
+            playing(map, &[("Enum", SCREEN.id(), &screen)])
+                .in_play()
+                .unwrap()
+        };
+        assert!(in_play("FakeHill_Child", SCREEN_PLAY));
+        assert!(!in_play("FakeHill_Child", "FakeMenu"));
+        assert!(!in_play("", SCREEN_PLAY), "before the title");
     }
 
     #[test]

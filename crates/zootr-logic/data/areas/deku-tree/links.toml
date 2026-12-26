@@ -21,10 +21,11 @@ needs = "setting:adult-deku-tree"
 # Each door's tools carry their era, so a dungeon open to the other era
 # asks that era for them.
 #
-# Gohma's door asks nothing: the rooms before it are derived (the web, the
-# Deku Scrubs) and her fight is `kill-gohma` on her checks. The door used
-# to carry the whole route and the fight, which shut out the Deku Nut stun
-# (#1303).
+# Gohma's door asks nothing here: the rooms before it carry the route (the
+# web, the Deku Scrubs), and the way into her room in `room-09-scrub-puzzle`
+# asks `kill-gohma`, so her room's grass and heart ask it too (baseline
+# logic spec, 2026-12-25). This door used to carry the whole route and the
+# fight, which shut out the Deku Nut stun (#1303).
 
 [[exit]]
 from = "deku-tree"

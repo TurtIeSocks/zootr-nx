@@ -1,22 +1,29 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "the way back"
 guess = true
 
-# Settled by both references.
-# The far side of the net bridge: the navmesh lays the bridge down, so
-# derive walks across before its switch is hit.
 [[link]]
 to = 3
-needs = "child and (slingshot or boomerang)"
+needs = "child and boomerang and (kill-anubis or (shoot and jump))"
 via = "crawl"
-why = "over the net bridge, dropped by hitting its switch across the gap, then the crawlspace"
+why = "over the mesh bridge, lowered by the switch behind it, then through a crawl hole only child Link fits through. The Anubis past it holds the way on: fire beats it, or the trap its room's eye switch lights, which Link lures it into from the small platform"
 evidence = [
-    "both references cross the child side's switch bridge only once its switch is hit from the near side (Ship: the switch bridge's south side to its north on the Boomerang, the Slingshot or the Bow; Archipelago: the Boomerang or the Slingshot)",
+    "guides (raw/ign/spirit-temple.md:58): the yellow switch stands across the pit behind the raised mesh bridge: the Boomerang thrown to the left hits it as it curves back and lowers the bridge",
+    "guides (raw/game8/spirit-temple.md:81): the Boomerang hits the crystal behind the raised bridge",
+    "guides (raw/zeldadungeon/spirit-temple.md:67): the switch on the far side of the gate takes the Boomerang, aimed to the left so that it curves round",
+    "guides (raw/nintendolife/spirit-temple.md:59): the Boomerang is thrown round the gate to the switch behind it",
+    "the baseline sheet: no guide hits the switch with the Slingshot, which main allowed from the references. The bridge stands between Link and the switch, so the stricter reading is kept",
     "game data: the room's net bridge (Spirit Temple Fall Net B 04 at -51.9, 104.8, -57.2) drops onto the gap when its hit switch (Switch Hit A 03 at -51.9, 104.7, -58.6, just past it) is struck, and the navmesh draws the bridge as floor from the start",
+    "guides (raw/ign/spirit-temple.md:64): a Slingshot seed at the eye switch lights the trap on the far platform, and jumping onto the near platform walks the Anubis into it",
+    "guides (raw/game8/spirit-temple.md:89-91): the eye switch lights the fire, and Link's own steps lead the Anubis into it",
+    "guides (raw/zeldadungeon/spirit-temple.md:68): Din's Fire beats it outright, or the eye switch is shot and Link jumps onto the platform in front of it",
+    "playtest 2026-12-06, the maintainer: the eye switch lights the trap, which kills the Anubis",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
 ]
+guess = true

@@ -1,6 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 9496373148524757782
+needs = "dive and stun-scrub"
+why = "at the end of an underwater passage on the far side of the room: Link dives to it, then sends the scrub's nut back"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:101): Link swims to the far side of the room and dives to an underwater passage that leads to a lone Business Scrub",
+    "playtest 2026-12-25 (baseline route, question 3): a wall at x -8 closes the surface. Link dove under it and came up on the scrub's floor",
+]
 guess = true

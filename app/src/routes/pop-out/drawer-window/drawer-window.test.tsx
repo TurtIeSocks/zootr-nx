@@ -53,7 +53,7 @@ vi.mock("@/bindings", () => ({
     checksDetails: () =>
       Promise.resolve({
         status: "ok",
-        data: { steps: [], ages: [] },
+        data: { steps: [], ages: [], room: null },
       }),
   },
   events: {

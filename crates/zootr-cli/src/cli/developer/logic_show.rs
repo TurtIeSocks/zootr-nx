@@ -5,13 +5,15 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use zootr_logic::rules::Book;
+use zootr_logic::rules::{Book, data};
 
 pub(super) fn run(romfs: &Romfs, place: &str, room: Option<u32>, dir: &Path) -> Result<()> {
-    let book = Book::load_from(dir)?;
+    let tree = data::read(dir)?;
+    let tree = data::pairs(&tree);
+    let book = Book::from_tree(&tree)?;
     print!(
         "{}",
-        zootr_devtools::audits::show::show(romfs, &book, place, room)?
+        zootr_devtools::audits::show::show(romfs, &tree, &book, place, room)?
     );
     Ok(())
 }

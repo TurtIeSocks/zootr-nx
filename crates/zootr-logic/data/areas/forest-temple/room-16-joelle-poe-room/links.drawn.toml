@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 11
@@ -9,15 +9,13 @@ why = "walk, 6 edges"
 guess = true
 
 [[link]]
-to = 11
-needs = "jump"
-via = "jump"
-why = "gap 1.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall)"
-guess = true
-
-[[link]]
 to = 17
-needs = "always"
+needs = "kill-stalfos"
 via = "walk"
-why = "walk, 1 edges"
+why = "into the Bow room, whose door shuts until its Stalfos fall: what beats them is asked on the way in"
+evidence = [
+    "game data: flags #936fce7b and #de9e2dc2 wait on the room's three Stalfos, and run its shutter and the Bow chest",
+    "guides (raw/ign/forest-temple.md:133-137): three Stalfos in this arena, and the Bow's chest appears once they fall",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true

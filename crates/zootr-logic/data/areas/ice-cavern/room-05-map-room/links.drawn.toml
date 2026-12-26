@@ -1,23 +1,48 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 3
 needs = "always"
 via = "walk"
-why = "walk, 11 edges"
+why = "the way back"
 guess = true
 
 [[link]]
-to = 3
+to = "b"
 needs = "jump"
 via = "jump"
-why = "level gap 0.7 to 2.5 m: within a running jump (2.7 m)"
+why = "up the stone platforms in the middle of the ice sheet to the raised platform, and across to the top one with the font"
+evidence = [
+    "guides (raw/game8/ice-cavern.md:76): Link jumps up the platforms in the middle to get to the top",
+    "guides (raw/ign/ice-cavern.md:100): from the raised platform Link jumps across north to an icy structure backed by red ice",
+]
 guess = true
 
 [[link]]
-to = 3
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+from = "b"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the platforms down to the ice sheet"
+guess = true
+
+[[link]]
+from = "b"
+to = "c"
+needs = "flag:#db47af35"
+via = "walk"
+why = "past the font, through the gap its flames melt in the red ice, and round to the chest"
+evidence = [
+    "guides (raw/game8/ice-cavern.md:80): destroying the frozen stalagmite releases blue flames that melt the red crystals blocking the way",
+    "guides (raw/game8/ice-cavern.md:88): the newly opened entrance leads round to a frozen chest",
+]
+guess = true
+
+[[link]]
+from = "c"
+to = "b"
+needs = "flag:#db47af35"
+via = "walk"
+why = "back through the gap in the red ice to the font"
 guess = true

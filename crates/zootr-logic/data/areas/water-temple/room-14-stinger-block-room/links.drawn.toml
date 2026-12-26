@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 12
@@ -8,14 +8,16 @@ via = "walk"
 why = "walk, 2 edges"
 guess = true
 
-# Settled by playtest.
 [[link]]
 to = 15
-needs = "iron-boots and (hover-boots or (explosives and push)) and longshot"
+needs = "iron-boots and longshot and smash and push and swim"
 via = "swim"
-why = "from the pool's step switch east to room 15's north ledge: the switch takes the Iron Boots or the block behind the middle cracked wall, and the way up to the ledge is the references' ledge jump or the block"
-guess = true
+why = "through the cracked walls beside the block, pushed from behind into the pool onto the switch: the water rises and Link swims up to the ledge"
 evidence = [
+    "guides (raw/ign/water-temple.md:236): the three cracked walls are bombed and the block behind the middle one is pushed into the pool onto a switch, which raises the water to the high ledge",
+    "guides (raw/game8/water-temple.md:347-351): three bombs open the walls, the block is pushed till it drops in the pool, and Link swims up into the entrance",
+    "guides (raw/zeldadungeon/water-temple.md:174-181): the cracked blocks break to the Megaton Hammer or a bomb, and the block is pushed onto the floor switch",
+    "game data: a cracked wall here (Water Temple Crack Wall A 01) breaks to a bomb or the hammer, 100 from each and nothing from a blade, a hook or an arrow (probe hurts): all three walls of this room are that one",
     "playtest 2026-11-30 (Water round 3, a slot): a bomb set on the east side of the middle cracked wall broke it; Link pushed the block 14877545646446371436 6.2 m east onto the step switch (flags Room14 Switch Pushed By Block and the room's step switch event went true); the water rose 2 m (Link's surface height 96.5 to 98.5) and he swam east with no boots and climbed out at 5.6, 100.0, -116.6; two wall ladders near 7, 100, -108 lead on toward room 15's north ledge, not climbed",
     "playtest 2026-11-30 (Water round 2, a slot): with the Iron Boots on the switch, a flow pushes Link off it within seconds",
     "game data: the switch's prefab reads the Iron Boots' heavy press and the block; derive has no arc from the pool to the east ledge (5.4 m across, 6 m up)",
@@ -24,3 +26,4 @@ evidence = [
     "both references put the Longshot on the way into the north basement; ours asks it here, on the one way into rooms 15 and 24, until a Longshot crossing is seen",
     "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]
+guess = true

@@ -1,30 +1,21 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "the way back"
 guess = true
 
 [[link]]
 to = 3
 needs = "flag:#fc09191a"
 via = "walk"
-why = "walk, 1 edges; Inside Ganon Castle Switch Shutter A 01 6697281885859015973 shut until flag #fc09191a; Switch Shutter A 02 8530718628649977076 shut until flag #fc09191a"
-guess = true
-
-[[link]]
-to = 3
-needs = "flag:#fc09191a"
-via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 4648430591396053787, Inside Ganon Castle Switch Shutter A 01 6697281885859015973, Switch Shutter A 02 8530718628649977076; Switch Shutter A 02 4648430591396053787 shut until flag #fc09191a; Inside Ganon Castle Switch Shutter A 01 6697281885859015973 shut until flag #fc09191a; Switch Shutter A 02 8530718628649977076 shut until flag #fc09191a"
-guess = true
-
-[[link]]
-to = 3
-needs = "(hookshot) and (flag:#fc09191a)"
-via = "hookshot"
-why = "hookshot to target 8131019826575446689 from 4.7 m, within its reach (11.4 m); Switch Shutter A 02 4648430591396053787 shut until flag #fc09191a"
+why = "through the door the five lit torches open; Inside Ganon Castle Switch Shutter A 01 6697281885859015973 shut until flag #fc09191a; Switch Shutter A 02 8530718628649977076 shut until flag #fc09191a; Switch Shutter A 02 4648430591396053787 shut until flag #fc09191a"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:83): Din's Fire lights the low torches, then a Fire Arrow, or a plain arrow through a lit torch, takes the one over the sealed door",
+    "guides (raw/game8/ganons-castle.md:132-138): Din's Fire lights the torches and an arrow through one of them lights the last, which raises the door's bars",
+    "game data: the shutter waits on the flag",
+]
 guess = true

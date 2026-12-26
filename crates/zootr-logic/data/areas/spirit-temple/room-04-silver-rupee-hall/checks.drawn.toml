@@ -1,41 +1,62 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 4058579875737847016
+part = "b"
+needs = "climb"
+why = "5.4 m up the mesh wall on the west side of the north floor"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:78): the mesh walls are climbed and the corners checked for all five silver rupees",
+    "guides (raw/nintendolife/spirit-temple.md:69): some of the silver rupees are up the mesh walls",
+]
 guess = true
 
 [[check]]
 hash = 4115945222636954463
+part = "b"
 guess = true
 
-# Settled by both references and game data.
 [[check]]
 hash = 5703423643219134246
-needs = "(slingshot or boomerang) and (sticks or fire)"
-why = "the torches chest on the north floor, past the net bridge room; one torch lit by sticks or fire"
+part = "b"
+needs = "flag:#b18c7e94"
+why = "on the north floor, past the Anubis room; it appears once the south floor's torches are lit"
 evidence = [
-    "both references: the torches chest past the switch bridge (Archipelago: sticks or Din's Fire inside a region entered on the Boomerang or Slingshot; Ship: Rupee Bridge North)",
+    "guides (raw/ign/spirit-temple.md:48): lighting the two near torches reveals a small chest on the far side",
+    "guides (raw/ign/spirit-temple.md:78): the chest uncovered by the torches is opened from the far side, for the first small key",
     "game data: chest (-15.3, 104.7, -60.2) and Candle Stick A 01s (-13.2/-17.4, 104.7, -60.3) stand north of the pit; the chest waits on flag #b18c7e94 (Candle Stick A 02)",
 ]
+guess = true
 
 [[check]]
 hash = 8396992143623756880
+part = "b"
 guess = true
 
 [[check]]
 hash = 10530233152473742636
-needs = "slingshot or boomerang"
-why = "on the fence at the pit's north edge: the Boomerang across the pit, or any shot from the north floor"
+needs = "kill-gold-skulltula-far"
+why = "on the fence at the pit's north edge, 2.7 m up: hit from the south floor across the pit, by what also brings its token"
 evidence = [
-    "both references: Archipelago, True inside the Boomerang-or-Slingshot region; Ship, the Boomerang from the south side or a kill from the north",
+    "guides (raw/ign/spirit-temple.md:50): from the south side the Gold Skulltula on the mesh wall is hit with the Boomerang",
+    "the maintainer, 2026-12-25: a Gold Skulltula out of a blade's reach is taken by what kills it and brings its token from afar, or by what kills it from afar and a climb to the token",
     "game data: Gold Skulltula 10530233152473742636 at -9.6, 107.4, -56.0, on the fence (Fence B 01 at -15.3, 104.8, -56.2)",
 ]
+guess = true
 
 [[check]]
 hash = 11500339071424784234
+part = "b"
 guess = true
 
 [[check]]
 hash = 12074137895181341190
+part = "b"
+needs = "climb"
+why = "5.4 m up the mesh wall on the east side of the north floor"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:78): the mesh walls are climbed and the corners checked for all five silver rupees",
+    "guides (raw/nintendolife/spirit-temple.md:69): some of the silver rupees are up the mesh walls",
+]
 guess = true

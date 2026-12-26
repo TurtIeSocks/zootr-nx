@@ -1,9 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 27
 needs = "hammer"
 via = "fall"
 why = "fall; Fire Temple Hammer Drop Floor A 01 6493136168919099662: hammer"
+evidence = [
+    "guides (raw/ign/fire-temple.md:281): a large raised button over a grate to the north is slammed down with the hammer, leaving a hole to drop through",
+]
 guess = true

@@ -1,37 +1,38 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 1
-needs = "always"
-via = "walk"
-why = "walk, 2 edges"
-guess = true
-
-[[link]]
-to = 1
-needs = "always"
-via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 01 466413561957553356, Switch Shutter A 02 14285985470192712178, Switch Shutter A 02 14655837537725132952, Gerudo Switch Shutter A 04 17271596773795074407"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 7
-needs = "always"
+needs = "kill-dinolfos and (explosives or hammer or mirror-shield)"
 via = "walk"
-why = "walk, 1 edges"
-guess = true
+why = "through the lobby's right door into the Dinolfos room. The two Dinolfos and the Beamos inside hold the chest and both doors out, so what beats them is asked here"
+evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:29): the door on the right leads into an arena with two Dinolfos and a Beamos",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "playtest 2026-11-30 (GTG round 1): the Master Sword, about ten arrows and the Hookshot left the Beamos unhurt, and the third thrown bomb killed it",
+    "playtest 2026-12-08, the maintainer: the Beamos Chest and any door on from the room need the Lizalfos and the Beamos beaten, and the Hammer kills the Beamos",
+    "the maintainer, 2026-11-30: the Mirror Shield throws a Beamos's laser back and kills it",
+    "game data: Enemy Dinolfos 12009423391904997210 and 12467404423873689606 and Enemy Beamos 2867582777575272608 set the room's three flags, #1c7725f8, #2195565e and #b3346289",
+]
 
 [[link]]
-to = 7
-needs = "always"
-via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 301105647681483946, Gerudo Switch Shutter A 04 1845019500144608623, Switch Shutter A 02 8754689240334695823, Enemy Counter A 01 9996965408637768995"
-guess = true
+to = 1
+needs = "kill-stalfos"
+via = "walk"
+why = "through the lobby's left door into the Stalfos room. The Stalfos inside hold the chest and both doors out, so what beats them is asked here"
+evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:77-79): the door on the left locks Link in an arena with the Stalfos, and beating them earns the key",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "playtest 2026-12-08, the maintainer: the Stalfos Chest needs kill-stalfos, nothing more",
+    "game data: the four Enemy Stalfos set the room's three flags, #19f45a5b, #cbabd293 and #d8bd9906",
+]
 
 [[link]]
 to = "8f"
 needs = "always"
 via = "walk"
-why = "walk, 16 edges"
+why = "through the central door into the maze lobby"
+evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:23): the central door leads to the maze of locked doors round the prize",
+]
 guess = true

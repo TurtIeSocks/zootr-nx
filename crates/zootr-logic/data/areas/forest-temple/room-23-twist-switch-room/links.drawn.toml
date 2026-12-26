@@ -1,16 +1,9 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 20
 needs = "lock:7352599487537566853"
 via = "door"
 why = "door 7352599487537566853, 17124821462463640959; Door Chain Lock A 01 7352599487537566853: lock:7352599487537566853; Door Chain Lock A 01 12982162555602108636: lock:7352599487537566853"
-guess = true
-
-[[link]]
-to = 20
-needs = "lock:7352599487537566853"
-via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 01 7352599487537566853, Door Chain Lock A 01 12982162555602108636; Door Chain Lock A 01 7352599487537566853: lock:7352599487537566853; Door Chain Lock A 01 12982162555602108636: lock:7352599487537566853"
 guess = true

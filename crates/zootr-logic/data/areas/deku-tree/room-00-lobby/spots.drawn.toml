@@ -1,24 +1,50 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and the guides.
-# The 3F walkway round the lobby: reached from 2F only up the ivy by the
-# Map chest, which its Skullwalltulas guard.
+# The lobby's floors, as the route climbs them: 1F is the room's main
+# zone, where Link comes in.
 [[part]]
 key = "b"
-at = "-3.2,121.4,-10.7"
-why = "the 3F walkway round the lobby, where the upper lobby's hearts lie"
+at = "4.6,118.51,8.7"
+why = "the 3F walkway round the lobby, from the top of the ivy by the Map chest"
 evidence = [
     "game data: the walkway (walk floor 44, y 119.7 to 122.3) and the ivy's landing (walk floor 154, y 115.2 to 119.8) join 2F (walk floor 22, y 106 to 110) only by climb Land Ivy Climbable A 10 10820675793917272290 (6.5, 108.2, 7.4)",
-    "also its seed at 4.6,118.51,8.7: the ivy's landing on 3F, beside the compass room's way in",
-    "game data: walk floor 154, y 115.2 to 119.8, the top of Land Ivy Climbable A 10 10820675793917272290",
-    "also its seed at 0.6,119.9,6.9: a scrap of the 3F walkway by the ivy's landing",
-    "game data: walk floor 60648, y 119.8 to 119.9, 10 faces",
+    "game data: walk floor 154, y 115.2 to 119.8, the top of Land Ivy Climbable A 10 10820675793917272290, beside the compass room's way in",
+]
+
+[[part]]
+key = "c"
+at = "5.3,108.3,5.4"
+why = "2F, the Map chest's floor: the door to the scrub before the Slingshot and the foot of the ivy up to 3F"
+evidence = [
+    "game data: 2F is walk floor 22, y 106 to 110; the Map chest (8579518566955184384) stands on it at 6.5, 108.4, 7.2, beside the foot of Land Ivy Climbable A 10 10820675793917272290",
+    "game data: Land Ivy Climbable A 01 12644076259422109043 and 17939734734903386778 (-2.4, 104.0 to 107.0, -7.5) climb to it from the lobby floor",
+]
+
+[[part]]
+key = "d"
+at = "-3.2,121.4,-10.7"
+why = "the 3F alcove that holds the upper lobby's three hearts, behind a Skulltula"
+evidence = [
+    "game data: Enemy Skulltula 185722044654914961 at -3.3, 126.9, -9.8, 5.5 m over the ledge at y 121.4 that holds the three lobby hearts",
+    "the maintainer, 2026-12-25: the walkway is reached past the Skullwalltulas alone, but Skulltulas block all three 3F zones with checks in them",
 ]
 
 [[part-name]]
+part = "a"
+name = "1F: the lobby floor, where Link comes in"
+
+[[part-name]]
 part = "b"
-name = "3F walkway: the upper lobby's three hearts and the way to the compass room"
+name = "3F walkway: the top of the ivy, between the hearts' alcove and the compass room"
+
+[[part-name]]
+part = "c"
+name = "2F: the Map chest's floor"
+
+[[part-name]]
+part = "d"
+name = "3F alcove: the upper lobby's three hearts"
 
 [[arrival]]
 hash = 0x91ab2eca

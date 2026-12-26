@@ -1,10 +1,14 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; flags.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[flag]]
 hash = 0x16cb45c3
 name = "Dodongo Cavern Opened Dodongo Mouth"
-needs = "explosives and (shoot or longshot or hover-boots)"
-why = "confirmed: a bomb dropped from the skull's head onto each eye, cracked walls only a blast breaks"
+needs = "explosives"
+why = "a bomb or a Bombchu dropped from the far bridge into each of the skull's eyes"
 part = "b"
-guess = true
+evidence = [
+    "the maintainer, 2026-12-25: Bombchus open the skull's eyes as bombs do",
+    "guides (raw/ign/dodongos-cavern.md:187-189, raw/game8/dodongos-cavern.md:159-163, raw/zeldadungeon/dodongos-cavern.md:132): drop a bomb through each gap in the bridge into the eye below",
+    "the maintainer, 2026-12-24: an adult reaches the bridge from the blade trap room with no item, so the eyes ask nothing of the eye switches' tools",
+]

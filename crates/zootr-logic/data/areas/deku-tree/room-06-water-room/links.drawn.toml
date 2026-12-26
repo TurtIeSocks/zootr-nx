@@ -1,33 +1,25 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 5
-needs = "hover-boots"
+needs = "flag:#c90d4ed1"
 via = "walk"
-why = "walk, 1 edges; by hover across the room: hover-boots"
+why = "back through the door the eye switch opened"
 guess = true
 
-# Settled by playtest or game data.
-# The pool with the turning spiked log over its floating platform: Link
-# dives to the switch on the pool's floor, which lowers the water and the
-# platform under the spikes, then rides across. Both ways over ask a swim.
+# The pool with the turning spiked log over its floating platform. An
+# adult through it is a trick with no setting yet, so `deku-water-room`
+# is a child's for now.
 [[link]]
 to = 7
-needs = "swim"
+needs = "dive and deku-water-room"
 via = "walk"
-why = "past the pool and the turning spike: a dive to the pool floor's switch lowers the platform under the spikes"
+why = "across the pool: a dive to the switch on its floor lowers the water and the platform under the turning spiked log, which Link then rides across. Plain for a child, hard for an adult"
 evidence = [
     "playtest 2026-12-02, the maintainer: can't get past the pool and turning spike room without swim",
-    "game data: Obj DiveSwitch A 01 (6901805157709704592) lies on the pool's floor at -25.6, 74.2, 40.6",
-]
-
-[[link]]
-to = 7
-needs = "jump and swim"
-via = "jump"
-why = "the jump across the pool's corner lands where the walk goes, past the same spike"
-evidence = [
-    "playtest 2026-12-02, the maintainer: can't get past the pool and turning spike room without swim",
-    "game data: derive walks room 6 to room 7 over three navmesh edges with no obstacle on the way, so the jump grants no more than the walk",
+    "playtest 2026-12-25, the maintainer: the Iron Boots without swim get through, so the pool asks a dive",
+    "the maintainer, 2026-12-25: getting through the water room is very difficult for an adult, doable but hard, so that's a Pro trick",
+    "game data: Obj Dive Switch A 01 (6901805157709704592) lies on the pool's floor at -25.6, 74.2, 40.6",
+    "guides (raw/ign/deku-tree.md:156-158): dive to the switch on the pool's floor, which lowers the platform enough to ride it under the thorns",
 ]

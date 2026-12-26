@@ -1,2 +1,20 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[part]]
+key = "b"
+at = "-37.8,145.2,0.8"
+why = "the eighth Goron's cell, barred from the chamber and entered from the floor above"
+evidence = [
+    "guides (raw/ign/fire-temple.md:240): bars on both sides keep Link from the Goron in the central chamber",
+    "guides (raw/ign/fire-temple.md:285-287): Link breaks the grey rocks, plays the Song of Time at the blue block, and drops through the hole it leaves to the switch by the Goron",
+    "game data: Fire Temple Prison Cage A 01 18091467037092555941 (-47.3, 145.2, -0.1) and 18022746843271531879 (-40.6, 145.2, -0.1) bar the cell of Goron 009 (-37.8, 145.2, 0.8). The Hammer Switch A 01 at -49.2, 145.2, 0.0 lies under the Song of Time block (-50.8, 152.5, 0.0)",
+]
+
+[[part-name]]
+part = "a"
+name = "the centre chamber, between its locked south door and its free north door"
+
+[[part-name]]
+part = "b"
+name = "the eighth Goron's cell behind the bars, under the Song of Time block"

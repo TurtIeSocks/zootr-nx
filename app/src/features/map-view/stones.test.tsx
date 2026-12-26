@@ -51,7 +51,7 @@ vi.mock("@/bindings", async () => {
       checksDetails: () =>
         Promise.resolve({
           status: "ok",
-          data: { steps: [], ages: [] },
+          data: { steps: [], ages: [], room: null },
         }),
       checksReadStone: (id: number, name: string, read: boolean) =>
         checksReadStone(id, name, read),

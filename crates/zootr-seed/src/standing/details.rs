@@ -21,6 +21,9 @@ pub struct Details {
     pub steps: Vec<NeedStep>,
     /// Each age that could ever get it, with what meets each step there.
     pub ages: Vec<AgeItems>,
+    /// The room or map it's in, by name: where its way leads. `None` when
+    /// no age could ever get it.
+    pub room: Option<String>,
 }
 
 /// One step on a check's way, or its own rule.
@@ -228,6 +231,7 @@ impl Standing {
         Details {
             steps: steps.into_iter().map(|(s, _)| s).collect(),
             ages,
+            room: first.map(|l| words.place(&world.places[l.place].0)),
         }
     }
 }
@@ -343,6 +347,7 @@ mod tests {
         };
         assert!(door.reach && !door.met && door.items.is_empty(), "{door:?}");
         assert_eq!(door.to.as_deref(), Some("FakeKeep"), "{door:?}");
+        assert_eq!(d.room.as_deref(), Some("FakeKeep"), "the check's room");
         assert_eq!(own.items, [item::RANGE_BOW.get()], "{own:?}");
         let [adult] = &d.ages[..] else {
             panic!("{d:?}")

@@ -1,15 +1,14 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
-# Up to the corridor: a thorn barrier holds Link on the floor he dropped to
-# until Dead Hand falls.
 [[link]]
 to = 12
-needs = "flag:#f2a863c4"
+needs = "climb and flag:#f2a863c4"
 via = "climb"
 why = "north through Well Glass Truth A 17 and up Land Well Ladder A 03 to the corridor, past the thorn barrier that holds Link on the balcony's landing until Dead Hand falls"
 evidence = [
     "playtest 2026-11-29, a slot: dropped from the balcony, child Link was held between a purple thorn barrier at z -94.76 and the room's far end for about 2 minutes; once Dead Hand fell (its defeat flag #f2a863c4 set by the dev panel, the barrier gone), he walked through Well Glass Truth A 17 16335000776423891905 and climbed Land Well Ladder A 03 6751830144836035876 3.8 m to the corridor at 0.0, 96.3, -83.1",
     "Ship: the Dead Hand room leads back to the near boss rooms only once Dead Hand is killed",
+    "the maintainer, 2026-12-25, her route to Dead Hand: lower the water, the crawlspace, kill the Skulltula, through the door (its shutter falls once Link is in), the pit and Dead Hand, the Lens chest, ladders and hallways, and out on the upper part of the Skulltula's room, where the invisible chest is",
+    "playtest 2026-12-25 (the well route run, a child with no Roc's Feather): with Dead Hand beaten Link climbed the ladder to the corridor",
 ]

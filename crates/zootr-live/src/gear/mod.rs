@@ -10,9 +10,9 @@ use anyhow::{Result, ensure};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use crate::ap::live::SCREEN_PLAY;
 use crate::dev::Dev;
 use crate::dev::aim::{self, Aimed, Weapon};
+use crate::dev::status::SCREEN_PLAY;
 use crate::live::{self, Memory};
 use crate::play::Input;
 use crate::target::Target;

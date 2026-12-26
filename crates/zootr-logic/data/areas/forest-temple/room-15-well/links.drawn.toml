@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 14
@@ -10,9 +10,13 @@ guess = true
 
 [[link]]
 to = "12b"
-needs = "jump"
-via = "jump"
-why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m)"
+needs = "flag:#eb6e7c9e and swim"
+via = "swim"
+why = "with the well drained, a swim back along the passage to the west courtyard's well"
+evidence = [
+    "playtest 2026-12-25 (the Forest route run, a slot): with the well drained Link dropped in from the west courtyard and swam: at -34.2, 86.2, -42.7 on the way, and again where he was set down at -27.4 and at -10.0 along the passage. He walked out at the chest's end, opened the chest and climbed the ladder into the east courtyard",
+    "game data: a second water plane (2857136014876768159, at 87.6) stands in the passage once the first is gone, over a floor at 85.6; the chest, the pots and the ladder's foot stand at 88.0, above it",
+]
 guess = true
 
 [[link]]
@@ -20,4 +24,6 @@ to = "12b"
 needs = "iron-boots"
 via = "sink"
 why = "walk floor under deep water in the Iron Boots, 4 edges"
-guess = true
+evidence = [
+    "the maintainer, 2026-12-25: a scale's dive opens no chest on the well's floor, and the Iron Boots work there",
+]

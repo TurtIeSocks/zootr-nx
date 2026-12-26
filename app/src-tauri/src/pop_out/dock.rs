@@ -4,8 +4,10 @@
 
 use serde::Deserialize;
 use specta::Type;
-use tauri::{AppHandle, LogicalPosition, Manager, WebviewWindow};
+use tauri::{AppHandle, Manager, WebviewWindow};
 use zootr_live::game_window::Frame;
+
+use super::pixels;
 
 /// The side of the game a pop out docks to.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Type)]
@@ -19,7 +21,7 @@ pub(crate) enum DockSide {
 
 /// Moves each docked window to its place beside `game`.
 pub(super) fn place_all(app: &AppHandle, game: Frame, docked: &[(String, DockSide)]) {
-    let work = work_area(app, &game).unwrap_or(game);
+    let work = pixels::work_area(app, &game).unwrap_or(game);
     for side in [
         DockSide::Left,
         DockSide::Right,
@@ -31,13 +33,15 @@ pub(super) fn place_all(app: &AppHandle, game: Frame, docked: &[(String, DockSid
             .filter(|(_, s)| *s == side)
             .filter_map(|(l, _)| app.get_webview_window(l))
             .collect();
-        let sizes: Vec<(f64, f64)> = windows.iter().filter_map(logical_size).collect();
-        if sizes.len() != windows.len() {
+        let frames: Vec<Frame> = windows.iter().filter_map(pixels::of).collect();
+        if frames.len() != windows.len() {
             continue;
         }
-        for (window, (x, y)) in windows.iter().zip(place(&game, side, &sizes, &work)) {
-            let moved = logical_frame(window).is_none_or(|at| off(at.x, x) || off(at.y, y));
-            if moved && let Err(e) = window.set_position(LogicalPosition::new(x, y)) {
+        let sizes: Vec<_> = frames.iter().map(|f| (f.width, f.height)).collect();
+        let places = place(&game, side, &sizes, &work);
+        for ((window, at), (x, y)) in windows.iter().zip(&frames).zip(places) {
+            let moved = off(at.x, x) || off(at.y, y);
+            if moved && let Err(e) = window.set_position(pixels::place(x, y)) {
                 log::warn!("Couldn't dock {}: {e}", window.label());
             }
         }
@@ -48,43 +52,6 @@ pub(super) fn place_all(app: &AppHandle, game: Frame, docked: &[(String, DockSid
 /// a window for.
 pub(super) fn off(a: f64, b: f64) -> bool {
     (a - b).abs() > 1.0
-}
-
-/// Where `window` is, in logical pixels.
-pub(super) fn logical_frame(window: &WebviewWindow) -> Option<Frame> {
-    let scale = window.scale_factor().ok()?;
-    let at = window.outer_position().ok()?.to_logical::<f64>(scale);
-    let (width, height) = logical_size(window)?;
-    Some(Frame {
-        x: at.x,
-        y: at.y,
-        width,
-        height,
-    })
-}
-
-pub(super) fn logical_size(window: &WebviewWindow) -> Option<(f64, f64)> {
-    let size = window
-        .outer_size()
-        .ok()?
-        .to_logical::<f64>(window.scale_factor().ok()?);
-    Some((size.width, size.height))
-}
-
-/// The usable part of the screen the game is on, in logical pixels.
-fn work_area(app: &AppHandle, game: &Frame) -> Option<Frame> {
-    let (x, y) = (game.x + game.width / 2.0, game.y + game.height / 2.0);
-    let monitor = app.monitor_from_point(x, y).ok()??;
-    let scale = monitor.scale_factor();
-    let area = monitor.work_area();
-    let at = area.position.to_logical::<f64>(scale);
-    let size = area.size.to_logical::<f64>(scale);
-    Some(Frame {
-        x: at.x,
-        y: at.y,
-        width: size.width,
-        height: size.height,
-    })
 }
 
 /// Where windows of `sizes` go on `side` of `game`, in order: left and

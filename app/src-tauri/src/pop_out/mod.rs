@@ -16,6 +16,7 @@ pub(crate) mod menu;
 mod overlay;
 mod pad;
 mod panel;
+mod pixels;
 mod watch;
 
 use serde::{Deserialize, Serialize};
@@ -91,6 +92,15 @@ pub(crate) struct Shaped {
     on: Option<OnGame>,
 }
 
+/// Why some modes can't be picked here, each none when they can.
+#[derive(Debug, Serialize, Type)]
+pub(crate) struct Refused {
+    /// The game's window can't be found: no Overlay, no Docked.
+    game: Option<String>,
+    /// Only one window shows: no Floating, no Docked, no arranging.
+    beside: Option<String>,
+}
+
 /// The mode `label` was last in, as `ui.json` has it: what it's built for.
 fn saved_mode(label: &str) -> PopMode {
     crate::ui::saved(label)
@@ -147,6 +157,10 @@ pub(crate) fn close_with_main(app: &AppHandle) {
 /// last sat, then shows it, so it never lands somewhere and jumps.
 pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     if let Some(window) = app.get_webview_window(label) {
+        // Focusing it would show the window its page has left.
+        if panel::staged() && app.state::<Placed>().overlays().iter().any(|l| l == label) {
+            return Ok(());
+        }
         return window.set_focus().map_err(|e| e.to_string());
     }
     let window = build(app, label, saved_mode(label) != PopMode::Window)?;
@@ -186,6 +200,8 @@ fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     // Part of the game rather than an app of its own, so a desktop doesn't
     // announce it as it shows either.
     config.skip_taskbar |= floats;
+    // On Windows a shadow brings a border with it, inside the window's size.
+    config.shadow &= !floats || !cfg!(windows);
     // An overlay's page may be see-through, and a panel never changes
     // shape after it's built, so every floating one can be.
     config.transparent |= floats;
@@ -271,8 +287,9 @@ pub(crate) fn pop_out_shape(
     apply(&app, &window, &shape).map_err(|e| e.to_string())?;
     // The system traces a window's shadow round what its page draws, so
     // an overlay's see-through page would wear an outline that follows the
-    // map about.
-    if let Err(e) = window.set_shadow(shape.mode != PopMode::Overlay) {
+    // map about. On Windows only a plain window has one, as it's built.
+    let shadow = shape.mode != PopMode::Overlay && !(floats && cfg!(windows));
+    if let Err(e) = window.set_shadow(shadow) {
         log::warn!("{}: couldn't set its shadow: {e}", window.label());
     }
     let label = window.label().to_string();
@@ -351,13 +368,15 @@ pub(crate) fn pop_out_typing(window: WebviewWindow, typing: bool) -> Res<()> {
     panel::typing(&window, typing).map_err(|e| e.to_string())
 }
 
-/// Why a pop out can't dock to the game or lie on it here, or none when it
-/// can.
+/// Which modes a pop out can't take here, and why.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn dock_refused() -> Option<String> {
+pub(crate) fn modes_refused() -> Refused {
     let target = Config::load().and_then(|c| c.target()).ok();
-    panel::refused().or_else(|| game_window::refused(target.as_ref()))
+    Refused {
+        game: panel::refused().or_else(|| game_window::refused(target.as_ref())),
+        beside: panel::staged().then(|| "Game mode shows one window at a time".into()),
+    }
 }
 
 fn apply(app: &AppHandle, window: &WebviewWindow, shape: &PopShape) -> tauri::Result<()> {

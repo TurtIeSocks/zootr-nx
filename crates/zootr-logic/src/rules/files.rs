@@ -251,6 +251,7 @@ impl Book {
             let entry = CheckEntry {
                 name: check.name.clone(),
                 needs,
+                written: check.needs.clone(),
                 parts,
                 place: None,
                 region: None,
@@ -331,7 +332,7 @@ impl Book {
         let file: RuleFile = toml::from_str(text)?;
         for spanned in file.check {
             let (rule, origin) = lines.take(spanned);
-            let Some(needs) = rule.needs else {
+            let Some(written) = rule.needs else {
                 ensure!(
                     !rule.name.is_empty() || rule.impossible.is_some() || rule.gap.is_some(),
                     "{origin}: check {} has no needs: a rule needs them, and a note names the check or says it's `impossible` or a `gap`",
@@ -367,11 +368,12 @@ impl Book {
                 );
             }
             let name = names.get(&rule.hash).cloned();
-            let mut needs = need(&needs, &origin)?;
+            let mut needs = need(&written, &origin)?;
             super::defeat::scope(&mut needs, &rule.hash.to_string());
             let entry = CheckEntry {
                 name: name.unwrap_or(rule.name),
                 needs,
+                written,
                 parts: vec![],
                 place,
                 region: rule.region,

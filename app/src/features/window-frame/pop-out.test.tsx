@@ -28,8 +28,11 @@ let putOn: OnGame | null = null;
 let spot: OnGame | null = null;
 /** Where the game's window is, as the backend last saw it. */
 let game: Frame | null = null;
-/** Why docking can't work, or null when it can. */
+/** Why the game's modes can't work, or null when they can. */
 let refused: string | null = null;
+/** Why nothing shows beside the game, or null where it can. */
+let beside: string | null = null;
+/** Whether the page shows over the game without its window. */
 /** The mode the window needs another kind of window for, if any. */
 let reopenFor: string | null = null;
 
@@ -61,7 +64,7 @@ vi.mock("@/bindings", () => ({
     popOutShape: (s: PopShape) => popOutShape(s),
     popOutReopen: () => popOutReopen(),
     popOutTyping: (t: boolean) => popOutTyping(t),
-    dockRefused: () => Promise.resolve(refused),
+    modesRefused: () => Promise.resolve({ game: refused, beside }),
     overlayArranging: () => Promise.resolve(false),
     overlayArrange: (on: boolean) => overlayArrange(on),
     overlaySpot: () => Promise.resolve(spot),
@@ -174,6 +177,7 @@ afterEach(() => {
   game = null;
   putOn = spot = null;
   refused = null;
+  beside = null;
   reopenFor = null;
   vi.clearAllMocks();
 });
@@ -225,7 +229,13 @@ test("it opens at the size it last had", async () => {
     side: "right",
     collapsed: false,
     size: [800, 600],
-    overlay: { on: null, show: "always", clicks: true, fits: false },
+    overlay: {
+      on: null,
+      show: "always",
+      in_play: true,
+      clicks: true,
+      fits: false,
+    },
   });
 });
 
@@ -405,6 +415,21 @@ test("a window opened only to be opened again never shows", async () => {
   expect(win.show).not.toHaveBeenCalled();
 });
 
+test("an overlay leaves showing itself to the game's watch", async () => {
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(popOutShape).toHaveBeenCalled());
+  await act(async () => {});
+  expect(win.show).not.toHaveBeenCalled();
+});
+
+test("an overlay that can't be shaped still shows", async () => {
+  popOutShape.mockResolvedValueOnce({ status: "error", error: "no" } as never);
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+});
+
 test("a floating window asks for key only while a field has focus", async () => {
   useUi.setPath("pop.mode", "floating");
   render(
@@ -544,12 +569,45 @@ test("an overlay's menu arranges it and says when it shows", async () => {
   expect(shownItem("Takes clicks").checked).toBe(true);
 });
 
+test("a map shows only during play, until it's picked otherwise", async () => {
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(lastShape()?.overlay.in_play).toBe(true));
+  await openMenu();
+  expect(shownItem("Only during play").checked).toBe(true);
+  act(() => shownItem("Only during play").action?.());
+  await waitFor(() => expect(lastShape()?.overlay.in_play).toBe(false));
+});
+
+test("the dev panel shows out of play too", async () => {
+  win.label = "dev";
+  try {
+    useUi.setPath("pop.mode", "overlay");
+    show();
+    await waitFor(() => expect(lastShape()?.overlay.in_play).toBe(false));
+  } finally {
+    win.label = "map";
+  }
+});
+
 test("the game's modes can't be picked without the game's window", async () => {
   refused = "Docking finds the game's window on the Mac only, so far";
   show();
   await openMenu();
   expect(shownItem("Overlay on the game").enabled).toBe(false);
   expect(() => shownItem("Arrange overlays")).toThrow();
+});
+
+test("where one window shows at a time, only Window and Overlay can be picked", async () => {
+  beside = "Game mode shows one window at a time";
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await openMenu();
+  expect(shownItem(beside).enabled).toBe(false);
+  expect(shownItem("Floating").enabled).toBe(false);
+  expect(shownItem("Docked").enabled).toBe(false);
+  expect(shownItem("Arrange overlays").enabled).toBe(false);
+  expect(shownItem("Overlay on the game").enabled).toBe(true);
 });
 
 test("a look paints the page, fades it and scales what it holds", async () => {

@@ -457,6 +457,36 @@ fn trick_defs() -> Vec<SettingDef> {
             "Lake Hylia Bean Hover",
             "Logic expects an adult Link off Lake Hylia's bean leaf in the Hover Boots, onto the small island where the Fire Arrows land. Off, it asks for a full lake and the swim",
         ),
+        toggle(
+            Setting::TrickDekuWaterRoom,
+            place::TRICKS,
+            "Adult Deku Water Room",
+            "Logic expects an adult Link across the Deku Tree's water room, on the platform under its turning spiked log. Off, only a child crosses it",
+        ),
+        toggle(
+            Setting::TrickDekuBasementDinsFire,
+            place::TRICKS,
+            "Deku Basement by Din's Fire",
+            "Logic expects Link to burn the web in the Deku Tree's lobby with Din's Fire and come down on the basement's dry floor, with no swim and no jump. Off, it asks for either",
+        ),
+        toggle(
+            Setting::TrickDcTorchesBow,
+            place::TRICKS,
+            "Dodongo's Cavern Torches by Bow",
+            "Logic expects Link to light the torches of Dodongo's Cavern's torch room with arrows shot through its lit one, each new torch lighting the next. Off, it asks for Deku Sticks or fire",
+        ),
+        toggle(
+            Setting::TrickDcBabyDodongoWall,
+            place::TRICKS,
+            "Dodongo's Cavern Side Room by Baby Dodongo",
+            "Logic expects Link to beat a Baby Dodongo beside the cracked wall of the Gold Skulltula's side room in Dodongo's Cavern, so its blast opens the wall. Off, it asks for a bomb or the hammer",
+        ),
+        toggle(
+            Setting::TrickRedeadsNoSunsSong,
+            place::TRICKS,
+            "ReDeads Without Sun's Song",
+            "Logic expects Link past ReDeads and Gibdos without the Sun's Song to freeze them. Off, it asks for the song on the way into their room",
+        ),
     ]
 }
 

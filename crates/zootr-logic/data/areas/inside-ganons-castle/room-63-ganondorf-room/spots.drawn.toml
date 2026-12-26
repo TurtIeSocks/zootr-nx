@@ -8,3 +8,22 @@ name = "Inside Ganon Castle Start Pos Defeat Ganon"
 [[exit]]
 hash = 0x5d9eb6d8
 name = "Ganondorf Stage"
+
+# The exit to the fight and the arrival after it stay on the room's own part,
+# past the boss door.
+[[part]]
+key = "b"
+at = "0.0,156.7,-41.0"
+why = "the room with the twelve pots, below the boss door"
+evidence = [
+    "game data: the boss door (Inside Ganon Castle Switch Shutter A 03 4569037702968299446) stands at 171.0, the pots at 156.6, and the arrival after the fight at 171.1, past the door",
+    "guides (raw/game8/ganons-castle.md:420): the pots are broken first, then the long stairs lead to the boss door and the Boss Key opens it",
+]
+
+[[part-name]]
+part = "a"
+name = "past the boss door"
+
+[[part-name]]
+part = "b"
+name = "the pots, below the boss door"

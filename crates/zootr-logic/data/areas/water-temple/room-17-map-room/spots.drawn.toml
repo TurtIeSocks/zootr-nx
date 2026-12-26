@@ -1,2 +1,22 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+# The room is one floor on main, so the chest and the tablet were reached
+# from its bottom at any water.
+[[part]]
+key = "b"
+at = "36.8,119.5,-3.0"
+why = "the top of the Map room, with the chest and the low water's tablet: the high water is what brings Link up to it"
+evidence = [
+    "guides (raw/ign/water-temple.md:41): with the boots off Link follows Ruto up to the surface",
+    "guides (raw/game8/water-temple.md:89-95): Link swims up to the surface, to the chest between the stairs and the tablet at their top",
+    "game data: the chest stands at 36.8, 119.5, -4.5 and the tablet at 39.9, 121.1, -4.5. The room's floor is at 100.0",
+]
+
+[[part-name]]
+part = "a"
+name = "the Map room's floor"
+
+[[part-name]]
+part = "b"
+name = "the top of the Map room: the Map chest and the low water's tablet"

@@ -10,7 +10,7 @@ hash = 1221457217093522685
 name = "Ice Cavern Sheik in Ice Cavern"
 place = "ice-cavern"
 era = "adult"
-needs = "blue-fire"
+needs = "flag:#3e9fae66"
 
 # Ice Cavern. OoTR's name wherever the remake keeps the spot: chests and
 # Gold Skulltulas matched by room and rule, and the remake guides for

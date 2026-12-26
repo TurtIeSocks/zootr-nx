@@ -1,30 +1,44 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 5214952873966346016
-needs = "slingshot or boomerang"
-why = "past the net bridge, beside the chest"
+needs = "boomerang"
+why = "over the mesh bridge, lowered by the switch behind it"
 evidence = [
-    "both references cross the child side's switch bridge only once its switch is hit from the near side (Ship: the switch bridge's south side to its north on the Boomerang, the Slingshot or the Bow; Archipelago: the Boomerang or the Slingshot)",
+    "guides (raw/ign/spirit-temple.md:58): the yellow switch stands across the pit behind the raised mesh bridge: the Boomerang thrown to the left hits it as it curves back and lowers the bridge",
+    "guides (raw/game8/spirit-temple.md:81): the Boomerang hits the crystal behind the raised bridge",
+    "guides (raw/zeldadungeon/spirit-temple.md:67): the switch on the far side of the gate takes the Boomerang, aimed to the left so that it curves round",
+    "guides (raw/nintendolife/spirit-temple.md:59): the Boomerang is thrown round the gate to the switch behind it",
+    "the baseline sheet: no guide hits the switch with the Slingshot, which main allowed from the references. The bridge stands between Link and the switch, so the stricter reading is kept",
     "game data: the room's net bridge (Spirit Temple Fall Net B 04 at -51.9, 104.8, -57.2) drops onto the gap when its hit switch (Switch Hit A 03 at -51.9, 104.7, -58.6, just past it) is struck, and the navmesh draws the bridge as floor from the start",
 ]
+guess = true
 
-# Settled by both references.
 [[check]]
 hash = 5309180490719879013
-needs = "slingshot or boomerang"
-why = "past the net bridge, dropped by hitting its switch across the gap"
+needs = "boomerang"
+why = "over the mesh bridge, lowered by the switch behind it"
 evidence = [
-    "both references cross the child side's switch bridge only once its switch is hit from the near side (Ship: the switch bridge's south side to its north on the Boomerang, the Slingshot or the Bow; Archipelago: the Boomerang or the Slingshot)",
+    "guides (raw/ign/spirit-temple.md:58): the yellow switch stands across the pit behind the raised mesh bridge: the Boomerang thrown to the left hits it as it curves back and lowers the bridge",
+    "guides (raw/game8/spirit-temple.md:81): the Boomerang hits the crystal behind the raised bridge",
+    "guides (raw/zeldadungeon/spirit-temple.md:67): the switch on the far side of the gate takes the Boomerang, aimed to the left so that it curves round",
+    "guides (raw/nintendolife/spirit-temple.md:59): the Boomerang is thrown round the gate to the switch behind it",
+    "the baseline sheet: no guide hits the switch with the Slingshot, which main allowed from the references. The bridge stands between Link and the switch, so the stricter reading is kept",
     "game data: the room's net bridge (Spirit Temple Fall Net B 04 at -51.9, 104.8, -57.2) drops onto the gap when its hit switch (Switch Hit A 03 at -51.9, 104.7, -58.6, just past it) is struck, and the navmesh draws the bridge as floor from the start",
 ]
+guess = true
 
 [[check]]
 hash = 17242888119418843110
-needs = "slingshot or boomerang"
-why = "past the net bridge, beside the chest"
+needs = "boomerang"
+why = "over the mesh bridge, lowered by the switch behind it"
 evidence = [
-    "both references cross the child side's switch bridge only once its switch is hit from the near side (Ship: the switch bridge's south side to its north on the Boomerang, the Slingshot or the Bow; Archipelago: the Boomerang or the Slingshot)",
+    "guides (raw/ign/spirit-temple.md:58): the yellow switch stands across the pit behind the raised mesh bridge: the Boomerang thrown to the left hits it as it curves back and lowers the bridge",
+    "guides (raw/game8/spirit-temple.md:81): the Boomerang hits the crystal behind the raised bridge",
+    "guides (raw/zeldadungeon/spirit-temple.md:67): the switch on the far side of the gate takes the Boomerang, aimed to the left so that it curves round",
+    "guides (raw/nintendolife/spirit-temple.md:59): the Boomerang is thrown round the gate to the switch behind it",
+    "the baseline sheet: no guide hits the switch with the Slingshot, which main allowed from the references. The bridge stands between Link and the switch, so the stricter reading is kept",
     "game data: the room's net bridge (Spirit Temple Fall Net B 04 at -51.9, 104.8, -57.2) drops onto the gap when its hit switch (Switch Hit A 03 at -51.9, 104.7, -58.6, just past it) is struck, and the navmesh draws the bridge as floor from the start",
 ]
+guess = true

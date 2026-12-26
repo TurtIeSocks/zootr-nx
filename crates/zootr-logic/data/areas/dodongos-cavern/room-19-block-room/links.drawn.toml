@@ -1,37 +1,25 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 1
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 20
-needs = "smash"
+needs = "push and smash"
 via = "walk"
-why = "walk, 9 edges; Dodongo Cave Crack Wall A 01 5992355133787479731: smash"
-guess = true
-
-[[link]]
-to = 20
-needs = "always"
-via = "step"
-why = "step up 0.6 to 0.7 m"
+why = "through the cracked wall on a ledge into the alcove with the Gold Skulltula, blown from on top of the fallen block pushed against it"
+evidence = [
+    "guides (raw/ign/dodongos-cavern.md:203, raw/zeldadungeon/dodongos-cavern.md:147): push the fallen block up against the cracked wall and set a bomb on top of it",
+    "game data: Dodongo Cave Crack Wall A 01 5992355133787479731 closes the alcove off",
+]
 guess = true
 
 [[link]]
 to = 21
 needs = "(flag:#0fd4f9c9) and (flag:#6e5f3718)"
 via = "walk"
-why = "walk, 15 edges; Switch Shutter A 06 6705589528480792193 shut until flag #0fd4f9c9; Switch Shutter A 06 6705589528480792193 shut until flag #6e5f3718; Dodongo Cave Switch Shutter A 01 16871561526373450485 shut until flag #0fd4f9c9; Dodongo Cave Switch Shutter A 01 16871561526373450485 shut until flag #6e5f3718"
-guess = true
-
-[[link]]
-to = 21
-needs = "(flag:#0fd4f9c9) and (flag:#6e5f3718)"
-via = "jump"
-why = "level gap 1.0 to 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 6705589528480792193, Switch Shutter A 06 14521392153819600937, Dodongo Cave Switch Shutter A 01 16871561526373450485; Switch Shutter A 06 6705589528480792193 shut until flag #0fd4f9c9; Switch Shutter A 06 6705589528480792193 shut until flag #6e5f3718; Switch Shutter A 06 14521392153819600937 shut until flag #0fd4f9c9; Switch Shutter A 06 14521392153819600937 shut until flag #6e5f3718; Dodongo Cave Switch Shutter A 01 16871561526373450485 shut until flag #0fd4f9c9; Dodongo Cave Switch Shutter A 01 16871561526373450485 shut until flag #6e5f3718"
+why = "the door to the cracked floor's room, open once the large block sits on its switch"
+evidence = [
+    "game data: Switch Shutter A 06 6705589528480792193 stays shut until flags #0fd4f9c9 and #6e5f3718",
+    "guides (raw/ign/dodongos-cavern.md:197-209, raw/game8/dodongos-cavern.md:173-181, raw/zeldadungeon/dodongos-cavern.md:145-149): push the block off the ledge and into the hole with the switch",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): the large block pushed off its ledge onto the switch opened the door. Link was warped beside the blocks, so the walk to them is not this play's",
+]
 guess = true

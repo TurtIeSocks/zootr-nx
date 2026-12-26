@@ -608,6 +608,11 @@ mod tests {
         assert_eq!(at(Setting::TrickNoZoraTunic), is(place::TRICKS));
         assert_eq!(at(Setting::TrickDeku3fNoRange), is(place::TRICKS));
         assert_eq!(at(Setting::TrickReverseMirageDesert), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickDekuWaterRoom), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickDekuBasementDinsFire), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickDcTorchesBow), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickDcBabyDodongoWall), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickRedeadsNoSunsSong), is(place::TRICKS));
         // The Logic & Access sections and Shuffles' Dungeons and Shops &
         // Merchants, row by row.
         let rows = |p: Place| {

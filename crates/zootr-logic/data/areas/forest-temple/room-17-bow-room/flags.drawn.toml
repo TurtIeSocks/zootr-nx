@@ -4,9 +4,15 @@
 [[flag]]
 hash = 0x936fce7b
 name = "Gimmick Defeat Enemy Open Forest Temple 03"
-needs = "(projectile) and (defeat)"
-why = "Enemy Stalfos Weak sets it (3): kill-stalfos; Eye Switch A 02 sets it (3): projectile"
+needs = "shoot and (defeat)"
+why = "the room's Stalfos, then the eye over the door back to Joelle's room, which sits behind a wire mesh that only an arrow or a seed passes"
 defeats = [6133634013688435946, 15631395890589961339]
+evidence = [
+    "game data: eye switch 7569020732507755909 (-13.8, 118.9, -59.5) has isHitHookShot false",
+    "game data: a wire mesh (Wire Mesh A 02 17224391975016917346) stands on the eye, as on each of the four eyes in the game whose isHitHookShot is false",
+    "the maintainer, 2026-12-25: an eye locked behind bars takes only the Bow and the Slingshot, where a bare one takes the Boomerang and the Hookshot too",
+    "guides (raw/ign/forest-temple.md:146): with the Bow, turn back east to the eye target above the door and unlock it",
+]
 guess = true
 
 [[flag]]

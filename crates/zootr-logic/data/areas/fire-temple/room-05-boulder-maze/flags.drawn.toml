@@ -6,6 +6,7 @@ hash = 0x7c6a945f
 name = "Npc Goron 008 Delete"
 needs = "always"
 why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"
+part = "c"
 guess = true
 
 [[flag]]

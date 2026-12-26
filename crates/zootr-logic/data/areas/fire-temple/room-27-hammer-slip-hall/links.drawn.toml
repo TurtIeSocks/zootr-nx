@@ -1,16 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 14
 needs = "hammer"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Fire Temple Hammer Slip Pillar A 01 95065336675622363, Fire Temple Hammer Slip Pillar A 02 9185805985358835848; Fire Temple Hammer Slip Pillar A 01 95065336675622363: hammer; Fire Temple Hammer Slip Pillar A 02 9185805985358835848: hammer"
-guess = true
-
-[[link]]
-to = 14
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+via = "walk"
+why = "smash the statue before the door apart and go through; Fire Temple Hammer Slip Pillar A 01 95065336675622363: hammer; Fire Temple Hammer Slip Pillar A 02 9185805985358835848: hammer"
+evidence = [
+    "guides (raw/ign/fire-temple.md:283): a segmented statue blocks the next door, and the hammer swung sideways smashes it apart",
+]
 guess = true

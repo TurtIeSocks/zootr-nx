@@ -1,32 +1,21 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "child"
 via = "crawl"
-why = "crawl 10678152710738928563; Air Wall Crawl Hole 4871076020566503156: child; Air Wall Crawl Hole 11201623088262835932: child"
+why = "the way back"
 guess = true
 
 [[link]]
 to = "b"
 needs = "lock:10169003630175364030"
 via = "door"
-why = "door 10169003630175364030; Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
-guess = true
-
-[[link]]
-to = "b"
-needs = "lock:10169003630175364030"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Switch Shutter A 01 5866554311248263901, Spirit Temple Door Chain Lock A 01 10169003630175364030, Spirit Temple Door Chain Lock A 01 16853843819679863729; Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
-guess = true
-
-[[link]]
-to = "b"
-needs = "(hover-boots) and (lock:10169003630175364030)"
-via = "hover"
-why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
+why = "through the chained door, for a small key"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:82): the door past the northern crawlspace takes the small key, and a mesh wall climbs from it to 2F",
+]
 guess = true
 
 [[link]]
@@ -34,29 +23,18 @@ from = "b"
 to = "a"
 needs = "lock:10169003630175364030"
 via = "door"
-why = "door 10169003630175364030; Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "lock:10169003630175364030"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Switch Shutter A 01 5866554311248263901, Spirit Temple Door Chain Lock A 01 10169003630175364030, Spirit Temple Door Chain Lock A 01 16853843819679863729; Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "(hover-boots) and (lock:10169003630175364030)"
-via = "hover"
-why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
+why = "back through the chained door"
 guess = true
 
 [[link]]
 from = "b"
 to = 6
-needs = "always"
+needs = "kill-skullwalltula-far and climb"
 via = "climb"
-why = "climb 11669494390516371978"
+why = "up the mesh wall, once the Skullwalltulas on it are knocked down from below"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:82): the wall's Skullwalltulas are shot down with the Slingshot before the climb",
+    "guides (raw/game8/spirit-temple.md:113): the Skullwalltulas on the wall are cleared from below, then Link climbs",
+    "playtest round 2, a slot: child Link climbed Climb Wall A 01 from -33.6, 106.0, -57.9 to room 6 once the wall's Skulltulas were beaten",
+]
 guess = true

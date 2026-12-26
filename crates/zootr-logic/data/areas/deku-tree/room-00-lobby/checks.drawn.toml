@@ -1,23 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
-
-# Settled by playtest.
-[[check]]
-hash = 185722044654914961
-needs = "kill-skulltula"
-why = "the Skulltula hanging over the lobby's top ledge drops a green rupee when killed"
-evidence = [
-    "game data: Enemy Skulltula at -3.3, 126.9, -9.8 (room index 0, Drop__DropActor Rupee Green), 5.5 m over the ledge at y 121.4 that holds the three lobby hearts",
-    "game data: the Enemy Skulltula kind is hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow and Fire; not by the Boomerang or the Hookshot",
-    "Ship: the Lobby 3F heart sits behind a big Skulltula (CanPassEnemy RE_BIG_SKULLTULA); Ship kills one with a sword, sticks, bombs, Din's Fire, the Slingshot or the Bow",
-]
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
-hash = 3341493256150380219
+hash = 16002722698574188382
 guess = true
 
 [[check]]
-hash = 8579518566955184384
+hash = 3341493256150380219
 guess = true
 
 [[check]]
@@ -25,20 +14,32 @@ hash = 10336513835630620955
 guess = true
 
 [[check]]
-hash = 16002722698574188382
-guess = true
-
-[[check]]
-hash = 1922216023914752593
-part = "b"
-guess = true
-
-[[check]]
-hash = 16164791133086825945
-part = "b"
+hash = 8579518566955184384
+part = "c"
 guess = true
 
 [[check]]
 hash = 16355617740219907263
-part = "b"
+part = "d"
 guess = true
+
+[[check]]
+hash = 16164791133086825945
+part = "d"
+guess = true
+
+[[check]]
+hash = 1922216023914752593
+part = "d"
+guess = true
+
+[[check]]
+hash = 185722044654914961
+part = "d"
+needs = "kill-skulltula"
+why = "the Skulltula hanging in front of the hearts' alcove drops a green rupee when killed"
+evidence = [
+    "game data: Enemy Skulltula at -3.3, 126.9, -9.8 (room index 0, Drop__DropActor Rupee Green), 5.5 m over the ledge at y 121.4 that holds the three lobby hearts",
+    "game data: the Enemy Skulltula kind is hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow and Fire; not by the Boomerang or the Hookshot",
+    "Ship: the Lobby 3F heart sits behind a big Skulltula (CanPassEnemy RE_BIG_SKULLTULA); Ship kills one with a sword, sticks, bombs, Din's Fire, the Slingshot or the Bow",
+]

@@ -1,23 +1,14 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest and game data.
-# Room 8's entry ledge belongs to room 7; the chest platform stands
-# 7 m higher, across the lava, with hookshot targets on its wall.
 [[link]]
 to = 8
-needs = "hookshot and goron-tunic"
-via = "hookshot"
-why = "hookshot a target on the chest platform's wall (Fire Temple Hook Shot Target A 01 18343952623511593877) from the entry ledge, across the lava"
+needs = "climb and goron-tunic"
+via = "climb"
+why = "up the mesh to the door of the top room, onto its entry ledge"
 evidence = [
-    "playtest 2026-11-29, round 2 on a slot: through the door at 41.2, 187.0, -14.6 Link stood on the entry ledge at 187 m with lava 6.2 m below; the navmesh gives the chest platform at 194.4 m no route to the ledge",
-    "game data: hookshot targets stand on the platform's wall at 30.9, 191.2, -6.0 (Fire Temple Hook Shot Target A 01 18343952623511593877) and 30.8, 194.8, -5.8 (Hook Shot Target A 01 139534094207412728), 11.6 m from the ledge",
-    "both references: Ship's Fire Temple 5F Ruins holds the scarecrow chest and the top gold skulltula past the scarecrow climb",
+    "guides (raw/ign/fire-temple.md:175): the platform rises to a mesh wall that leads up to the top floor",
+    "guides (raw/game8/fire-temple.md:103): through the door Link climbs the grates to 5F",
+    "playtest 2026-11-29, round 2 on a slot: through the door at 41.2, 187.0, -14.6 Link stood on the entry ledge at 187 m with lava 6.2 m below",
 ]
-
-[[link]]
-to = 8
-needs = "longshot and goron-tunic"
-via = "longshot"
-why = "longshot to target 1791043471889811554 from 15.9 to 21.4 m, within its reach (21.4 m)"
 guess = true

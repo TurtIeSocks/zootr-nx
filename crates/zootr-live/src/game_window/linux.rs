@@ -19,7 +19,7 @@ use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 use zootr_services::config::Target;
 
-use super::{Frame, OnScreen, Window};
+use super::{Frame, OnScreen, Window, gamescope};
 use crate::live::peer;
 
 x11rb::atom_manager! {
@@ -32,6 +32,9 @@ x11rb::atom_manager! {
         _NET_WM_PID,
         _NET_WM_STATE,
         _NET_WM_STATE_HIDDEN,
+        GAMESCOPE_FOCUSED_WINDOW,
+        GAMESCOPE_FOCUS_DISPLAY,
+        GAMESCOPE_XWAYLAND_SERVER_ID,
     }
 }
 
@@ -47,15 +50,7 @@ pub fn pids(target: &Target) -> Result<Vec<i32>> {
     let Some(socket) = &target.bridge else {
         return Ok(Vec::new());
     };
-    let mut pids: Vec<u32> = listener(socket).into_iter().collect();
-    let mut next = 0;
-    while let Some(&pid) = pids.get(next) {
-        pids.extend(children(pid));
-        next += 1;
-    }
-    Ok((pids.into_iter())
-        .filter_map(|pid| i32::try_from(pid).ok())
-        .collect())
+    Ok(super::family(listener(socket), children))
 }
 
 /// The processes `pid` started that still run, none once it's gone. Linux
@@ -92,11 +87,8 @@ pub fn refused(target: Option<&Target>) -> Option<String> {
         return Some("Needs an X11 display, and this desktop has none".into());
     }
     let target = target?;
-    if target.bridge.is_none() {
-        return Some(format!(
-            "{} has no bridge, so its window can't be found",
-            target.name
-        ));
+    if let Some(why) = super::unbridged(target) {
+        return Some(why);
     }
     let pids = pids(target).ok()?;
     let hidden = !pids.is_empty() && on(|d| Ok(d.of(&pids)?.is_empty())).unwrap_or(false);
@@ -105,10 +97,14 @@ pub fn refused(target: Option<&Target>) -> Option<String> {
 
 /// The largest window of `pids`' on the desktop that shows. Nothing is
 /// listed as in front of it: the window manager stacks what [`belong`]s to
-/// the game.
+/// the game. In game mode it's the one window that shows, if it's theirs.
 pub fn on_screen(pids: &[i32]) -> Result<Option<OnScreen>> {
     if pids.is_empty() {
         return Ok(None);
+    }
+    if let Some(steams) = gamescope::overlay_display() {
+        let steams = Desk::open(Some(steams))?;
+        return on(|desk| gamescope::on_screen(desk, &steams, pids));
     }
     on(|desk| {
         let mut found: Option<OnScreen> = None;
@@ -164,9 +160,9 @@ pub fn focus(id: Xid) -> Result<()> {
 }
 
 /// The X11 display, connected to once and kept.
-struct Desk {
+pub(super) struct Desk {
     conn: RustConnection,
-    root: Xid,
+    pub(super) root: Xid,
     atoms: Atoms,
 }
 
@@ -178,7 +174,7 @@ fn on<T>(ask: impl FnOnce(&Desk) -> Result<T>) -> Result<T> {
     let mut kept = DESK.lock().unwrap();
     let desk = match kept.take() {
         Some(desk) => desk,
-        None => Desk::open()?,
+        None => Desk::open(None)?,
     };
     let answer = ask(&desk)?;
     *kept = Some(desk);
@@ -195,8 +191,9 @@ fn there<T>(reply: Result<T, ReplyError>) -> Result<Option<T>> {
 }
 
 impl Desk {
-    fn open() -> Result<Self> {
-        let (conn, screen) = x11rb::connect(None).context("connecting to the X11 display")?;
+    /// Connects to the display `name`, or to the app's own.
+    pub(super) fn open(name: Option<&str>) -> Result<Self> {
+        let (conn, screen) = x11rb::connect(name).context("connecting to the X11 display")?;
         let root = conn.setup().roots[screen].root;
         let atoms = Atoms::new(&conn)?.reply()?;
         Ok(Self { conn, root, atoms })
@@ -213,16 +210,55 @@ impl Desk {
             .unwrap_or_default())
     }
 
+    /// Which of gamescope's displays this is, if it's one.
+    pub(super) fn server(&self) -> Result<Option<u32>> {
+        let id = self.numbers(self.root, self.atoms.GAMESCOPE_XWAYLAND_SERVER_ID)?;
+        Ok(id.first().copied())
+    }
+
+    /// The window gamescope shows now, and the display it's on, as it says
+    /// one. Only its first display knows.
+    pub(super) fn shown(&self) -> Result<(Option<Xid>, Option<u32>)> {
+        let id = self.numbers(self.root, self.atoms.GAMESCOPE_FOCUSED_WINDOW)?;
+        let on = self.numbers(self.root, self.atoms.GAMESCOPE_FOCUS_DISPLAY)?;
+        Ok((id.first().copied(), on.first().copied()))
+    }
+
+    /// Whether one of `pids` opened window `id`.
+    pub(super) fn owns(&self, id: Xid, pids: &[i32]) -> Result<bool> {
+        let pid = self.numbers(id, self.atoms._NET_WM_PID)?;
+        Ok(pid.iter().any(|p| pids.iter().any(|q| *q as u32 == *p)))
+    }
+
     /// The windows of `pids`, back to front.
     fn of(&self, pids: &[i32]) -> Result<Vec<Xid>> {
         let mut out = Vec::new();
-        for id in self.numbers(self.root, self.atoms._NET_CLIENT_LIST_STACKING)? {
-            let pid = self.numbers(id, self.atoms._NET_WM_PID)?;
-            if pid.iter().any(|p| pids.iter().any(|q| *q as u32 == *p)) {
+        for id in self.windows()? {
+            if self.owns(id, pids)? {
                 out.push(id);
             }
         }
         Ok(out)
+    }
+
+    /// The apps' windows: as the window manager lists them, or in game mode,
+    /// which has none, every window there is.
+    fn windows(&self) -> Result<Vec<Xid>> {
+        if self.server()?.is_some() {
+            return Ok(self.conn.query_tree(self.root)?.reply()?.children);
+        }
+        self.numbers(self.root, self.atoms._NET_CLIENT_LIST_STACKING)
+    }
+
+    /// Window `id`'s size, or none once it's gone.
+    pub(super) fn size(&self, id: Xid) -> Result<Option<Frame>> {
+        let size = there(self.conn.get_geometry(id)?.reply())?;
+        Ok(size.map(|s| Frame {
+            x: 0.0,
+            y: 0.0,
+            width: s.width.into(),
+            height: s.height.into(),
+        }))
     }
 
     /// Window `id` where it is, or none while it's minimized, on another
@@ -236,16 +272,14 @@ impl Desk {
         {
             return Ok(None);
         }
-        let size = self.conn.get_geometry(id)?;
         let at = self.conn.translate_coordinates(id, self.root, 0, 0)?;
-        let (Some(size), Some(at)) = (there(size.reply())?, there(at.reply())?) else {
+        let (Some(at), Some(size)) = (there(at.reply())?, self.size(id)?) else {
             return Ok(None);
         };
         let frame = Frame {
             x: at.dst_x.into(),
             y: at.dst_y.into(),
-            width: size.width.into(),
-            height: size.height.into(),
+            ..size
         };
         let edges = self.numbers(id, self.atoms._NET_FRAME_EXTENTS)?;
         Ok(Some(OnScreen {

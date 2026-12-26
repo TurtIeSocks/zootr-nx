@@ -103,7 +103,7 @@ test("a check behind a boss not beaten yet names the boss and where it is", () =
       flag: null,
     },
   ];
-  const note = checkNote(bowling, { steps, ages: [] });
+  const note = checkNote(bowling, { steps, ages: [], room: "Market" });
   expect(note).toContain("Status: Needs 1");
   expect(note).toContain(
     "Way: Enter Market; The check: Beat King Dodongo (Dodongo's Cavern) (lacking)",

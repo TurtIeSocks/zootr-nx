@@ -75,7 +75,7 @@ vi.mock("@/bindings", () => ({
     checksDetails: () =>
       Promise.resolve({
         status: "ok",
-        data: { steps: [], ages: [] },
+        data: { steps: [], ages: [], room: null },
       }),
     // Dev mode asks for every pinnable check. Nothing the seed didn't deal.
     plandoPins: () =>

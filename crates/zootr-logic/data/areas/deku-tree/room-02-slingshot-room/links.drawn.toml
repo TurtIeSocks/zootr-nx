@@ -1,10 +1,8 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
-# The plank back over the gap drops only to the eye switch, a slingshot or
-# bow shot. With chests kept the room's own chest holds the Slingshot. In a
-# seed that moves it, Return to Start is Link's way out.
+# The plank back over the gap drops only to the eye switch. Going in asks
+# nothing for it: Return to Start is Link's way out.
 [[link]]
 to = 1
 needs = "slingshot or bow"
@@ -13,4 +11,5 @@ why = "the eye switch drops the plank"
 evidence = [
     "playtest 2026-11-24, the maintainer: without a slingshot or bow, Link can't leave",
     "the room's graph boots the plank and the falling ladder down when its cleared flag, #77279a83, is set",
+    "the maintainer, 2026-12-25: going in asks nothing for the way back, since N64 Warp is always on in a randomizer",
 ]

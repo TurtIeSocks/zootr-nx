@@ -1,20 +1,48 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 2839526458267949318
+part = "b"
+needs = "jump and break-pot"
+why = "on a hidden ledge 11 m over the lava: ride the platform a jet lifts and jump across, then what breaks a pot"
+evidence = [
+    "guides (raw/ign/fire-temple.md:97): the second of two platforms in the southwest shoots up into the air, and Link jumps from it to a hidden ledge of pots",
+    "guides (raw/zeldadungeon/fire-temple.md:62): in the southwest part of the room a platform rides up to the rupees",
+    "game data: the pots stand at 115.5, and the platform under them (Move Floor A 02 12882720382349794760) starts at 104.5",
+]
 guess = true
 
 [[check]]
 hash = 3949488292768750868
-needs = "flag:#963cce38"
-why = "0.7 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room; its graph waits on flag #963cce38"
+needs = "jump and flag:#963cce38"
+why = "over the platforms to the north cell, whose floor switch frees the Goron before his chest"
+evidence = [
+    "guides (raw/ign/fire-temple.md:42): Link crosses the large stone platforms to the second Goron's cage, moving quickly as some of them sink",
+    "guides (raw/zeldadungeon/fire-temple.md:59): Link jumps over to the north side and steps on the floor switch to free the second Goron",
+]
 guess = true
 
 [[check]]
 hash = 12275059645282086381
+part = "b"
+needs = "jump and break-pot"
+why = "on a hidden ledge 11 m over the lava: ride the platform a jet lifts and jump across, then what breaks a pot"
+evidence = [
+    "guides (raw/ign/fire-temple.md:97): the second of two platforms in the southwest shoots up into the air, and Link jumps from it to a hidden ledge of pots",
+    "guides (raw/zeldadungeon/fire-temple.md:62): in the southwest part of the room a platform rides up to the rupees",
+    "game data: the pots stand at 115.5, and the platform under them (Move Floor A 02 12882720382349794760) starts at 104.5",
+]
 guess = true
 
 [[check]]
 hash = 13720304619349543095
+part = "b"
+needs = "jump and break-pot"
+why = "on a hidden ledge 11 m over the lava: ride the platform a jet lifts and jump across, then what breaks a pot"
+evidence = [
+    "guides (raw/ign/fire-temple.md:97): the second of two platforms in the southwest shoots up into the air, and Link jumps from it to a hidden ledge of pots",
+    "guides (raw/zeldadungeon/fire-temple.md:62): in the southwest part of the room a platform rides up to the rupees",
+    "game data: the pots stand at 115.5, and the platform under them (Move Floor A 02 12882720382349794760) starts at 104.5",
+]
 guess = true

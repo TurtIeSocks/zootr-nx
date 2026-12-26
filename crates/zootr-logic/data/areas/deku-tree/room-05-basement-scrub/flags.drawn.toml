@@ -1,9 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; flags.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[flag]]
 hash = 0xc90d4ed1
 name = "Inside The Deku Tree Room F Cleared"
-needs = "projectile"
-why = "Eye Switch A 02 sets it (1): projectile"
-guess = true
+needs = "eye-switch"
+why = "the eye switch over the door to the water room sets it, and the scrub needn't be beaten"
+evidence = [
+    "the maintainer, 2026-12-25: you only need eye-switch in the scrub room before the water room, you don't have to beat the scrub to get through",
+    "guides (raw/ign/deku-tree.md:154): hitting the eye symbol above the far door with the Slingshot unlocks it",
+]

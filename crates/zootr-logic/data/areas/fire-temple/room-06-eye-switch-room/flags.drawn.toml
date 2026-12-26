@@ -4,6 +4,11 @@
 [[flag]]
 hash = 0x8f62d9dc
 name = "Fire Temple Hit Eye Switch 01"
-needs = "projectile"
-why = "Eye Switch A 02 sets it (1): projectile"
+needs = "eye-switch"
+why = "the eye over the west door sets it"
+evidence = [
+    "guides (raw/ign/fire-temple.md:148): Link shoots the eye over the sealed west door",
+    "guides (raw/zeldadungeon/fire-temple.md:90): the eye is hit with the Hookshot or the Bow",
+    "game data: Eye Switch A 02 10626901571824694765 carries no isHitHookShot field, so the Hookshot trips it",
+]
 guess = true

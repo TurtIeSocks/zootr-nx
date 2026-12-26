@@ -1,9 +1,6 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
-# The chest rises once the turning statue's eyes are shot. The room is
-# hot: its heat asks the Goron Tunic (or Pro's No Goron Tunic).
 [[check]]
 hash = 11563468890171962383
 needs = "flag:#a08ebbb9"

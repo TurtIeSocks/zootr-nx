@@ -1,7 +1,6 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
 [[link]]
 to = 2
 needs = "always"
@@ -12,48 +11,27 @@ evidence = [
 ]
 
 [[link]]
-to = 8
-needs = "flag:#f13c8337 and boomerang"
-via = "walk"
-why = "the blue doorway tentacle (4445359316275877207) blocks the corridor to the Green Tentacle and Shabom Rooms until the blue tentacle dies, past the red doorway tentacle"
-evidence = [
-    "game data: graph Room 07 Prefab 1710 deletes the doorway tentacle once Delete Obstacle Tentacle Blue is set",
-    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
-    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
-]
-
-[[link]]
-to = 8
-needs = "jump and flag:#f13c8337 and boomerang"
-via = "jump"
-why = "the blue doorway tentacle (4445359316275877207) blocks the corridor to the Green Tentacle and Shabom Rooms until the blue tentacle dies, past the red doorway tentacle"
-evidence = [
-    "game data: graph Room 07 Prefab 1710 deletes the doorway tentacle once Delete Obstacle Tentacle Blue is set",
-    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
-    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
-]
-
-[[link]]
 to = 9
-needs = "always"
+needs = "kill-stinger"
 via = "walk"
-why = "stand on the floor pad by the door, then the door opens with A"
+why = "through the door a pad holds open, into the Boomerang room. Its four Stingers hold the chest and the door back, so what beats them is asked on the way in"
 evidence = [
     "playtest 2026-11-29, slot: Link stood on the room's floor pad, which set its flag and kept it after he stepped off; the door then showed an Open prompt, opened with A, and Link walked into the Boomerang Room",
+    "guides (raw/ign/jabu-jabu.md:109-111): the first corridor on the left ends at a sealed door and a raised switch; the room past it is full of Stingers, and beating them brings the chest with the Boomerang",
+    "game data: four Enemy Stinger set the room's chest flag and its door flag",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
 ]
-
-[[link]]
-to = 9
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 guess = true
 
 [[link]]
 to = 10
-needs = "flag:#f13c8337"
+needs = "flag:#f13c8337 and boomerang"
 via = "walk"
-why = "walk, 1 edges; Inside Jabu Jabu Switch Shutter A 02 2467224336261454364 on the way across the room shut until flag #f13c8337"
+why = "through the door Ruto's weight on the red pad holds open, into the red parasite's room. The Boomerang is what cuts a parasite down"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:130-132): the only open corridor follows the red vein to the right, with Ruto set down to open the door; the Boomerang, thrown at the frayed part of the parasite, brings it down",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[link]]
@@ -69,9 +47,24 @@ evidence = [
 
 [[link]]
 to = 12
+needs = "flag:#f13c8337 and boomerang and kill-shabom and kill-shabom-far"
+via = "walk"
+why = "past the blue parasite's vein into the Shabom room. Its nine Shaboms hold the chest and the door back, so what pops them, near and far, is asked on the way in"
+evidence = [
+    "game data: graph Room 07 Prefab 1710 deletes the doorway tentacle once Delete Obstacle Tentacle Blue is set",
+    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
+    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
+    "guides (raw/ign/jabu-jabu.md:138-140): with the blue parasite beaten the corridor to the last two rooms opens; the one on the right is full of Shaboms, and beating them brings the chest with the Compass",
+    "game data: nine Enemy Shabom set the room's chest flag and its door flags",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
+guess = true
+
+[[link]]
+to = 8
 needs = "flag:#f13c8337 and boomerang"
 via = "walk"
-why = "the blue doorway tentacle (4445359316275877207) stands below the fork to the Green Tentacle and Shabom Rooms"
+why = "the blue doorway tentacle (4445359316275877207) blocks the corridor to the Green Tentacle and Shabom Rooms until the blue tentacle dies, past the red doorway tentacle"
 evidence = [
     "game data: graph Room 07 Prefab 1710 deletes the doorway tentacle once Delete Obstacle Tentacle Blue is set",
     "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",

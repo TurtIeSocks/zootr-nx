@@ -1,7 +1,12 @@
 import { getCurrentWindow, PhysicalPosition } from "@tauri-apps/api/window";
 import { useEffect, useRef } from "react";
 import { commands, events } from "@/bindings";
-import { hasBar, shows, takesClicks } from "@/features/window-frame/overlay";
+import {
+  hasBar,
+  onlyInPlay,
+  shows,
+  takesClicks,
+} from "@/features/window-frame/overlay";
 import { message } from "@/lib/api";
 import { useGameFrame } from "@/stores/game-frame";
 import { saveUi, useUi } from "@/stores/ui";
@@ -23,7 +28,7 @@ const onGame = (mode: string) => mode === "docked" || mode === "overlay";
 /**
  * Keeps this pop out's frame: puts it back where it last sat, in the mode
  * it had, then shows it (it opens hidden, so it never lands somewhere and
- * jumps); saves where it moves, and its size as it's resized while open;
+ * jumps), unless it's an overlay, which shows with the game; saves where it moves, and its size as it's resized while open;
  * and gives it its mode, side and collapse again whenever they change,
  * opening it again when the mode needs another kind of window. A
  * window that `fits` what it draws (the items, a section) sizes itself, so
@@ -41,6 +46,7 @@ export function useWindowFrame(fits: boolean) {
   const side = useUi((s) => s.pop.side);
   const collapsed = useUi((s) => s.pop.collapsed);
   const show = useUi((s) => s.pop.show);
+  const inPlay = useUi((s) => s.pop.inPlay);
   const clicks = useUi((s) => s.pop.clicks);
 
   const shown = useRef(false);
@@ -52,7 +58,7 @@ export function useWindowFrame(fits: boolean) {
     const at = useUi.getPath("windowAt");
     const size = useUi.getPath("windowSize");
     let live = true;
-    let reopens = false;
+    let staysHidden = false;
     const placed =
       first && at && !onGame(mode)
         ? win.setPosition(new PhysicalPosition(at.x, at.y))
@@ -68,35 +74,41 @@ export function useWindowFrame(fits: boolean) {
           overlay: {
             on: useUi.getPath("pop.on"),
             show: shows(show),
+            in_play: onlyInPlay(inPlay),
             clicks: takesClicks(clicks),
             fits,
           },
         }),
       )
       .then(async (r) => {
-        if (r.status === "error")
-          console.error(`Couldn't shape the window: ${r.error}`);
-        else if (r.data.reopen) {
+        if (r.status === "error") throw new Error(r.error);
+        if (r.data.reopen) {
           // The mode needs another kind of window, built from what's saved.
           await saveUi();
           const done = await commands.popOutReopen();
           if (done.status === "error") throw new Error(done.error);
-          reopens = true;
-        } else if (live) {
+          staysHidden = true;
+          return;
+        }
+        // The watch shows an overlay once it's over the game. Shown here,
+        // it took the game's focus on Windows, and stayed up if the watch
+        // had just hidden it.
+        staysHidden = mode === "overlay";
+        if (live) {
           useGameFrame.setPath("frame", r.data.game);
           if (r.data.on) useUi.setPath("pop.on", r.data.on);
         }
       })
       .catch((e) => console.error(`Couldn't shape the window: ${message(e)}`))
       // It shows whatever the shaping did or didn't do, so it's never a
-      // window you can't see, unless another takes its place.
+      // window you can't see, unless it's an overlay.
       .finally(() => {
-        if (first && !reopens) void win.show();
+        if (first && !staysHidden) void win.show();
       });
     return () => {
       live = false;
     };
-  }, [mode, side, collapsed, show, clicks, fits]);
+  }, [mode, side, collapsed, show, inPlay, clicks, fits]);
 
   useEffect(() => {
     if (!onGame(mode)) return;

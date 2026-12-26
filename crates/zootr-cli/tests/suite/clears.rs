@@ -73,5 +73,5 @@ fn every_map_clears_to_its_rooms() {
         assert_eq!(locks(&book, node).len(), stay + had.locks, "{node}");
         (doors, opened) = (doors + stay, opened + had.locks);
     }
-    assert_eq!((doors, opened), (30, 7));
+    assert_eq!((doors, opened), (33, 6));
 }

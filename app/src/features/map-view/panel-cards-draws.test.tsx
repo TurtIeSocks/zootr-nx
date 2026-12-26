@@ -31,7 +31,7 @@ vi.mock("@/bindings", () => ({
     }),
     checksDetails: async () => ({
       status: "ok",
-      data: { steps: [], ages: [] },
+      data: { steps: [], ages: [], room: null },
     }),
   },
   events: {},

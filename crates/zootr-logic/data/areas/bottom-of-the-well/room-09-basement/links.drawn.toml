@@ -1,9 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 10
-needs = "always"
+needs = "flag:#05fc1b60"
 via = "walk"
-why = "walk, 2 edges"
-guess = true
+why = "through the shutter the five silver rupees open, to the stairs back up to the hall"
+evidence = [
+    "the maintainer, 2026-12-25: Left Side Pots 1, 2, 6 and 7 are behind the silver rupee shutter",
+    "game data: Switch Shutter A 02 8389235254298029165 stays shut until flag #05fc1b60, which the basement's five silver rupees set",
+]

@@ -4,6 +4,10 @@
 [[flag]]
 hash = 0x67b834a5
 name = "Dodongo Cavern Candle Stick"
-needs = "sticks or fire"
-why = "Candle Stick Time Extinguish A 01 sets it (3): sticks or fire"
+needs = "sticks or fire or (bow and setting:trick-dc-torches-bow)"
+why = "Candle Stick Time Extinguish A 01 sets it (3): sticks or fire. The trick expects arrows shot through the room's lit torch, each new torch lighting the next"
+evidence = [
+    "the maintainer, 2026-12-25: the torches by the bow alone are possible but hard, so that is a trick",
+    "issue #1766: all three light from the single lit torch with three arrows, in a sequence where a freshly lit torch lights the next",
+]
 guess = true

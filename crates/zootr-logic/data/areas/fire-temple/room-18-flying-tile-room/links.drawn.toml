@@ -1,16 +1,25 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 3
-needs = "hammer"
+needs = "hammer and (hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
 via = "walk"
-why = "walk, 1 edges; Fire Temple Hammer Slip Pillar A 02 4010543461087900505: hammer; Fire Temple Hammer Slip Pillar A 02 8684087693452416221: hammer; Fire Temple Hammer Slip Pillar A 01 14163206495245714986: hammer"
+why = "smash the statue before the next door apart, into the second Flare Dancer's room, whose doors and chest wait on it; Fire Temple Hammer Slip Pillar A 02 4010543461087900505: hammer; Fire Temple Hammer Slip Pillar A 02 8684087693452416221: hammer; Fire Temple Hammer Slip Pillar A 01 14163206495245714986: hammer"
+evidence = [
+    "guides (raw/ign/fire-temple.md:309): the hammer clears the statue before the next door, and past it Link faces the Flare Dancer again",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "guides (raw/zeldadungeon/fire-temple.md:166): with the Megaton Hammer Link hits the Flare Dancer directly, with no bomb",
+    "guides (raw/ign/fire-temple.md:250): the Hookshot yanks the metal core out of the fire, then Link hacks at it with the sword",
+    "guides (raw/game8/fire-temple.md:129-133): it is immune to swords and arrows while on fire: the Hookshot puts the flames out, then a sword or arrows hurt the small form",
+    "guides (raw/zeldadungeon/fire-temple.md:126): a bomb dropped before it strips the fire, then Link runs the small body down and slashes it",
+    "game data: the Flare Dancer has Life 42, and its table rates the Hookshot and fire 0. The Megaton Hammer deals it 3 a swing, the Master Sword 2, an arrow 2, a seed or the Boomerang 1 (probe hurts). So the Hookshot strips its fire and something else has to hurt the core",
+]
 guess = true
 
 [[link]]
 to = 15
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "the way back"
 guess = true

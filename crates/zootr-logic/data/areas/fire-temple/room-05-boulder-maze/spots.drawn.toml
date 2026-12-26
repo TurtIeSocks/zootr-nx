@@ -1,18 +1,33 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data.
-# Pierre's ledge, 6.5 m over the maze: the Scarecrow's Song calls him
-# there and the hookshot pulls Link up to him.
+[[part]]
+key = "c"
+at = "41.8,150.5,-17.5"
+why = "the platforms over the rolling boulders, reached by pushing the fire wall room's block out: the cracked floor, Pierre's calling spots and the sixth Goron's cell"
+evidence = [
+    "guides (raw/ign/fire-temple.md:123): several platforms stand over the maze's corridors, and Link can't climb up to them from below",
+    "guides (raw/ign/fire-temple.md:171): the block pushed out of the fire wall room gives access to the high platforms over the rolling boulders",
+    "game data: the maze's floor lies at 147.0. The block at 40.6, 150.4, -17.5, both spots Pierre is called from (150.5), the cracked floor (151.1) and Goron 008 (44.7, 150.5, 34.0) stand over it",
+]
+
 [[part]]
 key = "b"
 at = "41.2,157.01,-10.5"
 why = "Pierre's ledge over the maze, reached by a hookshot pull to Pierre"
 evidence = [
-    "game data: Pierre (Npc Pierre Call Ocarina 16217101088271851816) and the Scarecrow Marker B 00 17503730889789491193 stand at 41.9, 157.0, -10.5, on the ledge's floor; his call area (Area 12737402535391530383) lies on the maze floor 6.5 m below",
+    "game data: Pierre (Npc Pierre Call Ocarina 16217101088271851816) and the Scarecrow Marker B 00 17503730889789491193 stand at 41.9, 157.0, -10.5, on the ledge's floor; the spots he is called from lie at 41.8, 150.5, -17.5 and 52.6, 150.5, -15.2, on the upper platforms",
     "both references: Ship's Fire Temple Boulder Maze 4F is its own region, entered from Boulder Maze Upper by ReachScarecrow",
 ]
 
 [[part-name]]
+part = "a"
+name = "the maze's floor, among the rolling boulders"
+
+[[part-name]]
 part = "b"
 name = "Pierre's ledge: the Hookshot pull up to the 4F Skulltula ledge"
+
+[[part-name]]
+part = "c"
+name = "the upper platforms over the boulders"

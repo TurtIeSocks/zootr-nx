@@ -1,25 +1,11 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 8 edges"
-guess = true
-
-[[link]]
-to = 1
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.8 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-to = 11
-needs = "(jump) and (smash or goron-bracelet)"
-via = "jump"
-why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); Wall Crack 8412887615091849594 on the way across the room: smash or goron-bracelet, a bomb flower in reach"
+why = "back to the main hall"
 guess = true
 
 [[link]]
@@ -29,10 +15,12 @@ via = "walk"
 why = "through the cracked wall south of the staircase, blown by a bomb or a Bomb Flower lifted beside it: the guides walk in and climb the far ladder to the Compass chest, with no jump"
 evidence = [
     "guides: IGN 113 and 117, Game8 97-99, Zelda Dungeon 100, Nintendo Life 59-61, Polygon 81-87, Zelda Central 103, ootguide 42 (raw/<guide>/dodongos-cavern.md)",
+    "game data: Wall Crack 8412887615091849594 at -49.0, 101.7, -14.0, with a Bomb Flower in its reach",
+    "the maintainer, 2026-12-25: a Bomb Flower reaches 23.5 m from where it grows, carried as a child from the main hall's left flower (-16.8, 100.0, -28.2) and thrown 21.4 m, the blast adding 2.15 m",
+    "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
 ]
 guess = true
 
-# Settled by game data and both references.
 [[link]]
 to = "b"
 needs = "explosives or goron-bracelet or dins-fire"
@@ -41,30 +29,15 @@ why = "up the broken stair, which drops only when the bomb flowers along it blow
 evidence = [
     "game data: Bomb Flower Chain Explosion Manager 10474712916684003797 links the eight Bomb Flower A 02 along the stair (-45.9, 103.7, -42.5 to -51.9) to Broken Stair A 01 7755736649088098775 (link Stairs)",
     "both references: Dodongos Cavern Staircase Room to Dodongos Cavern Climb on explosives, the first strength upgrade or Din's Fire (Archipelago), Ship the same",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): a flower lifted from beside the stairs and set down in the gap in the row blew the whole row, and the stairs came down with none of Link's own bombs",
 ]
 
 [[link]]
 from = "b"
 to = "a"
-needs = "smash"
+needs = "always"
 via = "walk"
-why = "walk, 5 edges; Wall Crack 13980282214128670992: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "(hookshot) and (smash)"
-via = "hookshot"
-why = "hookshot to target 12253889300578348965 from 4.7 to 5.0 m, within its reach (11.4 m); Wall Crack 13980282214128670992: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "(longshot) and (smash)"
-via = "longshot"
-why = "longshot to target 12253889300578348965 from 20.8 to 21.0 m, within its reach (21.4 m); Wall Crack 13980282214128670992: smash"
+why = "back down the lowered stair"
 guess = true
 
 [[link]]
@@ -72,38 +45,7 @@ from = "b"
 to = 12
 needs = "always"
 via = "walk"
-why = "walk, 7 edges"
-guess = true
-
-[[link]]
-from = "b"
-to = 12
-needs = "always"
-via = "jump"
-why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 5116964458081546297, Switch Shutter A 06 15168842578462879268, Dodongo Cave Switch Shutter A 01 17234807852443998469; on terrain floor no live run has walked"
-guess = true
-
-# The floor between the armos room and the hall, labelled the walkway's,
-# joins the stair's top but not the walkway: a wall stands between, which
-# only derive's terrain floor crosses. The way on is the armos room.
-[[link]]
-from = "b"
-to = "1b"
-needs = "never"
-via = "walk"
-why = "the stair's top reaches the upper walkway only through the armos room and its east door: the walk crosses the wall along the walkway's north side on terrain floor"
+why = "the door at the stair's top into the Armos room"
 evidence = [
-    "game data: the walk joins room 10's top (9378 at -30.6, 109.99, -35.0; 11349 at -62.5, 111.34, -7.9) to room 1's floor round the armos room, which reaches the walkway at the east door (17640 at -38.0, 111.64, -9.5) only across terrain faces: on navmesh faces alone no walk joins them. North of the door the break is a 0.8 m gap from 17527 (-33.2, 112.75, -12.6) onto sloped terrain 29162 and 29163 (11 to 14°), under the wall a waist-height cut draws along the walkway's north side through -34, 112.7, -12",
-    "guides (raw/ign/dodongos-cavern.md:157-159, raw/zeldadungeon/dodongos-cavern.md:103): from the stair's top Link goes into the armos room, and its switch opens the eastern door onto the main hall's upper level",
-    "both references: Ship reaches the Entrance Side Bridge only from the Bomb Room, and Stairs Upper leads only to the Armos Room and back down",
-]
-
-[[link]]
-from = "b"
-to = "1b"
-needs = "never"
-via = "jump"
-why = "as the walk: the jump drops off the stair's top (-40.8, 114.4, -25.2) onto the floor north of the walkway's wall (-39.8, 110.2, -25.2), which joins the walkway only past that wall"
-evidence = [
-    "game data: as the walk link",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): Link climbed the lowered stairs and went through the door at the top into the Armos room",
 ]

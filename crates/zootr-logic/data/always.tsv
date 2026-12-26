@@ -1,23 +1,4 @@
 area	check	ages	part
-bottom-of-the-well	BotW B1 Back Center Pot 1	child	1
-bottom-of-the-well	BotW B1 Back Center Pot 2	child	1
-bottom-of-the-well	BotW B1 Left Side Pot 1	child	10
-bottom-of-the-well	BotW B1 Left Side Pot 2	child	10
-bottom-of-the-well	BotW B1 Left Side Pot 3	child	1
-bottom-of-the-well	BotW B1 Left Side Pot 4	child	1
-bottom-of-the-well	BotW B1 Left Side Pot 5	child	1
-bottom-of-the-well	BotW B1 Left Side Pot 6	child	10
-bottom-of-the-well	BotW B1 Left Side Pot 7	child	10
-bottom-of-the-well	BotW B1 Near Entrance Pot 1	child	1
-bottom-of-the-well	BotW B1 Near Entrance Pot 2	child	1
-bottom-of-the-well	BotW B2 Basement Pot 1	child	9
-bottom-of-the-well	BotW B2 Basement Pot 2	child	9
-bottom-of-the-well	BotW B2 Basement Pot 3	child	9
-bottom-of-the-well	BotW B2 Basement Pot 4	child	9
-bottom-of-the-well	BotW Basement Silver Rupee 1	child	9
-bottom-of-the-well	BotW Basement Silver Rupee 2	child	9
-bottom-of-the-well	BotW Basement Silver Rupee 3	child	9
-bottom-of-the-well	BotW Basement Silver Rupee 4	child	9
 death-mountain-crater	DMC Near DMT Crate 1	child	2c
 death-mountain-crater	DMC Near DMT Crate 2	child	2c
 death-mountain-crater	DMC Near DMT Pot 1	child	2c
@@ -31,8 +12,7 @@ death-mountain-crater	DMC Wall Freestanding PoH	child,adult	1j,2k
 deku-tree	Deku Tree 1F Lobby Grass 1	adult	0
 deku-tree	Deku Tree 1F Lobby Grass 2	adult	0
 deku-tree	Deku Tree 1F Lobby Grass 3	adult	0
-deku-tree	Deku Tree 2F Map Chest	child,adult	0
-deku-tree	Enemy Skulltula	adult	0
+deku-tree	Deku Tree 2F Map Chest	child,adult	0c
 desert-colossus	Colossus Sheik at Colossus	adult	-
 forest-temple	Forest Temple 1F First Room Bush 1	adult	0
 forest-temple	Forest Temple 1F First Room Bush 2	adult	0
@@ -47,9 +27,6 @@ forest-temple	Forest Temple 1F First Room Chest	adult	0
 forest-temple	Forest Temple 1F First Stalfos Chest	adult	4
 gerudo-fortress	GF Hideout 4 Torch Jail Crate	adult	1
 gerudo-fortress	GF Hideout 4 Torch Jail Pot 2	adult	1
-gerudo-training-ground	Gerudo Cow Bone Decoration B 01	adult	7
-gerudo-training-ground	Gerudo Training Ground Beamos Pot 1	adult	7
-gerudo-training-ground	Gerudo Training Ground Beamos Pot 2	adult	7
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 1	adult	2
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 2	adult	2
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 3	adult	2
@@ -140,21 +117,12 @@ hyrule-field	LH Southwest Shore Adult Tree 3	adult	1
 hyrule-field	LLR GS Tree	adult	1
 ice-cavern	Ice Cavern Hall Pot 1	adult	2
 ice-cavern	Ice Cavern Hall Pot 2	adult	2
-ice-cavern	Ice Cavern Map Room Pot 1	adult	5
-ice-cavern	Ice Cavern Map Room Pot 2	adult	5
-ice-cavern	Ice Cavern Map Room Pot 3	adult	5
 ice-cavern	Ice Cavern Spinning Blade Flying Pot 1	adult	3
 ice-cavern	Ice Cavern Spinning Blade Flying Pot 2	adult	3
 ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 1	adult	3
-ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 2	adult	3
-ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 3	adult	3
-ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 4	adult	3
-ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 5	adult	3
 inside-ganons-castle	Ganons Castle Forest Trial Bush 1	adult	2
 inside-ganons-castle	Ganons Castle Forest Trial Bush 2	adult	2
 inside-ganons-castle	Ganons Castle Forest Trial Chest	adult	2
-inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 1	adult	16
-inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 2	adult	16
 inside-ganons-castle	Ganons Castle Water Trial Left Chest	adult	5
 inside-ganons-castle	Ganons Castle Water Trial Right Chest	adult	5
 kakariko-village	Kak Anju as Adult	adult	-
@@ -387,16 +355,10 @@ sacred-forest-meadow	SFM Near Wolfos Grotto Adult Grass 1	adult	1
 sacred-forest-meadow	SFM Near Wolfos Grotto Adult Grass 2	adult	1
 sacred-forest-meadow	SFM Near Wolfos Grotto Adult Grass 3	adult	1
 sacred-forest-meadow	SFM Sheik in Forest	adult	-
-shadow-temple	Shadow Temple B1 Beginning Flying Pot 1	adult	30
-shadow-temple	Shadow Temple B1 Beginning Flying Pot 2	adult	30
-shadow-temple	Shadow Temple B1 Beginning Pot 1	adult	30
-shadow-temple	Shadow Temple B1 Beginning Pot 2	adult	30
 shadow-temple	Shadow Temple B1 Entrance Pot 1	adult	0
 shadow-temple	Shadow Temple B1 Entrance Pot 2	adult	0
 shadow-temple	Shadow Temple B1 Entrance Pot 3	adult	0
 shadow-temple	Shadow Temple B1 Entrance Pot 4	adult	0
-spirit-temple	Spirit Temple 1F Child Crawlspace Pot 1	child	5
-spirit-temple	Spirit Temple 1F Child Crawlspace Pot 2	child	5
 spirit-temple	Spirit Temple 1F Lobby Flying Pot 1	child,adult	0
 spirit-temple	Spirit Temple 1F Lobby Flying Pot 2	child,adult	0
 spirit-temple	Spirit Temple 1F Lobby Flying Pot 3	child,adult	0
@@ -409,15 +371,9 @@ spirit-temple	Spirit Temple 1F Lobby Pot 5	child	0
 spirit-temple	Spirit Temple 1F Lobby Pot 6	adult	0
 spirit-temple	Spirit Temple 1F Lobby Pot 7	adult	0
 spirit-temple	Spirit Temple 1F Lobby Pot 8	child	0
-water-temple	Water Temple 2F Lobby Pot 1	adult	0
-water-temple	Water Temple 2F Lobby Pot 2	adult	0
 water-temple	Water Temple 2F Map Room Pot 1	adult	17
 water-temple	Water Temple 2F Map Room Pot 2	adult	17
-water-temple	Water Temple 3F Lobby Pot 1	adult	0
-water-temple	Water Temple 3F Lobby Pot 2	adult	0
-water-temple	Water Temple 3F Lobby Pot 3	adult	0
-water-temple	Water Temple 3F Lobby Pot 4	adult	0
-water-temple	Water Temple 3F Map Chest	adult	17
+water-temple	Water Temple 3F Map Chest	adult	17b
 zora-domain	ZD Near Diving Game Adult Pot 1	adult	2
 zora-domain	ZD Near Diving Game Adult Pot 2	adult	2
 zora-domain	ZD Near Diving Game Adult Pot 3	adult	2

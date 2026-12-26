@@ -1,11 +1,43 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[part]]
 key = "b"
 at = "5.653562,150.50858,-0.38775554"
-why = "derived: behind small-key door 4570572956140385418"
+why = "the landing before the locked door, off the fire wall room"
+
+[[part]]
+key = "c"
+at = "-44.5,147.0,-10.1"
+why = "the maze's north side past the centre chamber, with the two stones, the switch and a False Door"
+evidence = [
+    "guides (raw/ign/fire-temple.md:236): west of the seventh Goron's cell every pair of posts is shut off by flames, so that side can't be reached from the east",
+    "guides (raw/zeldadungeon/fire-temple.md:124): through the centre chamber Link comes back out to the maze's north end",
+]
+
+[[part]]
+key = "d"
+at = "-63.5,148.0,-7.1"
+why = "the west alcove behind the big flames: two pots and the chained door to the upper Flare Dancer"
+evidence = [
+    "guides (raw/ign/fire-temple.md:242-246): Link carries a stone from the two in the north back to the switch in the middle, which puts out the flames and every fire trap in the room",
+    "guides (raw/game8/fire-temple.md:119): a stone block set on the switch lowers the fire wall blocking the exit",
+    "guides (raw/zeldadungeon/fire-temple.md:125): the switch lowers all the room's flames but needs something heavy on it, and two small blocks stand at the far north end",
+    "game data: the pots at -54.7, 148.0, -4.4 and -66.0, 148.0, -15.7 and the chain at -63.9, 148.0, -6.6 stand past the flames",
+]
+
+[[part-name]]
+part = "a"
+name = "the entry side, north-east and south: the seventh Goron and the centre chamber's locked door"
 
 [[part-name]]
 part = "b"
-name = "the landing between the compass room and the flame maze's locked door"
+name = "the landing between the fire wall room and the flame maze's locked door"
+
+[[part-name]]
+part = "c"
+name = "the north side past the centre chamber: the stones and the switch"
+
+[[part-name]]
+part = "d"
+name = "the west alcove, once the flames are out"

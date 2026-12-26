@@ -18,6 +18,15 @@ evidence = [
     "also its seed at -158.4,42.01,-45.4: the far landing's doorway to room 18, behind the web",
 ]
 
+[[part]]
+key = "c"
+at = "131.1,46.4,-62.3"
+why = "the dock, up the ladder from the lift's foot: the block pushed to the ladder is the step up"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:188): the stone block is pulled out until it reaches the wooden platforms, and climbed onto the docks",
+    "game data: the four pots by the boat stand at y 46 with the dock, over the lift's foot at 42",
+]
+
 [[arrival]]
 hash = 0x4f3933d7
 name = "Shadow Temple Start Pos Sage Of Shadow Battle On Ship"
@@ -25,3 +34,7 @@ name = "Shadow Temple Start Pos Sage Of Shadow Battle On Ship"
 [[part-name]]
 part = "b"
 name = "far landing across the river: seven pots, the web to the maze and the crack that drops the bridge to the boss door"
+
+[[part-name]]
+part = "c"
+name = "the dock: the boat, four pots and the scarecrow ledge over it"

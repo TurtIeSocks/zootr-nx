@@ -1,8 +1,13 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 10521366928524045067
+part = "b"
 needs = "flag:#0fa4811b"
-why = "0.7 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #0fa4811b"
+why = "the eighth Goron's cell, which the Hammer Switch opens; its graph waits on flag #0fa4811b"
+evidence = [
+    "guides (raw/ign/fire-temple.md:285-287): Link breaks the grey rocks, plays the Song of Time at the blue block, and drops through the hole it leaves to the switch by the Goron",
+    "guides (raw/game8/fire-temple.md:151): Link clears the debris, plays the Song of Time to remove the Time Block, then drops down",
+]
 guess = true

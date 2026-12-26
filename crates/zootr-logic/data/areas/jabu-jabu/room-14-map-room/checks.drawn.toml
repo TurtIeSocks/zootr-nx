@@ -1,22 +1,59 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 5103883096284362521
+needs = "swim and break-pot"
+why = "on the high ledge up the west vines, which the guides climb with the water raised: a swim to the vines' foot"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:73-78): stepping on the switch in the middle raises the water; vines on the western side then lead up to a high ledge with a few pots and a Gold Skulltula",
+    "game data: the vines (Ivy Climbable A 13 1996013321605946255) hang on the west wall from 20.3, 76.5, -57.4, 2 m over the pit's floor at 74.5, and rise 4.1 m to the ledge of the pots (80.6)",
+    "playtest 2026-12-25 (baseline route, question 2): Link stepped on the pad in the middle of the pit, the water rose, and he swam to the chest's ledge, climbed out and opened it. With the water low, running jumps from the entrance floor, the far door's ledge and the chest's ledge all fell into the pit, about 3 m below",
+    "the play did not try the vines with the water low, so the swim is asked",
+]
 guess = true
 
 [[check]]
 hash = 9356640604710933239
+needs = "swim and break-pot"
+why = "on the high ledge up the west vines, which the guides climb with the water raised: a swim to the vines' foot"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:73-78): stepping on the switch in the middle raises the water; vines on the western side then lead up to a high ledge with a few pots and a Gold Skulltula",
+    "game data: the vines (Ivy Climbable A 13 1996013321605946255) hang on the west wall from 20.3, 76.5, -57.4, 2 m over the pit's floor at 74.5, and rise 4.1 m to the ledge of the pots (80.6)",
+    "playtest 2026-12-25 (baseline route, question 2): Link stepped on the pad in the middle of the pit, the water rose, and he swam to the chest's ledge, climbed out and opened it. With the water low, running jumps from the entrance floor, the far door's ledge and the chest's ledge all fell into the pit, about 3 m below",
+    "the play did not try the vines with the water low, so the swim is asked",
+]
 guess = true
 
 [[check]]
 hash = 11513774157335944149
+needs = "swim and (kill-gold-skulltula-far or (kill-gold-skulltula-ranged and climb))"
+why = "by the pots on the high ledge up the west vines, which the guides climb with the water raised: the Boomerang or a hook kills it and brings its token, or a shot kills it and Link climbs to the token"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:73-78): stepping on the switch in the middle raises the water; vines on the western side then lead up to a high ledge with a few pots and a Gold Skulltula",
+    "game data: the vines (Ivy Climbable A 13 1996013321605946255) hang on the west wall from 20.3, 76.5, -57.4, 2 m over the pit's floor at 74.5, and rise 4.1 m to the ledge of the pots (80.6)",
+    "the maintainer, 2026-12-25: a Gold Skulltula out of a blade's reach is taken by what kills it and brings its token from afar, or by what kills it from afar and a climb to the token",
+    "the play of 2026-12-25 did not try the vines with the water low, so the swim is asked",
+]
 guess = true
 
 [[check]]
 hash = 13411964117731733665
+needs = "swim and break-pot"
+why = "on the high ledge up the west vines, which the guides climb with the water raised: a swim to the vines' foot"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:73-78): stepping on the switch in the middle raises the water; vines on the western side then lead up to a high ledge with a few pots and a Gold Skulltula",
+    "game data: the vines (Ivy Climbable A 13 1996013321605946255) hang on the west wall from 20.3, 76.5, -57.4, 2 m over the pit's floor at 74.5, and rise 4.1 m to the ledge of the pots (80.6)",
+    "playtest 2026-12-25 (baseline route, question 2): Link stepped on the pad in the middle of the pit, the water rose, and he swam to the chest's ledge, climbed out and opened it. With the water low, running jumps from the entrance floor, the far door's ledge and the chest's ledge all fell into the pit, about 3 m below",
+    "the play did not try the vines with the water low, so the swim is asked",
+]
 guess = true
 
 [[check]]
 hash = 14933854942830098290
-guess = true
+needs = "swim"
+why = "on the east side, reached once the water is raised: a swim across"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:73): stepping on the switch in the middle raises the water, which lets Link reach the chest with the Map on the eastern side",
+    "playtest 2026-12-25 (baseline route, question 2): Link stepped on the pad in the middle of the pit, the water rose, and he swam to the chest's ledge, climbed out and opened it. With the water low, running jumps from the entrance floor, the far door's ledge and the chest's ledge all fell into the pit, about 3 m below",
+]

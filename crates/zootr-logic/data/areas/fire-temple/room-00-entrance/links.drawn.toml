@@ -1,9 +1,6 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# The lava room's door is the chain-locked one. Derive's walk slips past
-# it on a strip of floor beyond the doorway labelled the entrance's. The
-# why cites the locks, so the bypass audit counts the walk as theirs.
 [[link]]
 to = 1
 needs = "lock:6366132769367170560 and goron-tunic"
@@ -19,71 +16,21 @@ evidence = [
 to = 2
 needs = "goron-tunic"
 via = "walk"
-why = "walk, 7 edges"
-guess = true
-
-[[link]]
-to = 2
-needs = "goron-tunic"
-via = "drop"
-why = "drop 1.1 m"
-guess = true
-
-[[link]]
-to = 2
-needs = "jump and goron-tunic"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m)"
+why = "up the main staircase and through the left door to Darunia's room"
+evidence = [
+    "guides (raw/game8/fire-temple.md:59): up the main staircase, the left door leads to Darunia",
+]
 guess = true
 
 [[link]]
 to = 15
-needs = "hammer"
+needs = "hammer and lock:8669400158877863529 and kill-torch-slug"
 via = "walk"
-why = "walk, 1 edges; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer"
-guess = true
-
-[[link]]
-to = 15
-needs = "hammer"
-via = "drop"
-why = "drop 4.9 m; Fire Temple Hammer Slip Pillar A 01 2540600521010960735: hammer; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 6491736353474034086: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 14807980761831058563: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer"
-guess = true
-
-[[link]]
-to = 15
-needs = "hammer"
-via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Fire Temple Hammer Slip Pillar A 02 2966013654519463067, Fire Temple Hammer Slip Pillar A 02 8631015018825373343, Fire Temple Hammer Slip Pillar A 01 16092149592750100840; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer"
-guess = true
-
-# Settled by game data and both references.
-[[link]]
-to = 17
-needs = "never"
-via = "walk"
-why = "the foyer-side cage shuts the cell until the hammer switch on the loop side opens it; Link comes in from the loop (room 3's link)"
+why = "smash the statue in the entry hall apart, then unlock the door behind it into the Torch Slugs' room, whose far door waits on all six; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer; Door Chain Lock A 04 8669400158877863529: lock:8669400158877863529; Door Chain Lock A 04 14517330329424907466: lock:8669400158877863529"
 evidence = [
-    "game data: Fire Temple Prison Cage A 01 7686643401242953219 at -7.0, 100.0, -4.8 (foyer side) and 9805272107556791344 at -7.0, 100.0, -12.7 (loop side) close the cell of Goron 010 (-5.7, 100.0, -9.9); the only Hammer Switch A 01 nearby, 1842607493168499122, is at -7.0, 100.0, -15.1, past the loop-side cage",
-    "both references reach the boss key chest only through the loop and its hammer switch (Ship: Loop Cage Switch on the Megaton Hammer, then the Goron cage and the foyer side; Archipelago: Lower Locked Door on the Megaton Hammer)",
+    "guides (raw/ign/fire-temple.md:300): Link smashes the large statue to reveal a locked door, spends the last small key on it, and beats the Lava Slugs inside until the far door unlocks",
+    "guides (raw/game8/fire-temple.md:165-171): the hammer clears the totem blocks before the bottom right door, and beating all the Torch Slugs raises the bars on the next one",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "game data: the chains 8669400158877863529 and 14517330329424907466 stand in the door at 7.0, 100.0, 3.8, between the hall and the Torch Slugs",
 ]
-
-[[link]]
-to = 17
-needs = "never"
-via = "drop"
-why = "the foyer-side cage shuts the cell until the hammer switch on the loop side opens it; Link comes in from the loop (room 3's link)"
-evidence = [
-    "game data: Fire Temple Prison Cage A 01 7686643401242953219 at -7.0, 100.0, -4.8 (foyer side) and 9805272107556791344 at -7.0, 100.0, -12.7 (loop side) close the cell of Goron 010 (-5.7, 100.0, -9.9); the only Hammer Switch A 01 nearby, 1842607493168499122, is at -7.0, 100.0, -15.1, past the loop-side cage",
-    "both references reach the boss key chest only through the loop and its hammer switch (Ship: Loop Cage Switch on the Megaton Hammer, then the Goron cage and the foyer side; Archipelago: Lower Locked Door on the Megaton Hammer)",
-]
-
-[[link]]
-to = 17
-needs = "never"
-via = "jump"
-why = "the foyer-side cage shuts the cell until the hammer switch on the loop side opens it; Link comes in from the loop (room 3's link)"
-evidence = [
-    "game data: Fire Temple Prison Cage A 01 7686643401242953219 at -7.0, 100.0, -4.8 (foyer side) and 9805272107556791344 at -7.0, 100.0, -12.7 (loop side) close the cell of Goron 010 (-5.7, 100.0, -9.9); the only Hammer Switch A 01 nearby, 1842607493168499122, is at -7.0, 100.0, -15.1, past the loop-side cage",
-    "both references reach the boss key chest only through the loop and its hammer switch (Ship: Loop Cage Switch on the Megaton Hammer, then the Goron cage and the foyer side; Archipelago: Lower Locked Door on the Megaton Hammer)",
-]
+guess = true

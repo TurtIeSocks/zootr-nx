@@ -1,23 +1,9 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 6
-needs = "hookshot and goron-tunic"
-via = "hookshot"
-why = "hookshot to target 11337687099022885786 from 7.1 to 7.5 m, within its reach (11.4 m)"
-guess = true
-
-[[link]]
-to = 6
-needs = "longshot and goron-tunic"
-via = "longshot"
-why = "longshot to target 11337687099022885786 from 13.1 to 17.6 m, within its reach (21.4 m)"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = "6e"
 needs = "goron-tunic"
 via = "walk"
-why = "walk, 3 edges"
+why = "the way back to the lava room's east landing, in the heat"
 guess = true

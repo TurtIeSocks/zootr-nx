@@ -620,11 +620,8 @@ export const commands = {
 	 *  picked meanwhile.
 	 */
 	drawerShut: () => typedError<null, string>(__TAURI_INVOKE("drawer_shut")),
-	/**
-	 *  Why a pop out can't dock to the game or lie on it here, or none when it
-	 *  can.
-	 */
-	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
+	/**  Which modes a pop out can't take here, and why. */
+	modesRefused: () => __TAURI_INVOKE<Refused>("modes_refused"),
 	/**  Opens the menu at the cursor, where no menu bar has it. */
 	overlaysMenu: () => typedError<null, string>(__TAURI_INVOKE("overlays_menu")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
@@ -1272,6 +1269,11 @@ export type Details = {
 	steps: NeedStep[],
 	/**  Each age that could ever get it, with what meets each step there. */
 	ages: AgeItems[],
+	/**
+	 *  The room or map it's in, by name: where its way leads. `None` when
+	 *  no age could ever get it.
+	 */
+	room: string | null,
 };
 
 /**
@@ -2720,6 +2722,8 @@ export type OverlayShape = {
 	/**  Where it sits, or none to take where the window is now. */
 	on: OnGame | null,
 	show: Show,
+	/**  It shows only in play: hidden in menus, loads, events and the title. */
+	in_play: boolean,
 	/**  It takes clicks; otherwise they reach the game through it. */
 	clicks: boolean,
 	/**  It sizes itself to what it draws, so only its spot is the game's. */
@@ -3025,6 +3029,14 @@ export type Rebuild = {
 	 *  `mods/<name>`.
 	 */
 	manifest?: string | null,
+};
+
+/**  Why some modes can't be picked here, each none when they can. */
+export type Refused = {
+	/**  The game's window can't be found: no Overlay, no Docked. */
+	game: string | null,
+	/**  Only one window shows: no Floating, no Docked, no arranging. */
+	beside: string | null,
 };
 
 /**

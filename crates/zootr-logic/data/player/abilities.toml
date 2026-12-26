@@ -46,6 +46,12 @@ bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potio
 
 bow = "(adult or setting:both-ages-bow) and item:bow"
 
+# An ice pillar, or the lid over the Ice Cavern's first Blue Fire: one hit
+# of a blade, a Deku Stick, the hammer, a blast, an arrow or a hook's tip
+# breaks it. The Boomerang, a seed, a roll, a Fire Arrow and Din's Fire do
+# nothing (`zootr probe hurts` on a Broken Ice Pillar).
+break-ice = "melee or smash or bow or hookshot or longshot"
+
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
 courtyard = "setting:met-zelda or item:cucco"
@@ -53,6 +59,11 @@ courtyard = "setting:met-zelda or item:cucco"
 # The gap between Death Mountain Crater's sides and its floor (Sheik and
 # the Fire Temple door), past the broken bridge, in the heat.
 crater-gap = { needs = "goron-tunic and (hookshot or hover-boots)", root = true }
+
+# Link climbs a ladder, vines or a wall he can grab from the start. The day
+# climbing is shuffled, this word becomes an item behind a setting, as
+# `lift` is, and nothing else changes.
+climb = "always"
 
 # Every weapon and magic attack that does damage: blades and sticks,
 # blasts, the hammer, seeds, arrows, the Boomerang, the Hookshot and fire.
@@ -67,6 +78,11 @@ damage = { needs = "melee or smash or projectile or fire", root = true }
 # reaches, not `kill-skullwalltula-far` (#1421). A fall from 3F breaks
 # the web over the basement, so the basement's drop reads it too.
 deku-tree-3f = { needs = "setting:trick-deku-3f-no-range or projectile or longshot or hammer", root = true }
+
+# The Deku Tree's water room, across the pool on the platform under the
+# turning spiked log: plain for a child, hard for an adult (the maintainer,
+# 2026-12-25), which Pro's Adult Deku Water Room expects of him.
+deku-water-room = "child or setting:trick-deku-water-room"
 
 deku-shield = "(child or setting:both-ages-deku-shield) and (item:deku-shield-chest or item:deku-shield-pickup)"
 digging = "always"
@@ -108,6 +124,11 @@ epona = { needs = "eponas-song and (wallet or setting:skip-epona-race)", root = 
 
 eponas-song = "ocarina and item:eponas-song"
 explosives = { needs = "bombs or bombchus", root = true }
+
+# An eye switch opens to what its damage table takes: a seed, an arrow,
+# the Boomerang or a hook. A switch whose own table differs names its own
+# need.
+eye-switch = "projectile"
 
 # A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
 # Boomerang.
@@ -208,6 +229,12 @@ kill-ganon = { needs = "light-arrows and master-sword and (hammer or biggorons-s
 # Ganondorf: the Master Sword bats his energy back, a Light Arrow drops
 # him, the sword hits.
 kill-ganondorf = { needs = "light-arrows and master-sword", root = true }
+
+# A Gold Skulltula out of a blade's reach, killed from where Link stands:
+# a blast, a shot, a hook or Din's Fire. Its token stays where it died, so
+# a rule names what takes Link to it beside this (`climb`), or asks
+# `kill-gold-skulltula-far`, which brings the token back.
+kill-gold-skulltula-ranged = { needs = "explosives or projectile or longshot or dins-fire", root = true }
 
 # Queen Gohma: the Slingshot, the Bow or a Deku Nut stuns her, a blade or
 # a stick hits. The Boomerang does nothing to her.
@@ -311,6 +338,12 @@ ocarina = "item:fairy-ocarina"
 # member, or an arrow or the Hookshot stuns a guard before she sees him.
 # Sneaking past with nothing isn't logic: a failed sneak without the
 # Hookshot has no clean way out of the cell (maintainer, 2026-12-06).
+# ReDeads and Gibdos freeze Link with a scream, so the way into a room they
+# stand in asks the Sun's Song, which freezes them. Pro's ReDeads Without
+# Sun's Song expects Link past them with nothing (the maintainer,
+# 2026-12-25).
+pass-redeads = "setting:trick-redeads-no-suns-song or suns-song"
+
 pass-gerudo-guards = { needs = "item:gerudo-card or bow or hookshot", root = true }
 
 prelude-of-light = "ocarina and item:prelude-of-light"

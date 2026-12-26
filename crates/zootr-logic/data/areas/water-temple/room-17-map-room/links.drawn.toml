@@ -1,43 +1,61 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 0
 needs = "always"
 via = "walk"
-why = "walk, 23 edges"
+why = "back out of the doorway to the lobby's pool"
 guess = true
 
 [[link]]
-to = 0
-needs = "jump"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = 0
-needs = "swim"
+to = "b"
+needs = "water:high and swim"
 via = "swim"
-why = "swim 12541865752730803128"
+why = "at the high water, up to the surface and out at the top"
+evidence = [
+    "guides (raw/ign/water-temple.md:41): with the boots off Link follows Ruto up to the surface",
+    "guides (raw/game8/water-temple.md:89): Link takes the boots off and swims up after Ruto to the chest between the stairs",
+    "game data: the main pool's surface is at y 96.6 at the low water, 111.0 at the middle and 118.9 at the high. Only the three tablets' scenes change it, and a new file starts at the high water",
+    "the maintainer, 2026-12-22, of the way to Morpha: a new file starts at the high water, so nobody needs the Lullaby here but a player who lowered it himself",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "always"
+via = "drop"
+why = "down to the room's floor"
+evidence = [
+    "guides (raw/game8/water-temple.md:101): with the water lowered Link drops back down to the torches",
+]
 guess = true
 
 [[link]]
 to = 18
-needs = "flag:#4b9c4e36"
+needs = "flag:#4b9c4e36 and kill-spike"
 via = "walk"
 why = "walk, 2 edges; Water Temple Switch Shutter A 01 4624951682117061604 shut until flag #4b9c4e36"
+evidence = [
+    "guides (raw/ign/water-temple.md:50-52): arrows through the lit torch light the other two and open the door, and the Spikes past it are beaten for the chest",
+    "guides (raw/game8/water-temple.md:101-107): lighting the torches opens the door, and beating every Spike opens the way and gives the chest",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
-# Settled by game data and both references.
 [[link]]
 to = 25
-needs = "smash and (water:low or water:middle)"
+needs = "water:middle and swim and smash"
 via = "walk"
-why = "the cracked wall to the shell blade alcove: a bomb or the hammer breaks it, and the alcove lies under the high water, so Link reaches it at the low or middle water"
+why = "at the middle water, across the pool to the cracked wall on the room's east side: a bomb or the hammer opens the alcove behind it"
 evidence = [
+    "guides (raw/ign/water-temple.md:108): at the middle water Link swims through the Map room to a cracked wall over the torches and blasts it",
+    "guides (raw/game8/water-temple.md:303): from 2F Link dives down to the east, bombs the blocked path and finds the Gold Skulltula past it",
+    "game data: the wall stands at 34.7, 111.5, -4.5, 11.5 m over the room's floor and half a metre over the middle water",
     "game data: Water Temple Crack Wall A 01 8260753825821756465 at 34.7, 111.5, -4.5 takes full damage from bombs and the hammer (kinds.toml); the alcove under the main water volume (Water Plane A 01 12541865752730803128)",
     "both references: Ship's Side Tower 2F to Cracked Wall on the low or middle water level and explosives; Archipelago's Cracked Wall region from Middle Water Level, itself past the Lullaby",
     "playtest round 6 (a slot): at the high water the alcove is flooded, Link swimming at y 115.5 with the Gold Skulltula 4.8 m below him; round 5 broke the crack with a bomb set down in front of it",
     "the level: low or middle, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
 ]
+guess = true

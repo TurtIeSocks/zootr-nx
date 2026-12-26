@@ -1,53 +1,44 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 6304980196399281219
-needs = "hookshot"
-why = "the river's pots lie down the waterfall pit past the Longshot chest, as its token does: room 7's drop into the river asks the Longshot, and the guides ask no Song of Time on the way, which the references' rule asked for the river's gate"
-guess = true
 evidence = [
-    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
-    "guides: from the Longshot chest, Longshot to the targets above and drop down the pit into the river, with no Song of Time (IGN 191-203, Game8 265-275, Zelda Dungeon 140-145, Nintendo Life 147-157, Polygon 117-125, Zelda Central 143-145; raw/<guide>/water-temple.md); IGN 202 puts a pot with a fairy past the last whirlpool",
+    "guides (raw/ign/water-temple.md:193-202): the Longshot, the waterfall pit and the river lead past the whirlpools to the pots on the ledges",
+    "the way in asks the Longshot, the boots and the swim",
 ]
+guess = true
 
 [[check]]
 hash = 7109345210051555604
-needs = "hookshot"
-why = "the river's pots lie down the waterfall pit past the Longshot chest, as its token does: room 7's drop into the river asks the Longshot, and the guides ask no Song of Time on the way, which the references' rule asked for the river's gate"
-guess = true
 evidence = [
-    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
-    "guides: from the Longshot chest, Longshot to the targets above and drop down the pit into the river, with no Song of Time (IGN 191-203, Game8 265-275, Zelda Dungeon 140-145, Nintendo Life 147-157, Polygon 117-125, Zelda Central 143-145; raw/<guide>/water-temple.md); IGN 202 puts a pot with a fairy past the last whirlpool",
+    "guides (raw/ign/water-temple.md:193-202): the Longshot, the waterfall pit and the river lead past the whirlpools to the pots on the ledges",
+    "the way in asks the Longshot, the boots and the swim",
 ]
+guess = true
 
 [[check]]
 hash = 7934783801419233385
-needs = "hookshot"
-why = "the river's pots lie down the waterfall pit past the Longshot chest, as its token does: room 7's drop into the river asks the Longshot, and the guides ask no Song of Time on the way, which the references' rule asked for the river's gate"
-guess = true
 evidence = [
-    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
-    "guides: from the Longshot chest, Longshot to the targets above and drop down the pit into the river, with no Song of Time (IGN 191-203, Game8 265-275, Zelda Dungeon 140-145, Nintendo Life 147-157, Polygon 117-125, Zelda Central 143-145; raw/<guide>/water-temple.md); IGN 202 puts a pot with a fairy past the last whirlpool",
+    "guides (raw/ign/water-temple.md:193-202): the Longshot, the waterfall pit and the river lead past the whirlpools to the pots on the ledges",
+    "the way in asks the Longshot, the boots and the swim",
 ]
+guess = true
 
-# Settled by game data and both references.
 [[check]]
 hash = 15506432733081566465
-needs = "hookshot and iron-boots"
-why = "the river past the Longshot chest, down the waterfall pit room 7's drop asks the Longshot for; the token lies under water, taken in the Iron Boots; the guides ask no Song of Time, which the references' rule asked for the river's gate"
+needs = "longshot and iron-boots"
+why = "high on a pillar where the river turns south, shot from its bed in the boots"
 evidence = [
-    "Archipelago: River on can_play(Song_of_Time) past the Dark Link region (Hookshot); GS River on Iron Boots",
+    "guides (raw/ign/water-temple.md:197): behind Link where the river turns south the Gold Skulltula hangs high on a pillar, and the Longshot brings its token while he stands in the boots",
     "guides: Longshot up from the Longshot chest and drop into the river, then the Skulltula on the cave wall from the bottom in the Iron Boots, with no Song of Time (IGN 191-197, Game8 265-279, Zelda Dungeon 140-145, Nintendo Life 147-151, Polygon 117-121, Zelda Central 143-145; raw/<guide>/water-temple.md)",
 ]
 guess = true
 
 [[check]]
 hash = 16885214594534747225
-needs = "hookshot"
-why = "the river's pots lie down the waterfall pit past the Longshot chest, as its token does: room 7's drop into the river asks the Longshot, and the guides ask no Song of Time on the way, which the references' rule asked for the river's gate"
-guess = true
 evidence = [
-    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
-    "guides: from the Longshot chest, Longshot to the targets above and drop down the pit into the river, with no Song of Time (IGN 191-203, Game8 265-275, Zelda Dungeon 140-145, Nintendo Life 147-157, Polygon 117-125, Zelda Central 143-145; raw/<guide>/water-temple.md); IGN 202 puts a pot with a fairy past the last whirlpool",
+    "guides (raw/ign/water-temple.md:193-202): the Longshot, the waterfall pit and the river lead past the whirlpools to the pots on the ledges",
+    "the way in asks the Longshot, the boots and the swim",
 ]
+guess = true

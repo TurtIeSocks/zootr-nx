@@ -1,8 +1,11 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 14060099092170010696
 needs = "flag:#20dc1f8a"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #20dc1f8a"
+evidence = [
+    "guides (raw/game8/fire-temple.md:207): the hammer on the giant switch frees the last Goron, and the Boss Key is in the chest behind him",
+]
 guess = true

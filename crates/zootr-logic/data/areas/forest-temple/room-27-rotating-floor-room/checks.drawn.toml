@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 845052341770025044
@@ -15,6 +15,11 @@ guess = true
 
 [[check]]
 hash = 9038700938965170329
+needs = "push"
+why = "in the south-west alcove, which opens once the basement's walls are turned"
+evidence = [
+    "guides (raw/ign/forest-temple.md:329): keep pushing the walls counter-clockwise, stopping to enter the alcove in the south-west for a chest",
+]
 guess = true
 
 [[check]]

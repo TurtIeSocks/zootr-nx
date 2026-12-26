@@ -1,18 +1,28 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 862385681502746018
+part = "b"
 guess = true
 
 [[check]]
 hash = 9172014785497046138
+needs = "kill-gold-skulltula-far"
+why = "on the inner wall over the lava, off the entry ledge, so what kills it must also bring the token"
+evidence = [
+    "guides (raw/ign/fire-temple.md:180): a Gold Skulltula on the inner wall round the pit is hit with the Hookshot",
+    "guides (raw/game8/fire-temple.md:107): the Gold Skulltula is on the right wall near the lava, just beside the entrance, taken with the Hookshot",
+    "game data: the Gold Skulltula stands at 36.6, 187.7, -5.2, 10 m from the door at 41.2, 187.0, -14.6",
+]
 guess = true
 
 [[check]]
 hash = 15073195886628236505
+part = "b"
 guess = true
 
 [[check]]
 hash = 17001858340376096722
+part = "b"
 guess = true

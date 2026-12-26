@@ -4,6 +4,10 @@
 [[flag]]
 hash = 0x0fa4811b
 name = "Npc Goron 009 Delete"
-needs = "hammer and song-of-time"
-why = "confirmed: talk to the Goron in the cell once a hammer switch (Hammer Switch A 01) opens its cage"
+needs = "hammer"
+why = "confirmed: talk to the Goron in the cell once a hammer switch (Hammer Switch A 01) opens its cage. The Song of Time is asked on the way in from above"
+part = "b"
+evidence = [
+    "guides (raw/ign/fire-temple.md:287): the switch under the hole has to be bashed with the Megaton Hammer to free the Goron",
+]
 guess = true

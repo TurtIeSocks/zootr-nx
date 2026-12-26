@@ -1,21 +1,42 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 16
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "the way back"
 guess = true
 
-# Settled by both references, with the flag's own name.
 [[link]]
-to = 18
-needs = "flag:#7e05d77e and flag:#d02ce38b and bow"
+to = "b"
+needs = "flag:#d02ce38b"
 via = "walk"
-why = "the core's shutter opens on the solar switch; the references also take the Bombchu switch and the Bow to get there"
-guess = true
+why = "through the door the Bombchu switch opens, up the stairs to the sun room"
 evidence = [
-    "both references: the final room on the Bow and the Mirror Shield (Ship also Light Arrows under the Sunlight Arrows setting); Ship's after-switch half on Bombchus",
-    "no game data traced for the Bow, and none that this link waits on the Bombchu switch; baseline's link 17 to 18 waits on the solar switch only",
+    "guides (raw/game8/ganons-castle.md:364): facing the wall with the two torches Link lets a Bombchu go: it runs to the far side and sets off the switch, which opens the door",
+    "guides (raw/nintendolife/ganons-castle.md:87): a Bombchu through the small gap at the wall's top hits the switch and releases the door",
+    "guides (raw/ign/ganons-castle.md:65): the switch is behind a mesh wall with a small gap, and a Bombchu goes through it",
+    "game data: Inside Ganon Castle Switch Shutter A 01 17670522532229319616 (-43.2, 103.9, 22.1), between the two halves, waits on this flag",
 ]
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "flag:#d02ce38b"
+via = "walk"
+why = "back down through the door the Bombchu switch opened"
+guess = true
+
+[[link]]
+from = "b"
+to = 18
+needs = "flag:#7e05d77e"
+via = "walk"
+why = "through the door the sun emblem opens"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:368-372): a Fire Arrow destroys the web on the ceiling to let the light in, and the shield turns it onto the emblem beside the archway, which opens the door",
+    "game data: the core's shutter (Inside Ganon Castle Switch Shutter A 01 9280501248130802789 at -34.6, 105.0, 45.5) waits on the solar switch",
+]
+guess = true

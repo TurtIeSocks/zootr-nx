@@ -75,7 +75,7 @@ const backend = {
     | ((e: { payload: KnownEvent }) => void)
     | undefined,
   state: fresh(),
-  details: { steps: [], ages: [] } as Details,
+  details: { steps: [], ages: [], room: null } as Details,
   /** Sends a flip of the seed shown, or of the one it names. */
   send(event: Seedless<ChecksEvent>) {
     act(() => backend.listener?.({ payload: { seed: 7, ...event } }));
@@ -169,7 +169,7 @@ const twoAway = { needs: { items: ["Item_FakeSong", "Item_FakeBoots"] } };
 afterEach(() => {
   cleanup();
   backend.state = fresh();
-  backend.details = { steps: [], ages: [] };
+  backend.details = { steps: [], ages: [], room: null };
   useChecks.setPath("picked", null);
   useRoute.setState(ROUTE);
   vi.mocked(openUrl).mockClear();
@@ -768,6 +768,7 @@ const enter = {
 const behindScrub: Details = {
   steps: [scrub],
   ages: [{ age: "Child", items: ["Fairy Slingshot or Song of Storms"] }],
+  room: "Slingshot Room",
 };
 
 /** The check field of the issue form Report a bug last opened. Its
@@ -806,6 +807,7 @@ test("a report's Way starts with the area's door, then the way inside it", async
   backend.details = {
     steps: [enter, scrub],
     ages: [{ age: "Child", items: [null, "Fairy Slingshot"] }],
+    room: "Slingshot Room",
   };
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Front left" }));
@@ -824,11 +826,12 @@ test("hovering Needs shows the area's door by the area, never as a warp", async 
   backend.details = {
     steps: [enter, scrub],
     ages: [{ age: "Child", items: [null, "Fairy Slingshot"] }],
+    room: "Slingshot Room",
   };
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
   const detail = await screen.findByLabelText("Check detail");
-  const needs = await within(detail).findByText("Enter Fake Cavern");
+  const needs = await within(detail).findByText("Enter Slingshot Room");
   needs.closest<HTMLElement>("[tabindex]")?.focus();
   const way = (await screen.findByRole("tooltip")).textContent;
   expect(way).toContain("Fake Cavern✗ Enter Fake Cavern");
@@ -857,7 +860,7 @@ test("the detail says what a check takes, and a click shows what it holds and wh
   fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
   const detail = await screen.findByLabelText("Check detail");
   await waitFor(() =>
-    expect(detail.textContent).toContain("Needs: beat-deku-scrub"),
+    expect(detail.textContent).toContain("Needs: Enter Slingshot Room"),
   );
   expect(detail.textContent).toContain("Age: child");
   expect(detail.textContent).toContain("Needs 1");
@@ -884,11 +887,12 @@ test("hovering Needs shows the way there, and an age its items", async () => {
   backend.details = {
     steps: [{ ...scrub, from: "Deku Tree", to: "Deku Tree", met: true }, scrub],
     ages: [{ age: "Child", items: ["Kokiri Sword", "Fairy Slingshot"] }],
+    room: "Slingshot Room",
   };
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
   const detail = await screen.findByLabelText("Check detail");
-  const needs = await within(detail).findByText("beat-deku-scrub");
+  const needs = await within(detail).findByText("Enter Slingshot Room");
   needs.closest<HTMLElement>("[tabindex]")?.focus();
   const way = (await screen.findByRole("tooltip")).textContent;
   expect(way).toContain("Deku Tree✓ beat-deku-scrub");
@@ -903,11 +907,40 @@ test("hovering Needs shows the way there, and an age its items", async () => {
   );
 });
 
+test("Needs names the check's room to enter and the check's own rule, the way left to the hover", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Grotto", { status: oneAway }),
+  ];
+  const own = { ...scrub, from: null, to: null, words: "break-grass" };
+  backend.details = {
+    steps: [enter, { ...scrub, met: true }, own],
+    ages: [{ age: "Child", items: [null, "Kokiri Sword", "Kokiri Sword"] }],
+    // A room past the way's last step that asks anything.
+    room: "Scrub Puzzle",
+  };
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
+  const detail = await screen.findByLabelText("Check detail");
+  await waitFor(() =>
+    expect(detail.textContent).toContain(
+      "Needs: Enter Scrub Puzzle and break-grass",
+    ),
+  );
+  expect(detail.textContent).not.toContain("beat-deku-scrub");
+  // Unmet while any step of the way is: here the area's door.
+  const enters = within(detail).getByText("Enter Scrub Puzzle");
+  expect(enters.className).toContain("font-medium");
+});
+
 test("a check that takes nothing says so", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Grotto", { status: "in_logic" }),
   ];
-  backend.details = { steps: [], ages: [{ age: "Adult", items: [] }] };
+  backend.details = {
+    steps: [],
+    ages: [{ age: "Adult", items: [] }],
+    room: "Grotto",
+  };
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
   const detail = await screen.findByLabelText("Check detail");

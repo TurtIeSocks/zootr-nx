@@ -1,16 +1,33 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
-needs = "(child) and (jump)"
+needs = "child"
 via = "crawl"
-why = "crawl 14100558691657164121; Air Wall Crawl Hole 1071409222344474206: child; Air Wall Crawl Hole 17610705661194824810: child; by jump across the room: jump"
-guess = true
+why = "back through the crawl hole"
+evidence = [
+    "playtest 2026-12-25 (the well route run, a child with no Roc's Feather): after Dead Hand Link crawled back through the hole to the hall",
+]
 
 [[link]]
 to = 11
-needs = "jump"
+needs = "kill-skulltula"
 via = "walk"
-why = "walk, 2 edges; by jump across the room: jump"
+why = "along the walkway past the Skulltula that hangs over it, then through the shutter onto the balcony, which falls shut behind Link"
+evidence = [
+    "the maintainer, 2026-12-25, her route to Dead Hand: lower the water, the crawlspace, kill the Skulltula, through the door (its shutter falls once Link is in), the pit and Dead Hand, the Lens chest, ladders and hallways, and out on the upper part of the Skulltula's room, where the invisible chest is",
+    "game data: Enemy Skulltula 10331153090289038153 hangs at 0.0, 108.2, -81.9, over the walkway before the shutter (Well Switch Shutter A 01 18026681071134944615 at 0.0, 102.2, -89.1)",
+    "playtest 2026-11-29, a slot: child Link opened Well Switch Shutter A 01 18026681071134944615 from the north wing walkway with A and walked onto the balcony",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "the maintainer, 2026-12-25: the walkway from the crawlspace to the Skulltula's door needs no jump",
+    "playtest 2026-12-25 (the well route run, a child with no Roc's Feather): Link walked the walkway with no jump, and the shutter barred itself behind him once he was through",
+]
+
+[[link]]
+from = "b"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the platform, 3.6 m down to the walkway"
 guess = true

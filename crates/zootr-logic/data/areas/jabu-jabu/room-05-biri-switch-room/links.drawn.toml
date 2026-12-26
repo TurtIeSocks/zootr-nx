@@ -1,19 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 14
-needs = "swim"
-via = "drop"
-why = "drop 22.2 to 23.4 m into water"
-guess = true
-
-[[link]]
-to = 16
-needs = "flag:#695a1137"
-via = "walk"
-why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 103057164366254444 shut until flag #695a1137"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 16

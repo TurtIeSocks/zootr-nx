@@ -14,4 +14,7 @@ name = "Forest Temple Room 12 Sewer Drained"
 needs = "always"
 why = "confirmed: stepping on the ledge's switch plays the water-level drop and removes the sewer's water plane 4365440801167259198 (the plane's presence is the negated state the switch sets)"
 part = "c"
+evidence = [
+    "playtest 2026-12-25 (the Forest route run, a slot): with Link on the ledge's switch the flag read true and the well's water fell, from 98.4 to the 87.6 left in the passage",
+]
 guess = true

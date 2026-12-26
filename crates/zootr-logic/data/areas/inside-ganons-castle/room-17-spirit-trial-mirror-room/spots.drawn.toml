@@ -1,2 +1,23 @@
 # Moved from derive by `zootr logic move` (hand-owned places spec).
 # Edit it here; spots.toml overrides it.
+
+# The room is one floor on main, so the way to the core asked both flags.
+[[part]]
+key = "b"
+at = "-34.4,105.0,45.1"
+why = "the sun room up the stairs, past the door the Bombchu switch opens"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:364): facing the wall with the two torches Link lets a Bombchu go: it runs to the far side and sets off the switch, which opens the door",
+    "guides (raw/nintendolife/ganons-castle.md:87): a Bombchu through the small gap at the wall's top hits the switch and releases the door",
+    "guides (raw/ign/ganons-castle.md:65): the switch is behind a mesh wall with a small gap, and a Bombchu goes through it",
+    "game data: Inside Ganon Castle Switch Shutter A 01 17670522532229319616 (-43.2, 103.9, 22.1), between the two halves, waits on this flag",
+    "game data: the four sun emblems (Solar Switch A 02 and A 03) stand at 108.2, round -30, 38, and the core's door at -34.6, 105.0, 45.5",
+]
+
+[[part-name]]
+part = "a"
+name = "the Torch Slugs' room, before the mesh wall"
+
+[[part-name]]
+part = "b"
+name = "the sun room"

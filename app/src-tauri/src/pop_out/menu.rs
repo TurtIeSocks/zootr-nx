@@ -6,7 +6,7 @@
 use tauri::menu::{CheckMenuItem, Menu, Submenu, SubmenuBuilder};
 use tauri::{AppHandle, Manager, State, WebviewWindow, Wry};
 
-use super::{MINIMAP, Placed};
+use super::{MINIMAP, Placed, panel};
 use crate::Res;
 
 const ARRANGE: &str = "overlays-arrange";
@@ -33,12 +33,14 @@ pub(crate) struct Overlays {
 /// own, with Overlays before Window. Elsewhere a menu bar would sit on
 /// every window, pop outs included.
 pub(crate) fn install(app: &AppHandle) -> tauri::Result<()> {
-    let check =
-        |id: &str, text: &str| CheckMenuItem::with_id(app, id, text, true, false, None::<&str>);
-    let arrange = check(ARRANGE, "Arrange overlays")?;
+    let check = |id: &str, text: &str, enabled| {
+        CheckMenuItem::with_id(app, id, text, enabled, false, None::<&str>)
+    };
+    // Game mode's overlays take no clicks: they're arranged in desktop mode.
+    let arrange = check(ARRANGE, "Arrange overlays", !panel::staged())?;
     let pops = POPS
         .iter()
-        .map(|&(label, text)| Ok((label, check(&format!("{POP}{label}"), text)?)))
+        .map(|&(label, text)| Ok((label, check(&format!("{POP}{label}"), text, true)?)))
         .collect::<tauri::Result<Vec<_>>>()?;
     let mut overlays = SubmenuBuilder::new(app, "Overlays")
         .item(&arrange)

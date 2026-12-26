@@ -19,7 +19,7 @@ evidence = [
 [[flag]]
 hash = 0xa3d05770
 name = "Gerudo Training Ground Dungeon Room05 Eye Switch"
-needs = "hammer and projectile"
+needs = "hammer and eye-switch"
 why = "the eye switch is hidden behind hammer pillars: the Hammer clears them, then a seed, an arrow, the Boomerang or the Hookshot hits the eye"
 evidence = [
     "playtest 2026-12-08, the maintainer: leaving by the south door needs the Hammer and the Bow (the eye switch behind hammer blocks)",

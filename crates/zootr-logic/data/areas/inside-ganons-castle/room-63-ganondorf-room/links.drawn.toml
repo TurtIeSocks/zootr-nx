@@ -1,23 +1,38 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
+to = "b"
+needs = "always"
+via = "walk"
+why = "back down through the boss door to the pots"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "kill-ganondorf and kill-ganon"
+via = "walk"
+why = "up the long stairs and through the boss door. The two fights start past it, so what beats both is asked here"
+evidence = [
+    "game data: the boss door (Inside Ganon Castle Switch Shutter A 03 4569037702968299446) stands at 171.0, the pots at 156.6, and the arrival after the fight at 171.1, past the door",
+    "guides (raw/game8/ganons-castle.md:420): the pots are broken first, then the long stairs lead to the boss door and the Boss Key opens it",
+    "the boss rule of the baseline places: the room link into a boss's room asks what beats it, and the place's exit to the boss stays as it was",
+]
+guess = true
+
+[[link]]
+from = "b"
 to = 25
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "the way back"
 guess = true
 
 [[link]]
+from = "b"
 to = 62
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
-guess = true
-
-[[link]]
-to = 62
-needs = "always"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 03 4569037702968299446"
+why = "on up the stairs before the boss door"
 guess = true
