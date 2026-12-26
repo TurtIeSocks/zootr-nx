@@ -1,23 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[link]]
+to = "15b"
+needs = "always"
+via = "walk"
+why = "across the canal past the boulders, and in at the door on its north side"
+evidence = [
+    "guides (raw/ign/water-temple.md:240-242): Link waits for a boulder to pass, dashes east and then north to the alcove with the door",
+    "guides (raw/game8/water-temple.md:359-361): after a boulder has passed Link goes left through the canal to the door a Shell Blade guards",
+]
+guess = true
 
 [[link]]
 to = 12
 needs = "swim"
 via = "swim"
-why = "swim 13229780761695054046"
-guess = true
-
-[[link]]
-to = 15
-needs = "always"
-via = "walk"
-why = "walk, 2 edges"
-guess = true
-
-[[link]]
-to = "0b"
-needs = "swim"
-via = "swim"
-why = "swim 13229780761695054046"
+why = "down the canal to the boulder pool"
+evidence = [
+    "guides (raw/game8/water-temple.md:369): going down the canal leads back to the first boulder room",
+]
 guess = true

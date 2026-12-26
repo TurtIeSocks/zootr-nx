@@ -1,9 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 1
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 16717503271093479163 from 16.6 m, within its reach (21.4 m)"
+to = "0c"
+needs = "swim"
+via = "swim"
+why = "back up the hole into the pillar"
+evidence = [
+    "guides (raw/ign/water-temple.md:106): Link goes back up the pagoda and out of its door on 2F",
+]
 guess = true
