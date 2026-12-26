@@ -4,7 +4,7 @@ use oot_api::Check;
 use zootr_game::known::item::{
     self, ARMOR_ADULT_GORON, BOMB_BAG_SMALL, BOOMERANG, OBJ_ARMOR_GORON,
 };
-use zootr_game::known::ours::name::ROCS_FEATHER;
+use zootr_game::known::ours::name::{BRONZE_SCALE, POWER_BRACELET, ROCS_FEATHER};
 use zootr_game::known::{ItemName, MapName, field, map};
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
@@ -502,6 +502,29 @@ fn zora_rivers_gifts_wait_past_the_boulders_at_its_mouth() {
     assert_eq!(got(domain, &[]), 3, "the Domain is upriver");
 }
 
+/// Which of `checks` a walk from Zora's River's mouth reaches at one age,
+/// staying in the river and holding `more` beside what a new game starts
+/// with.
+fn reached_from_the_rivers_mouth<const N: usize>(
+    world: &World,
+    (river, era): (&MapName, Era),
+    more: &[&ItemName],
+    checks: [Check; N],
+) -> [bool; N] {
+    let river = river.get();
+    let in_river = |i: usize| {
+        let (node, at) = &world.places[i];
+        map_of(node) == river && *at == era
+    };
+    let mouth = (world.places.iter())
+        .position(|p| p.0 == river && p.1 == era)
+        .unwrap();
+    let mut have = held::start(&Default::default());
+    more.iter().for_each(|i| have.add(i.get()));
+    let play = world.play_in(&[mouth], &in_river, &|_| true, &have, &HashMap::new());
+    checks.map(|c| play.reached.contains(&c.hash()))
+}
+
 /// An adult climbs the riverside vines to Zora's River's raised land, so
 /// its open grotto takes no bean (#1758), and the Hover Boots carry him
 /// from there to the pillar's heart piece (#1753). He wades to the vines,
@@ -511,23 +534,16 @@ fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
     if no_names() {
         return;
     }
-    let river = map::ZORA_RIVER_ADULT.get();
     let got = |world: &World, more: &[&ItemName]| {
-        let in_river = |i: usize| {
-            let (node, era) = &world.places[i];
-            map_of(node) == river && *era == Era::Adult
-        };
-        let mouth = (world.places.iter())
-            .position(|p| p.0 == river && p.1 == Era::Adult)
-            .unwrap();
-        let mut have = held::start(&Default::default());
-        more.iter().for_each(|i| have.add(i.get()));
-        let play = world.play_in(&[mouth], &in_river, &|_| true, &have, &HashMap::new());
-        [
-            Check::ZROpenGrottoChest,
-            Check::ZRNearOpenGrottoFreestandingPoH,
-        ]
-        .map(|c| play.reached.contains(&c.hash()))
+        reached_from_the_rivers_mouth(
+            world,
+            (map::ZORA_RIVER_ADULT, Era::Adult),
+            more,
+            [
+                Check::ZROpenGrottoChest,
+                Check::ZRNearOpenGrottoFreestandingPoH,
+            ],
+        )
     };
     // The pillar's heart piece is a check only with freestanding ones on.
     let plain = world(&[At::On(Setting::Freestanding)]);
@@ -543,6 +559,33 @@ fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
     assert_eq!(got(&shuffled, &[]), [false, false]);
     assert_eq!(got(&shuffled, &[ROCS_FEATHER]), [true, false]);
     assert_eq!(got(&shuffled, &[item::HOVER_BOOT]), [true, true]);
+}
+
+/// A child glides over the river under a Cucco and swims the last of the
+/// water to the vines (#1758), so the raised land's open grotto takes
+/// both the lift and the swim.
+#[test]
+fn a_child_takes_a_cucco_and_a_swim_to_zora_rivers_raised_land() {
+    if no_names() {
+        return;
+    }
+    let got = |world: &World, more: &[&ItemName]| {
+        reached_from_the_rivers_mouth(
+            world,
+            (map::ZORA_RIVER_CHILD, Era::Child),
+            more,
+            [Check::ZROpenGrottoChest],
+        )
+    };
+    // Bombs for the boulders at the mouth, so only the way up counts.
+    let bombs = item::BOMB_BAG_SMALL;
+    assert_eq!(got(&world(&[]), &[bombs]), [true]);
+    let shuffled = world(&[At::On(Setting::ShuffleLift), At::On(Setting::ShuffleSwim)]);
+    assert_eq!(got(&shuffled, &[bombs]), [false]);
+    assert_eq!(got(&shuffled, &[bombs, POWER_BRACELET]), [false]);
+    assert_eq!(got(&shuffled, &[bombs, BRONZE_SCALE]), [false]);
+    let both = [bombs, POWER_BRACELET, BRONZE_SCALE];
+    assert_eq!(got(&shuffled, &both), [true]);
 }
 
 /// The Wasteland's two unlit torches take an arrow shot through the lit
