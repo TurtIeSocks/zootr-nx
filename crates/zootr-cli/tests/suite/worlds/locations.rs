@@ -253,10 +253,9 @@ fn a_sign_put_up_for_talon_s_return_waits_for_it() {
         return;
     }
     // Whether Link gets to it holding everything but `without`.
-    let stands = |more: &[Setting], without: &[&ItemName]| {
-        let on = [Setting::Signs, Setting::TradeChain, Setting::Songs];
+    let reaches = |on: &[Setting], without: &[&ItemName]| {
         let new_game = NewGame {
-            on: Words::of(on.iter().chain(more).copied()),
+            on: Words::of(on.iter().copied()),
             ..Default::default()
         };
         let world = world_of(&new_game);
@@ -269,10 +268,17 @@ fn a_sign_put_up_for_talon_s_return_waits_for_it() {
             l.hash == Check::HFNorthSign4 && seen[l.place] && l.need.met(&play.have, era)
         })
     };
+    let stands = |more: &[Setting], without: &[&ItemName]| {
+        let on = [Setting::Signs, Setting::TradeChain, Setting::Songs];
+        reaches(&[&on, more].concat(), without)
+    };
     let song = item::MELODY_EPONA_SONG;
     assert!(stands(&[], &[]));
     assert!(!stands(&[], &[item::POCKET_EGG, item::POCKET_CUCCO]));
     assert!(!stands(&[], &[song]));
     // The skip starts with Epona won, so Talon asks for no song.
     assert!(stands(&[Setting::SkipEponaRace], &[song]));
+    // With the trade chain vanilla, Anju gives him the egg herself.
+    let eggs = [item::POCKET_EGG, item::POCKET_CUCCO];
+    assert!(reaches(&[Setting::Signs, Setting::Songs], &eggs));
 }
