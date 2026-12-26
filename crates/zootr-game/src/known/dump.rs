@@ -61,7 +61,7 @@ const SOURCES: [&[&str]; TIERS] = [
 const NAMED: [&str; 3] = ["Model", "Tex", "UI"];
 /// The models the second tier reads as well, for their materials, their
 /// bones and their clips.
-const MODELS: [&Name; 15] = [
+const MODELS: [&Name; 17] = [
     actor::PLAYER_CHILD.name(),
     field::PLAYER_ADULT_02_ANIMATION,
     item::HOOKSHOT.name(),
@@ -74,11 +74,13 @@ const MODELS: [&Name; 15] = [
     item::SCALE_GOLD.name(),
     item::SCALE_SILVER.name(),
     field::OBJ_T_BOX_A,
-    // The hair their souls' faces go without.
+    // What their souls' faces go without.
     field::NPC_U_GREAT_FAIRY,
     field::NPC_GERUDO_GEU_NABOORU,
     field::NPC_HYLIA_WU_SHEIK,
     field::NPC_HYLIA_WC_MALON_CHILD,
+    field::NPC_ZORA_ZN_001,
+    field::NPC_HYLIA_MU_DAMPE,
 ];
 
 /// Tier `tier`'s names by hash. Read from the dump the first time, which

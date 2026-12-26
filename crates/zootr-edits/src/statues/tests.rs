@@ -9,7 +9,7 @@ use crate::settings::NpcSouls;
 
 fn shuffled() -> NewGame {
     NewGame {
-        npc_souls: NpcSouls::Quests,
+        npc_souls: NpcSouls::Games,
         ..Default::default()
     }
 }
@@ -206,6 +206,10 @@ fn new_questions(romfs: &Romfs, edit: impl Fn(&mut crate::flows::Rewrites)) -> V
         known::flow::MINI_GAME_HORSE_RACE,
         actor::NPC_PIERRE.flow(),
         actor::NPC_HYLIA_049_ADULT.flow(),
+        actor::NPC_ZORA_002.flow(),
+        actor::ANIMAL_COW.flow(),
+        known::flow::MINI_GAME_HIT_TARGET,
+        known::flow::MINI_GAME_SEQUENTIAL_CHOICE_TREASURE,
     ];
     let mut out = Vec::new();
     for name in names {
@@ -224,7 +228,8 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
         return;
     };
     use crate::known::ours::name::{
-        SOUL_ANJU, SOUL_BONOORU, SOUL_DARUNIA, SOUL_INGO, SOUL_SHEIK, SOUL_ZELDA,
+        SOUL_ANJU, SOUL_ARCHERY_GERUDO, SOUL_BONOORU, SOUL_CHEST_GAME_MAN, SOUL_DARUNIA,
+        SOUL_DIVING_ZORA, SOUL_INGO, SOUL_SHEIK, SOUL_SHOOTING_GALLERY_MAN, SOUL_ZELDA,
     };
     let asked = new_questions(&romfs, |r| scenes::flows(r, &shuffled()).unwrap());
     let by_flow = [
@@ -233,6 +238,10 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
         (SOUL_INGO, 1),
         (SOUL_BONOORU, 1),
         (SOUL_ANJU, 4),
+        (SOUL_DIVING_ZORA, 3),
+        (SOUL_ARCHERY_GERUDO, 1),
+        (SOUL_SHOOTING_GALLERY_MAN, 3),
+        (SOUL_CHEST_GAME_MAN, 3),
     ];
     let each = |(soul, n)| std::iter::repeat_n(got_flag(soul), n);
     assert_eq!(

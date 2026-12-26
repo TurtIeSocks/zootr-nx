@@ -215,6 +215,13 @@ words! {
         LinkTheGoronSoul = "link-the-goron-soul": both ours::SOUL_LINK_THE_GORON;
         PierreSoul = "pierre-soul": both ours::SOUL_PIERRE;
         BonooruSoul = "bonooru-soul": both ours::SOUL_BONOORU;
+        ShootingGalleryManSoul = "shooting-gallery-man-soul": both ours::SOUL_SHOOTING_GALLERY_MAN;
+        BowlingLadySoul = "bowling-lady-soul": both ours::SOUL_BOWLING_LADY;
+        ChestGameManSoul = "chest-game-man-soul": both ours::SOUL_CHEST_GAME_MAN;
+        DivingZoraSoul = "diving-zora-soul": both ours::SOUL_DIVING_ZORA;
+        DampeSoul = "dampe-soul": both ours::SOUL_DAMPE;
+        ArcheryGerudoSoul = "archery-gerudo-soul": both ours::SOUL_ARCHERY_GERUDO;
+        FishingManSoul = "fishing-man-soul": both ours::SOUL_FISHING_MAN;
         GuardHouseKey = "guard-house-key": both ours::KEY_GUARD_HOUSE;
         MarketBazaarKey = "market-bazaar-key": both ours::KEY_MARKET_BAZAAR;
         MarketPotionShopKey = "market-potion-shop-key": both ours::KEY_MARKET_POTION_SHOP;

@@ -29,20 +29,31 @@ const QUIET_ENDS: [&EntryName; 2] = [entry::EVENT_WAIT, entry::EVENT_WAIT_CLOSE_
 /// A case can't end a flow, so one whose event is stepped over and ended
 /// the flow goes here instead: an event that waits a moment and ends.
 pub fn ending(flow: &Flowchart) -> Option<u16> {
-    (0u16..).zip(&flow.events).find_map(|(i, e)| match &e.kind {
-        EventKind::Action {
-            next: None,
-            actor,
-            action,
-            ..
-        } if QUIET_ENDS
-            .iter()
-            .any(|n| **n == flow.actor_of(*actor).actions[*action as usize]) =>
-        {
-            Some(i)
-        }
-        _ => None,
+    quiet(flow).find(|&e| flow.next(e).is_none())
+}
+
+/// [`ending`], or where nothing ends quietly, a copy that does of an event
+/// that waits.
+pub fn ending_or_new(flow: &mut Flowchart) -> Option<u16> {
+    ending(flow).or_else(|| {
+        let wait = quiet(flow).next()?;
+        Some(flow.copy(wait, None))
     })
+}
+
+/// The events that only wait a moment.
+fn quiet(flow: &Flowchart) -> impl Iterator<Item = u16> + '_ {
+    let waits = |e: &EventKind| match e {
+        EventKind::Action { actor, action, .. } => {
+            let name = &flow.actor_of(*actor).actions[*action as usize];
+            QUIET_ENDS.iter().any(|n| **n == *name)
+        }
+        _ => false,
+    };
+    (0u16..)
+        .zip(&flow.events)
+        .filter(move |(_, e)| waits(&e.kind))
+        .map(|(i, _)| i)
 }
 
 /// Step over event `e`, an action or a call: whatever led to it goes on to
