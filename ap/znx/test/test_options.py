@@ -323,21 +323,6 @@ class TestTrapShare(unittest.TestCase):
         self.assertEqual(counts, Counter({JUNK[0]: 1, "Fake Bag": 1}))
 
 
-class TestAdultStartOpensTheDoorAndForest(ZnxTestBase):
-    """Adult forces the Door of Time and the forest open, as the app and
-    our seed do, and starts Link where an adult wakes."""
-
-    options = {"starting_age": "adult", "open_forest": False, "door_of_time": "closed"}
-
-    def test_forced_and_started(self) -> None:
-        world = self.multiworld.worlds[self.player]
-        self.assertEqual(world.setting_values["open-forest"], "open")
-        self.assertEqual(world.setting_values["door-of-time"], "open")
-        opening = world.get_region(WORLD["opening"])
-        adult = world.get_region(world.starts["adult"]["place"])
-        self.assertEqual([e.connected_region for e in opening.exits], [adult])
-
-
 SKIPS = next(e for e in OPTIONS if e["id"] == "skipped-cutscenes")
 
 
@@ -358,14 +343,6 @@ class TestSkippedCutscenesWritesItsToggles(ZnxTestBase):
         values = self.multiworld.worlds[self.player].setting_values
         on = [o["label"] for o in SKIPS["options"] if values[o["id"]]]
         self.assertEqual(on, self.picked)
-
-
-class TestSkipCutscenesTurnsEverySkipOn(ZnxTestBase):
-    options = {"skip_cutscenes": True, "skipped_cutscenes": []}
-
-    def test_all_on(self) -> None:
-        values = self.multiworld.worlds[self.player].setting_values
-        self.assertTrue(all(values[o["id"]] for o in SKIPS["options"]))
 
 
 class TestATricksPlacesGoByTheirNames(ZnxTestBase):

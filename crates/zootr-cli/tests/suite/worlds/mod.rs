@@ -3,6 +3,7 @@
 //! beside them.
 
 mod added;
+mod app_reads;
 mod doorways;
 mod drawn;
 mod exits;
