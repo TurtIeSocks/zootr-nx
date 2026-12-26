@@ -21,3 +21,21 @@ place = "kakariko-village-child"
 era = "child"
 item = "item:bottle"
 needs = "lift"
+
+# The House of Skulltula's wallets, for 10 and 30 tokens. With NPC Gifts on
+# they are checks, and the checks stand for these.
+[[source]]
+name = "Adult's Wallet"
+place = "kakariko-village-child"
+era = "child"
+region = "inside-skulltula-house"
+item = "item:adults-wallet"
+needs = "item:gold-skulltula-token*10"
+
+[[source]]
+name = "Giant's Wallet"
+place = "kakariko-village-child"
+era = "child"
+region = "inside-skulltula-house"
+item = "item:giants-wallet"
+needs = "item:gold-skulltula-token*30"

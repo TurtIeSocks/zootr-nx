@@ -6,13 +6,17 @@ use std::collections::HashSet;
 
 use anyhow::{Context, Result};
 
-use super::{Build, Gives, Source, added, eras_of};
+use super::{Build, Gives, Location, Source, added, eras_of};
 use crate::checks::ItemCheck;
 use crate::holders::gifts;
+use crate::holders::pickups;
 use crate::holders::shops;
+use crate::known::item;
 use crate::npcs;
 use crate::rules::rooms::names_water;
 use crate::rules::{Have, Need};
+use crate::settings::Setting;
+use crate::tools::Tools;
 use crate::world::Era;
 
 impl Build<'_> {
@@ -79,6 +83,35 @@ impl Build<'_> {
             });
         }
         Ok(sources)
+    }
+
+    /// The token of each Gold Skulltula the seed doesn't shuffle, which it
+    /// drops as the game has it: a source at each place its check would
+    /// stand, with what the check needs there. One Skulltula's copies share
+    /// a name, so a play takes its token once.
+    pub(super) fn tokens(&self, tools: &mut Tools) -> Result<Vec<Source>> {
+        if self.ctx.on.has(Setting::GoldSkulltulas) {
+            return Ok(Vec::new());
+        }
+        let skulltulas = pickups::SKULLTULAS.checks(tools.romfs())?;
+        let name = |hash: u64| {
+            let check = skulltulas.iter().find(|c| c.hash == hash)?;
+            Some(&self.book.check(check.placement())?.name)
+        };
+        let copies = self.locations(&skulltulas, tools)?.into_iter();
+        let source = |l: Location| Source {
+            name: match name(l.hash) {
+                Some(name) => format!("{name} token"),
+                None => format!("Gold Skulltula {} token", l.hash),
+            },
+            places: vec![l.place],
+            item: item::TOKEN_GOLD.get().to_owned(),
+            gives: Gives::Item,
+            need: l.need,
+            // The need is the rule and its kind's.
+            words: None,
+        };
+        Ok(copies.map(source).collect())
     }
 
     /// A room's flag, set once Link reaches its room and meets its needs,
