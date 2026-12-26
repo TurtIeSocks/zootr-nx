@@ -264,7 +264,7 @@ fn key(name: &[u8]) -> &[u8] {
 pub const GORON_POT: &str = "Obj_Rando_Pot";
 
 /// What finding an item sets in GameData, by name hash. In the table: the
-/// hash, then two bytes with the kind in the low [`Credit::KIND`] bits and
+/// hash, then two bytes with the kind in the low `KIND` bits and
 /// the value over them, little endian. That's room enough for the counts
 /// credits set, and the 1.0.0 table has none to spare.
 #[derive(Clone, Copy, Debug, PartialEq)]
