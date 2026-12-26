@@ -4,7 +4,7 @@ use zootr_hook::Feather::{Kokiris, Rocs};
 use zootr_hook::layout::data::INT;
 use zootr_hook::layout::world::EventManager;
 use zootr_hook::saved::FEATHER_WORN;
-use zootr_hook::{CAP_SLOT, Feather, SHUFFLED_JUMP};
+use zootr_hook::{CAP_SLOT, FLIP, Feather, SHUFFLED_JUMP};
 
 /// Link's actor, where the first argument points.
 const LINK: u64 = SCRATCH;
@@ -345,6 +345,7 @@ fn rocs_feather_alone_jumps_again_once_in_midair() {
     const JUMP: u64 = 13;
     const FALL: u64 = 33;
     const JUMP_ATTACK: u64 = 114;
+    let flip = FLIP.to_str().unwrap();
     for mut m in machines() {
         for (owned, jumps) in [(&[Kokiris][..], false), (&[Kokiris, Rocs], true)] {
             m.feathers(true, 0);
@@ -367,7 +368,7 @@ fn rocs_feather_alone_jumps_again_once_in_midair() {
             ] {
                 m.write_words([(verb, doing), (ACTIONS, pressed)]);
                 let want = match again && jumps {
-                    true => vec![Did::Launch(0.7), Did::Clip("Jump".into())],
+                    true => vec![Did::Launch(0.7), Did::Clip(flip.into())],
                     false => vec![],
                 };
                 let did = m.update(owned);

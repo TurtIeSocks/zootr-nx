@@ -6,6 +6,10 @@ use core::ffi::CStr;
 use crate::gear::MadeName;
 use crate::table::fnv;
 
+/// The clip of the second jump, a front flip. A seed that shuffles jumping
+/// gives each Link one.
+pub const FLIP: &CStr = c"RocsFlip";
+
 /// A stage of the Progressive Feather.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Feather {
