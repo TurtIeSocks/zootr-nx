@@ -269,8 +269,7 @@ class ZnxWorld(World):
         # What a pick forces, before the roll and after: an adult roll opens
         # the door and the forest, a child roll nothing.
         self.setting_values = forced(rolled(forced(values), self.random))
-        self.prices = prices.roll(self.setting_values, self.random)
-        self.words = {**self.setting_values, **prices.words(self.prices)}
+        self.roll_prices()
         table = WORLD["spawns"]
         rolls = self.setting_values.get(spawns.SHUFFLE)
         self.starts = spawns.roll(table, self.random) if rolls else spawns.vanilla(table)
@@ -284,6 +283,10 @@ class ZnxWorld(World):
             spelled_items = spelled(option.value, self.holds, bool(self.setting_values[PROGRESSIVE]))
             option.value.clear()
             option.value.update(spelled_items)
+
+    def roll_prices(self) -> None:
+        self.prices = prices.roll(self.setting_values, self.random)
+        self.words = {**self.setting_values, **prices.words(self.prices)}
 
     def rows(self) -> list:
         """The pool's rows, each with its count under these options."""
@@ -314,6 +317,20 @@ class ZnxWorld(World):
         return live
 
     def create_regions(self) -> None:
+        """The world, at prices logic can beat it at: a Great Fairy with
+        Din's Fire can roll past every wallet the pool holds, and such
+        prices roll again, as starts and doors do. Out of rolls, the last
+        stay, since something else may be what's in the way."""
+        self.open_world()
+        for _ in range(prices.TRIES):
+            if self.beaten() or not prices.rolls(self.setting_values):
+                return
+            self.multiworld.regions.add_group(self.player)
+            self.roll_prices()
+            self.open_world()
+
+    def open_world(self) -> None:
+        """Every place, way, check and event the options and prices hold."""
         open_ = lambda e: rules.fold(e.get("rule", True), self.words) is not False
         exits = list(filter(open_, WORLD["exits"]))
         exits += spawns.exits(WORLD["spawns"], self.starts, WORLD["opening"], age(self.setting_values))
@@ -454,7 +471,11 @@ class ZnxWorld(World):
     def beaten(self) -> bool:
         """Whether the whole pool beats the seed, each moved door leading
         anywhere it still might."""
-        state = self.multiworld.get_all_state(allow_partial_entrances=True)
+        state = CollectionState(self.multiworld, allow_partial_entrances=True)
+        for name, count in self.pool().items():
+            for _ in range(count):
+                state.collect(self.create_item(name), True)
+        state.sweep_for_advancements(locations=self.get_locations())
         return state.has(VICTORY, self.player)
 
     def settled(self) -> bool:

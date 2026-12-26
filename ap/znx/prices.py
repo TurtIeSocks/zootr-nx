@@ -10,6 +10,9 @@ TIERS = WORLD["priced"]["tiers"]
 # its replaced sale asked.
 SALES = WORLD["priced"]["sales"]
 WEIGHTS = ("free", "kokiri", "adult", "giant")
+# The modes that draw nothing: another roll asks the same.
+SET = ("vanilla", "fixed")
+TRIES = 20
 
 
 def tier(price: int) -> int:
@@ -51,6 +54,11 @@ def price(values: dict, seller: str, vanilla: int, random) -> int:
         low, high = random.choices(TIERS, weights)[0] if sum(weights) else (0, TIERS[-1][1])
         drawn = steps(random, low, high)
     return TIERS[tier(drawn)][0] if part("prices-affordable") else drawn
+
+
+def rolls(values: dict) -> bool:
+    """Whether any seller's prices are drawn under `values`."""
+    return any(values[f"{sale['seller']}-prices"] not in SET for sale in SALES.values())
 
 
 def roll(values: dict, random) -> dict[str, int]:

@@ -61,3 +61,21 @@ class TestPricesByWallet(ZnxTestBase):
         self.assertEqual(set(carried), set(SALES))
         for hash_, rupees in carried.items():
             self.assertEqual(self.world.words[f"price@{hash_}"], tier(rupees))
+
+
+class TestGreatFairiesPastEveryWallet(ZnxTestBase):
+    """With gifts off no wallet is in the pool, and the only Din's Fire is
+    a Great Fairy's: at half of all rolls she asks more than Link can hold."""
+
+    options = {"great_fairy_prices": "by_wallet", "npc_gifts": False}
+    run_default_tests = False
+    auto_construct = False
+
+    def test_prices_no_wallet_pays_roll_again(self) -> None:
+        for seed in range(8):
+            with self.subTest(seed=seed):
+                self.world_setup(seed)
+                self.assertTrue(self.world.beaten())
+
+    def test_a_set_price_stays(self) -> None:
+        self.assertFalse(prices.rolls({f"{s['seller']}-prices": "fixed" for s in SALES.values()}))
