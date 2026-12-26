@@ -18,10 +18,14 @@ pub const ITEMS: &str = "ActorMsg/PouchContent.msbt";
 /// The actor prefixes to strip from a name, longest first.
 const PREFIXES: [&str; 4] = [MADE, "Item_", "TBox_", "Obj_"];
 
-/// Items whose game text names something else: Ruto's Letter goes by its
-/// bottle's name, a Gold Skulltula Token by `Token`.
+/// Ruto's Letter, which the game's text calls by its bottle's name in every
+/// language.
+pub const RUTOS_LETTER: &str = "Ruto's Letter";
+
+/// Items whose game text names something else: a Gold Skulltula Token goes
+/// by `Token`.
 const OWN: [(&ItemName, &str); 2] = [
-    (item::BOTTLE_LETTER, "Ruto's Letter"),
+    (item::BOTTLE_LETTER, RUTOS_LETTER),
     (item::TOKEN_GOLD, "Gold Skulltula Token"),
 ];
 

@@ -59,12 +59,8 @@ fn a_stone_says_the_item_its_hint_is_of() {
         // The space a line breaks at is gone.
         let said: String = said.split_whitespace().collect();
         let item: String = stone.item_name.split_whitespace().collect();
-        // The game's text calls the token by its last word, and Ruto's
-        // Letter by its bottle.
-        let item = match item.as_str() {
-            "Ruto'sLetter" => "Bottle",
-            other => other.trim_start_matches("GoldSkulltula"),
-        };
+        // The game's text calls the token by its last word.
+        let item = item.trim_start_matches("GoldSkulltula");
         assert!(said.contains(item), "{}: {said}", stone.item_name);
         asked += 1;
     }

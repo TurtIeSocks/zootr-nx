@@ -12,7 +12,7 @@ use roead::sarc::Sarc;
 use crate::flows::{self, Rewrites};
 use crate::generate::{StoneHint, StoneWay};
 use crate::known::{ActorName, EntryName, FlowName, ItemName, actor, entry, field, flow, item};
-use crate::names::{AREAS, ITEMS, pretty};
+use crate::names::{AREAS, ITEMS, RUTOS_LETTER, pretty};
 use crate::progressive::Lines;
 use crate::settings::StoneHints;
 use crate::text;
@@ -367,9 +367,7 @@ pub(crate) fn language(
             hint.item
                 .map_or_else(String::new, |held| match progressive.label(&held) {
                     Some(line) => line.to_owned(),
-                    None => (labels.get(&held))
-                        .and_then(|l| word(&pouch, l))
-                        .unwrap_or_else(|| pretty(&held)),
+                    None => item_word(&pouch, labels, &held),
                 })
         };
         let said = match (&hint.place, hint.kind) {
@@ -395,6 +393,22 @@ pub(crate) fn language(
         msbt.set(stone, &parts)?;
     }
     replace_file(data, &path, &msbt.to_binary())
+}
+
+/// What a hint calls `item` in the archive whose item names are `pouch`,
+/// each found by its label in `labels`. Ruto's Letter goes by its English
+/// name in every language: the game's text only says `Bottle`.
+fn item_word(
+    pouch: &HashMap<String, String>,
+    labels: &HashMap<ItemName, String>,
+    item: &ItemName,
+) -> String {
+    if item == item::BOTTLE_LETTER {
+        return RUTOS_LETTER.to_owned();
+    }
+    (labels.get(item))
+        .and_then(|l| word(pouch, l))
+        .unwrap_or_else(|| pretty(item))
 }
 
 /// `names`' word for `label`, when it has one.
@@ -637,6 +651,17 @@ mod tests {
             subject(fr, area::FIRE_TEMPLE.get(), "Temple du Feu"),
             "Temple du Feu"
         );
+    }
+
+    #[test]
+    fn a_hint_calls_ruto_s_letter_by_its_own_name() {
+        let labels = HashMap::from(
+            [item::BOTTLE_LETTER, item::BOTTLE].map(|i| (*i, "Fake_Name".to_owned())),
+        );
+        let pouch = HashMap::from([("Fake_Name".to_owned(), "Fake Bottle".to_owned())]);
+        let said = |i| item_word(&pouch, &labels, i);
+        assert_eq!(said(item::BOTTLE_LETTER), RUTOS_LETTER);
+        assert_eq!(said(item::BOTTLE), "Fake Bottle");
     }
 
     #[test]
