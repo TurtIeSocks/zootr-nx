@@ -100,6 +100,8 @@ pub struct World {
     pub starts: Starts,
     /// Each edge a warp song or an owl makes.
     pub warps: Vec<WarpEdge>,
+    /// Each edge a room link makes through a made door no roll moves.
+    pub made: Vec<Made>,
     /// What the Banc files hold, which every seed's world shares.
     scan: Arc<Scan>,
 }
@@ -128,6 +130,7 @@ impl World {
             moved: HashSet::new(),
             starts: Starts::default(),
             warps: Vec::new(),
+            made: Vec::new(),
             scan: Arc::default(),
         }
     }
@@ -215,7 +218,9 @@ impl World {
         let (rides, owls) = b.ride_edges()?;
         warps.extend(owls.into_iter().map(|w| w.after(edges.len())));
         edges.extend(rides);
-        edges.extend(b.room_edges()?);
+        let (links, mut made) = b.room_edges()?;
+        made.iter_mut().for_each(|(e, _)| *e += edges.len());
+        edges.extend(links);
         let (starts, mut returns) = b.start_edges(&maps)?;
         returns.iter_mut().for_each(|(_, e)| *e += edges.len());
         edges.extend(starts);
@@ -246,6 +251,7 @@ impl World {
             moved,
             starts,
             warps,
+            made,
             scan: shared,
         };
         Ok((world, undealt))
@@ -285,6 +291,9 @@ fn waters(book: &Book, ctx: &Ctx) -> HashMap<String, Ctx> {
         .map(|l| (l.clone(), ctx.at_water(Some(l))))
         .collect()
 }
+
+/// An edge by its number, and the made door it goes through.
+pub type Made = (usize, crate::entrances::Kind);
 
 /// What the world's parts read as it's built for one seed.
 struct Build<'a> {
@@ -374,8 +383,8 @@ impl Build<'_> {
 
     /// A live dungeon's rooms, joined by their links at each water level,
     /// and each level's copies by the markers that set it.
-    fn room_edges(&self) -> Result<Vec<Edge>> {
-        let mut edges = Vec::new();
+    fn room_edges(&self) -> Result<(Vec<Edge>, Vec<Made>)> {
+        let (mut edges, mut made) = (Vec::new(), Vec::new());
         let eras = |room: &crate::rules::rooms::Room| eras_of(&self.scan.places, &room.node);
         for room in self.book.rooms.iter().filter(|r| r.live) {
             let levels = self.rooms.levels(&room.node);
@@ -399,6 +408,7 @@ impl Build<'_> {
                         if self.dropped(&from, &need, era) || self.dropped(&to, &need, era) {
                             continue;
                         }
+                        made.extend(door.map(|kind| (edges.len(), kind)));
                         edges.push(Edge {
                             from: Some(self.at(&from, era)?),
                             to: self.at(&to, era)?,
@@ -430,6 +440,6 @@ impl Build<'_> {
                 }
             }
         }
-        Ok(edges)
+        Ok((edges, made))
     }
 }

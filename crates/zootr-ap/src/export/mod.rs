@@ -127,9 +127,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     // and so are Return to Start's to each age's spawn, and each warp
     // song's and owl's.
     let moved = doors::moved(&table)?;
-    let own: BTreeSet<usize> = (w.vias.iter())
-        .filter(|v| moved.contains(&v.door))
-        .map(|v| v.edge)
+    let own: BTreeSet<usize> = doors::edges(w, &moved)
         .chain(w.starts.returns.iter().map(|&(_, e)| e))
         .chain(w.warps.iter().map(|w| w.edge))
         .collect();
@@ -446,9 +444,7 @@ fn same_edges(a: &World, b: &World) -> bool {
 /// The edges of `w` but for those `moved`'s doors and the warps make, which
 /// the world places itself, each as it reads.
 fn kept_edges(w: &World, moved: &[usize]) -> BTreeMap<String, Edge> {
-    let gone: BTreeSet<usize> = (w.vias.iter())
-        .filter(|v| moved.contains(&v.door))
-        .map(|v| v.edge)
+    let gone: BTreeSet<usize> = doors::edges(w, moved)
         .chain(w.warps.iter().map(|w| w.edge))
         .collect();
     (w.edges.iter().enumerate())
