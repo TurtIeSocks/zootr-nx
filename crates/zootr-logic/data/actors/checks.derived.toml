@@ -24,6 +24,13 @@ sets = "none"
 why = "damage table: Life 5; broken by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Din's Fire"
 
 [[kind]]
+hash = 0x189fabed
+name = "Broken Box A 01 Dream"
+needs = "break-box"
+sets = "none"
+why = "damage table: Life 5; broken by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Din's Fire"
+
+[[kind]]
 hash = 0x25c47d5c
 name = "Death Mt Crater Signboard A 01"
 needs = "always"
@@ -283,6 +290,13 @@ sets = "none"
 why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
+hash = 0xba4cc86a
+name = "Pot A 03 Dream"
+needs = "break-pot"
+sets = "none"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+
+[[kind]]
 hash = 0x22105357
 name = "Pot A 04"
 needs = "break-pot"
@@ -292,6 +306,13 @@ why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Maste
 [[kind]]
 hash = 0x14d1b717
 name = "Pot A 05"
+needs = "break-pot"
+sets = "none"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+
+[[kind]]
+hash = 0x51f82b1f
+name = "Pot A 05 Dream"
 needs = "break-pot"
 sets = "none"
 why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
