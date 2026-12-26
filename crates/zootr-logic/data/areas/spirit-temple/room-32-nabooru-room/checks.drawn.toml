@@ -1,22 +1,52 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 266071935563370357
+needs = "kill-nabooru"
+why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[check]]
 hash = 916921998451178398
+needs = "kill-nabooru"
+why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[check]]
 hash = 1378244670182613468
+needs = "kill-nabooru"
+why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[check]]
 hash = 9886224756534347279
+needs = "kill-nabooru"
+why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[check]]
 hash = 14285172824082073479
+needs = "kill-nabooru"
+why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
