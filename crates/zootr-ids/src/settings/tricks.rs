@@ -1,7 +1,7 @@
 //! The items Pro lets logic do without, each with a toggle for every place
 //! that asks it. The one list of them: a new place is a row here.
 
-use oot_api::Area;
+use oot_api::{Ability, Area};
 
 use super::{Place, Setting, place};
 use crate::typed::words;
@@ -44,33 +44,43 @@ struct Row {
     scope: TrickScope,
     id: &'static str,
     label: &'static str,
-    short: &'static str,
     about: &'static str,
 }
 
-/// An item's rows: its own toggle's id and label, then each place's scope,
+/// An item and its rows: `id` is its own toggle's. Each place is its scope,
 /// the end of its id, its name and what the item is asked for there.
-macro_rules! rows {
-    ($id:literal, $label:literal: $($scope:expr, $end:literal, $short:literal, $about:literal;)+) => {
-        &[$(Row {
-            scope: $scope,
-            id: concat!($id, "-", $end),
-            label: concat!($label, ": ", $short),
-            short: $short,
+macro_rules! item {
+    (
+        word: $word:expr, everywhere: $everywhere:expr, section: $section:expr,
+        id: $id:literal, label: $label:literal, about: $about:literal,
+        places: $($scope:expr, $end:literal, $place:literal, $asked:literal;)+
+    ) => {
+        TrickItem {
+            word: $word.word(),
+            everywhere: $everywhere,
+            section: $section,
+            label: $label,
             about: $about,
-        }),+]
+            rows: &[$(Row {
+                scope: $scope,
+                id: concat!($id, "-", $end),
+                label: concat!($label, ": ", $place),
+                about: $asked,
+            }),+],
+        }
     };
 }
 
 /// Every item, in the order their sections show.
 pub const ITEMS: &[TrickItem] = &[
-    TrickItem {
-        word: "lens",
+    item! {
+        word: Ability::Lens,
         everywhere: Setting::TrickNoLens,
         section: place::LENS_OF_TRUTH,
+        id: "trick-no-lens",
         label: "No Lens of Truth",
         about: "Turns on every place below. Logic expects Link to find what the Lens of Truth shows without it, wherever it is asked",
-        rows: rows! { "trick-no-lens", "No Lens of Truth":
+        places:
             TrickScope::Area(Area::ShadowTemple), "shadow-temple", "Shadow Temple",
                 "Its fake walls and hidden doors, invisible platforms, chests and hook targets, the stone block hidden in a wall, the unseen scythe and spikes, the Floormaster maze, and Bongo Bongo's eye";
             TrickScope::Area(Area::BottomOfTheWell), "bottom-of-the-well", "Bottom of the Well",
@@ -87,15 +97,15 @@ pub const ITEMS: &[TrickItem] = &[
                 "Crossing the sand without the Phantom Guide";
             TrickScope::TreasureChestGame, "treasure-chest-game", "Treasure Chest Game",
                 "Guessing the key's chest in each of its five rooms: 1 run in 32 wins";
-        },
     },
-    TrickItem {
-        word: "goron-tunic",
+    item! {
+        word: Ability::GoronTunic,
         everywhere: Setting::TrickNoGoronTunic,
         section: place::GORON_TUNIC,
+        id: "trick-no-goron-tunic",
         label: "No Goron Tunic",
         about: "Turns on every place below. Logic expects Link through hot places on the heat timer without the Goron Tunic, wherever it is asked",
-        rows: rows! { "trick-no-goron-tunic", "No Goron Tunic":
+        places:
             TrickScope::Area(Area::FireTemple), "fire-temple", "Fire Temple",
                 "Its hot rooms on the heat timer, Volvagia's room included";
             TrickScope::Area(Area::GerudoTrainingGround), "gerudo-training-ground", "Gerudo Training Ground",
@@ -104,15 +114,15 @@ pub const ITEMS: &[TrickItem] = &[
                 "The Fire Trial";
             TrickScope::Area(Area::DeathMountainCrater), "death-mountain-crater", "Death Mountain Crater",
                 "The crater's floor and all that is reached from it: the Bolero pad, Sheik, the rocks, rupees and bean sprout by the Fire Temple's door, the rupee ring, the bean ride up the volcano and the walk to the door";
-        },
     },
-    TrickItem {
-        word: "zora-tunic",
+    item! {
+        word: Ability::ZoraTunic,
         everywhere: Setting::TrickNoZoraTunic,
         section: place::ZORA_TUNIC,
+        id: "trick-no-zora-tunic",
         label: "No Zora Tunic",
         about: "Turns on every place below. Logic expects Link through underwater places on the drowning timer without the Zora Tunic, wherever it is asked",
-        rows: rows! { "trick-no-zora-tunic", "No Zora Tunic":
+        places:
             TrickScope::Area(Area::WaterTemple), "water-temple", "Water Temple",
                 "The whole temple: every check inside asks the tunic";
             TrickScope::Area(Area::ZoraFountain), "zora-fountain", "Zora's Fountain",
@@ -123,7 +133,6 @@ pub const ITEMS: &[TrickItem] = &[
                 "The well while it is full: its chest and pots";
             TrickScope::Area(Area::GerudoTrainingGround), "gerudo-training-ground", "Gerudo Training Ground",
                 "The underwater room: its chest and silver rupees";
-        },
     },
 ];
 
@@ -177,14 +186,6 @@ impl TrickAt {
         Setting::TrickAt(self)
     }
 
-    /// The toggle `setting` is, when it's one place's.
-    pub fn of(setting: Setting) -> Option<Self> {
-        match setting {
-            Setting::TrickAt(at) => Some(at),
-            _ => None,
-        }
-    }
-
     /// Its setting's id.
     pub const fn word(self) -> &'static str {
         self.row().id
@@ -197,11 +198,6 @@ impl TrickAt {
     /// Its full label, which names the item too.
     pub fn label(self) -> &'static str {
         self.row().label
-    }
-
-    /// Its label under its item's own toggle: the place alone.
-    pub fn short(self) -> &'static str {
-        self.row().short
     }
 
     /// What the item is asked for there.
@@ -254,10 +250,8 @@ mod tests {
     fn a_scope_goes_to_its_toggle_and_back() {
         for item in ITEMS {
             assert_eq!(TrickItem::from_word(item.word), Some(item));
-            assert_eq!(TrickAt::of(item.everywhere), None);
             for at in item.places() {
                 assert_eq!(item.at(at.scope()), Some(at));
-                assert_eq!(TrickAt::of(at.setting()), Some(at));
                 assert_eq!(at.item(), item);
             }
             assert_eq!(item.at(Area::DekuTree.into()), None);
@@ -271,8 +265,9 @@ mod tests {
             let (item, d) = (at.item(), def(at.setting()));
             assert_eq!(d.parent, Some(item.everywhere), "{}", d.id);
             assert_eq!(d.section, item.section.section, "{}", d.id);
-            let parent = def(item.everywhere).label;
-            assert_eq!(d.label, format!("{parent}: {}", at.short()));
+            let place = d.label.strip_prefix(def(item.everywhere).label);
+            let place = place.and_then(|rest| rest.strip_prefix(": "));
+            assert!(place.is_some_and(|p| !p.is_empty()), "{}", d.label);
         }
     }
 

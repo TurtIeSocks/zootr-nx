@@ -799,8 +799,10 @@ mod tests {
                 .unwrap_or_else(|| panic!("{} has no set", item.word));
             assert!(sets.next().is_none(), "{} has two sets", item.word);
             let members = set.members().into_iter();
-            let listed: Vec<_> = members.map(|d| (d.id, set.label_of(d))).collect();
-            let places = item.places().map(|at| (at.setting(), at.short()));
+            let parent = def(item.everywhere).label;
+            let full = |d| format!("{parent}: {}", set.label_of(d));
+            let listed: Vec<_> = members.map(|d| (d.id, full(d))).collect();
+            let places = (item.places()).map(|at| (at.setting(), at.label().to_owned()));
             assert_eq!(listed, places.collect::<Vec<_>>());
         }
     }
