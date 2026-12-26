@@ -301,7 +301,7 @@ pub(super) fn heights(romfs: &Romfs) -> Result<()> {
     print!("{HEADER}");
     println!("#[rustfmt::skip]");
     println!(
-        "pub(super) const MODELS: [(Name, u8, Frame, &[[i16; 3]]); {}] = [",
+        "pub(super) static MODELS: [(Name, u8, Frame, &[[i16; 3]]); {}] = [",
         models.len()
     );
     for (key, (kind, rest, points)) in &models {

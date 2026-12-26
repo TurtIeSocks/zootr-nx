@@ -333,13 +333,13 @@ pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
     }
     // A song beside Pierre has Bonooru listen in.
     if waits(new_game, name::SOUL_BONOORU) {
-        rewrites.edit(&actor::NPC_PIERRE.flow(), |f| {
+        rewrites.edit(actor::NPC_PIERRE.flow(), |f| {
             alone(f, actor::NPC_BONOORU, name::SOUL_BONOORU)
         })?;
     }
     // Her talk is quiet without her soul, but not what she's shown.
     if waits(new_game, name::SOUL_ANJU) {
-        rewrites.edit(&actor::NPC_HYLIA_049_ADULT.flow(), shown_to_anju)?;
+        rewrites.edit(actor::NPC_HYLIA_049_ADULT.flow(), shown_to_anju)?;
     }
     Ok(())
 }
