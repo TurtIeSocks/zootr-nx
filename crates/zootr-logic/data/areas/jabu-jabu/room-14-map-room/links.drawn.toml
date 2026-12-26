@@ -19,5 +19,5 @@ via = "walk"
 why = "across the Map room's pit with the water raised, a swim, then down the hall to the scrub room"
 evidence = [
     "guides (raw/ign/jabu-jabu.md:83): with the water raised Link swims across the pit after Ruto",
+    "playtest 2026-12-25 (baseline route, question 3): the switch on the Map room's wall had to be shot before the far door lost its bars, and Link swam the raised water to reach that door's ledge. No way up the 3 m ledge was found with the water low",
 ]
-guess = true

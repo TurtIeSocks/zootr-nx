@@ -19,5 +19,6 @@ evidence = [
     "guides (raw/ign/jabu-jabu.md:130): the way past the red vein opens with Ruto set down on the pad",
     "game data: the pad's graph sets this flag when a weight comes on and clears it when the weight leaves; main read the pad as always",
     "game data: Ruto's lift grade is none, as a pot's is, so with lifting shuffled she is lifted with the Power Bracelet",
+    "playtest 2026-12-25 (baseline route, question 4): with Link standing on the pad the door's bars were gone and the flag read true. Stepping off, the bars were back before he reached the door and the flag read false",
 ]
 guess = true
