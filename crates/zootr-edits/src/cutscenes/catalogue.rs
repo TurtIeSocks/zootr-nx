@@ -354,7 +354,7 @@ mod tests {
     /// The audit's class A: the scenes whose effects all copy. The rule in
     /// `cut` is computed from the flows, and a change to it shows as a diff
     /// against these names.
-    const CLASS_A: [&FlowName; 112] = [
+    const CLASS_A: [&FlowName; 113] = [
         scene::AWAKE_FIRE_GET,
         scene::AWAKE_FOREST_GET,
         scene::AWAKE_SHADOW,
