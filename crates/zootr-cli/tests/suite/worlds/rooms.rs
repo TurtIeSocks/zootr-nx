@@ -41,9 +41,13 @@ fn a_live_deku_tree_leaves_for_gohma_from_her_room() {
     let sticks = (world.locations.iter()).find(|l| l.hash == Check::DekuTreeB1BasementChest);
     assert_eq!(name(sticks.unwrap().place), format!("{deku}#04"));
     // The front door's lobby keeps the dungeon's place, not Gohma's
-    // room though her stage's way back lands there too.
+    // room though her stage's way back lands there too: the Map Chest's
+    // floor, 2F, is a climb from it.
     let map = (world.locations.iter()).find(|l| l.hash == Check::DekuTree2FMapChest);
-    assert_eq!(name(map.unwrap().place), deku);
+    let second = format!("{deku}#00c");
+    assert_eq!(name(map.unwrap().place), second);
+    let up = |from: Option<usize>, to: usize| name(to) == second && from.map(name) == Some(deku);
+    assert!(world.edges.iter().any(|e| up(e.from, e.to)), "no climb");
 }
 
 #[test]

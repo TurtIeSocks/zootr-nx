@@ -1,22 +1,28 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
-
-[[check]]
-hash = 4077483205678899114
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 6108036589892819583
 guess = true
 
 [[check]]
-hash = 8055375360805889001
+hash = 4077483205678899114
+guess = true
+
+[[check]]
+hash = 14342114593347752532
+needs = "break-plant"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+guess = true
+
+[[check]]
+hash = 8413914397635103517
 needs = "break-plant"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
-hash = 8413914397635103517
+hash = 8055375360805889001
 needs = "break-plant"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 guess = true
@@ -32,13 +38,6 @@ evidence = [
     "Ship and Archipelago have no web here (the chest is free in both): the remake adds it",
 ]
 
-[[check]]
-hash = 14342114593347752532
-needs = "break-plant"
-why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
-guess = true
-
-# Settled by playtest.
 # On the ivy that climbs to the lobby, 7.7 m over the basement floor. Its
 # token stays on the ivy, where Link climbs to it.
 [[check]]
@@ -52,7 +51,7 @@ evidence = [
 
 [[check]]
 hash = 18075358844331090388
-needs = "boomerang or hookshot or (shoot and jump)"
+needs = "fetch or (shoot and jump)"
 why = "2.7 m above deep water by the gate: Link swims under it, where he can neither swing nor set a bomb, and Din's Fire from the nearest dry floor falls short. Its token stays on the gate: the Boomerang or the Hookshot brings it back, anything else needs a jump to the gate"
 evidence = [
     "playtest 2026-12-07, a slot, child with Din's Fire and the magic meter: two casts from the nearest dry floor (5 m off, 3.1 m flat; an air wall and the cliff stop Link closer) left it alive; in the water under it Link can't use items",

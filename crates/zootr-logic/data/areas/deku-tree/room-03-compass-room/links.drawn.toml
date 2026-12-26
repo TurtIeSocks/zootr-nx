@@ -1,23 +1,9 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 1
-needs = "jump"
-via = "jump"
-why = "gap 2.7 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = "0b"
 needs = "always"
 via = "walk"
-why = "walk, 19 edges"
-guess = true
-
-[[link]]
-to = "0b"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 to 3.5 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
+why = "back out of the compass room's door onto the 3F walkway"
 guess = true

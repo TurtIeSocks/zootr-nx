@@ -1,54 +1,48 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
+# Past the pit: the floor switch raises three platforms, which Link runs
+# across.
 [[check]]
-hash = 1816878459590690022
-needs = "hover-jump and break-grass"
-why = "as Grass 1"
+hash = 9284193025315608699
 evidence = [
-    "as Grass 1",
+    "playtest 2026-12-25, the maintainer: crossed the room with jumping shuffled and no feather, running across the platforms the floor switch raises; the compass room needs no jump",
+    "this overrules the slot's playtest of 2026-12-07, which stopped at a 3 m cliff under the chest's ledge and asked for a jump",
+    "game data: the platforms, Inside The Deku Tree Elevator Lift A 01 to A 03 (8845587744962417302, 13522441830631890706, 18149863825391844125), stand in the pit at -25.4 to -32.7, 114.0 to 114.4, -2.0 to 3.2; the chest at -48.3, 120.4, 0.0",
 ]
 
+# Behind the Compass Chest, past the pit.
 [[check]]
 hash = 1977371275298064713
-needs = "hover-jump and break-grass"
-why = "behind the Compass Chest, past the pit"
 evidence = [
-    "as the Compass Chest",
+    "playtest 2026-12-25, the maintainer: crossed the room with jumping shuffled and no feather, running across the platforms the floor switch raises; the compass room needs no jump",
     "guides (raw/ign/deku-tree.md:107, raw/game8/deku-tree.md:107): the grass behind the chest",
 ]
 
-# Past the pit: the floor switch raises three platforms Link jumps
-# across (the guides). Derive walks the whole room as one floor (walk
-# floor 220 runs round both sides of the pit at y 119.5 to 120.4, the
-# pit's floor at 117.5).
+# As Grass 1.
 [[check]]
-hash = 9284193025315608699
-needs = "hover-jump"
-why = "on the far side of the pit, too high to climb from its floor: Link jumps across the platforms the floor switch raises"
+hash = 1816878459590690022
 evidence = [
-    "playtest 2026-12-07, a slot, jumping shuffled with no feather: the risen platforms reach the pit's west end and stop at a 3 m cliff under the chest's ledge; the pit's north and south ends are walls; no way up without a jump",
-    "guides (raw/ign/deku-tree.md:98-100, raw/game8/deku-tree.md:101, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): the ground in the middle is too low to climb up; step on the stone button and jump across the three risen platforms",
-    "game data: the platforms, Inside The Deku Tree Elevator Lift A 01 to A 03 (8845587744962417302, 13522441830631890706, 18149863825391844125), stand in the pit at -25.4 to -32.7, 114.0 to 114.4, -2.0 to 3.2; the chest at -48.3, 120.4, 0.0",
+    "playtest 2026-12-25, the maintainer: crossed the room with jumping shuffled and no feather, running across the platforms the floor switch raises; the compass room needs no jump",
 ]
 
 [[check]]
 hash = 11368028582977069031
-needs = "hover-jump and break-grass"
-why = "past the pit, through the crawlway the grass behind the Compass Chest hides, then up the vines"
+needs = "break-grass and child and climb"
+why = "straight behind the Compass Chest: through the crawlway its grass hides, which fits a child only, then up the vines"
 evidence = [
-    "playtest 2026-12-07, a slot, jumping shuffled with no feather: the risen platforms stop at a 3 m cliff under the chest's ledge, so nothing past the pit is reached without a jump",
-    "as the Compass Chest",
+    "the maintainer, 2026-12-25: the chest is not really on the side, it's directly behind the compass chest; it needs break-grass and child since it's a crawlspace, and she thinks it also needs a climb back there, which the ivy in the game data bears out",
+    "playtest 2026-12-25, the maintainer: crossed the room with jumping shuffled and no feather, running across the platforms the floor switch raises; the compass room needs no jump",
+    "game data: Fld Obj Air Wall Crawl Hole 2026751399357039203 (-53.2, 120.3, 0.0) and 10734584211935054473 (-57.4, 120.3, 0.0) behind the Compass Chest (-48.3, 120.4, 0.0), then Land Ivy Climbable A 01 9102553902384042215 (-62.0, 122.6, 0.1) up to the chest at -65.2, 125.6, 0.0",
     "guides (raw/ign/deku-tree.md:107, raw/game8/deku-tree.md:107): cut the grass behind the chest to reveal a small tunnel, crawl through and climb the vines to the chest",
 ]
 
-# Settled by playtest and the guides.
 [[check]]
 hash = 13609975487234437568
-needs = "hover-jump and kill-gold-skulltula"
-why = "on the alcove's ledge past the pit, which Link jumps to off the risen platforms; 0.8 m from the floor: any damage kills it"
+needs = "kill-gold-skulltula"
+why = "in the alcove off the risen platforms, 0.8 m from the floor: any damage kills it"
 evidence = [
-    "playtest 2026-12-07, a slot, jumping shuffled with no feather: the risen platforms reach the pit's west end and stop at a 3 m cliff under the chest's ledge; the pit's north and south ends are walls; no way up without a jump",
     "playtest 2026-11-24, the maintainer: any damage kills it",
-    "guides (raw/game8/deku-tree.md:121, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): step on the switch to raise the platforms, then jump to the left to the Skulltula's alcove",
+    "playtest 2026-12-25, the maintainer: crossed the room with jumping shuffled and no feather, running across the platforms the floor switch raises; the compass room needs no jump",
+    "guides (raw/game8/deku-tree.md:121, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): step on the switch to raise the platforms, then jump to the left to the Skulltula's alcove, a jump her play does without",
 ]

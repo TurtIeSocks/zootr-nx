@@ -1,26 +1,40 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
-
-[[check]]
-hash = 317932415623775006
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 821372075822700622
 guess = true
 
 [[check]]
-hash = 3473330859120899719
-guess = true
+hash = 12690895733615844950
+evidence = [
+    "the maintainer, 2026-12-25: the Slingshot room's grass needs nothing but break-grass",
+]
 
 [[check]]
 hash = 12536486041203664147
-guess = true
+evidence = [
+    "the maintainer, 2026-12-25: the Slingshot room's grass needs nothing but break-grass",
+]
 
 [[check]]
-hash = 12690895733615844950
-guess = true
+hash = 317932415623775006
+evidence = [
+    "the maintainer, 2026-12-25: the Slingshot room's grass needs nothing but break-grass",
+]
+
+[[check]]
+hash = 3473330859120899719
+evidence = [
+    "the maintainer, 2026-12-25: the Slingshot room's grass needs nothing but break-grass",
+]
 
 [[check]]
 hash = 13027331340815880287
-guess = true
+needs = "climb and kill-skullwalltula-far"
+why = "up the short vine wall beside the Slingshot chest, past the Skullwalltula on it, shot from the floor"
+evidence = [
+    "game data: the chest at -42.9, 116.2, 19.3 stands over Land Ivy Climbable A 01 1802724829852988164 and 4115999802750318783 (-47.9, 113.2 to 116.2, 17.0), where Enemy Skullwalltula 2895704475975517535 hangs at -47.6, 114.5, 16.8",
+    "guides (raw/ign/deku-tree.md:64, raw/game8/deku-tree.md:71-73, raw/zeldadungeon/deku-tree.md:64): shoot the Skullwalltula off the small vine wall with the Slingshot, then climb to the chest",
+    "the maintainer, 2026-12-25: a Skullwalltula is in the way on that climb",
+]
