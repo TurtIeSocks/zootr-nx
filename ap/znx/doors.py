@@ -27,6 +27,9 @@ DECOUPLED = "decoupled-entrances"
 # Rolls before the generation gives up. One takes about 50 ms, and with
 # a closed forest about one in twelve finds a layout (2026-12-08).
 TRIES = 100
+# Rolls from the same starts before new ones are rolled. Of 434 seeds from
+# the desert, those that rolled took 15 at most (2026-12-26).
+START_TRIES = 25
 
 
 class RollError(Exception):
@@ -147,7 +150,7 @@ class Doors:
         # others take what it needs. The latest leads, or two that only fit
         # one way round could block each other on every roll.
         stuck: list[str] = []
-        for _ in range(TRIES):
+        for tried in range(1, TRIES + 1):
             self.reopen(start)
             rest = sorted((d for d in self.layout.moved if d not in stuck), key=lambda _: random.random())
             order = stuck + rest
@@ -160,6 +163,11 @@ class Doors:
                 self.reopen(start)
                 if not self.world.other_starts():
                     raise RollError(f"no door layout beats the seed: {door} has no target")
+            elif tried % START_TRIES == 0:
+                # Doors that each find a target when they go first can still
+                # take turns blocking each other on every roll.
+                self.reopen(start)
+                self.world.other_starts()
             # A layout turned down with no door stuck drops the order, which
             # might lead to its like on every roll.
             stuck = [door, *(d for d in stuck if d != door)] if door else []

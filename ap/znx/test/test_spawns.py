@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from BaseClasses import LocationProgressType
 
-from .. import VICTORY, spawns
+from .. import VICTORY, doors, spawns
 from ..exported import WORLD
 from . import ZnxTestBase
 from .test_output import apznx
@@ -105,6 +105,21 @@ class TestAStartNoDoorLayoutBeatsRollsAgain(ZnxTestBase):
     def test_the_seed_is_beaten_from_the_new_starts(self) -> None:
         self.assertNotEqual(self.world.starts["child"]["area"], "desert-colossus")
         self.assertTrue(self.multiworld.get_all_state().has(VICTORY, self.player))
+
+
+class TestDoorsThatTakeTurnsRollAgain(TestAStartNoDoorLayoutBeatsRollsAgain):
+    """The same start, where each layout gets stuck at its last door: put
+    first the next time, that one finds a target and another doesn't."""
+
+    def world_setup(self, *args, **kwargs) -> None:
+        place = doors.Doors.place
+
+        def stuck(roll, sources):
+            desert = roll.world.starts["child"]["area"] == "desert-colossus"
+            return sources[-1] if desert else place(roll, sources)
+
+        with patch.object(doors.Doors, "place", stuck):
+            super().world_setup(*args, **kwargs)
 
 
 class TestRoomy(ZnxTestBase):
