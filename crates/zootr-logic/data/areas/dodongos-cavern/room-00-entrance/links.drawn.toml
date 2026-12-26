@@ -11,4 +11,5 @@ evidence = [
     "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
     "guides (raw/ign/dodongos-cavern.md:17, raw/game8/dodongos-cavern.md:51, raw/zeldadungeon/dodongos-cavern.md:72): a Bomb Flower beside the entrance wall blows it",
     "game data: Wall Crack 17059737893961516233 at 0.0, 101.5, 14.2 stands between the entrance and the hall",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): the Bomb Flower beside the entrance wall, lifted and thrown, opened it and Link walked into the main hall",
 ]

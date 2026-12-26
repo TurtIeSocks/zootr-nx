@@ -30,4 +30,6 @@ to = 8
 needs = "always"
 via = "walk"
 why = "on into the Dodongos' torch room"
-guess = true
+evidence = [
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): Link walked on from the Bomb Flower room into the torch room",
+]

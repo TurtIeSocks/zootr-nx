@@ -18,5 +18,6 @@ evidence = [
     "guides (raw/ign/dodongos-cavern.md:210, raw/game8/dodongos-cavern.md:187, raw/zeldadungeon/dodongos-cavern.md:150): bomb the cracked floor and drop through",
     "game data: Dodongo Cave Crack Floor A 01 921376187402048479 breaks to a blast or the hammer",
     "main's rule before the baseline: Dungeon Shortcuts leaves the floor open",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): one of Link's own bombs blew the cracked floor and he dropped through into the boss's room",
 ]
 guess = true
