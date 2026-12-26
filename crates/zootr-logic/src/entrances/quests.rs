@@ -15,7 +15,10 @@ use ounce_romfs::ModBuilder;
 
 use crate::known::{FlowName, Name, field, flow};
 use crate::rsdb;
+use crate::settings::{NewGame, Setting};
 use crate::steps::{self, CHALLENGES};
+
+use super::Shuffle;
 
 /// The eight dungeon bosses' quests.
 const QUESTS: [&FlowName; 8] = [
@@ -39,6 +42,13 @@ const AT_THE_BOSS: [&Name; 2] = [
     field::COMMON_DISABLE_WARP,
     field::SAGE_OF_SHADOW_BEFORE_BOSS_ROOM,
 ];
+
+/// Whether Link can leave a boss alive: Return to Start, a Try Again that
+/// keeps his progress and a shuffled boss door are each a way out of a live
+/// boss fight.
+pub fn leavable(new_game: &NewGame) -> bool {
+    new_game.returns() || new_game.on.has(Setting::KeepProgress) || Shuffle::of(new_game).bosses
+}
 
 /// The quest table with no boss step marked.
 pub fn write(builder: &mut ModBuilder) -> Result<()> {

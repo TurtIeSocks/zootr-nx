@@ -303,6 +303,7 @@ impl<'a> Parts<'a> {
         if crate::gate_letter::decides(&new_game.on) {
             crate::gate_letter::game_data(root)?;
         }
+        crate::gohma_gate::game_data(root, new_game)?;
         Ok(defaults)
     }
 
