@@ -71,12 +71,32 @@ pub struct List {
 }
 
 /// A Dream World check's get: its once flag (0 for none) and the
-/// [`crate::table::fnv`] of the item it gives, whose grant ends it.
+/// [`crate::table::fnv`] of the item it gives, whose grant ends it. A
+/// pickup's ([`DreamGet::of_pickup`]) keeps its spot in place of both, and
+/// its first grant ends it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DreamGet {
     pub flag: u32,
     pub item: u32,
+}
+
+impl DreamGet {
+    /// Stands for the flag of a pickup's get, whose spot keeps its own.
+    const PICKUP: u32 = u32::MAX;
+
+    /// The get of the pickup dropped at spot `i`.
+    pub fn of_pickup(i: u32) -> Self {
+        Self {
+            flag: Self::PICKUP,
+            item: i,
+        }
+    }
+
+    /// The spot of a pickup's get.
+    pub fn spot(self) -> Option<u32> {
+        (self.flag == Self::PICKUP).then_some(self.item)
+    }
 }
 
 /// A key copy credited: its name's hash, and whether the pickup window
@@ -163,7 +183,9 @@ impl List {
     /// A Dream World check is giving its item. The get lasts until its
     /// item's grant, through the grants before it (a bow's quiver), or
     /// until the next map: a chest's content is set a frame before its get
-    /// event starts, so an idle frame can come between.
+    /// event starts, so an idle frame can come between. A pickup is granted
+    /// within its take, so an idle frame ends its get: a take the pouch has
+    /// no room for grants nothing.
     pub fn dream_opened(&mut self, get: DreamGet) {
         self.dream = get;
     }
@@ -182,6 +204,9 @@ impl List {
     /// frame.
     pub fn idle(&mut self) -> bool {
         self.credited = Credited::default();
+        if self.dream.spot().is_some() {
+            self.dream = DreamGet::default();
+        }
         core::mem::take(&mut self.needs_refresh)
     }
 
@@ -384,6 +409,20 @@ mod tests {
             assert_eq!(l.dream(), None);
             l.dream_opened(get);
             l.clear();
+            assert_eq!(l.dream(), None);
+        });
+    }
+
+    #[test]
+    fn a_pickup_s_dream_get_ends_with_its_grant_or_the_next_idle_frame() {
+        let shared = Shared::zeroed();
+        let get = DreamGet::of_pickup(0);
+        assert_eq!(get.spot(), Some(0));
+        assert_eq!(DreamGet { flag: 9, item: 4 }.spot(), None);
+        shared.with(|l| {
+            l.dream_opened(get);
+            assert_eq!(l.dream(), Some(get));
+            l.idle();
             assert_eq!(l.dream(), None);
         });
     }

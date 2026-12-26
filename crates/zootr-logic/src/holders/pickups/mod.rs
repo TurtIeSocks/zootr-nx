@@ -14,6 +14,7 @@ use oot_api::{Ability, Holds};
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
+use super::dream;
 use crate::breakables;
 use crate::checks::{
     self, DROP_ACTOR, Filler, GYAML, ItemCheck, Watched, actors, banc_files, each_banc, hash_of,
@@ -99,10 +100,10 @@ pub const BOSS_HEARTS: Kind = Kind {
 };
 
 /// Every pot, each with its [`own_drop`]. The `_Respawn` ones come back
-/// with their area. The remix's files stay out ([`REMIX`]), and so do the
-/// `_Dream` copies of the pots before Ganondorf: only the boss rush, which
-/// reuses that room, places them (the maintainer's call, EIE spec). Each
-/// is lifted to break it.
+/// with their area, and the `_Dream` ones are the Dream World's
+/// ([`super::dream`]). Its copies of the pots before Ganondorf stay out:
+/// they stand where the pots do, for the Boss Rush alone (the maintainer's
+/// call, EIE spec). Each is lifted to break it.
 pub const POTS: Kind = Kind {
     actors: breakables::POTS,
     item: None,
@@ -457,14 +458,16 @@ fn by_kind(romfs: &Romfs) -> Result<Arc<Vec<Vec<ItemCheck>>>> {
 
 /// [`by_kind`], reading each Banc file once for every kind.
 fn read_kinds(romfs: &Romfs) -> Result<Vec<Vec<ItemCheck>>> {
-    let files = story_files(romfs)?;
+    let files = banc_files(romfs)?;
     let per_file = each_banc(romfs, &files, |file, doc| {
         let mut out = vec![Vec::new(); KINDS.len()];
         let list = actors(&doc.root)?;
         let linked = super::silver::linked(list)?;
         let scrubs = scrub_drops::flags(list);
         for actor in list.iter().filter(|a| !scrub_drops::dropped(a, &scrubs)) {
-            for (kind, checks) in KINDS.iter().zip(&mut out) {
+            let counted =
+                (KINDS.iter().zip(&mut out)).filter(|(kind, _)| dream::counts(kind, file));
+            for (kind, checks) in counted {
                 let check = kind.check_of(actor, file)?;
                 checks.extend(match *kind == &SILVER {
                     true => check.and_then(|c| super::silver::spot_check(c, &linked)),
@@ -524,7 +527,11 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
     for (_, kind) in on.into_iter().filter(|(on, _)| *on) {
         out.extend(kind.checks(romfs)?);
     }
-    out.retain(|c| !seats::OVER_GROTTOS.holds(c.hash) && !variants::excluded(c.hash));
+    out.retain(|c| {
+        !seats::OVER_GROTTOS.holds(c.hash)
+            && !variants::excluded(c.hash)
+            && dream::dealt(c, new_game)
+    });
     watch(romfs, &mut out)?;
     Ok(out)
 }
@@ -650,10 +657,10 @@ mod tests {
             (&FREESTANDING, 14),
             (&SKULLTULAS, 100),
             (&BOSS_HEARTS, 8),
-            (&POTS, 518),
-            (&CRATES, 38),
+            (&POTS, 540),
+            (&CRATES, 40),
             (&ROCKS, 167),
-            (&GRASS, 160),
+            (&GRASS, 171),
             (&BUSHES, 160),
             (&TREES, 51),
             (&FLYING_POTS, 23),
@@ -675,7 +682,7 @@ mod tests {
             assert!(
                 checks
                     .iter()
-                    .all(|c| kind.holds(c) && !c.file.starts_with(REMIX))
+                    .all(|c| kind.holds(c) && dream::counts(kind, &c.file))
             );
             // The Blue Rupee tree keeps its rupee.
             let fixed =
@@ -706,8 +713,9 @@ mod tests {
         // the tree or the crate twice.
         assert_eq!(watched(&SKULLTULAS), (0, 104, 114));
         // Most watched pots sit in rooms whose groups set flags or play, or
-        // stand once another pot breaks.
-        assert_eq!(watched(&POTS), (20, 29, 518));
+        // stand once another pot breaks. Twelve stand before the Dream
+        // World's Ganondorf, whose own module makes them.
+        assert_eq!(watched(&POTS), (20, 41, 540));
     }
 
     /// The Deku Tree's regrowing shrubs (rooms C and H) are watched quiet:

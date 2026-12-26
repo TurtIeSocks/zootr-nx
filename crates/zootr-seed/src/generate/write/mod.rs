@@ -189,6 +189,9 @@ pub(super) fn opening<'a>(
     if skips.ganon() {
         crate::ganon_refill::write(&mut rewrites)?;
     }
+    if new_game.on.has(Setting::DreamBreakables) {
+        crate::dream::drops_on(&mut rewrites)?;
+    }
     if new_game.on.has(Setting::QuietNavi) {
         navi::quiet(&mut rewrites)?;
     }
@@ -492,6 +495,9 @@ pub fn write_mod(
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_unsaved_ints(&mut data.root, &[crate::saved::KNOWN_NEXT.name()])?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
+    let (texts, flags) = parts.dream.entries(&spots)?;
+    gamedata::add_unsaved_string64s(&mut data.root, &texts)?;
+    gamedata::add_u64s(&mut data.root, &flags)?;
     // After the reveal renames the landings' arrival events.
     if let Some(d) = &parts.reads.doors {
         let (texts, flags) = entrances::landing::rows(&d.table)?;

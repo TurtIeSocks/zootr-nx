@@ -306,6 +306,9 @@ mod tests {
                 ),
                 (Setting::FortressKeys, Requires::not(GerudoFortress::Freed)),
                 (Setting::BossRushChests, Requires::on(Setting::Chests)),
+                (Setting::DreamBreakables, Requires::on(Setting::Pots)),
+                (Setting::DreamBreakables, Requires::on(Setting::Crates)),
+                (Setting::DreamBreakables, Requires::on(Setting::Grass)),
                 (Setting::HintDistribution, Requires::not(StoneHints::Off)),
                 (Setting::HintClarity, Requires::not(StoneHints::Off)),
                 (

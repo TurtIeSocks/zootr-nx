@@ -324,7 +324,7 @@ static FLYING_POT: Model = Model {
 /// Each breakable that's marked, and the model it shows. A respawning or
 /// Dream pot shows its plain pot's model, and the rocks and grass share
 /// one each.
-pub const MARKED: [(&ActorName, &Model); 51] = [
+pub const MARKED: [(&ActorName, &Model); 54] = [
     (actor::OBJ_POT_A_01, &POT_01),
     (actor::OBJ_POT_A_02, &POT_02),
     (actor::OBJ_POT_A_03, &POT_03),
@@ -337,11 +337,14 @@ pub const MARKED: [(&ActorName, &Model); 51] = [
     (actor::OBJ_POT_A_05_RESPAWN, &POT_05),
     (actor::OBJ_POT_A_07_RESPAWN, &POT_07),
     (actor::OBJ_POT_A_08_RESPAWN, &POT_08),
+    (actor::OBJ_POT_A_03_DREAM, &POT_03),
+    (actor::OBJ_POT_A_05_DREAM, &POT_05),
     (actor::OBJ_POT_A_06_DREAM, &POT_06),
     (actor::ENEMY_FLYING_POT_ICE_CAVERN, &FLYING_POT),
     (actor::ENEMY_FLYING_POT_SHADOW_TEMPLE, &FLYING_POT),
     (actor::ENEMY_FLYING_POT_SPIRIT_TEMPLE, &FLYING_POT),
     (actor::OBJ_BROKEN_BOX_A_01, &BIG_CRATE),
+    (actor::OBJ_BROKEN_BOX_A_01_DREAM, &BIG_CRATE),
     (actor::OBJ_BROKEN_BOX_A_03, &SMALL_CRATE),
     (actor::OBJ_LIFT_ROCK_A_01, &ROCK),
     (actor::OBJ_LIFT_ROCK_A_03, &ROCK),

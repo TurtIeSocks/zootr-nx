@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::deal::{Dealt, base, parts};
 use super::when::{Domain, Variant};
-use super::{JOINT, MERGED, app_reads_off, changes_no_row, exposed, offered, rolls, split_at};
+use super::{JOINT, OVER, SHUT, app_reads_off, changes_no_row, exposed, offered, rolls, split_at};
 use zootr_content::ice_traps;
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::ItemName;
@@ -533,8 +533,8 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
 /// The seeds the export is built from, beside the base: each option's
 /// other values alone, and each [`JOINT`] group's combinations whole. A
 /// setting that `requires` another is varied with that one on, from the
-/// seed with it on, and so is Merge Child and Adult Checks with each of
-/// [`MERGED`].
+/// seed with it on, and so is each setting of [`OVER`] with each option it
+/// changes, and then with what [`SHUT`] takes back.
 pub(super) fn variants() -> Result<Vec<Variant>> {
     let domains = domains()?;
     let base = base();
@@ -547,6 +547,7 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
                 key: overlay.clone(),
                 overlay,
                 from: None,
+                beside: None,
             });
         }
     }
@@ -592,18 +593,47 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
                     Some(at)
                 }
             };
-            out.push(Variant { overlay, key, from });
+            out.push(Variant {
+                overlay,
+                key,
+                from,
+                beside: None,
+            });
         }
     }
-    for &kind in MERGED {
+    for (over, kind) in (OVER.iter()).flat_map(|(over, on)| on.iter().map(move |&k| (*over, k))) {
         let alone = Settings::from([(Id::from(kind), Value::Bool(true))]);
         let from = (out.iter().position(|v| v.overlay == alone))
             .with_context(|| format!("no seed with {kind} alone"))?;
-        let overlay = alone.with(Setting::MergeAges, true);
+        let overlay = alone.with(over, true);
         out.push(Variant {
             key: overlay.clone(),
             overlay,
             from: Some(from),
+            beside: None,
+        });
+    }
+    let (over, shut, kinds) = SHUT;
+    let first = |id: Id| domains.iter().find(|d| d.id == id).map(|d| &d.values[0]);
+    // The one seed of its group with nothing else off the base.
+    let shuts = |v: &Variant| {
+        let mut set = v.overlay.known();
+        v.overlay.get(Setting::GerudoFortress) == Some(&shut.into())
+            && set
+                .all(|(id, value)| id == Setting::GerudoFortress.into() || first(id) == Some(value))
+    };
+    let beside = (out.iter().position(shuts)).with_context(|| format!("no seed with {shut:?}"))?;
+    for &kind in kinds {
+        let both = Settings::from([(Id::from(kind), Value::Bool(true))]).with(over, true);
+        let from = (out.iter().position(|v| v.overlay == both))
+            .with_context(|| format!("no seed with {over} and {kind}"))?;
+        let mut overlay = both.clone();
+        overlay.lay(out[beside].overlay.clone());
+        out.push(Variant {
+            overlay,
+            key: both.with(Setting::GerudoFortress, shut),
+            from: Some(from),
+            beside: Some(beside),
         });
     }
     Ok(out)
@@ -746,6 +776,7 @@ pub(super) fn open() -> Words {
 mod tests {
     use super::*;
     use crate::OPTIONS;
+    use zootr_ids::settings::GerudoFortress;
     use zootr_ids::settings::{Scrubs, TrickAt, words_on};
 
     /// Every value of each joint member meets every value of each other
@@ -817,6 +848,36 @@ mod tests {
             for at in TrickAt::ALL {
                 assert_eq!(on.has(at.setting()), at.item() == item, "{at:?}");
             }
+        }
+    }
+
+    /// Dream World Breakables waits on any of three, so each has its seed
+    /// with it on: with the pots' alone, the world would lack the rest.
+    #[test]
+    fn dream_world_breakables_is_varied_with_each_kind() {
+        let all = variants().unwrap();
+        for kind in [Setting::Pots, Setting::Crates, Setting::Grass] {
+            let both = Settings::from([(Id::from(kind), Value::Bool(true))])
+                .with(Setting::DreamBreakables, true);
+            let v = all.iter().find(|v| v.overlay == both);
+            let from = &all[v.unwrap().from.unwrap()];
+            assert_eq!(from.overlay.known().count(), 1, "{kind}");
+        }
+    }
+
+    /// With every carpenter freed the Gerudo Thief's rematch never opens,
+    /// so its pots and crates are varied with that too.
+    #[test]
+    fn the_thiefs_shut_room_is_varied_with_what_breaks_in_it() {
+        let all = variants().unwrap();
+        for kind in [Setting::Pots, Setting::Crates] {
+            let key = Settings::from([(Id::from(kind), Value::Bool(true))])
+                .with(Setting::DreamBreakables, true)
+                .with(Setting::GerudoFortress, GerudoFortress::Freed);
+            let v = all.iter().find(|v| v.key == key).unwrap();
+            let beside = &all[v.beside.unwrap()];
+            assert_eq!(beside.overlay.get(kind), None, "{kind}");
+            assert_eq!(v.overlay.get(Setting::DreamBreakables), Some(&true.into()));
         }
     }
 

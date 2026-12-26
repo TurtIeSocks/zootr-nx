@@ -1,6 +1,6 @@
 //! A pickup Link takes: the flag of the twinned holder it dropped from.
 
-use super::{break_together, dev, hooked, key_entries, pickup, pot, shared};
+use super::{break_together, dev, dream, hooked, key_entries, pickup, pot, shared};
 use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::layout::chest::PouchContent;
@@ -76,6 +76,7 @@ unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
             return;
         };
         hold_twin(main, table, gd, &spot);
+        dream::picked(main, table.offsets, i);
         let now = match dev::playing(main, table.offsets) {
             Some(true) => shared(main).with(|l| l.defer(i)),
             _ => Some(i),

@@ -6,12 +6,13 @@
 //! comes back with the rest, its effect (a Heart Container's heart)
 //! included. See `docs/research/dream-world-pouch-swap.md`.
 
-use super::{at, dev, name, shared};
-use crate::dream::{find, swapping};
+use super::{at, chests, dev, name, rescue, shared};
+use crate::dream::{find, owned, pouched, swapping};
 use crate::layout::actor::{Actor, AiActor, Placement};
+use crate::layout::data::{GameData, String64};
 use crate::layout::pouch::{Pouch, StashNode};
 use crate::layout::{At, Pointers};
-use crate::saved::Saved;
+use crate::saved::{self, Saved};
 use crate::shared::DreamGet;
 use crate::table::fnv;
 use crate::{Offsets, Table};
@@ -105,8 +106,8 @@ unsafe fn bank(pouch: At<Pouch>, item: &[u8], count: i32) -> bool {
     }
 }
 
-/// The once flag of the Dream World check placed as `placed`, and whether
-/// it's set.
+/// The once flag of the Dream World check placed as `placed`, its vanilla
+/// drop, and whether the flag is set.
 ///
 /// # Safety
 /// The table's offsets are this build's.
@@ -161,9 +162,59 @@ pub(super) unsafe fn given<'a>(
     }
 }
 
+/// The item name in the String64 `id`, if the seed wrote one.
+///
+/// # Safety
+/// `gd` is the live GameData.
+unsafe fn item<'a>(gd: At<GameData>, id: Saved<saved::String64>) -> Option<&'a [u8]> {
+    unsafe { name(rescue::text(gd, id)?.within(String64::FIRST).ptr()) }
+}
+
+/// Link takes the pickup dropped at spot `i`. While the swap holds, its
+/// grant goes to Link's own pouch too.
+///
+/// # Safety
+/// The offsets are this build's.
+pub(super) unsafe fn picked(main: usize, o: &Offsets, i: u32) {
+    if unsafe { stash(main, o) }.is_some() {
+        shared(main).with(|l| l.dream_opened(DreamGet::of_pickup(i)));
+    }
+}
+
+/// Set the Bool of each item a Dream World pickup's steps ask for, while
+/// Link owns it: in the Hall its `IsGet` tells of the Hall's pouch, not his.
+///
+/// # Safety
+/// The offsets are this build's.
+pub(super) unsafe fn own(main: usize, o: &Offsets) {
+    unsafe {
+        let Some(gd) = dev::single(main, o.gamedata) else {
+            return;
+        };
+        let Some(owns) = chests::progression_owned(main, o) else {
+            return;
+        };
+        let mut k = 0;
+        loop {
+            let (asked, flag) = owned(k);
+            let Some(item) = item(gd, asked) else {
+                return;
+            };
+            if let Some(flag) = dev::get_u64(main, o, gd, flag) {
+                let (flag, now) = (Saved::at(flag as u32), owns(item));
+                if dev::get_bool(main, o, gd, flag) != Some(now) {
+                    dev::set_bool(main, o, gd, flag, now);
+                }
+            }
+            k += 1;
+        }
+    }
+}
+
 /// The pouch add takes `count` of `item` for `reason`. During a Dream World
 /// check's get, while the swap holds, put it in the stash too, and once
-/// it's the get's own item, mark the check given.
+/// it's the get's own item, mark the check given. A pickup's goes there
+/// under its name in Link's pouch: a stand-in's own is only its actor's.
 ///
 /// # Safety
 /// The table's offsets are this build's.
@@ -176,6 +227,17 @@ pub(super) unsafe fn granted(main: usize, table: &Table, item: &[u8], count: i32
     };
     let o = table.offsets;
     unsafe {
+        if let Some(i) = get.spot() {
+            shared(main).with(|l| l.dream_given());
+            if let Some(pouch) = stash(main, o)
+                && let Some(gd) = dev::single(main, o.gamedata)
+                && let Some(item) = self::item(gd, pouched(i))
+                && bank(pouch, item, count)
+            {
+                own(main, o);
+            }
+            return;
+        }
         if let Some(pouch) = stash(main, o)
             && bank(pouch, item, count)
             && fnv(item) == get.item

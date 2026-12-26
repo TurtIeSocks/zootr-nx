@@ -13,6 +13,7 @@ words! {
         Logic = "logic";
         Chests = "chests";
         BossRushChests = "boss-rush-chests";
+        DreamBreakables = "dream-breakables";
         ProgressiveItems = "progressive-items";
         Bombchus = "bombchus";
         ShuffleNutBag = "shuffle-nut-bag";

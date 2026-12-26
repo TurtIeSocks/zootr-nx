@@ -87,6 +87,7 @@ songs = true
 frogs = "all"
 hundred-token-reward = true
 boss-rush-chests = true
+dream-breakables = true
 trade-chain = true
 merchants = true
 early-granny = true

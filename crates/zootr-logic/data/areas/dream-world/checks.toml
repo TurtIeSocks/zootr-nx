@@ -85,3 +85,245 @@ hash = 9947351236862205040
 name = "Dream World Boss Rush Chest 10"
 impossible = "Only the Hero of Time's rush reaches this rest room, and its monument shows only once Ganon is beaten, which ends the seed."
 setting = "boss-rush-chests"
+
+# What breaks in the rematch rooms. The Hall's statue of an enemy shows once
+# the save counts one of it beaten (its Presence, HaveDefeatedEnemy_<enemy>),
+# and talking to it starts the rematch in that enemy's room. The Hall lends
+# Link a loadout for it, so past the kind's word a room asks no seed item.
+#
+# Gohma's room: its own rematch, or the Spiritual Stones' first round.
+
+[[check]]
+hash = 9885852591435111570
+name = "Dream World Gohma Grass 1"
+needs = "beat:gohma or beat:barinade"
+setting = "dream-breakables"
+
+[[check]]
+hash = 2988260348651760167
+name = "Dream World Gohma Grass 2"
+needs = "beat:gohma or beat:barinade"
+setting = "dream-breakables"
+
+[[check]]
+hash = 2478360857842555164
+name = "Dream World Gohma Grass 3"
+needs = "beat:gohma or beat:barinade"
+setting = "dream-breakables"
+
+[[check]]
+hash = 272710906552258554
+name = "Dream World Gohma Grass 4"
+needs = "beat:gohma or beat:barinade"
+setting = "dream-breakables"
+
+[[check]]
+hash = 13446447866967965592
+name = "Dream World Gohma Grass 5"
+needs = "beat:gohma or beat:barinade"
+setting = "dream-breakables"
+
+[[check]]
+hash = 17274067799607933872
+name = "Dream World Gohma Grass 6"
+needs = "beat:gohma or beat:barinade"
+setting = "dream-breakables"
+
+[[check]]
+hash = 16100187403005966396
+name = "Dream World Gohma Grass 7"
+needs = "beat:gohma or beat:barinade"
+setting = "dream-breakables"
+
+[[check]]
+hash = 6866523047965934774
+name = "Dream World Gohma Grass 8"
+needs = "beat:gohma or beat:barinade"
+setting = "dream-breakables"
+
+# The Wolfos' room. Enemy shuffle moves them, so the rule finds where a kill
+# is certain on this seed.
+
+[[check]]
+hash = 12253587007839077983
+name = "Dream World Wolfos Grass 1"
+needs = "beaten:wolfos"
+setting = "dream-breakables"
+
+[[check]]
+hash = 3798130014155558643
+name = "Dream World Wolfos Grass 2"
+needs = "beaten:wolfos"
+setting = "dream-breakables"
+
+[[check]]
+hash = 17728622680469768322
+name = "Dream World Wolfos Grass 3"
+needs = "beaten:wolfos"
+setting = "dream-breakables"
+
+# The Lizalfos' room, for beating the pair in either of Dodongo's Cavern's
+# Lizalfos rooms.
+
+[[check]]
+hash = 1755930263326575309
+name = "Dream World Lizalfos Pot 1"
+needs = "flag:#dba3c3ef or flag:#ccf631b5"
+setting = "dream-breakables"
+
+[[check]]
+hash = 13238994527819256617
+name = "Dream World Lizalfos Pot 2"
+needs = "flag:#dba3c3ef or flag:#ccf631b5"
+setting = "dream-breakables"
+
+[[check]]
+hash = 2197525638240048685
+name = "Dream World Lizalfos Pot 3"
+needs = "flag:#dba3c3ef or flag:#ccf631b5"
+setting = "dream-breakables"
+
+[[check]]
+hash = 2235145259330102652
+name = "Dream World Lizalfos Pot 4"
+needs = "flag:#dba3c3ef or flag:#ccf631b5"
+setting = "dream-breakables"
+
+[[check]]
+hash = 42413749466873388
+name = "Dream World Lizalfos Pot 5"
+needs = "flag:#dba3c3ef or flag:#ccf631b5"
+setting = "dream-breakables"
+
+[[check]]
+hash = 12528275858810346099
+name = "Dream World Lizalfos Pot 6"
+needs = "flag:#dba3c3ef or flag:#ccf631b5"
+setting = "dream-breakables"
+
+[[check]]
+hash = 8580510767464571216
+name = "Dream World Lizalfos Pot 7"
+needs = "flag:#dba3c3ef or flag:#ccf631b5"
+setting = "dream-breakables"
+
+# The Gerudo Thief's room. A seed with every cell freed has no thief to
+# beat, and deals none of these (`holders::dream::dealt`).
+
+[[check]]
+hash = 15704845367954499712
+name = "Dream World Gerudo Thief Pot 1"
+needs = "never"
+impossible = "It stands in the rematch room's chained cell. The chain takes a small key, and the Dream World has none."
+setting = "dream-breakables"
+
+[[check]]
+hash = 17398567770311452639
+name = "Dream World Gerudo Thief Pot 2"
+needs = "event:beat-gerudo-thief"
+setting = "dream-breakables"
+
+[[check]]
+hash = 5705536351924279946
+name = "Dream World Gerudo Thief Pot 3"
+needs = "event:beat-gerudo-thief"
+setting = "dream-breakables"
+
+[[check]]
+hash = 13527996950561592492
+name = "Dream World Gerudo Thief Crate 1"
+needs = "event:beat-gerudo-thief"
+setting = "dream-breakables"
+
+[[check]]
+hash = 3779128905335418704
+name = "Dream World Gerudo Thief Crate 2"
+needs = "event:beat-gerudo-thief"
+setting = "dream-breakables"
+
+# The pots before Ganondorf's rematch. He's beaten only as the seed ends, and
+# the Hero of Time's rush shows after that too.
+
+[[check]]
+hash = 2106938564798060106
+name = "Dream World Ganondorf Pot 1"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 1582095331888138302
+name = "Dream World Ganondorf Pot 2"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 921168095862723374
+name = "Dream World Ganondorf Pot 3"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 149870219864254928
+name = "Dream World Ganondorf Pot 4"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 14449889395868675365
+name = "Dream World Ganondorf Pot 5"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 10918414891277298279
+name = "Dream World Ganondorf Pot 6"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 12246748029878237090
+name = "Dream World Ganondorf Pot 7"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 10759354914700374982
+name = "Dream World Ganondorf Pot 8"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 7258859591593802291
+name = "Dream World Ganondorf Pot 9"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 5610384207225108871
+name = "Dream World Ganondorf Pot 10"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 10615984436368044143
+name = "Dream World Ganondorf Pot 11"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"
+
+[[check]]
+hash = 9142887782120367689
+name = "Dream World Ganondorf Pot 12"
+needs = "never"
+impossible = "Ganondorf's rematch, and the only rush that fights him, show after Ganon is beaten, which ends the seed."
+setting = "dream-breakables"

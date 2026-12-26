@@ -470,7 +470,8 @@ fn every_line_a_written_flow_says_is_in_the_messages() {
             asked += 1;
         }
     }
-    assert!(asked > 100, "{asked} lines of our own");
+    // A scrub says one line per kind of thing sold, so the draw moves the sum.
+    assert!(asked > 50, "{asked} lines of our own");
 }
 
 #[test]

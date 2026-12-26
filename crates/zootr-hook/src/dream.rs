@@ -1,4 +1,5 @@
-//! The Dream World's checks, as the seed wrote them after the starts:
+//! The Dream World's checks, as the seed wrote them. Its chests' are in the
+//! table, after the starts:
 //! each holder's placement, the saved Bool set once it gives its item, and
 //! the vanilla drop it holds from then on.
 //!
@@ -7,6 +8,13 @@
 //! go with the Hall's pouch. While the swap holds, the hook also writes
 //! each grant of a check here into the Hall's stash of Link's own pouch,
 //! which the way out adds back (`game/dream.rs`).
+//!
+//! What breaks there is a [`crate::Spot`] as anywhere, its once flag and
+//! all. The table has no room for what else the hook asks of it, so that's
+//! in GameData: what each spot's item is in Link's pouch ([`pouched`]), and
+//! each item a step of one asks whether Link owns ([`owned`]).
+
+use crate::saved::{self, Saved, String64, UInt64};
 
 /// The reasons the pouch add is called with by the Hall's swap: its own
 /// loadout on the way in, and Link's pouch put back on the way out. Never
@@ -17,6 +25,19 @@ pub const RESTORED: u32 = 11;
 /// Whether the pouch add's `reason` is the Hall's swap.
 pub fn swapping(reason: u32) -> bool {
     reason == LOADOUT || reason == RESTORED
+}
+
+/// What the item dropped at spot `i` is in Link's pouch: written only for a
+/// spot of the Dream World.
+pub fn pouched(i: u32) -> Saved<String64> {
+    saved::DREAM_PICKUPS.nth(i)
+}
+
+/// Asked item `k`: its name, and the id of the Bool the hook keeps true
+/// while Link's own pouch holds it, inside the Hall and out.
+pub fn owned(k: u32) -> (Saved<String64>, Saved<UInt64>) {
+    let item = saved::DREAM_OWNED.nth(k.wrapping_mul(2));
+    (item, Saved::at(item.nth(1).id()))
 }
 
 /// One check as the seed writes it.

@@ -566,4 +566,56 @@ mod tests {
         // Unread, as tools and the load check have it, it's always met.
         assert_eq!(book.need(&word, &Ctx::for_checks()).unwrap(), Need::Always);
     }
+
+    /// The Dream World's Wolfos wait for one beaten: any room flag a Wolfos
+    /// sets where this seed drew it, and never once none is drawn.
+    #[test]
+    fn beaten_asks_for_a_flag_the_kind_drawn_sets() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::built_in().unwrap();
+        let dump = Dump::of(&romfs).unwrap();
+        let beaten = |enemy: &str, drawn: EnemyMap| {
+            let defeats = Defeats {
+                dump: dump.clone(),
+                drawn,
+            };
+            let ctx = Ctx {
+                defeats: Some(Arc::new(defeats)),
+                ..Ctx::for_checks()
+            };
+            book.need(&Expr::Word(format!("beaten:{enemy}")), &ctx)
+        };
+        let resolve = |drawn| beaten("wolfos", drawn).unwrap();
+        let live = book.rooms.iter().filter(|r| r.live);
+        let flags: Vec<_> = live.flat_map(|r| &r.file.flag).collect();
+        let wolfos = actor::ENEMY_WOLFOS.get();
+        let set = |foe: &dyn Fn(&u64) -> bool| {
+            let set = flags.iter().filter(|f| f.defeats.iter().any(foe));
+            let set: std::collections::BTreeSet<_> = set.map(|f| f.hash).collect();
+            Need::Any(
+                set.into_iter()
+                    .map(|h| Need::Flag(format!("#{h:08x}")))
+                    .collect(),
+            )
+        };
+        let vanilla = set(&|foe| dump.placed[foe].kind == wolfos);
+        assert_ne!(vanilla, Need::Any(Vec::new()), "no room flag asks a Wolfos");
+        assert_eq!(resolve(EnemyMap::new()), vanilla);
+
+        // Every enemy a flag asks drawn as another kind, then one as a Wolfos.
+        let foes = || flags.iter().flat_map(|f| f.defeats.iter().copied());
+        let knuckle = String::from(actor::ENEMY_IRON_KNUCKLE_SILVER.get());
+        let mut drawn: EnemyMap = foes().map(|h| (h, knuckle.clone())).collect();
+        assert_eq!(resolve(drawn.clone()), Need::Never);
+        let one = foes().next().unwrap();
+        drawn.insert(one, wolfos.into());
+        assert_eq!(resolve(drawn), set(&|foe| *foe == one));
+
+        assert!(beaten("fakefoe", EnemyMap::new()).is_err());
+        // Unread, as tools and the load check have it, it's always met.
+        let word = Expr::Word("beaten:wolfos".into());
+        assert_eq!(book.need(&word, &Ctx::for_checks()).unwrap(), Need::Always);
+    }
 }

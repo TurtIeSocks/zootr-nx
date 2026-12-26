@@ -708,6 +708,7 @@ extern "C" fn map_loaded() {
         unsafe {
             rescue::loaded(main, table.offsets);
             low::loaded(main, table);
+            dream::own(main, table.offsets);
         }
     })
 }

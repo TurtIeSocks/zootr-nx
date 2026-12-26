@@ -11,7 +11,7 @@ use oot_api::{DefeatGanon, Step};
 use ounce_romfs::Romfs;
 
 use zootr_game::progress::Run;
-use zootr_ids::settings::Setting;
+use zootr_ids::settings::{GerudoFortress, Setting};
 
 pub mod bench;
 pub mod client;
@@ -93,9 +93,27 @@ pub const JOINT: &[&[Setting]] = &[
     &[Setting::DungeonRewards, Setting::LinksPocket],
 ];
 
-/// The options that deal a check Merge Child and Adult Checks folds. Alone
-/// it changes nothing, so the export varies it from each one's seed too.
-pub const MERGED: &[Setting] = &[
+/// The settings that change what another deals, beside those options. Alone
+/// such a setting changes nothing, so the export varies it from each one's
+/// seed: Merge Child and Adult Checks folds what each deals, and Dream World
+/// Breakables adds the Dream World's own of a kind. Its pots come of the
+/// setting it `requires` first, which the export varies like any other.
+pub const OVER: &[(Setting, &[Setting])] = &[
+    (Setting::MergeAges, MERGED),
+    (Setting::DreamBreakables, &[Setting::Crates, Setting::Grass]),
+];
+
+/// The option value that takes back some of what a setting of [`OVER`]
+/// deals, and the kinds it does so for: with every carpenter freed no
+/// Gerudo Thief stands to beat, so its rematch room never opens.
+pub const SHUT: (Setting, GerudoFortress, &[Setting]) = (
+    Setting::DreamBreakables,
+    GerudoFortress::Freed,
+    &[Setting::Pots, Setting::Crates],
+);
+
+/// The options that deal a check Merge Child and Adult Checks folds.
+const MERGED: &[Setting] = &[
     Setting::Pots,
     Setting::Crates,
     Setting::Rocks,
