@@ -212,13 +212,53 @@ evidence = [
     "Archipelago: ZR Near Domain Freestanding PoH asks the Hover Boots for the adult; Ship the same",
 ]
 
+# Up the riverside vines to the raised land (the open and fairy grottos),
+# with no bean. The water at their foot is asked as a pool until the
+# adult's depth there is known.
+[[link]]
+from = "d"
+to = "f"
+needs = "climb and swim"
+via = "climb"
+why = "the adult crosses the water to the foot of the riverside vines and climbs to the raised land"
+guess = true
+evidence = [
+    "the maintainer, 2026-12-25 (#1758): an adult reaches the raised land with the open grotto without the bean",
+    "guide (raw/ootguide/markers.md:35): adult: climb the riverside vines onto the grotto plateau",
+    "guide (raw/game8/zora-s-river.md:36): adult: up the raised area by climbing the ladder from the back side, or by the bean",
+    "game data: Land Ivy Climbable A 01 stands in the adult's map at 5.0, 105.5, -5.5",
+    "playtest (2026-12-19), a child's: the water between the bank and the vines' foot was swimming water; the adult's depth there is unplayed",
+]
+
+# Hover Boots off the raised land by its Gossip Stone to the pillar's heart
+# piece.
+[[link]]
+from = "f"
+to = "aa"
+needs = "hover-boots"
+via = "hover"
+why = "the Hover Boots carry the adult off the raised land by its Gossip Stone onto the pillar with the heart piece"
+guess = true
+evidence = [
+    "guide (raw/game8/heart-pieces.md:107): you may also use the Hover Boots as adult Link to get this Heart Piece easier",
+    "guide (raw/ootguide/markers.md:37): adult: planted bean or Hover Boots per source",
+    "issue #1753: in the Hover Boots, walking off the edge next to the Gossip Stone gains it",
+    "Archipelago: ZR Near Open Grotto Freestanding PoH asks the Hover Boots or the bean for the adult; Ship the Hover Boots",
+]
+
+# The bean ride into the raised land asks a jump, so until the climb above
+# every adult here had one. The gap keeps asking it until it is played
+# without.
 [[link]]
 from = "f"
 to = "y"
-needs = "always"
+needs = "jump"
 via = "fall"
-why = "fall; on terrain floor no live run has walked"
+why = "the open grotto's cliff stands across a gap from the raised land; on terrain floor no live run has walked"
 guess = true
+evidence = [
+    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
+]
 
 [[link]]
 from = "f"

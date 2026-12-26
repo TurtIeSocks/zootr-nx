@@ -501,6 +501,38 @@ fn zora_rivers_gifts_wait_past_the_boulders_at_its_mouth() {
     assert_eq!(got(domain, &[]), 3, "the Domain is upriver");
 }
 
+/// An adult climbs the riverside vines to Zora's River's raised land, so
+/// its open grotto takes no bean (#1758), and the Hover Boots carry him
+/// from there to the pillar's heart piece (#1753).
+#[test]
+fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
+    if no_names() {
+        return;
+    }
+    // The pillar's heart piece is a check only with freestanding ones on.
+    let world = world(&[At::On(Setting::Freestanding)]);
+    let river = map::ZORA_RIVER_ADULT.get();
+    let in_river = |i: usize| {
+        let (node, era) = &world.places[i];
+        map_of(node) == river && *era == Era::Adult
+    };
+    let mouth = (world.places.iter())
+        .position(|p| p.0 == river && p.1 == Era::Adult)
+        .unwrap();
+    let got = |more: &[&ItemName]| {
+        let mut have = held::start(&Default::default());
+        more.iter().for_each(|i| have.add(i.get()));
+        let play = world.play_in(&[mouth], &in_river, &|_| true, &have, &HashMap::new());
+        [
+            Check::ZROpenGrottoChest,
+            Check::ZRNearOpenGrottoFreestandingPoH,
+        ]
+        .map(|c| play.reached.contains(&c.hash()))
+    };
+    assert_eq!(got(&[]), [true, false]);
+    assert_eq!(got(&[item::HOVER_BOOT]), [true, true]);
+}
+
 /// The Wasteland's two unlit torches take an arrow shot through the lit
 /// one between them (#1823): with no fire, the Bow raises its chest.
 #[test]
