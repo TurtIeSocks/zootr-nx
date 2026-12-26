@@ -342,6 +342,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
         .commands(collect_commands![
             status::status,
             update::build_info,
+            update::restart,
             schema,
             built_in_favorites,
             config,
@@ -606,7 +607,6 @@ pub fn run() -> tauri::Result<()> {
     let app = app
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build());
     // After the plugins it takes the place of, and before any window.
     #[cfg(all(debug_assertions, target_os = "macos"))]

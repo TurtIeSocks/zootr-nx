@@ -1,5 +1,5 @@
-import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import { commands } from "@/bindings";
 import type { Progress } from "@/stores/update";
 
 export type { Progress };
@@ -31,5 +31,5 @@ export async function install(
     else return;
     onProgress({ ...p });
   });
-  await relaunch();
+  await commands.restart();
 }
