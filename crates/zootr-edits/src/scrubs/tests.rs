@@ -73,10 +73,20 @@ fn written(at: &[(usize, impl AsRef<str>)]) -> Option<(Flowchart, Flowchart)> {
 
 /// `written`, with the scrubs asking `scrubs`.
 fn written_at(at: &[(usize, impl AsRef<str>)], scrubs: Asking) -> Option<(Flowchart, Flowchart)> {
+    written_after(at, scrubs, |_| ())
+}
+
+/// `written_at`, over what `first` rewrites.
+fn written_after(
+    at: &[(usize, impl AsRef<str>)],
+    scrubs: Asking,
+    first: impl FnOnce(&mut Rewrites),
+) -> Option<(Flowchart, Flowchart)> {
     let romfs = dev_dump()?;
     let parse = |data: &[u8]| Flowchart::parse(data).unwrap().unwrap();
     let before = parse(&romfs.read(&flows::rel(FLOW)).unwrap());
     let mut rewrites = Rewrites::new(&romfs);
+    first(&mut rewrites);
     let model = model(&romfs);
     let level = Level {
         model: &model,
@@ -151,6 +161,37 @@ fn a_changed_pouch_scrub_sells_its_item_ahead_of_the_vanilla_chain() {
 const SONG: &ItemName = item::MELODY_SUN_SONG;
 const MEDAL: &ItemName = item::MEDAL_WATER;
 const STONE: &ItemName = item::STONE_FIRE;
+
+/// The bag settings hold back what the undealt scrubs sell, never a check:
+/// a scrub dealt a bag still sells it to a Link with none. Ours is the
+/// compare the pouch root asks first, ahead of the vanilla chain.
+#[test]
+fn a_dealt_scrub_sells_its_bag_whatever_link_has() {
+    let price = || Asking::new(Prices::fixed(PRICE_SET), 0);
+    let hold = |r: &mut Rewrites| bags::write(r, true, true).unwrap();
+    let full = format!("{}:{}", *TEXT, field::ENEMY_SCRUB_BUSINESS_COMMON_004);
+    for (at, bag) in [
+        (LW_STICKS, item::STICK_BAG_MEDIUM),
+        (LW_NUTS, item::NUT_BAG_MEDIUM),
+    ] {
+        let Some((_, flow)) = written_after(&[(at, bag)], price(), hold) else {
+            return;
+        };
+        let compares = running_on(&flow, IS_STRING, VALUE, bag);
+        let ours = compares.into_iter().max().unwrap();
+        let mut on = vec![flow.case(ours, EventKind::YES).unwrap()];
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(e) = on.pop() {
+            if seen.insert(e) {
+                on.extend(flow.events[e as usize].kind.after());
+            }
+        }
+        let refusals = flows::talking(&flow, |said| said == full);
+        assert!(!refusals.is_empty());
+        assert!(!refusals.iter().any(|e| seen.contains(e)), "{bag} refused");
+        assert!(calls(&flow, ONE_TIME).iter().any(|e| seen.contains(e)));
+    }
+}
 
 fn entry_of<'a>(flow: &'a Flowchart, name: &str) -> &'a EntryPoint {
     flow.entry(name).expect(name)

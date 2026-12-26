@@ -291,20 +291,20 @@ fn deals(
     crate::fountain::prices::write(rewrites, &new_game.asking(new_game.prices.fairies))?;
     reads.twins.write_moved(rewrites)?;
     reads.levels.give(all, rewrites)?;
+    let [sticks, nuts] =
+        [Setting::ShuffleStickBag, Setting::ShuffleNutBag].map(|bag| new_game.on.has(bag));
     if new_game.shop_slots.is_some() {
         let slots = shops::slots(romfs)?;
         shops::sold::write(rewrites, &slots, new_game, drops)?;
         shops::rupees::write(rewrites)?;
         shops::bombs::write(rewrites)?;
-    } else if new_game.on.has(Setting::ShuffleStickBag) || new_game.on.has(Setting::ShuffleNutBag) {
+    } else {
         // Unshuffled shops still sell the vanilla stick and nut goods, and
         // their add hands over the bag: hold a bagless buy back.
-        shops::bags::write(
-            rewrites,
-            new_game.on.has(Setting::ShuffleStickBag),
-            new_game.on.has(Setting::ShuffleNutBag),
-        )?;
+        shops::bags::write(rewrites, sticks, nuts)?;
     }
+    // Before the dealt scrubs' sales, which are ours and ask for nothing.
+    scrubs::bags::write(rewrites, sticks, nuts)?;
     if new_game.on.has(Setting::Freestanding) {
         goron_pot::rename(rewrites, drops, &new_game.items())?;
     }

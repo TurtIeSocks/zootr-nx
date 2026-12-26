@@ -3,6 +3,7 @@
 //! The spots and what they sell are `holders::scrubs`. Which of them a seed
 //! edits is in `edits`, the placement fields and seller lines it writes in
 //! `placements`, and the edits to the shared flow in `events` and `sales`.
+//! `bags` holds back what the undealt ones sell until Link has its bag.
 use std::sync::LazyLock;
 
 pub(crate) use crate::holders::gifts::givers::HEART;
@@ -74,6 +75,7 @@ const SOLD_OUT: [&Name; 3] = [
 /// every flow a sale does.
 const LIKE: &FlowName = flow::ENEMY_SCRUB_BUSINESS_BOMB_01;
 
+pub mod bags;
 mod edits;
 mod events;
 mod placements;
