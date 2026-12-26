@@ -287,6 +287,7 @@ mod tests {
         let rule = CheckEntry {
             name: String::new(),
             needs: crate::rules::parse(ALWAYS).unwrap(),
+            written: ALWAYS.to_owned(),
             parts: vec![],
             place: None,
             region: None,

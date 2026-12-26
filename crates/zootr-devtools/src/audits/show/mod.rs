@@ -1,6 +1,9 @@
 //! `zootr logic show`: a place in words, as Markdown (hand-owned places
 //! spec, A6). Each room or area with its zones, its links out, its
-//! switches, its exits and its checks, then the counts.
+//! switches, its exits and its checks, then the entries of the place's
+//! own files, then the counts.
+
+mod own;
 
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -25,12 +28,21 @@ struct Count {
     switches: usize,
     exits: usize,
     checks: usize,
+    /// The place's own, which no room draws.
+    own: usize,
     kinds: usize,
     unreviewed: usize,
 }
 
 /// The place `folder` in Markdown, or its rooms numbered `room` alone.
-pub fn show(romfs: &Romfs, book: &Book, folder: &str, room: Option<u32>) -> Result<String> {
+/// `tree` is the data `book` was read from.
+pub fn show(
+    romfs: &Romfs,
+    tree: &[(&str, &str)],
+    book: &Book,
+    folder: &str,
+    room: Option<u32>,
+) -> Result<String> {
     let place = (book.places.iter())
         .find(|p| p.folder == folder)
         .with_context(|| format!("no place {folder}"))?;
@@ -39,6 +51,7 @@ pub fn show(romfs: &Romfs, book: &Book, folder: &str, room: Option<u32>) -> Resu
         .collect();
     let ctx = Ctx::unrolled(&NewGame::from_settings(&bare::settings())?);
     let said = Said {
+        tree,
         book,
         ctx: &ctx,
         items: &items,
@@ -51,19 +64,23 @@ pub fn show(romfs: &Romfs, book: &Book, folder: &str, room: Option<u32>) -> Resu
     {
         said.room(&mut out, &mut count, r, &place.path())?;
     }
+    if room.is_none() {
+        said.own(&mut out, &mut count, place)?;
+    }
     let c = &count;
     writeln!(
         out,
-        "\n## Counts\n\n| Rooms | Zones | Links | Switches | Exits | Checks | Kind's need | Unreviewed |\n\
-         |---|---|---|---|---|---|---|---|\n\
-         | {} | {} | {} | {} | {} | {} | {} | {} |",
-        c.rooms, c.zones, c.links, c.switches, c.exits, c.checks, c.kinds, c.unreviewed
+        "\n## Counts\n\n| Rooms | Zones | Links | Switches | Exits | Checks | Own checks | Kind's need | Unreviewed |\n\
+         |---|---|---|---|---|---|---|---|---|\n\
+         | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+        c.rooms, c.zones, c.links, c.switches, c.exits, c.checks, c.own, c.kinds, c.unreviewed
     )?;
     Ok(out)
 }
 
 /// What a room's entries are read with.
 struct Said<'a> {
+    tree: &'a [(&'a str, &'a str)],
     book: &'a Book,
     ctx: &'a Ctx,
     items: &'a HashMap<u64, ItemCheck>,
@@ -157,32 +174,39 @@ impl Said<'_> {
         }
         for c in &f.check {
             count.checks += 1;
-            let kind = match self.items.get(&c.hash) {
-                Some(item) => added::kind(self.book, self.ctx, item, self.book.check(c.hash))?,
-                None => None,
-            };
-            let kind = kind.and_then(|a| a.word);
             count.kinds += usize::from(c.needs.is_empty());
-            let needs = match (c.needs.is_empty(), kind) {
-                (true, None) => "nothing (kind's)".to_owned(),
-                (true, Some(k)) => format!("{k} (kind's)"),
-                (false, None) => self.switches.show(&c.needs),
-                (false, Some(k)) => format!("{}, and {k} (kind's)", self.switches.show(&c.needs)),
-            };
+            let needs = self.needs(c.hash, &c.needs)?;
             let at = zone(c.part.unwrap_or(MAIN));
             let note = mark(c.guess, count);
-            // A check its room file leaves unnamed reads by its book name,
-            // else its hash.
-            let name = [
-                c.name.as_str(),
-                self.book.check(c.hash).map_or("", |e| &e.name),
-            ]
-            .into_iter()
-            .find(|n| !n.is_empty())
-            .map_or_else(|| format!("`#{:x}`", c.hash), str::to_owned);
+            let name = self.name(c.hash, &c.name);
             writeln!(out, "| {name} | {at} | {needs} | {note} |")?;
         }
         Ok(())
+    }
+
+    /// What the check `hash` needs: its own rule `needs`, empty for none,
+    /// and its kind's.
+    fn needs(&self, hash: u64, needs: &str) -> Result<String> {
+        let kind = match self.items.get(&hash) {
+            Some(item) => added::kind(self.book, self.ctx, item, self.book.check(hash))?,
+            None => None,
+        };
+        let kind = kind.and_then(|a| a.word);
+        Ok(match (needs.is_empty(), kind) {
+            (true, None) => "nothing (kind's)".to_owned(),
+            (true, Some(k)) => format!("{k} (kind's)"),
+            (false, None) => self.switches.show(needs),
+            (false, Some(k)) => format!("{}, and {k} (kind's)", self.switches.show(needs)),
+        })
+    }
+
+    /// The check `hash` as its file names it, `name`. One left unnamed
+    /// reads by its book name, else its hash.
+    fn name(&self, hash: u64, name: &str) -> String {
+        [name, self.book.check(hash).map_or("", |e| &e.name)]
+            .into_iter()
+            .find(|n| !n.is_empty())
+            .map_or_else(|| format!("`#{hash:x}`"), str::to_owned)
     }
 }
 
@@ -193,4 +217,40 @@ fn tidy(notes: &[&str]) -> String {
         .copied()
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+#[cfg(test)]
+mod tests {
+    use oot_api::{Area, Check};
+    use zootr_logic::rules::data::tree;
+
+    use super::*;
+
+    /// A place's page ends with the entries no room holds, each with its
+    /// need, and counts its own checks. One room's page leaves them out.
+    #[test]
+    fn a_places_page_lists_its_own_entries() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let book = Book::built_in().unwrap();
+        let page = |room| show(&romfs, tree(), book, Area::IceCavern.word(), room).unwrap();
+        let whole = page(None);
+        let (_, own) = whole.split_once("\n## The place's own entries\n").unwrap();
+        let sheik = Check::IceCavernSheikInIceCavern.name();
+        for row in [
+            format!("| {sheik} | ice-cavern, adult |"),
+            "| Serenade of Water | ice-cavern, adult |".to_owned(),
+            "| ice-cavern | adult |".to_owned(),
+            "| Block Puzzle | silver:ice-cavern-block-puzzle |".to_owned(),
+        ] {
+            assert!(own.contains(&row), "no {row} in {own}");
+        }
+        // The check's need is printed, whatever the place's rules ask.
+        let row = own.lines().find(|l| l.contains(&*sheik)).unwrap();
+        assert!(!row.split('|').nth(3).unwrap().trim().is_empty(), "{row}");
+        assert!(!own.contains(Check::IceCavernCompassChest.name()));
+        assert!(own.contains("| Checks | Own checks |"));
+        assert!(!page(Some(6)).contains("own entries"));
+    }
 }
